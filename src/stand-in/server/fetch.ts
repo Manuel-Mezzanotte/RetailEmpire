@@ -1,7 +1,7 @@
 // Il sito finto dietro una `fetch`: gli indirizzi e le risposte di docs/tecnica/salvataggi.md, 4 e 6, più i guasti che gli si chiedono.
 // Chi parla con il sito riceve questa funzione al posto di quella del browser, e non si accorge di niente.
 import {
-  BadSave, PLAYER_HEADER, readSave, REFUSAL_STATUS, SAVE_HEADER, SAVE_LIMITS, type SiteRefusal, type SlotNumber,
+  BadSave, type PlainRefusal, PLAYER_HEADER, readSave, REFUSAL_STATUS, SAVE_HEADER, SAVE_LIMITS, type SiteRefusal, type SlotNumber,
 } from '../../shared/saves'
 import { isCopy, isErase, isGame, isHeader, isLeave, isPlay, pictureType } from './checks'
 import { Site } from './site'
@@ -21,7 +21,7 @@ export interface Trouble {
   /** Il mini PC è spento: risponde Cloudflare, con un 502 e una pagina HTML al posto del JSON. */
   readonly down?: true
   /** Il sito dice di no senza guardare la richiesta. */
-  readonly refuse?: Exclude<SiteRefusal['code'], 'NEWER_COPY' | 'PLAYING_ELSEWHERE'>
+  readonly refuse?: PlainRefusal
 }
 
 export interface FakeServer {

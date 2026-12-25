@@ -11,7 +11,7 @@ import os
 from mathutils import Matrix, Vector
 
 from kit import ROOT
-from people.skeleton import REST, SIDES, Pose
+from people.skeleton import REST, SIDES, Pose, along
 from style import people as S
 
 TAU = 2 * math.pi
@@ -36,8 +36,8 @@ def path(t, *keys):
 
 
 def drop(at, feet):
-    """Di quanto deve scendere il bacino perché le due gambe arrivino ai piedi."""
-    low = 0.0
+    """Di quanto deve scendere il bacino perché le due gambe arrivino ai piedi. Sotto zero: può anche salire di tanto."""
+    low = -1.0
     for s, (foot, *_) in feet.items():
         hip, knee, ankle = REST[f'thigh_{s}'], REST[f'shin_{s}'], REST[f'foot_{s}']
         long = 0.992 * ((hip - knee).length + (knee - ankle).length)
@@ -58,10 +58,10 @@ def rolled(pitch):
     return Vector((0, edge * (1 - math.cos(a)) - high * math.sin(a), high * (math.cos(a) - 1) - edge * math.sin(a)))
 
 
-def stand(at=Vector(), feet=None, down=0.004, out=8, **trunk):
-    """Il busto in un punto, i piedi dove devono stare. feet: per ognuno (posto della caviglia, quanto va giù la punta)."""
+def stand(at=Vector(), feet=None, down=0.004, out=8, air='', **trunk):
+    """Il busto in un punto, i piedi dove devono stare. feet: per ognuno (posto della caviglia, quanto va giù la punta). air: chi è alzato."""
     feet = feet or {s: (REST[f'foot_{s}'], 0.0) for s, _ in SIDES}
-    p = Pose().trunk(down=max(down, drop(at, feet)), back=at.y, side=at.x, **trunk)
+    p = Pose().trunk(down=max(down, drop(at, {s: f for s, f in feet.items() if s not in air})), back=at.y, side=at.x, **trunk)
     for s, (foot, pitch) in feet.items():
         p.leg(s, foot, pitch, out=out)
     return p
@@ -144,65 +144,208 @@ def carry(t):
 
 # ---------------------------------------------------------------- prendere
 AHEAD = 0.70                                                         # quanto è lontano ciò che si prende, dal posto della persona
-# L'anta sinistra del frigo 017, vista da chi le sta davanti: il perno, e dove sta la maniglia rispetto a lui.
+# L'anta sinistra del frigo 017, vista da chi le sta davanti: il perno, e dove sta la maniglia rispetto a lui. La destra è allo specchio.
 HINGE, HANDLE, SWING = Vector((0.419, -0.576, 0)), Vector((-0.889, 0.056, 0)), 95
+O = Vector()
 
 
-def hop(t, *spans):
-    """Il piede si alza mentre si sposta."""
-    return sum(0.045 * math.sin(math.pi * (t - a) / (b - a)) for a, b in spans if a < t < b)
+def glide(a, b, t, soft=0.24):
+    """Da 0 a 1 partendo e arrivando piano, e in mezzo sempre alla stessa velocità: la punta è più bassa che con `smooth`."""
+    k = min(1.0, max(0.0, (t - a) / (b - a)))
+    if k > 0.5:
+        return 1 - glide(0, 1, 1 - k, soft)
+    return (k * k / (2 * soft) if k < soft else k - soft / 2) / (1 - soft)
 
 
-def handle(t, door, height):
-    """Dov'è la maniglia mentre l'anta si apre: segue i primi due istanti di `door`, partendo e arrivando piano."""
-    a = -math.radians(SWING * smooth(door[0], door[1], t))
-    return HINGE + Matrix.Rotation(a, 3, 'Z') @ HANDLE + Vector((0, 0, height))
+def go(t, *legs):
+    """Un punto che si sposta e poi sta fermo. legs: (da quando, a quando, dove); si parte da zero."""
+    at = O
+    for a, b, to in legs:
+        at = at.lerp(to, glide(a, b, t))
+    return at
 
 
-def behind_door(t, height, hinge=1):
-    """Prende un pezzo dietro un'anta. hinge: 1 se la cerniera è alla sinistra di chi prende.
+def throw(t, a, b, start, speed, to):
+    """Da un punto in cui si passa a una certa velocità fino a uno in cui ci si ferma, senza strappi."""
+    k, long = min(1.0, max(0.0, (t - a) / (b - a))), b - a
+    return start * (1 + 2 * k) * (1 - k) ** 2 + speed * (long * k * (1 - k) ** 2) + to * (k * k * (3 - 2 * k))
 
-    Tende la mano alla maniglia, tira e intanto fa un passo indietro e uno di lato: l'anta gli passa davanti. Poi si
-    allunga dentro, torna indietro con il pezzo e lascia che l'anta si chiuda da sola."""
-    door = MOTIONS['door_left_mid']['door']
-    O, B, F = Vector(), Vector((*S.aside, 0)), Vector((0, -S.lunge, 0))
-    leave = door[0] + 0.02                                            # tira, e quando l'anta si muove comincia a scansarsi
-    at = path(t, (0.0, O), (door[0], Vector((*S.near, 0))), (leave, Vector((*S.near, 0))), (S.away, B), (0.24, B), (0.43, F), (0.54, F), (0.74, B), (0.90, B), (1.0, O))
-    right = path(t, (0.045, O), (0.125, B), (0.25, B), (0.37, F + Vector((0, -0.08, 0))), (0.60, F + Vector((0, -0.08, 0))), (0.74, B), (0.93, B), (1.0, O))
-    left = path(t, (0.12, O), (0.195, B), (0.30, B), (0.43, Vector((0, -0.02, 0))), (0.54, Vector((0, -0.02, 0))), (0.67, B), (0.89, B), (0.97, O))
-    tip = 22 * smooth(0.36, 0.43, t) * (1 - smooth(0.52, 0.57, t))    # allungandosi, il tallone dietro si alza
-    lifts = {'r': hop(t, (0.045, 0.125), (0.25, 0.37), (0.60, 0.74), (0.93, 1.0)), 'l': hop(t, (0.12, 0.195), (0.30, 0.43), (0.54, 0.67), (0.89, 0.97))}
-    feet = {'r': (REST['foot_r'] + right + Vector((0, 0, lifts['r'])), 0.0), 'l': (REST['foot_l'] + left + Vector((0, 0, lifts['l'])) + rolled(tip), tip)}
-    pull, grab = smooth(0.0, 0.075, t) * (1 - smooth(0.10, 0.20, t)), smooth(0.24, 0.43, t) * (1 - smooth(0.54, 0.74, t))
-    p = stand(at, feet, out=6, lean=1 + 12 * pull + 8 * grab, yaw=28 * pull + 15 * grab, look=-16 * pull - 6 * grab, nod=3 * grab)
 
-    p.hang('r', forward=1.5, bend=16, out=9)                          # la mano: dal fianco alla maniglia, davanti al petto, sul ripiano
-    side, wait = p.palm('r'), at + Vector((-0.13, -S.reach, S.rest))
-    shelf = Vector((-0.10, -AHEAD, height))
-    if t < 0.24:
-        grip = handle(t, door, S.pull)
-        to = side.lerp(grip, smooth(0.0, door[0], t)) if t < door[0] else grip.lerp(wait, smooth(door[0] + 0.045, 0.235, t))
-        fingers, face = Vector((0.30, -1, 0.15)), Vector((1, 0.25, 0)).lerp(Vector((0.9, 0.2, 0.3)), smooth(door[0] + 0.045, 0.235, t))
-    else:
-        to = path(t, (0.24, wait), (0.43, shelf), (0.50, shelf), (0.76, wait), (0.80, wait), (1.0, side))
-        fingers, face = Vector((0.30, -1, 0.15)).lerp(Vector((0.08, -1, 0.05)), grab), Vector((0.9, 0.2, 0.3)).lerp(Vector((1, 0, 0.1)), grab)
-    p.touch('r', to, (-0.55, 0.55, -0.7), fingers, face)
-    if t > 0.80 or t < 0.085:                                         # vicino al fianco la mano torna com'è da ferma
-        k = smooth(0.80, 1.0, t) if t > 0.80 else 1 - smooth(0.0, 0.07, t)
-        q = Pose(p)
-        q.hang('r', forward=1.5, bend=16, out=9)
-        for b in ('arm_r', 'fore_r', 'hand_r'):
-            p[b] = mix(p, q, b, k)
-    back = smooth(0.03, 0.17, t) * (1 - smooth(0.84, 0.98, t))        # l'altra va indietro: l'anta le passa accanto
-    p.hang('l', forward=1.5 - 30 * back, bend=16 + 10 * back, out=9 + 3 * back)
+def heel(s, foot, at, down):
+    """Di quanto si inclina un piede a terra perché la gamba ci arrivi, in gradi: si alza il tallone, o la punta se il corpo va indietro.
+    Il meno possibile; se non basta, quanto aiuta di più, e il resto lo fa il bacino che scende."""
+    hip, knee, ankle = REST[f'thigh_{s}'], REST[f'shin_{s}'], REST[f'foot_{s}']
+    long, hip = 0.990 * ((hip - knee).length + (knee - ankle).length), hip + Vector((at.x, at.y, -down))
+    short = lambda pitch: (hip - foot - rolled(pitch)).length - long
+    if short(0) <= 0:
+        return 0.0
+    found = []
+    for most in (42.0, -24.0):
+        best = min((most * k / 24 for k in range(25)), key=short)
+        low, high = 0.0, best
+        if short(best) < 0:
+            for _ in range(12):
+                mid = (low + high) / 2
+                low, high = (mid, high) if short(mid) > 0 else (low, mid)
+        found.append((max(0.0, short(high)), abs(high), high))
+    return min(found)[2]
+
+
+def walk_on(t, body, steps, down, **trunk):
+    """Il busto segue `body(t)`; ogni piede sta fermo a terra, tranne quando fa un passo. steps: per ogni piede (da quando, a quando, dove)."""
+    at, feet, up = body(t), {}, ''
+    for s, _ in SIDES:
+        foot, air = REST[f'foot_{s}'], None
+        for a, b, to in steps[s]:
+            to = REST[f'foot_{s}'] + to
+            if a < t < b:
+                k, first, last = (t - a) / (b - a), heel(s, foot, body(a), down(a)), heel(s, to, body(b), down(b))
+                pitch = first * (1 - smooth(0, 0.7, k)) + last * smooth(0.6, 1, k) - 8 * math.sin(math.pi * k) * (1 if to.y < foot.y else -1) * smooth(0.4, 0.8, k)
+                way = (foot + rolled(first)).lerp(to + rolled(last), smooth(0, 1, k))
+                way.z = max(foot.z + rolled(pitch).z + 0.05 * math.sin(math.pi * k), way.z)
+                air, up = (way, pitch), up + s
+                break
+            if t >= b:
+                foot = to
+        pitch = 0.0 if air else heel(s, foot, at, down(t))
+        feet[s] = air or (foot + rolled(pitch), pitch)
+    return stand(at, feet, down=down(t), out=6, air=up, **trunk)
+
+
+# Come si arriva al ripiano, alle tre altezze. ahead: quanto si va avanti; lean, yaw, nod: quanto ci si china, si gira la spalla e si guarda in
+# basso; down: quanto si scende sulle ginocchia (sotto zero: in punta di piedi); front, rear: dove si posano i due piedi, dal centro del corpo;
+# up, long: di quanto si alza la spalla e si allunga il braccio; rest: a che altezza la mano aspetta. In basso ci si accuccia invece di chinarsi:
+# la testa è grande, ed entrerebbe fra le assi. I piedi vanno tutti e due avanti: con uno indietro la gamba si piega dove non può. In alto, con i piedi a terra, si arriverebbe solo a 1,23.
+REACH = {'low': dict(ahead=0.28, lean=14, down=0.310, yaw=28, nod=-12, front=-0.09, rear=-0.05, up=0.0, long=1.0, rest=0.66),
+         'mid': dict(ahead=S.lunge, lean=9, down=0.012, yaw=15, nod=3, front=-0.07, rear=0.20, up=0.0, long=1.0, rest=S.rest),
+         'high': dict(ahead=0.38, lean=0, down=-0.105, yaw=28, nod=-13, front=0.03, rear=0.06, up=0.060, long=1.25, rest=1.08)}
+
+
+def tall(k, how, still):
+    """Di quanto è sceso il bacino. In punta di piedi ci si va per ultimo e si torna giù per primi, quando i piedi sono sotto il corpo."""
+    return still + (how['down'] - still) * (k if how['down'] > 0 else smooth(0.40, 1.0, k))
+
+
+def lead(p, s, to, u, fingers, face, elbow, up=0.0, long=1.0):
+    """Porta il palmo in `to`. Il braccio deve già pendere dal fianco: con u a zero resta com'è, con u a uno dita, palmo e gomito guardano
+    dove si dice. Così il gesto parte e finisce nella posa di chi sta fermo, e la mano segue solo la sua strada."""
+    way, out = along(1 if s == 'l' else -1)
+    far = (Vector(to) - p[f'arm_{s}'] @ REST[f'arm_{s}'] - Vector((0, 0, up))).length - S.palm[0]
+    long = min(long, max(1.0, far / (0.94 * (S.upper + S.fore))))          # il braccio si allunga solo quanto serve
+    hand, (a, b, c) = p[f'hand_{s}'].to_3x3(), (p[f'{q}_{s}'] @ REST[f'{q}_{s}'] for q in ('arm', 'fore', 'hand'))
+    p.touch(s, to, (b - (a + c) / 2).normalized().lerp(Vector(elbow).normalized(), u), (hand @ way).lerp(Vector(fingers).normalized(), u),
+            (hand @ -out).lerp(Vector(face).normalized(), u), up=up, long=long)
+
+
+def onto(p, k, to, how, u):
+    """La mano destra, che prende. k: quanto si è vicini al ripiano, da 0 a 1; u: quanto si è lontani dal fianco."""
+    lead(p, 'r', to, u, Vector((0.30, -1, 0.15)).lerp(Vector((0.08, -1, 0.05)), k), Vector((0.9, 0.2, 0.3)).lerp(Vector((1, 0, 0.1)), k), (-0.55, 0.55, -0.7),
+         up=how['up'] * smooth(0.4, 1.0, k), long=how['long'])
+
+
+def back_arm(p, s, k):
+    """La mano che non prende va indietro: può avere già qualcosa, e così non tocca né il ripiano né l'anta."""
+    p.hang(s, forward=1.5 - 30 * k, bend=16 + 10 * k, out=9 + 3 * k)
+
+
+def take(t, level):
+    """Prende o posa su un ripiano aperto: un passo avanti con il piede destro, la mano sul pezzo, e indietro."""
+    how, touch, still = REACH[level], MOTIONS[f'take_{level}']['touch'], 0.055
+    there, back = (0.02, touch - 0.01), (touch + still, 0.93)
+    F = Vector((0, -how['ahead'], 0))
+    near = lambda t: glide(*there, t) - glide(*back, t)
+    body = lambda t: go(t, (*there, F), (*back, O))
+    steps = {'r': ((0.05, 0.33, F + Vector((0.01, how['front'], 0))), (0.60, 0.88, O)), 'l': ()}
+    if level != 'mid':                                                # per accucciarsi e per alzarsi in punta di piedi servono tutti e due
+        steps = {'r': ((0.05, 0.26, F + Vector((0.01, how['front'], 0))), (0.70, 0.93, O)), 'l': ((0.20, 0.40, F + Vector((-0.01, how['rear'], 0))), (0.55, 0.76, O))}
+    k = near(t)
+    p = walk_on(t, body, steps, lambda t: tall(near(t), how, 0.006), lean=1 + how['lean'] * k, yaw=how['yaw'] * k, look=-0.4 * how['yaw'] * k, nod=-1 + how['nod'] * k)
+    p.hang('r', forward=1.5, bend=16, out=9)
+    side, shelf = p.palm('r'), Vector((-0.10, -AHEAD, MOTIONS[f'take_{level}']['height']))
+    # la mano parte dal fianco, passa davanti al corpo e va sul pezzo; torna per la stessa strada
+    reach = glide(0.0, touch, t, 0.17) - glide(touch + still, 1.0, t, 0.17)
+    bow = 0.08 * math.sin(math.pi * reach) if level == 'low' else 0   # in basso la mano arriva da sopra
+    onto(p, reach, side.lerp(shelf, reach) + Vector((0, 0, bow)), how, smooth(0.0, 0.8, reach))
+    back_arm(p, 'l', smooth(0.05, 0.40, t) * (1 - smooth(0.62, 0.97, t)))
     return p
 
 
-def mix(p, q, bone, k):
-    """Fra due pose dello stesso osso: si mescola la rotazione, e il posto resta attaccato all'osso di prima."""
-    a, b, joint = p[bone], q[bone], REST[bone]
-    turn = a.to_quaternion().slerp(b.to_quaternion(), k).to_matrix()
-    return Matrix.Translation((a @ joint).lerp(b @ joint, k)) @ turn.to_4x4() @ Matrix.Translation(-joint)
+def handle(t, door, hinge=1):
+    """Dov'è la maniglia mentre l'anta si apre, e a che velocità va: segue i primi due istanti di `door`, partendo piano."""
+    def at(t):
+        q = HINGE + Matrix.Rotation(-math.radians(SWING * smooth(door[0], door[1], t)), 3, 'Z') @ HANDLE
+        return Vector((hinge * q.x, q.y, S.pull))
+    return at(t), (at(t + 0.001) - at(t - 0.001)) / 0.002
 
 
-CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle, 'door_left_mid': lambda t: behind_door(t, 0.95)}
+def away(speed, grip, hinge):
+    """A che velocità la mano lascia la maniglia: rallenta, e intanto si scosta in fuori, perché l'anta le passi davanti senza toccarla."""
+    out = Vector((grip.x - hinge * HINGE.x, grip.y - HINGE.y, 0)).normalized()
+    return speed + out * S.off * MOTIONS['door_left_mid']['seconds']
+
+
+def behind_door(t, level, hinge=1):
+    """Prende un pezzo dietro un'anta. hinge: 1 se la cerniera è alla sinistra di chi prende, -1 se è a destra.
+
+    Allunga la mano dalla parte della maniglia, dà uno strappo e intanto si scansa all'indietro: l'anta gli passa davanti. Poi va avanti, prende
+    con la destra, torna indietro e lascia che l'anta si chiuda da sola."""
+    m = MOTIONS[f"door_{'left' if hinge > 0 else 'right'}_{level}"]
+    how, door, touch, (ready, done), still = REACH[level], m['door'], m['touch'], m['repeat'], 0.032
+    N, B, F = (Vector((hinge * x, y, 0)) for x, y in (S.near, S.aside, (0, -how['ahead'])))
+    let_go, clear, leaves, home = door[0] + S.tug, door[0] + 0.14, touch + still, (0.828, 0.996)     # lascia la maniglia; è già di lato; lascia il ripiano; torna al suo posto
+    body = lambda t: go(t, (0.0, door[0] - 0.012, N), (door[0] - 0.012, clear, B), (ready, touch, F), (leaves, done, B), (*home, O))
+    near = lambda t: glide(ready, touch, t) - glide(leaves, done, t)
+    pull = smooth(0.0, door[0], t) * (1 - smooth(door[0], clear, t))
+    # i passi: davanti sta sempre il piede di fuori, che è il primo a tornare indietro
+    out, inner = ('r', 'l') if hinge > 0 else ('l', 'r')
+    front, rear = F + Vector((0.01 * hinge, how['front'], 0)), F + Vector((-0.01 * hinge, how['rear'], 0))
+    steps = {out: ((0.030, 0.125, N + Vector((-0.03 * hinge, 0.07, 0))), (door[0] + 0.050, clear - 0.002, B), (ready + 0.055, touch - 0.015, front), (leaves, leaves + 0.110, B), (0.885, 0.985, O)),
+             inner: ((door[0] + 0.004, door[0] + 0.090, B), (ready + 0.005, touch - (0.045 if level == 'high' else 0.067), rear), (leaves + (0.025 if level == 'high' else 0.055), done - 0.010, B), (0.838, 0.930, O))}
+    k = near(t)
+    p = walk_on(t, body, steps, lambda t: tall(near(t), how, 0.010), lean=1 + 13 * pull + how['lean'] * k, yaw=hinge * 24 * pull + how['yaw'] * k,
+                look=-hinge * 14 * pull - 0.4 * how['yaw'] * k, nod=-1 + how['nod'] * k)
+
+    # la destra: aspetta davanti al petto, va sul ripiano, torna
+    p.hang('r', forward=1.5, bend=16, out=9)
+    side, wait = p.palm('r'), B + Vector((-0.04 if hinge > 0 else -0.16, -S.reach, how['rest']))
+    shelf = Vector((-0.10, -AHEAD, m['height']))
+    lower = glide(done + 0.004, 0.975, t)                             # il pezzo è preso: la mano scende al fianco, come per metterlo via
+    if hinge > 0:                                                     # apre con la destra
+        grip, speed = handle(min(t, let_go), door)
+        if t < let_go:
+            reach = glide(0.0, door[0], t)
+            to = side.lerp(grip, reach)
+        else:
+            reach, to = 1.0, throw(t, let_go, ready, grip, away(speed, grip, 1), wait)
+        far = smooth(0.0, 1.0, reach)
+    else:
+        rise = glide(0.10, ready, t)
+        to, far = side.lerp(wait, rise), smooth(0.0, 1.0, rise)
+    if t > ready:
+        to, far = wait.lerp(shelf, k), 1.0
+    if t > done:
+        to, far = wait.lerp(side, lower), 1 - smooth(0.0, 1.0, lower)
+    onto(p, k, to, how, far)
+
+    if hinge > 0:
+        back_arm(p, 'l', smooth(0.05, 0.25, t) * (1 - smooth(0.86, 0.99, t)))
+        return p
+    # apre con la sinistra, che poi va indietro
+    p.hang('l', forward=1.5, bend=16, out=9)
+    rest = p.palm('l')
+    grip, speed = handle(min(t, let_go), door, -1)
+    if t < let_go:
+        reach = glide(0.0, door[0], t)
+        lead(p, 'l', rest.lerp(grip, reach), smooth(0.0, 1.0, reach), (-0.30, -1, 0.15), (-1, 0.25, 0), (0.55, 0.55, -0.7))
+    elif t < ready:
+        lead(p, 'l', throw(t, let_go, ready, grip, away(speed, grip, -1), rest), 1 - smooth(let_go, ready, t), (-0.30, -1, 0.15), (-1, 0.25, 0), (0.55, 0.55, -0.7))
+    else:
+        back_arm(p, 'l', k)
+    return p
+
+
+CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle}
+for level in REACH:
+    CLIPS[f'take_{level}'] = lambda t, level=level: take(t, level)
+    for way, hinge in (('left', 1), ('right', -1)):
+        CLIPS[f'door_{way}_{level}'] = lambda t, level=level, hinge=hinge: behind_door(t, level, hinge)

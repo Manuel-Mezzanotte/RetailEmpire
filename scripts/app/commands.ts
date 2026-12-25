@@ -1,4 +1,4 @@
-// Ciò che hanno in comune i comandi che accendono qualcosa: test:game, test:limits, world:limits, verify:image.
+// Ciò che hanno in comune i comandi che accendono qualcosa: showcase, test:game, test:limits, world:limits, verify:image.
 import { execFile, spawn } from 'node:child_process'
 import path from 'node:path'
 import { setTimeout } from 'node:timers/promises'

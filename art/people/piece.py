@@ -74,7 +74,8 @@ class Piece:
     def shell(self, points, faces, zone, weights, uv=None, spare=None, skin=None, core=None, smooth=62, stout=None):
         """Aggiunge una maglia. Due facce vicine hanno il bordo morbido se si piegano di meno di `smooth` gradi.
 
-        zone: una per tutte, o una per faccia. weights, uv, spare, stout: funzioni del punto, o elenchi.
+        zone: una per tutte, o una per faccia. weights, uv, spare, stout: funzioni del punto, o elenchi. uv vale dove si può disegnare:
+        sul viso, e sul disco della busta.
         Il verso delle facce lo decide `skin`, una forma morbida, oppure `core`: un punto che sta dentro, o una funzione
         che dal centro di una faccia dà il punto dentro più vicino. Con un punto solo si gira tutta la maglia, o niente."""
         p = [Vector(q) for q in points]
@@ -116,7 +117,7 @@ class Piece:
                     self.v.append(tuple(p[v]))
                     self.n.append(tuple(n))
                     self.zone.append(INDEX[zones[i]])
-                    self.uv.append(tuple(value(uv, v, (0.0, 0.0))) if zones[i] == 'face' else (0.0, 0.0))
+                    self.uv.append(tuple(value(uv, v, (0.0, 0.0))) if zones[i] in ('face', 'second') else (0.0, 0.0))
                     self.spare.append(float(value(spare, v, 0.0)))
                     self.stout.append(tuple(value(stout, v, (0.0, 0.0, 0.0))))
                     self.weights.append(value(weights, v, None))
