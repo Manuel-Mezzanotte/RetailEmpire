@@ -1,0 +1,312 @@
+// Le regole M1-M21 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre
+// nessun file e non si stampa niente. M13 è in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
+import type { PaintNames } from '../../src/shared/models'
+import { words, type Row } from './catalog'
+import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
+
+export interface Problem { rule: string; text: string }
+export interface Limit { near: number; far: number; packed: number }
+
+const MM = 0.001
+const names = {
+  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
+  shape: /^(near|far)$/,
+}
+const round = (x: number) => Math.round(x * 1000) / 1000
+const centimetres = (x: number) => `${Math.round(x * 1000) / 10} cm`
+
+/** I limiti della tabella 3.3. */
+export function furnitureLimit(row: Row): Limit {
+  const cells = Number(row.largo) * Math.max(1, Number(row.profondo))
+  if (row.posa === 'a-terra') return { near: 300, far: 60, packed: 6 * 1024 }
+  if (cells <= 1) return { near: 2400, far: 300, packed: 28 * 1024 }
+  if (cells <= 2) return { near: 3000, far: 400, packed: 28 * 1024 }
+  return { near: 4500, far: 600, packed: 28 * 1024 }
+}
+export function shapeLimit(row: Row): Limit {
+  if (row.gruppo === 'fresco') return { near: 240, far: 60, packed: 4 * 1024 }
+  if (row.gruppo === 'oggetto') return Number(row.larga_cm) * Number(row.profonda_cm) > 1600 ? { near: 1500, far: 200, packed: 12 * 1024 } : { near: 400, far: 80, packed: 6 * 1024 }
+  return { near: 180, far: 60, packed: 4 * 1024 }
+}
+
+// ------------------------------------------------------------------------------------------- ciò che vale per ogni file
+export function checkFile(model: Model, name: string, allowed: RegExp): Problem[] {
+  const found: Problem[] = []
+  const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
+  want(model.roots.length === 1, 'M5', `alla radice ci sono ${model.roots.length} oggetti, dev'essercene uno`)
+  want(model.roots[0] === name, 'M5', `la radice si chiama «${model.roots[0]}», non «${name}»`)
+  const inside = model.names.filter((n) => n !== model.roots[0])
+  for (const n of inside.filter((n) => !allowed.test(n))) want(false, 'M5', `«${n}» non è un nome della tabella 3.2`)
+  for (const n of new Set(inside.filter((n, i) => inside.indexOf(n) !== i))) want(false, 'M5', `il nome «${n}» c'è due volte`)
+  for (const m of model.materials) want(m === 'opaque' || m === 'glass', 'M6', `materiale «${m}»: valgono solo opaque e glass`)
+  for (const [what, count] of Object.entries(model.extra)) want(count === 0, 'M6', `contiene ${count} ${what}`)
+  want(model.zones.length > 0 && model.zones.length <= 16, 'M7', `ha ${model.zones.length} zone di colore, il massimo è 16`)
+  want(new Set(model.zones.map((z) => z.name)).size === model.zones.length, 'M7', 'due zone hanno lo stesso nome')
+  for (const z of model.zones) {
+    want(z.metal <= 0.35, 'M9', `la zona ${z.name} ha metallo ${z.metal}: senza riflessi si vede nera`)
+    want(/^(main|second|#[0-9a-f]{6})$/.test(z.start), 'M7', `la zona ${z.name} parte da «${z.start}», che non è un colore`)
+    want([z.rough, z.metal, z.glow].every((x) => typeof x === 'number' && x >= 0 && x <= 1), 'M7', `la zona ${z.name} ha numeri fuori da 0-1`)
+  }
+  return found
+}
+
+/** Ciò che vale per ogni forma: zone, ombre, numeri, triangoli. `near` e `far` insieme. */
+export function checkPair(model: Model, near: Shape | undefined, far: Shape | undefined, limit: { near: number; far: number }, lit = true): Problem[] {
+  const found: Problem[] = []
+  const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
+  want(near !== undefined, 'M5', 'manca la forma da vicino')
+  want(far !== undefined, 'M5', 'manca la forma da lontano')
+  if (!near || !far) return found
+  for (const [name, shape, most] of [['near', near, limit.near], ['far', far, limit.far]] as const) {
+    want(triangles(shape) <= most, 'M15', `${name}: ${triangles(shape)} triangoli, il limite è ${most}`)
+    want(shape.largest <= 65535, 'M17', `${name}: una parte ha ${shape.largest} vertici, il limite è 65.535`)
+    want([...shape.position, ...shape.normal, ...shape.data].every(Number.isFinite), 'M17', `${name}: ci sono numeri non validi, o manca _DATA`)
+    let crooked = 0
+    for (let i = 0; i < shape.normal.length; i += 3) if (Math.abs(Math.hypot(shape.normal[i], shape.normal[i + 1], shape.normal[i + 2]) - 1) > 0.02) crooked++
+    want(crooked === 0, 'M17', `${name}: ${crooked} normali non sono lunghe 1`)
+
+    const tone = model.zones.map(() => ({ area: 0, light: 0 }))
+    let flat = 0
+    let darkest = 1
+    for (let t = 0; t < shape.glass.length; t++) {
+      const at = [0, 1, 2].map((k) => shape.index[t * 3 + k])
+      const [a, b, c] = at.map((i) => corner(shape, i))
+      const area = Math.hypot(...cross(minus(b, a), minus(c, a))) / 2
+      if (area < 1e-9) flat++
+      const zone = tone[Math.round(shape.data[at[0] * 4])]
+      if (!zone || shape.glass[t]) continue
+      zone.area += area
+      zone.light += (area * at.reduce((sum, i) => sum + shape.data[i * 4 + 2], 0)) / 3
+    }
+    want(flat === 0, 'M17', `${name}: ${flat} triangoli piatti`)
+    const used = new Set<number>()
+    for (let i = 0; i < shape.data.length; i += 4) {
+      used.add(shape.data[i])
+      darkest = Math.min(darkest, shape.data[i + 2])
+      if (shape.data[i + 2] < 0 || shape.data[i + 2] > 1.0001) { want(false, 'M10', `${name}: ombre fuori da 0-1`); break }
+    }
+    want([...used].every((z) => Number.isInteger(z) && z >= 0 && z < model.zones.length), 'M7', `${name}: un vertice ha una zona fuori elenco`)
+    if (lit) want(darkest < 0.95, 'M10', `${name}: le ombre non sono cotte`)
+    model.zones.forEach((zone, i) => {
+      if (!zone.start.startsWith('#') || tone[i].area === 0) return
+      const [r, g, b] = [1, 3, 5].map((k) => parseInt(zone.start.slice(k, k + 2), 16) / 255)
+      const shade = tone[i].light / tone[i].area
+      want(r * 0.3 + g * 0.59 + b * 0.11 <= 0.35 || shade >= 0.3, 'M10', `${name}: la zona chiara ${zone.name} ha un'ombra media di ${shade.toFixed(2)}, sotto 0,30`)
+    })
+  }
+  const [a, b] = [bounds(near), bounds(far)]
+  for (let k = 0; k < 3; k++) {
+    const gap = Math.max(Math.abs(a.low[k] - b.low[k]), Math.abs(a.high[k] - b.high[k]))
+    want(gap <= 0.05, 'M16', `da vicino e da lontano la sagoma cambia di ${centimetres(gap)} lungo ${'xyz'[k]}`)
+  }
+  want(backs(far) < 0.1, 'M21', `dietro è aperto: ${Math.round(backs(far) * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
+  return found
+}
+
+/** Le zone usate almeno da una forma: ognuna deve servire (M7). */
+export function unusedZones(model: Model): Problem[] {
+  const used = new Set<number>()
+  for (const shape of model.shapes.values()) for (let i = 0; i < shape.data.length; i += 4) used.add(shape.data[i])
+  return model.zones.filter((_, i) => !used.has(i)).map((zone) => ({ rule: 'M7', text: `la zona ${zone.name} non la usa nessuno` }))
+}
+
+/** Quanti raggi, su quelli che toccano la forma, arrivano sul rovescio: da otto direzioni, con l'inclinazione del gioco. */
+export function backs(shape: Shape, side = 22): number {
+  const { low, high } = bounds(shape)
+  const middle: Vec3 = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2]
+  const reach = Math.hypot(...minus(high, low)) / 2
+  const down = (48 * Math.PI) / 180
+  let touched = 0
+  let wrong = 0
+  for (let turn = 0; turn < 8; turn++) {
+    const a = (turn * Math.PI) / 4 + 0.13                              // un po' storto: mai radente a una faccia
+    const toCamera: Vec3 = [Math.sin(down) * Math.sin(a), Math.cos(down), Math.sin(down) * Math.cos(a)]
+    const way: Vec3 = [-toCamera[0], -toCamera[1], -toCamera[2]]
+    const right: Vec3 = [Math.cos(a), 0, -Math.sin(a)]
+    const up = cross(toCamera, right)
+    for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) {
+      const [u, v] = [((i + 0.5) / side - 0.5) * 2 * reach, ((j + 0.5) / side - 0.5) * 2 * reach]
+      const from = middle.map((m, k) => m + toCamera[k] * reach * 2 + right[k] * u + up[k] * v) as unknown as Vec3
+      const hit = firstHit(shape, from, way)
+      if (!hit) continue
+      touched++
+      if (!hit.front) wrong++
+    }
+  }
+  return touched === 0 ? 0 : wrong / touched
+}
+
+// ------------------------------------------------------------------------------------------- le etichette
+/** M18: il testo si legge da sinistra a destra, dritto, e mai a specchio. Nel file la v cresce verso il basso, come in un'immagine. */
+export function checkLabels(model: Model): Problem[] {
+  const zone = model.zones.findIndex((z) => z.name === 'label')
+  if (zone < 0) return []
+  const found: Problem[] = []
+  for (const [name, shape] of model.shapes) {
+    let mirrored = 0
+    let crooked = 0
+    let blank = 0
+    for (let t = 0; t < shape.glass.length; t++) {
+      const at = [0, 1, 2].map((k) => shape.index[t * 3 + k])
+      if (shape.data[at[0] * 4] !== zone) continue
+      const uv = at.map((i) => (shape.uv ? [shape.uv[i * 2], shape.uv[i * 2 + 1]] : [0, 0]))
+      const [a, b, c] = at.map((i) => corner(shape, i))
+      const [e1, e2] = [minus(b, a), minus(c, a)]
+      const [u1, v1, u2, v2] = [uv[1][0] - uv[0][0], uv[1][1] - uv[0][1], uv[2][0] - uv[0][0], uv[2][1] - uv[0][1]]
+      const area = u1 * v2 - u2 * v1
+      if (Math.abs(area) < 1e-9) { blank++; continue }
+      const right = e1.map((x, k) => (x * v2 - e2[k] * v1) / area) as unknown as Vec3
+      const down = e1.map((x, k) => (e2[k] * u1 - x * u2) / area) as unknown as Vec3
+      const face = cross(e1, e2)
+      // guardando la faccia da davanti, destra × basso va verso l'interno: se no, il testo è a specchio
+      if (dot(cross(right, down), face) >= 0) mirrored++
+      const flat = Math.abs(face[1]) > 0.8 * Math.hypot(...face)
+      if (flat ? down[2] <= 0 : down[1] >= 0) crooked++                  // sopra una scatola il basso del testo è verso chi guarda
+    }
+    if (blank) found.push({ rule: 'M18', text: `${name}: ${blank} triangoli dell'etichetta sono senza coordinate` })
+    if (mirrored) found.push({ rule: 'M18', text: `${name}: l'etichetta è a specchio` })
+    if (crooked) found.push({ rule: 'M18', text: `${name}: l'etichetta è capovolta` })
+  }
+  return found
+}
+
+// ------------------------------------------------------------------------------------------- gli arredi
+interface Place { x: number; z: number; boards: number[] }
+
+/** I posti che un arredo deve avere su un accesso (CO-46), e i ripiani che si usano da ognuno (PA-124). Ogni lato si conta da sinistra. */
+export function places(row: Row, access: string): Place[] {
+  const [width, depth, shelves] = [Number(row.largo), Math.max(1, Number(row.profondo)), Number(row.ripiani || 0)]
+  const sides: Record<string, string[]> = { nessuno: [], fronte: ['front'], retro: ['back'], 'due-lati': ['front', 'back'], tutti: ['front', 'back', 'left', 'right'] }
+  const two = row.accesso_clienti === 'due-lati'                          // una gondola: la prima metà dei ripiani è sul fronte, l'altra dietro
+  const list: Place[] = []
+  for (const side of sides[access] ?? []) {
+    const long = side === 'front' || side === 'back' ? width : depth
+    const own = two ? (side === 'front' ? [1, shelves / 2] : [shelves / 2 + 1, shelves]) : [1, shelves]
+    const many = own[1] - own[0] + 1
+    for (let cell = 1; cell <= long; cell++) {
+      const along = -long / 2 + cell - 0.5
+      const boards: number[] = []
+      for (let n = 1; n <= many; n++) if (many < long || Math.ceil(((2 * n - 1) * long) / (2 * many)) === cell) boards.push(own[0] + n - 1)
+      list.push({ boards, ...{ front: { x: along, z: depth / 2 + 0.5 }, back: { x: -along, z: -depth / 2 - 0.5 }, left: { x: -width / 2 - 0.5, z: along }, right: { x: width / 2 + 0.5, z: -along } }[side]! })
+    }
+  }
+  return list
+}
+
+export function checkFurniture(model: Model, row: Row, paints: PaintNames | null): Problem[] {
+  const limit = furnitureLimit(row)
+  const found = [...checkFile(model, row.codice, names.furniture), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, row.posa !== 'a-terra'), ...unusedZones(model)]
+  const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
+  const [width, depth, height] = [Number(row.largo), Number(row.profondo), Number(row.alto)]
+  want(model.cells?.[0] === width && model.cells?.[1] === depth, 'M4', `le caselle scritte nel file sono ${model.cells?.join(' × ')}, nel catalogo ${width} × ${depth}`)
+
+  const near = model.shapes.get('near')
+  if (!near) return found
+  const { low, high } = bounds(near)
+  want(Math.abs(high[1] - low[1] - height) <= 0.05, 'M1', `è alto ${round(high[1] - low[1])} m, nel catalogo ${height}`)
+  if (row.posa === 'soffitto') want(Math.abs(high[1]) <= 3 * MM, 'M2', `non tocca il soffitto: il punto più alto è a ${round(high[1])} m`)
+  else if (row.posa === 'parete') want(Math.abs(low[2]) <= 3 * MM, 'M2', `non tocca il muro: il dietro è a ${round(low[2])} m`)
+  else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
+  want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
+  if (row.posa === 'parete') want(high[2] <= 0.25 + MM, 'M4', `sporge ${centimetres(high[2])} dal muro, il massimo è 25`)
+  else want(Math.max(-low[2], high[2]) <= depth / 2 + MM, 'M4', `esce davanti o dietro dalle sue caselle: ${round(Math.max(-low[2], high[2]))} m su ${depth / 2}`)
+
+  if (paints) {
+    const should = row.parti_colorabili.split(',').filter(Boolean).map((name) => paints[name]?.name ?? `«${name}» senza nome`).sort()
+    const are = model.zones.filter((z) => z.paint).map((z) => z.name).sort()
+    want(should.join() === are.join(), 'M8', `si dipingono ${are.join(', ') || 'nessuna'}, nel catalogo ${should.join(', ') || 'nessuna'}`)
+  }
+  found.push(...checkParts(model, row), ...checkBoards(model, row), ...checkPlaces(model, row))
+  return found
+}
+
+function checkParts(model: Model, row: Row): Problem[] {
+  const found: Problem[] = []
+  const pivots = model.points.filter((p) => p.name.startsWith('pivot_'))
+  const shelves = Number(row.ripiani || 0)
+  if (pivots.length > 4) found.push({ rule: 'M11', text: `ha ${pivots.length} parti mobili, il massimo è 4` })
+  for (const p of pivots) {
+    const kind = p.data.kind
+    if (kind !== 'turn' && kind !== 'slide' && !(kind === 'rise' && row.codice === '135')) found.push({ rule: 'M11', text: `${p.name} si muove in un modo non previsto: ${String(kind)}` })
+    if (typeof p.data.amount !== 'number' || p.data.amount === 0) found.push({ rule: 'M11', text: `${p.name} non dice di quanto si muove` })
+    if (!Array.isArray(p.data.boards) || p.data.boards.some((b) => typeof b !== 'number' || b < 1 || b > shelves)) found.push({ rule: 'M11', text: `${p.name} chiude ripiani che non ci sono` })
+  }
+  for (const [name, shape] of model.shapes) {
+    const parts = new Set<number>()
+    for (let i = 1; i < shape.data.length; i += 4) parts.add(shape.data[i])
+    const wrong = [...parts].filter((p) => p !== 0 && !pivots.some((pivot) => pivot.name === `pivot_${p}`))
+    if (wrong.length) found.push({ rule: 'M11', text: `${name}: la parte mobile ${wrong.join(', ')} non ha un perno` })
+    const still = pivots.filter((p) => !parts.has(Number(p.name.slice(6))))
+    if (still.length) found.push({ rule: 'M11', text: `${name}: ${still.map((p) => p.name).join(', ')} non muove niente` })
+  }
+  return found
+}
+
+const isBoard = (p: Point) => p.name.startsWith('board_')
+function checkBoards(model: Model, row: Row): Problem[] {
+  const found: Problem[] = []
+  const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
+  const boards = model.points.filter(isBoard)
+  const shelves = Number(row.ripiani || 0)
+  const numbers = [...new Set(boards.map((p) => Number(p.name.split('_')[1])))].sort((a, b) => a - b)
+  want(numbers.length === shelves && numbers.every((n, i) => n === i + 1), 'M12', `i ripiani sono ${numbers.join(', ') || 'nessuno'}, nel catalogo ${shelves}`)
+  for (const n of numbers) want(model.points.some((p) => p.name === `price_${n}`), 'M12', `il ripiano ${n} non ha il cartellino`)
+
+  const near = model.shapes.get('near')
+  const free = Number(words(row).get('luce') ?? 0) / 100
+  const [width, depth] = [Number(row.largo), Math.max(1, Number(row.profondo))]
+  for (const p of boards) {
+    const [w, d, h] = (p.data.size as number[] | undefined) ?? [0, 0, 0]
+    want(w > 0 && d > 0 && h > 0, 'M12', `${p.name} non ha le misure`)
+    want(Math.abs(p.at[0]) + w / 2 <= width / 2 + MM && Math.abs(p.at[2]) + d / 2 <= depth / 2 + MM, 'M12', `${p.name} esce dall'ingombro`)
+    want(h >= Math.max(free, free ? 0 : 0.12) - MM, 'M12', `${p.name} ha ${centimetres(h)} liberi sopra, ne servono ${centimetres(free || 0.12)}`)
+    if (row.accesso_clienti !== 'nessuno') {
+      want(p.at[1] >= 0.1 - MM && p.at[1] <= 1.5 + MM, 'M12', `${p.name} sta a ${centimetres(p.at[1])} da terra, i clienti arrivano da 10 a 150`)
+      const inside = depth / 2 - ((p.data.back ? -p.at[2] : p.at[2]) + d / 2)
+      want(inside >= 0.05 - MM && inside <= 0.22 + MM, 'M12', `il bordo davanti di ${p.name} è ${centimetres(inside)} dentro il filo, dev'essere fra 5 e 22`)
+    }
+    if (!near) continue
+    // l'asse è davvero lì, e sopra è davvero libera: due raggi in nove punti
+    for (const [fx, fz] of [[0, 0], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4], [0, -0.45], [0, 0.45], [-0.45, 0], [0.45, 0]]) {
+      const from: Vec3 = [p.at[0] + w * fx, p.at[1] + h / 2, p.at[2] + d * fz]
+      const below = firstHit(near, from, [0, -1, 0])
+      const above = firstHit(near, from, [0, 1, 0])
+      if (!below || Math.abs(below.distance - h / 2) > 0.004) { want(false, 'M12', `sotto ${p.name} non c'è un'asse a quella quota`); break }
+      if (above && above.distance < h / 2 - 0.004) { want(false, 'M12', `sopra ${p.name} ci sono ${centimetres(h / 2 + above.distance)} liberi, non ${centimetres(h)}`); break }
+    }
+  }
+  return found
+}
+
+function checkPlaces(model: Model, row: Row): Problem[] {
+  const found: Problem[] = []
+  for (const [name, column] of [['take', 'accesso_clienti'], ['staff', 'accesso_addetti']] as const) {
+    const should = places(row, row[column])
+    const are = model.points.filter((p) => p.name.startsWith(`${name}_`))
+    const rule = name === 'take' && row.accesso_clienti === 'fronte' && are.some((p) => p.at[2] < 0) ? 'M3' : 'M14'
+    if (are.length !== should.length) { found.push({ rule: 'M14', text: `i posti ${name} sono ${are.length}, dovrebbero essere ${should.length}` }); continue }
+    should.forEach((place, i) => {
+      const p = are.find((q) => q.name === `${name}_${i + 1}`)
+      if (!p) { found.push({ rule: 'M14', text: `manca ${name}_${i + 1}` }); return }
+      if (Math.hypot(p.at[0] - place.x, p.at[2] - place.z) > MM || Math.abs(p.at[1]) > MM) found.push({ rule, text: `${p.name} è in (${round(p.at[0])}, ${round(p.at[2])}), dev'essere in (${place.x}, ${place.z})` })
+      const boards = Array.isArray(p.data.boards) ? (p.data.boards as number[]) : []
+      if (boards.join() !== place.boards.join()) found.push({ rule: 'M14', text: `da ${p.name} si usano i ripiani ${boards.join(', ') || 'nessuno'}, per PA-124 ${place.boards.join(', ') || 'nessuno'}` })
+    })
+  }
+  return found
+}
+
+// ------------------------------------------------------------------------------------------- le confezioni
+export function checkShape(model: Model, name: string, size: Vec3, limit: Limit): Problem[] {
+  const found = [...checkFile(model, name, names.shape), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, false), ...unusedZones(model), ...checkLabels(model)]
+  const near = model.shapes.get('near')
+  if (!near) return found
+  const { low, high } = bounds(near)
+  if (Math.abs(low[1]) > 3 * MM) found.push({ rule: 'M2', text: `non appoggia: il punto più basso è a ${round(low[1])} m` })
+  for (let k = 0; k < 3; k++) {
+    const is = high[k] - low[k]
+    if (Math.abs(is - size[k]) > Math.max(0.002, size[k] * 0.02)) found.push({ rule: 'M1', text: `lungo ${'xyz'[k]} misura ${centimetres(is)}, nel catalogo ${centimetres(size[k])}` })
+    if (k !== 1 && Math.abs(high[k] + low[k]) > 0.004) found.push({ rule: 'M2', text: `non è centrata lungo ${'xyz'[k]}` })
+  }
+  return found
+}

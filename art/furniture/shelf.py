@@ -15,12 +15,13 @@ def shelf(m, item):
 
     w, h = item.width - 0.004, item.height            # quasi tutta la casella: due scaffali vicini sembrano uno solo
     depth = 0.80 if item.code in DEEP else 0.55
-    front = -item.depth / 2 + 0.20                    # il filo delle assi, 20 cm dentro le caselle: la mano ci arriva (M12)
+    front = -item.depth / 2 + 0.19                    # il bordo delle assi; la merce comincia 1 cm dopo, dove arriva il palmo
     rear = front + depth                              # qui comincia il fondo
     middle = (front + rear) / 2
     crown = 0.15                                      # la fascia in alto, dove la mano non arriva
-    levels = board_levels(item.clear, S.board + 0.01, S.plinth + S.board + 0.01, h - crown - item.clear - 0.02)
+    levels = board_levels(item.clear, S.board, S.plinth + S.board + 0.01, 1.5, h - crown)
     step = levels[0] - levels[1]
+    free = step - S.board
 
     # Montanti e fondo. Il fondo ha un taglio appena sopra e appena sotto ogni asse: l'ombra resta nell'angolo.
     for s in (-1, 1):
@@ -52,8 +53,7 @@ def shelf(m, item):
     for k, (col, rows) in enumerate(shelves, 1):
         x = -w / 2 + 0.015 + each * (col + 0.5)
         for b, row in enumerate(rows, 1):
-            m.hook(f'board_{k}_{b}', (x, middle + 0.01, levels[row]),
-                   size=[round(each - 0.02, 4), round(depth - 0.03, 4), round(step - S.board - 0.012, 4)])
+            m.hook(f'board_{k}_{b}', (x, middle, levels[row]), size=[round(each - 0.02, 4), round(depth - 0.02, 4), round(free, 4)])
         m.hook(f'price_{k}', (x, front - 0.002, levels[rows[0]] - S.lip / 2))
     for name in ('take', 'staff'):
         for c in range(1, item.width + 1):

@@ -1,0 +1,148 @@
+// Il controllo dei modelli funziona? Si prende un arredo giusto, lo si rovina in un modo solo e si guarda se la regola se ne
+// accorge. I numeri delle regole sono riscritti a mano da docs/tecnica/modelli.md, 3.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import { ROOT, table, type Row } from '../../scripts/models/catalog'
+import { bounds, readGlb, type Model, type Point, type Shape } from '../../scripts/models/glb'
+import { checkFurniture, places } from '../../scripts/models/rules'
+
+const row = table('arredi').find((r) => r.codice === '001') as Row
+const PAINTS = { struttura: { name: 'structure', start: '#f4f5f2' }, ripiani: { name: 'shelves', start: '#e9ecec' }, bordi: { name: 'edges', start: 'main' } }
+const file = readFileSync(path.join(ROOT, 'public/models/furniture/001.glb'))
+const good = () => readGlb(file)
+
+/** Le regole che protestano per lo scaffale 001, dopo averlo rovinato. */
+function after(spoil: (model: Model) => void, of: Row = row): string[] {
+  const model = good()
+  spoil(model)
+  return [...new Set(checkFurniture(model, of, PAINTS).map((problem) => problem.rule))].sort()
+}
+const point = (model: Model, name: string) => model.points.find((p) => p.name === name) as Point
+const near = (model: Model) => model.shapes.get('near') as Shape
+const far = (model: Model) => model.shapes.get('far') as Shape
+const move = (shape: Shape, axis: number, by: number) => { for (let i = axis; i < shape.position.length; i += 3) shape.position[i] += by }
+const both = (model: Model, change: (shape: Shape) => void) => [near(model), far(model)].forEach(change)
+
+test('lo scaffale 001 passa tutte le regole', () => {
+  assert.deepEqual(checkFurniture(good(), row, PAINTS), [])
+})
+
+test('M1: l’altezza del modello è quella del catalogo, con 5 cm di tolleranza', () => {
+  const { low, high } = bounds(near(good()))
+  assert.ok(Math.abs(high[1] - low[1] - 2.0) <= 0.05)
+  assert.deepEqual(after(() => {}, { ...row, alto: '2.04' }), [])
+  assert.deepEqual(after(() => {}, { ...row, alto: '2.06' }), ['M1'])
+})
+
+test('M2: il modello tocca il suo piano, con 3 mm di tolleranza', () => {
+  const lift = (by: number) => (model: Model) => { both(model, (shape) => move(shape, 1, by)); for (const p of model.points) if (/^(board|price)/.test(p.name)) p.at = [p.at[0], p.at[1] + by, p.at[2]] }
+  assert.deepEqual(after(lift(0.002)), [])
+  assert.deepEqual(after(lift(0.004)), ['M2'])
+})
+
+test('M3 e M14: i posti dei clienti stanno davanti, al centro delle caselle, uno per casella', () => {
+  assert.deepEqual(after((model) => { point(model, 'take_1').at = [0, 0, -1] }), ['M3'])
+  assert.deepEqual(after((model) => { point(model, 'staff_1').at = [0.3, 0, 1] }), ['M14'])
+  assert.deepEqual(after((model) => { point(model, 'take_1').data.boards = [] }), ['M14'])
+  assert.deepEqual(after((model) => { model.points = model.points.filter((p) => p.name !== 'staff_1') }), ['M14'])
+})
+
+test('PA-124: da ogni casella si usano i ripiani della tabella', () => {
+  const boards = (largo: number, ripiani: number, clienti: string) => places({ ...row, largo: String(largo), ripiani: String(ripiani), accesso_clienti: clienti }, clienti).map((p) => p.boards.join(' '))
+  assert.deepEqual(boards(2, 10, 'fronte'), ['1 2 3 4 5', '6 7 8 9 10'])              // il frigo a due porte
+  assert.deepEqual(boards(3, 1, 'fronte'), ['1', '1', '1'])                           // meno ripiani che caselle: da tutte
+  assert.deepEqual(boards(1, 4, 'due-lati'), ['1 2', '3 4'])                          // una gondola: metà davanti, metà dietro
+  assert.deepEqual(boards(2, 3, 'fronte'), ['1 2', '3'])                              // tre affiancati su due caselle: quello in mezzo si usa dalla prima
+})
+
+test('M4: ad ante chiuse tutto sta dentro le caselle, con 1 mm di tolleranza', () => {
+  assert.deepEqual(after((model) => both(model, (shape) => { shape.position[0] = 0.506 })), ['M4'])
+  assert.deepEqual(after(() => {}, { ...row, largo: '2' }).includes('M4'), true)
+})
+
+test('M5: una sola radice con il nome del codice, e dentro solo i nomi della tabella', () => {
+  assert.deepEqual(after((model) => { model.roots = ['002'] }).includes('M5'), true)
+  assert.deepEqual(after((model) => { model.roots.push('altro') }), ['M5'])
+  for (const name of ['board.1.1', 'hook_1', 'board_1', 'near.001']) assert.deepEqual(after((model) => { model.names.push(name) }), ['M5'], name)
+})
+
+test('M6: due soli materiali, niente immagini, luci, telecamere o movimenti', () => {
+  assert.deepEqual(after((model) => { model.materials.push('metal') }), ['M6'])
+  for (const what of ['images', 'textures', 'lights', 'cameras', 'animations'] as const) assert.deepEqual(after((model) => { model.extra[what] = 1 }), ['M6'], what)
+})
+
+test('M7: al massimo 16 zone di colore, tutte usate', () => {
+  const zone = { name: 'extra', start: '#4b565a', rough: 0.5, metal: 0, glow: 0 }
+  assert.deepEqual(after((model) => { model.zones.push(zone) }), ['M7'])
+  assert.deepEqual(after((model) => { near(model).data[0] = 9 }), ['M7'])
+  assert.deepEqual(after((model) => { model.zones[4] = { ...model.zones[4], start: 'rosso' } }), ['M7'])
+})
+
+test('M8: si dipingono esattamente le parti colorabili del catalogo', () => {
+  assert.deepEqual(after(() => {}, { ...row, parti_colorabili: 'struttura,ripiani' }), ['M8'])
+  assert.deepEqual(after((model) => { model.zones[3] = { ...model.zones[3], paint: true } }), ['M8'])
+})
+
+test('M9: il metallo di una zona non supera 0,35', () => {
+  assert.deepEqual(after((model) => { model.zones[0] = { ...model.zones[0], metal: 0.35 } }), [])
+  assert.deepEqual(after((model) => { model.zones[0] = { ...model.zones[0], metal: 0.36 } }), ['M9'])
+})
+
+test('M10: le ombre ci sono, e una zona chiara non è quasi nera', () => {
+  const shade = (of: (old: number) => number) => (model: Model) => both(model, (shape) => { for (let i = 2; i < shape.data.length; i += 4) shape.data[i] = of(shape.data[i]) })
+  assert.deepEqual(after(shade(() => 1)), ['M10'])
+  assert.deepEqual(after(shade((old) => old * 0.25)), ['M10'])
+})
+
+test('M11: una parte mobile ha il suo perno, e un perno muove qualcosa', () => {
+  assert.deepEqual(after((model) => { near(model).data[1] = 1 }), ['M11'])
+  assert.deepEqual(after((model) => { model.points.push({ name: 'pivot_1', at: [0, 0, 0], data: { kind: 'turn', amount: 95, boards: [1] } }) }), ['M11'])
+  assert.deepEqual(after((model) => {
+    model.points.push({ name: 'pivot_1', at: [0, 0, 0], data: { kind: 'rise', amount: 1, boards: [1] } })
+    both(model, (shape) => { shape.data[1] = 1 })
+  }), ['M11'])
+})
+
+test('M12: i ripiani sono quelli del catalogo, con sopra la luce che promette, dove arriva la mano', () => {
+  assert.deepEqual(after(() => {}, { ...row, ripiani: '2' }).includes('M12'), true)
+  assert.deepEqual(after(() => {}, { ...row, dati: 'luce=41' }), ['M12'])
+  assert.deepEqual(after(() => {}, { ...row, dati: 'luce=40' }), [])
+  // un'asse dichiarata dove non c'è, più libera di com'è, troppo in alto, o troppo indietro
+  assert.deepEqual(after((model) => { const p = point(model, 'board_1_2'); p.at = [p.at[0], p.at[1] + 0.02, p.at[2]] }), ['M12'])
+  assert.deepEqual(after((model) => { point(model, 'board_1_2').data.size = [0.94, 0.53, 0.45] }), ['M12'])
+  assert.deepEqual(after((model) => { const p = point(model, 'board_1_2'); p.at = [p.at[0], p.at[1], p.at[2] - 0.05] }), ['M12'])
+  assert.deepEqual(after((model) => { model.points = model.points.filter((p) => p.name !== 'price_1') }), ['M12'])
+})
+
+test('M15: i triangoli stanno sotto i limiti della tabella 3.3', () => {
+  assert.ok(near(good()).glass.length <= 2400 && far(good()).glass.length <= 300)
+  assert.deepEqual(after((model) => {
+    const shape = near(model)
+    const twice = Math.ceil(2401 / shape.glass.length)
+    shape.index = Uint32Array.from(Array.from({ length: twice }, () => [...shape.index]).flat())
+    shape.glass = new Uint8Array(shape.index.length / 3)
+  }), ['M15'])
+})
+
+test('M16: da vicino e da lontano la sagoma è la stessa, con 5 cm di tolleranza', () => {
+  assert.deepEqual(after((model) => { const shape = far(model); for (let i = 1; i < shape.position.length; i += 3) if (shape.position[i] > 1.99) shape.position[i] -= 0.06 }), ['M16'])
+})
+
+test('M17: numeri validi, normali lunghe 1, nessun triangolo piatto', () => {
+  assert.deepEqual(after((model) => { near(model).normal[0] = 3 }), ['M17'])
+  assert.deepEqual(after((model) => { const shape = near(model); shape.index[1] = shape.index[0] }), ['M17'])
+  assert.deepEqual(after((model) => { near(model).data[3] = Number.NaN }), ['M17'])
+})
+
+test('M21: il modello è chiuso da ogni parte, dietro compreso', () => {
+  // si toglie tutto ciò che guarda indietro: resta una scenografia
+  assert.deepEqual(after((model) => {
+    const shape = far(model)
+    const kept: number[] = []
+    for (let t = 0; t < shape.glass.length; t++) if (shape.normal[shape.index[t * 3] * 3 + 2] > -0.5) kept.push(...shape.index.subarray(t * 3, t * 3 + 3))
+    shape.index = Uint32Array.from(kept)
+    shape.glass = new Uint8Array(kept.length / 3)
+  }), ['M21'])
+})

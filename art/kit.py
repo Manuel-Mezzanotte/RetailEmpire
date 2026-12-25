@@ -499,10 +499,16 @@ def prune_zones(*models):
 
 
 # ---------------------------------------------------------------- ripiani (sezione 3.2)
-def board_levels(clear, thick, first, last):
-    """A che altezza stanno le assi, dall'alto in basso: quante ce ne stanno con `clear` libero sopra ognuna."""
+def board_levels(clear, thick, first, last, ceiling):
+    """A che altezza stanno le assi, dall'alto in basso: quante ce ne stanno con `clear` libero sopra ognuna.
+
+    first e last: la più bassa e la più alta a cui arriva la mano; ceiling: dove finisce lo spazio sopra l'ultima.
+    Stanno alla stessa distanza, e anche sopra la più alta resta lo stesso spazio."""
+    last = min(last, ceiling - clear)
     count = max(1, int((last - first) / (clear + thick) + 1e-6) + 1)
-    step = (last - first) / (count - 1) if count > 1 else 0.0
+    step = (ceiling - first + thick) / count
+    if count > 1:
+        step = min(step, (last - first) / (count - 1))
     return [round(first + step * i, 4) for i in range(count)][::-1]
 
 
