@@ -21,6 +21,27 @@ export async function withShopPage(address: string, run: (page: Page) => Promise
 }
 
 export const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
+export const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
+/** Le scritte di una cosa, una riga per volta, con gli spazi normali. */
+export const lines = async (thing: Locator): Promise<string[]> => (await thing.innerText()).replaceAll('\u00a0', ' ').split('\n').map((line) => line.trim()).filter(Boolean)
+/** Aspetta di leggere un saldo nella barra in alto: dopo un acquisto cambia un attimo dopo. */
+export const balance = (page: Page, wanted: string): Promise<void> => page.locator('header').first().getByText(wanted, { exact: true }).waitFor({ timeout: 5_000 })
+/** Il centro di una casella del lotto sulla mappa piatta: la prima inquadratura, in una finestra da 1280 × 720. La sala comincia alla casella 2, 2. */
+export const cell = (col: number, row: number): { x: number; y: number } => ({ x: 241 + 42 * (col - 1.5), y: 123 + 42 * (row - 1.5) })
+/** Porta il puntatore su una casella, in due mosse come una mano: il negozio risponde a un puntatore che si muove. */
+export async function point(page: Page, col: number, row: number): Promise<{ x: number; y: number }> {
+  const { x, y } = cell(col, row)
+  await page.mouse.move(x + 6, y + 6)
+  await page.mouse.move(x, y)
+  return { x, y }
+}
+/** Apre «Costruisci» e prende in mano un arredo. */
+export async function take(page: Page, name: string): Promise<void> {
+  await button(page, 'Costruisci').click()
+  const box = tablet(page).getByRole('listitem').filter({ has: page.getByRole('button', { name, exact: true }) })
+  await box.getByRole('button', { name: 'Compra' }).click()
+  await tablet(page).waitFor({ state: 'detached' })
+}
 export const status = (page: Page): Locator => page.getByTestId('status')
 
 /** Il negozio in `/dev/ui/shop`, già aperto. `how`: le aggiunte all'indirizzo, come `show=full`; `media`: che cosa si è scelto sul computer. */
