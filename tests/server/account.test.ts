@@ -110,6 +110,16 @@ test('PA-08: cinquanta errori in un’ora dallo stesso indirizzo, con nomi diver
   })
 })
 
+test('PA-08: se il sito non sa rispondere, il tentativo non conta', async () => {
+  const nowhere = createDatabase('postgresql://nessuno:nessuno@127.0.0.1:1/niente')
+  const { accounts } = siteWith(nowhere), home = new Visitor(accounts), report = console.error
+  console.error = () => {}
+  try {
+    for (let i = 1; i <= 12; i++) assert.equal((await home.signIn('prova-marta', 'qualunque')).status, 503, String(i))
+  } finally { console.error = report }
+  await nowhere.$disconnect()
+})
+
 test('PA-08: gli errori fatti altrove non fermano il browser in cui si è già entrati, finché non si esce', async () => {
   await withDatabase('known', async (db) => {
     const { accounts } = siteWith(db), marta = somebody(), luca = somebody(), home = new Visitor(accounts)
