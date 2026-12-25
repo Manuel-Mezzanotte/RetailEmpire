@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext"],
+    "types": [],
+    "incremental": false,
+    "plugins": []
+  },
+  "include": ["src/rules/**/*.ts", "src/catalog/**/*.ts", "src/shared/**/*.ts"],
+  "exclude": ["node_modules"]
+}
