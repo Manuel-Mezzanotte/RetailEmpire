@@ -56,6 +56,23 @@ test('la schermata del negozio: aperta e chiusa dieci volte di fila, non lascia 
   }
 })
 
+test('la schermata del negozio: anche con il negozio 3D vero, ogni volta che si chiude la scheda grafica torna libera', async () => {
+  await withPage('/dev/ui/shop?world=real', async (page) => {
+    await startCounting(page)
+    await page.getByRole('button', { name: 'Apri il negozio' }).waitFor()
+    const before = await whatRuns(page)
+    assert.equal(before.graphics, 0)
+    for (let times = 1; times <= 10; times++) {
+      await open(page)
+      if (times === 1) assert.ok((await whatRuns(page)).graphics >= 1, 'il conto non vede la scheda grafica')
+      await close(page)
+      assert.equal((await whatRuns(page)).graphics, 0, `chiuso ${times} volte, la scheda grafica è ancora occupata`)
+    }
+    assert.ok(await graphicsTaken(page) >= 10, 'non è il negozio 3D')
+    assert.deepEqual(await whatRuns(page), before)
+  })
+})
+
 test('la schermata del negozio: chiusa mentre si sta ancora aprendo non dice più niente, e non lascia acceso niente', async () => {
   for (const address of ['/dev/ui/shop', '/dev/ui/shop?rules=real']) {
     await withPage(address, async (page) => {
