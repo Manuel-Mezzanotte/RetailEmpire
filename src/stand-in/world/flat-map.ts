@@ -12,7 +12,7 @@ import type { Thing } from '../../shared/world'
 import { format, furnitureName } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
-  Camera, MARK, UNPAINTED, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, roomAt, standing,
+  Camera, MARK, UNPAINTED, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, standing,
 } from '../../world'
 
 const GROUND = { grass: '#93a986', asphalt: '#6d777a', pavement: '#cfcabf', street: '#454d50', sales: '#dfe5e4', back: '#b6bfc0', dock: '#8a9496' }
@@ -321,7 +321,7 @@ export class FlatMap implements Painter {
     for (const { edge, piece, opens } of structure.edges) {
       if (edge.floor !== floor) continue
       const line = edgeLine(edge, getStructure(piece).width ?? 1), glass = /window|glass/.test(piece)
-      const outer = (roomAt(scene.play, edge) === 0) !== (roomAt(scene.play, edge.side === 'north' ? { ...edge, row: edge.row - 1 } : { ...edge, col: edge.col - 1 }) === 0)
+      const outer = (scene.play.shop.roomAt(edge) === 0) !== (scene.play.shop.roomAt(edge.side === 'north' ? { ...edge, row: edge.row - 1 } : { ...edge, col: edge.col - 1 }) === 0)
       ink.strokeStyle = opens ? '#8a5a2b' : glass ? '#4aaee6' : DARK
       ink.lineWidth = opens ? 0.07 : outer ? 0.16 : 0.1
       ink.setLineDash(opens ? [0.2, 0.12] : [])
@@ -463,10 +463,10 @@ export class FlatMap implements Painter {
     if ('floor' in spot) this.box(spot.floor, color)
     else if ('wall' in spot) this.drawEdge(spot.wall, 1, color)
     else {
-      const room = roomAt(scene.play, spot.room), rooms = structure.rooms[spot.room.floor]
+      const room = scene.play.shop.roomAt(spot.room), rooms = structure.rooms[spot.room.floor]
       if (!room || !rooms) return
       if (spot.all === 'floor') rooms.forEach((number, i) => { if (number === room) this.box({ col: (i % COLUMNS) + 1, row: Math.floor(i / COLUMNS) + 1, floor: spot.room.floor }, color) })
-      else for (const { edge } of structure.edges) if (roomAt(scene.play, edge) === room || roomAt(scene.play, edge.side === 'north' ? { ...edge, row: edge.row - 1 } : { ...edge, col: edge.col - 1 }) === room) this.drawEdge(edge, 1, color)
+      else for (const { edge } of structure.edges) if (scene.play.shop.roomAt(edge) === room || scene.play.shop.roomAt(edge.side === 'north' ? { ...edge, row: edge.row - 1 } : { ...edge, col: edge.col - 1 }) === room) this.drawEdge(edge, 1, color)
     }
   }
 
