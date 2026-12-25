@@ -1,17 +1,16 @@
 // Le tabelle lunghe si scrivono per colonne, e i nomi una volta sola (docs/tecnica/salvataggi.md, 2): `{ "n": 2, "product*": [0, 1],
 // "units": [8, 3] }`. Non c'è un elenco di quali sono: ogni elenco di righe tutte con le stesse chiavi diventa una tabella.
+import { canonical } from './canonical'
+import { byName, isPlain, unwritable, type Plain } from './plain'
 
 /** La colonna con quante righe sono. Dice anche che quell'oggetto è una tabella: nessun oggetto dello stato può avere questa chiave. */
 const COUNT = 'n'
 /** In fondo al nome di una colonna: ci sono i posti nell'elenco dei nomi, non i nomi. */
 const NAMED = '*'
 
-type Plain = Readonly<Record<string, unknown>>
-const isPlain = (value: unknown): value is Plain => typeof value === 'object' && value !== null && !Array.isArray(value)
-const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
 export interface Folded { readonly names: readonly string[]; readonly state: unknown }
 
+/** Si ferma se trova ciò che un file non sa scrivere: una copia rovinata non deve prendere il posto di quella buona (salvataggi.md, 2). */
 export function columns(state: unknown): Folded {
   const names = new Map<string, number>()
   const placeOf = (name: string): number => {
@@ -27,7 +26,7 @@ export function columns(state: unknown): Folded {
   const fold = (value: unknown): unknown => {
     if (Array.isArray(value)) {
       const keys = sharedKeys(value)
-      if (!keys) return value.map(fold)
+      if (!keys) return Array.from(value, fold)
       const table: Record<string, unknown> = { [COUNT]: value.length }
       for (const key of keys.map(free)) {
         const column = value.map((row: Plain) => row[key])
@@ -37,10 +36,15 @@ export function columns(state: unknown): Folded {
       }
       return table
     }
-    if (!isPlain(value)) return value
-    const object: Record<string, unknown> = {}
-    for (const key of Object.keys(value).sort(byName)) object[free(key)] = fold(value[key])
-    return object
+    if (isPlain(value)) {
+      const object: Record<string, unknown> = {}
+      for (const key of Object.keys(value).sort(byName)) object[free(key)] = fold(value[key])
+      return object
+    }
+    const what = unwritable(value)
+    if (what === null) return value
+    canonical(state)                                                // si ferma anche lei, e dice in quale voce
+    throw new Error(`salvataggi: ${what} non si può salvare`)
   }
   const folded = fold(state)
   return { names: [...names.keys()], state: folded }
@@ -51,7 +55,7 @@ function sharedKeys(rows: readonly unknown[]): readonly string[] | null {
   const [first] = rows
   if (!isPlain(first)) return null
   const keys = Object.keys(first).sort(byName)
-  const same = rows.every((row) => isPlain(row) && Object.keys(row).sort(byName).join() === keys.join())
+  const same = !rows.includes(undefined) && rows.every((row) => isPlain(row) && Object.keys(row).sort(byName).join() === keys.join())
   return same && keys.length > 0 ? keys : null
 }
 
