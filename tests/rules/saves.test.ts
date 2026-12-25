@@ -14,7 +14,7 @@ const file = (state: State): SavedGame => JSON.parse(JSON.stringify(pack(state))
 const reopen = (state: State): State => unpack(file(state))
 const why = (saved: SavedGame): string => { try { unpack(saved); return 'aperta' } catch (error) { assert.ok(error instanceof CannotOpen); return error.why } }
 
-test('PA-94: una partita fermata a metà, scritta, riletta e continuata è uguale a quella mai fermata', () => {
+test('una partita fermata a metà, scritta, riletta e continuata è uguale a quella mai fermata (PA-94)', () => {
   const moves: readonly (readonly [number, Command])[] = [[0, go(2, 3)], [5, go(16, 9)], [30, go(14, 18)], [900, go(3, 4)], [1_030, go(18, 5)]]
   const play = (state: State, until: number, stopEvery: number): State => {
     const start = 7 * 60_000
@@ -32,7 +32,7 @@ test('PA-94: una partita fermata a metà, scritta, riletta e continuata è ugual
   for (const every of [1, 3, 7, 1_031]) assert.equal(fingerprint(play(newShop(), 1_100, every)), fingerprint(never), `riaperta ogni ${every} minuti`)
 })
 
-test('PA-94 e PA-48: riaperta a metà di un passo, si vede uguale; ma è in pausa, anche se prima non lo era', () => {
+test('PA-48: riaperta a metà di un passo, si vede uguale; ma è in pausa, anche se prima non lo era', () => {
   const state = newShop()
   apply(state, { do: 'time.pause', on: false })
   apply(state, go(2, 3))
@@ -89,7 +89,7 @@ test('ciò che si scrive per colonne si rilegge uguale: elenchi vuoti, righe div
   for (const value of [{ n: 1 }, { 'a*': 1 }, [{ n: 1 }], [{ 'a*': 1 }]]) assert.throws(() => columns(value), /è un nome delle tabelle/)
 })
 
-test('PA-119: una partita rovinata, o di una versione più nuova, non si apre', () => {
+test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)', () => {
   const state = newShop()
   pay(state, { kind: 'furniture', amount: -3_000, about: 'wall-shelf-small' })
   const good = file(state)
@@ -110,7 +110,7 @@ test('PA-119: una partita rovinata, o di una versione più nuova, non si apre', 
   })) assert.equal(why(bad as SavedGame), 'broken', name)
 })
 
-test('PA-87: ciò che si legge su uno slot', () => {
+test('ciò che si legge su uno slot (PA-87)', () => {
   const state = newShop()
   pay(state, { kind: 'furniture', amount: -3_000, about: 'wall-shelf-small' })
   assert.deepEqual(summaryOf(state), { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: 420_000, balance: 147_000, level: 1, format: 1 })

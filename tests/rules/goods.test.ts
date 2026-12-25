@@ -93,7 +93,7 @@ test('ME-03: tutti e soli i passaggi della tabella', () => {
   assert.deepEqual(passed.sort(), allowed.sort())
 })
 
-test('ME-E3 e ME-15: in un ripiano del frigo stanno 8 bottiglie di latte, 20 yogurt, 25 burro, 20 mozzarelle o 20 panne', () => {
+test('ME-E3: in un ripiano del frigo stanno 8 bottiglie di latte, 20 yogurt, 25 burro, 20 mozzarelle o 20 panne', () => {
   for (const [product, units] of [[MILK, 8], ['yogurt', 20], ['butter', 25], ['mozzarella', 20], ['cream', 20]] as const) {
     const { state, supplier, transit, dock, shelf, hands } = stocked()
     const move = (n: number, from: Where, to: Where) => moveUnits(state, { product, units: n, from, to })
@@ -108,7 +108,7 @@ test('ME-E3 e ME-15: in un ripiano del frigo stanno 8 bottiglie di latte, 20 yog
   }
 })
 
-test('ME-43: un posto dello scarico tiene un prodotto solo, e al massimo i pezzi di un collo', () => {
+test('un posto dello scarico tiene un prodotto solo, e al massimo i pezzi di un collo (ME-43)', () => {
   const { state, supplier, transit, dock, move } = stocked()
   move(48, supplier, transit)
   move(24, transit, dock(0))
@@ -120,7 +120,7 @@ test('ME-43: un posto dello scarico tiene un prodotto solo, e al massimo i pezzi
   sound(state)
 })
 
-test('ME-02 e ME-15: due prodotti non si mescolano in un ripiano, e i pezzi che non ci sono non si spostano', () => {
+test('due prodotti non si mescolano in un ripiano, e i pezzi che non ci sono non si spostano (ME-02, ME-15)', () => {
   const { state, supplier, transit, dock, shelf, hands, move } = stocked()
   move(24, supplier, transit)
   move(24, transit, dock(0))
@@ -167,7 +167,7 @@ test('ogni passaggio si vede: chi l’ha fatto, e quanti pezzi ci sono adesso', 
   ])
 })
 
-test('ME-02: se un pezzo sparisce o si raddoppia, il controllo se ne accorge', () => {
+test('se un pezzo sparisce o si raddoppia, il controllo di ME-02 se ne accorge', () => {
   const { state, supplier, transit, dock, move } = stocked()
   move(24, supplier, transit)
   move(24, transit, dock(0))

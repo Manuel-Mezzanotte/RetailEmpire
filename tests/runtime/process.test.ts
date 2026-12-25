@@ -104,7 +104,7 @@ test('dopo un «resync» i messaggi continuano dall’ultimo numero, e nessuna n
   assert.deepEqual([frame.step, frame.count, frame.changes], [lost + 1, 0, []])
 })
 
-test('PA-94: ciò che si salva si riapre uguale e continua come se non si fosse mai chiuso', () => {
+test('ciò che si salva si riapre uguale e continua come se non si fosse mai chiuso (PA-94)', () => {
   const { rules, order, say, only, state } = openedRules()
   order(pause(false))
   order(go(2, 3))
@@ -126,7 +126,7 @@ test('PA-94: ciò che si salva si riapre uguale e continua come se non si fosse 
   assert.equal(fingerprint(unpack(fileOf(again.only('saved').bytes))), fingerprint(state))
 })
 
-test('PA-119: una partita che non si apre resta com’è, dice perché, e dopo se ne può aprire un’altra', () => {
+test('una partita che non si apre resta com’è, dice perché, e dopo se ne può aprire un’altra (PA-119)', () => {
   const saved = openedRules()
   saved.say({ kind: 'save', n: 1, page: PAGE })
   const good = new TextDecoder().decode(saved.only('saved').bytes)

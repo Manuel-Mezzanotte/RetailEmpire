@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createClient, RulesGone, type OpenWire, type RulesNews } from '../../src/runtime/client'
+import type { FromRules, ToRules } from '../../src/shared/envelopes'
+import type { PageBase } from '../../src/shared/pages'
+import { go, nodeRules, PAGE, pause, SEVEN, START } from './node-rules'
+
+/** Un filo tenuto in mano dalla prova: si vede che cosa manda la pagina e si risponde a mano. */
+function handWire() {
+  const posted: { message: ToRules; give: ArrayBuffer[] }[] = []
+  let hear: (message: FromRules) => void = () => {}, broken: (message: string) => void = () => {}, closed = 0
+  const openWire: OpenWire = (listen, fail) => {
+    hear = listen
+    broken = fail
+    return { post: (message, give) => { posted.push({ message, give }) }, close: () => { closed++ } }
+  }
+  const news: RulesNews[] = []
+  const client = createClient((one) => { news.push(one) }, openWire)
+  return { client, posted, news, answer: (message: FromRules) => hear(message), broken: (message: string) => broken(message), closed: () => closed }
+}
+
+test('la pagina e il processo vero, collegati: si apre, si ordina, si salva e si riapre', async () => {
+  const node = nodeRules(), news: RulesNews[] = []
+  const client = createClient((one) => { news.push(one) }, node.openWire)
+  const opened = await client.open({ start: START })
+  assert.ok(opened.kind === 'opened')
+  assert.deepEqual([opened.snapshot.now, opened.page], [SEVEN, null])
+  assert.deepEqual(await client.send(go(2, 3)), { ok: true })
+  assert.deepEqual(await client.send({ do: 'owner.go', to: { col: 60, row: 77, floor: 3 } }), { ok: false, why: { code: 'impossible' } })
+  await client.send(pause(false))
+  node.rules.run(5, 1)
+  assert.deepEqual(news.map((one) => one.kind === 'frame' && one.frame.step), [1, 2, 3, 4])
+  client.resync()
+  assert.equal(news.at(-1)?.kind, 'snapshot')
+  const copy = await client.save(PAGE)
+  assert.equal(copy.summary.now, SEVEN + 500)
+  client.close()
+
+  const again = createClient(() => {}, nodeRules().openWire)
+  const reopened = await again.open({ saved: copy.bytes })
+  assert.ok(reopened.kind === 'opened')
+  assert.deepEqual([reopened.snapshot.now, reopened.page], [SEVEN + 500, PAGE])
+  again.close()
+})
+
+test('ogni risposta va a chi l’ha chiesta, anche se arrivano in disordine', async () => {
+  const { client, posted, answer } = handWire()
+  const first = client.send(go(2, 3)), second = client.send(pause(false)), copy = client.save(PAGE)
+  const numbers = posted.map(({ message }) => ('n' in message ? message.n : null))
+  assert.equal(new Set(numbers).size, 3)
+  const [a, b, c] = numbers as number[]
+  const summary = { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: SEVEN, balance: 1, level: 1, format: 1, build: 'x' }
+  answer({ kind: 'saved', n: c, bytes: new Uint8Array(3), summary })
+  answer({ kind: 'reply', n: b, reply: { ok: true } })
+  answer({ kind: 'reply', n: a, reply: { ok: false, why: { code: 'walk.noWay' } } })
+  assert.deepEqual(await first, { ok: false, why: { code: 'walk.noWay' } })
+  assert.deepEqual(await second, { ok: true })
+  assert.deepEqual(await copy, { bytes: new Uint8Array(3), summary })
+  assert.throws(() => answer({ kind: 'reply', n: a, reply: { ok: true } }), /nessuno aspettava/)
+})
+
+test('una pagina del tablet: si apre, cambia domanda, si chiude; ognuna ha la sua chiave', () => {
+  const { client, posted, answer } = handWire()
+  const shown: (PageBase | null)[] = []
+  const shelf = client.watch({ page: 'shelf', of: 7 }, (page) => { shown.push(page) })
+  const other = client.watch({ page: 'shelf', of: 8 }, () => assert.fail('non era per lei'))
+  const [a, b] = posted.map(({ message }) => (message.kind === 'watch' ? message.key : ''))
+  assert.notEqual(a, b)
+  answer({ kind: 'page', key: a, page: { page: 'shelf', at: 1 } })
+  answer({ kind: 'page', key: a, page: null })
+  assert.deepEqual(shown, [{ page: 'shelf', at: 1 }, null])
+  shelf.ask({ page: 'shelf', of: 9 })
+  assert.deepEqual(posted.at(-1)?.message, { kind: 'watch', key: a, page: { page: 'shelf', of: 9 } })
+  shelf.stop()
+  assert.deepEqual(posted.at(-1)?.message, { kind: 'unwatch', key: a })
+  // una pagina partita prima della chiusura arriva dopo: non è un errore
+  answer({ kind: 'page', key: a, page: { page: 'shelf', at: 2 } })
+  assert.equal(shown.length, 2)
+  const count = posted.length
+  shelf.stop()
+  shelf.ask({ page: 'shelf', of: 7 })
+  assert.equal(posted.length, count, 'chiusa una volta, non chiede più niente')
+  other.stop()
+})
+
+test('un blocco di tratti torna indietro passando di mano, senza essere copiato', () => {
+  const { client, posted } = handWire()
+  const block = new ArrayBuffer(4_096)
+  client.spare(block)
+  assert.deepEqual(posted, [{ message: { kind: 'spare', segments: block }, give: [block] }])
+})
+
+test('quando le regole si fermano lo sa la pagina, e chi aspettava una risposta non aspetta per sempre', async () => {
+  const { client, posted, answer, news } = handWire()
+  const waiting = [client.open({ start: START }), client.send(pause(false)), client.save(PAGE)]
+  const stopped = { kind: 'stopped', code: 'SO-29', step: 12, message: 'il saldo non torna', moves: [] } as const
+  answer(stopped)
+  for (const one of await Promise.allSettled(waiting)) assert.ok(one.status === 'rejected' && one.reason instanceof RulesGone && /il saldo non torna/.test(one.reason.message))
+  assert.deepEqual(news, [stopped])
+  // da lì in poi non si manda e non si ascolta più niente
+  const count = posted.length
+  await assert.rejects(client.send(pause(true)), RulesGone)
+  await assert.rejects(client.save(PAGE), RulesGone)
+  client.visible(true)
+  client.watch({ page: 'shop' }, () => assert.fail()).stop()
+  answer(stopped)
+  assert.deepEqual([posted.length, news.length], [count, 1])
+})
+
+test('se il processo si rompe da fuori, per la pagina è come se le regole si fossero fermate', async () => {
+  const { client, answer, broken, news } = handWire()
+  const opened = client.open({ start: START })
+  answer({ kind: 'frame', frame: { step: 41, now: SEVEN, pace: 1, paused: false, segments: new ArrayBuffer(0), count: 0, changes: [] } })
+  broken('il file non si scarica')
+  await assert.rejects(opened, RulesGone)
+  assert.deepEqual(news.at(-1), { kind: 'stopped', code: 'process', step: 41, message: 'il file non si scarica', moves: [] })
+})
+
+test('chiudendo la partita si chiude il filo, e chi aspettava lo sa', async () => {
+  const { client, closed, news } = handWire()
+  const reply = client.send(pause(false))
+  client.close()
+  await assert.rejects(reply, /la partita è stata chiusa/)
+  assert.deepEqual([closed(), news], [1, []], 'non è un guasto: la pagina non deve dire niente')
+})
