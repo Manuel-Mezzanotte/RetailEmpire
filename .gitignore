@@ -1,0 +1,23 @@
+# Dipendenze e build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Segreti
+.env
+.env.*
+!.env.example
+
+# Copie di lavoro dei sottoagenti (una per ramo)
+.worktrees/
+
+# Restano solo sul Mac: istruzioni per l'assistente e guida in PDF (25 MB; il testo è in docs/guida/guida.txt)
+CLAUDE.md
+docs/guida/*.pdf
+
+.DS_Store
+
+# Bozze e prove dei sottoagenti, solo sul Mac
+.bozze/
