@@ -13,7 +13,7 @@ Un prezzo o una misura si cambia nel suo file, mai qui. Le tabelle di questa pag
 | `arredi.csv` | 266 | Arredi: misure, lati di accesso, ripiani, prezzo, montaggio, famiglia di modelli |
 | `prodotti.csv` | 289 | I 244 prodotti e le 45 varianti: etichetta, forma, colore, ingombro, collo, costo e prezzo |
 | `reparti.csv` | 24 | I gruppi di prodotti, con la tappa e gli arredi consigliati |
-| `forme.csv` | 78 | Le forme 3D dei prodotti, con le misure in centimetri e gli arredi adatti |
+| `forme.csv` | 91 | Le forme 3D dei prodotti, con le misure in centimetri e gli arredi adatti |
 | `ruoli.csv` | 11 | I mestieri: postazione, mansioni, divisa di partenza |
 | `nodi.csv` | 152 | L'albero di sviluppo: costi, requisiti e che cosa dà ogni anello |
 | `struttura.csv` | 34 | Muri, finestre, porte, piani, scale, tetti, insegne e terreni: misura, prezzo e nodo |
@@ -125,7 +125,7 @@ Tutte le colonne. Dove c'è il codice di una regola, la spiegazione intera è l�
 | **prodotti.csv** |  |  |  |
 | `simili` | `spaghetti` | 179 | Il gruppo di prodotti che si possono sostituire a vicenda (CA-28) |
 | `impulso` | `sì` | 26 | Si compra anche senza averlo in lista (CA-28) |
-| `misure` | `36x36x6` | 130 | Larghezza, profondità e altezza vere, in centimetri (CA-27) |
+| `misure` | `36x36x6` | 125 | Larghezza, profondità e altezza vere, in centimetri (CA-27) |
 | **nodi.csv**, per anello |  |  |  |
 | `fase` | `5` | 14 | Solo se l'anello si può comprare in una fase successiva a quella del nodo (CA-34) |
 | `serve` | `node-dairy/node-drinks` | 50 | I nodi che mancano ancora, oltre a quelli in `richiede`, per usare tutto ciò che l'anello apre (SV-15). Con la virgola servono tutti; con la barra ne basta uno, e il primo costa meno punti. `node-upper-floors:2` vuol dire fino al secondo anello |
@@ -211,9 +211,9 @@ In tutto i nomi sono 41: ante, base, bordi, carta, cartello numerato, cassette, 
 
 **CA-25 · Che cosa c'è scritto.** Sulla confezione c'è solo il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 18`
 
-**CA-26 · Forma e colore.** 78 forme bastano per 289 voci: 27 confezioni, 16 freschi, 35 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
+**CA-26 · Forma e colore.** 91 forme bastano per 289 voci: 40 confezioni, 16 freschi, 35 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
 
-**CA-27 · 💡 Le misure vere.** `forme.csv` dà le misure di ogni forma. Un prodotto più grande o più piccolo ha le sue nella parola `misure`: il tablet è la lastra del telefono, più grande. Le hanno 130 prodotti su 289. In 36 di questi cambiano anche le proporzioni, non solo la grandezza: per esempio tablet, comodini, poltrone e tappeti. `fase 1 · guida 103`
+**CA-27 · 💡 Le misure vere.** `forme.csv` dà le misure di ogni forma. Un prodotto più grande o più piccolo ha le sue nella parola `misure`: il tablet è la lastra del telefono, più grande. Le hanno 125 prodotti su 289. In 36 di questi cambiano anche le proporzioni, non solo la grandezza: per esempio tablet, comodini, poltrone e tappeti. `fase 1 · guida 103`
 
 **CA-28 · 💡 Richiesta, simili, impulso.** La colonna `richiesta` dice quanto spesso un prodotto finisce in lista (CL-45). Le parole `simili` e `impulso` dicono che cosa si prende al suo posto (CL-52) e che cosa si compra senza averci pensato (CL-56). Due prodotti con lo stesso valore di `simili` si sostituiscono a vicenda; il valore è l'`id` di uno di loro. `fase 1 · guida 37, 39, 51`
 
@@ -429,12 +429,12 @@ Le quantità esatte per fase. Forme e famiglie di modelli sono quelle nuove: le 
 
 | Fase | Arredi | Prodotti | Varianti | Ruoli | Nodi | Struttura, insegne e terreni | Forme nuove | Famiglie di modelli nuove (`kit`) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 10 | 20 | – | – | – | 10 | 10 | 5 |
-| 2 | 89 | 84 | – | – | – | 9 | 17 | 24 |
+| 1 | 10 | 20 | – | – | – | 10 | 18 | 5 |
+| 2 | 89 | 84 | – | – | – | 9 | 22 | 24 |
 | 3 | 75 | 50 | – | 6 | 90 | – | 13 | 26 |
 | 4 | 84 | 90 | – | – | 50 | 15 | 38 | 23 |
 | 5 | 8 | – | 45 | 5 | 12 | – | – | – |
-| **Totale** | **266** | **244** | **45** | **11** | **152** | **34** | **78** | **78** |
+| **Totale** | **266** | **244** | **45** | **11** | **152** | **34** | **91** | **78** |
 
 Gli ultimi 8 arredi sono gli uffici di chi decide: arrivano nella fase 5 con i loro ruoli, perché prima non servirebbero a nessuno. Alla fine della fase 4 nel gioco ci sono quindi 258 arredi su 266.
 
@@ -469,16 +469,16 @@ Gli ultimi 8 arredi sono gli uffici di chi decide: arrivano nella fase 5 con i l
 
 ## Famiglie di modelli e forme
 
-**CA-41 · Una famiglia, un lavoro solo.** La colonna `kit` mette insieme gli arredi che si costruiscono con gli stessi pezzi: fatto lo scaffale piccolo, gli altri si ottengono cambiando misure e ripiani. La colonna `forma` fa lo stesso per i prodotti. *Perché: il lavoro vero non sono 266 arredi e 289 prodotti, ma 78 famiglie e 78 forme.* `fase 1 · guida 101, 103`
+**CA-41 · Una famiglia, un lavoro solo.** La colonna `kit` mette insieme gli arredi che si costruiscono con gli stessi pezzi: fatto lo scaffale piccolo, gli altri si ottengono cambiando misure e ripiani. La colonna `forma` fa lo stesso per i prodotti. *Perché: il lavoro vero non sono 266 arredi e 289 prodotti, ma 78 famiglie e 91 forme.* `fase 1 · guida 101, 103`
 
 | Fase | Confezioni nuove | Freschi nuovi | Oggetti nuovi | Famiglie di modelli già fatte che si riprendono |
 |---|---|---|---|---|
-| 1 | 10 | – | – | – |
-| 2 | 8 | 9 | – | 4 |
+| 1 | 18 | – | – | – |
+| 2 | 13 | 9 | – | 4 |
 | 3 | 7 | – | 6 | 14 |
 | 4 | 2 | 7 | 29 | 16 |
 | 5 | – | – | – | 4 |
-| **Totale** | **27** | **16** | **35** |  |
+| **Totale** | **40** | **16** | **35** |  |
 
 78 famiglie per 266 arredi: 45 ne contengono più di uno, 33 sono pezzi unici.
 
@@ -536,8 +536,8 @@ Le forme dei prodotti, nella fase in cui servono per la prima volta.
 
 | Fase | Forme nuove |
 |---|---|
-| 1 | scatola, scatolina, scatola lunga, pacco, cartone per bevande, bottiglia di plastica, bottiglia di vetro, vasetto di plastica, vaschetta con coperchio, portauova |
-| 2 | scatola piatta, busta gonfia, flacone, barattolo di latta, scatoletta, lattina alta, vasetto di vetro, vassoio con pellicola, frutto tondo, frutto grande, ortaggio lungo, cespo, casco di banane, grappolo, cestino di frutta, pesce intero, mucchio sul ghiaccio |
+| 1 | scatolina, cartone per bevande, bottiglia di vetro, vasetto di plastica, portauova, pacco di carta, sacchetto con soffietto, mattoncino sottovuoto, sacchetto con cartoncino, pacco lungo di pellicola, busta che sta in piedi, bottiglia quadrata, bottiglia del latte, panetto incartato, coppetta trasparente, busta di pellicola, vaschetta tonda, vaschetta in piedi |
+| 2 | scatola, scatola piatta, scatola lunga, pacco, busta gonfia, bottiglia di plastica, flacone, barattolo di latta, scatoletta, lattina alta, vasetto di vetro, vaschetta con coperchio, vassoio con pellicola, frutto tondo, frutto grande, ortaggio lungo, cespo, casco di banane, grappolo, cestino di frutta, pesce intero, mucchio sul ghiaccio |
 | 3 | flacone spray, tanica con manico, cartoncino appeso, sacco, confezione di rotoli, vaschetta sigillata, spicchio confezionato, scopa, piatto o ciotola, cuccia, tiragraffi, tazza o bicchiere, pentola o padella |
 | 4 | scatola grande, libro, pagnotta, filone, trancio, cornetto, ciambella, dolcetto nel pirottino, torta, zaino, peluche, capo piegato, capo appeso, cappello, paio di scarpe, borsa, lastra con schermo, portatile aperto, schermo, cuffie, elettrodomestico a cubo, frigorifero di casa, sedia, tavolo, poltrona o divano, letto, mobile con ante, lampada, rotolo, palla, racchetta, manubrio, bicicletta, monopattino, casco, latta con manico, vaso da fiori, annaffiatoio |
 
