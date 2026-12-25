@@ -2,8 +2,11 @@
 import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute, Mesh, Object3D } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import index from '../../public/models/index.json'
+import { getFurniture } from '../catalog'
 import type { ModelIndex, Zone } from '../shared/models'
 import type { Board, Door, Form, Model, ModelSource, Shape, Stand } from './model'
+import type { Box } from './shaper'
+import { digitBoxes, shapeOf } from './shaper'
 
 type Numbers = BufferAttribute | InterleavedBufferAttribute
 
@@ -40,6 +43,39 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, fo
       }
       return model
     },
+  }
+}
+
+/** I modelli già arrivati. Chi disegna chiede e va avanti; quelli che mancano diventano una scatola grigia con il codice sopra. */
+export class Library {
+  private readonly ready = new Map<string, Model>()
+  constructor(private readonly source: ModelSource, private readonly missing: (key: string) => void) {}
+
+  /** Il modello di un arredo, se è già arrivato. */
+  furniture(id: string): Model | null { return this.ready.get(furnitureKey(id)) ?? null }
+
+  /** Aspetta che questi arredi siano pronti. `arrived` conta quelli arrivati. */
+  async want(ids: Iterable<string>, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
+    const waiting = [...new Set(ids)].filter((id) => !this.ready.has(furnitureKey(id)))
+    let count = 0
+    await Promise.all(waiting.map(async (id) => {
+      const key = furnitureKey(id), model = await this.source.load(key)
+      if (!model) this.missing(key)
+      this.ready.set(key, model ?? grayBox(id))
+      arrived(++count, waiting.length)
+    }))
+  }
+}
+const furnitureKey = (id: string): string => `furniture/${getFurniture(id).code}`
+
+/** Al posto di un modello che manca: grande quanto l'ingombro, con il codice scritto sopra. */
+export function grayBox(id: string): Model {
+  const { code, width, depth, height } = getFurniture(id), deep = Math.max(depth, 0.2), high = height / 1000
+  const body: Box = { at: [0, 0, 0], size: [width - 0.04, high, deep - 0.04], zone: 0, foot: 0.7, skip: ['bottom'] }
+  const near = shapeOf([body, ...digitBoxes(code, high, Math.min(width, deep) * 0.8, 1)]), far = shapeOf([body])
+  return {
+    zones: [{ name: 'missing', start: '#9aa2a6', rough: 0.8, metal: 0, glow: 0 }, { name: 'code', start: '#2b3437', rough: 0.8, metal: 0, glow: 0 }],
+    near: { opaque: near, glass: null }, far: { opaque: far, glass: null }, boards: [], prices: [], doors: [], takes: [],
   }
 }
 

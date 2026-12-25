@@ -18,9 +18,12 @@ export interface Merged {
 /** Il lato dei quadri, in metri: piccoli da vicino, dove devono essere svelti da rifare; grandi da lontano, dove si vedono tutti. */
 export const NEAR_TILE = 8, FAR_TILE = 24
 
+/** Ogni piano ha posto per 64 × 64 quadri, contati da un po' fuori dall'isolato. */
+const ACROSS = 64, OUTSIDE = 8
+export const TILES_PER_FLOOR = ACROSS * ACROSS
 /** Un numero per ogni quadro, piano per piano: due cose con lo stesso numero stanno nella stessa forma. */
 export function tileOf(x: number, z: number, floor: number, size: number): number {
-  return (floor * 64 + Math.floor(z / size) + 8) * 64 + Math.floor(x / size) + 8
+  return floor * TILES_PER_FLOOR + (Math.floor(z / size) + OUTSIDE) * ACROSS + Math.floor(x / size) + OUTSIDE
 }
 
 export function merge(list: readonly Placed[]): Merged | null {
