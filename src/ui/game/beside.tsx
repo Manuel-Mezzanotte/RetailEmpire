@@ -2,14 +2,13 @@
 
 import { Check, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { getFurniture, getProduct, nameOf } from '@/catalog'
+import { getFurniture, getProduct, holds, nameOf } from '@/catalog'
 import type { FurnitureLook } from '@/shared/frame'
 import type { Reason } from '@/shared/reasons'
 import { bars, format, furnitureName, sayReason, type Language } from '@/text'
 import { useLanguage } from '../language'
 import { Icon } from '../parts/icon'
 import type { About, Beside as Words, Open } from './controls'
-import { holds } from './holds'
 import { useShop } from './shop'
 
 /** Quanto la scritta sta discosta dal puntatore, e da ogni bordo della finestra. */

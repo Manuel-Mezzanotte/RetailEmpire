@@ -1,6 +1,6 @@
 // La mappa piatta (docs/TECNICA.md, 11): il negozio visto dall'alto a quadretti. Ha la stessa porta del mondo vero, così regole e
 // tablet si guardano senza aspettare il 3D. È uno strumento di chi costruisce: conta che si leggano nomi e numeri, non che sia bella.
-import { getFurniture, getProduct, getStructure } from '../../catalog'
+import { getFurniture, getProduct, getStructure, holds } from '../../catalog'
 import type { Cell, Edge, Place, Tint } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
 import type { PaintSpot } from '../../shared/commands'
@@ -287,13 +287,13 @@ export class FlatMap implements Painter {
   }
 
   private drawShelves(now: FurnitureLook, half: { x: number; z: number }): void {
-    const { ink } = this, { rows, columns } = this.shelfPlan(now), space = getFurniture(now.model).space
+    const { ink } = this, { rows, columns } = this.shelfPlan(now), model = getFurniture(now.model)
     if (!now.shelves.length) return
     const wide = (half.x * 2 - 0.12) / columns, deep = (half.z * 2 - 0.12) / rows
     now.shelves.forEach((shelf, i) => {
       const x = -half.x + 0.06 + (i % columns) * wide, z = -half.z + 0.06 + Math.floor(i / columns) * deep
       const product = shelf.product ? getProduct(shelf.product) : undefined
-      const full = product && space ? Math.max(1, Math.floor(space / product.size)) : Math.max(1, shelf.units)
+      const full = Math.max(1, product ? holds(model, product) : shelf.units)
       const part = Math.min(1, shelf.units / full)
       ink.fillStyle = 'rgba(255, 255, 255, .55)'
       ink.fillRect(x + 0.02, z + 0.02, wide - 0.04, deep - 0.04)
