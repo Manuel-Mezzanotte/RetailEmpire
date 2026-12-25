@@ -97,6 +97,8 @@ def jobs():
         module = importlib.import_module('furniture.' + family)
         if row['codice'] in getattr(module, 'READY', [row['codice']]):
             out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
+    if os.path.exists(os.path.join(HERE, 'people', 'assemble.py')) and hasattr(kit.style, 'people'):
+        out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
         out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
     return [job for job in out if job.wanted()]
