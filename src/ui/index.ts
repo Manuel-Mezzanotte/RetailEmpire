@@ -1,4 +1,5 @@
 // La porta dell'interfaccia: le pagine di src/app usano solo questa (docs/TECNICA.md, 3).
+export { EntryScreen } from './entry/entry-screen'
 export { GameScreen } from './game/game-screen'
 export type { GameStatus } from './game/open-shop'
 export { useKeys } from './keys'
