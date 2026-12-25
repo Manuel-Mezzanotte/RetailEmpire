@@ -24,8 +24,8 @@ export function readCase(text: string): GameCase {
 const gameOf = ({ saved, start }: GameCase): Played => realGame(saved ? unpack(JSON.parse(saved) as SavedGame) : createGame(start!))
 
 /** Rifà le mosse ai loro istanti, poi va avanti fino a dove si era fermato. Se l'errore c'è ancora esce da qui con quello. */
-export function replayCase(found: GameCase, write: (text: string) => void): void {
-  const session = new Session(gameOf(found), write)
+export function replayCase(found: GameCase, write: (text: string) => void, open = gameOf): void {
+  const session = new Session(open(found), write)
   write(`Si era fermato così: ${found.message}`)
   for (const { at, command } of found.moves) {
     session.pass(at)

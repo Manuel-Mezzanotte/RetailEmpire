@@ -10,6 +10,8 @@ import { NotClear, readCommand, USAGES } from './words'
 
 /** Quante novità si leggono dopo un salto lungo: di più nessuno le legge. */
 const MOST_NEWS = 60
+/** Ogni quanto si rifanno i conti mentre il tempo passa: a ogni minuto, un giorno durerebbe quattro secondi. */
+const CHECK_EVERY = 10 * MINUTE
 
 const HELP = [
   '+10            passano 10 minuti; +2h, due ore', 'fino 08:00     il tempo passa fino a quell’ora', 'stato          che cosa c’è nel negozio',
@@ -65,14 +67,15 @@ export class Session {
     this.tell(this.game.news().flatMap((change) => this.teller.say(change) ?? []))
   }
 
-  /** Il tempo passa un minuto alla volta, e a ogni minuto si rifanno i conti che devono sempre tornare. */
+  /** Il tempo passa un minuto alla volta, e ogni dieci si rifanno i conti che devono sempre tornare. */
   pass(until: Time): void {
+    if (until < this.now) throw new Error(`${when(until)} è già passato: adesso è ${when(this.now)}`)
     const lines: string[] = []
     for (let now = this.now; now < until;) {
       now = Math.min(until, (Math.floor(now / MINUTE) + 1) * MINUTE)
       this.game.advance(now)
       for (const change of this.game.news()) { const says = this.teller.say(change); if (says) lines.push(`${format.it.hour(change.at)}  ${says}`) }
-      const [wrong] = this.game.wrong()
+      const [wrong] = now % CHECK_EVERY === 0 || now === until ? this.game.wrong() : []
       if (wrong) throw new Error(`${when(now)}: un conto non torna. ${wrong}`)
     }
     this.tell(lines)

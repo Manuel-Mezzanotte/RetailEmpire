@@ -23,8 +23,9 @@ function pieceState({ state, arrives, built, line }: FurnitureLook): string {
   return line ? `pronto, ${line} in fila` : 'pronto'
 }
 function handsOf({ what, products = [], paid }: Holding): string {
-  const names = products.map((product) => nameOf(product).it)
-  return what === 'crate' ? `un collo di ${names[0] ?? '?'}` : `${names.join(', ') || 'un cestino vuoto'}${paid ? ', già pagati' : ''}`
+  if (what === 'crate') return `un collo di ${products[0] ? nameOf(products[0]).it : 'chi sa che cosa'}`
+  const each = [...Map.groupBy(products, (product) => product)].map(([product, some]) => goods(product, some.length))
+  return `${each.join(', ') || 'un cestino vuoto'}${paid ? ', già pagati' : ''}`
 }
 
 /** Chi racconta ciò che cambia: si ricorda i nomi, perché i messaggi alla vista dicono solo i posti. */
