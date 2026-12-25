@@ -31,10 +31,18 @@ export async function whereStill(thing: Locator): Promise<Awaited<ReturnType<typ
   return assert.fail(`non sta mai ferma: ${thing}`)
 }
 
+/** Cambia la finestra, e aspetta che la pagina se ne sia accorta: il disegno dopo è già quello nuovo. */
+export async function resize(page: Page, size: { readonly width: number; readonly height: number }): Promise<void> {
+  await page.setViewportSize(size)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
 /** SC-171: le scritte più basse di 14 che si vedono adesso, e i pulsanti più bassi o più stretti di 32. */
 export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [...document.body.querySelectorAll('*')].flatMap((node) => {
   // il segnaposto di Next in sviluppo sta in una sua ombra, e qui non si conta
-  const box = node.getBoundingClientRect(), style = getComputedStyle(node)
+  // un pulsante può essere cliccabile su tutto il suo riquadro: allora conta quello
+  const whole = node.tagName === 'BUTTON' && getComputedStyle(node, '::after').position === 'absolute' ? (node as HTMLElement).offsetParent : null
+  const box = (whole ?? node).getBoundingClientRect(), style = getComputedStyle(node)
   if (!box.width || !box.height || style.visibility === 'hidden') return []
   const said = `${node.tagName} «${(node.textContent ?? '').slice(0, 30)}»`
   return [
@@ -45,7 +53,8 @@ export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [
 
 /**
  * SC-183: ciò che si taglia o esce dal suo riquadro quando ogni frase cresce di un terzo, come passando da una lingua all'altra. Cresce con
- * parole sue, e poi torna com'era. `which`: dove guardare; `around`: il riquadro da cui niente deve uscire.
+ * parole sue, e poi torna com'era. `which`: dove guardare; `around`: il riquadro da cui niente deve uscire. Ciò che scorre può andare più
+ * giù di quel che si vede (SC-172), mai di lato.
  */
 export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3, dt, dd, li', around = 'section, [role=dialog], [role=alertdialog] > div'): Promise<string[]> => page.evaluate(([which, around]) => {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
@@ -56,9 +65,11 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
     text.nodeValue = `${now} ${now.slice(0, Math.ceil(now.length / 3))}`
   }
   const wrong = [...document.body.querySelectorAll(which)].flatMap((node) => {
+    let scroller = node.parentElement
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
     const box = node.getBoundingClientRect(), out = node.closest(around)?.getBoundingClientRect()
     if (!box.width || getComputedStyle(node).visibility === 'hidden') return []
-    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && box.bottom <= out.bottom + 0.5)
+    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 0.5))
     return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
   })
   for (const [text, before] of kept) text.nodeValue = before
