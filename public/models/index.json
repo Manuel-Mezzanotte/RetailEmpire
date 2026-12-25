@@ -3,7 +3,13 @@
   "files": {
     "furniture/001": {"hash": "828d3fcf", "bytes": 50064, "triangles": [1140, 132], "zones": ["structure", "shelves", "edges", "back", "foot"], "points": ["board_1_1", "board_1_2", "board_1_3", "board_1_4", "price_1", "take_1", "staff_1"]},
     "furniture/017": {"hash": "eb7e6ad8", "bytes": 95328, "triangles": [1964, 350], "zones": ["panels", "frame", "handles", "bands", "inner", "boards", "rail", "dark", "light", "glass"], "points": ["board_1_1", "price_1", "board_2_1", "price_2", "board_3_1", "price_3", "board_4_1", "price_4", "board_5_1", "price_5", "board_6_1", "price_6", "board_7_1", "price_7", "board_8_1", "price_8", "board_9_1", "price_9", "board_10_1", "price_10", "take_1", "take_2", "staff_1", "staff_2", "pivot_1", "pivot_2"]},
-    "people": {"hash": "da6cb511", "bytes": 482148, "triangles": [2396, 746], "zones": ["skin", "face", "first", "second", "third"], "points": ["body_near", "top_hoodie_near", "pants_jeans_near", "shoes_low_near", "hair_quiff_near", "body_far", "top_hoodie_far", "pants_jeans_far", "shoes_low_far", "hair_quiff_far"]}
+    "people": {"hash": "da6cb511", "bytes": 482148, "triangles": [2396, 746], "zones": ["skin", "face", "first", "second", "third"], "points": ["body_near", "top_hoodie_near", "pants_jeans_near", "shoes_low_near", "hair_quiff_near", "body_far", "top_hoodie_far", "pants_jeans_far", "shoes_low_far", "hair_quiff_far"]},
+    "shapes/crate-large": {"hash": "1b62fd99", "bytes": 17188, "triangles": [210, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
+    "shapes/crate-medium": {"hash": "85caf4b7", "bytes": 17184, "triangles": [210, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
+    "shapes/crate-small": {"hash": "801fb648", "bytes": 17192, "triangles": [210, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
+    "shapes/shape-bottle": {"hash": "24f15cc2", "bytes": 13684, "triangles": [176, 56], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-cup": {"hash": "5b412a8e", "bytes": 14380, "triangles": [164, 56], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
+    "shapes/shape-long-box": {"hash": "f4e418c2", "bytes": 10268, "triangles": [108, 36], "zones": ["body", "cap", "label"], "points": [], "stacks": true}
   },
   "products": {}
 }

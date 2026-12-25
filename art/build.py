@@ -99,6 +99,13 @@ def jobs():
         module = importlib.import_module('furniture.' + family)
         if row['codice'] in getattr(module, 'READY', [row['codice']]):
             out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
+    packages, crates = importlib.import_module('shapes.packages'), importlib.import_module('shapes.crate')
+    for row in table('forme'):
+        if row['id'] in packages.READY and int(row['fase']) <= PHASE:
+            build = getattr(packages, row['id'].removeprefix('shape-').replace('-', '_'))
+            out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
+    for name, size in crates.SIZES.items():
+        out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
     if not STYLE:
         out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git

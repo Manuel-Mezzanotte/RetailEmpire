@@ -21,6 +21,13 @@ class fixtures:
     frame = 0.052       # telaio di un'anta
     leaf = 0.040        # spessore di un'anta
     grip = 0.014        # raggio di una maniglia
+    pack = 0.004        # smusso di una confezione piatta
+    carton = 0.010      # smusso di un collo di cartone
+    tape = 0.050        # quanto è largo il nastro di un collo
+    # le forme tonde: (raggio, quota), in parti della mezza larghezza e dell'altezza
+    bottle = {'base': [(0.90, 0), (1.0, 0.020)], 'label': (0.10, 0.62), 'neck': [(0.90, 0.71), (0.62, 0.80), (0.42, 0.87)],
+              'cap': [(0.49, 0.866), (0.49, 0.980), (0.42, 1.0)]}
+    cup = {'foot': 0.66, 'label': ((0.73, 0.12), (0.91, 0.76)), 'lid': [(1.0, 0.845), (1.0, 0.945), (0.93, 1.0)]}
 
 
 class colors:
