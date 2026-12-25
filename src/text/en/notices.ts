@@ -1,0 +1,59 @@
+// Gli stessi avvisi di ../it/notices.ts, in inglese.
+import { nameOf } from '../../catalog'
+import type { Named } from '../../shared/basics'
+import { format, plural } from '../format'
+import { furnitureName } from '../names'
+import type { Facts } from '../notices'
+import type { NoticeTexts } from '../sentences'
+
+const { money, count, hour, weekday } = format.en
+const name = (furniture: Named): string => furnitureName(furniture, 'en')
+
+function whatToDo(missing: Facts['product.missing']): string {
+  switch (missing.then) {
+    case 'coming': return missing.who === undefined ? 'You’re already bringing some.' : `${missing.who} is bringing some.`
+    case 'restock': return 'There’s some in the back room: restock it.'
+    case 'arrives': return `Arrives at ${hour(missing.at)}.`
+    case 'order': return 'Order more crates.'
+  }
+}
+
+function whereTheyAre({ crates, stockroom, dock }: Facts['delivery.arrived']): string {
+  if (dock === 0 && stockroom === crates) return plural(crates, 'It’s in the stockroom.', 'They’re all in the stockroom.')
+  if (stockroom === 0 && dock === crates) return plural(crates, 'It’s at the loading dock.', 'They’re all at the loading dock.')
+  return `${plural(stockroom, '1 is', `${count(stockroom)} are`)} in the stockroom, ${count(dock)} at the loading dock.`
+}
+
+export const notices: NoticeTexts = {
+  'save.failing': { first: 'Your game isn’t being saved', second: 'Keep this page open.' },
+  'checkout.unserved': ({ furniture, waiting }) => ({
+    first: `${name(furniture)}: nobody is serving`,
+    second: plural(waiting, '1 customer is waiting: serve them yourself.', `${count(waiting)} customers are waiting: serve them yourself.`),
+  }),
+  'shop.nothingToSell': { first: 'There’s nothing for sale', second: 'Assign a product and bring the goods to the sales floor.' },
+  'product.missing': (missing) => ({ first: `${nameOf(missing.product).en}: none on the sales floor`, second: whatToDo(missing) }),
+  'stockroom.full': ({ crates }) => ({
+    first: 'The stockroom is full',
+    second: plural(crates, '1 crate is still at the loading dock.', `${count(crates)} crates are still at the loading dock.`),
+  }),
+  'truck.holding': ({ crates }) => ({
+    first: plural(crates, '1 crate is still on the truck', `${count(crates)} crates are still on the truck`),
+    second: plural(crates, 'Make room and it comes off by itself.', 'Make room and they come off by themselves.'),
+  }),
+  'parcel.arrived': ({ furniture }) => ({ first: 'A package has arrived', second: `${name(furniture)}: ready to assemble.` }),
+  'furniture.ready': ({ furniture, then }) => ({
+    first: 'A piece of furniture is ready',
+    second: name(furniture) + (then === undefined ? '.' : {
+      product: ': choose the product.',
+      serve: ': you can serve customers from here.',
+      store: ': incoming goods can go here.',
+    }[then]),
+  }),
+  'delivery.arrived': (delivery) => ({
+    first: plural(delivery.crates, '1 crate arrived today', `${count(delivery.crates)} crates arrived today`),
+    second: whereTheyAre(delivery),
+  }),
+  'day.closed': ({ day, profit }) => ({ first: `${weekday(day)}’s statement is ready`, second: `Profit ${money(profit)}.` }),
+  'game.slow': { first: 'Your computer is struggling', second: 'With Low quality the store runs more smoothly.' },
+  'game.updated': { first: 'The game has been updated', second: 'Reload whenever you like: your game is saved first.' },
+}
