@@ -4,7 +4,6 @@ import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
 import { canBuy } from '../growth/open'
 import { ownerOf } from '../people/owner'
-import { cellAt } from '../plan/cells'
 import { structureOf } from '../plan/structure'
 import type { State } from '../state'
 import { roadLeft } from '../walk/walk'
@@ -28,6 +27,6 @@ export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
     dock: state.dock.map((spot) => spot && { ...spot }),
     people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(person), holds: holdingOf(person), face: 'calm', hurry: false })),
     segments: writeTracts(tracts, now), count: tracts.length,
-    path: roadLeft(state, ownerOf(state)).map(cellAt),
+    path: Uint16Array.from(roadLeft(state, ownerOf(state))),
   }
 }

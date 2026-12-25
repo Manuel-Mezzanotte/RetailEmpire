@@ -1,9 +1,9 @@
 // Com'è fatto l'edificio, scritto come lo riceve la vista (docs/tecnica/formati.md, 4). Da qui, e dagli arredi, si ricava la pianta:
 // le regole e la vista partono dalla stessa cosa, e quindi danno le stesse risposte.
-import type { CatalogId } from '../../shared/basics'
+import { cellFrom, type CatalogId } from '../../shared/basics'
 import type { StructureLook } from '../../shared/frame'
 import type { State } from '../state'
-import { FLOOR_CELLS, cellAt, fromRuns } from './cells'
+import { FLOOR_CELLS, fromRuns } from './cells'
 
 /** I pezzi da cui si passa (CO-29): tutti gli altri fermano chiunque. */
 const DOORS: readonly CatalogId[] = ['structure-door', 'structure-automatic-door', 'structure-interior-door']
@@ -28,7 +28,7 @@ export function structureOf(state: State): StructureLook {
     floorTints,
     wallTints: plan.wallTints,
     lots: [...plan.lots],
-    dockCells: plan.crates.map(cellAt),
-    truckPath: fromRuns(plan.truckWay).map(cellAt),
+    dockCells: plan.crates.map(cellFrom),
+    truckPath: fromRuns(plan.truckWay).map(cellFrom),
   }
 }

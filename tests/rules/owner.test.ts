@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, takeFrame, type State } from '../../src/rules'
-import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
+import type { CatalogId, Facing } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import { ownerOf } from '../../src/rules/people/owner'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
@@ -250,4 +250,4 @@ test('se la merce gli arriva in mano mentre cammina, la strada disegnata cambia 
   takeMilk(state)
   assert.deepEqual(paths(state), [])
 })
-const paths = (state: State) => takeFrame(state).changes.flatMap((change) => (change.is === 'path' ? [change.cells.map((cell) => inLot(cellNumber(cell)))] : []))
+const paths = (state: State) => takeFrame(state).changes.flatMap((change) => (change.is === 'path' ? [Array.from(change.cells, inLot)] : []))

@@ -40,6 +40,11 @@ export const ROWS = 86
 export function cellNumber(cell: Cell): number {
   return (cell.row - 1) * COLUMNS + (cell.col - 1) + cell.floor * COLUMNS * ROWS
 }
+/** La casella dal suo numero: il contrario di `cellNumber`. */
+export function cellFrom(number: number): Cell {
+  const inFloor = number % (COLUMNS * ROWS)
+  return { col: (inFloor % COLUMNS) + 1, row: Math.floor(inFloor / COLUMNS) + 1, floor: Math.floor(number / (COLUMNS * ROWS)) }
+}
 
 /** Il centro di una casella nella vista, in metri: x cresce verso est, z verso sud. */
 export function cellCenter(cell: Cell): { readonly x: number; readonly z: number } {

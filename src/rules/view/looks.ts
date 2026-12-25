@@ -15,10 +15,10 @@ export function holdingOf({ kind, goods }: PersonState): Holding | null {
   return { what: 'units', products: goods.flatMap(({ product, units }) => Array.from({ length: units }, () => product)), fill: 0 }
 }
 
-/** Un ripiano. Vuoto, si vede il prodotto del cartellino; con dei pezzi, il loro, e il cartellino solo se è già di un altro (ME-50). */
-export function shelfLook({ label, product, units }: ShelfState): { product: CatalogId | null; units: number; label?: CatalogId } {
+/** Un ripiano. Vuoto, si vede il prodotto del cartellino; con dei pezzi, il loro, e il cartellino solo se è già di un altro (ME-50) o se è stato tolto (ME-49). */
+export function shelfLook({ label, product, units }: ShelfState): { product: CatalogId | null; units: number; label?: CatalogId | null } {
   if (units === 0) return { product: label, units }
-  return label !== null && label !== product ? { product, units, label } : { product, units }
+  return label === product ? { product, units } : { product, units, label }
 }
 
 export const furnitureLook = ({ id, model, number, place, state, shelves }: FurnitureState): FurnitureLook =>

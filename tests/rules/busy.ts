@@ -9,13 +9,12 @@ import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
-import { cellAt } from '../../src/rules/plan/cells'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import { newId, type PersonState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
-import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
+import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
 import { at, go } from './shop'
 
 const SOLD_NOW = PRODUCTS.filter(({ phase }) => phase === 1)
@@ -93,7 +92,7 @@ export class BusyShop {
     const cell = this.free('squad')
     if (this.state.people.some((person) => person.cell === cell)) return
     addFurniture(this.state, {
-      model: this.one(MODELS), place: { ...cellAt(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
+      model: this.one(MODELS), place: { ...cellFrom(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
     })
   }
   private money(): void {

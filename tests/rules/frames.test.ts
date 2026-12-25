@@ -119,11 +119,11 @@ test('chi esce mentre cammina non si sveglia più: di lui non si dice altro', ()
   assert.deepEqual([count, changes], [0, []])
 })
 
-test('un ripiano vuoto fa vedere il prodotto del cartellino; con dei pezzi il loro, e il cartellino solo se è già di un altro (ME-50)', () => {
+test('un ripiano vuoto fa vedere il prodotto del cartellino; con dei pezzi il loro, e il cartellino solo se è già di un altro, o tolto (ME-49, ME-50)', () => {
   assert.deepEqual(shelfLook({ label: 'butter', product: null, units: 0 }), { product: 'butter', units: 0 })
   assert.deepEqual(shelfLook({ label: null, product: null, units: 0 }), { product: null, units: 0 })
   assert.deepEqual(shelfLook({ label: 'butter', product: 'butter', units: 3 }), { product: 'butter', units: 3 })
-  assert.deepEqual(shelfLook({ label: null, product: 'butter', units: 3 }), { product: 'butter', units: 3 })
+  assert.deepEqual(shelfLook({ label: null, product: 'butter', units: 3 }), { product: 'butter', units: 3, label: null })
   assert.deepEqual(shelfLook({ label: 'yogurt', product: 'butter', units: 3 }), { product: 'butter', units: 3, label: 'yogurt' })
 })
 
@@ -147,5 +147,5 @@ test('lo stato completo di una partita nuova: il lotto, i prezzi consigliati, il
   assert.deepEqual(all.people, [{ who: 0, person: { id: 53, kind: 'owner', look: 1, wardrobe: 1, companions: 0 }, holds: null, face: 'calm', hurry: false }])
   // 48 caselle fra marciapiede e vialetto, 4 posti auto
   assert.equal(all.furniture.length, 52)
-  assert.deepEqual(all.path, [])
+  assert.deepEqual(all.path, new Uint16Array())
 })

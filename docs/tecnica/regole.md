@@ -243,7 +243,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 
 ## 7. La pianta
 
-- **Il numero di una casella** è `(riga − 1) × 120 + (colonna − 1) + piano × 10.320`. Le tabelle sono elenchi compatti di numeri, uno per casella.
+- **Il numero di una casella** è `(riga − 1) × 120 + (colonna − 1) + piano × 10.320`. Le tabelle sono elenchi compatti di numeri, uno per casella. Per andare e tornare ci sono due funzioni sole, `cellNumber` e `cellFrom` ([formati.md](formati.md), 1).
 - **Le righe sono 86:** le 84 dell'isolato e le due del marciapiede pubblico (CO-10). Lì a piedi si passa sempre e non si costruisce mai. 💡 *Perché già nella fase 1:* dalla 3 un ladro scappa di lì, e allora ogni casella dovrebbe cambiare numero. Un attraversamento sulla strada (CO-88) sta dalla riga 87 in giù, dove le caselle non hanno un numero: nessuno ci cammina, e si guarda solo che non ne copra un altro. *Perché dirlo:* con la formula qui sopra finirebbe sul piano di sopra.
 - **I muri stanno sui bordi** (CO-05). Per ogni casella e per ognuno dei quattro lati una tabella dice se si passa, e chi: nessuno, tutti, solo la squadra (CO-13). Un ingresso fa caso a sé: la squadra ci passa, ma non con della merce in mano (CO-12).
 - **Due tabelle diverse per «occupato»** (CO-49). Per *posare* conta anche una sagoma pagata. Per *camminare* no, finché non arriva il pacco.

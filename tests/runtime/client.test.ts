@@ -107,6 +107,16 @@ test('quando le regole si fermano lo sa la pagina, e chi aspettava una risposta 
   assert.deepEqual([posted.length, news.length], [count, 1])
 })
 
+test('un conto che non torna a mezzanotte arriva alla pagina, e la partita va avanti', async () => {
+  const { client, posted, news, answer } = handWire()
+  answer({ kind: 'checkFailed', code: 'ME-02', day: 3 })
+  assert.deepEqual(news, [{ kind: 'checkFailed', code: 'ME-02', day: 3 }])
+  const reply = client.send(pause(false)), { message } = posted[0]
+  assert.ok(message.kind === 'command')
+  answer({ kind: 'reply', n: message.n, reply: { ok: true } })
+  assert.deepEqual(await reply, { ok: true })
+})
+
 test('se il processo si rompe da fuori, per la pagina è come se le regole si fossero fermate', async () => {
   const { client, answer, broken, news } = handWire()
   const opened = client.open({ start: START })

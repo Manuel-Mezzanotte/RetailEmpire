@@ -2,7 +2,7 @@
 import { WALK_CELL } from '../../catalog'
 import type { Facing } from '../../shared/basics'
 import { beside } from '../beside'
-import { cellAt, cellBeside } from '../plan/cells'
+import { cellBeside } from '../plan/cells'
 import { planOf, type Walkers } from '../plan/plan'
 import { roadFrom, roadsTo, stepsFrom, wayFrom } from '../plan/roads'
 import type { PersonState, State } from '../state'
@@ -68,7 +68,7 @@ export function roadLeft(state: State, person: PersonState): readonly number[] {
 }
 /** La strada del proprietario si disegna (AS-88), quella degli altri no. Parte solo quando cambia: le caselle passate le toglie la vista. */
 export function tellRoad(state: State, person: PersonState): void {
-  if (person.kind === 'owner') tell(state, { is: 'path', at: state.now, cells: roadLeft(state, person).map(cellAt) })
+  if (person.kind === 'owner') tell(state, { is: 'path', at: state.now, cells: Uint16Array.from(roadLeft(state, person)) })
 }
 
 /**

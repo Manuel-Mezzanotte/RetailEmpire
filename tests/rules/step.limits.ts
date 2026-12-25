@@ -64,8 +64,8 @@ test('TECNICA 10: il messaggio alla vista con 400 clienti in giro', (context) =>
     for (let step = 0; step < STEPS; step++) {
       advance(busy.state, busy.state.now + 100)
       const { count, changes } = takeFrame(busy.state)
-      // il resto si pesa com'è copiato da un processo all'altro. La strada del proprietario no: parte a un clic, non a ogni passo
-      heaviest = Math.max(heaviest, count * SEGMENT_BYTES + serialize(changes.filter(({ is }) => is !== 'path')).length)
+      // il resto si pesa com'è copiato da un processo all'altro
+      heaviest = Math.max(heaviest, count * SEGMENT_BYTES + serialize(changes).length)
       busy.act()
       busy.fill(CUSTOMERS)
     }
