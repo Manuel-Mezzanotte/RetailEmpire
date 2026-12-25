@@ -41,7 +41,7 @@ export function createNonce(): string {
   return btoa(String.fromCharCode(...bytes))
 }
 
-/** Le API rispondono solo dati: niente di ciò che arriva da lì deve poter caricare o eseguire qualcosa. */
+/** Le API e i modelli sono solo dati: niente di ciò che arriva da lì deve poter caricare o eseguire qualcosa. */
 export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 
 interface Header {
@@ -65,8 +65,8 @@ export function securityHeaders(): Header[] {
 }
 
 /**
- * Le regole per `headers()` di next.config.ts: le intestazioni comuni ovunque, la regola chiusa sulle API. Quella delle
- * pagine, con il codice, la mette src/proxy.ts, che salta le API: due regole sulla stessa risposta valgono insieme, e
+ * Le regole per `headers()` di next.config.ts: le intestazioni comuni ovunque, la regola chiusa su API e modelli. Quella
+ * delle pagine, con il codice, la mette src/proxy.ts, che li salta: due regole sulla stessa risposta valgono insieme, e
  * quella chiusa delle API spegnerebbe la pagina.
  * La scena di carico, che c'è solo fra le pagine di sviluppo, chiede in più orologi precisi (docs/TECNICA.md, 12). Il
  * permesso serve anche ai file: un processo separato senza la stessa intestazione non partirebbe.
@@ -75,7 +75,7 @@ export function headerRules({ devPages }: { devPages: boolean }): Array<{ source
   const precise = [{ key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' }]
   return [
     { source: '/:path*', headers: securityHeaders() },
-    { source: '/api/:path*', headers: [{ key: 'Content-Security-Policy', value: API_CONTENT_SECURITY_POLICY }] },
+    ...['/api/:path*', '/models/:path*'].map((source) => ({ source, headers: [{ key: 'Content-Security-Policy', value: API_CONTENT_SECURITY_POLICY }] })),
     ...(devPages ? ['/dev/load-test', '/_next/static/:path*'].map((source) => ({ source, headers: precise })) : []),
   ]
 }

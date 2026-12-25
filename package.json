@@ -6,7 +6,7 @@
   "scripts": {
     "setup": "node --import tsx scripts/app/setup.ts",
     "dev": "node --import tsx scripts/app/serve.ts dev",
-    "build": "npm run --silent catalog:refresh && NEXT_TELEMETRY_DISABLED=1 next build",
+    "build": "npm run --silent catalog:refresh && NEXT_TELEMETRY_DISABLED=1 next build && node --import tsx scripts/app/after-build.ts",
     "start": "node --import tsx scripts/app/serve.ts start",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.rules.json",
