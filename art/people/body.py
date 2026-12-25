@@ -71,7 +71,7 @@ def body(lod):
         p.shell(*egg(skin.exit((0, 0, z), FRONT)[0] - np.array((0, out, 0)), nose, 7, 4), 'skin', lambda q: head, smooth=100)
     z, y, ear, out = S.ear
     for x in (-1, 1):
-        points, faces = egg((0, 0, 0), ear, 5 if lod else 8, 3 if lod else 4)
+        points, faces = egg((0, 0, 0), ear, 5 if lod else 7, 3 if lod else 4)
         lean = Matrix.Rotation(math.radians(-14), 3, 'X') @ Matrix.Rotation(math.radians(-16 * x), 3, 'Z')
         root = Vector(skin.exit((0, y, z), (x, 0, 0))[0]) + Vector((out * x, 0, 0))
         p.shell(np.array([lean @ Vector(q) + root for q in points]), faces, 'skin', lambda q: head, smooth=100)

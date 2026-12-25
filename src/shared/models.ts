@@ -16,7 +16,7 @@ export type PaintNames = Readonly<Record<string, { readonly name: string; readon
 /** Una parte colorata. Stanno dentro il .glb, sulla radice del modello, in `zones`, nell'ordine dei loro numeri. */
 export interface Zone {
   readonly name: string
-  readonly start: string                                                   // 'main' o 'second', i due colori del negozio, oppure uno fisso: '#e4b473'
+  readonly start: string                                                   // 'main', 'second' (nella merce sono i colori del prodotto, altrove quelli del negozio) o uno fisso: '#e4b473'
   readonly paint?: true                                                    // si può dipingere
   readonly rough: number; readonly metal: number; readonly glow: number    // quanto è opaca, metallica, luminosa: da 0 a 1
 }

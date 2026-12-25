@@ -57,12 +57,13 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 ```json
 { "format": 3, "build": "a1b2c3d", "game": "7c9e…", "totals": { "units": 5120, "balance": 3648000, "xp": 1450, "nextId": 48210 },
   "page": { "camera": { "x": 59.5, "z": 76.5, "floor": 0, "distance": 34, "turn": 1 } },
-  "state": { "…": "…" } }
+  "names": ["fresh-milk", "yogurt", "…"], "state": { "…": "…" } }
 ```
 
 È un testo JSON, poi compresso con gzip.
 
-- **Le tabelle lunghe si scrivono per colonne:** `{ "n": 2, "product": [12, 40], "units": [8, 3] }`, non una riga con i nomi ogni volta. ✅ Così il testo è un terzo e il file compresso pesa 1,92 MB invece di 2,84. Se ne occupa una funzione sola, `columns()`; i nomi dei prodotti si scrivono una volta, in cima.
+- **Le tabelle lunghe si scrivono per colonne:** `{ "n": 2, "product*": [12, 40], "units": [8, 3] }`, non una riga con i nomi ogni volta. ✅ Così il testo è un terzo e il file compresso pesa 1,92 MB invece di 2,84. Se ne occupa una funzione sola, `columns()`. Non ha un elenco di tabelle: ogni elenco di righe con le stesse chiavi diventa una tabella.
+- **I nomi si scrivono una volta, in cima al file,** nell'elenco `names`: prodotti, arredi e ogni altra parola di una tabella. L'asterisco in fondo a una colonna dice che i suoi numeri sono posti in quell'elenco. *Perché un segno, e non un elenco di quali colonne:* chi aggiunge una colonna di nomi non se ne deve ricordare. Per questo nello stato non può esserci una chiave `n`, né una che finisce con `*`: `columns()` si ferma con un errore.
 - **`totals` serve a chi riapre:** i pezzi di merce, il saldo, gli XP e il contatore degli id devono tornare (sezione 3).
 - **`page` non è della partita:** le regole lo conservano senza guardarlo.
 
@@ -84,6 +85,8 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 ## 3. Le versioni
 
 **`format`** è un numero intero che cresce di uno ogni volta che cambia la forma dello stato. Non è la revisione dello slot, che cambia a ogni salvataggio (guida 111).
+
+**Finché la fase 1 non è chiusa `format` resta 1**, anche se lo stato cambia. *Perché:* il gioco non è ancora uscito, e nessuno ha partite da conservare: una conversione per ogni prova sarebbe lavoro buttato. Le partite salvate durante la costruzione possono quindi non aprirsi più. **Da quando Manuel ha approvato la fase 1, ogni cambiamento porta la sua conversione**, e le partite di quel giorno sono le prime che `saves:freeze` mette da parte.
 
 - **Si converte nel browser, quando si apre.** Una conversione per passo, in `src/rules/saves/`: `from-2-to-3.ts`, `from-3-to-4.ts`. Una partita vecchia le attraversa tutte in fila. Al sito arriva convertita con il primo salvataggio.
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
@@ -178,6 +181,70 @@ Quando il sito dice «fatto» il browser toglie le copie mostrate, e solo quelle
 **Una partita eliminata può ricomparire** in due casi rari: il mini PC è tornato alla copia della notte, oppure una sua richiesta vecchia è arrivata minuti dopo l'eliminazione. Non si perde niente, e la si elimina di nuovo.
 
 **La data** serve solo a scegliere che cosa apre «Continua» (PA-15), ed è sempre quella del sito. *Perché:* l'orologio di un computer può essere sbagliato.
+
+### Come sono scritte
+
+Questi tipi stanno in `src/shared/saves.ts`. Li usano `src/save`, il sito e quello finto: chi ne cambia uno cambia anche questo blocco, nello stesso commit.
+
+```ts
+type Uuid = string                    // un codice a caso fatto dal browser: di una copia, di una partita, di una finestra, di un'eliminazione
+type SlotNumber = 1 | 2 | 3
+
+/** La testata della busta. */
+interface SaveHeader {
+  readonly save: Uuid; readonly after: Uuid | null; readonly base: Uuid | null; readonly kept: Uuid | null
+  readonly game: Uuid; readonly window: Uuid
+  readonly name: string | null        // il nome scritto dal giocatore (PA-92); null se non l'ha scritto
+  readonly summary: SlotSummary       // formati.md, 10
+  readonly picture: number            // quanti byte pesa l'immagine, 0 se non c'è
+  readonly file: number               // quanti byte pesa la partita compressa
+}
+
+/** Una copia come la mostra il sito, senza aprirla. */
+interface StoredSave {
+  readonly save: Uuid; readonly base: Uuid | null; readonly name: string | null; readonly summary: SlotSummary
+  readonly savedAt: string            // la data del sito: «2026-12-25T14:05:00.000Z»
+  readonly picture: boolean           // se c'è un'immagine da chiedere
+}
+/** GET /api/saves: gli slot 1, 2 e 3; null se è vuoto. */
+interface SlotsAnswer { readonly slots: readonly [StoredSave | null, StoredSave | null, StoredSave | null] }
+/** Salvare, copiare, eliminare: fatto, o era già fatto. Dice che copia c'è adesso nello slot. */
+interface SaveAnswer { readonly now: Uuid | null; readonly savedAt: string | null }
+/** POST /api/saves/copy */
+interface CopyRequest {
+  readonly save: Uuid                 // il codice della copia nuova
+  readonly from: SlotNumber; readonly to: SlotNumber
+  readonly saw: { readonly from: Uuid; readonly to: Uuid | null }     // i codici visti nei due slot
+  readonly window: Uuid
+}
+/** DELETE /api/saves/2 */
+interface EraseRequest {
+  readonly erase: Uuid                // il codice di questa eliminazione
+  readonly saw: Uuid | null           // la copia vista sul sito
+  readonly copies: readonly Uuid[]    // quelle viste nel browser, e i codici già mandati senza risposta
+}
+/** POST /api/play. DELETE /api/play porta solo `window`, e risponde {}. */
+interface PlayRequest { readonly window: Uuid; readonly take?: true }                                  // take: «Continua qui»
+interface PlayAnswer { readonly build: string }                       // la versione del gioco che c'è sul sito
+
+/** Un no. La risposta è { "error": { "code": … } }. */
+type SiteRefusal =
+  | { code: 'NEWER_COPY'; slot: SlotNumber; now: StoredSave | null; knew: boolean }                    // now: null se lo slot è vuoto
+  | { code: 'PLAYING_ELSEWHERE'; savedAt: string | null }             // l'ultimo salvataggio nello slot 1 (PA-106)
+  | { code: … }                       // tutti gli altri sono solo il codice
+/** Con quale numero risponde. Con 429 e 503 c'è anche `Retry-After`, in secondi. */
+const REFUSAL_STATUS = {
+  NEWER_COPY: 409, PLAYING_ELSEWHERE: 409, ACCOUNT_CHANGED: 409, AUTH_REQUIRED: 401, NOT_FOUND: 404,
+  INVALID_INPUT: 400, PAYLOAD_TOO_LARGE: 413, TOO_MANY_REQUESTS: 429, DISK_FULL: 503, BUSY: 503, UNAVAILABLE: 503,
+}
+```
+
+- **La busta si scrive e si legge solo con `packSave` e `readSave`.** `readSave` si ferma se la busta non è intera o ha qualcosa in più. I campi della testata li controlla chi la riceve.
+- **Il `format` che il sito confronta** è quello dentro `summary`.
+- **`ACCOUNT_CHANGED` non dice quale account serve:** lo sa già la pagina, che è stata aperta per quello.
+- **Chi chiede la partita o l'immagine di una copia che lì non c'è più** riceve `NOT_FOUND`. *Perché:* fra l'elenco e il clic un altro computer può averla eliminata o sostituita.
+- **Senza `X-Player` il sito risponde `INVALID_INPUT`**, tranne che per l'immagine. *Perché:* un `<img>` non può mandare intestazioni. Nelle altre richieste, se manca, è un difetto nostro e si deve vedere subito.
+- **Eliminare uno slot che un altro computer ha già svuotato** va bene lo stesso: la risposta è «fatto», e lo slot ricorda i codici mostrati. *Perché:* il giocatore ha già detto di sì, e una copia mostrata che è ancora in viaggio non deve tornare.
 
 ---
 
