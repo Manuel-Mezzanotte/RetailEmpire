@@ -55,24 +55,23 @@ export function wallSpot(edge: Edge, width: number, roomAt: (col: number, row: n
 
 /** Un muro che arriva a un incrocio della griglia: da che parte se ne va, contando come i lati, e le sue facce. */
 export interface Arrival { readonly way: 0 | 1 | 2 | 3; readonly side: SideNumber; readonly faces: readonly [Face, Face] }
-/** Un pilastrino: `along` è la faccia dei fianchi a nord e a sud, `across` di quelli a est e a ovest. */
-export interface Post { readonly side: SideNumber; readonly along: Face; readonly across: Face }
+/** Un pilastrino. `sides`: di che lati è, un bit l'uno. `along` è la faccia dei fianchi a nord e a sud, `across` di quelli a est e a ovest. */
+export interface Post { readonly sides: number; readonly along: Face; readonly across: Face }
 
 /**
- * I pilastrini di un incrocio. Un muro che tira dritto non ne ha bisogno; dove gira, finisce o passa fra due lati che si alzano in momenti
- * diversi resta uno spigolo aperto. Ce n'è uno per lato: così quello alto non perde il suo quando l'altro si abbassa.
+ * Il pilastrino di un incrocio, dove un muro gira, finisce o passa fra due lati che si alzano in momenti diversi: lì resta uno spigolo aperto.
+ * È uno solo, alto come il più alto dei suoi lati. *Perché:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio.
+ * Dove un muro tira dritto non serve: gli altri gli finiscono dentro.
  */
-export function postsAt(arrivals: readonly Arrival[]): Post[] {
-  const straight = arrivals.filter(({ way, side }) => arrivals.some((other) => other.side === side && other.way === (way + 2) % 4))
+export function postAt(arrivals: readonly Arrival[]): Post | null {
+  if (!arrivals.length || arrivals.some(({ way, side }) => arrivals.some((other) => other.side === side && other.way === (way + 2) % 4))) return null
   const alongs = arrivals.filter(({ way }) => way % 2 === 1), acrosses = arrivals.filter(({ way }) => way % 2 === 0)
   const corner = alongs.length === 1 && acrosses.length === 1
   // in un angolo si vedono le due facce di fuori, quelle opposte all'altro muro; altrove quella dalla parte delle stanze
   const seen = ({ side, faces }: Arrival, away: Arrival | undefined): Face => faces[corner && away ? (away.way === 1 || away.way === 2 ? 0 : 1) : side === 0 || side === 3 ? 1 : 0]
   const along = alongs[0] as Arrival | undefined, across = acrosses[0] as Arrival | undefined
-  return [...new Set(arrivals.filter((arrival) => !straight.includes(arrival)).map(({ side }) => side))].flatMap((side) => {
-    const first = along ? seen(along, across) : across && seen(across, undefined), second = across ? seen(across, along) : first
-    return first && second ? [{ side, along: first, across: second }] : []
-  })
+  const first = along ? seen(along, across) : across && seen(across, undefined), second = across ? seen(across, along) : first
+  return first && second ? { sides: arrivals.reduce((sides, { side }) => sides | (1 << side), 0), along: first, across: second } : null
 }
 
 /** Quanto deve essere alto ogni lato, visto da dove sta la telecamera: 0 a sud, un quarto di giro a est. */
@@ -80,20 +79,29 @@ export function heightsFrom(turn: number, wallsUp: boolean): number[] {
   if (wallsUp) return SIDES.map(() => WALL.high)
   return SIDES.map((_, side) => (side === INNER || OUT[side][0] * Math.sin(turn) + OUT[side][1] * Math.cos(turn) > FACING ? LOW : WALL.high))
 }
+/** L'altezza di ogni insieme di lati, uno per bit: il più alto fra loro. */
+export function highestOf(heights: readonly number[], into: number[]): number[] {
+  into[0] = WALL.high
+  for (let sides = 1; sides < 1 << heights.length; sides++) into[sides] = heights.reduce((most, high, side) => (sides & (1 << side) ? Math.max(most, high) : most), 0)
+  return into
+}
 
-const recipeFor = (heights: { value: number[] }): Recipe => ({
-  name: 'building', uniforms: { uHeights: heights },
-  head: `attribute vec2 aRows; uniform float uHeights[${SIDES.length}];`,
-  start: 'float row = aRows.x, high = uHeights[int(aRows.y + 0.5)]; bool cut = position.y > high - 0.002;',
+/** `trims`: le zone del filo in alto. Un muro tagliato non ce l'ha più: schiacciato sul taglio sporgerebbe, e si vedrebbe come un graffio. */
+const recipeFor = (heights: { value: number[] }, trims: readonly number[]): Recipe => ({
+  name: `building ${trims.join()}`, uniforms: { uHeights: heights },
+  head: `attribute vec2 aRows; uniform float uHeights[${heights.value.length}];`,
+  start: `float row = aRows.x, high = uHeights[int(aRows.y + 0.5)]; bool cut = position.y > high - 0.002;
+    bool gone = high < ${(WALL.high - 0.01).toFixed(3)} && (${trims.map((zone) => `abs(aData.x - ${zone}.0) < 0.5`).join(' || ') || 'false'});`,
   normal: '',
-  place: 'if (cut) transformed.y = high;',
+  place: 'if (gone) transformed.y = -1.0; else if (cut) transformed.y = high;',
   after: `if (cut && normal.y > 0.5) vPaint = aData.w > 127.5 ? ${CUT.glass} : ${CUT.wall};`,
 })
 
 export class Building {
   readonly group = new Group()
-  /** Gli stessi numeri li legge lo shader. */
-  private readonly heights = { value: SIDES.map(() => WALL.high) }
+  /** Quanto è alto adesso ogni lato, e ogni insieme di lati: questi numeri li legge lo shader. */
+  private readonly now = SIDES.map(() => WALL.high)
+  private readonly heights = { value: highestOf(this.now, []) }
   private readonly opaque: Material
   private readonly glass: Material
   private readonly shadow: Material
@@ -101,7 +109,7 @@ export class Building {
   private rows: number[] = []
 
   constructor(private readonly pack: Pack, private readonly palette: Palette, wardrobe: Wardrobe, private readonly colors: () => BuildingColors) {
-    const recipe = recipeFor(this.heights)
+    const recipe = recipeFor(this.heights, pack.zones.flatMap(({ name }, zone) => (name.endsWith('_trim') ? [zone] : [])))
     this.opaque = wardrobe.opaque(recipe)
     this.glass = wardrobe.glass(recipe)
     // l'ombra resta sempre quella del muro intero
@@ -138,16 +146,16 @@ export class Building {
       return made
     }
     const list: Record<keyof Form, Placed[]> = { opaque: [], glass: [] }
-    const put = (name: string, x: number, z: number, turn: number, colorRow: number, side: SideNumber): void => {
+    const put = (name: string, x: number, z: number, turn: number, colorRow: number, sides: number): void => {
       const piece = this.pack.pieces.get(name)
-      if (piece) for (const kind of ['opaque', 'glass'] as const) { const shape = piece.near[kind]; if (shape) list[kind].push({ shape, x, y: 0, z, turn, colors: colorRow, thing: side }) }
+      if (piece) for (const kind of ['opaque', 'glass'] as const) { const shape = piece.near[kind]; if (shape) list[kind].push({ shape, x, y: 0, z, turn, colors: colorRow, thing: sides }) }
     }
     const crossings = new Map<string, { x: number; z: number; arrivals: Arrival[] }>()
     for (const { edge, piece } of structure.edges) {
       if (edge.floor !== floor) continue
       const wide = getStructure(piece).width ?? 1, { x, z, turn, side, faces } = wallSpot(edge, wide, roomAt, faceOf(edge)), [first, second] = faces
       const firstOut = side === 0 || side === 3 || side === INNER
-      put(piece.replace('structure-', ''), x, z, turn, firstOut ? row(first, second) : row(second, first), side)
+      put(piece.replace('structure-', ''), x, z, turn, firstOut ? row(first, second) : row(second, first), 1 << side)
       const { x1, z1, x2, z2 } = edgeLine(edge, wide), along = edge.side === 'north'
       for (const [cornerX, cornerZ, way] of [[x1, z1, along ? 1 : 2], [x2, z2, along ? 3 : 0]] as const) {
         const key = `${cornerX} ${cornerZ}`, crossing = crossings.get(key) ?? { x: cornerX, z: cornerZ, arrivals: [] }
@@ -155,7 +163,10 @@ export class Building {
         crossings.set(key, crossing)
       }
     }
-    for (const { x, z, arrivals } of crossings.values()) for (const { side, along, across } of postsAt(arrivals)) put('wall-corner', x, z, 0, row(along, across), side)
+    for (const { x, z, arrivals } of crossings.values()) {
+      const post = postAt(arrivals)
+      if (post) put('wall-corner', x, z, 0, row(post.along, post.across), post.sides)
+    }
     for (const kind of ['opaque', 'glass'] as const) {
       const merged = merge(list[kind])
       if (!merged) continue
@@ -169,12 +180,13 @@ export class Building {
 
   /** Alza e abbassa i lati, un po' alla volta. `true`: qualcosa si muove ancora. */
   update(turn: number, wallsUp: boolean, seconds: number): boolean {
-    const wanted = heightsFrom(turn, wallsUp), { value } = this.heights, most = ((WALL.high - LOW) / TIME) * seconds
+    const wanted = heightsFrom(turn, wallsUp), { now } = this, most = ((WALL.high - LOW) / TIME) * seconds
     let moving = false
-    for (let side = 0; side < value.length; side++) {
-      const way = wanted[side] - value[side]
-      if (way) { value[side] += Math.max(-most, Math.min(most, way)); moving = true }
+    for (let side = 0; side < now.length; side++) {
+      const way = wanted[side] - now[side]
+      if (way) { now[side] += Math.max(-most, Math.min(most, way)); moving = true }
     }
+    if (moving) highestOf(now, this.heights.value)
     return moving
   }
 

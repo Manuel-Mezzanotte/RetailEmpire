@@ -103,6 +103,7 @@ test('negozio-3d, 11: il posto di chi esce si dà subito a un altro, ma chi se n
   assert.equal(view.shop.people.get(5)?.person.id, 106)
   assert.ok(fresh !== undefined && fresh !== out)
   assert.ok(view.motion.x[fresh] >= 40)
+  play(view, 481_000, quiet(3))
   assert.equal(view.motion.isUsed(out), false, 'la riga di chi è uscito torna libera')
 })
 
@@ -127,6 +128,9 @@ test('formati, 4: chi esce può avere ancora un tratto nello stesso messaggio, e
   play(view, 480_100, quiet(4))
   assert.deepEqual([...view.rows.keys()], [2])
   assert.deepEqual([...view.shop.people.keys()], [2])
+  // esce a 480.100, e per un quarto di secondo si rimpicciolisce: fin lì la riga è ancora sua (negozio-3d, 7.6)
+  assert.equal(view.motion.isUsed(out), true)
+  play(view, 480_500, quiet(1))
   assert.equal(view.motion.isUsed(out), false)
 })
 
