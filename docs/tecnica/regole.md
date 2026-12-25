@@ -257,8 +257,9 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 // src/rules/placement/index.ts — guardano e basta: non cambiano la partita
 checkPlacement(plan, item: { model: CatalogId; moving?: Id }, place, balance): Reason | null       // un arredo o un pezzo del piazzale: CO-54
 checkWall(plan, item: { piece: CatalogId; moving?: Edge }, edge, balance): Reason | null           // un pezzo di muro: CO-80
-planFrom(all: Snapshot): Plan                 // la copia della pianta che tiene la vista
-applyToPlan(plan, change: Change): void       // la aggiorna, un cambiamento alla volta
+wallWork(plan, item, edge): { covers: WallPiece[]; price: Cents; back: Cents; edges: WallPiece[] } | Reason   // che cosa copre, quanto costa, quanto torna: si legge prima del clic (CO-128)
+planFrom(all: Snapshot): PlanCopy             // la copia della pianta che tiene la vista
+applyToPlan(plan: PlanCopy, change: Change): void   // la aggiorna, un cambiamento alla volta
 yardOf(plan): Yard                            // corsie unite e posti collegati (sezione 8), dalla fase 2
 seenFrom(plan, item: { model: CatalogId; reach: number | null }, place): { cells: Cell[]; furniture: Id[] }   // che cosa vede una telecamera o uno specchio: SQ-135, dalla fase 3
 ```
@@ -267,7 +268,11 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 
 - **Segue i 14 controlli di CO-54, nell'ordine**, e si ferma al primo che non va. L'ultimo sono i soldi: per questo vuole il saldo.
 - **Con `moving` si sposta** (CO-65): le caselle di quella cosa contano come libere, e i soldi non si guardano.
+- **Nei motivi, l'arredo che si ha in mano ha l'id 0** e il numero che prenderebbe (CO-123): non è ancora nato. Se il guaio riguarda più arredi lui viene per ultimo, perché è l'ultimo comprato.
 - **Le vie da non chiudere** (CO-51) si controllano spargendosi dalle entrate su tutte le caselle raggiungibili, come se l'arredo ci fosse già. ✅ Su un piano costa 0,04 ms, nel caso peggiore 0,5: si può rifare a ogni casella che il puntatore attraversa.
+- **Quale via si chiude, in quest'ordine:** gli arredi a cui qualcuno fra clienti, squadra e merce non arriva più, poi gli ingressi (`entrance`), poi il retro (`dock`). Un posto auto si nomina solo se dalla strada si arriva ancora agli ingressi: altrimenti il guaio è la strada. 💡
+- **Nella fase 1 si va e si torna per la stessa via:** se da un ingresso si arriva a un arredo, da lì si arriva anche a una cassa e all'uscita. Dalla fase 2 il ritorno va guardato a parte, per le corsie a senso unico delle auto. 💡
+- **Un pezzo di muro si controlla in quest'ordine:** è su un muro esterno, ci sta tutto dritto, lì non ce n'è già uno uguale, resta un ingresso; poi le righe 7, 9 e 10 di CO-54 sulla pianta come sarebbe dopo; per ultimi i soldi, e la metà di ciò che copre entra per prima (CO-128). Se si sposta, dove stava il muro si richiude prima di guardare. 💡
 - **La vista tiene una sua copia della pianta:** nasce dallo stato completo con `planFrom` e segue i messaggi con `applyToPlan`. Fra il verde e il clic può cambiare qualcosa: per questo il comando ricontrolla.
 - **Che cosa vedono telecamere e specchi lo dice solo `seenFrom`** (dalla fase 3): le caselle della zona che nessuna parete nasconde, e gli arredi con merce che hanno lì almeno una casella da cui i clienti prendono (SQ-135). `reach` è il lato della zona, 5, 7, 13 o 19 caselle; `null` vuol dire tutto il piano (SQ-145). La usano la sagoma (SC-40, AS-101), la scheda (SC-59), il conto dei ladri e la guardia (SQ-134, SQ-184). *Perché una sola:* il numero letto mentre si posa deve essere quello che poi conta. 💡 Una casella si vede se la linea dritta fra i due centri non attraversa un muro, un divisorio, una porta o una parete di vetro. Un muretto non conta, perché telecamere e specchi stanno in alto. Se la linea passa da uno spigolo, basta che sia libera una delle due vie intorno.
 - Dopo una posa riuscita si spostano le persone rimaste sotto o chiuse, e dalla fase 2 le spese a terra (CO-50, CO-124); poi tutti ricalcolano la strada (CO-53). Una spesa a terra non occupa la casella, né per chi posa né per chi cammina (CO-06, CL-102). Però ogni casella ne tiene una sola: la seconda va sulla più vicina che non ne ha, con lo stesso ordine. 💡 *Perché:* di due una sull'altra se ne potrebbe cliccare una sola.
@@ -518,7 +523,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
 | Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
-| Tutte le vie di CO-51 sono aperte | CO-51 |
+| Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
 | Ogni cosa riservata è di un incarico che esiste | ME-06 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
 | Ogni id è unico e minore del contatore | – |
