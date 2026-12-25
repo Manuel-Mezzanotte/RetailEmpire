@@ -1,6 +1,6 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
-import { getFurniture, getProduct } from '../catalog'
+import { LEDGER_DAYS, getFurniture, getProduct } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
@@ -54,11 +54,18 @@ function* moneyAdds({ money }: State): Iterable<Problem> {
     if (after !== null && after + row.amount !== row.after) yield { rule: 'SO-29', says: `giorno ${row.day}, ${row.kind}: da ${after}, con ${row.amount}, il saldo non fa ${row.after}` }
     after = row.after
   }
-  const oldest = money.rows[0]?.day ?? 0
-  for (const { day, kinds } of money.days) for (const { kind, amount, profit } of day > oldest ? kinds : []) {
-    const rows = money.rows.filter((row) => row.day === day && row.kind === kind)
-    const sum = rows.reduce((total, row) => total + row.amount, 0), gain = rows.reduce((total, row) => total + row.profit, 0)
-    if (sum !== amount || gain !== profit) yield { rule: 'SO-34', says: `giorno ${day}, ${kind}: il conto dice ${amount} e ${profit}, le righe ${sum} e ${gain}` }
+  // dei giorni più vecchi resta solo il conto (SO-29)
+  const last = money.days.length - 1
+  for (const { day, kinds } of money.days.slice(Math.max(0, last - LEDGER_DAYS))) {
+    const rows = money.rows.filter((row) => row.day === day)
+    for (const kind of new Set([...kinds, ...rows].map((entry) => entry.kind))) {
+      const total = (list: readonly { readonly kind: string; readonly amount: number; readonly profit: number }[]) =>
+        list.filter((entry) => entry.kind === kind).reduce((sum, { amount, profit }) => ({ amount: sum.amount + amount, profit: sum.profit + profit }), { amount: 0, profit: 0 })
+      const [account, ledger] = [total(kinds), total(rows)]
+      if (account.amount !== ledger.amount || account.profit !== ledger.profit) {
+        yield { rule: 'SO-34', says: `giorno ${day}, ${kind}: il conto dice ${account.amount} e ${account.profit}, le righe ${ledger.amount} e ${ledger.profit}` }
+      }
+    }
   }
 }
 
