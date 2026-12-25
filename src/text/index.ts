@@ -20,6 +20,7 @@ export { format, plural, type Format, type Language } from './format'
 export { furnitureName } from './names'
 export { sayNotice } from './notices'
 export { sayReason, type SpokenReason } from './reasons'
+export { sayCard } from './saying'
 export type { ManualEntry, NoticeLines } from './sentences'
 
 export const entry = { it: entryIt, en: entryEn }

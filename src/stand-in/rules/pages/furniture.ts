@@ -1,28 +1,54 @@
-// La scheda di un arredo (SC-60).
+// La scheda di un arredo pronto: uno che espone (SC-60), o uno da deposito con i suoi moduli (SC-59).
 import { DAY, getFurniture, hours } from '../../../catalog'
-import type { CatalogId } from '../../../shared/basics'
-import type { FurniturePage } from '../../../shared/pages/furniture'
-import { OWNER, holdsOf } from '../shop'
+import type { CatalogId, Cents } from '../../../shared/basics'
+import type { FurniturePage, ShelfCard } from '../../../shared/pages/furniture'
+import { OWNER, holdsOf, type FakeShop } from '../shop'
 import type { FakePage } from './index'
 
-type Shelf = FurniturePage['shelves'][number]
-/** Quanto torna vendendo un arredo, su cento (CO-70). */
-const RESALE = 30
+const page = 'furniture'
+const at = 2 * DAY + hours(10)
+const CAN = { move: null, sell: null } as const
+/** Un pulsante che per quella cosa non esiste: il tablet non lo fa vedere (SC-54). */
+const HIDDEN = { code: 'impossible' } as const
+/** Vendendo un arredo torna il 30% (CO-70). */
+export const resaleOf = (paid: Cents): Cents => Math.round((paid * 30) / 100)
 
-/** `inShop`: se in negozio c'è della merce da metterci. I motivi sono quelli di ME-102. */
-function shelfOf(product: CatalogId | null, units: number, holds: number, how: { readonly missing?: boolean; readonly inShop?: boolean } = {}): Shelf {
+interface About { readonly missing?: boolean; readonly inShop?: boolean; readonly label?: CatalogId | null }
+/** `inShop`: se in negozio c'è della merce da metterci; `label`: solo se il cartellino non è del prodotto che c'è. I motivi sono quelli di ME-102. */
+function shelfOf(product: CatalogId | null, units: number, holds: number, { missing = false, inShop = false, label = product }: About = {}): ShelfCard {
   return {
-    product, units, holds, missing: how.missing ?? false,
+    product, label, units, holds, missing,
     can: {
-      // un ripiano senza prodotto non ha «Rifornisci»: il tablet non lo fa vedere
-      restock: product === null ? { code: 'impossible' } : units >= holds ? { code: 'restock.full' } : how.inShop ? null : { code: 'restock.nothing', product },
-      assign: null,
-      takeBack: units ? null : { code: 'takeBack.nothing' },
+      restock: label === null ? HIDDEN : label === product && units >= holds ? { code: 'restock.full' } : inShop ? null : { code: 'restock.nothing', product: label },
+      assign: null, free: label === null ? HIDDEN : null, takeBack: units ? null : { code: 'takeBack.nothing' },
     },
   }
 }
+/** Un modulo: si riempie da solo quando arriva la merce, quindi «Rifornisci» e «Riporta in magazzino» non ci sono. */
+const moduleOf = (product: CatalogId | null, units: number, holds: number, label = product): ShelfCard =>
+  ({ product, label, units, holds, missing: false, can: { restock: HIDDEN, assign: null, free: label === null ? HIDDEN : null, takeBack: HIDDEN } })
 
-const FRIDGE = { page: 'furniture', at: 2 * DAY + hours(10), id: 9, model: 'fridge-double-door', number: 1, paid: 125_000, resale: 37_500, can: { move: null, sell: null } } as const
+const FRIDGE = { page, at, id: 9, model: 'fridge-double-door', number: 1, paid: 125_000, resale: 37_500, can: CAN } as const
+const RACK = { page, at, id: 22, model: 'storage-rack-small', number: 1, paid: 26_000, resale: 7_800, can: CAN, coming: false } as const
+
+function read(shop: FakeShop, { of }: { readonly of?: unknown }): FurniturePage | null {
+  const look = shop.byId(of)
+  if (!look || look.state !== 'ready') return null
+  const { id, model, number, shelves } = look, known = getFurniture(model), about = { page, at: shop.now, id, model, number, paid: known.price, resale: resaleOf(known.price), can: CAN } as const
+  if (known.category === 'stockroom') {
+    const modules = shelves.map(({ product, units, label = product }) => moduleOf(product, units, product ? holdsOf(known, product) : 0, label))
+    return { ...about, coming: false, shelves: modules, says: { code: modules.some(({ product, units, holds }) => product === null || units < holds) ? 'modules.room' : 'modules.full' } }
+  }
+  const ended = shop.ended(), [carried] = shop.person(OWNER).goods
+  const cards = shelves.map(({ product, units, label = product }) => shelfOf(product, units, product ? holdsOf(known, product) : 0, {
+    label, missing: label !== null && ended.includes(label), inShop: shop.dock.some((crate) => crate?.product === label),
+  }))
+  const first = cards.find(({ missing }) => missing)?.label
+  return {
+    ...about, shelves: cards, coming: carried !== undefined && cards.some(({ label }) => label === carried),
+    says: first ? { code: 'product.missing', product: first } : cards.length > 0 && cards.every(({ label }) => label === null) ? { code: 'shelves.free' } : { code: 'nothing.missing' },
+  }
+}
 
 export const furniture: FakePage<FurniturePage> = {
   /** Il frigo disegnato in SC-60, pezzo per pezzo. */
@@ -33,24 +59,14 @@ export const furniture: FakePage<FurniturePage> = {
       shelfOf('yogurt', 14, 20), shelfOf('yogurt', 20, 20), shelfOf('butter', 0, 25, { missing: true, inShop: true }), shelfOf('mozzarella', 6, 20), shelfOf('cream', 20, 20),
     ],
   },
-  /** Lo stesso frigo appena montato: nessun prodotto, e niente che manchi. */
-  empty: { ...FRIDGE, says: { code: 'nothing.missing' }, coming: false, shelves: Array.from({ length: 10 }, () => shelfOf(null, 0, 0)) },
+  /** Lo stesso frigo appena montato: nessun prodotto. */
+  empty: { ...FRIDGE, says: { code: 'shelves.free' }, coming: false, shelves: Array.from({ length: 10 }, () => shelfOf(null, 0, 0)) },
+  read,
+}
 
-  read(shop, { of }) {
-    const piece = [...shop.pieces.values()].find(({ look }) => look.id === of)
-    if (!piece) return null
-    const { id, model, number, shelves } = piece.look, known = getFurniture(model), sale = shop.onSale(OWNER)
-    // solo in sala: di un prodotto in magazzino non si dice che manca
-    const missing = (product: CatalogId): boolean => known.customers !== 'none' && !sale.some((other) => other.product === product && other.units > 0)
-    const ended = shelves.find(({ product }) => product !== null && missing(product))?.product
-    const [carried] = shop.person(OWNER).goods
-    return {
-      page: 'furniture', at: shop.now, id, model, number,
-      says: ended ? { code: 'product.missing', product: ended } : { code: 'nothing.missing' },
-      coming: carried !== undefined && shelves.some(({ product }) => product === carried),
-      shelves: shelves.map(({ product, units }) => (product === null ? shelfOf(null, 0, 0)
-        : shelfOf(product, units, holdsOf(known, product), { missing: missing(product), inShop: shop.dock.some((crate) => crate?.product === product) }))),
-      paid: known.price, resale: Math.round((known.price * RESALE) / 100), can: { move: null, sell: null },
-    }
-  },
+export const modules: FakePage<FurniturePage> = {
+  /** Un modulo assegnato e pieno; l'altro è libero, ma dentro ha già del riso (ME-39). */
+  full: { ...RACK, says: { code: 'modules.room' }, shelves: [moduleOf('spaghetti', 100, 100), moduleOf('rice', 40, 100, null)] },
+  empty: { ...RACK, says: { code: 'modules.room' }, shelves: [moduleOf(null, 0, 0), moduleOf(null, 0, 0)] },
+  read,
 }
