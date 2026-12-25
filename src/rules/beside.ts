@@ -1,0 +1,31 @@
+// Ciò che sta accanto allo stato, e non dentro: ciò che si ricava, ciò che serve solo alla vista, e la pausa (docs/tecnica/regole.md, 1
+// e 3). Non si salva e non conta nell'impronta. Nasce da solo la prima volta che serve, anche per una partita appena riaperta.
+import type { State } from './state'
+import type { Plan } from './plan/plan'
+import type { WakeQueue } from './time/wakes'
+import type { News } from './view/news'
+import { Slots } from './view/slots'
+
+export interface Beside {
+  /** La pausa del giocatore. Non si salva: una partita si apre sempre ferma (PA-48). */
+  paused: boolean
+  /** `null` finché non serve, e di nuovo dopo ogni cambiamento della pianta. */
+  plan: Plan | null
+  wakes: WakeQueue | null
+  /** Le novità che aspettano `takeFrame`. */
+  readonly news: News
+  /** I posti di persone e arredi nei messaggi alla vista. */
+  readonly people: Slots
+  readonly furniture: Slots
+}
+
+const BESIDE = new WeakMap<State, Beside>()
+
+export function beside(state: State): Beside {
+  let side = BESIDE.get(state)
+  if (!side) {
+    side = { paused: true, plan: null, wakes: null, news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
+    BESIDE.set(state, side)
+  }
+  return side
+}

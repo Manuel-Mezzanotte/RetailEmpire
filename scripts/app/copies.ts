@@ -18,6 +18,8 @@ export const COPIES: Readonly<Record<string, Ports>> = {
   merge: { dev: 3060, start: 3061, database: 55444 },
   account: { dev: 3070, start: 3071, database: 55445 },
   core: { dev: 3080, start: 3081, database: 55446 },
+  'test-a': { dev: 3090, start: 3091, database: 55447 },
+  'test-b': { dev: 3100, start: 3101, database: 55448 },
 }
 
 /** Il nome della copia dal suo percorso: `.worktrees/rules` è `rules`, ogni altra cartella è quella principale. */

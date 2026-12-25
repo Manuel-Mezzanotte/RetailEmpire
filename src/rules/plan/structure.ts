@@ -1,0 +1,34 @@
+// Com'è fatto l'edificio, scritto come lo riceve la vista (docs/tecnica/formati.md, 4). Da qui, e dagli arredi, si ricava la pianta:
+// le regole e la vista partono dalla stessa cosa, e quindi danno le stesse risposte.
+import type { CatalogId } from '../../shared/basics'
+import type { StructureLook } from '../../shared/frame'
+import type { State } from '../state'
+import { FLOOR_CELLS, cellAt, fromRuns } from './cells'
+
+/** I pezzi da cui si passa (CO-29): tutti gli altri fermano chiunque. */
+const DOORS: readonly CatalogId[] = ['structure-door', 'structure-automatic-door', 'structure-interior-door']
+export const isDoor = (piece: CatalogId): boolean => DOORS.includes(piece)
+
+export function structureOf(state: State): StructureLook {
+  const { plan } = state
+  const cells = plan.rooms.map((room) => fromRuns(room.cells))
+  // un piano per volta: quanti sono lo dice la stanza più in alto
+  const floors = cells.reduce((most, room) => Math.max(most, Math.floor(room[room.length - 1] / FLOOR_CELLS) + 1), 1)
+  const rooms = Array.from({ length: floors }, () => new Uint16Array(FLOOR_CELLS))
+  cells.forEach((room, index) => {
+    for (const cell of room) rooms[Math.floor(cell / FLOOR_CELLS)][cell % FLOOR_CELLS] = index + 1
+  })
+  const floorTints = Array.from({ length: floors }, () => new Uint8Array(FLOOR_CELLS).fill(-1))    // −1 in un byte è 255: il colore di partenza
+  for (const { cell, tint } of plan.floorTints) floorTints[Math.floor(cell / FLOOR_CELLS)][cell % FLOOR_CELLS] = tint
+  return {
+    rooms,
+    uses: plan.rooms.map((room) => room.use),
+    // togliendo un pezzo torna la metà di quanto è costato (CO-35)
+    edges: plan.pieces.map(({ edge, piece, paid }) => ({ edge, piece, opens: isDoor(piece), back: Math.round(paid / 2) })),
+    floorTints,
+    wallTints: plan.wallTints,
+    lots: [...plan.lots],
+    dockCells: plan.crates.map(cellAt),
+    truckPath: fromRuns(plan.truckWay).map(cellAt),
+  }
+}

@@ -1,0 +1,33 @@
+// Lo stato completo per la vista (docs/tecnica/formati.md, 5): quando si apre una partita, dopo un salto, e quando lei lo chiede.
+import { PRODUCTS } from '../../catalog'
+import type { Snapshot } from '../../shared/snapshot'
+import { beside } from '../beside'
+import { canBuy } from '../growth/open'
+import { ownerOf } from '../people/owner'
+import { cellAt } from '../plan/cells'
+import { structureOf } from '../plan/structure'
+import type { State } from '../state'
+import { roadLeft } from '../walk/walk'
+import { furnitureLook, holdingOf, personLook } from './looks'
+import { writeTracts } from './news'
+import { tractOf } from './tracts'
+
+/** Tutto, com'è adesso. Guarda e basta: le novità che aspettano `takeFrame` restano lì. */
+export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
+  const { shop, now } = state
+  const { paused, people, furniture } = beside(state)
+  const tracts = state.people.map((person) => tractOf(state, person))
+  return {
+    now, paused,
+    shop: { name: shop.name, symbol: shop.symbol, main: shop.main, second: shop.second, sign: shop.sign, state: shop.state },
+    balance: state.money.balance,
+    structure: structureOf(state),
+    furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece), icon: null })),
+    // finché nessuno ne cambia uno, i prezzi sono quelli consigliati (SO-02)
+    prices: Object.fromEntries(PRODUCTS.filter((product) => canBuy(state, product.id)).map((product) => [product.id, product.price])),
+    dock: state.dock.map((spot) => spot && { ...spot }),
+    people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(person), holds: holdingOf(person), face: 'calm', hurry: false })),
+    segments: writeTracts(tracts, now), count: tracts.length,
+    path: roadLeft(state, ownerOf(state)).map(cellAt),
+  }
+}

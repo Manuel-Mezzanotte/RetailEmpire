@@ -1,0 +1,131 @@
+// Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
+// arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
+// mettere alla prova tutto insieme ciò che sta sotto di loro.
+import { PRODUCTS, TREE_NODES, getFurniture, getProduct } from '../../src/catalog'
+import { advance, apply, type State } from '../../src/rules'
+import { holds, isStorage, moveUnits, type Where } from '../../src/rules/goods/move'
+import { allowed } from '../../src/rules/goods/passages'
+import { openFamily } from '../../src/rules/growth/open'
+import { pay } from '../../src/rules/money/pay'
+import { ownerOf } from '../../src/rules/people/owner'
+import { enter, leave } from '../../src/rules/people/people'
+import { cellAt } from '../../src/rules/plan/cells'
+import { addFurniture } from '../../src/rules/plan/furniture'
+import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
+import { newId, type PersonState } from '../../src/rules/state'
+import { sendTo } from '../../src/rules/walk/walk'
+import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
+import { at, go } from './shop'
+
+const SOLD_NOW = PRODUCTS.filter(({ phase }) => phase === 1)
+const MODELS = ['wall-shelf-small', 'wall-shelf-small', 'fridge-single-door', 'storage-rack-small', 'checkout-compact'] as const
+
+export class BusyShop {
+  /** `seed` va avanti a ogni tiro: con lo stato e con lui un altro `BusyShop` continua uguale. `crowd`: quante persone al massimo. */
+  constructor(readonly state: State, public seed: number, private readonly crowd = 12) {}
+
+  /** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
+  private readonly upTo = (n: number): number => {
+    this.seed = (Math.imul(this.seed, 1_103_515_245) + 12_345) >>> 0
+    return Math.floor((this.seed / 4_294_967_296) * n)
+  }
+
+  /** Un passo delle regole, e forse qualcosa che succede. */
+  step(): void {
+    const { state, upTo } = this
+    advance(state, state.now + 100)
+    for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
+    if (upTo(12) === 0) this.click()
+    if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
+    if (upTo(40) === 0 && state.furniture.length < 80) this.build()
+    if (upTo(3) === 0) this.carry()
+    if (upTo(25) === 0) this.money()
+    if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
+  }
+
+  private one<T>(list: readonly T[]): T { return list[this.upTo(list.length)] }
+  /** Una casella del lotto in cui si può stare. */
+  private free(who: Walkers): number {
+    for (;;) {
+      const cell = cellNumber(at(1 + this.upTo(24), 1 + this.upTo(20)))
+      if (canStand(planOf(this.state), cell, who)) return cell
+    }
+  }
+  private click(): void {
+    // una casella qualsiasi, anche occupata, irraggiungibile o fuori dal lotto
+    const what = this.upTo(10)
+    if (what === 0) apply(this.state, { do: 'owner.stop' })
+    else if (what === 1) apply(this.state, { do: 'time.pause', on: this.upTo(2) === 0 })
+    else apply(this.state, go(this.upTo(30) - 2, this.upTo(28) - 2))
+  }
+  private arrive(): void {
+    const customer = enter(this.state, { kind: 'customer', look: this.upTo(1_000_000), wardrobe: 1, cell: this.free('customers'), facing: this.upTo(4) as Facing })
+    this.wander(customer)
+    if (customer.wake === null) leave(this.state, customer)
+  }
+  private wander(customer: PersonState): void {
+    for (let tries = 0; tries < 5 && customer.wake === null; tries++) sendTo(this.state, customer, this.free('customers'))
+  }
+  /** Un cliente fermo: va da qualche altra parte, o paga ciò che ha e se ne va. */
+  private decide(customer: PersonState): void {
+    if (this.upTo(4) > 0) this.wander(customer)
+    if (customer.wake !== null) return
+    for (const { product, units } of customer.goods.slice()) {
+      moveUnits(this.state, { product, units, from: { at: 'withCustomer', person: customer.id }, to: { at: 'sold' } })
+      pay(this.state, { kind: 'sale', amount: units * getProduct(product).price, cost: units * getProduct(product).cost, about: null })
+    }
+    leave(this.state, customer)
+  }
+  /** Un arredo dove non c'è nessuno, a qualunque punto della sua strada: sagoma, pacco o pronto. */
+  private build(): void {
+    const cell = this.free('squad')
+    if (this.state.people.some((person) => person.cell === cell)) return
+    addFurniture(this.state, {
+      model: this.one(MODELS), place: { ...cellAt(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
+    })
+  }
+  private money(): void {
+    const amount = 1 + this.upTo(20_000)
+    pay(this.state, this.one([
+      { kind: 'goods', amount: 0 - amount, transport: Math.min(amount, 250), about: null }, { kind: 'furniture', amount: 0 - amount, about: null }, { kind: 'resale', amount, about: null },
+    ] as const))
+  }
+
+  /** Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare. */
+  private carry(): void {
+    const { state, upTo } = this
+    if (state.orders.length < 3) state.orders.push({ id: newId(state), goods: [] })
+    const from = this.one(this.sources()), targets = this.targets(from.where, from.product)
+    if (targets.length === 0) return
+    const to = this.one(targets), by = from.where.at === 'supplier' ? undefined : ownerOf(state).id
+    moveUnits(state, { product: from.product, units: 1 + upTo(Math.min(from.units, to.room)), from: from.where, to: to.where, by })
+  }
+  private sources(): { where: Where; product: CatalogId; units: number }[] {
+    const { orders, dock, furniture, people } = this.state
+    return [
+      { where: { at: 'supplier' }, product: this.one(SOLD_NOW).id, units: 24 },
+      ...orders.flatMap(({ id, goods }) => goods.map((stack) => ({ where: { at: 'inTransit', order: id } as const, ...stack }))),
+      ...dock.flatMap((spot, crate) => (spot ? [{ where: { at: 'atDock', crate } as const, ...spot }] : [])),
+      ...furniture.flatMap(({ id, model, shelves }) => shelves.flatMap(({ product, units }, index) =>
+        (product === null ? [] : [{ where: { at: isStorage(getFurniture(model)) ? 'inStockroom' : 'onShelf', furniture: id, shelf: index + 1 } as const, product, units }]))),
+      ...people.filter(({ kind }) => kind === 'owner').flatMap(({ id, goods }) => goods.map((stack) => ({ where: { at: 'carried', person: id } as const, ...stack }))),
+    ]
+  }
+  private targets(from: Where, product: CatalogId): { where: Where; room: number }[] {
+    const { orders, dock, furniture, people } = this.state, { crate } = getProduct(product)
+    const all: { where: Where; room: number }[] = [
+      ...orders.map(({ id }) => ({ where: { at: 'inTransit', order: id } as const, room: 99 })),
+      ...dock.map((spot, index) => ({ where: { at: 'atDock', crate: index } as const, room: spot === null ? crate : spot.product === product ? crate - spot.units : 0 })),
+      ...furniture.filter(({ state }) => state === 'ready').flatMap(({ id, model, shelves }) => shelves.map(({ product: held, units }, index) => {
+        const entry = getFurniture(model)
+        return {
+          where: { at: isStorage(entry) ? 'inStockroom' : 'onShelf', furniture: id, shelf: index + 1 } as const,
+          room: held === null || held === product ? holds(entry, getProduct(product)) - units : 0,
+        }
+      })),
+      ...people.map(({ id, kind }) => (kind === 'customer' ? { where: { at: 'withCustomer', person: id } as const, room: 3 } : { where: { at: 'carried', person: id } as const, room: 40 })),
+    ]
+    const same = (to: Where) => JSON.stringify(to) === JSON.stringify(from)
+    return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at) && !same(where))
+  }
+}
