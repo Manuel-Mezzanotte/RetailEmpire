@@ -165,7 +165,7 @@ export function textId(id: string): number {
 
 *Perché così.* Con un generatore normale, un cliente in più cambia tutti i tiri dopo il suo. Qui il gruppo 7311 il giorno 12 vuole sempre le stesse cose, qualunque cosa succeda nel negozio. È ciò che chiede CL-14, e in più **una regola nuova non sposta i tiri di quelle vecchie**.
 
-Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Questi sono i tiri che chiedono i capitoli:
+Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codice ha un nome, in `STREAM`, accanto a `roll`: `roll(seed, STREAM.maxPrice, …)`. Lì ci sono solo i flussi che si usano già; chi ne usa uno nuovo lo aggiunge, con il numero di questa tabella. *Perché un nome:* un numero scritto a mano in due posti cambia la sorte senza nessun errore. Questi sono i tiri che chiedono i capitoli:
 
 | Che cosa si tira | Flussi | Dipende da | Regole |
 |---|---|---|---|
