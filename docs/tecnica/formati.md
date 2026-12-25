@@ -401,6 +401,7 @@ export interface ShelfCard {
 
 - **`can` c'è in ogni pagina con dei pulsanti.** Sta accanto alla cosa a cui si riferisce: due ripiani dello stesso scaffale, uno pieno e uno vuoto, danno due risposte diverse. Con più ripiani scelti il pulsante si accende se va bene almeno uno.
 - **Con `impossible` il pulsante non c'è proprio** (SC-54): «Rifornisci» su un modulo del magazzino, «Monta» su una sagoma in viaggio. Con ogni altro motivo si vede, spento, con la sua frase. *Perché:* quali pulsanti ha una cosa lo sanno le regole, e la scheda non rifà il conto.
+- **`free` toglie il cartellino.** Su un modulo del magazzino è il pulsante «Libera» (SC-59); su un ripiano in sala è «Nessun prodotto», dentro «Assegna prodotto» (SC-61).
 - **Le pagine della fase 1:** `bar`, `build`, `order`, `cart`, `orders`, `stockroom`, `prices`, `product`, `account`, `ledger`, `notices`, `opening`; le schede `furniture`, `checkout`, `parcel`, `dock`, `truck`, `sign`, `owner`, `wall`; e altre quattro:
 
 | Pagina | Che cos'è |
@@ -718,6 +719,19 @@ export interface SlotSummary {
   readonly now: Time; readonly balance: Cents; readonly level: number
   readonly format: number          // il formato del file (salvataggi.md, 3)
   readonly build: string           // la versione del gioco che l'ha scritto
+}
+```
+
+**Il caso da rifare** ([TECNICA.md](../TECNICA.md), 8) è un altro file: lo scrive la pagina con «Scarica il caso», e lo legge `npm run play -- --case <file>`.
+
+```ts
+// src/shared/game-case.ts
+export interface GameCase {
+  readonly saved: string | null    // il testo dell'ultima copia fatta o aperta…
+  readonly start: NewGame | null   // …o l'inizio, se una copia non c'è ancora
+  readonly moves: Extract<FromRules, { readonly kind: 'stopped' }>['moves']   // le mosse fatte da lì in poi (sezione 9)
+  readonly now: Time               // l'ora dell'ultimo messaggio arrivato
+  readonly message: string         // com'è finita
 }
 ```
 

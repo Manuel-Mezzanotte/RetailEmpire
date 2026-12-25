@@ -12,6 +12,7 @@ test('SC-186: la tabella, riga per riga, in italiano e in inglese', () => {
   assert.deepEqual(both((how) => how.fullMoney(60_000)), ['600,00 €', '€600.00'])
   assert.deepEqual(both((how) => how.hour(18 * 60_000)), ['18:00', '18:00'])
   assert.deepEqual(both((how) => how.duration(120_000)), ['02.00', '2h 00m'])
+  assert.deepEqual(both((how) => how.minutes(15_000)), ['15 minuti', '15 minutes'])
   assert.deepEqual(both((how) => how.percent(875)), ['87,5%', '87.5%'])
 })
 
@@ -67,6 +68,14 @@ test('SC-186: una durata non è mai zero finché manca qualcosa', () => {
   assert.equal(format.it.duration(600_000 - 480_500), '02.00')
 })
 
+test('SC-186: i minuti in una frase, uno o tanti; anche qui un minuto cominciato conta intero', () => {
+  assert.deepEqual(both((how) => how.minutes(1_000)), ['1 minuto', '1 minute'])
+  assert.deepEqual(both((how) => how.minutes(1)), ['1 minuto', '1 minute'])
+  assert.deepEqual(both((how) => how.minutes(1_001)), ['2 minuti', '2 minutes'])
+  assert.deepEqual(both((how) => how.minutes(0)), ['0 minuti', '0 minutes'])
+  assert.deepEqual(both((how) => how.minutes(1_500_000)), ['1.500 minuti', '1,500 minutes'])
+})
+
 test('SC-186: una percentuale tonda non ha decimali', () => {
   assert.deepEqual(both((how) => how.percent(870)), ['87%', '87%'])
   assert.deepEqual(both((how) => how.percent(1_000)), ['100%', '100%'])
@@ -76,7 +85,7 @@ test('SC-186: una percentuale tonda non ha decimali', () => {
 })
 
 test('SC-186: fra una cifra e la sua unità non si va mai a capo', () => {
-  const written = [format.it, format.en].flatMap((how) => [how.money(125_050), how.fullMoney(60_000), how.income(1_300), how.duration(120_000)])
+  const written = [format.it, format.en].flatMap((how) => [how.money(125_050), how.fullMoney(60_000), how.income(1_300), how.duration(120_000), how.minutes(15_000)])
   for (const text of written) assert.doesNotMatch(text, / /, `in «${text}» c'è uno spazio normale`)
 })
 

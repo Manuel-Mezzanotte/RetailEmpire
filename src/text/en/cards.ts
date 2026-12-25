@@ -1,11 +1,9 @@
 // Gli stessi testi di ../it/cards.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
-import type { Time } from '../../shared/basics'
-import { format, plural } from '../format'
+import { format } from '../format'
 import type { cards as italian } from '../it/cards'
 
-const { count, duration } = format.en
-const minutes = (time: Time): string => { const n = Math.ceil(time / 1_000); return `${count(n)} ${plural(n, 'minute', 'minutes')}` }
+const { duration, minutes } = format.en
 
 export const cards: typeof italian = {
   says: {
