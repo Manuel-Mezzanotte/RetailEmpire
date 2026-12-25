@@ -71,6 +71,7 @@ class Model:
         self.zones, self.zone_info = [], {}
         self.pivots, self.hooks = [], []
         self.stacks = False
+        self.mark = 0.0                                             # il quarto numero dei vertici che si aggiungono da qui in poi
         self._part = 0
 
     # ------------------------------------------------------------ zone, parti mobili, punti
@@ -111,7 +112,7 @@ class Model:
         self.uv += uvs if uvs else [None] * len(verts)
         self.zone += [z] * len(verts)
         self.part += [self._part] * len(verts)
-        self.spare += spare if spare else [0.0] * len(verts)
+        self.spare += spare if spare else [self.mark] * len(verts)
         self.faces[kind] += [tuple(base + i for i in f) for f in faces]
 
     def box(self, c, s, zone, ch=None, cuts=((), (), ()), skip=(), detail=False, rounds=None):

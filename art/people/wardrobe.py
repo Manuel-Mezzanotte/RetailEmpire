@@ -46,6 +46,15 @@ def fan(skin, centre, way, x, lean, turns):
             lean = lean * 0.7 if lean > 0.05 else lean - 0.1
 
 
+def armpit(skin, q, way, x):
+    """Un punto dell'attaccatura. Verso il basso il raggio può restare dentro il busto fino all'orlo: allora si piega in fuori, finché esce sotto l'ascella."""
+    for out in (0, 0.1, 0.2, 0.3, 0.4, 0.5):
+        hit = skin.exit(q, way + Vector((x * out * max(0.0, -way.z), 0, 0)))[0]
+        if (Vector(hit) - q).length < 0.2:
+            return hit
+    raise ValueError('L’ascella non si trova: il braccio è troppo dentro il busto')
+
+
 def hoodie(lod):
     """Una felpa: bordo in vita e ai polsi, cappuccio sulle spalle, tasca davanti, il girocollo di una maglietta."""
     p, skin = Piece('top_hoodie', lod), torso_skin()
@@ -77,8 +86,7 @@ def hoodie(lod):
         ring = []
         for (r, c), t in zip(loop, turnc):
             c = base + c * x                                # visto da sinistra o da destra, il davanti è sempre il davanti
-            hit = skin.exit(q, UP * math.cos(t) + FRONT * math.sin(t))[0]
-            put((low + r, c % cols), hit)
+            put((low + r, c % cols), armpit(skin, q, UP * math.cos(t) + FRONT * math.sin(t), x))
             ring.append((low + r, c % cols))
         ring_of[s] = ring
     faces, zones = [], []
@@ -115,7 +123,7 @@ def hoodie(lod):
         fixed |= set(last)
         # il polsino: più stretto della manica, che gli fa una piccola piega sopra
         end, fore = shoulder + way * (S.upper + S.fore), {f'fore_{s}': 1.0}
-        cuff = [(-0.040, S.cuff + 0.002), (0.004, S.cuff)] + ([] if lod else [(0.004, S.cuff - 0.012)])
+        cuff = [(0.004, S.cuff)] if lod else [(-0.040, S.cuff + 0.002), (0.004, S.cuff), (0.004, S.cuff - 0.012)]
         for t, r in cuff:
             ring = []
             for a in turnc:
@@ -211,7 +219,7 @@ def leg_bones(s, q):
 def jeans(lod):
     """Pantaloni dritti con il risvolto."""
     p, seat = Piece('pants_jeans', lod), Soft(0.03).stack(S.seat, 2.3)
-    cols, rows = (8, S.seat_rows[1:]) if lod else (12, S.seat_rows)
+    cols, rows = (8, S.seat_rows[::2]) if lod else (12, S.seat_rows)      # anche da lontano arrivano in alto quanto serve sotto la maglia
     points, bones, faces, zones, at = [], [], [], [], {}
 
     def put(q, bone):

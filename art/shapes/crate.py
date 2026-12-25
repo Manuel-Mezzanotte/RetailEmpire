@@ -21,8 +21,9 @@ def crate(m, w, d, h):
         n = (s * (z0 - z1), 0, x1 - x0)
         q = [(s * x0, -tape / 2, z0), (s * x1, -tape / 2, z1), (s * x1, tape / 2, z1), (s * x0, tape / 2, z0)]
         m.add(q, [n] * 4, [[0, 1, 2, 3] if s > 0 else [3, 2, 1, 0]], 'cap')
-        slot = [(y, z + h * 0.52) for y, z in rounded(0.088, 0.030, 0.014, 2)]                                      # il buco per le dita
-        m.prism(slot, 'x', *sorted((s * (w / 2 - 0.004), s * (w / 2 + 0.0015))), 'hole', ch=0, detail=True, skip=(('hi', 'lo')[s > 0],))
+        if not m.lod:                                       # il buco per le dita: una faccia scura sola, su cento scatole fa la differenza
+            slot = [(s * (w / 2 + 0.0015), y, z + h * 0.52) for y, z in rounded(0.088, 0.030, 0.014, 2)]
+            m.add(slot, [(s, 0, 0)] * len(slot), [list(range(len(slot)))[::s]], 'hole')
     for side, y in (('-y', -d / 2 - 0.0015), ('+y', d / 2 + 0.0015)):
         m.label_face((0, y, h * 0.5), w * 0.70, h * 0.66, 'label', side)
     m.stacks = True

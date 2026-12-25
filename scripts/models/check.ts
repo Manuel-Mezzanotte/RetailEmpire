@@ -9,7 +9,7 @@ import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
 import { readGlb, triangles, type Model, type Vec3 } from './glb'
-import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
+import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 
 const asked = process.argv.slice(2)
 const after = (word: string) => (asked.includes(word) ? asked[asked.indexOf(word) + 1] : undefined)
@@ -25,7 +25,7 @@ const paints = paintNames()
 const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate-medium': [0.44, 0.3, 0.33], 'crate-large': [0.52, 0.38, 0.38], parcel: [0.9, 0.8, 0.9] }
 /** I pezzi dei file che ne contengono tanti: triangoli da vicino e da lontano (tabella 3.3). */
 const PIECES: [RegExp, near: number, far: number][] = [
-  [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 600, 120],
+  [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
   [/^stairs$/, 1500, 200], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|symbol)_/, 700, 700],
 ]
 
@@ -58,7 +58,8 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   const found = [...checkFile(model, name, /^[a-z0-9_-]+$/), ...unusedZones(model), ...checkLabels(model)]
   for (const piece of new Set([...model.shapes.keys()].map((n) => n.replace(/_(near|far)$/, '')))) {
     const [, near, far] = PIECES.find(([which]) => which.test(piece)) ?? [null, 650, 220]
-    found.push(...checkPair(model, model.shapes.get(`${piece}_near`) ?? model.shapes.get(piece), model.shapes.get(`${piece}_far`) ?? model.shapes.get(piece), { near, far }, false).map(({ rule, text }) => ({ rule, text: `${piece}: ${text}` })))
+    const [close, distant] = ['near', 'far'].map((detail) => model.shapes.get(`${piece}_${detail}`) ?? model.shapes.get(piece))
+    found.push(...checkPair(model, close, distant, { near, far }, false, name === 'people' ? dressed(model, piece) : distant).map(({ rule, text }) => ({ rule, text: `${piece}: ${text}` })))
   }
   return [...found, ...weight({ people: 800, sign: 110 }[name] ? { people: 800, sign: 110 }[name]! * 1024 : 200 * 1024)]
 }

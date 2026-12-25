@@ -3,6 +3,8 @@
 Tre zone: `body`, `cap` e `label`. `main` e `second` qui sono i due colori del prodotto. L'etichetta la scrive il gioco:
 qui si dice solo dove va, e le sue coordinate vanno da 0 a 1 su un'etichetta intera.
 """
+import math
+
 from style import fixtures as S
 
 READY = ['shape-long-box', 'shape-bottle', 'shape-cup']         # il campione delle confezioni: le altre dopo la scelta dello stile
@@ -46,6 +48,8 @@ def bottle(m, item):
     m.label_band((0, 0, 0), k, low * h, high * h, 'label', seg=seg)
     m.lathe((0, 0, 0), [(k, high * h)] + neck[-1:] if m.lod else [(k, high * h)] + neck, 'body', seg=seg, caps=(False, False), turn=0, smooth=60)
     m.lathe((0, 0, 0), cap, 'cap', seg=seg, caps=(False, True), turn=0, smooth=50)
+    long = 1 / math.cos(math.pi / (6 if m.lod else seg))        # nessun vertice cade proprio davanti: senza questo sarebbe profonda 8,6 cm invece di 9
+    m.v = [(x, y * long, z) for x, y, z in m.v]
 
 
 def cup(m, item):

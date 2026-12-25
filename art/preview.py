@@ -2,7 +2,7 @@
 
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
-La scena è un JSON: `things` (file, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high), `people` (file, at, turn,
+La scena è un JSON: `things` (file, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high, colors), `people` (file, at, turn,
 clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `floor`, `brand`.
 `stock` dice il prodotto di ogni ripiano e quanti pezzi: {"1": ["spaghetti", 26]}. `load` è il prodotto del collo portato in mano.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
@@ -261,7 +261,7 @@ def fill(root, shelf, item, units):
 
 
 # ---------------------------------------------------------------- i muri, tagliati come nel gioco
-CUT = (0.045, 0.075, 0.08)
+CUT, GLASS_CUT = (0.045, 0.075, 0.08), (0.38, 0.66, 0.78)
 
 
 def wall(piece, brand):
@@ -271,7 +271,7 @@ def wall(piece, brand):
     new = [o for o in bpy.data.objects if o not in before]
     root = next(o for o in new if o.parent is None)
     zones, high = [dict(z) for z in root['zones']], piece.get('high', 3.2)
-    colors = {z['name']: SHOP.get(z['start'], z['start']) for z in zones}
+    colors = {z['name']: SHOP.get(z['start'], z['start']) for z in zones} | piece.get('colors', {})
     for o in new:
         if o.type != 'MESH':
             continue
@@ -279,13 +279,15 @@ def wall(piece, brand):
             bpy.data.objects.remove(o)
             continue
         paint(o, zones, colors, brand)
-        me, albedo = o.data, values(o.data.attributes['albedo'], 4)
+        me, albedo, mark = o.data, values(o.data.attributes['albedo'], 4), values(o.data.attributes['_DATA'], 4)[:, 3]
         up = {i for p in me.polygons if p.normal.z > 0.5 for i in p.vertices}
         for v in me.vertices:
-            if v.co.z > high - 0.002:
+            if high < 2 and 0.25 < mark[v.index] < 0.55:            # sopra un'apertura: c'è solo quando il muro è alto
+                v.co = (0, 0, 0)
+            elif v.co.z > high - 0.002:
                 v.co.z = high
                 if v.index in up:
-                    albedo[v.index, :3] = CUT
+                    albedo[v.index, :3] = GLASS_CUT if mark[v.index] > 0.75 else CUT
         me.attributes['albedo'].data.foreach_set('color', albedo.ravel())
     root.location = (*piece['at'], 0)
     root.rotation_mode = 'XYZ'
