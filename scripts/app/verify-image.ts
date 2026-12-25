@@ -64,7 +64,10 @@ function devPages(): string[] {
 
 const STEPS: Array<[what: string, run: () => Promise<unknown>]> = [
   ['Il sito è costruito', async () => {
-    for (const [target, tag] of Object.entries(IMAGES)) await docker('Costruire l’immagine', 'build', '--progress', 'plain', '--target', target, '--tag', tag, '.')
+    const version = (await quietly('Leggere il commit', 'git', ['rev-parse', 'HEAD'])).slice(0, 7)
+    for (const [target, tag] of Object.entries(IMAGES)) {
+      await docker('Costruire l’immagine', 'build', '--progress', 'plain', '--build-arg', `NEXT_PUBLIC_BUILD=${version}`, '--target', target, '--tag', tag, '.')
+    }
   }],
   ['Il database vuoto è acceso', async () => {
     const image = /image: (postgres:\S+)/.exec(readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8'))![1]
