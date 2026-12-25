@@ -54,7 +54,7 @@ function Attempt({ start, onLeave, onRetry, ...standIns }: PlayingProps & { read
                 </div>
               </div>
             )
-            : <Progress {...loading} />}
+            : <Progress {...loading} over={open} />}
         </Frame>
       </div>
       {open && stopped && <FullScreenNotice title={words.stopped} main={{ text: retry, onClick: onRetry }} other={{ text: buttons.toMenu, onClick: onLeave }} />}
@@ -62,12 +62,11 @@ function Attempt({ start, onLeave, onRetry, ...standIns }: PlayingProps & { read
   )
 }
 
-/** Una frase e una barra (SC-25). */
-function Progress({ doing, done }: Loading) {
+/** Una frase e una barra (SC-25). I modelli già scaricati arrivano in un attimo: ciò che dura meno di tre decimi di secondo non si scrive. */
+function Progress({ doing, done, over }: Loading & { readonly over: boolean }) {
   const { words } = useTexts(entry).loading
   return (
-    // i modelli già scaricati arrivano in un attimo: ciò che dura meno di un batter d'occhio non si scrive
-    <div className="flex flex-col gap-3 transition-opacity delay-300 duration-200 starting:opacity-0">
+    <div className={cn('flex flex-col gap-3 transition-opacity duration-200', over ? 'opacity-0' : 'delay-300 starting:opacity-0')}>
       <p role="status" className="text-lg">{words[doing]}</p>
       <div role="progressbar" aria-label={words[doing]} aria-valuemin={0} aria-valuemax={1_000} aria-valuenow={done} className="h-2 overflow-hidden rounded-full bg-card shadow-inner">
         {/* passando a «Preparo il negozio» la barra ricomincia, e non torna indietro sotto gli occhi */}
