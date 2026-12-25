@@ -18,7 +18,7 @@ export function LoadTest() {
     world.settings({ quality: quality === 'high' || quality === 'low' ? quality : 'medium', language: 'it', calm: false })
     const at = (name: string, usual: number): number => Number(asked.get(name) ?? usual)
     const view = asked.has('x') ? { x: at('x', 60), z: at('z', 76), distance: at('distance', 28), turn: at('turn', 0), floor: 0 } : null
-    world.open(fullPlan(), view).then(() => setSays((before) => before.replace('carico…', 'pronto')), (error: unknown) => setSays(String(error)))
+    world.open(fullPlan(), view).then(() => setSays((before) => before.replace('carico…', 'pronto')), (error: unknown) => { setSays(String(error)); throw error })
     return () => world.close()
   }, [])
   return (

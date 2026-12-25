@@ -35,13 +35,14 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, fo
   }
   return {
     load(key) {
-      let model = asked.get(key)
-      if (!model) {
-        model = fetchModel(key)
-        asked.set(key, model)
-        // una rete che torna deve poterci riprovare
-        model.catch(() => asked.delete(key))
-      }
+      const before = asked.get(key)
+      if (before) return before
+      const model = fetchModel(key).catch((error: unknown) => {
+        // quando la rete torna si deve poter riprovare
+        asked.delete(key)
+        throw error
+      })
+      asked.set(key, model)
       return model
     },
   }
