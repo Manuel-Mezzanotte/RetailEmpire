@@ -28,8 +28,14 @@ class fixtures:
     bottle = {'base': [(0.90, 0), (1.0, 0.020)], 'label': (0.10, 0.62), 'neck': [(0.90, 0.71), (0.62, 0.80), (0.42, 0.87)],
               'cap': [(0.49, 0.866), (0.49, 0.980), (0.42, 1.0)]}
     cup = {'foot': 0.66, 'label': ((0.73, 0.12), (0.91, 0.76)), 'lid': [(1.0, 0.845), (1.0, 0.945), (0.93, 1.0)]}
+    # l'edificio: quanto è alta ogni striscia, quanto sporge, quanto è tondo lo spigolo
+    skirting, band, trim, trim_at = (0.075, 0.014, 0.005), (0.60, 0.008, 0.004), (0.055, 0.012, 0.005), 2.92
 
 
 class colors:
-    """Colori di partenza diversi da quelli comuni di AS-18. Vuoto: valgono quelli."""
+    """Arredi calmi e merce vivace. In `paint` stanno solo i colori di partenza diversi da quelli comuni (AS-18)."""
     paint = {}
+    shop = {'main': '#008577', 'second': '#ff9433', 'wall': '#f9e8c9', 'outside': '#f4f5f2', 'band': 'main', 'trim': 'second',
+            'frame': '#fbfaf6', 'floor': '#cbd3d3', 'joint': '#b7c1c2', 'ground': '#5b6467'}
+    goods = {'spaghetti': {'main': '#1f58b5', 'second': '#f5c518'}, 'fresh-milk': {'main': '#1f58b5', 'second': '#bfe3f2'},
+             'yogurt': {'main': '#f08bb0', 'second': '#cf2e2b'}}

@@ -106,6 +106,7 @@ def jobs():
             out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
+    out.append(Job('', 'building', 'building', building))
     if not STYLE:
         out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
@@ -135,6 +136,19 @@ def fixture(build, item):
         kit.prune_zones(near, far)
         return single(near, far, code=item.code, cells=[item.width, item.depth])
     return make
+
+
+def building():
+    """L'edificio: tanti pezzi in un file solo, come `wall_near`, con un elenco di zone per tutti."""
+    made = importlib.import_module('building').building()
+    root = empty('building', None)
+    for m in made:
+        m.to_blender(m.name).parent = root
+    root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
+    for m in made:
+        print(f'·   {m.name}: {m.triangles()} triangoli')
+    sums = [sum(m.triangles() for m in made if m.lod == lod) for lod in (0, 1)]
+    return {'triangles': sums, 'zones': made[0].zones, 'points': [m.name for m in made]}, {'export_animations': False, 'export_texcoords': False}
 
 
 # ---------------------------------------------------------------- dal modello al file
@@ -183,6 +197,13 @@ def write_index(done, whole):
         f.write(f'{{\n  "blender": "{BLENDER}",\n  "files": {body(files)},\n  "products": {body(dict(sorted(old["products"].items())))}\n}}\n')
 
 
+def write_style():
+    """I colori che non stanno in un modello: quelli del negozio e i due di ogni prodotto (modelli.md, 11)."""
+    with open(os.path.join(OUT, 'style.json'), 'w', encoding='utf-8') as f:
+        json.dump({'shop': style.colors.shop, 'goods': style.colors.goods}, f, indent=2)
+        f.write('\n')
+
+
 def main():
     if bpy.app.version_string.split()[0] != BLENDER:
         sys.exit(f'Serve Blender {BLENDER}, questo è {bpy.app.version_string}: i file verrebbero diversi')
@@ -207,6 +228,8 @@ def main():
             done[key] = entry
     if done:
         write_index(done, WHAT is None)
+    if STYLE:
+        write_style()
 
 
 main()

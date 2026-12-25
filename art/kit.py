@@ -78,7 +78,7 @@ class Model:
     # ------------------------------------------------------------ zone, parti mobili, punti
     def define_zone(self, name, start=None, paint=False, rough=0.6, metal=0.0, glow=0.0):
         """Una zona di colore. Quelle verniciabili partono dal colore comune, se non se ne scrive un altro."""
-        start = start or paint_start(name)
+        start = style.colors.paint.get(name, start) or paint_start(name)
         self.zones.append(name)
         info = {'name': name, 'start': start}
         if paint:
