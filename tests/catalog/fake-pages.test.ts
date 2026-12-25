@@ -153,6 +153,24 @@ test('formati.md, 6: la prima riga di una scheda comincia dal problema; se non c
 })
 type FurnitureShelves = ReturnType<FakeShop['piece']>['look']['shelves']
 
+test('formati.md, 6: «Rifornisci» e «Libera» guardano il cartellino, non i pezzi che ci sono sopra', () => {
+  const shop = new FakeShop(GAME), piece = shop.piece(2), { id } = piece.look
+  const card = (shelf: { readonly product: string | null; readonly units: number; readonly label?: string | null }) => {
+    piece.look = { ...piece.look, shelves: [shelf] as FurnitureShelves }
+    const { product, label, units, can: { restock, free, takeBack } } = ask<FurniturePage>(shop, 'furniture', id)!.shelves[0]
+    return { product, label, units, restock, free, takeBack }
+  }
+  const nothing = (product: string) => ({ code: 'restock.nothing', product }), hidden = { code: 'impossible' }
+  // uno scaffale 001 tiene 30 pacchi di spaghetti (SO-E7)
+  assert.deepEqual(card({ product: 'spaghetti', units: 30 }), { product: 'spaghetti', label: 'spaghetti', units: 30, restock: { code: 'restock.full' }, free: null, takeBack: null })
+  // ME-50: il cartellino è già del riso, e i trenta pacchi di prima sono ancora lì
+  assert.deepEqual(card({ product: 'spaghetti', units: 30, label: 'rice' }), { product: 'spaghetti', label: 'rice', units: 30, restock: nothing('rice'), free: null, takeBack: null })
+  // ME-49: cartellino tolto con dei pezzi ancora sopra: non se ne portano altri
+  assert.deepEqual(card({ product: 'spaghetti', units: 5, label: null }), { product: 'spaghetti', label: null, units: 5, restock: hidden, free: hidden, takeBack: null })
+  assert.deepEqual(card({ product: 'spaghetti', units: 0 }), { product: 'spaghetti', label: 'spaghetti', units: 0, restock: nothing('spaghetti'), free: null, takeBack: { code: 'takeBack.nothing' } })
+  assert.deepEqual(card({ product: null, units: 0 }), { product: null, label: null, units: 0, restock: hidden, free: hidden, takeBack: { code: 'takeBack.nothing' } })
+})
+
 test('formati.md, 6: gli esempi tornano con il catalogo: quanto ci sta, quanto torna, e un motivo solo quando non si può', () => {
   for (const [name, { full, empty }] of Object.entries(PAGES)) for (const page of [full, empty] as readonly PageBase[]) {
     if (page.page !== 'furniture' && page.page !== 'parcel') continue

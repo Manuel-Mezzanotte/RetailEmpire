@@ -33,7 +33,7 @@ const RACK = { page, at, id: 22, model: 'storage-rack-small', number: 1, paid: 2
 
 function read(shop: FakeShop, { of }: { readonly of?: unknown }): FurniturePage | null {
   const look = shop.byId(of)
-  if (!look || look.state !== 'ready') return null
+  if (!look) return null
   const { id, model, number, shelves } = look, known = getFurniture(model), about = { page, at: shop.now, id, model, number, paid: known.price, resale: resaleOf(known.price), can: CAN } as const
   if (known.category === 'stockroom') {
     const modules = shelves.map(({ product, units, label = product }) => moduleOf(product, units, product ? holdsOf(known, product) : 0, label))

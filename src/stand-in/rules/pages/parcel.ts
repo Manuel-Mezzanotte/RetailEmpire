@@ -20,7 +20,7 @@ export const parcel: FakePage<ParcelPage> = {
 
   read(shop, { of }) {
     const look = shop.byId(of)
-    if (!look || look.state === 'ready') return null
+    if (!look) return null
     const { id, model, number, arrives, built = 0 } = look, { price, buildMinutes } = getFurniture(model), here = arrives === undefined
     return {
       page, at: shop.now, id, model, number, coming: false, paid: price, resale: resaleOf(price), can: here ? HERE : ON_THE_WAY,
