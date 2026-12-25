@@ -89,6 +89,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
   }
 
   function refuse(why: Reason, at: Point): void {
+    // con due clic svelti arrivano due rifiuti: si legge l'ultimo, e per tutto il suo tempo
+    if (forget) clearTimeout(forget)
     refused = { is: 'refusal', why, at }
     forget = setTimeout(settle, REFUSAL)
     write()

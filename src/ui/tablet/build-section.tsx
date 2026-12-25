@@ -81,12 +81,21 @@ interface ItemGridProps {
 
 function ItemGrid({ items, first, onFirst, onOpen }: ItemGridProps) {
   const { columns, rows } = gridFor(useWindowSize()), perPage = columns * rows, pages = Math.ceil(items.length / perPage)
-  const page = Math.min(Math.floor(first / perPage), pages - 1)
+  const page = Math.min(Math.floor(first / perPage), pages - 1), shown = items.slice(page * perPage, (page + 1) * perPage), used = Math.ceil(shown.length / columns)
   return (
     <>
       <Scroller>
-        <ul className="grid min-h-full gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(min-content, 1fr))` }}>
-          {items.slice(page * perPage, (page + 1) * perPage).map((item) => <Box key={item.model} item={item} onOpen={() => onOpen(item.model)} />)}
+        <ul
+          className="grid gap-3"
+          style={{
+            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+            // ogni riquadro ha tre righe, in fila con quelle dei vicini: l'immagine, il nome con le misure, il prezzo. Lo spazio che avanza va all'immagine
+            gridTemplateRows: `repeat(${used}, minmax(var(--spacing-miniature), 1fr) auto auto)`,
+            // una pagina a metà ne riempie solo metà: i riquadri sono grandi uguali in ogni categoria (0,75 rem è lo spazio fra uno e l'altro)
+            minHeight: `calc((100% + 0.75rem) * ${used / rows} - 0.75rem)`,
+          }}
+        >
+          {shown.map((item) => <Box key={item.model} item={item} onOpen={() => onOpen(item.model)} />)}
         </ul>
       </Scroller>
       <footer className="flex shrink-0 justify-end empty:hidden"><Pager page={page} pages={pages} onPage={(next) => onFirst(next * perPage)} /></footer>
@@ -98,21 +107,23 @@ function ItemGrid({ items, first, onFirst, onOpen }: ItemGridProps) {
 function Box({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
   const { controls } = useShop(), language = useLanguage(), { width, depth } = getFurniture(item.model), { money, measures } = format[language]
   return (
-    <li className="relative flex flex-col rounded-2xl border border-border bg-card p-3 text-card-foreground transition-[box-shadow,border-color] hover:border-input hover:shadow-md">
-      <Miniature model={item.model} className="h-miniature shrink-0" />
-      <button
-        type="button"
-        // tutto il riquadro si clicca, ma il nome resta un pulsante solo per chi usa Tab
-        className="mt-2 cursor-pointer text-left font-semibold text-balance after:absolute after:inset-0 after:rounded-2xl"
-        onClick={(event) => {
-          leaveAfterClick(event)
-          onOpen()
-        }}
-      >
-        {nameOf(item.model)[language]}
-      </button>
-      <p className="text-sm text-muted-foreground">{measures(width, depth)}</p>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
+    <li className="relative row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-border bg-card p-3 text-card-foreground transition-[box-shadow,border-color] hover:border-input hover:shadow-md">
+      <Miniature model={item.model} />
+      <div className="mt-2">
+        <button
+          type="button"
+          // tutto il riquadro si clicca, ma il nome resta un pulsante solo per chi usa Tab
+          className="cursor-pointer text-left font-semibold text-balance after:absolute after:inset-0 after:rounded-2xl"
+          onClick={(event) => {
+            leaveAfterClick(event)
+            onOpen()
+          }}
+        >
+          {nameOf(item.model)[language]}
+        </button>
+        <p className="text-sm text-muted-foreground">{measures(width, depth)}</p>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
         <span className="text-lg font-semibold">{money(item.price)}</span>
         <Buy item={item} onBuy={() => controls.take(item.model, item.price)} />
       </div>
