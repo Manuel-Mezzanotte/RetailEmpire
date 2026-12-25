@@ -1,12 +1,12 @@
 // Dove può stare un prodotto: le regole di docs/CATALOGO.md e del capitolo 3, con esempi presi dai capitoli.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fits, FURNITURE, getFurniture, getProduct, holds, misfit, PRODUCTS } from '../../src/catalog'
+import { fits, FURNITURE, getFurniture, getGoods, getProduct, holds, measuresOf, misfit, PRODUCTS, SUPPLIES } from '../../src/catalog'
 
-const why = (furniture: string, product: string) => misfit(getFurniture(furniture), getProduct(product))
+const why = (furniture: string, goods: string) => misfit(getFurniture(furniture), getGoods(goods))
 /** I codici della guida degli arredi in cui può stare. */
-const homes = (product: string, stockroom: boolean) =>
-  FURNITURE.filter((model) => (model.category === 'stockroom') === stockroom && fits(model, getProduct(product))).map((model) => model.code).sort()
+const homes = (goods: string, stockroom: boolean) =>
+  FURNITURE.filter((model) => (model.category === 'stockroom') === stockroom && fits(model, getGoods(goods))).map((model) => model.code).sort()
 
 test('CA-12: gli spaghetti stanno sullo scaffale 001, il latte nel frigo 017', () => {
   assert.equal(why('wall-shelf-small', 'spaghetti'), null)
@@ -35,7 +35,36 @@ test('CA-13: in magazzino contano solo la temperatura e lo spazio per un pezzo',
 })
 
 test('CA-12: dove non si tiene merce non ci sta niente', () => {
+  assert.deepEqual(why('self-checkout-desk', 'spaghetti'), { code: 'impossible' })
+  assert.deepEqual(why('self-checkout-desk', 'paper-bags'), { code: 'impossible' })
+})
+
+test('CA-42, ME-112: in sala le buste di carta stanno solo nelle casse, e nelle casse non sta altro', () => {
+  assert.deepEqual(homes('paper-bags', false), ['108', '109', '110', '111', '112', '113'])
+  assert.deepEqual(why('wall-shelf-small', 'paper-bags'), { code: 'impossible' })
+  for (const model of FURNITURE.filter(({ category }) => category === 'checkouts')) {
+    assert.deepEqual(PRODUCTS.filter((product) => fits(model, product)).map(({ id }) => id), [], model.id)
+  }
   assert.deepEqual(why('checkout-compact', 'spaghetti'), { code: 'impossible' })
+})
+
+test('CA-13, ME-111: nel retro le buste di carta stanno dove sta la pasta', () => {
+  assert.deepEqual(homes('paper-bags', true), homes('spaghetti', true))
+  assert.deepEqual(why('cold-storage-rack', 'paper-bags'), { code: 'shelf.only', keeps: 'cold' })
+})
+
+test('ME-112: una cassa tiene 500 buste, l’isola da quattro 500 per ripiano', () => {
+  const bags = getGoods('paper-bags'), [compact, island] = ['checkout-compact', 'self-checkout-island'].map(getFurniture)
+  assert.deepEqual([compact.shelves, holds(compact, bags)], [1, 500])
+  assert.deepEqual([island.shelves, holds(island, bags)], [4, 500])
+  assert.equal(holds(getFurniture('storage-rack-small'), bags), 1_000)
+})
+
+test('CA-27: quanto è grande un pezzo: le sue misure, o quelle della sua forma', () => {
+  assert.deepEqual(measuresOf(getProduct('fresh-milk')), [76, 76, 255])
+  assert.equal(getProduct('cereal').data.measures, undefined)
+  assert.deepEqual(measuresOf(getProduct('cereal')), [200, 60, 280])
+  assert.deepEqual(measuresOf(getGoods('paper-bags')), [320, 200, 30])
 })
 
 test('di un ingombrante in sala ce ne sta uno solo, in magazzino quanti ne entrano (ME-15, ME-88)', () => {
@@ -54,7 +83,7 @@ test('quanti pezzi stanno su un ripiano: tolti i decimali, con lo stesso conto i
   assert.deepEqual([units('fridge-double-door', 'fresh-milk'), units('cold-storage-rack', 'fresh-milk')], [8, 80])
 })
 
-test('dove un prodotto può stare, almeno un pezzo ci sta (ME-15)', () => {
-  const wrong = FURNITURE.flatMap((model) => PRODUCTS.filter((product) => fits(model, product) && holds(model, product) < 1).map((product) => `${model.id} ${product.id}`))
+test('dove un prodotto o un materiale può stare, almeno un pezzo ci sta (ME-15)', () => {
+  const wrong = FURNITURE.flatMap((model) => [...PRODUCTS, ...SUPPLIES].filter((goods) => fits(model, goods) && holds(model, goods) < 1).map((goods) => `${model.id} ${goods.id}`))
   assert.deepEqual(wrong, [])
 })

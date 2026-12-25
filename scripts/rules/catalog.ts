@@ -29,5 +29,5 @@ if (report.failures.length > 0) {
 }
 
 const { catalog, passed, skipped } = report, changed = writeIfChanged(path.join(ROOT, 'src/catalog/generated/catalog.ts'), sourceOf(catalog))
-const counts = FILE_NAMES.map((file) => `${files[file].rows.length} ${file}`).join(', ')
+const counts = FILE_NAMES.map((file) => `${file} ${files[file].rows.length}`).join(', ')
 console.log(`Catalogo ${fingerprintOf(catalog)}, ${changed ? 'nuovo' : 'uguale a prima'}: ${counts}. ${passed} controlli a posto${skipped ? `, ${skipped} saltati: qui non ci sono la guida e i capitoli` : ''}.`)

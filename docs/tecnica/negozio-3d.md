@@ -191,10 +191,10 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 | Da scaricare | niente | niente |
 | Le stesse come immagini, in due lingue | 1,5 MB | 2,7 MB |
 
-- **Le etichette sono due, in due texture.** 💡 Quella della confezione ce l'hanno 178 prodotti: gli altri sono freschi e oggetti. Quella del collo ce l'hanno tutti e 289. *Perché non la stessa:* la prima ha le proporzioni della confezione, e su una scatola verrebbe stirata. Per i righelli è sei volte più alta che larga, per gli spaghetti sei volte più larga che alta. ✅ calcolato
+- **Le etichette sono due, in due texture.** 💡 Quella della confezione ce l'hanno 178 prodotti: gli altri sono freschi e oggetti. Quella del collo ce l'hanno tutti e 289, e le buste di carta delle casse. *Perché non la stessa:* la prima ha le proporzioni della confezione, e su una scatola verrebbe stirata. Per i righelli è sei volte più alta che larga, per gli spaghetti sei volte più larga che alta. ✅ calcolato
 - **Quanto pesano.** Le confezioni hanno 256 punti in Alta e 128 nelle altre qualità, i colli sempre 128: in tutto 83 MB in Alta, 39 in Media e Bassa. ✅ calcolato, dentro i limiti della sezione 9.
-- **Quanti strati servono.** WebGL 2 ne garantisce 256. I prodotti sono 244 fino alla fase 4 e 289 nella 5: dove gli strati sono solo 256, i colli si dividono in due texture. 💡 Tutti i Firefox osservati ne hanno almeno 512. 📖 [web3dsurvey](https://web3dsurvey.com/webgl2/parameters/MAX_ARRAY_TEXTURE_LAYERS)
-- **Da vicino si leggono.** I 356 nomi delle confezioni e i 578 dei colli, in italiano e in inglese, ci stanno tutti. In Full HD un vasetto si legge fino a circa 5 metri, una bottiglia fino a 7, una scatola grande fino a 20; su uno schermo Retina il doppio. ✅
+- **Quanti strati servono.** WebGL 2 ne garantisce 256. I colli sono 245 fino alla fase 4 e 290 nella 5: dove gli strati sono solo 256, si dividono in due texture. 💡 Tutti i Firefox osservati ne hanno almeno 512. 📖 [web3dsurvey](https://web3dsurvey.com/webgl2/parameters/MAX_ARRAY_TEXTURE_LAYERS)
+- **Da vicino si leggono.** I 356 nomi delle confezioni e i 580 dei colli, in italiano e in inglese, ci stanno tutti. In Full HD un vasetto si legge fino a circa 5 metri, una bottiglia fino a 7, una scatola grande fino a 20; su uno schermo Retina il doppio. ✅
 - **Da lontano restano pulite.** Alla distanza normale il nome non si legge, ma forma, colore e pittogramma bastano a distinguere. Le copie rimpicciolite (`mipmap`) riducono lo sfarfallio di 2-3 volte. ✅
 - L'etichetta si disegna con le proporzioni vere di quel prodotto, altrimenti la scritta si stira. Se è più di due volte e mezzo più alta che larga, come su un righello, il nome va in verticale. 💡
 - Prima di disegnare si aspetta che il carattere del gioco sia caricato, altrimenti il browser ne usa un altro.
@@ -603,7 +603,7 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 | 400 | 12 (6,7) | 8 (3,5) | 5 (2,0) | 260 (133) | 6 M (3,0) | 3,5 M (1,6) |
 | Isolato | 14 (8,1) | 9 (5,7) | 6 (3,5) | 280 (135) | 7 M (3,7) | 4 M (2,3) |
 
-I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 92 forme della merce insieme (78 del catalogo, 14 su misura).
+I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 93 forme della merce insieme (79 del catalogo, 14 su misura).
 
 La guida (pag. 117) mette i 200 clienti su due piani. Qui stanno tutti su un piano solo: è il caso più pesante, perché si disegna solo il piano scelto.
 

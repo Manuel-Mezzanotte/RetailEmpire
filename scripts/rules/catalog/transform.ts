@@ -1,7 +1,8 @@
-// Dai CSV alle voci del gioco (docs/tecnica/formati.md, 8). Gli elenchi sono in ordine di id: spostare una riga in un CSV non cambia niente.
+// Dai CSV alle voci del gioco (docs/tecnica/formati.md, 8). Gli elenchi sono in ordine di id: spostare una riga in un CSV cambia solo `line`.
 import type { CatalogId } from '../../../src/shared/basics'
 import type {
-  DepartmentModel, Entry, FurnitureData, FurnitureModel, Phase, ProductData, ProductModel, RoleModel, ShapeModel, StructurePiece, TreeNodeModel,
+  DepartmentModel, Entry, FurnitureData, FurnitureModel, Goods, Phase, ProductData, ProductModel, RoleModel, ShapeModel, StructurePiece, SupplyModel,
+  TreeNodeModel,
 } from '../../../src/shared/catalog'
 import { textId } from '../../../src/shared/dice'
 import type { PaintNames } from '../../../src/shared/models'
@@ -15,6 +16,7 @@ import type { Problem } from './problems'
 export interface Catalog {
   readonly FURNITURE: readonly FurnitureModel[]
   readonly PRODUCTS: readonly ProductModel[]
+  readonly SUPPLIES: readonly SupplyModel[]
   readonly SHAPES: readonly ShapeModel[]
   readonly DEPARTMENTS: readonly DepartmentModel[]
   readonly STRUCTURE: readonly StructurePiece[]
@@ -89,7 +91,7 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
     }
     // queste colonne ci sono in tutti i file
     const [id, it, en, phase] = ['id', 'nome_it', 'nome_en', 'fase'] as Column<F>[]
-    const entry: Entry = { id: text(id), name: { it: text(it), en: text(en) }, phase: number(phase) as Phase }
+    const entry: Entry = { id: text(id), name: { it: text(it), en: text(en) }, phase: number(phase) as Phase, line: row[LINE] }
     return { wrong, numberIn, number, nameIn, named, idsIn, ids, idIn, node, data, entry }
   }
 
@@ -142,15 +144,20 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
     }
   }))
 
+  /** Ciò che un prodotto e un materiale hanno uguale: le colonne di materiali.csv ci sono tutte anche in prodotti.csv. */
+  const goods = (row: Row<'materiali'>, cell: ReturnType<typeof cells<'materiali'>>): Goods => ({
+    ...cell.entry,
+    label: { it: row.etichetta_it, en: row.etichetta_en }, shape: cell.idIn(row.forma, 'forma'), color: cell.named('colore', COLORS),
+    keeps: cell.named('ambiente', KEEPS), size: cell.number('ingombro', 2), crate: cell.number('pezzi_collo'), cost: cell.number('costo', 2),
+    node: cell.node('nodo'), ring: cell.number('anello'),
+  })
+
   const PRODUCTS = byId(files.prodotti.rows.map((row): ProductModel => {
     const cell = cells('prodotti', row)
     return {
-      ...cell.entry,
-      department: cell.idIn(row.reparto, 'reparto'), label: { it: row.etichetta_it, en: row.etichetta_en },
-      shape: cell.idIn(row.forma, 'forma'), color: cell.named('colore', COLORS), keeps: cell.named('ambiente', KEEPS),
-      size: cell.number('ingombro', 2), crate: cell.number('pezzi_collo'), cost: cell.number('costo', 2), price: cell.number('prezzo', 2),
-      demand: cell.named('richiesta', DEMANDS), carried: cell.named('trasporto', CARRIED),
-      node: cell.node('nodo'), ring: cell.number('anello'), variant: cell.named('variante', YES_NO), stage: cell.number('tappa'),
+      ...goods(row, cell),
+      department: cell.idIn(row.reparto, 'reparto'), price: cell.number('prezzo', 2), demand: cell.named('richiesta', DEMANDS),
+      carried: cell.named('trasporto', CARRIED), variant: cell.named('variante', YES_NO), stage: cell.number('tappa'),
       data: cell.data<ProductData>('dati', {
         'simili': (v) => ({ similar: cell.idIn(v, 'dati') }),
         'impulso': () => ({ impulse: true }),
@@ -162,6 +169,8 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
       }),
     }
   }))
+
+  const SUPPLIES = byId(files.materiali.rows.map((row): SupplyModel => ({ ...goods(row, cells('materiali', row)), department: null })))
 
   const SHAPES = byId(files.forme.rows.map((row): ShapeModel => {
     const cell = cells('forme', row)
@@ -219,7 +228,7 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
     return { ...cell.entry, kind: cell.named('tipo', ROLE_KINDS), stations: cell.ids('postazione'), node: cell.idIn(row.nodo, 'nodo') }
   }))
 
-  return { catalog: { FURNITURE, PRODUCTS, SHAPES, DEPARTMENTS, STRUCTURE, TREE_NODES, ROLES }, problems }
+  return { catalog: { FURNITURE, PRODUCTS, SUPPLIES, SHAPES, DEPARTMENTS, STRUCTURE, TREE_NODES, ROLES }, problems }
 }
 
 /** I ripiani dietro un'anta: `1-2,6-7` sono 1, 2, 6 e 7. */
