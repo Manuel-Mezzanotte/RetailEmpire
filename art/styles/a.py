@@ -69,6 +69,10 @@ class people:
              ([(-16, 49, 0.006), (-12, 39, 0.040), (2, 25, 0.050), (40, 18, 0.040), (100, 32, 0.012)], (0.018, 0.032, 0.036, 0.032, 0.010), (0.010, 0.022, 0.025, 0.020, 0.008)),
              ([(10, 49, 0.006), (14, 39, 0.042), (28, 28, 0.050), (58, 28, 0.038), (96, 46, 0.010)], (0.018, 0.032, 0.036, 0.030, 0.010), (0.010, 0.022, 0.025, 0.020, 0.008)),
              ([(33, 53, 0.004), (37, 43, 0.030), (50, 36, 0.034), (72, 44, 0.022), (94, 66, 0.006)], (0.016, 0.031, 0.038, 0.032, 0.012), (0.010, 0.021, 0.025, 0.021, 0.010))]
+    # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
+    load, grasp = (-0.335, 0.865), (0.125, 0.010)
+    lunge, reach, rest, pull = 0.28, 0.27, 0.960, 1.060     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
+    gait = dict(stance=0.46, lift=0.110, toe=46, heel=0.085, lean=6, yaw=9, swing=30, elbow=24, down=0.044, bounce=0.016)
 
 
 class colors:
