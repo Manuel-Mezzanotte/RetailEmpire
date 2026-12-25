@@ -2,7 +2,7 @@
 // (docs/tecnica/formati.md, 5). La copia del negozio è quella vera, di src/world: così la prova tiene d'accordo le due parti.
 import assert from 'node:assert/strict'
 import { snapshot, takeFrame, type State } from '../../src/rules'
-import type { Cell, Slot } from '../../src/shared/basics'
+import { cellNumber, type Cell, type Slot } from '../../src/shared/basics'
 import { ACTION, readSegments, type Change, type Frame, type Segment } from '../../src/shared/frame'
 import { ShopCopy } from '../../src/world/shop-copy'
 
@@ -53,9 +53,7 @@ export class Viewer {
     this.tracts.set(tract.who, tract)
     if (person.person.kind !== 'owner' || tract.action !== ACTION.walk) return
     // la strada disegnata si accorcia man mano che il proprietario la fa
-    const { col, row, floor } = cellAhead(tract)
-    const passed = this.shop.path.findIndex((cell) => cell.col === col && cell.row === row && cell.floor === floor)
-    this.shop.path = this.shop.path.slice(passed + 1)
+    this.shop.path = this.shop.path.slice(this.shop.path.indexOf(cellNumber(cellAhead(tract))) + 1)
   }
 
   /** Vede ciò che vedrebbe chi aprisse il negozio adesso. */

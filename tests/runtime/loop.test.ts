@@ -32,7 +32,7 @@ test('PA-40: i segnali del browser arrivano un po’ prima o un po’ dopo, ma i
   loop.run(true)
   for (let i = 0; i < 100; i++) ticks(1, i % 2 === 0 ? 96 : 104)
   assert.equal(steps(), 100)
-  assert.ok(beats.every(({ pace }) => pace === 1))
+  assert.ok(beats.every(({ steps: each, pace }) => each === 1 && pace === 1), 'uno per segnale: chi arriva un attimo prima non si salta')
   // un segnale in ritardo di un passo intero si recupera subito
   ticks(1, 250)
   ticks(1, 50)
@@ -81,8 +81,9 @@ test('detto due volte non cambia niente', withTimers(() => {
 // con l'orologio vero: quello finto di Node non sa fermare un segnale mentre lo sta dando
 test('ci si può fermare durante un passo, come quando le regole si rompono', async () => {
   let now = 0, steps = 0
-  const loop: Loop = new Loop((more) => { steps += more; if (steps === 2) loop.run(false) }, () => (now += 100))
+  const loop: Loop = new Loop((more) => { steps += more; if (steps >= 2) loop.run(false) }, () => (now += 100))
   loop.run(true)
   await setTimeout(450)
+  loop.run(false)
   assert.equal(steps, 2)
 })

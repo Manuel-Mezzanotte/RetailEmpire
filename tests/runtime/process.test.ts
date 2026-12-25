@@ -63,6 +63,8 @@ test('PA-46: cambiando scheda il negozio si ferma, e al ritorno riprende dallo s
   assert.equal(only('frame').frame.paused, true, 'anche la vista deve fermarsi')
   say({ kind: 'visible', on: false })
   assert.deepEqual(take(), [], 'detto due volte non è una novità')
+  say({ kind: 'resync' })
+  assert.equal(only('snapshot').snapshot.paused, true, 'lo dice anche lo stato completo')
   say({ kind: 'visible', on: true })
   assert.equal(rules.running, true)
   assert.equal(only('frame').frame.paused, false)
@@ -129,10 +131,14 @@ test('ciò che si salva si riapre uguale e continua come se non si fosse mai chi
 test('una partita che non si apre resta com’è, dice perché, e dopo se ne può aprire un’altra (PA-119)', () => {
   const saved = openedRules()
   saved.say({ kind: 'save', n: 1, page: PAGE })
-  const good = new TextDecoder().decode(saved.only('saved').bytes)
+  const { bytes: whole } = saved.only('saved')
+  const good = new TextDecoder().decode(whole)
+  // un byte rovinato nel nome del negozio: il testo si leggerebbe ancora, ma non è più quello
+  const spoiled = whole.slice()
+  spoiled[good.indexOf('Da Marta')] = 255
   assert.ok(good.includes('"format":1,') && good.includes('"balance":150000,'))
   for (const [why, bytes] of [
-    ['broken', text('{ non è un file')], ['broken', new Uint8Array([255, 254, 123])], ['broken', text('null')], ['broken', text('{}')], ['broken', text(good.slice(0, 200))],
+    ['broken', text('{ non è un file')], ['broken', new Uint8Array([255, 254, 123])], ['broken', text('null')], ['broken', text('{}')], ['broken', text(good.slice(0, 200))], ['broken', spoiled],
     ['broken', text(good.replace('"balance":150000,', '"balance":150001,'))], ['newer', text(good.replace('"format":1,', '"format":2,'))],
   ] as const) {
     const { rules, say, only, errors } = nodeRules()

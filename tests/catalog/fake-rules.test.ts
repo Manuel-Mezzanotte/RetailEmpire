@@ -1,19 +1,19 @@
 // Le regole finte (docs/TECNICA.md, 11). I nomi delle prove non hanno codici di regole: quelle vere sono ancora da costruire.
 import assert from 'node:assert/strict'
-import test, { type TestContext } from 'node:test'
+import test from 'node:test'
 import { getFurniture, getProduct } from '@/catalog'
-import { createClient, type RulesNews } from '@/runtime/client'
+import { createClient } from '@/runtime/client'
 import { cellNumber, lot } from '@/shared/basics'
 import type { Cell, Slot } from '@/shared/basics'
-import type { NewGame, PageState } from '@/shared/envelopes'
+import type { PageState } from '@/shared/envelopes'
 import { ACTION, SEGMENT_BYTES, TRUCK, readSegments, type Change, type Frame, type Segment } from '@/shared/frame'
 import type { FurniturePage } from '@/shared/pages/furniture'
 import { FakeShop, PAGES, createFakeRules, readPage } from '@/stand-in/rules'
 import { Playback } from '../../src/world/playback'
 import { ShopCopy } from '../../src/world/shop-copy'
 import { startStructure } from '../world/shop'
+import { GAME, connect } from './fake-wire'
 
-const GAME: NewGame = { shop: 'Prova', symbol: 3, main: 25, second: 28, avatar: 1, difficulty: 'normal', seed: 7, game: 'prova' }
 const FRIDGE: Slot = 8
 const MINUTE = 1000
 const PAGE: PageState = { camera: { x: 60, z: 77, floor: 0, distance: 20, turn: 0 } }
@@ -189,7 +189,7 @@ test('formati.md, 4: un messaggio non passa mai i 4 kB, e in media ne pesa meno 
 })
 
 test('formati.md, 4: la strada del proprietario è ciò che resta, e si dice solo quando cambia', () => {
-  const shop = new FakeShop(GAME), paths: Cell[][] = []
+  const shop = new FakeShop(GAME), paths: number[][] = []
   shop.apply({ do: 'owner.go', to: lot(11, 13) })
   let steps = 0
   run(shop, 9, ({ changes }, segments) => {
@@ -199,26 +199,11 @@ test('formati.md, 4: la strada del proprietario è ciò che resta, e si dice sol
   assert.equal(paths.length, 2)
   // la prima casella è quella in cui sta entrando, e non c'è; l'ultima è la meta
   assert.equal(paths[0].length, steps - 1)
-  assert.deepEqual(paths[0].at(-1), lot(11, 13))
+  assert.deepEqual(paths[0].at(-1), cellNumber(lot(11, 13)))
   assert.deepEqual(paths[1], [])
 })
 
 // ---------------------------------------------------------------- il filo
-
-/** Una pagina collegata alle regole finte, con un orologio che va avanti solo quando lo dice la prova. */
-async function connect(t: TestContext, rules = createFakeRules()) {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] })
-  const news: RulesNews[] = [], client = createClient((message) => news.push(message), rules.openWire)
-  t.after(() => client.close())
-  const wait = async (milliseconds: number): Promise<void> => {
-    for (let left = milliseconds; left > 0; left -= 10) t.mock.timers.tick(Math.min(10, left))
-    await Promise.resolve()
-  }
-  /** Fa una domanda, e manda avanti l'orologio finché non arriva la risposta. */
-  const ask = async <Answer>(question: Promise<Answer>, milliseconds = 130): Promise<Answer> => { await wait(milliseconds); return question }
-  const frames = (): Frame[] => news.flatMap((message) => (message.kind === 'frame' ? [message.frame] : []))
-  return { rules, client, news, frames, wait, ask }
-}
 
 test('formati.md, 9: si apre in pausa, e parte solo quando lo dice il giocatore', async (t) => {
   const { client, frames, wait, ask } = await connect(t)

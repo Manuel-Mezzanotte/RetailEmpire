@@ -106,9 +106,9 @@ export type Change = { readonly at: Time } & Readonly<
   | { is: 'leave'; who: Slot }
   | { is: 'hands'; who: Slot; holds: Holding | null }
   | { is: 'mood'; who: Slot; face: 'happy' | 'calm' | 'upset'; hurry: boolean }     // AS-87, AS-98
-  | { is: 'path'; cells: readonly Cell[] }                                          // la strada del proprietario, AS-88
+  | { is: 'path'; cells: Uint16Array }                                              // la strada del proprietario (AS-88): i numeri delle caselle, per `cellFrom`
   | { is: 'furniture'; slot: Slot; now: FurnitureLook | null }                      // posato, girato, montato; null: venduto
-  | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId; by?: Slot }
+  | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId | null; by?: Slot }
   | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico
   | { is: 'icon'; furniture: Slot; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }   // AS-103; il ripiano, se manca la merce
   | { is: 'line'; checkout: Slot; people: number }                                  // «Cassa 1 · 3 in fila» (SC-35)
@@ -142,7 +142,7 @@ export interface FurnitureLook extends Named {                                  
   readonly arrives?: Time            // solo le sagome in viaggio (CO-57)
   readonly built?: PerMille          // solo i pacchi: quanto è già montato, quando qualcuno comincia o si ferma
   readonly line?: number             // solo le casse: quanti sono in fila
-  readonly shelves: readonly { readonly product: CatalogId | null; readonly units: number; readonly label?: CatalogId }[]   // label: il cartellino, se è già di un altro prodotto (ME-50)
+  readonly shelves: readonly { readonly product: CatalogId | null; readonly units: number; readonly label?: CatalogId | null }[]   // label: il cartellino, se non è quello dei pezzi: già di un altro prodotto (ME-50), o null se è stato tolto (ME-49)
   readonly paint?: Readonly<Record<string, { readonly color: Tint; readonly finish: number }>>       // solo le parti dipinte a mano
 }
 export interface DockCrate { readonly product: CatalogId; readonly units: number }

@@ -6,6 +6,7 @@ import { cards as cardsEn } from './en/cards'
 import { entry as entryEn } from './en/entry'
 import { furniture as furnitureEn } from './en/furniture'
 import { manual as manualEn } from './en/manual'
+import { parts as partsEn } from './en/parts'
 import { tablet as tabletEn } from './en/tablet'
 import type { Language } from './format'
 import { bars as barsIt } from './it/bars'
@@ -13,6 +14,7 @@ import { cards as cardsIt } from './it/cards'
 import { entry as entryIt } from './it/entry'
 import { furniture as furnitureIt } from './it/furniture'
 import { manual as manualIt } from './it/manual'
+import { parts as partsIt } from './it/parts'
 import { tablet as tabletIt } from './it/tablet'
 import type { ManualEntry } from './sentences'
 
@@ -20,12 +22,17 @@ export { format, plural, type Format, type Language } from './format'
 export { furnitureName } from './names'
 export { sayNotice } from './notices'
 export { sayReason, type SpokenReason } from './reasons'
+export { sayCard } from './saying'
 export type { ManualEntry, NoticeLines } from './sentences'
 
 export const entry = { it: entryIt, en: entryEn }
 export const bars = { it: barsIt, en: barsEn }
 export const tablet = { it: tabletIt, en: tabletEn }
 export const cards = { it: cardsIt, en: cardsEn }
+/** Ciò che i pezzi comuni dell'interfaccia dicono da soli. */
+export const parts = { it: partsIt, en: partsEn }
+/** Le lingue del gioco, ognuna con il suo nome scritto a modo suo. */
+export const LANGUAGES: readonly { readonly language: Language; readonly name: string }[] = [{ language: 'it', name: 'Italiano' }, { language: 'en', name: 'English' }]
 /** A che cosa serve ogni arredo, dal suo id. */
 export const furniture: Readonly<Record<Language, Readonly<Record<CatalogId, string>>>> = { it: furnitureIt, en: furnitureEn }
 export const manual: Readonly<Record<Language, readonly ManualEntry[]>> = { it: manualIt, en: manualEn }

@@ -1,5 +1,5 @@
 // Caselle, lati e bordi come numeri (docs/tecnica/regole.md, 7). Le tabelle della pianta hanno una voce per casella, un piano dopo l'altro.
-import { COLUMNS, ROWS, cellNumber, type Cell, type Edge, type Facing } from '../../shared/basics'
+import { COLUMNS, ROWS, cellFrom, cellNumber, type Cell, type Edge, type Facing } from '../../shared/basics'
 
 /** Quante caselle ha un piano. */
 export const FLOOR_CELLS = COLUMNS * ROWS
@@ -13,13 +13,6 @@ export const SIDES: readonly { readonly col: number; readonly row: number }[] = 
 export const FACINGS = SIDES.map((_, side) => side as Facing)
 export const opposite = (side: Facing): Facing => ((side + 2) % SIDES.length) as Facing
 
-/** La casella dal suo numero: il contrario di `cellNumber`. */
-export function cellAt(number: number): Cell {
-  const floor = Math.floor(number / FLOOR_CELLS)
-  const inFloor = number - floor * FLOOR_CELLS
-  return { col: (inFloor % COLUMNS) + 1, row: Math.floor(inFloor / COLUMNS) + 1, floor }
-}
-
 /** Se una casella ha un numero: dalla riga 87 in giù c'è la strada, e lì non ne hanno. */
 export const onGrid = (cell: Cell): boolean =>
   cell.col >= 1 && cell.col <= COLUMNS && cell.row >= 1 && cell.row <= ROWS && cell.floor >= 0
@@ -27,7 +20,7 @@ export const onGrid = (cell: Cell): boolean =>
 // Le caselle accanto a ognuna, su un piano solo. Servono a ogni passo di ogni strada: si calcolano una volta, all'avvio.
 const NEXT = new Int32Array(FLOOR_CELLS * SIDES.length)
 for (let cell = 0; cell < FLOOR_CELLS; cell++) {
-  const { col, row } = cellAt(cell)
+  const { col, row } = cellFrom(cell)
   SIDES.forEach((side, index) => {
     const next = { col: col + side.col, row: row + side.row, floor: 0 }
     NEXT[cell * SIDES.length + index] = onGrid(next) ? cellNumber(next) : NOWHERE
@@ -49,7 +42,7 @@ export const sideOf = (edge: Edge): Facing => (edge.side === 'north' ? 0 : oppos
 export const edgeNumber = (edge: Edge): number => cellNumber(edge) * 2 + (edge.side === 'west' ? 1 : 0)
 /** Il bordo che sta a un lato di una casella, scritto nell'unico modo che c'è: il lato nord o il lato ovest di una casella. */
 export function edgeOf(cell: number, side: Facing): Edge {
-  const { col, row, floor } = cellAt(cell)
+  const { col, row, floor } = cellFrom(cell)
   switch (side) {
     case 0: return { col, row, floor, side: 'north' }
     case 1: return { col: col + 1, row, floor, side: 'west' }

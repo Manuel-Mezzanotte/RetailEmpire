@@ -1,6 +1,6 @@
 // Dai messaggi delle regole a ciò che si vede adesso (docs/tecnica/negozio-3d.md, 7): mette insieme l'orologio della vista, la copia
 // del negozio e il movimento. Calcolo puro. Lo usano il mondo vero e la mappa piatta, così un messaggio si legge in un modo solo.
-import type { Cell, Slot } from '../shared/basics'
+import { cellFrom, cellNumber, type Cell, type Slot } from '../shared/basics'
 import type { Change, Frame } from '../shared/frame'
 import { TRUCK, readSegment } from '../shared/frame'
 import type { Snapshot } from '../shared/snapshot'
@@ -100,7 +100,7 @@ export class Playback {
   }
 
   /** Le caselle della strada che gli restano dopo quella in cui sta entrando, che è l'arrivo del suo tratto: si disegna da lui a lì, e poi queste. */
-  get ahead(): readonly Cell[] { return this.passed ? this.shop.path.slice(this.passed) : this.shop.path }
+  get ahead(): readonly Cell[] { return Array.from(this.shop.path.subarray(this.passed), cellFrom) }
 
   private follow(): void {
     const { path } = this.shop
@@ -109,7 +109,7 @@ export class Playback {
     if (row === undefined) return
     const col = Math.floor(this.motion.restX(row)) + 1, line = Math.floor(this.motion.restZ(row)) + 1
     // la più avanti fra quelle in cui può essere: dopo un salto del browser ne ha passate tante insieme
-    for (let i = path.length - 1; i >= this.passed; i--) if (path[i].col === col && path[i].row === line) { this.passed = i + 1; return }
+    this.passed = Math.max(this.passed, path.lastIndexOf(cellNumber({ col, row: line, floor: this.motion.floor(row) })) + 1)
   }
 
   private rowOf(change: Change): number {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { lot } from '@/shared/basics'
+import { cellNumber, lot, type Cell } from '@/shared/basics'
 import type { Change, PersonLook } from '@/shared/frame'
 import { ACTION, TRUCK } from '@/shared/frame'
 import { Playback } from '../../src/world/playback'
@@ -17,6 +17,8 @@ function play(view: Playback, from: number, messages: readonly (readonly [segmen
   })
   return seen
 }
+/** Una strada come la mandano le regole: i numeri delle sue caselle. */
+const road = (...cells: readonly Cell[]): Uint16Array => Uint16Array.from(cells, cellNumber)
 const quiet = (count: number): [[], []][] => Array.from({ length: count }, () => [[], []])
 
 test('formati, 4: una novità si vede quando la vista arriva al suo istante, non prima', () => {
@@ -46,6 +48,7 @@ test('formati, 5: lo stato di prima, più le novità, dà lo stato di dopo', () 
   }))
   const at = 480_000, structure = { ...startStructure(), lots: [0, 3] }
   play(view, at, [[[segment(3, { fromX: 60, fromZ: 80, toX: 60, toZ: 81 })], [
+    { at, is: 'shelf', furniture: 1, shelf: 1, product: 'spaghetti', units: 11, label: null },
     { at, is: 'shelf', furniture: 1, shelf: 2, product: 'rice', units: 5, label: 'flour' },
     { at, is: 'icon', furniture: 1, icon: 'empty', shelf: 2 },
     { at, is: 'line', checkout: 2, people: 4 },
@@ -57,7 +60,7 @@ test('formati, 5: lo stato di prima, più le novità, dà lo stato di dopo', () 
     { at, is: 'mood', who: 2, face: 'upset', hurry: true },
     { at, is: 'price', product: 'rice', price: 210 },
     { at, is: 'dock', crates: [{ product: 'penne', units: 24 }, null, null, null, null, null] },
-    { at, is: 'path', cells: [lot(3, 3)] },
+    { at, is: 'path', cells: road(lot(3, 3)) },
     { at, is: 'shop', state: 'closing' },
     { at, is: 'colors', main: 3, second: 4 },
     { at, is: 'structure', structure },
@@ -65,9 +68,10 @@ test('formati, 5: lo stato di prima, più le novità, dà lo stato di dopo', () 
   const { shop } = view
   assert.equal(view.broken, false)
   assert.deepEqual([...shop.furniture.keys()].sort(), [1, 2, 4])
+  // sul primo ripiano il cartellino è stato tolto (ME-49), sul secondo è già di un altro prodotto (ME-50)
   assert.deepEqual(shop.furniture.get(1), {
     slot: 1, icon: 'empty', shelf: 2,
-    now: furniture(11, 'gondola-small', 1, [5, 5, 2], { shelves: [shelves[0], { product: 'rice', units: 5, label: 'flour' }] }),
+    now: furniture(11, 'gondola-small', 1, [5, 5, 2], { shelves: [{ product: 'spaghetti', units: 11, label: null }, { product: 'rice', units: 5, label: 'flour' }] }),
   })
   assert.equal(shop.furniture.get(2)?.now.line, 4)
   assert.deepEqual([...shop.people.keys()].sort(), [2, 3])
@@ -167,7 +171,7 @@ test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fa
   const step = (i: number) => segment(1, {
     action: ACTION.walk, fromX: all[i].col - 0.5, fromZ: all[i].row - 0.5, toX: all[i + 1].col - 0.5, toZ: all[i + 1].row - 0.5, start: i * 0.4, end: (i + 1) * 0.4,
   })
-  const view = new Playback(snapshot({ people: [owner], path: all.slice(2), ...blockOf([0, 1, 2, 3].map(step)) }))
+  const view = new Playback(snapshot({ people: [owner], path: road(...all.slice(2)), ...blockOf([0, 1, 2, 3].map(step)) }))
   const left: number[] = []
   for (let i = 0; i < 24; i++) {
     play(view, 480_000 + i * 100, quiet(1))
@@ -178,8 +182,15 @@ test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fa
   }
   assert.deepEqual([...new Set(left)], [3, 2, 1, 0], 'le caselle spariscono una alla volta, e non tornano')
   // una strada nuova ricomincia da capo
-  play(view, 482_400, [[[], [{ at: 482_400, is: 'path', cells: [lot(7, 7)] }]], ...quiet(3)])
+  play(view, 482_400, [[[], [{ at: 482_400, is: 'path', cells: road(lot(7, 7)) }]], ...quiet(3)])
   assert.deepEqual(view.ahead, [lot(7, 7)])
+  // spostato da una posa (CO-124) sta fuori dalla strada: finché non arriva quella nuova, le caselle già passate non tornano
+  play(view, 482_800, [[[], [{ at: 482_800, is: 'path', cells: road(lot(6, 8), lot(6, 9), lot(6, 10)) }]], ...quiet(3)])
+  const to = (cell: Cell, atOnce: boolean) => segment(1, { action: ACTION.walk, atOnce, toX: cell.col - 0.5, toZ: cell.row - 0.5, end: 0.3 })
+  play(view, 483_200, [[[to(lot(6, 8), false)], []], ...quiet(4)])
+  assert.deepEqual(view.ahead, [lot(6, 9), lot(6, 10)])
+  play(view, 483_700, [[[to(lot(8, 8), true)], []], ...quiet(4)])
+  assert.deepEqual(view.ahead, [lot(6, 9), lot(6, 10)])
 })
 
 test('formati, 5: un tratto o una novità su chi non c’è vuol dire che un messaggio si è perso', () => {

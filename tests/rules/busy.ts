@@ -9,20 +9,23 @@ import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
-import { cellAt } from '../../src/rules/plan/cells'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import { newId, type PersonState } from '../../src/rules/state'
+import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
-import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
+import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
 import { at, go } from './shop'
 
 const SOLD_NOW = PRODUCTS.filter(({ phase }) => phase === 1)
 const MODELS = ['wall-shelf-small', 'wall-shelf-small', 'fridge-single-door', 'storage-rack-small', 'checkout-compact'] as const
 
 export class BusyShop {
-  /** `seed` va avanti a ogni tiro: con lo stato e con lui un altro `BusyShop` continua uguale. `crowd`: quante persone al massimo. */
-  constructor(readonly state: State, public seed: number, private readonly crowd = 12) {}
+  /**
+   * `seed` va avanti a ogni tiro: con lo stato e con lui un altro `BusyShop` continua uguale. `crowd`: quanti clienti al massimo;
+   * `rest`: quanto dura al massimo una sosta.
+   */
+  constructor(readonly state: State, public seed: number, private readonly crowd = 12, private readonly rest = 4_000) {}
 
   /** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
   private readonly upTo = (n: number): number => {
@@ -32,8 +35,12 @@ export class BusyShop {
 
   /** Un passo delle regole, e forse qualcosa che succede. */
   step(): void {
+    advance(this.state, this.state.now + 100)
+    this.act()
+  }
+  /** Ciò che succede fra un passo e l'altro. */
+  act(): void {
     const { state, upTo } = this
-    advance(state, state.now + 100)
     for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
@@ -42,6 +49,9 @@ export class BusyShop {
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
   }
+
+  /** Fa entrare subito altri clienti, finché non sono `customers`. */
+  fill(customers: number): void { while (this.state.people.length <= customers) this.arrive() }
 
   private one<T>(list: readonly T[]): T { return list[this.upTo(list.length)] }
   /** Una casella del lotto in cui si può stare. */
@@ -66,8 +76,9 @@ export class BusyShop {
   private wander(customer: PersonState): void {
     for (let tries = 0; tries < 5 && customer.wake === null; tries++) sendTo(this.state, customer, this.free('customers'))
   }
-  /** Un cliente fermo: va da qualche altra parte, o paga ciò che ha e se ne va. */
+  /** Un cliente fermo: aspetta un po', va da qualche altra parte, o paga ciò che ha e se ne va. */
   private decide(customer: PersonState): void {
+    if (this.upTo(2) === 0) return setWake(this.state, 'person', customer, this.state.now + this.upTo(this.rest))
     if (this.upTo(4) > 0) this.wander(customer)
     if (customer.wake !== null) return
     for (const { product, units } of customer.goods.slice()) {
@@ -81,7 +92,7 @@ export class BusyShop {
     const cell = this.free('squad')
     if (this.state.people.some((person) => person.cell === cell)) return
     addFurniture(this.state, {
-      model: this.one(MODELS), place: { ...cellAt(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
+      model: this.one(MODELS), place: { ...cellFrom(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
     })
   }
   private money(): void {

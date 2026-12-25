@@ -1,0 +1,97 @@
+/* I colori e le misure dell'interfaccia, in un posto solo (docs/TECNICA.md, 6). I colori sono quelli di AS-28 e AS-139, le misure quelle
+   di SC-170. Lo legge src/app/globals.css, dove c'è Tailwind: ogni nome qui sotto diventa una classe (`bg-primary`, `w-card`). */
+
+/* `static`: i nomi ci sono tutti anche come variabili, usati o no. */
+@theme static {
+  /* I colori di Tailwind non ci sono: ogni colore ha un significato solo, e uno preso a caso non lo avrebbe. */
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+
+  /* Lo schermo chiaro: il fondo, le schede bianche, le scritte. */
+  --color-background: #f0f5f1;
+  --color-foreground: #103536;
+  --color-card: #fff;
+  --color-card-foreground: #103536;
+  --color-popover: #fff;
+  --color-popover-foreground: #103536;
+  /* le scritte secondarie, e il fondo di ciò che sta in disparte */
+  --color-muted: #e3ebe6;
+  --color-muted-foreground: #466569;
+  --color-accent: #dbe7e1;
+  --color-accent-foreground: #103536;
+  --color-secondary: #fff;
+  --color-secondary-foreground: #103536;
+  /* una riga che divide, e il bordo di una casella: quello si deve vedere */
+  --color-border: #cddad4;
+  --color-input: #6f8b8a;
+
+  /* Verde: i pulsanti, la voce scelta, un numero che va bene. */
+  --color-primary: #00725e;
+  --color-primary-hover: #005c4c;
+  --color-primary-foreground: #fff;
+  /* Arancio: un pulsante solo per schermata, quello che chiude il lavoro. */
+  --color-final: #ff9433;
+  --color-final-hover: #f5841d;
+  --color-final-foreground: #103536;
+  /* Mattone: urgente, soldi che escono, qualcosa che manca. Il secondo nome è quello che usano i pezzi di shadcn. */
+  --color-urgent: #aa420d;
+  --color-destructive: #aa420d;
+  --color-warning: #8a5a00;
+  --color-info: #225787;
+  --color-points: #ffd75d;
+
+  /* Sul vetro scuro delle barre e degli avvisi a tutto schermo i segni sono più chiari. */
+  --color-bar: rgb(10 52 52 / 85%);
+  --color-bar-foreground: #fff;
+  --color-bar-balance: #8fe3b5;
+  --color-bar-urgent: #ffa184;
+  --color-bar-warning: #ffc24d;
+  --color-bar-info: #9fd0ea;
+
+  /* La posa (AS-30): accanto al colore c'è sempre un segno. */
+  --color-pose-yes: #2fb463;
+  --color-pose-no: #f0453a;
+
+  /* Il bordo di ciò che si è scelto con Tab. Sul vetro scuro diventa chiaro: `on-bar`. */
+  --color-ring: #00725e;
+
+  /* SC-171: nessuna scritta è più piccola di 14, quindi `text-xs` non esiste. */
+  --text-xs: initial;
+
+  /* SC-170. Fra una misura della finestra e l'altra si cresce poco alla volta: due tratti dritti, da 1152 × 620 a 1280 × 720 e da lì a
+     1920 × 1080. Dove la crescita rallenta vale il tratto più basso, dove accelera il più alto. */
+  --spacing-bar-top: 44px;
+  --spacing-bar-bottom: 56px;
+  --spacing-drop: 420px;
+  --spacing-card: clamp(300px, min(300px + (100vw - 1152px) * 40 / 128, 340px + (100vw - 1280px) * 40 / 640), 380px);
+  --spacing-tablet-width: clamp(1106px, max(1106px + (100vw - 1152px) * 59 / 128, 1165px + (100vw - 1280px) * 563 / 640), 1728px);
+  --spacing-tablet-height: clamp(595px, max(595px + (100vh - 620px) * 67 / 100, 662px + (100vh - 720px) * 310 / 360), 972px);
+  --spacing-categories: clamp(180px, min(180px + (100vw - 1152px) * 10 / 128, 190px + (100vw - 1280px) * 40 / 640), 230px);
+  --spacing-miniature: clamp(80px, min(80px + (100vh - 620px) * 20 / 100, 100px + (100vh - 720px) * 30 / 360), 130px);
+}
+
+@layer base {
+  /* Le misure sono in punti: una misura diversa delle scritte, scelta nel browser, non deve far uscire le parole dalle barre. Per
+     ingrandire c'è lo zoom, che conta (SC-173). */
+  html {
+    font-size: 16px;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+  }
+  /* SC-167: ciò che si sceglie con Tab ha un bordo ben visibile. Vale per ogni cosa, senza doverselo ricordare. */
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Il vetro scuro: le due barre, e dietro gli avvisi a tutto schermo (AS-27). */
+@utility on-bar {
+  --color-ring: #8fe3b5;
+  background: var(--color-bar);
+  color: var(--color-bar-foreground);
+  backdrop-filter: blur(8px);
+}

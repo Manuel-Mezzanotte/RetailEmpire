@@ -2,6 +2,7 @@
 // una voce, o ne ha una in più, il gioco non si costruisce.
 import type { PageRequest } from '../shared/pages'
 import type { NoticeCode } from '../shared/notices'
+import type { SayingCode, Sayings } from '../shared/pages/saying'
 import type { ReasonCode, Reasons } from '../shared/reasons'
 import type { Facts } from './notices'
 
@@ -10,6 +11,9 @@ export type Sentence<Data> = [keyof Data] extends [never] ? string : (data: Data
 
 /** Una frase per ogni motivo, tranne `impossible`, che non ne ha una (formati.md, 3). */
 export type ReasonTexts = { readonly [C in Exclude<ReasonCode, 'impossible'>]: Sentence<Reasons[C]> }
+
+/** La prima riga di una scheda: una frase per ogni codice (formati.md, 6). */
+export type SayingTexts = { readonly [C in SayingCode]: Sentence<Sayings[C]> }
 
 /** Le due righe di un avviso: che cosa succede e a chi, e che cosa fare (SC-181). */
 export interface NoticeLines { readonly first: string; readonly second: string }

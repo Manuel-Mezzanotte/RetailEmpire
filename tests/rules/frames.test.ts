@@ -3,11 +3,13 @@ import { test } from 'node:test'
 import { advance, snapshot, takeFrame } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
 import { enter, leave } from '../../src/rules/people/people'
+import { shelfLook } from '../../src/rules/view/looks'
 import { Slots } from '../../src/rules/view/slots'
+import { sendTo } from '../../src/rules/walk/walk'
 import { cellNumber } from '../../src/shared/basics'
 import { ACTION, NONE, readSegments } from '../../src/shared/frame'
 import { BusyShop } from './busy'
-import { at, go, newShop, order } from './shop'
+import { at, go, newShop, order, sound } from './shop'
 import { Viewer } from './viewer'
 
 test('uno stato completo, più mille messaggi, è lo stato completo di quel momento', () => {
@@ -104,6 +106,27 @@ test('il blocco dei tratti si riusa se basta, e quello che avanza non conta', ()
   assert.equal(other.count, 3)
 })
 
+test('chi esce mentre cammina non si sveglia più: di lui non si dice altro', () => {
+  const state = newShop()
+  const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 5)), facing: 0 })
+  sendTo(state, customer, cellNumber(at(9, 5)))
+  advance(state, state.now + 100)
+  leave(state, customer)
+  takeFrame(state)
+  advance(state, state.now + 5_000)
+  sound(state)
+  const { count, changes } = takeFrame(state)
+  assert.deepEqual([count, changes], [0, []])
+})
+
+test('un ripiano vuoto fa vedere il prodotto del cartellino; con dei pezzi il loro, e il cartellino solo se è già di un altro, o tolto (ME-49, ME-50)', () => {
+  assert.deepEqual(shelfLook({ label: 'butter', product: null, units: 0 }), { product: 'butter', units: 0 })
+  assert.deepEqual(shelfLook({ label: null, product: null, units: 0 }), { product: null, units: 0 })
+  assert.deepEqual(shelfLook({ label: 'butter', product: 'butter', units: 3 }), { product: 'butter', units: 3 })
+  assert.deepEqual(shelfLook({ label: null, product: 'butter', units: 3 }), { product: 'butter', units: 3, label: null })
+  assert.deepEqual(shelfLook({ label: 'yogurt', product: 'butter', units: 3 }), { product: 'butter', units: 3, label: 'yogurt' })
+})
+
 test('un messaggio senza novità è vuoto, e le novità si prendono una volta sola', () => {
   const state = newShop()
   order(state, go(2, 3))
@@ -124,5 +147,5 @@ test('lo stato completo di una partita nuova: il lotto, i prezzi consigliati, il
   assert.deepEqual(all.people, [{ who: 0, person: { id: 53, kind: 'owner', look: 1, wardrobe: 1, companions: 0 }, holds: null, face: 'calm', hurry: false }])
   // 48 caselle fra marciapiede e vialetto, 4 posti auto
   assert.equal(all.furniture.length, 52)
-  assert.deepEqual(all.path, [])
+  assert.deepEqual(all.path, new Uint16Array())
 })

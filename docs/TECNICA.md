@@ -195,7 +195,7 @@ Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il b
 `npm run catalog` li trasforma in dati per il gioco:
 
 1. legge tutti i file della cartella: arredi, prodotti, forme, reparti, nodi, ruoli e `struttura.csv`, con muri, porte, tetti, terreni e insegne (CA-39);
-2. fa i controlli elencati in fondo a [CATALOGO.md](CATALOGO.md). Se qualcosa non va si ferma e scrive file, riga, colonna e motivo;
+2. fa i controlli elencati in fondo a [CATALOGO.md](CATALOGO.md). Se qualcosa non va si ferma e scrive file, riga, colonna e motivo. Le tabelle e le frasi di quella pagina che vengono dai CSV non si correggono a mano: le riscrive `npm run catalog -- --page`;
 3. trasforma: denaro, ingombri e misure in numeri interi, colonne e parole di `dati` (CA-06) nei nomi inglesi di [formati.md](tecnica/formati.md), 8, e le parti da colorare in quelli di `src/shared/paint-names.json`. Una colonna, una parola o una parte che nessuno conosce è un errore. `note` e i testi degli anelli (`testo_1`…) non entrano nel gioco: sono per chi costruisce;
 4. scrive `src/catalog/generated/catalog.ts` con la sua impronta.
 
@@ -361,7 +361,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 **Nessun errore si ingoia.** In ogni parte c'è una funzione sola, `report()`. Chi cattura un errore o lo rilancia, o lo passa a lei: una prova legge i `catch` e si ferma se ne trova uno che non fa nessuna delle due cose. Anche un'attesa di cui nessuno guarda l'esito è un errore del controllo del codice.
 
-**Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso», e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
+**Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso» ([formati.md](tecnica/formati.md), 10), e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
 
 **La versione del gioco** si legge da `process.env.NEXT_PUBLIC_BUILD`: sono i primi sette caratteri del commit. La mette `next.config.ts` mentre si costruisce, e dice `dev` se git non c'è. Finisce in `build` di ogni partita salvata e nella risposta di `POST /api/play` ([salvataggi.md](tecnica/salvataggi.md), 2 e 6). Dentro Docker git non c'è: la passa chi costruisce l'immagine, con `--build-arg NEXT_PUBLIC_BUILD=…`, e senza la costruzione si ferma. *Perché:* se tutte le versioni si chiamassero `dev`, chi gioca non saprebbe mai che ne è uscita una nuova.
 

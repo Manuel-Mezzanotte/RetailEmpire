@@ -1,11 +1,10 @@
 // Una partita per le prove, e come la si porta avanti: dopo ogni comando e a ogni minuto di gioco girano tutti i controlli.
 import assert from 'node:assert/strict'
 import { advance, apply, check, createGame, type State } from '../../src/rules'
-import { lot, type Cell, type Time } from '../../src/shared/basics'
+import { cellFrom, lot, type Cell, type Time } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { Reply } from '../../src/shared/reasons'
-import { cellAt } from '../../src/rules/plan/cells'
 
 export const MARTA: NewGame = { shop: 'Da Marta', symbol: 3, main: 24, second: 9, avatar: 1, difficulty: 'normal', seed: 20261225, game: 'prova-1' }
 export const newShop = (choices: Partial<NewGame> = {}): State => createGame({ ...MARTA, ...choices })
@@ -26,6 +25,6 @@ export function pass(state: State, minutes: number): void {
 }
 
 /** Le caselle si contano dal lotto, come nei capitoli: (11, 11) è quella in cui comincia il proprietario. */
-export const inLot = (cell: number): [number, number] => { const { col, row } = cellAt(cell); return [col - 48, row - 66] }
+export const inLot = (cell: number): [number, number] => { const { col, row } = cellFrom(cell); return [col - 48, row - 66] }
 export const go = (col: number, row: number): Command => ({ do: 'owner.go', to: lot(col, row) })
 export const at = (col: number, row: number): Cell => lot(col, row)

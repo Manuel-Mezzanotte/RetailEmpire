@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import test from 'node:test'
 import { DARK_INK, TINTS } from '@/shared/tints'
+import { ROOT } from './doc'
 
 /** Il contrasto fra due colori, da 1 a 21, come lo calcolano le regole del web (WCAG 2). */
 function contrast(a: string, b: string): number {
@@ -20,6 +23,13 @@ test('formati, le tinte: sono trenta, ventiquattro da dipingere, tutte diverse, 
   for (const { color } of TINTS) assert.match(color, /^#[0-9a-f]{6}$/)
   assert.equal(new Set(TINTS.slice(0, 24).map((tint) => tint.color)).size, 24)
   assert.deepEqual(TINTS.slice(24).map((tint) => tint.color), ['#008577', '#ff9433', '#225787', '#a73d63', '#6b599b', '#103536'])
+})
+
+test('formati, le tinte: le ventiquattro da dipingere sono quelle della tabella di AS-26, nello stesso ordine', () => {
+  const [, table] = /\*\*AS-26 · [\s\S]*?\n\n(\|[\s\S]*?)\n\n/.exec(readFileSync(path.join(ROOT, 'docs/progetto/9-aspetto.md'), 'utf8')) ?? assert.fail('la tabella di AS-26 non c’è')
+  const rows = table.split('\n').slice(2).map((row) => [...row.matchAll(/`(#[0-9a-f]{6})`/g)].map(([, color]) => color))
+  // tre colonne, neutre, chiare e forti: le tinte si contano dall'alto in basso
+  assert.deepEqual([0, 1, 2].flatMap((column) => rows.map((row) => row[column])), TINTS.slice(0, 24).map(({ color }) => color))
 })
 
 test('formati, le tinte: la scritta sopra ognuna è quella che si legge meglio, con un contrasto di almeno 4,5', () => {

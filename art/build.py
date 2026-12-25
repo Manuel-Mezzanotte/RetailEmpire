@@ -1,6 +1,6 @@
 """Costruisce i modelli: legge il catalogo, chiama la famiglia giusta, scrive i .glb e index.json.
 
-Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--style b] [--blend]
+Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--blend]
 
 «Che cosa» è una cartella (furniture) o una famiglia (door_cooler); «quale» è il nome di un modello (017).
 Senza niente rifà tutto. Lo stesso programma dà sempre lo stesso file, byte per byte (M20).
@@ -22,19 +22,15 @@ PHASE = 1                   # la fase in corso: gli arredi delle fasi dopo non s
 
 def options(argv):
     argv = argv[argv.index('--') + 1:] if '--' in argv else []
-    style = argv[argv.index('--style') + 1] if '--style' in argv else None
-    words = [a for i, a in enumerate(argv) if not a.startswith('--') and argv[i - 1] != '--style' or (i == 0 and not a.startswith('--'))]
-    return (words + [None, None])[:2], style, '--blend' in argv
+    return ([a for a in argv if not a.startswith('--')] + [None, None])[:2], '--blend' in argv
 
 
-(WHAT, WHICH), STYLE, BLEND = options(sys.argv)
-if STYLE:                   # uno dei tre stili fra cui sceglie Manuel: prende il posto di style.py
-    sys.modules['style'] = importlib.import_module('styles.' + STYLE)
+(WHAT, WHICH), BLEND = options(sys.argv)
 
 import bpy  # noqa: E402
 import kit  # noqa: E402
 
-OUT = os.path.join(ROOT, 'public/models', f'style-{STYLE}' if STYLE else '')
+OUT = os.path.join(ROOT, 'public/models')
 
 
 # ---------------------------------------------------------------- il catalogo
@@ -97,8 +93,15 @@ def jobs():
         module = importlib.import_module('furniture.' + family)
         if row['codice'] in getattr(module, 'READY', [row['codice']]):
             out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
-    if os.path.exists(os.path.join(HERE, 'people', 'assemble.py')) and hasattr(kit.style, 'people'):
-        out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
+    packages, crates = importlib.import_module('shapes.packages'), importlib.import_module('shapes.crate')
+    for row in table('forme'):
+        if row['id'] in packages.READY and int(row['fase']) <= PHASE:
+            build = getattr(packages, row['id'].removeprefix('shape-').replace('-', '_'))
+            out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
+    for name, size in crates.SIZES.items():
+        out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
+    out.append(Job('', 'building', 'building', building))
+    out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
         out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
     return [job for job in out if job.wanted()]
@@ -126,6 +129,22 @@ def fixture(build, item):
         kit.prune_zones(near, far)
         return single(near, far, code=item.code, cells=[item.width, item.depth])
     return make
+
+
+def building():
+    """L'edificio: tanti pezzi in un file solo, come `wall_near`, con un elenco di zone per tutti."""
+    walls = importlib.import_module('building')
+    made, root = walls.building(), empty('building', None)
+    for m in made:
+        ob = m.to_blender(m.name)
+        ob.parent = root
+        for key, value in walls.LEAVES.get(m.name.rpartition('_')[0], {}).items():
+            ob[key] = value
+    root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
+    for m in made:
+        print(f'·   {m.name}: {m.triangles()} triangoli')
+    sums = [sum(m.triangles() for m in made if m.lod == lod) for lod in (0, 1)]
+    return {'triangles': sums, 'zones': made[0].zones, 'points': [m.name for m in made]}, {'export_animations': False, 'export_texcoords': False}
 
 
 # ---------------------------------------------------------------- dal modello al file

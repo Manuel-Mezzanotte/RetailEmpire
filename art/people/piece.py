@@ -166,7 +166,7 @@ def bake(piece, others, pose, rays=48, reach=0.28):
         polys += [tuple(base + i for i in f) for f in q.faces]
     tree = BVHTree.FromPolygons(verts, polys, all_triangles=False, epsilon=0.0)
     dirs, shade = hemisphere(rays), []
-    for p, n, w in zip(mine, piece.n, piece.weights):
+    for p, n, w, tint in zip(mine, piece.n, piece.weights, piece.zone):
         N = sum(((pose[b].to_3x3() @ Vector(n)) * x for b, x in w.items()), Vector()).normalized()
         T = N.orthogonal().normalized()
         B, o, dark = N.cross(T), p + N * 0.007, 0.0
@@ -174,5 +174,6 @@ def bake(piece, others, pose, rays=48, reach=0.28):
             hit = tree.ray_cast(o, T * x + B * y + N * z, reach)
             if hit[0] is not None:
                 dark += (1 - hit[3] / reach) ** 0.7
-        shade.append(max(0.34, 1 - dark / rays))        # mai quasi nero: il collo e le pieghe restano colorati
+        least = 0.62 if ZONES[tint]['name'] in ('skin', 'face') else 0.40      # mai quasi nero: collo e pieghe restano colorati
+        shade.append(max(least, 1 - dark / rays))
     piece.shade = shade

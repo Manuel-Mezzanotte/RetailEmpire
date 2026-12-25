@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { getFurniture, getProduct } from '../../src/catalog'
 import { check, takeFrame, type State } from '../../src/rules'
 import { countUnits, everyStack } from '../../src/rules/goods/count'
-import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { holds, moveUnits, type Where } from '../../src/rules/goods/move'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
@@ -11,10 +12,14 @@ import { cellNumber } from '../../src/shared/basics'
 import { at, newShop, sound } from './shop'
 
 const MILK = 'fresh-milk'
-/** Un negozio con un frigo, un modulo freddo, un ordine appena pagato e un cliente. */
+/** Un negozio con un frigo, un modulo freddo, un ordine appena pagato e un cliente. Ogni ripiano è del latte. */
 function stocked() {
   const state = newShop()
-  const put = (model: string, col: number, row: number) => addFurniture(state, { model, place: { ...at(col, row), facing: 2 }, paid: 0, state: 'ready' }).id
+  const put = (model: string, col: number, row: number) => {
+    const { id, shelves } = addFurniture(state, { model, place: { ...at(col, row), facing: 2 }, paid: 0, state: 'ready' })
+    for (const shelf of shelves) shelf.label = MILK
+    return id
+  }
   const fridge = put('fridge-double-door', 3, 2), rack = put('cold-storage-rack', 15, 2)
   const order = newId(state)
   state.orders.push({ id: order, goods: [] })
@@ -106,6 +111,14 @@ test('ME-E3: in un ripiano del frigo stanno 8 bottiglie di latte, 20 yogurt, 25 
     assert.throws(() => move(1, hands, shelf(1)), /c'è posto per 0/)
     sound(state)
   }
+})
+
+test('di un ingombrante in sala ce ne sta uno solo, in magazzino quanti ne entrano (ME-15, ME-88)', () => {
+  // un murale grande ha 8000 di spazio, un tavolino ne occupa 3000; lo scaffale da ingombranti ne ha 30000
+  const [table, shelf, rack] = [getProduct('coffee-tables'), getFurniture('wall-shelf-large'), getFurniture('bulky-storage-rack')]
+  assert.deepEqual([table.size, shelf.space, rack.space], [3_000, 8_000, 30_000])
+  assert.deepEqual([holds(shelf, table), holds(rack, table)], [1, 10])
+  assert.equal(holds(getFurniture('wall-shelf-small'), { ...table, size: 1_000_000 }), 0, 'se viene zero, lì non si può mettere')
 })
 
 test('un posto dello scarico tiene un prodotto solo, e al massimo i pezzi di un collo (ME-43)', () => {

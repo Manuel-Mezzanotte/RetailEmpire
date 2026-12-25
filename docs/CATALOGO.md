@@ -593,7 +593,7 @@ Il guardaroba dei clienti è quello di pag. 104: 4 corporature, 40 acconciature,
 
 ## I controlli
 
-Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. Sono 59 controlli. Nella fase 1 diventano prove automatiche del progetto.
+`npm run catalog` legge i sette file e questa pagina, e si ferma se qualcosa non torna. Sono 59 controlli. Le tabelle e le frasi che vengono dai file le riscrive `npm run catalog -- --page`.
 
 **Formato**
 
@@ -651,7 +651,7 @@ Uno script legge i sette file e questa pagina e dice tutto ciò che non torna. S
 
 **Struttura**
 
-- Nomi, prezzi e misure sono quelli delle tre tabelle del cap. 2: quanto costa la struttura, i terreni intorno, quanto spazio prendono i collegamenti fra i piani. Lì manca solo il tetto piano, compreso nella casella di edificio.
+- Nomi, prezzi e misure sono quelli delle tre tabelle del cap. 2: quanto costa la struttura, i terreni intorno, quanto spazio prendono i collegamenti fra i piani.
 - I prezzi dei terreni sono quelli della guida (60). Scale mobili e ascensore stanno nelle loro fasce (59), anche con tutti i piani.
 - Muri, finestre, vetrate, ingressi, pavimento, tetto piano e insegne si comprano dalla partenza, senza punti: tutto il resto lo apre un nodo. Finestre, vetrate e ciò che sta già nell'edificio di partenza sono della fase 1. Le tre insegne costano 0, 250 e 900 €.
 
