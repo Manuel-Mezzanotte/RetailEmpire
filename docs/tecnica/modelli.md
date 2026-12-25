@@ -417,7 +417,7 @@ Il catalogo ha 78 forme per 289 prodotti: 27 confezioni, 16 freschi, 35 oggetti.
 | Meno di 1,1: quasi la grandezza vera | 11% |
 
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
-- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 72: arrivano fino al muro (M23). 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
+- **Le assi degli scaffali a parete sono profonde 55 cm, e il resto fino al muro è schienale.** I 26 cm dietro li riempie il fondo, chiuso sopra dalla fascia nel colore principale. Il dietro resta sulla linea (M23). *Perché:* la merce sta tutta davanti, dove arriva la mano, e il gioco si guarda dall'alto. Con le assi da 72 cm dietro ai pezzi restava una striscia bianca di 43 cm, in media, e lo scaffale sembrava mezzo vuoto; con 55 ne restano 28. ✅ Assi più profonde servono a poco: ho rifatto il conto con la funzione che dispone i pezzi, sugli scaffali 003, da 008 a 010 e 014, quelli delle cose grandi. Con 55 cm si vedono meno pezzi di quanti ne tiene il ripiano in 116 coppie su 790, con 72 in 97. ✅
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
 - **Le gondole 005 e 007, nella prova, sembravano mezze vuote anche da piene.** Le capienze del catalogo non cambiano: si riguarda nella fase 1, con i modelli veri. ❓
 
