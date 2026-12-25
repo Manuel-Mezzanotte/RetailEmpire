@@ -656,7 +656,7 @@ export type PaintNames = Readonly<Record<string, { readonly name: string; readon
 /** Una parte colorata. Stanno dentro il .glb, sulla radice del modello, in `zones`, nell'ordine dei loro numeri. */
 export interface Zone {
   readonly name: string
-  readonly start: string                                                   // 'main' o 'second', i due colori del negozio, oppure uno fisso: '#e4b473'
+  readonly start: string                                                   // 'main', 'second' (nella merce sono i colori del prodotto, altrove quelli del negozio) o uno fisso: '#e4b473'
   readonly paint?: true                                                    // si può dipingere
   readonly rough: number; readonly metal: number; readonly glow: number    // quanto è opaca, metallica, luminosa: da 0 a 1
 }
@@ -680,6 +680,8 @@ export type Tall = (person: PersonLook, member?: number) => PerMille       // l'
 ```
 
 **`paint-names.json` nasce nelle basi**, con tutti i nomi che ci sono nei CSV; poi lo tengono i Modelli. Una voce: `"bordi": { "name": "edges", "start": "main" }`. Un modello può partire da un altro colore, come il grigio degli arredi del retro (AS-19): nel gioco vale quello scritto nel modello.
+
+**`main` e `second` non sono sempre gli stessi due colori.** Nelle confezioni e nei colli sono quelli del prodotto: `main` sull'etichetta, `second` su fascia e tappo ([modelli.md](modelli.md), 7). In tutto il resto sono quelli del negozio.
 
 **Nessun messaggio dice di che misura è un collo, né com'è fatto un pacco.** Li ricava la vista: il primo dall'ingombro di tutto il collo, con le soglie di [modelli.md](modelli.md), 7; il secondo da `state`, dalle misure dell'arredo e da come è posato ([negozio-3d.md](negozio-3d.md), 6.4).
 

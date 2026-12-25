@@ -7,5 +7,7 @@
     "plugins": []
   },
   "include": ["src/rules/**/*.ts", "src/catalog/**/*.ts", "src/shared/**/*.ts"],
-  "exclude": ["node_modules"]
+  // La busta dei salvataggi usa TextEncoder, che c'è in ogni browser e in Node ma non nel linguaggio. Le regole non la usano:
+  // se un giorno la importassero, questo controllo tornerebbe a guardarla e si fermerebbe (docs/TECNICA.md, 3).
+  "exclude": ["node_modules", "src/shared/saves.ts"]
 }
