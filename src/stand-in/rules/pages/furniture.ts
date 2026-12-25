@@ -28,6 +28,10 @@ function shelfOf(product: CatalogId | null, units: number, holds: number, { miss
 const moduleOf = (product: CatalogId | null, units: number, holds: number, label = product): ShelfCard =>
   ({ product, label, units, holds, missing: false, can: { restock: HIDDEN, assign: null, free: label === null ? HIDDEN : null, takeBack: HIDDEN } })
 
+/** Se allo scarico o in un modulo del magazzino ce n'è almeno un pezzo. */
+const isStored = (shop: FakeShop, product: CatalogId | null): boolean => shop.dock.some((crate) => crate?.product === product)
+  || [...shop.pieces.values()].some(({ look }) => getFurniture(look.model).category === 'stockroom' && look.shelves.some((shelf) => shelf.product === product && shelf.units > 0))
+
 const FRIDGE = { page, at, id: 9, model: 'fridge-double-door', number: 1, paid: 125_000, resale: 37_500, can: CAN } as const
 const RACK = { page, at, id: 22, model: 'storage-rack-small', number: 1, paid: 26_000, resale: 7_800, can: CAN, coming: false } as const
 
@@ -41,7 +45,7 @@ function read(shop: FakeShop, { of }: { readonly of?: unknown }): FurniturePage 
   }
   const ended = shop.ended(), [carried] = shop.person(OWNER).goods
   const cards = shelves.map(({ product, units, label = product }) => shelfOf(product, units, product ? holdsOf(known, product) : 0, {
-    label, missing: label !== null && ended.includes(label), inShop: shop.dock.some((crate) => crate?.product === label),
+    label, missing: label !== null && ended.includes(label), inShop: isStored(shop, label),
   }))
   const first = cards.find(({ missing }) => missing)?.label
   return {

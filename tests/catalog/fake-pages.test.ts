@@ -143,17 +143,18 @@ test('formati.md, 6: la prima riga di una scheda comincia dal problema; se non c
   const shop = new FakeShop(GAME), says = (slot: number) => ask<FurniturePage>(shop, 'furniture', shop.piece(slot).look.id)!.says
   assert.deepEqual(says(8), { code: 'product.missing', product: 'butter' })
   assert.deepEqual(says(2), { code: 'nothing.missing' })
-  const slotOf = (model: string, number: number): number => [...shop.pieces.values()].find(({ look }) => look.model === model && look.number === number)!.slot
-  assert.deepEqual(says(slotOf('storage-rack-small', 5)), { code: 'modules.room' })
+  assert.deepEqual(says(rack(shop, 5).slot), { code: 'modules.room' })
   const change = (slot: number, shelves: FurnitureShelves): void => { const piece = shop.piece(slot); piece.look = { ...piece.look, shelves } }
   change(2, [{ product: null, units: 0 }])
   assert.deepEqual(says(2), { code: 'shelves.free' })
-  change(slotOf('storage-rack-small', 5), [{ product: 'spaghetti', units: 100 }, { product: 'spaghetti', units: 100 }])
-  assert.deepEqual(says(slotOf('storage-rack-small', 5)), { code: 'modules.full' })
-  change(slotOf('storage-rack-small', 5), [{ product: 'spaghetti', units: 100 }, { product: 'spaghetti', units: 99 }])
-  assert.deepEqual(says(slotOf('storage-rack-small', 5)), { code: 'modules.room' })
+  change(rack(shop, 5).slot, [{ product: 'spaghetti', units: 100 }, { product: 'spaghetti', units: 100 }])
+  assert.deepEqual(says(rack(shop, 5).slot), { code: 'modules.full' })
+  change(rack(shop, 5).slot, [{ product: 'spaghetti', units: 100 }, { product: 'spaghetti', units: 99 }])
+  assert.deepEqual(says(rack(shop, 5).slot), { code: 'modules.room' })
 })
 type FurnitureShelves = ReturnType<FakeShop['piece']>['look']['shelves']
+/** Lo scaffale industriale piccolo con quel numero. */
+const rack = (shop: FakeShop, number: number) => [...shop.pieces.values()].find(({ look }) => look.model === 'storage-rack-small' && look.number === number)!
 
 test('formati.md, 6: «Rifornisci» e «Libera» guardano il cartellino, non i pezzi che ci sono sopra', () => {
   const shop = new FakeShop(GAME), piece = shop.piece(2), { id } = piece.look
@@ -163,13 +164,22 @@ test('formati.md, 6: «Rifornisci» e «Libera» guardano il cartellino, non i p
     return { product, label, units, restock, free, takeBack }
   }
   const nothing = (product: string) => ({ code: 'restock.nothing', product }), hidden = { code: 'impossible' }
-  // uno scaffale 001 tiene 30 pacchi di spaghetti (SO-E7)
+  // uno scaffale 001 tiene 30 pacchi di spaghetti (SO-E7), e in magazzino ce ne sono altri
   assert.deepEqual(card({ product: 'spaghetti', units: 30 }), { product: 'spaghetti', label: 'spaghetti', units: 30, restock: { code: 'restock.full' }, free: null, takeBack: null })
-  // ME-50: il cartellino è già del riso, e i trenta pacchi di prima sono ancora lì
-  assert.deepEqual(card({ product: 'spaghetti', units: 30, label: 'rice' }), { product: 'spaghetti', label: 'rice', units: 30, restock: nothing('rice'), free: null, takeBack: null })
+  assert.equal(card({ product: 'spaghetti', units: 29 }).restock, null)
+  // un modulo che aspetta gli spaghetti ma è vuoto non basta
+  rack(shop, 1).look = { ...rack(shop, 1).look, shelves: [{ product: 'spaghetti', units: 0 }] }
+  assert.deepEqual(card({ product: 'spaghetti', units: 29 }).restock, nothing('spaghetti'))
+  // il couscous sta solo in sala, finché non lo scarica un camion
+  assert.deepEqual(card({ product: 'couscous', units: 4 }).restock, nothing('couscous'))
+  shop.dock[0] = { product: 'couscous', units: 10 }
+  assert.equal(card({ product: 'couscous', units: 4 }).restock, null)
+  // ME-50: il cartellino è già di un altro prodotto, e i trenta pacchi di prima sono ancora lì
+  assert.deepEqual(card({ product: 'spaghetti', units: 30, label: 'rice' }), { product: 'spaghetti', label: 'rice', units: 30, restock: null, free: null, takeBack: null })
+  assert.deepEqual(card({ product: 'spaghetti', units: 30, label: 'polenta' }).restock, nothing('polenta'))
   // ME-49: cartellino tolto con dei pezzi ancora sopra: non se ne portano altri
   assert.deepEqual(card({ product: 'spaghetti', units: 5, label: null }), { product: 'spaghetti', label: null, units: 5, restock: hidden, free: hidden, takeBack: null })
-  assert.deepEqual(card({ product: 'spaghetti', units: 0 }), { product: 'spaghetti', label: 'spaghetti', units: 0, restock: nothing('spaghetti'), free: null, takeBack: { code: 'takeBack.nothing' } })
+  assert.deepEqual(card({ product: 'polenta', units: 0 }), { product: 'polenta', label: 'polenta', units: 0, restock: nothing('polenta'), free: null, takeBack: { code: 'takeBack.nothing' } })
   assert.deepEqual(card({ product: null, units: 0 }), { product: null, label: null, units: 0, restock: hidden, free: hidden, takeBack: { code: 'takeBack.nothing' } })
 })
 
