@@ -23,7 +23,10 @@ export const LOTS: readonly Lot[] = [                                   // CO-14
   { number: 7, model: 'lot-extra-large', at: ground(1, 1), width: 120, depth: 36 },
 ]
 
-/** Che cosa c'è già nel lotto quando si comincia. Le stanze hanno muri pieni intorno e divisori fra loro, tranne dove c'è un'apertura. */
+/**
+ * Che cosa c'è già nel lotto quando si comincia. Sala e retro hanno muri pieni verso l'esterno e divisori fra loro, tranne dove
+ * c'è un'apertura. Lo scarico è all'aperto: di muri ha solo quelli dell'edificio.
+ */
 export const START_PLAN = {                                             // CO-07, CO-08, CO-09
   rooms: [
     { use: 'sales', at: lot(2, 2), width: 12, depth: 10 },
