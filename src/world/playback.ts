@@ -1,6 +1,6 @@
 // Dai messaggi delle regole a ciò che si vede adesso (docs/tecnica/negozio-3d.md, 7): mette insieme l'orologio della vista, la copia
 // del negozio e il movimento. Calcolo puro. Lo usano il mondo vero e la mappa piatta, così un messaggio si legge in un modo solo.
-import type { Slot } from '../shared/basics'
+import type { Cell, Slot } from '../shared/basics'
 import type { Change, Frame } from '../shared/frame'
 import { TRUCK, readSegment } from '../shared/frame'
 import type { Snapshot } from '../shared/snapshot'
@@ -23,6 +23,8 @@ export class Playback {
   step: number
   /** Un messaggio si è perso: fino al prossimo stato completo non se ne applicano altri. */
   broken = false
+  /** Quante caselle della strada il proprietario ha già passato: le regole la mandano solo quando cambia (AS-88). */
+  passed = 0
 
   /** Di chi è adesso ogni posto, contando anche chi è appena arrivato e non si vede ancora. */
   private readonly owners = new Map<Slot, number>()
@@ -40,6 +42,7 @@ export class Playback {
     this.step = all.step
     this.broken = false
     this.waiting = []
+    this.passed = 0
     for (const row of this.owners.values()) this.motion.remove(row)
     for (const row of this.rows.values()) this.motion.remove(row)
     this.owners.clear()
@@ -74,6 +77,7 @@ export class Playback {
       const { change, row } = this.waiting[done++]
       if (change.is === 'enter') this.rows.set(change.who, row)
       if (!this.shop.apply(change)) this.broken = true
+      if (change.is === 'path') this.passed = 0
       if (change.is === 'leave') {
         if (row >= 0) this.motion.remove(row)
         if (this.rows.get(change.who) === row) this.rows.delete(change.who)
@@ -82,6 +86,20 @@ export class Playback {
     }
     if (done) this.waiting.splice(0, done)
     this.motion.update(this.clock.time, seconds)
+    this.follow()
+  }
+
+  /** Le caselle della strada che il proprietario deve ancora fare. */
+  get ahead(): readonly Cell[] { return this.passed ? this.shop.path.slice(this.passed) : this.shop.path }
+
+  private follow(): void {
+    const { path } = this.shop
+    if (this.passed >= path.length) return
+    const row = this.rows.get(this.shop.owner()?.who ?? -1)
+    if (row === undefined) return
+    const col = Math.floor(this.motion.x[row]) + 1, line = Math.floor(this.motion.z[row]) + 1
+    // la più avanti fra quelle in cui è: dopo un salto del browser può averne passate tante insieme
+    for (let i = path.length - 1; i >= this.passed; i--) if (path[i].col === col && path[i].row === line) { this.passed = i + 1; return }
   }
 
   private rowOf(change: Change): number {

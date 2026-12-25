@@ -1,0 +1,351 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { cellNumber, lot } from '@/shared/basics'
+import type { Held } from '@/shared/world'
+import { openPage } from './page'
+import { blockOf, frame, furniture, snapshot, startStructure } from './shop'
+
+const FRIDGE: Held = { model: 'fridge-double-door' }
+/** Il centro di una casella del lotto, in metri. */
+const middle = (col: number, row: number): [x: number, z: number] => [48 + col - 0.5, 66 + row - 0.5]
+const shelf = (id = 7) => ({ slot: id, now: furniture(id, 'wall-shelf-small', 1, [5, 5, 2]), icon: null })
+
+/** Una pagina con il negozio aperto e fermo: in pausa cambia solo ciò che fa chi gioca. */
+async function shop(more: Parameters<typeof snapshot>[0] = {}) {
+  const page = openPage()
+  await page.open(snapshot({ paused: true, ...more }))
+  page.frames(3)
+  return page
+}
+
+// ------------------------------------------------------------ i messaggi
+test('formati, 11: il blocco dei tratti torna subito alle regole, sempre', async () => {
+  const page = openPage(), before = blockOf([])
+  page.world.frame({ ...frame(2, 480_100), ...before })
+  assert.deepEqual(page.told('spare'), [{ is: 'spare', segments: before.segments }], 'anche prima che la partita sia aperta')
+  await page.open(snapshot())
+  const block = blockOf([])
+  page.world.frame({ ...frame(2, 480_100), ...block })
+  assert.equal(page.told('spare')[1].segments, block.segments)
+})
+
+test('formati, 5: se manca un messaggio si chiede lo stato completo, una volta sola, e la vista resta dov’è', async () => {
+  const page = await shop()
+  page.world.steer({ right: 1, ahead: 0, turn: 0, closer: 0 })
+  page.frames(30)
+  page.world.steer({ right: 0, ahead: 0, turn: 0, closer: 0 })
+  page.frames(200)
+  page.world.frame(frame(2, 480_100))
+  assert.equal(page.told('resync').length, 0)
+  page.world.frame(frame(4, 480_300))
+  page.world.frame(frame(5, 480_400))
+  page.frames(5)
+  assert.equal(page.told('resync').length, 1)
+  const before = page.painter.camera.saved()
+  await page.open(snapshot({ step: 9, now: 480_800, paused: true }))
+  assert.deepEqual(page.painter.camera.saved(), before)
+  page.world.frame(frame(10, 480_900))
+  page.world.frame(frame(12, 481_100))
+  assert.equal(page.told('resync').length, 2, 'dopo uno stato nuovo si ricomincia a contare')
+})
+
+test('PA-46: a gioco fermo si ridisegna solo quando cambia qualcosa', async () => {
+  const page = await shop()
+  page.frames(60)
+  const before = page.painter.drawn
+  page.frames(60)
+  assert.equal(page.painter.drawn, before)
+  page.world.select({ furniture: 1 })
+  page.frames(10)
+  assert.equal(page.painter.drawn, before + 1)
+})
+
+// ------------------------------------------------------------ comprare
+test('CO-42: un doppio clic compra una volta sola', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  page.click(); page.click()
+  assert.equal(page.told('place').length, 1)
+  assert.deepEqual(page.told('place')[0].at, { ...lot(5, 5), facing: 2 })
+  assert.equal(page.told('place')[0].again, false)
+  // dopo la risposta la mano è ancora piena, perché la svuota solo la pagina: un clic altrove compra di nuovo
+  page.world.answer({ ok: true, made: 50 })
+  page.pointAt(...middle(8, 8))
+  page.frames(1)
+  page.click({ shiftKey: true })
+  assert.equal(page.told('place').length, 2)
+  assert.equal(page.told('place')[1].again, true)
+})
+
+test('CO-42: due clic rapidi in due posti diversi, prima della risposta, comprano una volta sola', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.click()
+  const told = page.told('held').length
+  page.pointAt(...middle(9, 9))
+  page.frames(2)
+  page.click()
+  assert.equal(page.told('place').length, 1)
+  assert.equal(page.told('held').length, told, 'mentre si aspetta la sagoma resta dove si è cliccato')
+})
+
+test('SC-41: il motivo va scritto accanto alla sagoma, nei punti della pagina', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  const [held] = page.told('held'), [x, z] = middle(5, 5), ghost = page.painter.camera.toScreen(x, 0, z)
+  assert.deepEqual([held.x, held.y].map(Math.round), [ghost.x + 40, ghost.y + 30].map(Math.round))
+})
+
+test('formati, 11: dopo un sì la sagoma resta finché non arriva la cosa vera', async () => {
+  const page = await shop(), ghosts = (): number => page.painter.scene?.hand.accepted.length ?? -1
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.click()
+  page.world.answer({ ok: true, made: 50 })
+  page.world.hold(null)
+  page.frames(3)
+  assert.equal(ghosts(), 1)
+  const now = furniture(50, 'fridge-double-door', 1, [5, 5, 2], { state: 'ghost' })
+  page.world.frame(frame(2, 480_000, [], [{ at: 480_000, is: 'furniture', slot: 1, now }], { paused: true }))
+  page.frames(2)
+  assert.equal(ghosts(), 0)
+})
+
+test('CO-42, SC-41: dopo un no la sagoma resta in mano, con il motivo delle regole, finché non cambia posto', async () => {
+  const page = await shop(), last = () => page.told('held')[page.told('held').length - 1]
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  assert.equal(last().why, null)
+  page.click()
+  page.world.answer({ ok: false, why: { code: 'place.wallBetween' } })
+  page.frames(2)
+  assert.deepEqual(last().why, { code: 'place.wallBetween' })
+  page.click()
+  assert.equal(page.told('place').length, 1, 'su una sagoma rossa il clic non compra')
+  page.pointAt(...middle(6, 5))
+  page.frames(1)
+  assert.equal(last().why, null)
+})
+
+test('CO-54: una sagoma rossa non si compra, e il motivo arriva una volta sola', async () => {
+  const page = await shop({ furniture: [shelf()] })
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(4, 5))
+  page.frames(5)
+  page.click()
+  assert.deepEqual(page.told('held').map(({ why }) => why), [{ code: 'place.taken', by: { id: 7, model: 'wall-shelf-small', number: 1 } }])
+  assert.equal(page.told('place').length, 0)
+})
+
+test('CO-04: con R la casella sotto il puntatore resta la stessa, e la cosa gira di un quarto in senso orario', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  for (let i = 0; i < 4; i++) { page.world.turn(); page.frames(1) }
+  assert.deepEqual(page.told('held').map(({ at }) => at && 'facing' in at && [at.col, at.row, at.facing]),
+    [[53, 71, 2], [53, 71, 3], [53, 71, 0], [53, 71, 1], [53, 71, 2]])
+})
+
+test('CO-22: la stessa cosa presa di nuovo resta girata come prima; una diversa ricomincia dal fronte verso chi gioca', async () => {
+  const page = await shop(), facing = (): number | undefined => {
+    const { at } = page.told('held')[page.told('held').length - 1]
+    return at && 'facing' in at ? at.facing : undefined
+  }
+  page.world.hold(FRIDGE)
+  page.world.turn()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  assert.equal(facing(), 3)
+  page.world.hold({ model: 'wall-shelf-small' })
+  page.frames(1)
+  assert.equal(facing(), 2)
+})
+
+test('CO-65: una cosa che si sposta comincia girata com’era, e non intralcia sé stessa', async () => {
+  const page = await shop({ furniture: [{ ...shelf(), now: furniture(7, 'gondola-small', 1, [5, 5, 1]) }] })
+  page.world.hold({ model: 'gondola-small', moving: 7 })
+  page.pointAt(...middle(5, 6))
+  page.frames(1)
+  const [held] = page.told('held')
+  assert.deepEqual(held.at, { ...lot(5, 6), facing: 1 })
+  assert.equal(held.why, null)
+})
+
+test('AS-54: i muri stanno su con un pezzo di muro o il pennello delle pareti in mano, e tornano giù dopo', async () => {
+  const page = await shop(), up = () => page.painter.scene?.wallsUp
+  assert.equal(up(), false)
+  page.world.hold({ piece: 'structure-window' })
+  assert.equal(up(), true)
+  page.world.hold({ brush: 'floor', whole: false })
+  assert.equal(up(), false)
+  page.world.hold({ brush: 'walls', whole: false })
+  assert.equal(up(), true)
+  page.world.hold(null)
+  assert.equal(up(), false)
+  page.world.view({ floor: 0, walls: 'high', from: 'inside', grid: false })
+  assert.equal(up(), true)
+})
+
+// ------------------------------------------------------------ il mouse
+test('SC-38: un clic destro breve manda il proprietario in quella casella; uno lungo, o trascinato, no', async () => {
+  const page = await shop()
+  page.pointAt(...middle(9, 4))
+  page.rightClick()
+  assert.deepEqual(page.told('walkTo').map(({ cell }) => cell), [lot(9, 4)])
+  assert.deepEqual(page.painter.scene?.mark?.cell, lot(9, 4))
+  page.down(2)
+  page.frames(20)
+  page.up()
+  const turn = page.painter.camera.saved().turn
+  page.down(2); page.move(30, 0); page.up()
+  assert.equal(page.told('walkTo').length, 1)
+  assert.notEqual(page.painter.camera.saved().turn, turn, 'il tasto destro trascinato gira la vista')
+})
+
+test('SC-38: con una cosa in mano il clic destro non manda il proprietario', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(9, 4))
+  page.rightClick()
+  assert.equal(page.told('walkTo').length, 0)
+})
+
+test('SC-164: trascinando con il tasto sinistro si sposta la vista, e il pavimento resta sotto il puntatore', async () => {
+  const page = await shop(), { camera } = page.painter
+  page.world.flyTo({ cell: lot(8, 8) })
+  page.frames(120)
+  page.pointAt(...middle(8, 8))
+  const { x, z } = camera.saved()
+  page.down(); page.move(100, -60); page.up()
+  page.frames(200)
+  assert.equal(page.told('pick').length, 0, 'un trascinamento non è un clic')
+  assert.ok(Math.abs(camera.saved().x - (x - 100 / camera.scale)) < 1e-6)
+  assert.ok(Math.abs(camera.saved().z - (z + 60 / camera.scale)) < 1e-6)
+})
+
+test('SC-164: un tremito di tre punti è ancora un clic', async () => {
+  const page = await shop({ furniture: [shelf()] })
+  page.pointAt(...middle(5, 5))
+  page.down(); page.move(3, 0); page.up()
+  assert.deepEqual(page.told('pick').map(({ thing }) => thing), [{ furniture: 7 }])
+})
+
+test('SC-207: la rotella e il pizzico cambiano la distanza e non toccano mai la pagina', async () => {
+  const page = await shop(), { camera } = page.painter
+  page.world.flyTo({ cell: lot(8, 8) })
+  page.frames(120)
+  const before = camera.saved().distance
+  let stopped = 0
+  const preventDefault = (): void => { stopped++ }
+  page.wheel({ deltaY: 100, preventDefault })
+  const far = camera.saved().distance
+  page.wheel({ deltaY: -20, ctrlKey: true, preventDefault })
+  assert.ok(far > before && camera.saved().distance < far)
+  page.wheel({ deltaX: 300, preventDefault })
+  assert.equal(stopped, 3, 'anche scorrendo di lato: altrimenti si torna alla pagina di prima')
+})
+
+test('SC-35: ciò che c’è sotto il mouse si dice una volta per fotogramma, con il punto della pagina', async () => {
+  const page = await shop({ furniture: [shelf()] })
+  page.pointAt(...middle(5, 5))
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  const [over, ...rest] = page.told('over')
+  assert.equal(rest.length, 0)
+  assert.deepEqual(over.thing, { furniture: 7 })
+  assert.equal(over.about && 'model' in over.about && over.about.model, 'wall-shelf-small')
+  const at = page.painter.camera.toScreen(middle(5, 5)[0], 0, middle(5, 5)[1])
+  assert.deepEqual([Math.round(over.x - at.x), Math.round(over.y - at.y)], [40, 30], 'la tela comincia a 40 e 30 punti dall’angolo della pagina')
+  page.pointAt(...middle(9, 9))
+  page.frames(1)
+  assert.equal(page.told('over')[1].thing, null)
+})
+
+test('SC-164: a tela chiusa nessuno ascolta più il mouse', async () => {
+  const page = await shop()
+  assert.ok(page.listeners.size > 5)
+  page.world.close()
+  assert.equal(page.listeners.size, 0)
+  assert.equal(page.painter.closed, true)
+})
+
+// ------------------------------------------------------------ dipingere
+test('CO-115: il pennello colora ogni casella una volta sola, anche se il gesto è veloce', async () => {
+  const page = await shop()
+  page.world.hold({ brush: 'floor', whole: false })
+  page.pointAt(...middle(3, 5))
+  page.down()
+  // in un fotogramma solo il mouse attraversa sei caselle, poi torna indietro
+  page.pointAt(...middle(9, 5))
+  page.frames(1)
+  page.pointAt(...middle(4, 5))
+  page.up()
+  const cells = page.told('brush').flatMap(({ spots }) => spots.map((spot) => 'floor' in spot ? spot.floor.col - 48 : 0))
+  assert.deepEqual(cells, [3, 4, 5, 6, 7, 8, 9])
+  // un gesto nuovo ricomincia
+  page.click()
+  assert.equal(page.told('brush').flatMap(({ spots }) => spots).length, 8)
+})
+
+test('CO-115: il pennello non esce dalle stanze; con «tutta la stanza» ne prende una intera', async () => {
+  const page = await shop()
+  page.world.hold({ brush: 'floor', whole: false })
+  page.pointAt(...middle(5, 15))
+  page.click()
+  assert.equal(page.told('brush').length, 0)
+  page.world.hold({ brush: 'walls', whole: true })
+  page.pointAt(...middle(5, 5))
+  page.click()
+  page.pointAt(...middle(5, 15))
+  page.click()
+  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ room: lot(5, 5), all: 'walls' }], 'fuori non c’è una stanza da dipingere')
+})
+
+test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il colore di partenza', async () => {
+  const structure = startStructure()
+  structure.floorTints[0][cellNumber(lot(6, 6))] = 12
+  const page = await shop({ structure })
+  page.world.hold({ dropper: true })
+  for (const col of [6, 7]) { page.pointAt(...middle(col, 6)); page.click() }
+  assert.deepEqual(page.told('tint').map(({ tint }) => tint), [12, null])
+})
+
+// ------------------------------------------------------------ la vista
+test('AS-59: la vista si dice quando si ferma, e riaprendo la partita è la stessa', async () => {
+  const page = await shop()
+  page.frames(100)
+  const before = page.told('camera').length
+  page.world.steer({ right: 0, ahead: 1, turn: 1, closer: 0 })
+  page.frames(40)
+  assert.equal(page.told('camera').length, before, 'mentre si muove non si salva')
+  page.world.steer({ right: 0, ahead: 0, turn: 0, closer: 0 })
+  page.frames(300)
+  assert.equal(page.told('camera').length, before + 1)
+  const { camera } = page.told('camera')[before], again = openPage()
+  await again.world.open(snapshot(), camera)
+  assert.deepEqual(again.painter.camera.saved(), camera)
+})
+
+test('AS-107: con «riduci movimento» il volo è un salto', async () => {
+  const page = await shop()
+  page.world.settings({ quality: 'medium', language: 'it', calm: true })
+  page.world.flyTo({ cell: lot(4, 4) })
+  page.frames(1)
+  const { view } = page.painter.camera
+  assert.deepEqual([view.x, view.z], middle(4, 4))
+})
+
+test('SC-26: un errore mentre si disegna si dice alla pagina, e i fotogrammi si fermano', async () => {
+  const page = await shop({ paused: false })
+  page.painter.draw = () => { throw new Error('prova') }
+  page.frames(5)
+  assert.deepEqual(page.told('broken'), [{ is: 'broken', message: 'Error: prova' }])
+})
