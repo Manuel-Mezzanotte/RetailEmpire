@@ -39,7 +39,9 @@ export function Beside({ words, open }: { readonly words: Words; readonly open: 
 
 function contents(words: Words, open: Open, language: Language): ReactNode {
   if (words.is === 'thing') return pointed(words.about, words.shelf, language)
-  if (words.why) return <Refused why={words.why} language={language} />
+  // con Maiusc in mano può restarne uno che non ci si può più permettere (CO-54, 14)
+  const why = words.why ?? (open.is === 'placing' ? open.quote?.can.buy : null)
+  if (why) return <Refused why={why} language={language} />
   if (open.is !== 'placing') return null
   return <><span className="text-pose-yes"><Icon of={Check} /></span>{format[language].money(open.quote?.price ?? open.price)}</>
 }

@@ -10,11 +10,14 @@ import type { Reason } from '@/shared/reasons'
 import { bars, format, furniture, sayReason, tablet, type Language } from '@/text'
 import { Miniature } from '../game/miniature'
 import { usePage, useShop } from '../game/shop'
+import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { useMemory, type BuildCategory } from '../memory'
 import { Button, leaveAfterClick } from '../parts/button'
+import { enterPresses } from '../parts/choice'
 import { Icon } from '../parts/icon'
 import { Pager } from '../parts/pager'
+import { Scroller } from '../parts/scroller'
 import { SearchField } from '../parts/search-field'
 import { gridFor, useWindowSize } from '../window-size'
 
@@ -40,7 +43,7 @@ export function BuildSection() {
           {page && <p className="text-muted-foreground">{words.items({ items: found.length })}</p>}
         </header>
         {page && found.length === 0 && <p className="grid flex-1 place-content-center">{words.nothing}</p>}
-        <ItemGrid items={found} first={first} onFirst={(next) => keep({ first: next })} onOpen={(model) => keep({ of: model })} />
+        {found.length > 0 && <ItemGrid items={found} first={first} onFirst={(next) => keep({ first: next })} onOpen={(model) => keep({ of: model })} />}
       </div>
     </div>
   )
@@ -77,13 +80,16 @@ interface ItemGridProps {
 }
 
 function ItemGrid({ items, first, onFirst, onOpen }: ItemGridProps) {
-  const { columns, rows } = gridFor(useWindowSize()), perPage = columns * rows, page = Math.min(Math.floor(first / perPage), Math.max(0, Math.ceil(items.length / perPage) - 1))
+  const { columns, rows } = gridFor(useWindowSize()), perPage = columns * rows, pages = Math.ceil(items.length / perPage)
+  const page = Math.min(Math.floor(first / perPage), pages - 1)
   return (
     <>
-      <ul className="grid min-h-0 flex-1 auto-rows-fr gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
-        {items.slice(page * perPage, (page + 1) * perPage).map((item) => <Box key={item.model} item={item} onOpen={() => onOpen(item.model)} />)}
-      </ul>
-      <footer className="flex shrink-0 justify-end empty:hidden"><Pager page={page} pages={Math.ceil(items.length / perPage)} onPage={(next) => onFirst(next * perPage)} /></footer>
+      <Scroller>
+        <ul className="grid min-h-full gap-3" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(min-content, 1fr))` }}>
+          {items.slice(page * perPage, (page + 1) * perPage).map((item) => <Box key={item.model} item={item} onOpen={() => onOpen(item.model)} />)}
+        </ul>
+      </Scroller>
+      <footer className="flex shrink-0 justify-end empty:hidden"><Pager page={page} pages={pages} onPage={(next) => onFirst(next * perPage)} /></footer>
     </>
   )
 }
@@ -92,12 +98,12 @@ function ItemGrid({ items, first, onFirst, onOpen }: ItemGridProps) {
 function Box({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
   const { controls } = useShop(), language = useLanguage(), { width, depth } = getFurniture(item.model), { money, measures } = format[language]
   return (
-    <li className="relative flex min-h-0 flex-col rounded-2xl border border-border bg-card p-3 text-card-foreground transition-[box-shadow,border-color] hover:border-input hover:shadow-md">
+    <li className="relative flex flex-col rounded-2xl border border-border bg-card p-3 text-card-foreground transition-[box-shadow,border-color] hover:border-input hover:shadow-md">
       <Miniature model={item.model} className="h-miniature shrink-0" />
       <button
         type="button"
         // tutto il riquadro si clicca, ma il nome resta un pulsante solo per chi usa Tab
-        className="mt-2 cursor-pointer text-left font-semibold text-balance line-clamp-2 after:absolute after:inset-0 after:rounded-2xl"
+        className="mt-2 cursor-pointer text-left font-semibold text-balance after:absolute after:inset-0 after:rounded-2xl"
         onClick={(event) => {
           leaveAfterClick(event)
           onOpen()
@@ -134,10 +140,10 @@ interface ItemPageProps {
 /** La pagina di un arredo, prima di comprarlo (SC-75): a che cosa serve, quanto contiene, dove va, quando arriva. */
 function ItemPage({ model, back, onBack }: ItemPageProps) {
   const shop = useShop(), language = useLanguage(), page = usePage<BuildPage>(shop, { page: 'build', of: model }), entry = getFurniture(model)
-  const { money, measures } = format[language], { placing } = useTexts(bars), quote = page?.quote
-  // una cosa che non si vende più: si torna all'elenco
-  if (page === null || (page && !quote)) return <Leave onLeave={onBack} />
-  const inside = contentsOf(entry, language)
+  const { money, measures } = format[language], { placing } = useTexts(bars), quote = page?.quote, inside = contentsOf(entry, language)
+  const buy = (): void => { if (quote) shop.controls.take(model, quote.price) }
+  // Invio preme il pulsante principale (SC-165)
+  useKeys('panel', (event) => enterPresses(event, quote && !quote.can.buy ? { text: '', onClick: buy } : undefined))
   return (
     <div className="flex h-full flex-col p-4">
       <button type="button" onClick={onBack} className="mb-3 flex min-h-9 w-fit cursor-pointer items-center gap-1 rounded-lg pr-3 pl-1 font-semibold text-primary transition-colors hover:bg-accent">
@@ -146,7 +152,7 @@ function ItemPage({ model, back, onBack }: ItemPageProps) {
       <div className="flex min-h-0 flex-1 gap-6">
         <Miniature model={model} className="h-full max-h-96 w-2/5 shrink-0 self-start" />
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <Scroller>
             <h2 className="text-2xl font-semibold text-balance">{nameOf(model)[language]}</h2>
             <p className="mt-0.5 text-muted-foreground">{measures(entry.width, entry.depth)}</p>
             <p className="mt-3 max-w-prose text-lg">{furniture[language][model]}</p>
@@ -155,22 +161,17 @@ function ItemPage({ model, back, onBack }: ItemPageProps) {
               {quote && <Fact icon={MapPin}>{sayReason({ code: 'place.wrongRoom', needs: quote.goes }, language)}</Fact>}
               {quote && <Fact icon={Truck}>{quote.delivery > 0 ? placing.words.arrives(quote) : placing.words.atOnce}</Fact>}
             </ul>
-          </div>
+          </Scroller>
           {quote && (
             <footer className="mt-4 flex shrink-0 items-center justify-end gap-5 border-t border-border pt-4">
               <span className="text-lg font-semibold">{quote.after === null ? money(quote.price) : placing.words.price({ price: quote.price, after: quote.after })}</span>
-              <Buy item={quote} onBuy={() => shop.controls.take(model, quote.price)} />
+              <Buy item={quote} onBuy={buy} />
             </footer>
           )}
         </div>
       </div>
     </div>
   )
-}
-
-function Leave({ onLeave }: { readonly onLeave: () => void }) {
-  onLeave()
-  return null
 }
 
 function Fact({ icon, children }: { readonly icon: typeof Package; readonly children: ReactNode }) {

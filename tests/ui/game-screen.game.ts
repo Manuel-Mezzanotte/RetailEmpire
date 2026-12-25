@@ -3,17 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
+import { close, open, status } from './shop-page'
 import { graphicsCards, startCounting, whatRuns } from './what-runs'
 
-const status = (page: Page) => page.getByTestId('status')
-const open = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Apri il negozio' }).click()
-  await status(page).getByText('aperta', { exact: true }).waitFor()
-}
-const close = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Chiudi il negozio' }).click()
-  await status(page).getByText('chiusa', { exact: true }).waitFor()
-}
 /** Quanti colori diversi ha la tela: una vuota ne ha uno. */
 const colors = (page: Page): Promise<number> => page.locator('canvas').evaluate((canvas) => {
   const small = document.createElement('canvas')

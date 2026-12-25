@@ -25,6 +25,8 @@ export interface Format {
   readonly count: (n: number) => string
   /** Una parte di un tutto, con lo spazio intorno: la pagina «1 / 2», gli XP «1.450 / 2.000». */
   readonly outOf: (part: number, whole: number) => string
+  /** Quanto è pieno un ripiano, dove di posto ce n'è poco: «14/20». */
+  readonly filled: (units: number, holds: number) => string
   /** Le caselle che occupa un arredo, larghezza e profondità: «2 × 1». */
   readonly measures: (width: number, depth: number) => string
   /** L'ora di un istante della partita: «18:00». */
@@ -71,6 +73,7 @@ function formatWith({ thousands, decimals, euros, hour, minute, and, week }: Hab
     income: (cents) => `+${amount(cents, true)}`,
     count: (n) => sign(n) + grouped(size(n)),
     outOf: (part, whole) => `${grouped(part)}${GAP}/${GAP}${grouped(whole)}`,
+    filled: (units, holds) => `${grouped(units)}/${grouped(holds)}`,
     measures: (width, depth) => `${width}${GAP}×${GAP}${depth}`,
     hour: (at) => clock(Math.floor((at % DAY) / MINUTE)),
     clock,

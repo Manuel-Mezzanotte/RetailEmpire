@@ -1,5 +1,6 @@
 'use client'
 
+import { cn } from 'cn'
 import { BrickWall, Hammer, Maximize, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
@@ -22,24 +23,26 @@ import { ShopContext, useControls, usePage, useShop } from './shop'
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). */
 const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
-/** Quanto coprono le due barre, in punti: ciò che si guarda sta nel mezzo di quello che resta (SC-28). */
-const BARS = { top: 44, bottom: 56, left: 0 }
+/** Quanto coprono le due barre, in punti: il negozio mette ciò che si guarda nel mezzo di quello che resta (SC-28). */
+const BARS = { top: 44, right: 0, bottom: 56, left: 0 }
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
 export function ShopView({ shop }: { readonly shop: OpenShop }) {
   const { controls } = shop, now = useControls(shop), { open, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
   useShopKeys(shop, now, bar)
+  useEffect(() => controls.covered(BARS), [controls])
   return (
     <ShopContext value={{ ...shop, bar }}>
       {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70) */}
-      <div inert={tablet} className={`pointer-events-none absolute inset-0 *:pointer-events-auto ${tablet ? 'blur-[3px]' : ''}`}>
+      <div inert={tablet} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
         {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio, sotto la barra */}
         {bar?.paused && <div className="pointer-events-none! absolute inset-x-0 top-bar-top bottom-0 border-2 border-white/80" />}
         {bar && <div className="absolute inset-x-0 top-0"><TopBar bar={bar} onPause={pause} /></div>}
         {bar && <Begin paused={bar.paused} />}
         <ViewButtons wallsUp={now.wallsUp} />
-        <div className="pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center pr-3 pl-52 *:pointer-events-auto min-[1400px]:pr-52">
+        {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
+        <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', open.is === 'placing' && 'pr-3 pl-52 min-[1400px]:pr-52')}>
           {open.is === 'placing' ? <PlacingBar open={open} grid={now.grid} /> : (
             <BottomBar>
               {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
@@ -90,7 +93,7 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
     watcher.observe(place.current)
     return () => {
       watcher.disconnect()
-      controls.covered({ ...BARS, right: 0 })
+      controls.covered(BARS)
     }
   }, [controls])
   return (

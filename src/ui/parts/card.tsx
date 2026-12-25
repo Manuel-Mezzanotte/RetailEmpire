@@ -28,7 +28,7 @@ export function Card({ ref, name, onFind, onClose, children, bottom }: CardProps
       className="flex max-h-full w-card flex-col overflow-hidden rounded-3xl bg-frame p-1.5 pt-0 text-white shadow-2xl [--color-ring:#8fe3b5] transition-[translate,opacity] duration-200 ease-out starting:translate-x-6 starting:opacity-0 motion-reduce:transition-none"
     >
       <header className="flex items-center gap-1 py-1 pl-3">
-        <h2 id={id} className="mr-auto line-clamp-2 py-1 font-semibold text-balance">{name}</h2>
+        <h2 id={id} className="mr-auto py-1 font-semibold text-balance">{name}</h2>
         <IconButton icon={LocateFixed} label={showIt} onClick={onFind} className="shrink-0 hover:bg-white/15" />
         <IconButton icon={X} label={close} onClick={onClose} className="shrink-0 hover:bg-white/15" />
       </header>

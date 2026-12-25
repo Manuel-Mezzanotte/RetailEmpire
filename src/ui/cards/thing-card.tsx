@@ -20,29 +20,32 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   return (
     <Card name={furnitureName(page, language)} onFind={() => controls.flyTo({ furniture: of })} onClose={() => controls.close()}>
       <div className="flex flex-col gap-3">
-        {/* prima di tutto che cosa succede (SC-56) */}
+        {/* prima di tutto che cosa succede (SC-56), poi che cosa c'è dentro, in fondo i numeri (SC-54) */}
         <p className="font-semibold">{sayCard(page.says, language)}</p>
         {page.page === 'furniture' && page.shelves.length > 0 && <Shelves page={page} chosen={shelf} />}
         <p className="text-sm text-muted-foreground">{words.paid({ paid: page.paid })}</p>
       </div>
     </Card>
   )
+}
 
-  function Shelves({ page: { model, shelves }, chosen }: { readonly page: FurniturePage; readonly chosen: number | null }) {
-    const stockroom = getFurniture(model).category === 'stockroom'
-    return (
-      <ol className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card">
-        {shelves.map((card, index) => <Shelf key={index} card={card} name={stockroom ? words.module({ shelf: index + 1 }) : words.shelf({ shelf: index + 1 })} chosen={chosen === index + 1} />)}
-      </ol>
-    )
-  }
-  function Shelf({ card: { product, units, holds, missing }, name, chosen }: { readonly card: ShelfCard; readonly name: string; readonly chosen: boolean }) {
-    return (
-      <li aria-current={chosen || undefined} title={name} className={cn('flex min-h-9 items-center gap-3 px-3 py-1.5', chosen && 'bg-accent')}>
-        <span className={cn('min-w-0 flex-1', !product && 'text-muted-foreground')}>{product ? nameOf(product)[language] : words.noProduct}</span>
-        {product && <span className="font-semibold tabular-nums">{format[language].outOf(units, holds).replaceAll(' ', '')}</span>}
-        {missing && <span title={words.finished} aria-label={words.finished} className="grid size-5 place-items-center rounded-full bg-urgent text-sm font-semibold text-white">!</span>}
-      </li>
-    )
-  }
+/** I ripiani uno sotto l'altro, dal primo; in magazzino si chiamano moduli. */
+function Shelves({ page: { model, shelves }, chosen }: { readonly page: FurniturePage; readonly chosen: number | null }) {
+  const { words } = useTexts(cards).thing, name = getFurniture(model).category === 'stockroom' ? words.module : words.shelf
+  return (
+    <ol className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      {shelves.map((card, index) => <Shelf key={index} card={card} name={name({ shelf: index + 1 })} chosen={chosen === index + 1} />)}
+    </ol>
+  )
+}
+
+function Shelf({ card: { product, units, holds, missing }, name, chosen }: { readonly card: ShelfCard; readonly name: string; readonly chosen: boolean }) {
+  const { words } = useTexts(cards).thing, language = useLanguage()
+  return (
+    <li aria-current={chosen || undefined} title={name} className={cn('flex min-h-9 items-center gap-3 px-3 py-1.5', chosen && 'bg-accent')}>
+      <span className={cn('min-w-0 flex-1', !product && 'text-muted-foreground')}>{product ? nameOf(product)[language] : words.noProduct}</span>
+      {product && <span className="font-semibold tabular-nums">{format[language].filled(units, holds)}</span>}
+      {missing && <span role="img" title={words.finished} aria-label={words.finished} className="grid size-5 shrink-0 place-items-center rounded-full bg-urgent text-sm font-semibold text-white">!</span>}
+    </li>
+  )
 }
