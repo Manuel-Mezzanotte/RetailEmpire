@@ -18,6 +18,8 @@ export interface Trouble {
   readonly lost?: 'request' | 'answer'
   /** Manca la rete: la `fetch` fallisce subito. */
   readonly offline?: true
+  /** Il mini PC è spento: risponde Cloudflare, con un 502 e una pagina HTML al posto del JSON. */
+  readonly down?: true
   /** Il sito dice di no senza guardare la richiesta. */
   readonly refuse?: Exclude<SiteRefusal['code'], 'NEWER_COPY' | 'PLAYING_ELSEWHERE'>
 }
@@ -67,10 +69,10 @@ export function createFakeServer(player: string | null = 'marta'): FakeServer {
     return found?.what ?? {}
   }
   /** Il viaggio va avanti anche se chi aspettava si è stancato: così una richiesta vecchia arriva dopo una nuova. */
-  async function travel(request: Request, body: Bytes, { there, back, lost, refuse }: Trouble): Promise<Response> {
+  async function travel(request: Request, body: Bytes, { there, back, lost, down, refuse }: Trouble): Promise<Response> {
     await pause(there)
     if (lost === 'request') return never()
-    const response = refuse ? no({ code: refuse }) : answer(request, body)
+    const response = down ? cloudflare() : refuse ? no({ code: refuse }) : answer(request, body)
     await pause(back)
     return lost === 'answer' ? never() : response
   }
@@ -98,11 +100,11 @@ export function createFakeServer(player: string | null = 'marta'): FakeServer {
         case 'GET N': return giveGame(Number(digit) as SlotNumber)
         case 'GET N/picture': return givePicture(Number(digit) as SlotNumber, searchParams.get('save'))
         case 'PUT N': return take(Number(digit) as SlotNumber, body)
-        case 'DELETE N': return json(site.erase(Number(digit) as SlotNumber, read(request, body, isErase)))
-        case 'POST /api/saves/copy': return json(site.copy(read(request, body, isCopy)))
-        case 'POST /api/play': return json(site.play(read(request, body, isPlay)))
+        case 'DELETE N': return json(site.erase(Number(digit) as SlotNumber, read(body, isErase)))
+        case 'POST /api/saves/copy': return json(site.copy(read(body, isCopy)))
+        case 'POST /api/play': return json(site.play(read(body, isPlay)))
         case 'DELETE /api/play':
-          site.leave(read(request, body, isLeave).window)
+          site.leave(read(body, isLeave).window)
           return json({})
         default: return no({ code: 'NOT_FOUND' })
       }
@@ -131,11 +133,12 @@ export function createFakeServer(player: string | null = 'marta'): FakeServer {
 }
 
 /** Il corpo JSON di una richiesta, con i campi giusti e nessuno in più. */
-function read<T>(request: Request, body: Bytes, right: (value: unknown) => value is T): T {
+function read<T>(body: Bytes, right: (value: unknown) => value is T): T {
   const value: unknown = JSON.parse(new TextDecoder().decode(body))
-  if (request.headers.get('content-type') !== 'application/json' || !right(value)) throw new SyntaxError('campi sbagliati')
+  if (!right(value)) throw new SyntaxError('campi sbagliati')
   return value
 }
+const cloudflare = (): Response => new Response('<!doctype html><title>502: Bad gateway</title>', { status: 502, headers: { 'content-type': 'text/html' } })
 const never = (): Promise<never> => new Promise(() => {})
 const pause = (time = 0): Promise<void> => (time > 0 ? new Promise((done) => setTimeout(done, time)) : Promise.resolve())
 /** Come la `fetch` vera: chi si stanca di aspettare riceve subito il motivo per cui ha smesso. */

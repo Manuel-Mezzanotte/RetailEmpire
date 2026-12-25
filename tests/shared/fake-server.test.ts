@@ -17,11 +17,9 @@ const envelope = (save: number, header: Header = {}, picture: Uint8Array<ArrayBu
 
 /** Una richiesta come la manda la pagina di Marta. Un corpo che non è una busta parte come JSON. */
 function send(server: FakeServer, line: string, body?: object, init: RequestInit = {}): Promise<Response> {
-  const [method, address] = line.split(' '), isEnvelope = body instanceof Uint8Array
-  return server.fetch(address, {
-    method, headers: { 'x-player': 'marta', ...(body && !isEnvelope ? { 'content-type': 'application/json' } : {}) },
-    ...(body ? { body: isEnvelope ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body) } : {}), ...init,
-  })
+  const [method, address] = line.split(' ')
+  const sent = body && (body instanceof Uint8Array ? (body as Uint8Array<ArrayBuffer>) : JSON.stringify(body))
+  return server.fetch(address, { method, headers: { 'x-player': 'marta' }, body: sent, ...init })
 }
 async function ask(server: FakeServer, line: string, body?: object): Promise<{ status: number; body: unknown }> {
   const answer = await send(server, line, body)
@@ -271,6 +269,12 @@ check('di ogni guasto si dice quali richieste tocca e quante volte, e vince l’
   await assert.rejects(send(server, 'GET /api/saves'), TypeError)
   online()
   assert.equal(await status('GET /api/saves'), 200)
+  // con il mini PC spento risponde Cloudflare, e non è JSON
+  server.trouble({ down: true, times: 1 })
+  const page = await send(server, 'PUT /api/saves/2', envelope(2))
+  assert.deepEqual([page.status, page.headers.get('content-type')], [502, 'text/html'])
+  await assert.rejects(page.json(), SyntaxError)
+  assert.equal(server.site.copyIn(2), null)
   // chi ha già smesso di aspettare non manda niente
   await assert.rejects(send(server, 'PUT /api/saves/2', envelope(2), { signal: AbortSignal.abort() }), { name: 'AbortError' })
   assert.equal(server.site.copyIn(2), null)
@@ -312,8 +316,7 @@ check('rifiuta ciò che rifiuterebbe quello vero', async () => {
   assert.equal(server.site.copyIn(1), null)
   assert.equal(await put(envelope(1, { name: 'a'.repeat(30), summary: { ...VIA_ROMA, balance: -5 } }, sized(40_960, WEBP), sized(3_145_728, GZIP))), 200, 'al limite passa')
 
-  const json = async (line: string, body: string, type = 'application/json') => (await send(server, line, {}, { body, headers: { 'x-player': 'marta', 'content-type': type } })).status
-  assert.equal(await json('POST /api/play', `{"window":"${WINDOW}"}`), 200)
-  for (const body of ['', '[]', 'null', '{"window":"x"}', `{"window":"${WINDOW}","take":false}`, `{"window":"${WINDOW}","extra":1}`]) assert.equal(await json('POST /api/play', body), 400, body)
-  assert.equal(await json('POST /api/play', `{"window":"${WINDOW}"}`, 'text/plain'), 400)
+  const play = async (body: string) => (await send(server, 'POST /api/play', undefined, { body })).status
+  assert.equal(await play(`{"window":"${WINDOW}"}`), 200)
+  for (const body of ['', '[]', 'null', '{"window":"x"}', `{"window":"${WINDOW}","take":false}`, `{"window":"${WINDOW}","extra":1}`]) assert.equal(await play(body), 400, body)
 })
