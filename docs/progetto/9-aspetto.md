@@ -154,7 +154,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Blu | `#225787` | Informazione |
 | Giallo | `#ffd75d` | I punti sviluppo |
 | Testo | `#103536`, secondario `#466569` | Su fondo `#f0f5f1` e schede bianche |
-| Barre | `#0a3434`, opaco all'85% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
+| Barre | `#0a3434`, opaco all'87% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
 
 **AS-139 · 💡 Sulle barre scure i segni sono più chiari.** Urgente e saldo sotto zero `#ffa184`, attenzione `#ffc24d`, informazione `#9fd0ea`. Il giallo dei punti sviluppo fa il contrario: sullo schermo chiaro del tablet è solo il fondo di una scritta scura. *Perché: con i colori di AS-28 lì non si leggerebbero.* `fase 1 · guida 6 e 7`
 
