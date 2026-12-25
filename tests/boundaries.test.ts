@@ -62,9 +62,14 @@ test('il controllo vede gli import comunque siano scritti', () => {
     [`const w = new Worker(new URL("./worker.ts", import.meta.url));`, './worker.ts'],
     [`const f = require("node:fs");`, 'node:fs'],
     [`const testo = "x/*"; import { a } from "dopo-una-stringa"; const altro = "*/";`, 'dopo-una-stringa'],
+    ['const inizio = /[/*]/\nimport { a } from "dopo-un-commento-finto"', 'dopo-un-commento-finto'],
+    ['const accento = /`/\nimport { a } from "dopo-un-accento-finto"', 'dopo-un-accento-finto'],
+    [`type A = import("tipo-in-riga").B`, 'tipo-in-riga'],
+    [`import a = require("import-require")`, 'import-require'],
+    [`declare module "modulo-allargato" {}`, 'modulo-allargato'],
   ]
   for (const [source, expected] of cases) assert.deepEqual(mentionsOf(source).modules, [expected], source)
-  assert.deepEqual(mentionsOf(`// import { nascosto } from "commento";\n/* import "altro"; */`).modules, [])
+  assert.deepEqual(mentionsOf(`// import { nascosto } from "commento";\n/* import "altro"; */\nconst r = /import "espressione"/`).modules, [])
 })
 
 test('il controllo vede le direttive reference e gli import con il nome calcolato', () => {

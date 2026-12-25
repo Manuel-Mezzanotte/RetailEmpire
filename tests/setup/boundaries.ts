@@ -107,31 +107,36 @@ interface Mentions {
   computedImports: number
 }
 
-export function mentionsOf(source: string, fileName = 'file.tsx'): Mentions {
-  const info = ts.preProcessFile(source, true, true)
-  const modules = info.importedFiles.map((file) => file.fileName)
-  const references = [...info.referencedFiles, ...info.typeReferenceDirectives, ...info.libReferenceDirectives].map((reference) => reference.fileName)
-
-  // new URL('./file', import.meta.url) è il modo in cui si nomina il file di un processo separato: conta come un import
+/**
+ * Si legge l'albero del file, non le sue parole: chi legge le parole scambia un'espressione regolare per un commento o per un
+ * testo, e da lì in poi non vede più gli import.
+ */
+export function mentionsOf(source: string, fileName = 'file.ts'): Mentions {
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  const references = [...tree.referencedFiles, ...tree.typeReferenceDirectives, ...tree.libReferenceDirectives].map((reference) => reference.fileName)
+  const modules = new Set<string>()
   let computedImports = 0
-  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const name = (first: ts.Expression | undefined): void => {
-    if (first && ts.isStringLiteralLike(first)) modules.push(first.text)
+  const name = (node: ts.Node | undefined): void => {
+    if (node && ts.isStringLiteralLike(node)) modules.add(node.text)
     else computedImports += 1
   }
   const visit = (node: ts.Node): void => {
-    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL') {
-      const [first, second] = node.arguments ?? []
-      if (first && second?.getText(tree) === 'import.meta.url') name(first)
-    }
-    if (ts.isCallExpression(node)) {
+    if (ts.isImportDeclaration(node)) name(node.moduleSpecifier)
+    else if (ts.isExportDeclaration(node) && node.moduleSpecifier) name(node.moduleSpecifier)
+    else if (ts.isExternalModuleReference(node)) name(node.expression)
+    else if (ts.isImportTypeNode(node)) name(ts.isLiteralTypeNode(node.argument) ? node.argument.literal : undefined)
+    else if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) name(node.name)
+    // new URL('./file', import.meta.url) è il modo in cui si nomina il file di un processo separato: conta come un import
+    else if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL') {
+      if (node.arguments?.[1]?.getText(tree) === 'import.meta.url') name(node.arguments[0])
+    } else if (ts.isCallExpression(node)) {
       const called = node.expression
       if (called.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(called) && called.text === 'require')) name(node.arguments[0])
     }
     ts.forEachChild(node, visit)
   }
   visit(tree)
-  return { modules: [...new Set(modules)], references, computedImports }
+  return { modules: [...modules], references, computedImports }
 }
 
 /** Il file nominato da un import, senza estensione, o il nome di un pacchetto. */
