@@ -24,7 +24,7 @@ import kit  # noqa: E402
 import stock  # noqa: E402
 
 ROOT = drawing.ROOT
-TILT = [(4, 58), (13, 48), (28, 42), (92, 36), (200, 34)]          # distanza → gradi dalla verticale
+TILT = [(4, 52), (13, 48), (28, 42), (92, 36)]          # distanza → gradi dalla verticale
 BRAND = {'main': '#008577', 'second': '#ff9433'}
 MODELS = 'public/models'
 # I colori del negozio il primo giorno (AS-16) e i due di qualche prodotto: nel gioco il secondo lo calcola la vista (modelli.md, 7).
