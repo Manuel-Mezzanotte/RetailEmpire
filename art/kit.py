@@ -32,9 +32,7 @@ def paint_names():
 
 
 def paint_start(name):
-    """Il colore da cui parte una zona verniciabile: quello dello stile, se ne dice uno, altrimenti quello comune."""
-    if name in style.colors.paint:
-        return style.colors.paint[name]
+    """Il colore da cui parte una zona verniciabile."""
     for entry in paint_names().values():
         if entry['name'] == name:
             return entry['start']
@@ -78,7 +76,7 @@ class Model:
     # ------------------------------------------------------------ zone, parti mobili, punti
     def define_zone(self, name, start=None, paint=False, rough=0.6, metal=0.0, glow=0.0):
         """Una zona di colore. Quelle verniciabili partono dal colore comune, se non se ne scrive un altro."""
-        start = style.colors.paint.get(name, start) or paint_start(name)
+        start = start or paint_start(name)
         self.zones.append(name)
         info = {'name': name, 'start': start}
         if paint:

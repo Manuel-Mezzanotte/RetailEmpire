@@ -1,6 +1,6 @@
 """Costruisce i modelli: legge il catalogo, chiama la famiglia giusta, scrive i .glb e index.json.
 
-Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--style b] [--blend]
+Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--blend]
 
 «Che cosa» è una cartella (furniture) o una famiglia (door_cooler); «quale» è il nome di un modello (017).
 Senza niente rifà tutto. Lo stesso programma dà sempre lo stesso file, byte per byte (M20).
@@ -22,21 +22,15 @@ PHASE = 1                   # la fase in corso: gli arredi delle fasi dopo non s
 
 def options(argv):
     argv = argv[argv.index('--') + 1:] if '--' in argv else []
-    style = argv[argv.index('--style') + 1] if '--style' in argv else None
-    words = [a for i, a in enumerate(argv) if not a.startswith('--') and argv[i - 1] != '--style' or (i == 0 and not a.startswith('--'))]
-    return (words + [None, None])[:2], style, '--blend' in argv
+    return ([a for a in argv if not a.startswith('--')] + [None, None])[:2], '--blend' in argv
 
 
-(WHAT, WHICH), STYLE, BLEND = options(sys.argv)
-if STYLE:                   # arredi e colori di una delle due strade fra cui sceglie Manuel; le persone restano quelle di style.py
-    import style
-    other = importlib.import_module('styles.' + STYLE)
-    style.fixtures, style.colors = other.fixtures, other.colors
+(WHAT, WHICH), BLEND = options(sys.argv)
 
 import bpy  # noqa: E402
 import kit  # noqa: E402
 
-OUT = os.path.join(ROOT, 'public/models', f'style-{STYLE}' if STYLE else '')
+OUT = os.path.join(ROOT, 'public/models')
 
 
 # ---------------------------------------------------------------- il catalogo
@@ -107,8 +101,7 @@ def jobs():
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
     out.append(Job('', 'building', 'building', building))
-    if not STYLE:
-        out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
+    out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
         out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
     return [job for job in out if job.wanted()]
@@ -197,13 +190,6 @@ def write_index(done, whole):
         f.write(f'{{\n  "blender": "{BLENDER}",\n  "files": {body(files)},\n  "products": {body(dict(sorted(old["products"].items())))}\n}}\n')
 
 
-def write_style():
-    """I colori che non stanno in un modello: quelli del negozio e i due di ogni prodotto (modelli.md, 11)."""
-    with open(os.path.join(OUT, 'style.json'), 'w', encoding='utf-8') as f:
-        json.dump({'shop': style.colors.shop, 'goods': style.colors.goods}, f, indent=2)
-        f.write('\n')
-
-
 def main():
     if bpy.app.version_string.split()[0] != BLENDER:
         sys.exit(f'Serve Blender {BLENDER}, questo è {bpy.app.version_string}: i file verrebbero diversi')
@@ -228,8 +214,6 @@ def main():
             done[key] = entry
     if done:
         write_index(done, WHAT is None)
-    if STYLE:
-        write_style()
 
 
 main()

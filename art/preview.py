@@ -3,7 +3,7 @@
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
 La scena è un JSON: `things` (file, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high), `people` (file, at, turn,
-clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `style` (lo style.json di una strada), `floor`, `brand`.
+clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `floor`, `brand`.
 `stock` dice il prodotto di ogni ripiano e quanti pezzi: {"1": ["spaghetti", 26]}. `load` è il prodotto del collo portato in mano.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
 """
@@ -26,6 +26,11 @@ import stock  # noqa: E402
 ROOT = drawing.ROOT
 TILT = [(4, 58), (13, 48), (28, 42), (92, 36), (200, 34)]          # distanza → gradi dalla verticale
 BRAND = {'main': '#008577', 'second': '#ff9433'}
+MODELS = 'public/models'
+# I colori del negozio il primo giorno (AS-16) e i due di qualche prodotto: nel gioco il secondo lo calcola la vista (modelli.md, 7).
+SHOP = {'wall': '#fff5e0', 'outside': '#f4f5f2', 'band': 'main', 'trim': 'second', 'frame': '#fbfaf6', 'floor': '#cbd3d3', 'joint': '#b7c1c2'}
+GOODS = {'spaghetti': {'main': '#1f58b5', 'second': '#f5c518'}, 'fresh-milk': {'main': '#1f58b5', 'second': '#bfe3f2'},
+         'yogurt': {'main': '#f08bb0', 'second': '#cf2e2b'}}
 
 
 def linear(color):
@@ -175,9 +180,8 @@ def place(thing, brand):
     root.rotation_mode = 'XYZ'
     root.rotation_euler = (0, 0, math.radians(thing.get('turn', 0)))
     root.scale = [thing.get('scale', 1)] * 3
-    folder = os.path.dirname(os.path.dirname(thing['file']))
     for shelf, (name, units) in thing.get('stock', {}).items():
-        fill(root, shelf, stock.Product(name), units, folder)
+        fill(root, shelf, stock.Product(name), units)
     return root
 
 
@@ -238,15 +242,13 @@ def pack(file, name, colors, k=(1, 1, 1), lod='near'):
     return bpy.data.meshes[key]
 
 
-def fill(root, shelf, item, units, folder):
-    goods = SCENE['goods'][item.name]
+def fill(root, shelf, item, units):
     boards = [(*o.location, *o['size']) for o in root.children if o.name.split('.')[0].startswith(f'board_{shelf}_')]
     code = root.name.split('.')[0]
     capacity = int(float(stock.FURNITURE[code]['spazio']) / item.space + 1e-6)
-    file = f'{folder}/shapes/{item.shape}.glb'
     k = [a / b for a, b in zip(item.size, item.own)]
-    me = pack(file, item.name, goods, k)
-    with open(os.path.join(ROOT, folder, 'index.json'), encoding='utf-8') as f:
+    me = pack(f'{MODELS}/shapes/{item.shape}.glb', item.name, GOODS[item.name], k)
+    with open(os.path.join(ROOT, MODELS, 'index.json'), encoding='utf-8') as f:
         stacks = json.load(f)['files'][f'shapes/{item.shape}'].get('stacks', False)
     spots, scale = stock.shelve(boards, item.size, stacks, capacity)
     shown = len(spots) if units is None else 0 if units <= 0 else min(len(spots), max(1, math.ceil(units * len(spots) / capacity)) if capacity > len(spots) else units)
@@ -260,17 +262,16 @@ def fill(root, shelf, item, units, folder):
 
 # ---------------------------------------------------------------- i muri, tagliati come nel gioco
 CUT = (0.045, 0.075, 0.08)
-SCENE = {'goods': {}, 'shop': {}}
 
 
-def wall(piece, folder, brand):
+def wall(piece, brand):
     """Un pezzo di muro di building.glb. `high`: a che altezza è tagliato; il bordo del taglio è scuro (negozio-3d.md, 5.1)."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, folder, 'building.glb'))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, MODELS, 'building.glb'))
     new = [o for o in bpy.data.objects if o not in before]
     root = next(o for o in new if o.parent is None)
-    zones, shop, high = [dict(z) for z in root['zones']], SCENE['shop'], piece.get('high', 3.2)
-    colors = {z['name']: shop.get(z['start'], z['start']) for z in zones}
+    zones, high = [dict(z) for z in root['zones']], piece.get('high', 3.2)
+    colors = {z['name']: SHOP.get(z['start'], z['start']) for z in zones}
     for o in new:
         if o.type != 'MESH':
             continue
@@ -335,8 +336,8 @@ def person(who, brand):
     for a in set(bpy.data.actions) - acts:
         bpy.data.actions.remove(a)
     if who.get('load'):                                             # il collo, posato sulle mani
-        item, folder = stock.Product(who['load']), who['folder']
-        ob = bpy.data.objects.new('load', pack(f'{folder}/shapes/{item.box}.glb', item.name, SCENE['goods'][item.name]))
+        item = stock.Product(who['load'])
+        ob = bpy.data.objects.new('load', pack(f'{MODELS}/shapes/{item.box}.glb', item.name, GOODS[item.name]))
         bpy.context.scene.collection.objects.link(ob)
         ob.parent, ob.location = root, carried
     root.location = (*who.get('at', (0, 0)), 0)
@@ -377,8 +378,8 @@ def stage(scene):
     sun.data.angle = math.radians(1.5)
     sun.rotation_euler = Vector((-18, -24, 42)).to_track_quat('Z', 'Y').to_euler()
     sc.collection.objects.link(sun)
-    if scene.get('floor', '#cbd3d3'):
-        tile, dark = scene.get('floor', '#cbd3d3'), scene.get('joint', '#bcc5c5')
+    if scene['floor']:
+        tile, dark = scene['floor'], scene['joint']
         plain('floor', [(-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0)], [(0, 1, 2, 3)], tile)
         if scene.get('grid', True):
             verts, faces = [], []
@@ -418,15 +419,10 @@ def main():
         scene = json.load(f)
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    if 'style' in scene:                                            # i colori di una delle due strade
-        with open(os.path.join(ROOT, scene['style']), encoding='utf-8') as f:
-            SCENE.update(json.load(f))
-        shop = SCENE['shop']
-        scene = {'floor': shop['floor'], 'joint': shop['joint'], 'brand': {k: shop[k] for k in ('main', 'second')}} | scene
-    stage(scene)
+    stage({'floor': SHOP['floor'], 'joint': SHOP['joint']} | scene)
     brand = BRAND | scene.get('brand', {})
     for piece in scene.get('walls', []):
-        wall(piece, os.path.dirname(scene['style']), brand)
+        wall(piece, brand)
     for thing in scene.get('things', []):
         place(thing, brand)
     for who in scene.get('people', []):

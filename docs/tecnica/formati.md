@@ -636,6 +636,7 @@ export interface Motion {
   readonly seconds: number; readonly phase: Phase
   readonly times: 'loop' | 'many' | 'once'                                 // di continuo, più volte, una sola
   readonly touch?: number; readonly canStopAt?: number                     // quando la mano tocca; da dove si può interrompere
+  readonly height?: number                                                 // a che altezza da terra si ferma il palmo, in metri
   readonly footDown?: readonly [number, number]; readonly stride?: number  // chi cammina: quando un piede è a terra; i metri di un ciclo
   readonly repeat?: readonly [number, number]                              // dietro un'anta: la parte che si ripete
   readonly door?: readonly [number, number, number, number]                // l'anta comincia ad aprirsi, è aperta, comincia a chiudersi, è chiusa
@@ -674,9 +675,9 @@ export type Tall = (person: PersonLook, member?: number) => PerMille       // l'
 ```
 
 ```json
-{ "take_mid":      { "seconds": 1.4, "times": "many", "touch": 0.45, "canStopAt": 0.8, "phase": 1 },
+{ "take_mid":      { "seconds": 1.4, "times": "many", "touch": 0.45, "canStopAt": 0.8, "height": 0.95, "phase": 1 },
   "walk":          { "seconds": 0.6, "times": "loop", "footDown": [0.08, 0.30], "stride": 1.5, "phase": 1 },
-  "door_left_mid": { "seconds": 2.2, "times": "many", "touch": 0.45, "canStopAt": 0.74, "repeat": [0.24, 0.78], "door": [0.08, 0.26, 0.76, 0.93], "phase": 1 } }
+  "door_left_mid": { "seconds": 2.2, "times": "many", "touch": 0.45, "canStopAt": 0.74, "height": 0.95, "repeat": [0.24, 0.78], "door": [0.08, 0.26, 0.76, 0.93], "phase": 1 } }
 ```
 
 **`paint-names.json` nasce nelle basi**, con tutti i nomi che ci sono nei CSV; poi lo tengono i Modelli. Una voce: `"bordi": { "name": "edges", "start": "main" }`. Un modello può partire da un altro colore, come il grigio degli arredi del retro (AS-19): nel gioco vale quello scritto nel modello.

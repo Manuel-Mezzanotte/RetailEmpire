@@ -2,7 +2,6 @@
 //   npm run models:check                         controlla quelli che ci sono
 //   npm run models:check -- --phase 1            in più, elenca quelli che mancano ancora in quella fase
 //   npm run models:check -- --phase 1 --all      e si ferma se ne manca uno
-//   npm run models:check -- --style b            guarda uno dei tre stili di prova, in public/models/style-b/
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -14,9 +13,8 @@ import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, furnitur
 
 const asked = process.argv.slice(2)
 const after = (word: string) => (asked.includes(word) ? asked[asked.indexOf(word) + 1] : undefined)
-const style = after('--style')
 const phase = Number(after('--phase') ?? 0)
-const folder = path.join(ROOT, 'public/models', style ? `style-${style}` : '')
+const folder = path.join(ROOT, 'public/models')
 
 const furniture = new Map(table('arredi').map((row) => [row.codice, row]))
 const shapes = new Map(table('forme').map((row) => [row.id, row]))
@@ -82,7 +80,7 @@ function checkIndex(index: ModelIndex, key: string, model: Model, file: Buffer):
 }
 
 const files = existsSync(folder)
-  ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.glb') && (style !== undefined || !name.startsWith('style-'))).map((name) => name.slice(0, -4).split(path.sep).join('/')).sort()
+  ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.glb') && !name.startsWith('style-')).map((name) => name.slice(0, -4).split(path.sep).join('/')).sort()
   : []
 const index = existsSync(path.join(folder, 'index.json')) ? (JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) as ModelIndex) : { blender: '', files: {}, products: {} }
 

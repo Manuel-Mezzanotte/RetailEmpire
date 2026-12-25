@@ -3,5 +3,5 @@
   "walk": { "seconds": 0.6, "phase": 1, "times": "loop", "footDown": [0.08, 0.3], "stride": 1.5 },
   "carry": { "seconds": 0.6, "phase": 1, "times": "loop", "footDown": [0.08, 0.3], "stride": 1.5 },
   "carry_idle": { "seconds": 3.2, "phase": 1, "times": "loop" },
-  "door_left_mid": { "seconds": 2.2, "phase": 1, "times": "many", "touch": 0.45, "canStopAt": 0.74, "repeat": [0.24, 0.78], "door": [0.08, 0.26, 0.76, 0.93] }
+  "door_left_mid": { "seconds": 2.2, "phase": 1, "times": "many", "touch": 0.45, "canStopAt": 0.74, "height": 0.95, "repeat": [0.24, 0.78], "door": [0.08, 0.26, 0.76, 0.93] }
 }

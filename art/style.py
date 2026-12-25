@@ -1,9 +1,35 @@
 """Lo stile dei modelli: solo numeri, in metri (docs/tecnica/modelli.md, 8.1 e 11).
 
-Le persone sono quelle che Manuel ha scelto il 25 dicembre 2026: strada B, Giocattolo (decisione 61, AS-12).
-Arredi e colori non sono ancora scelti: `npm run models -- --style b` mette al posto di questi uno dei due di `styles/`.
+L'ha scelto Manuel il 25 dicembre 2026 (AS-12): arredi ed edificio «Morbida», persone «Giocattolo» (decisioni 61 e 62).
+Le due tabelle restano separate, così si ritocca una parte senza spostare l'altra (AS-13). Le misure non cambiano più (AS-14).
 """
-from styles.a import colors, fixtures  # noqa: F401
+
+
+class fixtures:
+    """Arredi, confezioni, edificio."""
+    bevel = 0.011       # smusso dei pezzi grandi: scocca, assi, zoccoli
+    soft = 0.006        # smusso dei pezzi piccoli: telai, bordi, maniglie
+    rounds = 1          # in quanti pezzi si divide lo smusso
+    corner = 0.030      # raggio degli angoli di una scocca, vista dall'alto
+    post = 0.045        # montanti e profili
+    board = 0.030       # spessore di un'asse
+    thin = 0.022        # spessore di un'asse dentro un frigo
+    lip = 0.055         # altezza del bordo davanti a un'asse
+    plinth = 0.120      # altezza dello zoccolo
+    crown = 0.150       # altezza della fascia in cima a uno scaffale
+    wall = 0.050        # fianchi di un frigo
+    frame = 0.052       # telaio di un'anta
+    leaf = 0.040        # spessore di un'anta
+    grip = 0.014        # raggio di una maniglia
+    pack = 0.004        # smusso di una confezione piatta
+    carton = 0.010      # smusso di un collo di cartone
+    tape = 0.050        # quanto è largo il nastro di un collo
+    # le forme tonde: (raggio, quota), in parti della mezza larghezza e dell'altezza
+    bottle = {'base': [(0.90, 0), (1.0, 0.020)], 'label': (0.10, 0.62), 'neck': [(0.90, 0.71), (0.62, 0.80), (0.42, 0.87)],
+              'cap': [(0.49, 0.866), (0.49, 0.980), (0.42, 1.0)]}
+    cup = {'foot': 0.66, 'label': ((0.73, 0.12), (0.91, 0.76)), 'lid': [(1.0, 0.845), (1.0, 0.945), (0.93, 1.0)]}
+    # l'edificio: quanto è alta ogni striscia, quanto sporge, quanto è tondo lo spigolo
+    skirting, band, trim, trim_at = (0.075, 0.014, 0.005), (0.60, 0.008, 0.004), (0.055, 0.012, 0.005), 2.92
 
 
 class people:
@@ -57,4 +83,4 @@ class people:
     load, grasp = (-0.390, 0.690), (0.130, 0.020)
     lunge, reach, rest, pull = 0.33, 0.30, 0.800, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
     near, aside, away = (-0.28, -0.10), (-0.46, 0.35), 0.165      # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca), quando
-    gait = dict(stance=0.30, lift=0.120, toe=40, heel=0.070, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)
+    gait = dict(stance=0.30, lift=0.120, push=20, trail=24, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)

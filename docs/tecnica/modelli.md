@@ -50,7 +50,7 @@ art/                      ci scrive solo l'officina Modelli
   vehicles.py             il camion (fase 1); quattro automobili, moto e biciclette (fase 2)
   logo.py                 il logo del gioco, in tre proposte (da AS-130 a AS-134)
   build.py                legge il catalogo, chiama la famiglia giusta, esporta
-  preview.py  drawing.py  le immagini di prova: mettono in scena i .glb e ci disegnano visi ed etichette
+  preview.py  drawing.py  stock.py    le immagini di prova: mettono in scena i .glb, con merce, visi ed etichette, come fa il gioco
 src/shared/               di questi elenchi scriviamo le voci; i campi si cambiano solo con il direttore
   symbols/                tracciati SVG di simboli, pittogrammi, visi e macchie
   motions.json            i movimenti (8.6)
@@ -188,7 +188,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 
 *Perché M11:* i coperchi che si alzano sono difficili da vedere dall'alto e coprono la merce. I freezer hanno quindi coperchi scorrevoli. 💡 Ante che girano e ante che scorrono sono provate tutte e due. ✅
 
-*Perché M12:* è lo spazio che la mano raggiunge. Il palmo arriva da 0,36 a 1,59 m di altezza e a circa 70 cm davanti alla persona. ✅ Se un arredo è più alto, sopra 1,50 m ci sono insegna o struttura, non merce. Fanno eccezione gli scaffali del magazzino: lì la persona usa la presa alta e il collo compare al suo posto. 💡
+*Perché M12:* è lo spazio che la mano raggiunge. Il palmo arriva da 0,36 a 1,45 m di altezza e a circa 70 cm davanti alla persona; più su, il pezzo fa da solo gli ultimi centimetri (8.5). Se un arredo è più alto, sopra 1,50 m ci sono insegna o struttura, non merce. Fanno eccezione gli scaffali del magazzino: sopra 1,10 m il collo compare al suo posto. 💡
 
 *Perché M13:* la `luce` del catalogo decide quali prodotti entrano in un arredo, e il modello deve mantenerla. Il primo conto di prova partiva sempre da «almeno un pezzo» e nascondeva 22 prodotti più alti dello spazio fra due assi. Ora il catalogo li tiene fuori. ✅
 
@@ -238,7 +238,7 @@ Ciò che è a parete nel catalogo ha profondità zero: si conta come se fosse un
 | `take_1` | Il posto di un cliente | `boards`: i ripiani che raggiunge |
 | `staff_1` | Il posto di chi rifornisce | `boards` |
 | `stand_1`, `seat_1` | Una postazione di lavoro, o il punto in cui si ferma chi entra in bagno; un posto a sedere | Verso in cui si guarda |
-| `pay_1` | Il lettore delle carte di una cassa. Sta dove arriva la mano di `pay` ✅: a 1,05 m da terra, 56 cm davanti al posto del cliente, 12 cm alla sua destra | – |
+| `pay_1` | Il lettore delle carte di una cassa. Sta dove arriva la mano di `pay`: a 0,88 m da terra, 56 cm davanti al posto del cliente, 12 cm alla sua destra 💡 | – |
 | `pivot_1` | Il perno della prima parte mobile | `kind` (`turn`, `slide` o `rise`), `amount` (gradi o metri), `boards` che chiude |
 | `top_1` | Un piano su cui si può appoggiare un arredo con posa «sopra» | `size` |
 | `lamp_1` | Il punto da cui parte la luce | – |
@@ -420,7 +420,18 @@ Uno scheletro solo per tutti, 17 ossa: bacino, schiena, petto, testa; braccio, a
 | Ginocchio | 0,30 m |
 | Dalla spalla al palmo, a braccio teso | 0,39 m |
 
-Quando il direttore le ferma, queste altezze **si congelano** (AS-14): ci si appoggiano tutti i movimenti, il carrello e le casse. Prima si decide che cosa fare con ciò che è a misura di una persona vera: manico del carrello e bordo della cassa, a 0,95 m, e i ripiani alti.
+**Queste altezze sono ferme dal 25 dicembre 2026** (AS-14): ci si appoggiano tutti i movimenti. Con braccia e gambe così corte non vanno bene le misure delle cose vere. Ciò che le persone toccano si fa quindi a misura loro: 💡
+
+| Che cosa | Misura | Perché |
+|---|---|---|
+| Bordo della cassa, e ogni piano a cui si lavora in piedi | 0,75 m da terra | È il gomito. A 0,95 della cassiera si vedrebbe solo la testa |
+| Lettore delle carte | 0,88 m | Poco sotto la spalla |
+| Manico dei carrelli: quello dei clienti, 130, 131 e 132 | 0,75 m | Come sopra |
+| Sedute | 0,32 m | Il ginocchio è a 0,30 |
+| Busta della spesa | 30 cm più i manici | La mano pende a 0,54 m: più lunga toccherebbe terra |
+| Cappelli | larghi al massimo 55 cm | La testa con i capelli è larga 51. Due persone che si incrociano si scansano di 28 cm a testa, e fra le teste ne restano 5 |
+
+Le assi non si abbassano: con la `luce` del catalogo i cinque piani di un frigo arrivano almeno a 1,46 m, e oggi a 1,50. Lì cambia il gesto (8.5).
 
 ### 8.2 I pezzi
 
@@ -448,17 +459,17 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 
 **Il proprietario** è una donna o un uomo, con un aspetto fisso (PA-23, AS-88): due combinazioni dello stesso guardaroba, che i clienti non usano. 💡
 
-**I bambini** (fase 2, AS-86) sono fatti con gli stessi pezzi, più due numeri: tutto il corpo a 0,67, la testa 1,35 volte più grande. ✅ Senza il secondo sembrano adulti visti da lontano. Per stare al passo dei genitori usano la corsa: camminando farebbero più di quattro passi al secondo. 💡 ❓
+**I bambini** (fase 2, AS-86) sono fatti con gli stessi pezzi, più due numeri: tutto il corpo a 0,67, la testa 1,35 volte più grande. ✅ Senza il secondo sembrano adulti visti da lontano. Per stare al passo dei genitori usano la corsa: camminando farebbero più di quattro passi al secondo. 💡 ❓ **Domanda aperta per la fase 2:** quei due numeri li avevamo provati con una persona dalle proporzioni vere. In quella di oggi la testa è già un terzo dell'altezza: 1,35 volte più grande sarebbe quasi mezzo bambino.
 
 **I clienti anziani** (fase 2, AS-84) hanno la testa 4 cm più avanti e un cardigan con il dorso tondo. La schiena sembra curva, ma le braccia restano dove sono e la mano arriva ai ripiani. 💡 ❓
 
 **Ciò che si aggiunge.** Zaino, borse, macchina fotografica e cuffie distinguono i profili (AS-84, fase 2). La giacca d'inverno prende il posto della maglia (AS-75, fase 4). I segni delle feste sono in AS-77 (fase 4).
 
-**Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno; dopo la cassa nel carrello ci sono le buste, una, due o tre 💡; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli, e chi li spinge usa lo stesso movimento.
+**Ciò che si porta** è un pezzo anche lui. Nella fase 1 la busta con il simbolo del negozio (AS-90) e la chiave per montare; dalla 2 cestino e carrello, dove la spesa è un mucchio di confezioni in tre altezze: poche, metà, pieno; dopo la cassa nel carrello ci sono le buste, una, due o tre 💡; dalla 3 scopa e mocio con secchio; dalla 5 la tavoletta (AS-94). Prodotti, colli e scatole degli ingombranti non sono pezzi nuovi: sono gli stessi dei ripiani e dello scarico ([negozio-3d.md](negozio-3d.md), 4.2). Il carrello di rifornimento (130), il transpallet (131) e il carrello per ingombranti (132) sono invece arredi del catalogo: hanno il manico alla stessa altezza degli altri carrelli (8.1), e chi li spinge usa lo stesso movimento.
 
-**La busta si deve riconoscere dalla distanza normale.** Chi ha pagato ce l'ha, un ladro no, e nient'altro li distingue (AS-90, AS-95). È di carta, larga 32 cm, profonda 17 e alta 36 più i manici. Sui due lati larghi ha il simbolo del negozio in un disco del colore principale: è un disegno a parte, perché la busta di una spesa abbandonata (CL-101) è la stessa, senza. Sta nella mano sinistra, con il lato largo lungo la gamba. 💡
+**La busta si deve riconoscere dalla distanza normale.** Chi ha pagato ce l'ha, un ladro no, e nient'altro li distingue (AS-90, AS-95). È di carta, larga 32 cm, profonda 17 e alta 30 più i manici. Sui due lati larghi ha il simbolo del negozio in un disco del colore principale: è un disegno a parte, perché la busta di una spesa abbandonata (CL-101) è la stessa, senza. Sta nella mano sinistra, con il lato largo lungo la gamba. 💡
 
-- **Quanto si vede** ✅. A 28 metri, in Full HD, la busta occupa da 320 a 650 punti dello schermo. Un pezzo in mano ne occupa da 25 a 110, due da 140 a 240, un cestino pieno da 560 a 1.000.
+- **Quanto si vede** ✅. A 28 metri, in Full HD, la busta occupa da 320 a 650 punti dello schermo: l'ho misurata alta 36 cm, a 30 sono un sesto in meno. Un pezzo in mano ne occupa da 25 a 110, due da 140 a 240, un cestino pieno da 560 a 1.000.
 - **In immagini ferme** ✅. Ne ho guardate 16, con 12-16 persone, senza sapere chi fosse il ladro. In dieci si vedeva, e l'ho trovato sempre; nelle cinque senza ladro non ho accusato nessuno; nell'ultima era già fuori dall'immagine.
 - **In movimento** ❓, fase 3 (AS-E15).
 - **Le borse dei profili** (AS-84) stanno a tracolla o a spalla, mai in mano, e non sono color carta. *Perché:* le mani servono per la spesa, e da lontano un ladro sembrerebbe avere la busta. 💡
@@ -555,12 +566,13 @@ Le righe senza ✅ sono proposte 💡 da costruire nella fase indicata. In tutto
 
 - **Girarsi non è un movimento a parte:** il corpo gira da solo verso dove va. Se la persona è ferma, o si sposta meno di un passo, muove i piedi con `shuffle`: così non scivola. ✅
 - **Prendere e posare sono lo stesso movimento.** Cambia solo chi ha l'oggetto prima e dopo il contatto. I `lift_…` cominciano e finiscono con le mani davanti, come in `carry`: così valgono in tutti e due i versi. ✅
-- **La mano arriva a qualunque altezza.** I tre `take_…` e i `door_…` si fermano a 0,36, 0,95 e 1,59 m; i `lift_…` a 0,29, 0,94 e 1,50. Il gioco mescola i due vicini e il palmo finisce esattamente dove sta il pezzo. ✅
-- **Il mezzo passo fa parte del movimento.** Il cliente sta al centro della casella davanti all'arredo; per arrivare al pezzo gli mancano circa 28 cm. Li fa con un affondo, e i piedi non scivolano. ✅
+- **La mano si ferma dove sta il pezzo.** I tre `take_…` e i `door_…` portano il palmo a 0,36, 0,95 e 1,45 m; i `lift_…` a 0,29, 0,70 e 1,10; `pay` a 0,88. Il gioco mescola i due vicini. L'altezza di ognuno è in `motions.json`, nel campo `height`. 💡
+- **I ripiani alti.** Una bottiglia sull'asse più alta di un frigo ha il centro a 1,63 m, e questa persona con i piedi a terra arriva a 1,23. Nella presa alta va in punta di piedi, alza la spalla e allunga il braccio di un quarto, solo in quel gesto: così arriva a 1,45. Gli ultimi centimetri li fa il pezzo, che salta nella mano. Niente saltello: chi rifornisce ne farebbe venti di fila. 💡 ❓
+- **Il mezzo passo fa parte del movimento.** Il cliente sta al centro della casella davanti all'arredo; per arrivare al pezzo gli mancano 33 cm. Li fa con un affondo, e i piedi non scivolano. ✅
 - **La mano che non prende va indietro**, di circa 30 gradi, in tutti i `take_…` e i `door_…`: può avere già un pezzo ([negozio-3d.md](negozio-3d.md), 4.2). ✅ Con la mano ferma lungo il fianco, un pezzo lungo 30 cm entrava di 4 cm nell'anta che si apre, e finiva 7 cm oltre il filo dello scaffale e 14 oltre quello del frigo. Così resta ad almeno 4 cm dall'anta e 20 dal filo. Dietro un'anta con la cerniera a destra, dopo la presa va indietro anche la destra, finché l'anta non si è chiusa. ✅
-- **Davanti a un'anta che gira serve un passo indietro.** Al centro della casella si sta dentro il giro dell'anta, che attraverserebbe il corpo. Il movimento fa quindi 34 cm indietro e 20 verso la maniglia, aspetta, prende, torna indietro e lascia chiudere. L'anta si apre fra 0,08 e 0,26 del gesto e si chiude fra 0,76 e 0,93. ✅ Resta un centimetro e mezzo d'aria, anche con la persona più robusta. Davanti a un'anta che scorre si usa il gesto normale.
+- **Davanti a un'anta che gira serve un passo indietro.** Al centro della casella si sta dentro il giro dell'anta, che attraverserebbe il corpo. Il movimento fa quindi 35 cm indietro e 46 di lato, verso la maniglia, aspetta, prende, torna indietro e lascia chiudere. L'anta si apre fra 0,08 e 0,26 del gesto e si chiude fra 0,76 e 0,93, partendo e arrivando piano: a un istante `k` fra 0 e 1 è aperta di `3k² − 2k³`. ✅ Fra la testa e l'anta restano due centimetri d'aria. Davanti a un'anta che scorre si usa il gesto normale.
 - **Camminare:** un ciclo sono due passi e un metro e mezzo di strada, per una persona di 1,70 m. Al passo del proprietario, 2,5 metri al secondo, fa 3,3 passi al secondo. È un passo svelto, con un breve istante in cui nessun piede tocca terra. ✅ I clienti vanno più piano o più forte secondo il profilo (CL-05), con lo stesso movimento.
-- **Il piede a terra va indietro a velocità costante.** Così sul dritto non scivola, a qualunque velocità: lo scarto è sotto i 3 mm. ✅ Nelle curve lo tiene fermo il gioco ([negozio-3d.md](negozio-3d.md), 7.3). Vale anche per la corsa.
+- **Il piede a terra va indietro a velocità costante**, e quando si inclina gira sulla punta o sul tallone. Così sul dritto non scivola, a qualunque velocità: lo scarto è mezzo millimetro. E la suola non entra mai nel pavimento. ✅ Nelle curve lo tiene fermo il gioco ([negozio-3d.md](negozio-3d.md), 7.3). Vale anche per la corsa.
 - **La corsa è una sola**, `run`: due metri e mezzo a ciclo. ✅ Nella fase 2 la usano i bambini, per stare al passo (8.2). Dalla 3 anche il proprietario e la guardia, quando inseguono un ladro (SQ-141, SQ-144): a 5 metri al secondo fanno quattro passi al secondo.
 - **Un ladro non ha gesti suoi** (SQ-182, AS-95): prende, porta e cammina come gli altri clienti. Lo tradisce solo la busta che non ha (8.2).
 - **Il montacarichi (135, fase 4) porta colli, non persone** (SV-104). Il magazziniere ci spinge sopra il transpallet con il suo bancale e preme il pulsante con `press`. La porta scorre, la piattaforma sale e sparisce nel soffitto; al piano di sopra spunta dal pavimento, e il collega prende i colli con `lift_…`. Se di sopra non c'è nessuno (SV-105), il magazziniere sale dalle scale e li prende lui. 💡 ❓
@@ -605,8 +617,9 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 - **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,7 volte: si guarda nella fase 3. ❓
 - **Se una regola cambia durata**, una prova in `tests/world/` rifà questi conti, con il ritmo più lento e il più veloce, e si ferma quando un gesto esce dalla misura.
 
-Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/motions.json` ([formati.md](formati.md), 10), che leggono sia il Negozio 3D sia `clips.py`. Le regole non la usano: per loro esistono solo le azioni. **Le voci le scriviamo noi; cambiare i campi passa dal direttore.** Tre campi li hanno solo alcuni movimenti:
+Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/motions.json` ([formati.md](formati.md), 10), che leggono sia il Negozio 3D sia `clips.py`. Le regole non la usano: per loro esistono solo le azioni. **Le voci le scriviamo noi; cambiare i campi passa dal direttore.** Quattro campi li hanno solo alcuni movimenti:
 
+- `height`, a che altezza da terra si ferma il palmo, in metri, per chi tocca qualcosa;
 - `stride`, i metri di un ciclo, per chi cammina, corre, porta o spinge;
 - `repeat`, la parte che si ripete;
 - `door`, i quattro istanti dell'anta: 0,08, 0,26, 0,76 e 0,93.
@@ -691,48 +704,22 @@ Prima di fare una serie si provano insieme una bottiglia, una scatola e un vaset
 
 ---
 
-## 11. La sosta sullo stile
+## 11. Lo stile scelto
 
-Dopo le basi, e prima dei modelli della fase 1, Manuel sceglie lo stile guardando. È un lavoro a parte, per due sottoagenti insieme ([PIANO.md](../PIANO.md), fase 1): uno di questa officina fa i modelli, uno del Negozio 3D li mette in scena ([negozio-3d.md](negozio-3d.md), 3).
+**Manuel l'ha scelto il 25 dicembre 2026, guardando** (AS-11, AS-12). Prima le persone, in tre strade affiancate: ha preso «Giocattolo» (decisione 61). Poi, con quelle persone davanti, arredi, edificio e colori: ha preso «Morbida» (decisione 62). Infine ha guardato il proprietario camminare dentro il gioco, al passo vero di 2,5 metri al secondo: gli va bene.
 
-✅ **Le persone sono scelte:** strada B, «Giocattolo» (decisione 61). La strada C è scartata del tutto. **Restano arredi e colori, fra A e B.** Le persone sono le stesse in tutte e due le scene.
+**Lo stile è un file di numeri**, `art/style.py`, con due tabelle separate: `fixtures` per arredi, confezioni ed edificio, `people` per le persone. Così si ritocca una parte senza spostare l'altra (AS-13).
 
-**Uno stile è un file di numeri:** raggio degli smussi, spessore dei profili, quanto sono vivi i colori. Gli stessi programmi, con due file diversi, danno due stili. 💡
+| Che cosa | Misura |
+|---|---|
+| Smusso dei pezzi grandi: scocche, assi, zoccoli | 11 mm |
+| Smusso dei pezzi piccoli: telai, bordi, maniglie | 6 mm |
+| Montanti; assi degli scaffali; assi dentro un frigo | 45, 30 e 22 mm |
+| Bordo davanti a un'asse; zoccolo | 55 e 120 mm |
 
-- `art/style.py` è lo stile vero: le misure delle persone sono già lì. Fino alla scelta di arredi e colori le due strade sono `art/styles/a.py` e `b.py`. `npm run models -- --style b` scrive in `public/models/style-b/`, che non va in git: si rifà in pochi secondi. Dopo, la strada scelta entra in `art/style.py` e le altre due spariscono. 💡
-- In ogni file gli arredi (`fixtures`) e i colori (`colors`) stanno separati. Così Manuel può prendere gli arredi di una strada e i colori dell'altra (AS-13). 💡
+**I colori non sono in quel file.** Quelli di partenza degli arredi stanno in `paint-names.json` (AS-18). Quelli dell'edificio li mette il negozio (AS-16): nei suoi modelli `start` è un nome, come `wall` o `band`. Quelli della merce vengono dal catalogo (sezione 7).
 
-**Che cosa si modella, in due stili** (AS-11):
-
-- lo scaffale 001 e il frigo 017, con le ante che si aprono;
-- la confezione della pasta, il latte, lo yogurt e il collo;
-- i pittogrammi di pasta, latte e yogurt, in `labels.json` (sezione 7), uguali nei due stili. Senza, le etichette sarebbero incomplete, e da lontano si vede proprio il pittogramma (AS-33);
-- un pezzo di muro, con la fascia;
-- il proprietario, uno solo, con cinque movimenti: `idle`, `walk`, `carry`, `carry_idle` e la presa dietro l'anta, `door_left_mid`. Il latte sta dietro l'anta sinistra, sull'asse più vicina a 0,95 m: così basta un'altezza sola. 💡
-
-**I colori che non stanno in un modello** sono in `style.json`, uno per strada, accanto ai modelli. Lo scrive Blender. I due file hanno la stessa forma: 💡
-
-```json
-{ "shop": { "main": "#008577", "second": "#ff9433",
-            "wall": "#f9e8c9", "outside": "#f4f5f2", "band": "main", "trim": "second", "frame": "#fbfaf6",
-            "floor": "#cbd3d3", "joint": "#b7c1c2", "ground": "#5b6467" },
-  "goods": { "spaghetti":  { "main": "#1f58b5", "second": "#f5c518" },
-             "fresh-milk": { "main": "#1f58b5", "second": "#bfe3f2" },
-             "yogurt":     { "main": "#f08bb0", "second": "#cf2e2b" } } }
-```
-
-- `shop`: i due colori aziendali; parete dentro e fuori, fascia in basso, filo in alto, cornice; pavimento e fughe fra le piastrelle; terreno. `main` e `second` rimandano ai due colori aziendali, come nelle zone.
-- `goods`: i due colori di ogni prodotto. `main` va sull'etichetta, `second` sulla fascia e sul tappo. La scritta è bianca o scura (AS-21). Quale zona di una confezione prende quale colore è scritto nel suo modello: `start` vale `main`, `second` o un colore fisso.
-- Arredi e persone non ci sono: i loro colori stanno nei `.glb` e in `wardrobe.json`. Così si possono mescolare le strade (AS-13).
-- Dopo la scelta questi colori vanno al loro posto, nel catalogo e nel negozio 3D, e il file sparisce.
-
-Come sono le due strade, e quale proponiamo, lo dice AS-12. Per la scocca dei mobili si parte da questi smussi: 💡 8-14 mm nella A, 20-30 nella B.
-
-**È finita quando** i modelli dei due stili passano il controllo della sezione 3 e in `/dev/style` le due scene girano affiancate a 60 fotogrammi al secondo. Manuel le guarda nel suo browser, e la telecamera la muove lui.
-
-**Non si butta niente.** Ciò che sceglie diventa il campione delle famiglie: 001, 017 e la prima persona. Da lì `kit.py`, `style.py` e le altezze di 8.1 non cambiano più (AS-14).
-
-**La persona si guarda mentre cammina al passo vero**, 2,5 metri al secondo, e mentre prende il latte dal frigo. Da vicino è un passo svelto. Se a Manuel sembra troppo, si decide lì: un movimento diverso, oppure un passo più lento nelle regole. Dopo costa molto di più.
+**I campioni** sono lo scaffale 001, il frigo 017, il muro e il proprietario. `kit.py`, `style.py` e le misure di 8.1 non cambiano più (AS-14): ogni modello nuovo si confronta con loro.
 
 ---
 
@@ -751,6 +738,8 @@ Come sono le due strade, e quale proponiamo, lo dice AS-12. Per la scocca dei mo
 | Maniche a punta | Troppi pochi anelli vicino alla spalla | Almeno due anelli dentro la spalla |
 | Il frigo sembra vuoto dall'alto | Vetro disegnato due volte, troppo opaco | Una lastra sola per anta |
 | La camminata sembra una marcetta | A 2,5 metri al secondo, un ciclo da un metro fa cinque passi al secondo | Un metro e mezzo per ciclo |
+| La punta della scarpa entra di 4 cm nel pavimento | La caviglia si alzava meno di quanto girava il piede, e il controllo guardava la caviglia | La scarpa gira sulla punta o sul tallone; si misura la suola |
+| Sul bordo di un muro abbassato ci sono strisce colorate | Uno spigolo tondo sopra il taglio: schiacciato, ha facce che non guardano né in su né di lato | Sopra 0,9 m solo facce verticali, o smussi piani a 45 gradi (sezione 2) |
 | Il gesto ripetuto fa un salto | Si ripeteva la parte fra 0,30 e 0,72, con la persona in due punti lontani 28 cm | Fra 0,24 e 0,78; il controllo confronta le due pose |
 | La mano si ferma a mezz'aria | Il movimento dichiarava 0,35 m, ma il braccio non ci arrivava e si fermava a 0,58 | Regola M19: conta dove arriva il palmo, non il numero scritto |
 | Il gesto sembra uno scatto | La durata era stata scelta senza guardare le regole: pagare durava 1,6 secondi, la regola ne dà uno | Prima la regola, poi il gesto (8.6) |

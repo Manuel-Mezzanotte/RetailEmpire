@@ -46,6 +46,18 @@ def drop(at, feet):
     return low
 
 
+# Quanto sporge la suola dalla caviglia, davanti e dietro (wardrobe.py, `sneakers`), con la punta un po' in fuori.
+_SOLE = [y * math.cos(S.toes) + k * (w + 0.006) * math.sin(S.toes) for y, w, _ in S.shoe for k in (-1, 1)]
+TOE, HEEL = min(_SOLE) - 0.006, max(_SOLE) + 0.006
+
+
+def rolled(pitch):
+    """Una scarpa posata che si inclina gira sulla punta o sul tallone, e quel bordo resta fermo dov'è.
+    Di quanto va in avanti e di quanto sale la caviglia: così la scarpa non entra mai nel pavimento e non scivola."""
+    a, edge, high = math.radians(pitch), TOE if pitch > 0 else HEEL, S.ankle[1]
+    return Vector((0, edge * (1 - math.cos(a)) - high * math.sin(a), high * (math.cos(a) - 1) - edge * math.sin(a)))
+
+
 def stand(at=Vector(), feet=None, down=0.004, out=8, **trunk):
     """Il busto in un punto, i piedi dove devono stare. feet: per ognuno (posto della caviglia, quanto va giù la punta)."""
     feet = feet or {s: (REST[f'foot_{s}'], 0.0) for s, _ in SIDES}
@@ -87,14 +99,19 @@ def carry_idle(t):
 
 # ---------------------------------------------------------------- camminare
 def step(t, half, stance):
-    """Un piede, dall'istante in cui tocca terra. A terra va indietro a velocità costante: se il corpo avanza, non scivola."""
+    """La caviglia, dall'istante in cui il piede tocca terra: quanto è spostata da quando si sta fermi, e quanto va giù la punta.
+    A terra la suola va indietro a velocità costante: se il corpo avanza, non scivola. In aria non scende mai sotto il pavimento."""
     g = S.gait
     if t < stance:
         k = t / stance
-        return -half + 2 * half * k, smooth(0.55, 1.0, k) * g['heel'], smooth(0.55, 1.0, k) * g['toe'] - (1 - smooth(0, 0.18, k)) * 16
+        pitch = smooth(0.55, 1.0, k) * g['push'] - (1 - smooth(0, 0.18, k)) * 16
+        return Vector((0, -half + 2 * half * k, 0)) + rolled(pitch), pitch
     k = (t - stance) / (1 - stance)
-    return half - 2 * half * smooth(0, 1, k), g['lift'] * math.sin(math.pi * k) + g['heel'] * (1 - smooth(0, 0.5, k)), \
-        g['toe'] * (1 - smooth(0, 0.55, k)) - 16 * smooth(0.5, 1, k)
+    pitch = g['push'] * (1 - smooth(0, 0.55, k)) + g['trail'] * math.sin(math.pi * min(1, k / 0.5)) - 16 * smooth(0.5, 1, k)
+    start, end = rolled(g['push']), rolled(-16)
+    y = half - 2 * half * smooth(0, 1, k) + start.y * (1 - smooth(0, 0.4, k)) + end.y * smooth(0.6, 1, k)
+    up = g['lift'] * math.sin(math.pi * k) + start.z * (1 - smooth(0, 0.5, k)) + end.z * smooth(0.6, 1, k)
+    return Vector((0, y, max(up, rolled(pitch).z + 0.05 * math.sin(math.pi * k)))), pitch
 
 
 def stride(t, lean, yaw):
@@ -103,8 +120,8 @@ def stride(t, lean, yaw):
     stance, half = g['stance'], MOTIONS['walk']['stride'] * g['stance'] / 2
     feet = {}
     for s, late in (('l', 0.0), ('r', 0.5)):
-        y, up, pitch = step((t + late) % 1.0, half, stance)
-        feet[s] = REST[f'foot_{s}'] + Vector((-0.012 if s == 'l' else 0.012, y, up)), pitch
+        at, pitch = step((t + late) % 1.0, half, stance)
+        feet[s] = REST[f'foot_{s}'] + Vector((-0.012 if s == 'l' else 0.012, 0, 0)) + at, pitch
     beat = math.cos(2 * TAU * (t - stance / 2))                      # 1 a metà di ogni appoggio
     down = g['down'] - g['bounce'] * beat * (1 if stance > 0.5 else -1)
     at = Vector((0.010 * math.sin(TAU * (t + 0.02)), 0, 0))          # il peso va sul piede a terra
@@ -155,7 +172,7 @@ def behind_door(t, height, hinge=1):
     left = path(t, (0.12, O), (0.195, B), (0.30, B), (0.43, Vector((0, -0.02, 0))), (0.54, Vector((0, -0.02, 0))), (0.67, B), (0.89, B), (0.97, O))
     tip = 22 * smooth(0.36, 0.43, t) * (1 - smooth(0.52, 0.57, t))    # allungandosi, il tallone dietro si alza
     lifts = {'r': hop(t, (0.045, 0.125), (0.25, 0.37), (0.60, 0.74), (0.93, 1.0)), 'l': hop(t, (0.12, 0.195), (0.30, 0.43), (0.54, 0.67), (0.89, 0.97))}
-    feet = {'r': (REST['foot_r'] + right + Vector((0, 0, lifts['r'])), 0.0), 'l': (REST['foot_l'] + left + Vector((0, 0, lifts['l'] + 0.0014 * tip)), tip)}
+    feet = {'r': (REST['foot_r'] + right + Vector((0, 0, lifts['r'])), 0.0), 'l': (REST['foot_l'] + left + Vector((0, 0, lifts['l'])) + rolled(tip), tip)}
     pull, grab = smooth(0.0, 0.075, t) * (1 - smooth(0.10, 0.20, t)), smooth(0.24, 0.43, t) * (1 - smooth(0.54, 0.74, t))
     p = stand(at, feet, out=6, lean=1 + 12 * pull + 8 * grab, yaw=28 * pull + 15 * grab, look=-16 * pull - 6 * grab, nod=3 * grab)
 
