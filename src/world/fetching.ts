@@ -20,7 +20,7 @@ export class Fetching {
   want(id: CatalogId): void {
     if (this.asked.has(id) || this.later.has(id) || this.library.has(id)) return
     this.asked.add(id)
-    this.library.want([id]).catch((error: unknown) => {
+    this.library.want({ furniture: [id] }).catch((error: unknown) => {
       report(error)
       this.library.lend(id)
       this.later.set(id, setTimeout(() => {

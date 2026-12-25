@@ -16,6 +16,28 @@ const NEAREST = 0.1, FARTHEST = 320
 const SKY = '#cfd8dc'
 const REFLECTIONS = 0.3
 
+/** La scheda grafica, regolata come serve al negozio: chi disegna altrove, come lo studio delle miniature, ha gli stessi colori. */
+export function startCard(canvas: HTMLCanvasElement, alpha: boolean): WebGLRenderer {
+  const gl = new WebGLRenderer({ canvas, alpha, antialias: true, stencil: true, powerPreference: 'high-performance' })
+  gl.toneMapping = NeutralToneMapping
+  gl.shadowMap.type = PCFShadowMap
+  gl.shadowMap.autoUpdate = false
+  gl.info.autoReset = false
+  return gl
+}
+/** I riflessi di una stanza chiara, che si vedono su ciò che è lucido. */
+export function roomReflections(gl: WebGLRenderer): Texture {
+  const maker = new PMREMGenerator(gl), room = new RoomEnvironment(), { texture } = maker.fromScene(room, 0.04)
+  room.dispose()
+  maker.dispose()
+  return texture
+}
+/** Mette i riflessi in una scena, o li toglie. */
+export function reflectIn(scene: Scene, reflections: Texture | null): void {
+  scene.environment = reflections
+  scene.environmentIntensity = REFLECTIONS
+}
+
 export class Renderer {
   readonly scene = new Scene()
   readonly gl: WebGLRenderer
@@ -27,11 +49,7 @@ export class Renderer {
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly camera: Camera, level: Level, private readonly tell: (event: WorldEvent) => void) {
     this.level = level
-    this.gl = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
-    this.gl.toneMapping = NeutralToneMapping
-    this.gl.shadowMap.type = PCFShadowMap
-    this.gl.shadowMap.autoUpdate = false
-    this.gl.info.autoReset = false
+    this.gl = startCard(canvas, false)
     this.scene.background = new Color(SKY)
     this.scene.matrixWorldAutoUpdate = true
     this.eye.matrixAutoUpdate = false
@@ -54,14 +72,8 @@ export class Renderer {
   setLevel(level: Level): void {
     this.level = level
     this.gl.shadowMap.enabled = level.shadow > 0
-    if (level.reflections && !this.reflections) {
-      const maker = new PMREMGenerator(this.gl), room = new RoomEnvironment()
-      this.reflections = maker.fromScene(room, 0.04).texture
-      room.dispose()
-      maker.dispose()
-    }
-    this.scene.environment = level.reflections ? this.reflections : null
-    this.scene.environmentIntensity = REFLECTIONS
+    if (level.reflections) this.reflections ??= roomReflections(this.gl)
+    reflectIn(this.scene, level.reflections ? this.reflections : null)
     this.resized = true
   }
 

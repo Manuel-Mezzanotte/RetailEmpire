@@ -775,7 +775,7 @@ export interface World {
 
 /** Le miniature. Va anche senza una partita aperta: serve a «Nuova partita» (SC-22) e ai riquadri del tablet (SC-74, SC-77). */
 export interface Studio {
-  draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint }): Promise<string>   // un indirizzo per <img>
+  draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
   close(): void
 }
 export type Portrait = { model: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }          // un arredo, un prodotto, un pezzo di muro; o l'insegna di SC-22 con il suo nome
@@ -829,6 +829,10 @@ export type WorldEvent =
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.
 - **Gli indirizzi di `draw` sono dello studio:** la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Quando cambia l'insegna, un colore o la lingua, lo studio libera quello vecchio appena il nuovo è pronto; `close` li libera tutti. *Perché:* un'immagine non liberata resta in memoria, e in «Nuova partita» ne nasce una a ogni lettera del nome.
 - **La pagina richiede l'indirizzo allo studio ogni volta che mostra un riquadro**, e non se lo tiene da parte. *Perché:* uno già liberato e rimesso più tardi dà un'immagine rotta. ✅
+- **Una miniatura è quadrata, su fondo trasparente**, e la pagina le dà lo sfondo. `large` la chiede una volta e mezza più grande, e solo quando si apre la pagina di quell'arredo. L'insegna è larga 3 e alta 2, senza trasparenza: si mostra intera, senza tagliarla.
+- **L'indirizzo arriva quando l'immagine si può già mostrare**: metterlo al posto del vecchio non dà lampi. ✅ Fino ad allora la pagina tiene l'immagine che ha.
+- **`front` può essere vuoto:** c'è l'insegna con il solo simbolo. Chi scrive in fretta non deve aspettare niente: la pagina chiede a ogni lettera, e lo studio salta i nomi di mezzo. Chi li aspettava riceve l'ultima. ✅
+- **Se `draw` fallisce** la pagina lascia il riquadro com'è; richiedendo la stessa cosa lo studio ci riprova.
 
 **La porta dei suoni.** `src/audio/index.ts` dà una funzione sola, `createSounds()`. I primi suoni arrivano nel giro 3 della fase 1: l'apertura ne scrive una che non fa niente, poi la riempie il Negozio 3D.
 

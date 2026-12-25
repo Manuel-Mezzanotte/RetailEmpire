@@ -8,6 +8,7 @@ import type { StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
 import { corner, withoutHeads } from './fitting'
+import type { Company } from './furniture'
 import { castFrom, GLASS_LAST, meshOf } from './furniture'
 import type { Figure, GhostLook } from './ghosts'
 import { edgeKey, edgeLine, edgesOf } from './grid'
@@ -36,6 +37,8 @@ export interface BuildingColors {
 /** Le tinte di partenza (AS-16, AS-17): il bianco e il crema di AS-20. */
 const WHITE = TINTS[0].color, CREAM = TINTS[1].color
 export const BUILDING_COLORS = { wall: CREAM, outside: WHITE, back: WHITE, frame: '#fbfaf6' }
+/** Con la fascia e il filo nei colori del negozio (AS-18). */
+export const buildingIn = ({ main, second }: Company): BuildingColors => ({ ...BUILDING_COLORS, band: main, trim: second })
 /**
  * Il bordo del taglio: scuro sopra un muro, azzurro dove sopra c'è un vetro. Non prende né luce né ombra. *Perché:* l'ombra la fa il muro intero,
  * e su un taglio che gli sta dentro disegnava dei gradini.
