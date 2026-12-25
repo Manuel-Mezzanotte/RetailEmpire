@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { brotliCompressSync, brotliDecompressSync } from 'node:zlib'
-import { createModels, readsBrotli, type ModelAnswer } from '../../src/server/models'
+import { createModels, findModel, readsBrotli, type ModelAnswer } from '../../src/server/models'
+import list from '../../public/models/index.json'
 
 // un file qualsiasi, che comincia come un .glb: il sito non lo apre, guarda solo l'elenco
 const SHELF = Buffer.from(`glTF${'scaffale '.repeat(500)}`)
@@ -74,6 +75,9 @@ test('TECNICA 14: il sito manda solo i nomi scritti nell’elenco', async () => 
 
 test('in sviluppo non si tiene niente: un modello rifatto si vede subito', async () => {
   assert.equal((await site(false).model(HASH, 'furniture/001.glb', 'br')).headers['cache-control'], 'no-store')
+  // anche i modelli veri: queste prove non girano nel sito costruito
+  const [[name, { hash }]] = Object.entries(list.files), { status, headers } = await findModel(hash, `${name}.glb`, 'br')
+  assert.deepEqual([status, headers['cache-control']], [200, 'no-store'])
 })
 
 test('si riconosce chi legge brotli da ciò che scrive il browser', () => {
