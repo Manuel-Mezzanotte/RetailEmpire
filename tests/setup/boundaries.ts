@@ -274,21 +274,29 @@ export function handWrittenNumbers(source: string): string[] {
   return found
 }
 
-/** I punti in cui un errore viene preso e non viene né rilanciato né passato a report() (docs/TECNICA.md, 8). */
+/** I punti in cui un errore viene preso e non viene né rilanciato, né dato a chi aspetta, né passato a report() (docs/TECNICA.md, 8). */
 export function swallowedErrors(source: string): string[] {
   const found: string[] = []
   const tree = ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const isReport = (node: ts.Node): boolean =>
     (ts.isIdentifier(node) && node.text === 'report') || (ts.isPropertyAccessExpression(node) && node.name.text === 'report')
+  /** Il secondo nome di `new Promise((resolve, reject) => …)`: chi lo chiama, o lo passa, manda l'errore a chi aspetta. */
+  const isReject = (node: ts.Node): boolean => {
+    for (let up = node.parent; ts.isIdentifier(node) && up; up = up.parent) {
+      if (!(ts.isArrowFunction(up) || ts.isFunctionExpression(up)) || !ts.isNewExpression(up.parent) || up.parent.expression.getText(tree) !== 'Promise') continue
+      if (up.parameters[1]?.name.getText(tree) === node.text) return true
+    }
+    return false
+  }
   const answers = (node: ts.Node): boolean =>
-    ts.isThrowStatement(node) || (ts.isCallExpression(node) && isReport(node.expression)) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
+    ts.isThrowStatement(node) || (ts.isCallExpression(node) && (isReport(node.expression) || isReject(node.expression))) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
   const flag = (node: ts.Node) => found.push(`riga ${tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1}`)
   const visit = (node: ts.Node): void => {
     if (ts.isCatchClause(node) && !answers(node.block)) flag(node)
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       // promessa.catch(gestore) e promessa.then(poi, gestore)
       const handler = node.expression.name.text === 'catch' ? node.arguments[0] : node.expression.name.text === 'then' ? node.arguments[1] : undefined
-      if (handler && !isReport(handler) && !answers(handler)) flag(node.expression.name)
+      if (handler && !isReport(handler) && !isReject(handler) && !answers(handler)) flag(node.expression.name)
     }
     ts.forEachChild(node, visit)
   }

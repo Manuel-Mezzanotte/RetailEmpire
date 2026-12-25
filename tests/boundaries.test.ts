@@ -197,11 +197,13 @@ test('il controllo trova gli errori ingoiati', () => {
   for (const source of [
     'try { go() } catch {}', 'try { go() } catch (error) { console.error(error) }', 'try { go() } catch { return null }', 'go().catch(() => {})',
     'go().catch(() => null)', 'go().then(ok, () => undefined)', 'go().catch(console.error)', 'try { go() } catch { /* pazienza */ }',
+    'new Promise((resolve, reject) => { go().then(resolve, resolve) })', 'new Promise((resolve, reject) => { try { go() } catch { resolve() } })', 'go().then(ok, reject)',
   ]) assert.equal(swallowedErrors(source).length, 1, source)
   for (const source of [
     'try { go() } catch (error) { report(error); return null }', 'try { go() } catch (error) { throw new Error("no", { cause: error }) }', 'go().catch(report)',
     'go().catch((error) => report(error))', 'go().catch((error) => { undo(); throw error })', 'go().then(ok)', 'try { go() } finally { end() }',
-    'go().catch(this.report)',
+    'go().catch(this.report)', 'new Promise((resolve, reject) => { go().then(resolve, reject) })', 'new Promise(function (yes, no) { go().catch(no) })',
+    'new Promise((resolve, reject) => { try { go() } catch (error) { reject(error) } })',
   ]) assert.deepEqual(swallowedErrors(source), [], source)
 })
 
