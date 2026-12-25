@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { advance, takeFrame, type State } from '../../src/rules'
+import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
+import { ACTION, readSegments } from '../../src/shared/frame'
+import { ownerOf } from '../../src/rules/people/owner'
+import { addFurniture } from '../../src/rules/plan/furniture'
+import { planChanged } from '../../src/rules/walk/walk'
+import { at, go, inLot, newShop, order, pass } from './shop'
+
+const cellOf = (state: State) => inLot(ownerOf(state).cell)
+const still = (state: State) => ownerOf(state).from === null && ownerOf(state).goal === null
+const put = (state: State, model: CatalogId, col: number, row: number, facing: Facing = 2) => addFurniture(state, { model, place: { ...at(col, row), facing }, paid: 0, state: 'ready' })
+/** Cammina finché non si ferma, un passo delle regole alla volta; dice quanti minuti ci ha messo e da dove è passato. */
+function walk(state: State): { minutes: number; cells: [number, number][] } {
+  const start = state.now, cells: [number, number][] = []
+  while (!still(state)) {
+    advance(state, state.now + 100)
+    const [col, row] = cellOf(state), last = cells.at(-1)
+    if (last?.[0] !== col || last[1] !== row) cells.push([col, row])
+    assert.ok(state.now - start < 600_000, 'non arriva mai')
+  }
+  return { minutes: (state.now - start) / 1_000, cells }
+}
+
+test('PA-28 e PA-48: il proprietario comincia in (11, 11) girato verso nord, alle 07:00, con il gioco in pausa', () => {
+  const state = newShop()
+  assert.deepEqual(cellOf(state), [11, 11])
+  assert.equal(ownerOf(state).facing, 0)
+  assert.equal(state.now, 7 * 60_000)
+  assert.equal(takeFrame(state).paused, true)
+})
+
+test('PA-37 e PA-E9: da (11, 11) a (2, 3) sono 17 passi da 0,4 minuti, in tutto 6,8', () => {
+  const state = newShop()
+  assert.deepEqual(order(state, go(2, 3)), { ok: true })
+  const { minutes, cells } = walk(state)
+  assert.equal(minutes, 6.8)
+  assert.deepEqual(cells.at(-1), [2, 3])
+  const walks = readSegments(takeFrame(state)).filter((segment) => segment.action === ACTION.walk)
+  assert.equal(walks.length, 17)
+  assert.ok(walks.every(({ start, end }) => Math.abs(end - start - 0.4) < 1e-6), 'ogni passo dura 0,4 secondi veri')
+})
+
+test('PA-37: in un minuto fa due caselle e mezza, in due minuti cinque', () => {
+  const state = newShop()
+  order(state, go(11, 2))
+  pass(state, 1)
+  // due passi finiti, il terzo a metà: la casella d'arrivo è già sua
+  assert.deepEqual([cellOf(state), ownerOf(state).from === null], [[11, 8], false])
+  pass(state, 1)
+  assert.deepEqual(cellOf(state), [11, 5])
+})
+
+test('PA-31: un clic nuovo cambia la meta; il passo cominciato si finisce', () => {
+  const state = newShop()
+  order(state, go(11, 2))
+  pass(state, 0.5)
+  assert.deepEqual(cellOf(state), [11, 9], 'è a metà del secondo passo')
+  order(state, go(13, 9))
+  assert.deepEqual(cellOf(state), [11, 9])
+  const { minutes, cells } = walk(state)
+  assert.deepEqual(cells.at(-1), [13, 9])
+  // 0,3 minuti per finire il passo, poi due caselle a est
+  assert.equal(minutes, 1.1)
+})
+
+test('PA-31: «Fermati» lo ferma alla fine del passo; da fermo non fa niente', () => {
+  const state = newShop()
+  order(state, go(11, 2))
+  pass(state, 0.5)
+  assert.deepEqual(order(state, { do: 'owner.stop' }), { ok: true })
+  assert.equal(walk(state).minutes, 0.3)
+  assert.deepEqual(cellOf(state), [11, 9])
+  assert.deepEqual(order(state, { do: 'owner.stop' }), { ok: true })
+  pass(state, 5)
+  assert.deepEqual(cellOf(state), [11, 9])
+})
+
+test('PA-31: cliccando dov’è già resta lì; e se stava andando via, torna fermo', () => {
+  const state = newShop()
+  assert.deepEqual(order(state, go(11, 11)), { ok: true })
+  assert.ok(still(state))
+  order(state, go(2, 3))
+  order(state, go(11, 11))
+  pass(state, 3)
+  assert.deepEqual(cellOf(state), [11, 11])
+})
+
+test('PA-31: va dappertutto: nel retro, allo scarico, e fuori fino alla strada', () => {
+  for (const [col, row] of [[17, 4], [16, 9], [14, 18], [22, 15], [1, 1]]) {
+    const state = newShop()
+    order(state, go(col, row))
+    assert.deepEqual(walk(state).cells.at(-1), [col, row])
+  }
+})
+
+test('PA-38: se non si arriva non parte, e il comando è rifiutato con il suo motivo', () => {
+  const state = newShop()
+  // (13, 2) chiusa fra due muri e due scaffali: è libera, ma non ci si arriva
+  put(state, 'wall-shelf-small', 12, 2)
+  put(state, 'wall-shelf-small', 13, 3)
+  assert.deepEqual(order(state, go(13, 2)), { ok: false, why: { code: 'walk.noWay' } })
+  pass(state, 2)
+  assert.deepEqual(cellOf(state), [11, 11])
+})
+
+test('PA-38: se la strada si chiude ne cerca un’altra; se non c’è, si ferma', () => {
+  const state = newShop()
+  // un muro di scaffali nella riga 6, con due varchi: in colonna 5 e in colonna 11. E la porta del retro chiusa: si potrebbe fare il giro
+  for (const col of [2, 3, 4, 6, 7, 8, 9, 10, 12, 13]) put(state, 'wall-shelf-small', col, 6)
+  for (const row of [3, 4]) put(state, 'wall-shelf-small', 13, row)
+  order(state, go(11, 3))
+  pass(state, 0.8)
+  put(state, 'wall-shelf-small', 11, 6)
+  const { cells } = walk(state)
+  assert.ok(cells.some(([col, row]) => col === 5 && row === 6), 'passa dall’altro varco')
+  assert.deepEqual(cells.at(-1), [11, 3])
+  // adesso si chiude anche quello mentre torna: resta di là
+  order(state, go(11, 11))
+  pass(state, 0.8)
+  put(state, 'wall-shelf-small', 5, 6)
+  assert.ok(walk(state).cells.every(([, row]) => row < 6))
+  assert.ok(still(state))
+})
+
+test('SC-38: su una casella occupata va alla libera più vicina della stessa stanza', () => {
+  const state = newShop()
+  // un murale contro il muro nord della sala: dietro c'è il prato, vicinissimo, ma è fuori
+  put(state, 'wall-shelf-large', 6, 2)
+  order(state, go(6, 2))
+  walk(state)
+  const [col, row] = cellOf(state)
+  assert.deepEqual([col, row], [6, 3], 'davanti e non a (5, 2): a parità di distanza la strada più corta')
+})
+
+test('SC-38: chi clicca sulla strada, su un terreno non suo o su un collo va lì accanto', () => {
+  const near = (col: number, row: number) => { const state = newShop(); order(state, go(col, row)); walk(state); return cellOf(state) }
+  // la strada comincia dalla riga 87 dell'isolato, cioè dalla 21 del lotto: il marciapiede pubblico finisce alla 20
+  assert.deepEqual(near(14, 25), [14, 20])
+  // un terreno non comprato a est del lotto
+  assert.deepEqual(near(30, 5), [24, 5])
+  // il posto del collo in mezzo, nella riga sotto: la casella libera più vicina dello scarico è quella a sud
+  assert.deepEqual(near(18, 10), [18, 11])
+  // un posto auto: la casella a piedi più vicina è il marciapiede
+  assert.deepEqual(near(3, 14), [3, 13])
+})
+
+test('un comando senza senso si rifiuta, e non cambia niente', () => {
+  const state = newShop()
+  for (const to of [{ col: 60.5, row: 77, floor: 0 }, { col: 60, row: 77, floor: 1 }, { col: 60, row: 77, floor: -1 }, { col: Number.NaN, row: 77, floor: 0 }, { col: Infinity, row: 1, floor: 0 }]) {
+    assert.deepEqual(order(state, { do: 'owner.go', to }), { ok: false, why: { code: 'impossible' } })
+  }
+  assert.ok(still(state))
+})
+
+test('PA-43 e PA-44: un ordine dato in pausa vale, ma il primo passo comincia quando il tempo riparte', () => {
+  const state = newShop()
+  order(state, { do: 'time.pause', on: true })
+  order(state, go(11, 5))
+  // il tempo non passa: `advance` fino ad adesso non fa suonare nessuna sveglia
+  advance(state, state.now)
+  assert.equal(ownerOf(state).from, null)
+  assert.deepEqual(cellOf(state), [11, 11])
+  // in pausa si può anche cambiare idea: conta l'ultimo ordine
+  order(state, go(8, 11))
+  order(state, { do: 'time.pause', on: false })
+  assert.deepEqual(walk(state).cells.at(-1), [8, 11])
+})
+
+test('AS-88: la strada disegnata è quella che poi si cammina, e cambia solo quando cambia davvero', () => {
+  const state = newShop()
+  takeFrame(state)
+  order(state, go(2, 3))
+  const [first, ...others] = paths(state)
+  assert.equal(others.length, 0)
+  assert.equal(first.length, 17)
+  const { cells } = walk(state)
+  assert.deepEqual(cells.slice(-17), first)
+  assert.deepEqual(paths(state), [[]], 'mentre cammina non si rimanda; quando arriva è vuota')
+  // la pianta cambia e la strada no: si rimanda lo stesso, perché potrebbe essere un'altra
+  order(state, go(2, 9))
+  takeFrame(state)
+  planChanged(state)
+  assert.equal(paths(state).length, 1)
+})
+const paths = (state: State) => takeFrame(state).changes.flatMap((change) => (change.is === 'path' ? [change.cells.map((cell) => inLot(cellNumber(cell)))] : []))
