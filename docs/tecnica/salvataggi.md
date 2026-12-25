@@ -111,10 +111,10 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 |---|---|
 | `POST /api/account` | Registrarsi: chi lo fa è già dentro (PA-01, PA-09) |
 | `POST /api/session` | Entrare (PA-07) |
-| `GET /api/session` | Chi è dentro. La pagina lo chiede quando si apre, e così l'accesso si allunga (PA-09) |
+| `GET /api/session` | Chi è dentro. La pagina lo chiede quando si apre, e così l'accesso si allunga (PA-09). Lo richiede ogni volta che ci si torna da un'altra scheda: intanto l'accesso può essere finito, o può essere entrato un altro |
 | `DELETE /api/session` | «Esci dall'account». Chi è già fuori riceve la stessa risposta |
 | `GET /api/saves` | I tre slot: `save`, `base`, nome della copia, riassunto, data del sito |
-| `GET /api/saves/2` | La partita compressa, come un file qualsiasi (`application/octet-stream`, `Cache-Control: private, no-store`): la apre il gioco. Il suo codice sta nell'intestazione `X-Save` |
+| `GET /api/saves/2` | La partita compressa, come un file qualsiasi (`application/octet-stream`): la apre il gioco. Il suo codice sta nell'intestazione `X-Save` |
 | `GET /api/saves/2/picture?save=…` | L'immagine di quella copia |
 | `PUT /api/saves/2` | Salva una busta |
 | `POST /api/saves/copy` | Copia uno slot in un altro, tutto sul sito (PA-118) |
@@ -123,6 +123,10 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 | `DELETE /api/play` | «Qui non si gioca più» |
 
 **Ogni richiesta** controlla la sessione, e prende l'account da lì: non esiste un modo per nominare lo slot di un altro. Fanno eccezione le prime due, che si mandano da fuori. Quelle che cambiano qualcosa controllano anche che partano dal nostro indirizzo (`Origin`); se no, `FOREIGN_ORIGIN`. In più la pagina scrive in `X-Player` per quale account è stata aperta. *Perché:* se in un'altra scheda è entrato un altro giocatore, la partita di Marta finirebbe nello slot di Luca.
+
+**Ogni risposta** ha `Cache-Control: private, no-store`: né il browser né Cloudflare se ne tengono una copia.
+
+**Se una risposta si perde** la registrazione può essere già riuscita, e premendo di nuovo si leggerebbe che nome ed email sono già presi. Allora la pagina prova a entrare con quella password, negli stessi dieci secondi: se è lui entra, se no legge i due messaggi di PA-06.
 
 ### Salvare
 

@@ -34,4 +34,8 @@ export const entry: typeof italian = {
       tooManyAttempts: ({ minutes }) => `Too many attempts. Try again in ${minutes} ${plural(minutes, 'minute', 'minutes')}.`,
     },
   },
+  notFound: {
+    words: { nothingHere: 'This page doesn’t exist.' },
+    buttons: { toGame: 'Go to the game' },
+  },
 }
