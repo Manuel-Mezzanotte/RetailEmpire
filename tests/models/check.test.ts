@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
 import { bounds, readGlb, type Model, type Point, type Shape } from '../../scripts/models/glb'
 import { checkFurniture, places } from '../../scripts/models/rules'
+import { fightsIn } from '../../scripts/models/same-plane'
 
 const row = table('arredi').find((r) => r.codice === '001') as Row
 const PAINTS = { struttura: { name: 'structure', start: '#f4f5f2' }, ripiani: { name: 'shelves', start: '#e9ecec' }, bordi: { name: 'edges', start: 'main' } }
@@ -162,10 +163,19 @@ test('M22: due facce che guardano dalla stessa parte non stanno mai una sull’a
   assert.deepEqual(after(() => {}), [])
 })
 
-test('M23: chi si usa solo da davanti ha il dietro a 8 cm dal filo, dove comincia il muro', () => {
-  const back = (by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 2; i < shape.position.length; i += 3) if (shape.position[i] < -0.41) shape.position[i] += by }
-  assert.ok(Math.abs(bounds(near(good())).low[2] - (-0.5 + 0.08)) < 0.003)
+test('M23: chi si usa solo da davanti ha il dietro sul filo della casella, dove comincia il muro', () => {
+  const back = (by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 2; i < shape.position.length; i += 3) if (shape.position[i] < -0.45) shape.position[i] += by }
+  assert.ok(Math.abs(bounds(near(good())).low[2] - -0.5) < 0.003)
   assert.deepEqual(after(back(0.002)), [])
-  assert.deepEqual(after(back(0.01)), ['M23'])
-  assert.deepEqual(after(back(0.01), { ...row, accesso_clienti: 'nessuno', accesso_addetti: 'nessuno' }).includes('M23'), false)
+  assert.deepEqual(after(back(0.02)), ['M23'])
+  assert.equal(after(back(0.02), { ...row, accesso_clienti: 'due-lati', accesso_addetti: 'due-lati' }).includes('M23'), false)
+})
+
+test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomparti, e la conta una volta', () => {
+  const square = (high: number) => [0, high, 0, 1, high, 0, 1, high, 1, 0, high, 1]
+  const pairs = (first: number, second: number) => fightsIn([{ at: [...square(first), ...square(second)], index: [0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6], name: 'due quadrati', about: (v) => (v < 4 ? 'sotto' : 'sopra') }])
+  const area = (found: ReturnType<typeof pairs>) => Math.round(found.reduce((sum, one) => sum + one.area, 0) * 1000) / 1000
+  assert.equal(area(pairs(0.1, 0.1003)), 1)
+  assert.equal(area(pairs(0.0049, 0.0052)), 1)                             // a cavallo di due scomparti da un centimetro
+  assert.equal(area(pairs(0.1, 0.1005)), 0)
 })

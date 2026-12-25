@@ -1,6 +1,5 @@
 """Scaffali e gondole (kit-shelf): 001-010, 013-015, 105."""
 from kit import board_levels, shelf_cell, split_shelves
-from style import WALL
 from style import fixtures as S
 
 READY = ['001']                                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
@@ -18,7 +17,7 @@ def shelf(m, item):
     w, h = item.width - 0.002, item.height            # tutta la casella: due scaffali vicini sembrano uno solo
     inner, posts = w - 0.003, w - 0.006               # assi e montanti stanno più dentro della fascia e dei bordi: due facce mai sullo stesso piano
     front = -item.depth / 2 + 0.19                    # il bordo delle assi; la merce comincia 1 cm dopo, dove arriva il palmo
-    rear = item.depth / 2 - WALL - BACK               # qui comincia il fondo: il dietro tocca il muro
+    rear = item.depth / 2 - BACK                      # qui comincia il fondo: il dietro sta sulla linea, e tocca il muro
     depth = rear - front
     middle = (front + rear) / 2
     crown = S.crown                                   # la fascia in alto, dove la mano non arriva

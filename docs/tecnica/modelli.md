@@ -74,7 +74,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | 2 | Porta automatica, muretto, parete di vetro interna; insegna media e insegna grande | I quattro terreni |
 | 4 | Colonna, scala fissa, scala mobile semplice e doppia, ascensore, ringhiera dell'atrio, tetto a falde, con lucernari e di vetro, pannelli di facciata | I piani, che sono altre lastre; i rivestimenti, che sono disegni ripetuti sulla superficie |
 
-**Com'è fatto un pezzo di muro.** 💡 È spesso 16 cm, arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
+**Com'è fatto un pezzo di muro.** 💡 Verso fuori è spesso 16 cm, fra due stanze 8. Arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
 
 - **Una linea sola.** Ingresso e finestre finiscono in alto a 2,40 m, e lì le vetrate hanno una traversa. La porta interna finisce a 2,10. Fra le aperture e il soffitto c'è il posto dell'insegna.
 - **I telai** sono bianchi, larghi 6 cm, e sporgono dal muro di 2 cm da tutte e due le parti.
@@ -86,7 +86,15 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Il muro abbassato si disegna apposta**, perché è così che si guarda quasi sempre (AS-54). Il gioco taglia a 0,9 m, e il quarto numero di ogni vertice (3.4) dice che cosa farne. Dentro i pezzi pieni ci sono facce nascoste, che si vedono solo al taglio: scure sul muro e sui montanti, azzurre dove c'è un vetro. ✅ Sopra 0,9 m niente spigoli tondi: solo facce verticali, o smussi piani a 45 gradi. ✅
 
-**Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca di 8 cm. ✅ La chiude un pilastrino, `wall-corner`, che sta nello stesso file e non si compra; ogni sua faccia prende la tinta del muro che prosegue: le zone `out_…` stanno sulle due facce davanti e dietro, le `in_…` sui due fianchi. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
+**Un arredo contro un muro lo tocca, e non ci entra mai** (decisione 65). 💡 Tre cose insieme:
+
+- **I muri esterni crescono verso fuori.** Il gioco li mette 8 cm più in là: la faccia interna sta sulla linea fra le caselle, e dentro il negozio non tolgono niente.
+- **Ogni arredo riempie la larghezza delle sue caselle**, e se si usa solo da davanti ha il dietro sulla linea (M23). Contro un muro esterno lo tocca da solo, di schiena e di fianco. Due arredi schiena contro schiena si toccano allo stesso modo.
+- **Un muro di dentro entra di 4 cm** nelle caselle ai suoi due lati. Lì il gioco stringe l'arredo di 4 cm dalla parte del muro, ripiani e merce compresi. Il davanti non si muove, quindi la mano arriva dove arrivava.
+
+*Perché:* prima un muro esterno prendeva 8 cm alla casella accanto. In un angolo tagliava lo scaffale e i prodotti, e dietro si vedeva il pavimento. ✅ L'ha visto Manuel.
+
+**Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca. ✅ La chiude un pilastrino, che sta nello stesso file e non si compra: `wall-corner` fra due muri esterni, `partition-corner` fra due di dentro. Ogni sua faccia prende la tinta del muro che prosegue: le zone `out_…` stanno sulle due facce davanti e dietro, le `in_…` sui due fianchi. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
@@ -194,7 +202,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
-| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro a 8 cm dal filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
+| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -210,7 +218,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 
 *Perché M22:* a una certa distanza la scheda grafica non sa quale delle due facce mettere davanti, e si vedono righe sottili che tremano. ✅ Le ha viste Manuel sul fianco dello scaffale, dove i montanti toccavano la fascia. Il controllo ne ha trovate anche nel frigo, nei muri e in una confezione.
 
-*Perché M23:* un muro è spesso 16 cm e sta a metà fra due caselle, quindi ne occupa 8 di quella accanto. Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo. ✅ Due arredi schiena contro schiena restano invece a 16 cm: li accosta il gioco, 8 a testa, insieme ai loro posti. 💡
+*Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
 
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
@@ -398,7 +406,7 @@ Il catalogo ha 78 forme per 289 prodotti: 27 confezioni, 16 freschi, 35 oggetti.
 | Meno di 1,1: quasi la grandezza vera | 11% |
 
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
-- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 64: arrivano fino al muro (M23). 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
+- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 72: arrivano fino al muro (M23). 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
 - **Le gondole 005 e 007, nella prova, sembravano mezze vuote anche da piene.** Le capienze del catalogo non cambiano: si riguarda nella fase 1, con i modelli veri. ❓
 

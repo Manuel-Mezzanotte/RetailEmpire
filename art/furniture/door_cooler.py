@@ -1,6 +1,5 @@
 """Frigoriferi e freezer verticali con le ante di vetro (kit-door-cooler): 016-018, 021, 022, 030, 031, 144."""
 from kit import board_levels, shelf_cell
-from style import WALL
 from style import fixtures as S
 
 READY = ['017']                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
@@ -19,7 +18,7 @@ def door_cooler(m, item):
     m.define_zone('glass', '#cfe6ee', rough=0.1)
 
     w, h, doors = item.width - 0.03, item.height, item.width
-    back, front = item.depth / 2 - WALL, -0.44                                  # la scocca. Le ante stanno a filo, fra i due fianchi
+    back, front = item.depth / 2, -0.44                         # la scocca. Le ante stanno a filo, fra i due fianchi
     foot, band = 0.115, 0.175                                   # quanto è alta la base, e la fascia
     ceiling = h - band - 0.012
     levels = board_levels(item.clear, S.thin, foot + 0.055, 1.5, ceiling)

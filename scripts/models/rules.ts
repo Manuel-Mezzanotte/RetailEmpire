@@ -3,6 +3,7 @@
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
+import { fightsIn, summary } from './same-plane'
 
 export interface Problem { rule: string; text: string }
 export interface Limit { near: number; far: number; packed: number }
@@ -107,58 +108,10 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
   return found
 }
 
-/** Quanto possono essere vicine due facce uguali senza sfarfallare, e quanto devono coprirsi perché si veda: 1 mm e 0,2 cm². */
-const SAME_PLANE = 0.001, SEEN = 2e-5
-/** Le facce che stanno sullo stesso piano, guardano dalla stessa parte e si coprono: la scheda grafica non sa quale mettere davanti, e si vedono righe che tremano (M22). */
-export function doubled(shape: Shape): { area: number; at: Vec3; zones: [number, number] }[] {
-  const faces = Array.from({ length: triangles(shape) }, (_, t) => {
-    const [a, b, c] = [0, 1, 2].map((k) => corner(shape, shape.index[t * 3 + k]))
-    const n = cross(minus(b, a), minus(c, a)), long = Math.hypot(...n) || 1
-    const normal: Vec3 = [n[0] / long, n[1] / long, n[2] / long]
-    return { points: [a, b, c], normal, high: dot(normal, a), zone: shape.data[shape.index[t * 3] * 4] }
-  })
-  const near = new Map<string, number[]>()
-  const key = (normal: Vec3, high: number) => `${normal.map((x) => Math.round(x * 20) + 0).join()} ${high}`
-  faces.forEach(({ normal, high }, i) => {
-    const name = key(normal, Math.floor(high / SAME_PLANE)), list = near.get(name)
-    if (list) list.push(i); else near.set(name, [i])
-  })
-  const found: { area: number; at: Vec3; zones: [number, number] }[] = []
-  faces.forEach((one, i) => {
-    for (const step of [-1, 0, 1]) for (const j of near.get(key(one.normal, Math.floor(one.high / SAME_PLANE) + step)) ?? []) {
-      const other = faces[j]
-      if (j <= i || dot(one.normal, other.normal) < 0.9999 || Math.abs(one.high - other.high) > SAME_PLANE + 1e-6) continue
-      const shared = clip(one.points, other.points, one.normal)
-      if (shared.area > SEEN) found.push({ ...shared, zones: [one.zone, other.zone] })
-    }
-  })
-  return found
-}
-/** La parte di un triangolo coperta da un altro sullo stesso piano. */
-function clip(a: readonly Vec3[], b: readonly Vec3[], normal: Vec3): { area: number; at: Vec3 } {
-  let left = [...a]
-  for (let k = 0; k < 3 && left.length; k++) {
-    const from = b[k], inside = cross(normal, minus(b[(k + 1) % 3], from)), next: Vec3[] = []
-    left.forEach((p, i) => {
-      const q = left[(i + 1) % left.length], [dp, dq] = [dot(inside, minus(p, from)), dot(inside, minus(q, from))]
-      if (dp >= 0) next.push(p)
-      if (dp * dq < 0) next.push(p.map((x, m) => x + ((q[m] - x) * dp) / (dp - dq)) as unknown as Vec3)
-    })
-    left = next
-  }
-  let area = 0
-  for (let i = 1; i < left.length - 1; i++) area += dot(cross(minus(left[i], left[0]), minus(left[i + 1], left[0])), normal) / 2
-  const at = [0, 1, 2].map((k) => left.reduce((sum, p) => sum + p[k], 0) / Math.max(1, left.length)) as unknown as Vec3
-  return { area, at }
-}
-/** M22: le coppie che sfarfallano, raccolte per zone. */
+/** M22: le facce di una forma che stanno una sull'altra sullo stesso piano, entro un millimetro, raccolte per zone. */
 function checkDoubled(model: Model, name: string, shape: Shape): Problem[] {
-  const sums = new Map<string, { area: number; at: Vec3; count: number }>()
-  for (const { area, at, zones } of doubled(shape)) {
-    const pair = [...new Set(zones.map((zone) => model.zones[zone]?.name ?? String(zone)))].sort().join(' e '), before = sums.get(pair)
-    sums.set(pair, { area: (before?.area ?? 0) + area, at: before?.at ?? at, count: (before?.count ?? 0) + 1 })
-  }
-  return [...sums].map(([pair, { area, at, count }]) => ({ rule: 'M22', text: `${name}: ${pair}, ${count} facce una sull'altra sullo stesso piano, ${round(area * 1e4)} cm² in tutto, la prima in (${at.map(round).join(', ')})` }))
+  const about = (vertex: number) => model.zones[shape.data[vertex * 4]]?.name ?? '?'
+  return summary(fightsIn([{ at: shape.position, index: shape.index, name, about }], { close: 0.001, alike: false })).map((text) => ({ rule: 'M22', text: `una sull'altra sullo stesso piano: ${text}` }))
 }
 
 /** Le parti che ogni persona ha addosso: il nome di un capo comincia con la sua (sezione 8.2). */
@@ -286,10 +239,10 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   else if (row.posa === 'parete') want(Math.abs(low[2]) <= 3 * MM, 'M2', `non tocca il muro: il dietro è a ${round(low[2])} m`)
   else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
   want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
-  // un muro entra di 8 cm nella casella accanto: chi si usa solo da davanti finisce lì, e lo tocca
-  const front = [row.accesso_clienti, row.accesso_addetti]
-  if (row.posa === 'pavimento' && front.includes('fronte') && front.every((side) => side === 'fronte' || side === 'nessuno')) {
-    want(Math.abs(depth / 2 + low[2] - 0.08) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella, dev'essere a 8: è lì che comincia il muro`)
+  // la faccia di un muro esterno sta sulla linea fra le caselle: chi si usa solo da davanti arriva lì, e la tocca
+  const sides = [row.accesso_clienti, row.accesso_addetti]
+  if (row.posa === 'pavimento' && sides.includes('fronte') && sides.every((side) => side === 'fronte' || side === 'nessuno')) {
+    want(Math.abs(depth / 2 + low[2]) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella: contro un muro si vedrebbe il pavimento in mezzo`)
   }
   if (row.posa === 'parete') want(high[2] <= 0.25 + MM, 'M4', `sporge ${centimetres(high[2])} dal muro, il massimo è 25`)
   else want(Math.max(-low[2], high[2]) <= depth / 2 + MM, 'M4', `esce davanti o dietro dalle sue caselle: ${round(Math.max(-low[2], high[2]))} m su ${depth / 2}`)
