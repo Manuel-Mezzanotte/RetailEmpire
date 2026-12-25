@@ -7,6 +7,7 @@ export interface Frame {
   readonly pace: number            // 1 di solito; meno se il computer è lento (PA-41)
   readonly paused: boolean
   readonly segments: ArrayBuffer   // i tratti, 32 byte l'uno: passa di mano senza essere copiato, e poi torna indietro
+  readonly count: number           // quanti tratti: valgono i primi `count`, il resto del blocco è avanzo di un messaggio vecchio
   readonly changes: readonly Change[]
 }
 
@@ -88,6 +89,13 @@ export function readSegment(block: DataView, index: number): Segment {
     toX: block.getFloat32(at + 16, true), toZ: block.getFloat32(at + 20, true),
     start: block.getFloat32(at + 24, true), end: block.getFloat32(at + 28, true),
   }
+}
+
+/** I tratti di un messaggio, o di uno stato completo: solo i primi `count`. */
+export function readSegments(from: Pick<Frame, 'segments' | 'count'>): readonly Segment[] {
+  const length = whole('count', from.count, Math.floor(from.segments.byteLength / SEGMENT_BYTES))
+  const block = new DataView(from.segments)
+  return Array.from({ length }, (_, index) => readSegment(block, index))
 }
 
 // ---------------------------------------------------------------- i cambiamenti

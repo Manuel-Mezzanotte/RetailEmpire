@@ -43,6 +43,13 @@ export interface Edge extends Cell { readonly side: 'north' | 'west' }
 export interface Named { readonly id: Id; readonly model: CatalogId; readonly number: number }
 /** Una tinta: 0-7 le neutre, 8-15 le chiare, 16-23 le forti di AS-26, dall'alto in basso; 24-29 i sei colori di PA-21. */
 export type Tint = number
+
+/** Il numero di una casella, da 0: è anche il suo posto negli elenchi con una voce per casella (regole.md, 7). */
+export declare function cellNumber(cell: Cell): number                                       // (60, 77) al piano terra è 9179
+/** Il centro di una casella nella vista, in metri. */
+export declare function cellCenter(cell: Cell): { readonly x: number; readonly z: number }   // (60, 77) è x 59,5 e z 76,5
+/** Una casella contata dall'angolo del lotto di partenza, come negli esempi dei capitoli. */
+export declare function lot(col: number, row: number, floor?: number): Cell                  // lot(12, 11) è (60, 77)
 ```
 
 ```ts
@@ -203,6 +210,7 @@ export interface Frame {
   readonly pace: number            // 1 di solito; meno se il computer è lento (PA-41)
   readonly paused: boolean
   readonly segments: ArrayBuffer   // i tratti, 32 byte l'uno: passa di mano senza essere copiato, e poi torna indietro
+  readonly count: number           // quanti tratti: valgono i primi `count`, il resto del blocco è avanzo di un messaggio vecchio
   readonly changes: readonly Change[]
 }
 ```
@@ -219,6 +227,10 @@ export interface Frame {
 | 7 | Quanti pezzi passano di mano | 8 bit |
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
+
+- **In ogni numero il byte più basso viene per primo**, come nella busta dei salvataggi ([salvataggi.md](salvataggi.md), 2).
+- **Quanti tratti sono validi lo dice `count`, mai la lunghezza del blocco.** *Perché:* il blocco si riusa ([negozio-3d.md](negozio-3d.md), 7), e dopo i tratti nuovi ci sono ancora quelli vecchi, che sembrano buoni.
+- **Si scrivono e si leggono solo con le funzioni di `frame.ts`:** `writeSegment`, `readSegment`, e `readSegments` per tutti quelli di un messaggio. `SEGMENT_BYTES` è 32. *Perché:* se regole e vista contassero i byte ognuna per conto suo, uno sbaglio si vedrebbe solo come gente che cammina nei muri. `writeSegment` si ferma con un errore se un numero non entra nel suo posto.
 
 ```ts
 /** Che cosa fa una persona. Un numero usato non cambia più: i nuovi si aggiungono in fondo. */
@@ -338,6 +350,7 @@ export interface Snapshot {
   readonly dock: readonly (DockCrate | null)[]
   readonly people: readonly { who: Slot; person: PersonLook; holds: Holding | null; face: 'happy' | 'calm' | 'upset'; hurry: boolean }[]
   readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
+  readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
   readonly path: readonly Cell[]    // la strada del proprietario; vuota se è fermo (AS-88)
 }
 ```
