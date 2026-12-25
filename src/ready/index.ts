@@ -1,2 +1,14 @@
-// La porta delle partite pronte (docs/TECNICA.md, 12).
-export {}
+// La porta delle partite pronte (docs/TECNICA.md, 12): ognuna è un inizio e un elenco di mosse, che le regole rifanno in un attimo.
+import type { State } from '../rules'
+import { firstDay } from './first-day'
+import { play, type ReadyGame } from './replay'
+
+export { replay, type Move, type ReadyGame } from './replay'
+
+export const READY: readonly ReadyGame[] = [firstDay]
+
+export function openReady(name: string): State {
+  const ready = READY.find((one) => one.name === name)
+  if (!ready) throw new Error(`partite pronte: «${name}» non c'è`)
+  return play(ready)
+}
