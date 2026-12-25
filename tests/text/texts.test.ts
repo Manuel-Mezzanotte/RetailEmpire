@@ -1,0 +1,132 @@
+// La prova dei testi (docs/TECNICA.md, 6). Vale anche per quelli che si aggiungono dopo: chi scrive una frase con dei dati scrive il suo
+// esempio in examples/, e il resto lo guarda questa.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { nameOf } from '@/catalog'
+import type { Named } from '@/shared/basics'
+import { bars, cards, entry, furniture, furnitureName, manual, tablet, type Language, type ManualEntry } from '@/text'
+import { notices as noticesEn } from '@/text/en/notices'
+import { reasons as reasonsEn } from '@/text/en/reasons'
+import { notices as noticesIt } from '@/text/it/notices'
+import { reasons as reasonsIt } from '@/text/it/reasons'
+import type { NoticeLines } from '@/text/sentences'
+import { problemsOf, topicProblems, type Examples } from './check'
+import * as barsExamples from './examples/bars'
+import * as cardsExamples from './examples/cards'
+import * as entryExamples from './examples/entry'
+import { moreNotices, notices } from './examples/notices'
+import { moreReasons, reasons } from './examples/reasons'
+import * as tabletExamples from './examples/tablet'
+import { manualProblems } from './manual'
+
+type Lines = NoticeLines | ((facts: never) => NoticeLines)
+/** Una riga sola di un avviso. */
+const line = (which: keyof NoticeLines, lines: Lines) =>
+  (typeof lines === 'function' ? (facts: never): string => lines(facts)[which] : lines[which])
+
+test('SC-181, SC-182, SC-187: ogni rifiuto ha gli stessi dati nelle due lingue, e sta in 80 caratteri con il nome più lungo', () => {
+  const problems = Object.keys(reasons).flatMap((key) => {
+    const code = key as keyof typeof reasons
+    return problemsOf(code, 'refusals', { it: reasonsIt[code], en: reasonsEn[code] }, [...reasons[code], ...(moreReasons[code] ?? [])])
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('SC-181, SC-182, SC-187: ogni avviso ha gli stessi dati nelle due lingue, e sta in 60 e 70 caratteri con il nome più lungo', () => {
+  const problems = Object.keys(notices).flatMap((key) => {
+    const code = key as keyof typeof notices
+    // il prodotto finito sta in `about`, e la frase lo riceve con il resto
+    const facts = [...notices[code], ...(moreNotices[code] ?? [])].map(({ about, data }) => (code === 'product.missing' ? { ...data, product: about } : data))
+    return (['first', 'second'] as const).flatMap((which) =>
+      problemsOf(`${code}, ${which}`, which, { it: line(which, noticesIt[code]), en: line(which, noticesEn[code]) }, facts))
+  })
+  assert.deepEqual(problems, [])
+})
+
+test('SC-181, SC-187: barre, tablet, schede e ciò che viene prima di giocare', () => {
+  assert.deepEqual([
+    ...topicProblems('entry', entry, entryExamples.entry), ...topicProblems('bars', bars, barsExamples.bars),
+    ...topicProblems('tablet', tablet, tabletExamples.tablet), ...topicProblems('cards', cards, cardsExamples.cards),
+  ], [])
+})
+
+test('le frasi di «A che cosa serve un arredo» sono le stesse nelle due lingue, ognuna in 100 caratteri', () => {
+  assert.deepEqual(Object.keys(furniture.en).sort(), Object.keys(furniture.it).sort())
+  assert.deepEqual(Object.keys(furniture.it).flatMap((id) => problemsOf(id, 'purposes', { it: furniture.it[id], en: furniture.en[id] })), [])
+})
+
+test('le voci del manuale sono le stesse nelle due lingue', () => {
+  assert.deepEqual(manualProblems(manual), [])
+})
+
+test('SC-180, SC-181, SC-187: il controllo dei testi si accorge degli sbagli', () => {
+  const wrong = (it: string, en: string, group: 'buttons' | 'info' | 'purposes' = 'buttons') => problemsOf('prova', group, { it, en }).join('\n')
+  assert.equal(wrong('Apri ora', 'Open now'), '')
+  assert.match(wrong('Apri ora!', 'Open now'), /punto esclamativo/)
+  assert.match(wrong("L'orario", 'The hours'), /apostrofo/)
+  assert.match(wrong('Orari', 'Hours "now"'), /virgolette dritte/)
+  assert.match(wrong('Apri...', 'Open'), /tre puntini/)
+  assert.match(wrong('Apri  ora', 'Open now'), /due spazi/)
+  assert.match(wrong('Apri ora ', 'Open now'), /uno spazio in fondo/)
+  assert.match(wrong('Annulla', 'Annulla'), /uguale nelle due lingue/)
+  assert.match(wrong('Porta la Scatola', 'Bring the crate'), /usa «scatola»/)
+  assert.match(wrong('Porta il collo', 'Bring the box'), /usa «box»/)
+  assert.equal(wrong('Lo scatolame', 'The boxed food'), '')
+  assert.equal(wrong('a'.repeat(26), 'b'.repeat(26)), '')
+  assert.match(wrong('a'.repeat(26), 'b'.repeat(27)), /è di 27 caratteri, al massimo 26/)
+  assert.equal(wrong('Una frase. Due frasi.', 'One sentence. Two sentences.', 'info'), '')
+  assert.match(wrong('Una. Due. Tre.', 'One. Two.', 'info'), /troppe frasi/)
+  assert.match(wrong('Una. Due.', 'One.', 'purposes'), /troppe frasi/)
+})
+
+test('SC-181: il controllo prova ogni frase con i suoi dati, con il nome più lungo, e vede se una lingua ne dimentica uno', () => {
+  const sell = { it: ({ product }: { product: string }) => `Vendi ${product}`, en: ({ product }: { product: string }) => `Sell ${product}` }
+  assert.match(problemsOf('prova', 'words', sell).join('\n'), /nessun esempio/)
+  assert.deepEqual(problemsOf('prova', 'words', sell, [{ product: 'fresh-milk' }]), [])
+  // la seconda il prodotto lo legge, ma non lo scrive: non basta
+  for (const en of [() => 'Sell it', ({ product }: { product: string }) => (product ? 'Sell it' : 'Sell')]) {
+    assert.match(problemsOf('prova', 'words', { ...sell, en }, [{ product: 'fresh-milk' }]).join('\n'), /l'italiano usa product, l'inglese nessun dato/)
+  }
+  const where = { it: ({ at }: { at: string }) => (at === 'back' ? 'Va nel retro' : 'Va in sala'), en: () => 'Goes inside' }
+  assert.match(problemsOf('prova', 'words', where, [{ at: 'back' }, { at: 'sales' }]).join('\n'), /«Va nel retro» e «Va in sala» in inglese sono «Goes inside» e «Goes inside»/)
+  // «Cassa 1» ci sta; «Postazione dimostrativa per console 1500» no
+  const name = (language: Language) => ({ furniture }: { furniture: Named }) => furnitureName(furniture, language)
+  const examples = [{ furniture: { id: 1, model: 'checkout-compact', number: 1 } }]
+  assert.match(problemsOf('prova', 'buttons', { it: name('it'), en: name('en') }, examples).join('\n'), /console 1500» è di 40 caratteri, al massimo 26/)
+})
+
+test('SC-182: in un messaggio il nome sta da solo, senza articolo, e i numeri sono in cifre', () => {
+  const examples = [{ product: 'fresh-milk' }]
+  const en = ({ product }: { product: string }) => `Not here: ${nameOf(product).en}`
+  const check = (it: (data: { product: string }) => string) => problemsOf('prova', 'refusals', { it, en }, examples).join('\n')
+  assert.equal(check(({ product }) => `${nameOf(product).it}: non c’è niente da portare`), '')
+  assert.equal(check(({ product }) => `Qui non si può mettere: ${nameOf(product).it}`), '')
+  assert.match(check(({ product }) => `Manca il ${nameOf(product).it}`), /«Latte fresco» in mezzo alla frase/)
+})
+
+test('SC-181: in un argomento ogni testo ha il suo gruppo, e ogni frase con dei dati il suo esempio', () => {
+  const it = { hours: { buttons: { open: 'Apri ora' }, words: { until: ({ at }: { at: string }) => `Riapre alle ${at}` } } }
+  const en: typeof it = { hours: { buttons: { open: 'Open now' }, words: { until: ({ at }) => `Reopens at ${at}` } } }
+  // con questo tipo l'esempio di `until` è obbligatorio, e quello di `open` non si può scrivere
+  const examples: Examples<typeof it> = { hours: { words: { until: [{ at: '08:00' }] } } }
+  assert.deepEqual(topicProblems('prova', { it, en }, examples), [])
+  assert.match(topicProblems('prova', { it, en }, {}).join('\n'), /prova\.hours\.words\.until: ha dei dati ma nessun esempio/)
+  assert.match(topicProblems('prova', { it: { open: 'Apri' }, en: { open: 'Open' } }, {}).join('\n'), /deve stare in un gruppo solo/)
+  assert.match(topicProblems('prova', { it: { info: { buttons: { a: 'Sì' } } }, en: { info: { buttons: { a: 'Yes' } } } }, {}).join('\n'), /un gruppo solo/)
+})
+
+test('il controllo del manuale vede una voce che manca, in un altro ordine, o senza «Portami lì»', () => {
+  const milk: ManualEntry = { id: 'milk', section: 'Merci', question: 'Il latte scade?', lines: [{ text: 'No, mai.', goTo: { page: 'stockroom' } }] }
+  const milkEn: ManualEntry = { ...milk, section: 'Goods', question: 'Does milk expire?', lines: [{ text: 'No, never.', goTo: { page: 'stockroom' } }] }
+  const other = { it: { ...milk, id: 'other' }, en: { ...milkEn, id: 'other' } }
+  assert.deepEqual(manualProblems({ it: [milk], en: [milkEn] }), [])
+  assert.match(manualProblems({ it: [milk, other.it], en: [milkEn] }).join('\n'), /non sono le stesse/)
+  assert.match(manualProblems({ it: [milk, other.it], en: [other.en, milkEn] }).join('\n'), /non sono le stesse/)
+  assert.match(manualProblems({ it: [milk, milk], en: [milkEn, milkEn] }).join('\n'), /due volte/)
+  assert.match(manualProblems({ it: [{ ...milk, lines: [{ text: 'No, mai.' }] }], en: [{ ...milkEn, lines: [{ text: 'No, never.' }] }] }).join('\n'), /Portami lì/)
+  assert.match(manualProblems({ it: [milk], en: [{ ...milkEn, lines: [{ text: 'No, never.', goTo: { page: 'prices' } }] }] }).join('\n'), /non porta allo stesso posto/)
+  assert.match(manualProblems({ it: [milk], en: [{ ...milkEn, lines: [...milkEn.lines, ...milkEn.lines] }] }).join('\n'), /quante righe/)
+  const long = { it: Array.from({ length: 5 }, () => milk.lines[0]), en: Array.from({ length: 5 }, () => milkEn.lines[0]) }
+  assert.match(manualProblems({ it: [{ ...milk, lines: long.it }], en: [{ ...milkEn, lines: long.en }] }).join('\n'), /al massimo quattro righe/)
+  assert.match(manualProblems({ it: [milk], en: [{ ...milkEn, question: milk.question }] }).join('\n'), /uguale nelle due lingue/)
+})

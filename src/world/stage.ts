@@ -192,7 +192,7 @@ class Stage implements World, Gestures {
     this.dirty = true
   }
   answer(reply: Reply): void {
-    if (this.hand.answer(reply)) this.told.heldAt = ''
+    this.hand.answer(reply)
     this.pointerMoved = true
     this.dirty = true
   }
@@ -315,11 +315,13 @@ class Stage implements World, Gestures {
   }
   press(at: Spot, button: Button): void {
     this.hover(at)
-    const brush = !!this.hand.what && 'brush' in this.hand.what
-    if (button === 'left' && brush) {
+    const { what } = this.hand
+    if (button === 'left' && what && 'brush' in what) {
       this.pressed = 'brush'
       this.painted.clear()
       this.brushAt = null
+      // il primo punto si colora subito: al prossimo fotogramma il mouse può essere già lontano
+      this.stroke(what)
       return
     }
     this.pressed = 'camera'
