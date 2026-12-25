@@ -282,25 +282,49 @@ export function handWrittenNumbers(source: string): string[] {
 export function swallowedErrors(source: string): string[] {
   const found: string[] = []
   const tree = ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const isReport = (node: ts.Node): boolean =>
-    (ts.isIdentifier(node) && node.text === 'report') || (ts.isPropertyAccessExpression(node) && node.name.text === 'report')
+
+  /** Le funzioni di questo file, per nome: chi prende un errore può darlo a una di loro, che poi lo passa a report(). */
+  const local = new Map<string, ts.Node>()
+  const collect = (node: ts.Node): void => {
+    if (ts.isFunctionDeclaration(node) && node.name && node.body) local.set(node.name.text, node.body)
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+      local.set(node.name.text, node.initializer.body)
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(tree)
+
   /** Il secondo nome di `new Promise((resolve, reject) => …)`: chi lo chiama, o lo passa, manda l'errore a chi aspetta. */
-  const isReject = (node: ts.Node): boolean => {
-    for (let up = node.parent; ts.isIdentifier(node) && up; up = up.parent) {
+  const isReject = (node: ts.Identifier): boolean => {
+    for (let up: ts.Node = node.parent; up; up = up.parent) {
       if (!(ts.isArrowFunction(up) || ts.isFunctionExpression(up)) || !ts.isNewExpression(up.parent) || up.parent.expression.getText(tree) !== 'Promise') continue
       if (up.parameters[1]?.name.getText(tree) === node.text) return true
     }
     return false
   }
+  const following = new Set<string>()
+  /** Una funzione che, ricevuto l'errore, non lo perde. */
+  const keeps = (node: ts.Node): boolean => {
+    if (ts.isPropertyAccessExpression(node)) return node.name.text === 'report'
+    if (!ts.isIdentifier(node)) return ts.isArrowFunction(node) || ts.isFunctionExpression(node) ? answers(node.body) : false
+    if (node.text === 'report' || isReject(node)) return true
+    const body = local.get(node.text)
+    if (!body || following.has(node.text)) return false
+    following.add(node.text)
+    const kept = answers(body)
+    following.delete(node.text)
+    return kept
+  }
   const answers = (node: ts.Node): boolean =>
-    ts.isThrowStatement(node) || (ts.isCallExpression(node) && (isReport(node.expression) || isReject(node.expression))) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
+    ts.isThrowStatement(node) || (ts.isCallExpression(node) && node.arguments.length > 0 && keeps(node.expression)) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
+
   const flag = (node: ts.Node) => found.push(`riga ${tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1}`)
   const visit = (node: ts.Node): void => {
     if (ts.isCatchClause(node) && !answers(node.block)) flag(node)
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       // promessa.catch(gestore) e promessa.then(poi, gestore)
       const handler = node.expression.name.text === 'catch' ? node.arguments[0] : node.expression.name.text === 'then' ? node.arguments[1] : undefined
-      if (handler && !isReport(handler) && !isReject(handler) && !answers(handler)) flag(node.expression.name)
+      if (handler && !keeps(handler)) flag(node.expression.name)
     }
     ts.forEachChild(node, visit)
   }
