@@ -824,7 +824,7 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), Â«Rami e cartelleÂ
 | `app` | 3050 | 3051 | 55443 |
 | `merge` | 3060 | 3061 | 55444 |
 | `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
-| `core`, solo nelle basi della fase 1 | 3080 | 3081 | 55446 |
+| `core`, solo nelle basi e nella prima apertura della fase 1 | 3080 | 3081 | 55446 |
 | `test-a`, per chi prova | 3090 | 3091 | 55447 |
 | `test-b`, per chi prova | 3100 | 3101 | 55448 |
 

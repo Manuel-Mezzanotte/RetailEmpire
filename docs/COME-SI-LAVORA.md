@@ -53,7 +53,10 @@ main                          solo ciò che Manuel ha approvato
    ├─ first-store-models      officina Modelli
    ├─ first-store-world       officina Negozio 3D
    ├─ first-store-app         officina Sito e tablet
+   ├─ first-store-core        nelle basi e nella prima apertura della fase 1: il cuore delle regole
    ├─ first-store-account     nel primo giro della fase 1: account e server
+   ├─ first-store-test-a      chi prova
+   ├─ first-store-test-b      chi prova, quando sono in due
    └─ first-store-merge       dove si unisce e si prova, prima di toccare il ramo della fase
 ```
 
