@@ -4,6 +4,7 @@ import { FLOOR_CELLS, apart, cellAt, onGrid } from '../plan/cells'
 import { canStand, planOf, type Plan } from '../plan/plan'
 import { arrivalFrom, roadsTo } from '../plan/roads'
 import type { PersonState, State } from '../state'
+import { walkersOf } from './walk'
 
 /** Se è una casella di un piano che c'è. Può stare anche fuori dalla griglia: chi clicca sulla strada ha cliccato fuori. */
 export const isCell = (plan: Plan, { col, row, floor }: Cell): boolean =>
@@ -31,5 +32,5 @@ function nearestFree(plan: Plan, clicked: Cell): readonly number[] {
 /** La casella in cui andare; a parità di distanza quella con la strada più corta. `null` se da qui non si arriva (PA-38). */
 export function targetFor(state: State, person: PersonState, clicked: Cell): number | null {
   const plan = planOf(state)
-  return arrivalFrom(roadsTo(plan, nearestFree(plan, clicked), 'squad'), person.cell)
+  return arrivalFrom(roadsTo(plan, nearestFree(plan, clicked), walkersOf(person)), person.cell)
 }

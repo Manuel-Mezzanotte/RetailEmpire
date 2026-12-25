@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { getFurniture, getProduct } from '../../src/catalog'
 import { check, takeFrame, type State } from '../../src/rules'
 import { countUnits, everyStack } from '../../src/rules/goods/count'
-import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { holds, moveUnits, type Where } from '../../src/rules/goods/move'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
@@ -106,6 +107,14 @@ test('ME-E3: in un ripiano del frigo stanno 8 bottiglie di latte, 20 yogurt, 25 
     assert.throws(() => move(1, hands, shelf(1)), /c'è posto per 0/)
     sound(state)
   }
+})
+
+test('di un ingombrante in sala ce ne sta uno solo, in magazzino quanti ne entrano (ME-15, ME-88)', () => {
+  // un murale grande ha 8000 di spazio, un tavolino ne occupa 3000; lo scaffale da ingombranti ne ha 30000
+  const [table, shelf, rack] = [getProduct('coffee-tables'), getFurniture('wall-shelf-large'), getFurniture('bulky-storage-rack')]
+  assert.deepEqual([table.size, shelf.space, rack.space], [3_000, 8_000, 30_000])
+  assert.deepEqual([holds(shelf, table), holds(rack, table)], [1, 10])
+  assert.equal(holds(getFurniture('wall-shelf-small'), { ...table, size: 1_000_000 }), 0, 'se viene zero, lì non si può mettere')
 })
 
 test('un posto dello scarico tiene un prodotto solo, e al massimo i pezzi di un collo (ME-43)', () => {

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, apply, fingerprint, type State } from '../../src/rules'
+import { enter } from '../../src/rules/people/people'
 import { gather, setWake, wakesOf, WakeQueue, type Wake } from '../../src/rules/time/wakes'
+import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
-import { clock, go, newShop, order, sound } from './shop'
+import { at, clock, go, newShop, order, sound } from './shop'
 
 /** Una mattina di mosse: a che minuto dopo le 07:00, e quale. */
 const MOVES: readonly (readonly [minute: number, command: Command])[] = [
@@ -56,6 +58,17 @@ test('una sveglia nuova prende il posto della vecchia, che non suona più', () =
   setWake(state, 'person', owner, state.now + 9_000)
   assert.deepEqual(wakesOf(state).pending().filter(({ bell }) => bell === 'person').map(({ at }) => at - state.now), [9_000])
   assert.throws(() => setWake(state, 'person', owner, state.now - 1), /già passato/)
+})
+
+test('una sveglia rimessa allo stesso istante suona al suo posto nuovo, come farebbe riaprendo la partita', () => {
+  const state = newShop()
+  const [one, two] = [4, 5].map((col) => enter(state, { kind: 'customer', look: col, wardrobe: 1, cell: cellNumber(at(col, 5)), facing: 0 }))
+  const queue = wakesOf(state), then = state.now + 5_000
+  for (const person of [one, two, one]) setWake(state, 'person', person, then)
+  // la vecchia sveglia della prima è ancora in coda, davanti a quella della seconda
+  const rung: number[] = []
+  for (let wake = queue.next(then); wake; wake = queue.next(then)) if (wake.bell === 'person') { rung.push(wake.thing.id); wake.thing.wake = null }
+  assert.deepEqual(rung, [two.id, one.id])
 })
 
 test('la coda si rifà uguale da ciò che è scritto sulle cose', () => {

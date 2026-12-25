@@ -9,11 +9,11 @@ import { FACINGS, FLOOR_CELLS, NOWHERE, areaCells, cellBeside, edgesFrom, opposi
 import type { RoadMap } from './roads'
 import { structureOf } from './structure'
 
-/** Chi può stare in una casella, o passare da un bordo: nessuno, solo la squadra, tutti (CO-12, CO-13). */
-export const NOBODY = 0, SQUAD = 1, EVERYONE = 2
-/** Chi cammina: i clienti non possono andare dappertutto, la squadra sì (CO-11). */
-export type Walkers = 'squad' | 'customers'
-const LEVEL: Readonly<Record<Walkers, number>> = { squad: SQUAD, customers: EVERYONE }
+/** Chi cammina: i clienti, che non vanno dappertutto (CO-11); la squadra; e chi della squadra porta merce, che non passa da un ingresso (CO-12). */
+export type Walkers = 'customers' | 'squad' | 'carriers'
+/** Chi può stare in una casella, o passare da un bordo: un bit per ognuno. */
+const WHO: Readonly<Record<Walkers, number>> = { customers: 1, squad: 2, carriers: 1 << 2 }
+const NOBODY = 0, ALL_SQUAD = WHO.squad | WHO.carriers, EVERYONE = WHO.customers | ALL_SQUAD, ENTRANCE = WHO.customers | WHO.squad
 
 /** Un arredo, per quanto serve a sapere dove si cammina. */
 export interface Placed { readonly id: Id; readonly model: CatalogId; readonly place: Place; readonly state: 'ghost' | 'parcel' | 'ready' }
@@ -51,11 +51,15 @@ function blocks(piece: Placed): boolean {
   return stands === 'floor' || stands === 'outdoor' || (stands === 'yard' && data.cars !== undefined)
 }
 
-/** Chi passa da una porta (CO-13): se di qua o di là c'è un retro o lo scarico solo la squadra, altrimenti tutti. */
+/**
+ * Chi passa da una porta (CO-13). Se dà su un retro o sullo scarico, solo la squadra. Fra una sala e l'esterno è un ingresso: ci passano
+ * tutti, ma la squadra non con la merce (CO-12). Fra due sale passano tutti.
+ */
 function doorFor({ uses }: StructureLook, rooms: Uint16Array, edges: readonly Edge[]): number {
   const beside = edges.flatMap((edge) => [cellNumber(edge), cellBeside(cellNumber(edge), sideOf(edge))])
-  const whatIs = (cell: number) => (cell === NOWHERE || rooms[cell] === 0 ? 'outside' : uses[rooms[cell] - 1])
-  return beside.some((cell) => whatIs(cell) === 'back' || whatIs(cell) === 'dock') ? SQUAD : EVERYONE
+  const found = beside.map((cell) => (cell === NOWHERE || rooms[cell] === 0 ? 'outside' : uses[rooms[cell] - 1]))
+  if (found.includes('back') || found.includes('dock')) return ALL_SQUAD
+  return found.includes('outside') ? ENTRANCE : EVERYONE
 }
 
 export function buildPlan(structure: StructureLook, furniture: Iterable<Placed>): Plan {
@@ -67,8 +71,8 @@ export function buildPlan(structure: StructureLook, furniture: Iterable<Placed>)
   const stand = new Uint8Array(cells)
   for (const number of structure.lots) for (const cell of areaCells(LOTS[number])) stand[cell] = EVERYONE
   stand.fill(EVERYONE, cellNumber({ col: 1, row: BLOCK_ROWS + 1, floor: 0 }), FLOOR_CELLS)
-  for (const cell of structure.truckPath) stand[cellNumber(cell)] = SQUAD
-  for (let cell = 0; cell < cells; cell++) if (rooms[cell] > 0) stand[cell] = structure.uses[rooms[cell] - 1] === 'sales' ? EVERYONE : SQUAD
+  for (const cell of structure.truckPath) stand[cellNumber(cell)] = ALL_SQUAD
+  for (let cell = 0; cell < cells; cell++) if (rooms[cell] > 0) stand[cell] = structure.uses[rooms[cell] - 1] === 'sales' ? EVERYONE : ALL_SQUAD
   for (const cell of structure.dockCells) stand[cellNumber(cell)] = NOBODY
   for (const piece of furniture) if (blocks(piece)) for (const cell of footprint(piece.model, piece.place)) stand[cell] = NOBODY
 
@@ -83,22 +87,23 @@ export function buildPlan(structure: StructureLook, furniture: Iterable<Placed>)
     }
   }
 
-  const exits = { squad: new Uint8Array(cells), customers: new Uint8Array(cells) }
+  const exits = { customers: new Uint8Array(cells), squad: new Uint8Array(cells), carriers: new Uint8Array(cells) }
   for (let cell = 0; cell < cells; cell++) {
     if (stand[cell] === NOBODY) continue
     for (const side of FACINGS) {
       const next = cellBeside(cell, side)
       if (next === NOWHERE) continue
-      const pass = Math.min(stand[cell], stand[next], passes[cell * FACINGS.length + side])
-      if (pass >= LEVEL.squad) exits.squad[cell] |= 1 << side
-      if (pass >= LEVEL.customers) exits.customers[cell] |= 1 << side
+      const pass = stand[cell] & stand[next] & passes[cell * FACINGS.length + side]
+      if ((pass & WHO.customers) !== 0) exits.customers[cell] |= 1 << side
+      if ((pass & WHO.squad) !== 0) exits.squad[cell] |= 1 << side
+      if ((pass & WHO.carriers) !== 0) exits.carriers[cell] |= 1 << side
     }
   }
   return { rooms, stand, passes, exits, roads: new Map() }
 }
 
 /** Se chi cammina può stare in quella casella. */
-export const canStand = (plan: Plan, cell: number, walkers: Walkers): boolean => plan.stand[cell] >= LEVEL[walkers]
+export const canStand = (plan: Plan, cell: number, walkers: Walkers): boolean => (plan.stand[cell] & WHO[walkers]) !== 0
 /** Se fra una casella e quella accanto non c'è niente che ferma chi cammina, qualunque cosa ci sia di là. */
 export const noWall = (plan: Plan, cell: number, side: Facing, walkers: Walkers): boolean =>
-  plan.passes[cell * FACINGS.length + side] >= LEVEL[walkers]
+  (plan.passes[cell * FACINGS.length + side] & WHO[walkers]) !== 0
