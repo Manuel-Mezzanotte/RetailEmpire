@@ -32,7 +32,7 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 ## Lo stile
 
-**AS-11 · Manuel sceglie guardando.** Il 25 dicembre 2026 ha visto le stesse scene affiancate, in più stili: prima una persona, poi una parete con la fascia, lo scaffale 001 con la pasta e il frigo 017 con latte e yogurt, con le sue persone davanti. Ha scelto dalle immagini (AS-12). Poi guarda la stessa scena dentro il gioco, nel suo browser: il proprietario cammina, apre l'anta e porta un collo, e la telecamera la muove lui. Lì dice se il passo gli va bene. `fase 1 · dec. 33`
+**AS-11 · Manuel sceglie guardando.** Il 25 dicembre 2026 ha visto le stesse scene affiancate, in più stili: prima una persona, poi una parete con la fascia, lo scaffale 001 con la pasta e il frigo 017 con latte e yogurt, con le sue persone davanti. Ha scelto dalle immagini (AS-12). Poi guarda la stessa scena dentro il gioco, nel suo browser: il proprietario cammina, apre l'anta e porta un collo, e la telecamera la muove lui. Anche il passo gli va bene così. `fase 1 · dec. 33`
 
 **AS-12 · Lo stile del gioco.** Le persone sono «Giocattolo», gli arredi e i colori sono «Morbida». `fase 1 · dec. 61 e 62`
 
@@ -44,6 +44,7 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 - **Il rischio delle persone** è avvicinarsi agli omini LEGO (AS-09). Restano quindi naso e orecchie, capelli a ciocche, mani con il pollice, ginocchia e gomiti che si piegano, scarpe vere.
 - **Le braccia corte** chiedono gesti pensati apposta sui ripiani alti e bassi, e di controllare a che altezza stanno il bordo della cassa e il manico del carrello.
+- **Il passo** resta quello delle regole, 2,5 metri al secondo. Con le gambe corte sono poco più di tre passi al secondo, quasi saltellando: Manuel l'ha guardato dentro il gioco e gli va bene.
 - **La testa grande** fa vedere bene visi, capelli e cappelli anche da lontano: è lì che le persone si distinguono una dall'altra (AS-81).
 
 **AS-13 · Due strade mescolate.** Persone e arredi vengono da due stili diversi. Nei programmi di Blender i loro numeri restano separati. *Perché: si può ritoccare una parte senza spostare l'altra.* `fase 1 · dec. 33`
