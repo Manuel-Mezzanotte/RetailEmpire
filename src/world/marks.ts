@@ -1,8 +1,11 @@
 // I segni per terra, tutti in una chiamata: la macchia d'ombra sotto le persone, l'anello e la strada del proprietario (AS-88), il
-// cerchietto di dove lo si è mandato (SC-38). Ogni segno è un rettangolo piatto, e lo shader ci disegna dentro la sua forma.
+// cerchietto di dove lo si è mandato (SC-38), il rettangolo e la freccia sotto una sagoma (AS-101). Ogni segno è un rettangolo piatto, e lo
+// shader ci disegna dentro la sua forma.
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
+import { GHOST_COLORS } from './ghosts'
 
-const SHAPES = { blob: 0, ring: 1, dash: 2, circle: 3 } as const
+const SHAPES = { blob: 0, ring: 1, dash: 2, circle: 3, spot: 4, arrow: 5 } as const
+const TINTED = { owner: 0, yes: 1, no: 2, coming: 3 } as const
 export interface Mark {
   readonly shape: keyof typeof SHAPES
   readonly x: number; readonly z: number; readonly turn?: number
@@ -11,6 +14,8 @@ export interface Mark {
   /** Metri: di lato, e nel verso in cui guarda. */
   readonly width: number; readonly length: number
   readonly alpha: number
+  /** Senza, l'azzurro del proprietario. */
+  readonly tint?: keyof typeof TINTED
 }
 /** L'azzurro del proprietario, che non usa nessun altro, e il filo scuro che lo stacca dal pavimento chiaro (AS-88). */
 const OWNER = '#3fe0ea', EDGE = '#103536'
@@ -20,25 +25,36 @@ const START = 64
 
 const VERTEX = /* glsl */ `
 attribute vec4 aSpot; attribute vec4 aLook;
-varying vec2 vAt; varying vec2 vSize; flat varying int vShape; varying float vAlpha;
+varying vec2 vAt; varying vec2 vSize; flat varying int vShape; flat varying int vTint; varying float vAlpha;
 void main() {
   vec2 size = aLook.xy, p = position.xz * size; float c = cos(aSpot.z), s = sin(aSpot.z);
-  vAt = p; vSize = size * 0.5; vShape = int(aSpot.w + 0.5); vAlpha = aLook.z;
+  vAt = p; vSize = size * 0.5; vShape = int(aSpot.w + 0.5) % 8; vTint = int(aSpot.w + 0.5) / 8; vAlpha = aLook.z;
   gl_Position = projectionMatrix * viewMatrix * vec4(aSpot.x + c * p.x + s * p.y, ${HIGH} + aLook.w, aSpot.y + c * p.y - s * p.x, 1.0);
 }`
 const FRAGMENT = /* glsl */ `
-varying vec2 vAt; varying vec2 vSize; flat varying int vShape; varying float vAlpha;
-uniform vec3 uOwner; uniform vec3 uEdge;
+varying vec2 vAt; varying vec2 vSize; flat varying int vShape; flat varying int vTint; varying float vAlpha;
+uniform vec3 uTints[4]; uniform vec3 uEdge;
 void main() {
+  vec3 tint = uTints[vTint];
   float away = length(vAt / vSize), soft = fwidth(away);
   if (vShape == ${SHAPES.blob}) { float dark = 1.0 - smoothstep(0.15, 1.0, away); gl_FragColor = vec4(0.03, 0.05, 0.06, dark * vAlpha); }
   else if (vShape == ${SHAPES.dash}) {
     vec2 out2 = abs(vAt) - vSize + 0.03; float edge = max(out2.x, out2.y), thin = fwidth(edge);
-    gl_FragColor = vec4(mix(uOwner, uEdge, smoothstep(-thin, thin, edge + 0.004)), (1.0 - smoothstep(0.03 - thin, 0.03, edge)) * vAlpha);
+    gl_FragColor = vec4(mix(tint, uEdge, smoothstep(-thin, thin, edge + 0.004)), (1.0 - smoothstep(0.03 - thin, 0.03, edge)) * vAlpha);
+  } else if (vShape == ${SHAPES.spot}) {
+    /* il bordo pieno, dentro appena colorato */
+    vec2 in2 = vSize - abs(vAt); float edge = min(in2.x, in2.y), thin = fwidth(edge);
+    gl_FragColor = vec4(tint, mix(0.95, 0.4, smoothstep(0.05 - thin, 0.05 + thin, edge)) * vAlpha);
+  } else if (vShape == ${SHAPES.arrow}) {
+    /* una punta e un gambo corto, con il filo bianco intorno */
+    vec2 side = normalize(vec2(vSize.y * 1.2, vSize.x)), p = vec2(abs(vAt.x), vAt.y - vSize.y);
+    float head = max(dot(p, side), -p.y - vSize.y * 1.2), stem = max(p.x - vSize.x * 0.34, max(-p.y - vSize.y * 2.0, p.y + vSize.y * 1.1));
+    float edge = min(head, stem) + 0.035, thin = fwidth(edge);
+    gl_FragColor = vec4(mix(tint, vec3(1.0), smoothstep(-thin, thin, edge)), (1.0 - smoothstep(0.035 - thin, 0.035, edge)) * vAlpha);
   } else {
     /* un anello, con il filo scuro dentro e fuori */
     float middle = abs(away - 0.84), wide = 0.09, line = 0.05;
-    gl_FragColor = vec4(mix(uOwner, uEdge, smoothstep(wide - soft, wide + soft, middle)), (1.0 - smoothstep(wide + line - soft, wide + line + soft, middle)) * vAlpha);
+    gl_FragColor = vec4(mix(tint, uEdge, smoothstep(wide - soft, wide + soft, middle)), (1.0 - smoothstep(wide + line - soft, wide + line + soft, middle)) * vAlpha);
   }
   if (gl_FragColor.a < 0.004) discard;
   #include <colorspace_fragment>
@@ -58,7 +74,7 @@ export class Marks {
     this.geometry.setIndex(plane.getIndex())
     this.material = new ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-      uniforms: { uOwner: { value: new Color(OWNER) }, uEdge: { value: new Color(EDGE) } },
+      uniforms: { uTints: { value: [OWNER, GHOST_COLORS.yes, GHOST_COLORS.no, GHOST_COLORS.coming].map((color) => new Color(color)) }, uEdge: { value: new Color(EDGE) } },
     })
     this.share()
     this.mesh = new Mesh(this.geometry, this.material)
@@ -75,14 +91,14 @@ export class Marks {
   }
 
   clear(): void { this.count = 0 }
-  add({ shape, x, z, turn = 0, ground, width, length, alpha }: Mark): void {
+  add({ shape, x, z, turn = 0, ground, width, length, alpha, tint = 'owner' }: Mark): void {
     if (this.count === this.spots.count) {
       const bigger = (old: InstancedBufferAttribute): InstancedBufferAttribute => { const next = new Float32Array(old.array.length * 2); next.set(old.array); return new InstancedBufferAttribute(next, 4) }
       this.spots = bigger(this.spots)
       this.looks = bigger(this.looks)
       this.share()
     }
-    this.spots.setXYZW(this.count, x, z, turn, SHAPES[shape])
+    this.spots.setXYZW(this.count, x, z, turn, SHAPES[shape] + TINTED[tint] * 8)
     this.looks.setXYZW(this.count, width, length, alpha, ground)
     this.count++
   }

@@ -483,6 +483,7 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | Nome | Che cosa c'è | Dalla fase |
 |---|---|---|
 | `first-day` | Lunedì, ore 07:00, negozio vuoto | 1 |
+| `first-furniture` | Lunedì, ore 08:58, con i 1.500 € dell'inizio: tre pacchi da montare e due sagome in viaggio. La cassa arriva dopo due minuti. Le mosse sono tutte del giocatore, senza comandi di sviluppo | 1 |
 | `first-fridge` | Il negozio di prova della guida (CA-E9): cassa, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `saturday` | Un supermercato nel sabato pieno | 2 |
@@ -524,7 +525,7 @@ Le preparano **sei sottoagenti insieme**, ognuno con il suo ramo, la sua copia (
 | **Formati e testi** | `first-store-app`, `app` | 5, 8; del 9 il server finto | `src/shared`, tranne ciò che è di altri qui sotto; `src/text`, `src/stand-in/server`; `tests/shared`, `tests/text` |
 | **Catalogo** | `first-store-rules`, `rules` | 4; del 9 le regole finte e `npm run play`; del 12 `rules:missing` | `scripts/rules`, `src/catalog`, `src/shared/paint-names.json`, `src/stand-in/rules`; `tests/catalog` |
 | **Cuore** | `first-store-core`, `core`, solo per le basi | 6, 7 | `src/rules`, `src/runtime`, `src/ready`, `src/app/dev/ready`; `tests/rules`, `tests/runtime` |
-| **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`, `src/app/dev/models`; `tests/models` |
+| **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`; `tests/models` |
 | **Negozio 3D** | `first-store-world`, `world` | 10 e 11, la parte nel gioco; del 9 la mappa piatta e le scatole; del 12 `world:limits` | `src/world`, `scripts/world`, `src/stand-in/world`, `src/app/dev/style`; `tests/world` |
 
 Partono tutti insieme. Progetto consegna per primi i punti 1 e 2, Formati e testi i tipi del 5: appena ci sono si uniscono, e gli altri li prendono dal ramo della fase («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)).

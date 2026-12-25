@@ -1,0 +1,71 @@
+// Dove finisce la merce che entra in magazzino, e quella che resta allo scarico (ME-40, ME-43). Guarda e basta: a muoverla è chi lo chiede.
+import { getFurniture, getProduct, holds, misfit } from '../../catalog'
+import type { CatalogId, Id } from '../../shared/basics'
+import type { FurnitureState, Stack, State } from '../state'
+import type { Move, Where } from './move'
+import { fillOrder, isStorage } from './storage'
+
+/** Dei pezzi da sistemare, e dove sono adesso. */
+export interface Load extends Stack { readonly from: Where }
+export interface Stowing {
+  readonly moves: readonly Move[]
+  /** Quanti pezzi non hanno trovato posto da nessuna parte. */
+  readonly left: number
+}
+
+/** Un modulo, o un posto dello scarico, mentre si riempie. `space` dice quanti pezzi ne terrebbe da vuoto. */
+interface Spot {
+  readonly to: Where; readonly stockroom: boolean; readonly label: CatalogId | null
+  product: CatalogId | null; units: number
+  readonly space: (product: CatalogId) => number
+}
+
+/** Un collo si divide fra più moduli, se serve (ME-41). `leaving` è l'arredo che si sta vendendo: i suoi moduli non contano. */
+export function stow(state: State, loads: readonly Load[], leaving: Id | null = null): Stowing {
+  const spots = [...modules(state, leaving), ...dockSpots(state)], moves: Move[] = []
+  let left = 0
+  // un prodotto alla volta, nell'ordine in cui si incontrano
+  for (const product of new Set(loads.map((load) => load.product))) {
+    const choice = TURNS.flatMap((fits) => spots.filter((spot) => fits(spot, product)))
+    for (const load of loads.filter((one) => one.product === product)) {
+      let units = load.units
+      for (const spot of choice) {
+        const taken = Math.min(units, roomIn(spot, product))
+        if (taken <= 0) continue
+        moves.push({ product, units: taken, from: load.from, to: spot.to })
+        spot.product = product
+        spot.units += taken
+        units -= taken
+      }
+      left += units
+    }
+  }
+  return { moves, left }
+}
+
+/** ME-40: prima i moduli assegnati a lui, poi quelli liberi che ne hanno già, poi quelli liberi e vuoti; alla fine lo scarico. */
+const TURNS: readonly ((spot: Spot, product: CatalogId) => boolean)[] = [
+  ({ stockroom, label }, product) => stockroom && label === product,
+  ({ stockroom, label, product: held }, product) => stockroom && label === null && held === product,
+  ({ stockroom, label, product: held }) => stockroom && label === null && held === null,
+  ({ stockroom, product: held }, product) => !stockroom && held === product,
+  ({ stockroom, product: held }) => !stockroom && held === null,
+]
+/** In un modulo appena assegnato può esserci ancora la merce di prima: finché resta lì, di quella nuova non ne entra (ME-42). */
+const roomIn = ({ product: held, units, space }: Spot, product: CatalogId): number => (held !== null && held !== product ? 0 : space(product) - units)
+
+/** I moduli pronti, dall'arredo comprato prima. */
+const modules = (state: State, leaving: Id | null): readonly Spot[] =>
+  state.furniture.filter(({ id, model, state: stage }) => id !== leaving && stage === 'ready' && isStorage(getFurniture(model))).flatMap(modulesOf)
+function modulesOf({ id, model, shelves }: FurnitureState): readonly Spot[] {
+  const entry = getFurniture(model)
+  const space = (product: CatalogId): number => (misfit(entry, getProduct(product)) ? 0 : holds(entry, getProduct(product)))
+  return fillOrder(entry).map((shelf) => {
+    const { label, product, units } = shelves[shelf - 1]
+    return { to: { at: 'inStockroom', furniture: id, shelf }, stockroom: true, label, product, units, space }
+  })
+}
+/** I sei posti dello scarico: i pezzi sfusi dello stesso prodotto si riuniscono, al massimo quelli di un collo (ME-43). */
+const dockSpots = ({ dock }: State): readonly Spot[] => dock.map((spot, crate) => ({
+  to: { at: 'atDock', crate }, stockroom: false, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, space: (product) => getProduct(product).crate,
+}))

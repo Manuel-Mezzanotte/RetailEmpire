@@ -312,6 +312,8 @@ def person(who, brand):
     bpy.context.scene.frame_set(int(at), subframe=at - int(at))
     held = {b.name: rig.matrix_world @ b.matrix @ b.bone.matrix_local.inverted() for b in rig.pose.bones}
     carried = (rig.matrix_world @ rig.pose.bones['prop'].matrix).translation.copy()
+    x, y, z = rig['palms'][:3]
+    hung = held['hand_l'] @ Vector((x, -z, y)) - Vector((x, -z, y))  # di quanto si è spostato il palmo: ciò che pende non si gira
     graph = bpy.context.evaluated_depsgraph_get()
     root = bpy.data.objects.new('person', None)
     bpy.context.scene.collection.objects.link(root)
@@ -319,10 +321,12 @@ def person(who, brand):
         piece, _, lod = o.name.split('.')[0].rpartition('_')
         if o.type != 'MESH' or piece not in wear or lod != who.get('lod', 'near'):
             continue
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(graph))
+        me = o.data.copy() if piece == 'bag' else bpy.data.meshes.new_from_object(o.evaluated_get(graph))
         ob = bpy.data.objects.new(o.name, me)
         bpy.context.scene.collection.objects.link(ob)
         ob.parent = root
+        if piece == 'bag':
+            ob.location = hung
         colors = dict(zip(('first', 'second', 'third'), wear[piece])) | {'skin': who['skin'], 'face': who['skin']}
         paint(ob, zones, colors, brand)
         if piece == 'body' and who.get('face'):                     # le facce del viso prendono l'espressione

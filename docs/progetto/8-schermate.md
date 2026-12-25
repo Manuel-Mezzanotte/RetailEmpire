@@ -285,7 +285,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Scaffale a parete piccolo · 1 × 1       150 €, restano 750 €        [R Ruota]  [G Griglia]     │
-│ Arriva in 01.00, poi 15 minuti di montaggio                         [Esc Annulla]              │
+│ Arriva tra 1 ora, poi 15 minuti di montaggio                        [Esc Annulla]              │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -364,7 +364,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 | Che cosa si sceglie | Che cosa si legge | Pulsanti | Fase |
 |---|---|---|---|
-| Sagoma in viaggio | «Arriva tra 02.00» | – | 1 |
+| Sagoma in viaggio | «Arriva tra 2 ore» | – | 1 |
 | Pacco | I minuti di montaggio che restano | Monta | 1 |
 | Arredo che espone | I ripiani, uno per uno (SC-60); dalla fase 4, dove c'è un ingombrante, «Tiene un pezzo solo» (ME-88) | Rifornisci, Assegna prodotto, Riporta in magazzino | 1 |
 | Arredo da deposito | I moduli: prodotto, pezzi, se è assegnato o libero | Assegna prodotto, Libera | 1 |
@@ -1100,7 +1100,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 **SC-185 · Cambiare lingua.** Vale subito, anche a partita aperta, senza ricaricare. Il nome del negozio e quelli delle copie salvate restano come li ha scritti il giocatore. `fase 1 · guida 13`
 
-**SC-186 · 💡 Soldi, ore, durate.** Gli importi sono quelli di SO-01. Le due lingue li scrivono come nella tabella. `fase 1 · guida 13`
+**SC-186 · 💡 Soldi, ore, durate.** Gli importi sono quelli di SO-01. Le due lingue li scrivono come nella tabella. Una durata è sempre a parole, come si dice: «Arriva tra 2 ore». *Perché: in cifre si confonde con un'ora.* `fase 1 · guida 13`
 
 | Che cosa | Italiano | Inglese |
 |---|---|---|
@@ -1108,8 +1108,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 | Un importo tondo | 600 € | €600 |
 | In una colonna | Tutti con due decimali: 600,00 € | €600.00 |
 | Un'ora | 18:00 | 18:00 |
-| Una durata, in ore e minuti | 02.00 | 2h 00m |
-| Pochi minuti, dentro una frase | 15 minuti | 15 minutes |
+| Una durata | 45 minuti, 1 ora, 2 ore, 1 ora e 30 minuti | 45 minutes, 1 hour, 2 hours, 1 hour 30 minutes |
 | Una percentuale | 87,5% | 87.5% |
 
 **SC-187 · 💡 Le parole del gioco.** In ogni schermata una cosa ha un nome solo, quello di questi capitoli: «ripiano» e non «mensola», «collo» e non «scatola», «turno» e non «orario di lavoro». `fase 1 · piano`
@@ -1118,7 +1117,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 ## Esempi che devono tornare
 
-**SC-E1 · Il primo minuto.** Partita nuova, in pausa, 1.500 €. Sul negozio c'è solo la scritta «Premi Spazio per cominciare» (SC-30): nessun cartellino dice che cosa fare. In Costruisci › Casse c'è solo la «Cassa compatta», 1 × 1, 600 €. «Compra», clic su un posto verde: il saldo è 900 € e sul pavimento si legge «Arriva tra 02.00». Con lo «Scaffale a parete piccolo» restano 750 € e la sagoma dice «Arriva tra 01.00». Con «?» si apre il manuale, su «Primi passi».
+**SC-E1 · Il primo minuto.** Partita nuova, in pausa, 1.500 €. Sul negozio c'è solo la scritta «Premi Spazio per cominciare» (SC-30): nessun cartellino dice che cosa fare. In Costruisci › Casse c'è solo la «Cassa compatta», 1 × 1, 600 €. «Compra», clic su un posto verde: il saldo è 900 € e sul pavimento si legge «Arriva tra 2 ore». Con lo «Scaffale a parete piccolo» restano 750 € e la sagoma dice «Arriva tra 1 ora». Con «?» si apre il manuale, su «Primi passi».
 
 **SC-E2 · Il latte è finito.** Il latte ha cinque ripiani e non ne resta una bottiglia; se ne restasse anche solo una, l'icona non ci sarebbe. Un clic sulla scatola vuota apre la scheda del frigo, con i ripiani del latte già scelti. Il secondo, su «Rifornisci», fa partire il proprietario. Se in magazzino non c'è latte il pulsante è spento, con scritto «Latte fresco: non c'è niente da portare»: cliccando «Latte fresco» si apre il prodotto, e con «Ordina» i clic sono tre.
 

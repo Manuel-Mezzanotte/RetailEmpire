@@ -10,7 +10,8 @@ const QUALITIES = ['high', 'medium', 'low'] as const
 
 /**
  * Il negozio vero in 3D, con le regole finte: cinque clienti, il proprietario, lo scarico. Nell'indirizzo si possono scrivere `quality`,
- * `language`, `walls=high`, `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. La barra spaziatrice ferma il tempo.
+ * `language`, `walls=high`, `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. Con `hold` si ha in mano un arredo o un
+ * pezzo di muro, scritto con il suo nome nel catalogo: R lo gira. La barra spaziatrice ferma il tempo.
  */
 export function StylePage() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -33,14 +34,17 @@ export function StylePage() {
     })
     world.settings({ quality: QUALITIES.find((quality) => quality === asked.get('quality')) ?? 'high', language: asked.get('language') === 'en' ? 'en' : 'it', calm: false })
     world.view({ floor: 0, walls: asked.get('walls') === 'high' ? 'high' : 'low', from: 'inside', grid: asked.has('grid') })
+    const held = asked.get('hold')
     const camera = asked.has('x') ? { x: number('x', 57), z: number('z', 72), distance: number('distance', 24), turn: number('turn', 0.3), floor: 0 } : null
     runShop(world, camera, number('from', 0), problem).then((running) => {
       if (closed) { running.close(); return }
       shop = running
+      if (held) world.hold(held.startsWith('structure-') ? { piece: held } : { model: held })
       setSays(missing.size ? `pronto · mancano ${[...missing].join(', ')}` : 'pronto')
     }).catch(problem)
 
     const key = (event: KeyboardEvent): void => {
+      if (event.code === 'KeyR') world.turn()
       if (event.code !== 'Space' || event.repeat || !shop) return
       event.preventDefault()
       shop.pause(!shop.paused)

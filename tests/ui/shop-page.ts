@@ -7,7 +7,7 @@ import { withPage } from '../setup/browser'
  * Le pagine che alle regole vere mancano ancora: aprendo il negozio lo dicono nella console. Una prova con le regole vere accetta questo e
  * basta, e pretende di averlo sentito: appena una pagina arriva la prova cade, finché quel nome non si toglie da qui.
  */
-const TO_COME: readonly string[] = ['bar']
+const TO_COME: readonly string[] = []
 
 /** Come `withPage`. Con le regole vere (`rules=real`) sa anche quali pagine non ci sono ancora. */
 export async function withShopPage(address: string, run: (page: Page) => Promise<void>): Promise<void> {

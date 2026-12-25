@@ -20,6 +20,13 @@ export function* everyStack(state: State): Generator<{ readonly at: Held; readon
   for (const person of state.people) yield* all(person.kind === 'customer' ? 'withCustomer' : 'carried', person.goods)
 }
 
+/** I prodotti che hanno almeno un pezzo su un ripiano in sala. */
+export function onDisplay(state: State): ReadonlySet<CatalogId> {
+  const products = new Set<CatalogId>()
+  for (const { at, product } of everyStack(state)) if (at === 'onShelf') products.add(product)
+  return products
+}
+
 /** Quanti pezzi ci sono in tutto, di ogni prodotto. */
 export function countUnits(state: State): number {
   let units = 0
