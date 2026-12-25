@@ -18,7 +18,7 @@ import { lookThrough } from '../../src/world/renderer'
 import { diskModels } from './disk'
 
 const plan = fullPlan(), library = new Library(diskModels(), () => {})
-await library.want(plan.furniture.map(({ now }) => now.model))
+await library.want({ furniture: plan.furniture.map(({ now }) => now.model), building: true })
 
 /** Le forme che si vedono, con il colore vero di ogni vertice al posto del nome: due facce uguali possono stare insieme. In cima ai muri c'è il taglio, di un colore solo. */
 function solidsOf(name: string, meshes: readonly Object3D[], palette: Palette): Solid[] {
