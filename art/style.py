@@ -83,8 +83,11 @@ class people:
     locks_back = [([(130, 38, 0.012), (143, 54, 0.037), (152, 74, 0.035), (156, 100, 0.012)], (0.020, 0.052, 0.056, 0.018), (0.012, 0.024, 0.024, 0.010)),
                   ([(-170, 32, 0.014), (-176, 52, 0.040), (-179, 78, 0.037), (-176, 110, 0.010)], (0.022, 0.056, 0.060, 0.020), (0.012, 0.026, 0.026, 0.010)),
                   ([(-122, 38, 0.012), (-136, 54, 0.036), (-143, 76, 0.033), (-144, 102, 0.010)], (0.020, 0.050, 0.054, 0.018), (0.012, 0.024, 0.024, 0.010))]
+    # la busta della spesa: larga, profonda e alta; quanto pende sotto il palmo e quanto sta in fuori; i soffietti; il disco (raggio, quota)
+    bag = dict(wide=0.32, deep=0.17, high=0.30, strap=0.10, out=0.070, fold=0.026, disc=(0.095, 0.145))
     # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
     load, grasp = (-0.390, 0.690), (0.130, 0.020)
-    lunge, reach, rest, pull = 0.33, 0.30, 0.800, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
-    near, aside, away = (-0.28, -0.10), (-0.46, 0.35), 0.165      # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca), quando
+    lunge, reach, rest, pull = 0.33, 0.31, 0.840, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
+    near, aside = (-0.18, -0.06), (-0.46, 0.35)             # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca)
+    tug, off = 0.050, 1.35                                  # per quanto la si tira, in parti del gesto; a che velocità la mano se ne stacca, in metri al secondo
     gait = dict(stance=0.30, lift=0.120, push=20, trail=24, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)

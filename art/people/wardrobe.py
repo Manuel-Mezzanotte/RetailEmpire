@@ -139,6 +139,10 @@ def hoodie(lod):
     points = relax(np.array(points), faces, skin, smooth, turns=4 if not lod else 1)
     p.shell(points, faces, zones, [bones[i] for i in range(len(points))], skin=skin)
 
+    # la maglia è chiusa sopra, sotto il cappuccio, e all'orlo: altrimenti il sole ci passerebbe dentro, e nell'ombra a terra si vedrebbero dei buchi
+    for r, zone, inside in ((len(heights) - 1, 'first', (0, 0, 0)), (0, 'second', (0, 0, 1))):
+        p.shell([points[at[r, c]] for c in range(cols)], [tuple(range(cols))], zone, lambda q: trunk_bones(q[2]), core=inside)
+
     neck(p, lod)
     hood(p, lod)
     if not lod:
@@ -148,8 +152,8 @@ def hoodie(lod):
 
 def neck(p, lod):
     """Il girocollo chiaro della maglietta: stacca la felpa dalla pelle."""
-    y, n = max(S.torso)[3], 6 if lod else 8
-    rings = [around((0, y, z), UP, (1, 0, 0), r, r * 1.02, n, first=math.pi / n) for z, r in (S.collar[1:] if lod else S.collar)]
+    y, n, wide = max(S.torso)[3], 6 if lod else 8, 1.07 if lod else 1        # con sei lati soli i lati piatti sarebbero più stretti del collo
+    rings = [around((0, y, z), UP, (1, 0, 0), r * wide, r * wide * 1.02, n, first=math.pi / n) for z, r in (S.collar[1:] if lod else S.collar)]
     p.loft(rings, 'third', lambda q: {'chest': 1.0}, core=(0, y, S.collar[0][0] - 0.05), smooth=50)
 
 
@@ -189,7 +193,7 @@ def pocket(p, skin):
 
 
 def patch(p, skin, grid, thick, zone, weights):
-    """Una toppa sulla pelle: la griglia si alza di `thick` e scende sui bordi."""
+    """Una toppa sulla pelle: la griglia si alza di `thick` e scende sui bordi, tranne quello di sotto (la prima riga), che dall'alto non si vede."""
     r, c, _ = grid.shape
     flat = grid.reshape(-1, 3)
     n = skin.slope(flat)
@@ -198,7 +202,8 @@ def patch(p, skin, grid, thick, zone, weights):
     faces = [(i(a, b), i(a, b + 1), i(a + 1, b + 1), i(a + 1, b)) for a in range(r - 1) for b in range(c - 1)]
     rim = [i(0, b) for b in range(c)] + [i(a, c - 1) for a in range(1, r)] + [i(r - 1, b) for b in range(c - 2, -1, -1)] + [i(a, 0) for a in range(r - 2, 0, -1)]
     for a, b in zip(rim, rim[1:] + rim[:1]):
-        faces.append((b, a, a + r * c, b + r * c))
+        if max(a, b) >= c:
+            faces.append((b, a, a + r * c, b + r * c))
     p.shell(points, faces, zone, weights, core=grid.mean((0, 1)) - n.mean(0) * 0.2, smooth=50)
 
 

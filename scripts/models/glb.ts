@@ -2,6 +2,8 @@
 import type { Zone } from '../../src/shared/models'
 
 export type Vec3 = readonly [number, number, number]
+/** Un giro: tre numeri per l'asse e uno per quanto. */
+export type Quat = readonly [number, number, number, number]
 /** Una forma, con tutte le sue parti messe in fila. Tre numeri per vertice, quattro in `data` (modelli.md, 3.4). */
 export interface Shape {
   position: Float32Array
@@ -17,6 +19,12 @@ export interface Shape {
   bones?: string[]
 }
 export interface Point { name: string; at: Vec3; data: Record<string, unknown> }
+/** Un osso: chi lo tiene, e dov'è rispetto a lui nella forma di partenza. */
+export interface Bone { name: string; parent: string | null; at: Vec3; turn: Quat }
+/** I numeri di un osso in un movimento: gli istanti, in secondi, e i valori, tre o quattro per istante. */
+export interface Track { times: readonly number[]; values: readonly number[] }
+/** Un movimento: chi non è scritto resta com'è nella forma di partenza. */
+export interface Take { name: string; seconds: number; at: Map<string, Track>; turn: Map<string, Track> }
 export interface Model {
   /** I nomi alla radice della scena: dev'essercene uno solo. */
   roots: string[]
@@ -25,13 +33,18 @@ export interface Model {
   zones: Zone[]
   shapes: Map<string, Shape>
   points: Point[]
+  /** Solo nelle persone. */
+  bones: Bone[]
+  takes: Take[]
+  /** Il centro dei due palmi nella forma di partenza, prima la sinistra. */
+  palms: [Vec3, Vec3] | null
   materials: string[]
   /** Ciò che un modello non deve contenere (M6). */
   extra: { images: number; textures: number; lights: number; cameras: number; animations: number }
   bytes: number
 }
 
-interface GltfNode { name?: string; children?: number[]; mesh?: number; skin?: number; translation?: [number, number, number]; extras?: Record<string, unknown>; extensions?: Record<string, unknown> }
+interface GltfNode { name?: string; children?: number[]; mesh?: number; skin?: number; translation?: [number, number, number]; rotation?: [number, number, number, number]; extras?: Record<string, unknown>; extensions?: Record<string, unknown> }
 interface Gltf {
   scenes: { nodes: number[] }[]
   nodes: GltfNode[]
@@ -40,7 +53,8 @@ interface Gltf {
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[]
   bufferViews: { byteOffset?: number; byteStride?: number }[]
   skins?: { joints: number[] }[]
-  images?: unknown[]; textures?: unknown[]; cameras?: unknown[]; animations?: unknown[]
+  images?: unknown[]; textures?: unknown[]; cameras?: unknown[]
+  animations?: { name?: string; channels: { sampler: number; target: { node?: number; path: string } }[]; samplers: { input: number; output: number }[] }[]
   extensions?: { KHR_lights_punctual?: { lights: unknown[] } }
 }
 
@@ -101,8 +115,24 @@ export function readGlb(file: Uint8Array): Model {
     }
   }
 
+  const joints = [...new Set((gltf.skins ?? []).flatMap((skin) => skin.joints))]
+  const nameOf = (n: number) => gltf.nodes[n].name ?? ''
+  const bones = joints.map((n): Bone => {
+    const holder = joints.find((other) => gltf.nodes[other].children?.includes(n)), { translation, rotation } = gltf.nodes[n]
+    return { name: nameOf(n), parent: holder === undefined ? null : nameOf(holder), at: translation ?? [0, 0, 0], turn: rotation ?? [0, 0, 0, 1] }
+  })
+  const takes = (gltf.animations ?? []).map((animation): Take => {
+    const at = new Map<string, Track>(), turn = new Map<string, Track>()
+    for (const { sampler, target } of animation.channels) {
+      const track: Track = { times: values(animation.samplers[sampler].input).list, values: values(animation.samplers[sampler].output).list }
+      if (target.node !== undefined && target.path !== 'scale') (target.path === 'rotation' ? turn : at).set(nameOf(target.node), track)
+    }
+    return { name: animation.name ?? '', seconds: Math.max(0, ...[...at.values(), ...turn.values()].map(({ times }) => times.at(-1) ?? 0)), at, turn }
+  })
+
   const roots = gltf.scenes[0].nodes.map((n) => gltf.nodes[n])
   const extras = roots[0]?.extras ?? {}
+  const palms = extras.palms as number[] | undefined
   const shapes = new Map<string, Shape>()
   const points: Point[] = []
   for (const node of gltf.nodes) {
@@ -117,6 +147,9 @@ export function readGlb(file: Uint8Array): Model {
     zones: (extras.zones as Zone[] | undefined) ?? [],
     shapes,
     points,
+    bones,
+    takes,
+    palms: palms ? [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]] : null,
     materials: (gltf.materials ?? []).map((material) => material.name ?? ''),
     extra: {
       images: gltf.images?.length ?? 0, textures: gltf.textures?.length ?? 0, cameras: gltf.cameras?.length ?? 0, animations: gltf.animations?.length ?? 0,
