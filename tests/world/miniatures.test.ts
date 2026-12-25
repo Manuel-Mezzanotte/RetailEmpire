@@ -3,6 +3,8 @@ import test from 'node:test'
 import type { Portrait } from '@/shared/world'
 import { createAddressBook } from '../../src/world/miniatures'
 
+// una domanda che non riceve mai risposta non deve tenere ferme tutte le prove
+const SOON = { timeout: 2_000 }
 const HOW = { language: 'it', main: 24, second: 25 } as const
 const front = (name: string): Portrait => ({ front: name, symbol: 0, avatar: 0 })
 
@@ -15,7 +17,7 @@ function studio() {
   return { book, waiting, alive, drawn: async (which = waiting.length - 1) => { waiting[which](); await new Promise((done) => setTimeout(done)) } }
 }
 
-test('formati, 11: la stessa domanda dà lo stesso indirizzo, e si disegna una volta sola', async () => {
+test('formati, 11: la stessa domanda dà lo stesso indirizzo, e si disegna una volta sola', SOON, async () => {
   const { book, waiting, alive, drawn } = studio()
   const both = [book.draw({ model: 'wall-shelf-small' }, HOW), book.draw({ model: 'wall-shelf-small' }, HOW)]
   await drawn()
@@ -26,7 +28,7 @@ test('formati, 11: la stessa domanda dà lo stesso indirizzo, e si disegna una v
   assert.equal(alive.size, 1)
 })
 
-test('formati, 11: scrivendo il nome del negozio resta in memoria una sola insegna, e la vecchia si vede finché la nuova non è pronta', async () => {
+test('formati, 11: scrivendo il nome del negozio resta in memoria una sola insegna, e la vecchia si vede finché la nuova non è pronta', SOON, async () => {
   const { book, alive, drawn } = studio()
   const first = book.draw(front('M'), HOW)
   await drawn()
@@ -38,7 +40,7 @@ test('formati, 11: scrivendo il nome del negozio resta in memoria una sola inseg
   assert.deepEqual([...alive], [fresh])
 })
 
-test('formati, 11: scrivendo in fretta tutte le domande finiscono sull’ultima insegna', async () => {
+test('formati, 11: scrivendo in fretta tutte le domande finiscono sull’ultima insegna', SOON, async () => {
   const { book, waiting, alive, drawn } = studio()
   const asked = ['M', 'Me', 'Mer'].map((name) => book.draw(front(name), HOW))
   // le risposte arrivano in disordine
@@ -49,7 +51,7 @@ test('formati, 11: scrivendo in fretta tutte le domande finiscono sull’ultima 
   assert.deepEqual(answers, [answers[2], answers[2], answers[2]])
 })
 
-test('formati, 11: cambiando lingua o colore l’immagine si rifà; chiudendo lo studio non ne resta nessuna', async () => {
+test('formati, 11: cambiando lingua o colore l’immagine si rifà; chiudendo lo studio non ne resta nessuna', SOON, async () => {
   const { book, waiting, alive, drawn } = studio()
   for (const how of [HOW, { ...HOW, language: 'en' as const }, { ...HOW, main: 3 }]) {
     const address = book.draw({ model: 'wall-shelf-small' }, how)

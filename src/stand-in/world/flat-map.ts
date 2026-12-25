@@ -342,12 +342,12 @@ export class FlatMap implements Painter {
   }
 
   private drawPath(scene: Scene): void {
-    const { ink } = this, { shop, motion, rows } = scene.play, owner = shop.owner(), row = owner ? rows.get(owner.who) : undefined
+    const { ink } = this, { shop, motion, rows, ahead } = scene.play, owner = shop.owner(), row = owner ? rows.get(owner.who) : undefined
     if (row === undefined) return
-    if (shop.path.length) {
+    if (ahead.length) {
       ink.beginPath()
       ink.moveTo(motion.x[row], motion.z[row])
-      for (const cell of shop.path) ink.lineTo(cell.col - 0.5, cell.row - 0.5)
+      for (const cell of ahead) ink.lineTo(cell.col - 0.5, cell.row - 0.5)
       ink.setLineDash([0.25, 0.18])
       ink.strokeStyle = '#103536'
       ink.lineWidth = 0.16

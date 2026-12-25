@@ -84,10 +84,21 @@ test('CO-42: due clic rapidi in due posti diversi, prima della risposta, compran
   page.world.hold(FRIDGE)
   page.pointAt(...middle(5, 5))
   page.click()
+  const told = page.told('held').length
   page.pointAt(...middle(9, 9))
   page.frames(2)
   page.click()
   assert.equal(page.told('place').length, 1)
+  assert.equal(page.told('held').length, told, 'mentre si aspetta la sagoma resta dove si è cliccato')
+})
+
+test('SC-41: il motivo va scritto accanto alla sagoma, nei punti della pagina', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  const [held] = page.told('held'), [x, z] = middle(5, 5), ghost = page.painter.camera.toScreen(x, 0, z)
+  assert.deepEqual([held.x, held.y].map(Math.round), [ghost.x + 40, ghost.y + 30].map(Math.round))
 })
 
 test('formati, 11: dopo un sì la sagoma resta finché non arriva la cosa vera', async () => {
@@ -272,7 +283,6 @@ test('CO-115: il pennello colora ogni casella una volta sola, anche se il gesto 
   page.world.hold({ brush: 'floor', whole: false })
   page.pointAt(...middle(3, 5))
   page.down()
-  page.frames(1)
   // in un fotogramma solo il mouse attraversa sei caselle, poi torna indietro
   page.pointAt(...middle(9, 5))
   page.frames(1)
@@ -294,7 +304,9 @@ test('CO-115: il pennello non esce dalle stanze; con «tutta la stanza» ne pren
   page.world.hold({ brush: 'walls', whole: true })
   page.pointAt(...middle(5, 5))
   page.click()
-  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ room: lot(5, 5), all: 'walls' }])
+  page.pointAt(...middle(5, 15))
+  page.click()
+  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ room: lot(5, 5), all: 'walls' }], 'fuori non c’è una stanza da dipingere')
 })
 
 test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il colore di partenza', async () => {
@@ -332,9 +344,8 @@ test('AS-107: con «riduci movimento» il volo è un salto', async () => {
 })
 
 test('SC-26: un errore mentre si disegna si dice alla pagina, e i fotogrammi si fermano', async () => {
-  const page = await shop()
+  const page = await shop({ paused: false })
   page.painter.draw = () => { throw new Error('prova') }
-  page.world.select({ furniture: 1 })
   page.frames(5)
   assert.deepEqual(page.told('broken'), [{ is: 'broken', message: 'Error: prova' }])
 })

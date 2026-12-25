@@ -25,7 +25,11 @@ test('formati, 4: una novità si vede quando la vista arriva al suo istante, non
   play(view, 480_000, [[[], [{ at: 480_600, is: 'balance', now: 250 }]], ...quiet(4)])
   assert.ok(view.clock.time < 480.6)
   assert.equal(view.shop.balance, 100)
-  play(view, 480_500, quiet(5))
+  // le regole ci sono già arrivate, la vista no: sta due decimi di secondo indietro
+  play(view, 480_500, quiet(2))
+  assert.ok(view.clock.rules > 480.6 && view.clock.time < 480.6)
+  assert.equal(view.shop.balance, 100)
+  play(view, 480_700, quiet(3))
   assert.ok(view.clock.time >= 480.6)
   assert.equal(view.shop.balance, 250)
 })
@@ -112,15 +116,37 @@ test('negozio-3d, 4.5: il camion compare con il suo primo tratto e se ne va con 
   assert.equal(view.rows.has(TRUCK), false)
 })
 
+test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fare', () => {
+  const owner = { ...shown(1, 101), person: person(101, 'owner') }, path = [lot(5, 5), lot(5, 6), lot(5, 7), lot(6, 7)]
+  const at = ({ col, row }: { col: number; row: number }) => ({ x: col - 0.5, z: row - 0.5 })
+  const [a, b] = [at(lot(5, 4)), at(lot(5, 7))], end = at(lot(6, 7))
+  const view = new Playback(snapshot({
+    people: [owner], path,
+    ...blockOf([
+      segment(1, { action: ACTION.walk, fromX: a.x, fromZ: a.z, toX: b.x, toZ: b.z, end: 1.2 }),
+      segment(1, { action: ACTION.walk, fromX: b.x, fromZ: b.z, toX: end.x, toZ: end.z, start: 1.2, end: 1.6 }),
+    ]),
+  }))
+  assert.deepEqual(view.ahead, path)
+  const left: number[] = []
+  for (let i = 0; i < 24; i++) { play(view, 480_000 + i * 100, quiet(1)); left.push(view.ahead.length) }
+  assert.deepEqual([...new Set(left)], [4, 3, 2, 1, 0], 'le caselle spariscono una alla volta, e non tornano')
+  // una strada nuova ricomincia da capo
+  play(view, 482_400, [[[], [{ at: 482_400, is: 'path', cells: [lot(7, 7)] }]], ...quiet(3)])
+  assert.deepEqual(view.ahead, [lot(7, 7)])
+})
+
 test('formati, 5: un tratto o una novità su chi non c’è vuol dire che un messaggio si è perso', () => {
   const cases: [Parameters<typeof frame>[2], readonly Change[]][] = [
     [[segment(77)], []],
+    // uno che è uscito non cammina più, finché il suo posto non passa a un altro
+    [[segment(1)], [{ at: 480_050, is: 'leave', who: 1 }]],
     [[], [{ at: 480_000, is: 'mood', who: 77, face: 'calm', hurry: false }]],
     [[], [{ at: 480_000, is: 'shelf', furniture: 77, shelf: 1, product: null, units: 0 }]],
     [[], [{ at: 480_000, is: 'icon', furniture: 77, icon: 'empty' }]],
   ]
   for (const [segments, changes] of cases) {
-    const view = new Playback(snapshot())
+    const view = new Playback(snapshot({ people: [shown(1, 101)], ...blockOf([segment(1)]) }))
     view.receive(frame(2, 480_100, segments, changes))
     view.receive(frame(3, 480_400))
     for (let i = 0; i < 60; i++) view.tick(1 / 60)

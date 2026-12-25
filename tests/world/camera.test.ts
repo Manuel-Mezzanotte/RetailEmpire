@@ -162,6 +162,14 @@ test('AS-59: l’angolo che si salva resta fra −π e π anche dopo tanti giri,
   near(again.eye().z, camera.eye().z, 1e-3, 'z')
 })
 
+test('negozio-3d, 6.1: la vista arriva piano: in un sessantesimo di secondo fa il 12% della strada', () => {
+  const camera = look()
+  camera.zoom(5, 960, 540)
+  const { distance } = camera.saved()
+  camera.tick(1 / 60)
+  near(camera.view.distance, 28 + (distance - 28) * 0.12, 1e-9, 'la distanza')
+})
+
 test('negozio-3d, 6.1: a 60 e a 120 fotogrammi al secondo la vista si muove allo stesso modo', () => {
   const [slow, fast] = [60, 120].map((rate) => {
     const camera = look()

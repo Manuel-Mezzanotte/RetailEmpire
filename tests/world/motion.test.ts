@@ -30,6 +30,19 @@ test('PA-37: chi cammina fa 2,5 metri al secondo, e nessuno scatta da un tratto 
   assert.ok(Math.hypot(motion.x[row] - 2, motion.z[row] - 2) < 0.01)
 })
 
+test('negozio-3d, 7.3: gli angoli retti diventano curve, e di lato non ci si scosta mai più di nove centimetri', () => {
+  const motion = new Motion(), row = motion.add()
+  motion.push(row, walk(0, 0, 0, 4, 0), 0, 0)
+  motion.push(row, walk(0, 4, 4, 4, 1.6), 0, 0)
+  let most = 0
+  run(motion, 0, 4, () => {
+    // quanto è lontano dalla strada: prima si va verso sud, poi verso est
+    const away = Math.min(Math.hypot(motion.x[row], Math.max(0, motion.z[row] - 4)), Math.hypot(motion.z[row] - 4, Math.min(0, motion.x[row])))
+    most = Math.max(most, away)
+  })
+  assert.ok(most > 0.05 && most < 0.095, `${most} metri`)
+})
+
 test('negozio-3d, 7.3: un tratto nuovo non cancella quello in corso, aspetta il suo turno', () => {
   const motion = new Motion(), row = motion.add()
   motion.push(row, walk(0, 0, 0, 4, 0), 0, 0)
