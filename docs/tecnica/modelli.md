@@ -42,15 +42,17 @@ art/                      ci scrive solo l'officina Modelli
   style.py                lo stile scelto da Manuel: smussi, spessori, proporzioni
   furniture/              un file per ogni kit del catalogo: door_cooler.py, shelf.py, checkout.py…
   shapes/                 packages.py, produce.py, objects.py e crate.py (i colli, la scatola degli ingombranti, il pacco)
-  people/                 skeleton.py, body.py, wardrobe.py, uniforms.py, props.py, clips.py
+  people/                 skeleton.py, body.py, wardrobe.py, uniforms.py, props.py, clips.py; sotto ci sono soft.py, le forme
+                          morbide, piece.py, un pezzo con le sue ossa, e assemble.py, che mette insieme people.glb
   building.py             i pezzi dell'edificio, da `struttura.csv`: muri, finestre, vetrate, porte, colonne, scale, tetti
   store_sign.py           l'insegna: tre pannelli, targhetta, lettere e dodici simboli, tutti solidi
   outdoor.py              terreno, strada, alberi, siepi, fiori, qualche casa semplice, segni delle feste
   vehicles.py             il camion (fase 1); quattro automobili, moto e biciclette (fase 2)
   logo.py                 il logo del gioco, in tre proposte (da AS-130 a AS-134)
   build.py                legge il catalogo, chiama la famiglia giusta, esporta
+  preview.py  drawing.py  le immagini di prova: mettono in scena i .glb e ci disegnano visi ed etichette
 src/shared/               di questi elenchi scriviamo le voci; i campi si cambiano solo con il direttore
-  symbols/                tracciati SVG di simboli, pittogrammi e macchie
+  symbols/                tracciati SVG di simboli, pittogrammi, visi e macchie
   motions.json            i movimenti (8.6)
   wardrobe.json           i vestiti e le coppie vietate (8.3)
   paint-names.json        le parti che si dipingono: nome nel codice e colore di partenza (sezione 4); lo scrivono le basi
@@ -82,7 +84,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello. 💡
 
-**Simboli e pittogrammi si disegnano una volta sola**, come tracciati SVG, in `src/shared/symbols/`. *Perché lì e non in `art/`:* li leggono in tre, cioè Blender per l'insegna, il Negozio 3D per etichette e cartellini, il tablet per «Nuova partita» e per le liste. Sono file JSON, come la tabella dei movimenti: `shop.json` i dodici simboli di AS-46, `labels.json` i pittogrammi (sezione 7), `floor.json` le macchie sul pavimento (fase 3). Ogni voce è un tracciato in un quadrato di 24 × 24. 💡 Il browser lo disegna con `Path2D`. Per l'insegna `kit.py` lo scrive in un `.svg` di passaggio, e Blender ne fa un solido anche senza finestra. ✅
+**Simboli e pittogrammi si disegnano una volta sola**, come tracciati SVG, in `src/shared/symbols/`. *Perché lì e non in `art/`:* li leggono in tre, cioè Blender per l'insegna, il Negozio 3D per etichette e cartellini, il tablet per «Nuova partita» e per le liste. Sono file JSON, come la tabella dei movimenti: `shop.json` i dodici simboli di AS-46, `labels.json` i pittogrammi (sezione 7), `faces.json` i visi (8.2), `floor.json` le macchie sul pavimento (fase 3). Ogni voce è un tracciato in un quadrato di 24 × 24. 💡 Il browser lo disegna con `Path2D`. Per l'insegna `kit.py` lo scrive in un `.svg` di passaggio, e Blender ne fa un solido anche senza finestra. ✅
 
 **I dodici simboli sono la prima consegna del giro 1** ([PIANO.md](../PIANO.md), fase 1): le basi fanno solo il cestino. *Perché:* servono a «Nuova partita», dove se ne sceglie uno (PA-20). Lì bastano i tracciati; i solidi escono dagli stessi, insieme all'insegna. 💡
 
@@ -313,7 +315,7 @@ Il modello non contiene colori definitivi, ma **zone** con un nome. Ogni zona ha
 
 - **Zone verniciabili:** quelle in `parti_colorabili`. Come si chiama ognuna nel codice lo dice `src/shared/paint-names.json`: struttura `structure`, ripiani `shelves`, bordi `edges`, telaio `frame`, maniglie `handles`, pannelli `panels`, frontale `front`, piano `top`, e così via. Lo scrivono le basi, con tutti i 41 nomi che ci sono nei CSV (CA-20). *Perché lì e non in `art/`:* serve a preparare il catalogo, che si fa prima che questa officina cominci e si rifà dentro Docker, dove `art/` non entra; e i colori servono mentre si gioca. Se nel catalogo compare un nome nuovo, `npm run catalog` si ferma finché non aggiungiamo la voce.
 - **Zone fisse:** vetro, interno del frigo, ghiaccio, guarnizioni, luci, griglie, ruote. Il giocatore non le cambia (guida 26: i vetri restano trasparenti). La luce dei varchi (168 e 169, fase 3) parte spenta: la accende il gioco, quando suona l'allarme (AS-101).
-- **I colori di partenza** li decide il cap. 9 (AS-18) e stanno nello stesso file, uno per nome. `main` e `second` sono i due colori aziendali: il gioco ci mette quelli del momento (AS-22). Ogni altra parte ha un colore fisso. Un modello può partire da un altro colore, scritto nel suo programma: gli arredi di magazzino e scarico sono grigi e antracite (AS-19). Nel gioco vale quello che c'è nel modello.
+- **I colori di partenza** li decide il cap. 9 (AS-18) e stanno nello stesso file, uno per nome. `main` e `second` sono i due colori aziendali: il gioco ci mette quelli del momento (AS-22). In una confezione e in un collo sono invece i due colori del prodotto (sezione 7). Ogni altra parte ha un colore fisso. Un modello può partire da un altro colore, scritto nel suo programma: gli arredi di magazzino e scarico sono grigi e antracite (AS-19). Nel gioco vale quello che c'è nel modello.
 - **Una riga bianca** separa i due colori aziendali dove si toccano (AS-20). Nel modello è una zona fissa, larga almeno 2,5 cm. 💡
 - **Pochi colori:** un arredo ne ha al massimo tre, più un neutro (AS-06).
 - **Le tre finiture** (fase 4) sono solo per scaffali e gondole (CO-110): legno chiaro, acciaio e blu, verde e crema. I colori sono in AS-25 e stanno in `src/shared/finishes.json`, uno per ogni nome di zona. Gli altri arredi si colorano parte per parte.
@@ -457,6 +459,17 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 - **In movimento** ❓, fase 3 (AS-E15).
 - **Le borse dei profili** (AS-84) stanno a tracolla o a spalla, mai in mano, e non sono color carta. *Perché:* le mani servono per la spesa, e da lontano un ladro sembrerebbe avere la busta. 💡
 - **Dalla fase 4, se nella spesa c'è una baguette, spunta dalla busta** (AS-90). Non è un pezzo nuovo: è la forma dei ripiani, `shape-baguette`, lunga 55 cm e infilata un po' storta. Ne esce poco più di un terzo; a 28 metri si vede quanto un prodotto tenuto in mano. 💡
+
+#### Che cosa c'è in `people.glb`
+
+- **La radice è lo scheletro**, `people`: 17 ossa e, accanto, i pezzi. Un pezzo si chiama come la sua forma nel guardaroba, più `_near` o `_far`: `top_hoodie_near`. Il corpo è `body`, e ce l'hanno tutti.
+- **Ogni vertice segue al massimo due ossa.** *Perché:* la scheda grafica ne legge due ([negozio-3d.md](negozio-3d.md), 4.4). I pezzi sono modellati con le braccia aperte di 40 gradi: così l'ascella si piega bene in ogni gesto. Le braccia lungo i fianchi sono già una posa.
+- **Le zone sono cinque, uguali per tutti i pezzi.** `skin` e `face` prendono il colore della pelle. `first`, `second` e `third` prendono i colori della voce del guardaroba, nell'ordine in cui sono scritti: per la felpa tessuto, bordi e girocollo.
+- **Il viso** è la zona `face`: solo lì le coordinate dell'immagine contano, da 0 a 1, dall'alto in basso come in un disegno. Il gioco ci disegna sopra l'espressione.
+- **Sulla radice**, oltre a `zones`, c'è `palms`: il centro del palmo sinistro e del destro, sei numeri, negli assi del gioco e a braccia aperte. Moltiplicato per la posa della mano dice dove sta ciò che la persona tiene. `prop` è invece il centro della base di ciò che si porta con due mani.
+- **La corporatura** arriva con i clienti, nel giro 2: tre numeri in più per vertice, `_STOUT`, cioè di quanto si sposta in una persona molto robusta. Dove mancano, valgono zero. 💡
+
+**I visi** stanno in `src/shared/symbols/faces.json`: per ogni viso tre umori, `happy`, `calm` e `upset`, come nei messaggi. Un umore è un elenco di tracciati da dipingere uno sull'altro, in un quadrato di 24 × 24. Ognuno ha il suo colore; `hair` è quello dei capelli, per le sopracciglia. 💡
 
 ### 8.3 Gli abbinamenti vietati
 
@@ -690,6 +703,22 @@ Dopo le basi, e prima dei modelli della fase 1, Manuel sceglie fra tre stili. È
 - i pittogrammi di pasta, latte e yogurt, in `labels.json` (sezione 7), uguali nei tre stili. Senza, le etichette sarebbero incomplete, e da lontano si vede proprio il pittogramma (AS-33);
 - un pezzo di muro, con la fascia;
 - il proprietario, con cinque movimenti: `idle`, `walk`, `carry`, `carry_idle` e la presa dietro l'anta, `door_left_mid`. Il latte sta dietro l'anta sinistra, sull'asse più vicina a 0,95 m: così basta un'altezza sola. 💡
+
+**I colori che non stanno in un modello** sono in `style.json`, uno per strada, accanto ai modelli. Lo scrive Blender. I tre file hanno la stessa forma: 💡
+
+```json
+{ "shop": { "main": "#008577", "second": "#ff9433",
+            "wall": "#f9e8c9", "outside": "#f4f5f2", "band": "main", "trim": "second", "frame": "#fbfaf6",
+            "floor": "#cbd3d3", "joint": "#b7c1c2", "ground": "#5b6467" },
+  "goods": { "spaghetti":  { "main": "#1f58b5", "second": "#f5c518" },
+             "fresh-milk": { "main": "#1f58b5", "second": "#bfe3f2" },
+             "yogurt":     { "main": "#f08bb0", "second": "#cf2e2b" } } }
+```
+
+- `shop`: i due colori aziendali; parete dentro e fuori, fascia in basso, filo in alto, cornice; pavimento e fughe fra le piastrelle; terreno. `main` e `second` rimandano ai due colori aziendali, come nelle zone.
+- `goods`: i due colori di ogni prodotto. `main` va sull'etichetta, `second` sulla fascia e sul tappo. La scritta è bianca o scura (AS-21). Quale zona di una confezione prende quale colore è scritto nel suo modello: `start` vale `main`, `second` o un colore fisso.
+- Arredi e persone non ci sono: i loro colori stanno nei `.glb` e in `wardrobe.json`. Così si possono mescolare le strade (AS-13).
+- Dopo la scelta questi colori vanno al loro posto, nel catalogo e nel negozio 3D, e il file sparisce.
 
 Come sono le tre strade, e quale proponiamo, lo dice AS-12. Per la scocca dei mobili si parte da questi smussi: 💡 8-14 mm nella A, 20-30 nella B, 4-6 nella C.
 
