@@ -21,5 +21,6 @@ export interface Snapshot {
     readonly face: 'happy' | 'calm' | 'upset'; readonly hurry: boolean
   }[]
   readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
+  readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
   readonly path: readonly Cell[]    // la strada del proprietario; vuota se è fermo (AS-88)
 }
