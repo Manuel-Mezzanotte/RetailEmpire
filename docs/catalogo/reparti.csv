@@ -1,0 +1,25 @@
+id;nome_it;nome_en;tappa;fase;ambiente;arredo_consigliato;nodi;prodotti;varianti;fonte;note
+dept-pantry;Dispensa;Pantry;1;1;normale;001-003;partenza;10;0;misto;Scaffale a parete
+dept-canned-goods;Conserve e salse;Canned goods and sauces;1;2;normale;005-007;node-breakfast;10;0;misto;Gondola
+dept-breakfast;Colazione;Breakfast;1;2;normale;001-003;node-breakfast;10;0;misto;Scaffale a parete
+dept-snacks;Snack e dolci;Snacks and sweets;1;2;normale;005-007,010;node-drinks;10;0;misto;Gondola e testata
+dept-drinks;Bevande;Drinks;1;2;normale;001-003,021;node-drinks;14;0;misto;Scaffale o frigo
+dept-fruit;Frutta;Fruit;2;2;normale;034,036-038;node-produce;14;4;misto;Cassetta bassa
+dept-vegetables;Verdura;Vegetables;2;2;normale;035,041;node-produce;14;4;misto;Cassetta inclinata
+dept-chilled;Banco frigo;Dairy and refrigerated;2;1;freddo;016-018;node-dairy;17;7;misto;Frigo verticale
+dept-frozen;Surgelati;Frozen food;2;2;gelo;027-031;node-frozen-food,node-ice-cream;10;0;misto;Pozzetto o freezer
+dept-bakery;Forno e dolci;Bakery and pastries;3;4;normale;046-050;node-bakery,node-pastry;10;0;misto;Cesto e vetrina
+dept-deli;Gastronomia;Deli;3;3;freddo;052-054;node-cured-meats,node-deli;10;0;misto;Vetrine per salumi e formaggi (decisione 35)
+dept-meat-fish;Carne e pesce;Meat and fish;3;2;freddo;023,024;node-meat,node-fish;10;0;misto;Vetrine separate
+dept-household;Pulizia della casa;Household cleaning;2;3;normale;005-007,011,101;node-household;10;0;misto;Gondola
+dept-personal-care;Cura personale;Personal care;2;3;normale;001-003,106;node-personal-care;10;0;misto;Scaffale a parete
+dept-pets;Animali;Pets;2;3;normale;005-007,105;node-pets;10;0;misto;Gondola e pedana
+dept-stationery;Cartoleria e libri;Stationery and books;3;4;normale;011,088-091;node-stationery,node-books;16;6;misto;Libreria e ganci
+dept-toys;Giocattoli;Toys;3;4;normale;001-003,092-094;node-toys;16;6;misto;Ripiani e teca
+dept-clothing;Moda;Clothing;3;4;normale;011,061-068;node-t-shirts,node-shirts,node-jeans,node-jackets,node-dresses,node-socks,node-hats,node-shoes,node-handbags;16;6;misto;Stender e scarpiera
+dept-kitchenware;Cucina e tavola;Kitchen and tableware;3;3;normale;005-007,097,098;node-kitchen,node-cookware;10;0;misto;Gondola
+dept-electronics;Elettronica;Electronics;4;4;normale;076-082,085,086;node-phones,node-tablets,node-laptops,node-monitors,node-headphones,node-keyboards,node-computer-mice,node-consoles,node-video-games,node-tvs;16;6;misto;Tavoli ed espositori (decisione 56)
+dept-appliances;Elettrodomestici;Home appliances;4;4;normale;095,096;node-small-appliances,node-large-appliances;10;0;misto;Ripiani e pedane
+dept-furniture;Arredamento;Furniture;4;4;normale;104;node-furniture;16;6;misto;Area dimostrativa
+dept-sports;Sport e tempo libero;Sports and leisure;4;4;normale;099,100;node-sports;10;0;misto;Ganci e supporti
+dept-diy-garden;Bricolage e giardino;DIY and garden;4;4;normale;014,101-103;node-diy,node-garden;10;0;misto;Parete e rastrelliera

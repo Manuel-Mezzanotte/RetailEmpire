@@ -1,0 +1,12 @@
+id;nome_it;nome_en;tipo;postazione;mansioni;nodo;fase;divisa;fonte
+role-cashier;Cassiere;Cashier;lavora;108-111;Serve i clienti alla cassa.;node-cashier;3;polo verde petrolio, colletto arancio, targhetta;misto
+role-stocker;Scaffalista;Shelf stocker;lavora;130;Rifornisce i ripiani della sua zona. Recupera buste, cestini e carrelli abbandonati.;node-stocker;3;polo arancio, grembiule;misto
+role-warehouse-worker;Magazziniere;Warehouse worker;lavora;129;Porta dentro i colli rimasti allo scarico e rifornisce i ripiani.;node-warehouse-worker;3;gilet ad alta visibilità, cappellino coordinato;misto
+role-cleaner;Addetto alle pulizie;Cleaner;lavora;149;Pulisce il pavimento con scopa e mocio.;node-cleaning;3;polo azzurra sotto una salopette, tasca a contrasto;misto
+role-guard;Guardia;Security guard;lavora;163;Sta a un’uscita, ferma chi porta via merce non pagata e la recupera.;node-guard;3;giacca blu, distintivo dorato, berretto con visiera;misto
+role-self-checkout-attendant;Assistente alle casse automatiche;Self-checkout attendant;lavora;114;Segue un gruppo di casse automatiche e sblocca gli acquisti fermi.;node-self-checkouts;3;gilet verde chiaro, targhetta blu;misto
+role-department-manager;Caporeparto;Department manager;decide;154;Coordina uno o più reparti.;node-department-manager;5;camicia verde scuro, cravatta;misto
+role-purchasing-clerk;Addetto acquisti;Purchasing clerk;decide;153;Controlla le scorte e ordina.;node-purchasing-clerk;5;gilet beige, camicia bianca;misto
+role-staff-manager;Responsabile del personale;Staff manager;decide;155;Prepara i turni.;node-staff-manager;5;cardigan bordeaux, camicia bianca;misto
+role-security-manager;Responsabile della sicurezza;Head of security;decide;164;Coordina le guardie e avvisa se da un reparto si ruba spesso.;node-head-of-security;5;giacca nera, fascia chiara al braccio;misto
+role-director;Direttore;Store director;decide;156;Segue turni e budget, poi ciò che gli si affida.;node-director;5;completo scuro, cravatta rossa;misto

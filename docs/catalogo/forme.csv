@@ -1,0 +1,79 @@
+id;nome_it;nome_en;larga_cm;profonda_cm;alta_cm;gruppo;prodotti;varianti;fase;arredi_adatti;fonte;note
+shape-box;Scatola;Box;20;6;28;confezione;10;0;1;001-010,012-015,027-033,094,107;proposta;
+shape-small-box;Scatolina;Small box;10;6;14;confezione;15;6;1;001-020,022,025,026,080,085,091,093,094,102,106,107;proposta;
+shape-large-box;Scatola grande;Large box;38;25;32;confezione;16;3;4;001-010,013-015,076-079,086,093,094,096;proposta;Il disegno del contenuto è stampato sulla scatola.
+shape-flat-box;Scatola piatta;Flat box;30;30;5;confezione;9;0;2;001-010,012-015,027-031,033,082,091,094,097,098,107;proposta;Rimpicciolita è la tavoletta di cioccolato.
+shape-long-box;Scatola lunga;Long box;28;8;5;confezione;3;0;1;001-010,012-015,106,107;proposta;
+shape-brick-pack;Pacco;Brick pack;10;7;18;confezione;6;0;1;001-010,012-015,107;proposta;
+shape-pillow-bag;Busta gonfia;Pillow bag;20;9;28;confezione;11;0;2;001-015,027-031,033,107;proposta;
+shape-carton;Cartone per bevande;Drink carton;9;6;20;confezione;3;0;1;001-010,013-022,025,026;proposta;
+shape-bottle;Bottiglia di plastica;Plastic bottle;9;9;30;confezione;10;1;1;001-010,013-022,025,026;proposta;
+shape-glass-bottle;Bottiglia di vetro;Glass bottle;7;7;30;confezione;6;0;1;001-010,013-022,025,026;proposta;
+shape-squeeze-bottle;Flacone;Squeeze bottle;8;5;22;confezione;6;0;2;001-010,012-015,106,107;proposta;
+shape-spray;Flacone spray;Spray bottle;10;6;27;confezione;2;0;3;001-010,013-015;proposta;
+shape-jug;Tanica con manico;Jug with handle;20;10;30;confezione;2;0;3;001-010,013-015;proposta;
+shape-can;Barattolo di latta;Tin can;8;8;11;confezione;7;0;2;001-010,012-015,107;proposta;
+shape-flat-can;Scatoletta;Flat can;9;9;4;confezione;2;0;2;001-010,012-015,107;proposta;
+shape-drink-can;Lattina alta;Tall can;6;6;16;confezione;4;0;2;001-010,012-022,025,026,106,107;proposta;Vale anche per la bomboletta del deodorante e, più grande, per le borracce.
+shape-jar;Vasetto di vetro;Glass jar;7;7;10;confezione;4;0;2;001-010,012-015,107;proposta;
+shape-cup;Vasetto di plastica;Plastic cup;7;7;8;confezione;3;1;1;016-020,022,025,026;proposta;
+shape-tub;Vaschetta con coperchio;Tub with lid;14;10;7;confezione;9;4;1;001-010,013-020,025-033,052-054,097,098;proposta;
+shape-meat-tray;Vassoio con pellicola;Wrapped tray;22;15;5;confezione;5;0;2;023;proposta;Solo nella vetrina per la carne (guida 85).
+shape-hanging-card;Cartoncino appeso;Hanging card;10;3;22;confezione;21;5;3;001-015,085,091,093,094,097,100-102,106,107;proposta;
+shape-sack;Sacco;Sack;40;15;60;confezione;4;0;3;001-010,013-015,103,105;proposta;
+shape-roll-pack;Confezione di rotoli;Roll pack;25;25;24;confezione;2;0;3;001-010,012-015,107;proposta;
+shape-egg-carton;Portauova;Egg carton;25;10;7;confezione;1;0;1;016-020,025,026;proposta;
+shape-deli-tray;Vaschetta sigillata;Sealed deli pack;20;14;2.3;confezione;7;0;3;016-020,025,026,052-054;proposta;
+shape-cheese-wedge;Spicchio confezionato;Packaged cheese wedge;14;9;5;confezione;4;1;3;016-020,025,026,052-054;proposta;
+shape-book;Libro;Book;15;3;21;confezione;6;1;4;001-010,013-015,086,088-091,094;proposta;Vale anche per quaderni, agende e custodie dei videogiochi.
+shape-round-produce;Frutto tondo;Round produce;8;8;8;fresco;12;3;2;034-041,043,107;proposta;
+shape-large-produce;Frutto grande;Large produce;28;28;25;fresco;2;0;2;034,036-040,042,043;proposta;
+shape-long-produce;Ortaggio lungo;Long produce;5;5;22;fresco;4;1;2;034-041,043,107;proposta;
+shape-leafy;Cespo;Leafy head;18;16;12;fresco;3;0;2;034-041,043,045;proposta;
+shape-bananas;Casco di banane;Banana bunch;20;12;10;fresco;1;0;2;034-040,043,044;proposta;
+shape-grapes;Grappolo;Grape bunch;14;9;20;fresco;1;0;2;034-040,043;proposta;
+shape-punnet;Cestino di frutta;Punnet;18;11;7;fresco;5;4;2;034-041,043,045;proposta;
+shape-loaf;Pagnotta;Loaf;24;16;12;fresco;2;0;4;046,047;proposta;Rimpicciolita è il panino.
+shape-baguette;Filone;Baguette;55;7;6;fresco;1;0;4;046,047;proposta;
+shape-slab;Trancio;Slab;25;18;4;fresco;2;0;4;050,051;proposta;
+shape-croissant;Cornetto;Croissant;14;9;6;fresco;1;0;4;048,049;proposta;
+shape-ring;Ciambella;Ring;10;10;4;fresco;1;0;4;048,049;proposta;
+shape-muffin;Dolcetto nel pirottino;Muffin;7;7;8;fresco;1;0;4;048,049;proposta;
+shape-cake;Torta;Cake;26;26;6;fresco;2;0;4;048;proposta;
+shape-fish;Pesce intero;Whole fish;35;12;6;fresco;3;0;2;024;proposta;
+shape-seafood;Mucchio sul ghiaccio;Seafood pile;20;15;6;fresco;2;0;2;024;proposta;
+shape-broom;Scopa;Broom;30;6;130;oggetto;1;0;3;001-003,011,101,102;proposta;È alta: ci sta solo nella rastrelliera per attrezzi (101).
+shape-dish;Piatto o ciotola;Dish;24;24;8;oggetto;2;0;3;001-010,013-015,097,098;proposta;
+shape-pet-bed;Cuccia;Pet bed;60;42;22;oggetto;1;0;3;001-010,013-015;proposta;
+shape-scratching-post;Tiragraffi;Scratching post;30;30;55;oggetto;1;0;3;001-010,013-015,105;proposta;
+shape-mug;Tazza o bicchiere;Mug;11;8;10;oggetto;2;0;3;001-010,013-015,098;proposta;
+shape-pot;Pentola o padella;Pot;35;24;15;oggetto;2;0;3;001-010,013-015,097,098;proposta;
+shape-backpack;Zaino;Backpack;32;18;45;oggetto;2;0;4;011,075,091,100;proposta;
+shape-plush;Peluche;Plush toy;25;20;30;oggetto;1;0;4;001-010,012-015,092,094,107;proposta;
+shape-folded;Capo piegato;Folded garment;28;35;5;oggetto;7;4;4;001-010,013-015,067;proposta;
+shape-hanging;Capo appeso;Hanging garment;45;6;90;oggetto;5;2;4;061-066;proposta;
+shape-hat;Cappello;Hat;28;28;12;oggetto;1;0;4;067,069,072;proposta;
+shape-shoes;Paio di scarpe;Pair of shoes;22;30;12;oggetto;1;0;4;068;proposta;
+shape-handbag;Borsa;Handbag;30;12;35;oggetto;1;0;4;066,072,075;proposta;
+shape-slate;Lastra con schermo;Touch device;8;1;16;oggetto;5;3;4;076-080;proposta;Il tablet è lo stesso modello più grande.
+shape-laptop;Portatile aperto;Laptop;34;24;22;oggetto;1;0;4;076-079,082;proposta;
+shape-screen;Schermo;Screen;97;20;62;oggetto;2;0;4;081,082;proposta;Il monitor è lo stesso modello più piccolo.
+shape-headphones;Cuffie;Headphones;18;8;20;oggetto;1;0;4;011,076-079,085;proposta;
+shape-white-goods;Elettrodomestico a cubo;White goods;60;60;85;oggetto;3;0;4;095;proposta;Lavatrice, asciugatrice e lavastoviglie cambiano solo lo sportello.
+shape-home-fridge;Frigorifero di casa;Home refrigerator;60;65;185;oggetto;1;0;4;095;proposta;
+shape-chair;Sedia;Chair;45;50;90;oggetto;2;1;4;104;proposta;
+shape-table;Tavolo;Table;140;80;75;oggetto;3;1;4;104;proposta;
+shape-sofa;Poltrona o divano;Sofa;200;90;85;oggetto;4;2;4;104;proposta;La poltrona è lo stesso modello a un posto.
+shape-bed;Letto;Bed;140;190;95;oggetto;2;1;4;104;proposta;
+shape-cabinet;Mobile con ante;Cabinet;120;60;200;oggetto;3;1;4;104;proposta;Il comodino è lo stesso modello in piccolo.
+shape-lamp;Lampada;Lamp;25;25;45;oggetto;1;0;4;096,104;proposta;
+shape-roll;Rotolo;Roll;60;16;16;oggetto;4;0;4;001-010,013-015,100,104;proposta;
+shape-ball;Palla;Ball;22;22;22;oggetto;1;0;4;001-010,012-015,100,107;proposta;
+shape-racket;Racchetta;Racket;27;3;68;oggetto;1;0;4;011,100;proposta;
+shape-dumbbell;Manubrio;Dumbbell;30;14;14;oggetto;1;0;4;001-010,013-015,100;proposta;
+shape-bicycle;Bicicletta;Bicycle;170;55;100;oggetto;1;0;4;099;proposta;
+shape-kick-scooter;Monopattino;Kick scooter;95;40;100;oggetto;1;0;4;099,100;proposta;
+shape-helmet;Casco;Helmet;22;30;18;oggetto;1;0;4;001-010,013-015,100;proposta;
+shape-paint-bucket;Latta con manico;Paint bucket;20;20;22;oggetto;1;0;4;001-010,013-015,103;proposta;
+shape-flower-pot;Vaso da fiori;Flower pot;25;25;22;oggetto;1;0;4;001-010,013-015,103;proposta;
+shape-watering-can;Annaffiatoio;Watering can;40;18;30;oggetto;1;0;4;001-010,013-015,101,103;proposta;

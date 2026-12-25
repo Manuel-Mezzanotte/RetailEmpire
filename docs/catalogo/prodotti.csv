@@ -1,0 +1,290 @@
+id;reparto;nome_it;nome_en;etichetta_it;etichetta_en;forma;colore;ambiente;ingombro;pezzi_collo;costo;prezzo;richiesta;trasporto;nodo;anello;variante;tappa;fase;fonte;dati;note
+spaghetti;dept-pantry;Spaghetti;Spaghetti;SPAGHETTI;SPAGHETTI;shape-long-box;blu;normale;1;20;1.00;1.40;alta;mano;partenza;1;no;1;1;misto;simili=spaghetti;È la «pasta» degli esempi della guida (23, 39): confezione da un chilo, margine 0,40 € a pacco.
+penne;dept-pantry;Penne;Penne;PENNE;PENNE;shape-brick-pack;azzurro;normale;1;24;0.50;1.10;alta;mano;partenza;1;no;1;1;misto;simili=spaghetti;Collo e costo dalla guida (10). Confezione da mezzo chilo.
+rice;dept-pantry;Riso;Rice;RISO;RICE;shape-brick-pack;verde;normale;1;10;2.00;3.00;alta;mano;partenza;1;no;1;1;misto;simili=rice;Collo, costo e prezzo dalla guida (65).
+flour;dept-pantry;Farina;Flour;FARINA;FLOUR;shape-brick-pack;beige;normale;1;12;0.55;1.30;media;mano;partenza;1;no;1;1;proposta;;
+sugar;dept-pantry;Zucchero;Sugar;ZUCCHERO;SUGAR;shape-brick-pack;rosa;normale;1;12;0.70;1.50;media;mano;partenza;1;no;1;1;proposta;misure=9x6.3x16.2;
+salt;dept-pantry;Sale;Salt;SALE;SALT;shape-small-box;bianco;normale;0.8;20;0.40;0.90;media;mano;partenza;1;no;1;1;proposta;misure=11x6.6x15.4;
+olive-oil;dept-pantry;Olio d’oliva;Olive oil;OLIO D’OLIVA;OLIVE OIL;shape-glass-bottle;verde;normale;1.5;12;4.40;8.90;media;mano;partenza;1;no;1;1;proposta;;
+vinegar;dept-pantry;Aceto;Vinegar;ACETO;VINEGAR;shape-glass-bottle;rosso scuro;normale;1.25;12;0.80;1.90;bassa;mano;partenza;1;no;1;1;proposta;misure=6.3x6.3x27;
+polenta;dept-pantry;Polenta;Polenta;POLENTA;POLENTA;shape-brick-pack;giallo;normale;1;12;1.10;2.30;bassa;mano;partenza;1;no;1;1;proposta;simili=rice;
+couscous;dept-pantry;Couscous;Couscous;COUSCOUS;COUSCOUS;shape-box;arancione;normale;1;12;1.25;2.60;bassa;mano;partenza;1;no;1;1;proposta;simili=rice misure=14x4.2x19.6;
+tomato-puree;dept-canned-goods;Passata;Tomato puree;PASSATA;TOMATO PUREE;shape-glass-bottle;rosso;normale;1.25;12;0.80;1.60;alta;mano;node-breakfast;1;no;1;2;proposta;simili=tomato-puree misure=6.3x6.3x27;
+peeled-tomatoes;dept-canned-goods;Pelati;Peeled tomatoes;PELATI;WHOLE TOMATOES;shape-can;rosso;normale;0.8;24;0.65;1.30;alta;mano;node-breakfast;1;no;1;2;proposta;simili=tomato-puree;
+canned-tuna;dept-canned-goods;Tonno;Canned tuna;TONNO;TUNA;shape-flat-can;blu;normale;0.4;24;1.45;2.90;alta;mano;node-breakfast;1;no;1;2;proposta;;
+chickpeas;dept-canned-goods;Ceci;Chickpeas;CECI;CHICKPEAS;shape-can;beige;normale;0.8;24;0.55;1.10;media;mano;node-breakfast;1;no;1;2;proposta;simili=chickpeas;
+beans;dept-canned-goods;Fagioli;Beans;FAGIOLI;BEANS;shape-can;marrone;normale;0.8;24;0.55;1.20;media;mano;node-breakfast;1;no;1;2;proposta;simili=chickpeas;
+peas;dept-canned-goods;Piselli;Peas;PISELLI;PEAS;shape-can;verde;normale;0.8;24;0.60;1.20;bassa;mano;node-breakfast;1;no;1;2;proposta;simili=chickpeas;
+sweetcorn;dept-canned-goods;Mais;Sweet corn;MAIS;SWEET CORN;shape-can;giallo;normale;0.8;24;0.60;1.30;media;mano;node-breakfast;1;no;1;2;proposta;simili=chickpeas;
+pesto;dept-canned-goods;Pesto;Pesto;PESTO;PESTO;shape-jar;verde;normale;0.6;16;1.85;3.60;media;mano;node-breakfast;1;no;1;2;proposta;;
+ketchup;dept-canned-goods;Ketchup;Ketchup;KETCHUP;KETCHUP;shape-squeeze-bottle;rosso;normale;0.9;12;1.45;2.90;bassa;mano;node-breakfast;1;no;1;2;proposta;simili=ketchup;
+mayonnaise;dept-canned-goods;Maionese;Mayonnaise;MAIONESE;MAYONNAISE;shape-squeeze-bottle;crema;normale;0.9;12;1.60;3.10;bassa;mano;node-breakfast;1;no;1;2;proposta;simili=ketchup;
+coffee;dept-breakfast;Caffè;Coffee;CAFFÈ;COFFEE;shape-brick-pack;marrone;normale;0.6;16;3.05;5.90;alta;mano;node-breakfast;1;no;1;2;misto;misure=8x5.6x14.4;Prezzo dalla guida (37).
+tea;dept-breakfast;Tè;Tea;TÈ;TEA;shape-small-box;verde;normale;0.5;16;1.50;3.10;media;mano;node-breakfast;1;no;1;2;proposta;;
+cocoa;dept-breakfast;Cacao;Cocoa;CACAO;COCOA;shape-can;rosso scuro;normale;0.6;16;2.00;3.90;bassa;mano;node-breakfast;1;no;1;2;proposta;misure=7.2x7.2x9.9;
+cereal;dept-breakfast;Cereali;Breakfast cereal;CEREALI;CEREAL;shape-box;giallo;normale;2;12;1.55;3.00;alta;mano;node-breakfast;1;no;1;2;misto;simili=cereal;Prezzo dalla guida (37).
+muesli;dept-breakfast;Muesli;Muesli;MUESLI;MUESLI;shape-pillow-bag;verde;normale;1.2;12;2.30;4.50;bassa;mano;node-breakfast;1;no;1;2;proposta;simili=cereal misure=17x7.6x23.8;
+cookies;dept-breakfast;Biscotti;Cookies;BISCOTTI;COOKIES;shape-pillow-bag;arancione;normale;1.5;12;1.30;2.50;alta;mano;node-breakfast;1;no;1;2;misto;simili=cereal misure=18x8.1x25.2;Prezzo dalla guida (37, 39).
+rusks;dept-breakfast;Fette biscottate;Rusks;FETTE BISCOTT.;RUSKS;shape-box;rosso;normale;1.4;12;1.15;2.30;media;mano;node-breakfast;1;no;1;2;proposta;simili=cereal misure=18x5.4x25.2;
+honey;dept-breakfast;Miele;Honey;MIELE;HONEY;shape-jar;oro;normale;0.6;12;3.55;6.90;bassa;mano;node-breakfast;1;no;1;2;proposta;simili=honey;
+jam;dept-breakfast;Confettura;Jam;CONFETTURA;JAM;shape-jar;viola;normale;0.6;12;1.65;3.20;media;mano;node-breakfast;1;no;1;2;proposta;simili=honey;
+hazelnut-spread;dept-breakfast;Crema di nocciole;Hazelnut spread;CREMA NOCCIOLE;HAZELNUT CREAM;shape-jar;marrone;normale;0.6;12;2.35;4.50;media;mano;node-breakfast;1;no;1;2;proposta;simili=honey;
+potato-chips;dept-snacks;Patatine;Potato chips;PATATINE;CHIPS;shape-pillow-bag;giallo;normale;2;12;0.95;2.10;alta;mano;node-drinks;1;no;1;2;proposta;simili=potato-chips impulso=sì;
+crackers;dept-snacks;Cracker;Crackers;CRACKER;CRACKERS;shape-box;verde chiaro;normale;1.2;12;0.90;2.00;alta;mano;node-drinks;1;no;1;2;proposta;simili=potato-chips impulso=sì misure=17x5.1x23.8;
+breadsticks;dept-snacks;Grissini;Breadsticks;GRISSINI;BREADSTICKS;shape-long-box;marrone;normale;1;16;0.95;1.90;bassa;mano;node-drinks;1;no;1;2;proposta;simili=potato-chips impulso=sì;
+taralli;dept-snacks;Taralli;Taralli;TARALLI;TARALLI;shape-pillow-bag;oro;normale;1.4;12;1.25;2.60;bassa;mano;node-drinks;1;no;1;2;proposta;simili=potato-chips impulso=sì misure=17x7.6x23.8;
+popcorn;dept-snacks;Popcorn;Popcorn;POPCORN;POPCORN;shape-pillow-bag;rosso;normale;1.8;12;0.80;1.80;bassa;mano;node-drinks;1;no;1;2;proposta;simili=potato-chips impulso=sì;
+peanuts;dept-snacks;Arachidi;Peanuts;ARACHIDI;PEANUTS;shape-pillow-bag;beige;normale;0.7;16;1.15;2.40;media;mano;node-drinks;1;no;1;2;proposta;simili=potato-chips impulso=sì misure=14x6.3x19.6;
+chocolate;dept-snacks;Cioccolato;Chocolate;CIOCCOLATO;CHOCOLATE;shape-flat-box;marrone;normale;0.25;24;0.85;1.80;alta;mano;node-drinks;1;no;1;2;misto;simili=chocolate impulso=sì misure=13.5x13.5x2.2;Prezzo dalla guida (39).
+candy;dept-snacks;Caramelle;Candy;CARAMELLE;CANDY;shape-pillow-bag;viola;normale;0.5;20;1.15;2.40;media;mano;node-drinks;1;no;1;2;proposta;simili=chocolate impulso=sì misure=12x5.4x16.8;
+snack-bars;dept-snacks;Barrette;Snack bars;BARRETTE;SNACK BARS;shape-small-box;arancione;normale;0.5;20;1.50;3.10;media;mano;node-drinks;1;no;1;2;proposta;simili=chocolate impulso=sì;
+chewing-gum;dept-snacks;Gomme da masticare;Chewing gum;CHEWING GUM;CHEWING GUM;shape-small-box;azzurro;normale;0.15;48;0.45;1.00;media;mano;node-drinks;1;no;1;2;misto;simili=chocolate impulso=sì misure=6x3.6x8.4;Prezzo dalla guida (39). L’etichetta italiana è diversa da quella delle gomme per cancellare.
+still-water;dept-drinks;Acqua naturale;Still water;ACQUA NATURALE;STILL WATER;shape-bottle;azzurro;normale;2;12;0.25;0.60;alta;mano;node-drinks;1;no;1;2;proposta;simili=still-water;
+sparkling-water;dept-drinks;Acqua frizzante;Sparkling water;ACQUA FRIZZ.;SPARKLING;shape-bottle;verde;normale;2;12;0.30;0.65;alta;mano;node-drinks;1;no;1;2;proposta;simili=still-water;
+cola;dept-drinks;Cola;Cola;COLA;COLA;shape-bottle;rosso;normale;2;12;1.05;2.00;alta;mano;node-drinks;1;no;1;2;proposta;simili=cola impulso=sì;
+orange-soda;dept-drinks;Aranciata;Orange soda;ARANCIATA;ORANGE SODA;shape-bottle;arancione;normale;2;12;0.90;1.80;media;mano;node-drinks;1;no;1;2;proposta;simili=cola impulso=sì;
+lemonade;dept-drinks;Limonata;Lemonade;LIMONATA;LEMONADE;shape-bottle;giallo;normale;2;12;0.90;1.80;bassa;mano;node-drinks;1;no;1;2;proposta;simili=cola;
+iced-tea;dept-drinks;Tè freddo;Iced tea;TÈ FREDDO;ICED TEA;shape-bottle;marrone;normale;2;12;0.95;1.90;media;mano;node-drinks;1;no;1;2;proposta;simili=cola impulso=sì;
+apple-juice;dept-drinks;Succo di mela;Apple juice;SUCCO DI MELA;APPLE JUICE;shape-carton;verde;normale;1.25;12;0.90;1.90;media;mano;node-drinks;1;no;1;2;misto;simili=apple-juice;Collo e costo dalla guida (10).
+pear-juice;dept-drinks;Succo di pera;Pear juice;SUCCO DI PERA;PEAR JUICE;shape-carton;giallo;normale;1.25;12;1.00;2.00;bassa;mano;node-drinks;1;no;1;2;proposta;simili=apple-juice;
+lemon-lime-soda;dept-drinks;Gassosa;Lemon-lime soda;GASSOSA;LEMON-LIME;shape-bottle;bianco;normale;2;12;0.60;1.30;bassa;mano;node-drinks;1;no;1;2;proposta;simili=cola;
+energy-drink;dept-drinks;Bevanda energetica;Energy drink;ENERGETICA;ENERGY DRINK;shape-drink-can;blu;normale;0.5;24;0.90;1.90;media;mano;node-drinks;1;no;1;2;proposta;simili=cola impulso=sì;
+beer;dept-drinks;Birra;Beer;BIRRA;BEER;shape-drink-can;oro;normale;0.5;24;0.50;1.00;alta;mano;node-drinks;1;no;1;2;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
+red-wine;dept-drinks;Vino rosso;Red wine;VINO ROSSO;RED WINE;shape-glass-bottle;viola;normale;1.5;6;1.20;2.40;media;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
+white-wine;dept-drinks;Vino bianco;White wine;VINO BIANCO;WHITE WINE;shape-glass-bottle;crema;normale;1.5;6;1.15;2.40;media;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
+sparkling-wine;dept-drinks;Spumante;Sparkling wine;SPUMANTE;SPARKLING WINE;shape-glass-bottle;oro;normale;1.5;6;1.70;3.50;bassa;mano;node-drinks;1;no;1;2;manuel;simili=red-wine;Chiesto da Manuel il 23 dicembre 2026 (decisione 45).
+apples;dept-fruit;Mele;Apples;MELE;APPLES;shape-round-produce;rosso scuro;normale;0.6;20;0.45;1.10;alta;mano;node-produce;1;no;2;2;misto;simili=apples;Collo e costo dalla guida (10).
+pears;dept-fruit;Pere;Pears;PERE;PEARS;shape-round-produce;verde chiaro;normale;0.6;20;0.75;1.50;media;mano;node-produce;1;no;2;2;proposta;simili=apples;
+bananas;dept-fruit;Banane;Bananas;BANANE;BANANAS;shape-bananas;giallo;normale;0.8;18;0.80;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=bananas;
+oranges;dept-fruit;Arance;Oranges;ARANCE;ORANGES;shape-round-produce;arancione;normale;0.7;20;0.80;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=8.4x8.4x8.4;
+lemons;dept-fruit;Limoni;Lemons;LIMONI;LEMONS;shape-round-produce;giallo;normale;0.4;24;0.60;1.30;media;mano;node-produce;1;no;2;2;proposta;simili=oranges misure=6.8x6.8x6.8;
+strawberries;dept-fruit;Fragole;Strawberries;FRAGOLE;STRAWBERRIES;shape-punnet;rosso;normale;0.8;12;2.00;3.80;media;mano;node-produce;1;no;2;2;proposta;simili=strawberries;
+grapes;dept-fruit;Uva;Grapes;UVA;GRAPES;shape-grapes;viola;normale;0.9;12;1.65;3.20;bassa;mano;node-produce;1;no;2;2;proposta;simili=strawberries;
+watermelons;dept-fruit;Angurie;Watermelons;ANGURIE;WATERMELONS;shape-large-produce;verde;normale;10;3;3.10;5.90;bassa;carrello;node-produce;1;no;2;2;proposta;simili=watermelons;
+melons;dept-fruit;Meloni;Melons;MELONI;MELONS;shape-large-produce;beige;normale;4;6;2.00;3.90;bassa;cestino;node-produce;1;no;2;2;proposta;simili=watermelons misure=16.8x16.8x15;
+kiwis;dept-fruit;Kiwi;Kiwis;KIWI;KIWIS;shape-round-produce;marrone;normale;0.4;24;0.80;1.60;media;mano;node-produce;1;no;2;2;proposta;simili=apples misure=6.4x6.4x6.4;
+peaches;dept-fruit;Pesche;Peaches;PESCHE;PEACHES;shape-round-produce;rosa;normale;0.6;20;0.90;1.90;media;mano;node-produce;2;sì;2;5;proposta;simili=apples misure=7.6x7.6x7.6;
+cherries;dept-fruit;Ciliegie;Cherries;CILIEGIE;CHERRIES;shape-punnet;rosso scuro;normale;0.8;12;2.55;4.90;media;mano;node-produce;2;sì;2;5;proposta;simili=strawberries;
+mangoes;dept-fruit;Mango;Mangoes;MANGO;MANGOES;shape-round-produce;oro;normale;0.9;12;1.15;2.40;bassa;mano;node-produce;3;sì;2;5;proposta;simili=bananas misure=10.4x10.4x10.4;
+blueberries;dept-fruit;Mirtilli;Blueberries;MIRTILLI;BLUEBERRIES;shape-punnet;blu;normale;0.5;16;1.85;3.60;bassa;mano;node-produce;3;sì;2;5;proposta;simili=strawberries misure=13.5x8.2x5.2;
+tomatoes;dept-vegetables;Pomodori;Tomatoes;POMODORI;TOMATOES;shape-round-produce;rosso;normale;0.5;16;0.50;2.30;alta;mano;node-produce;1;no;2;2;misto;simili=tomatoes misure=7.2x7.2x7.2;Collo e costo dalla guida (10), prezzo dalla guida (39).
+carrots;dept-vegetables;Carote;Carrots;CAROTE;CARROTS;shape-long-produce;arancione;normale;0.6;16;0.70;1.40;media;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=4.5x4.5x19.8;
+potatoes;dept-vegetables;Patate;Potatoes;PATATE;POTATOES;shape-round-produce;beige;normale;1;16;0.95;1.90;alta;mano;node-produce;1;no;2;2;proposta;misure=8.8x8.8x8.8;
+zucchini;dept-vegetables;Zucchine;Zucchini;ZUCCHINE;ZUCCHINI;shape-long-produce;verde;normale;0.7;16;1.10;2.10;media;mano;node-produce;1;no;2;2;proposta;simili=carrots;
+onions;dept-vegetables;Cipolle;Onions;CIPOLLE;ONIONS;shape-round-produce;viola;normale;0.6;16;0.70;1.40;media;mano;node-produce;1;no;2;2;proposta;;
+lettuce;dept-vegetables;Lattuga;Lettuce;LATTUGA;LETTUCE;shape-leafy;verde chiaro;normale;1.25;10;0.75;1.60;alta;mano;node-produce;1;no;2;2;proposta;simili=lettuce;
+spinach;dept-vegetables;Spinaci;Spinach;SPINACI;SPINACH;shape-leafy;verde scuro;normale;1;12;1.25;2.50;bassa;mano;node-produce;1;no;2;2;proposta;simili=lettuce misure=16.2x14.4x10.8;
+bell-peppers;dept-vegetables;Peperoni;Bell peppers;PEPERONI;BELL PEPPERS;shape-round-produce;verde;normale;0.7;16;1.50;2.90;media;mano;node-produce;1;no;2;2;proposta;simili=tomatoes misure=9.2x9.2x9.2;
+eggplants;dept-vegetables;Melanzane;Eggplants;MELANZANE;EGGPLANTS;shape-long-produce;viola;normale;0.8;14;1.05;2.20;bassa;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=9x9x20;
+broccoli;dept-vegetables;Broccoli;Broccoli;BROCCOLI;BROCCOLI;shape-leafy;verde;normale;1;12;1.15;2.30;bassa;mano;node-produce;1;no;2;2;proposta;simili=carrots misure=14.4x12.8x9.6;
+basil;dept-vegetables;Basilico;Basil;BASILICO;BASIL;shape-punnet;verde;normale;0.4;16;0.65;1.60;media;mano;node-produce;2;sì;2;5;proposta;misure=13.5x8.2x5.2;La sola erba aromatica: fra i prodotti di base non ce ne sono, ma la guida ha il vassoio per esporle (045). Forma rifatta su misura, con le foglie al posto dei frutti.
+mushrooms;dept-vegetables;Funghi;Mushrooms;FUNGHI;MUSHROOMS;shape-punnet;bianco;normale;0.8;12;1.50;2.90;media;mano;node-produce;2;sì;2;5;proposta;;
+asparagus;dept-vegetables;Asparagi;Asparagus;ASPARAGI;ASPARAGUS;shape-long-produce;verde chiaro;normale;0.6;12;2.25;4.40;bassa;mano;node-produce;3;sì;2;5;proposta;simili=carrots;
+avocados;dept-vegetables;Avocado;Avocados;AVOCADO;AVOCADOS;shape-round-produce;verde scuro;normale;0.5;16;0.85;1.80;bassa;mano;node-produce;3;sì;2;5;proposta;misure=8.4x8.4x8.4;
+fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk misure=7.6x7.6x25.5;Collo, costo e prezzo dalla guida (10, 57, 103).
+lactose-free-milk;dept-chilled;Latte senza lattosio;Lactose-free milk;LATTE SL;LACTOSE-FREE;shape-bottle;viola;freddo;1.25;12;0.95;2.10;bassa;mano;node-dairy;1;no;2;1;misto;simili=fresh-milk misure=7.6x7.6x25.5;Etichetta italiana dalla guida (103).
+yogurt;dept-chilled;Yogurt;Yogurt;YOGURT;YOGURT;shape-cup;rosa;freddo;0.5;20;0.55;1.10;alta;mano;node-dairy;1;no;2;1;misto;simili=yogurt;Etichetta e vasetto dalla guida (103).
+butter;dept-chilled;Burro;Butter;BURRO;BUTTER;shape-small-box;giallo;freddo;0.4;20;1.65;3.10;media;mano;node-dairy;1;no;2;1;proposta;misure=7.5x4.5x10.5;
+cream;dept-chilled;Panna;Cream;PANNA;CREAM;shape-carton;bianco;freddo;0.5;16;0.95;1.90;bassa;mano;node-dairy;1;no;2;1;proposta;simili=cream misure=5.9x3.9x13;
+mozzarella;dept-chilled;Mozzarella;Mozzarella;MOZZARELLA;MOZZARELLA;shape-tub;azzurro;freddo;0.5;12;2.00;3.50;media;mano;node-dairy;1;no;2;1;misto;simili=mozzarella;Collo e costo dalla guida (10).
+ricotta;dept-chilled;Ricotta;Ricotta;RICOTTA;RICOTTA;shape-tub;verde;freddo;0.6;12;1.25;2.40;media;mano;node-dairy;1;no;2;1;proposta;simili=mozzarella;
+eggs;dept-chilled;Uova;Eggs;UOVA;EGGS;shape-egg-carton;grigio;freddo;1.25;12;1.85;3.30;alta;mano;node-dairy;1;no;2;1;proposta;;
+pudding;dept-chilled;Budino;Pudding;BUDINO;PUDDING;shape-cup;marrone;freddo;0.5;20;0.70;1.40;bassa;mano;node-dairy;1;no;2;1;proposta;simili=yogurt;
+fresh-pasta;dept-chilled;Pasta fresca;Fresh pasta;PASTA FRESCA;FRESH PASTA;shape-tub;giallo;freddo;0.8;12;2.10;3.90;media;mano;node-dairy;1;no;2;1;proposta;simili=spaghetti misure=16.8x12x8.4;
+mascarpone;dept-chilled;Mascarpone;Mascarpone;MASCARPONE;MASCARPONE;shape-tub;rosa;freddo;0.6;12;2.00;3.80;media;mano;node-dairy;2;sì;2;5;misto;simili=cream;Nominato dalla guida (83).
+kefir;dept-chilled;Kefir;Kefir;KEFIR;KEFIR;shape-bottle;rosa;freddo;0.6;12;1.35;2.70;media;mano;node-dairy;2;sì;2;5;misto;simili=yogurt misure=6.3x6.3x21;Nominato dalla guida (83). Bottiglia piccola.
+greek-yogurt;dept-chilled;Yogurt greco;Greek yogurt;YOGURT GRECO;GREEK YOGURT;shape-cup;azzurro;freddo;0.5;20;0.80;1.70;media;mano;node-dairy;2;sì;2;5;misto;simili=yogurt;Nominato dalla guida (83).
+cream-cheese;dept-chilled;Formaggio spalmabile;Cream cheese;SPALMABILE;CREAM CHEESE;shape-tub;grigio;freddo;0.6;12;1.45;2.80;media;mano;node-dairy;2;sì;2;5;proposta;simili=mozzarella;Prende il posto della ricotta, che è già fra i prodotti di base.
+burrata;dept-chilled;Burrata;Burrata;BURRATA;BURRATA;shape-tub;bianco;freddo;0.6;10;2.75;5.20;bassa;mano;node-dairy;3;sì;2;5;misto;simili=mozzarella;Nominata dalla guida (83).
+aged-cheese;dept-chilled;Formaggio stagionato;Aged cheese;STAGIONATO;AGED CHEESE;shape-cheese-wedge;oro;freddo;0.5;12;4.20;7.90;bassa;mano;node-dairy;3;sì;2;5;misto;simili=aged-cheese misure=16.8x10.8x6;Nominato dalla guida (83).
+buffalo-mozzarella;dept-chilled;Mozzarella di bufala;Buffalo mozzarella;BUFALA;BUFFALO MOZZ.;shape-tub;nero;freddo;0.6;10;3.10;5.90;bassa;mano;node-dairy;3;sì;2;5;proposta;simili=mozzarella;La «specialità di fascia alta» della guida (83).
+frozen-pizza;dept-frozen;Pizza surgelata;Frozen pizza;PIZZA;FROZEN PIZZA;shape-flat-box;rosso;gelo;2.5;10;2.40;4.30;alta;mano;node-frozen-food;1;no;2;2;proposta;simili=frozen-pizza;
+lasagna;dept-frozen;Lasagne;Lasagna;LASAGNE;LASAGNA;shape-flat-box;arancione;gelo;1.8;10;3.15;5.50;media;mano;node-frozen-food;1;no;2;2;proposta;simili=frozen-pizza misure=24x24x4;
+fish-sticks;dept-frozen;Bastoncini di pesce;Fish sticks;BASTONCINI;FISH STICKS;shape-box;blu;gelo;1;12;2.55;4.70;alta;mano;node-frozen-food;1;no;2;2;proposta;simili=fish-sticks misure=15x4.5x21;
+cod;dept-frozen;Merluzzo;Cod;MERLUZZO;COD;shape-box;azzurro;gelo;1;12;3.85;6.90;bassa;mano;node-frozen-food;1;no;2;2;proposta;simili=fish-sticks misure=15x4.5x21;
+shrimp;dept-frozen;Gamberi;Shrimp;GAMBERI;SHRIMP;shape-pillow-bag;rosa;gelo;0.9;12;4.95;8.90;bassa;mano;node-frozen-food;1;no;2;2;proposta;simili=fish-sticks misure=16x7.2x22.4;
+minestrone;dept-frozen;Minestrone;Minestrone;MINESTRONE;MINESTRONE;shape-pillow-bag;verde;gelo;1.6;12;1.50;2.90;media;mano;node-frozen-food;1;no;2;2;proposta;misure=18x8.1x25.2;
+oven-fries;dept-frozen;Patatine da forno;Oven fries;PATATINE FORNO;OVEN FRIES;shape-pillow-bag;giallo;gelo;1.8;12;1.50;2.90;media;mano;node-frozen-food;1;no;2;2;proposta;;
+ice-cream-cones;dept-frozen;Cornetti gelato;Ice cream cones;CONI GELATO;ICE CREAM CONE;shape-box;marrone;gelo;1.8;10;2.30;4.20;alta;mano;node-ice-cream;1;no;2;2;proposta;simili=ice-cream-cones impulso=sì misure=18x5.4x25.2;
+sorbet;dept-frozen;Sorbetto;Sorbet;SORBETTO;SORBET;shape-tub;rosa;gelo;1;16;1.00;2.20;bassa;mano;node-ice-cream;1;no;2;2;misto;simili=ice-cream-cones misure=16.8x12x8.4;Collo e costo dalla guida (10).
+ice-pops;dept-frozen;Ghiaccioli;Ice pops;GHIACCIOLI;ICE POPS;shape-box;arancione;gelo;1.5;12;1.50;2.90;media;mano;node-ice-cream;1;no;2;2;proposta;simili=ice-cream-cones impulso=sì misure=17x5.1x23.8;
+bread-loaf;dept-bakery;Pagnotta;Bread loaf;PAGNOTTA;BREAD LOAF;shape-loaf;marrone;normale;2;10;1.35;3.20;alta;mano;node-bakery;1;no;3;4;proposta;simili=bread-loaf;
+baguette;dept-bakery;Baguette;Baguette;BAGUETTE;BAGUETTE;shape-baguette;oro;normale;1.5;12;0.60;1.50;alta;mano;node-bakery;1;no;3;4;misto;simili=bread-loaf;Collo e costo dalla guida (10).
+bread-rolls;dept-bakery;Panini;Bread rolls;PANINI;BREAD ROLLS;shape-loaf;beige;normale;0.6;20;0.25;0.60;alta;mano;node-bakery;1;no;3;4;proposta;simili=bread-loaf misure=12x8x6;
+focaccia;dept-bakery;Focaccia;Focaccia;FOCACCIA;FOCACCIA;shape-slab;oro;normale;1;12;1.10;2.70;media;mano;node-bakery;1;no;3;4;proposta;simili=focaccia;
+pizza-slice;dept-bakery;Pizza al taglio;Pizza slice;PIZZA TAGLIO;PIZZA SLICE;shape-slab;rosso;normale;1;12;1.25;3.00;media;mano;node-bakery;1;no;3;4;proposta;simili=focaccia;
+croissants;dept-bakery;Brioche;Croissants;BRIOCHE;CROISSANT;shape-croissant;oro;normale;0.6;20;0.50;1.20;media;mano;node-pastry;1;no;3;4;proposta;simili=croissants impulso=sì;
+jam-tart;dept-bakery;Crostata;Jam tart;CROSTATA;JAM TART;shape-cake;rosso;normale;2;8;2.75;6.50;bassa;mano;node-pastry;1;no;3;4;proposta;simili=jam-tart;
+muffins;dept-bakery;Muffin;Muffins;MUFFIN;MUFFIN;shape-muffin;marrone;normale;0.5;18;0.60;1.40;bassa;mano;node-pastry;1;no;3;4;proposta;simili=croissants impulso=sì;
+donuts;dept-bakery;Ciambella;Donuts;CIAMBELLA;DONUT;shape-ring;rosa;normale;0.6;18;0.50;1.20;media;mano;node-pastry;1;no;3;4;proposta;simili=croissants impulso=sì;
+apple-pie;dept-bakery;Torta di mele;Apple pie;TORTA DI MELE;APPLE PIE;shape-cake;oro;normale;2.5;8;3.30;7.90;bassa;mano;node-pastry;1;no;3;4;proposta;simili=jam-tart;
+cooked-ham;dept-deli;Prosciutto cotto;Cooked ham;PROSC. COTTO;COOKED HAM;shape-deli-tray;rosa;freddo;0.3;16;2.60;4.40;alta;mano;node-cured-meats;1;no;3;3;proposta;simili=cooked-ham;
+prosciutto;dept-deli;Prosciutto crudo;Prosciutto;PROSC. CRUDO;PROSCIUTTO;shape-deli-tray;rosso scuro;freddo;0.3;16;3.90;6.60;media;mano;node-cured-meats;1;no;3;3;proposta;simili=cooked-ham;
+salami;dept-deli;Salame;Salami;SALAME;SALAMI;shape-deli-tray;rosso;freddo;0.25;16;2.60;4.40;alta;mano;node-cured-meats;1;no;3;3;proposta;simili=cooked-ham;
+mortadella;dept-deli;Mortadella;Mortadella;MORTADELLA;MORTADELLA;shape-deli-tray;arancione;freddo;0.3;16;1.90;3.20;media;mano;node-cured-meats;1;no;3;3;proposta;simili=cooked-ham;
+bresaola;dept-deli;Bresaola;Bresaola;BRESAOLA;BRESAOLA;shape-deli-tray;marrone;freddo;0.25;12;4.45;7.50;bassa;mano;node-cured-meats;1;no;3;3;proposta;simili=cooked-ham;
+parmesan;dept-deli;Parmigiano;Parmesan;PARMIGIANO;PARMESAN;shape-cheese-wedge;giallo;freddo;0.3;16;3.95;6.70;alta;mano;node-deli;1;no;3;3;proposta;simili=aged-cheese;
+pecorino;dept-deli;Pecorino;Pecorino;PECORINO;PECORINO;shape-cheese-wedge;bianco;freddo;0.3;16;3.35;5.70;media;mano;node-deli;1;no;3;3;proposta;simili=aged-cheese;
+gorgonzola;dept-deli;Gorgonzola;Gorgonzola;GORGONZOLA;GORGONZOLA;shape-cheese-wedge;azzurro;freddo;0.3;16;2.65;4.50;bassa;mano;node-deli;1;no;3;3;proposta;simili=aged-cheese;
+olives;dept-deli;Olive;Olives;OLIVE;OLIVES;shape-deli-tray;verde;freddo;0.3;16;1.90;3.20;media;mano;node-deli;1;no;3;3;proposta;misure=14x10x4.5;
+rice-salad;dept-deli;Insalata di riso;Rice salad;INSALATA RISO;RICE SALAD;shape-deli-tray;giallo;freddo;0.4;12;2.40;4.10;bassa;mano;node-deli;1;no;3;3;proposta;misure=17x12x4.5;
+chicken;dept-meat-fish;Pollo;Chicken;POLLO;CHICKEN;shape-meat-tray;giallo;freddo;1.25;10;4.05;6.90;alta;mano;node-meat;1;no;3;2;proposta;simili=chicken misure=25.3x17.2x5.8;
+steak;dept-meat-fish;Bistecca;Steak;BISTECCA;STEAK;shape-meat-tray;rosso;freddo;0.8;10;6.90;11.90;media;mano;node-meat;1;no;3;2;proposta;simili=chicken;
+burger-patties;dept-meat-fish;Hamburger;Burger patties;HAMBURGER;BURGERS;shape-meat-tray;marrone;freddo;0.8;10;3.90;6.70;alta;mano;node-meat;1;no;3;2;proposta;simili=chicken;
+sausages;dept-meat-fish;Salsicce;Sausages;SALSICCE;SAUSAGES;shape-meat-tray;arancione;freddo;0.8;10;3.65;6.30;media;mano;node-meat;1;no;3;2;proposta;simili=chicken;
+ground-beef;dept-meat-fish;Macinato;Ground beef;MACINATO;GROUND BEEF;shape-meat-tray;rosa;freddo;0.8;10;4.30;7.40;alta;mano;node-meat;1;no;3;2;proposta;simili=chicken;
+salmon;dept-meat-fish;Salmone;Salmon;SALMONE;SALMON;shape-fish;rosa;freddo;0.8;8;7.50;12.90;media;mano;node-fish;1;no;3;2;proposta;simili=salmon;
+sea-bream;dept-meat-fish;Orata;Sea bream;ORATA;SEA BREAM;shape-fish;argento;freddo;0.8;8;5.50;9.50;media;mano;node-fish;1;no;3;2;proposta;simili=salmon misure=28x9.6x4.8;
+sea-bass;dept-meat-fish;Branzino;Sea bass;BRANZINO;SEA BASS;shape-fish;grigio;freddo;0.8;8;5.70;9.90;bassa;mano;node-fish;1;no;3;2;proposta;simili=salmon;
+squid;dept-meat-fish;Calamari;Squid;CALAMARI;SQUID;shape-seafood;bianco;freddo;0.8;8;5.20;8.90;bassa;mano;node-fish;1;no;3;2;proposta;simili=squid;
+mussels;dept-meat-fish;Cozze;Mussels;COZZE;MUSSELS;shape-seafood;nero;freddo;1;8;2.65;4.70;bassa;mano;node-fish;1;no;3;2;proposta;simili=squid;
+dish-soap;dept-household;Detersivo piatti;Dish soap;DETERS. PIATTI;DISH SOAP;shape-squeeze-bottle;giallo;normale;1;12;1.00;2.20;alta;mano;node-household;1;no;2;3;proposta;;
+degreaser;dept-household;Sgrassatore;Degreaser;SGRASSATORE;DEGREASER;shape-spray;arancione;normale;1.25;12;1.60;3.30;media;mano;node-household;1;no;2;3;proposta;simili=degreaser;
+glass-cleaner;dept-household;Detergente vetri;Glass cleaner;DETERG. VETRI;GLASS CLEANER;shape-spray;azzurro;normale;1.25;12;1.40;2.90;bassa;mano;node-household;1;no;2;3;proposta;simili=degreaser;
+laundry-detergent;dept-household;Detersivo bucato;Laundry detergent;DETERS. BUCATO;LAUNDRY;shape-jug;blu;normale;3.2;6;4.45;8.90;alta;mano;node-household;1;no;2;3;proposta;;
+fabric-softener;dept-household;Ammorbidente;Fabric softener;AMMORBIDENTE;SOFTENER;shape-jug;rosa;normale;2.5;8;1.90;3.90;media;mano;node-household;1;no;2;3;proposta;misure=18x9x27;
+sponges;dept-household;Spugne;Sponges;SPUGNE;SPONGES;shape-pillow-bag;azzurro;normale;0.8;16;0.85;1.90;media;mano;node-household;1;no;2;3;proposta;misure=15x6.8x21;
+rubber-gloves;dept-household;Guanti;Rubber gloves;GUANTI;GLOVES;shape-hanging-card;verde chiaro;normale;0.3;20;1.00;2.20;bassa;mano;node-household;1;no;2;3;proposta;misure=11.5x3.4x25.3;
+paper-towels;dept-household;Carta da cucina;Paper towels;CARTA CUCINA;PAPER TOWELS;shape-roll-pack;verde;normale;3.5;8;1.50;3.20;alta;mano;node-household;1;no;2;3;proposta;simili=paper-towels misure=22.5x22.5x21.6;
+trash-bags;dept-household;Sacchi per rifiuti;Trash bags;SACCHI RIFIUTI;TRASH BAGS;shape-small-box;nero;normale;0.5;16;1.35;2.90;media;mano;node-household;1;no;2;3;proposta;misure=9x5.4x12.6;
+brooms;dept-household;Scope;Brooms;SCOPE;BROOMS;shape-broom;rosso;normale;4;6;4.75;9.90;bassa;cestino;node-household;1;no;2;3;proposta;;
+soap;dept-personal-care;Sapone;Soap;SAPONE;SOAP;shape-small-box;rosa;normale;0.4;24;0.70;1.50;media;mano;node-personal-care;1;no;2;3;proposta;simili=soap misure=7x4.2x9.8;
+shampoo;dept-personal-care;Shampoo;Shampoo;SHAMPOO;SHAMPOO;shape-squeeze-bottle;blu;normale;0.9;12;1.85;3.90;alta;mano;node-personal-care;1;no;2;3;proposta;;
+conditioner;dept-personal-care;Balsamo;Conditioner;BALSAMO;CONDITIONER;shape-squeeze-bottle;viola;normale;0.9;12;1.85;3.90;bassa;mano;node-personal-care;1;no;2;3;proposta;;
+body-wash;dept-personal-care;Bagnoschiuma;Body wash;BAGNOSCHIUMA;BODY WASH;shape-squeeze-bottle;verde;normale;1.2;12;1.65;3.40;media;mano;node-personal-care;1;no;2;3;proposta;simili=soap misure=8.8x5.5x24.2;
+toothpaste;dept-personal-care;Dentifricio;Toothpaste;DENTIFRICIO;TOOTHPASTE;shape-long-box;rosso;normale;0.4;24;1.35;2.80;alta;mano;node-personal-care;1;no;2;3;proposta;misure=19.6x5.6x3.5;
+toothbrushes;dept-personal-care;Spazzolini;Toothbrushes;SPAZZOLINI;TOOTHBRUSHES;shape-hanging-card;azzurro;normale;0.2;24;1.30;2.90;bassa;mano;node-personal-care;1;no;2;3;proposta;misure=5x3x22;
+deodorant;dept-personal-care;Deodorante;Deodorant;DEODORANTE;DEODORANT;shape-drink-can;bianco;normale;0.6;16;2.05;4.20;media;mano;node-personal-care;1;no;2;3;proposta;;
+razors;dept-personal-care;Rasoi;Razors;RASOI;RAZORS;shape-hanging-card;arancione;normale;0.3;20;2.65;5.50;bassa;mano;node-personal-care;1;no;2;3;proposta;misure=9x2.7x19.8;
+tissues;dept-personal-care;Fazzoletti;Tissues;FAZZOLETTI;TISSUES;shape-box;azzurro;normale;1;16;1.05;2.10;media;mano;node-personal-care;1;no;2;3;proposta;simili=paper-towels misure=16x4.8x22.4;
+toilet-paper;dept-personal-care;Carta igienica;Toilet paper;CARTA IGIENICA;TOILET PAPER;shape-roll-pack;rosa;normale;5;6;2.65;5.50;alta;cestino;node-personal-care;1;no;2;3;proposta;;
+dog-food;dept-pets;Crocchette per cani;Dog food;CROCCH. CANI;DOG FOOD;shape-sack;rosso;normale;10;3;6.70;12.90;alta;carrello;node-pets;1;no;2;3;proposta;;
+cat-food;dept-pets;Crocchette per gatti;Cat food;CROCCH. GATTI;CAT FOOD;shape-sack;blu;normale;4;6;4.45;8.50;alta;cestino;node-pets;1;no;2;3;proposta;simili=cat-food misure=26x9.8x39;
+wet-pet-food;dept-pets;Paté;Wet pet food;PATÉ;WET PET FOOD;shape-flat-can;verde;normale;0.3;24;0.55;1.10;alta;mano;node-pets;1;no;2;3;proposta;simili=cat-food misure=7.6x7.6x3.4;Paté per animali.
+fish-food;dept-pets;Mangime per pesci;Fish food;MANGIME PESCI;FISH FOOD;shape-can;arancione;normale;0.3;24;1.75;3.40;media;mano;node-pets;1;no;2;3;proposta;misure=5.6x5.6x7.7;
+cat-litter;dept-pets;Lettiera;Cat litter;LETTIERA;CAT LITTER;shape-sack;grigio;normale;6;5;3.10;5.90;media;cestino;node-pets;1;no;2;3;proposta;misure=30x11.2x45;
+pet-bowls;dept-pets;Ciotole;Pet bowls;CIOTOLE;PET BOWLS;shape-dish;azzurro;normale;1;12;2.35;4.50;media;mano;node-pets;1;no;2;3;proposta;misure=15.6x15.6x5.2;
+pet-collars;dept-pets;Collari;Pet collars;COLLARI;COLLARS;shape-hanging-card;rosso;normale;0.25;20;3.40;6.50;bassa;mano;node-pets;1;no;2;3;proposta;simili=pet-collars;
+leashes;dept-pets;Guinzagli;Leashes;GUINZAGLI;LEASHES;shape-hanging-card;blu;normale;0.3;20;4.15;7.90;media;mano;node-pets;1;no;2;3;proposta;simili=pet-collars misure=11x3.3x24.2;
+pet-beds;dept-pets;Cucce;Pet beds;CUCCE;PET BEDS;shape-pet-bed;grigio;normale;10;3;8.80;16.90;bassa;carrello;node-pets;1;no;2;3;proposta;;
+scratching-posts;dept-pets;Tiragraffi;Scratching posts;TIRAGRAFFI;SCRATCH POST;shape-scratching-post;beige;normale;14;2;8.30;15.90;bassa;carrello;node-pets;1;no;2;3;proposta;;
+notebooks;dept-stationery;Quaderni;Notebooks;QUADERNI;NOTEBOOKS;shape-book;rosso;normale;0.5;20;1.00;2.30;alta;mano;node-stationery;1;no;3;4;proposta;simili=notebooks;
+ballpoint-pens;dept-stationery;Penne a sfera;Ballpoint pens;PENNE A SFERA;PENS;shape-hanging-card;blu;normale;0.2;24;1.20;2.90;alta;mano;node-stationery;1;no;3;4;proposta;simili=ballpoint-pens misure=8x2.4x17.6;
+pencils;dept-stationery;Matite;Pencils;MATITE;PENCILS;shape-small-box;giallo;normale;0.2;24;1.05;2.50;alta;mano;node-stationery;1;no;3;4;proposta;simili=ballpoint-pens misure=8x2x18;
+colored-pencils;dept-stationery;Pastelli;Colored pencils;PASTELLI;COLOR PENCILS;shape-flat-box;arancione;normale;0.4;20;2.35;5.50;media;mano;node-stationery;1;no;3;4;proposta;misure=18x18x3;
+erasers;dept-stationery;Gomme;Erasers;GOMME;ERASERS;shape-hanging-card;rosa;normale;0.1;30;0.45;1.00;bassa;mano;node-stationery;1;no;3;4;proposta;misure=5x1.5x11;
+rulers;dept-stationery;Righelli;Rulers;RIGHELLI;RULERS;shape-hanging-card;verde;normale;0.15;24;0.80;1.90;bassa;mano;node-stationery;1;no;3;4;proposta;misure=5x1x32;
+school-backpacks;dept-stationery;Zaini;School backpacks;ZAINI;BACKPACKS;shape-backpack;blu;normale;5;4;14.80;34.00;media;cestino;node-stationery;1;no;3;4;proposta;simili=school-backpacks;
+planners;dept-stationery;Agende;Planners;AGENDE;PLANNERS;shape-book;nero;normale;0.5;16;4.35;9.90;bassa;mano;node-stationery;1;no;3;4;proposta;;
+novels;dept-stationery;Romanzi;Novels;ROMANZI;NOVELS;shape-book;verde;normale;0.5;16;5.10;11.90;media;mano;node-books;1;no;3;4;proposta;simili=novels;
+comics;dept-stationery;Fumetti;Comics;FUMETTI;COMICS;shape-book;giallo;normale;0.3;20;2.35;5.50;media;mano;node-books;1;no;3;4;proposta;simili=novels impulso=sì misure=13.5x2.7x18.9;
+highlighters;dept-stationery;Evidenziatori;Highlighters;EVIDENZIATORI;HIGHLIGHTERS;shape-hanging-card;giallo;normale;0.2;20;1.50;3.40;media;mano;node-stationery;2;sì;3;5;proposta;simili=ballpoint-pens misure=8x2.4x17.6;
+glue-sticks;dept-stationery;Colla;Glue sticks;COLLA;GLUE;shape-hanging-card;bianco;normale;0.2;24;0.70;1.60;media;mano;node-stationery;2;sì;3;5;proposta;misure=7x2.1x15.4;
+pencil-cases;dept-stationery;Astucci;Pencil cases;ASTUCCI;PENCIL CASES;shape-small-box;viola;normale;0.8;12;6.00;13.90;media;mano;node-stationery;2;sì;3;5;proposta;misure=20x6x9;
+fountain-pens;dept-stationery;Penne stilografiche;Fountain pens;STILOGRAFICHE;FOUNTAIN PENS;shape-small-box;oro;normale;0.3;12;12.60;28.90;bassa;mano;node-stationery;3;sì;3;5;proposta;simili=ballpoint-pens misure=6x3x16;
+sketchbooks;dept-stationery;Album da disegno;Sketchbooks;ALBUM DISEGNO;SKETCHBOOKS;shape-book;arancione;normale;0.6;12;4.25;9.90;bassa;mano;node-stationery;3;sì;3;5;proposta;simili=notebooks misure=21x4.2x29.4;
+calculators;dept-stationery;Calcolatrici;Calculators;CALCOLATRICI;CALCULATORS;shape-hanging-card;celeste;normale;0.4;12;8.70;18.90;bassa;mano;node-stationery;3;sì;3;5;proposta;misure=9x2.7x19.8;
+plush-toys;dept-toys;Peluche;Plush toys;PELUCHE;PLUSH TOYS;shape-plush;marrone;normale;3.3;8;7.40;14.90;alta;mano;node-toys;1;no;3;4;proposta;simili=plush-toys impulso=sì;
+dolls;dept-toys;Bambole;Dolls;BAMBOLE;DOLLS;shape-box;rosa;normale;2.5;8;10.00;19.90;media;mano;node-toys;1;no;3;4;proposta;simili=plush-toys misure=23x7x32;
+building-sets;dept-toys;Costruzioni;Building sets;COSTRUZIONI;BUILDING SETS;shape-large-box;giallo;normale;4;6;14.40;28.90;alta;cestino;node-toys;1;no;3;4;proposta;simili=building-sets;
+toy-trains;dept-toys;Trenini;Toy trains;TRENINI;TOY TRAINS;shape-large-box;verde;normale;4;6;14.40;28.90;media;cestino;node-toys;1;no;3;4;proposta;simili=toy-trains;
+puzzles;dept-toys;Puzzle;Jigsaw puzzles;PUZZLE;PUZZLES;shape-flat-box;blu;normale;1.5;10;6.90;13.90;media;mano;node-toys;1;no;3;4;proposta;simili=puzzles;
+board-games;dept-toys;Giochi da tavolo;Board games;GIOCHI TAVOLO;BOARD GAMES;shape-flat-box;rosso;normale;2.5;8;13.90;27.90;media;mano;node-toys;1;no;3;4;proposta;simili=puzzles misure=36x36x6;
+toy-cars;dept-toys;Macchinine;Toy cars;MACCHININE;TOY CARS;shape-hanging-card;rosso;normale;0.3;24;2.90;5.90;alta;mano;node-toys;1;no;3;4;proposta;simili=toy-trains impulso=sì misure=9x2.7x19.8;
+toy-helicopters;dept-toys;Elicotteri;Toy helicopters;ELICOTTERI;HELICOPTERS;shape-large-box;arancione;normale;4;6;16.50;32.90;bassa;cestino;node-toys;1;no;3;4;proposta;simili=toy-helicopters;
+drones;dept-toys;Droni;Drones;DRONI;DRONES;shape-large-box;nero;normale;4;6;28.00;55.00;bassa;cestino;node-toys;1;no;3;4;proposta;simili=toy-helicopters misure=34.2x22.5x28.8;
+race-tracks;dept-toys;Piste da corsa;Race tracks;PISTE DA CORSA;RACE TRACKS;shape-large-box;azzurro;normale;7.5;4;20.00;39.90;bassa;cestino;node-toys;1;no;3;4;proposta;simili=toy-trains misure=46x26x31;
+playing-cards;dept-toys;Carte da gioco;Playing cards;CARTE DA GIOCO;PLAYING CARDS;shape-small-box;rosso;normale;0.2;24;3.00;5.90;media;mano;node-toys;2;sì;3;5;proposta;simili=puzzles impulso=sì misure=6.5x3.9x9.1;
+modeling-clay;dept-toys;Plastilina;Modeling clay;PLASTILINA;MODELING CLAY;shape-small-box;celeste;normale;0.6;16;3.90;7.90;media;mano;node-toys;2;sì;3;5;proposta;impulso=sì;
+scale-models;dept-toys;Modellini;Scale models;MODELLINI;SCALE MODELS;shape-small-box;blu;normale;0.8;12;12.60;24.90;media;mano;node-toys;2;sì;3;5;proposta;simili=building-sets misure=12x7.2x16.8;Si mostrano bene nella teca per modellini, che si apre con il primo anello.
+dollhouses;dept-toys;Case delle bambole;Dollhouses;CASE BAMBOLE;DOLLHOUSES;shape-large-box;rosa;normale;14;2;40.50;79.00;bassa;carrello;node-toys;3;sì;3;5;proposta;misure=56x35x32;
+toy-robots;dept-toys;Robot giocattolo;Toy robots;ROBOT;ROBOTS;shape-large-box;grigio;normale;4;6;30.00;59.00;bassa;cestino;node-toys;3;sì;3;5;proposta;;
+science-kits;dept-toys;Kit scientifici;Science kits;KIT SCIENZA;SCIENCE KITS;shape-large-box;viola;normale;4;6;20.00;39.90;bassa;cestino;node-toys;3;sì;3;5;proposta;simili=building-sets;
+t-shirts;dept-clothing;Magliette;T-shirts;MAGLIETTE;T-SHIRTS;shape-folded;bianco;normale;1;12;6.00;14.90;alta;mano;node-t-shirts;1;no;3;4;proposta;simili=t-shirts misure=28x35x3;
+shirts;dept-clothing;Camicie;Shirts;CAMICIE;SHIRTS;shape-hanging;azzurro;normale;1.5;10;9.50;22.90;media;mano;node-shirts;1;no;3;4;proposta;simili=t-shirts misure=45x5x75;
+jeans;dept-clothing;Jeans;Jeans;JEANS;JEANS;shape-folded;blu;normale;1.5;10;14.30;34.90;alta;mano;node-jeans;1;no;3;4;proposta;simili=jeans;
+hoodies;dept-clothing;Felpe;Hoodies;FELPE;HOODIES;shape-folded;rosso;normale;1.8;8;11.90;28.90;media;mano;node-t-shirts;1;no;3;4;proposta;simili=hoodies misure=28x35x7;
+jackets;dept-clothing;Giacche;Jackets;GIACCHE;JACKETS;shape-hanging;nero;normale;2.5;6;24.00;56.00;bassa;mano;node-jackets;1;no;3;4;proposta;simili=hoodies misure=50x8x80;
+dresses;dept-clothing;Abiti;Dresses;ABITI;DRESSES;shape-hanging;rosso;normale;2;6;19.30;45.00;media;mano;node-dresses;1;no;3;4;proposta;misure=45x6x110;
+socks;dept-clothing;Calze;Socks;CALZE;SOCKS;shape-hanging-card;grigio;normale;0.3;24;2.25;5.50;alta;mano;node-socks;1;no;3;4;proposta;;
+hats;dept-clothing;Cappelli;Hats;CAPPELLI;HATS;shape-hat;beige;normale;1;12;6.10;14.90;bassa;mano;node-hats;1;no;3;4;proposta;;
+sneakers;dept-clothing;Scarpe sportive;Sneakers;SCARPE SPORT;SNEAKERS;shape-shoes;bianco;normale;2;8;21.00;49.00;media;mano;node-shoes;1;no;3;4;proposta;;
+handbags;dept-clothing;Borse;Handbags;BORSE;HANDBAGS;shape-handbag;marrone;normale;2.5;6;16.70;39.00;bassa;mano;node-handbags;1;no;3;4;proposta;;
+black-jeans;dept-clothing;Jeans neri;Black jeans;JEANS NERI;BLACK JEANS;shape-folded;nero;normale;1.5;10;15.20;37.00;media;mano;node-jeans;2;sì;3;5;proposta;simili=jeans;
+skinny-jeans;dept-clothing;Jeans stretti;Skinny jeans;JEANS STRETTI;SKINNY JEANS;shape-folded;azzurro;normale;1.5;10;16.10;39.00;media;mano;node-jeans;2;sì;3;5;proposta;simili=jeans;
+denim-shorts;dept-clothing;Pantaloncini di jeans;Denim shorts;JEANS CORTI;DENIM SHORTS;shape-folded;celeste;normale;1;12;10.40;25.00;media;mano;node-jeans;2;sì;3;5;proposta;simili=jeans misure=28x30x4;
+denim-jackets;dept-clothing;Giubbotti di jeans;Denim jackets;GIUBBOTTI;DENIM JACKETS;shape-hanging;blu;normale;2.5;6;26.50;62.00;bassa;mano;node-jeans;3;sì;3;5;proposta;simili=hoodies misure=48x8x65;
+denim-overalls;dept-clothing;Salopette di jeans;Denim overalls;SALOPETTE;OVERALLS;shape-hanging;celeste;normale;2;6;24.00;55.00;bassa;mano;node-jeans;3;sì;3;5;proposta;simili=jeans misure=40x6x110;
+designer-jeans;dept-clothing;Jeans d’autore;Designer jeans;JEANS D’AUTORE;DESIGNER JEANS;shape-folded;viola;normale;1.5;6;37.50;89.00;bassa;mano;node-jeans;3;sì;3;5;proposta;simili=jeans;
+plates;dept-kitchenware;Piatti;Plates;PIATTI;PLATES;shape-dish;bianco;normale;2;6;5.20;11.90;alta;mano;node-kitchen;1;no;3;3;proposta;;
+glasses;dept-kitchenware;Bicchieri;Glasses;BICCHIERI;GLASSES;shape-mug;azzurro;normale;0.8;12;2.05;4.90;alta;mano;node-kitchen;1;no;3;3;proposta;simili=glasses;Forma rifatta su misura, senza manico.
+flatware;dept-kitchenware;Posate;Flatware;POSATE;FLATWARE;shape-flat-box;grigio;normale;1;10;6.50;14.90;media;mano;node-kitchen;1;no;3;3;proposta;misure=25.5x25.5x4.2;
+mugs;dept-kitchenware;Tazze;Mugs;TAZZE;MUGS;shape-mug;rosso;normale;0.8;12;2.40;5.50;media;mano;node-kitchen;1;no;3;3;proposta;simili=glasses;
+pots;dept-kitchenware;Pentole;Pots;PENTOLE;POTS;shape-pot;argento;normale;5;4;14.20;32.90;media;cestino;node-cookware;1;no;3;3;proposta;simili=pots;
+pans;dept-kitchenware;Padelle;Frying pans;PADELLE;PANS;shape-pot;nero;normale;3.5;6;9.80;22.90;media;mano;node-cookware;1;no;3;3;proposta;simili=pots misure=45x28x6;
+ladles;dept-kitchenware;Mestoli;Ladles;MESTOLI;LADLES;shape-hanging-card;grigio;normale;0.6;12;1.90;4.50;bassa;mano;node-kitchen;1;no;3;3;proposta;misure=10x5x32;
+cutting-boards;dept-kitchenware;Taglieri;Cutting boards;TAGLIERI;CUTTING BOARDS;shape-flat-box;beige;normale;1.5;8;4.30;9.90;bassa;mano;node-kitchen;1;no;3;3;proposta;;
+water-bottles;dept-kitchenware;Borracce;Water bottles;BORRACCE;WATER BOTTLES;shape-drink-can;verde;normale;1;12;5.90;13.90;bassa;mano;node-kitchen;1;no;3;3;proposta;misure=7x7x22;
+food-containers;dept-kitchenware;Contenitori;Food containers;CONTENITORI;CONTAINERS;shape-tub;azzurro;normale;1.5;10;3.75;8.90;alta;mano;node-kitchen;1;no;3;3;proposta;misure=19.6x14x9.8;
+smartphones;dept-electronics;Telefoni;Smartphones;TELEFONI;SMARTPHONES;shape-slate;nero;normale;2.5;8;198.00;329.00;alta;mano;node-phones;1;no;4;4;proposta;simili=smartphones;
+tablets;dept-electronics;Tablet;Tablets;TABLET;TABLETS;shape-slate;argento;normale;3;6;171.00;289.00;alta;mano;node-tablets;1;no;4;4;proposta;misure=18x1x25;
+laptops;dept-electronics;Portatili;Laptops;PORTATILI;LAPTOPS;shape-laptop;grigio;normale;5;4;450.00;749.00;bassa;cestino;node-laptops;1;no;4;4;proposta;;
+monitors;dept-electronics;Monitor;Monitors;MONITOR;MONITORS;shape-screen;grigio;normale;10;2;108.00;179.00;bassa;carrello;node-monitors;1;no;4;4;proposta;misure=58.2x12x37.2;
+headphones;dept-electronics;Cuffie;Headphones;CUFFIE;HEADPHONES;shape-headphones;bianco;normale;1;12;27.50;49.00;alta;mano;node-headphones;1;no;4;4;proposta;;
+keyboards;dept-electronics;Tastiere;Keyboards;TASTIERE;KEYBOARDS;shape-flat-box;nero;normale;1.5;8;19.20;34.90;bassa;mano;node-keyboards;1;no;4;4;proposta;misure=45x16x4;
+computer-mice;dept-electronics;Mouse;Computer mice;MOUSE;MOUSE;shape-hanging-card;nero;normale;0.5;12;9.30;16.90;media;mano;node-computer-mice;1;no;4;4;proposta;;
+game-consoles;dept-electronics;Console;Game consoles;CONSOLE;CONSOLES;shape-large-box;bianco;normale;4;4;272.00;449.00;media;cestino;node-consoles;1;no;4;4;proposta;;
+video-games;dept-electronics;Videogiochi;Video games;VIDEOGIOCHI;VIDEO GAMES;shape-book;azzurro;normale;0.2;24;28.50;49.90;media;mano;node-video-games;1;no;4;4;proposta;misure=12.8x2.5x17.8;
+televisions;dept-electronics;Televisori;Televisions;TELEVISORI;TVS;shape-screen;nero;normale;20;1;335.00;549.00;media;ingombrante;node-tvs;1;no;4;4;proposta;;
+basic-phones;dept-electronics;Telefoni semplici;Basic phones;TEL. SEMPLICI;BASIC PHONES;shape-slate;bianco;normale;2;10;47.00;79.00;media;mano;node-phones;2;sì;4;5;proposta;simili=smartphones;
+phone-cases;dept-electronics;Custodie per telefono;Phone cases;CUSTODIE;PHONE CASES;shape-hanging-card;rosa;normale;0.2;20;7.60;16.90;media;mano;node-phones;2;sì;4;5;proposta;impulso=sì;
+chargers;dept-electronics;Caricatori;Chargers;CARICATORI;CHARGERS;shape-hanging-card;bianco;normale;0.3;20;10.70;22.90;media;mano;node-phones;2;sì;4;5;proposta;impulso=sì misure=9x2.7x19.8;
+foldable-phones;dept-electronics;Telefoni pieghevoli;Foldable phones;PIEGHEVOLI;FOLDABLES;shape-slate;viola;normale;2.5;4;670.00;1099.00;bassa;mano;node-phones;3;sì;4;5;proposta;simili=smartphones;
+pro-phones;dept-electronics;Telefoni professionali;Pro phones;TELEFONI PRO;PRO PHONES;shape-slate;oro;normale;2.5;6;475.00;779.00;bassa;mano;node-phones;3;sì;4;5;proposta;simili=smartphones;
+smartwatches;dept-electronics;Orologi smart;Smartwatches;SMARTWATCH;SMARTWATCHES;shape-small-box;nero;normale;0.5;8;136.00;229.00;bassa;mano;node-phones;3;sì;4;5;proposta;misure=9x5.4x12.6;
+toasters;dept-appliances;Tostapane;Toasters;TOSTAPANE;TOASTERS;shape-large-box;rosso;normale;4;4;19.50;34.90;media;cestino;node-small-appliances;1;no;4;4;proposta;misure=32.3x21.2x27.2;
+blenders;dept-appliances;Frullatori;Blenders;FRULLATORI;BLENDERS;shape-large-box;verde;normale;4;4;27.00;49.00;media;cestino;node-small-appliances;1;no;4;4;proposta;;
+kettles;dept-appliances;Bollitori;Kettles;BOLLITORI;KETTLES;shape-large-box;azzurro;normale;4;4;16.40;29.90;alta;cestino;node-small-appliances;1;no;4;4;proposta;misure=28.5x18.8x24;
+coffee-makers;dept-appliances;Macchine da caffè;Coffee makers;MACCH. CAFFÈ;COFFEE MAKERS;shape-large-box;marrone;normale;6;3;85.50;149.00;alta;cestino;node-small-appliances;1;no;4;4;proposta;misure=44x32x32;
+microwaves;dept-appliances;Microonde;Microwaves;MICROONDE;MICROWAVES;shape-large-box;grigio;normale;12;2;68.50;119.00;media;carrello;node-small-appliances;1;no;4;4;proposta;misure=48x36x29;
+vacuum-cleaners;dept-appliances;Aspirapolvere;Vacuum cleaners;ASPIRAPOLVERE;VACUUMS;shape-large-box;giallo;normale;14;2;132.00;229.00;alta;carrello;node-small-appliances;1;no;4;4;proposta;misure=55x32x31;
+washing-machines;dept-appliances;Lavatrici;Washing machines;LAVATRICI;WASHERS;shape-white-goods;bianco;normale;50;1;305.00;499.00;media;ingombrante;node-large-appliances;1;no;4;4;proposta;;
+dryers;dept-appliances;Asciugatrici;Dryers;ASCIUGATRICI;DRYERS;shape-white-goods;grigio;normale;50;1;370.00;599.00;bassa;ingombrante;node-large-appliances;1;no;4;4;proposta;;
+dishwashers;dept-appliances;Lavastoviglie;Dishwashers;LAVASTOVIGLIE;DISHWASHERS;shape-white-goods;argento;normale;50;1;340.00;549.00;bassa;ingombrante;node-large-appliances;1;no;4;4;proposta;;
+refrigerators;dept-appliances;Frigoriferi;Refrigerators;FRIGORIFERI;REFRIGERATORS;shape-home-fridge;bianco;normale;80;1;460.00;749.00;bassa;ingombrante;node-large-appliances;1;no;4;4;proposta;;
+chairs;dept-furniture;Sedie;Chairs;SEDIE;CHAIRS;shape-chair;marrone;normale;15;2;29.00;55.00;alta;carrello;node-furniture;1;no;4;4;proposta;simili=chairs;
+dining-tables;dept-furniture;Tavoli;Dining tables;TAVOLI;TABLES;shape-table;marrone;normale;60;1;135.00;259.00;media;ingombrante;node-furniture;1;no;4;4;proposta;;
+desks;dept-furniture;Scrivanie;Desks;SCRIVANIE;DESKS;shape-table;bianco;normale;45;1;88.50;169.00;alta;ingombrante;node-furniture;1;no;4;4;proposta;misure=120x60x75;
+armchairs;dept-furniture;Poltrone;Armchairs;POLTRONE;ARMCHAIRS;shape-sofa;verde;normale;50;1;139.00;269.00;media;ingombrante;node-furniture;1;no;4;4;proposta;simili=armchairs misure=90x90x85;
+sofas;dept-furniture;Divani;Sofas;DIVANI;SOFAS;shape-sofa;blu;normale;100;1;325.00;629.00;bassa;ingombrante;node-furniture;1;no;4;4;proposta;simili=sofas;
+beds;dept-furniture;Letti;Beds;LETTI;BEDS;shape-bed;bianco;normale;100;1;207.00;399.00;media;ingombrante;node-furniture;1;no;4;4;proposta;simili=beds;
+nightstands;dept-furniture;Comodini;Nightstands;COMODINI;NIGHTSTANDS;shape-cabinet;bianco;normale;25;1;35.50;69.00;bassa;ingombrante;node-furniture;1;no;4;4;proposta;misure=45x40x55;
+wardrobes;dept-furniture;Armadi;Wardrobes;ARMADI;WARDROBES;shape-cabinet;marrone;normale;100;1;197.00;379.00;media;ingombrante;node-furniture;1;no;4;4;proposta;;
+lamps;dept-furniture;Lampade;Table lamps;LAMPADE;LAMPS;shape-lamp;giallo;normale;4;6;10.00;19.90;alta;cestino;node-furniture;1;no;4;4;misto;;Costo dalla guida (56): lampade da tavolo.
+rugs;dept-furniture;Tappeti;Rugs;TAPPETI;RUGS;shape-roll;rosso;normale;12;2;42.00;79.00;bassa;carrello;node-furniture;1;no;4;4;proposta;misure=70x25x25;
+stools;dept-furniture;Sgabelli;Stools;SGABELLI;STOOLS;shape-chair;nero;normale;10;3;20.50;39.00;media;carrello;node-furniture;2;sì;4;5;proposta;simili=chairs misure=40x40x65;Forma rifatta su misura, senza schienale.
+coffee-tables;dept-furniture;Tavolini;Coffee tables;TAVOLINI;COFFEE TABLES;shape-table;grigio;normale;30;1;47.00;89.00;media;ingombrante;node-furniture;2;sì;4;5;proposta;misure=90x55x42;
+bookcases;dept-furniture;Librerie;Bookcases;LIBRERIE;BOOKCASES;shape-cabinet;beige;normale;60;1;78.00;149.00;media;ingombrante;node-furniture;2;sì;4;5;proposta;misure=90x30x190;
+sofa-beds;dept-furniture;Divani letto;Sofa beds;DIVANI LETTO;SOFA BEDS;shape-sofa;grigio;normale;100;1;415.00;799.00;bassa;ingombrante;node-furniture;3;sì;4;5;proposta;simili=sofas;
+bunk-beds;dept-furniture;Letti a castello;Bunk beds;LETTI CASTELLO;BUNK BEDS;shape-bed;rosso;normale;100;1;261.00;499.00;bassa;ingombrante;node-furniture;3;sì;4;5;proposta;simili=beds misure=95x195x165;
+recliners;dept-furniture;Poltrone relax;Recliners;POLTRONE RELAX;RECLINERS;shape-sofa;marrone;normale;60;1;257.00;489.00;bassa;ingombrante;node-furniture;3;sì;4;5;proposta;simili=armchairs misure=90x95x100;
+balls;dept-sports;Palloni;Balls;PALLONI;BALLS;shape-ball;arancione;normale;3;8;8.70;16.90;alta;mano;node-sports;1;no;4;4;proposta;;
+rackets;dept-sports;Racchette;Rackets;RACCHETTE;RACKETS;shape-racket;verde;normale;1.5;8;17.10;32.90;alta;mano;node-sports;1;no;4;4;proposta;;
+dumbbells;dept-sports;Manubri;Dumbbells;MANUBRI;DUMBBELLS;shape-dumbbell;nero;normale;1.5;6;11.40;21.90;alta;mano;node-sports;1;no;4;4;proposta;;
+exercise-mats;dept-sports;Tappetini;Exercise mats;TAPPETINI;EXERCISE MATS;shape-roll;viola;normale;3;8;8.70;16.90;media;mano;node-sports;1;no;4;4;proposta;;
+bicycles;dept-sports;Biciclette;Bicycles;BICICLETTE;BICYCLES;shape-bicycle;rosso;normale;60;1;166.00;319.00;media;ingombrante;node-sports;1;no;4;4;proposta;;
+helmets;dept-sports;Caschi;Helmets;CASCHI;HELMETS;shape-helmet;blu;normale;3.5;6;17.10;32.90;media;mano;node-sports;1;no;4;4;proposta;;
+kick-scooters;dept-sports;Monopattini;Kick scooters;MONOPATTINI;KICK SCOOTERS;shape-kick-scooter;azzurro;normale;15;2;41.50;79.00;bassa;carrello;node-sports;1;no;4;4;proposta;;
+tents;dept-sports;Tende;Tents;TENDE;TENTS;shape-roll;verde;normale;7;4;45.50;89.00;media;cestino;node-sports;1;no;4;4;proposta;misure=66x17.6x17.6;
+sleeping-bags;dept-sports;Sacchi a pelo;Sleeping bags;SACCHI A PELO;SLEEPING BAGS;shape-roll;blu;normale;5;4;20.50;39.90;bassa;cestino;node-sports;1;no;4;4;proposta;misure=45x22x22;
+hiking-backpacks;dept-sports;Zaini da trekking;Hiking backpacks;ZAINI TREKKING;HIKING PACKS;shape-backpack;arancione;normale;6;4;33.00;65.00;bassa;cestino;node-sports;1;no;4;4;proposta;simili=school-backpacks misure=38.4x21.6x54;
+screwdrivers;dept-diy-garden;Cacciaviti;Screwdrivers;CACCIAVITI;SCREWDRIVERS;shape-hanging-card;giallo;normale;0.4;16;3.55;7.50;alta;mano;node-diy;1;no;4;4;proposta;simili=screwdrivers misure=11x3.3x24.2;
+pliers;dept-diy-garden;Pinze;Pliers;PINZE;PLIERS;shape-hanging-card;rosso;normale;0.5;12;4.50;9.50;bassa;mano;node-diy;1;no;4;4;proposta;simili=screwdrivers misure=11x3.3x24.2;
+drills;dept-diy-garden;Trapani;Drills;TRAPANI;DRILLS;shape-large-box;verde;normale;4;4;39.00;75.00;media;cestino;node-diy;1;no;4;4;proposta;misure=34.2x22.5x28.8;
+screws;dept-diy-garden;Viti;Screws;VITI;SCREWS;shape-small-box;grigio;normale;0.3;24;1.50;3.20;alta;mano;node-diy;1;no;4;4;proposta;misure=7x4.2x9.8;
+tape-measures;dept-diy-garden;Metri;Tape measures;METRI;TAPE MEASURES;shape-hanging-card;arancione;normale;0.3;16;3.00;6.50;media;mano;node-diy;1;no;4;4;proposta;misure=8x2.4x17.6;
+paint;dept-diy-garden;Vernici;Paint;VERNICI;PAINT;shape-paint-bucket;bianco;normale;4;4;9.50;19.90;alta;cestino;node-diy;1;no;4;4;proposta;;
+paintbrushes;dept-diy-garden;Pennelli;Paintbrushes;PENNELLI;PAINTBRUSHES;shape-hanging-card;blu;normale;0.3;16;1.95;4.20;bassa;mano;node-diy;1;no;4;4;proposta;;
+flower-pots;dept-diy-garden;Vasi;Flower pots;VASI;FLOWER POTS;shape-flower-pot;arancione;normale;2.5;8;2.50;5.50;media;mano;node-garden;1;no;4;4;proposta;;
+potting-soil;dept-diy-garden;Terriccio;Potting soil;TERRICCIO;POTTING SOIL;shape-sack;marrone;normale;10;3;2.60;5.50;bassa;carrello;node-garden;1;no;4;4;proposta;;
+watering-cans;dept-diy-garden;Annaffiatoi;Watering cans;ANNAFFIATOI;WATERING CANS;shape-watering-can;verde;normale;5;6;4.50;9.50;media;cestino;node-garden;1;no;4;4;proposta;;

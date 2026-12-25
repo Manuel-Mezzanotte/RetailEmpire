@@ -1,0 +1,35 @@
+id;nome_it;nome_en;misura;largo;profondo;prezzo;nodo;anello;fase;fonte;dati;note
+structure-wall;Muro;Wall;bordo;1;0;0;partenza;1;1;proposta;;Il muro esterno pieno: è compreso nella casella di edificio (CO-25).
+structure-wall-with-window;Muro con finestra;Wall with window;bordo;1;0;30;partenza;1;1;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 40).
+structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;90;partenza;1;1;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 40).
+structure-window;Vetrata nel muro esterno;Storefront window;bordo;1;0;60;partenza;1;1;proposta;;La guida la apre con un nodo (84): c’è dalla partenza per la decisione 47.
+structure-door;Ingresso o portone;Entrance or loading door;bordo;2;0;300;partenza;1;1;proposta;;Il portone è un ingresso messo su un retro (CO-127).
+structure-automatic-door;Porta automatica;Automatic door;bordo;3;0;1200;node-automatic-doors;1;2;proposta;;
+structure-partition;Divisorio a tutta altezza;Full-height partition;bordo;1;0;15;node-partitions;1;1;proposta;;C’è già nell’edificio di partenza, fra sala e retro (CO-08).
+structure-low-wall;Muretto;Low wall;bordo;1;0;10;node-partitions;2;2;proposta;;
+structure-glass-partition;Parete di vetro interna;Interior glass wall;bordo;1;0;35;node-partitions;3;2;proposta;;
+structure-interior-door;Porta interna;Interior door;bordo;1;0;80;node-interior-doors;1;1;proposta;;Nell’edificio di partenza ce ne sono già due, affiancate (CO-08).
+structure-floor;Pavimento;Floor;casella;1;1;25;partenza;1;1;proposta;;È la casella di edificio al piano terra (CO-38): comprende tetto piano, luce di base e muri esterni pieni (CO-25). L’edificio si ingrandisce dalla fase 2 (CO-23).
+structure-second-floor;Secondo livello;Second level;casella;1;1;40;node-second-floor;1;4;proposta;;Una casella di edificio del primo piano sopra il piano terra.
+structure-third-floor;Terzo livello;Third level;casella;1;1;40;node-upper-floors;1;4;proposta;;
+structure-fourth-floor;Quarto livello;Fourth level;casella;1;1;40;node-upper-floors;2;4;proposta;;
+structure-fifth-floor;Quinto livello;Fifth level;casella;1;1;40;node-upper-floors;3;4;proposta;;
+structure-atrium;Atrio centrale;Central atrium;casella;1;1;100;node-atrium;1;4;proposta;;Si paga ogni casella di apertura nel pavimento di un piano superiore (CO-108).
+structure-column;Colonna;Column;pezzo;1;1;100;node-columns;1;4;proposta;;
+structure-stairs;Scala fissa;Fixed stairs;pezzo;2;6;3000;node-stairs;1;4;proposta;;
+structure-escalator;Scala mobile semplice;Escalator;pezzo;2;8;25000;node-second-floor;1;4;proposta;;
+structure-double-escalator;Scala mobile doppia;Double escalator;pezzo;4;8;45000;node-second-floor;1;4;proposta;;
+structure-elevator;Ascensore;Elevator;pezzo;2;2;40000;node-second-floor;1;4;proposta;prezzo-piano=20000;Il prezzo vale fra due livelli.
+structure-flat-roof;Tetto piano;Flat roof;casella;1;1;0;partenza;1;1;proposta;;Compreso nella casella di edificio (CO-25).
+structure-pitched-roof;Tetto a falde;Pitched roof;casella;1;1;10;node-roofs;1;4;proposta;;
+structure-skylight-roof;Tetto con lucernari;Skylight roof;casella;1;1;20;node-roofs;2;4;proposta;;
+structure-glass-roof;Tetto di vetro;Glass roof;casella;1;1;40;node-roofs;3;4;proposta;;
+structure-finishes;Rivestimenti;Wall and floor finishes;casella,bordo;1;1;5;node-finishes;1;4;proposta;;Piastrelle, legno, pietra e mattoni. Di un muro si paga un lato per volta.
+structure-facade;Pannelli di facciata;Facade panels;bordo;1;0;30;node-facades;1;4;proposta;;
+structure-store-sign;Insegna;Store sign;pezzo;;;0;partenza;1;1;proposta;;C’è dall’inizio. Quanto è grande dipende dal nome (AS-45).
+structure-store-sign-medium;Insegna media;Medium store sign;pezzo;;;250;partenza;1;2;proposta;;Cambia solo l’aspetto: la sua regola è nel cap. 9.
+structure-store-sign-large;Insegna grande;Large store sign;pezzo;;;900;partenza;1;2;proposta;;Cambia solo l’aspetto: la sua regola è nel cap. 9.
+lot-small;Terreno piccolo;Small lot;pezzo;12;18;3000;node-small-lot;1;2;misto;;Prezzo dalla guida (60). Dove sono i terreni: CO-14.
+lot-medium;Terreno medio;Medium lot;pezzo;24;30;10000;node-medium-lot;1;2;misto;;Prezzo dalla guida (60).
+lot-large;Terreno grande;Large lot;pezzo;36;48;30000;node-large-lot;1;2;misto;;Prezzo dalla guida (60).
+lot-extra-large;Terreno extra grande;Extra-large lot;pezzo;120;36;80000;node-extra-large-lot;1;2;misto;;Prezzo dalla guida (60).
