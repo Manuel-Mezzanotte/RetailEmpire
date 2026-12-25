@@ -182,7 +182,7 @@ deploy/               la messa online, dalla fase 5
 - `for…in`, e `Object.keys`, `values` ed `entries` senza un `sort` accanto ([regole.md](tecnica/regole.md), 3);
 - ogni numero scritto a mano diverso da 0, 1, 2 e −1, solo in `rules`.
 
-Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il browser. Così un nome dimenticato come `Node` o `Selection` dà errore, invece di prendere quello del browser.
+Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il browser. Così un nome dimenticato come `Node` o `Selection` dà errore, invece di prendere quello del browser. Un file solo ne resta fuori, `src/shared/saves.ts`, la busta dei salvataggi. *Perché:* usa `TextEncoder` e `TextDecoder`, che ci sono in ogni browser e in Node ma non nel linguaggio, e le regole la busta non la usano: la scrivono `src/save` e il sito. Se un giorno la importassero, il controllo tornerebbe a guardarla e si fermerebbe. ✅
 
 **Il nome del gioco** sta in un file solo, `src/shared/brand.ts` (decisione 21). Una prova lo cerca in tutti gli altri e si ferma se lo trova.
 
