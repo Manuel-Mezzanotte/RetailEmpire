@@ -42,8 +42,10 @@
   --color-points: #ffd75d;
 
   /* Sul vetro scuro delle barre e degli avvisi a tutto schermo i segni sono più chiari. */
-  --color-bar: rgb(10 52 52 / 85%);
+  --color-bar: rgb(10 52 52 / 87%);
   --color-bar-foreground: #fff;
+  /* la cornice del tablet e della scheda: lo stesso colore, pieno, perché dietro passano le barre */
+  --color-frame: #0a3434;
   --color-bar-balance: #8fe3b5;
   --color-bar-urgent: #ffa184;
   --color-bar-warning: #ffc24d;

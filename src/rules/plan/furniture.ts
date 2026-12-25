@@ -34,6 +34,19 @@ export function arrive(state: State, furniture: FurnitureState): void {
   changed(state, furniture)
 }
 
+/** Va in un altro posto, da subito, con tutto ciò che ha: la merce, i cartellini, il tempo che manca se è in viaggio (CO-60, 64, 65, 66). */
+export function moveFurniture(state: State, furniture: FurnitureState, place: Place): void {
+  furniture.place = plain(place)
+  changed(state, furniture)
+}
+
+/** Se ne va. Ciò che teneva è già stato portato via, e un pacco non aspetta più niente: quello in viaggio non si vende (CO-74). */
+export function removeFurniture(state: State, furniture: FurnitureState): void {
+  state.furniture.splice(state.furniture.indexOf(furniture), 1)
+  planChanged(state)
+  tell(state, { is: 'furniture', at: state.now, slot: beside(state).furniture.leave(furniture.id), now: null })
+}
+
 /** Un arredo occupa altre caselle, o le occupa in un altro modo: si dice alla pianta e alla vista. */
 function changed(state: State, furniture: FurnitureState): void {
   planChanged(state)

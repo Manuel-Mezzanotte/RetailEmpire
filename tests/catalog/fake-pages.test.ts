@@ -225,6 +225,6 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   assert.deepEqual(rows.flatMap(([, , phrases]) => [...phrases.matchAll(/«(.+?)»/g)].map(([, phrase]) => phrase)), said.map((says) => say(says, 'it')))
   assert.deepEqual(Object.keys(cards.it.says.words), said.map(({ code }) => code))
   assert.equal(say({ code: 'parcel.toBuild', left: 1 }, 'it'), 'Da montare: 1 minuto.')
-  assert.equal(say({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 90 minutes.')
+  assert.equal(say({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 1 hour 30 minutes.')
   assert.equal(say({ code: 'product.missing', product: 'butter' }, 'en'), 'Butter: none on the sales floor.')
 })

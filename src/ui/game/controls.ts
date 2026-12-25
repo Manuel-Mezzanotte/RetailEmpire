@@ -1,0 +1,214 @@
+// Che cosa si sta facendo nel negozio: che cosa è aperto, che cosa si ha in mano, come si guarda. Senza React: qui arrivano i gesti del mouse
+// dal negozio 3D, e da qui partono i comandi. Chi disegna lo legge con `useControls`.
+import type { RulesClient, Watched } from '@/runtime/client'
+import type { CatalogId, Cents, Id } from '@/shared/basics'
+import type { BuildPage, Quote } from '@/shared/pages/build'
+import type { Reason } from '@/shared/reasons'
+import type { World, WorldEvent } from '@/shared/world'
+
+/** Le sezioni del tablet (SC-71). Una compare quando dentro c'è qualcosa da usare (SC-15). */
+export type Section = 'build'
+
+/** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
+export type Open = Readonly<
+  | { is: 'nothing' }
+  | { is: 'tablet'; section: Section }
+  | { is: 'card'; of: Id; shelf: number | null }                    // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
+  | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo in mano; il preventivo cambia con il saldo
+>
+/** Che cosa si legge nel negozio accanto al puntatore, o accanto alla sagoma. */
+export type Beside = Readonly<
+  | { is: 'thing'; about: About; shelf: number | null }             // SC-35
+  | { is: 'ghost'; why: Reason | null }                             // SC-41: il prezzo, o perché lì non si può
+  | { is: 'refusal'; why: Reason }                                  // SC-39
+>
+export type About = NonNullable<Extract<WorldEvent, { is: 'over' }>['about']>
+
+export interface Now {
+  readonly open: Open
+  readonly beside: Beside | null
+  readonly wallsUp: boolean
+  readonly grid: boolean
+}
+
+export interface Controls {
+  now(): Now
+  /** Chiama `tell` a ogni cambiamento di `now`. Restituisce ciò che smette. */
+  watch(tell: () => void): () => void
+  /** In che punto dello schermo va la scritta `beside`: subito, e poi a ogni movimento. Non passa da React, perché può cambiare a ogni fotogramma. */
+  follow(move: (x: number, y: number) => void): () => void
+
+  openTablet(section: Section): void
+  /** «Compra»: il tablet si abbassa e la sagoma segue il puntatore (CO-40). `price` è quello che si è letto. */
+  take(model: CatalogId, price: Cents): void
+  /** Esc, la ✕, un clic sul negozio vuoto. Dice se c'era qualcosa da chiudere. */
+  close(): boolean
+  turn(): void
+  toggleWalls(): void
+  toggleGrid(): void
+  flyTo(where: Parameters<World['flyTo']>[0]): void
+  steer(how: Parameters<World['steer']>[0]): void
+  covered(by: Parameters<World['covered']>[0]): void
+  pause(on: boolean): void
+  /** Ciò che il negozio dice del mouse. */
+  hear(event: WorldEvent): void
+  /** Si chiude la partita. */
+  end(): void
+}
+
+/** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
+const REFUSAL = 4_000
+
+interface Point { readonly x: number; readonly y: number }
+
+/** `report`: a chi dire che qualcosa si è rotto. */
+export function createControls(rules: RulesClient, world: World, report: (error: unknown) => void): Controls {
+  let state: Now = { open: { is: 'nothing' }, beside: null, wallsUp: false, grid: false }
+  const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number) => void>()
+  // ciò che si potrebbe leggere accanto al puntatore: si vede il primo che c'è, in quest'ordine
+  let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
+  let ghost: (Extract<Beside, { is: 'ghost' }> & { readonly at: Point }) | null = null
+  let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
+  let point: Point = { x: 0, y: 0 }
+  let quoted: Watched | null = null
+  let forget: ReturnType<typeof setTimeout> | null = null
+
+  function set(change: Partial<Now>): void {
+    state = { ...state, ...change }
+    for (const tell of watchers) tell()
+  }
+
+  /** Riscrive ciò che si legge accanto al puntatore. A React arriva solo se cambia la scritta: se si sposta e basta, si sposta e basta. */
+  function write(): void {
+    const next = refused ?? ghost ?? pointed
+    if (next) {
+      point = next.at
+      for (const move of followers) move(point.x, point.y)
+    }
+    if (!sameWords(state.beside, next)) set({ beside: next })
+  }
+
+  function refuse(why: Reason, at: Point): void {
+    // con due clic svelti arrivano due rifiuti: si legge l'ultimo, e per tutto il suo tempo
+    if (forget) clearTimeout(forget)
+    refused = { is: 'refusal', why, at }
+    forget = setTimeout(settle, REFUSAL)
+    write()
+  }
+  /** Il rifiuto se ne va: sono passati i quattro secondi, o si è fatto altro. */
+  function settle(): void {
+    if (forget) clearTimeout(forget)
+    forget = null
+    if (!refused) return
+    refused = null
+    write()
+  }
+
+  /** Apre una cosa, e quella di prima si chiude da sé. */
+  function show(open: Open): void {
+    const before = state.open
+    settle()
+    if (before.is === 'placing') {
+      quoted?.stop()
+      quoted = null
+      world.hold(null)
+      ghost = null
+    }
+    if (open.is === 'card') world.select({ furniture: open.of })
+    else if (before.is === 'card') world.select(null)
+    set({ open })
+    write()
+  }
+
+  function buy({ what, at, again }: Extract<WorldEvent, { is: 'place' }>): void {
+    const { open } = state
+    // in mano c'è solo ciò che ci ha messo `take`: un arredo
+    if (open.is !== 'placing' || !('model' in what) || 'side' in at) throw new Error('il negozio posa una cosa che nessuno ha in mano')
+    const mine = quoted
+    rules.send({ do: 'furniture.buy', model: open.model, place: at, cost: open.quote?.price ?? open.price }).then((reply) => {
+      world.answer(reply)
+      // comprato uno, la mano resta vuota; con Maiusc ne resta in mano un altro (SC-42). Se intanto si è fatto altro, non si tocca niente
+      if (reply.ok && !again && quoted === mine) show({ is: 'nothing' })
+    }).catch(report)
+  }
+
+  return {
+    now: () => state,
+    watch(tell) {
+      watchers.add(tell)
+      return () => watchers.delete(tell)
+    },
+    follow(move) {
+      followers.add(move)
+      move(point.x, point.y)
+      return () => followers.delete(move)
+    },
+
+    openTablet(section) { show({ is: 'tablet', section }) },
+    take(model, price) {
+      show({ is: 'placing', model, price, quote: null })
+      quoted = rules.watch<BuildPage>({ page: 'build', of: model }, (page) => {
+        if (state.open.is === 'placing' && page?.quote) set({ open: { ...state.open, quote: page.quote } })
+      })
+      world.hold({ model })
+    },
+    close() {
+      settle()
+      if (state.open.is === 'nothing') return false
+      show({ is: 'nothing' })
+      return true
+    },
+    turn() {
+      settle()
+      world.turn()
+    },
+    toggleWalls() {
+      set({ wallsUp: !state.wallsUp })
+      look()
+    },
+    toggleGrid() {
+      set({ grid: !state.grid })
+      look()
+    },
+    flyTo: (where) => world.flyTo(where),
+    steer: (how) => world.steer(how),
+    covered: (by) => world.covered(by),
+    pause(on) { rules.send({ do: 'time.pause', on }).catch(report) },
+
+    hear(event) {
+      switch (event.is) {
+        case 'over':
+          pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
+          return write()
+        case 'held':
+          ghost = event.at && state.open.is === 'placing' ? { is: 'ghost', why: event.why, at: event } : null
+          return write()
+        case 'place':
+          settle()
+          return buy(event)
+        case 'pick':
+          // per ora ha una scheda solo un arredo: un clic su tutto il resto vale come uno sul negozio vuoto (SC-03)
+          return 'furniture' in event.thing ? show({ is: 'card', of: event.thing.furniture, shelf: event.thing.shelf ?? null }) : show({ is: 'nothing' })
+        case 'walkTo':
+          settle()
+          rules.send({ do: 'owner.go', to: event.cell }).then((reply) => { if (!reply.ok) refuse(reply.why, event) }).catch(report)
+          return
+      }
+    },
+    end() {
+      if (forget) clearTimeout(forget)
+      quoted?.stop()
+      watchers.clear()
+      followers.clear()
+    },
+  }
+
+  function look(): void { world.view({ floor: 0, walls: state.wallsUp ? 'high' : 'low', from: 'inside', grid: state.grid }) }
+}
+
+/** Se si leggono le stesse parole. Un motivo arriva ogni volta nuovo, anche quando è lo stesso. */
+function sameWords(one: Beside | null, other: Beside | null): boolean {
+  if (!one || !other) return one === other
+  if (one.is === 'thing') return other.is === 'thing' && one.about === other.about && one.shelf === other.shelf
+  return other.is === one.is && JSON.stringify(one.why) === JSON.stringify(other.why)
+}

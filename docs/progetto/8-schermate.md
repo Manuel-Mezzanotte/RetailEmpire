@@ -1042,7 +1042,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 | Scheda, larghezza | 300 | 340 | 380 |
 | Tablet | 1106 × 595 | 1165 × 662 | 1728 × 972 |
 | Arredi e prodotti in una pagina | 4 × 2 | 4 × 2 | 6 × 3 |
-| Miniatura, altezza | 80 | 100 | 130 |
+| Miniatura, altezza: almeno, poi cresce con il riquadro | 80 | 100 | 130 |
 | Colonna delle categorie | 180 | 190 | 230 |
 | Sezioni del tablet | Solo il nome | Icona e nome | Icona e nome |
 | «1.450 / 2.000 XP» nella barra (SC-194) | Fermando il mouse | Se ci sta | Sempre |
