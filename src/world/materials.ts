@@ -19,6 +19,10 @@ export interface Recipe {
   readonly place: string
   /** Dove cade il punto sulla sua etichetta, e in che strato: tre numeri. Senza, niente etichetta. */
   readonly label?: string
+  /** La colonna della tabella dei colori, se non è la zona del vertice. */
+  readonly column?: string
+  /** Per ultimo, letti i colori: può cambiare `vPaint`, `vFinish` e `vShade`. */
+  readonly after?: string
 }
 
 /** I colori di tutto il negozio: li leggono tutti i materiali. */
@@ -32,6 +36,9 @@ attribute vec4 aData;
 uniform sampler2D uColors; uniform sampler2D uFinish;
 varying vec3 vPaint; varying vec4 vFinish; varying float vShade;
 ${TURNED}`
+
+/** Il disegno sta sopra il colore: un'etichetta lo copre, un viso solo dove ci sono occhi e bocca. Fuori dall'`if` la sfumatura è giusta. */
+const DRAWN = 'vec4 drawn = texture(uLabels, vLabel); if (vFinish.a > 0.5) diffuseColor.rgb = diffuseColor.rgb * (1.0 - drawn.a) + drawn.rgb;'
 
 /** Quanto si vede un vetro. */
 const GLASS = 0.22
@@ -71,8 +78,9 @@ export class Wardrobe {
         .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal;
           ${recipe.start}
           ${recipe.normal}
-          ivec2 paint = ivec2(int(aData.x + 0.5), int(row + 0.5));
+          ivec2 paint = ivec2(${recipe.column ?? 'int(aData.x + 0.5)'}, int(row + 0.5));
           vPaint = texelFetch(uColors, paint, 0).rgb; vFinish = texelFetch(uFinish, paint, 0); vShade = aData.z / 255.0;
+          ${recipe.after ?? ''}
           ${written ? `vLabel = ${recipe.label};` : ''}`)
         .replace('#include <begin_vertex>', `vec3 transformed = position;\n${recipe.place}`)
       shader.fragmentShader = shader.fragmentShader
@@ -80,7 +88,7 @@ export class Wardrobe {
           varying vec3 vPaint; varying vec4 vFinish; varying float vShade;
           ${written ? 'varying vec3 vLabel; uniform mediump sampler2DArray uLabels;' : ''}`)
         .replace('#include <color_fragment>', `diffuseColor.rgb = vPaint;
-          ${written ? 'if (vFinish.a > 0.5) diffuseColor.rgb = texture(uLabels, vLabel).rgb;' : ''}`)
+          ${written ? DRAWN : ''}`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.r;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.g;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vFinish.b;')

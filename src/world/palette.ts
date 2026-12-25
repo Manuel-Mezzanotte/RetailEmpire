@@ -70,9 +70,13 @@ export class Palette {
   /** Una riga nuova. `colorOf`: il colore vero di una zona, al posto di quello di partenza. */
   add(zones: readonly Zone[], colorOf: (zone: Zone) => string): number {
     const row = this.rows.take()
+    this.addAt(row, zones, colorOf)
+    return row
+  }
+  /** La stessa cosa in una riga scelta da chi chiama: le persone hanno una tavolozza loro, con la riga che hanno nel movimento. */
+  addAt(row: number, zones: readonly Zone[], colorOf: (zone: Zone) => string): void {
     this.paint(row, zones, colorOf)
     zones.forEach(({ name, rough, metal, glow }, i) => this.finishTable.write(row, i, Math.round(rough * 255), Math.round(metal * 255), Math.round(glow * 255), name === LABEL ? 255 : 0))
-    return row
   }
   paint(row: number, zones: readonly Zone[], colorOf: (zone: Zone) => string): void {
     zones.forEach((zone, i) => this.colorTable.write(row, i, ...bytesOf(colorOf(zone)), 255))
