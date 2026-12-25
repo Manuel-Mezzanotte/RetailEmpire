@@ -4,7 +4,7 @@
 export const TINTS: readonly { readonly color: string; readonly ink: 'white' | 'dark' }[] = [
   // neutre
   { color: '#f4f5f2', ink: 'dark' }, // 0 bianco
-  { color: '#f9e8c9', ink: 'dark' }, // 1 crema
+  { color: '#fff5e0', ink: 'dark' }, // 1 crema
   { color: '#e4c9a0', ink: 'dark' }, // 2 sabbia
   { color: '#cbd3d3', ink: 'dark' }, // 3 grigio chiaro
   { color: '#99a5a7', ink: 'dark' }, // 4 grigio
