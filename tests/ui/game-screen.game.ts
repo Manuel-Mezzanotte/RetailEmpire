@@ -3,17 +3,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
+import { close, open, status, withShopPage } from './shop-page'
 import { graphicsCards, startCounting, whatRuns } from './what-runs'
 
-const status = (page: Page) => page.getByTestId('status')
-const open = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Apri il negozio' }).click()
-  await status(page).getByText('aperta', { exact: true }).waitFor()
-}
-const close = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Chiudi il negozio' }).click()
-  await status(page).getByText('chiusa', { exact: true }).waitFor()
-}
 /** Quanti colori diversi ha la tela: una vuota ne ha uno. */
 const colors = (page: Page): Promise<number> => page.locator('canvas').evaluate((canvas) => {
   const small = document.createElement('canvas')
@@ -25,7 +17,7 @@ const colors = (page: Page): Promise<number> => page.locator('canvas').evaluate(
 
 test('la schermata del negozio: si apre a tutta finestra con le regole finte, e con quelle vere', async () => {
   for (const address of ['/dev/ui/shop', '/dev/ui/shop?rules=real', '/dev/ui/shop?rules=real&game=new']) {
-    await withPage(address, async (page) => {
+    await withShopPage(address, async (page) => {
       await open(page)
       assert.deepEqual(await page.locator('canvas').boundingBox(), { x: 0, y: 0, width: 1280, height: 720 })
       await page.waitForTimeout(200)
@@ -36,7 +28,7 @@ test('la schermata del negozio: si apre a tutta finestra con le regole finte, e 
 
 test('la schermata del negozio: aperta e chiusa dieci volte di fila, non lascia acceso niente', async () => {
   for (const address of ['/dev/ui/shop', '/dev/ui/shop?rules=real']) {
-    await withPage(address, async (page) => {
+    await withShopPage(address, async (page) => {
       await startCounting(page)
       await page.getByRole('button', { name: 'Apri il negozio' }).waitFor()
       const before = await whatRuns(page)
@@ -91,7 +83,7 @@ const openAndClose = (page: Page, after: number): Promise<void> => page.evaluate
 
 test('la schermata del negozio: chiusa mentre si sta ancora aprendo non dice più niente, e non lascia acceso niente', async () => {
   for (const address of ['/dev/ui/shop', '/dev/ui/shop?rules=real', '/dev/ui/shop?rules=real&world=real']) {
-    await withPage(address, async (page) => {
+    await withShopPage(address, async (page) => {
       await startCounting(page)
       await page.getByRole('button', { name: 'Apri il negozio' }).waitFor()
       const before = await whatRuns(page)

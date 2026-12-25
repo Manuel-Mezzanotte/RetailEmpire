@@ -2,13 +2,19 @@
 import type { Command } from '../../shared/commands'
 import type { Reply } from '../../shared/reasons'
 import type { State } from '../state'
+import { furnitureBuy } from './furniture-buy'
+import { furnitureMove } from './furniture-move'
+import { furnitureSell } from './furniture-sell'
 import { ownerGo } from './owner-go'
 import { ownerStop } from './owner-stop'
 import type { CommandName, CommandOf, Rule } from './rule'
 import { timePause } from './time-pause'
 
 /** Le mosse costruite. Le altre di formati.md, 2 arrivano con i loro giri. */
-const RULES: { readonly [Name in CommandName]?: Rule<Name> } = { 'time.pause': timePause, 'owner.go': ownerGo, 'owner.stop': ownerStop }
+const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
+  'time.pause': timePause, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
+  'owner.go': ownerGo, 'owner.stop': ownerStop,
+}
 const ruleFor = <Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | undefined => RULES[command.do as Name] as Rule<Name> | undefined
 
 /** Un comando rifiutato non ha cambiato niente (ME-102). Uno che non c'è si rifiuta: è un difetto del tablet, non delle regole. */

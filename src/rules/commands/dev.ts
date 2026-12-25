@@ -51,7 +51,7 @@ function furnish(state: State, { model, place, goods = [] }: Extract<DevCommand,
     ?? goods.reduce<Reason | null>((found, { product }) => found ?? misfit(entry, getProduct(product)), null)
   if (why) return { ok: false, why }
   const furniture = addFurniture(state, { model, place, paid: entry.price, state: 'ready' })
-  pay(state, { kind: 'furniture', amount: 0 - entry.price, about: furniture.id })
+  pay(state, { kind: 'furniture', amount: 0 - entry.price, about: model })
   goods.forEach((stack, index) => { fill(state, furniture, index + 1, stack) })
   return { ok: true, made: furniture.id }
 }

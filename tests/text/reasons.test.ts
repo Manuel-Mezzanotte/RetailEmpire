@@ -53,6 +53,19 @@ test('le parole dei rifiuti: una cosa sola, o tante', () => {
   assert.deepEqual(say({ code: 'place.noFront', furniture: checkout, others: 2 }), ['Non resta spazio davanti: Cassa 1 e altri 2', 'No room left in front: Checkout 1 and 2 more'])
 })
 
+test('le parole dei rifiuti: la cosa che si ha in mano non si nomina, perché la scritta è già accanto alla sua sagoma', () => {
+  const say = (reason: SpokenReason) => [sayReason(reason, 'it'), sayReason(reason, 'en')]
+  const inHand = { id: 0, model: 'fridge-double-door', number: 3 }, there = { ...inHand, id: 1_042 }
+  // anche se con lei ce ne sono altri: senza un nome, «e altri 2» non direbbe di che cosa
+  for (const others of [0, 1, 2]) {
+    assert.deepEqual(say({ code: 'place.noFront', furniture: inHand, others }), ['Non resta spazio davanti', 'No room left in front'])
+    assert.deepEqual(say({ code: 'place.closesWay', to: inHand, others }), ['Qui non ci si arriva', 'There’s no way to get here'])
+  }
+  // uno con lo stesso nome, ma già nel negozio, si nomina
+  assert.deepEqual(say({ code: 'place.noFront', furniture: there, others: 0 }), ['Non resta spazio davanti: Frigorifero a due porte 3', 'No room left in front: Double-door fridge 3'])
+  assert.deepEqual(say({ code: 'place.closesWay', to: there, others: 0 }), ['Chiude la strada verso: Frigorifero a due porte 3', 'Blocks the way to: Double-door fridge 3'])
+})
+
 test('le parole dei rifiuti: l’esempio di TECNICA.md, 6, nelle due lingue', () => {
   const reason = { code: 'money.short', missing: 12_000 } as const
   assert.equal(asInChapters(sayReason(reason, 'it')), 'Ti mancano 120 €')
