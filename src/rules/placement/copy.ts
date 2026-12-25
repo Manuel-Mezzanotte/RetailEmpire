@@ -19,9 +19,9 @@ export const planFrom = ({ structure, furniture }: Pick<Snapshot, 'structure' | 
 export function applyToPlan(plan: PlanCopy, change: Change): void {
   if (change.is === 'structure') return renew(plan, change.structure, plan.furniture)
   if (change.is !== 'furniture') return
+  // un posto lasciato libero può essere già di un altro
   const { slot, now } = change, id = plan.slots.get(slot)
   if (now) plan.slots.set(slot, now.id)
-  else plan.slots.delete(slot)
   const before = plan.furniture.find((piece) => piece.id === id)
   if (now && before && sameSpot(before, now)) return
   renew(plan, plan.structure, [...plan.furniture.filter((piece) => piece !== before), ...(now ? [now] : [])].sort(byId))
