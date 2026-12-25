@@ -154,7 +154,7 @@ test('PA-42: se le regole si fermano, il salvataggio e le mosse fatte da lì rif
   const { bytes } = only('saved')
   rules.run(3, 1)
   order(go(2, 3))
-  assert.equal(order(go(-3, 5)).ok, false, 'fuori dal lotto non si va: un ordine rifiutato non è una mossa')
+  assert.equal(order({ do: 'owner.go', to: { col: 60, row: 77, floor: 3 } }).ok, false, 'il quarto piano non c’è: un ordine rifiutato non è una mossa')
   rules.run(5, 1)
   rules.run(1, 1)
   order(go(11, 2))
