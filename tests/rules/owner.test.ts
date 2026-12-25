@@ -4,7 +4,9 @@ import { advance, takeFrame, type State } from '../../src/rules'
 import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import { ownerOf } from '../../src/rules/people/owner'
+import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { addFurniture } from '../../src/rules/plan/furniture'
+import { newId } from '../../src/rules/state'
 import { planChanged } from '../../src/rules/walk/walk'
 import { at, go, inLot, newShop, order, pass } from './shop'
 
@@ -115,6 +117,12 @@ test('se non si arriva non parte, e il comando è rifiutato con il suo motivo (P
   assert.deepEqual(order(state, go(13, 2)), { ok: false, why: { code: 'walk.noWay' } })
   pass(state, 2)
   assert.deepEqual(cellOf(state), [11, 11])
+  // chiusa anche l'altra metà della porta interna, per il retro resta la via di fuori: a mani vuote va bene, con la merce no (CO-12)
+  put(state, 'wall-shelf-small', 13, 4)
+  assert.deepEqual(order(state, go(16, 4)), { ok: true })
+  order(state, { do: 'owner.stop' })
+  takeMilk(state)
+  assert.deepEqual(order(state, go(16, 4)), { ok: false, why: { code: 'walk.noWay' } })
 })
 
 test('se la strada si chiude ne cerca un’altra; se non c’è, si ferma (PA-38)', () => {
@@ -201,5 +209,42 @@ test('la strada disegnata è quella che poi si cammina, e cambia solo quando cam
   takeFrame(state)
   planChanged(state)
   assert.equal(paths(state).length, 1)
+})
+
+/** Un litro di latte arriva allo scarico e il proprietario ce l'ha in mano. */
+function takeMilk(state: State): void {
+  const order = newId(state), move = (from: Where, to: Where) => moveUnits(state, { product: 'fresh-milk', units: 1, from, to })
+  state.orders.push({ id: order, goods: [] })
+  move({ at: 'supplier' }, { at: 'inTransit', order })
+  move({ at: 'inTransit', order }, { at: 'atDock', crate: 0 })
+  move({ at: 'atDock', crate: 0 }, { at: 'carried', person: ownerOf(state).id })
+}
+
+test('con la merce in mano il proprietario non passa dall’ingresso: fa il giro dal retro, allo stesso passo (CO-12, PA-37)', () => {
+  const state = newShop()
+  order(state, go(11, 12))
+  assert.equal(walk(state).minutes, 0.4, 'a mani vuote è un passo')
+  takeMilk(state)
+  order(state, go(11, 11))
+  const { minutes, cells } = walk(state)
+  assert.equal(minutes, 10, '25 passi da 0,4 minuti')
+  for (const door of [[16, 6], [13, 4]]) assert.ok(cells.some((cell) => cell.join() === door.join()), `non passa da (${door})`)
+  assert.deepEqual(cells.at(-1), [11, 11])
+})
+
+test('se la merce gli arriva in mano mentre cammina, la strada disegnata cambia subito (CO-12, AS-88)', () => {
+  const state = newShop()
+  order(state, go(11, 13))
+  assert.deepEqual(paths(state), [[[11, 12], [11, 13]]])
+  takeMilk(state)
+  const [road, ...others] = paths(state)
+  assert.equal(others.length, 0)
+  assert.equal(road.length, 26, '25 passi fin davanti all’ingresso, e uno')
+  assert.deepEqual(walk(state).cells.slice(-26), road)
+  // un altro litro in mano non cambia niente
+  order(state, go(11, 14))
+  takeFrame(state)
+  takeMilk(state)
+  assert.deepEqual(paths(state), [])
 })
 const paths = (state: State) => takeFrame(state).changes.flatMap((change) => (change.is === 'path' ? [change.cells.map((cell) => inLot(cellNumber(cell)))] : []))

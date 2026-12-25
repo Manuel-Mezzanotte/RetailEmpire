@@ -6,6 +6,7 @@ import { beside } from '../beside'
 import { getById, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State } from '../state'
 import { holdingOf, shelfLook } from '../view/looks'
 import { tell } from '../view/news'
+import { tellRoad, walkersOf } from '../walk/walk'
 import { allowed } from './passages'
 
 /** Dov'è un pezzo. `shelf` è il ripiano, o il modulo, da 1; `crate` uno dei sei posti dello scarico, da 0. */
@@ -96,7 +97,12 @@ function stacks(goods: Stack[], product: CatalogId, show: GoodsPlace['show']): G
 }
 function hands(state: State, product: CatalogId, person: PersonState, at: 'carried' | 'withCustomer'): GoodsPlace {
   if ((person.kind === 'customer') !== (at === 'withCustomer')) throw new Error(`merce: la persona ${person.id} è «${person.kind}», e la merce sarebbe ${at}`)
-  return stacks(person.goods, product, () => tell(state, { is: 'hands', at: state.now, who: beside(state).people.of(person.id), holds: holdingOf(person) }))
+  const before = walkersOf(person)
+  return stacks(person.goods, product, () => {
+    tell(state, { is: 'hands', at: state.now, who: beside(state).people.of(person.id), holds: holdingOf(person) })
+    // con la merce in mano gli ingressi sono chiusi (CO-12): se stava camminando, la strada disegnata può essere un'altra
+    if (person.goal !== null && walkersOf(person) !== before) tellRoad(state, person)
+  })
 }
 
 /** Uno dei sei posti dello scarico: un prodotto solo, al massimo i pezzi di un collo (ME-43). */

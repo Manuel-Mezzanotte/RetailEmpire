@@ -98,7 +98,8 @@ function* derivedAgain(state: State): Iterable<Problem> {
     const same = (a: ArrayLike<number>, b: ArrayLike<number>) => a.length === b.length && Array.prototype.every.call(a, (value, index) => value === b[index])
     for (const [name, a, b] of [
       ['stanze', plan.rooms, fresh.rooms], ['dove si sta', plan.stand, fresh.stand], ['bordi', plan.passes, fresh.passes],
-      ['uscite della squadra', plan.exits.squad, fresh.exits.squad], ['uscite dei clienti', plan.exits.customers, fresh.exits.customers],
+      ['uscite dei clienti', plan.exits.customers, fresh.exits.customers], ['uscite della squadra', plan.exits.squad, fresh.exits.squad],
+      ['uscite di chi porta merce', plan.exits.carriers, fresh.exits.carriers],
     ] as const) if (!same(a, b)) yield { rule: 'ricavato', says: `la pianta è cambiata senza planChanged: ${name}` }
   }
   if (wakes) {

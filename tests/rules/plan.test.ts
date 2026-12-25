@@ -15,7 +15,7 @@ const number = (col: number, row: number) => cellNumber(lot(col, row))
 const LOT = Array.from({ length: 24 * 18 }, (_, i): [number, number] => [(i % 24) + 1, Math.floor(i / 24) + 1])
 const count = (wanted: (col: number, row: number) => boolean) => LOT.filter(([col, row]) => wanted(col, row)).length
 const rooms = (col: number, row: number) => structure.rooms[0][number(col, row)]
-const walks = (col: number, row: number, who: 'squad' | 'customers') => canStand(plan, number(col, row), who)
+const walks = (col: number, row: number, who: Walkers) => canStand(plan, number(col, row), who)
 
 test('una partita nuova supera tutti i controlli', () => sound(newShop()))
 
@@ -85,7 +85,7 @@ test('CO-11 e CO-12: i clienti stanno in sala e all’aperto, mai in retro, scar
   }
 })
 
-test('CO-12: dalla strada un cliente entra solo dall’ingresso, e non trova nessuna via per il retro', () => {
+test('CO-12: dalla strada un cliente entra solo dall’ingresso e non trova nessuna via per il retro; la squadra con della merce da lì non passa mai', () => {
   const street = number(14, 18)
   const toSales = roadsTo(plan, [number(7, 7)], 'customers')
   const road = roadFrom(toSales, street, null)
@@ -95,6 +95,13 @@ test('CO-12: dalla strada un cliente entra solo dall’ingresso, e non trova nes
   assert.ok([11, 12].includes(road.map(inLot)[entrance][0]), 'dalle colonne 11 e 12')
   assert.equal(stepsFrom(roadsTo(plan, [number(16, 4)], 'customers'), street), null)
   assert.notEqual(stepsFrom(roadsTo(plan, [number(16, 4)], 'squad'), street), null)
+  // fra la casella davanti all'ingresso e quella di là c'è un passo; con la merce in mano si gira dallo scarico e dal retro: 5 a est, 6 a nord
+  // fino al portone, 2 e 2 fino alla porta interna, uno per passarla, 2 e 7 fin dietro l'ingresso
+  const steps = (who: Walkers, from: readonly [number, number], to: readonly [number, number]) => stepsFrom(roadsTo(plan, [number(...to)], who), number(...from))
+  assert.deepEqual([steps('squad', [11, 12], [11, 11]), steps('carriers', [11, 12], [11, 11])], [1, 25])
+  assert.deepEqual([steps('squad', [12, 11], [12, 12]), steps('carriers', [12, 11], [12, 12])], [1, 23], 'e lo stesso uscendo')
+  const around = roadFrom(roadsTo(plan, [number(11, 11)], 'carriers'), number(11, 12), null)?.map(inLot).map(([col, row]) => rooms(col, row)) ?? []
+  assert.deepEqual(around.filter((room, index) => room !== around[index - 1]), [0, 3, 2, 1], 'fuori, scarico, retro, sala')
 })
 
 test('CO-13: fra due sale passano tutti, dall’esterno in sala si entra, e verso un retro o lo scarico passa solo la squadra', () => {
@@ -108,6 +115,8 @@ test('CO-13: fra due sale passano tutti, dall’esterno in sala si entra, e vers
   ] as const) {
     assert.equal(crosses(where, 'squad', from, to), true, what)
     assert.equal(crosses(where, 'customers', from, to), customers, what)
+    // la merce passa da tutte le porte, tranne che da un ingresso (CO-12)
+    assert.equal(crosses(where, 'carriers', from, to), what !== 'fra una sala e l’esterno', what)
   }
   // un ingresso largo due caselle che per metà dà su un retro, o sullo scarico, non è un ingresso
   for (const [use, room] of [['sales', 1], ['back', 2], ['dock', 3]] as const) {
