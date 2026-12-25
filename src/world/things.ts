@@ -1,11 +1,10 @@
 // Le cose del negozio con cui si parla alla pagina (docs/tecnica/formati.md, 11): se sono la stessa, dove stanno, che cosa se ne dice.
+import { getFurniture, getStructure } from '../catalog'
 import type { Edge, Tint } from '../shared/basics'
 import type { FurnitureLook } from '../shared/frame'
 import { TRUCK } from '../shared/frame'
 import { cellNumber } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
-import type { Catalog } from './catalog'
-import { extentOf } from './catalog'
 import { edgeKey, edgeLine, standing } from './grid'
 import type { Playback } from './playback'
 
@@ -26,7 +25,7 @@ function nameOf(thing: Thing | null): string {
 }
 
 /** Il punto del pavimento in cui sta una cosa, e a che piano. `null` se non c'è più. */
-export function whereIs(play: Playback, catalog: Catalog, thing: Thing): { x: number; z: number; floor: number } | null {
+export function whereIs(play: Playback, thing: Thing): { x: number; z: number; floor: number } | null {
   const { shop, motion, rows } = play
   const person = (slot: number | undefined): { x: number; z: number; floor: number } | null => {
     const row = slot === undefined ? undefined : rows.get(slot)
@@ -34,7 +33,7 @@ export function whereIs(play: Playback, catalog: Catalog, thing: Thing): { x: nu
   }
   if ('furniture' in thing) {
     const shown = shop.furnitureById(thing.furniture)
-    return shown && { ...standing(shown.now.place, extentOf(catalog, shown.now.model)), floor: shown.now.place.floor }
+    return shown && { ...standing(shown.now.place, getFurniture(shown.now.model)), floor: shown.now.place.floor }
   }
   if ('person' in thing) return person(shop.personById(thing.person)?.who)
   if ('owner' in thing) return person(shop.owner()?.who)
@@ -56,9 +55,9 @@ export function whereIs(play: Playback, catalog: Catalog, thing: Thing): { x: nu
 }
 
 /** Il pezzo di muro che copre un bordo, anche se comincia più a nord o più a ovest. */
-export function pieceAt(play: Playback, catalog: Catalog, edge: Edge): Playback['shop']['structure']['edges'][number] | null {
+export function pieceAt(play: Playback, edge: Edge): Playback['shop']['structure']['edges'][number] | null {
   for (const piece of play.shop.structure.edges) {
-    const at = piece.edge, wide = catalog.piece(piece.piece)?.width ?? 1
+    const at = piece.edge, wide = getStructure(piece.piece).width ?? 1
     if (at.floor !== edge.floor || at.side !== edge.side) continue
     const along = at.side === 'north' ? edge.col - at.col : edge.row - at.row, across = at.side === 'north' ? edge.row - at.row : edge.col - at.col
     if (across === 0 && along >= 0 && along < wide) return piece
@@ -67,11 +66,11 @@ export function pieceAt(play: Playback, catalog: Catalog, edge: Edge): Playback[
 }
 
 /** Che cosa dire di una cosa a chi ci passa sopra con il mouse. */
-export function aboutOf(play: Playback, catalog: Catalog, thing: Thing | null): About {
+export function aboutOf(play: Playback, thing: Thing | null): About {
   if (!thing) return null
   if ('furniture' in thing) return play.shop.furnitureById(thing.furniture)?.now ?? null
   if ('wall' in thing) {
-    const piece = pieceAt(play, catalog, thing.wall)
+    const piece = pieceAt(play, thing.wall)
     return piece && { piece: piece.piece }
   }
   if ('dock' in thing) return { crates: play.shop.dock.filter(Boolean).length }
@@ -93,6 +92,6 @@ export function tintOf(play: Playback, thing: Thing | null): Tint | null | undef
 export const UNPAINTED = 255
 
 /** «Frigorifero a due porte 1» (CO-123), nella lingua di chi gioca. */
-export function callName(catalog: Catalog, furniture: FurnitureLook, language: 'it' | 'en'): string {
-  return `${catalog.furniture(furniture.model)?.name[language] ?? furniture.model} ${furniture.number}`
+export function callName(furniture: FurnitureLook, language: 'it' | 'en'): string {
+  return `${getFurniture(furniture.model).name[language]} ${furniture.number}`
 }

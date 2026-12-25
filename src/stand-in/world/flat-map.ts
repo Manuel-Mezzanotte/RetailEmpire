@@ -1,5 +1,6 @@
 // La mappa piatta (docs/TECNICA.md, 11): il negozio visto dall'alto a quadretti. Ha la stessa porta del mondo vero, così regole e
 // tablet si guardano senza aspettare il 3D. È uno strumento di chi costruisce: conta che si leggano nomi e numeri, non che sia bella.
+import { getFurniture, getProduct, getStructure } from '../../catalog'
 import type { Cell, Edge, Place, Tint } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
 import type { Change, FurnitureLook } from '../../shared/frame'
@@ -7,9 +8,9 @@ import { ACTION, TRUCK } from '../../shared/frame'
 import type { Reason } from '../../shared/reasons'
 import { TINTS } from '../../shared/tints'
 import type { Thing } from '../../shared/world'
-import type { Catalog, Painter, Scene } from '../../world'
+import type { Painter, Scene } from '../../world'
 import {
-  Camera, LOTS, MARK, UNPAINTED, callName, cellsOf, edgeLine, edgeNear, extentOf, fromGround, pieceAt, roomAt, standing,
+  Camera, MARK, UNPAINTED, callName, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, roomAt, standing,
 } from '../../world'
 
 const GROUND = { grass: '#93a986', asphalt: '#6d777a', pavement: '#cfcabf', street: '#454d50', sales: '#dfe5e4', back: '#b6bfc0', dock: '#8a9496' }
@@ -42,7 +43,7 @@ export class FlatMap implements Painter {
   private density = 1
   private receipts: { readonly checkout: number; readonly total: number; left: number }[] = []
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly catalog: Catalog) {
+  constructor(private readonly canvas: HTMLCanvasElement) {
     const ink = canvas.getContext('2d')
     if (!ink) throw new Error('la mappa piatta ha bisogno di una tela a due dimensioni')
     this.ink = ink
@@ -95,16 +96,16 @@ export class FlatMap implements Painter {
     let flat: Thing | null = null
     for (const { now } of shop.furniture.values()) {
       if (now.place.floor !== floor) continue
-      const spot = standing(now.place, extentOf(this.catalog, now.model)), local = fromGround(spot, at.x, at.z)
-      const { width, depth } = extentOf(this.catalog, now.model)
+      const spot = standing(now.place, getFurniture(now.model)), local = fromGround(spot, at.x, at.z)
+      const { width, depth } = getFurniture(now.model)
       if (Math.abs(local.x) > width / 2 || Math.abs(local.z) > depth / 2) continue
       // il marciapiede e i posti auto stanno sotto tutto il resto
-      if (this.catalog.furniture(now.model)?.stands === 'yard') { flat = { furniture: now.id }; continue }
+      if (getFurniture(now.model).stands === 'yard') { flat = { furniture: now.id }; continue }
       const shelf = this.shelfAt(now, local.x, local.z)
       return shelf ? { furniture: now.id, shelf } : { furniture: now.id }
     }
     const near = edgeNear(at.x, at.z, floor)
-    if (near.distance < 0.14 && pieceAt(scene.play, this.catalog, near.edge)) return { wall: near.edge, side: near.side }
+    if (near.distance < 0.14 && pieceAt(scene.play, near.edge)) return { wall: near.edge, side: near.side }
     const cell: Cell = { col: Math.floor(at.x) + 1, row: Math.floor(at.z) + 1, floor }
     if (shop.structure.dockCells.some(({ col, row }) => col === cell.col && row === cell.row)) return { dock: true }
     return flat ?? (cell.col >= 1 && cell.col <= COLUMNS && cell.row >= 1 && cell.row <= ROWS ? { cell } : null)
@@ -117,7 +118,7 @@ export class FlatMap implements Painter {
   }
   private shelfAt(now: FurnitureLook, x: number, z: number): number | null {
     if (!now.shelves.length || now.state !== 'ready') return null
-    const { width, depth } = extentOf(this.catalog, now.model), { rows, columns } = this.shelfPlan(now)
+    const { width, depth } = getFurniture(now.model), { rows, columns } = this.shelfPlan(now)
     const column = Math.floor(((x + width / 2) / width) * columns), row = Math.floor(((z + depth / 2) / depth) * rows)
     const shelf = row * columns + column + 1
     return shelf >= 1 && shelf <= now.shelves.length ? shelf : null
@@ -183,11 +184,9 @@ export class FlatMap implements Painter {
     ink.fillRect(0, 84, COLUMNS, 2)
     ink.fillStyle = GROUND.street
     ink.fillRect(-20, 86, COLUMNS + 40, 9)
-    LOTS.forEach((lot, number) => {
-      if (number !== 0 && !structure.lots.includes(number)) return
-      ink.fillStyle = GROUND.asphalt
-      ink.fillRect(lot.minX, lot.minZ, lot.maxX - lot.minX, lot.maxZ - lot.minZ)
-    })
+    const lands = landsOf(structure.lots)
+    ink.fillStyle = GROUND.asphalt
+    for (const land of lands) ink.fillRect(land.minX, land.minZ, land.maxX - land.minX, land.maxZ - land.minZ)
     const rooms = structure.rooms[floor], tints = structure.floorTints[floor]
     if (rooms) for (let row = 1; row <= ROWS; row++) for (let col = 1; col <= COLUMNS; col++) {
       const number = cellNumber({ col, row, floor: 0 }), room = rooms[number]
@@ -202,9 +201,9 @@ export class FlatMap implements Painter {
       ink.strokeStyle = 'rgba(22, 40, 42, .16)'
       ink.lineWidth = this.point
       ink.beginPath()
-      for (const lot of LOTS.filter((_, number) => number === 0 || structure.lots.includes(number))) {
-        for (let x = lot.minX; x <= lot.maxX; x++) { ink.moveTo(x, lot.minZ); ink.lineTo(x, lot.maxZ) }
-        for (let z = lot.minZ; z <= lot.maxZ; z++) { ink.moveTo(lot.minX, z); ink.lineTo(lot.maxX, z) }
+      for (const land of lands) {
+        for (let x = land.minX; x <= land.maxX; x++) { ink.moveTo(x, land.minZ); ink.lineTo(x, land.maxZ) }
+        for (let z = land.minZ; z <= land.maxZ; z++) { ink.moveTo(land.minX, z); ink.lineTo(land.maxX, z) }
       }
       ink.stroke()
     }
@@ -215,12 +214,12 @@ export class FlatMap implements Painter {
       ink.lineWidth = 2 * this.point
       ink.strokeRect(cell.col - 0.92, cell.row - 0.92, 0.84, 0.84)
       if (!crate) return
-      const product = this.catalog.product(crate.product)
+      const product = getProduct(crate.product)
       ink.fillStyle = '#c99a62'
       ink.fillRect(cell.col - 0.85, cell.row - 0.85, 0.7, 0.7)
-      ink.fillStyle = colorOf(product?.color)
+      ink.fillStyle = colorOf(product.color)
       ink.fillRect(cell.col - 0.85, cell.row - 0.32, 0.7, 0.17)
-      this.write(product?.label.it ?? crate.product, cell.col - 0.5, cell.row - 0.62, { size: 9 })
+      this.write(product.label.it, cell.col - 0.5, cell.row - 0.62, { size: 9 })
       this.write(String(crate.units), cell.col - 0.5, cell.row - 0.42, { size: 10, bold: true })
     })
   }
@@ -232,7 +231,7 @@ export class FlatMap implements Painter {
     // prima ciò che sta piatto sul piazzale
     all.sort((a, b) => Number(this.isFlat(b.now)) - Number(this.isFlat(a.now)))
     for (const shown of all) {
-      const { now } = shown, model = this.catalog.furniture(now.model), at = standing(now.place, extentOf(this.catalog, now.model))
+      const { now } = shown, model = getFurniture(now.model), at = standing(now.place, getFurniture(now.model))
       if (this.isFlat(now)) {
         ink.fillStyle = now.model === 'sidewalk' ? GROUND.pavement : '#7b8689'
         ink.fillRect(at.x - at.width / 2, at.z - at.depth / 2, at.width, at.depth)
@@ -245,9 +244,9 @@ export class FlatMap implements Painter {
         continue
       }
       ink.globalAlpha = now.id === moving ? 0.35 : 1
-      this.drawPiece(now, model?.category ?? '', now.state === 'ghost' ? 'ghost' : now.state)
+      this.drawPiece(now, model.category, now.state === 'ghost' ? 'ghost' : now.state)
       ink.globalAlpha = 1
-      const { scale } = this.camera, name = `${model?.code ?? now.model} · ${now.number}`
+      const { scale } = this.camera, name = `${model.code} · ${now.number}`
       const deep = (now.shelves.length && now.state === 'ready' ? at.depth / 2 : 0) * scale
       this.write(name, at.x, at.z, { size: 10, bold: true, down: deep ? deep + 8 : 0, behind: deep ? 'rgba(255, 255, 255, .78)' : null })
       if (now.state === 'ghost') this.write(this.arrival(play.clock.time * 1000, now.arrives), at.x, at.z, { size: 10, down: 13, behind: LIGHT })
@@ -256,11 +255,11 @@ export class FlatMap implements Painter {
       if (shown.icon) this.write(TROUBLE[shown.icon] + (shown.shelf ? ` ${shown.shelf}` : ''), at.x, at.z, { size: 10, bold: true, color: LIGHT, behind: NO, down: -(at.depth / 2) * scale - 9 })
     }
   }
-  private isFlat(now: FurnitureLook): boolean { return this.catalog.furniture(now.model)?.stands === 'yard' }
+  private isFlat(now: FurnitureLook): boolean { return getFurniture(now.model).stands === 'yard' }
 
   /** Un arredo nelle sue misure, con il fronte e i ripiani. */
   private drawPiece(now: FurnitureLook, category: string, state: FurnitureLook['state']): void {
-    const { ink } = this, extent = extentOf(this.catalog, now.model), at = standing(now.place, extent), half = { x: extent.width / 2, z: Math.max(0.2, extent.depth / 2) }
+    const { ink } = this, extent = getFurniture(now.model), at = standing(now.place, extent), half = { x: extent.width / 2, z: Math.max(0.2, extent.depth / 2) }
     ink.save()
     ink.transform(Math.cos(at.turn), -Math.sin(at.turn), Math.sin(at.turn), Math.cos(at.turn), at.x, at.z)
     ink.fillStyle = state === 'parcel' ? '#c99a62' : state === 'ghost' ? 'rgba(255, 255, 255, .45)' : CATEGORY[category] ?? '#e8dcc6'
@@ -282,21 +281,21 @@ export class FlatMap implements Painter {
   }
 
   private drawShelves(now: FurnitureLook, half: { x: number; z: number }): void {
-    const { ink } = this, { rows, columns } = this.shelfPlan(now), space = this.catalog.furniture(now.model)?.space ?? 0
+    const { ink } = this, { rows, columns } = this.shelfPlan(now), space = getFurniture(now.model).space
     if (!now.shelves.length) return
     const wide = (half.x * 2 - 0.12) / columns, deep = (half.z * 2 - 0.12) / rows
     now.shelves.forEach((shelf, i) => {
       const x = -half.x + 0.06 + (i % columns) * wide, z = -half.z + 0.06 + Math.floor(i / columns) * deep
-      const product = shelf.product ? this.catalog.product(shelf.product) : undefined
+      const product = shelf.product ? getProduct(shelf.product) : undefined
       const full = product && space ? Math.max(1, Math.floor(space / product.size)) : Math.max(1, shelf.units)
       const part = Math.min(1, shelf.units / full)
       ink.fillStyle = 'rgba(255, 255, 255, .55)'
       ink.fillRect(x + 0.02, z + 0.02, wide - 0.04, deep - 0.04)
-      ink.fillStyle = colorOf(product?.color ?? (shelf.product ? 'gray' : undefined))
+      ink.fillStyle = colorOf(product?.color)
       ink.fillRect(x + 0.02, z + 0.02 + (deep - 0.04) * (1 - part), wide - 0.04, (deep - 0.04) * part)
       if (!shelf.product || Math.min(wide, deep) * this.camera.scale < 13) return
       // la scritta resta dritta anche se l'arredo è girato
-      const spot = standing(now.place, extentOf(this.catalog, now.model)), cos = Math.cos(spot.turn), sin = Math.sin(spot.turn)
+      const spot = standing(now.place, getFurniture(now.model)), cos = Math.cos(spot.turn), sin = Math.sin(spot.turn)
       const localX = x + wide / 2, localZ = z + deep / 2
       ink.save()
       this.write(String(shelf.units), spot.x + localX * cos + localZ * sin, spot.z - localX * sin + localZ * cos, { size: 9, bold: true, behind: 'rgba(255, 255, 255, .8)' })
@@ -315,7 +314,7 @@ export class FlatMap implements Painter {
     ink.lineCap = 'butt'
     for (const { edge, piece, opens } of structure.edges) {
       if (edge.floor !== floor) continue
-      const line = edgeLine(edge, this.catalog.piece(piece)?.width ?? 1), glass = /window|glass/.test(piece)
+      const line = edgeLine(edge, getStructure(piece).width ?? 1), glass = /window|glass/.test(piece)
       const outer = (roomAt(scene.play, edge) === 0) !== (roomAt(scene.play, edge.side === 'north' ? { ...edge, row: edge.row - 1 } : { ...edge, col: edge.col - 1 }) === 0)
       ink.strokeStyle = opens ? '#8a5a2b' : glass ? '#4aaee6' : DARK
       ink.lineWidth = opens ? 0.07 : outer ? 0.16 : 0.1
@@ -413,7 +412,7 @@ export class FlatMap implements Painter {
     if ('furniture' in thing) {
       const shown = scene.play.shop.furnitureById(thing.furniture)
       if (!shown) return
-      const at = standing(shown.now.place, extentOf(this.catalog, shown.now.model))
+      const at = standing(shown.now.place, getFurniture(shown.now.model))
       ink.rect(at.x - at.width / 2, at.z - at.depth / 2, at.width, at.depth)
     } else if ('wall' in thing) {
       const line = edgeLine(thing.wall)
@@ -467,15 +466,15 @@ export class FlatMap implements Painter {
     const ghosts = hand.accepted.map(({ ghost }) => ({ ...ghost, color: YES }))
     if (hand.what && hand.at) ghosts.push({ what: hand.what, at: hand.at, color: hand.asked ? WAITING : hand.verdict.why ? NO : YES })
     for (const { what, at, color } of ghosts) {
-      if ('piece' in what && 'side' in at) this.drawEdge(at, this.catalog.piece(what.piece)?.width ?? 1, color)
+      if ('piece' in what && 'side' in at) this.drawEdge(at, getStructure(what.piece).width ?? 1, color)
       if (!('model' in what) || !('facing' in at)) continue
-      const model = this.catalog.furniture(what.model)
+      const model = getFurniture(what.model)
       ink.globalAlpha = 0.62
-      for (const cell of cellsOf(at, extentOf(this.catalog, what.model))) this.box(cell, color)
-      this.drawPiece(asLook(what.model, at), model?.category ?? '', 'ghost')
+      for (const cell of cellsOf(at, getFurniture(what.model))) this.box(cell, color)
+      this.drawPiece(asLook(what.model, at), model.category, 'ghost')
       ink.globalAlpha = 1
-      const spot = standing(at, extentOf(this.catalog, what.model))
-      this.write(model ? model.name.it : what.model, spot.x, spot.z, { size: 10, bold: true, behind: LIGHT })
+      const spot = standing(at, getFurniture(what.model))
+      this.write(model.name.it, spot.x, spot.z, { size: 10, bold: true, behind: LIGHT })
     }
     if (!hand.what || !hand.at) return
     // il motivo lo scrive la pagina, con le sue parole: qui c'è il codice, per chi prova senza la pagina
@@ -488,7 +487,7 @@ export class FlatMap implements Painter {
     for (const { checkout, total, left } of this.receipts) {
       const shown = scene.play.shop.furniture.get(checkout)
       if (!shown) continue
-      const at = standing(shown.now.place, extentOf(this.catalog, shown.now.model))
+      const at = standing(shown.now.place, getFurniture(shown.now.model))
       this.write(`+${euro(total)}`, at.x, at.z, { size: 13, bold: true, color: LIGHT, behind: YES, down: -24 - 20 * (1 - left / RECEIPT) })
     }
   }
@@ -504,7 +503,7 @@ export class FlatMap implements Painter {
     ]
     if (over && 'furniture' in over) {
       const shown = shop.furnitureById(over.furniture), shelf = over.shelf ? shown?.now.shelves[over.shelf - 1] : undefined
-      if (shown) lines.push(callName(this.catalog, shown.now, settings.language) + (shelf ? ` · ripiano ${over.shelf}: ${shelf.product ? `${this.catalog.product(shelf.product)?.name.it ?? shelf.product} ${shelf.units}` : 'libero'}` : ''))
+      if (shown) lines.push(callName(shown.now, settings.language) + (shelf ? ` · ripiano ${over.shelf}: ${shelf.product ? `${getProduct(shelf.product).name.it} ${shelf.units}` : 'libero'}` : ''))
     }
     this.onScreen()
     ink.font = `12px ${FONT}`

@@ -1,5 +1,6 @@
 // La porta del negozio (docs/tecnica/formati.md, 11), uguale per il mondo vero e per la mappa piatta: il giro dei fotogrammi, il
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
+import { getStructure } from '../catalog'
 import type { Cell, Edge, Facing, PerMille } from '../shared/basics'
 import { COLUMNS } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
@@ -10,7 +11,6 @@ import type { Snapshot } from '../shared/snapshot'
 import type { Held, Preview, Thing, World, WorldEvent } from '../shared/world'
 import type { Camera } from './camera'
 import { NORMAL_DISTANCE } from './camera'
-import type { Catalog } from './catalog'
 import { areaOf, cellAt, edgeKey, landOf, onGrid } from './grid'
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
@@ -26,7 +26,6 @@ export type Look = Parameters<World['view']>[0]
 export interface Scene {
   readonly play: Playback
   readonly camera: Camera
-  readonly catalog: Catalog
   readonly hand: Hand
   settings: Settings
   look: Look
@@ -70,8 +69,8 @@ const FLY_DISTANCE = 16
 /** Ogni quanti metri si guarda che cosa c'è sotto il pennello: così un gesto veloce non salta nessuna casella. */
 const BRUSH_STEP = 0.4
 
-export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter, catalog: Catalog): World {
-  return new Stage(canvas, tell, painter, catalog)
+export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): World {
+  return new Stage(canvas, tell, painter)
 }
 
 class Stage implements World, Gestures {
@@ -97,7 +96,7 @@ class Stage implements World, Gestures {
   private readonly unlisten: () => void
   private readonly watcher: ResizeObserver
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, private readonly painter: Painter, private readonly catalog: Catalog) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, private readonly painter: Painter) {
     this.camera = painter.camera
     this.unlisten = listenToMouse(canvas, this)
     this.watcher = new ResizeObserver(() => this.resize())
@@ -113,7 +112,7 @@ class Stage implements World, Gestures {
       const { camera: view, hand } = this
       const up = (): boolean => this.look.walls === 'high' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls')))
       this.scene = {
-        play: new Playback(all), camera: view, catalog: this.catalog, hand, settings: this.now, look: this.look,
+        play: new Playback(all), camera: view, hand, settings: this.now, look: this.look,
         over: null, selected: null, preview: null, mark: null, brush: null, get wallsUp() { return up() },
       }
     }
@@ -168,7 +167,7 @@ class Stage implements World, Gestures {
     const { scene } = this
     if (!scene) return
     if (where === 'all') { this.camera.flyTo(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
-    const at = whereIs(scene.play, this.catalog, where === 'owner' ? { owner: true } : where)
+    const at = whereIs(scene.play, where === 'owner' ? { owner: true } : where)
     if (at) this.camera.flyTo({ ...at, distance: Math.min(this.camera.saved().distance, FLY_DISTANCE) }, this.now.calm)
   }
 
@@ -248,7 +247,7 @@ class Stage implements World, Gestures {
       const changed = !sameThing(thing, scene.over)
       scene.over = thing
       if (changed) this.dirty = true
-      if (this.pointer && (changed || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about: aboutOf(scene.play, this.catalog, thing) })
+      if (this.pointer && (changed || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about: aboutOf(scene.play, thing) })
       else if (changed) this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
     }
   }
@@ -277,7 +276,7 @@ class Stage implements World, Gestures {
       this.dirty = true
       return
     }
-    if (moved) hand.judged(judge(scene.play, this.catalog, what, hand.at))
+    if (moved) hand.judged(judge(scene.play, what, hand.at))
     const point = this.ghostPoint(hand.at)
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
     const now = JSON.stringify([hand.at, hand.verdict, Math.round(point.x), Math.round(point.y)])
@@ -293,7 +292,7 @@ class Stage implements World, Gestures {
       const near = this.painter.edgeAt(this.pointer.x, this.pointer.y)
       if (!near) return null
       // un pezzo largo più di un bordo si centra sul puntatore
-      const shift = Math.floor(((this.catalog.piece(what.piece)?.width ?? 1) - 1) / 2)
+      const shift = Math.floor(((getStructure(what.piece).width ?? 1) - 1) / 2)
       const { edge } = near
       return edge.side === 'north' ? { ...edge, col: edge.col - shift } : { ...edge, row: edge.row - shift }
     }
