@@ -8,6 +8,7 @@ import { holdingOf, shelfLook } from '../view/looks'
 import { tell } from '../view/news'
 import { tellRoad, walkersOf } from '../walk/walk'
 import { allowed } from './passages'
+import { isStorage } from './storage'
 
 /** Dov'è un pezzo. `shelf` è il ripiano, o il modulo, da 1; `crate` uno dei sei posti dello scarico, da 0. */
 export type Where = Readonly<
@@ -18,9 +19,6 @@ export type Where = Readonly<
   | { at: 'carried' | 'withCustomer'; person: Id }
 >
 export interface Move { readonly product: CatalogId; readonly units: number; readonly from: Where; readonly to: Where; readonly by?: Id }
-
-/** Un arredo da deposito: i clienti non lo usano mai. La sua merce è in magazzino, quella degli altri è esposta. */
-export const isStorage = (model: FurnitureModel): boolean => model.keeps !== null && model.customers === 'none'
 
 /** Quanti pezzi di un prodotto ci stanno in un ripiano o in un modulo (ME-15). In sala di un ingombrante uno solo (ME-88). */
 export function holds(model: FurnitureModel, product: ProductModel): number {

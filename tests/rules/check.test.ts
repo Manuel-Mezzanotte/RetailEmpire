@@ -9,13 +9,13 @@ import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
 import { newId } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
-import { cellNumber } from '../../src/shared/basics'
+import { cellNumber, type Facing } from '../../src/shared/basics'
 import { at, go, newShop, order, sound } from './shop'
 
 /** Un negozio con un po' di tutto: un ripiano con 6 bottiglie, un collo da 24, un cliente, un incasso, il proprietario che cammina. */
 function smallShop() {
   const state = newShop()
-  const shelf = addFurniture(state, { model: 'fridge-single-door', place: { ...at(5, 1), facing: 2 }, paid: 45_000, state: 'ready' })
+  const shelf = addFurniture(state, { model: 'fridge-single-door', place: { ...at(5, 2), facing: 2 }, paid: 45_000, state: 'ready' })
   state.orders.push({ id: newId(state), goods: [] })
   const [{ id }] = state.orders, milk = 'fresh-milk'
   moveUnits(state, { product: milk, units: 48, from: { at: 'supplier' }, to: { at: 'inTransit', order: id } })
@@ -83,6 +83,14 @@ test('un controllo sulle persone si accorge di chi è dove non può stare', () =
   })
 })
 
+test('un controllo sulle vie si accorge di ciò che la posa non avrebbe permesso (CO-47, CO-51)', () => {
+  const put = (state: State, model: string, col: number, row: number, facing: Facing = 2): void => { addFurniture(state, { model, place: { ...at(col, row), facing }, paid: 0, state: 'ready' }) }
+  breaks('una fioriera davanti al frigo', ['CO-47'], ({ state }) => { put(state, 'decorative-herb-pot', 5, 3) })
+  breaks('la sala tagliata in due', ['CO-51'], ({ state }) => { for (let col = 2; col <= 13; col++) put(state, 'wall-shelf-small', col, 6) })
+  breaks('l’ingresso chiuso da fuori', ['CO-51'], ({ state }) => { for (const [col, row] of [[10, 12], [13, 12], [11, 13], [12, 13]]) put(state, 'bollard', col, row) })
+  breaks('il portone chiuso', ['CO-51'], ({ state }) => { for (const col of [16, 17]) put(state, 'bollard', col, 7) })
+})
+
 test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre', () => {
   breaks('chi cammina senza una sveglia', ['sveglie'], ({ owner }) => { owner.wake = null })
   breaks('un cliente che nessuno sveglierà', ['sveglie'], ({ state }) => { enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 }) })
@@ -92,7 +100,7 @@ test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre',
 })
 
 test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza dirlo', () => {
-  breaks('un arredo spostato di nascosto', ['ricavato'], ({ shelf }) => { shelf.place = { ...at(7, 1), facing: 2 } })
+  breaks('un arredo spostato di nascosto', ['ricavato'], ({ shelf }) => { shelf.place = { ...at(7, 2), facing: 2 } })
   for (const who of ['customers', 'squad', 'carriers'] as const) {
     breaks(`una via chiusa di nascosto a ${who}`, ['ricavato'], ({ state }) => { planOf(state).exits[who][cellNumber(at(11, 10))] = 0 })
   }

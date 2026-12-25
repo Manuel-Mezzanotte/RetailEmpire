@@ -38,8 +38,17 @@ export const apart = (a: Cell, b: Cell): number => Math.abs(a.col - b.col) + Mat
 
 /** Da che lato di una casella sta un bordo scritto con quella casella. */
 export const sideOf = (edge: Edge): Facing => (edge.side === 'north' ? 0 : opposite(1))
-/** Il numero di un bordo: mette in fila i bordi sempre nello stesso ordine. */
-export const edgeNumber = (edge: Edge): number => cellNumber(edge) * 2 + (edge.side === 'west' ? 1 : 0)
+/**
+ * Il numero di un bordo: mette in fila i bordi sempre nello stesso ordine. Ce n'è una colonna e una riga più delle caselle: il lato est
+ * dell'ultima colonna è il lato ovest di una casella che non esiste.
+ */
+export const edgeNumber = ({ col, row, floor, side }: Edge): number =>
+  ((floor * (ROWS + 1) + row - 1) * (COLUMNS + 1) + col - 1) * 2 + (side === 'west' ? 1 : 0)
+/** Le due caselle divise da un bordo: quella con cui è scritto, e quella a nord o a ovest. `NOWHERE` dove finisce la griglia. */
+export function cellsAcross(edge: Edge): readonly [here: number, there: number] {
+  const { col, row } = SIDES[sideOf(edge)], there = { col: edge.col + col, row: edge.row + row, floor: edge.floor }
+  return [onGrid(edge) ? cellNumber(edge) : NOWHERE, onGrid(there) ? cellNumber(there) : NOWHERE]
+}
 /** Il bordo che sta a un lato di una casella, scritto nell'unico modo che c'è: il lato nord o il lato ovest di una casella. */
 export function edgeOf(cell: number, side: Facing): Edge {
   const { col, row, floor } = cellFrom(cell)

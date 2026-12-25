@@ -5,6 +5,7 @@ import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
 import { holds } from './goods/move'
+import { closedWays, trialOf, withoutFront } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { fingerprint } from './saves/canonical'
@@ -77,6 +78,15 @@ function* peopleStand(state: State): Iterable<Problem> {
   }
 }
 
+/** Davanti a ogni arredo c'è spazio, e tutte le vie sono aperte: la posa non lascia fare altro (CO-47, CO-51). */
+function* waysOpen(state: State): Iterable<Problem> {
+  const trial = trialOf(buildPlan(structureOf(state), state.furniture)), lacking = withoutFront(trial), { furniture, entrance, dock } = closedWays(trial)
+  for (const { id, model } of lacking) yield { rule: 'CO-47', says: `${model} ${id} non ha spazio davanti` }
+  for (const { id, model } of furniture.filter((piece) => !lacking.includes(piece))) yield { rule: 'CO-51', says: `a ${model} ${id} non arriva chi deve` }
+  if (entrance) yield { rule: 'CO-51', says: 'dalla strada non si arriva a tutti gli ingressi' }
+  if (dock) yield { rule: 'CO-51', says: 'dallo scarico non si arriva al retro' }
+}
+
 /** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato (regole.md, 2). */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const { id, kind, wake, from, goal } of state.people) {
@@ -129,4 +139,4 @@ function* savesAgain(state: State): Iterable<Problem> {
   if (before !== after) yield { rule: 'PA-94', says: `l'impronta era ${before}, rileggendo è ${after}` }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, waysOpen, wakesRing, derivedAgain, idsUnique, savesAgain]
