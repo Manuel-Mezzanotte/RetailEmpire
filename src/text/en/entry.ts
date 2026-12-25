@@ -34,6 +34,54 @@ export const entry: typeof italian = {
       tooManyAttempts: ({ minutes }) => `Too many attempts. Try again in ${minutes} ${plural(minutes, 'minute', 'minutes')}.`,
     },
   },
+  menu: {
+    buttons: { newGame: 'New game' },
+  },
+  newGame: {
+    words: {
+      title: 'New game',
+      name: 'Store name',
+      symbol: 'Symbol',
+      main: 'Main',
+      second: 'Secondary',
+      avatar: 'Avatar',
+      female: 'Female',
+      male: 'Male',
+      forGood: 'You can’t change the name, symbol or avatar later.',
+      sign: 'Your store sign',
+      taken: ({ color }) => `${color}, already used in the other row`,
+      symbols: {
+        basket: 'Basket', cart: 'Cart', apple: 'Apple', carrot: 'Carrot', bread: 'Bread', bottle: 'Bottle',
+        leaf: 'Leaf', sun: 'Sun', star: 'Star', house: 'House', crown: 'Crown', check: 'Check mark',
+      },
+      colors: { 24: 'Green', 25: 'Orange', 26: 'Blue', 27: 'Raspberry', 28: 'Purple', 29: 'Dark green' },
+    },
+    buttons: {
+      toMenu: 'Menu',
+      create: 'Create game',
+    },
+    refusals: {
+      nameMalformed: 'Use 2 to 20 characters, with at least one letter or number.',
+      notOnSign: ({ signs }) => `The sign can’t show: ${signs}`,
+    },
+  },
+  loading: {
+    words: {
+      download: 'Downloading the models',
+      prepare: 'Getting the store ready',
+      noDownload: 'The models can’t be downloaded.',
+      noPrepare: 'The store can’t be opened.',
+      stopped: 'The store has stopped.',
+    },
+    buttons: { toMenu: 'Back to the menu' },
+  },
+  cannotPlay: {
+    words: {
+      touch: 'Play from a computer, with a mouse and keyboard.',
+      browser: 'This browser can’t show the store.',
+      another: 'Update it, or try another one.',
+    },
+  },
   notFound: {
     words: { nothingHere: 'This page doesn’t exist.' },
     buttons: { toGame: 'Go to the game' },
