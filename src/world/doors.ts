@@ -2,8 +2,8 @@
 // a un altro; quando nessuno la usa più, si chiude da sola. Calcolo puro.
 import type { Slot } from '../shared/basics'
 
-/** In quanto si chiude un'anta tutta aperta, in secondi. */
-const CLOSES = 0.5
+/** In quanto si chiude da sola un’anta tutta aperta, in secondi: senza fretta anche lei (decisione 65). */
+const CLOSES = 0.7
 
 interface Door { readonly slot: Slot; readonly part: number; much: number; wanted: number }
 
