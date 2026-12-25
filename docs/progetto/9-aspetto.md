@@ -196,7 +196,8 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 **AS-32 · Confezioni come quelle vere.** Ogni prodotto ha la forma della confezione che si trova davvero al supermercato: la farina è un pacco di carta, l'olio una bottiglia. L'etichetta sembra disegnata per lui. Sopra c'è una marca inventata da noi e, più piccolo, il nome corto del catalogo (`etichetta_it`, `etichetta_en`) nella lingua del giocatore. Cambiando lingua cambia il nome, non la marca. `fase 1 · dec. 63`
 
 - **Di ogni prodotto ce n'è uno solo:** non si sceglie fra più marche di riso. Nel tablet e sul cartellino resta quindi il nome del prodotto.
-- **Poche marche, ognuna per più prodotti**, come succede davvero: lo stesso pastificio fa spaghetti e penne. Nessuna è una marca vera, e nessuna la ricorda.
+- **Poche marche, ognuna per più prodotti**, come succede davvero: lo stesso pastificio fa spaghetti e penne. Somigliano a quelle vere nello stile, nei colori e nel tipo di nome. Nome e logo invece sono nostri, e non basta cambiare una lettera a una marca vera. *Perché: il gioco andrà online.*
+- **Prima di disegnarne una si guarda un prodotto vero**, online: forma, chiusura, materiale, dove stanno marca, disegno e nome.
 - **Ogni fase rifà le confezioni dei suoi prodotti.** Nella fase 1 sono venti, e Manuel le guarda prima che si vada avanti.
 
 **AS-33 · Come è fatta un'etichetta.** Ha i due colori del prodotto, la marca, un disegno che fa capire che cosa c'è dentro e il nome. Da lontano si riconoscono forma, colore e disegno; marca e nome si leggono da vicino. `fase 1 · guida 103 · dec. 63`
@@ -209,7 +210,11 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-146 · 💡 I freschi fanno gola.** Nelle loro vetrine la merce si vede tutta, anche dall'alto. La carne e, dalla fase 3, salumi e formaggi sono confezioni in file ordinate, con l'etichetta sopra e la pellicola che brilla un poco. Il pesce sta sul ghiaccio. Dalla fase 4 pane e dolci sono interi, in una luce calda. *Perché: il cliente si serve da solo, quindi la voglia gliela fa venire la vetrina.* `fase 2 · guida 20 e 21 · dec. 35`
 
-**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca. Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49). Un ripiano senza prodotto non ha cartellino. `fase 1 · guida 20 e 24`
+**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. `fase 1 · guida 20 e 24`
+
+- Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca.
+- Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49).
+- Un ripiano senza prodotto non ha cartellino.
 
 **AS-38 · 💡 Il collo.** È una scatola di cartone, in tre misure, con l'etichetta del prodotto su due lati. Gli ingombranti hanno la loro (AS-147). Da lontano si capisce che cosa è arrivato allo scarico. `fase 1 · guida 10 e 54`
 
@@ -434,7 +439,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-95 · 💡 Come si riconosce un ladro.** È vestito e cammina come un cliente (SQ-175), e nessun segno lo indica. Però esce senza busta (SQ-182). Ciò che ha preso lo nasconde: non si vede, e non compare nella sua scheda (decisione 64). Chi viene preso se ne va a mani vuote, con la faccia scontenta, e la merce ricompare sui ripiani (SQ-183). *Perché: guardare chi esce e accorgersene è il gioco.* `fase 3 · guida 79 · dec. 39 e 54`
 
-- ❓ Senza merce in vista somiglia a chi esce senza aver comprato niente. Come lo si distingue si decide con Manuel prima della fase 3.
+- **Si distingue da chi esce senza aver comprato niente** perché ha preso dal ripiano, salta la cassa ed è tranquillo. L'altro ha la faccia scontenta (AS-90), e la sua scheda dice perché se ne va.
 
 ---
 

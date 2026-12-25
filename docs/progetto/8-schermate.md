@@ -1034,7 +1034,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 **SC-169 · La finestra minima.** Servono 1152 × 620 punti di spazio dentro il browser. Sotto, la partita si mette in pausa e compare l'avviso (SC-26); allargando si ritrova tutto com'era, riquadro aperto compreso. `fase 1 · guida 6`
 
-**SC-170 · 💡 Che cosa cambia.** Fra una misura e l'altra tutto cresce poco alla volta. `fase 1 · guida 6`
+**SC-170 · 💡 Che cosa cambia.** Fra una misura e l'altra tutto cresce poco alla volta. Oltre 1920 × 1080 si ferma lì. *Perché: su uno schermo più grande si vede più negozio, non pulsanti più grossi.* `fase 1 · guida 6`
 
 | | 1152 × 620 | 1280 × 720 | 1920 × 1080 |
 |---|---|---|---|
