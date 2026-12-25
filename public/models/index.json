@@ -1,0 +1,7 @@
+{
+  "blender": "5.3.1",
+  "files": {
+    "furniture/001": {"hash": "62d8d379", "bytes": 50056, "triangles": [1140, 132], "zones": ["structure", "shelves", "edges", "back", "foot"], "points": ["board_1_1", "board_1_2", "board_1_3", "board_1_4", "price_1", "take_1", "staff_1"]}
+  },
+  "products": {}
+}
