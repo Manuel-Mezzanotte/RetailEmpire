@@ -854,7 +854,7 @@ export type WorldEvent =
 - **Dopo un `place` il mondo aspetta `answer`:** fino ad allora un altro clic non conta. Così un doppio clic compra una volta sola (CO-42).
 - **Dopo un sì il mondo tiene ciò che mostrava** finché non arriva il cambiamento vero, anche se la mano è già vuota. *Perché:* passa circa un decimo di secondo, e si rivedrebbe per un attimo com'era prima.
 - **I tasti li ascolta la pagina** (`src/ui/keys.ts`), il mouse sul negozio il mondo. *Perché:* solo la pagina sa se si sta scrivendo in una casella (SC-166).
-- **`flyTo` porta la cosa cercata in mezzo alla parte libera** dello schermo, che il mondo conosce da `covered`. *Perché:* al centro dello schermo finirebbe sotto la scheda.
+- **`flyTo` porta la cosa cercata in mezzo alla parte libera** dello schermo, che il mondo conosce da `covered`. *Perché:* al centro dello schermo finirebbe sotto la scheda. Da solo `covered` non sposta la vista: la fa scivolare solo se la scheda copre ciò che è scelto (AS-59).
 - **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti (AS-54): `view` non serve.
 - **`over` e `held` arrivano al massimo una volta per fotogramma.** La pagina scrive posto e parole direttamente nel riquadro, senza passare da React.
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.

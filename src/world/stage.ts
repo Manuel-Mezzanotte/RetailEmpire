@@ -19,7 +19,7 @@ import type { EdgeSeen } from './picking'
 import { judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
-import { aboutOf, sameThing, tintOf, whereIs } from './things'
+import { aboutOf, boxOf, sameThing, tintOf, whereIs } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
 export type Look = Parameters<World['view']>[0]
@@ -123,7 +123,7 @@ class Stage implements World, Gestures {
     this.told.asked = false
     this.camera.setLot(landOf(all.structure.lots))
     if (camera) this.camera.place(camera)
-    else if (first) this.camera.place({ ...this.wholeShop(scene, 0), turn: 0, floor: 0 })
+    else if (first) this.camera.fly(this.wholeShop(scene, 0), true, 0)
     await this.painter.open(scene, (doing, done) => this.tell({ is: 'loading', doing, done }))
     this.dirty = true
     if (!first || this.closed) return
@@ -162,14 +162,21 @@ class Stage implements World, Gestures {
   }
   steer(s: Parameters<World['steer']>[0]): void { this.camera.steer(s) }
   covered(by: Parameters<World['covered']>[0]): void {
+    const before = this.camera.free.width
     this.camera.covered(by)
+    // si è aperta una scheda: ciò che si è scelto non le deve restare sotto
+    if (this.camera.free.width < before) this.reveal()
     this.dirty = true
+  }
+  private reveal(): void {
+    const { scene } = this, box = scene?.selected && boxOf(scene.play, scene.selected)
+    if (box) this.camera.reveal(box.area, box.top, this.now.calm)
   }
 
   flyTo(where: Thing | 'all' | 'owner'): void {
     const { scene } = this
     if (!scene) return
-    if (where === 'all') { this.camera.flyTo(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
+    if (where === 'all') { this.camera.fly(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
     const at = whereIs(scene.play, where === 'owner' ? { owner: true } : where)
     if (at) this.camera.flyTo({ ...at, distance: Math.min(this.camera.saved().distance, FLY_DISTANCE) }, this.now.calm)
   }
@@ -188,6 +195,8 @@ class Stage implements World, Gestures {
   turn(): void { if (this.hand.turn()) this.dirty = this.pointerMoved = true }
   select(thing: Thing | null): void {
     if (this.scene) this.scene.selected = thing
+    // con la scheda già aperta si passa da una cosa all'altra: vale anche per la nuova
+    this.reveal()
     this.dirty = true
   }
   preview(what: Preview | null): void {
@@ -411,12 +420,11 @@ class Stage implements World, Gestures {
 
   // ------------------------------------------------------------ di suo
   private say(at: { readonly clientX: number; readonly clientY: number }, event: Spoken): void { this.tell({ x: at.clientX, y: at.clientY, ...event }) }
-  private wholeShop(scene: Scene, turn: number): { x: number; z: number; distance: number } {
+  private wholeShop(scene: Scene, turn: number): ReturnType<Camera['framing']> {
     const { rooms, lots } = scene.play.shop.structure, cells: Cell[] = []
     rooms[0]?.forEach((room, number) => { if (room) cells.push({ col: (number % COLUMNS) + 1, row: Math.floor(number / COLUMNS) + 1, floor: 0 }) })
     const area = areaOf(cells) ?? landOf(lots)
-    const shot = this.camera.framing({ minX: area.minX - 1, maxX: area.maxX + 1, minZ: area.minZ - 1, maxZ: area.maxZ + 2 }, turn, 2)
-    return { ...shot, distance: Math.max(shot.distance, NORMAL_DISTANCE * 0.6) }
+    return this.camera.framing({ minX: area.minX - 1, maxX: area.maxX + 1, minZ: area.minZ - 1, maxZ: area.maxZ + 2 }, turn, 2, NORMAL_DISTANCE * 0.6)
   }
   private resize(): void {
     const { clientWidth, clientHeight } = this.canvas

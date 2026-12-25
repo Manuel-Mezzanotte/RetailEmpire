@@ -5,6 +5,7 @@ from mathutils import Matrix, Vector
 
 from people import clips
 from people.body import body
+from people.carried import CARRIED
 from people.piece import ZONES, bake
 from people.skeleton import BONES, NAMES, REST, SIDES, palm
 from people.wardrobe import PIECES
@@ -64,9 +65,9 @@ def record(rig, name, seconds, pose_at):
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     rig.animation_data.action = act
-    bones, n = rig.data.bones, round(seconds * FPS)
+    bones, n, poses = rig.data.bones, round(seconds * FPS), []
     for f in range(n + 1):
-        pose = pose_at(f / n)
+        pose, posed = pose_at(f / n), {}
         for b in NAMES:
             rest, parent, pb = bones[b].matrix_local, BONES[b][0], rig.pose.bones[b]
             if parent:
@@ -75,12 +76,17 @@ def record(rig, name, seconds, pose_at):
             else:
                 basis = bones[b].convert_local_to_pose(pose[b] @ rest, rest, invert=True)
             loc, rot, _ = basis.decompose()
-            pb.rotation_mode = 'QUATERNION'
-            if f and rot.dot(pb.rotation_quaternion) < 0:
+            if f and rot.dot(poses[-1][b][1]) < 0:
                 rot.negate()
-            pb.location, pb.rotation_quaternion = loc, rot
+            posed[b] = loc, rot
+        poses.append(posed)
+    for b in NAMES:                                                 # quasi tutte le ossa girano soltanto: il posto si scrive solo a chi si sposta
+        pb, moves = rig.pose.bones[b], b in ('hips', 'prop') or max(q[b][0].length for q in poses) > 1e-4
+        pb.rotation_mode = 'QUATERNION'
+        for f, posed in enumerate(poses):
+            pb.location, pb.rotation_quaternion = posed[b]
             pb.keyframe_insert('rotation_quaternion', frame=f, group=b)
-            if b in ('hips', 'prop'):
+            if moves:
                 pb.keyframe_insert('location', frame=f, group=b)
 
 
@@ -89,12 +95,15 @@ def people(phase):
     rig, sums, pose = skeleton(), [0, 0], open_pose()
     points = []
     for lod, tag in enumerate(('near', 'far')):
-        made = [make(lod) for make in (body, *PIECES)]
-        for piece in made:
-            bake(piece, [q for q in made if q is not piece], pose)
+        made, held = [make(lod) for make in (body, *PIECES)], [make(lod) for make in CARRIED]
+        for piece in made + held:                                   # ciò che si porta pende dritto per conto suo: né fa ombra né ne prende
+            if piece in held:
+                bake(piece, [], {b: Matrix.Identity(4) for b in NAMES})
+            else:
+                bake(piece, [q for q in made if q is not piece], pose)
             to_blender(piece, rig, f'{piece.name}_{tag}')
             points.append(f'{piece.name}_{tag}')
-            sums[lod] += piece.triangles()
+            sums[lod] += piece.triangles() if piece in made else 0
             print(f'·   {piece.name}_{tag}: {piece.triangles()} triangoli')
     rig.animation_data_create()
     for name, info in clips.MOTIONS.items():

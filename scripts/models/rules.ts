@@ -1,5 +1,5 @@
-// Le regole M1-M24 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre
-// nessun file e non si stampa niente. M13 è in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
+// Le regole M1-M26 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun
+// file e non si stampa niente. M25 è in gestures.ts; M13 in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
@@ -105,7 +105,32 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
   }
   const open = backs(whole ?? far)
   want(open < 0.1, 'M21', `dietro è aperto: ${Math.round(open * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
-  return found
+  return [...found, ...checkColours(model, near, far)]
+}
+
+/** Una tinta che si nota: i colori dell'azienda, o un colore vivo. Grigi, bianchi e vetro no. */
+function strong(start: string): boolean {
+  if (!start.startsWith('#')) return ['main', 'second', 'band', 'trim'].includes(start)
+  const rgb = [1, 3, 5].map((k) => parseInt(start.slice(k, k + 2), 16) / 255)
+  return Math.max(...rgb) - Math.min(...rgb) >= 0.2
+}
+/** Quanto si vede ogni zona dalla telecamera del gioco, in media fra otto direzioni. Non conta ciò che copre, ma vale lo stesso da vicino e da lontano. */
+function shown(model: Model, shape: Shape): number[] {
+  const out = model.zones.map(() => 0), down = (48 * Math.PI) / 180
+  const cameras = Array.from({ length: 8 }, (_, i): Vec3 => [Math.sin(down) * Math.sin((i * Math.PI) / 4 + 0.13), Math.cos(down), Math.sin(down) * Math.cos((i * Math.PI) / 4 + 0.13)])
+  for (let t = 0; t < shape.index.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => corner(shape, shape.index[t + k])), side = cross(minus(b, a), minus(c, a))
+    out[Math.round(shape.data[shape.index[t] * 4])] += cameras.reduce((sum, camera) => sum + Math.max(0, dot(side, camera)), 0) / 16
+  }
+  return out
+}
+/** M26: una tinta forte che da vicino copre almeno l'1% di ciò che si vede, da lontano ne tiene almeno tre decimi. Se no il cambio di forma si nota. */
+export function checkColours(model: Model, near: Shape, far: Shape): Problem[] {
+  const close = shown(model, near), distant = shown(model, far), whole = close.reduce((sum, x) => sum + x, 0)
+  return model.zones.flatMap((zone, i) => {
+    if (!strong(zone.start) || close[i] < whole * 0.01 || distant[i] >= close[i] * 0.3) return []
+    return [{ rule: 'M26', text: `da lontano la zona ${zone.name} quasi sparisce: se ne vede il ${Math.round((distant[i] / close[i]) * 100)}% di quanta se ne vede da vicino` }]
+  })
 }
 
 /** M22: le facce di una forma che stanno una sull'altra sullo stesso piano, entro un millimetro, raccolte per zone. */

@@ -2,4 +2,6 @@
 import type { entry as texts } from '@/text'
 import type { Examples } from '../check'
 
-export const entry: Examples<typeof texts.it> = {}
+export const entry: Examples<typeof texts.it> = {
+  account: { refusals: { tooManyAttempts: [{ minutes: 1 }, { minutes: 15 }] } },
+}
