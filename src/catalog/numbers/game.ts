@@ -1,0 +1,14 @@
+// I numeri del capitolo 1, «La partita».
+import { lot, type Cents, type Place } from '../../shared/basics'
+import { hours, minutes } from './time'
+
+export const START_BALANCE: Cents = 150_000                             // PA-27: 1.500 €
+export const START_TIME = hours(7)                                      // PA-28: le 07:00 del giorno 1
+export const START_PLACE: Place = { ...lot(11, 11), facing: 0 }         // PA-28: appena dentro l'ingresso, verso nord
+/** Quanto ci mette il proprietario a fare una casella. */
+export const WALK_CELL = minutes(1 / 2.5)                               // PA-37: 2,5 caselle al minuto
+/** Il giorno 1 è lunedì, e lunedì è il primo della settimana. */
+export const WEEK_DAYS = 7                                              // PA-49
+export const SEASON_DAYS = 14                                           // PA-51
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const   // PA-51: la prima comincia il giorno 1
+export const YEAR_DAYS = SEASON_DAYS * SEASONS.length                   // PA-51: 56

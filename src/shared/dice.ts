@@ -1,8 +1,21 @@
 // La sorte (docs/tecnica/regole.md, 4). Sta qui e non nelle regole perché la usa anche dress.ts (modelli.md, 8.3).
 // Non c'è un generatore che va avanti: ogni tiro dipende solo da ciò che lo chiede. Solo operazioni fra interi a 32 bit, uguali in ogni browser.
 
-/** Un flusso: ogni uso della sorte ha il suo numero, che non cambia e non si riusa. L'elenco è la tabella di regole.md, 4. */
-export type Stream = number
+/**
+ * I flussi: ogni uso della sorte ha il suo numero, che non cambia e non si riusa. Tutti i numeri sono nella tabella di regole.md, 4;
+ * qui ci sono solo quelli che si usano già. Chi ne usa uno nuovo lo aggiunge, con il numero della tabella, e non lo scrive mai a mano:
+ * lo stesso numero scritto in due posti cambierebbe la sorte senza nessun errore.
+ */
+export const STREAM = {
+  minute: 11,         // a che minuto vorrebbe venire (CL-16)
+  firstHalfHour: 15,  // in che minuto della prima mezz'ora, se era chiuso (CL-17)
+  items: 20,          // quanti articoli ha la lista (CL-40)
+  needed: 24,         // di ogni prodotto che i clienti chiedono: oggi gli serve? (CL-144)
+  listOrder: 25,      // di ogni prodotto che gli serve: in che ordine entra nella lista (CL-43)
+  fromShelves: 26,    // di ogni posto della lista: si sceglie fra gli esposti o fra tutti (CL-40)
+  maxPrice: 29,       // di ogni articolo: il prezzo massimo (SO-06)
+} as const
+export type Stream = (typeof STREAM)[keyof typeof STREAM]
 
 function mix(h: number, k: number): number {
   k = Math.imul(k, 0xcc9e2d51); k = (k << 15) | (k >>> 17); k = Math.imul(k, 0x1b873593)

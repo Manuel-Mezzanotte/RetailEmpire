@@ -165,7 +165,7 @@ export function textId(id: string): number {
 
 *Perché così.* Con un generatore normale, un cliente in più cambia tutti i tiri dopo il suo. Qui il gruppo 7311 il giorno 12 vuole sempre le stesse cose, qualunque cosa succeda nel negozio. È ciò che chiede CL-14, e in più **una regola nuova non sposta i tiri di quelle vecchie**.
 
-Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Questi sono i tiri che chiedono i capitoli:
+Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codice ha un nome, in `STREAM`, accanto a `roll`: `roll(seed, STREAM.maxPrice, …)`. Lì ci sono solo i flussi che si usano già; chi ne usa uno nuovo lo aggiunge, con il numero di questa tabella. *Perché un nome:* un numero scritto a mano in due posti cambia la sorte senza nessun errore. Questi sono i tiri che chiedono i capitoli:
 
 | Che cosa si tira | Flussi | Dipende da | Regole |
 |---|---|---|---|
@@ -406,7 +406,7 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 *Perché due:* con una sola, nella fase 2 i clienti chiederebbero anche famiglie mai viste in negozio, e uscirebbero quasi tutti delusi.
 
-**Nella fase 1 i gruppi non ci sono** (CL-12), e `groups` resta vuoto. Ogni giorno vorrebbero venire 130 persone per il numero del giorno di CL-15: da lunedì a domenica 104, 117, 111, 130, 150, 156 e 143. Si numerano da 0 ogni giorno, e quel numero fa le veci del gruppo in tutti i tiri. Il minuto viene dalla riga «Tutti» di CL-16, il sabato e la domenica dalla loro. Il passo è il 100%, l'aspetto uno dei cinque di AS-81.
+**Nella fase 1 i gruppi non ci sono** (CL-12), e `groups` resta vuoto. Ogni giorno vorrebbero venire 130 persone per il numero del giorno di CL-15: da lunedì a domenica 104, 117, 111, 130, 150, 156 e 143. Si numerano da 0 ogni giorno, e quel numero fa le veci del gruppo in tutti i tiri. Il minuto viene dalla riga «Tutti» di CL-16, il sabato e la domenica dalla loro. Il passo è il 100%. L'aspetto è uno dei cinque di AS-81, **a turno**: il cliente numero `n` del giorno ha il completo che è il resto di `n` diviso 5, da 0 a 4. *Perché non a sorte:* lo è già il minuto in cui arriva, e in negozio si vedono mescolati lo stesso. Il flusso 2 comincia nella fase 2.
 
 - **La lista** è sempre quella dei primi giorni (CL-40), anche dopo il settimo, con un pezzo per articolo. CL-46 comincia nella fase 2.
 - **Quanto accettano di pagare** lo dice la riga «Normale» di SO-07.

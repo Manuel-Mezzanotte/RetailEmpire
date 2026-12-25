@@ -109,6 +109,14 @@ test('il controllo ferma ogni confine violato', () => {
     ['src/app/page.tsx', `import { fake } from '@/stand-in/server'`, /porta app dentro stand-in/],
     ['src/app/page.tsx', `import { stage } from './dev/ready/stage'`, /porta app dentro dev/],
     ['src/runtime/client.ts', `import { firstDay } from '@/ready'`, /porta runtime dentro ready/],
+    // il processo delle regole si accende dalla sua porta: solo le pagine di sviluppo ne fanno uno loro
+    ['src/ui/tablet.tsx', `import { start } from '@/runtime/worker'`, /non passa dalla porta di runtime \(client\)/],
+    ['src/stand-in/world/index.ts', `import { start } from '@/runtime/worker'`, /non passa dalla porta di runtime \(client\)/],
+    ['src/app/dev/ready/worker.ts', `import { loop } from '@/runtime/loop'`, /non passa dalla porta di runtime \(client, worker\)/],
+    // dei modelli si importa solo l'elenco, e solo dal negozio 3D
+    ['src/world/models.ts', `import shelf from '../../public/models/furniture/001.glb'`, /non passa dalla porta di public/],
+    ['src/ui/tablet.tsx', `import models from '../../public/models/index.json'`, /porta ui dentro public/],
+    ['src/pages/api/models/[[...path]].ts', `import { getDatabase } from '@/server'`, /non passa dalla porta di server \(models\)/],
     // fuori dall'albero
     ['src/helpers/list.ts', `export const a = 1`, /la cartella «helpers» non è nella tabella/],
     ['src/loose.ts', `export const a = 1`, /la cartella «loose» non è nella tabella/],
@@ -134,7 +142,10 @@ test('il controllo ferma ogni confine violato', () => {
     ['src/app/page.tsx', `import { connection } from 'next/server'\nimport './globals.css'\nimport { Menu } from '@/ui'\nimport { healthResponse } from '@/server'`],
     ['src/proxy.ts', `import { createNonce } from '@/server/security-headers'`],
     ['src/app/dev/ready/[name]/page.dev.tsx', `import { open } from '@/runtime/client'\nimport { createWorld } from '@/stand-in/world'\nimport { firstDay } from '@/ready'\nimport { apply } from '@/rules'`],
+    ['src/app/dev/ready/worker.ts', `import { start } from '@/runtime/worker'\nimport { firstDay } from '@/ready'`],
     ['src/stand-in/world/index.ts', `import { createWorld } from '@/world'`],
+    ['src/world/models.ts', `import models from '../../public/models/index.json'`],
+    ['src/pages/api/models/[[...path]].ts', `import type { NextApiRequest } from 'next'\nimport { findModel } from '@/server/models'`],
     ['scripts/rules/play.ts', `import { createInterface } from 'node:readline'\nimport { createGame } from '@/rules'\nimport { firstDay } from '../../src/ready'\nimport { fakeShop } from '@/stand-in/rules'`],
     ['next.config.ts', `import { headerRules } from './src/server/security-headers'`],
   ]
