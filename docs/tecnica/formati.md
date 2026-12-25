@@ -373,11 +373,14 @@ export interface PageRequest {
   readonly page: string
   readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, o il bordo per un pezzo di muro
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
+  readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
 }
 export interface PageBase { readonly page: string; readonly at: Time }
 /** Per ogni pulsante il motivo per cui è spento, o `null` se si può. */
 export type Can<Button extends string> = Readonly<Record<Button, Reason | null>>
+/** Dei pezzi di un prodotto. Come in tutte le pagine, `product` può essere anche un materiale del negozio: le buste di carta (decisione 66). */
+export interface Goods { readonly product: CatalogId; readonly units: number }
 ```
 
 Ogni pagina è un file in `src/shared/pages/`. **I tipi di un giro si scrivono tutti alla sua apertura** ([COME-SI-LAVORA.md](../COME-SI-LAVORA.md)), dai capitoli 8 e 5: *perché* le due officine che li usano partono insieme. Poi le Regole riempiono la pagina, in `src/rules/pages/`, e Sito e tablet la mostra. Un esempio, la scheda di SC-60:
@@ -415,14 +418,32 @@ export interface ShelfCard {
 | `skipped` | Il riepilogo dopo un salto (SC-137, PA-83) |
 
 - **`bar` ha `minute`,** l'inizio del minuto che si legge nell'orologio. *Perché:* una pagina in cui cambia solo `at` non si rimanda; così la barra torna una volta al minuto di gioco, e non quattro volte al secondo.
-- **`bar`, dal giro 2, porta anche gli avvisi:** quanti sono da leggere, il segno più grave, e quelli nuovi da mostrare per 5 secondi (SC-129).
+- **`bar.bell` è la campana:** quanti avvisi sono da leggere (`unread`), il livello del più grave ancora da sistemare (`worst`), letto o no, e `fresh`, quelli `urgent` e `warning` nati, o tornati da leggere, negli ultimi 5 minuti di gioco. La pagina mostra ognuno una volta sola, per 5 secondi veri (SC-129): lo riconosce da `id` e `level`. *Perché 5 minuti:* chi riapre la partita non rivede passare gli avvisi di prima.
 - **Per una cosa che ha un id si chiede sempre `furniture`.** La risposta dice in `page` quale scheda è: `parcel` finché è pagata ma non pronta, cioè sagoma in viaggio o pacco; poi `furniture` o, dal giro 3, `checkout`. Cambia da sola, per esempio quando il pacco è montato. Se la cosa non c'è più arriva `null`, e la scheda si chiude (SC-37).
 - **Senza `of`, `build` è l'elenco:** `items`, con prezzo e `can.buy`. Con `of` = una voce del catalogo arriva solo `quote`, il suo preventivo, e `items` è vuoto. Serve alla pagina dell'arredo (SC-75).
 - **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo uno e dopo due (con Maiusc), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` e `afterTwo` sono `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
 - **La scheda di un muro** (SC-59) ha il pezzo, quanto è largo, le stanze ai due lati, quanto torna togliendolo e `can` per «Cambia pezzo», «Sposta» e «Demolisci». Nella fase 1 si possono solo sui muri esterni: gli altri si dipingono e basta. «Tutta la stanza», in «Dipingi», c'è già (CO-115).
-- **La scheda `owner`** dice che cosa fa e che cosa ha in mano (SC-59). «Fermati» è acceso finché ha un incarico, quindi anche mentre serve senza clienti; «Rimetti a posto» se ha in mano della merce (ME-65).
+- **La scheda `owner`** dice che cosa fa e che cosa ha in mano (SC-59). «Fermati» c'è finché ha un incarico, quindi anche mentre serve senza clienti; «Rimetti a posto» se ha in mano della merce (ME-65). Se no sono `impossible`.
 - **La scheda `customer`**, nella fase 1, dice solo il suo inventario (SC-65, SC-59): di ogni prodotto quanti pezzi ha preso e quanto costano, e la spesa fin lì. È una pagina e non un pezzo del messaggio alla vista: *perché* serve solo a chi ha cliccato, e dalla fase 3 per un ladro deve dire che non ha preso niente (AS-95). Lo decidono le regole, così la pagina non lo sa.
 - **Le altre schede** arrivano con la loro fase, una per riga di SC-59.
+
+**Le pagine della merce e del lavoro** arrivano nel giro 2. Che cosa vuol dire ogni campo è scritto accanto al suo tipo; qui, come si chiedono e perché sono fatte così.
+
+| Pagina | Si chiede con | Da sapere |
+|---|---|---|
+| `order` | – | L'elenco intero, reparto dopo reparto: reparti e ricerca li fa la pagina. Il costo è del collo intero. Non ha `can`: «+1 collo» non si spegne mai, e se è troppo lo dice il carrello |
+| `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32) |
+| `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
+| `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
+| `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. «Rifornisci tutti» manda `restockProduct` |
+| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. Ciò che non va ha il suo motivo, in fondo (SC-61) |
+| `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
+| `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
+| `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude |
+
+- **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
+- **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste: `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (decisione 66).
+- **`SpaceLeft` conta la merce in viaggio come già arrivata** (ME-33), nel magazzino e nella scheda dello scarico. *Perché:* è il posto su cui si può contare davvero.
 
 **La prima riga di una scheda** (SC-56) è `says`: un codice con i suoi dati, come un motivo. È una sola, e comincia dal problema. I codici sono in `src/shared/pages/saying.ts`; la frase la dà `sayCard(says, language)`, da `src/text`. Ogni giro aggiunge quelli delle sue schede.
 
@@ -434,6 +455,14 @@ export interface ShelfCard {
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
 | `nothing.missing` | – | «Non manca niente.» |
 | `modules.room`, `modules.full` | – | Arredo da deposito: «Qui c’è ancora posto.», «Qui è tutto pieno.» 💡 |
+| `owner.idle`, `owner.going` | – | «Non stai facendo niente.», «Stai andando dove hai cliccato.» 💡 |
+| `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |
+| `owner.restock`, `owner.takeBack`, `owner.putBack`, `owner.store` | `product`: quello di questo viaggio | «Stai rifornendo: Burro.», «Stai riportando indietro: Burro.», «Stai rimettendo a posto: Burro.», «Stai portando in magazzino: Burro.» 💡 |
+| `dock.holding` | `crates`: quelli rimasti sul camion | Lo scarico, il primo che vale: «2 colli sono rimasti sul camion: fai posto e scendono da soli.» |
+| `dock.full` | – | «Lo scarico è pieno.» 💡 |
+| `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |
+| `dock.empty` | – | «Qui non c’è niente.» 💡 |
+| `truck.brings`, `truck.holding` | `crates` | «Porta 3 colli.», «2 colli sono rimasti a bordo: non c’è posto.» 💡 |
 
 `left` è a minuti interi, per eccesso: un minuto cominciato conta intero. *Perché:* come `minute`, la scheda torna una volta al minuto.
 
@@ -446,7 +475,7 @@ export interface ShelfCard {
 export interface Notice {
   readonly id: Id
   readonly code: NoticeCode                       // uno di quelli qui sotto: 'product.missing'
-  readonly level: 'urgent' | 'warning' | 'info'   // !!, !, i
+  readonly level: NoticeLevel                     // 'urgent' | 'warning' | 'info': !!, !, i
   readonly about: Id | CatalogId | null           // la cosa: codice + cosa = un avviso solo (SC-125)
   readonly data: Readonly<Record<string, number | string | Named>>
   readonly since: Time; readonly until: Time | null   // null: il problema c'è ancora
@@ -467,6 +496,8 @@ export interface Notice {
 | `day.closed` | `info` | `day`, `profit` |
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
+
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
