@@ -58,7 +58,7 @@ const docker = (what: string, ...args: string[]) => quietly(what, 'docker', args
 
 /** Tutte le pagine di sviluppo che ci sono, e sempre la prima partita pronta. */
 function devPages(): string[] {
-  const written = globSync('src/app/dev/**/page.dev.tsx', { cwd: ROOT }).map((file) => `/${path.dirname(path.relative('src/app', file))}`)
+  const written = globSync('src/app/dev/**/page.*', { cwd: ROOT }).map((file) => `/${path.dirname(path.relative('src/app', file))}`)
   return [...new Set(['/dev/ready/first-day', ...written.map((page) => page.replace(/\[[^\]]+\]+/g, 'first-day'))])]
 }
 
