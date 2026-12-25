@@ -1,7 +1,7 @@
 // Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts. Ha le stesse funzioni della
 // porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa cambia poco quando arrivano.
 import { DAY, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getProduct, hours, minutes, nameOf } from '../../catalog'
-import { cellCenter, lot } from '../../shared/basics'
+import { cellCenter, cellNumber, lot } from '../../shared/basics'
 import type { CatalogId, Cell, Cents, Id, Place, Slot, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { Command } from '../../shared/commands'
@@ -77,7 +77,7 @@ export class FakeShop {
 
   private readonly structure = structureLook()
   private readonly roads: Roads
-  private path: readonly Cell[] = []
+  private path = new Uint16Array()
   private truckAt: Moment | null = null
   private nextId: Id = 1
   private nextTurn = 1
@@ -207,18 +207,19 @@ export class FakeShop {
   /** Una casella alla volta fino a `to`. A ogni casella `stop` può dire di fermarsi. Rende `true` se è arrivato. */
   *walk(who: Slot, to: Cell, pace: Time, stop?: () => boolean): Script<boolean> {
     const person = this.person(who), path = this.roads.path(person.cell, to, person.look.kind === 'customer') ?? []
+    const numbers = Uint16Array.from(path, cellNumber)
     for (const [i, cell] of path.entries()) {
       if (stop?.()) break
       // la strada che resta, dalla casella dopo: si dice quando cambia, e quelle passate le toglie chi disegna (formati.md, 4)
-      if (who === OWNER) this.path = path.slice(i + 1)
+      if (who === OWNER) this.path = numbers.slice(i + 1)
       if (who === OWNER && i === 0) this.tell({ is: 'path', cells: this.path })
       this.show(who, ACTION.walk, pace, cellCenter(cell))
       person.cell = cell
       yield pace
     }
     if (who === OWNER && path.length) {
-      this.path = []
-      this.tell({ is: 'path', cells: [] })
+      this.path = new Uint16Array()
+      this.tell({ is: 'path', cells: this.path })
     }
     return same(person.cell, to)
   }

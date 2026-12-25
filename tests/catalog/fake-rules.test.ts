@@ -189,7 +189,7 @@ test('formati.md, 4: un messaggio non passa mai i 4 kB, e in media ne pesa meno 
 })
 
 test('formati.md, 4: la strada del proprietario è ciò che resta, e si dice solo quando cambia', () => {
-  const shop = new FakeShop(GAME), paths: Cell[][] = []
+  const shop = new FakeShop(GAME), paths: number[][] = []
   shop.apply({ do: 'owner.go', to: lot(11, 13) })
   let steps = 0
   run(shop, 9, ({ changes }, segments) => {
@@ -199,7 +199,7 @@ test('formati.md, 4: la strada del proprietario è ciò che resta, e si dice sol
   assert.equal(paths.length, 2)
   // la prima casella è quella in cui sta entrando, e non c'è; l'ultima è la meta
   assert.equal(paths[0].length, steps - 1)
-  assert.deepEqual(paths[0].at(-1), lot(11, 13))
+  assert.deepEqual(paths[0].at(-1), cellNumber(lot(11, 13)))
   assert.deepEqual(paths[1], [])
 })
 

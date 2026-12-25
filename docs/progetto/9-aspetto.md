@@ -205,7 +205,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-146 · 💡 I freschi fanno gola.** Nelle loro vetrine la merce si vede tutta, anche dall'alto. La carne e, dalla fase 3, salumi e formaggi sono confezioni in file ordinate, con l'etichetta sopra e la pellicola che brilla un poco. Il pesce sta sul ghiaccio. Dalla fase 4 pane e dolci sono interi, in una luce calda. *Perché: il cliente si serve da solo, quindi la voglia gliela fa venire la vetrina.* `fase 2 · guida 20 e 21 · dec. 35`
 
-**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca (ME-49). Un ripiano senza prodotto non ha cartellino. `fase 1 · guida 20 e 24`
+**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca. Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49). Un ripiano senza prodotto non ha cartellino. `fase 1 · guida 20 e 24`
 
 **AS-38 · 💡 Il collo.** È una scatola di cartone, in tre misure, con l'etichetta del prodotto su due lati. Gli ingombranti hanno la loro (AS-147). Da lontano si capisce che cosa è arrivato allo scarico. `fase 1 · guida 10 e 54`
 

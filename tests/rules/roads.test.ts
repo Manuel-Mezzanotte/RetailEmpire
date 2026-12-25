@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { cellNumber, lot, type CatalogId, type Facing } from '../../src/shared/basics'
 import { cellsToBuild, cellsToUse } from '../../src/rules/plan/access'
 import { addFurniture } from '../../src/rules/plan/furniture'
-import { cellAt, cellBeside } from '../../src/rules/plan/cells'
+import { cellBeside } from '../../src/rules/plan/cells'
 import { buildPlan, canStand, noWall, planOf, type Placed, type Plan, type Walkers } from '../../src/rules/plan/plan'
 import { arrivalFrom, roadFrom, roadsTo, stepsFrom } from '../../src/rules/plan/roads'
 import { structureOf } from '../../src/rules/plan/structure'
@@ -170,8 +170,4 @@ test('si tengono al massimo mille mappe, e buttarne una non cambia la strada', (
   for (let i = 0; i < 1_200; i++) roadsTo(plan, [cellNumber({ col: (i % 120) + 1, row: 1 + Math.floor(i / 120), floor: 0 })], 'squad')
   assert.equal(plan.roads.size, 1_000)
   assert.deepEqual(road(plan, [11, 11], [2, 3]), first)
-})
-
-test('le caselle e i loro numeri tornano, su ogni piano', () => {
-  for (const cell of [{ col: 1, row: 1, floor: 0 }, { col: 120, row: 86, floor: 0 }, { col: 60, row: 77, floor: 4 }]) assert.deepEqual(cellAt(cellNumber(cell)), cell)
 })

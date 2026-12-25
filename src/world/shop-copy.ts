@@ -1,6 +1,6 @@
 // La copia del negozio che tiene la vista: nasce dallo stato completo e segue i cambiamenti (docs/tecnica/formati.md, 4 e 5).
 // Calcolo puro. Ciò che arriva non si modifica mai: qui dentro si cambia solo la nostra copia.
-import type { CatalogId, Cell, Cents, Slot, Tint } from '../shared/basics'
+import type { CatalogId, Cents, Slot, Tint } from '../shared/basics'
 import type { Change, DockCrate, FurnitureLook, Holding, PersonLook, StructureLook } from '../shared/frame'
 import type { Snapshot } from '../shared/snapshot'
 
@@ -23,8 +23,8 @@ export class ShopCopy {
   readonly prices = new Map<CatalogId, Cents>()
   dock: readonly (DockCrate | null)[]
   readonly people = new Map<Slot, ShownPerson>()
-  /** La strada del proprietario; vuota se è fermo (AS-88). */
-  path: readonly Cell[]
+  /** La strada del proprietario, con i numeri delle caselle; vuota se è fermo (AS-88). */
+  path: Uint16Array
 
   constructor(all: Snapshot) {
     this.name = all.shop.name

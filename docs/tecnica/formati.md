@@ -46,6 +46,8 @@ export type Tint = number
 
 /** Il numero di una casella, da 0: è anche il suo posto negli elenchi con una voce per casella (regole.md, 7). */
 export declare function cellNumber(cell: Cell): number                                       // (60, 77) al piano terra è 9179
+/** La casella dal suo numero: il contrario. */
+export declare function cellFrom(number: number): Cell
 /** Il centro di una casella nella vista, in metri. */
 export declare function cellCenter(cell: Cell): { readonly x: number; readonly z: number }   // (60, 77) è x 59,5 e z 76,5
 /** Una casella contata dall'angolo del lotto di partenza, come negli esempi dei capitoli. */
@@ -273,9 +275,9 @@ export type Change = { readonly at: Time } & (
   | { is: 'leave'; who: Slot }
   | { is: 'hands'; who: Slot; holds: Holding | null }
   | { is: 'mood'; who: Slot; face: 'happy' | 'calm' | 'upset'; hurry: boolean }     // AS-87, AS-98
-  | { is: 'path'; cells: readonly Cell[] }                                          // la strada del proprietario, AS-88
+  | { is: 'path'; cells: Uint16Array }                                              // la strada del proprietario (AS-88): i numeri delle caselle, per `cellFrom`
   | { is: 'furniture'; slot: Slot; now: FurnitureLook | null }                      // posato, girato, montato; null: venduto
-  | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId; by?: Slot }
+  | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId | null; by?: Slot }
   | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico
   | { is: 'icon'; furniture: Slot; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }   // AS-103; il ripiano, se manca la merce
   | { is: 'line'; checkout: Slot; people: number }                                  // «Cassa 1 · 3 in fila» (SC-35)
@@ -309,7 +311,7 @@ export interface FurnitureLook extends Named {                                  
   readonly arrives?: Time            // solo le sagome in viaggio (CO-57)
   readonly built?: PerMille          // solo i pacchi: quanto è già montato, quando qualcuno comincia o si ferma
   readonly line?: number             // solo le casse: quanti sono in fila
-  readonly shelves: readonly { product: CatalogId | null; units: number; label?: CatalogId }[]   // label: il cartellino, se è già di un altro prodotto (ME-50)
+  readonly shelves: readonly { product: CatalogId | null; units: number; label?: CatalogId | null }[]   // label: il cartellino, se non è quello dei pezzi: già di un altro prodotto (ME-50), o null se è stato tolto (ME-49)
   readonly paint?: Readonly<Record<string, { color: Tint; finish: number }>>       // solo le parti dipinte a mano
 }
 export interface DockCrate { readonly product: CatalogId; readonly units: number }
@@ -327,10 +329,11 @@ export interface StructureLook {
 
 - **`paused` è vero anche quando la scheda è nascosta** (PA-46), non solo con la pausa del giocatore. *Perché:* al ritorno la vista riparte come dopo una pausa, con il suo piccolo ritardo, invece di correre per raggiungere le regole.
 - **`path` è la strada che resta al proprietario:** le caselle dopo quella in cui sta entrando, fino alla meta. Parte solo quando la strada cambia: un ordine nuovo, la pianta che cambia, l'arrivo, che la svuota. Le caselle già passate le toglie chi la disegna. *Perché:* rimandarla a ogni passo vorrebbe dire due messaggi e mezzo al secondo per una riga che è già quella giusta.
+- **Una strada viaggia con i numeri delle sue caselle**, piano compreso, che stanno tutti in 16 bit. *Perché:* da un angolo all'altro dell'isolato sono 204 caselle. Scritte per esteso pesano 5,5 kB, più di un messaggio intero; così mezzo. ✅
 - **`units` è quanti ce ne sono adesso**, non quanti in più. Se un messaggio si perde, quello dopo rimette a posto tutto.
 - **La tinta è del bordo, non del pezzo:** cambiando un muro in una vetrata resta (CO-128). Si scrive il colore vero, anche quando è quello aziendale: se poi il giocatore cambia i colori del negozio, ciò che ha dipinto a mano resta com'è (AS-23).
 - **`built` non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
-- **Il cambio di prodotto su un ripiano** (ME-50): finché restano pezzi di quello vecchio, `product` è il vecchio e `label` il nuovo. Lo porta anche il cambiamento `shelf`.
+- **Il cartellino quasi sempre è quello dei pezzi**, e allora `label` non c'è. C'è in due casi, finché sul ripiano restano pezzi: un codice, se il giocatore ha già scelto un altro prodotto (ME-50), quindi `product` è il vecchio e `label` il nuovo; `null`, se l'ha tolto (ME-49), quindi i pezzi restano e il cartellino sparisce subito (AS-37). Lo porta anche il cambiamento `shelf`.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
 - **`products` serve tre volte:** dice che cosa si vede in mano; quali pezzi si posano sulla cassa, anche dopo aver riaperto la partita; e, dalla fase 4, se dalla busta di chi ha pagato spunta una baguette (AS-90). Nella fase 1 cestini e carrelli non ci sono (CL-61): tutto resta in mano, con `what: 'units'`.
 - **Il guardaroba ha un'edizione** 💡. Aggiungere un capo cambierebbe i vestiti di tutti, e Elena deve tornare con i suoi (AS-82). Un gruppo che ha già un'edizione sceglie solo fra i capi di quella; i capi nuovi si aggiungono sempre in fondo. Da `look` ai vestiti ci arriva una funzione sola, `dress` ([modelli.md](modelli.md), 8.3).
@@ -354,7 +357,7 @@ export interface Snapshot {
   readonly people: readonly { who: Slot; person: PersonLook; holds: Holding | null; face: 'happy' | 'calm' | 'upset'; hurry: boolean }[]
   readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
   readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
-  readonly path: readonly Cell[]    // la strada del proprietario; vuota se è fermo (AS-88)
+  readonly path: Uint16Array        // la strada del proprietario (AS-88), come in `Change`; vuota se è fermo
 }
 ```
 
@@ -625,6 +628,7 @@ export type FromRules =
   | { kind: 'saved'; n: number; bytes: Uint8Array<ArrayBuffer>; summary: SlotSummary }  // da mandare al processo dei salvataggi
   | { kind: 'stopped'; code: string; step: number; message: string                      // le regole si sono rotte
       moves: readonly { at: Time; command: Command }[] }                                // le mosse dall'ultima copia: con quella rifanno l'errore (TECNICA.md, 8)
+  | { kind: 'checkFailed'; code: string; day: number }                                  // a mezzanotte un conto non torna: la regola, come 'ME-02', e il giorno che si è chiuso (regole.md, 12)
 
 export interface NewGame { readonly shop: string; readonly symbol: number; readonly main: Tint; readonly second: Tint
   readonly avatar: 0 | 1; readonly difficulty: 'easy' | 'normal' | 'hard'; readonly seed: number; readonly game: string }
@@ -635,6 +639,7 @@ export interface PageState { readonly camera: { x: number; z: number; floor: num
 - **Ogni comando ha un numero `n`** e una risposta con lo stesso numero. Si applicano nell'ordine in cui arrivano.
 - **`saved` e `bytes` sono il testo della partita, mai compresso.** A comprimerlo e ad aprirlo pensa solo il processo dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - Il seme e il codice della partita li sceglie la pagina, con `crypto`: le regole non sanno inventare numeri a caso.
+- **`checkFailed` non ferma niente**, a differenza di `stopped`: il conto della merce o quello dei soldi non torna, e la partita va avanti ([regole.md](regole.md), 12). La pagina ci aggiunge la versione del gioco e lo manda al sito.
 - **`Uint8Array<ArrayBuffer>`, non `Uint8Array` e basta:** altrimenti TypeScript 5.9 non lascia farne un `Blob`. ✅ Vale anche per l'immagine della sezione 11.
 
 ---

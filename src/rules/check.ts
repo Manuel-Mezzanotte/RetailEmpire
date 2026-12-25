@@ -1,11 +1,10 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
 import { LEDGER_DAYS, getFurniture, getProduct } from '../catalog'
-import type { CatalogId } from '../shared/basics'
+import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
 import { holds } from './goods/move'
-import { cellAt } from './plan/cells'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { fingerprint } from './saves/canonical'
@@ -73,7 +72,7 @@ function* moneyAdds({ money }: State): Iterable<Problem> {
 function* peopleStand(state: State): Iterable<Problem> {
   const plan = buildPlan(structureOf(state), state.furniture)
   for (const person of state.people) if (!canStand(plan, person.cell, walkersOf(person))) {
-    const { col, row, floor } = cellAt(person.cell)
+    const { col, row, floor } = cellFrom(person.cell)
     yield { rule: 'CL-78', says: `${person.kind} ${person.id} è in (${col}, ${row}), piano ${floor}, dove non può stare` }
   }
 }

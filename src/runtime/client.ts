@@ -10,8 +10,11 @@ import type { Reply } from '../shared/reasons'
 export type GameToOpen = Readonly<{ start: NewGame } | { saved: Uint8Array<ArrayBuffer> } | { ready: string }>
 /** Com'è andata. Se non si apre, il salvataggio resta com'è (PA-119). */
 export type Opened = Extract<FromRules, { kind: 'opened' | 'cannotOpen' }>
-/** Ciò che le regole dicono da sole. Dopo `stopped` non arriva più niente, e non si salva più niente (docs/TECNICA.md, 8). */
-export type RulesNews = Extract<FromRules, { kind: 'frame' | 'snapshot' | 'skipping' | 'stopped' }>
+/**
+ * Ciò che le regole dicono da sole. Dopo `stopped` non arriva più niente, e non si salva più niente (docs/TECNICA.md, 8). Con
+ * `checkFailed` invece si va avanti: la pagina ci aggiunge la versione del gioco e lo manda al sito (docs/tecnica/regole.md, 12).
+ */
+export type RulesNews = Extract<FromRules, { kind: 'frame' | 'snapshot' | 'skipping' | 'stopped' | 'checkFailed' }>
 /** La partita da dare al processo dei salvataggi, con ciò che si legge sul suo slot. */
 export type GameCopy = Omit<Extract<FromRules, { kind: 'saved' }>, 'kind' | 'n'>
 
@@ -108,6 +111,7 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
         step = message.snapshot.step
         return tell(message)
       case 'skipping':
+      case 'checkFailed':
         return tell(message)
     }
   }
