@@ -73,10 +73,11 @@ const furnitureKey = (id: CatalogId): string => `furniture/${getFurniture(id).co
 export function grayBox(id: CatalogId): Model {
   const { code, width, depth, height } = getFurniture(id), deep = Math.max(depth, 0.2), high = Math.max(height, 10) / 1000
   const body: Box = { at: [0, 0, 0], size: [width - 0.04, high, deep - 0.04], zone: 0, foot: 0.7, skip: ['bottom'] }
-  const near = shapeOf([body, ...digitBoxes(code, high, Math.min(width, deep) * 0.8, 1)]), far = shapeOf([body])
+  // il codice si deve leggere anche da lontano: la forma è una sola
+  const form: Form = { opaque: shapeOf([body, ...digitBoxes(code, high, Math.min(width, deep) * 0.8, 1)]), glass: null }
   return {
     zones: [{ name: 'missing', start: '#9aa2a6', rough: 0.8, metal: 0, glow: 0 }, { name: 'code', start: '#2b3437', rough: 0.8, metal: 0, glow: 0 }],
-    near: { opaque: near, glass: null }, far: { opaque: far, glass: null }, boards: [], prices: [], doors: [], takes: [],
+    near: form, far: form, boards: [], prices: [], doors: [], takes: [],
   }
 }
 
