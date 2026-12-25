@@ -57,14 +57,16 @@ interface FullScreenNoticeProps {
  * (SC-27). Esc non lo chiude: se ne va quando passa la causa, cioè quando chi lo mostra smette di farlo.
  */
 export function FullScreenNotice({ title, children, main, other }: FullScreenNoticeProps) {
-  const box = useRef<HTMLDivElement>(null), covered = useCovered()
+  const box = useRef<HTMLDivElement>(null), chosen = useRef<HTMLElement>(null), covered = useCovered()
   useWayBack()
+  // quello che torna davanti si riprende la tastiera, da dove l'aveva lasciata
+  useEffect(() => { if (!covered) (chosen.current?.isConnected ? chosen.current : box.current)?.focus({ preventScroll: true }) }, [covered])
   useKeys('screen', (event) => enterPresses(event, main, other))
   return (
     <AlertDialog.Root open onOpenChange={(_, details) => details.cancel()}>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={cn('fixed inset-0 z-90 on-bar', covered && 'invisible')} />
-        <AlertDialog.Popup ref={box} initialFocus={box} finalFocus={false} className={cn('fixed inset-0 z-90 grid place-items-center overflow-y-auto p-4 outline-none', covered && 'invisible')}>
+        <AlertDialog.Popup ref={box} initialFocus={box} finalFocus={false} onFocus={({ target }) => { chosen.current = target }} className={cn('fixed inset-0 z-90 grid place-items-center overflow-y-auto p-4 outline-none', covered && 'invisible')}>
           <div className="flex w-full max-w-lg flex-col gap-4 rounded-2xl bg-card p-6 text-card-foreground shadow-2xl">
             <AlertDialog.Title className="text-xl font-semibold text-balance">{title}</AlertDialog.Title>
             {/* dentro ci possono stare due copie una accanto all'altra, o delle caselle: non è sempre un paragrafo */}

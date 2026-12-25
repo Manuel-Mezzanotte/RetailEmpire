@@ -99,7 +99,10 @@ export function IconButton({ icon, label, onClick, className }: IconButtonProps)
 }
 
 /** Dopo un clic nessun pulsante resta scelto: Spazio è sempre la pausa (SC-167). Chi usa la tastiera invece riparte da lì. */
-export function leaveAfterClick(event: MouseEvent<HTMLElement>): void {
+export function leaveAfterClick({ detail, currentTarget }: MouseEvent<HTMLElement>): void {
   // un clic fatto con Invio ne conta zero
-  if (event.detail > 0) event.currentTarget.blur()
+  if (detail === 0) return
+  currentTarget.blur()
+  // in un avviso a tutto schermo la tastiera resta sua: altrimenti Tab arriverebbe alla pagina che sta sotto
+  currentTarget.closest<HTMLElement>('[role=alertdialog]')?.focus({ preventScroll: true })
 }

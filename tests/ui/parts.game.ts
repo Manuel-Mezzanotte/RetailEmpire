@@ -298,6 +298,9 @@ test('i pezzi comuni: mentre uno dei due pulsanti aspetta il sito, non si preme 
       assert.equal(await button(page, spent).getAttribute('aria-disabled'), 'true', `«${spent}» è ancora acceso`)
       await button(page, spent).click({ force: true })
       await page.keyboard.press('Enter')
+      // dopo un clic la tastiera resta nell'avviso: Tab non arriva alla pagina che sta sotto
+      await page.keyboard.press('Tab')
+      assert.ok(await page.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]')), `dopo «${pressed}» con Tab si esce dall’avviso`)
       await page.getByRole('alertdialog').waitFor({ state: 'detached' })
       assert.equal(await presses(page), before + 1, `dopo «${pressed}» ha risposto anche altro`)
     }
@@ -342,6 +345,12 @@ test('la finestra: se si stringe mentre c’è già un avviso se ne vede uno sol
       await page.keyboard.press('Tab')
       assert.equal(await chosen(page), name)
     }
+    // un'altra volta: adesso un pulsante era già scelto, e lo è ancora
+    await page.setViewportSize({ width: 1100, height: 620 })
+    await small.waitFor()
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await small.waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), 'Continua qui')
   })
 })
 
