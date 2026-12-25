@@ -8,10 +8,11 @@ interface Address { readonly searchParams: Promise<Readonly<Record<string, strin
 
 /**
  * `/dev/ui/shop`: la schermata del negozio, da aprire e chiudere. Di suo ha la mappa piatta e le regole finte; con `?rules=real` ci sono le
- * regole vere e il primo giorno, con `?world=real` il negozio 3D.
+ * regole vere e il primo giorno, con `?world=real` il negozio 3D. `?game=new` apre una partita nuova, `broken` un salvataggio rovinato,
+ * `missing` una partita pronta che non c'è.
  */
 export default async function Page({ searchParams }: Address) {
   await connection()
-  const { rules, world } = await searchParams
-  return <ShopPage realRules={rules === 'real'} realWorld={world === 'real'} />
+  const { rules, world, game } = await searchParams
+  return <ShopPage realRules={rules === 'real'} realWorld={world === 'real'} which={String(game)} />
 }

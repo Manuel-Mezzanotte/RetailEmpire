@@ -1,7 +1,10 @@
-import { onButton } from '../keys'
-import { Button, ButtonRow } from './button'
+'use client'
 
-/** Una delle risposte di una conferma o di un avviso: che cosa c'è scritto sul pulsante, e che cosa fa. */
+import { useId, type ReactNode } from 'react'
+import { onButton } from '../keys'
+import { BareButton } from './button'
+
+/** Una delle risposte in fondo a un riquadro: che cosa c'è scritto sul pulsante, e che cosa fa. */
 export interface Choice {
   readonly text: string
   readonly onClick: () => void
@@ -9,18 +12,34 @@ export interface Choice {
   readonly why?: string | null
   /** Che cosa succede mentre si aspetta il sito (SC-12). */
   readonly doing?: string | null
+  /** È il pulsante che chiude il lavoro, «Crea partita»: arancio, uno solo per schermata (AS-28). */
+  readonly final?: boolean
 }
 
-/** Le due risposte in fondo, la principale a destra. */
-export function Choices({ main, other }: { readonly main?: Choice; readonly other?: Choice }) {
+interface ChoicesProps {
+  /** Il pulsante principale, a destra: quello che preme Invio. */
+  readonly main?: Choice
+  readonly other?: Choice
+  /** Ciò che si legge alla loro sinistra, come «Nome e simbolo poi non si cambiano.» Se il principale è spento, lì c'è il motivo. */
+  readonly note?: ReactNode
+}
+
+/**
+ * I pulsanti in fondo a un riquadro. Il testo sta alla loro sinistra e, se non c'è posto, sotto: così quando compare un motivo non si
+ * sposta nessuno dei due, nemmeno mentre si sta per premerli.
+ */
+export function Choices({ main, other, note }: ChoicesProps) {
+  const id = useId(), why = main?.doing ? null : main?.why, said = why ?? note
   if (!main && !other) return null
-  // mentre si aspetta il sito non si torna più indietro: che cosa succede lo dice il pulsante accanto
-  const waiting = main?.doing ? other?.text : other?.doing
   return (
-    <ButtonRow>
-      {other && <Button tone="quiet" onClick={other.onClick} why={other.why} doing={waiting}>{other.text}</Button>}
-      {main && <Button onClick={main.onClick} why={main.why} doing={main.doing}>{main.text}</Button>}
-    </ButtonRow>
+    <div className="flex flex-wrap-reverse items-center justify-end gap-x-4 gap-y-2">
+      {said && <div id={id} className="min-w-40 flex-1 text-sm text-muted-foreground">{said}</div>}
+      <div className="flex flex-wrap justify-end gap-3">
+        {/* mentre si aspetta il sito non si torna più indietro: che cosa succede lo dice il pulsante accanto */}
+        {other && <BareButton tone="quiet" off={!!other.why || !!main?.doing} doing={other.doing} onClick={other.onClick}>{other.text}</BareButton>}
+        {main && <BareButton tone={main.final ? 'final' : 'main'} off={!!why} reason={why ? id : undefined} doing={main.doing} onClick={main.onClick}>{main.text}</BareButton>}
+      </div>
+    </div>
   )
 }
 

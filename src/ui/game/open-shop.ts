@@ -3,6 +3,7 @@
 import { connectRules, type GameToOpen, type Opened, type OpenWire, type RulesClient } from '@/runtime/client'
 import type { PerMille } from '@/shared/basics'
 import type { World, WorldEvent } from '@/shared/world'
+import { report } from '../report'
 
 /** Una partita aperta: a chi chiedere, e che cosa far vedere. */
 export interface OpenShop {
@@ -39,7 +40,12 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
   let shop: OpenShop | null = null, closed = false
 
   const say = (status: GameStatus): void => { if (!closed) tell(status) }
-  const stop = (error: unknown): void => say({ is: 'stopped', message: error instanceof Error ? error.message : String(error) })
+  const stop = (error: unknown): void => {
+    // chi ha chiuso la partita mentre si apriva non aspetta più nessuna risposta
+    if (closed) return
+    report(error)
+    say({ is: 'stopped', message: error instanceof Error ? error.message : String(error) })
+  }
 
   async function open(): Promise<void> {
     say({ is: 'loading', doing: 'download', done: 0 })

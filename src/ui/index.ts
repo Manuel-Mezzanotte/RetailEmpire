@@ -1,9 +1,10 @@
 // La porta dell'interfaccia: le pagine di src/app usano solo questa (docs/TECNICA.md, 3).
 export { GameScreen } from './game/game-screen'
 export type { GameStatus } from './game/open-shop'
+export { useKeys } from './keys'
 export { setLanguage, useLanguage, useTexts } from './language'
-export { Button, ButtonRow, IconButton } from './parts/button'
-export type { Choice } from './parts/choice'
+export { Button, IconButton } from './parts/button'
+export { Choices, enterPresses, type Choice } from './parts/choice'
 export { Confirm, ConfirmPlace } from './parts/confirm'
 export { FullScreenNotice, SmallWindowNotice } from './parts/full-screen-notice'
 export { InBrowser } from './parts/in-browser'

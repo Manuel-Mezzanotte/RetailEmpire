@@ -23,15 +23,13 @@ const look = cva(
   },
 )
 
-export interface ButtonProps {
+interface ButtonLook {
   /** L'azione, con un verbo; se si paga, la cifra (SC-181). */
   readonly children: ReactNode
   readonly onClick?: () => void
   readonly tone?: 'main' | 'final' | 'quiet'
   readonly size?: 'normal' | 'large'
   readonly icon?: LucideIcon
-  /** Perché non si può premere. È l'unico modo di spegnere un pulsante: così la ragione c'è sempre, scritta accanto (SC-10). */
-  readonly why?: string | null
   /** Che cosa succede mentre si aspetta il sito, «Entro…»: il pulsante si spegne e lo dice lui (SC-12). */
   readonly doing?: string | null
   /** In un modulo: Invio in una casella vale come premerlo. */
@@ -39,36 +37,40 @@ export interface ButtonProps {
   readonly className?: string
 }
 
-export function Button({ children, onClick, tone = 'main', size = 'normal', icon, why, doing, submit = false, className }: ButtonProps) {
-  const reason = useId()
+/** Il pulsante senza il suo motivo. Lo usa solo chi il motivo lo scrive altrove: `Button`, che è lì sotto, e la fila di `Choices`. */
+export function BareButton({ children, onClick, tone = 'main', size = 'normal', icon, doing, submit = false, className, off, reason }: ButtonLook & { readonly off: boolean; readonly reason?: string }) {
   return (
-    // il pulsante resta lo stesso elemento anche quando compare il motivo: chi l'aveva scelto con Tab non lo perde
-    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 in-data-[slot=button-row]:contents">
-      <BaseButton
-        type={submit ? 'submit' : 'button'}
-        disabled={!!why || !!doing}
-        focusableWhenDisabled
-        aria-describedby={why ? reason : undefined}
-        className={cn(look({ tone, size }), className)}
-        onClick={(event) => {
-          leaveAfterClick(event)
-          onClick?.()
-        }}
-      >
-        {icon && <Icon of={icon} />}
-        {doing ?? children}
-      </BaseButton>
-      {why && !doing && <span id={reason} className="text-sm text-muted-foreground in-data-[slot=button-row]:order-first in-data-[slot=button-row]:min-w-32 in-data-[slot=button-row]:flex-1">{why}</span>}
-    </span>
+    <BaseButton
+      type={submit ? 'submit' : 'button'}
+      disabled={off || !!doing}
+      // spento resta al suo posto anche per chi usa la tastiera, che così ne sente il motivo
+      focusableWhenDisabled
+      aria-describedby={reason}
+      className={cn(look({ tone, size }), className)}
+      onClick={(event) => {
+        leaveAfterClick(event)
+        onClick?.()
+      }}
+    >
+      {icon && <Icon of={icon} />}
+      {doing ?? children}
+    </BaseButton>
   )
 }
 
-/**
- * I pulsanti in fondo a un riquadro, a destra. Il motivo di quello spento sta alla loro sinistra; se non c'è posto va sotto. In nessuno dei
- * due casi li sposta.
- */
-export function ButtonRow({ children }: { readonly children: ReactNode }) {
-  return <div data-slot="button-row" className="flex flex-wrap-reverse items-center justify-end gap-x-3 gap-y-2">{children}</div>
+export interface ButtonProps extends ButtonLook {
+  /** Perché non si può premere. È l'unico modo di spegnere un pulsante: così la ragione c'è sempre, scritta accanto (SC-10). */
+  readonly why?: string | null
+}
+
+export function Button({ why, ...button }: ButtonProps) {
+  const id = useId(), told = !!why && !button.doing
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      <BareButton {...button} off={!!why} reason={told ? id : undefined} />
+      {told && <span id={id} className="text-sm text-muted-foreground">{why}</span>}
+    </span>
+  )
 }
 
 interface IconButtonProps {

@@ -4,7 +4,7 @@ import { ShoppingBasket } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { format } from '@/text'
 import {
-  Button, ButtonRow, Confirm, ConfirmPlace, FullScreenNotice, Info, LanguageSwitch, SmallWindowNotice, TextField, useLanguage, useWindowSize,
+  Button, Confirm, ConfirmPlace, FullScreenNotice, Info, LanguageSwitch, SmallWindowNotice, TextField, useLanguage, useWindowSize,
 } from '@/ui'
 
 /** I colori e che cosa vogliono dire. Le classi si scrivono intere: Tailwind legge il file, non lo esegue. */
@@ -26,7 +26,9 @@ export function PartsPage() {
   const language = useLanguage(), { width, height } = useWindowSize()
   const [notice, setNotice] = useState(false), [signing, setSigning] = useState(false)
   const [email, setEmail] = useState('marta@esempio'), [password, setPassword] = useState('una password lunga')
-  const [reads, setReads] = useState(0)
+  const [reads, setReads] = useState(0), [presses, setPresses] = useState(0)
+
+  const press = () => setPresses((before) => before + 1)
 
   return (
     <main className="h-full overflow-y-auto">
@@ -39,20 +41,22 @@ export function PartsPage() {
           <div className="flex flex-col gap-4">
             <Section title="Pulsanti">
               <div className="flex flex-wrap items-center gap-3">
-                <Button icon={ShoppingBasket}>Ordina merce</Button>
-                <Button tone="quiet">Sposta</Button>
-                <Button tone="final">Crea partita</Button>
+                <Button icon={ShoppingBasket} onClick={press}>Ordina merce</Button>
+                <Button tone="quiet" onClick={press}>Sposta</Button>
+                <Button tone="final" onClick={press}>Crea partita</Button>
               </div>
-              <Button why="Ti mancano 120 €">Compra per 480 €</Button>
+              <Button why="Ti mancano 120 €" onClick={press}>Compra per 480 €</Button>
               <Button
                 doing={signing ? 'Entro…' : null}
                 onClick={() => {
+                  press()
                   setSigning(true)
                   setTimeout(() => setSigning(false), 2_000)
                 }}
               >
                 Accedi
               </Button>
+              <p className="text-sm text-muted-foreground" data-testid="presses">Premuti {presses}</p>
             </Section>
             <Section title={<>Spiegazione <Info about="Attrattiva" onManual={() => setReads(reads + 1)}>Quanta gente ha voglia di entrare. Sale con l’assortimento e con un negozio in ordine.</Info></>}>
               <p className="text-sm text-muted-foreground" data-testid="manual">Il manuale si è aperto {reads} volte.</p>
@@ -126,7 +130,7 @@ function SellingCard({ language }: { readonly language: 'it' | 'en' }) {
       >
         <div className="flex flex-col gap-2">
           <TextField label="Una nota" value={note} onChange={setNote} />
-          <ButtonRow><Button tone="quiet" onClick={() => setAsking(true)}>Vendi</Button></ButtonRow>
+          <div className="flex justify-end"><Button tone="quiet" onClick={() => setAsking(true)}>Vendi</Button></div>
         </div>
       </ConfirmPlace>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={busy} onChange={(event) => setBusy(event.target.checked)} />Intanto arriva un cliente</label>

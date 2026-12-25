@@ -1,0 +1,322 @@
+// I pezzi comuni dell'interfaccia in /dev/ui, uno per uno, con il mouse e con la tastiera.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Locator, Page } from 'playwright-core'
+import { withPage } from '../setup/browser'
+
+/** La pagina dei pezzi, quando ha finito di comparire: prima non c'è niente da scegliere con Tab. */
+const withParts = (run: (page: Page) => Promise<void>): Promise<void> => withPage('/dev/ui', async (page) => {
+  await page.getByRole('heading', { name: 'I pezzi dell’interfaccia' }).waitFor()
+  await run(page)
+})
+const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
+/** Che cosa è scelto adesso: il nome del pulsante o della casella, o «niente». */
+const chosen = (page: Page): Promise<string> => page.evaluate(() => {
+  const now = document.activeElement
+  if (!now || now === document.body) return 'niente'
+  return now.getAttribute('aria-label') ?? (now instanceof HTMLInputElement ? now.labels?.[0]?.textContent : now.textContent) ?? now.tagName
+})
+/** Va avanti con Tab finché arriva lì. */
+async function tabTo(page: Page, name: string): Promise<void> {
+  for (let presses = 0; presses < 40; presses++) {
+    await page.keyboard.press('Tab')
+    if (await chosen(page) === name) return
+  }
+  assert.fail(`con Tab non si arriva a «${name}»`)
+}
+const where = async (thing: Locator) => await thing.boundingBox() ?? assert.fail('non si vede')
+/** Quante volte si è premuto uno dei pulsanti della prima scheda. */
+const presses = async (page: Page): Promise<number> => Number((await page.getByTestId('presses').innerText()).replace('Premuti ', ''))
+
+test('i pezzi comuni: un pulsante spento resta al suo posto, dice perché accanto e non si preme in nessun modo', async () => {
+  await withParts(async (page) => {
+    const buy = button(page, 'Compra per 480 €')
+    assert.equal(await buy.getAttribute('aria-disabled'), 'true')
+    // il motivo è scritto lì di fianco, e chi legge ad alta voce lo dice insieme al nome
+    const reason = page.getByText('Ti mancano 120 €')
+    assert.equal(await buy.getAttribute('aria-describedby'), await reason.getAttribute('id'))
+    const at = await where(buy), told = await where(reason)
+    assert.ok(told.x > at.x + at.width && told.x < at.x + at.width + 20 && Math.abs(told.y + told.height / 2 - at.y - at.height / 2) < 4, 'il motivo non è accanto')
+    await buy.click({ force: true })
+    await tabTo(page, 'Compra per 480 €')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    assert.equal(await presses(page), 0)
+  })
+})
+
+test('i pezzi comuni: dopo un clic nessun pulsante resta scelto; scelto con Tab ha un bordo ben visibile, e Invio lo preme', async () => {
+  await withParts(async (page) => {
+    const outline = () => button(page, 'Sposta').evaluate((node) => { const { outlineStyle, outlineWidth } = getComputedStyle(node); return `${outlineStyle} ${outlineWidth}` })
+    await button(page, 'Sposta').click()
+    assert.deepEqual([await presses(page), await chosen(page)], [1, 'niente'])
+    assert.match(await outline(), /^none/)
+    // così Spazio non lo preme una seconda volta
+    await page.keyboard.press('Space')
+    assert.equal(await presses(page), 1)
+    await tabTo(page, 'Sposta')
+    assert.equal(await outline(), 'solid 3px')
+    await page.keyboard.press('Enter')
+    assert.deepEqual([await presses(page), await chosen(page)], [2, 'Sposta'])
+  })
+})
+
+test('i pezzi comuni: mentre si aspetta, il pulsante premuto si spegne e dice che cosa succede; poi torna com’era', async () => {
+  await withParts(async (page) => {
+    await tabTo(page, 'Accedi')
+    await page.keyboard.press('Enter')
+    const waiting = button(page, 'Entro…')
+    assert.equal(await waiting.getAttribute('aria-disabled'), 'true')
+    await page.keyboard.press('Enter')
+    await waiting.click({ force: true })
+    assert.equal(await presses(page), 1)
+    await button(page, 'Accedi').waitFor()
+    // chi usa la tastiera è ancora lì
+    assert.equal(await chosen(page), 'Accedi')
+  })
+})
+
+test('i pezzi comuni: il messaggio di una casella sta sotto di lei, e quando se ne va non si muove niente', async () => {
+  await withParts(async (page) => {
+    const email = page.getByLabel('Email'), password = page.getByLabel('Password', { exact: true })
+    const message = page.getByText('Manca la fine: per esempio .it o .com.')
+    assert.equal(await email.getAttribute('aria-invalid'), 'true')
+    assert.equal(await email.evaluate((node) => document.getElementById(node.getAttribute('aria-describedby') ?? '')?.textContent), await message.innerText())
+    const box = await where(email), said = await where(message), below = await where(password)
+    assert.ok(said.y >= box.y + box.height && said.y < below.y, 'il messaggio non è fra la sua casella e quella dopo')
+    await email.fill('marta@esempio.it')
+    await message.waitFor({ state: 'detached' })
+    assert.equal(await email.getAttribute('aria-invalid'), 'false')
+    assert.deepEqual(await where(password), below)
+  })
+})
+
+test('i pezzi comuni: l’occhio fa vedere la password, e chi stava scrivendo resta nella casella con il cursore dov’era', async () => {
+  await withParts(async (page) => {
+    const password = page.getByLabel('Password', { exact: true })
+    assert.equal(await password.getAttribute('type'), 'password')
+    await password.press('Home')
+    await password.pressSequentially('ecco ')
+    await button(page, 'Mostra la password').click()
+    assert.equal(await password.getAttribute('type'), 'text')
+    assert.equal(await chosen(page), 'Password')
+    await page.keyboard.type('qui ')
+    assert.equal(await password.inputValue(), 'ecco qui una password lunga')
+    // la stessa cosa con la tastiera
+    await page.keyboard.press('Tab')
+    assert.equal(await chosen(page), 'Nascondi la password')
+    await page.keyboard.press('Enter')
+    assert.equal(await password.getAttribute('type'), 'password')
+    assert.equal(await password.inputValue(), 'ecco qui una password lunga')
+  })
+})
+
+test('i pezzi comuni: la ⓘ si legge passandoci sopra o con un clic, ed Esc la chiude', async () => {
+  await withParts(async (page) => {
+    const info = button(page, 'Che cosa vuol dire: Attrattiva'), text = page.getByText(/^Quanta gente ha voglia di entrare/)
+    assert.equal(await text.count(), 0)
+    await info.hover()
+    await text.waitFor()
+    // dal segno al testo si passa senza che si chiuda: dentro c'è il collegamento al manuale
+    await button(page, 'Leggi nel manuale').hover()
+    await page.waitForTimeout(400)
+    await button(page, 'Leggi nel manuale').click()
+    assert.equal(await page.getByTestId('manual').innerText(), 'Il manuale si è aperto 1 volte.')
+    await page.mouse.move(5, 5)
+    await text.waitFor({ state: 'detached' })
+    await info.click()
+    await text.waitFor()
+    await page.mouse.move(5, 5)
+    await page.waitForTimeout(400)
+    assert.ok(await text.isVisible(), 'aperta con un clic resta aperta')
+    await page.keyboard.press('Escape')
+    await text.waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), 'niente')
+  })
+})
+
+test('i pezzi comuni: con la tastiera nella ⓘ si entra con Invio, si apre il manuale e si torna dov’era', async () => {
+  await withParts(async (page) => {
+    await tabTo(page, 'Che cosa vuol dire: Attrattiva')
+    await page.keyboard.press('Enter')
+    await page.getByText(/^Quanta gente ha voglia di entrare/).waitFor()
+    await page.waitForFunction(() => document.activeElement?.textContent === 'Leggi nel manuale')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.getByTestId('manual').innerText(), 'Il manuale si è aperto 1 volte.')
+    await page.keyboard.press('Escape')
+    await page.getByText(/^Quanta gente ha voglia di entrare/).waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), 'Che cosa vuol dire: Attrattiva')
+  })
+})
+
+test('i pezzi comuni: la conferma prende il posto di ciò che c’era, segue la cifra e si paga quella scritta sul pulsante', async () => {
+  await withParts(async (page) => {
+    await page.getByLabel('Una nota').fill('da spostare')
+    await button(page, 'Vendi').click()
+    const sell = button(page, /^Vendi per/)
+    assert.equal(await button(page, 'Vendi').count(), 0)
+    assert.equal(await page.getByLabel('Una nota').isVisible(), false)
+    // mentre si legge il tempo corre: la cifra scende, nelle righe e sul pulsante
+    const first = await sell.innerText()
+    await page.waitForFunction((before) => ![...document.querySelectorAll('button')].some((node) => node.textContent === before), first)
+    assert.equal(await sell.innerText(), `Vendi per ${await page.getByTestId('value').innerText()}`)
+    const paid = await sell.evaluate((node) => { const text = node.textContent; (node as HTMLElement).click(); return text })
+    assert.equal(await page.getByTestId('sold').innerText(), paid?.replace('Vendi', 'Venduto'))
+    // sotto non si è perso niente
+    assert.equal(await page.getByLabel('Una nota').inputValue(), 'da spostare')
+  })
+})
+
+test('i pezzi comuni: con la tastiera Esc annulla e riporta al pulsante di prima, Invio conferma, e tenerlo premuto non basta', async () => {
+  await withParts(async (page) => {
+    const sell = button(page, /^Vendi per/), sold = page.getByTestId('sold')
+    await tabTo(page, 'Vendi')
+    // il tasto resta giù: il browser lo ripete, ma la conferma vuole una risposta sua
+    await page.keyboard.down('Enter')
+    await sell.waitFor()
+    for (let times = 0; times < 5; times++) await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    assert.ok(await sell.isVisible())
+    assert.equal(await sold.count(), 0)
+    await page.keyboard.press('Escape')
+    await sell.waitFor({ state: 'detached' })
+    assert.equal(await chosen(page), 'Vendi')
+    // Invio su «Annulla», scelto con Tab, annulla
+    await page.keyboard.press('Enter')
+    await sell.waitFor()
+    await page.keyboard.press('Tab')
+    assert.equal(await chosen(page), 'Annulla')
+    await page.keyboard.press('Enter')
+    await sell.waitFor({ state: 'detached' })
+    assert.equal(await sold.count(), 0)
+    // senza scegliere niente, Invio preme il pulsante principale
+    await page.keyboard.press('Enter')
+    await sell.waitFor()
+    await page.keyboard.press('Enter')
+    await sold.waitFor()
+    assert.match(await sold.innerText(), /^Venduto per 2\d\d\s€$|^Venduto per 300\s€$/)
+  })
+})
+
+test('i pezzi comuni: se intanto non si può più fare, il pulsante della conferma si spegne, dice perché e non si muove', async () => {
+  await withParts(async (page) => {
+    await button(page, 'Vendi').click()
+    const sell = button(page, /^Vendi per/), cancel = button(page, 'Annulla'), before = [await where(sell), await where(cancel)]
+    await page.getByLabel('Intanto arriva un cliente').click()
+    await page.getByText('C’è un cliente davanti').waitFor()
+    assert.equal(await sell.getAttribute('aria-disabled'), 'true')
+    const after = [await where(sell), await where(cancel)]
+    before.forEach((box, at) => assert.ok(Math.abs(box.x - after[at].x) < 1 && Math.abs(box.y - after[at].y) < 1, `si è spostato: ${JSON.stringify([box, after[at]])}`))
+    await sell.click({ force: true })
+    await page.getByRole('group', { name: 'Vendere Scaffale 2?' }).focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.getByTestId('sold').count(), 0)
+    await cancel.click()
+    await sell.waitFor({ state: 'detached' })
+  })
+})
+
+test('i pezzi comuni: un avviso a tutto schermo ferma tutto, Esc non lo chiude, e con la tastiera non se ne esce', async () => {
+  await withParts(async (page) => {
+    const notice = page.getByRole('alertdialog', { name: 'La partita è aperta in un’altra finestra.' })
+    await button(page, 'Mostra un avviso').click()
+    await notice.waitFor()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(300)
+    assert.ok(await notice.isVisible(), 'Esc l’ha chiuso')
+    // il mouse non arriva a ciò che sta sotto
+    const under = await page.evaluate(() => { const box = [...document.querySelectorAll('button')].find((node) => node.textContent === 'Crea partita')?.getBoundingClientRect(); return box && [box.x + 5, box.y + 5] }) ?? assert.fail('sotto non c’è più niente')
+    await page.mouse.click(under[0], under[1])
+    assert.ok(await notice.isVisible())
+    // Tab gira solo fra i suoi pulsanti
+    const met = new Set<string>()
+    for (let times = 0; times < 8; times++) {
+      await page.keyboard.press('Tab')
+      // dopo l'ultimo pulsante si passa per un segnaposto, che un attimo dopo riporta al primo
+      await page.waitForFunction(() => document.activeElement?.closest('[role=alertdialog]'))
+      met.add(await chosen(page))
+    }
+    assert.deepEqual([...met].sort(), ['Annulla', 'Continua qui'])
+    await button(page, 'Continua qui').click()
+    await notice.waitFor({ state: 'detached' })
+    assert.equal(await presses(page), 0)
+    // Invio, senza aver scelto niente, preme il principale
+    await button(page, 'Mostra un avviso').click()
+    await notice.waitFor()
+    await page.keyboard.press('Enter')
+    await notice.waitFor({ state: 'detached' })
+  })
+})
+
+test('la finestra: a 1151 × 620 compare l’avviso, a 1152 × 620 si gioca, e sotto non si è perso niente', async () => {
+  await withParts(async (page) => {
+    const notice = page.getByRole('alertdialog', { name: 'Risoluzione troppo bassa per giocare.' })
+    await page.getByLabel('Una nota').fill('resta qui')
+    await page.setViewportSize({ width: 1152, height: 620 })
+    await page.getByText('La finestra è 1152 × 620.').waitFor()
+    assert.equal(await notice.count(), 0)
+    for (const size of [{ width: 1151, height: 620 }, { width: 1152, height: 619 }, { width: 1024, height: 576 }]) {
+      await page.setViewportSize(size)
+      await notice.waitFor()
+      assert.match(await notice.innerText(), /Allarga la finestra o passa a schermo intero\./)
+      await page.setViewportSize({ width: 1152, height: 620 })
+      await notice.waitFor({ state: 'detached' })
+    }
+    assert.equal(await page.getByLabel('Una nota').inputValue(), 'resta qui')
+  })
+})
+
+test('i numeri di SC-170: barre, scheda, tablet, miniature e categorie hanno le misure giuste, e in mezzo crescono poco alla volta', async () => {
+  await withParts(async (page) => {
+    const measure = async (width: number, height: number) => {
+      await page.setViewportSize({ width, height })
+      return page.evaluate(() => ['bar-top', 'bar-bottom', 'card', 'tablet-width', 'tablet-height', 'miniature', 'categories'].map((name) => {
+        const probe = document.createElement('div')
+        probe.style.cssText = `position:fixed;width:var(--spacing-${name})`
+        document.body.append(probe)
+        const { width } = probe.getBoundingClientRect()
+        probe.remove()
+        return Math.round(width)
+      }))
+    }
+    assert.deepEqual(await measure(1152, 620), [44, 56, 300, 1106, 595, 80, 180])
+    assert.deepEqual(await measure(1280, 720), [44, 56, 340, 1165, 662, 100, 190])
+    assert.deepEqual(await measure(1920, 1080), [44, 56, 380, 1728, 972, 130, 230])
+    // a metà strada, a metà fra le due misure
+    assert.deepEqual(await measure(1216, 670), [44, 56, 320, 1136, 629, 90, 185])
+    assert.deepEqual(await measure(1600, 900), [44, 56, 360, 1447, 817, 115, 210])
+    // oltre l'ultima non si cresce più
+    assert.deepEqual(await measure(2560, 1440), [44, 56, 380, 1728, 972, 130, 230])
+  })
+})
+
+test('la lingua: cambia subito tutto ciò che si vede, anche a metà di una conferma, e al ritorno è ancora quella', async () => {
+  await withParts(async (page) => {
+    const lang = () => page.evaluate(() => document.documentElement.lang)
+    assert.equal(await lang(), 'it')
+    await button(page, 'Vendi').click()
+    await button(page, 'Annulla').waitFor()
+    assert.match(await button(page, /^Vendi per/).innerText(), /^Vendi per \d+\s€$/)
+    await button(page, 'English').click()
+    await button(page, 'Cancel').waitFor()
+    assert.equal(await button(page, 'Annulla').count(), 0)
+    assert.match(await button(page, /^Vendi per/).innerText(), /^Vendi per €\d+$/)
+    assert.deepEqual([await lang(), await button(page, 'English').getAttribute('aria-pressed'), await button(page, 'Italiano').getAttribute('aria-pressed')], ['en', 'true', 'false'])
+    await page.reload()
+    await button(page, 'Show password').waitFor()
+    assert.equal(await lang(), 'en')
+  })
+})
+
+test('la lingua: chi ha il browser in inglese vede l’inglese dal primo istante', async () => {
+  await withParts(async (page) => {
+    // ciò che manda il server non contiene ancora nessuna parola: l'italiano non passa nemmeno per un attimo
+    const sent = await page.evaluate(async () => (await fetch('/dev/ui')).text())
+    assert.doesNotMatch(sent, /Mostra la password|Show password/)
+    await page.addInitScript("Object.defineProperty(navigator, 'language', { get: () => 'de-DE' })")
+    await page.reload()
+    await button(page, 'Show password').waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
+  })
+})
