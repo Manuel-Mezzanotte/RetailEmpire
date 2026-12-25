@@ -338,7 +338,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 3. Se la sessione vale ancora si va avanti, altrimenti accesso o registrazione.
 4. Si guarda se in questo browser c'è una copia che il sito non ha, e la si manda ([salvataggi.md](tecnica/salvataggi.md), 5).
 5. Menu, con la partita ferma.
-6. «Scarico i modelli»: solo quelli che servono a quella partita. Se ne manca uno si ferma e propone «Riprova»: il salvataggio non viene toccato.
+6. «Scarico i modelli»: solo quelli che servono a quella partita. Se manca la rete si ferma e propone «Riprova» (SC-25): il salvataggio non viene toccato. Se un modello è il sito a non averlo, si apre lo stesso con una scatola al suo posto. Il perché è in [negozio-3d.md](tecnica/negozio-3d.md), 4.1.
 7. «Preparo il negozio»: si apre la partita. Prima pianta e arredi, poi merce, poi persone; per ultimi strade, file e prenotazioni, che si ricavano. Intanto si disegna una volta tutto ciò che servirà, per non avere scatti dopo.
 8. Il negozio compare, in pausa (PA-48).
 
@@ -352,7 +352,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 | La scheda grafica si ferma | Pausa. Il disegno si rifà da solo ([negozio-3d.md](tecnica/negozio-3d.md), 7.6) | Il negozio torna com'era. Se dopo 10 secondi non torna, «Ricarica» | Nome della scheda e quante volte |
 | Manca la rete | Si continua. La copia resta nel browser e riparte da sola | La nuvola sbarrata (SC-31) | L'ora dell'ultimo salvataggio confermato |
 | Non si salva né sul sito né nel browser | Si continua, e si riprova ogni volta | Subito l'avviso di tenere aperta la pagina (PA-104) | Il motivo dei due rifiuti |
-| Un modello non arriva a partita aperta | Si riprova tre volte. Intanto al suo posto c'è una scatola grigia con le sue misure | La scatola | Il nome del file |
+| Un modello non arriva a partita aperta | Lo si chiede tre volte, e intanto al suo posto c'è una scatola grigia con le sue misure. Se manca la rete si richiede ogni 20 secondi; se è il sito a non averlo, la scatola resta | La scatola | Il nome del file |
 | Si rompe una pagina del tablet | Si chiude quel riquadro. Negozio e regole vanno avanti | Il riquadro con «Riprova» 💡 | La pagina e il tipo di errore |
 | Esce una versione nuova mentre si gioca | La pagina lo scopre dal segnale dei 30 secondi, salva e propone di ricaricare | «Il gioco è stato aggiornato.» e «Ricarica» 💡 | La versione vecchia e la nuova |
 | L'accesso è finito | Pausa. La copia resta nel browser | Nome e password sopra la partita (PA-122) | – |

@@ -120,7 +120,7 @@ tests/world/                prove senza browser; `running.ts` fa andare il negoz
 - **Legge i tratti dentro `frame` e restituisce subito il blocco**, con l'avviso `spare`. *Perché:* le regole lo riempiono di nuovo, e il browser non deve crearne e buttarne dieci al secondo.
 - **`open` finisce quando si può giocare:** modelli scaricati, negozio pronto e ogni materiale già disegnato una volta (sezione 11). Intanto `loading` fa avanzare la barra (SC-25).
 - **Non svuota mai la mano da solo**, e dopo un clic che compra aspetta `answer` (6.3).
-- **`close` libera tutto:** forme, texture, ascolti. Aprendo dieci partite di fila la memoria non deve crescere. ❓
+- **`close` libera tutto:** forme, texture, ascolti. Aprendo dieci partite di fila la memoria non cresce: ogni volta torna libera. ✅
 
 ### La pagina `/dev/style`
 
@@ -143,7 +143,8 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 - **Fuori dai quadri** si disegnano soltanto la sagoma in posa, l'arredo in montaggio, il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
 - **Gli attrezzi con le ruote** (130, 131 e 132) stanno nei quadri quando sono fermi. Quando qualcuno li usa si nascondono lì e si disegnano davanti a lui, con i colli sopra. 💡
 - **I quadri di tutti i piani restano in memoria.** Cambiare piano li accende e li spegne. Il massimo è 1.500 arredi in tutto (CO-109): 81 MB. ✅
-- **Se manca un modello** compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
+- **Se manca un modello**, conta di chi è la colpa. Se il sito risponde di no, al suo posto compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra, e il gioco non si ferma. Se manca la rete, chi sta aprendo una partita si ferma con «Riprova» (SC-25); chi sta già giocando vede la stessa scatola, e il modello si richiede ogni 20 secondi. *Perché in due modi:* senza rete mancherebbero tutti insieme, e si aprirebbe un negozio di sole scatole; un modello solo, che il sito non ha, non deve invece impedire di giocare. ✅
+- **Quali modelli mancano** lo si sa prima di chi gioca. A ogni consegna `npm run models:check` ne stampa l'elenco, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
 
 **I colori** stanno in una texture: una riga per arredo e una per prodotto, una colonna per zona. Una seconda texture, uguale, dice quanto ogni zona è opaca, metallica o luminosa. Tutte e due si riempiono con ciò che il modello dichiara in `zones` ([modelli.md](modelli.md), 3.2); dove c'è scritto `main` o `second` va il colore aziendale. «Dipingi» riscrive la riga di quell'arredo (`addUpdateRange`) e non rifà nient'altro. L'anteprima fa la stessa cosa e non disturba le regole: a loro arriva un comando solo, con «Applica» (SC-51). «Annulla» rimette i numeri di prima. Se cambiano i colori aziendali si riscrivono solo le parti che li usano ancora (AS-23). 1.500 arredi e 289 prodotti stanno nelle 2.048 righe che WebGL 2 garantisce. Ciò che è piatto per terra, come i posti auto, non conta fra i 1.500 (CO-109): ogni modello usa una riga sola, e un pezzo ne prende una sua soltanto se lo si dipinge. 💡 Non si crea mai un materiale nuovo per un colore. 💡
 
