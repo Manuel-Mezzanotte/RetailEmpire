@@ -5,11 +5,12 @@ import type { Material } from 'three'
 import { getFurniture } from '../catalog'
 import type { Slot, Tint } from '../shared/basics'
 import { cellNumber } from '../shared/basics'
-import type { FurnitureLook } from '../shared/frame'
+import type { FurnitureLook, StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
-import type { Standing } from './grid'
-import { cellAt, onGrid, standing } from './grid'
+import { tightened } from './fitting'
+import type { Extent, Standing } from './grid'
+import { ahead, cellAt, onGrid, standing } from './grid'
 import type { Recipe, Wardrobe } from './materials'
 import type { Merged, Placed } from './merge'
 import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, merge, tileOf } from './merge'
@@ -17,12 +18,16 @@ import type { Form, Model } from './model'
 import type { Library } from './models'
 import type { Palette } from './palette'
 import { ThingTable } from './palette'
+import type { Tight } from './walls'
+import { LOOSE, WallMap } from './walls'
 
 /** Un arredo com'è adesso nei quadri. */
 interface Kept {
   look: FurnitureLook
   readonly at: Standing
+  /** Com'è fatto, già stretto fra i muri che ha intorno. */
   readonly model: Model
+  readonly tight: Tight
   /** Le sue righe nella tabella dei colori e in quella degli arredi. */
   readonly colors: number
   readonly thing: number
@@ -84,6 +89,9 @@ export class Furniture {
   /** Quanto è alto, in metri, ciò che sta piatto per terra e ci si cammina sopra: i marciapiedi. Casella per casella. */
   private readonly raised = new Map<number, number>()
   private near = true
+  private walls = new WallMap({ edges: [], rooms: [], uses: [] })
+  /** I modelli già stretti: ogni modello ha i suoi, uno per come lo stringono i muri. */
+  private readonly fitted = new WeakMap<Model, Map<string, Model>>()
 
   constructor(private readonly library: Library, private readonly palette: Palette, wardrobe: Wardrobe, private readonly company: () => Company) {
     const recipe = recipeFor(this.things)
@@ -94,8 +102,8 @@ export class Furniture {
 
   /** Mette un arredo com'è adesso; `null`, lo toglie. Se il suo modello deve ancora arrivare non fa niente: lo si rimette quando arriva. */
   put(slot: Slot, look: FurnitureLook | null): void {
-    const before = this.kept.get(slot)
-    if (before && look && samePlace(before.look, look)) {
+    const before = this.kept.get(slot), tight = look && this.tightAt(look)
+    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight)) {
       // è cambiato altro: i ripiani, la coda, il colore
       const painted = before.look.paint !== look.paint
       before.look = look
@@ -103,11 +111,14 @@ export class Furniture {
       return
     }
     if (before) this.take(slot, before)
-    const model = look && this.library.furniture(look.model)
-    if (!look || !model) return
-    const at = standing(look.place, getFurniture(look.model)), flat = isFlat(look.model), { floor } = look.place
+    const its = look && this.library.furniture(look.model)
+    if (!look || !its || !tight) return
+    const extent = getFurniture(look.model), stands = standing(look.place, extent), flat = isFlat(look.model), { floor, facing } = look.place, front = ahead(facing)
+    // una cosa appesa non si stringe: viene avanti con il muro
+    const at = extent.depth ? stands : { ...stands, x: stands.x + front.x * (tight.back ?? 0), z: stands.z + front.z * (tight.back ?? 0) }
+    const model = extent.depth ? this.fit(its, extent, tight) : its
     const kept: Kept = {
-      look, at, model,
+      look, at, model, tight,
       colors: flat && !look.paint ? this.flatRow(look.model, model) : this.palette.add(model.zones, (zone) => colorOf(zone, this.company(), look)),
       thing: flat ? this.plain : this.things.add(at, model.doors),
       tiles: { near: tileOf(at.x, at.z, floor, NEAR_TILE), far: tileOf(at.x, at.z, floor, FAR_TILE) },
@@ -120,6 +131,17 @@ export class Furniture {
       else this.inside[detail].set(tile, new Set([kept]))
       this.stale[detail].add(tile)
     }
+  }
+  private tightAt({ model, place }: FurnitureLook): Tight { return isFlat(model) ? LOOSE : this.walls.around(place, getFurniture(model)) }
+  private fit(model: Model, extent: Extent, tight: Tight): Model {
+    const all = this.fitted.get(model) ?? new Map<string, Model>(), key = `${tight.left} ${tight.right} ${tight.back}`, made = all.get(key) ?? tightened(model, extent, tight)
+    this.fitted.set(model, all.set(key, made))
+    return made
+  }
+  /** I muri sono cambiati. Dà gli arredi da rimettere al loro posto: quelli che adesso stanno più stretti, o più larghi. */
+  between(structure: StructureLook): Slot[] {
+    this.walls = new WallMap(structure)
+    return [...this.kept].flatMap(([slot, { look, tight }]) => (sameTight(tight, this.tightAt(look)) ? [] : [slot]))
   }
   private take(slot: Slot, kept: Kept): void {
     this.kept.delete(slot)
@@ -219,6 +241,7 @@ export class Furniture {
 /** I vetri si disegnano dopo tutto ciò che è opaco. */
 export const GLASS_LAST = 10
 
+const sameTight = (a: Tight, b: Tight | null): boolean => a.left === b?.left && a.right === b.right && a.back === b.back
 const samePlace = (a: FurnitureLook, b: FurnitureLook): boolean => a.id === b.id && a.model === b.model
   && a.place.col === b.place.col && a.place.row === b.place.row && a.place.floor === b.place.floor && a.place.facing === b.place.facing
 

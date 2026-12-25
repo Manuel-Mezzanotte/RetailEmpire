@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Mesh } from 'three'
 import type { Edge } from '../../src/shared/basics'
-import type { Arrival, Face } from '../../src/world/building'
-import { Building, BUILDING_COLORS, heightsFrom, highestOf, postAt, wallSpot } from '../../src/world/building'
+import { Building, BUILDING_COLORS, heightsFrom, highestOf } from '../../src/world/building'
 import { startStructure } from '../../src/stand-in/world'
 import { Wardrobe } from '../../src/world/materials'
 import { Palette } from '../../src/world/palette'
 import { plainBuilding } from '../../src/world/plain'
 import { LEVELS } from '../../src/world/quality'
+import type { Arrival, Face } from '../../src/world/walls'
+import { postAt, wallSpot } from '../../src/world/walls'
 
 const NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3, INNER = 4
 const face = (wall: string): Face => ({ wall, band: wall, trim: wall })
@@ -42,26 +43,29 @@ test('negozio-3d, 5.1: ogni muro ha il fronte verso l’aperto, e la faccia di o
   const west = spot({ col: 5, row: 5, floor: 0, side: 'west' }), east = spot({ col: 7, row: 5, floor: 0, side: 'west' })
   assert.deepEqual([north, east, south, west].map(({ side }) => side), [NORTH, EAST, SOUTH, WEST])
   assert.deepEqual([north, east, south, west].map(({ turn }) => front(turn)), [[0, -1], [1, 0], [0, 1], [-1, 0]])
-  // il bordo a nord della casella 5, 5 va da x 4 a x 5, sulla riga z 4
-  assert.deepEqual([north.x, north.z, west.x, west.z], [4.5, 4, 4, 4.5])
+  // il bordo a nord della casella 5, 5 va da x 4 a x 5, sulla riga z 4; il muro è spesso 16 cm e cresce tutto verso fuori
+  const middle = ({ x, z }: { x: number; z: number }) => [x, z].map((value) => Math.round(value * 1000) / 1000)
+  assert.deepEqual([north, east, south, west].map(middle), [[4.5, 3.92], [6.08, 4.5], [4.5, 6.08], [3.92, 4.5]])
   assert.deepEqual([north, east, south, west].map(({ faces }) => faces.map(({ wall }) => wall)), [['fuori', 'stanza'], ['stanza', 'fuori'], ['stanza', 'fuori'], ['fuori', 'stanza']])
   const between = wallSpot({ col: 6, row: 5, floor: 0, side: 'west' }, 1, (col) => (col < 6 ? 1 : 2), (room) => face(`stanza ${room}`))
   assert.equal(between.side, INNER)
+  assert.deepEqual(middle(between), [5, 4.5], 'un muro fra due stanze sta a cavallo della linea')
   assert.deepEqual(between.faces.map(({ wall }) => wall), ['stanza 1', 'stanza 2'])
 })
 
-test('negozio-3d, 5.1: dove un muro gira o finisce c’è un pilastrino solo; dove tira dritto nessuno', () => {
+test('modelli.md, 2: un pilastrino chiude solo gli angoli che sporgono, ed è uno solo', () => {
+  const round = (post: ReturnType<typeof postAt>) => post && { ...post, x: Math.round(post.x * 1000) / 1000, z: Math.round(post.z * 1000) / 1000 }
   // l'angolo in alto a sinistra di una stanza: un muro va a est, l'altro a sud. Di fuori si vedono le facce a nord e a ovest
-  assert.deepEqual(postAt([arrives(1, NORTH), arrives(2, WEST)]), { sides: (1 << NORTH) | (1 << WEST), along: face('prima 1'), across: face('prima 2') })
-  assert.deepEqual(postAt([arrives(3, SOUTH), arrives(0, EAST)]), { sides: (1 << SOUTH) | (1 << EAST), along: face('dopo 3'), across: face('dopo 0') })
-  assert.equal(postAt([arrives(1, NORTH), arrives(3, NORTH)]), null)
-  // un divisorio che arriva in mezzo a un muro ci finisce dentro
-  assert.equal(postAt([arrives(1, NORTH), arrives(3, NORTH), arrives(2, INNER)]), null)
-  assert.equal(postAt([arrives(0, INNER), arrives(1, INNER), arrives(2, INNER), arrives(3, INNER)]), null)
-  assert.deepEqual(postAt([arrives(0, INNER)])?.sides, 1 << INNER)
-  // dritto, ma fra due lati che si alzano in momenti diversi
-  assert.deepEqual(postAt([arrives(0, INNER), arrives(2, EAST)])?.sides, (1 << INNER) | (1 << EAST))
-  assert.equal(postAt([]), null)
+  assert.deepEqual(round(postAt([arrives(1, NORTH), arrives(2, WEST)])), { piece: 'wall-corner', x: -0.08, z: -0.08, sides: (1 << NORTH) | (1 << WEST), along: face('prima 1'), across: face('prima 2') })
+  // quello in basso a destra: le facce a sud e a est
+  assert.deepEqual(round(postAt([arrives(3, SOUTH), arrives(0, EAST)])), { piece: 'wall-corner', x: 0.08, z: 0.08, sides: (1 << SOUTH) | (1 << EAST), along: face('dopo 3'), across: face('dopo 0') })
+  // un angolo che rientra: i due muri si incrociano da soli, anche se lì finisce un divisorio
+  assert.equal(postAt([arrives(1, SOUTH), arrives(2, EAST)]), null)
+  assert.equal(postAt([arrives(3, NORTH), arrives(0, WEST), arrives(2, INNER)]), null)
+  // fra due stanze il pilastrino è quello sottile, in mezzo all'incrocio
+  assert.deepEqual(round(postAt([arrives(1, INNER), arrives(2, INNER)])), { piece: 'partition-corner', x: 0, z: 0, sides: 1 << INNER, along: face('prima 1'), across: face('prima 2') })
+  // dritto, a T, a croce, o un divisorio che finisce: niente
+  for (const none of [[arrives(1, NORTH), arrives(3, NORTH)], [arrives(1, NORTH), arrives(3, NORTH), arrives(2, INNER)], [arrives(0, INNER), arrives(1, INNER), arrives(2, INNER)], [arrives(0, INNER)], []]) assert.equal(postAt(none), null)
 })
 
 test('negozio-3d, 5.1: un pilastrino è alto come il più alto dei muri che ci arrivano: da un muro alto non spunta il taglio di uno basso', () => {
@@ -72,17 +76,16 @@ test('negozio-3d, 5.1: un pilastrino è alto come il più alto dei muri che ci a
   assert.deepEqual([NORTH, EAST, SOUTH, WEST, INNER].map((side) => heights[1 << side]), [3.2, 3.2, 0.9, 3.2, 0.9])
 })
 
-test('CO-07: nella pianta di partenza ogni angolo ha il suo pilastrino, una volta sola', () => {
+test('CO-07: nella pianta di partenza ogni angolo che sporge ha il suo pilastrino, una volta sola', () => {
   const building = make()
   building.show(startStructure(), 0)
   const mesh = building.group.children[0] as Mesh, rows = mesh.geometry.getAttribute('aRows'), corner = PACK.pieces.get('wall-corner')?.near.opaque
   assert.ok(corner)
   const vertices = new Map<number, number>()
   for (let i = 0; i < rows.count; i++) vertices.set(rows.getY(i), (vertices.get(rows.getY(i)) ?? 0) + 1)
-  // un lato solo: muri dritti. Più lati: pilastrini. Il lato est della sala guarda lo scarico, che è all'aperto: gli angoli a sud-est sono due
+  // un lato solo: muri dritti. Due lati: pilastrini. Il lato est della sala guarda lo scarico, che è all'aperto: gli angoli a sud-est sono due
   const posts = [...vertices].filter(([sides]) => ![NORTH, EAST, SOUTH, WEST, INNER].some((side) => sides === 1 << side)).map(([sides, count]) => [sides, count / (corner.at.length / 3)])
   assert.deepEqual(new Map(posts as [number, number][]), new Map([
     [(1 << NORTH) | (1 << WEST), 1], [(1 << SOUTH) | (1 << WEST), 1], [(1 << NORTH) | (1 << EAST), 1], [(1 << SOUTH) | (1 << EAST), 2],
-    [(1 << INNER) | (1 << SOUTH) | (1 << EAST), 1],
   ]))
 })

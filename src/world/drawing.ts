@@ -98,6 +98,7 @@ export class Drawing implements Painter {
     prints.draw(this.now.language)
     things.light.cover(landOf(shop.structure.lots))
     this.showFloor(scene, things)
+    furniture.between(shop.structure)
     for (const slot of shop.furniture.keys()) this.put(scene, things, slot)
     this.fillDock(scene, things)
   }
@@ -139,6 +140,7 @@ export class Drawing implements Painter {
     } else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
       this.showFloor(scene, things)
+      for (const slot of things.furniture.between(change.structure)) this.put(scene, things, slot)
       this.fillDock(scene, things)
     }
     things.cast?.changed(change)

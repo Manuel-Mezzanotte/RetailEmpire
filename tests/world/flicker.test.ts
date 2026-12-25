@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { InstancedBufferGeometry, Mesh, Object3D } from 'three'
 import { Camera as Eye, Vector3 } from 'three'
+import type { Solid } from '../../scripts/models/same-plane'
+import { fightsIn, summary } from '../../scripts/models/same-plane'
 import { fullPlan, startStructure } from '../../src/stand-in/world'
 import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Camera } from '../../src/world/camera'
@@ -14,8 +16,6 @@ import { Palette, ZONES } from '../../src/world/palette'
 import { LEVELS } from '../../src/world/quality'
 import { lookThrough } from '../../src/world/renderer'
 import { diskModels } from './disk'
-import type { Fight, Solid } from './same-plane'
-import { fightsIn, summary } from './same-plane'
 
 const plan = fullPlan(), library = new Library(diskModels(), () => {})
 await library.want(plan.furniture.map(({ now }) => now.model))
@@ -31,15 +31,10 @@ function solidsOf(name: string, meshes: readonly Object3D[], palette: Palette): 
   })
 }
 
-/** La testa di un battiscopa o di una fascia, sulla linea fra due caselle: o c'è un altro pezzo, o un telaio, o sta dentro un pilastrino. */
-const atWallEnd = ({ first, second, at, normal }: Fight): boolean => {
-  const [x, , z] = at, along = Math.abs(normal[0]) > 0.99 ? x : Math.abs(normal[2]) > 0.99 ? z : NaN
-  return first.startsWith('muro') && second.startsWith('muro') && Math.abs(along - Math.round(along)) < 1e-4
-}
-
 test('negozio-3d, 11: due arredi vicini, o un arredo e il suo muro, non hanno facce di colori diversi sullo stesso piano', () => {
   const palette = new Palette(), wardrobe = new Wardrobe(LEVELS.high, palette)
   const furniture = new Furniture(library, palette, wardrobe, () => ({ main: '#00836b', second: '#f08019' })), building = new Building(library.building, palette, wardrobe, () => ({ ...BUILDING_COLORS, band: '#00836b', trim: '#f08019' }))
+  furniture.between(startStructure())
   for (const { slot, now } of plan.furniture) furniture.put(slot, now)
   building.show(startStructure(), 0)
   for (const near of [true, false]) {
@@ -47,7 +42,7 @@ test('negozio-3d, 11: due arredi vicini, o un arredo e il suo muro, non hanno fa
     const shown = furniture.group.children.filter((child) => child.visible && ((child as Mesh).geometry as InstancedBufferGeometry).instanceCount > 0)
     assert.ok(shown.length > 0)
     const fights = fightsIn([...solidsOf('arredo', shown, palette), ...solidsOf('muro', building.group.children, palette)])
-    assert.deepEqual(summary(fights.filter((fight) => !atWallEnd(fight))), [], near ? 'da vicino' : 'da lontano')
+    assert.deepEqual(summary(fights), [], near ? 'da vicino' : 'da lontano')
   }
 })
 

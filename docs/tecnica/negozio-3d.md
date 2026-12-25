@@ -145,6 +145,7 @@ tests/world/         prove senza browser
 
 - **Quadri di due misure.** Le forme da vicino sono fuse in quadri di 8 × 8 metri, quelle da lontano in quadri di 24 × 24. *Perché:* da vicino si vedono pochi quadri, che devono essere veloci da rifare; da lontano si vedono tutti, e devono essere pochi. Con 8 metri dappertutto l'isolato intero chiede 287 chiamate, così 135. ✅
 - Un arredo sta nel quadro dove cade il suo centro. Le regole mandano una casella d'angolo: come si passa dall'una all'altro è in [modelli.md](modelli.md), 3.1. Per ogni quadro il gioco copia tutti i suoi arredi in una forma opaca e in una di vetro, già spostati e girati. three.js salta da solo i quadri fuori vista.
+- **Contro un muro, lo tocca e non ci entra** (decisione 65). ✅ Contro un muro esterno non serve niente: l'arredo riempie le sue caselle, e la faccia del muro sta sulla linea (5.1). Un muro fra due stanze entra di 4 cm: lì l'arredo si stringe di quei centimetri, con le assi, la merce, le ante e i posti. Se fra il fianco e il muro resta una fessura, fino a 3 cm, si allarga fino a toccarlo. Il davanti delle assi non si muove mai, e la mano trova il pezzo dov'era. Se nasce o sparisce un muro, si rimettono solo gli arredi che ci stanno accanto.
 - **La tabella degli arredi** è una piccola texture con una riga per arredo. Dice per ogni anta dove sta il perno e di quanto è aperta, e se l'arredo è nascosto. Ogni vertice, 24 byte in tutto, sa di quale arredo è e a quale anta appartiene. Aprire un'anta vuol dire scrivere un numero: non si rifà niente. ✅ 54 ante insieme, metà girevoli e metà scorrevoli.
 - **Quando si posa, si sposta o si vende** si rifanno solo i quadri toccati: di solito circa 1 ms in tutto, 3 nel caso peggiore. ✅ La forma vecchia va liberata con `dispose()`.
 - **Fuori dai quadri** si disegnano soltanto la sagoma in posa, l'arredo in montaggio, il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
@@ -284,10 +285,11 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 
 - **Il tetto è nascosto** mentre si gioca. Si vede nel menu iniziale e quando il giocatore sceglie di guardare da fuori; in quel caso l'interno non si disegna. 💡
 - **Niente copre la sala** (AS-55). Alberi, lampioni e pensiline fra la telecamera e l'interno aperto non si disegnano; la loro ombra resta. È lo stesso conto della pioggia (5.5), fatto una volta per ogni oggetto. 💡 ❓
-- **I muri stanno sulla linea fra due caselle** (CO-05). Quali pezzi esistono, e da che altezza comincia il vetro, è in CO-127; spessore, altezza e angoli sono in [modelli.md](modelli.md), 2 e 3.1.
+- **I muri stanno sulla linea fra due caselle** (CO-05). Quali pezzi esistono, e da che altezza comincia il vetro, è in CO-127; spessore, altezza e angoli sono in [modelli.md](modelli.md), 2 e 3.1. Quelli esterni il gioco li mette 8 cm più in fuori: la faccia interna sta sulla linea, e dentro non tolgono spazio a nessuno. ✅
+- **I pilastrini** chiudono solo gli angoli che sporgono, uno per angolo, alto come il più alto dei suoi due lati. ✅ *Perché uno:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio. In un angolo che rientra due muri esterni si incrociano da soli.
 - **Sono fusi come gli arredi**, un piano alla volta: una forma opaca e una di vetro. Ogni vertice sa da che parte dell'edificio sta (nord, est, sud, ovest o dentro) e che tinta ha. Cambiando un pezzo si rifà tutto il piano: 0,7 ms con mille pezzi. ✅ La tinta è del bordo, non del pezzo: una vetrata messa al posto di un muro la tiene (CO-128).
 - **I muri esterni dalla parte della telecamera si abbassano** a 0,9 m, gli altri restano interi (AS-54). ✅ Se la telecamera gira, salgono e scendono in un quarto di secondo. 💡 Ogni lato dell'edificio ha un numero solo, l'altezza del taglio: lo shader schiaccia lì ciò che sta sopra. L'ombra resta sempre quella del muro intero. ✅
-- **Il bordo del taglio dice che cosa c'è sotto.** Di solito è scuro, e fa capire dov'è il muro. Dove c'è un vetro è azzurro chiaro. ✅ *Perché:* il vetro di una finestra comincia più in alto del taglio. Senza quel segno, sulla facciata, cioè dove si guarda sempre, le finestre non si vedrebbero mai.
+- **Il bordo del taglio dice che cosa c'è sotto.** Di solito è scuro, e fa capire dov'è il muro. Dove c'è un vetro è azzurro chiaro. Non prende né luce né ombra. ✅ *Perché:* il vetro di una finestra comincia più in alto del taglio. Senza quel segno, sulla facciata, cioè dove si guarda sempre, le finestre non si vedrebbero mai.
 - **I muri interni sono bassi**, a 0,9 m.
 - **Tutti i muri tornano alti, facciata compresa**, in due casi: 💡
   - mentre si ha in mano un pezzo di muro, o si dipingono le pareti. Si riabbassano con Esc;
@@ -697,6 +699,8 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 | Gocce o fiocchi davanti all'interno aperto | Sembra che piova in negozio ✅ | La regola della sezione 5.5 |
 | Lampade al soffitto sempre visibili | Coprono persone e scaffali ✅ | Solo la loro luce |
 | Luce di una finestra sommata a un pavimento chiaro | Non si vede ✅ | Tingere il pavimento (5.3) |
+| Due facce di colore diverso sullo stesso piano | Righe e macchie che tremano: le ha viste Manuel ✅ | Una delle due rientra di 2 mm. Le cercano `npm run models:check` dentro ogni modello (M22) e `tests/world/flicker.test.ts` fra un pezzo e l'altro |
+| Dare luce e ombra al taglio dei muri | L'ombra è quella del muro intero, e sul taglio disegna dei gradini ✅ | Un colore solo (5.1) |
 | Taglio del muro scuro anche dove c'è un vetro | Sulla facciata le finestre spariscono ✅ | Bordo chiaro (5.1) |
 | Disegnare le persone esattamente dove dicono le regole | Chi si incrocia si attraversa ✅ | Farsi spazio (7.7) |
 | Usare il passo normale per chi si scosta di una casella | Si gira di spalle e sembra andarsene ✅ | Gambe verso la casella, petto e testa verso ciò che aspetta (7.7) |

@@ -4,10 +4,10 @@ import { Group } from 'three'
 import type { Material, Mesh } from 'three'
 import { getStructure } from '../catalog'
 import type { Edge } from '../shared/basics'
-import { COLUMNS, ROWS } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
+import { corner, withoutHeads } from './fitting'
 import { castFrom, GLASS_LAST, meshOf } from './furniture'
 import { edgeKey, edgeLine } from './grid'
 import type { Recipe, Wardrobe } from './materials'
@@ -16,13 +16,9 @@ import { merge } from './merge'
 import type { Form, Pack } from './model'
 import type { Palette } from './palette'
 import { WALL } from './plain'
+import type { Arrival, Face } from './walls'
+import { INNER, OUT, SIDES, postAt, roomsOf, wallSpot } from './walls'
 
-/** I lati dell'edificio, più i muri di dentro. */
-const SIDES = ['north', 'east', 'south', 'west', 'inner'] as const
-const INNER = 4
-type SideNumber = 0 | 1 | 2 | 3 | 4
-/** Verso dove guarda ogni lato: x e z. */
-const OUT = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const
 /** Quanto restano alti i muri abbassati, e in quanto tempo salgono o scendono, in secondi (AS-54). */
 const LOW = 0.9, TIME = 0.25
 /** Un muro si abbassa quando la telecamera lo guarda da fuori, anche un po' di lato. */
@@ -43,44 +39,6 @@ const CUT = { wall: 'vec3(0.032, 0.063, 0.06)', glass: 'vec3(0.38, 0.66, 0.78)' 
 
 /** Il quarto numero di un vertice: sopra questo il taglio è azzurro; intorno a questo il vertice sparisce finché il muro è più basso di così, in metri (modelli.md, 3.4). */
 const OVER_GLASS = 127.5, OVER_OPENING = 102, STANDS = 2
-/** Di quanto un pilastrino rientra nei muri che chiude, in metri per lato: sullo stesso piano le due facce sfarfallano. */
-const TUCKED = 0.0015
-
-/** Una faccia di un muro: la tinta e le due strisce che la attraversano. */
-export interface Face { readonly wall: string; readonly band: string; readonly trim: string }
-/** Dove sta un pezzo di muro, da che lato dell'edificio, e le sue due facce: prima quella a nord o a ovest. */
-export interface WallSpot { readonly x: number; readonly z: number; readonly turn: number; readonly side: SideNumber; readonly faces: readonly [Face, Face] }
-
-/** `faceOf` dà la faccia vista da una stanza; `roomAt` il numero della stanza di una casella, 0 all'aperto. */
-export function wallSpot(edge: Edge, width: number, roomAt: (col: number, row: number) => number, faceOf: (room: number, first: boolean) => Face): WallSpot {
-  const { x1, z1, x2, z2 } = edgeLine(edge, width), north = edge.side === 'north'
-  const before = north ? roomAt(edge.col, edge.row - 1) : roomAt(edge.col - 1, edge.row), after = roomAt(edge.col, edge.row)
-  // il fronte guarda all'aperto; fra due stanze guarda a nord o a ovest
-  const side: SideNumber = before && after ? INNER : north ? (after ? 0 : 2) : after ? 3 : 1
-  const [outX, outZ] = side === INNER ? (north ? OUT[0] : OUT[3]) : OUT[side]
-  return { x: (x1 + x2) / 2, z: (z1 + z2) / 2, turn: Math.atan2(outX, outZ), side, faces: [faceOf(before, true), faceOf(after, false)] }
-}
-
-/** Un muro che arriva a un incrocio della griglia: da che parte se ne va, contando come i lati, e le sue facce. */
-export interface Arrival { readonly way: 0 | 1 | 2 | 3; readonly side: SideNumber; readonly faces: readonly [Face, Face] }
-/** Un pilastrino. `sides`: di che lati è, un bit l'uno. `along` è la faccia dei fianchi a nord e a sud, `across` di quelli a est e a ovest. */
-export interface Post { readonly sides: number; readonly along: Face; readonly across: Face }
-
-/**
- * Il pilastrino di un incrocio, dove un muro gira, finisce o passa fra due lati che si alzano in momenti diversi: lì resta uno spigolo aperto.
- * È uno solo, alto come il più alto dei suoi lati. *Perché:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio.
- * Dove un muro tira dritto non serve: gli altri gli finiscono dentro.
- */
-export function postAt(arrivals: readonly Arrival[]): Post | null {
-  if (!arrivals.length || arrivals.some(({ way, side }) => arrivals.some((other) => other.side === side && other.way === (way + 2) % 4))) return null
-  const alongs = arrivals.filter(({ way }) => way % 2 === 1), acrosses = arrivals.filter(({ way }) => way % 2 === 0)
-  const corner = alongs.length === 1 && acrosses.length === 1
-  // in un angolo si vedono le due facce di fuori, quelle opposte all'altro muro; altrove quella dalla parte delle stanze
-  const seen = ({ side, faces }: Arrival, away: Arrival | undefined): Face => faces[corner && away ? (away.way === 1 || away.way === 2 ? 0 : 1) : side === 0 || side === 3 ? 1 : 0]
-  const along = alongs[0] as Arrival | undefined, across = acrosses[0] as Arrival | undefined
-  const first = along ? seen(along, across) : across && seen(across, undefined), second = across ? seen(across, along) : first
-  return first && second ? { sides: arrivals.reduce((sides, { side }) => sides | (1 << side), 0), along: first, across: second } : null
-}
 
 /** Quanto deve essere alto ogni lato, visto da dove sta la telecamera: 0 a sud, un quarto di giro a est. */
 export function heightsFrom(turn: number, wallsUp: boolean): number[] {
@@ -126,18 +84,14 @@ export class Building {
     this.glass = wardrobe.glass(recipe)
     // l'ombra resta sempre quella del muro intero
     this.shadow = wardrobe.shadow({ ...recipe, name: 'whole building', place: '' })
-    this.pieces = new Map([...pack.pieces].map(([name, piece]) => [name, name === 'wall-corner' ? { near: tucked(piece.near), far: tucked(piece.far) } : piece]))
+    const fit = (name: string, form: Form): Form => (name === 'wall-corner' ? corner(form, WALL.thick / 2, false) : name === 'partition-corner' ? corner(form, WALL.inner / 2, true) : withoutHeads(form))
+    this.pieces = new Map([...pack.pieces].map(([name, { near, far }]) => [name, { near: fit(name, near), far: fit(name, far) }]))
   }
 
   /** Rifà tutti i muri di un piano: con mille pezzi meno di un millesimo di secondo. */
   show(structure: StructureLook, floor: number): void {
     this.clear()
-    const rooms = structure.rooms[floor] as Uint16Array | undefined, colors = this.colors()
-    /** Lo scarico è all'aperto. */
-    const roomAt = (col: number, row: number): number => {
-      const room = col < 1 || col > COLUMNS || row < 1 || row > ROWS ? 0 : rooms?.[(row - 1) * COLUMNS + col - 1] ?? 0
-      return room && structure.uses[room - 1] !== 'dock' ? room : 0
-    }
+    const roomAt = roomsOf(structure, floor), colors = this.colors()
     const painted = new Map(structure.wallTints.map(({ edge, tints }) => [edgeKey(edge), tints]))
     /** AS-16, AS-17: la sala e l'esterno hanno la fascia e il filo del negozio, le stanze di servizio no. */
     const faceOf = (edge: Edge) => (room: number, first: boolean): Face => {
@@ -178,7 +132,7 @@ export class Building {
     }
     for (const { x, z, arrivals } of crossings.values()) {
       const post = postAt(arrivals)
-      if (post) put('wall-corner', x, z, 0, row(post.along, post.across), post.sides)
+      if (post) put(post.piece, x + post.x, z + post.z, 0, row(post.along, post.across), post.sides)
     }
     for (const kind of ['opaque', 'glass'] as const) {
       const merged = merge(list[kind])
@@ -210,10 +164,4 @@ export class Building {
     this.rows = []
   }
   dispose(): void { this.clear() }
-}
-
-/** Un pilastrino appena più stretto, tutto intorno. */
-function tucked(form: Form): Form {
-  const { opaque } = form
-  return opaque ? { ...form, opaque: { ...opaque, at: opaque.at.map((value, i) => (i % 3 === 1 ? value : value - Math.sign(value) * TUCKED)) } } : form
 }
