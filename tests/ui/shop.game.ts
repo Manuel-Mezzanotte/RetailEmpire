@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { chosen, tabTo, where, whereStill } from './looking'
-import { button, close, inShop, open, withShopPage } from './shop-page'
+import { button, cell, close, inShop, open, point, withShopPage } from './shop-page'
 
 const top = (page: Page): Locator => page.locator('header').first()
 const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
@@ -328,6 +328,34 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
     await button(page, 'Italiano').click()
     await button(page, 'Tutto il negozio').waitFor()
   })
+})
+
+test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; barre, tempo e negozio vanno avanti, e le altre cose si aprono', async () => {
+  await inShop(async (page) => {
+    const said = page.getByText('Questa pagina si è fermata.'), time = page.locator('header').first().getByText(/^Mercoledì \d\d:\d\d$/)
+    await page.keyboard.press('Space')
+    await page.keyboard.press('1')
+    await said.waitFor()
+    // la cornice del tablet è ancora la sua: l'ora va avanti, la pausa si preme, e si può riprovare quanto si vuole
+    const before = await time.innerText()
+    await page.waitForFunction((was) => ![...document.querySelectorAll('header span')].some((node) => node.textContent === was), before)
+    await tablet(page).getByRole('button', { name: 'Metti in pausa' }).click()
+    await tablet(page).getByText('In pausa').waitFor()
+    await button(page, 'Riprova').click()
+    await said.waitFor()
+    await tablet(page).getByRole('button', { name: 'Chiudi' }).click()
+    await said.waitFor({ state: 'detached' })
+    // una scheda rotta tiene il mirino e la ✕, e il negozio sotto risponde ancora
+    await point(page, 9, 9)
+    await page.getByText('Cassa 1', { exact: true }).last().waitFor()
+    await page.mouse.click(cell(9, 9).x, cell(9, 9).y)
+    await said.waitFor()
+    assert.equal(await page.getByRole('region', { name: 'Questa pagina si è fermata.' }).getByRole('button').count(), 3)
+    await page.keyboard.press('Escape')
+    await said.waitFor({ state: 'detached' })
+    await point(page, 9, 7)
+    await page.getByText('Cassa 2', { exact: true }).last().waitFor()
+  }, 'show=broken')
 })
 
 test('la schermata del negozio: chiusa e riaperta, ricomincia da capo e niente di prima resta in giro', async () => {

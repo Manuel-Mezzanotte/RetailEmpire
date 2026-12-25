@@ -4,14 +4,11 @@ import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
 import { cutWhenLonger, resize, tooSmall, where, whereStill } from './looking'
-import { button, cell, inShop, lines, point, tablet } from './shop-page'
+import { button, cell, inShop, lines, tablet } from './shop-page'
+import { card, inEveryState, notice, openFridge, SMALLEST, USUAL } from './states'
 
-const SMALLEST = { width: 1152, height: 620 }, USUAL = { width: 1280, height: 720 }, LARGEST = { width: 1920, height: 1080 }
-const notice = (page: Page): Locator => page.getByRole('alertdialog', { name: 'Risoluzione troppo bassa per giocare.' })
-const card = (page: Page): Locator => page.locator('section[aria-labelledby]')
+const LARGEST = { width: 1920, height: 1080 }
 const top = (page: Page): Locator => page.locator('header').first()
-/** Il tablet in una lingua o nell'altra. */
-const anyTablet = (page: Page): Locator => page.getByRole('dialog', { name: /^(Costruisci|Build)$/ })
 
 test('SC-169: sotto 1152 × 620 la partita si ferma e compare l’avviso; allargando si ritrova tutto com’era, e riparte solo se andava', async () => {
   for (const how of ['', 'rules=real&game=full-plan']) {
@@ -144,62 +141,6 @@ test('SC-194: se la barra in alto non ci sta si tolgono gli XP e poi l’anno, c
     }
   })
 })
-
-/** Un frigorifero a due porte: ha la scheda più lunga. */
-async function openFridge(page: Page): Promise<void> {
-  const { x, y } = await point(page, 8, 2)
-  await page.locator('.pointer-events-none.absolute.w-max').getByText(/(a due porte|Double-door fridge) 1/).waitFor()
-  await page.mouse.click(x, y)
-  await card(page).getByRole('list').waitFor()
-}
-
-/** Tutto ciò che si può vedere adesso, uno stato alla volta, nella finestra più piccola. Si comincia da quella solita, a negozio chiuso. */
-async function inEveryState(look: (page: Page, state: string) => Promise<void>, english = false): Promise<void> {
-  const speak = async (page: Page): Promise<void> => {
-    if (!english) return
-    await page.mouse.move(4, USUAL.height / 2)
-    await button(page, 'English').click()
-    await page.mouse.move(600, 300)
-  }
-  const openTablet = async (page: Page): Promise<void> => {
-    await page.keyboard.press('1')
-    await anyTablet(page).getByRole('listitem').nth(7).waitFor()
-    await whereStill(anyTablet(page))
-  }
-  const openItem = async (page: Page): Promise<void> => {
-    await anyTablet(page).getByRole('listitem').nth(6).getByRole('button').first().click()
-    await anyTablet(page).locator('footer').waitFor()
-  }
-  await inShop(async (page) => {
-    await speak(page)
-    await openFridge(page)
-    await resize(page, SMALLEST)
-    await look(page, 'una scheda')
-    await page.keyboard.press('Escape')
-    await look(page, 'il negozio')
-    await openTablet(page)
-    await look(page, 'gli arredi')
-    await openItem(page)
-    await look(page, 'la pagina di un arredo')
-    await page.keyboard.press('Enter')
-    await button(page, /Annulla|Cancel/).waitFor()
-    await page.mouse.move(600, 300)
-    await page.locator('.pointer-events-none.absolute.w-max').waitFor()
-    await look(page, 'la posa')
-    await resize(page, { width: 1100, height: 600 })
-    await notice(page).or(page.getByRole('alertdialog')).waitFor()
-    await look(page, 'l’avviso della finestra piccola')
-  })
-  // con 100 € non si può comprare niente: al posto di ogni «Compra» c'è quanto manca
-  await inShop(async (page) => {
-    await speak(page)
-    await resize(page, SMALLEST)
-    await openTablet(page)
-    await look(page, 'gli arredi, senza soldi')
-    await openItem(page)
-    await look(page, 'la pagina di un arredo, senza soldi')
-  }, 'rules=real&game=first-furniture')
-}
 
 test('SC-171: nessuna scritta è più piccola di 14 e nessun pulsante più basso di 32, nemmeno nella finestra più piccola', async () => {
   await inEveryState(async (page, state) => { assert.deepEqual(await tooSmall(page), [], state) })

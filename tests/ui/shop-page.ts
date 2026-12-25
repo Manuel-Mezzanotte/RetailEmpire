@@ -11,6 +11,8 @@ const TO_COME: readonly string[] = []
 
 /** Come `withPage`. Con le regole vere (`rules=real`) sa anche quali pagine non ci sono ancora. */
 export async function withShopPage(address: string, run: (page: Page) => Promise<void>): Promise<void> {
+  // le pagine rotte apposta lo dicono nella console, ed è giusto: lo sbaglio non si nasconde
+  if (address.includes('show=broken')) return withPage(address, run, /non è l'id di una? (arredo|voce)/)
   if (!address.includes('rules=real') || TO_COME.length === 0) return withPage(address, run)
   const missing = new RegExp(`pagine: «(${TO_COME.join('|')})» non c'è`), told = new Set<string>()
   await withPage(address, async (page) => {

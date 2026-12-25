@@ -75,3 +75,42 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
   for (const [text, before] of kept) text.nodeValue = before
   return wrong
 }, [which, around] as const)
+
+/** Quanto si legge una scritta sul suo fondo, da 1 a 21: il conto dei siti accessibili (WCAG 2.2, 1.4.3). */
+export function contrast(one: readonly number[], other: readonly number[]): number {
+  const light = (rgb: readonly number[]): number => {
+    const [red, green, blue] = rgb.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  }
+  const [low, high] = [light(one), light(other)].sort((a, b) => a - b)
+  return (high + 0.05) / (low + 0.05)
+}
+
+/**
+ * Le scritte che si leggono male: meno di 4,5 a 1 sul loro fondo. Il fondo si dipinge davvero, uno strato sopra l'altro. Dietro al vetro delle
+ * barre c'è il negozio, che può essere di ogni colore: si prova con il bianco e con il nero.
+ */
+export async function hardToRead(page: Page): Promise<string[]> {
+  const written = await page.evaluate(() => {
+    const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+    if (!paint) throw new Error('qui non si può dipingere')
+    return [...document.querySelectorAll('.on-bar, .on-bar *, section *, [role=dialog] *, [role=alertdialog] *')].flatMap((node) => {
+      const box = node.getBoundingClientRect(), style = getComputedStyle(node), text = [...node.childNodes].filter((inside) => inside.nodeType === 3).map((inside) => inside.nodeValue).join('').trim()
+      if (!text || !box.width || !box.height || style.visibility === 'hidden' || node.closest('[inert]')) return []
+      const layers: string[] = []
+      for (let at: Element | null = node; at; at = at.matches('.on-bar') ? null : at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor)
+      return ['#fff', '#000'].map((behind) => {
+        for (const layer of [behind, ...layers]) {
+          paint.fillStyle = layer
+          paint.fillRect(0, 0, 1, 1)
+        }
+        const under = [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3)
+        paint.fillStyle = style.color
+        paint.fillRect(0, 0, 1, 1)
+        return { text: text.slice(0, 40), under, color: [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+      })
+    })
+  })
+  assert.ok(written.length > 0, 'non si legge niente')
+  return written.flatMap(({ text, under, color }) => contrast(color, under) < 4.5 ? [`«${text}»: rgb(${color}) su rgb(${under})`] : [])
+}
