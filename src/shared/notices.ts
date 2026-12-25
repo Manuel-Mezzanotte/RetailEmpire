@@ -26,11 +26,12 @@ export interface NoticeData {
   readonly 'game.updated': Readonly<Record<never, never>>                           // SC-128, con «Ricarica»
 }
 export type NoticeCode = keyof NoticeData
+export type NoticeLevel = 'urgent' | 'warning' | 'info'   // !!, !, i
 
 export interface Notice {
   readonly id: Id
   readonly code: NoticeCode                       // uno di quelli qui sopra: 'product.missing'
-  readonly level: 'urgent' | 'warning' | 'info'   // !!, !, i
+  readonly level: NoticeLevel
   readonly about: Id | CatalogId | null           // la cosa: codice + cosa = un avviso solo (SC-125)
   readonly data: Readonly<Record<string, number | string | Named>>
   readonly since: Time; readonly until: Time | null   // null: il problema c'è ancora

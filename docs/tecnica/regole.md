@@ -225,13 +225,14 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 
 ### Un posto solo che muove i soldi
 
-`pay(state, { kind, amount, about })` scrive una riga del registro e cambia il saldo nello stesso momento. Una vendita dice anche quanto erano costati i pezzi (`cost`), un ordine quanto è trasporto (`transport`): da lì ricava quanto cambia l'utile (SO-17), e lo scrive nella riga. `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
+`pay(state, { kind, amount, about })` scrive una riga del registro e cambia il saldo nello stesso momento. Una vendita dice anche quanto erano costati i pezzi (`cost`) e le buste (`bags`), un ordine quanto è trasporto (`transport`): da lì ricava quanto cambia l'utile (SO-17), e lo scrive nella riga. Le buste restano divise dal costo dei pezzi fino al conto del giorno, dove hanno una voce loro (SO-34). `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
 
 ### Un posto solo che muove la merce
 
 `moveUnits(state, { product, units, from, to, by })` è l'unica che sposta un pezzo fra i sette posti di ME-01.
 
 - **I passaggi permessi sono una tabella**, quella di ME-03, copiata in `goods/passages.ts`. Un passaggio che non c'è ferma le regole con un errore: è un difetto del programma, non una mossa sbagliata del giocatore.
+- **Le buste di carta passano da qui come il resto** (ME-111): stessi posti, stesse riserve, stessi controlli. Il ripiano di una cassa è un ripiano qualsiasi, che nasce con il loro cartellino (ME-112). Un passaggio solo è soltanto loro, da esposto a dato con la spesa: succede nell'istante dello scontrino. Ciò che parla di prodotti, come le liste dei clienti, i prezzi, `product.missing` e «niente in vendita», non le vede: scorre `PRODUCTS`, e loro stanno in `SUPPLIES`.
 - **Il pezzo passa a fine gesto** (ME-04), quando suona la sveglia. Se il gesto si interrompe prima, non è successo niente.
 - **Prima di partire si riserva** (ME-06, 07): i pezzi da prendere e il posto dove andranno. Le riserve stanno sull'incarico; quanto è già riservato si ricava sommandole. Così non resta mai una riserva dimenticata.
 - **La merce di una spesa raccolta torna a posto tutta insieme** (CL-104, fase 2): sui ripiani del suo prodotto che hanno posto, nell'ordine di ME-57 contando la strada da dov'è la merce, poi in magazzino, poi allo scarico. I posti già riservati non si toccano. Dalla fase 3 la stessa funzione serve quando un ladro è preso (SQ-183).
@@ -437,7 +438,7 @@ Un incarico è una riga: `{ id, kind, about, askedBy, since, who, stage, reserve
 - **Chi lo prende:** l'ordine di SQ-103, poi la richiesta più vecchia, poi la più vicina (SQ-104). Fra più persone la più vicina, poi quella assunta prima (SQ-105).
 - **Prima di partire si ricontrolla** (SQ-109). Un incarico che non si può più fare si chiude da solo, o aspetta la merce (SQ-112), e libera ciò che aveva riservato.
 
-**«Servi» è un incarico che non finisce da solo** (PA-34): resta aperto anche senza clienti e a negozio chiuso. Lo chiudono un altro incarico, «Fermati», la vendita di quella cassa, una strada che si chiude (PA-38) e, dalla fase 3, il cassiere di turno che arriva. Dopo ogni altro lavoro il proprietario resta dov'è.
+**«Servi» è un incarico che non finisce da solo** (PA-34): resta aperto anche senza clienti, senza buste (CL-160) e a negozio chiuso. Lo chiudono un altro incarico, «Fermati», la vendita di quella cassa, una strada che si chiude (PA-38) e, dalla fase 3, il cassiere di turno che arriva. Dopo ogni altro lavoro il proprietario resta dov'è.
 
 ### I turni (fase 3)
 
@@ -467,10 +468,11 @@ Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**.
 
 Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta. Nella fase 2 è così anche quello dei clienti che non hanno trovato niente (CL-145).
 
-**Due guardano anche chi sta già arrivando** (SC-131).
+**Tre guardano anche chi sta già arrivando** (SC-131).
 
 - **`product.missing` dice `coming`** quando qualcuno ha già preso un incarico che comprende quel prodotto, e la merce c'è: in mano sua o nel retro. *Perché la seconda condizione:* «Rifornisci» su un arredo intero comprende anche i ripiani per cui non c'è niente da portare, e lì serve «Ordina altri colli». Se la merce è rimasta in mano al proprietario interrotto (ME-65) dice `restock`: basta ripremere «Rifornisci».
 - **`checkout.unserved` si apre appena un cliente aspetta**, se nessuno serve quella cassa e nessuno ci sta andando: con «Servi» il proprietario, dalla fase 3 anche chi ha lì il suo turno o ci è stato chiamato. L'icona sulla cassa fa lo stesso (SC-132).
+- **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
 
 ---
 
@@ -519,10 +521,10 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 | Che cosa deve essere vero | Regola |
 |---|---|
-| Per ogni prodotto: comprati = nei sette posti + usciti | ME-02 |
+| Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
 | Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno | ME-15 |
 | Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
-| Ogni pezzo venduto ha il suo scontrino, e ogni scontrino i suoi pezzi | SO-34 |
+| Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
 | Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |

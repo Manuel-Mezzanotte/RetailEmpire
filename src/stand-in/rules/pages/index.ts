@@ -3,19 +3,33 @@
 import { getFurniture } from '../../../catalog'
 import type { PageBase, PageRequest } from '../../../shared/pages'
 import { MADE_BY, type FakeShop } from '../shop'
+import { assign } from './assign'
 import { bar } from './bar'
 import { build, quote } from './build'
+import { cart } from './cart'
+import { dock } from './dock'
 import { furniture, modules } from './furniture'
+import { notices } from './notices'
+import { order } from './order'
+import { orders } from './orders'
+import { owner } from './owner'
 import { parcel } from './parcel'
+import { product } from './product'
+import { sale } from './sale'
+import { stockroom } from './stockroom'
+import { truck } from './truck'
 
 export type Example = 'full' | 'empty'
-export interface FakePage<Page extends PageBase = PageBase> extends Readonly<Record<Example, Page>> {
+export type Examples<Page extends PageBase = PageBase> = Readonly<Record<Example, Page>>
+export interface FakePage<Page extends PageBase = PageBase> extends Examples<Page> {
   /** La pagina com'è adesso nel negozio finto. `null` se la cosa di cui parla non c'è più. */
   read(shop: FakeShop, request: PageRequest): Page | null
 }
 
 /** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo, `modules` è `furniture` di un arredo da deposito. */
 export const PAGES = { bar, build, quote, furniture, modules, parcel } as const satisfies Readonly<Record<string, FakePage>>
+/** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto. Quando una impara a farlo, con `read`, passa in `PAGES`. */
+export const EXAMPLES = { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
@@ -28,6 +42,8 @@ function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
 
 export function readPage(shop: FakeShop, request: PageRequest, example: Example | null = null): PageBase | null {
   const page: FakePage | undefined = (PAGES as Readonly<Record<string, FakePage>>)[aspectOf(shop, request)]
+  const examples: Examples | undefined = page ?? (EXAMPLES as Readonly<Record<string, Examples>>)[request.page]
+  if (example && examples) return examples[example]
   if (!page) throw new Error(`${MADE_BY}: la pagina «${request.page}» non c’è ancora, si aggiunge in src/stand-in/rules/pages`)
-  return example ? page[example] : page.read(shop, request)
+  return page.read(shop, request)
 }

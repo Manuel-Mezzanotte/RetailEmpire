@@ -11,5 +11,7 @@ export function bar(state: State): BarPage {
   return {
     page: 'bar', at: now, minute: now - (now % MINUTE), day, year: yearOf(day),
     paused: beside(state).paused, state: shop.state, balance: money.balance, level, xp, xpNeeded: xpForNext(level), points,
+    // gli avvisi li riempie src/rules/notices, quando c'è
+    bell: { unread: 0, worst: null, fresh: [] },
   }
 }
