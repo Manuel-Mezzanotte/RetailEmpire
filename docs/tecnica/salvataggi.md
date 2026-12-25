@@ -57,12 +57,13 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 ```json
 { "format": 3, "build": "a1b2c3d", "game": "7c9e…", "totals": { "units": 5120, "balance": 3648000, "xp": 1450, "nextId": 48210 },
   "page": { "camera": { "x": 59.5, "z": 76.5, "floor": 0, "distance": 34, "turn": 1 } },
-  "state": { "…": "…" } }
+  "names": ["fresh-milk", "yogurt", "…"], "state": { "…": "…" } }
 ```
 
 È un testo JSON, poi compresso con gzip.
 
-- **Le tabelle lunghe si scrivono per colonne:** `{ "n": 2, "product": [12, 40], "units": [8, 3] }`, non una riga con i nomi ogni volta. ✅ Così il testo è un terzo e il file compresso pesa 1,92 MB invece di 2,84. Se ne occupa una funzione sola, `columns()`; i nomi dei prodotti si scrivono una volta, in cima.
+- **Le tabelle lunghe si scrivono per colonne:** `{ "n": 2, "product*": [12, 40], "units": [8, 3] }`, non una riga con i nomi ogni volta. ✅ Così il testo è un terzo e il file compresso pesa 1,92 MB invece di 2,84. Se ne occupa una funzione sola, `columns()`. Non ha un elenco di tabelle: ogni elenco di righe con le stesse chiavi diventa una tabella.
+- **I nomi si scrivono una volta, in cima al file,** nell'elenco `names`: prodotti, arredi e ogni altra parola di una tabella. L'asterisco in fondo a una colonna dice che i suoi numeri sono posti in quell'elenco. *Perché un segno, e non un elenco di quali colonne:* chi aggiunge una colonna di nomi non se ne deve ricordare. Per questo nello stato non può esserci una chiave `n`, né una che finisce con `*`: `columns()` si ferma con un errore.
 - **`totals` serve a chi riapre:** i pezzi di merce, il saldo, gli XP e il contatore degli id devono tornare (sezione 3).
 - **`page` non è della partita:** le regole lo conservano senza guardarlo.
 
@@ -84,6 +85,8 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 ## 3. Le versioni
 
 **`format`** è un numero intero che cresce di uno ogni volta che cambia la forma dello stato. Non è la revisione dello slot, che cambia a ogni salvataggio (guida 111).
+
+**Finché la fase 1 non è chiusa `format` resta 1**, anche se lo stato cambia. *Perché:* il gioco non è ancora uscito, e nessuno ha partite da conservare: una conversione per ogni prova sarebbe lavoro buttato. Le partite salvate durante la costruzione possono quindi non aprirsi più. **Da quando Manuel ha approvato la fase 1, ogni cambiamento porta la sua conversione**, e le partite di quel giorno sono le prime che `saves:freeze` mette da parte.
 
 - **Si converte nel browser, quando si apre.** Una conversione per passo, in `src/rules/saves/`: `from-2-to-3.ts`, `from-3-to-4.ts`. Una partita vecchia le attraversa tutte in fila. Al sito arriva convertita con il primo salvataggio.
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.

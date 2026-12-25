@@ -1,0 +1,145 @@
+// Lo stato di una partita (docs/tecnica/regole.md, 3): un oggetto solo, fatto di numeri interi, testi, vero o falso, `null`, elenchi e
+// oggetti. Tutto ciò che c'è qui si salva, e tutto ciò che serve a continuare la partita è qui. Gli elenchi sono in ordine di id.
+// Ciò che si ricava, e ciò che serve solo alla vista, sta in beside.ts.
+import type { CatalogId, Cents, Edge, Facing, Id, Place, Time, Tint } from '../shared/basics'
+import type { NewGame } from '../shared/envelopes'
+import type { MoneyKind } from './money/kinds'
+
+/** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
+export interface Awake { wake: Time | null; order: number }
+
+/** Pezzi di un prodotto che stanno insieme. */
+export interface Stack { readonly product: CatalogId; units: number }
+
+export interface State {
+  readonly game: string                  // il codice della partita, scelto dalla pagina
+  readonly seed: number
+  now: Time
+  nextId: Id
+  nextOrder: number
+  readonly midnight: Awake               // la mezzanotte che viene (regole.md, 2)
+  readonly shop: ShopState
+  readonly plan: PlanState
+  readonly furniture: FurnitureState[]
+  readonly orders: OrderState[]
+  readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`
+  readonly people: PersonState[]         // chi è nel lotto adesso
+  readonly money: MoneyState
+  readonly growth: GrowthState
+  readonly history: HistoryState
+}
+
+export interface ShopState {
+  readonly name: string
+  readonly symbol: number
+  main: Tint
+  second: Tint
+  sign: CatalogId
+  readonly difficulty: NewGame['difficulty']
+  state: 'open' | 'closing' | 'closed'
+}
+
+export type RoomUse = 'sales' | 'back' | 'dock'
+
+export interface PlanState {
+  lots: number[]                         // i terreni comprati (CO-14)
+  rooms: RoomState[]                     // il numero di una stanza è il suo posto qui, da 1
+  pieces: PieceState[]                   // muri, porte e vetrate, in ordine di bordo
+  crates: number[]                       // le caselle dei sei posti dei colli
+  truckWay: number[]                     // dove passa il camion (CO-87), a tratti come le stanze
+  floorTints: SpotTint[]                 // solo le caselle dipinte
+  wallTints: WallTint[]                  // solo i bordi dipinti
+}
+/** `cells`: le caselle a tratti di riga, cioè la prima e quante, poi la prima e quante. Una stanza grande pesa così poche decine di numeri. */
+export interface RoomState { use: RoomUse; cells: number[] }
+export interface PieceState { readonly edge: Edge; piece: CatalogId; paid: Cents }
+export interface SpotTint { readonly cell: number; tint: Tint }
+/** `tints`: prima il lato a nord o a ovest, poi l'altro; `null` è il colore di partenza. */
+export interface WallTint { readonly edge: Edge; tints: [Tint | null, Tint | null] }
+
+export interface FurnitureState {
+  readonly id: Id
+  readonly model: CatalogId
+  readonly number: number                // «Cassa 1» (CO-123)
+  place: Place
+  paid: Cents
+  state: 'ghost' | 'parcel' | 'ready'    // CO-55
+  readonly shelves: ShelfState[]
+}
+/** Un ripiano o un modulo. `label` è il prodotto a cui è assegnato, `product` quello dei pezzi che ci sono (ME-49, ME-50). */
+export interface ShelfState { label: CatalogId | null; product: CatalogId | null; units: number }
+
+/** Merce pagata e non ancora consegnata. */
+export interface OrderState { readonly id: Id; readonly goods: Stack[] }
+
+export interface PersonState extends Awake {
+  readonly id: Id
+  readonly kind: 'owner' | 'customer' | 'employee'
+  readonly look: number
+  readonly wardrobe: number
+  /** La casella in cui sta. Mentre cammina è già quella d'arrivo: chi parte la occupa subito (regole.md, 9). */
+  cell: number
+  /** La casella che sta lasciando; `null` se è fermo. */
+  from: number | null
+  /** Da quando fa ciò che sta facendo. */
+  since: Time
+  facing: Facing
+  /** La direzione con cui è arrivato fin qui; `null` se parte da fermo: allora come era girato non conta (PA-116). */
+  heading: Facing | null
+  /** La casella a cui sta andando; `null` se da nessuna parte. */
+  goal: number | null
+  /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente. */
+  readonly goods: Stack[]
+}
+
+export interface MoneyState {
+  readonly start: Cents                  // il capitale iniziale
+  balance: Cents
+  rows: LedgerRow[]                      // il registro, riga per riga (SO-29)
+  readonly days: DayAccount[]            // un conto al giorno, per sempre; l'ultimo è quello aperto
+}
+/** Un movimento. `profit` è quanto pesa sull'utile, che non è il saldo (SO-16, SO-17). */
+export interface LedgerRow {
+  readonly day: number; readonly at: Time; readonly kind: MoneyKind
+  readonly amount: Cents; readonly profit: Cents; readonly after: Cents
+  readonly about: Id | CatalogId | null
+}
+/** Il conto di un giorno: di ogni voce che si è mossa, quanto in tutto. */
+export interface DayAccount { readonly day: number; readonly kinds: KindTotal[] }
+export interface KindTotal { readonly kind: MoneyKind; amount: Cents; profit: Cents }
+
+export interface GrowthState {
+  xp: number
+  level: number
+  points: number
+  /** Le famiglie di prodotti che hanno avuto un ripiano in sala, e da quale giorno (CL-38). Una famiglia è il nodo che la apre. */
+  readonly families: { readonly node: CatalogId; readonly since: number }[]
+}
+
+export interface HistoryState {
+  /** Di ogni prodotto quanti pezzi sono stati comprati e quanti sono usciti dal conto (ME-02), in ordine di prodotto. */
+  readonly goods: GoodsCount[]
+}
+export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number }
+
+/** L'id di una cosa nuova. Cresce sempre, e non si riusa mai. */
+export const newId = (state: State): Id => state.nextId++
+
+/** Una cosa di un elenco in ordine di id, dal suo id. */
+export function findById<Thing extends { readonly id: Id }>(list: readonly Thing[], id: Id): Thing | undefined {
+  let low = 0, high = list.length - 1
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2)
+    const thing = list[middle]
+    if (thing.id === id) return thing
+    if (thing.id < id) low = middle + 1
+    else high = middle - 1
+  }
+  return undefined
+}
+/** La stessa cosa, quando deve esserci: se manca è un difetto del programma. */
+export function getById<Thing extends { readonly id: Id }>(list: readonly Thing[], id: Id, what: string): Thing {
+  const thing = findById(list, id)
+  if (!thing) throw new Error(`${what} ${id} non c'è`)
+  return thing
+}

@@ -1,2 +1,11 @@
-// La porta delle regole: le funzioni sono in docs/tecnica/regole.md, 1.
-export {}
+// La porta delle regole (docs/tecnica/regole.md, 1): le altre parti vedono solo questo. Prima del clic c'è `placement/`, la seconda porta.
+export { createGame } from './game'
+export { apply } from './commands/apply'
+export { advance } from './time/advance'
+export { takeFrame } from './view/news'
+export { snapshot } from './view/snapshot'
+export { readPage } from './pages'
+export { CannotOpen, FORMAT, pack, summaryOf, unpack, type SavedGame } from './saves/pack'
+export { fingerprint } from './saves/canonical'
+export { check, type Problem } from './check'
+export type { State } from './state'
