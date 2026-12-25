@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
+    "postinstall": "prisma generate --no-hints",
     "setup": "node --import tsx scripts/app/setup.ts",
     "dev": "node --import tsx scripts/app/serve.ts dev",
     "build": "npm run --silent catalog:refresh && NEXT_TELEMETRY_DISABLED=1 next build && node --import tsx scripts/app/after-build.ts",
@@ -11,9 +15,9 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.rules.json",
     "build:check": "DATABASE_URL=postgresql://build:build@127.0.0.1:1/build npm run build",
-    "check": "npm run --silent catalog:refresh && npm run lint && npm run typecheck && npm run build:check",
+    "check": "npm run --silent catalog:refresh && prisma validate && npm run lint && npm run typecheck && npm run build:check",
     "test": "npm run --silent catalog:refresh && node --import tsx --import ./tests/setup/no-network.ts --test 'tests/*.test.ts' 'tests/!(server)/**/*.test.{ts,tsx}'",
-    "test:server": "node --conditions=react-server --import tsx --import ./tests/setup/no-network.ts --test 'tests/server/**/*.test.ts'",
+    "test:server": "node --env-file-if-exists=.env --conditions=react-server --import tsx --import ./tests/setup/no-network.ts --test 'tests/server/**/*.test.ts'",
     "test:limits": "npm run --silent catalog:refresh && node --import tsx --import ./tests/setup/no-network.ts --test --test-concurrency=1 'tests/**/*.limits.ts'",
     "test:random": "npm run --silent catalog:refresh && node --import tsx --import ./tests/setup/no-network.ts --test 'tests/**/*.random.ts'",
     "test:game": "node --import tsx scripts/app/test-game.ts",

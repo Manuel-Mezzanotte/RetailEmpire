@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { GAME_NAME } from '../src/shared/brand'
-import { ROOT, boundaryProblems, handWrittenNumbers, impurities, mentionsOf, read, sourceFiles, swallowedErrors } from './setup/boundaries'
+import { ROOT, boundaryProblems, handWrittenNumbers, impurities, mentionsOf, namelessImports, read, sourceFiles, swallowedErrors } from './setup/boundaries'
 
 const at = (relative: string) => path.join(ROOT, relative)
 const named = (file: string) => path.relative(ROOT, file)
@@ -31,6 +31,11 @@ test('nelle regole un numero di gioco non si scrive a mano: solo 0, 1, 2 e −1'
 
 test('nessun errore si ingoia: chi lo prende lo rilancia o lo passa a report()', () => {
   assert.deepEqual(written('src').flatMap((file) => swallowedErrors(read(file)).map((what) => `${named(file)}, ${what}`)), [])
+})
+
+test('nessun file fa qualcosa solo perché lo si importa: un import senza nomi sparirebbe dal gioco costruito', () => {
+  assert.deepEqual(written('src').flatMap((file) => namelessImports(read(file), file).map((what) => `${named(file)}: ${what}`)), [])
+  assert.deepEqual((JSON.parse(read(at('package.json'))) as { sideEffects?: unknown }).sideEffects, ['**/*.css'])
 })
 
 test('fra le pagine di sviluppo ogni file di Next si chiama *.dev.tsx: con un altro nome finirebbe online', () => {
@@ -62,9 +67,14 @@ test('il controllo vede gli import comunque siano scritti', () => {
     [`const w = new Worker(new URL("./worker.ts", import.meta.url));`, './worker.ts'],
     [`const f = require("node:fs");`, 'node:fs'],
     [`const testo = "x/*"; import { a } from "dopo-una-stringa"; const altro = "*/";`, 'dopo-una-stringa'],
+    ['const inizio = /[/*]/\nimport { a } from "dopo-un-commento-finto"', 'dopo-un-commento-finto'],
+    ['const accento = /`/\nimport { a } from "dopo-un-accento-finto"', 'dopo-un-accento-finto'],
+    [`type A = import("tipo-in-riga").B`, 'tipo-in-riga'],
+    [`import a = require("import-require")`, 'import-require'],
+    [`declare module "modulo-allargato" {}`, 'modulo-allargato'],
   ]
   for (const [source, expected] of cases) assert.deepEqual(mentionsOf(source).modules, [expected], source)
-  assert.deepEqual(mentionsOf(`// import { nascosto } from "commento";\n/* import "altro"; */`).modules, [])
+  assert.deepEqual(mentionsOf(`// import { nascosto } from "commento";\n/* import "altro"; */\nconst r = /import "espressione"/`).modules, [])
 })
 
 test('il controllo vede le direttive reference e gli import con il nome calcolato', () => {
@@ -125,6 +135,7 @@ test('il controllo ferma ogni confine violato', () => {
     ['src/rules/walk/step.ts', `/// <reference lib="dom" />\nexport const a = 1`, /direttiva/],
     ['src/rules/walk/step.ts', 'export const m = import(`./${nome}`)', /nome non è scritto per esteso/],
     ['scripts/models/check.ts', `import { catalog } from '@/catalog'`, /porta scripts\/models dentro catalog/],
+    ['scripts/world/limits.ts', `import { setup } from '../app/setup'`, /non passa dalla porta di scripts\/app/],
     ['scripts/world/limits.ts', `import { apply } from '@/rules'`, /non passa dalla porta di rules/],
   ]
   for (const [file, source, expected] of violations) {
@@ -187,12 +198,24 @@ test('il controllo trova gli errori ingoiati', () => {
   for (const source of [
     'try { go() } catch {}', 'try { go() } catch (error) { console.error(error) }', 'try { go() } catch { return null }', 'go().catch(() => {})',
     'go().catch(() => null)', 'go().then(ok, () => undefined)', 'go().catch(console.error)', 'try { go() } catch { /* pazienza */ }',
+    'new Promise((resolve, reject) => { go().then(resolve, resolve) })', 'new Promise((resolve, reject) => { try { go() } catch { resolve() } })', 'go().then(ok, reject)',
+    'const show = (error) => { draw(error) }; go().catch(show)', 'function undo() { throw new Error("altro") } try { go() } catch { undo() }',
+    'const a = (error) => b(error), b = (error) => a(error); go().catch(a)',
   ]) assert.equal(swallowedErrors(source).length, 1, source)
   for (const source of [
     'try { go() } catch (error) { report(error); return null }', 'try { go() } catch (error) { throw new Error("no", { cause: error }) }', 'go().catch(report)',
     'go().catch((error) => report(error))', 'go().catch((error) => { undo(); throw error })', 'go().then(ok)', 'try { go() } finally { end() }',
-    'go().catch(this.report)',
+    'go().catch(this.report)', 'new Promise((resolve, reject) => { go().then(resolve, reject) })', 'new Promise(function (yes, no) { go().catch(no) })',
+    'new Promise((resolve, reject) => { try { go() } catch (error) { reject(error) } })',
+    'const problem = (error) => { show(error); report(error) }; go().catch(problem)', 'function problem(error) { report(error) } try { go() } catch (error) { problem(error) }',
   ]) assert.deepEqual(swallowedErrors(source), [], source)
+})
+
+test('il controllo trova gli import senza nomi', () => {
+  for (const source of [`import './avvio'`, `import '@/text'`, `import {} from './avvio'`, `export {} from './avvio'`, `import 'three'`]) assert.equal(namelessImports(source).length, 1, source)
+  for (const source of [`import './globals.css'`, `import 'server-only'`, `import { a } from './avvio'`, `import a from './avvio'`, `import * as a from './avvio'`, `import type { A } from './avvio'`, `export * from './avvio'`, `export { a } from './avvio'`, `export {}`, `const a = await import('./avvio')`]) {
+    assert.deepEqual(namelessImports(source), [], source)
+  }
 })
 
 test('le cartelle dell’albero ci sono, ognuna con la sua porta', () => {

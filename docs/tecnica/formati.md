@@ -208,7 +208,7 @@ export interface Frame {
   readonly step: number            // cresce di uno: se ne manca uno, la vista chiede lo stato completo
   readonly now: Time               // l'ora del negozio alla fine del passo
   readonly pace: number            // 1 di solito; meno se il computer è lento (PA-41)
-  readonly paused: boolean
+  readonly paused: boolean         // il tempo è fermo: per la pausa del giocatore, o perché la scheda è nascosta
   readonly segments: ArrayBuffer   // i tratti, 32 byte l'uno: passa di mano senza essere copiato, e poi torna indietro
   readonly count: number           // quanti tratti: valgono i primi `count`, il resto del blocco è avanzo di un messaggio vecchio
   readonly changes: readonly Change[]
@@ -249,6 +249,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 `persona 12 · walk · piano 0 · arredo 65535 · ripiano 0 · pezzi 0 · 59,5 76,5 → 59,5 75,5 · da 0,1 a 0,5`
 
 - **L'arredo e la persona sono «posti», non id.** Un id cresce per tutta la partita e in un anno supera 65 535. Quando una persona esce, il suo posto passa a un'altra; il cambiamento `enter` dice chi è.
+- **Il posto di chi esce resta suo fino alla fine del messaggio.** Nello stesso messaggio in cui c'è il suo `leave` ci può essere ancora un suo tratto, per esempio quello di chi si ferma sull'uscita. Quindi la vista legge prima chi entra, poi i tratti, e per ultimo chi esce. *Perché:* un cliente arriva all'uscita ed esce nello stesso istante. Togliendo prima il posto, quel tratto non sarebbe di nessuno.
 - Di un gruppo si manda solo chi guida la spesa. Quanti sono con lui è scritto in `PersonLook`.
 - Il camion non ha un `enter`: compare con il suo primo tratto e sparisce con `leave`.
 
@@ -324,6 +325,8 @@ export interface StructureLook {
 }
 ```
 
+- **`paused` è vero anche quando la scheda è nascosta** (PA-46), non solo con la pausa del giocatore. *Perché:* al ritorno la vista riparte come dopo una pausa, con il suo piccolo ritardo, invece di correre per raggiungere le regole.
+- **`path` è la strada che resta al proprietario:** le caselle dopo quella in cui sta entrando, fino alla meta. Parte solo quando la strada cambia: un ordine nuovo, la pianta che cambia, l'arrivo, che la svuota. Le caselle già passate le toglie chi la disegna. *Perché:* rimandarla a ogni passo vorrebbe dire due messaggi e mezzo al secondo per una riga che è già quella giusta.
 - **`units` è quanti ce ne sono adesso**, non quanti in più. Se un messaggio si perde, quello dopo rimette a posto tutto.
 - **La tinta è del bordo, non del pezzo:** cambiando un muro in una vetrata resta (CO-128). Si scrive il colore vero, anche quando è quello aziendale: se poi il giocatore cambia i colori del negozio, ciò che ha dipinto a mano resta com'è (AS-23).
 - **`built` non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
@@ -653,7 +656,7 @@ export type PaintNames = Readonly<Record<string, { readonly name: string; readon
 /** Una parte colorata. Stanno dentro il .glb, sulla radice del modello, in `zones`, nell'ordine dei loro numeri. */
 export interface Zone {
   readonly name: string
-  readonly start: string                                                   // 'main' o 'second', i due colori del negozio, oppure uno fisso: '#e4b473'
+  readonly start: string                                                   // 'main', 'second' (nella merce sono i colori del prodotto, altrove quelli del negozio) o uno fisso: '#e4b473'
   readonly paint?: true                                                    // si può dipingere
   readonly rough: number; readonly metal: number; readonly glow: number    // quanto è opaca, metallica, luminosa: da 0 a 1
 }
@@ -678,6 +681,8 @@ export type Tall = (person: PersonLook, member?: number) => PerMille       // l'
 
 **`paint-names.json` nasce nelle basi**, con tutti i nomi che ci sono nei CSV; poi lo tengono i Modelli. Una voce: `"bordi": { "name": "edges", "start": "main" }`. Un modello può partire da un altro colore, come il grigio degli arredi del retro (AS-19): nel gioco vale quello scritto nel modello.
 
+**`main` e `second` non sono sempre gli stessi due colori.** Nelle confezioni e nei colli sono quelli del prodotto: `main` sull'etichetta, `second` su fascia e tappo ([modelli.md](modelli.md), 7). In tutto il resto sono quelli del negozio.
+
 **Nessun messaggio dice di che misura è un collo, né com'è fatto un pacco.** Li ricava la vista: il primo dall'ingombro di tutto il collo, con le soglie di [modelli.md](modelli.md), 7; il secondo da `state`, dalle misure dell'arredo e da come è posato ([negozio-3d.md](negozio-3d.md), 6.4).
 
 **`dress` e `tall` tirano a sorte con le stesse funzioni delle regole**, `roll` e `pick` ([regole.md](regole.md), 4). Per questo quelle stanno in `src/shared/dice.ts`: `src/shared` non può usare `src/rules`. Anche la pagina usa `dress`, per il ritratto in una scheda: così è vestito come in negozio. Le scrivono le aperture: quella del giro 2 della fase 1 per i vestiti completi (`outfits`), quella della fase 2 per il tiro a sorte.
@@ -700,7 +705,7 @@ export interface SlotSummary {
 
 **Il mondo ha una porta sola.** Non conosce le regole, né i suoni, né le frasi: riceve e avvisa. Chi collega le parti è la pagina: porta al mondo i messaggi delle regole, alle regole i clic, a `src/audio` i suoni. La mappa piatta ([TECNICA.md](../TECNICA.md), 11) ha la stessa porta: così Sito e tablet prova «Costruisci» senza aspettare il 3D.
 
-`src/world/index.ts` dà due funzioni: `createWorld(canvas, tell)`, dove `tell` riceve gli avvisi, e `createStudio()`, per le miniature.
+`src/world/index.ts` dà due funzioni: `createWorld(canvas, tell, { models })`, dove `tell` riceve gli avvisi, e `createStudio()`, per le miniature. `models` si può non dare: è l'elenco dei modelli da usare al posto di quello del gioco. *Perché:* le pagine di sviluppo guardano così i modelli di prova, senza toccare quelli veri.
 
 ```ts
 // src/shared/world.ts

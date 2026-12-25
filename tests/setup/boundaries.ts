@@ -62,16 +62,20 @@ const TABLE: Readonly<Record<string, Rights>> = {
   // pagine di sviluppo hanno un processo delle regole tutto loro, con dentro le partite pronte e i comandi di sviluppo.
   dev: { folders: { ...EVERY_DOOR, runtime: ['client', 'worker'] }, packages: [REACT, NEXT, THREE, NODE, ...PARTS] },
   'stand-in': { folders: EVERY_DOOR, packages: [REACT, THREE, ...PARTS] },
-  // i comandi girano in Node
+  // i comandi girano in Node. `catalog/fits`: i controlli del catalogo girano prima che ci sia il file generato, che `catalog/index` importa
   'scripts/rules': {
-    folders: { shared: ANY, catalog: INDEX, rules: RULES, ready: INDEX, text: INDEX, 'stand-in': ['rules/index'] },
+    folders: { shared: ANY, catalog: ['index', 'fits'], rules: RULES, ready: INDEX, text: INDEX, 'stand-in': ['rules/index'] },
     packages: [NODE],
   },
   'scripts/models': { folders: { shared: ANY }, packages: [NODE] },
-  'scripts/world': { folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'] }, packages: [NODE, THREE, /^playwright-core$/] },
+  // `app/site`: costruisce il gioco, lo accende per il tempo di una misura e lo spegne
+  'scripts/world': {
+    folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'], 'scripts/app': ['site'] },
+    packages: [NODE, THREE, /^playwright-core$/],
+  },
   'scripts/app': { folders: { shared: ANY, server: ANY, generated: ANY }, packages: [NODE, ...DATA, /^playwright-core$/, /^dotenv(\/|$)/] },
-  // next.config.ts e prisma.config.ts
-  root: { folders: { server: ['security-headers'] }, packages: [NEXT, /^prisma\//, /^dotenv(\/|$)/] },
+  // next.config.ts, che chiede a git la versione del gioco, e prisma.config.ts
+  root: { folders: { server: ['security-headers'] }, packages: [NEXT, /^prisma\//, /^dotenv(\/|$)/, /^node:child_process$/] },
 }
 
 /** La cartella a cui appartiene un file, e il suo nome là dentro senza estensione. Niente se è fuori dal progetto. */
@@ -107,31 +111,53 @@ interface Mentions {
   computedImports: number
 }
 
-export function mentionsOf(source: string, fileName = 'file.tsx'): Mentions {
-  const info = ts.preProcessFile(source, true, true)
-  const modules = info.importedFiles.map((file) => file.fileName)
-  const references = [...info.referencedFiles, ...info.typeReferenceDirectives, ...info.libReferenceDirectives].map((reference) => reference.fileName)
-
-  // new URL('./file', import.meta.url) è il modo in cui si nomina il file di un processo separato: conta come un import
+/**
+ * Si legge l'albero del file, non le sue parole: chi legge le parole scambia un'espressione regolare per un commento o per un
+ * testo, e da lì in poi non vede più gli import.
+ */
+export function mentionsOf(source: string, fileName = 'file.ts'): Mentions {
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  const references = [...tree.referencedFiles, ...tree.typeReferenceDirectives, ...tree.libReferenceDirectives].map((reference) => reference.fileName)
+  const modules = new Set<string>()
   let computedImports = 0
-  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const name = (first: ts.Expression | undefined): void => {
-    if (first && ts.isStringLiteralLike(first)) modules.push(first.text)
+  const name = (node: ts.Node | undefined): void => {
+    if (node && ts.isStringLiteralLike(node)) modules.add(node.text)
     else computedImports += 1
   }
   const visit = (node: ts.Node): void => {
-    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL') {
-      const [first, second] = node.arguments ?? []
-      if (first && second?.getText(tree) === 'import.meta.url') name(first)
-    }
-    if (ts.isCallExpression(node)) {
+    if (ts.isImportDeclaration(node)) name(node.moduleSpecifier)
+    else if (ts.isExportDeclaration(node) && node.moduleSpecifier) name(node.moduleSpecifier)
+    else if (ts.isExternalModuleReference(node)) name(node.expression)
+    else if (ts.isImportTypeNode(node)) name(ts.isLiteralTypeNode(node.argument) ? node.argument.literal : undefined)
+    else if (ts.isModuleDeclaration(node) && ts.isStringLiteral(node.name)) name(node.name)
+    // new URL('./file', import.meta.url) è il modo in cui si nomina il file di un processo separato: conta come un import
+    else if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL') {
+      if (node.arguments?.[1]?.getText(tree) === 'import.meta.url') name(node.arguments[0])
+    } else if (ts.isCallExpression(node)) {
       const called = node.expression
       if (called.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(called) && called.text === 'require')) name(node.arguments[0])
     }
     ts.forEachChild(node, visit)
   }
   visit(tree)
-  return { modules: [...new Set(modules)], references, computedImports }
+  return { modules: [...modules], references, computedImports }
+}
+
+/**
+ * I file importati senza chiederne niente (`import './qualcosa'`). In package.json `sideEffects` promette che nessun file fa
+ * qualcosa solo perché lo si importa: chi costruisce il gioco un import così lo salta, e senza dirlo. Restano gli stili, che lì
+ * sono scritti, e `server-only`, che è un pacchetto e ferma la costruzione se un file del server finisce nel browser.
+ */
+export function namelessImports(source: string, fileName = 'file.ts'): string[] {
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  return tree.statements.flatMap((node) => {
+    if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) return []
+    // `export * from` non ha nomi, ma prende tutto
+    const asked = ts.isImportDeclaration(node) ? [node.importClause?.name, node.importClause?.namedBindings] : [node.exportClause ?? node]
+    const nothing = asked.every((names) => !names || ((ts.isNamedImports(names) || ts.isNamedExports(names)) && names.elements.length === 0))
+    const from = node.moduleSpecifier
+    return nothing && from && ts.isStringLiteral(from) && from.text !== 'server-only' && !from.text.endsWith('.css') ? [from.text] : []
+  })
 }
 
 /** Il file nominato da un import, senza estensione, o il nome di un pacchetto. */
@@ -252,21 +278,53 @@ export function handWrittenNumbers(source: string): string[] {
   return found
 }
 
-/** I punti in cui un errore viene preso e non viene né rilanciato né passato a report() (docs/TECNICA.md, 8). */
+/** I punti in cui un errore viene preso e non viene né rilanciato, né dato a chi aspetta, né passato a report() (docs/TECNICA.md, 8). */
 export function swallowedErrors(source: string): string[] {
   const found: string[] = []
   const tree = ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const isReport = (node: ts.Node): boolean =>
-    (ts.isIdentifier(node) && node.text === 'report') || (ts.isPropertyAccessExpression(node) && node.name.text === 'report')
+
+  /** Le funzioni di questo file, per nome: chi prende un errore può darlo a una di loro, che poi lo passa a report(). */
+  const local = new Map<string, ts.Node>()
+  const collect = (node: ts.Node): void => {
+    if (ts.isFunctionDeclaration(node) && node.name && node.body) local.set(node.name.text, node.body)
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+      local.set(node.name.text, node.initializer.body)
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(tree)
+
+  /** Il secondo nome di `new Promise((resolve, reject) => …)`: chi lo chiama, o lo passa, manda l'errore a chi aspetta. */
+  const isReject = (node: ts.Identifier): boolean => {
+    for (let up: ts.Node = node.parent; up; up = up.parent) {
+      if (!(ts.isArrowFunction(up) || ts.isFunctionExpression(up)) || !ts.isNewExpression(up.parent) || up.parent.expression.getText(tree) !== 'Promise') continue
+      if (up.parameters[1]?.name.getText(tree) === node.text) return true
+    }
+    return false
+  }
+  const following = new Set<string>()
+  /** Una funzione che, ricevuto l'errore, non lo perde. */
+  const keeps = (node: ts.Node): boolean => {
+    if (ts.isPropertyAccessExpression(node)) return node.name.text === 'report'
+    if (!ts.isIdentifier(node)) return ts.isArrowFunction(node) || ts.isFunctionExpression(node) ? answers(node.body) : false
+    if (node.text === 'report' || isReject(node)) return true
+    const body = local.get(node.text)
+    if (!body || following.has(node.text)) return false
+    following.add(node.text)
+    const kept = answers(body)
+    following.delete(node.text)
+    return kept
+  }
   const answers = (node: ts.Node): boolean =>
-    ts.isThrowStatement(node) || (ts.isCallExpression(node) && isReport(node.expression)) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
+    ts.isThrowStatement(node) || (ts.isCallExpression(node) && node.arguments.length > 0 && keeps(node.expression)) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
+
   const flag = (node: ts.Node) => found.push(`riga ${tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1}`)
   const visit = (node: ts.Node): void => {
     if (ts.isCatchClause(node) && !answers(node.block)) flag(node)
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
       // promessa.catch(gestore) e promessa.then(poi, gestore)
       const handler = node.expression.name.text === 'catch' ? node.arguments[0] : node.expression.name.text === 'then' ? node.arguments[1] : undefined
-      if (handler && !isReport(handler) && !answers(handler)) flag(node.expression.name)
+      if (handler && !keeps(handler)) flag(node.expression.name)
     }
     ts.forEachChild(node, visit)
   }

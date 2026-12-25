@@ -1,4 +1,5 @@
 // I numeri dei capitoli. Ogni valore è riscritto qui a mano, dal capitolo: se lo prendesse dal codice, una cifra sbagliata passerebbe.
+// Il codice sta all'inizio del nome solo se la prova dice tutta la regola: se no `rules:missing` la crederebbe finita.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -14,28 +15,28 @@ test('regole.md, 2: le unità del tempo', () => {
   assert.equal(catalog.days(1), 1440000)
 })
 
-test('PA-37: una casella al passo del proprietario dura 400 millesimi di minuto', () => {
+test('i numeri di PA-37: una casella al passo del proprietario dura 400 millesimi di minuto', () => {
   assert.equal(catalog.WALK_CELL, 400)
 })
 
-test('PA-27, PA-28: si parte con 1.500 €, alle 07:00 del giorno 1, nella casella (11, 11), verso nord', () => {
+test('i numeri di PA-27 e PA-28: si parte con 1.500 €, alle 07:00 del giorno 1, nella casella (11, 11), verso nord', () => {
   assert.equal(catalog.START_BALANCE, 150000)
   assert.equal(catalog.START_TIME, 7 * 60 * 1000)
   assert.deepEqual(catalog.START_PLACE, { col: 59, row: 77, floor: 0, facing: 0 })
 })
 
-test('PA-49, PA-51: sette giorni la settimana, quattro stagioni da 14, 56 l’anno', () => {
+test('i numeri di PA-49 e PA-51: sette giorni la settimana, quattro stagioni da 14, 56 l’anno', () => {
   assert.equal(catalog.WEEK_DAYS, 7)
   assert.equal(catalog.SEASON_DAYS, 14)
   assert.equal(catalog.YEAR_DAYS, 56)
   assert.deepEqual(catalog.SEASONS, ['spring', 'summer', 'autumn', 'winter'])
 })
 
-test('SO-29: il registro si legge riga per riga per sette giorni', () => {
+test('i numeri di SO-29: il registro si legge riga per riga per sette giorni', () => {
   assert.equal(catalog.LEDGER_DAYS, 7)
 })
 
-test('SV-21: nella fase 1 cinque voci ci sono nel lotto ma non si comprano', () => {
+test('i numeri di SV-21: nella fase 1 cinque voci ci sono nel lotto ma non si comprano', () => {
   // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81)
   assert.deepEqual(
     catalog.NOT_SOLD_YET.map((id) => catalog.nameOf(id).it),
@@ -91,7 +92,7 @@ test('CO-08: le aperture sono dove il disegno ha i due punti', () => {
   assert.equal(built.length, 6)
 })
 
-test('CO-14: gli otto terreni riempiono l’isolato, 120 × 84, senza buchi e senza accavallarsi', () => {
+test('i numeri di CO-14: gli otto terreni riempiono l’isolato, 120 × 84, senza buchi e senza accavallarsi', () => {
   assert.equal(catalog.BLOCK_ROWS, 84)
   const owner = new Map<string, number>()
   for (const area of catalog.LOTS) {
@@ -109,7 +110,7 @@ test('CO-14: gli otto terreni riempiono l’isolato, 120 × 84, senza buchi e se
   assert.deepEqual([at(60, 80), at(40, 80), at(80, 80), at(50, 50), at(70, 50), at(10, 60), at(110, 60), at(60, 10)], [0, 1, 2, 3, 4, 5, 6, 7])
 })
 
-test('CO-14: i terreni in vendita sono grandi come dice struttura.csv', () => {
+test('i numeri di CO-14: i terreni in vendita sono grandi come dice struttura.csv', () => {
   assert.deepEqual(catalog.LOTS.map((area) => area.number), [0, 1, 2, 3, 4, 5, 6, 7])
   assert.deepEqual(catalog.LOTS.filter((area) => area.model === null).map((area) => area.number), [0])
   for (const { model, width, depth } of catalog.LOTS) {
@@ -117,4 +118,19 @@ test('CO-14: i terreni in vendita sono grandi come dice struttura.csv', () => {
     const piece = catalog.getStructure(model)
     assert.deepEqual([width, depth], [piece.width, piece.depth], model)
   }
+})
+
+test('i numeri di SO-01 e SV-21: un intero sono mille parti, e nella fase 1 si compra ciò che è della fase 1', () => {
+  assert.equal(catalog.WHOLE, 1000)
+  assert.equal(catalog.BUILT_PHASE, 1)
+  const phases = new Set([...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.STRUCTURE].map(({ phase }) => phase))
+  assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
+})
+
+test('i nomi di CO-123: chi ha un nome corto sta nel catalogo, e casse, casse automatiche e carrello sono quelli del capitolo', () => {
+  const short = Object.keys(catalog.SHORT_NAMES).map((id) => [catalog.getFurniture(id).code, catalog.SHORT_NAMES[id]?.it, catalog.SHORT_NAMES[id]?.en])
+  assert.deepEqual(short, [
+    ['108', 'Cassa', 'Checkout'], ['109', 'Cassa', 'Checkout'], ['110', 'Cassa', 'Checkout'], ['111', 'Cassa', 'Checkout'],
+    ['112', 'Cassa automatica', 'Self-checkout'], ['113', 'Cassa automatica', 'Self-checkout'], ['130', 'Carrello', 'Cart'],
+  ])
 })

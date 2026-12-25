@@ -1,2 +1,31 @@
-// La porta dei testi, in italiano e in inglese (docs/TECNICA.md, 6).
-export {}
+// La porta dei testi, in italiano e in inglese (docs/TECNICA.md, 6). Chi aggiunge una frase scrive nel suo file di it/ e di en/: qui non
+// si tocca niente. Si leggono così: `bars[language].buttons.openNow`, `format[language].money(cents)`, `sayReason(reason, language)`.
+import type { CatalogId } from '../shared/basics'
+import { bars as barsEn } from './en/bars'
+import { cards as cardsEn } from './en/cards'
+import { entry as entryEn } from './en/entry'
+import { furniture as furnitureEn } from './en/furniture'
+import { manual as manualEn } from './en/manual'
+import { tablet as tabletEn } from './en/tablet'
+import type { Language } from './format'
+import { bars as barsIt } from './it/bars'
+import { cards as cardsIt } from './it/cards'
+import { entry as entryIt } from './it/entry'
+import { furniture as furnitureIt } from './it/furniture'
+import { manual as manualIt } from './it/manual'
+import { tablet as tabletIt } from './it/tablet'
+import type { ManualEntry } from './sentences'
+
+export { format, plural, type Format, type Language } from './format'
+export { furnitureName } from './names'
+export { sayNotice } from './notices'
+export { sayReason, type SpokenReason } from './reasons'
+export type { ManualEntry, NoticeLines } from './sentences'
+
+export const entry = { it: entryIt, en: entryEn }
+export const bars = { it: barsIt, en: barsEn }
+export const tablet = { it: tabletIt, en: tabletEn }
+export const cards = { it: cardsIt, en: cardsEn }
+/** A che cosa serve ogni arredo, dal suo id. */
+export const furniture: Readonly<Record<Language, Readonly<Record<CatalogId, string>>>> = { it: furnitureIt, en: furnitureEn }
+export const manual: Readonly<Record<Language, readonly ManualEntry[]>> = { it: manualIt, en: manualEn }
