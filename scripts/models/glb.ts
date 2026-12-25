@@ -13,6 +13,8 @@ export interface Shape {
   glass: Uint8Array
   /** I vertici della parte più grande: gli indici del gioco arrivano a 65.535. */
   largest: number
+  /** Nelle persone, l'osso che ogni vertice segue; se ne segue due, i loro nomi con un `+`. */
+  bones?: string[]
 }
 export interface Point { name: string; at: Vec3; data: Record<string, unknown> }
 export interface Model {
@@ -29,7 +31,7 @@ export interface Model {
   bytes: number
 }
 
-interface GltfNode { name?: string; children?: number[]; mesh?: number; translation?: [number, number, number]; extras?: Record<string, unknown>; extensions?: Record<string, unknown> }
+interface GltfNode { name?: string; children?: number[]; mesh?: number; skin?: number; translation?: [number, number, number]; extras?: Record<string, unknown>; extensions?: Record<string, unknown> }
 interface Gltf {
   scenes: { nodes: number[] }[]
   nodes: GltfNode[]
@@ -37,6 +39,7 @@ interface Gltf {
   materials?: { name?: string }[]
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[]
   bufferViews: { byteOffset?: number; byteStride?: number }[]
+  skins?: { joints: number[] }[]
   images?: unknown[]; textures?: unknown[]; cameras?: unknown[]; animations?: unknown[]
   extensions?: { KHR_lights_punctual?: { lights: unknown[] } }
 }
@@ -68,7 +71,8 @@ export function readGlb(file: Uint8Array): Model {
     return { count: accessor.count, parts, list }
   }
 
-  const shape = (mesh: number): Shape => {
+  const shape = (mesh: number, joints?: readonly string[]): Shape => {
+    const bones: string[] = []
     const all = { position: [] as number[], normal: [] as number[], data: [] as number[], uv: [] as number[], index: [] as number[], glass: [] as number[] }
     let largest = 0
     let hasUv = false
@@ -85,11 +89,15 @@ export function readGlb(file: Uint8Array): Model {
       for (const x of uv ? uv.list : new Array<number>(position.count * 2).fill(0)) all.uv.push(x)
       for (const x of index.list) all.index.push(before + x)
       const glass = gltf.materials?.[part.material ?? -1]?.name === 'glass' ? 1 : 0
+      if (joints && part.attributes.JOINTS_0 !== undefined) {
+        const which = values(part.attributes.JOINTS_0).list, much = values(part.attributes.WEIGHTS_0).list
+        for (let i = 0; i < position.count; i++) bones.push([0, 1, 2, 3].filter((k) => much[i * 4 + k] > 0.002).map((k) => joints[which[i * 4 + k]]).join('+'))
+      }
       for (let i = 0; i < index.count; i += 3) all.glass.push(glass)
     }
     return {
       position: Float32Array.from(all.position), normal: Float32Array.from(all.normal), data: Float32Array.from(all.data),
-      uv: hasUv ? Float32Array.from(all.uv) : null, index: Uint32Array.from(all.index), glass: Uint8Array.from(all.glass), largest,
+      uv: hasUv ? Float32Array.from(all.uv) : null, index: Uint32Array.from(all.index), glass: Uint8Array.from(all.glass), largest, ...(bones.length ? { bones } : {}),
     }
   }
 
@@ -100,7 +108,7 @@ export function readGlb(file: Uint8Array): Model {
   for (const node of gltf.nodes) {
     if (roots.includes(node)) continue
     if (node.mesh === undefined) points.push({ name: node.name ?? '', at: node.translation ?? [0, 0, 0], data: node.extras ?? {} })
-    else shapes.set(node.name ?? '', shape(node.mesh))
+    else shapes.set(node.name ?? '', shape(node.mesh, node.skin === undefined ? undefined : gltf.skins?.[node.skin].joints.map((n) => gltf.nodes[n].name ?? '')))
   }
   return {
     roots: roots.map((node) => node.name ?? ''),

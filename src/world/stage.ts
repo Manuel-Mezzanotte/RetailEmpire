@@ -15,7 +15,7 @@ import { areaOf, cellAt, edgeKey, landOf, onGrid } from './grid'
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
-import { judge, roomAt } from './placing'
+import { judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
 import { aboutOf, sameThing, tintOf, whereIs } from './things'
@@ -398,7 +398,7 @@ class Stage implements World, Gestures {
   private spotAt(what: Extract<Held, { brush: string }>, x: number, y: number): PaintSpot | null {
     const { scene } = this, ground = this.camera.ground(x, y)
     if (!scene || !ground) return null
-    const cell = cellAt(ground.x, ground.z, this.look.floor), indoors = roomAt(scene.play, cell) !== 0
+    const cell = cellAt(ground.x, ground.z, this.look.floor), indoors = scene.play.shop.roomAt(cell) !== 0
     if (what.whole) return indoors ? { room: cell, all: what.brush } : null
     if (what.brush === 'floor') return indoors ? { floor: cell } : null
     const near = this.painter.edgeAt(x, y)

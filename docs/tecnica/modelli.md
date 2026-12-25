@@ -117,7 +117,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | `npm run models -- door_cooler 017` | Rifà un modello solo. Con `--blend` salva anche un `.blend` da aprire e guardare, che non va in git. |
 | `npm run models:check` | Controlla i `.glb`, e che nel catalogo non ci siano codici doppi. Dei modelli che mancano stampa l'elenco e basta. Non usa Blender, quindi gira ovunque, anche in Docker. ✅ 21 modelli in meno di un secondo. |
 | `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. |
-| `npm run models:show` | Apre `/dev/models`, la pagina di confronto (sezione 9). La scrive questa officina, in `src/app/dev/models/`. |
+| `npm run models:show -- door_cooler 017` | Fa tre immagini di un modello, senza aprire una finestra, e dice dove sono: in una cartella nuova ogni volta, fuori dal progetto (sezione 9). Dell'edificio si chiede un pezzo, `building door`. `people` è il proprietario, `people hair_quiff` il proprietario con quel pezzo. |
 
 *Perché due controlli:* durante la fase i modelli arrivano un po' alla volta, e intanto le altre officine devono poter consegnare.
 
@@ -203,6 +203,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
 | M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
+| M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -217,6 +218,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M21:* contro una vetrata, o contro la facciata abbassata, di un arredo si vede il dietro (CO-127). Ai frigoriferi di prova mancava la schiena, e da fuori si guardava dentro. ✅ Il controllo li trova da solo, e due triangoli bastano a chiuderli. ✅
 
 *Perché M22:* a una certa distanza la scheda grafica non sa quale delle due facce mettere davanti, e si vedono righe sottili che tremano. ✅ Le ha viste Manuel sul fianco dello scaffale, dove i montanti toccavano la fascia. Il controllo ne ha trovate anche nel frigo, nei muri e in una confezione.
+
+*Perché M24:* una faccia è piatta e la testa è tonda. Con le facce grandi della forma da lontano la pelle usciva di 8 mm, e si vedeva una macchia dietro la testa. ✅ Il programma alza da solo i capelli finché ogni faccia sta sopra la pelle: vale anche per i tagli che verranno. ✅
 
 *Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
 
@@ -331,10 +334,18 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 1. la **zona di colore** (0-15);
 2. la **parte mobile** a cui appartiene (0 = ferma, 1-4 = il suo perno);
 3. l'**ombra cotta** (0 = chiuso, 1 = aperto);
-4. uno di riserva. Nei capelli dice quanto si schiacciano sotto un cappello. In un pezzo di muro dice che cosa succede quando il muro si abbassa ([negozio-3d.md](negozio-3d.md), 5.1):
-   - **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
-   - **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
-   - **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
+4. uno **di riserva**, che cambia significato secondo il pezzo. Dove non serve è 0. Chi lo legge guarda prima che pezzo è:
+   - **nei capelli** dice quanto si schiacciano sotto un cappello: 0 niente, 1 del tutto;
+   - **in ciò che segue una mano** (l'osso è `hand_l` o `hand_r`) 1 vuol dire «pende»: il gioco lo sposta con il palmo e non lo gira, così la busta resta dritta ([negozio-3d.md](negozio-3d.md), 4.4);
+   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto.
+
+   *Perché scriverlo:* il gioco aveva preso per «pende» anche i capelli. Quando la testa si girava, la loro cima restava ferma e spuntava la pelle. ✅
+
+In un pezzo di muro, il quarto numero ([negozio-3d.md](negozio-3d.md), 5.1):
+
+- **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
+- **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
+- **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
 
 Le coordinate per l'etichetta ci sono solo dove c'è un'etichetta.
 
@@ -406,7 +417,7 @@ Il catalogo ha 78 forme per 289 prodotti: 27 confezioni, 16 freschi, 35 oggetti.
 | Meno di 1,1: quasi la grandezza vera | 11% |
 
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
-- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 72: arrivano fino al muro (M23). 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
+- **Le assi degli scaffali a parete sono profonde 55 cm, e il resto fino al muro è schienale.** I 26 cm dietro li riempie il fondo, chiuso sopra dalla fascia nel colore principale. Il dietro resta sulla linea (M23). *Perché:* la merce sta tutta davanti, dove arriva la mano, e il gioco si guarda dall'alto. Con le assi da 72 cm dietro ai pezzi restava una striscia bianca di 43 cm, in media, e lo scaffale sembrava mezzo vuoto; con 55 ne restano 28. ✅ Assi più profonde servono a poco: ho rifatto il conto con la funzione che dispone i pezzi, sugli scaffali 003, da 008 a 010 e 014, quelli delle cose grandi. Con 55 cm si vedono meno pezzi di quanti ne tiene il ripiano in 116 coppie su 790, con 72 in 97. ✅
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
 - **Le gondole 005 e 007, nella prova, sembravano mezze vuote anche da piene.** Le capienze del catalogo non cambiano: si riguarda nella fase 1, con i modelli veri. ❓
 
@@ -659,7 +670,13 @@ Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/
 
 ## 9. Come si giudica un modello
 
-`npm run models:show` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco. Accanto ci sono il campione approvato della famiglia, gli altri del kit e una persona di 1,70 m. Si vede da 4, 12 e 28 metri, di giorno e, dalla fase 2, di notte, ad ante chiuse e aperte, vuoto e pieno. I colori sono quelli di partenza, con ognuno dei sei colori aziendali (PA-21); per scaffali e gondole anche le tre finiture.
+`npm run models:show -- door_cooler 017` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco, e in circa quattro secondi fa tre immagini ✅:
+
+- **i quattro lati**, uno accanto all'altro;
+- **com'è giocando, da 12 metri**, a grandezza vera su uno schermo alto 2160 punti: chiuso, con le ante aperte e, in fondo a destra, nella forma da lontano;
+- **lo stesso da 28 metri.**
+
+**Il resto si guarda con una scena scritta a mano**, un JSON: il formato è in cima ad `art/preview.py`, che fa anche le immagini del comando. Serve per la merce sui ripiani, il campione della famiglia e una persona di 1,70 m accanto, i sei colori aziendali (PA-21) e le tre finiture di scaffali e gondole. La notte si aggiunge nella fase 2. Lo sfarfallio (domanda 8) si vede solo nel gioco, perché un'immagine è ferma.
 
 Chi prova risponde sì o no:
 
@@ -683,7 +700,7 @@ Dieci sì, e il modello va al direttore. **Il primo di ogni kit lo guarda il dir
 ### Aggiungere un arredo a una famiglia
 
 1. Leggi la sua riga nel catalogo: `kit`, misure, `ripiani`, lati di accesso, `parti_colorabili`, `dati` (la `luce` e le ante girevoli), note.
-2. Guarda il campione del kit nella pagina di confronto.
+2. Guarda il campione del kit con `npm run models:show`.
 3. Se la funzione del kit basta con altre misure, non scrivere codice: vai al punto 6.
 4. Se serve una parte nuova, aggiungila come **opzione** della funzione, non come copia. Usa i mattoni di `kit.py`. Se ne manca uno, chiedilo al direttore.
 5. Segui quest'ordine: zone, struttura, assi con i loro punti, parti mobili, posti delle persone. Segna `detail` ciò che da lontano non serve: griglie, supporti, viti. Salta solo le facce sotto le assi e sotto l'arredo: il negozio si guarda dall'alto (decisione 48) e lì non si vedono mai. Il dietro si chiude sempre (M21).

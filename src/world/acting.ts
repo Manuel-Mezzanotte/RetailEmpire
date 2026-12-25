@@ -9,43 +9,54 @@ const MOTIONS = motions as unknown as Readonly<Record<string, Entry>>
 
 /** In quanto si passa da un movimento all'altro, in secondi. */
 const BLEND = 0.16
-/** Fra quante volte la velocità naturale può andare un gesto. */
+/** Più piano di così sembra al rallentatore: piuttosto si finisce prima e si aspetta. Più svelto non si va mai (decisione 65). */
+const SLOWEST = 0.8, QUICKEST = 1.15
+/** Un gesto ci sta anche se gli manca così poco, in parti del suo tempo. */
+const NEARLY = 0.02
 const MOST_TIMES = 40
+/** Chi prende più pezzi uguali tiene la mano sul ripiano e ne toglie uno ogni tanto, in secondi; ogni volta la mano torna indietro di poco. */
+export const EACH_PIECE = 0.25
+const DIP = 0.13
 
 /** La parte che si ripete: tutto il gesto, oppure quella di mezzo se davanti c'è un'anta. */
 const lapOf = ({ repeat }: Entry): readonly [from: number, to: number] => repeat ?? [0, 1]
 /** Quanto è lungo un gesto ripetuto, contando in gesti interi. */
 const lengthOf = (count: number, until: number, motion: Entry): number => { const [from, to] = lapOf(motion); return until + (count - 1) * (to - from) }
 
-/** Quante volte si ripete un gesto in `seconds`, e dove finisce l'ultimo: la velocità resta il più vicino possibile a quella naturale. */
-export function timesIn(seconds: number, motion: Entry): { readonly count: number; readonly until: number } {
-  const stop = motion.canStopAt ?? 1
-  if (motion.times !== 'many') return { count: 1, until: speedOff(seconds, motion.seconds) > 0 ? stop : 1 }
-  let best = { count: 1, until: 1 }, nearest = Infinity
-  for (let count = 1; count <= MOST_TIMES; count++) {
-    for (const until of [1, stop]) {
-      const off = Math.abs(speedOff(seconds, motion.seconds * lengthOf(count, until, motion)))
-      // a parità, meglio finire il gesto
-      if (off < nearest - 1e-9) { nearest = off; best = { count, until } }
-    }
-    if (motion.seconds * lengthOf(count, stop, motion) > seconds * 2) break
-  }
-  return best
-}
-/** Sopra zero: bisogna andare più svelti del naturale. */
-const speedOff = (seconds: number, natural: number): number => Math.log(natural / Math.max(seconds, 1e-3))
+/**
+ * Come un gesto riempie il tempo dato dalle regole: quante volte si fa, dove finisce l'ultimo, quante volte la velocità naturale, e per quanti
+ * secondi naturali la mano resta sul ripiano.
+ */
+export interface Timing { readonly count: number; readonly until: number; readonly speed: number; readonly hold: number }
 
-/** A che punto del gesto si è, da 0 a 1, quando è passata la parte `part` del tempo dato dalle regole. */
-export function gesturePoint(part: number, seconds: number, motion: Entry, { count, until } = timesIn(seconds, motion)): number {
-  const passed = Math.min(1, Math.max(0, part)) * lengthOf(count, until, motion), [from, to] = lapOf(motion), after = passed - to, turns = Math.floor(after / (to - from))
-  if (count === 1 || after <= 0) return passed
-  return turns >= count - 1 ? passed - (count - 1) * (to - from) : from + after - turns * (to - from)
+/**
+ * Si fanno tanti gesti quanti ne stanno al passo naturale. Ciò che avanza li rallenta un po', poi si aspetta fermi. `hold`: chi compra fa un
+ * gesto solo, e intanto toglie altri pezzi per tanti secondi. Solo chi lavora più svelto degli altri accelera, di poco; con ancora meno tempo
+ * il gesto si taglia, non corre.
+ */
+export function timesIn(seconds: number, motion: Entry, hold?: number): Timing {
+  const lasts = (count: number, until: number): number => motion.seconds * lengthOf(count, until, motion) + (hold ?? 0), fits = (natural: number): boolean => natural <= seconds * (1 + NEARLY)
+  let count = 1
+  if (hold === undefined && motion.times === 'many') while (count < MOST_TIMES && fits(lasts(count + 1, 1))) count++
+  const until = fits(lasts(count, 1)) ? 1 : motion.canStopAt ?? 1
+  return { count, until, speed: Math.min(QUICKEST, Math.max(SLOWEST, lasts(count, until) / Math.max(seconds, 1e-3))), hold: hold ?? 0 }
 }
-/** Quante volte la mano ha già toccato il ripiano, a quel punto. */
-export function touchesBy(part: number, motion: Entry, { count, until }: ReturnType<typeof timesIn>): number {
-  const [from, to] = lapOf(motion), after = Math.min(1, Math.max(0, part)) * lengthOf(count, until, motion) - (motion.touch ?? 1)
+
+/** A che punto del gesto si è, da 0 a 1, dopo `passed` secondi. */
+export function gesturePoint(passed: number, motion: Entry, { count, until, speed, hold }: Timing): number {
+  const natural = Math.max(0, passed) * speed, touch = motion.touch ?? 1, held = natural - touch * motion.seconds
+  if (held > 0 && held < hold) return touch + (DIP * (1 - Math.cos((held / EACH_PIECE) * 2 * Math.PI))) / 2
+  const at = Math.min((held > 0 ? natural - hold : natural) / motion.seconds, lengthOf(count, until, motion)), [from, to] = lapOf(motion), after = at - to, turns = Math.floor(after / (to - from))
+  if (count === 1 || after <= 0) return at
+  return turns >= count - 1 ? at - (count - 1) * (to - from) : from + after - turns * (to - from)
+}
+/** Quante volte la mano ha già toccato il ripiano. */
+export function touchesBy(passed: number, motion: Entry, { count, speed }: Timing): number {
+  const [from, to] = lapOf(motion), after = (Math.max(0, passed) * speed) / motion.seconds - (motion.touch ?? 1)
   return after < 0 ? 0 : Math.min(count, 1 + Math.floor(after / (to - from) + 1e-9))
 }
+/** Dopo quanti secondi chi compra toglie l'ennesimo pezzo, da 1. */
+export const takenAt = (piece: number, motion: Entry, { speed }: Timing): number => ((motion.touch ?? 1) * motion.seconds + (piece - 1) * EACH_PIECE) / speed
 
 /** Le famiglie di gesti che esistono a tre altezze (docs/tecnica/modelli.md, 8.5). */
 export type Reach = 'take' | 'door_left' | 'door_right' | 'lift'

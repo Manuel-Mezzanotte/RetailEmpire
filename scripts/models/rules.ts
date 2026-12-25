@@ -1,4 +1,4 @@
-// Le regole M1-M21 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre
+// Le regole M1-M24 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre
 // nessun file e non si stampa niente. M13 è in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
@@ -132,6 +132,84 @@ function joined(shapes: Shape[]): Shape {
   }
   const all = (field: 'position' | 'normal' | 'data') => Float32Array.from(shapes.flatMap((shape) => [...shape[field]]))
   return { position: all('position'), normal: all('normal'), data: all('data'), uv: null, index: Uint32Array.from(index), glass: Uint8Array.from(shapes.flatMap((shape) => [...shape.glass])), largest: before }
+}
+
+/** I pezzi staccati di una forma: per ognuno, i suoi triangoli. Due vertici nello stesso posto sono lo stesso punto. */
+export function islands(shape: Shape): number[][] {
+  const spot = new Map<string, number>()
+  const of = Array.from({ length: shape.position.length / 3 }, (_, i) => {
+    const key = corner(shape, i).map((x) => Math.round(x * 1e5)).join()
+    if (!spot.has(key)) spot.set(key, spot.size)
+    return spot.get(key)!
+  })
+  const parent = [...spot.values()]
+  const root = (i: number): number => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i }
+  for (let t = 0; t < shape.index.length; t += 3) for (const k of [1, 2]) parent[root(of[shape.index[t]])] = root(of[shape.index[t + k]])
+  const groups = new Map<number, number[]>()
+  for (let t = 0; t < shape.index.length / 3; t++) {
+    const group = root(of[shape.index[t * 3]])
+    groups.set(group, [...(groups.get(group) ?? []), t])
+  }
+  return [...groups.values()]
+}
+
+/** Solo certi triangoli di una forma. */
+function only(shape: Shape, kept: readonly number[]): Shape {
+  return { ...shape, index: Uint32Array.from(kept.flatMap((t) => [...shape.index.subarray(t * 3, t * 3 + 3)])), glass: Uint8Array.from(kept.map((t) => shape.glass[t])) }
+}
+
+/** L'ultima volta che un raggio attraversa la forma: quanto è lontana, da quel punto e in quella direzione, la sua pelle di fuori. */
+export function outermost(shape: Shape, from: Vec3, way: Vec3): number {
+  let far = -Infinity
+  for (let t = 0; t < shape.index.length; t += 3) {
+    const a = corner(shape, shape.index[t]), u = minus(corner(shape, shape.index[t + 1]), a), v = minus(corner(shape, shape.index[t + 2]), a)
+    const side = cross(way, v), area = dot(u, side)
+    if (Math.abs(area) < 1e-12) continue
+    const s = minus(from, a), p = dot(s, side) / area, q = cross(s, u), r = dot(way, q) / area
+    if (p < -1e-6 || r < -1e-6 || p + r > 1 + 1e-6) continue
+    far = Math.max(far, dot(v, q) / area)
+  }
+  return far
+}
+
+/** Quanto i capelli devono stare sopra la testa, e quanto vicino al loro bordo non si guarda: lì finiscono sulla pelle. */
+const HAIR_ABOVE = 0.002, HAIRLINE = 4
+/**
+ * M24: la testa resta sotto i capelli. Tutti e due seguono solo l'osso della testa, e per questo vale in ogni posa. Dal centro della testa si
+ * guarda verso ogni vertice, metà lato e centro di faccia dell'una e degli altri: la pelle non deve mai essere più in fuori.
+ */
+export function checkHair(body: Shape, hair: Shape): Problem[] {
+  const loose = hair.bones?.filter((bone) => bone !== 'head').length ?? 0
+  if (loose) return [{ rule: 'M24', text: `${loose} punti dei capelli non seguono solo la testa: quando si gira, la pelle spunta` }]
+  const parts = islands(body).map((group) => only(body, group))
+  const head = parts.reduce((best, part) => (bounds(part).high[1] > bounds(best).high[1] ? part : best))
+  const { low, high } = bounds(head)
+  const middle = low.map((x, k) => (x + high[k]) / 2) as unknown as Vec3
+  const toward = (p: Vec3): Vec3 => { const d = minus(p, middle), long = Math.hypot(...d); return [d[0] / long, d[1] / long, d[2] / long] }
+  const ways: Vec3[] = []
+  for (const shape of [head, hair]) for (let t = 0; t < shape.index.length; t += 3) {
+    const at = [0, 1, 2].map((k) => corner(shape, shape.index[t + k]))
+    for (const [a, b, c] of [[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8], [4, 4, 1], [4, 1, 4], [1, 4, 4]]) ways.push(toward([0, 1, 2].map((k) => (at[0][k] * a + at[1][k] * b + at[2][k] * c) / (a + b + c)) as unknown as Vec3))
+  }
+  let worst = Infinity, wrong = 0
+  let where = ''
+  const inside = (way: Vec3): boolean => {                            // tutto intorno ci sono ancora capelli: non è il bordo
+    const side = toward(cross(way, Math.abs(way[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]).map((x, k) => x + middle[k]) as unknown as Vec3), up = cross(way, side)
+    const tan = Math.tan((HAIRLINE * Math.PI) / 180)
+    return Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).every((a) => {
+      const near = way.map((x, k) => x + tan * (side[k] * Math.cos(a) + up[k] * Math.sin(a))) as unknown as Vec3
+      return outermost(hair, middle, near) > 0
+    })
+  }
+  for (const way of ways) {
+    const above = outermost(hair, middle, way)
+    if (above <= 0) continue
+    const by = above - outermost(head, middle, way)
+    if (by >= HAIR_ABOVE || !inside(way)) continue
+    wrong++
+    if (by < worst) { worst = by; where = `(${way.map((x) => x.toFixed(2)).join(', ')})` }
+  }
+  return wrong ? [{ rule: 'M24', text: `la testa buca i capelli in ${wrong} punti: il peggiore, verso ${where}, ${worst < 0 ? `esce di ${centimetres(-worst)}` : `ha solo ${centimetres(worst)} di capelli sopra`}` }] : []
 }
 
 /** Le zone usate almeno da una forma: ognuna deve servire (M7). */
