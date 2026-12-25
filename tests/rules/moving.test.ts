@@ -1,10 +1,9 @@
 // Spostare e vendere un arredo: capitolo 2, «Spostare» e «Vendere».
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FURNITURE, getFurniture, getProduct } from '../../src/catalog'
+import { FURNITURE, getFurniture, getProduct, holds } from '../../src/catalog'
 import { fingerprint, takeFrame, type State } from '../../src/rules'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
-import { holds } from '../../src/rules/goods/move'
 import { fillOrder } from '../../src/rules/goods/storage'
 import { ownerOf } from '../../src/rules/people/owner'
 import { addFurniture } from '../../src/rules/plan/furniture'

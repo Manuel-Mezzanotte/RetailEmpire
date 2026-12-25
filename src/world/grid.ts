@@ -98,6 +98,11 @@ export function edgeLine(edge: Edge, width = 1): { x1: number; z1: number; x2: n
   return edge.side === 'north' ? { x1: x, z1: z, x2: x + width, z2: z } : { x1: x, z1: z, x2: x, z2: z + width }
 }
 
+/** I bordi che copre un pezzo di muro: comincia dal più a nord o più a ovest. */
+export function edgesOf(edge: Edge, width: number | null): Edge[] {
+  return Array.from({ length: width ?? 1 }, (_, i) => (edge.side === 'north' ? { ...edge, col: edge.col + i } : { ...edge, row: edge.row + i }))
+}
+
 /** Il bordo di casella più vicino a un punto del terreno, e da che lato del muro sta il punto: 0 a nord o a ovest, 1 dall'altra parte. */
 export function edgeNear(x: number, z: number, floor: number): { edge: Edge; side: 0 | 1; distance: number } {
   const lineX = Math.round(x), lineZ = Math.round(z)

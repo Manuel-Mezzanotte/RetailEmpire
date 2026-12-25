@@ -10,13 +10,13 @@ const SNAPSHOT = { step: 0 } as unknown as Snapshot, LATER = { step: 9 } as unkn
 const CAMERA = { x: 1 } as unknown as NonNullable<Extract<FromRules, { kind: 'opened' }>['page']>['camera']
 const settled = (): Promise<void> => new Promise((done) => setImmediate(done))
 
-// di un browser qui servono solo la tela e i due posti dove `connectRules` ascolta se la finestra è in vista
+// di un browser qui servono solo la tela, quanto è grande la finestra, e i due posti dove si ascolta se è in vista
 const kept = { document: globalThis.document, window: globalThis.window }
 let canvases = 0
 beforeEach(() => {
   canvases = 0
   const canvas = () => ({ className: '', remove: () => { canvases-- }, getContext: () => null })
-  Object.assign(globalThis, { document: Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true, createElement: canvas }), window: new EventTarget() })
+  Object.assign(globalThis, { document: Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true, createElement: canvas }), window: Object.assign(new EventTarget(), { innerWidth: 1280, innerHeight: 720 }) })
 })
 afterEach(() => { Object.assign(globalThis, kept) })
 

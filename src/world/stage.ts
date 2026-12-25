@@ -1,7 +1,7 @@
 // La porta del negozio (docs/tecnica/formati.md, 11), uguale per il mondo vero e per la mappa piatta: il giro dei fotogrammi, il
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
-import { getStructure } from '../catalog'
-import type { Cell, Edge, Facing, PerMille } from '../shared/basics'
+import { getFurniture, getStructure } from '../catalog'
+import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
 import { COLUMNS } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { PageState } from '../shared/envelopes'
@@ -11,10 +11,11 @@ import type { Snapshot } from '../shared/snapshot'
 import type { Held, Preview, Thing, World, WorldEvent } from '../shared/world'
 import type { Camera } from './camera'
 import { NORMAL_DISTANCE } from './camera'
-import { areaOf, cellAt, edgeKey, landOf, onGrid } from './grid'
+import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './grid'
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
+import type { EdgeSeen } from './picking'
 import { judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
@@ -55,7 +56,7 @@ export interface Painter {
   /** Che cosa c'è sotto un punto dello schermo; sul pavimento, la casella. `null` fuori dal terreno. */
   thingAt(x: number, y: number): Thing | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
-  edgeAt(x: number, y: number): { readonly edge: Edge; readonly side: 0 | 1 } | null
+  edgeAt(x: number, y: number): EdgeSeen | null
   /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
   draw(seconds: number): boolean
   picture(): Promise<Uint8Array<ArrayBuffer> | null>
@@ -279,13 +280,13 @@ class Stage implements World, Gestures {
       return
     }
     if (moved) hand.judged(judge(scene.play, what, hand.at))
-    const point = this.ghostPoint(hand.at)
+    const point = this.ghostPoint(what, hand.at), { why, replaces, after } = hand.verdict
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
-    const now = JSON.stringify([hand.at, hand.verdict, Math.round(point.x), Math.round(point.y)])
+    const now = JSON.stringify([hand.at, why, replaces, after, Math.round(point.x), Math.round(point.y)])
     if (now === this.told.heldAt) return
     this.told.heldAt = now
     this.dirty = true
-    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, ...hand.verdict })
+    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, why, ...(replaces && { replaces }), ...(after !== undefined && { after }) })
   }
 
   private targetOf(what: Held): Cell | Edge | null {
@@ -303,8 +304,11 @@ class Stage implements World, Gestures {
     return cell && onGrid(cell) ? cell : null
   }
 
-  /** Il punto dello schermo in cui scrivere il prezzo o il motivo: accanto alla sagoma, non sotto il puntatore (SC-41). */
-  private ghostPoint(at: Cell | Edge): { x: number; y: number } { return this.toPage(this.camera.toScreen(at.col - 0.5, 0, at.row - 0.5)) }
+  /** Il punto dello schermo in cui scrivere il prezzo o il motivo (SC-41): in basso a destra della sagoma, così non copre né lei né la sua freccia. */
+  private ghostPoint(what: Held, at: Place | Edge): { x: number; y: number } {
+    const points = endsOf(what, at).map(({ x, z }) => this.camera.toScreen(x, 0, z))
+    return this.toPage({ x: Math.max(...points.map((point) => point.x)), y: Math.max(...points.map((point) => point.y)) })
+  }
   private toPage(at: { x: number; y: number }): { x: number; y: number } {
     const area = this.canvas.getBoundingClientRect()
     return { x: at.x + area.left, y: at.y + area.top }
@@ -431,6 +435,15 @@ class Stage implements World, Gestures {
 /** Un avviso del mouse, a cui manca solo il punto. */
 type Spoken = WorldEvent extends infer Event ? (Event extends { readonly x: number } ? Omit<Event, 'x' | 'y'> : never) : never
 
+/** I punti a terra fra cui sta una sagoma: gli angoli di un arredo, i due capi di un pezzo di muro. */
+function endsOf(what: Held, at: Place | Edge): { x: number; z: number }[] {
+  if ('side' in at) {
+    const { x1, z1, x2, z2 } = edgeLine(at, 'piece' in what ? getStructure(what.piece).width ?? 1 : 1)
+    return [{ x: x1, z: z1 }, { x: x2, z: z2 }]
+  }
+  const { x, z, width, depth } = standing(at, 'model' in what ? getFurniture(what.model) : { width: 1, depth: 1 })
+  return [-0.5, 0.5].flatMap((right) => [-0.5, 0.5].map((front) => ({ x: x + right * width, z: z + front * depth })))
+}
 function spotKey(spot: PaintSpot): string {
   if ('floor' in spot) return `floor ${spot.floor.floor} ${spot.floor.col} ${spot.floor.row}`
   if ('wall' in spot) return `wall ${edgeKey(spot.wall)} ${spot.side}`

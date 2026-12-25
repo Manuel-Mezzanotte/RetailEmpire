@@ -30,8 +30,8 @@ test('i numeri di AS-28, AS-139 e AS-30: ogni colore è quello del capitolo 9', 
     'pose-yes': '#2fb463', 'pose-no': '#f0453a',
   }
   for (const [name, value] of Object.entries(wanted)) assert.equal(color(name), value, name)
-  // #0a3434, opaco all'85%
-  assert.match(theme, /--color-bar: rgb\(10 52 52 \/ 85%\);/)
+  // #0a3434, opaco all'87%
+  assert.match(theme, /--color-bar: rgb\(10 52 52 \/ 87%\);/)
 })
 
 test('i colori: ogni scritta si legge sul suo fondo, almeno 4,5 a 1', () => {
@@ -47,8 +47,6 @@ test('i colori: ogni scritta si legge sul suo fondo, almeno 4,5 a 1', () => {
 })
 
 test('i colori: sul vetro scuro delle barre le scritte si leggono, qualunque cosa ci sia sotto', () => {
-  const over = (name: string, under: number): number => contrast(channels(color(name)), [10, 52, 52].map((part) => part * 0.85 + under * 0.15))
-  for (const name of ['bar-foreground', 'bar-balance', 'bar-warning', 'bar-info']) assert.ok(over(name, 255) >= 4.5, name)
-  // Il mattone chiaro ci arriva fino a un pavimento quasi bianco (235 su 255). Sopra una cosa del tutto bianca si ferma a 4,3.
-  assert.ok(over('bar-urgent', 235) >= 4.5)
+  const over = (name: string, under: number): number => contrast(channels(color(name)), [10, 52, 52].map((part) => part * 0.87 + under * 0.13))
+  for (const name of ['bar-foreground', 'bar-balance', 'bar-urgent', 'bar-warning', 'bar-info']) assert.ok(over(name, 255) >= 4.5, name)
 })

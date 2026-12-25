@@ -52,12 +52,18 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, ad
 /** I modelli già arrivati. Chi disegna chiede e va avanti; al posto di quelli che mancano c'è una forma di riserva. */
 export class Library {
   private readonly ready = new Map<string, Model>()
+  /** Le forme semplici prestate a chi non si è riusciti a scaricare. */
+  private readonly lent = new Map<CatalogId, Model>()
   private walls: Pack | null = null
   private persons: PeopleModel | null = null
   constructor(private readonly source: ModelSource, private readonly missing: (id: string) => void) {}
 
-  /** Il modello di un arredo, se è già arrivato. */
-  furniture(id: CatalogId): Model | null { return this.ready.get(furnitureKey(id)) ?? null }
+  /** Il modello di un arredo, se è già arrivato, o la forma che gli si è prestata. */
+  furniture(id: CatalogId): Model | null { return this.ready.get(furnitureKey(id)) ?? this.lent.get(id) ?? null }
+  /** Il suo modello è arrivato, o si sa che non esiste. */
+  has(id: CatalogId): boolean { return this.ready.has(furnitureKey(id)) }
+  /** Una forma semplice, finché il suo modello non si riesce a scaricare. */
+  lend(id: CatalogId): void { this.lent.set(id, this.lent.get(id) ?? plainFurniture(id)) }
   /** La forma di una confezione o di un collo. Se non è ancora arrivata, quella di riserva. */
   shape(key: string): Model {
     const model = this.ready.get(key) ?? plainShape(key)

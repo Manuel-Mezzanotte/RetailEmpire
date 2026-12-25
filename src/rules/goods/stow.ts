@@ -1,8 +1,8 @@
 // Dove finisce la merce che entra in magazzino, e quella che resta allo scarico (ME-40, ME-43). Guarda e basta: a muoverla è chi lo chiede.
-import { getFurniture, getProduct, misfit } from '../../catalog'
+import { getFurniture, getProduct, holds, misfit } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import type { FurnitureState, Stack, State } from '../state'
-import { holds, type Move, type Where } from './move'
+import type { Move, Where } from './move'
 import { fillOrder, isStorage } from './storage'
 
 /** Dei pezzi da sistemare, e dove sono adesso. */
