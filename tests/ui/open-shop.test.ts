@@ -111,6 +111,58 @@ test('la porta del negozio: se le regole si fermano mentre si apre, o il disegno
   assert.equal(world.on.opened, 0)
 })
 
+test('TECNICA 8: se la scheda grafica si ferma il negozio va in pausa, e quando torna ci resta: riparte solo se lo decide chi gioca', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const shop = start(t)
+  await shop.answer()
+  await shop.drawnAll()
+  const pauses = () => shop.sent.flatMap((message) => (message.kind === 'command' ? [message.command] : []))
+  shop.world({ is: 'lost' })
+  t.mock.timers.tick(9_900)
+  shop.world({ is: 'back' })
+  t.mock.timers.tick(60_000)
+  await settled()
+  assert.deepEqual(pauses(), [{ do: 'time.pause', on: true }])
+  assert.deepEqual([shop.said.at(-1), shop.reported()], ['open', []])
+  // e se capita di nuovo si ricomincia ad aspettare da capo
+  shop.world({ is: 'lost' })
+  t.mock.timers.tick(9_900)
+  assert.equal(shop.said.at(-1), 'open')
+  t.mock.timers.tick(100)
+  await settled()
+  assert.deepEqual([shop.said.at(-1), shop.reported()], ['stopped: la scheda grafica si è fermata e non è tornata', ['la scheda grafica si è fermata e non è tornata']])
+})
+
+test('TECNICA 8: se la scheda grafica si ferma mentre si apre non c’è niente da mettere in pausa; con la pagina nascosta non ci si arrende', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const early = start(t)
+  early.world({ is: 'lost' })
+  assert.deepEqual(early.sent.map(({ kind }) => kind), ['visible', 'open'])
+  t.mock.timers.tick(10_000)
+  assert.equal(early.said.at(-1), 'stopped: la scheda grafica si è fermata e non è tornata')
+
+  const hidden = start(t)
+  await hidden.answer()
+  await hidden.drawnAll()
+  Object.assign(document, { hidden: true })
+  hidden.world({ is: 'lost' })
+  t.mock.timers.tick(600_000)
+  assert.equal(hidden.said.at(-1), 'open')
+  // si torna a guardarla: ha altri dieci secondi
+  Object.assign(document, { hidden: false })
+  t.mock.timers.tick(10_000)
+  assert.equal(hidden.said.at(-1), 'stopped: la scheda grafica si è fermata e non è tornata')
+
+  // chi chiude mentre si aspetta non sente più niente
+  const closed = start(t)
+  await closed.answer()
+  await closed.drawnAll()
+  closed.world({ is: 'lost' })
+  closed.close()
+  t.mock.timers.tick(60_000)
+  assert.equal(closed.said.at(-1), 'open')
+})
+
 test('la porta del negozio: chiusa a ogni passo dell’apertura spegne tutto, e da lì in poi non dice più niente', async (t) => {
   const steps: Readonly<Record<string, (shop: ReturnType<typeof start>) => Promise<void>>> = {
     'prima che le regole rispondano': async () => {},

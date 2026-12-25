@@ -43,6 +43,9 @@ export interface OpenHow {
   readonly openWire?: OpenWire
 }
 
+/** Quanto si aspetta che la scheda grafica torni, in millesimi di secondo veri (docs/TECNICA.md, 8). */
+const GIVE_UP = 10_000
+
 /** Apre una partita. Restituisce ciò che la chiude: da lì in poi non resta acceso niente, e non si dice più niente a nessuno. */
 export function openShop(game: GameToOpen, { place, settings, tell, opened, createWorld, createStudio, openWire }: OpenHow): () => void {
   // una tela nuova ogni volta: quella di prima ha già lasciato la scheda grafica, e non la riprende più
@@ -50,6 +53,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
   canvas.className = 'block size-full'
   place.append(canvas)
   let turnOff = (): void => {}
+  let shown = false, blind: ReturnType<typeof setTimeout> | null = null
   /** Chiusa da chi gioca, o ferma da sola: da lì in poi non cambia più niente, nemmeno se intanto finisce di aprirsi. */
   let over: 'closed' | 'stopped' | null = null
 
@@ -63,6 +67,20 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     if (over === 'closed' || error instanceof RulesGone) return
     report(error)
     halt(error instanceof Error ? error.message : String(error))
+  }
+
+  /** La scheda grafica si è fermata, e intanto non si vede niente. Di solito torna subito da sola. */
+  function wait(): void {
+    // a pagina nascosta il browser può tenersela finché non la si guarda di nuovo: allora si aspetta ancora
+    blind ??= setTimeout(() => {
+      blind = null
+      if (document.hidden) wait()
+      else stop(new Error('la scheda grafica si è fermata e non è tornata'))
+    }, GIVE_UP)
+  }
+  function see(): void {
+    if (blind) clearTimeout(blind)
+    blind = null
   }
 
   async function open(): Promise<void> {
@@ -86,11 +104,17 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         case 'resync': return rules.resync()
         // il negozio 3D l'ha già segnalato lui
         case 'broken': return halt(event.message)
+        case 'lost':
+          // il tempo non va avanti su un negozio che non si vede. Quando torna resta in pausa: lo fa ripartire chi gioca
+          if (shown) controls.pause(true)
+          return wait()
+        case 'back': return see()
         default: return controls.hear(event)
       }
     })
     const controls = createControls(rules, world, stop), studio = createStudio?.() ?? null, free = pauseWhenSmall(rules)
     turnOff = () => {
+      see()
       free()
       controls.end()
       studio?.close()
@@ -102,6 +126,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     if (answer.kind === 'cannotOpen') return say({ is: 'cannotOpen', why: answer.why })
     await world.open(answer.snapshot, answer.page?.camera ?? null)
     if (over) return
+    shown = true
     opened({ rules, world, controls, studio, memory: createMemory(), company: answer.snapshot.shop })
     say({ is: 'open' })
   }

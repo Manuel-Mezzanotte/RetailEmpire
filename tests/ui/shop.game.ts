@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { chosen, tabTo, where, whereStill } from './looking'
-import { button, cell, close, inShop, open, point, withShopPage } from './shop-page'
+import { button, cell, close, inShop, open, point, status, withShopPage } from './shop-page'
 
 const top = (page: Page): Locator => page.locator('header').first()
 const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
@@ -356,6 +356,23 @@ test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; 
     await point(page, 9, 7)
     await page.getByText('Cassa 2', { exact: true }).last().waitFor()
   }, 'show=broken')
+})
+
+test('TECNICA 8: se la scheda grafica si ferma si ferma anche il tempo, e quando torna riparte solo con Spazio', async () => {
+  await inShop(async (page) => {
+    await page.keyboard.press('Space')
+    await top(page).getByText('In pausa').waitFor({ state: 'detached' })
+    const card = await page.locator('canvas').evaluateHandle((canvas) => (canvas as HTMLCanvasElement).getContext('webgl2')?.getExtension('WEBGL_lose_context'))
+    await card.evaluate((it) => it?.loseContext())
+    await top(page).getByText('In pausa').waitFor()
+    const before = await clock(page)
+    await card.evaluate((it) => it?.restoreContext())
+    await page.waitForTimeout(1_500)
+    assert.deepEqual([await isPaused(page), await clock(page)], [true, before])
+    await page.keyboard.press('Space')
+    await top(page).getByText('In pausa').waitFor({ state: 'detached' })
+    await status(page).getByText('aperta', { exact: true }).waitFor()
+  }, 'world=real&rules=real&game=full-plan')
 })
 
 test('la schermata del negozio: chiusa e riaperta, ricomincia da capo e niente di prima resta in giro', async () => {
