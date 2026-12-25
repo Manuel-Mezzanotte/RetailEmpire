@@ -403,20 +403,24 @@ I cinque file stanno accanto alle forme: `crate-small`, `crate-medium`, `crate-l
 
 ### 8.1 Il corpo
 
-Forme nostre (decisione 17). Quello di prova ha testa tonda con naso e orecchie, vita stretta, braccia affusolate, mani a muffola con il pollice, piedi veri. Non si fanno mai la testa a cilindro con il bottone sopra, le mani a pinza e le gambe a blocco.
+Forme nostre (decisione 17), nello stile scelto da Manuel: «Giocattolo» (AS-12, decisione 61). La testa, tonda, è un terzo dell'altezza e ha naso e orecchie. Il corpo è corto e tondo, con spalle che scendono morbide dal collo al braccio. Le mani sono grandi, con il pollice; i piedi hanno scarpe vere; gomiti e ginocchia si piegano. Non si fanno mai la testa a cilindro con il bottone sopra, le mani a pinza e le gambe a blocco: con una testa così grande il rischio degli omini LEGO è più vicino (AS-09).
+
+Tutte le misure stanno in `art/style.py`, nella tabella `people`. I programmi le leggono da lì, movimenti compresi.
 
 Uno scheletro solo per tutti, 17 ossa: bacino, schiena, petto, testa; braccio, avambraccio e mano; coscia, gamba e piede; più `prop`, l'osso di ciò che si porta con due mani (carrello, collo).
 
-| Persona di prova, alta 1,70 m | Altezza da terra |
+| Persona alta 1,70 m, ferma con le braccia lungo i fianchi | Altezza da terra |
 |---|---|
-| Spalla | 1,235 m |
-| Gomito | 1,005 m |
-| Polso | 0,79 m |
-| Anca | 0,80 m |
-| Ginocchio | 0,44 m |
-| Manico del carrello, bordo della cassa | 0,95 m |
+| Occhi | 1,33 m |
+| Mento | 1,11 m |
+| Spalla | 0,92 m |
+| Gomito | 0,76 m |
+| Polso | 0,61 m |
+| Anca | 0,53 m |
+| Ginocchio | 0,30 m |
+| Dalla spalla al palmo, a braccio teso | 0,39 m |
 
-Dopo la scelta dello stile queste altezze **si congelano**: ci si appoggiano tutti i movimenti, il carrello e le casse.
+Quando il direttore le ferma, queste altezze **si congelano** (AS-14): ci si appoggiano tutti i movimenti, il carrello e le casse. Prima si decide che cosa fare con ciò che è a misura di una persona vera: manico del carrello e bordo della cassa, a 0,95 m, e i ripiani alti.
 
 ### 8.2 I pezzi
 
@@ -689,22 +693,24 @@ Prima di fare una serie si provano insieme una bottiglia, una scatola e un vaset
 
 ## 11. La sosta sullo stile
 
-Dopo le basi, e prima dei modelli della fase 1, Manuel sceglie fra tre stili. È un lavoro a parte, per due sottoagenti insieme ([PIANO.md](../PIANO.md), fase 1): uno di questa officina fa i modelli, uno del Negozio 3D li mette in scena ([negozio-3d.md](negozio-3d.md), 3).
+Dopo le basi, e prima dei modelli della fase 1, Manuel sceglie lo stile guardando. È un lavoro a parte, per due sottoagenti insieme ([PIANO.md](../PIANO.md), fase 1): uno di questa officina fa i modelli, uno del Negozio 3D li mette in scena ([negozio-3d.md](negozio-3d.md), 3).
 
-**Uno stile è un file di numeri:** raggio degli smussi, spessore dei profili, quanto è grande la testa, quanto sono spesse gambe e braccia, quanto sono vivi i colori. Gli stessi programmi, con tre file diversi, danno tre stili. 💡
+✅ **Le persone sono scelte:** strada B, «Giocattolo» (decisione 61). La strada C è scartata del tutto. **Restano arredi e colori, fra A e B.** Le persone sono le stesse in tutte e due le scene.
 
-- Fino alla scelta i file sono `art/styles/a.py`, `b.py` e `c.py`. `npm run models -- --style b` scrive in `public/models/style-b/`, che non va in git: si rifà in pochi secondi. Dopo, quello scelto diventa `art/style.py`. 💡
-- In ogni file i numeri delle persone, quelli degli arredi e i colori stanno separati. Così Manuel può prendere le persone di una strada e gli arredi di un'altra (AS-13). 💡
+**Uno stile è un file di numeri:** raggio degli smussi, spessore dei profili, quanto sono vivi i colori. Gli stessi programmi, con due file diversi, danno due stili. 💡
 
-**Che cosa si modella, in tre stili** (AS-11):
+- `art/style.py` è lo stile vero: le misure delle persone sono già lì. Fino alla scelta di arredi e colori le due strade sono `art/styles/a.py` e `b.py`. `npm run models -- --style b` scrive in `public/models/style-b/`, che non va in git: si rifà in pochi secondi. Dopo, la strada scelta entra in `art/style.py` e le altre due spariscono. 💡
+- In ogni file gli arredi (`fixtures`) e i colori (`colors`) stanno separati. Così Manuel può prendere gli arredi di una strada e i colori dell'altra (AS-13). 💡
+
+**Che cosa si modella, in due stili** (AS-11):
 
 - lo scaffale 001 e il frigo 017, con le ante che si aprono;
 - la confezione della pasta, il latte, lo yogurt e il collo;
-- i pittogrammi di pasta, latte e yogurt, in `labels.json` (sezione 7), uguali nei tre stili. Senza, le etichette sarebbero incomplete, e da lontano si vede proprio il pittogramma (AS-33);
+- i pittogrammi di pasta, latte e yogurt, in `labels.json` (sezione 7), uguali nei due stili. Senza, le etichette sarebbero incomplete, e da lontano si vede proprio il pittogramma (AS-33);
 - un pezzo di muro, con la fascia;
-- il proprietario, con cinque movimenti: `idle`, `walk`, `carry`, `carry_idle` e la presa dietro l'anta, `door_left_mid`. Il latte sta dietro l'anta sinistra, sull'asse più vicina a 0,95 m: così basta un'altezza sola. 💡
+- il proprietario, uno solo, con cinque movimenti: `idle`, `walk`, `carry`, `carry_idle` e la presa dietro l'anta, `door_left_mid`. Il latte sta dietro l'anta sinistra, sull'asse più vicina a 0,95 m: così basta un'altezza sola. 💡
 
-**I colori che non stanno in un modello** sono in `style.json`, uno per strada, accanto ai modelli. Lo scrive Blender. I tre file hanno la stessa forma: 💡
+**I colori che non stanno in un modello** sono in `style.json`, uno per strada, accanto ai modelli. Lo scrive Blender. I due file hanno la stessa forma: 💡
 
 ```json
 { "shop": { "main": "#008577", "second": "#ff9433",
@@ -720,9 +726,9 @@ Dopo le basi, e prima dei modelli della fase 1, Manuel sceglie fra tre stili. È
 - Arredi e persone non ci sono: i loro colori stanno nei `.glb` e in `wardrobe.json`. Così si possono mescolare le strade (AS-13).
 - Dopo la scelta questi colori vanno al loro posto, nel catalogo e nel negozio 3D, e il file sparisce.
 
-Come sono le tre strade, e quale proponiamo, lo dice AS-12. Per la scocca dei mobili si parte da questi smussi: 💡 8-14 mm nella A, 20-30 nella B, 4-6 nella C.
+Come sono le due strade, e quale proponiamo, lo dice AS-12. Per la scocca dei mobili si parte da questi smussi: 💡 8-14 mm nella A, 20-30 nella B.
 
-**È finita quando** i modelli dei tre stili passano il controllo della sezione 3 e in `/dev/style` le tre scene girano affiancate a 60 fotogrammi al secondo. Manuel le guarda nel suo browser, e la telecamera la muove lui.
+**È finita quando** i modelli dei due stili passano il controllo della sezione 3 e in `/dev/style` le due scene girano affiancate a 60 fotogrammi al secondo. Manuel le guarda nel suo browser, e la telecamera la muove lui.
 
 **Non si butta niente.** Ciò che sceglie diventa il campione delle famiglie: 001, 017 e la prima persona. Da lì `kit.py`, `style.py` e le altezze di 8.1 non cambiano più (AS-14).
 
