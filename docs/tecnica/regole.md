@@ -1,0 +1,549 @@
+# Le regole: il motore del negozio
+
+Per chi scrive `src/rules/` e `src/runtime/`, e per chi le prova. **Che cosa** succede lo dicono i capitoli. Qui c'è **come** farlo succedere sempre allo stesso modo, in fretta, senza perdere un pezzo né un centesimo.
+
+✅ vuol dire provato con il prototipo, dal 23 al 25 dicembre 2026: i numeri sono in [TECNICA.md](../TECNICA.md), 15. 💡 è una scelta nostra, ❓ è da provare.
+
+---
+
+## 1. La porta
+
+Le altre parti vedono solo queste funzioni:
+
+```ts
+// src/rules/index.ts
+createGame(choices: NewGame): State                  // una partita nuova (PA-18…28); che cosa sorteggia subito è nella sezione 2
+apply(state, command: Command): Reply                // una mossa: tutta o niente
+advance(state, until: Time): void                    // porta avanti il negozio fino a quell'istante compreso
+takeFrame(state): Omit<Frame, 'step' | 'pace'>       // le novità per la vista, e le azzera
+snapshot(state): Snapshot                            // tutto, per la vista
+readPage(state, request: PageRequest): PageBase      // una pagina del tablet
+pack(state): SavedGame; unpack(saved): State         // per i salvataggi
+fingerprint(state): string                           // otto lettere e cifre: due stati uguali danno la stessa
+check(state): Problem[]                              // i controlli della sezione 12
+```
+
+- **`advance` fa suonare tutte le sveglie fino a `until` compreso. Se `until` è l'istante di adesso non fa niente:** le sveglie messe da un comando suonano al passo dopo. *Perché:* due ordini dati in pausa arrivano tutti e due prima di ogni sveglia, e rifacendo le stesse mosse (sezione 11) deve succedere lo stesso. ✅ Altrimenti la partita rifatta è un'altra.
+- **Le novità che aspettano `takeFrame` stanno accanto allo stato, non dentro:** non si salvano e non contano nell'impronta. *Perché:* una partita guardata e una saltata devono essere uguali.
+
+Una porta a parte, `src/rules/placement/`, risponde alle domande che si fanno prima del clic (sezione 7): è l'unica che anche il Negozio 3D può usare.
+
+```
+src/rules/
+  index.ts  game.ts  state.ts  check.ts
+  time/        orologio, calendario, sveglie       people/     proprietario, clienti, dipendenti
+  numbers/     arrotondamenti, percentuali          tasks/      incarichi
+  commands/    una mossa per file                   growth/     XP, livelli, albero, deleghe
+  plan/        caselle, stanze, strade              notices/    avvisi
+  placement/   il controllo della posa, il piazzale pages/      le pagine del tablet
+  walk/        camminare e folla                    goods/      merce, ordini, ripiani
+  money/       registro, conto, prestiti            saves/      scrivere, rileggere, convertire
+```
+
+**Qui dentro non esistono** la pagina, la rete, l'orologio del computer, i numeri a caso, i testi. Tutto arriva come dato: la partita, il catalogo, i comandi, l'istante a cui arrivare.
+
+---
+
+## 2. Il tempo
+
+### Sempre numeri interi
+
+| Che cosa | Unità |
+|---|---|
+| 1 minuto di gioco (1 secondo vero) | 1.000 |
+| Un passo delle regole (un decimo di secondo vero) | 100 |
+| Una casella al passo del proprietario (2,5 al minuto) | 400 |
+| Un'ora | 60.000 |
+| Un giorno | 1.440.000 |
+
+*Perché interi:* sommando diecimila volte 0,1 non si ottiene 1.000, e due computer possono sbagliare in modo diverso. **Una durata si arrotonda una volta sola, quando nasce**, con `minutes(1.5)`. Le durate di un gesto si sommano già intere (ME-63).
+
+### Le sveglie
+
+**Niente si controlla di continuo.** Ogni cosa che deve succedere ha una sveglia: l'istante e un numero d'ordine, preso da un contatore della partita. Si eseguono in ordine di istante; se sono pari, in ordine di numero.
+
+- **Una persona ha una sveglia sola**, scritta su di lei: `wake` e `order`. Ciò che sta facendo dice che cosa succede quando suona. Se le si mette una sveglia nuova, quella vecchia ha un numero diverso e si salta.
+- **La coda non si salva.** Si ricostruisce dalle sveglie scritte su persone, ordini, pacchi, orari. ✅ Una giornata salvata e riaperta 149 volte finisce identica.
+- *Perché sveglie e non un giro su tutti a ogni passo:* con 400 clienti a ogni passo se ne muovono circa 50. È il motivo per cui un passo costa 0,2 millesimi di secondo.
+
+**Il passo è solo un pacchetto.** Ogni cosa succede al suo istante esatto, anche fra un passo e l'altro. Quindi andare avanti di 12 ore in un colpo solo, o in 7.200 passi, dà la stessa partita. ✅ È ciò che rende giusto il salto (PA-80).
+
+### Chi fa scorrere il tempo
+
+`src/runtime/loop.ts`, il solo che guarda l'orologio del computer.
+
+- Dieci volte al secondo porta le regole avanti di 100. Se è in ritardo recupera al massimo 5 passi per volta. Il resto si lascia perdere: il negozio rallenta e nessun minuto si salta (PA-41).
+- Nel messaggio alla vista scrive il **ritmo**: tempo di gioco fatto diviso tempo vero passato, nell'ultimo secondo.
+- Se si cambia scheda o applicazione si ferma. Al ritorno il tempo passato fuori non conta (PA-46).
+
+### Che cosa succede a mezzanotte, in ordine
+
+È una sveglia sola, che fa queste cose una dopo l'altra. 💡 *Perché un ordine scritto:* se le utenze si pagassero dopo aver chiuso il conto, finirebbero nel giorno sbagliato.
+
+1. Utenze e detergenti del giorno che finisce (SO-21).
+2. L'umore della squadra (SQ-79).
+3. Il conto del giorno si chiude: totali, riepilogo, avviso (SO-34, CL-136).
+4. Gli XP della giornata in utile (SV-04), poi la tappa (SV-125).
+5. Se è domenica, i turni della settimana nuova (SQ-42), tranne nei giorni già preparati (SQ-178). Quelli di una postazione sostituita si ricopiano sulla nuova (CO-134).
+6. Si tolgono le righe troppo vecchie ([salvataggi.md](salvataggi.md), 1).
+7. Comincia il giorno nuovo: famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
+
+Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
+
+**Una partita nuova comincia alle 07:00 del giorno 1** (PA-28), e una mezzanotte prima non c'è stata. Chi vorrebbe venire quel giorno lo decide quindi subito `createGame`, con la stessa funzione del punto 7 (CL-13). L'attrattiva invece aspetta il primo «Apri ora» (CL-28), e le liste la prima apertura, come ogni giorno (CL-39). Chi sarebbe venuto prima delle 07:00 ha già trovato chiuso: conta solo per CL-17.
+
+---
+
+## 3. Lo stato
+
+**Un oggetto solo, fatto di cose semplici:** numeri interi, testi, vero o falso, `null`, elenchi, oggetti. Tutto ciò che c'è dentro si salva; tutto ciò che serve a continuare la partita c'è dentro.
+
+| Parte | Che cosa tiene |
+|---|---|
+| `seed`, `now`, `nextId`, `nextOrder` | Seme, istante, i due contatori |
+| `shop` | Nome, simbolo, colori, insegna, difficoltà, orari; se è aperto o chiuso, da quando, e se lo ha deciso il giocatore (PA-66) |
+| `plan` | Terreni, stanze, piani; ogni pezzo di struttura e quanto è costato (CO-35); le tinte di pavimenti e muri |
+| `furniture` | Posto, stato, ripiani, soglie, chi l'ha pagato quanto |
+| `orders`, `dock` | Merce in viaggio, i sei posti dello scarico |
+| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9 |
+| `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
+| `groups` | Il ricordo di ogni gruppo già venuto |
+| `money` | Saldo, movimenti, conti dei giorni, prestito |
+| `growth` | XP, livello, punti; i nodi, con il giorno in cui è stato preso ogni anello (CL-148); la tappa, e a che punto è la prossima (SV-125); le deleghe e, dalla fase 5, la proposta pronta di ognuna, con un segno dopo «Non adesso» (SV-36, SC-113); le famiglie che hanno avuto un ripiano in sala, e da quale giorno (CL-38) |
+| `staff`, `shifts`, `tasks` | Squadra, turni (che cosa si salva è nella sezione 10), incarichi |
+| `security` | Dalla fase 3: a che punto sono i due conti dei ladri, e quanti punti aspettano ancora un ladro (sezione 4); il profilo dell'ultimo cliente entrato da solo (SQ-175), quanti clienti sono usciti da ogni porta negli ultimi sette giorni (SQ-144) |
+| `notices` | Avvisi |
+| `history` | Visite, voti, chi è rimasto a casa, vendite, ore e giorni passati; dalla fase 3 il lavoro di ogni persona, i ladri usciti, uno per uno, e la merce non battuta. Per quanto si tengono è in [salvataggi.md](salvataggi.md), 1 |
+
+**Che cosa si ricava e non si salva mai.** Sta in un oggetto a parte, che si rifà all'apertura.
+
+| Si ricava | Da |
+|---|---|
+| La coda delle sveglie | `wake` e `order` di ogni cosa |
+| Quali caselle sono occupate, prenotate, attese | Posto, meta e attesa di ogni persona |
+| Le mappe delle strade | La pianta (sezione 8). **Non** la strada nuova di chi è bloccato: quella è nello stato (sezione 9) |
+| Quanta merce c'è di ogni prodotto, e dove | Ripiani, scarico, persone, spese a terra |
+| Zona e profilo di un gruppo del quartiere; nome, aspetto e carattere | Il suo numero; il seme (sezione 4) |
+
+**Quattro regole**
+- **Mai** `Infinity`, `NaN`, `−0` o `undefined`. Un file JSON non li sa scrivere, e tornano diversi. `canonical()`, che scrive lo stato per l'impronta, si ferma e dice dove sono. ✅ Nel prototipo un `Infinity` diventava `null` dopo un salvataggio.
+- **Gli elenchi sono in ordine di id.** Mai scorrere una `Map`, un `Set` **o un oggetto con chiavi di testo**, come i prezzi o le scorte per prodotto: dopo aver riaperto la partita l'ordine è un altro. ✅ In una prova la giornata cambiava 12 volte su 12. Per cercare vanno bene. Per scorrere i prodotti si usa l'elenco del catalogo, in ordine di `id`. Il controllo dei confini rifiuta `for…in`, e `Object.keys`, `values` ed `entries` senza un `sort` accanto.
+- **Chi aspetta una casella** si ritrova ordinato per precedenza, non per ordine di arrivo in un elenco: così l'ordine è lo stesso dopo una riapertura.
+- **Il posto (`Slot`) di una persona** è il primo libero più basso. Non è il suo id.
+
+---
+
+## 4. La sorte
+
+**Non c'è un generatore che va avanti: ogni tiro dipende solo da ciò che lo chiede.**
+
+```ts
+// src/shared/dice.ts — qui, e non nelle regole, perché la usa anche dress.ts (modelli.md, 8.3)
+function mix(h: number, k: number): number {
+  k = Math.imul(k, 0xcc9e2d51); k = (k << 15) | (k >>> 17); k = Math.imul(k, 0x1b873593)
+  h ^= k; h = (h << 13) | (h >>> 19); return (Math.imul(h, 5) + 0xe6546b64) | 0
+}
+/** Un intero da 0 a 4 294 967 295, sempre lo stesso per gli stessi numeri. */
+export function roll(seed: number, stream: Stream, a = 0, b = 0, c = 0): number {
+  let h = seed | 0
+  h = mix(h, stream); h = mix(h, a); h = mix(h, b); h = mix(h, c)
+  h ^= 16; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16
+  return h >>> 0
+}
+/** Un intero da 0 a n−1. */
+export const pick = (n: number, seed: number, stream: Stream, a?: number, b?: number, c?: number): number =>
+  Math.floor((roll(seed, stream, a, b, c) * n) / 4294967296)
+/** Da un id del catalogo a un numero. Non cambia mai: cambierebbero tutte le liste della spesa. */
+export function textId(id: string): number {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = mix(h, id.charCodeAt(i))
+  return h
+}
+```
+
+✅ Un tiro dura 1,4 miliardesimi di secondo; i risultati sono sparsi in modo uniforme; è identico in ogni motore, perché usa solo operazioni fra interi a 32 bit.
+
+*Perché così.* Con un generatore normale, un cliente in più cambia tutti i tiri dopo il suo. Qui il gruppo 7311 il giorno 12 vuole sempre le stesse cose, qualunque cosa succeda nel negozio. È ciò che chiede CL-14, e in più **una regola nuova non sposta i tiri di quelle vecchie**.
+
+Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Questi sono i tiri che chiedono i capitoli:
+
+| Che cosa si tira | Flussi | Dipende da | Regole |
+|---|---|---|---|
+| I vestiti, una parte alla volta. Al posto del seme c'è `look` | 0 | parte, posto nel gruppo | AS-82; [modelli.md](modelli.md), 8.3 |
+| Nome; aspetto (`look`) | 1, 2 | gruppo | CL-02, AS-82 |
+| Carattere: pazienza, lascia tutto, accetta un simile, compra d'impulso, quanto spesso vota | 3-7 | gruppo | CL-06, 09, 116 |
+| Vorrebbe venire? A che minuto? Con che mezzo? In quanti? Con quale soglia? | 10-14 | gruppo, giorno | CL-15, 16, 03, 05, 18 |
+| In che minuto della prima mezz'ora, se era chiuso; che cosa fa se piove | 15, 16 | gruppo, giorno | CL-17, 23 |
+| Quanti articoli; spesa grande; budget; viene lo stesso, se in sala non c'è niente che gli serve? | 20-23 | gruppo, giorno | CL-05, 40, 42, 49, 145 |
+| Di ogni prodotto che i clienti chiedono: oggi gli serve? In che ordine entra nella lista? | 24, 25 | gruppo, giorno, prodotto | CL-144, 43 |
+| Di ogni posto della lista: si sceglie fra gli esposti o fra tutti? | 26 | gruppo, giorno, posto | CL-40, 46 |
+| Di ogni articolo: quanti pezzi; quanto importa; prezzo massimo | 27-29 | gruppo, giorno, prodotto | CL-47, 48; SO-06 |
+| Vota? Chiede aiuto alla cassa? Viene anche se il negozio era vuoto? Va in bagno? | 30-33 | gruppo, giorno | CL-116, 87, 22, 158 |
+| Di ogni prodotto che si compra di rado e non ha un ripiano in sala: resta in lista? | 34 | gruppo, giorno, prodotto | CL-156 |
+| Un candidato: nome, stelle, contratto, preferenze, mansioni, aspetto | 40-45 | ruolo, numero del candidato | SQ-14, AS-82 |
+| In quale punto del suo giro di conto entra un ladro; in quale ne sfugge uno a una guardia | 50, 51 | numero del giro | SQ-132, 184 |
+
+- **Un ladro nasce come un cliente** (SQ-175): nome, aspetto, carattere, budget e lista, con gli stessi flussi. Al posto del gruppo c'è 100.000 più il suo numero. Il profilo è quello dell'ultimo cliente entrato da solo. Il mezzo e in quanti sono, flussi 12 e 13, non li tira: è sempre uno solo, e a piedi. La lista è lunga il doppio (SQ-133), e gli ingombranti si saltano (CL-71). Il passo esce dal profilo, e mani, cestino o carrello dalla lista, come per ogni cliente (CL-05, CL-65). *Perché:* finché è dentro la sua scheda è quella di un cliente qualsiasi (SC-229), e una scheda nata in un altro modo si riconoscerebbe.
+- **Di un ladro il numero non basta.** Finché è in giro si salvano anche la lista, il profilo, il budget, se una telecamera l'ha visto prendere un pezzo (SQ-184), da quale porta è uscito e quando, se un varco ha suonato, se una guardia l'ha riconosciuto. *Perché:* sono decisi in quell'istante, e un minuto dopo verrebbero diversi. Riaprendo la partita cambierebbero il passo e la lista, e l'allarme si spegnerebbe (PA-42). Uscito, resta la sua riga ([salvataggi.md](salvataggi.md), 1). Se è uscito a mani vuote ha anche una causa, trovata come per un cliente (CL-97): la sua scheda è quella di chi non ha comprato (SC-229).
+- **Solo la pazienza e il budget di un ladro hanno un limite** (SC-229). La pazienza scende come a tutti, ma si ferma all'1%. Il budget è quello che esce a sorte o, se è di più, quanto costa tutta la sua lista quando entra; se poi un prezzo sale, sale quanto basta a coprire ciò che ha preso. 💡 *Perché si decide all'ingresso:* un budget che cresce a ogni pezzo lo tradirebbe.
+- **I ladri si contano: a sorte è solo il momento** (SQ-132, SQ-184). Lo fa una funzione sola, in parti su diecimila. Ogni gruppo che entra ne aggiunge a un conto 10.000, meno la parte che tolgono le protezioni di quel momento (SQ-134): con 30 ladri in meno su 100 ne aggiunge 7.000. Un giro è di 400.000, e in ogni giro entra un ladro, nel punto che esce a sorte. Nei primi sette giorni il conto è fermo. Con le guardie è lo stesso: ogni ladro che varca una porta sorvegliata con merce non pagata aggiunge la parte che la guardia non riconosce, 2.000 se ne ferma 80 su 100. Un giro è di 10.000, e in ogni giro ne sfugge uno. **Se uno solo copre il punto di due giri, il secondo vale per chi viene dopo:** senza, a una guardia che ne ferma 70 su 100 ne sfuggirebbero troppo pochi. I conti sono due per tutto il negozio. Di ognuno si salva a che punto è e quanti punti aspettano ancora un ladro: senza, dopo una riapertura ne sfuggirebbero di meno. ✅ Provato con un programma su 300 semi: ridà sempre la tabella di SQ-E24, torna con ogni percentuale di SQ-184, e se le protezioni cambiano di continuo sbaglia al massimo di un ladro. *Perché su diecimila:* anche 88,75 su cento, una guardia da due stelle e mezza con le telecamere, resta un numero intero.
+- **Conta la guardia libera** (SQ-144): al lavoro a quella porta, e non già dietro a un altro. Se sono due, quella con più stelle, a parità quella con l'`id` più basso: è lei che corre. Se nessuna è libera la porta è come senza guardia: il conto resta fermo e, se il varco suona, parte l'avviso (SQ-140).
+- **Un candidato che non rispetta SQ-13 si salta**, e si prova il numero dopo.
+- **Zona e profilo non si tirano:** i gruppi sono numerati seguendo la tabella di CL-08, che dice quanti sono. Così i totali tornano sempre.
+- **Nei tiri un prodotto vale per il suo `id`**, trasformato da `textId`, non per la sua riga nel CSV. *Perché:* un prodotto nuovo nel catalogo non deve cambiare la lista di chi non lo compra. `npm run catalog` si ferma se due `id` danno lo stesso numero.
+- **Una cosa sola fra tante** si sceglie mettendo in fila i pesi, interi, sempre nello stesso ordine, e tirando un numero fino alla loro somma.
+- **Più cose diverse, tutte con la stessa probabilità,** come gli articoli di una lista (CL-43): ognuna ha il suo tiro, si mettono in ordine e si prendono le prime.
+- **Un giorno con più visite, o con meno, cambia la soglia e mai il tiro** (CL-15, 24, 146). *Perché:* chi sarebbe venuto comunque resta lo stesso.
+- **Mai tirare a sorte ciò che la regola non dice che è a sorte.** Quale cassa, quale strada, chi si sposta: si decide con un confronto, e a parità con un ordine scritto. Gli errori della squadra si contano, persona per persona: chi è al malumore sbaglia ogni ventesimo lavoro (SQ-81).
+
+---
+
+## 5. I calcoli
+
+**I soldi sono centesimi interi.** `share(amount, perMille)` calcola una percentuale e arrotonda al centesimo più vicino, mezzo centesimo in su (SO-01). Si arrotonda alla fine, una volta sola.
+
+**Di `Math` si possono usare solo `floor`, `ceil`, `trunc`, `round`, `abs`, `sign`, `min`, `max` e `imul`**, che sono esatte. Il controllo dei confini rifiuta tutto il resto, e anche `**`, `toFixed`, `toLocaleString`, `localeCompare` e `sort()` senza un confronto. *Perché un elenco di permessi:* `exp`, `sqrt`, `cbrt` e tante altre possono avere l'ultima cifra diversa da un browser all'altro, e in un elenco di divieti prima o poi se ne dimentica una.
+
+**Come si scrivono le formule dei capitoli**
+
+| Regola | Nel capitolo | Nel codice |
+|---|---|---|
+| SO-08, quanti accettano un prezzo | 1 ÷ (1 + e^x) | Una tabella di mille interi, calcolata all'avvio con un nostro `exp` fatto di sole somme e moltiplicazioni. Il cliente tira un numero da 0 a 999 e la tabella dice fino a quanti millesimi del consigliato arriva. Lo spostamento di SO-09 si somma; alla fine la difficoltà moltiplica tutto (SO-10). ✅ Ridà la tabella di SO-07 con meno di un decimo di punto di scarto |
+| CL-41, quanto è lunga la lista | 40% + 60% × √(prodotti ÷ 240) | `400 + isqrt(1500 × prodotti)` parti su mille, al massimo 1.000; `isqrt` è la radice intera di un intero. Sotto i 12 prodotti mai più della loro metà, per eccesso. ✅ Ridà la tabella del capitolo |
+| CL-144, se un prodotto serve quel giorno | 2,5 × peso, su cento | `pick(40000, …) < peso`, con il peso in millesimi. ✅ Il latte pesa 39.000 e serve 97,5 volte su cento; un telefono pesa 60, 0,15 volte |
+| Energia, umore, soddisfazione | percentuali | parti su mille, intere |
+| Ingombro e spazio | 1,25 | centesimi interi: 125 |
+
+---
+
+## 6. Soldi e merce
+
+### Un posto solo che muove i soldi
+
+`pay(state, { kind, amount, about })` scrive una riga del registro e cambia il saldo nello stesso momento. `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
+
+### Un posto solo che muove la merce
+
+`moveUnits(state, { product, units, from, to, by })` è l'unica che sposta un pezzo fra i sette posti di ME-01.
+
+- **I passaggi permessi sono una tabella**, quella di ME-03, copiata in `goods/passages.ts`. Un passaggio che non c'è ferma le regole con un errore: è un difetto del programma, non una mossa sbagliata del giocatore.
+- **Il pezzo passa a fine gesto** (ME-04), quando suona la sveglia. Se il gesto si interrompe prima, non è successo niente.
+- **Prima di partire si riserva** (ME-06, 07): i pezzi da prendere e il posto dove andranno. Le riserve stanno sull'incarico; quanto è già riservato si ricava sommandole. Così non resta mai una riserva dimenticata.
+- **La merce di una spesa raccolta torna a posto tutta insieme** (CL-104, fase 2): sui ripiani del suo prodotto che hanno posto, nell'ordine di ME-57 contando la strada da dov'è la merce, poi in magazzino, poi allo scarico. I posti già riservati non si toccano. Dalla fase 3 la stessa funzione serve quando un ladro è preso (SQ-183).
+- **Ciò che non ci sta resta a terra, in una busta, e torna da solo** appena si libera un posto: quando un pezzo esce da un ripiano, da un modulo o dallo scarico, quando si lascia una riserva, o quando cambia un arredo o il suo prodotto. Fra più buste comincia la più vecchia. **Non è un lavoro per nessuno.** *Perché:* se lo fosse, uno scaffalista la raccoglierebbe di continuo, senza sapere dove metterla (SQ-103). La merce di un ladro sta sulla casella libera più vicina alla porta da cui è uscito, dentro, con l'ordine di CO-124.
+- **Quanto è costato un pezzo lo dice il catalogo** (SO-19). I pezzi di un prodotto sono tutti uguali (ME-08), quindi accanto alla merce non si salva nessun costo.
+- **I colli** contano solo in viaggio, allo scarico e in magazzino. Un collo aperto resta un collo con meno pezzi.
+- **Che cosa va riordinato, e quanti colli, lo dice una funzione sola** (dalla fase 2). Con un modulo assegnato guarda i due numeri del magazzino (ME-67, 70); senza, i suoi ripiani (ME-105). Nella fase 5 la usano anche «Proposta ordine» (SV-79) e l'addetto acquisti (SV-47); dice anche per quali prodotti non c'è posto, e perché (SV-133). *Perché una sola:* i pezzi esposti contano solo nel secondo caso, e chi se ne dimentica ordina la stessa merce due volte. **La prova:** ordinati i colli di ME-71 un prodotto non è più segnato, con o senza un modulo, qualunque siano i due numeri che ME-69 permette. Se il modulo c'è, ci stanno tutti. ✅ Provato con un programma su dieci milioni di casi.
+
+---
+
+## 7. La pianta
+
+- **Il numero di una casella** è `(riga − 1) × 120 + (colonna − 1) + piano × 10.320`. Le tabelle sono elenchi compatti di numeri, uno per casella.
+- **Le righe sono 86:** le 84 dell'isolato e le due del marciapiede pubblico (CO-10). Lì a piedi si passa sempre e non si costruisce mai. 💡 *Perché già nella fase 1:* dalla 3 un ladro scappa di lì, e allora ogni casella dovrebbe cambiare numero. Un attraversamento sulla strada (CO-88) sta dalla riga 87 in giù, dove le caselle non hanno un numero: nessuno ci cammina, e si guarda solo che non ne copra un altro. *Perché dirlo:* con la formula qui sopra finirebbe sul piano di sopra.
+- **I muri stanno sui bordi** (CO-05). Per ogni casella e per ognuno dei quattro lati una tabella dice se si passa, e chi: nessuno, tutti, solo la squadra (CO-12, CO-13).
+- **Due tabelle diverse per «occupato»** (CO-49). Per *posare* conta anche una sagoma pagata. Per *camminare* no, finché non arriva il pacco.
+- **La pianta ha un numero di versione**, che cresce a ogni posa, arrivo, spostamento, vendita o lavoro. Dipingere no. Tutto ciò che si ricava dalla pianta ricorda con quale versione è stato fatto, e si rifà quando serve. *Perché non confrontare le piante:* in AI Giants quel confronto costa un quarto del tempo di ogni minuto.
+
+### Prima del clic: `rules/placement`
+
+```ts
+// src/rules/placement/index.ts — guardano e basta: non cambiano la partita
+checkPlacement(plan, item: { model: CatalogId; moving?: Id }, place, balance): Reason | null       // un arredo o un pezzo del piazzale: CO-54
+checkWall(plan, item: { piece: CatalogId; moving?: Edge }, edge, balance): Reason | null           // un pezzo di muro: CO-80
+planFrom(all: Snapshot): Plan                 // la copia della pianta che tiene la vista
+applyToPlan(plan, change: Change): void       // la aggiorna, un cambiamento alla volta
+yardOf(plan): Yard                            // corsie unite e posti collegati (sezione 8), dalla fase 2
+seenFrom(plan, item: { model: CatalogId; reach: number | null }, place): { cells: Cell[]; furniture: Id[] }   // che cosa vede una telecamera o uno specchio: SQ-135, dalla fase 3
+```
+
+Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione**. *Perché:* una sagoma verde che poi viene rifiutata è il difetto più fastidioso che ci sia.
+
+- **Segue i 14 controlli di CO-54, nell'ordine**, e si ferma al primo che non va. L'ultimo sono i soldi: per questo vuole il saldo.
+- **Con `moving` si sposta** (CO-65): le caselle di quella cosa contano come libere, e i soldi non si guardano.
+- **Le vie da non chiudere** (CO-51) si controllano spargendosi dalle entrate su tutte le caselle raggiungibili, come se l'arredo ci fosse già. ✅ Su un piano costa 0,04 ms, nel caso peggiore 0,5: si può rifare a ogni casella che il puntatore attraversa.
+- **La vista tiene una sua copia della pianta:** nasce dallo stato completo con `planFrom` e segue i messaggi con `applyToPlan`. Fra il verde e il clic può cambiare qualcosa: per questo il comando ricontrolla.
+- **Che cosa vedono telecamere e specchi lo dice solo `seenFrom`** (dalla fase 3): le caselle della zona che nessuna parete nasconde, e gli arredi con merce che hanno lì almeno una casella da cui i clienti prendono (SQ-135). `reach` è il lato della zona, 5, 7, 13 o 19 caselle; `null` vuol dire tutto il piano (SQ-145). La usano la sagoma (SC-40, AS-101), la scheda (SC-59), il conto dei ladri e la guardia (SQ-134, SQ-184). *Perché una sola:* il numero letto mentre si posa deve essere quello che poi conta. 💡 Una casella si vede se la linea dritta fra i due centri non attraversa un muro, un divisorio, una porta o una parete di vetro. Un muretto non conta, perché telecamere e specchi stanno in alto. Se la linea passa da uno spigolo, basta che sia libera una delle due vie intorno.
+- Dopo una posa riuscita si spostano le persone rimaste sotto o chiuse, e dalla fase 2 le spese a terra (CO-50, CO-124); poi tutti ricalcolano la strada (CO-53). Una spesa a terra non occupa la casella, né per chi posa né per chi cammina (CO-06, CL-102). Però ogni casella ne tiene una sola: la seconda va sulla più vicina che non ne ha, con lo stesso ordine. 💡 *Perché:* di due una sull'altra se ne potrebbe cliccare una sola.
+
+---
+
+## 8. Le strade
+
+**Una mappa delle distanze per ogni meta**, non una strada per ogni persona. Si parte dalla meta e ci si allarga all'indietro: ogni casella sa quanti passi mancano e da che parte andare. Chi va nello stesso posto usa la stessa mappa.
+
+- **Da che parte andare** tiene già conto di PA-116: a parità di lunghezza vince la strada con meno curve, poi nord, est, sud, ovest. Dipende da come si sta camminando, quindi ogni casella ha cinque risposte: una per ogni direzione da cui si arriva e una per chi è fermo. In tutto 4 byte a casella.
+- ✅ 0,05 ms per una mappa di 2.400 caselle. In 327 casi su 327 dà la stessa strada di una ricerca completa.
+- **Si calcolano quando servono** e si buttano quando cambia la versione della pianta. ✅ Dopo una posa con 400 persone in giro il primo passo dura 10-16 ms invece di 0,2.
+- **Se ne tengono al massimo mille**, circa 40 MB. Oltre si butta la più vecchia. Non cambia mai il risultato, solo il tempo.
+- **Mappe diverse per chi può passare da porte diverse:** clienti e squadra.
+- **Il posto davanti a un arredo** è la più vicina fra le caselle dei suoi lati di accesso (PA-117). A parità decide lo stesso ordine delle strade.
+- **Un ripiano si usa dalla sua casella** (PA-124). Se in quel lato i ripiani sono almeno quante le caselle, il ripiano `n` sta davanti alla casella `ceil((2n − 1) × caselle ÷ (2 × ripiani del lato))`, contando da sinistra per chi guarda quel lato. Se sono di meno vanno bene tutte le caselle davanti; se l'arredo si usa da ogni lato, tutte quelle accanto. Con la merce su due lati si conta lato per lato. ✅ Provato con un programma: dà 5 e 5 ripiani nel frigo 017, 3 e 2 nella vetrina 023, 3, 2 e 3 nel murale 041. Chi rifornisce i ripiani 5 e 6 del 017 finisce quindi il primo, fa un passo e usa il secondo.
+- **Un clic destro su una casella occupata** (SC-38) porta alla libera più vicina, contata in righe più colonne come in CO-124; a parità a quella con la strada più corta. Deve essere nella stessa stanza, o fuori se il clic era fuori. 💡 *Perché:* dietro uno scaffale a parete c'è il piazzale.
+
+**Fra i piani** (fase 4). Una strada è una catena: fino alla scala, la scala, dal suo arrivo alla meta. Scale e ascensori sono pochi: si provano tutte le combinazioni con le distanze già pronte e si tiene la più veloce (CL-76). ✅ provato con scale mobili su tre piani; ❓ ascensori, dove conta anche l'attesa.
+
+**Le automobili** (fase 2) usano lo stesso sistema su una pianta loro: le corsie, con il loro senso (CO-83). Un'auto occupa le caselle che copre. Dove una corsia incrocia un marciapiede passa prima chi è a piedi. ❓
+
+**Quali corsie sono unite e quali posti sono collegati lo dice `yardOf(plan)`**, una volta sola per regole e vista. Per ogni posto non collegato dà anche che cosa manca (CO-129).
+
+- **Due pezzi si uniscono** se si toccano per almeno tre caselle, anche di due pezzi in fila, e i sensi lo permettono. Due corsie doppie solo di testa, o la testa di una contro il fianco dell'altra: **mai fianco contro fianco**. Con il passaggio del camion da ogni lato (CO-84). Una curva (268) vale come una corsia a senso unico (CO-83).
+- **Una o due caselle libere in mezzo si uniscono da sole:** fra una corsia e un raccordo o il passaggio del camion, e fra un posto e la corsia, il passaggio o la strada (CO-84, CO-85).
+- **Dalla strada si entra** da un raccordo di ingresso, dal passaggio del camion o in un posto auto che la tocca. Una corsia che arriva alla strada senza raccordo non è un accesso (CO-82).
+- **Per posti, raccordi e camion la strada comincia subito sotto la riga 84.** Il marciapiede pubblico si attraversa e non si conta. *Perché:* altrimenti nemmeno i quattro posti iniziali toccherebbero la strada, e il camion non entrerebbe.
+- **Un posto è collegato** solo se un'auto può arrivarci dalla strada e poi tornarci: due ricerche, una nel senso delle corsie e una al contrario. La risposta dice quale delle due manca, o che lì davanti non c'è una corsia. Le prove sono CO-E18 e CO-E19.
+
+**Il camion** nella fase 1 fa sempre la stessa strada. Dalla 2 fa la più corta fra quelle possibili, quando arriva e di nuovo quando riparte (CO-86): si cerca come le altre, facendo scorrere un quadrato di 4 × 4 caselle. Una c'è sempre, perché CO-51 rifiuta ciò che le chiuderebbe tutte.
+
+---
+
+## 9. Camminare insieme
+
+**Da dove si arriva.** Chi viene a piedi compare e sparisce sull'ultima riga del lotto, dove dice CO-51; se quella casella è occupata, sulla più vicina libera. Nel lotto di partenza è in fondo al vialetto, `lot(14, 18)`. Il passo fra il marciapiede e il lotto lo aggiunge la vista. Un ladro uscito dal negozio (fase 3) lì non sparisce: prosegue sul marciapiede verso il capo dell'isolato più lontano (CO-10), fino a 60 caselle di strada dalla porta, ma mai prima di aver lasciato il lotto (SQ-141).
+
+**Nella fase 1 le persone si attraversano** (CL-78): basta seguire la mappa. La fila sta già nelle caselle di CL-91, e i posti davanti ai ripiani si prenotano già (CL-60), calcolati come qui sotto. Però nessuno occupa la sua casella: chi passa gli va attraverso. *Perché le caselle servono già:* con la sola mappa starebbero tutti nello stesso punto, uno dentro l'altro.
+
+**Dalla fase 2 ognuno occupa la sua casella**, e chi spinge un carrello ne occupa due. Di un gruppo la occupa solo chi guida la spesa: gli altri li mette la vista ([negozio-3d.md](negozio-3d.md), 4.4). Quello che segue è l'algoritmo provato, anche con corsie larghe una casella e senza uscita: il negozio si svuota sempre, e in una casella non ci sono mai due persone ✅ (numeri in [TECNICA.md](../TECNICA.md), 15).
+
+### Un passo
+
+Quando la sveglia suona e la persona deve camminare, si prova in quest'ordine. La prima cosa che riesce è il suo passo.
+
+1. **La casella indicata dalla mappa**, se è libera.
+2. **Un'altra casella accanto** che sia più vicina alla meta.
+3. **Aggirare**, se chi è davanti è fermo o viene incontro: a destra, poi a sinistra, purché dopo si possa andare avanti.
+4. **«Permesso»**: chi è davanti si scosta, se è fermo e ha meno precedenza: di lato se può, se no indietro. Se dietro ha qualcuno, si scosta anche quello, fino a dodici persone di fila. Chi si è scostato poi torna al suo posto.
+5. **Aspettare.** Ci si iscrive alla casella e la sveglia suona appena si libera; in ogni caso si riprova dopo mezzo minuto (mezzo secondo vero).
+
+**Quando si parte** si occupa subito la casella d'arrivo e si libera quella lasciata. Il disegno mostra il passo in mezzo.
+
+**Chi ha finito un passo lascia provare prima chi aspetta la sua casella**, se ha più precedenza di lui. *Perché:* due che si spostano di continuo non lascerebbero mai passare il terzo. ✅ È successo.
+
+### Chi passa per primo
+
+Un ordine solo, uguale per tutti e in ogni incontro. *Perché uno solo:* con due criteri diversi A cede a B, B a C e C ad A, e nessuno si muove più. ✅ È successo.
+
+1. **Chi sta andando a una meta:** un ripiano, la coda di una fila, un lavoro, l'uscita. Fra due passa chi ci va da più tempo; a parità chi ha il carrello, poi chi è entrato prima (CL-80).
+2. **Chi è in fila.** Fra due, chi è più vicino a pagare; a parità la cassa con il numero più basso.
+3. **Chi aspetta un posto davanti a un ripiano.** Fra due, come al punto 1.
+
+Chi sta al punto 2 o 3 cede quindi sempre a chi cammina, e poi torna al suo posto (CL-152). Chi prende un prodotto o paga non si sposta mai.
+
+**Dalla fase 3 prima di tutti passa chi insegue un ladro;** fra due, chi è partito prima. 💡 *Perché:* i secondi di SQ-E17 valgono solo se nessuno gli sbarra la strada.
+
+Chi aspetta davanti a un ripiano e viene spinto a più di tre caselle torna al punto 1 finché non è di nuovo lì vicino. *Perché:* altrimenti cederebbe a tutti anche da lontano. ✅
+
+*Perché la fila ha un ordine suo:* senza, chi arrivava alla sua casella cedeva subito a chi gli stava dietro, e i due si scambiavano per sempre. ✅ È successo.
+
+### Nessuno resta bloccato
+
+Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'attesa segna da quando ci si è avvicinati alla meta più di quanto si fosse mai fatto. Non lo azzerano né un passo avanti e uno indietro, né la fila che si sposta.
+
+- **Dopo 3 minuti, e poi ogni 3,** si cerca un'altra strada, che eviti chi è fermo e sia lunga al massimo 40 caselle in più.
+- **Dopo 8 minuti** si passa attraverso chi è davanti, al passo di sempre, fino alla prima casella libera da cui manca meno strada. In mezzo non ci si ferma mai: due persone non stanno mai sulla stessa casella. Se una casella libera non c'è, ci si scambia di posto con chi è davanti, **ma solo se ha meno precedenza**. *Perché:* senza, i due si scambiano all'infinito. ✅ È successo in una corsia da una casella.
+- Poi si continua a passare finché non si fanno tre passi liberi di fila.
+
+**La garanzia:** chi ha la precedenza più alta di tutti avanza sempre; quando è arrivato tocca al secondo.
+
+**Che cosa si salva di chi cammina.** La strada nuova, casella per casella: dipende da dov'era ferma la gente in quell'istante, quindi dopo non si può più ricavare. Si butta quando ci si avvicina più di quanto si fosse mai fatto, o se la casella dopo è occupata. Con lei si salvano da quando si va a quella meta, quanto e quando ci si è avvicinati di più, quando si cercherà un'altra strada, quanti passi liberi mancano e il posto a cui tornare. ✅ Con tutto questo 300 riaperture danno la stessa partita; ricavando la strada, cambiava 11 volte su 12.
+
+### Ripiani, casse, carrelli
+
+- **Il posto davanti al ripiano si prenota a tre caselle di distanza** (CL-60) e si libera appena preso l'ultimo pezzo, o se lì il prodotto finisce. ✅ Prenotandolo da lontano la visita si allunga: il posto resta vuoto mentre qualcuno ci sta andando.
+- **Se i posti sono tutti prenotati** si aspetta dove si è, a tre caselle. Chi va a quel ripiano da più tempo prende la prenotazione di chi non è ancora arrivato, e l'altro torna ad aspettare lì vicino. *Perché:* chi aspetta cede sempre, quindi il primo bloccava il secondo e il secondo non lasciava mai il posto. ✅ È successo. **Un posto che si libera** va, fra chi lo aspetta, a chi ci va da più tempo.
+- **Le file non si toccano mai:** ogni casella è della fila di una cassa sola. Si calcolano insieme quando cambia la pianta: prima quattro caselle dritte per ognuna, poi si allungano a turno, lontano dalle porte e fuori dalle corsie finché si può. ✅ Con due file sulla stessa casella ci si blocca a vicenda.
+- **Si entra in fila arrivando alla sua ultima casella.** Chi la trova più lunga delle sue caselle ne fa parte lo stesso, da quando è a tre caselle: aspetta dov'è e cede come chi è in fila, finché non c'è un posto per lui. *Perché:* finché ci «stava andando» passava davanti a tutta la fila, e la chiudeva. ✅ È successo.
+- **Chi ha pagato e chi va a lavorare alla cassa** attraversano la fila senza aspettare (CL-153).
+- **Il carrello sta davanti se c'è posto**, altrimenti segue, sulla casella appena lasciata; in fila segue sempre. Se per un momento non ci sta da nessuna parte non occupa niente, e torna appena può. *Perché:* in fondo a una corsia da due caselle girare il carrello davanti a sé sarebbe impossibile.
+- **Se davanti c'è solo il carrello di un altro**, e il suo padrone è fermo, prende o paga, quel carrello si toglie per un momento, qualunque sia la precedenza. *Perché:* chi prende o paga non si sposta, e il suo carrello chiuderebbe una corsia stretta.
+- **Chi è in bagno non occupa nessuna casella** (CL-158, fase 4), e nemmeno il cestino o il carrello che ha lasciato fuori. Se è libero si guarda arrivando: chi lo trova occupato riprende la spesa. Per uscire si prenota la casella davanti, come un posto a un ripiano. 💡
+- **Alla porta** si entra dal lato destro e si esce dal sinistro. Chi la trova occupata aspetta fuori, in ordine di arrivo. I cestini stanno lontano dalla porta.
+
+### Raggiungere un ladro (fase 3)
+
+**Una funzione sola, `intercept`, dice dove e a che minuto lo si raggiunge, oppure niente.** La strada che gli resta è già decisa, quindi di ogni sua casella si sa quando ci passa. Una mappa che parte da chi insegue dice quanto ci mette lui, a 5 caselle al minuto (SQ-141, PA-37), dall'istante in cui finisce il gesto che sta facendo (PA-33). Vale la prima casella in cui arriva prima del ladro, o insieme. Chi insegue però si ferma su quella accanto: due persone non stanno mai sulla stessa. ✅ Provato con un programma: ridà la tabella di SQ-E17 e il minuto 14 di SQ-E23.
+
+- **La usano in tre:** il pulsante «Fermalo», che senza una risposta è spento (SQ-141), il proprietario e la guardia (SQ-144).
+- **Si rifà quando uno dei due perde un passo** per colpa di altri, e quando cambia la pianta (CO-53). Se non ci si arriva più, la corsa finisce lì.
+- **Possono inseguirlo in due**, il proprietario e una guardia sola (quale, sezione 4). Appena uno comincia a fermarlo la corsa dell'altro finisce: la guardia torna alla sua porta, il proprietario resta dov'è.
+- **Fermarlo dura un minuto.** Poi la merce torna al suo posto, con la funzione di una spesa raccolta (sezione 6). Il ladro va avanti per la sua strada a mani vuote e sparisce dove sarebbe sparito comunque.
+
+### La prova della folla
+
+**Che cosa controlla**, su tre piante e tre semi, senza la pazienza (CL-E6):
+
+- con corsie da 2, 3 e 4 caselle, aperte ai due capi, il negozio è vuoto entro sei ore di gioco dalla chiusura, sette nell'Ipermercato;
+- con corsie da una casella, o senza uscita, si svuota sempre, in quanto tempo ci vuole;
+- nessuna casella ha due persone;
+- nell'Ipermercato le corsie più larghe fanno perdere meno tempo per colpa degli altri, nell'ordine 2, 3, 4 caselle; nel Supermercato da 2 a 3. È la durata della visita, meno quella della stessa giornata con le persone che si attraversano. *Perché non la durata e basta:* con corsie larghe il negozio è più grande, e si cammina di più. Nel Minimarket, e fra 3 e 4 caselle nel Supermercato, la differenza è troppo piccola per dire qualcosa.
+
+---
+
+## 10. Clienti, incarichi, avvisi
+
+### I clienti
+
+**Prima il quartiere, poi il negozio** (CL-13). La visita di un gruppo in un giorno è una funzione: gli stessi dati danno sempre la stessa visita.
+
+| Dal seme, il gruppo e il giorno | Dalla fotografia di quel giorno | Dal negozio, minuto per minuto |
+|---|---|---|
+| Se vorrebbe venire, a che minuto, con che mezzo, budget, pazienza, prezzo massimo di ogni articolo | Se l'attrattiva gli basta; se c'è qualcosa che gli serve; la lista, che si sorteggia fra **tutto ciò che gli serve**, anche se oggi non è in vendita (CL-40, 46, 156) | Se trova posto, che cosa trova, quanto aspetta, che cosa compra |
+
+- **La fotografia si salva:** l'attrattiva di mezzanotte (CL-28), e alla prima apertura del giorno ciò che i clienti chiedono e i prodotti che hanno un ripiano in sala (CL-39). Tutto il resto si ricalcola. Così la lista di chi non è ancora arrivato non occupa posto nel salvataggio.
+- **Le medie dell'attrattiva** (CL-28) vengono dai totali di ogni giorno. Ciò che le visite non dicono si somma una volta al minuto, a negozio aperto: quante persone della squadra sono in sala (contano anche il proprietario e la guardia, non chi sta alla cassa: CL-33) e, dalla fase 3, l'indice di pulizia e se c'è una guardia al lavoro (CL-34). 💡 *Perché una volta al minuto:* è una somma sola, e nessuno deve segnare chi entra e chi esce dalla sala. Si salva anche quali prodotti sono stati esposti oggi, almeno un pezzo: a mezzanotte ne resta il numero, per la scelta (CL-29) e per i giorni senza merce (CL-22).
+- **Il mezzo lo può cambiare la lista** (fase 4): chi ci ha messo un ingombrante, e ce n'è al massimo uno, viene in auto (CL-71). Quindi si sa con la lista, non a mezzanotte.
+- **Di un gruppo si salva solo il ricordo**, e solo se è già venuto: le voci di CL-132 e l'edizione del guardaroba (AS-82).
+- **Chi viene rimandato alla prima mezz'ora** (CL-17) si salva finché non arriva, con il minuto nuovo. Quando si apre si prende chi voleva venire nell'ultima mezz'ora, ma non prima dell'ultima chiusura. *Perché:* aprendo e chiudendo più volte in mezz'ora, la stessa persona verrebbe rimandata due volte.
+- Chi vota dopo essere uscito ha una sveglia anche lui.
+- **Chi a mezzanotte è ancora dentro**, per quel giorno non si sorteggia (CL-13).
+- **Quanti clienti restano dentro** quando si chiude (PA-67, PA-85) si conta sulle persone, non sulle visite. *Perché:* un ladro non conta fra le visite (CL-134), ma finché è dentro il negozio non è vuoto.
+- **Prima di partire guarda che cosa gli serve quel giorno** (CL-144). Niente: resta a casa. Qualcosa, ma niente che abbia un ripiano in sala: resta a casa nei primi sette giorni di apertura (CL-40), dopo ne viene metà (CL-145). Dalla fase 2 chi non viene per questo si conta, insieme ai prodotti che gli servivano (CL-37). Dalla fase 3 qui Pulizia della casa, Cura personale e Animali non contano, ma nella lista ci vanno (CL-157).
+
+**Due domande diverse su ciò che è aperto**
+
+- **`canBuy(id)`: si può comprare?** Nelle fasi 1 e 2 sì, per tutto ciò che è costruito (SV-21). Poi lo dice l'albero. Nella fase 1 è no per cinque voci che ci sono già nel lotto, ma si comprano dalla 2: posto auto (260), marciapiede (272), casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81). L'elenco sta in `src/catalog/numbers/`.
+- **`isAsked(productSet)`: i clienti la chiedono?** Prima dell'albero, da quando quella famiglia ha avuto un ripiano in sala (CL-38). Poi dalla mezzanotte dopo il nodo (SV-24, CL-148).
+
+*Perché due:* con una sola, nella fase 2 i clienti chiederebbero anche famiglie mai viste in negozio, e uscirebbero quasi tutti delusi.
+
+**Nella fase 1 i gruppi non ci sono** (CL-12), e `groups` resta vuoto. Ogni giorno vorrebbero venire 130 persone per il numero del giorno di CL-15: da lunedì a domenica 104, 117, 111, 130, 150, 156 e 143. Si numerano da 0 ogni giorno, e quel numero fa le veci del gruppo in tutti i tiri. Il minuto viene dalla riga «Tutti» di CL-16, il sabato e la domenica dalla loro. Il passo è il 100%, l'aspetto uno dei cinque di AS-81.
+
+- **La lista** è sempre quella dei primi giorni (CL-40), anche dopo il settimo, con un pezzo per articolo. CL-46 comincia nella fase 2.
+- **Quanto accettano di pagare** lo dice la riga «Normale» di SO-07.
+- **Chi della sua lista non prenderebbe niente**, né ai prezzi di oggi né a quelli consigliati, resta a casa. Si guarda nel minuto in cui partirebbe. 💡 *Perché allora:* fino a un attimo prima i prezzi possono cambiare.
+
+### Gli incarichi
+
+Un incarico è una riga: `{ id, kind, about, askedBy, since, who, stage, reserved }`. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
+
+- **È fatto di gesti.** Andare, prendere, portare, sistemare: un gesto alla volta, ognuno con la sua sveglia. Si può smettere solo fra un gesto e l'altro, e alla fine di ogni gesto i conti tornano. Camminando ci si può fermare a ogni passo: così la guardia lascia il suo giro appena esce un ladro (SQ-108).
+- **Si assegna solo quando cambia qualcosa:** nasce un incarico, o una persona si libera. Mai con un giro di controllo a ogni passo.
+- **Chi lo prende:** l'ordine di SQ-103, poi la richiesta più vecchia, poi la più vicina (SQ-104). Fra più persone la più vicina, poi quella assunta prima (SQ-105).
+- **Prima di partire si ricontrolla** (SQ-109). Un incarico che non si può più fare si chiude da solo, o aspetta la merce (SQ-112), e libera ciò che aveva riservato.
+
+**«Servi» è un incarico che non finisce da solo** (PA-34): resta aperto anche senza clienti e a negozio chiuso. Lo chiudono un altro incarico, «Fermati», la vendita di quella cassa, una strada che si chiude (PA-38) e, dalla fase 3, il cassiere di turno che arriva. Dopo ogni altro lavoro il proprietario resta dov'è.
+
+### I turni (fase 3)
+
+- **Un turno è una riga:** persona, postazione, inizio, fine, pausa, cambio, zona. Per una guardia la zona è un'uscita, con fino a tre reparti (SQ-144, SQ-185). Dalla fase 5 c'è anche il segno di ciò che è fatto a mano (SV-140), che si ricopia con il turno.
+- **Di quale reparto è una casella** (SQ-38) lo dice una funzione sola: quello dell'arredo più vicino nella stessa stanza. Contano solo gli arredi che occupano le loro caselle (CO-44), non cartelli, lampade e tappeti. La distanza è dalla loro casella più vicina, in righe più colonne come in CO-124; a parità vince l'`id` più basso. Uno con ripiani di due reparti vale per tutti e due (CO-118); se non ne ha nessuno, la casella è di tutti. *Perché nella stessa stanza:* lungo un muro il più vicino sarebbe il marciapiede, o uno scaffale del retro. Per una spesa a terra la zona non conta: ci va lo scaffalista libero più vicino (CL-103).
+- **Da quali arredi passa una guardia nel suo giro** (SQ-185) lo dice una funzione sola: quelli dei reparti scelti, entro 30 caselle di strada dalla sua uscita. La usano lei, i ladri, che da lì non prendono niente, e il calendario, che scrive «6 su 10» (SC-107).
+- **«Togli dal servizio»** (SQ-49) scrive a parte l'ora in cui la persona va via: inizio e fine restano quelli del turno intero, che è quello che si ricopia.
+- **Quali turni si ripeteranno lo dice una funzione sola.** La usano la mezzanotte della domenica (SQ-42), il calendario (SC-103), il giorno che si comincia a preparare e le ore della settimana (SQ-178). *Perché:* con due, il calendario mostrerebbe turni che poi non arrivano.
+- **Di ogni giorno della prossima settimana si salva se è preparato** (SQ-178). *Perché un segno, e non «ha dei turni»:* un giorno preparato può essere vuoto, e deve restare vuoto. La domenica tornano tutti no. Una settimana confermata li prepara tutti (SV-54).
+- **Copiare** (SQ-179…181): la stessa funzione dice che cosa salta e poi scrive. *Perché:* si conferma dopo aver letto ciò che succederà, e deve succedere quello.
+- **Una postazione sostituita** (CO-134): i turni futuri passano subito alla nuova. Quelli già fatti restano scritti sulla vecchia, ma si ricopiano sulla nuova: si salva quindi, fino alla domenica, quale ha preso il posto di quale.
+- **La proposta del responsabile** (SV-52, fase 5) è una funzione: con la stessa squadra, gli stessi orari e le stesse regole dà gli stessi turni (SV-138). Per lui si salva, di ogni persona, la zona dell'ultimo turno (SV-139).
+
+### Gli avvisi
+
+Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte a ogni minuto di gioco, subito dopo ogni comando e appena un ladro varca una porta (SQ-140), e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso (SC-125).
+
+*Perché non accendere un avviso quando succede il guaio:* bisognerebbe ricordarsi di spegnerlo in ogni punto in cui il guaio può finire, e prima o poi uno resta acceso.
+
+**Tre non raccontano un guaio, ma una cosa successa** (SC-126). Li apre chi la fa succedere, e il confronto non li tocca. 💡
+
+| Avviso | Quando nasce | Quando si chiude |
+|---|---|---|
+| `day.closed` | A mezzanotte, quando si chiude il conto del giorno | Quando lo si legge |
+| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra lo aggiorna; se era già letto torna da leggere | Quando lo si legge |
+| `furniture.ready` | A fine montaggio, uno per arredo; non per ciò che è pronto appena pagato (CO-20) | Se c'è un prodotto da scegliere, appena un suo ripiano ne ha uno. Altrimenti quando lo si legge. In ogni caso se l'arredo si vende |
+
+Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta. Nella fase 2 è così anche quello dei clienti che non hanno trovato niente (CL-145).
+
+**Due guardano anche chi sta già arrivando** (SC-131).
+
+- **`product.missing` dice `coming`** quando qualcuno ha già preso un incarico che comprende quel prodotto, e la merce c'è: in mano sua o nel retro. *Perché la seconda condizione:* «Rifornisci» su un arredo intero comprende anche i ripiani per cui non c'è niente da portare, e lì serve «Ordina altri colli». Se la merce è rimasta in mano al proprietario interrotto (ME-65) dice `restock`: basta ripremere «Rifornisci».
+- **`checkout.unserved` si apre appena un cliente aspetta**, se nessuno serve quella cassa e nessuno ci sta andando: con «Servi» il proprietario, dalla fase 3 anche chi ha lì il suo turno o ci è stato chiamato. L'icona sulla cassa fa lo stesso (SC-132).
+
+---
+
+## 11. Comandi e salto
+
+### Un comando
+
+Un file per comando, con due funzioni:
+
+```ts
+// src/rules/commands/furniture-buy.ts
+export const furnitureBuy = rule<'furniture.buy'>({
+  check(state, c) {                                   // guarda e basta: un motivo, o null
+    const { price } = furnitureModel(c.model)
+    return checkPlacement(planOf(state), { model: c.model }, c.place, state.money.balance)   // CO-54: i soldi per ultimi
+      ?? (c.cost !== price ? { code: 'cost.changed', now: price } : null)
+  },
+  run(state, c) {                                     // qui non si può più dire di no
+    pay(state, { kind: 'furniture', amount: -c.cost, about: c.model })
+    const id = newId(state)
+    addFurniture(state, { id, model: c.model, place: c.place, state: 'ghost', arrives: state.now + deliveryTime(c.cost) })
+    return id
+  },
+})
+```
+
+- **`check` è la stessa funzione che spegne il pulsante** nel tablet (SC-10). Così un pulsante acceso non viene mai rifiutato, se niente è cambiato nel frattempo.
+- **Si applica appena arriva**, fra un passo e l'altro, anche in pausa (PA-44). Il suo istante è quello del negozio.
+- **Un comando accettato finisce nel giornale delle mosse:** l'istante e il comando. I rifiutati no.
+
+### Il giornale delle mosse
+
+È l'elenco di ciò che il giocatore ha fatto dall'ultima copia fatta o aperta in poi, in ordine. Con quella copia basta a rifare tutto, quindi a ripetere un errore ([TECNICA.md](../TECNICA.md), 8). Lo tiene in memoria il processo delle regole: con la partita non si salva, e ricomincia da capo a ogni copia. Le partite pronte e quelle automatiche sono fatte allo stesso modo: un inizio e un elenco di mosse.
+
+**Stesso inizio, stesse mosse, stessa partita** (PA-42). Gli stessi comandi negli stessi istanti danno la stessa impronta. ✅ È la migliore prova di tutto questo documento.
+
+### Il salto (PA-76)
+
+È lo stesso `advance`, a pezzi di circa 50 millesimi di secondo vero, per poter dire a che ora si è arrivati (SC-137). Nessuna scorciatoia: ogni sveglia suona come sempre. Durante il salto non si accettano comandi e alla vista non si manda niente; alla fine parte lo stato completo. ✅ Nel prototipo una giornata intera da ipermercato, con i clienti, dura circa un secondo; con le regole vere forse da tre a cinque ❓.
+
+---
+
+## 12. I controlli sempre accesi
+
+`check(state)` li rifà tutti. Nelle prove gira dopo ogni comando e a ogni minuto di gioco; in sviluppo a ogni minuto. Il primo che non torna ferma tutto e dice regola, cosa e numeri.
+
+| Che cosa deve essere vero | Regola |
+|---|---|
+| Per ogni prodotto: comprati = nei sette posti + usciti | ME-02 |
+| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno | ME-15 |
+| Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
+| Ogni pezzo venduto ha il suo scontrino, e ogni scontrino i suoi pezzi | SO-34 |
+| Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
+| Ogni persona ha una sveglia, e nessuna sveglia è nel passato | sezione 2 |
+| Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
+| Tutte le vie di CO-51 sono aperte | CO-51 |
+| Ogni cosa riservata è di un incarico che esiste | ME-06 |
+| Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
+| Ogni id è unico e minore del contatore | – |
+| Lo stato si scrive, si rilegge e dà la stessa impronta | PA-94 |
+
+**Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte. Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.
+
+---
+
+## 13. Aggiungere una regola senza rompere le altre
+
+1. Si legge la regola, la sua fase, e quali altre toccano le stesse cose.
+2. I suoi numeri vanno in `src/catalog/numbers/`, con il codice accanto.
+3. Si scrive prima la prova, con i numeri del capitolo: `ME-36: …`.
+4. Si sceglie dove vive: un comando, una sveglia, un avviso. Se sembra servire un controllo a ogni passo, quasi sempre manca una sveglia.
+5. Se tira a sorte prende un flusso nuovo. Mai un argomento in più a un flusso che c'è già.
+6. Se aggiunge un dato allo stato, il formato dei salvataggi cresce di uno, con la sua conversione ([salvataggi.md](salvataggi.md), 3).
+7. Si lanciano `npm test` e `npm run test:random`.
+8. **Le partite pronte che non usano la regola devono dare la stessa impronta di prima.** Se cambia, la regola ha toccato qualcosa che non doveva. Se cambia una partita che la usa, si aggiorna l'impronta e lo si scrive nel rapporto.
+
+---
+
+## 14. Errori facili
+
+| Errore | Che cosa succede | Che cosa fare |
+|---|---|---|
+| Azzerare l'orologio dell'attesa quando la fila avanza | ✅ Persone ferme per ore: ogni passetto ricominciava da capo | Contare da quando ci si è avvicinati più di quanto si fosse mai fatto |
+| Perdere il posto fra chi aspetta una casella a ogni nuovo tentativo | ✅ Chi riprova più spesso finisce sempre in coda | Ordinare per precedenza, non per arrivo |
+| Un `Infinity` come «nessun limite» | ✅ Dopo un salvataggio diventa `null` | Un campo che può essere `null`, o un numero vero |
+| Salvare qualcosa che si ricava | Due copie della stessa cosa che un giorno dicono numeri diversi | La tabella della sezione 3 |
+| Fidarsi dell'ordine di una `Map` o delle chiavi di un oggetto | ✅ Partita diversa dopo averla riaperta | Elenchi in ordine di id |
+| Ricavare di nuovo la strada di chi era bloccato | ✅ Come sopra | Salvarla, casella per casella |
+| Scambiarsi di posto con chi ha più precedenza, o in fila cedere a chi sta dietro | ✅ Due persone si scambiano per sempre | L'ordine della sezione 9, uno solo per tutti |
+| Muovere la merce all'inizio del gesto | Il pezzo sparisce se il gesto si interrompe | Solo a fine gesto |
+| Prendere il numero della prova dal catalogo | La prova passa anche con la cifra sbagliata | Riscrivere a mano il numero del capitolo |
+| Provare con un negozio comodo | ✅ La folla scorreva nel Supermercato e si bloccava nel Minimarket, o con corsie da una casella | Ogni prova di folla su tre piante e tre semi, anche con corsie strette e senza uscita |
