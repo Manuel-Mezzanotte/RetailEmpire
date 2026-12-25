@@ -616,12 +616,12 @@ basi ─┬─ sosta sullo stile (Modelli, Negozio 3D) ─ Manuel sceglie ─ gi
 *Perché insieme:* lo stile dei modelli non cambia né le regole né le schermate.
 
 **La sosta sullo stile** la fanno due sottoagenti, ognuno sul ramo della sua officina.
-- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo e un pezzo di muro in due stili, A e B, e una persona con cinque movimenti nello stile B, quello scelto (AS-12; [modelli.md](tecnica/modelli.md), 11).
+- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo e un pezzo di muro e una persona con cinque movimenti, nello stile che Manuel ha scelto (AS-12; [modelli.md](tecnica/modelli.md), 11).
 - **Negozio 3D** fa la pagina `/dev/style` e, in `src/world/`, quanto basta a quella scena ([negozio-3d.md](tecnica/negozio-3d.md), 3). Comincia con le scatole. Quando un modello è pronto, chi unisce gli porta i programmi di `art/` («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)), e lui li esegue: i modelli di prova non vanno in git. Anche questo passa da `first-store-merge`: se lì si sta scrivendo l'apertura del giro 1, chi unisce aspetta che sia finita, o il contrario.
 - **Non è lavoro da buttare:** è l'inizio vero di `people.ts`, `goods.ts`, `labels.ts` e `building.ts`.
-- *Fatto quando:* le due scene di AS-11 girano affiancate a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha scelto arredi e colori.
+- *Fatto quando:* la scena di AS-11 gira a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha detto se il passo gli va bene.
 
-**L'apertura del giro 1** la fa un solo sottoagente, su `first-store-merge`. Scrive ciò che serve a due di quelli che poi lavorano insieme:
+**L'apertura del giro 1** la fanno in tre insieme, ognuno sul suo ramo: chi ha fatto il cuore scrive la posa, chi ha fatto il catalogo le pagine del tablet e le regole finte, chi ha fatto formati e testi ciò che serve alle schermate. *Perché in tre:* le parti non si toccano, e le officine partono prima. Scrivono ciò che serve a due di quelli che poi lavorano insieme:
 - `src/rules/placement/`, intero per la fase 1 ([regole.md](tecnica/regole.md), 7). Con quello le Regole decidono, e il Negozio 3D colora la sagoma.
 - I tipi delle pagine del tablet di questo giro ([formati.md](tecnica/formati.md), 6): `bar`, `build` e le schede di ciò che si posa. Le Regole le riempiono, Sito e tablet le mostra.
 - Nelle regole finte (sezione 11) quelle pagine, piene e vuote, e ciò che succede a un arredo comprato: prima la sagoma, poi il pacco.
