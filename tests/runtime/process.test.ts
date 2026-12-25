@@ -170,7 +170,7 @@ test('PA-42: se le regole si fermano, il salvataggio e le mosse fatte da lì rif
   say(newGame)
   const [stopped, ...others] = take()
   assert.ok(stopped.kind === 'stopped' && others.length === 0)
-  assert.equal(stopped.code, 'Error')
+  assert.equal(stopped.code, 'open')
   assert.match(stopped.message, /una partita è già aperta/)
   assert.deepEqual(stopped.moves, [
     { at: SEVEN + 700, command: go(2, 3) }, { at: SEVEN + 1_300, command: go(11, 2) }, { at: SEVEN + 1_300, command: pause(true) },
@@ -220,6 +220,22 @@ test('una busta prima di aprire la partita è un errore, tranne quelle che posso
   const { say, only } = nodeRules()
   say({ kind: 'command', n: 1, command: go(2, 3) })
   assert.match(only('stopped').message, /prima si apre una partita/)
+})
+
+test('il codice di uno stop dice che cosa si stava facendo, mai il nome della classe dell’errore: va nelle segnalazioni del sito', () => {
+  const inTime = openedRules({ check: () => { throw new RangeError('la griglia è finita') } })
+  inTime.order(pause(false))
+  inTime.take()
+  inTime.rules.run(10, 1)
+  const { code, message } = inTime.only('stopped')
+  assert.deepEqual([code, message], ['time', 'la griglia è finita'])
+
+  const byCommand = nodeRules()
+  byCommand.say({ kind: 'command', n: 1, command: go(2, 3) })
+  assert.equal(byCommand.only('stopped').code, 'command')
+  const bySave = nodeRules()
+  bySave.say({ kind: 'save', n: 1, page: PAGE })
+  assert.equal(bySave.only('stopped').code, 'save')
 })
 
 // ------------------------------------------------------------ le pagine del tablet

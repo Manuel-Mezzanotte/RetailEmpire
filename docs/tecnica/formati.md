@@ -617,6 +617,7 @@ export interface PageState { readonly camera: { x: number; z: number; floor: num
 - **Ogni comando ha un numero `n`** e una risposta con lo stesso numero. Si applicano nell'ordine in cui arrivano.
 - **`saved` e `bytes` sono il testo della partita, mai compresso.** A comprimerlo e ad aprirlo pensa solo il processo dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - Il seme e il codice della partita li sceglie la pagina, con `crypto`: le regole non sanno inventare numeri a caso.
+- **Il `code` di `stopped` è una parola nostra**, mai il nome di una classe di errore. Dice che cosa si stava facendo: `time` se passava il tempo, altrimenti il `kind` della busta a cui si rispondeva. `process` vuol dire che si è rotto il processo stesso. In sviluppo, se è un controllo che non torna, è il codice della sua regola, come `SO-29`. *Perché:* arriva fino alle segnalazioni del sito, senza il testo dell'errore.
 - **`checkFailed` non ferma niente**, a differenza di `stopped`: il conto della merce o quello dei soldi non torna, e la partita va avanti ([regole.md](regole.md), 12). La pagina ci aggiunge la versione del gioco e lo manda al sito.
 - **`Uint8Array<ArrayBuffer>`, non `Uint8Array` e basta:** altrimenti TypeScript 5.9 non lascia farne un `Blob`. ✅ Vale anche per l'immagine della sezione 11.
 

@@ -60,11 +60,11 @@ export class RulesProcess {
   get running(): boolean { return this.state !== null && !this.stopped && this.visible && !this.paused }
 
   /** Una busta della pagina. Si risponde in ordine, prima di guardare la seguente. */
-  hear(message: ToRules): void { this.guard(() => this.answer(message)) }
+  hear(message: ToRules): void { this.guard(message.kind, () => this.answer(message)) }
 
   /** Il tempo passa: tanti passi, e un messaggio solo alla vista. */
   run(steps: number, pace: number): void {
-    this.guard(() => {
+    this.guard('time', () => {
       const state = this.opened(), before = state.now
       this.pace = pace
       advance(state, before + steps * STEP)
@@ -74,8 +74,11 @@ export class RulesProcess {
     })
   }
 
-  /** Un errore ferma le regole: da lì in poi non si salva più niente, perché lo stato potrebbe essere rovinato (docs/TECNICA.md, 8). */
-  private guard(work: () => void): void {
+  /**
+   * Un errore ferma le regole: da lì in poi non si salva più niente, perché lo stato potrebbe essere rovinato (docs/TECNICA.md, 8). Il
+   * codice arriva fino alle segnalazioni del sito: è una parola nostra, che dice che cosa si stava facendo, mai il nome di una classe.
+   */
+  private guard(doing: ToRules['kind'] | 'time', work: () => void): void {
     if (this.stopped) return
     try {
       work()
@@ -83,7 +86,7 @@ export class RulesProcess {
       this.stopped = true
       this.parts.report(error)
       const { step, moves } = this
-      const [code, message] = error instanceof Unsound ? [error.code, error.message] : error instanceof Error ? [error.name, error.message] : ['Error', String(error)]
+      const code = error instanceof Unsound ? error.code : doing, message = error instanceof Error ? error.message : String(error)
       this.parts.post({ kind: 'stopped', code, step, message, moves }, [])
     }
   }
