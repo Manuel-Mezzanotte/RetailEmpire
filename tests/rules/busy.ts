@@ -10,6 +10,7 @@ import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
+import { checkPlacement } from '../../src/rules/placement'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import { newId, type PersonState } from '../../src/rules/state'
@@ -88,13 +89,15 @@ export class BusyShop {
     }
     leave(this.state, customer)
   }
-  /** Un arredo dove non c'è nessuno, a qualunque punto della sua strada: sagoma, pacco o pronto. */
+  /** Un arredo dove si può posare e non c'è nessuno, a qualunque punto della sua strada: sagoma, pacco o pronto. */
   private build(): void {
-    const cell = this.free('squad')
-    if (this.state.people.some((person) => person.cell === cell)) return
-    addFurniture(this.state, {
-      model: this.one(MODELS), place: { ...cellFrom(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
-    })
+    const model = this.one(MODELS)
+    for (let tries = 0; tries < 10; tries++) {
+      const cell = this.free('squad'), place = { ...cellFrom(cell), facing: this.upTo(4) as Facing }
+      if (this.state.people.some((person) => person.cell === cell) || checkPlacement(planOf(this.state), { model }, place, Infinity)) continue
+      addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
+      return
+    }
   }
   private money(): void {
     const amount = 1 + this.upTo(20_000)
