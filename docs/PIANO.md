@@ -6,7 +6,7 @@ Cinque fasi grandi. Alla fine di ognuna c'è un gioco che si può provare, più 
 
 | Fase | Titolo | Ramo | Alla fine si può… | Stato |
 |---|---|---|---|---|
-| 1 | Il primo negozio | `first-store` | Creare un account, costruire un negozietto, ordinare, esporre, vendere da soli e riprendere la partita da un altro computer | da iniziare |
+| 1 | Il primo negozio | `first-store` | Creare un account, costruire un negozietto, ordinare, esporre, vendere da soli e riprendere la partita da un altro computer | in corso dal 25 dicembre 2026 |
 | 2 | I clienti | `customers` | Servire un quartiere vero: clienti diversi, file, parcheggio, recensioni, gli alimentari tranne forno e gastronomia, e i conti | da iniziare |
 | 3 | La squadra | `staff` | Assumere, fare i turni, spendere i punti nell'albero e lasciare un reparto ai dipendenti | da iniziare |
 | 4 | L'ipermercato | `hypermarket` | Costruire su più piani con tutti gli arredi e i prodotti, attraverso le stagioni | da iniziare |
@@ -29,7 +29,7 @@ In ogni fase lavorano quattro sottoagenti insieme, sempre sulle stesse quattro p
 
 1. **Via di Manuel**, con le risposte alle domande di «Prima di iniziare».
 2. **Prova a vuoto.** Un sottoagente che non conosce il progetto fa finta di costruire la fase con in mano solo i documenti, e segna dove si fermerebbe. Ne nasce il foglio della fase, in `docs/fasi/`: chi costruisce quale regola, in quale giro, e le risposte a chi comincia. Per la fase 1 è già fatta ([fasi/fase-1.md](fasi/fase-1.md)). *Perché:* quella volta ha trovato 45 punti da chiarire, e scoprirli costruendo sarebbe costato giorni.
-3. **Basi.** Un sottoagente prepara sul ramo della fase ciò che le quattro officine hanno in comune: i formati con cui si parlano e dei dati finti, così ognuna può lavorare senza aspettare le altre. Un altro sottoagente controlla ogni punto e cerca di farlo fallire; poi il direttore dà il via alle officine.
+3. **Basi.** Più sottoagenti insieme preparano ciò che le quattro officine hanno in comune: i formati con cui si parlano e dei dati finti, così ognuna può lavorare senza aspettare le altre. Un altro sottoagente controlla ogni punto e cerca di farlo fallire; poi il direttore dà il via alle officine.
 4. **Quattro giri**, tre nella fase 5. In ogni giro le officine costruiscono insieme un pezzo che alla fine funziona tutto intero. Ogni giro comincia con un'**apertura**: un sottoagente scrive ciò che in quel giro serve a due officine, così nessuna aspetta l'altra. Anche l'apertura la prova un altro, prima che le officine partano. E il giro finisce così: altri sottoagenti provano i pezzi, gli autori correggono, un sottoagente unisce i quattro rami e rifà tutte le prove. Il giro dopo riparte dal risultato unito.
 5. **Prova della fase.** Un sottoagente che non ha scritto niente gioca nel browser e misura. Un altro confronta le regole scritte con il gioco vero.
 6. **Chiusura.** Manuel guarda e dice cosa sistemare. Con il suo ok il ramo va su `main`.
@@ -46,10 +46,10 @@ Il contenuto dei giri scritto qui sotto si ricontrolla all'inizio di ogni fase, 
 
 Un negozietto a un piano, venti prodotti, nessun dipendente. Il proprietario fa tutto.
 
-**Prima di iniziare, domande per Manuel**
-- Il nome resta Retail Empire? Logo e insegna si fanno durante la fase (decisione 21).
-- Va bene scaricare il carattere **Archivo**, gratuito e con licenza libera, dal suo archivio ufficiale? Serve al gioco, alle etichette e all'insegna.
-- Posso installare **Firefox** sul Mac? Serve a provare che la stessa partita dia lo stesso risultato anche lì, com'è già provato con i motori di Chrome e di Safari. Meglio adesso: se qualcosa non torna, correggerlo alla fine costerebbe molto di più.
+**Prima di iniziare: le risposte di Manuel** (25 dicembre 2026)
+- Il nome resta Retail Empire (decisione 21). Logo e insegna si fanno durante la fase.
+- Il carattere **Archivo**, gratuito e con licenza libera, si può scaricare. I file ci sono già, con la licenza, in `.bozze/carattere/`. Serve al gioco, alle etichette e all'insegna.
+- **Niente Firefox.** Il gioco si prova in Helium. Gli altri browser li prova lui alla fine, prima di andare online (decisione 60).
 
 **Le basi e la sosta sullo stile**
 
@@ -181,7 +181,7 @@ Ruoli di questa fase: caporeparto, addetto acquisti, responsabile del personale,
 **Si chiude quando**
 - Il negozio va avanti da solo per una settimana di gioco. Se qualcosa si ferma, il registro dice perché.
 - Le partite automatiche arrivano all'ipermercato autonomo in 60-100 ore (guida 66). Le prime simulazioni dicono 75, 92 e 111 ore, secondo quanto si gioca svelti, e 61 senza un acquisto inutile (SO-74): le 40 di chi gioca al meglio non si raggiungono, e va bene così se le altre tornano. Le pause non sono contate: chi costruisce con calma ci mette di più.
-- Il gioco è stato provato anche con Firefox, Safari e un PC Windows senza scheda grafica potente: chi si registra può avere qualunque browser.
+- Manuel ha provato il gioco anche con Firefox, Safari e un PC Windows senza scheda grafica potente (decisione 60): chi si registra può avere qualunque browser.
 - Il gioco è online, la registrazione funziona e una copia del database è stata ripristinata davvero.
 
 ---
@@ -206,12 +206,12 @@ In più ci sono i 34 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 | Quando | Cosa |
 |---|---|
 | Prima di ogni fase | Dire «inizia la fase N» e rispondere alle domande della fase |
-| All'inizio della fase 1 | Riconfermare il nome; scegliere lo stile fra tre |
-| Ultimo giro della fase 1 | Aprire in Helium la pagina della scena di carico, premere «Misura tutto» e mandare il risultato: due minuti |
+| All'inizio della fase 1 | Scegliere lo stile fra tre |
+| Ultimo giro della fase 1 | Lasciare Helium in vista per due minuti, mentre l'assistente ci misura la scena di carico |
 | Alla fine della fase 1 | Scegliere il logo fra tre. Fino ad allora il gioco mostra il nome scritto |
 | Alla fine di ogni fase | Giocare, dire cosa sistemare, dare l'ok per `main` |
 | Fase 4 | Ascoltare e scegliere i brani dei diffusori |
-| Fase 5 | Approvare l'informativa; Cloudflare; i comandi sul mini PC; giocare una partita vera |
+| Fase 5 | Approvare l'informativa; Cloudflare; i comandi sul mini PC; giocare una partita vera; provare il gioco in Firefox, in Safari e su un PC Windows |
 
 ## Che cosa può andare storto
 

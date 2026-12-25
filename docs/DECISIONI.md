@@ -66,7 +66,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 18 | Sulle confezioni c'è **solo il nome del prodotto** (LATTE, YOGURT, PASTA), nella lingua scelta dal giocatore. Niente marche. | È la strada più semplice, senza rischi sui marchi, ed è quella delle immagini della guida. | cap. 9 | 👤 |
 | 19 | La grafica può essere alta anche se pesa. Ci sono tre qualità: Bassa, Media, Alta. Le prestazioni si misurano mentre si costruisce, senza una prova a parte. | Per provarle bisogna comunque costruire il gioco. | tecnica | 👤 |
 | 20 | I suoni li crea il gioco. La musica dei diffusori sono pochi brani con licenza libera, che Manuel ascolta prima. | Come in AI Giants: niente licenze da controllare per i suoni. | cap. 9 | 👤 |
-| 21 | Il nome resta **Retail Empire**. Si riconferma prima di fare logo, insegna e indirizzo. Nel codice il nome sta in un posto solo. | Su Steam c'è dal 24 novembre 2026 un gestionale di supermercato con lo stesso nome (solo Windows, in accesso anticipato), controllato il 23 dicembre 2026. Manuel lo sapeva e tiene il nome. | – | 👤 |
+| 21 | Il nome resta **Retail Empire**. Si riconferma prima di fare logo, insegna e indirizzo. Nel codice il nome sta in un posto solo. | Su Steam c'è dal 24 novembre 2026 un gestionale di supermercato con lo stesso nome (solo Windows, in accesso anticipato), controllato il 23 dicembre 2026. Manuel lo sapeva e tiene il nome: l'ha riconfermato il 25 dicembre, prima della fase 1. | – | 👤 |
 
 ## La tecnica e la messa online
 
@@ -89,6 +89,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 31 | Ogni sottoagente ha il suo ramo git per ogni fase. I conflitti si risolvono ragionando su cosa volevano fare le due parti. | Come una squadra vera sullo stesso progetto. | come si lavora | 👤 |
 | 32 | I rami dei sottoagenti vanno su GitHub mentre lavorano. Su `main` va **solo ciò che Manuel approva**. I commit sono a nome suo, in inglese, senza menzioni di Claude. | Non si perde niente e Manuel può seguire. | come si lavora | 👤 |
 | 33 | Manuel guarda il gioco in due momenti: **lo stile all'inizio della fase 1**, scegliendo fra più varianti di una persona, uno scaffale e un frigo, e poi **alla fine di ogni fase**. | Se lo stile non piace lo si scopre con tre modelli, non con trecento. | piano | 👤 |
+| 60 | **Il gioco si prova in Helium, e basta.** L'assistente lo guarda lì, con l'estensione di Claude che c'è già, e non installa altri browser. Firefox, Safari e un PC Windows li prova Manuel alla fine, prima di andare online. | Parole di Manuel: provarli tutti adesso «mi sembra eccessivo». Fino alla messa online gioca solo lui, e gioca in Helium. | piano, tecnica | 👤 |
 
 ---
 
@@ -143,10 +144,10 @@ Non si ripropongono, se non lo chiede lui.
 - Il ladro che nasconde i prodotti e si riconosce dal gesto, il rischio di fermare la persona sbagliata, i furti da rivedere come filmati.
 - Le vetrine chiuse a chiave, l'inventario e «Prova turno», che c'erano nella guida. I camerini, almeno per la prima versione.
 - La corsia del piazzale che il gioco mette in mano da solo.
+- Installare Firefox, o altri browser, per le prove di ogni fase (decisione 60).
 - Il cartellino «Primi passi» sullo schermo.
 - Gli aiuti che tolgono un lavoro prima di averlo automatizzato (decisione 51): il proprietario che torna da solo alla cassa, i turni riempiti o rifatti con un pulsante, tutto ciò che manca ordinato con un gesto, il consiglio su che cosa comprare nel riepilogo della sera.
 
 ## Ancora aperte
 
-- Il nome, da riconfermare prima del logo (decisione 21).
 - Le proposte 💡 di questo file e quelle segnate nei capitoli.

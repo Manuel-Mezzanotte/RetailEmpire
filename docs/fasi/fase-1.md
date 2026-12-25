@@ -106,7 +106,7 @@ In quel giro una partita non si salva ancora: comincia sempre da capo (PA-30 è 
 
 - **Avvisa Manuel quando partono le basi**, e gli chiede quando può guardare i tre stili. Intanto i Modelli fanno i dodici simboli, che non dipendono dallo stile. *Perché:* il giro 1 di Modelli e Negozio 3D comincia solo dopo la sua scelta.
 - **Nel compito scrive il percorso intero** di `CLAUDE.md` e di `.bozze/`, quelli della cartella principale. *Perché:* sono fuori da git, quindi nelle copie di `.worktrees/` non ci sono.
-- **Nel giro 4 chiede a Manuel la misura in Helium appena la scena di carico è pronta**, non a fine giro. Un sottoagente costruisce il gioco e lo accende; lui apre la pagina, preme «Misura tutto» e incolla il risultato ([negozio-3d.md](../tecnica/negozio-3d.md), 10). *Perché subito:* vetri e colori aspettano quel numero.
+- **Nel giro 4 misura la scena di carico in Helium appena è pronta**, non a fine giro. Un sottoagente costruisce il gioco e lo accende; il direttore apre la pagina con l'estensione, preme «Misura tutto» e legge il risultato ([negozio-3d.md](../tecnica/negozio-3d.md), 10). A Manuel chiede solo di lasciare Helium in vista per due minuti. *Perché subito:* vetri e colori aspettano quel numero.
 
 ### Chi fa le basi
 

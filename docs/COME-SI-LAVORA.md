@@ -1,6 +1,6 @@
 # Come si lavora
 
-Le regole per chiunque tocchi questo progetto. Ogni sottoagente le legge prima di cominciare. Le decisioni di Manuel su cui si basano sono le numero 27-33 di `DECISIONI.md`.
+Le regole per chiunque tocchi questo progetto. Ogni sottoagente le legge prima di cominciare. Le decisioni di Manuel su cui si basano sono le numero 27-33 e 60 di `DECISIONI.md`.
 
 ## Chi fa cosa
 
@@ -70,8 +70,8 @@ main                          solo ciò che Manuel ha approvato
 
 | Quando | Chi | Che cosa fa |
 |---|---|---|
-| Prima delle basi | Chi fa le basi | Nella cartella principale, da `main`, con i documenti già in un commit: `git switch -c first-store` |
-| Durante le basi | Chi fa le basi | Prepara due copie, `merge` e `rules`, e prova che girano insieme. Le altre alla fine delle basi (`TECNICA.md`, 17) |
+| Prima delle basi | Il direttore | Nella cartella principale, da `main`: `git switch -c first-store`, poi le copie di lavoro (`TECNICA.md`, 17) |
+| Durante le basi | Sei sottoagenti insieme | Ognuno il suo pezzo, nella sua copia (`TECNICA.md`, 13). Chi fa il progetto unisce anche gli altri |
 | Un'officina comincia, riparte, o prende un formato cambiato | L'autore, quando glielo dice il direttore | Fa un commit di ciò che ha, poi `git merge first-store`, poi guarda che cosa è cambiato sotto (qui sotto) |
 | Comincia un'apertura o un'unione | Chi apre, o chi unisce | In `.worktrees/merge`: `git merge first-store`, così ha anche i documenti aggiornati dal direttore. Chi unisce porta poi un ramo alla volta, con le prove dopo ognuno |
 | Mezzo giro | Chi unisce | In `.worktrees/merge`: `git merge first-store`, poi `git merge <commit che funziona> -m "merge: …"`, poi le prove |
@@ -152,6 +152,12 @@ Li esegue ogni autore prima di consegnare e chi unisce dopo ogni ramo:
 - i testi hanno le stesse voci nelle due lingue;
 - il peso dei file e i tempi di calcolo restano sotto i limiti;
 - il gioco si costruisce anche dentro Docker (a ogni fine fase).
+
+### Dove si guarda il gioco
+
+- **Le prove automatiche** usano un Chromium senza finestra, che c'è già sul Mac. Ogni copia ha le sue porte, quindi girano tutte insieme.
+- **Chi guarda con i suoi occhi** lo fa in Helium, il browser di Manuel, con l'estensione di Claude (decisione 60). Uno alla volta, con la scheda davanti: una scheda nascosta mette il gioco in pausa (PA-46). È il browser vero di Manuel, quindi lì si aprono solo le pagine del gioco su questo Mac, e alla fine si chiudono.
+- **Nessun altro browser da installare.** Firefox, Safari e un PC Windows li prova Manuel prima di andare online.
 
 ---
 

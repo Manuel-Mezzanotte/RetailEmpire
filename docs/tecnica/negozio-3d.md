@@ -42,7 +42,7 @@ Le scene più pesanti, nel loro punto peggiore: ✅
 - **C'è margine.** A 60 fotogrammi al secondo il limite è 16,7 ms. Il processore lavora meno di mezzo ms.
 - **Al ritmo vero**, con regole finte in un Worker e persone che camminano al passo del gioco, 30 secondi in Alta danno 1.801 fotogrammi. Nessuno supera i 20 ms. ✅
 - **Motori provati:** quello di Chrome (tabelle) e quello di Safari, un po' più veloce: nella prima scena arriva a 5,9, 3,0 e 1,9 ms. ✅
-- **Manuel gioca in Helium**, che ha il motore di Chrome: le tabelle valgono già per il suo browser. Dentro Helium, in una finestra vera, si misura nella fase 1 (sezione 10). Firefox, Safari e un computer Windows modesto si provano prima di andare online ([PIANO.md](../PIANO.md), fase 5). ❓
+- **Manuel gioca in Helium**, che ha il motore di Chrome: le tabelle valgono già per il suo browser. Dentro Helium, in una finestra vera, si misura nella fase 1 (sezione 10). Firefox, Safari e un computer Windows modesto li prova Manuel prima di andare online ([PIANO.md](../PIANO.md), fase 5; decisione 60). ❓
 
 ---
 
@@ -643,13 +643,13 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 5. Gli stessi quattro secondi con il tablet aperto, e quanto passa fra un clic e la risposta. ❓
 6. Dalla fase 2, quanto dura un passo delle regole nel Worker, percorsi compresi (guida 117).
 
-**Come si fa in Helium.** Lo può fare Manuel in due minuti:
+**Come si fa in Helium.** Lo fa il direttore, con l'estensione di Claude che c'è già (decisione 60). A Manuel chiede solo di lasciare Helium in vista per due minuti, senza toccarlo:
 
 1. Si avvia la versione costruita, non quella di sviluppo, che è più lenta: `DEV_PAGES=1 npm run build`, poi `DEV_PAGES=1 npm start` ([TECNICA.md](../TECNICA.md), 12). Senza `DEV_PAGES=1` la pagina non c'è.
-2. Mac collegato alla corrente, finestra a tutto schermo, zoom al 100%, niente altro di pesante aperto.
-3. Si apre `/dev/load-test`, si preme «Misura tutto» e non si tocca niente finché non compare la tabella.
-4. Si preme «Copia» e si incolla il risultato nella conversazione.
-5. Lo stesso in Safari, per confronto. Prima di andare online anche in Firefox e su un computer Windows modesto, con la finestra da 1280 × 720 e da 1920 × 1080 (guida 117).
+2. Mac collegato alla corrente, finestra a tutto schermo, zoom al 100%, niente altro di pesante aperto, e nessun sottoagente al lavoro.
+3. Si apre `/dev/load-test`, si preme «Misura tutto» e non si tocca niente finché non compare la tabella. La scheda resta davanti: se è nascosta il gioco va in pausa (PA-46) e i numeri non valgono.
+4. Si legge la tabella dalla pagina e la si copia intera nel rapporto. Il pulsante «Copia» serve a chi la misura da solo.
+5. Firefox, Safari e un computer Windows modesto li prova Manuel prima di andare online, con la finestra da 1280 × 720 e da 1920 × 1080 (guida 117).
 
 **È superata** se, con 400 persone e in tutte e tre le qualità, si sta a 60 fotogrammi al secondo o più nelle tre telecamere, nessun fotogramma dura più di 50 ms dopo i primi due secondi e la vista non resta mai senza tratti. L'Isolato deve stare a 60 almeno in Media. 💡
 
@@ -660,8 +660,6 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 3. Ombre del sole rifatte un fotogramma sì e uno no.
 4. Modelli da vicino fino a 24 m anche in Alta: i triangoli a distanza normale scendono da 3,0 a 0,7 milioni. ✅
 5. Se è lento il processore e non la scheda: meno chiamate, unendo in una serie sola le forme con pochi pezzi.
-
-**Firefox senza finestra**, per i sottoagenti, quando sarà installato: `open -n -a /Applications/Firefox.app --args --headless --remote-debugging-port=9333 --profile <cartella vuota> --no-remote --new-instance`, poi comandi WebDriver BiDi su `ws://127.0.0.1:9333/session`. Così valgono solo i blocchi del punto 2, non il ritmo. ❓ Indicato dal direttore, qui non provato.
 
 ---
 
@@ -732,7 +730,7 @@ Alle Regole, alla pagina e al Sito più niente: ciò che serviva è in [formati.
 | Dipendenti molto veloci, corsa di chi insegue un ladro, tablet aperto sopra la folla | fase 3 |
 | Riconoscere un ladro che esce, a 28 metri e in movimento (AS-E15); la vista che lo segue; la strada oltre il lotto; le caselle viste da una telecamera, su pavimenti chiari e scuri | fase 3 |
 | Tre piani con i buchi delle scale, montacarichi, lucernari, stagioni complete; abiti tenuti in mano; un ingombrante dal ripiano al carrello e all'auto (AS-E16); chi entra ed esce dal bagno | fase 4 |
-| Firefox, Safari e un computer Windows con la scheda grafica integrata: può essere molte volte più lento di questo Mac | prima di andare online, fase 5 |
+| Firefox, Safari e un computer Windows con la scheda grafica integrata: può essere molte volte più lento di questo Mac. Li prova Manuel | prima di andare online, fase 5 |
 
 ---
 

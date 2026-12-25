@@ -415,7 +415,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 I conti di fine tappa, quanto passa fra due acquisti e i livelli (SO-72, 73, 75, SV-10) li controlla ogni partita intera.
 
-**La stessa partita in ogni browser.** Una giornata da ipermercato, circa 1.120 gruppi, dà la stessa impronta in Node, nel motore di Chrome e in quello di Safari, e anche se la si salva e riapre 149 volte. ✅ Firefox si prova nella fase 1, se Manuel dà l'ok per installarlo, altrimenti prima di andare online. ❓
+**La stessa partita in ogni browser.** Una giornata da ipermercato, circa 1.120 gruppi, dà la stessa impronta in Node, nel motore di Chrome e in quello di Safari, e anche se la si salva e riapre 149 volte. ✅ Firefox lo prova Manuel prima di andare online (decisione 60). ❓
 
 ---
 
@@ -503,7 +503,18 @@ return { pageExtensions: devPages ? ['dev.tsx', 'tsx', 'ts'] : ['tsx', 'ts'], ou
 
 ## 13. Le basi della fase 1
 
-Le prepara **un solo sottoagente**, sul ramo `first-store`, in quest'ordine. Un punto è finito quando si vede ciò che c'è scritto in «Fatto quando»: solo allora si passa al seguente. Ogni punto è almeno un commit.
+Le preparano **sei sottoagenti insieme**, ognuno con il suo ramo, la sua copia (sezione 17) e le sue cartelle. *Perché:* Manuel vuole che il lavoro si divida sempre, così si fa prima (decisione 31). Un punto è finito quando si vede ciò che c'è scritto in «Fatto quando». Ogni punto è almeno un commit.
+
+| Chi | Ramo e copia | Punti | Dove scrive |
+|---|---|---|---|
+| **Progetto**, che unisce anche gli altri | `first-store-merge`, `merge` | 1, 2, 3, 13; del 12 i comandi suoi | I file della radice, `prisma`, `src/app` (tranne `dev`), `src/proxy.ts`, `src/server`, `scripts/app`, `public/fonts`; `tests/boundaries.test.ts`, `tests/setup`, `tests/server` |
+| **Formati e testi** | `first-store-app`, `app` | 5, 8; del 9 il server finto | `src/shared`, tranne ciò che è di altri qui sotto; `src/text`, `src/stand-in/server`; `tests/shared`, `tests/text` |
+| **Catalogo** | `first-store-rules`, `rules` | 4; del 9 le regole finte e `npm run play`; del 12 `rules:missing` | `scripts/rules`, `src/catalog`, `src/shared/paint-names.json`, `src/stand-in/rules`; `tests/catalog` |
+| **Cuore** | `first-store-core`, `core`, solo per le basi | 6, 7 | `src/rules`, `src/runtime`, `src/ready`, `src/app/dev/ready`; `tests/rules`, `tests/runtime` |
+| **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`, `src/app/dev/models`; `tests/models` |
+| **Negozio 3D** | `first-store-world`, `world` | 10 e 11, la parte nel gioco; del 9 la mappa piatta e le scatole; del 12 `world:limits` | `src/world`, `scripts/world`, `src/stand-in/world`, `src/app/dev/style`; `tests/world` |
+
+Partono tutti insieme. Progetto consegna per primi i punti 1 e 2, Formati e testi i tipi del 5: appena ci sono si uniscono, e gli altri li prendono dal ramo della fase («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)).
 
 Si parte da un `main` che ha già un commit, con questi documenti. ✅ *Perché:* senza nessun commit il ramo nuovo prende il posto di `main`, che sparisce, e git non fa nessuna copia di lavoro.
 
@@ -564,7 +575,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 - *Fatto quando:* `npm run models -- furniture 001` cambia lo scaffale che si vede nel gioco, e due esecuzioni danno lo stesso file.
 
 **11. Carattere e simboli.**
-- Il carattere è **Archivo**, normale e stretto (AS-39). Si scarica dopo l'ok di Manuel, che è fra le domande di [PIANO.md](PIANO.md), dal suo archivio ufficiale: [github.com/Omnibus-Type/Archivo](https://github.com/Omnibus-Type/Archivo), cartella `fonts/webfonts`. La licenza, `OFL.txt`, sta accanto ai file, in `public/fonts/`.
+- Il carattere è **Archivo**, normale e stretto (AS-39). Con l'ok di Manuel è già sul Mac dal 25 dicembre 2026, in `.bozze/carattere/`: si copia in `public/fonts/`, con la licenza `OFL.txt` accanto. ✅ I file sono identici a quelli dell'archivio ufficiale, [github.com/Omnibus-Type/Archivo](https://github.com/Omnibus-Type/Archivo), cartella `fonts/webfonts`; il commit da cui vengono è in `da-dove.txt`.
 - **I file separati, non quello variabile**, che Blender legge solo nel peso normale ([modelli.md](tecnica/modelli.md), 2). Per cominciare quattro: `Archivo-Regular`, `Archivo-SemiBold`, `ArchivoCondensed-Regular` e `ArchivoCondensed-SemiBold`, in `.woff2`, circa 52 kB l'uno 📖. 💡
 - `src/shared/symbols/`, con un simbolo solo, il cestino. Gli altri undici sono la prima cosa che l'officina Modelli consegna nel giro 1: servono a «Nuova partita».
 - *Fatto quando:* le stesse lettere e lo stesso cestino si vedono nella pagina, disegnati su una confezione di prova e, solidi, su una targa di prova fatta da Blender con cinque lettere. La targa serve solo a provare la strada, e non va in git. E un numero che cambia non balla (AS-39).
@@ -580,7 +591,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 
 **Che cosa non si fa nelle basi:** nessun'altra regola dei capitoli, nessuna schermata finita, nessun modello oltre lo scaffale. Chi le prepara consegna al direttore l'elenco dei punti con il loro «Fatto quando», e che cosa è venuto diverso.
 
-**Poi un altro sottoagente le prova:** rifà uno per uno i «Fatto quando» e cerca di farli fallire. Quando passano tutti, chi le ha fatte prepara le altre copie (sezione 17) e il direttore dà il via alle officine. *Perché:* sopra le basi lavorano in cinque, e uno sbaglio qui si scoprirebbe solo a fine giro.
+**Poi un altro sottoagente le prova:** rifà uno per uno i «Fatto quando» e cerca di farli fallire. Quando passano tutti, il direttore dà il via alle officine. *Perché:* sopra le basi lavorano in cinque, e uno sbaglio qui si scoprirebbe solo a fine giro.
 
 **Da quel momento sul ramo della fase scrive direttamente solo il direttore, e solo i documenti.** Aperture, unioni e cambi ai formati si fanno su `first-store-merge`, un sottoagente alla volta. Il ramo della fase va avanti fino a lì quando le prove passano ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle»).
 
@@ -670,7 +681,7 @@ A differenza di AI Giants **non c'è `password`**: chi la dimentica può solo fa
 **Prima di aprire al pubblico** (guida 99)
 1. Una copia ripristinata davvero, con `prova-ripristino`, e due partite riaperte da lì.
 2. Due browser sullo stesso account e due account diversi, sul sito vero.
-3. Helium, Safari e Firefox, e un PC Windows senza scheda grafica potente, a 1280×720 e a 1920×1080, nelle tre qualità.
+3. Helium, poi Safari, Firefox e un PC Windows senza scheda grafica potente, a 1280×720 e a 1920×1080, nelle tre qualità. Gli ultimi tre li prova Manuel (decisione 60).
 4. Un salvataggio fatto prima di un aggiornamento, riaperto dopo.
 5. Venti account insieme che scaricano tutto da zero e salvano: quanti dati escono, quanto tarda la conferma, quante richieste falliscono. Si misura con gli altri siti del mini PC accesi.
 
@@ -801,11 +812,12 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `app` | 3050 | 3051 | 55443 |
 | `merge` | 3060 | 3061 | 55444 |
 | `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
+| `core`, solo nelle basi della fase 1 | 3080 | 3081 | 55446 |
 
 ✅ Il 24 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
 
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
-- **`merge` e `rules` nascono al punto 3 delle basi, le altre alla fine.** Quelle due intanto sono rimaste indietro: prima di cominciare, lì dentro, `git merge first-store`, `npm ci` e `npm run setup`.
+- **Le copie nascono tutte prima delle basi**, tranne `account`, che nasce con il giro 1. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
 - **`account` vive un giro solo.** Quando il suo ramo è unito, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
 - **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta.
