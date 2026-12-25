@@ -16,10 +16,10 @@ export function proxy(request: NextRequest) {
   return response
 }
 
-// Le API hanno la loro regola chiusa (next.config.ts) e i file di Next non sono pagine: lì dentro c'è anche il file del
-// processo delle regole, che così parte senza una regola sua. Tutto il resto riceve la regola, anche le pagine chieste in
-// anticipo e gli indirizzi che non esistono: nessuna pagina esce senza. «api» e «_next/image» valgono per intero: `/apix`
-// è una pagina come le altre. L'elenco va scritto qui per esteso: Next lo legge senza eseguire il file.
+// Le API e i modelli hanno la loro regola chiusa (next.config.ts) e i file di Next non sono pagine: lì dentro c'è anche il
+// file del processo delle regole, che così parte senza una regola sua. Tutto il resto riceve la regola, anche le pagine chieste in
+// anticipo e gli indirizzi che non esistono: nessuna pagina esce senza. «api», «models» e «_next/image» valgono per
+// intero: `/apix` è una pagina come le altre. L'elenco va scritto qui per esteso: Next lo legge senza eseguire il file.
 export const config = {
-  matcher: ['/((?!api(?:/|$)|_next/static/|_next/image$).*)'],
+  matcher: ['/((?!(?:api|models)(?:/|$)|_next/static/|_next/image$).*)'],
 }

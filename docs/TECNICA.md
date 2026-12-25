@@ -140,6 +140,7 @@ src/
   server/             account, salvataggi, database
   app/                pagine e indirizzi del sito (il nome lo vuole Next.js)
   app/dev/            le pagine di sviluppo, che online non esistono (sezione 12)
+  pages/api/models/   la strada dei modelli, l'unica fuori da app/ (sezione 14)
   proxy.ts            le regole di sicurezza di ogni pagina, prima che parta
   stand-in/           le controfigure, in una cartella per officina
 tests/                le prove, divise come src/
@@ -150,21 +151,23 @@ deploy/               la messa online, dalla fase 5
 |---|---|---|
 | `docs/catalogo`, `docs/fasi` | Nessuna: solo tramite il direttore | – |
 | `src/shared` | Nessuna: solo tramite il direttore. Le voci di movimenti, vestiti, simboli e parti da colorare le scrivono i Modelli ([formati.md](tecnica/formati.md), 10) | Niente |
-| `src/catalog`, `scripts/rules` | Regole | `shared` |
+| `src/catalog` | Regole | `shared` |
+| `scripts/rules` | Regole | `shared`, `catalog`, `rules`, `ready`, `text` e la controfigura delle regole. *Perché:* `npm run play` apre una partita e la racconta a parole; `saves:freeze` scrive quelle pronte |
 | `src/rules` | Regole | `shared`, `catalog` |
 | `src/runtime`, `src/ready` | Regole | `rules`, `catalog`, `shared` |
 | `art`, `public/models`, `scripts/models` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
-| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js e una sola porta delle regole: `rules/placement`, il controllo della posa |
+| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa |
 | `src/audio`, `public/music`, `public/menu` | Negozio 3D | `shared` |
 | `src/text`, `public/fonts`, `public/manual` | Sito e tablet | `shared`, `catalog` |
 | `src/save` | Sito e tablet | `shared` |
 | `src/ui` | Sito e tablet | `shared`, `catalog`, `text`, React, Base UI e le porte di `runtime`, `world`, `audio`, `save` |
 | `src/server`, `prisma`, `scripts/app`, `deploy` | Sito e tablet | `shared`, Prisma, better-auth, zod |
 | `src/app`, `src/proxy.ts` | Sito e tablet | `ui`, `server`, `text`, `shared` |
-| `src/app/dev` | Ogni officina la sua sottocartella: `ready` Regole; `models` Modelli; `style` e `load-test` Negozio 3D; `ui` Sito e tablet | Tutto, anche `stand-in` e `ready` |
+| `src/pages/api/models` | Sito e tablet | `server/models`, `shared` |
+| `src/app/dev` | Ogni officina la sua sottocartella: `ready` Regole; `models` Modelli; `style` e `load-test` Negozio 3D; `ui` Sito e tablet | Tutto, anche `stand-in`, `ready` e il processo delle regole, `runtime/worker` |
 | `src/stand-in/…` | Ognuna la sua | Tutto. Nessuno può usarla, tranne le pagine di sviluppo e le prove |
 
-- **Una cartella si usa solo dalla sua porta**, il file `index.ts`. Quello che la porta non mostra è affare suo. `src/runtime` e `src/save` ne hanno due, perché girano in due posti: `client.ts` per la pagina, `worker.ts` che è il processo. Di `src/shared` si importa il file che serve. Fa eccezione `src/server/security-headers.ts`, che `next.config.ts` e `src/proxy.ts` leggono direttamente: dalla porta si accenderebbe anche il database. Com'è divisa dentro lo dicono [regole.md](tecnica/regole.md), 1, [negozio-3d.md](tecnica/negozio-3d.md), 3, e [modelli.md](tecnica/modelli.md), 2.
+- **Una cartella si usa solo dalla sua porta**, il file `index.ts`. Quello che la porta non mostra è affare suo. `src/runtime` e `src/save` ne hanno due, perché girano in due posti: `client.ts` per la pagina, `worker.ts` che è il processo. `runtime/worker` lo usano solo le pagine di sviluppo. *Perché:* le partite pronte e i comandi di sviluppo stanno in un processo loro, in `src/app/dev/ready/`, e così non entrano mai in quello online. Di `src/shared` si importa il file che serve. Fanno eccezione due file di `src/server` che si leggono direttamente, perché dalla porta si accenderebbe anche il database: `security-headers.ts`, che serve a `next.config.ts` e a `src/proxy.ts`, e `models.ts`, che serve alla strada dei modelli. Com'è divisa dentro lo dicono [regole.md](tecnica/regole.md), 1, [negozio-3d.md](tecnica/negozio-3d.md), 3, e [modelli.md](tecnica/modelli.md), 2.
 - **`src/text` non conosce né React né le regole.** Lo usano la pagina e il Negozio 3D, che scrive importi e parole sopra le cose. *Perché:* così c'è un modo solo di scrivere i soldi.
 - **I file della radice** (`package.json`, `tsconfig`, `next.config.ts`, `compose.yaml`…) li cambia solo chi unisce. *Perché:* li toccano tutti, ed è lì che nascono i conflitti.
 - **Chi prova** aggiunge file solo in `tests/`, nella cartella dell'officina che sta provando.
@@ -668,7 +671,8 @@ A differenza di AI Giants **non c'è `password`**: chi la dimentica può solo fa
 
 | Che cosa | Qui | Perché |
 |---|---|---|
-| I modelli | Si chiedono a `/models/<impronta>/<nome>.glb`. Il sito accetta solo i nomi scritti in `index.json` e manda la versione brotli preparata durante la costruzione. Chi non legge brotli riceve l'originale | Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo (guida 108) |
+| I modelli | Si chiedono a `/models/<impronta>/<nome>.glb`. Il sito accetta solo i nomi scritti in `index.json` e manda la versione brotli preparata durante la costruzione. Chi non legge brotli riceve l'originale. Con un'impronta che non è quella di adesso risponde «non trovato» | Cambia il modello, cambia l'indirizzo: nessuno vede mai un modello vecchio con un gioco nuovo (guida 108). Per questo il gioco porta con sé `index.json`, con un import, e non lo scarica |
+| La strada dei modelli | Sta in `src/pages/api/models/`, l'unica di quel tipo | Alle strade di `src/app` e a `src/proxy.ts` Next 16.5.3 toglie sempre l'intestazione `Content-Encoding`: il browser riceverebbe un file compresso senza saperlo. ✅ Provato in Chromium: lo scaffale 001 viaggia in 7 kB invece di 50 |
 | La cache | `Cache-Control: public, max-age=31536000, immutable`, nessun cookie, e una regola di Cloudflare per `/models/*` | Cloudflare tiene da solo immagini, stile e JavaScript, ma i `.glb` non sono nel suo elenco. 📖 [Cloudflare, Default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/) |
 | Il peso dei salvataggi | Fino a 3 MB, contro i 30 kB di AI Giants, con un limite allo spazio che Manuel cambia quando vuole | Una partita da ipermercato pesa 1,92 MB dopo 365 giorni ✅. Quando lo spazio sta per finire arriva un avviso a lui; quando finisce si fermano solo le registrazioni nuove. Se il disco è quasi pieno il sito smette di salvare, e le copie aspettano nei browser (PA-126; [salvataggi.md](tecnica/salvataggi.md), 10) |
 | Le copie del database | Sette notti e tre domeniche, non ventotto notti 💡 | I salvataggi sono già compressi: ogni copia pesa quanto tutto il database. Ciò che si cancella sparisce comunque entro un mese |

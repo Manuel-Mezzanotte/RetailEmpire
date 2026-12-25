@@ -14,6 +14,8 @@ const ANY: Doors = ['*']
 const INDEX: Doors = ['index']
 const CLIENT: Doors = ['client']
 const RULES: Doors = ['index', 'placement/index']
+/** L'elenco dei modelli pronti: il gioco lo porta con sé, così sa a che indirizzo chiederne uno. */
+const MODELS: Doors = ['models/index.json']
 
 const NODE = /^node:/
 const THREE = /^three(\/|$)/
@@ -31,7 +33,7 @@ interface Rights {
 
 const EVERY_DOOR = {
   shared: ANY, catalog: INDEX, rules: RULES, runtime: CLIENT, ready: INDEX, world: INDEX, audio: INDEX, ui: INDEX, text: INDEX,
-  save: CLIENT, server: INDEX, 'stand-in': ['rules/index', 'world/index', 'server/index'],
+  save: CLIENT, server: INDEX, 'stand-in': ['rules/index', 'world/index', 'server/index'], public: MODELS,
 } as const
 
 /** La tabella: una riga per cartella. Una cartella che qui non c'è non può esistere. */
@@ -42,7 +44,7 @@ const TABLE: Readonly<Record<string, Rights>> = {
   runtime: { folders: { shared: ANY, catalog: INDEX, rules: RULES }, packages: [] },
   ready: { folders: { shared: ANY, catalog: INDEX, rules: RULES }, packages: [] },
   // il negozio 3D conosce delle regole solo il controllo della posa
-  world: { folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'] }, packages: [THREE] },
+  world: { folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'], public: MODELS }, packages: [THREE] },
   audio: { folders: { shared: ANY }, packages: [] },
   text: { folders: { shared: ANY, catalog: INDEX }, packages: [] },
   save: { folders: { shared: ANY }, packages: [] },
@@ -54,8 +56,11 @@ const TABLE: Readonly<Record<string, Rights>> = {
   server: { folders: { shared: ANY, generated: ANY }, packages: [NODE, NEXT, ...DATA] },
   app: { folders: { ui: INDEX, server: INDEX, text: INDEX, shared: ANY }, packages: [REACT, NEXT] },
   proxy: { folders: { server: ['security-headers'], shared: ANY }, packages: [NEXT] },
-  // le pagine di sviluppo e le controfigure usano tutto, ma sempre dalle porte; loro non le può usare nessun altro
-  dev: { folders: EVERY_DOOR, packages: [REACT, NEXT, THREE, NODE, ...PARTS] },
+  // una strada sola, quella dei modelli (docs/TECNICA.md, 14), che non ha bisogno né dell'accesso né del database
+  pages: { folders: { server: ['models'], shared: ANY }, packages: [NEXT] },
+  // Le pagine di sviluppo e le controfigure usano tutto, ma sempre dalle porte; loro non le può usare nessun altro. Le
+  // pagine di sviluppo hanno un processo delle regole tutto loro, con dentro le partite pronte e i comandi di sviluppo.
+  dev: { folders: { ...EVERY_DOOR, runtime: ['client', 'worker'] }, packages: [REACT, NEXT, THREE, NODE, ...PARTS] },
   'stand-in': { folders: EVERY_DOOR, packages: [REACT, THREE, ...PARTS] },
   // i comandi girano in Node
   'scripts/rules': {
