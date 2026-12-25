@@ -38,7 +38,7 @@ export interface Segment {
   readonly start: number; readonly end: number     // secondi veri dall'ora in testa al messaggio; possono essere prima
 }
 
-/** Quanti byte occupa un tratto. Un blocco è lungo esattamente quanto i tratti che porta: `byteLength / SEGMENT_BYTES`. */
+/** Quanti byte occupa un tratto. */
 export const SEGMENT_BYTES = 32
 
 const AT_ONCE = 128, CART_AHEAD = 16, CART_BEHIND = 32, FLOOR_BITS = 15
