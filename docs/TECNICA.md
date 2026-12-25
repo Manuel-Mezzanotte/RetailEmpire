@@ -483,6 +483,7 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | Nome | Che cosa c'è | Dalla fase |
 |---|---|---|
 | `first-day` | Lunedì, ore 07:00, negozio vuoto | 1 |
+| `first-furniture` | Lunedì, ore 08:58, con i 1.500 € dell'inizio: tre pacchi da montare e due sagome in viaggio. La cassa arriva dopo due minuti. Le mosse sono tutte del giocatore, senza comandi di sviluppo | 1 |
 | `first-fridge` | Il negozio di prova della guida (CA-E9): cassa, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `saturday` | Un supermercato nel sabato pieno | 2 |
