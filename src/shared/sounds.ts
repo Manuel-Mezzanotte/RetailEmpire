@@ -1,0 +1,17 @@
+// I suoni (docs/tecnica/formati.md, 11): l'elenco di AS-119 e la porta di `src/audio`.
+import type { PerMille } from './basics'
+
+/** I suoni della fase 1, nell'ordine di AS-119. Quelli delle altre fasi si aggiungono in fondo. */
+export const SOUNDS = [
+  'button', 'tablet', 'place', 'denied', 'truck', 'crate', 'build', 'ready', 'construction', 'shelf', 'coolerDoor',
+  'entranceDoor', 'steps', 'scanner', 'sale', 'shopOpen', 'shopClose', 'chatter', 'warning', 'urgent', 'levelUp',
+] as const
+export type SoundName = (typeof SOUNDS)[number]
+
+export interface Sounds {
+  wake(): void                                                                     // al primo clic o tasto: prima il browser non fa sentire niente (AS-117)
+  play(name: SoundName, near?: PerMille, side?: number): void                      // near e side solo per ciò che si vede nel negozio: sono quelli dell'avviso `sound`
+  ears(distance: number, customers: number): void                                  // il brusio e i suoni di fuori: ciò che dice l'avviso `ears`
+  volumes(v: { readonly all: number; readonly shop: number; readonly notices: number; readonly music: number }): void  // da 0 a 100 (AS-110)
+  hush(what: 'none' | 'half' | 'shop' | 'all'): void                               // AS-116: niente; tablet o manuale aperti; pausa; pagina nascosta o salto
+}
