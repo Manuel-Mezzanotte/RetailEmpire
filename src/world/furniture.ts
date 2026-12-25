@@ -215,8 +215,8 @@ const samePlace = (a: FurnitureLook, b: FurnitureLook): boolean => a.id === b.id
 const FLAT = 100
 /** Ciò che sta piatto sul piazzale: posti auto, corsie, marciapiedi. */
 export function isFlat(id: string): boolean {
-  const { height, category } = getFurniture(id)
-  return category === 'yard' && height <= FLAT
+  const { height, stands } = getFurniture(id)
+  return stands === 'yard' && height <= FLAT
 }
 
 /** Una forma fusa, pronta da disegnare. */

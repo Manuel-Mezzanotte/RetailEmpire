@@ -70,7 +70,7 @@ const furnitureKey = (id: string): string => `furniture/${getFurniture(id).code}
 
 /** Al posto di un modello che manca: grande quanto l'ingombro, con il codice scritto sopra. */
 export function grayBox(id: string): Model {
-  const { code, width, depth, height } = getFurniture(id), deep = Math.max(depth, 0.2), high = height / 1000
+  const { code, width, depth, height } = getFurniture(id), deep = Math.max(depth, 0.2), high = Math.max(height, 10) / 1000
   const body: Box = { at: [0, 0, 0], size: [width - 0.04, high, deep - 0.04], zone: 0, foot: 0.7, skip: ['bottom'] }
   const near = shapeOf([body, ...digitBoxes(code, high, Math.min(width, deep) * 0.8, 1)]), far = shapeOf([body])
   return {
