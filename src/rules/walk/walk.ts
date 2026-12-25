@@ -1,7 +1,6 @@
 // Camminare (docs/tecnica/regole.md, 8 e 9). Nella fase 1 le persone si attraversano (CL-78): basta seguire la mappa della meta.
 import { WALK_CELL } from '../../catalog'
 import type { Facing } from '../../shared/basics'
-import { beside } from '../beside'
 import { cellBeside } from '../plan/cells'
 import { planOf, type Walkers } from '../plan/plan'
 import { roadFrom, roadsTo, stepsFrom, wayFrom } from '../plan/roads'
@@ -69,13 +68,4 @@ export function roadLeft(state: State, person: PersonState): readonly number[] {
 /** La strada del proprietario si disegna (AS-88), quella degli altri no. Parte solo quando cambia: le caselle passate le toglie la vista. */
 export function tellRoad(state: State, person: PersonState): void {
   if (person.kind === 'owner') tell(state, { is: 'path', at: state.now, cells: Uint16Array.from(roadLeft(state, person)) })
-}
-
-/**
- * La pianta è cambiata: una posa, un arrivo, uno spostamento, una vendita, un lavoro. Dipingere no. Quella ricavata si butta, e con lei
- * le mappe delle strade: chi cammina guarda quella nuova al prossimo passo (CO-53), e la strada disegnata cambia subito.
- */
-export function planChanged(state: State): void {
-  beside(state).plan = null
-  for (const person of state.people) if (person.goal !== null) tellRoad(state, person)
 }

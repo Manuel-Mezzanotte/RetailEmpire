@@ -87,11 +87,14 @@ function* waysOpen(state: State): Iterable<Problem> {
   if (dock) yield { rule: 'CO-51', says: 'dallo scarico non si arriva al retro' }
 }
 
-/** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato (regole.md, 2). */
+/** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; ogni sagoma ne ha una, gli altri arredi no; nessuna è nel passato (regole.md, 2). */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const { id, kind, wake, from, goal } of state.people) {
     const still = kind === 'owner' && from === null && goal === null
     if (still !== (wake === null)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
+  }
+  for (const { id, model, wake, state: stage } of state.furniture) {
+    if ((stage === 'ghost') !== (wake !== null)) yield { rule: 'sveglie', says: `${model} ${id} è ${stage}, e ${wake === null ? 'non aspetta niente' : 'aspetta un pacco'}` }
   }
   for (const { at, bell, order } of gather(state).pending()) {
     if (at < state.now) yield { rule: 'sveglie', says: `${bell} ${order} doveva suonare a ${at}, adesso è ${state.now}` }

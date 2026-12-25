@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SHORT_NAMES } from '../../src/catalog'
-import { planChanged } from '../../src/rules/walk/walk'
+import { planChanged } from '../../src/rules/walk/plan-changed'
 import { snapshot } from '../../src/rules'
 import { N, S, put, shopWith, why } from './placing'
 import { newShop } from './shop'
