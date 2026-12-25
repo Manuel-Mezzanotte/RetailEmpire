@@ -9,7 +9,7 @@ import { ACTION, TRUCK } from '../../shared/frame'
 import type { Reason } from '../../shared/reasons'
 import { TINTS } from '../../shared/tints'
 import type { Thing } from '../../shared/world'
-import { format, furnitureName } from '../../text'
+import { format, furnitureName, sayCard, type Language } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
   Camera, MARK, UNPAINTED, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, roomAt, standing,
@@ -255,7 +255,7 @@ export class FlatMap implements Painter {
       const { scale } = this.camera, name = `${model.code} · ${now.number}`
       const deep = (now.shelves.length && now.state === 'ready' ? at.depth / 2 : 0) * scale
       this.write(name, at.x, at.z, { size: 10, bold: true, down: deep ? deep + 8 : 0, behind: deep ? 'rgba(255, 255, 255, .78)' : null })
-      if (now.state === 'ghost') this.write(this.arrival(play.clock.time * 1000, now.arrives), at.x, at.z, { size: 10, down: 13, behind: LIGHT })
+      if (now.state === 'ghost') this.write(this.arrival(play.clock.time * 1000, now.arrives, scene.settings.language), at.x, at.z, { size: 10, down: 13, behind: LIGHT })
       if (now.state === 'parcel') this.write(now.built ? `montato ${Math.round(now.built / 10)}%` : 'pacco', at.x, at.z, { size: 10, down: 13, behind: LIGHT })
       if (now.line) this.write(`${now.line} in fila`, at.x, at.z, { size: 10, down: 14, behind: LIGHT })
       if (shown.icon) this.write(TROUBLE[shown.icon] + (shown.shelf ? ` ${shown.shelf}` : ''), at.x, at.z, { size: 10, bold: true, color: LIGHT, behind: NO, down: -(at.depth / 2) * scale - 9 })
@@ -309,10 +309,9 @@ export class FlatMap implements Painter {
     })
   }
 
-  private arrival(now: number, arrives: number | undefined): string {
-    if (arrives === undefined) return 'in viaggio'
-    const left = Math.max(0, Math.ceil((arrives - now) / 1000))
-    return `arriva tra ${clock(left)}`
+  /** Le stesse parole della sua scheda (CO-57). */
+  private arrival(now: number, arrives: number | undefined, language: Language): string {
+    return arrives === undefined ? 'in viaggio' : sayCard({ code: 'parcel.onTheWay', left: Math.max(1, arrives - now) }, language)
   }
 
   private drawWalls(scene: Scene): void {
@@ -506,7 +505,7 @@ export class FlatMap implements Painter {
     const { ink } = this, { play, over, settings } = scene, { shop, clock: time } = play, minutes = time.time
     const day = Math.floor(minutes / 1440) + 1, ofDay = minutes - (day - 1) * 1440
     const lines = [
-      `${shop.name} · ${{ open: 'aperto', closing: 'in chiusura', closed: 'chiuso' }[shop.state]} · giorno ${day}, ${clock(Math.floor(ofDay), ':')}`,
+      `${shop.name} · ${{ open: 'aperto', closing: 'in chiusura', closed: 'chiuso' }[shop.state]} · giorno ${day}, ${format[settings.language].clock(Math.floor(ofDay))}`,
       `${format[settings.language].fullMoney(shop.balance)} · ${shop.people.size} persone · passo ${play.step}${time.still ? ' · in pausa' : ''}`,
       `ritardo ${time.lag.toFixed(2)} s${play.motion.lost ? ` · tratti persi ${play.motion.lost}` : ''}${play.broken ? ' · MESSAGGI PERSI' : ''}`,
     ]
@@ -529,7 +528,5 @@ export class FlatMap implements Painter {
 }
 
 const colorOf = (name: string | undefined): string => (name ? PRODUCT_COLORS[name] ?? '#9aa5a8' : 'rgba(0, 0, 0, 0)')
-/** Minuti scritti come ore e minuti. */
-const clock = (minutes: number, between = '.'): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}${between}${String(minutes % 60).padStart(2, '0')}`
 const inWords = (why: Reason): string => `${why.code} ${Object.entries(why).filter(([key]) => key !== 'code').map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`).join(', ')}`.trim()
 const asLook = (model: string, place: Place): FurnitureLook => ({ id: 0, model, number: 0, place, state: 'ghost', shelves: [] })

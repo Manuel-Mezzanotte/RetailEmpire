@@ -31,10 +31,8 @@ export interface Format {
   readonly hour: (at: Time) => string
   /** Un'ora dai suoi minuti dalle 00:00, come negli orari di apertura: «08:00», e in fondo «24:00». */
   readonly clock: (minutes: number) => string
-  /** Una durata in ore e minuti: «02.00». Un minuto cominciato conta intero: finché manca qualcosa non si legge mai zero. */
+  /** Una durata, a parole: «45 minuti», «2 ore», «1 ora e 30 minuti». Un minuto cominciato conta intero: finché manca qualcosa non si legge mai zero. */
   readonly duration: (time: Time) => string
-  /** Una durata breve dentro una frase, tutta in minuti: «15 minuti». Anche qui un minuto cominciato conta intero. */
-  readonly minutes: (time: Time) => string
   /** «87,5%», e se è tonda «87%». */
   readonly percent: (perMille: PerMille) => string
   /** Il giorno della settimana di un giorno della partita. Il giorno 1 è lunedì (PA-49). */
@@ -48,14 +46,16 @@ interface Habits {
   readonly thousands: string
   readonly decimals: string
   readonly euros: (amount: string) => string
-  readonly hoursAndMinutes: (hours: number, minutes: string) => string
+  readonly hour: readonly [one: string, many: string]
   readonly minute: readonly [one: string, many: string]
+  /** Fra le ore e i minuti. */
+  readonly and: string
   readonly week: readonly string[]
 }
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
-function formatWith({ thousands, decimals, euros, hoursAndMinutes, minute, week }: Habits): Format {
+function formatWith({ thousands, decimals, euros, hour, minute, and, week }: Habits): Format {
   const size = (n: number): number => Math.round(Math.abs(n))
   const sign = (n: number): string => (n < 0 && size(n) > 0 ? MINUS : '')
   const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, thousands)
@@ -63,7 +63,7 @@ function formatWith({ thousands, decimals, euros, hoursAndMinutes, minute, week 
     const whole = grouped(Math.floor(size(cents) / 100)), rest = size(cents) % 100
     return euros(full || rest > 0 ? whole + decimals + two(rest) : whole)
   }
-  const wholeMinutes = (time: Time): number => Math.ceil(time / MINUTE)
+  const units = (n: number, [one, many]: Habits['minute']): string => grouped(n) + GAP + plural(n, one, many)
   const clock = (minutes: number): string => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`
   return {
     money: (cents) => sign(cents) + amount(cents, false),
@@ -75,10 +75,10 @@ function formatWith({ thousands, decimals, euros, hoursAndMinutes, minute, week 
     hour: (at) => clock(Math.floor((at % DAY) / MINUTE)),
     clock,
     duration: (time) => {
-      const minutes = wholeMinutes(time)
-      return hoursAndMinutes(Math.floor(minutes / 60), two(minutes % 60))
+      const all = Math.ceil(time / MINUTE), hours = Math.floor(all / 60), rest = all % 60
+      if (hours === 0) return units(rest, minute)
+      return units(hours, hour) + (rest > 0 ? and + units(rest, minute) : '')
     },
-    minutes: (time) => grouped(wholeMinutes(time)) + GAP + plural(wholeMinutes(time), ...minute),
     percent: (perMille) => {
       const whole = grouped(Math.floor(size(perMille) / 10)), rest = size(perMille) % 10
       return `${sign(perMille)}${rest > 0 ? whole + decimals + rest : whole}%`
@@ -92,16 +92,18 @@ export const format: Readonly<Record<Language, Format>> = {
     thousands: '.',
     decimals: ',',
     euros: (amount) => `${amount}${GAP}€`,
-    hoursAndMinutes: (hours, minutes) => `${two(hours)}.${minutes}`,
+    hour: ['ora', 'ore'],
     minute: ['minuto', 'minuti'],
+    and: ' e ',
     week: ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'],
   }),
   en: formatWith({
     thousands: ',',
     decimals: '.',
     euros: (amount) => `€${amount}`,
-    hoursAndMinutes: (hours, minutes) => `${hours}h${GAP}${minutes}m`,
+    hour: ['hour', 'hours'],
     minute: ['minute', 'minutes'],
+    and: ' ',
     week: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   }),
 }

@@ -3,7 +3,7 @@ import { nameOf } from '../../catalog'
 import { format, plural } from '../format'
 import type { bars as italian } from '../it/bars'
 
-const { money, count, outOf, hour, weekday, duration, minutes } = format.en
+const { money, count, outOf, hour, weekday, duration } = format.en
 
 export const bars: typeof italian = {
   sections: {
@@ -33,7 +33,7 @@ export const bars: typeof italian = {
     words: {
       price: ({ price, after }) => `${money(price)}, ${money(after)} left`,
       another: ({ price, after }) => `Buying another: ${money(price)}, ${money(after)} left`,
-      arrives: ({ delivery, building }) => `Arrives in ${duration(delivery)}, then ${minutes(building)} to assemble`,
+      arrives: ({ delivery, building }) => `Arrives in ${duration(delivery)}, then ${duration(building)} to assemble`,
       atOnce: 'Ready as soon as you pay',
       shortCheckout: 'Not enough left for a checkout',
       shortGoods: 'Not enough left for your first goods',

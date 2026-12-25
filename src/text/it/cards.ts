@@ -5,7 +5,7 @@ import type { Cents } from '../../shared/basics'
 import { format } from '../format'
 import type { SayingTexts, Topic } from '../sentences'
 
-const { money, count, duration, minutes } = format.it
+const { money, count, duration } = format.it
 
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
@@ -22,7 +22,7 @@ export const cards = {
   says: {
     words: {
       'parcel.onTheWay': ({ left }) => `Arriva tra ${duration(left)}`,
-      'parcel.toBuild': ({ left }) => `Da montare: ${minutes(left)}.`,
+      'parcel.toBuild': ({ left }) => `Da montare: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',
       'nothing.missing': 'Non manca niente.',

@@ -5,7 +5,7 @@ import type { CatalogId, Cents, Time } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
-const { money, count, outOf, hour, weekday, duration, minutes } = format.it
+const { money, count, outOf, hour, weekday, duration } = format.it
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 
 export const bars = {
@@ -38,7 +38,7 @@ export const bars = {
     words: {
       price: ({ price, after }: { price: Cents; after: Cents }) => `${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       another: ({ price, after }: { price: Cents; after: Cents }) => `Ne compri un altro: ${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
-      arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva in ${duration(delivery)}, poi ${minutes(building)} di montaggio`,
+      arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva tra ${duration(delivery)}, poi ${duration(building)} di montaggio`,
       atOnce: 'È pronto appena pagato',
       // SO-13: dopo questa spesa non basterebbero i soldi per…
       shortCheckout: 'Dopo non bastano per una cassa',

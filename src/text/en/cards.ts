@@ -3,7 +3,7 @@ import { nameOf } from '../../catalog'
 import { format } from '../format'
 import type { cards as italian } from '../it/cards'
 
-const { money, count, duration, minutes } = format.en
+const { money, count, duration } = format.en
 
 export const cards: typeof italian = {
   thing: {
@@ -18,7 +18,7 @@ export const cards: typeof italian = {
   says: {
     words: {
       'parcel.onTheWay': ({ left }) => `Arrives in ${duration(left)}`,
-      'parcel.toBuild': ({ left }) => `To assemble: ${minutes(left)}.`,
+      'parcel.toBuild': ({ left }) => `To assemble: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
       'shelves.free': 'No product yet: choose what goes here.',
       'nothing.missing': 'Nothing is missing.',
