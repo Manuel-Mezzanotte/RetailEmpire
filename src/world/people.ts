@@ -1,0 +1,220 @@
+// Le persone (docs/tecnica/negozio-3d.md, 4.4): ogni pezzo di vestiario è una serie, ogni copia sa solo di chi è. Il resto lo legge in due
+// tabelle con una riga a persona: posto, movimento, faccia; e i colori. Le ossa le muove la scheda grafica.
+import { BufferAttribute, DataTexture, DynamicDrawUsage, FloatType, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat } from 'three'
+import type { Material } from 'three'
+import type { Zone } from '../shared/models'
+import type { Acting } from './acting'
+import type { Recipe, Wardrobe } from './materials'
+import type { PeopleModel, Point, Wear } from './model'
+import { STOUT } from './models'
+import type { Layers } from './layers'
+import type { Motion } from './motion'
+import type { Palette } from './palette'
+
+/** Quante persone al massimo: 400 clienti, i dipendenti e il proprietario (PA-39). */
+const MOST = 512
+/** Quattro punti a persona: posto e verso; le due pose; altezza, corporatura, faccia; i piedi. */
+const COLUMNS = 4
+/** I colori di una persona: la pelle, poi tre per ogni parte. */
+const PARTS = ['hair', 'top', 'pants', 'shoes', 'more'] as const
+export type Part = (typeof PARTS)[number]
+const FIRST = 1, EACH = 3
+
+export interface Outfit {
+  /** I pezzi, con la forma che hanno nel file e i loro colori. Il corpo c'è sempre. */
+  readonly wears: readonly { readonly part: Part; readonly shape: string; readonly colors: readonly string[] }[]
+  readonly skin: string
+}
+export interface Look { height: number; stout: number; face: number }
+
+const POSE = /* glsl */ `
+attribute float aWho; attribute float aPart; attribute vec4 aBones; attribute vec4 aStout; attribute vec2 aFace;
+uniform highp sampler2D uPoses; uniform highp sampler2D uWho;
+vec4 r0, r1, r2;
+void bone(int line, int joint, float w) {
+  r0 += w * texelFetch(uPoses, ivec2(joint * 3, line), 0); r1 += w * texelFetch(uPoses, ivec2(joint * 3 + 1, line), 0); r2 += w * texelFetch(uPoses, ivec2(joint * 3 + 2, line), 0);
+}
+void bones(int line, float w) {
+  float first = aBones.z / 255.0;
+  bone(line, int(aBones.x + 0.5), w * first);
+  if (first < 0.998) bone(line, int(aBones.y + 0.5), w * (1.0 - first));
+}
+void pose(float at, float w) {
+  float whole = floor(at), part = at - whole;
+  bones(int(whole), w * (1.0 - part));
+  if (part > 0.002) bones(int(whole) + 1, w * part);
+}`
+
+/** La zona 0 è la pelle, la 1 il viso; le tre dopo sono i colori del pezzo. */
+function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
+  return {
+    name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
+    start: /* glsl */ `
+      int person = int(aWho + 0.5), zone = int(aData.x + 0.5); float row = aWho;
+      vec4 spot = texelFetch(uWho, ivec2(0, person), 0), moves = texelFetch(uWho, ivec2(1, person), 0), look = texelFetch(uWho, ivec2(2, person), 0), feet = texelFetch(uWho, ivec2(3, person), 0);
+      r0 = r1 = r2 = vec4(0.0);
+      pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z);`,
+    normal: /* glsl */ `
+      objectNormal = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal));
+      objectNormal.xz = turned(objectNormal.xz, spot.w);`,
+    place: /* glsl */ `
+      vec4 rest = vec4(position + aStout.xyz * ${STOUT.toFixed(2)} * look.y, 1.0);
+      transformed = vec3(dot(r0, rest), dot(r1, rest), dot(r2, rest)) * look.x;
+      transformed.xz = turned(transformed.xz, spot.w);
+      // il piede a terra resta dove si è posato, e la gamba lo segue
+      float drag = (aBones.w - 128.0) / 127.0;
+      transformed.xz += drag < 0.0 ? feet.xy * -drag : feet.zw * drag;
+      transformed += spot.xyz;`,
+    column: `zone < 2 ? 0 : int(aPart + 0.5) + zone - 2`,
+    // solo sul viso c'è un disegno
+    after: 'vFinish.a = zone == 1 ? 1.0 : 0.0;',
+    label: 'vec3(aFace, look.z)',
+  }
+}
+
+interface Series { readonly near: Mesh; readonly far: Mesh; readonly who: InstancedBufferAttribute }
+
+export class People {
+  readonly group = new Group()
+  private readonly table = new Float32Array(MOST * COLUMNS * 4)
+  private readonly who: DataTexture
+  private readonly poses: DataTexture
+  private readonly series = new Map<string, Series>()
+  private readonly dressed = new Map<number, { readonly outfit: Outfit; readonly look: Look; readonly colors: number }>()
+  private readonly material: Material
+  private readonly shadow: Material
+  private stale = false
+
+  constructor(private readonly model: PeopleModel, wardrobe: Wardrobe, private readonly palette: Palette, faces: Layers) {
+    const lines = model.poses.length / (model.bones.length * 12)
+    this.poses = numbers(model.poses, model.bones.length * 3, lines)
+    this.who = numbers(this.table, COLUMNS, MOST)
+    const recipe = recipeFor(this.poses, this.who)
+    this.material = wardrobe.opaque(recipe, faces.texture)
+    this.shadow = wardrobe.shadow(recipe)
+  }
+
+  /** Una persona che entra, nella riga che ha nel movimento. */
+  dress(row: number, outfit: Outfit, look: Look): void {
+    const rough = 0.7, colors: string[] = [outfit.skin]
+    for (const { part, colors: its } of outfit.wears) for (let k = 0; k < EACH; k++) colors[FIRST + PARTS.indexOf(part) * EACH + k] = its[Math.min(k, its.length - 1)] ?? outfit.skin
+    const zones: Zone[] = Array.from({ length: FIRST + PARTS.length * EACH }, (_, i) => ({ name: '', start: colors[i] ?? outfit.skin, rough: i ? rough : 0.55, metal: 0, glow: 0 }))
+    this.undress(row)
+    this.palette.addAt(row, zones, ({ start }) => start)
+    this.dressed.set(row, { outfit, look, colors: row })
+    this.stale = true
+  }
+  undress(row: number): void { if (this.dressed.delete(row)) this.stale = true }
+  get rows(): Iterable<number> { return this.dressed.keys() }
+
+  /** Scrive dove sono tutti adesso. `y`: l'altezza del piano. */
+  update(motion: Motion, acting: Acting, y: (row: number) => number, feet?: Float32Array): void {
+    if (this.stale) this.share()
+    for (const [row, { look }] of this.dressed) {
+      const at = row * COLUMNS * 4, { table } = this
+      table[at] = motion.x[row]; table[at + 1] = y(row); table[at + 2] = motion.z[row]; table[at + 3] = motion.yaw[row]
+      table[at + 4] = acting.before[row]; table[at + 5] = acting.now[row]; table[at + 6] = acting.weight[row]
+      table[at + 8] = look.height; table[at + 9] = look.stout; table[at + 10] = look.face
+      if (feet) for (let k = 0; k < 4; k++) table[at + 12 + k] = feet[row * 4 + k]
+    }
+    this.who.needsUpdate = true
+  }
+  /** Da vicino o da lontano. */
+  show(near: boolean): void {
+    for (const { near: close, far } of this.series.values()) { close.visible = near; far.visible = !near }
+  }
+
+  /** L'elenco «quale pezzo per quali persone»: si rifà solo quando qualcuno entra, esce o si cambia. */
+  private share(): void {
+    this.stale = false
+    const wanted = new Map<string, { part: Part | null; rows: number[] }>()
+    const add = (shape: string, part: Part | null, row: number): void => {
+      const list = wanted.get(shape)
+      if (list) list.rows.push(row)
+      else wanted.set(shape, { part, rows: [row] })
+    }
+    for (const [row, { outfit }] of this.dressed) {
+      add('body', null, row)
+      for (const { shape, part } of outfit.wears) add(shape, part, row)
+    }
+    for (const [shape, { part, rows }] of wanted) {
+      const series = this.series.get(shape) ?? this.make(shape, part)
+      if (!series) continue
+      rows.forEach((row, i) => { series.who.array[i] = row })
+      series.who.needsUpdate = true
+      for (const mesh of [series.near, series.far]) (mesh.geometry as InstancedBufferGeometry).instanceCount = rows.length
+    }
+    for (const [shape, { near, far }] of this.series) if (!wanted.has(shape)) for (const mesh of [near, far]) (mesh.geometry as InstancedBufferGeometry).instanceCount = 0
+  }
+  private make(shape: string, part: Part | null): Series | null {
+    const piece = this.model.pieces.get(shape)
+    if (!piece) return null
+    const who = new InstancedBufferAttribute(new Uint16Array(MOST), 1)
+    who.setUsage(DynamicDrawUsage)
+    const column = part ? FIRST + PARTS.indexOf(part) * EACH : 0
+    const mesh = (wear: Wear): Mesh => {
+      const made = new Mesh(geometryOf(wear, who, column), this.material)
+      made.matrixAutoUpdate = false
+      // le persone sono sparse per il negozio: il centro della forma non dice dove sono
+      made.frustumCulled = false
+      made.castShadow = true
+      made.receiveShadow = true
+      made.customDepthMaterial = this.shadow
+      this.group.add(made)
+      return made
+    }
+    const series: Series = { near: mesh(piece.near), far: mesh(piece.far), who }
+    this.series.set(shape, series)
+    return series
+  }
+
+  /** Il palmo, adesso: 0 il sinistro, 1 il destro. */
+  palm(row: number, side: 0 | 1, motion: Motion, acting: Acting): Point { return this.pointOn(row, side ? 'hand_r' : 'hand_l', this.model.palms[side], motion, acting) }
+  /** Il centro della base di ciò che si porta con due mani. */
+  prop(row: number, motion: Motion, acting: Acting): Point { return this.pointOn(row, 'prop', this.model.prop, motion, acting) }
+  /** Dove si trova adesso un punto attaccato a un osso. */
+  private pointOn(row: number, bone: string, point: Point, motion: Motion, acting: Acting): Point {
+    const { poses, bones } = this.model, joint = bones.indexOf(bone), out = [0, 0, 0], step = bones.length * 12
+    const add = (line: number, weight: number): void => {
+      const whole = Math.floor(line), part = line - whole
+      for (const [at, share] of [[whole, weight * (1 - part)], [whole + 1, weight * part]] as const) {
+        if (share <= 0) continue
+        const from = at * step + joint * 12
+        for (let k = 0; k < 3; k++) out[k] += share * (poses[from + k * 4] * point[0] + poses[from + k * 4 + 1] * point[1] + poses[from + k * 4 + 2] * point[2] + poses[from + k * 4 + 3])
+      }
+    }
+    add(acting.now[row], acting.weight[row])
+    add(acting.before[row], 1 - acting.weight[row])
+    const height = this.dressed.get(row)?.look.height ?? 1, cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
+    const [x, y, z] = out.map((value) => value * height)
+    return [motion.x[row] + x * cos + z * sin, y, motion.z[row] - x * sin + z * cos]
+  }
+
+  dispose(): void {
+    for (const { near, far } of this.series.values()) { near.geometry.dispose(); far.geometry.dispose() }
+    this.poses.dispose()
+    this.who.dispose()
+  }
+}
+
+function geometryOf(wear: Wear, who: InstancedBufferAttribute, column: number): InstancedBufferGeometry {
+  const geometry = new InstancedBufferGeometry()
+  geometry.instanceCount = 0
+  geometry.setAttribute('position', new BufferAttribute(wear.at, 3))
+  geometry.setAttribute('normal', new BufferAttribute(wear.normals, 4, true))
+  geometry.setAttribute('aData', new BufferAttribute(wear.data, 4))
+  geometry.setAttribute('aBones', new BufferAttribute(wear.bones, 4))
+  geometry.setAttribute('aStout', new BufferAttribute(wear.stout, 4, true))
+  geometry.setAttribute('aFace', new BufferAttribute(wear.label ?? new Float32Array((wear.at.length / 3) * 2), 2))
+  geometry.setAttribute('aWho', who)
+  geometry.setAttribute('aPart', new InstancedBufferAttribute(new Uint8Array(MOST).fill(column), 1))
+  geometry.setIndex(new BufferAttribute(wear.index, 1))
+  return geometry
+}
+/** Una tabella di numeri che lo shader legge punto per punto. */
+function numbers(data: Float32Array, width: number, height: number): DataTexture {
+  const texture = new DataTexture(data as Float32Array<ArrayBuffer>, width, height, RGBAFormat, FloatType)
+  texture.minFilter = texture.magFilter = NearestFilter
+  texture.needsUpdate = true
+  return texture
+}

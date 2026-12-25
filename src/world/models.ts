@@ -1,13 +1,14 @@
 // Carica i .glb e li rende compatti (docs/tecnica/negozio-3d.md, 3; docs/TECNICA.md, 14).
-import type { BufferAttribute, BufferGeometry, InterleavedBufferAttribute, Mesh, Object3D } from 'three'
+import type { AnimationClip, BufferAttribute, BufferGeometry, InterleavedBufferAttribute, Mesh, Object3D, SkinnedMesh } from 'three'
+import { AnimationMixer, LoopOnce, Matrix4 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import index from '../../public/models/index.json'
 import { getFurniture } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { ModelIndex, Zone } from '../shared/models'
-import type { Board, Door, Form, Model, ModelSource, Shape, Stand } from './model'
-import type { Box } from './shaper'
-import { digitBoxes, shapeOf } from './shaper'
+import type { Board, Clip, Door, Form, Model, ModelSource, Pack, PeopleModel, Point, Shape, Stand, Wear } from './model'
+import { EMPTY } from './model'
+import { plainBuilding, plainFurniture, plainShape } from './plain'
 
 type Numbers = BufferAttribute | InterleavedBufferAttribute
 
@@ -18,69 +19,76 @@ const TRIES = 3, WAIT = 400
  * I modelli del sito. L'indirizzo porta l'impronta: se il sito non ha più quella, il modello è di una versione nuova, e qui non lo si
  * prende (docs/TECNICA.md, 14).
  */
-export function siteModels(list: ModelIndex = index as unknown as ModelIndex, folder = '/models'): ModelSource {
-  const asked = new Map<string, Promise<Model | null>>()
-  const fetchModel = async (key: string): Promise<Model | null> => {
+export function siteModels(list: ModelIndex = index as unknown as ModelIndex, addressOf = (key: string, hash: string): string => `/models/${hash}/${key}.glb`): ModelSource {
+  const asked = new Map<string, Promise<unknown>>()
+  const download = async (key: string): Promise<ArrayBuffer | null> => {
     if (!Object.hasOwn(list.files, key)) return null
-    const address = `${folder}/${list.files[key].hash}/${key}.glb`
+    const address = addressOf(key, list.files[key].hash)
     for (let tried = 1; ; tried++) {
       const file = await fetch(address).catch((error: unknown) => {
         if (tried === TRIES) throw error
         return null
       })
-      if (file?.ok) return readModel(await file.arrayBuffer())
+      if (file?.ok) return file.arrayBuffer()
       if (file?.status === 404 || tried === TRIES) return null
       await new Promise((wake) => setTimeout(wake, WAIT * tried))
     }
   }
-  return {
-    load(key) {
-      const before = asked.get(key)
-      if (before) return before
-      const model = fetchModel(key).catch((error: unknown) => {
-        // quando la rete torna si deve poter riprovare
-        asked.delete(key)
-        throw error
-      })
-      asked.set(key, model)
-      return model
-    },
+  /** Ogni file si scarica e si legge una volta sola. */
+  const once = <Kind>(key: string, read: (file: ArrayBuffer) => Promise<Kind>): Promise<Kind | null> => {
+    const before = asked.get(key) as Promise<Kind | null> | undefined
+    if (before) return before
+    const model = download(key).then((file) => file && read(file)).catch((error: unknown) => {
+      // quando la rete torna si deve poter riprovare
+      asked.delete(key)
+      throw error
+    })
+    asked.set(key, model)
+    return model
   }
+  return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
 }
 
-/** I modelli già arrivati. Chi disegna chiede e va avanti; quelli che mancano diventano una scatola grigia con il codice sopra. */
+/** I modelli già arrivati. Chi disegna chiede e va avanti; al posto di quelli che mancano c'è una forma di riserva. */
 export class Library {
   private readonly ready = new Map<string, Model>()
-  constructor(private readonly source: ModelSource, private readonly missing: (id: CatalogId) => void) {}
+  private walls: Pack | null = null
+  private persons: PeopleModel | null = null
+  constructor(private readonly source: ModelSource, private readonly missing: (id: string) => void) {}
 
   /** Il modello di un arredo, se è già arrivato. */
   furniture(id: CatalogId): Model | null { return this.ready.get(furnitureKey(id)) ?? null }
+  /** La forma di una confezione o di un collo. Se non è ancora arrivata, quella di riserva. */
+  shape(key: string): Model {
+    const model = this.ready.get(key) ?? plainShape(key)
+    this.ready.set(key, model)
+    return model
+  }
+  get building(): Pack { return this.walls ??= plainBuilding() }
+  get people(): PeopleModel | null { return this.persons }
 
-  /** Aspetta che questi arredi siano pronti. `arrived` conta quelli arrivati. */
-  async want(ids: Iterable<CatalogId>, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
-    const waiting = [...new Set(ids)].filter((id) => !this.ready.has(furnitureKey(id)))
+  /** Aspetta che questi arredi, queste forme, i muri e le persone siano pronti. `arrived` conta i file arrivati. */
+  async want(furniture: Iterable<CatalogId>, shapes: Iterable<string> = [], arrived: (count: number, of: number) => void = () => {}): Promise<void> {
+    const waiting: (() => Promise<void>)[] = []
+    for (const id of new Set(furniture)) {
+      const key = furnitureKey(id)
+      if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(id, plainFurniture(id))) })
+    }
+    for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key))) })
+    if (!this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
+    if (!this.persons) waiting.push(async () => { this.persons = (await this.source.people()) ?? this.instead('people', null) })
     let count = 0
-    await Promise.all(waiting.map(async (id) => {
-      const key = furnitureKey(id), model = await this.source.load(key)
-      if (!model) this.missing(id)
-      this.ready.set(key, model ?? grayBox(id))
+    await Promise.all(waiting.map(async (get) => {
+      await get()
       arrived(++count, waiting.length)
     }))
   }
-}
-const furnitureKey = (id: CatalogId): string => `furniture/${getFurniture(id).code}`
-
-/** Al posto di un modello che manca: grande quanto l'ingombro, con il codice scritto sopra. */
-export function grayBox(id: CatalogId): Model {
-  const { code, width, depth, height } = getFurniture(id), deep = Math.max(depth, 0.2), high = Math.max(height, 10) / 1000
-  const body: Box = { at: [0, 0, 0], size: [width - 0.04, high, deep - 0.04], zone: 0, foot: 0.7, skip: ['bottom'] }
-  // il codice si deve leggere anche da lontano: la forma è una sola
-  const form: Form = { opaque: shapeOf([body, ...digitBoxes(code, high, Math.min(width, deep) * 0.8, 1)]), glass: null }
-  return {
-    zones: [{ name: 'missing', start: '#9aa2a6', rough: 0.8, metal: 0, glow: 0 }, { name: 'code', start: '#2b3437', rough: 0.8, metal: 0, glow: 0 }],
-    near: form, far: form, boards: [], prices: [], doors: [], takes: [],
+  private instead<Kind>(id: string, plain: Kind): Kind {
+    this.missing(id)
+    return plain
   }
 }
+const furnitureKey = (id: CatalogId): string => `furniture/${getFurniture(id).code}`
 
 export async function readModel(file: ArrayBuffer): Promise<Model> {
   const { scene } = await new GLTFLoader().parseAsync(file, '')
@@ -105,7 +113,7 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
       const { kind, amount } = node.userData as Pick<Door, 'kind' | 'amount'>
       return { kind, amount, ...placeOf(node), boards: listOf(node) }
     }),
-    takes: stands('take'),
+    takes: stands('take'), stacks: false,
   }
 }
 
@@ -145,4 +153,101 @@ function compact(geometry: BufferGeometry): Shape {
   }
   geometry.dispose()
   return shape
+}
+
+/** Un pezzo si chiama `nome_near` o `nome_far`. */
+const PIECE = /^(.+)_(near|far)$/
+
+export async function readPack(file: ArrayBuffer): Promise<Pack> {
+  const { scene } = await new GLTFLoader().parseAsync(file, '')
+  const [root] = scene.children, pieces = new Map<string, { near: Form; far: Form }>()
+  for (const node of root.children) {
+    const [, name, detail] = PIECE.exec(node.name) ?? []
+    if (!name) continue
+    const piece = pieces.get(name) ?? { near: EMPTY, far: EMPTY }
+    piece[detail as 'near' | 'far'] = formOf(node)
+    pieces.set(name, piece)
+  }
+  return { zones: (root.userData as { zones: readonly Zone[] }).zones, pieces }
+}
+
+/** Le pose sono scritte trenta volte al secondo. */
+const RATE = 30
+/** Quanto vale 127 nello spostamento di chi è robusto, in metri. */
+export const STOUT = 0.1
+
+export async function readPeople(file: ArrayBuffer): Promise<PeopleModel> {
+  const { scene, animations } = await new GLTFLoader().parseAsync(file, '')
+  const [root] = scene.children, skins: SkinnedMesh[] = []
+  root.traverse((node) => { if ('isSkinnedMesh' in node) skins.push(node as SkinnedMesh) })
+  const { bones, boneInverses } = skins[0].skeleton, names = bones.map(({ name }) => name)
+  const { zones, palms } = root.userData as { zones: readonly Zone[]; palms: readonly number[] }
+  const prop = bones[names.indexOf('prop')]
+  const rest: Point = [prop.position.x, prop.position.y, prop.position.z]
+  // prima di muovere le ossa: qui sono ancora nella posa in cui i pezzi sono modellati
+  const hip = new Matrix4().copy(boneInverses[names.indexOf('thigh_l')]).invert().elements[13]
+  const { clips, poses } = bake(root, bones, boneInverses, animations)
+  const pieces = new Map<string, { near: Wear; far: Wear }>()
+  for (const skin of skins) {
+    const [, name, detail] = PIECE.exec(skin.name) ?? []
+    if (!name) throw new Error(`pezzo di persona senza near o far: ${skin.name}`)
+    const wear = wearOf(skin, names, hip)
+    pieces.set(name, { near: wear, far: wear, ...pieces.get(name), [detail]: wear })
+  }
+  return { zones, pieces, bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest }
+}
+
+/** Calcola una volta per tutte dove porta ogni osso, posa per posa: poi le ossa le muove la scheda grafica. */
+function bake(root: Object3D, bones: readonly Object3D[], inverses: readonly Matrix4[], animations: readonly AnimationClip[]): { clips: Record<string, Clip>; poses: Float32Array } {
+  const mixer = new AnimationMixer(root), clips: Record<string, Clip> = {}, matrix = new Matrix4()
+  let line = 0
+  const each = animations.map((clip) => {
+    const count = Math.round(clip.duration * RATE)
+    clips[clip.name] = { first: line, last: line + count, seconds: clip.duration }
+    line += count + 1
+    return { clip, count }
+  })
+  const poses = new Float32Array(line * bones.length * 12)
+  let at = 0
+  for (const { clip, count } of each) {
+    mixer.stopAllAction()
+    const action = mixer.clipAction(clip)
+    action.setLoop(LoopOnce, 1)
+    action.clampWhenFinished = true
+    action.play()
+    for (let pose = 0; pose <= count; pose++) {
+      action.time = Math.min(pose / RATE, clip.duration)
+      mixer.update(0)
+      root.updateMatrixWorld(true)
+      bones.forEach((bone, i) => {
+        const { elements: e } = matrix.multiplyMatrices(bone.matrixWorld, inverses[i])
+        for (let row = 0; row < 3; row++) for (let column = 0; column < 4; column++) poses[at++] = e[column * 4 + row]
+      })
+    }
+  }
+  return { clips, poses }
+}
+
+/** Le ossa delle gambe, a sinistra e a destra: sono quelle che il piede fermo a terra si porta dietro. */
+const LEGS = [['thigh_l', 'shin_l', 'foot_l'], ['thigh_r', 'shin_r', 'foot_r']] as const
+
+/** `hip`: quanto è alta l'anca. Sotto, un punto segue il piede tanto di più quanto è in basso: niente all'anca, tutto alla suola. */
+function wearOf(skin: SkinnedMesh, names: readonly string[], hip: number): Wear {
+  const { geometry } = skin, joints = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight')
+  const stout = geometry.getAttribute('_stout') as Numbers | undefined, { count } = joints
+  const wear = { ...compact(geometry), bones: new Uint8Array(count * 4), stout: new Int8Array(count * 4) }
+  const legs = LEGS.map((side) => side.map((name) => names.indexOf(name)))
+  for (let i = 0; i < count; i++) {
+    // due ossa a vertice, le più forti
+    const pulls = [0, 1, 2, 3].map((k) => ({ bone: joints.getComponent(i, k), weight: weights.getComponent(i, k) })).sort((a, b) => b.weight - a.weight)
+    const [first, second] = pulls, all = first.weight + second.weight
+    wear.bones[i * 4] = first.bone
+    wear.bones[i * 4 + 1] = second.weight > 0 ? second.bone : first.bone
+    wear.bones[i * 4 + 2] = Math.round((first.weight / all) * 255)
+    // il quarto numero: 128 fermo, sotto la gamba sinistra, sopra la destra
+    const side = legs.findIndex((leg) => leg.includes(first.bone)), low = Math.max(0, Math.min(1, 1 - wear.at[i * 3 + 1] / hip))
+    wear.bones[i * 4 + 3] = 128 + (side < 0 ? 0 : Math.round(low * 127) * (side ? 1 : -1))
+    for (let k = 0; k < 3; k++) wear.stout[i * 4 + k] = stout ? Math.max(-127, Math.min(127, Math.round((stout.getComponent(i, k) / STOUT) * 127))) : 0
+  }
+  return wear
 }

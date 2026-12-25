@@ -44,9 +44,40 @@ export interface Model {
   readonly prices: readonly { readonly shelf: number; readonly x: number; readonly y: number; readonly z: number; readonly back: boolean }[]
   readonly doors: readonly Door[]
   readonly takes: readonly Stand[]
+  /** Solo le confezioni: un pezzo può stare sopra un altro. */
+  readonly stacks: boolean
 }
 
 export const EMPTY: Form = { opaque: null, glass: null }
 
+/** Un file con più pezzi, come `building.glb`: le zone sono uguali per tutti. */
+export interface Pack { readonly zones: readonly Zone[]; readonly pieces: ReadonlyMap<string, { readonly near: Form; readonly far: Form }> }
+
+/** Un pezzo che una persona ha addosso: una forma che segue le ossa. */
+export interface Wear extends Shape {
+  /** A ogni vertice: le due ossa che segue, quanto conta la prima (255: solo lei), e quanto il piede si porta dietro quel punto. */
+  readonly bones: Uint8Array
+  /** Di quanto si sposta in una persona molto robusta: 127 vuol dire 10 centimetri. */
+  readonly stout: Int8Array
+}
+export interface Clip { readonly first: number; readonly last: number; readonly seconds: number }
+/** Le persone (modelli.md, 8): i pezzi e i movimenti, già calcolati posa per posa. */
+export interface PeopleModel {
+  readonly zones: readonly Zone[]
+  readonly pieces: ReadonlyMap<string, { readonly near: Wear; readonly far: Wear }>
+  readonly bones: readonly string[]
+  /** Tutte le pose, una dopo l'altra: per ogni osso le tre righe di una matrice, dodici numeri. */
+  readonly poses: Float32Array
+  readonly clips: Readonly<Record<string, Clip>>
+  /** Il centro del palmo sinistro e del destro nella forma di partenza, e della base di ciò che si porta con due mani. */
+  readonly palms: readonly [left: Point, right: Point]
+  readonly prop: Point
+}
+export type Point = readonly [x: number, y: number, z: number]
+
 /** Da dove vengono i modelli: dal sito, oppure le scatole. `null`: quel modello non c'è. */
-export interface ModelSource { load(key: string): Promise<Model | null> }
+export interface ModelSource {
+  load(key: string): Promise<Model | null>
+  pack(key: string): Promise<Pack | null>
+  people(): Promise<PeopleModel | null>
+}

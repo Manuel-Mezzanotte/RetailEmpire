@@ -4,7 +4,7 @@ import type { Change } from '../shared/frame'
 import type { Edge } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
 import { Camera } from './camera'
-import { Furniture } from './furniture'
+import { Furniture, companyOf } from './furniture'
 import { cellAt, edgeNear, fromGround, landOf, onGrid } from './grid'
 import { Ground } from './ground'
 import { Light } from './light'
@@ -38,7 +38,7 @@ export class Drawing implements Painter {
     this.scene = scene
     this.quality = scene.settings.quality
     progress('download', 0)
-    await this.library.want([...scene.play.shop.furniture.values()].map(({ now }) => now.model), (count, of) => progress('download', Math.round((count / of) * 1000)))
+    await this.library.want([...scene.play.shop.furniture.values()].map(({ now }) => now.model), [], (count, of) => progress('download', Math.round((count / of) * 1000)))
     progress('prepare', 0)
     this.build(scene)
     // il primo fotogramma prepara gli shader e manda tutto alla scheda: chi gioca non deve vederlo a scatti
@@ -52,7 +52,7 @@ export class Drawing implements Painter {
     this.renderer.setLevel(level)
     const things: Things = {
       level, palette, wardrobe, light: new Light(level), ground: new Ground(level),
-      furniture: new Furniture(this.library, palette, wardrobe, () => shop),
+      furniture: new Furniture(this.library, palette, wardrobe, () => companyOf(shop)),
     }
     this.things = things
     this.renderer.scene.add(things.light.group, things.ground.mesh, things.furniture.group)

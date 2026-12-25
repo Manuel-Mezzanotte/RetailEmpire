@@ -12,7 +12,7 @@ import type { Level } from './quality'
 import { UNPAINTED } from './things'
 
 /** I colori di AS-16; l'erba è quella delle immagini di prova. */
-const COLORS = { grass: '#8fb573', asphalt: '#5b6467', pavement: '#cfcabf', street: '#4f585b', sales: '#cbd3d3', back: '#99a5a7', dock: '#8d999b' }
+export const GROUND_COLORS = { grass: '#8fb573', asphalt: '#5b6467', pavement: '#cfcabf', street: '#4f585b', sales: '#cbd3d3', back: '#99a5a7', dock: '#8d999b' }
 /** I disegni che lo shader sa fare. */
 const PATTERN = { plain: 0, tiles: 1, slabs: 2, rough: 3, grass: 4, place: 5, passage: 6 }
 type Pattern = keyof typeof PATTERN
@@ -24,7 +24,7 @@ const WIDE = COLUMNS + BEYOND * 2, DEEP = ROWS + STREET
 const WORLD = 500
 
 /** Un punto per casella: tre numeri di colore e uno di disegno. Calcolo puro. */
-export function groundCells(structure: StructureLook, floor: number): Uint8Array<ArrayBuffer> {
+export function groundCells(structure: StructureLook, floor: number, colors = GROUND_COLORS): Uint8Array<ArrayBuffer> {
   const cells = new Uint8Array(WIDE * DEEP * 4)
   const put = (col: number, row: number, color: string, pattern: Pattern): void => {
     const at = ((row - 1) * WIDE + col - 1 + BEYOND) * 4
@@ -33,13 +33,13 @@ export function groundCells(structure: StructureLook, floor: number): Uint8Array
   }
   const lands = landsOf(structure.lots), rooms = structure.rooms[floor] as Uint16Array | undefined, tints = structure.floorTints[floor] as Uint8Array | undefined
   for (let row = 1; row <= DEEP; row++) for (let col = 1 - BEYOND; col <= COLUMNS + BEYOND; col++) {
-    if (row > ROWS) { put(col, row, COLORS.street, 'rough'); continue }
-    if (row > ROWS - 2) { put(col, row, COLORS.pavement, 'slabs'); continue }
+    if (row > ROWS) { put(col, row, colors.street, 'rough'); continue }
+    if (row > ROWS - 2) { put(col, row, colors.pavement, 'slabs'); continue }
     const owned = lands.some((land) => inside(land, col - 0.5, row - 0.5))
     const number = col >= 1 && col <= COLUMNS ? (row - 1) * COLUMNS + col - 1 : -1, room = number < 0 ? 0 : rooms?.[number] ?? 0
-    if (!room) { put(col, row, owned ? COLORS.asphalt : COLORS.grass, owned ? 'rough' : 'grass'); continue }
+    if (!room) { put(col, row, owned ? colors.asphalt : colors.grass, owned ? 'rough' : 'grass'); continue }
     const use = structure.uses[room - 1] ?? 'sales', tint = tints?.[number] ?? UNPAINTED
-    put(col, row, tint === UNPAINTED ? COLORS[use] : TINTS[tint].color, use === 'sales' ? 'tiles' : 'slabs')
+    put(col, row, tint === UNPAINTED ? colors[use] : TINTS[tint].color, use === 'sales' ? 'tiles' : 'slabs')
   }
   const mark = ({ col, row, floor: on }: Cell, pattern: Pattern): void => {
     if (on === floor) cells[((row - 1) * WIDE + col - 1 + BEYOND) * 4 + 3] = PATTERN[pattern]
@@ -76,7 +76,7 @@ float fine = clouds(spot * 9.0), broad = clouds(spot * 0.35), one = dots(floor(s
 vec2 within = abs(fract(spot) - 0.5); float edge = max(within.x, within.y), soft = max(speed.x, speed.y);
 float box = smoothstep(0.4 - soft, 0.4 + soft, edge) - smoothstep(0.44 - soft, 0.44 + soft, edge);
 float stripe = fract((spot.x + spot.y) * 0.5), hatch = smoothstep(0.0, soft + 0.01, stripe - 0.44) * (1.0 - smoothstep(0.0, soft + 0.01, stripe - 0.56));
-vec3 paint = known ? paved : ${linear(COLORS.grass)};
+vec3 paint = known ? paved : ${linear(GROUND_COLORS.grass)};
 if (pattern == ${PATTERN.tiles}) paint *= (0.975 + 0.05 * one) * (1.0 - 0.22 * tileLine);
 else if (pattern == ${PATTERN.slabs} || pattern == ${PATTERN.place}) paint *= (0.96 + 0.08 * broad) * (1.0 - 0.18 * slabLine);
 else if (pattern == ${PATTERN.rough} || pattern == ${PATTERN.passage}) paint *= 0.9 + 0.12 * fine + 0.1 * broad;
@@ -116,8 +116,8 @@ export class Ground {
     this.mesh.receiveShadow = true
   }
 
-  show(structure: StructureLook, floor: number): void {
-    this.cells.image.data?.set(groundCells(structure, floor))
+  show(structure: StructureLook, floor: number, colors = GROUND_COLORS): void {
+    this.cells.image.data?.set(groundCells(structure, floor, colors))
     this.cells.needsUpdate = true
   }
   /** La griglia delle caselle: con il tasto G, o con una cosa in mano. */
