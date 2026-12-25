@@ -40,9 +40,8 @@ export const companyOf = ({ main, second }: { readonly main: Tint; readonly seco
 export function colorOf(zone: Zone, company: Company, look?: Pick<FurnitureLook, 'model' | 'paint'>): string {
   const painted = look?.paint?.[zone.name]
   if (painted) return TINTS[painted.color].color
-  if (zone.start === 'main') return company.main
-  if (zone.start === 'second') return company.second
-  return (look && company.zones?.(look.model, zone.name)) ?? zone.start
+  const start = (look && company.zones?.(look.model, zone.name)) ?? zone.start
+  return start === 'main' ? company.main : start === 'second' ? company.second : start
 }
 
 /** Un vertice dei quadri è già al suo posto: resta da nascondere l'arredo, o da muovere l'anta a cui appartiene. */

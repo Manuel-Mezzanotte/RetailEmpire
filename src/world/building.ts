@@ -33,21 +33,45 @@ export interface BuildingColors {
   readonly wall: string; readonly outside: string; readonly back: string; readonly band: string; readonly trim: string; readonly frame: string
 }
 /** AS-16, AS-17. */
-export const BUILDING_COLORS = { wall: '#f9e8c9', outside: '#f4f5f2', back: '#f4f5f2', frame: '#fbfaf6' }
+export const BUILDING_COLORS = { wall: '#fff5e0', outside: '#f4f5f2', back: '#f4f5f2', frame: '#fbfaf6' }
 /** Il bordo del taglio: scuro sopra un muro, azzurro dove sopra c'è un vetro. */
 const CUT = { wall: 'vec3(0.045, 0.075, 0.08)', glass: 'vec3(0.38, 0.66, 0.78)' }
 
-/** Dove sta un pezzo di muro, da che lato dell'edificio, e quali stanze ha dietro. */
-export interface WallSpot { readonly x: number; readonly z: number; readonly turn: number; readonly side: SideNumber; readonly room: number }
+/** Una faccia di un muro: la tinta e le due strisce che la attraversano. */
+export interface Face { readonly wall: string; readonly band: string; readonly trim: string }
+/** Dove sta un pezzo di muro, da che lato dell'edificio, e le sue due facce: prima quella a nord o a ovest. */
+export interface WallSpot { readonly x: number; readonly z: number; readonly turn: number; readonly side: SideNumber; readonly faces: readonly [Face, Face] }
 
-/** Calcolo puro: `roomAt` dice il numero della stanza di una casella, 0 fuori; lo scarico è all'aperto. */
-export function wallSpot(edge: Edge, width: number, indoorsAt: (col: number, row: number) => number): WallSpot {
+/** `faceOf` dà la faccia vista da una stanza; `roomAt` il numero della stanza di una casella, 0 all'aperto. */
+export function wallSpot(edge: Edge, width: number, roomAt: (col: number, row: number) => number, faceOf: (room: number, first: boolean) => Face): WallSpot {
   const { x1, z1, x2, z2 } = edgeLine(edge, width), north = edge.side === 'north'
-  const before = north ? indoorsAt(edge.col, edge.row - 1) : indoorsAt(edge.col - 1, edge.row), after = indoorsAt(edge.col, edge.row)
-  // fuori sta dalla parte senza stanza; fra due stanze il fronte guarda a nord o a ovest
+  const before = north ? roomAt(edge.col, edge.row - 1) : roomAt(edge.col - 1, edge.row), after = roomAt(edge.col, edge.row)
+  // il fronte guarda all'aperto; fra due stanze guarda a nord o a ovest
   const side: SideNumber = before && after ? INNER : north ? (after ? 0 : 2) : after ? 3 : 1
   const [outX, outZ] = side === INNER ? (north ? OUT[0] : OUT[3]) : OUT[side]
-  return { x: (x1 + x2) / 2, z: (z1 + z2) / 2, turn: Math.atan2(outX, outZ), side, room: after || before }
+  return { x: (x1 + x2) / 2, z: (z1 + z2) / 2, turn: Math.atan2(outX, outZ), side, faces: [faceOf(before, true), faceOf(after, false)] }
+}
+
+/** Un muro che arriva a un incrocio della griglia: da che parte se ne va, contando come i lati, e le sue facce. */
+export interface Arrival { readonly way: 0 | 1 | 2 | 3; readonly side: SideNumber; readonly faces: readonly [Face, Face] }
+/** Un pilastrino: `along` è la faccia dei fianchi a nord e a sud, `across` di quelli a est e a ovest. */
+export interface Post { readonly side: SideNumber; readonly along: Face; readonly across: Face }
+
+/**
+ * I pilastrini di un incrocio. Un muro che tira dritto non ne ha bisogno; dove gira, finisce o passa fra due lati che si alzano in momenti
+ * diversi resta uno spigolo aperto. Ce n'è uno per lato: così quello alto non perde il suo quando l'altro si abbassa.
+ */
+export function postsAt(arrivals: readonly Arrival[]): Post[] {
+  const straight = arrivals.filter(({ way, side }) => arrivals.some((other) => other.side === side && other.way === (way + 2) % 4))
+  const alongs = arrivals.filter(({ way }) => way % 2 === 1), acrosses = arrivals.filter(({ way }) => way % 2 === 0)
+  const corner = alongs.length === 1 && acrosses.length === 1
+  // in un angolo si vedono le due facce di fuori, quelle opposte all'altro muro; altrove quella dalla parte delle stanze
+  const seen = ({ side, faces }: Arrival, away: Arrival | undefined): Face => faces[corner && away ? (away.way === 1 || away.way === 2 ? 0 : 1) : side === 0 || side === 3 ? 1 : 0]
+  const along = alongs[0] as Arrival | undefined, across = acrosses[0] as Arrival | undefined
+  return [...new Set(arrivals.filter((arrival) => !straight.includes(arrival)).map(({ side }) => side))].flatMap((side) => {
+    const first = along ? seen(along, across) : across && seen(across, undefined), second = across ? seen(across, along) : first
+    return first && second ? [{ side, along: first, across: second }] : []
+  })
 }
 
 /** Quanto deve essere alto ogni lato, visto da dove sta la telecamera: 0 a sud, un quarto di giro a est. */
@@ -86,46 +110,51 @@ export class Building {
   /** Rifà tutti i muri di un piano: con mille pezzi meno di un millesimo di secondo. */
   show(structure: StructureLook, floor: number): void {
     this.clear()
-    const rooms = structure.rooms[floor] as Uint16Array | undefined
-    const indoorsAt = (col: number, row: number): number => {
+    const rooms = structure.rooms[floor] as Uint16Array | undefined, colors = this.colors()
+    /** Lo scarico è all'aperto. */
+    const roomAt = (col: number, row: number): number => {
       const room = col < 1 || col > COLUMNS || row < 1 || row > ROWS ? 0 : rooms?.[(row - 1) * COLUMNS + col - 1] ?? 0
       return room && structure.uses[room - 1] !== 'dock' ? room : 0
     }
-    const painted = new Map(structure.wallTints.map(({ edge, tints }) => [edgeKey(edge), tints])), colors = this.colors(), rowOf = new Map<string, number>()
-    const row = (inside: string, outside: string, band: string, trim: string): number => {
-      const key = [inside, outside, band, trim].join(), before = rowOf.get(key)
+    const painted = new Map(structure.wallTints.map(({ edge, tints }) => [edgeKey(edge), tints]))
+    /** AS-16, AS-17: la sala e l'esterno hanno la fascia e il filo del negozio, le stanze di servizio no. */
+    const faceOf = (edge: Edge) => (room: number, first: boolean): Face => {
+      const tint = painted.get(edgeKey(edge))?.[first ? 0 : 1] ?? null, shop = !room || structure.uses[room - 1] === 'sales'
+      const wall = tint === null ? (room ? (shop ? colors.wall : colors.back) : colors.outside) : TINTS[tint].color
+      return { wall, band: shop ? colors.band : wall, trim: shop ? colors.trim : wall }
+    }
+    const rowOf = new Map<string, number>()
+    /** Le zone della faccia davanti si chiamano `out_…`, quelle della faccia dietro `in_…`. */
+    const row = (out: Face, inside: Face): number => {
+      const key = [out, inside].map(({ wall, band, trim }) => `${wall} ${band} ${trim}`).join(), before = rowOf.get(key)
       if (before !== undefined) return before
-      const by: Readonly<Record<string, string>> = { wall: inside, outside, band, trim, frame: colors.frame }
-      const made = this.palette.add(this.pack.zones, ({ start }: Zone) => by[start] ?? start)
+      const made = this.palette.add(this.pack.zones, ({ name, start }: Zone) => {
+        const { wall, band, trim } = name.startsWith('in_') ? inside : out
+        return start === 'wall' || start === 'outside' ? wall : start === 'band' ? band : start === 'trim' ? trim : start === 'frame' ? colors.frame : start
+      })
       this.rows.push(made)
       rowOf.set(key, made)
       return made
     }
     const list: Record<keyof Form, Placed[]> = { opaque: [], glass: [] }
-    const put = (name: string, x: number, z: number, turn: number, colorRow: number, side: number): void => {
+    const put = (name: string, x: number, z: number, turn: number, colorRow: number, side: SideNumber): void => {
       const piece = this.pack.pieces.get(name)
       if (piece) for (const kind of ['opaque', 'glass'] as const) { const shape = piece.near[kind]; if (shape) list[kind].push({ shape, x, y: 0, z, turn, colors: colorRow, thing: side }) }
     }
-    /** Chi arriva a ogni incrocio della griglia: dove due muri fanno angolo resta un vuoto da riempire. */
-    const corners = new Map<string, { x: number; z: number; across: boolean; along: boolean; row: number; side: number }>()
+    const crossings = new Map<string, { x: number; z: number; arrivals: Arrival[] }>()
     for (const { edge, piece } of structure.edges) {
       if (edge.floor !== floor) continue
-      const { width } = getStructure(piece), wide = width ?? 1, spot = wallSpot(edge, wide, indoorsAt), sales = structure.uses[spot.room - 1] === 'sales'
-      const [first, second] = painted.get(edgeKey(edge)) ?? [null, null], front = spot.side === 0 || spot.side === 3 || spot.side === INNER
-      const [out, inside] = front ? [first, second] : [second, first]
-      // le stanze di servizio sono bianche e senza fascia
-      const wall = inside === null ? (sales ? colors.wall : colors.back) : TINTS[inside].color, face = out === null ? (spot.side === INNER ? wall : colors.outside) : TINTS[out].color
-      const colorRow = row(wall, face, sales ? colors.band : wall, sales ? colors.trim : wall)
-      put(piece.replace('structure-', ''), spot.x, spot.z, spot.turn, colorRow, spot.side)
+      const wide = getStructure(piece).width ?? 1, { x, z, turn, side, faces } = wallSpot(edge, wide, roomAt, faceOf(edge)), [first, second] = faces
+      const firstOut = side === 0 || side === 3 || side === INNER
+      put(piece.replace('structure-', ''), x, z, turn, firstOut ? row(first, second) : row(second, first), side)
       const { x1, z1, x2, z2 } = edgeLine(edge, wide), along = edge.side === 'north'
-      for (const [x, z] of [[x1, z1], [x2, z2]]) {
-        const key = `${x} ${z}`, corner = corners.get(key) ?? { x, z, across: false, along: false, row: colorRow, side: spot.side }
-        corner[along ? 'along' : 'across'] = true
-        // all'angolo fra un lato alto e uno basso resta il più basso
-        corners.set(key, corner)
+      for (const [cornerX, cornerZ, way] of [[x1, z1, along ? 1 : 2], [x2, z2, along ? 3 : 0]] as const) {
+        const key = `${cornerX} ${cornerZ}`, crossing = crossings.get(key) ?? { x: cornerX, z: cornerZ, arrivals: [] }
+        crossing.arrivals.push({ way, side, faces })
+        crossings.set(key, crossing)
       }
     }
-    for (const { x, z, across, along, row: colorRow, side } of corners.values()) if (across && along) put('wall-corner', x, z, 0, colorRow, side)
+    for (const { x, z, arrivals } of crossings.values()) for (const { side, along, across } of postsAt(arrivals)) put('wall-corner', x, z, 0, row(along, across), side)
     for (const kind of ['opaque', 'glass'] as const) {
       const merged = merge(list[kind])
       if (!merged) continue
