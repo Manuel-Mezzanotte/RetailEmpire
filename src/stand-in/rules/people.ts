@@ -33,7 +33,7 @@ function* shopping(shop: FakeShop, who: Slot, list: (typeof LISTS)[number], pace
       yield shop.show(who, ACTION.miss, minutes(1), at.spot.look, what)
       continue
     }
-    yield shop.show(who, ACTION.take, minutes((at.swing ? 1.5 : 1) + (units - 1) * 0.25), at.spot.look, what)   // CL-61
+    yield shop.show(who, ACTION.take, minutes((at.swing ? 3 : 1.5) + (units - 1) * 0.25), at.spot.look, what)   // CL-61
     const got = shop.moveUnits(at, -units, who)
     goods.push(...Array.from({ length: got }, () => product))
     if (got) shop.hold(who, { what: 'units', products: goods.slice(0, 12), fill: 1 })
@@ -110,7 +110,7 @@ function* stock(shop: FakeShop, called: () => boolean): Script {
   }
   if (!(yield* shop.walk(OWNER, at.spot.stand, WALK_CELL, called))) return
   const units = Math.min(me.goods.length, at.holds - shop.piece(at.slot).look.shelves[at.shelf - 1].units)
-  const lasts = minutes(Math.ceil((units * getProduct(product).size) / 500) + (at.swing ? 0.5 : 0))              // ME-63
+  const lasts = minutes(Math.ceil((units * getProduct(product).size) / 500) + 0.5 + (at.swing ? 1.5 : 0))        // ME-63
   yield shop.show(OWNER, ACTION.stock, lasts, at.spot.look, { furniture: at.slot, shelf: at.shelf, units })
   shop.moveUnits(at, units, OWNER)
   me.goods = me.goods.slice(units)

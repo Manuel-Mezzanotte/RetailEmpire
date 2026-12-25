@@ -1,8 +1,10 @@
 // La copia del negozio che tiene la vista: nasce dallo stato completo e segue i cambiamenti (docs/tecnica/formati.md, 4 e 5).
 // Calcolo puro. Ciò che arriva non si modifica mai: qui dentro si cambia solo la nostra copia.
-import type { CatalogId, Cents, Slot, Tint } from '../shared/basics'
+import type { CatalogId, Cell, Cents, Slot, Tint } from '../shared/basics'
+import { cellNumber } from '../shared/basics'
 import type { Change, DockCrate, FurnitureLook, Holding, PersonLook, StructureLook } from '../shared/frame'
 import type { Snapshot } from '../shared/snapshot'
+import { onGrid } from './grid'
 
 export type Icon = Snapshot['furniture'][number]['icon']
 export type Face = Snapshot['people'][number]['face']
@@ -123,6 +125,8 @@ export class ShopCopy {
     }
   }
 
+  /** La stanza di una casella: 0 fuori. */
+  roomAt(cell: Cell): number { return onGrid(cell) ? this.structure.rooms[cell.floor]?.[cellNumber({ ...cell, floor: 0 })] ?? 0 : 0 }
   /** L'arredo con questo id. Alla pagina si parla con gli id, mai con i posti dei messaggi, che si riusano. */
   furnitureById(id: number): ShownFurniture | null {
     for (const shown of this.furniture.values()) if (shown.now.id === id) return shown

@@ -10,7 +10,7 @@ import { applyToPlan, checkPlacement, checkWall, planFrom, wallWork, type PlanCo
 import { cellCenter, cellFrom, cellNumber, lot, type CatalogId, type Edge, type Named } from '../../src/shared/basics'
 import type { Reason } from '../../src/shared/reasons'
 import { BusyShop } from './busy'
-import { E, N, S, put, shopWith, type Piece } from './placing'
+import { E, N, S, W, put, shopWith, type Piece } from './placing'
 import { inLot, newShop } from './shop'
 
 type WallPlace = readonly [col: number, row: number, side: 'north' | 'west']
@@ -165,7 +165,11 @@ test('una porta davanti o dietro a un arredo è ostruita, una finestra no (CO-48
   for (const col of [4, 5]) assert.deepEqual(why(plan, DOOR, [col, 12, 'north']), { code: 'place.doorBlocked' }, `colonna ${col}`)
   assert.equal(why(plan, DOOR, [6, 12, 'north']), null)
   for (const piece of [GLASS, SMALL]) assert.equal(why(plan, piece, [5, 12, 'north']), null, piece)
-  // fuori: un posto auto contro il muro
+  // anche se è ancora una sagoma (CO-49)
+  const ghosts = newShop()
+  put(ghosts, ['wall-shelf-small', 5, 11, N], 'ghost')
+  assert.deepEqual(why(planOf(ghosts), DOOR, [5, 12, 'north']), { code: 'place.doorBlocked' })
+  // e fuori: un paletto contro il muro
   assert.deepEqual(why(planOf(shopWith(['bollard', 5, 12, S])), DOOR, [5, 12, 'north']), { code: 'place.doorBlocked' })
 })
 
@@ -179,6 +183,31 @@ test('tolto il portone, la merce non arriva più al retro; e se lì dentro serve
   // un ingresso dove dalla strada non si arriva
   const walled = planOf(shopWith(['bollard', 1, 4, S], ['bollard', 1, 7, S]))
   assert.deepEqual(why(walled, DOOR, [2, 5, 'west']), { code: 'place.closesWay', to: 'entrance', others: 0 })
+})
+
+test('con due ingressi, da ognuno si deve arrivare a tutto, e senza uscire dall’edificio (CO-51)', () => {
+  // la sala divisa in due da dieci scaffali: a ovest si entra dalla colonna 3, a est dall'ingresso di sempre
+  for (const facing of [E, W] as const) {
+    const state = shopWith(...Array.from({ length: 10 }, (_, i): Piece => ['wall-shelf-small', 7, 2 + i, facing]))
+    const first = state.furniture.find(({ model }) => model === 'wall-shelf-small')
+    // chi entra dall'altra parte non arriva ai ripiani, anche se da fuori potrebbe fare il giro
+    assert.deepEqual(why(planOf(state), DOOR, [3, 12, 'north']), { code: 'place.closesWay', to: { id: first?.id, model: 'wall-shelf-small', number: 1 }, others: 9 }, `verso ${facing}`)
+  }
+})
+
+test('la merce va dallo scarico al retro senza uscire: una porta sul piazzale non basta (CO-51)', () => {
+  const plan = after(start(), DOOR, [18, 2, 'north'])
+  assert.equal(plan.doors.filter(({ entrance }) => entrance).length, 1, 'un retro non ha ingressi')
+  assert.deepEqual(why(plan, WALL, PORTONE), { code: 'place.closesWay', to: 'dock', others: 0 })
+})
+
+test('se si chiudono più vie insieme si legge prima l’arredo, poi l’ingresso, poi lo scarico', () => {
+  // un ingresso spostato dove fuori è chiuso, e dentro ci sono due caselle sole
+  const pocket: Piece[] = [['bollard', 1, 4, S], ['bollard', 1, 7, S], ['wall-shelf-small', 3, 5, E], ['wall-shelf-small', 3, 6, E], ['wall-shelf-small', 2, 4, N], ['wall-shelf-small', 2, 7, S]]
+  const state = shopWith(...pocket), first = state.furniture.find(({ model }) => model === 'wall-shelf-small')
+  assert.deepEqual(why(planOf(state), DOOR, [2, 5, 'west'], 0, ENTRANCE), { code: 'place.closesWay', to: { id: first?.id, model: 'wall-shelf-small', number: 1 }, others: 3 })
+  const closed = planOf(shopWith(['bollard', 10, 12, S], ['bollard', 13, 12, S], ['bollard', 11, 13, S], ['bollard', 12, 13, S]))
+  assert.deepEqual(why(closed, WALL, PORTONE), { code: 'place.closesWay', to: 'entrance', others: 0 })
 })
 
 test('i soldi: la metà del pezzo vecchio entra per prima, e basta avere la differenza (CO-128, SO-14)', () => {
@@ -216,6 +245,7 @@ test('spostare un pezzo è gratis e lo porta com’è: si richiude il muro dov�
   const moved = after(plan, GLASS, [2, 12, 'north'], [5, 12, 'north'])
   assert.deepEqual([2, 3, 4, 5].map((col) => pieceAt(moved, [col, 12, 'north'])), [GLASS, WALL, WALL, WALL])
   assert.equal(moved.pieces.get(edgeNumber(edge([2, 12, 'north'])))?.back, 3_000, 'a toglierla rende ancora la metà di 60 €')
+  assert.equal(work(plan, DOOR, [2, 5, 'west'], ENTRANCE).edges.at(-1)?.back, 0, 'e l’ingresso di partenza, pagato niente, rende ancora niente')
   // si prende da uno qualunque dei suoi bordi
   assert.equal(why(plan, LARGE, [7, 12, 'north'], 0, [3, 12, 'north']), null)
   // un muro pieno non si sposta, e ciò che non c'è più nemmeno
@@ -262,13 +292,20 @@ test('la copia segue anche una vendita, uno spostamento e un lavoro sui muri; di
   assert.deepEqual([spot(5, 5), spot(6, 5)], [true, false])
   applyToPlan(copy, { is: 'furniture', at, slot: second.slot, now: { ...second.now, place: { ...lot(8, 8), facing: S } } })
   assert.deepEqual([spot(6, 5), spot(8, 8)], [true, false])
-  // un altro prende il posto lasciato libero dal primo
-  applyToPlan(copy, { is: 'furniture', at, slot: first.slot, now: { ...first.now, id: 900, state: 'ghost' } })
+  // un altro prende il posto lasciato libero dal primo: una sagoma, poi un pacco, e da lì in poi non ci si cammina
+  const third = { ...first.now, id: 900, state: 'ghost' } as const
+  applyToPlan(copy, { is: 'furniture', at, slot: first.slot, now: third })
   assert.deepEqual([spot(5, 5), copy.furniture.at(-1)?.id], [true, 900])
+  applyToPlan(copy, { is: 'furniture', at, slot: first.slot, now: { ...third, state: 'parcel' } })
+  assert.deepEqual([spot(5, 5), copy.furniture.filter(({ id }) => id === 900).length], [false, 1])
   assert.deepEqual(checkPlacement(copy, { model: 'wall-shelf-small' }, { ...lot(5, 5), facing: S }, RICH), { code: 'place.taken', by: { id: 900, model: 'wall-shelf-small', number: 1 } })
+  // uno solo girato, e l'elenco resta in ordine di acquisto
+  applyToPlan(copy, { is: 'furniture', at, slot: second.slot, now: { ...second.now, place: { ...lot(8, 8), facing: E } } })
+  assert.equal(copy.furniture.find(({ id }) => id === second.now.id)?.place.facing, E)
+  assert.deepEqual(copy.furniture.map(({ id }) => id), copy.furniture.map(({ id }) => id).sort((a, b) => a - b))
   const before = copy.stand
   for (const change of [
-    { is: 'balance', at, now: 5 }, { is: 'furniture', at, slot: second.slot, now: { ...second.now, place: { ...lot(8, 8), facing: S }, built: 300 } }, { is: 'shop', at, state: 'open' },
+    { is: 'balance', at, now: 5 }, { is: 'furniture', at, slot: second.slot, now: { ...second.now, place: { ...lot(8, 8), facing: E }, built: 300 } }, { is: 'shop', at, state: 'open' },
   ] as const) applyToPlan(copy, change)
   assert.equal(copy.stand, before, 'le tabelle non si rifanno per niente')
   const edges = work(copy, DOOR, [3, 12, 'north']).edges

@@ -197,14 +197,14 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-62 · 💡 Un carrello che non usa nessuno.** Proprietario e magazziniere lo prendono quando hanno più di un collo da portare in sala, e poi lo riportano. Se intanto serve allo scaffalista che comincia il turno, finiscono il giro e lui aspetta. `fase 3 · guida 93`
 
-**ME-63 · 💡 Quanto dura.** Si sommano i gesti della tabella, senza arrotondare il totale. Valgono per chi lavora al ritmo del 100%, come il proprietario; per gli altri cambiano tutti con il ritmo (cap. 6), tranne il cammino. Quali arredi hanno ante che girano lo dice il catalogo; gli ingombranti hanno i loro tempi (ME-96). *Perché: senza il mezzo minuto dell'anta il gesto sarebbe uno scatto.* `fase 1 · guida 41, 53 e 105`
+**ME-63 · 💡 Quanto dura.** Si sommano i gesti della tabella, senza arrotondare il totale. Valgono per chi lavora al ritmo del 100%, come il proprietario; per gli altri cambiano tutti con il ritmo (cap. 6), tranne il cammino. Quali arredi hanno ante che girano lo dice il catalogo; gli ingombranti hanno i loro tempi (ME-96). *Perché quei minuti in più: con meno tempo la mano andrebbe a scatti, e Manuel vuole gesti naturali (decisione 65).* `fase 1 · guida 41, 53 e 105`
 
 | Gesto | Tempo | Tempo vero |
 |---|---|---|
 | Camminare, anche con la merce | 2,5 caselle al minuto (PA-37) | 2,5 caselle al secondo |
 | Prendere, in ogni punto in cui ci si ferma | 1 minuto a collo o parte di collo | 1 secondo |
-| Sistemare su un ripiano in sala | 1 minuto ogni 5 di ingombro, per eccesso, ripiano per ripiano | 1 secondo |
-| Ogni ripiano dietro un'anta che gira, come in un frigorifero a porte, sia per sistemare sia per riportare indietro | Mezzo minuto in più | Mezzo secondo |
+| Sistemare su un ripiano in sala | Mezzo minuto, più 1 minuto ogni 5 di ingombro, per eccesso, ripiano per ripiano | Da 1 secondo e mezzo in su |
+| Ogni ripiano dietro un'anta che gira, come in un frigorifero a porte, sia per sistemare sia per riportare indietro | 1 minuto e mezzo in più | 1 secondo e mezzo in più |
 | Posare in magazzino o allo scarico | 1 minuto a collo o parte di collo | 1 secondo |
 
 **ME-64 · 💡 Intanto si vende.** Mentre una persona sistema un ripiano, i clienti possono prendere i pezzi che ci sono già. `fase 1 · guida 105`
@@ -358,11 +358,11 @@ La squadra parte quando gli esposti sono 7 (SQ-107): i 20 del collo ci stanno tu
 
 | Che cosa si porta | Conto | Minuti (e secondi veri) |
 |---|---|---|
-| 24 penne su un ripiano | Prendere 1 + andare 8 + sistemare 5 + tornare 8 | 22 |
-| 24 latte su tre ripiani dietro la stessa anta di un frigo 017 | 1 + 8 + 2,5 + 2,5 + 2,5 + 8 | 24,5 |
-| Lo stesso latte, ma un ripiano è dietro l'altra anta, una casella più in là (PA-124) | 1 + 8 + 2,5 + 2,5 + 0,4 + 2,5 + 8,4 | 25,3 |
-| Un collo di penne, uno di spaghetti, uno di riso, uno di farina, a mano | 22 + 21 + 19 + 20 | 82 |
-| Gli stessi quattro colli con un carrello, su quattro ripiani che si usano dalla stessa casella | 4 + 8 + 5 + 4 + 2 + 3 + 8 | 34 |
+| 24 penne su un ripiano | Prendere 1 + andare 8 + sistemare 5,5 + tornare 8 | 22,5 |
+| 24 latte su tre ripiani dietro la stessa anta di un frigo 017 | 1 + 8 + 4 + 4 + 4 + 8 | 29 |
+| Lo stesso latte, ma un ripiano è dietro l'altra anta, una casella più in là (PA-124) | 1 + 8 + 4 + 4 + 0,4 + 4 + 8,4 | 29,8 |
+| Un collo di penne, uno di spaghetti, uno di riso, uno di farina, a mano | 22,5 + 21,5 + 19,5 + 20,5 | 84 |
+| Gli stessi quattro colli con un carrello, su quattro ripiani che si usano dalla stessa casella | 4 + 8 + 5,5 + 4,5 + 2,5 + 3,5 + 8 | 36 |
 
 **ME-E14 · Una lavatrice (guida 40).** Se ne sono comprate tre: una è sul ripiano, due sono in magazzino.
 
@@ -376,7 +376,7 @@ La squadra parte quando gli esposti sono 7 (SQ-107): i 20 del collo ci stanno tu
 
 La somma è sempre 3. Se dal magazzino al ripiano ci sono 20 caselle, dopo 14 minuti (14 secondi veri) la seconda lavatrice è esposta: 5 per prenderla, 8 di cammino, 1 per posarla.
 
-**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2) e un collo di penne. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30; prende le penne dalla casella (16, 10) e alle 09:49 sono esposte. Con «Servi», alle 09:54 è dietro la cassa, in (8, 9), e si può aprire: sono passati 2 minuti e 54 secondi veri.
+**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2) e un collo di penne. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30; prende le penne dalla casella (16, 10) e alle 09:52 sono esposte. Con «Servi», alle 09:57 è dietro la cassa, in (8, 9), e si può aprire: sono passati 2 minuti e 57 secondi veri.
 
 ---
 

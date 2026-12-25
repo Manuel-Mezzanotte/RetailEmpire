@@ -349,7 +349,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 |---|---|
 | Camminare | 2,5 caselle al minuto, per il passo del profilo |
 | Entrare e prendere cestino o carrello | 1; chi compra a mano non si ferma |
-| Prendere il primo pezzo di un prodotto, anche ingombrante | 1; dietro un'anta che gira, come in un frigorifero a porte, 1,5 |
+| Prendere il primo pezzo di un prodotto, anche ingombrante | 1,5; dietro un'anta che gira, come in un frigorifero a porte, 3 |
 | Ogni altro pezzo uguale | 0,25 |
 | Scoprire che un prodotto manca, o che costa troppo (CL-59) | 1 |
 | Parcheggiare; caricare l'auto; ripartire | 2 per ognuna |
@@ -775,17 +775,17 @@ Una famiglia in auto vede 6 punti di Accesso e conta due volte la Scelta: 76 −
 
 | Negozio | Articoli e pezzi | Cammino | Visita | Alla cassa | Clienti all'ora da una cassa compatta |
 |---|---|---|---|---|---|
-| Negozietto | 2,4 e 4,0 | 31 caselle | 20 minuti (da 12 a 30) | 2,0 minuti | 30 |
-| Minimarket | 3,8 e 8,0 | 44 | 29 (da 15 a 48) | 3,0 | 20 |
-| Supermercato | 6,0 e 10,9 | 88 | 51 (da 27 a 86) | 3,7 | 16 |
-| Ipermercato su due piani | 7,6 e 14,3 | 128 | 75 (da 36 a 119) | 4,6 | 13 |
+| Negozietto | 2,4 e 4,0 | 31 caselle | 21 minuti (da 12 a 33) | 2,0 minuti | 30 |
+| Minimarket | 3,8 e 8,0 | 44 | 31 (da 17 a 53) | 3,0 | 20 |
+| Supermercato | 6,0 e 10,9 | 88 | 55 (da 28 a 94) | 3,7 | 16 |
+| Ipermercato su due piani | 7,6 e 14,3 | 128 | 80 (da 38 a 128) | 4,6 | 13 |
 
-**CL-E14 · Un sabato al supermercato (guida 45).** Persone in sala a ogni ora. La seconda riga è la media di 20 sabati simulati con attrattiva 66, cinque casse e 60 posti auto: lo scarto medio è fra 3 e 4 persone.
+**CL-E14 · Un sabato al supermercato (guida 45).** Persone in sala a ogni ora. La seconda riga è la media di 20 sabati simulati con attrattiva 66, cinque casse e 60 posti auto: lo scarto medio è di 4 persone.
 
 | Ore | 08 | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Guida | 6 | 11 | 19 | 24 | 17 | 12 | 16 | 23 | 32 | 41 | 48 | 30 | 13 |
-| Modello | 0 | 16 | 19 | 21 | 20 | 14 | 14 | 25 | 31 | 47 | 50 | 28 | 22 |
+| Modello | 0 | 17 | 20 | 22 | 21 | 16 | 15 | 26 | 33 | 50 | 53 | 30 | 24 |
 
 **CL-E15 · Dieci posti, undici auto (guida 47).** Sabato alle 17:50 i 10 posti sono occupati e un'auto aspetta. Chi viene a piedi continua a entrare. La famiglia dell'auto arancione paga, carica la spesa e parte: solo allora l'undicesima parcheggia. Se dentro ci sono tre persone, in sala se ne vedono tre in più, i posti occupati restano 10 e lo scontrino sarà uno.
 
@@ -823,7 +823,7 @@ Una famiglia in auto vede 6 punti di Accesso e conta due volte la Scelta: 76 −
 | 22 | – | «Due moduli bassi lasciano visibile il banco del pane dalla porta» è un consiglio per chi arreda: vedere o no un reparto non cambia che cosa compra un cliente |
 | 37 | CL-02, CL-06, CL-24, CL-39–CL-41, CL-43, CL-46, CL-48, CL-49, CL-52–CL-55, CL-59, CL-87, CL-94, CL-96–CL-99, CL-124, CL-131, CL-147, CL-E2 | Nella guida la lista dipende dal budget. Qui è il contrario: il budget basta sempre per la lista ai prezzi consigliati |
 | 38 | CL-04–CL-11, CL-21, CL-36, CL-42–CL-44, CL-57, CL-58, CL-61, CL-94, CL-95, CL-112, CL-114, CL-116, CL-144, CL-156, CL-157 | L'aspetto dei clienti: cap. 9 |
-| 39 | CL-06, CL-47–CL-54, CL-56–CL-58, CL-95, CL-149, CL-E3 | «Cambiare marca o formato» è diventato «un prodotto simile» (decisione 18) |
+| 39 | CL-06, CL-47–CL-54, CL-56–CL-58, CL-95, CL-149, CL-E3 | «Cambiare marca o formato» è diventato «un prodotto simile»: di ogni prodotto ce n'è uno solo (decisione 63) |
 | 40 | CL-65–CL-71, CL-98, CL-102, CL-E4 | Le capienze di portacestini e carrelli: catalogo. Nella guida chi vuole un extra troppo grande può anche cercare un cestino o un carrello: qui ci rinuncia (CL-69) |
 | 41 | CL-92, CL-93, CL-96, CL-101–CL-104, CL-E5 | Nella guida i pezzi tornano sugli scaffali d'origine: qui vanno su tutti i ripiani del loro prodotto che hanno posto (CL-104) |
 | 42 | CL-78–CL-83, CL-91, CL-95, CL-98, CL-138, CL-141, CL-152, CL-153, CL-E6 | Vie che non si possono chiudere: CO-51. Per provare una corsia più larga si salva e, se va male, si torna indietro: PA-E11 |

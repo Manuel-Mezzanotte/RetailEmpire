@@ -203,6 +203,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
 | M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
+| M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -217,6 +218,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M21:* contro una vetrata, o contro la facciata abbassata, di un arredo si vede il dietro (CO-127). Ai frigoriferi di prova mancava la schiena, e da fuori si guardava dentro. ✅ Il controllo li trova da solo, e due triangoli bastano a chiuderli. ✅
 
 *Perché M22:* a una certa distanza la scheda grafica non sa quale delle due facce mettere davanti, e si vedono righe sottili che tremano. ✅ Le ha viste Manuel sul fianco dello scaffale, dove i montanti toccavano la fascia. Il controllo ne ha trovate anche nel frigo, nei muri e in una confezione.
+
+*Perché M24:* una faccia è piatta e la testa è tonda. Con le facce grandi della forma da lontano la pelle usciva di 8 mm, e si vedeva una macchia dietro la testa. ✅ Il programma alza da solo i capelli finché ogni faccia sta sopra la pelle: vale anche per i tagli che verranno. ✅
 
 *Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
 
@@ -331,10 +334,18 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 1. la **zona di colore** (0-15);
 2. la **parte mobile** a cui appartiene (0 = ferma, 1-4 = il suo perno);
 3. l'**ombra cotta** (0 = chiuso, 1 = aperto);
-4. uno di riserva. Nei capelli dice quanto si schiacciano sotto un cappello. In un pezzo di muro dice che cosa succede quando il muro si abbassa ([negozio-3d.md](negozio-3d.md), 5.1):
-   - **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
-   - **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
-   - **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
+4. uno **di riserva**, che cambia significato secondo il pezzo. Dove non serve è 0. Chi lo legge guarda prima che pezzo è:
+   - **nei capelli** dice quanto si schiacciano sotto un cappello: 0 niente, 1 del tutto;
+   - **in ciò che segue una mano** (l'osso è `hand_l` o `hand_r`) 1 vuol dire «pende»: il gioco lo sposta con il palmo e non lo gira, così la busta resta dritta ([negozio-3d.md](negozio-3d.md), 4.4);
+   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto.
+
+   *Perché scriverlo:* il gioco aveva preso per «pende» anche i capelli. Quando la testa si girava, la loro cima restava ferma e spuntava la pelle. ✅
+
+In un pezzo di muro, il quarto numero ([negozio-3d.md](negozio-3d.md), 5.1):
+
+- **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
+- **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
+- **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
 
 Le coordinate per l'etichetta ci sono solo dove c'è un'etichetta.
 
@@ -612,7 +623,7 @@ Le righe senza ✅ sono proposte 💡 da costruire nella fase indicata. In tutto
 
 Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istante B». **La durata la decidono loro; il movimento si adatta.** Lo fa il gioco ([negozio-3d.md](negozio-3d.md), 7.5), con ciò che ogni movimento dichiara:
 
-- **La durata naturale**, quella della tabella. Il gioco va fra 0,8 e 1,5 volte quella velocità. Più piano sembra al rallentatore, più forte uno scatto. 💡
+- **La durata naturale**, quella della tabella. Il gioco va fra 0,8 e 1,15 volte quella velocità. Più piano sembra al rallentatore, più forte uno scatto. 💡
 - **Quante volte si fa.** «Di continuo»: va al suo passo finché dura il lavoro. «Più volte»: tanti gesti quanti ce ne stanno. «Una»: un gesto solo e, se avanza tempo, la persona prima aspetta ferma. ✅ Senza questa differenza, con un cassiere lento il cliente pagherebbe quattro volte. Vale anche per un collo e per la scatola di un ingombrante: si alzano una volta sola.
 - **Dove può fermarsi.** Quando il tempo è poco un gesto perde la coda: `take_…` e `lift_…` a 0,80, `door_…` a 0,74, `pay` a 0,50, subito dopo il contatto. Da lì la persona passa al movimento seguente. 💡
 - **La parte che si ripete.** Solo per `door_…`: con più pezzi si ripete il tratto fra 0,24 e 0,78, mentre l'anta resta aperta. In quei due istanti la posa deve essere quasi la stessa: 3 cm di scarto al massimo. ✅
@@ -623,9 +634,9 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 
 | Che cosa succede (regola) | Secondi | Movimento | Come ci sta |
 |---|---|---|---|
-| Il cliente prende il primo pezzo (CL-61) | 1 | `take_…` | Si ferma a 0,80; 1,1 volte |
-| Lo stesso, dietro un'anta che gira (CL-61) | 1,5 | `door_…` | Si ferma a 0,74; 1,1 volte |
-| Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Fra 0,8 e 1,1 volte |
+| Il cliente prende il primo pezzo (CL-61) | 1,5 | `take_…` | Intero, naturale |
+| Lo stesso, dietro un'anta che gira (CL-61) | 3 | `door_…` | Intero, naturale |
+| Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Lo stesso gesto, un po' più lento |
 | Dalla fase 2, prendere cestino o carrello entrando (CL-61). Nella 1 non ci sono: si entra senza fermarsi | 1 | `take_…` | Come il primo pezzo, con la mano sul manico 💡 |
 | Pagare (CL-86) | 1 | `pay` | Intero, naturale |
 | Pagare con il ripiano per imbustare (CL-77) | 0,5 | `pay` | Si ferma a 0,50, naturale |
@@ -633,8 +644,8 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Scoprire che un prodotto manca o costa troppo (CL-59, AS-97) | 1 | `shake` | Intero, naturale. Chi non l'avrebbe preso comunque (CL-149) guarda fermo, con `idle`, e riparte |
 | Prendere o posare un collo (ME-63) | 1 | `lift_…` | Intero, naturale |
 | Raccogliere una spesa abbandonata (CL-103), caricare l'auto (CL-61) | 2 | `lift_…` | Due, naturali |
-| Sistemare un ripiano aperto (ME-63) | 1 ogni 5 di ingombro | `take_…` | Fra 0,9 e 1,1 volte |
-| Lo stesso, dietro un'anta che gira (ME-63) | 0,5 in più a ripiano | `door_…` | Da 1,5 secondi in su: si ferma a 0,74; 1,1 volte |
+| Sistemare un ripiano aperto (ME-63) | Mezzo, più 1 ogni 5 di ingombro | `take_…` | Tante prese quante ce ne stanno, mai sopra 1,15 volte |
+| Lo stesso, dietro un'anta che gira (ME-63) | 1,5 in più a ripiano | `door_…` | Da 3 secondi in su: il primo è intero, poi si ripete la parte centrale |
 | Fermare un ladro (SQ-183) | 1 | `stop` | Intero, naturale. Il ladro intanto sta fermo, con `idle` |
 | Il cliente prende un ingombrante (CL-61, CL-71) | 1 | `lift_…` | Intero, naturale |
 | Chi rifornisce prende un ingombrante (ME-96) | 5 | `build`, poi `lift_…` | 4 secondi per prepararlo, senza la chiave in mano, e 1 per alzarlo 💡 |
@@ -644,8 +655,8 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Andare in bagno (CL-158) | 5 | `walk` | Da 0,9 a 1,4 secondi per entrare, porta compresa, e altrettanti per uscire. In mezzo la persona non si vede 💡 |
 | Aspettare quando la pazienza sta finendo (AS-98) | – | `glance` | Lo sceglie la vista, circa ogni 6 secondi, mentre la persona è ferma 💡 |
 
-- **Al ritmo normale nessun gesto esce più dalla misura.** L'unico era chi sistema pochi pezzi dietro un'anta che gira: andava a 1,6 volte. Con il mezzo minuto in più di ME-63 va a 1,1. ✅
-- **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,7 volte: si guarda nella fase 3. ❓
+- **Nessun gesto va più svelto del naturale** (AS-96, decisione 65). La mano sta sotto i 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi. *Perché:* Manuel ha trovato troppo svelti i primi gesti. Misurata, la mano davanti al frigo andava a 7 metri al secondo; quella di una persona vera va a 2 o 3. Per questo CL-61 e ME-63 danno più tempo. ✅ misurato
+- **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,15 volte, tagliando la coda del gesto: si guarda nella fase 3. ❓
 - **Se una regola cambia durata**, una prova in `tests/world/` rifà questi conti, con il ritmo più lento e il più veloce, e si ferma quando un gesto esce dalla misura.
 
 Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/motions.json` ([formati.md](formati.md), 10), che leggono sia il Negozio 3D sia `clips.py`. Le regole non la usano: per loro esistono solo le azioni. **Le voci le scriviamo noi; cambiare i campi passa dal direttore.** Quattro campi li hanno solo alcuni movimenti:

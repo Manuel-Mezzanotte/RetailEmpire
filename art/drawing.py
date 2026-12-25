@@ -52,22 +52,29 @@ def outlines(path):
 
 
 def mask(loops, wide, tall, fine=4):
-    """Quanto è coperto ogni punto di un'immagine, da 0 a 1. I poligoni sono già in punti; vale la regola del verso, come nel canvas."""
-    W, H = wide * fine, tall * fine
-    edges = np.array([(*a, *b) for q in loops for a, b in zip(q, q[1:] + q[:1]) if a[1] != b[1]], float) * fine
-    out = np.zeros((H, W), 'f')
-    for j in range(H):
-        y = j + 0.5
-        hit = edges[(np.minimum(edges[:, 1], edges[:, 3]) <= y) & (np.maximum(edges[:, 1], edges[:, 3]) > y)]
-        if not len(hit):
-            continue
-        x = hit[:, 0] + (y - hit[:, 1]) * (hit[:, 2] - hit[:, 0]) / (hit[:, 3] - hit[:, 1])
-        order, turn = np.argsort(x), 0
-        for a, b in zip(order, order[1:]):
-            turn += 1 if hit[a, 3] > hit[a, 1] else -1
-            if turn:
-                out[j, max(0, math.ceil(x[a] - 0.5)):max(0, math.ceil(x[b] - 0.5))] = 1
-    return out.reshape(tall, fine, wide, fine).mean((1, 3))
+    """Quanto è coperto ogni punto di un'immagine, da 0 a 1, e dove: (da x, da y, copertura), solo il riquadro toccato.
+
+    I poligoni sono già in punti; vale la regola del verso, come nel canvas."""
+    edges = np.array([(*a, *b) for q in loops for a, b in zip(q, q[1:] + q[:1]) if a[1] != b[1]], float).reshape(-1, 4)
+    if not len(edges):
+        return 0, 0, np.zeros((0, 0), 'f')
+    x0, x1 = (int(np.clip(f(v), 0, wide)) for f, v in ((math.floor, edges[:, [0, 2]].min()), (math.ceil, edges[:, [0, 2]].max())))
+    y0, y1 = (int(np.clip(f(v), 0, tall)) for f, v in ((math.floor, edges[:, [1, 3]].min()), (math.ceil, edges[:, [1, 3]].max())))
+    if x1 <= x0 or y1 <= y0:
+        return 0, 0, np.zeros((0, 0), 'f')
+    edges = (edges - [x0, y0, x0, y0]) * fine
+    W, H = (x1 - x0) * fine, (y1 - y0) * fine
+    # a ogni riga, dove un lato la attraversa il verso cambia di uno: sommando da sinistra si sa se si è dentro
+    low, high = np.minimum(edges[:, 1], edges[:, 3]), np.maximum(edges[:, 1], edges[:, 3])
+    slope, way = (edges[:, 2] - edges[:, 0]) / (edges[:, 3] - edges[:, 1]), np.where(edges[:, 3] > edges[:, 1], 1, -1)
+    turns = np.zeros((H, W + 1), 'i4')
+    first, last = np.clip(np.ceil(low - 0.5), 0, H).astype(int), np.clip(np.ceil(high - 0.5), 0, H).astype(int)
+    rows = np.concatenate([np.arange(a, b) for a, b in zip(first, last)]) if len(first) else np.zeros(0, int)
+    of = np.repeat(np.arange(len(edges)), last - first)
+    x = edges[of, 0] + (rows + 0.5 - edges[of, 1]) * slope[of]
+    np.add.at(turns, (rows, np.clip(np.ceil(x - 0.5), 0, W).astype(int)), way[of])
+    inside = (np.cumsum(turns, 1)[:, :W] != 0).astype('f')
+    return x0, y0, inside.reshape(y1 - y0, fine, x1 - x0, fine).mean((1, 3))
 
 
 def rgb(color):
@@ -88,11 +95,22 @@ class Sheet:
         x, y, w, h = box or (0, 0, self.wide, self.tall)
         self.fill([[(x + a * w / SHEET, y + b * h / SHEET) for a, b in q] for q in outlines(path)], color)
 
-    def fill(self, loops, color):
-        a = mask(loops, self.wide, self.tall)
-        whole = a + self.cover * (1 - a)
-        self.color += (rgb(color) - self.color) * np.where(whole > 0, a / np.maximum(whole, 1e-6), 0)[..., None]
-        self.cover = whole
+    def fill(self, loops, color, within=None):
+        """`within`: la copertura di un altro tracciato, grande come l'immagine, fuori dalla quale non si dipinge."""
+        x, y, a = mask(loops, self.wide, self.tall)
+        spot = (slice(y, y + a.shape[0]), slice(x, x + a.shape[1]))
+        if within is not None:
+            a = a * within[spot]
+        whole = a + self.cover[spot] * (1 - a)
+        self.color[spot] += (rgb(color) - self.color[spot]) * np.where(whole > 0, a / np.maximum(whole, 1e-6), 0)[..., None]
+        self.cover[spot] = whole
+
+    def cut(self, loops):
+        """La copertura di un tracciato, grande come l'immagine: serve come ritaglio."""
+        x, y, a = mask(loops, self.wide, self.tall)
+        out = np.zeros((self.tall, self.wide), 'f')
+        out[y:y + a.shape[0], x:x + a.shape[1]] = a
+        return out
 
     def pixels(self):
         """Per Blender: RGBA, dal basso in alto."""
