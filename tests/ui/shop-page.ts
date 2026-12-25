@@ -23,6 +23,13 @@ export async function withShopPage(address: string, run: (page: Page) => Promise
 export const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
 export const status = (page: Page): Locator => page.getByTestId('status')
 
+/** Il negozio in `/dev/ui/shop`, già aperto. `how`: le aggiunte all'indirizzo, come `show=full`; `media`: che cosa si è scelto sul computer. */
+export const inShop = (run: (page: Page) => Promise<void>, how = '', media: Parameters<Page['emulateMedia']>[0] = {}): Promise<void> => withShopPage(`/dev/ui/shop${how && `?${how}`}`, async (page) => {
+  await page.emulateMedia(media)
+  await open(page)
+  await run(page)
+})
+
 export async function open(page: Page): Promise<void> {
   await button(page, 'Apri il negozio').click()
   await status(page).getByText('aperta', { exact: true }).waitFor()
