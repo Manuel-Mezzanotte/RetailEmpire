@@ -19,23 +19,18 @@ interface SignPreviewProps {
 }
 
 /**
- * L'insegna come verrà sulla facciata, con l'avatar accanto (SC-22). La disegna lo studio del negozio 3D, e finché non è pronta la nuova resta
- * quella di prima. Se lo studio non si carica qui non si vede niente, ma la partita si crea lo stesso.
+ * L'insegna come verrà sulla facciata, con l'avatar accanto (SC-22). La disegna lo studio del negozio 3D: l'indirizzo arriva quando l'immagine si
+ * può già mostrare, e fino ad allora resta quella di prima. Se lo studio non si carica qui non si vede niente, ma la partita si crea lo stesso.
  */
 export function SignPreview({ front, symbol, main, second, avatar, createStudio }: SignPreviewProps) {
   const { words } = useTexts(entry).newGame, language = useLanguage(), studio = useStudio(createStudio), [picture, setPicture] = useState<string | null>(null)
   useEffect(() => {
     if (!studio) return
     let here = true
-    async function draw(studio: Studio): Promise<void> {
-      const address = await studio.draw({ front, symbol, avatar }, { language, main, second }), image = new Image()
-      image.src = address
-      // si aspetta che sia pronta da mostrare: altrimenti fra una lettera e l'altra il riquadro resterebbe vuoto un attimo
-      await image.decode()
-      if (here) setPicture(address)
-    }
     // appena arriva una lettera nuova quella di prima non interessa più, nemmeno se intanto non è riuscita
-    draw(studio).catch((error: unknown) => { if (here) report(error) })
+    studio.draw({ front, symbol, avatar }, { language, main, second })
+      .then((address) => { if (here) setPicture(address) })
+      .catch((error: unknown) => { if (here) report(error) })
     return () => { here = false }
   }, [studio, front, symbol, main, second, avatar, language])
 
@@ -53,8 +48,9 @@ function useStudio(create: (() => Studio) | undefined): Studio | null {
   useEffect(() => {
     let mine: Studio | null = null, here = true
     async function open(): Promise<void> {
-      const create = begin()
-      if (!here || !create) return
+      // chi si registra non scarica ancora il negozio 3D: comincia ad arrivare qui, e con «Crea partita» c'è già
+      const create = begin() ?? (await import('@/world')).createStudio
+      if (!here) return
       mine = create()
       setStudio(mine)
     }
