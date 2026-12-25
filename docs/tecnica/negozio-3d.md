@@ -88,27 +88,26 @@ Se il browser non ha WebGL 2, il gioco non parte e spiega perché.
 Chi può usare che cosa è in [TECNICA.md](../TECNICA.md), 3. Dentro la nostra cartella: 💡
 
 ```
-src/world/           ci scrive solo l'officina Negozio 3D
-  index.ts           la porta: `createWorld` e `createStudio`
-  renderer.ts        crea il disegno, segue la finestra, si riprende se la scheda grafica si ferma
-  quality.ts         i numeri della sezione 8, solo qui
-  models.ts          carica i .glb e li rende compatti
-  palette.ts         le righe di colore
-  furniture.ts       arredi fusi, tabella degli arredi, impronte d'ombra
-  goods.ts           merce sui ripiani, colli, merce in mano, spese a terra
-  labels.ts          etichette, cartellini, scritte
-  people.ts          pezzi, colori, pose
-  motion.ts          dalle regole al movimento
-  passing.ts         farsi spazio quando ci si incrocia (7.7)
-  building.ts        muri, finestre, pavimenti, tetti, piani, insegna
-  signals.ts         icone sopra gli arredi, contorni, segni a terra, incassi
-  outdoor.ts         terreno, alberi, camion, automobili, stagioni, pioggia e neve
-  light.ts           sole, ombre, luce dalle finestre, notte
-  camera.ts  picking.ts  placement.ts  miniatures.ts
-  load-test.ts       la scena di carico
-  style-stop.ts      le tre scene della sosta sullo stile; si toglie dopo la scelta
-src/app/dev/         nostre sono due pagine: `load-test/` e `style/`
-tests/world/         prove senza browser
+src/world/                  ci scrive solo l'officina Negozio 3D
+  index.ts                  la porta: `createWorld` e `createStudio`
+  stage.ts                  ciò che fa la porta: fotogrammi, mouse, mano, avvisi; uguale per la mappa piatta
+  playback, clock, shop-copy, motion       dai messaggi delle regole a ciò che si vede adesso
+  camera, mouse, grid, hand, placing, things       la vista, le caselle, la sagoma in mano
+  drawing.ts                il negozio in 3D: mette insieme i pezzi che seguono
+  renderer, quality, light, materials, palette, series, merge, layers      gli attrezzi del disegno
+  models, model, shaper, plain       i .glb, e le scatole al posto di ciò che manca
+  ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
+  furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
+  goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
+  prints, labels, product-colors     etichette
+  people, clothes, bag               pezzi, colori e pose delle persone; la busta
+  cast, acting, carried, feet        chi fa che cosa: gesti, pezzi presi, piedi a terra
+  marks.ts                  macchie d'ombra, anello e strada del proprietario
+  report.ts                 dove va a finire un errore
+  da fare: passing (7.7), picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
+src/app/dev/                nostre sono due pagine: `load-test/` e `style/`
+src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
+tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri
 ```
 
 **I calcoli stanno separati dal disegno.** Posti sui ripiani, movimento, selezione e divisione in quadri sono funzioni che non conoscono né three.js né il browser. Così si provano in Node in un attimo, come in AI Giants.
@@ -121,21 +120,12 @@ tests/world/         prove senza browser
 - **Non svuota mai la mano da solo**, e dopo un clic che compra aspetta `answer` (6.3).
 - **`close` libera tutto:** forme, texture, ascolti. Aprendo dieci partite di fila la memoria non deve crescere. ❓
 
-### La sosta sullo stile
+### La pagina `/dev/style`
 
-È il primo lavoro di questa officina, insieme a un sottoagente dei Modelli. Quali modelli servono, e quando è finita, è in [modelli.md](modelli.md), 11; che cosa deve vedere Manuel è in AS-11. Qui si fanno la pagina `/dev/style` e, in `src/world/`, solo ciò che quella scena chiede: 💡
+La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le persone B e i mobili A. La pagina è rimasta ed è il modo più svelto di guardare il negozio: tutto è vero, solo le regole sono quelle finte. ✅
 
-| File | Quanto basta |
-|---|---|
-| `renderer.ts`, `light.ts`, `camera.ts`, `palette.ts`, `models.ts` | Disegno, sole e ombre, telecamera, colori, caricamento |
-| `furniture.ts` | Il 001 e il 017, con le ante che si aprono |
-| `goods.ts`, `labels.ts` | Pasta, latte e yogurt sui ripiani, con le etichette; il latte e il collo in mano |
-| `people.ts`, `motion.ts` | Il proprietario che cammina, si gira, apre e prende |
-| `building.ts` | Una parete con la fascia |
-
-- **Tre scene, una telecamera.** Stanno affiancate nello stesso canvas: muovendone una si muovono tutte, con la stessa luce. Così il confronto è alla pari. 💡
-- **Il proprietario ripete sempre lo stesso giro**, scritto con i tratti veri ([formati.md](formati.md), 4) e senza regole. Entra con il collo in mano, si ferma davanti al 001 e riesce; rientra a mani vuote, apre il 017 e prende il latte. Quando è fuori tutto torna com'era. *Perché esce con il collo:* posarlo sarebbe un movimento in più, da fare tre volte. 💡
-- **Non è una prova da buttare:** è l'inizio vero di questi file. Dopo la scelta si toglie solo la divisione in tre.
+- **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, il clic destro manda il proprietario in una casella.
+- **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena.
 
 ---
 
@@ -178,11 +168,11 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Un ripiano vuoto resta del suo prodotto** (ME-49). Il cartellino ha una riga del colore del prodotto e il suo pittogramma: così si vede che cosa manca. 💡
 - **In magazzino e allo scarico si vedono colli, non pezzi:** una scatola per ogni collo o parte di collo. Allo scarico i posti sono sei (ME-43), e dove stanno lo dice la struttura (`dockCells`). La scatola di un ingombrante sta sdraiata (ME-19) e, dove il posto è piccolo, si rimpicciolisce. 💡
 - **In mano:** la posizione del palmo si calcola in JavaScript dalla stessa tabella dei movimenti, 0,02 ms per 100 persone. ✅ Il pezzo è una copia in più della sua serie e resta diritto. Chi rifornisce a mani nude porta un collo. Carrello di rifornimento, transpallet e carrello per ingombranti mostrano i colli che hanno sopra: al massimo 4, 12 e 2 (ME-58, SV-102, ME-96). Il mucchio non supera mai un metro e mezzo: ciò che non ci sta non si disegna. 💡
-- **Chi compra a mano ha al massimo due pezzi, uno per mano.** Tre non capitano mai: nella fase 1 la lista ha uno o due articoli, un pezzo l'uno (CL-12, CL-40), e dalla 2 chi ne vuole di più prende un cestino (CL-65). Di `products` il primo sta nella sinistra e il secondo nella destra, lungo i fianchi, con l'etichetta in fuori; si cammina con il solito `walk`. 💡 *Perché:* è la destra che prende, apre e paga, e così è libera quando serve. ✅ In due si vedono da ogni lato, a 13 e a 28 metri: in media per sette decimi, nel caso peggiore per un terzo. Portati davanti alla pancia, da dietro sparivano. Uno solo, in una vista su otto, resta quasi nascosto dal corpo.
-- **Appena preso, un pezzo sta nella destra.** Il primo passa nella sinistra a gesto finito, davanti alla pancia, in un quarto di secondo, mentre la persona riparte. ✅ Due uguali si dividono nello stesso momento.
-- **In mano ogni prodotto ha una grandezza sola**, da qualunque ripiano venga: 1,4 volte il vero, ma con il lato più lungo di 30 cm al massimo. Chi è più lungo già dal vero resta com'è. Ci arriva durante il gesto, dopo il contatto. 💡 *Perché:* un ripiano può raddoppiare i suoi pezzi, e una confezione di spaghetti in mano sarebbe lunga 56 cm. E riaprendo una partita non si sa da che ripiano veniva.
+- **Ciò che un cliente compra non resta in mano** (AS-89, decisione 64). Al contatto il pezzo lascia il ripiano e in 0,18 secondi raggiunge la mano; la segue per 0,22 e in altri 0,20 si rimpicciolisce e sparisce. Chi prende più pezzi uguali ne toglie uno ogni quarto di secondo. ✅ Da lì sono nel suo inventario, che si legge cliccandolo: `holds` con `units` arriva, ma non si disegna. *Perché:* da lontano un pezzo in mano è di pochi punti, da vicino sembra sbagliato.
+- **Se il gesto si interrompe**, il pezzo torna subito sul ripiano e quello che seguiva la mano non si vede più: non se ne vedono mai due. ✅
+- **In quell'attimo il pezzo ha una grandezza sola**, da qualunque ripiano venga: 1,4 volte il vero, ma con il lato più lungo di 30 cm al massimo. Chi è più lungo già dal vero resta com'è. 💡 *Perché:* un ripiano può raddoppiare i suoi pezzi, e una confezione di spaghetti in mano sarebbe lunga 56 cm.
 - **Nei cestini e nei carrelli dei clienti** (fase 2) si vede un mucchio in tre altezze, `fill`, non i pezzi veri. Dopo la cassa, nel carrello, al posto del mucchio ci sono le buste: una, due o tre, secondo `fill`. 💡 ✅ A 28 metri si vedono da ogni lato, tranne da dietro chi spinge.
-- **Alla cassa**, quando tocca a lui, i pezzi del cliente passano dalle mani, o dal cestino, al piano o al nastro: un quarto di secondo, nell'ordine di `products`. Se ne vedono al massimo 12, e spariscono al ritmo delle regole (CL-86). Chi ha pagato tiene la busta (AS-90) nella sinistra. Dalla fase 4, se fra i `products` c'è una baguette, spunta dalla busta ([modelli.md](modelli.md), 8.2). Chi ha un carrello ce le ha dentro; se non è in auto lo lascia all'uscita (CL-70) e le porta in mano, al massimo due. 💡
+- **Alla cassa**, quando tocca a lui, i pezzi escono dall'inventario del cliente, o dal cestino, e compaiono sul piano o sul nastro: uno ogni quarto di secondo, nell'ordine di `products`. Se ne vedono al massimo 12, e spariscono al ritmo delle regole (CL-86). 💡 Chi ha pagato tiene la busta (AS-90) nella sinistra ✅. Dalla fase 4, se fra i `products` c'è una baguette, spunta dalla busta ([modelli.md](modelli.md), 8.2). Chi ha un carrello ce le ha dentro; se non è in auto lo lascia all'uscita (CL-70) e le porta in mano, al massimo due. 💡
 - **Un ingombrante sul ripiano si vede com'è**, uno solo e a grandezza vera (ME-88). Non si ingrandisce come il resto della merce: un armadio passerebbe i tre metri. ✅ I 18 del catalogo ci stanno tutti: letti e biciclette girati di un quarto, e sulla pedana 104 ognuno ha il suo quarto.
 - **Appena qualcuno lo prende diventa una scatola** (AS-147; [modelli.md](modelli.md), 7). Il cliente lo solleva con `lift_…`: al contatto il ripiano si svuota, e in un quarto di secondo la scatola è sul suo carrello, sopra la spesa. Ci resta fino alla cassa, dove riceve il nastro, e poi fino all'auto. Chi rifornisce fa il contrario: porta la scatola in mano, o con il carrello per ingombranti (132), e al contatto sul ripiano compare il prodotto. Sul 132 due scatole stanno affiancate, se ci stanno, altrimenti una sull'altra. 💡 ✅ da ferma, ❓ in movimento, fase 4.
 
@@ -230,6 +220,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **I bambini** (AS-86, fase 2) sono le stesse persone, più piccole e con la testa ingrandita: due numeri. ✅
 - **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
+- **Ciò che pende da una mano resta dritto** ✅, come la busta (AS-90). I suoi vertici hanno il quarto numero di `_DATA` a 1: la scheda grafica li sposta con il palmo e non li gira. Il pezzo si modella appeso, dritto, sotto il palmo della forma di partenza. *Perché:* attaccata alla mano come un guanto, la busta si inclinava di 50 gradi a ogni passo. Varrà anche per il cestino e per il secchio.
 
 ### 4.5 Camion, automobili, segnali, ciò che resta a terra
 
@@ -501,7 +492,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Ci si ferma davanti alla colonna giusta e dal lato giusto** (PA-124): il braccio non raggiunge la seconda anta del 017 né l'altro lato di una gondola.
 - **Se un arredo si usa da tutti i lati** (CO-47) il ripiano può stare dalla parte opposta. La mano va verso di lui fin dove arriva, e il pezzo la raggiunge in un decimo di secondo. 💡 ❓ fase 2
 - La mano prende il pezzo fra 5 e 12 cm dalla base. Dopo il contatto il pezzo la segue. Chi compra a mano lo tiene fino alla cassa (4.2); con cestino o carrello (fase 2), a fine gesto sparisce dalla mano e il mucchio cresce. Un ingombrante va subito sul carrello, nella sua scatola (4.2). 💡
-- **Un ladro prende come gli altri clienti** (AS-95, fase 3): stessi gesti, stesso passo. Esce con ciò che ha in mano, nel cestino o nel carrello, senza busta, e cammina anche quando lo si insegue (SQ-182). Quando lo si prende (SQ-183) sta fermo, con `idle`: al contatto di `stop` la merce sparisce da lui; a gesto finito ricompare sui ripiani, o a terra se non c'è posto (4.5), e cestino e carrello tornano alla loro postazione. 💡
+- **Un ladro prende come gli altri clienti** (AS-95, fase 3): stessi gesti, stesso passo. Ciò che ha preso non si vede, a meno che stia nel cestino o nel carrello, ed esce senza busta; cammina anche quando lo si insegue (SQ-182). Quando lo si prende (SQ-183) sta fermo, con `idle`: al contatto di `stop` la merce sparisce da lui; a gesto finito ricompare sui ripiani, o a terra se non c'è posto (4.5), e cestino o carrello tornano alla loro postazione. 💡
 - Chi rifornisce a mani nude appoggia il collo a terra accanto a sé; quando è vuoto, sparisce. Con un carrello il collo resta sul carrello. La scatola di un ingombrante non tocca mai terra: va dritta sul ripiano. 💡
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
 - **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti, dietro o per un momento in nessun posto lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
