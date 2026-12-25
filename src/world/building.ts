@@ -35,8 +35,16 @@ export interface BuildingColors {
 /** Le tinte di partenza (AS-16, AS-17): il bianco e il crema di AS-20. */
 const WHITE = TINTS[0].color, CREAM = TINTS[1].color
 export const BUILDING_COLORS = { wall: CREAM, outside: WHITE, back: WHITE, frame: '#fbfaf6' }
-/** Il bordo del taglio: scuro sopra un muro, azzurro dove sopra c'è un vetro. */
-const CUT = { wall: 'vec3(0.045, 0.075, 0.08)', glass: 'vec3(0.38, 0.66, 0.78)' }
+/**
+ * Il bordo del taglio: scuro sopra un muro, azzurro dove sopra c'è un vetro. Non prende né luce né ombra. *Perché:* l'ombra la fa il muro intero,
+ * e su un taglio che gli sta dentro disegnava dei gradini.
+ */
+const CUT = { wall: 'vec3(0.032, 0.063, 0.06)', glass: 'vec3(0.38, 0.66, 0.78)' }
+
+/** Il quarto numero di un vertice: sopra questo il taglio è azzurro; intorno a questo il vertice sparisce finché il muro è più basso di così, in metri (modelli.md, 3.4). */
+const OVER_GLASS = 127.5, OVER_OPENING = 102, STANDS = 2
+/** Di quanto un pilastrino rientra nei muri che chiude, in metri per lato: sullo stesso piano le due facce sfarfallano. */
+const TUCKED = 0.0015
 
 /** Una faccia di un muro: la tinta e le due strisce che la attraversano. */
 export interface Face { readonly wall: string; readonly band: string; readonly trim: string }
@@ -86,15 +94,18 @@ export function highestOf(heights: readonly number[], into: number[]): number[] 
   return into
 }
 
-/** `trims`: le zone del filo in alto. Un muro tagliato non ce l'ha più: schiacciato sul taglio sporgerebbe, e si vedrebbe come un graffio. */
+/**
+ * `trims`: le zone del filo in alto. Un muro tagliato non ce l'ha più: schiacciato sul taglio sporgerebbe, e si vedrebbe come un graffio.
+ * Ciò che sta sopra un'apertura sparisce allo stesso modo: sarebbe una sbarra a mezz'aria.
+ */
 const recipeFor = (heights: { value: number[] }, trims: readonly number[]): Recipe => ({
   name: `building ${trims.join()}`, uniforms: { uHeights: heights },
   head: `attribute vec2 aRows; uniform float uHeights[${heights.value.length}];`,
   start: `float row = aRows.x, high = uHeights[int(aRows.y + 0.5)]; bool cut = position.y > high - 0.002;
-    bool gone = high < ${(WALL.high - 0.01).toFixed(3)} && (${trims.map((zone) => `abs(aData.x - ${zone}.0) < 0.5`).join(' || ') || 'false'});`,
+    bool gone = (high < ${STANDS.toFixed(1)} && abs(aData.w - ${OVER_OPENING}.0) < 10.0) || (high < ${(WALL.high - 0.01).toFixed(3)} && (${trims.map((zone) => `abs(aData.x - ${zone}.0) < 0.5`).join(' || ') || 'false'}));`,
   normal: '',
   place: 'if (gone) transformed.y = -1.0; else if (cut) transformed.y = high;',
-  after: `if (cut && normal.y > 0.5) vPaint = aData.w > 127.5 ? ${CUT.glass} : ${CUT.wall};`,
+  after: `if (cut && normal.y > 0.5) { vPaint = aData.w > ${OVER_GLASS} ? ${CUT.glass} : ${CUT.wall}; vShade = -1.0; }`,
 })
 
 export class Building {
@@ -107,6 +118,7 @@ export class Building {
   private readonly shadow: Material
   private meshes: Mesh[] = []
   private rows: number[] = []
+  private readonly pieces: Pack['pieces']
 
   constructor(private readonly pack: Pack, private readonly palette: Palette, wardrobe: Wardrobe, private readonly colors: () => BuildingColors) {
     const recipe = recipeFor(this.heights, pack.zones.flatMap(({ name }, zone) => (name.endsWith('_trim') ? [zone] : [])))
@@ -114,6 +126,7 @@ export class Building {
     this.glass = wardrobe.glass(recipe)
     // l'ombra resta sempre quella del muro intero
     this.shadow = wardrobe.shadow({ ...recipe, name: 'whole building', place: '' })
+    this.pieces = new Map([...pack.pieces].map(([name, piece]) => [name, name === 'wall-corner' ? { near: tucked(piece.near), far: tucked(piece.far) } : piece]))
   }
 
   /** Rifà tutti i muri di un piano: con mille pezzi meno di un millesimo di secondo. */
@@ -147,7 +160,7 @@ export class Building {
     }
     const list: Record<keyof Form, Placed[]> = { opaque: [], glass: [] }
     const put = (name: string, x: number, z: number, turn: number, colorRow: number, sides: number): void => {
-      const piece = this.pack.pieces.get(name)
+      const piece = this.pieces.get(name)
       if (piece) for (const kind of ['opaque', 'glass'] as const) { const shape = piece.near[kind]; if (shape) list[kind].push({ shape, x, y: 0, z, turn, colors: colorRow, thing: sides }) }
     }
     const crossings = new Map<string, { x: number; z: number; arrivals: Arrival[] }>()
@@ -197,4 +210,10 @@ export class Building {
     this.rows = []
   }
   dispose(): void { this.clear() }
+}
+
+/** Un pilastrino appena più stretto, tutto intorno. */
+function tucked(form: Form): Form {
+  const { opaque } = form
+  return opaque ? { ...form, opaque: { ...opaque, at: opaque.at.map((value, i) => (i % 3 === 1 ? value : value - Math.sign(value) * TUCKED)) } } : form
 }
