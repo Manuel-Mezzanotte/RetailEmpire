@@ -11,17 +11,20 @@ export class Refused extends Error {
 /** Next mette pagine e API in pacchetti separati, ognuno con la sua copia di questa classe: `instanceof` ne vedrebbe una sola. */
 const isRefused = (error: unknown): error is Refused => typeof error === 'object' && error !== null && 'refusal' in error
 
-/** Una risposta è di chi l'ha chiesta: nessuno per strada se la tiene. */
-const PRIVATE = { 'cache-control': 'private, no-store' }
-
 export function json(body: object, cookies: readonly string[] = []): Response {
-  const response = Response.json(body, { headers: PRIVATE })
+  const response = Response.json(body)
   for (const cookie of cookies) response.headers.append('set-cookie', cookie)
   return response
 }
 
 /** Risponde a una richiesta. Ciò che si rompe diventa un codice, mai il testo dell'errore (docs/TECNICA.md, 8). */
 export async function answer(request: Request, run: () => Promise<Response>): Promise<Response> {
+  const response = await attempt(request, run)
+  // una risposta è di chi l'ha chiesta: nessuno per strada se la tiene
+  response.headers.set('cache-control', 'private, no-store')
+  return response
+}
+async function attempt(request: Request, run: () => Promise<Response>): Promise<Response> {
   const start = performance.now()
   try {
     return await run()
@@ -31,10 +34,8 @@ export async function answer(request: Request, run: () => Promise<Response>): Pr
     return no({ code: 'UNAVAILABLE' }, 5)
   }
 }
-function no(error: SiteRefusal, retryAfter?: number): Response {
-  const headers = retryAfter === undefined ? PRIVATE : { ...PRIVATE, 'retry-after': String(retryAfter) }
-  return Response.json({ error }, { status: REFUSAL_STATUS[error.code], headers })
-}
+const no = (error: SiteRefusal, retryAfter?: number): Response =>
+  Response.json({ error }, { status: REFUSAL_STATUS[error.code], headers: retryAfter === undefined ? {} : { 'retry-after': String(retryAfter) } })
 
 /** Ciò che cambia qualcosa parte solo dalle nostre pagine: l'indirizzo da cui parte una richiesta lo scrive il browser. */
 export function assertOrigin(request: Request, origin: string): void {

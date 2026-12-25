@@ -1,11 +1,11 @@
 // Un browser finto che parla con gli account del sito, senza accendere il sito: tiene i suoi cookie, e manda le richieste come le manda
-// la pagina. Gli account hanno un nome che comincia per `prova-` e una password a caso, che non si scrive da nessuna parte.
-import { randomBytes } from 'node:crypto'
+// la pagina.
 import { type Accounts, createAccounts } from '../../src/server/account/accounts'
 import type { Passwords } from '../../src/server/account/passwords'
 import { type AccountSettings, readSettings } from '../../src/server/account/settings'
 import type { Database } from '../../src/server/db/create'
 import type { Player } from '../../src/shared/account'
+import type { Person } from './somebody'
 
 export const settings = (address = 'http://localhost:3999'): AccountSettings =>
   readSettings({ BETTER_AUTH_SECRET: 'segreto-delle-prove-che-non-vale-niente', BETTER_AUTH_URL: address, COOKIE_PREFIX: 'prova' })
@@ -24,16 +24,6 @@ export function siteWith(database: Database, passwords: Passwords = quickPasswor
   // la libreria chiama le due funzioni da sole, senza il loro oggetto
   const bound: Passwords = { hash: (password) => passwords.hash(password), verify: (what) => passwords.verify(what) }
   return { clock, accounts: createAccounts({ database, settings: settings(address), passwords: bound, now: () => clock.now }) }
-}
-
-export interface Person {
-  readonly email: string
-  readonly username: string
-  readonly password: string
-}
-export function somebody(): Person {
-  const username = `prova-${randomBytes(4).toString('hex')}`
-  return { username, email: `${username}@example.com`, password: randomBytes(12).toString('base64url') }
 }
 
 type Line = 'POST /api/account' | 'GET /api/session' | 'POST /api/session' | 'DELETE /api/session'

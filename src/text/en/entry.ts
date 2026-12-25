@@ -21,7 +21,6 @@ export const entry: typeof italian = {
       createAccount: 'Create an account',
       signOut: 'Sign out',
       signingOut: 'Signing out…',
-      retry: 'Try again',
     },
     refusals: {
       usernameTaken: 'This username is already taken. Choose another one.',
@@ -33,7 +32,6 @@ export const entry: typeof italian = {
       passwordsDiffer: 'The two passwords don’t match.',
       wrongCredentials: 'Incorrect username, email or password.',
       tooManyAttempts: ({ minutes }) => `Too many attempts. Try again in ${minutes} ${plural(minutes, 'minute', 'minutes')}.`,
-      unreachable: 'I can’t connect. Try again in a moment.',
     },
   },
 }

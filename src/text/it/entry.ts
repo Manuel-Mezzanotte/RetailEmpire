@@ -24,7 +24,6 @@ export const entry = {
       createAccount: 'Crea un account',
       signOut: 'Esci dall’account',
       signingOut: 'Esco…',
-      retry: 'Riprova',
     },
     // PA-06 e PA-08
     refusals: {
@@ -37,7 +36,6 @@ export const entry = {
       passwordsDiffer: 'Le due password non sono uguali.',
       wrongCredentials: 'Nome utente, email o password non corretti.',
       tooManyAttempts: ({ minutes }: { minutes: number }) => `Troppi tentativi. Riprova tra ${minutes} ${plural(minutes, 'minuto', 'minuti')}.`,
-      unreachable: 'Non riesco a collegarmi. Riprova tra poco.',
     },
   },
 } satisfies Topic

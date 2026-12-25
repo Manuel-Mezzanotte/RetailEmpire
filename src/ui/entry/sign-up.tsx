@@ -1,12 +1,13 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { type Player, type SignUpProblems, signUpProblems } from '@/shared/account'
-import { entry } from '@/text'
+import { entry, parts } from '@/text'
 import { useTexts } from '../language'
 import { TextField } from '../parts/text-field'
+import { useSite } from '../site'
 import { AccountForm } from './account-form'
-import { signUp, type Trouble } from './site'
+import { signUp } from './requests'
 
 interface SignUpProps {
   readonly onEnter: (player: Player) => void
@@ -15,36 +16,31 @@ interface SignUpProps {
 }
 /** Le voci che non vanno. Che le due password siano uguali lo guarda solo la pagina. */
 interface Problems extends SignUpProblems { readonly again?: true }
+const NONE: Problems = {}
 
 /** La registrazione (SC-17). */
 export function SignUp({ onEnter, onHaveAccount }: SignUpProps) {
-  const { words, buttons, refusals } = useTexts(entry).account
+  const { words, buttons, refusals } = useTexts(entry).account, { noAnswer } = useTexts(parts).words, site = useSite()
   const [email, setEmail] = useState(''), [username, setUsername] = useState(''), [password, setPassword] = useState(''), [again, setAgain] = useState('')
-  const [problems, setProblems] = useState<Problems>({}), [trouble, setTrouble] = useState<Trouble | null>(null), [waiting, setWaiting] = useState(false)
-  /** La risposta di prima non è arrivata: la registrazione può essere già riuscita. */
-  const lost = useRef(false)
+  const [problems, setProblems] = useState(NONE)
+  const fine = Object.keys(problems).length === 0
 
-  async function act(): Promise<void> {
+  function submit(): void {
     const asked = { email: email.trim(), username: username.trim(), password }
     const found: Problems = { ...signUpProblems(asked), ...(again !== password && { again: true }) }
-    setTrouble(null)
     setProblems(found)
     if (Object.keys(found).length > 0) return
-    setWaiting(true)
-    const reply = await signUp(asked, lost.current)
-    setWaiting(false)
-    if ('answer' in reply) return onEnter(reply.answer.player)
-    lost.current = reply.trouble.no === null
-    if (reply.trouble.no?.code === 'SIGN_UP_REFUSED') setProblems(reply.trouble.no.problems)
-    else setTrouble(reply.trouble)
+    site.ask(signUp(asked, site.silent), (answer) => ('player' in answer ? onEnter(answer.player) : setProblems(answer.problems)))
   }
 
   return (
     <AccountForm
       checked={problems}
-      trouble={trouble}
-      submit={{ label: buttons.signUp, doing: waiting ? buttons.signingUp : null, act }}
-      other={{ label: buttons.haveAccount, go: () => onHaveAccount(email.trim()) }}
+      problem={site.silent && fine ? noAnswer : null}
+      submit={buttons.signUp}
+      doing={site.waiting ? buttons.signingUp : null}
+      onSubmit={submit}
+      other={{ text: buttons.haveAccount, onClick: () => onHaveAccount(email.trim()) }}
       note={
         // PA-05: un'email scritta male non la corregge nessuno, quindi qui si rilegge tutta, anche se è lunga
         <div className="shrink-0 pt-[clamp(0px,(100vh-620px)*0.12,12px)] text-sm">

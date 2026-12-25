@@ -4,7 +4,8 @@ import { test, type TestContext } from 'node:test'
 import type { Database } from '../../src/server/db/create'
 import { createDatabase } from '../../src/server/db/create'
 import { withDatabase } from '../setup/database'
-import { type Answer, quickPasswords, siteWith, somebody, Visitor } from './visitor'
+import { somebody } from './somebody'
+import { type Answer, quickPasswords, siteWith, Visitor } from './visitor'
 
 const DAY = 86_400_000
 const seen = ({ status, body }: Answer) => ({ status, body })
@@ -207,6 +208,18 @@ test('salvataggi, 4: ogni richiesta parte dalle nostre pagine, e dice per quale 
       assert.deepEqual(seen(await home.send(line, undefined, { 'x-player': null })), no(400, { code: 'INVALID_INPUT' }), line)
     }
     assert.deepEqual(seen(await home.send('GET /api/session')), { status: 200, body: { player: home.player } })
+  })
+})
+
+test('salvataggi, 4: nessuna risposta resta per strada o nella memoria del browser', async () => {
+  await withDatabase('private', async (db) => {
+    const { accounts } = siteWith(db), marta = somebody(), home = new Visitor(accounts)
+    const answers = [
+      await home.signUp(marta), await home.send('GET /api/session'), await home.send('DELETE /api/session'),
+      await home.send('GET /api/session'), await home.signIn(marta.username, marta.password), await home.signIn(marta.username, 'sbagliata'),
+    ]
+    assert.deepEqual(answers.map(({ status }) => status), [200, 200, 200, 401, 200, 401])
+    for (const { headers } of answers) assert.equal(headers.get('cache-control'), 'private, no-store')
   })
 })
 
