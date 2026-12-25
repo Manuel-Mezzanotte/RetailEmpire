@@ -18,6 +18,9 @@ const ROWS: readonly (readonly (keyof typeof symbols)[])[] = [
   ['house', 'carrot', 'cart', 'apple', 'basket', 'crown', 'bread'],
 ]
 
+/** Il fondo di tutto ciò che viene prima del negozio, con e senza tessere. */
+export const BACKGROUND = 'linear-gradient(115deg, #f0f5f1 0%, #ecf4ee 42%, #fff3dc 100%)'
+
 /**
  * Lo sfondo: i dodici simboli dell'insegna come tessere di un gioco da tavolo, che svaniscono verso le scritte. Le misure sono in `em`, e la
  * grandezza del carattere segue la finestra: così le tessere la riempiono sempre. È una vista senza punto di fuga, come quella dei giochi da
@@ -25,7 +28,7 @@ const ROWS: readonly (readonly (keyof typeof symbols)[])[] = [
  */
 export function Backdrop() {
   return (
-    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={{ background: 'linear-gradient(115deg, #f0f5f1 0%, #ecf4ee 42%, #fff3dc 100%)' }}>
+    <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden" style={{ background: BACKGROUND }}>
       <div className="absolute inset-0" style={{ maskImage: 'linear-gradient(90deg, transparent max(37%, 488px), #000 70%)' }}>
         <div className="absolute top-1/2 left-2/3 grid grid-cols-7 gap-[1.92em]" style={{ fontSize: 'max(.98vw, 1.74vh)', width: '100em', margin: '-50em 0 0 -47em', transform: 'scaleY(.64) rotate(-34deg)' }}>
           {ROWS.flat().map((name, i) => <Tile key={i} name={name} />)}

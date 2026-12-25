@@ -337,7 +337,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-65 · Spostare è gratis.** Un arredo pronto si sposta o si gira in un posto valido: l'effetto è immediato e l'arredo resta pronto. Mentre si sceglie il posto nuovo, le sue caselle di adesso contano come libere. Vale anche per sagome e pacchi. `fase 1 · guida 19`
 
-**CO-66 · La merce va con lui.** Restano sui ripiani tutti i pezzi, i prodotti assegnati e le soglie. `fase 1 · guida 19 e 25`
+**CO-66 · La merce va con lui.** Restano sui ripiani tutti i pezzi, i prodotti assegnati e le soglie; in una cassa restano le sue buste. `fase 1 · guida 19 e 25`
 
 **CO-67 · Cambiare idea.** Finché non si conferma, l'arredo resta al suo posto e il negozio continua a usarlo. Con Esc non cambia niente. `fase 1 · guida 19`
 
@@ -363,13 +363,13 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-71 · Prima si vede che cosa succede.** Il tablet mostra l'importo, dove andrà la merce e quali prodotti, turni o postazioni perdono il loro posto. `fase 1 · guida 19 e 65`
 
-**CO-72 · La merce torna indietro da sola.** Quando si vende un arredo, ciò che contiene va in magazzino; quello che non ci sta va allo scarico. Vale per tutto ciò che tiene merce: ripiani, moduli da deposito e posti per i colli. `fase 1 · guida 18, 19 e 25`
+**CO-72 · La merce torna indietro da sola.** Quando si vende un arredo, ciò che contiene va in magazzino; quello che non ci sta va allo scarico. Vale per tutto ciò che tiene merce: ripiani, moduli da deposito, posti per i colli, casse con le loro buste (ME-112). `fase 1 · guida 18, 19 e 25`
 
 **CO-73 · Se non c'è posto.** Se nemmeno lo scarico basta, la vendita non parte: nessun pezzo si muove e non arrivano soldi. `fase 1 · guida 19`
 
 **CO-74 · 💡 Ciò che è in viaggio non si vende.** Si può vendere da quando il pacco è arrivato, anche se non è montato. `fase 1 · guida 19`
 
-**CO-75 · L'ultima cassa e l'ultimo scaffale.** Prima di vendere l'unica cassa pronta o l'unico arredo pronto che espone merce, un avviso dice che senza non si può vendere. Il giocatore può confermare lo stesso. `fase 1 · guida 18 e 64`
+**CO-75 · L'ultima cassa e l'ultimo scaffale.** Prima di vendere l'unica cassa pronta o l'unico arredo pronto che espone prodotti, un avviso dice che senza non si può vendere. Il giocatore può confermare lo stesso. `fase 1 · guida 18 e 64`
 
 **CO-76 · 💡 L'ultima cassa pronta si vende solo a negozio Chiuso.** *Perché: i clienti dentro non potrebbero più pagare.* `fase 1 · guida 18`
 
@@ -385,7 +385,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 |---|---|
 | Un cliente paga o è in fila | Non si può: «Prima finisci la fila» (CO-68) |
 | C'è un turno in corso, anche se la persona è in pausa o chiamata altrove | Non si può: «Ci lavora Marta». Si aspetta la fine del turno, o la si toglie dal servizio (SQ-49) |
-| È l'ultima cassa pronta | Si può solo a negozio Chiuso (CO-76). Se l'orario di apertura comincia prima che la nuova sia pronta, il negozio apre appena lo è (PA-64). Se l'ha chiuso il giocatore, riapre alla prossima fascia o con «Apri ora» (PA-62) |
+| È l'ultima cassa pronta | Si può solo a negozio Chiuso (CO-76). Se l'orario di apertura comincia prima che la nuova sia pronta, il negozio apre appena lo è e ha le sue buste (PA-64, PA-127). Se l'ha chiuso il giocatore, riapre alla prossima fascia o con «Apri ora» (PA-62) |
 | Ci sono solo turni futuri | Si può, e passano alla nuova |
 | La nuova è per un altro lavoro, come una cassa automatica | Non si può: «Ci sono turni collegati: Marta, lunedì». Prima si tolgono o si spostano |
 
@@ -624,7 +624,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 Tre posti auto in (4, 8), (4, 11) e (4, 14), con il davanti a ovest, sono collegati. Senza il raccordo di ingresso si leggerebbe «Le auto non arrivano fin qui», senza quello di uscita «Da qui le auto non escono».
 
-**CO-E21 · Da una cassa compatta a una a nastro (guida 25).** È lunedì. Alla cassa compatta, pagata 600 €, c'è Marta fino alle 20:30; domani alle 07:45 tocca a Luca. Alle 21:00, a negozio Chiuso, si sostituisce con quella a nastro corta (109): tornano 180 €, se ne pagano 1.400, quindi basta averne 1.220. La cassa nuova arriva alle 23:00 e il proprietario la monta in 40 minuti; fino ad allora i turni restano in calendario, evidenziati, e martedì Luca trova il suo posto. La domenica anche il turno di lunedì di Marta si ricopia sulla cassa nuova. Lunedì alle 20:15, anche a negozio Chiuso, si sarebbe letto «Ci lavora Marta»; alle 21:00, con «Vendi», «Ci sono turni collegati: Luca, martedì».
+**CO-E21 · Da una cassa compatta a una a nastro (guida 25).** È lunedì. Alla cassa compatta, pagata 600 €, c'è Marta fino alle 20:30; domani alle 07:45 tocca a Luca. Alle 21:00, a negozio Chiuso, si sostituisce con quella a nastro corta (109): tornano 180 €, se ne pagano 1.400, quindi basta averne 1.220. La cassa nuova arriva alle 23:00; il proprietario la monta in 40 minuti, poi ci rimette le buste, che erano tornate in magazzino. Fino ad allora i turni restano in calendario, evidenziati, e martedì Luca trova il suo posto. La domenica anche il turno di lunedì di Marta si ricopia sulla cassa nuova. Lunedì alle 20:15, anche a negozio Chiuso, si sarebbe letto «Ci lavora Marta»; alle 21:00, con «Vendi», «Ci sono turni collegati: Luca, martedì».
 
 **CO-E13 · Un ascensore.** Fra due livelli costa 40.000 €, su tutti e cinque 100.000 €: gli estremi della guida (pag. 59).
 

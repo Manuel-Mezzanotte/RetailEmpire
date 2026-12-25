@@ -170,7 +170,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `cost.changed` | `now` | SC-07 |
 | `gone` | – | La cosa non c'è più: venduta un attimo prima 💡 |
 | `notReady` | `furniture` | CO-63: assegnare o servire dove non è ancora montato 💡 |
-| `impossible` | – | Ciò che il tablet non dovrebbe mai mandare: un ripiano che non esiste, un ordine senza colli, orari che si accavallano 💡 |
+| `impossible` | – | Ciò che il tablet non dovrebbe mai mandare: un ripiano che non esiste, un prodotto per il ripiano delle buste (ME-112), un ordine senza colli, orari che si accavallano 💡 |
 | `wall.needsOuter`, `wall.tooShort`, `wall.closesBuilding`, `wall.lastEntrance` | – | CO-80 |
 | `wall.same` | `piece` | CO-80 |
 | `use.busy`, `use.queue` | – | CO-80 |
@@ -188,6 +188,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `takeBack.nothing`, `store.nothing`, `putBack.nothing` | – | Il ripiano, lo scarico o le mani sono vuoti 💡 |
 | `walk.noWay` | – | PA-38 |
 | `open.noCheckout` | – | PA-64 |
+| `open.noBags`, dal giro 3 | `then`, come in `product.missing` (sezione 7) | PA-127 |
 | `skip.open`, `skip.noOpening`, `skip.always` | – | PA-85 |
 | `skip.passed` | – | L'ora del salto è già passata (PA-78) 💡 |
 | `skip.closing` | `customers` | PA-85 |
@@ -334,6 +335,7 @@ export interface StructureLook {
 - **La tinta è del bordo, non del pezzo:** cambiando un muro in una vetrata resta (CO-128). Si scrive il colore vero, anche quando è quello aziendale: se poi il giocatore cambia i colori del negozio, ciò che ha dipinto a mano resta com'è (AS-23).
 - **`built` non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
 - **Il cartellino quasi sempre è quello dei pezzi**, e allora `label` non c'è. C'è in due casi, finché sul ripiano restano pezzi: un codice, se il giocatore ha già scelto un altro prodotto (ME-50), quindi `product` è il vecchio e `label` il nuovo; `null`, se l'ha tolto (ME-49), quindi i pezzi restano e il cartellino sparisce subito (AS-37). Lo porta anche il cambiamento `shelf`.
+- **Le buste di carta viaggiano come un prodotto** (ME-111): sul ripiano di una cassa, allo scarico, in mano. Dove c'è `product` ci può essere il loro id, e quanto è alta la pila lo dice `units` di quel ripiano (AS-149). Il cartellino nasce con la cassa e non cambia mai: `label` non c'è. Se finiscono `icon` è `empty`, come per ogni ripiano vuoto.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
 - **`products` serve tre volte:** dice che cosa c'è nell'inventario di un cliente (SC-65), che non si vede in mano (AS-89); quali pezzi si posano sulla cassa, anche dopo aver riaperto la partita; e, dalla fase 4, se dalla busta di chi ha pagato spunta una baguette (AS-90). Nella fase 1 cestini e carrelli non ci sono (CL-61): va tutto nell'inventario, con `what: 'units'`.
 - **Il guardaroba ha un'edizione** 💡. Aggiungere un capo cambierebbe i vestiti di tutti, e Elena deve tornare con i suoi (AS-82). Un gruppo che ha già un'edizione sceglie solo fra i capi di quella; i capi nuovi si aggiungono sempre in fondo. Da `look` ai vestiti ci arriva una funzione sola, `dress` ([modelli.md](modelli.md), 8.3).
@@ -442,7 +444,8 @@ export interface ShelfCard {
 | `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude |
 
 - **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
-- **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste: `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (decisione 66).
+- **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
+- **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «nessun pezzo in sala» sarebbe falso, se le ha la cassa accanto.
 - **`SpaceLeft` conta la merce in viaggio come già arrivata** (ME-33), nel magazzino e nella scheda dello scarico. *Perché:* è il posto su cui si può contare davvero.
 
 **La prima riga di una scheda** (SC-56) è `says`: un codice con i suoi dati, come un motivo. È una sola, e comincia dal problema. I codici sono in `src/shared/pages/saying.ts`; la frase la dà `sayCard(says, language)`, da `src/text`. Ogni giro aggiunge quelli delle sue schede.
@@ -487,6 +490,7 @@ export interface Notice {
 | Codice, fase 1 | Livello | Dati |
 |---|---|---|
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
+| `checkout.bags` | `warning`; dal giro 3 `urgent`, se per questo qualcuno aspetta o non si può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
 | `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |
@@ -806,7 +810,7 @@ export interface World {
 
 /** Le miniature. Va anche senza una partita aperta: serve a «Nuova partita» (SC-22) e ai riquadri del tablet (SC-74, SC-77). */
 export interface Studio {
-  draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint }): Promise<string>   // un indirizzo per <img>
+  draw(what: Portrait, how: { language: 'it' | 'en'; main: Tint; second: Tint; large?: true }): Promise<string>   // un indirizzo per <img>. large: l'immagine grande della pagina di un arredo
   close(): void
 }
 export type Portrait = { model: CatalogId } | { front: string; symbol: number; avatar: 0 | 1 }          // un arredo, un prodotto, un pezzo di muro; o l'insegna di SC-22 con il suo nome
@@ -860,6 +864,10 @@ export type WorldEvent =
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.
 - **Gli indirizzi di `draw` sono dello studio:** la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Quando cambia l'insegna, un colore o la lingua, lo studio libera quello vecchio appena il nuovo è pronto; `close` li libera tutti. *Perché:* un'immagine non liberata resta in memoria, e in «Nuova partita» ne nasce una a ogni lettera del nome.
 - **La pagina richiede l'indirizzo allo studio ogni volta che mostra un riquadro**, e non se lo tiene da parte. *Perché:* uno già liberato e rimesso più tardi dà un'immagine rotta. ✅
+- **Una miniatura è quadrata, su fondo trasparente**, e la pagina le dà lo sfondo. `large` la chiede una volta e mezza più grande, e solo quando si apre la pagina di quell'arredo. L'insegna è larga 3 e alta 2, senza trasparenza: si mostra intera, senza tagliarla.
+- **L'indirizzo arriva quando l'immagine si può già mostrare**: metterlo al posto del vecchio non dà lampi. ✅ Fino ad allora la pagina tiene l'immagine che ha.
+- **`front` può essere vuoto:** c'è l'insegna con il solo simbolo. Chi scrive in fretta non deve aspettare niente: la pagina chiede a ogni lettera, e lo studio salta i nomi di mezzo. Chi li aspettava riceve l'ultima. ✅
+- **Se `draw` fallisce** la pagina lascia il riquadro com'è; richiedendo la stessa cosa lo studio ci riprova.
 
 **La porta dei suoni.** `src/audio/index.ts` dà una funzione sola, `createSounds()`. I primi suoni arrivano nel giro 3 della fase 1: l'apertura ne scrive una che non fa niente, poi la riempie il Negozio 3D.
 

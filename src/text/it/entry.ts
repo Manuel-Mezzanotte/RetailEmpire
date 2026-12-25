@@ -38,6 +38,63 @@ export const entry = {
       tooManyAttempts: ({ minutes }: { minutes: number }) => `Troppi tentativi. Riprova tra ${minutes} ${plural(minutes, 'minuto', 'minuti')}.`,
     },
   },
+  /** Il menu (PA-14, SC-21). */
+  menu: {
+    buttons: { newGame: 'Nuova partita' },
+  },
+  /** «Nuova partita» (SC-22). */
+  newGame: {
+    words: {
+      title: 'Nuova partita',
+      name: 'Nome del negozio',
+      symbol: 'Simbolo',
+      main: 'Principale',
+      second: 'Secondario',
+      avatar: 'Avatar',
+      female: 'Femminile',
+      male: 'Maschile',
+      // SC-189
+      forGood: 'Nome, simbolo e avatar poi non si cambiano.',
+      // letti ad alta voce, o fermandoci sopra il mouse
+      sign: 'L’insegna del tuo negozio',
+      taken: ({ color }: { color: string }) => `${color}, già scelto nell’altra riga`,
+      // AS-46, con i nomi di src/shared/symbols/shop.json
+      symbols: {
+        basket: 'Cestino', cart: 'Carrello', apple: 'Mela', carrot: 'Carota', bread: 'Pane', bottle: 'Bottiglia',
+        leaf: 'Foglia', sun: 'Sole', star: 'Stella', house: 'Casetta', crown: 'Corona', check: 'Spunta',
+      },
+      // PA-21, SC-190
+      colors: { 24: 'Verde', 25: 'Arancio', 26: 'Blu', 27: 'Lampone', 28: 'Viola', 29: 'Verde scuro' },
+    },
+    buttons: {
+      toMenu: 'Menu',
+      create: 'Crea partita',
+    },
+    // PA-19
+    refusals: {
+      nameMalformed: 'Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.',
+      notOnSign: ({ signs }: { signs: string }) => `Sull’insegna non si può scrivere: ${signs}`,
+    },
+  },
+  /** Il caricamento (SC-25), e ciò che si legge se si ferma. */
+  loading: {
+    words: {
+      download: 'Scarico i modelli',
+      prepare: 'Preparo il negozio',
+      noDownload: 'Non riesco a scaricare i modelli.',
+      noPrepare: 'Non riesco a preparare il negozio.',
+      stopped: 'Il negozio si è fermato.',
+    },
+    buttons: { toMenu: 'Torna al menu' },
+  },
+  /** Da qui non si può giocare: lo si dice prima di chiedere un account (SC-20, SC-26). */
+  cannotPlay: {
+    words: {
+      touch: 'Si gioca da un computer, con mouse e tastiera.',
+      browser: 'Questo browser non riesce a mostrare il negozio.',
+      another: 'Aggiornalo o provane un altro.',
+    },
+  },
   /** Un indirizzo che non esiste. */
   notFound: {
     words: { nothingHere: 'Questa pagina non c’è.' },

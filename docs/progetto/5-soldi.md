@@ -93,6 +93,7 @@ La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi a
 |---|---|---|
 | Una cassa, se non ce n'è nessuna | Il prezzo della cassa meno cara | 1 |
 | La merce, se non ce n'è da nessuna parte | Il collo meno caro fra i prodotti aperti, con il trasporto | 1 |
+| Le buste di carta, se non ce n'è da nessuna parte | Un collo, con il trasporto | 1 |
 | Ciò che scade fino al prossimo lunedì compreso | La somma delle scadenze (SO-26) | 2 |
 
 **SO-14 · Se i soldi non bastano non si compra.** Merce, arredi, lavori e terreni si comprano solo se il saldo basta per tutto. Se manca anche solo un centesimo si legge quanto: «Ti mancano 120 €». Quando si cambia un pezzo di edificio, o un arredo, con un altro, ciò che torna del vecchio entra per primo: basta avere la differenza (CO-128, CO-78). `fase 1 · guida 64`
@@ -109,8 +110,8 @@ La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi a
 
 | Che cosa succede | Saldo | Utile | Quando | Fase |
 |---|---|---|---|---|
-| Un cliente paga | + incasso | + incasso, − costo dei pezzi | Al pagamento | 1 |
-| Ordine di merce | − merce e trasporto | − solo il trasporto | Alla conferma (ME-29) | 1 |
+| Un cliente paga | + incasso | + incasso, − costo dei pezzi e delle buste (CL-159) | Al pagamento | 1 |
+| Ordine di merce, buste comprese | − merce e trasporto | − solo il trasporto | Alla conferma (ME-29) | 1 |
 | Arredo, lavoro, terreno | − prezzo | niente | Alla conferma | 1 |
 | Vendita di un arredo, o di un pezzo di edificio o piazzale | + rimborso (CO-70, CO-35) | niente | Subito | 1 |
 | Liquidazione di merce | + incasso (ME-97) | + incasso, − costo dei pezzi | Subito | 2 |
@@ -205,6 +206,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 | Incassi | Tutto ciò che i clienti hanno pagato | 1 |
 | − Merce venduta | Il costo dei pezzi venduti | 1 |
 | = Margine lordo | | 1 |
+| − Buste | Quanto erano costate quelle uscite con la spesa. Non contano nel margine dei prodotti | 1 |
 | − Trasporto | Quello degli ordini del giorno | 1 |
 | − Personale | Un settimo delle paghe, più le penali | 3 |
 | − Spese fisse | Utenze e detergenti | 2 |
@@ -260,7 +262,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-51 · Che cosa può mandare in rosso.** Utenze, detergenti, tasse, rate e licenziamenti si pagano comunque. Merce, arredi, lavori e terreni no: senza soldi non si comprano (SO-14). Nemmeno le paghe: se i soldi non bastano restano da pagare (SQ-92). `fase 2 · guida 64`
 
-**SO-52 · Come se ne esce.** Quando il saldo è sotto zero un avviso apre le tre cose da guardare, quattro dalla fase 3, ognuna con la sua cifra. Se nemmeno vendendo tutto si arriva a una cassa e a un collo di merce, l'avviso lo dice e ricorda che si può cominciare una partita nuova (PA-29). `fase 2 · guida 64, 65`
+**SO-52 · Come se ne esce.** Quando il saldo è sotto zero un avviso apre le tre cose da guardare, quattro dalla fase 3, ognuna con la sua cifra. Se nemmeno vendendo tutto si arriva a una cassa, a un collo di merce e a uno di buste, l'avviso lo dice e ricorda che si può cominciare una partita nuova (PA-29). `fase 2 · guida 64, 65`
 
 | Che cosa | Che cifra si legge |
 |---|---|
@@ -325,7 +327,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 Questi numeri vengono da partite simulate. Servono a controllare il gioco quando sarà costruito, con le partite automatiche.
 
-**SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Se una partita automatica esce da questi limiti si toccano le leve di SO-76. `fase 2 · guida 66`
+**SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati non contano le buste di carta, che tolgono all'utile circa il 2%, o meno. Valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Se una partita automatica esce da questi limiti si toccano le leve di SO-76. `fase 2 · guida 66`
 
 **SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. Il giorno è quello in cui ci è arrivata metà delle partite. *Perché: l'inizio decide se uno resta, quindi le prime ore devono essere svelte.* `fase 2 · guida 58, 66`
 
@@ -491,7 +493,8 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 | Scaffale piccolo per il riso | 150 € | 750 € |
 | Scaffale piccolo per le penne | 150 € | 600 € |
 | 3 colli di riso (30 pezzi) e 1 di penne (24 pezzi) | 72 € | 528 € |
-| Trasporto di 4 colli | 3,50 € | 524,50 € |
+| 1 collo di buste di carta (100 buste) | 5 € | 523 € |
+| Trasporto di 5 colli | 4 € | 519 € |
 
 Con ciò che resta si compra un terzo scaffale con la sua merce, dalla fase 2 anche un portacestini (90 €), oppure si tiene da parte.
 
@@ -513,7 +516,7 @@ Il saldo finale è 1.860 €. La merce in negozio vale 240 € in più: 1.000 co
 
 **SO-E11 · Quanto ci vuole (guida 63).** Mancano 10.000 € e l'utile medio è 200 € al giorno: 50 giorni.
 
-**SO-E12 · Lunedì alle 08:00, −90 € (guida 64).** Nessun dipendente, nessun pezzo, uno scaffale grande vuoto. Ordinare è rifiutato: per un collo di riso «Ti mancano 112 €». Si può vendere lo scaffale, spostare la cassa, aprire e salvare.
+**SO-E12 · Lunedì alle 08:00, −90 € (guida 64).** Nessun dipendente, nessun pezzo da vendere, qualche busta ancora nella cassa, uno scaffale grande vuoto. Ordinare è rifiutato: per un collo di riso «Ti mancano 112 €». Si può vendere lo scaffale, spostare la cassa, aprire e salvare.
 
 **SO-E13 · Ripartire con uno scaffale (guida 65).**
 
@@ -522,10 +525,10 @@ Il saldo finale è 1.860 €. La merce in negozio vale 240 € in più: 1.000 co
 | | | −90 € |
 | Si vende lo scaffale grande, pagato 380 € | +114 € | 24 € |
 | Si ordina un collo di riso: 10 confezioni da 2 €, più il trasporto | −22 € | 2 € |
-| Si vendono tutte a 3 € | +30 € | 32 € |
+| Dieci clienti ne comprano una a testa, a 3 € | +30 € | 32 € |
 | Utenze 2,80 € e una traccia pulita 0,20 € | −3 € | 29 € |
 
-Utile del giorno: 30 − 20 − 2 − 3 = 5 €. Lo scaffale ha perso 266 € di valore, che nell'utile non compaiono. Nella fase 2, senza ancora la pulizia, il saldo finale è 29,20 €.
+Utile del giorno: 30 − 20 − 2 − 3 e dieci buste, 0,50 €: 4,50 €. Le buste erano già pagate, quindi il saldo non le conta. Lo scaffale ha perso 266 € di valore, che nell'utile non compaiono. Nella fase 2, senza ancora la pulizia, il saldo finale è 29,20 €.
 
 **SO-E14 · Un prestito di 1.000 € (guida 65).** Dieci rate da 110 €: 1.100 € in tutto, 100 € di interessi. Alla firma il saldo sale di 1.000 € e l'utile non cambia. Ogni rata toglie 110 € dal saldo, 10 € dall'utile e 100 € dal debito. Servono almeno 330 € di utile a settimana, perché la rata non deve superare un terzo.
 

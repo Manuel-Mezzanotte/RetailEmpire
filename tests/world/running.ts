@@ -35,7 +35,7 @@ export async function runningShop(from = 0) {
   rules.takeFrame()
   const play = new Playback({ step: 0, pace: 1, ...rules.snapshot() }), library = new Library(diskModels(), nothing)
   const looks = [...play.shop.furniture.values()], shelved = looks.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [product] : [])))
-  await library.want(looks.map(({ now }) => now.model), shelved.map((product) => `shapes/${getProduct(product).shape}`))
+  await library.want({ furniture: looks.map(({ now }) => now.model), shapes: shelved.map((product) => `shapes/${getProduct(product).shape}`), building: true, people: true })
   if (!library.people) throw new Error('manca public/models/people.glb')
 
   const level = LEVELS.high, palette = new Palette(), wardrobe = new Wardrobe(level, palette), labels = { texture: null } as unknown as Layers

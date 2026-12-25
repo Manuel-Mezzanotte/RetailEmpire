@@ -40,3 +40,7 @@ export const TINTS: readonly { readonly color: string; readonly ink: 'white' | '
 
 /** Il colore della scritta scura (AS-21). */
 export const DARK_INK = '#103536'
+
+/** I sei colori fra cui se ne scelgono due per il negozio (PA-21), nell'ordine in cui si vedono. */
+export const COMPANY_TINTS = [24, 25, 26, 27, 28, 29] as const
+export type CompanyTint = (typeof COMPANY_TINTS)[number]
