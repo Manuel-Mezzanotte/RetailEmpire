@@ -3,8 +3,13 @@
 import assert from 'node:assert/strict'
 import type { TestContext } from 'node:test'
 
-/** Quanti millesimi di secondo ci mette. */
-export function lasts(work: () => void): number { const start = performance.now(); work(); return performance.now() - start }
+/** Quanti millesimi di secondo ci mette. Non guarda l'orologio: con il Mac carico conterebbe anche l'attesa del proprio turno. */
+export function lasts(work: () => void): number {
+  const start = process.threadCpuUsage()
+  work()
+  const { user, system } = process.threadCpuUsage(start)
+  return (user + system) / 1000
+}
 /** Il migliore di tre giri, una misura alla volta. */
 export function best(round: (seed: number) => Readonly<Record<string, number>>): Record<string, number> {
   const rounds = [1, 2, 3].map(round)

@@ -9,7 +9,7 @@ import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
 import { readGlb, triangles, type Model, type Vec3 } from './glb'
-import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
+import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 
 const asked = process.argv.slice(2)
 const after = (word: string) => (asked.includes(word) ? asked[asked.indexOf(word) + 1] : undefined)
@@ -60,6 +60,10 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     const [, near, far] = PIECES.find(([which]) => which.test(piece)) ?? [null, 650, 220]
     const [close, distant] = ['near', 'far'].map((detail) => model.shapes.get(`${piece}_${detail}`) ?? model.shapes.get(piece))
     found.push(...checkPair(model, close, distant, { near, far }, false, name === 'people' ? dressed(model, piece) : distant).map(({ rule, text }) => ({ rule, text: `${piece}: ${text}` })))
+  }
+  for (const [key, hair] of model.shapes) {                             // ogni taglio sulla testa, da vicino e da lontano
+    const body = key.startsWith('hair_') ? model.shapes.get(`body_${key.endsWith('_far') ? 'far' : 'near'}`) : undefined
+    if (body) found.push(...checkHair(body, hair).map(({ rule, text }) => ({ rule, text: `${key}: ${text}` })))
   }
   return [...found, ...weight({ people: 800, sign: 110 }[name] ? { people: 800, sign: 110 }[name]! * 1024 : 200 * 1024)]
 }
