@@ -490,7 +490,7 @@ Di una persona le regole tengono solo due numeri: `look`, tirato a sorte, e `war
 4. **Se esce una coppia vietata si prende la voce dopo**, finché ne viene una che va d'accordo con ciò che la persona ha già addosso. Se per un cappello o un paio di occhiali non ce n'è nessuna, resta senza. *Perché:* con lo chignon e con le cuffie non sta nessun cappello, e cercando sempre «la voce dopo» non si finirebbe mai. ✅
 5. **Chi lavora** sceglie i capelli come se avesse già in testa il cappello di una divisa, quindi mai lo chignon. Così cambia ruolo senza cambiare testa (SQ-117).
 6. **I compagni di un gruppo** hanno lo stesso `look`: nel tiro si aggiunge il loro posto nel gruppo.
-7. **Nella fase 1 non si tira niente.** I due avatar e i cinque clienti (AS-81, AS-88) sono vestiti completi, in `outfits`, nello stesso file: il numero dice solo quale. `dress` e `tall` le scrive l'apertura del giro 2 e per ora leggono solo quelli; l'altezza è uguale per tutti. Il tiro a sorte lo aggiunge l'apertura della fase 2.
+7. **Nella fase 1 non si tira niente.** I due avatar e i venti clienti (AS-81, AS-88) sono vestiti completi, in `outfits`, nello stesso file: il numero dice solo quale. I clienti li prendono a turno, dal numero del giorno, così due di fila non sono mai uguali. `dress` e `tall` le scrive l'apertura del giro 2 e per ora leggono solo quelli; l'altezza è uguale per tutti. Il tiro a sorte lo aggiunge l'apertura della fase 2.
 
 **Perché Elena resta uguale** (AS-82):
 

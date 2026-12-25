@@ -368,7 +368,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-80 · 💡 Il viso si legge su tutti.** Gli occhi hanno sempre un po' di bianco intorno e la bocca si stacca dalla pelle. *Perché: occhi scuri senza bianco sparirebbero sui due toni più scuri.* `fase 1 · guida 104`
 
-**AS-81 · 💡 Che cosa si riconosce da lontano.** Alla distanza normale una persona si riconosce da tre cose: la forma di capelli o cappello, il colore della maglia, ciò che porta. I cinque clienti della fase 1 sono diversi in tutte e tre. `fase 1 · guida 100 e 104`
+**AS-81 · 💡 Che cosa si riconosce da lontano.** Alla distanza normale una persona si riconosce da tre cose: la forma di capelli o cappello, il colore della maglia, ciò che porta. Nella fase 1 i clienti hanno **venti aspetti**: cinque fatti apposta, diversi in tutte e tre, e altri quindici con gli stessi pezzi, combinati con pelle, capelli e colori diversi. Due clienti di fila non hanno mai lo stesso. *Perché: Manuel vuole persone molte e diverse, e ricombinare i pezzi costa poco.* Dalla fase 2 ogni gruppo ha il suo aspetto (AS-82). `fase 1 · guida 100 e 104 · dec. 61`
 
 **AS-82 · Sempre la stessa persona.** Ogni gruppo del quartiere ha il suo aspetto, uguale a ogni visita e dopo aver riaperto la partita: quando Elena torna ha la stessa acconciatura e gli stessi abiti. Con la partita si salva anche l'edizione del guardaroba di ogni gruppo, cioè quali vestiti c'erano quando è venuto la prima volta. *Perché: altrimenti, aggiungendo vestiti nuovi in una fase dopo, Elena cambierebbe aspetto.* `fase 2 · guida 104`
 
@@ -645,7 +645,7 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 
 **AS-E6 · Quattro divise dello stesso colore (guida 27).** Cassiere, magazziniere, addetto alle pulizie e guardia tutti in blu. Dalla distanza normale si distinguono dalla forma.
 
-**AS-E7 · Cinque clienti (guida 100 e 104).** I cinque della fase 1, in fila alla cassa, si distinguono dalla distanza normale. Nessuno ha il viso coperto da capelli o cappello.
+**AS-E7 · Cinque clienti (guida 100 e 104).** I cinque fatti apposta per la fase 1, in fila alla cassa, si distinguono dalla distanza normale. Nessuno ha il viso coperto da capelli o cappello.
 
 **AS-E8 · La merce dietro il vetro (guida 102).** Con le ante chiuse, dalla distanza normale si distinguono latte e yogurt nel frigo 017, di giorno e di notte, nelle tre qualità.
 
@@ -700,5 +700,5 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |
