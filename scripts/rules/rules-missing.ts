@@ -2,7 +2,7 @@
 // e l'officina (docs/TECNICA.md, 9). Con `--all` si ferma se ne resta una. Se i documenti non vanno d'accordo si ferma sempre.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { countMissing, show, type TextFile } from './missing'
+import { answer, countMissing, type TextFile } from './missing'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const read = (name: string): TextFile => ({ name, text: readFileSync(path.join(ROOT, name), 'utf8') })
@@ -21,17 +21,9 @@ if (absent.length) {
   process.exit(1)
 }
 
-const count = countMissing({
+const { text, stop } = answer(countMissing({
   chapters: [...under('docs/progetto', /\.md$/), read('docs/CATALOGO.md')], plans: plans.map(read),
   tests: under('tests', /\.(test|limits|random|game)\.tsx?$/), byEye: under('tests', /(^|\/)by-eye\.json$/), later: under('tests', /(^|\/)later\.json$/),
-})
-if (count.wrong.length) {
-  console.error(`Le regole non tornano:\n${count.wrong.map((one) => `  ${one}`).join('\n')}`)
-  process.exitCode = 1
-} else {
-  console.log(show(count, phase).join('\n'))
-  if (words.includes('--all') && count.missing.length + count.examples.length > 0) {
-    console.error(`La fase ${phase} non è finita: mancano le prove di ${count.missing.length} regole e di ${count.examples.length} esempi.`)
-    process.exitCode = 1
-  }
-}
+}), phase, words.includes('--all'))
+console.log(text)
+if (stop) process.exitCode = 1
