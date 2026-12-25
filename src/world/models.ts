@@ -194,7 +194,22 @@ export async function readPeople(file: ArrayBuffer): Promise<PeopleModel> {
     const wear = wearOf(skin, names, hip)
     pieces.set(name, { near: wear, far: wear, ...pieces.get(name), [detail]: wear })
   }
-  return { zones, pieces, bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest }
+  return { zones, pieces, bones: names, poses, clips, palms: [[palms[0], palms[1], palms[2]], [palms[3], palms[4], palms[5]]], prop: rest, soles: solesOf(pieces) }
+}
+
+/** Il centro di ciò che segue il piede fino in fondo, cioè delle scarpe: a sinistra e a destra. */
+function solesOf(pieces: PeopleModel['pieces']): PeopleModel['soles'] {
+  const sums = [[0, 0, 0], [0, 0, 0]]
+  for (const { near } of pieces.values()) {
+    for (let i = 0; i < near.at.length / 3; i++) {
+      const drag = near.bones[i * 4 + 3] - 128
+      if (Math.abs(drag) < SOLE) continue
+      const sum = sums[drag < 0 ? 0 : 1]
+      sum[0]++; sum[1] += near.at[i * 3]; sum[2] += near.at[i * 3 + 2]
+    }
+  }
+  const [left, right] = sums.map(([count, x, z]): Point => (count ? [x / count, 0, z / count] : [0, 0, 0]))
+  return [left, right]
 }
 
 /** Calcola una volta per tutte dove porta ogni osso, posa per posa: poi le ossa le muove la scheda grafica. */
@@ -228,6 +243,8 @@ function bake(root: Object3D, bones: readonly Object3D[], inverses: readonly Mat
   return { clips, poses }
 }
 
+/** Da qui in su, su 127, un punto è della suola. */
+const SOLE = 120
 /** Le ossa delle gambe, a sinistra e a destra: sono quelle che il piede fermo a terra si porta dietro. */
 const LEGS = [['thigh_l', 'shin_l', 'foot_l'], ['thigh_r', 'shin_r', 'foot_r']] as const
 

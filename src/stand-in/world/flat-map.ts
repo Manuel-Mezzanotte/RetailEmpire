@@ -127,9 +127,9 @@ export class FlatMap implements Painter {
   }
 
   // ------------------------------------------------------------ il disegno
-  draw(seconds: number): void {
+  draw(seconds: number): boolean {
     const { scene, ink } = this
-    if (!scene) return
+    if (!scene) return false
     this.onScreen()
     ink.fillStyle = GROUND.grass
     ink.fillRect(0, 0, this.width, this.height)
@@ -146,6 +146,7 @@ export class FlatMap implements Painter {
     this.drawHand(scene)
     this.drawReceipts(scene, seconds)
     this.drawStatus(scene)
+    return false
   }
 
   /** Da qui si disegna in metri di pavimento. */
@@ -352,7 +353,7 @@ export class FlatMap implements Painter {
     if (ahead.length) {
       ink.beginPath()
       ink.moveTo(motion.x[row], motion.z[row])
-      ink.lineTo(motion.goalX(row), motion.goalZ(row))
+      ink.lineTo(motion.restX(row), motion.restZ(row))
       for (const cell of ahead) ink.lineTo(cell.col - 0.5, cell.row - 0.5)
       ink.setLineDash([0.25, 0.18])
       ink.strokeStyle = '#103536'

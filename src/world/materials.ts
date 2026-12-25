@@ -21,7 +21,7 @@ export interface Recipe {
   readonly label?: string
   /** La colonna della tabella dei colori, se non è la zona del vertice. */
   readonly column?: string
-  /** Per ultimo, letti i colori: può cambiare `vPaint`, `vFinish` e `vShade`. */
+  /** Per ultimo, letti i colori: può cambiare `vPaint`, `vFinish` e `vShade`. Con `vShade` sotto zero il colore resta così, senza luci né ombre. */
   readonly after?: string
 }
 
@@ -95,6 +95,7 @@ export class Wardrobe {
         // l'ombra cotta spegne la luce del cielo, e un po' anche quella del sole: negli angoli ne arriva di meno
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vShade; reflectedLight.indirectSpecular *= vShade;
           reflectedLight.directDiffuse *= mix(1.0, vShade, 0.45);`)
+        .replace('#include <opaque_fragment>', 'if (vShade < 0.0) outgoingLight = vPaint;\n#include <opaque_fragment>')
     }
     material.customProgramCacheKey = () => `${recipe.name} ${glass} ${written}`
     this.made.push(material)
