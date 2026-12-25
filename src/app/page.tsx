@@ -1,14 +1,9 @@
-import { connection } from 'next/server'
-import { GAME_NAME } from '@/shared/brand'
+import { headers } from 'next/headers'
+import { getAccounts } from '@/server'
+import { EntryScreen } from '@/ui'
 
-// La prima pagina. L'accesso, il menu e «Nuova partita» arrivano nel giro 1 della fase 1: per ora c'è solo il nome.
-// Si prepara a ogni richiesta e non durante la costruzione: così i suoi script portano il codice della regola sui
-// contenuti (src/proxy.ts), e il browser non ne blocca nessuno.
+// La pagina del gioco: registrazione, accesso, menu e negozio si aprono tutti qui, senza cambiare indirizzo. Si prepara a ogni richiesta,
+// perché dipende da chi è collegato: così i suoi script portano anche il codice della regola sui contenuti (src/proxy.ts).
 export default async function Home() {
-  await connection()
-  return (
-    <main className="grid h-full place-items-center">
-      <h1 className="font-condensed text-6xl font-semibold">{GAME_NAME}</h1>
-    </main>
-  )
+  return <EntryScreen player={await getAccounts().playerIn(await headers())} />
 }
