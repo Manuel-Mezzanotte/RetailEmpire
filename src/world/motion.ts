@@ -137,6 +137,9 @@ export class Motion {
     const start = this.start(row), end = this.end(row)
     return end > start ? Math.min(1, Math.max(0, (time - start) / (end - start))) : 1
   }
+  /** Dove porta il tratto in corso: l'arrivo per chi cammina, il suo posto per chi è fermo. */
+  goalX(row: number): number { return this.length[row] && moves(this.action(row)) ? this.to[this.current(row) * 2] : this.x[row] }
+  goalZ(row: number): number { return this.length[row] && moves(this.action(row)) ? this.to[this.current(row) * 2 + 1] : this.z[row] }
   /** Quanti tratti aspettano il loro turno. */
   waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
 
