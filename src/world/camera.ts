@@ -8,7 +8,7 @@ import type { Area } from './grid'
  * telecamera da quel punto. `turn`: da che parte sta, in radianti: 0 a sud, un quarto di giro a est.
  */
 export type View = PageState['camera']
-type Pose = Pick<View, 'x' | 'z' | 'distance' | 'turn'>
+interface Pose { x: number; z: number; distance: number; turn: number }
 
 /** L'angolo di campo, dall'alto al basso dello schermo, in gradi: stretto, così il negozio sembra un modellino e i muri restano dritti. */
 export const FIELD_OF_VIEW = 30
@@ -125,7 +125,7 @@ export class Camera {
 
   // ------------------------------------------------------------ comandi
   /** Va lì subito, senza viaggio. */
-  place(view: Pose & { readonly floor?: number }): void {
+  place(view: Readonly<Pose> & { readonly floor?: number }): void {
     this.flight = null
     this.held = null
     this.wanted.x = view.x; this.wanted.z = view.z; this.wanted.distance = view.distance; this.wanted.turn = view.turn
@@ -244,7 +244,7 @@ export class Camera {
     return this.rayFrom(this.view, (x - this.centerX) / (this.height / 2), (this.centerY - y) / (this.height / 2), out)
   }
 
-  private rayFrom(view: Pose, u: number, v: number, out: Ray): Ray {
+  private rayFrom(view: Readonly<Pose>, u: number, v: number, out: Ray): Ray {
     const tilt = this.tilt(view.distance)
     const sinTilt = Math.sin(tilt), cosTilt = Math.cos(tilt), sinTurn = Math.sin(view.turn), cosTurn = Math.cos(view.turn)
     const right = u * HALF_FIELD, up = v * HALF_FIELD
@@ -259,18 +259,18 @@ export class Camera {
   }
 
   private readonly look: Ray = { ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0 }
-  private groundFrom(view: Pose, u: number, v: number): { x: number; z: number } | null {
+  private groundFrom(view: Readonly<Pose>, u: number, v: number): { x: number; z: number } | null {
     const ray = this.rayFrom(view, u, v, this.look)
     if (ray.dy >= 0) return null
     const way = -ray.oy / ray.dy
     return { x: ray.ox + ray.dx * way, z: ray.oz + ray.dz * way }
   }
-  private groundUnder(view: Pose, x: number, y: number): { x: number; z: number } | null {
+  private groundUnder(view: Readonly<Pose>, x: number, y: number): { x: number; z: number } | null {
     return this.groundFrom(view, (x - this.centerX) / (this.height / 2), (this.centerY - y) / (this.height / 2))
   }
 
   /** Un punto del negozio visto da `view`: `u` verso destra e `v` verso l'alto, 1 a mezza altezza della finestra. */
-  private lens(view: Pose, x: number, y: number, z: number): { u: number; v: number } {
+  private lens(view: Readonly<Pose>, x: number, y: number, z: number): { u: number; v: number } {
     const tilt = this.tilt(view.distance)
     const sinTilt = Math.sin(tilt), cosTilt = Math.cos(tilt), sinTurn = Math.sin(view.turn), cosTurn = Math.cos(view.turn)
     const dx = x - view.x - view.distance * sinTilt * sinTurn, dy = y - view.distance * cosTilt, dz = z - view.z - view.distance * sinTilt * cosTurn

@@ -8,6 +8,27 @@ export const BLOCK_ROWS = 84
 
 /** Un rettangolo di terreno, in metri. */
 export interface Area { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number }
+
+/** I terreni dell'isolato (CO-14), nell'ordine dei numeri di `StructureLook.lots`: partenza, i due piccoli, i due medi, i due grandi, l'extra grande. */
+export const LOTS: readonly Area[] = [
+  { minX: 48, maxX: 72, minZ: 66, maxZ: 84 },
+  { minX: 36, maxX: 48, minZ: 66, maxZ: 84 }, { minX: 72, maxX: 84, minZ: 66, maxZ: 84 },
+  { minX: 36, maxX: 60, minZ: 36, maxZ: 66 }, { minX: 60, maxX: 84, minZ: 36, maxZ: 66 },
+  { minX: 0, maxX: 36, minZ: 36, maxZ: 84 }, { minX: 84, maxX: 120, minZ: 36, maxZ: 84 },
+  { minX: 0, maxX: 120, minZ: 0, maxZ: 36 },
+]
+
+/** Il rettangolo che contiene i terreni comprati. */
+export function landOf(lots: readonly number[]): Area {
+  const owned = LOTS.filter((_, number) => number === 0 || lots.includes(number))
+  return {
+    minX: Math.min(...owned.map((lot) => lot.minX)), maxX: Math.max(...owned.map((lot) => lot.maxX)),
+    minZ: Math.min(...owned.map((lot) => lot.minZ)), maxZ: Math.max(...owned.map((lot) => lot.maxZ)),
+  }
+}
+export function inside(area: Area, x: number, z: number): boolean {
+  return x >= area.minX && x < area.maxX && z >= area.minZ && z < area.maxZ
+}
 /** Quanto è grande una cosa posata, in caselle, prima di girarla. Una cosa appesa al muro ha profondità 0. */
 export interface Extent { readonly width: number; readonly depth: number }
 /** Dove sta una cosa posata: il centro, di quanto è girata e quanto terreno copre com'è girata. */
