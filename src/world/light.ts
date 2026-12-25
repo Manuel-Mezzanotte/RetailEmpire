@@ -28,13 +28,13 @@ export class Light {
     this.group.add(new HemisphereLight(SKY, GROUND, level.reflections ? SKY_POWER.reflections : SKY_POWER.plain), sun, sun.target)
   }
 
-  /** La mappa delle ombre copre questo terreno, e niente di più: più è piccolo, più le ombre sono precise. */
-  cover(area: Area): void {
+  /** La mappa delle ombre copre questo terreno e un po' intorno, niente di più: più è piccolo, più le ombre sono precise. */
+  cover(area: Area, around = AROUND): void {
     const { sun } = this, { camera } = sun.shadow, middle = new Vector3((area.minX + area.maxX) / 2, 0, (area.minZ + area.maxZ) / 2)
     const view = new Matrix4().lookAt(FROM, new Vector3(), new Vector3(0, 1, 0)).transpose(), corner = new Vector3()
     let left = 0, right = 0, bottom = 0, top = 0, back = 0, front = 0
     for (let i = 0; i < 8; i++) {
-      corner.set(i & 1 ? area.maxX + AROUND : area.minX - AROUND, i & 2 ? TALLEST : 0, i & 4 ? area.maxZ + AROUND : area.minZ - AROUND).sub(middle).applyMatrix4(view)
+      corner.set(i & 1 ? area.maxX + around : area.minX - around, i & 2 ? TALLEST : 0, i & 4 ? area.maxZ + around : area.minZ - around).sub(middle).applyMatrix4(view)
       left = Math.min(left, corner.x); right = Math.max(right, corner.x); bottom = Math.min(bottom, corner.y); top = Math.max(top, corner.y)
       back = Math.min(back, corner.z); front = Math.max(front, corner.z)
     }

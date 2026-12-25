@@ -49,6 +49,9 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, ad
   return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
 }
 
+/** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i muri, le persone. */
+export interface Wanted { readonly furniture?: Iterable<CatalogId>; readonly shapes?: Iterable<string>; readonly building?: boolean; readonly people?: boolean }
+
 /** I modelli già arrivati. Chi disegna chiede e va avanti; al posto di quelli che mancano c'è una forma di riserva. */
 export class Library {
   private readonly ready = new Map<string, Model>()
@@ -73,16 +76,16 @@ export class Library {
   get building(): Pack { return this.walls ??= plainBuilding() }
   get people(): PeopleModel | null { return this.persons }
 
-  /** Aspetta che questi arredi, queste forme, i muri e le persone siano pronti. `arrived` conta i file arrivati. */
-  async want(furniture: Iterable<CatalogId>, shapes: Iterable<string> = [], arrived: (count: number, of: number) => void = () => {}): Promise<void> {
+  /** Aspetta che ci sia tutto questo. `arrived` conta i file arrivati. */
+  async want({ furniture = [], shapes = [], building = false, people = false }: Wanted, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
     const waiting: (() => Promise<void>)[] = []
     for (const id of new Set(furniture)) {
       const key = furnitureKey(id)
       if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(id, plainFurniture(id))) })
     }
     for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key))) })
-    if (!this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
-    if (!this.persons) waiting.push(async () => { this.persons = (await this.source.people()) ?? this.instead('people', null) })
+    if (building && !this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
+    if (people && !this.persons) waiting.push(async () => { this.persons = (await this.source.people()) ?? this.instead('people', null) })
     let count = 0
     await Promise.all(waiting.map(async (get) => {
       await get()
