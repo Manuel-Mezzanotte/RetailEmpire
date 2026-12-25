@@ -1,11 +1,26 @@
 // I cataloghi rotti apposta, ognuno in un punto solo. Accanto a ogni controllo, le prime parole della sua frase, ciò di cui deve accorgersi.
 import assert from 'node:assert/strict'
-import { codes, type FileName } from '../../scripts/rules/catalog/csv'
+import path from 'node:path'
+import { codes, FILE_NAMES, readTable, type FileName, type Files } from '../../scripts/rules/catalog/csv'
+import { readSources, type Sources } from '../../scripts/rules/catalog/read'
+import type { Documents } from '../../scripts/rules/catalog/view'
 
-/** Il testo dei sette file e di CATALOGO.md, da rompere. */
-export interface Texts { readonly files: Record<FileName, string>; page: string }
+/** I file e i documenti veri. */
+export const REAL = readSources(path.resolve(import.meta.dirname, '../..')) as Sources & { readonly documents: Documents }
+assert.ok(REAL.documents, 'per queste prove ci vogliono la guida, i capitoli e CATALOGO.md')
+
+/** Il testo dei sette file e di CATALOGO.md, da cambiare. */
+interface Texts { readonly files: Record<FileName, string>; page: string }
 export type Change = (texts: Texts) => void
 type Cell = string | ((old: string) => string)
+
+/** I file e i documenti dopo queste modifiche, fatte solo in memoria. */
+export function changed(...changes: readonly Change[]): typeof REAL {
+  const texts: Texts = { files: Object.fromEntries(FILE_NAMES.map((file) => [file, REAL.files[file].text])) as Record<FileName, string>, page: REAL.documents.page }
+  for (const change of changes) change(texts)
+  const files = Object.fromEntries(FILE_NAMES.map((file) => [file, texts.files[file] === REAL.files[file].text ? REAL.files[file] : readTable(texts.files[file])]))
+  return { ...REAL, files: files as unknown as Files, documents: { ...REAL.documents, page: texts.page } }
+}
 
 /** Cambia qualche cella di una voce, trovata dal suo `id` o dal suo codice. */
 export const set = (file: FileName, id: string, cells: Readonly<Record<string, Cell>>): Change => (texts) => {
@@ -30,8 +45,8 @@ const swap = (from: string, to: string) => (old: string): string => {
 }
 const after = (more: string) => (old: string): string => old + more
 const before = (more: string) => (old: string): string => more + old
-export const inText = (file: FileName, from: string, to: string): Change => (texts) => { texts.files[file] = swap(from, to)(texts.files[file]) }
-export const inPage = (from: string, to: string): Change => (texts) => { texts.page = swap(from, to)(texts.page) }
+const inText = (file: FileName, from: string, to: string): Change => (texts) => { texts.files[file] = swap(from, to)(texts.files[file]) }
+const inPage = (from: string, to: string): Change => (texts) => { texts.page = swap(from, to)(texts.page) }
 const dearer = (price: string): string => (Number(price) * 1.6).toFixed(2)
 
 type Case = readonly [name: string, ...changes: Change[]]
@@ -239,6 +254,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['struttura: nome diverso', set('struttura', 'structure-low-wall', { nome_it: 'Muro basso' })],
     ['struttura: terreno più stretto', set('struttura', 'lot-medium', { largo: '20' })],
     ['struttura: voce tolta', remove('struttura', 'structure-column')],
+    ['struttura: un id diverso da quello del cap. 2', set('struttura', 'structure-flat-roof', { id: 'structure-thatched-roof' })],
     ['struttura: ascensore senza il prezzo per piano', set('struttura', 'structure-elevator', { dati: '' })],
   ],
   'I prezzi dei terreni': [
