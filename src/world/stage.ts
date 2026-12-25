@@ -1,0 +1,435 @@
+// La porta del negozio (docs/tecnica/formati.md, 11), uguale per il mondo vero e per la mappa piatta: il giro dei fotogrammi, il
+// mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
+import { getStructure } from '../catalog'
+import type { Cell, Edge, Facing, PerMille } from '../shared/basics'
+import { COLUMNS } from '../shared/basics'
+import type { PaintSpot } from '../shared/commands'
+import type { PageState } from '../shared/envelopes'
+import type { Change, Frame } from '../shared/frame'
+import type { Reply } from '../shared/reasons'
+import type { Snapshot } from '../shared/snapshot'
+import type { Held, Preview, Thing, World, WorldEvent } from '../shared/world'
+import type { Camera } from './camera'
+import { NORMAL_DISTANCE } from './camera'
+import { areaOf, cellAt, edgeKey, landOf, onGrid } from './grid'
+import { Hand } from './hand'
+import type { Button, Gestures, Spot } from './mouse'
+import { listenToMouse } from './mouse'
+import { judge, roomAt } from './placing'
+import { Playback } from './playback'
+import { aboutOf, sameThing, tintOf, whereIs } from './things'
+
+export type Settings = Parameters<World['settings']>[0]
+export type Look = Parameters<World['view']>[0]
+
+/** Tutto ciò che serve per disegnare. Chi disegna legge e basta. */
+export interface Scene {
+  readonly play: Playback
+  readonly camera: Camera
+  readonly hand: Hand
+  settings: Settings
+  look: Look
+  /** Ciò che il mouse indica, e ciò che è scelto (AS-101). */
+  over: Thing | null
+  selected: Thing | null
+  preview: Preview | null
+  /** Dove si è mandato il proprietario: un cerchietto che dura `MARK` secondi (SC-38). */
+  mark: { readonly cell: Cell; left: number } | null
+  /** La casella o il bordo che il pennello dipingerebbe. */
+  brush: PaintSpot | null
+  /** I muri stanno su: per il pulsante, o da soli con un pezzo di muro o il pennello in mano (AS-54, AS-142). */
+  readonly wallsUp: boolean
+}
+
+/** Chi disegna: il mondo vero, o la mappa piatta. */
+export interface Painter {
+  readonly camera: Camera
+  /** Prepara una partita. Finisce quando si può giocare. */
+  open(scene: Scene, progress: (doing: 'download' | 'prepare', done: PerMille) => void): Promise<void>
+  /** Un cambiamento è appena entrato nella copia del negozio. */
+  changed(change: Change): void
+  /** La finestra, in punti della pagina. */
+  resize(width: number, height: number): void
+  settings(now: Settings): void
+  /** Che cosa c'è sotto un punto dello schermo; sul pavimento, la casella. `null` fuori dal terreno. */
+  thingAt(x: number, y: number): Thing | null
+  /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
+  edgeAt(x: number, y: number): { readonly edge: Edge; readonly side: 0 | 1 } | null
+  draw(seconds: number): void
+  picture(): Promise<Uint8Array<ArrayBuffer> | null>
+  close(): void
+}
+
+/** Quanto dura il cerchietto di SC-38, in secondi. */
+export const MARK = 0.9
+/** Un fotogramma non può valere di più, in secondi: dopo una pausa del browser non si recupera tutto insieme. */
+const LONGEST_FRAME = 0.1
+/** Quanto ci si avvicina volando verso una cosa: abbastanza per riconoscerla, senza perdere ciò che ha intorno. */
+const FLY_DISTANCE = 16
+/** Ogni quanti metri si guarda che cosa c'è sotto il pennello: così un gesto veloce non salta nessuna casella. */
+const BRUSH_STEP = 0.4
+
+export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): World {
+  return new Stage(canvas, tell, painter)
+}
+
+class Stage implements World, Gestures {
+  private readonly camera: Camera
+  private readonly hand = new Hand()
+  private scene: Scene | null = null
+  private now: Settings = { quality: 'medium', language: 'it', calm: false }
+  private look: Look = { floor: 0, walls: 'low', from: 'inside', grid: false }
+  private pointer: Spot | null = null
+  private pointerMoved = false
+  /** Un tasto del mouse è giù, e su che cosa sta lavorando. */
+  private pressed: 'camera' | 'brush' | null = null
+  /** L'ultimo punto toccato dal pennello, e ciò che questo gesto ha già dipinto. */
+  private brushAt: { x: number; y: number } | null = null
+  private readonly painted = new Set<string>()
+  private spots: PaintSpot[] = []
+  /** Ciò che si è appena detto alla pagina, per non ripeterlo. */
+  private told = { heldAt: '', asked: false }
+  private dirty = true
+  private last = 0
+  private request = 0
+  private closed = false
+  private readonly unlisten: () => void
+  private readonly watcher: ResizeObserver
+
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, private readonly painter: Painter) {
+    this.camera = painter.camera
+    this.unlisten = listenToMouse(canvas, this)
+    this.watcher = new ResizeObserver(() => this.resize())
+    this.watcher.observe(canvas)
+    this.resize()
+  }
+
+  // ------------------------------------------------------------ la partita
+  async open(all: Snapshot, camera: PageState['camera'] | null): Promise<void> {
+    const first = !this.scene
+    if (this.scene) this.scene.play.open(all)
+    else {
+      const { camera: view, hand } = this
+      const up = (): boolean => this.look.walls === 'high' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls')))
+      this.scene = {
+        play: new Playback(all), camera: view, hand, settings: this.now, look: this.look,
+        over: null, selected: null, preview: null, mark: null, brush: null, get wallsUp() { return up() },
+      }
+    }
+    const { scene } = this
+    this.told.asked = false
+    this.camera.setLot(landOf(all.structure.lots))
+    if (camera) this.camera.place(camera)
+    else if (first) this.camera.place({ ...this.wholeShop(scene, 0), turn: 0, floor: 0 })
+    await this.painter.open(scene, (doing, done) => this.tell({ is: 'loading', doing, done }))
+    this.dirty = true
+    if (!first || this.closed) return
+    this.last = performance.now()
+    this.request = requestAnimationFrame(this.next)
+  }
+
+  frame(f: Frame): void {
+    // il blocco torna subito alle regole, anche se il messaggio non serve più
+    const { scene } = this
+    if (scene && !scene.play.receive(f)) this.resync()
+    this.tell({ is: 'spare', segments: f.segments })
+  }
+
+  close(): void {
+    this.closed = true
+    cancelAnimationFrame(this.request)
+    this.unlisten()
+    this.watcher.disconnect()
+    this.painter.close()
+    this.scene = null
+  }
+
+  // ------------------------------------------------------------ come si guarda
+  settings(s: Settings): void {
+    this.now = s
+    if (this.scene) this.scene.settings = s
+    this.painter.settings(s)
+    this.dirty = true
+  }
+  view(v: Look): void {
+    this.look = v
+    this.camera.view.floor = v.floor
+    if (this.scene) this.scene.look = v
+    this.dirty = true
+  }
+  steer(s: Parameters<World['steer']>[0]): void { this.camera.steer(s) }
+  covered(by: Parameters<World['covered']>[0]): void {
+    this.camera.covered(by)
+    this.dirty = true
+  }
+
+  flyTo(where: Thing | 'all' | 'owner'): void {
+    const { scene } = this
+    if (!scene) return
+    if (where === 'all') { this.camera.flyTo(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
+    const at = whereIs(scene.play, where === 'owner' ? { owner: true } : where)
+    if (at) this.camera.flyTo({ ...at, distance: Math.min(this.camera.saved().distance, FLY_DISTANCE) }, this.now.calm)
+  }
+
+  // ------------------------------------------------------------ che cosa c'è in mano, che cosa è scelto
+  hold(what: Held | null): void {
+    // una cosa appena presa guarda verso chi gioca; una che si sposta, dove guardava
+    const quarter = Math.round(this.camera.saved().turn / (Math.PI / 2))
+    const moving = what && 'model' in what && what.moving !== undefined ? this.scene?.play.shop.furnitureById(what.moving) : null
+    this.hand.hold(what, moving ? moving.now.place.facing : ((((2 - quarter) % 4) + 4) % 4) as Facing)
+    if (this.scene) this.scene.brush = null
+    this.told.heldAt = ''
+    this.pointerMoved = true
+    this.dirty = true
+  }
+  turn(): void { if (this.hand.turn()) this.dirty = this.pointerMoved = true }
+  select(thing: Thing | null): void {
+    if (this.scene) this.scene.selected = thing
+    this.dirty = true
+  }
+  preview(what: Preview | null): void {
+    if (this.scene) this.scene.preview = what
+    this.dirty = true
+  }
+  answer(reply: Reply): void {
+    if (this.hand.answer(reply)) this.told.heldAt = ''
+    this.pointerMoved = true
+    this.dirty = true
+  }
+  picture(): Promise<Uint8Array<ArrayBuffer> | null> { return this.painter.picture() }
+
+  // ------------------------------------------------------------ il giro dei fotogrammi
+  private readonly next = (now: number): void => {
+    if (this.closed || !this.scene) return
+    this.request = requestAnimationFrame(this.next)
+    const seconds = Math.min(LONGEST_FRAME, Math.max(0, (now - this.last) / 1000))
+    this.last = now
+    try {
+      this.advance(this.scene, seconds)
+    } catch (error) {
+      cancelAnimationFrame(this.request)
+      this.report(error)
+    }
+  }
+
+  private advance(scene: Scene, seconds: number): void {
+    const { play, hand } = scene
+    const still = play.clock.still
+    play.tick(seconds, (change) => {
+      hand.arrived(change)
+      if (change.is === 'structure') this.camera.setLot(landOf(change.structure.lots))
+      this.painter.changed(change)
+      // la pianta o il saldo sono cambiati: la sagoma va giudicata di nuovo
+      if (change.is === 'furniture' || change.is === 'structure' || change.is === 'balance' || change.is === 'dock') this.pointerMoved = true
+      this.dirty = true
+    })
+    if (play.broken) this.resync()
+    hand.tick(seconds)
+    if (scene.mark && (scene.mark.left -= seconds) <= 0) scene.mark = null
+    const moved = this.camera.tick(seconds)
+    if (moved === 'stopped') this.tell({ is: 'camera', camera: this.camera.saved() })
+    // con la vista che si muove o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
+    if (this.pointerMoved || moved !== 'still' || !still) this.lookUnder(scene)
+    if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
+    this.dirty = false
+    this.painter.draw(seconds)
+  }
+
+  /** Che cosa c'è sotto il puntatore: al massimo una volta per fotogramma. */
+  private lookUnder(scene: Scene): void {
+    const moved = this.pointerMoved
+    this.pointerMoved = false
+    if (scene.hand.what) this.lookWithHand(scene, moved)
+    else {
+      const free = this.pointer && !this.pressed ? this.painter.thingAt(this.pointer.x, this.pointer.y) : null
+      // il pavimento non si accende: non è una cosa che si sceglie
+      const thing = free && 'cell' in free ? null : free
+      const changed = !sameThing(thing, scene.over)
+      scene.over = thing
+      if (changed) this.dirty = true
+      if (this.pointer && (changed || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about: aboutOf(scene.play, thing) })
+      else if (changed) this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
+    }
+  }
+
+  private lookWithHand(scene: Scene, moved: boolean): void {
+    const { hand } = scene, { what } = hand
+    if (scene.over) {
+      scene.over = null
+      this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
+    }
+    if (!what) return
+    if ('brush' in what) {
+      const before = scene.brush && spotKey(scene.brush)
+      scene.brush = this.pointer ? this.spotAt(what, this.pointer.x, this.pointer.y) : null
+      if ((scene.brush && spotKey(scene.brush)) !== before) this.dirty = true
+      if (this.pressed === 'brush') this.stroke(what)
+      return
+    }
+    if ('dropper' in what) return
+    if (moved) hand.point(this.targetOf(what))
+    if (!hand.at) {
+      if (this.told.heldAt) {
+        this.told.heldAt = ''
+        this.tell({ is: 'held', x: 0, y: 0, what, at: null, why: null })
+      }
+      this.dirty = true
+      return
+    }
+    if (moved) hand.judged(judge(scene.play, what, hand.at))
+    const point = this.ghostPoint(hand.at)
+    // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
+    const now = JSON.stringify([hand.at, hand.verdict, Math.round(point.x), Math.round(point.y)])
+    if (now === this.told.heldAt) return
+    this.told.heldAt = now
+    this.dirty = true
+    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, ...hand.verdict })
+  }
+
+  private targetOf(what: Held): Cell | Edge | null {
+    if (!this.pointer) return null
+    if ('piece' in what) {
+      const near = this.painter.edgeAt(this.pointer.x, this.pointer.y)
+      if (!near) return null
+      // un pezzo largo più di un bordo si centra sul puntatore
+      const shift = Math.floor(((getStructure(what.piece).width ?? 1) - 1) / 2)
+      const { edge } = near
+      return edge.side === 'north' ? { ...edge, col: edge.col - shift } : { ...edge, row: edge.row - shift }
+    }
+    const ground = this.camera.ground(this.pointer.x, this.pointer.y)
+    const cell = ground && cellAt(ground.x, ground.z, this.look.floor)
+    return cell && onGrid(cell) ? cell : null
+  }
+
+  /** Il punto dello schermo in cui scrivere il prezzo o il motivo: accanto alla sagoma, non sotto il puntatore (SC-41). */
+  private ghostPoint(at: Cell | Edge): { x: number; y: number } { return this.toPage(this.camera.toScreen(at.col - 0.5, 0, at.row - 0.5)) }
+  private toPage(at: { x: number; y: number }): { x: number; y: number } {
+    const area = this.canvas.getBoundingClientRect()
+    return { x: at.x + area.left, y: at.y + area.top }
+  }
+
+  // ------------------------------------------------------------ il mouse
+  hover(at: Spot | null): void {
+    this.pointer = at
+    this.pointerMoved = true
+  }
+  press(at: Spot, button: Button): void {
+    this.hover(at)
+    const brush = !!this.hand.what && 'brush' in this.hand.what
+    if (button === 'left' && brush) {
+      this.pressed = 'brush'
+      this.painted.clear()
+      this.brushAt = null
+      return
+    }
+    this.pressed = 'camera'
+    if (button === 'left') this.camera.grab(at.x, at.y)
+  }
+  drag(at: Spot, button: Button, across: number): void {
+    this.hover(at)
+    if (this.pressed !== 'camera') return
+    if (button === 'left') this.camera.drag(at.x, at.y)
+    else this.camera.rotate(across)
+  }
+  drop(at: Spot): void { this.release(at) }
+  click(at: Spot, shift: boolean): void {
+    this.release(at)
+    const { scene, hand } = this
+    if (!scene) return
+    if (!hand.what) {
+      const thing = this.painter.thingAt(at.x, at.y)
+      if (thing) this.say(at, { is: 'pick', thing })
+      return
+    }
+    if ('dropper' in hand.what) {
+      const near = this.painter.thingAt(at.x, at.y), tint = tintOf(scene.play, near)
+      if (tint !== undefined) this.say(at, { is: 'tint', tint })
+      return
+    }
+    if ('brush' in hand.what) return
+    // il mouse può essersi mosso dall'ultimo fotogramma: si giudica il posto di adesso
+    this.lookUnder(scene)
+    const ghost = hand.ask()
+    if (ghost) this.say(at, { is: 'place', what: ghost.what, at: ghost.at, again: shift })
+  }
+  rightClick(at: Spot): void {
+    this.release(at)
+    const { scene } = this
+    if (!scene || this.hand.what) return
+    const ground = this.camera.ground(at.x, at.y), cell = ground && cellAt(ground.x, ground.z, this.look.floor)
+    if (!cell || !onGrid(cell)) return
+    scene.mark = { cell, left: MARK }
+    this.say(at, { is: 'walkTo', cell })
+  }
+  wheel(steps: number, at: Spot): void { this.camera.zoom(steps, at.x, at.y) }
+
+  private release(at: Spot): void {
+    if (this.pressed === 'brush' && this.hand.what && 'brush' in this.hand.what) {
+      this.pointer = at
+      this.stroke(this.hand.what)
+    }
+    this.pressed = null
+    this.brushAt = null
+    this.camera.release()
+    this.hover(at)
+  }
+
+  // ------------------------------------------------------------ il pennello
+  /** Dipinge tutto ciò che sta fra l'ultimo punto e questo. */
+  private stroke(what: Extract<Held, { brush: string }>): void {
+    if (!this.pointer) return
+    const to = this.pointer, from = this.brushAt ?? to
+    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (this.camera.scale * BRUSH_STEP)))
+    for (let i = this.brushAt ? 1 : 0; i <= steps; i++) {
+      const spot = this.spotAt(what, from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps)
+      if (!spot || this.painted.has(spotKey(spot))) continue
+      this.painted.add(spotKey(spot))
+      this.spots.push(spot)
+    }
+    this.brushAt = { x: to.x, y: to.y }
+    if (!this.spots.length) return
+    this.say(to, { is: 'brush', spots: this.spots })
+    this.spots = []
+  }
+  private spotAt(what: Extract<Held, { brush: string }>, x: number, y: number): PaintSpot | null {
+    const { scene } = this, ground = this.camera.ground(x, y)
+    if (!scene || !ground) return null
+    const cell = cellAt(ground.x, ground.z, this.look.floor), indoors = roomAt(scene.play, cell) !== 0
+    if (what.whole) return indoors ? { room: cell, all: what.brush } : null
+    if (what.brush === 'floor') return indoors ? { floor: cell } : null
+    const near = this.painter.edgeAt(x, y)
+    return near && { wall: near.edge, side: near.side }
+  }
+
+  // ------------------------------------------------------------ di suo
+  private say(at: { readonly clientX: number; readonly clientY: number }, event: Spoken): void { this.tell({ x: at.clientX, y: at.clientY, ...event }) }
+  private wholeShop(scene: Scene, turn: number): { x: number; z: number; distance: number } {
+    const { rooms, lots } = scene.play.shop.structure, cells: Cell[] = []
+    rooms[0]?.forEach((room, number) => { if (room) cells.push({ col: (number % COLUMNS) + 1, row: Math.floor(number / COLUMNS) + 1, floor: 0 }) })
+    const area = areaOf(cells) ?? landOf(lots)
+    const shot = this.camera.framing({ minX: area.minX - 1, maxX: area.maxX + 1, minZ: area.minZ - 1, maxZ: area.maxZ + 2 }, turn, 2)
+    return { ...shot, distance: Math.max(shot.distance, NORMAL_DISTANCE * 0.6) }
+  }
+  private resize(): void {
+    const { clientWidth, clientHeight } = this.canvas
+    this.camera.resize(clientWidth, clientHeight)
+    this.painter.resize(clientWidth, clientHeight)
+    this.dirty = true
+  }
+  /** Un messaggio si è perso: si chiede lo stato completo, una volta sola. */
+  private resync(): void {
+    if (this.told.asked) return
+    this.told.asked = true
+    this.tell({ is: 'resync' })
+  }
+  private report(error: unknown): void { this.tell({ is: 'broken', message: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }) }
+}
+
+/** Un avviso del mouse, a cui manca solo il punto. */
+type Spoken = WorldEvent extends infer Event ? (Event extends { readonly x: number } ? Omit<Event, 'x' | 'y'> : never) : never
+
+function spotKey(spot: PaintSpot): string {
+  if ('floor' in spot) return `floor ${spot.floor.floor} ${spot.floor.col} ${spot.floor.row}`
+  if ('wall' in spot) return `wall ${edgeKey(spot.wall)} ${spot.side}`
+  return `room ${spot.room.floor} ${spot.room.col} ${spot.room.row} ${spot.all}`
+}

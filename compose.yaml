@@ -1,0 +1,27 @@
+# Solo il PostgreSQL di sviluppo, sul Mac: lo accende `npm run setup`. Il gioco gira con `npm run dev`.
+# Ogni copia di lavoro ha il suo, con i suoi dati: il nome (COMPOSE_PROJECT_NAME) e la porta stanno nel .env di quella
+# copia (docs/TECNICA.md, 17). Si raggiunge solo da questo computer.
+name: retail-empire-dev
+
+services:
+  postgres:
+    image: postgres:18.6-bookworm
+    environment:
+      POSTGRES_DB: retail_empire
+      POSTGRES_USER: retail_empire
+      POSTGRES_PASSWORD: retail_empire
+      # apposta non UTC, come sul mini PC: se il gioco dimenticasse di chiedere UTC, le prove delle date se ne accorgerebbero
+      TZ: Europe/Rome
+      PGTZ: Europe/Rome
+    ports:
+      - '127.0.0.1:${DATABASE_PORT:?manca nel .env, serve npm run setup}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  postgres_data:

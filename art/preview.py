@@ -34,8 +34,9 @@ def tilt(distance):
     return TILT[-1][1]
 
 
-def material(name, glass=False):
+def material(glass=False):
     """La luce del gioco: il sole lo fa Blender, il cielo è una formula, moltiplicata per l'ombra cotta."""
+    name = 'view-glass' if glass else 'view-opaque'                 # nomi diversi da quelli che arrivano con i file
     m = bpy.data.materials.get(name)
     if m:
         return m
@@ -112,10 +113,8 @@ def paint(ob, zones, colors, brand):
     for name, rgba in (('albedo', albedo), ('look', look)):
         a = me.attributes.new(name, 'FLOAT_COLOR', 'POINT')
         a.data.foreach_set('color', rgba.ravel())
-    mats = [material('glass', True) if s.name.startswith('glass') else material('opaque') for s in me.materials]
-    me.materials.clear()
-    for m in mats:
-        me.materials.append(m)
+    for i, m in enumerate(me.materials):
+        me.materials[i] = material(m.name.startswith('glass'))
     return np.rint(data[:, 1]).astype(int)
 
 

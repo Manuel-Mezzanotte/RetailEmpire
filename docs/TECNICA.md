@@ -824,11 +824,11 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 - **Le copie nascono tutte prima delle basi**, tranne `account`, che nasce con il giro 1. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
 - **`account` vive un giro solo.** Quando il suo ramo è unito, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
-- **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta.
+- **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅
 - **`npm run dev` e `npm start` passano da `scripts/app/serve.ts`**, che legge il `.env` e dà la porta a Next.js: la prima o la seconda. ✅ *Perché:* da solo Next.js non la prende da lì 📖 [Next.js, CLI](https://nextjs.org/docs/app/api-reference/cli/next), e con `node --env-file` non parte ✅.
 - **Ogni copia ha il suo contenitore del database**, con i suoi dati: basta un nome diverso nel `.env`, `COMPOSE_PROJECT_NAME=retail-empire-rules`. ✅
 - **I cookie non distinguono le porte.** 📖 [RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5) Il loro prefisso porta quindi il nome della copia: altrimenti, entrando in una, si uscirebbe dall'altra.
-- **Le prove del server usano un database a parte**, `retail_empire_test`, con uno schema per prova, come `tests/helpers/database.ts` di AI Giants. *Perché:* così non toccano mai la partita di chi sviluppa.
+- **Le prove del server usano un database a parte**, `retail_empire_test`, con uno schema per prova: lo prepara `withDatabase`, in `tests/setup/database.ts`, da AI Giants. *Perché:* così non toccano mai la partita di chi sviluppa.
 
 **Con più copie git ha tre trappole.** ✅ Provate tutte in un deposito finto, con i comandi di COME-SI-LAVORA.
 - **Ogni comando dice la sua cartella:** `git -C .worktrees/rules …`. *Perché:* un sottoagente a ogni comando riparte dalla cartella principale. Lì un commit finisce dritto sul ramo della fase, e un'unione risponde «Already up to date», come se fosse andata bene.
