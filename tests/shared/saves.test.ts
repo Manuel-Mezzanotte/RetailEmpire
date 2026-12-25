@@ -45,7 +45,7 @@ test('formati, la busta: se non è intera, o ha qualcosa in più, non si legge',
     'mezzo byte': byHand('{"picture":0.5,"file":0.5}', [1]),
     'un peso scritto fra virgolette': byHand('{"picture":"0","file":1}', [1]),
     'senza la partita': byHand('{"picture":1,"file":0}', [1]),
-    'una lettera a metà': Uint8Array.of(...Buffer.from('RES1'), 3, 0, 0, 0, 0x22, 0xc3, 0x22, 1),
+    'una lettera a metà': byHand('{"picture":0,"file":1,"x":"?"}', [1]).map((byte) => (byte === 0x3f ? 0xc3 : byte)),
   }
   for (const [what, bytes] of Object.entries(bad)) assert.throws(() => readSave(bytes), BadSave, what)
 })
