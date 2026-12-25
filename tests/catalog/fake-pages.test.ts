@@ -1,0 +1,194 @@
+// Le pagine del giro 1 nelle regole finte (docs/tecnica/formati.md, 6). I nomi delle prove non hanno codici di regole: quelle vere, che
+// riempiono le stesse pagine, sono ancora da costruire.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { getFurniture, getProduct } from '@/catalog'
+import { lot } from '@/shared/basics'
+import type { PageBase } from '@/shared/pages'
+import type { BarPage } from '@/shared/pages/bar'
+import type { BuildPage } from '@/shared/pages/build'
+import type { FurniturePage, ThingPage } from '@/shared/pages/furniture'
+import type { ParcelPage } from '@/shared/pages/parcel'
+import { FakeShop, PAGES, readPage } from '@/stand-in/rules'
+import { sayCard, sayReason } from '@/text'
+import { GAME, connect } from './fake-wire'
+
+const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
+const ask = <Page extends PageBase>(shop: FakeShop, page: string, of?: number | string): Page | null => readPage(shop, { page, ...(of === undefined ? {} : { of }) }) as Page | null
+/** Compra un arredo, e rende il suo id. */
+function buy(shop: FakeShop, model: string, col: number, row: number): number {
+  const reply = shop.apply({ do: 'furniture.buy', model, place: { ...lot(col, row), facing: 2 }, cost: getFurniture(model).price })
+  assert.ok(reply.ok && reply.made !== undefined)
+  return reply.made
+}
+
+test('formati.md, 6: la barra è quella disegnata in SC-28, e quella vuota è il primo minuto di una partita', () => {
+  assert.deepEqual(PAGES.bar.full, {
+    page: 'bar', at: 33 * DAY + 11 * HOUR + 24 * MINUTE, minute: 33 * DAY + 11 * HOUR + 24 * MINUTE, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000,
+    level: 12, xp: 1450, xpNeeded: 2000, points: 4,
+  })
+  assert.deepEqual(PAGES.bar.empty, { page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0 })
+})
+
+test('formati.md, 6: la barra segue il negozio: il minuto, la pausa, il saldo e gli XP degli scontrini', () => {
+  const shop = new FakeShop(GAME), bar = (): BarPage => ask<BarPage>(shop, 'bar')!
+  assert.deepEqual([bar().day, bar().minute, bar().paused, bar().balance, bar().xp], [3, 2 * DAY + 10 * HOUR, true, 245_000, 1450])
+  shop.apply({ do: 'time.pause', on: false })
+  shop.advance(shop.now + 90_500)
+  const { at, minute, paused, balance, xp } = bar()
+  assert.equal(at, 2 * DAY + 11 * HOUR + 30 * MINUTE + 500)
+  assert.equal(minute, 2 * DAY + 11 * HOUR + 30 * MINUTE)
+  assert.equal(paused, false)
+  assert.equal(balance, shop.balance)
+  // 2 XP a scontrino, contati a mano dalle novità
+  const receipts = shop.takeFrame().changes.filter(({ is }) => is === 'receipt').length
+  assert.ok(receipts > 3)
+  assert.equal(xp, 1450 + 2 * receipts)
+  // il giorno 57 è dell'anno 2 (PA-52)
+  shop.now = 56 * DAY
+  assert.deepEqual([bar().day, bar().year], [57, 2])
+  shop.now -= 1
+  assert.deepEqual([bar().day, bar().year], [56, 1])
+})
+
+test('formati.md, 6: con il tempo che va la barra torna una volta al minuto, non di più', async (t) => {
+  const { client, ask: wait4, wait } = await connect(t)
+  await wait4(client.open({ start: GAME }), 10)
+  const bars: BarPage[] = []
+  client.watch<BarPage>({ page: 'bar' }, (page) => { if (page) bars.push(page) })
+  await wait(500)
+  assert.equal(bars.length, 1)
+  await wait4(client.send({ do: 'time.pause', on: false }))
+  const before = bars.length
+  await wait(4000)
+  // la prima dice che la pausa è finita, poi una per ogni minuto cominciato
+  assert.deepEqual(bars.slice(before).map(({ minute, paused }) => [(minute - bars[0].minute) / MINUTE, paused]), [[0, false], [1, false], [2, false], [3, false], [4, false]])
+})
+
+test('formati.md, 6: in Costruisci ci sono gli otto arredi della fase 1, con quanto manca a chi non può comprarli', () => {
+  const prices = [['wall-shelf-small', 150], ['wall-shelf-large', 380], ['gondola-small', 350], ['fridge-single-door', 1000], ['fridge-double-door', 1250], ['checkout-compact', 600], ['storage-rack-small', 260], ['cold-storage-rack', 900]]
+  const read = ({ items }: BuildPage) => items.map(({ model, price, can }) => [model, price / 100, can.buy])
+  const missing = (euros: number) => ({ code: 'money.short', missing: euros * 100 })
+  assert.deepEqual(read(PAGES.build.full), prices.map(([model, price]) => [model, price, price === 1000 ? missing(100) : price === 1250 ? missing(350) : null]))
+  assert.deepEqual(read(PAGES.build.empty), prices.map(([model, price]) => [model, price, missing(Number(price))]))
+  const shop = new FakeShop(GAME)
+  assert.ok(ask<BuildPage>(shop, 'build')!.items.every(({ can }) => can.buy === null))
+  shop.balance = 25_999
+  assert.deepEqual(ask<BuildPage>(shop, 'build')!.items.filter(({ can }) => can.buy === null).map(({ model }) => model), ['wall-shelf-small'])
+  assert.ok([PAGES.build.full, PAGES.build.empty, ask<BuildPage>(shop, 'build')!].every(({ quote }) => quote === null))
+})
+
+test('formati.md, 6: il preventivo di un arredo ha il saldo dopo uno e dopo due, la consegna, il montaggio e dove va', () => {
+  const { quote, items } = PAGES.quote.full
+  assert.deepEqual(items, [])
+  // SO-E8: con sette scaffali restano 450 €, che non bastano per una cassa
+  assert.deepEqual(quote, {
+    model: 'wall-shelf-small', price: 15_000, can: { buy: null }, after: 45_000, afterTwo: 30_000,
+    delivery: HOUR, building: 15 * MINUTE, goes: 'sales', short: 'checkout',
+  })
+  assert.deepEqual(PAGES.quote.empty.quote, {
+    model: 'fridge-single-door', price: 100_000, can: { buy: { code: 'money.short', missing: 10_000 } }, after: null, afterTwo: null,
+    delivery: 2 * HOUR, building: 30 * MINUTE, goes: 'sales', short: null,
+  })
+  const shop = new FakeShop(GAME), of = (model: string) => ask<BuildPage>(shop, 'build', model)?.quote
+  // CO-E17: con 1.500 € una cassa ne lascia 900, due 300; con 900 € la seconda non si può più
+  shop.balance = 150_000
+  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.afterTwo], [90_000, 30_000])
+  shop.balance = 90_000
+  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.afterTwo, of('checkout-compact')?.can.buy], [30_000, null, null])
+  shop.balance = 60_000
+  assert.equal(of('checkout-compact')?.after, 0)
+  const goes = of('storage-rack-small')?.goes
+  assert.equal(goes, 'backGround')
+  assert.equal(sayReason({ code: 'place.wrongRoom', needs: goes }, 'it'), 'Va nel retro, al piano terra')
+  // un posto auto si compra dalla fase 2, e un prodotto non è un arredo
+  assert.deepEqual([of('parking-space'), of('spaghetti')], [undefined, undefined])
+})
+
+test('formati.md, 6: un arredo comprato si chiede sempre come `furniture`: prima è una sagoma, poi un pacco', () => {
+  const shop = new FakeShop(GAME), id = buy(shop, 'wall-shelf-small', 12, 5), card = (): ParcelPage => ask<ParcelPage>(shop, 'furniture', id)!
+  assert.deepEqual(card(), {
+    page: 'parcel', at: shop.now, id, model: 'wall-shelf-small', number: 14, says: { code: 'parcel.onTheWay', left: 30 * MINUTE }, coming: false, paid: 15_000, resale: 4_500,
+    can: { build: { code: 'impossible' }, move: null, sell: { code: 'sell.onTheWay' } },
+  })
+  // un minuto cominciato conta intero
+  shop.advance(shop.now + 100)
+  assert.deepEqual(card().says, { code: 'parcel.onTheWay', left: 30 * MINUTE })
+  shop.advance(shop.now + 900)
+  assert.deepEqual(card().says, { code: 'parcel.onTheWay', left: 29 * MINUTE })
+  shop.advance(shop.now + 29 * MINUTE)
+  assert.deepEqual(card().says, { code: 'parcel.toBuild', left: 15 * MINUTE })
+  assert.deepEqual(card().can, { build: null, move: null, sell: null })
+})
+
+test('formati.md, 6: la scheda aperta cambia da sola, e in pausa dice subito la sagoma', async (t) => {
+  const { client, ask: wait4, wait } = await connect(t)
+  await wait4(client.open({ start: GAME }), 10)
+  const bought = await wait4(client.send({ do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(12, 5), facing: 1 }, cost: 60_000 }))
+  assert.ok(bought.ok && bought.made !== undefined)
+  const cards: (ThingPage | null)[] = []
+  client.watch<ThingPage>({ page: 'furniture', of: bought.made }, (page) => cards.push(page))
+  await wait(200)
+  assert.deepEqual(cards.map((card) => card && [card.page, card.number, card.says.code]), [['parcel', 3, 'parcel.onTheWay']])
+  await wait4(client.send({ do: 'time.pause', on: false }))
+  await wait(31_000)
+  assert.equal(cards.at(-1)?.says.code, 'parcel.toBuild')
+  // una volta al minuto, e una quando il pacco arriva
+  assert.ok(cards.length >= 30 && cards.length <= 34, `${cards.length} schede in mezza ora`)
+})
+
+test('formati.md, 6: la prima riga di una scheda comincia dal problema; se non c’è, dice che va tutto bene', () => {
+  const shop = new FakeShop(GAME), says = (slot: number) => ask<FurniturePage>(shop, 'furniture', shop.piece(slot).look.id)!.says
+  assert.deepEqual(says(8), { code: 'product.missing', product: 'butter' })
+  assert.deepEqual(says(2), { code: 'nothing.missing' })
+  const slotOf = (model: string, number: number): number => [...shop.pieces.values()].find(({ look }) => look.model === model && look.number === number)!.slot
+  assert.deepEqual(says(slotOf('storage-rack-small', 5)), { code: 'modules.room' })
+  const change = (slot: number, shelves: FurnitureShelves): void => { const piece = shop.piece(slot); piece.look = { ...piece.look, shelves } }
+  change(2, [{ product: null, units: 0 }])
+  assert.deepEqual(says(2), { code: 'shelves.free' })
+  change(slotOf('storage-rack-small', 5), [{ product: 'spaghetti', units: 100 }, { product: 'spaghetti', units: 100 }])
+  assert.deepEqual(says(slotOf('storage-rack-small', 5)), { code: 'modules.full' })
+  change(slotOf('storage-rack-small', 5), [{ product: 'spaghetti', units: 100 }, { product: 'spaghetti', units: 99 }])
+  assert.deepEqual(says(slotOf('storage-rack-small', 5)), { code: 'modules.room' })
+})
+type FurnitureShelves = ReturnType<FakeShop['piece']>['look']['shelves']
+
+test('formati.md, 6: gli esempi tornano con il catalogo: quanto ci sta, quanto torna, e un motivo solo quando non si può', () => {
+  for (const [name, { full, empty }] of Object.entries(PAGES)) for (const page of [full, empty] as readonly PageBase[]) {
+    if (page.page !== 'furniture' && page.page !== 'parcel') continue
+    const { model, paid, resale } = page as ThingPage, { price, space, shelves } = getFurniture(model)
+    assert.deepEqual([paid, resale], [price, price * 0.3], name)
+    if (page.page !== 'furniture') continue
+    const card = page as FurniturePage
+    assert.equal(card.shelves.length, shelves, name)
+    for (const { product, units, holds, label, can } of card.shelves) {
+      assert.equal(holds, product ? Math.floor(space / getProduct(product).size) : 0, `${name}, ${product}`)
+      assert.ok(units <= holds)
+      assert.equal(can.free === null, label !== null, `${name}: «Libera» c’è solo se c’è un cartellino`)
+    }
+  }
+})
+
+test('formati.md, 6: con l’esempio acceso ogni domanda riceve quello che le tocca', () => {
+  const shop = new FakeShop(GAME), id = buy(shop, 'gondola-small', 12, 5), of = (slot: number): number => shop.piece(slot).look.id
+  const example = (page: string, thing?: number | string) => (['full', 'empty'] as const).map((which) => readPage(shop, { page, ...(thing === undefined ? {} : { of: thing }) }, which))
+  const both = ({ full, empty }: { readonly full: PageBase; readonly empty: PageBase }) => [full, empty]
+  assert.deepEqual(example('bar'), both(PAGES.bar))
+  assert.deepEqual(example('build'), both(PAGES.build))
+  assert.deepEqual(example('build', 'gondola-small'), both(PAGES.quote))
+  assert.deepEqual(example('furniture', of(8)), both(PAGES.furniture))
+  assert.deepEqual(example('furniture', of(21)), both(PAGES.modules))
+  assert.deepEqual(example('furniture', id), both(PAGES.parcel))
+  assert.equal(readPage(shop, { page: 'furniture', of: 99_999 }), null)
+})
+
+test('formati.md, 6: le frasi della prima riga, nelle parole dei capitoli', () => {
+  // CO-57, SC-56 e SC-59
+  assert.equal(sayCard({ code: 'parcel.onTheWay', left: 2 * HOUR }, 'it'), 'Arriva tra 02.00')
+  assert.equal(sayCard({ code: 'product.missing', product: 'butter' }, 'it'), 'Burro: nessun pezzo in sala.')
+  assert.equal(sayCard({ code: 'nothing.missing' }, 'it'), 'Non manca niente.')
+  assert.equal(sayCard({ code: 'parcel.toBuild', left: 15 * MINUTE }, 'it'), 'Da montare: 15 minuti.')
+  assert.equal(sayCard({ code: 'parcel.toBuild', left: 1 }, 'it'), 'Da montare: 1 minuto.')
+  assert.equal(sayCard({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 90 minutes.')
+  assert.equal(sayCard({ code: 'product.missing', product: 'butter' }, 'en'), 'Butter: none on the sales floor.')
+})
