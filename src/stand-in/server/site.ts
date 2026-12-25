@@ -53,7 +53,7 @@ export class Site {
     if (saveIn(slot) !== after) return this.newer(number, after, game)
     // il sito è tornato alla copia della notte, e quella conservata non c'è più: l'unica rimasta è questa
     if (number === 1 && slot.copy && kept !== null && !this.knows(kept)) return this.newer(number, after, game)
-    return this.write(number, { shown: { save, base, name, summary, savedAt: '', picture: picture !== null }, picture, file }, game)
+    return this.write(number, { shown: { save, base, name, summary, savedAt: this.date(), picture: picture !== null }, picture, file }, game)
   }
 
   copy({ save, from, to, saw, window }: CopyRequest): SaveAnswer | SiteRefusal {
@@ -63,7 +63,7 @@ export class Site {
     if (to === 1 && this.elsewhere(window)) return this.playingElsewhere()
     if (!source.copy || saveIn(source) !== saw.from) return this.newer(from, saw.from)
     if (saveIn(target) !== saw.to) return this.newer(to, saw.to)
-    return this.write(to, { ...source.copy, shown: { ...source.copy.shown, save, base: saw.from } }, source.games[0])
+    return this.write(to, { ...source.copy, shown: { ...source.copy.shown, save, base: saw.from, savedAt: this.date() } }, source.games[0])
   }
 
   erase(number: SlotNumber, { erase, saw, copies }: EraseRequest): SaveAnswer | SiteRefusal {
@@ -97,12 +97,13 @@ export class Site {
     const knew = (saw !== null && past.includes(saw)) || (game !== undefined && games.includes(game))
     return { code: 'NEWER_COPY', slot: number, now: copy?.shown ?? null, knew }
   }
+  private date(): string { return new Date(this.now()).toISOString() }
   private knows(code: Uuid): boolean { return Object.values(this.memory.slots).some(({ past }) => past.includes(code)) }
 
   private write(number: SlotNumber, copy: Copy, game: Uuid): SaveAnswer {
     const { past, games } = this.memory.slots[number]
     return this.keep(number, {
-      copy: { ...copy, shown: { ...copy.shown, savedAt: new Date(this.now()).toISOString() } },
+      copy,
       past: [copy.shown.save, ...past].slice(0, CODES),
       games: [game, ...games.filter((known) => known !== game)].slice(0, GAMES),
     })

@@ -201,10 +201,12 @@ check('gioca una finestra alla volta, e dopo due minuti di silenzio il posto è 
   assert.equal(server.site.memory.playing, null)
 })
 
-check('una copia da uno slot all’altro si fa se i due codici visti ci sono ancora', async () => {
-  const server = createFakeServer(), copy = { save: code(5), from: 1, to: 3, saw: { from: code(1), to: null }, window: WINDOW }
+check('una copia da uno slot all’altro si fa se i due codici visti ci sono ancora', async (t) => {
+  const pass = clock(t), server = createFakeServer(), copy = { save: code(5), from: 1, to: 3, saw: { from: code(1), to: null }, window: WINDOW }
   await ask(server, 'PUT /api/saves/1', envelope(1, { base: code(9) }))
-  assert.equal((await ask(server, 'POST /api/saves/copy', copy)).status, 200)
+  await pass(600)
+  // la copia ha la data di adesso, anche se dentro è vecchia
+  assert.deepEqual(await ask(server, 'POST /api/saves/copy', copy), ok({ now: code(5), savedAt: '2026-12-25T14:10:00.000Z' }))
   const [source, target] = [server.site.copyIn(1), server.site.copyIn(3)]
   assert.deepEqual([target?.file, target?.picture, target?.shown.summary], [source?.file, source?.picture, source?.shown.summary])
   assert.deepEqual([target?.shown.save, target?.shown.base], [code(5), code(1)])
@@ -275,9 +277,17 @@ check('di ogni guasto si dice quali richieste tocca e quante volte, e vince l’
   assert.deepEqual([page.status, page.headers.get('content-type')], [502, 'text/html'])
   await assert.rejects(page.json(), SyntaxError)
   assert.equal(server.site.copyIn(2), null)
-  // chi ha già smesso di aspettare non manda niente
+  // chi ha già smesso di aspettare non manda niente, e il guasto resta per la richiesta dopo
+  server.trouble({ on: 'PUT', refuse: 'BUSY', times: 1 })
   await assert.rejects(send(server, 'PUT /api/saves/2', envelope(2), { signal: AbortSignal.abort() }), { name: 'AbortError' })
   assert.equal(server.site.copyIn(2), null)
+  assert.equal(await status('PUT /api/saves/2'), 503)
+  // chi ci ripensa nello stesso istante lo sa subito, anche se la risposta non arriverà mai
+  const stop = new AbortController()
+  server.trouble({ lost: 'answer', times: 1 })
+  const waiting = send(server, 'GET /api/saves', undefined, { signal: stop.signal })
+  stop.abort()
+  await assert.rejects(waiting, { name: 'AbortError' })
 })
 
 check('guarda chi è entrato, e per chi è stata aperta la pagina', async () => {
