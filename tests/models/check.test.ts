@@ -6,7 +6,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
 import { bounds, readGlb, type Model, type Point, type Shape } from '../../scripts/models/glb'
-import { checkFurniture, places } from '../../scripts/models/rules'
+import { checkFurniture, checkHair, places } from '../../scripts/models/rules'
 import { fightsIn } from '../../scripts/models/same-plane'
 
 const row = table('arredi').find((r) => r.codice === '001') as Row
@@ -178,4 +178,20 @@ test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomp
   assert.equal(area(pairs(0.1, 0.1003)), 1)
   assert.equal(area(pairs(0.0049, 0.0052)), 1)                             // a cavallo di due scomparti da un centimetro
   assert.equal(area(pairs(0.1, 0.1005)), 0)
+})
+
+test('M24: la testa sta sotto i capelli, da vicino e da lontano, e i capelli seguono solo lei', () => {
+  const people = () => readGlb(readFileSync(path.join(ROOT, 'public/models/people.glb')))
+  for (const detail of ['near', 'far']) {
+    const model = people(), body = model.shapes.get(`body_${detail}`) as Shape, cuts = [...model.shapes].filter(([name]) => name.startsWith('hair_') && name.endsWith(detail))
+    assert.ok(cuts.length)
+    for (const [name, hair] of cuts) {
+      assert.deepEqual(checkHair(body, hair), [], name)
+      // una testa appena più grande, o i capelli tirati indietro: la pelle spunta
+      const middle = 1.39, wide = (by: number): Shape => ({ ...body, position: Float32Array.from(body.position, (x, i) => (i % 3 === 1 ? middle + (x - middle) * by : x * by)) })
+      assert.deepEqual(checkHair(wide(1.2), hair).map(({ rule }) => rule), ['M24'], `${name}, testa grande`)
+      assert.deepEqual(checkHair(body, { ...hair, position: Float32Array.from(hair.position, (x, i) => (i % 3 === 1 ? x - 0.05 : x)) }).map(({ rule }) => rule), ['M24'], `${name}, capelli bassi`)
+      assert.deepEqual(checkHair(body, { ...hair, bones: hair.bones?.map((bone, i) => (i ? bone : 'chest')) }).map(({ rule }) => rule), ['M24'], `${name}, un punto segue il petto`)
+    }
+  }
 })
