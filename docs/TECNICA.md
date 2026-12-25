@@ -363,6 +363,8 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 **Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso», e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
 
+**La versione del gioco** si legge da `process.env.NEXT_PUBLIC_BUILD`: sono i primi sette caratteri del commit. La mette `next.config.ts` mentre si costruisce, e dice `dev` se git non c'è. Finisce in `build` di ogni partita salvata e nella risposta di `POST /api/play` ([salvataggi.md](tecnica/salvataggi.md), 2 e 6). Dentro Docker git non c'è: la passa chi costruisce l'immagine, con `--build-arg NEXT_PUBLIC_BUILD=…`, e senza la costruzione si ferma. *Perché:* se tutte le versioni si chiamassero `dev`, chi gioca non saprebbe mai che ne è uscita una nuova.
+
 **Che cosa non si scrive mai nei registri** è in [salvataggi.md](tecnica/salvataggi.md), 9.
 
 ---
@@ -486,6 +488,8 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | `hypermarket` | Tre piani e 400 clienti, all'ora di punta | 4 |
 
 - **Una partita pronta non è un file salvato: è un elenco di mosse** in `src/ready/`. Le regole le rifanno in un attimo, in Node o nel browser. *Perché:* quando cambia il formato dei salvataggi non c'è niente da convertire. Se cambia una regola e una mossa non si può più fare, una prova dice quale.
+- **`READY`, in `src/ready/index.ts`, è l'elenco di quelle che ci sono:** da lì le prende la pagina `/dev/ready/<nome>`. Per aggiungerne una si scrive un file accanto, con il nome, la partita nuova da cui parte e le mosse, ognuna con il suo istante; poi la si mette nell'elenco. Il modello è `first-day.ts`.
+- **`/dev/ready/…` si apre in pausa**, sulla mappa piatta: la barra spaziatrice fa partire il tempo, il clic destro manda il proprietario. Con `?rules=stand-in` in fondo ci sono le regole finte, che partono da sole.
 - Per arrivare a un ipermercato servirebbero mesi di gioco. Queste mosse possono quindi usare comandi che il giocatore non ha: dare soldi, aprire un nodo, portare avanti il calendario. Stanno in `src/ready/dev-commands.ts`.
 - **Non possono finire online.** Il processo delle regole accetta quei comandi solo se è stato avviato da una pagina di sviluppo, e quelle pagine nel gioco costruito non ci sono.
 - Una partita pronta non tocca gli slot. Per salvarla si usa il server finto.
@@ -612,10 +616,10 @@ basi ─┬─ sosta sullo stile (Modelli, Negozio 3D) ─ Manuel sceglie ─ gi
 *Perché insieme:* lo stile dei modelli non cambia né le regole né le schermate.
 
 **La sosta sullo stile** la fanno due sottoagenti, ognuno sul ramo della sua officina.
-- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo, un pezzo di muro e una persona con cinque movimenti, in tre stili ([modelli.md](tecnica/modelli.md), 11).
+- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo e un pezzo di muro in due stili, A e B, e una persona con cinque movimenti nello stile B, quello scelto (AS-12; [modelli.md](tecnica/modelli.md), 11).
 - **Negozio 3D** fa la pagina `/dev/style` e, in `src/world/`, quanto basta a quella scena ([negozio-3d.md](tecnica/negozio-3d.md), 3). Comincia con le scatole. Quando un modello è pronto, chi unisce gli porta i programmi di `art/` («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)), e lui li esegue: i modelli di prova non vanno in git. Anche questo passa da `first-store-merge`: se lì si sta scrivendo l'apertura del giro 1, chi unisce aspetta che sia finita, o il contrario.
 - **Non è lavoro da buttare:** è l'inizio vero di `people.ts`, `goods.ts`, `labels.ts` e `building.ts`.
-- *Fatto quando:* le tre scene di AS-11 girano affiancate a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha scelto.
+- *Fatto quando:* le due scene di AS-11 girano affiancate a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha scelto arredi e colori.
 
 **L'apertura del giro 1** la fa un solo sottoagente, su `first-store-merge`. Scrive ciò che serve a due di quelli che poi lavorano insieme:
 - `src/rules/placement/`, intero per la fase 1 ([regole.md](tecnica/regole.md), 7). Con quello le Regole decidono, e il Negozio 3D colora la sagoma.

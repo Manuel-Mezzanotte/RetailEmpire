@@ -68,7 +68,7 @@ test('CO-10: sul marciapiede pubblico, lungo tutto l’isolato, a piedi si passa
   }
 })
 
-test('CO-14: su un terreno non comprato non cammina nessuno', () => {
+test('su un terreno non comprato non cammina nessuno (CO-14)', () => {
   // la casella appena a ovest del lotto, quella appena a est, e quella appena a nord
   for (const [col, row] of [[0, 9], [25, 9], [9, 0]]) assert.equal(walks(col, row, 'squad'), false, `(${col}, ${row})`)
 })
@@ -97,7 +97,7 @@ test('CO-12: dalla strada un cliente entra solo dall’ingresso, e non trova nes
   assert.notEqual(stepsFrom(roadsTo(plan, [number(16, 4)], 'squad'), street), null)
 })
 
-test('CO-13: fra sala e retro, e fra retro e scarico, passa solo la squadra', () => {
+test('fra sala e retro, e fra retro e scarico, passa solo la squadra (CO-13)', () => {
   for (const [from, to] of [[[13, 3], [14, 3]], [[13, 4], [14, 4]], [[16, 6], [16, 7]], [[17, 6], [17, 7]]] as const) {
     assert.equal(stepsFrom(roadsTo(plan, [number(to[0], to[1])], 'squad'), number(from[0], from[1])), 1, `la squadra da (${from}) a (${to})`)
     assert.equal(stepsFrom(roadsTo(plan, [number(to[0], to[1])], 'customers'), number(from[0], from[1])), null)
@@ -106,7 +106,7 @@ test('CO-13: fra sala e retro, e fra retro e scarico, passa solo la squadra', ()
   for (const col of [11, 12]) assert.equal(stepsFrom(roadsTo(plan, [number(col, 11)], 'customers'), number(col, 12)), 1)
 })
 
-test('CO-29: muri e divisori fermano tutti, da ogni lato dell’edificio', () => {
+test('muri e divisori fermano tutti, da ogni lato dell’edificio (CO-29)', () => {
   for (const [from, to] of [[[7, 2], [7, 1]], [[2, 7], [1, 7]], [[7, 11], [7, 12]], [[13, 2], [14, 2]], [[13, 5], [14, 5]], [[20, 4], [21, 4]], [[13, 9], [14, 9]]] as const) {
     const [here, there] = [number(from[0], from[1]), number(to[0], to[1])]
     const steps = stepsFrom(roadsTo(plan, [there], 'squad'), here)
@@ -114,7 +114,7 @@ test('CO-29: muri e divisori fermano tutti, da ogni lato dell’edificio', () =>
   }
 })
 
-test('CO-44: sul marciapiede si cammina, su un posto auto no', () => {
+test('sul marciapiede si cammina, su un posto auto no (CO-44)', () => {
   assert.ok(walks(5, 13, 'customers'))
   assert.equal(walks(3, 15, 'squad'), false)
 })

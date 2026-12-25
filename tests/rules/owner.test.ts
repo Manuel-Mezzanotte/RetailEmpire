@@ -52,7 +52,7 @@ test('PA-37: in un minuto fa due caselle e mezza, in due minuti cinque', () => {
   assert.deepEqual(cellOf(state), [11, 5])
 })
 
-test('PA-31: un clic nuovo cambia la meta; il passo cominciato si finisce', () => {
+test('un clic nuovo cambia la meta; il passo cominciato si finisce (PA-31)', () => {
   const state = newShop()
   order(state, go(11, 2))
   pass(state, 0.5)
@@ -65,7 +65,7 @@ test('PA-31: un clic nuovo cambia la meta; il passo cominciato si finisce', () =
   assert.equal(minutes, 1.1)
 })
 
-test('PA-31: «Fermati» lo ferma alla fine del passo; da fermo non fa niente', () => {
+test('«Fermati» lo ferma alla fine del passo; da fermo non fa niente (PA-31)', () => {
   const state = newShop()
   order(state, go(11, 2))
   pass(state, 0.5)
@@ -77,7 +77,7 @@ test('PA-31: «Fermati» lo ferma alla fine del passo; da fermo non fa niente', 
   assert.deepEqual(cellOf(state), [11, 9])
 })
 
-test('PA-31: cliccando dov’è già resta lì; e se stava andando via, torna fermo', () => {
+test('cliccando dov’è già resta lì; e se stava andando via, torna fermo (PA-31)', () => {
   const state = newShop()
   assert.deepEqual(order(state, go(11, 11)), { ok: true })
   assert.ok(still(state))
@@ -87,7 +87,7 @@ test('PA-31: cliccando dov’è già resta lì; e se stava andando via, torna fe
   assert.deepEqual(cellOf(state), [11, 11])
 })
 
-test('PA-31: va dappertutto: nel retro, allo scarico, e fuori fino alla strada', () => {
+test('va dappertutto: nel retro, allo scarico, e fuori fino alla strada (PA-31)', () => {
   for (const [col, row] of [[17, 4], [16, 9], [14, 18], [22, 15], [1, 1]]) {
     const state = newShop()
     order(state, go(col, row))
@@ -95,7 +95,7 @@ test('PA-31: va dappertutto: nel retro, allo scarico, e fuori fino alla strada',
   }
 })
 
-test('PA-38: se non si arriva non parte, e il comando è rifiutato con il suo motivo', () => {
+test('se non si arriva non parte, e il comando è rifiutato con il suo motivo (PA-38)', () => {
   const state = newShop()
   // (13, 2) chiusa fra due muri e due scaffali: è libera, ma non ci si arriva
   put(state, 'wall-shelf-small', 12, 2)
@@ -105,7 +105,7 @@ test('PA-38: se non si arriva non parte, e il comando è rifiutato con il suo mo
   assert.deepEqual(cellOf(state), [11, 11])
 })
 
-test('PA-38: se la strada si chiude ne cerca un’altra; se non c’è, si ferma', () => {
+test('se la strada si chiude ne cerca un’altra; se non c’è, si ferma (PA-38)', () => {
   const state = newShop()
   // un muro di scaffali nella riga 6, con due varchi: in colonna 5 e in colonna 11. E la porta del retro chiusa: si potrebbe fare il giro
   for (const col of [2, 3, 4, 6, 7, 8, 9, 10, 12, 13]) put(state, 'wall-shelf-small', col, 6)
@@ -124,7 +124,7 @@ test('PA-38: se la strada si chiude ne cerca un’altra; se non c’è, si ferma
   assert.ok(still(state))
 })
 
-test('SC-38: su una casella occupata va alla libera più vicina della stessa stanza', () => {
+test('su una casella occupata va alla libera più vicina della stessa stanza (SC-38)', () => {
   const state = newShop()
   // un murale contro il muro nord della sala: dietro c'è il prato, vicinissimo, ma è fuori
   put(state, 'wall-shelf-large', 6, 2)
@@ -134,7 +134,7 @@ test('SC-38: su una casella occupata va alla libera più vicina della stessa sta
   assert.deepEqual([col, row], [6, 3], 'davanti e non a (5, 2): a parità di distanza la strada più corta')
 })
 
-test('SC-38: chi clicca sulla strada, su un terreno non suo o su un collo va lì accanto', () => {
+test('chi clicca sulla strada, su un terreno non suo o su un collo va lì accanto (SC-38)', () => {
   const near = (col: number, row: number) => { const state = newShop(); order(state, go(col, row)); walk(state); return cellOf(state) }
   // la strada comincia dalla riga 87 dell'isolato, cioè dalla 21 del lotto: il marciapiede pubblico finisce alla 20
   assert.deepEqual(near(14, 25), [14, 20])
@@ -168,7 +168,7 @@ test('PA-43 e PA-44: un ordine dato in pausa vale, ma il primo passo comincia qu
   assert.deepEqual(walk(state).cells.at(-1), [8, 11])
 })
 
-test('AS-88: la strada disegnata è quella che poi si cammina, e cambia solo quando cambia davvero', () => {
+test('la strada disegnata è quella che poi si cammina, e cambia solo quando cambia davvero (AS-88)', () => {
   const state = newShop()
   takeFrame(state)
   order(state, go(2, 3))

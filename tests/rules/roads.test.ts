@@ -147,7 +147,7 @@ test('PA-117: di là da un muro non si monta e non si usa', () => {
   assert.deepEqual(cellsToBuild(planOf(state), shelf).map(inLot), [[13, 8], [12, 9], [13, 10]])
 })
 
-test('CO-49: su una sagoma pagata si cammina, sul suo pacco no', () => {
+test('su una sagoma pagata si cammina, sul suo pacco no (CO-49)', () => {
   const state = newShop()
   const ghost = put(state, 'wall-shelf-small', 6, 6, 2, 'ghost')
   assert.ok(canStand(planOf(state), number(6, 6), 'squad'))

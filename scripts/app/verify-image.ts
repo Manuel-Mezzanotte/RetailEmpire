@@ -58,13 +58,16 @@ const docker = (what: string, ...args: string[]) => quietly(what, 'docker', args
 
 /** Tutte le pagine di sviluppo che ci sono, e sempre la prima partita pronta. */
 function devPages(): string[] {
-  const written = globSync('src/app/dev/**/page.dev.tsx', { cwd: ROOT }).map((file) => `/${path.dirname(path.relative('src/app', file))}`)
+  const written = globSync('src/app/dev/**/page.*', { cwd: ROOT }).map((file) => `/${path.dirname(path.relative('src/app', file))}`)
   return [...new Set(['/dev/ready/first-day', ...written.map((page) => page.replace(/\[[^\]]+\]+/g, 'first-day'))])]
 }
 
 const STEPS: Array<[what: string, run: () => Promise<unknown>]> = [
   ['Il sito è costruito', async () => {
-    for (const [target, tag] of Object.entries(IMAGES)) await docker('Costruire l’immagine', 'build', '--progress', 'plain', '--target', target, '--tag', tag, '.')
+    const version = (await quietly('Leggere il commit', 'git', ['rev-parse', 'HEAD'])).slice(0, 7)
+    for (const [target, tag] of Object.entries(IMAGES)) {
+      await docker('Costruire l’immagine', 'build', '--progress', 'plain', '--build-arg', `NEXT_PUBLIC_BUILD=${version}`, '--target', target, '--tag', tag, '.')
+    }
   }],
   ['Il database vuoto è acceso', async () => {
     const image = /image: (postgres:\S+)/.exec(readFileSync(path.join(ROOT, 'compose.yaml'), 'utf8'))![1]

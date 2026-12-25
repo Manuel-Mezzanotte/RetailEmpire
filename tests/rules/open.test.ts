@@ -22,7 +22,7 @@ test('SV-21: di una voce che non esiste si dice di no, senza rompersi', () => {
   for (const id of ['', 'nessuno', 'constructor', 'toString', '017']) assert.equal(canBuy(state, id), false, id)
 })
 
-test('CL-38: prima dell’albero una famiglia si chiede da quando ha avuto un ripiano in sala, e poi per sempre', () => {
+test('prima dell’albero una famiglia si chiede da quando ha avuto un ripiano in sala, e poi per sempre (CL-38)', () => {
   const state = newShop()
   assert.equal(isAsked(state, 'node-dairy'), false)
   openFamily(state, 'node-dairy')

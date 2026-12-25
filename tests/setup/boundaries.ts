@@ -74,8 +74,8 @@ const TABLE: Readonly<Record<string, Rights>> = {
     packages: [NODE, THREE, /^playwright-core$/],
   },
   'scripts/app': { folders: { shared: ANY, server: ANY, generated: ANY }, packages: [NODE, ...DATA, /^playwright-core$/, /^dotenv(\/|$)/] },
-  // next.config.ts e prisma.config.ts
-  root: { folders: { server: ['security-headers'] }, packages: [NEXT, /^prisma\//, /^dotenv(\/|$)/] },
+  // next.config.ts, che chiede a git la versione del gioco, e prisma.config.ts
+  root: { folders: { server: ['security-headers'] }, packages: [NEXT, /^prisma\//, /^dotenv(\/|$)/, /^node:child_process$/] },
 }
 
 /** La cartella a cui appartiene un file, e il suo nome là dentro senza estensione. Niente se è fuori dal progetto. */

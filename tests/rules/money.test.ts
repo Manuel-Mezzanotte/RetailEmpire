@@ -19,7 +19,7 @@ test('SO-01: si arrotonda al centesimo più vicino, e mezzo centesimo diventa un
   assert.throws(() => share(-1, 500), /sotto zero/)
 })
 
-test('SO-17: che cosa muove il saldo e che cosa l’utile', () => {
+test('che cosa muove il saldo e che cosa l’utile, nella fase 1 (SO-17)', () => {
   const state = newShop()
   const moves: readonly (readonly [Parameters<typeof pay>[1], balance: number, profit: number])[] = [
     [{ kind: 'furniture', amount: -60_000, about: 'checkout-compact' }, 90_000, 0],
@@ -44,7 +44,7 @@ test('SO-17: che cosa muove il saldo e che cosa l’utile', () => {
   assert.deepEqual(takeFrame(state).changes.flatMap((change) => (change.is === 'balance' ? [change.now] : [])), [90_000, 85_000, 83_000, 53_000, 54_300, 72_300])
 })
 
-test('SO-29: riga per riga restano i sette giorni finiti prima di oggi più oggi, poi il totale di ogni voce', () => {
+test('riga per riga restano i sette giorni finiti prima di oggi più oggi, poi il totale di ogni voce (SO-29)', () => {
   const state = newShop()
   for (let day = 1; day <= 12; day++) {
     pay(state, { kind: 'sale', amount: 100 * day, cost: 40 * day, about: null })
@@ -61,7 +61,7 @@ test('SO-29: riga per riga restano i sette giorni finiti prima di oggi più oggi
   sound(state)
 })
 
-test('SO-34: ciò che si paga a mezzanotte in punto, prima di chiudere il conto, è del giorno che finisce', () => {
+test('ciò che si paga a mezzanotte in punto, prima di chiudere il conto, è del giorno che finisce (SO-34)', () => {
   const state = newShop()
   advance(state, 1_440_000 - 1)
   state.now = 1_440_000          // l'istante della mezzanotte, prima che suoni la sua sveglia
