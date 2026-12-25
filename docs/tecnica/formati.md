@@ -700,7 +700,7 @@ export interface SlotSummary {
 
 **Il mondo ha una porta sola.** Non conosce le regole, né i suoni, né le frasi: riceve e avvisa. Chi collega le parti è la pagina: porta al mondo i messaggi delle regole, alle regole i clic, a `src/audio` i suoni. La mappa piatta ([TECNICA.md](../TECNICA.md), 11) ha la stessa porta: così Sito e tablet prova «Costruisci» senza aspettare il 3D.
 
-`src/world/index.ts` dà due funzioni: `createWorld(canvas, tell)`, dove `tell` riceve gli avvisi, e `createStudio()`, per le miniature.
+`src/world/index.ts` dà due funzioni: `createWorld(canvas, tell, { models })`, dove `tell` riceve gli avvisi, e `createStudio()`, per le miniature. `models` si può non dare: è l'elenco dei modelli da usare al posto di quello del gioco. *Perché:* le pagine di sviluppo guardano così i modelli di prova, senza toccare quelli veri.
 
 ```ts
 // src/shared/world.ts

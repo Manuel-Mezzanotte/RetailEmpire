@@ -3,6 +3,7 @@
 import { getFurniture, getProduct, getStructure } from '../../catalog'
 import type { Cell, Edge, Place, Tint } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
+import type { PaintSpot } from '../../shared/commands'
 import type { Change, FurnitureLook } from '../../shared/frame'
 import { ACTION, TRUCK } from '../../shared/frame'
 import type { Reason } from '../../shared/reasons'
@@ -133,8 +134,11 @@ export class FlatMap implements Painter {
     ink.fillRect(0, 0, this.width, this.height)
     this.onGround()
     this.drawGround(scene)
+    // i colori di prova del pavimento stanno sotto arredi e persone, quelli dei muri sopra i muri
+    this.drawPaint(scene, true)
     this.drawFurniture(scene)
     this.drawWalls(scene)
+    this.drawPaint(scene, false)
     this.drawPath(scene)
     this.drawPeople(scene)
     this.drawChoices(scene)
@@ -429,16 +433,18 @@ export class FlatMap implements Painter {
   }
 
   private drawChoices(scene: Scene): void {
-    const { ink } = this, { preview, brush } = scene
     if (scene.selected) this.outline(scene.selected, '#ff9433', 4)
     if (scene.over) this.outline(scene.over, '#ff9433', 2)
-    if (preview && 'remove' in preview) this.drawEdge(preview.remove, 1, NO)
-    if (preview && 'spots' in preview) for (const spot of preview.spots) this.drawSpot(scene, spot, preview.tint)
-    if (brush) {
-      ink.globalAlpha = 0.6
-      this.drawSpot(scene, brush, 25)
-      ink.globalAlpha = 1
-    }
+    if (scene.preview && 'remove' in scene.preview) this.drawEdge(scene.preview.remove, 1, NO)
+  }
+  private drawPaint(scene: Scene, floors: boolean): void {
+    const { ink } = this, { preview, brush } = scene
+    const here = (spot: PaintSpot): boolean => ('floor' in spot || ('all' in spot && spot.all === 'floor')) === floors
+    if (preview && 'spots' in preview) for (const spot of preview.spots) if (here(spot)) this.drawSpot(scene, spot, preview.tint)
+    if (!brush || !here(brush)) return
+    ink.globalAlpha = 0.6
+    this.drawSpot(scene, brush, 25)
+    ink.globalAlpha = 1
   }
   private drawEdge(edge: Edge, wide: number, color: string): void {
     const line = edgeLine(edge, wide)
@@ -449,7 +455,7 @@ export class FlatMap implements Painter {
     this.ink.lineTo(line.x2, line.z2)
     this.ink.stroke()
   }
-  private drawSpot(scene: Scene, spot: NonNullable<Scene['brush']>, tint: Tint | null): void {
+  private drawSpot(scene: Scene, spot: PaintSpot, tint: Tint | null): void {
     const { structure } = scene.play.shop, color = tint === null ? LIGHT : TINTS[tint].color
     if ('floor' in spot) this.box(spot.floor, color)
     else if ('wall' in spot) this.drawEdge(spot.wall, 1, color)
