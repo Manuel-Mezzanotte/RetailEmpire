@@ -54,7 +54,7 @@ class people:
     hood_size = [(0.013, 0.017), (0.026, 0.032), (0.038, 0.058)]     # spesso e alto: davanti, di lato, dietro
     pocket = (0.858, 0.968, 0.098, 0.009)
     # i pantaloni
-    seat = [(0.755, 0.146, 0.112, 0.004), (0.800, 0.152, 0.114, 0.004), (0.860, 0.148, 0.110, 0.003), (0.960, 0.140, 0.100, 0.002)]
+    seat = [(0.755, 0.144, 0.110, 0.004), (0.800, 0.145, 0.106, 0.004), (0.860, 0.139, 0.100, 0.003), (0.960, 0.130, 0.090, 0.002)]
     seat_rows, crotch = [0.880, 0.815, 0.775], 0.752
     leg, turnup = (0.074, 0.056, 0.053), (0.150, 0.100, 0.0600)
     leg_near, leg_far = [0.715, 0.600, 0.480, 0.430, 0.380, 0.260, 0.155], [0.660, 0.430, 0.155]
@@ -72,6 +72,7 @@ class people:
     # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
     load, grasp = (-0.335, 0.865), (0.125, 0.010)
     lunge, reach, rest, pull = 0.28, 0.27, 0.960, 1.060     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
+    aside = (-0.20, 0.34)                                   # dove ci si mette mentre l'anta gira: la testa non la deve toccare
     gait = dict(stance=0.46, lift=0.110, toe=46, heel=0.085, lean=6, yaw=9, swing=30, elbow=24, down=0.044, bounce=0.016)
 
 
