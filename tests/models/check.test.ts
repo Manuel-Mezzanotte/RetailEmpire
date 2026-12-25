@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
+import { asked } from '../../scripts/models/asked'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
 import { checkMotions, checkTake } from '../../scripts/models/gestures'
 import { bounds, readGlb, type Model, type Point, type Shape, type Take, type Track } from '../../scripts/models/glb'
@@ -254,4 +255,14 @@ test('M26: una tinta forte che si vede da vicino resta anche da lontano', () => 
   for (const zone of ['handle', 'out_band', 'in_band']) assert.deepEqual(checkColours(building, leaf('near'), without(leaf('far'), zone)).map(({ rule, text }) => [rule, text.includes(zone)]), [['M26', true]], zone)
   // il telaio è grigio: se cambia non è una tinta forte
   assert.deepEqual(checkColours(building, leaf('near'), without(leaf('far'), 'frame')), [])
+})
+
+test('models:check: una fase scritta male, o una parola in più, ferma il controllo invece di dire che è tutto a posto', () => {
+  assert.deepEqual(asked([], 5), { phase: null, all: false })
+  assert.deepEqual(asked(['--phase', '1'], 5), { phase: 1, all: false })
+  assert.deepEqual(asked(['--phase', '1', '--all'], 5), { phase: 1, all: true })
+  assert.deepEqual(asked(['--all', '--phase', '5'], 5), { phase: 5, all: true })
+  for (const words of ['--phase', '--phase uno', '--phase 0', '--phase 1.5', '--phase -1', '--phase --all', '--all', '--all --phase', '--phase 6', '--fase 1', '--phase 1 --al', 'pippo', '1']) {
+    assert.equal(typeof asked(words.split(' '), 5), 'string', words)
+  }
 })

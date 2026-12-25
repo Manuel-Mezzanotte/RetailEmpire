@@ -9,14 +9,18 @@ import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
 import type { Motion } from '../../src/shared/motions'
 import motions from '../../src/shared/motions.json'
+import { asked } from './asked'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
 import { checkMotions } from './gestures'
 import { readGlb, triangles, type Model, type Vec3 } from './glb'
 import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 
-const asked = process.argv.slice(2)
-const after = (word: string) => (asked.includes(word) ? asked[asked.indexOf(word) + 1] : undefined)
-const phase = Number(after('--phase') ?? 0)
+const question = asked(process.argv.slice(2), Math.max(...['arredi', 'forme', 'prodotti'].flatMap((name) => table(name).map((row) => Number(row.fase)))))
+if (typeof question === 'string') {
+  console.error(question)
+  process.exit(1)
+}
+const { phase, all } = question
 const folder = path.join(ROOT, 'public/models')
 
 const furniture = new Map(table('arredi').map((row) => [row.codice, row]))
@@ -111,10 +115,10 @@ for (const [name, rows, column] of [['arredi', table('arredi'), 'codice'], ['for
 if (!paints) console.log('M8 non si può controllare: manca src/shared/paint-names.json')
 
 let missing: string[] = []
-if (phase > 0) {
+if (phase !== null) {
   const inside = files.includes('building') ? new Set(readGlb(readFileSync(path.join(folder, 'building.glb'))).names) : new Set<string>()
   missing = [...wanted(phase).filter((key) => !files.includes(key)), ...(inside.size ? buildingPieces(phase).filter((piece) => !inside.has(`${piece}_near`)).map((piece) => `building: ${piece}`) : [])]
   console.log(missing.length ? `Mancano ancora ${missing.length} modelli della fase ${phase}: ${missing.join(', ')}` : `Ci sono tutti i modelli della fase ${phase}.`)
 }
 console.log(wrong ? `${wrong} difetti in ${files.length} file` : `${files.length} file a posto`)
-process.exit(wrong || (missing.length && asked.includes('--all')) ? 1 : 0)
+process.exit(wrong || (missing.length && all) ? 1 : 0)

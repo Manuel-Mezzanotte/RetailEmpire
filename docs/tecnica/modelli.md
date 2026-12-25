@@ -116,7 +116,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | `npm run models -- door_cooler` | Rifà una famiglia. Al suo posto si può scrivere una cartella intera, come `furniture`. |
 | `npm run models -- door_cooler 017` | Rifà un modello solo. Con `--blend` salva anche un `.blend` da aprire e guardare, che non va in git. |
 | `npm run models:check` | Controlla i `.glb`, e che nel catalogo non ci siano codici doppi. Dei modelli che mancano stampa l'elenco e basta. Non usa Blender, quindi gira ovunque, anche in Docker. ✅ 21 modelli in meno di un secondo. |
-| `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. |
+| `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. Una fase scritta male, o una parola che non conosce, lo ferma: «a posto» lo dice solo se ha capito la domanda. |
 | `npm run models:show -- door_cooler 017` | Fa tre immagini di un modello, senza aprire una finestra, e dice dove sono: in una cartella nuova ogni volta, fuori dal progetto (sezione 9). Dell'edificio si chiede un pezzo, `building door`. `people` è il proprietario, `people hair_quiff` il proprietario con quel pezzo. |
 
 *Perché due controlli:* durante la fase i modelli arrivano un po' alla volta, e intanto le altre officine devono poter consegnare.
