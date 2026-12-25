@@ -483,6 +483,8 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | `hypermarket` | Tre piani e 400 clienti, all'ora di punta | 4 |
 
 - **Una partita pronta non è un file salvato: è un elenco di mosse** in `src/ready/`. Le regole le rifanno in un attimo, in Node o nel browser. *Perché:* quando cambia il formato dei salvataggi non c'è niente da convertire. Se cambia una regola e una mossa non si può più fare, una prova dice quale.
+- **`READY`, in `src/ready/index.ts`, è l'elenco di quelle che ci sono:** da lì le prende la pagina `/dev/ready/<nome>`. Per aggiungerne una si scrive un file accanto, con il nome, la partita nuova da cui parte e le mosse, ognuna con il suo istante; poi la si mette nell'elenco. Il modello è `first-day.ts`.
+- **`/dev/ready/…` si apre in pausa**, sulla mappa piatta: la barra spaziatrice fa partire il tempo, il clic destro manda il proprietario. Con `?rules=stand-in` in fondo ci sono le regole finte, che partono da sole.
 - Per arrivare a un ipermercato servirebbero mesi di gioco. Queste mosse possono quindi usare comandi che il giocatore non ha: dare soldi, aprire un nodo, portare avanti il calendario. Stanno in `src/ready/dev-commands.ts`.
 - **Non possono finire online.** Il processo delle regole accetta quei comandi solo se è stato avviato da una pagina di sviluppo, e quelle pagine nel gioco costruito non ci sono.
 - Una partita pronta non tocca gli slot. Per salvarla si usa il server finto.
