@@ -11,6 +11,7 @@ export * from './numbers/building'
 export * from './numbers/game'
 export * from './numbers/limits'
 export * from './numbers/money'
+export * from './numbers/names'
 export * from './numbers/time'
 
 /** Una voce dal suo `id`. Se non c'è è un difetto di chi chiede, e ci si ferma lì. */

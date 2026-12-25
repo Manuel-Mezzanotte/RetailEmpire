@@ -125,3 +125,11 @@ test('SO-01, SV-21: un intero sono mille parti, e nella fase 1 si compra ciò ch
   const phases = new Set([...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.STRUCTURE].map(({ phase }) => phase))
   assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
 })
+
+test('CO-123: chi ha un nome corto sta nel catalogo, e casse, casse automatiche e carrello sono quelli del capitolo', () => {
+  const short = Object.keys(catalog.SHORT_NAMES).map((id) => [catalog.getFurniture(id).code, catalog.SHORT_NAMES[id]?.it, catalog.SHORT_NAMES[id]?.en])
+  assert.deepEqual(short, [
+    ['108', 'Cassa', 'Checkout'], ['109', 'Cassa', 'Checkout'], ['110', 'Cassa', 'Checkout'], ['111', 'Cassa', 'Checkout'],
+    ['112', 'Cassa automatica', 'Self-checkout'], ['113', 'Cassa automatica', 'Self-checkout'], ['130', 'Carrello', 'Cart'],
+  ])
+})
