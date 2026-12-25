@@ -21,3 +21,8 @@ docs/guida/*.pdf
 
 # Bozze e prove dei sottoagenti, solo sul Mac
 .bozze/
+
+# File generati: il client di Prisma, il catalogo letto dal gioco, i modelli di prova della sosta sullo stile
+src/generated/
+src/catalog/generated/
+public/models/style-*/

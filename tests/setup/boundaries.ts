@@ -1,0 +1,272 @@
+// Il controllo dei confini fra le cartelle, con la tabella di docs/TECNICA.md, 3. Lo usano tests/boundaries.test.ts, che
+// guarda i file veri, e le sue prove a caso. Gli import si leggono con il compilatore di TypeScript, non con espressioni
+// regolari: così un commento, o un a capo dentro un import, non li nasconde.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import ts from 'typescript'
+
+export const ROOT = path.resolve(import.meta.dirname, '../..')
+const SRC = path.join(ROOT, 'src')
+
+/** Le porte di una cartella che un'altra può usare, senza estensione. `*`: qualunque file. */
+type Doors = readonly string[]
+const ANY: Doors = ['*']
+const INDEX: Doors = ['index']
+const CLIENT: Doors = ['client']
+const RULES: Doors = ['index', 'placement/index']
+
+const NODE = /^node:/
+const THREE = /^three(\/|$)/
+const REACT = /^react(-dom)?(\/|$)/
+const NEXT = /^next(\/|$)/
+const PARTS = [/^@base-ui\/react(\/|$)/, /^class-variance-authority$/, /^cn$/, /^lucide-react$/]
+const DATA = [/^@prisma\//, /^better-auth(\/|$)/, /^zod(\/|$)/, /^pg$/, /^server-only$/]
+
+interface Rights {
+  /** Le cartelle che può usare, oltre alla propria, e da quali porte. */
+  readonly folders: Readonly<Record<string, Doors>>
+  /** I pacchetti che può importare. */
+  readonly packages: readonly RegExp[]
+}
+
+const EVERY_DOOR = {
+  shared: ANY, catalog: INDEX, rules: RULES, runtime: CLIENT, ready: INDEX, world: INDEX, audio: INDEX, ui: INDEX, text: INDEX,
+  save: CLIENT, server: INDEX, 'stand-in': ['rules/index', 'world/index', 'server/index'],
+} as const
+
+/** La tabella: una riga per cartella. Una cartella che qui non c'è non può esistere. */
+const TABLE: Readonly<Record<string, Rights>> = {
+  shared: { folders: {}, packages: [] },
+  catalog: { folders: { shared: ANY }, packages: [] },
+  rules: { folders: { shared: ANY, catalog: INDEX }, packages: [] },
+  runtime: { folders: { shared: ANY, catalog: INDEX, rules: RULES }, packages: [] },
+  ready: { folders: { shared: ANY, catalog: INDEX, rules: RULES }, packages: [] },
+  // il negozio 3D conosce delle regole solo il controllo della posa
+  world: { folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'] }, packages: [THREE] },
+  audio: { folders: { shared: ANY }, packages: [] },
+  text: { folders: { shared: ANY, catalog: INDEX }, packages: [] },
+  save: { folders: { shared: ANY }, packages: [] },
+  ui: {
+    folders: { shared: ANY, catalog: INDEX, text: INDEX, runtime: CLIENT, world: INDEX, audio: INDEX, save: CLIENT },
+    packages: [REACT, ...PARTS],
+  },
+  // il sito non sa giocare: non usa mai le regole
+  server: { folders: { shared: ANY, generated: ANY }, packages: [NODE, NEXT, ...DATA] },
+  app: { folders: { ui: INDEX, server: INDEX, text: INDEX, shared: ANY }, packages: [REACT, NEXT] },
+  proxy: { folders: { server: ['security-headers'], shared: ANY }, packages: [NEXT] },
+  // le pagine di sviluppo e le controfigure usano tutto, ma sempre dalle porte; loro non le può usare nessun altro
+  dev: { folders: EVERY_DOOR, packages: [REACT, NEXT, THREE, NODE, ...PARTS] },
+  'stand-in': { folders: EVERY_DOOR, packages: [REACT, THREE, ...PARTS] },
+  // i comandi girano in Node
+  'scripts/rules': {
+    folders: { shared: ANY, catalog: INDEX, rules: RULES, ready: INDEX, text: INDEX, 'stand-in': ['rules/index'] },
+    packages: [NODE],
+  },
+  'scripts/models': { folders: { shared: ANY }, packages: [NODE] },
+  'scripts/world': { folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'] }, packages: [NODE, THREE, /^playwright-core$/] },
+  'scripts/app': { folders: { shared: ANY, server: ANY, generated: ANY }, packages: [NODE, ...DATA, /^playwright-core$/, /^dotenv(\/|$)/] },
+  // next.config.ts e prisma.config.ts
+  root: { folders: { server: ['security-headers'] }, packages: [NEXT, /^prisma\//, /^dotenv(\/|$)/] },
+}
+
+/** La cartella a cui appartiene un file, e il suo nome là dentro senza estensione. Niente se è fuori dal progetto. */
+export function placeOf(file: string): { folder: string; name: string } | null {
+  const parts = path.relative(ROOT, file).split(path.sep)
+  if (parts[0] === '..' || parts[0] === 'node_modules') return null
+  const nameFrom = (from: number) => parts.slice(from).join('/').replace(/\.(dev\.)?[cm]?tsx?$/, '')
+  if (parts.length === 1) return { folder: 'root', name: nameFrom(0) }
+  if (parts[0] === 'scripts') return { folder: `scripts/${parts[1]}`, name: nameFrom(2) }
+  if (parts[0] !== 'src') return { folder: parts[0], name: nameFrom(1) }
+  if (parts.length === 2) return { folder: nameFrom(1), name: '' }
+  if (parts[1] === 'app' && parts[2] === 'dev') return { folder: 'dev', name: nameFrom(3) }
+  return { folder: parts[1], name: nameFrom(2) }
+}
+
+export function sourceFiles(dir: string, wanted = /\.[cm]?tsx?$/): string[] {
+  if (!existsSync(dir)) return []
+  const found: string[] = []
+  for (const name of readdirSync(dir).sort()) {
+    const full = path.join(dir, name)
+    if (statSync(full).isDirectory()) found.push(...sourceFiles(full, wanted))
+    else if (wanted.test(name)) found.push(full)
+  }
+  return found
+}
+
+interface Mentions {
+  /** I moduli nominati: import, export … from, import(), require() e new URL(…, import.meta.url). */
+  modules: string[]
+  /** Le direttive `/// <reference …>`: non se ne usano, perché aprono una porta che gli import non hanno. */
+  references: string[]
+  /** Gli import il cui nome non è scritto per esteso: non si può sapere che cosa caricano. */
+  computedImports: number
+}
+
+export function mentionsOf(source: string, fileName = 'file.tsx'): Mentions {
+  const info = ts.preProcessFile(source, true, true)
+  const modules = info.importedFiles.map((file) => file.fileName)
+  const references = [...info.referencedFiles, ...info.typeReferenceDirectives, ...info.libReferenceDirectives].map((reference) => reference.fileName)
+
+  // new URL('./file', import.meta.url) è il modo in cui si nomina il file di un processo separato: conta come un import
+  let computedImports = 0
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const name = (first: ts.Expression | undefined): void => {
+    if (first && ts.isStringLiteralLike(first)) modules.push(first.text)
+    else computedImports += 1
+  }
+  const visit = (node: ts.Node): void => {
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'URL') {
+      const [first, second] = node.arguments ?? []
+      if (first && second?.getText(tree) === 'import.meta.url') name(first)
+    }
+    if (ts.isCallExpression(node)) {
+      const called = node.expression
+      if (called.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(called) && called.text === 'require')) name(node.arguments[0])
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return { modules: [...new Set(modules)], references, computedImports }
+}
+
+/** Il file nominato da un import, senza estensione, o il nome di un pacchetto. */
+function targetOf(file: string, specifier: string): { file: string } | { package: string } {
+  if (specifier.startsWith('.')) return { file: path.resolve(path.dirname(file), specifier) }
+  if (specifier.startsWith('@/')) return { file: path.join(SRC, specifier.slice(2)) }
+  return { package: specifier }
+}
+
+/** I confini violati da un file, dato il suo percorso e il suo testo. */
+export function boundaryProblems(file: string, source: string): string[] {
+  const where = path.relative(ROOT, file)
+  const here = placeOf(file)
+  const rights = here && TABLE[here.folder]
+  if (!here || !rights) return [`${where}: la cartella «${here?.folder ?? where}» non è nella tabella di docs/TECNICA.md, 3`]
+
+  const problems: string[] = []
+  const { modules, references, computedImports } = mentionsOf(source, file)
+  for (const reference of references) problems.push(`${where}: la direttiva «/// <reference ${reference}>» non è permessa`)
+  if (computedImports > 0) problems.push(`${where}: c'è un import il cui nome non è scritto per esteso`)
+
+  for (const specifier of modules) {
+    const target = targetOf(file, specifier)
+    if ('package' in target) {
+      if (!rights.packages.some((allowed) => allowed.test(target.package))) problems.push(`${where}: il pacchetto «${specifier}» non è permesso in ${here.folder}`)
+      continue
+    }
+    const there = placeOf(target.file)
+    if (!there) {
+      problems.push(`${where}: «${specifier}» esce dal progetto`)
+      continue
+    }
+    if (there.folder === here.folder) continue
+    const doors = rights.folders[there.folder]
+    if (!doors) problems.push(`${where}: «${specifier}» porta ${here.folder} dentro ${there.folder}, che non può usare`)
+    else if (!doors.includes('*') && !doors.includes(there.name) && !doors.includes(there.name === '' ? 'index' : `${there.name}/index`)) {
+      problems.push(`${where}: «${specifier}» non passa dalla porta di ${there.folder} (${doors.join(', ')})`)
+    }
+  }
+  return problems
+}
+
+// Nomi che nelle regole non devono comparire: portano dentro il caso, l'orologio, la rete o le abitudini del computer. Ne
+// basterebbe uno perché stesso inizio e stesse mosse non diano più la stessa partita.
+const FORBIDDEN_NAMES = new Set([
+  'Date', 'performance', 'Intl', 'crypto', 'Temporal',
+  'setTimeout', 'setInterval', 'setImmediate', 'requestAnimationFrame', 'requestIdleCallback', 'queueMicrotask',
+  'navigator', 'window', 'self', 'document', 'globalThis', 'global', 'process', 'localStorage', 'sessionStorage', 'indexedDB',
+  'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'BroadcastChannel', 'Worker', 'require', 'eval', 'Function',
+])
+/** Le sole funzioni di Math che ogni browser calcola uguali (docs/tecnica/regole.md, 5). */
+const ALLOWED_MATH = new Set(['floor', 'ceil', 'trunc', 'round', 'abs', 'sign', 'min', 'max', 'imul'])
+/** Parole che dipendono dalla lingua del computer, o che arrotondano a modo loro. */
+const FORBIDDEN_METHOD = /^(toLocale.*|localeCompare|toFixed)$/
+
+
+/** Ciò che in regole, catalogo e formati comuni non può stare (docs/TECNICA.md, 3). */
+export function impurities(source: string): string[] {
+  const found: string[] = []
+  const tree = ts.createSourceFile('rules.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const report = (node: ts.Node, what: string) => found.push(`riga ${tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1}: ${what}`)
+
+  /** Subito dopo c'è `.sort(confronto)`: allora l'ordine delle chiavi non conta più. */
+  const sortedAtOnce = (call: ts.CallExpression): boolean => {
+    const access = call.parent
+    if (!ts.isPropertyAccessExpression(access) || access.expression !== call || !/^(sort|toSorted)$/.test(access.name.text)) return false
+    return ts.isCallExpression(access.parent) && access.parent.arguments.length > 0
+  }
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node)) {
+      const parent = node.parent
+      const isPropertyName =
+        (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+        (ts.isQualifiedName(parent) && parent.right === node) ||
+        ((ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent) || ts.isPropertyDeclaration(parent) || ts.isMethodSignature(parent)) && parent.name === node)
+      if (!isPropertyName && FORBIDDEN_NAMES.has(node.text)) report(node, node.text)
+      if (!isPropertyName && node.text === 'Math') {
+        // Math va bene solo come «Math.qualcosa», e solo per ciò che ogni browser calcola uguale
+        if (!(ts.isPropertyAccessExpression(parent) && parent.expression === node)) report(node, 'Math usato come valore')
+        else if (!ALLOWED_MATH.has(parent.name.text)) report(node, `Math.${parent.name.text}`)
+      }
+      if (isPropertyName && ts.isPropertyAccessExpression(parent) && FORBIDDEN_METHOD.test(node.text)) report(node, node.text)
+    }
+    if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && FORBIDDEN_METHOD.test(node.argumentExpression.text)) {
+      report(node, node.argumentExpression.text)
+    }
+    if (ts.isBinaryExpression(node) && [ts.SyntaxKind.AsteriskAsteriskToken, ts.SyntaxKind.AsteriskAsteriskEqualsToken].includes(node.operatorToken.kind)) report(node, 'l’operatore **')
+    if (ts.isForInStatement(node)) report(node, 'for…in')
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      const { expression: of, name } = node.expression
+      if (ts.isIdentifier(of) && of.text === 'Object' && /^(keys|values|entries|getOwnPropertyNames)$/.test(name.text) && !sortedAtOnce(node)) {
+        report(node, `Object.${name.text} senza un sort accanto`)
+      }
+      if (/^(sort|toSorted)$/.test(name.text) && node.arguments.length === 0) report(node, `${name.text}() senza un confronto`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return found
+}
+
+/** I numeri scritti a mano dentro una regola: si accettano solo 0, 1, 2 e −1. Il resto viene dal catalogo. */
+export function handWrittenNumbers(source: string): string[] {
+  const found: string[] = []
+  const tree = ts.createSourceFile('rules.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const visit = (node: ts.Node): void => {
+    if (ts.isNumericLiteral(node) || ts.isBigIntLiteral(node)) {
+      const minus = ts.isPrefixUnaryExpression(node.parent) && node.parent.operator === ts.SyntaxKind.MinusToken
+      const value = Number(node.text.replace(/n$/, '')) * (minus ? -1 : 1)
+      if (!(value === 0 && !minus) && value !== 1 && value !== 2 && value !== -1) {
+        found.push(`riga ${tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1}: ${minus ? '−' : ''}${node.getText(tree)}`)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return found
+}
+
+/** I punti in cui un errore viene preso e non viene né rilanciato né passato a report() (docs/TECNICA.md, 8). */
+export function swallowedErrors(source: string): string[] {
+  const found: string[] = []
+  const tree = ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const isReport = (node: ts.Node): boolean =>
+    (ts.isIdentifier(node) && node.text === 'report') || (ts.isPropertyAccessExpression(node) && node.name.text === 'report')
+  const answers = (node: ts.Node): boolean =>
+    ts.isThrowStatement(node) || (ts.isCallExpression(node) && isReport(node.expression)) || (ts.forEachChild(node, (child) => answers(child) || undefined) ?? false)
+  const flag = (node: ts.Node) => found.push(`riga ${tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1}`)
+  const visit = (node: ts.Node): void => {
+    if (ts.isCatchClause(node) && !answers(node.block)) flag(node)
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+      // promessa.catch(gestore) e promessa.then(poi, gestore)
+      const handler = node.expression.name.text === 'catch' ? node.arguments[0] : node.expression.name.text === 'then' ? node.arguments[1] : undefined
+      if (handler && !isReport(handler) && !answers(handler)) flag(node.expression.name)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return found
+}
+
+export const read = (file: string): string => readFileSync(file, 'utf8')
