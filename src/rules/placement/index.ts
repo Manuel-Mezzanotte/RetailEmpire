@@ -1,3 +1,5 @@
 // Il controllo della posa: l'unica porta delle regole che anche il negozio 3D può usare (docs/tecnica/regole.md, 7).
+export { applyToPlan, planFrom, type PlanCopy } from './copy'
 export { checkPlacement, type InHand } from './furniture'
+export { checkWall, wallWork, type WallInHand, type WallWork } from './wall'
 export type { Plan } from '../plan/plan'

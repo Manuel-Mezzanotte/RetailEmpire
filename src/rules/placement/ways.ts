@@ -6,7 +6,7 @@ import type { Reason } from '../../shared/reasons'
 import { canUse, cellsAround } from '../plan/access'
 import { FACINGS, NOWHERE, cellBeside } from '../plan/cells'
 import { named } from '../plan/names'
-import { canStand, noWall, useOf, type Placed, type Plan, type Walkers } from '../plan/plan'
+import { canStand, noWall, roomUse, type Placed, type Plan, type Walkers } from '../plan/plan'
 
 /** La pianta come sarebbe dopo, con ogni arredo già al suo posto: in `stand` contano anche le sagome, e ciò che si ha in mano (CO-49). */
 export type Trial = Pick<Plan, 'structure' | 'furniture' | 'rooms' | 'doors' | 'stand' | 'passes'>
@@ -46,18 +46,19 @@ export function closedWays(trial: Trial): ClosedWays {
 
   const isCut = (piece: Placed): boolean => {
     const { data, keeps } = getFurniture(piece.model)
-    return inside.some((reached) => !canUse(trial, piece, 'customers', reached))
+    // all'aperto conta ciò che si raggiunge fuori; ma se dalla strada non si entra più il guaio è quello, e il resto non si guarda
+    const isOutside = roomUse(trial, cellNumber(piece.place)) === 'outside'
+    return (isOutside ? (entrance ? [] : [outside]) : inside).some((reached) => !canUse(trial, piece, 'customers', reached))
+      || (data.cars !== undefined && !entrance && !arrives(outside, cellsAround(trial, piece, 'customers')))
       || !canUse(trial, piece, 'squad', squad)
       || (keeps !== null && !canUse(trial, piece, 'carriers', goods))
       || (piece.state !== 'ready' && !arrives(squad, cellsAround(trial, piece, 'squad')))
-      // se dalla strada non si entra più, il guaio è quello: i posti auto non c'entrano
-      || (data.cars !== undefined && !entrance && !arrives(outside, cellsAround(trial, piece, 'customers')))
   }
   return {
     furniture: trial.furniture.filter(isCut),
     entrance,
     // in un retro si entra solo da una porta: basta guardare quelle
-    dock: !trial.doors.some(({ cells }) => cells.some((cell) => goods[cell] === 1 && useOf(trial, cell) === 'back')),
+    dock: !trial.doors.some(({ cells }) => cells.some((cell) => goods[cell] === 1 && roomUse(trial, cell) === 'back')),
   }
 }
 

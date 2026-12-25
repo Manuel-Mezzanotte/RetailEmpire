@@ -5,7 +5,7 @@ import { cellNumber, type CatalogId, type Facing, type Named, type Place } from 
 import type { StructureLook } from '../../shared/frame'
 import { beside } from '../beside'
 import type { State } from '../state'
-import { FACINGS, FLOOR_CELLS, NOWHERE, areaCells, cellBeside, edgeNumber, edgesFrom, opposite, sideOf } from './cells'
+import { FACINGS, FLOOR_CELLS, NOWHERE, areaCells, cellBeside, cellsAcross, edgeNumber, edgesFrom, opposite, sideOf } from './cells'
 import type { RoadMap } from './roads'
 import { structureOf } from './structure'
 
@@ -67,7 +67,7 @@ export function blocks(model: CatalogId): boolean {
 }
 
 /** Che posto è una casella: la stanza in cui sta, o `outside`. Lo scarico è all'aperto, ma è un posto suo. */
-export const useOf = ({ structure, rooms }: Pick<Plan, 'structure' | 'rooms'>, cell: number): StructureLook['uses'][number] | 'outside' =>
+export const roomUse = ({ structure, rooms }: Pick<Plan, 'structure' | 'rooms'>, cell: number): StructureLook['uses'][number] | 'outside' =>
   (cell === NOWHERE || rooms[cell] === 0 ? 'outside' : structure.uses[rooms[cell] - 1])
 
 /**
@@ -75,7 +75,7 @@ export const useOf = ({ structure, rooms }: Pick<Plan, 'structure' | 'rooms'>, c
  * tutti, ma la squadra non con la merce (CO-12). Fra due sale passano tutti.
  */
 function doorFor(plan: Pick<Plan, 'structure' | 'rooms'>, cells: readonly number[]): number {
-  const found = cells.map((cell) => useOf(plan, cell))
+  const found = cells.map((cell) => roomUse(plan, cell))
   if (found.includes('back') || found.includes('dock')) return ALL_SQUAD
   return found.includes('outside') ? ENTRANCE : EVERYONE
 }
@@ -105,16 +105,16 @@ export function buildPlan(structure: StructureLook, furniture: readonly Placed[]
   const pieces = new Map<number, WallPiece>(), doors: Door[] = []
   for (const piece of structure.edges) {
     const edges = edgesFrom(piece.edge, getStructure(piece.piece).width ?? 1)
-    const sides = edges.map((edge) => { const here = cellNumber(edge), side = sideOf(edge); return { here, side, there: cellBeside(here, side) } })
     let pass = NOBODY
     if (piece.opens) {
-      const beside = sides.flatMap(({ here, there }) => [here, there])
-      pass = doorFor({ structure, rooms }, beside)
-      doors.push({ entrance: pass === ENTRANCE, cells: beside.filter((cell) => cell !== NOWHERE) })
+      const cells = edges.flatMap(cellsAcross)
+      pass = doorFor({ structure, rooms }, cells)
+      doors.push({ entrance: pass === ENTRANCE, cells: cells.filter((cell) => cell !== NOWHERE) })
     }
-    for (const edge of edges) pieces.set(edgeNumber(edge), piece)
-    for (const { here, side, there } of sides) {
-      passes[here * FACINGS.length + side] = pass
+    for (const edge of edges) {
+      const [here, there] = cellsAcross(edge), side = sideOf(edge)
+      pieces.set(edgeNumber(edge), piece)
+      if (here !== NOWHERE) passes[here * FACINGS.length + side] = pass
       if (there !== NOWHERE) passes[there * FACINGS.length + opposite(side)] = pass
     }
   }

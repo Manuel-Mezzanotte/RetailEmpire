@@ -1,5 +1,5 @@
-// Dove ci si ferma per usare un arredo, o per montarlo (PA-117). Restano da scegliere: la più vicina la dice una mappa delle strade con
-// tutte queste mete. Le cose appese e appoggiate, che si usano da un altro posto (CO-46), arrivano con la fase 2.
+// Da dove si usa un arredo, e da dove si monta (CO-46, CO-47, PA-117). Fra più caselle si sceglie la più vicina: lo dice una mappa delle
+// strade con tutte queste mete. Le cose appoggiate, che si usano dai lati dell'arredo che le regge, arrivano con la fase 2.
 import { getFurniture } from '../../catalog'
 import type { CatalogId, Facing, Place } from '../../shared/basics'
 import type { Sides } from '../../shared/catalog'
@@ -11,42 +11,36 @@ const ACCESS: Readonly<Record<Sides, readonly number[]>> = { none: [], front: [0
 
 export interface Standing { readonly model: CatalogId; readonly place: Place }
 
-/** Da che lati si usa, per i clienti e per la squadra: possono essere diversi (CO-46). */
-export function sidesFor(model: CatalogId, walkers: Walkers): Sides {
+/** Da che lati si usa: per i clienti e per la squadra possono essere diversi (CO-46). */
+function sidesFor(model: CatalogId, walkers: Walkers): Sides {
   const { customers, staff } = getFurniture(model)
   return walkers === 'customers' ? customers : staff
 }
 
 /**
- * Se i suoi lati di accesso sono liberi per tutta la larghezza, senza un muro in mezzo; con `reached`, anche raggiungibili. Se si usa da
- * tutti i lati ne basta uno (CO-47).
+ * La fila di caselle davanti a un lato, per tutta la sua larghezza: `null` dove non ci si può mettere, per un muro in mezzo o perché la
+ * casella non è libera. Di una cosa appesa conta la casella sotto.
  */
-export function canUse(plan: Floor, { model, place }: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean {
-  const access = sidesFor(model, walkers), own = footprint(model, place)
-  const free = (fromFront: number): boolean => {
-    const side = ((place.facing + fromFront) % FACINGS.length) as Facing
-    return own.every((cell) => {
-      const next = cellBeside(cell, side)
-      return own.includes(next) || (next !== NOWHERE && noWall(plan, cell, side, walkers) && canStand(plan, next, walkers) && (!reached || reached[next] === 1))
-    })
-  }
-  return access === 'all' ? ACCESS.all.some(free) : ACCESS[access].every(free)
+function rowBeside(plan: Floor, { model, place }: Standing, fromFront: number, walkers: Walkers): readonly (number | null)[] {
+  const own = footprint(model, place), free = (cell: number): number | null => (cell !== NOWHERE && canStand(plan, cell, walkers) ? cell : null)
+  if (getFurniture(model).stands === 'wall') return own.map(free)
+  const side = ((place.facing + fromFront) % FACINGS.length) as Facing
+  return own.filter((cell) => !own.includes(cellBeside(cell, side))).map((cell) => (noWall(plan, cell, side, walkers) ? free(cellBeside(cell, side)) : null))
 }
 
-/** Le caselle libere accanto a un arredo, dai lati dati, senza un muro in mezzo. In ordine di numero. */
-function cellsBeside(plan: Floor, { model, place }: Standing, sides: readonly number[], walkers: Walkers): readonly number[] {
-  const own = footprint(model, place)
-  return own.flatMap((cell) => sides.flatMap((fromFront) => {
-    const side = ((place.facing + fromFront) % FACINGS.length) as Facing
-    const next = cellBeside(cell, side)
-    return next !== NOWHERE && !own.includes(next) && noWall(plan, cell, side, walkers) && canStand(plan, next, walkers) ? [next] : []
-  })).sort((a, b) => a - b)
+/** Se i suoi lati di accesso sono liberi per tutta la larghezza; con `reached`, anche raggiungibili. Se sono tutti ne basta uno (CO-47). */
+export function canUse(plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean {
+  const access = sidesFor(piece.model, walkers)
+  const isOpen = (fromFront: number): boolean => rowBeside(plan, piece, fromFront, walkers).every((cell) => cell !== null && (!reached || reached[cell] === 1))
+  return access === 'all' ? ACCESS.all.some(isOpen) : ACCESS[access].every(isOpen)
 }
+
+/** Le caselle libere accanto a un arredo, dai lati dati. In ordine di numero, ognuna una volta. */
+const cellsBeside = (plan: Floor, piece: Standing, sides: readonly number[], walkers: Walkers): readonly number[] =>
+  [...new Set(sides.flatMap((fromFront) => rowBeside(plan, piece, fromFront, walkers)))].filter((cell) => cell !== null).sort((a, b) => a - b)
 
 /** Le caselle da cui si usa: quelle davanti ai suoi lati di accesso. */
-export const cellsToUse = (plan: Floor, furniture: Standing, walkers: Walkers): readonly number[] =>
-  cellsBeside(plan, furniture, ACCESS[sidesFor(furniture.model, walkers)], walkers)
-/** Tutte quelle accanto. */
-export const cellsAround = (plan: Floor, furniture: Standing, walkers: Walkers): readonly number[] => cellsBeside(plan, furniture, FACINGS, walkers)
-/** Le caselle da cui si monta. */
-export const cellsToBuild = (plan: Floor, furniture: Standing): readonly number[] => cellsAround(plan, furniture, 'squad')
+export const cellsToUse = (plan: Floor, piece: Standing, walkers: Walkers): readonly number[] => cellsBeside(plan, piece, ACCESS[sidesFor(piece.model, walkers)], walkers)
+/** Tutte quelle accanto. Da una di queste si monta. */
+export const cellsAround = (plan: Floor, piece: Standing, walkers: Walkers): readonly number[] => cellsBeside(plan, piece, FACINGS, walkers)
+export const cellsToBuild = (plan: Floor, piece: Standing): readonly number[] => cellsAround(plan, piece, 'squad')

@@ -4,7 +4,7 @@ import type { CatalogId, Facing, Place } from '../../shared/basics'
 import type { Reasons } from '../../shared/reasons'
 import { isStorage } from '../goods/storage'
 import { cellBeside, opposite } from '../plan/cells'
-import { useOf, type Plan } from '../plan/plan'
+import { roomUse, type Plan } from '../plan/plan'
 
 export type Room = Reasons['place.wrongRoom']['needs']
 
@@ -23,7 +23,7 @@ export function roomFor(id: CatalogId, floor: number): Room {
 
 /** Che stanza ci vuole, se una casella sta in quella sbagliata; `null` se vanno bene tutte. */
 export function wrongRoom(plan: Plan, model: CatalogId, place: Place, cells: readonly number[]): Room | null {
-  const needs = roomFor(model, place.floor), uses = cells.map((cell) => useOf(plan, cell))
+  const needs = roomFor(model, place.floor), uses = cells.map((cell) => roomUse(plan, cell))
   const all = (...fit: readonly typeof uses[number][]): Room | null => (uses.every((use) => fit.includes(use)) ? null : needs)
   switch (needs) {
     case 'sales': return all('sales')
@@ -37,5 +37,5 @@ export function wrongRoom(plan: Plan, model: CatalogId, place: Place, cells: rea
   }
 }
 function againstBack(plan: Plan, facing: Facing, cells: readonly number[]): boolean {
-  return cells.every((cell) => { const behind = cellBeside(cell, opposite(facing)); return cells.includes(behind) || useOf(plan, behind) === 'back' })
+  return cells.every((cell) => { const behind = cellBeside(cell, opposite(facing)); return cells.includes(behind) || roomUse(plan, behind) === 'back' })
 }
