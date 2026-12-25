@@ -332,4 +332,15 @@ export function swallowedErrors(source: string): string[] {
   return found
 }
 
+/** I testi scritti in un file: quelli fra apici, e i pezzi fissi di quelli con dentro un calcolo. Non i commenti. */
+export function textsOf(source: string): string[] {
+  const texts: string[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node) || ts.isJsxText(node)) texts.push(node.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile('file.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX))
+  return texts
+}
+
 export const read = (file: string): string => readFileSync(file, 'utf8')

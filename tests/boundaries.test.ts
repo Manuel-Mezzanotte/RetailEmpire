@@ -1,11 +1,11 @@
 // I confini fra le cartelle (docs/TECNICA.md, 3): ogni parte usa solo ciò che la tabella permette, e le regole non
 // dipendono da niente. Da AI Giants. Il controllo sta in tests/setup/boundaries.ts.
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { GAME_NAME } from '../src/shared/brand'
-import { ROOT, boundaryProblems, handWrittenNumbers, impurities, mentionsOf, namelessImports, read, sourceFiles, swallowedErrors } from './setup/boundaries'
+import { ROOT, boundaryProblems, handWrittenNumbers, impurities, mentionsOf, namelessImports, read, sourceFiles, swallowedErrors, textsOf } from './setup/boundaries'
 
 const at = (relative: string) => path.join(ROOT, relative)
 const named = (file: string) => path.relative(ROOT, file)
@@ -41,6 +41,12 @@ test('nessun file fa qualcosa solo perché lo si importa: un import senza nomi s
 test('fra le pagine di sviluppo ogni file di Next si chiama *.dev.tsx: con un altro nome finirebbe online', () => {
   const special = /^(page|layout|template|route|loading|error|global-error|not-found|default|forbidden|unauthorized)\.[jt]sx?$/
   assert.deepEqual(sourceFiles(at('src/app/dev')).filter((file) => special.test(path.basename(file))).map(named), [])
+})
+
+test('TECNICA 11: ogni controfigura porta la parola STAND_IN in un suo testo, che resta nel gioco costruito', () => {
+  const folders = readdirSync(at('src/stand-in'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `src/stand-in/${entry.name}`)
+  assert.ok(folders.length >= 3, folders.join(', '))
+  assert.deepEqual(folders.filter((folder) => !written(folder).some((file) => textsOf(read(file)).some((text) => text.includes('STAND_IN')))), [])
 })
 
 test('decisione 21: il nome del gioco è scritto solo in src/shared/brand.ts', () => {
@@ -216,6 +222,10 @@ test('il controllo trova gli import senza nomi', () => {
   for (const source of [`import './globals.css'`, `import 'server-only'`, `import { a } from './avvio'`, `import a from './avvio'`, `import * as a from './avvio'`, `import type { A } from './avvio'`, `export * from './avvio'`, `export { a } from './avvio'`, `export {}`, `const a = await import('./avvio')`]) {
     assert.deepEqual(namelessImports(source), [], source)
   }
+})
+
+test('il controllo legge i testi e non i commenti', () => {
+  assert.deepEqual(textsOf('const a = "uno" // STAND_IN\nconst b = `due ${a} tre ${a} quattro`\nconst c = <p title="cinque">sei</p>'), ['uno', 'due ', ' tre ', ' quattro', 'cinque', 'sei'])
 })
 
 test('le cartelle dell’albero ci sono, ognuna con la sua porta', () => {

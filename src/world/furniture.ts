@@ -32,15 +32,17 @@ type Detail = 'near' | 'far'
 const DETAILS: readonly Detail[] = ['near', 'far']
 interface Tile { readonly opaque: Mesh | null; readonly glass: Mesh | null }
 
-/** I due colori del negozio. */
-export interface Company { readonly main: Tint; readonly second: Tint }
+/** I due colori del negozio. `zones`: solo per la sosta sullo stile, dove i colori si scambiano fra due versioni dello stesso arredo. */
+export interface Company { readonly main: string; readonly second: string; readonly zones?: (model: string, zone: string) => string | undefined }
+export const companyOf = ({ main, second }: { readonly main: Tint; readonly second: Tint }): Company => ({ main: TINTS[main].color, second: TINTS[second].color })
 
 /** Il colore vero di una zona: quello dipinto a mano, quello del negozio, oppure quello con cui il modello è nato. */
-export function colorOf(zone: Zone, company: Company, paint?: FurnitureLook['paint']): string {
-  const painted = paint?.[zone.name]
+export function colorOf(zone: Zone, company: Company, look?: Pick<FurnitureLook, 'model' | 'paint'>): string {
+  const painted = look?.paint?.[zone.name]
   if (painted) return TINTS[painted.color].color
-  if (zone.start === 'main') return TINTS[company.main].color
-  return zone.start === 'second' ? TINTS[company.second].color : zone.start
+  if (zone.start === 'main') return company.main
+  if (zone.start === 'second') return company.second
+  return (look && company.zones?.(look.model, zone.name)) ?? zone.start
 }
 
 /** Un vertice dei quadri è già al suo posto: resta da nascondere l'arredo, o da muovere l'anta a cui appartiene. */
@@ -96,7 +98,7 @@ export class Furniture {
       // è cambiato altro: i ripiani, la coda, il colore
       const painted = before.look.paint !== look.paint
       before.look = look
-      if (painted) this.palette.paint(before.colors, before.model.zones, (zone) => colorOf(zone, this.company(), look.paint))
+      if (painted) this.palette.paint(before.colors, before.model.zones, (zone) => colorOf(zone, this.company(), look))
       return
     }
     if (before) this.take(slot, before)
@@ -105,7 +107,7 @@ export class Furniture {
     const at = standing(look.place, getFurniture(look.model)), flat = isFlat(look.model), { floor } = look.place
     const kept: Kept = {
       look, at, model,
-      colors: flat && !look.paint ? this.flatRow(look.model, model) : this.palette.add(model.zones, (zone) => colorOf(zone, this.company(), look.paint)),
+      colors: flat && !look.paint ? this.flatRow(look.model, model) : this.palette.add(model.zones, (zone) => colorOf(zone, this.company(), look)),
       thing: flat ? this.plain : this.things.add(at, model.doors),
       tiles: { near: tileOf(at.x, at.z, floor, NEAR_TILE), far: tileOf(at.x, at.z, floor, FAR_TILE) },
     }
@@ -134,7 +136,7 @@ export class Furniture {
 
   /** I colori del negozio sono cambiati: si riscrive solo la tabella (AS-23). */
   repaint(): void {
-    for (const { look, model, colors } of this.kept.values()) this.palette.paint(colors, model.zones, (zone) => colorOf(zone, this.company(), look.paint))
+    for (const { look, model, colors } of this.kept.values()) this.palette.paint(colors, model.zones, (zone) => colorOf(zone, this.company(), look))
   }
 
   /** Dove sta un arredo e com'è fatto, per chi ci mette sopra la merce o ci fa passare il mouse. */

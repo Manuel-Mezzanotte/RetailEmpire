@@ -62,6 +62,10 @@ const USEFUL_WORDS = ['cestini', 'carrelli', 'posti', 'terminali', 'colli', 'aut
 /** Nella fase 1 sono già nel piazzale, e non si comprano (CA-05). */
 const ALREADY_THERE = ['260', '272']
 
+/** Come CO-E19 chiama i pezzi della strada. */
+const ROAD_PIECES: Readonly<Record<string, string>> = {
+  'Raccordo di ingresso': '269', 'Raccordo di uscita': '270', 'Corsia a senso unico': '266', 'Corsia a doppio senso': '267', 'Curva': '268',
+}
 /** Un esempio di un capitolo, con la sua tabella. */
 function exampleOf(chapter: string, code: string): string {
   const from = chapter.indexOf(`**${code} · `), to = chapter.indexOf('\n**CO-', from + 3)
@@ -194,19 +198,19 @@ export const furniture: readonly Check[] = [{
   group: 'Arredi',
   says: 'I progetti di parcheggio e gli esempi con le corsie del cap. 2 costano quanto i loro pezzi (60). Una curva costa quanto una corsia a senso unico.',
   * compare(view) {
-    const cost = (pieces: Readonly<Record<string, number>>): number => sum(Object.entries(pieces).map(([code, count]) => euro(view.piece(code)) * count))
-    const said = (what: string, wanted: number, pieces: Readonly<Record<string, number>>): Problem[] =>
-      cost(pieces) === wanted ? [] : [{ file: 'arredi.csv', column: 'prezzo', text: `${what}: i pezzi (${Object.keys(pieces).join(', ')}) costano ${cost(pieces)} €, dovrebbero costarne ${wanted}` }]
-    yield * said('quattro posti auto', 2500, { 260: 4, 259: 1, 271: 1 })
-    yield * said('otto posti auto', 5570, { 260: 8, 267: 4, 259: 2, 271: 1 })
-    yield * said('sedici posti auto', 10640, { 260: 16, 267: 8, 259: 3, 271: 1 })
-    if (view.piece('268').prezzo !== view.piece('266').prezzo) yield at('arredi', view.piece('268'), 'prezzo', `la curva costa ${view.piece('268').prezzo} €, la corsia a senso unico ${view.piece('266').prezzo}`)
-    yield * said('CO-E18', priceIn(exampleOf(view.chapter(2), 'CO-E18'), /si spendono ([\d.]+) €/), { 260: 4, 267: 4 })
-    const road = exampleOf(view.chapter(2), 'CO-E19'), named: Readonly<Record<string, string>> = {
-      'Raccordo di ingresso': '269', 'Raccordo di uscita': '270', 'Corsia a senso unico': '266', 'Corsia a doppio senso': '267', 'Curva': '268',
+    // un pezzo può tornare in più righe: ogni volta si conta di nuovo
+    type Pieces = readonly (readonly [code: string, count: number])[]
+    const said = (what: string, wanted: number, pieces: Pieces): Problem[] => {
+      const cost = sum(pieces.map(([code, count]) => euro(view.piece(code)) * count))
+      return cost === wanted ? [] : [{ file: 'arredi.csv', column: 'prezzo', text: `${what}: i pezzi (${[...new Set(pieces.map(([code]) => code))].join(', ')}) costano ${cost} €, dovrebbero costarne ${wanted}` }]
     }
-    const used = [...road.matchAll(/^\| ([^|]+?) \| ([^|]+) \|/gm)].filter(([, name]) => Object.hasOwn(named, name))
-    yield * said('CO-E19', priceIn(road, /pezzi: ([\d.]+) €/), Object.fromEntries(used.map(([, name, places]) => [named[name], [...places.matchAll(/\(\d+, \d+\)/g)].length])))
+    yield * said('quattro posti auto', 2500, [['260', 4], ['259', 1], ['271', 1]])
+    yield * said('otto posti auto', 5570, [['260', 8], ['267', 4], ['259', 2], ['271', 1]])
+    yield * said('sedici posti auto', 10640, [['260', 16], ['267', 8], ['259', 3], ['271', 1]])
+    if (view.piece('268').prezzo !== view.piece('266').prezzo) yield at('arredi', view.piece('268'), 'prezzo', `la curva costa ${view.piece('268').prezzo} €, la corsia a senso unico ${view.piece('266').prezzo}`)
+    yield * said('CO-E18', priceIn(exampleOf(view.chapter(2), 'CO-E18'), /si spendono ([\d.]+) €/), [['260', 4], ['267', 4]])
+    const road = exampleOf(view.chapter(2), 'CO-E19'), rows = [...road.matchAll(/^\| ([^|]+?) \| ([^|]+) \|/gm)].filter(([, name]) => Object.hasOwn(ROAD_PIECES, name))
+    yield * said('CO-E19', priceIn(road, /pezzi: ([\d.]+) €/), rows.map(([, name, places]) => [ROAD_PIECES[name], [...places.matchAll(/\(\d+, \d+\)/g)].length]))
   },
 }, {
   group: 'Arredi',

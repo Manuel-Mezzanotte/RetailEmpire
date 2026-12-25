@@ -17,18 +17,18 @@ import { sendTo } from '../../src/rules/walk/walk'
 import { cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
 import { at, go } from './shop'
 
-/** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
-export function lottery(seed: number): (n: number) => number {
-  let last = seed
-  return (n) => { last = (Math.imul(last, 1_103_515_245) + 12_345) >>> 0; return Math.floor((last / 4_294_967_296) * n) }
-}
-
 const SOLD_NOW = PRODUCTS.filter(({ phase }) => phase === 1)
 const MODELS = ['wall-shelf-small', 'wall-shelf-small', 'fridge-single-door', 'storage-rack-small', 'checkout-compact'] as const
 
 export class BusyShop {
-  private readonly upTo: (n: number) => number
-  constructor(readonly state: State, seed: number, private readonly crowd = 12) { this.upTo = lottery(seed) }
+  /** `seed` va avanti a ogni tiro: con lo stato e con lui un altro `BusyShop` continua uguale. `crowd`: quante persone al massimo. */
+  constructor(readonly state: State, public seed: number, private readonly crowd = 12) {}
+
+  /** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
+  private readonly upTo = (n: number): number => {
+    this.seed = (Math.imul(this.seed, 1_103_515_245) + 12_345) >>> 0
+    return Math.floor((this.seed / 4_294_967_296) * n)
+  }
 
   /** Un passo delle regole, e forse qualcosa che succede. */
   step(): void {
