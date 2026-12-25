@@ -249,6 +249,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 `persona 12 · walk · piano 0 · arredo 65535 · ripiano 0 · pezzi 0 · 59,5 76,5 → 59,5 75,5 · da 0,1 a 0,5`
 
 - **L'arredo e la persona sono «posti», non id.** Un id cresce per tutta la partita e in un anno supera 65 535. Quando una persona esce, il suo posto passa a un'altra; il cambiamento `enter` dice chi è.
+- **Il posto di chi esce resta suo fino alla fine del messaggio.** Nello stesso messaggio in cui c'è il suo `leave` ci può essere ancora un suo tratto, per esempio quello di chi si ferma sull'uscita. Quindi la vista legge prima chi entra, poi i tratti, e per ultimo chi esce. *Perché:* un cliente arriva all'uscita ed esce nello stesso istante. Togliendo prima il posto, quel tratto non sarebbe di nessuno.
 - Di un gruppo si manda solo chi guida la spesa. Quanti sono con lui è scritto in `PersonLook`.
 - Il camion non ha un `enter`: compare con il suo primo tratto e sparisce con `leave`.
 
