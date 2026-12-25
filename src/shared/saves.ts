@@ -1,5 +1,6 @@
 // Le copie in viaggio: la busta che si spedisce, e che cosa risponde il sito (docs/tecnica/salvataggi.md, 2, 4 e 6).
 // La busta la scrive src/save; la leggono il sito, il sito finto e ancora src/save, quando ritrova una copia nel browser.
+import type { SignUpProblems } from './account'
 import type { SlotSummary } from './slots'
 
 export type SlotNumber = 1 | 2 | 3
@@ -132,12 +133,18 @@ export interface PlayAnswer {
 export type SiteRefusal = Readonly<
   | { code: 'NEWER_COPY'; slot: SlotNumber; now: StoredSave | null; knew: boolean }   // now: null se lo slot è vuoto
   | { code: 'PLAYING_ELSEWHERE'; savedAt: string | null }                             // l'ultimo salvataggio nello slot 1 (PA-106)
-  | { code: Exclude<keyof typeof REFUSAL_STATUS, 'NEWER_COPY' | 'PLAYING_ELSEWHERE'> }
+  | { code: 'SIGN_UP_REFUSED'; problems: SignUpProblems }                             // la registrazione, voce per voce (PA-06)
+  | { code: PlainRefusal }
 >
+/** I no che non hanno altro da dire. */
+export type PlainRefusal = Exclude<keyof typeof REFUSAL_STATUS, 'NEWER_COPY' | 'PLAYING_ELSEWHERE' | 'SIGN_UP_REFUSED'>
 /** Con quale numero risponde. Con 429 e 503 c'è anche l'intestazione `Retry-After`, in secondi. */
 export const REFUSAL_STATUS = {
   NEWER_COPY: 409, PLAYING_ELSEWHERE: 409, ACCOUNT_CHANGED: 409,
   AUTH_REQUIRED: 401,
+  WRONG_CREDENTIALS: 401,            // nome, email o password sbagliati: quale non lo dice (PA-08)
+  SIGN_UP_REFUSED: 422,
+  FOREIGN_ORIGIN: 403,               // la richiesta non parte dalle nostre pagine
   NOT_FOUND: 404,                    // la partita o l'immagine di una copia che lì non c'è più
   INVALID_INPUT: 400, PAYLOAD_TOO_LARGE: 413,
   TOO_MANY_REQUESTS: 429, DISK_FULL: 503, BUSY: 503, UNAVAILABLE: 503,

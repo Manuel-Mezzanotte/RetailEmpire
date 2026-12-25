@@ -25,7 +25,7 @@ function shelfOf(product: CatalogId | null, units: number, holds: number, { miss
   }
 }
 /** Un modulo: si riempie da solo quando arriva la merce, quindi «Rifornisci» e «Riporta in magazzino» non ci sono. */
-const moduleOf = (product: CatalogId | null, units: number, holds: number, label = product): ShelfCard =>
+export const moduleOf = (product: CatalogId | null, units: number, holds: number, label = product): ShelfCard =>
   ({ product, label, units, holds, missing: false, can: { restock: HIDDEN, assign: null, free: label === null ? HIDDEN : null, takeBack: HIDDEN } })
 
 /** Se allo scarico o in un modulo del magazzino ce n'è almeno un pezzo. */

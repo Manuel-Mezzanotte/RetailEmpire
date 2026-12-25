@@ -2,6 +2,7 @@
 node_modules/
 .next/
 out/
+.showcase/
 *.tsbuildinfo
 next-env.d.ts
 

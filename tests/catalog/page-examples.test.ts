@@ -1,0 +1,165 @@
+// Gli esempi delle pagine della merce e del lavoro (docs/tecnica/formati.md, 6): i numeri tornano con i documenti, con il catalogo e fra
+// loro. I nomi delle prove non hanno codici di regole: le pagine vere, che le riempiono allo stesso modo, sono ancora da costruire.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { getFurniture, getProduct } from '@/catalog'
+import type { CatalogId } from '@/shared/basics'
+import type { Can, PageBase, PageRequest } from '@/shared/pages'
+import type { ShelfCard } from '@/shared/pages/furniture'
+import { EXAMPLES, FakeShop, PAGES, readPage } from '@/stand-in/rules'
+import { format, sayCard, sayNotice } from '@/text'
+import { GAME } from './fake-wire'
+
+const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
+const { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner } = EXAMPLES
+/** Lo spazio che non va a capo si legge come uno normale. */
+const plain = (text: string): string => text.replaceAll('\u00a0', ' ')
+const euros = (cents: number): string => plain(format.it.fullMoney(cents))
+/** Quanti pezzi ci stanno in tanto spazio, e quanti colli fanno, contando intero quello cominciato (ME-15, ME-59). */
+const holds = (space: number, id: CatalogId): number => Math.floor(space / getProduct(id).size)
+const crates = (id: CatalogId, units: number): number => Math.ceil(units / getProduct(id).crate)
+const hidden = { code: 'impossible' }
+
+test('formati.md, 6: con l’esempio acceso anche una pagina che non segue ancora il negozio finto risponde; senza, lo dice', () => {
+  const shop = new FakeShop(GAME), names = Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]
+  assert.deepEqual(names, ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner'])
+  for (const page of names) {
+    const request: PageRequest = { page }
+    assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, request, which)), [EXAMPLES[page].full, EXAMPLES[page].empty])
+    for (const example of [EXAMPLES[page].full, EXAMPLES[page].empty] as readonly PageBase[]) assert.equal(example.page, page)
+    assert.throws(() => readPage(shop, request), /non c’è ancora/)
+    assert.ok(!(page in PAGES), `${page} è in un elenco solo`)
+  }
+})
+
+test('formati.md, 6: «Ordina» è la griglia disegnata in SC-77', () => {
+  const seen = order.full.items.slice(0, 4).map(({ product: id, crate, have, coming, cost }) => [getProduct(id).name.it, `${crate} pz, ne hai ${have}${coming ? ` +${coming}` : ''}`, euros(cost)])
+  assert.deepEqual(seen, [
+    ['Spaghetti', '20 pz, ne hai 12', '20,00 €'], ['Penne', '24 pz, ne hai 0', '12,00 €'], ['Riso', '10 pz, ne hai 4 +10', '20,00 €'], ['Farina', '12 pz, ne hai 0', '6,60 €'],
+  ])
+  assert.deepEqual([order.full.at, order.full.sent, order.empty.sent], [8 * HOUR + 40 * MINUTE, 1, 0])
+  // i venti prodotti della fase 1, prima la dispensa; e quando il negozio non ha niente l'elenco è lo stesso
+  assert.deepEqual([...new Set(order.full.items.map(({ group }) => group))], ['dept-pantry', 'dept-chilled'])
+  assert.equal(new Set(order.full.items.map((item) => item.product)).size, 20)
+  assert.deepEqual(order.empty.items, order.full.items.map((item) => ({ ...item, have: 0, coming: 0 })))
+})
+
+test('formati.md, 6: il carrello è quello di SC-77 e SC-78, e i conti tornano', () => {
+  const { lines, goods, transport, total, after, arrivals, ...rest } = cart.full
+  assert.deepEqual([euros(goods), euros(transport), euros(total), after === null ? null : euros(after)], ['32,00 €', '2,50 €', '34,50 €', '577,90 €'])
+  assert.deepEqual([rest.crates, rest.units, rest.stockroom + rest.dock], [2, 44, 2])
+  assert.equal(lines.reduce((sum, line) => sum + line.cost, 0), goods)
+  for (const { product: id, crates: many, units } of lines) assert.equal(units, many * getProduct(id).crate)
+  // due ore dopo le 08:40 (ME-26)
+  assert.deepEqual(arrivals, [{ at: 10 * HOUR + 40 * MINUTE, crates: 2 }])
+  assert.deepEqual([cart.empty.lines, cart.empty.total, cart.empty.can.pay], [[], 0, hidden])
+})
+
+test('formati.md, 6: gli ordini inviati sono quello di prima e il carrello appena pagato, con quanto manca a minuti interi', () => {
+  const { at, deliveries } = orders.full
+  assert.deepEqual(deliveries.map(({ arrives, left }) => [plain(format.it.hour(arrives)), plain(format.it.duration(left))]), [['09:50', '1 ora e 10 minuti'], ['10:40', '2 ore']])
+  for (const { arrives, left, goods } of deliveries) {
+    assert.equal(arrives - at, left)
+    for (const { product: id, units, crates: many } of goods) assert.equal(many, crates(id, units))
+  }
+  assert.deepEqual(deliveries[1].goods.map((one) => [one.product, one.units]), cart.full.lines.map((line) => [line.product, line.units]))
+  assert.deepEqual(orders.empty.deliveries, [])
+})
+
+/** I pezzi stanno sul ripiano, e i pulsanti dicono la verità: «Libera» c'è solo con un cartellino. */
+function checkShelf(model: CatalogId, { product: id, units, holds: most, label, can }: ShelfCard): void {
+  assert.equal(most, id ? holds(getFurniture(model).space, id) : 0)
+  assert.ok(units <= most)
+  assert.equal(can.free === null, label !== null)
+}
+
+test('formati.md, 6: in magazzino ciò che si legge per prodotto è ciò che c’è nei moduli, e il posto che resta conta la merce in viaggio', () => {
+  const { room, racks, goods } = stockroom.full, inModules = new Map<CatalogId, number>()
+  for (const { model, shelves } of racks) {
+    assert.equal(shelves.length, getFurniture(model).shelves)
+    for (const shelf of shelves) {
+      checkShelf(model, shelf)
+      if (shelf.product) inModules.set(shelf.product, (inModules.get(shelf.product) ?? 0) + shelf.units)
+    }
+  }
+  for (const one of goods) assert.equal(one.stockroom, inModules.get(one.product) ?? 0, one.product)
+  assert.equal(room.space, racks.reduce((sum, { model }) => sum + getFurniture(model).shelves * getFurniture(model).space, 0))
+  // 100 spaghetti e 40 di riso, più i 10 in viaggio: di 200 posti ne restano 50. Latte e farina qui non possono entrare
+  assert.equal(room.free, room.space - (100 + 40 + 10) * 100)
+  assert.deepEqual(stockroom.empty, { page: 'stockroom', at: stockroom.empty.at, room: { free: 0, space: 0 }, goods: [], racks: [] })
+})
+
+test('formati.md, 6: la scheda del latte ha le 48 bottiglie di ME-E4', () => {
+  const { coming, stockroom: stored, displayed, soldToday, shelves, dock: atDock, carried, withCustomers } = product.full
+  assert.deepEqual([coming.map(({ units }) => units), atDock, stored, displayed, soldToday, carried, withCustomers], [[24], 0, 8, 10, 6, 0, 0])
+  assert.equal(24 + stored + displayed + (soldToday ?? 0), 48)
+  assert.equal(shelves.reduce((sum, { units }) => sum + units, 0), displayed)
+  for (const { furniture, holds: most } of shelves) assert.equal(most, holds(getFurniture(furniture.model).space, 'fresh-milk'))
+  assert.deepEqual([product.empty.coming, product.empty.shelves, product.empty.can.restock], [[], [], hidden])
+})
+
+test('formati.md, 6: in «Assegna prodotto» ogni prodotto sta in un elenco solo, e prima viene quello che aspetta un ripiano', () => {
+  for (const [{ model, shelves, choices, unfit }, waiting] of [[assign.full, 1], [assign.empty, 0]] as const) {
+    const all = [...choices, ...unfit].map((one) => one.product)
+    assert.deepEqual([all.length, new Set(all).size], [20, 20])
+    assert.equal(choices.findIndex((one) => one.waiting === 0), waiting)
+    for (const one of choices) assert.equal(one.holds, shelves.length * holds(getFurniture(model).space, one.product))
+  }
+  assert.deepEqual(assign.full.choices[0], { product: 'fresh-pasta', waiting: 12, holds: 12 })
+  // nel frigo la pasta secca no, sullo scaffale il latte no: ognuno con il suo motivo (ME-102)
+  assert.deepEqual(assign.full.unfit.find((one) => one.product === 'spaghetti')?.why, { code: 'shelf.wrongShape', product: 'spaghetti' })
+  assert.equal(assign.empty.choices.length, 10)
+  assert.deepEqual([assign.full.label, assign.full.can.free, assign.empty.label, assign.empty.can.free], ['butter', null, null, hidden])
+})
+
+test('formati.md, 6: vendendo il frigo di SC-60 ogni suo pezzo ha un posto, e tornano 375 €', () => {
+  const inside = new Map<CatalogId, number>()
+  for (const { product: id, units } of PAGES.furniture.full.shelves) if (id && units > 0) inside.set(id, (inside.get(id) ?? 0) + units)
+  assert.deepEqual(sale.full.goods.map((one) => [one.product, one.stockroom + one.dock]), [...inside])
+  // tre posti dello scarico: uno di mozzarella e due di panna
+  assert.equal(sale.full.goods.reduce((sum, one) => sum + crates(one.product, one.dock), 0), 3)
+  assert.deepEqual(sale.full.withoutShelf, [...new Set(PAGES.furniture.full.shelves.map(({ label }) => label))])
+  for (const { model, value, percent } of [sale.full, sale.empty]) assert.equal(value, (getFurniture(model).price * percent) / 100)
+  // «Il 30%: 45 €» (SC-62)
+  assert.deepEqual([sale.empty.percent, euros(sale.empty.value)], [30, '45,00 €'])
+})
+
+test('formati.md, 6: gli avvisi vanno dal più grave e poi dal più recente, e quelli da leggere sono i tre della barra', () => {
+  const { at, notices: list } = notices.full, order = ['urgent', 'warning', 'info']
+  const sorted = [...list].sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level) || b.since - a.since)
+  assert.deepEqual(list, sorted)
+  // i livelli della tabella di formati.md, 7
+  assert.deepEqual(list.map(({ level }) => level), ['warning', 'warning', 'warning', 'info', 'info'])
+  assert.ok(list.every(({ since, until }) => since <= at && until === null))
+  assert.equal(list.filter(({ read }) => !read).length, PAGES.bar.full.bell.unread)
+  assert.deepEqual([at, list[0]], [PAGES.bar.full.minute, PAGES.bar.full.bell.fresh[0]])
+  assert.deepEqual(list.map((one) => plain(sayNotice(one, 'it').second)), [
+    'Nel retro ce n’è: rifornisci.', '3 clienti aspettano: servi tu.', '2 colli sono rimasti allo scarico.', '12 sono in magazzino, 2 allo scarico.', 'Utile 43,20 €.',
+  ])
+  assert.deepEqual(notices.empty.notices, [])
+})
+
+test('formati.md, 6: lo scarico ha sei posti, e in ognuno al massimo un collo (ME-43)', () => {
+  for (const { crates: spots, says } of [dock.full, dock.empty]) {
+    const taken = spots.flatMap((spot) => spot ?? [])
+    assert.equal(spots.length, 6)
+    for (const { product: id, units, holds: most } of taken) assert.ok(most === getProduct(id).crate && units > 0 && units <= most)
+    assert.equal(sayCard(says, 'it'), taken.length ? `Qui ci sono ${taken.length} colli.` : 'Qui non c’è niente.')
+  }
+  assert.deepEqual([dock.full.can.store, dock.empty.can.store], [null, { code: 'store.nothing' }])
+})
+
+test('formati.md, 6: sul camion si contano i colli rimasti a bordo, e se non è rimasto niente quelli che porta', () => {
+  for (const { says, goods } of [truck.full, truck.empty]) {
+    for (const one of goods) assert.ok(one.crates === crates(one.product, one.units) && one.aboard <= one.units)
+    const left = goods.reduce((sum, one) => sum + crates(one.product, one.aboard), 0), brought = goods.reduce((sum, one) => sum + one.crates, 0)
+    assert.deepEqual(says, left ? { code: 'truck.holding', crates: left } : { code: 'truck.brings', crates: brought })
+  }
+})
+
+test('formati.md, 6: il proprietario ha in mano un collo del prodotto che sta portando; da fermo non ha pulsanti', () => {
+  const { says, holds: inHand, can } = owner.full
+  assert.deepEqual([says, inHand, can], [{ code: 'owner.restock', product: 'spaghetti' }, [{ product: 'spaghetti', units: getProduct('spaghetti').crate }], { stop: null, putBack: null }])
+  assert.deepEqual([owner.empty.holds, owner.empty.can satisfies Can<'stop' | 'putBack'>], [[], { stop: hidden, putBack: hidden }])
+  assert.ok(owner.full.at > DAY)
+})

@@ -220,6 +220,8 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-38 · 💡 Il collo.** È una scatola di cartone, in tre misure, con l'etichetta del prodotto su due lati. Gli ingombranti hanno la loro (AS-147). Da lontano si capisce che cosa è arrivato allo scarico. `fase 1 · guida 10 e 54`
 
+**AS-149 · 💡 La pila delle buste.** Su ogni cassa c'è una pila di buste di carta piegate, che cala mentre si usano: dieci mazzetti quando è piena, uno in meno ogni 50 buste. L'ultimo mazzetto resta finché c'è una busta; poi non resta niente, e sopra la cassa compare la scatola vuota (AS-103). Le buste non hanno un cartellino del prezzo, e sul loro collo c'è scritto che cosa sono. *Perché: si vede da lontano quale cassa sta per fermarsi.* `fase 1 · dec. 66`
+
 **AS-39 · 💡 Un carattere solo.** Tutto il gioco usa lo stesso carattere, senza grazie, che sta dentro il gioco. Deve avere una versione stretta per insegne e cartelli, e cifre tutte larghe uguali: così un numero che cambia non balla. La proposta è Archivo, che ha una licenza libera; le cifre vanno provate. `fase 1 · guida 101`
 
 **AS-40 · 💡 I cartelli.** Un cartello di reparto porta nome e pittogramma, nella lingua del giocatore. Quando lo si posa prende il reparto dell'arredo più vicino; dalla sua scheda si cambia, con un altro reparto o con «Casse», «Bagni», «Uscita». Vale anche per totem, lavagna, cornice per avvisi e pannello dei prezzi (208, 211, 212, 214). `fase 3 · guida 6 e 13`
@@ -287,7 +289,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-58 · Il volo.** Quando si apre un avviso, la telecamera va sul posto in meno di un secondo e, se serve, cambia piano. `fase 1 · guida 7`
 
-**AS-59 · 💡 Comanda il giocatore.** La telecamera non si muove mai se lui non fa niente; dalla fase 3 fa eccezione il ladro che si sta inseguendo (SC-230). Un suo comando la ferma subito. La vista si salva con la partita: riaprendola si ritrova lo stesso punto. `fase 1 · guida 5`
+**AS-59 · 💡 Comanda il giocatore.** La telecamera non si muove mai se lui non fa niente; dalla fase 3 fa eccezione il ladro che si sta inseguendo (SC-230). Un suo comando la ferma subito. Aprire o chiudere una scheda non la sposta, nemmeno di un punto: ciò che si è cliccato resta sotto il puntatore, e solo se la scheda lo coprirebbe la vista scivola di lato, in meno di un secondo e quanto basta a vederlo. La vista si salva con la partita: riaprendola si ritrova lo stesso punto. `fase 1 · guida 5`
 
 ---
 
@@ -413,7 +415,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-89 · Che cosa si vede di ciò che si porta.** Ciò che un cliente compra non resta in mano: il pezzo lascia il ripiano, segue la mano per un attimo e sparisce nel suo inventario, che si legge cliccandolo (SC-65). Dalla fase 2 la merce si vede dentro cestini e carrelli, che si riempiono in tre altezze: poco, metà, pieno. Chi rifornisce porta il collo del prodotto vero, chi monta ha la chiave; dalla fase 3 chi pulisce ha la scopa o il mocio. `fase 1 · guida 40, 41 e 101 · dec. 64`
 
-**AS-90 · 💡 Chi ha comprato esce con la busta.** È una busta di carta con il simbolo del negozio, in mano o nel carrello; quella di una spesa abbandonata (CL-101) non ce l'ha. Dalla fase 4, se c'è una baguette, spunta fuori; un ingombrante resta nella sua scatola (AS-147). Chi ha rinunciato esce a mani vuote. *Perché: anche da lontano si vede quanti se ne vanno senza spesa. Dalla fase 3 si riconosce così anche un ladro (AS-95).* `fase 1 · guida 41`
+**AS-90 · 💡 Chi ha comprato esce con la busta.** È una di quelle della cassa (CL-159), di carta e con il simbolo del negozio, in mano o nel carrello; quella di una spesa abbandonata (CL-101) è senza simbolo. Dalla fase 4, se c'è una baguette, spunta fuori; un ingombrante resta nella sua scatola (AS-147). Chi ha rinunciato esce a mani vuote. *Perché: anche da lontano si vede quanti se ne vanno senza spesa. Dalla fase 3 si riconosce così anche un ladro (AS-95).* `fase 1 · guida 41`
 
 **AS-147 · 💡 Il divano sul carrello.** In sala un ingombrante si vede com'è. Chi lo compra (CL-71) lo spinge su un carrello, in una scatola di cartone della sua forma: lunga per un divano, alta per un frigorifero, sottile per un televisore. Non è mai più lunga di un metro, così gira fra gli scaffali, e il pittogramma, grande, è anche sul lato di sopra. Dopo la cassa ha intorno un nastro con il simbolo del negozio: è la sua busta (AS-90). *Perché: è una delle scene più buffe del negozio.* `fase 4 · guida 40 · dec. 52`
 
@@ -509,7 +511,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Campana | È scattato l'allarme di un varco, e nessuna guardia ha riconosciuto il ladro (SQ-140) | 3 |
 | Sagoma di persona | Qualcuno aspetta, e nessuno lo serve o sta andando a servirlo: a una cassa; dalla fase 3 alle casse automatiche ferme (SQ-46) | 1 |
 | Numero | Quante persone aspettano a quella cassa, da quattro in su | 2 |
-| Scatola vuota | Un prodotto è finito: non ne resta un pezzo su nessuno dei suoi ripiani (SQ-156) | 1 |
+| Scatola vuota | Un prodotto è finito: non ne resta un pezzo su nessuno dei suoi ripiani (SQ-156). Sopra una cassa pronta: non ha nemmeno una busta (CL-160), e allora vince sulla sagoma e sul numero | 1 |
 | Chiave | Un pacco aspetta di essere montato | 1 |
 
 **AS-104 · 💡 Da lontano le icone si raccolgono.** Oltre la distanza normale quelle vicine diventano una sola, con il loro numero. Avvicinandosi si dividono di nuovo. `fase 2 · guida 6`
@@ -683,7 +685,7 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 
 **AS-E14 · Una finestra sulla facciata (decisione 47).** Con l'inquadratura iniziale la facciata è bassa e il bordo del taglio è scuro, tranne in un punto: lì è azzurro chiaro, perché sotto c'è la finestra. Con «Muri» la facciata è intera e dal vetro si vedono gli scaffali. Con «Fuori» si aggiunge il tetto, e dentro si vede solo da quel vetro.
 
-**AS-E15 · Trovare il ladro (decisione 54).** Dieci persone escono dal negozio, una è un ladro. Le altre nove hanno la busta, un carrello con le buste dentro, o le mani vuote. Dalla distanza normale, senza aprire nessuna scheda, chi prova lo trova entro cinque secondi veri da quando ha varcato la porta. Si prova tre volte: con la merce in mano, nel cestino e nel carrello.
+**AS-E15 · Trovare il ladro (decisione 54).** Dieci persone escono dal negozio, una è un ladro. Le altre nove hanno la busta, un carrello con le buste dentro, o le mani vuote. Dalla distanza normale, senza aprire nessuna scheda, chi prova lo trova entro cinque secondi veri da quando ha varcato la porta. Si prova tre volte: senza cestino né carrello, con il cestino, con il carrello.
 
 **AS-E16 · Che cosa ha comprato (decisione 52).** Quattro clienti spingono un carrello con una scatola: lavatrice, televisore, divano, bicicletta. Dalla distanza normale, senza aprire nessuna scheda, chi prova dice che cosa c'è in ognuna.
 
@@ -714,5 +716,5 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

@@ -84,7 +84,7 @@ export interface Tight { readonly left: number | null; readonly right: number | 
 export const LOOSE: Tight = { left: null, right: null, back: null }
 
 /** Un muro visto da un bordo: di che lato dell'edificio è, quanto entra nella casella a nord o a ovest, e quanto in quella dall'altra parte. */
-interface Here { readonly side: SideNumber; readonly into: readonly [before: number, after: number] }
+export interface Here { readonly side: SideNumber; readonly into: readonly [before: number, after: number] }
 
 /** I muri bordo per bordo. Nelle caselle accanto non entrano quelli esterni, da dentro; quelli fra due stanze per metà del loro spessore. */
 export class WallMap {
@@ -98,8 +98,8 @@ export class WallMap {
     }
   }
 
-  /** Di che lato dell'edificio è il muro di un bordo; `null` se lì non c'è un muro. */
-  sideAt(edge: Edge): SideNumber | null { return this.here.get(edgeKey(edge))?.side ?? null }
+  /** Il muro di un bordo; `null` se lì non ce n'è uno. */
+  at(edge: Edge): Here | null { return this.here.get(edgeKey(edge)) ?? null }
 
   /** I muri che un arredo ha di fianco e dietro. Davanti non ce ne sono: da lì ci si arriva. */
   around({ col, row, floor, facing }: Place, extent: Extent): Tight {

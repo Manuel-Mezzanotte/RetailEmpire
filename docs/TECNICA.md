@@ -172,7 +172,7 @@ deploy/               la messa online, dalla fase 5
 - **Nessun file fa qualcosa solo perché lo si importa.** Un `import './qualcosa'` senza nomi non si scrive: fanno eccezione gli stili e `server-only`. *Perché:* in `package.json` c'è `sideEffects`, che lo promette a chi costruisce il gioco. Così una pagina che usa una frase sola della porta dei testi non si porta dietro tutto il catalogo: ✅ 137 kB da scaricare invece di 174. In cambio, un file importato senza nomi sparirebbe dal gioco senza nessun errore: per questo una prova lo vieta.
 - **I file della radice** (`package.json`, `tsconfig`, `next.config.ts`, `compose.yaml`…) li cambia solo chi unisce. *Perché:* li toccano tutti, ed è lì che nascono i conflitti.
 - **Chi prova** aggiunge file solo in `tests/`, nella cartella dell'officina che sta provando.
-- **Nel primo giro della fase 1 Sito e tablet sono in due**, su due rami. Chi dei due scrive dove è nella sezione 13.
+- **In un giro con molte regole un'officina può essere in due**, ognuno con il suo ramo: nella fase 1 Sito e tablet nei primi due giri, Regole nel secondo. Chi dei due scrive dove è nella sezione 13.
 
 **Il controllo dei confini** è una prova, `tests/boundaries.test.ts`, copiata da AI Giants. Legge gli import di ogni file con il compilatore di TypeScript e si ferma se qualcuno usa ciò che la tabella non permette. In più, dentro `rules`, `catalog` e `shared` vieta:
 
@@ -269,6 +269,7 @@ Le parole italiane sono in [PROGETTO.md](PROGETTO.md). Nel codice si usano solo 
 | A terra | `onGround` | | Passo dell'orologio | `step` |
 | Ingombrante | `bulky` | | Comando, rifiuto, motivo | `command`, `refusal`, `reason` |
 | Ladro | `thief` | | Avviso | `notice` |
+| Materiale | `supply` | | Prodotto o materiale | `goods` |
 
 - **«Fase» nel codice non esiste.** È solo una colonna del catalogo, che dice quando una voce si costruisce.
 - **«Famiglia» ha due significati:** i prodotti che un nodo apre insieme (`productSet`) e il profilo di cliente (`family`).
@@ -483,8 +484,9 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | Nome | Che cosa c'è | Dalla fase |
 |---|---|---|
 | `first-day` | Lunedì, ore 07:00, negozio vuoto | 1 |
-| `first-fridge` | Il negozio di prova della guida (CA-E9): cassa, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
-| `full-plan` | I 26 arredi di CO-E7, pieni. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
+| `first-furniture` | Lunedì, ore 08:58, con i 1.500 € dell'inizio: tre pacchi da montare e due sagome in viaggio. La cassa arriva dopo due minuti. Le mosse sono tutte del giocatore, senza comandi di sviluppo | 1 |
+| `first-fridge` | Il negozio di prova della guida (CA-E9): cassa con 100 buste, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
+| `full-plan` | I 26 arredi di CO-E7, pieni; nelle casse le buste. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `saturday` | Un supermercato nel sabato pieno | 2 |
 | `night-shift` | Una squadra intera, con un turno che passa la mezzanotte | 3 |
 | `hypermarket` | Tre piani e 400 clienti, all'ora di punta | 4 |
@@ -523,7 +525,7 @@ Le preparano **sei sottoagenti insieme**, ognuno con il suo ramo, la sua copia (
 | **Progetto**, che unisce anche gli altri | `first-store-merge`, `merge` | 1, 2, 3, 13; del 12 i comandi suoi | I file della radice, `prisma`, `src/app` (tranne `dev`), `src/proxy.ts`, `src/server`, `scripts/app`, `public/fonts`; `tests/boundaries.test.ts`, `tests/setup`, `tests/server` |
 | **Formati e testi** | `first-store-app`, `app` | 5, 8; del 9 il server finto | `src/shared`, tranne ciò che è di altri qui sotto; `src/text`, `src/stand-in/server`; `tests/shared`, `tests/text` |
 | **Catalogo** | `first-store-rules`, `rules` | 4; del 9 le regole finte e `npm run play`; del 12 `rules:missing` | `scripts/rules`, `src/catalog`, `src/shared/paint-names.json`, `src/stand-in/rules`; `tests/catalog` |
-| **Cuore** | `first-store-core`, `core`, solo per le basi | 6, 7 | `src/rules`, `src/runtime`, `src/ready`, `src/app/dev/ready`; `tests/rules`, `tests/runtime` |
+| **Cuore** | `first-store-core`, `core` | 6, 7 | `src/rules`, `src/runtime`, `src/ready`, `src/app/dev/ready`; `tests/rules`, `tests/runtime` |
 | **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`; `tests/models` |
 | **Negozio 3D** | `first-store-world`, `world` | 10 e 11, la parte nel gioco; del 9 la mappa piatta e le scatole; del 12 `world:limits` | `src/world`, `scripts/world`, `src/stand-in/world`, `src/app/dev/style`; `tests/world` |
 
@@ -646,18 +648,26 @@ basi ─┬─ sosta sullo stile (Modelli, Negozio 3D) ─ Manuel sceglie ─ gi
 - **Chi ha bisogno di un formato che manca** non lo aggiunge: lo dice al direttore ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «I formati comuni»).
 - Che cosa si fa nei giri dopo è in [PIANO.md](PIANO.md). Si riparte dalle stesse porte: ogni officina toglie la controfigura appena il pezzo vero arriva sul ramo della fase.
 
-**Sito e tablet in due.** Solo in questo giro, ognuno con il suo ramo e la sua copia (sezione 17). Nessuna cartella è di tutti e due: 💡
+**Sito e tablet in due**, nei giri 1 e 2. Ognuno ha il suo ramo e la sua copia (sezione 17), e nessuna cartella è di tutti e due: 💡
 
 | | Account e server | Barre e tablet |
 |---|---|---|
 | Ramo | `first-store-account` | `first-store-app` |
-| Schermate di questo giro | Quelle che SC-16 mette «Fuori dalla partita» | Quelle «Nel negozio» e «Nel tablet» |
-| Dove scrive | `src/server`, `src/proxy.ts`, `prisma`, `scripts/app`, `src/stand-in/server`; `src/app`, tranne `dev/ui`; in `src/ui` solo `entry/` | Il resto di `src/ui`, con `theme.css` e `parts/`; `src/app/dev/ui`; `public/fonts` |
-| In `src/text` | `entry.ts`, nelle due lingue | Gli altri file |
-| Prove | `tests/server`, `tests/ui/entry` | Il resto di `tests/ui`, `tests/text` |
+| Schermate | Quelle che SC-16 mette «Fuori dalla partita»; nel giro 2 la pagina «Partita» delle impostazioni e lo stato del salvataggio | Quelle «Nel negozio» e «Nel tablet». L'ingranaggio lo mette lui, e apre la pagina dell'altro |
+| Dove scrive | `src/server`, `src/proxy.ts`, `prisma`, `scripts/app`, `src/stand-in/server`; `src/app`, tranne `dev/ui`; in `src/ui` solo `entry/` e `game-page/`; `src/save`; per conto del direttore `src/shared`, tranne `pages/` durante l'apertura e le voci dei Modelli | Il resto di `src/ui`, con `theme.css` e `parts/`; `src/app/dev/ui`; `public/fonts` |
+| In `src/text` | `entry.ts` e il file dei salvataggi, nelle due lingue | Gli altri file |
+| Prove | `tests/server`, `tests/save`, `tests/ui/entry`, `tests/ui/game-page` | Il resto di `tests/ui`, `tests/text` |
 
-- Chi dei due ha bisogno di un pezzo dell'altro lo chiede al direttore, come fra due officine.
-- Dal secondo giro torna uno solo, su `first-store-app`, che da lì ha tutte queste cartelle.
+**Regole in due**, nel giro 2. *Perché:* è il giro con più regole, e si dividono bene fra chi muove le persone e chi fa arrivare la merce. 💡
+
+| | Il lavoro delle persone | La merce che arriva, e gli avvisi |
+|---|---|---|
+| Ramo e copia | `first-store-core`, `core` | `first-store-docs`, `rules` |
+| In `src/rules` | `people/`, `walk/`; in `commands/` proprietario, arredi e ripiani; in `goods/` `passages.ts` e `stow.ts` | `goods/`, in file nuovi per ordine, consegna, scarico e moduli; `notices/` |
+| In `src/rules/pages/` | `furniture`, `assign`, `sale`, `owner`, `product` | `order`, `cart`, `orders`, `stockroom`, `dock`, `truck`, `notices` |
+
+- **Chi dei due ha bisogno di un pezzo dell'altro** lo chiede al direttore, come fra due officine. Vale per tutte e due le coppie.
+- **Nel CSV le regole dei giri 3 e 4 sono ancora di «Sito e tablet»:** se si resta in due, si dividono all'apertura del giro, come queste.
 
 ---
 
@@ -825,8 +835,8 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `world` | 3040 | 3041 | 55442 |
 | `app` | 3050 | 3051 | 55443 |
 | `merge` | 3060 | 3061 | 55444 |
-| `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
-| `core`, solo nelle basi e nella prima apertura della fase 1 | 3080 | 3081 | 55446 |
+| `account`, quando Sito e tablet sono in due | 3070 | 3071 | 55445 |
+| `core`, dalle basi della fase 1 | 3080 | 3081 | 55446 |
 | `test-a`, per chi prova | 3090 | 3091 | 55447 |
 | `test-b`, per chi prova | 3100 | 3101 | 55448 |
 
@@ -835,10 +845,13 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
 - **Le copie nascono tutte prima delle basi**, tranne tre che nascono quando le basi finiscono: `account`, `test-a` e `test-b`. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
 - **`test-a` e `test-b` sono di chi prova**, sui rami `first-store-test-a` e `first-store-test-b`. *Perché:* chi prova non è chi ha scritto, e rompe il codice apposta. Con una copia sua lo fa senza disturbare chi costruisce, e in due provano nello stesso momento.
-- **`account` vive un giro solo.** Quando il suo ramo è unito, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
+- **Una copia che non serve più**, come `account` quando Sito e tablet torna uno solo, si lascia ferma: unito il suo ramo, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
 - **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅
 - **`npm run dev` e `npm start` passano da `scripts/app/serve.ts`**, che legge il `.env` e dà la porta a Next.js: la prima o la seconda. ✅ *Perché:* da solo Next.js non la prende da lì 📖 [Next.js, CLI](https://nextjs.org/docs/app/api-reference/cli/next), e con `node --env-file` non parte ✅.
+- **`npm run showcase` è la vetrina**, per chi vuole guardare e provare il gioco mentre si costruisce. Accende il database della copia, costruisce il gioco con le pagine di sviluppo, ne fa una copia in `.showcase` e la lascia accesa sulla prima porta, che risponde solo a questo Mac. Alla fine dice gli indirizzi e il suo numero. ✅ *Perché in una cartella sua:* `verify` e le prove rifanno `.next`, e cambierebbero i file sotto le mani di chi sta giocando.
+  - **La volta dopo prende il posto di quella di prima**, ma solo se è davvero lei: la riconosce dalla porta e dalla cartella in cui lavora. Se su quella porta c'è un altro programma, anche un `npm run dev`, lo lascia acceso, si ferma e dice qual è. ✅
+  - **Gli account di prova** creati lì restano nel database di quella copia, e ci sono ancora la volta dopo.
 - **Ogni copia ha il suo contenitore del database**, con i suoi dati: basta un nome diverso nel `.env`, `COMPOSE_PROJECT_NAME=retail-empire-rules`. ✅
 - **I cookie non distinguono le porte.** 📖 [RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5) Il loro prefisso porta quindi il nome della copia: altrimenti, entrando in una, si uscirebbe dall'altra.
 - **Le prove del server usano un database a parte**, `retail_empire_test`, con uno schema per prova: lo prepara `withDatabase`, in `tests/setup/database.ts`, da AI Giants. *Perché:* così non toccano mai la partita di chi sviluppa.
