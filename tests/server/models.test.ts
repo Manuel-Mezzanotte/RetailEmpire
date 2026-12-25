@@ -51,6 +51,14 @@ test('TECNICA 14: chi legge brotli riceve la versione già compressa, chi non lo
   assert.equal((await model(HASH, 'furniture/001.glb', undefined)).headers['content-encoding'], undefined)
 })
 
+test('TECNICA 14: se la versione compressa manca, chi legge brotli riceve l’originale', async () => {
+  const { folders } = site()
+  const response = await createModels({ ...folders, compressed: path.join(folders.compressed, 'nowhere') })(HASH, 'furniture/001.glb', 'gzip, br')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers['content-encoding'], undefined)
+  assert.deepEqual(bytes(response), SHELF)
+})
+
 test('TECNICA 14: con un’impronta vecchia si risponde «non trovato», mai con il modello nuovo', async () => {
   const { model, index } = site()
   for (const hash of ['00000000', HASH.toUpperCase(), '', `${HASH}0`]) {
