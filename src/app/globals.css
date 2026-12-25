@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../ui/theme.css';
 
 /* Archivo, un carattere solo per tutto il gioco (AS-39): lo stesso file per la pagina, le etichette e l'insegna. Viene da
    github.com/Omnibus-Type/Archivo, cartella fonts/webfonts, commit 211127690e8ff106c36c935f7e5e697114cff103; la licenza è

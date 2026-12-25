@@ -9,7 +9,11 @@ import type { PersonState, State } from '../state'
 import { setWake } from '../time/wakes'
 import { show, tell } from '../view/news'
 
-export const walkersOf = (person: PersonState): Walkers => (person.kind === 'customer' ? 'customers' : 'squad')
+/** Che strade può fare: chi della squadra ha in mano della merce non passa da un ingresso (CO-12). */
+export function walkersOf({ kind, goods }: PersonState): Walkers {
+  if (kind === 'customer') return 'customers'
+  return goods.length > 0 ? 'carriers' : 'squad'
+}
 
 /**
  * Manda una persona in una casella. Il passo cominciato lo finisce sempre; da lì riparte come se fosse ferma, quindi com'era girata non
@@ -63,7 +67,7 @@ export function roadLeft(state: State, person: PersonState): readonly number[] {
   return roadFrom(roadsTo(planOf(state), [person.goal], walkersOf(person)), person.cell, person.heading) ?? []
 }
 /** La strada del proprietario si disegna (AS-88), quella degli altri no. Parte solo quando cambia: le caselle passate le toglie la vista. */
-function tellRoad(state: State, person: PersonState): void {
+export function tellRoad(state: State, person: PersonState): void {
   if (person.kind === 'owner') tell(state, { is: 'path', at: state.now, cells: roadLeft(state, person).map(cellAt) })
 }
 

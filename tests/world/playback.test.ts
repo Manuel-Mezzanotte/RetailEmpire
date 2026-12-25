@@ -158,20 +158,21 @@ test('negozio-3d, 4.5: il camion che parte ha ancora un tratto nel messaggio in 
 })
 
 test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fare', () => {
-  const owner = { ...shown(1, 101), person: person(101, 'owner') }, path = [lot(5, 5), lot(5, 6), lot(5, 7), lot(6, 7)]
-  const at = ({ col, row }: { col: number; row: number }) => ({ x: col - 0.5, z: row - 0.5 })
-  const [a, b] = [at(lot(5, 4)), at(lot(5, 7))], end = at(lot(6, 7))
-  const view = new Playback(snapshot({
-    people: [owner], path,
-    ...blockOf([
-      segment(1, { action: ACTION.walk, fromX: a.x, fromZ: a.z, toX: b.x, toZ: b.z, end: 1.2 }),
-      segment(1, { action: ACTION.walk, fromX: b.x, fromZ: b.z, toX: end.x, toZ: end.z, start: 1.2, end: 1.6 }),
-    ]),
-  }))
-  assert.deepEqual(view.ahead, path)
+  // come la mandano le regole: un tratto per casella, e la strada è ciò che viene dopo quella in cui sta entrando
+  const owner = { ...shown(1, 101), person: person(101, 'owner') }, all = [lot(5, 4), lot(5, 5), lot(5, 6), lot(5, 7), lot(6, 7)]
+  const step = (i: number) => segment(1, {
+    action: ACTION.walk, fromX: all[i].col - 0.5, fromZ: all[i].row - 0.5, toX: all[i + 1].col - 0.5, toZ: all[i + 1].row - 0.5, start: i * 0.4, end: (i + 1) * 0.4,
+  })
+  const view = new Playback(snapshot({ people: [owner], path: all.slice(2), ...blockOf([0, 1, 2, 3].map(step)) }))
   const left: number[] = []
-  for (let i = 0; i < 24; i++) { play(view, 480_000 + i * 100, quiet(1)); left.push(view.ahead.length) }
-  assert.deepEqual([...new Set(left)], [4, 3, 2, 1, 0], 'le caselle spariscono una alla volta, e non tornano')
+  for (let i = 0; i < 24; i++) {
+    play(view, 480_000 + i * 100, quiet(1))
+    left.push(view.ahead.length)
+    // la riga va da lui all'arrivo del suo tratto, e poi alle caselle che restano: attaccate, senza saltarne una
+    const row = view.rows.get(1) ?? -1, points = [{ col: view.motion.goalX(row) + 0.5, row: view.motion.goalZ(row) + 0.5 }, ...view.ahead]
+    points.slice(1).forEach((cell, j) => assert.equal(Math.abs(cell.col - points[j].col) + Math.abs(cell.row - points[j].row), 1, `dopo ${i} messaggi`))
+  }
+  assert.deepEqual([...new Set(left)], [3, 2, 1, 0], 'le caselle spariscono una alla volta, e non tornano')
   // una strada nuova ricomincia da capo
   play(view, 482_400, [[[], [{ at: 482_400, is: 'path', cells: [lot(7, 7)] }]], ...quiet(3)])
   assert.deepEqual(view.ahead, [lot(7, 7)])

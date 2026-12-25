@@ -6,6 +6,7 @@ import { moveUnits } from '../../src/rules/goods/move'
 import { pay } from '../../src/rules/money/pay'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
+import { planOf } from '../../src/rules/plan/plan'
 import { newId } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
@@ -92,6 +93,9 @@ test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre',
 
 test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza dirlo', () => {
   breaks('un arredo spostato di nascosto', ['ricavato'], ({ shelf }) => { shelf.place = { ...at(7, 1), facing: 2 } })
+  for (const who of ['customers', 'squad', 'carriers'] as const) {
+    breaks(`una via chiusa di nascosto a ${who}`, ['ricavato'], ({ state }) => { planOf(state).exits[who][cellNumber(at(11, 10))] = 0 })
+  }
   breaks('un arredo messo in elenco senza un posto', ['ricavato'], ({ state, shelf }) => { state.furniture.push({ ...structuredClone(shelf), id: newId(state), state: 'ghost', place: { ...at(9, 9), facing: 0 }, shelves: [] }) })
   breaks('una persona tolta dall’elenco senza farla uscire', ['ricavato'], ({ state }) => {
     enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 })

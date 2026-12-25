@@ -23,7 +23,7 @@ export class Playback {
   step: number
   /** Un messaggio si è perso: fino al prossimo stato completo non se ne applicano altri. */
   broken = false
-  /** Quante caselle della strada il proprietario ha già passato: le regole la mandano solo quando cambia (AS-88). */
+  /** Quante caselle della strada il proprietario ha già passato, contando quella in cui sta entrando: le regole la mandano solo quando cambia (AS-88). */
   passed = 0
 
   /** Di chi è adesso ogni posto, contando anche chi è appena arrivato e non si vede ancora. */
@@ -92,7 +92,7 @@ export class Playback {
     this.follow()
   }
 
-  /** Le caselle della strada che il proprietario deve ancora fare. */
+  /** Le caselle della strada che gli restano dopo quella in cui sta entrando, che è l'arrivo del suo tratto: si disegna da lui a lì, e poi queste. */
   get ahead(): readonly Cell[] { return this.passed ? this.shop.path.slice(this.passed) : this.shop.path }
 
   private follow(): void {
@@ -100,8 +100,8 @@ export class Playback {
     if (this.passed >= path.length) return
     const row = this.rows.get(this.shop.owner()?.who ?? -1)
     if (row === undefined) return
-    const col = Math.floor(this.motion.x[row]) + 1, line = Math.floor(this.motion.z[row]) + 1
-    // la più avanti fra quelle in cui è: dopo un salto del browser può averne passate tante insieme
+    const col = Math.floor(this.motion.goalX(row)) + 1, line = Math.floor(this.motion.goalZ(row)) + 1
+    // la più avanti fra quelle in cui può essere: dopo un salto del browser ne ha passate tante insieme
     for (let i = path.length - 1; i >= this.passed; i--) if (path[i].col === col && path[i].row === line) { this.passed = i + 1; return }
   }
 

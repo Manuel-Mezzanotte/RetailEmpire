@@ -4,7 +4,7 @@ import { cellNumber, lot, type CatalogId, type Facing } from '../../src/shared/b
 import { cellsToBuild, cellsToUse } from '../../src/rules/plan/access'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { cellAt, cellBeside } from '../../src/rules/plan/cells'
-import { buildPlan, canStand, planOf, type Placed, type Plan, type Walkers } from '../../src/rules/plan/plan'
+import { buildPlan, canStand, noWall, planOf, type Placed, type Plan, type Walkers } from '../../src/rules/plan/plan'
 import { arrivalFrom, roadFrom, roadsTo, stepsFrom } from '../../src/rules/plan/roads'
 import { structureOf } from '../../src/rules/plan/structure'
 import type { State } from '../../src/rules'
@@ -66,7 +66,7 @@ test('PA-116: lo stesso confronto sceglie fra due posti ugualmente vicini', () =
 function everyShortest(plan: Plan, from: number, goals: ReadonlySet<number>, who: Walkers): Facing[][] {
   const open = (cell: number, side: Facing) => {
     const next = cellBeside(cell, side)
-    return next >= 0 && canStand(plan, next, who) && plan.passes[cell * 4 + side] >= (who === 'squad' ? 1 : 2) ? next : null
+    return next >= 0 && canStand(plan, next, who) && noWall(plan, cell, side, who) ? next : null
   }
   let layer = new Map<number, Facing[][]>([[from, [[]]]])
   const seen = new Set([from])
