@@ -104,7 +104,7 @@ Sono quelle di AI Giants, con le correzioni di sicurezza uscite dopo. Si scrivon
 
 Con due correzioni imposte ai pacchetti degli altri (`overrides`): in `@prisma/config`, `deepmerge-ts` 8.0.3 ed `effect` 3.22.6; in `prisma`, `mysql2` 3.27.0.
 
-✅ Insieme fanno 823 pacchetti, senza conflitti e con zero avvisi di sicurezza al 24 dicembre 2026. ❓ L'installazione vera è la prima azione delle basi.
+✅ Insieme fanno 816 pacchetti, installati davvero il 25 dicembre 2026, senza conflitti e con zero avvisi di sicurezza.
 
 - **Next.js mai sotto la 16.5.2.** Il 15 dicembre 2026 sono stati corretti cinque difetti gravi e tre medi. 📖 [nextjs.org, December 2026 security release](https://nextjs.org/blog/december-2026-security-release)
 - **Mai installare un pacchetto senza versione.** `npm install prisma` oggi prende la 8.0.1, mentre `@prisma/client` è alla 7.10.1: il gioco non parte più. ✅ letto nel registro di npm
@@ -375,7 +375,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 | Che cosa | Comando | Quando | Al massimo |
 |---|---|---|---|
-| Codice, tipi, costruzione con il database spento | `npm run check` | A ogni consegna | 2 minuti |
+| Codice, tipi, costruzione con il database spento e senza i segreti, come dentro Docker | `npm run check` | A ogni consegna | 2 minuti |
 | Regole, catalogo, testi, confini, calcoli del 3D, tablet | `npm test` | A ogni consegna | 1 minuto |
 | Server e database | `npm run test:server` | A ogni consegna | 1 minuto |
 | Modelli, e l'elenco di quelli che mancano | `npm run models:check` | A ogni consegna | 10 secondi |
@@ -578,7 +578,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 **8. I testi.**
 - `src/text/it`, `src/text/en`, `format.ts` e la prova delle voci. Dentro ci sono le frasi di tutti i motivi e di tutti gli avvisi di [formati.md](tecnica/formati.md), 3 e 7, in italiano e in inglese.
 - Un file per argomento, anche se ancora vuoto: motivi, avvisi, ciò che viene prima di giocare (`entry.ts`), barre, tablet, schede, arredi, manuale. *Perché:* nel primo giro ci scrivono in due, e così nessuno tocca il file dell'altro né l'indice.
-- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più.
+- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più. Se manca una riga inglese del manuale, invece, si ferma `npm test`.
 
 **9. Le controfigure** della sezione 11, tutte e cinque.
 - *Fatto quando:* con le regole finte la mappa piatta mostra cinque clienti che girano, un frigo che si svuota e un rifiuto con il suo motivo.
@@ -848,6 +848,7 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 - **Una copia che non serve più**, come `account` quando Sito e tablet torna uno solo, si lascia ferma: unito il suo ramo, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
 - **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅
+- **`npm run setup` non prende mai il database di un'altra cartella.** Se quel nome è già di un'altra si ferma, dice quale è, e non cambia niente. ✅ *Perché:* una copia scaricata altrove ha il nome e le porte della cartella principale: userebbe le sue partite, e chi poi la pulisce le cancellerebbe. Chi vuole provare il progetto da una cartella appena scaricata le dà prima un nome e delle porte sue, nel `.env`.
 - **`npm run dev` e `npm start` passano da `scripts/app/serve.ts`**, che legge il `.env` e dà la porta a Next.js: la prima o la seconda. ✅ *Perché:* da solo Next.js non la prende da lì 📖 [Next.js, CLI](https://nextjs.org/docs/app/api-reference/cli/next), e con `node --env-file` non parte ✅.
 - **`npm run showcase` è la vetrina**, per chi vuole guardare e provare il gioco mentre si costruisce. Accende il database della copia, costruisce il gioco con le pagine di sviluppo, ne fa una copia in `.showcase` e la lascia accesa sulla prima porta, che risponde solo a questo Mac. Alla fine dice gli indirizzi e il suo numero. ✅ *Perché in una cartella sua:* `verify` e le prove rifanno `.next`, e cambierebbero i file sotto le mani di chi sta giocando.
   - **La volta dopo prende il posto di quella di prima**, ma solo se è davvero lei: la riconosce dalla porta e dalla cartella in cui lavora. Se su quella porta c'è un altro programma, anche un `npm run dev`, lo lascia acceso, si ferma e dice qual è. ✅
