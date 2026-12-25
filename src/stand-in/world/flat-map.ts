@@ -517,7 +517,7 @@ export class FlatMap implements Painter {
     ink.font = `12px ${FONT}`
     ink.textAlign = 'left'
     ink.textBaseline = 'top'
-    const left = this.camera.centerX * 2 - this.width > 0 ? this.camera.centerX * 2 - this.width + 10 : 10, top = Math.max(10, this.camera.centerY * 2 - this.height + 10)
+    const { free } = this.camera, left = free.left + 10, top = free.top + 10
     ink.fillStyle = 'rgba(255, 255, 255, .86)'
     ink.beginPath()
     ink.roundRect(left - 6, top - 6, Math.max(...lines.map((line) => ink.measureText(line).width)) + 12, lines.length * 16 + 10, 6)

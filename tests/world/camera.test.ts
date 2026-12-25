@@ -112,17 +112,161 @@ test('negozio-3d, 6.1: trascinando, il punto preso resta sotto il puntatore', ()
   near(after.z, before.z, 0.01, 'z')
 })
 
-test('formati, 11: con la scheda aperta ciò che si guarda sta al centro della parte libera dello schermo', () => {
+// ------------------------------------------------------------ con la scheda aperta
+/** Le barre sopra e sotto, e una scheda a destra: la parte libera va da 0 a 1568 e da 44 a 1024, il suo mezzo è (784, 534). */
+const BARS = { top: 44, right: 0, bottom: 56, left: 0 }, CARD = { ...BARS, right: 352 }
+/** Fin dove arriva sullo schermo una scatola posata a terra. */
+function edges(camera: Camera, { minX, maxX, minZ, maxZ }: typeof LOT, top: number): { left: number; right: number; up: number; down: number } {
+  const points = [minX, maxX].flatMap((x) => [minZ, maxZ].flatMap((z) => [0, top].map((y) => camera.toScreen(x, y, z))))
+  return { left: Math.min(...points.map(({ x }) => x)), right: Math.max(...points.map(({ x }) => x)), up: Math.min(...points.map(({ y }) => y)), down: Math.max(...points.map(({ y }) => y)) }
+}
+/** Quanti secondi passano prima che la vista si fermi. */
+function untilStill(camera: Camera): number {
+  let frames = 0
+  while (camera.tick(1 / 60) === 'moving' && frames < 300) frames++
+  return frames / 60
+}
+
+test('AS-59: aprire e chiudere una scheda non sposta la vista, nemmeno di un punto', () => {
+  for (const turn of [0, 0.7, -2]) for (const distance of [5, 28, 200]) {
+    const camera = look(), seen = () => [[49, 67], [60, 75], [71, 83]].map(([x, z]) => camera.toScreen(x, 0, z))
+    camera.place({ x: 58, z: 77, distance, turn })
+    const before = seen()
+    for (const by of [BARS, CARD, BARS, CARD]) {
+      camera.covered(by)
+      assert.equal(camera.tick(1 / 60), 'still')
+      assert.deepEqual(seen(), before)
+    }
+  }
+})
+
+test('AS-59: chiusa la scheda, chi si era allontanato di più non viene riavvicinato, nemmeno alla prima rotella o al primo tasto', () => {
   const camera = look()
-  camera.covered({ top: 60, right: 420, bottom: 90, left: 0 })
-  const at = camera.toScreen(60, 0, 75)
-  near(at.x, 750, 1e-6, 'x')
-  near(at.y, 525, 1e-6, 'y')
-  // e tutto il lotto ci sta lo stesso, nella parte libera
-  camera.place({ ...camera.framing(LOT, 0.7), turn: 0.7 })
-  for (const x of [LOT.minX, LOT.maxX]) for (const z of [LOT.minZ, LOT.maxZ]) {
-    const corner = camera.toScreen(x, 0, z)
-    assert.ok(corner.x >= 0 && corner.x <= 1500 && corner.y >= 60 && corner.y <= 990, `angolo a ${corner.x}, ${corner.y}`)
+  camera.covered(CARD)
+  for (let i = 0; i < 200; i++) camera.zoom(1, 960, 540)
+  wait(camera, 5)
+  const far = camera.saved()
+  camera.covered(BARS)
+  assert.ok(far.distance > camera.farthest + 1, 'la prova non prova niente: senza la scheda ci si allontana uguale')
+  camera.zoom(1, 960, 540)
+  camera.steer({ right: 0, ahead: 0, turn: 0, closer: -1 })
+  camera.setLot(LOT)
+  wait(camera, 1)
+  assert.deepEqual(camera.saved(), far)
+  camera.steer({ right: 0, ahead: 0, turn: 0, closer: 0 })
+  camera.zoom(-1, 960, 540)
+  assert.ok(camera.saved().distance < far.distance, 'avvicinarsi si può')
+})
+
+test('AS-59: se la scheda copre ciò che si è scelto, la vista scivola di lato in meno di un secondo, solo di quanto basta a vederlo', () => {
+  const thing = { minX: 70, maxX: 71, minZ: 75, maxZ: 77 }
+  for (const turn of [0, 0.5]) {
+    const camera = look()
+    camera.place({ x: 60, z: 75, distance: 28, turn })
+    camera.covered(CARD)
+    const before = edges(camera, thing, 2.1)
+    assert.ok(before.right > 1600, 'la prova non prova niente: la scheda non lo copre')
+    camera.reveal(thing, 2.1, false)
+    const seconds = untilStill(camera), after = edges(camera, thing, 2.1)
+    assert.ok(seconds > 0.2 && seconds < 1, `${seconds} secondi`)
+    // sedici punti d'aria fra la cosa e la scheda; in su e in giù non si muove niente
+    near(after.right, 1920 - 352 - 16, 1, 'il bordo destro')
+    near(after.up, before.up, 0.5, 'in alto')
+    near(after.down, before.down, 0.5, 'in basso')
+  }
+  // una scheda a sinistra fa lo stesso dall'altra parte
+  const camera = look(), west = { minX: 49, maxX: 50, minZ: 75, maxZ: 77 }
+  camera.covered({ ...BARS, left: 352 })
+  camera.reveal(west, 2.1, false)
+  untilStill(camera)
+  near(edges(camera, west, 2.1).left, 352 + 16, 1, 'il bordo sinistro')
+})
+
+test('AS-59: ciò che si vede già, o che la scheda non copre, non sposta niente', () => {
+  const camera = look()
+  camera.covered(CARD)
+  // in mezzo alla sala; metà fuori dallo schermo a sinistra; metà sotto la barra in basso
+  for (const thing of [{ minX: 60, maxX: 61, minZ: 75, maxZ: 76 }, { minX: 45, maxX: 48, minZ: 75, maxZ: 76 }, { minX: 60, maxX: 61, minZ: 80, maxZ: 84 }]) {
+    camera.reveal(thing, 2, false)
+    assert.equal(camera.tick(1 / 60), 'still')
+  }
+  camera.covered(BARS)
+  camera.reveal({ minX: 72, maxX: 75, minZ: 75, maxZ: 76 }, 2, false)
+  assert.equal(camera.tick(1 / 60), 'still', 'senza scheda non si scivola mai')
+})
+
+test('AS-59: una cosa più larga dello spazio che resta finisce in mezzo', () => {
+  const camera = look(), wide = { minX: 61, maxX: 66, minZ: 74, maxZ: 75 }
+  camera.place({ x: 62, z: 75, distance: 5, turn: 0 })
+  camera.covered(CARD)
+  camera.reveal(wide, 1, false)
+  untilStill(camera)
+  const { left, right } = edges(camera, wide, 1)
+  assert.ok(right - left > 1568)
+  near((left + right) / 2, 784, 1, 'il mezzo')
+})
+
+test('AS-107: con «riduci movimento» la vista non scivola: salta', () => {
+  const camera = look(), thing = { minX: 70, maxX: 71, minZ: 75, maxZ: 77 }
+  camera.covered(CARD)
+  camera.reveal(thing, 2.1, true)
+  near(edges(camera, thing, 2.1).right, 1920 - 352 - 16, 1, 'il bordo destro')
+  assert.equal(camera.tick(1 / 60), 'stopped', 'si salva dov’è arrivata')
+  assert.equal(camera.tick(1 / 60), 'still')
+})
+
+test('formati, 11: un volo finisce con la cosa in mezzo alla parte libera, anche se la scheda si apre a volo già partito', () => {
+  /** Il passo più lungo fra due fotogrammi, a seconda di quando si apre la scheda. */
+  const longest = [0, 2, 20, 40].map((when) => {
+    const camera = look()
+    camera.covered(when ? BARS : CARD)
+    camera.flyTo({ x: 52, z: 70, distance: 16 }, false)
+    let step = 0, before = camera.view.x, frames = 1
+    for (; frames < 200; frames++) {
+      if (frames === when) camera.covered(CARD)
+      if (camera.tick(1 / 60) !== 'moving') break
+      step = Math.max(step, Math.abs(camera.view.x - before))
+      before = camera.view.x
+    }
+    assert.ok(frames < 60, `${frames} fotogrammi`)
+    const at = camera.toScreen(52, 0, 70)
+    near(at.x, 784, 0.01, 'x')
+    near(at.y, 534, 0.01, 'y')
+    return step
+  })
+  // il volo cambia arrivo senza scatti: nessun fotogramma fa molta più strada degli altri
+  for (const step of longest) assert.ok(step < longest[0] * 1.6, longest.map((one) => one.toFixed(2)).join(' '))
+})
+
+test('negozio-3d, 6.1: con la scheda aperta «tutto il negozio» ci sta lo stesso, nella parte libera', () => {
+  const camera = look()
+  camera.covered(CARD)
+  for (const [turn, nearest] of [[0, 0], [0.7, 0], [0.7, 70]]) {
+    camera.place({ x: 60, z: 75, distance: 28, turn })
+    camera.fly(camera.framing(LOT, turn, 2, nearest), true)
+    const { left, right, up, down } = edges(camera, LOT, 2)
+    assert.ok(left >= 0 && right <= 1568 && up >= 44 && down <= 1024, `${left} ${right} ${up} ${down}`)
+    near((left + right) / 2, 784, 1, 'il mezzo')
+    near((up + down) / 2, 534, 1, 'il mezzo in altezza')
+  }
+})
+
+test('negozio-3d, 6.1: la vista gira e si avvicina intorno a ciò che sta in mezzo alla parte libera', () => {
+  const commands: ((camera: Camera) => void)[] = [
+    (camera) => camera.rotate(300),
+    (camera) => { camera.steer({ right: 0, ahead: 0, turn: 1, closer: 1 }); wait(camera, 0.5); camera.steer({ right: 0, ahead: 0, turn: 0, closer: 0 }) },
+  ]
+  for (const command of commands) {
+    const camera = look()
+    camera.covered(CARD)
+    const before = camera.ground(784, 534), { turn } = camera.saved()
+    command(camera)
+    wait(camera, 3)
+    const after = camera.ground(784, 534)
+    assert.ok(before && after)
+    assert.ok(Math.abs(camera.saved().turn - turn) > 0.3)
+    near(after.x, before.x, 0.01, 'x')
+    near(after.z, before.z, 0.01, 'z')
   }
 })
 

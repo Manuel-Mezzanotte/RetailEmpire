@@ -13,6 +13,7 @@ import { blockOf, frame, furniture, snapshot, startStructure } from './shop'
 const FRIDGE: Held = { model: 'fridge-double-door' }
 /** Il centro di una casella del lotto, in metri. */
 const middle = (col: number, row: number): [x: number, z: number] => [48 + col - 0.5, 66 + row - 0.5]
+const at = (col: number, row: number): [x: number, y: number, z: number] => [middle(col, row)[0], 0, middle(col, row)[1]]
 const shelf = (id = 7) => ({ slot: id, now: furniture(id, 'wall-shelf-small', 1, [5, 5, 2]), icon: null })
 
 /** Una pagina con il negozio aperto e fermo: in pausa cambia solo ciò che fa chi gioca. */
@@ -416,6 +417,53 @@ test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il col
 })
 
 // ------------------------------------------------------------ la vista
+/** Ciò che copre la pagina: le barre, e con la scheda aperta anche una striscia a destra. */
+const BARS = { top: 44, right: 0, bottom: 56, left: 0 }, CARD = { ...BARS, right: 352 }
+
+test('AS-59: scelta una cosa in mezzo alla sala, aprendo la scheda il punto dello schermo in cui sta resta lo stesso; scelta una a destra, dopo si vede', async () => {
+  const page = await shop({ furniture: [shelf(), { slot: 8, now: furniture(8, 'storage-rack-small', 1, [20, 4, 3]), icon: null }] }), { camera } = page.painter
+  page.world.covered(BARS)
+  /** Come fa la pagina: il clic sceglie, la scheda si apre e un attimo dopo si sa quanto copre. */
+  const choose = (col: number, row: number, id: number): [before: { x: number; y: number }, after: { x: number; y: number }] => {
+    page.pointAt(...middle(col, row))
+    page.click()
+    assert.deepEqual(page.told('pick').at(-1)?.thing, { furniture: id })
+    const before = camera.toScreen(...at(col, row))
+    page.world.select({ furniture: id })
+    page.frames(1)
+    page.world.covered(CARD)
+    page.frames(59)
+    return [before, camera.toScreen(...at(col, row))]
+  }
+  const [before, after] = choose(5, 5, 7)
+  assert.deepEqual(after, before)
+  // la si chiude: niente di nuovo
+  page.world.select(null)
+  page.world.covered(BARS)
+  page.frames(60)
+  assert.deepEqual(camera.toScreen(...at(5, 5)), before)
+  // la scansia in fondo a destra finirebbe sotto la scheda, che comincia a 848
+  const [hidden, seen] = choose(20, 4, 8)
+  assert.ok(hidden.x > 860, `${hidden.x}`)
+  assert.ok(seen.x < 848 - 16 && seen.x > 700, `${seen.x}`)
+  assert.ok(Math.abs(seen.y - hidden.y) < 0.01)
+  // con la scheda ancora aperta si passa a una cosa che si vede bene: la vista resta dov'è
+  const [there, still] = choose(5, 5, 7)
+  assert.deepEqual(still, there)
+})
+
+test('AS-59: con la scheda aperta, una cosa scelta dopo che ne era già aperta un’altra non le resta sotto', async () => {
+  const page = await shop({ furniture: [shelf(), { slot: 8, now: furniture(8, 'storage-rack-small', 1, [20, 4, 3]), icon: null }] }), { camera } = page.painter
+  page.world.select({ furniture: 7 })
+  page.world.covered(CARD)
+  page.frames(60)
+  assert.ok(camera.toScreen(...at(20, 4)).x > 848)
+  // la pagina la sceglie da un elenco: sotto la scheda non la si può cliccare
+  page.world.select({ furniture: 8 })
+  page.frames(60)
+  assert.ok(camera.toScreen(...at(20, 4)).x < 848 - 16)
+})
+
 test('AS-59: la vista si dice quando si ferma, e riaprendo la partita è la stessa', async () => {
   const page = await shop()
   page.frames(100)
