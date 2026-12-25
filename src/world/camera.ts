@@ -4,11 +4,12 @@ import type { PageState } from '../shared/envelopes'
 import type { Area } from './grid'
 
 /**
- * Da dove si guarda. `x` e `z`: il punto del pavimento al centro della parte libera dello schermo. `distance`: quanto è lontana la
- * telecamera da quel punto. `turn`: da che parte sta, in radianti: 0 a sud, un quarto di giro a est.
+ * Da dove si guarda. `x` e `z`: il punto del pavimento in mezzo alla finestra, anche se una scheda ne copre un pezzo. `distance`: quanto è
+ * lontana la telecamera da quel punto. `turn`: da che parte sta, in radianti: 0 a sud, un quarto di giro a est.
  */
 export type View = PageState['camera']
 interface Pose { x: number; z: number; distance: number; turn: number }
+interface Spot { readonly x: number; readonly z: number }
 
 /** L'angolo di campo, dall'alto al basso dello schermo, in gradi: stretto, così il negozio sembra un modellino e i muri restano dritti. */
 export const FIELD_OF_VIEW = 30
@@ -30,6 +31,8 @@ const TURNS_PER_HEIGHT = 0.6
 const STEER_PAN = 0.6, STEER_TURN = 1.6, STEER_ZOOM = 1.2
 /** Quanto dello schermo libero riempie ciò che si inquadra. */
 const FILL = 0.94
+/** Quanta aria resta fra la cosa scelta e la scheda, quando la vista scivola per non lasciarla sotto: in punti. */
+const AIR = 16
 
 const HALF_FIELD = Math.tan((FIELD_OF_VIEW * Math.PI) / 360)
 const ROUND = Math.PI * 2
@@ -55,6 +58,8 @@ export function ease(part: number): number {
   return t * t * (3 - 2 * t)
 }
 
+const between = (least: number, value: number, most: number): number => Math.max(least, Math.min(value, most))
+
 /** Da dove parte uno sguardo e verso dove va. */
 export interface Ray { ox: number; oy: number; oz: number; dx: number; dy: number; dz: number }
 
@@ -64,7 +69,8 @@ export class Camera {
   /** La vista a cui si sta arrivando: la cambiano subito il mouse e i tasti. */
   private readonly wanted = { x: 60, z: 76, distance: NORMAL_DISTANCE, turn: 0 }
   private readonly keys = { right: 0, ahead: 0, turn: 0, closer: 0 }
-  private flight: { fromX: number; fromZ: number; fromDistance: number; toX: number; toZ: number; toDistance: number; floor: number; done: number } | null = null
+  /** `thing`: la cosa a cui si vola. Se intanto si apre una scheda, il volo finisce un po' più in là. */
+  private flight: { fromX: number; fromZ: number; fromDistance: number; toX: number; toZ: number; toDistance: number; floor: number; done: number; thing: Spot | null } | null = null
   /** Il punto del pavimento preso con il mouse: trascinando resta sotto il puntatore. */
   private held: { x: number; z: number } | null = null
   private lot: Area = { minX: 0, maxX: 120, minZ: 0, maxZ: 84 }
@@ -83,44 +89,61 @@ export class Camera {
     this.height = Math.max(1, height)
     this.keepInside()
   }
-  /** Quanto coprono barre e scheda: ciò che si guarda sta al centro della parte libera. */
+  /**
+   * Quanto coprono barre e scheda. Aprire e chiudere una scheda non sposta la vista, nemmeno di un punto (AS-59): ciò che si è appena
+   * cliccato resta sotto il puntatore. Lo usano solo le inquadrature, i voli e `reveal`.
+   */
   covered(by: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number }): void {
     this.hidden = { top: by.top, right: by.right, bottom: by.bottom, left: by.left }
-    this.keepInside()
+    if (this.flight?.thing) this.redirect(this.flight, this.facing(this.flight.thing, this.flight.toDistance))
   }
-  /** Il centro della parte libera dello schermo. */
-  get centerX(): number { return this.hidden.left + this.freeWidth / 2 }
-  get centerY(): number { return this.hidden.top + this.freeHeight / 2 }
-  private get freeWidth(): number { return Math.max(1, this.width - this.hidden.left - this.hidden.right) }
-  private get freeHeight(): number { return Math.max(1, this.height - this.hidden.top - this.hidden.bottom) }
+  /** Il punto dello schermo in cui cade ciò che si guarda: sempre il mezzo della finestra. */
+  get centerX(): number { return this.width / 2 }
+  get centerY(): number { return this.height / 2 }
+  /** La parte dello schermo che barre e scheda lasciano libera, in punti; e il suo mezzo. */
+  get free(): { left: number; top: number; width: number; height: number; middleX: number; middleY: number } {
+    const { left, top, right, bottom } = this.hidden, width = Math.max(1, this.width - left - right), height = Math.max(1, this.height - top - bottom)
+    return { left, top, width, height, middleX: left + width / 2, middleY: top + height / 2 }
+  }
 
   // ------------------------------------------------------------ dove si può andare
   /** Il lotto: il punto guardato non ne esce di più di dieci metri, e ci si allontana finché si vede tutto. */
-  setLot(lot: Area): void {
-    this.lot = lot
-    this.keepInside()
-  }
+  setLot(lot: Area): void { this.lot = lot }
 
   /** La distanza da cui si vede tutto il lotto. */
   get farthest(): number { return Math.max(NEAREST, this.framing(this.lot, this.wanted.turn).distance) }
 
-  /** Da dove guardare per avere un'area intera nella parte libera dello schermo, con ciò che ci sta sopra fino a `top` metri. */
-  framing(area: Area, turn: number, top = 0): { x: number; z: number; distance: number } {
-    const shot: Pose = { x: (area.minX + area.maxX) / 2, z: (area.minZ + area.maxZ) / 2, distance: 40, turn }
+  /** Da dove guardare per avere un'area intera nella parte libera dello schermo, con ciò che ci sta sopra fino a `top` metri; mai più da vicino di `nearest`. */
+  framing(area: Area, turn: number, top = 0, nearest = 0): Pose {
+    const shot: Pose = { x: (area.minX + area.maxX) / 2, z: (area.minZ + area.maxZ) / 2, distance: 40, turn }, { width, height, middleX, middleY } = this.free
     // ogni giro corregge distanza e centro; dopo una decina non cambia più niente
     for (let i = 0; i < 12; i++) {
-      let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity
-      for (let corner = 0; corner < 8; corner++) {
-        const at = this.lens(shot, corner & 1 ? area.maxX : area.minX, corner & 4 ? top : 0, corner & 2 ? area.maxZ : area.minZ)
-        minU = Math.min(minU, at.u); maxU = Math.max(maxU, at.u); minV = Math.min(minV, at.v); maxV = Math.max(maxV, at.v)
-      }
+      const { minU, maxU, minV, maxV } = this.outline(shot, area, top)
       // `u` e `v` valgono 1 a mezza altezza della finestra
-      const needed = Math.max((maxU - minU) * this.height / this.freeWidth, (maxV - minV) * this.height / this.freeHeight) / 2 / FILL
-      const middle = this.groundFrom(shot, (minU + maxU) / 2, (minV + maxV) / 2)
-      if (middle) { shot.x = middle.x; shot.z = middle.z }
-      shot.distance *= needed
+      const needed = Math.max((maxU - minU) * this.height / width, (maxV - minV) * this.height / height) / 2 / FILL
+      // il mezzo di ciò che si inquadra va in mezzo alla parte libera
+      const is = this.groundFrom(shot, (minU + maxU) / 2, (minV + maxV) / 2), goal = this.groundUnder(shot, middleX, middleY)
+      if (is && goal) { shot.x += is.x - goal.x; shot.z += is.z - goal.z }
+      shot.distance = Math.max(nearest, shot.distance * needed)
     }
-    return { x: shot.x, z: shot.z, distance: shot.distance }
+    return shot
+  }
+  /** Da dove guardare per avere un punto del pavimento in mezzo alla parte libera dello schermo. */
+  private facing({ x, z }: Spot, distance: number): Pose {
+    const { turn } = this.wanted, { middleX, middleY } = this.free, seen = this.groundUnder({ x, z, distance, turn }, middleX, middleY)
+    return { x: x + (seen ? x - seen.x : 0), z: z + (seen ? z - seen.z : 0), distance, turn }
+  }
+  /** Fin dove arriva sullo schermo una scatola posata a terra, vista da `view`; e quanto sono lontani i suoi spigoli più a sinistra e più a destra. */
+  private outline(view: Readonly<Pose>, area: Area, top: number): { minU: number; maxU: number; minV: number; maxV: number; minDepth: number; maxDepth: number } {
+    const all = { minU: Infinity, maxU: -Infinity, minV: Infinity, maxV: -Infinity, minDepth: 0, maxDepth: 0 }
+    for (let corner = 0; corner < 8; corner++) {
+      const { u, v, depth } = this.lens(view, corner & 1 ? area.maxX : area.minX, corner & 4 ? top : 0, corner & 2 ? area.maxZ : area.minZ)
+      if (u < all.minU) { all.minU = u; all.minDepth = depth }
+      if (u > all.maxU) { all.maxU = u; all.maxDepth = depth }
+      all.minV = Math.min(all.minV, v)
+      all.maxV = Math.max(all.maxV, v)
+    }
+    return all
   }
 
   // ------------------------------------------------------------ comandi
@@ -141,27 +164,24 @@ export class Camera {
   }
   drag(x: number, y: number): void {
     const under = this.held && this.groundUnder(this.wanted, x, y)
-    if (!this.held || !under) return
-    this.wanted.x += this.held.x - under.x
-    this.wanted.z += this.held.z - under.z
-    this.keepInside()
+    if (this.held && under) this.move(this.held.x - under.x, this.held.z - under.z)
   }
   release(): void { this.held = null }
 
-  /** Il tasto destro trascinato gira la vista intorno al punto guardato. `across`: di quanti punti si è mosso il mouse. */
+  /** Il tasto destro trascinato gira la vista intorno a ciò che sta in mezzo alla parte libera. `across`: di quanti punti si è mosso il mouse. */
   rotate(across: number): void {
     this.flight = null
-    this.wanted.turn -= (across / this.height) * ROUND * TURNS_PER_HEIGHT
+    this.turnBy(-(across / this.height) * ROUND * TURNS_PER_HEIGHT)
+  }
+  private turnBy(angle: number): void {
+    const { middleX, middleY } = this.free
+    this.keeping(middleX, middleY, () => { this.wanted.turn += angle })
   }
 
   /** La rotella: positiva allontana. Il punto sotto il puntatore resta dov'è. */
   zoom(steps: number, x: number, y: number): void {
     this.flight = null
-    const before = this.groundUnder(this.wanted, x, y)
-    this.wanted.distance = this.within(this.wanted.distance * WHEEL_STEP ** -steps)
-    const after = this.groundUnder(this.wanted, x, y)
-    if (before && after) { this.wanted.x += before.x - after.x; this.wanted.z += before.z - after.z }
-    this.keepInside()
+    this.keeping(x, y, () => { this.wanted.distance = this.within(this.wanted.distance * WHEEL_STEP ** -steps) })
   }
 
   /** I tasti tenuti premuti, da −1 a 1. */
@@ -171,24 +191,58 @@ export class Camera {
   }
   private get steering(): boolean { return !!(this.keys.right || this.keys.ahead || this.keys.turn || this.keys.closer) }
 
-  /** Il volo verso una cosa (AS-58). Con «riduci movimento» diventa un salto (AS-107). */
-  flyTo(to: { readonly x: number; readonly z: number; readonly distance?: number; readonly floor?: number }, calm: boolean): void {
-    const floor = to.floor ?? this.view.floor
+  /** Il volo verso una cosa (AS-58): arriva in mezzo alla parte libera dello schermo. Con «riduci movimento» diventa un salto (AS-107). */
+  flyTo(thing: Spot & { readonly distance?: number; readonly floor?: number }, calm: boolean): void {
+    const { lot: { minX, maxX, minZ, maxZ }, wanted } = this
+    const spot = { x: between(minX - OUTSIDE, thing.x, maxX + OUTSIDE), z: between(minZ - OUTSIDE, thing.z, maxZ + OUTSIDE) }
+    this.fly(this.facing(spot, this.within(thing.distance ?? wanted.distance)), calm, thing.floor)
+    if (this.flight) this.flight.thing = spot
+  }
+  /** Il volo fino a una vista già scelta con `framing`, come quella che prende tutto il negozio. */
+  fly(to: Omit<Pose, 'turn'>, calm: boolean, floor = this.view.floor): void {
     this.held = null
-    this.wanted.x = to.x; this.wanted.z = to.z
-    if (to.distance !== undefined) this.wanted.distance = to.distance
-    this.keepInside()
+    this.wanted.x = to.x; this.wanted.z = to.z; this.wanted.distance = to.distance
     if (calm) {
-      this.flight = null
       this.view.floor = floor
-      this.arrive()
-      this.moving = true
+      this.jump()
       return
     }
     this.flight = {
       fromX: this.view.x, fromZ: this.view.z, fromDistance: this.view.distance,
-      toX: this.wanted.x, toZ: this.wanted.z, toDistance: this.wanted.distance, floor, done: 0,
+      toX: to.x, toZ: to.z, toDistance: to.distance, floor, done: 0, thing: null,
     }
+  }
+  /** Un volo in corso cambia arrivo: ci va nello stesso momento, senza scatti. */
+  private redirect(flight: NonNullable<Camera['flight']>, to: Pose): void {
+    const part = ease(flight.done), { view, wanted } = this
+    wanted.x = flight.toX = to.x
+    wanted.z = flight.toZ = to.z
+    flight.fromX = (view.x - to.x * part) / (1 - part)
+    flight.fromZ = (view.z - to.z * part) / (1 - part)
+  }
+
+  /**
+   * La cosa appena scelta non deve restare sotto la scheda: la vista scivola di lato quanto basta a vederla, e non di più (AS-59). Se la
+   * scheda non la copre, non si muove niente. `top`: quanto è alta, in metri. Un volo in corso va avanti, e si scivola alla fine.
+   */
+  reveal(area: Area, top: number, calm: boolean): void {
+    const { left, width, middleX } = this.free, first = left + AIR, last = left + width - AIR, half = this.height / 2, { turn } = this.wanted
+    const box = (): { from: number; to: number; fromDepth: number; toDepth: number } => {
+      const { minU, maxU, minDepth, maxDepth } = this.outline(this.wanted, area, top)
+      return { from: this.centerX + minU * half, to: this.centerX + maxU * half, fromDepth: minDepth, toDepth: maxDepth }
+    }
+    const { from, to } = box(), right = this.hidden.right > 0 && to > last
+    if (!right && !(this.hidden.left > 0 && from < first)) return
+    // spostandosi cambia un po' di profilo, e il suo bordo può diventare un altro spigolo: un secondo giro lo rimette al posto giusto
+    for (let i = 0; i < 2; i++) {
+      const now = box(), tight = now.to - now.from > last - first
+      // più larga dello spazio che resta: sta in mezzo
+      const way = tight ? middleX - (now.from + now.to) / 2 : right ? last - now.to : first - now.from
+      const depth = tight ? 2 / (1 / now.fromDepth + 1 / now.toDepth) : right ? now.toDepth : now.fromDepth
+      const metres = (way / half) * HALF_FIELD * depth
+      this.move(-metres * Math.cos(turn), metres * Math.sin(turn))
+    }
+    if (calm) this.jump()
   }
 
   /** Un fotogramma. `moving`: la vista è cambiata; `stopped`: si è appena fermata, ed è il momento di salvarla. */
@@ -269,24 +323,45 @@ export class Camera {
     return this.groundFrom(view, (x - this.centerX) / (this.height / 2), (this.centerY - y) / (this.height / 2))
   }
 
-  /** Un punto del negozio visto da `view`: `u` verso destra e `v` verso l'alto, 1 a mezza altezza della finestra. */
-  private lens(view: Readonly<Pose>, x: number, y: number, z: number): { u: number; v: number } {
+  /** Un punto del negozio visto da `view`: `u` verso destra e `v` verso l'alto, 1 a mezza altezza della finestra; e quanto è lontano, in metri. */
+  private lens(view: Readonly<Pose>, x: number, y: number, z: number): { u: number; v: number; depth: number } {
     const tilt = this.tilt(view.distance)
     const sinTilt = Math.sin(tilt), cosTilt = Math.cos(tilt), sinTurn = Math.sin(view.turn), cosTurn = Math.cos(view.turn)
     const dx = x - view.x - view.distance * sinTilt * sinTurn, dy = y - view.distance * cosTilt, dz = z - view.z - view.distance * sinTilt * cosTurn
     const depth = Math.max(0.01, -dx * sinTilt * sinTurn - dy * cosTilt - dz * sinTilt * cosTurn)
     return {
-      u: (dx * cosTurn - dz * sinTurn) / (depth * HALF_FIELD),
+      depth, u: (dx * cosTurn - dz * sinTurn) / (depth * HALF_FIELD),
       v: (-dx * sinTurn * cosTilt + dy * sinTilt - dz * cosTurn * cosTilt) / (depth * HALF_FIELD),
     }
   }
 
   // ------------------------------------------------------------ di suo
-  private within(distance: number): number { return Math.min(this.farthest, Math.max(NEAREST, distance)) }
+  /** Chi è già più lontano, perché ha chiuso la scheda che lo faceva allontanare di più, ci resta: la vista non si avvicina da sola. */
+  private within(distance: number): number { return between(NEAREST, distance, Math.max(this.farthest, this.wanted.distance)) }
+  /** Sposta ciò che si guarda, al massimo dieci metri fuori dal lotto; chi è già più in là ci resta. */
+  private move(x: number, z: number): void {
+    const { wanted, lot: { minX, maxX, minZ, maxZ } } = this
+    wanted.x = between(Math.min(wanted.x, minX - OUTSIDE), wanted.x + x, Math.max(wanted.x, maxX + OUTSIDE))
+    wanted.z = between(Math.min(wanted.z, minZ - OUTSIDE), wanted.z + z, Math.max(wanted.z, maxZ + OUTSIDE))
+  }
+  /** Cambia la vista tenendo fermo il pavimento che sta sotto un punto dello schermo. */
+  private keeping(x: number, y: number, change: () => void): void {
+    const before = this.groundUnder(this.wanted, x, y)
+    change()
+    const after = this.groundUnder(this.wanted, x, y)
+    if (before && after) this.move(before.x - after.x, before.z - after.z)
+  }
   private keepInside(): void {
-    this.wanted.x = Math.min(this.lot.maxX + OUTSIDE, Math.max(this.lot.minX - OUTSIDE, this.wanted.x))
-    this.wanted.z = Math.min(this.lot.maxZ + OUTSIDE, Math.max(this.lot.minZ - OUTSIDE, this.wanted.z))
-    this.wanted.distance = this.within(this.wanted.distance)
+    const { wanted, lot: { minX, maxX, minZ, maxZ } } = this
+    wanted.x = between(minX - OUTSIDE, wanted.x, maxX + OUTSIDE)
+    wanted.z = between(minZ - OUTSIDE, wanted.z, maxZ + OUTSIDE)
+    wanted.distance = between(NEAREST, wanted.distance, this.farthest)
+  }
+  /** Al posto di un movimento, per chi lo vuole ridotto (AS-107): si è già arrivati, e lo si dice al prossimo fotogramma. */
+  private jump(): void {
+    this.flight = null
+    this.arrive()
+    this.moving = true
   }
   private arrive(): void {
     this.view.x = this.wanted.x; this.view.z = this.wanted.z; this.view.distance = this.wanted.distance; this.view.turn = this.wanted.turn
@@ -294,12 +369,10 @@ export class Camera {
 
   private steerFor(seconds: number): void {
     const { right, ahead, turn, closer } = this.keys, sin = Math.sin(this.wanted.turn), cos = Math.cos(this.wanted.turn)
-    const way = STEER_PAN * this.wanted.distance * seconds
-    this.wanted.x += (right * cos - ahead * sin) * way
-    this.wanted.z += (-right * sin - ahead * cos) * way
-    this.wanted.turn += turn * STEER_TURN * seconds
-    this.wanted.distance = this.within(this.wanted.distance * Math.exp(-closer * STEER_ZOOM * seconds))
-    this.keepInside()
+    const way = STEER_PAN * this.wanted.distance * seconds, { middleX, middleY } = this.free
+    this.move((right * cos - ahead * sin) * way, (-right * sin - ahead * cos) * way)
+    if (turn) this.turnBy(turn * STEER_TURN * seconds)
+    if (closer) this.keeping(middleX, middleY, () => { this.wanted.distance = this.within(this.wanted.distance * Math.exp(-closer * STEER_ZOOM * seconds)) })
   }
 
   private flyFor(seconds: number): void {

@@ -107,6 +107,7 @@ test('negozio-3d, 11: il posto di chi esce si dà subito a un altro, ma chi se n
   assert.equal(view.shop.people.get(5)?.person.id, 106)
   assert.ok(fresh !== undefined && fresh !== out)
   assert.ok(view.motion.x[fresh] >= 40)
+  play(view, 481_000, quiet(3))
   assert.equal(view.motion.isUsed(out), false, 'la riga di chi è uscito torna libera')
 })
 
@@ -131,6 +132,9 @@ test('formati, 4: chi esce può avere ancora un tratto nello stesso messaggio, e
   play(view, 480_100, quiet(4))
   assert.deepEqual([...view.rows.keys()], [2])
   assert.deepEqual([...view.shop.people.keys()], [2])
+  // esce a 480.100, e per un quarto di secondo si rimpicciolisce: fin lì la riga è ancora sua (negozio-3d, 7.6)
+  assert.equal(view.motion.isUsed(out), true)
+  play(view, 480_500, quiet(1))
   assert.equal(view.motion.isUsed(out), false)
 })
 
@@ -173,7 +177,7 @@ test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fa
     play(view, 480_000 + i * 100, quiet(1))
     left.push(view.ahead.length)
     // la riga va da lui all'arrivo del suo tratto, e poi alle caselle che restano: attaccate, senza saltarne una
-    const row = view.rows.get(1) ?? -1, points = [{ col: view.motion.goalX(row) + 0.5, row: view.motion.goalZ(row) + 0.5 }, ...view.ahead]
+    const row = view.rows.get(1) ?? -1, points = [{ col: view.motion.restX(row) + 0.5, row: view.motion.restZ(row) + 0.5 }, ...view.ahead]
     points.slice(1).forEach((cell, j) => assert.equal(Math.abs(cell.col - points[j].col) + Math.abs(cell.row - points[j].row), 1, `dopo ${i} messaggi`))
   }
   assert.deepEqual([...new Set(left)], [3, 2, 1, 0], 'le caselle spariscono una alla volta, e non tornano')

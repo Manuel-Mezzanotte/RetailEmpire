@@ -1,13 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cellNumber, lot } from '@/shared/basics'
+import { COLUMNS, cellNumber, lot } from '@/shared/basics'
+import type { Change } from '@/shared/frame'
 import type { Held } from '@/shared/world'
+import { snapshot as rulesSnapshot } from '../../src/rules'
+import { checkPlacement } from '../../src/rules/placement'
+import { planOf } from '../../src/rules/plan/plan'
+import { newShop } from '../rules/shop'
 import { openPage } from './page'
 import { blockOf, frame, furniture, snapshot, startStructure } from './shop'
 
 const FRIDGE: Held = { model: 'fridge-double-door' }
 /** Il centro di una casella del lotto, in metri. */
 const middle = (col: number, row: number): [x: number, z: number] => [48 + col - 0.5, 66 + row - 0.5]
+const at = (col: number, row: number): [x: number, y: number, z: number] => [middle(col, row)[0], 0, middle(col, row)[1]]
 const shelf = (id = 7) => ({ slot: id, now: furniture(id, 'wall-shelf-small', 1, [5, 5, 2]), icon: null })
 
 /** Una pagina con il negozio aperto e fermo: in pausa cambia solo ciò che fa chi gioca. */
@@ -92,13 +98,20 @@ test('CO-42: due clic rapidi in due posti diversi, prima della risposta, compran
   assert.equal(page.told('held').length, told, 'mentre si aspetta la sagoma resta dove si è cliccato')
 })
 
-test('SC-41: il motivo va scritto accanto alla sagoma, nei punti della pagina', async () => {
-  const page = await shop()
+test('SC-41: il motivo va scritto accanto alla sagoma, alla sua destra, nei punti della pagina', async () => {
+  const page = await shop(), { camera } = page.painter
   page.world.hold(FRIDGE)
   page.pointAt(...middle(5, 5))
   page.frames(1)
-  const [held] = page.told('held'), [x, z] = middle(5, 5), ghost = page.painter.camera.toScreen(x, 0, z)
-  assert.deepEqual([held.x, held.y].map(Math.round), [ghost.x + 40, ghost.y + 30].map(Math.round))
+  // il frigo sta sulle caselle 5 e 6 della riga 5: visto da sud, l'angolo più a destra è quello di sud-est
+  const [held] = page.told('held'), corner = camera.toScreen(48 + 6, 0, 66 + 5)
+  assert.deepEqual([held.x, held.y].map(Math.round), [corner.x + 40, corner.y + 30].map(Math.round))
+  // con un pezzo di muro è il capo più a destra
+  page.world.hold({ piece: 'structure-door' })
+  page.pointAt(48 + 7.5, 66 + 11)
+  page.frames(1)
+  const wall = page.told('held').at(-1), end = camera.toScreen(48 + 9, 0, 66 + 11)
+  assert.deepEqual(wall && [wall.x, wall.y].map(Math.round), [end.x + 40, end.y + 30].map(Math.round))
 })
 
 test('formati, 11: dopo un sì la sagoma resta finché non arriva la cosa vera', async () => {
@@ -141,6 +154,81 @@ test('CO-54: una sagoma rossa non si compra, e il motivo arriva una volta sola',
   page.click()
   assert.deepEqual(page.told('held').map(({ why }) => why), [{ code: 'place.taken', by: { id: 7, model: 'wall-shelf-small', number: 1 } }])
   assert.equal(page.told('place').length, 0)
+})
+
+test('CO-54, CO-51: il motivo è quello delle regole, e cambia con la pianta e con i soldi anche se il mouse sta fermo', async () => {
+  const page = await shop(), last = () => page.told('held')[page.told('held').length - 1].why
+  let step = 1
+  const tell = (...changes: Change[]): void => { page.world.frame(frame(++step, 480_000, [], changes, { paused: true })); page.frames(2) }
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  assert.equal(last(), null)
+  // un altro arredo arriva proprio lì, poi se ne va
+  tell({ at: 480_000, is: 'furniture', slot: 3, now: furniture(9, 'wall-shelf-large', 4, [6, 5, 2]) })
+  assert.deepEqual(last(), { code: 'place.taken', by: { id: 9, model: 'wall-shelf-large', number: 4 } })
+  tell({ at: 480_000, is: 'furniture', slot: 3, now: null })
+  assert.equal(last(), null)
+  // il frigo da due ante costa 1.250 euro
+  tell({ at: 480_000, is: 'balance', now: 100_000 })
+  assert.deepEqual(last(), { code: 'money.short', missing: 25_000 })
+  tell({ at: 480_000, is: 'balance', now: 125_000 })
+  assert.equal(last(), null)
+  // davanti all'ingresso chiude la via dei clienti: questo il controllo di prima non lo vedeva
+  page.pointAt(...middle(11, 11))
+  page.frames(1)
+  assert.equal(last()?.code, 'place.doorBlocked')
+  // dopo uno stato completo si guarda la pianta nuova
+  await page.open(snapshot({ step: 40, paused: true, furniture: [shelf()] }))
+  page.pointAt(...middle(5, 5))
+  page.frames(2)
+  assert.equal(last()?.code, 'place.taken')
+})
+
+test('CO-128: di un pezzo di muro si legge che cosa copre, quanto torna e quanto resta; il muro pieno non rende niente', async () => {
+  const structure = startStructure(), seen = structure.edges.map((one) => (one.edge.col === 54 && one.edge.row === 78 ? { ...one, piece: 'structure-window', back: 3_000 } : one))
+  const page = await shop({ structure: { ...structure, edges: seen }, balance: 40_000 }), last = () => page.told('held')[page.told('held').length - 1]
+  const over = (piece: string, x: number): ReturnType<typeof last> => { page.world.hold({ piece }); page.pointAt(x, 77); page.frames(1); return last() }
+  // un muro con finestra costa 30 euro
+  let held = over('structure-wall-with-window', 51.5)
+  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-wall', back: 0 }, 37_000])
+  // una porta, larga due, costa 300 euro e copre un muro e la vetrata da 60: si nomina la vetrata, e ne torna la metà
+  held = over('structure-door', 52.5)
+  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-window', back: 3_000 }, 13_000])
+  // dove c'è già lo stesso pezzo non si fa niente
+  assert.deepEqual(over('structure-window', 53.5).why, { code: 'wall.same', piece: 'structure-window' })
+})
+
+test('CO-32, CO-80: l’unico ingresso non si copre, e un pezzo di muro non sta in mezzo a una stanza', async () => {
+  const page = await shop(), last = () => page.told('held')[page.told('held').length - 1]
+  page.world.hold({ piece: 'structure-window' })
+  page.pointAt(58.5, 77)
+  page.frames(1)
+  assert.deepEqual(last().why, { code: 'wall.lastEntrance' })
+  page.pointAt(54.5, 71)
+  page.frames(1)
+  assert.deepEqual([last().why, last().replaces], [{ code: 'wall.needsOuter' }, undefined])
+})
+
+test('CO-54: la sagoma risponde sempre come il comando: trecento posti a caso in un negozio vero', async () => {
+  const state = newShop(), page = openPage(), plan = planOf(state), found = new Map<string, number>()
+  await page.open({ step: 1, pace: 1, ...rulesSnapshot(state) })
+  // una sequenza fissa di numeri, sempre la stessa
+  let seed = 7
+  const pick = (from: number, to: number): number => { seed = (seed * 48_271) % 2_147_483_647; return from + (seed % (to - from + 1)) }
+  const models = ['wall-shelf-small', 'fridge-double-door', 'checkout-compact', 'storage-rack-small', 'parking-space']
+  for (let i = 0; i < 300; i++) {
+    const model = models[pick(0, models.length - 1)], col = pick(1, 24), row = pick(1, 18)
+    page.world.hold({ model })
+    page.pointAt(...middle(col, row))
+    for (let turns = pick(0, 3); turns > 0; turns--) page.world.turn()
+    page.frames(1)
+    const { at, why } = page.told('held')[page.told('held').length - 1]
+    assert.ok(at && 'facing' in at)
+    assert.deepEqual(why, checkPlacement(plan, { model }, at, state.money.balance), `${model} in (${col}, ${row}), verso ${at.facing}`)
+    found.set(why?.code ?? 'sì', (found.get(why?.code ?? 'sì') ?? 0) + 1)
+  }
+  assert.ok((found.get('sì') ?? 0) > 20 && found.size > 5, JSON.stringify([...found]))
 })
 
 test('CO-04: con R la casella sotto il puntatore resta la stessa, e la cosa gira di un quarto in senso orario', async () => {
@@ -309,6 +397,16 @@ test('CO-115: il pennello non esce dalle stanze; con «tutta la stanza» ne pren
   assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ room: lot(5, 5), all: 'walls' }], 'fuori non c’è una stanza da dipingere')
 })
 
+test('CO-115: a ovest della griglia non c’è niente da dipingere, nemmeno se dall’altra parte c’è una stanza', async () => {
+  const structure = startStructure()
+  structure.rooms[0][cellNumber({ col: COLUMNS, row: 70, floor: 0 })] = 1
+  const page = await shop({ structure })
+  page.world.hold({ brush: 'floor', whole: false })
+  page.pointAt(-0.5, 70.5)
+  page.click()
+  assert.equal(page.told('brush').length, 0)
+})
+
 test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il colore di partenza', async () => {
   const structure = startStructure()
   structure.floorTints[0][cellNumber(lot(6, 6))] = 12
@@ -319,6 +417,69 @@ test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il col
 })
 
 // ------------------------------------------------------------ la vista
+/** Ciò che copre la pagina: le barre, e con la scheda aperta anche una striscia a destra. */
+const BARS = { top: 44, right: 0, bottom: 56, left: 0 }, CARD = { ...BARS, right: 352 }
+const pair = ({ x, y }: { x: number; y: number }): [number, number] => [x, y]
+
+test('AS-59: scelta una cosa in mezzo alla sala, aprendo la scheda il punto dello schermo in cui sta resta lo stesso; scelta una a destra, dopo si vede', async () => {
+  const page = await shop({ furniture: [shelf(), { slot: 8, now: furniture(8, 'storage-rack-small', 1, [20, 4, 3]), icon: null }] }), { camera } = page.painter
+  page.world.covered(BARS)
+  /** Come fa la pagina: il clic sceglie, la scheda si apre e un attimo dopo si sa quanto copre. */
+  const choose = (col: number, row: number, id: number): [before: { x: number; y: number }, after: { x: number; y: number }] => {
+    page.pointAt(...middle(col, row))
+    page.click()
+    assert.deepEqual(page.told('pick').at(-1)?.thing, { furniture: id })
+    const before = camera.toScreen(...at(col, row))
+    page.world.select({ furniture: id })
+    page.frames(1)
+    page.world.covered(CARD)
+    page.frames(59)
+    return [before, camera.toScreen(...at(col, row))]
+  }
+  const [before, after] = choose(5, 5, 7)
+  assert.deepEqual(after, before)
+  // la si chiude: niente di nuovo
+  page.world.select(null)
+  page.world.covered(BARS)
+  page.frames(60)
+  assert.deepEqual(camera.toScreen(...at(5, 5)), before)
+  // la scansia in fondo a destra finirebbe sotto la scheda, che comincia a 848
+  const [hidden, seen] = choose(20, 4, 8)
+  assert.ok(hidden.x > 860, `${hidden.x}`)
+  assert.ok(seen.x < 848 - 16 && seen.x > 700, `${seen.x}`)
+  assert.ok(Math.abs(seen.y - hidden.y) < 0.01)
+  // con la scheda ancora aperta si passa a una cosa che si vede bene: la vista resta dov'è
+  const [there, still] = choose(5, 5, 7)
+  assert.deepEqual(still, there)
+})
+
+test('AS-59: chi porta apposta sotto la scheda ciò che ha scelto ce lo lascia, anche se la scheda cambia altezza', async () => {
+  const page = await shop({ furniture: [shelf()] }), { camera } = page.painter
+  page.world.select({ furniture: 7 })
+  page.world.covered(CARD)
+  camera.grab(...pair(camera.toScreen(...at(5, 5))))
+  camera.drag(1000, 400)
+  camera.release()
+  page.frames(120)
+  const before = camera.toScreen(...at(5, 5))
+  assert.ok(before.x > 900, `${before.x}`)
+  page.world.covered({ ...CARD, bottom: 200 })
+  page.frames(60)
+  assert.deepEqual(camera.toScreen(...at(5, 5)), before)
+})
+
+test('AS-59: con la scheda aperta, una cosa scelta dopo che ne era già aperta un’altra non le resta sotto', async () => {
+  const page = await shop({ furniture: [shelf(), { slot: 8, now: furniture(8, 'storage-rack-small', 1, [20, 4, 3]), icon: null }] }), { camera } = page.painter
+  page.world.select({ furniture: 7 })
+  page.world.covered(CARD)
+  page.frames(60)
+  assert.ok(camera.toScreen(...at(20, 4)).x > 848)
+  // la pagina la sceglie da un elenco: sotto la scheda non la si può cliccare
+  page.world.select({ furniture: 8 })
+  page.frames(60)
+  assert.ok(camera.toScreen(...at(20, 4)).x < 848 - 16)
+})
+
 test('AS-59: la vista si dice quando si ferma, e riaprendo la partita è la stessa', async () => {
   const page = await shop()
   page.frames(100)
@@ -347,5 +508,5 @@ test('SC-26: un errore mentre si disegna si dice alla pagina, e i fotogrammi si 
   const page = await shop({ paused: false })
   page.painter.draw = () => { throw new Error('prova') }
   page.frames(5)
-  assert.deepEqual(page.told('broken'), [{ is: 'broken', message: 'Error: prova' }])
+  assert.deepEqual(page.told('broken'), [{ is: 'broken', message: 'prova' }])
 })

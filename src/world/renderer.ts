@@ -27,7 +27,7 @@ export class Renderer {
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly camera: Camera, level: Level, private readonly tell: (event: WorldEvent) => void) {
     this.level = level
-    this.gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.gl = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
     this.gl.toneMapping = NeutralToneMapping
     this.gl.shadowMap.type = PCFShadowMap
     this.gl.shadowMap.autoUpdate = false
@@ -83,7 +83,13 @@ export class Renderer {
     this.gl.render(this.scene, this.eye)
   }
 
-  /** Mette l'occhio di three.js dove dice la nostra telecamera. Il centro può stare di lato: una scheda aperta copre parte dello schermo. */
+  /** Prepara gli shader di tutto ciò che è nella scena, anche di ciò che adesso è nascosto. */
+  warm(): void {
+    this.aim()
+    this.gl.compile(this.scene, this.eye)
+  }
+
+  /** Mette l'occhio di three.js dove dice la nostra telecamera. */
   aim(): void {
     lookThrough(this.eye, this.camera, this.size.width, this.size.height)
   }
@@ -102,15 +108,14 @@ export class Renderer {
 /** La prospettiva di `camera`, scritta nelle matrici di three.js. */
 export function lookThrough(eye: Eye, camera: Camera, width: number, height: number): void {
   const { x, y, z } = camera.eye(), { distance } = camera.view
-  const near = Math.min(2, Math.max(0.3, distance * NEAREST)), far = distance + FARTHEST, point = (HALF_FIELD * near * 2) / height
+  const near = Math.min(2, Math.max(0.3, distance * NEAREST)), far = distance + FARTHEST, up = HALF_FIELD * near, right = (up * width) / height
   eye.position.set(x, y, z)
-  // si guarda il punto del pavimento al centro della parte libera dello schermo
   eye.up.set(0, 1, 0)
   eye.lookAt(camera.view.x, 0, camera.view.z)
   eye.updateMatrix()
   eye.matrixWorld.copy(eye.matrix)
   eye.matrixWorldInverse.copy(eye.matrixWorld).invert()
   eye.matrixWorldNeedsUpdate = false
-  eye.projectionMatrix.makePerspective(-camera.centerX * point, (width - camera.centerX) * point, camera.centerY * point, (camera.centerY - height) * point, near, far)
+  eye.projectionMatrix.makePerspective(-right, right, up, -up, near, far)
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
 }

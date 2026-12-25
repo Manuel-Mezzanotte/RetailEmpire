@@ -38,7 +38,7 @@ class TestPainter implements Painter {
     const ground = this.camera.ground(x, y)
     return ground && edgeNear(ground.x, ground.z, 0)
   }
-  draw(): void { this.drawn++ }
+  draw(): boolean { this.drawn++; return false }
   picture(): Promise<null> { return Promise.resolve(null) }
   close(): void { this.closed = true }
 }

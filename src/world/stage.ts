@@ -1,7 +1,7 @@
 // La porta del negozio (docs/tecnica/formati.md, 11), uguale per il mondo vero e per la mappa piatta: il giro dei fotogrammi, il
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
-import { getStructure } from '../catalog'
-import type { Cell, Edge, Facing, PerMille } from '../shared/basics'
+import { getFurniture, getStructure } from '../catalog'
+import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
 import { COLUMNS } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { PageState } from '../shared/envelopes'
@@ -11,13 +11,15 @@ import type { Snapshot } from '../shared/snapshot'
 import type { Held, Preview, Thing, World, WorldEvent } from '../shared/world'
 import type { Camera } from './camera'
 import { NORMAL_DISTANCE } from './camera'
-import { areaOf, cellAt, edgeKey, landOf, onGrid } from './grid'
+import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './grid'
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
-import { judge, roomAt } from './placing'
+import type { EdgeSeen } from './picking'
+import { judge } from './placing'
 import { Playback } from './playback'
-import { aboutOf, sameThing, tintOf, whereIs } from './things'
+import { inWords, report } from './report'
+import { aboutOf, boxOf, sameThing, tintOf, whereIs } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
 export type Look = Parameters<World['view']>[0]
@@ -54,8 +56,9 @@ export interface Painter {
   /** Che cosa c'è sotto un punto dello schermo; sul pavimento, la casella. `null` fuori dal terreno. */
   thingAt(x: number, y: number): Thing | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
-  edgeAt(x: number, y: number): { readonly edge: Edge; readonly side: 0 | 1 } | null
-  draw(seconds: number): void
+  edgeAt(x: number, y: number): EdgeSeen | null
+  /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
+  draw(seconds: number): boolean
   picture(): Promise<Uint8Array<ArrayBuffer> | null>
   close(): void
 }
@@ -120,7 +123,7 @@ class Stage implements World, Gestures {
     this.told.asked = false
     this.camera.setLot(landOf(all.structure.lots))
     if (camera) this.camera.place(camera)
-    else if (first) this.camera.place({ ...this.wholeShop(scene, 0), turn: 0, floor: 0 })
+    else if (first) this.camera.fly(this.wholeShop(scene, 0), true, 0)
     await this.painter.open(scene, (doing, done) => this.tell({ is: 'loading', doing, done }))
     this.dirty = true
     if (!first || this.closed) return
@@ -159,14 +162,21 @@ class Stage implements World, Gestures {
   }
   steer(s: Parameters<World['steer']>[0]): void { this.camera.steer(s) }
   covered(by: Parameters<World['covered']>[0]): void {
+    const before = this.camera.free.width
     this.camera.covered(by)
+    // si è aperta una scheda: ciò che si è scelto non le deve restare sotto
+    if (this.camera.free.width < before) this.reveal()
     this.dirty = true
+  }
+  private reveal(): void {
+    const { scene } = this, box = scene?.selected && boxOf(scene.play, scene.selected)
+    if (box) this.camera.reveal(box.area, box.top, this.now.calm)
   }
 
   flyTo(where: Thing | 'all' | 'owner'): void {
     const { scene } = this
     if (!scene) return
-    if (where === 'all') { this.camera.flyTo(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
+    if (where === 'all') { this.camera.fly(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
     const at = whereIs(scene.play, where === 'owner' ? { owner: true } : where)
     if (at) this.camera.flyTo({ ...at, distance: Math.min(this.camera.saved().distance, FLY_DISTANCE) }, this.now.calm)
   }
@@ -185,6 +195,8 @@ class Stage implements World, Gestures {
   turn(): void { if (this.hand.turn()) this.dirty = this.pointerMoved = true }
   select(thing: Thing | null): void {
     if (this.scene) this.scene.selected = thing
+    // con la scheda già aperta si passa da una cosa all'altra: vale anche per la nuova
+    this.reveal()
     this.dirty = true
   }
   preview(what: Preview | null): void {
@@ -208,7 +220,8 @@ class Stage implements World, Gestures {
       this.advance(this.scene, seconds)
     } catch (error) {
       cancelAnimationFrame(this.request)
-      this.report(error)
+      report(error)
+      this.tell({ is: 'broken', message: inWords(error) })
     }
   }
 
@@ -231,8 +244,7 @@ class Stage implements World, Gestures {
     // con la vista che si muove o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
     if (this.pointerMoved || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
-    this.dirty = false
-    this.painter.draw(seconds)
+    this.dirty = this.painter.draw(seconds)
   }
 
   /** Che cosa c'è sotto il puntatore: al massimo una volta per fotogramma. */
@@ -277,13 +289,13 @@ class Stage implements World, Gestures {
       return
     }
     if (moved) hand.judged(judge(scene.play, what, hand.at))
-    const point = this.ghostPoint(hand.at)
+    const point = this.ghostPoint(what, hand.at), { why, replaces, after } = hand.verdict
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
-    const now = JSON.stringify([hand.at, hand.verdict, Math.round(point.x), Math.round(point.y)])
+    const now = JSON.stringify([hand.at, why, replaces, after, Math.round(point.x), Math.round(point.y)])
     if (now === this.told.heldAt) return
     this.told.heldAt = now
     this.dirty = true
-    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, ...hand.verdict })
+    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, why, ...(replaces && { replaces }), ...(after !== undefined && { after }) })
   }
 
   private targetOf(what: Held): Cell | Edge | null {
@@ -301,8 +313,11 @@ class Stage implements World, Gestures {
     return cell && onGrid(cell) ? cell : null
   }
 
-  /** Il punto dello schermo in cui scrivere il prezzo o il motivo: accanto alla sagoma, non sotto il puntatore (SC-41). */
-  private ghostPoint(at: Cell | Edge): { x: number; y: number } { return this.toPage(this.camera.toScreen(at.col - 0.5, 0, at.row - 0.5)) }
+  /** Il punto dello schermo in cui scrivere il prezzo o il motivo (SC-41): in basso a destra della sagoma, così non copre né lei né la sua freccia. */
+  private ghostPoint(what: Held, at: Place | Edge): { x: number; y: number } {
+    const points = endsOf(what, at).map(({ x, z }) => this.camera.toScreen(x, 0, z))
+    return this.toPage({ x: Math.max(...points.map((point) => point.x)), y: Math.max(...points.map((point) => point.y)) })
+  }
   private toPage(at: { x: number; y: number }): { x: number; y: number } {
     const area = this.canvas.getBoundingClientRect()
     return { x: at.x + area.left, y: at.y + area.top }
@@ -396,7 +411,7 @@ class Stage implements World, Gestures {
   private spotAt(what: Extract<Held, { brush: string }>, x: number, y: number): PaintSpot | null {
     const { scene } = this, ground = this.camera.ground(x, y)
     if (!scene || !ground) return null
-    const cell = cellAt(ground.x, ground.z, this.look.floor), indoors = roomAt(scene.play, cell) !== 0
+    const cell = cellAt(ground.x, ground.z, this.look.floor), indoors = scene.play.shop.roomAt(cell) !== 0
     if (what.whole) return indoors ? { room: cell, all: what.brush } : null
     if (what.brush === 'floor') return indoors ? { floor: cell } : null
     const near = this.painter.edgeAt(x, y)
@@ -405,12 +420,11 @@ class Stage implements World, Gestures {
 
   // ------------------------------------------------------------ di suo
   private say(at: { readonly clientX: number; readonly clientY: number }, event: Spoken): void { this.tell({ x: at.clientX, y: at.clientY, ...event }) }
-  private wholeShop(scene: Scene, turn: number): { x: number; z: number; distance: number } {
+  private wholeShop(scene: Scene, turn: number): ReturnType<Camera['framing']> {
     const { rooms, lots } = scene.play.shop.structure, cells: Cell[] = []
     rooms[0]?.forEach((room, number) => { if (room) cells.push({ col: (number % COLUMNS) + 1, row: Math.floor(number / COLUMNS) + 1, floor: 0 }) })
     const area = areaOf(cells) ?? landOf(lots)
-    const shot = this.camera.framing({ minX: area.minX - 1, maxX: area.maxX + 1, minZ: area.minZ - 1, maxZ: area.maxZ + 2 }, turn, 2)
-    return { ...shot, distance: Math.max(shot.distance, NORMAL_DISTANCE * 0.6) }
+    return this.camera.framing({ minX: area.minX - 1, maxX: area.maxX + 1, minZ: area.minZ - 1, maxZ: area.maxZ + 2 }, turn, 2, NORMAL_DISTANCE * 0.6)
   }
   private resize(): void {
     const { clientWidth, clientHeight } = this.canvas
@@ -424,12 +438,20 @@ class Stage implements World, Gestures {
     this.told.asked = true
     this.tell({ is: 'resync' })
   }
-  private report(error: unknown): void { this.tell({ is: 'broken', message: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }) }
 }
 
 /** Un avviso del mouse, a cui manca solo il punto. */
 type Spoken = WorldEvent extends infer Event ? (Event extends { readonly x: number } ? Omit<Event, 'x' | 'y'> : never) : never
 
+/** I punti a terra fra cui sta una sagoma: gli angoli di un arredo, i due capi di un pezzo di muro. */
+function endsOf(what: Held, at: Place | Edge): { x: number; z: number }[] {
+  if ('side' in at) {
+    const { x1, z1, x2, z2 } = edgeLine(at, 'piece' in what ? getStructure(what.piece).width ?? 1 : 1)
+    return [{ x: x1, z: z1 }, { x: x2, z: z2 }]
+  }
+  const { x, z, width, depth } = standing(at, 'model' in what ? getFurniture(what.model) : { width: 1, depth: 1 })
+  return [-0.5, 0.5].flatMap((right) => [-0.5, 0.5].map((front) => ({ x: x + right * width, z: z + front * depth })))
+}
 function spotKey(spot: PaintSpot): string {
   if ('floor' in spot) return `floor ${spot.floor.floor} ${spot.floor.col} ${spot.floor.row}`
   if ('wall' in spot) return `wall ${edgeKey(spot.wall)} ${spot.side}`

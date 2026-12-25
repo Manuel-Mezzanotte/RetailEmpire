@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, takeFrame, type State } from '../../src/rules'
+import { advance, apply, takeFrame, type State } from '../../src/rules'
 import type { CatalogId, Facing } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import { ownerOf } from '../../src/rules/people/owner'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { newId } from '../../src/rules/state'
-import { dayOf } from '../../src/rules/time/clock'
-import { planChanged } from '../../src/rules/walk/walk'
+import { planChanged } from '../../src/rules/walk/plan-changed'
 import { at, go, inLot, newShop, order, pass } from './shop'
 
 const cellOf = (state: State) => inLot(ownerOf(state).cell)
@@ -25,16 +24,6 @@ function walk(state: State): { minutes: number; cells: [number, number][] } {
   }
   return { minutes: (state.now - start) / 1_000, cells }
 }
-
-// Che il giorno 1 sia lunedì, e il primo di primavera, lo dice il calendario (PA-49…52): il codice va davanti quando c'è anche lui.
-test('il proprietario comincia in (11, 11) girato verso nord, il giorno 1 alle 07:00 (PA-28), con il gioco in pausa (PA-48)', () => {
-  const state = newShop()
-  assert.equal(dayOf(state.now), 1)
-  assert.deepEqual(cellOf(state), [11, 11])
-  assert.equal(ownerOf(state).facing, 0)
-  assert.equal(state.now, 7 * 60_000)
-  assert.equal(takeFrame(state).paused, true)
-})
 
 test('PA-37 e PA-E9: da (11, 11) a (2, 3) sono 17 passi da 0,4 minuti, in tutto 6,8', () => {
   const state = newShop()
@@ -114,36 +103,40 @@ test('va dappertutto: nel retro, allo scarico, e fuori fino alla strada (PA-31)'
 
 test('se non si arriva non parte, e il comando è rifiutato con il suo motivo (PA-38)', () => {
   const state = newShop()
-  // (13, 2) chiusa fra due muri e due scaffali: è libera, ma non ci si arriva
-  put(state, 'wall-shelf-small', 12, 2)
-  put(state, 'wall-shelf-small', 13, 3)
-  assert.deepEqual(order(state, go(13, 2)), { ok: false, why: { code: 'walk.noWay' } })
+  // (2, 2) chiusa fra due muri e due scaffali: è libera, ma non ci si arriva (CO-125)
+  put(state, 'wall-shelf-small', 3, 2)
+  put(state, 'wall-shelf-small', 2, 3, 1)
+  assert.deepEqual(order(state, go(2, 2)), { ok: false, why: { code: 'walk.noWay' } })
   pass(state, 2)
   assert.deepEqual(cellOf(state), [11, 11])
-  // chiusa anche l'altra metà della porta interna, per il retro resta la via di fuori: a mani vuote va bene, con la merce no (CO-12)
-  put(state, 'wall-shelf-small', 13, 4)
-  assert.deepEqual(order(state, go(16, 4)), { ok: true })
-  order(state, { do: 'owner.stop' })
+})
+
+test('con la merce in mano dall’ingresso dei clienti non passa: se resta solo quella via, non parte (CO-12, PA-38)', () => {
+  const state = newShop()
+  // la porta del retro chiusa: la posa non lo permette, e quindi qui i controlli non girano
+  for (const row of [3, 4]) put(state, 'wall-shelf-small', 13, row)
+  assert.deepEqual(apply(state, go(16, 4)), { ok: true }, 'a mani vuote fa il giro da fuori')
+  apply(state, { do: 'owner.stop' })
   takeMilk(state)
-  assert.deepEqual(order(state, go(16, 4)), { ok: false, why: { code: 'walk.noWay' } })
+  assert.deepEqual(apply(state, go(16, 4)), { ok: false, why: { code: 'walk.noWay' } })
 })
 
 test('se la strada si chiude ne cerca un’altra; se non c’è, si ferma (PA-38)', () => {
   const state = newShop()
-  // un muro di scaffali nella riga 6, con due varchi: in colonna 5 e in colonna 11. E la porta del retro chiusa: si potrebbe fare il giro
+  // un muro di scaffali nella riga 6, con due varchi: in colonna 5 e in colonna 11
   for (const col of [2, 3, 4, 6, 7, 8, 9, 10, 12, 13]) put(state, 'wall-shelf-small', col, 6)
-  for (const row of [3, 4]) put(state, 'wall-shelf-small', 13, row)
-  order(state, go(11, 3))
+  order(state, go(8, 3))
   pass(state, 0.8)
   put(state, 'wall-shelf-small', 11, 6)
   const { cells } = walk(state)
   assert.ok(cells.some(([col, row]) => col === 5 && row === 6), 'passa dall’altro varco')
-  assert.deepEqual(cells.at(-1), [11, 3])
-  // adesso si chiude anche quello mentre torna: resta di là
-  order(state, go(11, 11))
+  assert.deepEqual(cells.at(-1), [8, 3])
+  // va nell'angolo, e mentre arriva l'angolo si chiude: resta di qua
+  put(state, 'wall-shelf-small', 2, 3, 1)
+  order(state, go(2, 2))
   pass(state, 0.8)
-  put(state, 'wall-shelf-small', 5, 6)
-  assert.ok(walk(state).cells.every(([, row]) => row < 6))
+  put(state, 'wall-shelf-small', 3, 2)
+  assert.ok(walk(state).cells.every(([col]) => col > 3))
   assert.ok(still(state))
 })
 

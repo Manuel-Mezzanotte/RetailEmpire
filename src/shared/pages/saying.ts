@@ -8,7 +8,7 @@ type NoData = Readonly<Record<never, never>>
 /** Ogni codice con i suoi dati. `left`: quanto manca, a minuti interi per eccesso, così la pagina cambia una volta al minuto. */
 export interface Sayings {
   // un arredo pagato ma non ancora pronto (CO-55)
-  readonly 'parcel.onTheWay': { readonly left: Time }          // «Arriva tra 02.00» (CO-57)
+  readonly 'parcel.onTheWay': { readonly left: Time }          // «Arriva tra 2 ore» (CO-57)
   readonly 'parcel.toBuild': { readonly left: Time }           // «Da montare: 15 minuti.»
   // un arredo che espone
   readonly 'product.missing': { readonly product: CatalogId }  // «Burro: nessun pezzo in sala.»: il primo ripiano con un prodotto finito (SQ-156)

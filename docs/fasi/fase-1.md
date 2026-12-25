@@ -93,7 +93,7 @@ In quel giro una partita non si salva ancora: comincia sempre da capo (PA-30 è 
 | Giro | Pagine del tablet ([formati.md](../tecnica/formati.md), 6) | Che cosa imparano le regole finte | Che cos'altro serve a due officine |
 |---|---|---|---|
 | **2** | `order`, `cart`, `orders`, `stockroom`, `product`, `assign`, `sale`, `notices`; le schede `dock`, `truck`, `owner`; in `bar`, gli avvisi | Il proprietario va dove si clicca, monta, porta un collo, sistema un ripiano; un arredo si sposta e si vende | `dress` e `tall`, in `src/shared/dress.ts` ([modelli.md](../tecnica/modelli.md), 8.3) |
-| **3** | `opening`, con ciò che succede saltando a ognuna delle quattro ore (PA-82); `skipped`, `prices`, `account`, `ledger`, `level`; la scheda `checkout` | Il negozio apre e chiude; un cliente prende, fa la fila, paga pezzo per pezzo, o esce senza niente | `margin`, in `src/shared/money.ts` ([TECNICA.md](../TECNICA.md), 6); la porta dei suoni, che per ora non fa niente ([formati.md](../tecnica/formati.md), 11) |
+| **3** | `opening`, con ciò che succede saltando a ognuna delle quattro ore (PA-82); `skipped`, `prices`, `account`, `ledger`, `level`; le schede `checkout` e `customer`, con l'inventario del cliente (SC-65) | Il negozio apre e chiude; un cliente prende, fa la fila, paga pezzo per pezzo, o esce senza niente | `margin`, in `src/shared/money.ts` ([TECNICA.md](../TECNICA.md), 6); la porta dei suoni, che per ora non fa niente ([formati.md](../tecnica/formati.md), 11) |
 | **4** | `wall`, `sign`; in `build`, «Strutture» | Un pezzo di muro cambia; pareti e pavimenti si dipingono; cambiano i due colori | – |
 
 *Fatto quando:* ogni pagina nuova ha un esempio pieno e uno vuoto, le cose nuove si vedono sulla mappa piatta, e `npm run verify` passa.

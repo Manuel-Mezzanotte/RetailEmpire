@@ -53,7 +53,10 @@ main                          solo ciò che Manuel ha approvato
    ├─ first-store-models      officina Modelli
    ├─ first-store-world       officina Negozio 3D
    ├─ first-store-app         officina Sito e tablet
+   ├─ first-store-core        nelle basi e nella prima apertura della fase 1: il cuore delle regole
    ├─ first-store-account     nel primo giro della fase 1: account e server
+   ├─ first-store-test-a      chi prova
+   ├─ first-store-test-b      chi prova, quando sono in due
    └─ first-store-merge       dove si unisce e si prova, prima di toccare il ramo della fase
 ```
 
@@ -157,6 +160,7 @@ Li esegue ogni autore prima di consegnare e chi unisce dopo ogni ramo:
 
 - **Le prove automatiche** usano un Chromium senza finestra, che c'è già sul Mac. Ogni copia ha le sue porte, quindi girano tutte insieme.
 - **Chi guarda con i suoi occhi** lo fa in Helium, il browser di Manuel, con l'estensione di Claude (decisione 60). Uno alla volta, con la scheda davanti: una scheda nascosta mette il gioco in pausa (PA-46). È il browser vero di Manuel, quindi lì si aprono solo le pagine del gioco su questo Mac, e alla fine si chiudono.
+- **La vetrina** è il gioco sempre acceso per Manuel. Finito un giro di unioni, chi unisce lancia `npm run showcase` in `.worktrees/merge` (`TECNICA.md`, 17), e il direttore dà a Manuel l'indirizzo.
 - **Nessun altro browser da installare.** Firefox, Safari e un PC Windows li prova Manuel prima di andare online.
 
 ---
@@ -193,7 +197,7 @@ Un rapporto dice le cose come stanno. «Non l'ho provato» è una frase utile; �
 
 - `rm -rf` o altre cancellazioni a cartelle intere, senza chiederlo a Manuel.
 - Leggere, stampare o copiare un file `.env`. Le password e le chiavi le scrive solo Manuel. Fa eccezione il segreto delle copie di sviluppo: lo scrive `npm run setup`, a caso, e nessuno lo legge.
-- Fermare programmi per nome (`pkill node`, `killall`): sul Mac girano i server degli altri progetti di Manuel. Si ferma solo ciò che si è avviato, dal suo numero, e a fine lavoro non si lascia niente acceso.
+- Fermare programmi per nome (`pkill node`, `killall`): sul Mac girano i server degli altri progetti di Manuel. Si ferma solo ciò che si è avviato, dal suo numero, e a fine lavoro non si lascia niente acceso. Fa eccezione la vetrina di `.worktrees/merge`.
 - Installare un pacchetto senza la versione esatta, o aggiungerne uno senza l'ok del direttore.
 - Scrivere nelle cartelle degli altri progetti. Si possono leggere.
 - Mettere online qualcosa, o toccare il mini PC e Cloudflare.

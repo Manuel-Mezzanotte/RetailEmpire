@@ -1,6 +1,6 @@
 // Com'è fatto l'edificio, scritto come lo riceve la vista (docs/tecnica/formati.md, 4). Da qui, e dagli arredi, si ricava la pianta:
 // le regole e la vista partono dalla stessa cosa, e quindi danno le stesse risposte.
-import { cellFrom, type CatalogId } from '../../shared/basics'
+import { cellFrom, type CatalogId, type Cents } from '../../shared/basics'
 import type { StructureLook } from '../../shared/frame'
 import type { State } from '../state'
 import { FLOOR_CELLS, fromRuns } from './cells'
@@ -8,6 +8,9 @@ import { FLOOR_CELLS, fromRuns } from './cells'
 /** I pezzi da cui si passa (CO-29): tutti gli altri fermano chiunque. */
 const DOORS: readonly CatalogId[] = ['structure-door', 'structure-automatic-door', 'structure-interior-door']
 export const isDoor = (piece: CatalogId): boolean => DOORS.includes(piece)
+
+/** Quanto torna togliendo un pezzo: la metà di quanto è costato (CO-35). */
+export const backFor = (paid: Cents): Cents => Math.round(paid / 2)
 
 export function structureOf(state: State): StructureLook {
   const { plan } = state
@@ -23,8 +26,7 @@ export function structureOf(state: State): StructureLook {
   return {
     rooms,
     uses: plan.rooms.map((room) => room.use),
-    // togliendo un pezzo torna la metà di quanto è costato (CO-35)
-    edges: plan.pieces.map(({ edge, piece, paid }) => ({ edge, piece, opens: isDoor(piece), back: Math.round(paid / 2) })),
+    edges: plan.pieces.map(({ edge, piece, paid }) => ({ edge, piece, opens: isDoor(piece), back: backFor(paid) })),
     floorTints,
     wallTints: plan.wallTints,
     lots: [...plan.lots],

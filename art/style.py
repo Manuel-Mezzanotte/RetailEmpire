@@ -73,14 +73,21 @@ class people:
     shoe = [(0.088, 0.032, 0.084), (0.062, 0.054, 0.116), (0.012, 0.062, 0.126), (-0.042, 0.065, 0.118), (-0.098, 0.071, 0.102), (-0.148, 0.072, 0.088), (-0.190, 0.058, 0.070), (-0.214, 0.030, 0.052)]
     sole, toes, sock = 0.040, 0.12, (0.085, 0.150, 0.0600)
     # i capelli: spessore in cima, ai lati, al bordo; dove finiscono, in gradi (quanto si è lontani dal davanti, quanto si scende dal vertice)
-    hair = (0.036, 0.026, 0.014)
+    hair, hair_gap = (0.036, 0.026, 0.014), 0.006           # il secondo: quanto restano sopra la pelle anche in mezzo a una faccia
     hairline = [(0, 47), (35, 51), (58, 66), (76, 97), (88, 99), (100, 92), (116, 106), (150, 119), (180, 121)]
     # le ciocche del ciuffo: nascono sulla fronte e vanno indietro, un po' di lato. La strada (lato, discesa, distanza dalla pelle), larghezza e spessore
     locks = [([(-35, 53, 0.006), (-31, 42, 0.044), (-14, 25, 0.060), (24, 12, 0.046), (100, 22, 0.016)], (0.026, 0.050, 0.058, 0.050, 0.014), (0.016, 0.034, 0.040, 0.031, 0.012)),
              ([(-1, 48, 0.008), (3, 38, 0.060), (20, 26, 0.074), (54, 25, 0.056), (98, 42, 0.014)], (0.028, 0.054, 0.062, 0.052, 0.014), (0.016, 0.036, 0.042, 0.033, 0.012)),
              ([(33, 53, 0.006), (37, 43, 0.046), (50, 36, 0.052), (72, 44, 0.034), (94, 66, 0.008)], (0.026, 0.048, 0.056, 0.046, 0.016), (0.016, 0.034, 0.038, 0.031, 0.014))]
+    # le ciocche dietro: scendono dal vertice verso la nuca, così da dietro la testa non è un casco
+    locks_back = [([(130, 38, 0.012), (143, 54, 0.037), (152, 74, 0.035), (156, 100, 0.012)], (0.020, 0.052, 0.056, 0.018), (0.012, 0.024, 0.024, 0.010)),
+                  ([(-170, 32, 0.014), (-176, 52, 0.040), (-179, 78, 0.037), (-176, 110, 0.010)], (0.022, 0.056, 0.060, 0.020), (0.012, 0.026, 0.026, 0.010)),
+                  ([(-122, 38, 0.012), (-136, 54, 0.036), (-143, 76, 0.033), (-144, 102, 0.010)], (0.020, 0.050, 0.054, 0.018), (0.012, 0.024, 0.024, 0.010))]
+    # la busta della spesa: larga, profonda e alta; quanto pende sotto il palmo e quanto sta in fuori; i soffietti; il disco (raggio, quota)
+    bag = dict(wide=0.32, deep=0.17, high=0.30, strap=0.10, out=0.070, fold=0.026, disc=(0.095, 0.145))
     # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
     load, grasp = (-0.390, 0.690), (0.130, 0.020)
-    lunge, reach, rest, pull = 0.33, 0.30, 0.800, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
-    near, aside, away = (-0.28, -0.10), (-0.46, 0.35), 0.165      # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca), quando
+    lunge, reach, rest, pull = 0.33, 0.31, 0.840, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
+    near, aside = (-0.18, -0.06), (-0.46, 0.35)             # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca)
+    tug, off = 0.050, 1.35                                  # per quanto la si tira, in parti del gesto; a che velocità la mano se ne stacca, in metri al secondo
     gait = dict(stance=0.30, lift=0.120, push=20, trail=24, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)

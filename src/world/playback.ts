@@ -3,12 +3,16 @@
 import { cellFrom, cellNumber, type Cell, type Slot } from '../shared/basics'
 import type { Change, Frame } from '../shared/frame'
 import { TRUCK, readSegment } from '../shared/frame'
+import type { PlanCopy } from '../rules/placement'
+import { applyToPlan, planFrom } from '../rules/placement'
 import type { Snapshot } from '../shared/snapshot'
 import { ViewClock } from './clock'
 import { Motion } from './motion'
 import { ShopCopy } from './shop-copy'
 
 const SECOND = 1000
+/** Chi arriva cresce, e chi se ne va si rimpicciolisce, in un quarto di secondo (docs/tecnica/negozio-3d.md, 7.6). */
+export const APPEARS = 0.25
 
 /** Un cambiamento che aspetta il suo istante. `row`: di chi parla, deciso quando è arrivato, perché poi il posto può passare a un altro. */
 interface Waiting { readonly change: Change; readonly row: number }
@@ -17,6 +21,8 @@ export class Playback {
   readonly clock = new ViewClock()
   readonly motion = new Motion()
   shop: ShopCopy
+  /** La pianta come la leggono le regole: dice se ciò che si ha in mano può stare lì (docs/tecnica/negozio-3d.md, 6.3). */
+  plan: PlanCopy
   /** Di ogni persona in vista, e del camion, la sua riga in `motion`. */
   readonly rows = new Map<Slot, number>()
   /** L'ultimo passo ricevuto. */
@@ -29,9 +35,12 @@ export class Playback {
   /** Di chi è adesso ogni posto, contando anche chi è appena arrivato e non si vede ancora. */
   private readonly owners = new Map<Slot, number>()
   private waiting: Waiting[] = []
+  /** Di chi se n'è appena andato: la riga resta sua finché non è sparito del tutto. */
+  private readonly parting = new Map<number, number>()
 
   constructor(all: Snapshot) {
     this.shop = new ShopCopy(all)
+    this.plan = planFrom(all)
     this.step = all.step
     this.open(all)
   }
@@ -39,12 +48,15 @@ export class Playback {
   /** Uno stato completo: all'apertura, dopo un salto o quando un messaggio si è perso. */
   open(all: Snapshot): void {
     this.shop = new ShopCopy(all)
+    this.plan = planFrom(all)
     this.step = all.step
     this.broken = false
     this.waiting = []
     this.passed = 0
     for (const row of this.owners.values()) this.motion.remove(row)
     for (const row of this.rows.values()) this.motion.remove(row)
+    for (const row of this.parting.keys()) this.motion.remove(row)
+    this.parting.clear()
     this.owners.clear()
     this.rows.clear()
     this.clock.start(all.now, all.pace, all.paused)
@@ -80,14 +92,16 @@ export class Playback {
       const { change, row } = this.waiting[done++]
       if (change.is === 'enter') this.rows.set(change.who, row)
       if (!this.shop.apply(change)) this.broken = true
+      applyToPlan(this.plan, change)
       if (change.is === 'path') this.passed = 0
       if (change.is === 'leave') {
-        if (row >= 0) this.motion.remove(row)
+        if (row >= 0) this.parting.set(row, this.clock.time + APPEARS)
         if (this.rows.get(change.who) === row) this.rows.delete(change.who)
       }
       shown?.(change)
     }
     if (done) this.waiting.splice(0, done)
+    for (const [row, until] of this.parting) if (this.clock.time >= until) { this.motion.remove(row); this.parting.delete(row) }
     this.motion.update(this.clock.time, seconds)
     this.follow()
   }
@@ -100,7 +114,7 @@ export class Playback {
     if (this.passed >= path.length) return
     const row = this.rows.get(this.shop.owner()?.who ?? -1)
     if (row === undefined) return
-    const col = Math.floor(this.motion.goalX(row)) + 1, line = Math.floor(this.motion.goalZ(row)) + 1
+    const col = Math.floor(this.motion.restX(row)) + 1, line = Math.floor(this.motion.restZ(row)) + 1
     // la più avanti fra quelle in cui può essere: dopo un salto del browser ne ha passate tante insieme
     this.passed = Math.max(this.passed, path.lastIndexOf(cellNumber({ col, row: line, floor: this.motion.floor(row) })) + 1)
   }

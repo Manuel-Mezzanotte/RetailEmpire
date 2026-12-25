@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { check, createGame, fingerprint } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
+import { cellNumber, lot } from '../../src/shared/basics'
 import { go, START } from './node-rules'
 
 test('ogni partita pronta si rifà fino in fondo, con i conti che tornano, e viene sempre uguale', () => {
@@ -23,7 +24,53 @@ test('la partita pronta «first-day» è il primo minuto di PA-28: giorno 1, 07:
   assert.deepEqual([orders.length, history.goods.length], [0, 0])
 })
 
+test('la partita pronta «first-furniture»: con i 1.500 € dell’inizio, tre pacchi da montare e due sagome in viaggio', () => {
+  const { now, furniture, money, people: [owner] } = openReady('first-furniture'), bought = furniture.slice(-5)
+  assert.deepEqual([now, money.balance], [538_000, 10_000], 'le 08:58, e 100 €')
+  assert.deepEqual(bought.map(({ model, state, wake }) => [model, state, wake]), [
+    ['checkout-compact', 'ghost', 540_000], ['wall-shelf-small', 'parcel', null], ['wall-shelf-small', 'parcel', null], ['gondola-small', 'parcel', null],
+    ['wall-shelf-small', 'ghost', 598_000],
+  ])
+  assert.deepEqual([owner.cell, owner.from], [cellNumber(lot(3, 4)), null], 'il proprietario è davanti ai pacchi')
+  const { moves } = READY.find(({ name }) => name === 'first-furniture')!
+  assert.ok(moves.every(({ command }) => !command.do.startsWith('dev.')), 'solo mosse che può fare un giocatore')
+})
+
+test('la partita pronta «full-plan»: i 26 arredi di CO-E7, tutti verdi, pronti e riforniti, con due 002 al posto dei due 037', () => {
+  const { now, furniture, money, orders, dock } = openReady('full-plan')
+  const bought = furniture.filter(({ model }) => model !== 'sidewalk' && model !== 'parking-space')
+  assert.equal(now, 420_000)
+  assert.deepEqual(bought.map(({ model, place: { col, row, facing } }) => `${model} ${col - 48},${row - 66} ${facing}`), [
+    'checkout-compact 9,9 1', 'checkout-compact 9,7 1',
+    'wall-shelf-small 2,2 2', 'wall-shelf-small 3,2 2', 'wall-shelf-small 4,2 2', 'wall-shelf-small 5,2 2', 'wall-shelf-small 6,2 2', 'wall-shelf-small 7,2 2',
+    'fridge-double-door 8,2 2', 'fridge-double-door 10,2 2',
+    'wall-shelf-small 2,4 1', 'wall-shelf-small 2,5 1', 'wall-shelf-small 2,6 1', 'wall-shelf-small 2,7 1', 'wall-shelf-small 2,8 1', 'wall-shelf-small 2,9 1', 'wall-shelf-small 2,10 1',
+    'gondola-small 4,5 0', 'gondola-small 6,5 0', 'wall-shelf-large 4,8 0', 'wall-shelf-large 4,10 0',
+    'storage-rack-small 16,2 2', 'storage-rack-small 17,2 2', 'storage-rack-small 18,2 2', 'storage-rack-small 19,2 2', 'storage-rack-small 20,2 2',
+  ])
+  assert.ok(bought.every(({ state }) => state === 'ready'))
+  // costano 8.410 €, e ogni arredo in sala ha un prodotto su ogni ripiano; un deposito è vuoto, per la merce che arriva
+  assert.equal(bought.reduce((sum, { paid }) => sum + paid, 0), 841_000)
+  assert.ok(bought.slice(2, 21).every(({ shelves }) => shelves.every(({ label }) => label !== null)))
+  assert.deepEqual(bought.slice(21).map(({ shelves }) => shelves.filter(({ units }) => units > 0).length), [2, 2, 2, 1, 0])
+  assert.deepEqual([orders.length, dock.filter((spot) => spot !== null).length, money.balance > 1_000_000], [0, 0, true])
+})
+
+test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 bottiglie di latte nel frigo (CA-E9)', () => {
+  const { furniture, history } = openReady('first-fridge')
+  assert.deepEqual(furniture.slice(-4).map(({ model }) => model), ['checkout-compact', 'wall-shelf-small', 'wall-shelf-small', 'fridge-double-door'])
+  assert.deepEqual(furniture.at(-1)?.shelves.map(({ units }) => units), [8, 8, 8, 0, 0, 0, 0, 0, 0, 0])
+  assert.deepEqual(history.goods, [{ product: 'fresh-milk', bought: 24, sold: 0 }])
+})
+
 test('una mossa che non si può più fare dice quale, invece di dare un’altra partita', () => {
-  const moves = [{ at: 421_000, command: go(5, 5) }, { at: 422_000, command: { do: 'owner.go', to: { col: 60, row: 77, floor: 3 } } as const }]
-  assert.throws(() => replay(createGame(START), moves), /la mossa 2, «owner\.go» a 422000, non si può più fare/)
+  const at = 421_000, later = 422_000, there = { ...lot(5, 5), facing: 2 } as const
+  const shelf = { do: 'dev.furniture', model: 'wall-shelf-small', place: there } as const
+  assert.throws(() => replay(createGame(START), [{ at, command: go(5, 5) }, { at: later, command: { do: 'owner.go', to: { col: 60, row: 77, floor: 3 } } }]), /la mossa 2, «owner\.go» a 422000, non si può più fare/)
+  // un arredo dove ce n'è già uno, un prodotto che lì non ci sta, un ripiano che non c'è
+  assert.throws(() => replay(createGame(START), [{ at, command: shelf }, { at, command: shelf }]), /la mossa 2, «dev\.furniture» a 421000, non si può più fare: \{"code":"place\.taken"/)
+  assert.throws(() => replay(createGame(START), [{ at, command: { ...shelf, goods: [{ product: 'fresh-milk', units: 1 }] } }]), /la mossa 1.*"shelf\.needs"/)
+  assert.throws(() => replay(createGame(START), [{ at, command: { ...shelf, goods: Array.from({ length: 2 }, () => ({ product: 'rice', units: 1 })) } }]), /non ha 2 ripiani/)
+  // i soldi in più si danno per primi: dopo, il registro non tornerebbe
+  assert.throws(() => replay(createGame(START), [{ at, command: shelf }, { at: later, command: { do: 'dev.money', more: 100 } }]), /si cambia prima di ogni altra mossa/)
 })

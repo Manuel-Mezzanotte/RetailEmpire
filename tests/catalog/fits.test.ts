@@ -1,7 +1,7 @@
 // Dove può stare un prodotto: le regole di docs/CATALOGO.md e del capitolo 3, con esempi presi dai capitoli.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fits, FURNITURE, getFurniture, getProduct, misfit } from '../../src/catalog'
+import { fits, FURNITURE, getFurniture, getProduct, holds, misfit, PRODUCTS } from '../../src/catalog'
 
 const why = (furniture: string, product: string) => misfit(getFurniture(furniture), getProduct(product))
 /** I codici della guida degli arredi in cui può stare. */
@@ -36,4 +36,25 @@ test('CA-13: in magazzino contano solo la temperatura e lo spazio per un pezzo',
 
 test('CA-12: dove non si tiene merce non ci sta niente', () => {
   assert.deepEqual(why('checkout-compact', 'spaghetti'), { code: 'impossible' })
+})
+
+test('di un ingombrante in sala ce ne sta uno solo, in magazzino quanti ne entrano (ME-15, ME-88)', () => {
+  // un murale grande ha 8000 di spazio, un tavolino ne occupa 3000; lo scaffale da ingombranti ne ha 30000
+  const [table, shelf, rack] = [getProduct('coffee-tables'), getFurniture('wall-shelf-large'), getFurniture('bulky-storage-rack')]
+  assert.deepEqual([table.size, shelf.space, rack.space], [3_000, 8_000, 30_000])
+  assert.deepEqual([holds(shelf, table), holds(rack, table)], [1, 10])
+  assert.equal(holds(getFurniture('wall-shelf-small'), { ...table, size: 1_000_000 }), 0, 'se viene zero, lì non si può mettere')
+})
+
+test('quanti pezzi stanno su un ripiano: tolti i decimali, con lo stesso conto in sala e in magazzino (ME-15)', () => {
+  const units = (furniture: string, product: string) => holds(getFurniture(furniture), getProduct(product))
+  // l'olio occupa 150: in 3000 ce ne stanno 20 giusti, in 3500 ventitré e un pezzo
+  assert.equal(getProduct('olive-oil').size, 150)
+  assert.deepEqual([units('wall-shelf-small', 'olive-oil'), units('gondola-small', 'olive-oil'), units('storage-rack-small', 'olive-oil')], [20, 23, 66])
+  assert.deepEqual([units('fridge-double-door', 'fresh-milk'), units('cold-storage-rack', 'fresh-milk')], [8, 80])
+})
+
+test('dove un prodotto può stare, almeno un pezzo ci sta (ME-15)', () => {
+  const wrong = FURNITURE.flatMap((model) => PRODUCTS.filter((product) => fits(model, product) && holds(model, product) < 1).map((product) => `${model.id} ${product.id}`))
+  assert.deepEqual(wrong, [])
 })

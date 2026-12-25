@@ -7,9 +7,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
+import type { Motion } from '../../src/shared/motions'
+import motions from '../../src/shared/motions.json'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
+import { checkMotions } from './gestures'
 import { readGlb, triangles, type Model, type Vec3 } from './glb'
-import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
+import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 
 const asked = process.argv.slice(2)
 const after = (word: string) => (asked.includes(word) ? asked[asked.indexOf(word) + 1] : undefined)
@@ -26,7 +29,7 @@ const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate
 /** I pezzi dei file che ne contengono tanti: triangoli da vicino e da lontano (tabella 3.3). */
 const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
-  [/^stairs$/, 1500, 200], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|symbol)_/, 700, 700],
+  [/^stairs$/, 1500, 200], [/^bag$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|symbol)_/, 700, 700],
 ]
 
 /** Compresso con brotli, come lo riceve il giocatore. Prima si prova in fretta: di solito basta a dire che sta sotto il limite. */
@@ -61,6 +64,11 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     const [close, distant] = ['near', 'far'].map((detail) => model.shapes.get(`${piece}_${detail}`) ?? model.shapes.get(piece))
     found.push(...checkPair(model, close, distant, { near, far }, false, name === 'people' ? dressed(model, piece) : distant).map(({ rule, text }) => ({ rule, text: `${piece}: ${text}` })))
   }
+  for (const [key, hair] of model.shapes) {                             // ogni taglio sulla testa, da vicino e da lontano
+    const body = key.startsWith('hair_') ? model.shapes.get(`body_${key.endsWith('_far') ? 'far' : 'near'}`) : undefined
+    if (body) found.push(...checkHair(body, hair).map(({ rule, text }) => ({ rule, text: `${key}: ${text}` })))
+  }
+  if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   return [...found, ...weight({ people: 800, sign: 110 }[name] ? { people: 800, sign: 110 }[name]! * 1024 : 200 * 1024)]
 }
 

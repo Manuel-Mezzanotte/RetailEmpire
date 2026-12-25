@@ -1,10 +1,10 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
-import { LEDGER_DAYS, getFurniture, getProduct } from '../catalog'
+import { LEDGER_DAYS, getFurniture, getProduct, holds } from '../catalog'
 import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
-import { holds } from './goods/move'
+import { closedWays, trialOf, withoutFront } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { fingerprint } from './saves/canonical'
@@ -77,11 +77,23 @@ function* peopleStand(state: State): Iterable<Problem> {
   }
 }
 
-/** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato (regole.md, 2). */
+/** Davanti a ogni arredo c'è spazio, e tutte le vie sono aperte: la posa non lascia fare altro (CO-47, CO-51). */
+function* waysOpen(state: State): Iterable<Problem> {
+  const trial = trialOf(buildPlan(structureOf(state), state.furniture)), lacking = withoutFront(trial), { furniture, entrance, dock } = closedWays(trial)
+  for (const { id, model } of lacking) yield { rule: 'CO-47', says: `${model} ${id} non ha spazio davanti` }
+  for (const { id, model } of furniture.filter((piece) => !lacking.includes(piece))) yield { rule: 'CO-51', says: `a ${model} ${id} non arriva chi deve` }
+  if (entrance) yield { rule: 'CO-51', says: 'dalla strada non si arriva a tutti gli ingressi' }
+  if (dock) yield { rule: 'CO-51', says: 'dallo scarico non si arriva al retro' }
+}
+
+/** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; ogni sagoma ne ha una, gli altri arredi no; nessuna è nel passato (regole.md, 2). */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const { id, kind, wake, from, goal } of state.people) {
     const still = kind === 'owner' && from === null && goal === null
     if (still !== (wake === null)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
+  }
+  for (const { id, model, wake, state: stage } of state.furniture) {
+    if ((stage === 'ghost') !== (wake !== null)) yield { rule: 'sveglie', says: `${model} ${id} è ${stage}, e ${wake === null ? 'non aspetta niente' : 'aspetta un pacco'}` }
   }
   for (const { at, bell, order } of gather(state).pending()) {
     if (at < state.now) yield { rule: 'sveglie', says: `${bell} ${order} doveva suonare a ${at}, adesso è ${state.now}` }
@@ -129,4 +141,4 @@ function* savesAgain(state: State): Iterable<Problem> {
   if (before !== after) yield { rule: 'PA-94', says: `l'impronta era ${before}, rileggendo è ${after}` }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, waysOpen, wakesRing, derivedAgain, idsUnique, savesAgain]

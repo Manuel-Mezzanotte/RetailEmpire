@@ -1,0 +1,53 @@
+// La pianta è cambiata: una posa, l'arrivo di un pacco, uno spostamento, una vendita, un lavoro. Dipingere no (docs/tecnica/regole.md, 7).
+import { STEP_ASIDE } from '../../catalog'
+import { cellFrom } from '../../shared/basics'
+import { beside } from '../beside'
+import { planOf, roomUse, type Plan, type Walkers } from '../plan/plan'
+import { roadsTo, stepsFrom } from '../plan/roads'
+import type { PersonState, State } from '../state'
+import { setWake } from '../time/wakes'
+import { show } from '../view/news'
+import { nearestCells } from './nearest'
+import { tellRoad, walkersOf } from './walk'
+
+/**
+ * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50); poi chi cammina guarda la
+ * pianta nuova al prossimo passo (CO-53), e la strada disegnata cambia subito.
+ */
+export function planChanged(state: State): void {
+  const own = beside(state), before = own.plan
+  own.plan = null
+  const ways = new Map<Walkers, CanLeave>()          // una domanda per tutti quelli che fanno le stesse strade
+  for (const person of state.people) {
+    const walkers = walkersOf(person), canLeave = ways.get(walkers) ?? wayOut(planOf(state), walkers)
+    ways.set(walkers, canLeave)
+    if (!canLeave(person.cell)) stepAside(state, person, before ?? planOf(state), canLeave)
+  }
+  for (const person of state.people) if (person.goal !== null) tellRoad(state, person)
+}
+
+type CanLeave = (cell: number) => boolean
+/** Da quali caselle si può uscire: chi ci sta arriva fino a un ingresso, da dentro o da fuori. Sotto un arredo non si sta, e quindi no. */
+function wayOut(plan: Plan, walkers: Walkers): CanLeave {
+  const map = roadsTo(plan, plan.doors.filter(({ entrance }) => entrance).flatMap(({ cells }) => cells), walkers)
+  return (cell) => stepsFrom(map, cell) !== null
+}
+const isInside = (plan: Plan, cell: number): boolean => ['sales', 'back'].includes(roomUse(plan, cell))
+
+/**
+ * Va subito nella casella più vicina da cui si può uscire; a parità la più a nord, poi la più a ovest. Chi un attimo prima era
+ * nell'edificio ci resta, chi era fuori resta fuori (CO-124). Le regole lo contano già arrivato: il gesto dura un attimo, e da lì riparte
+ * come da fermo.
+ */
+function stepAside(state: State, person: PersonState, before: Plan, canLeave: CanLeave): void {
+  const plan = planOf(state), { cell } = person, inside = isInside(before, cell)
+  const free = nearestCells(cellFrom(cell), (other) => canLeave(other) && isInside(plan, other) === inside)
+  if (free.length === 0) throw new Error(`pianta: per ${person.kind} ${person.id} non c'è nessuna casella da cui uscire`)
+  // a metà di un passo parte ancora da dove stava
+  person.from ??= cell
+  person.cell = free[0]
+  person.since = state.now
+  person.heading = null
+  setWake(state, 'person', person, state.now + STEP_ASIDE)
+  show(state, person, true)
+}

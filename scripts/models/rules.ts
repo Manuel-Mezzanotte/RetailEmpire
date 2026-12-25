@@ -1,8 +1,9 @@
-// Le regole M1-M21 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre
-// nessun file e non si stampa niente. M13 è in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
+// Le regole M1-M26 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun
+// file e non si stampa niente. M25 è in gestures.ts; M13 in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
+import { fightsIn, summary } from './same-plane'
 
 export interface Problem { rule: string; text: string }
 export interface Limit { near: number; far: number; packed: number }
@@ -81,6 +82,7 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
       zone.light += (area * at.reduce((sum, i) => sum + shape.data[i * 4 + 2], 0)) / 3
     }
     want(flat === 0, 'M17', `${name}: ${flat} triangoli piatti`)
+    found.push(...checkDoubled(model, name, shape))
     const used = new Set<number>()
     for (let i = 0; i < shape.data.length; i += 4) {
       used.add(shape.data[i])
@@ -103,7 +105,38 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
   }
   const open = backs(whole ?? far)
   want(open < 0.1, 'M21', `dietro è aperto: ${Math.round(open * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
-  return found
+  return [...found, ...checkColours(model, near, far)]
+}
+
+/** Una tinta che si nota: i colori dell'azienda, o un colore vivo. Grigi, bianchi e vetro no. */
+function strong(start: string): boolean {
+  if (!start.startsWith('#')) return ['main', 'second', 'band', 'trim'].includes(start)
+  const rgb = [1, 3, 5].map((k) => parseInt(start.slice(k, k + 2), 16) / 255)
+  return Math.max(...rgb) - Math.min(...rgb) >= 0.2
+}
+/** Quanto si vede ogni zona dalla telecamera del gioco, in media fra otto direzioni. Non conta ciò che copre, ma vale lo stesso da vicino e da lontano. */
+function shown(model: Model, shape: Shape): number[] {
+  const out = model.zones.map(() => 0), down = (48 * Math.PI) / 180
+  const cameras = Array.from({ length: 8 }, (_, i): Vec3 => [Math.sin(down) * Math.sin((i * Math.PI) / 4 + 0.13), Math.cos(down), Math.sin(down) * Math.cos((i * Math.PI) / 4 + 0.13)])
+  for (let t = 0; t < shape.index.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => corner(shape, shape.index[t + k])), side = cross(minus(b, a), minus(c, a))
+    out[Math.round(shape.data[shape.index[t] * 4])] += cameras.reduce((sum, camera) => sum + Math.max(0, dot(side, camera)), 0) / 16
+  }
+  return out
+}
+/** M26: una tinta forte che da vicino copre almeno l'1% di ciò che si vede, da lontano ne tiene almeno tre decimi. Se no il cambio di forma si nota. */
+export function checkColours(model: Model, near: Shape, far: Shape): Problem[] {
+  const close = shown(model, near), distant = shown(model, far), whole = close.reduce((sum, x) => sum + x, 0)
+  return model.zones.flatMap((zone, i) => {
+    if (!strong(zone.start) || close[i] < whole * 0.01 || distant[i] >= close[i] * 0.3) return []
+    return [{ rule: 'M26', text: `da lontano la zona ${zone.name} quasi sparisce: se ne vede il ${Math.round((distant[i] / close[i]) * 100)}% di quanta se ne vede da vicino` }]
+  })
+}
+
+/** M22: le facce di una forma che stanno una sull'altra sullo stesso piano, entro un millimetro, raccolte per zone. */
+function checkDoubled(model: Model, name: string, shape: Shape): Problem[] {
+  const about = (vertex: number) => model.zones[shape.data[vertex * 4]]?.name ?? '?'
+  return summary(fightsIn([{ at: shape.position, index: shape.index, name, about }], { close: 0.001, alike: false })).map((text) => ({ rule: 'M22', text: `una sull'altra sullo stesso piano: ${text}` }))
 }
 
 /** Le parti che ogni persona ha addosso: il nome di un capo comincia con la sua (sezione 8.2). */
@@ -124,6 +157,84 @@ function joined(shapes: Shape[]): Shape {
   }
   const all = (field: 'position' | 'normal' | 'data') => Float32Array.from(shapes.flatMap((shape) => [...shape[field]]))
   return { position: all('position'), normal: all('normal'), data: all('data'), uv: null, index: Uint32Array.from(index), glass: Uint8Array.from(shapes.flatMap((shape) => [...shape.glass])), largest: before }
+}
+
+/** I pezzi staccati di una forma: per ognuno, i suoi triangoli. Due vertici nello stesso posto sono lo stesso punto. */
+export function islands(shape: Shape): number[][] {
+  const spot = new Map<string, number>()
+  const of = Array.from({ length: shape.position.length / 3 }, (_, i) => {
+    const key = corner(shape, i).map((x) => Math.round(x * 1e5)).join()
+    if (!spot.has(key)) spot.set(key, spot.size)
+    return spot.get(key)!
+  })
+  const parent = [...spot.values()]
+  const root = (i: number): number => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i }
+  for (let t = 0; t < shape.index.length; t += 3) for (const k of [1, 2]) parent[root(of[shape.index[t]])] = root(of[shape.index[t + k]])
+  const groups = new Map<number, number[]>()
+  for (let t = 0; t < shape.index.length / 3; t++) {
+    const group = root(of[shape.index[t * 3]])
+    groups.set(group, [...(groups.get(group) ?? []), t])
+  }
+  return [...groups.values()]
+}
+
+/** Solo certi triangoli di una forma. */
+function only(shape: Shape, kept: readonly number[]): Shape {
+  return { ...shape, index: Uint32Array.from(kept.flatMap((t) => [...shape.index.subarray(t * 3, t * 3 + 3)])), glass: Uint8Array.from(kept.map((t) => shape.glass[t])) }
+}
+
+/** L'ultima volta che un raggio attraversa la forma: quanto è lontana, da quel punto e in quella direzione, la sua pelle di fuori. */
+export function outermost(shape: Shape, from: Vec3, way: Vec3): number {
+  let far = -Infinity
+  for (let t = 0; t < shape.index.length; t += 3) {
+    const a = corner(shape, shape.index[t]), u = minus(corner(shape, shape.index[t + 1]), a), v = minus(corner(shape, shape.index[t + 2]), a)
+    const side = cross(way, v), area = dot(u, side)
+    if (Math.abs(area) < 1e-12) continue
+    const s = minus(from, a), p = dot(s, side) / area, q = cross(s, u), r = dot(way, q) / area
+    if (p < -1e-6 || r < -1e-6 || p + r > 1 + 1e-6) continue
+    far = Math.max(far, dot(v, q) / area)
+  }
+  return far
+}
+
+/** Quanto i capelli devono stare sopra la testa, e quanto vicino al loro bordo non si guarda: lì finiscono sulla pelle. */
+const HAIR_ABOVE = 0.002, HAIRLINE = 4
+/**
+ * M24: la testa resta sotto i capelli. Tutti e due seguono solo l'osso della testa, e per questo vale in ogni posa. Dal centro della testa si
+ * guarda verso ogni vertice, metà lato e centro di faccia dell'una e degli altri: la pelle non deve mai essere più in fuori.
+ */
+export function checkHair(body: Shape, hair: Shape): Problem[] {
+  const loose = hair.bones?.filter((bone) => bone !== 'head').length ?? 0
+  if (loose) return [{ rule: 'M24', text: `${loose} punti dei capelli non seguono solo la testa: quando si gira, la pelle spunta` }]
+  const parts = islands(body).map((group) => only(body, group))
+  const head = parts.reduce((best, part) => (bounds(part).high[1] > bounds(best).high[1] ? part : best))
+  const { low, high } = bounds(head)
+  const middle = low.map((x, k) => (x + high[k]) / 2) as unknown as Vec3
+  const toward = (p: Vec3): Vec3 => { const d = minus(p, middle), long = Math.hypot(...d); return [d[0] / long, d[1] / long, d[2] / long] }
+  const ways: Vec3[] = []
+  for (const shape of [head, hair]) for (let t = 0; t < shape.index.length; t += 3) {
+    const at = [0, 1, 2].map((k) => corner(shape, shape.index[t + k]))
+    for (const [a, b, c] of [[1, 1, 1], [8, 1, 1], [1, 8, 1], [1, 1, 8], [4, 4, 1], [4, 1, 4], [1, 4, 4]]) ways.push(toward([0, 1, 2].map((k) => (at[0][k] * a + at[1][k] * b + at[2][k] * c) / (a + b + c)) as unknown as Vec3))
+  }
+  let worst = Infinity, wrong = 0
+  let where = ''
+  const inside = (way: Vec3): boolean => {                            // tutto intorno ci sono ancora capelli: non è il bordo
+    const side = toward(cross(way, Math.abs(way[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]).map((x, k) => x + middle[k]) as unknown as Vec3), up = cross(way, side)
+    const tan = Math.tan((HAIRLINE * Math.PI) / 180)
+    return Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).every((a) => {
+      const near = way.map((x, k) => x + tan * (side[k] * Math.cos(a) + up[k] * Math.sin(a))) as unknown as Vec3
+      return outermost(hair, middle, near) > 0
+    })
+  }
+  for (const way of ways) {
+    const above = outermost(hair, middle, way)
+    if (above <= 0) continue
+    const by = above - outermost(head, middle, way)
+    if (by >= HAIR_ABOVE || !inside(way)) continue
+    wrong++
+    if (by < worst) { worst = by; where = `(${way.map((x) => x.toFixed(2)).join(', ')})` }
+  }
+  return wrong ? [{ rule: 'M24', text: `la testa buca i capelli in ${wrong} punti: il peggiore, verso ${where}, ${worst < 0 ? `esce di ${centimetres(-worst)}` : `ha solo ${centimetres(worst)} di capelli sopra`}` }] : []
 }
 
 /** Le zone usate almeno da una forma: ognuna deve servire (M7). */
@@ -231,6 +342,11 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   else if (row.posa === 'parete') want(Math.abs(low[2]) <= 3 * MM, 'M2', `non tocca il muro: il dietro è a ${round(low[2])} m`)
   else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
   want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
+  // la faccia di un muro esterno sta sulla linea fra le caselle: chi si usa solo da davanti arriva lì, e la tocca
+  const sides = [row.accesso_clienti, row.accesso_addetti]
+  if (row.posa === 'pavimento' && sides.includes('fronte') && sides.every((side) => side === 'fronte' || side === 'nessuno')) {
+    want(Math.abs(depth / 2 + low[2]) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella: contro un muro si vedrebbe il pavimento in mezzo`)
+  }
   if (row.posa === 'parete') want(high[2] <= 0.25 + MM, 'M4', `sporge ${centimetres(high[2])} dal muro, il massimo è 25`)
   else want(Math.max(-low[2], high[2]) <= depth / 2 + MM, 'M4', `esce davanti o dietro dalle sue caselle: ${round(Math.max(-low[2], high[2]))} m su ${depth / 2}`)
 

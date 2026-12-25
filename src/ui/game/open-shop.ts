@@ -2,13 +2,24 @@
 // quando se ne va.
 import { connectRules, RulesGone, type GameToOpen, type Opened, type OpenWire, type RulesClient } from '@/runtime/client'
 import type { PerMille } from '@/shared/basics'
-import type { World, WorldEvent } from '@/shared/world'
+import type { Snapshot } from '@/shared/snapshot'
+import type { Studio, World, WorldEvent } from '@/shared/world'
+import { createMemory, type Memory } from '../memory'
 import { report } from '../report'
+import { windowFits } from '../window-size'
+import { createControls, type Controls } from './controls'
 
-/** Una partita aperta: a chi chiedere, e che cosa far vedere. */
+/** Una partita aperta: a chi chiedere, che cosa far vedere, che cosa si sta facendo. */
 export interface OpenShop {
   readonly rules: RulesClient
   readonly world: World
+  readonly controls: Controls
+  /** Ciò che il tablet ricorda da un'apertura all'altra (SC-14). */
+  readonly memory: Memory
+  /** Le miniature; `null` finché il negozio 3D non le sa fare. */
+  readonly studio: Studio | null
+  /** Il simbolo, che si rivede nell'angolo del tablet (AS-48), e i due colori, che servono alle miniature. */
+  readonly company: Pick<Snapshot['shop'], 'symbol' | 'main' | 'second'>
 }
 /** A che punto è: per chi mostra il caricamento (SC-25), e per chi mostra gli avvisi (SC-26). */
 export type GameStatus = Readonly<
@@ -28,26 +39,30 @@ export interface OpenHow {
   readonly opened: (shop: OpenShop) => void
   /** Nelle pagine di sviluppo: la mappa piatta al posto del negozio 3D, le regole finte o le partite pronte al posto del processo vero. */
   readonly createWorld?: CreateWorld
+  readonly createStudio?: () => Studio
   readonly openWire?: OpenWire
 }
 
 /** Apre una partita. Restituisce ciò che la chiude: da lì in poi non resta acceso niente, e non si dice più niente a nessuno. */
-export function openShop(game: GameToOpen, { place, settings, tell, opened, createWorld, openWire }: OpenHow): () => void {
+export function openShop(game: GameToOpen, { place, settings, tell, opened, createWorld, createStudio, openWire }: OpenHow): () => void {
   // una tela nuova ogni volta: quella di prima ha già lasciato la scheda grafica, e non la riprende più
   const canvas = document.createElement('canvas')
   canvas.className = 'block size-full'
   place.append(canvas)
-  let shop: OpenShop | null = null
+  let turnOff = (): void => {}
   /** Chiusa da chi gioca, o ferma da sola: da lì in poi non cambia più niente, nemmeno se intanto finisce di aprirsi. */
   let over: 'closed' | 'stopped' | null = null
 
   const say = (status: GameStatus): void => { if (!over) tell(status) }
+  const halt = (message: string): void => {
+    say({ is: 'stopped', message })
+    over ??= 'stopped'
+  }
   const stop = (error: unknown): void => {
     // chi ha chiuso la partita mentre si apriva non aspetta più nessuna risposta; se le regole si fermano, il motivo è già arrivato con `stopped`
     if (over === 'closed' || error instanceof RulesGone) return
     report(error)
-    say({ is: 'stopped', message: error instanceof Error ? error.message : String(error) })
-    over = 'stopped'
+    halt(error instanceof Error ? error.message : String(error))
   }
 
   async function open(): Promise<void> {
@@ -69,26 +84,57 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         case 'loading': return say(event)
         case 'spare': return rules.spare(event.segments)
         case 'resync': return rules.resync()
-        case 'broken': return stop(event.message)
+        // il negozio 3D l'ha già segnalato lui
+        case 'broken': return halt(event.message)
+        default: return controls.hear(event)
       }
     })
-    shop = { rules, world }
+    const controls = createControls(rules, world, stop), studio = createStudio?.() ?? null, free = pauseWhenSmall(rules)
+    turnOff = () => {
+      free()
+      controls.end()
+      studio?.close()
+      world.close()
+      rules.close()
+    }
     world.settings(settings)
     const answer = await rules.open(game)
     if (answer.kind === 'cannotOpen') return say({ is: 'cannotOpen', why: answer.why })
     await world.open(answer.snapshot, answer.page?.camera ?? null)
     if (over) return
-    opened(shop)
+    opened({ rules, world, controls, studio, memory: createMemory(), company: answer.snapshot.shop })
     say({ is: 'open' })
   }
   open().catch(stop)
 
   return () => {
     over = 'closed'
-    shop?.world.close()
-    shop?.rules.close()
+    turnOff()
     // La scheda grafica si restituisce subito. Togliere la tela non basta: il browser se la riprende quando vuole, e ne concede sedici.
     canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
     canvas.remove()
+  }
+}
+
+/**
+ * Con la finestra troppo piccola la partita è ferma, come quando non la si guarda (SC-169): chi era in pausa ci resta (PA-47), e
+ * allargandola si riprende dallo stesso istante. Se la si guarda lo dice già `connectRules`; quanto è grande lo si aggiunge qui, dopo di lui.
+ */
+function pauseWhenSmall(rules: RulesClient): () => void {
+  let small = false
+  const look = (): void => {
+    const before = small
+    small = !windowFits()
+    if (small) rules.visible(false)
+    else if (before) rules.visible(!document.hidden && document.hasFocus())
+  }
+  window.addEventListener('resize', look)
+  window.addEventListener('focus', look)
+  document.addEventListener('visibilitychange', look)
+  look()
+  return () => {
+    window.removeEventListener('resize', look)
+    window.removeEventListener('focus', look)
+    document.removeEventListener('visibilitychange', look)
   }
 }

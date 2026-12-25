@@ -74,7 +74,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | 2 | Porta automatica, muretto, parete di vetro interna; insegna media e insegna grande | I quattro terreni |
 | 4 | Colonna, scala fissa, scala mobile semplice e doppia, ascensore, ringhiera dell'atrio, tetto a falde, con lucernari e di vetro, pannelli di facciata | I piani, che sono altre lastre; i rivestimenti, che sono disegni ripetuti sulla superficie |
 
-**Com'è fatto un pezzo di muro.** 💡 È spesso 16 cm, arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
+**Com'è fatto un pezzo di muro.** 💡 Verso fuori è spesso 16 cm, fra due stanze 8. Arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
 
 - **Una linea sola.** Ingresso e finestre finiscono in alto a 2,40 m, e lì le vetrate hanno una traversa. La porta interna finisce a 2,10. Fra le aperture e il soffitto c'è il posto dell'insegna.
 - **I telai** sono bianchi, larghi 6 cm, e sporgono dal muro di 2 cm da tutte e due le parti.
@@ -86,7 +86,15 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **Il muro abbassato si disegna apposta**, perché è così che si guarda quasi sempre (AS-54). Il gioco taglia a 0,9 m, e il quarto numero di ogni vertice (3.4) dice che cosa farne. Dentro i pezzi pieni ci sono facce nascoste, che si vedono solo al taglio: scure sul muro e sui montanti, azzurre dove c'è un vetro. ✅ Sopra 0,9 m niente spigoli tondi: solo facce verticali, o smussi piani a 45 gradi. ✅
 
-**Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca di 8 cm. ✅ La chiude un pilastrino, `wall-corner`, che sta nello stesso file e non si compra; ogni sua faccia prende la tinta del muro che prosegue: le zone `out_…` stanno sulle due facce davanti e dietro, le `in_…` sui due fianchi. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
+**Un arredo contro un muro lo tocca, e non ci entra mai** (decisione 65). 💡 Tre cose insieme:
+
+- **I muri esterni crescono verso fuori.** Il gioco li mette 8 cm più in là: la faccia interna sta sulla linea fra le caselle, e dentro il negozio non tolgono niente.
+- **Ogni arredo riempie la larghezza delle sue caselle**, e se si usa solo da davanti ha il dietro sulla linea (M23). Contro un muro esterno lo tocca da solo, di schiena e di fianco. Due arredi schiena contro schiena si toccano allo stesso modo.
+- **Un muro di dentro entra di 4 cm** nelle caselle ai suoi due lati. Lì il gioco stringe l'arredo di 4 cm dalla parte del muro, ripiani e merce compresi. Il davanti non si muove, quindi la mano arriva dove arrivava.
+
+*Perché:* prima un muro esterno prendeva 8 cm alla casella accanto. In un angolo tagliava lo scaffale e i prodotti, e dietro si vedeva il pavimento. ✅ L'ha visto Manuel.
+
+**Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca. ✅ La chiude un pilastrino, che sta nello stesso file e non si compra: `wall-corner` fra due muri esterni, `partition-corner` fra due di dentro. Ogni sua faccia prende la tinta del muro che prosegue: le zone `out_…` stanno sulle due facce davanti e dietro, le `in_…` sui due fianchi. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
@@ -109,7 +117,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | `npm run models -- door_cooler 017` | Rifà un modello solo. Con `--blend` salva anche un `.blend` da aprire e guardare, che non va in git. |
 | `npm run models:check` | Controlla i `.glb`, e che nel catalogo non ci siano codici doppi. Dei modelli che mancano stampa l'elenco e basta. Non usa Blender, quindi gira ovunque, anche in Docker. ✅ 21 modelli in meno di un secondo. |
 | `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. |
-| `npm run models:show` | Apre `/dev/models`, la pagina di confronto (sezione 9). La scrive questa officina, in `src/app/dev/models/`. |
+| `npm run models:show -- door_cooler 017` | Fa tre immagini di un modello, senza aprire una finestra, e dice dove sono: in una cartella nuova ogni volta, fuori dal progetto (sezione 9). Dell'edificio si chiede un pezzo, `building door`. `people` è il proprietario, `people hair_quiff` il proprietario con quel pezzo. |
 
 *Perché due controlli:* durante la fase i modelli arrivano un po' alla volta, e intanto le altre officine devono poter consegnare.
 
@@ -193,6 +201,11 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M19 | La presa funziona da ogni ripiano: la mano arriva a meno di 1 cm dal pezzo davanti, e né il corpo né un pezzo tenuto nell'altra mano entrano per più di 1 cm nell'anta o nelle assi. Alla cassa arriva a meno di 5 cm dal lettore delle carte. | Il gesto intero, con una persona media e una molto robusta, e un pezzo lungo 30 cm nella mano che non prende |
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
+| M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
+| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
+| M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
+| M25 | Alla sua durata naturale nessun gesto muove la mano a più di 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi e altrettanti a chiudersi. Al contatto il palmo è all'altezza scritta in `motions.json`, con 2 cm di tolleranza. Fanno eccezione `walk` e `run`: lì le braccia vanno con il passo. | Trenta pose al secondo, come nel gioco. Anche: la parte che si ripete comincia e finisce uguale, entro 1 cm; un piede a terra non scivola per più di 2 cm; nessuna scarpa scende sotto il pavimento per più di 1 cm |
+| M26 | Una tinta forte che si vede da vicino resta anche da lontano: `main`, `second`, i colori dei muri e ogni colore vivo. | Ciò che la telecamera vede da otto direzioni: una zona che da vicino copre almeno l'1% da lontano ne tiene almeno tre decimi |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -205,6 +218,16 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M14:* sono gli stessi posti che usano le regole per mandare i clienti davanti a un arredo. Se il modello ne avesse altri, la mano finirebbe nel vuoto.
 
 *Perché M21:* contro una vetrata, o contro la facciata abbassata, di un arredo si vede il dietro (CO-127). Ai frigoriferi di prova mancava la schiena, e da fuori si guardava dentro. ✅ Il controllo li trova da solo, e due triangoli bastano a chiuderli. ✅
+
+*Perché M22:* a una certa distanza la scheda grafica non sa quale delle due facce mettere davanti, e si vedono righe sottili che tremano. ✅ Le ha viste Manuel sul fianco dello scaffale, dove i montanti toccavano la fascia. Il controllo ne ha trovate anche nel frigo, nei muri e in una confezione.
+
+*Perché M24:* una faccia è piatta e la testa è tonda. Con le facce grandi della forma da lontano la pelle usciva di 8 mm, e si vedeva una macchia dietro la testa. ✅ Il programma alza da solo i capelli finché ogni faccia sta sopra la pelle: vale anche per i tagli che verranno. ✅
+
+*Perché M25:* Manuel ha trovato troppo svelti i primi gesti. Davanti al frigo la mano andava a 7 metri al secondo; quella di una persona vera va a 2 o 3. ✅ misurato Il limite vale per una mano che va a prendere qualcosa, non per le braccia che oscillano. In `walk` la mano arriva a 3,06 metri al secondo e resta così: quel passo Manuel l'ha guardato e approvato (sezione 11).
+
+*Perché M26:* il gioco cambia forma fra 14 e 34 metri, secondo la qualità, e di solito si guarda da 28. L'anta dell'ingresso da lontano perdeva la maniglia arancione e la riga verde, e il cambio si notava. ✅ Il controllo l'ha confermato da solo, e non ha trovato altri pezzi con lo stesso difetto.
+
+*Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
 
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
@@ -317,10 +340,18 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 1. la **zona di colore** (0-15);
 2. la **parte mobile** a cui appartiene (0 = ferma, 1-4 = il suo perno);
 3. l'**ombra cotta** (0 = chiuso, 1 = aperto);
-4. uno di riserva. Nei capelli dice quanto si schiacciano sotto un cappello. In un pezzo di muro dice che cosa succede quando il muro si abbassa ([negozio-3d.md](negozio-3d.md), 5.1):
-   - **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
-   - **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
-   - **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
+4. uno **di riserva**, che cambia significato secondo il pezzo. Dove non serve è 0. Chi lo legge guarda prima che pezzo è:
+   - **nei capelli** dice quanto si schiacciano sotto un cappello: 0 niente, 1 del tutto;
+   - **in ciò che segue una mano** (l'osso è `hand_l` o `hand_r`) 1 vuol dire «pende»: il gioco lo sposta con il palmo e non lo gira, così la busta resta dritta ([negozio-3d.md](negozio-3d.md), 4.4);
+   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto.
+
+   *Perché scriverlo:* il gioco aveva preso per «pende» anche i capelli. Quando la testa si girava, la loro cima restava ferma e spuntava la pelle. ✅
+
+In un pezzo di muro, il quarto numero ([negozio-3d.md](negozio-3d.md), 5.1):
+
+- **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
+- **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
+- **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
 
 Le coordinate per l'etichetta ci sono solo dove c'è un'etichetta.
 
@@ -392,7 +423,7 @@ Il catalogo ha 78 forme per 289 prodotti: 27 confezioni, 16 freschi, 35 oggetti.
 | Meno di 1,1: quasi la grandezza vera | 11% |
 
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
-- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 55. 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
+- **Le assi degli scaffali a parete sono profonde 55 cm, e il resto fino al muro è schienale.** I 26 cm dietro li riempie il fondo, chiuso sopra dalla fascia nel colore principale. Il dietro resta sulla linea (M23). *Perché:* la merce sta tutta davanti, dove arriva la mano, e il gioco si guarda dall'alto. Con le assi da 72 cm dietro ai pezzi restava una striscia bianca di 43 cm, in media, e lo scaffale sembrava mezzo vuoto; con 55 ne restano 28. ✅ Assi più profonde servono a poco: ho rifatto il conto con la funzione che dispone i pezzi, sugli scaffali 003, da 008 a 010 e 014, quelli delle cose grandi. Con 55 cm si vedono meno pezzi di quanti ne tiene il ripiano in 116 coppie su 790, con 72 in 97. ✅
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
 - **Le gondole 005 e 007, nella prova, sembravano mezze vuote anche da piene.** Le capienze del catalogo non cambiano: si riguarda nella fase 1, con i modelli veri. ❓
 
@@ -486,6 +517,7 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 
 **La busta si deve riconoscere dalla distanza normale.** Chi ha pagato ce l'ha, un ladro no, e nient'altro li distingue (AS-90, AS-95). È di carta, larga 32 cm, profonda 17 e alta 30 più i manici. Sui due lati larghi ha il simbolo del negozio in un disco del colore principale: è un disegno a parte, perché la busta di una spesa abbandonata (CL-101) è la stessa, senza. Sta nella mano sinistra, con il lato largo lungo la gamba. 💡
 
+- **Com'è fatta** ✅. Il pezzo è `bag`, da 156 e 60 triangoli. I colori della sua voce sono tre: carta, colore principale del negozio per il disco, e il marrone di interno e manici. I due manici si stringono nel palmo, e il centro sta 7 cm più in fuori della mano: così la gamba, camminando, non ci entra. Solo sul disco le coordinate dell'immagine vanno da 0 a 1: lì si può disegnare il simbolo.
 - **Quanto si vede** ✅. A 28 metri, in Full HD, la busta occupa da 320 a 650 punti dello schermo: l'ho misurata alta 36 cm, a 30 sono un sesto in meno. Un pezzo in mano ne occupa da 25 a 110, due da 140 a 240, un cestino pieno da 560 a 1.000.
 - **In immagini ferme** ✅. Ne ho guardate 16, con 12-16 persone, senza sapere chi fosse il ladro. In dieci si vedeva, e l'ho trovato sempre; nelle cinque senza ladro non ho accusato nessuno; nell'ultima era già fuori dall'immagine.
 - **In movimento** ❓, fase 3 (AS-E15).
@@ -497,8 +529,10 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 - **La radice è lo scheletro**, `people`: 17 ossa e, accanto, i pezzi. Un pezzo si chiama come la sua forma nel guardaroba, più `_near` o `_far`: `top_hoodie_near`. Il corpo è `body`, e ce l'hanno tutti.
 - **Ogni vertice segue al massimo due ossa.** *Perché:* la scheda grafica ne legge due ([negozio-3d.md](negozio-3d.md), 4.4). I pezzi sono modellati con le braccia aperte di 40 gradi: così l'ascella si piega bene in ogni gesto. Le braccia lungo i fianchi sono già una posa.
 - **Le zone sono cinque, uguali per tutti i pezzi.** `skin` e `face` prendono il colore della pelle. `first`, `second` e `third` prendono i colori della voce del guardaroba, nell'ordine in cui sono scritti: per la felpa tessuto, bordi e girocollo.
-- **Il viso** è la zona `face`: solo lì le coordinate dell'immagine contano, da 0 a 1, dall'alto in basso come in un disegno. Il gioco ci disegna sopra l'espressione.
+- **Il viso** è la zona `face`: lì le coordinate dell'immagine vanno da 0 a 1, dall'alto in basso come in un disegno. Il gioco ci disegna sopra l'espressione. Contano solo lì e sul disco della busta.
 - **Sulla radice**, oltre a `zones`, c'è `palms`: il centro del palmo sinistro e del destro, sei numeri, negli assi del gioco e a braccia aperte. Moltiplicato per la posa della mano dice dove sta ciò che la persona tiene. `prop` è invece il centro della base di ciò che si porta con due mani.
+- **Un movimento sposta le ossa, oltre a girarle, solo dove serve.** Sempre bacino e `prop`; nelle prese alte anche braccio, avambraccio e mano, che si allungano. Nel file ogni osso così ha la sua `translation`. ✅
+- **Un capo è chiuso anche dove non si vede**: la felpa sotto il cappuccio e all'orlo. *Perché:* il sole passava fra il collo e la stoffa, e nell'ombra a terra si vedevano puntini chiari. ✅
 - **La corporatura** arriva con i clienti, nel giro 2: tre numeri in più per vertice, `_STOUT`, cioè di quanto si sposta in una persona molto robusta. Dove mancano, valgono zero. 💡
 
 **I visi** stanno in `src/shared/symbols/faces.json`: per ogni viso tre umori, `happy`, `calm` e `upset`, come nei messaggi. Un umore è un elenco di tracciati da dipingere uno sull'altro, in un quadrato di 24 × 24. Ognuno ha il suo colore; `hair` è quello dei capelli, per le sopracciglia. 💡
@@ -557,10 +591,10 @@ Un pezzo può coprire due posti: salopette e completo valgono come maglia e pant
 | Camminare | `walk` | 0,6 | di continuo | – | 1 ✅ |
 | Fare passetti sul posto, per girarsi o farsi un po' più in là | `shuffle` | 0,5 | di continuo | – | 1 ✅ |
 | Portare con due mani | `carry` | 0,6 | di continuo | – | 1 ✅ |
-| Stare fermi con un collo in mano | `carry_idle` | 3,2 | di continuo | – | 1 |
-| Prendere o posare su un ripiano aperto, a tre altezze | `take_low`, `take_mid`, `take_high` | 1,4 | più volte | 0,45 | 1 ✅ |
-| Lo stesso dietro un'anta con la cerniera a sinistra | `door_left_low`, `…_mid`, `…_high` | 2,2 | più volte | 0,45 | 1 ✅ |
-| Lo stesso con la cerniera a destra | `door_right_low`, `…_mid`, `…_high` | 2,2 | più volte | 0,45 | 1 ✅ |
+| Stare fermi con un collo in mano | `carry_idle` | 3,2 | di continuo | – | 1 ✅ |
+| Prendere o posare su un ripiano aperto, a tre altezze | `take_low`, `take_mid`, `take_high` | 1,4 | più volte | 0,48 | 1 ✅ |
+| Lo stesso dietro un'anta con la cerniera a sinistra | `door_left_low`, `…_mid`, `…_high` | 3,0 | più volte | 0,525 | 1 ✅ |
+| Lo stesso con la cerniera a destra | `door_right_low`, `…_mid`, `…_high` | 3,0 | più volte | 0,525 | 1 ✅ |
 | Prendere o posare un collo con due mani, a tre altezze | `lift_low`, `lift_mid`, `lift_high` | 1,0 | più volte; con un collo, una | 0,45 | 1 ✅ |
 | Passare i prodotti in cassa | `scan` | 1,2 | di continuo | – | 1 ✅ |
 | Pagare | `pay` | 1,0 | una | 0,45 | 1 ✅ |
@@ -579,15 +613,15 @@ Un pezzo può coprire due posti: salopette e completo valgono come maglia e pant
 | Premere un pulsante | `press` | 0,8 | una | 0,45 | 4 |
 | Lavorare alla scrivania | `type` | 2,4 | di continuo | – | 5 |
 
-Le righe senza ✅ sono proposte 💡 da costruire nella fase indicata. In tutto sono 33 movimenti e 55 secondi; la tabella dei movimenti ne tiene 68 e si può allargare ([negozio-3d.md](negozio-3d.md), 4.4).
+Le righe senza ✅ sono proposte 💡 da costruire nella fase indicata. In tutto sono 33 movimenti e 60 secondi; la tabella dei movimenti ne tiene 68 e si può allargare ([negozio-3d.md](negozio-3d.md), 4.4).
 
 - **Girarsi non è un movimento a parte:** il corpo gira da solo verso dove va. Se la persona è ferma, o si sposta meno di un passo, muove i piedi con `shuffle`: così non scivola. ✅
 - **Prendere e posare sono lo stesso movimento.** Cambia solo chi ha l'oggetto prima e dopo il contatto. I `lift_…` cominciano e finiscono con le mani davanti, come in `carry`: così valgono in tutti e due i versi. ✅
 - **La mano si ferma dove sta il pezzo.** I tre `take_…` e i `door_…` portano il palmo a 0,36, 0,95 e 1,45 m; i `lift_…` a 0,29, 0,70 e 1,10; `pay` a 0,88. Il gioco mescola i due vicini. L'altezza di ognuno è in `motions.json`, nel campo `height`. 💡
 - **I ripiani alti.** Una bottiglia sull'asse più alta di un frigo ha il centro a 1,63 m, e questa persona con i piedi a terra arriva a 1,23. Nella presa alta va in punta di piedi, alza la spalla e allunga il braccio di un quarto, solo in quel gesto: così arriva a 1,45. Gli ultimi centimetri li fa il pezzo, che salta nella mano. Niente saltello: chi rifornisce ne farebbe venti di fila. 💡 ❓
-- **Il mezzo passo fa parte del movimento.** Il cliente sta al centro della casella davanti all'arredo; per arrivare al pezzo gli mancano 33 cm. Li fa con un affondo, e i piedi non scivolano. ✅
+- **Il mezzo passo fa parte del movimento.** Il cliente sta al centro della casella davanti all'arredo; per arrivare al pezzo gli mancano 33 cm. Li fa con un affondo, e i piedi non scivolano. In basso e in alto si muovono tutti e due i piedi: in basso ci si accuccia, con le suole a terra; in alto si va in punta di piedi. ✅ *Perché non un ginocchio a terra:* con un piede rimasto indietro la caviglia si piegava di oltre 90 gradi, e il risvolto dei pantaloni si staccava dalla scarpa.
 - **La mano che non prende va indietro**, di circa 30 gradi, in tutti i `take_…` e i `door_…`: può avere già un pezzo ([negozio-3d.md](negozio-3d.md), 4.2). ✅ Con la mano ferma lungo il fianco, un pezzo lungo 30 cm entrava di 4 cm nell'anta che si apre, e finiva 7 cm oltre il filo dello scaffale e 14 oltre quello del frigo. Così resta ad almeno 4 cm dall'anta e 20 dal filo. Dietro un'anta con la cerniera a destra, dopo la presa va indietro anche la destra, finché l'anta non si è chiusa. ✅
-- **Davanti a un'anta che gira serve un passo indietro.** Al centro della casella si sta dentro il giro dell'anta, che attraverserebbe il corpo. Il movimento fa quindi 35 cm indietro e 46 di lato, verso la maniglia, aspetta, prende, torna indietro e lascia chiudere. L'anta si apre fra 0,08 e 0,26 del gesto e si chiude fra 0,76 e 0,93, partendo e arrivando piano: a un istante `k` fra 0 e 1 è aperta di `3k² − 2k³`. ✅ Fra la testa e l'anta restano due centimetri d'aria. Davanti a un'anta che scorre si usa il gesto normale.
+- **Davanti a un'anta che gira serve un passo indietro.** Al centro della casella si sta dentro il giro dell'anta, che attraverserebbe il corpo. Il movimento fa quindi 35 cm indietro e 46 di lato, verso la maniglia, aspetta, prende, torna indietro e lascia chiudere. L'anta si apre fra 0,142 e 0,378 del gesto e si chiude fra 0,728 e 0,95, partendo e arrivando piano: 0,71 secondi per aprirsi e 0,67 per chiudersi. A un istante `k` fra 0 e 1 è aperta di `3k² − 2k³`. ✅ Fra la testa e l'anta restano due centimetri d'aria. Davanti a un'anta che scorre si usa il gesto normale.
 - **Camminare:** un ciclo sono due passi e un metro e mezzo di strada, per una persona di 1,70 m. Al passo del proprietario, 2,5 metri al secondo, fa 3,3 passi al secondo. È un passo svelto, con un breve istante in cui nessun piede tocca terra. ✅ I clienti vanno più piano o più forte secondo il profilo (CL-05), con lo stesso movimento.
 - **Il piede a terra va indietro a velocità costante**, e quando si inclina gira sulla punta o sul tallone. Così sul dritto non scivola, a qualunque velocità: lo scarto è mezzo millimetro. E la suola non entra mai nel pavimento. ✅ Nelle curve lo tiene fermo il gioco ([negozio-3d.md](negozio-3d.md), 7.3). Vale anche per la corsa.
 - **La corsa è una sola**, `run`: due metri e mezzo a ciclo. ✅ Nella fase 2 la usano i bambini, per stare al passo (8.2). Dalla 3 anche il proprietario e la guardia, quando inseguono un ladro (SQ-141, SQ-144): a 5 metri al secondo fanno quattro passi al secondo.
@@ -598,20 +632,20 @@ Le righe senza ✅ sono proposte 💡 da costruire nella fase indicata. In tutto
 
 Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istante B». **La durata la decidono loro; il movimento si adatta.** Lo fa il gioco ([negozio-3d.md](negozio-3d.md), 7.5), con ciò che ogni movimento dichiara:
 
-- **La durata naturale**, quella della tabella. Il gioco va fra 0,8 e 1,5 volte quella velocità. Più piano sembra al rallentatore, più forte uno scatto. 💡
+- **La durata naturale**, quella della tabella. Il gioco va fra 0,8 e 1,15 volte quella velocità. Più piano sembra al rallentatore, più forte uno scatto. 💡
 - **Quante volte si fa.** «Di continuo»: va al suo passo finché dura il lavoro. «Più volte»: tanti gesti quanti ce ne stanno. «Una»: un gesto solo e, se avanza tempo, la persona prima aspetta ferma. ✅ Senza questa differenza, con un cassiere lento il cliente pagherebbe quattro volte. Vale anche per un collo e per la scatola di un ingombrante: si alzano una volta sola.
 - **Dove può fermarsi.** Quando il tempo è poco un gesto perde la coda: `take_…` e `lift_…` a 0,80, `door_…` a 0,74, `pay` a 0,50, subito dopo il contatto. Da lì la persona passa al movimento seguente. 💡
-- **La parte che si ripete.** Solo per `door_…`: con più pezzi si ripete il tratto fra 0,24 e 0,78, mentre l'anta resta aperta. In quei due istanti la posa deve essere quasi la stessa: 3 cm di scarto al massimo. ✅
-- **Il contatto è a 0,45** per tutti. In quell'istante la mano tocca e si vede il pezzo passare; le regole lo contano a gesto finito (ME-04). 💡
+- **La parte che si ripete.** Solo per `door_…`: con più pezzi si ripete il tratto fra 0,36 e 0,722, circa un secondo, mentre l'anta è aperta. In quei due istanti la posa è la stessa: 1 cm di scarto al massimo (M25). ✅
+- **Il contatto è scritto in ogni voce**, nel campo `touch`: 0,48 per i `take_…`, 0,525 per i `door_…`, 0,45 per gli altri. È uguale per le tre altezze, perché il gioco le mescola. In quell'istante la mano tocca e si vede il pezzo passare; le regole lo contano a gesto finito (ME-04). 💡
 - **Quando un piede è a terra.** Per chi cammina, corre, porta o spinge: fra 0,08 e 0,30 del ciclo; l'altro piede mezzo ciclo dopo. Per `shuffle` fra 0,02 e 0,53. ✅
 
 **Tutte le durate di oggi, controllate una per una** ✅. Il numero che vale è sempre quello della regola; qui si legge come ci sta il gesto.
 
 | Che cosa succede (regola) | Secondi | Movimento | Come ci sta |
 |---|---|---|---|
-| Il cliente prende il primo pezzo (CL-61) | 1 | `take_…` | Si ferma a 0,80; 1,1 volte |
-| Lo stesso, dietro un'anta che gira (CL-61) | 1,5 | `door_…` | Si ferma a 0,74; 1,1 volte |
-| Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Fra 0,8 e 1,1 volte |
+| Il cliente prende il primo pezzo (CL-61) | 1,5 | `take_…` | Intero, naturale |
+| Lo stesso, dietro un'anta che gira (CL-61) | 3 | `door_…` | Intero, naturale |
+| Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Lo stesso gesto, un po' più lento |
 | Dalla fase 2, prendere cestino o carrello entrando (CL-61). Nella 1 non ci sono: si entra senza fermarsi | 1 | `take_…` | Come il primo pezzo, con la mano sul manico 💡 |
 | Pagare (CL-86) | 1 | `pay` | Intero, naturale |
 | Pagare con il ripiano per imbustare (CL-77) | 0,5 | `pay` | Si ferma a 0,50, naturale |
@@ -619,8 +653,8 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Scoprire che un prodotto manca o costa troppo (CL-59, AS-97) | 1 | `shake` | Intero, naturale. Chi non l'avrebbe preso comunque (CL-149) guarda fermo, con `idle`, e riparte |
 | Prendere o posare un collo (ME-63) | 1 | `lift_…` | Intero, naturale |
 | Raccogliere una spesa abbandonata (CL-103), caricare l'auto (CL-61) | 2 | `lift_…` | Due, naturali |
-| Sistemare un ripiano aperto (ME-63) | 1 ogni 5 di ingombro | `take_…` | Fra 0,9 e 1,1 volte |
-| Lo stesso, dietro un'anta che gira (ME-63) | 0,5 in più a ripiano | `door_…` | Da 1,5 secondi in su: si ferma a 0,74; 1,1 volte |
+| Sistemare un ripiano aperto (ME-63) | Mezzo, più 1 ogni 5 di ingombro | `take_…` | Tante prese quante ce ne stanno, mai sopra 1,15 volte |
+| Lo stesso, dietro un'anta che gira (ME-63) | 1,5 in più a ripiano | `door_…` | Da 3 secondi in su: il primo è intero, poi si ripete la parte centrale |
 | Fermare un ladro (SQ-183) | 1 | `stop` | Intero, naturale. Il ladro intanto sta fermo, con `idle` |
 | Il cliente prende un ingombrante (CL-61, CL-71) | 1 | `lift_…` | Intero, naturale |
 | Chi rifornisce prende un ingombrante (ME-96) | 5 | `build`, poi `lift_…` | 4 secondi per prepararlo, senza la chiave in mano, e 1 per alzarlo 💡 |
@@ -630,8 +664,8 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Andare in bagno (CL-158) | 5 | `walk` | Da 0,9 a 1,4 secondi per entrare, porta compresa, e altrettanti per uscire. In mezzo la persona non si vede 💡 |
 | Aspettare quando la pazienza sta finendo (AS-98) | – | `glance` | Lo sceglie la vista, circa ogni 6 secondi, mentre la persona è ferma 💡 |
 
-- **Al ritmo normale nessun gesto esce più dalla misura.** L'unico era chi sistema pochi pezzi dietro un'anta che gira: andava a 1,6 volte. Con il mezzo minuto in più di ME-63 va a 1,1. ✅
-- **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,7 volte: si guarda nella fase 3. ❓
+- **Nessun gesto va più svelto del naturale** (AS-96, decisione 65). La mano sta sotto i 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi. *Perché:* Manuel ha trovato troppo svelti i primi gesti. Misurata, la mano davanti al frigo andava a 7 metri al secondo; quella di una persona vera va a 2 o 3. Per questo CL-61 e ME-63 danno più tempo. ✅ misurato
+- **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,15 volte, tagliando la coda del gesto: si guarda nella fase 3. ❓
 - **Se una regola cambia durata**, una prova in `tests/world/` rifà questi conti, con il ritmo più lento e il più veloce, e si ferma quando un gesto esce dalla misura.
 
 Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/motions.json` ([formati.md](formati.md), 10), che leggono sia il Negozio 3D sia `clips.py`. Le regole non la usano: per loro esistono solo le azioni. **Le voci le scriviamo noi; cambiare i campi passa dal direttore.** Quattro campi li hanno solo alcuni movimenti:
@@ -639,13 +673,19 @@ Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/
 - `height`, a che altezza da terra si ferma il palmo, in metri, per chi tocca qualcosa;
 - `stride`, i metri di un ciclo, per chi cammina, corre, porta o spinge;
 - `repeat`, la parte che si ripete;
-- `door`, i quattro istanti dell'anta: 0,08, 0,26, 0,76 e 0,93.
+- `door`, i quattro istanti dell'anta: comincia ad aprirsi, è aperta, comincia a chiudersi, è chiusa.
 
 ---
 
 ## 9. Come si giudica un modello
 
-`npm run models:show` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco. Accanto ci sono il campione approvato della famiglia, gli altri del kit e una persona di 1,70 m. Si vede da 4, 12 e 28 metri, di giorno e, dalla fase 2, di notte, ad ante chiuse e aperte, vuoto e pieno. I colori sono quelli di partenza, con ognuno dei sei colori aziendali (PA-21); per scaffali e gondole anche le tre finiture.
+`npm run models:show -- door_cooler 017` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco, e in circa quattro secondi fa tre immagini ✅:
+
+- **i quattro lati**, uno accanto all'altro;
+- **com'è giocando, da 12 metri**, a grandezza vera su uno schermo alto 2160 punti: chiuso, con le ante aperte e, in fondo a destra, nella forma da lontano;
+- **lo stesso da 28 metri.**
+
+**Il resto si guarda con una scena scritta a mano**, un JSON: il formato è in cima ad `art/preview.py`, che fa anche le immagini del comando. Serve per la merce sui ripiani, il campione della famiglia e una persona di 1,70 m accanto, i sei colori aziendali (PA-21) e le tre finiture di scaffali e gondole. La notte si aggiunge nella fase 2. Lo sfarfallio (domanda 8) si vede solo nel gioco, perché un'immagine è ferma.
 
 Chi prova risponde sì o no:
 
@@ -669,7 +709,7 @@ Dieci sì, e il modello va al direttore. **Il primo di ogni kit lo guarda il dir
 ### Aggiungere un arredo a una famiglia
 
 1. Leggi la sua riga nel catalogo: `kit`, misure, `ripiani`, lati di accesso, `parti_colorabili`, `dati` (la `luce` e le ante girevoli), note.
-2. Guarda il campione del kit nella pagina di confronto.
+2. Guarda il campione del kit con `npm run models:show`.
 3. Se la funzione del kit basta con altre misure, non scrivere codice: vai al punto 6.
 4. Se serve una parte nuova, aggiungila come **opzione** della funzione, non come copia. Usa i mattoni di `kit.py`. Se ne manca uno, chiedilo al direttore.
 5. Segui quest'ordine: zone, struttura, assi con i loro punti, parti mobili, posti delle persone. Segna `detail` ciò che da lontano non serve: griglie, supporti, viti. Salta solo le facce sotto le assi e sotto l'arredo: il negozio si guarda dall'alto (decisione 48) e lì non si vedono mai. Il dietro si chiude sempre (M21).
@@ -706,8 +746,8 @@ Prima di fare una serie si provano insieme una bottiglia, una scatola e un vaset
 
 1. Guarda quanto dura quell'azione nelle regole. Aggiungi la riga in `motions.json`: nome, durata naturale, quante volte, contatto, dove può fermarsi, fase. Se serve un campo che non c'è, chiedilo al direttore.
 2. In `clips.py` scrivi una funzione che, per un istante fra 0 e 1, dice dove stanno mani, piedi e busto. Gomiti e ginocchia li calcola la libreria.
-3. Comincia e finisci nella posizione di `idle`, o di `carry` se si fa con due mani. Se va di continuo, l'ultimo fotogramma è uguale al primo. Se ha un contatto, a 0,45 la mano è sul bersaglio. Per il resto valgono gli istanti della sezione 8.6.
-4. Il controllo guarda che i piedi non scendano sotto il pavimento per più di 1 cm, che non scivolino per più di 2 cm quando sono a terra, e che al contatto il palmo sia all'altezza dichiarata, con 2 cm di tolleranza. ✅ Provato su tredici gesti.
+3. Comincia e finisci nella posizione di `idle`, o di `carry` se si fa con due mani. Se va di continuo, l'ultimo fotogramma è uguale al primo. Se ha un contatto, nell'istante `touch` la mano è sul bersaglio. Per il resto valgono gli istanti della sezione 8.6.
+4. Rifai `people` e lancia il controllo: velocità della mano, altezza del contatto, piedi e parte che si ripete li guarda M25. Se la mano corre troppo, prima si toglie la punta di velocità dal gesto; allungarlo tocca le durate delle regole, e passa dal direttore.
 5. Guardalo su una persona minuta e su una molto robusta, con la gonna, e con in mano ciò che deve portare. Se chi gioca lo deve riconoscere, guardalo anche a 28 metri, dal lato aperto e da dietro uno scaffale: lì contano la sagoma e da che parte è girato il corpo, non la mano.
 6. Prova anche l'interruzione: il gioco può passare ad `idle` o a `walk` in qualunque momento, e nessuna parte del corpo deve attraversare l'arredo (guida 105).
 
@@ -759,9 +799,14 @@ Prima di fare una serie si provano insieme una bottiglia, una scatola e un vaset
 | Sul bordo di un muro abbassato ci sono strisce colorate | Uno spigolo tondo sopra il taglio: schiacciato, ha facce che non guardano né in su né di lato | Sopra 0,9 m solo facce verticali, o smussi piani a 45 gradi (sezione 2) |
 | Da lontano, una punta scende dall'ascella fino al fianco | Il raggio che cerca l'ascella restava dentro il busto, largo quasi come le spalle, e usciva solo dall'orlo | Si piega in fuori finché esce sotto il braccio; se ne accorge M16 |
 | Fra due pezzi di muro si vede la giuntura | Il davanzale faceva ombra sugli spigoli del suo pezzo, e il muro accanto non lo sapeva | L'ombra delle pareti è quella del muro pieno, per tutti (sezione 2) |
-| Il gesto ripetuto fa un salto | Si ripeteva la parte fra 0,30 e 0,72, con la persona in due punti lontani 28 cm | Fra 0,24 e 0,78; il controllo confronta le due pose |
+| Il gesto ripetuto fa un salto | Si ripeteva la parte fra 0,30 e 0,72, con la persona in due punti lontani 28 cm | Fra due istanti con la stessa posa; il controllo le confronta (M25) |
 | La mano si ferma a mezz'aria | Il movimento dichiarava 0,35 m, ma il braccio non ci arrivava e si fermava a 0,58 | Regola M19: conta dove arriva il palmo, non il numero scritto |
 | Il gesto sembra uno scatto | La durata era stata scelta senza guardare le regole: pagare durava 1,6 secondi, la regola ne dà uno | Prima la regola, poi il gesto (8.6) |
+| La mano davanti al frigo va a 7 metri al secondo | Il gesto era stato provato solo fermo, un'immagine alla volta | Si misura la strada del palmo fra una posa e l'altra: regola M25 |
+| Nella presa bassa il risvolto dei pantaloni si stacca dalla scarpa | Il piede dietro restava a terra, e la caviglia si piegava di oltre 90 gradi | Avanti tutti e due i piedi, e ci si accuccia (8.5) |
+| Nell'ombra di una persona ci sono puntini chiari | La felpa era aperta sotto il cappuccio e all'orlo, e il sole ci passava | Ogni capo è chiuso anche dove non si vede (8.2) |
+| La busta dondola come un bastone | Seguiva anche il giro della mano | Il quarto numero del vertice a 1: si sposta con il palmo e resta dritta (3.4) |
+| Quando la telecamera si allontana sparisce una maniglia colorata | La forma da lontano teneva solo la sagoma | Regola M26 |
 | Le assi non ci stanno in altezza | Ogni ripiano era largo una casella, o quanto tutto l'arredo | La terza strada di 3.2: uno accanto all'altro |
 | Il primo pezzo entra nel frigo mentre si prende il secondo | La mano libera restava ferma lungo il fianco | Va indietro (8.5); regola M19 |
 | L'anta passa attraverso chi la apre | Da fermi, al centro della casella, si è dentro il suo giro | I movimenti `door_…`, con il passo indietro |

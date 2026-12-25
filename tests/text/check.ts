@@ -16,7 +16,7 @@ const MESSAGES: readonly Group[] = ['first', 'second', 'refusals']
 type Text = string | ((data: never) => string)
 const LANGUAGES = ['it', 'en'] as const
 /** Le parole che nelle due lingue si scrivono davvero uguali. Chi ne aggiunge una la scrive qui. */
-const SAME: readonly string[] = []
+const SAME: readonly string[] = ['Email', 'Password']
 
 const say = (text: Text, data: object): string => (typeof text === 'string' ? text : text(data as never))
 
