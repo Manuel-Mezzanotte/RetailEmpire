@@ -6,6 +6,8 @@ const SHAPES = { blob: 0, ring: 1, dash: 2, circle: 3 } as const
 export interface Mark {
   readonly shape: keyof typeof SHAPES
   readonly x: number; readonly z: number; readonly turn?: number
+  /** Quanto è alto lì ciò su cui si cammina. */
+  readonly ground: number
   /** Metri: di lato, e nel verso in cui guarda. */
   readonly width: number; readonly length: number
   readonly alpha: number
@@ -22,7 +24,7 @@ varying vec2 vAt; varying vec2 vSize; flat varying int vShape; varying float vAl
 void main() {
   vec2 size = aLook.xy, p = position.xz * size; float c = cos(aSpot.z), s = sin(aSpot.z);
   vAt = p; vSize = size * 0.5; vShape = int(aSpot.w + 0.5); vAlpha = aLook.z;
-  gl_Position = projectionMatrix * viewMatrix * vec4(aSpot.x + c * p.x + s * p.y, ${HIGH}, aSpot.y + c * p.y - s * p.x, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(aSpot.x + c * p.x + s * p.y, ${HIGH} + aLook.w, aSpot.y + c * p.y - s * p.x, 1.0);
 }`
 const FRAGMENT = /* glsl */ `
 varying vec2 vAt; varying vec2 vSize; flat varying int vShape; varying float vAlpha;
@@ -73,7 +75,7 @@ export class Marks {
   }
 
   clear(): void { this.count = 0 }
-  add({ shape, x, z, turn = 0, width, length, alpha }: Mark): void {
+  add({ shape, x, z, turn = 0, ground, width, length, alpha }: Mark): void {
     if (this.count === this.spots.count) {
       const bigger = (old: InstancedBufferAttribute): InstancedBufferAttribute => { const next = new Float32Array(old.array.length * 2); next.set(old.array); return new InstancedBufferAttribute(next, 4) }
       this.spots = bigger(this.spots)
@@ -81,7 +83,7 @@ export class Marks {
       this.share()
     }
     this.spots.setXYZW(this.count, x, z, turn, SHAPES[shape])
-    this.looks.setXYZW(this.count, width, length, alpha, 0)
+    this.looks.setXYZW(this.count, width, length, alpha, ground)
     this.count++
   }
   done(): void {
@@ -96,20 +98,31 @@ export class Marks {
   dispose(): void { this.geometry.dispose(); this.material.dispose() }
 }
 
-/** I trattini di una strada, un pezzo dopo l'altro: dove stanno, da che parte guardano e quanto sono lunghi. Contano dall'arrivo, così stanno fermi mentre lui cammina. */
-export function dashes(points: readonly { readonly x: number; readonly z: number }[], long: number, gap: number): { x: number; z: number; turn: number; length: number }[] {
-  const out: { x: number; z: number; turn: number; length: number }[] = []
-  /** Quanta strada c'è già dall'arrivo. */
-  let gone = 0
-  for (let i = points.length - 1; i > 0; i--) {
-    const from = points[i], to = points[i - 1], way = Math.hypot(to.x - from.x, to.z - from.z)
-    if (way < 1e-6) continue
-    const x = (to.x - from.x) / way, z = (to.z - from.z) / way, turn = Math.atan2(x, z)
-    for (let k = Math.floor(gone / (long + gap)); k * (long + gap) < gone + way; k++) {
-      const start = Math.max(0, k * (long + gap) - gone), end = Math.min(way, k * (long + gap) + long - gone)
-      if (end - start > 0.02) out.push({ x: from.x + (x * (start + end)) / 2, z: from.z + (z * (start + end)) / 2, turn, length: end - start })
+/** Un tratto quasi dritto rispetto a quello prima: il seno dell'angolo. */
+const STRAIGHT = 0.02
+/**
+ * I trattini di una strada: dove stanno e da che parte guardano, tutti interi. Ogni tratto dritto li conta dalla sua fine, mezzo vuoto e poi il
+ * primo: così stanno fermi mentre lui cammina, e nelle curve non ce n'è mai uno. Le caselle sono larghe un metro: con un passo di mezzo metro
+ * lo spazio è uguale dappertutto.
+ */
+export function dashes(points: readonly { readonly x: number; readonly z: number }[], long: number, gap: number): { x: number; z: number; turn: number }[] {
+  const out: { x: number; z: number; turn: number }[] = [], each = long + gap
+  const wayFrom = (from: number, to: number): readonly [x: number, z: number, way: number] => {
+    const x = points[to].x - points[from].x, z = points[to].z - points[from].z, way = Math.hypot(x, z)
+    return way < 1e-6 ? [0, 0, 0] : [x / way, z / way, way]
+  }
+  for (let end = points.length - 1; end > 0;) {
+    // si torna indietro finché la strada resta dritta
+    let start = end - 1
+    let [x, z, way] = wayFrom(end, start)
+    while (start > 0) {
+      const [nextX, nextZ, next] = wayFrom(start, start - 1)
+      if (next && way && (Math.abs(x * nextZ - z * nextX) > STRAIGHT || x * nextX + z * nextZ < 0)) break
+      start--
+      ;[x, z, way] = wayFrom(end, start)
     }
-    gone += way
+    for (let far = each / 2; far + long / 2 <= way + 1e-6; far += each) out.push({ x: points[end].x + x * far, z: points[end].z + z * far, turn: Math.atan2(x, z) })
+    end = start
   }
   return out
 }

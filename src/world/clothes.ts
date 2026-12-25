@@ -5,9 +5,9 @@ import faces from '../shared/symbols/faces.json'
 import type { Layers } from './layers'
 import type { Outfit } from './people'
 
-/** AS-79. */
+/** AS-79. L'ultimo, il bianco, qui tira al freddo: quello caldo del documento (`#e9e6df`), da dietro, sembrava una testa pelata. */
 const SKIN = ['#f7dcc6', '#eec5a3', '#dfab82', '#c98e63', '#aa704a', '#875437', '#663e2a', '#4a2e21']
-const HAIR = ['#2a2422', '#4a3226', '#6f4a30', '#9a6a3f', '#d9b36c', '#a8502a', '#a7a5a0', '#e9e6df']
+const HAIR = ['#2a2422', '#4a3226', '#6f4a30', '#9a6a3f', '#d9b36c', '#a8502a', '#a7a5a0', '#d3d7da']
 /** Le maglie dei clienti: tessuto, bordi, girocollo. Mai il blu scuro del proprietario. */
 const TOPS = [
   ['#c8502f', '#9c3b22', '#f4f5f2'], ['#e0a526', '#b98413', '#fff5e0'], ['#4a8f5c', '#356b43', '#f4f5f2'], ['#8a5aa8', '#684080', '#f4f5f2'], ['#e77f93', '#c45d72', '#fff5e0'],

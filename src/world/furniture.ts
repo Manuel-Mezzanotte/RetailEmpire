@@ -4,11 +4,12 @@ import { BufferAttribute, Group, InstancedBufferGeometry, Mesh } from 'three'
 import type { Material } from 'three'
 import { getFurniture } from '../catalog'
 import type { Slot, Tint } from '../shared/basics'
+import { cellNumber } from '../shared/basics'
 import type { FurnitureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
 import type { Standing } from './grid'
-import { standing } from './grid'
+import { cellAt, onGrid, standing } from './grid'
 import type { Recipe, Wardrobe } from './materials'
 import type { Merged, Placed } from './merge'
 import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, merge, tileOf } from './merge'
@@ -80,6 +81,8 @@ export class Furniture {
   private readonly shadow: Material
   /** I colori di ciò che sta piatto per terra: una riga per modello, non una per pezzo. */
   private readonly flat = new Map<string, number>()
+  /** Quanto è alto, in metri, ciò che sta piatto per terra e ci si cammina sopra: i marciapiedi. Casella per casella. */
+  private readonly raised = new Map<number, number>()
   private near = true
 
   constructor(private readonly library: Library, private readonly palette: Palette, wardrobe: Wardrobe, private readonly company: () => Company) {
@@ -110,6 +113,7 @@ export class Furniture {
       tiles: { near: tileOf(at.x, at.z, floor, NEAR_TILE), far: tileOf(at.x, at.z, floor, FAR_TILE) },
     }
     this.kept.set(slot, kept)
+    if (flat) this.raised.set(cellNumber(look.place), getFurniture(look.model).height / 1000) // larghi una casella: gli altri pezzi piatti sono alti zero
     for (const detail of DETAILS) {
       const tile = kept.tiles[detail], here = this.inside[detail].get(tile)
       if (here) here.add(kept)
@@ -124,12 +128,19 @@ export class Furniture {
       this.stale[detail].add(kept.tiles[detail])
     }
     if (kept.thing !== this.plain) this.things.remove(kept.thing)
+    else this.raised.delete(cellNumber(kept.look.place))
     if (this.flat.get(kept.look.model) !== kept.colors) this.palette.remove(kept.colors)
   }
   private flatRow(id: string, model: Model): number {
     const row = this.flat.get(id) ?? this.palette.add(model.zones, (zone) => colorOf(zone, this.company()))
     this.flat.set(id, row)
     return row
+  }
+
+  /** Quanto è alto da terra ciò su cui si cammina, in quel punto. */
+  groundAt(x: number, z: number, floor: number): number {
+    const cell = cellAt(x, z, floor)
+    return onGrid(cell) ? this.raised.get(cellNumber(cell)) ?? 0 : 0
   }
 
   /** I colori del negozio sono cambiati: si riscrive solo la tabella (AS-23). */

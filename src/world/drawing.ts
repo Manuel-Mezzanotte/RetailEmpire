@@ -37,7 +37,7 @@ interface Things {
 }
 
 /** La strada del proprietario: trattini lunghi e distanti così, in metri; e l'anello ai suoi piedi. */
-const DASH = 0.28, GAP = 0.2, DASH_WIDE = 0.13, RING = 0.92
+const DASH = 0.28, GAP = 0.22, DASH_WIDE = 0.13, RING = 0.92
 /** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. */
 const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }
 
@@ -174,22 +174,23 @@ export class Drawing implements Painter {
   }
 
   /** I segni per terra: macchie, anello e strada del proprietario, il punto in cui lo si è mandato. */
-  private mark({ play, mark }: Scene, { marks, cast, level }: Things): void {
-    const { motion, shop } = play
+  private mark({ play, mark }: Scene, { marks, cast, level, furniture }: Things): void {
+    const { motion, shop } = play, groundAt = (x: number, z: number): number => furniture.groundAt(x, z, this.floor)
     marks.clear()
-    for (const { row, size } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
+    for (const { row, size, ground } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], ground, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {
       const x = motion.x[owner], z = motion.z[owner]
       if (play.ahead.length) {
         const road = [{ x, z }, { x: motion.restX(owner), z: motion.restZ(owner) }, ...play.ahead.map(({ col, row }) => ({ x: col - 0.5, z: row - 0.5 }))]
-        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', width: DASH_WIDE, alpha: 1 })
+        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', ground: groundAt(dash.x, dash.z), width: DASH_WIDE, length: DASH, alpha: 1 })
       }
-      marks.add({ shape: 'ring', x, z, width: RING, length: RING, alpha: 1 })
+      marks.add({ shape: 'ring', x, z, ground: groundAt(x, z), width: RING, length: RING, alpha: 1 })
     }
     if (mark) {
       const part = 1 - mark.left / MARK, size = 0.5 + part * 0.6
-      marks.add({ shape: 'circle', x: mark.cell.col - 0.5, z: mark.cell.row - 0.5, width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
+      const x = mark.cell.col - 0.5, z = mark.cell.row - 0.5
+      marks.add({ shape: 'circle', x, z, ground: groundAt(x, z), width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
     }
     marks.done()
   }
