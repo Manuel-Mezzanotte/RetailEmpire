@@ -96,7 +96,8 @@ test('la schermata del negozio: un salvataggio rovinato non si apre e dice perch
   await withPage('/dev/ui/shop?rules=real&game=broken', async (page) => {
     await page.getByRole('button', { name: 'Apri il negozio' }).click()
     await status(page).getByText('non si apre: broken').waitFor()
-  }, /CannotOpen/)
+    // nel gioco costruito i nomi delle classi si accorciano: si riconosce dalla frase
+  }, /salvataggi: il file non si legge/)
 })
 
 test('la schermata del negozio: se le regole si fermano lo dice a chi l’ha aperta', async () => {

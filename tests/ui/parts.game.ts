@@ -182,6 +182,7 @@ test('i pezzi comuni: con la tastiera nella ⓘ si entra con Invio, si apre il m
 test('i pezzi comuni: la conferma prende il posto di ciò che c’era, segue la cifra e si paga quella scritta sul pulsante', async () => {
   await withParts(async (page) => {
     await page.getByLabel('Una nota').fill('da spostare')
+    await page.getByLabel('Una nota').evaluate((node) => node.setAttribute('data-same', ''))
     await button(page, 'Vendi').click()
     const sell = button(page, /^Vendi per/)
     assert.equal(await button(page, 'Vendi').count(), 0)
@@ -192,8 +193,9 @@ test('i pezzi comuni: la conferma prende il posto di ciò che c’era, segue la 
     assert.equal(await sell.innerText(), `Vendi per ${await page.getByTestId('value').innerText()}`)
     const paid = await sell.evaluate((node) => { const text = node.textContent; (node as HTMLElement).click(); return text })
     assert.equal(await page.getByTestId('sold').innerText(), paid?.replace('Vendi', 'Venduto'))
-    // sotto non si è perso niente
+    // sotto non si è perso niente: è proprio la casella di prima, non una rifatta, quindi anche una lista resta al suo punto
     assert.equal(await page.getByLabel('Una nota').inputValue(), 'da spostare')
+    assert.equal(await page.getByLabel('Una nota').getAttribute('data-same'), '')
   })
 })
 
