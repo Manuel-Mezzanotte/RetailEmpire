@@ -1,2 +1,2 @@
-/** Il nome del gioco. Sta solo qui (decisione 21): una prova si ferma se lo trova in un altro file. */
+/** Il nome del gioco. Sta scritto solo qui (decisione 21): una prova lo cerca in tutti gli altri file e si ferma se lo trova. */
 export const GAME_NAME = 'Retail Empire'
