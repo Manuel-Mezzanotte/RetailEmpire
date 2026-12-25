@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import type { Locator, Page } from 'playwright-core'
 import type { NewGame } from '../../../src/shared/envelopes'
-import { somebody } from '../../server/somebody'
+import { somebody, type Person } from '../../server/somebody'
 import { withPage } from '../../setup/browser'
 import { button, field, signUp } from './entry-page'
 
@@ -20,14 +20,15 @@ const LISTEN = `(() => {
 declare const window: { readonly __toRules: readonly { readonly kind: string; readonly start?: NewGame }[]; readonly __images: ReadonlyMap<string, Blob> }
 
 /** Si registra e va in «Nuova partita». In `/dev/entry` le miniature sono finte e il negozio è la mappa piatta; le regole sono quelle vere. */
-export async function withNewGame(run: (page: Page) => Promise<void>, address = '/dev/entry', expected?: RegExp): Promise<void> {
+export async function withNewGame(run: (page: Page, person: Person) => Promise<void>, address = '/dev/entry', expected?: RegExp): Promise<void> {
   await withPage(address, async (page) => {
+    const person = somebody()
     await page.addInitScript(LISTEN)
     await page.reload()
-    await signUp(page, somebody())
+    await signUp(page, person)
     await button(page, 'Nuova partita').click()
     await nameField(page).waitFor()
-    await run(page)
+    await run(page, person)
   }, expected)
 }
 

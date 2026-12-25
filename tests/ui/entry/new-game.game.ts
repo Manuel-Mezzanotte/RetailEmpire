@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { button, inMenu } from './entry-page'
+import { button, inMenu, writeSignIn } from './entry-page'
 import { chosen, create, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
 
 const RULE = 'Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.'
@@ -84,6 +84,9 @@ test('PA-19: accanto al nome si legge perché «Crea partita» è spento; chi no
       assert.equal(reason, message?.text ?? '', `«${typed}»: il motivo del pulsante`)
       assert.equal(await nameField(page).getAttribute('aria-invalid'), String(message?.sign ?? false), `«${typed}»`)
     }
+    // intanto l'insegna mostra ciò che può: qui senza la chiocciola, con i due spazi che aveva attorno
+    await nameField(page).fill('Roma @ casa')
+    await signShows(page, '>Roma  casa<')
   })
 })
 
@@ -227,8 +230,8 @@ test('SC-22: finché la nuova insegna non è pronta resta quella di prima, e una
   })
 })
 
-test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usciti, tornando qui si rivede l’accesso', async () => {
-  await withNewGame(async (page) => {
+test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usciti, tornando qui si rivede l’accesso, e poi il menu', async () => {
+  await withNewGame(async (page, { username, password }) => {
     await button(page, 'Menu').click()
     await inMenu(page).waitFor()
     await button(page, 'Nuova partita').click()
@@ -242,5 +245,8 @@ test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usc
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await button(page, 'Accedi').waitFor()
     assert.equal(await nameField(page).count(), 0)
+    await writeSignIn(page, username, password)
+    await button(page, 'Accedi').click()
+    await inMenu(page).waitFor()
   }, undefined, /401/)
 })
