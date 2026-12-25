@@ -10,7 +10,7 @@ export interface PlanCopy extends Plan { readonly slots: Map<Slot, Id> }
 
 const byId = (a: Placed, b: Placed): number => a.id - b.id
 
-export const planFrom = ({ structure, furniture }: Snapshot): PlanCopy => ({
+export const planFrom = ({ structure, furniture }: Pick<Snapshot, 'structure' | 'furniture'>): PlanCopy => ({
   ...buildPlan(structure, furniture.map(({ now }) => now).sort(byId)),
   slots: new Map(furniture.map(({ slot, now }) => [slot, now.id])),
 })

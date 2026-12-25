@@ -5,7 +5,7 @@ import type { CatalogId, Cents, Edge } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
 import { NOWHERE, cellsAcross, edgeNumber, edgesFrom } from '../plan/cells'
 import { buildPlan, roomUse, type Plan, type WallPiece } from '../plan/plan'
-import { isDoor } from '../plan/structure'
+import { backFor, isDoor } from '../plan/structure'
 import { tooPoor } from './furniture'
 import { closes, doorBlocked, trialOf } from './ways'
 
@@ -35,7 +35,7 @@ export function checkWall(plan: Plan, item: WallInHand, edge: Edge, balance: Cen
   if ('code' in work) return work
   const trial = trialOf(buildPlan({ ...plan.structure, edges: work.edges }, plan.furniture))
   if (!trial.doors.some(({ entrance }) => entrance)) return { code: 'wall.lastEntrance' }
-  return doorBlocked(trial) ?? closes(trial) ?? tooPoor(work.price, balance + work.back)
+  return doorBlocked(trial) ?? closes(trial) ?? tooPoor(work.price - work.back, balance)
 }
 
 export function wallWork(plan: Plan, { piece, moving }: WallInHand, edge: Edge): WallWork | Reason {
@@ -63,7 +63,7 @@ export function wallWork(plan: Plan, { piece, moving }: WallInHand, edge: Edge):
     edges: [
       ...before.filter((other) => !covers.includes(other)),
       ...covers.flatMap(edgesOf).filter((one) => !isTaken(one)).map(fullWall),
-      { edge, piece, opens: isDoor(piece), back: 0 },
+      { edge, piece, opens: isDoor(piece), back: moved?.back ?? backFor(price) },
     ],
   }
 }

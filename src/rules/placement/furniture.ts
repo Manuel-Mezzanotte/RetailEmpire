@@ -33,7 +33,8 @@ export function checkPlacement(plan: Plan, { model, moving }: InHand, place: Pla
     ?? inPlace(plan, piece, before)
     ?? (plan.structure.truckPath.some((cell) => cells.includes(cellNumber(cell))) ? { code: 'place.truckBlocked' } : null)
     // 12 e 13: le corsie dalla fase 2, i 1.500 arredi dalla 4
-    ?? (before ? null : tooPoor(getFurniture(piece.model).price, balance))
+    // spostare è gratis (CO-65)
+    ?? tooPoor(before ? 0 : getFurniture(piece.model).price, balance)
 }
 
 /** Le righe 7, 9 e 10, con l'arredo già lì. */
@@ -46,8 +47,8 @@ function inPlace(plan: Plan, piece: Placed, before: Placed | null): Reason | nul
   return doorBlocked(trial) ?? closes(trial)
 }
 
-/** L'ultimo controllo: i soldi. Spostando non si guardano, perché è gratis. */
-export const tooPoor = (price: Cents, balance: Cents): Reason | null => (price > balance ? { code: 'money.short', missing: price - balance } : null)
+/** L'ultimo controllo: i soldi. Ciò che è gratis si fa anche con il saldo sotto zero. */
+export const tooPoor = (cost: Cents, balance: Cents): Reason | null => (cost > 0 && cost > balance ? { code: 'money.short', missing: cost - balance } : null)
 
 const isPlace = ({ col, row, floor, facing }: Place): boolean =>
   [col, row, floor].every((value) => Number.isSafeInteger(value)) && floor >= 0 && FACINGS.includes(facing)
