@@ -1,0 +1,125 @@
+// I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
+// ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
+import { getFurniture, getProduct } from '../catalog'
+import type { CatalogId } from '../shared/basics'
+import { beside } from './beside'
+import { everyStack } from './goods/count'
+import { holds } from './goods/move'
+import { cellAt } from './plan/cells'
+import { buildPlan, canStand } from './plan/plan'
+import { structureOf } from './plan/structure'
+import { fingerprint } from './saves/canonical'
+import { pack, unpack } from './saves/pack'
+import type { State } from './state'
+import { gather } from './time/wakes'
+import { walkersOf } from './walk/walk'
+
+/** Ciò che non torna: quale regola, che cosa, con quali numeri. */
+export interface Problem { readonly rule: string; readonly says: string }
+type Check = (state: State) => Iterable<Problem>
+
+export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
+
+/** Per ogni prodotto: comprati = nei sette posti + usciti (ME-02). */
+function* goodsAdd(state: State): Iterable<Problem> {
+  const held = new Map<CatalogId, number>()
+  for (const { product, units } of everyStack(state)) held.set(product, (held.get(product) ?? 0) + units)
+  for (const { product, bought, sold } of state.history.goods) {
+    const now = held.get(product) ?? 0
+    held.delete(product)
+    if (bought !== now + sold) yield { rule: 'ME-02', says: `${product}: comprati ${bought}, nei sette posti ${now}, usciti ${sold}` }
+  }
+  if (held.size > 0) yield { rule: 'ME-02', says: `${[...held.keys()].sort((a, b) => (a < b ? -1 : 1)).join(', ')}: ci sono, ma nessuno li ha comprati` }
+}
+
+/** Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno (ME-15, ME-43). */
+function* goodsFit(state: State): Iterable<Problem> {
+  for (const { id, model, shelves } of state.furniture) for (const [index, { product, units }] of shelves.entries()) {
+    if ((product === null) !== (units === 0) || units < 0) yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} pezzi di ${product}` }
+    else if (product !== null && units > holds(getFurniture(model), getProduct(product))) {
+      yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} × ${product}, ce ne stanno ${holds(getFurniture(model), getProduct(product))}` }
+    }
+  }
+  for (const [index, spot] of state.dock.entries()) if (spot && (spot.units < 1 || spot.units > getProduct(spot.product).crate)) {
+    yield { rule: 'ME-43', says: `scarico, posto ${index + 1}: ${spot.units} × ${spot.product}, un collo ne ha ${getProduct(spot.product).crate}` }
+  }
+}
+
+/** Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = la somma delle sue righe (SO-16, SO-29). */
+function* moneyAdds({ money }: State): Iterable<Problem> {
+  const all = money.days.flatMap((day) => day.kinds).reduce((sum, { amount }) => sum + amount, money.start)
+  if (all !== money.balance) yield { rule: 'SO-29', says: `il saldo è ${money.balance}, i movimenti fanno ${all}` }
+  let after: number | null = null
+  for (const row of money.rows) {
+    if (after !== null && after + row.amount !== row.after) yield { rule: 'SO-29', says: `giorno ${row.day}, ${row.kind}: da ${after}, con ${row.amount}, il saldo non fa ${row.after}` }
+    after = row.after
+  }
+  const oldest = money.rows[0]?.day ?? 0
+  for (const { day, kinds } of money.days) for (const { kind, amount, profit } of day > oldest ? kinds : []) {
+    const rows = money.rows.filter((row) => row.day === day && row.kind === kind)
+    const sum = rows.reduce((total, row) => total + row.amount, 0), gain = rows.reduce((total, row) => total + row.profit, 0)
+    if (sum !== amount || gain !== profit) yield { rule: 'SO-34', says: `giorno ${day}, ${kind}: il conto dice ${amount} e ${profit}, le righe ${sum} e ${gain}` }
+  }
+}
+
+/** Nessuna persona dentro un arredo o un muro, e nemmeno dove non può andare (CL-78, CO-12). */
+function* peopleStand(state: State): Iterable<Problem> {
+  const plan = buildPlan(structureOf(state), state.furniture)
+  for (const person of state.people) if (!canStand(plan, person.cell, walkersOf(person))) {
+    const { col, row, floor } = cellAt(person.cell)
+    yield { rule: 'CL-78', says: `${person.kind} ${person.id} è in (${col}, ${row}), piano ${floor}, dove non può stare` }
+  }
+}
+
+/** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato (regole.md, 2). */
+function* wakesRing(state: State): Iterable<Problem> {
+  for (const { id, kind, wake, from, goal } of state.people) {
+    const still = kind === 'owner' && from === null && goal === null
+    if (still !== (wake === null)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
+  }
+  for (const { at, bell, order } of gather(state).pending()) {
+    if (at < state.now) yield { rule: 'sveglie', says: `${bell} ${order} doveva suonare a ${at}, adesso è ${state.now}` }
+    if (order >= state.nextOrder) yield { rule: 'sveglie', says: `${bell} ha il numero ${order}, e il contatore è a ${state.nextOrder}` }
+  }
+}
+
+/** Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso (regole.md, 3). */
+function* derivedAgain(state: State): Iterable<Problem> {
+  const { plan, wakes, people, furniture } = beside(state)
+  if (plan) {
+    const fresh = buildPlan(structureOf(state), state.furniture)
+    const same = (a: ArrayLike<number>, b: ArrayLike<number>) => a.length === b.length && Array.prototype.every.call(a, (value, index) => value === b[index])
+    for (const [name, a, b] of [
+      ['stanze', plan.rooms, fresh.rooms], ['dove si sta', plan.stand, fresh.stand], ['bordi', plan.passes, fresh.passes],
+      ['uscite della squadra', plan.exits.squad, fresh.exits.squad], ['uscite dei clienti', plan.exits.customers, fresh.exits.customers],
+    ] as const) if (!same(a, b)) yield { rule: 'ricavato', says: `la pianta è cambiata senza planChanged: ${name}` }
+  }
+  if (wakes) {
+    const list = (queue: typeof wakes) => queue.pending().map(({ at, order, bell }) => `${bell} ${order} a ${at}`).join(', ')
+    if (list(wakes) !== list(gather(state))) yield { rule: 'ricavato', says: `in coda c'è [${list(wakes)}], sulle cose [${list(gather(state))}]` }
+  }
+  for (const [name, slots, things] of [['persone', people, state.people], ['arredi', furniture, state.furniture]] as const) {
+    if (slots.size !== things.length || !things.every(({ id }) => slots.has(id))) yield { rule: 'ricavato', says: `${name}: ${things.length}, con un posto ${slots.size}` }
+  }
+}
+
+/** Ogni id è unico, in ordine e minore del contatore. */
+function* idsUnique(state: State): Iterable<Problem> {
+  const seen = new Set<number>()
+  for (const [name, things] of [['arredi', state.furniture], ['ordini', state.orders], ['persone', state.people]] as const) {
+    let last = 0
+    for (const { id } of things) {
+      if (id <= last || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
+      seen.add(id)
+      last = id
+    }
+  }
+}
+
+/** Lo stato si scrive, si rilegge e dà la stessa impronta (PA-94). */
+function* savesAgain(state: State): Iterable<Problem> {
+  const before = fingerprint(state), after = fingerprint(unpack(JSON.parse(JSON.stringify(pack(state)))))
+  if (before !== after) yield { rule: 'PA-94', says: `l'impronta era ${before}, rileggendo è ${after}` }
+}
+
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, wakesRing, derivedAgain, idsUnique, savesAgain]

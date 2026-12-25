@@ -15,16 +15,20 @@ Le altre parti vedono solo queste funzioni:
 createGame(choices: NewGame): State                  // una partita nuova (PA-18…28); che cosa sorteggia subito è nella sezione 2
 apply(state, command: Command): Reply                // una mossa: tutta o niente
 advance(state, until: Time): void                    // porta avanti il negozio fino a quell'istante compreso
-takeFrame(state): Omit<Frame, 'step' | 'pace'>       // le novità per la vista, e le azzera
-snapshot(state): Snapshot                            // tutto, per la vista
-readPage(state, request: PageRequest): PageBase      // una pagina del tablet
-pack(state): SavedGame; unpack(saved): State         // per i salvataggi
+takeFrame(state, spare?): Omit<Frame, 'step' | 'pace'>   // le novità per la vista, e le azzera; spare: un blocco vuoto da riempire
+snapshot(state): Omit<Snapshot, 'step' | 'pace'>     // tutto, per la vista
+readPage(state, request: PageRequest): PageBase | null   // una pagina del tablet; null se la cosa non c'è più
+pack(state): SavedGame; unpack(saved): State         // per i salvataggi; se una partita non si apre, CannotOpen dice perché
+summaryOf(state): Omit<SlotSummary, 'build'>         // ciò che si legge su uno slot (PA-87)
 fingerprint(state): string                           // otto lettere e cifre: due stati uguali danno la stessa
 check(state): Problem[]                              // i controlli della sezione 12
 ```
 
 - **`advance` fa suonare tutte le sveglie fino a `until` compreso. Se `until` è l'istante di adesso non fa niente:** le sveglie messe da un comando suonano al passo dopo. *Perché:* due ordini dati in pausa arrivano tutti e due prima di ogni sveglia, e rifacendo le stesse mosse (sezione 11) deve succedere lo stesso. ✅ Altrimenti la partita rifatta è un'altra.
 - **Le novità che aspettano `takeFrame` stanno accanto allo stato, non dentro:** non si salvano e non contano nell'impronta. *Perché:* una partita guardata e una saltata devono essere uguali.
+- **`step`, `pace` e la versione del gioco li aggiunge il processo** (`src/runtime/`). *Perché:* le regole non sanno quanti messaggi sono partiti, quanto è veloce il computer e chi le ha costruite.
+- **`snapshot` guarda e basta:** le novità che aspettano restano lì. Chi manda uno stato completo prima le butta con `takeFrame`, altrimenti la vista le riceverebbe due volte.
+- **La pausa del giocatore sta accanto allo stato, non dentro.** `time.pause` cambia solo quella, e a fermarsi è chi chiama `advance`. *Perché:* una partita si apre sempre in pausa (PA-48), quindi non c'è niente da salvare, e con o senza pausa l'impronta è la stessa.
 
 Una porta a parte, `src/rules/placement/`, risponde alle domande che si fanno prima del clic (sezione 7): è l'unica che anche il Negozio 3D può usare.
 
@@ -129,7 +133,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 - **Mai** `Infinity`, `NaN`, `−0` o `undefined`. Un file JSON non li sa scrivere, e tornano diversi. `canonical()`, che scrive lo stato per l'impronta, si ferma e dice dove sono. ✅ Nel prototipo un `Infinity` diventava `null` dopo un salvataggio.
 - **Gli elenchi sono in ordine di id.** Mai scorrere una `Map`, un `Set` **o un oggetto con chiavi di testo**, come i prezzi o le scorte per prodotto: dopo aver riaperto la partita l'ordine è un altro. ✅ In una prova la giornata cambiava 12 volte su 12. Per cercare vanno bene. Per scorrere i prodotti si usa l'elenco del catalogo, in ordine di `id`. Il controllo dei confini rifiuta `for…in`, e `Object.keys`, `values` ed `entries` senza un `sort` accanto.
 - **Chi aspetta una casella** si ritrova ordinato per precedenza, non per ordine di arrivo in un elenco: così l'ordine è lo stesso dopo una riapertura.
-- **Il posto (`Slot`) di una persona** è il primo libero più basso. Non è il suo id.
+- **Il posto (`Slot`) di una persona** è il primo libero più basso. Non è il suo id. Lo stesso vale per gli arredi. I posti stanno accanto allo stato e non si salvano: riaprendo si ridanno in ordine di id. **Un posto lasciato non si ridà nello stesso messaggio**, dal messaggio dopo sì. *Perché:* i tratti dicono solo il posto. Se nello stesso messaggio uno esce e un altro entra al suo posto, la vista non sa di chi sono.
 
 ---
 
@@ -220,7 +224,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 
 ### Un posto solo che muove i soldi
 
-`pay(state, { kind, amount, about })` scrive una riga del registro e cambia il saldo nello stesso momento. `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
+`pay(state, { kind, amount, about })` scrive una riga del registro e cambia il saldo nello stesso momento. Una vendita dice anche quanto erano costati i pezzi (`cost`), un ordine quanto è trasporto (`transport`): da lì ricava quanto cambia l'utile (SO-17), e lo scrive nella riga. `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
 
 ### Un posto solo che muove la merce
 
@@ -243,7 +247,9 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 - **Le righe sono 86:** le 84 dell'isolato e le due del marciapiede pubblico (CO-10). Lì a piedi si passa sempre e non si costruisce mai. 💡 *Perché già nella fase 1:* dalla 3 un ladro scappa di lì, e allora ogni casella dovrebbe cambiare numero. Un attraversamento sulla strada (CO-88) sta dalla riga 87 in giù, dove le caselle non hanno un numero: nessuno ci cammina, e si guarda solo che non ne copra un altro. *Perché dirlo:* con la formula qui sopra finirebbe sul piano di sopra.
 - **I muri stanno sui bordi** (CO-05). Per ogni casella e per ognuno dei quattro lati una tabella dice se si passa, e chi: nessuno, tutti, solo la squadra (CO-12, CO-13).
 - **Due tabelle diverse per «occupato»** (CO-49). Per *posare* conta anche una sagoma pagata. Per *camminare* no, finché non arriva il pacco.
-- **La pianta ha un numero di versione**, che cresce a ogni posa, arrivo, spostamento, vendita o lavoro. Dipingere no. Tutto ciò che si ricava dalla pianta ricorda con quale versione è stato fatto, e si rifà quando serve. *Perché non confrontare le piante:* in AI Giants quel confronto costa un quarto del tempo di ogni minuto.
+- **Dove si può stare.** All'aperto nei terreni comprati e sul marciapiede pubblico; dentro in ogni stanza. I clienti solo in sala e all'aperto, mai sul passaggio del camion (CO-12). Nessuno sui sei posti dei colli, sotto un arredo o su un posto auto. **Su un terreno non comprato non cammina nessuno.** *Perché:* non è del giocatore. Altrimenti il proprietario prenderebbe scorciatoie nel prato dei vicini, e un ladro non scapperebbe dal marciapiede, come vuole CO-10.
+- **Ciò che c'è già sul piazzale sono arredi come gli altri**, pronti e pagati 0 €: il marciapiede e il vialetto uno per casella (272), i quattro posti auto (260), con il davanti a sud. *Perché:* dalla fase 2 si tolgono e si spostano come quelli comprati, senza un caso a parte, e ciò che c'era all'inizio rende 0 € (CO-35).
+- **La pianta ricavata è un oggetto solo.** A ogni posa, arrivo, spostamento, vendita o lavoro si butta (`planChanged`) e si rifà la prima volta che serve. Dipingere no. Ciò che si ricava dalla pianta, come le mappe delle strade, sta attaccato a lei e si butta insieme. *Perché non confrontare le piante:* in AI Giants quel confronto costa un quarto del tempo di ogni minuto.
 
 ### Prima del clic: `rules/placement`
 
@@ -274,12 +280,14 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 
 - **Da che parte andare** tiene già conto di PA-116: a parità di lunghezza vince la strada con meno curve, poi nord, est, sud, ovest. Dipende da come si sta camminando, quindi ogni casella ha cinque risposte: una per ogni direzione da cui si arriva e una per chi è fermo. In tutto 4 byte a casella.
 - ✅ 0,05 ms per una mappa di 2.400 caselle. In 327 casi su 327 dà la stessa strada di una ricerca completa.
-- **Si calcolano quando servono** e si buttano quando cambia la versione della pianta. ✅ Dopo una posa con 400 persone in giro il primo passo dura 10-16 ms invece di 0,2.
+- **Una mappa può avere più mete:** porta alla più vicina, e fra due uguali decide PA-116. Così si sceglie la casella davanti a un arredo (PA-117) e quella accanto a un clic.
+- **Si calcolano quando servono** e si buttano con la pianta. ✅ Dopo una posa con 400 persone in giro il primo passo dura 10-16 ms invece di 0,2.
 - **Se ne tengono al massimo mille**, circa 40 MB. Oltre si butta la più vecchia. Non cambia mai il risultato, solo il tempo.
 - **Mappe diverse per chi può passare da porte diverse:** clienti e squadra.
 - **Il posto davanti a un arredo** è la più vicina fra le caselle dei suoi lati di accesso (PA-117). A parità decide lo stesso ordine delle strade.
 - **Un ripiano si usa dalla sua casella** (PA-124). Se in quel lato i ripiani sono almeno quante le caselle, il ripiano `n` sta davanti alla casella `ceil((2n − 1) × caselle ÷ (2 × ripiani del lato))`, contando da sinistra per chi guarda quel lato. Se sono di meno vanno bene tutte le caselle davanti; se l'arredo si usa da ogni lato, tutte quelle accanto. Con la merce su due lati si conta lato per lato. ✅ Provato con un programma: dà 5 e 5 ripiani nel frigo 017, 3 e 2 nella vetrina 023, 3, 2 e 3 nel murale 041. Chi rifornisce i ripiani 5 e 6 del 017 finisce quindi il primo, fa un passo e usa il secondo.
-- **Un clic destro su una casella occupata** (SC-38) porta alla libera più vicina, contata in righe più colonne come in CO-124; a parità a quella con la strada più corta. Deve essere nella stessa stanza, o fuori se il clic era fuori. 💡 *Perché:* dietro uno scaffale a parete c'è il piazzale.
+- **Un clic destro su una casella occupata** (SC-38) porta alla libera più vicina, contata in righe più colonne come in CO-124; a parità a quella con la strada più corta. Deve essere nella stessa stanza, o fuori se il clic era fuori. 💡 *Perché:* dietro uno scaffale a parete c'è il piazzale. La strada e i terreni non comprati contano come «fuori».
+- **Un ordine nuovo mentre si cammina:** il passo cominciato si finisce, e da lì si riparte come da fermi. Se invece è cambiata la pianta, chi cammina continua: come sta andando conta ancora (PA-116). 💡
 
 **Fra i piani** (fase 4). Una strada è una catena: fino alla scala, la scala, dal suo arrivo alla meta. Scale e ascensori sono pochi: si provano tutte le combinazioni con le distanze già pronte e si tiene la più veloce (CL-76). ✅ provato con scale mobili su tre piani; ❓ ascensori, dove conta anche l'attesa.
 
@@ -401,8 +409,8 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 **Due domande diverse su ciò che è aperto**
 
-- **`canBuy(id)`: si può comprare?** Nelle fasi 1 e 2 sì, per tutto ciò che è costruito (SV-21). Poi lo dice l'albero. Nella fase 1 è no per cinque voci che ci sono già nel lotto, ma si comprano dalla 2: posto auto (260), marciapiede (272), casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81). L'elenco sta in `src/catalog/numbers/`.
-- **`isAsked(productSet)`: i clienti la chiedono?** Prima dell'albero, da quando quella famiglia ha avuto un ripiano in sala (CL-38). Poi dalla mezzanotte dopo il nodo (SV-24, CL-148).
+- **`canBuy(state, id)`: si può comprare?** Nelle fasi 1 e 2 sì, per tutto ciò che è costruito (SV-21). Poi lo dice l'albero. Nella fase 1 è no per cinque voci che ci sono già nel lotto, ma si comprano dalla 2: posto auto (260), marciapiede (272), casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81). L'elenco sta in `src/catalog/numbers/`.
+- **`isAsked(state, node)`: i clienti la chiedono?** Una famiglia è il nodo che la apre. Prima dell'albero, da quando quella famiglia ha avuto un ripiano in sala (CL-38). Poi dalla mezzanotte dopo il nodo (SV-24, CL-148).
 
 *Perché due:* con una sola, nella fase 2 i clienti chiederebbero anche famiglie mai viste in negozio, e uscirebbero quasi tutti delusi.
 
@@ -508,7 +516,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
 | Ogni pezzo venduto ha il suo scontrino, e ogni scontrino i suoi pezzi | SO-34 |
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
-| Ogni persona ha una sveglia, e nessuna sveglia è nel passato | sezione 2 |
+| Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | Tutte le vie di CO-51 sono aperte | CO-51 |
 | Ogni cosa riservata è di un incarico che esiste | ME-06 |
