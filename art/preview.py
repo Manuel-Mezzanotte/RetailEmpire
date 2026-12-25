@@ -10,6 +10,8 @@ import math
 import os
 import sys
 
+sys.dont_write_bytecode = True
+
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector

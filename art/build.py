@@ -11,6 +11,7 @@ import json
 import os
 import sys
 
+sys.dont_write_bytecode = True      # niente cartelle __pycache__ accanto ai programmi
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
@@ -176,7 +177,8 @@ def main():
             bpy.ops.wm.save_as_mainfile(filepath=path.replace('.glb', '.blend'))
         key = f'{job.folder}/{job.name}' if job.folder else job.name
         done[key] = {'hash': kit.fingerprint(path)[:8], 'bytes': os.path.getsize(path)} | entry
-        print(f'MODEL {key} {entry["triangles"]} {done[key]["bytes"]} {done[key]["hash"]}', flush=True)
+        near, far = entry['triangles']
+        print(f'· {key}: {near} triangoli da vicino e {far} da lontano, {done[key]["bytes"] / 1024:.0f} kB', flush=True)
     write_index(done, WHAT is None)
 
 
