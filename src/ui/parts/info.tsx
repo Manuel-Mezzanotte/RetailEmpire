@@ -41,7 +41,8 @@ export function Info({ about, children, onManual }: InfoProps) {
             className="flex max-w-80 flex-col items-start gap-2 rounded-xl border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none"
           >
             <div>{children}</div>
-            {onManual && <button type="button" onClick={onManual} className="cursor-pointer rounded font-semibold text-primary underline-offset-4 hover:underline">{buttons.manual}</button>}
+            {/* si legge come un collegamento, ma si prende come gli altri pulsanti: alto 32 (SC-171) */}
+            {onManual && <button type="button" onClick={onManual} className="-my-1.5 min-h-8 cursor-pointer rounded text-left font-semibold text-primary underline-offset-4 hover:underline">{buttons.manual}</button>}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
