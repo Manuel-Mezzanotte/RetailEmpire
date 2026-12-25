@@ -12,6 +12,8 @@ const names = {
   furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
   shape: /^(near|far)$/,
 }
+/** I colori di partenza dei muri hanno un nome: di che tinta sono lo sa il gioco, stanza per stanza (sezione 4). */
+const starts = { building: /^(wall|outside|band|trim|frame|#[0-9a-f]{6})$/, other: /^(main|second|#[0-9a-f]{6})$/ }
 const round = (x: number) => Math.round(x * 1000) / 1000
 const centimetres = (x: number) => `${Math.round(x * 1000) / 10} cm`
 
@@ -39,19 +41,19 @@ export function checkFile(model: Model, name: string, allowed: RegExp): Problem[
   for (const n of inside.filter((n) => !allowed.test(n))) want(false, 'M5', `«${n}» non è un nome della tabella 3.2`)
   for (const n of new Set(inside.filter((n, i) => inside.indexOf(n) !== i))) want(false, 'M5', `il nome «${n}» c'è due volte`)
   for (const m of model.materials) want(m === 'opaque' || m === 'glass', 'M6', `materiale «${m}»: valgono solo opaque e glass`)
-  for (const [what, count] of Object.entries(model.extra)) want(count === 0, 'M6', `contiene ${count} ${what}`)
+  for (const [what, count] of Object.entries(model.extra)) want(count === 0 || (what === 'animations' && name === 'people'), 'M6', `contiene ${count} ${what}`)
   want(model.zones.length > 0 && model.zones.length <= 16, 'M7', `ha ${model.zones.length} zone di colore, il massimo è 16`)
   want(new Set(model.zones.map((z) => z.name)).size === model.zones.length, 'M7', 'due zone hanno lo stesso nome')
   for (const z of model.zones) {
     want(z.metal <= 0.35, 'M9', `la zona ${z.name} ha metallo ${z.metal}: senza riflessi si vede nera`)
-    want(/^(main|second|#[0-9a-f]{6})$/.test(z.start), 'M7', `la zona ${z.name} parte da «${z.start}», che non è un colore`)
+    want((name === 'building' ? starts.building : starts.other).test(z.start), 'M7', `la zona ${z.name} parte da «${z.start}», che non è un colore`)
     want([z.rough, z.metal, z.glow].every((x) => typeof x === 'number' && x >= 0 && x <= 1), 'M7', `la zona ${z.name} ha numeri fuori da 0-1`)
   }
   return found
 }
 
-/** Ciò che vale per ogni forma: zone, ombre, numeri, triangoli. `near` e `far` insieme. */
-export function checkPair(model: Model, near: Shape | undefined, far: Shape | undefined, limit: { near: number; far: number }, lit = true): Problem[] {
+/** Ciò che vale per ogni forma: zone, ombre, numeri, triangoli. `near` e `far` insieme. `whole`: ciò che si guarda da ogni parte (M21), se non è `far`. */
+export function checkPair(model: Model, near: Shape | undefined, far: Shape | undefined, limit: { near: number; far: number }, lit = true, whole = far): Problem[] {
   const found: Problem[] = []
   const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
   want(near !== undefined, 'M5', 'manca la forma da vicino')
@@ -99,8 +101,29 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
     const gap = Math.max(Math.abs(a.low[k] - b.low[k]), Math.abs(a.high[k] - b.high[k]))
     want(gap <= 0.05, 'M16', `da vicino e da lontano la sagoma cambia di ${centimetres(gap)} lungo ${'xyz'[k]}`)
   }
-  want(backs(far) < 0.1, 'M21', `dietro è aperto: ${Math.round(backs(far) * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
+  const open = backs(whole ?? far)
+  want(open < 0.1, 'M21', `dietro è aperto: ${Math.round(open * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
   return found
+}
+
+/** Le parti che ogni persona ha addosso: il nome di un capo comincia con la sua (sezione 8.2). */
+const WORN = ['body', 'hair', 'top', 'pants', 'shoes']
+/** Un capo addosso a una persona intera, da lontano: da solo è aperto in vita o alla caviglia, dove lo copre un altro. */
+export function dressed(model: Model, piece: string): Shape {
+  const part = (name: string) => name.split('_')[0]
+  const names = [...model.shapes.keys()].filter((name) => name.endsWith('_far')).map((name) => name.slice(0, -4))
+  const worn = WORN.map((which) => (part(piece) === which ? piece : names.find((name) => part(name) === which)))
+  return joined([...new Set([piece, ...worn])].flatMap((name) => model.shapes.get(`${name}_far`) ?? []))
+}
+function joined(shapes: Shape[]): Shape {
+  const index: number[] = []
+  let before = 0
+  for (const shape of shapes) {
+    for (const i of shape.index) index.push(before + i)
+    before += shape.position.length / 3
+  }
+  const all = (field: 'position' | 'normal' | 'data') => Float32Array.from(shapes.flatMap((shape) => [...shape[field]]))
+  return { position: all('position'), normal: all('normal'), data: all('data'), uv: null, index: Uint32Array.from(index), glass: Uint8Array.from(shapes.flatMap((shape) => [...shape.glass])), largest: before }
 }
 
 /** Le zone usate almeno da una forma: ognuna deve servire (M7). */
