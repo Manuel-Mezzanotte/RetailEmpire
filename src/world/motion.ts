@@ -1,0 +1,172 @@
+// Dai tratti al movimento (docs/tecnica/negozio-3d.md, 7.3): la vista segue ciò che hanno deciso le regole, e non decide mai.
+// Calcolo puro. Ogni persona, e il camion, ha una riga in queste tabelle: a ogni fotogramma non nasce nessun oggetto.
+import type { Segment } from '../shared/frame'
+import { ACTION, NONE, NO_SHELF } from '../shared/frame'
+
+/** Quanti tratti possono aspettare. Uno nuovo non cancella mai quello in corso: la persona salterebbe di 30-40 centimetri. */
+const QUEUE = 4
+/** Posti di una riga: il tratto in corso e quelli che aspettano. */
+const PLACES = QUEUE + 1
+/** In quanto tempo la posizione raggiunge quella del tratto, in secondi: gli angoli retti diventano curve. */
+const SMOOTH = 0.1
+/** Quanto in fretta ci si gira, in radianti al secondo: un giro in due terzi di secondo. */
+const TURN = 9.5
+/** Sotto questa velocità, in metri al secondo, si guarda dove dice il tratto e non dove si sta andando. */
+const STANDING_SPEED = 0.25
+/** Quanta strada fa un ciclo di passi di chi è alto il giusto, in metri. */
+export const STRIDE = 1.5
+
+const ROUND = Math.PI * 2
+const moves = (action: number): boolean => action === ACTION.walk || action === ACTION.run || action === ACTION.drive
+
+/** L'angolo più corto da `from` a `to`, fra −π e π. */
+export function turnBetween(from: number, to: number): number {
+  const turn = (to - from) % ROUND
+  return turn > Math.PI ? turn - ROUND : turn < -Math.PI ? turn + ROUND : turn
+}
+
+export class Motion {
+  // com'è ora ogni riga: posto, da che parte guarda (0 a sud, un quarto di giro a est), velocità, punto del passo
+  x = new Float64Array(0)
+  z = new Float64Array(0)
+  yaw = new Float64Array(0)
+  speed = new Float64Array(0)
+  step = new Float64Array(0)
+  /** Quanto è alta la persona rispetto alle altre: chi è più basso fa passi più corti. */
+  height = new Float64Array(0)
+  /** Tratti buttati perché la fila era piena: non deve succedere mai. */
+  lost = 0
+
+  private used = new Uint8Array(0)
+  // la fila dei tratti di ogni riga: un anello di PLACES posti, `head` è quello in corso
+  private head = new Uint8Array(0)
+  private length = new Uint8Array(0)
+  private kind = new Uint8Array(0)
+  private floors = new Uint8Array(0)
+  private shelves = new Uint8Array(0)
+  private pieces = new Uint8Array(0)
+  private furnitures = new Uint16Array(0)
+  private from = new Float64Array(0)
+  private to = new Float64Array(0)
+  private times = new Float64Array(0)
+
+  /** Una riga libera, per chi entra. */
+  add(height = 1): number {
+    let row = this.used.indexOf(0)
+    if (row < 0) { row = this.used.length; this.grow() }
+    this.used[row] = 1
+    this.height[row] = height
+    this.length[row] = 0
+    this.head[row] = 0
+    this.speed[row] = 0
+    // un punto di partenza diverso per ognuno, altrimenti camminerebbero tutti a tempo
+    this.step[row] = (row * 0.37) % 1
+    return row
+  }
+
+  remove(row: number): void { this.used[row] = 0; this.length[row] = 0 }
+  isUsed(row: number): boolean { return this.used[row] === 1 }
+  /** Quante righe ci sono, usate e no. */
+  get rows(): number { return this.used.length }
+
+  /** Un tratto arrivato con un messaggio: `now` è l'ora in testa al messaggio, `shown` quella che si sta mostrando, in secondi. */
+  push(row: number, segment: Segment, now: number, shown: number): void {
+    const first = this.length[row] === 0
+    if (segment.atOnce) this.length[row] = 0
+    if (this.length[row] === PLACES) {
+      // troppo indietro: si salta il più vecchio
+      this.head[row] = (this.head[row] + 1) % PLACES
+      this.length[row]--
+      this.lost++
+    }
+    const at = row * PLACES + ((this.head[row] + this.length[row]) % PLACES)
+    this.length[row]++
+    this.kind[at] = segment.action
+    this.floors[at] = segment.floor
+    this.shelves[at] = segment.shelf
+    this.pieces[at] = segment.units
+    this.furnitures[at] = segment.furniture
+    this.from[at * 2] = segment.fromX; this.from[at * 2 + 1] = segment.fromZ
+    this.to[at * 2] = segment.toX; this.to[at * 2 + 1] = segment.toZ
+    this.times[at * 2] = now + segment.start; this.times[at * 2 + 1] = now + segment.end
+    if (!first) return
+    // la prima volta si compare già al posto giusto, girati dalla parte giusta
+    this.x[row] = this.targetX(row, shown)
+    this.z[row] = this.targetZ(row, shown)
+    this.yaw[row] = this.facing(row)
+  }
+
+  /** Porta tutti all'istante `time`; `seconds` è quanto dura il fotogramma. */
+  update(time: number, seconds: number): void {
+    const near = 1 - Math.exp(-seconds / SMOOTH)
+    for (let row = 0; row < this.used.length; row++) {
+      if (!this.used[row] || !this.length[row]) continue
+      while (this.length[row] > 1 && this.times[(row * PLACES + ((this.head[row] + 1) % PLACES)) * 2] <= time) {
+        this.head[row] = (this.head[row] + 1) % PLACES
+        this.length[row]--
+      }
+      const dx = (this.targetX(row, time) - this.x[row]) * near, dz = (this.targetZ(row, time) - this.z[row]) * near
+      this.x[row] += dx
+      this.z[row] += dz
+      const way = Math.hypot(dx, dz)
+      if (seconds > 0) this.speed[row] = way / seconds
+      if (this.speed[row] > STANDING_SPEED || !moves(this.action(row))) {
+        const wanted = this.speed[row] > STANDING_SPEED ? Math.atan2(dx, dz) : this.facing(row)
+        const most = TURN * seconds
+        this.yaw[row] += Math.max(-most, Math.min(most, turnBetween(this.yaw[row], wanted)))
+      }
+      // il passo avanza con la strada fatta, non con il tempo: sul dritto i piedi non scivolano a nessuna velocità
+      this.step[row] = (this.step[row] + way / (STRIDE * this.height[row])) % 1
+    }
+  }
+
+  // ------------------------------------------------------------ il tratto in corso
+  private current(row: number): number { return row * PLACES + this.head[row] }
+  /** Che cosa sta facendo: un numero di `ACTION`. Fermo, se non è ancora arrivato nessun tratto. */
+  action(row: number): number { return this.length[row] ? this.kind[this.current(row)] : ACTION.idle }
+  /** L'arredo che usa, o `NONE`. */
+  furniture(row: number): number { return this.length[row] ? this.furnitures[this.current(row)] : NONE }
+  /** Il ripiano, da 1, o `NO_SHELF`. */
+  shelf(row: number): number { return this.length[row] ? this.shelves[this.current(row)] : NO_SHELF }
+  floor(row: number): number { return this.length[row] ? this.floors[this.current(row)] : 0 }
+  units(row: number): number { return this.length[row] ? this.pieces[this.current(row)] : 0 }
+  start(row: number): number { return this.times[this.current(row) * 2] }
+  end(row: number): number { return this.times[this.current(row) * 2 + 1] }
+  /** A che punto è il tratto in corso, da 0 a 1. */
+  part(row: number, time: number): number {
+    const start = this.start(row), end = this.end(row)
+    return end > start ? Math.min(1, Math.max(0, (time - start) / (end - start))) : 1
+  }
+  /** Quanti tratti aspettano il loro turno. */
+  waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
+
+  private targetX(row: number, time: number): number {
+    const at = this.current(row), part = moves(this.kind[at]) ? this.part(row, time) : 0
+    return this.from[at * 2] + (this.to[at * 2] - this.from[at * 2]) * part
+  }
+  private targetZ(row: number, time: number): number {
+    const at = this.current(row), part = moves(this.kind[at]) ? this.part(row, time) : 0
+    return this.from[at * 2 + 1] + (this.to[at * 2 + 1] - this.from[at * 2 + 1]) * part
+  }
+  /** Da che parte guarda il tratto in corso: verso l'arrivo, o verso il punto a cui ci si gira. */
+  private facing(row: number): number {
+    const at = this.current(row)
+    const dx = this.to[at * 2] - this.from[at * 2], dz = this.to[at * 2 + 1] - this.from[at * 2 + 1]
+    return dx === 0 && dz === 0 ? this.yaw[row] : Math.atan2(dx, dz)
+  }
+
+  private grow(): void {
+    const rows = Math.max(32, this.used.length * 2), places = rows * PLACES
+    const bigger = <T extends Float64Array | Uint8Array | Uint16Array>(old: T, next: T): T => { next.set(old); return next }
+    this.x = bigger(this.x, new Float64Array(rows)); this.z = bigger(this.z, new Float64Array(rows))
+    this.yaw = bigger(this.yaw, new Float64Array(rows)); this.speed = bigger(this.speed, new Float64Array(rows))
+    this.step = bigger(this.step, new Float64Array(rows)); this.height = bigger(this.height, new Float64Array(rows))
+    this.used = bigger(this.used, new Uint8Array(rows))
+    this.head = bigger(this.head, new Uint8Array(rows)); this.length = bigger(this.length, new Uint8Array(rows))
+    this.kind = bigger(this.kind, new Uint8Array(places)); this.floors = bigger(this.floors, new Uint8Array(places))
+    this.shelves = bigger(this.shelves, new Uint8Array(places)); this.pieces = bigger(this.pieces, new Uint8Array(places))
+    this.furnitures = bigger(this.furnitures, new Uint16Array(places))
+    this.from = bigger(this.from, new Float64Array(places * 2)); this.to = bigger(this.to, new Float64Array(places * 2))
+    this.times = bigger(this.times, new Float64Array(places * 2))
+  }
+}

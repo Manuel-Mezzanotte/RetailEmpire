@@ -29,8 +29,7 @@ def options(argv):
 
 (WHAT, WHICH), STYLE, BLEND = options(sys.argv)
 if STYLE:                   # uno dei tre stili fra cui sceglie Manuel: prende il posto di style.py
-    sys.path.insert(0, os.path.join(HERE, 'styles'))
-    sys.modules['style'] = importlib.import_module(STYLE)
+    sys.modules['style'] = importlib.import_module('styles.' + STYLE)
 
 import bpy  # noqa: E402
 import kit  # noqa: E402
@@ -98,7 +97,21 @@ def jobs():
         module = importlib.import_module('furniture.' + family)
         if row['codice'] in getattr(module, 'READY', [row['codice']]):
             out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
+    if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
+        out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
     return [job for job in out if job.wanted()]
+
+
+def thing(name, build):
+    """Un oggetto che non è nel catalogo: vicino e lontano, senza ripiani."""
+    def make():
+        near, far = kit.Model(name, 0), kit.Model(name, 1)
+        for m in (near, far):
+            build(m)
+            m.bake_shade(floor=False)
+        kit.prune_zones(near, far)
+        return single(near, far)
+    return make
 
 
 def fixture(build, item):
@@ -176,10 +189,13 @@ def main():
         if BLEND:
             bpy.ops.wm.save_as_mainfile(filepath=path.replace('.glb', '.blend'))
         key = f'{job.folder}/{job.name}' if job.folder else job.name
-        done[key] = {'hash': kit.fingerprint(path)[:8], 'bytes': os.path.getsize(path)} | entry
+        entry = {'hash': kit.fingerprint(path)[:8], 'bytes': os.path.getsize(path)} | entry
         near, far = entry['triangles']
-        print(f'· {key}: {near} triangoli da vicino e {far} da lontano, {done[key]["bytes"] / 1024:.0f} kB', flush=True)
-    write_index(done, WHAT is None)
+        print(f'· {key}: {near} triangoli da vicino e {far} da lontano, {entry["bytes"] / 1024:.0f} kB', flush=True)
+        if job.folder != 'style-test':
+            done[key] = entry
+    if done:
+        write_index(done, WHAT is None)
 
 
 main()

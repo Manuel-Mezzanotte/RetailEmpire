@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Gli istanti sono tutti `timestamptz` e Prisma lavora in UTC (`-c TimeZone=UTC`, src/server/db/create.ts): con un altro
+// fuso sposterebbe le date di una o due ore (docs/tecnica/salvataggi.md, 10).
+// I limiti che Prisma non sa scrivere, come i 3 MB di una partita, sono in fondo alla prima migrazione.
+
+// ---- Accesso: le tabelle di better-auth, da AI Giants (docs/tecnica/salvataggi.md, 7). ----
+
+model User {
+  id            String     @id @default(cuid())
+  // better-auth vuole un nome: è il nome utente
+  name          String
+  // email e nome utente si conservano in minuscolo: maiuscole e minuscole non contano (PA-02, PA-03)
+  email         String     @unique
+  username      String     @unique
+  emailVerified Boolean    @default(false)
+  image         String?
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime   @default(now()) @updatedAt @db.Timestamptz(3)
+  lastLoginAt   DateTime?  @db.Timestamptz(3)
+  sessions      Session[]
+  accounts      Account[]
+  play          Play?
+  slots         Slot[]
+  keptSaves     KeptSave[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  // la libreria vuole questa colonna, ma resta sempre vuota: l'indirizzo di rete non si conserva (salvataggi.md, 9)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  // il risultato di scrypt, da cui non si torna indietro: la password vera non si conserva mai
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@index([expiresAt])
+  @@map("verification")
+}
+
+// ---- Le partite (docs/tecnica/salvataggi.md, 10). ----
+
+/// La finestra che sta giocando: al massimo una per account.
+model Play {
+  userId String   @id
+  window String   @db.Uuid
+  seenAt DateTime @db.Timestamptz(3)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Uno slot. Quando lo si elimina la riga resta, vuota: ricorda i codici che non devono tornare.
+model Slot {
+  userId   String
+  number   Int
+  save     String?   @db.Uuid // il codice della copia; vuoto se lo slot è vuoto
+  past     String[]  @default([]) @db.Uuid // gli ultimi cento già accettati o eliminati, eliminazioni comprese
+  games    String[]  @default([]) @db.Uuid // le ultime venti partite passate di qui; la prima è quella di adesso
+  base     String?   @db.Uuid // la copia dello slot 1 da cui è andata avanti (PA-97)
+  revision Int       @default(0) // cresce di uno a ogni scrittura
+  name     String? // il nome della copia (PA-92)
+  format   Int?
+  summary  Json?
+  picture  Bytes?
+  file     Bytes?
+  savedAt  DateTime? @db.Timestamptz(3) // l'ora del sito
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, number])
+}
+
+/// L'originale messo da parte quando cambia il formato: uno per slot, l'ultimo. Si toglie dopo 30 giorni.
+model KeptSave {
+  userId  String
+  number  Int
+  base    String?  @db.Uuid
+  name    String?
+  format  Int
+  summary Json
+  file    Bytes
+  keptAt  DateTime @db.Timestamptz(3)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, number])
+}
