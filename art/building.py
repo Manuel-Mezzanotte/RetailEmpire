@@ -303,13 +303,15 @@ def door_leaf(m, w):
         bar(m, 'z', low, high, x, (-thick, thick), ends=not m.lod)
         cut(m, *x, -thick, thick, high - 0.03, WALL_CUT)
     pane(m, side - 0.005, w - side + 0.005, low + (0 if m.lod else 0.125), high - 0.075)
-    if m.lod:
+    line(m, side, w - side)
+    if m.lod:                                                   # filo e maniglione restano: a 28 metri si vedono, e il cambio di forma si noterebbe
+        for s in (-1, 1):
+            flat(m, [(w - side / 2 + a, s * 0.045, z) for a, z in ((-0.021, 0.625), (0.021, 0.625), (0.021, 1.375), (-0.021, 1.375))], (0, s, 0), 'handle')
         return
     bar(m, 'x', side, w - side, (-thick, thick), (low, low + 0.13))
     m.mark = HIGH_ONLY
     bar(m, 'x', side, w - side, (-thick, thick), (high - 0.08, high))
     m.mark = WALL_CUT
-    line(m, side, w - side)
     cut(m, side, w - side, -0.012, 0.012, high - 0.04, GLASS_CUT)
     for s in (-1, 1):
         x = w - side / 2
@@ -320,10 +322,13 @@ def interior_door_leaf(m, w):
     """Un'anta della porta fra sala e retro: bianca, con l'oblò e la lamiera in basso. Si apre dalle due parti, e gira come quella dell'ingresso."""
     thick, low, high = 0.022, 0.015, LOW_HEAD - 0.012
     part = lambda z0, z1, **more: m.prism([(0, z0), (w, z0), (w, z1), (0, z1)], 'y', -thick, thick, 'frame', smooth=30, **more)
-    if m.lod:
+    eye, r, seg = (w / 2, 1.52), 0.135, 8 if m.lod else 14
+    if m.lod:                                                   # da lontano l'oblò è un disco grigio
         part(low, high, ch=0)
+        for s in (-1, 1):
+            turns = [2 * math.pi * (k + 0.5) / seg for k in range(seg)]
+            flat(m, [(eye[0] + r * math.cos(t), s * (thick + 0.002), eye[1] + r * math.sin(t)) for t in turns], (0, s, 0), 'plate')
     else:                                                       # in due pezzi: quello con l'oblò sta tutto sopra il taglio dei muri
-        eye, r, seg = (w / 2, 1.52), 0.135, 14
         ring = [(eye[0] + r * math.cos(2 * math.pi * (k + 0.5) / seg), eye[1] + r * math.sin(2 * math.pi * (k + 0.5) / seg)) for k in range(seg)]
         part(low, 1.1, ch=0.006)
         part(1.1, high, ch=0.006, holes=[ring])

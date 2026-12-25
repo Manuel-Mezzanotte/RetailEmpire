@@ -70,10 +70,11 @@ def swing(p0, p1, q0, q1, side0, side1):
     return Matrix.Translation(q0) @ r.to_4x4() @ Matrix.Translation(-p0)
 
 
-def reach(parent, a, b, c, target, bend, rest_bend):
-    """Due ossa che arrivano a `target`: il ginocchio o il gomito va verso `bend`. Se è troppo lontano si fermano tese."""
-    A, target = parent @ a, Vector(target)
-    la, lb = (b - a).length, (c - b).length
+def reach(parent, a, b, c, target, bend, rest_bend, up=0.0, long=1.0):
+    """Due ossa che arrivano a `target`: il ginocchio o il gomito va verso `bend`. Se è troppo lontano si fermano tese.
+    up: di quanto si alza la spalla. long: di quanto si allungano; la manica si tira con loro."""
+    A, target = parent @ a + Vector((0, 0, up)), Vector(target)
+    la, lb = (b - a).length * long, (c - b).length * long
     way = target - A
     d = min(max(way.length, abs(la - lb) + 1e-4), (la + lb) * 0.9995)
     way = way.normalized()
@@ -113,20 +114,20 @@ class Pose(dict):
         self[f'fore_{s}'] = about(self[f'arm_{s}'], REST[f'fore_{s}'], Matrix.Rotation(math.radians(bend), 3, way.cross(FRONT)))
         self[f'hand_{s}'] = about(self[f'fore_{s}'], REST[f'hand_{s}'], Matrix.Rotation(math.radians(bend * 0.12), 3, way.cross(FRONT)))
 
-    def wrist(self, s, target, elbow, fingers=None, face=None):
+    def wrist(self, s, target, elbow, fingers=None, face=None, up=0.0, long=1.0):
         """Porta il polso in `target`, con il gomito verso `elbow`. fingers e face: dove guardano le dita e il palmo."""
         x = 1 if s == 'l' else -1
         way, side = along(x)
-        self[f'arm_{s}'], self[f'fore_{s}'], at = reach(self['chest'], REST[f'arm_{s}'], REST[f'fore_{s}'], REST[f'hand_{s}'], target, elbow, -FRONT)
+        self[f'arm_{s}'], self[f'fore_{s}'], at = reach(self['chest'], REST[f'arm_{s}'], REST[f'fore_{s}'], REST[f'hand_{s}'], target, elbow, -FRONT, up, long)
         rotation = self[f'fore_{s}'].to_3x3() if fingers is None else frame(Vector(fingers), Vector(face)) @ frame(way, -side).inverted()
         self[f'hand_{s}'] = Matrix.Translation(at) @ rotation.to_4x4() @ Matrix.Translation(-REST[f'hand_{s}'])
         return at
 
-    def touch(self, s, target, elbow, fingers, face):
+    def touch(self, s, target, elbow, fingers, face, up=0.0, long=1.0):
         """Come `wrist`, ma in `target` ci va il palmo."""
         f, n = Vector(fingers).normalized(), Vector(face)
         n = (n - f * n.dot(f)).normalized()
-        return self.wrist(s, Vector(target) - f * S.palm[0] - n * S.palm[1], elbow, f, n)
+        return self.wrist(s, Vector(target) - f * S.palm[0] - n * S.palm[1], elbow, f, n, up, long)
 
     def palm(self, s):
         return self[f'hand_{s}'] @ palm(1 if s == 'l' else -1)
