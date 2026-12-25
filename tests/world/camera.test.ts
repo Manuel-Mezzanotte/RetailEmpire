@@ -174,12 +174,32 @@ test('AS-59: se la scheda copre ciò che si è scelto, la vista scivola di lato 
     near(after.up, before.up, 0.5, 'in alto')
     near(after.down, before.down, 0.5, 'in basso')
   }
+  // una cosa grande vista da vicino e di sbieco cambia profilo mentre scivola: il conto si rifà, e torna lo stesso
+  const close = look()
+  close.place({ x: 60, z: 75, distance: 6, turn: 2 })
+  close.covered(CARD)
+  const spot = close.ground(1720, 540)
+  assert.ok(spot)
+  const big = { minX: spot.x - 2, maxX: spot.x + 2, minZ: spot.z - 1, maxZ: spot.z + 1 }
+  close.reveal(big, 1.6, false)
+  untilStill(close)
+  near(edges(close, big, 1.6).right, 1920 - 352 - 16, 1, 'il bordo destro da vicino')
   // una scheda a sinistra fa lo stesso dall'altra parte
   const camera = look(), west = { minX: 49, maxX: 50, minZ: 75, maxZ: 77 }
   camera.covered({ ...BARS, left: 352 })
   camera.reveal(west, 2.1, false)
   untilStill(camera)
   near(edges(camera, west, 2.1).left, 352 + 16, 1, 'il bordo sinistro')
+})
+
+test('AS-59: se si sceglie una cosa durante un volo il volo arriva lo stesso, e poi si scivola fino a vederla', () => {
+  const camera = look(), thing = { minX: 70, maxX: 71, minZ: 75, maxZ: 77 }
+  camera.covered(CARD)
+  camera.fly({ x: 60, z: 75, distance: 28 }, false)
+  wait(camera, 0.4)
+  camera.reveal(thing, 2.1, false)
+  untilStill(camera)
+  near(edges(camera, thing, 2.1).right, 1920 - 352 - 16, 1, 'il bordo destro')
 })
 
 test('AS-59: ciò che si vede già, o che la scheda non copre, non sposta niente', () => {
@@ -249,6 +269,23 @@ test('negozio-3d, 6.1: con la scheda aperta «tutto il negozio» ci sta lo stess
     near((left + right) / 2, 784, 1, 'il mezzo')
     near((up + down) / 2, 534, 1, 'il mezzo in altezza')
   }
+})
+
+test('negozio-3d, 6.1: un’inquadratura non si avvicina più di quanto le si dice, e in una finestra stretta il primo trascinamento non la fa saltare', () => {
+  const camera = look(), small = { minX: 60, maxX: 61, minZ: 75, maxZ: 76 }
+  assert.ok(camera.framing(small, 0).distance < 5)
+  assert.equal(camera.framing(small, 0, 0, 17).distance, 17)
+  // con la scheda aperta restano 168 punti: per averci in mezzo tutto il lotto si guarda un punto molto più a est
+  const narrow = new Camera()
+  narrow.resize(520, 800)
+  narrow.setLot(LOT)
+  narrow.covered(CARD)
+  narrow.fly(narrow.framing(LOT, 0), true)
+  const { x } = narrow.saved()
+  assert.ok(x > 72 + 10, `${x}`)
+  narrow.grab(100, 400)
+  narrow.drag(99, 400)
+  assert.ok(Math.abs(narrow.saved().x - x) < 1)
 })
 
 test('negozio-3d, 6.1: la vista gira e si avvicina intorno a ciò che sta in mezzo alla parte libera', () => {

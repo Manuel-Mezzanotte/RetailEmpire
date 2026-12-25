@@ -19,7 +19,7 @@ import type { Form, Model } from './model'
 import type { Library } from './models'
 import type { Palette } from './palette'
 import { ThingTable } from './palette'
-import type { SideNumber, Tight } from './walls'
+import type { Here, Tight } from './walls'
 import { LOOSE, WallMap } from './walls'
 
 /** Un arredo com'è adesso nei quadri. */
@@ -147,8 +147,8 @@ export class Furniture {
     // una cosa appesa non si stringe: viene avanti con il muro
     return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: its, tight }
   }
-  /** Di che lato dell'edificio è il muro di un bordo; `null` se lì non c'è un muro. */
-  wallAt(edge: Edge): SideNumber | null { return this.walls.sideAt(edge) }
+  /** Il muro di un bordo; `null` se lì non ce n'è uno. */
+  wallAt(edge: Edge): Here | null { return this.walls.at(edge) }
   private tightAt({ model, place }: Pick<FurnitureLook, 'model' | 'place'>): Tight { return isFlat(model) ? LOOSE : this.walls.around(place, getFurniture(model)) }
   private fit(model: Model, extent: Extent, tight: Tight): Model {
     const all = this.narrowed.get(model) ?? new Map<string, Model>(), key = `${tight.left} ${tight.right} ${tight.back}`, made = all.get(key) ?? tightened(model, extent, tight)

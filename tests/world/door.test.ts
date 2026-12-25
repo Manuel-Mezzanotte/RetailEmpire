@@ -419,6 +419,7 @@ test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il col
 // ------------------------------------------------------------ la vista
 /** Ciò che copre la pagina: le barre, e con la scheda aperta anche una striscia a destra. */
 const BARS = { top: 44, right: 0, bottom: 56, left: 0 }, CARD = { ...BARS, right: 352 }
+const pair = ({ x, y }: { x: number; y: number }): [number, number] => [x, y]
 
 test('AS-59: scelta una cosa in mezzo alla sala, aprendo la scheda il punto dello schermo in cui sta resta lo stesso; scelta una a destra, dopo si vede', async () => {
   const page = await shop({ furniture: [shelf(), { slot: 8, now: furniture(8, 'storage-rack-small', 1, [20, 4, 3]), icon: null }] }), { camera } = page.painter
@@ -450,6 +451,21 @@ test('AS-59: scelta una cosa in mezzo alla sala, aprendo la scheda il punto dell
   // con la scheda ancora aperta si passa a una cosa che si vede bene: la vista resta dov'è
   const [there, still] = choose(5, 5, 7)
   assert.deepEqual(still, there)
+})
+
+test('AS-59: chi porta apposta sotto la scheda ciò che ha scelto ce lo lascia, anche se la scheda cambia altezza', async () => {
+  const page = await shop({ furniture: [shelf()] }), { camera } = page.painter
+  page.world.select({ furniture: 7 })
+  page.world.covered(CARD)
+  camera.grab(...pair(camera.toScreen(...at(5, 5))))
+  camera.drag(1000, 400)
+  camera.release()
+  page.frames(120)
+  const before = camera.toScreen(...at(5, 5))
+  assert.ok(before.x > 900, `${before.x}`)
+  page.world.covered({ ...CARD, bottom: 200 })
+  page.frames(60)
+  assert.deepEqual(camera.toScreen(...at(5, 5)), before)
 })
 
 test('AS-59: con la scheda aperta, una cosa scelta dopo che ne era già aperta un’altra non le resta sotto', async () => {

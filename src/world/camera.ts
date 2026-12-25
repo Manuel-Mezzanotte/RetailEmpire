@@ -223,11 +223,9 @@ export class Camera {
 
   /**
    * La cosa appena scelta non deve restare sotto la scheda: la vista scivola di lato quanto basta a vederla, e non di più (AS-59). Se la
-   * scheda non la copre, non si muove niente. `top`: quanto è alta, in metri.
+   * scheda non la copre, non si muove niente. `top`: quanto è alta, in metri. Un volo in corso va avanti, e si scivola alla fine.
    */
   reveal(area: Area, top: number, calm: boolean): void {
-    // un volo in corso la porta già in mezzo
-    if (this.flight) return
     const { left, width, middleX } = this.free, first = left + AIR, last = left + width - AIR, half = this.height / 2, { turn } = this.wanted
     const box = (): { from: number; to: number; fromDepth: number; toDepth: number } => {
       const { minU, maxU, minDepth, maxDepth } = this.outline(this.wanted, area, top)
