@@ -392,7 +392,9 @@ class Model:
                 around.setdefault(i, []).append((t.normal.copy(), t.area))
         verts, norms, faces, at = [], [], [], {}
         for t in tris:
-            face = []
+            face, (a, b, c) = [], (Vector(move(me.vertices[i].co)) for i in t.vertices)
+            if (b - a).cross(c - a).length < 1e-9:                  # tre punti in fila: non copre niente
+                continue
             for i in t.vertices:
                 n = sum((o * a for o, a in around[i] if o.dot(t.normal) > limit), Vector()).normalized()
                 key = (i, round(n.x, 3), round(n.y, 3), round(n.z, 3))
