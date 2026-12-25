@@ -21,6 +21,8 @@ def torso_skin(arms=SIDES):
         way, _ = along(x)
         r0, r1, r2 = S.sleeve
         shoulder, elbow = REST[f'arm_{s}'], REST[f'fore_{s}']
+        side, high, thick = S.slope                         # dal collo la spalla scende dritta fino al braccio
+        skin.cone(Vector((x * side, shoulder.y + 0.006, high)), shoulder, thick, r0 - 0.002)
         skin.cone(shoulder, elbow, r0, r1).cone(elbow, elbow + way * (S.fore + 0.06), r1, r2, blend=0.03)
     return skin
 
@@ -32,16 +34,16 @@ def trunk_bones(z):
 
 def fan(skin, centre, way, x, lean, turns):
     """Un anello della manica. lean: 0 verticale come il taglio della spalla, 1 di traverso al braccio. Vicino all'ascella,
-    se il raggio verso il basso finisce dentro il busto, l'anello si raddrizza finché ne resta fuori."""
+    se il raggio verso il basso finisce dentro il busto, l'anello si raddrizza, e se serve si apre in fuori, finché ne esce."""
     while True:
         n = Vector((x, 0, 0)).lerp(way, lean).normalized()
         up = (UP - n * UP.dot(n)).normalized()
         try:
-            return skin.exit(centre, np.array([tuple(up * math.cos(a) + FRONT * math.sin(a)) for a in turns]), far=0.2)
+            return skin.exit(centre, np.array([tuple(up * math.cos(a) + FRONT * math.sin(a)) for a in turns]), far=2.2 * S.sleeve[0])
         except ValueError:
-            if lean < 0.02:
+            if lean < -0.8:
                 raise
-            lean *= 0.7
+            lean = lean * 0.7 if lean > 0.05 else lean - 0.1
 
 
 def hoodie(lod):

@@ -149,7 +149,8 @@ def behind_door(t, height, hinge=1):
     allunga dentro, torna indietro con il pezzo e lascia che l'anta si chiuda da sola."""
     door = MOTIONS['door_left_mid']['door']
     O, B, F = Vector(), Vector((*S.aside, 0)), Vector((0, -S.lunge, 0))
-    at = path(t, (0.0, O), (0.075, Vector((-0.03, -0.03, 0))), (0.185, B), (0.24, B), (0.43, F), (0.54, F), (0.74, B), (0.90, B), (1.0, O))
+    leave = door[0] + 0.02                                            # tira, e quando l'anta si muove comincia a scansarsi
+    at = path(t, (0.0, O), (door[0], Vector((*S.near, 0))), (leave, Vector((*S.near, 0))), (S.away, B), (0.24, B), (0.43, F), (0.54, F), (0.74, B), (0.90, B), (1.0, O))
     right = path(t, (0.045, O), (0.125, B), (0.25, B), (0.37, F + Vector((0, -0.08, 0))), (0.60, F + Vector((0, -0.08, 0))), (0.74, B), (0.93, B), (1.0, O))
     left = path(t, (0.12, O), (0.195, B), (0.30, B), (0.43, Vector((0, -0.02, 0))), (0.54, Vector((0, -0.02, 0))), (0.67, B), (0.89, B), (0.97, O))
     tip = 22 * smooth(0.36, 0.43, t) * (1 - smooth(0.52, 0.57, t))    # allungandosi, il tallone dietro si alza
@@ -163,8 +164,8 @@ def behind_door(t, height, hinge=1):
     shelf = Vector((-0.10, -AHEAD, height))
     if t < 0.24:
         grip = handle(t, door, S.pull)
-        to = side.lerp(grip, smooth(0.0, 0.085, t)) if t < 0.085 else grip.lerp(wait, smooth(0.150, 0.235, t))
-        fingers, face = Vector((0.30, -1, 0.15)), Vector((1, 0.25, 0)).lerp(Vector((0.9, 0.2, 0.3)), smooth(0.150, 0.235, t))
+        to = side.lerp(grip, smooth(0.0, door[0], t)) if t < door[0] else grip.lerp(wait, smooth(door[0] + 0.045, 0.235, t))
+        fingers, face = Vector((0.30, -1, 0.15)), Vector((1, 0.25, 0)).lerp(Vector((0.9, 0.2, 0.3)), smooth(door[0] + 0.045, 0.235, t))
     else:
         to = path(t, (0.24, wait), (0.43, shelf), (0.50, shelf), (0.76, wait), (0.80, wait), (1.0, side))
         fingers, face = Vector((0.30, -1, 0.15)).lerp(Vector((0.08, -1, 0.05)), grab), Vector((0.9, 0.2, 0.3)).lerp(Vector((1, 0, 0.1)), grab)

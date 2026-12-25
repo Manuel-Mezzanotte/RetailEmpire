@@ -1,5 +1,60 @@
-"""Lo stile dei modelli: solo numeri. PROVVISORIO: la strada A, finché Manuel non sceglie (docs/tecnica/modelli.md, 11).
+"""Lo stile dei modelli: solo numeri, in metri (docs/tecnica/modelli.md, 8.1 e 11).
 
-`npm run models -- --style b` mette al posto di questo file uno dei tre di `styles/`.
+Le persone sono quelle che Manuel ha scelto il 25 dicembre 2026: strada B, Giocattolo (decisione 61, AS-12).
+Arredi e colori non sono ancora scelti: `npm run models -- --style b` mette al posto di questi uno dei due di `styles/`.
 """
 from styles.a import colors, fixtures  # noqa: F401
+
+
+class people:
+    """Persone alte 1,70 m, con la testa grande un terzo. Prima l'ossatura: x verso sinistra, z da terra; poi le forme."""
+    spread = 42                                             # a quanti gradi dal fianco si modellano le braccia
+    hips, spine, chest, neck, crown = 0.545, 0.655, 0.795, 1.080, 1.690
+    shoulder, upper, fore, hand = (0.148, 0.922), 0.164, 0.152, 0.130
+    palm = (0.072, 0.024)                                   # dal polso al centro del palmo: lungo la mano, e verso l'interno
+    hip, knee, ankle = (0.090, 0.530), (0.102, 0.300), (0.108, 0.095)
+    # la testa: centro e mezze misure di cranio, mandibola e guance
+    head_centre, head_blend = (0, 0.005, 1.390), 0.10
+    skull, jaw = ((0, 0.014, 1.428), (0.232, 0.226, 0.226)), ((0, -0.020, 1.268), (0.200, 0.188, 0.162))
+    cheek = ((0.100, -0.095, 1.280), 0.098)
+    face = (0.400, 1.312)                                   # quanto è largo il quadrato dell'espressione, e la quota del suo centro
+    nose, ear = (1.268, (0.0290, 0.0290, 0.0240), 0.006), (1.315, 0.018, (0.0220, 0.0430, 0.0560), 0.006)     # quota, misure, quanto sporge
+    rings = [30, 54, 72, 86, 99, 112, 125, 140, 160]        # i paralleli della testa, in gradi dal vertice
+    throat = ((0.012, 1.010, 0.085), (0.006, 1.150, 0.085))  # il collo: avanti-dietro, quota, raggio
+    hand_size = 1.28
+    # la maglia: fette del busto (quota, mezza larghezza, mezza profondità, indietro), poi le maniche
+    torso = [(0.500, 0.172, 0.148, 0.002), (0.555, 0.180, 0.155, 0.002), (0.612, 0.188, 0.162, 0.000), (0.655, 0.195, 0.180, -0.006), (0.740, 0.187, 0.182, -0.010),
+             (0.840, 0.164, 0.156, -0.002), (0.910, 0.138, 0.138, 0.004), (0.975, 0.118, 0.118, 0.010), (1.036, 0.108, 0.104, 0.012), (1.085, 0.095, 0.098, 0.012)]
+    torso_square, torso_round, shoulder_blend = 2.25, 1.15, 0.055
+    slope = (0.060, 0.995, 0.046)                           # la spalla: da dove parte, vicino al collo, e quanto è grossa lì
+    hem = (0.555, 0.612)                                    # il bordo in vita
+    torso_near = [0.555, 0.612, 0.668, 0.742, 'arm', 0.824, 0.888, 0.956, 1.036]
+    torso_far = [0.555, 0.612, 0.730, 'arm', 0.832, 0.956, 1.036]
+    cut = (0.166, 0.892)                                    # dove la manica si attacca: il piano e il suo centro
+    sleeve, cuff = (0.060, 0.062, 0.065), 0.0540
+    arm_near = [(0.078, 0.15), (0.102, 0.65), (0.126, 1.0), (0.160, 1.0), (0.195, 1.0), (0.262, 1.0)]
+    arm_far = [(0.090, 0.6), (0.160, 1.0), (0.262, 1.0)]
+    collar = ((1.034, 0.096), (1.068, 0.0960), (1.062, 0.0790))
+    hood_line = [(0, -0.150, 0.980), (0.072, -0.130, 1.006), (0.138, -0.058, 1.040), (0.156, 0.040, 1.060), (0.104, 0.142, 1.048), (0, 0.178, 1.020)]   # dal petto alla schiena
+    hood_size = [(0.019, 0.024), (0.038, 0.046), (0.052, 0.076)]     # spesso e alto: davanti, di lato, dietro
+    pocket = (0.622, 0.748, 0.120, 0.013)
+    # i pantaloni
+    seat = [(0.470, 0.164, 0.140, 0.004), (0.540, 0.166, 0.138, 0.004), (0.620, 0.158, 0.128, 0.003), (0.720, 0.145, 0.115, 0.002)]
+    seat_rows, crotch = [0.640, 0.565, 0.510], 0.472
+    leg, turnup = (0.092, 0.084, 0.084), (0.172, 0.112, 0.0940)
+    leg_near, leg_far = [0.440, 0.390, 0.345, 0.300, 0.255, 0.215, 0.177], [0.410, 0.300, 0.177]
+    # le scarpe: fette dal tallone alla punta (avanti-dietro, mezza larghezza, altezza)
+    shoe = [(0.088, 0.032, 0.084), (0.062, 0.054, 0.116), (0.012, 0.062, 0.126), (-0.042, 0.065, 0.118), (-0.098, 0.071, 0.102), (-0.148, 0.072, 0.088), (-0.190, 0.058, 0.070), (-0.214, 0.030, 0.052)]
+    sole, toes, sock = 0.040, 0.12, (0.085, 0.150, 0.0600)
+    # i capelli: spessore in cima, ai lati, al bordo; dove finiscono, in gradi (quanto si è lontani dal davanti, quanto si scende dal vertice)
+    hair = (0.036, 0.026, 0.014)
+    hairline = [(0, 47), (35, 51), (58, 66), (76, 97), (88, 99), (100, 92), (116, 106), (150, 119), (180, 121)]
+    # le ciocche del ciuffo: nascono sulla fronte e vanno indietro, un po' di lato. La strada (lato, discesa, distanza dalla pelle), larghezza e spessore
+    locks = [([(-35, 53, 0.006), (-31, 42, 0.044), (-14, 25, 0.060), (24, 12, 0.046), (100, 22, 0.016)], (0.026, 0.050, 0.058, 0.050, 0.014), (0.016, 0.034, 0.040, 0.031, 0.012)),
+             ([(-1, 48, 0.008), (3, 38, 0.060), (20, 26, 0.074), (54, 25, 0.056), (98, 42, 0.014)], (0.028, 0.054, 0.062, 0.052, 0.014), (0.016, 0.036, 0.042, 0.033, 0.012)),
+             ([(33, 53, 0.006), (37, 43, 0.046), (50, 36, 0.052), (72, 44, 0.034), (94, 66, 0.008)], (0.026, 0.048, 0.056, 0.046, 0.016), (0.016, 0.034, 0.038, 0.031, 0.014))]
+    # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
+    load, grasp = (-0.390, 0.690), (0.130, 0.020)
+    lunge, reach, rest, pull = 0.33, 0.30, 0.800, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
+    near, aside, away = (-0.28, -0.10), (-0.46, 0.35), 0.165      # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca), quando
+    gait = dict(stance=0.30, lift=0.120, toe=40, heel=0.070, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)
