@@ -65,5 +65,8 @@ export const DELIVERY_TIMES: readonly { readonly from: Cents; readonly time: Tim
   { from: 1_500_000, time: hours(8) }, { from: 250_000, time: hours(4) }, { from: 50_000, time: hours(2) }, { from: 0, time: hours(1) },
 ]
 
+/** Quanto si recupera vendendo un arredo, in millesimi del prezzo pagato. */
+export const RESALE = 300                                              // CO-70
+
 /** Quanto ci mette chi si sposta per fare posto a una posa: un terzo di secondo vero. Le regole lo contano già arrivato. */
 export const STEP_ASIDE: Time = minutes(1 / 3)                          // CO-124; formati.md, 4

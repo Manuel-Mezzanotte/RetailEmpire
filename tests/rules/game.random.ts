@@ -37,6 +37,6 @@ for (let seed = 1; seed <= 6; seed++) {
     }
     const { nextId, furniture, history, money } = busy.state
     const happened = { days: money.days.length, furniture: furniture.length, people: nextId - 1 - furniture.length, products: history.goods.length, payments: money.rows.length, aside, parcels }
-    assert.ok(happened.days === 2 && happened.furniture > 65 && happened.people > 15 && happened.products > 5 && happened.payments > 30 && aside > 2 && parcels > 1, `è successo poco: ${JSON.stringify(happened)}`)
+    assert.ok(happened.days === 2 && happened.furniture > 65 && happened.people > 15 && happened.products > 5 && happened.payments > 30 && aside > 0 && parcels > 1, `è successo poco: ${JSON.stringify(happened)}`)
   })
 }

@@ -1,0 +1,244 @@
+// Le pagine vere, confrontate con gli esempi di quelle finte: stessi campi e, nella stessa situazione, le stesse risposte.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { getFurniture, getProduct } from '../../src/catalog'
+import { advance, readPage, type State } from '../../src/rules'
+import { applyDev } from '../../src/rules/commands/dev'
+import { transportFor } from '../../src/rules/goods/transport'
+import { xpForNext } from '../../src/rules/growth/levels'
+import { addFurniture } from '../../src/rules/plan/furniture'
+import { getById } from '../../src/rules/state'
+import { lot, type CatalogId, type Id } from '../../src/shared/basics'
+import type { PageBase, PageRequest } from '../../src/shared/pages'
+import type { BuildPage, Quote } from '../../src/shared/pages/build'
+import type { FurniturePage, ShelfCard, ThingPage } from '../../src/shared/pages/furniture'
+import { PAGES as FAKE } from '../../src/stand-in/rules/pages'
+import { E, N, S, put, type Piece } from './placing'
+import { must, newShop, pass } from './shop'
+import { toDock, toShelf } from './stock'
+
+/** Una partita nuova con tanti soldi quanti ne servono. */
+function shopWithBalance(balance: number): State {
+  const state = newShop()
+  applyDev(state, { do: 'dev.money', more: balance - 150_000 })
+  return state
+}
+const read = <Page extends PageBase = PageBase>(state: State, page: string, of?: PageRequest['of']) => readPage(state, of === undefined ? { page } : { page, of }) as Page | null
+const quoteOf = (state: State, model: CatalogId): Quote => read<BuildPage>(state, 'build', model)!.quote!
+const owned = (state: State, [model, col, row, facing]: Piece): Id =>
+  addFurniture(state, { model, place: { ...lot(col, row), facing }, paid: getFurniture(model).price, state: 'ready' }).id
+const buy = (state: State, model: CatalogId, col: number, row: number): Id =>
+  must(state, { do: 'furniture.buy', model, place: { ...lot(col, row), facing: S }, cost: getFurniture(model).price })
+
+/** I campi di una pagina, con il loro genere. Dentro `can` conta quali pulsanti ci sono; dentro `says` solo che c'è una frase. */
+function fieldsOf(value: unknown, path = ''): string[] {
+  if (Array.isArray(value)) return value.length > 0 ? fieldsOf(value[0], `${path}[]`) : [`${path}[]`]
+  if (typeof value !== 'object' || value === null) return [`${path}: ${typeof value}`]
+  const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))
+  if (path.endsWith('says')) return [path]
+  return path.endsWith('can') ? entries.map(([button]) => `${path}.${button}`) : entries.flatMap(([key, inside]) => fieldsOf(inside, path ? `${path}.${key}` : key))
+}
+/** Senza l'istante e senza l'id, che dipendono dalla partita. */
+const still = <Page extends PageBase>(page: Page | null): unknown => ({ ...page, at: 0, id: 0 })
+const withoutCan = (shelves: readonly ShelfCard[]): unknown => shelves.map(({ can, ...shelf }) => ({ ...shelf, buttons: Object.keys(can).sort() }))
+
+test('ogni pagina vera ha gli stessi campi di quella finta', () => {
+  const state = shopWithBalance(1_000_000), ghost = buy(state, 'fridge-single-door', 8, 2)
+  const fridge = owned(state, ['fridge-double-door', 4, 2, S]), rack = owned(state, ['storage-rack-small', 15, 2, S])
+  toShelf(state, fridge, 1, 'butter', 1)
+  toShelf(state, rack, 1, 'rice', 1)
+  getById(state.furniture, rack, 'l’arredo').shelves[0].label = 'rice'
+  const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
+    ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
+    ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
+  ]
+  assert.deepEqual(real.map(([aspect]) => aspect).sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
+  for (const [aspect, page] of real) {
+    const fake = FAKE[aspect].full
+    // un preventivo con l'avviso ha un testo dove di solito c'è `null`
+    const fields = (one: unknown) => fieldsOf(one).map((field) => field.replace(/^quote\.short: .*/, 'quote.short'))
+    assert.deepEqual(fields(page), fields(fake), aspect)
+    assert.equal(page!.page, fake.page)
+    assert.equal(page!.at, state.now)
+  }
+})
+
+test('la barra: il primo minuto di una partita, e quella disegnata in SC-28 (SC-29)', () => {
+  const state = newShop()
+  assert.deepEqual(read(state, 'bar'), FAKE.bar.empty)
+  const later = shopWithBalance(3_648_000)
+  advance(later, ((33 * 24 + 11) * 60 + 24) * 1_000)
+  Object.assign(later.growth, { level: 12, xp: 1_450, points: 4 })
+  later.shop.state = 'open'
+  must(later, { do: 'time.pause', on: false })
+  assert.deepEqual(read(later, 'bar'), FAKE.bar.full)
+})
+
+test('la barra dice il minuto che si legge, non l’istante; e il giorno 57 è dell’anno 2 (SC-29, PA-52)', () => {
+  const state = newShop(), bar = () => read(state, 'bar') as typeof FAKE.bar.full
+  advance(state, state.now + 59_900)
+  assert.deepEqual([bar().minute, bar().at], [7 * 60_000 + 59_000, 7 * 60_000 + 59_900])
+  advance(state, 56 * 1_440_000)
+  assert.deepEqual([bar().day, bar().year, bar().minute], [57, 2, 56 * 1_440_000])
+  advance(state, 57 * 1_440_000 - 1)
+  assert.deepEqual([bar().day, bar().year], [57, 2])
+})
+
+test('quanti XP servono per il livello dopo: la tabella del capitolo 7 (SV-05)', () => {
+  assert.deepEqual([1, 2, 5, 10, 12, 25, 50, 100, 200, 300].map(xpForNext), [130, 300, 810, 1_660, 2_000, 2_130, 2_380, 2_880, 3_880, null])
+  // e la somma fino a lì è quella della tabella
+  const total = (level: number) => Array.from({ length: level - 1 }, (_, i) => xpForNext(i + 1)!).reduce((sum, xp) => sum + xp, 0)
+  assert.deepEqual([2, 5, 10, 12, 25, 50, 100, 200, 300].map(total), [130, 1_540, 7_290, 10_780, 37_560, 93_810, 225_060, 562_560, 1_000_060])
+})
+
+test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di catalogo, e per ognuno quanto manca (SC-73, SC-74)', () => {
+  const sale = (balance: number) => read<BuildPage>(shopWithBalance(balance), 'build')
+  assert.deepEqual(still(sale(90_000)), still(FAKE.build.full))
+  assert.deepEqual(still(sale(0)), still(FAKE.build.empty))
+})
+
+test('SO-15: il preventivo dice prezzo, saldo dopo uno e dopo due, consegna, montaggio e dove va', () => {
+  // lo stesso scaffale e lo stesso frigo degli esempi finti: 600 € e nessuna cassa, poi 900 €
+  assert.deepEqual(still(read(shopWithBalance(60_000), 'build', 'wall-shelf-small')), still(FAKE.quote.full))
+  assert.deepEqual(still(read(shopWithBalance(90_000), 'build', 'fridge-single-door')), still(FAKE.quote.empty))
+  const goes = ['checkout-compact', 'gondola-small', 'storage-rack-small', 'cold-storage-rack'].map((model) => quoteOf(newShop(), model).goes)
+  assert.deepEqual(goes, ['sales', 'sales', 'backGround', 'backGround'])
+  const { delivery, building } = quoteOf(newShop(), 'cold-storage-rack')
+  assert.deepEqual([delivery, building], [120_000, 30_000], 'da 900 €: due ore di consegna e mezz’ora di montaggio')
+})
+
+test('SO-15 e CO-E17: con 1.500 €, dopo una cassa restano 900 € e dopo due 300 €; poi per la seconda i soldi non bastano', () => {
+  const state = newShop(), till = () => quoteOf(state, 'checkout-compact')
+  assert.deepEqual([till().after, till().afterTwo, till().can.buy], [90_000, 30_000, null])
+  must(state, { do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(9, 9), facing: E }, cost: 60_000 })
+  assert.deepEqual([till().after, till().afterTwo], [30_000, null])
+  must(state, { do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(9, 7), facing: E }, cost: 60_000 })
+  assert.deepEqual([till().after, till().afterTwo, till().can.buy, till().short], [null, null, { code: 'money.short', missing: 30_000 }, null])
+})
+
+test('SO-13 e SO-E8: dopo il settimo scaffale restano 450 €, che non bastano per una cassa; fino al sesto sì', () => {
+  const state = newShop(), short: unknown[] = []
+  for (let col = 2; col <= 8; col++) {
+    const { after, short: lacking } = quoteOf(state, 'wall-shelf-small')
+    short.push([after, lacking])
+    buy(state, 'wall-shelf-small', col, 2)
+  }
+  assert.deepEqual(short, [[135_000, null], [120_000, null], [105_000, null], [90_000, null], [75_000, null], [60_000, null], [45_000, 'checkout']])
+})
+
+test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la merce: serve il collo meno caro con il trasporto', () => {
+  // fra i venti prodotti aperti il collo meno caro, più 2 € di trasporto: contato a mano sul catalogo
+  const crates = ['butter', 'couscous', 'cream', 'eggs', 'flour', 'fresh-milk', 'fresh-pasta', 'lactose-free-milk', 'mozzarella', 'olive-oil', 'penne', 'polenta', 'pudding', 'rice', 'ricotta', 'salt', 'spaghetti', 'sugar', 'vinegar', 'yogurt']
+    .map((id) => { const { crate, cost } = getProduct(id); return crate * cost + 200 })
+  const least = Math.min(...crates), shelf = getFurniture('wall-shelf-small').price
+  assert.equal(transportFor(1), 200)
+  assert.equal(transportFor(10), 650)
+  const short = (balance: number, prepare: (state: State) => void = () => {}) => {
+    const state = shopWithBalance(balance)
+    prepare(state)
+    return quoteOf(state, 'wall-shelf-small').short
+  }
+  for (const stage of ['ghost', 'parcel', 'ready'] as const) {
+    const till = (state: State) => { put(state, ['checkout-compact', 9, 9, E], stage) }
+    assert.deepEqual([short(shelf + least, till), short(shelf + least - 1, till)], [null, 'goods'], stage)
+  }
+  const stocked = (state: State) => { put(state, ['checkout-compact', 9, 9, E]); toDock(state, 0, 'rice', 1) }
+  assert.equal(short(shelf, stocked), null, 'della merce ce n’è: anche un pezzo solo, anche allo scarico')
+  assert.equal(short(shelf), 'checkout', 'senza cassa vale prima la sua riga')
+  // comprando la prima cassa, la cassa c'è
+  assert.equal(quoteOf(shopWithBalance(60_000), 'checkout-compact').short, 'goods')
+  assert.equal(quoteOf(shopWithBalance(60_000 + least), 'checkout-compact').short, null)
+})
+
+test('SO-13: l’avviso non vieta: si compra lo stesso', () => {
+  const state = shopWithBalance(60_000)
+  assert.equal(quoteOf(state, 'wall-shelf-small').short, 'checkout')
+  buy(state, 'wall-shelf-small', 2, 2)
+  assert.equal(state.money.balance, 45_000)
+})
+
+test('di ciò che non si può comprare non c’è un preventivo', () => {
+  for (const of of ['parking-space', 'sidewalk', 'gondola-large', 'rice', 'nessuno', 7]) assert.equal(read(newShop(), 'build', of), null, String(of))
+})
+
+test('la scheda di una sagoma e del suo pacco: «Arriva tra 02.00», poi i minuti di montaggio (CO-57, SC-59)', () => {
+  const state = newShop()
+  put(state, ['wall-shelf-small', 2, 2, S])
+  const shelf = buy(state, 'wall-shelf-small', 3, 2), card = () => read<ThingPage>(state, 'furniture', shelf)
+  assert.deepEqual(still(card()), still(FAKE.parcel.empty), 'appena pagata, come l’esempio finto')
+  advance(state, state.now + 100)
+  assert.deepEqual(card()!.says, { code: 'parcel.onTheWay', left: 3_600_000 / 60 }, 'un minuto cominciato conta intero')
+  pass(state, 59.8)
+  assert.deepEqual(card()!.says, { code: 'parcel.onTheWay', left: 1_000 })
+  pass(state, 0.1)
+  assert.deepEqual([card()!.page, card()!.says, card()!.can.sell], ['parcel', { code: 'parcel.toBuild', left: 15_000 }, null])
+})
+
+test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pezzo (SC-56, SQ-156)', () => {
+  const state = newShop(), fridge = owned(state, ['fridge-double-door', 4, 2, S]), piece = getById(state.furniture, fridge, 'l’arredo')
+  const goods: readonly (readonly [CatalogId, number])[] = [
+    ['fresh-milk', 8], ['fresh-milk', 8], ['fresh-milk', 8], ['fresh-milk', 3], ['fresh-milk', 0], ['yogurt', 14], ['yogurt', 20], ['butter', 0], ['mozzarella', 6], ['cream', 20],
+  ]
+  goods.forEach(([product, units], index) => {
+    if (units > 0) toShelf(state, fridge, index + 1, product, units)
+    piece.shelves[index].label = product
+  })
+  // senza un deposito al freddo tutta questa merce non troverebbe posto, e «Vendi» sarebbe spento
+  assert.deepEqual(read<ThingPage>(state, 'furniture', fridge)!.can.sell, { code: 'sell.noRoom', units: 4 })
+  owned(state, ['cold-storage-rack', 15, 2, S])
+  const page = read<FurniturePage>(state, 'furniture', fridge)!, { shelves, ...rest } = FAKE.furniture.full
+  assert.deepEqual(withoutCan(page.shelves), withoutCan(shelves))
+  // chi ci sta portando la merce si saprà nel giro 2
+  assert.deepEqual(still({ ...page, shelves: [] }), still({ ...rest, coming: false, shelves: [] }))
+  // il burro allo scarico non conta; un pezzo da un'altra parte in sala sì
+  toDock(state, 5, 'butter', 3)
+  assert.deepEqual(read<FurniturePage>(state, 'furniture', fridge)!.says, { code: 'product.missing', product: 'butter' })
+  toShelf(state, owned(state, ['fridge-single-door', 8, 2, S]), 1, 'butter', 1)
+  assert.deepEqual(read<FurniturePage>(state, 'furniture', fridge)!.says, { code: 'nothing.missing' })
+})
+
+test('la scheda di un frigo appena montato dice che è tutto libero; un ripiano può tenere ancora il prodotto di prima (ME-50)', () => {
+  const state = newShop(), fridge = owned(state, ['fridge-double-door', 4, 2, S]), card = () => read<FurniturePage>(state, 'furniture', fridge)!
+  assert.deepEqual([card().says, withoutCan(card().shelves)], [FAKE.furniture.empty.says, withoutCan(FAKE.furniture.empty.shelves)])
+  toShelf(state, fridge, 1, 'butter', 5)
+  assert.deepEqual(card().says, { code: 'nothing.missing' }, 'gli altri ripiani sono liberi, ma uno un prodotto ce l’ha')
+  const [shelf] = getById(state.furniture, fridge, 'l’arredo').shelves
+  shelf.label = 'yogurt'
+  assert.deepEqual([card().shelves[0].product, card().shelves[0].label, card().shelves[0].holds, card().says], ['butter', 'yogurt', 25, { code: 'product.missing', product: 'yogurt' }])
+  shelf.label = null
+  assert.deepEqual([card().shelves[0].product, card().shelves[0].label, card().says.code], ['butter', null, 'shelves.free'])
+})
+
+test('la scheda di un arredo da deposito: i moduli, assegnati o liberi, e se c’è ancora posto (SC-59, ME-39)', () => {
+  const state = newShop(), rack = owned(state, ['storage-rack-small', 15, 2, S]), piece = getById(state.furniture, rack, 'l’arredo')
+  const card = () => read<FurniturePage>(state, 'furniture', rack)!
+  assert.deepEqual([card().says, withoutCan(card().shelves)], [FAKE.modules.empty.says, withoutCan(FAKE.modules.empty.shelves)])
+  toShelf(state, rack, 1, 'spaghetti', 100)
+  toShelf(state, rack, 2, 'rice', 40)
+  piece.shelves[0].label = 'spaghetti'
+  assert.deepEqual([card().says, withoutCan(card().shelves)], [FAKE.modules.full.says, withoutCan(FAKE.modules.full.shelves)])
+  toShelf(state, rack, 2, 'rice', 60)
+  assert.deepEqual(card().says, { code: 'modules.full' })
+  // un modulo assegnato e vuoto non è un prodotto che manca in sala
+  must(state, { do: 'furniture.sell', furniture: owned(state, ['wall-shelf-small', 5, 5, N]), value: 4_500 })
+  const other = owned(state, ['storage-rack-small', 17, 2, S])
+  getById(state.furniture, other, 'l’arredo').shelves[0].label = 'butter'
+  assert.deepEqual(read<FurniturePage>(state, 'furniture', other)!.shelves[0].missing, false)
+})
+
+test('«Vendi» e «Sposta» dicono lo stesso motivo del comando; ciò che c’è sul piazzale non li ha (SC-10, SC-54)', () => {
+  const state = newShop(), till = owned(state, ['checkout-compact', 9, 9, E])
+  state.shop.state = 'open'
+  const { can, says } = read<ThingPage>(state, 'furniture', till)!
+  assert.deepEqual([can, says], [{ move: null, sell: { code: 'sell.lastCheckout' } }, { code: 'nothing.missing' }])
+  const parking = state.furniture.find(({ model }) => model === 'parking-space')!
+  assert.deepEqual(read<ThingPage>(state, 'furniture', parking.id)!.can, { move: { code: 'impossible' }, sell: { code: 'impossible' } })
+})
+
+test('una scheda di una cosa che non c’è più risponde `null`; una pagina che non esiste si ferma', () => {
+  const state = newShop(), shelf = owned(state, ['wall-shelf-small', 5, 5, S])
+  must(state, { do: 'furniture.sell', furniture: shelf, value: 4_500 })
+  assert.equal(read(state, 'furniture', shelf), null)
+  assert.equal(read(state, 'furniture'), null)
+  assert.throws(() => read(state, 'nessuna'), /«nessuna» non c'è/)
+})
