@@ -12,6 +12,7 @@
     "dev": "node --import tsx scripts/app/serve.ts dev",
     "build": "npm run --silent catalog:refresh && NEXT_TELEMETRY_DISABLED=1 next build && node --import tsx scripts/app/after-build.ts",
     "start": "node --import tsx scripts/app/serve.ts start",
+    "showcase": "node --import tsx scripts/app/showcase.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.rules.json",
     "build:check": "DATABASE_URL=postgresql://build:build@127.0.0.1:1/build npm run build",

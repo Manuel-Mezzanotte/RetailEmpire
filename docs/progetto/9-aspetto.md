@@ -287,7 +287,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-58 · Il volo.** Quando si apre un avviso, la telecamera va sul posto in meno di un secondo e, se serve, cambia piano. `fase 1 · guida 7`
 
-**AS-59 · 💡 Comanda il giocatore.** La telecamera non si muove mai se lui non fa niente; dalla fase 3 fa eccezione il ladro che si sta inseguendo (SC-230). Un suo comando la ferma subito. La vista si salva con la partita: riaprendola si ritrova lo stesso punto. `fase 1 · guida 5`
+**AS-59 · 💡 Comanda il giocatore.** La telecamera non si muove mai se lui non fa niente; dalla fase 3 fa eccezione il ladro che si sta inseguendo (SC-230). Un suo comando la ferma subito. Aprire o chiudere una scheda non la sposta, nemmeno di un punto: ciò che si è cliccato resta sotto il puntatore. Solo se la scheda coprirebbe la cosa appena scelta, la vista scivola di lato, in meno di un secondo e quanto basta a vederla. La vista si salva con la partita: riaprendola si ritrova lo stesso punto. `fase 1 · guida 5`
 
 ---
 

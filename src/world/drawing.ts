@@ -4,7 +4,6 @@ import { getFurniture } from '../catalog'
 import type { Change } from '../shared/frame'
 import type { CatalogId, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
-import { sayCard } from '../text'
 import { BUILDING_COLORS, Building } from './building'
 import { Camera } from './camera'
 import { Cast } from './cast'
@@ -22,13 +21,13 @@ import { Wardrobe } from './materials'
 import type { ModelSource } from './model'
 import { Library } from './models'
 import { Palette } from './palette'
-import type { EdgeSeen } from './picking'
+import type { EdgeSeen, Standing } from './picking'
 import { wallUnder } from './picking'
 import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
-import { Signs } from './signs'
+import { Signs, countdowns } from './signs'
 import type { Painter, Scene, Settings } from './stage'
 import { MARK } from './stage'
 import { Stock } from './stock'
@@ -215,11 +214,9 @@ export class Drawing implements Painter {
     marks.done()
   }
 
-  /** Le scritte sopra gli arredi: quanto manca a quelli in viaggio (CO-57). Se due si coprono, si legge quella di chi arriva prima. */
+  /** Le scritte sopra gli arredi. Se due si coprono, si legge quella di chi arriva prima. */
   private sign({ play, settings: { language } }: Scene, { signs, furniture }: Things): void {
-    const now = play.clock.time * 1000
-    const coming = [...furniture.travelling].flatMap(({ look: { arrives, id, model, place }, at }) => (arrives === undefined || place.floor !== this.floor ? [] : [{ arrives, id, at, height: getFurniture(model).height / 1000 }]))
-    signs.show(coming.sort((a, b) => a.arrives - b.arrives || a.id - b.id).map(({ arrives, at, height }) => ({ ...this.camera.toScreen(at.x, height, at.z), text: sayCard({ code: 'parcel.onTheWay', left: Math.max(1, arrives - now) }, language) })))
+    signs.show(countdowns(furniture.travelling, this.floor, play.clock.time * 1000, language, (x, y, z) => this.camera.toScreen(x, y, z)))
   }
 
   /** Quanto è costato l'ultimo fotogramma, per le prove di carico. */
@@ -239,8 +236,8 @@ export class Drawing implements Painter {
   edgeAt(x: number, y: number): EdgeSeen | null {
     const ground = this.camera.ground(x, y), { things, camera: { view: { floor } } } = this
     if (!ground || !things) return null
-    const highAt = (edge: Edge): number => { const side = things.furniture.wallAt(edge); return side === null ? 0 : things.building.highAt(side) }
-    return wallUnder(this.camera.eye(), ground, floor, highAt) ?? edgeNear(ground.x, ground.z, floor)
+    const wallAt = (edge: Edge): Standing | null => { const wall = things.furniture.wallAt(edge); return wall && { into: wall.into, high: things.building.highAt(wall.side) } }
+    return wallUnder(this.camera.eye(), ground, floor, wallAt) ?? edgeNear(ground.x, ground.z, floor)
   }
 
   async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
