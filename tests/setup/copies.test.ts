@@ -10,17 +10,18 @@ const EXAMPLE = readFileSync(path.join(ROOT, '.env.example'), 'utf8')
 const value = (env: string, name: string) => new RegExp(`^${name}=(.*)$`, 'm').exec(env)?.[1]
 
 test('TECNICA 17: le porte sono quelle della tabella, e nessuna si ripete', () => {
-  const rows = [...readFileSync(path.join(ROOT, 'docs/TECNICA.md'), 'utf8').matchAll(/^\| (Cartella principale|`(\w+)`[^|]*) \| (30\d\d) \| (30\d\d) \| (55\d{3}) \|$/gm)]
+  const rows = [...readFileSync(path.join(ROOT, 'docs/TECNICA.md'), 'utf8').matchAll(/^\| (Cartella principale|`([\w-]+)`[^|]*) \| (3\d{3}) \| (3\d{3}) \| (55\d{3}) \|$/gm)]
   const written = Object.fromEntries(rows.map((row) => [row[2] ?? 'main', { dev: Number(row[3]), start: Number(row[4]), database: Number(row[5]) }]))
   assert.deepEqual(COPIES, written)
   const ports = Object.values(COPIES).flatMap(({ dev, start, database }) => [dev, start, database])
-  assert.equal(ports.length, 24)
-  assert.equal(new Set(ports).size, 24)
+  assert.equal(ports.length, 30)
+  assert.equal(new Set(ports).size, 30)
 })
 
 test('TECNICA 17: la copia si riconosce dalla cartella, e una senza porte si ferma', () => {
   assert.equal(copyName('/Users/x/RetailEmpire/.worktrees/rules'), 'rules')
   assert.equal(copyName('/Users/x/RetailEmpire'), 'main')
+  assert.equal(copyName('/Users/x/RetailEmpire/.worktrees/test-a'), 'test-a')
   assert.equal(copyName('/tmp/rules'), 'main')
   assert.equal(copySettings('rules').DATABASE_URL, 'postgresql://retail_empire:retail_empire@127.0.0.1:55440/retail_empire')
   assert.throws(() => copySettings('altra'), /«altra» non ha le sue porte/)

@@ -470,7 +470,7 @@ Servono a lavorare senza aspettare gli altri. Le scrive chi fa le basi, in `src/
 
 **Le regole finte crescono con i giri.** L'apertura di ogni giro insegna loro le pagine e le azioni nuove di quel giro. *Perché:* altrimenti chi le usa aspetterebbe quelle vere fino all'unione.
 
-**Come si tolgono.** Si scelgono solo dalle pagine di sviluppo, con un'opzione. Il gioco vero non le conosce: il controllo dei confini lo vieta, e la costruzione per il sito si ferma se nei file finali trova la parola `STAND_IN`. Quella delle regole perde un pezzo a ogni unione, quando arriva quello vero. **Restano per sempre** i suoi esempi delle pagine, che servono all'apertura di ogni giro, anche nelle fasi dopo; e, per le prove, le scatole (solo in sviluppo), la mappa piatta, la riga di comando e il server finto.
+**Come si tolgono.** Si scelgono solo dalle pagine di sviluppo, con un'opzione. Il gioco vero non le conosce: il controllo dei confini lo vieta, e la costruzione per il sito si ferma se nei file finali trova la parola `STAND_IN`, che ogni controfigura porta in un suo testo, o il nome di un loro file fra quelli che Next.js scrive accanto al sito. *Perché due controlli:* ✅ la parola vede anche i processi separati, il nome vede anche un pezzo di controfigura che la parola non ce l'ha. Quella delle regole perde un pezzo a ogni unione, quando arriva quello vero. **Restano per sempre** i suoi esempi delle pagine, che servono all'apertura di ogni giro, anche nelle fasi dopo; e, per le prove, le scatole (solo in sviluppo), la mappa piatta, la riga di comando e il server finto.
 
 ---
 
@@ -825,11 +825,14 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `merge` | 3060 | 3061 | 55444 |
 | `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
 | `core`, solo nelle basi della fase 1 | 3080 | 3081 | 55446 |
+| `test-a`, per chi prova | 3090 | 3091 | 55447 |
+| `test-b`, per chi prova | 3100 | 3101 | 55448 |
 
-✅ Il 24 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
+✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
 
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
-- **Le copie nascono tutte prima delle basi**, tranne `account`, che nasce con il giro 1. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **Le copie nascono tutte prima delle basi**, tranne tre che nascono quando le basi finiscono: `account`, `test-a` e `test-b`. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **`test-a` e `test-b` sono di chi prova**, sui rami `first-store-test-a` e `first-store-test-b`. *Perché:* chi prova non è chi ha scritto, e rompe il codice apposta. Con una copia sua lo fa senza disturbare chi costruisce, e in due provano nello stesso momento.
 - **`account` vive un giro solo.** Quando il suo ramo è unito, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
 - **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅
