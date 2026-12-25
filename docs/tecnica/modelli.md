@@ -74,9 +74,19 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | 2 | Porta automatica, muretto, parete di vetro interna; insegna media e insegna grande | I quattro terreni |
 | 4 | Colonna, scala fissa, scala mobile semplice e doppia, ascensore, ringhiera dell'atrio, tetto a falde, con lucernari e di vetro, pannelli di facciata | I piani, che sono altre lastre; i rivestimenti, che sono disegni ripetuti sulla superficie |
 
-**Com'è fatto un pezzo di muro.** 💡 È spesso 16 cm, arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. Due vetrate vicine devono sembrarne una lunga: il montante fra loro sta per metà nell'una e per metà nell'altra. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
+**Com'è fatto un pezzo di muro.** 💡 È spesso 16 cm, arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.
 
-**Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca di 8 cm. ✅ La chiude un pilastrino, `wall-corner`, che sta nello stesso file e non si compra; ogni sua faccia prende la tinta del muro che prosegue. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
+- **Una linea sola.** Ingresso e finestre finiscono in alto a 2,40 m, e lì le vetrate hanno una traversa. La porta interna finisce a 2,10. Fra le aperture e il soffitto c'è il posto dell'insegna.
+- **I telai** sono bianchi, larghi 6 cm, e sporgono dal muro di 2 cm da tutte e due le parti.
+- **Due vetrate vicine devono sembrarne una lunga:** ognuna ha mezzo montante per lato, 4 cm, e l'altra metà sta in quella accanto.
+- **Sul vetro che scende sotto i 60 cm** passa un filo del colore della fascia, alla quota del suo bordo. *Perché:* la fascia non si interrompe, e da lontano si capisce che lì c'è un vetro.
+- **L'ombra cotta delle pareti è uguale in tutti i pezzi**, alla stessa quota: altrimenti fra uno e l'altro si vede la giuntura. ✅
+
+**Le ante sono pezzi a parte.** 💡 `door` e `interior-door` sono solo il telaio, con il muro sopra: l'apertura è libera, e da lì si passa sempre. Le ante sono `door-leaf`, di vetro con il maniglione nel secondo colore, e `interior-door-leaf`, bianca con l'oblò e la lamiera in basso. Sono uguali davanti e dietro, quindi la stessa fa da sinistra e da destra. Il gioco le mette sui cardini scritti nella porta (3.2) e le gira.
+
+**Il muro abbassato si disegna apposta**, perché è così che si guarda quasi sempre (AS-54). Il gioco taglia a 0,9 m, e il quarto numero di ogni vertice (3.4) dice che cosa farne. Dentro i pezzi pieni ci sono facce nascoste, che si vedono solo al taglio: scure sul muro e sui montanti, azzurre dove c'è un vetro. ✅ Sopra 0,9 m niente spigoli tondi: solo facce verticali, o smussi piani a 45 gradi. ✅
+
+**Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca di 8 cm. ✅ La chiude un pilastrino, `wall-corner`, che sta nello stesso file e non si compra; ogni sua faccia prende la tinta del muro che prosegue: le zone `out_…` stanno sulle due facce davanti e dietro, le `in_…` sui due fianchi. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
@@ -168,7 +178,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M4 | Ad ante chiuse tutto sta dentro le sue caselle, con 1 mm di tolleranza. Ciò che è appeso al muro sporge al massimo 25 cm. 💡 | Misure esterne contro `largo` × `profondo` |
 | M5 | Una sola radice, con il nome del codice. Dentro solo i nomi della tabella 3.2, senza punti, due punti, barre o parentesi quadre. | Elenco dei nomi |
 | M6 | Due soli materiali: `opaque` e `glass`. Niente immagini, luci o telecamere. I movimenti stanno solo in `people.glb`. | Contenuto del file |
-| M7 | Al massimo 16 zone di colore, tutte usate, uguali da vicino e da lontano. | Zona di ogni vertice |
+| M7 | Al massimo 16 zone di colore, tutte usate, uguali da vicino e da lontano. Il colore di partenza è `main`, `second` o uno fisso; nei muri è un nome (sezione 4). | Zona di ogni vertice |
 | M8 | Le zone verniciabili sono esattamente le `parti_colorabili` del catalogo. | Nomi, tramite `paint-names.json` |
 | M9 | Il metallo di una zona non supera 0,35. | Dati della zona |
 | M10 | Le ombre cotte ci sono. Una zona di colore chiaro ha un'ombra media di almeno 0,30 (1 = in piena luce). | Media dei vertici, pesata con l'area |
@@ -182,7 +192,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M18 | L'etichetta è dritta e mai a specchio, nemmeno dietro. | Coordinate dell'etichetta |
 | M19 | La presa funziona da ogni ripiano: la mano arriva a meno di 1 cm dal pezzo davanti, e né il corpo né un pezzo tenuto nell'altra mano entrano per più di 1 cm nell'anta o nelle assi. Alla cassa arriva a meno di 5 cm dal lettore delle carte. | Il gesto intero, con una persona media e una molto robusta, e un pezzo lungo 30 cm nella mano che non prende |
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
-| M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro |
+| M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -195,6 +205,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M14:* sono gli stessi posti che usano le regole per mandare i clienti davanti a un arredo. Se il modello ne avesse altri, la mano finirebbe nel vuoto.
 
 *Perché M21:* contro una vetrata, o contro la facciata abbassata, di un arredo si vede il dietro (CO-127). Ai frigoriferi di prova mancava la schiena, e da fuori si guardava dentro. ✅ Il controllo li trova da solo, e due triangoli bastano a chiuderli. ✅
+
+*Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
 **Il bagno (192, fase 4) è l'unico arredo in cui si entra** (CL-158), e il negozio si guarda dall'alto. Per questo ha un soffitto suo e una porta che si chiude: chi è dentro non si vede (AS-101). 💡
 
@@ -249,6 +261,8 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 `people.glb`, `building.glb` e `sign.glb` contengono tanti pezzi insieme, quindi hanno nomi loro: `top_tee_near` per un capo, `wall-with-window_near` per un pezzo di muro (il suo `id` senza `structure-`), `char_0041` per la lettera A (il suo numero Unicode), `symbol_apple` per un simbolo, `panel_medium` per il pannello dell'insegna media. 💡
 
+**Una porta dice dove vanno le sue ante.** 💡 Sulle sue due forme, oltre al nome, ci sono `leaf`, il pezzo dell'anta, e `hinges`, un elenco: `x` è la distanza del cardine dal centro, `closed` di quanti gradi è girata l'anta da chiusa, `open` quanti ne gira per aprirsi verso l'interno. L'anta ha l'origine sul cardine e da ferma va verso +X. La porta interna si apre dalle due parti: verso l'altra basta cambiare il segno di `open`.
+
 **Ripiano e asse non sono la stessa cosa.** Un ripiano è il posto di un prodotto, come nel catalogo. Può essere fatto di più assi: lo scaffale 001 ha un solo ripiano e, nella prova, tre assi.
 
 **L'ordine dei ripiani** è quello della guida (pag. 24): dall'alto in basso, poi la colonna accanto verso destra, guardando il fronte. Nel frigo 017 i ripiani 1-5 stanno dietro l'anta sinistra, 6-10 dietro la destra. Se stanno su due lati, come in una gondola, la prima metà è sul fronte; l'altra è dietro, e si conta allo stesso modo guardando quel lato (CA-11, PA-124). Si contano da 1 dappertutto, anche nei messaggi ([formati.md](formati.md), 2).
@@ -289,7 +303,7 @@ Dove la `luce` non c'è valgono le prime due strade. Tavoli e cassette hanno un 
 | Camion 💡 | 3.500 | 500 | 20 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
 | Un metro di muro, finestre comprese; una casella di tetto 💡 | 200 | 60 | – |
-| Una porta intera 💡 | 600 | 120 | – |
+| Una porta intera: il telaio 200 e 60, ogni anta 200 e 30 💡 | 600 | 120 | – |
 | Scala fissa 💡 | 1.500 | 200 | – |
 | Scala mobile, ascensore 💡 | 4.500 | 600 | – |
 | `building.glb` intero 💡 | – | – | 200 kB |
@@ -303,7 +317,10 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 1. la **zona di colore** (0-15);
 2. la **parte mobile** a cui appartiene (0 = ferma, 1-4 = il suo perno);
 3. l'**ombra cotta** (0 = chiuso, 1 = aperto);
-4. uno di riserva. Nei capelli dice quanto si schiacciano sotto un cappello. In un pezzo di muro dice se lì sopra c'è un vetro: quando il muro è abbassato, il bordo del taglio è chiaro ([negozio-3d.md](negozio-3d.md), 5.1).
+4. uno di riserva. Nei capelli dice quanto si schiacciano sotto un cappello. In un pezzo di muro dice che cosa succede quando il muro si abbassa ([negozio-3d.md](negozio-3d.md), 5.1):
+   - **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
+   - **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
+   - **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
 
 Le coordinate per l'etichetta ci sono solo dove c'è un'etichetta.
 
@@ -319,7 +336,7 @@ Il modello non contiene colori definitivi, ma **zone** con un nome. Ogni zona ha
 - **Una riga bianca** separa i due colori aziendali dove si toccano (AS-20). Nel modello è una zona fissa, larga almeno 2,5 cm. 💡
 - **Pochi colori:** un arredo ne ha al massimo tre, più un neutro (AS-06).
 - **Le tre finiture** (fase 4) sono solo per scaffali e gondole (CO-110): legno chiaro, acciaio e blu, verde e crema. I colori sono in AS-25 e stanno in `src/shared/finishes.json`, uno per ogni nome di zona. Gli altri arredi si colorano parte per parte.
-- **Muri:** interno, esterno, fascia in basso, filo in alto, battiscopa e cornice sono zone separate, una serie per ogni faccia (guida 26). Nella fase 1 si dipingono pareti e pavimenti (decisione 47); fasce, cornici e arredi dalla 4.
+- **Muri:** interno, esterno, fascia in basso, filo in alto, battiscopa e cornice sono zone separate, una serie per ogni faccia (guida 26): `out_…` quella davanti, `in_…` quella dietro. Il loro colore di partenza è un nome, non un valore, perché la tinta dipende dalla stanza e la sa solo il gioco: `outside` e `wall` la parete fuori e dentro, `band` la fascia, `trim` il filo, `frame` cornici e battiscopa. Nella fase 1 si dipingono pareti e pavimenti (decisione 47); fasce, cornici e arredi dalla 4.
 
 ---
 
@@ -740,6 +757,8 @@ Prima di fare una serie si provano insieme una bottiglia, una scatola e un vaset
 | La camminata sembra una marcetta | A 2,5 metri al secondo, un ciclo da un metro fa cinque passi al secondo | Un metro e mezzo per ciclo |
 | La punta della scarpa entra di 4 cm nel pavimento | La caviglia si alzava meno di quanto girava il piede, e il controllo guardava la caviglia | La scarpa gira sulla punta o sul tallone; si misura la suola |
 | Sul bordo di un muro abbassato ci sono strisce colorate | Uno spigolo tondo sopra il taglio: schiacciato, ha facce che non guardano né in su né di lato | Sopra 0,9 m solo facce verticali, o smussi piani a 45 gradi (sezione 2) |
+| Da lontano, una punta scende dall'ascella fino al fianco | Il raggio che cerca l'ascella restava dentro il busto, largo quasi come le spalle, e usciva solo dall'orlo | Si piega in fuori finché esce sotto il braccio; se ne accorge M16 |
+| Fra due pezzi di muro si vede la giuntura | Il davanzale faceva ombra sugli spigoli del suo pezzo, e il muro accanto non lo sapeva | L'ombra delle pareti è quella del muro pieno, per tutti (sezione 2) |
 | Il gesto ripetuto fa un salto | Si ripeteva la parte fra 0,30 e 0,72, con la persona in due punti lontani 28 cm | Fra 0,24 e 0,78; il controllo confronta le due pose |
 | La mano si ferma a mezz'aria | Il movimento dichiarava 0,35 m, ma il braccio non ci arrivava e si fermava a 0,58 | Regola M19: conta dove arriva il palmo, non il numero scritto |
 | Il gesto sembra uno scatto | La durata era stata scelta senza guardare le regole: pagare durava 1,6 secondi, la regola ne dà uno | Prima la regola, poi il gesto (8.6) |

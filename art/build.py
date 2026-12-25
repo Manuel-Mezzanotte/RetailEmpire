@@ -133,10 +133,13 @@ def fixture(build, item):
 
 def building():
     """L'edificio: tanti pezzi in un file solo, come `wall_near`, con un elenco di zone per tutti."""
-    made = importlib.import_module('building').building()
-    root = empty('building', None)
+    walls = importlib.import_module('building')
+    made, root = walls.building(), empty('building', None)
     for m in made:
-        m.to_blender(m.name).parent = root
+        ob = m.to_blender(m.name)
+        ob.parent = root
+        for key, value in walls.LEAVES.get(m.name.rpartition('_')[0], {}).items():
+            ob[key] = value
     root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
     for m in made:
         print(f'·   {m.name}: {m.triangles()} triangoli')

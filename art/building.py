@@ -20,6 +20,9 @@ FRAME, DEEP = 0.06, 0.10                                        # il telaio: qua
 SLIM, POST = 0.06, 0.04                                         # le vetrate: mezzo spessore, e mezzo montante (l'altra metà sta nella vetrata vicina)
 # il quarto numero: un taglio scuro, un taglio azzurro, e ciò che c'è solo quando il muro è alto
 WALL_CUT, GLASS_CUT, HIGH_ONLY = 0.0, 1.0, 0.4
+# le ante di una porta: a che distanza dal centro sta il cardine, di quanti gradi è girata da chiusa, e quanti ne gira per aprirsi verso l'interno
+LEAVES = {'door': {'leaf': 'door-leaf', 'hinges': [{'x': -0.925, 'closed': 0, 'open': 95}, {'x': 0.925, 'closed': 180, 'open': -95}]},
+          'interior-door': {'leaf': 'interior-door-leaf', 'hinges': [{'x': -0.4275, 'closed': 0, 'open': 95}]}}
 
 
 def zones(m):
@@ -313,22 +316,39 @@ def door_leaf(m, w):
 def interior_door_leaf(m, w):
     """Un'anta della porta fra sala e retro: bianca, con l'oblò e la lamiera in basso. Si apre dalle due parti, e gira come quella dell'ingresso."""
     thick, low, high = 0.022, 0.015, LOW_HEAD - 0.012
-    outline = [(0, low), (w, low), (w, high), (0, high)]
+    part = lambda z0, z1, **more: m.prism([(0, z0), (w, z0), (w, z1), (0, z1)], 'y', -thick, thick, 'frame', smooth=30, **more)
     if m.lod:
-        m.prism(outline, 'y', -thick, thick, 'frame', ch=0, smooth=20)
-    else:
-        eye, r, seg = (w / 2, 1.50), 0.135, 14
+        part(low, high, ch=0)
+    else:                                                       # in due pezzi: quello con l'oblò sta tutto sopra il taglio dei muri
+        eye, r, seg = (w / 2, 1.52), 0.135, 14
         ring = [(eye[0] + r * math.cos(2 * math.pi * (k + 0.5) / seg), eye[1] + r * math.sin(2 * math.pi * (k + 0.5) / seg)) for k in range(seg)]
-        m.prism(outline, 'y', -thick, thick, 'frame', ch=0.006, smooth=30, holes=[ring])
+        part(low, 1.1, ch=0.006)
+        part(1.1, high, ch=0.006, holes=[ring])
         pane(m, eye[0] - r, eye[0] + r, eye[1] - r, eye[1] + r)
     for s in (-1, 1):
         flat(m, [(x, s * (thick + 0.002), z) for x, z in ((0.03, 0.04), (w - 0.03, 0.04), (w - 0.03, 0.34), (0.03, 0.34))], (0, s, 0), 'plate')
     cut(m, 0, w, -thick, thick, high - 0.03, WALL_CUT)
 
 
+def even(m, wall_):
+    """Le pareti di ogni pezzo hanno l'ombra del muro pieno alla stessa quota: due pezzi vicini non mostrano la giuntura."""
+    tone = {}
+    for name, v, light in zip(wall_.zone, wall_.v, wall_.shade):
+        tone.setdefault(wall_.zones[name], {}).setdefault(round(v[2], 4), []).append(light)
+    for i, z in enumerate(m.zone):
+        known = tone.get(m.zones[z], {}) if m.zones[z][:3] in ('in_', 'out') else {}
+        if not known or i in m.cuts or m.n[i][2] > 0.9:
+            continue
+        marks = sorted(known)
+        q = min(max(m.v[i][2], marks[0]), marks[-1])
+        k = next((k for k in range(1, len(marks)) if q <= marks[k]), 0)
+        light = [sum(known[p]) / len(known[p]) for p in marks]
+        m.shade[i] = light[0] if not k else light[k - 1] + (light[k] - light[k - 1]) * (q - marks[k - 1]) / (marks[k] - marks[k - 1])
+
+
 def building():
     """Tutti i pezzi, ognuno da vicino e da lontano, con un solo elenco di zone."""
-    made = []
+    made, plain = [], {}
     for name, wide in PIECES.items():
         for lod, tag in enumerate(('near', 'far')):
             m = Model(f'{name}_{tag}', lod)
@@ -338,6 +358,7 @@ def building():
             m.bake_shade()
             for i in m.cuts:                                    # stanno dentro un pezzo pieno: l'ombra le farebbe nere
                 m.shade[i] = 1.0
+            even(m, plain.setdefault(lod, m))
             made.append(m)
     prune_zones(*made)
     return made

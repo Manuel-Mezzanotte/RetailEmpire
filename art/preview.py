@@ -280,7 +280,7 @@ def wall(piece, brand):
             continue
         paint(o, zones, colors, brand)
         me, albedo, mark = o.data, values(o.data.attributes['albedo'], 4), values(o.data.attributes['_DATA'], 4)[:, 3]
-        up = {i for p in me.polygons if p.normal.z > 0.5 for i in p.vertices}
+        up = {loop.vertex_index for loop, n in zip(me.loops, me.corner_normals) if n.vector.z > 0.5}
         for v in me.vertices:
             if high < 2 and 0.25 < mark[v.index] < 0.55:            # sopra un'apertura: c'è solo quando il muro è alto
                 v.co = (0, 0, 0)
