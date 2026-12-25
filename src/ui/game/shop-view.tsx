@@ -1,0 +1,135 @@
+'use client'
+
+import { cn } from 'cn'
+import { BrickWall, Hammer, Maximize, UserRound } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { BarPage } from '@/shared/pages/bar'
+import { bars } from '@/text'
+import { ThingCard } from '../cards/thing-card'
+import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
+import { useTexts } from '../language'
+import { BarButton } from '../parts/bar'
+import { BottomBar } from '../parts/bottom-bar'
+import { PageGuard } from '../parts/page-guard'
+import { Tablet } from '../parts/tablet'
+import { TopBar } from '../parts/top-bar'
+import { BuildSection } from '../tablet/build-section'
+import { Beside } from './beside'
+import type { Now, Open, Section } from './controls'
+import type { OpenShop } from './open-shop'
+import { PlacingBar } from './placing-bar'
+import { ShopContext, useControls, usePage, useShop } from './shop'
+
+/** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). */
+const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
+
+/** Quanto coprono le due barre, in punti: il negozio mette ciò che si guarda nel mezzo di quello che resta (SC-28). */
+const BARS = { top: 44, right: 0, bottom: 56, left: 0 }
+
+/** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
+export function ShopView({ shop }: { readonly shop: OpenShop }) {
+  const { controls } = shop, now = useControls(shop), { open, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
+  const { sections } = useTexts(bars), tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
+  useShopKeys(shop, now, bar)
+  useEffect(() => controls.covered(BARS), [controls])
+  return (
+    <ShopContext value={{ ...shop, bar }}>
+      {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70) */}
+      <div inert={tablet} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
+        {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio, sotto la barra */}
+        {bar?.paused && <div className="pointer-events-none! absolute inset-x-0 top-bar-top bottom-0 border-2 border-white/80" />}
+        {bar && <div className="absolute inset-x-0 top-0"><TopBar bar={bar} onPause={pause} /></div>}
+        {bar && <Begin paused={bar.paused} />}
+        <ViewButtons wallsUp={now.wallsUp} />
+        {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
+        <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', open.is === 'placing' && 'pr-3 pl-52 min-[1400px]:pr-52')}>
+          {open.is === 'placing' ? <PlacingBar open={open} grid={now.grid} /> : (
+            <BottomBar>
+              {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
+            </BottomBar>
+          )}
+        </div>
+      </div>
+      {beside && !tablet && <Beside words={beside} open={open} />}
+      {open.is === 'card' && <CardPlace key={open.of} open={open} />}
+      {open.is === 'tablet' && (
+        <Tablet
+          symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section}
+          sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
+          onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()}
+        >
+          <PageGuard key={open.section}><BuildSection /></PageGuard>
+        </Tablet>
+      )}
+    </ShopContext>
+  )
+}
+
+/** In una partita appena aperta, sotto la barra (SC-30). Fatto partire il tempo una volta, non si legge più. */
+function Begin({ paused }: { readonly paused: boolean }) {
+  const { begin } = useTexts(bars).top.words, [begun, setBegun] = useState(false)
+  if (!paused && !begun) setBegun(true)
+  return paused && !begun && <p className="pointer-events-none! absolute top-14 left-1/2 -translate-x-1/2 rounded-full on-bar px-4 py-1.5 font-semibold">{begin}</p>
+}
+
+/** I comandi della vista, in basso a sinistra (SC-34). «Fuori» arriva con la facciata chiusa, piani e percorsi con la fase 4. */
+function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
+  const { controls } = useShop(), { buttons } = useTexts(bars).view
+  return (
+    <div className="absolute bottom-3 left-3 flex flex-col rounded-2xl on-bar p-1">
+      <BarButton icon={BrickWall} on={wallsUp} onClick={() => controls.toggleWalls()}>{buttons.walls}</BarButton>
+      <BarButton icon={UserRound} onClick={() => controls.flyTo('owner')}>{buttons.owner}</BarButton>
+      <BarButton icon={Maximize} onClick={() => controls.flyTo('all')}>{buttons.all}</BarButton>
+    </div>
+  )
+}
+
+/** La scheda sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. */
+function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is: 'card' }> }) {
+  const { controls } = useShop(), place = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!place.current) return
+    const watcher = new ResizeObserver(([{ contentRect }]) => controls.covered({ ...BARS, right: contentRect.width ? contentRect.width + 12 : 0 }))
+    watcher.observe(place.current)
+    return () => {
+      watcher.disconnect()
+      controls.covered(BARS)
+    }
+  }, [controls])
+  return (
+    <div className="pointer-events-none absolute top-14 right-3 bottom-3">
+      <div ref={place} className="flex max-h-full *:pointer-events-auto"><ThingCard of={of} shelf={shelf} /></div>
+    </div>
+  )
+}
+
+/** I tasti che valgono finché restano giù: spostano e girano la vista (SC-165). Per gli americani «+» sta sopra «=», e vuole Maiusc. */
+const STEERING: Readonly<Record<'right' | 'ahead' | 'turn' | 'closer', readonly [plus: readonly string[], minus: readonly string[]]>> = {
+  right: [['d', 'arrowright'], ['a', 'arrowleft']],
+  ahead: [['w', 'arrowup'], ['s', 'arrowdown']],
+  turn: [['e'], ['q']],
+  closer: [['+', '='], ['-']],
+}
+const STEERS: ReadonlySet<string> = new Set(Object.values(STEERING).flat(2))
+function steering(held: HeldKeys): Record<keyof typeof STEERING, number> {
+  const along = ([plus, minus]: (typeof STEERING)['right']): number => Number(plus.some((key) => held.has(key))) - Number(minus.some((key) => held.has(key)))
+  return { right: along(STEERING.right), ahead: along(STEERING.ahead), turn: along(STEERING.turn), closer: along(STEERING.closer) }
+}
+
+/** I tasti del negozio (SC-165). Con il tablet aperto quelli della vista tacciono (SC-166); la pausa vale sempre (PA-45). */
+function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null): void {
+  const tablet = open.is === 'tablet'
+  useKeys('panel', ({ key }) => key === 'Escape' && controls.close())
+  useKeys('shop', ({ key, repeat }) => {
+    const name = key.toLowerCase(), action = {
+      ' ': () => { if (bar) controls.pause(!bar.paused) },
+      ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
+      ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
+      ...(open.is === 'placing' ? { r: () => controls.turn() } : {}),
+    }[name]
+    // un tasto tenuto giù vale una volta: Spazio non accende e spegne la pausa di continuo
+    if (action && !repeat) action()
+    return !!action || (!tablet && STEERS.has(name))
+  })
+  useHeldKeys(!tablet, (held) => controls.steer(steering(held)))
+}

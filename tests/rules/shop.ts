@@ -18,6 +18,12 @@ export function order(state: State, command: Command): Reply {
   sound(state)
   return reply
 }
+/** Un comando che deve riuscire; dà il codice di ciò che è nato, se è nato qualcosa. */
+export function must(state: State, command: Command): number {
+  const reply = order(state, command)
+  assert.ok(reply.ok, `${command.do}: ${JSON.stringify(reply)}`)
+  return reply.made ?? 0
+}
 /** Porta avanti il negozio di tanti minuti, controllando ogni minuto. */
 export function pass(state: State, minutes: number): void {
   const end = state.now + Math.round(minutes * 1_000)

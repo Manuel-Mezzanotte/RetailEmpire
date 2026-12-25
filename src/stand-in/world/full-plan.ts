@@ -1,5 +1,5 @@
 // La pianta piena di CO-E7, ferma: serve a guardare e a misurare il disegno finché non ci sono le regole e le partite pronte.
-import { PRODUCTS, START_PLAN, fits, getFurniture, getProduct } from '../../catalog'
+import { PRODUCTS, START_PLAN, fits, getFurniture, getProduct, holds } from '../../catalog'
 import type { CatalogId, Cell, Edge, Facing } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber, lot } from '../../shared/basics'
 import type { FurnitureLook, StructureLook } from '../../shared/frame'
@@ -55,11 +55,11 @@ export function startStructure(): StructureLook {
 
 /** I ripiani di un arredo, pieni: ognuno con il prossimo prodotto dell'elenco. */
 function full(model: CatalogId, goods: readonly CatalogId[], from: number): FurnitureLook['shelves'] {
-  const { shelves, space, keeps } = getFurniture(model)
-  if (!keeps || !goods.length) return []
-  return Array.from({ length: shelves }, (_, i) => {
+  const known = getFurniture(model)
+  if (!known.keeps || !goods.length) return []
+  return Array.from({ length: known.shelves }, (_, i) => {
     const product = goods[(from + i) % goods.length]
-    return { product, units: Math.floor(space / getProduct(product).size) }
+    return { product, units: holds(known, getProduct(product)) }
   })
 }
 

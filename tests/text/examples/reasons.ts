@@ -7,6 +7,8 @@ type Examples = { readonly [C in SpokenReason['code']]: readonly Reasons[C][] }
 
 const named = (model: string, number: number): Named => ({ id: 1_000 + number, model, number })
 const CHECKOUT = named('checkout-compact', 1)
+/** Quello che si ha in mano: non è ancora nato, e ha il numero che prenderebbe. */
+const IN_HAND: Named = { id: 0, model: 'fridge-double-door', number: 3 }
 /** Le 14:00 del giorno 34: un istante conta i minuti dal giorno 1, non dalla mezzanotte. */
 const TWO_PM = 33 * 1_440_000 + 14 * 60_000
 
@@ -25,8 +27,8 @@ export const reasons: Examples = {
   'place.needsSupport': SUPPORTS.map((support) => ({ support })),
   'place.doorBlocked': [{}],
   'place.landingBlocked': [{ furniture: named('structure-stairs', 1) }],
-  'place.noFront': [{ furniture: CHECKOUT, others: 0 }],
-  'place.closesWay': [{ to: CHECKOUT, others: 3 }, { to: 'entrance', others: 0 }, { to: 'dock', others: 0 }],
+  'place.noFront': [{ furniture: CHECKOUT, others: 0 }, { furniture: IN_HAND, others: 0 }],
+  'place.closesWay': [{ to: CHECKOUT, others: 3 }, { to: IN_HAND, others: 0 }, { to: 'entrance', others: 0 }, { to: 'dock', others: 0 }],
   'place.truckBlocked': [{}],
   'place.carBlocked': [{ furniture: named('parking-space', 5) }],
   'place.tooMany': [{ max: 1_500 }],

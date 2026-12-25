@@ -42,36 +42,33 @@ def shelve(boards, size, stacks, capacity):
         along = lambda space, one: math.floor((space + GAP) / (one * k + GAP) + 1e-6)
         layers = 0 if high * k > b[5] + 1e-6 else max(1, math.floor(min(b[5], PILE) / (high * k) + 1e-6)) if stacks else 1
         return along(b[3], wide), layers, along(b[4], deep)
-    room = lambda k: sum(c * q * r for c, q, r in (fits(b, k) for b in boards))
-    scale = 1.0
-    if room(BIGGEST) >= wanted:
-        scale = float(BIGGEST)
-    elif room(1) >= wanted:
-        low, top = 1.0, float(BIGGEST)
-        for _ in range(12):
-            mid = (low + top) / 2
-            low, top = (mid, top) if room(mid) >= wanted else (low, mid)
-        scale = low
+    # la grandezza che copre di più il davanti; a parità, la più grande: `sizeFor` di shelving.ts
+    sizes = {float(BIGGEST)}
+    for b in boards:
+        for n in range(1, wanted + 1):
+            for k in (((b[3] + GAP) / n - GAP) / wide, ((b[4] + GAP) / n - GAP) / deep, min(b[5], PILE if n > 1 else b[5]) / n / high):
+                if 1 < k < BIGGEST:
+                    sizes.add(k)
+    scale, most = 1.0, 0.0
+    for k in sorted(sizes, reverse=True):
+        fit = [fits(b, k) for b in boards]
+        covers = min(sum(c * q for c, q, r in fit if r), wanted) * k * k
+        if sum(c * q * r for c, q, r in fit) >= wanted and covers > most * 1.02:
+            scale, most = k, covers
     fit = [fits(b, scale) for b in boards]
-    levels = lambda i, turns: min(turns, fit[i][1] * fit[i][2])
-    turns = 1
-    while turns < max(q * r for _, q, r in fit) and sum(c * levels(i, turns) for i, (c, _, _) in enumerate(fit)) < wanted:
-        turns += 1
     handy = sorted(range(len(boards)), key=lambda i: (abs(boards[i][2] - HANDY), i))
     columns, placed, added = [0] * len(boards), 0, True
     while added and placed < wanted:
         added = False
         for i in handy:
-            if columns[i] < fit[i][0] and placed < wanted:
-                columns[i] += 1
-                placed += levels(i, turns)
-                added = True
+            if fit[i][1] and fit[i][2] and columns[i] < fit[i][0] and placed < wanted:
+                columns[i], placed, added = columns[i] + 1, placed + 1, True
     spots, crooked = [], min(CROOKED, GAP / 3 / (max(wide, deep) * scale / 2))
     for comfort, i in enumerate(handy):
         x0, y0, z0, w, d, _ = boards[i]
         for c in range(columns[i]):
             x = x0 + ((c + 0.5) / columns[i] - 0.5) * w
-            for turn in range(levels(i, turns)):
+            for turn in range(fit[i][1] * fit[i][2]):
                 layer, line = turn % fit[i][1], turn // fit[i][1]
                 y = y0 - (d / 2 - deep * scale / 2 - line * (deep * scale + GAP))
                 shake = ((len(spots) * 7919 + 31) % 97) / 48 - 1

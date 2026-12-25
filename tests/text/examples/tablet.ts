@@ -2,4 +2,13 @@
 import type { tablet as texts } from '@/text'
 import type { Examples } from '../check'
 
-export const tablet: Examples<typeof texts.it> = {}
+export const tablet: Examples<typeof texts.it> = {
+  build: {
+    words: {
+      items: [{ items: 8 }, { items: 1 }],
+      shelf: [{ product: 'fresh-milk', units: 30 }],
+      shelves: [{ shelves: 5, product: 'fresh-milk', units: 8 }],
+      modules: [{ shelves: 2, product: 'fresh-milk', units: 80 }],
+    },
+  },
+}

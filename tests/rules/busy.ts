@@ -1,9 +1,9 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, TREE_NODES, getFurniture, getProduct } from '../../src/catalog'
+import { PRODUCTS, TREE_NODES, getFurniture, getProduct, holds } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
-import { holds, moveUnits, type Where } from '../../src/rules/goods/move'
+import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { allowed } from '../../src/rules/goods/passages'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
@@ -46,7 +46,7 @@ export class BusyShop {
     for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
-    if (upTo(40) === 0 && state.furniture.length < 80) this.build()
+    if (upTo(30) === 0 && state.furniture.length < 80) this.build()
     if (upTo(3) === 0) this.carry()
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
@@ -89,12 +89,13 @@ export class BusyShop {
     }
     leave(this.state, customer)
   }
-  /** Un arredo dove si può posare e non c'è nessuno, a qualunque punto della sua strada: sagoma, pacco o pronto. */
+  /** Un arredo dove si può posare, anche addosso a qualcuno: comprato davvero, o già a qualunque punto della sua strada. */
   private build(): void {
     const model = this.one(MODELS)
     for (let tries = 0; tries < 10; tries++) {
-      const cell = this.free('squad'), place = { ...cellFrom(cell), facing: this.upTo(4) as Facing }
-      if (this.state.people.some((person) => person.cell === cell) || checkPlacement(planOf(this.state), { model }, place, Infinity)) continue
+      const cell = this.upTo(2) === 0 ? this.one(this.state.people).cell : this.free('squad'), place = { ...cellFrom(cell), facing: this.upTo(4) as Facing }
+      if (checkPlacement(planOf(this.state), { model }, place, Infinity)) continue
+      if (this.upTo(3) === 0) return void apply(this.state, { do: 'furniture.buy', model, place, cost: getFurniture(model).price })
       addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
       return
     }

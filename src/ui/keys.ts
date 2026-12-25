@@ -12,9 +12,15 @@ type Answer = (event: KeyboardEvent) => boolean
 
 const answers = new Map<KeyLevel, Answer[]>()
 
+/** Le combinazioni restano al browser (SC-166). */
+const isCombination = (event: KeyboardEvent): boolean => event.metaKey || event.ctrlKey || event.altKey
+/** Se si sta scrivendo in una casella: lì una lettera è una lettera, e valgono solo Invio ed Esc (SC-166). */
+const isTyping = ({ target }: KeyboardEvent): boolean => target instanceof Element && target.matches('input, textarea, select, [contenteditable]')
+
 function hear(event: KeyboardEvent): void {
-  // le combinazioni restano al browser (SC-166); un tasto già usato da un pezzo, come Esc in un elenco aperto, non torna a nessuno
-  if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
+  // un tasto già usato da un pezzo, come Esc in un elenco aperto, non torna a nessuno
+  if (isCombination(event) || event.defaultPrevented) return
+  if (isTyping(event) && event.key !== 'Enter' && event.key !== 'Escape') return
   for (const level of LEVELS) {
     const here = (answers.get(level) ?? []).toReversed(), notice = level === 'screen' && here.length > 0
     // di più avvisi a tutto schermo se ne vede uno, l'ultimo: risponde solo lui
@@ -46,3 +52,43 @@ export function useKeys(level: KeyLevel, answer: Answer): void {
 
 /** Se con Tab si è scelto un pulsante o un collegamento: allora Invio preme quello, e ci pensa il browser. */
 export const onButton = ({ target }: KeyboardEvent): boolean => target instanceof Element && target.closest('button, a') !== null
+
+/** Quali tasti sono giù, con il nome che danno senza Maiusc: `w`, `arrowup`, `shift`. */
+export type HeldKeys = ReadonlySet<string>
+
+/**
+ * I tasti che valgono finché restano giù, come quelli che spostano la vista e Maiusc. `change` li riceve ogni volta che ne scende o ne sale
+ * uno; quando `on` diventa falso, o si passa a un'altra finestra, riceve un elenco vuoto: nessun tasto resta giù per sempre.
+ */
+export function useHeldKeys(on: boolean, change: (held: HeldKeys) => void): void {
+  const tell = useEffectEvent(change)
+  useEffect(() => {
+    if (!on) return
+    // un tasto si riconosce da dove sta sulla tastiera: con Maiusc cambierebbe nome fra quando scende e quando sale
+    const down = new Map<string, string>()
+    const say = (): void => tell(new Set(down.values()))
+    const release = (): void => {
+      if (!down.size) return
+      down.clear()
+      say()
+    }
+    const press = (event: KeyboardEvent): void => {
+      // sul Mac, con Cmd giù, il browser non dice più quando gli altri tasti salgono
+      if (isCombination(event)) return release()
+      // sotto un avviso a tutto schermo la partita è ferma: non le arriva niente
+      if (event.repeat || isTyping(event) || answers.has('screen')) return
+      down.set(event.code, event.key.toLowerCase())
+      say()
+    }
+    const lift = ({ code }: KeyboardEvent): void => { if (down.delete(code)) say() }
+    window.addEventListener('keydown', press)
+    window.addEventListener('keyup', lift)
+    window.addEventListener('blur', release)
+    return () => {
+      window.removeEventListener('keydown', press)
+      window.removeEventListener('keyup', lift)
+      window.removeEventListener('blur', release)
+      release()
+    }
+  }, [on])
+}

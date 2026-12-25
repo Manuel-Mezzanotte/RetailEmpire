@@ -1,6 +1,6 @@
 // Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts. Ha le stesse funzioni della
 // porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa cambia poco quando arrivano.
-import { DAY, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getProduct, hours, minutes, nameOf } from '../../catalog'
+import { DAY, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
 import type { CatalogId, Cell, Cents, Id, Place, Slot, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
@@ -51,7 +51,7 @@ export const DELIVERY = minutes(30)
 
 const nameFor = (model: CatalogId): string => (SHORT_NAMES[model] ?? nameOf(model)).it
 /** Quanti pezzi stanno su un ripiano. */
-export const holdsOf = (model: FurnitureModel, product: CatalogId): number => Math.floor(model.space / getProduct(product).size)
+export const holdsOf = (model: FurnitureModel, product: CatalogId): number => holds(model, getProduct(product))
 
 export class FakeShop {
   now: Time = 2 * DAY + hours(10)

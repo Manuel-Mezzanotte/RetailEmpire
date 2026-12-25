@@ -1,5 +1,58 @@
 // La barra in alto e quella in basso, con le finestrelle che ne scendono, i comandi della vista e la posa.
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
+import { nameOf } from '../../catalog'
+import type { CatalogId, Cents, Time } from '../../shared/basics'
+import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
-export const bars = {} satisfies Topic
+const { money, count, outOf, hour, weekday, duration } = format.it
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+
+export const bars = {
+  /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
+  sections: {
+    buttons: { build: 'Costruisci' },
+  },
+  top: {
+    buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },
+    words: {
+      level: ({ level }: { level: number }) => `Liv. ${count(level)}`,
+      xp: ({ xp, needed }: { xp: number; needed: number }) => `${outOf(xp, needed)} XP`,
+      points: ({ points }: { points: number }) => `${count(points)} PS`,
+      // «Sabato 11:24», poi « · giorno 34», poi «, anno 2»: se non c'è posto si toglie l'ultimo pezzo (SC-194)
+      time: ({ minute, day }: { minute: Time; day: number }) => `${capital(weekday(day))} ${hour(minute)}`,
+      day: ({ day }: { day: number }) => `giorno ${count(day)}`,
+      year: ({ year }: { year: number }) => `anno ${count(year)}`,
+      paused: 'In pausa',
+      begin: 'Premi Spazio per cominciare',
+      open: 'Aperto',
+      closing: 'In chiusura',
+      closed: 'Chiuso',
+    },
+  },
+  view: {
+    buttons: { walls: 'Muri', owner: 'Tu', all: 'Tutto il negozio' },
+  },
+  placing: {
+    buttons: { turn: 'Ruota', grid: 'Griglia' },
+    words: {
+      price: ({ price, after }: { price: Cents; after: Cents }) => `${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
+      another: ({ price, after }: { price: Cents; after: Cents }) => `Ne compri un altro: ${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
+      arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva tra ${duration(delivery)}, poi ${duration(building)} di montaggio`,
+      atOnce: 'È pronto appena pagato',
+      // SO-13: dopo questa spesa non basterebbero i soldi per…
+      shortCheckout: 'Dopo non bastano per una cassa',
+      shortGoods: 'Dopo non bastano per la prima merce',
+    },
+  },
+  /** La riga accanto al puntatore, dopo il nome (SC-35). */
+  pointer: {
+    words: {
+      onShelf: ({ product, units, holds }: { product: CatalogId; units: number; holds: number }) => `${nameOf(product).it} ${count(units)} su ${count(holds)}`,
+      inLine: ({ line }: { line: number }) => `${count(line)} in fila`,
+      onTheWay: 'in arrivo',
+      toBuild: 'da montare',
+      crates: ({ crates }: { crates: number }) => `Scarico · ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
+    },
+  },
+} satisfies Topic

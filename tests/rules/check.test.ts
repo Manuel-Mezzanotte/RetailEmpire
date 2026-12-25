@@ -95,6 +95,8 @@ test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre',
   breaks('chi cammina senza una sveglia', ['sveglie'], ({ owner }) => { owner.wake = null })
   breaks('un cliente che nessuno sveglierà', ['sveglie'], ({ state }) => { enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 }) })
   breaks('il proprietario fermo, con una sveglia', ['sveglie'], ({ owner }) => { owner.goal = null; owner.from = null })
+  breaks('una sagoma che non arriverà mai', ['sveglie'], ({ state }) => { addFurniture(state, { model: 'wall-shelf-small', place: { ...at(2, 2), facing: 2 }, paid: 0, state: 'ghost' }).wake = null })
+  breaks('un frigo montato che aspetta ancora il pacco', ['sveglie'], ({ state, shelf }) => { setWake(state, 'furniture', shelf, state.now + 5_000) })
   breaks('una sveglia già passata', ['sveglie', 'ricavato'], ({ state, owner }) => { owner.wake = state.now - 1 })
   breaks('un numero d’ordine che il contatore deve ancora dare', ['sveglie'], ({ state }) => { state.nextOrder-- })
 })
@@ -104,7 +106,7 @@ test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza
   for (const who of ['customers', 'squad', 'carriers'] as const) {
     breaks(`una via chiusa di nascosto a ${who}`, ['ricavato'], ({ state }) => { planOf(state).exits[who][cellNumber(at(11, 10))] = 0 })
   }
-  breaks('un arredo messo in elenco senza un posto', ['ricavato'], ({ state, shelf }) => { state.furniture.push({ ...structuredClone(shelf), id: newId(state), state: 'ghost', place: { ...at(9, 9), facing: 0 }, shelves: [] }) })
+  breaks('un arredo messo in elenco senza un posto', ['ricavato'], ({ state, shelf }) => { state.furniture.push({ ...structuredClone(shelf), id: newId(state), state: 'ghost', wake: state.now + 5_000, place: { ...at(9, 9), facing: 0 }, shelves: [] }) })
   breaks('una persona tolta dall’elenco senza farla uscire', ['ricavato'], ({ state }) => {
     enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 })
     state.people.pop()

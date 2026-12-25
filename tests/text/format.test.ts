@@ -11,8 +11,10 @@ test('SC-186: la tabella, riga per riga, in italiano e in inglese', () => {
   assert.deepEqual(both((how) => how.money(60_000)), ['600 €', '€600'])
   assert.deepEqual(both((how) => how.fullMoney(60_000)), ['600,00 €', '€600.00'])
   assert.deepEqual(both((how) => how.hour(18 * 60_000)), ['18:00', '18:00'])
-  assert.deepEqual(both((how) => how.duration(120_000)), ['02.00', '2h 00m'])
-  assert.deepEqual(both((how) => how.minutes(15_000)), ['15 minuti', '15 minutes'])
+  assert.deepEqual(both((how) => how.duration(45_000)), ['45 minuti', '45 minutes'])
+  assert.deepEqual(both((how) => how.duration(60_000)), ['1 ora', '1 hour'])
+  assert.deepEqual(both((how) => how.duration(120_000)), ['2 ore', '2 hours'])
+  assert.deepEqual(both((how) => how.duration(90_000)), ['1 ora e 30 minuti', '1 hour 30 minutes'])
   assert.deepEqual(both((how) => how.percent(875)), ['87,5%', '87.5%'])
 })
 
@@ -47,6 +49,14 @@ test('SC-186: quante cose sono, con il segno fra le migliaia', () => {
   assert.deepEqual(both((how) => how.count(-3)), ['−3', '−3'])
 })
 
+test('SC-186: una parte di un tutto, un ripiano, le caselle di un arredo', () => {
+  assert.deepEqual(both((how) => how.outOf(1, 2)), ['1 / 2', '1 / 2'])
+  assert.deepEqual(both((how) => how.outOf(1_450, 2_000)), ['1.450 / 2.000', '1,450 / 2,000'])
+  assert.deepEqual(both((how) => how.filled(14, 20)), ['14/20', '14/20'])
+  assert.deepEqual(both((how) => how.filled(0, 1_200)), ['0/1.200', '0/1,200'])
+  assert.deepEqual(both((how) => how.measures(2, 1)), ['2 × 1', '2 × 1'])
+})
+
 test('SC-186: l’ora è quella del giorno, e il minuto cominciato non è ancora passato', () => {
   assert.equal(format.it.hour(0), '00:00')
   assert.equal(format.it.hour(48_204_000), '11:24')               // l'esempio di formati.md, 7: il giorno 34
@@ -59,21 +69,16 @@ test('SC-186: l’ora è quella del giorno, e il minuto cominciato non è ancora
 })
 
 test('SC-186: una durata non è mai zero finché manca qualcosa', () => {
-  assert.deepEqual(both((how) => how.duration(1)), ['00.01', '0h 01m'])
-  assert.deepEqual(both((how) => how.duration(60_000)), ['01.00', '1h 00m'])
-  assert.deepEqual(both((how) => how.duration(59_001)), ['01.00', '1h 00m'])
-  assert.deepEqual(both((how) => how.duration(0)), ['00.00', '0h 00m'])
-  assert.deepEqual(both((how) => how.duration(26 * 60_000 + 5_000)), ['26.05', '26h 05m'])
-  // la durata più l'ora che si legge dà sempre l'ora d'arrivo: alle 08:00 e mezzo minuto mancano ancora 02.00 alle 10:00
-  assert.equal(format.it.duration(600_000 - 480_500), '02.00')
-})
-
-test('SC-186: i minuti in una frase, uno o tanti; anche qui un minuto cominciato conta intero', () => {
-  assert.deepEqual(both((how) => how.minutes(1_000)), ['1 minuto', '1 minute'])
-  assert.deepEqual(both((how) => how.minutes(1)), ['1 minuto', '1 minute'])
-  assert.deepEqual(both((how) => how.minutes(1_001)), ['2 minuti', '2 minutes'])
-  assert.deepEqual(both((how) => how.minutes(0)), ['0 minuti', '0 minutes'])
-  assert.deepEqual(both((how) => how.minutes(1_500_000)), ['1.500 minuti', '1,500 minutes'])
+  assert.deepEqual(both((how) => how.duration(1)), ['1 minuto', '1 minute'])
+  assert.deepEqual(both((how) => how.duration(1_000)), ['1 minuto', '1 minute'])
+  assert.deepEqual(both((how) => how.duration(1_001)), ['2 minuti', '2 minutes'])
+  assert.deepEqual(both((how) => how.duration(59_000)), ['59 minuti', '59 minutes'])
+  assert.deepEqual(both((how) => how.duration(59_001)), ['1 ora', '1 hour'])
+  assert.deepEqual(both((how) => how.duration(60_001)), ['1 ora e 1 minuto', '1 hour 1 minute'])
+  assert.deepEqual(both((how) => how.duration(119_001)), ['2 ore', '2 hours'])
+  assert.deepEqual(both((how) => how.duration(26 * 60_000 + 5_000)), ['26 ore e 5 minuti', '26 hours 5 minutes'])
+  // la durata più l'ora che si legge dà sempre l'ora d'arrivo: alle 08:00 e mezzo minuto mancano ancora 2 ore alle 10:00
+  assert.equal(read(format.it.duration(600_000 - 480_500)), '2 ore')
 })
 
 test('SC-186: una percentuale tonda non ha decimali', () => {
@@ -85,8 +90,10 @@ test('SC-186: una percentuale tonda non ha decimali', () => {
 })
 
 test('SC-186: fra una cifra e la sua unità non si va mai a capo', () => {
-  const written = [format.it, format.en].flatMap((how) => [how.money(125_050), how.fullMoney(60_000), how.income(1_300), how.duration(120_000), how.minutes(15_000)])
+  const written = [format.it, format.en].flatMap((how) => [how.money(125_050), how.fullMoney(60_000), how.income(1_300), how.duration(120_000), how.duration(15_000), how.outOf(1_450, 2_000), how.measures(2, 1)])
   for (const text of written) assert.doesNotMatch(text, / /, `in «${text}» c'è uno spazio normale`)
+  // in una durata lunga si può andare a capo solo fra le ore e i minuti
+  assert.deepEqual([format.it.duration(90_000).split(' '), format.en.duration(90_000).split(' ')], [['1\u00a0ora', 'e', '30\u00a0minuti'], ['1\u00a0hour', '30\u00a0minutes']])
 })
 
 test('i giorni della settimana: il giorno 1 è lunedì, e gli esempi del capitolo 1 tornano', () => {
