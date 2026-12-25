@@ -6,7 +6,7 @@ import type { Problem } from './rules'
 const POSES = 30
 /** Una persona che prende qualcosa muove la mano a due o tre metri al secondo: qui il limite, alla durata naturale. */
 const HAND = 2.5
-/** Chi cammina e chi corre fa oscillare le braccia: lì la mano va con il passo. */
+/** Il limite vale per una mano che va a prendere qualcosa. Chi cammina e chi corre fa oscillare le braccia: `walk` arriva a 3,06, e Manuel ha approvato quel passo. */
 const SWINGING = ['walk', 'run']
 /** Quanto ci mette almeno un'anta ad aprirsi, e altrettanto a chiudersi, in secondi. */
 const DOOR = 0.65

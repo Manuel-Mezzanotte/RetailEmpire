@@ -223,7 +223,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 
 *Perché M24:* una faccia è piatta e la testa è tonda. Con le facce grandi della forma da lontano la pelle usciva di 8 mm, e si vedeva una macchia dietro la testa. ✅ Il programma alza da solo i capelli finché ogni faccia sta sopra la pelle: vale anche per i tagli che verranno. ✅
 
-*Perché M25:* Manuel ha trovato troppo svelti i primi gesti. Davanti al frigo la mano andava a 7 metri al secondo; quella di una persona vera va a 2 o 3. ✅ misurato
+*Perché M25:* Manuel ha trovato troppo svelti i primi gesti. Davanti al frigo la mano andava a 7 metri al secondo; quella di una persona vera va a 2 o 3. ✅ misurato Il limite vale per una mano che va a prendere qualcosa, non per le braccia che oscillano. In `walk` la mano arriva a 3,06 metri al secondo e resta così: quel passo Manuel l'ha guardato e approvato (sezione 11).
 
 *Perché M26:* il gioco cambia forma fra 14 e 34 metri, secondo la qualità, e di solito si guarda da 28. L'anta dell'ingresso da lontano perdeva la maniglia arancione e la riga verde, e il cambio si notava. ✅ Il controllo l'ha confermato da solo, e non ha trovato altri pezzi con lo stesso difetto.
 
