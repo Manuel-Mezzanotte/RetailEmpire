@@ -2,8 +2,9 @@
 
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
-La scena è un JSON: `things` (file, at, turn, open, colors, lod), `people` (file, at, turn, clip, time, wear, skin, face),
-`views` (name, target, distance, turn), `floor`, `brand`.
+La scena è un JSON: `things` (file, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high), `people` (file, at, turn,
+clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `style` (lo style.json di una strada), `floor`, `brand`.
+`stock` dice il prodotto di ogni ripiano e quanti pezzi: {"1": ["spaghetti", 26]}. `load` è il prodotto del collo portato in mano.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
 """
 import json
@@ -19,6 +20,8 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drawing  # noqa: E402
+import kit  # noqa: E402
+import stock  # noqa: E402
 
 ROOT = drawing.ROOT
 TILT = [(4, 58), (13, 48), (28, 42), (92, 36), (200, 34)]          # distanza → gradi dalla verticale
@@ -46,6 +49,7 @@ def material(glass=False):
         return m
     m = bpy.data.materials.new(name)
     m.use_nodes = True
+    m.use_backface_culling = m.use_backface_culling_shadow = not glass      # come nel gioco: di ogni faccia si vede solo il davanti
     t = m.node_tree
     N, L = t.nodes, t.links
     b = N['Principled BSDF']
@@ -95,8 +99,8 @@ def material(glass=False):
     return m
 
 
-def printed(name, sheet):
-    """Un materiale con un disegno sopra il colore della zona: il viso, le etichette."""
+def printed(name, sheet, again=False):
+    """Un materiale con un disegno sopra il colore della zona: il viso, le etichette. `again`: si ripete lungo un giro."""
     m = material().copy()
     m.name = name
     image = bpy.data.images.new(name, sheet.wide, sheet.tall, alpha=True)
@@ -104,7 +108,7 @@ def printed(name, sheet):
     image.pixels.foreach_set(sheet.pixels().ravel())
     N, L = m.node_tree.nodes, m.node_tree.links
     tex, mix = N.new('ShaderNodeTexImage'), N.new('ShaderNodeMix')
-    tex.image, tex.extension, mix.data_type = image, 'EXTEND', 'RGBA'
+    tex.image, tex.extension, mix.data_type = image, 'REPEAT' if again else 'EXTEND', 'RGBA'
     under = next(n for n in N if n.type == 'ATTRIBUTE' and n.attribute_name == 'albedo')
     into = [l.to_socket for l in under.outputs['Color'].links]
     L.new(under.outputs['Color'], mix.inputs[6])
@@ -171,6 +175,120 @@ def place(thing, brand):
     root.rotation_mode = 'XYZ'
     root.rotation_euler = (0, 0, math.radians(thing.get('turn', 0)))
     root.scale = [thing.get('scale', 1)] * 3
+    folder = os.path.dirname(os.path.dirname(thing['file']))
+    for shelf, (name, units) in thing.get('stock', {}).items():
+        fill(root, shelf, stock.Product(name), units, folder)
+    return root
+
+
+# ---------------------------------------------------------------- la merce, come la mette il gioco
+def writing(text):
+    """I contorni di una riga in Archivo SemiBold, alta 1 come carattere, centrata, con la y verso il basso; e quanto è larga."""
+    loops = []
+    for body in ('H', text):
+        curve = bpy.data.curves.new('text', 'FONT')
+        curve.body, curve.font = body, kit.load_font()
+        ob = bpy.data.objects.new('text', curve)
+        bpy.context.scene.collection.objects.link(ob)
+        bpy.context.view_layer.update()
+        loops.append(kit._outlines(ob.to_curve(bpy.context.evaluated_depsgraph_get()), 0.004))
+        bpy.data.objects.remove(ob)
+    k = stock.CAPITALS / max(p[1] for q in loops[0] for p in q)
+    x0, x1 = (f(p[0] for q in loops[1] for p in q) for f in (min, max))
+    return [[((x - (x0 + x1) / 2) * k, -y * k) for x, y in q] for q in loops[1]], (x1 - x0) * k
+
+
+def label_size(me, k):
+    """Quanto è grande un'etichetta intera, in metri (src/world/labels.ts, labelSize), e se fa il giro. k: le tre misure del prodotto."""
+    uv, wide, tall, area = me.uv_layers.active.data, 0.0, 0.0, 0.0
+    me.calc_loop_triangles()
+    for t in me.loop_triangles:
+        (u0, v0), (u1, v1), (u2, v2) = (uv[i].uv for i in t.loops)
+        a, b, c, d = u1 - u0, v1 - v0, u2 - u0, v2 - v0
+        turned = a * d - c * b
+        if abs(turned) < 1e-8:
+            continue
+        o, p, q = (Vector([x * y for x, y in zip(me.vertices[i].co, k)]) for i in t.vertices)
+        p, q, w = p - o, q - o, abs(turned)
+        wide += ((p * d - q * b) / turned).length * w
+        tall += ((q * a - p * c) / turned).length * w
+        area += w
+    return wide / area, tall / area, max(max(x.uv) for x in uv) > 1.01
+
+
+def pack(file, name, colors, k=(1, 1, 1), lod='near'):
+    """La maglia di una confezione o di un collo, con i colori del prodotto e la sua etichetta. Ognuna si prepara una volta sola."""
+    key = f'{file} {name} {lod}'
+    if key in bpy.data.meshes:
+        return bpy.data.meshes[key]
+    root = place({'file': file, 'lod': lod}, colors)
+    ob = next(o for o in root.children if o.type == 'MESH')
+    me, zones = ob.data, [dict(z) for z in root['zones']]
+    symbols, at = drawing.symbols('labels'), next(i for i, z in enumerate(zones) if z['name'] == 'label')
+    zone = np.rint(values(me.attributes['_DATA'], 4)[:, 0]).astype(int)
+    wide, tall, round_ = label_size(me, k)
+    sheet = stock.label(stock.Product(name).text, colors['main'], colors['second'], symbols[name], wide / tall, round_, writing)
+    me.materials.append(printed(f'label-{key}', sheet, round_))
+    for f in me.polygons:
+        if all(zone[i] == at for i in f.vertices):
+            f.material_index = len(me.materials) - 1
+    me.name = key
+    bpy.data.objects.remove(ob)
+    bpy.data.objects.remove(root)
+    return bpy.data.meshes[key]
+
+
+def fill(root, shelf, item, units, folder):
+    goods = SCENE['goods'][item.name]
+    boards = [(*o.location, *o['size']) for o in root.children if o.name.split('.')[0].startswith(f'board_{shelf}_')]
+    code = root.name.split('.')[0]
+    capacity = int(float(stock.FURNITURE[code]['spazio']) / item.space + 1e-6)
+    file = f'{folder}/shapes/{item.shape}.glb'
+    k = [a / b for a, b in zip(item.size, item.own)]
+    me = pack(file, item.name, goods, k)
+    with open(os.path.join(ROOT, folder, 'index.json'), encoding='utf-8') as f:
+        stacks = json.load(f)['files'][f'shapes/{item.shape}'].get('stacks', False)
+    spots, scale = stock.shelve(boards, item.size, stacks, capacity)
+    shown = len(spots) if units is None else 0 if units <= 0 else min(len(spots), max(1, math.ceil(units * len(spots) / capacity)) if capacity > len(spots) else units)
+    print(f'· {code}, ripiano {shelf}: {shown} {item.name} su {capacity}, ingranditi {scale:.2f}')
+    for x, y, z, turn in spots[:shown]:
+        ob = bpy.data.objects.new(item.name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.parent, ob.location, ob.scale = root, (x, y, z), [v * scale for v in k]
+        ob.rotation_euler = (0, 0, math.radians(turn))
+
+
+# ---------------------------------------------------------------- i muri, tagliati come nel gioco
+CUT = (0.045, 0.075, 0.08)
+SCENE = {'goods': {}, 'shop': {}}
+
+
+def wall(piece, folder, brand):
+    """Un pezzo di muro di building.glb. `high`: a che altezza è tagliato; il bordo del taglio è scuro (negozio-3d.md, 5.1)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, folder, 'building.glb'))
+    new = [o for o in bpy.data.objects if o not in before]
+    root = next(o for o in new if o.parent is None)
+    zones, shop, high = [dict(z) for z in root['zones']], SCENE['shop'], piece.get('high', 3.2)
+    colors = {z['name']: shop.get(z['start'], z['start']) for z in zones}
+    for o in new:
+        if o.type != 'MESH':
+            continue
+        if o.name.split('.')[0] != f'{piece.get("piece", "wall")}_{piece.get("lod", "near")}':
+            bpy.data.objects.remove(o)
+            continue
+        paint(o, zones, colors, brand)
+        me, albedo = o.data, values(o.data.attributes['albedo'], 4)
+        up = {i for p in me.polygons if p.normal.z > 0.5 for i in p.vertices}
+        for v in me.vertices:
+            if v.co.z > high - 0.002:
+                v.co.z = high
+                if v.index in up:
+                    albedo[v.index, :3] = CUT
+        me.attributes['albedo'].data.foreach_set('color', albedo.ravel())
+    root.location = (*piece['at'], 0)
+    root.rotation_mode = 'XYZ'
+    root.rotation_euler = (0, 0, math.radians(piece.get('turn', 0)))
     return root
 
 
@@ -190,6 +308,7 @@ def person(who, brand):
     at = a + (b - a) * who.get('time', 0)
     bpy.context.scene.frame_set(int(at), subframe=at - int(at))
     held = {b.name: rig.matrix_world @ b.matrix @ b.bone.matrix_local.inverted() for b in rig.pose.bones}
+    carried = (rig.matrix_world @ rig.pose.bones['prop'].matrix).translation.copy()
     graph = bpy.context.evaluated_depsgraph_get()
     root = bpy.data.objects.new('person', None)
     bpy.context.scene.collection.objects.link(root)
@@ -215,6 +334,11 @@ def person(who, brand):
         bpy.data.objects.remove(o)
     for a in set(bpy.data.actions) - acts:
         bpy.data.actions.remove(a)
+    if who.get('load'):                                             # il collo, posato sulle mani
+        item, folder = stock.Product(who['load']), who['folder']
+        ob = bpy.data.objects.new('load', pack(f'{folder}/shapes/{item.box}.glb', item.name, SCENE['goods'][item.name]))
+        bpy.context.scene.collection.objects.link(ob)
+        ob.parent, ob.location = root, carried
     root.location = (*who.get('at', (0, 0)), 0)
     root.rotation_euler = (0, 0, math.radians(who.get('turn', 0)))
     root.scale = [who.get('scale', 1)] * 3
@@ -294,8 +418,15 @@ def main():
         scene = json.load(f)
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if 'style' in scene:                                            # i colori di una delle due strade
+        with open(os.path.join(ROOT, scene['style']), encoding='utf-8') as f:
+            SCENE.update(json.load(f))
+        shop = SCENE['shop']
+        scene = {'floor': shop['floor'], 'joint': shop['joint'], 'brand': {k: shop[k] for k in ('main', 'second')}} | scene
     stage(scene)
     brand = BRAND | scene.get('brand', {})
+    for piece in scene.get('walls', []):
+        wall(piece, os.path.dirname(scene['style']), brand)
     for thing in scene.get('things', []):
         place(thing, brand)
     for who in scene.get('people', []):

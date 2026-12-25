@@ -21,7 +21,10 @@ def zones(m):
 
 
 def ledge(z0, z1, out, r, both, seg):
-    """Il profilo di una striscia che sporge dal muro: sporgenza e quota, con lo spigolo di sopra tondo, o tutti e due."""
+    """Il profilo di una striscia che sporge dal muro: sporgenza e quota, con lo spigolo di sopra tondo, o tutti e due.
+
+    Sopra il taglio dei muri (0,9 m) `seg` è 1: il gioco schiaccia lì ciò che sta sopra e scurisce solo le facce che guardano
+    in su. Uno smusso netto a 45 gradi diventa scuro; uno spigolo tondo lascerebbe strisce del colore del filo sul bordo."""
     def arc(z, up):
         if seg == 0:
             return [(out, z)]
@@ -33,12 +36,12 @@ def ledge(z0, z1, out, r, both, seg):
 
 def face(m, side, sign, half, lo, hi, axis):
     """Una faccia di un muro: battiscopa, fascia, parete, filo. `axis`: lungo quale asse corre."""
-    seg = 0 if m.lod else S.rounds
     skirt, band, trim = S.skirting, S.band, S.trim
     ends = () if not m.lod else ('lo', 'hi')
-    for zone, z0, z1, (_, out, r), both in ((f'{side}_skirting', 0.0, skirt[0], skirt, False), (f'{side}_band', skirt[0] - 0.02, band[0], band, False),
+    for zone, z0, z1, (_, out, r), high in ((f'{side}_skirting', 0.0, skirt[0], skirt, False), (f'{side}_band', skirt[0] - 0.02, band[0], band, False),
                                             (f'{side}_trim', S.trim_at, S.trim_at + trim[0], trim, True)):
-        m.prism([(sign * (half + o), z) for o, z in ledge(z0, z1, out, r, both, seg)], axis, lo, hi, zone, ch=0, skip=ends)
+        outline = ledge(z0, z1, out, r, high, 0 if m.lod else 1 if high else S.rounds)
+        m.prism([(sign * (half + o), z) for o, z in outline], axis, lo, hi, zone, ch=0, skip=ends, smooth=40 if high else 50)
     n = (0, sign, 0) if axis == 'x' else (sign, 0, 0)
     at = (lambda a, z: (a, sign * half, z)) if axis == 'x' else (lambda a, z: (sign * half, a, z))
     right = (sign < 0) == (axis == 'x')

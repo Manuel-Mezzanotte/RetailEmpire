@@ -124,7 +124,8 @@ class Model:
         if self.lod and detail:
             return
         ch = style.fixtures.bevel if ch is None else ch
-        rounds = style.fixtures.rounds if rounds is None else rounds
+        if rounds is None:                                          # gli spigoli piccoli non hanno bisogno di due passi
+            rounds = style.fixtures.rounds if ch > style.fixtures.soft + 0.004 else 1
         if self.lod:
             ch, cuts = 0.0, ((), (), ())
         h = [q / 2 for q in s]
