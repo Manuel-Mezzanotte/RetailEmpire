@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, takeFrame, type State } from '../../src/rules'
+import { advance, fingerprint, takeFrame, type State } from '../../src/rules'
 import { pay } from '../../src/rules/money/pay'
 import { share } from '../../src/rules/numbers/share'
 import { newShop, sound } from './shop'
@@ -69,8 +69,10 @@ test('ciò che si paga a mezzanotte in punto, prima di chiudere il conto, è del
   assert.equal(state.money.rows[0].day, 1)
 })
 
-test('un importo che non è un numero intero ferma tutto', () => {
-  const state = newShop()
-  assert.throws(() => pay(state, { kind: 'works', amount: 0.5, about: null }), /non è un numero intero/)
-  assert.equal(state.money.balance, 150_000)
+test('un pagamento che non è di centesimi interi non si fa: né l’importo, né il costo della merce, né il trasporto', () => {
+  const state = newShop(), before = fingerprint(state)
+  for (const wrong of [0.5, Number.NaN, Number.POSITIVE_INFINITY]) for (const payment of [
+    { kind: 'works', amount: wrong, about: null }, { kind: 'goods', amount: -100, transport: wrong, about: null }, { kind: 'sale', amount: 100, cost: wrong, about: null },
+  ] as const) assert.throws(() => pay(state, payment), /non è un numero intero/, `${payment.kind}: ${wrong}`)
+  assert.equal(fingerprint(state), before, 'e non cambia niente')
 })

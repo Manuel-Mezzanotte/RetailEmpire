@@ -1,9 +1,10 @@
 // Le porte delle copie di lavoro e il loro .env (docs/TECNICA.md, 17). Il codice è in scripts/app/copies.ts.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { COPIES, copyName, copySettings, fillEnv } from '../../scripts/app/copies'
+import { COPIES, copyName, copySettings, fillEnv, otherFolder, otherValues } from '../../scripts/app/copies'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const EXAMPLE = readFileSync(path.join(ROOT, '.env.example'), 'utf8')
@@ -47,4 +48,21 @@ test('TECNICA 17: rifare npm run setup aggiunge ciò che manca e non tocca il re
   assert.deepEqual(added, ['COMPOSE_PROJECT_NAME', 'START_PORT', 'DATABASE_PORT', 'DATABASE_URL', 'TEST_DATABASE_URL', 'BETTER_AUTH_URL', 'COOKIE_PREFIX'])
   assert.ok(!text.includes('nuovo'))
   assert.deepEqual(fillEnv(EXAMPLE, text, copySettings('rules'), 'nuovo'), { text, added: [] })
+})
+
+test('TECNICA 17: un .env copiato a mano ha le porte di un’altra copia, e npm run setup lo dice', () => {
+  const settings = copySettings('rules')
+  assert.deepEqual(otherValues(EXAMPLE, settings), Object.keys(settings))
+  assert.deepEqual(otherValues(fillEnv(EXAMPLE, null, settings, 'segreto').text, settings), [])
+  // ciò che manca lo aggiunge fillEnv, e non è di un'altra
+  assert.deepEqual(otherValues('DEV_PORT=9999\nSTART_PORT="3021"\nALTRO=1', settings), ['DEV_PORT'])
+})
+
+test('TECNICA 17: un database già di un’altra cartella si riconosce da dove Docker l’ha acceso', () => {
+  const folder = () => mkdtempSync(path.join(tmpdir(), 'retail-empire-copies-')), here = folder(), other = folder(), link = path.join(other, 'link')
+  symlinkSync(here, link)
+  assert.equal(otherFolder([], here), undefined)
+  assert.equal(otherFolder([here, link], here), undefined, 'la stessa cartella, scritta in due modi')
+  assert.equal(otherFolder([path.join(other, 'spostata')], here), undefined, 'una cartella che non c’è più')
+  assert.equal(otherFolder([here, other], here), other)
 })

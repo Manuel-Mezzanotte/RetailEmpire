@@ -1,0 +1,344 @@
+// La schermata del negozio, con la mappa piatta e le regole finte: le due barre, i comandi della vista, la pausa, i tasti (capitolo 8).
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Locator, Page } from 'playwright-core'
+import { chosen, tabTo, where, whereStill } from './looking'
+import { button, close, inShop, open, withShopPage } from './shop-page'
+
+const top = (page: Page): Locator => page.locator('header').first()
+const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
+/** Il pulsante della barra in basso: nel tablet ce n'è un altro con lo stesso nome. */
+const build = (page: Page): Locator => button(page, 'Costruisci').last()
+/** Le scritte di una voce dopo l'altra, da sinistra. */
+const words = async (thing: Locator): Promise<string[]> => (await thing.innerText()).replaceAll('\u00a0', ' ').split('\n').map((line) => line.trim()).filter(Boolean)
+/** Il negozio com'è disegnato adesso, ridotto a un numero. Con il tempo fermo cambia solo se si muove la vista. */
+const pictureNow = (page: Page): Promise<number> => page.locator('canvas').evaluate((canvas) => {
+  const small = document.createElement('canvas')
+  small.width = 320
+  small.height = 180
+  const ink = small.getContext('2d')
+  ink?.drawImage(canvas as HTMLCanvasElement, 0, 0, 320, 180)
+  return (ink?.getImageData(0, 0, 320, 180).data ?? new Uint8ClampedArray()).reduce((sum, value) => (sum * 31 + value) >>> 0, 7)
+})
+/** Lo stesso, quando ha finito di muoversi. */
+async function picture(page: Page): Promise<number> {
+  for (let before = await pictureNow(page), times = 0; times < 40; times++) {
+    await page.waitForTimeout(70)
+    const now = await pictureNow(page)
+    if (now === before) return now
+    before = now
+  }
+  return assert.fail('il negozio non sta mai fermo')
+}
+const isPaused = async (page: Page): Promise<boolean> => (await top(page).getByText('In pausa').count()) === 1
+/** L'ora che si legge: i minuti di gioco dall'inizio del giorno. */
+const clock = async (page: Page): Promise<number> => {
+  const [, hours, minutes] = /(\d+):(\d+)/.exec(await top(page).innerText()) ?? assert.fail('non si legge l’ora')
+  return Number(hours) * 60 + Number(minutes)
+}
+
+test('SC-01, SC-28: lo schermo è il negozio, con i numeri in alto, i pulsanti in basso nel mezzo e i comandi della vista in basso a sinistra', async () => {
+  await inShop(async (page) => {
+    const shop = page.locator('canvas')
+    assert.deepEqual(await where(shop), { x: 0, y: 0, width: 1280, height: 720 })
+    assert.deepEqual(await where(top(page)), { x: 0, y: 0, width: 1280, height: 44 })
+    const bottom = await where(build(page).locator('..')), view = await where(button(page, 'Muri').locator('..'))
+    assert.deepEqual([bottom.height, bottom.y + bottom.height], [56, 720])
+    assert.ok(Math.abs(bottom.x + bottom.width / 2 - 640) < 1, `i pulsanti in basso non sono nel mezzo: ${JSON.stringify(bottom)}`)
+    assert.ok(view.x < 20 && view.y + view.height > 700 && view.x + view.width < bottom.x, JSON.stringify(view))
+    // in mezzo non c'è niente: da ogni parte si tocca il negozio
+    const covered = await page.evaluate(() => {
+      const found: string[] = []
+      for (let x = 20; x < 1280; x += 60) for (let y = 60; y < 560; y += 50) {
+        const there = document.elementFromPoint(x, y)
+        // sul bordo sinistro, a metà, c'è il cassetto della pagina di sviluppo
+        if (there?.tagName !== 'CANVAS' && !there?.closest('.fixed.top-1\\/2')) found.push(`${x},${y} ${there?.tagName} ${there?.textContent?.slice(0, 20)}`)
+      }
+      return found
+    })
+    assert.deepEqual(covered, [])
+    // il tablet si apre sopra: il negozio è ancora lì sotto, e intorno si vede
+    await build(page).click()
+    const { x, y, width, height } = await whereStill(tablet(page))
+    assert.deepEqual(await where(shop), { x: 0, y: 0, width: 1280, height: 720 })
+    assert.ok(x > 40 && y > 20 && 1280 - x - width > 40 && 720 - y - height > 20, `intorno al tablet il negozio non si vede: ${JSON.stringify({ x, y, width, height })}`)
+  })
+})
+
+test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e alla fine c’è la pausa', async () => {
+  await inShop(async (page) => {
+    // SC-28: livello, punti sviluppo, saldo, ora con il giorno, stato
+    assert.deepEqual(await words(top(page)), ['Liv. 12', '1.450 / 2.000 XP', '4 PS', '36.480 €', 'Sabato 11:24 · giorno 34', 'Aperto'])
+    const pause = await where(button(page, 'Metti in pausa'))
+    assert.ok(pause.x + pause.width > 1260, JSON.stringify(pause))
+  }, 'show=full')
+  // il primo minuto di una partita nuova: senza punti sviluppo la voce non c'è
+  await inShop(async (page) => {
+    assert.deepEqual(await words(top(page)), ['Liv. 1', '0 / 130 XP', '1.500 €', 'Lunedì 07:00 · giorno 1', 'In pausa', 'Chiuso'])
+  }, 'show=empty')
+})
+
+test('SC-30: in pausa lo si legge accanto all’ora e un filo chiaro corre intorno al negozio; «Premi Spazio» si legge solo finché il tempo non è mai partito', async () => {
+  await inShop(async (page) => {
+    const begin = page.getByText('Premi Spazio per cominciare', { exact: true }), thread = page.locator('.border-white\\/80')
+    const time = await where(top(page).getByText(/^Mercoledì/)), paused = await where(top(page).getByText('In pausa'))
+    assert.ok(paused.x > time.x && paused.x < time.x + time.width + 140, 'non è accanto all’ora')
+    assert.deepEqual(await where(thread), { x: 0, y: 44, width: 1280, height: 676 })
+    const told = await where(begin)
+    assert.ok(told.y > 44 && told.y < 80 && Math.abs(told.x + told.width / 2 - 640) < 1, `non è sotto la barra: ${JSON.stringify(told)}`)
+    // il filo non copre niente: ci si clicca attraverso
+    assert.equal(await page.evaluate(() => document.elementFromPoint(1279, 300)?.tagName), 'CANVAS')
+
+    await page.keyboard.press('Space')
+    await button(page, 'Metti in pausa').waitFor()
+    assert.deepEqual([await isPaused(page), await thread.count(), await begin.count()], [false, 0, 0])
+    const before = await clock(page)
+    await page.waitForFunction((then) => { const [, hours, minutes] = /(\d+):(\d+)/.exec(document.querySelector('header')?.textContent ?? '') ?? []; return Number(hours) * 60 + Number(minutes) > then }, before)
+
+    await button(page, 'Metti in pausa').click()
+    await button(page, 'Fai ripartire').waitFor()
+    assert.deepEqual([await isPaused(page), await thread.count(), await begin.count()], [true, 1, 0])
+    const stopped = await clock(page)
+    await page.waitForTimeout(1_300)
+    assert.equal(await clock(page), stopped, 'in pausa il tempo va avanti')
+  })
+})
+
+test('PA-45: aprendo il tablet il tempo va avanti, e lì la pausa è a portata con il pulsante e con Spazio', async () => {
+  await inShop(async (page) => {
+    await page.keyboard.press('Space')
+    await button(page, 'Metti in pausa').waitFor()
+    await build(page).click()
+    const inside = tablet(page), time = inside.getByText(/^\S+ \d\d:\d\d$/), before = await time.innerText()
+    await page.waitForFunction((then) => !document.querySelector('[role=dialog]')?.textContent?.includes(then), before, { timeout: 3_000 })
+    await inside.getByRole('button', { name: 'Metti in pausa' }).click()
+    await inside.getByText('In pausa').waitFor()
+    await page.keyboard.press('Space')
+    await inside.getByText('In pausa').waitFor({ state: 'detached' })
+    await inside.getByRole('button', { name: 'Metti in pausa' }).waitFor()
+  })
+})
+
+test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i pulsanti in basso sono quelli in cima al tablet', async () => {
+  await inShop(async (page) => {
+    const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => node.getAttribute('aria-label') ?? node.textContent ?? ''))
+    const screen = page.locator('.fixed.inset-0').first()
+    // niente voci grigie, niente «presto»: prima della merce c'è solo Costruisci, e campana, ingranaggio e «?» non ci sono ancora
+    assert.deepEqual(await names(screen), ['Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci'])
+    assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
+    await build(page).click()
+    const sections = await names(tablet(page).getByRole('navigation').first())
+    assert.deepEqual(sections, ['Costruisci'])
+    await tablet(page).getByRole('button', { name: 'Chiudi' }).click()
+    assert.deepEqual(await names(build(page).locator('..')), sections)
+  })
+})
+
+test('SC-03: si chiude con la ✕, con Esc e con un clic sul negozio vuoto, e di riquadri ce n’è sempre uno solo', async () => {
+  await inShop(async (page) => {
+    const card = page.getByRole('region', { name: 'Cassa 1' }), floor = () => page.mouse.click(650, 260)
+    const opened = async (): Promise<string> => {
+      await page.waitForTimeout(250)
+      return [await tablet(page).count() ? 'tablet' : '', await page.locator('section[aria-labelledby]').count() ? 'scheda' : ''].filter(Boolean).join(' e ') || 'niente'
+    }
+    await build(page).click()
+    assert.equal(await opened(), 'tablet')
+    await tablet(page).getByRole('button', { name: 'Chiudi' }).click()
+    assert.equal(await opened(), 'niente')
+    await build(page).click()
+    await page.keyboard.press('Escape')
+    assert.equal(await opened(), 'niente')
+    // intorno al tablet c'è il negozio: un clic lì lo chiude, e non arriva a ciò che sta sotto
+    await build(page).click()
+    await page.mouse.click(20, 200)
+    assert.equal(await opened(), 'niente')
+
+    await page.mouse.click(543, 450)
+    await card.waitFor()
+    assert.equal(await opened(), 'scheda')
+    await page.keyboard.press('1')
+    assert.equal(await opened(), 'tablet')
+    await page.keyboard.press('Escape')
+    assert.equal(await opened(), 'niente')
+    for (const shut of [floor, () => page.keyboard.press('Escape'), () => card.getByRole('button', { name: 'Chiudi' }).click()]) {
+      await page.mouse.click(543, 450)
+      await card.waitFor()
+      await shut()
+      assert.equal(await opened(), 'niente')
+    }
+  })
+})
+
+test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () => {
+  await inShop(async (page) => {
+    // con «riduci movimento» i voli sono salti (AS-107), e così 0 riporta subito la vista com'era all'inizio
+    const whole = await picture(page)
+    const hold = async (key: string): Promise<void> => {
+      await page.keyboard.down(key)
+      await page.waitForTimeout(150)
+      await page.keyboard.up(key)
+    }
+    for (const key of ['w', 's', 'a', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '+', '=', '-']) {
+      await hold(key)
+      assert.notEqual(await pictureNow(page), whole, `«${key}» non muove la vista`)
+      await page.keyboard.press('0')
+      assert.equal(await picture(page), whole, `dopo «${key}», 0 non riporta la vista com’era`)
+    }
+    await page.keyboard.press('p')
+    const owner = await picture(page)
+    assert.notEqual(owner, whole)
+    await button(page, 'Tutto il negozio').click()
+    assert.equal(await picture(page), whole)
+    await button(page, 'Tu').click()
+    assert.equal(await picture(page), owner)
+    await hold('q')
+    const turned = await picture(page)
+    assert.notEqual(turned, owner)
+    await hold('e')
+    await hold('e')
+    assert.ok(![owner, turned].includes(await picture(page)), '«e» gira dalla stessa parte di «q»')
+
+    const walls = button(page, 'Muri')
+    await page.keyboard.press('m')
+    assert.equal(await walls.getAttribute('aria-pressed'), 'true')
+    await walls.click()
+    assert.equal(await walls.getAttribute('aria-pressed'), 'false')
+    await page.keyboard.press('Space')
+    await button(page, 'Metti in pausa').waitFor()
+    // tenuto giù, Spazio vale una volta sola
+    await page.keyboard.down('Space')
+    for (let times = 0; times < 6; times++) await page.keyboard.down('Space')
+    await page.keyboard.up('Space')
+    await button(page, 'Fai ripartire').waitFor()
+    await page.waitForTimeout(400)
+    assert.ok(await isPaused(page))
+    // i tasti di ciò che arriva dopo non fanno niente
+    const now = await picture(page)
+    for (const key of ['v', 'n', 'o', 'h', 'c', '2', '3', '4', '5', '6', '7']) await page.keyboard.press(key)
+    assert.equal(await picture(page), now)
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    await page.keyboard.press('1')
+    await tablet(page).waitFor()
+  }, '', { reducedMotion: 'reduce' })
+})
+
+test('SC-166: con il tablet aperto le frecce e Pag scorrono la pagina e i tasti della vista tacciono; scrivendo valgono solo Invio ed Esc', async () => {
+  await inShop(async (page) => {
+    const shop = await picture(page), walls = button(page, 'Muri')
+    await page.keyboard.press('1')
+    // la pagina di adesso ci sta tutta: la si allunga, per avere che cosa scorrere
+    const list = tablet(page).locator('ul').last()
+    await list.evaluate((node) => { node.style.minHeight = '3000px' })
+    const at = (): Promise<number> => list.evaluate((node) => (node.parentElement as HTMLElement).scrollTop)
+    await page.keyboard.press('ArrowDown')
+    const line = await at()
+    await page.keyboard.press('PageDown')
+    const far = await at()
+    assert.ok(line > 20 && line < 80 && far > 400, `${line}, ${far}`)
+    await page.keyboard.press('ArrowUp')
+    assert.equal(await at(), far - line)
+    await page.keyboard.press('PageUp')
+    await page.keyboard.press('PageUp')
+    assert.equal(await at(), 0)
+    for (const key of ['w', 'a', 's', 'd', 'q', 'e', '+', '-', '0', 'p', 'm', 'g', 'r']) await page.keyboard.press(key, { delay: 40 })
+    assert.equal(await picture(page), shop, 'sotto il tablet la vista si è mossa')
+    assert.equal(await walls.getAttribute('aria-pressed'), 'false')
+
+    // in una casella una lettera è una lettera, e uno spazio è uno spazio
+    const search = page.getByRole('searchbox', { name: 'Cerca un arredo' })
+    await search.click()
+    await page.keyboard.type('m 1 pw')
+    assert.deepEqual([await search.inputValue(), await walls.getAttribute('aria-pressed'), await isPaused(page)], ['m 1 pw', 'false', true])
+    await page.keyboard.press('Escape')
+    await tablet(page).waitFor({ state: 'detached' })
+    // le combinazioni restano al browser
+    for (const key of ['Control+m', 'Alt+m', 'Meta+m', 'Control+1', 'Control+Space']) await page.keyboard.press(key)
+    assert.deepEqual([await walls.getAttribute('aria-pressed'), await isPaused(page), await tablet(page).count()], ['false', true, 0])
+    assert.equal(await picture(page), shop)
+  })
+})
+
+test('SC-167: dopo un clic nessun pulsante resta scelto, e con Tab si arriva a tutti, con un bordo ben visibile', async () => {
+  await inShop(async (page) => {
+    const walls = button(page, 'Muri')
+    await walls.click()
+    assert.equal(await chosen(page), 'niente')
+    // così Spazio è la pausa, e non preme «Muri» un'altra volta
+    await page.keyboard.press('Space')
+    await button(page, 'Metti in pausa').waitFor()
+    assert.equal(await walls.getAttribute('aria-pressed'), 'true')
+
+    const outline = (): Promise<string> => page.evaluate(() => { const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement as Element); return `${outlineStyle} ${outlineWidth}` })
+    for (const name of ['Metti in pausa', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci']) {
+      await tabTo(page, name)
+      assert.equal(await outline(), 'solid 3px', name)
+    }
+    // Invio preme quello scelto; nel tablet si va avanti con Tab fra le sue cose, e quelle sotto non si raggiungono
+    await page.keyboard.press('Enter')
+    await tablet(page).waitFor()
+    const met = new Set<string>()
+    for (let presses = 0; presses < 60; presses++) {
+      await page.keyboard.press('Tab')
+      const inside = await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))
+      if (inside) met.add(await chosen(page))
+      else assert.ok(!['Muri', 'Tu', 'Tutto il negozio'].includes(await chosen(page)), 'con Tab si arriva sotto il tablet')
+    }
+    for (const name of ['Costruisci', 'Metti in pausa', 'Chiudi', 'Tutto', 'Scaffali', 'Refrigerazione', 'Casse', 'Magazzino', 'Cerca un arredo', 'Cassa compatta', 'Compra']) {
+      assert.ok(met.has(name), `con Tab non si arriva a «${name}»: ${[...met].join(', ')}`)
+    }
+    // con Spazio si preme la pausa anche quando con Tab si è scelto altro
+    await tabTo(page, 'Scaffali')
+    await page.keyboard.press('Space')
+    await tablet(page).getByText('In pausa').waitFor()
+    assert.equal(await tablet(page).getByRole('button', { name: 'Tutto', exact: true }).getAttribute('aria-current'), 'true')
+  })
+})
+
+test('SC-207: il pizzico non ingrandisce la pagina, né sul negozio né sul tablet, e scorrendo di lato non si torna indietro', async () => {
+  await inShop(async (page) => {
+    const pinch = (x: number, y: number): Promise<boolean> => page.evaluate(([x, y]) => {
+      const event = new WheelEvent('wheel', { deltaY: -40, ctrlKey: true, bubbles: true, cancelable: true, clientX: x, clientY: y })
+      document.elementFromPoint(x, y)?.dispatchEvent(event)
+      return event.defaultPrevented
+    }, [x, y] as const)
+    // sul negozio, sulle due barre, sui comandi della vista
+    for (const [x, y] of [[640, 300], [300, 20], [640, 700], [60, 660]] as const) assert.ok(await pinch(x, y), `${x}, ${y}`)
+    await page.keyboard.press('1')
+    await tablet(page).waitFor()
+    for (const [x, y] of [[640, 60], [640, 400], [150, 300], [20, 300]] as const) assert.ok(await pinch(x, y), `sul tablet: ${x}, ${y}`)
+    // Safari il pizzico lo dice con un evento suo
+    assert.ok(await page.evaluate(() => { const event = new Event('gesturestart', { bubbles: true, cancelable: true }); document.querySelector('[role=dialog]')?.dispatchEvent(event); return event.defaultPrevented }))
+    assert.deepEqual(await page.evaluate(() => [document.documentElement, document.body].map((node) => getComputedStyle(node).overscrollBehaviorX)), ['none', 'none'])
+  })
+})
+
+test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era aperto resta aperto', async () => {
+  await inShop(async (page) => {
+    await page.keyboard.press('1')
+    await tablet(page).getByRole('button', { name: 'Refrigerazione' }).click()
+    await page.mouse.move(4, 360)
+    await button(page, 'English').click()
+    const english = page.getByRole('dialog', { name: 'Build' })
+    await english.waitFor()
+    assert.equal(await english.getByRole('button', { name: 'Refrigeration' }).getAttribute('aria-current'), 'true')
+    await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
+    assert.deepEqual((await words(top(page))).slice(0, 5), ['Level 12', '1,450 / 2,000 XP', '4 DP', '€2,450', 'Wednesday 10:00 · day 3'])
+    await page.keyboard.press('Escape')
+    await button(page, 'Whole store').waitFor()
+    await button(page, 'Italiano').click()
+    await button(page, 'Tutto il negozio').waitFor()
+  })
+})
+
+test('la schermata del negozio: chiusa e riaperta, ricomincia da capo e niente di prima resta in giro', async () => {
+  await withShopPage('/dev/ui/shop', async (page) => {
+    await open(page)
+    await page.keyboard.press('1')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('m')
+    await close(page)
+    await open(page)
+    assert.equal(await button(page, 'Muri').getAttribute('aria-pressed'), 'false')
+    assert.equal(await tablet(page).count(), 0)
+  })
+})

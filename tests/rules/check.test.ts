@@ -106,7 +106,7 @@ test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza
   for (const who of ['customers', 'squad', 'carriers'] as const) {
     breaks(`una via chiusa di nascosto a ${who}`, ['ricavato'], ({ state }) => { planOf(state).exits[who][cellNumber(at(11, 10))] = 0 })
   }
-  breaks('un arredo messo in elenco senza un posto', ['ricavato'], ({ state, shelf }) => { state.furniture.push({ ...structuredClone(shelf), id: newId(state), state: 'ghost', wake: state.now + 5_000, place: { ...at(9, 9), facing: 0 }, shelves: [] }) })
+  breaks('un arredo messo in elenco senza un posto', ['ricavato'], ({ state, shelf }) => { state.furniture.push({ ...structuredClone(shelf), id: newId(state), state: 'ghost', wake: state.now + 5_000, place: { ...at(9, 9), facing: 0 }, shelves: shelf.shelves.map(() => ({ label: null, product: null, units: 0 })) }) })
   breaks('una persona tolta dall’elenco senza farla uscire', ['ricavato'], ({ state }) => {
     enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 })
     state.people.pop()
@@ -123,4 +123,9 @@ test('i controlli si accorgono di ciò che un salvataggio perderebbe', () => {
   const { state } = smallShop()
   Object.assign(state.shop, { note: undefined })
   assert.throws(() => check(state), /stato\.shop\.note: undefined non si può salvare/)
+})
+
+test('un controllo sul salvataggio si accorge di una partita che poi non si riaprirebbe', () => {
+  breaks('un ripiano in meno di quanti ne ha il suo modello', ['PA-94'], ({ shelf }) => { shelf.shelves.pop() })
+  breaks('un arredo a cui manca una voce', ['PA-94'], ({ shelf }) => { delete (shelf as { paid?: number }).paid })
 })

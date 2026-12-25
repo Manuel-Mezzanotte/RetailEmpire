@@ -105,9 +105,11 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   cast, acting, carried, feet        chi fa che cosa: gesti, pezzi presi, piedi a terra
   in-hand, ghosts           le sagome: quella in mano, quelle in viaggio
   marks, signs              i segni a terra; le scritte sopra gli arredi
+  studio, miniatures        le miniature: come si disegnano; i loro indirizzi e chi aspetta
+  shop-sign                 l'insegna del negozio
   report.ts                 dove va a finire un errore
   da fare: passing (7.7), le scatole di persone e arredi in picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
-src/app/dev/                nostre sono due pagine: `load-test/` e `style/`
+src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
 src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
 tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri
 ```
@@ -128,6 +130,7 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 
 - **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, il clic destro manda il proprietario in una casella.
 - **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena.
+- **`/dev/style/pictures` mostra le miniature** (4.6): l'insegna cambia mentre si scrive il nome, e accanto c'è quanto ci ha messo.
 
 ---
 
@@ -214,6 +217,9 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in mezzo ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 42 cm, e fa 4.000 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44). Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
 
+- **Finché `sign.glb` non c'è**, simbolo e nome sono una figura piatta ripetuta in 14 strati, uno davanti all'altro, più scuri dietro: sembrano solidi e fanno ombra sul pannello. ✅ Le misure restano le stesse: pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. Il file avrà le lettere solide, e dove manca un segno resta la figura a strati. 💡
+- **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+
 ### 4.4 Persone
 
 - Ogni pezzo di vestiario è una serie. Ogni copia sa soltanto il numero della persona; il resto lo legge in piccole tabelle con una riga a persona: posto, movimento, colori, faccia, altezza, corporatura.
@@ -246,13 +252,15 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **Le disegna il gioco**, con gli stessi modelli e la stessa luce. Hanno una porta loro, `createStudio`, perché servono anche senza una partita aperta: in «Nuova partita» c'è l'insegna con l'avatar accanto (SC-22). Preparate da Blender costano da 0,06 a 2,9 secondi e da 5 a 30 kB l'una, per ogni finitura; dal gioco 5 ms, senza scaricare niente e già nei colori scelti. ✅
 
-- 256 punti per lato, inquadratura uguale per tutto il kit, così si vede chi è più grande.
-- Si fanno solo quelle in vista, al massimo due per fotogramma, e poi restano in memoria finché non cambiano. 💡
+- **Tre misure:** 512 punti per lato nei riquadri, 768 nella pagina di un arredo, 1.536 × 1.024 per l'insegna. *Perché:* un riquadro arriva a 209 punti dello schermo, la pagina di un arredo a 384, l'insegna a un migliaio, e uno schermo Retina ne vuole il doppio. L'inquadratura è uguale per tutto il kit, così si vede chi è più grande.
+- **Si fanno solo quelle chieste, due alla volta**, e poi restano in memoria finché non cambiano. Se mentre una si disegna la stessa cosa viene richiesta con un altro nome o un altro colore, le domande di mezzo si saltano: si disegna solo l'ultima. ✅
+- **Una nuova insegna è pronta in 55 ms**, quasi tutti per scriverla in WebP; pesa 35 kB. ✅ Scrivendo anche 16 lettere al secondo si vede a ogni lettera. *Perché non in JPEG:* si scrive in 15 ms, ma il browser lo fa quando ha tempo, e dopo l'ultima lettera a volte aspettava mezzo secondo. ✅ Safari non sa scrivere WebP e dà un PNG: qui va bene, perché resta nella memoria del computer.
+- **L'indirizzo si dà a immagine già letta** (`decode`). Così la nuova prende il posto della vecchia senza lampi. ✅
 - **Gli indirizzi delle immagini sono dello studio** ([formati.md](formati.md), 11): la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Di ogni cosa lo studio tiene una sola immagine: quando cambia l'insegna, un colore o la lingua, appena è pronta la nuova libera la vecchia (`URL.revokeObjectURL`). `close` le libera tutte. *Perché:* altrimenti resterebbero in memoria, una per ogni lettera scritta in «Nuova partita».
 - **La pagina non tiene da parte un indirizzo:** lo richiede ogni volta che mostra il riquadro. ✅ Un'immagine già a schermo non sparisce quando la si libera; un indirizzo liberato e rimesso più tardi, invece, dà un'immagine rotta.
 - Serve un secondo piccolo `WebGLRenderer`: disegnando in una texture del primo si perderebbe la correzione dei colori. ✅ Lo stesso mostra la persona che prova una divisa (SQ-115).
 
-**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. L'avatar accanto arriva nel giro 2, arredi e prodotti nel 3. Fino ad allora al loro posto c'è un riquadro colorato, e lo dà sempre lo studio: così, quando arrivano le immagini vere, la pagina non cambia. 💡
+**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. L'avatar accanto arriva nel giro 2, arredi e prodotti nel 3. Fino ad allora al loro posto c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arrivano le immagini vere, la pagina non cambia. ✅
 
 **L'immagine di uno slot** (PA-87) è la vista com'è in quel momento, ritagliata al centro. Misure e peso massimo sono in [salvataggi.md](salvataggi.md), 2.
 

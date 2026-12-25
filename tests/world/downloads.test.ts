@@ -74,7 +74,7 @@ test('TECNICA, 14: un file che non è in index.json non si chiede nemmeno, e lo 
 test('formati, 11: il caricamento conta i file uno per uno, fino all’ultimo', async () => {
   const model: Model = plainFurniture('wall-shelf-small'), told: string[] = []
   const source: ModelSource = { load: () => Promise.resolve(model), pack: () => Promise.resolve(null), people: () => Promise.resolve(null) }
-  await new Library(source, () => {}).want(['wall-shelf-small', 'gondola-small', 'wall-shelf-small'], ['shapes/shape-box'], (count, of) => told.push(`${count}/${of}`))
+  await new Library(source, () => {}).want({ furniture: ['wall-shelf-small', 'gondola-small', 'wall-shelf-small'], shapes: ['shapes/shape-box'], building: true, people: true }, (count, of) => told.push(`${count}/${of}`))
   // due arredi diversi, una forma, i muri e le persone
   assert.deepEqual(told, ['1/5', '2/5', '3/5', '4/5', '5/5'])
 })

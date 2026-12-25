@@ -3,10 +3,12 @@ import { test } from 'node:test'
 import { advance, apply, CannotOpen, FORMAT, fingerprint, pack, snapshot, summaryOf, takeFrame, unpack, type SavedGame, type State } from '../../src/rules'
 import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
+import { list, maybe, object, oneOf, pair, text, whole, type Shape } from '../../src/rules/saves/shape'
 import { pay } from '../../src/rules/money/pay'
 import { enter } from '../../src/rules/people/people'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
+import { BusyShop } from './busy'
 import { at, go, newShop, pass, sound } from './shop'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
@@ -72,6 +74,28 @@ test('ciò che un file non sa scrivere ferma tutto, e dice dov’è', () => {
   assert.equal(canonical({ b: [1, null, 'è'], a: true }), '{"a":true,"b":[1,null,"è"]}')
 })
 
+test('salvataggi, 2: ciò che un file non sa scrivere ferma il salvataggio, ovunque sia, e dice dov’è', () => {
+  const state = newShop()
+  const wrong: readonly (readonly [unknown, RegExp])[] = [
+    [Number.NaN, /NaN/], [Infinity, /Infinity/], [0.5, /0\.5/], [-0, /−0/], [2 ** 60, /1152921504606847000/], [undefined, /undefined/],
+    [new Map([[1, 2]]), /non è semplice/], [new Date(0), /non è semplice/], [() => 0, /function/],
+  ]
+  for (const [value, message] of wrong) {
+    // da sola, in un elenco, in una riga di una tabella, in una riga diversa dalle altre
+    for (const [where, bad] of [
+      ['a', { a: value }], ['a[1]', { a: [1, value] }], ['a[1].b', { a: [{ b: 1 }, { b: value }] }], ['a[1].c.d', { a: [{ b: 1 }, { c: { d: value } }] }],
+    ] as const) assert.throws(() => columns(bad), (error: Error) => message.test(error.message) && error.message.includes(`stato.${where}:`), where)
+  }
+  // anche il buco di un elenco è un `undefined`: in una tabella di numeri, in una di nomi, fra valori sciolti
+  for (const value of [{ b: 1 }, { b: 'uno' }, 1, 'uno']) {
+    const holes: unknown[] = [value]
+    holes[2] = value
+    assert.throws(() => columns({ a: holes }), /stato\.a\[1\]: undefined/, JSON.stringify(value))
+  }
+  state.growth.xp = Number.NaN
+  assert.throws(() => pack(state), /stato\.growth\.xp: NaN non si può salvare/)
+})
+
 test('le tabelle si scrivono per colonne, e ogni nome una volta sola', () => {
   const state = { shelves: [{ product: 'fresh-milk', units: 8 }, { product: 'yogurt', units: 3 }, { product: 'fresh-milk', units: 0 }] }
   assert.deepEqual(columns(state), { names: ['fresh-milk', 'yogurt'], state: { shelves: { n: 3, 'product*': [0, 1, 0], units: [8, 3, 0] } } })
@@ -108,6 +132,97 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
     'manca lo stato': { ...good, state: {} },
     'manca un pezzo dello stato': { ...good, state: { ...(good.state as object), money: undefined } },
   })) assert.equal(why(bad as SavedGame), 'broken', name)
+})
+
+/** Una partita in cui c'è di tutto: di ogni elenco almeno una riga, e ogni voce che può essere `null` una volta lo è e una volta no. */
+function fullGame(): State {
+  const busy = new BusyShop(newShop(), 7), { state } = busy
+  for (let i = 0; i < 2_000; i++) busy.step()
+  pay(state, { kind: 'goods', amount: -100, transport: 100, about: state.furniture[0].id })
+  state.plan.lots.push(1)
+  state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
+  state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
+  return state
+}
+type Holder = Record<string, unknown>
+/** Ogni voce di un valore, con ciò che la contiene. `kind` è uguale per tutte le righe di un elenco: `.people[].goal`. */
+function* entriesOf(value: unknown, kind = ''): Iterable<{ readonly kind: string; readonly holder: Holder; readonly key: string }> {
+  if (typeof value !== 'object' || value === null) return
+  for (const key of Object.keys(value)) {
+    const inside = kind + (Array.isArray(value) ? '[]' : `.${key}`)
+    yield { kind: inside, holder: value as Holder, key }
+    yield* entriesOf((value as Holder)[key], inside)
+  }
+}
+const typeOf = (value: unknown): string => (value === null ? 'niente' : Array.isArray(value) ? 'elenco' : typeof value)
+const SAMPLES: readonly unknown[] = [5, 'una parola', true, null, [], {}]
+
+test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una di un altro tipo, non si apre (PA-119)', () => {
+  const state = fullGame(), good = file(state)
+  assert.equal(why(good), 'aperta')
+  /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
+  const seen = new Map<string, Set<string>>()
+  for (const game of [newShop(), state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
+  assert.ok(seen.size > 100, `voci: ${seen.size}`)
+  const opened: string[] = []
+  /** Rovina la prima voce di quel nome, in una copia, e prova ad aprirla. */
+  const tryWith = (kind: string, what: string, spoil: (holder: Holder, key: string) => void): void => {
+    const copy = structuredClone(state)
+    for (const entry of entriesOf(copy)) if (entry.kind === kind) { spoil(entry.holder, entry.key); break }
+    try {
+      unpack({ ...good, ...columns(copy) })
+      opened.push(`${kind}: ${what}`)
+    } catch (error) {
+      // se ne accorge chi guarda le voci, non un errore qualsiasi più avanti
+      if (!(error instanceof CannotOpen && error.why === 'broken' && error.message.includes('stato'))) opened.push(`${kind}: ${what} → ${String(error)}`)
+    }
+  }
+  for (const [kind, types] of seen) {
+    if (!kind.endsWith('[]')) tryWith(kind, 'manca', (holder, key) => { delete holder[key] })
+    for (const sample of SAMPLES) if (!types.has(typeOf(sample))) tryWith(kind, `è ${JSON.stringify(sample)}`, (holder, key) => { holder[key] = sample })
+  }
+  assert.deepEqual(opened, [])
+})
+
+test('salvataggi, 3: con una voce di troppo, una parola che non esiste o un arredo che non è più nel catalogo la partita non si apre (PA-119)', () => {
+  const state = fullGame(), good = file(state)
+  const with_ = (spoil: (copy: State) => void): string => { const copy = structuredClone(state); spoil(copy); return why({ ...good, ...columns(copy) }) }
+  const shelf = state.furniture.findIndex(({ shelves }) => shelves.length > 1)
+  assert.equal(with_(() => {}), 'aperta')
+  for (const [what, spoil] of Object.entries<(copy: State) => void>({
+    'una voce in più': (copy) => { Object.assign(copy.money, { loan: 0 }) },
+    'un modello che non c’è': (copy) => { Object.assign(copy.furniture[0], { model: 'wall-shelf-tiny' }) },
+    'un modello con altri ripiani': (copy) => { Object.assign(copy.furniture[shelf], { model: 'wall-shelf-small' }) },
+    'un prodotto che non c’è': (copy) => { copy.history.goods[0] = { ...copy.history.goods[0], product: 'moon-cheese' } },
+    'uno stato che non c’è': (copy) => { Object.assign(copy.furniture[0], { state: 'broken' }) },
+    'un verso che non c’è': (copy) => { Object.assign(copy.people[0], { facing: 4 }) },
+    'tre tinte su un muro': (copy) => { (copy.plan.wallTints[0].tints as unknown[]).push(1) },
+  })) assert.equal(with_(spoil), 'broken', what)
+})
+
+test('la forma dello stato non si può scrivere a metà: con una voce in meno, in più o diversa il progetto non si compila', () => {
+  interface Thing { a: number; readonly b: string | null; c: ('x' | 'y')[]; readonly d: [number, number] }
+  const thing: Shape<Thing> = object<Thing>({ a: whole, b: maybe(text), c: list(oneOf('x', 'y')), d: pair(whole) })
+  // @ts-expect-error manca una voce
+  object<Thing>({ a: whole, b: maybe(text), c: list(oneOf('x', 'y')) })
+  // @ts-expect-error ce n'è una in più
+  object<Thing>({ a: whole, b: maybe(text), c: list(oneOf('x', 'y')), d: pair(whole), e: whole })
+  // @ts-expect-error è di un altro tipo
+  object<Thing>({ a: text, b: maybe(text), c: list(oneOf('x', 'y')), d: pair(whole) })
+  // @ts-expect-error può mancare, e qui non è detto
+  object<Thing>({ a: whole, b: text, c: list(oneOf('x', 'y')), d: pair(whole) })
+  // @ts-expect-error non può mancare, e qui è detto di sì
+  object<Thing>({ a: maybe(whole), b: maybe(text), c: list(oneOf('x', 'y')), d: pair(whole) })
+  // @ts-expect-error manca una parola
+  object<Thing>({ a: whole, b: maybe(text), c: list(oneOf('x')), d: pair(whole) })
+  // @ts-expect-error sono due, non un elenco
+  object<Thing>({ a: whole, b: maybe(text), c: list(oneOf('x', 'y')), d: list(whole) })
+  assert.equal(thing({ a: 1, b: null, c: ['x'], d: [1, 2] }), null)
+  for (const [bad, says] of [
+    [5, ' non è un oggetto'], [[], ' non è un oggetto'], [{ a: 1, b: null, c: ['x'] }, '.d manca'], [{ a: 1.5, b: null, c: ['x'], d: [1, 2] }, '.a non è un numero intero'],
+    [{ a: 1, b: 2, c: ['x'], d: [1, 2] }, '.b non è un testo'], [{ a: 1, b: null, c: ['x', 'z'], d: [1, 2] }, '.c[1] non è fra x, y'],
+    [{ a: 1, b: null, c: 'x', d: [1, 2] }, '.c non è un elenco'], [{ a: 1, b: null, c: [], d: [1] }, '.d non sono due'], [{ a: 1, b: null, c: [], d: [1, 2], e: 5 }, '.e è di troppo'],
+  ] as const) assert.equal(thing(bad), says)
 })
 
 test('ciò che si legge su uno slot (PA-87)', () => {

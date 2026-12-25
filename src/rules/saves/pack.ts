@@ -1,10 +1,11 @@
 // Impacchettare e riaprire una partita (docs/tecnica/salvataggi.md, 1-3).
 import type { Cents, Id } from '../../shared/basics'
-import type { FromRules } from '../../shared/envelopes'
+import type { FromRules, PageState } from '../../shared/envelopes'
 import type { SlotSummary } from '../../shared/slots'
 import { countUnits } from '../goods/count'
 import type { State } from '../state'
 import { columns, rows, type Folded } from './columns'
+import { GAME, PAGE } from './state-shape'
 
 /** Ciò che deve tornare riaprendo il file, e dopo ogni conversione. */
 export interface Totals { readonly units: number; readonly balance: Cents; readonly xp: number; readonly nextId: Id }
@@ -29,7 +30,10 @@ export const totalsOf = (state: State): Totals =>
 
 export const pack = (state: State): SavedGame => ({ format: FORMAT, game: state.game, totals: totalsOf(state), ...columns(state) })
 
-/** Riapre una partita. Se è di un formato vecchio la converte; se qualcosa non torna non la apre, e dice perché. */
+/**
+ * Riapre una partita. Se è di un formato vecchio la converte; se le manca qualcosa, o qualcosa non torna, non la apre e dice perché.
+ * *Perché si guarda ogni voce:* una partita a cui ne manca una si aprirebbe zitta, e poi si salverebbe sopra quella buona.
+ */
 export function unpack(saved: SavedGame): State {
   const { format } = saved
   if (!Number.isSafeInteger(format) || format < 1) throw new CannotOpen('broken', `salvataggi: il formato è ${format}`)
@@ -37,7 +41,9 @@ export function unpack(saved: SavedGame): State {
   const why = format < FORMAT ? 'convert' : 'broken'
   try {
     const now = CONVERSIONS.slice(format - 1).reduce((old, convert) => convert(old), saved)
-    const state = rows(now) as State
+    const opened = rows(now), wrong = GAME(opened)
+    if (wrong !== null) throw new Error(`stato${wrong}`)
+    const state = opened as State
     if (state.game !== saved.game) throw new Error(`è la partita «${state.game}» invece di «${saved.game}»`)
     const totals = totalsOf(state)
     for (const key of ['units', 'balance', 'xp', 'nextId'] as const) {
@@ -48,6 +54,9 @@ export function unpack(saved: SavedGame): State {
     throw new CannotOpen(why, `salvataggi: la partita non torna (${String(cause)})`, { cause })
   }
 }
+
+/** Da dove si guardava quando si è salvato (AS-59). Se manca o è rovinato la partita si apre lo stesso, e si guarda dal posto di partenza. */
+export const pageOf = (saved: unknown): PageState | null => (PAGE(saved) === null ? (saved as PageState) : null)
 
 /** Ciò che si legge su uno slot (PA-87). La versione del gioco la aggiunge il processo. */
 export const summaryOf = ({ shop, now, money, growth }: State): Omit<SlotSummary, 'build'> =>

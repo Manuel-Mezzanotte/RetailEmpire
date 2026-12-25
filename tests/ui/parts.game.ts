@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
+import { chosen, cutWhenLonger, tabTo, tooSmall, where } from './looking'
 
 /** La pagina dei pezzi, quando ha finito di comparire: prima non c'è niente da scegliere con Tab. */
 const withParts = (run: (page: Page) => Promise<void>): Promise<void> => withPage('/dev/ui', async (page) => {
@@ -10,27 +11,12 @@ const withParts = (run: (page: Page) => Promise<void>): Promise<void> => withPag
   await run(page)
 })
 const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
-/** Che cosa è scelto adesso: il nome del pulsante o della casella, o «niente». */
-const chosen = (page: Page): Promise<string> => page.evaluate(() => {
-  const now = document.activeElement
-  if (!now || now === document.body) return 'niente'
-  return now.getAttribute('aria-label') ?? (now instanceof HTMLInputElement ? now.labels?.[0]?.textContent : now.textContent) ?? now.tagName
-})
 /** Mette il cursore in mezzo a ciò che è scritto: sul Mac il tasto Home non lo sposta. */
 const caretAt = (field: Locator, at: number): Promise<void> => field.evaluate((node, place) => {
   const input = node as HTMLInputElement
   input.focus()
   input.setSelectionRange(place, place)
 }, at)
-/** Va avanti con Tab finché arriva lì. */
-async function tabTo(page: Page, name: string): Promise<void> {
-  for (let presses = 0; presses < 40; presses++) {
-    await page.keyboard.press('Tab')
-    if (await chosen(page) === name) return
-  }
-  assert.fail(`con Tab non si arriva a «${name}»`)
-}
-const where = async (thing: Locator) => await thing.boundingBox() ?? assert.fail('non si vede')
 /** Quante volte si è premuto uno dei pulsanti della prima scheda. */
 const presses = async (page: Page): Promise<number> => Number((await page.getByTestId('presses').innerText()).replace('Premuti ', ''))
 
@@ -425,17 +411,7 @@ test('i numeri di SC-171: nessuna scritta dei pezzi comuni è più piccola di 14
   await withParts(async (page) => {
     await page.setViewportSize({ width: 1152, height: 620 })
     await inEveryState(page, async (state) => {
-      // il segnaposto di Next in sviluppo sta in una sua ombra, e qui non si conta
-      const wrong = await page.evaluate(() => [...document.body.querySelectorAll('*')].flatMap((node) => {
-        const box = node.getBoundingClientRect(), style = getComputedStyle(node)
-        if (!box.width || !box.height || style.visibility === 'hidden') return []
-        const said = `${node.tagName} «${(node.textContent ?? '').slice(0, 30)}»`
-        return [
-          ...([...node.childNodes].some((inside) => inside.nodeType === 3 && inside.nodeValue?.trim()) && parseFloat(style.fontSize) < 14 ? [`${said}: scritta alta ${style.fontSize}`] : []),
-          ...(node.tagName === 'BUTTON' && (box.height < 32 || box.width < 32) ? [`${said}: pulsante ${box.width} × ${box.height}`] : []),
-        ]
-      }))
-      assert.deepEqual(wrong, [], state)
+      assert.deepEqual(await tooSmall(page), [], state)
     })
   })
 })
@@ -444,25 +420,7 @@ test('i pezzi comuni: con ogni testo più lungo di un terzo non si taglia niente
   await withParts(async (page) => {
     await page.setViewportSize({ width: 1152, height: 620 })
     await inEveryState(page, async (state) => {
-      const out = await page.evaluate(() => {
-        // ogni frase cresce di un terzo con parole sue, come passando da una lingua all'altra
-        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
-        while (walk.nextNode()) {
-          const text = walk.currentNode as Text, now = text.nodeValue ?? ''
-          if (!now.trim() || text.parentElement?.closest('script, style')) continue
-          kept.push([text, now])
-          text.nodeValue = `${now} ${now.slice(0, Math.ceil(now.length / 3))}`
-        }
-        const wrong = [...document.body.querySelectorAll('button, label, p, h1, h2, h3, dt, dd, li')].flatMap((node) => {
-          const box = node.getBoundingClientRect(), around = node.closest('section, [role=dialog], [role=alertdialog] > div')?.getBoundingClientRect()
-          if (!box.width || getComputedStyle(node).visibility === 'hidden') return []
-          const inside = !around || (box.left >= around.left && box.right <= around.right + 0.5 && box.bottom <= around.bottom + 0.5)
-          return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
-        })
-        for (const [text, before] of kept) text.nodeValue = before
-        return wrong
-      })
-      assert.deepEqual(out, [], state)
+      assert.deepEqual(await cutWhenLonger(page), [], state)
     })
   })
 })
