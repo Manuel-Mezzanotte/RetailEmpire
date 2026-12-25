@@ -1,0 +1,115 @@
+// Dai messaggi delle regole a ciò che si vede adesso (docs/tecnica/negozio-3d.md, 7): mette insieme l'orologio della vista, la copia
+// del negozio e il movimento. Calcolo puro. Lo usano il mondo vero e la mappa piatta, così un messaggio si legge in un modo solo.
+import type { Slot } from '../shared/basics'
+import type { Change, Frame } from '../shared/frame'
+import { TRUCK, readSegment } from '../shared/frame'
+import type { Snapshot } from '../shared/snapshot'
+import { ViewClock } from './clock'
+import { Motion } from './motion'
+import { ShopCopy } from './shop-copy'
+
+const SECOND = 1000
+
+/** Un cambiamento che aspetta il suo istante. `row`: di chi parla, deciso quando è arrivato, perché poi il posto può passare a un altro. */
+interface Waiting { readonly change: Change; readonly row: number }
+
+export class Playback {
+  readonly clock = new ViewClock()
+  readonly motion = new Motion()
+  shop: ShopCopy
+  /** Di ogni persona in vista, e del camion, la sua riga in `motion`. */
+  readonly rows = new Map<Slot, number>()
+  /** L'ultimo passo ricevuto. */
+  step: number
+  /** Un messaggio si è perso: fino al prossimo stato completo non se ne applicano altri. */
+  broken = false
+
+  /** Di chi è adesso ogni posto, contando anche chi è appena arrivato e non si vede ancora. */
+  private readonly owners = new Map<Slot, number>()
+  private waiting: Waiting[] = []
+
+  constructor(all: Snapshot) {
+    this.shop = new ShopCopy(all)
+    this.step = all.step
+    this.open(all)
+  }
+
+  /** Uno stato completo: all'apertura, dopo un salto o quando un messaggio si è perso. */
+  open(all: Snapshot): void {
+    this.shop = new ShopCopy(all)
+    this.step = all.step
+    this.broken = false
+    this.waiting = []
+    for (const row of this.owners.values()) this.motion.remove(row)
+    for (const row of this.rows.values()) this.motion.remove(row)
+    this.owners.clear()
+    this.rows.clear()
+    this.clock.start(all.now, all.pace, all.paused)
+    for (const { who } of all.people) {
+      const row = this.motion.add()
+      this.owners.set(who, row)
+      this.rows.set(who, row)
+    }
+    this.readSegments(all.segments, all.count)
+  }
+
+  /** Un messaggio. `false`: ne manca uno, e serve lo stato completo. Il blocco dei tratti si può restituire subito. */
+  receive(frame: Frame): boolean {
+    if (this.broken) return false
+    if (frame.step !== this.step + 1) { this.broken = true; return false }
+    this.step = frame.step
+    this.clock.message(frame.now, frame.pace, frame.paused)
+    // prima chi esce e chi entra: i tratti di questo messaggio parlano già dei nuovi
+    for (const change of frame.changes) this.waiting.push({ change, row: this.rowOf(change) })
+    this.waiting.sort((a, b) => a.change.at - b.change.at)   // a pari istante resta l'ordine di arrivo
+    this.readSegments(frame.segments, frame.count)
+    return true
+  }
+
+  /** Un fotogramma più avanti. Chiama `shown` per ogni cambiamento che si vede adesso, dopo averlo messo nella copia. */
+  tick(seconds: number, shown?: (change: Change) => void): void {
+    this.clock.tick(seconds)
+    let done = 0
+    while (done < this.waiting.length && this.waiting[done].change.at / SECOND <= this.clock.time) {
+      const { change, row } = this.waiting[done++]
+      if (change.is === 'enter') this.rows.set(change.who, row)
+      if (!this.shop.apply(change)) this.broken = true
+      if (change.is === 'leave') {
+        if (row >= 0) this.motion.remove(row)
+        if (this.rows.get(change.who) === row) this.rows.delete(change.who)
+      }
+      shown?.(change)
+    }
+    if (done) this.waiting.splice(0, done)
+    this.motion.update(this.clock.time, seconds)
+  }
+
+  private rowOf(change: Change): number {
+    if (change.is === 'enter') {
+      const row = this.motion.add()
+      this.owners.set(change.who, row)
+      return row
+    }
+    if (change.is !== 'leave' && change.is !== 'hands' && change.is !== 'mood') return -1
+    const row = this.owners.get(change.who) ?? -1
+    if (change.is === 'leave') this.owners.delete(change.who)
+    return row
+  }
+
+  /** Valgono i primi `count` tratti: il resto del blocco è avanzo di un messaggio vecchio. */
+  private readSegments(block: ArrayBuffer, count: number): void {
+    const view = new DataView(block)
+    for (let i = 0; i < count; i++) {
+      const segment = readSegment(view, i)
+      let row = this.owners.get(segment.who)
+      if (row === undefined) {
+        // il camion non ha un `enter`: compare con il suo primo tratto
+        if (segment.who !== TRUCK) { this.broken = true; continue }
+        row = this.motion.add()
+        this.owners.set(TRUCK, row)
+        this.rows.set(TRUCK, row)
+      }
+      this.motion.push(row, segment, this.clock.rules, this.clock.time)
+    }
+  }
+}
