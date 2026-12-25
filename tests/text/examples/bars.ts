@@ -2,4 +2,32 @@
 import type { bars as texts } from '@/text'
 import type { Examples } from '../check'
 
-export const bars: Examples<typeof texts.it> = {}
+/** Le 11:24 del giorno 34, che è un sabato (SC-29). */
+const minute = 33 * 1_440_000 + 684_000
+
+export const bars: Examples<typeof texts.it> = {
+  top: {
+    words: {
+      level: [{ level: 12 }],
+      xp: [{ xp: 1_450, needed: 2_000 }],
+      points: [{ points: 4 }],
+      time: [{ minute, day: 34 }],
+      day: [{ day: 34 }],
+      year: [{ year: 2 }],
+    },
+  },
+  placing: {
+    words: {
+      price: [{ price: 15_000, after: 75_000 }, { price: 15_000, after: 100 }],
+      another: [{ price: 60_000, after: 30_000 }, { price: 60_000, after: 100 }],
+      arrives: [{ delivery: 60_000, building: 15_000 }],
+    },
+  },
+  pointer: {
+    words: {
+      onShelf: [{ product: 'butter', units: 12, holds: 30 }],
+      inLine: [{ line: 3 }],
+      crates: [{ crates: 3 }, { crates: 1 }],
+    },
+  },
+}

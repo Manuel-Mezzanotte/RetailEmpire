@@ -1,10 +1,9 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
-import { LEDGER_DAYS, getFurniture, getProduct } from '../catalog'
+import { LEDGER_DAYS, getFurniture, getProduct, holds } from '../catalog'
 import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
-import { holds } from './goods/move'
 import { closedWays, trialOf, withoutFront } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'

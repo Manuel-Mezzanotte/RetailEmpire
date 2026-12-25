@@ -6,6 +6,7 @@ export const parts = {
   buttons: {
     cancel: 'Annulla',
     manual: 'Leggi nel manuale',
+    retry: 'Riprova',
   },
   words: {
     // fermando il mouse su un'icona, o letti ad alta voce
@@ -13,6 +14,14 @@ export const parts = {
     hidePassword: 'Nascondi la password',
     explain: ({ about }: { about: string }) => `Che cosa vuol dire: ${about}`,
     language: 'Lingua',
+    close: 'Chiudi',
+    showIt: 'Porta la vista qui',
+    previousPage: 'Pagina prima',
+    nextPage: 'Pagina dopo',
+    // SC-193
+    pageBroken: 'Questa pagina si è fermata.',
+    // SC-12
+    noAnswer: 'Non riesco a collegarmi. Riprova tra poco.',
     // SC-169: la causa, poi che cosa fare
     smallWindow: 'Risoluzione troppo bassa per giocare.',
     widen: 'Allarga la finestra o passa a schermo intero.',

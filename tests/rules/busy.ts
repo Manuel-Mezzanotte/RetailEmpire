@@ -1,9 +1,9 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, TREE_NODES, getFurniture, getProduct } from '../../src/catalog'
+import { PRODUCTS, TREE_NODES, getFurniture, getProduct, holds } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
-import { holds, moveUnits, type Where } from '../../src/rules/goods/move'
+import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { allowed } from '../../src/rules/goods/passages'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'

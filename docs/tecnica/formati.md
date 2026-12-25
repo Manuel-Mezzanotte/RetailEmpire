@@ -428,7 +428,7 @@ export interface ShelfCard {
 
 | Codice di `says` | Dati | La frase |
 |---|---|---|
-| `parcel.onTheWay` | `left` | «Arriva tra 02.00» (CO-57) |
+| `parcel.onTheWay` | `left` | «Arriva tra 2 ore» (CO-57) |
 | `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
 | `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
