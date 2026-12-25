@@ -11,7 +11,7 @@ const EMPTY_GAME = Uint8Array.of(31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 171, 174, 5, 0
 
 /** Ciò che si può scegliere di una copia fatta di là. Il resto è quello di `VIA_ROMA`, senza nome e senza immagine. */
 export interface OtherCopy extends Partial<Pick<SaveHeader, 'game' | 'base' | 'name' | 'summary'>> {
-  readonly picture?: Bytes
+  readonly picture?: Bytes | null
   readonly file?: Bytes
 }
 export interface OtherComputer {
@@ -34,7 +34,7 @@ export function createOtherComputer(site: Site): OtherComputer {
   return {
     plays: () => sure(site.play({ window, take: true })),
     stops: () => site.leave(window),
-    saves(slot, { game = itsGame, base = null, name = null, summary = VIA_ROMA, picture = null, file = EMPTY_GAME }: Omit<OtherCopy, 'picture'> & { picture?: Bytes | null } = {}) {
+    saves(slot, { game = itsGame, base = null, name = null, summary = VIA_ROMA, picture = null, file = EMPTY_GAME } = {}) {
       const save = crypto.randomUUID(), playing = site.memory.playing?.window === window
       if (slot === 1) sure(site.play({ window, take: true }))
       sure(site.put(slot, { save, after: there(slot), base, kept: null, game, window, name, summary, picture: picture?.length ?? 0, file: file.length }, picture, file))

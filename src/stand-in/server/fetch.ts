@@ -50,11 +50,11 @@ export function createFakeServer(player: string | null = 'marta'): FakeServer {
     async fetch(input, init) {
       // un indirizzo senza il sito davanti, come lo scrive la pagina, vale anche in Node
       const request = new Request(input instanceof Request ? input : new URL(input, 'http://stand-in.test'), init)
-      const { signal, method, url } = request, trouble = nextTrouble(`${method} ${new URL(url).pathname}`)
+      const { signal, method, url } = request
       signal.throwIfAborted()
+      const trouble = nextTrouble(`${method} ${new URL(url).pathname}`)
       if (trouble.offline) throw new TypeError('Failed to fetch')
-      const body = new Uint8Array(await request.arrayBuffer())
-      return unlessAborted(signal, travel(request, body, trouble))
+      return unlessAborted(signal, travel(request, trouble))
     },
     trouble(what) {
       const added = { what, left: what.times ?? Infinity }
@@ -69,7 +69,8 @@ export function createFakeServer(player: string | null = 'marta'): FakeServer {
     return found?.what ?? {}
   }
   /** Il viaggio va avanti anche se chi aspettava si è stancato: così una richiesta vecchia arriva dopo una nuova. */
-  async function travel(request: Request, body: Bytes, { there, back, lost, down, refuse }: Trouble): Promise<Response> {
+  async function travel(request: Request, { there, back, lost, down, refuse }: Trouble): Promise<Response> {
+    const body = new Uint8Array(await request.arrayBuffer())
     await pause(there)
     if (lost === 'request') return never()
     const response = down ? cloudflare() : refuse ? no({ code: refuse }) : answer(request, body)
