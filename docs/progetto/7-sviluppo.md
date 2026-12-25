@@ -208,9 +208,9 @@ I PS delle prime due tabelle partono da zero: contano tutti i nodi da attraversa
 
 **SV-49 · Il limite per ordine.** Per ogni prodotto affidato il giocatore sceglie quanta merce si può comprare in un ordine solo. Si parte da 40 €, o dal costo di un collo se è più alto. Un ordine più grande passa al direttore, se ha il secondo anello (SV-59), altrimenti al giocatore. `fase 5 · guida 91`
 
-**SV-50 · 💡 Il budget di un reparto.** Con il secondo anello di «Ordine automatico» si affidano reparti interi, con un budget alla settimana al posto del limite per ordine. Si parte da quanto è costata la merce venduta la settimana prima, ma mai meno di quanto costa riempire una volta i ripiani di quel reparto. *Perché: un reparto appena aperto non ha ancora venduto niente.* `fase 5 · guida 90, 91`
+**SV-50 · 💡 Il budget di un reparto.** Con il secondo anello di «Ordine automatico» si affidano reparti interi, con un budget alla settimana al posto del limite per ordine. Si parte da quanto è costata la merce venduta la settimana prima, ma mai meno di quanto costa riempire una volta i ripiani di quel reparto. Le buste di carta non hanno un reparto: tengono il loro limite (SV-49). *Perché: un reparto appena aperto non ha ancora venduto niente.* `fase 5 · guida 90, 91`
 
-**SV-51 · Se il denaro libero non basta.** L'addetto mette in lista meno colli; se il gradino è «Fa da solo» li ordina così. Se non basta ancora rimanda, cominciando dai prodotti che bastano per più giorni. `fase 5 · guida 91, 95`
+**SV-51 · Se il denaro libero non basta.** L'addetto mette in lista meno colli; se il gradino è «Fa da solo» li ordina così. Se non basta ancora rimanda, cominciando dai prodotti che bastano per più giorni. Le buste di carta sono le ultime che rimanda: senza, le casse si fermano (CL-160). `fase 5 · guida 91, 95 · dec. 66`
 
 ### Turni e sicurezza
 
