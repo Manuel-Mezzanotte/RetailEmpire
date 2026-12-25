@@ -7,11 +7,13 @@ import { cellBeside, opposite } from '../plan/cells'
 import { roomUse, type Plan } from '../plan/plan'
 
 export type Room = Reasons['place.wrongRoom']['needs']
+/** Dove va un arredo; `dockClear` è solo il motivo di chi lo mette davanti allo scarico (CO-36). */
+export type OwnRoom = Exclude<Room, 'dockClear'>
 
 /** Hanno posti per i colli e stanno fermi: vanno dove arriva la merce, come gli arredi da deposito. */
 const FOR_CRATES: readonly CatalogId[] = ['case-labeling-station', 'sorting-bench']
 
-export function roomFor(id: CatalogId, floor: number): Room {
+export function roomFor(id: CatalogId, floor: number): OwnRoom {
   const model = getFurniture(id)
   if (id === 'loading-bay') return 'dockWall'
   if (model.stands === 'outdoor' || model.stands === 'yard') return 'outside'

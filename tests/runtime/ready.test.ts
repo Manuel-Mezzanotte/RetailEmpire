@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { check, createGame, fingerprint } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
-import { lot } from '../../src/shared/basics'
+import { cellNumber, lot } from '../../src/shared/basics'
 import { go, START } from './node-rules'
 
 test('ogni partita pronta si rifà fino in fondo, con i conti che tornano, e viene sempre uguale', () => {
@@ -22,6 +22,18 @@ test('la partita pronta «first-day» è il primo minuto di PA-28: giorno 1, 07:
   assert.equal(people.length, 1)
   assert.deepEqual([...new Set(furniture.map(({ model }) => model))], ['sidewalk', 'parking-space'], 'solo ciò che è del lotto')
   assert.deepEqual([orders.length, history.goods.length], [0, 0])
+})
+
+test('la partita pronta «first-furniture»: con i 1.500 € dell’inizio, tre pacchi da montare e due sagome in viaggio', () => {
+  const { now, furniture, money, people: [owner] } = openReady('first-furniture'), bought = furniture.slice(-5)
+  assert.deepEqual([now, money.balance], [538_000, 10_000], 'le 08:58, e 100 €')
+  assert.deepEqual(bought.map(({ model, state, wake }) => [model, state, wake]), [
+    ['checkout-compact', 'ghost', 540_000], ['wall-shelf-small', 'parcel', null], ['wall-shelf-small', 'parcel', null], ['gondola-small', 'parcel', null],
+    ['wall-shelf-small', 'ghost', 598_000],
+  ])
+  assert.deepEqual([owner.cell, owner.from], [cellNumber(lot(3, 4)), null], 'il proprietario è davanti ai pacchi')
+  const { moves } = READY.find(({ name }) => name === 'first-furniture')!
+  assert.ok(moves.every(({ command }) => !command.do.startsWith('dev.')), 'solo mosse che può fare un giocatore')
 })
 
 test('la partita pronta «full-plan»: i 26 arredi di CO-E7, tutti verdi, pronti e riforniti, con due 002 al posto dei due 037', () => {
