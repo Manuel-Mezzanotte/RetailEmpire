@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createClient, RulesGone, type OpenWire, type RulesNews } from '../../src/runtime/client'
+import { connectRules, createClient, RulesGone, type OpenWire, type RulesNews } from '../../src/runtime/client'
 import type { FromRules, ToRules } from '../../src/shared/envelopes'
 import type { PageBase } from '../../src/shared/pages'
 import { go, nodeRules, PAGE, pause, SEVEN, START } from './node-rules'
@@ -122,4 +122,39 @@ test('chiudendo la partita si chiude il filo, e chi aspettava lo sa', async () =
   client.close()
   await assert.rejects(reply, /la partita è stata chiusa/)
   assert.deepEqual([closed(), news], [1, []], 'non è un guasto: la pagina non deve dire niente')
+})
+
+test('PA-46: ci si ferma cambiando scheda, riducendo la finestra o passando a un’altra applicazione', () => {
+  // della pagina serve solo ciò che si guarda qui: se è nascosta, se è quella davanti, e i suoi avvisi
+  let looked = 0
+  const page = Object.assign(new EventTarget(), { hidden: false, focused: true, hasFocus: (): boolean => { looked++; return page.focused } }), around = new EventTarget()
+  Object.assign(globalThis, { document: page, window: around })
+  try {
+    const sent: ToRules[] = []
+    const client = connectRules(() => {}, () => ({ post: (message) => { sent.push(message) }, close: () => {} }))
+    const said = () => sent.splice(0).map((message) => (message.kind === 'visible' ? message.on : message.kind))
+    assert.deepEqual(said(), [true], 'lo dice subito, senza aspettare un cambiamento')
+    // un'altra applicazione davanti: la scheda si vede ancora, ma non si sta giocando
+    page.focused = false
+    around.dispatchEvent(new Event('blur'))
+    assert.deepEqual(said(), [false])
+    page.focused = true
+    around.dispatchEvent(new Event('focus'))
+    assert.deepEqual(said(), [true])
+    // un'altra scheda, o la finestra ridotta: la pagina è nascosta
+    page.hidden = true
+    page.dispatchEvent(new Event('visibilitychange'))
+    assert.deepEqual(said(), [false])
+    page.hidden = false
+    page.dispatchEvent(new Event('visibilitychange'))
+    assert.deepEqual(said(), [true])
+    // chiusa la partita non si ascolta più
+    client.close()
+    looked = 0
+    for (const [where, name] of [[page, 'visibilitychange'], [around, 'focus'], [around, 'blur']] as const) where.dispatchEvent(new Event(name))
+    assert.deepEqual([said(), looked], [[], 0])
+  } finally {
+    Reflect.deleteProperty(globalThis, 'document')
+    Reflect.deleteProperty(globalThis, 'window')
+  }
 })
