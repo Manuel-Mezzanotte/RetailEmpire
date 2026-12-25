@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { StyleStop } from '@/world'
-import { createStyleStop, styleSide } from '@/world'
+import { createStyleStop, siteModels, styleSide } from '@/world'
 
-/** Le strade rimaste: a sinistra la A, a destra la B. Le persone sono quelle della B (scelta di Manuel). */
+/** Le strade rimaste: a sinistra la A, a destra la B. Le persone sono già scelte: sono quelle vere del gioco. */
 const STYLES = ['a', 'b'] as const
-const PEOPLE = 'b'
 
 const box = { position: 'absolute', top: 12, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px 6px 12px', borderRadius: 10, background: 'rgb(255 255 255 / .92)', color: '#103536', font: '600 14px Archivo, system-ui' } as const
 const button = (on: boolean) => ({ border: 0, borderRadius: 7, padding: '4px 10px', cursor: 'pointer', font: 'inherit', background: on ? '#008577' : '#e6eceb', color: on ? '#fff' : '#103536' }) as const
@@ -20,9 +19,11 @@ export function StylePage() {
     const asked = new URLSearchParams(location.search), here = canvas.current, quality = asked.get('quality')
     let closed = false, timer = 0
     const open = async (): Promise<void> => {
-      const [people, ...sides] = await Promise.all([PEOPLE, ...STYLES].map(styleSide))
+      const sides = await Promise.all(STYLES.map(styleSide)), real = siteModels()
       if (closed) return
-      const made = await createStyleStop(here, sides, people.models, quality === 'low' || quality === 'medium' ? quality : 'high', asked.get('language') === 'en' ? 'en' : 'it')
+      // finché il file delle persone vere non arriva in questo ramo, valgono quelle della strada B
+      const people = { ...real, people: async () => (await real.people()) ?? sides[1].models.people() }
+      const made = await createStyleStop(here, sides, people, quality === 'low' || quality === 'medium' ? quality : 'high', asked.get('language') === 'en' ? 'en' : 'it')
       if (closed) { made.close(); return }
       stop.current = made
       const at = (name: string): number | undefined => (asked.has(name) ? Number(asked.get(name)) : undefined)
