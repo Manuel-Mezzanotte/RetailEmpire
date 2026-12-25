@@ -48,7 +48,8 @@ export interface Controls {
   toggleGrid(): void
   flyTo(where: Parameters<World['flyTo']>[0]): void
   steer(how: Parameters<World['steer']>[0]): void
-  covered(by: Parameters<World['covered']>[0]): void
+  /** Quanto copre la scheda, a destra. Le due barre ci sono sempre, e il negozio lo sa da subito. */
+  covered(right: number): void
   pause(on: boolean): void
   /** Ciò che il negozio dice del mouse. */
   hear(event: WorldEvent): void
@@ -56,6 +57,8 @@ export interface Controls {
   end(): void
 }
 
+/** Quanto coprono le due barre, in punti: il negozio mette ciò che si guarda nel mezzo di quello che resta (SC-28). */
+const BARS = { top: 44, bottom: 56, left: 0 }
 /** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
 const REFUSAL = 4_000
 
@@ -72,6 +75,9 @@ export function createControls(rules: RulesClient, world: World, report: (error:
   let point: Point = { x: 0, y: 0 }
   let quoted: Watched | null = null
   let forget: ReturnType<typeof setTimeout> | null = null
+  const cover = (right: number): void => world.covered({ ...BARS, right })
+  // prima che il negozio si apra: la prima inquadratura è già quella giusta, la stessa del tasto 0
+  cover(0)
 
   function set(change: Partial<Now>): void {
     state = { ...state, ...change }
@@ -172,7 +178,7 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     },
     flyTo: (where) => world.flyTo(where),
     steer: (how) => world.steer(how),
-    covered: (by) => world.covered(by),
+    covered: cover,
     pause(on) { rules.send({ do: 'time.pause', on }).catch(report) },
 
     hear(event) {

@@ -23,15 +23,11 @@ import { ShopContext, useControls, usePage, useShop } from './shop'
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). */
 const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
-/** Quanto coprono le due barre, in punti: il negozio mette ciò che si guarda nel mezzo di quello che resta (SC-28). */
-const BARS = { top: 44, right: 0, bottom: 56, left: 0 }
-
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
 export function ShopView({ shop }: { readonly shop: OpenShop }) {
   const { controls } = shop, now = useControls(shop), { open, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
   useShopKeys(shop, now, bar)
-  useEffect(() => controls.covered(BARS), [controls])
   return (
     <ShopContext value={{ ...shop, bar }}>
       {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70) */}
@@ -89,11 +85,11 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
   const { controls } = useShop(), place = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!place.current) return
-    const watcher = new ResizeObserver(([{ contentRect }]) => controls.covered({ ...BARS, right: contentRect.width ? contentRect.width + 12 : 0 }))
+    const watcher = new ResizeObserver(([{ contentRect }]) => controls.covered(contentRect.width ? contentRect.width + 12 : 0))
     watcher.observe(place.current)
     return () => {
       watcher.disconnect()
-      controls.covered(BARS)
+      controls.covered(0)
     }
   }, [controls])
   return (
