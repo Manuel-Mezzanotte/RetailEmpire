@@ -12,7 +12,7 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 **AS-02 · 💡 Prima la sagoma.** Ogni cosa si riconosce dalla forma, da 12 metri, senza leggere e senza badare al colore. Se due arredi si somigliano si cambia la forma di uno dei due, non la tinta. `fase 1 · guida 103`
 
-**AS-03 · 💡 Spigoli smussati.** Nessuno spigolo è vivo e nessuno è gonfio. Lo smusso è uguale su tutti gli arredi. Quanto è grande lo decide la strada scelta (AS-12). `fase 1 · dec. 33`
+**AS-03 · 💡 Spigoli smussati.** Nessuno spigolo è vivo e nessuno è gonfio. Lo smusso è uguale su tutti gli arredi. È piccolo: si vede solo da vicino (AS-12). `fase 1 · dec. 33`
 
 **AS-04 · 💡 Materiali semplici.** Le superfici sono opache o appena satinate. È trasparente solo il vetro. Il metallo è un grigio chiaro che non specchia. Niente fotografie di materiali veri. `fase 1 · guida 102`
 
@@ -32,21 +32,21 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 ## Lo stile
 
-**AS-11 · Manuel sceglie guardando.** All'inizio della fase 1 ha visto la stessa persona in tre stili, e ha scelto (AS-12). Per arredi e colori vede due volte la stessa scena, affiancata: una parete con la fascia, lo scaffale 001 con la pasta, il frigo 017 con latte e yogurt, il proprietario che cammina, apre l'anta e porta un collo. Prima in immagini, poi dentro il gioco e nel suo browser, dove la telecamera la muove lui. `fase 1 · dec. 33`
+**AS-11 · Manuel sceglie guardando.** Il 25 dicembre 2026 ha visto le stesse scene affiancate, in più stili: prima una persona, poi una parete con la fascia, lo scaffale 001 con la pasta e il frigo 017 con latte e yogurt, con le sue persone davanti. Ha scelto dalle immagini (AS-12). Poi guarda la stessa scena dentro il gioco, nel suo browser: il proprietario cammina, apre l'anta e porta un collo, e la telecamera la muove lui. Lì dice se il passo gli va bene. `fase 1 · dec. 33`
 
-**AS-12 · Le persone sono «Giocattolo».** Testa un terzo dell'altezza, corpo corto e tondo, mani e piedi veri. La strada «Adulta» è scartata. Restano da scegliere arredi e colori, fra le due strade rimaste, con la stessa luce e la stessa telecamera. `fase 1 · dec. 61`
+**AS-12 · Lo stile del gioco.** Le persone sono «Giocattolo», gli arredi e i colori sono «Morbida». `fase 1 · dec. 61 e 62`
 
-| | A · Morbida | B · Giocattolo |
-|---|---|---|
-| Persona | Scartata | **Scelta** |
-| Scaffale e frigo | Spigoli appena tondi, profili medi | Spigoli molto tondi, profili spessi |
-| Colori | Merce vivace, arredi calmi | Vivaci dappertutto |
+| Che cosa | Com'è |
+|---|---|
+| Persone | Testa un terzo dell'altezza, corpo corto e tondo, mani e piedi veri |
+| Scaffali, frigo, edificio | Bordi appena tondi, profili sottili |
+| Colori | Arredi bianchi e calmi, muri crema, pavimento grigio chiaro. Vivace è la merce |
 
-- **Il rischio delle persone B** è avvicinarsi agli omini LEGO (AS-09). Restano quindi naso e orecchie, capelli a ciocche, mani con il pollice, ginocchia e gomiti che si piegano, scarpe vere.
-- **Le braccia corte** chiedono di rifare i gesti sui ripiani alti e bassi, e di controllare a che altezza stanno il bordo della cassa e il manico del carrello.
+- **Il rischio delle persone** è avvicinarsi agli omini LEGO (AS-09). Restano quindi naso e orecchie, capelli a ciocche, mani con il pollice, ginocchia e gomiti che si piegano, scarpe vere.
+- **Le braccia corte** chiedono gesti pensati apposta sui ripiani alti e bassi, e di controllare a che altezza stanno il bordo della cassa e il manico del carrello.
 - **La testa grande** fa vedere bene visi, capelli e cappelli anche da lontano: è lì che le persone si distinguono una dall'altra (AS-81).
 
-**AS-13 · 💡 Si può mescolare.** Manuel può prendere gli arredi di una strada e i colori dell'altra, o chiedere una via di mezzo. In quel caso si rifanno i campioni e lui li riguarda, prima che si costruisca altro. `fase 1 · dec. 33`
+**AS-13 · Due strade mescolate.** Persone e arredi vengono da due stili diversi. Nei programmi di Blender i loro numeri restano separati. *Perché: si può ritoccare una parte senza spostare l'altra.* `fase 1 · dec. 33`
 
 **AS-14 · 💡 Dopo la scelta le misure non cambiano.** Testa, altezze, smussi e spessori restano quelli per tutto il gioco, perché ci si appoggiano movimenti, casse e carrelli. I colori si possono ancora ritoccare. `fase 1 · piano`
 
@@ -60,7 +60,7 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 | Dove | Colore |
 |---|---|
-| Pareti della sala | Crema `#f9e8c9`. In basso una fascia del colore principale, alta 60 cm; in alto un filo del secondario. Cornici bianche |
+| Pareti della sala | Crema `#fff5e0`. In basso una fascia del colore principale, alta 60 cm; in alto un filo del secondario. Cornici bianche |
 | Pareti esterne | Bianco `#f4f5f2`, con la stessa fascia e lo stesso filo |
 | Pavimento della sala | Piastrelle grandi, grigio chiaro `#cbd3d3` |
 | Retro | Pareti bianche senza fascia, pavimento di cemento `#99a5a7` |
@@ -128,7 +128,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Neutre | Chiare | Forti |
 |---|---|---|
 | Bianco `#f4f5f2` | Rosa cipria `#f1cdc8` | Mattone `#aa4a36` |
-| Crema `#f9e8c9` | Pesca `#f8cfa6` | Arancio `#ff9433` |
+| Crema `#fff5e0` | Pesca `#f8cfa6` | Arancio `#ff9433` |
 | Sabbia `#e4c9a0` | Giallo chiaro `#f7e4a0` | Giallo `#f0bf3c` |
 | Grigio chiaro `#cbd3d3` | Verde salvia `#d3dfbf` | Verde prato `#4a7f3d` |
 | Grigio `#99a5a7` | Verde acqua `#bfe3da` | Verde petrolio `#008577` |
@@ -700,5 +700,5 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |
