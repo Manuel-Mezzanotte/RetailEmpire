@@ -2,7 +2,8 @@
 
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
-La scena è un JSON: `things` (file, at, turn, open, colors, lod), `views` (name, target, distance, turn), `floor`, `brand`.
+La scena è un JSON: `things` (file, at, turn, open, colors, lod), `people` (file, at, turn, clip, time, wear, skin, face),
+`views` (name, target, distance, turn), `floor`, `brand`.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
 """
 import json
@@ -16,7 +17,10 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drawing  # noqa: E402
+
+ROOT = drawing.ROOT
 TILT = [(4, 58), (13, 48), (28, 42), (92, 36), (200, 34)]          # distanza → gradi dalla verticale
 BRAND = {'main': '#008577', 'second': '#ff9433'}
 
@@ -91,6 +95,26 @@ def material(glass=False):
     return m
 
 
+def printed(name, sheet):
+    """Un materiale con un disegno sopra il colore della zona: il viso, le etichette."""
+    m = material().copy()
+    m.name = name
+    image = bpy.data.images.new(name, sheet.wide, sheet.tall, alpha=True)
+    image.alpha_mode = 'STRAIGHT'
+    image.pixels.foreach_set(sheet.pixels().ravel())
+    N, L = m.node_tree.nodes, m.node_tree.links
+    tex, mix = N.new('ShaderNodeTexImage'), N.new('ShaderNodeMix')
+    tex.image, tex.extension, mix.data_type = image, 'EXTEND', 'RGBA'
+    under = next(n for n in N if n.type == 'ATTRIBUTE' and n.attribute_name == 'albedo')
+    into = [l.to_socket for l in under.outputs['Color'].links]
+    L.new(under.outputs['Color'], mix.inputs[6])
+    L.new(tex.outputs['Color'], mix.inputs[7])
+    L.new(tex.outputs['Alpha'], mix.inputs[0])
+    for socket in into:
+        L.new(mix.outputs[2], socket)
+    return m
+
+
 def values(attribute, width):
     kind = {'FLOAT_COLOR': 'color', 'BYTE_COLOR': 'color', 'FLOAT_VECTOR': 'vector', 'FLOAT4': 'vector', 'QUATERNION': 'value'}
     field = kind.get(attribute.data_type, 'value')
@@ -148,6 +172,53 @@ def place(thing, brand):
     root.rotation_euler = (0, 0, math.radians(thing.get('turn', 0)))
     root.scale = [thing.get('scale', 1)] * 3
     return root
+
+
+def person(who, brand):
+    """Una persona di people.glb: vestita, colorata, ferma in un istante di un movimento."""
+    before, acts = set(bpy.data.objects), set(bpy.data.actions)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, who['file']))
+    new = [o for o in bpy.data.objects if o not in before]
+    rig = next(o for o in new if o.type == 'ARMATURE')
+    zones, wear = [dict(z) for z in rig['zones']], who['wear']
+    act = next(a for a in bpy.data.actions if a not in acts and a.name.split('.')[0] == who.get('clip', 'idle'))
+    for track in list(rig.animation_data.nla_tracks):
+        rig.animation_data.nla_tracks.remove(track)
+    rig.animation_data.action = act
+    rig.animation_data.action_slot = act.slots[0]
+    a, b = act.frame_range
+    at = a + (b - a) * who.get('time', 0)
+    bpy.context.scene.frame_set(int(at), subframe=at - int(at))
+    held = {b.name: rig.matrix_world @ b.matrix @ b.bone.matrix_local.inverted() for b in rig.pose.bones}
+    graph = bpy.context.evaluated_depsgraph_get()
+    root = bpy.data.objects.new('person', None)
+    bpy.context.scene.collection.objects.link(root)
+    for o in new:
+        piece, _, lod = o.name.split('.')[0].rpartition('_')
+        if o.type != 'MESH' or piece not in wear or lod != who.get('lod', 'near'):
+            continue
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(graph))
+        ob = bpy.data.objects.new(o.name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.parent = root
+        colors = dict(zip(('first', 'second', 'third'), wear[piece])) | {'skin': who['skin'], 'face': who['skin']}
+        paint(ob, zones, colors, brand)
+        if piece == 'body' and who.get('face'):                     # le facce del viso prendono l'espressione
+            family, mood = who['face']
+            k = next(i for i, z in enumerate(zones) if z['name'] == 'face')
+            zone = np.rint(values(me.attributes['_DATA'], 4)[:, 0]).astype(int)
+            me.materials.append(printed(f'face-{ob.name}', drawing.face(drawing.symbols('faces')[family][mood], who['hair'])))
+            for f in me.polygons:
+                if all(zone[i] == k for i in f.vertices):
+                    f.material_index = len(me.materials) - 1
+    for o in new:
+        bpy.data.objects.remove(o)
+    for a in set(bpy.data.actions) - acts:
+        bpy.data.actions.remove(a)
+    root.location = (*who.get('at', (0, 0)), 0)
+    root.rotation_euler = (0, 0, math.radians(who.get('turn', 0)))
+    root.scale = [who.get('scale', 1)] * 3
+    return root, held
 
 
 def plain(name, verts, faces, color, rough=0.9):
@@ -224,8 +295,11 @@ def main():
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     stage(scene)
-    for thing in scene['things']:
-        place(thing, BRAND | scene.get('brand', {}))
+    brand = BRAND | scene.get('brand', {})
+    for thing in scene.get('things', []):
+        place(thing, brand)
+    for who in scene.get('people', []):
+        person(who, brand)
     for view in scene['views']:
         shoot(view, out)
 
