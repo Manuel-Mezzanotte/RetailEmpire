@@ -254,6 +254,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['struttura: nome diverso', set('struttura', 'structure-low-wall', { nome_it: 'Muro basso' })],
     ['struttura: terreno più stretto', set('struttura', 'lot-medium', { largo: '20' })],
     ['struttura: voce tolta', remove('struttura', 'structure-column')],
+    ['struttura: un id diverso da quello del cap. 2', set('struttura', 'structure-flat-roof', { id: 'structure-thatched-roof' })],
     ['struttura: ascensore senza il prezzo per piano', set('struttura', 'structure-elevator', { dati: '' })],
   ],
   'I prezzi dei terreni': [

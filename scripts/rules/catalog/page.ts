@@ -265,7 +265,7 @@ function sentencesOf(view: View, checks: readonly Check[]): Sentence[] {
     say`Un pezzo solo: ${CARRIED.map((id) => `${small(view.product(id).nome_it)} → ${view.product(id).trasporto}`).join(', ')}.\n`,
     say`Elena: latte ${money(price('fresh-milk'))}, caffè ${money(price('coffee'))}, biscotti ${money(price('cookies'))} e cereali ${money(price('cereal'))} fanno ${money(elena)} €. Marco: due bottiglie di latte, tre pacchi di pasta da ${money(price('spaghetti'))}, pomodori ${money(price('tomatoes'))}, biscotti e cioccolato ${money(price('chocolate'))} fanno ${money(marco)} €.`,
     say`Un posto auto standard (260) costa ${thousands(euro('260'))} €. Con la colonnina (265, ${thousands(euro('265'))} €) diventa il «posto con ricarica» da ${thousands(euro('260') + euro('265'))} €.`,
-    say`dice tutto ciò che non torna. Sono ${checks.length} controlli.`,
+    say`si ferma se qualcosa non torna. Sono ${checks.length} controlli.`,
   ]
 }
 
