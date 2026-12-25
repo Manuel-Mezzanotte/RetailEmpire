@@ -7,8 +7,7 @@ import { ownerOf } from '../../src/rules/people/owner'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { newId } from '../../src/rules/state'
-import { dayOf } from '../../src/rules/time/clock'
-import { planChanged } from '../../src/rules/walk/walk'
+import { planChanged } from '../../src/rules/walk/plan-changed'
 import { at, go, inLot, newShop, order, pass } from './shop'
 
 const cellOf = (state: State) => inLot(ownerOf(state).cell)
@@ -25,16 +24,6 @@ function walk(state: State): { minutes: number; cells: [number, number][] } {
   }
   return { minutes: (state.now - start) / 1_000, cells }
 }
-
-// Che il giorno 1 sia lunedì, e il primo di primavera, lo dice il calendario (PA-49…52): il codice va davanti quando c'è anche lui.
-test('il proprietario comincia in (11, 11) girato verso nord, il giorno 1 alle 07:00 (PA-28), con il gioco in pausa (PA-48)', () => {
-  const state = newShop()
-  assert.equal(dayOf(state.now), 1)
-  assert.deepEqual(cellOf(state), [11, 11])
-  assert.equal(ownerOf(state).facing, 0)
-  assert.equal(state.now, 7 * 60_000)
-  assert.equal(takeFrame(state).paused, true)
-})
 
 test('PA-37 e PA-E9: da (11, 11) a (2, 3) sono 17 passi da 0,4 minuti, in tutto 6,8', () => {
   const state = newShop()

@@ -220,7 +220,8 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **I bambini** (AS-86, fase 2) sono le stesse persone, più piccole e con la testa ingrandita: due numeri. ✅
 - **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
-- **Ciò che pende da una mano resta dritto** ✅, come la busta (AS-90). I suoi vertici hanno il quarto numero di `_DATA` a 1: la scheda grafica li sposta con il palmo e non li gira. Il pezzo si modella appeso, dritto, sotto il palmo della forma di partenza. *Perché:* attaccata alla mano come un guanto, la busta si inclinava di 50 gradi a ogni passo. Varrà anche per il cestino e per il secchio.
+- **Ciò che pende da una mano resta dritto** ✅, come la busta (AS-90). Lo scheletro che riceve la scheda grafica ha due ossa in più, una per mano: vanno dove va il palmo e non girano. Quando si legge il file ci si attaccano i vertici che seguono `hand_l` o `hand_r` e hanno il quarto numero di `_DATA` a 1. Il pezzo si modella appeso, dritto, sotto il palmo della forma di partenza. *Perché:* attaccata alla mano come un guanto, la busta si inclinava di 50 gradi a ogni passo. Varrà anche per il cestino e per il secchio.
+- **Il quarto numero, nelle persone, vuol dire due cose** ✅, e a distinguerle è l'osso. In ciò che segue una mano: pende. Nei capelli: quanto si schiacciano sotto un cappello ([modelli.md](modelli.md), 3.4). *Perché scriverlo:* letto come «pende» anche nei capelli, la loro cima restava ferma mentre la testa si girava, e la pelle spuntava.
 
 ### 4.5 Camion, automobili, segnali, ciò che resta a terra
 
@@ -615,7 +616,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io.
 2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo.
-3. **Tempi dei calcoli puri** (movimento, farsi spazio, posti sui ripiani, selezione, quadri): `npm run test:limits`, in Node. Come in AI Giants: il migliore di tre giri, limite a cinque volte il tempo di questo Mac, uno alla volta.
+3. **Tempi dei calcoli puri** (movimento, farsi spazio, posti sui ripiani, selezione, quadri): `npm run test:limits`, in Node. Come in AI Giants: il migliore di tre giri, limite a cinque volte il tempo di questo Mac, uno alla volta. Si misura con `lasts`, di `tests/rules/timing.ts`, che conta il tempo di processore e non l'orologio.
 4. **Peso dei file:** `npm run models:check`.
 5. **A fine fase**, la scena di carico in Helium.
 

@@ -1,5 +1,6 @@
 // I numeri del capitolo 2, «Costruire»: l'isolato e il lotto di partenza. `lot` traduce le caselle dei disegni, che si contano dal lotto.
-import { lot, type CatalogId, type Cell, type Edge } from '../../shared/basics'
+import { lot, type CatalogId, type Cell, type Cents, type Edge, type Time } from '../../shared/basics'
+import { hours, minutes } from './time'
 
 /** Un rettangolo di caselle: la prima in alto a sinistra, quante verso est e quante verso sud. */
 export interface Area { readonly at: Cell; readonly width: number; readonly depth: number }
@@ -58,3 +59,11 @@ export const START_PLAN = {                                             // CO-07
 export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-23, CO-38, CO-81; SV-21
   'parking-space', 'sidewalk', 'structure-floor', 'structure-partition', 'structure-interior-door',
 ]
+
+/** Quanto ci mette ad arrivare un arredo, dal prezzo pagato: vale la prima riga che comincia da quel prezzo o da meno. */
+export const DELIVERY_TIMES: readonly { readonly from: Cents; readonly time: Time }[] = [   // CO-56
+  { from: 1_500_000, time: hours(8) }, { from: 250_000, time: hours(4) }, { from: 50_000, time: hours(2) }, { from: 0, time: hours(1) },
+]
+
+/** Quanto ci mette chi si sposta per fare posto a una posa: un terzo di secondo vero. Le regole lo contano già arrivato. */
+export const STEP_ASIDE: Time = minutes(1 / 3)                          // CO-124; formati.md, 4
