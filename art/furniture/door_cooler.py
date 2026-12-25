@@ -1,5 +1,6 @@
 """Frigoriferi e freezer verticali con le ante di vetro (kit-door-cooler): 016-018, 021, 022, 030, 031, 144."""
 from kit import board_levels, shelf_cell
+from style import WALL
 from style import fixtures as S
 
 READY = ['017']                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
@@ -18,7 +19,7 @@ def door_cooler(m, item):
     m.define_zone('glass', '#cfe6ee', rough=0.1)
 
     w, h, doors = item.width - 0.03, item.height, item.width
-    back, front = 0.42, -0.44                                   # la scocca. Le ante stanno a filo, fra i due fianchi
+    back, front = item.depth / 2 - WALL, -0.44                                  # la scocca. Le ante stanno a filo, fra i due fianchi
     foot, band = 0.115, 0.175                                   # quanto è alta la base, e la fascia
     ceiling = h - band - 0.012
     levels = board_levels(item.clear, S.thin, foot + 0.055, 1.5, ceiling)
@@ -34,10 +35,10 @@ def door_cooler(m, item):
               cuts=((), (), (0.3, 0.9)), skip=('+z',))
         m.box((s * (inside / 2 + 0.004), (door + y1) / 2, floor + tall / 2), (0.012, y1 - door, tall), 'inner', ch=0,
               cuts=((), (y0, y1 - 0.1), edges), skip=(('+x', '-x')[s < 0], '-y', '+y', '-z', '+z'))
-    m.box((0, back - 0.02, (foot + ceiling + 0.02) / 2), (inside + 0.02, 0.04, ceiling + 0.02 - foot), 'panels', skip=('-x', '+x', '-z', '+z', '-y'), ch=0)
+    m.box((0, back - 0.02, (foot + ceiling + 0.02) / 2), (inside, 0.04, ceiling + 0.02 - foot), 'panels', skip=('-x', '+x', '-z', '+z', '-y'), ch=0)
     m.box((0, y1 + 0.006, floor + tall / 2), (inside + 0.01, 0.012, tall), 'inner', ch=0,
           cuts=((-inside / 2 + 0.06, 0.0, inside / 2 - 0.06), (), edges), skip=('-x', '+x', '-z', '+z', '+y'))
-    m.box((0, front + 0.06, foot + 0.005), (inside + 0.02, 0.12, 0.03), 'panels', skip=('-x', '+x', '+y'), ch=S.soft)
+    m.box((0, front + 0.06, foot + 0.001), (inside, 0.12, 0.03), 'panels', skip=('-x', '+x', '+y'), ch=S.soft)
     m.box((0, (door + y1) / 2, floor - 0.005), (inside + 0.01, y1 - door, 0.01), 'inner', ch=0, cuts=((), (y0,), ()), skip=('-x', '+x', '-z', '+y', '-y'))
     m.box((0, (door + y1) / 2, ceiling + 0.005), (inside + 0.01, y1 - door, 0.01), 'inner', ch=0, skip=('-x', '+x', '+z', '+y', '-y'))
     m.box((0, 0.03, foot / 2), (w - 0.08, deep - 0.12, foot), 'dark', skip=('-z', '+z'), ch=S.soft)      # i piedi, arretrati: si vede che appoggia
@@ -45,12 +46,12 @@ def door_cooler(m, item):
     # La guarnizione: un filo scuro tutto intorno alle ante.
     for s in (-1, 1):
         m.box((s * (inside / 2 - 0.012), door + 0.012, floor + tall / 2), (0.028, 0.016, tall), 'dark', ch=0, skip=('+y', '-z', '+z'), detail=True)
-        m.box((0, door + 0.012, floor + tall / 2 + s * (tall / 2 - 0.012)), (inside, 0.016, 0.028), 'dark', ch=0, skip=('+y', '-x', '+x'), detail=True)
+        m.box((0, door + 0.012, floor + tall / 2 + s * (tall / 2 - 0.012)), (inside - 0.052, 0.016, 0.028), 'dark', ch=0, skip=('+y', '-x', '+x'), detail=True)
 
     # In cima: la fascia davanti e, dietro, il tetto con il motore. Dall'alto è la parte che si vede di più.
     roof = ceiling + 0.02
     m.box((0, front + 0.05, h - band / 2), (w + 0.004, 0.13, band), 'bands')
-    m.box((0, (front + back) / 2 + 0.05, roof + 0.035), (w, deep - 0.10, 0.07), 'panels', skip=('-z',), cuts=((-w * 0.33, w * 0.33), (front + 0.2, back - 0.12), ()))
+    m.box((0, (front + back) / 2 + 0.048, roof + 0.035), (w - 0.008, deep - 0.104, 0.07), 'panels', skip=('-z',), cuts=((-w * 0.33, w * 0.33), (front + 0.2, back - 0.12), ()))
     motor = min(1.0, w * 0.5)
     m.box((0, 0.10, roof + 0.095), (motor, 0.36, 0.06), 'frame', skip=('-z',), ch=S.bevel)
     for i in range(3):
@@ -78,7 +79,7 @@ def door_cooler(m, item):
         m.begin_part(f'pivot_{k + 1}', (x0 + 0.012 if left else x1 - 0.012, y - 0.004, 0), amount=-95 if left else 95, boards=range(k * rows + 1, (k + 1) * rows + 1))
         for s in (-1, 1):
             m.box((cx + s * (dw - S.frame) / 2, y, cz), (S.frame, S.leaf, dh), 'frame', ch=S.soft + 0.003)
-            m.box((cx, y, cz + s * (dh - S.frame) / 2), (dw - 2 * S.frame + 0.012, S.leaf - 0.004, S.frame), 'frame', ch=S.soft, skip=('-x', '+x'))
+            m.box((cx, y, cz + s * (dh - S.frame) / 2), (dw - 2 * S.frame + (0 if m.lod else 0.012), S.leaf - 0.004, S.frame), 'frame', ch=S.soft, skip=('-x', '+x'))
         m.pane((cx, y, cz), dw - 2 * S.frame + 0.006, dh - 2 * S.frame + 0.006, 'glass')
         gx = x1 - S.frame / 2 if left else x0 + S.frame / 2         # la maniglia sta dalla parte che si apre
         out, mid, half = -item.depth / 2 + S.grip + 0.002, 1.10, 0.27

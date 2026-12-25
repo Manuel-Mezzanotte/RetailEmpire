@@ -29,7 +29,7 @@ def long_box(m, item):
     """Una scatola bassa e lunga, con le due testate dell'altro colore. L'etichetta sta davanti e, uguale, sopra."""
     zones(m, 'main')
     w, d, h, end = item.width, item.depth, item.height, 0.026
-    m.box((0, 0, h / 2), (w - 2 * end + 0.004, d - 0.003, h - 0.0015), 'body', ch=S.pack, rounds=1, skip=('-x', '+x'))
+    m.box((0, 0, h / 2), (w - 2 * end + 0.004, d - 0.005, h - 0.006), 'body', ch=S.pack, rounds=1, skip=('-x', '+x'))
     for s, inner in ((-1, '+x'), (1, '-x')):
         m.box((s * (w - end) / 2, 0, h / 2), (end, d, h), 'cap', ch=S.pack, rounds=1)
     long, high = w - 2 * end - 0.006, h - 2 * S.pack - 0.002

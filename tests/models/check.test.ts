@@ -120,12 +120,13 @@ test('M12: i ripiani sono quelli del catalogo, con sopra la luce che promette, d
 
 test('M15: i triangoli stanno sotto i limiti della tabella 3.3', () => {
   assert.ok(near(good()).glass.length <= 2400 && far(good()).glass.length <= 300)
+  // tante copie una sull'altra: se ne accorge anche M22
   assert.deepEqual(after((model) => {
     const shape = near(model)
     const twice = Math.ceil(2401 / shape.glass.length)
     shape.index = Uint32Array.from(Array.from({ length: twice }, () => [...shape.index]).flat())
     shape.glass = new Uint8Array(shape.index.length / 3)
-  }), ['M15'])
+  }), ['M15', 'M22'])
 })
 
 test('M16: da vicino e da lontano la sagoma è la stessa, con 5 cm di tolleranza', () => {
@@ -147,4 +148,24 @@ test('M21: il modello è chiuso da ogni parte, dietro compreso', () => {
     shape.index = Uint32Array.from(kept)
     shape.glass = new Uint8Array(kept.length / 3)
   }), ['M21'])
+})
+
+test('M22: due facce che guardano dalla stessa parte non stanno mai una sull’altra', () => {
+  // si accosta una copia della fascia al montante, spostandola di un decimo di millimetro
+  const twice = (by: number) => (model: Model) => {
+    const shape = near(model), edges = model.zones.findIndex((zone) => zone.name === 'edges'), count = shape.position.length / 3, faces: number[] = []
+    for (let i = 0; i < shape.index.length; i += 3) if (shape.data[shape.index[i] * 4] === edges) faces.push(...[0, 1, 2].map((k) => shape.index[i + k] + count))
+    const moved = Float32Array.from(shape.position, (x, i) => (i % 3 === 2 ? x + by : x))
+    model.shapes.set('near', { ...shape, position: Float32Array.from([...shape.position, ...moved]), normal: Float32Array.from([...shape.normal, ...shape.normal]), data: Float32Array.from([...shape.data, ...shape.data]), index: Uint32Array.from([...shape.index, ...faces]), glass: Uint8Array.from([...shape.glass, ...new Uint8Array(faces.length / 3)]), uv: null })
+  }
+  assert.ok(after(twice(0.0001)).includes('M22'))
+  assert.deepEqual(after(() => {}), [])
+})
+
+test('M23: chi si usa solo da davanti ha il dietro a 8 cm dal filo, dove comincia il muro', () => {
+  const back = (by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 2; i < shape.position.length; i += 3) if (shape.position[i] < -0.41) shape.position[i] += by }
+  assert.ok(Math.abs(bounds(near(good())).low[2] - (-0.5 + 0.08)) < 0.003)
+  assert.deepEqual(after(back(0.002)), [])
+  assert.deepEqual(after(back(0.01)), ['M23'])
+  assert.deepEqual(after(back(0.01), { ...row, accesso_clienti: 'nessuno', accesso_addetti: 'nessuno' }).includes('M23'), false)
 })

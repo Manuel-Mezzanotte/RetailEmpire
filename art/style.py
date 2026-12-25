@@ -5,6 +5,9 @@ Le due tabelle restano separate, così si ritocca una parte senza spostare l'alt
 """
 
 
+WALL = 0.08         # quanto un muro entra nella casella accanto: il dietro di un arredo finisce lì, e lo tocca
+
+
 class fixtures:
     """Arredi, confezioni, edificio."""
     bevel = 0.011       # smusso dei pezzi grandi: scocca, assi, zoccoli

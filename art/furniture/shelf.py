@@ -1,9 +1,11 @@
 """Scaffali e gondole (kit-shelf): 001-010, 013-015, 105."""
 from kit import board_levels, shelf_cell, split_shelves
+from style import WALL
 from style import fixtures as S
 
 READY = ['001']                                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
 DEEP = {'003', '008', '009', '010', '014'}      # assi da 80 cm: cose grandi (modelli.md, 7)
+BACK = 0.09                                     # quanto è spesso il dietro: montanti e fondo
 
 
 def shelf(m, item):
@@ -13,10 +15,11 @@ def shelf(m, item):
     m.define_zone('back', '#d5dbdb', rough=0.75)
     m.define_zone('foot', '#7d8a8e', rough=0.8)
 
-    w, h = item.width - 0.004, item.height            # quasi tutta la casella: due scaffali vicini sembrano uno solo
-    depth = 0.80 if item.code in DEEP else 0.55
+    w, h = item.width - 0.002, item.height            # tutta la casella: due scaffali vicini sembrano uno solo
+    inner, posts = w - 0.003, w - 0.006               # assi e montanti stanno più dentro della fascia e dei bordi: due facce mai sullo stesso piano
     front = -item.depth / 2 + 0.19                    # il bordo delle assi; la merce comincia 1 cm dopo, dove arriva il palmo
-    rear = front + depth                              # qui comincia il fondo
+    rear = item.depth / 2 - WALL - BACK               # qui comincia il fondo: il dietro tocca il muro
+    depth = rear - front
     middle = (front + rear) / 2
     crown = S.crown                                   # la fascia in alto, dove la mano non arriva
     levels = board_levels(item.clear, S.board, S.plinth + S.board + 0.01, 1.5, h - crown)
@@ -25,7 +28,7 @@ def shelf(m, item):
 
     # Montanti e fondo. Il fondo ha un taglio appena sopra e appena sotto ogni asse: l'ombra resta nell'angolo.
     for s in (-1, 1):
-        m.box((s * (w - S.post) / 2, rear + 0.045, h / 2), (S.post, 0.09, h), 'structure', skip=('-z',), cuts=((), (), levels))
+        m.box((s * (posts - S.post) / 2, rear + BACK / 2, h / 2 - 0.001), (S.post, BACK, h - 0.002), 'structure', skip=('-z',), cuts=((), (), levels))
     z0, z1 = S.plinth * 0.5, h - crown + 0.03
     near = [z for q in levels for z in (q - S.board - 0.03, q + 0.012, q + step * 0.5)]
     m.box((0, rear + 0.035, (z0 + z1) / 2), (w - 2 * S.post + 0.01, 0.05, z1 - z0), 'back', ch=0,
@@ -36,8 +39,8 @@ def shelf(m, item):
 
     # Le assi, con il bordo davanti e le mensole che le reggono ai lati.
     for i, q in enumerate(levels):
-        m.box((0, middle + 0.008, q - S.board / 2), (w, depth - 0.004, S.board), 'shelves', ch=S.soft,
-              cuts=((-w * 0.38, w * 0.38), (rear - 0.10, middle), ()), skip=('+y',))
+        m.box((0, middle + 0.013, q - S.board / 2), (inner, depth - 0.014, S.board), 'shelves', ch=S.soft,
+              cuts=((-w * 0.38, w * 0.38), (rear - 0.10, middle), ()), skip=('+y', '-y'))
         m.box((0, front + 0.009, q - S.lip / 2), (w, 0.022, S.lip), 'edges', ch=S.soft)
         if i < len(levels) - 1:
             for s in (-1, 1):

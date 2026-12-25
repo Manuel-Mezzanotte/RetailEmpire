@@ -193,6 +193,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M19 | La presa funziona da ogni ripiano: la mano arriva a meno di 1 cm dal pezzo davanti, e né il corpo né un pezzo tenuto nell'altra mano entrano per più di 1 cm nell'anta o nelle assi. Alla cassa arriva a meno di 5 cm dal lettore delle carte. | Il gesto intero, con una persona media e una molto robusta, e un pezzo lungo 30 cm nella mano che non prende |
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
+| M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
+| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro a 8 cm dal filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -205,6 +207,10 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M14:* sono gli stessi posti che usano le regole per mandare i clienti davanti a un arredo. Se il modello ne avesse altri, la mano finirebbe nel vuoto.
 
 *Perché M21:* contro una vetrata, o contro la facciata abbassata, di un arredo si vede il dietro (CO-127). Ai frigoriferi di prova mancava la schiena, e da fuori si guardava dentro. ✅ Il controllo li trova da solo, e due triangoli bastano a chiuderli. ✅
+
+*Perché M22:* a una certa distanza la scheda grafica non sa quale delle due facce mettere davanti, e si vedono righe sottili che tremano. ✅ Le ha viste Manuel sul fianco dello scaffale, dove i montanti toccavano la fascia. Il controllo ne ha trovate anche nel frigo, nei muri e in una confezione.
+
+*Perché M23:* un muro è spesso 16 cm e sta a metà fra due caselle, quindi ne occupa 8 di quella accanto. Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo. ✅ Due arredi schiena contro schiena restano invece a 16 cm: li accosta il gioco, 8 a testa, insieme ai loro posti. 💡
 
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
@@ -392,7 +398,7 @@ Il catalogo ha 78 forme per 289 prodotti: 27 confezioni, 16 freschi, 35 oggetti.
 | Meno di 1,1: quasi la grandezza vera | 11% |
 
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
-- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 55. 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
+- **Gli scaffali 003, da 008 a 010 e 014 hanno le assi profonde 80 cm**, gli altri 64: arrivano fino al muro (M23). 💡 Tengono cose grandi: tappetini, manubri, caschi, cucce. ✅ Con 55 cm, in 42 coppie si vedrebbero meno pezzi di quanti ne tiene il ripiano; con 80 succede in 14.
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
 - **Le gondole 005 e 007, nella prova, sembravano mezze vuote anche da piene.** Le capienze del catalogo non cambiano: si riguarda nella fase 1, con i modelli veri. ❓
 

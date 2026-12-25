@@ -51,8 +51,8 @@ def ledge(z0, z1, out, low=False, high=True):
     return ([(0, z0), (out, z0 + out)] if low else [(out, z0)]) + ([(out, z1 - out), (0, z1)] if high else [(out, z1)])
 
 
-def strip(m, zone, sign, axis, lo, hi, profile, corner=False):
-    """Una striscia lungo un muro. `corner`: le estremità girano l'angolo, invece di essere chiuse."""
+def strip(m, zone, sign, axis, lo, hi, profile, corner=False, foot=None):
+    """Una striscia lungo un muro. `corner`: le estremità girano l'angolo, invece di essere chiuse. `foot`: da che quota tocca il muro."""
     along = axis == 'x'
     at = lambda a, o, z: (a, sign * (HALF + o), z) if along else (sign * (HALF + o), a, z)
     turned = lambda o, z: (0, sign * o, z) if along else (sign * o, 0, z)
@@ -72,7 +72,7 @@ def strip(m, zone, sign, axis, lo, hi, profile, corner=False):
         faces.append(q if (sign < 0) == along else q[::-1])
     m.add(verts, norms, faces, zone)
     if not corner:
-        ring = [(0, z) for z in (profile[0][1], profile[-1][1])]
+        ring = [(0, z) for z in (profile[0][1] if foot is None else foot, profile[-1][1])]
         ring = [ring[0]] * (profile[0][0] > 0) + profile + [ring[1]] * (profile[-1][0] > 0)
         for a, way in ((lo, -1), (hi, 1)):
             flat(m, [at(a, o, z) for o, z in ring], (way, 0, 0) if along else (0, way, 0), zone)
@@ -111,7 +111,7 @@ def face(m, side, sign, lo, hi, axis='x', hole=None, corner=False):
             wall(a, b, z0, z1)
         else:
             strip(m, f'{side}_skirting', sign, axis, a, b, ledge(0, skirt, skirt_out), corner)
-            strip(m, f'{side}_band', sign, axis, a, b, ledge(skirt - 0.02, min(band, z1), band_out, high=z1 >= band), corner)
+            strip(m, f'{side}_band', sign, axis, a, b, ledge(skirt - band_out, min(band, z1), band_out, high=z1 >= band), corner, skirt)     # nasce dallo smusso del battiscopa
             wall(a, b, band - 0.03, z1)
     if not m.lod:
         m.mark = HIGH_ONLY
@@ -210,7 +210,7 @@ def opened(m, w, hole):
             top(m, a, b)
         ends(m, w)
     else:
-        ends(m, w, hole[2])
+        ends(m, w, hole[2] + 0.02)                                  # più sotto c'è la testata dell'architrave
     m.mark = HIGH_ONLY
     top(m, -half, half)
     m.mark = WALL_CUT
