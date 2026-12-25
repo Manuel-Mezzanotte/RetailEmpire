@@ -186,7 +186,7 @@ export function places(row: Row, access: string): Place[] {
     for (let cell = 1; cell <= long; cell++) {
       const along = -long / 2 + cell - 0.5
       const boards: number[] = []
-      for (let n = 1; n <= many; n++) if (many < long || Math.ceil(((2 * n - 1) * long) / (2 * many)) === cell) boards.push(own[0] + n - 1)
+      for (let n = 1; n <= many; n++) if (many < long || access === 'tutti' || Math.ceil(((2 * n - 1) * long) / (2 * many)) === cell) boards.push(own[0] + n - 1)
       list.push({ boards, ...{ front: { x: along, z: depth / 2 + 0.5 }, back: { x: -along, z: -depth / 2 - 0.5 }, left: { x: -width / 2 - 0.5, z: along }, right: { x: width / 2 + 0.5, z: -along } }[side]! })
     }
   }

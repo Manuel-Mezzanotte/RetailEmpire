@@ -54,7 +54,9 @@ test('PA-124: da ogni casella si usano i ripiani della tabella', () => {
   assert.deepEqual(boards(2, 10, 'fronte'), ['1 2 3 4 5', '6 7 8 9 10'])              // il frigo a due porte
   assert.deepEqual(boards(3, 1, 'fronte'), ['1', '1', '1'])                           // meno ripiani che caselle: da tutte
   assert.deepEqual(boards(1, 4, 'due-lati'), ['1 2', '3 4'])                          // una gondola: metà davanti, metà dietro
-  assert.deepEqual(boards(2, 3, 'fronte'), ['1 2', '3'])                              // tre affiancati su due caselle: quello in mezzo si usa dalla prima
+  assert.deepEqual(boards(2, 5, 'fronte'), ['1 2 3', '4 5'])                          // la vetrina 023
+  assert.deepEqual(boards(3, 8, 'fronte'), ['1 2 3', '4 5', '6 7 8'])                 // il murale 041
+  assert.deepEqual(boards(2, 4, 'tutti'), Array.from({ length: 8 }, () => '1 2 3 4').slice(0, 6)) // CO-47: da tutte le caselle accanto
 })
 
 test('M4: ad ante chiuse tutto sta dentro le caselle, con 1 mm di tolleranza', () => {
