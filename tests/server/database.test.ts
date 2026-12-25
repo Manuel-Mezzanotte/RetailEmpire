@@ -18,7 +18,9 @@ test('salvataggi, 10: il codice e le migrazioni parlano delle stesse tabelle e d
   })
 })
 
-test('PA-02, PA-03: «Marta» e «marta» non possono essere due account', async () => {
+// Qui non ci sono i codici degli account (PA-02, PA-03, PA-12): il database ne tiene solo un pezzo, e con il codice nel nome
+// `npm run rules:missing` li direbbe già provati.
+test('salvataggi, 10: «Marta» e «marta» non possono essere due account', async () => {
   await withDatabase('names', async (db) => {
     await account(db)
     await assert.rejects(db.user.create({ data: { name: 'x', username: 'marta', email: 'altra@example.com' } }), { code: 'P2002' })
@@ -70,7 +72,7 @@ test('salvataggi, 10: la partita, già compressa, non si ricomprime, e le righe 
   })
 })
 
-test('PA-12: eliminato l’account spariscono accessi, finestra, slot e copie messe da parte, e solo i suoi', async () => {
+test('salvataggi, 10: eliminato l’account spariscono accessi, finestra, slot e copie messe da parte, e solo i suoi', async () => {
   await withDatabase('delete', async (db) => {
     for (const username of ['marta', 'luca']) {
       const { id: userId } = await account(db, username)
