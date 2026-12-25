@@ -16,14 +16,38 @@ test('la prima pagina si apre con il nome del gioco, e senza un errore', async (
   })
 })
 
-test('AS-39: il carattere è Archivo, e arriva dal sito', async () => {
+test('AS-39: un carattere solo, con la versione stretta, che arriva dal sito; le sue cifre sono tutte larghe uguali', async () => {
   await withPage('/', async (page) => {
-    const loaded = await page.evaluate(async () => {
-      await document.fonts.ready
-      return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => `${font.family.replaceAll('"', '')} ${font.weight}`)
+    const seen = await page.evaluate(async () => {
+      const faces = [...document.fonts], button = document.createElement('button')
+      await Promise.all(faces.map((face) => face.load()))
+      document.body.append(button)
+      return {
+        faces: faces.map(({ family, weight }) => {
+          // quante larghezze diverse hanno le dieci cifre in un pulsante di questa pagina, e quante ne avrebbero da sole
+          const [inThePage, byThemselves] = ['', 'font-variant-numeric: normal'].map((digits) => {
+            button.style.cssText = `position:absolute; padding:0; font-size:100px; font-family:${family}; font-weight:${weight}; ${digits}`
+            return new Set([...'0123456789'].map((digit) => {
+              button.textContent = digit.repeat(10)
+              return button.getBoundingClientRect().width
+            })).size
+          })
+          return { name: `${family.replaceAll('"', '')} ${weight}`, inThePage, byThemselves }
+        }),
+        page: getComputedStyle(document.body).fontFamily,
+        from: [...new Set(performance.getEntriesByType('resource').map(({ name }) => new URL(name).origin))],
+        site: location.origin,
+      }
     })
-    assert.ok(loaded.includes('Archivo Condensed 600'), JSON.stringify(loaded))
-    assert.match(await page.locator('h1').evaluate((title) => getComputedStyle(title).fontFamily), /^"?Archivo Condensed/)
+    assert.deepEqual(seen.faces.map(({ name }) => name).sort(), ['Archivo 400', 'Archivo 600', 'Archivo Condensed 400', 'Archivo Condensed 600'])
+    assert.match(seen.page, /^"?Archivo"?,/)
+    assert.match(await page.locator('h1').evaluate((title) => getComputedStyle(title).fontFamily), /^"?Archivo Condensed"?,/)
+    assert.deepEqual(seen.from, [seen.site], 'qualcosa arriva da un altro sito')
+    for (const { name, inThePage, byThemselves } of seen.faces) {
+      assert.equal(inThePage, 1, `${name}: un numero che cambia balla`)
+      // da sole sono diverse: la misura vede davvero la differenza
+      assert.ok(byThemselves > 1, name)
+    }
   })
 })
 

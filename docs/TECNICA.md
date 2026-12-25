@@ -195,7 +195,7 @@ Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il b
 `npm run catalog` li trasforma in dati per il gioco:
 
 1. legge tutti i file della cartella: arredi, prodotti, forme, reparti, nodi, ruoli e `struttura.csv`, con muri, porte, tetti, terreni e insegne (CA-39);
-2. fa i controlli elencati in fondo a [CATALOGO.md](CATALOGO.md). Se qualcosa non va si ferma e scrive file, riga, colonna e motivo;
+2. fa i controlli elencati in fondo a [CATALOGO.md](CATALOGO.md). Se qualcosa non va si ferma e scrive file, riga, colonna e motivo. Le tabelle e le frasi di quella pagina che vengono dai CSV non si correggono a mano: le riscrive `npm run catalog -- --page`;
 3. trasforma: denaro, ingombri e misure in numeri interi, colonne e parole di `dati` (CA-06) nei nomi inglesi di [formati.md](tecnica/formati.md), 8, e le parti da colorare in quelli di `src/shared/paint-names.json`. Una colonna, una parola o una parte che nessuno conosce è un errore. `note` e i testi degli anelli (`testo_1`…) non entrano nel gioco: sono per chi costruisce;
 4. scrive `src/catalog/generated/catalog.ts` con la sua impronta.
 

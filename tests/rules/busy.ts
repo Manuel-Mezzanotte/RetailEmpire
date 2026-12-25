@@ -32,8 +32,12 @@ export class BusyShop {
 
   /** Un passo delle regole, e forse qualcosa che succede. */
   step(): void {
+    advance(this.state, this.state.now + 100)
+    this.act()
+  }
+  /** Ciò che succede fra un passo e l'altro. */
+  act(): void {
     const { state, upTo } = this
-    advance(state, state.now + 100)
     for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
@@ -42,6 +46,9 @@ export class BusyShop {
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
   }
+
+  /** Fa entrare subito tutte le persone che ci possono essere. */
+  fill(): void { while (this.state.people.length <= this.crowd) this.arrive() }
 
   private one<T>(list: readonly T[]): T { return list[this.upTo(list.length)] }
   /** Una casella del lotto in cui si può stare. */

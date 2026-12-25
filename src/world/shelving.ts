@@ -28,10 +28,6 @@ function fitsOn(board: Board, piece: Piece, scale: number): { readonly columns: 
   const layers = high > board.clear + 1e-6 ? 0 : piece.stacks ? Math.max(1, Math.floor(Math.min(board.clear, PILE) / high + 1e-6)) : 1
   return { columns: along(board.width, piece.width), layers, lines: along(board.depth, piece.depth) }
 }
-const room = (boards: readonly Board[], piece: Piece, scale: number): number => boards.reduce((sum, board) => {
-  const { columns, layers, lines } = fitsOn(board, piece, scale)
-  return sum + columns * layers * lines
-}, 0)
 
 /**
  * `capacity`: quanti pezzi tiene il ripiano. `handX`: dove arriva la mano di chi prende, lungo il fronte.
@@ -40,39 +36,25 @@ const room = (boards: readonly Board[], piece: Piece, scale: number): number => 
 export function shelve(boards: readonly Board[], piece: Piece, capacity: number, handX = 0): Shelving {
   const wanted = Math.min(capacity, MOST)
   if (!boards.length || wanted <= 0) return { scale: 1, spots: new Float32Array(0), count: 0 }
-  const scale = sizeFor(boards, piece, wanted)
-  // quanti giri servono: prima tutto il davanti, poi le pile, poi le file dietro
-  const fits = boards.map((board) => fitsOn(board, piece, scale))
-  const levels = (i: number, turns: number): number => Math.min(turns, fits[i].layers * fits[i].lines)
-  const within = (turns: number): number => fits.reduce((sum, { columns }, i) => sum + columns * levels(i, turns), 0)
-  const deepest = Math.max(...fits.map(({ layers, lines }) => layers * lines))
-  let turns = 1
-  while (turns < deepest && within(turns) < wanted) turns++
-
-  // le assi più comode per prime: se i pezzi non riempiono tutte le colonne, quelle restano piene
+  const scale = sizeFor(boards, piece, wanted), fits = boards.map((board) => fitsOn(board, piece, scale))
+  // le assi più comode per prime
   const handy = boards.map((_, i) => i).sort((a, b) => Math.abs(boards[a].y - HANDY) - Math.abs(boards[b].y - HANDY) || a - b)
+  // se i pezzi non bastano nemmeno per il davanti, le colonne si dividono fra le assi e si allargano
   const columns = fits.map(() => 0)
-  let placed = 0
-  for (let added = true; added && placed < wanted;) {
+  for (let placed = 0, added = true; added && placed < wanted;) {
     added = false
-    for (const i of handy) {
-      if (columns[i] >= fits[i].columns || placed >= wanted) continue
-      columns[i]++
-      placed += levels(i, turns)
-      added = true
-    }
+    for (const i of handy) if (fits[i].layers && fits[i].lines && columns[i] < fits[i].columns && placed < wanted) { columns[i]++; placed++; added = true }
   }
 
   const spots: { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly order: readonly number[] }[] = []
   const wide = piece.width * scale, deep = piece.depth * scale, high = piece.height * scale
   const crooked = Math.min(CROOKED, ROOM / (Math.max(wide, deep) / 2))
   handy.forEach((i, comfort) => {
-    const board = boards[i], front = board.back ? -1 : 1, { layers } = fits[i]
+    const board = boards[i], front = board.back ? -1 : 1, { layers, lines } = fits[i]
     for (let column = 0; column < columns[i]; column++) {
-      // poche colonne si allargano su tutta l'asse
       const x = board.x + front * ((column + 0.5) / columns[i] - 0.5) * board.width
-      for (let turn = 0; turn < levels(i, turns); turn++) {
-        const layer = turn % layers, line = Math.floor(turn / layers)
+      for (let place = 0; place < layers * lines; place++) {
+        const layer = place % layers, line = Math.floor(place / layers)
         const z = board.z + front * (board.depth / 2 - deep / 2 - line * (deep + GAP))
         spots.push({ x, y: board.y + layer * high, z, turn: (board.back ? Math.PI : 0) + shake(spots.length) * crooked, order: [line, layer, comfort, Math.abs(x - handX)] })
       }
@@ -87,18 +69,30 @@ export function shelve(boards: readonly Board[], piece: Piece, capacity: number,
   return { scale, spots: flat, count }
 }
 
-/** Il più grande ingrandimento con cui ci stanno tutti. Uno, almeno, si vede sempre, anche se il ripiano è stretto. */
+/**
+ * Fra le grandezze con cui ci stanno tutti, quella che copre di più il davanti; a parità, la più grande. Il massimo cade sempre dove una
+ * colonna, una pila o una fila in più entra appena: bastano quelle. Uno, almeno, si vede sempre, anche se il ripiano è stretto.
+ */
 function sizeFor(boards: readonly Board[], piece: Piece, wanted: number): number {
-  if (room(boards, piece, BIGGEST) >= wanted) return BIGGEST
-  let low = 1, high = BIGGEST
-  if (room(boards, piece, low) < 1) return Math.max(...boards.map(({ width, depth, clear }) => Math.min(width / piece.width, depth / piece.depth, clear / piece.height, 1)))
-  if (room(boards, piece, low) < wanted) return low
-  for (let i = 0; i < 12; i++) {
-    const middle = (low + high) / 2
-    if (room(boards, piece, middle) >= wanted) low = middle
-    else high = middle
+  const sizes = new Set([BIGGEST])
+  for (const { width, depth, clear } of boards) {
+    for (let n = 1; n <= wanted; n++) for (const size of [((width + GAP) / n - GAP) / piece.width, ((depth + GAP) / n - GAP) / piece.depth, Math.min(clear, n > 1 ? PILE : clear) / n / piece.height]) {
+      if (size > 1 && size < BIGGEST) sizes.add(size)
+    }
   }
-  return low
+  let best = 1, most = 0
+  for (const scale of [...sizes].sort((a, b) => b - a)) {
+    let front = 0, all = 0
+    for (const board of boards) {
+      const { columns, layers, lines } = fitsOn(board, piece, scale)
+      if (lines) front += columns * layers
+      all += columns * layers * lines
+    }
+    const covers = Math.min(front, wanted) * scale * scale
+    if (all >= wanted && covers > most * 1.02) { best = scale; most = covers }
+  }
+  if (most || boards.some((board) => { const { columns, layers, lines } = fitsOn(board, piece, 1); return columns * layers * lines > 0 })) return best
+  return Math.max(...boards.map(({ width, depth, clear }) => Math.min(width / piece.width, depth / piece.depth, clear / piece.height, 1)))
 }
 
 /** Sempre lo stesso numero fra −1 e 1 per lo stesso posto. */
