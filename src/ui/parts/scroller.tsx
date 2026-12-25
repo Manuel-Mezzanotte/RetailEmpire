@@ -1,0 +1,26 @@
+'use client'
+
+import { cn } from 'cn'
+import { useRef, type ReactNode } from 'react'
+import { useKeys } from '../keys'
+
+/** Quanto scorre un tasto: una riga, o quasi tutto ciò che si vede, così resta una riga da cui riprendere a leggere. */
+const LINE = 48, MOST = 0.9
+
+/**
+ * Ciò che nel tablet scorre, mentre titolo, ✕ e pulsanti in fondo restano fermi (SC-172). Le frecce e Pag su e giù lo muovono dovunque sia
+ * la tastiera (SC-166): dopo un clic non è più da nessuna parte, e il browser non saprebbe che cosa far scorrere.
+ */
+export function Scroller({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  useKeys('panel', ({ key }) => {
+    const { current } = box
+    if (!current) return false
+    const page = current.clientHeight * MOST, top = { ArrowUp: -LINE, ArrowDown: LINE, PageUp: -page, PageDown: page }[key]
+    if (top === undefined) return false
+    current.scrollBy({ top })
+    return true
+  })
+  // il margine negativo lascia posto al bordo di ciò che si sceglie con Tab: se no il riquadro lo taglierebbe
+  return <div ref={box} className={cn('-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1', className)}>{children}</div>
+}

@@ -2,9 +2,11 @@
 
 import { ShoppingBasket } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { format } from '@/text'
+import type { BarPage } from '@/shared/pages/bar'
+import { format, parts } from '@/text'
 import {
-  Button, Confirm, ConfirmPlace, FullScreenNotice, Info, LanguageSwitch, SmallWindowNotice, TextField, useLanguage, useWindowSize,
+  Button, Confirm, ConfirmPlace, FullScreenNotice, Info, LanguageSwitch, PageGuard, Pager, Problem, SmallWindowNotice, TextField, TopBar, useLanguage, useSite, useTexts,
+  useWindowSize,
 } from '@/ui'
 
 /** I colori e che cosa vogliono dire. Le classi si scrivono intere: Tailwind legge il file, non lo esegue. */
@@ -12,6 +14,14 @@ const COLORS = [
   ['bg-primary', 'Pulsanti, va bene'], ['bg-final', 'Chiude il lavoro'], ['bg-urgent', 'Urgente, manca'], ['bg-warning', 'Attenzione'],
   ['bg-info', 'Informazione'], ['bg-points', 'Punti sviluppo'], ['bg-foreground', 'Testo'], ['bg-muted-foreground', 'Testo secondario'],
 ] as const
+
+/** La barra in alto con i numeri di un primo giorno, con quelli di un negozio avviato, e con i più lunghi che possono capitare. */
+const bar = (numbers: Omit<BarPage, 'page' | 'at'>): BarPage => ({ page: 'bar', at: numbers.minute, ...numbers })
+const BARS = {
+  first: bar({ minute: 420_000, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0 }),
+  usual: bar({ minute: 684_000 + 33 * 1_440_000, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000, level: 12, xp: 1_450, xpNeeded: 2_000, points: 4 }),
+  longest: bar({ minute: 1_439_000 + 359 * 1_440_000, day: 360, year: 12, paused: true, state: 'closing', balance: -123_456_789, level: 100, xp: 1_234_567, xpNeeded: 2_345_678, points: 48 }),
+}
 
 function Section({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }) {
   return (
@@ -23,10 +33,10 @@ function Section({ title, children }: { readonly title: ReactNode; readonly chil
 }
 
 export function PartsPage() {
-  const language = useLanguage(), { width, height } = useWindowSize()
-  const [notice, setNotice] = useState(false), [answered, setAnswered] = useState<string | null>(null), [signing, setSigning] = useState(false)
+  const language = useLanguage(), { words } = useTexts(parts), { width, height } = useWindowSize()
+  const [notice, setNotice] = useState(false), [answered, setAnswered] = useState<string | null>(null), site = useSite(), [silent, setSilent] = useState(false)
   const [email, setEmail] = useState('marta@esempio'), [password, setPassword] = useState('una password lunga')
-  const [reads, setReads] = useState(0), [presses, setPresses] = useState(0)
+  const [reads, setReads] = useState(0), [presses, setPresses] = useState(0), [leaf, setLeaf] = useState(0)
 
   const press = () => setPresses((before) => before + 1)
   /** Una risposta all'avviso: per un secondo si aspetta il sito, poi l'avviso se ne va. */
@@ -45,6 +55,9 @@ export function PartsPage() {
 
   return (
     <main className="h-full overflow-y-auto">
+      {(['first', 'usual', 'longest'] as const).map((which) => (
+        <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onPause={press} /></div>
+      ))}
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
         <header className="flex items-center justify-between">
           <h1 className="font-condensed text-3xl font-semibold">I pezzi dell’interfaccia</h1>
@@ -59,16 +72,18 @@ export function PartsPage() {
                 <Button tone="final" onClick={press}>Crea partita</Button>
               </div>
               <Button why="Ti mancano 120 €" onClick={press}>Compra per 480 €</Button>
+              {site.silent && <Problem>{words.noAnswer}</Problem>}
               <Button
-                doing={signing ? 'Entro…' : null}
+                doing={site.waiting ? 'Entro…' : null}
                 onClick={() => {
                   press()
-                  setSigning(true)
-                  setTimeout(() => setSigning(false), 2_000)
+                  // il sito finto risponde dopo due secondi, o mai
+                  site.ask(() => new Promise<void>((done) => { if (!silent) setTimeout(done, 2_000) }), () => {})
                 }}
               >
                 Accedi
               </Button>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={silent} onChange={(event) => setSilent(event.target.checked)} />Il sito non risponde</label>
               <p className="text-sm text-muted-foreground" data-testid="presses">Premuti {presses}</p>
             </Section>
             <Section title={<>Spiegazione <Info about="Attrattiva" onManual={() => setReads(reads + 1)}>Quanta gente ha voglia di entrare. Sale con l’assortimento e con un negozio in ordine.</Info></>}>
@@ -83,6 +98,10 @@ export function PartsPage() {
             <Section title="Avvisi a tutto schermo">
               <p className="text-sm text-muted-foreground" data-testid="window">La finestra è {width} × {height}.</p>
               <div className="flex"><Button tone="quiet" onClick={() => setNotice(true)}>Mostra un avviso</Button></div>
+            </Section>
+            <Section title="Pagine">
+              <Pager page={leaf} pages={3} onPage={setLeaf} />
+              <PageGuard><MayBreak /></PageGuard>
             </Section>
           </div>
           <div className="flex flex-col gap-4">
@@ -107,6 +126,13 @@ export function PartsPage() {
       <SmallWindowNotice />
     </main>
   )
+}
+
+/** Una pagina che a comando si rompe, come farebbe per uno sbaglio nel codice. Con «Riprova» ne nasce una nuova, che va. */
+function MayBreak() {
+  const [broken, setBroken] = useState(false)
+  if (broken) throw new Error('questa pagina si è rotta apposta')
+  return <div className="flex"><Button tone="quiet" onClick={() => setBroken(true)}>Rompi la pagina</Button></div>
 }
 
 /** Una scheda con la sua conferma: mentre si legge la cifra scende, e la vendita può diventare impossibile (SC-05, SC-07). */
