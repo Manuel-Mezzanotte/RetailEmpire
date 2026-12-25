@@ -60,7 +60,7 @@ export const reasons: ReasonTexts = {
   'money.short': ({ missing }) => `${plural(missing / 100, 'Ti manca', 'Ti mancano')} ${money(missing)}`,
   'cost.changed': ({ now }) => `La cifra è cambiata: ora è ${money(now)}`,
   gone: 'Non c’è più',
-  notReady: (data) => `${furniture(data.furniture)}: non è ancora montato`,
+  notReady: (data) => `${furniture(data.furniture)}: è ancora da montare`,
 
   // struttura, spostamenti e vendite: CO-80
   'wall.needsOuter': 'Va su un muro esterno',
