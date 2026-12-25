@@ -3,26 +3,31 @@
 import { Group } from 'three'
 import type { Material, Mesh } from 'three'
 import { getStructure } from '../catalog'
-import type { Edge } from '../shared/basics'
+import type { CatalogId, Edge } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
 import { corner, withoutHeads } from './fitting'
 import { castFrom, GLASS_LAST, meshOf } from './furniture'
-import { edgeKey, edgeLine } from './grid'
+import type { Figure, GhostLook } from './ghosts'
+import { edgeKey, edgeLine, edgesOf } from './grid'
 import type { Recipe, Wardrobe } from './materials'
 import type { Placed } from './merge'
 import { merge } from './merge'
 import type { Form, Pack } from './model'
 import type { Palette } from './palette'
 import { WALL } from './plain'
-import type { Arrival, Face } from './walls'
+import type { Arrival, Face, SideNumber } from './walls'
 import { INNER, OUT, SIDES, postAt, roomsOf, wallSpot } from './walls'
 
 /** Quanto restano alti i muri abbassati, e in quanto tempo salgono o scendono, in secondi (AS-54). */
 const LOW = 0.9, TIME = 0.25
 /** Un muro si abbassa quando la telecamera lo guarda da fuori, anche un po' di lato. */
 const FACING = 0.12
+
+const NOTHING: ReadonlySet<string> = new Set()
+/** Il nome di un pezzo in `building.glb`. */
+const nameOf = (piece: CatalogId): string => piece.replace('structure-', '')
 
 /** Le tinte dell'edificio, come le dice il negozio: `main` e `second` sono i due colori aziendali. */
 export interface BuildingColors {
@@ -66,8 +71,13 @@ const recipeFor = (heights: { value: number[] }, trims: readonly number[]): Reci
   after: `if (cut && normal.y > 0.5) { vPaint = aData.w > ${OVER_GLASS} ? ${CUT.glass} : ${CUT.wall}; vShade = -1.0; }`,
 })
 
+/** Un pezzo di muro al suo posto: da che lato sta, le sue due facce, e la riga dei suoi colori. */
+interface Laid { readonly x: number; readonly z: number; readonly turn: number; readonly side: SideNumber; readonly faces: readonly [Face, Face]; readonly colors: number }
+
 export class Building {
   readonly group = new Group()
+  /** Mette un pezzo sulla pianta che si vede adesso. */
+  private lay: ((edge: Edge, piece: CatalogId) => Laid) | null = null
   /** Quanto è alto adesso ogni lato, e ogni insieme di lati: questi numeri li legge lo shader. */
   private readonly now = SIDES.map(() => WALL.high)
   private readonly heights = { value: highestOf(this.now, []) }
@@ -88,8 +98,11 @@ export class Building {
     this.pieces = new Map([...pack.pieces].map(([name, { near, far }]) => [name, { near: fit(name, near), far: fit(name, far) }]))
   }
 
-  /** Rifà tutti i muri di un piano: con mille pezzi meno di un millesimo di secondo. */
-  show(structure: StructureLook, floor: number): void {
+  /**
+   * Rifà tutti i muri di un piano: con mille pezzi meno di un millesimo di secondo. `hidden`: i bordi su cui c'è una sagoma; il pezzo che ci
+   * sta sotto non si disegna, neanche se è più largo (6.3).
+   */
+  show(structure: StructureLook, floor: number, hidden: ReadonlySet<string> = NOTHING): void {
     this.clear()
     const roomAt = roomsOf(structure, floor), colors = this.colors()
     const painted = new Map(structure.wallTints.map(({ edge, tints }) => [edgeKey(edge), tints]))
@@ -112,6 +125,10 @@ export class Building {
       rowOf.set(key, made)
       return made
     }
+    const lay = this.lay = (edge, piece) => {
+      const { x, z, turn, side, faces } = wallSpot(edge, getStructure(piece).width ?? 1, roomAt, faceOf(edge)), [first, second] = faces
+      return { x, z, turn, side, faces, colors: side === 0 || side === 3 || side === INNER ? row(first, second) : row(second, first) }
+    }
     const list: Record<keyof Form, Placed[]> = { opaque: [], glass: [] }
     const put = (name: string, x: number, z: number, turn: number, colorRow: number, sides: number): void => {
       const piece = this.pieces.get(name)
@@ -120,9 +137,8 @@ export class Building {
     const crossings = new Map<string, { x: number; z: number; arrivals: Arrival[] }>()
     for (const { edge, piece } of structure.edges) {
       if (edge.floor !== floor) continue
-      const wide = getStructure(piece).width ?? 1, { x, z, turn, side, faces } = wallSpot(edge, wide, roomAt, faceOf(edge)), [first, second] = faces
-      const firstOut = side === 0 || side === 3 || side === INNER
-      put(piece.replace('structure-', ''), x, z, turn, firstOut ? row(first, second) : row(second, first), 1 << side)
+      const wide = getStructure(piece).width ?? 1, { x, z, turn, side, faces, colors: colorRow } = lay(edge, piece)
+      if (!hidden.size || !edgesOf(edge, wide).some((one) => hidden.has(edgeKey(one)))) put(nameOf(piece), x, z, turn, colorRow, 1 << side)
       const { x1, z1, x2, z2 } = edgeLine(edge, wide), along = edge.side === 'north'
       for (const [cornerX, cornerZ, way] of [[x1, z1, along ? 1 : 2], [x2, z2, along ? 3 : 0]] as const) {
         const key = `${cornerX} ${cornerZ}`, crossing = crossings.get(key) ?? { x: cornerX, z: cornerZ, arrivals: [] }
@@ -143,6 +159,12 @@ export class Building {
       this.group.add(mesh)
       this.meshes.push(mesh)
     }
+  }
+
+  /** Un pezzo di muro che non c'è ancora, nei colori che avrebbe lì. Vale fino al prossimo `show`. */
+  ghost(edge: Edge, piece: CatalogId, look: GhostLook): Figure | null {
+    const form = this.pieces.get(nameOf(piece))?.near, laid = this.lay?.(edge, piece)
+    return form && laid ? { form, x: laid.x, z: laid.z, turn: laid.turn, colors: laid.colors, look } : null
   }
 
   /** Alza e abbassa i lati, un po' alla volta. `true`: qualcosa si muove ancora. */

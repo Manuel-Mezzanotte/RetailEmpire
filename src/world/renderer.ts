@@ -83,6 +83,12 @@ export class Renderer {
     this.gl.render(this.scene, this.eye)
   }
 
+  /** Prepara gli shader di tutto ciò che è nella scena, anche di ciò che adesso è nascosto. */
+  warm(): void {
+    this.aim()
+    this.gl.compile(this.scene, this.eye)
+  }
+
   /** Mette l'occhio di three.js dove dice la nostra telecamera. Il centro può stare di lato: una scheda aperta copre parte dello schermo. */
   aim(): void {
     lookThrough(this.eye, this.camera, this.size.width, this.size.height)

@@ -23,6 +23,10 @@ export interface Recipe {
   readonly column?: string
   /** Per ultimo, letti i colori: può cambiare `vPaint`, `vFinish` e `vShade`. Con `vShade` sotto zero il colore resta così, senza luci né ombre. */
   readonly after?: string
+  /** Ciò che il vertice passa al punto, dichiarato in tutti e due. */
+  readonly passes?: string
+  /** Nel punto, dopo la luce: può cambiare `outgoingLight` e `diffuseColor.a`. */
+  readonly last?: string
 }
 
 /** I colori di tutto il negozio: li leggono tutti i materiali. */
@@ -51,6 +55,15 @@ export class Wardrobe {
   opaque(recipe: Recipe, labels: Texture | null = null): Material { return this.lit(recipe, false, labels) }
   glass(recipe: Recipe): Material { return this.lit(recipe, true, null) }
 
+  /**
+   * Una sagoma: la stessa forma disegnata due volte, prima solo quanto è lontana e poi il colore. Così le sue parti interne non si vedono (6.3).
+   * Sta un filo più avanti di ciò che ha sullo stesso piano, altrimenti le due facce sfarfallerebbero.
+   */
+  ghost(recipe: Recipe): { readonly depth: Material; readonly color: Material } {
+    const how = { transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }
+    return { depth: this.dress(new MeshLambertMaterial({ ...how, colorWrite: false }), recipe, recipe.name), color: this.dress(new MeshLambertMaterial({ ...how, depthWrite: false }), recipe, recipe.name) }
+  }
+
   /** Per la mappa delle ombre: conta solo dove stanno i punti. */
   shadow(recipe: Recipe): Material {
     const material = new MeshDepthMaterial()
@@ -69,12 +82,16 @@ export class Wardrobe {
     // il vetro resta lucido anche in Bassa: senza il riflesso del sole non si vede che c'è
     const shiny = this.level.shiny || glass
     const how = glass ? { transparent: true, opacity: GLASS, depthWrite: false, side: DoubleSide, forceSinglePass: true } : {}
-    const material = shiny ? new MeshStandardMaterial(how) : new MeshLambertMaterial(how)
-    const written = !!labels && !!recipe.label
+    return this.dress(shiny ? new MeshStandardMaterial(how) : new MeshLambertMaterial(how), recipe, `${recipe.name} ${glass} ${!!labels && !!recipe.label}`, labels)
+  }
+
+  /** Insegna la ricetta a un materiale di three.js. Due materiali con lo stesso `key` usano lo stesso shader. */
+  private dress(material: Material, recipe: Recipe, key: string, labels: Texture | null = null): Material {
+    const written = !!labels && !!recipe.label, passes = recipe.passes ?? ''
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, recipe.uniforms, { uColors: { value: this.palette.colors }, uFinish: { value: this.palette.finish }, ...(written ? { uLabels: { value: labels } } : {}) })
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${HEAD}\n${written ? 'varying vec3 vLabel;' : ''}\n${recipe.head}`)
+        .replace('#include <common>', `#include <common>\n${HEAD}\n${passes}\n${written ? 'varying vec3 vLabel;' : ''}\n${recipe.head}`)
         .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal;
           ${recipe.start}
           ${recipe.normal}
@@ -85,7 +102,7 @@ export class Wardrobe {
         .replace('#include <begin_vertex>', `vec3 transformed = position;\n${recipe.place}`)
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec3 vPaint; varying vec4 vFinish; varying float vShade;
+          varying vec3 vPaint; varying vec4 vFinish; varying float vShade; ${passes}
           ${written ? 'varying vec3 vLabel; uniform mediump sampler2DArray uLabels;' : ''}`)
         .replace('#include <color_fragment>', `diffuseColor.rgb = vPaint;
           ${written ? DRAWN : ''}`)
@@ -95,9 +112,9 @@ export class Wardrobe {
         // l'ombra cotta spegne la luce del cielo, e un po' anche quella del sole: negli angoli ne arriva di meno
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vShade; reflectedLight.indirectSpecular *= vShade;
           reflectedLight.directDiffuse *= mix(1.0, vShade, 0.45);`)
-        .replace('#include <opaque_fragment>', 'if (vShade < 0.0) outgoingLight = vPaint;\n#include <opaque_fragment>')
+        .replace('#include <opaque_fragment>', `if (vShade < 0.0) outgoingLight = vPaint;\n${recipe.last ?? ''}\n#include <opaque_fragment>`)
     }
-    material.customProgramCacheKey = () => `${recipe.name} ${glass} ${written}`
+    material.customProgramCacheKey = () => key
     this.made.push(material)
     return material
   }

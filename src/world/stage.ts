@@ -279,13 +279,13 @@ class Stage implements World, Gestures {
       return
     }
     if (moved) hand.judged(judge(scene.play, what, hand.at))
-    const point = this.ghostPoint(hand.at)
+    const point = this.ghostPoint(hand.at), { why, replaces, after } = hand.verdict
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
-    const now = JSON.stringify([hand.at, hand.verdict, Math.round(point.x), Math.round(point.y)])
+    const now = JSON.stringify([hand.at, why, replaces, after, Math.round(point.x), Math.round(point.y)])
     if (now === this.told.heldAt) return
     this.told.heldAt = now
     this.dirty = true
-    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, ...hand.verdict })
+    this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, why, ...(replaces && { replaces }), ...(after !== undefined && { after }) })
   }
 
   private targetOf(what: Held): Cell | Edge | null {

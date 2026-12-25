@@ -5,7 +5,7 @@ import type { Edge, Place } from '../shared/basics'
 import { COLUMNS, ROWS } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Extent } from './grid'
-import { edgeKey, edgeLine, extentFacing } from './grid'
+import { edgeKey, edgeLine, edgesOf, extentFacing } from './grid'
 import { WALL } from './plain'
 
 /** I lati dell'edificio, più i muri di dentro. */
@@ -92,7 +92,7 @@ export class WallMap {
     const half = WALL.inner / 2, floors = structure.rooms.map((_, floor) => roomsOf(structure, floor))
     for (const { edge, piece } of structure.edges) {
       const side = sideOf(edge, floors[edge.floor]), into = side === INNER ? [half, half] as const : side === 0 || side === 3 ? [WALL.thick, 0] as const : [0, WALL.thick] as const
-      for (let i = 0; i < (getStructure(piece).width ?? 1); i++) this.into.set(edgeKey(edge.side === 'north' ? { ...edge, col: edge.col + i } : { ...edge, row: edge.row + i }), into)
+      for (const one of edgesOf(edge, getStructure(piece).width)) this.into.set(edgeKey(one), into)
     }
   }
 
