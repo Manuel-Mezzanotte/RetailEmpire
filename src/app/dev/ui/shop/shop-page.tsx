@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { processWire, type GameToOpen } from '@/runtime/client'
-import { createFakeRules } from '@/stand-in/rules'
+import { createFakeRules, type Show } from '@/stand-in/rules'
 import { createStudio, createWorld } from '@/stand-in/world'
 import { Button, GameScreen, LanguageSwitch, type GameStatus } from '@/ui'
 
@@ -27,7 +27,7 @@ const say = (status: GameStatus | null): string => {
   }
 }
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: 'full' | 'empty' | null }
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null }
 
 export function ShopPage({ realRules, realWorld, which, show }: ShopPageProps) {
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))

@@ -5,9 +5,10 @@ import { useEffect } from 'react'
 import { getFurniture, nameOf } from '@/catalog'
 import type { Id } from '@/shared/basics'
 import type { FurniturePage, ShelfCard, ThingPage } from '@/shared/pages/furniture'
-import { cards, format, furnitureName, sayCard } from '@/text'
+import { cards, format, furnitureName, parts, sayCard } from '@/text'
 import { usePage, useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
+import { Button } from '../parts/button'
 import { Card } from '../parts/card'
 
 /** La scheda di un arredo: finché è in viaggio la sagoma, poi il pacco da montare, poi l'arredo pronto (SC-59). Cambia da sola. */
@@ -25,6 +26,16 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         {page.page === 'furniture' && page.shelves.length > 0 && <Shelves page={page} chosen={shelf} />}
         <p className="text-sm text-muted-foreground">{words.paid({ paid: page.paid })}</p>
       </div>
+    </Card>
+  )
+}
+
+/** Al posto di una scheda che si è rotta (SC-193): si chiude come le altre, e si può riprovare. */
+export function BrokenCard({ of, onRetry }: { readonly of: Id; readonly onRetry: () => void }) {
+  const { controls } = useShop(), { words, buttons } = useTexts(parts)
+  return (
+    <Card name={words.pageBroken} onFind={() => controls.flyTo({ furniture: of })} onClose={() => controls.close()}>
+      <Button onClick={onRetry}>{buttons.retry}</Button>
     </Card>
   )
 }
