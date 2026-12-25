@@ -3,6 +3,7 @@
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
+import { fightsIn, summary } from './same-plane'
 
 export interface Problem { rule: string; text: string }
 export interface Limit { near: number; far: number; packed: number }
@@ -81,6 +82,7 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
       zone.light += (area * at.reduce((sum, i) => sum + shape.data[i * 4 + 2], 0)) / 3
     }
     want(flat === 0, 'M17', `${name}: ${flat} triangoli piatti`)
+    found.push(...checkDoubled(model, name, shape))
     const used = new Set<number>()
     for (let i = 0; i < shape.data.length; i += 4) {
       used.add(shape.data[i])
@@ -104,6 +106,12 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
   const open = backs(whole ?? far)
   want(open < 0.1, 'M21', `dietro è aperto: ${Math.round(open * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
   return found
+}
+
+/** M22: le facce di una forma che stanno una sull'altra sullo stesso piano, entro un millimetro, raccolte per zone. */
+function checkDoubled(model: Model, name: string, shape: Shape): Problem[] {
+  const about = (vertex: number) => model.zones[shape.data[vertex * 4]]?.name ?? '?'
+  return summary(fightsIn([{ at: shape.position, index: shape.index, name, about }], { close: 0.001, alike: false })).map((text) => ({ rule: 'M22', text: `una sull'altra sullo stesso piano: ${text}` }))
 }
 
 /** Le parti che ogni persona ha addosso: il nome di un capo comincia con la sua (sezione 8.2). */
@@ -231,6 +239,11 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   else if (row.posa === 'parete') want(Math.abs(low[2]) <= 3 * MM, 'M2', `non tocca il muro: il dietro è a ${round(low[2])} m`)
   else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
   want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
+  // la faccia di un muro esterno sta sulla linea fra le caselle: chi si usa solo da davanti arriva lì, e la tocca
+  const sides = [row.accesso_clienti, row.accesso_addetti]
+  if (row.posa === 'pavimento' && sides.includes('fronte') && sides.every((side) => side === 'fronte' || side === 'nessuno')) {
+    want(Math.abs(depth / 2 + low[2]) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella: contro un muro si vedrebbe il pavimento in mezzo`)
+  }
   if (row.posa === 'parete') want(high[2] <= 0.25 + MM, 'M4', `sporge ${centimetres(high[2])} dal muro, il massimo è 25`)
   else want(Math.max(-low[2], high[2]) <= depth / 2 + MM, 'M4', `esce davanti o dietro dalle sue caselle: ${round(Math.max(-low[2], high[2]))} m su ${depth / 2}`)
 

@@ -57,9 +57,10 @@ export class Goods {
   private readonly crates: Material
   private readonly shadow: Material
 
+  /** `movingCasts`: anche ciò che si muove fa ombra. Dove le ombre si rifanno solo ogni tanto, no. */
   constructor(
     private readonly shapeOf: ShapeOf, private readonly palette: Palette, wardrobe: Wardrobe, labels: { readonly packs: Layers; readonly crates: Layers },
-    private readonly look: (product: CatalogId) => ProductLook,
+    private readonly look: (product: CatalogId) => ProductLook, private readonly movingCasts: boolean,
   ) {
     this.packs = wardrobe.opaque(SERIES, labels.packs.texture)
     this.crates = wardrobe.opaque(SERIES, labels.crates.texture)
@@ -94,7 +95,9 @@ export class Goods {
   carry(loose: Loose): Loose { this.loose.add(loose); return loose }
   drop(loose: Loose): void { this.loose.delete(loose) }
 
-  update(near: boolean): void {
+  /** `true`: sui ripiani è cambiato qualcosa, e le ombre sono da rifare. */
+  update(near: boolean): boolean {
+    const changed = this.stale.size > 0
     for (const key of this.stale) this.fill(key)
     this.stale.clear()
     for (const series of this.moving.values()) series.clear()
@@ -104,6 +107,7 @@ export class Goods {
     }
     for (const series of this.moving.values()) { series.done(); series.show(near) }
     for (const series of this.still.values()) series.show(near)
+    return changed
   }
 
   private fill(key: string): void {
@@ -126,7 +130,7 @@ export class Goods {
   private seriesFor(all: Map<string, Series>, key: string, crate: boolean): Series {
     const before = all.get(key)
     if (before) return before
-    const { near, far } = this.shapeOf(key), series = new Series(this.group, near, far, crate ? this.crates : this.packs, this.shadow)
+    const { near, far } = this.shapeOf(key), series = new Series(this.group, near, far, crate ? this.crates : this.packs, all === this.still || this.movingCasts ? this.shadow : null)
     all.set(key, series)
     return series
   }

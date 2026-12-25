@@ -1,6 +1,7 @@
 """I pezzi dell'edificio (docs/tecnica/modelli.md, 2 e 4): muri, finestre, vetrate, porte con le loro ante, e il pilastrino degli angoli.
 
-L'origine è a terra, al centro del pezzo, sulla linea fra le caselle. Il fronte, verso -Y, è la faccia che dà fuori.
+L'origine è a terra, al centro del pezzo. Il fronte, verso -Y, è la faccia che dà fuori. Il gioco mette i muri di dentro sulla linea fra le
+caselle, e quelli esterni 8 cm più in fuori: la loro faccia interna sta sulla linea, e un arredo la tocca.
 I colori di partenza hanno un nome, non un valore: li mette il gioco, che sa di che stanza è il muro.
 
 I muri verso la telecamera si abbassano: il gioco schiaccia a 0,9 m ciò che sta sopra e colora le facce che guardano in su. È lì che si
@@ -11,12 +12,13 @@ import math
 from kit import Model, prune_zones
 from style import fixtures as S
 
-THICK, HIGH = 0.16, 3.2
-HALF = THICK / 2
-PIECES = {'wall': 1.0, 'partition': 1.0, 'wall-corner': THICK - 0.002, 'wall-with-window': 1.0, 'wall-with-large-window': 2.0,      # quanto è largo ognuno
+HIGH = 3.2
+OUTER, INNER = 0.08, 0.04                                       # mezzo spessore di un muro esterno, e di uno di dentro
+INSIDE = {'partition', 'partition-corner', 'interior-door'}
+PIECES = {'wall': 1.0, 'partition': 1.0, 'wall-corner': 2 * OUTER - 0.002, 'partition-corner': 2 * INNER - 0.002, 'wall-with-window': 1.0, 'wall-with-large-window': 2.0,      # quanto è largo ognuno
           'window': 1.0, 'door': 2.0, 'interior-door': 1.0, 'door-leaf': 0.915, 'interior-door-leaf': 0.845}
 HEAD, LOW_HEAD = 2.40, 2.10                                     # dove finiscono in alto le aperture: verso fuori e dentro
-FRAME, DEEP = 0.06, 0.10                                        # il telaio: quanto è largo, e quanto arriva lontano dal centro del muro
+FRAME, PROUD = 0.06, 0.02                                       # il telaio: quanto è largo, e quanto sporge dal muro
 SLIM, POST = 0.06, 0.04                                         # le vetrate: mezzo spessore, e mezzo montante (l'altra metà sta nella vetrata vicina)
 # il quarto numero: un taglio scuro, un taglio azzurro, e ciò che c'è solo quando il muro è alto
 WALL_CUT, GLASS_CUT, HIGH_ONLY = 0.0, 1.0, 0.4
@@ -51,10 +53,10 @@ def ledge(z0, z1, out, low=False, high=True):
     return ([(0, z0), (out, z0 + out)] if low else [(out, z0)]) + ([(out, z1 - out), (0, z1)] if high else [(out, z1)])
 
 
-def strip(m, zone, sign, axis, lo, hi, profile, corner=False):
-    """Una striscia lungo un muro. `corner`: le estremità girano l'angolo, invece di essere chiuse."""
+def strip(m, zone, sign, axis, lo, hi, profile, corner=False, foot=None):
+    """Una striscia lungo un muro. `corner`: le estremità girano l'angolo, invece di essere chiuse. `foot`: da che quota tocca il muro."""
     along = axis == 'x'
-    at = lambda a, o, z: (a, sign * (HALF + o), z) if along else (sign * (HALF + o), a, z)
+    at = lambda a, o, z: (a, sign * (m.half + o), z) if along else (sign * (m.half + o), a, z)
     turned = lambda o, z: (0, sign * o, z) if along else (sign * o, 0, z)
     slopes = []
     for (o0, z0), (o1, z1) in zip(profile, profile[1:]):
@@ -72,7 +74,7 @@ def strip(m, zone, sign, axis, lo, hi, profile, corner=False):
         faces.append(q if (sign < 0) == along else q[::-1])
     m.add(verts, norms, faces, zone)
     if not corner:
-        ring = [(0, z) for z in (profile[0][1], profile[-1][1])]
+        ring = [(0, z) for z in (profile[0][1] if foot is None else foot, profile[-1][1])]
         ring = [ring[0]] * (profile[0][0] > 0) + profile + [ring[1]] * (profile[-1][0] > 0)
         for a, way in ((lo, -1), (hi, 1)):
             flat(m, [at(a, o, z) for o, z in ring], (way, 0, 0) if along else (0, way, 0), zone)
@@ -93,7 +95,7 @@ def face(m, side, sign, lo, hi, axis='x', hole=None, corner=False):
 
     def wall(a, b, z0, z1, zone=f'{side}_wall'):
         if b - a > 0.001 and z1 - z0 > 0.001:
-            flat(m, [(p, sign * HALF, z) if along else (sign * HALF, p, z) for p, z in ((a, z0), (b, z0), (b, z1), (a, z1))], n, zone)
+            flat(m, [(p, sign * m.half, z) if along else (sign * m.half, p, z) for p, z in ((a, z0), (b, z0), (b, z1), (a, z1))], n, zone)
 
     if not hole:
         pieces = [(lo, hi, 0, HIGH)]
@@ -111,7 +113,7 @@ def face(m, side, sign, lo, hi, axis='x', hole=None, corner=False):
             wall(a, b, z0, z1)
         else:
             strip(m, f'{side}_skirting', sign, axis, a, b, ledge(0, skirt, skirt_out), corner)
-            strip(m, f'{side}_band', sign, axis, a, b, ledge(skirt - 0.02, min(band, z1), band_out, high=z1 >= band), corner)
+            strip(m, f'{side}_band', sign, axis, a, b, ledge(skirt - band_out, min(band, z1), band_out, high=z1 >= band), corner, skirt)     # nasce dallo smusso del battiscopa
             wall(a, b, band - 0.03, z1)
     if not m.lod:
         m.mark = HIGH_ONLY
@@ -119,14 +121,15 @@ def face(m, side, sign, lo, hi, axis='x', hole=None, corner=False):
         m.mark = WALL_CUT
 
 
-def top(m, x0, x1, y=HALF, zone='in_wall'):
+def top(m, x0, x1, y=None, zone='in_wall'):
+    y = y or m.half
     flat(m, [(x0, -y, HIGH), (x1, -y, HIGH), (x1, y, HIGH), (x0, y, HIGH)], (0, 0, 1), zone)
 
 
 def ends(m, w, z0=0.0):
     """Le due testate: si vedono se un muro finisce nel vuoto, o accanto a una vetrata, che è più sottile."""
     for s in (-1, 1):
-        flat(m, [(s * w / 2, y, z) for y, z in ((-HALF, z0), (HALF, z0), (HALF, HIGH), (-HALF, HIGH))], (s, 0, 0), 'in_wall')
+        flat(m, [(s * w / 2, y, z) for y, z in ((-m.half, z0), (m.half, z0), (m.half, HIGH), (-m.half, HIGH))], (s, 0, 0), 'in_wall')
 
 
 def cut(m, x0, x1, y0, y1, z, mark):
@@ -163,7 +166,7 @@ def line(m, x0, x1, y=0.006):
 
 def framed(m, half, bottom, top_):
     """Il telaio di una finestra: due montanti, l'architrave, il davanzale che sporge."""
-    o, deep, low = half + FRAME, (-DEEP, DEEP), bottom < 0.9
+    o, deep, low = half + FRAME, (-m.deep, m.deep), bottom < 0.9
     for s in (-1, 1):
         x = sorted((s * half, s * o))
         bar(m, 'z', bottom, top_, x, deep)
@@ -172,12 +175,12 @@ def framed(m, half, bottom, top_):
     m.mark = HIGH_ONLY
     bar(m, 'x', -o, o, deep, (top_, top_ + FRAME), ends=True)
     m.mark = WALL_CUT if low else HIGH_ONLY
-    bar(m, 'x', -o - 0.025, o + 0.025, (-DEEP - 0.028, DEEP + 0.012), (bottom - 0.05, bottom), ends=True)
+    bar(m, 'x', -o - 0.025, o + 0.025, (-m.deep - 0.028, m.deep + 0.012), (bottom - 0.05, bottom), ends=True)
     m.mark = WALL_CUT
     if low:
         cut(m, -half, half, -0.015, 0.015, top_ + FRAME / 2, GLASS_CUT)
     else:                                                       # il taglio passa nel parapetto: i due fili del muro, e il vetro in mezzo
-        for y0, y1, mark in ((-HALF, -0.045, WALL_CUT), (-0.045, 0.045, GLASS_CUT), (0.045, HALF, WALL_CUT)):
+        for y0, y1, mark in ((-m.half, -0.045, WALL_CUT), (-0.045, 0.045, GLASS_CUT), (0.045, m.half, WALL_CUT)):
             cut(m, -o + 0.02, o - 0.02, y0, y1, bottom - 0.02, mark)
 
 
@@ -210,7 +213,7 @@ def opened(m, w, hole):
             top(m, a, b)
         ends(m, w)
     else:
-        ends(m, w, hole[2])
+        ends(m, w, hole[2] + 0.02)                                  # più sotto c'è la testata dell'architrave
     m.mark = HIGH_ONLY
     top(m, -half, half)
     m.mark = WALL_CUT
@@ -219,11 +222,11 @@ def opened(m, w, hole):
 def reveal(m, half, z0, z1):
     """Lo spessore del muro intorno a un'apertura: da lontano fa da telaio."""
     for s in (-1, 1):
-        flat(m, [(s * half, y, z) for y, z in ((-HALF, z0), (HALF, z0), (HALF, z1), (-HALF, z1))], (-s, 0, 0), 'frame')
+        flat(m, [(s * half, y, z) for y, z in ((-m.half, z0), (m.half, z0), (m.half, z1), (-m.half, z1))], (-s, 0, 0), 'frame')
     for z, way, mark in ((z1, -1, HIGH_ONLY), (z0, 1, HIGH_ONLY if z0 > 0.9 else WALL_CUT)):
         if z > 0:
             m.mark = mark
-            flat(m, [(x, y, z) for x, y in ((-half, -HALF), (half, -HALF), (half, HALF), (-half, HALF))], (0, 0, way), 'frame')
+            flat(m, [(x, y, z) for x, y in ((-half, -m.half), (half, -m.half), (half, m.half), (-half, m.half))], (0, 0, way), 'frame')
     m.mark = WALL_CUT
 
 
@@ -237,7 +240,7 @@ def with_window(m, w, half, bottom):
     reveal(m, *hole)
     pane(m, -hole[0], hole[0], hole[1], hole[2])
     if bottom > 0.9:
-        cut(m, -hole[0], hole[0], -HALF, HALF, bottom - 0.05, GLASS_CUT)
+        cut(m, -hole[0], hole[0], -m.half, m.half, bottom - 0.05, GLASS_CUT)
 
 
 def wall_with_window(m, w):
@@ -278,10 +281,10 @@ def doorway(m, w, head):
     opened(m, w, (w / 2, 0, head + 0.05))
     for s, square in ((-1, (0, 3)), (1, (1, 2))):
         x = sorted((s * half, s * w / 2))
-        bar(m, 'z', 0, head, x, (-DEEP, DEEP), square=square)
-        cut(m, *x, -DEEP, DEEP, head - 0.05, WALL_CUT)
+        bar(m, 'z', 0, head, x, (-m.deep, m.deep), square=square)
+        cut(m, *x, -m.deep, m.deep, head - 0.05, WALL_CUT)
     m.mark = HIGH_ONLY
-    bar(m, 'x', -w / 2, w / 2, (-DEEP, DEEP), (head, head + 0.07), ends=True)
+    bar(m, 'x', -w / 2, w / 2, (-m.deep, m.deep), (head, head + 0.07), ends=True)
     m.mark = WALL_CUT
 
 
@@ -352,9 +355,10 @@ def building():
     for name, wide in PIECES.items():
         for lod, tag in enumerate(('near', 'far')):
             m = Model(f'{name}_{tag}', lod)
-            m.cuts = []
+            m.half = INNER if name in INSIDE else OUTER
+            m.deep, m.cuts = m.half + PROUD, []
             zones(m)
-            globals()['wall' if name == 'partition' else name.replace('-', '_')](m, wide)
+            globals()[name.replace('partition', 'wall').replace('-', '_')](m, wide)
             m.bake_shade()
             for i in m.cuts:                                    # stanno dentro un pezzo pieno: l'ombra le farebbe nere
                 m.shade[i] = 1.0

@@ -72,6 +72,8 @@ export interface PeopleModel {
   /** Il centro del palmo sinistro e del destro nella forma di partenza, e della base di ciò che si porta con due mani. */
   readonly palms: readonly [left: Point, right: Point]
   readonly prop: Point
+  /** Il centro della suola sinistra e della destra, nella forma di partenza: quello che resta fermo quando il piede è a terra. */
+  readonly soles: readonly [left: Point, right: Point]
 }
 export type Point = readonly [x: number, y: number, z: number]
 

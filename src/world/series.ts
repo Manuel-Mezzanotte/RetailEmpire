@@ -32,14 +32,16 @@ export class Series {
   private rows = new InstancedBufferAttribute(new Uint16Array(START), 1)
   private count = 0
 
-  constructor(private readonly group: Group, near: Form, far: Form, material: Material, shadow: Material) {
+  /** `shadow`: come fa ombra; `null`, non ne fa. */
+  constructor(private readonly group: Group, near: Form, far: Form, material: Material, shadow: Material | null) {
     const mesh = (shape: Shape | null): Mesh => {
       const made = new Mesh(formOf(shape), material)
       made.matrixAutoUpdate = false
       // le copie sono sparse per il negozio: il centro della forma non dice dove sono
       made.frustumCulled = false
-      made.castShadow = made.receiveShadow = true
-      made.customDepthMaterial = shadow
+      made.castShadow = !!shadow
+      made.receiveShadow = true
+      if (shadow) made.customDepthMaterial = shadow
       group.add(made)
       return made
     }

@@ -347,5 +347,5 @@ test('SC-26: un errore mentre si disegna si dice alla pagina, e i fotogrammi si 
   const page = await shop({ paused: false })
   page.painter.draw = () => { throw new Error('prova') }
   page.frames(5)
-  assert.deepEqual(page.told('broken'), [{ is: 'broken', message: 'Error: prova' }])
+  assert.deepEqual(page.told('broken'), [{ is: 'broken', message: 'prova' }])
 })
