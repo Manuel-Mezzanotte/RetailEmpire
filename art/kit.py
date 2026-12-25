@@ -25,18 +25,9 @@ AXES = 'xyz'
 
 
 # ---------------------------------------------------------------- colori di partenza
-# Solo finché src/shared/paint-names.json delle basi non è su questo ramo: poi si toglie.
-UNTIL_MERGED = {'struttura': ('structure', '#f4f5f2'), 'ripiani': ('shelves', '#e9ecec'), 'bordi': ('edges', 'main'),
-                'telaio': ('frame', '#cbd3d3'), 'maniglie': ('handles', 'second'), 'pannelli': ('panels', '#f4f5f2'),
-                'fasce': ('bands', 'main')}
-
-
 def paint_names():
     """Dal nome italiano del catalogo a quello nel codice, con il colore di partenza (AS-18)."""
-    path = os.path.join(ROOT, 'src/shared/paint-names.json')
-    if not os.path.exists(path):
-        return {k: {'name': n, 'start': c} for k, (n, c) in UNTIL_MERGED.items()}
-    with open(path, encoding='utf-8') as f:
+    with open(os.path.join(ROOT, 'src/shared/paint-names.json'), encoding='utf-8') as f:
         return json.load(f)
 
 

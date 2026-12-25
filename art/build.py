@@ -29,8 +29,7 @@ def options(argv):
 
 (WHAT, WHICH), STYLE, BLEND = options(sys.argv)
 if STYLE:                   # uno dei tre stili fra cui sceglie Manuel: prende il posto di style.py
-    sys.path.insert(0, os.path.join(HERE, 'styles'))
-    sys.modules['style'] = importlib.import_module(STYLE)
+    sys.modules['style'] = importlib.import_module('styles.' + STYLE)
 
 import bpy  # noqa: E402
 import kit  # noqa: E402

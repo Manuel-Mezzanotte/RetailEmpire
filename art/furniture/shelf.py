@@ -18,7 +18,7 @@ def shelf(m, item):
     front = -item.depth / 2 + 0.19                    # il bordo delle assi; la merce comincia 1 cm dopo, dove arriva il palmo
     rear = front + depth                              # qui comincia il fondo
     middle = (front + rear) / 2
-    crown = 0.15                                      # la fascia in alto, dove la mano non arriva
+    crown = S.crown                                   # la fascia in alto, dove la mano non arriva
     levels = board_levels(item.clear, S.board, S.plinth + S.board + 0.01, 1.5, h - crown)
     step = levels[0] - levels[1]
     free = step - S.board
