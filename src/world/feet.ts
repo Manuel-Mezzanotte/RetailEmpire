@@ -13,6 +13,8 @@ const BACK = 0.4
 const OFF = 0.04, STEP = 0.2, LIFT = 0.05
 /** In quanto si posa il piede che era per aria quando ci si è fermati. */
 const LANDING = 0.16
+/** Un gesto può avere i suoi passi: un piede che nel movimento sta più in alto di così lo si lascia andare. In quanto perde ciò che gli mancava. */
+const RAISED = 0.004, LOSES = 0.15
 /** Con un passetto si gira al massimo di un quarto di giro: di più i due piedi finirebbero uno sull'altro. */
 const MOST_TURN = Math.PI / 2
 
@@ -93,20 +95,27 @@ export class Feet {
       memory[at + 1] = z + dz * part
       return
     }
+    this.follow(foot, at, x, z, way / BACK)
+  }
+  /** Un piede per aria va dove dice il movimento; ciò che gli mancava lo perde per strada, `part` alla volta. */
+  private follow(foot: number, at: number, x: number, z: number, part: number): void {
+    const { state, memory } = this
     if (state[foot] !== FREE) {
       state[foot] = FREE
       memory[at + FROM] = memory[at] - x
       memory[at + FROM + 1] = memory[at + 1] - z
       memory[at + PART] = 0
     }
-    memory[at + PART] += way / BACK
+    memory[at + PART] += part
     const left = 1 - smooth(memory[at + PART])
     memory[at] = x + memory[at + FROM] * left
     memory[at + 1] = z + memory[at + FROM + 1] * left
   }
 
   private stand(row: number, foot: number, at: number, side: number, motion: Motion, acting: Acting, height: number, seconds: number): void {
-    const { state, memory } = this
+    const { state, memory, here } = this
+    // davanti a un'anta il movimento fa un passo indietro da solo
+    if (this.at(acting.now[row], side * 3 + 1) > RAISED) { this.follow(foot, at, here[side * 2], here[side * 2 + 1], seconds / LOSES); return }
     if (state[foot] !== STEPPING) {
       // dove deve stare: nella posa verso cui si va, con il corpo già arrivato e girato, al massimo di un quarto di giro alla volta
       const yaw = motion.yaw[row], turn = Math.max(-MOST_TURN, Math.min(MOST_TURN, turnBetween(yaw, motion.restYaw(row))))
