@@ -315,7 +315,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Da 2.500 a 14.999 € | 4 ore | 4 minuti |
 | Da 15.000 € in su | 8 ore | 8 minuti |
 
-**CO-57 · Il conto alla rovescia.** Sulla sagoma si legge quanto manca, in ore e minuti di gioco: «Arriva tra 02.00». `fase 1 · guida 9 e 18`
+**CO-57 · Il conto alla rovescia.** Sulla sagoma si legge quanto manca, in ore e minuti di gioco: «Arriva tra 1 ora e 30 minuti». `fase 1 · guida 9 e 18`
 
 **CO-58 · 💡 Arriva a qualunque ora.** Anche di notte, a negozio chiuso e durante il salto alla prossima apertura. Il pacco compare sul posto scelto e non passa dallo scarico. `fase 1 · guida 14 e 18`
 
@@ -578,7 +578,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-E5 · Due lati da lasciare liberi (guida 25).** Nel lotto di partenza una gondola 2 × 1 (005) in (4, 2), contro il muro nord, è rossa: «Non resta spazio davanti: Gondola doppia piccola 1». In (4, 3) è verde.
 
-**CO-E6 · Un frigo in arrivo (guida 9 e 18).** Alle 10:00 si compra un frigo da 1.000 €: «Arriva tra 02.00». Alle 11:00 si sposta la sagoma: manca ancora un'ora. Il pacco arriva alle 12:00 e si è pagato una volta sola. Finché non è montato non accetta latte.
+**CO-E6 · Un frigo in arrivo (guida 9 e 18).** Alle 10:00 si compra un frigo da 1.000 €: «Arriva tra 2 ore». Alle 11:00 si sposta la sagoma: «Arriva tra 1 ora». Il pacco arriva alle 12:00 e si è pagato una volta sola. Finché non è montato non accetta latte.
 
 **CO-E7 · Una pianta piena che deve essere valida.** Nel lotto di partenza questi 26 arredi, posati in quest'ordine, sono tutti verdi.
 
