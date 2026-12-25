@@ -7,7 +7,7 @@ import { ownerOf } from '../../src/rules/people/owner'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { newId } from '../../src/rules/state'
-import { planChanged } from '../../src/rules/walk/walk'
+import { planChanged } from '../../src/rules/walk/plan-changed'
 import { at, go, inLot, newShop, order, pass } from './shop'
 
 const cellOf = (state: State) => inLot(ownerOf(state).cell)

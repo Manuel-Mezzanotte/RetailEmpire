@@ -50,7 +50,7 @@ export class Viewer {
   private move(tract: Segment): void {
     const person = this.shop.people.get(tract.who)
     assert.ok(person, `un tratto del posto ${tract.who}, dove non c'è nessuno`)
-    this.tracts.set(tract.who, tract)
+    this.tracts.set(tract.who, { ...tract, atOnce: false })      // «subito» vale solo quando arriva
     if (person.person.kind !== 'owner' || tract.action !== ACTION.walk) return
     // la strada disegnata si accorcia man mano che il proprietario la fa
     this.shop.path = this.shop.path.slice(this.shop.path.indexOf(cellNumber(cellAhead(tract))) + 1)
