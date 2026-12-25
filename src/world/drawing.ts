@@ -23,6 +23,7 @@ import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
+import { inWords, report } from './report'
 import type { Painter, Scene, Settings } from './stage'
 import { MARK } from './stage'
 import { Stock } from './stock'
@@ -67,6 +68,8 @@ export class Drawing implements Painter {
     progress('download', 0)
     const models = [...scene.play.shop.furniture.values()].map(({ now }) => now.model)
     await Promise.all([loadFonts(), this.library.want(models, SHAPES_SOLD, (count, of) => progress('download', Math.round((count / of) * 1000)))])
+    // mentre si scaricava, il negozio può essere stato chiuso
+    if (this.scene !== scene) return
     progress('prepare', 0)
     this.build(scene)
     // il primo fotogramma prepara gli shader e manda tutto alla scheda: chi gioca non deve vederlo a scatti
@@ -145,7 +148,10 @@ export class Drawing implements Painter {
     this.library.want([id]).then(() => {
       const { scene, things } = this
       if (scene && things) for (const { slot, now } of scene.play.shop.furniture.values()) if (now.model === id) this.put(scene, things, slot)
-    }).catch((error: unknown) => this.tell({ is: 'broken', message: String(error) }))
+    }).catch((error: unknown) => {
+      report(error)
+      this.tell({ is: 'broken', message: inWords(error) })
+    })
   }
 
   resize(width: number, height: number): void { this.renderer.resize(width, height) }

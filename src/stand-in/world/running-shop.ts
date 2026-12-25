@@ -15,8 +15,8 @@ export interface RunningShop {
   close(): void
 }
 
-/** `from`: quanti secondi veri sono già passati da quando il negozio ha aperto. `problem`: a chi dire ciò che si rompe dopo. */
-export async function runShop(world: World, camera: Parameters<World['open']>[1], from: number, problem: (error: unknown) => void): Promise<RunningShop> {
+/** `from`: quanti secondi veri sono già passati da quando il negozio ha aperto. `report`: a chi dire ciò che si rompe dopo. */
+export async function runShop(world: World, camera: Parameters<World['open']>[1], from: number, report: (error: unknown) => void): Promise<RunningShop> {
   const shop = new FakeShop(GAME)
   shop.paused = false
   // un passo alla volta, come farebbe il processo vero
@@ -46,7 +46,7 @@ export async function runShop(world: World, camera: Parameters<World['open']>[1]
       if (event.is === 'walkTo') shop.apply({ do: 'owner.go', to: event.cell })
       if (event.is !== 'resync') return
       shop.takeFrame()
-      world.open({ step, pace: 1, ...shop.snapshot() }, null).catch(problem)
+      world.open({ step, pace: 1, ...shop.snapshot() }, null).catch(report)
     },
     get paused() { return shop.paused },
     pause,

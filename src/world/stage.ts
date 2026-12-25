@@ -17,6 +17,7 @@ import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
 import { judge, roomAt } from './placing'
 import { Playback } from './playback'
+import { inWords, report } from './report'
 import { aboutOf, sameThing, tintOf, whereIs } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
@@ -209,7 +210,8 @@ class Stage implements World, Gestures {
       this.advance(this.scene, seconds)
     } catch (error) {
       cancelAnimationFrame(this.request)
-      this.report(error)
+      report(error)
+      this.tell({ is: 'broken', message: inWords(error) })
     }
   }
 
@@ -424,7 +426,6 @@ class Stage implements World, Gestures {
     this.told.asked = true
     this.tell({ is: 'resync' })
   }
-  private report(error: unknown): void { this.tell({ is: 'broken', message: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }) }
 }
 
 /** Un avviso del mouse, a cui manca solo il punto. */
