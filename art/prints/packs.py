@@ -155,7 +155,7 @@ def sugar():
 
 def salt():
     """Sale, scatola di cartoncino: 100 × 60 × 140 sul foglio. Le saline, con il cielo chiaro e il mare."""
-    p = Page(160, 200, '#1f6fb5', '#f7f7f2')
+    p = Page(160, 200, '#1f6fb5')
     p.fill('second', [rect(-1, -1, 102, 61)])                               # il coperchio
     p.line('#5a9bd4', 1.2, [[(0, 46), ((100, 46),)]])
     p.use('dolcemare', (50, 27), .92, ink=WHITE, wave='#8fd0f2', star='#f7a13b')
@@ -168,7 +168,7 @@ def salt():
     p.put(P.saltworks(wide=162), (-1, 116))
     p.text('1 kg', WHITE, 8, 128, 22, 7, 'left')
     p.origin(100, 60)
-    p.fill('#f7f7f2', [rect(0, 74, 62, 68)])
+    p.fill('main', [rect(0, 74, 62, 68)])
     p.use('table', (10, 80))
     p.use('barcode', (13, 117), 1.13)
     return p

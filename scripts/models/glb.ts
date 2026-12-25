@@ -66,9 +66,13 @@ const READ: Record<number, [size: number, read: (view: DataView, at: number) => 
   5126: [4, (view, at) => view.getFloat32(at, true)],
 }
 
+/** Si ferma, e dice perché, se il file è vuoto, tagliato o di un altro tipo. Il nome del file lo sa chi chiama. */
 export function readGlb(file: Uint8Array): Model {
+  if (!file.byteLength) throw new Error('è vuoto')
   const head = new DataView(file.buffer, file.byteOffset, file.byteLength)
-  if (head.getUint32(0, true) !== 0x46546c67) throw new Error('non è un .glb')
+  if (file.byteLength < 4 || head.getUint32(0, true) !== 0x46546c67) throw new Error('non è un .glb')
+  const whole = file.byteLength < 20 ? 20 : head.getUint32(8, true)    // un .glb scrive in testa quanto è lungo
+  if (whole !== file.byteLength) throw new Error(`è lungo ${file.byteLength} byte invece di ${file.byteLength < 20 ? 'almeno ' : ''}${whole}: è tagliato, o qualcuno ci ha aggiunto qualcosa`)
   const length = head.getUint32(12, true)
   const gltf = JSON.parse(new TextDecoder().decode(file.subarray(20, 20 + length))) as Gltf
   const body = new DataView(file.buffer, file.byteOffset + 20 + length + 8)

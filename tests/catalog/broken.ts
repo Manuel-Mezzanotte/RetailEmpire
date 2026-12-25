@@ -193,7 +193,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
   ],
   'Due prodotti con la stessa': [
     ['taglieri come il cioccolato', set('prodotti', 'cutting-boards', { colore: 'marrone' })],
-    ['due uguali nello stesso reparto', set('prodotti', 'penne', { forma: 'shape-long-box', colore: 'blu' })],
+    ['due uguali nello stesso reparto', set('prodotti', 'penne', { forma: 'shape-pasta-pack', colore: 'blu' })],
   ],
   'Il colore di ogni prodotto': [
     ['colore che non c’è', set('prodotti', 'rice', { colore: 'fucsia' })],

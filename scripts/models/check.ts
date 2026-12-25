@@ -3,17 +3,20 @@
 //   npm run models:check -- --phase 1            in più, elenca quelli che mancano ancora in quella fase
 //   npm run models:check -- --phase 1 --all      e si ferma se ne manca uno
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
 import type { Motion } from '../../src/shared/motions'
 import motions from '../../src/shared/motions.json'
+import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
+import packs from '../../src/shared/symbols/packs.json'
 import { asked } from './asked'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
+import { openFolder } from './folder'
 import { checkMotions } from './gestures'
-import { readGlb, triangles, type Model, type Vec3 } from './glb'
+import { triangles, type Model, type Vec3 } from './glb'
 import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
+import { checkSheets, printed } from './sheets'
 
 const question = asked(process.argv.slice(2), Math.max(...['arredi', 'forme', 'prodotti'].flatMap((name) => table(name).map((row) => Number(row.fase)))))
 if (typeof question === 'string') {
@@ -21,7 +24,6 @@ if (typeof question === 'string') {
   process.exit(1)
 }
 const { phase, all } = question
-const folder = path.join(ROOT, 'public/models')
 
 const furniture = new Map(table('arredi').map((row) => [row.codice, row]))
 const shapes = new Map(table('forme').map((row) => [row.id, row]))
@@ -92,21 +94,17 @@ function checkIndex(index: ModelIndex, key: string, model: Model, file: Buffer):
   return found
 }
 
-const files = existsSync(folder)
-  ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.glb') && !name.startsWith('style-')).map((name) => name.slice(0, -4).split(path.sep).join('/')).sort()
-  : []
-const index = existsSync(path.join(folder, 'index.json')) ? (JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) as ModelIndex) : { blender: '', files: {}, products: {} }
+const { models, broken, index } = openFolder(path.join(ROOT, 'public/models'))
+const files = [...models.keys(), ...broken.keys()].filter((key) => key !== 'index.json')
 
 let wrong = 0
 const say = (key: string, problems: Problem[]) => {
   wrong += problems.length
   for (const { rule, text } of problems) console.error(`✗ ${key}  ${rule}  ${text}`)
 }
-for (const key of files) {
-  const file = readFileSync(path.join(folder, `${key}.glb`))
-  const model = readGlb(file)
-  say(key, [...checkOne(key, model, file), ...checkIndex(index, key, model, file)])
-}
+for (const [key, text] of broken) say(key, [{ rule: 'file', text }])
+for (const [key, { file, model }] of models) say(key, [...checkOne(key, model, file), ...(broken.has('index.json') ? [] : checkIndex(index, key, model, file))])
+for (const [product, problems] of checkSheets(packs as unknown as PackSheets, (shape) => models.get(`shapes/${shape}`)?.model)) say(`packs.json: ${product}`, problems)
 for (const key of Object.keys(index.files)) if (!files.includes(key)) say(key, [{ rule: 'index', text: 'è in index.json, ma il file non c’è' }])
 for (const [name, rows, column] of [['arredi', table('arredi'), 'codice'], ['forme', table('forme'), 'id'], ['prodotti', table('prodotti'), 'id']] as const) {
   const seen = rows.map((row) => row[column])
@@ -116,8 +114,9 @@ if (!paints) console.log('M8 non si può controllare: manca src/shared/paint-nam
 
 let missing: string[] = []
 if (phase !== null) {
-  const inside = files.includes('building') ? new Set(readGlb(readFileSync(path.join(folder, 'building.glb'))).names) : new Set<string>()
-  missing = [...wanted(phase).filter((key) => !files.includes(key)), ...(inside.size ? buildingPieces(phase).filter((piece) => !inside.has(`${piece}_near`)).map((piece) => `building: ${piece}`) : [])]
+  const inside = models.get('building')?.model.names ?? []
+  missing = [...wanted(phase).filter((key) => !files.includes(key)), ...(inside.length ? buildingPieces(phase).filter((piece) => !inside.includes(`${piece}_near`)).map((piece) => `building: ${piece}`) : [])]
+  missing.push(...printed(phase).filter(({ id }) => !Object.hasOwn(packs.packs, id)).map(({ id }) => `packs.json: ${id}`))
   console.log(missing.length ? `Mancano ancora ${missing.length} modelli della fase ${phase}: ${missing.join(', ')}` : `Ci sono tutti i modelli della fase ${phase}.`)
 }
 console.log(wrong ? `${wrong} difetti in ${files.length} file` : `${files.length} file a posto`)
