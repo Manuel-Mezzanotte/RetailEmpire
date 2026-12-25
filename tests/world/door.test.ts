@@ -97,13 +97,20 @@ test('CO-42: due clic rapidi in due posti diversi, prima della risposta, compran
   assert.equal(page.told('held').length, told, 'mentre si aspetta la sagoma resta dove si è cliccato')
 })
 
-test('SC-41: il motivo va scritto accanto alla sagoma, nei punti della pagina', async () => {
-  const page = await shop()
+test('SC-41: il motivo va scritto accanto alla sagoma, alla sua destra, nei punti della pagina', async () => {
+  const page = await shop(), { camera } = page.painter
   page.world.hold(FRIDGE)
   page.pointAt(...middle(5, 5))
   page.frames(1)
-  const [held] = page.told('held'), [x, z] = middle(5, 5), ghost = page.painter.camera.toScreen(x, 0, z)
-  assert.deepEqual([held.x, held.y].map(Math.round), [ghost.x + 40, ghost.y + 30].map(Math.round))
+  // il frigo sta sulle caselle 5 e 6 della riga 5: visto da sud, l'angolo più a destra è quello di sud-est
+  const [held] = page.told('held'), corner = camera.toScreen(48 + 6, 0, 66 + 5)
+  assert.deepEqual([held.x, held.y].map(Math.round), [corner.x + 40, corner.y + 30].map(Math.round))
+  // con un pezzo di muro è il capo più a destra
+  page.world.hold({ piece: 'structure-door' })
+  page.pointAt(48 + 7.5, 66 + 11)
+  page.frames(1)
+  const wall = page.told('held').at(-1), end = camera.toScreen(48 + 9, 0, 66 + 11)
+  assert.deepEqual(wall && [wall.x, wall.y].map(Math.round), [end.x + 40, end.y + 30].map(Math.round))
 })
 
 test('formati, 11: dopo un sì la sagoma resta finché non arriva la cosa vera', async () => {

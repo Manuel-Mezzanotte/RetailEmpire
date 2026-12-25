@@ -1,5 +1,6 @@
 // Le cose ferme fuse in quadri (docs/tecnica/negozio-3d.md, 3 e 4.1): una forma sola per tutto ciò che sta in un pezzo di terreno,
-// qualunque sia il numero di tipi diversi. Calcolo puro.
+// qualunque sia il numero di tipi diversi.
+import { BufferAttribute, InstancedBufferGeometry } from 'three'
 import type { Shape } from './model'
 
 /** Una forma da fondere: dove sta, di quanto è girata, che riga ha nella tabella dei colori e in quella delle cose. */
@@ -55,4 +56,21 @@ export function merge(list: readonly Placed[]): Merged | null {
     corner += index.length
   }
   return merged
+}
+
+/** Le ante aperte escono dal quadro: di tanto, in metri. */
+const DOOR_REACH = 1
+
+/** Una forma fusa, come la vuole la scheda grafica. */
+export function geometryOf(merged: Merged): InstancedBufferGeometry {
+  const geometry = new InstancedBufferGeometry()
+  geometry.instanceCount = 1
+  geometry.setAttribute('position', new BufferAttribute(merged.at, 3))
+  geometry.setAttribute('normal', new BufferAttribute(merged.normals, 4, true))
+  geometry.setAttribute('aData', new BufferAttribute(merged.data, 4))
+  geometry.setAttribute('aRows', new BufferAttribute(merged.rows, 2))
+  geometry.setIndex(new BufferAttribute(merged.index, 1))
+  geometry.computeBoundingSphere()
+  if (geometry.boundingSphere) geometry.boundingSphere.radius += DOOR_REACH
+  return geometry
 }
