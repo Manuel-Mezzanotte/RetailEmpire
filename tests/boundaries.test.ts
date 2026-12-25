@@ -135,6 +135,7 @@ test('il controllo ferma ogni confine violato', () => {
     ['src/rules/walk/step.ts', `/// <reference lib="dom" />\nexport const a = 1`, /direttiva/],
     ['src/rules/walk/step.ts', 'export const m = import(`./${nome}`)', /nome non è scritto per esteso/],
     ['scripts/models/check.ts', `import { catalog } from '@/catalog'`, /porta scripts\/models dentro catalog/],
+    ['scripts/world/limits.ts', `import { setup } from '../app/setup'`, /non passa dalla porta di scripts\/app/],
     ['scripts/world/limits.ts', `import { apply } from '@/rules'`, /non passa dalla porta di rules/],
   ]
   for (const [file, source, expected] of violations) {
