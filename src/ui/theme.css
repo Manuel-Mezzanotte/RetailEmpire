@@ -1,7 +1,8 @@
 /* I colori e le misure dell'interfaccia, in un posto solo (docs/TECNICA.md, 6). I colori sono quelli di AS-28 e AS-139, le misure quelle
    di SC-170. Lo legge src/app/globals.css, dove c'è Tailwind: ogni nome qui sotto diventa una classe (`bg-primary`, `w-card`). */
 
-@theme {
+/* `static`: i nomi ci sono tutti anche come variabili, usati o no. */
+@theme static {
   /* I colori di Tailwind non ci sono: ogni colore ha un significato solo, e uno preso a caso non lo avrebbe. */
   --color-*: initial;
   --color-white: #fff;

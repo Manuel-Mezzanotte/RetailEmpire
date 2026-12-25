@@ -27,6 +27,7 @@ export type FromRules = Readonly<
   | { kind: 'saved'; n: number; bytes: Uint8Array<ArrayBuffer>; summary: SlotSummary }  // da mandare al processo dei salvataggi
   | { kind: 'stopped'; code: string; step: number; message: string                      // le regole si sono rotte
       moves: readonly Readonly<{ at: Time; command: Command }>[] }                      // le mosse dall'ultima copia: con quella rifanno l'errore (TECNICA.md, 8)
+  | { kind: 'checkFailed'; code: string; day: number }                                  // a mezzanotte un conto non torna: la regola, come 'ME-02', e il giorno che si è chiuso (regole.md, 12)
 >
 
 export interface NewGame { readonly shop: string; readonly symbol: number; readonly main: Tint; readonly second: Tint

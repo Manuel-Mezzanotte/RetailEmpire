@@ -1,6 +1,6 @@
 // Dove va il proprietario quando si clicca su una casella (SC-38; docs/tecnica/regole.md, 8).
-import { cellNumber, type Cell } from '../../shared/basics'
-import { FLOOR_CELLS, apart, cellAt, onGrid } from '../plan/cells'
+import { cellFrom, cellNumber, type Cell } from '../../shared/basics'
+import { FLOOR_CELLS, apart, onGrid } from '../plan/cells'
 import { canStand, planOf, type Plan } from '../plan/plan'
 import { arrivalFrom, roadsTo } from '../plan/roads'
 import type { PersonState, State } from '../state'
@@ -22,7 +22,7 @@ function nearestFree(plan: Plan, clicked: Cell): readonly number[] {
   let nearest: number[] = [], distance = -1
   for (let cell = first; cell < first + FLOOR_CELLS; cell++) {
     if (plan.rooms[cell] !== room || !canStand(plan, cell, 'squad')) continue
-    const steps = apart(cellAt(cell), clicked)
+    const steps = apart(cellFrom(cell), clicked)
     if (distance < 0 || steps < distance) { nearest = [cell]; distance = steps }
     else if (steps === distance) nearest.push(cell)
   }

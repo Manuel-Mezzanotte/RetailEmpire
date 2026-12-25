@@ -12,10 +12,14 @@ import { cellNumber } from '../../src/shared/basics'
 import { at, newShop, sound } from './shop'
 
 const MILK = 'fresh-milk'
-/** Un negozio con un frigo, un modulo freddo, un ordine appena pagato e un cliente. */
+/** Un negozio con un frigo, un modulo freddo, un ordine appena pagato e un cliente. Ogni ripiano è del latte. */
 function stocked() {
   const state = newShop()
-  const put = (model: string, col: number, row: number) => addFurniture(state, { model, place: { ...at(col, row), facing: 2 }, paid: 0, state: 'ready' }).id
+  const put = (model: string, col: number, row: number) => {
+    const { id, shelves } = addFurniture(state, { model, place: { ...at(col, row), facing: 2 }, paid: 0, state: 'ready' })
+    for (const shelf of shelves) shelf.label = MILK
+    return id
+  }
   const fridge = put('fridge-double-door', 3, 2), rack = put('cold-storage-rack', 15, 2)
   const order = newId(state)
   state.orders.push({ id: order, goods: [] })

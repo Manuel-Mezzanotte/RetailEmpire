@@ -1,0 +1,140 @@
+// La porta della schermata del negozio, senza browser: le regole e il mondo sono finti, e rispondono quando lo dice la prova.
+import assert from 'node:assert/strict'
+import { afterEach, beforeEach, test, type TestContext } from 'node:test'
+import type { FromRules, ToRules } from '@/shared/envelopes'
+import type { Snapshot } from '@/shared/snapshot'
+import type { World, WorldEvent } from '@/shared/world'
+import { openShop, type GameStatus } from '@/ui/game/open-shop'
+
+const SNAPSHOT = { step: 0 } as unknown as Snapshot, LATER = { step: 9 } as unknown as Snapshot
+const CAMERA = { x: 1 } as unknown as NonNullable<Extract<FromRules, { kind: 'opened' }>['page']>['camera']
+const settled = (): Promise<void> => new Promise((done) => setImmediate(done))
+
+// di un browser qui servono solo la tela e i due posti dove `connectRules` ascolta se la finestra è in vista
+const kept = { document: globalThis.document, window: globalThis.window }
+let canvases = 0
+beforeEach(() => {
+  canvases = 0
+  const canvas = () => ({ className: '', remove: () => { canvases-- }, getContext: () => null })
+  Object.assign(globalThis, { document: Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true, createElement: canvas }), window: new EventTarget() })
+})
+afterEach(() => { Object.assign(globalThis, kept) })
+
+/** Apre una partita con le regole e il mondo finti. `said`: che cosa sente chi l'ha aperta. */
+function start(t: TestContext) {
+  const said: string[] = [], sent: ToRules[] = [], drawn: string[] = [], reported = t.mock.method(console, 'error', () => {})
+  const on = { rules: true, world: true, opened: 0 }
+  let hear: (message: FromRules) => void = () => assert.fail('le regole non sono collegate'), tellPage: (event: WorldEvent) => void = () => assert.fail('il mondo non c’è')
+  let ready: { done(): void; fail(error: Error): void } | null = null
+  const world = {
+    settings: ({ quality, language }: { quality: string; language: string }) => drawn.push(`settings ${quality} ${language}`),
+    open: (all: Snapshot, camera: unknown) => {
+      drawn.push(`open ${all.step} ${camera ? 'con la vista' : 'senza vista'}`)
+      return new Promise<void>((done, fail) => { ready = { done, fail } })
+    },
+    frame: () => drawn.push('frame'),
+    close: () => { on.world = false },
+  } as unknown as World
+  const close = openShop({ ready: 'first-day' }, {
+    place: { append: () => { canvases++ } } as unknown as HTMLElement,
+    settings: { quality: 'medium', language: 'it', calm: false },
+    tell: (status: GameStatus) => said.push('doing' in status ? `${status.is} ${status.doing} ${status.done}` : 'message' in status ? `${status.is}: ${status.message}` : 'why' in status ? `${status.is}: ${status.why}` : status.is),
+    opened: () => { on.opened++ },
+    createWorld: (_, tell) => { tellPage = tell; return world },
+    openWire: (listen) => { hear = listen; return { post: (message) => sent.push(message), close: () => { on.rules = false } } },
+  })
+  return {
+    said, sent, drawn, on, close, reported: () => reported.mock.calls.map(({ arguments: [error] }) => error instanceof Error ? error.message : String(error)),
+    rules: (message: FromRules) => hear(message), world: (event: WorldEvent) => tellPage(event),
+    /** Le regole aprono la partita. */
+    answer: async () => { hear({ kind: 'opened', snapshot: SNAPSHOT, page: { camera: CAMERA } } as unknown as FromRules); await settled() },
+    /** Il mondo ha finito di prepararla, o non ci riesce. */
+    drawnAll: async (error?: Error) => { assert.ok(ready, 'il mondo non sta aprendo niente'); if (error) ready.fail(error); else ready.done(); await settled() },
+  }
+}
+
+test('la porta del negozio: chiede la partita, la fa vedere dal punto in cui era la vista, e dice a che punto è', async (t) => {
+  const shop = start(t)
+  assert.deepEqual(shop.sent.map(({ kind }) => kind), ['visible', 'open'])
+  assert.deepEqual(shop.sent[1], { kind: 'open', saved: null, start: null, ready: 'first-day' })
+  await shop.answer()
+  shop.world({ is: 'loading', doing: 'download', done: 400 })
+  shop.world({ is: 'loading', doing: 'prepare', done: 900 })
+  assert.equal(shop.on.opened, 0, 'aperta prima di vedersi')
+  await shop.drawnAll()
+  assert.deepEqual(shop.drawn, ['settings medium it', 'open 0 con la vista'])
+  assert.deepEqual(shop.said, ['loading download 0', 'loading download 400', 'loading prepare 900', 'open'])
+  assert.equal(shop.on.opened, 1)
+})
+
+test('la porta del negozio: a partita aperta gira al mondo ciò che dicono le regole, e alle regole ciò che chiede il mondo', async (t) => {
+  const shop = start(t)
+  await shop.answer()
+  await shop.drawnAll()
+  shop.rules({ kind: 'frame', frame: { step: 1 } } as unknown as FromRules)
+  // dopo un salto o un messaggio perso arriva tutto da capo: la vista resta dov'è
+  shop.rules({ kind: 'snapshot', snapshot: LATER } as unknown as FromRules)
+  assert.deepEqual(shop.drawn.slice(2), ['frame', 'open 9 senza vista'])
+  const segments = new ArrayBuffer(8)
+  shop.world({ is: 'spare', segments })
+  shop.world({ is: 'resync' })
+  assert.deepEqual(shop.sent.slice(2), [{ kind: 'spare', segments }, { kind: 'resync' }])
+  await shop.drawnAll(new Error('la scheda grafica non risponde'))
+  assert.equal(shop.said.at(-1), 'stopped: la scheda grafica non risponde')
+})
+
+test('la porta del negozio: se le regole si fermano a partita aperta lo dice una volta sola, con la causa vera', async (t) => {
+  const shop = start(t)
+  await shop.answer()
+  await shop.drawnAll()
+  shop.rules({ kind: 'stopped', code: 'PA-1', step: 7, message: 'il saldo non torna', moves: [] })
+  await settled()
+  assert.deepEqual(shop.said.slice(1), ['open', 'stopped: il saldo non torna'])
+  assert.deepEqual(shop.reported(), ['il saldo non torna'])
+})
+
+test('la porta del negozio: se le regole si fermano mentre si apre, o il disegno si rompe, non dice mai «aperta»', async (t) => {
+  const rules = start(t)
+  rules.rules({ kind: 'stopped', code: 'PA-1', step: 0, message: 'il saldo non torna', moves: [] })
+  await settled()
+  assert.deepEqual(rules.said, ['loading download 0', 'stopped: il saldo non torna'])
+  assert.deepEqual(rules.reported(), ['il saldo non torna'], 'lo stesso errore è segnalato due volte')
+
+  const world = start(t)
+  await world.answer()
+  world.world({ is: 'broken', message: 'manca un modello' })
+  // il disegno finisce lo stesso di aprirsi
+  await world.drawnAll()
+  assert.deepEqual(world.said, ['loading download 0', 'stopped: manca un modello'])
+  assert.equal(world.on.opened, 0)
+})
+
+test('la porta del negozio: chiusa a ogni passo dell’apertura spegne tutto, e da lì in poi non dice più niente', async (t) => {
+  const steps: Readonly<Record<string, (shop: ReturnType<typeof start>) => Promise<void>>> = {
+    'prima che le regole rispondano': async () => {},
+    'mentre il mondo si prepara': async (shop) => { await shop.answer() },
+    'a partita aperta': async (shop) => { await shop.answer(); await shop.drawnAll() },
+  }
+  for (const [when, go] of Object.entries(steps)) {
+    const shop = start(t)
+    await go(shop)
+    const before = [...shop.said]
+    shop.close()
+    assert.deepEqual({ ...shop.on, opened: 0, canvases }, { rules: false, world: false, opened: 0, canvases: 0 }, when)
+    // ciò che era già partito arriva lo stesso, e non interessa più a nessuno
+    if (when === 'mentre il mondo si prepara') await shop.drawnAll()
+    shop.world({ is: 'loading', doing: 'prepare', done: 500 })
+    shop.world({ is: 'broken', message: 'la tela non c’è più' })
+    await settled()
+    assert.deepEqual(shop.said, before, when)
+    assert.deepEqual(shop.reported(), [], when)
+  }
+})
+
+test('la porta del negozio: una partita che non si apre dice perché, e non arriva al mondo', async (t) => {
+  const shop = start(t)
+  shop.rules({ kind: 'cannotOpen', why: 'newer' })
+  await settled()
+  assert.deepEqual(shop.said, ['loading download 0', 'cannotOpen: newer'])
+  assert.deepEqual(shop.drawn, ['settings medium it'])
+})

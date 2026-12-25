@@ -343,7 +343,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-60 · Un posto davanti al ripiano.** Quando è a tre caselle il cliente prenota un posto libero, cioè una casella da cui si arriva al ripiano (PA-124): in un frigo a due porte ce n'è uno davanti a ogni anta. Lo lascia appena ha preso l'ultimo pezzo, o se il prodotto finisce (ME-05) e deve cercare un altro ripiano. Se sono tutti presi aspetta accanto: un posto che si libera, o che qualcuno ha prenotato ma non ancora raggiunto, tocca a chi va a quel ripiano da più tempo. `fase 1 · guida 105`
 
-**CL-61 · 💡 Quanto ci mette.** Nella fase 1 cestini e carrelli non ci sono ancora: si entra e basta, senza fermarsi, e ciò che si compra resta in mano. `fase 1 · guida 38, 47`
+**CL-61 · 💡 Quanto ci mette.** Nella fase 1 cestini e carrelli non ci sono ancora: si entra e basta, senza fermarsi, e ciò che si compra va nell'inventario del cliente (AS-89). `fase 1 · guida 38, 47 · dec. 64`
 
 | Che cosa fa | Minuti |
 |---|---|

@@ -1,5 +1,5 @@
 // Lo stato completo: quando si apre una partita, dopo un salto, e quando la vista lo chiede (docs/tecnica/formati.md, 5).
-import type { CatalogId, Cell, Cents, Slot, Time, Tint } from './basics'
+import type { CatalogId, Cents, Slot, Time, Tint } from './basics'
 import type { DockCrate, FurnitureLook, Holding, PersonLook, StructureLook } from './frame'
 
 export interface Snapshot {
@@ -22,5 +22,5 @@ export interface Snapshot {
   }[]
   readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
   readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
-  readonly path: readonly Cell[]    // la strada del proprietario; vuota se è fermo (AS-88)
+  readonly path: Uint16Array        // la strada del proprietario (AS-88), come in `Change`; vuota se è fermo
 }

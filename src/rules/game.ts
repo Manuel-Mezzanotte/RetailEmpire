@@ -1,9 +1,9 @@
 // Una partita nuova (PA-18…28).
 import { START_BALANCE, START_PLACE, START_PLAN, START_TIME } from '../catalog'
-import { cellNumber, type CatalogId, type Facing, type Place } from '../shared/basics'
+import { cellFrom, cellNumber, type CatalogId, type Facing, type Place } from '../shared/basics'
 import type { NewGame } from '../shared/envelopes'
 import { enter } from './people/people'
-import { areaCells, cellAt } from './plan/cells'
+import { areaCells } from './plan/cells'
 import { addFurniture } from './plan/furniture'
 import { startingPlan } from './plan/start'
 import type { State } from './state'
@@ -40,6 +40,6 @@ const TO_THE_ROAD: Facing = 2
  */
 function furnishYard(state: State): void {
   const put = (model: CatalogId, place: Place): void => { addFurniture(state, { model, place, paid: 0, state: 'ready' }) }
-  for (const cell of [...areaCells(START_PLAN.sidewalk), ...areaCells(START_PLAN.path)]) put('sidewalk', { ...cellAt(cell), facing: 0 })
+  for (const cell of [...areaCells(START_PLAN.sidewalk), ...areaCells(START_PLAN.path)]) put('sidewalk', { ...cellFrom(cell), facing: 0 })
   for (const spot of START_PLAN.parking) put('parking-space', { ...spot.at, facing: TO_THE_ROAD })
 }

@@ -51,6 +51,8 @@ export function ReadyShop({ name, standIn }: { readonly name: string; readonly s
           return setSays(`le regole si sono fermate (${news.code}): ${news.message}`)
         case 'skipping':
           return show(news.now, false)
+        case 'checkFailed':
+          return setSays(`un conto non torna: ${news.code}, giorno ${news.day}`)
       }
     }, standIn ? fakeRules : readyProcess)
 
