@@ -9,6 +9,7 @@ import { DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, TREE_NODES 
 export { CATALOG_FINGERPRINT, DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, TREE_NODES } from './generated/catalog'
 export * from './numbers/building'
 export * from './numbers/game'
+export * from './numbers/growth'
 export * from './numbers/limits'
 export * from './numbers/money'
 export * from './numbers/names'
