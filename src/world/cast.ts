@@ -5,8 +5,8 @@ import type { CatalogId, Slot } from '../shared/basics'
 import type { Change, PersonLook } from '../shared/frame'
 import { ACTION, TRUCK } from '../shared/frame'
 import type { Motion as Entry } from '../shared/motions'
-import type { Reach } from './acting'
-import { Acting, doorAt, gesturePoint, motionOf, movementFor, reachFor, timesIn, touchesBy } from './acting'
+import type { Reach, Timing } from './acting'
+import { Acting, EACH_PIECE, doorAt, gesturePoint, motionOf, movementFor, reachFor, takenAt, timesIn, touchesBy } from './acting'
 import { BAG, bagColors, plainBag } from './bag'
 import type { Hands, Spot, Where } from './carried'
 import { Carried } from './carried'
@@ -34,8 +34,6 @@ const FACE = 256
 const WALKS = 0.6, RUNS = 3.5
 /** Salendo su un marciapiede ci si alza così in fretta, in metri al secondo: un gradino in un passo. */
 const CLIMBS = 0.6
-/** Chi prende più pezzi uguali ne toglie uno ogni quarto di secondo. */
-const EACH_PIECE = 0.25
 /** Finito un gesto, il numero delle regole può arrivare un attimo dopo: fin lì l'anticipo resta. */
 const PATIENCE = 0.3
 /** La mano prende un pezzo fra 5 e 12 centimetri dalla base. */
@@ -50,13 +48,12 @@ interface Gesture {
   readonly start: number; readonly end: number
   readonly action: number
   readonly slot: Slot; readonly shelf: number; readonly units: number; readonly product: CatalogId | null
-  readonly motion: Entry; readonly times: ReturnType<typeof timesIn>
+  readonly motion: Entry; readonly times: Timing
   /** Il movimento, e lo stesso a un'altra altezza da mescolare. Senza, la persona resta com'è. */
   readonly name: string | null; readonly other: string | null; readonly share: number
   /** L'anta che apre: 0, nessuna. */
   readonly door: number
-  /** Quando la mano ha toccato la prima volta, e quanti pezzi sono già partiti dal ripiano. */
-  touched: number | null
+  /** Quanti pezzi sono già partiti dal ripiano. */
   gone: number
 }
 
@@ -172,10 +169,10 @@ export class Cast {
     const slot = motion.furniture(row), shelf = motion.shelf(row), kept = this.furniture.get(slot), { knows } = this.acting
     const door = kept ? kept.model.doors.findIndex(({ boards }) => boards.includes(shelf)) + 1 : 0
     const make = (name: string | null, other: string | null = null, share = 0): Gesture => {
-      const its = (name ? motionOf(name) : null) ?? PLAIN
+      const its = (name ? motionOf(name) : null) ?? PLAIN, units = motion.units(row)
       return {
-        start, end, action, slot, shelf, units: motion.units(row), product: shop.furniture.get(slot)?.now.shelves[shelf - 1]?.product ?? null,
-        motion: its, times: timesIn(end - start, its), name, other, share, door, touched: null, gone: 0,
+        start, end, action, slot, shelf, units, product: shop.furniture.get(slot)?.now.shelves[shelf - 1]?.product ?? null,
+        motion: its, times: timesIn(end - start, its, action === ACTION.take ? Math.max(0, units - 1) * EACH_PIECE : undefined), name, other, share, door, gone: 0,
       }
     }
     const plain = (name: string): Gesture => make(knows(name) ? name : null)
@@ -205,21 +202,21 @@ export class Cast {
     this.stock.settle(one.who)
     one.carried.giveBack()
   }
-  /** I pezzi che la mano ha già toccato. */
-  private anticipate(one: Person, gesture: Gesture, part: number): void {
-    const { action, slot, shelf, units, motion, times } = gesture, touches = touchesBy(part, motion, times)
-    if (!touches || !units || !shelf) return
-    gesture.touched ??= this.time
+  /** I pezzi che la mano ha già toccato, dopo `passed` secondi. */
+  private anticipate(one: Person, gesture: Gesture, passed: number): void {
+    const { action, slot, shelf, units, motion, times } = gesture
+    if (!units || !shelf) return
     if (action === ACTION.stock) {
-      const product = gesture.product ?? this.play.shop.people.get(one.who)?.holds?.products?.[0]
-      if (product) this.stock.move(one.who, slot, shelf, product, Math.round((units * touches) / times.count))
+      const touches = touchesBy(passed, motion, times), product = gesture.product ?? this.play.shop.people.get(one.who)?.holds?.products?.[0]
+      if (touches && product) this.stock.move(one.who, slot, shelf, product, Math.round((units * touches) / times.count))
       return
     }
     const { product } = gesture
     if (action !== ACTION.take || !product) return
-    for (const now = Math.min(units, 1 + Math.floor((this.time - gesture.touched) / EACH_PIECE)); gesture.gone < now;) {
+    for (let since = takenAt(gesture.gone + 1, motion, times); gesture.gone < units && since <= passed; since = takenAt(gesture.gone + 1, motion, times)) {
       const from = this.goods.spotOf(slot, shelf, this.stock.now(slot, shelf)?.units ?? 0)
-      if (from) one.carried.take(product, from, this.time)
+      // chi apre la pagina a metà del gesto non deve veder partire un pezzo preso da un po'
+      if (from) one.carried.take(product, from, gesture.start + since, gesture.end)
       this.stock.move(one.who, slot, shelf, product, -++gesture.gone)
     }
   }
@@ -260,8 +257,8 @@ export class Cast {
   /** Un gesto a questo punto. `false`: per ora sta fermo. */
   private perform(one: Person, gesture: Gesture, seconds: number): boolean {
     const { row } = one, { start, end, action, name, other, share, motion, times, door, slot } = gesture, { time } = this, lasts = end - start
-    const part = this.play.motion.part(row, time)
-    this.anticipate(one, gesture, part)
+    const passed = this.play.motion.part(row, time) * lasts
+    this.anticipate(one, gesture, passed)
     if (!name) return false
     if (motion.times === 'loop') { this.acting.play(row, name, ((time - start) / motion.seconds) % 1, seconds); return true }
     // un gesto che si fa una volta sola non si rallenta: si paga alla fine, il resto si fa all'inizio
@@ -272,7 +269,7 @@ export class Cast {
       this.acting.play(row, name, since / motion.seconds, seconds, other, share)
       return true
     }
-    const point = gesturePoint(part, lasts, motion, times)
+    const point = gesturePoint(passed, motion, times)
     this.acting.play(row, name, point, seconds, other, share)
     if (door) this.doors.want(slot, door, doorAt(point, motion))
     return true

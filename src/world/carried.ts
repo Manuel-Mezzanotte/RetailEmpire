@@ -5,7 +5,7 @@ import type { CatalogId } from '../shared/basics'
 import type { Holding } from '../shared/frame'
 import type { Goods, Loose } from './goods'
 
-/** Un pezzo appena preso raggiunge la mano, la segue e sparisce: quanto dura ogni parte, in secondi. */
+/** Un pezzo appena preso raggiunge la mano, la segue e sparisce: quanto dura ogni parte, in secondi. Con meno tempo fa tutto più in fretta. */
 const REACHES = 0.18, FOLLOWS = 0.22, VANISHES = 0.2
 /** Il collo passa in tanto dalle braccia a terra, e viceversa. */
 const PASSES = 0.25
@@ -17,7 +17,7 @@ export type Where = 'arms' | 'floor'
 export interface Hands { crate(where: Where): Spot; piece(product: CatalogId): Spot }
 
 interface Crate { readonly loose: Loose; readonly where: Where; readonly from: Where; readonly since: number }
-interface Taken { readonly loose: Loose; readonly from: Spot; readonly since: number }
+interface Taken { readonly loose: Loose; readonly from: Spot; readonly since: number; readonly haste: number }
 
 export class Carried {
   private crate: Crate | null = null
@@ -43,8 +43,12 @@ export class Carried {
   put(where: Where, time: number): void {
     if (this.crate && this.crate.where !== where) this.crate = { loose: this.crate.loose, where, from: this.crate.where, since: time }
   }
-  /** La mano ha toccato un pezzo che stava lì. */
-  take(product: CatalogId, from: Spot, time: number): void { this.taken = [...this.taken, { loose: this.loose(product, false), from, since: time }] }
+  /** La mano ha toccato un pezzo che stava lì, all'istante `since`. Il gesto finisce a `by`: il pezzo sparisce prima che la persona riparta. */
+  take(product: CatalogId, from: Spot, since: number, by: number): void {
+    if (by <= since) return
+    const haste = Math.max(1, (REACHES + FOLLOWS + VANISHES) / (by - since))
+    this.taken = [...this.taken, { loose: this.loose(product, false), from, since, haste }]
+  }
   /** I pezzi che seguono la mano non si vedono più: il gesto si è interrotto, e sono di nuovo sul ripiano. */
   giveBack(): void {
     for (const { loose } of this.taken) this.goods.drop(loose)
@@ -58,8 +62,8 @@ export class Carried {
       move(loose, part < 1 ? hands.crate(from) : to, to, part)
     }
     if (!this.taken.length) return
-    this.taken = this.taken.filter(({ loose, from, since }) => {
-      const passed = time - since, left = 1 - Math.max(0, passed - REACHES - FOLLOWS) / VANISHES
+    this.taken = this.taken.filter(({ loose, from, since, haste }) => {
+      const passed = (time - since) * haste, left = 1 - Math.max(0, passed - REACHES - FOLLOWS) / VANISHES
       if (left <= 0) { this.goods.drop(loose); return false }
       move(loose, from, hands.piece(loose.product), Math.min(1, passed / REACHES))
       loose.scale *= left
