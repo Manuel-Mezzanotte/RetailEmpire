@@ -40,7 +40,8 @@ interface Shelf { readonly boards: number; readonly width: number; readonly dept
 
 /** Com'è un ripiano di un arredo. Se l'arredo fatto così non torna con il catalogo, dice perché. */
 export function shelfOf(view: View, piece: Row<'arredi'>): Shelf | string {
-  const [sides, columns, levels, width, depth, special] = need(BUILDS[piece.codice], `come si potrebbe fare il ${piece.codice}`)
+  if (!Object.hasOwn(BUILDS, piece.codice)) return 'tiene merce, ma in scripts/rules/catalog/geometry.ts non c’è scritto com’è fatto'
+  const [sides, columns, levels, width, depth, special] = BUILDS[piece.codice]
   const clearance = view.data(piece).get('luce'), pile = typeof special === 'number' ? special : undefined
   if ((clearance === undefined) === (pile === undefined)) return clearance === undefined ? 'manca «luce=», e non è un arredo aperto sopra' : 'ha «luce=», ma è un arredo aperto sopra'
   const boards = (sides * columns * levels) / Number(piece.ripiani)
@@ -73,6 +74,7 @@ export function holds(shelf: Shelf, count: number, measures: readonly [number, n
 
 /** CA-12 rifatta da capo, senza la funzione del gioco: così le due si controllano a vicenda. */
 export function canStand(view: View, piece: Row<'arredi'>, product: Row<'prodotti'>): 'yes' | 'no' | 'too tall' {
+  if (piece.accesso_clienti === 'nessuno') return 'no'
   const welcome = ['dept-drinks', 'dept-fruit', 'dept-vegetables'].includes(product.reparto)
   const right = piece.ambiente === product.ambiente || (piece.ambiente === 'freddo' && product.ambiente === 'normale' && welcome)
   if (!right || !codes(need(view.shapes.get(product.forma), `la forma ${product.forma}`).arredi_adatti).includes(piece.codice)) return 'no'

@@ -13,9 +13,11 @@ const TEST_SHOP: Readonly<Record<string, readonly string[]>> = {
   '001': ['spaghetti', 'rice', 'penne', 'flour', 'sugar'], '017': ['fresh-milk', 'yogurt', 'butter', 'cream', 'mozzarella'], '108': [],
 }
 
-/** In quale fase si costruisce una cosa aperta da un anello. */
-const phaseOf = (view: View, thing: string): number =>
-  Number(need(view.furniture.get(thing) ?? view.roles.get(thing) ?? view.products.get(thing) ?? view.structure.get(thing), thing).fase)
+/** In quale fase si costruisce una cosa aperta da un anello. Se non esiste, lo dice già il controllo dell'albero. */
+function phaseOf(view: View, thing: string): number | undefined {
+  const row = view.furniture.get(thing) ?? view.roles.get(thing) ?? view.products.get(thing) ?? view.structure.get(thing)
+  return row && Number(row.fase)
+}
 
 export const phases: readonly Check[] = [{
   group: 'Fasi',
@@ -34,6 +36,7 @@ export const phases: readonly Check[] = [{
       if (phase < Number(node.fase)) yield wrong(`il suo nodo arriva nella ${node.fase}`)
       for (const thing of opens) {
         const built = phaseOf(view, thing)
+        if (built === undefined) continue
         if (built > phase) yield wrong(`apre ${thing}, che si costruisce nella ${built}`)
         if (phase > Math.max(3, built)) yield wrong(`fa aspettare ${thing}, che c’è già nella ${built}`)
       }

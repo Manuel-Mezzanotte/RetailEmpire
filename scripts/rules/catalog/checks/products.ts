@@ -47,6 +47,8 @@ const pairs = <T>(things: readonly T[]): [T, T][] => things.flatMap((one, i) => 
 /** Se due elenchi hanno qualcosa in comune. */
 const share = (a: string, b: string): boolean => codes(a).some((one) => codes(b).includes(one))
 
+/** I primi di un elenco lungo. */
+const some = (ids: readonly string[]): string => ids.slice(0, 5).join(', ') + (ids.length > 5 ? ` e altri ${ids.length - 5}` : '')
 const wrongProduct = (view: View, id: string, column: keyof Product & string, ok: boolean, text: string): Problem[] => (ok ? [] : [at('prodotti', view.product(id), column, text)])
 
 export const capacity: readonly Check[] = [{
@@ -76,11 +78,11 @@ export const capacity: readonly Check[] = [{
   * find(view) {
     let tried = 0, tooTall = 0
     for (const piece of view.onSale()) {
-      const shelf = shelfOf(view, piece)
+      const shelf = shelfOf(view, piece), onlyInGame: string[] = [], onlyByRule: string[] = []
       if (typeof shelf === 'string') yield at('arredi', piece, 'dati', `${piece.codice}: ${shelf}`)
       for (const product of view.products.values()) {
         const verdict = canStand(view, piece, product), admitted = view.shownOn(product.id).has(piece.codice)
-        if ((verdict === 'yes') !== admitted) yield at('arredi', piece, undefined, `${product.id} nel ${piece.codice}: per il gioco ${admitted ? 'ci sta' : 'non ci sta'}, per CA-12 ${admitted ? 'no' : 'sì'}`)
+        if ((verdict === 'yes') !== admitted) (admitted ? onlyInGame : onlyByRule).push(product.id)
         if (verdict === 'too tall') tooTall++
         if (verdict !== 'yes' || typeof shelf === 'string') continue
         tried++
@@ -88,6 +90,8 @@ export const capacity: readonly Check[] = [{
         const count = product.trasporto === 'ingombrante' ? 1 : view.capacity(piece, product)
         if (!holds(shelf, count, view.measures(product))) yield at('arredi', piece, 'spazio', `un ripiano del ${piece.codice} promette ${count} × ${product.id} (${view.measures(product).join(' × ')} cm), ma non ci stanno`)
       }
+      if (onlyInGame.length) yield at('arredi', piece, undefined, `per il gioco nel ${piece.codice} stanno ${some(onlyInGame)}: per CA-12 no`)
+      if (onlyByRule.length) yield at('arredi', piece, undefined, `per CA-12 nel ${piece.codice} stanno ${some(onlyByRule)}: per il gioco no`)
     }
     if (tried < 3500) yield { text: `solo ${tried} coppie di arredo e prodotto: dovrebbero essere più di 3.500` }
     if (tooTall < 50) yield { text: `solo ${tooTall} coppie tenute fuori dall’altezza: dovrebbero essere più di 50` }
