@@ -203,6 +203,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
 | M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
+| M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 
 ✅ Il controllo di prova applica già quasi tutte le regole. Restano da scrivere M1, M3, M8, M13 e M18, che si appoggiano al catalogo, la parte di M12 sulle altezze e quella di M21 sul bagno. M19 è provata sul frigo 017. Il controllo ha trovato 36 difetti veri nei primi 21 modelli; corretti quelli, ne trova zero.
 
@@ -217,6 +218,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M21:* contro una vetrata, o contro la facciata abbassata, di un arredo si vede il dietro (CO-127). Ai frigoriferi di prova mancava la schiena, e da fuori si guardava dentro. ✅ Il controllo li trova da solo, e due triangoli bastano a chiuderli. ✅
 
 *Perché M22:* a una certa distanza la scheda grafica non sa quale delle due facce mettere davanti, e si vedono righe sottili che tremano. ✅ Le ha viste Manuel sul fianco dello scaffale, dove i montanti toccavano la fascia. Il controllo ne ha trovate anche nel frigo, nei muri e in una confezione.
+
+*Perché M24:* una faccia è piatta e la testa è tonda. Con le facce grandi della forma da lontano la pelle usciva di 8 mm, e si vedeva una macchia dietro la testa. ✅ Il programma alza da solo i capelli finché ogni faccia sta sopra la pelle: vale anche per i tagli che verranno. ✅
 
 *Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
 
@@ -331,10 +334,18 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 1. la **zona di colore** (0-15);
 2. la **parte mobile** a cui appartiene (0 = ferma, 1-4 = il suo perno);
 3. l'**ombra cotta** (0 = chiuso, 1 = aperto);
-4. uno di riserva. Nei capelli dice quanto si schiacciano sotto un cappello. In un pezzo di muro dice che cosa succede quando il muro si abbassa ([negozio-3d.md](negozio-3d.md), 5.1):
-   - **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
-   - **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
-   - **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
+4. uno **di riserva**, che cambia significato secondo il pezzo. Dove non serve è 0. Chi lo legge guarda prima che pezzo è:
+   - **nei capelli** dice quanto si schiacciano sotto un cappello: 0 niente, 1 del tutto;
+   - **in ciò che segue una mano** (l'osso è `hand_l` o `hand_r`) 1 vuol dire «pende»: il gioco lo sposta con il palmo e non lo gira, così la busta resta dritta ([negozio-3d.md](negozio-3d.md), 4.4);
+   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto.
+
+   *Perché scriverlo:* il gioco aveva preso per «pende» anche i capelli. Quando la testa si girava, la loro cima restava ferma e spuntava la pelle. ✅
+
+In un pezzo di muro, il quarto numero ([negozio-3d.md](negozio-3d.md), 5.1):
+
+- **0**: si schiaccia alla quota del taglio, e se guarda in su diventa scuro;
+- **1**: lo stesso, ma azzurro, perché lì c'è un vetro;
+- **0,4**: sparisce finché il muro è più basso di 2 metri. È ciò che sta sopra un'apertura: schiacciato, sarebbe una sbarra a mezz'aria in mezzo alla porta. 💡
 
 Le coordinate per l'etichetta ci sono solo dove c'è un'etichetta.
 
