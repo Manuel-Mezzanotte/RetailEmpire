@@ -370,7 +370,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Arredo da deposito | I moduli: prodotto, pezzi, se è assegnato o libero | Assegna prodotto, Libera | 1 |
 | Scarico | I posti dei colli, uno per uno; quanto posto resta in magazzino | Porta in magazzino, Aggiungi uno scaffale | 1 |
 | Camion | Che cosa consegna; che cosa è rimasto a bordo (ME-35) | – | 1 |
-| Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi | Servi; dalla fase 3 Chiama un collega, Turni | 1 |
+| Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi, «Buste: 340 su 500» (ME-112) | Servi, Rifornisci; dalla fase 3 Chiama un collega, Turni | 1 |
 | Insegna | Nome, simbolo, colori (SC-64) | Due colori; dalla fase 2 la grandezza (SC-199) | 1 |
 | Proprietario | Che cosa fa e che cosa ha in mano | Fermati; se ha in mano della merce, Rimetti a posto (ME-65) | 1 |
 | Pezzo di muro | Che pezzo è e quanto è largo; per una porta o un divisorio, le due stanze ai lati | Cambia pezzo, Dipingi, Demolisci. Nella fase 1 solo per i muri esterni; gli altri si dipingono e basta | 1 |
@@ -386,7 +386,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Postazione della squadra | Chi la usa adesso, chi ha un turno e quando | Turni; dagli armadietti Divise, già sul loro ruolo (SQ-114) | 3 |
 | Arredo della sala pausa | Di quanto migliora il riposo (SQ-68), chi lo sta usando | – | 3 |
 | Cartello, totem, lavagna | Che cosa c'è scritto (AS-40) | Cambia scritta | 3 |
-| Casse automatiche | Chi le segue (SQ-46), chi aspetta aiuto | Segui, Chiama un collega | 3 |
+| Casse automatiche | Chi le segue (SQ-46), chi aspetta aiuto, le buste di ognuna | Segui, Rifornisci, Chiama un collega | 3 |
 | Attrezzo della squadra | Quanto fa risparmiare (SV-102) | – | 3 |
 | Macchia | Il livello e i minuti che mancano (SQ-126) | Pulisci | 3 |
 | Telecamera, specchio | Fin dove vede, segnato sul pavimento; quanti arredi con merce si vedono in tutto, su 100 (SQ-135); ogni quanti clienti entra un ladro (SQ-132) | – | 3 |
@@ -558,17 +558,17 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-77 · Ordina.** I reparti stanno a sinistra. Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello. Una ⓘ ricorda che il prezzo è del collo intero. `fase 1 · guida 10`
+**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello. Una ⓘ ricorda che il prezzo è del collo intero. `fase 1 · guida 10`
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 
 **SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. `fase 1 · guida 10`
 
-**SC-201 · 💡 Che cosa manca, prima di pagare.** Sotto le voci di ME-28 si legge se manca l'arredo adatto, «Latte fresco: manca un frigo» (ME-24), e se dopo mancheranno i soldi, «Dopo restano 80 €: non bastano per una cassa» (SO-13). Si può pagare lo stesso. `fase 1 · guida 35 e 58`
+**SC-201 · 💡 Che cosa manca, prima di pagare.** Sotto le voci di ME-28 si legge se manca l'arredo adatto, «Latte fresco: manca un frigo» (ME-24); se di buste di carta non ce n'è da nessuna parte, nemmeno in quest'ordine, «Buste di carta: senza non si può aprire» (PA-127); e se dopo mancheranno i soldi, «Dopo restano 80 €: non bastano per una cassa» (SO-13). Si può pagare lo stesso. `fase 1 · guida 35 e 58`
 
 **SC-79 · Ordini inviati.** Una riga per ogni consegna: prodotti, colli, ora di arrivo e quanto manca. Dalla fase 2, sotto, quanti ordini e quanti colli sono partiti oggi, in questa settimana o in questa stagione (SO-30). `fase 1 · guida 10 e 61`
 
-**SC-80 · Magazzino.** In alto quanto posto resta e, dalla fase 2, quanti moduli sono liberi. Sotto, una riga per prodotto: pezzi in magazzino, allo scarico, in viaggio. Dalla fase 2 anche minimo e massimo, che si scrivono lì (ME-67), giorni di scorta e incasso medio al giorno (SO-33), denaro fermo in sala e nel retro (SO-32) e «Liquida»; i prodotti «Da riordinare» stanno in cima, con i colli che servono e «Ordina», che li mette nel carrello. `fase 1 · guida 55`
+**SC-80 · Magazzino.** In alto quanto posto resta e, dalla fase 2, quanti moduli sono liberi. Sotto, una riga per prodotto, e in fondo una per le buste di carta: pezzi in magazzino, allo scarico, in viaggio. Dalla fase 2 anche minimo e massimo, che si scrivono lì (ME-67), giorni di scorta e incasso medio al giorno (SO-33), denaro fermo in sala e nel retro (SO-32) e «Liquida»; i prodotti «Da riordinare» stanno in cima, con i colli che servono e «Ordina», che li mette nel carrello. `fase 1 · guida 55`
 
 **SC-224 · 💡 Un prodotto senza un modulo.** Al posto di minimo e massimo si legge «Nessun modulo», con «Assegna un modulo», che apre gli scaffali del retro (SC-81). Si segna «Da riordinare» lo stesso, guardando i suoi ripiani (ME-105), e conta nel numero di SC-33. Accanto ai moduli liberi una ⓘ dice: «I prodotti senza un modulo usano a turno quelli liberi. Lasciane liberi circa metà.» (ME-106) `fase 2 · guida 55`
 
@@ -578,7 +578,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-82 · Prezzi.** Una riga per prodotto: costo, consigliato, prezzo, margine di un pezzo. Il prezzo si scrive lì e il margine cambia mentre si scrive. «Torna al consigliato» compare solo se è diverso. `fase 1 · guida 57`
 
-**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome. Le voci stanno in quest'ordine. `fase 1 · guida 51, 53 e 55`
+**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome. Le voci stanno in quest'ordine. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. `fase 1 · guida 51, 53 e 55`
 
 | Che cosa si legge | Che cosa si può fare | Fase |
 |---|---|---|
@@ -807,6 +807,8 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | !! | Marta potrebbe andarsene | Chiede turni di mattina. | Scheda di Marta | SQ-85 | 3 |
 | !! | Non c'è più un cassiere | Servi tu, o chiama un collega. | La cassa | SQ-101 | 3 |
 | !! | Allarme a un varco | Un ladro se ne va con la merce: fermalo. | Il ladro | SQ-140 | 3 |
+| !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1, giro 2 |
+| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se nel negozio e in viaggio non ce n'è, la scheda delle buste | ME-112, CL-160 | 1, giro 2 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo ripiano | PA-65, CL-22 | 1 |
 | ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se non ce n'è in tutto il negozio, la scheda del prodotto | SQ-156, SO-44 | 1 |
@@ -836,7 +838,9 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che si aggiorna. «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
 
-**SC-132 · 💡 L'avviso e l'icona sono la stessa cosa.** Se un problema ha un'icona sul suo arredo (AS-103), avviso e icona compaiono e spariscono insieme. Fa eccezione la fila: il numero sopra la cassa si vede subito, l'avviso arriva quando dura (SV-80). `fase 1 · guida 7`
+L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno.
+
+**SC-132 · 💡 L'avviso e l'icona sono la stessa cosa.** Se un problema ha un'icona sul suo arredo (AS-103), avviso e icona compaiono e spariscono insieme. Fanno eccezione la fila, perché il numero sopra la cassa si vede subito e l'avviso arriva quando dura (SV-80), e le buste, perché l'avviso arriva prima che finiscano. `fase 1 · guida 7`
 
 ---
 
@@ -863,7 +867,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 └──────────────────────────────────────────────────────────┘
 ```
 
-**SC-134 · Fino a quando vale.** La riga dello stato lo dice sempre, e cambia appena si preme il pulsante: «Aperto fino alle 20:00», «Chiuso. Riapre lunedì alle 08:00» (PA-62, PA-63). Prima della prima apertura si legge «Chiuso. La prima volta si apre a mano.» (PA-60). `fase 1 · guida 70`
+**SC-134 · Fino a quando vale.** La riga dello stato lo dice sempre, e cambia appena si preme il pulsante: «Aperto fino alle 20:00», «Chiuso. Riapre lunedì alle 08:00» (PA-62, PA-63). Prima della prima apertura si legge «Chiuso. La prima volta si apre a mano.» (PA-60). Se è l'ora di aprire ma non si può, dopo «Chiuso.» si legge perché (PA-64, PA-127). `fase 1 · guida 70`
 
 **SC-135 · Gli orari.** Cliccando un giorno si scelgono «Chiuso», le fasce o «24 ore» (PA-57, PA-58). «Copia su tutti» lo ripete. Vale subito (PA-66). `fase 1 · guida 70`
 
@@ -951,7 +955,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 | Fase | Che cosa si trova |
 |---|---|
-| 1 | Primi passi (SC-175); comandi; comprare, montare e spostare; finestre e vetrate; dipingere pareti e pavimenti; ordinare; ripiani e magazzino; «Il latte scade?» (ME-20); servire alla cassa (PA-34); aprire, chiudere, saltare; prezzi e conto; salvare, con «Vuoi provare una cosa? Salva prima nello slot 2.» (SC-152) |
+| 1 | Primi passi (SC-175); comandi; comprare, montare e spostare; finestre e vetrate; dipingere pareti e pavimenti; ordinare; ripiani e magazzino; «Il latte scade?» (ME-20); servire alla cassa (PA-34) e rimetterci le buste (ME-111); aprire, chiudere, saltare; prezzi e conto; salvare, con «Vuoi provare una cosa? Salva prima nello slot 2.» (SC-152) |
 | 2 | Clienti, attrattiva, rinunce, ritorni; quale arredo scegliere; «Quanto deve essere larga una corsia?» (CL-79); ingrandire l'edificio; parcheggi e terreni; minimo e massimo; «Quanti moduli lascio liberi?» (ME-106); tasse, prestiti, sotto zero |
 | 3 | Assumere, turni e pause, energia e umore, paghe; sviluppo; pulizia; «Come mi accorgo di un ladro?» (AS-95); che cosa serve per fermarli tutti (SQ-184); deleghe e aiuti automatici; «Senza corsie doppie, attacca i posti al passaggio del camion o alla strada.» (CO-85) |
 | 4 | Piani, scale e ascensori; ingombranti; calendario; dipingere gli arredi; musica |
@@ -965,8 +969,8 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 | Il problema | Primo clic | Secondo | Terzo | Fase |
 |---|---|---|---|---|
-| Un prodotto è finito in sala | L'icona sopra l'arredo | «Rifornisci»; dalla fase 3 anche «Affida» | – | 1 |
-| Un prodotto è finito dappertutto | La campana | L'avviso: si apre il prodotto | «Ordina» | 1 |
+| Un prodotto è finito in sala, o le buste in una cassa | L'icona sopra l'arredo | «Rifornisci»; dalla fase 3 anche «Affida» | – | 1 |
+| Un prodotto è finito dappertutto, o le buste | La campana | L'avviso: si apre il prodotto, o la scheda delle buste | «Ordina» | 1 |
 | Il magazzino è pieno | La campana | L'avviso: si apre lo scarico | «Aggiungi uno scaffale» | 1 |
 | C'è fila alla cassa | L'icona sopra la cassa | «Servi»; dalla fase 3 anche «Chiama un collega» | – | 1 |
 | Qualcuno esce senza comprare | Le stelle; nella fase 1 il saldo | «Rinunce»; nella fase 1 «Portami lì» accanto alla causa | «Portami lì» accanto alla causa | 1 |
@@ -1065,11 +1069,11 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 |---|---|---|
 | 1 | Compra una cassa | Costruisci › Casse, «Compra», poi un punto dove la sagoma è verde |
 | 2 | Compra uno scaffale | Costruisci › Scaffali, allo stesso modo |
-| 3 | Ordina la merce | Prodotti › Ordina, «+1 collo», «Guarda e paga», poi «Paga» |
+| 3 | Ordina la merce e le buste di carta | Prodotti › Ordina, «+1 collo» sul prodotto e sulle buste, in «Materiali»; «Guarda e paga», poi «Paga» |
 | 4 | Fai partire il tempo | Il triangolo in alto, o la barra spaziatrice |
 | 5 | Monta i pacchi, quando arrivano | Il pacco, poi «Monta» |
 | 6 | Scegli che cosa vendere | Lo scaffale, un ripiano, poi «Assegna prodotto» |
-| 7 | Porta la merce sul ripiano | Lo stesso ripiano, poi «Rifornisci» |
+| 7 | Porta la merce sul ripiano e le buste alla cassa | Lo stesso ripiano, poi «Rifornisci»; dopo, la cassa e ancora «Rifornisci» |
 | 8 | Apri il negozio | «Chiuso», in alto, poi «Apri ora» |
 | 9 | Servi i clienti | La cassa, poi «Servi». Dopo ogni altro lavoro va premuto di nuovo (PA-34) |
 | 10 | Guarda com'è andata | Il saldo, in alto: si apre il conto del giorno |
@@ -1139,6 +1143,8 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 **SC-E11 · Una vetrata, il primo giorno.** Saldo 1.500 €. In Costruisci › Strutture si sceglie «Vetrata nel muro esterno»: la facciata torna alta. Un clic su un pezzo di muro pieno e il saldo è 1.440 €; la vetrata c'è già, e il pezzo è ancora in mano. Con Esc la facciata si riabbassa, e sul taglio resta un tratto chiaro dove c'è il vetro (AS-142). Cliccandola, «Demolisci» dice «La metà: 30 €»: il muro torna pieno e il saldo è 1.470 €.
 
+**SC-E15 · Le buste, la prima volta.** La prima cassa è appena montata, e di buste non se ne sono ancora comprate. Sopra la cassa c'è la scatola vuota, e sotto la campana si legge «Cassa 1: senza buste», «Ordina un collo di buste.» Un clic sull'avviso apre la scheda delle buste di carta, che ha «Ordina». Quando il collo è allo scarico l'avviso dice «Nel retro ci sono le buste: rifornisci.» e porta alla cassa, con «Rifornisci» acceso; mentre il proprietario le porta dice «Ci stai già portando le buste.» Appena sono nella cassa, avviso e scatola spariscono. Fino ad allora «Apri ora» è spento, con la frase di PA-127.
+
 **SC-E14 · Dentro e fuori dalla porta.** Una persona va dritta all'uscita con il cestino pieno (SQ-E23). Finché è dentro, la sua scheda dice «Ha finito la spesa.» e non ha pulsanti. Appena varca la porta dice «Non ha pagato 10 pezzi: ti sono costati 11,45 €», e ha «Fermalo». Un clic: il proprietario parte e la vista va con il ladro, lungo la strada. Quando lo raggiunge si legge «La merce è tornata al suo posto.», e i dieci pezzi sono di nuovo in vendita. Rifatta senza cliccare, dopo sei secondi «Fermalo» è spento, con «Ormai è troppo lontano»; alla fine si legge «Ha portato via 11,45 € di merce.», e la sera il riepilogo dice «Rubati: 10 pezzi, 11,45 €».
 
 ---
@@ -1191,6 +1197,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | PA-122, PA-125 | Avviso a tutto schermo |
 | PA-123 | Registrazione |
 | PA-126 | Registrazione; Barra in alto; Impostazioni › Partita; Avvisi |
+| PA-127 | Apertura; Avvisi |
 
 **2. Costruire**
 
@@ -1249,6 +1256,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | ME-102, ME-103 | Scheda di un arredo; Prodotti › Ordina |
 | ME-105, ME-106 | Prodotti › Magazzino; Scheda del prodotto; Manuale |
 | ME-110 | Negozio |
+| ME-111, ME-112 | Prodotti › Ordina; Prodotti › Magazzino; Scheda della cassa; Avvisi |
 
 **4. I clienti**
 
@@ -1286,6 +1294,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | CL-149 | Scheda del prodotto |
 | CL-154 | Scheda di un cliente |
 | CL-158 | Scheda del bagno; Negozio |
+| CL-159, CL-160 | Negozio; Scheda della cassa; Avvisi |
 
 **5. I soldi**
 
@@ -1500,5 +1509,5 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | 107 | SC-12, SC-18, SC-20, SC-21, SC-25, SC-26, SC-211 |
 | 113 | SC-12, SC-19, SC-26, SC-27, SC-31, SC-153, SC-192, SC-221 |
 | Altre | 4, 11, 15, 17, 23, 24, 25, 26, 27, 28, 31, 35, 37, 39, 40, 42, 45, 46, 47, 53, 54, 56, 57, 58, 59, 61, 62, 65, 68, 69, 73, 74, 75, 76, 78, 80, 83, 87, 93, 95, 96 e 116: regole singole, con la pagina scritta accanto |
-| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143 |
+| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15 |
 | Dal piano | SC-15, SC-128, SC-159, SC-166, SC-167, SC-187, SC-193, SC-207 |

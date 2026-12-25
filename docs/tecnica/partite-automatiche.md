@@ -47,7 +47,7 @@ Di quanto un numero può essere diverso lo dice SO-78. Nella fase 4 i n. 28 e 48
 
 ## 3. Le prime settimane
 
-Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta (108), gli scaffali piccoli (001) della tabella, uno per prodotto, e la merce, con le regole qui sotto.
+Il proprietario è solo, con 1.500 €. Prima di aprire compra la cassa compatta (108), un collo di buste di carta (ME-111), gli scaffali piccoli (001) della tabella, uno per prodotto, e la merce, con le regole qui sotto.
 
 |  | Esperto | Normale | Tranquillo |
 |---|---|---|---|
@@ -69,6 +69,8 @@ Dopo quei quattro prodotti si va nell'ordine di [prodotti.csv](../catalogo/prodo
 3. Comincia da quello che finisce prima. Di ognuno prende tanti colli quanti ne stanno sul ripiano: almeno uno, al massimo quattro.
 4. Toglie i colli che il tablet rifiuta perché non ci stanno (ME-30), e quelli che lo lascerebbero con meno di 20 € (100 € prima di aprire).
 
+**Le buste di carta** le ordina prima di tutto, contandole allo stesso modo: quante ne escono in 1,6 giorni, o 90 al giorno finché non ne è uscita nessuna. Ne prende i colli che servono per arrivarci. *Perché per prime:* un collo costa 5 €, e senza buste si ferma tutto (CL-160).
+
 L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 
 **Che cosa compra la sera.** Al massimo sei cose, in quest'ordine. Tiene da parte ciò che dice la tabella, un decimo dell'utile della settimana per le tasse e la parte di paga già maturata. Ai punti 2, 3, 4 e 5, se i soldi non bastano, si ferma e aspetta; negli altri passa al punto dopo.
@@ -83,7 +85,7 @@ L'ordine della sera arriva prima dell'apertura, quelli del giorno dopo due ore.
 
 I punti 7 e 8 aspettano se negli ultimi due giorni i clienti hanno trovato meno di 75 articoli su 100: prima si riempie ciò che c'è già.
 
-**Che cosa fa durante il giorno.** Va alla cassa se ci sono due gruppi in fila, se il primo aspetta da 6 minuti o se non c'è niente da rifornire. Altrimenti riempie il ripiano più vuoto, un collo alla volta. Dalla fase 3, se non serve né l'una né l'altra cosa, pulisce. Ogni volta che cambia lavoro è il giocatore a dirglielo, e passano i secondi della tabella: anche per tornare alla cassa si preme «Servi» (PA-34). Finché resta lì, invece, serve un cliente dopo l'altro. ✅ Il normale gli dà una quarantina di incarichi al giorno.
+**Che cosa fa durante il giorno.** Se in una cassa restano meno di 50 buste ce le porta subito. Va alla cassa se ci sono due gruppi in fila, se il primo aspetta da 6 minuti o se non c'è niente da rifornire. Altrimenti riempie il ripiano più vuoto, un collo alla volta. Dalla fase 3, se non serve né l'una né l'altra cosa, pulisce. Ogni volta che cambia lavoro è il giocatore a dirglielo, e passano i secondi della tabella: anche per tornare alla cassa si preme «Servi» (PA-34). Finché resta lì, invece, serve un cliente dopo l'altro. ✅ Il normale gli dà una quarantina di incarichi al giorno.
 
 **Il Negozietto finisce** la sera in cui ha il frigo, il dipendente e venti prodotti (SO-80). A quel punto ha circa cinque scaffali di deposito. ✅
 

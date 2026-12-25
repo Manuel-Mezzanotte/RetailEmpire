@@ -98,6 +98,7 @@ Usate sempre così, nei documenti e sullo schermo. I nomi corrispondenti nel cod
 | Famiglia | I prodotti che un nodo dell'albero apre insieme: un reparto intero o una sua parte. |
 | Prodotto | Una voce del catalogo: il latte fresco. |
 | Variante | Un prodotto in più, aperto dal secondo o terzo anello: il kefir. |
+| Materiale | Ciò che il negozio compra per sé e non vende: le buste di carta delle casse. |
 | Pezzo | Una singola unità in vendita: una bottiglia. |
 | Collo | La scatola con cui i pezzi arrivano: 24 bottiglie. |
 | Ripiano | Il posto più piccolo a cui si assegna un prodotto. |
