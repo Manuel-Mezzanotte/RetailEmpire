@@ -58,20 +58,20 @@ test('regole, 11: un clic lontanissimo non rovina niente', () => {
 test('regole, 11: una mossa che non esiste si rifiuta come impossibile', () => {
   for (const name of ['owner.fly', '', 'time', 'furniture', undefined, null, 7]) refused({ do: name }, 'impossible')
 })
-test('regole, 11: nemmeno il nome di una funzione di JavaScript è una mossa', { todo: 'difetto D: si rompe, e la partita si ferma' }, () => {
+test('regole, 11: nemmeno il nome di una funzione di JavaScript è una mossa', { todo: 'prova-basi-b, 5: si rompe, e la partita si ferma' }, () => {
   for (const name of ['toString', 'constructor', 'valueOf', 'hasOwnProperty', '__proto__']) refused({ do: name }, 'impossible')
 })
-test('regole, 11: una mossa a cui manca un pezzo si rifiuta come impossibile', { todo: 'difetto E: si rompe, e la partita si ferma' }, () => {
+test('regole, 11: una mossa a cui manca un pezzo si rifiuta come impossibile', { todo: 'prova-basi-b, 5: si rompe, e la partita si ferma' }, () => {
   for (const missing of [undefined, null]) {
     refused({ do: 'owner.go', to: missing }, 'impossible')
     refused({ do: 'furniture.buy', model: 'wall-shelf-small', place: missing, cost: 15_000 }, 'impossible')
     refused({ do: 'furniture.move', furniture: 53, place: missing }, 'impossible')
   }
 })
-test('PA-43: la pausa si mette o si toglie, altro non c’è', { todo: 'difetto F: un valore qualsiasi si accetta, e toglie o mette la pausa' }, () => {
+test('PA-43: la pausa si mette o si toglie, altro non c’è', { todo: 'prova-basi-b, 5: un valore qualsiasi si accetta, e toglie o mette la pausa' }, () => {
   for (const on of [undefined, null, 'no', 1, {}]) refused({ do: 'time.pause', on }, 'impossible')
 })
-test('regole, 1: dopo una mossa accettata la partita si può sempre salvare', { todo: 'difetto D: un −0 nel posto si accetta, e poi l’impronta non si calcola più' }, () => {
+test('regole, 1: dopo una mossa accettata la partita si può sempre salvare', { todo: 'prova-basi-b, 5: un −0 nel posto si accetta, e poi l’impronta non si calcola più' }, () => {
   const state = lively()
   const reply = send(state, { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(7, 9), floor: -0, facing: 2 }, cost: 15_000 })
   if (reply.ok) assert.doesNotThrow(() => fingerprint(state))

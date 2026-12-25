@@ -29,9 +29,9 @@ test('l’impronta del catalogo cambia se cambia anche un prezzo solo, e torna q
 })
 
 // Excel e Numbers salvano così, se non si sta attenti: chi apre il file deve leggere che cosa fare, non un errore di JavaScript.
-test('TECNICA 4: un CSV salvato con la firma UTF-8 o con le virgole dice quale file e quale riga', { todo: 'difetto H: il comando si rompe con un TypeError' }, () => {
+test('TECNICA 4: un CSV salvato con la firma UTF-8 o con le virgole dice quale file e quale riga', { todo: 'prova-basi-b, 6: il comando si rompe con un TypeError' }, () => {
   for (const spoil of [(text: string) => `\uFEFF${text}`, (text: string) => text.replaceAll(';', ',')]) {
-    const { files, paint, documents } = changed((texts) => { texts.files.arredi = spoil(texts.files.arredi) })
-    assert.match(explain(inspect(files, paint, documents)), /arredi\.csv, riga 1/)
+    const { files, paint, documents } = changed((texts) => { texts.files.prodotti = spoil(texts.files.prodotti) })
+    assert.match(explain(inspect(files, paint, documents)), /prodotti\.csv, riga 1/)
   }
 })

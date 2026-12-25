@@ -20,7 +20,7 @@ function changed(page: Page, before: Buffer, after: Buffer): Promise<number> {
   }, [before, after].map((picture) => picture.toString('base64')))
 }
 
-test('negozio-3d, 7.6: se la scheda grafica si ferma e riparte in pausa, il negozio torna com’era', { todo: 'difetto L: resta vuoto finché non si muove la vista' }, () =>
+test('negozio-3d, 7.6: se la scheda grafica si ferma e riparte in pausa, il negozio torna com’era', { todo: 'prova-basi-b, 3: resta vuoto finché non si muove la vista' }, () =>
   withPage('/dev/style?quality=medium&x=56&z=72&distance=16&turn=0.35&from=30', async (page) => {
     await page.locator('output').filter({ hasText: 'pronto' }).waitFor({ state: 'attached', timeout: 60_000 })
     await page.keyboard.press('Space')

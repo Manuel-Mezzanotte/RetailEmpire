@@ -43,7 +43,7 @@ function* entries(tree: Tree, path = ''): Iterable<{ readonly path: string; read
   }
 }
 
-test('salvataggi, 3: se nel file manca qualcosa la partita non si apre, e lo slot resta com’era', { todo: 'difetto B: tante voci possono mancare, e la partita si apre lo stesso o si ferma' }, () => {
+test('salvataggi, 3: se nel file manca qualcosa la partita non si apre, e lo slot resta com’era', { todo: 'prova-basi-b, 1: tante voci possono mancare, e la partita si apre lo stesso o si ferma' }, () => {
   const whole = savedText(), count = [...entries(JSON.parse(whole) as Tree)].length, wrong: string[] = []
   // la versione che l'ha scritto e la vista della pagina possono anche mancare: non sono la partita
   for (let i = 0; i < count; i++) {
@@ -65,7 +65,7 @@ const SPOILED: Readonly<Record<string, (state: State) => void>> = {
   'undefined al posto di quanto si è pagato un arredo': ({ furniture }) => { Object.assign(furniture[0], { paid: undefined }) },
   'mezzo centesimo di trasporto in un pagamento': (state) => { pay(state, { kind: 'goods', amount: -100, transport: 7.5, about: null }) },
 }
-test('salvataggi, 2: una partita con un numero che il file non sa scrivere non si salva: resta la copia di prima', { todo: 'difetto A: si salva, e riaprendo al suo posto c’è null' }, () => {
+test('salvataggi, 2: una partita con un numero che il file non sa scrivere non si salva: resta la copia di prima', { todo: 'prova-basi-b, 2: si salva, e riaprendo al suo posto c’è null' }, () => {
   const wrong: string[] = []
   for (const [what, spoil] of Object.entries(SPOILED)) {
     const { state, say, take } = openedRules(online)

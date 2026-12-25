@@ -102,7 +102,7 @@ test('negozio-3d, 4.1: del file si leggono anche le ombre cotte, e quali cartell
   assert.deepEqual(both, [[false], [true]])
 })
 
-test('TECNICA, 8: quando il modello arriva davvero, prende il posto della scatola grigia', { todo: 'difetto N: la scatola resta finché l’arredo non si sposta o la partita non si riapre' }, async (context) => {
+test('TECNICA, 8: quando il modello arriva davvero, prende il posto della scatola grigia', { todo: 'prova-basi-b, 4: la scatola resta finché l’arredo non si sposta o la partita non si riapre' }, async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] })
   context.mock.method(console, 'error', () => {})
   const real = await diskModels().load(KEY), look = furniture(7, 'wall-shelf-small', 1, [6, 6, 0])
