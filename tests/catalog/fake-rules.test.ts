@@ -320,7 +320,7 @@ test('TECNICA 11: ogni pagina ha un esempio pieno e uno vuoto; da viva segue il 
   assert.equal(pages.length, count)
 })
 
-test('SC-60 nelle regole finte: l’esempio pieno è il frigo disegnato nel capitolo', () => {
+test('TECNICA 11: l’esempio pieno della scheda di un arredo è il frigo disegnato in SC-60', () => {
   const { full, empty } = PAGES.furniture, shop = new FakeShop(GAME)
   assert.deepEqual(full.shelves.map(({ product, units, holds }) => `${product} ${units}/${holds}`), [
     'fresh-milk 8/8', 'fresh-milk 8/8', 'fresh-milk 8/8', 'fresh-milk 3/8', 'fresh-milk 0/8', 'yogurt 14/20', 'yogurt 20/20', 'butter 0/25', 'mozzarella 6/20', 'cream 20/20',
