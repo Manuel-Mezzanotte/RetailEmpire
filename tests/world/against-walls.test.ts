@@ -23,7 +23,7 @@ interface Box { x0: number; x1: number; z0: number; z1: number }
 const OUTSIDE = 0.16, BETWEEN = 0.08, MILLIMETRE = 0.001
 
 const library = new Library(diskModels(), () => {}), plan = fullPlan()
-await library.want(plan.furniture.map(({ now }) => now.model), plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getProduct(product).shape}`] : []))))
+await library.want({ furniture: plan.furniture.map(({ now }) => now.model), shapes: plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getProduct(product).shape}`] : []))), building: true })
 
 /** Dove deve stare ogni muro: bordo per bordo, contando le stanze ai suoi lati. */
 function wallsOf({ edges, rooms, uses }: StructureLook): { box: Box; edge: Edge; width: number }[] {

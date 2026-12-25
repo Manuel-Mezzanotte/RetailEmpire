@@ -30,7 +30,9 @@ export interface LabelPlan {
   readonly band: number
 }
 
-const BAND = 0.12, SYMBOL = 24
+/** I simboli sono tracciati in un quadrato di 24 × 24. */
+export const SYMBOL = 24
+const BAND = 0.12
 /** Sopra questa larghezza il pittogramma sta a sinistra del nome; più stretta di così, il nome va in verticale. */
 const WIDE = 1.9, TALL = 0.4
 /** Quanta parte dell'etichetta si usa: su una forma tonda solo quella che si vede di fronte. */
@@ -121,9 +123,9 @@ export function drawLabel(pen: CanvasRenderingContext2D, label: Label, size: num
   plan.text.lines.forEach((line, i) => pen.fillText(line, 0, ((i - (plan.text.lines.length - 1) / 2) * LINE + CAPITALS / 2) * 100))
   pen.restore()
 }
-const fontOf = (size: number): string => `${WEIGHT} ${size}px "${FONT}"`
+export const fontOf = (size: number): string => `${WEIGHT} ${size}px "${FONT}"`
 /** Quanto sono alte le maiuscole di Archivo rispetto al carattere. */
-const CAPITALS = 0.69
+export const CAPITALS = 0.686
 
 /** Prima di disegnare si aspetta il carattere del gioco: altrimenti il browser ne usa un altro. */
 export async function loadFonts(): Promise<void> {

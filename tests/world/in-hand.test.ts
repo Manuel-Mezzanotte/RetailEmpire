@@ -26,7 +26,7 @@ import { furniture, snapshot } from './shop'
 /** Le tinte di una sagoma, come le conta lo shader. */
 const GREEN = 0, RED = 1, COMING = 2
 const SHELF = 'wall-shelf-large', library = new Library(diskModels(), () => {})
-await library.want([SHELF, 'wall-shelf-small', 'fridge-double-door'], [])
+await library.want({ furniture: [SHELF, 'wall-shelf-small', 'fridge-double-door'], building: true })
 
 /** Un negozio con qualcosa dentro, e una mano. */
 function workshop({ things = [], models = library, verdict = { why: null } }: { things?: readonly FurnitureLook[]; models?: Library; verdict?: Verdict } = {}) {
@@ -169,7 +169,7 @@ test('TECNICA, 14: se il modello di ciò che si ha in mano deve ancora arrivare 
   const models = new Library(diskModels(), () => {}), { point, update, inHand, needed } = workshop({ models })
   point({ model: SHELF }, lot(5, 5))
   assert.deepEqual([needed, ghosts(inHand.group).visible], [[SHELF], false])
-  await models.want([SHELF], [])
+  await models.want({ furniture: [SHELF] })
   update()
   assert.equal(ghosts(inHand.group).visible, true)
 })
