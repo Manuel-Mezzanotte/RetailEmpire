@@ -1,0 +1,152 @@
+# Retail Empire: le decisioni
+
+Questo file vale più di tutti gli altri. Se la guida o un altro documento dice una cosa diversa, vince quello che è scritto qui.
+
+- 👤 **Scelta di Manuel.** Non si cambia senza chiederglielo.
+- 💡 **Proposta dell'assistente**, non ancora confermata. Chi lavora la segue; Manuel può cambiarla quando vuole.
+
+Tutto ciò che dice la guida (`guida/guida.txt`, il testo del PDF di Manuel) e che qui non è contraddetto resta valido. I numeri della guida sono esempi: si tarano con le prove di gioco.
+
+Quando una decisione cambia, si corregge prima questo file, poi gli altri documenti, poi il codice.
+
+---
+
+## Il gioco
+
+| N | Decisione | Perché | Dove | Chi |
+|---|---|---|---|---|
+| 39 | **Il modello è Retail Tycoon**, il gioco di Roblox che Manuel amava, «ma fatto meglio»: più profondo e altrettanto bello. Il negozio è «una specie di Walmart» che può vendere di tutto: alimentari, alcolici, tecnologia, bici, vestiti. | È la voglia da cui nasce il progetto. Quando due soluzioni si equivalgono vince quella che dà la stessa sensazione: scelgo un pezzo, lo metto, vedo crescere il mio negozio. Si studiano i meccanismi; nomi, grafica, suoni e mappe sono solo nostri. | tutti, `ricerca/retail-tycoon.md` | 👤 |
+| 1 | Non scade niente, nemmeno pane, salumi e pesce. Il pane avanzato resta in vendita il giorno dopo. | È una scelta voluta per la prima versione. Il freno agli acquisti sbagliati sono lo spazio e i soldi fermi. | cap. 3 | 👤 |
+| 2 | Un secondo vero è un minuto di gioco: la giornata dura 24 minuti veri. C'è **una sola velocità**, niente 2× e 3×. Si salta il tempo solo a negozio chiuso, fino alla prossima apertura. | Rallentare raddoppierebbe la partita; accelerare è stato proposto e scartato. | cap. 1 | 👤 |
+| 3 | I clienti chiedono solo prodotti delle famiglie già sbloccate. Se una famiglia è sbloccata ma il prodotto non c'è, restano delusi. | Chi ha aperto solo pane e bibite riceve richieste di pane e bibite. Aprire i latticini senza avere il frigo diventa un errore del giocatore. | cap. 4 | 👤 |
+| 4 | Nei primi giorni le liste hanno 1 o 2 articoli, scelti soprattutto fra quelli esposti. | All'inizio la dispensa ha già dieci prodotti aperti, ma uno scaffale piccolo ne tiene uno solo: senza questa regola quasi tutti uscirebbero delusi. | cap. 4 | 💡 |
+| 5 | Esistono due contratti: **full-time, 40 ore a settimana**, e **part-time, 20 ore**. Niente ore su misura. Resta il massimo di 8 ore al giorno, pause comprese. | Con la paga fissa e nessun limite settimanale converrebbe far lavorare tutti 8 ore per 7 giorni. | cap. 6 | 👤 |
+| 6 | Il contratto **lo porta la persona**: ogni candidato si presenta già come part-time o full-time, con le sue preferenze. Assumendolo si accettano le sue condizioni. | Se serve altro si cerca un'altra persona: assumere diventa una scelta. | cap. 6 | 👤 |
+| 7 | Il part-time prende metà della paga settimanale del full-time con le stesse stelle. | Metà ore, metà paga: il giocatore lo capisce senza spiegazioni. | cap. 6 | 💡 |
+| 8 | Le preferenze sono di tre tipi: **fascia della giornata** (mattina, pomeriggio o notte), **fine settimana libero**, **un giorno libero fisso**. Se il turno non le rispetta, l'umore cala. | Rendono diverse due persone con le stesse stelle. Il sabato è il giorno più pieno, quindi rispettarle costa. | cap. 6 | 👤 |
+| 9 | Contratto e preferenze si leggono sulla scheda del candidato, prima di assumere. | Senza vederle prima sarebbe solo sfortuna, non una scelta. | cap. 6 | 💡 |
+| 10 | **La delega è a gradini, in ordine libero.** Prima si apre chi lavora: cassiere, scaffalista, pulizie, magazziniere, guardia. Si comincia da chi serve di più. Poi si apre chi decide al posto del giocatore: acquisti, turni, assunzioni e per ultimo il direttore. | Delegare non vuol dire «è già tutto fatto»: si può avere un solo cassiere perché non ci sono i soldi per altro personale. | cap. 7 | 👤 |
+| 11 | Ogni gradino costa punti sviluppo e poi si paga davvero: stipendio e postazione. Chi decide si apre solo quando ci sono già persone da coordinare. | Il freno sono i soldi e la squadra, non un livello scritto a tavolino. | cap. 7 | 👤 |
+| 12 | La delega copre la gestione (casse, scorte, pause, acquisti, turni, assunzioni, imprevisti). Reparti, arredi, piani e terreni li decide sempre il giocatore. | La delega è parziale: resta sempre qualcosa da fare. | cap. 7 | 👤 |
+| 13 | Le sette famiglie con tre anelli (Latticini, Ortofrutta, Jeans, Telefoni, Cartoleria, Giocattoli, Arredamento) aprono **varianti nuove** con il secondo e il terzo anello: circa 45 prodotti oltre quelli di base. | È l'idea della guida (pag. 83): kefir al secondo anello, burrata al terzo. Quasi tutte usano forme già fatte con un'etichetta nuova. | catalogo | 👤 |
+| 14 | Un addetto viene chiamato in cassa dopo circa **15 minuti di fila** (15 secondi veri), non dopo un minuto come a pag. 91-92. | Un minuto di gioco è un secondo vero, e attraversare il negozio ne richiede da 15 a 30: con un minuto correrebbero avanti e indietro senza sosta. | cap. 7 | 👤 |
+| 15 | La cassa apre quando l'addetto **è arrivato** alla postazione. La pausa comincia quando **entra** nella sala pausa. | Così il tragitto non si mangia la pausa. | cap. 6 | 👤 |
+| 16 | Nella prima versione niente concorrenti e niente filiali. | Prima il negozio singolo deve essere completo. | – | 👤 |
+| 34 | Il direttore del negozio può **ritoccare i prezzi**, entro una percentuale scelta dal giocatore. All'inizio è zero, cioè spento. | La guida, a pag. 90, mette i prezzi fra le cose che si delegano. Spento all'inizio perché nessuno cambi i prezzi di nascosto. | cap. 7 | 💡 |
+| 35 | **Tutto ciò che si vende arriva già pronto:** si compra, si mette in vendita e il cliente lo prende da solo. Vale anche per pane, dolci, carne, pesce, salumi e formaggi. Niente laboratorio, niente ingredienti, nessuno dietro un banco a tagliare o a servire. | Parole di Manuel: «li compri, li metti negli scaffali e via, sono già pronti per la vendita». È una regola sola per tutti i prodotti. Cambia le pag. 20, 21, 53, 74 e 75 della guida. | cap. 3, catalogo | 👤 |
+| 36 | **Dipingere è gratis**: pareti, arredi, fasce. | Provare i colori deve essere un piacere, non una spesa da calcolare. | cap. 2 | 💡 |
+| 37 | Quattordici arredi non cambiano i conti (per esempio timbratrice, bacheca dei turni, cassaforte, compattatore): sono **arredi di scena**, e la loro scheda lo dice. L'elenco è in CA-19. | Restano nel catalogo come nella guida, e nessuno compra una cassaforte aspettandosi un effetto che non c'è. | catalogo | 💡 |
+| 38 | Al prezzo consigliato si guadagna in media **circa metà del prezzo**: un prodotto pagato 0,80 € si vende a circa 1,60 €. | Con il 40% degli esempi della guida il negozio va in perdita appena si pagano i dipendenti, e la partita durerebbe circa il doppio. Così si resta vicino alle 60-100 ore della guida. | cap. 5, catalogo | 💡 |
+| 40 | **Si costruisce un pezzo per clic**, senza trascinare. Si sceglie il tipo di pezzo (muro, muro con finestra, muro con finestra grande, vetrata, porta) e lo si mette dove si vuole. | Come in Retail Tycoon e nella guida, pag. 16 e 118. Tracciare i muri trascinando è stato proposto e scartato. | cap. 2 | 👤 |
+| 41 | **Il piazzale si allarga da solo** quando si compra un terreno: arriva già asfaltato e unito al resto. Posti auto, corsie, marciapiedi e decorazioni li mette il giocatore. | Il terreno è subito utile, e la forma del parcheggio resta una scelta. | cap. 2 | 👤 |
+| 42 | La **difficoltà** si sceglie prima di creare la partita e non cambia più. | Come nella guida, pag. 4. | cap. 1 | 👤 |
+| 43 | Il riepilogo della giornata arriva **con un avviso**, e il giocatore lo apre quando vuole. | A mezzanotte il negozio può essere ancora aperto: il gioco non interrompe mai. | cap. 8 | 👤 |
+| 44 | **Vendere una cosa sola si può, ma non conviene.** Viene poca gente: chi vuole proprio quello, più qualcuno che cercava altro fra le famiglie già sbloccate. Quest'ultimo fa un giro, non trova niente e se ne va scontento: umore, recensioni e stelle scendono. | Parole di Manuel: «puoi lasciare anche un solo prodotto, ovviamente è controproducente». Con le prime regole un negozio di soli telefoni guadagnava trenta volte un negozietto normale. | cap. 4 | 👤 |
+| 45 | Fra le bevande ci sono anche **quattro alcolici**: birra, vino rosso, vino bianco e spumante. | Nella guida mancavano e Manuel li ha chiesti. I prodotti di base diventano 244. | catalogo | 👤 |
+| 46 | Togliendo un **pezzo di edificio o di piazzale** (muro, finestra, porta, porzione di edificio, posto auto, corsia, marciapiede) torna **la metà** di quanto si è pagato. Gli arredi si rivendono al 30%, come nella guida. | Come nel primo Retail Tycoon: cambiare idea si può, ma costa qualcosa. Il rimborso pieno con «Annulla» è stato proposto e scartato. | cap. 2 | 👤 |
+| 47 | **Finestre, vetrate e colori di pareti e pavimenti ci sono dalla prima ora**, senza spendere punti sviluppo. | In Retail Tycoon c'erano dal primo minuto: è la differenza fra riempire una scatola e costruire il proprio negozio. | cap. 2, catalogo, piano | 👤 |
+| 48 | Il negozio si vede e si gioca **solo dall'alto**. | Tutto il lavoro va nella vista che si usa per giocare. | cap. 9 | 👤 |
+| 49 | **I primi passi stanno solo nel manuale.** Sullo schermo nessun cartellino dice che cosa fare. | Chi vuole una guida la apre; per gli altri lo schermo resta pulito. | cap. 8 | 👤 |
+| 50 | **La difficoltà si deve sentire.** Un giocatore normale finisce in circa 82 ore nel Facile, 92 nel Medio e 114 nel Difficile. | Si sceglie una volta sola, quindi deve contare. | cap. 1 e 5 | 👤 |
+| 51 | **Un lavoro si fa a mano finché non lo si automatizza**, anche se è ripetitivo. Lo tolgono solo una persona assunta o un nodo dell'albero: prima, il gioco non dà scorciatoie. | Parole di Manuel: «sono cose che dovrai fare finché non automatizzi quel lavoro. Amen se è ripetitivo: è quello, un attimo, il gioco». Così assumere e delegare danno sollievo davvero. | cap. 1, 6, 7 e 8 | 👤 |
+| 52 | **Nessuno sta fermo in un punto ad aiutare i clienti.** Niente consulente di elettronica, banco informazioni e punto ritiro. Televisori, lavatrici, mobili e biciclette il cliente li prende, li paga e li porta via come il resto. | Scelta di Manuel, dopo la 35: una regola sola per tutti i prodotti. I ruoli sono undici: sei che lavorano e cinque che decidono. Cambia le pag. 40, 67, 74 e 75 della guida. | cap. 3, 4 e 6, catalogo | 👤 |
+| 53 | **Le corsie del piazzale si scelgono e si mettono come ogni altro pezzo.** Se a un posto auto manca, lo dice la sua scheda. | Come per i muri (decisione 40): un pezzo alla volta, scelto da chi gioca. | cap. 2 | 👤 |
+| 54 | **Un ladro è un cliente come gli altri che esce senza pagare.** Cammina sempre, non scappa. Lo prende il proprietario, se il giocatore se ne accorge e lo clicca, oppure una guardia. La guardia non li riconosce tutti: per arrivare al 100% servono anche telecamere e allarmi. Più sicurezza c'è, meno ladri entrano. Niente filmati dei furti. | Parole di Manuel: «è come un qualsiasi cliente, semplicemente invece di andare in cassa a pagare esce direttamente». Si capisce guardando: chi ha pagato esce con la busta, il ladro no. Cambia la pag. 79 della guida. | cap. 6 | 👤 |
+| 55 | **Niente camerini nella prima versione.** Vestiti e scarpe si comprano come il resto. | Scelta di Manuel. Cambia le pag. 17 e 21 della guida. | cap. 4, catalogo | 👤 |
+| 56 | **Niente vetrine chiuse a chiave.** Nessuno deve aprire qualcosa a un cliente. | Scelta di Manuel, sulla stessa linea della 35 e della 52. Ai prodotti cari pensano telecamere, allarmi e guardie. Cambia le pag. 79 e 87 della guida. | cap. 4 e 6, catalogo | 👤 |
+| 57 | **Per provare una cosa si salva, e se va male si ricarica.** Niente «Prova turno». | Parole di Manuel: «io salvo una partita in uno dei miei tre slot, poi faccio una cosa e torno indietro». I tre slot ci sono già. Cambia le pag. 63 e 94 della guida. | cap. 1, 7 e 8 | 👤 |
+| 58 | **Una spesa lasciata a terra si raccoglie con un clic, e la merce torna da sola al suo posto.** Vale anche per quella ripresa a un ladro. | Il lavoro è andare a prenderla, non rimettere a posto ogni pezzo. | cap. 4 e 6 | 👤 |
+| 59 | **Niente inventario.** Se manca della merce, il riepilogo della sera dice da solo perché: rubata, oppure non battuta alla cassa. | Scelta di Manuel. Contare i pezzi serviva solo a scoprire una cosa che il gioco sa già. Via anche il terminale e i palmari, che servivano a quello. Cambia le pag. 21, 79 e 93 della guida. | cap. 6 e 8, catalogo | 👤 |
+
+## L'aspetto e i suoni
+
+| N | Decisione | Perché | Dove | Chi |
+|---|---|---|---|---|
+| 17 | I personaggi hanno forme nostre e non somigliano agli omini LEGO. | La forma dell'omino LEGO è un marchio registrato, confermato dal Tribunale dell'Unione europea nel 2015 e nel 2023. Il gioco sarà pubblico. | cap. 9 | 👤 |
+| 18 | Sulle confezioni c'è **solo il nome del prodotto** (LATTE, YOGURT, PASTA), nella lingua scelta dal giocatore. Niente marche. | È la strada più semplice, senza rischi sui marchi, ed è quella delle immagini della guida. | cap. 9 | 👤 |
+| 19 | La grafica può essere alta anche se pesa. Ci sono tre qualità: Bassa, Media, Alta. Le prestazioni si misurano mentre si costruisce, senza una prova a parte. | Per provarle bisogna comunque costruire il gioco. | tecnica | 👤 |
+| 20 | I suoni li crea il gioco. La musica dei diffusori sono pochi brani con licenza libera, che Manuel ascolta prima. | Come in AI Giants: niente licenze da controllare per i suoni. | cap. 9 | 👤 |
+| 21 | Il nome resta **Retail Empire**. Si riconferma prima di fare logo, insegna e indirizzo. Nel codice il nome sta in un posto solo. | Su Steam c'è dal 24 novembre 2026 un gestionale di supermercato con lo stesso nome (solo Windows, in accesso anticipato), controllato il 23 dicembre 2026. Manuel lo sapeva e tiene il nome. | – | 👤 |
+
+## La tecnica e la messa online
+
+| N | Decisione | Perché | Dove | Chi |
+|---|---|---|---|---|
+| 22 | Gioco nel browser, su PC e Mac, **senza motore di gioco**: three.js per il 3D, React per tablet e schermate, TypeScript per le regole. | La difficoltà di questo gioco è nelle regole e nelle schermate. Godot nel browser ha limiti pesanti. AI Giants funziona già così. | tecnica | 👤 |
+| 23 | I modelli 3D si fanno in Blender e si esportano in `.glb`. | È la strada della guida, e three.js li legge. | tecnica | 👤 |
+| 24 | Sito in Next.js, dati in PostgreSQL, tutto in Docker sul mini PC. La partita gira nel browser: il mini PC tiene sito, account e salvataggi. | Come nella guida e come AI Giants. | tecnica | 👤 |
+| 25 | Il gioco va online **solo alla fine delle cinque fasi**, su `retailempire.mezzalab.eu`. Da allora un push su `main` aggiorna da solo il mini PC, come in AI Giants. Prima si gioca sul Mac. | Cloudflare e la pubblicazione non servono finché il gioco non è finito. | piano | 👤 |
+| 26 | La registrazione è aperta a tutti appena il gioco è online: email, nome utente, password e conferma della password. Si entra con il nome utente o con l'email. Nessun codice di conferma per email. | Semplice, per la prima versione. La conferma via email potrà arrivare nella seconda. | cap. 1 | 👤 |
+
+## Come si lavora
+
+| N | Decisione | Perché | Dove | Chi |
+|---|---|---|---|---|
+| 27 | Le quantità sono quelle della guida: 244 prodotti (i suoi 240 e i quattro della decisione 45), più le varianti della decisione 13. Senza laboratorio, banchi, ritiro, camerini, vetrine chiuse e inventario (decisioni 35, 52, 55, 56 e 59) gli arredi sono **266** invece di 284 e i nodi **152** invece di 156, sempre per 419 punti. Si producono un gruppo alla volta. | Scelta di Manuel. | catalogo | 👤 |
+| 28 | **Cinque fasi grandi**, con molte cose raggruppate in ognuna. | Manuel vuole poche fasi. | piano | 👤 |
+| 29 | L'assistente fa il **direttore**: divide il lavoro, controlla, decide. Non scrive codice e non fa lavori lunghi. Li fanno i sottoagenti, circa quattro insieme, ognuno sul suo pezzo. | Si va più veloci e il direttore tiene d'occhio l'insieme. | come si lavora | 👤 |
+| 30 | **Chi prova non è mai chi ha scritto.** Le prove le fanno sempre altri sottoagenti. | Chi ha scritto una cosa vede quello che voleva fare, non quello che ha fatto. | come si lavora | 👤 |
+| 31 | Ogni sottoagente ha il suo ramo git per ogni fase. I conflitti si risolvono ragionando su cosa volevano fare le due parti. | Come una squadra vera sullo stesso progetto. | come si lavora | 👤 |
+| 32 | I rami dei sottoagenti vanno su GitHub mentre lavorano. Su `main` va **solo ciò che Manuel approva**. I commit sono a nome suo, in inglese, senza menzioni di Claude. | Non si perde niente e Manuel può seguire. | come si lavora | 👤 |
+| 33 | Manuel guarda il gioco in due momenti: **lo stile all'inizio della fase 1**, scegliendo fra più varianti di una persona, uno scaffale e un frigo, e poi **alla fine di ogni fase**. | Se lo stile non piace lo si scopre con tre modelli, non con trecento. | piano | 👤 |
+
+---
+
+## Dove la guida si contraddice o manca qualcosa
+
+Trovati rileggendola tutta. La soluzione è scritta nel documento indicato.
+
+| Pagine | Il problema | Come si risolve | Dove |
+|---|---|---|---|
+| 53 con 35, 54, 97 | «Avanzi a fine giornata» contro «i prodotti non scadono». | Vale la decisione 1. | cap. 3 |
+| 58 con 54 | La prima fornitura da 400 € non entra nei sei posti dello scarico: sei colli di latte costano 86,40 €. E uno scaffale piccolo tiene 30 pezzi di un solo prodotto. | Si rifà l'esempio della prima spesa con numeri che stanno insieme. | cap. 5 |
+| 69-74, 77 | Paghe, turni e calendario non conoscono i contratti da 40 e 20 ore. | Si riscrivono con le decisioni 5-9. Una cassa aperta 24 ore su 24 per sette giorni chiede 168 ore, cioè almeno cinque persone, non tre. | cap. 6 |
+| 88-91 | La delega non prevede le assunzioni, e il nodo «Direttore» ha cinque anelli senza dire che cosa danno. | Il gradino «assunzioni» trova posto lì, senza cambiare i nodi e i 419 punti. | cap. 7 |
+| 74 con 84-88 | L'assistente alle casse automatiche non ha un nodo che lo apra. Lo stesso vale per ascensori e scale mobili. | Si aprono insieme alla cosa a cui servono. | catalogo |
+| 35 con 85 | «Conserve e salse» e «Snack e dolci» non hanno un nodo. | Si aprono insieme a un nodo vicino. | catalogo |
+| 84 con 29 | I nodi parlano di «Scaffale medio» e «Gondola media», che nel catalogo non esistono. | Si collega ogni nodo agli arredi veri del catalogo. | catalogo |
+| 83 con 35 | La ricotta è fra i dieci prodotti base e anche fra le varianti del secondo anello. | Resta fra i prodotti base; al suo posto entra una variante nuova. | catalogo |
+| 65 | Il prestito non dice ogni quanto si paga una rata. | Si fissa. | cap. 5 |
+| 90 e 35-36 | La guida chiama «fasi» i cinque momenti di crescita del negozio. | In questi documenti si chiamano **tappe**. **Fase** è solo una delle cinque fasi di lavoro. | progetto |
+| 105 | Il latte passa di mano quando l'animazione tocca il ripiano. | Lo decidono le regole del gioco; l'animazione le segue. Altrimenti il risultato dipenderebbe dai fotogrammi. | tecnica |
+| 98-117 | La parte tecnica è scritta per Godot. | Si riscrive. Restano validi i tre slot, le revisioni, i conflitti, le copie e le prove di carico. | tecnica |
+| 12 con 69 | Sabato è il «giorno 32», ma se il primo giorno è lunedì il sabato è il 34. Le date di pag. 69 non stanno nella prima settimana. | Si parte di lunedì. Le date di pag. 69 diventano lunedì 8, giovedì 11 e lunedì 15. | cap. 1 e 6 |
+| 51 | Si parla di mesi, che il calendario del gioco non ha. | Si usano settimane e stagioni. | cap. 5 |
+| 45 con 97 | C'è la pioggia, ma gli eventi casuali sono esclusi. | Pioggia e neve cadono in giorni fissi del calendario, uguali ogni anno. | cap. 1 |
+| 53 con 10 | Otto bottiglie in arrivo, ma un collo ne contiene 24. | Si ordina a colli interi. | cap. 3 |
+| 24 con 116 | Ventiquattro bottiglie stanno su cinque ripiani in una pagina e su tre nell'altra. | Vale tre: otto per ripiano. | cap. 3 |
+| 51-52 | La settimana d'esempio guadagna con il 40% di margine, ma rifacendo i conti con gli stipendi chiude a −68 €. | Vale la decisione 38; l'esempio si corregge. | cap. 5 |
+| 66 | Chi gioca al meglio dovrebbe finire in 40 ore: le prime simulazioni dicono circa 60. | Si verifica con le partite automatiche nella fase 5. | cap. 5, piano |
+| 43 | Con i tempi veri di cassa il cliente dell'esempio sceglie la cassa C, non la B. | Vale il conto, si corregge l'esempio. | cap. 4 |
+| 63 con 68 | Un cassiere costa 15 € l'ora. | Con 40 ore a settimana sono 16,25 € con due stelle e 21,25 € con tre. | cap. 6 |
+| 88 con 90 | Le casse automatiche hanno bisogno di «Avvisi di coda» e «Seconda cassa», ma le regole automatiche sembravano arrivare solo alla fine. | Quei due nodi arrivano nella fase 3, insieme a «Soglia di scorta» e «Rifornimento», che servono agli scaffalisti. | piano, catalogo |
+| 21 e 93 | Le etichette elettroniche dei prezzi non sono fra i 284 arredi della guida. | Restano fuori dalla prima versione. | catalogo |
+
+## Proposte che Manuel ha scartato
+
+Non si ripropongono, se non lo chiede lui.
+
+- La scadenza dei freschi, e qualunque merce che va a male.
+- Le velocità 2× e 3×, la pausa a velocità ridotta.
+- Meno arredi, prodotti o nodi nella prima versione.
+- Una prova di prestazioni separata, prima di costruire il gioco.
+- Le marche sulle confezioni che ricordano quelle vere.
+- Le preferenze dei dipendenti sul reparto o sulla mansione.
+- La delega «tutto autonomo» da un certo livello in poi.
+- Andare online già alla fine della fase 1; la registrazione solo su invito.
+- Costruire muri e corsie trascinando.
+- Il rimborso pieno dei lavori e il pulsante «Annulla».
+- Camminare nel negozio con la vista ad altezza d'occhi.
+- La foto del negozio e l'album delle tappe.
+- Il laboratorio del pane, con ingredienti e panettiere, e i banchi con un addetto che taglia e serve: c'erano nella guida.
+- Il consulente di elettronica, il banco informazioni e il punto ritiro degli ingombranti: anche loro c'erano nella guida.
+- Il ladro che nasconde i prodotti e si riconosce dal gesto, il rischio di fermare la persona sbagliata, i furti da rivedere come filmati.
+- Le vetrine chiuse a chiave, l'inventario e «Prova turno», che c'erano nella guida. I camerini, almeno per la prima versione.
+- La corsia del piazzale che il gioco mette in mano da solo.
+- Il cartellino «Primi passi» sullo schermo.
+- Gli aiuti che tolgono un lavoro prima di averlo automatizzato (decisione 51): il proprietario che torna da solo alla cassa, i turni riempiti o rifatti con un pulsante, tutto ciò che manca ordinato con un gesto, il consiglio su che cosa comprare nel riepilogo della sera.
+
+## Ancora aperte
+
+- Il nome, da riconfermare prima del logo (decisione 21).
+- Le proposte 💡 di questo file e quelle segnate nei capitoli.
