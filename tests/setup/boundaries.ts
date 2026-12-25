@@ -62,9 +62,9 @@ const TABLE: Readonly<Record<string, Rights>> = {
   // pagine di sviluppo hanno un processo delle regole tutto loro, con dentro le partite pronte e i comandi di sviluppo.
   dev: { folders: { ...EVERY_DOOR, runtime: ['client', 'worker'] }, packages: [REACT, NEXT, THREE, NODE, ...PARTS] },
   'stand-in': { folders: EVERY_DOOR, packages: [REACT, THREE, ...PARTS] },
-  // i comandi girano in Node
+  // i comandi girano in Node. `catalog/fits`: i controlli del catalogo girano prima che ci sia il file generato, che `catalog/index` importa
   'scripts/rules': {
-    folders: { shared: ANY, catalog: INDEX, rules: RULES, ready: INDEX, text: INDEX, 'stand-in': ['rules/index'] },
+    folders: { shared: ANY, catalog: ['index', 'fits'], rules: RULES, ready: INDEX, text: INDEX, 'stand-in': ['rules/index'] },
     packages: [NODE],
   },
   'scripts/models': { folders: { shared: ANY }, packages: [NODE] },

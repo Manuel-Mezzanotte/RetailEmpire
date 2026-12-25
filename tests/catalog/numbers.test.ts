@@ -118,3 +118,10 @@ test('CO-14: i terreni in vendita sono grandi come dice struttura.csv', () => {
     assert.deepEqual([width, depth], [piece.width, piece.depth], model)
   }
 })
+
+test('SO-01, SV-21: un intero sono mille parti, e nella fase 1 si compra ciò che è della fase 1', () => {
+  assert.equal(catalog.WHOLE, 1000)
+  assert.equal(catalog.BUILT_PHASE, 1)
+  const phases = new Set([...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.STRUCTURE].map(({ phase }) => phase))
+  assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
+})
