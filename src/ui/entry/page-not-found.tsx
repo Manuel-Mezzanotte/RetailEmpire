@@ -14,7 +14,7 @@ export function PageNotFound() {
       <InBrowser>
         <div className="flex flex-col items-start gap-4">
           <p className="text-lg">{words.nothingHere}</p>
-          <Button onClick={() => location.assign('/')}>{buttons.toGame}</Button>
+          <Button onClick={() => location.replace('/')}>{buttons.toGame}</Button>
         </div>
       </InBrowser>
     </Frame>
