@@ -29,7 +29,7 @@ class colors:
     """Colori vivaci dappertutto: anche gli arredi, i muri e il pavimento."""
     paint = {'structure': 'main', 'shelves': '#fff3d0', 'edges': 'second', 'back': '#ffe3a0', 'foot': '#00594f',
              'panels': 'main', 'frame': '#ffffff', 'bands': 'second', 'handles': 'second'}
-    shop = {'main': '#008577', 'second': '#ff9433', 'wall': '#ffe391', 'outside': '#fff3d0', 'band': 'main', 'trim': 'second',
+    shop = {'main': '#008577', 'second': '#ff9433', 'wall': '#fff0ad', 'outside': '#fff3d0', 'band': 'main', 'trim': 'second',
             'frame': '#fff8e6', 'floor': '#a5d8dd', 'joint': '#88c3ca', 'ground': '#5b6467'}
     goods = {'spaghetti': {'main': '#1f58b5', 'second': '#f5c518'}, 'fresh-milk': {'main': '#1f58b5', 'second': '#bfe3f2'},
              'yogurt': {'main': '#f08bb0', 'second': '#cf2e2b'}}

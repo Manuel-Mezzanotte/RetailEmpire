@@ -35,7 +35,7 @@ class fixtures:
 class colors:
     """Arredi calmi e merce vivace. In `paint` stanno solo i colori di partenza diversi da quelli comuni (AS-18)."""
     paint = {}
-    shop = {'main': '#008577', 'second': '#ff9433', 'wall': '#f9e8c9', 'outside': '#f4f5f2', 'band': 'main', 'trim': 'second',
+    shop = {'main': '#008577', 'second': '#ff9433', 'wall': '#fff5e0', 'outside': '#f4f5f2', 'band': 'main', 'trim': 'second',
             'frame': '#fbfaf6', 'floor': '#cbd3d3', 'joint': '#b7c1c2', 'ground': '#5b6467'}
     goods = {'spaghetti': {'main': '#1f58b5', 'second': '#f5c518'}, 'fresh-milk': {'main': '#1f58b5', 'second': '#bfe3f2'},
              'yogurt': {'main': '#f08bb0', 'second': '#cf2e2b'}}
