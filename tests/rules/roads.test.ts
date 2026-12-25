@@ -96,7 +96,7 @@ test('PA-116: su 300 negozi a caso la strada è quella che si trova provandole t
   for (let shop = 0; shop < 300; shop++) {
     // da 10 a 60 ostacoli da una casella nella sala, che è 12 × 10
     const shelves = Array.from({ length: 10 + upTo(51) }, (_, id): Placed =>
-      ({ id, model: 'wall-shelf-small', place: { ...at(2 + upTo(12), 2 + upTo(10)), facing: 2 }, state: 'ready' }))
+      ({ id, model: 'wall-shelf-small', number: id + 1, place: { ...at(2 + upTo(12), 2 + upTo(10)), facing: 2 }, state: 'ready' }))
     const plan = buildPlan(structure, shelves)
     const free = () => { for (;;) { const cell = number(2 + upTo(12), 2 + upTo(10)); if (canStand(plan, cell, 'squad')) return cell } }
     const from = free(), goals = [...new Set(Array.from({ length: 1 + upTo(3) }, free))].sort((a, b) => a - b)

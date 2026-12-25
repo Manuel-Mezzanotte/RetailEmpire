@@ -1,0 +1,99 @@
+// Le vie da non chiudere (CO-51, CO-52) e lo spazio davanti agli arredi (CO-47), sulla pianta come sarebbe dopo. Si parte dagli ingressi
+// e dallo scarico, e ci si allarga su tutte le caselle a cui si arriva: da capo, per ogni casella che la sagoma attraversa.
+import { BLOCK_ROWS, getFurniture } from '../../catalog'
+import { COLUMNS, cellNumber } from '../../shared/basics'
+import type { Reason } from '../../shared/reasons'
+import { canUse, cellsAround } from '../plan/access'
+import { FACINGS, NOWHERE, cellBeside } from '../plan/cells'
+import { named } from '../plan/names'
+import { canStand, noWall, roomUse, type Placed, type Plan, type Walkers } from '../plan/plan'
+
+/** La pianta come sarebbe dopo, con ogni arredo già al suo posto: in `stand` contano anche le sagome, e ciò che si ha in mano (CO-49). */
+export type Trial = Pick<Plan, 'structure' | 'furniture' | 'rooms' | 'doors' | 'stand' | 'passes'>
+/** La pianta di adesso, vista così. */
+export const trialOf = (plan: Plan): Trial => ({ ...plan, stand: plan.solid })
+
+/** Gli arredi a cui manca la fila libera davanti a un lato di accesso (CO-47), dal primo comprato. */
+export const withoutFront = (trial: Trial): readonly Placed[] =>
+  trial.furniture.filter((piece) => !canUse(trial, piece, 'customers') || !canUse(trial, piece, 'squad'))
+
+export interface ClosedWays {
+  /** Gli arredi a cui qualcuno non arriva più, dal primo comprato. */
+  readonly furniture: readonly Placed[]
+  /** Dalla strada non si arriva più a tutti gli ingressi. */
+  readonly entrance: boolean
+  /** Dallo scarico non si arriva più a un retro. */
+  readonly dock: boolean
+}
+
+/**
+ * Le vie di CO-51 per chi va a piedi. Nella fase 1 si va e si torna per la stessa via: se da un ingresso si arriva a un arredo, da lì si
+ * arriva anche all'ingresso, e alla cassa se ce n'è una, perché alla cassa si arriva dallo stesso ingresso.
+ */
+export function closedWays(trial: Trial): ClosedWays {
+  const entrances = trial.doors.filter(({ entrance }) => entrance).map(({ cells }) => cells)
+  const arrives = (reached: Uint8Array, cells: readonly number[]): boolean => cells.some((cell) => reached[cell] === 1)
+
+  // i clienti fuori: dalla strada, e da accanto a ogni posto auto, a tutti gli ingressi
+  const outside = reach(trial, entrances[0] ?? [], 'customers', 'outdoors')
+  const entrance = !arrives(outside, LAST_ROW) || entrances.some((cells) => !arrives(outside, cells))
+  // i clienti dentro: da ogni ingresso, senza uscire. Due ingressi della stessa sala arrivano alle stesse caselle
+  const inside: Uint8Array[] = []
+  for (const cells of entrances) if (!inside.some((known) => arrives(known, cells))) inside.push(reach(trial, cells, 'customers', 'indoors'))
+  // la squadra: da ogni ingresso, dappertutto. La merce: da accanto ai colli, senza uscire e senza passare da un ingresso
+  const squad = reach(trial, entrances[0] ?? [], 'squad', 'everywhere')
+  const goods = reach(trial, besideCrates(trial), 'carriers', 'indoors')
+
+  const isCut = (piece: Placed): boolean => {
+    const { data, keeps } = getFurniture(piece.model)
+    // all'aperto conta ciò che si raggiunge fuori; ma se dalla strada non si entra più il guaio è quello, e il resto non si guarda
+    const isOutside = roomUse(trial, cellNumber(piece.place)) === 'outside'
+    return (isOutside ? (entrance ? [] : [outside]) : inside).some((reached) => !canUse(trial, piece, 'customers', reached))
+      || (data.cars !== undefined && !entrance && !arrives(outside, cellsAround(trial, piece, 'customers')))
+      || !canUse(trial, piece, 'squad', squad)
+      || (keeps !== null && !canUse(trial, piece, 'carriers', goods))
+      || (piece.state !== 'ready' && !arrives(squad, cellsAround(trial, piece, 'squad')))
+  }
+  return {
+    furniture: trial.furniture.filter(isCut),
+    entrance,
+    // in un retro si entra solo da una porta: basta guardare quelle
+    dock: !trial.doors.some(({ cells }) => cells.some((cell) => goods[cell] === 1 && roomUse(trial, cell) === 'back')),
+  }
+}
+
+/** Le righe 9 e 10 di CO-54: lo spazio davanti a un arredo, questo o un altro, e poi le vie. */
+export function closes(trial: Trial): Reason | null {
+  const lacking = withoutFront(trial)
+  if (lacking.length > 0) return { code: 'place.noFront', furniture: named(lacking[0]), others: lacking.length - 1 }
+  const { furniture, entrance, dock } = closedWays(trial)
+  if (furniture.length > 0) return { code: 'place.closesWay', to: named(furniture[0]), others: furniture.length - 1 }
+  return entrance ? { code: 'place.closesWay', to: 'entrance', others: 0 } : dock ? { code: 'place.closesWay', to: 'dock', others: 0 } : null
+}
+/** La riga 7: davanti e dietro ogni porta ci si deve poter stare (CO-48). */
+export const doorBlocked = (trial: Trial): Reason | null =>
+  (trial.doors.some(({ cells }) => cells.some((cell) => !canStand(trial, cell, 'squad'))) ? { code: 'place.doorBlocked' } : null)
+
+/** L'ultima riga dell'isolato, quella lungo la strada: a piedi si arriva da lì. */
+const LAST_ROW = Array.from({ length: COLUMNS }, (_, i) => cellNumber({ col: 1, row: BLOCK_ROWS, floor: 0 }) + i)
+
+/** Le caselle accanto al blocco dei colli, da cui si prende la merce arrivata (ME-104). */
+const besideCrates = (trial: Trial): readonly number[] => trial.structure.dockCells.flatMap((spot) => {
+  const crate = cellNumber(spot)
+  return FACINGS.filter((side) => noWall(trial, crate, side, 'carriers')).map((side) => cellBeside(crate, side))
+})
+
+/** Le caselle a cui si arriva da queste, in quattro direzioni (CO-52), restando fuori dalle stanze, dentro, o senza limiti. */
+function reach(trial: Trial, from: readonly number[], walkers: Walkers, where: 'outdoors' | 'indoors' | 'everywhere'): Uint8Array {
+  const reached = new Uint8Array(trial.rooms.length), road: number[] = []
+  const enter = (cell: number): void => {
+    if (cell === NOWHERE || reached[cell] === 1 || !canStand(trial, cell, walkers)) return
+    if (where !== 'everywhere' && (trial.rooms[cell] > 0) !== (where === 'indoors')) return
+    reached[cell] = 1
+    road.push(cell)
+  }
+  from.forEach(enter)
+  // l'elenco si allunga mentre lo si scorre
+  for (const cell of road) for (const side of FACINGS) if (noWall(trial, cell, side, walkers)) enter(cellBeside(cell, side))
+  return reached
+}

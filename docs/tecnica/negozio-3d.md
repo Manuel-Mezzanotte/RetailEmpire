@@ -473,11 +473,11 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 **Quanto dura lo decidono le regole, la vista si adatta.** Ogni movimento dichiara la sua durata naturale, quante volte si può fare e dove può fermarsi. La tabella con tutte le durate delle regole è in [modelli.md](modelli.md), 8.6.
 
-- **Quanti gesti.** La vista prova con uno, due, tre… e tiene il numero con cui la velocità resta più vicina a quella naturale. Per sistemare un ripiano in 5 secondi la persona fa quattro prese da 1,25. Si resta così fra 0,8 e 1,5 volte. ✅ calcolato
-- **Se il tempo è poco si taglia la coda.** Il cliente prende il suo pezzo in un secondo. Il gesto finisce a 0,80 e il resto si perde nel primo passo: così va a 1,1 volte la sua velocità, non a 1,4.
+- **Quanti gesti.** La vista prova con uno, due, tre… e tiene il numero con cui la velocità resta più vicina a quella naturale. Per sistemare un ripiano in 5,5 secondi la persona fa quattro prese da 1,4. **Mai sopra 1,15 volte** (AS-96): se il tempo non basta per un gesto in più ne fa uno in meno, e aspetta. 💡
+- **Se il tempo è poco si taglia la coda.** Capita solo ai dipendenti più svelti (SQ-24), che fanno in un secondo un gesto da 1,5. Finisce a 0,80 e il resto si perde nel primo passo: così va a 1,1 volte la sua velocità, non a 1,4.
 - **Pagare si fa una volta sola.** Se il cassiere è lento, il cliente aspetta fermo e paga alla fine, con un gesto solo.
 - **Dietro un'anta che gira, un lavoro lungo ripete solo la parte centrale**, fra 0,24 e 0,78 del gesto. L'anta si apre una volta, resta aperta e si chiude alla fine. ✅ Fra i due istanti la posa cambia di 3 cm, che spariscono nel passaggio di 0,16 secondi. Vale anche per più ripiani di fila dietro la stessa anta. 💡
-- **Dietro un'anta che gira un secondo è poco:** la mano arriverebbe a 9 metri al secondo e sembrerebbe uno scatto. ✅ Per questo le regole danno mezzo secondo in più, sia al cliente (CL-61) sia a chi rifornisce (ME-63).
+- **Dietro un'anta che gira servono tre secondi:** in uno e mezzo la mano arrivava a 7,7 metri al secondo, e sembrava uno scatto. ✅ Per questo le regole danno un minuto e mezzo in più, sia al cliente (CL-61) sia a chi rifornisce (ME-63).
 - **I movimenti che vanno di continuo** (alla cassa, spazzare, montare) seguono il loro passo per tutto il tempo. Quanti pezzi passano lo dicono le regole.
 
 **Quando il pezzo passa di mano:**
