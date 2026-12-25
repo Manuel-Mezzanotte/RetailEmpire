@@ -363,6 +363,8 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 **Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso», e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
 
+**La versione del gioco** si legge da `process.env.NEXT_PUBLIC_BUILD`: sono i primi sette caratteri del commit. La mette `next.config.ts` mentre si costruisce, e dice `dev` se git non c'è. Finisce in `build` di ogni partita salvata e nella risposta di `POST /api/play` ([salvataggi.md](tecnica/salvataggi.md), 2 e 6). Dentro Docker git non c'è: la passa chi costruisce l'immagine, con `--build-arg NEXT_PUBLIC_BUILD=…`, e senza la costruzione si ferma. *Perché:* se tutte le versioni si chiamassero `dev`, chi gioca non saprebbe mai che ne è uscita una nuova.
+
 **Che cosa non si scrive mai nei registri** è in [salvataggi.md](tecnica/salvataggi.md), 9.
 
 ---
@@ -468,7 +470,7 @@ Servono a lavorare senza aspettare gli altri. Le scrive chi fa le basi, in `src/
 
 **Le regole finte crescono con i giri.** L'apertura di ogni giro insegna loro le pagine e le azioni nuove di quel giro. *Perché:* altrimenti chi le usa aspetterebbe quelle vere fino all'unione.
 
-**Come si tolgono.** Si scelgono solo dalle pagine di sviluppo, con un'opzione. Il gioco vero non le conosce: il controllo dei confini lo vieta, e la costruzione per il sito si ferma se nei file finali trova la parola `STAND_IN`. Quella delle regole perde un pezzo a ogni unione, quando arriva quello vero. **Restano per sempre** i suoi esempi delle pagine, che servono all'apertura di ogni giro, anche nelle fasi dopo; e, per le prove, le scatole (solo in sviluppo), la mappa piatta, la riga di comando e il server finto.
+**Come si tolgono.** Si scelgono solo dalle pagine di sviluppo, con un'opzione. Il gioco vero non le conosce: il controllo dei confini lo vieta, e la costruzione per il sito si ferma se nei file finali trova la parola `STAND_IN`, che ogni controfigura porta in un suo testo, o il nome di un loro file fra quelli che Next.js scrive accanto al sito. *Perché due controlli:* ✅ la parola vede anche i processi separati, il nome vede anche un pezzo di controfigura che la parola non ce l'ha. Quella delle regole perde un pezzo a ogni unione, quando arriva quello vero. **Restano per sempre** i suoi esempi delle pagine, che servono all'apertura di ogni giro, anche nelle fasi dopo; e, per le prove, le scatole (solo in sviluppo), la mappa piatta, la riga di comando e il server finto.
 
 ---
 
@@ -614,12 +616,12 @@ basi ─┬─ sosta sullo stile (Modelli, Negozio 3D) ─ Manuel sceglie ─ gi
 *Perché insieme:* lo stile dei modelli non cambia né le regole né le schermate.
 
 **La sosta sullo stile** la fanno due sottoagenti, ognuno sul ramo della sua officina.
-- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo e un pezzo di muro in due stili, A e B, e una persona con cinque movimenti nello stile B, quello scelto (AS-12; [modelli.md](tecnica/modelli.md), 11).
+- **Modelli** fa scaffale, frigo, pasta, latte, yogurt, collo e un pezzo di muro e una persona con cinque movimenti, nello stile che Manuel ha scelto (AS-12; [modelli.md](tecnica/modelli.md), 11).
 - **Negozio 3D** fa la pagina `/dev/style` e, in `src/world/`, quanto basta a quella scena ([negozio-3d.md](tecnica/negozio-3d.md), 3). Comincia con le scatole. Quando un modello è pronto, chi unisce gli porta i programmi di `art/` («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)), e lui li esegue: i modelli di prova non vanno in git. Anche questo passa da `first-store-merge`: se lì si sta scrivendo l'apertura del giro 1, chi unisce aspetta che sia finita, o il contrario.
 - **Non è lavoro da buttare:** è l'inizio vero di `people.ts`, `goods.ts`, `labels.ts` e `building.ts`.
-- *Fatto quando:* le due scene di AS-11 girano affiancate a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha scelto arredi e colori.
+- *Fatto quando:* la scena di AS-11 gira a 60 fotogrammi al secondo, la telecamera si muove, e Manuel ha detto se il passo gli va bene.
 
-**L'apertura del giro 1** la fa un solo sottoagente, su `first-store-merge`. Scrive ciò che serve a due di quelli che poi lavorano insieme:
+**L'apertura del giro 1** la fanno in tre insieme, ognuno sul suo ramo: chi ha fatto il cuore scrive la posa, chi ha fatto il catalogo le pagine del tablet e le regole finte, chi ha fatto formati e testi ciò che serve alle schermate. *Perché in tre:* le parti non si toccano, e le officine partono prima. Scrivono ciò che serve a due di quelli che poi lavorano insieme:
 - `src/rules/placement/`, intero per la fase 1 ([regole.md](tecnica/regole.md), 7). Con quello le Regole decidono, e il Negozio 3D colora la sagoma.
 - I tipi delle pagine del tablet di questo giro ([formati.md](tecnica/formati.md), 6): `bar`, `build` e le schede di ciò che si posa. Le Regole le riempiono, Sito e tablet le mostra.
 - Nelle regole finte (sezione 11) quelle pagine, piene e vuote, e ciò che succede a un arredo comprato: prima la sagoma, poi il pacco.
@@ -823,11 +825,14 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `merge` | 3060 | 3061 | 55444 |
 | `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
 | `core`, solo nelle basi della fase 1 | 3080 | 3081 | 55446 |
+| `test-a`, per chi prova | 3090 | 3091 | 55447 |
+| `test-b`, per chi prova | 3100 | 3101 | 55448 |
 
-✅ Il 24 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
+✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
 
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
-- **Le copie nascono tutte prima delle basi**, tranne `account`, che nasce con il giro 1. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **Le copie nascono tutte prima delle basi**, tranne tre che nascono quando le basi finiscono: `account`, `test-a` e `test-b`. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **`test-a` e `test-b` sono di chi prova**, sui rami `first-store-test-a` e `first-store-test-b`. *Perché:* chi prova non è chi ha scritto, e rompe il codice apposta. Con una copia sua lo fa senza disturbare chi costruisce, e in due provano nello stesso momento.
 - **`account` vive un giro solo.** Quando il suo ramo è unito, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
 - **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅

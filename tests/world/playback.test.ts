@@ -116,6 +116,47 @@ test('negozio-3d, 4.5: il camion compare con il suo primo tratto e se ne va con 
   assert.equal(view.rows.has(TRUCK), false)
 })
 
+test('formati, 4: chi esce può avere ancora un tratto nello stesso messaggio, e se ne va al suo istante', () => {
+  const view = new Playback(snapshot({ people: [shown(1, 101), shown(2, 102)], ...blockOf([segment(1, { fromX: 60, fromZ: 80 }), segment(2)]) }))
+  const out = view.rows.get(1)
+  assert.ok(out !== undefined)
+  // arrivato alla casella d'uscita sta fermo, ed esce
+  play(view, 480_000, [[[segment(1, { fromX: 60, fromZ: 84, toX: 60, toZ: 85, end: 0.1 })], [{ at: 480_100, is: 'leave', who: 1 }]]])
+  assert.equal(view.broken, false)
+  assert.equal(view.rows.get(1), out, 'la vista è indietro: per ora lo si vede ancora')
+  play(view, 480_100, quiet(4))
+  assert.deepEqual([...view.rows.keys()], [2])
+  assert.deepEqual([...view.shop.people.keys()], [2])
+  assert.equal(view.motion.isUsed(out), false)
+})
+
+test('formati, 4: un posto liberato passa a un altro nel messaggio dopo, e i tratti sono i suoi', () => {
+  const view = new Playback(snapshot({ people: [shown(1, 101)], ...blockOf([segment(1, { fromX: 60, fromZ: 84 })]) }))
+  play(view, 480_000, [
+    [[segment(1, { fromX: 60, fromZ: 84, toX: 60, toZ: 85 })], [{ at: 480_100, is: 'leave', who: 1 }]],
+    [[segment(1, { action: ACTION.walk, fromX: 50, fromZ: 84, toX: 52, toZ: 84, start: 0.1, end: 1 })], [{ at: 480_200, is: 'enter', who: 1, person: person(102) }]],
+    ...quiet(4),
+  ])
+  const row = view.rows.get(1)
+  assert.ok(row !== undefined)
+  assert.equal(view.broken, false)
+  assert.equal(view.shop.people.get(1)?.person.id, 102)
+  assert.ok(view.motion.x[row] < 53, 'il nuovo cammina sulla sua strada')
+  assert.equal(Array.from({ length: view.motion.rows }, (_, i) => view.motion.isUsed(i)).filter(Boolean).length, 1)
+})
+
+test('negozio-3d, 4.5: il camion che parte ha ancora un tratto nel messaggio in cui esce, e non ricompare', () => {
+  const view = new Playback(snapshot())
+  play(view, 480_000, [[[segment(TRUCK, { action: ACTION.drive, fromX: 70, fromZ: 75, toX: 70, toZ: 90, end: 0.5 })], []], ...quiet(4)])
+  play(view, 480_500, [[[segment(TRUCK, { fromX: 70, fromZ: 90, toX: 70, toZ: 91 })], [{ at: 480_600, is: 'leave', who: TRUCK }]], ...quiet(5)])
+  assert.equal(view.broken, false)
+  assert.equal(view.rows.has(TRUCK), false)
+  assert.equal(Array.from({ length: view.motion.rows }, (_, i) => view.motion.isUsed(i)).some(Boolean), false)
+  // e il giorno dopo torna
+  play(view, 481_100, [[[segment(TRUCK, { action: ACTION.drive, fromX: 70, fromZ: 90, toX: 70, toZ: 75, end: 6 })], []], ...quiet(3)])
+  assert.equal(view.rows.has(TRUCK), true)
+})
+
 test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fare', () => {
   const owner = { ...shown(1, 101), person: person(101, 'owner') }, path = [lot(5, 5), lot(5, 6), lot(5, 7), lot(6, 7)]
   const at = ({ col, row }: { col: number; row: number }) => ({ x: col - 0.5, z: row - 0.5 })
@@ -139,8 +180,6 @@ test('AS-88: della strada del proprietario si vede solo ciò che gli resta da fa
 test('formati, 5: un tratto o una novità su chi non c’è vuol dire che un messaggio si è perso', () => {
   const cases: [Parameters<typeof frame>[2], readonly Change[]][] = [
     [[segment(77)], []],
-    // uno che è uscito non cammina più, finché il suo posto non passa a un altro
-    [[segment(1)], [{ at: 480_050, is: 'leave', who: 1 }]],
     [[], [{ at: 480_000, is: 'mood', who: 77, face: 'calm', hurry: false }]],
     [[], [{ at: 480_000, is: 'shelf', furniture: 77, shelf: 1, product: null, units: 0 }]],
     [[], [{ at: 480_000, is: 'icon', furniture: 77, icon: 'empty' }]],
@@ -155,6 +194,14 @@ test('formati, 5: un tratto o una novità su chi non c’è vuol dire che un mes
     view.open(snapshot())
     assert.equal(view.broken, false)
   }
+})
+
+test('formati, 5: uno che è uscito non cammina più: un suo tratto in un messaggio dopo vuol dire che ne manca uno', () => {
+  const view = new Playback(snapshot({ people: [shown(1, 101)], ...blockOf([segment(1)]) }))
+  assert.equal(view.receive(frame(2, 480_100, [segment(1)], [{ at: 480_050, is: 'leave', who: 1 }])), true)
+  assert.equal(view.broken, false)
+  view.receive(frame(3, 480_200, [segment(1)]))
+  assert.equal(view.broken, true)
 })
 
 test('formati, 5: riaprendo da uno stato completo non resta nessuno di prima', () => {

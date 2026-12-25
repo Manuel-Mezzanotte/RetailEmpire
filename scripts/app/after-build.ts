@@ -2,11 +2,11 @@
 // 1. prepara la versione brotli di ogni modello, che il sito manda al posto dell'originale (docs/TECNICA.md, 14);
 // 2. controlla che nel gioco per il sito non sia finita nessuna controfigura (docs/TECNICA.md, 11).
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 import { brotliCompress, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
+import { findStandIns } from './stand-ins'
 
 const compress = promisify(brotliCompress)
 const MODELS = 'public/models'
@@ -35,19 +35,11 @@ async function compressModels(): Promise<void> {
   console.log(`Modelli: ${weights.length}, da ${total(0)} a ${total(1)} kB con brotli.`)
 }
 
-/** Ogni file che il sito manda, o che esegue. */
-function built(folder: string): string[] {
-  if (!existsSync(folder)) return []
-  return readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(js|css|html|json|rsc)$/.test(entry.name))
-    .map((entry) => path.join(entry.parentPath, entry.name))
-}
-
 function refuseStandIns(): void {
   if (process.env.DEV_PAGES === '1') return
-  const guilty = [...built('.next/static'), ...built('.next/server')].filter((file) => readFileSync(file, 'utf8').includes('STAND_IN'))
-  if (guilty.length === 0) return
-  console.error(`Nel gioco per il sito c'è una controfigura (docs/TECNICA.md, 11):\n${guilty.join('\n')}`)
+  const { words, sources } = findStandIns('.next')
+  if (words.length + sources.length === 0) return
+  console.error(`Nel gioco per il sito c'è una controfigura o una pagina di sviluppo (docs/TECNICA.md, 11):\n${[...sources, ...words].join('\n')}`)
   process.exit(1)
 }
 

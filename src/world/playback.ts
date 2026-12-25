@@ -62,10 +62,13 @@ export class Playback {
     if (frame.step !== this.step + 1) { this.broken = true; return false }
     this.step = frame.step
     this.clock.message(frame.now, frame.pace, frame.paused)
-    // prima chi esce e chi entra: i tratti di questo messaggio parlano già dei nuovi
-    for (const change of frame.changes) this.waiting.push({ change, row: this.rowOf(change) })
+    // prima chi entra: i tratti di questo messaggio parlano già dei nuovi
+    const arrived = frame.changes.map((change): Waiting => ({ change, row: this.rowOf(change) }))
+    this.waiting.push(...arrived)
     this.waiting.sort((a, b) => a.change.at - b.change.at)   // a pari istante resta l'ordine di arrivo
     this.readSegments(frame.segments, frame.count)
+    // per ultimo chi esce: nello stesso messaggio può avere ancora un tratto, quindi il posto è suo fino in fondo
+    for (const { change, row } of arrived) if (change.is === 'leave' && this.owners.get(change.who) === row) this.owners.delete(change.who)
     return true
   }
 
@@ -109,9 +112,7 @@ export class Playback {
       return row
     }
     if (change.is !== 'leave' && change.is !== 'hands' && change.is !== 'mood') return -1
-    const row = this.owners.get(change.who) ?? -1
-    if (change.is === 'leave') this.owners.delete(change.who)
-    return row
+    return this.owners.get(change.who) ?? -1
   }
 
   /** Valgono i primi `count` tratti: il resto del blocco è avanzo di un messaggio vecchio. */
