@@ -3,8 +3,7 @@ from kit import board_levels, shelf_cell, split_shelves
 from style import fixtures as S
 
 READY = ['001']                                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
-DEEP = {'003', '008', '009', '010', '014'}      # assi da 80 cm: cose grandi (modelli.md, 7)
-BACK = 0.09                                     # quanto è spesso il dietro: montanti e fondo
+BACK = 0.26                                     # quanto è spesso il dietro, montanti e fondo: riempie lo spazio fra le assi e il muro
 
 
 def shelf(m, item):
@@ -27,10 +26,10 @@ def shelf(m, item):
 
     # Montanti e fondo. Il fondo ha un taglio appena sopra e appena sotto ogni asse: l'ombra resta nell'angolo.
     for s in (-1, 1):
-        m.box((s * (posts - S.post) / 2, rear + BACK / 2, h / 2 - 0.001), (S.post, BACK, h - 0.002), 'structure', skip=('-z',), cuts=((), (), levels))
+        m.box((s * (posts - S.post) / 2, rear + BACK / 2 - 0.0015, (h - crown + 0.02) / 2), (S.post, BACK - 0.003, h - crown + 0.02), 'structure', skip=('-z', '+z'), cuts=((), (), levels))
     z0, z1 = S.plinth * 0.5, h - crown + 0.03
     near = [z for q in levels for z in (q - S.board - 0.03, q + 0.012, q + step * 0.5)]
-    m.box((0, rear + 0.035, (z0 + z1) / 2), (w - 2 * S.post + 0.01, 0.05, z1 - z0), 'back', ch=0,
+    m.box((0, rear + BACK / 2, (z0 + z1) / 2), (w - 2 * S.post + 0.01, BACK - 0.02, z1 - z0), 'back', ch=0,
           cuts=((-w / 2 + S.post + 0.09, w / 2 - S.post - 0.09), (), near), skip=('-x', '+x', '-z', '+z'))
 
     # Lo zoccolo sta un po' indietro: si vede che lo scaffale appoggia.
@@ -47,7 +46,7 @@ def shelf(m, item):
                 m.prism([(front + 0.10, lo + 0.005), (front + 0.10, lo - 0.018), (rear + 0.01, lo - 0.075), (rear + 0.01, lo + 0.005)],
                         'x', x - 0.0125, x + 0.0125, 'structure', ch=0.003, detail=True)
 
-    m.box((0, rear - 0.02, h - crown / 2), (w, 0.13, crown), 'edges')
+    m.box((0, rear + BACK / 2 - 0.0425, h - crown / 2), (w, BACK + 0.085, crown), 'edges')      # chiude il dietro anche da sopra
 
     # Ripiani, cartellini e posti delle persone.
     columns, shelves = split_shelves(item.shelves, item.width, len(levels))
