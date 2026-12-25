@@ -81,8 +81,9 @@ test('detto due volte non cambia niente', withTimers(() => {
 // con l'orologio vero: quello finto di Node non sa fermare un segnale mentre lo sta dando
 test('ci si può fermare durante un passo, come quando le regole si rompono', async () => {
   let now = 0, steps = 0
-  const loop: Loop = new Loop((more) => { steps += more; if (steps === 2) loop.run(false) }, () => (now += 100))
+  const loop: Loop = new Loop((more) => { steps += more; if (steps >= 2) loop.run(false) }, () => (now += 100))
   loop.run(true)
   await setTimeout(450)
+  loop.run(false)
   assert.equal(steps, 2)
 })
