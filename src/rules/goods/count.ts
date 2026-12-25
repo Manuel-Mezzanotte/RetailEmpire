@@ -2,7 +2,7 @@
 import { getFurniture } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Stack, State } from '../state'
-import { isStorage } from './move'
+import { isStorage } from './storage'
 import type { PlaceKind } from './passages'
 
 /** I posti in cui un pezzo può stare: tutti, meno i due capi. */

@@ -3,8 +3,9 @@
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
 import { PRODUCTS, TREE_NODES, getFurniture, getProduct } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
-import { holds, isStorage, moveUnits, type Where } from '../../src/rules/goods/move'
+import { holds, moveUnits, type Where } from '../../src/rules/goods/move'
 import { allowed } from '../../src/rules/goods/passages'
+import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
