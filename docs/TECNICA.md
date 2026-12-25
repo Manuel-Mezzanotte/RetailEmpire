@@ -209,7 +209,8 @@ Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il b
 // src/catalog/numbers/goods.ts
 export const TAKE_CRATE = minutes(1)        // ME-63
 export const PLACE_EVERY = 5                // ME-63: un minuto ogni 5 di ingombro
-export const SWING_DOOR = minutes(0.5)      // ME-63: mezzo minuto in più dietro un'anta che gira
+export const PLACE_SHELF = minutes(0.5)     // ME-63: mezzo minuto in più a ripiano
+export const SWING_DOOR = minutes(1.5)      // ME-63: un altro minuto e mezzo dietro un'anta che gira
 ```
 
 La prova di una regola **riscrive a mano il numero del capitolo**, senza prenderlo da qui. *Perché:* se lo prendesse da qui, una cifra sbagliata passerebbe la prova.
