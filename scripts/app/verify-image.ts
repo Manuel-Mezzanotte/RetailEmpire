@@ -8,7 +8,8 @@ import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { ROOT, quietly, until } from './commands'
+import { setTimeout as wait } from 'node:timers/promises'
+import { interrupted, main, quietly, ROOT, until } from './commands'
 import { copyName, copySettings } from './copies'
 import { refuseBusyPort } from './site'
 
@@ -23,19 +24,27 @@ const [database, migrations, site] = ['database', 'migrations', 'site'].map((par
 const IMAGES = { maintenance: `${NAME}:maintenance`, runtime: `${NAME}:runtime` }
 
 /** Toglie i contenitori, la rete e le immagini di questo comando: solo per nome, e solo i suoi. */
-function clean(): void {
+function remove(): void {
   spawnSync('docker', ['rm', '--force', '--volumes', database, migrations, site])
   spawnSync('docker', ['network', 'rm', NAME])
   spawnSync('docker', ['image', 'rm', '--force', ...Object.values(IMAGES)])
 }
 
-function refuseLeftovers(): void {
+function leftovers(): string[] {
   const list = (...args: string[]) => spawnSync('docker', args, { encoding: 'utf8' }).stdout.trim()
-  const left = [
+  return [
     list('ps', '--all', '--filter', `name=^/${NAME}`, '--format', '{{.Names}}'),
     list('network', 'ls', '--filter', `name=^${NAME}$`, '--format', '{{.Name}}'),
     list('image', 'ls', '--filter', `reference=${NAME}`, '--format', '{{.Repository}}:{{.Tag}}'),
   ].filter(Boolean)
+}
+
+/** Toglie tutto, e si ferma se è rimasto qualcosa. */
+async function clean(): Promise<void> {
+  remove()
+  // fermato a metà, Docker finisce lo stesso ciò che gli si era chiesto, e un contenitore può nascere dopo la pulizia: per tre secondi si riguarda
+  for (const start = Date.now(); interrupted() && Date.now() - start < 3_000; await wait(250)) if (leftovers().length) remove()
+  const left = leftovers()
   if (left.length) throw new Error(`È rimasto qualcosa: ${left.join(', ')}`)
 }
 
@@ -100,22 +109,23 @@ const STEPS: Array<[what: string, run: () => Promise<unknown>]> = [
   ['Le prove del sito passano nel browser', () => quietly('Le prove nel browser', process.execPath, ['--import', 'tsx', '--test', 'tests/server/**/*.game.ts'], { ...process.env, GAME_URL: address })],
 ]
 
-if (options.length) for (const name of ['models:check', 'rules:missing']) await quietly(`npm run ${name}`, 'npm', ['run', name, '--', ...options])
-await quietly('Docker', 'docker', ['version'])
-clean()
-await refuseBusyPort(port)
-try {
-  for (const [what, run] of STEPS) {
-    const start = Date.now()
-    await run()
-    console.log(`✔ ${what} · ${((Date.now() - start) / 1000).toFixed(1).replace('.', ',')} s`)
+await main(async () => {
+  if (options.length) for (const name of ['models:check', 'rules:missing']) await quietly(`npm run ${name}`, 'npm', ['run', name, '--', ...options])
+  await quietly('Docker', 'docker', ['version'])
+  remove()
+  await refuseBusyPort(port)
+  try {
+    for (const [what, run] of STEPS) {
+      const start = Date.now()
+      await run()
+      console.log(`✔ ${what} · ${((Date.now() - start) / 1000).toFixed(1).replace('.', ',')} s`)
+    }
+  } catch (error) {
+    const log = spawnSync('docker', ['logs', '--tail', '50', site], { encoding: 'utf8' })
+    if (log.status === 0 && !interrupted()) console.error(`Ultime righe del sito:\n${log.stdout}${log.stderr}`)
+    throw error
+  } finally {
+    await clean()
   }
-} catch (error) {
-  const log = spawnSync('docker', ['logs', '--tail', '50', site], { encoding: 'utf8' })
-  if (log.status === 0) console.error(`Ultime righe del sito:\n${log.stdout}${log.stderr}`)
-  throw error
-} finally {
-  clean()
-}
-refuseLeftovers()
-console.log('\nL’immagine è a posto, e non è rimasto acceso niente.')
+  console.log('\nL’immagine è a posto, e non è rimasto acceso niente.')
+})
