@@ -3,6 +3,7 @@
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
 import { PRODUCTS, TREE_NODES, getFurniture, getProduct } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
+import { resaleOf } from '../../src/rules/commands/furniture-sell'
 import { holds, moveUnits, type Where } from '../../src/rules/goods/move'
 import { allowed } from '../../src/rules/goods/passages'
 import { isStorage } from '../../src/rules/goods/storage'
@@ -47,6 +48,7 @@ export class BusyShop {
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
     if (upTo(30) === 0 && state.furniture.length < 80) this.build()
+    if (upTo(40) === 0) this.rearrange()
     if (upTo(3) === 0) this.carry()
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
@@ -99,6 +101,13 @@ export class BusyShop {
       addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
       return
     }
+  }
+  /** Un arredo qualsiasi si sposta o si vende, con quello che ha dentro: spesso non si può, e allora non succede niente. */
+  private rearrange(): void {
+    const { state, upTo } = this, furniture = this.one(state.furniture)
+    if (upTo(3) === 0) return void apply(state, { do: 'furniture.sell', furniture: furniture.id, value: resaleOf(furniture) })
+    const place = { ...cellFrom(upTo(2) === 0 ? this.one(state.people).cell : this.free('squad')), facing: upTo(4) as Facing }
+    apply(state, { do: 'furniture.move', furniture: furniture.id, place })
   }
   private money(): void {
     const amount = 1 + this.upTo(20_000)
