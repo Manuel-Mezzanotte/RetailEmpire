@@ -38,4 +38,9 @@ export const entry = {
       tooManyAttempts: ({ minutes }: { minutes: number }) => `Troppi tentativi. Riprova tra ${minutes} ${plural(minutes, 'minuto', 'minuti')}.`,
     },
   },
+  /** Un indirizzo che non esiste. */
+  notFound: {
+    words: { nothingHere: 'Questa pagina non c’è.' },
+    buttons: { toGame: 'Vai al gioco' },
+  },
 } satisfies Topic

@@ -393,3 +393,15 @@ test('prima di entrare: in una finestra troppo piccola c’è l’avviso, e alla
     assert.ok(await holds(page, 'Email', marta.email) && await holds(page, 'Password', marta.password))
   })
 })
+
+test('un indirizzo che non esiste lo dice, nella lingua di chi gioca, e porta al gioco', async () => {
+  await withPage('/una-pagina-che-non-c-e', async (page) => {
+    await page.getByText('Questa pagina non c’è.').waitFor()
+    await page.evaluate(() => localStorage.setItem('language', 'en'))
+    await page.reload()
+    await page.getByText('This page doesn’t exist.').waitFor()
+    await button(page, 'Go to the game').click()
+    await button(page, 'Sign up').waitFor()
+    assert.equal(new URL(page.url()).pathname, '/')
+  }, /404/)
+})
