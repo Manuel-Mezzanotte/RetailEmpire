@@ -22,6 +22,3 @@ export { shapeOf } from './shaper'
 export type { Painter, Scene } from './stage'
 export { MARK, createStage } from './stage'
 export { UNPAINTED, pieceAt } from './things'
-// la sosta sullo stile: si toglie dopo la scelta
-export type { StyleColors, StyleSide, StyleStop } from './style-stop'
-export { createStyleStop, styleSide } from './style-stop'

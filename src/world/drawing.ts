@@ -1,104 +1,199 @@
 // Il negozio in 3D: mette insieme i pezzi e segue la copia del negozio (docs/tecnica/negozio-3d.md, 3). Il resto della porta — mouse,
 // mano, avvisi — è di `stage.ts`, uguale per la mappa piatta.
+import { getFurniture } from '../catalog'
 import type { Change } from '../shared/frame'
-import type { Edge } from '../shared/basics'
+import type { CatalogId, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
+import { BUILDING_COLORS, Building } from './building'
 import { Camera } from './camera'
+import { Cast } from './cast'
 import { Furniture, companyOf } from './furniture'
+import type { Loose } from './goods'
+import { Goods } from './goods'
 import { cellAt, edgeNear, fromGround, landOf, onGrid } from './grid'
 import { Ground } from './ground'
+import { loadFonts } from './labels'
 import { Light } from './light'
+import { Marks, dashes } from './marks'
 import { Wardrobe } from './materials'
 import type { ModelSource } from './model'
 import { Library } from './models'
 import { Palette } from './palette'
+import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
 import type { Painter, Scene, Settings } from './stage'
+import { MARK } from './stage'
+import { Stock } from './stock'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
-interface Things { readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette; readonly light: Light; readonly ground: Ground; readonly furniture: Furniture }
+interface Things {
+  readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
+  readonly light: Light; readonly ground: Ground; readonly building: Building; readonly furniture: Furniture
+  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly marks: Marks
+  /** `null` finché il file delle persone non c'è. */
+  readonly cast: Cast | null
+}
+
+/** La strada del proprietario: trattini lunghi e distanti così, in metri; e l'anello ai suoi piedi. */
+const DASH = 0.28, GAP = 0.2, DASH_WIDE = 0.13, RING = 0.92
+/** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. */
+const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }
 
 export class Drawing implements Painter {
   readonly camera = new Camera()
   private readonly renderer: Renderer
   private readonly library: Library
-  private quality: Settings['quality'] = 'medium'
+  private now: Settings = { quality: 'medium', language: 'it', calm: false }
   private scene: Scene | null = null
   private things: Things | null = null
   private near = true
+  /** I colli dello scarico, uno per posto. */
+  private readonly dock: Loose[] = []
 
-  constructor(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, models: ModelSource) {
-    this.renderer = new Renderer(canvas, this.camera, LEVELS[this.quality], tell)
+  constructor(canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, models: ModelSource) {
+    this.renderer = new Renderer(canvas, this.camera, LEVELS[this.now.quality], (event) => {
+      // la scheda è ripartita: etichette, visi, ombre e materiali li rifacciamo noi
+      if (event.is === 'back' && this.scene) this.build(this.scene)
+      tell(event)
+    })
     this.library = new Library(models, (model) => tell({ is: 'missing', model }))
   }
 
   async open(scene: Scene, progress: (doing: 'download' | 'prepare', done: number) => void): Promise<void> {
     this.scene = scene
-    this.quality = scene.settings.quality
+    this.now = scene.settings
     progress('download', 0)
-    await this.library.want([...scene.play.shop.furniture.values()].map(({ now }) => now.model), [], (count, of) => progress('download', Math.round((count / of) * 1000)))
+    const models = [...scene.play.shop.furniture.values()].map(({ now }) => now.model)
+    await Promise.all([loadFonts(), this.library.want(models, SHAPES_SOLD, (count, of) => progress('download', Math.round((count / of) * 1000)))])
     progress('prepare', 0)
     this.build(scene)
     // il primo fotogramma prepara gli shader e manda tutto alla scheda: chi gioca non deve vederlo a scatti
-    this.draw()
+    this.draw(0)
     progress('prepare', 1000)
   }
 
   private build(scene: Scene): void {
     this.dispose()
-    const level = LEVELS[this.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { shop } = scene.play
-    this.renderer.setLevel(level)
+    const level = LEVELS[this.now.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { library, renderer } = this, { shop } = scene.play
+    renderer.setLevel(level)
+    const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
+    const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf)
+    const goods = new Goods(shapeOf, palette, wardrobe, prints, prints.look, level.always)
+    const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
+      const kept = furniture.get(slot)
+      if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model).space)
+    })
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), ground: new Ground(level),
-      furniture: new Furniture(this.library, palette, wardrobe, () => companyOf(shop)),
+      level, palette, wardrobe, light: new Light(level), ground: new Ground(level), furniture, prints, goods, stock, marks: new Marks(),
+      building: new Building(library.building, palette, wardrobe, () => { const { main, second } = company(); return { ...BUILDING_COLORS, band: main, trim: second } }),
+      cast: library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock),
     }
     this.things = things
-    this.renderer.scene.add(things.light.group, things.ground.mesh, things.furniture.group)
+    for (const part of partsOf(things)) renderer.scene.add(part)
+    prints.draw(this.now.language)
     things.light.cover(landOf(shop.structure.lots))
-    things.ground.show(shop.structure, this.camera.view.floor)
-    for (const { slot, now } of shop.furniture.values()) things.furniture.put(slot, now)
+    this.showFloor(scene, things)
+    for (const slot of shop.furniture.keys()) this.put(scene, things, slot)
+    this.fillDock(scene, things)
+  }
+  private showFloor({ play }: Scene, { ground, building, light }: Things): void {
+    ground.show(play.shop.structure, this.camera.view.floor)
+    building.show(play.shop.structure, this.camera.view.floor)
+    this.floor = this.camera.view.floor
+    light.stale = true
+  }
+  private floor = 0
+  /** Un arredo com'è adesso, con la merce che ha sopra. */
+  private put({ play }: Scene, { furniture, goods, stock }: Things, slot: Slot): void {
+    const now = play.shop.furniture.get(slot)?.now ?? null, before = furniture.get(slot)
+    furniture.put(slot, now)
+    if (before && furniture.get(slot)?.at !== before.at) goods.remove(slot)
+    now?.shelves.forEach((_, i) => stock.refresh(slot, i + 1))
+  }
+  private fillDock({ play }: Scene, { goods, light }: Things): void {
+    for (const crate of this.dock.splice(0)) goods.drop(crate)
+    const { dock, structure } = play.shop
+    dock.forEach((crate, i) => {
+      const cell = structure.dockCells[i] as (typeof structure.dockCells)[number] | undefined
+      if (crate && cell) this.dock.push(goods.carry({ product: crate.product, crate: true, x: cell.col - 0.5, y: 0, z: cell.row - 0.5, turn: 0, scale: 1 }))
+    })
+    light.stale = true
   }
 
   changed(change: Change): void {
     const { scene, things } = this
     if (!scene || !things) return
-    const { shop } = scene.play
     if (change.is === 'furniture') {
       if (change.now && !this.library.furniture(change.now.model)) this.fetch(change.now.model)
-      things.furniture.put(change.slot, change.now)
-    } else if (change.is === 'shelf') things.furniture.put(change.furniture, shop.furniture.get(change.furniture)?.now ?? null)
-    else if (change.is === 'colors') things.furniture.repaint()
-    else if (change.is === 'structure') {
+      this.put(scene, things, change.slot)
+    } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf)
+    else if (change.is === 'dock') this.fillDock(scene, things)
+    else if (change.is === 'colors') {
+      things.furniture.repaint()
+      this.showFloor(scene, things)
+    } else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
-      things.ground.show(change.structure, this.camera.view.floor)
+      this.showFloor(scene, things)
+      this.fillDock(scene, things)
     }
+    things.cast?.changed(change)
   }
   /** Un modello mai visto: quando arriva si mettono al loro posto gli arredi che lo aspettano. */
-  private fetch(id: string): void {
+  private fetch(id: CatalogId): void {
     this.library.want([id]).then(() => {
       const { scene, things } = this
-      if (scene && things) for (const { slot, now } of scene.play.shop.furniture.values()) if (now.model === id) things.furniture.put(slot, now)
-    }, (error: unknown) => { throw error })
+      if (scene && things) for (const { slot, now } of scene.play.shop.furniture.values()) if (now.model === id) this.put(scene, things, slot)
+    }).catch((error: unknown) => this.tell({ is: 'broken', message: String(error) }))
   }
 
   resize(width: number, height: number): void { this.renderer.resize(width, height) }
   settings(now: Settings): void {
-    if (now.quality === this.quality) return
-    this.quality = now.quality
-    if (this.scene) this.build(this.scene)
+    const before = this.now
+    this.now = now
+    if (!this.scene || !this.things) return
+    if (now.quality !== before.quality) this.build(this.scene)
+    else if (now.language !== before.language) this.things.prints.draw(now.language)
   }
 
-  draw(): void {
+  draw(seconds: number): boolean {
     const { scene, things } = this
-    if (!scene || !things) return
-    const { level, light, ground, furniture } = things
-    this.near = seesNear(level, this.camera.view.distance, this.near)
-    if (furniture.update(this.near, this.camera.view.floor)) light.stale = true
+    if (!scene || !things) return false
+    const { level, light, ground, furniture, building, goods, cast } = things, { view } = this.camera
+    this.near = seesNear(level, view.distance, this.near)
+    if (view.floor !== this.floor) this.showFloor(scene, things)
+    cast?.update(seconds, this.near)
+    if (furniture.update(this.near, view.floor)) light.stale = true
+    if (goods.update(this.near)) light.stale = true
+    const moving = building.update(view.turn, scene.wallsUp, seconds)
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
+    this.mark(scene, things)
     this.renderer.draw(light.wantsShadow())
+    return moving
   }
+
+  /** I segni per terra: macchie, anello e strada del proprietario, il punto in cui lo si è mandato. */
+  private mark({ play, mark }: Scene, { marks, cast, level }: Things): void {
+    const { motion, shop } = play
+    marks.clear()
+    for (const { row, size } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
+    const owner = play.rows.get(shop.owner()?.who ?? -1)
+    if (owner !== undefined) {
+      const x = motion.x[owner], z = motion.z[owner]
+      if (play.ahead.length) {
+        const road = [{ x, z }, { x: motion.restX(owner), z: motion.restZ(owner) }, ...play.ahead.map(({ col, row }) => ({ x: col - 0.5, z: row - 0.5 }))]
+        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', width: DASH_WIDE, alpha: 1 })
+      }
+      marks.add({ shape: 'ring', x, z, width: RING, length: RING, alpha: 1 })
+    }
+    if (mark) {
+      const part = 1 - mark.left / MARK, size = 0.5 + part * 0.6
+      marks.add({ shape: 'circle', x: mark.cell.col - 0.5, z: mark.cell.row - 0.5, width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
+    }
+    marks.done()
+  }
+
   /** Quanto è costato l'ultimo fotogramma, per le prove di carico. */
   get cost(): { calls: number; triangles: number } { return { calls: this.renderer.gl.info.render.calls, triangles: this.renderer.gl.info.render.triangles } }
 
@@ -118,16 +213,18 @@ export class Drawing implements Painter {
   }
 
   async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
-    this.draw()
+    this.draw(0)
     const picture = await new Promise<Blob | null>((done) => this.renderer.picture.toBlob(done, 'image/webp', 0.6))
     return picture && new Uint8Array(await picture.arrayBuffer())
   }
 
   private dispose(): void {
-    if (!this.things) return
-    const { light, ground, furniture, wardrobe, palette } = this.things
-    this.renderer.scene.remove(light.group, ground.mesh, furniture.group)
-    for (const thing of [light, ground, furniture, wardrobe, palette]) thing.dispose()
+    const { things } = this
+    if (!things) return
+    for (const part of partsOf(things)) this.renderer.scene.remove(part)
+    const { cast, light, ground, building, furniture, goods, prints, marks, wardrobe, palette } = things
+    for (const thing of [cast, light, ground, building, furniture, goods, prints, marks, wardrobe, palette]) thing?.dispose()
+    this.dock.length = 0
     this.things = null
   }
   close(): void {
@@ -136,3 +233,5 @@ export class Drawing implements Painter {
     this.renderer.dispose()
   }
 }
+
+const partsOf = ({ light, ground, building, furniture, goods, marks, cast }: Things) => [light.group, ground.mesh, building.group, furniture.group, goods.group, marks.mesh, ...(cast ? [cast.group] : [])]

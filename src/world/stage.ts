@@ -55,7 +55,8 @@ export interface Painter {
   thingAt(x: number, y: number): Thing | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
   edgeAt(x: number, y: number): { readonly edge: Edge; readonly side: 0 | 1 } | null
-  draw(seconds: number): void
+  /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
+  draw(seconds: number): boolean
   picture(): Promise<Uint8Array<ArrayBuffer> | null>
   close(): void
 }
@@ -231,8 +232,7 @@ class Stage implements World, Gestures {
     // con la vista che si muove o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
     if (this.pointerMoved || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
-    this.dirty = false
-    this.painter.draw(seconds)
+    this.dirty = this.painter.draw(seconds)
   }
 
   /** Che cosa c'è sotto il puntatore: al massimo una volta per fotogramma. */

@@ -32,8 +32,9 @@ const FACING = 0.12
 export interface BuildingColors {
   readonly wall: string; readonly outside: string; readonly back: string; readonly band: string; readonly trim: string; readonly frame: string
 }
-/** AS-16, AS-17. */
-export const BUILDING_COLORS = { wall: '#fff5e0', outside: '#f4f5f2', back: '#f4f5f2', frame: '#fbfaf6' }
+/** Le tinte di partenza (AS-16, AS-17): il bianco e il crema di AS-20. */
+const WHITE = TINTS[0].color, CREAM = TINTS[1].color
+export const BUILDING_COLORS = { wall: CREAM, outside: WHITE, back: WHITE, frame: '#fbfaf6' }
 /** Il bordo del taglio: scuro sopra un muro, azzurro dove sopra c'è un vetro. */
 const CUT = { wall: 'vec3(0.045, 0.075, 0.08)', glass: 'vec3(0.38, 0.66, 0.78)' }
 

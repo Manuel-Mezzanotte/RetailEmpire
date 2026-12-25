@@ -32,15 +32,14 @@ type Detail = 'near' | 'far'
 const DETAILS: readonly Detail[] = ['near', 'far']
 interface Tile { readonly opaque: Mesh | null; readonly glass: Mesh | null }
 
-/** I due colori del negozio. `zones`: solo per la sosta sullo stile, dove i colori si scambiano fra due versioni dello stesso arredo. */
-export interface Company { readonly main: string; readonly second: string; readonly zones?: (model: string, zone: string) => string | undefined }
+/** I due colori del negozio. */
+export interface Company { readonly main: string; readonly second: string }
 export const companyOf = ({ main, second }: { readonly main: Tint; readonly second: Tint }): Company => ({ main: TINTS[main].color, second: TINTS[second].color })
 
 /** Il colore vero di una zona: quello dipinto a mano, quello del negozio, oppure quello con cui il modello è nato. */
-export function colorOf(zone: Zone, company: Company, look?: Pick<FurnitureLook, 'model' | 'paint'>): string {
-  const painted = look?.paint?.[zone.name]
+export function colorOf({ name, start }: Zone, company: Company, look?: Pick<FurnitureLook, 'paint'>): string {
+  const painted = look?.paint?.[name]
   if (painted) return TINTS[painted.color].color
-  const start = (look && company.zones?.(look.model, zone.name)) ?? zone.start
   return start === 'main' ? company.main : start === 'second' ? company.second : start
 }
 

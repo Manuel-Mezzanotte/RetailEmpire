@@ -26,6 +26,7 @@ export interface Outfit {
   readonly wears: readonly { readonly part: Part; readonly shape: string; readonly colors: readonly string[] }[]
   readonly skin: string
 }
+/** Chi la veste può cambiarla quando vuole: si rilegge a ogni fotogramma. */
 export interface Look { height: number; stout: number; face: number }
 
 const POSE = /* glsl */ `
@@ -87,7 +88,8 @@ export class People {
   private readonly shadow: Material
   private stale = false
 
-  constructor(private readonly model: PeopleModel, wardrobe: Wardrobe, private readonly palette: Palette, faces: Layers) {
+  /** `casts`: fanno ombra vera. Senza, hanno solo la macchia sotto i piedi. */
+  constructor(private readonly model: PeopleModel, wardrobe: Wardrobe, private readonly palette: Palette, faces: Layers, private readonly casts: boolean) {
     const lines = model.poses.length / (model.bones.length * 12)
     this.poses = numbers(model.poses, model.bones.length * 3, lines)
     this.who = numbers(this.table, COLUMNS, MOST)
@@ -163,7 +165,7 @@ export class People {
       made.matrixAutoUpdate = false
       // le persone sono sparse per il negozio: il centro della forma non dice dove sono
       made.frustumCulled = false
-      made.castShadow = true
+      made.castShadow = this.casts
       made.receiveShadow = true
       made.customDepthMaterial = this.shadow
       this.group.add(made)
