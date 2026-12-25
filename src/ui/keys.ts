@@ -16,14 +16,15 @@ function hear(event: KeyboardEvent): void {
   // le combinazioni restano al browser (SC-166); un tasto già usato da un pezzo, come Esc in un elenco aperto, non torna a nessuno
   if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return
   for (const level of LEVELS) {
-    const here = answers.get(level) ?? []
-    if (here.toReversed().some((answer) => answer(event))) {
+    const here = (answers.get(level) ?? []).toReversed(), notice = level === 'screen' && here.length > 0
+    // di più avvisi a tutto schermo se ne vede uno, l'ultimo: risponde solo lui
+    if ((notice ? here.slice(0, 1) : here).some((answer) => answer(event))) {
       // un pulsante scelto con Tab non si preme anche lui
       event.preventDefault()
       return
     }
-    // sotto un avviso a tutto schermo la partita è ferma: non le arriva niente
-    if (level === 'screen' && here.length) return
+    // e sotto la partita è ferma: non le arriva niente
+    if (notice) return
   }
 }
 

@@ -24,11 +24,24 @@ function Section({ title, children }: { readonly title: ReactNode; readonly chil
 
 export function PartsPage() {
   const language = useLanguage(), { width, height } = useWindowSize()
-  const [notice, setNotice] = useState(false), [signing, setSigning] = useState(false)
+  const [notice, setNotice] = useState(false), [answered, setAnswered] = useState<string | null>(null), [signing, setSigning] = useState(false)
   const [email, setEmail] = useState('marta@esempio'), [password, setPassword] = useState('una password lunga')
   const [reads, setReads] = useState(0), [presses, setPresses] = useState(0)
 
   const press = () => setPresses((before) => before + 1)
+  /** Una risposta all'avviso: per un secondo si aspetta il sito, poi l'avviso se ne va. */
+  const answer = (text: string, doing: string) => ({
+    text,
+    doing: answered === text ? doing : null,
+    onClick: () => {
+      press()
+      setAnswered(text)
+      setTimeout(() => {
+        setAnswered(null)
+        setNotice(false)
+      }, 1_000)
+    },
+  })
 
   return (
     <main className="h-full overflow-y-auto">
@@ -85,8 +98,8 @@ export function PartsPage() {
       {notice && (
         <FullScreenNotice
           title="La partita è aperta in un’altra finestra."
-          main={{ text: 'Continua qui', onClick: () => setNotice(false) }}
-          other={{ text: 'Annulla', onClick: () => setNotice(false) }}
+          main={answer('Continua qui', 'Riprendo la partita…')}
+          other={answer('Annulla', 'Torno al menu…')}
         >
           Ultimo salvataggio alle 11:22.
         </FullScreenNotice>

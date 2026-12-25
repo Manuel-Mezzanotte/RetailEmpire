@@ -16,6 +16,12 @@ const chosen = (page: Page): Promise<string> => page.evaluate(() => {
   if (!now || now === document.body) return 'niente'
   return now.getAttribute('aria-label') ?? (now instanceof HTMLInputElement ? now.labels?.[0]?.textContent : now.textContent) ?? now.tagName
 })
+/** Mette il cursore in mezzo a ciò che è scritto: sul Mac il tasto Home non lo sposta. */
+const caretAt = (field: Locator, at: number): Promise<void> => field.evaluate((node, place) => {
+  const input = node as HTMLInputElement
+  input.focus()
+  input.setSelectionRange(place, place)
+}, at)
 /** Va avanti con Tab finché arriva lì. */
 async function tabTo(page: Page, name: string): Promise<void> {
   for (let presses = 0; presses < 40; presses++) {
@@ -95,19 +101,19 @@ test('i pezzi comuni: l’occhio fa vedere la password, e chi stava scrivendo re
   await withParts(async (page) => {
     const password = page.getByLabel('Password', { exact: true })
     assert.equal(await password.getAttribute('type'), 'password')
-    await password.press('Home')
-    await password.pressSequentially('ecco ')
+    await caretAt(password, 4)
+    await page.keyboard.type('mia ')
     await button(page, 'Mostra la password').click()
     assert.equal(await password.getAttribute('type'), 'text')
     assert.equal(await chosen(page), 'Password')
-    await page.keyboard.type('qui ')
-    assert.equal(await password.inputValue(), 'ecco qui una password lunga')
+    await page.keyboard.type('bella ')
+    assert.equal(await password.inputValue(), 'una mia bella password lunga')
     // la stessa cosa con la tastiera
     await page.keyboard.press('Tab')
     assert.equal(await chosen(page), 'Nascondi la password')
     await page.keyboard.press('Enter')
     assert.equal(await password.getAttribute('type'), 'password')
-    assert.equal(await password.inputValue(), 'ecco qui una password lunga')
+    assert.equal(await password.inputValue(), 'una mia bella password lunga')
   })
 })
 
@@ -269,12 +275,30 @@ test('i pezzi comuni: un avviso a tutto schermo ferma tutto, Esc non lo chiude, 
     assert.deepEqual([...met].sort(), ['Annulla', 'Continua qui'])
     await button(page, 'Continua qui').click()
     await notice.waitFor({ state: 'detached' })
-    assert.equal(await presses(page), 0)
+    assert.equal(await presses(page), 1)
     // Invio, senza aver scelto niente, preme il principale
     await button(page, 'Mostra un avviso').click()
     await notice.waitFor()
     await page.keyboard.press('Enter')
+    await button(page, 'Riprendo la partita…').waitFor()
     await notice.waitFor({ state: 'detached' })
+    assert.equal(await presses(page), 2)
+  })
+})
+
+test('i pezzi comuni: mentre uno dei due pulsanti aspetta il sito, non si preme nemmeno l’altro', async () => {
+  await withParts(async (page) => {
+    for (const [pressed, doing, spent] of [['Continua qui', 'Riprendo la partita…', 'Annulla'], ['Annulla', 'Torno al menu…', 'Continua qui']] as const) {
+      await button(page, 'Mostra un avviso').click()
+      const before = await presses(page)
+      await button(page, pressed).click()
+      await button(page, doing).waitFor()
+      assert.equal(await button(page, spent).getAttribute('aria-disabled'), 'true', `«${spent}» è ancora acceso`)
+      await button(page, spent).click({ force: true })
+      await page.keyboard.press('Enter')
+      await page.getByRole('alertdialog').waitFor({ state: 'detached' })
+      assert.equal(await presses(page), before + 1, `dopo «${pressed}» ha risposto anche altro`)
+    }
   })
 })
 
@@ -293,6 +317,57 @@ test('la finestra: a 1151 × 620 compare l’avviso, a 1152 × 620 si gioca, e s
       await notice.waitFor({ state: 'detached' })
     }
     assert.equal(await page.getByLabel('Una nota').inputValue(), 'resta qui')
+  })
+})
+
+test('la finestra: se si stringe mentre c’è già un avviso se ne vede uno solo, e allargando si ritrova quello di prima', async () => {
+  await withParts(async (page) => {
+    const first = page.getByRole('alertdialog', { name: 'La partita è aperta in un’altra finestra.', includeHidden: true })
+    const small = page.getByRole('alertdialog', { name: 'Risoluzione troppo bassa per giocare.' })
+    await button(page, 'Mostra un avviso').click()
+    await first.waitFor()
+    await page.setViewportSize({ width: 1100, height: 620 })
+    await small.waitFor()
+    assert.equal(await first.isVisible(), false, 'sotto si vede ancora quello di prima')
+    // Invio non preme un pulsante che non si vede
+    await page.keyboard.press('Enter')
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await small.waitFor({ state: 'detached' })
+    assert.ok(await first.isVisible())
+    assert.equal(await presses(page), 0)
+    // e con la tastiera si riparte da lui, non dalla pagina che sta sotto
+    for (const name of ['Annulla', 'Continua qui']) {
+      await page.keyboard.press('Tab')
+      assert.equal(await chosen(page), name)
+    }
+  })
+})
+
+test('la finestra: dopo l’avviso chi scriveva riprende dal punto in cui era, e un pulsante premuto con il mouse non torna scelto', async () => {
+  await withParts(async (page) => {
+    const small = page.getByRole('alertdialog', { name: 'Risoluzione troppo bassa per giocare.' })
+    const squeeze = async () => {
+      await page.setViewportSize({ width: 1100, height: 620 })
+      await small.waitFor()
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await small.waitFor({ state: 'detached' })
+    }
+    const note = page.getByLabel('Una nota')
+    await note.fill('scaffale a destra')
+    await caretAt(note, 9)
+    await squeeze()
+    await page.keyboard.type('nuovo ')
+    assert.equal(await note.inputValue(), 'scaffale nuovo a destra')
+    // con il mouse: niente resta scelto, così Spazio non preme niente
+    await button(page, 'Sposta').click()
+    await squeeze()
+    assert.equal(await chosen(page), 'niente')
+    await page.keyboard.press('Space')
+    assert.equal(await presses(page), 1)
+    // con Tab: si torna su quello che si era scelto
+    await tabTo(page, 'Mostra la password')
+    await squeeze()
+    assert.equal(await chosen(page), 'Mostra la password')
   })
 })
 
