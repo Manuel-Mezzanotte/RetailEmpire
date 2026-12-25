@@ -2,7 +2,6 @@
 //   npm run models:check                         controlla quelli che ci sono
 //   npm run models:check -- --phase 1            in più, elenca quelli che mancano ancora in quella fase
 //   npm run models:check -- --phase 1 --all      e si ferma se ne manca uno
-//   npm run models:check -- --style b            guarda uno dei tre stili di prova, in public/models/style-b/
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -10,13 +9,12 @@ import { brotliCompressSync, constants } from 'node:zlib'
 import type { ModelIndex } from '../../src/shared/models'
 import { buildingPieces, paintNames, ROOT, table, wanted, type Row } from './catalog'
 import { readGlb, triangles, type Model, type Vec3 } from './glb'
-import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
+import { checkFile, checkFurniture, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 
 const asked = process.argv.slice(2)
 const after = (word: string) => (asked.includes(word) ? asked[asked.indexOf(word) + 1] : undefined)
-const style = after('--style')
 const phase = Number(after('--phase') ?? 0)
-const folder = path.join(ROOT, 'public/models', style ? `style-${style}` : '')
+const folder = path.join(ROOT, 'public/models')
 
 const furniture = new Map(table('arredi').map((row) => [row.codice, row]))
 const shapes = new Map(table('forme').map((row) => [row.id, row]))
@@ -27,7 +25,7 @@ const paints = paintNames()
 const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate-medium': [0.44, 0.3, 0.33], 'crate-large': [0.52, 0.38, 0.38], parcel: [0.9, 0.8, 0.9] }
 /** I pezzi dei file che ne contengono tanti: triangoli da vicino e da lontano (tabella 3.3). */
 const PIECES: [RegExp, near: number, far: number][] = [
-  [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 600, 120],
+  [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
   [/^stairs$/, 1500, 200], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|symbol)_/, 700, 700],
 ]
 
@@ -60,7 +58,8 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   const found = [...checkFile(model, name, /^[a-z0-9_-]+$/), ...unusedZones(model), ...checkLabels(model)]
   for (const piece of new Set([...model.shapes.keys()].map((n) => n.replace(/_(near|far)$/, '')))) {
     const [, near, far] = PIECES.find(([which]) => which.test(piece)) ?? [null, 650, 220]
-    found.push(...checkPair(model, model.shapes.get(`${piece}_near`) ?? model.shapes.get(piece), model.shapes.get(`${piece}_far`) ?? model.shapes.get(piece), { near, far }, false).map(({ rule, text }) => ({ rule, text: `${piece}: ${text}` })))
+    const [close, distant] = ['near', 'far'].map((detail) => model.shapes.get(`${piece}_${detail}`) ?? model.shapes.get(piece))
+    found.push(...checkPair(model, close, distant, { near, far }, false, name === 'people' ? dressed(model, piece) : distant).map(({ rule, text }) => ({ rule, text: `${piece}: ${text}` })))
   }
   return [...found, ...weight({ people: 800, sign: 110 }[name] ? { people: 800, sign: 110 }[name]! * 1024 : 200 * 1024)]
 }
@@ -82,7 +81,7 @@ function checkIndex(index: ModelIndex, key: string, model: Model, file: Buffer):
 }
 
 const files = existsSync(folder)
-  ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.glb') && (style !== undefined || !name.startsWith('style-'))).map((name) => name.slice(0, -4).split(path.sep).join('/')).sort()
+  ? readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.glb') && !name.startsWith('style-')).map((name) => name.slice(0, -4).split(path.sep).join('/')).sort()
   : []
 const index = existsSync(path.join(folder, 'index.json')) ? (JSON.parse(readFileSync(path.join(folder, 'index.json'), 'utf8')) as ModelIndex) : { blender: '', files: {}, products: {} }
 

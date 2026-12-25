@@ -1,0 +1,22 @@
+// La prima riga di una scheda: che cosa succede adesso (SC-56). È una sola, e comincia dal problema. Le frasi sono in
+// src/text/it/cards.ts, una per codice; i codici si aggiungono insieme alle schede che li usano (docs/tecnica/formati.md, 6).
+import type { CatalogId, Time } from '../basics'
+
+/** Un codice che non ha dati. */
+type NoData = Readonly<Record<never, never>>
+
+/** Ogni codice con i suoi dati. `left`: quanto manca, a minuti interi per eccesso, così la pagina cambia una volta al minuto. */
+export interface Sayings {
+  // un arredo pagato ma non ancora pronto (CO-55)
+  readonly 'parcel.onTheWay': { readonly left: Time }          // «Arriva tra 02.00» (CO-57)
+  readonly 'parcel.toBuild': { readonly left: Time }           // «Da montare: 15 minuti.»
+  // un arredo che espone
+  readonly 'product.missing': { readonly product: CatalogId }  // «Burro: nessun pezzo in sala.»: il primo ripiano con un prodotto finito (SQ-156)
+  readonly 'shelves.free': NoData                              // nessun ripiano ha un cartellino
+  readonly 'nothing.missing': NoData                           // «Non manca niente.»
+  // un arredo da deposito: la merce che arriva ci sta ancora, o no (ME-36)
+  readonly 'modules.room': NoData
+  readonly 'modules.full': NoData
+}
+export type SayingCode = keyof Sayings
+export type Saying = { readonly [C in SayingCode]: { readonly code: C } & Sayings[C] }[SayingCode]

@@ -50,8 +50,7 @@ def body(lod):
     p = Piece('body', lod)
     skin, c, head = head_skin(), np.array(S.head_centre), {'head': 1.0}
     seg = 9 if lod else 16
-    polar = [0, 40, 72, 98, 126, 160] if lod else [0, 30, 54, 72, 86, 99, 112, 125, 140, 160]
-    rows = globe(skin, c, seg, polar[1:], first=0.5 if lod else 0.0)
+    rows = globe(skin, c, seg, S.rings[0:9:2] if lod else S.rings, first=0.5 if lod else 0.0)
     points = np.concatenate([skin.exit(c, (0, 0, 1)), rows.reshape(-1, 3)])
     size, middle = S.face
     seen = lambda q: q[1] < c[1] - 0.02 and abs(q[0]) < size / 2 and abs(q[2] - middle) < size / 2

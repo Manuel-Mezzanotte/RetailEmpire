@@ -63,7 +63,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | N | Decisione | Perché | Dove | Chi |
 |---|---|---|---|---|
 | 17 | I personaggi hanno forme nostre e non somigliano agli omini LEGO. | La forma dell'omino LEGO è un marchio registrato, confermato dal Tribunale dell'Unione europea nel 2015 e nel 2023. Il gioco sarà pubblico. | cap. 9 | 👤 |
-| 18 | Sulle confezioni c'è **solo il nome del prodotto** (LATTE, YOGURT, PASTA), nella lingua scelta dal giocatore. Niente marche. | È la strada più semplice, senza rischi sui marchi, ed è quella delle immagini della guida. | cap. 9 | 👤 |
+| 18 | *Cambiata dalla 63.* Sulle confezioni c'era solo il nome del prodotto (LATTE, YOGURT, PASTA), senza marche. | È la strada più semplice, senza rischi sui marchi, ed è quella delle immagini della guida. | cap. 9 | 👤 |
 | 19 | La grafica può essere alta anche se pesa. Ci sono tre qualità: Bassa, Media, Alta. Le prestazioni si misurano mentre si costruisce, senza una prova a parte. | Per provarle bisogna comunque costruire il gioco. | tecnica | 👤 |
 | 20 | I suoni li crea il gioco. La musica dei diffusori sono pochi brani con licenza libera, che Manuel ascolta prima. | Come in AI Giants: niente licenze da controllare per i suoni. | cap. 9 | 👤 |
 | 21 | Il nome resta **Retail Empire**. Si riconferma prima di fare logo, insegna e indirizzo. Nel codice il nome sta in un posto solo. | Su Steam c'è dal 24 novembre 2026 un gestionale di supermercato con lo stesso nome (solo Windows, in accesso anticipato), controllato il 23 dicembre 2026. Manuel lo sapeva e tiene il nome: l'ha riconfermato il 25 dicembre, prima della fase 1. | – | 👤 |
@@ -92,6 +92,9 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 60 | **Il gioco si prova in Helium, e basta.** L'assistente lo guarda lì, con l'estensione di Claude che c'è già, e non installa altri browser. Firefox, Safari e un PC Windows li prova Manuel alla fine, prima di andare online. | Parole di Manuel: provarli tutti adesso «mi sembra eccessivo». Fino alla messa online gioca solo lui, e gioca in Helium. | piano, tecnica | 👤 |
 | 61 | **Le persone sono quelle dello stile «Giocattolo»**: testa grande, corpo corto e tondo. Lo stile «Adulta» è scartato, anche per gli arredi. E le persone devono essere **molte e diverse** fra loro. | Parole di Manuel, davanti alle tre: «Per me il B è proprio bello». Quella adulta «è orribile», quella morbida «ci sta, ma non mi piace molto». | cap. 9, tecnica | 👤 |
 | 62 | **Arredi e colori sono quelli dello stile «Morbida»**: mobili bianchi, con i bordi appena tondi e i profili sottili, muri crema, pavimento grigio chiaro. | Parole di Manuel, davanti a tre versioni con le sue persone in scena: «Per i mobili sceglierei l'opzione A, morbida». Su mobili chiari risaltano la merce e i due colori scelti dal giocatore. | cap. 9, tecnica | 👤 |
+| 63 | **Ogni prodotto ha la confezione vera**, presa dai prodotti reali: la farina è un pacco di carta, non una scatola. Per ognuno si guarda online un prodotto vero e si rifà quello. Sopra c'è una **marca inventata da noi, credibile e simile nello stile a quelle vere**. Di ogni prodotto ce n'è uno solo, non si sceglie fra più marche di riso. | Parole di Manuel, davanti al primo negozio in 3D: «non ha senso una farina, si fa un pacco di farina, non una scatola»; «il marchio possiamo inventarci qualcosa di credibile, simile a quelli originali». Nome e logo di una marca vera restano fuori: il gioco andrà online. | cap. 9, catalogo | 👤 |
+| 64 | **La merce di un cliente non si vede in mano: sta nel suo inventario**, che si legge cliccandolo. Dentro un cestino o un carrello invece si vede, e dopo la cassa c'è la busta. Un ladro si riconosce da come si comporta: prende, salta la cassa ed esce tranquillo e senza busta. La sua scheda dice che non ha preso niente. | Idea di Manuel. L'altra strada era rifare meglio le mani, e ha chiesto al direttore quale scegliere: da lontano un prodotto in mano è di pochi punti, da vicino sembra sbagliato, e la scheda dice di più. | cap. 4, 8 e 9 | 👤 |
+| 65 | **Un arredo contro un muro lo tocca**, senza pavimento in mezzo. E i gesti si prendono il loro tempo: prendere un prodotto e aprire un'anta non vanno più svelti di come si farebbe davvero. | Parole di Manuel: quello spazio «mi dà molto fastidio»; e «prendono gli oggetti troppo velocemente dagli scaffali». | cap. 4 e 9 | 👤 |
 
 ---
 
@@ -133,7 +136,7 @@ Non si ripropongono, se non lo chiede lui.
 - Le velocità 2× e 3×, la pausa a velocità ridotta.
 - Meno arredi, prodotti o nodi nella prima versione.
 - Una prova di prestazioni separata, prima di costruire il gioco.
-- Le marche sulle confezioni che ricordano quelle vere.
+- Le marche vere sulle confezioni, con il loro nome o il loro logo.
 - Lo stile «Adulta», con le proporzioni quasi vere (decisione 61).
 - Le preferenze dei dipendenti sul reparto o sulla mansione.
 - La delega «tutto autonomo» da un certo livello in poi.

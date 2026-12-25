@@ -154,7 +154,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Blu | `#225787` | Informazione |
 | Giallo | `#ffd75d` | I punti sviluppo |
 | Testo | `#103536`, secondario `#466569` | Su fondo `#f0f5f1` e schede bianche |
-| Barre | `#0a3434`, opaco all'85% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
+| Barre | `#0a3434`, opaco all'87% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
 
 **AS-139 · 💡 Sulle barre scure i segni sono più chiari.** Urgente e saldo sotto zero `#ffa184`, attenzione `#ffc24d`, informazione `#9fd0ea`. Il giallo dei punti sviluppo fa il contrario: sullo schermo chiaro del tablet è solo il fondo di una scritta scura. *Perché: con i colori di AS-28 lì non si leggerebbero.* `fase 1 · guida 6 e 7`
 
@@ -193,9 +193,14 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Confezioni, cartellini e scritte
 
-**AS-32 · Solo il nome del prodotto.** Sulla confezione c'è il nome corto del catalogo (`etichetta_it`, `etichetta_en`), in maiuscolo, nella lingua del giocatore. Cambiando lingua cambiano anche le confezioni. Niente marche. `fase 1 · dec. 18`
+**AS-32 · Confezioni come quelle vere.** Ogni prodotto ha la forma della confezione che si trova davvero al supermercato: la farina è un pacco di carta, l'olio una bottiglia. L'etichetta sembra disegnata per lui. Sopra c'è una marca inventata da noi e, più piccolo, il nome corto del catalogo (`etichetta_it`, `etichetta_en`) nella lingua del giocatore. Cambiando lingua cambia il nome, non la marca. `fase 1 · dec. 63`
 
-**AS-33 · Come è fatta un'etichetta.** Ha il colore del prodotto, una fascia di un secondo colore, un pittogramma e il nome. Il pittogramma è più grande del nome: da lontano si vede lui. `fase 1 · guida 103`
+- **Di ogni prodotto ce n'è uno solo:** non si sceglie fra più marche di riso. Nel tablet e sul cartellino resta quindi il nome del prodotto.
+- **Poche marche, ognuna per più prodotti**, come succede davvero: lo stesso pastificio fa spaghetti e penne. Somigliano a quelle vere nello stile, nei colori e nel tipo di nome. Nome e logo invece sono nostri, e non basta cambiare una lettera a una marca vera. *Perché: il gioco andrà online.*
+- **Prima di disegnarne una si guarda un prodotto vero**, online: forma, chiusura, materiale, dove stanno marca, disegno e nome.
+- **Ogni fase rifà le confezioni dei suoi prodotti.** Nella fase 1 sono venti, e Manuel le guarda prima che si vada avanti.
+
+**AS-33 · Come è fatta un'etichetta.** Ha i due colori del prodotto, la marca, un disegno che fa capire che cosa c'è dentro e il nome. Da lontano si riconoscono forma, colore e disegno; marca e nome si leggono da vicino. `fase 1 · guida 103 · dec. 63`
 
 **AS-34 · Un pittogramma per tipo di prodotto.** È un disegno di un colore solo, che si riconosce anche grande 16 punti. Lo stesso disegno sta sull'etichetta, sul cartellino e nelle liste del tablet. I quattro alcolici hanno ognuno il suo: boccale, calice pieno, calice a contorno, coppa alta con le bollicine. `fase 1 · guida 101 e 103 · dec. 45`
 
@@ -205,7 +210,11 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-146 · 💡 I freschi fanno gola.** Nelle loro vetrine la merce si vede tutta, anche dall'alto. La carne e, dalla fase 3, salumi e formaggi sono confezioni in file ordinate, con l'etichetta sopra e la pellicola che brilla un poco. Il pesce sta sul ghiaccio. Dalla fase 4 pane e dolci sono interi, in una luce calda. *Perché: il cliente si serve da solo, quindi la voglia gliela fa venire la vetrina.* `fase 2 · guida 20 e 21 · dec. 35`
 
-**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca. Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49). Un ripiano senza prodotto non ha cartellino. `fase 1 · guida 20 e 24`
+**AS-37 · 💡 Il cartellino del prezzo.** È bianco, con le cifre scure e una riga del colore del prodotto; dalla fase 2 nella riga c'è anche il nome. Ce n'è uno per ogni ripiano assegnato. `fase 1 · guida 20 e 24`
+
+- Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca.
+- Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49).
+- Un ripiano senza prodotto non ha cartellino.
 
 **AS-38 · 💡 Il collo.** È una scatola di cartone, in tre misure, con l'etichetta del prodotto su due lati. Gli ingombranti hanno la loro (AS-147). Da lontano si capisce che cosa è arrivato allo scarico. `fase 1 · guida 10 e 54`
 
@@ -365,7 +374,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Che cosa | Toni |
 |---|---|
 | Pelle | `#f7dcc6`, `#eec5a3`, `#dfab82`, `#c98e63`, `#aa704a`, `#875437`, `#663e2a`, `#4a2e21` |
-| Capelli | Nero `#2a2422`, castano scuro `#4a3226`, castano `#6f4a30`, castano chiaro `#9a6a3f`, biondo `#d9b36c`, ramato `#a8502a`, grigio `#a7a5a0`, bianco `#e9e6df` |
+| Capelli | Nero `#2a2422`, castano scuro `#4a3226`, castano `#6f4a30`, castano chiaro `#9a6a3f`, biondo `#d9b36c`, ramato `#a8502a`, grigio `#a7a5a0`, bianco `#d3d7da` |
 
 **AS-80 · 💡 Il viso si legge su tutti.** Gli occhi hanno sempre un po' di bianco intorno e la bocca si stacca dalla pelle. *Perché: occhi scuri senza bianco sparirebbero sui due toni più scuri.* `fase 1 · guida 104`
 
@@ -400,7 +409,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-88 · 💡 Il proprietario.** I due avatar hanno felpa blu scuro, jeans e scarpe bianche. Ai piedi hanno un anello azzurro; quando camminano, una linea tratteggiata azzurra arriva fino alla meta. Anello e linea hanno un filo scuro `#103536` intorno, altrimenti sul pavimento chiaro non si vedrebbero. Quell'azzurro `#3fe0ea` non lo usa nessun altro. `fase 1 · guida 5`
 
-**AS-89 · 💡 Ciò che si porta si vede.** Nella fase 1 un cliente tiene in mano ciò che compra (CL-61); dalla 2 cestini e carrelli si riempiono in tre altezze: poco, metà, pieno. Chi rifornisce porta il collo del prodotto vero, chi monta ha la chiave; dalla fase 3 chi pulisce ha la scopa o il mocio. `fase 1 · guida 40, 41 e 101`
+**AS-89 · Che cosa si vede di ciò che si porta.** Ciò che un cliente compra non resta in mano: il pezzo lascia il ripiano, segue la mano per un attimo e sparisce nel suo inventario, che si legge cliccandolo (SC-65). Dalla fase 2 la merce si vede dentro cestini e carrelli, che si riempiono in tre altezze: poco, metà, pieno. Chi rifornisce porta il collo del prodotto vero, chi monta ha la chiave; dalla fase 3 chi pulisce ha la scopa o il mocio. `fase 1 · guida 40, 41 e 101 · dec. 64`
 
 **AS-90 · 💡 Chi ha comprato esce con la busta.** È una busta di carta con il simbolo del negozio, in mano o nel carrello; quella di una spesa abbandonata (CL-101) non ce l'ha. Dalla fase 4, se c'è una baguette, spunta fuori; un ingombrante resta nella sua scatola (AS-147). Chi ha rinunciato esce a mani vuote. *Perché: anche da lontano si vede quanti se ne vanno senza spesa. Dalla fase 3 si riconosce così anche un ladro (AS-95).* `fase 1 · guida 41`
 
@@ -428,13 +437,15 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-94 · 💡 Chi decide porta una tavoletta.** I cinque ruoli della fase 5 la tengono in mano quando girano per il negozio. *Perché: si capisce a colpo d'occhio chi lavora e chi coordina.* `fase 5 · guida 27`
 
-**AS-95 · 💡 Come si riconosce un ladro.** È vestito e cammina come un cliente (SQ-175), e nessun segno lo indica. Però esce senza busta e con la merce (SQ-182): ce l'ha ancora in mano, nel cestino o nel carrello, e si vede dalla distanza normale. Chi viene preso se ne va a mani vuote, con la faccia scontenta, e la merce ricompare sui ripiani (SQ-183). *Perché: guardare chi esce e accorgersene è il gioco.* `fase 3 · guida 79 · dec. 39 e 54`
+**AS-95 · 💡 Come si riconosce un ladro.** È vestito e cammina come un cliente (SQ-175), e nessun segno lo indica. Però esce senza busta (SQ-182). Ciò che ha preso lo nasconde: non si vede, e non compare nella sua scheda (decisione 64). Chi viene preso se ne va a mani vuote, con la faccia scontenta, e la merce ricompare sui ripiani (SQ-183). *Perché: guardare chi esce e accorgersene è il gioco.* `fase 3 · guida 79 · dec. 39 e 54`
+
+- **Si distingue da chi esce senza aver comprato niente** perché ha preso dal ripiano, salta la cassa ed è tranquillo. L'altro ha la faccia scontenta (AS-90), e la sua scheda dice perché se ne va.
 
 ---
 
 ## I movimenti
 
-**AS-96 · 💡 Ogni gesto racconta una regola.** Si vede sempre che cosa sta facendo una persona: non ci sono lavori invisibili. Nomi e durate sono in `modelli.md`, 8.5. `fase 1 · guida 101 e 105`
+**AS-96 · 💡 Ogni gesto racconta una regola.** Si vede sempre che cosa sta facendo una persona: non ci sono lavori invisibili. E nessun gesto va più svelto del suo tempo naturale (decisione 65). Nomi e durate sono in `modelli.md`, 8.5. `fase 1 · guida 101 e 105`
 
 | Movimento | Chi | Che cosa racconta | Fase |
 |---|---|---|---|

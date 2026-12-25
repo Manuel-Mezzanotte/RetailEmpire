@@ -32,9 +32,7 @@ def paint_names():
 
 
 def paint_start(name):
-    """Il colore da cui parte una zona verniciabile: quello dello stile, se ne dice uno, altrimenti quello comune."""
-    if name in style.colors.paint:
-        return style.colors.paint[name]
+    """Il colore da cui parte una zona verniciabile."""
     for entry in paint_names().values():
         if entry['name'] == name:
             return entry['start']
@@ -73,6 +71,7 @@ class Model:
         self.zones, self.zone_info = [], {}
         self.pivots, self.hooks = [], []
         self.stacks = False
+        self.mark = 0.0                                             # il quarto numero dei vertici che si aggiungono da qui in poi
         self._part = 0
 
     # ------------------------------------------------------------ zone, parti mobili, punti
@@ -113,7 +112,7 @@ class Model:
         self.uv += uvs if uvs else [None] * len(verts)
         self.zone += [z] * len(verts)
         self.part += [self._part] * len(verts)
-        self.spare += spare if spare else [0.0] * len(verts)
+        self.spare += spare if spare else [self.mark] * len(verts)
         self.faces[kind] += [tuple(base + i for i in f) for f in faces]
 
     def box(self, c, s, zone, ch=None, cuts=((), (), ()), skip=(), detail=False, rounds=None):
@@ -124,7 +123,8 @@ class Model:
         if self.lod and detail:
             return
         ch = style.fixtures.bevel if ch is None else ch
-        rounds = style.fixtures.rounds if rounds is None else rounds
+        if rounds is None:                                          # gli spigoli piccoli non hanno bisogno di due passi
+            rounds = style.fixtures.rounds if ch > style.fixtures.soft + 0.004 else 1
         if self.lod:
             ch, cuts = 0.0, ((), (), ())
         h = [q / 2 for q in s]
@@ -392,7 +392,9 @@ class Model:
                 around.setdefault(i, []).append((t.normal.copy(), t.area))
         verts, norms, faces, at = [], [], [], {}
         for t in tris:
-            face = []
+            face, (a, b, c) = [], (Vector(move(me.vertices[i].co)) for i in t.vertices)
+            if (b - a).cross(c - a).length < 1e-9:                  # tre punti in fila: non copre niente
+                continue
             for i in t.vertices:
                 n = sum((o * a for o, a in around[i] if o.dot(t.normal) > limit), Vector()).normalized()
                 key = (i, round(n.x, 3), round(n.y, 3), round(n.z, 3))

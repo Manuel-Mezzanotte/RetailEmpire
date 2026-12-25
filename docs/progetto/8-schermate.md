@@ -377,7 +377,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Stanza | Nome, caselle, uso; dalla fase 3, per una sala pausa, posti e comodità (SQ-68) | Dipingi, In sala, Nel retro | 2 |
 | Posto auto, auto | «10 / 10 posti occupati», «1 in attesa», da quanto è fermo, la sosta media (CL-113); dall'auto si apre la visita di chi è arrivato. Se le auto non ci arrivano, prima di tutto perché (SC-213) | Aggiungi posti | 2 |
 | Corsia, marciapiede e gli altri pezzi del piazzale | Per una corsia, da che parte vanno le auto | – | 2 |
-| Cliente | SC-65 | Dalla fase 3 Fermalo, se è uscito senza pagare (SC-69) | 2 |
+| Cliente | SC-65; nella fase 1 solo il suo inventario | Dalla fase 3 Fermalo, se è uscito senza pagare (SC-69) | 1 |
 | Cestini, carrelli | Quanti sono liberi, quanti in giro, quanti fermi in una spesa abbandonata (CL-70) | Aggiungine altri | 2 |
 | Spesa abbandonata; dalla fase 3 anche la merce ripresa a un ladro, se non c'era posto (SQ-183) | Che cosa contiene, di quali reparti, da quando è lì; se è tutto pieno, che aspetta un posto (CL-104) | Recupera prodotti | 2 |
 | Arredo che aiuta | Che cosa cambia, con le parole di CL-77 | – | 2 |
@@ -427,7 +427,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che il negozio ha già e che non è su nessun ripiano, poi gli altri prodotti adatti a quel posto, con quanti pezzi ce ne stanno. In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). `fase 1 · guida 24`
+**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che il negozio ha già e che non è su nessun ripiano, poi gli altri prodotti adatti a quel posto, con quanti pezzi ce ne stanno. Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «La metà: 250 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 46`
 
@@ -437,7 +437,12 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-199 · 💡 L'insegna che cresce.** Dalla fase 2 la sua scheda ha tre grandezze, ognuna con il prezzo: quella di partenza, media e grande (CA-39). Scegliendone una la facciata la mostra subito; la conferma dice quanto costa e quanto torna di quella vecchia, la metà (CO-35). Se c'era dall'inizio si legge «Non torna niente: c'era già.» «Insegna», in Costruisci › Strutture, apre questa scheda. *Perché: è una spesa piccola che si vede da lontano, e cambia solo l'aspetto (AS-141).* `fase 2 · dec. 39`
 
-**SC-65 · Il cliente.** Sono le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130). Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48). L'acquisto d'impulso sta in fondo, con «in più» (CL-56). Dopo l'ultimo prodotto si legge «Ha finito la spesa.»; chi ha deciso di andarsene senza comprare dice subito perché (CL-97). `fase 2 · guida 39 e 44`
+**SC-65 · Il cliente.** In cima c'è il suo inventario: che cosa ha preso, quanti pezzi e quanto spende finora. È la prima parte che arriva, già nella fase 1. `fase 2 · guida 39 e 44 · dec. 64`
+
+- Poi le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130).
+- Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48).
+- L'acquisto d'impulso sta in fondo, con «in più» (CL-56).
+- Dopo l'ultimo prodotto si legge «Ha finito la spesa.»; chi ha deciso di andarsene senza comprare dice subito perché (CL-97).
 
 ```
 ┌────────────────────────────────────────────────┐
@@ -1029,7 +1034,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 **SC-169 · La finestra minima.** Servono 1152 × 620 punti di spazio dentro il browser. Sotto, la partita si mette in pausa e compare l'avviso (SC-26); allargando si ritrova tutto com'era, riquadro aperto compreso. `fase 1 · guida 6`
 
-**SC-170 · 💡 Che cosa cambia.** Fra una misura e l'altra tutto cresce poco alla volta. `fase 1 · guida 6`
+**SC-170 · 💡 Che cosa cambia.** Fra una misura e l'altra tutto cresce poco alla volta. Oltre 1920 × 1080 si ferma lì. *Perché: su uno schermo più grande si vede più negozio, non pulsanti più grossi.* `fase 1 · guida 6`
 
 | | 1152 × 620 | 1280 × 720 | 1920 × 1080 |
 |---|---|---|---|
@@ -1104,6 +1109,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 | In una colonna | Tutti con due decimali: 600,00 € | €600.00 |
 | Un'ora | 18:00 | 18:00 |
 | Una durata, in ore e minuti | 02.00 | 2h 00m |
+| Pochi minuti, dentro una frase | 15 minuti | 15 minutes |
 | Una percentuale | 87,5% | 87.5% |
 
 **SC-187 · 💡 Le parole del gioco.** In ogni schermata una cosa ha un nome solo, quello di questi capitoli: «ripiano» e non «mensola», «collo» e non «scatola», «turno» e non «orario di lavoro». `fase 1 · piano`

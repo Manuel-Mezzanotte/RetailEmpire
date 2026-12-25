@@ -47,7 +47,7 @@ const LINE_CELLS = 6
 /** I posti degli arredi: da 0 quelli di `FULL_PLAN`, poi quelli del piazzale, poi quelli comprati. */
 const YARD_SLOT = 100, BOUGHT_SLOT = 200
 /** Una sagoma comprata qui arriva dopo mezzo minuto vero: con i tempi di CO-56 si aspetterebbe troppo. */
-const DELIVERY = minutes(30)
+export const DELIVERY = minutes(30)
 
 const nameFor = (model: CatalogId): string => (SHORT_NAMES[model] ?? nameOf(model)).it
 /** Quanti pezzi stanno su un ripiano. */
@@ -60,6 +60,8 @@ export class FakeShop {
   /** La pagina si sta guardando (PA-46): se no il tempo è fermo, e per la vista è una pausa come le altre. */
   visible = true
   balance: Cents = 245_000
+  /** Quanti scontrini da quando si è aperto: ognuno dà un po' di esperienza (SV-01). */
+  receipts = 0
   readonly pieces = new Map<Slot, Piece>()
   readonly people = new Map<Slot, Person>()
   readonly dock: (DockCrate | null)[] = START_PLAN.crates.map(() => null)
@@ -176,6 +178,8 @@ export class FakeShop {
 
   person(who: Slot): Person { return found(this.people.get(who), `al posto ${who} non c’è nessuno`) }
   piece(slot: Slot): Piece { return found(this.pieces.get(slot), `al posto ${slot} non c’è nessun arredo`) }
+  /** L'arredo con quell'id, se c'è: le pagine del tablet non conoscono i posti. */
+  byId(id: unknown): FurnitureLook | undefined { return [...this.pieces.values()].find(({ look }) => look.id === id)?.look }
 
   enter(who: Slot, about: Omit<PersonLook, 'id'>, cell: Cell, look = cellCenter(cell)): void {
     const person: PersonLook = { id: this.nextId++, ...about }, at = cellCenter(cell)
@@ -268,6 +272,7 @@ export class FakeShop {
     const { goods } = this.person(who), total = goods.reduce((sum, product) => sum + getProduct(product).price, 0)
     this.line.splice(this.line.indexOf(who), 1)
     this.earn(total)
+    this.receipts++
     this.tell({ is: 'receipt', checkout: this.checkout, total })
     this.hold(who, { what: 'bag', products: goods.slice(0, 12), fill: 1 })
     this.feel(who, 'happy')
