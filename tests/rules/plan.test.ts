@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cellNumber, lot, type CatalogId, type Edge } from '../../src/shared/basics'
-import { canStand, planOf } from '../../src/rules/plan/plan'
+import { buildPlan, canStand, planOf, type Plan, type Walkers } from '../../src/rules/plan/plan'
 import { cellBeside } from '../../src/rules/plan/cells'
 import { structureOf } from '../../src/rules/plan/structure'
 import { roadFrom, roadsTo, stepsFrom } from '../../src/rules/plan/roads'
@@ -15,7 +15,7 @@ const number = (col: number, row: number) => cellNumber(lot(col, row))
 const LOT = Array.from({ length: 24 * 18 }, (_, i): [number, number] => [(i % 24) + 1, Math.floor(i / 24) + 1])
 const count = (wanted: (col: number, row: number) => boolean) => LOT.filter(([col, row]) => wanted(col, row)).length
 const rooms = (col: number, row: number) => structure.rooms[0][number(col, row)]
-const walks = (col: number, row: number, who: 'squad' | 'customers') => canStand(plan, number(col, row), who)
+const walks = (col: number, row: number, who: Walkers) => canStand(plan, number(col, row), who)
 
 test('una partita nuova supera tutti i controlli', () => sound(newShop()))
 
@@ -85,7 +85,7 @@ test('CO-11 e CO-12: i clienti stanno in sala e all’aperto, mai in retro, scar
   }
 })
 
-test('CO-12: dalla strada un cliente entra solo dall’ingresso, e non trova nessuna via per il retro', () => {
+test('CO-12: dalla strada un cliente entra solo dall’ingresso e non trova nessuna via per il retro; la squadra con della merce da lì non passa mai', () => {
   const street = number(14, 18)
   const toSales = roadsTo(plan, [number(7, 7)], 'customers')
   const road = roadFrom(toSales, street, null)
@@ -95,9 +95,38 @@ test('CO-12: dalla strada un cliente entra solo dall’ingresso, e non trova nes
   assert.ok([11, 12].includes(road.map(inLot)[entrance][0]), 'dalle colonne 11 e 12')
   assert.equal(stepsFrom(roadsTo(plan, [number(16, 4)], 'customers'), street), null)
   assert.notEqual(stepsFrom(roadsTo(plan, [number(16, 4)], 'squad'), street), null)
+  // fra la casella davanti all'ingresso e quella di là c'è un passo; con la merce in mano si gira dallo scarico e dal retro: 5 a est, 6 a nord
+  // fino al portone, 2 e 2 fino alla porta interna, uno per passarla, 2 e 7 fin dietro l'ingresso
+  const steps = (who: Walkers, from: readonly [number, number], to: readonly [number, number]) => stepsFrom(roadsTo(plan, [number(...to)], who), number(...from))
+  assert.deepEqual([steps('squad', [11, 12], [11, 11]), steps('carriers', [11, 12], [11, 11])], [1, 25])
+  assert.deepEqual([steps('squad', [12, 11], [12, 12]), steps('carriers', [12, 11], [12, 12])], [1, 23], 'e lo stesso uscendo')
+  const around = roadFrom(roadsTo(plan, [number(11, 11)], 'carriers'), number(11, 12), null)?.map(inLot).map(([col, row]) => rooms(col, row)) ?? []
+  assert.deepEqual(around.filter((room, index) => room !== around[index - 1]), [0, 3, 2, 1], 'fuori, scarico, retro, sala')
 })
 
-test('fra sala e retro, e fra retro e scarico, passa solo la squadra (CO-13)', () => {
+test('CO-13: fra due sale passano tutti, dall’esterno in sala si entra, e verso un retro o lo scarico passa solo la squadra', () => {
+  // lo stesso edificio, ma dove c'era il retro adesso c'è una seconda sala
+  const other = buildPlan({ ...structure, uses: ['sales', 'sales', 'dock'] }, shop.furniture)
+  const crosses = (where: Plan, who: Walkers, from: readonly [number, number], to: readonly [number, number]) =>
+    stepsFrom(roadsTo(where, [number(...to)], who), number(...from)) === 1
+  for (const [what, where, from, to, customers] of [
+    ['fra due sale', other, [13, 3], [14, 3], true], ['fra una sala e l’esterno', other, [11, 12], [11, 11], true], ['fra una sala e lo scarico', other, [16, 6], [16, 7], false],
+    ['fra sala e retro', plan, [13, 3], [14, 3], false], ['fra retro e scarico', plan, [16, 6], [16, 7], false],
+  ] as const) {
+    assert.equal(crosses(where, 'squad', from, to), true, what)
+    assert.equal(crosses(where, 'customers', from, to), customers, what)
+    // la merce passa da tutte le porte, tranne che da un ingresso (CO-12)
+    assert.equal(crosses(where, 'carriers', from, to), what !== 'fra una sala e l’esterno', what)
+  }
+  // un ingresso largo due caselle che per metà dà su un retro, o sullo scarico, non è un ingresso
+  for (const [use, room] of [['sales', 1], ['back', 2], ['dock', 3]] as const) {
+    const floor = structure.rooms[0].slice()
+    floor[number(12, 11)] = room
+    assert.equal(crosses(buildPlan({ ...structure, rooms: [floor] }, []), 'customers', [11, 12], [11, 11]), use === 'sales', use)
+  }
+})
+
+test('fra sala e retro, e fra retro e scarico, in ogni casella delle porte passa solo la squadra (CO-13)', () => {
   for (const [from, to] of [[[13, 3], [14, 3]], [[13, 4], [14, 4]], [[16, 6], [16, 7]], [[17, 6], [17, 7]]] as const) {
     assert.equal(stepsFrom(roadsTo(plan, [number(to[0], to[1])], 'squad'), number(from[0], from[1])), 1, `la squadra da (${from}) a (${to})`)
     assert.equal(stepsFrom(roadsTo(plan, [number(to[0], to[1])], 'customers'), number(from[0], from[1])), null)

@@ -68,7 +68,7 @@ export const roles: readonly Check[] = [{
 
 export const structure: readonly Check[] = [{
   group: 'Struttura',
-  says: 'Nomi, prezzi e misure sono quelli delle tre tabelle del cap. 2: quanto costa la struttura, i terreni intorno, quanto spazio prendono i collegamenti fra i piani. Lì manca solo il tetto piano, compreso nella casella di edificio.',
+  says: 'Nomi, prezzi e misure sono quelli delle tre tabelle del cap. 2: quanto costa la struttura, i terreni intorno, quanto spazio prendono i collegamenti fra i piani.',
   * compare(view) {
     const costs = view.chapterTable(2, 'Quanto costa la struttura'), lots = view.chapterTable(2, 'I terreni intorno'), sizes = view.chapterTable(2, 'Quanto spazio prendono')
     if (!costs.length || !lots.length || !sizes.length) {
@@ -110,7 +110,7 @@ export const structure: readonly Check[] = [{
 
     const counted = tally(seen), { onlyB } = difference(seen, view.structure.keys())
     for (const [id, times] of counted) if (times > 1) yield { file: '2-costruire.md', text: `${id} c’è in ${times} righe` }
-    for (const id of onlyB) if (id !== 'structure-flat-roof') yield at('struttura', need(view.structure.get(id), id), 'id', `${id} non è in nessuna delle tre tabelle del cap. 2`)
+    for (const id of onlyB) yield at('struttura', need(view.structure.get(id), id), 'id', `${id} non è in nessuna delle tre tabelle del cap. 2`)
   },
 }, {
   group: 'Struttura',
