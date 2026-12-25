@@ -1,0 +1,2996 @@
+# La guida originale di Manuel, solo il testo (dal PDF «Retail-Empire-Guida-al-gioco-12.pdf», 122 pagine, 18 dicembre 2026).
+# «=== pN» segna l'inizio della pagina N; « | » separa le colonne. Dove dice altro, vince docs/DECISIONI.md.
+
+=== p1
+MEZZALAB  | /  | CONCEPT DI GIOCO
+Retail
+Empire
+Dal primo scaffale all’ipermercato autonomo
+GESTIONALE 3D  | /  | VISTA DALL’ALTO  | /  | BROWSER SU PC E MAC
+Apri con quattro posti auto e 1.500 €. Scegli come crescere e
+porta la squadra a gestire un intero ipermercato.
+PROGETTO TECNICO  | /  | VAI A PAGINA 98  | >
+=== p2
+Dentro Retail Empire
+Seleziona un titolo. Da pagina 98 trovi l’ordine di lavoro, gli strumenti per il 3D e la
+pubblicazione sul mini PC. Prezzi, tempi e ricompense restano da bilanciare.
+03  | Account e menu  | 43  | Scelta della cassa  | 83 Gli anelli dei latticini
+04  | Nuova partita  | 44  | Scheda del cliente  | 84 Costruzione e arredi
+05  | Prima apertura  | 45  | Affluenza  | 85 Assortimento
+06  | Comandi su PC e Mac  | 46  | Attrattiva  | 86 Merci e dipendenti
+07  | Centro notifiche  | 47  | Traffico e posti auto  | 87 Lotto e protezione
+08  | Tablet e catalogo  | 48  | Recensioni  | 88 Servizi e automazione
+09  | Posa nel negozio  | 49  | Bilancio delle visite  | 89 Percorsi di crescita
+10  | Ordini dal tablet  | 50  | Clienti abituali  | 90 Le cinque fasi
+11  | Le cinque stelle  | 51  | Incassi e margini  | 91 Automazione
+12  | Tre salvataggi  | 52  | Reparti e personale  | 92 Priorità degli incarichi
+13  | Lingue e account  | 53  | Acquisti e scorte  | 93 Aiuti alla squadra
+14  | Il tempo e la notte  | 54  | Magazzino pieno  | 94 Prova turno
+15  | Stagioni e festività  | 55  | Capienza e soglie  | 95 Mappa dei percorsi
+16  | Costruzione  | 56  | Vendita delle scorte  | 96 Gestione autonoma
+17  | Piani e percorsi  | 57  | Prezzi e domanda  | 97 Regole ed eccezioni
+18  | Consegna e montaggio  | 58  | Il capitale iniziale  | 98 Il progetto tecnico
+19  | Sposta o vendi  | 59  | Prezzi indicativi  | 99 Ordine di lavoro
+20  | Espositori illustrati  | 60  | Terreni e parcheggi  | 100 Il negozio di prova
+21  | Attrezzature  | 61  | Costi di gestione  | 101 Inventario degli asset
+22  | 284 arredi  | 62  | Utile e liquidità  | 102 Un frigo in Blender
+23  | Due piccoli o uno?  | 63  | Scelte di investimento  | 103 Prodotti ed etichette
+24  | Ripiani del frigo  | 64  | Giocare in rosso  | 104 Personaggi e divise
+25  | Moduli e finiture  | 65  | Recupero e prestiti  | 105 Percorsi e animazioni
+26  | Pareti e arredi  | 66  | Durata e progressione  | 106 Git e file di progetto
+27  | Divise per ruolo  | 67  | Ruoli e mansioni  | 107 Dal login alla partita
+28  | Armadietti e gruppi  | 68  | Stelle e stipendi  | 108 Godot dentro Next.js
+29  | Scaffali e freschi  | 69  | Paghe e dimissioni  | 109 PC e mini PC
+30  | Banchi, moda e tech  | 70  | Apertura e chiusura  | 110 Account e API
+31  | Casse e magazzino  | 71  | Pianifica il turno  | 111 Lo stato da salvare
+32  | Servizi e sicurezza  | 72  | Il cambio di data  | 112 Scrittura e ripristino
+33  | Decorazioni  | 73  | Turni sulle 24 ore  | 113 Errori e conflitti
+34  | Luci e parcheggi  | 74  | Postazioni e limiti  | 114 Docker e PostgreSQL
+35  | Alimentari  | 75  | Sala pausa  | 115 Pubblica il gioco
+36  | Casa e tecnologia  | 76  | Stanchezza e umore  | 116 Aggiornamenti e copie
+37  | La spesa di Elena  | 77  | Gestione dei turni  | 117 Prove nel browser
+38  | Profili dei clienti  | 78  | Pulizia del pavimento  | 118 Fornitori e quartiere
+39  | Lista e acquisti extra  | 79  | Furti e sicurezza  | 119 Carriere e identità
+40  | Cestini e carrelli  | 80  | Livelli, XP e punti  | 120 Energia e locali
+41  | Spesa abbandonata  | 81  | Fino al livello 300  | 121 Usura e riparazioni
+42  | Larghezza corsie  | 82  | Albero di sviluppo  | 122 Blackout e pannelli
+03 - 97  | GIOCO BASE  | 98 - 117  | TECNOLOGIE  | 118 - 122  | ESPANSIONI
+=== p3
+La prima volta in negozio
+Dal browser su PC o Mac crei un account, accedi e arrivi al menu principale. Sullo sfondo,
+la telecamera sorvola un ipermercato in attività.
+MEZZALAB  | /  | MENU
+Retail
+Empire
+Continua
+Nuova partita
+Carica partita
+Impostazioni
+Esci dall’account
+ANTEPRIMA  | /  | I CLIENTI ENTRANO, LA FILA AVANZA, GLI ADDETTI RIFORNISCONO
+Registrazione  | Inserisci email, nome utente e password. Nel gioco base accedi senza
+digitare codici di conferma ricevuti via email. La verifica potrà arrivare in
+futuro.
+Continua o carica  | «Continua» riapre l’ultimo salvataggio disponibile. «Carica partita» mostra
+tutti e tre gli slot. Al primo accesso, senza salvataggi, è in evidenza «Nuova
+partita».
+Nuova partita  | Prima di sostituire lo slot automatico puoi conservare la partita precedente
+in uno dei due slot manuali. Il gioco chiede conferma per ogni
+sovrascrittura manuale.
+Impostazioni  | Scegli italiano o inglese, qualità grafica e volume. Finché resti nel menu,
+l’animazione di sfondo non fa avanzare il tempo del tuo negozio.
+04 Crea il negozio >  | 12 I tre slot >  | 97 Manuale >
+=== p4
+Un nome per il tuo negozio
+Scegli come si chiamerà il supermercato, seleziona un logo e definisci i colori aziendali.
+L’anteprima mostra il risultato sull’insegna prima di aprire.
+01  | /  | IDENTITÀ  | ANTEPRIMA  | /  | INSEGNA
+Via Roma
+02  | /  | COLORI AZIENDALI  | Via Roma
+Proprietario
+Facile  | Medio  | Difficile
+Avatar maschile o femminile
+TRE DIFFICOLTÀ  | /  | EFFETTI PROPOSTI PER IL BILANCIAMENTO
+DIFFICOLTÀ  | PAZIENZA IN FILA  | SPESE FISSE  | TOLLERANZA AI PREZZI
+Facile  | Più lunga  | Ridotte  | Alta
+Medio  | Standard  | Standard  | Media
+Difficile  | Più breve  | Maggiori  | Bassa
+Il lotto è già tuo  | Lo stile segue il negozio
+Inizi con lo stesso edificio vuoto, lo scarico  | La combinazione scelta dà un punto di partenza
+laterale, quattro posti auto e 1.500 €. Non devi  | a insegna, arredi e divise. Più avanti puoi
+scegliere un terreno. Comprerai i lotti adiacenti  | modificare una parete, un frigo o la divisa di un
+quando vorrai espanderti.  | intero ruolo.
+PRIMA DI CONFERMARE
+Controlla nome, logo, colori, avatar e difficoltà. Con «Crea partita» entri nel negozio
+ancora chiuso. Dal punto interrogativo puoi aprire il manuale in qualunque momento.
+=== p5
+Si alza la serranda
+Parti con un negozio vuoto, quattro posti auto e 1.500 € da investire. Muovi il proprietario
+dall’alto con la telecamera libera. Vai a pagina 58 per pianificare i primi acquisti.
+IL TUO AVATAR  | /  | DAL MAGAZZINO AL PRIMO FRIGORIFERO
+Dai un ordine con il mouse  | Un incarico alla volta
+Fai clic destro per muoverti. Alla cassa scegli  | Se vai a rifornire il frigo, la fila alla cassa si
+«Servi» per incassare. Su uno scaffale scegli  | allunga. Dove investi i primi incassi per liberare
+«Rifornisci» per andare a prendere la merce.  | un po’ del tuo tempo?
+IL PRIMO GIORNO  | /  | IL MANUALE È SEMPRE DISPONIBILE DAL TASTO ?
+Il tuo personaggio  | Scegli un avatar maschile o femminile con aspetto fisso. Anche dopo aver
+delegato tutto il lavoro, puoi muoverti e intervenire di persona.
+Il primo incasso  | Ordina una cassa e uno scaffale. Montali e assegna un prodotto al ripiano.
+Porta la merce dallo scarico alla corsia. Apri e servi il primo cliente.
+Aiuto su richiesta  | Puoi imparare giocando. Il manuale si apre dal punto interrogativo, ha un
+indice e una ricerca per argomento. Puoi consultarlo anche durante la
+pausa.
+06 Interfaccia >  | 58 Budget iniziale >  | 97 Manuale >
+=== p6
+Il negozio sempre in vista
+Giochi dal browser su un computer con mouse o trackpad e tastiera. La telecamera guarda
+il negozio dall’alto. Le due barre scure semitrasparenti lasciano visibili le corsie.
+NEGOZIO AVVIATO  | /  | SALDO E ORA DI ESEMPIO  | /  | LE STELLE APRONO LA REPUTAZIONE
+Barra superiore  | Segui livello, barra XP, punti sviluppo (PS), saldo, stelle, giorno e ora. La
+campanella apre le notifiche. Puoi cambiare lo stato del negozio, mettere in
+pausa e aprire il manuale.
+Barra inferiore  | Cinque comandi aprono il tablet. Dentro trovi anche «Sviluppo», con i rami
+da esplorare e i punti disponibili. Il tablet occupa circa il 90% della finestra.
+Dentro il negozio  | Con il clic destro muovi il proprietario. Seleziona un oggetto per affidargli un
+compito. Durante la posa il puntatore controlla il mobile e puoi ancora
+muovere la visuale.
+SOLO COMPUTER  | /  | PROVA A 1.280 × 720 E 1.920 × 1.080 PX
+Conta lo spazio utile del browser. Sotto 1.152 × 620 px la partita si ferma e appare
+«Risoluzione troppo bassa per giocare». Allarga la finestra o passa a schermo intero. La
+soglia è da provare sui portatili da 13 e 14 pollici. Telefoni e tablet touch sono esclusi.
+=== p7
+Dal messaggio al problema
+Apri la campanella nella barra superiore. Ogni avviso indica cosa è successo, quando e
+dove. Il testo e il simbolo distinguono i tre livelli di priorità anche senza colore.
+NOTIFICHE  | /  | SABATO  | /  | 3 DA LEGGERE  | Tutti i reparti
+!!  | Urgente  | Paga di Marta ancora in sospeso
+18.13  | Apri lo stipendio e controlla la scadenza.
+>
+!  | Attenzione  | Sei persone alla cassa 2
+18.07  | Inquadra la coda e valuta un cambio.
+>
+i  | Informazione  | Consegnati due colli di latte
+18.02  | Vai allo scarico laterale per ritirarli.
+>
+Urgente  | Controlla subito un furto rilevato, un saldo negativo, il rischio di dimissioni o
+uno stipendio arretrato. Per un evento finanziario si apre la voce
+corrispondente sul tablet.
+Attenzione  | Un prodotto è finito, il magazzino è pieno o una cassa è sovraffollata. Fai
+clic per raggiungere il piano giusto. La telecamera centra lo scaffale, il
+deposito o la cassa.
+Informazione  | Una consegna è arrivata o un montaggio è finito. Leggere il messaggio non
+esegue azioni per te. Per il pacco seleziona «Monta» oppure delega a un
+addetto.
+Se il problema dura  | La stessa coda aggiorna un solo avviso. Il registro conserva l’ora di inizio e
+mostra quando il problema si risolve. Le segnalazioni lette si distinguono da
+quelle ancora attive.
+54 Magazzino >  | 69 Paghe >  | 79 Sicurezza >
+=== p8
+Un tablet per tutto il negozio
+Apri «Costruisci» per scegliere strutture e arredi. Il negozio rimane visibile intorno al tablet.
+Le schede in alto permettono di passare alle altre sezioni senza chiuderlo.
+CATALOGO ILLUSTRATIVO  | /  | UNA SELEZIONE DI ARREDI E STRUTTURE  | /  | PREZZI INDICATIVI
+Trova un mobile  | «Tutto» mostra il catalogo completo. Filtra per categoria o scrivi «frigo»
+nella ricerca. Su ogni scheda trovi immagine, nome, ingombro in caselle e
+prezzo.
+Scegli il modello  | Controlla quanto spazio occupa e confronta il prezzo con il saldo. Con
+«Compra» il tablet si abbassa e il mobile appare sotto il puntatore. Vedi
+pagina 9.
+Cambia sezione  | In Prodotti ordini le merci. In Personale controlli turni e umore. In Regole
+imposti le automazioni disponibili. In Finanze confronti spese e incassi.
+APRI IL CAPITOLO
+284 arredi  | 240 prodotti  | Turni  | Automazione  | Finanze
+PAG. 22  | >  | PAG. 35  | >  | PAG. 73  | >  | PAG. 91  | >  | PAG. 61  | >
+=== p9
+Lo scaffale segue il mouse
+Premi «Compra» e il tablet si abbassa. Il mobile segue il puntatore sul pavimento della
+stessa scena 3D, senza aprire altre finestre o cambiare inquadratura.
+ANTEPRIMA IN CORSIA  | /  | IL VERDE INDICA LO SPAZIO OCCUPATO DALLO SCAFFALE
+Scegli l’inquadratura  | Controlla il passaggio
+Sposta e ruota la telecamera, poi usa lo zoom  | La sagoma semitrasparente mostra l’ingombro.
+per allineare il mobile alla corsia. Se attivi la  | Verde e un segno di spunta indicano una posa
+griglia, le linee appaiono sul pavimento del  | valida. In rosso leggi il motivo del blocco, per
+negozio.  | esempio «Porta ostruita».
+R / Ruota  | Cambia l’orientamento del mobile. La sagoma e il controllo dello spazio si
+aggiornano a ogni rotazione.
+Clic sinistro  | Confermi la posizione, paghi una sola volta e riservi lo spazio. La sagoma
+mostra il tempo di consegna. A pagina 18 trovi il montaggio.
+Esc / Annulla  | Rimuovi l’anteprima senza pagare. Per cambiare modello puoi riaprire il
+tablet sulla categoria appena consultata.
+SPOSTA ANCHE DURANTE LA CONSEGNA  | /  | VAI A PAGINA 18  | >
+Seleziona la sagoma e scegli «Sposta». Confermando un posto libero, mantieni prezzo e
+tempo residuo. Se annulli lo spostamento, resta valida la posizione precedente.
+=== p10
+Dal carrello al magazzino
+Nel tablet apri «Prodotti». Puoi confrontare categorie, quantità per collo e prezzi di
+acquisto. L’ordine passa al fornitore e la merce arriva al negozio con una consegna.
+ESEMPIO DI ORDINE  | /  | DUE COLLI NEL CARRELLO  | /  | IMPORTI PRIMA DEL TRASPORTO
+CONTROLLA LE QUANTITÀ PRIMA DI INVIARE
+Latte intero  | 1 collo  | 24 bottiglie  | 14,40 €
+Mele rosse  | 1 collo  | 20 mele  | 9,00 €
+Totale merce  | 2 colli  | 44 pezzi  | 23,40 €
+Prima della conferma  | Dopo la conferma
+Aggiungi o togli colli. Il sistema indica il tempo  | Paghi una volta sola. L’ordine è definitivo. I colli
+previsto, lo spazio libero e il costo del trasporto.  | in viaggio occupano già spazio. Dal deposito o
+La merce è sempre disponibile allo stesso  | dallo scarico porti i prodotti in corsia, di
+prezzo unitario.  | persona o con la squadra.
+CATALOGO  | /  | 35  | >  | SCORTE  | /  | 53  | >  | RIORDINO  | /  | 91  | >
+=== p11
+Da zero a cinque stelle
+Le stelle restano al centro della barra superiore. Se le selezioni, il tablet mostra quante
+recensioni hai ricevuto, cosa funziona e dove intervenire.
+ESEMPIO DI BILANCIAMENTO  | /  | 25 RECENSIONI  | /  | MEDIA 4,0  | /  | REPUTAZIONE 2,5
+Prima apertura  | Parti con cinque stelle vuote e la dicitura «Nessuna recensione». Il valore
+iniziale segnala che il quartiere deve ancora conoscerti. I primi visitatori
+arrivano comunque.
+Prime recensioni  | Nella formula proposta il peso della media cresce fino a 40 recensioni. Con
+25 voti il peso è 25 su 40, cioè il 62,5%. Una media di 4,0 vale quindi 2,5
+stelle.
+Negozio avviato  | Da 40 voti in poi la media pesa per intero. Dopo il centesimo contano gli
+ultimi 100 voti. Se le code peggiorano e i giudizi scendono, puoi perdere
+stelle.
+LE STELLE E L’ATTRATTIVA  | /  | PAGINE 46 E 48  | >
+Le stelle misurano la reputazione. L’attrattiva tiene conto anche di prezzi, assortimento,
+accessibilità e servizio. Un negozio molto apprezzato può comunque perdere clienti se il
+parcheggio è pieno.
+=== p12
+Tre momenti da conservare
+Dopo l’accesso trovi i tuoi salvataggi in Impostazioni. «Salva» registra la situazione attuale
+nello slot scelto. «Carica» ripristina la partita al momento indicato.
+ESEMPIO  | /  | SABATO NEL NEGOZIO DI VIA ROMA
+01  | AUTOMATICO
+Via Roma  | CARICA  | >
+Giorno 32 · 11.24 / 36.480 €
+02  | MANUALE
+Prima del nuovo piano  | CARICA  | >
+Giorno 28 · 18.00 / 52.130 €
+03  | MANUALE
+Apertura dei freschi  | CARICA  | >
+Giorno 12 · 07.30 / 6.850 €
+Slot 1  | Il gioco lo aggiorna automaticamente. Puoi anche salvarci a mano, sapendo
+che il prossimo salvataggio automatico sostituirà quella copia.
+Slot 2 e 3  | Salva a mano prima dei lavori. Puoi sovrascrivere o eliminare uno slot alla
+volta dopo aver verificato nome, giorno e saldo. Le altre copie rimangono
+intatte.
+Ripristino  | Tornano insieme saldo, acquisti, XP, punti, rami, turni, clienti e tempi residui.
+Se il frigo era in viaggio, riprendi il conto alla rovescia senza un secondo
+addebito.
+FREQUENZA PROPOSTA  | /  | OGNI 2 MINUTI REALI DI GIOCO ATTIVO
+Il gioco salva anche quando scegli «Esci». Se la connessione cade, vedi l’ultimo
+salvataggio confermato. Alla riapertura un avviso segnala i dati ancora da inviare. Le
+copie manuali restano intatte.
+=== p13
+Lingua, account e salvataggi
+Puoi usare il gioco in italiano e in inglese. Scegli la lingua dal menu principale o dalle
+impostazioni durante la partita. I nomi che hai scelto per il negozio e per i salvataggi
+rimangono invariati.
+LINGUA  | /  | LANGUAGE
+Italiano  | Selezionata  | English
+Nuova partita  | New game
+Personale  | /  | Orari  | Staff  | /  | Schedule
+ACCOUNT  | /  | FUNZIONI DISPONIBILI NEL GIOCO BASE
+Credenziali  | Per registrarti servono email, nome utente e password. Non è previsto un
+codice di verifica via email. Il gioco base non consente di cambiare nome
+utente o password né di recuperare una password dimenticata.
+Elimina uno slot  | Apri «Carica partita», seleziona la copia e scegli «Elimina». Prima della
+conferma verifica negozio, giorno e saldo. Gli altri slot rimangono intatti.
+Puoi eliminare anche la copia automatica.
+Elimina l’account  | Il comando è separato dagli slot. Prima di confermare vedi quali partite
+vengono cancellate insieme al profilo. Se vuoi ricominciare con lo stesso
+account, scegli «Nuova partita».
+IL PROSSIMO SALVATAGGIO AUTOMATICO
+Se elimini la copia automatica, lo slot 1 resta libero fino al prossimo salvataggio
+automatico o manuale. Gli slot 2 e 3 si aggiornano solo quando li scegli tu.
+03 Menu principale >  | 12 I tre slot >  | 97 Manuale >
+=== p14
+Una giornata in 24 minuti
+La simulazione ha una sola velocità. In pausa si fermano insieme persone, incassi, stipendi,
+consegne e montaggi. Il salto alla prossima apertura è disponibile solo a negozio chiuso.
+1 MINUTO IN GIOCO  | TURNO DI 8 ORE  | 7 GIORNI
+1 secondo  | 8 minuti  | 2 h 48 min
+di tempo reale  | di gioco attivo  | senza pause né salti
+Pausa automatica  | Se cambi scheda o applicazione, minimizzi la finestra o esci, il tempo si
+ferma. Al ritorno riprendi dallo stesso istante. Aprire il tablet lascia
+accessibile la pausa.
+Prima del salto  | Chiudi gli ingressi. Aspetta che i clienti escano e che gli ultimi cestini passino
+alla cassa. Serve una prossima apertura programmata.
+Durante il salto  | Il gioco elabora i turni, le paghe, i costi e le consegne previste. Le attività
+assegnate proseguono nei limiti del personale disponibile. Un pacco senza
+incarico resta da montare.
+PASSA ALLA PROSSIMA APERTURA  | /  | DOMANI ALLE 08.00
+SCELTA  | RIPRENDI ALLE  | TEMPO REALE PER PREPARARTI
+All’apertura  | 08.00  | Nessuno
+30 minuti prima  | 07.30  | 30 secondi
+1 ora prima  | 07.00  | 1 minuto
+3 ore prima  | 05.00  | 3 minuti
+ESEMPIO  | /  | DALLE 22.00 ALLE 07.00
+Salti nove ore e hai un minuto reale per finire il lavoro. Se il negozio è aperto 24 ore su 24
+il pulsante resta inattivo. Puoi selezionare solo orari ancora futuri.
+=== p15
+Quattro stagioni in corsia
+L’ambiente cambia gradualmente. Il calendario aiuta a prevedere cosa cercheranno i clienti
+e quanto spazio riservare prima di una festa. Le scorte rimaste si possono vendere anche
+dopo.
+Primavera  | Estate  | Autunno  | Inverno
+Vasi e terriccio  | Bevande e gelati  | Zaini e quaderni  | Giochi e felpe
+Scenario  | In autunno la chioma cambia colore e le foglie si posano a terra. In inverno
+la neve cade e si accumula sui tetti e sul prato. Con la primavera tornano
+erba e fiori.
+Feste e abitudini  | A Pasqua cresce la domanda di dolci, a San Valentino quella di cioccolato.
+Per Halloween prepara le caramelle. A Natale aumenta lo spazio per
+giocattoli e regali.
+Prevedere il picco  | Prima dell’inizio della scuola verifica le scorte di zaini e quaderni, i tempi di
+consegna e le casse aperte. Le date sono visibili in anticipo e il prezzo lo
+scegli tu.
+CALENDARIO PROPOSTO  | /  | 14 GIORNI PER STAGIONE
+Una stagione dura 5 ore e 36 minuti reali. Un anno di 56 giorni dura 22 ore e 24 minuti a
+velocità normale. Saltare le notti accorcia l’attesa. Le pause la allungano.
+=== p16
+Un muro alla volta
+L’edificio iniziale è già tuo. Puoi fermare il tempo, nascondere il tetto e costruire sul piano
+attivo. Per ampliare il lotto acquisti prima il terreno, poi paghi i lavori.
+DUE ACCESSI SEPARATI  | /  | SCARICO DELLE MERCI E INGRESSO DEI CLIENTI
+Costruisci  | Pavimenti, pareti, divisori, vetrate, porte automatiche, colonne e tetto. Ruota,
+sposta o demolisci. L’anteprima segnala costo, ingombro e passaggi bloccati.
+Dai un’identità  | Dipingi le pareti e coordina gli arredi. Dagli armadietti scegli una divisa per
+ogni ruolo. Trovi esempi e comandi alle pagine 26–28.
+Sistema il lotto  | Hai già quattro posti auto. Per aggiungerne altri disegnali uno a uno o adatta
+un progetto da 4, 8 o 16 posti. Controlla il preventivo a pagina 60.
+Sali di un piano  | Quando il terreno scarseggia, investi in scale, scale mobili, ascensori e
+montacarichi. Ogni piano aggiunge spazio di vendita e allunga alcuni
+percorsi.
+=== p17
+Un ipermercato su più piani
+Quando il terreno si riempie, puoi costruire in altezza. Da un piano all’altro devono poter
+circolare i clienti, il personale e la merce, anche nelle ore di punta.
+SEZIONE DEL NEGOZIO  | /  | ESEMPIO SU TRE LIVELLI
+Casa e grandi elettrodomestici  | Scale
+02  | Campioni e consulenza
+Clienti  | Merci
+Moda, giochi ed elettronica
+01  | Camerini e teche
+Clienti  | Merci
+Alimentari e casse
+PT  | Ingresso e ritiri
+Clienti  | Merci
+Accesso al piano  | Ogni piano superiore deve conservare almeno una scala fissa accessibile.
+Ascensori e scale mobili aggiungono percorsi. Lascia libero lo spazio di
+arrivo.
+Percorso merci  | Organizza il retro vicino al carico. Un montacarichi può portare i colli in
+alto. Il cliente sceglie la lavatrice al piano casa e la ritira al piano terra.
+Vista dall’alto  | Seleziona il piano da costruire, nascondi quello superiore e controlla i
+passaggi tra scaffali e collegamenti. La mappa dei percorsi mostra le zone
+affollate per piano.
+Dimensioni massime  | L’obiettivo è ospitare centinaia di persone. I limiti di superficie, piani,
+oggetti e presenze dipenderanno dalle prove nel browser. Verifica anche
+le ore di punta con 400 clienti.
+42 Corsie >  | 95 Mappa per piano >  | 117 Prove di carico >
+=== p18
+Dalla sagoma al primo cliente
+Il punto in cui confermi l’acquisto resta riservato. Puoi progettare la corsia successiva
+mentre aspetti la consegna. L’arredo diventa utilizzabile soltanto dopo il montaggio.
+01  | ORDINATO  | 02  | CONSEGNATO  | 03  | PRONTO
+Arriva tra 02.00  | Monta  | Assegna prodotto
+Prenotazione  | Una sagoma blocca l’ingombro per gli altri mobili. Il conto alla rovescia
+segue l’orologio di gioco. Due minuti reali di attesa, per esempio,
+equivalgono a due ore simulate.
+Spostamento  | Usa «Sposta» anche dopo aver pagato. Mantieni costo e tempo residuo. Puoi
+annullare la nuova posizione, ma l’ordine già confermato resta valido.
+Montaggio  | Il pacco arriva sul punto scelto. Con «Monta» il proprietario lo raggiunge e
+lavora sul posto. Più avanti puoi delegare. I clienti attendono che il mobile sia
+pronto.
+Demolizione  | Il gioco sposta la merce nel magazzino e controlla che ci sia spazio. Se vendi
+l’ultima cassa ricevi un avviso. Recuperi il 30% del prezzo pagato, ad esempio
+180 € su 600 €.
+OPERE SEMPLICI  | /  | REGOLA PROPOSTA
+Applica subito pittura, pareti, pavimenti e piccole decorazioni. Riserva il montaggio ai
+mobili e alle attrezzature. Un frigorifero in attesa di montaggio non accetta ancora i
+prodotti.
+=== p19
+Spostare o vendere un arredo
+Seleziona un arredo nella scena 3D. Con «Sposta» cambi posizione. Con «Vendi» rimuovi il
+mobile e recuperi il 30% della cifra pagata. Il tablet mostra in anticipo cosa succede al
+contenuto.
+FRIGORIFERO  | /  | ESEMPIO
+24 bottiglie di latte
+Prezzo pagato 1.000 € / Valore di rivendita 300 €
+Sposta con la merce  | Vendi per 300 €
+Sposta  | Un frigo pieno conserva tutte e 24 le bottiglie e le assegnazioni dei ripiani.
+Puoi ruotarlo e scegliere una nuova posizione valida. Se rinunci allo
+spostamento, rimane dov’era.
+Vendi  | Le bottiglie tornano automaticamente al magazzino centrale. Se è pieno, le
+eccedenze vanno allo scarico esterno. Se manca ancora spazio, la vendita si
+ferma prima di spostare merce o accreditare denaro.
+Armadietto in uso  | Se il dipendente sta lavorando, non puoi eliminarlo. Aspetta la fine del
+turno oppure chiudi e togli il dipendente dal servizio. Rimuovi o riassegna i
+turni collegati. La sola chiusura non libera la postazione.
+Ultima scala  | Ogni piano superiore deve restare raggiungibile con una scala fissa, anche
+se ci sono ascensori o scale mobili. Per spostare l’unica scala, crea prima un
+altro collegamento valido.
+UN ORDINE PAGATO È DEFINITIVO
+Prima della conferma puoi uscire dall’anteprima. Dopo il pagamento puoi spostare la
+sagoma in attesa, ma non annullare l’ordine. La stessa regola vale per gli acquisti di merce
+dal fornitore.
+=== p20
+Cosa puoi mettere in negozio
+Seleziona un espositore per aprire la relativa famiglia nel catalogo. Ogni modello indica
+quanti prodotti può contenere e quali ripiani puoi configurare separatamente.
+Scaffale a parete  | Gondola doppia  | Cassetta bassa
+Conserve e scatole lungo il  | Due lati per servire due corsie.  | Frutta e verdura sfuse, un tipo
+perimetro.  | per cassetta.
+Frigo verticale  | Pozzetto freezer  | Banco servito
+Bottiglie, latte e yogurt su ripiani  | Gelati e surgelati in cestelli  | Formaggi e salumi al taglio.
+visibili.  | separati.  | Serve un addetto.
+Stender  | Tavolo espositivo  | Scaffale industriale
+Abiti appesi, divisi per modello e  | Portatili e telefoni da vedere da  | Scatoloni e scorte nel retro, fuori
+colore.  | vicino.  | dalla vendita.
+=== p21
+Dalla vetrina al retrobottega
+Ogni attrezzatura risolve un problema e ne introduce uno nuovo. Il banco gastronomia
+aumenta la scelta, ma ha bisogno di spazio refrigerato e di un addetto per turno.
+01  | /  | VENDITA E CONSERVAZIONE
+Scaffali speciali  | Testata di corsia, parete a ganci per accessori, cesto per articoli sfusi, libreria,
+scarpiera, vetrina chiusa per articoli di valore.
+Refrigerazione  | Frigo aperto a muro, armadio a vetro, vetrina per carne e pesce, isola frigo,
+congelatore verticale e pozzetto. Nel retro, celle per freschi e surgelati.
+Laboratori  | Forno, impastatrice, tavolo per preparazioni, bilancia, affettatrice, banco caldo,
+vetrina per dolci e banco del pane. Gli ingredienti diventano prodotti da
+vendere.
+02  | /  | CLIENTI E PAGAMENTI
+Casse  | Registratore compatto, cassa a nastro, cassa rapida e postazione automatica
+con assistenza. Aggiungi segnalatori luminosi e divisori per le file.
+Servizi  | Cestini, carrelli, bilancia per lo sfuso, camerini, punto informazioni, ritiro degli
+ingombranti, bagni e area di attesa.
+03  | /  | DIETRO LE QUINTE
+Magazzino  | Portone di scarico, bancali, scaffali alti, transpallet, carrelli di rifornimento,
+compattatore e punto di raccolta degli imballaggi.
+Personale  | Postazioni con computer, sala pausa, armadietti, timbratrice, scopa, mocio e
+carrello delle pulizie e armadietti di reparto.
+Aiuti al personale  | Etichette elettroniche, terminali per l’inventario, postazione acquisti e
+montacarichi. Ogni strumento rende più veloce un compito della squadra.
+Tutte le 15 categorie di arredi a pagina 22.  | >
+=== p22
+284 modi di arredare
+Puoi cambiare le dimensioni, la forma o la funzione di un mobile. Scegli una categoria per
+vedere tutti i modelli proposti. Colori e materiali si scelgono a parte.
+01  | /  | PILASTRO  | 02  | /  | PILASTRO  | 03  | /  | PILASTRO
+Costruzione  | Gestione  | Automazione
+Due moduli bassi lasciano  | Se il pane finisce prima di  | Affida il rifornimento a un
+visibile il banco del pane dalla  | pranzo, misura le vendite perse  | addetto e imposta la quantità
+porta.  | e lo spazio disponibile.  | minima da esporre.
+INDICE DEL CATALOGO  | 15 CATEGORIE  | /  | 284 MODELLI
+CATEGORIA  | MODELLI  | CODICI  | PAG.
+Scaffalature  | 15  | 001 - 015  | 29  | >
+Refrigerazione e congelamento  | 18  | 016 - 033  | 29  | >
+Ortofrutta  | 12  | 034 - 045  | 29  | >
+Panetteria e gastronomia  | 15  | 046 - 060  | 30  | >
+Abbigliamento  | 15  | 061 - 075  | 30  | >
+Elettronica  | 12  | 076 - 087  | 30  | >
+Espositori specializzati  | 20  | 088 - 107  | 31  | >
+Casse e pagamenti  | 10  | 108 - 117  | 31  | >
+Magazzino e logistica  | 20  | 118 - 137  | 31  | >
+Arredi e attrezzature del personale  | 25  | 138 - 162  | 32  | >
+Sicurezza  | 12  | 163 - 174  | 32  | >
+Servizi per i clienti  | 20  | 175 - 194  | 32  | >
+Decorazioni  | 50  | 195 - 244  | 33  | >
+Illuminazione  | 15  | 245 - 259  | 34  | >
+Esterni e parcheggi  | 25  | 260 - 284  | 34  | >
+I numeri identificano i modelli nel catalogo. Muri, pavimenti, vetrate, porte, scale e ascensori fanno
+parte della costruzione e restano fuori dal conteggio.
+23  | Dimensioni  | >  | 24  | Ripiani  | >  | 25  | Finiture  | >
+=== p23
+Due piccoli o uno grande?
+Hai due caselle libere lungo il muro. Il sabato vendi molta pasta. Ti conviene tenere un
+modulo per il riso o dedicare tutto lo spazio agli spaghetti?
+A  | /  | DUE MODULI PICCOLI  | B  | /  | UN MODULO GRANDE
+30 pacchi di pasta + 30 di riso  | 80 confezioni di spaghetti
+SCAFFALI A PARETE  | /  | VALORI DI ESEMPIO
+MODELLO  | COSTO  | INGOMBRO  | PEZZI  | ARTICOLI  | ATTRATTIVA
+Un modulo piccolo  | 150 €  | 1×1  | 30  | 1  | +1
+Due moduli piccoli  | 300 €  | 2×1  | 60  | 2  | +2
+Un modulo grande  | 380 €  | 2×1  | 80  | 1  | +3
+Quando vince la varietà  | Quando vince la capacità
+Questi modelli base accettano un articolo per  | Se vendi 70 pacchi di spaghetti prima del
+mobile. Con due scaffali puoi affiancare pasta e  | prossimo giro, il modello grande basta. Anche
+riso, oppure spostarli in corsie diverse. Il  | dedicando entrambi i piccoli alla pasta, ti
+modello 015 permette di dividere i ripiani.  | mancherebbero 10 pacchi.
+VALE LA PENA SPENDERE 80 € IN PIÙ?
+Con un margine di 0,40 € a pacco servono 200 vendite aggiuntive per recuperare la
+differenza di prezzo. Se un addetto passa già in corsia, prova prima ad anticipare il
+rifornimento.
+=== p24
+Un frigo, cinque prodotti
+Nel frigorifero a due porte puoi assegnare un articolo a ogni ripiano. Dedica la porta
+sinistra al latte e usa quella destra per completare la spesa del reparto freschi.
+017  | /  | FRIGO A DUE PORTE
+RIPIANO  | SINISTRA  | DESTRA
+1  | Latte  | Yogurt
+2  | Latte  | Yogurt
+3  | Latte  | Burro
+4  | Latte  | Mozzarella
+5  | Latte  | Panna
+DALL’ALTO VERSO IL BASSO
+Assegna  | Seleziona un ripiano, una porta o l’intero frigo. Prima del sabato puoi riservare
+tutto al latte con un clic. Le etichette mostrano la nuova disposizione.
+Ridistribuisci  | Se lo yogurt resta invenduto, riduci lo spazio a un ripiano. Prima di esporre
+altro latte, lo scaffalista riporta lo yogurt in eccesso nella cella frigorifera.
+Automatizza  | Assegna al latte una soglia di 6 bottiglie e un obiettivo di 24. Il sistema somma
+i ripiani dedicati al latte e ti avvisa se manca spazio per raggiungere l’obiettivo.
+LA STESSA SCELTA IN ORTOFRUTTA
+In un banco da sei cassette puoi esporre sei varietà diverse oppure destinare tre cassette
+alle mele. Ogni cassetta mantiene un solo tipo di frutta.
+=== p25
+La tua insegna, il tuo stile
+Per ogni mobile scegli i colori e i materiali compatibili. Salva la combinazione del reparto e
+applicala anche ai nuovi moduli. Qui lo stesso scaffale cambia finitura tre volte.
+Legno chiaro  | Acciaio e blu  | Verde e crema
+COME CAMBIA IL NEGOZIO DURANTE LA PARTITA
+Dimensioni  | Parti con un frigo a una porta. Se il latte continua a finire, prova quello
+doppio. Confronta capacità, ingombro e accesso ai ripiani prima di sostituirlo.
+Forma  | Affianca due cassette o scegli un espositore da quattro o sei. Un freezer a
+isola serve due corsie, ma richiede spazio libero su entrambi i lati.
+Specializzazione  | Una teca blindata protegge i telefoni e richiede un addetto. Il tavolo a gradini
+espone più modelli a vista. Scegli in base a vendite, attese e furti.
+Sostituzione  | Controlla sulla griglia i passaggi e il costo del nuovo mobile. Conserva le
+assegnazioni compatibili. Se lo sposti, la merce resta sui ripiani. Se lo vendi,
+torna al deposito.
+LE FINITURE E LA CAPACITÀ
+Puoi cambiare stile senza perdere la disposizione dei prodotti. Per ottenere più spazio
+scegli un altro modello. Il catalogo conta una sola volta le tre finiture illustrate qui sopra.
+=== p26
+Il colore di un reparto
+Seleziona «Dipingi» in modalità costruzione. Puoi cambiare una sola fascia su un
+frigorifero, ridipingere una parete intera o coordinare tutti gli arredi di un reparto.
+2
+Parete crema  | Frontali  | Fasce  | Basi
+COME COORDINARE IL REPARTO FRESCHI
+Pareti e pavimenti  | Trascina il pennello lungo più segmenti o seleziona la stanza. Scegli il lato
+interno o esterno del muro. Puoi distinguere cornici, fasce e battiscopa.
+Scaffali e banchi  | Seleziona struttura, ripiani e bordi. Copia il verde di uno scaffale con il
+contagocce e applicalo al banco della gastronomia.
+Frigo e freezer  | Dipingi telaio, maniglie e pannelli. I vetri rimangono trasparenti e i prodotti
+conservano confezioni e colori originali.
+Casse e altri arredi  | Cambia il frontale e la tinta del cartello numerato. Anche cartelli, porte,
+armadietti e sedute mostrano le parti che puoi colorare.
+PRIMA DI CONFERMARE
+Scegli un oggetto, una selezione o il reparto. L’anteprima evidenzia i pezzi coinvolti. Puoi
+annullare, ripristinare i colori iniziali o salvare la combinazione con un nome.
+=== p27
+Una divisa per ogni ruolo
+Apri «Divise» da un armadietto del personale. Scegli una categoria e prova i colori su un
+modello 3D. Una volta confermata, la divisa vale per tutto il gruppo.
+DA SINISTRA  | /  | QUATTRO ESEMPI DI DIVISA DAVANTI AGLI ARMADIETTI
+Cassieri  | Polo verde petrolio, colletto arancio e targhetta.
+Magazzinieri  | Gilet ad alta visibilità e cappellino coordinato.
+Pulizie  | Polo azzurra sotto una salopette con tasca a contrasto.
+Sicurezza  | Giacca blu, distintivo dorato e berretto con visiera.
+Lo stesso comando vale per ogni altra mansione, dagli scaffalisti ai responsabili. Scegli modello,
+capi, colori principali, bordi e accessori compatibili.
+RICONOSCERE IL PERSONALE DALL’ALTO  | /  | VAI AGLI ARMADIETTI  | >
+Prova la divisa con la telecamera di gioco. Gilet, grembiuli e cappelli aiutano a distinguere
+due gruppi anche quando scegli colori simili.
+=== p28
+Dall’armadietto alla squadra
+Ogni armadietto del personale apre lo stesso guardaroba. Quello delle pulizie propone
+subito gli addetti alle pulizie. Puoi passare ai cassieri senza uscire dal menu.
+ARMADIETTO DELLE PULIZIE  | /  | DIVISE  | /  | CASSIERI
+Pulizie  | Cassieri  | Magazzinieri  | Sicurezza  | Altri ruoli
+Polo  | Colletto  | Pantaloni
+9 cassieri / 3 turni / 2 piani
+Applica al gruppo
+La modifica vale anche per le prossime assunzioni.
+COSA SUCCEDE QUANDO CONFERMI
+Accesso  | Puoi partire da un armadietto personale, di reparto, delle pulizie o della
+sicurezza. Seleziona «Divisa» per cambiare l’aspetto di tutto il gruppo.
+Una sola scelta  | Tutti i cassieri in servizio indossano la nuova divisa. Gli altri la trovano al
+prossimo turno. Il menu mostra i ruoli e il numero di persone coinvolte.
+Cambio mansione  | Quando Marta lascia la cassa per rifornire un ripiano tiene la sua polo. La
+divisa segue il ruolo di assunzione anche se il turno prevede brevi
+sostituzioni.
+Rimozione  | Aspetta la fine del turno o chiudi e interrompi l’assegnazione. Rimuovi i
+turni legati all’armadietto prima di venderlo. La divisa rimane salvata per
+ruolo.
+LE POSTAZIONI RESTANO LE STESSE  | /  | VEDI PAGINA 74  | >
+Con tre casse possono lavorare tre cassieri alla volta. Un solo armadietto basta per
+cambiare la divisa a tutti e nove. La scelta lascia invariati i turni e il tuo avatar.
+=== p29
+Le corsie degli alimentari
+Una gondola serve due corsie. Per i surgelati puoi usare lo stesso principio con il freezer a
+isola. Nell’ortofrutta ogni cassetta del banco può contenere una varietà diversa.
+Scaffalature  | 15 MODELLI
+001 Scaffale a parete piccolo  | 009 Modulo angolare esterno
+002 Scaffale a parete grande  | 010 Testata di gondola
+003 Scaffale a parete alto  | 011 Pannello a ganci
+004 Scaffale basso a vista  | 012 Scaffale a cestelli
+005 Gondola doppia piccola  | 013 Scaffale a ripiani inclinati
+006 Gondola doppia grande  | 014 Scaffale per carichi pesanti
+007 Gondola doppia bassa  | 015 Scaffale a ripiani indipendenti
+008 Modulo angolare interno
+Refrigerazione e congelamento  | 18 MODELLI
+016 Frigorifero a una porta  | 025 Isola refrigerata
+017 Frigorifero a due porte  | 026 Banco frigo ad angolo
+018 Frigorifero a tre porte  | 027 Freezer a pozzetto piccolo
+019 Frigo aperto piccolo  | 028 Freezer a pozzetto grande
+020 Frigo aperto grande  | 029 Freezer a isola a due lati
+021 Frigo per bevande  | 030 Freezer verticale a una porta
+022 Minifrigo da cassa  | 031 Freezer verticale a due porte
+023 Vetrina per carne  | 032 Vetrina per gelati confezionati
+024 Vetrina per pesce su ghiaccio  | 033 Freezer combinato con ripiani alti
+Ortofrutta  | 12 MODELLI
+034 Cassetta bassa singola  | 040 Espositore a gradoni per frutta
+035 Cassetta inclinata singola  | 041 Murale refrigerato per verdura
+036 Espositore da due cassette  | 042 Cestone per angurie e meloni
+037 Espositore da quattro cassette  | 043 Banco per prodotti biologici
+038 Espositore da sei cassette  | 044 Supporto per caschi di banane
+039 Isola centrale per ortofrutta  | 045 Vassoio per erbe aromatiche
+<  | TORNA ALLE CATEGORIE  | PROSSIME CATEGORIE  | >
+=== p30
+Dal pane ai portatili
+Un banco lungo può ospitare due addetti. In altri reparti puoi sfruttare la forma del mobile
+per mostrare più articoli, dal singolo appendiabiti ai tavoli a gradini.
+Panetteria e gastronomia  | 15 MODELLI
+046 Cesto per il pane  | 054 Raccordo angolare per banco servito
+047 Scaffale portabaguette  | 055 Forno da laboratorio
+048 Vetrina per dolci  | 056 Impastatrice
+049 Vetrina per brioche  | 057 Tavolo di preparazione
+050 Espositore per pizza al taglio  | 058 Affettatrice
+051 Banco caldo  | 059 Bilancia da banco
+052 Banco servito compatto  | 060 Carrello portateglie
+053 Banco servito lungo a due postazioni
+Abbigliamento  | 15 MODELLI
+061 Stender lineare singolo  | 069 Espositore per cappelli
+062 Stender doppio  | 070 Manichino singolo
+063 Stender circolare  | 071 Pedana per tre manichini
+064 Stender a quattro bracci  | 072 Vetrina per accessori
+065 Appendiabiti a piantana  | 073 Camerino singolo
+066 Barra appendiabiti a parete  | 074 Blocco da tre camerini
+067 Tavolo per vestiti piegati  | 075 Parete per borse
+068 Scarpiera a ripiani
+Elettronica  | 12 MODELLI
+076 Tavolo espositivo piccolo  | 082 Banco prova per computer
+077 Tavolo espositivo grande  | 083 Vetrina blindata
+078 Tavolo espositivo a gradini  | 084 Vetrina illuminata
+079 Tavolo espositivo circolare  | 085 Parete per accessori elettronici
+080 Supporto per smartphone  | 086 Postazione dimostrativa per console
+081 Parete per televisori  | 087 Punto assistenza elettronica
+<  | TORNA ALLE CATEGORIE  | PROSSIME CATEGORIE  | >
+=== p31
+Dallo scarico alla cassa
+Scegli un supporto adatto alla merce. Una bicicletta richiede spazio in sala, un
+elettrodomestico può restare su un bancale nel retro fino al ritiro.
+Espositori specializzati  | 20 MODELLI
+088 Libreria bassa  | 098 Vetrina per stoviglie
+089 Libreria alta  | 099 Supporto per biciclette
+090 Torre girevole per libri  | 100 Parete per articoli sportivi
+091 Parete per cancelleria  | 101 Rastrelliera per attrezzi
+092 Contenitore per peluche  | 102 Pannello per utensili
+093 Teca per modellini  | 103 Banco per vasi e terriccio
+094 Banco per giochi da tavolo  | 104 Pedana per mobili da esposizione
+095 Pedana per elettrodomestici  | 105 Scaffale per sacchi di crocchette
+096 Isola per piccoli elettrodomestici  | 106 Espositore per cosmetici
+097 Espositore per pentole  | 107 Cesto mobile per articoli sfusi
+Casse e pagamenti  | 10 MODELLI
+108 Cassa compatta  | 113 Isola da quattro casse automatiche
+109 Cassa a nastro corta  | 114 Postazione di assistenza alle casse
+110 Cassa a nastro lunga  | 115 Divisorio per code
+111 Cassa rapida per cestini  | 116 Segnalatore di cassa aperta
+112 Cassa automatica singola  | 117 Ripiano per imbustare
+Magazzino e logistica  | 20 MODELLI
+118 Scaffale industriale piccolo  | 128 Armadio per prodotti di valore
+119 Scaffale industriale medio  | 129 Postazione logistica
+120 Scaffale industriale grande  | 130 Carrello di rifornimento
+121 Scaffale industriale alto  | 131 Transpallet
+122 Scaffalatura portapallet  | 132 Carrello per il ritiro ingombranti
+123 Scaffale per colli ingombranti  | 133 Compattatore per imballaggi
+124 Scaffalatura refrigerata  | 134 Baia di scarico
+125 Cella frigorifera  | 135 Montacarichi per merci
+126 Cella di congelamento  | 136 Postazione per etichettare i colli
+127 Piazzola per bancali  | 137 Banco di smistamento
+<  | TORNA ALLE CATEGORIE  | PROSSIME CATEGORIE  | >
+=== p32
+Persone e servizi
+Ogni postazione occupa spazio. Prima di acquistare un altro armadietto per le pulizie,
+verifica quanti addetti devi impiegare nello stesso turno.
+Arredi e attrezzature del personale  | 25 MODELLI
+138 Tavolo da pranzo  | 151 Secchio con mocio e scopa
+139 Sedia per la sala pausa  | 152 Armadietto di reparto
+140 Divano a due posti  | 153 Scrivania acquisti con computer
+141 Poltrona da riposo  | 154 Postazione gestionale di reparto
+142 Distributore di snack  | 155 Scrivania per i turni
+143 Macchina del caffè  | 156 Scrivania di direzione
+144 Frigorifero del personale  | 157 Tavolo per le riunioni
+145 Forno a microonde  | 158 Bacheca dei turni
+146 Televisore per la sala pausa  | 159 Archivio per documenti
+147 Armadietto personale  | 160 Terminale di inventario
+148 Timbratrice  | 161 Base di ricarica dei palmari
+149 Armadietto delle pulizie  | 162 Lavello per la sala pausa
+150 Carrello delle pulizie
+Sicurezza  | 12 MODELLI
+163 Armadietto della sicurezza  | 169 Varco antitaccheggio doppio
+164 Postazione di sorveglianza  | 170 Disattivatore di etichette
+165 Telecamera fissa  | 171 Applicatore di etichette antifurto
+166 Telecamera orientabile  | 172 Cassaforte per incassi
+167 Specchio convesso  | 173 Armadio portachiavi
+168 Varco antitaccheggio singolo  | 174 Barriera di accesso al retro
+Servizi per i clienti  | 20 MODELLI
+175 Portacestini piccolo  | 185 Eliminacode per banchi serviti
+176 Pila di cestini con ruote  | 186 Schermo dei numeri in attesa
+177 Fila di carrelli piccola o media  | 187 Panca per l’area di attesa
+178 Fila di carrelli per bambini  | 188 Fontanella per bere
+179 Fila di carrelli grande  | 189 Distributore di sacchetti
+180 Bilancia per prodotti sfusi  | 190 Deposito borse
+181 Banco informazioni  | 191 Specchio a figura intera
+182 Portacestini grande  | 192 Modulo bagno clienti
+183 Segnaletica ritiro ingombranti  | 193 Fasciatoio
+184 Punto ritiro ingombranti  | 194 Stazione di imballaggio regali
+<  | TORNA ALLE CATEGORIE  | PROSSIME CATEGORIE  | >
+=== p33
+Le decorazioni
+Riserva un colore a ogni piano e usa le insegne per guidare i clienti. Cambia le decorazioni
+con le stagioni e scegli la musica da diffondere nelle corsie.
+195 - 244  | /  | 50 MODELLI
+Dove metti il ficus?
+Due vasi possono incorniciare l’ingresso. Se ostacolano il passaggio dei
+carrelli, prova le fioriere sospese.
+Piante e fiori
+195 Pianta da banco  | 200 Fioriera sospesa
+196 Ficus in vaso  | 201 Parete verde
+197 Palma da interno  | 202 Vaso di erbe decorative
+198 Cactus alto  | 203 Albero da atrio
+199 Fioriera da corsia  | 204 Composizione floreale
+Insegne e orientamento
+205 Lettere per insegna interna  | 210 Numero di corsia
+206 Logo da parete  | 211 Lavagna di reparto
+207 Cartello sospeso di reparto  | 212 Cornice per avvisi
+208 Totem direzionale  | 213 Diffusore musicale a parete
+209 Freccia a pavimento  | 214 Pannello dei prezzi
+Pareti e vetrine
+215 Murale illustrato  | 220 Mensola per oggetti decorativi
+216 Quadro panoramico  | 221 Targa di inaugurazione
+217 Pannello a listelli  | 222 Carta da parati a motivi
+218 Orologio da parete  | 223 Cornice per vetrina
+219 Mosaico decorativo  | 224 Pannello fotografico
+Atrio e spazi comuni
+225 Fontana circolare  | 230 Tappeto d’ingresso
+226 Fontana a parete  | 231 Tappeto da reparto
+227 Scultura geometrica  | 232 Separatore traforato
+228 Arco di benvenuto  | 233 Teca dei trofei
+229 Colonna decorativa  | 234 Acquario ornamentale
+Stagioni ed eventi
+235 Albero di Natale  | 240 Festone triangolare
+236 Ghirlanda da porta  | 241 Arco di palloncini
+237 Fiocchi di neve sospesi  | 242 Vela estiva
+238 Uovo pasquale gigante  | 243 Vetrina per il rientro a scuola
+239 Zucche decorative  | 244 Pacchi regalo decorativi
+<  | TORNA ALLE CATEGORIE  | PROSSIME CATEGORIE  | >
+=== p34
+Luci, accessi e parcheggi
+Segui il percorso di chi arriva di sera, dalla strada alla vetrina. Illumina le svolte e lascia
+liberi i passaggi tra auto, carrelli e ingresso.
+Illuminazione  | 15 MODELLI
+245 Plafoniera quadrata  | 253 Luce sottoripiano
+246 Plafoniera rettangolare  | 254 Striscia luminosa da vetrina
+247 Barra luminosa corta  | 255 Luce per banchi freschi
+248 Barra luminosa lunga  | 256 Applique da parete
+249 Faretto singolo  | 257 Lampada da ufficio
+250 Binario con tre faretti  | 258 Proiettore per la facciata
+251 Lampada a sospensione  | 259 Lampione da parcheggio
+252 Lampadario da atrio
+Esterni e parcheggi  | 25 MODELLI
+260 Posto auto standard  | 273 Rampa pedonale
+261 Posto auto accessibile  | 274 Isola spartitraffico
+262 Posto auto per famiglie  | 275 Dissuasore
+263 Parcheggio per moto  | 276 Rastrelliera per carrelli
+264 Rastrelliera per biciclette  | 277 Pensilina per carrelli
+265 Colonnina di ricarica  | 278 Pensilina di ingresso
+266 Corsia a senso unico  | 279 Panchina esterna
+267 Corsia a doppio senso  | 280 Cestino da esterno
+268 Curva carrabile  | 281 Aiuola per il parcheggio
+269 Raccordo di ingresso  | 282 Insegna stradale
+270 Raccordo di uscita  | 283 Pannello dei posti liberi
+271 Attraversamento pedonale  | 284 Area di manovra per camion
+272 Marciapiede
+<  | TORNA ALLE CATEGORIE  | VAI AI PRODOTTI  | >
+=== p35
+I prodotti alimentari
+Parti con i prodotti da dispensa che preferisci. I prodotti non scadono. I freschi richiedono
+espositori adatti. Il forno serve per produrre pane sul posto.
+FASE  | REPARTO E ARREDO  | 10 ARTICOLI PER REPARTO
+Dispensa  | Spaghetti, penne, riso, farina, zucchero, sale, olio d’oliva, aceto,
+1
+Scaffale a parete  | polenta, couscous.
+Conserve e salse  | Passata, pelati, tonno, ceci, fagioli, piselli, mais, pesto, ketchup,
+1
+Gondola  | maionese.
+Colazione  | Caffè, tè, cacao, cereali, muesli, biscotti, fette biscottate, miele,
+1
+Scaffale a parete  | confettura, crema di nocciole.
+Snack e dolci  | Patatine, cracker, grissini, taralli, popcorn, arachidi, cioccolato,
+1
+Gondola e testata  | caramelle, barrette, gomme da masticare.
+Bevande  | Acqua naturale, acqua frizzante, cola, aranciata, limonata, tè
+1
+Scaffale o frigo  | freddo, succo di mela, succo di pera, gassosa, bevanda energetica.
+Frutta  | Mele, pere, banane, arance, limoni, fragole, uva, angurie, meloni,
+2
+Cassetta bassa  | kiwi.
+Verdura  | Pomodori, carote, patate, zucchine, cipolle, lattuga, spinaci,
+2
+Cassetta inclinata  | peperoni, melanzane, broccoli.
+Banco frigo  | Latte fresco, latte senza lattosio, yogurt, burro, panna, mozzarella,
+2
+Frigo verticale  | ricotta, uova, budino, pasta fresca.
+Surgelati  | Pizza surgelata, lasagne, bastoncini di pesce, merluzzo, gamberi,
+2
+Pozzetto o freezer  | minestrone, patatine da forno, cornetti gelato, sorbetto, ghiaccioli.
+Forno e dolci  | Pagnotta, baguette, panini, focaccia, pizza al taglio, brioche,
+3
+Cesto e vetrina  | crostata, muffin, ciambella, torta di mele.
+Gastronomia  | Prosciutto cotto, crudo, salame, mortadella, bresaola, parmigiano,
+3
+Banco servito  | pecorino, gorgonzola, olive, insalata di riso.
+Carne e pesce  | Pollo, bistecca, hamburger, salsicce, macinato, salmone, orata,
+3
+Vetrine separate  | branzino, calamari, cozze.
+Le fasi suggeriscono un percorso. Gli sblocchi dipendono dai rami scelti a pagina 82.
+=== p36
+Dalla casa all’elettronica
+Oltre agli alimentari puoi scegliere altri reparti. I beni costosi impegnano capitale. Per i più
+ingombranti esponi un campione e consegni il collo dal magazzino.
+FASE  | REPARTO E ARREDO  | 10 ARTICOLI PER REPARTO
+Pulizia della casa  | Detersivo piatti, sgrassatore, detergente vetri, detersivo bucato,
+2
+Gondola  | ammorbidente, spugne, guanti, carta da cucina, sacchi, scope.
+Cura personale  | Sapone, shampoo, balsamo, bagnoschiuma, dentifricio, spazzolini,
+2
+Scaffale a parete  | deodorante, rasoi, fazzoletti, carta igienica.
+Animali  | Crocchette per cani, crocchette per gatti, paté, mangime per pesci,
+2
+Gondola e pedana  | lettiera, ciotole, collari, guinzagli, cucce, tiragraffi.
+Cartoleria e libri  | Quaderni, penne a sfera, matite, pastelli, gomme, righelli, zaini,
+3
+Libreria e ganci  | agende, romanzi, fumetti.
+Giocattoli  | Peluche, bambole, costruzioni, trenini, puzzle, giochi da tavolo,
+3
+Ripiani e teca  | macchinine, elicotteri, droni, piste da corsa.
+Moda  | Magliette, camicie, jeans, felpe, giacche, abiti, calze, cappelli, scarpe
+3
+Stender e scarpiera  | sportive, borse.
+Cucina e tavola  | Piatti, bicchieri, posate, tazze, pentole, padelle, mestoli, taglieri,
+3
+Gondola  | borracce, contenitori.
+Elettronica  | Telefoni, tablet, portatili, monitor, cuffie, tastiere, mouse, console,
+4
+Tavoli e teche  | videogiochi, televisori.
+Elettrodomestici  | Tostapane, frullatori, bollitori, macchine da caffè, microonde,
+4
+Ripiani e pedane  | aspirapolvere, lavatrici, asciugatrici, lavastoviglie, frigoriferi.
+Arredamento  | Sedie, tavoli, scrivanie, poltrone, divani, letti, comodini, armadi,
+4
+Area dimostrativa  | lampade, tappeti.
+Sport e tempo libero  | Palloni, racchette, manubri, tappetini, biciclette, caschi,
+4
+Ganci e supporti  | monopattini, tende, sacchi a pelo, zaini da trekking.
+Bricolage e giardino  | Cacciaviti, pinze, trapani, viti, metri, vernici, pennelli, vasi, terriccio,
+4
+Parete e rastrelliera  | annaffiatoi.
+Le fasi suggeriscono un percorso. Gli sblocchi dipendono dai rami scelti a pagina 82.
+=== p37
+Lo scontrino che manca
+Un cliente entra per un motivo. C’è chi fa la spesa per tutta la settimana, chi ha cinque
+minuti per comprare il pranzo e chi vuole confrontare due telefoni.
+VISITA DI ELENA
+Via Roma
+SABATO  | /  | ORE 18.13  | Manca solo il latte.
+Elena trova il frigo vuoto. Nel retro ci sono
+Latte  | 1,60 €
+ancora 24 bottiglie, ma Marta è alla cassa.
+Caffè  | 5,90 €  | Elena decide di comprare tutto altrove.
+Biscotti  | 2,50 €
+Cereali  | 3,00 €
+Nella cronologia puoi vedere la lista di Elena,
+TOTALE  | 13,00 €  | la causa e l’ora. I 13 € indicano il mancato
+incasso. Per stimare il margine perso devi
+sottrarre il costo dei prodotti.
+VENDITA PERSA
+Liste e alternative  | Abitudini del quartiere
+Ogni cliente ha un budget, preferenze e un  | Famiglie, pendolari e clienti occasionali tornano
+limite di tempo. Alcuni cambiano marca, altri  | se trovano ciò che cercano. Prezzi, parcheggio,
+rinunciano a un articolo. Un prodotto essenziale  | pulizia e code incidono sulla probabilità di
+può decidere l’intera spesa.  | tornare.
+La spesa cambia  | Le casse hanno un limite
+A dicembre aumentano i regali. Prima della  | Una fila rapida favorisce i cestini piccoli. I carrelli
+scuola crescono le richieste di quaderni. La lista  | pieni occupano a lungo il nastro. Le casse
+dipende anche dalla stagione e dal budget della  | automatiche riducono la coda solo se qualcuno
+famiglia.  | può assistere i clienti.
+Elena lascia il cestino con gli altri prodotti. A pagina 41 trovi il comando per recuperarli e
+rimetterli in vendita. >
+=== p38
+Chi fa la spesa da te?
+Ogni visita nasce da una lista, un budget e un limite di tempo. Il profilo suggerisce le
+preferenze iniziali. Due persone dello stesso gruppo possono reagire in modo diverso.
+OTTO ESEMPI DI CLIENTELA  | /  | COMPORTAMENTI CHE POSSONO SOVRAPPORSI
+PROFILO  | COSA CERCA  | COSA PUÒ CAMBIARE LA VISITA
+Studente  | Spuntino e bevanda  | Un’alternativa meno cara
+Lavoratore  | Pranzo veloce  | La fila prima di tornare in ufficio
+Famiglia  | Spesa settimanale  | Un carrello libero e corsie ampie
+Cliente anziano  | Articoli di uso quotidiano  | Percorsi brevi e accessibili
+Alto potere di spesa  | Prodotti di fascia alta  | Servizio al banco e pulizia
+Visitatore occasionale  | Idee e novità  | Un espositore vicino all’ingresso
+Cliente abituale  | Prodotti già comprati  | Disponibilità nel reparto preferito
+Appassionato di tecnologia Telefoni e accessori  | Tempo di attesa alla teca
+Come si muove  | Come giudica
+Velocità del passo, pazienza e dimensione della  | Budget, sensibilità ai prezzi, aspettative di
+lista influiscono sul percorso. L’aspetto del  | pulizia e disponibilità a cambiare prodotto
+personaggio può variare anche a parità di  | influenzano la soddisfazione. La probabilità di
+abitudini.  | scrivere una recensione è individuale.
+=== p39
+Cosa finisce nel cestino
+Marco entra con 50 € e una lista. La priorità di ciascun articolo determina quanto pesa una
+rinuncia. I prezzi qui sotto servono a seguire la sua visita.
+ARTICOLO  | PRIORITÀ  | QUANTITÀ  | PREZZO UNITARIO  | TOTALE
+Latte  | Essenziale  | 2  | 1,60 €  | 3,20 €
+Pasta  | Essenziale  | 3  | 1,40 €  | 4,20 €
+Pomodori  | Normale  | 1  | 2,30 €  | 2,30 €
+Biscotti  | Facoltativo  | 1  | 2,50 €  | 2,50 €
+Cioccolato  | Facoltativo  | 1  | 1,80 €  | 1,80 €
+BUDGET  | LISTA COMPLETA  | DISPONIBILI
+50,00 €  | 14,00 €  | 36,00 €
+prima di entrare  | 8 pezzi, 5 prodotti  | per eventuali extra
+Manca il latte  | Marco cerca un’alternativa compatibile. Può cambiare marca o formato se
+accetta il prezzo. Se il latte è indispensabile e manca, può lasciare tutta la
+spesa.
+Manca il cioccolato  | Marco può fare a meno di un articolo facoltativo. Con il resto della lista
+completo spende 12,20 €. Perdi la vendita di un solo prodotto.
+Un acquisto in più  | Vicino alla cassa vede delle gomme a 1 €. Se è incline agli acquisti
+impulsivi, ha spazio e gli resta denaro, le aggiunge alla lista completa. Ora
+spende 15,00 €.
+DOVE METTERE GLI ESPOSITORI
+Prova snack, bevande, pile o piccoli giochi lungo i percorsi frequentati. Controlla se
+aumenta lo scontrino medio e se il passaggio resta libero. Una deviazione troppo lunga
+consuma pazienza.
+=== p40
+Per un litro di latte basta una mano
+Chi entra per un litro di latte può comprarlo anche quando tutti i cestini e i carrelli sono in
+uso. Il cliente sceglie in base a quantità, peso e ingombro degli articoli.
+A mano  | Cestino  | Carrello  | Ritiro
+Latte o telefono  | Pasta e biscotti  | Dieci bottiglie  | TV o lavatrice
+Uno o due pezzi  | Se sono piccoli e leggeri, il cliente li tiene in mano. Se aggiunge un
+prodotto troppo grande cerca un supporto adatto o rinuncia a quell’extra.
+Carrelli esauriti  | Chi ha una spesa grande può aspettare, usare un cestino e ridurre la lista
+oppure andare via. Il disagio può pesare sulla recensione.
+Grandi ingombri  | Il cliente sceglie il campione, prenota un collo e paga alla cassa. Al punto di
+ritiro puoi consegnare il collo o delegare un addetto. Se la vendita salta, la
+prenotazione si libera.
+CAPACITÀ INDICATIVE  | /  | OGNI POSTAZIONE AGGIUNGE UNITÀ DISPONIBILI
+ATTREZZATURA  | PICCOLA  | MEDIA  | GRANDE
+Portacestini  | 10  | -  | 25
+Fila di carrelli  | 8  | 20  | 40
+QUANDO TORNA DISPONIBILE?
+Dopo il pagamento, il cestino torna alla postazione. Il carrello torna automaticamente
+dopo che il cliente ha caricato l’auto. Se la spesa viene abbandonata, il supporto rimane
+occupato fino al recupero.
+=== p41
+Una busta in corsia
+Quando la pazienza si esaurisce, il cliente può andarsene senza pagare. Il contenitore che
+lascia sul pavimento dipende da come trasportava la spesa.
+ARTICOLI IN MANO  | SPESA NEL CESTINO  | SPESA NEL CARRELLO
+Busta a terra  | Cestino lasciato  | Carrello lasciato
+Busta / Reparto freschi
+Recupera prodotti
+1 latte e 1 yogurt · In attesa di recupero
+1 Segnala  | Finché la busta è a terra, i due pezzi restano nell’inventario ma sono
+indisponibili. Registra una sola rinuncia, senza incasso né XP di vendita. A
+mani vuote non resta nulla.
+2 Raggiungi  | Clicca la busta, il cestino o il carrello e scegli «Recupera prodotti». Il
+proprietario raggiunge il punto ed esegue una breve animazione. Più avanti
+deleghi agli scaffalisti.
+3 Ripristina  | I pezzi tornano insieme sugli scaffali d’origine. Se il ripiano è pieno o
+cambiato, le eccedenze vanno al deposito, poi allo scarico laterale. Il
+supporto si libera.
+4 Evita duplicati  | Una sola persona può prendere in carico il recupero. Se tutti gli spazi sono
+pieni, la parte senza posto resta segnalata e indisponibile fino a quando
+liberi spazio.
+SOLO MERCE NON PAGATA
+I clienti non possono restituire la spesa né chiedere rimborsi dopo il pagamento. La
+rivendita degli arredi da parte del proprietario segue invece le regole di costruzione.
+=== p42
+Quanto spazio lasciare?
+Una fila di scaffali in più aumenta la capacità di vendita. Se due carrelli non riescono a
+superarsi, cresce il tempo necessario per attraversare il reparto.
+1 CASELLA  | 3 CASELLE
+LARGHEZZA LIBERA  | CONSEGUENZA PREVISTA
+1 casella  | Passaggio consentito. È facile doversi fermare.
+2 caselle  | Passaggio ordinario per la spesa quotidiana.
+3 caselle  | Più spazio per clienti e addetti con il carrello.
+4 o più caselle  | Adatte a ingressi, incroci e zone di forte afflusso.
+Se due persone si bloccano  | L’effetto sul parcheggio
+Una cede il passo. Se l’attesa si allunga, cerca un  | Un giro più lento prolunga la sosta delle auto e
+percorso diverso. Il gioco ricontrolla la strada  | ritarda il rifornimento. Una fila che nasce in
+quando sposti un mobile e impedisce di  | corsia può finire per ridurre le visite e
+chiudere una via indispensabile.  | peggiorare le recensioni.
+UNA PROVA SULLO STESSO SABATO
+Allarga la corsia dei freschi da una a tre caselle. Confronta tempo di visita, attesa degli
+addetti, vendite al metro quadro e posti liberati ogni ora.
+=== p43
+La fila più veloce
+Una persona con un carrello pieno può impiegare più tempo di tre persone con due
+articoli ciascuna. Ogni cliente confronta il tempo per arrivare alla cassa e quello per essere
+servito.
+STESSO CLIENTE  | /  | DUE PRODOTTI IN MANO  | /  | TEMPI DI GIOCO ILLUSTRATIVI
+A  | 1 carrello pieno  | 8 min
+B  | 3 spese piccole  | 4 min
+C  | Automatica assistita  | 5 min
+Percorso  | Attesa e servizio  | Scelta prevista / B
+Stimare la fila  | Contano le persone in attesa, gli articoli da battere e la velocità del
+cassiere. I tempi cambiano anche se il dipendente è stanco o se un cliente
+chiede aiuto.
+Scegliere  | Il cliente confronta le casse aperte e raggiungibili. Le automatiche entrano
+nel confronto se adatte alla spesa. Nel caso sopra servono 4 minuti in B
+contro 8 in A e 5 in C.
+Cambiare coda  | Quando apri una nuova cassa, chi è in attesa può spostarsi se il risparmio
+giustifica il tragitto. Chi sta già pagando finisce alla propria cassa.
+Uscire  | Al pagamento scattano l’incasso e gli XP. Se il cliente rinuncia prima, resta
+la spesa da recuperare. Quando ordini la chiusura, chi ha già scelto degli
+articoli passa alla cassa.
+41 Recupero >  | 68 Cassieri >  | 92 Priorità >
+=== p44
+Dentro la visita di Marco
+Fai clic su un cliente per aprire la scheda nel tablet. I pensieri recenti compaiono solo qui.
+Anche con centinaia di persone, sopra le teste resta libera la vista delle corsie.
+Marco Rossi  | Ora cerca il latte
+MR
+Cliente abituale  | /  | 17 visite  | Destinazione / Latticini
+Soddisfazione  | 86%  | Pazienza  | 54%
+BUDGET  | NEL CARRELLO  | TROVATI  | TRASPORTO
+85,00 €  | 32,40 €  | 8 su 12  | Carrello
+LISTA  | /  | ESTRATTO  | PENSIERI RECENTI
+Pasta  | Presa  | I prezzi mi sembrano buoni.
+Biscotti  | Presi  | Qui è tutto pulito.
+Latte  | In ricerca
+Si passa a fatica tra i carrelli.
+Yogurt  | Da cercare
+Non trovo il latte.
+Formaggio  | Da cercare
+Una visita diversa  | Cosa puoi capire
+È un altro giorno rispetto alla lista da 50 €.  | Marco apprezza il negozio ma la sua pazienza
+Marco torna con un budget diverso. Gli acquisti  | sta calando. Chiudi la scheda, controlla il frigo e
+già raccolti non sono ancora incassi per il  | verifica se puoi mandare subito uno scaffalista.
+negozio.
+39 Prima visita >  | 48 Recensioni >  | 50 Fidelizzazione >
+=== p45
+Chi entra dalla porta?
+All’apertura ti conoscono in pochi. I vicini passano a piedi per una spesa veloce. Se
+trovano ciò che cercano, tornano e cominciano a parlare del tuo negozio.
+UN SABATO AL SUPERMERCATO  | /  | PERSONE PRESENTI IN SALA
+48
+41
+32  | 30
+24  | 23
+19  | 17  | 16
+11  | 12  | 13
+6
+08  | 09  | 10  | 11  | 12  | 13  | 14  | 15  | 16  | 17  | 18  | 19  | 20
+ORE 08 - 20  | /  | ESEMPIO DI UN NEGOZIO GIÀ AVVIATO
+Il quartiere cambia ritmo  | Dove fare la spesa
+A pranzo i pendolari hanno fretta. Il sabato  | Ogni cliente decide se vale la pena partire. Pesa
+arrivano le famiglie con liste più lunghe.  | la distanza, il prezzo della sua lista, la
+Pioggia, festività e inizio della scuola cambiano  | probabilità di trovare tutto e la propria
+orari, mezzi di trasporto e prodotti richiesti.  | esperienza passata.
+QUANTE PERSONE PUOI VEDERE INSIEME?  | VALORI DA PROVARE
+Negozietto  | 2 - 5  | Vicini e passanti scoprono l’insegna.
+Minimarket  | 5 - 15  | La clientela in auto cresce con la notorietà.
+Supermercato  | 15 - 50  | Cresce la spesa settimanale delle famiglie.
+Grande supermercato  | 50 - 120  | Più reparti attirano clienti da altre zone.
+Ipermercato  | 120 - 300+  | Nei picchi servono più ingressi e casse.
+PRESENZE E VISITE SONO DUE MISURE DIVERSE
+Le fasce indicano quante persone potresti vedere nello stesso momento nelle ore di
+punta. In un giorno ne puoi servire molte di più. Ampliare il locale da solo non garantisce
+nuovi arrivi.
+=== p46
+Perché scelgono te
+L’attrattiva va da 0 a 100. A parità di distanza, più il punteggio sale, più persone scelgono
+il tuo negozio. Seleziona una voce per vedere quali clienti ne tengono conto.
+ATTRATTIVA MEDIA  | /  | ESEMPIO  | DOVE PUOI MIGLIORARE
+Accesso al negozio
+76  | / 100  | L’ingresso è lento anche con posti liberi. Controlla la
+corsia di svolta sul piazzale.
+Scelta e disponibilità  | 24/30  | Quante liste puoi completare? Contano la varietà dei reparti e i
+prodotti davvero presenti sugli scaffali.
+Prezzi  | 16/20  | Il cliente confronta i prezzi con le proprie aspettative e il
+budget. Un articolo essenziale troppo caro può fargli lasciare il
+carrello.
+Reputazione  | 13/15  | Le recensioni recenti danno fiducia a chi non ti conosce. Chi
+torna ricorda anche la propria ultima visita.
+Accesso  | 7/15  | Chi guida considera i posti e l’attesa abituale. Chi viene a piedi
+valuta la distanza e i collegamenti pedonali.
+Servizio  | 8/10  | Pesano le file alle casse, l’assistenza ai banchi e la possibilità di
+trovare un addetto quando serve.
+Ambiente e servizi  | 8/10  | Pulizia, sicurezza, luce, arredi e bagni contano. Un locale ampio
+rende più facile muoversi con il carrello.
+UN NEGOZIO APPREZZATO PUÒ PERDERE UNA VENDITA
+Il reparto convince una famiglia a partire. Al suo arrivo il parcheggio è pieno. Se torna a
+casa, verifica quante persone hanno rinunciato per lo stesso motivo. Prima di ampliare il
+lotto controlla se una coda alle casse trattiene le auto.
+=== p47
+Dieci posti, undici auto
+Un’auto arriva mentre tutti i posti sono occupati. Il conducente può aspettare, fare un altro
+giro o rinunciare alla visita. Intanto i pedoni continuano a entrare.
+SABATO  | /  | ORE 17.50  | 10 / 10 POSTI OCCUPATI
+NEGOZIO
+INGRESSO
+1 IN ATTESA  | USCITA
+Auto in attesa  | Prossima partenza  | Percorso pedonale
+Un posto per auto  | Una famiglia di tre persone parcheggia e fa una sola spesa. Vedi tre persone
+in sala, un posto occupato e, se acquistano, un unico scontrino.
+Il posto si libera  | La famiglia paga, esce con il carrello e carica le borse. Solo quando l’auto
+arancione lascia lo spazio può parcheggiare la prima auto in attesa.
+La fila si allunga  | Un cliente di fretta rinuncia prima di chi ha una lista lunga. Se l’uscita si
+blocca, la coda può impedire ad altre auto di raggiungere posti ancora
+liberi.
+PRIMA DI COMPRARE ALTRO TERRENO
+Se i posti sono pieni, prova ad aprire una cassa per ridurre la durata delle soste. Se le auto
+si fermano fuori e ci sono posti liberi, separa ingresso e uscita oppure sposta il percorso
+dei camion. Confronta i risultati in «Prova turno».
+=== p48
+Il quartiere si ricorda di te
+Solo alcuni clienti lasciano un voto. Seleziona una recensione per rivedere la visita. Qui il
+negozio ha già raccolto 100 voti. A pagina 11 trovi il calcolo delle stelle nelle prime
+giornate.
+REPUTAZIONE  | /  | ULTIMI 100 VOTI  | 5  | 60
+4  | 22
+4,3 / 5  | 3
+2
+10
+4
+Media delle recensioni  | 1  | 4
+TRE VISITE DA RIVEDERE
+Sara  | «Con due bambini finiamo sempre in coda. Oggi ci hanno aperto una
+SAB  | 09.15  | cassa in più!»
+Vedi quale turno ha permesso di aprire la cassa.  | >
+Elena  | «Ero venuta per il latte. Il frigo era vuoto e ho fatto la spesa altrove.»
+SAB  | 18.13
+Rivedi il frigo e controlla chi doveva rifornirlo.  | >
+Paolo  | «Ho fatto due giri in macchina e non ho trovato posto. Alla fine sono
+SAB  | 18.40  | andato via.»
+Controlla i posti occupati e la coda all’ingresso.  | >
+Chi lascia un voto  | Come si recupera
+Anche chi rinuncia fuori può giudicare l’accesso.  | All’inizio il quartiere ti dà fiducia e i primi voti
+La sua recensione riguarda il parcheggio. Per  | pesano poco. Con il tempo conta la media degli
+valutare merce e personale bisogna essere  | ultimi 100 giudizi. Le visite migliori spingono i
+entrati.  | clienti a tornare.
+Nel riepilogo di oggi il gioco misura anche quanti clienti tornerebbero, compresi quelli che non votano.
+=== p49
+Dove hai perso le vendite?
+Il riepilogo arriva ogni sera anche se resti aperto. Una famiglia con una sola lista vale un
+gruppo, come chi entra da solo. Ogni visita si conta nel giorno in cui finisce.
+SABATO  | /  | GRUPPI DI CLIENTI  | /  | INTERA GIORNATA
+In arrivo  | 580
+Entrati  | 480
+Con acquisto  | 420
+Acquista l’87,5% dei gruppi entrati.  | 420 SU 480
+100 rinunce prima di entrare  | 60 uscite senza acquisti
+Parcheggio pieno  | 65  | Prodotto mancante  | 30
+Traffico all’ingresso  | 35  | Attesa alla cassa  | 18
+Prezzo troppo alto  | 12
+87%  | 4,3 / 5  | 3.850 €
+Entrati che tornerebbero  | Reputazione  | Vendite perse stimate
+Per ogni gruppo si registra una sola causa principale. Il valore delle liste dà una stima del mancato
+incasso. Qui contiamo 100 rinunce da 25 € in media e 60 spese da 22,50 €. Per stimare il guadagno
+recuperabile devi togliere il costo della merce e degli interventi.
+DOVE INTERVERRESTI PRIMA?
+Seleziona le 65 rinunce per parcheggio pieno. Riprova l’ora peggiore con una cassa in più,
+poi con nuovi posti auto. Confronta margine e attese prima di decidere se ampliare il
+lotto.
+=== p50
+Quanti clienti tornano?
+Il tablet distingue le persone che tornano davvero da quelle che, uscendo, dicono che
+tornerebbero. Anche chi non lascia recensioni contribuisce alle statistiche di visita.
+PRIME VISITE  | RITORNI  | TASSO DI RITORNO
+200  | 78  | 39%
+nella settimana scelta  | entro i 7 giorni successivi  | 78 persone su 200
+OGNI BARRA SEGUE I NUOVI CLIENTI DI UNA SETTIMANA PER ALTRI SETTE GIORNI
+Settimana 1  | 42 su 150  | 28%
+Settimana 2  | 63 su 180  | 35%
+Settimana 3  | 78 su 200  | 39%
+Come si conta  | Se una persona torna tre volte conta una sola volta nel tasso di ritorno.
+Tutte le visite contano invece nella frequenza. Escludi i gruppi per cui non
+sono ancora trascorsi sette giorni.
+Abitudini  | Prezzi accettabili, pulizia, scorte e code brevi rendono più probabile il
+ritorno. Visite deludenti ripetute riducono la frequenza e possono farti
+perdere un cliente abituale.
+Recensioni  | Ogni cliente ha una propensione a votare, per esempio il 15% per una
+singola visita. La soddisfazione influenza il voto. Un cliente contento può
+anche uscire senza recensire.
+IL RIEPILOGO DELLA CLIENTELA
+Filtra nuovi, abituali e clienti che non tornano da tempo. Confronta frequenza, scontrino
+medio, rinunce e spese abbandonate. Seleziona un motivo per aprire una visita e capire
+cosa è successo.
+=== p51
+Incassi e margini nel tempo
+Dall’icona del grafico apri le statistiche nel tablet. Passa dal giorno alla settimana o al
+mese. Confronta due periodi della stessa durata e filtra per piano, reparto o singolo
+articolo.
+INCASSI GIORNALIERI  | /  | EURO  | /  | SETTIMANA DI ESEMPIO
+1200
+1200  | 1050
+990
+930
+810  | 780
+800  | 720
+400
+0
+Lun  | Mar  | Mer  | Gio  | Ven  | Sab  | Dom
+6.480 € in sette giorni
+Il sabato incassi 1.200 €. Seleziona la barra per aprire il conto del giorno. Dopo la merce venduta
+restano 480 € di margine lordo. Dopo personale, spese fisse e perdite restano 100 € di utile.
+DETTAGLIO PRODOTTO  | /  | LATTE  | /  | TRASPORTO E PERSONALE ESCLUSI
+VENDUTE  | INCASSO  | COSTO MERCE  | MARGINE LORDO  | PER BOTTIGLIA
+26 bottiglie  | 41,60 €  | 15,60 €  | 26,00 €  | 1,00 €
+Articoli richiesti  | Redditività
+Ordina per richieste, vendite o rinunce. Se 34  | Dividi il margine per l’incasso. In questa prova il
+clienti cercano una bottiglia e 26 la comprano,  | latte rende il 62,5% prima delle altre spese.
+esamina gli 8 casi persi prima di aumentare le  | Confronta anche i margini in euro e lo spazio
+scorte.  | occupato.
+57 Prezzo del latte >  | 62 Bilancio >  | 52 Reparti >
+=== p52
+Dove conviene intervenire?
+Confronta vendite, costo del venduto e ore di lavoro. I risultati qui sotto riprendono il
+sabato da 1.200 €. Le spese comuni restano separate per evitare di addebitarle a più
+reparti.
+SABATO  | /  | RISULTATO PER REPARTO PRIMA DELLE SPESE COMUNI
+REPARTO  | INCASSI  | MERCE  | PERSONALE  | RESIDUO
+Dispensa  | 500 €  | 300 €  | 80 €  | 120 €
+Freschi  | 400 €  | 260 €  | 100 €  | 40 €
+Casa  | 300 €  | 160 €  | 60 €  | 80 €
+Totale  | 1.200 €  | 720 €  | 240 €  | 240 €
+Dai 240 € residui togli 100 € di spese comuni e 40 € di perdite. L’utile del giorno è 100 €. Casa
+incassa meno dei Freschi, ma lascia il doppio dopo il personale.
+PRODUTTIVITÀ  | /  | CONFRONTA LO STESSO RUOLO NELLA STESSA FASCIA ORARIA
+MANSIONE  | INDICATORE  | DATO DI ESEMPIO
+Cassiere  | Articoli battuti per ora in cassa  | 240 in 2 ore = 120/h
+Scaffalista  | Ripiani riforniti per ora attiva  | 18 in 3 ore = 6/h
+Pulizie  | Macchie rimosse e tempo medio  | 8 in 40 minuti = 5 min
+Guardia  | Interventi e merce recuperata  | 2 interventi, 35 €
+LEGGI I DATI NEL CONTESTO
+Un cassiere può essere fermo perché la coda è vuota. Prima di cambiare turno verifica
+affluenza, pause, disponibilità della postazione e tempi di attesa. Apri la mappa dei
+percorsi per distinguere una corsia intasata da un reparto poco frequentato.
+49 Vendite perse >  | 78 Pulizia >  | 95 Mappa dei percorsi >
+=== p53
+Il viaggio della merce
+Dal fornitore alla cassa, ogni passaggio richiede spazio, tempo e denaro. Selezionando un
+articolo puoi vedere quanta merce è in arrivo, nel retro o già esposta.
+LATTE FRESCO  | /  | 48 BOTTIGLIE  | /  | SABATO ORE 17.30
+8  | 24  | 10  | 6
+In arrivo  | Nel retro  | Nel frigo  | Vendute
+Un solo canale  | Ordini dal tablet. Per ogni articolo conosci il prezzo unitario e il tempo di
+viaggio. Il fornitore ha sempre scorte. Il prezzo unitario resta uguale a ogni
+quantità.
+Ordina e ricevi  | Alla conferma paghi merce e trasporto. Il conto alla rovescia è prevedibile.
+All’arrivo le unità trovano automaticamente posto sugli scaffali del
+deposito.
+Organizza il retro  | Le eccedenze vanno allo scarico esterno, separato dai clienti. Dallo scarico o
+dal retro un addetto, oppure tu, porta le confezioni sugli espositori.
+Produci sul posto  | Un laboratorio trasforma farina e altri ingredienti in pane. Scegli quando
+infornare. Una teglia in più può portare clienti e lasciare avanzi a fine
+giornata.
+Fissa i prezzi  | Il tablet suggerisce un prezzo. Puoi cambiarlo per ogni prodotto e
+confrontare margine, pezzi venduti e rinunce. Vedi pagina 57.
+UN GIORNO AL MINIMARKET  | /  | VEDI IL DETTAGLIO A PAGINA 62
+Incassi 1.200 €. Togli 720 € di costo dei prodotti venduti, 240 € di stipendi, 100 € di costi
+fissi e utenze e 40 € di merce persa. Restano 100 € di utile. Se compri altre scorte, il
+denaro disponibile può scendere anche in una giornata positiva.
+=== p54
+Dove finiscono i colli?
+Un solo magazzino centrale serve tutti i piani. Il negozio parte con uno scarico laterale
+separato dai clienti. Ogni scaffale nel retro aggiunge spazio per la merce compatibile.
+ESEMPIO  | /  | ARRIVANO 7 COLLI, NEL RETRO C’È SPAZIO PER 4
+Scaffale A  | 10 / 10
+Scaffale B  | 10 / 10
+Scarico esterno  | 3 / 6
+Già presenti  | Nuovi nel retro  | All’esterno
+Prima del deposito  | Raccogli i colli allo scarico e rifornisci la sala. Il percorso deve rimanere
+libero anche quando il parcheggio è pieno. I clienti non attraversano l’area
+merci.
+Con il deposito  | All’arrivo le confezioni entrano automaticamente negli scaffali del
+magazzino. Gli addetti portano in corsia solo ciò che serve, secondo le
+quantità impostate.
+Spazio esaurito  | Le eccedenze restano nello scarico laterale. Conta anche i colli già in
+viaggio. Se manca spazio in entrambe le aree, proponi un ordine più
+piccolo prima del pagamento.
+CAPIENZA DA PROVARE  | /  | LA MERCE NON SCADE
+I sei posti esterni sono un esempio. Il limite evita che lo scarico sostituisca un deposito.
+Tenere troppi prodotti immobilizza denaro e spazio anche se nessuno di essi si deteriora.
+=== p55
+Un deposito per tutti i piani
+Dal tablet apri «Magazzino» per vedere tutte le scorte. Seleziona un modulo o fai clic sullo
+scaffale in 3D e assegna il prodotto. Puoi riservare più moduli allo stesso articolo.
+CAPACITÀ INDICATIVE PER UN MODULO COMPATIBILE  | /  | QUANTITÀ IN PEZZI
+PRODOTTO  | CAPIENZA  | MINIMO 20%  | MASSIMO 80%
+Pomodori  | 200  | 40  | 160
+Latte  | 80  | 16  | 64
+Pasta  | 100  | 20  | 80
+Peluche  | 30  | 6  | 24
+Telefoni  | 40  | 8  | 32
+Televisori  | 5  | 1  | 4
+Lavatrici  | 2  | 0  | 2
+L’ingombro limita la quantità. Per le soglie proposte si arrotonda il minimo per difetto e il massimo
+per eccesso. Se preferisci avere sempre una lavatrice di riserva, imposta il minimo a 1.
+LATTE  | /  | UN MODULO DA 80 BOTTIGLIE
+0  | 16  | Minimo  | 64  | Massimo  | 80
+16 in deposito + 2 colli da 24 bottiglie = 64 bottiglie dopo la consegna
+Regola il riordino  | Rifornisci la sala
+Puoi modificare entrambe le soglie. Al minimo o  | La soglia del banco è indipendente. Se restano
+al di sotto, ordina fino al massimo. Conta i colli  | 6 bottiglie nel frigo, l’addetto può riportarle a
+in viaggio. Verifica spazio, formato dei colli e  | 24 usando il deposito. All’inizio decidi tu, poi
+budget prima di pagare.  | puoi affidare il compito a una regola.
+=== p56
+Quando smetti di vendere un prodotto
+Se una linea occupa spazio e non vuoi più esporla, puoi liquidare le scorte dal magazzino.
+Recuperi il 25% del costo di acquisto dei pezzi selezionati. Il prezzo al pubblico non entra
+nel calcolo.
+MAGAZZINO  | /  | REPARTO CASA  | /  | ESEMPIO
+Lampade da tavolo  | 12 disponibili
+QUANTITÀ DA VENDERE  | COSTO ORIGINALE  | RECUPERI IL 25%
+8 pezzi  | 8 × 10 € = 80 €  | 20 €
+Dopo la vendita rimangono 4 lampade.  | Vendi per 20 €
+1 Scegli la merce  | Apri l’elenco dell’intero deposito o il ripiano assegnato. Se vuoi ritirare
+anche i pezzi esposti, riportali in magazzino. I prodotti già prenotati per un
+ritiro non sono disponibili.
+2 Ferma il riordino  | Se vuoi eliminare la linea, disattiva il riordino automatico per quel
+prodotto. In caso contrario la regola potrebbe ricomprare ciò che hai
+appena venduto. Gli ordini pagati restano validi.
+3 Conferma  | Scegli quanti pezzi vendere e controlla la somma. Nell’esempio incassi 20
+€ e liberi otto posti. Hai recuperato solo parte degli 80 € spesi. Puoi ancora
+vendere le altre quattro lampade.
+TRE OPERAZIONI DIVERSE
+Rivendere un arredo recupera il 30% del suo prezzo. Liquidare le scorte recupera il 25%
+del costo della merce. Recuperare un cestino abbandonato rimette gli articoli in vendita
+senza incassare nulla.
+=== p57
+Quanto vale un litro di latte?
+Il tablet mostra costo, prezzo consigliato e margine unitario. Puoi scegliere liberamente il
+prezzo di vendita. Il cliente valuta se l’acquisto conviene e se rientra nel suo budget.
+COSTO PER COLLO  | COSTO UNITARIO  | CONSIGLIATO
+14,40 €  | 0,60 €  | 1,60 €
+24 bottiglie  | prima del trasporto  | 1 € di margine lordo
+TRE PROVE SULLA STESSA FASCIA ORARIA  | /  | VALORI ILLUSTRATIVI
+PREZZO  | VENDUTE  | INCASSO  | MARGINE TOTALE
+1,40 €  | 30  | 42,00 €  | 24,00 €
+1,60 €  | 26  | 41,60 €  | 26,00 €
+1,90 €  | 16  | 30,40 €  | 20,80 €
+Il rischio di abbassare  | Il rischio di alzare
+A 1,40 € vendi quattro bottiglie in più. Il  | A 1,90 € guadagni 1,30 € per bottiglia, ma perdi
+margine totale scende di 2 € e il personale deve  | dieci vendite. Un cliente può rinunciare anche al
+rifornire il frigo più spesso.  | resto del carrello o lasciare un giudizio
+negativo.
+Per un confronto utile mantieni costanti scorte, affluenza e orario. Guarda gli scontrini completi e i
+motivi di rinuncia. Aggiungi al calcolo stipendi e trasporto per conoscere il risultato netto.
+DUE DECISIONI INDIPENDENTI
+L’albero rende disponibile una famiglia di articoli. Sta a te ordinarli, trovare spazio e
+scegliere il prezzo. Il calendario cambia la domanda senza applicare ribassi automatici.
+=== p58
+I primi 1.500 €
+Hai quattro posti auto e un negozio vuoto, senza merce, scaffali o dipendenti. Scegli come
+investire il capitale iniziale e quando aprire le porte.
+IL LOTTO DI PARTENZA  | /  | PIANTA INDICATIVA
+GIÀ COMPRESI
+Retro vuoto  | Terreno, edificio, illuminazione di base,
+Sala di vendita  | ingresso, spazio da arredare, scarico
+Da arredare  | laterale, accesso alla strada e parcheggio.
+Scarico
+A TUO CARICO
+Cassa, arredi, merce e future assunzioni.
+01  | 02  | 03  | 04  | 4 posti auto  | Puoi iniziare servendo alla cassa con il tuo
+avatar.
+UNA POSSIBILE PRIMA SPESA  | /  | IMPORTI DA PROVARE
+ACQUISTO  | COSTO  | SALDO  | A COSA SERVE
+Cassa compatta  | 600 €  | 900 €  | Incassi di persona.
+Scaffale piccolo  | 150 €  | 750 €  | Esponi fino a 30 confezioni.
+Prima fornitura  | 400 €  | 350 €  | Ritiri i colli allo scarico.
+Tieni i 350 €  | Oppure investi altri 150 €
+Puoi riordinare i prodotti che vendi più in fretta  | Con due scaffali offri un secondo prodotto. Ti
+e pagare le prime spese. Ricorda di rifornire il  | rimangono 200 € da dividere tra merce
+ripiano tra un cliente e il successivo.  | aggiuntiva e spese. I clienti hanno più scelta, ma
+rischi di restare a corto di soldi.
+LA DECISIONE È TUA
+Un avviso segnala se il prossimo acquisto ti lascia senza soldi per la cassa o la merce. Puoi
+confermarlo comunque e affrontarne le conseguenze.
+=== p59
+Quanto costa crescere?
+Le fasce in euro servono per confrontare gli investimenti. I prezzi dei singoli modelli
+verranno calibrati con le prove di gioco, insieme a margini, salari e durata delle giornate.
+ACQUISTO E INSTALLAZIONE  | /  | FASCE INDICATIVE
+CATEGORIA  | FASCIA PER UNITÀ  | COSA CAMBIA TRA I MODELLI
+Scaffalature  | 150 - 1.500 €  | Capacità, lati e ripiani indipendenti
+Frigoriferi  | 800 - 6.000 €  | Porte, volume e ripiani
+Congelatori  | 1.000 - 8.000 €  | Accesso singolo o da due corsie
+Banchi serviti  | 2.000 - 12.000 €  | Lunghezza e posti per gli addetti
+Casse tradizionali  | 600 - 4.500 €  | Spazio sul nastro e velocità
+Casse automatiche  | 5.000 - 15.000 €  | Numero di terminali per gruppo
+Attrezzature industriali  | 2.000 - 25.000 €  | Capacità di lavoro o di stoccaggio
+Scale mobili  | 25.000 - 60.000 €  | Flusso di clienti tra i piani
+Montacarichi  | 30.000 - 80.000 €  | Carico e tempi di trasporto
+Ascensori  | 40.000 - 100.000 €  | Capienza e piani serviti
+Il preventivo prima dei lavori  | Il costo dopo l’acquisto
+Il progetto somma il prezzo dei pezzi, la  | Un banco più grande richiede più scorte. Un
+quantità e gli eventuali lavori. Mostra il saldo  | secondo banco servito può richiedere un altro
+che resterà dopo la conferma e distingue il  | turno. Verifica quante vendite in più servono
+costo iniziale dalle spese di ogni giorno.  | per coprire la spesa.
+UNA POSSIBILITÀ SBLOCCATA PUÒ ANCORA ESSERE TROPPO COSTOSA
+Il modello a due porte è disponibile. Se il primo frigo resta vuoto per mancanza di
+personale, prova a cambiare i turni. Se si svuota tra due rifornimenti puntuali, valuta il
+modello più grande.
+=== p60
+Da quattro a otto posti
+Compri una porzione di terreno e decidi se usarla per il negozio, il magazzino o le auto.
+Puoi disegnare ogni elemento oppure adattare un progetto da 4, 8 o 16 posti.
+ESEMPIO  | /  | IN BIANCO I POSTI INIZIALI, IN GIALLO QUELLI NUOVI
+Terreno piccolo  | 3.000 €
+4 posti da 500 €  | 2.000 €
+01  | 02  | 03  | 04  | 05  | 06  | 07  | 08
+1 lampione  | 350 €
+1 attraversamento  | 150 €
+4 esistenti + 4 nuovi = 8 posti  | Totale  | 5.500 €
+PREZZI PROPOSTI  | /  | TERRENO E OPERE SI PAGANO SEPARATAMENTE
+Terreno piccolo  | 3.000 €  | Posto standard  | 500 €
+Terreno medio  | 10.000 €  | Posto con ricarica  | 2.500 €
+Terreno grande  | 30.000 €  | Lampione  | 350 €
+Terreno extra grande  | 80.000 €  | Rastrelliera per carrelli  | 600 €
+Il prezzo del lotto copre il suolo. La forma e la  | Attraversamento  | 150 €
+superficie si vedono sulla griglia.
+Pensilina  | 1.200 €
+Costruzione libera  | Ruota le corsie, sposta le strisce e lascia spazio alle manovre. Il progetto
+verifica che ogni posto sia raggiungibile e che il camion possa arrivare allo
+scarico.
+Progetti pronti  | Seleziona un blocco e personalizzalo. Il preventivo conta solo i nuovi
+elementi. I quattro posti che possiedi restano tuoi. Puoi salvare il disegno e
+costruirlo più avanti.
+QUANDO IL PIAZZALE COSTA MENO
+L’esempio riutilizza la corsia esistente. Se hai già terreno libero, gli stessi lavori costano
+2.500 €. Un nuovo accesso o una corsia aggiuntiva alzano il preventivo.
+=== p61
+Quanto costa restare aperti?
+Nel registro vedi quanto spendi per reparto, quando paghi e chi può intervenire.
+Confronta la settimana con quella precedente per individuare gli aumenti.
+01  | /  | PERSONE E LOCALI
+Stipendi  | La paga settimanale è fissa. Un turno di quattro ore costa quanto uno di
+otto. Le pause sono retribuite e rientrano nel limite giornaliero.
+Utenze  | Il gioco calcola la spesa in base alla superficie e agli orari. La trovi nel
+bilancio e tra le scadenze. Il negozio è già allacciato alla rete.
+Pulizia  | Fin dal primo giorno devi tenere pulito il negozio. Paghi i detergenti
+anche quando pulisci di persona. Puoi poi delegare il lavoro.
+Sicurezza  | Acquisti varchi, telecamere ed etichette antitaccheggio. Gli stipendi delle
+guardie figurano già tra le spese del personale.
+02  | /  | PRODOTTI E CLIENTI
+Merce e trasporti  | Paghi l’ordine e la tariffa di consegna esposta. I costi sono visibili prima di
+confermare. Ogni ordine compare una sola volta nel registro.
+Furti e recuperi  | Valuta la merce rubata al costo di acquisto. Sottrai le unità recuperate.
+Distingui la perdita effettiva dalle vendite che avresti potuto realizzare.
+Spazio occupato  | La merce invenduta conserva il suo valore di acquisto, ma impegna
+spazio e liquidità. Puoi stimare quanto denaro è fermo nel retro.
+03  | /  | SCADENZE E IMPEGNI
+Tasse  | Fin dal primo giorno il gioco calcola e accantona le imposte. Il registro
+mostra la prossima scadenza e il saldo previsto dopo il pagamento.
+Rate e interessi  | Ogni rata riduce il saldo. Gli interessi pesano sul risultato del periodo. Il
+resto della rata riduce il debito. Prima di firmare puoi vedere tutte le
+scadenze.
+=== p62
+Un utile di 100 €, ma meno soldi
+Hai venduto bene e hai già pagato le forniture della prossima settimana. Nel riepilogo del
+minimarket puoi seguire la stessa giornata da due punti di vista.
+SALDO INIZIALE  | UTILE DEL GIORNO  | SALDO FINALE
+2.000 €  | +100 €  | 1.860 €
+Prima delle vendite  | Ricavi meno costi  | Dopo i pagamenti
+DOVE SONO FINITI I 140 € CHE MANCANO SUL CONTO?
+VOCE  | UTILE  | SALDO  | COSA SUCCEDE
+Vendite incassate  | +1.200 €  | +1.200 €  | I clienti pagano subito.
+Merce venduta  | -720 €  | 0€  | Scarichi il costo dei pezzi usciti.
+Stipendi  | -240 €  | -240 €  | Paghi il personale oggi.
+Spese fisse e utenze  | -100 €  | -100 €  | Le bollette scadono oggi.
+Merce persa  | -40 €  | 0€  | Merce rubata e non recuperata.
+Nuove scorte  | 0€  | -1.000 €  | Paghi la prossima fornitura.
+Totale del giorno  | +100 €  | -140 €  | Scorte in più per 240 €
+Quanto hai guadagnato  | Quanto puoi spendere
+Dai 1.200 € incassati togli i 720 € dei prodotti  | Hai comprato merce per 1.000 € e ne sono
+venduti. Restano 480 € di margine lordo. Dopo  | usciti 760 € tra vendite e furti. I 240 € di
+personale, utenze e furti rimangono 100 € di  | differenza sono sugli scaffali o nel retro. Il conto
+utile.  | scende quindi di 140 €.
+SE DOMANI DEVI PAGARE UN’ALTRA CONSEGNA
+Apri il calendario delle scadenze prima di spendere i 1.860 €. Se rimandi un ordine,
+controlla quali prodotti rischiano di finire e quante vendite potresti perdere.
+=== p63
+Un’altra cassa o più parcheggi?
+Sabato perdi clienti sul piazzale. Prima di comprare terreno, ripeti la stessa ora con «Prova
+turno». A volte basta far uscire prima chi ha già finito la spesa.
+STESSO SABATO  | /  | STESSI CLIENTI  | /  | DALLE 17 ALLE 18
+Negozio attuale  | 24  | 4 posti auto
+Seconda cassa  | 32  | 4 posti auto
+Più parcheggi  | 36  | 8 posti auto
+SCONTRINI EMESSI IN UN’ORA  | /  | SIMULAZIONE ILLUSTRATIVA
+SE OGNI SCONTRINO IN PIÙ LASCIA 5 € DOPO IL COSTO DELLA MERCE
+SCELTA  | COSTO  | MARGINE IN PIÙ  | SPESA PER ORA  | RESTA PER ORA
+Seconda cassa  | 600 €  | 8 × 5 € = 40 €  | 15 €  | 25 €
+Quattro posti in più  | 5.500 €  | 12 × 5 € = 60 €  | 5€  | 55 €
+Con la seconda cassa  | Con otto parcheggi
+I 15 € sono una quota del costo settimanale del  | In questo esempio attribuisci 5 € all’ora alla
+nuovo cassiere. A questo ritmo recuperi i 600 €  | gestione del piazzale. Con 55 € in più, servono
+dopo 24 ore di punta simili. Se sposti un  | 100 ore di punta simili per recuperare i 5.500 €
+addetto dai freschi, verifica anche il suo reparto.  | investiti.
+I due progetti sono alternativi. Per provarli insieme ripeti la simulazione. Sommare le stime rischia di
+contare due volte chi avrebbe comprato con entrambe le soluzioni.
+QUANTO TEMPO CI VUOLE PER METTERE DA PARTE IL DENARO?
+Con 200 € liberi al giorno, accantonare 10.000 € richiede 50 giorni di gioco. Per capire se
+conviene, considera solo le ore in cui l’investimento aumenta davvero le vendite.
+=== p64
+Il saldo va in rosso
+La partita continua anche sotto zero. Puoi muovere il proprietario, servire clienti, riordinare
+gli spazi e vendere ciò che possiedi. Il salvataggio rimane disponibile.
+IL TUO NEGOZIO  | /  | LUNEDÌ ALLE 08.00
+-90 €  | 0  | 0 pezzi
+Saldo  | Dipendenti  | Merce vendibile
+Resta uno scaffale inutilizzato. Rivenderlo può finanziare il prossimo ordine.
+CHE COSA PUOI ANCORA FARE?
+Incassare  | Se hai ancora merce, esponila e servi alla cassa. Anche in rosso puoi ricevere
+pagamenti. Il saldo negativo da solo non allontana i clienti.
+Fermare le spese  | Sospendi i nuovi ordini. Accorciare un turno non riduce la paga. Se licenzi,
+considera la penale del 50% di una settimana e le somme maturate.
+Liberare denaro  | Puoi vendere scorte dal deposito al 25% del costo e arredi al 30%. Prima di
+vendere l’ultima cassa o l’unico scaffale, il gioco ti avverte del rischio.
+Gestire i debiti  | Le spese possono portarti sotto zero. Con fondi insufficienti si fermano i
+nuovi acquisti. Per saldare una paga arretrata hai sette giorni di gioco.
+Restare senza scorte  | Se gli scaffali restano vuoti, le visite calano fino a fermarsi. Quando torni a
+esporre prodotti, i primi clienti possono riaffacciarsi.
+SOLO TU PUOI DECIDERE DI RICOMINCIARE
+Anche se finisci credito e scorte, il gioco continua. Prima di scegliere «Nuova partita»
+conserva il negozio in uno dei due slot manuali. Il gioco ti avverte che la nuova partita
+userà lo slot automatico.
+=== p65
+Ripartire con uno scaffale
+Riprendiamo il negozio con 90 € di debito. Hai una cassa, uno scaffale piccolo e un
+secondo scaffale grande vuoto. Scegli quale tenere per tornare a vendere.
+UN TENTATIVO DI RECUPERO  | /  | ESEMPIO SENZA PRESTITI
+Demolisci il modulo grande  | +114 €
+Recuperi il 30% dei 380 € che avevi pagato.  | SALDO  | 24 €
+Ordina 10 confezioni di riso  | -22 €
+Paghi 2 € l’una. La consegna costa altri 2 €.  | SALDO  | 2 €
+Vendi le 10 confezioni  | +30 €
+Lavori alla cassa. A 3 € per confezione incassi 30 €.  | SALDO  | 32 €
+Paga le spese maturate  | -3 €
+Oggi paghi 3 € fra utenze e pulizia.  | SALDO  | 29 €
+Chiudi con 29 € e puoi riordinare. Il riso ha reso 5 € dopo le spese. Per ottenere la liquidità iniziale
+hai rinunciato a 266 € del valore dello scaffale.
+Quanto recuperi  | Quando chiedere credito
+La proposta è restituire il 30% di quanto pagato  | Il prestito si sblocca dopo un periodo di attività.
+per un arredo. Prima di confermare vedi il  | La banca valuta i risultati recenti e le rate già in
+rimborso esatto e quali postazioni o prodotti  | corso. Una richiesta può essere rifiutata. Il
+perderanno il loro posto.  | credito non è garantito.
+ESEMPIO DI PRESTITO NEL GIOCO
+Ricevi 1.000 € e restituisci 10 rate da 110 €. Il rimborso totale è 1.100 €, di cui 100 € di
+interessi. L’accredito aumenta il saldo e il debito. Se le vendite restano troppo basse,
+anche la prossima rata può riportarti in rosso.
+=== p66
+Quanto dura la prima partita?
+Puntiamo a 60-100 ore di gioco attivo per arrivare a un ipermercato autonomo. Puoi
+dedicare più tempo alla costruzione o gestire nuove corsie, senza una scadenza.
+TEMPO DI GIOCO  | /  | TRE PERCORSI DA PROVARE
+Partita ottimizzata  | 40 ore
+Crescita rapida  | 60 ore
+Crescita graduale  | 100 ore
+COME SI DISTRIBUISCONO LE 60-100 ORE  | /  | PRIMA IPOTESI
+FASE  | ORE NELLA FASE  | DECISIONE PRINCIPALE
+Negozietto  | 4-7  | Aprire e finanziare il primo riordino.
+Minimarket  | 8 - 13  | Gestire freschi, parcheggi e turni.
+Supermercato  | 16 - 25  | Delegare un reparto e le prime regole.
+Ipermercato  | 20 - 35  | Costruire su più piani e coordinare gli acquisti.
+Direzione  | 12 - 20  | Delegare gli imprevisti e testare l’autonomia.
+Perché anche 40 ore?  | Che cosa resta da tarare
+Un giocatore esperto può reinvestire subito,  | Servono partite di prova per fissare la durata di
+evitare opere inutili e arrivarci prima. Gli incassi  | un giorno, gli stipendi, i margini e il costo dei
+generano XP a ogni vendita. Spendi i punti per  | singoli articoli. Le cifre di questo capitolo sono
+sbloccare ciò che ti serve.  | esempi da verificare.
+COME CAPIRE SE I PREZZI FUNZIONANO
+Misura quanto passa tra due decisioni utili. Se per comprare il primo frigo conviene solo
+aspettare, rivedi prezzo e margine. Se puoi comprare ogni espansione subito, verifica i
+costi per tenere aperti più reparti.
+=== p67
+Chi fa cosa durante il turno
+Il tuo avatar resta il proprietario. Per i dipendenti scegli orari, pause, zona e priorità. Ogni
+assunto ha competenze e paga base fisse. Controlla chi può fare da sostituto.
+REPARTI E MANSIONI  | /  | SCEGLI LE DIVISE PER RUOLO A PAGINA 27  | >
+Cassiere e assistente  | Il primo serve i clienti alla cassa. L’assistente segue più casse
+automatiche e interviene quando un acquisto si blocca.
+Magazzino e scaffali  | Il magazziniere scarica e rifornisce. Lo scaffalista segue il reparto e
+recupera anche buste, cestini e carrelli abbandonati.
+Specialisti di reparto  | Panettiere, addetto al banco e consulente di elettronica permettono
+di produrre, servire e consigliare.
+Pulizie e sicurezza  | L’addetto alle pulizie pulisce il pavimento con la scopa o il mocio. La
+guardia controlla le uscite e interviene in caso di furto.
+Scarico e ritiro  | Il magazziniere recupera i colli esterni. Al ritiro ingombranti, l’addetto
+consegna i colli prenotati e pagati nel negozio.
+Acquisti e direzione  | L’addetto acquisti controlla le scorte e ordina dal tablet. I capi
+coordinano i reparti. Il direttore segue turni e budget.
+DUE STELLE ALLA CASSA  | /  | VAI A PAGINA 68  | >
+Marta ha due stelle. Può coprire il turno del mattino a un costo contenuto. Per il sabato
+scegli se affiancarle una seconda cassa o assumere un cassiere più rapido.
+=== p68
+Le stelle del dipendente
+Assumi direttamente per un ruolo. Prima di scegliere vedi competenza, mansioni
+compatibili e paga settimanale. Le stelle personali misurano il ritmo di lavoro e restano
+fisse nel gioco base.
+CASSIERI  | /  | CONFRONTO DI ESEMPIO CON ENERGIA E UMORE UGUALI
+COMPETENZA  | VELOCITÀ  | PAGA BASE  | IMPIEGO TIPICO
+1 stella  | 70%  | 500 €  | Ore tranquille
+2 stelle  | 85%  | 650 €  | Mattino
+3 stelle  | 100%  | 850 €  | Turno regolare
+4 stelle  | 120%  | 1.100 €  | Punte serali
+5 stelle  | 145%  | 1.500 €  | Sabato affollato
+Sono possibili anche mezze stelle. Il 100% indica il ritmo di riferimento della mansione. La paga
+settimanale resta fissa, anche se riduci il turno. Non sono previsti straordinari.
+Una scelta di costo  | Confronta due cassieri da due stelle con uno da cinque. I primi costano
+insieme 1.300 € a settimana e richiedono due casse per servire in parallelo.
+Durante il turno  | La stanchezza può rallentare il lavoro di chiunque. Se manca la pausa, il
+servizio può risentirne. L’umore varia senza modificare le stelle di
+competenza.
+Tre misure distinte  | Il livello del negozio cresce con gli XP. Le stelle del negozio seguono le
+recensioni. Le stelle di Marta riguardano il suo lavoro alla cassa.
+LA DECISIONE DEL SABATO
+Prima di assumere controlla i minuti di attesa, il costo del turno e le casse disponibili. Un
+cassiere più rapido può aiutare quando lo spazio per la seconda cassa manca.
+=== p69
+La paga resta la stessa
+Il contratto indica una cifra settimanale fissa. A parità di contratto, assegnare a Marta
+quattro ore invece di otto non riduce il suo stipendio. Le pause sono retribuite.
+MARTA  | /  | CASSIERA  | TERMINE DI PAGAMENTO  | PENALE DEL 50%
+650 €  | 7 giorni  | 325 €
+ogni settimana  | dalla scadenza mancata  | se la licenzi subito
+UNA PAGA IN SOSPESO  | /  | ESEMPIO SUL CALENDARIO DI GIOCO
+Lun 1  | /  | 09.00  | Mancano i fondi
+Lo stipendio di 650 € resta da pagare. Il registro conserva l’importo e
+la scadenza. La campanella segnala il debito.
+Gio 4  | /  | 09.00  | Puoi ancora saldare
+Marta è ancora in squadra. Apri «Personale», seleziona la paga
+arretrata e salda il dovuto. Il pagamento risolve questo avviso.
+Lun 8  | /  | 09.00  | Sono trascorsi sette giorni
+Se lo stipendio è ancora insoluto, Marta si dimette. Il calendario
+evidenzia i suoi turni scoperti. Le somme già maturate restano
+dovute.
+Licenziamento immediato  | Dimissioni e scadenze
+Puoi interrompere il rapporto in qualsiasi  | Se è Marta a lasciare il lavoro, non si applica la
+momento. La conferma mostra la penale e gli  | penale. Il tempo di gioco si ferma in pausa e a
+importi già maturati. Con 650 € arretrati paghi  | finestra inattiva. Il salto alla prossima apertura
+650 € + 325 € = 975 € in tutto.  | conta per la scadenza.
+07 Notifiche >  | 64 Saldo in rosso >  | 71 Pianifica i turni >
+=== p70
+Quando apri lo decidi tu
+Scegli gli orari di ogni giorno o usa «Apri ora» e «Chiudi ora». Puoi fare una pausa a metà
+giornata, restare chiuso per i lavori o aprire 24 ore su 24, sette giorni su sette.
+ORARI AL PUBBLICO  | /  | UNA SETTIMANA DI ESEMPIO
+00  | 04  | 08  | 12  | 16  | 20  | 24
+Lun - Gio  | 08 - 20
+Venerdì  | 08 - 13  | 15 - 22
+Sabato  | 00 - 24
+Domenica  | CHIUSO
+VEN  | /  | DALLE 13 ALLE 15 RIORGANIZZI IL REPARTO FRUTTA
+COSA SUCCEDE ALLE 13 QUANDO SELEZIONI «CHIUDI ORA»
+1  | Si fermano gli ingressi
+Il negozio risulta chiuso. Non partono altre visite e chi è in attesa fuori riparte. La chiusura in sé
+non genera recensioni negative.
+2  | Chi ha il cestino vuoto esce
+I clienti senza articoli si dirigono subito all’uscita. Chi è in auto raggiunge il parcheggio e libera il
+posto quando riparte.
+3  | Chi ha già scelto qualcosa paga
+Chi ha prodotti in mano, nel cestino o nel carrello smette di fare spesa, va alla cassa, paga ed
+esce. Anche l’ultimo cliente può valutare il servizio ricevuto.
+4  | La squadra resta fino a fine turno
+Appena la sala è vuota puoi spostare gli arredi, pulire e rifornire. La paga settimanale resta
+invariata. Alle 15 il negozio riapre secondo il calendario.
+SE L’ULTIMO CASSIERE FINISCE PROPRIO ALLE 13
+Con otto ore già assegnate, il cassiere deve lasciare la postazione. Entra tu o scegli un
+collega disponibile con ore residue. Finché resta qualcuno da servire, il negozio è «In
+chiusura» e gli ingressi restano sospesi.
+=== p71
+Tre casse, tre righe
+Apri «Personale», scegli «Orari» e fai clic sul giorno da organizzare. Il calendario mostra
+una riga per ciascuna postazione. Con tre casse puoi avere tre cassieri in servizio nello
+stesso momento.
+PERSONALE  | /  | ORARI  | /  | CASSE  | 3 postazioni
+Lun  | Mar  | Mer  | Gio  | Ven  | Sab  | Dom
+08  | 10  | 12  | 14  | 16  | 18
+Cassa 1  | Giulia 08.00 - 16.00  | Pausa di 30 min
+Cassa 2  | Leo 10.00 - 14.00
+Cassa 3  | + Aggiungi  | Postazione libera
+Giulia  | /  | 7 h 30 alla cassa + 30 min in pausa  | 8 h su 8
+Nella fascia gialla puoi assegnare un sostituto. Il resto del turno rimane invariato.
+1 Aggiungi  | Seleziona uno spazio libero e premi «Aggiungi». Scegli un dipendente
+abilitato alla cassa. Vedi le ore già assegnate, quelle disponibili e il motivo
+di eventuali incompatibilità.
+2 Regola il turno  | Trascina il bordo sinistro o destro per accorciare o allungare il blocco. Il
+totale cambia mentre trascini. Puoi dividere le ore tra più mansioni senza
+sovrapporle.
+3 Inserisci le pause  | Con una sala pausa disponibile, inserisci uno o più intervalli. Puoi spostarli,
+ridurli o allungarli dentro il turno. Assegna un cambio se vuoi tenere
+aperta la postazione.
+72 Ore per data >  | 73 Cambi di turno >  | 75 Sala pausa >
+=== p72
+A mezzanotte il conto riparte
+Ogni dipendente può avere al massimo otto ore per giorno di calendario, incluse le pause
+retribuite. Il gioco somma tutti i turni di quella data. Non esiste un riposo minimo tra due
+turni.
+GIULIA  | /  | DUE TURNI CONSECUTIVI  | Consentito
+LUNEDÌ  | 8 h su 8  | MARTEDÌ  | 8 h su 8
+16 - 24  | 00 - 08
+00  | 08  | 16  | 00  | 08  | 16  | 24
+Mezzanotte
+16 ore consecutive in calendario, divise in due giornate da 8 ore.
+ESEMPI  | /  | IL CONTROLLO VALE ANCHE QUANDO COPI IL CALENDARIO
+ASSEGNAZIONE  | TOTALE PER DATA  | ESITO
+Lun 16–24 e mar 00–08  | Lun 8 h, mar 8 h  | Consentito
+Lun 00–08 e mar 00–08  | Lun 8 h, mar 8 h  | Consentito
+Lun 08–12 e 14–18  | Lun 8 h  | Consentito
+Lun 08–16 con 30 min di pausa  | Lun 8 h  | Consentito
+Lun 08–16.30 con 30 min di pausa  | Lun 8 h 30  | Bloccato
+Lun 16–24, mar 00–08 e 14–15  | Lun 8 h, mar 9 h  | Bloccato
+Ogni minuto conta una volta  | Se superi il limite
+Una pausa di 30 minuti dentro otto ore lascia  | Il calendario mostra la data e i minuti in
+sette ore e mezza di attività. Cambiare reparto  | eccesso. Accorcia il blocco o scegli un collega.
+non restituisce ore. Un turno dalle 22 alle 06  | Anche il responsabile automatico deve
+vale 2 ore oggi e 6 domani.  | rispettare il limite. Nessuno straordinario.
+=== p73
+Una cassa aperta 24 ore
+Tre turni coprono l’intera giornata. Le pause contano nelle otto ore di ciascun cassiere. Per
+tenere aperta la postazione assegna un collega abilitato durante ogni pausa.
+SABATO  | /  | CASSA 1  | 24 ORE COPERTE
+00  | 04  | 08  | 12  | 16  | 20  | 24
+Marco  | 00-08  | Cassa 1  | Cassa 1
+Giulia  | 08-16  | Cassa 1  | Cassa 1
+Luca  | 16-24  | Cassa 1  | Cassa 1
+Sostituti  | Nadia  | Sara  | Leo
+Alla cassa  | Pausa di 30 minuti  | Cambio alla cassa
+CHI DÀ IL CAMBIO?
+04:00 - 04:30  | Nadia sostituisce Marco.  | Lascia il magazzino.
+12:00 - 12:30  | Sara sostituisce Giulia.  | Lascia gli scaffali.
+20:00 - 20:30  | Leo sostituisce Luca.  | Lascia il reparto casa.
+Tre cambi di mezz’ora  | Se manca un cambio
+I tre cassieri coprono 22 ore e mezza. I tre  | Puoi coprire tu la pausa. Se lasci il turno
+colleghi, già in turno e formati alla cassa,  | scoperto, la cassa si ferma e la fila cresce. Il
+coprono i 90 minuti restanti. Nel frattempo il  | calendario evidenzia queste fasce anche
+loro reparto ha una persona in meno.  | quando un turno attraversa la mezzanotte.
+L’APERTURA CONTINUA È SEMPRE DISPONIBILE
+All’inizio puoi fare tutto con il tuo avatar. Poi dividi le ore con la squadra. Quando deleghi
+anche la pianificazione, puoi lasciare che siano i dipendenti a coprire tutti i turni.
+=== p74
+Tre casse, nove cassieri
+Puoi assumere nove cassieri e distribuirli su tre turni. Con tre casse funzionanti puoi
+assegnarne al massimo tre alla volta, anche se il negozio è aperto tutta la notte.
+MERCOLEDÌ  | /  | ORE 10.00  | /  | ASSEGNAZIONI
+CASSA 1  | CASSA 2  | CASSA 3  | SENZA CASSA
+Marta  | Giulia  | Amir  | Leo
+Leo può dare il cambio a Giulia alle 12 oppure svolgere un’altra mansione.
+COSA SERVE PER FAR LAVORARE UNA PERSONA IN PIÙ
+MANSIONE  | POSTAZIONE O STRUMENTO  | CAPACITÀ
+Cassiere  | Cassa tradizionale  | 1 per cassa
+Assistente alle casse  | Gruppo di casse automatiche  | 1 per gruppo
+Addetto al banco  | Banco servito  | 1 per postazione
+Consulente di elettronica  | Punto assistenza  | 1 per punto
+Addetto alle pulizie  | Armadietto delle pulizie  | 1 per armadietto
+Guardia  | Armadietto della sicurezza  | 1 per armadietto
+Responsabile sicurezza  | Postazione di sicurezza  | 1 per postazione
+Scaffalista  | Carrello di rifornimento  | 1 per carrello
+Magazziniere  | Postazione logistica  | 1 per postazione
+Addetto agli acquisti  | Scrivania con computer  | 1 per scrivania
+Addetto alle informazioni  | Banco informazioni  | 1 per banco
+Panettiere  | Postazione di preparazione  | 1 per postazione
+Addetto al ritiro ingombranti  | Punto ritiro ingombranti  | 1 per punto
+Caporeparto  | Postazione gestionale  | 1 per postazione
+Responsabile del personale  | Scrivania per i turni  | 1 per scrivania
+Direttore  | Ufficio di direzione  | 1 per ufficio
+QUANDO IL CALENDARIO BLOCCA UN’ASSEGNAZIONE
+Due armadietti delle pulizie permettono a due addetti di lavorare insieme. Un terzo può
+entrare al cambio turno. Se due incarichi richiedono la stessa risorsa nello stesso
+momento, il calendario indica il conflitto prima di salvare.
+=== p75
+Una stanza per staccare
+Le pause sono facoltative. Il comando «Aggiungi pausa» si attiva quando costruisci una
+sala accessibile e la arredi con posti a sedere.
+SALA PAUSA  | /  | ESEMPIO CON QUATTRO SEDUTE
+Quattro sedute
+Un tavolo, quattro sedie e un posto per
+ogni persona in pausa.
+1  | 2
+Angolo ristoro
+Frigorifero, microonde, macchina del
+caffè e distributore.
+3  | 4  | Comfort
+Dagli armadietti scegli le divise. Vedi
+pagina 28.
+Durata libera  | Ogni pausa è retribuita. Dividi mezz’ora in due blocchi da 15 minuti o
+modifica la durata trascinando i bordi. Le pause restano dentro il turno.
+Posti esauriti  | Ci sono già quattro persone in pausa a mezzogiorno. Per la quinta sposta
+una pausa, aggiungi una seduta o amplia la sala. Il calendario mostra il
+primo orario libero.
+Qualità del riposo  | Le sedute determinano la capienza. Comodità, pulizia e attrezzature
+migliorano il recupero di energia. Una sala lontana richiede più tempo per
+il tragitto.
+UN TURNO SENZA PAUSE
+Puoi programmare otto ore consecutive anche nel primo negozio. Verso fine turno
+l’energia cala e l’umore può risentirne. Una singola giornata impegnativa non provoca
+dimissioni automatiche.
+=== p76
+Stanchezza o malumore?
+L’energia cala durante il turno e risale con le pause e il riposo. L’umore cambia più
+lentamente. Giulia può essere stanca a fine giornata e ancora contenta del suo lavoro.
+GIULIA  | /  | CASSA 1  | /  | ORE 15.45  | FINE TURNO  | 16.00
+Energia  | 32%
+Il ritmo alla cassa sta rallentando. Manca poco al cambio.
+Umore  | 84%
+I turni regolari e le pause dei giorni scorsi la aiutano.
+EFFETTI DELL’UMORE  | /  | SOGLIE PROPOSTE
+90 - 100%  | Entusiasmo  | Servizio rapido e clienti ben seguiti.
+70 - 89%  | Serenità  | Prestazioni regolari per la mansione.
+50 - 69%  | Insoddisfazione  | Il ritmo cala, soprattutto durante i picchi.
+30 - 49%  | Malumore  | Più errori e attese. Alcuni clienti si lamentano.
+10 - 29%  | Forte disagio  | Avviso di rischio e richiesta di un cambio turno.
+0 - 9%  | Situazione critica  | Se il disagio persiste, il dipendente può dimettersi.
+Due giornate di seguito  | Quando intervenire
+Puoi assegnare due turni consecutivi che si  | Nella scheda vedi le cause e da quanti giorni si
+incontrano a mezzanotte. Il conteggio delle ore  | ripetono. Rivedi orari, carico di lavoro e pause
+riparte da zero, ma l’energia del dipendente non  | prima che il dipendente decida di andarsene.
+si ripristina di colpo.
+DAL TURNO ALLA RECENSIONE
+Un cliente può lamentarsi perché ha aspettato troppo alla cassa. Seleziona il commento
+per verificare la fila e le condizioni del cassiere in quel momento.
+=== p77
+Chi prepara i turni?
+All’inizio prepari tu il calendario. Più avanti il responsabile del personale organizza la
+settimana. Decidi quali regole seguire e chi approva le modifiche.
+REGOLE DI ESEMPIO  | /  | SETTIMANA DI NATALE
+ORARIO  | Vincolo fisso di 8 ore per data, pause incluse.
+PAUSE  | Inserisci una pausa dopo 4 ore se il turno continua.
+CASSE  | Tieni attive almeno 2 casse durante l’apertura.
+PICCO DEL SABATO  | Dalle 17 alle 19 porta a 4 le casse attive.
+BENESSERE  | Se l’umore scende sotto il 60%, proponi un cambio.
+STIPENDI  | Verifica il budget settimanale per il personale.
+DALLA PRIMA ASSUNZIONE ALLA GESTIONE AUTONOMA
+Decidi tu  | Assegni persone, fasce e mansioni. Il calendario segnala i turni scoperti e
+blocca gli incarichi incompatibili. Puoi coprire i vuoti con il tuo avatar.
+Approvi la proposta  | Il responsabile controlla competenze, ore per data, postazioni, posti in sala
+pausa e budget. Ti mostra i turni proposti e il costo. Puoi spostare i blocchi
+prima di confermare.
+Deleghi i cambi  | Con la direzione attiva, il responsabile assegna i sostituti abilitati durante le
+pause. Se un collega lascia il reparto, controlla che resti la copertura
+minima richiesta.
+SABATO ALLE 17 SERVONO QUATTRO CASSE, MA NE POSSIEDI TRE
+Il responsabile copre le tre disponibili e ti segnala la quarta scoperta. Puoi comprare una
+cassa e assegnare un collega formato oppure ridurre l’obiettivo. Una soglia
+irraggiungibile rimane visibile finché non la risolvi.
+=== p78
+Una macchia sul pavimento
+Dal primo giorno le zone di passaggio possono sporcarsi. Il gioco base rappresenta solo
+macchie e sporco a terra. Se si accumulano, pulire richiede più tempo.
+Traccia leggera  | Macchia visibile  | Sporco accumulato
+2 min  | 5 min  | 10 min
+DURATE INDICATIVE IN MINUTI DI GIOCO  | /  | TEMPO DI SPOSTAMENTO ESCLUSO
+Intervieni tu  | Seleziona la macchia e scegli «Pulisci». Il proprietario raggiunge il punto e
+usa la scopa per lo sporco asciutto o il mocio per le macchie. Il tempo parte
+quando arriva.
+Affida il lavoro  | Assegna un addetto alla zona e al turno. Ogni armadietto delle pulizie
+abilita un operatore alla volta. Se due addetti vedono la stessa macchia, se
+ne occupa uno solo.
+Decidi la priorità  | In caso di più segnalazioni, dai precedenza allo sporco più evidente e alle
+aree molto frequentate. Se interrompi il lavoro, quello che resta da pulire
+rimane visibile.
+Misura l’effetto  | La pulizia influisce sui pensieri dei clienti, sulle recensioni e sull’attrattiva.
+Confronta la durata delle segnalazioni con la copertura dei turni prima di
+assumere.
+DUE INCARICHI DIVERSI
+Una busta con prodotti è un recupero merce per il proprietario o lo scaffalista. Una
+macchia richiede una pulizia. La scopa non rimette prodotti in vendita.
+=== p79
+Quando i conti non tornano
+Nel negozio possono entrare anche ladri. Prima di aumentare la sorveglianza, confronta gli
+articoli mancanti con la merce da recuperare in corsia, gli errori di cassa e gli ingombranti
+in attesa di ritiro.
+INVENTARIO  | /  | REPARTO ELETTRONICA
+Dove sono finiti i portatili?
+Ieri avevi 18 portatili. Ne hai venduti 11 e ne restano 5.
+All’appello ne mancano due. Prima di registrare un furto, controlli
+i movimenti del reparto.
+SICUREZZA A TRE LIVELLI
+Prima protezione  | Sistemi gli articoli costosi nelle vetrine chiuse. Un commesso deve aprirle,
+quindi il cliente potrebbe aspettare. A fine giornata confronti incassi e
+giacenze.
+Sorveglianza  | Acquisti telecamere, etichette e varchi. Assegni turno e zona alla guardia,
+che verifica gli allarmi e può recuperare la merce. Per i furti gravi può
+chiamare la polizia.
+Gestione autonoma  | Il responsabile della sicurezza segue le anomalie, coordina le guardie e
+riepiloga perdite e merce recuperata. Ti avvisa se un problema continua a
+ripetersi.
+ALTRI PROBLEMI DELLA GIORNATA
+Un collo allo scarico  | Un ritiro in sospeso
+Lo scaffale del retro è pieno e il latte risulta  | Controlla se il collo è prenotato da un cliente in
+consegnato. Controlla lo scarico esterno prima  | negozio. Se rinuncia prima di pagare, la merce
+di registrare una perdita.  | torna disponibile.
+La sicurezza è una scelta economica. Se spendi più di quanto recuperi, conviene rivedere il piano
+o proteggere solo i reparti a rischio.
+=== p80
+Quanto vale uno scontrino?
+Ogni scontrino dà 2 XP al supermercato. Quando la barra si riempie, sali di livello e ricevi
+punti sviluppo (PS) da spendere nell’albero. La soglia di XP cresce con il livello.
+BARRA SUPERIORE  | /  | SUPERMERCATO
+Livello 12  | 4 PS disponibili
+1.450 / 2.000 XP  | 72,5%  | /  | Mancano 550 XP
+ESEMPIO DI RICOMPENSE  | /  | VALE IL PREMIO PIÙ ALTO
+LIVELLO RAGGIUNTO  | PREMIO  | ESEMPI
+Livello ordinario  | 1 PS  | 2, 3, 4, 6, 7
+Multiplo di 5  | 2 PS  | 5, 15, 35
+Multiplo di 10  | 3 PS  | 10, 20, 30
+Multiplo di 25  | 5 PS  | 25, 50, 75
+Livello massimo  | 5 PS  | 300, multiplo di 25
+Un solo accredito  | Conta lo scontrino, anche se batte dieci articoli o se incassa un dipendente.
+Al livello 50 ottieni 5 PS. Gli altri premi di livello non si sommano.
+Altri XP proposti  | Prima visita servita, 3 XP. Recensione positiva, 15 XP. Giornata in utile, 50
+XP. Sono valori da verificare insieme al ritmo delle vendite.
+Quanto manca?  | Con 550 XP ancora da guadagnare, bastano 275 scontrini da 2 XP. Conservi
+i PS finché decidi di investirli. Il gioco base non prevede premi per traguardi
+separati.
+LE STELLE POSSONO SCENDERE
+Recensioni, livello e punti sono indipendenti. Anche a due stelle conservi il livello 80 e
+tutti i nodi acquistati in questa partita.
+=== p81
+419 punti in 300 livelli
+Parti al livello 1 con zero punti sviluppo. Dal livello 2 al 300 guadagni 419 PS in totale,
+esattamente il costo dei 156 nodi con tutti gli anelli. Puoi scegliere liberamente in quale
+ordine investire, rispettando i prerequisiti.
+PUNTI GUADAGNATI  | /  | COMPRESI QUELLI GIÀ SPESI
+Livello 100  | 139 PS
+Livello 200  | 279 PS
+Livello 300  | 419 PS
+DAL LIVELLO 2 AL 300  | /  | A OGNI PASSAGGIO VALE SOLO IL PREMIO MAGGIORE
+FASCIA  | PASSAGGI  | PER LIVELLO  | TOTALE
+Livelli ordinari  | 239  | 1 PS  | 239 PS
+Multipli di 5 con premio da 2  | 24  | 2 PS  | 48 PS
+Multipli di 10 con premio da 3  | 24  | 3 PS  | 72 PS
+Multipli di 25  | 12  | 5 PS  | 60 PS
+Totale  | 299  | -  | 419 PS
+Conferma definitiva  | L’ultimo anello
+La scheda mostra costo, beneficio e punti  | Il quinto anello di «Delega completa» costa 6
+residui prima della conferma. Una volta spesi, i  | PS. Con i primi quattro da 3, 3, 4 e 4 PS, il nodo
+punti non si recuperano. Il primo anello apre il  | costa 20 PS. Al livello 300 puoi completare
+nodo successivo.  | anche l’ultimo ramo rimasto.
+80 Guadagna XP >  | 82 Tutti i rami >  | 88 Delega completa >
+=== p82
+Tredici strade per crescere
+Apri «Sviluppo» nel tablet. Sposta la mappa, usa lo zoom e seleziona un cerchio. La scheda
+mostra prerequisiti, benefici già ottenuti e costo del prossimo anello.
+156 nodi proposti  | 4 PS
+13 rami con 12 nodi ciascuno  | da spendere o conservare
+SCEGLI UN RAMO PER APRIRE IL DETTAGLIO
+01  | Costruzione  | 84 >  | 08  | Logistica  | 86 >
+02  | Arredi commerciali  | 84 >  | 09  | Personale  | 86 >
+03  | Refrigerazione  | 84 >  | 10  | Infrastrutture  | 87 >
+04  | Alimentari  | 85 >  | 11  | Sicurezza  | 87 >
+05  | Abbigliamento  | 85 >  | 12  | Attrattiva  | 88 >
+06  | Tecnologia  | 85 >  | 13  | Automazione  | 88 >
+07  | Casa e tempo libero  | 86 >  | Prova il nodo Latticini  | 74 >
+Passare al nodo seguente  | Migliorare un nodo
+Leggi ogni riga da sinistra. Il primo anello apre il  | I cerchi indicano uno, tre o cinque anelli. Le cifre
+nodo a destra. Sotto la mappa trovi gli eventuali  | accanto sono i costi in ordine. Puoi tornare su
+requisiti di altri rami.  | un nodo in qualsiasi momento.
+80 Guadagna PS >  | 83 Spendi PS >  | 89 Confronta percorsi >
+=== p83
+Un anello basta per proseguire
+Hai 4 PS. Spendi il primo in Latticini e ne conservi 3. Ora puoi continuare con Carne o
+Pesce, migliorare Latticini oppure scegliere un altro ramo.
+Latticini
+0/1
+Carne
+Disponibile
+1/3
+0/1
+Pesce
+Disponibile
+1 PS speso
+DENTRO IL CERCHIO  | /  | ESEMPIO DI ASSORTIMENTO
+1° anello · 1 PS  | Latte fresco, yogurt, burro, panna, mozzarella e formaggi di base. Da qui si
+aprono già entrambi i percorsi successivi.
+2° anello · 2 PS  | Ricotta, mascarpone, kefir e yogurt greco. Dopo questo acquisto hai speso
+3 PS in totale e te ne resta 1 dei 4 iniziali.
+3° anello · 3 PS  | Burrata, formaggi stagionati e specialità di fascia alta. I tre anelli costano 1
++ 2 + 3 = 6 PS. Per completare il nodo ti servono altri 2 PS.
+Il catalogo conserva 240 articoli di riferimento. Le varianti aggiuntive, come il kefir, illustrano come
+ampliare il reparto e sono da definire prima di conteggiarle come prodotti autonomi.
+LO SBLOCCO E L’ACQUISTO
+Le stelle del negozio non si spendono. I PS aprono le opzioni, gli euro pagano ciò che
+ordini. Prima di vendere latte devi predisporre un frigo adatto, montarlo e rifornirlo.
+=== p84
+Costruire e arredare
+La cassa compatta, uno scaffale piccolo, le pareti di base e la dispensa sono disponibili alla
+partenza. Ogni riga si legge da sinistra a destra.
+LE FRECCE RICHIEDONO IL PRIMO ANELLO  | /  | COSTI IN PS PER ANELLO
+01  | COSTRUZIONE  | 12 NODI
+Divisori  | Porte interne  | Vetrate  | Porte automatiche
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 3 PS
+Colonne  | Scale  | Secondo piano  | Piani superiori
+1 PS  | 1 PS  | 2 PS  | 1 + 2 + 3 PS
+Rivestimenti  | Tetti  | Facciate  | Atrio centrale
+1 PS  | 1 + 2 + 3 PS  | 2 PS  | 3 PS
+02  | ARREDI COMMERCIALI  | 12 NODI
+Ripiani regolabili  | Scaffale medio  | Scaffale grande  | Scaffale alto
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Gondola piccola  | Gondola media  | Gondola grande  | Testata di corsia
+1 PS  | 1 PS  | 1 + 2 + 3 PS  | 3 PS
+Cassa a nastro  | Nastro lungo  | Cassa rapida  | Isola casse
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 3 PS
+03  | REFRIGERAZIONE  | 12 NODI
+Frigo singolo  | Frigo doppio  | Frigo triplo  | Parete frigo
+1 PS  | 1 PS  | 1 + 2 + 3 PS  | 3 PS
+Freezer piccolo  | Pozzetto grande  | Isola a due lati  | Isola multipla
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Banco aperto  | Vetrina fredda  | Banco lungo  | Vetrina doppia
+1 PS  | 1 PS  | 2 PS  | 3 PS
+PRIMA DI ACQUISTARE
+Il nodo sblocca il modello. Verifica prezzo, spazio e accessi. Ogni piano superiore richiede
+una scala fissa anche se hai un ascensore.
+<  | TORNA AI 13 RAMI  | RAMI SUCCESSIVI  | >
+=== p85
+Scegliere l’assortimento
+Ogni nodo identifica una famiglia di articoli o di attrezzature. Un nome breve può
+includere più varianti. Consulta il catalogo alle pagine 35 e 36.
+LE FRECCE RICHIEDONO IL PRIMO ANELLO  | /  | COSTI IN PS PER ANELLO
+04  | ALIMENTARI  | 12 NODI
+Latticini  | Carne  | Salumeria  | Gastronomia
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 3 PS
+Pesce  | Surgelati  | Gelati  | Pasticceria
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Ortofrutta  | Colazione  | Bevande  | Panetteria
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 3 PS
+05  | ABBIGLIAMENTO  | 12 NODI
+Magliette  | Camicie  | Jeans  | Giacche
+1 PS  | 1 PS  | 1 + 2 + 3 PS  | 3 PS
+Calze  | Scarpe  | Cappelli  | Borse
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Stender  | Abiti  | Camerino  | Camerini multipli
+1 PS  | 1 PS  | 2 PS  | 3 PS
+06  | TECNOLOGIA  | 12 NODI
+Cuffie  | Telefoni  | Tablet  | Portatili
+1 PS  | 1 + 2 + 3 PS  | 2 PS  | 3 PS
+Mouse  | Tastiere  | Monitor  | TV
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Console  | Videogiochi  | Piccoli apparecchi  | Grandi apparecchi
+1 PS  | 1 PS  | 2 PS  | 3 PS
+DUE USCITE DA LATTICINI
+La seconda riga degli alimentari parte dopo il primo anello di Latticini. Carne e Pesce sono
+alternative indipendenti. Per esporli servono banchi compatibili.
+<  | TORNA AI 13 RAMI  | RAMI SUCCESSIVI  | >
+=== p86
+Merci, logistica e squadra
+«Deposito avanzato» organizza il magazzino centrale. «Addetto ingombranti» sblocca il
+ruolo per i ritiri in negozio. La postazione e l’assunzione si pagano separatamente.
+LE FRECCE RICHIEDONO IL PRIMO ANELLO  | /  | COSTI IN PS PER ANELLO
+07  | CASA E TEMPO LIBERO  | 12 NODI
+Pulizia casa  | Cura personale  | Animali  | Giardino
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Cartoleria  | Libri  | Giocattoli  | Sport
+1 + 2 + 3 PS  | 1 PS  | 1 + 2 + 3 PS  | 3 PS
+Cucina  | Pentole  | Bricolage  | Arredamento
+1 PS  | 1 PS  | 2 PS  | 1 + 2 + 3 PS
+08  | LOGISTICA  | 12 NODI
+Scaffale deposito  | Scaffale medio  | Scaffale alto  | Portapallet
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 3 PS
+Carrello merci  | Transpallet  | Baia di scarico  | Montacarichi
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Area ritiri  | Deposito avanzato  | Smistamento  | Ritiro ingombranti
+1 PS  | 1 PS  | 2 PS  | 3 PS
+09  | PERSONALE  | 12 NODI
+Cassiere  | Scaffalista  | Caporeparto  | Direttore
+1 PS  | 1 PS  | 2 PS  | 3 + 3 + 4 + 4 + 5 PS
+Magazziniere  | Addetto ingombranti  | Addetto acquisti  | Responsabile turni
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Pulizie  | Sala pausa  | Angolo ristoro  | Sala attrezzata
+1 PS  | 1 PS  | 2 PS  | 1 + 2 + 3 PS
+IL DIRETTORE RICHIEDE DUE RAMI
+Attiva Caporeparto in Personale e Sostituzioni in Automazione. Per gestire i cambi di
+turno servono almeno due persone in grado di coprire lo stesso ruolo.
+<  | TORNA AI 13 RAMI  | RAMI SUCCESSIVI  | >
+=== p87
+Accessi e sicurezza
+Hai già quattro parcheggi e un ingresso. I nodi dedicati alle infrastrutture consentono di
+ampliare il lotto e di pagare solo i nuovi elementi del piazzale.
+LE FRECCE RICHIEDONO IL PRIMO ANELLO  | /  | COSTI IN PS PER ANELLO
+10  | INFRASTRUTTURE  | 12 NODI
+Nuovi posti auto  | Blocco da 4  | Blocco da 8  | Blocco da 16
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 3 PS
+Marciapiedi  | Attraversamenti  | Corsie doppie  | Accesso aggiuntivo
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Lotto piccolo  | Lotto medio  | Lotto grande  | Lotto extra grande
+1 PS  | 1 PS  | 2 PS  | 3 PS
+11  | SICUREZZA  | 12 NODI
+Guardia  | Pattuglie  | Sorveglianza  | Capo sicurezza
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Specchi  | Telecamera fissa  | Telecamera mobile  | Controllo piani
+1 PS  | 1 PS  | 1 + 2 + 3 PS  | 3 + 3 + 4 + 4 + 5 PS
+Etichette  | Varco semplice  | Varco doppio  | Vetrina protetta
+1 PS  | 1 PS  | 2 PS  | 1 + 2 + 3 PS
+PRIMA DI SPENDERE  | /  | ESEMPIO
+Parcheggi  | Protezione
+Con Nuovi posti auto attivo puoi pagare i posti  | Confronta le perdite registrate con il costo di un
+singoli. I progetti da 4, 8 e 16 richiedono i  | turno di vigilanza. Un sistema a più varchi è
+passaggi successivi. Il terreno si paga a parte.  | utile se puoi coprire tutte le uscite.
+COLLEGAMENTI FRA RAMI
+Una guardia impiega un armadietto della sicurezza. Prima di aprire Controllo piani attiva
+anche Secondo piano. Una vetrina protetta può rendere più sicura l’elettronica.
+<  | TORNA AI 13 RAMI  | RAMI SUCCESSIVI  | >
+=== p88
+Attrattiva e automazione
+Puoi rendere il negozio più accogliente o dedicare i PS ai compiti ripetitivi. Le ultime
+deleghe richiedono persone, attrezzature e limiti di spesa coerenti.
+LE FRECCE RICHIEDONO IL PRIMO ANELLO  | /  | COSTI IN PS PER ANELLO
+12  | ATTRATTIVA  | 12 NODI
+Piante  | Fioriere  | Pareti verdi  | Fontane
+1 PS  | 1 PS  | 2 PS  | 3 PS
+Cartelli  | Insegne  | Luci decorative  | Addobbi stagionali
+1 PS  | 1 PS  | 1 + 2 + 3 PS  | 3 PS
+Panche  | Musica  | Bagni  | Area di attesa
+1 PS  | 1 + 2 + 3 PS  | 2 PS  | 3 PS
+13  | AUTOMAZIONE  | 12 NODI
+Soglia di scorta  | Rifornimento  | Proposta ordine  | Ordine automatico
+1 + 2 + 3 PS  | 1 PS  | 2 PS  | 1 + 2 + 3 PS
+Avvisi di coda  | Seconda cassa  | Casse automatiche  | Gestione code
+1 PS  | 1 PS  | 2 PS  | 1 + 2 + 3 PS
+Priorità  | Proposta turni  | Sostituzioni  | Delega completa
+1 PS  | 1 PS  | 2 PS  | 3 + 3 + 4 + 4 + 6 PS
+COSA MIGLIORA DENTRO UNO STESSO NODO
+Musica  | Delega completa
+Il primo anello rende acquistabile il diffusore. Gli  | Esempio di cinque ambiti progressivi. Il
+anelli successivi potrebbero aggiungere  | direttore coordina prima casse, poi scorte,
+repertori e controllo del volume per piano.  | pause, acquisti e infine eccezioni entro i limiti
+impostati.
+LA DIREZIONE LAVORA CON TE
+Ordine automatico richiede anche Addetto acquisti. Delega completa richiede Direttore,
+Ordine automatico e Gestione code. Il percorso arriva per gradi all’autonomia.
+<  | TORNA AI 13 RAMI  | PERCORSI  | >
+=== p89
+Quattro punti, tre strategie
+Parti dagli stessi 4 PS in tre partite di prova. Restano sempre disponibili i comandi base
+per costruire, vendere e muovere il proprietario. Ogni percorso cambia il prossimo
+investimento.
+01  | /  | 4 PS
+Più scelta
+Latticini I, Carne, Pesce, Frigo singolo
+Puoi ordinare più famiglie di prodotti. Prima di esporle prevedi la spesa per le diverse
+attrezzature.
+02  | /  | 4 PS
+Più profondità
+Frigo singolo, Latticini I e II
+Con 1 + 1 + 2 PS rendi più ricco un solo reparto. Ti resta da verificare che lo spazio del frigo
+basti.
+03  | /  | 4 PS
+Più tempo libero
+Cassiere, Magazziniere, Scaffale deposito I, Carrello merci
+Hai i primi strumenti per delegare. I turni e le quantità da ordinare restano sotto il tuo
+controllo.
+COME VERIFICARE IL RITMO
+Questa proposta richiede 419 PS per completare tutti i 156 nodi. Per rendere autonomo il negozio
+bastano i rami che servono alla tua squadra. Puoi proseguire con gli altri quando vuoi.
+BILANCIAMENTO  | /  | OBIETTIVO 60–100 ORE
+Misura quanto tempo serve per il primo sblocco, la prima delega e la gestione autonoma.
+Regola gli XP richiesti per livello dopo le prove. Ogni ramo dovrebbe offrire decisioni utili
+anche prima del completamento.
+=== p90
+Cinque fasi, un solo negozio
+Le fasi descrivono un percorso possibile. Sei tu a scegliere i rami di Sviluppo. Il ritmo di
+crescita previsto a pagina 66 serve per bilanciare la partita.
+1  | Il negozietto  | Primi incassi
+Con i primi 1.500 € scegli cassa, scaffale e scorte. Servi alla cassa, rifornisci, pulisci e ordini
+dal tablet. I quattro posti auto sono già disponibili.
+Chiudi tre giornate in utile e accantona il primo stipendio.
+2  | Il minimarket  | Una mansione alla volta
+Scegli il primo frigo, assegna i ripiani e valuta se aggiungere posti auto. Assumi un
+cassiere o un magazziniere, assegni i turni e puoi costruire la sala pausa. Decidi tu le
+quantità da ordinare.
+Completa un sabato con due ruoli coperti e le scorte per lunedì.
+3  | Il supermercato  | La prima regola
+Sblocchi isole e banchi serviti. Assumi il primo caporeparto. Puoi attivare una regola di
+rifornimento in un reparto e approvare le proposte d’acquisto.
+Fai funzionare un reparto per un turno senza intervenire.
+4  | L’ipermercato  | Più piani, più responsabilità
+Apri un piano e organizzi il deposito con scaffali portapallet. L’addetto acquisti ordina dal
+fornitore entro il budget. Il responsabile del personale propone i turni. Coordini reparti,
+guardie e consegne.
+Supera un giorno di punta senza coprire una postazione.
+5  | La direzione  | Autonomia completa
+Il direttore può autorizzare turni e sostituzioni in autonomia. Deleghi scorte, prezzi e
+imprevisti. Puoi ancora lavorare con il tuo avatar, espandere il negozio o osservare.
+Decidi tu quando intervenire e quando delegare.
+=== p91
+Chi se ne occupa domani?
+Il primo cassiere ti libera le mani. Il primo responsabile ti libera da una decisione che ripeti
+ogni giorno. Le regole personalizzate arrivano solo con i relativi sblocchi in Sviluppo.
+ESEMPIO  | /  | LA REGOLA DEL LATTE
+QUANDO  | Sui ripiani del latte restano 6 bottiglie o meno.
+SE C’È SCORTA  | Il magazziniere riporta la scorta esposta a 24 bottiglie.
+SE MANCA  | L’addetto acquisti verifica gli ordini già in viaggio.
+LIMITE  | Ordina dal fornitore fino a 40 € per ordine.
+ECCEZIONE  | Se il costo è maggiore, passa la richiesta al direttore.
+A metà partita  | Attivi solo la parte che sposta le bottiglie dal retro al frigo. Se il retro è
+vuoto, ricevi la proposta d’ordine e decidi tu se accettarla.
+Più avanti  | L’addetto controlla scorte, consegne, spazio e saldo disponibile. Se
+mancano fondi, sospende l’ordine e propone quantità più piccole.
+A regime  | Il direttore può ridurre un ordine o riassegnare un addetto se la coda
+cresce. Decidi quali limiti deve rispettare e quando deve consultarti.
+Se qualcosa si ferma  | Clicchi sul frigo e leggi «Marta sta servendo alla cassa. Luca arriva tra 2
+minuti». Puoi cambiare priorità, assegnare un collega o intervenire di
+persona.
+UNA REGOLA UTILE DEVE ANCHE SAPERE QUANDO FERMARSI
+Se almeno quattro clienti aspettano da un minuto, chiama un collega per aprire la cassa 2.
+Quando la fila resta sotto le due persone per due minuti, il collega finisce di servire
+l’ultimo cliente e torna in reparto.
+=== p92
+Un addetto, due richieste
+Una coda cresce proprio mentre finisce il latte. Luca può sia rifornire i freschi sia usare una
+cassa. Quando entrambe le regole lo chiamano, il gioco deve spiegare quale incarico viene
+prima.
+REGISTRO DEGLI INCARICHI  | /  | SABATO  | /  | LUCA
+18.00  | Cassa 2  | Quattro persone attendono da un minuto.
+18.00  | Latte in attesa  | Il frigo è sotto la soglia di sei bottiglie.
+18.04  | Fila ridotta  | Da due minuti in fila c’è al massimo una persona.
+18.05  | Rifornimento  | Ultimo scontrino emesso. Luca riprende il latte.
+1 Verifica  | Escludi gli addetti assenti, in pausa, privi della mansione richiesta o senza una
+postazione libera. Un dipendente non può svolgere due attività nello stesso
+momento.
+2 Scegli  | Dai priorità al servizio di chi è già in fila. Il rifornimento resta visibile in attesa.
+A parità di priorità proponiamo di servire prima la richiesta più vecchia.
+3 Riprendi  | Se la fila si riduce, finisci il cliente in corso e ricontrolla il frigo. Se un collega lo
+ha già riempito, chiudi la richiesta senza spostare altre bottiglie.
+4 Intervieni  | Clicca sul compito per leggere motivo e responsabile. Puoi cambiare priorità,
+assegnare un altro addetto compatibile o occupartene con il proprietario.
+LA STESSA REGOLA VALE PER GLI ACQUISTI
+Prima di riordinare, controlla merce in viaggio, capienza e denaro disponibile. Se due
+regole richiedono gli stessi colli, un solo ordine soddisfa entrambe. Il registro spiega
+quale richiesta è stata accorpata.
+=== p93
+Un aiuto a chi lavora
+Una squadra ben organizzata basta per rendere autonomo il negozio. Aggiungi
+un’attrezzatura quando vedi dove i tuoi dipendenti perdono tempo.
+COME ARRIVA UN BANCALE AL PIANO SUPERIORE
+PIANO 1
+Reparto casa
+PIANO TERRA
+Ricevimento  | Montacarichi
+Un viaggio per lotto
+Transpallet  | L’addetto scarica un intero bancale e lo porta nella zona giusta. Se le
+corsie sono strette, un piccolo carrello può essere più comodo.
+Montacarichi  | Il magazziniere carica il bancale al piano terra. Un collega lo riceve al piano
+di vendita e riempie i ripiani. Occupa spazio su entrambi i piani.
+Casse automatiche  | Chi ha pochi prodotti può pagare da solo. Un assistente segue più
+postazioni. Se molti clienti chiedono aiuto insieme, torna utile una cassa
+tradizionale.
+Palmari ed etichette  | Il palmare accorcia l’inventario. I cartellini elettronici aggiornano i prezzi
+scelti dal responsabile senza richiedere un giro di tutte le corsie.
+UN ALTRO MAGAZZINIERE O UN MONTACARICHI?
+Se gli scatoloni aspettano sul piazzale, serve una mano a scaricare. Se il personale passa il
+turno a fare su e giù, conviene investire nel montacarichi.
+=== p94
+Il sabato delle 18
+Dal riepilogo serale puoi riprovare un’ora anche se tieni aperto tutta la notte. Ritrovi gli
+stessi clienti e le stesse liste. Cambia una decisione e osserva l’effetto.
+PROVA TURNO  | /  | A  | SABATO REALE  | B  | SIMULAZIONE
+A 18.00  | Apri una seconda cassa
+Marta lascia il reparto per aiutare Leo. La fila scorre.
+A 18.13  | Elena rinuncia alla spesa
+Ci sono 24 bottiglie nel retro, ma il frigo è vuoto.
+B 18.00  | Riprovi la stessa ora con una regola in più
+Quando Marta va alla cassa, Luca prende il suo posto ai freschi.
+B 18.13  | Elena trova il latte e spende 13 €
+Controlla se l’assenza di Luca ha creato code altrove.
+ALTRI SABATI, ALTRE DECISIONI
+Il retro è pieno  | Due colli in viaggio occuperanno l’ultimo posto e lo scarico esterno. Prova a
+riempire prima gli scaffali di vendita. Quanto spazio liberi?
+Inizia la scuola  | Quaderni e zaini vendono di più. Prova a dedicare una corsia alla scuola e
+misura le rinunce negli altri reparti.
+Il prezzo frena le vendite Aumenti il prezzo del riso e incassi di più su ogni pacco. Quanti clienti
+lasciano il cestino? Ripeti l’ora con il prezzo consigliato.
+COME FUNZIONA LA PROVA
+Puoi cambiare un turno, spostare un mobile o provare una soglia. Incassi e recensioni di
+prova restano nella simulazione. Se applichi il nuovo progetto, paghi i lavori e ne vedi i
+risultati dal giorno seguente.
+=== p95
+Le zone più frequentate
+Prima di ingrandire il negozio, puoi capire perché un reparto vende poco? E come fai a
+dare più autonomia ai responsabili senza rischiare di finire i soldi per gli stipendi?
+01  | /  | MAPPA DEI PERCORSI PER PIANO
+PIANO 1  | /  | PASSAGGI NELL’ULTIMA ORA
+B  | Pochi  | Molti
+A  | Scale mobili
+Qui si ferma quasi tutta la clientela.
+A
+B  | Reparto casa
+Pochi arrivano fino in fondo. Prova a
+spostare un espositore e ad aprire un
+passaggio tra le corsie.
+Seleziona un piano e confronta passaggi, tempo di attesa e acquisti. Se molti guardano i prodotti ma
+pochi comprano, prova a cambiare prezzo prima di spostare gli scaffali.
+02  | /  | PREVISIONI DELLA DOMANDA  | /  | PROPOSTA
+Il calendario incrocia le settimane precedenti con festività, stagioni e prezzi. Per sabato prevede una
+fila tra le 17 e le 19. Puoi ordinare prima, sovrapporre due turni o aprire una cassa. A fine giornata
+confronti previsione e affluenza reale.
+03  | /  | RISERVA DI CASSA PER GLI ORDINI  | /  | PROPOSTA
+Metti da parte il denaro per stipendi e spese fisse prima di delegare gli acquisti. Se un ordine
+supera il denaro libero, il responsabile propone una consegna più piccola o rimanda i prodotti
+meno urgenti.
+In cassa 2.000 €  | Riserva 1.500 €  | Disponibili 500 €
+=== p96
+Il negozio va avanti da solo
+Un ipermercato su più piani, progettato fino all’ultimo ripiano. È ancora il tuo primo
+negozio e il proprietario che gira tra le corsie sei sempre tu.
+GESTIONE AUTONOMA  | /  | UN SOLO IPERMERCATO
+La settimana in cifre  | Il proprietario resta in gioco
+Confronta utile, attese e articoli mancanti degli  | Puoi girare tra i reparti, tornare alla cassa o
+ultimi sette giorni. Se tutte le consegne arrivano  | ampliare il negozio. Intervenire non azzera i
+in tempo ma il latte manca, controlla il turno  | progressi. Non ci sono sfide obbligatorie, trofei
+degli scaffalisti.  | o un termine di partita.
+OLTRE IL GIOCO BASE  | /  | IDEE PER IL FUTURO  | >
+Puoi continuare a perfezionare il tuo ipermercato. Le pagine 118-122 raccolgono espansioni
+da valutare solo dopo aver completato il gioco base.
+Le immagini illustrano il progetto. Tempi, costi e obiettivi andranno verificati nelle prove di gioco.
+=== p97
+Un aiuto quando serve
+Il punto interrogativo apre il manuale del negozio. Puoi cominciare a giocare subito,
+cercare un argomento o raggiungere direttamente la voce relativa alla schermata che hai
+davanti.
+?  | /  | MANUALE  | /  | DOMANDE FREQUENTI
+Perché il latte non arriva al frigo?
+Controlla se è ancora in viaggio e quanto manca alla consegna.  | PAG. 10 >
+Verifica se il collo è rimasto sullo scarico esterno.  | PAG. 54 >
+Guarda chi sta rifornendo e quale incarico ha la precedenza.  | PAG. 92 >
+Consultazione  | Cerca un termine, apri la sezione, osserva l’immagine e prova i comandi.
+Organizza il manuale per costruzione, merci, personale, regole, conti e
+sviluppo.
+Qualità grafica  | Scegli Bassa, Media o Alta. Le impostazioni cambiano insieme ombre,
+distanza visiva e dettaglio degli effetti. I dati della partita rimangono gli
+stessi.
+Musica  | Sblocca Musica e compra un diffusore. Posizionalo nel negozio e scegli il
+brano. Mantieni i suoni delle casse, della porta e dei clienti distinguibili
+anche con la musica attiva.
+Mentre lavori  | Se vuoi spostare una cassa occupata, termina prima la fila. Per vendere un
+armadietto, rimuovi prima le assegnazioni che lo usano. Un ordine già
+pagato resta valido.
+CONFINI DEL GIOCO BASE
+Il calendario determina la domanda. Furti, code e dimissioni nascono dalle condizioni del
+negozio. Non sono previsti eventi casuali separati, scadenze dei prodotti o campagne
+promozionali.
+=== p98
+Come si costruisce Retail Empire
+Prima di disegnare centinaia di prodotti, seguiamo una bottiglia di latte. Dalla forma in
+Blender fino allo scontrino salvato, ogni passaggio ha un compito preciso.
+DAL MODELLO 3D ALLA PARTITA SALVATA  | 20 pagine di progetto
+Definiamo la prima vendita da provare nel browser e decidiamo
+Ordine di lavoro
+99  | quando estendere il catalogo.
+APRI  | >
+Blender e Python per modelli e varianti. Inkscape per i disegni
+Asset originali
+101  | vettoriali, GIMP per le texture. Git conserva le revisioni.
+APRI  | >
+Godot 4 e GDScript animano il supermercato. Next.js e
+Gioco e sito
+107  | TypeScript gestiscono il sito, le sessioni e le API.
+APRI  | >
+PostgreSQL conserva i tre slot. Vediamo cosa succede quando
+Partite e dati
+111  | la rete cade o si apre la stessa partita due volte.
+APRI  | >
+Docker prepara il gioco e il sito. Compose avvia i servizi sul mini
+Distribuzione
+114  | PC. Una prova di ripristino precede gli aggiornamenti.
+APRI  | >
+Questo capitolo descrive il progetto da realizzare. Percorsi, comandi e prove sono proposte
+operative. I risultati si misureranno sulla prima versione giocabile.
+=== p99
+Da dove cominciare
+Il primo obiettivo è vedere un cliente prendere un prodotto, pagarlo e lasciare il negozio.
+Poi dobbiamo poter riaprire la partita e ritrovare quel singolo incasso.
+01  | Fissare scala, stile e strumenti  | PAG. 106  | >
+Apri il progetto Git. Scegli la misura di una casella e blocca una vista dall’alto. Metti l’avatar
+accanto a una porta e a uno scaffale per verificare le proporzioni.
+02  | Costruire il negozio di prova  | PAG. 100  | >
+Usa volumi semplici per muri, parcheggio e corsie. Esporta subito nel browser. Prova zoom,
+rotazione e posa col mouse sul portatile più piccolo previsto.
+03  | Completare una vendita  | PAG. 102  | >
+Realizza il frigo, il latte e la cassa con i materiali finali. Collega l’ordine, il montaggio, il
+rifornimento, la fila e lo scontrino. Fai funzionare anche il caso di esaurimento.
+04  | Salvare e riprendere da un altro computer  | PAG. 112  | >
+Collega accesso, API e database. Distribuisci una prima prova privata sul mini PC. Passa da
+PC a Mac, ricarica e verifica saldo, quantità e tempo residuo.
+05  | Produrre i reparti per gruppi  | PAG. 101  | >
+Solo dopo aver approvato la scena, crea una famiglia alla volta. Per ogni reparto prova la
+merce, il rifornimento, il comportamento del cliente e le miniature.
+06  | Portare il negozio alla piena autonomia  | PAG. 117  | >
+Aggiungi personale, turni, regole, più piani e progressione. Ripeti le prove di carico mentre
+crescono le corsie. Pubblica solo dopo una prova di ripristino.
+QUANDO CONVIENE CORREGGERE UN MODELLO
+Se la mano attraversa il vetro o il prezzo sparisce allo zoom normale, correggi ora la posa
+o il materiale comune. La modifica si applicherà a tutta la famiglia di frigoriferi.
+=== p100
+Il negozio di prova
+Usiamo un lotto già allestito per provare subito il ciclo di vendita. Nella vera nuova partita
+restano invece il negozio vuoto, i quattro posti auto e i 1.500 € di pagina 58.
+PIANTA DI PROVA  | /  | UN SOLO PIANO  | Percorso del cliente
+Scaffale A  | Scaffale B  | Frigo 017  | 01
+2  | 1  | Entrata
+02
+3
+03
+Uscita
+Scarico laterale  | Cassa 108
+04
+1 Sceglie il latte  | 2 Passa in corsia  | 3 Paga ed esce
+Oggetti e persone  | Una cassa compatta, due scaffali 001, un frigo 017, il proprietario, un
+dipendente e cinque clienti diversi. Prova luci, ombre e telecamera dalla
+distanza di gioco.
+Dieci prodotti  | Spaghetti, riso, penne, farina, zucchero, latte fresco, yogurt, burro, panna e
+mozzarella. Esponi una referenza per scaffale 001 e alterna le altre nelle prove
+successive.
+Prova di vendita  | Parti con 24 bottiglie esposte. Un cliente ne prende una e paga 1,60 €.
+Devono restare 23 bottiglie e un solo scontrino da 2 XP. Ripeti con il frigo
+vuoto e controlla la rinuncia.
+PRIMA DI PASSARE A UN INTERO REPARTO
+Sposta il frigo pieno e fai terminare il turno del cassiere. Controlla che il cliente trovi il
+latte nella nuova posizione e che tu possa concludere la vendita con il tuo avatar. Poi
+prova a ostruire la porta. Il gioco deve bloccare la posa.
+=== p101
+Che cosa dobbiamo creare
+Modelliamo da zero tutti gli arredi, i prodotti e i personaggi. I tre riquadri aprono gli
+elenchi del catalogo. Sotto trovi il resto del lavoro necessario per il gioco.
+284  | 120  | 120
+Arredi e attrezzature  | Alimentari  | Altri prodotti
+15 categorie, codici 001-284  | 12 gruppi da 10 articoli  | 12 gruppi da 10 articoli
+PAG. 22  | >  | PAG. 35  | >  | PAG. 36  | >
+ELEMENTI DA PREPARARE INSIEME AI MODELLI  | APRI LA PAGINA COLLEGATA
+Architettura  | Muri, angoli, porte, vetrate, tetti, pavimenti, scale, ascensori e passaggi tra
+piani. Prevedi sezioni nascoste quando la visuale entra nel negozio.
+PAG. 16  | >
+Esterni e stagioni  | Terreno, strada, automobili, alberi, cielo, ombre, foglie e neve. Riusa i
+parcheggi e le luci già presenti nel catalogo a pagina 34.
+PAG. 15  | >
+Persone e oggetti  | Avatar, clienti abituali, addetti, guardie e ladri. Prepara capelli, divise, borse,
+pacchi, cestini, carrelli, mocio e macchie sul pavimento.
+PAG. 104  | >
+Movimenti ed effetti  | Camminata, attesa, presa, scansione, riordino, pulizia e riposo. Aggiungi le
+sagome di posa, i segnali di errore e il progresso del montaggio.
+PAG. 105  | >
+Interfaccia  | Logo, pittogrammi, miniature, barre, tablet, statistiche, calendario e
+manuale. Controlla testi e spazi sia in italiano sia in inglese.
+PAG. 8  | >
+Suono  | Porta scorrevole, ruote, lettore di codici, cassa, avvisi e musica dei diffusori.
+Registra o componi gli originali e verifica i volumi insieme.
+PAG. 97  | >
+UN IDENTIFICATIVO STABILE PER OGNI VOCE
+Per ogni articolo conserva il nome nelle due lingue, il modello, la miniatura e gli arredi
+compatibili. Colori e varianti condividono la stessa base quando possibile.
+=== p102
+Il frigorifero 017, pezzo per pezzo
+Scegliamo il frigo a due porte perché riunisce quasi tutti i problemi degli arredi. Deve
+aprirsi, contenere articoli diversi, cambiare colore e conservare la merce quando lo sposti.
+STRUTTURA IN GODOT
+Frigo017  | Oggetto selezionabile
+Modello 3D  | Telaio e due ante
+Ingombro  | Spazio sulla griglia
+Ripiani  | 2 porte × 5 livelli
+Presa  | Mano del cliente
+Servizio  | Posto per il rifornimento
+017  | /  | STUDIO DELLA FORMA
+1 Blender  | Disegna la scocca, i cinque ripiani per lato, le guarnizioni e le maniglie.
+Separa le ante e fissa il punto di rotazione di ciascuna sulla propria cerniera.
+2 Colori e vetri  | Tieni distinti vetro, telaio e fascia aziendale. Dall’alto verifica che il riflesso
+lasci riconoscere la merce e che la vernice modifichi solo le parti previste.
+3 Esportazione  | Conserva il file .blend modificabile. Esporta la versione approvata in .glb e
+importala in una scena Godot. Tieni interazione e dati nella scena che
+contiene il modello.
+4 GDScript  | Associa ogni ripiano a un articolo e a una quantità. Posiziona le confezioni
+nei punti predisposti. Ruota insieme al mobile l’ingombro e i punti di accesso.
+5 Collaudo  | Apri ogni anta, prendi l’ultima bottiglia e rifornisci. Sposta il frigo pieno, salva
+e ricarica. Se la nuova posizione ostruisce la porta, la posa deve essere
+rifiutata.
+PAG. 24  | /  | Ripiani e assortimento  | >  | Godot · Importazione da Blender >
+=== p103
+Una famiglia di confezioni
+La forma si riconosce dalla corsia, l’etichetta distingue le varianti da vicino. Due bottiglie
+con la stessa geometria hanno schede separate nel catalogo.
+ESEMPIO  | /  | LATTE
+Codice  | latte_fresco
+Espositore  | Frigo
+Pezzi per collo  | 24
+LATTE  | LATTE SL
+YOGURT
+Costo unitario  | 0,60 €
+Prezzo suggerito  | 1,60 €
+Fresco  | Senza lattosio  | Vasetto
+Inkscape  | Disegna marchi originali, pittogrammi e fasce di colore in vettoriale.
+Conserva il file SVG. Scegli un simbolo riconoscibile anche se il nome è
+troppo piccolo per essere letto.
+GIMP  | Adatta il disegno alla superficie del modello. Prepara la texture, correggi
+bordi e trasparenze, poi esporta un PNG. Controlla che la scritta sul retro
+non risulti capovolta.
+Blender e Python  | Crea a mano la prima bottiglia. Uno script applica la combinazione di tappo,
+etichetta e finitura prevista per ogni variante, esporta i modelli e segnala i
+codici duplicati.
+Godot e catalogo  | Associa il modello alle regole di vendita. Ricava la miniatura con la stessa
+luce e inquadratura per tutta la famiglia. Controlla nel tablet che la miniatura
+corrisponda allo scaffale.
+PRIMA DI RIPETERE IL PROCEDIMENTO
+Prova una bottiglia, una scatola e un vasetto. Se una confezione cambia forma, prepara
+un nuovo modello. Applica le varianti in serie solo dopo il controllo visivo.
+PAG. 57  | /  | Prezzo del latte  | >  | Blender · Esportazione via Python >
+=== p104
+Un volto che puoi ritrovare
+Elena torna al supermercato con la stessa acconciatura e gli stessi abiti. Il gioco conserva
+la combinazione scelta per lei. Gli addetti usano la divisa del proprio ruolo.
+GUARDAROBA ORIGINALE  | /  | QUANTITÀ PROPOSTE  | OBIETTIVI DA PROVARE
+4  | Corporature  | 40 Acconciature  | 15 Espressioni  | 50 Maglie e felpe
+30 Pantaloni  | 20 Scarpe  | 20 Cappelli  | 15 Occhiali
+Scheletro comune  | In Blender anima camminata e presa sul corpo di riferimento. Riusa i
+movimenti sui corpi compatibili. Controlla che le mani raggiungano il
+carrello e i piedi tocchino il suolo.
+Cinque clienti  | Nel prototipo disegna prima cinque persone riconoscibili. Prova insieme
+occhiali, capelli e cappelli. Escludi gli abbinamenti che si attraversano o
+nascondono il viso.
+Divisa di reparto  | La polo e i colori dipendono dal ruolo assunto. Una modifica
+nell’armadietto aggiorna il gruppo. Un cambio temporaneo di mansione
+lascia invariata la divisa.
+Identità e salvataggio Per un cliente abituale registra i codici dei componenti e dei colori. Il
+proprietario sceglie fra i due avatar fissi. Il guardaroba personale rimane
+un’idea per il futuro.
+PAG. 28  | /  | Armadietti e divise  | >  | Godot · Condividere le animazioni >
+=== p105
+La visita di Elena, passo per passo
+A pagina 37 Elena lascia il cestino perché manca il latte. Ripetiamo la stessa visita con il
+frigorifero pieno. Per capire l’esito teniamo distinti la decisione, il percorso e il gesto.
+01  | SCELTA  | 02  | PERCORSO  | 03  | GESTO
+Latte fresco  | Frigo 017  | Prende il latte
+Serve una bottiglia  | Cerca un posto libero  | Un pezzo nel cestino
+Decisione  | In GDScript Elena confronta lista, budget e pazienza. Quando la merce è
+disponibile sceglie un ripiano raggiungibile. Se manca un prodotto essenziale
+può rinunciare alla spesa.
+Percorso  | Prenota un punto libero davanti al frigo. Calcola di nuovo il tragitto se il
+giocatore sposta il mobile o chiude il passaggio. Distribuisci i calcoli nel tempo
+quando arrivano più clienti.
+Animazione  | Orienta il corpo, apri l’anta e avvicina la mano. Al contatto controlla il pezzo e
+trasferiscilo una volta sola. Se un altro cliente ha già preso il latte, libera il posto
+e cerca un’alternativa.
+Pagamento  | Con latte, caffè, biscotti e cereali Elena paga 13 €. Solo lo scontrino accredita
+incasso e XP. Se abbandona la spesa, il recupero del cestino restituisce gli
+articoli senza incasso.
+MOVIMENTI DA PREPARARE  | PROVA ANCHE LE INTERRUZIONI
+GRUPPO  | AZIONI DA ANIMARE  | CONTROLLO
+Tutti  | Camminare, girarsi, attendere  | Piedi a terra in curva
+Clienti  | Spingere, prendere, posare, pagare  | Mani sul carrello
+Personale  | Trasportare, rifornire, battere in cassa  | Collo allineato al ripiano
+Altri gesti  | Montare, pulire, riposare, intervenire  | Oggetto rilasciato a fine gesto
+PAG. 37  | /  | Lo scontrino di Elena  | >  | Godot · Calcolo dei percorsi >
+=== p106
+Dove tenere i file di lavoro
+Git conserva la storia del progetto, dal disegno originale al sito che distribuisce il gioco. Il
+frigo mantiene il codice 017 in tutti i passaggi.
+RETAIL-EMPIRE/  | PROPOSTA DI ORGANIZZAZIONE
+art/  | Sorgenti Blender, SVG, XCF e audio originali
+tools/  | Script Python per modelli, miniature e controlli
+game/  | Progetto Godot, scene e codice GDScript
+game/assets/  | Modelli .glb e texture pronti per il gioco
+web/  | Next.js, TypeScript, pagine e API
+db/  | Schema PostgreSQL e modifiche ai dati
+tests/  | Partite sintetiche e prove di regressione
+compose.yaml  | Servizi e volumi sul mini PC
+Stessa scala  | Nel prototipo proponiamo una casella di un metro. Origine del mobile alla
+base, fronte indicato e unità uguali per ogni autore. Le misure si verificano
+con l’avatar e il carrello.
+Un cambio alla volta  | Per il frigo 017 salva sorgente, modello esportato e prova di apertura nella
+stessa revisione. Un altro computer deve poter aprire il progetto con gli
+stessi strumenti e rifare la prova.
+File da escludere  | Escludi cache .godot, risultati temporanei, credenziali, chiavi e copie del
+database. Consegna a Docker solo il codice e i file necessari. Le partite degli
+utenti rimangono sul server.
+Edizione pubblicata  | Registra la revisione Git, la versione dell’editor e dei modelli di
+esportazione, il formato dei salvataggi e il nome dell’immagine Docker.
+Serviranno per riprodurre un eventuale errore.
+Godot · Git e file da escludere >  | PAG. 115  | /  | Come preparare il rilascio  | >
+=== p107
+Dal login alla prima partita
+Il giocatore apre il sito su PC o Mac. Il passaggio dal sito al motore avviene nella stessa
+scheda. Si continua a usare il mouse o il trackpad, senza installare programmi.
+01  | /  | NEXT.JS  | 02  | /  | GODOT WEB  | 03  | /  | GODOT WEB
+Accesso  | Caricamento  | Menu di gioco
+Nome utente  | Continua
+Retail
+Password  | Empire  | Nuova partita
+Carica partita
+Accedi  | Impostazioni
+Carico il negozio…
+Accesso  | Puoi cambiare lingua prima di entrare. Per creare un account inserisci email,
+nome utente e password. Se la sessione è ancora valida, passa direttamente
+alla pagina di gioco.
+Verifica iniziale  | Controlla lo spazio utile e il supporto grafico prima di caricare i modelli. Sotto
+1.152 × 620 px proponi di allargare la finestra. Se manca il supporto del
+browser, spiega il problema.
+Caricamento  | Mostra il logo mentre arrivano i file. Distingui il download dalla preparazione
+della scena. Se il caricamento fallisce, offri «Riprova» senza sostituire i
+salvataggi.
+Menu animato  | Godot mostra un ipermercato dimostrativo. La tua partita resta ferma. Se
+mancano salvataggi, «Nuova partita» è in primo piano. «Continua» riapre la
+copia confermata più recente.
+In negozio  | Scegli nome, logo, colore, avatar e difficoltà oppure carica uno slot. Nella
+stessa scena il tablet si abbassa quando scegli un arredo. La sagoma segue il
+mouse sul pavimento.
+03 Menu completo >  | 06 Schermo e comandi >  | 12 Salvataggi >
+=== p108
+Godot dentro Next.js
+Godot prepara i file per il browser. Next.js li distribuisce insieme al sito. In questo esempio
+usiamo la sigla r42 per identificare la cartella di una singola edizione.
+01  | GODOT 4  | 02  | ESPORTA  | 03  | NEXT.JS
+GDScript  | Profilo Web  | Pagina /gioca
+Scena e dati del gioco  | File nella cartella r42  | Carica il gioco in pagina
+web/public/game/r42/  | ESEMPIO DEI FILE PRINCIPALI
+FILE  | FUNZIONE
+index.html  | Pagina che ospita la superficie di gioco.
+index.js  | Avvia il motore nel browser e carica il pacchetto.
+index.wasm  | Motore Godot compilato in WebAssembly.
+index.pck  | Scene, script, modelli, texture e audio esportati.
+index.png  | Immagine di avvio, se inclusa nel profilo.
+In Godot  | Usa il renderer Compatibility, WebGL 2 e GDScript. Per la prima prova web
+scegli un solo thread. Verifica WebAssembly su PC e Mac direttamente nel
+browser.
+In Next.js  | La pagina /gioca controlla la sessione. Inserisce /game/r42/index.html in un
+riquadro a tutta pagina dello stesso sito. Il menu e il tablet sono scene del
+gioco.
+Sul server  | Copia tutta la cartella esportata prima di compilare il sito. Mantieni i nomi
+originali. Servi .wasm come application/wasm e comprimi i file .wasm e .pck
+per ridurre il download.
+A ogni rilascio  | Usa un nuovo percorso per ogni edizione. Il sito punta a un solo gruppo di file
+compatibili. Se la pagina conserva una versione vecchia, proponi di ricaricare
+dopo il salvataggio.
+Godot · Esportazione web >  | Next.js · Cartella public >
+=== p109
+Dove gira il gioco?
+Il mini PC invia i file e conserva le partite. Il browser esegue la simulazione. Quando il
+giocatore esce, il suo supermercato smette di generare incassi e costi.
+PC O MAC  | MINI PC
+File del gioco
+Browser del giocatore  | Server Mezzalab
+Godot e GDScript  | Salva slot  | Next.js e API
+Telecamera e tablet  | Account e sessioni
+Conferma
+Simulazione locale  | PostgreSQL e copie
+Grafica e movimento Sul PC del giocatore, il browser disegna scaffali e personaggi, anima le
+porte e calcola i percorsi di clienti e addetti. La telecamera nasconde i piani
+fuori vista.
+Economia e orari  | Il gioco locale calcola vendite, scorte, stipendi, recensioni, stagioni, XP e
+regole automatiche. Le ore dei dipendenti seguono il calendario simulato.
+Servizi sul mini PC  | Il server risponde alle richieste di accesso, distribuisce le risorse e verifica
+letture e scritture degli slot. I dati passano dalle API. Nessuna connessione
+diretta del browser a PostgreSQL.
+Pausa automatica  | Se la pagina è nascosta o perde il focus verso un’altra applicazione, ferma
+l’orologio. Al ritorno riparti dallo stesso istante, senza sommare il tempo
+passato fuori dal negozio.
+CON PIÙ GIOCATORI COLLEGATI
+Ogni browser simula il proprio negozio. Sul mini PC misuriamo soprattutto banda in
+uscita, accessi simultanei e tempi di salvataggio. La capacità effettiva dipende dalle prove.
+MDN · Visibilità della pagina >  | PAG. 117  | /  | Prove sul mini PC  | >
+=== p110
+Un account, tre slot privati
+Il gioco chiede al sito di leggere o aggiornare una partita. Il server riconosce l’utente dalla
+sessione e apre soltanto i suoi dati. Tutte le richieste passano dallo stesso dominio HTTPS.
+01  | GDSCRIPT  | 02  | TYPESCRIPT  | 03  | POSTGRESQL
+HTTPRequest  | API Next.js  | Dati dello slot
+Richiesta dal gioco  | Sessione e permessi  | Account e numero slot
+RICHIESTE DI ESEMPIO  | IL NUMERO 2 INDICA LO SLOT MANUALE
+RICHIESTA  | RISPOSTA PREVISTA
+GET /api/saves  | Elenco degli slot, nome, saldo e ultima modifica.
+GET /api/saves/2  | Stato completo dello slot e numero di revisione.
+PUT /api/saves/2  | Conferma la scrittura o segnala un conflitto.
+DELETE /api/saves/2  | Elimina questa copia dopo la conferma in gioco.
+Sessione  | Next.js gestisce l’accesso e la sessione con un cookie protetto. Memorizza
+solo l’hash della password. Tieni chiavi e credenziali del database sul server.
+Ogni richiesta  | Verifica sessione, proprietà dello slot e formato dei dati. Per le modifiche
+verifica anche l’origine e proteggi le richieste contro gli invii da altri siti. Limita
+la dimensione accettata.
+File pubblici  | Chi conosce l’indirizzo dei file statici può scaricarli. Il gioco richiede una
+sessione valida per entrare. Il pacchetto distribuito contiene solo gli asset e la
+logica destinati al giocatore.
+Limiti del sistema  | Il gioco è individuale. Il server può rifiutare dati incoerenti ma la simulazione
+locale non certifica un punteggio. Per una futura classifica servirebbero
+controlli aggiuntivi.
+Godot · Richieste HTTP >  | Next.js · Sessioni e autorizzazioni >
+=== p111
+Che cosa contiene una partita
+Quando riapri Via Roma ritrovi il cliente davanti al frigo, il pacco in viaggio e lo stesso
+saldo. Il gioco ricostruisce la scena con i modelli del catalogo.
+POSTGRESQL  | /  | ESEMPIO DI UN RECORD  | Slot 1 / automatico
+Via Roma  | 36.480,00 €
+GIORNO  | ORA IN GIOCO  | REVISIONE  | FORMATO
+32  | 11.24  | 42  | 3
+Profilo e slot  | L’account contiene identità e preferenze. Ogni slot è identificato da account e
+numero da 1 a 3. Salva nome, data reale, revisione, formato e stato della
+partita in un campo JSONB.
+Negozio  | Nome, difficoltà, logo, colori, piani e parcheggi. Per ogni oggetto indica
+codice, identificativo dell’esemplare, posizione, rotazione, stato del
+montaggio e contenuto dei ripiani.
+Merce e persone  | Registra lotti in arrivo, colli, prezzi e scorte. Conserva avatar, visite, carrelli,
+buste a terra, code e incarichi. Mantieni i riferimenti tra un cliente, gli articoli
+presi e la sua cassa.
+Gestione  | Stipendi, scadenze, turni, pause, umore e divise. Aggiungi saldo in centesimi,
+movimenti, statistiche, recensioni, livello, XP, punti disponibili, anelli
+acquistati e regole attive.
+Tempo e ripresa  | Conserva calendario, festività, orari e tempi residui. Al ripristino ricrea prima i
+piani e gli oggetti, poi le persone e gli incarichi. Calcola i percorsi sulla pianta
+appena ricostruita.
+REVISIONE E FORMATO SONO DUE DATI DIVERSI
+La revisione cambia a ogni scrittura nello slot. Il formato descrive la struttura dei dati. Se
+cambia il modo di registrare i ripiani, il gioco deve poter leggere le vecchie partite.
+PostgreSQL · Dati JSONB >  | PAG. 116  | /  | Aggiornare i salvataggi  | >
+=== p112
+Una vendita, un solo incasso
+Riprendiamo la prova del latte. Per isolare la vendita usiamo un cliente abituale, senza
+premi extra o altri movimenti. Lo slot automatico è alla revisione 41.
+VIA ROMA  | /  | UNA BOTTIGLIA A 1,60 €  | DATI DI ESEMPIO
+MOMENTO  | NEL FRIGO  | SALDO  | XP  | REVISIONE
+Prima del prelievo  | 24  | 36.478,40 €  | 1.448  | 41
+Pagamento salvato  | 23  | 36.480,00 €  | 1.450  | 42, confermata
+Dopo il caricamento  | 23  | 36.480,00 €  | 1.450  | 42, letta
+01  | Godot prepara la copia  | PAG. 12  | >
+Nella prova salviamo subito dopo lo scontrino. Durante la partita proponiamo un
+salvataggio automatico ogni due minuti reali di gioco attivo e quando scegli «Esci».
+02  | Next.js controlla la richiesta  | PAG. 110  | >
+Il gioco invia lo slot 1, la revisione attesa 41 e un codice univoco per questa scrittura. Il
+server controlla la sessione e confronta la revisione con quella del database.
+03  | PostgreSQL conferma la revisione 42  | PAG. 111  | >
+In una sola transazione il server aggiorna stato, riepilogo e revisione. Se un passaggio
+fallisce, lo slot conserva la copia precedente. Solo dopo la conferma compare «Salvato».
+04  | Il giocatore riprende sul Mac  | PAG. 113  | >
+Con lo stesso account apre «Continua». Godot ricostruisce la scena senza ripetere la vendita.
+Il nuovo dispositivo vede la copia arrivata al server, comprese le 23 bottiglie.
+MANUALE OPPURE AUTOMATICO
+Lo slot 1 accetta anche copie manuali fino al successivo salvataggio automatico. Gli slot 2
+e 3 cambiano solo su richiesta. Prima di salvare a mano, mostra quale copia verrà
+sostituita e chiedi conferma.
+PostgreSQL · Transazioni >  | PAG. 12  | /  | Tre momenti da conservare  | >
+=== p113
+Se la conferma non arriva
+Il messaggio sullo schermo deve distinguere una richiesta in corso da una partita già
+disponibile su un altro computer. Ecco cosa proporre se la rete o la sessione si interrompe.
+ESEMPIO  | /  | VIA ROMA  | /  | SLOT 1
+In attesa  | Invio della copia in corso…
+Da sincronizzare  | Connessione interrotta. Ultima conferma alle 11.22.
+Salvato  | Copia delle 11.24 disponibile anche sul secondo PC.
+Risposta persa  | Riprova con lo stesso identificativo della richiesta. Se la copia era già arrivata,
+il server restituisce la conferma registrata. Saldo, ordini e revisione non
+cambiano una seconda volta.
+Rete assente  | Proponiamo di tenere la copia in attesa nel browser con IndexedDB, legata
+allo stesso account e slot. Se il salvataggio locale fallisce, avvisa subito e invita
+a tenere aperta la pagina.
+Secondo dispositivo Una sola sessione alla volta può scrivere sulla partita. Per passare al Mac salva
+ed esci dal PC. Se prendi il controllo dal Mac, blocca gli invii della vecchia
+sessione.
+Conflitto  | Una revisione più recente sul server ferma la scrittura. Mostra le due date e i
+saldi. Puoi ricaricare la copia confermata o conservare la copia locale in uno
+slot manuale libero.
+Uscita imprevista  | Con «Esci» attendi la conferma. Se chiudi la scheda di colpo puoi perdere gli
+ultimi progressi. Al ritorno, verifica eventuali copie locali prima di riattivare il
+salvataggio automatico.
+SE ELIMINI UNA COPIA
+Invalida gli invii in attesa dello slot eliminato. Il prossimo salvataggio automatico può
+ricreare lo slot 1. Dopo l’eliminazione dell’account respingi ogni vecchia sessione.
+MDN · Memoria locale IndexedDB >  | PAG. 13  | /  | Lingua e cancellazione  | >
+=== p114
+Docker sul mini PC
+Una sola pubblicazione aggiorna sito, API e gioco. Docker Compose avvia l’app e il
+database insieme. Puoi sostituire l’app mantenendo le partite salvate.
+MINI PC  | /  | CONFIGURAZIONE CON DUE SERVIZI
+Dominio del gioco  | HTTPS  | /  | Proxy di ingresso
+SERVIZIO  | /  | APP  | SERVIZIO  | /  | DB
+Next.js + TypeScript  | PostgreSQL
+Pagine, API e file di Godot Web  | Account, preferenze e partite
+Rete interna di Compose
+Solo il sito è raggiungibile da Internet.  | Volume persistente
+Ingresso HTTPS  | Il dominio punta al servizio che gestisce il certificato e inoltra le richieste a
+Next.js. Se il mini PC ha già un proxy, aggiungi il dominio di Retail Empire
+alla configurazione esistente.
+Applicazione  | L’immagine contiene il server Next.js, le API TypeScript compilate e il
+pacchetto web di Godot. Le credenziali arrivano al server all’avvio. Il
+giocatore riceve solo i file destinati al browser.
+Database interno  | Salva i dati PostgreSQL su un volume persistente. Lascia la porta del
+database sulla rete privata e verifica che sia pronto prima di accettare
+scritture. Prepara anche copie esterne.
+PostgreSQL esistente Se il mini PC ha già PostgreSQL, crea un database e un utente dedicati al
+gioco. Configura l’app per collegarsi a quel servizio privato e ometti il
+secondo container dal progetto.
+Docker · Servizi, reti e volumi >  | Next.js · Hosting sul proprio server >
+=== p115
+Un comando per pubblicare
+Dopo aver configurato progetto, dominio e credenziali, potremo usare Docker Compose
+per ripetere la stessa procedura a ogni aggiornamento.
+SUL MINI PC  | /  | DALLA CARTELLA CON COMPOSE.YAML
+docker compose up -d --build
+Porta sul mini PC la revisione Git approvata. Il comando prepara le immagini secondo le istruzioni
+del Dockerfile e avvia in background i servizi definiti in compose.yaml.
+DENTRO LA BUILD  | /  | TRE PASSAGGI  | UN’IMMAGINE APPLICATIVA
+1 Esporta il gioco  | Nella prima fase usa l’editor Godot senza interfaccia e i modelli di
+esportazione della stessa versione. Il progetto in game/ deve avere il
+profilo Web. Crea la cartella di uscita /out.
+2 Compila il sito  | Copia il contenuto di /out nella cartella web/public/game/r42/. Fai puntare
+/gioca allo stesso identificativo e compila Next.js includendo le API. Se
+l’esportazione fallisce, ferma la build.
+3 Prepara l’app  | Nella fase finale copia il server Next.js, le dipendenze necessarie, i file
+statici e la cartella public. Lascia editor, sorgenti Blender e strumenti di
+produzione nelle fasi precedenti.
+NELLA PRIMA FASE  | /  | ESEMPIO DI ESPORTAZIONE AUTOMATICA
+godot --headless --path game --export-release "Web" /out/index.html
+DOPO L’AVVIO
+Apri il dominio in un browser senza cache. Controlla che la schermata di accesso funzioni,
+che i file .wasm e .pck della stessa edizione si carichino e che un utente di prova riesca a
+salvare e riaprire lo slot 2.
+Docker · Comando compose up >  | Godot · Esportazione da terminale >
+=== p116
+Proteggere le vecchie partite
+Una nuova edizione può aggiungere ripiani a un frigorifero già acquistato. La vecchia
+partita deve continuare a funzionare anche se è stata salvata prima delle modifiche.
+ESEMPIO DI CONVERSIONE  | /  | FRIGO 017
+PRIMA  | /  | FORMATO 2  | DOPO  | /  | FORMATO 3
+24 bottiglie  | 8 + 8 + 8 = 24
+Una quantità per tutto il mobile  | Tre ripiani assegnati al latte
+Prima del rilascio  | Conserva l’immagine Docker precedente e una copia del database fuori dal
+mini PC. Registra la revisione Git e i formati compatibili. Il volume consente di
+riavviare il servizio ma da solo non protegge da un guasto del disco.
+Prova isolata  | Ripristina una copia in un database di test. Per un archivio PostgreSQL in
+formato personalizzato puoi usare pg_dump e pg_restore. Prova gli
+aggiornamenti della struttura su questa copia.
+Conversione  | Leggi la versione della partita, converti una copia e verifica gli identificativi.
+Se mancano dati o spazio, interrompi e conserva l’originale. Controlla che le
+unità, il saldo e gli XP coincidano.
+Se qualcosa fallisce  | Sospendi le nuove scritture. Se il formato è ancora compatibile, ripristina la
+precedente immagine. Altrimenti conserva i dati recenti, prova il recupero
+separatamente e verifica le differenze prima della riapertura.
+PROVA DECISIVA
+Riapri una vecchia partita con un ordine pagato in viaggio e una busta a terra. Il conto
+alla rovescia continua dal punto salvato. Il recupero restituisce i prodotti una volta sola.
+PostgreSQL · Copie e ripristino >  | Docker · Build in più fasi >
+=== p117
+Quando il negozio è pronto
+Prova il primo reparto nel browser. Prima di aprire il sito al pubblico, ripeti i controlli con
+un ipermercato su più piani e una vecchia partita.
+PIANO DI PROVA  | /  | SCENARI DI CARICO  | OBIETTIVI DA MISURARE
+50  | 100  | 200  | 400
+Una corsia  | Più casse  | Due piani  | Ora di punta
+CLIENTI  | CLIENTI  | CLIENTI  | CLIENTI
+Piccolo negozio  | Verifica posa, rotazione e montaggio. Vendi una bottiglia e ricarica. Poi ripeti
+la spesa da 13 € di Elena con e senza latte. Il registro deve distinguere
+incasso e vendita persa.
+PC e Mac  | Prova Chrome, Firefox e Safari su Mac e almeno un browser su Windows.
+Controlla 1.280 × 720 e 1.920 × 1.080 px, schermo intero, mouse e trackpad.
+Verifica anche il blocco sotto soglia.
+Carico nel browser  | Misura tempo per fotogramma, memoria, durata dei percorsi e reattività del
+tablet. Ripeti per qualità Bassa, Media e Alta. Cambia una variabile per volta
+e annota macchina, browser e scena.
+Carico sul mini PC  | Distingui i clienti simulati dai giocatori collegati. Con più account misura
+insieme avvio a cache vuota, dati trasferiti e tempo di conferma degli slot.
+Ricontrolla le richieste fallite.
+Dati e continuità  | Cambia scheda durante una consegna e verifica la pausa. Prova il turno
+16-24 seguito da 00-08, due finestre sullo slot 1 e un salvataggio prima e
+dopo l’aggiornamento del database.
+CRITERIO PER PROCEDERE
+Se l’ultimo scontrino si duplica, lo slot si perde o il personaggio resta bloccato, correggi il
+problema prima di estendere il catalogo. I 400 clienti sono un obiettivo di prova.
+PAG. 98  | /  | Torna al progetto tecnico  | >  | PAG. 118  | /  | Espansioni future  | >
+=== p118
+Oltre il primo ipermercato
+Da qui in avanti trovi idee da valutare dopo aver completato il gioco base. Nessuna di
+queste funzioni è necessaria per automatizzare il negozio o completare l’albero.
+Fornitori  | Confronta prezzo, quantità disponibile, distanza e puntualità. Un contratto
+può offrire sconti sui volumi in cambio di ordini minimi. Il sistema base
+conserva un unico canale.
+Consegne  | Un carico in ritardo potrebbe richiedere un acquisto urgente o un ritiro con
+autista. Le regole automatiche dovrebbero rispettare un tetto di spesa
+aggiuntivo.
+Ordini online  | In futuro i clienti potrebbero prenotare la spesa a distanza. Un preparatore
+la porterebbe agli armadietti di ritiro. Nel gioco base si acquista in negozio.
+Concorrenza  | Altri supermercati potrebbero influenzare affluenza, percezione dei prezzi e
+fedeltà. Misura il motivo della scelta del cliente prima di introdurre reazioni
+dei rivali.
+Filiali  | Dopo il primo ipermercato autonomo, potresti aprire un nuovo punto
+vendita. Valuta prima come separare conti, dipendenti, inventari e
+salvataggi di ciascuna sede.
+IDEE DA TENERE IN SOSPESO
+Promozioni e funzioni di costruzione in serie restano fuori dal progetto iniziale. Scadenze
+alimentari e assicurazioni non rientrano nel piano attuale.
+=== p119
+Carriere e identità
+Il gioco base mantiene fisse competenza e paga. Dopo il completamento si potrebbe
+introdurre una carriera in cui ogni dipendente impara sul lavoro e discute il proprio
+compenso.
+Candidature  | Potresti confrontare più candidati per la stessa posizione. Gli incarichi svolti e
+la formazione farebbero crescere le competenze nel tempo.
+Aumento  | Un dipendente assunto a 500 € a settimana raggiunge tre stelle e chiede 900
+€. La differenza è 400 € a settimana. Verifica se il servizio migliore copre la
+maggiore spesa.
+Risposta  | Puoi accettare e aggiornare lo stipendio, rifiutare con una conseguenza
+sull’umore o chiudere il rapporto. Una trattativa potrebbe aprire altre
+opzioni.
+Avatar  | Capelli, abiti e accessori del proprietario diventerebbero personalizzabili. Le
+divise di gruppo dagli armadietti sono già previste nel gioco base.
+UNA SCELTA DA VALUTARE
+Verifica quanto spesso il giocatore deve interrompere il lavoro per una richiesta salariale.
+Con decine di persone può servire un riepilogo unico affidato al responsabile del
+personale.
+=== p120
+Quanto regge l’impianto?
+Queste tre pagine raccolgono idee da valutare solo dopo aver completato e provato il
+gioco principale. Si può già costruire e automatizzare tutto l’ipermercato nel gioco base.
+NEL GIOCO PRINCIPALE
+Le utenze compaiono nel bilancio. Puoi usare da subito le attrezzature acquistate. Anche
+a fine partita non devi costruire locali tecnici o occuparti degli impianti.
+COME FUNZIONEREBBE LA GESTIONE ELETTRICA
+PREVENTIVO  | /  | AGGIUNTA DI UN BANCO FRIGO
+22 kW in uso + 5 kW nuovi  | 27 kW
+0 kW  | LIMITE 25 kW
+Mancano 2 kW per accendere tutto insieme.
+Potenza disponibile  | Il primo allaccio è già attivo. Valuta tagli da 10, 25, 50, 100 o 250 kW.
+Prima di acquistare un apparecchio vedi il picco previsto e l’effetto sulla
+bolletta.
+Locale tecnico  | Ricava una stanza nel retro per quadro, batterie e comandi. Sposta ogni
+elemento sulla griglia, lasciando libero l’accesso. I collegamenti sono
+automatici.
+Scelta sul posto  | Se il nuovo banco supera la potenza disponibile, puoi lasciarlo spento,
+ridurre i carichi secondari oppure passare a un allaccio più grande.
+UN CONFRONTO UTILE
+Nel preventivo confronti il costo fisso della potenza impegnata, in kW, con la spesa per
+l’energia consumata, in kWh. Le potenze qui illustrate sono indicative.
+=== p121
+Un frigorifero in riparazione
+Solo alcune attrezzature avrebbero un indicatore di usura. Un banco refrigerato
+richiederebbe controlli periodici. Scaffali, lampade, stender, cassette e decorazioni ne
+sarebbero esenti.
+IN MANUTENZIONE  | /  | FRIGO DOPPIO  | /  | CONDIZIONE 40%  | /  | ORE 14.30
+Inizio 14.10  | Restano 30 min  | Fine 15.00
+Chi interviene  | Il proprietario o il tecnico raggiunge il frigo e lavora sul posto con
+un’animazione. Il contorno arancione segnala l’intervento. Il tempo parte
+all’arrivo.
+Cosa fa il cliente  | I prodotti restano nel frigo senza danni aggiuntivi. Durante i lavori il cliente
+cerca il prodotto altrove. Al termine può di nuovo prenderlo da quel frigo.
+MINUTI DI GIOCO STIMATI PER CONDIZIONE RESIDUA
+ATTREZZATURA  | 90%  | 70%  | 40%  | 0%
+Frigo singolo  | 5  | 15  | 30  | 60
+Frigo doppio  | 10  | 25  | 50  | 90
+Frigo triplo  | 15  | 35  | 75  | 120
+Cassa automatica  | 10  | 20  | 45  | 90
+Scala mobile  | 20  | 60  | 120  | 240
+Montacarichi  | 30  | 75  | 150  | 300
+Più l’apparecchio è grande e usurato, più tempo serve. L’esperienza può accorciare i lavori. Anche
+freezer, casse tradizionali, forni, ascensori e generatori potrebbero richiedere interventi.
+PROGRAMMARE IL LAVORO  | /  | DIVISE DEL PERSONALE A PAGINA 27  | >
+Puoi fissare gli interventi prima dell’apertura o fuori dalle ore di punta. Anche i tecnici
+avrebbero una divisa comune, modificabile da ogni armadietto del personale.
+=== p122
+Se manca la corrente
+Durante un blackout potresti scegliere quali reparti tenere operativi. Un piano di
+emergenza permetterebbe alla squadra di intervenire anche quando il negozio lavora in
+autonomia.
+ESEMPIO  | /  | COME USARE 12 kW DI RISERVA
+FRIGO E FREEZER  | CASSE  | LUCI
+6 kW  | 3 kW  | 2 kW  | 1
+11 kW assegnati  | 1 kW libero
+Le insegne esterne e le luci decorative rimangono spente.
+Pannelli solari  | Disponi i pannelli sul tetto. La produzione varia con l’ora e il meteo.
+L’energia alimenta prima il negozio e l’eccedenza può ricaricare le batterie.
+Batterie  | Il pannello indica la carica e l’autonomia stimata. Con 22 kWh utilizzabili e
+un assorbimento costante di 11 kW hai circa due ore di riserva.
+Generatore  | Se le batterie scendono sotto la soglia impostata, il generatore può avviarsi.
+Decidi se spendere per il carburante o ridurre i servizi.
+Priorità  | Scegli quali apparecchi alimentare per primi. Se la riserva scarseggia, puoi
+sospendere gli ingressi e mantenere le casse attive per gli ultimi clienti.
+Ritorno alla rete  | Al ripristino ripartono i reparti sospesi. Il riepilogo mostra durata, spesa e
+vendite perse. Puoi modificare le priorità per la prossima interruzione.
+LA GESTIONE AUTONOMA  | /  | TORNA A PAGINA 96  | >
+Queste funzioni restano facoltative e separate dalla progressione. La squadra può già
+gestire tutto il negozio con le sole regole del gioco base.
+=== p123
