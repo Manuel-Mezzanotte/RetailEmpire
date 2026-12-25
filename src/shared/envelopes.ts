@@ -33,5 +33,9 @@ export interface NewGame { readonly shop: string; readonly symbol: number; reado
   readonly avatar: 0 | 1; readonly difficulty: 'easy' | 'normal' | 'hard'; readonly seed: number; readonly game: string }
 /** Ciò che si salva con la partita ma non è della partita (AS-59). */
 export interface PageState {
-  readonly camera: { readonly x: number; readonly z: number; readonly floor: number; readonly distance: number; readonly turn: number }
+  readonly camera: {
+    readonly x: number; readonly z: number; readonly floor: number   // il punto guardato
+    readonly distance: number
+    readonly turn: number                                            // in radianti; con 0 la telecamera sta a sud del punto guardato, con π/2 a est
+  }
 }

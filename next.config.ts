@@ -23,5 +23,7 @@ export default function config(phase: string): NextConfig {
     turbopack: { root },
     outputFileTracingRoot: root,
     headers: async () => headerRules({ devPages }),
+    // i modelli con l'impronta nell'indirizzo (docs/TECNICA.md, 14)
+    rewrites: async () => [{ source: '/models/:path*', destination: '/api/models/:path*' }],
   }
 }
