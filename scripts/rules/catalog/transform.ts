@@ -3,6 +3,7 @@ import type { CatalogId } from '../../../src/shared/basics'
 import type {
   DepartmentModel, Entry, FurnitureData, FurnitureModel, Phase, ProductData, ProductModel, RoleModel, ShapeModel, StructurePiece, TreeNodeModel,
 } from '../../../src/shared/catalog'
+import { textId } from '../../../src/shared/dice'
 import type { PaintNames } from '../../../src/shared/models'
 import { codes, decimals, FILE_NAMES, LINE, list, words, type Column, type FileName, type Files, type Row } from './csv'
 import {
@@ -31,6 +32,13 @@ export function transform(files: Files, paint: PaintNames): { catalog: Catalog; 
   const problems: Problem[] = []
   const idOfCode = new Map(files.arredi.rows.map((row) => [row.codice, row.id]))
   const known = new Set(FILE_NAMES.flatMap((file) => files[file].rows.map((row) => row.id)))
+  // nei tiri una voce vale per il numero del suo id: con due numeri uguali uscirebbero sempre insieme (docs/tecnica/regole.md, 4)
+  const numbered = new Map<number, string>()
+  for (const file of FILE_NAMES) for (const row of files[file].rows) {
+    const number = textId(row.id), other = numbered.get(number)
+    if (other !== undefined && other !== row.id) problems.push({ file: `${file}.csv`, line: row[LINE], column: 'id', text: `«${row.id}» e «${other}» nei tiri danno lo stesso numero: ne va cambiato uno` })
+    else numbered.set(number, row.id)
+  }
 
   /** Legge le celle di una riga. Ciò che non sa leggere lo segna, e va avanti: così gli errori si leggono tutti insieme. */
   function cells<F extends FileName>(file: F, row: Row<F>) {
