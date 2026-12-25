@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { GAME_NAME } from '../src/shared/brand'
-import { ROOT, boundaryProblems, handWrittenNumbers, impurities, mentionsOf, read, sourceFiles, swallowedErrors } from './setup/boundaries'
+import { ROOT, boundaryProblems, handWrittenNumbers, impurities, mentionsOf, namelessImports, read, sourceFiles, swallowedErrors } from './setup/boundaries'
 
 const at = (relative: string) => path.join(ROOT, relative)
 const named = (file: string) => path.relative(ROOT, file)
@@ -31,6 +31,11 @@ test('nelle regole un numero di gioco non si scrive a mano: solo 0, 1, 2 e −1'
 
 test('nessun errore si ingoia: chi lo prende lo rilancia o lo passa a report()', () => {
   assert.deepEqual(written('src').flatMap((file) => swallowedErrors(read(file)).map((what) => `${named(file)}, ${what}`)), [])
+})
+
+test('nessun file fa qualcosa solo perché lo si importa: un import senza nomi sparirebbe dal gioco costruito', () => {
+  assert.deepEqual(written('src').flatMap((file) => namelessImports(read(file), file).map((what) => `${named(file)}: ${what}`)), [])
+  assert.deepEqual((JSON.parse(read(at('package.json'))) as { sideEffects?: unknown }).sideEffects, ['**/*.css'])
 })
 
 test('fra le pagine di sviluppo ogni file di Next si chiama *.dev.tsx: con un altro nome finirebbe online', () => {
@@ -198,6 +203,13 @@ test('il controllo trova gli errori ingoiati', () => {
     'go().catch((error) => report(error))', 'go().catch((error) => { undo(); throw error })', 'go().then(ok)', 'try { go() } finally { end() }',
     'go().catch(this.report)',
   ]) assert.deepEqual(swallowedErrors(source), [], source)
+})
+
+test('il controllo trova gli import senza nomi', () => {
+  for (const source of [`import './avvio'`, `import '@/text'`, `import {} from './avvio'`, `export {} from './avvio'`, `import 'three'`]) assert.equal(namelessImports(source).length, 1, source)
+  for (const source of [`import './globals.css'`, `import 'server-only'`, `import { a } from './avvio'`, `import a from './avvio'`, `import * as a from './avvio'`, `import type { A } from './avvio'`, `export * from './avvio'`, `export { a } from './avvio'`, `export {}`, `const a = await import('./avvio')`]) {
+    assert.deepEqual(namelessImports(source), [], source)
+  }
 })
 
 test('le cartelle dell’albero ci sono, ognuna con la sua porta', () => {

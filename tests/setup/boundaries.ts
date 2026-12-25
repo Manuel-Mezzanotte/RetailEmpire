@@ -139,6 +139,23 @@ export function mentionsOf(source: string, fileName = 'file.ts'): Mentions {
   return { modules: [...modules], references, computedImports }
 }
 
+/**
+ * I file importati senza chiederne niente (`import './qualcosa'`). In package.json `sideEffects` promette che nessun file fa
+ * qualcosa solo perché lo si importa: chi costruisce il gioco un import così lo salta, e senza dirlo. Restano gli stili, che lì
+ * sono scritti, e `server-only`, che è un pacchetto e ferma la costruzione se un file del server finisce nel browser.
+ */
+export function namelessImports(source: string, fileName = 'file.ts'): string[] {
+  const tree = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  return tree.statements.flatMap((node) => {
+    if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) return []
+    // `export * from` non ha nomi, ma prende tutto
+    const asked = ts.isImportDeclaration(node) ? [node.importClause?.name, node.importClause?.namedBindings] : [node.exportClause ?? node]
+    const nothing = asked.every((names) => !names || ((ts.isNamedImports(names) || ts.isNamedExports(names)) && names.elements.length === 0))
+    const from = node.moduleSpecifier
+    return nothing && from && ts.isStringLiteral(from) && from.text !== 'server-only' && !from.text.endsWith('.css') ? [from.text] : []
+  })
+}
+
 /** Il file nominato da un import, senza estensione, o il nome di un pacchetto. */
 function targetOf(file: string, specifier: string): { file: string } | { package: string } {
   if (specifier.startsWith('.')) return { file: path.resolve(path.dirname(file), specifier) }
