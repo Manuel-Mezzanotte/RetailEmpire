@@ -16,8 +16,8 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Allo scarico | In uno dei posti per i colli in arrivo (ME-43, ME-44) | 1 |
 | In magazzino | In un modulo di un arredo da deposito | 1 |
 | In mano | Lo porta una persona della squadra, anche su un carrello, un transpallet o un montacarichi | 1 |
-| Esposto | Su un ripiano in sala | 1 |
-| Con un cliente | In mano a un cliente, nel suo cestino o nel suo carrello, non ancora pagato | 1 |
+| Esposto | Su un ripiano in sala; per le buste di carta, in una cassa (ME-112) | 1 |
+| Con un cliente | Nel suo inventario (AS-89), nel suo cestino o nel suo carrello, non ancora pagato | 1 |
 | A terra | In una spesa abbandonata | 2 |
 
 **ME-02 · 💡 Il conto torna sempre.** Per ogni prodotto e in ogni minuto: pezzi comprati = pezzi nei sette posti + pezzi usciti. Vale anche dopo un salvataggio, un salto, uno spostamento o una vendita. *Perché: è la prova automatica più importante. Se non torna, da qualche parte la merce sparisce o si raddoppia.* `fase 1 · guida 53`
@@ -25,6 +25,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Un pezzo esce quando è… | Che cosa vuol dire | Fase |
 |---|---|---|
 | Venduto | Il cliente lo ha pagato | 1 |
+| Dato con la spesa | Solo una busta di carta: il cliente l'ha portata via (CL-159) | 1 |
 | Liquidato | Venduto dal magazzino a un quarto del costo (ME-97) | 2 |
 | Rubato | Il ladro è sparito (SQ-141) | 3 |
 | Non battuto | Il cliente ha pagato, ma per un errore di cassa quel pezzo sullo scontrino non c'è (cap. 6) | 3 |
@@ -40,6 +41,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Esposto | In mano | Una persona lo riporta indietro | 1 |
 | Esposto | Con un cliente | Il cliente lo prende | 1 |
 | Con un cliente | Venduto, o non battuto | Il cliente paga | 1 |
+| Esposto | Dato con la spesa | Il cliente paga: solo le buste della cassa (CL-159) | 1 |
 | Esposto, in magazzino, allo scarico | In magazzino, poi allo scarico | Si vende l'arredo che lo contiene (CO-72) | 1 |
 | Con un cliente | A terra | Il cliente rinuncia e lascia la spesa (CL-101) | 2 |
 | A terra | Esposto, poi in magazzino, poi allo scarico | Una persona recupera la spesa, o si libera un posto per ciò che aspettava (CL-104) | 2 |
@@ -107,7 +109,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 | Reparti | Tempo | Tempo vero |
 |---|---|---|
-| Dispensa, Conserve e salse, Colazione, Snack e dolci, Bevande, Frutta, Verdura, Banco frigo, Surgelati, Forno e dolci, Gastronomia, Carne e pesce | 2 ore | 2 minuti |
+| Dispensa, Conserve e salse, Colazione, Snack e dolci, Bevande, Frutta, Verdura, Banco frigo, Surgelati, Forno e dolci, Gastronomia, Carne e pesce; le buste di carta (ME-111) | 2 ore | 2 minuti |
 | Pulizia della casa, Cura personale, Animali, Cartoleria e libri, Giocattoli, Moda, Cucina e tavola | 4 ore | 4 minuti |
 | Elettronica, Elettrodomestici, Arredamento, Sport e tempo libero, Bricolage e giardino | 8 ore | 8 minuti |
 
@@ -212,6 +214,14 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 **ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua e il rifornimento si riprende con un altro «Rifornisci». Se gli si chiede di portare un altro prodotto, prima rimette quella dove l'ha presa. Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92`
 
 **ME-66 · 💡 Se intanto il ripiano è cambiato.** Se all'arrivo, o mentre la persona sta sistemando, il ripiano è stato venduto o ha un altro prodotto, il gesto si ferma senza spostare niente (ME-04) e la merce va negli altri ripiani di quel prodotto che hanno posto. Se non ce ne sono torna da dove è partita. Se il ripiano è stato solo spostato, la persona lo raggiunge nel posto nuovo e ricomincia il gesto. `fase 1 · guida 24 e 92`
+
+---
+
+## Le buste di carta
+
+**ME-111 · Le buste le compra il negozio.** Alle casse servono le buste di carta, e il cliente non le paga. Sono un materiale, non un prodotto: non hanno un prezzo, nessuno le cerca e non contano fra i prodotti. Per il resto sono merce come le altre: si ordinano a colli interi, arrivano, aspettano allo scarico o in un modulo, e si portano alle casse con «Rifornisci». *Perché come la merce: chi sa riempire uno scaffale sa già fare anche questo.* `fase 1 · dec. 66`
+
+**ME-112 · Una cassa ne tiene 500.** Ogni cassa, con il cassiere o automatica, ha un ripiano solo per loro; l'isola da quattro casse (113) ne ha quattro, da 500 l'uno. È già assegnato: non gli si dà un prodotto e non si libera, e in sala le buste non stanno in nessun altro arredo. Ogni cassa usa e conta solo le sue, anche per dire che il ripiano è vuoto (SQ-156) o che chiede merce (SQ-107). Se al suo posto c'è già chi serve, il collo si posa da una casella accanto e la cassa non si ferma. *Perché un posto già loro: non c'è niente da scegliere, solo da ricordarsi di riempirlo.* `fase 1 · dec. 66`
 
 ---
 
@@ -376,7 +386,7 @@ La squadra parte quando gli esposti sono 7 (SQ-107): i 20 del collo ci stanno tu
 
 La somma è sempre 3. Se dal magazzino al ripiano ci sono 20 caselle, dopo 14 minuti (14 secondi veri) la seconda lavatrice è esposta: 5 per prenderla, 8 di cammino, 1 per posarla.
 
-**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2) e un collo di penne. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30; prende le penne dalla casella (16, 10) e alle 09:52 sono esposte. Con «Servi», alle 09:57 è dietro la cassa, in (8, 9), e si può aprire: sono passati 2 minuti e 57 secondi veri.
+**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2), un collo di penne e uno di buste di carta. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30. Prende le penne dalla casella (16, 10), e alle 09:50 sono esposte; prende le buste dalla casella (17, 8), e alle 10:08 sono nella cassa. È già al suo posto: si preme «Servi» e si può aprire. Sono passati 3 minuti e 8 secondi veri.
 
 ---
 
@@ -395,3 +405,5 @@ La somma è sempre 3. Se dal magazzino al ripiano ci sono 20 caselle, dopo 14 mi
 | 55 | ME-14, ME-15, ME-37–ME-42, ME-67–ME-71, ME-105, ME-106 | Chi ordina al posto del giocatore: cap. 7 |
 | 56 | ME-51, ME-97–ME-101 | La rivendita degli arredi: CO-70. I pezzi prenotati per un ritiro: dec. 52 |
 | Altre | ME-16, ME-17, ME-18, ME-20 (35), ME-87, ME-88, ME-96 (40), ME-25 (65), ME-10 (79), ME-58–ME-62 (93), ME-04, ME-05 (105) | Le liste dei prodotti (35 e 36): catalogo. Il campione, la prenotazione e il punto ritiro (40): dec. 52. Il recupero delle spese abbandonate (41): cap. 4. I furti e il riepilogo della sera (79): cap. 6 |
+
+Da una decisione, senza una pagina: ME-111, ME-112.

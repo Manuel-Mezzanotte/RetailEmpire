@@ -447,22 +447,26 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 | Compatta (108) | 0,25 minuti | 1 minuto | Tutti |
 | A nastro corta (109) | 0,20 | 1 | Tutti |
 | A nastro lunga (110) | 0,16 | 1 | Tutti |
-| Rapida (111) | 0,20 | 1 | Chi ha la spesa in mano o in un cestino |
+| Rapida (111) | 0,20 | 1 | Chi non ha un carrello |
 | Automatica (112, 113) | 0,50 | 1,5 | Chi ha al massimo 15 pezzi, se c'è chi le segue (SQ-46) |
 
 **CL-87 · 💡 Chi chiede aiuto.** Alla cassa un cliente anziano su dieci chiede aiuto: 2 minuti in più. Alle automatiche un cliente su dieci chiama chi le segue, che ci mette 2 minuti. `fase 2 · guida 37, 43`
 
 **CL-88 · Cambiare fila.** Ogni 5 minuti (5 secondi veri) chi è in fila rifà il conto: così si accorge anche di una cassa appena aperta. Si sposta se risparmia almeno 3 minuti, tragitto compreso, al massimo due volte per visita. Chi sta già pagando resta dov'è. `fase 2 · guida 43`
 
-**CL-89 · Se la cassa chiude.** Succede quando finisce il turno (SQ-55). Chi è in fila va subito alla migliore fra le altre aperte, e questo spostamento non conta fra i due. Se non ce ne sono altre resta dov'è e aspetta (CL-90). `fase 3 · guida 43, 70, 73`
+**CL-89 · Se la cassa chiude.** Succede quando finisce il turno (SQ-55), o quando finiscono le buste (CL-160). Chi è in fila va subito alla migliore fra le altre aperte, e questo spostamento non conta fra i due. Se non ce ne sono altre resta dov'è e aspetta (CL-90). `fase 3 · guida 43, 70, 73`
 
 **CL-90 · Se alle casse non c'è nessuno.** Il cliente si mette in fila alla cassa più vicina e aspetta. Se intanto qualcuno ne apre un'altra, va a quella. Nella fase 1 sceglie sempre la cassa aperta più vicina, senza contare la fila. `fase 1 · guida 5, 43`
+
+**CL-160 · Senza buste la cassa è ferma.** Chi sta già pagando finisce; poi, se di buste non ne resta nemmeno una, non comincia nessuno, neanche chi ha solo un ingombrante. Per gli altri è una cassa chiusa: chi è in fila va a un'altra (CL-89) o aspetta (CL-90), chi arriva non la sceglie (CL-84). Appena arriva una busta riparte da sola, se c'è chi serve. `fase 1 · dec. 66`
 
 **CL-91 · 💡 La fila occupa spazio.** Ogni gruppo in fila occupa una casella, due con il carrello, e due file non usano mai la stessa. La fila comincia alla cassa e si allunga verso la sala: se arriva in una corsia, chi deve passare trova quelle caselle occupate. Chi arriva e la trova più lunga delle sue caselle ne fa parte lo stesso: aspetta dov'è e cede il passo come chi è in fila, finché non c'è un posto per lui. `fase 2 · guida 42, 43`
 
 **CL-153 · 💡 Chi attraversa la fila.** Chi va a lavorare alla cassa e chi ha appena pagato passano attraverso la fila, senza aspettare. *Perché: altrimenti in un passaggio stretto la fila chiuderebbe la strada a chi la può sciogliere.* `fase 2 · guida 42, 43`
 
-**CL-92 · Il pagamento.** Quando finisce succede tutto insieme, una volta sola: i soldi entrano nel saldo, nasce lo scontrino, arrivano gli XP (SV-01) e la merce esce dal negozio. `fase 1 · guida 41, 43, 105, 112`
+**CL-92 · Il pagamento.** Quando finisce succede tutto insieme, una volta sola: i soldi entrano nel saldo, nasce lo scontrino, arrivano gli XP (SV-01) e la merce esce dal negozio, con le sue buste (CL-159). `fase 1 · guida 41, 43, 105, 112`
+
+**CL-159 · 💡 Quante buste.** Una ogni dieci pezzi, per eccesso; un ingombrante è già nella sua scatola e non conta. Se nella cassa ce ne sono di meno prende quelle: ne basta una. *Perché una ogni dieci: chi compra poco ne porta via una, un carrello pieno tre o quattro.* `fase 1 · dec. 66`
 
 **CL-93 · Niente resi.** Dopo il pagamento il cliente non può restituire la spesa né chiedere un rimborso. `fase 1 · guida 41`
 
@@ -494,6 +498,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 | Dentro | Niente di ciò che cercava | Nessun articolo della lista ha un ripiano in sala (CL-145) | I prodotti che cercava, e quanti altri li cercano | 2 |
 | Dentro | Prodotto mancante | Manca un essenziale, o alla fine non ha preso niente; oppure la pazienza è finita soprattutto cercando articoli che mancavano | Il ripiano vuoto. Se il prodotto non ha un ripiano, la sua scheda, con scritto «Non ha un ripiano in sala» | 1 |
 | Dentro | Prezzo troppo alto | Un essenziale costa più di quanto accetta, i soldi non bastano, o per i prezzi non ha preso niente; oppure la pazienza è finita soprattutto davanti a prezzi alti | Il prezzo del prodotto | 1 |
+| Dentro | Buste finite | La pazienza è finita soprattutto in fila, mentre mancavano le buste (CL-160) | La cassa, con quante buste ha adesso | 2 |
 | Dentro | Attesa alla cassa | La pazienza è finita soprattutto in fila | Le casse a quell'ora, e chi c'era | 2 |
 | Dentro | Niente carrelli o cestini | Un essenziale non si può portare, o la pazienza è finita soprattutto aspettando un carrello | La postazione vuota | 2 |
 | Dentro | Passaggio bloccato | La pazienza è finita soprattutto fermi in corsia o davanti a un ascensore; oppure un articolo non si può raggiungere (CL-141) | Il punto in cui il gruppo era fermo; dalla fase 4 anche la mappa dei percorsi (SV-99) | 2 |
@@ -507,7 +512,7 @@ Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente
 |---|---|
 | Un prodotto | Il ripiano, i pezzi in magazzino, chi doveva riempirlo e che cosa stava facendo |
 | Un prezzo | Il prezzo e quanto avrebbe pagato |
-| Una fila | Chi era in fila, le casse aperte e chi serviva |
+| Una fila | Chi era in fila, le casse aperte, chi serviva e quante buste aveva ogni cassa |
 | Un posto auto | I posti occupati, le auto in attesa e dove erano ferme |
 | Un passaggio, i carrelli | Il punto in cui era fermo e quanti aspettavano lì |
 | La strada | Il percorso che ha fatto |
@@ -515,7 +520,7 @@ Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente
 
 **CL-100 · Dalla causa all'ora peggiore.** Per ogni causa il tablet dice quanti gruppi ha tolto, l'ora in cui è successo di più e le visite da aprire. `fase 2 · guida 46, 47, 49, 50`
 
-**CL-101 · La spesa abbandonata.** Chi rinuncia lascia lì vicino ciò che ha già preso: una busta se lo teneva in mano, altrimenti il cestino o il carrello. A mani vuote non resta niente. `fase 2 · guida 41`
+**CL-101 · La spesa abbandonata.** Chi rinuncia lascia lì vicino ciò che ha già preso: nel cestino o nel carrello, oppure, se non aveva né l'uno né l'altro, in una busta, che non viene dalle casse. Chi non aveva preso niente non lascia niente. `fase 2 · guida 41`
 
 **CL-102 · Finché è a terra.** I pezzi sono ancora merce del negozio ma non si vendono, e cestino o carrello restano occupati. Conta una sola rinuncia, senza incasso e senza XP. Non ferma nessuno: ci si passa accanto anche in una corsia larga una casella. `fase 2 · guida 40, 41`
 
@@ -634,6 +639,7 @@ Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente
 | Non ha trovato un articolo | «Non trovo il latte.» |
 | Nessun articolo della lista ha un ripiano in sala | «Qui non c'è niente che mi serve.» |
 | È in fila da 15 minuti | «Questa fila non finisce più.» |
+| È in fila a una cassa senza buste | «Qui sono finite le buste.» |
 | Ha trovato tutta la lista | «Ho trovato tutto.» |
 
 **CL-131 · Dal cliente alla causa.** Dall'articolo che manca si apre il ripiano, dal ripiano l'incarico di riempirlo, dall'incarico la persona e che cosa sta facendo. Funziona durante la visita e anche dopo, dalla fotografia (CL-99). `fase 2 · guida 37, 44, 48`
@@ -728,7 +734,7 @@ Lista completa 14,00 €: 8 pezzi, 5 prodotti, un cestino, 36,00 € che avanzan
 | 10 bottiglie di latte essenziali, ingombro 12,5 | Carrelli finiti, cestini liberi | Aspetta 5 minuti, poi va via: «Niente carrelli o cestini» |
 | 1 televisore e 2 pacchi di biscotti | Liberi | Carrello |
 
-**CL-E5 · Una busta nei freschi (guida 41).** Un cliente lascia 1 latte e 1 yogurt che teneva in mano. Una busta, 2 pezzi ancora del negozio ma non in vendita, una rinuncia, 0 €, 0 XP. Si sceglie la busta e si preme «Recupera prodotti»: il proprietario la raccoglie e i pezzi tornano da soli. Se il ripiano dello yogurt è pieno, il latte torna nel frigo e lo yogurt va in magazzino. Se sono pieni anche magazzino e scarico, lo yogurt resta a terra, non in vendita, e torna da solo appena si libera un posto.
+**CL-E5 · Una busta nei freschi (guida 41).** Un cliente senza cestino lascia 1 latte e 1 yogurt. Una busta, 2 pezzi ancora del negozio ma non in vendita, una rinuncia, 0 €, 0 XP. Si sceglie la busta e si preme «Recupera prodotti»: il proprietario la raccoglie e i pezzi tornano da soli. Se il ripiano dello yogurt è pieno, il latte torna nel frigo e lo yogurt va in magazzino. Se sono pieni anche magazzino e scarico, lo yogurt resta a terra, non in vendita, e torna da solo appena si libera un posto.
 
 **CL-E6 · Quanto larghe le corsie (guida 42).** Tre negozi interi, di sabato, con tutte le corsie della stessa larghezza, aperte ai due capi. È quanto dura in più una visita, rispetto a quando nessuno si ostacola. Sono ammessi 15 punti di scarto, 50 con corsie da una casella.
 
@@ -740,7 +746,7 @@ Lista completa 14,00 €: 8 pezzi, 5 prodotti, un cestino, 36,00 € che avanzan
 
 La prova si fa senza la pazienza: nel gioco chi non ce la fa più se ne va prima. Con corsie da due caselle in su il negozio è vuoto entro sei ore dalla chiusura, sette nell'Ipermercato. Con corsie da una, o senza uscita, si svuota sempre, ma nell'Ipermercato possono volerci diciassette ore.
 
-**CL-E7 · Tre casse a confronto (guida 43).** Un cliente con 2 prodotti in mano. Cassa A, un carrello pieno: 1 minuto per arrivarci + 7 = 8. Cassa B, tre spese piccole: 2 + 2 = 4. Automatica C con l'assistente: 4 + 1 = 5. Sceglie B.
+**CL-E7 · Tre casse a confronto (guida 43).** Un cliente con 2 prodotti, senza cestino. Cassa A, un carrello pieno: 1 minuto per arrivarci + 7 = 8. Cassa B, tre spese piccole: 2 + 2 = 4. Automatica C con l'assistente: 4 + 1 = 5. Sceglie B.
 
 **CL-E8 · Le stesse casse con i nostri tempi (guida 43).** Il cliente ha 2 pezzi e cammina a 2,5 caselle al minuto; ai tempi si aggiunge il suo servizio.
 
@@ -812,6 +818,18 @@ Una famiglia in auto vede 6 punti di Accesso e conta due volte la Scelta: 76 −
 | 12 alimentari, cuffie e telefoni | 125 | 112 | 1 | 0 | 4,4 | 340 € |
 | Solo telefoni | 16 | 0,1 | 16 | 47 | 2,0 | 16 € |
 
+**CL-E21 · Finiscono le buste (decisione 66).** Nella cassa compatta in (9, 9) ne restano 2; allo scarico ce n'è un collo da 100. Serve il proprietario, e in fila ci sono tre clienti con 4 pezzi: 2 minuti a testa.
+
+| Ora | Che cosa succede | Buste |
+|---|---|---|
+| 17:00 | Tocca al primo | 2 |
+| 17:02 | Il primo paga ed esce con una busta; tocca al secondo | 1 |
+| 17:04 | Il secondo paga ed esce. Il terzo non può cominciare: la cassa è ferma. Si preme subito «Rifornisci» | 0 |
+| 17:20 | 13 caselle, il collo, 19 caselle, 2 minuti e mezzo per sistemarle: le buste sono nella cassa. Si preme «Servi» e tocca al terzo | 100 |
+| 17:22 | Il terzo paga ed esce, 16 minuti dopo del previsto | 99 |
+
+Se il secondo avesse avuto 23 pezzi avrebbe voluto tre buste: prende l'unica rimasta ed esce lo stesso. Con 90 clienti al giorno una cassa piena dura cinque giorni e mezzo.
+
 ---
 
 ## Da dove viene
@@ -840,3 +858,5 @@ Una famiglia in auto vede 6 punti di Accesso e conta due volte la Scelta: 76 −
 Dalle pagine di altri capitoli: 4 in CL-94; 5 in CL-90; 12 in CL-132, CL-143; 17 in CL-26, CL-76; 21 in CL-77; 23 in CL-34; 32 in CL-77, CL-86, CL-112, CL-158; 35 in CL-44; 36 in CL-44; 51 in CL-15, CL-45, CL-54, CL-63; 52 in CL-86; 57 in CL-51, CL-64, CL-149; 59 in CL-86; 60 in CL-32, CL-77, CL-111; 64 in CL-22; 70 in CL-17, CL-89, CL-134, CL-142; 73 in CL-89; 83 in CL-148; 94 in CL-13, CL-14, CL-39; 100 in CL-14, CL-143, CL-E1; 112 in CL-62, CL-92, CL-E1.
 
 Banchi con un addetto, camerini, vetrine chiuse, consulente, banco informazioni e punto ritiro, che la guida ha alle pagine 17, 21, 25, 32, 38, 40, 46, 67 e 74, non ci sono: lo dicono le decisioni 35, 52, 55 e 56.
+
+Da una decisione, senza una pagina: CL-159, CL-160.

@@ -106,7 +106,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **I dodici simboli sono la prima consegna del giro 1** ([PIANO.md](../PIANO.md), fase 1): le basi fanno solo il cestino. *Perché:* servono a «Nuova partita», dove se ne sceglie uno (PA-20). Lì bastano i tracciati; i solidi escono dagli stessi, insieme all'insegna. 💡
 
-**Nel resto del giro 1** vengono i pezzi dell'edificio e l'insegna, i dieci arredi della fase, la scatola del pacco (sezione 7) e ciò che sta intorno al lotto. Se è troppo, i due scaffali del retro (118 e 124) passano al giro 2 e la cassa (108) al 3: prima non li usa nessuno. Sagoma, segnali di errore, avanzamento del montaggio e cartellini li disegna il gioco, senza un modello.
+**Nel resto del giro 1** vengono i pezzi dell'edificio e l'insegna, i dieci arredi della fase, la scatola del pacco (sezione 7) e ciò che sta intorno al lotto. Se è troppo, i due scaffali del retro (118 e 124) e la cassa (108) passano al giro 2: prima non li usa nessuno. Sagoma, segnali di errore, avanzamento del montaggio e cartellini li disegna il gioco, senza un modello.
 
 **Il carattere** è Archivo (AS-39) e sta in `public/fonts/`: gli stessi file per la pagina, le etichette e l'insegna. ✅ Blender 5.3.1 legge anche i `.woff2`. Di un carattere variabile, però, prende solo il peso normale ✅: servono i file separati, uno per ogni peso e larghezza.
 

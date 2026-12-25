@@ -7,8 +7,11 @@ export interface PageRequest {
   readonly page: string
   readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, o il bordo per un pezzo di muro
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
+  readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
 }
 export interface PageBase { readonly page: string; readonly at: Time }
 /** Per ogni pulsante il motivo per cui è spento, o `null` se si può. */
 export type Can<Button extends string> = Readonly<Record<Button, Reason | null>>
+/** Dei pezzi di un prodotto. Come in tutte le pagine, `product` può essere anche un materiale del negozio: le buste di carta (decisione 66). */
+export interface Goods { readonly product: CatalogId; readonly units: number }
