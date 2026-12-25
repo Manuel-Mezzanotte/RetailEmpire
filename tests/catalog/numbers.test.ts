@@ -1,0 +1,120 @@
+// I numeri dei capitoli. Ogni valore è riscritto qui a mano, dal capitolo: se lo prendesse dal codice, una cifra sbagliata passerebbe.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import * as catalog from '../../src/catalog'
+import { cellNumber, lot, type Cell } from '../../src/shared/basics'
+
+test('regole.md, 2: le unità del tempo', () => {
+  assert.equal(catalog.STEP, 100)
+  assert.equal(catalog.minutes(1), 1000)
+  assert.equal(catalog.minutes(1.5), 1500)
+  assert.equal(catalog.hours(1), 60000)
+  assert.equal(catalog.days(1), 1440000)
+})
+
+test('PA-37: una casella al passo del proprietario dura 400 millesimi di minuto', () => {
+  assert.equal(catalog.WALK_CELL, 400)
+})
+
+test('PA-27, PA-28: si parte con 1.500 €, alle 07:00 del giorno 1, nella casella (11, 11), verso nord', () => {
+  assert.equal(catalog.START_BALANCE, 150000)
+  assert.equal(catalog.START_TIME, 7 * 60 * 1000)
+  assert.deepEqual(catalog.START_PLACE, { col: 59, row: 77, floor: 0, facing: 0 })
+})
+
+test('PA-49, PA-51: sette giorni la settimana, quattro stagioni da 14, 56 l’anno', () => {
+  assert.equal(catalog.WEEK_DAYS, 7)
+  assert.equal(catalog.SEASON_DAYS, 14)
+  assert.equal(catalog.YEAR_DAYS, 56)
+  assert.deepEqual(catalog.SEASONS, ['spring', 'summer', 'autumn', 'winter'])
+})
+
+test('SO-29: il registro si legge riga per riga per sette giorni', () => {
+  assert.equal(catalog.LEDGER_DAYS, 7)
+})
+
+test('SV-21: nella fase 1 cinque voci ci sono nel lotto ma non si comprano', () => {
+  // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81)
+  assert.deepEqual(
+    catalog.NOT_SOLD_YET.map((id) => catalog.nameOf(id).it),
+    ['Posto auto standard', 'Marciapiede', 'Pavimento', 'Divisorio a tutta altezza', 'Porta interna'],
+  )
+})
+
+const CHAPTER = readFileSync(path.resolve(import.meta.dirname, '../../docs/progetto/2-costruire.md'), 'utf8')
+/** Il primo disegno di una regola, riga per riga. */
+function drawingOf(code: string): string[] {
+  const after = CHAPTER.slice(CHAPTER.indexOf(`**${code} `))
+  return after.split('```')[1].split('\n').slice(1, -1)
+}
+const inside = (cell: Cell, area: catalog.Area): boolean =>
+  cell.col >= area.at.col && cell.col < area.at.col + area.width && cell.row >= area.at.row && cell.row < area.at.row + area.depth
+
+test('CO-07: la pianta di partenza è quella del disegno, casella per casella', () => {
+  const plan = catalog.START_PLAN
+  const signOf = (cell: Cell): string => {
+    if (plan.crates.some((crate) => cellNumber(crate) === cellNumber(cell))) return 'c'
+    const room = plan.rooms.find((area) => inside(cell, area))
+    if (room) return { sales: 'S', back: 'R', dock: 'x' }[room.use]
+    const spot = plan.parking.findIndex((area) => inside(cell, area))
+    if (spot >= 0) return String(spot + 1)
+    return inside(cell, plan.sidewalk) ? '=' : inside(cell, plan.path) ? 'v' : inside(cell, plan.truckWay) ? 'T' : '.'
+  }
+  const rows = drawingOf('CO-07').filter((line) => /^ ?\d+  /.test(line))
+  assert.equal(rows.length, 18)
+  for (const line of rows) {
+    const row = Number(line.slice(0, 2))
+    const drawn = Array.from({ length: 24 }, (_, i) => line[4 + 2 * i])
+    assert.deepEqual(Array.from({ length: 24 }, (_, i) => signOf(lot(i + 1, row))), drawn, `riga ${row}`)
+  }
+})
+
+test('CO-08: le aperture sono dove il disegno ha i due punti', () => {
+  const lines = drawingOf('CO-07')
+  const drawn: string[] = []
+  lines.forEach((line, i) => {
+    const row = Number(line.slice(0, 2))
+    // una porta fra due colonne è nella riga stessa, prima della casella a est
+    if (/^ ?\d+  /.test(line)) for (let col = 2; col <= 24; col++) if (line[4 + 2 * (col - 1) - 1] === ':') drawn.push(`ovest di (${col}, ${row})`)
+    // una porta fra due righe è nella riga di trattini, sopra la casella a sud
+    if (/^ +[-:]+$/.test(line)) {
+      const south = Number(lines[i + 1].slice(0, 2))
+      for (let col = 1; col <= 24; col++) if (line[4 + 2 * (col - 1)] === ':') drawn.push(`nord di (${col}, ${south})`)
+    }
+  })
+  const built = catalog.START_PLAN.openings.flatMap(({ piece, edge }) =>
+    Array.from({ length: catalog.getStructure(piece).width ?? 0 }, (_, i) =>
+      edge.side === 'west' ? `ovest di (${edge.col - 48}, ${edge.row - 66 + i})` : `nord di (${edge.col - 48 + i}, ${edge.row - 66})`))
+  assert.deepEqual(built.sort(), drawn.sort())
+  assert.equal(built.length, 6)
+})
+
+test('CO-14: gli otto terreni riempiono l’isolato, 120 × 84, senza buchi e senza accavallarsi', () => {
+  assert.equal(catalog.BLOCK_ROWS, 84)
+  const owner = new Map<string, number>()
+  for (const area of catalog.LOTS) {
+    for (let col = area.at.col; col < area.at.col + area.width; col++) {
+      for (let row = area.at.row; row < area.at.row + area.depth; row++) {
+        assert.ok(col >= 1 && col <= 120 && row >= 1 && row <= 84, `il terreno ${area.number} esce dall’isolato`)
+        assert.equal(owner.get(`${col},${row}`), undefined, `(${col}, ${row}) è di due terreni`)
+        owner.set(`${col},${row}`, area.number)
+      }
+    }
+  }
+  assert.equal(owner.size, 120 * 84)
+  // dove li mette il disegno: 0 il lotto, poi i piccoli, i medi, i grandi, ovest prima di est, e l'extra grande a nord
+  const at = (col: number, row: number) => owner.get(`${col},${row}`)
+  assert.deepEqual([at(60, 80), at(40, 80), at(80, 80), at(50, 50), at(70, 50), at(10, 60), at(110, 60), at(60, 10)], [0, 1, 2, 3, 4, 5, 6, 7])
+})
+
+test('CO-14: i terreni in vendita sono grandi come dice struttura.csv', () => {
+  assert.deepEqual(catalog.LOTS.map((area) => area.number), [0, 1, 2, 3, 4, 5, 6, 7])
+  assert.deepEqual(catalog.LOTS.filter((area) => area.model === null).map((area) => area.number), [0])
+  for (const { model, width, depth } of catalog.LOTS) {
+    if (model === null) continue
+    const piece = catalog.getStructure(model)
+    assert.deepEqual([width, depth], [piece.width, piece.depth], model)
+  }
+})
