@@ -2,6 +2,10 @@
 // chi guarda, davanti a tutto e sempre grandi uguali. Il fondo lo fa lo shader; la scritta è uno strato di una texture, rifatto quando cambia.
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three'
 import type { WebGLRenderer } from 'three'
+import { getFurniture } from '../catalog'
+import type { Time } from '../shared/basics'
+import { sayCard } from '../text'
+import type { StandingFurniture } from './furniture'
 import { FONT } from './labels'
 import { Layers } from './layers'
 
@@ -17,6 +21,13 @@ const HIGH = 24, WIDEST = 300, SIDE = 9, LETTERS = 13, ROUND = 8, AWAY = 4, GAP 
 const LETTERING = `600 ${LETTERS}px "${FONT}"`
 /** Quante scritte diverse in tutto. */
 const COUNT = 40
+
+/** Quanto manca a ciò che è in viaggio (CO-57), a partire da chi arriva prima. `now`: l'ora che si vede. */
+export function countdowns(travelling: Iterable<StandingFurniture>, floor: number, now: Time, language: 'it' | 'en', toScreen: (x: number, y: number, z: number) => { x: number; y: number }): Sign[] {
+  const coming = [...travelling].flatMap(({ look: { arrives, id, model, place }, at }) => (arrives === undefined || place.floor !== floor ? [] : [{ arrives, id, at, high: getFurniture(model).height / 1000 }]))
+  // l'ora arriva a scatti, l'arredo un attimo dopo: «fra 0 minuti» non si legge mai
+  return coming.sort((a, b) => a.arrives - b.arrives || a.id - b.id).map(({ arrives, at, high }) => ({ ...toScreen(at.x, high, at.z), text: sayCard({ code: 'parcel.onTheWay', left: Math.max(1, arrives - now) }, language) }))
+}
 
 /** Quali si vedono: `signs` comincia da quelle che contano di più, e chi ne coprirebbe una già messa non si vede. */
 export function layOut(signs: readonly Sign[], widthOf: (text: string) => number): Card[] {
