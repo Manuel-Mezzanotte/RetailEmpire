@@ -1,0 +1,79 @@
+// Dove finiscono i vertici di una persona (docs/tecnica/negozio-3d.md, 4.4): il conto della scheda grafica rifatto qui, con gli stessi numeri
+// che riceve. I pezzi sono quelli di public/models/people.glb.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { plainBag } from '../../src/world/bag'
+import type { PeopleModel, Wear } from '../../src/world/model'
+import { jointsOf, withHangers } from '../../src/world/people'
+import { diskModels } from './disk'
+
+type At = readonly [number, number, number]
+async function people(): Promise<PeopleModel> {
+  const model = await diskModels().people()
+  assert.ok(model, 'manca public/models/people.glb')
+  return model
+}
+/** Come si muove un pezzo: dove va un suo vertice, in una riga delle pose. Al massimo due ossa a vertice, come nello shader. */
+function moving(model: PeopleModel, wear: Wear): (vertex: number, line: number) => At {
+  const joints = jointsOf(wear, model.bones), poses = withHangers(model), step = (model.bones.length + 2) * 12
+  return (vertex, line) => {
+    const [x, y, z] = pointOf(wear, vertex), first = joints[vertex * 4 + 2] / 255, out: [number, number, number] = [0, 0, 0]
+    for (const [joint, weight] of [[joints[vertex * 4], first], [joints[vertex * 4 + 1], 1 - first]]) for (let k = 0; k < 3; k++) {
+      const at = line * step + joint * 12 + k * 4
+      if (weight > 0) out[k] += weight * (poses[at] * x + poses[at + 1] * y + poses[at + 2] * z + poses[at + 3])
+    }
+    return out
+  }
+}
+const pointOf = ({ at }: Wear, i: number): At => [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]]
+/** Dove va un punto attaccato a un osso solo. */
+function carriedBy({ bones, poses }: PeopleModel, bone: string, [x, y, z]: At, line: number): At {
+  const at = (line * bones.length + bones.indexOf(bone)) * 12
+  return [0, 4, 8].map((k) => poses[at + k] * x + poses[at + k + 1] * y + poses[at + k + 2] * z + poses[at + k + 3]) as unknown as At
+}
+const far = (a: At, b: At): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+const verticesOf = ({ at }: Wear): number[] => Array.from({ length: at.length / 3 }, (_, i) => i)
+
+test('AS-79: i capelli seguono la testa quando si gira o si china, e la pelle non spunta', async () => {
+  const model = await people(), lines = Object.values(model.clips).flatMap(({ first, last }) => Array.from({ length: last - first + 1 }, (_, i) => first + i))
+  let turned = 0, marked = 0
+  for (const [name, { near, far: away }] of model.pieces) if (name.startsWith('hair')) for (const wear of [near, away]) {
+    const go = moving(model, wear)
+    for (const i of verticesOf(wear)) {
+      if (wear.data[i * 4 + 3] === 255) marked++
+      for (const line of lines) {
+        const rest = pointOf(wear, i), head = carriedBy(model, 'head', rest, line)
+        assert.ok(far(go(i, line), head) < 0.001, `${name}: un punto è a ${(far(go(i, line), head) * 100).toFixed(1)} cm da dove lo porta la testa`)
+        turned = Math.max(turned, far(rest, head))
+      }
+    }
+  }
+  assert.ok(turned > 0.05, 'in nessuna posa la testa si muove: la prova non prova niente')
+  assert.ok(marked > 0, 'nessun punto dei capelli ha il quarto numero pieno, quello che si confondeva con ciò che pende')
+})
+
+test('AS-90: la busta va dove va il palmo sinistro, e resta dritta mentre il braccio si muove', async () => {
+  const model = await people(), { near } = plainBag(model), go = moving(model, near), { first, last } = model.clips.walk, [palm] = model.palms
+  let swung = 0
+  for (let line = first; line <= last; line++) {
+    const now = carriedBy(model, 'hand_l', palm, line)
+    swung = Math.max(swung, far(now, palm))
+    for (const i of verticesOf(near)) {
+      const [x, y, z] = pointOf(near, i), hung: At = [now[0] + x - palm[0], now[1] + y - palm[1], now[2] + z - palm[2]]
+      assert.ok(far(go(i, line), hung) < 0.001, `un punto della busta è a ${(far(go(i, line), hung) * 100).toFixed(1)} cm da dove dovrebbe pendere`)
+    }
+  }
+  assert.ok(swung > 0.15, 'il braccio non si muove: la prova non prova niente')
+})
+
+test('negozio-3d, 4.4: pende solo ciò che segue una mano, dalla parte giusta', async () => {
+  const { bones } = await people(), of = (name: string): number => bones.indexOf(name), none = of('head')
+  const joints = jointsOf({
+    // la testa, le due mani, e una mano senza il segno
+    bones: Uint8Array.from([of('head'), none, 255, 128, of('hand_l'), of('fore_l'), 128, 128, of('hand_r'), of('fore_r'), 128, 128, of('hand_r'), of('fore_r'), 128, 128]),
+    data: Uint8Array.from([0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 254]),
+  }, bones)
+  assert.deepEqual([0, 4, 8, 12].map((i) => joints[i]), [of('head'), bones.length, bones.length + 1, of('hand_r')])
+  // chi pende non sente più l'avambraccio; gli altri come prima
+  assert.deepEqual([0, 4, 8, 12].map((i) => joints[i + 2]), [255, 255, 255, 128])
+})
