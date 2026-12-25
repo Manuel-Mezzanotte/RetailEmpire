@@ -39,7 +39,8 @@ function program(): string[] {
 
 const site = spawn(process.execPath, program(), {
   stdio: 'inherit',
-  env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', PORT: port, HOSTNAME: 'localhost' },
+  // l'indirizzo per l'accesso contiene la porta, e nel .env c'è quello del sito in sviluppo
+  env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', PORT: port, HOSTNAME: 'localhost', BETTER_AUTH_URL: `http://localhost:${port}` },
 })
 // si ferma dal suo numero: chi chiude questo programma chiude anche il sito
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => site.kill(signal))
