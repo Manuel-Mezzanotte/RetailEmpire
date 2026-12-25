@@ -28,8 +28,16 @@ test('formati.md, 6: la barra è quella disegnata in SC-28, e quella vuota è il
   assert.deepEqual(PAGES.bar.full, {
     page: 'bar', at: 33 * DAY + 11 * HOUR + 24 * MINUTE, minute: 33 * DAY + 11 * HOUR + 24 * MINUTE, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000,
     level: 12, xp: 1450, xpNeeded: 2000, points: 4,
+    // l'avviso nuovo è l'esempio di formati.md, 7: è nato in quel minuto
+    bell: {
+      unread: 3, worst: 'warning',
+      fresh: [{ id: 5120, code: 'product.missing', level: 'warning', about: 'fresh-milk', data: { then: 'restock' }, since: 48_204_000, until: null, read: false, goTo: { furniture: 1042 } }],
+    },
   })
-  assert.deepEqual(PAGES.bar.empty, { page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0 })
+  assert.deepEqual(PAGES.bar.empty, {
+    page: 'bar', at: 7 * HOUR, minute: 7 * HOUR, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0,
+    bell: { unread: 0, worst: null, fresh: [] },
+  })
 })
 
 test('formati.md, 6: la barra segue il negozio: il minuto, la pausa, il saldo e gli XP degli scontrini', () => {
@@ -218,6 +226,10 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   const said: readonly Saying[] = [
     { code: 'parcel.onTheWay', left: 2 * HOUR }, { code: 'parcel.toBuild', left: 15 * MINUTE }, { code: 'product.missing', product: 'butter' },
     { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
+    { code: 'owner.idle' }, { code: 'owner.going' }, { code: 'owner.build', furniture: { id: 71, model: 'wall-shelf-small', number: 2 } },
+    ...(['owner.restock', 'owner.takeBack', 'owner.putBack', 'owner.store'] as const).map((code) => ({ code, product: 'butter' })),
+    { code: 'dock.holding', crates: 2 }, { code: 'dock.full' }, { code: 'dock.crates', crates: 5 }, { code: 'dock.empty' },
+    { code: 'truck.brings', crates: 3 }, { code: 'truck.holding', crates: 2 },
   ]
   const [, table] = readFileSync('docs/tecnica/formati.md', 'utf8').split('| Codice di `says` | Dati | La frase |\n|---|---|---|\n')
   const rows = table.split('\n\n')[0].split('\n').map((row) => row.split(' | '))
@@ -227,4 +239,7 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   assert.equal(say({ code: 'parcel.toBuild', left: 1 }, 'it'), 'Da montare: 1 minuto.')
   assert.equal(say({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 1 hour 30 minutes.')
   assert.equal(say({ code: 'product.missing', product: 'butter' }, 'en'), 'Butter: none on the sales floor.')
+  assert.equal(say({ code: 'dock.crates', crates: 1 }, 'it'), 'Qui c’è 1 collo.')
+  assert.equal(say({ code: 'dock.holding', crates: 1 }, 'it'), '1 collo è rimasto sul camion: fai posto e scende da solo.')
+  assert.equal(say({ code: 'truck.brings', crates: 1 }, 'en'), 'It’s bringing 1 crate.')
 })
