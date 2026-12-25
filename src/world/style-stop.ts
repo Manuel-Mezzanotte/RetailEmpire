@@ -86,6 +86,8 @@ const FURNITURE: readonly (readonly [Slot, FurnitureLook])[] = [
   [FRIDGE, { id: 2, model: 'fridge-double-door', number: 1, place: place(53, 2), state: 'ready', shelves: STOCK[FRIDGE] }],
 ]
 const PRODUCTS: readonly CatalogId[] = ['spaghetti', 'fresh-milk', 'yogurt']
+/** Ciò che si vede all'inizio: i due arredi e quasi tutto il giro, un po' di lato. */
+const SEEN = { minX: 49.3, maxX: 54.4, minZ: 67, maxZ: 70.7 }, TURN = 0.3
 /** Il terzo ripiano, dietro l'anta sinistra: sta all'altezza della mano. */
 const MILK_SHELF = 3
 
@@ -361,7 +363,7 @@ export async function createStyleStop(canvas: HTMLCanvasElement, sides: readonly
   }
   measure()
   camera.setLot(landOf([0]))
-  camera.place({ x: 52.4, z: 69.2, distance: 11, turn: 0.32 })
+  camera.place({ ...camera.framing(SEEN, TURN, 2.1), turn: TURN })
   const watch = new ResizeObserver(measure)
   watch.observe(canvas)
   /** Le scene guardano tutte dalla stessa telecamera: conta dove si è nella propria. */

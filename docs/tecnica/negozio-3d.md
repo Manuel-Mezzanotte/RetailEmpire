@@ -164,13 +164,13 @@ tests/world/         prove senza browser
 
 Le regole dicono solo «ripiano 3: 23 bottiglie su 24». Dove sta ogni bottiglia lo decide la vista, sempre nello stesso modo: 💡
 
-1. **Grandezza.** Le misure vere di ogni prodotto stanno nel catalogo; la forma si adatta in larghezza, profondità e altezza; quattordici prodotti hanno un file su misura ([modelli.md](modelli.md), 7). Poi si ingrandisce tutto della stessa quantità, fra 1 e 2 volte: la più grande con cui l'intera capienza sta sulle assi. In altezza comanda la `luce` del catalogo. Fra un pezzo e l'altro restano 2 cm.
+1. **Grandezza.** Le misure vere di ogni prodotto stanno nel catalogo; la forma si adatta in larghezza, profondità e altezza; quattordici prodotti hanno un file su misura ([modelli.md](modelli.md), 7). Poi si ingrandisce tutto della stessa quantità, fra 1 e 2 volte: fra le grandezze con cui i pezzi da disegnare (punto 3) stanno tutti sulle assi si prende quella che copre di più il davanti. In altezza comanda la `luce` del catalogo. *Perché non la più grande:* raddoppiati, gli spaghetti dello scaffale 001 stavano in una colonna sola con un buco per lato, e un ripiano pieno sembrava mezzo vuoto; a 1,65 volte stanno davanti tutti e trenta. ✅ Fra un pezzo e l'altro restano 2 cm.
 2. **Prima il davanti.** I pezzi si mettono tutti sul bordo delle assi, uno accanto all'altro; poi, se la forma lo permette, uno sopra l'altro fino a 60 cm; solo dopo in una seconda fila più in fondo. *Perché:* è così che fanno i supermercati veri, e da davanti il ripiano sembra pieno. La prova fa già così. ✅ Se i pezzi sono pochi, le colonne si allargano su tutta l'asse.
 3. **Quanti se ne disegnano.** Fino a 40 per ripiano, uno per uno. Se la capienza è più alta, o se a grandezza vera non ci stanno tutti, quelli disegnati rappresentano anche gli altri, arrotondando per eccesso. Un ripiano sembra vuoto solo se è vuoto davvero.
 4. **In che ordine spariscono.** Prima le file di dietro; in ogni fila prima la cima delle pile, poi le assi più scomode, poi le colonne lontane dalla mano. L'ultimo pezzo rimasto è proprio dove arriva la mano, sull'asse più vicina a un metro da terra. ✅
 5. **Un po' di disordine.** Ogni pezzo è girato di qualche grado, sempre lo stesso.
 
-Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezioni. ✅ calcolato dal catalogo. Decidere i posti di un ripiano costa un centesimo di millesimo di secondo. ✅
+Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezioni. ✅ calcolato dal catalogo. Decidere i posti di un ripiano costa al massimo due centesimi di millesimo di secondo. ✅
 
 - L'elenco da disegnare contiene solo i quadri in vista. Si rifà al massimo una volta per fotogramma, quando cambiano la vista o le quantità: 0,04 ms per 20.000 pezzi. ✅ Si rimanda alla scheda solo la parte cambiata.
 - **Merce e cartellino possono essere di due prodotti diversi:** succede quando si cambia prodotto a un ripiano pieno (ME-50). Il messaggio li porta tutti e due, `product` e `label`.
