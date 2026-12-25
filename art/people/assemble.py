@@ -1,31 +1,21 @@
 """Mette insieme people.glb: scheletro, pezzi vicino e lontano, movimenti."""
-import json
-import os
-
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from kit import ROOT
 from people import clips
 from people.body import body
 from people.piece import ZONES, bake
-from people.skeleton import BONES, NAMES, Pose, palm
+from people.skeleton import BONES, NAMES, REST, SIDES, palm
 from people.wardrobe import PIECES
 from style import people as S
 
 FPS = 30
 
 
-def motions():
-    with open(os.path.join(ROOT, 'src/shared/motions.json'), encoding='utf-8') as f:
-        return json.load(f)
-
-
 def open_pose():
     """La posa in cui si cuociono le ombre: braccia un po' staccate, gambe un po' aperte."""
-    p = Pose().trunk()
-    clips.stand(p, spread=0.05)
+    p = clips.stand(feet={s: (REST[f'foot_{s}'] + Vector((0.05 * x, 0, 0)), 0.0) for s, x in SIDES})
     for s in 'lr':
         p.hang(s, forward=8, bend=22, out=30)
     return p
@@ -107,7 +97,7 @@ def people(phase):
             sums[lod] += piece.triangles()
             print(f'·   {piece.name}_{tag}: {piece.triangles()} triangoli')
     rig.animation_data_create()
-    for name, info in motions().items():
+    for name, info in clips.MOTIONS.items():
         if info['phase'] <= phase and name in clips.CLIPS:
             record(rig, name, info['seconds'], clips.CLIPS[name])
     rig.animation_data.action = None

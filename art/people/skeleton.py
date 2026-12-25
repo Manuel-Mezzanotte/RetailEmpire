@@ -31,7 +31,8 @@ def _bones():
         hip, knee, ankle = (Vector((x * p[0], 0, p[1])) for p in (S.hip, S.knee, S.ankle))
         out |= {f'arm_{s}': ('chest', shoulder, elbow), f'fore_{s}': (f'arm_{s}', elbow, wrist), f'hand_{s}': (f'fore_{s}', wrist, wrist + way * S.hand),
                 f'thigh_{s}': ('hips', hip, knee), f'shin_{s}': (f'thigh_{s}', knee, ankle), f'foot_{s}': (f'shin_{s}', ankle, ankle + Vector((0, -0.12, -S.ankle[1] * 0.6)))}
-    out['prop'] = (None, (0, -0.36, 0.95), (0, -0.46, 0.95))      # il centro della base di ciò che si porta con due mani
+    y, z = S.load
+    out['prop'] = (None, (0, y, z), (0, y - 0.10, z))             # il centro della base di ciò che si porta con due mani
     return out
 
 
