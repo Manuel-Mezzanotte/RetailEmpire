@@ -20,7 +20,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
   // .worktrees: le altre copie di lavoro. ESLint di suo non le salta, e dalla cartella principale controllerebbe tutto.
-  globalIgnores(['.next/**', 'out/**', 'dist/**', 'next-env.d.ts', '.worktrees/**', '.bozze/**', 'src/generated/**', 'src/catalog/generated/**']),
+  globalIgnores(['.next/**', '.showcase/**', 'out/**', 'dist/**', 'next-env.d.ts', '.worktrees/**', '.bozze/**', 'src/generated/**', 'src/catalog/generated/**']),
   { rules: { 'no-restricted-syntax': ['error', EMPTY_CATCH] } },
   {
     files: ['**/*.{ts,tsx,mts}'],

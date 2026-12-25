@@ -12,10 +12,15 @@ import { lot, type CatalogId, type Id } from '../../src/shared/basics'
 import type { PageBase, PageRequest } from '../../src/shared/pages'
 import type { BuildPage, Quote } from '../../src/shared/pages/build'
 import type { FurniturePage, ShelfCard, ThingPage } from '../../src/shared/pages/furniture'
-import { PAGES as FAKE } from '../../src/stand-in/rules/pages'
+import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, put, type Piece } from './placing'
 import { must, newShop, pass } from './shop'
 import { toDock, toShelf } from './stock'
+
+/** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
+const FAKE = { ...PAGES, ...EXAMPLES }
+/** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -52,9 +57,11 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
   ]
-  assert.deepEqual(real.map(([aspect]) => aspect).sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
+  assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
+  for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [aspect, page] of real) {
-    const fake = FAKE[aspect].full
+    // in una partita nuova non ci sono avvisi: la campana è quella dell'esempio vuoto
+    const fake = aspect === 'bar' ? FAKE.bar.empty : FAKE[aspect].full
     // un preventivo con l'avviso ha un testo dove di solito c'è `null`
     const fields = (one: unknown) => fieldsOf(one).map((field) => field.replace(/^quote\.short: .*/, 'quote.short'))
     assert.deepEqual(fields(page), fields(fake), aspect)
@@ -71,7 +78,8 @@ test('la barra: il primo minuto di una partita, e quella disegnata in SC-28 (SC-
   Object.assign(later.growth, { level: 12, xp: 1_450, points: 4 })
   later.shop.state = 'open'
   must(later, { do: 'time.pause', on: false })
-  assert.deepEqual(read(later, 'bar'), FAKE.bar.full)
+  // quella disegnata ha tre avvisi da leggere: qui non è successo niente
+  assert.deepEqual(read(later, 'bar'), { ...FAKE.bar.full, bell: FAKE.bar.empty.bell })
 })
 
 test('la barra dice il minuto che si legge, non l’istante; e il giorno 57 è dell’anno 2 (SC-29, PA-52)', () => {

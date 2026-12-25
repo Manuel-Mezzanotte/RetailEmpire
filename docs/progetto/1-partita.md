@@ -230,6 +230,15 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-64 · 💡 Per aprire serve una cassa pronta.** Senza almeno una cassa montata il negozio non apre: «Per aprire serve una cassa pronta.» Dopo la prima apertura (PA-60), se intanto la fascia è cominciata, apre appena la cassa è pronta. `fase 1 · guida 5 e 58`
 
+**PA-127 · Per aprire servono anche le buste.** Almeno una cassa pronta deve avere almeno una busta di carta (ME-111). Se no il negozio non apre, e si legge la prima frase che vale. Dopo la prima apertura, se intanto la fascia è cominciata, apre appena una cassa le ha. Se finiscono quando è già aperto resta aperto, ma le casse si fermano (CL-160). *Perché: senza una busta non si può servire nessuno, come senza una cassa.* `fase 1 · dec. 66`
+
+| Dove sono le buste | Che cosa si legge |
+|---|---|
+| Qualcuno le sta portando a una cassa | «Per aprire servono le buste di carta: le stai già portando.»; dalla fase 3 anche «… Luca le sta portando.» |
+| Allo scarico o in magazzino | «Per aprire servono le buste di carta: sono nel retro, rifornisci.» |
+| In viaggio | «Per aprire servono le buste di carta: arrivano alle 10:40.» |
+| Da nessuna parte | «Per aprire servono le buste di carta: ordinane un collo.» |
+
 **PA-65 · 💡 Il resto è solo un avviso.** Scaffali vuoti, o nessuno alla cassa, non impediscono di aprire: il gioco avverte e basta. `fase 1 · guida 58`
 
 **PA-66 · 💡 Cambiare gli orari.** Il nuovo orario vale subito, ma non annulla «Apri ora» e «Chiudi ora»: ciò che è stato aperto o chiuso a mano resta così fino alla prossima fine, o al prossimo inizio, di fascia del nuovo orario. Negli altri casi, se adesso il negozio dovrebbe essere chiuso, comincia a chiudere. Se dovrebbe essere aperto non apre a sorpresa: lo fa alla prossima fascia, o con «Apri ora». `fase 1 · guida 70`
@@ -240,7 +249,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-69 · Secondo passo: chi non ha preso niente.** Va subito all'uscita. Se è venuto in auto, libera il posto quando riparte. `fase 1 · guida 70`
 
-**PA-70 · Terzo passo: chi ha già preso qualcosa.** Smette di fare la spesa, va alla cassa, paga ed esce. Vale per chi ha prodotti in mano, nel cestino o nel carrello. Anche l'ultimo cliente può lasciare una recensione. `fase 1 · guida 43 e 70`
+**PA-70 · Terzo passo: chi ha già preso qualcosa.** Smette di fare la spesa, va alla cassa, paga ed esce. Vale anche per chi ha preso un pezzo solo. Anche l'ultimo cliente può lasciare una recensione. `fase 1 · guida 43 e 70`
 
 **PA-71 · Quarto passo: la squadra.** Resta fino alla fine del turno e la paga non cambia. A sala vuota ognuno fa gli altri lavori che sa fare, per esempio pulire e rifornire (SQ-154). Gli arredi li sposta il giocatore (CO-65). `fase 3 · guida 70`
 
@@ -410,7 +419,7 @@ Poi, se era la partita aperta, si riapre subito quella del sito. Prima del menu,
 | Venerdì 22:30 | Sabato 00:00 | 00:00, 23:30, 23:00 |
 | Domenica 00:30 | Lunedì 08:00 | 08:00, 07:30, 07:00, 05:00 |
 
-**PA-E3 · Chiudere alle 13 (guida 70).** È venerdì, si preme «Chiudi ora» alle 13:00. Dentro ci sono tre clienti: uno a mani vuote, uno con due prodotti in mano, uno con il carrello. Il primo esce senza pagare e senza recensione negativa; gli altri due vanno alla cassa, pagano ed escono. Fino a quel momento lo stato è «In chiusura», poi «Chiuso». Alle 15:00 il negozio riapre da solo. Se alle 13:00 il cassiere finisce il turno, lo stato resta «In chiusura» finché alla cassa va qualcun altro.
+**PA-E3 · Chiudere alle 13 (guida 70).** È venerdì, si preme «Chiudi ora» alle 13:00. Dentro ci sono tre clienti: uno non ha ancora preso niente, uno ha due prodotti, uno ha il carrello. Il primo esce senza pagare e senza recensione negativa; gli altri due vanno alla cassa, pagano ed escono. Fino a quel momento lo stato è «In chiusura», poi «Chiuso». Alle 15:00 il negozio riapre da solo. Se alle 13:00 il cassiere finisce il turno, lo stato resta «In chiusura» finché alla cassa va qualcun altro.
 
 **PA-E4 · I giorni della settimana.** I giorni 1 e 8 sono lunedì, il 4 giovedì, il 12 venerdì, il 28 domenica, il 34 sabato. La guida (pag. 12) scrive «sabato, giorno 32», ma con il giorno 1 di lunedì il 32 è un giovedì: qui si usa il 34.
 
@@ -459,3 +468,5 @@ Lo slot 2 resta com'era, quindi si può riprovare. Con le stesse mosse negli ste
 | 70 | PA-57–PA-73, PA-75 | Le ore dei dipendenti: cap. 6 |
 | 97 | PA-110–PA-113 | Contenuto del manuale, qualità e musica: cap. 8 e 9. Cassa occupata e armadietto: CO-68 e CO-77. Ordine pagato: ME-29 |
 | Altre | PA-49 (69), PA-50 (49 e 72), PA-55 (45), PA-111 (64 e 96), PA-113 (109), PA-115, PA-116, PA-117 (18, 42, 94 e 105), PA-124 (24 e 105), PA-114, PA-123, PA-126 (110), PA-103–PA-109, PA-118, PA-120, PA-121, PA-122, PA-125 (113), PA-119 (116) | «Prova turno» (94): dec. 57, si prova salvando e tornando indietro (PA-96, PA-E11). Come si converte una partita vecchia, e che cosa fa il server: `TECNICA.md` |
+
+Da una decisione, senza una pagina: PA-127.
