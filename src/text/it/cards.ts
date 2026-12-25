@@ -1,13 +1,10 @@
 // Le schede di ciò che si sceglie nel negozio, e «Dipingi».
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
-import type { Time } from '../../shared/basics'
-import { format, plural } from '../format'
+import { format } from '../format'
 import type { SayingTexts, Topic } from '../sentences'
 
-const { count, duration } = format.it
-/** Un minuto cominciato conta intero, come in `duration`. */
-const minutes = (time: Time): string => { const n = Math.ceil(time / 1_000); return `${count(n)} ${plural(n, 'minuto', 'minuti')}` }
+const { duration, minutes } = format.it
 
 export const cards = {
   /** Che cosa succede adesso: la prima riga di ogni scheda (SC-56), una per ogni codice di src/shared/pages/saying.ts. Si legge con `sayCard`. */

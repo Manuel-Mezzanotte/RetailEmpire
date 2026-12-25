@@ -427,7 +427,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che il negozio ha già e che non è su nessun ripiano, poi gli altri prodotti adatti a quel posto, con quanti pezzi ce ne stanno. In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). `fase 1 · guida 24`
+**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che il negozio ha già e che non è su nessun ripiano, poi gli altri prodotti adatti a quel posto, con quanti pezzi ce ne stanno. Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «La metà: 250 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 46`
 
@@ -1109,6 +1109,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 | In una colonna | Tutti con due decimali: 600,00 € | €600.00 |
 | Un'ora | 18:00 | 18:00 |
 | Una durata, in ore e minuti | 02.00 | 2h 00m |
+| Pochi minuti, dentro una frase | 15 minuti | 15 minutes |
 | Una percentuale | 87,5% | 87.5% |
 
 **SC-187 · 💡 Le parole del gioco.** In ogni schermata una cosa ha un nome solo, quello di questi capitoli: «ripiano» e non «mensola», «collo» e non «scatola», «turno» e non «orario di lavoro». `fase 1 · piano`

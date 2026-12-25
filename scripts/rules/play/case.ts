@@ -1,20 +1,10 @@
 // Il caso da rifare quando le regole si fermano (docs/TECNICA.md, 8): l'ultima copia, o l'inizio, e le mosse fatte da lì in poi.
 import { MINUTE } from '../../../src/catalog'
 import { createGame, unpack, type SavedGame } from '../../../src/rules'
-import type { Time } from '../../../src/shared/basics'
-import type { FromRules, NewGame } from '../../../src/shared/envelopes'
+import type { GameCase } from '../../../src/shared/game-case'
 import { realGame, type Played } from './game'
 import { Session } from './session'
 import { when } from './tell'
-
-/** Il file che la pagina fa scaricare con «Scarica il caso». */
-export interface GameCase {
-  readonly saved: string | null                                                         // il testo dell'ultima copia fatta o aperta…
-  readonly start: NewGame | null                                                        // …o l'inizio, se una copia non c'è ancora
-  readonly moves: Extract<FromRules, { kind: 'stopped' }>['moves']
-  readonly now: Time                                                                    // l'ora dell'ultimo messaggio arrivato
-  readonly message: string                                                              // com'è finita
-}
 
 export function readCase(text: string): GameCase {
   const found = JSON.parse(text) as Partial<GameCase>
