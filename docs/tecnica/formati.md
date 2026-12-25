@@ -193,7 +193,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 
 Un esempio, con la sua frase: `{ "ok": false, "why": { "code": "place.closesWay", "to": { "id": 1042, "model": "checkout-compact", "number": 1 }, "others": 3 } }` diventa «Chiude la strada verso: Cassa 1 e altri 3».
 
-- **`impossible` non ha una frase.** Se arriva è un difetto del tablet: la pagina non mostra niente e lo segnala con `report()` ([TECNICA.md](../TECNICA.md), 8). *Perché serve lo stesso:* le mosse a caso delle prove mandano anche comandi così, e le regole devono dire di no senza rompersi.
+- **`impossible` non ha una frase.** Se un comando torna così è un difetto del tablet: la pagina non mostra niente e lo segnala con `report()` ([TECNICA.md](../TECNICA.md), 8). Nel `can` di una pagina invece vuol dire che quel pulsante non c'è (sezione 6). *Perché serve lo stesso:* le mosse a caso delle prove mandano anche comandi così, e le regole devono dire di no senza rompersi.
 - **`support` ha un valore per ogni frase della riga 6 di CO-54**, nello stesso ordine: `wall`, `window`, `entrance`, `checkout`, `shelf`, `table`, `backTable`, `desk`, `anyTop`, `aboveCheckout`, `aboveFresh`, `lane`, `roadIn`, `roadOut`. Nella fase 1 non serve ancora nessuno.
 
 ---
@@ -384,16 +384,23 @@ Ogni pagina è un file in `src/shared/pages/`. **I tipi di un giro si scrivono t
 export interface FurniturePage extends PageBase {
   readonly page: 'furniture'
   readonly id: Id; readonly model: CatalogId; readonly number: number               // «Frigorifero a due porte 1»
-  readonly says: { code: string; product?: CatalogId; at?: Time }                   // «Burro: nessun pezzo in sala»
+  readonly says: Saying                                                             // «Burro: nessun pezzo in sala.»
   readonly coming: boolean                                                          // SC-57: «Ci stai già portando la merce.»
-  readonly shelves: readonly { product: CatalogId | null; units: number; holds: number; missing: boolean
-    can: Can<'restock' | 'assign' | 'takeBack'> }[]
+  readonly shelves: readonly ShelfCard[]                                            // il ripiano 1 è il primo
   readonly paid: Cents; readonly resale: Cents
   readonly can: Can<'move' | 'sell'>
+}
+/** Un ripiano, o un modulo di un arredo da deposito. */
+export interface ShelfCard {
+  readonly product: CatalogId | null   // quello dei pezzi che ci sono; se è vuoto, quello del cartellino
+  readonly label: CatalogId | null     // il cartellino: può essere già di un altro prodotto (ME-50); null se è libero, anche con dei pezzi sopra (ME-39, ME-49)
+  readonly units: number; readonly holds: number; readonly missing: boolean
+  readonly can: Can<'restock' | 'assign' | 'free' | 'takeBack'>
 }
 ```
 
 - **`can` c'è in ogni pagina con dei pulsanti.** Sta accanto alla cosa a cui si riferisce: due ripiani dello stesso scaffale, uno pieno e uno vuoto, danno due risposte diverse. Con più ripiani scelti il pulsante si accende se va bene almeno uno.
+- **Con `impossible` il pulsante non c'è proprio** (SC-54): «Rifornisci» su un modulo del magazzino, «Monta» su una sagoma in viaggio. Con ogni altro motivo si vede, spento, con la sua frase. *Perché:* quali pulsanti ha una cosa lo sanno le regole, e la scheda non rifà il conto.
 - **Le pagine della fase 1:** `bar`, `build`, `order`, `cart`, `orders`, `stockroom`, `prices`, `product`, `account`, `ledger`, `notices`, `opening`; le schede `furniture`, `checkout`, `parcel`, `dock`, `truck`, `sign`, `owner`, `wall`; e altre quattro:
 
 | Pagina | Che cos'è |
@@ -403,12 +410,27 @@ export interface FurniturePage extends PageBase {
 | `level` | Gli XP che mancano e da dove arrivano (SC-29) |
 | `skipped` | Il riepilogo dopo un salto (SC-137, PA-83) |
 
-- **`bar` porta anche gli avvisi:** quanti sono da leggere, il segno più grave, e quelli nuovi da mostrare per 5 secondi (SC-129).
-- **Per una cosa che ha un id si chiede sempre `furniture`.** La risposta dice in `page` quale scheda è: `parcel` finché è pagata ma non pronta, cioè sagoma in viaggio o pacco; poi `checkout` o `furniture`. Cambia da sola, per esempio quando il pacco è montato. Se la cosa non c'è più arriva `null`, e la scheda si chiude (SC-37).
-- **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of` = la voce del catalogo. Da lì vengono i numeri della barra: prezzo, saldo dopo uno e dopo due (con Maiusc), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
+- **`bar` ha `minute`,** l'inizio del minuto che si legge nell'orologio. *Perché:* una pagina in cui cambia solo `at` non si rimanda; così la barra torna una volta al minuto di gioco, e non quattro volte al secondo.
+- **`bar`, dal giro 2, porta anche gli avvisi:** quanti sono da leggere, il segno più grave, e quelli nuovi da mostrare per 5 secondi (SC-129).
+- **Per una cosa che ha un id si chiede sempre `furniture`.** La risposta dice in `page` quale scheda è: `parcel` finché è pagata ma non pronta, cioè sagoma in viaggio o pacco; poi `furniture` o, dal giro 3, `checkout`. Cambia da sola, per esempio quando il pacco è montato. Se la cosa non c'è più arriva `null`, e la scheda si chiude (SC-37).
+- **Senza `of`, `build` è l'elenco:** `items`, con prezzo e `can.buy`. Con `of` = una voce del catalogo arriva solo `quote`, il suo preventivo, e `items` è vuoto. Serve alla pagina dell'arredo (SC-75).
+- **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo uno e dopo due (con Maiusc), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` e `afterTwo` sono `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
 - **La scheda di un muro** (SC-59) ha il pezzo, quanto è largo, le stanze ai due lati, quanto torna togliendolo e `can` per «Cambia pezzo», «Sposta» e «Demolisci». Nella fase 1 si possono solo sui muri esterni: gli altri si dipingono e basta. «Tutta la stanza», in «Dipingi», c'è già (CO-115).
 - **La scheda `owner`** dice che cosa fa e che cosa ha in mano (SC-59). «Fermati» è acceso finché ha un incarico, quindi anche mentre serve senza clienti; «Rimetti a posto» se ha in mano della merce (ME-65).
 - **Le altre schede** arrivano con la loro fase, una per riga di SC-59.
+
+**La prima riga di una scheda** (SC-56) è `says`: un codice con i suoi dati, come un motivo. È una sola, e comincia dal problema. I codici sono in `src/shared/pages/saying.ts`; la frase la dà `sayCard(says, language)`, da `src/text`. Ogni giro aggiunge quelli delle sue schede.
+
+| Codice di `says` | Dati | La frase |
+|---|---|---|
+| `parcel.onTheWay` | `left` | «Arriva tra 02.00» (CO-57) |
+| `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
+| `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
+| `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
+| `nothing.missing` | – | «Non manca niente.» |
+| `modules.room`, `modules.full` | – | Arredo da deposito: «Qui c’è ancora posto.», «Qui è tutto pieno.» 💡 |
+
+`left` è a minuti interi, per eccesso: un minuto cominciato conta intero. *Perché:* come `minute`, la scheda torna una volta al minuto.
 
 ---
 

@@ -1,6 +1,7 @@
 // Le pagine del giro 1 nelle regole finte (docs/tecnica/formati.md, 6). I nomi delle prove non hanno codici di regole: quelle vere, che
 // riempiono le stesse pagine, sono ancora da costruire.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { getFurniture, getProduct } from '@/catalog'
 import { lot } from '@/shared/basics'
@@ -9,8 +10,9 @@ import type { BarPage } from '@/shared/pages/bar'
 import type { BuildPage } from '@/shared/pages/build'
 import type { FurniturePage, ThingPage } from '@/shared/pages/furniture'
 import type { ParcelPage } from '@/shared/pages/parcel'
+import type { Saying } from '@/shared/pages/saying'
 import { FakeShop, PAGES, readPage } from '@/stand-in/rules'
-import { sayCard, sayReason } from '@/text'
+import { cards, sayCard, sayReason } from '@/text'
 import { GAME, connect } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
@@ -200,12 +202,16 @@ test('formati.md, 6: con l’esempio acceso ogni domanda riceve quello che le to
   assert.equal(readPage(shop, { page: 'furniture', of: 99_999 }), null)
 })
 
-test('formati.md, 6: le frasi della prima riga, nelle parole dei capitoli', () => {
-  // CO-57, SC-56 e SC-59
-  assert.equal(sayCard({ code: 'parcel.onTheWay', left: 2 * HOUR }, 'it'), 'Arriva tra 02.00')
-  assert.equal(sayCard({ code: 'product.missing', product: 'butter' }, 'it'), 'Burro: nessun pezzo in sala.')
-  assert.equal(sayCard({ code: 'nothing.missing' }, 'it'), 'Non manca niente.')
-  assert.equal(sayCard({ code: 'parcel.toBuild', left: 15 * MINUTE }, 'it'), 'Da montare: 15 minuti.')
+test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una per codice', () => {
+  const said: readonly Saying[] = [
+    { code: 'parcel.onTheWay', left: 2 * HOUR }, { code: 'parcel.toBuild', left: 15 * MINUTE }, { code: 'product.missing', product: 'butter' },
+    { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
+  ]
+  const [, table] = readFileSync('docs/tecnica/formati.md', 'utf8').split('| Codice di `says` | Dati | La frase |\n|---|---|---|\n')
+  const rows = table.split('\n\n')[0].split('\n').map((row) => row.split(' | '))
+  assert.deepEqual(rows.flatMap(([codes]) => [...codes.matchAll(/`(.+?)`/g)].map(([, code]) => code)), said.map(({ code }) => code))
+  assert.deepEqual(rows.flatMap(([, , phrases]) => [...phrases.matchAll(/«(.+?)»/g)].map(([, phrase]) => phrase)), said.map((says) => sayCard(says, 'it')))
+  assert.deepEqual(Object.keys(cards.it.says.words), said.map(({ code }) => code))
   assert.equal(sayCard({ code: 'parcel.toBuild', left: 1 }, 'it'), 'Da montare: 1 minuto.')
   assert.equal(sayCard({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 90 minutes.')
   assert.equal(sayCard({ code: 'product.missing', product: 'butter' }, 'en'), 'Butter: none on the sales floor.')
