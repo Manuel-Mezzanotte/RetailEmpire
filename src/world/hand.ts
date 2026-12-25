@@ -66,9 +66,9 @@ export class Hand {
     return this.asked
   }
 
-  /** La risposta. `true` se era per una posa. */
-  answer(reply: Reply): boolean {
-    if (!this.asked) return false
+  /** La risposta. Se non si aspettava niente era per altro, come «Applica». */
+  answer(reply: Reply): void {
+    if (!this.asked) return
     const ghost = this.asked
     this.asked = null
     if (reply.ok) this.accepted.push({ ghost, made: reply.made, left: LONGEST_WAIT })
@@ -76,7 +76,6 @@ export class Hand {
       this.refused = reply.why
       this.verdict = { ...this.verdict, why: reply.why }
     }
-    return true
   }
 
   /** La cosa vera è arrivata: la sua sagoma non serve più. */

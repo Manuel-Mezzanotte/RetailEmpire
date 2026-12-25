@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "postinstall": "prisma generate --no-hints",
     "setup": "node --import tsx scripts/app/setup.ts",

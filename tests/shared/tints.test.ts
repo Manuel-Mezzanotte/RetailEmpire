@@ -13,14 +13,16 @@ function contrast(a: string, b: string): number {
   return (high + 0.05) / (low + 0.05)
 }
 
-test('AS-26, AS-17: le tinte sono trenta: ventiquattro da dipingere, tutte diverse, e i sei colori aziendali', () => {
+// Le regole sono AS-26, AS-17 e AS-21. I codici non stanno nei nomi delle prove: qui ci sono solo i colori, e `rules:missing` crederebbe
+// già fatto ciò che si vede nel negozio e nelle schermate.
+test('formati, le tinte: sono trenta, ventiquattro da dipingere, tutte diverse, e i sei colori aziendali', () => {
   assert.equal(TINTS.length, 30)
   for (const { color } of TINTS) assert.match(color, /^#[0-9a-f]{6}$/)
   assert.equal(new Set(TINTS.slice(0, 24).map((tint) => tint.color)).size, 24)
   assert.deepEqual(TINTS.slice(24).map((tint) => tint.color), ['#008577', '#ff9433', '#225787', '#a73d63', '#6b599b', '#103536'])
 })
 
-test('AS-21: la scritta sopra ogni tinta è quella che si legge meglio, con un contrasto di almeno 4,5', () => {
+test('formati, le tinte: la scritta sopra ognuna è quella che si legge meglio, con un contrasto di almeno 4,5', () => {
   assert.equal(contrast('#000000', '#ffffff').toFixed(2), '21.00')
   TINTS.forEach(({ color, ink }, tint) => {
     const white = contrast(color, '#ffffff')
