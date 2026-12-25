@@ -45,7 +45,7 @@ export interface StyleColors {
 }
 /** Finché il file di una strada manca. */
 export const USUAL_COLORS: StyleColors = {
-  shop: { main: '#008577', second: '#ff9433', wall: '#f9e8c9', outside: '#f4f5f2', band: 'main', trim: 'second', frame: '#fbfaf6', floor: '#cbd3d3', joint: '#b7c1c2', ground: '#5b6467' },
+  shop: { main: '#008577', second: '#ff9433', wall: '#fff5e0', outside: '#f4f5f2', band: 'main', trim: 'second', frame: '#fbfaf6', floor: '#cbd3d3', joint: '#b7c1c2', ground: '#5b6467' },
   goods: { spaghetti: { main: '#1f58b5', second: '#f5c518' }, 'fresh-milk': { main: '#1f58b5', second: '#bfe3f2' }, yogurt: { main: '#f08bb0', second: '#cf2e2b' } },
 }
 export interface StyleSide { readonly models: ModelSource; readonly colors: StyleColors }
