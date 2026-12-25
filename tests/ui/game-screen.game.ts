@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
-import { graphicsTaken, startCounting, whatRuns } from './what-runs'
+import { graphicsCards, startCounting, whatRuns } from './what-runs'
 
 const status = (page: Page) => page.getByTestId('status')
 const open = async (page: Page): Promise<void> => {
@@ -64,29 +64,46 @@ test('la schermata del negozio: anche con il negozio 3D vero, ogni volta che si 
     assert.equal(before.graphics, 0)
     for (let times = 1; times <= 10; times++) {
       await open(page)
-      if (times === 1) assert.ok((await whatRuns(page)).graphics >= 1, 'il conto non vede la scheda grafica')
+      const { taken, held } = await graphicsCards(page)
+      assert.ok(taken >= times && held === 1, `aperto ${times} volte: ${JSON.stringify({ taken, held })}`)
       await close(page)
-      assert.equal((await whatRuns(page)).graphics, 0, `chiuso ${times} volte, la scheda grafica è ancora occupata`)
+      assert.equal((await graphicsCards(page)).held, 0, `chiuso ${times} volte, la scheda grafica è ancora occupata`)
     }
-    assert.ok(await graphicsTaken(page) >= 10, 'non è il negozio 3D')
     assert.deepEqual(await whatRuns(page), before)
   })
 })
 
+/**
+ * Apre e chiude dalla pagina, così il tempo in mezzo è quello giusto. Zero: chiude appena compare il pulsante, prima che arrivi altro.
+ * È un testo per lo stesso motivo di `what-runs.ts`.
+ */
+const openAndClose = (page: Page, after: number): Promise<void> => page.evaluate(`new Promise((done) => {
+  const find = (name) => [...document.querySelectorAll('button')].find((node) => node.textContent === name)
+  const close = () => { find('Chiudi il negozio').click(); done() }
+  const watch = new MutationObserver(() => {
+    if (!find('Chiudi il negozio')) return
+    watch.disconnect()
+    ${after ? `setTimeout(close, ${after})` : 'close()'}
+  })
+  watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+  find('Apri il negozio').click()
+})`)
+
 test('la schermata del negozio: chiusa mentre si sta ancora aprendo non dice più niente, e non lascia acceso niente', async () => {
-  for (const address of ['/dev/ui/shop', '/dev/ui/shop?rules=real']) {
+  for (const address of ['/dev/ui/shop', '/dev/ui/shop?rules=real', '/dev/ui/shop?rules=real&world=real']) {
     await withPage(address, async (page) => {
       await startCounting(page)
       await page.getByRole('button', { name: 'Apri il negozio' }).waitFor()
       const before = await whatRuns(page)
-      // i due clic arrivano nello stesso istante: le regole non hanno ancora risposto
-      for (let times = 0; times < 5; times++) {
-        await page.evaluate(() => { for (const name of ['Apri il negozio', 'Chiudi il negozio']) setTimeout(() => [...document.querySelectorAll('button')].find((node) => node.textContent === name)?.click(), name.startsWith('A') ? 0 : 30) })
-        await page.waitForTimeout(120)
+      // subito, mentre arriva il codice, mentre rispondono le regole, mentre arrivano i modelli
+      for (const after of [0, 10, 40, 100, 200, 400]) {
+        await openAndClose(page, after)
+        await page.waitForTimeout(150)
+        assert.equal(await status(page).innerText(), 'chiusa', `${address}: chiusa dopo ${after} ms, ma dice ancora qualcosa`)
       }
-      await status(page).getByText('chiusa', { exact: true }).waitFor()
-      assert.deepEqual(await whatRuns(page), before)
+      await page.waitForTimeout(400)
       assert.equal(await status(page).innerText(), 'chiusa')
+      assert.deepEqual(await whatRuns(page), before, address)
       await open(page)
     })
   }

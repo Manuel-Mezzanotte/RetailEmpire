@@ -1,6 +1,6 @@
 // Collega le regole e il negozio che si vede, e alla fine spegne tutto. Senza React: la schermata lo apre quando compare e lo chiude
 // quando se ne va.
-import { connectRules, type GameToOpen, type Opened, type OpenWire, type RulesClient } from '@/runtime/client'
+import { connectRules, RulesGone, type GameToOpen, type Opened, type OpenWire, type RulesClient } from '@/runtime/client'
 import type { PerMille } from '@/shared/basics'
 import type { World, WorldEvent } from '@/shared/world'
 import { report } from '../report'
@@ -37,21 +37,24 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
   const canvas = document.createElement('canvas')
   canvas.className = 'block size-full'
   place.append(canvas)
-  let shop: OpenShop | null = null, closed = false
+  let shop: OpenShop | null = null
+  /** Chiusa da chi gioca, o ferma da sola: da lì in poi non cambia più niente, nemmeno se intanto finisce di aprirsi. */
+  let over: 'closed' | 'stopped' | null = null
 
-  const say = (status: GameStatus): void => { if (!closed) tell(status) }
+  const say = (status: GameStatus): void => { if (!over) tell(status) }
   const stop = (error: unknown): void => {
-    // chi ha chiuso la partita mentre si apriva non aspetta più nessuna risposta
-    if (closed) return
+    // chi ha chiuso la partita mentre si apriva non aspetta più nessuna risposta; se le regole si fermano, il motivo è già arrivato con `stopped`
+    if (over === 'closed' || error instanceof RulesGone) return
     report(error)
     say({ is: 'stopped', message: error instanceof Error ? error.message : String(error) })
+    over = 'stopped'
   }
 
   async function open(): Promise<void> {
     say({ is: 'loading', doing: 'download', done: 0 })
     // chi si registra non scarica ancora il negozio 3D: arriva con la prima partita
     const create = createWorld ?? (await import('@/world')).createWorld
-    if (closed) return
+    if (over) return
     const rules = connectRules((news) => {
       switch (news.kind) {
         case 'frame': return world.frame(news.frame)
@@ -74,14 +77,14 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     const answer = await rules.open(game)
     if (answer.kind === 'cannotOpen') return say({ is: 'cannotOpen', why: answer.why })
     await world.open(answer.snapshot, answer.page?.camera ?? null)
-    if (closed) return
+    if (over) return
     opened(shop)
     say({ is: 'open' })
   }
   open().catch(stop)
 
   return () => {
-    closed = true
+    over = 'closed'
     shop?.world.close()
     shop?.rules.close()
     // La scheda grafica si restituisce subito. Togliere la tela non basta: il browser se la riprende quando vuole, e ne concede sedici.

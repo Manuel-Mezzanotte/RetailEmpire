@@ -76,5 +76,5 @@ export async function whatRuns(page: Page): Promise<Runs> {
   const after = await page.evaluate(() => window.__frames())
   return { ...(await page.evaluate(() => window.__runs())), workers: page.workers().length, drawing: after > before }
 }
-/** Quante schede grafiche si sono prese in tutto, comprese quelle restituite. */
-export const graphicsTaken = (page: Page): Promise<number> => page.evaluate(() => window.__opened())
+/** Le schede grafiche: quante se ne sono prese in tutto, e quante sono ancora in mano. */
+export const graphicsCards = (page: Page): Promise<{ taken: number; held: number }> => page.evaluate(() => ({ taken: window.__opened(), held: window.__runs().graphics }))
