@@ -128,6 +128,8 @@ test('formati.md, 6: gli avvisi vanno dal più grave e poi dal più recente, e q
   const { at, notices: list } = notices.full, order = ['urgent', 'warning', 'info']
   const sorted = [...list].sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level) || b.since - a.since)
   assert.deepEqual(list, sorted)
+  // i livelli della tabella di formati.md, 7
+  assert.deepEqual(list.map(({ level }) => level), ['warning', 'warning', 'warning', 'info', 'info'])
   assert.ok(list.every(({ since, until }) => since <= at && until === null))
   assert.equal(list.filter(({ read }) => !read).length, PAGES.bar.full.bell.unread)
   assert.deepEqual([at, list[0]], [PAGES.bar.full.minute, PAGES.bar.full.bell.fresh[0]])
