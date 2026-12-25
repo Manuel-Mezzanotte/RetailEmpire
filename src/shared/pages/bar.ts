@@ -1,5 +1,6 @@
-// La barra in alto (SC-29): una pagina sempre aperta. Avvisi, soldi impegnati e stelle si aggiungono con il loro giro o la loro fase.
+// La barra in alto (SC-29): una pagina sempre aperta. Soldi impegnati e stelle si aggiungono con la fase 2.
 import type { Cents, Time } from '../basics'
+import type { Notice, NoticeLevel } from '../notices'
 import type { PageBase } from '../pages'
 
 export interface BarPage extends PageBase {
@@ -12,4 +13,11 @@ export interface BarPage extends PageBase {
   readonly level: number
   readonly xp: number; readonly xpNeeded: number | null        // «1.450 / 2.000 XP», contati da questo livello; null all'ultimo (SV-05)
   readonly points: number                                      // i punti sviluppo da spendere
+  readonly bell: Bell
+}
+/** La campana. */
+export interface Bell {
+  readonly unread: number                                      // quanti avvisi sono da leggere
+  readonly worst: NoticeLevel | null                           // il più grave ancora da sistemare, letto o no; null se non ce n'è
+  readonly fresh: readonly Notice[]                            // `urgent` e `warning` nati, o tornati da leggere, negli ultimi 5 minuti: la riga sotto la campana (SC-129)
 }
