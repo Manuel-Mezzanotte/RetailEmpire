@@ -281,7 +281,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-53 · Chi cammina cambia strada.** Dopo ogni posa, arrivo di un pacco, spostamento, vendita o lavoro tutti ricalcolano subito il percorso. `fase 1 · guida 42`
 
-**CO-54 · 💡 I motivi del rifiuto.** I controlli si fanno in quest'ordine e si legge solo il primo che non va. Se il problema tocca più arredi si legge il primo comprato e quanti altri. `fase 1 · guida 9`
+**CO-54 · 💡 I motivi del rifiuto.** I controlli si fanno in quest'ordine e si legge solo il primo che non va. Se il problema tocca più arredi si legge il primo comprato e quanti altri. Quello che si ha in mano non si nomina. *Perché: la scritta è già accanto alla sua sagoma, e chi legge un nome cerca quell'arredo nel negozio, dove non c'è ancora.* `fase 1 · guida 9`
 
 | N. | Quando | Che cosa si legge |
 |---|---|---|
@@ -293,8 +293,8 @@ I trattini e le barre sono muri, i due punti sono porte.
 | 6 | Manca ciò a cui va appeso, su cui va appoggiato o lungo cui deve stare (CA-09, CO-82, CO-88) | «Va su un muro pieno», «Va su una vetrata» (223, 254), «Va sopra un ingresso» (278), «Va su una cassa» (170), «Va su uno scaffale» (253), «Va su un tavolo o su un lavello» (145), «Va su un tavolo o una postazione del retro» (171), «Va su una scrivania» (257), «Va su una cassa, un tavolo o una scrivania» (195, 204), «Va sopra una cassa» (116), «Va sopra un espositore di freschi» (255), «Va su una corsia o sulla strada» (271), «Va lungo la strada, con la freccia che entra» (269), «Va lungo la strada, con la freccia che esce» (270) |
 | 7 | Resta occupata una casella davanti o dietro una porta | «Porta ostruita» |
 | 8 | Occupa lo spazio d'arrivo di una scala o di un ascensore | «Lascia libero l'arrivo: Scala fissa 1» |
-| 9 | A un arredo, questo o un altro, manca la fila libera (CO-47) | «Non resta spazio davanti: Cassa 1» |
-| 10 | Chiude una via di clienti, squadra o merce | «Chiude la strada verso: Cassa 1 e altri 3»; se non c'è un arredo da nominare, «Chiude la strada verso l'ingresso» o «Chiude la strada verso lo scarico» |
+| 9 | A un arredo, questo o un altro, manca la fila libera (CO-47) | «Non resta spazio davanti: Cassa 1»; se è quello che si ha in mano, solo «Non resta spazio davanti» |
+| 10 | Chiude una via di clienti, squadra o merce | «Chiude la strada verso: Cassa 1 e altri 3»; se è quello che si ha in mano, «Qui non ci si arriva»; se non c'è un arredo da nominare, «Chiude la strada verso l'ingresso» o «Chiude la strada verso lo scarico» |
 | 11 | Chiude la via del camion | «Il camion non arriva più allo scarico» |
 | 12 | Chiude la via di un posto auto già collegato | «Chiude la strada verso: Posto auto standard 5» |
 | 13 | Ci sono già 1.500 arredi (CO-109) | «Hai raggiunto il massimo di 1.500 arredi» |
@@ -576,7 +576,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-E14 · Un angolo chiuso.** Nel lotto di partenza sei scaffali 001 sono tutti verdi: in (2, 8), (3, 8) e (4, 8) rivolti a nord, in (5, 9), (5, 10) e (5, 11) rivolti a est. Dietro restano chiuse nove caselle, colonne 2–4 e righe 9–11. Se all'arrivo dell'ultimo pacco il proprietario è lì, in (3, 10), si ritrova in (3, 7): dista 3, come (6, 10), ma è più a nord. La casella (3, 12) è più vicina, ma è fuori dall'edificio.
 
-**CO-E5 · Due lati da lasciare liberi (guida 25).** Nel lotto di partenza una gondola 2 × 1 (005) in (4, 2), contro il muro nord, è rossa: «Non resta spazio davanti: Gondola doppia piccola 1». In (4, 3) è verde.
+**CO-E5 · Due lati da lasciare liberi (guida 25).** Nel lotto di partenza una gondola 2 × 1 (005) in (4, 2), contro il muro nord, è rossa: «Non resta spazio davanti». In (4, 3) è verde.
 
 **CO-E6 · Un frigo in arrivo (guida 9 e 18).** Alle 10:00 si compra un frigo da 1.000 €: «Arriva tra 02.00». Alle 11:00 si sposta la sagoma: manca ancora un'ora. Il pacco arriva alle 12:00 e si è pagato una volta sola. Finché non è montato non accetta latte.
 

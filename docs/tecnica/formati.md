@@ -148,7 +148,7 @@ export interface Reasons {
 export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Reasons]
 ```
 
-`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe: non è ancora nato, quindi si nomina ma non si cerca. 💡
+`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio davanti», oppure «Qui non ci si arriva». 💡
 
 **I codici della fase 1.** Si controllano nell'ordine in cui sono scritti nei capitoli e si risponde con il primo che non va.
 
