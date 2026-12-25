@@ -1,7 +1,6 @@
 // Le cose del negozio con cui si parla alla pagina (docs/tecnica/formati.md, 11): se sono la stessa, dove stanno, che cosa se ne dice.
 import { getFurniture, getStructure } from '../catalog'
 import type { Edge, Tint } from '../shared/basics'
-import type { FurnitureLook } from '../shared/frame'
 import { TRUCK } from '../shared/frame'
 import { cellNumber } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
@@ -90,8 +89,3 @@ export function tintOf(play: Playback, thing: Thing | null): Tint | null | undef
 
 /** In `floorTints`, una casella mai dipinta. */
 export const UNPAINTED = 255
-
-/** «Frigorifero a due porte 1» (CO-123), nella lingua di chi gioca. */
-export function callName(furniture: FurnitureLook, language: 'it' | 'en'): string {
-  return `${getFurniture(furniture.model).name[language]} ${furniture.number}`
-}
