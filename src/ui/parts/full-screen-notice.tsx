@@ -6,7 +6,7 @@ import { parts } from '@/text'
 import { useKeys } from '../keys'
 import { useTexts } from '../language'
 import { useWindowFits } from '../window-size'
-import { Choices, enterPresses, type Choice } from './choice'
+import { Choices, enterPresses, type Choice, type OtherChoice } from './choice'
 
 interface FullScreenNoticeProps {
   /** Che cosa succede. */
@@ -15,7 +15,7 @@ interface FullScreenNoticeProps {
   readonly children?: ReactNode
   /** Il pulsante principale, quello che preme Invio. */
   readonly main?: Choice
-  readonly other?: Choice
+  readonly other?: OtherChoice
 }
 
 /**
@@ -24,7 +24,7 @@ interface FullScreenNoticeProps {
  */
 export function FullScreenNotice({ title, children, main, other }: FullScreenNoticeProps) {
   const box = useRef<HTMLDivElement>(null)
-  useKeys('screen', (event) => enterPresses(event, main))
+  useKeys('screen', (event) => enterPresses(event, main, other))
   return (
     <AlertDialog.Root open onOpenChange={(_, details) => details.cancel()}>
       <AlertDialog.Portal>

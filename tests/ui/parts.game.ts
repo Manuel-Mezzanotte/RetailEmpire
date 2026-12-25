@@ -135,6 +135,30 @@ test('i pezzi comuni: la ⓘ si legge passandoci sopra o con un clic, ed Esc la 
   })
 })
 
+test('i pezzi comuni: la ⓘ vicina a un bordo si legge tutta, anche con la finestra più piccola che si può avere', async () => {
+  await withParts(async (page) => {
+    await page.setViewportSize({ width: 1152, height: 620 })
+    const info = button(page, 'Che cosa vuol dire: Attrattiva'), text = page.getByText(/^Quanta gente ha voglia di entrare/)
+    for (const corner of ['left:0;top:0', 'right:0;top:0', 'left:0;bottom:0', 'right:0;bottom:0', 'left:0;top:300px', 'right:0;top:300px']) {
+      await info.evaluate((node, at) => { (node as HTMLElement).style.cssText = `position:fixed;z-index:10;${at}` }, corner)
+      await info.hover()
+      await text.waitFor()
+      // si allunga il testo fino a due frasi da 160 caratteri più un terzo, come può diventare in un'altra lingua (SC-183)
+      await text.evaluate((node) => { node.textContent = 'Quanta gente ha voglia di entrare '.repeat(7).slice(0, 214) })
+      await page.waitForTimeout(200)
+      const box = await text.evaluate((node) => {
+        const popup = node.parentElement as HTMLElement, { left, top, right, bottom } = popup.getBoundingClientRect()
+        return { left, top, right, bottom, cut: popup.scrollHeight > popup.clientHeight || popup.scrollWidth > popup.clientWidth }
+      })
+      const at = await where(info)
+      assert.ok(box.left >= 0 && box.top >= 0 && box.right <= 1152 && box.bottom <= 620 && !box.cut, `${corner}: esce dalla finestra, ${JSON.stringify(box)}`)
+      assert.ok(box.top >= at.y + at.height || box.bottom <= at.y || box.left >= at.x + at.width || box.right <= at.x, `${corner}: copre la sua ⓘ, ${JSON.stringify([box, at])}`)
+      await page.mouse.move(576, 5)
+      await text.waitFor({ state: 'detached' })
+    }
+  })
+})
+
 test('i pezzi comuni: con la tastiera nella ⓘ si entra con Invio, si apre il manuale e si torna dov’era', async () => {
   await withParts(async (page) => {
     await tabTo(page, 'Che cosa vuol dire: Attrattiva')
@@ -203,8 +227,13 @@ test('i pezzi comuni: se intanto non si può più fare, il pulsante della confer
     await button(page, 'Vendi').click()
     const sell = button(page, /^Vendi per/), cancel = button(page, 'Annulla'), before = [await where(sell), await where(cancel)]
     await page.getByLabel('Intanto arriva un cliente').click()
-    await page.getByText('C’è un cliente davanti').waitFor()
+    const reason = page.getByText('C’è un cliente davanti')
+    await reason.waitFor()
     assert.equal(await sell.getAttribute('aria-disabled'), 'true')
+    // il motivo sta sotto il pulsante che spiega, allineato al suo bordo destro: non sotto «Annulla»
+    const told = await where(reason), spent = await where(sell), other = await where(cancel)
+    assert.ok(Math.abs(told.x + told.width - spent.x - spent.width) < 1 && told.y >= spent.y + spent.height && told.y < spent.y + spent.height + 16, `il motivo non è sotto il suo pulsante: ${JSON.stringify([told, spent])}`)
+    assert.ok(told.x > other.x + other.width / 2, `il motivo sembra di «Annulla»: ${JSON.stringify([told, other])}`)
     const after = [await where(sell), await where(cancel)]
     before.forEach((box, at) => assert.ok(Math.abs(box.x - after[at].x) < 1 && Math.abs(box.y - after[at].y) < 1, `si è spostato: ${JSON.stringify([box, after[at]])}`))
     await sell.click({ force: true })
