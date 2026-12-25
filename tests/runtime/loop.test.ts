@@ -32,7 +32,7 @@ test('PA-40: i segnali del browser arrivano un po’ prima o un po’ dopo, ma i
   loop.run(true)
   for (let i = 0; i < 100; i++) ticks(1, i % 2 === 0 ? 96 : 104)
   assert.equal(steps(), 100)
-  assert.ok(beats.every(({ pace }) => pace === 1))
+  assert.ok(beats.every(({ steps: each, pace }) => each === 1 && pace === 1), 'uno per segnale: chi arriva un attimo prima non si salta')
   // un segnale in ritardo di un passo intero si recupera subito
   ticks(1, 250)
   ticks(1, 50)

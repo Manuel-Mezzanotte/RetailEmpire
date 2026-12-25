@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cellNumber, lot, type CatalogId, type Edge } from '../../src/shared/basics'
-import { canStand, planOf } from '../../src/rules/plan/plan'
+import { buildPlan, canStand, planOf, type Plan, type Walkers } from '../../src/rules/plan/plan'
 import { cellBeside } from '../../src/rules/plan/cells'
 import { structureOf } from '../../src/rules/plan/structure'
 import { roadFrom, roadsTo, stepsFrom } from '../../src/rules/plan/roads'
@@ -97,7 +97,27 @@ test('CO-12: dalla strada un cliente entra solo dall’ingresso, e non trova nes
   assert.notEqual(stepsFrom(roadsTo(plan, [number(16, 4)], 'squad'), street), null)
 })
 
-test('fra sala e retro, e fra retro e scarico, passa solo la squadra (CO-13)', () => {
+test('CO-13: fra due sale passano tutti, dall’esterno in sala si entra, e verso un retro o lo scarico passa solo la squadra', () => {
+  // lo stesso edificio, ma dove c'era il retro adesso c'è una seconda sala
+  const other = buildPlan({ ...structure, uses: ['sales', 'sales', 'dock'] }, shop.furniture)
+  const crosses = (where: Plan, who: Walkers, from: readonly [number, number], to: readonly [number, number]) =>
+    stepsFrom(roadsTo(where, [number(...to)], who), number(...from)) === 1
+  for (const [what, where, from, to, customers] of [
+    ['fra due sale', other, [13, 3], [14, 3], true], ['fra una sala e l’esterno', other, [11, 12], [11, 11], true], ['fra una sala e lo scarico', other, [16, 6], [16, 7], false],
+    ['fra sala e retro', plan, [13, 3], [14, 3], false], ['fra retro e scarico', plan, [16, 6], [16, 7], false],
+  ] as const) {
+    assert.equal(crosses(where, 'squad', from, to), true, what)
+    assert.equal(crosses(where, 'customers', from, to), customers, what)
+  }
+  // un ingresso largo due caselle che per metà dà su un retro, o sullo scarico, non è un ingresso
+  for (const [use, room] of [['sales', 1], ['back', 2], ['dock', 3]] as const) {
+    const floor = structure.rooms[0].slice()
+    floor[number(12, 11)] = room
+    assert.equal(crosses(buildPlan({ ...structure, rooms: [floor] }, []), 'customers', [11, 12], [11, 11]), use === 'sales', use)
+  }
+})
+
+test('fra sala e retro, e fra retro e scarico, in ogni casella delle porte passa solo la squadra (CO-13)', () => {
   for (const [from, to] of [[[13, 3], [14, 3]], [[13, 4], [14, 4]], [[16, 6], [16, 7]], [[17, 6], [17, 7]]] as const) {
     assert.equal(stepsFrom(roadsTo(plan, [number(to[0], to[1])], 'squad'), number(from[0], from[1])), 1, `la squadra da (${from}) a (${to})`)
     assert.equal(stepsFrom(roadsTo(plan, [number(to[0], to[1])], 'customers'), number(from[0], from[1])), null)

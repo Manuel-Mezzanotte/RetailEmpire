@@ -65,6 +65,18 @@ test('un clic nuovo cambia la meta; il passo cominciato si finisce (PA-31)', () 
   assert.equal(minutes, 1.1)
 })
 
+test('con un clic nuovo riparte come da fermo: com’era girato non conta più, e a parità di curve va prima a nord (PA-116)', () => {
+  const state = newShop()
+  order(state, go(2, 9))
+  walk(state)
+  order(state, go(8, 9))
+  pass(state, 1)
+  assert.deepEqual(cellOf(state), [5, 9], 'va verso est')
+  // tre caselle a est e tre a nord: continuando dritto farebbe una curva sola, ma partendo da fermo sono pari
+  order(state, go(8, 6))
+  assert.deepEqual(walk(state).cells.slice(1), [[5, 8], [5, 7], [5, 6], [6, 6], [7, 6], [8, 6]])
+})
+
 test('«Fermati» lo ferma alla fine del passo; da fermo non fa niente (PA-31)', () => {
   const state = newShop()
   order(state, go(11, 2))
@@ -126,12 +138,18 @@ test('se la strada si chiude ne cerca un’altra; se non c’è, si ferma (PA-38
 
 test('su una casella occupata va alla libera più vicina della stessa stanza (SC-38)', () => {
   const state = newShop()
-  // un murale contro il muro nord della sala: dietro c'è il prato, vicinissimo, ma è fuori
   put(state, 'wall-shelf-large', 6, 2)
   order(state, go(6, 2))
   walk(state)
-  const [col, row] = cellOf(state)
-  assert.deepEqual([col, row], [6, 3], 'davanti e non a (5, 2): a parità di distanza la strada più corta')
+  assert.deepEqual(cellOf(state), [6, 3], 'davanti e non a (5, 2): a parità di distanza la strada più corta')
+  // contro il muro sud, e il proprietario è sul marciapiede, proprio lì dietro: è a un passo, ma è fuori
+  put(state, 'wall-shelf-small', 6, 11, 0)
+  order(state, go(6, 12))
+  walk(state)
+  assert.deepEqual(cellOf(state), [6, 12])
+  order(state, go(6, 11))
+  walk(state)
+  assert.deepEqual(cellOf(state), [7, 11], 'entra dalla porta e si ferma alla prima delle tre')
 })
 
 test('chi clicca sulla strada, su un terreno non suo o su un collo va lì accanto (SC-38)', () => {
