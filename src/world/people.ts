@@ -1,6 +1,6 @@
 // Le persone (docs/tecnica/negozio-3d.md, 4.4): ogni pezzo di vestiario è una serie, ogni copia sa solo di chi è. Il resto lo legge in due
 // tabelle con una riga a persona: posto, movimento, faccia; e i colori. Le ossa le muove la scheda grafica.
-import { BufferAttribute, DataTexture, DynamicDrawUsage, FloatType, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat } from 'three'
+import { BufferAttribute, DataTexture, DynamicDrawUsage, FloatType, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, NearestFilter, RGBAFormat, Vector3 } from 'three'
 import type { Material } from 'three'
 import type { Zone } from '../shared/models'
 import type { Acting } from './acting'
@@ -20,6 +20,8 @@ const COLUMNS = 4
 const PARTS = ['hair', 'top', 'pants', 'shoes', 'more'] as const
 export type Part = (typeof PARTS)[number]
 const FIRST = 1, EACH = 3
+/** Il quarto numero di un vertice che pende dalla mano (docs/tecnica/modelli.md, 8.2): la busta va dove va il palmo, ma non gira con il braccio. */
+export const HANGS = 255
 
 export interface Outfit {
   /** I pezzi, con la forma che hanno nel file e i loro colori. Il corpo c'è sempre. */
@@ -31,7 +33,7 @@ export interface Look { height: number; stout: number; face: number }
 
 const POSE = /* glsl */ `
 attribute float aWho; attribute float aPart; attribute vec4 aBones; attribute vec4 aStout; attribute vec2 aFace;
-uniform highp sampler2D uPoses; uniform highp sampler2D uWho;
+uniform highp sampler2D uPoses; uniform highp sampler2D uWho; uniform vec3 uPalms[2];
 vec4 r0, r1, r2;
 void bone(int line, int joint, float w) {
   r0 += w * texelFetch(uPoses, ivec2(joint * 3, line), 0); r1 += w * texelFetch(uPoses, ivec2(joint * 3 + 1, line), 0); r2 += w * texelFetch(uPoses, ivec2(joint * 3 + 2, line), 0);
@@ -48,20 +50,21 @@ void pose(float at, float w) {
 }`
 
 /** La zona 0 è la pelle, la 1 il viso; le tre dopo sono i colori del pezzo. */
-function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
+function recipeFor(poses: DataTexture, who: DataTexture, palms: PeopleModel['palms']): Recipe {
   return {
-    name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
+    name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who }, uPalms: { value: palms.map((palm) => new Vector3(...palm)) } }, head: POSE,
     start: /* glsl */ `
       int person = int(aWho + 0.5), zone = int(aData.x + 0.5); float row = aWho;
       vec4 spot = texelFetch(uWho, ivec2(0, person), 0), moves = texelFetch(uWho, ivec2(1, person), 0), look = texelFetch(uWho, ivec2(2, person), 0), feet = texelFetch(uWho, ivec2(3, person), 0);
       r0 = r1 = r2 = vec4(0.0);
-      pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z);`,
+      pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z);
+      bool hangs = aData.w > 127.5; vec3 palm = uPalms[position.x > 0.0 ? 0 : 1];`,
     normal: /* glsl */ `
-      objectNormal = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal));
+      objectNormal = hangs ? normal : vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal));
       objectNormal.xz = turned(objectNormal.xz, spot.w);`,
     place: /* glsl */ `
-      vec4 rest = vec4(position + aStout.xyz * ${STOUT.toFixed(2)} * look.y, 1.0);
-      transformed = vec3(dot(r0, rest), dot(r1, rest), dot(r2, rest)) * look.x;
+      vec4 rest = vec4((hangs ? palm : position) + aStout.xyz * ${STOUT.toFixed(2)} * look.y, 1.0);
+      transformed = (vec3(dot(r0, rest), dot(r1, rest), dot(r2, rest)) + (hangs ? position - palm : vec3(0.0))) * look.x;
       transformed.xz = turned(transformed.xz, spot.w);
       // il piede a terra resta dove si è posato, e la gamba lo segue
       float drag = (aBones.w - 128.0) / 127.0;
@@ -93,7 +96,7 @@ export class People {
     const lines = model.poses.length / (model.bones.length * 12)
     this.poses = numbers(model.poses, model.bones.length * 3, lines)
     this.who = numbers(this.table, COLUMNS, MOST)
-    const recipe = recipeFor(this.poses, this.who)
+    const recipe = recipeFor(this.poses, this.who, model.palms)
     this.material = wardrobe.opaque(recipe, faces.texture)
     this.shadow = wardrobe.shadow(recipe)
   }
@@ -162,6 +165,7 @@ export class People {
     const column = part ? FIRST + PARTS.indexOf(part) * EACH : 0
     const mesh = (wear: Wear): Mesh => {
       const made = new Mesh(geometryOf(wear, who, column), this.material)
+      made.name = shape
       made.matrixAutoUpdate = false
       // le persone sono sparse per il negozio: il centro della forma non dice dove sono
       made.frustumCulled = false
