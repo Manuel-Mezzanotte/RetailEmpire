@@ -51,6 +51,8 @@ Come nascono i modelli è in [modelli.md](../tecnica/modelli.md), come il gioco 
 
 **AS-14 · 💡 Dopo la scelta le misure non cambiano.** Testa, altezze, smussi e spessori restano quelli per tutto il gioco, perché ci si appoggiano movimenti, casse e carrelli. I colori si possono ancora ritoccare. `fase 1 · piano`
 
+**AS-148 · I mobili toccano il muro.** Fra un arredo e il muro a cui è appoggiato non si vede mai pavimento, e niente finisce dentro il muro: né un'asse, né un prodotto. Da vicino nessuno spigolo sfarfalla. Vale anche negli angoli e fra due arredi uno accanto all'altro. *Perché: Manuel l'ha notato subito guardando il primo negozio.* `fase 1 · dec. 65`
+
 **AS-15 · 💡 Non sarà come nelle figure della guida.** Le persone disegnate lì ricordano gli omini LEGO, quindi nessuna strada le copia. Dalle figure si tiene tutto il resto: la vista dall'alto, i muri chiari con la fascia, gli arredi, la merce vivace, le barre e il tablet. `fase 1 · dec. 17`
 
 ---
@@ -708,7 +710,7 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 | 100 | AS-01, AS-08, AS-51, AS-81, AS-E7. La prova di vendita è nel piano, fase 1 |
 | 101 | AS-10, AS-21, AS-34, AS-39, AS-41, AS-47, AS-54, AS-55, AS-62, AS-68, AS-69, AS-89, AS-96, AS-101, AS-103, da AS-110 a AS-114, AS-119, AS-132. L'elenco dei modelli è in `modelli.md` e nel catalogo |
 | 102 | AS-04, AS-E8. La costruzione del frigo è in `modelli.md`. Godot, GDScript e il file `.blend` non si usano (decisioni 22 e 23) |
-| 103 | AS-02, AS-24, da AS-33 a AS-36, AS-41, AS-E4. «Disegna marchi originali» non vale più: niente marche (decisione 18). Inkscape e GIMP non servono: le etichette le scrive il gioco |
+| 103 | AS-02, AS-24, da AS-33 a AS-36, AS-41, AS-E4. «Disegna marchi originali» vale per le confezioni: marche inventate da noi (decisione 63). Inkscape e GIMP non servono: le etichette le scrive il gioco |
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |

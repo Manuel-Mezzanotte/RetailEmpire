@@ -24,6 +24,10 @@ export function useWindowSize(): Size {
   return { width, height }
 }
 
+/** Quanti riquadri stanno in una pagina di arredi o di prodotti (SC-170): 4 × 2 fino a 1280 × 720, 6 × 3 a 1920 × 1080. */
+export const gridFor = ({ width, height }: Size): { readonly columns: number; readonly rows: number } =>
+  ({ columns: width >= 1840 ? 6 : width >= 1560 ? 5 : 4, rows: height >= 1000 ? 3 : 2 })
+
 /** Se la finestra di adesso basta per giocare. */
-export const useWindowFits = (): boolean =>
-  useSyncExternalStore(onResize, () => fits({ width: window.innerWidth, height: window.innerHeight }), () => true)
+export const windowFits = (): boolean => fits({ width: window.innerWidth, height: window.innerHeight })
+export const useWindowFits = (): boolean => useSyncExternalStore(onResize, windowFits, () => true)

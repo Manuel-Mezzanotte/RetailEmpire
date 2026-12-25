@@ -1,0 +1,266 @@
+// Che cosa si sta facendo nel negozio, senza browser: qui il negozio e le regole sono finti, e rispondono quando lo dice la prova. Come si
+// vede lo guardano shop.game.ts e placing.game.ts.
+import assert from 'node:assert/strict'
+import { test, type TestContext } from 'node:test'
+import type { RulesClient } from '@/runtime/client'
+import type { Command } from '@/shared/commands'
+import type { PageBase, PageRequest } from '@/shared/pages'
+import type { Quote } from '@/shared/pages/build'
+import type { Reason, Reply } from '@/shared/reasons'
+import type { World, WorldEvent } from '@/shared/world'
+import { createControls, type Beside } from '@/ui/game/controls'
+
+const settled = (): Promise<void> => new Promise((done) => setImmediate(done))
+const TAKEN: Reason = { code: 'place.taken', by: { id: 2, model: 'checkout-compact', number: 1 } }
+const NO_WAY: Reason = { code: 'walk.noWay' }
+const PLACE = { col: 3, row: 4, floor: 0, facing: 2 } as const
+const FAR = { col: 9, row: 9, floor: 0 } as const
+/** Il preventivo di una cassa da 600 € con 1.500 € in tasca (SC-E1). */
+const QUOTE: Quote = {
+  model: 'checkout-compact', price: 60_000, can: { buy: null }, after: 90_000, afterTwo: 30_000, delivery: 120_000, building: 15_000, goes: 'sales', short: null,
+}
+
+function start(t: TestContext) {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const drawn: string[] = [], sent: Command[] = [], broken: unknown[] = [], at: [number, number][] = []
+  const waiting: { answer(reply: Reply): void; fail(error: Error): void }[] = [], pages = new Map<PageRequest, (page: PageBase | null) => void>()
+  const rules = {
+    send(command: Command) {
+      sent.push(command)
+      return new Promise<Reply>((answer, fail) => waiting.push({ answer, fail }))
+    },
+    watch(request: PageRequest, show: (page: PageBase | null) => void) {
+      pages.set(request, show)
+      return { ask: () => {}, stop: () => pages.delete(request) }
+    },
+  } as unknown as RulesClient
+  // ciò che si chiede al negozio, scritto: `hold {"model":"…"}`
+  const world = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void drawn.push([what, ...given.map((one) => JSON.stringify(one))].join(' ')) }) as World
+  const controls = createControls(rules, world, (error) => broken.push(error))
+  controls.follow((x, y) => at.push([x, y]))
+  const beside = (): Beside | null => controls.now().beside
+  return {
+    controls, sent, broken, beside, wait: (ms: number) => t.mock.timers.tick(ms), open: () => controls.now().open,
+    pages: () => [...pages.keys()].map(({ page, of }) => `${page} ${of}`),
+    /** Dov'è la scritta. */
+    where: () => at.at(-1),
+    /** Perché no, se è questo che si legge accanto al puntatore. */
+    why: () => { const now = beside(); return now && 'why' in now ? now.why?.code ?? 'va bene' : null },
+    /** Ciò che si è chiesto al negozio dall'ultima volta. */
+    drawn: () => drawn.splice(0),
+    quote: (quote: Quote) => { for (const show of pages.values()) show({ page: 'build', at: 0, items: [], quote } as PageBase) },
+    async reply(answer: Reply | Error) {
+      const next = waiting.shift() ?? assert.fail('nessuno aspetta una risposta')
+      if (answer instanceof Error) next.fail(answer)
+      else next.answer(answer)
+      await settled()
+    },
+    hear: (event: WorldEvent) => controls.hear(event),
+    pick: (thing: Extract<WorldEvent, { is: 'pick' }>['thing']) => controls.hear({ is: 'pick', thing, x: 1, y: 1 }),
+    held: (why: Reason | null, x = 500) => controls.hear({ is: 'held', what: { model: 'checkout-compact' }, at: PLACE, why, x, y: 300 }),
+    place: (again = false) => controls.hear({ is: 'place', what: { model: 'checkout-compact' }, at: PLACE, again, x: 500, y: 300 }),
+    walk: () => controls.hear({ is: 'walkTo', cell: FAR, x: 640, y: 200 }),
+  }
+}
+
+test('SC-03: aprire un riquadro chiude quello di prima, e il negozio lascia ciò che aveva in mano o di scelto', (t) => {
+  const { controls, open, pick, drawn, pages } = start(t)
+  assert.deepEqual(open(), { is: 'nothing' })
+  controls.openTablet('build')
+  assert.deepEqual(open(), { is: 'tablet', section: 'build' })
+  pick({ furniture: 7, shelf: 3 })
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: 7, shelf: 3 }, ['select {"furniture":7}']])
+  controls.take('checkout-compact', 60_000)
+  assert.deepEqual([open().is, drawn(), pages()], ['placing', ['select null', 'hold {"model":"checkout-compact"}'], ['build checkout-compact']])
+  pick({ furniture: 8 })
+  assert.deepEqual([open(), drawn(), pages()], [{ is: 'card', of: 8, shelf: null }, ['hold null', 'select {"furniture":8}'], []])
+  controls.openTablet('build')
+  assert.deepEqual([open().is, drawn()], ['tablet', ['select null']])
+})
+
+test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (t) => {
+  const { controls, open, pick } = start(t)
+  assert.equal(controls.close(), false, 'non c’era niente da chiudere')
+  controls.openTablet('build')
+  assert.deepEqual([controls.close(), open().is], [true, 'nothing'])
+  // per ora ha una scheda solo un arredo: il pavimento, il proprietario e un cliente valgono come il negozio vuoto
+  for (const thing of [{ cell: FAR }, { owner: true }, { person: 3 }] as const) {
+    pick({ furniture: 7 })
+    pick(thing)
+    assert.equal(open().is, 'nothing', JSON.stringify(thing))
+  }
+})
+
+test('CO-42, SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {
+  const { controls, open, sent, reply, place, quote, drawn, pages } = start(t)
+  controls.take('checkout-compact', 55_000)
+  quote(QUOTE)
+  drawn()
+  place()
+  assert.deepEqual(sent, [{ do: 'furniture.buy', model: 'checkout-compact', place: PLACE, cost: 60_000 }])
+  await reply({ ok: true })
+  assert.deepEqual([open().is, drawn(), pages(), sent.length], ['nothing', ['answer {"ok":true}', 'hold null'], [], 1])
+})
+
+test('SC-42: con Maiusc ne resta in mano un altro uguale, e il suo preventivo continua ad arrivare', async (t) => {
+  const { controls, open, sent, reply, place, quote, drawn } = start(t)
+  controls.take('checkout-compact', 60_000)
+  quote(QUOTE)
+  drawn()
+  place(true)
+  await reply({ ok: true })
+  assert.deepEqual([open().is, drawn()], ['placing', ['answer {"ok":true}']])
+  quote({ ...QUOTE, after: 30_000, afterTwo: null })
+  const now = open()
+  assert.ok(now.is === 'placing' && now.quote?.after === 30_000)
+  place()
+  await reply({ ok: true })
+  assert.deepEqual([open().is, sent.length], ['nothing', 2])
+})
+
+test('CO-43: con Esc la sagoma sparisce, e non si paga niente', (t) => {
+  const { controls, open, sent, held, beside, drawn } = start(t)
+  controls.take('checkout-compact', 60_000)
+  held(null)
+  drawn()
+  assert.equal(controls.close(), true)
+  assert.deepEqual([open().is, beside(), sent, drawn()], ['nothing', null, [], ['hold null']])
+  // un movimento già partito quando la mano si è svuotata non riporta la scritta
+  held(null)
+  assert.equal(beside(), null)
+})
+
+test('un acquisto rifiutato: il negozio lo sa, e in mano resta tutto com’era', async (t) => {
+  const { controls, open, reply, place, drawn } = start(t)
+  controls.take('checkout-compact', 60_000)
+  drawn()
+  place()
+  await reply({ ok: false, why: TAKEN })
+  assert.deepEqual([open().is, drawn()], ['placing', [`answer ${JSON.stringify({ ok: false, why: TAKEN })}`]])
+})
+
+test('una risposta che arriva quando si sta già facendo altro non chiude ciò che si è aperto', async (t) => {
+  const { controls, open, reply, place } = start(t)
+  controls.take('checkout-compact', 60_000)
+  place()
+  controls.openTablet('build')
+  await reply({ ok: true })
+  assert.equal(open().is, 'tablet')
+  // e nemmeno la sagoma nuova, se se n'è presa subito un'altra
+  controls.take('checkout-compact', 60_000)
+  place()
+  controls.take('wall-shelf-small', 15_000)
+  await reply({ ok: true })
+  const now = open()
+  assert.ok(now.is === 'placing' && now.model === 'wall-shelf-small', JSON.stringify(now))
+})
+
+test('CO-41, SC-41: accanto alla sagoma si legge che va bene, o perché no; se si sposta e basta la scritta la segue e non cambia', (t) => {
+  const { controls, beside, why, held, hear, where } = start(t)
+  controls.take('checkout-compact', 60_000)
+  let told = 0
+  controls.watch(() => { told++ })
+  held(null, 500)
+  assert.deepEqual([beside()?.is, why(), told], ['ghost', 'va bene', 1])
+  held(null, 520)
+  held(null, 540)
+  assert.deepEqual([told, where()], [1, [540, 300]])
+  held(TAKEN, 560)
+  held({ ...TAKEN }, 580)
+  assert.deepEqual([why(), told, where()], ['place.taken', 2, [580, 300]])
+  // fuori dal negozio la sagoma non c'è, e nemmeno la scritta
+  hear({ is: 'held', what: { model: 'checkout-compact' }, at: null, why: null, x: 0, y: 0 })
+  assert.equal(beside(), null)
+})
+
+test('SC-39: un rifiuto si legge dove si è cliccato, e resta 4 secondi veri', async (t) => {
+  const { walk, beside, why, reply, where, wait, sent } = start(t)
+  walk()
+  assert.deepEqual([sent, beside()], [[{ do: 'owner.go', to: FAR }], null])
+  await reply({ ok: false, why: NO_WAY })
+  assert.deepEqual([beside()?.is, why(), where()], ['refusal', 'walk.noWay', [640, 200]])
+  wait(3_999)
+  assert.equal(beside()?.is, 'refusal')
+  wait(1)
+  assert.equal(beside(), null)
+})
+
+test('SC-39: con due clic svelti arrivano due rifiuti: si legge l’ultimo, e per tutto il suo tempo', async (t) => {
+  const { hear, walk, beside, why, reply, where, wait } = start(t)
+  walk()
+  hear({ is: 'walkTo', cell: FAR, x: 700, y: 210 })
+  await reply({ ok: false, why: NO_WAY })
+  wait(1_000)
+  await reply({ ok: false, why: TAKEN })
+  assert.deepEqual([why(), where()], ['place.taken', [700, 210]])
+  wait(3_999)
+  assert.equal(beside()?.is, 'refusal')
+  wait(1)
+  assert.equal(beside(), null)
+})
+
+test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e basta, resta', async (t) => {
+  const { controls, hear, walk, pick, beside, reply, wait } = start(t)
+  const refused = async (): Promise<void> => {
+    walk()
+    await reply({ ok: false, why: NO_WAY })
+    assert.equal(beside()?.is, 'refusal')
+  }
+  await refused()
+  hear({ is: 'over', thing: null, about: null, x: 1, y: 1 })
+  assert.equal(beside()?.is, 'refusal')
+  for (const act of [() => controls.openTablet('build'), () => void controls.close(), () => controls.turn(), () => pick({ furniture: 7 }), walk]) {
+    await refused()
+    act()
+    assert.equal(beside(), null, String(act))
+  }
+  await reply({ ok: true })
+  // e i quattro secondi del rifiuto di prima non accorciano quello dopo
+  await refused()
+  wait(3_000)
+  await refused()
+  wait(3_999)
+  assert.equal(beside()?.is, 'refusal')
+})
+
+test('SC-35: passando sopra si sa di che cosa si tratta, e su che ripiano; un rifiuto passa davanti, e poi si rilegge il nome', async (t) => {
+  const { hear, walk, beside, reply, wait } = start(t)
+  const about = { id: 7, model: 'wall-shelf-small', number: 1, place: PLACE, state: 'ready', shelves: [] } as const
+  hear({ is: 'over', thing: { furniture: 7, shelf: 2 }, about, x: 10, y: 20 })
+  const now = beside()
+  assert.ok(now?.is === 'thing' && now.shelf === 2 && now.about === about)
+  walk()
+  await reply({ ok: false, why: NO_WAY })
+  assert.equal(beside()?.is, 'refusal')
+  wait(4_000)
+  assert.equal(beside()?.is, 'thing')
+  hear({ is: 'over', thing: null, about: null, x: 10, y: 20 })
+  assert.equal(beside(), null)
+})
+
+test('i comandi della vista: all’inizio i muri sono bassi e la griglia è spenta, e ognuno si accende e si spegne da solo', (t) => {
+  const { controls, drawn } = start(t)
+  assert.deepEqual([controls.now().wallsUp, controls.now().grid], [false, false])
+  controls.toggleWalls()
+  controls.toggleGrid()
+  controls.toggleWalls()
+  assert.deepEqual(drawn(), [
+    'view {"floor":0,"walls":"high","from":"inside","grid":false}', 'view {"floor":0,"walls":"high","from":"inside","grid":true}', 'view {"floor":0,"walls":"low","from":"inside","grid":true}',
+  ])
+  assert.deepEqual([controls.now().wallsUp, controls.now().grid], [false, true])
+})
+
+test('se le regole si rompono l’errore arriva a chi deve saperlo; chiusa la partita, non si aspetta e non si dice più niente', async (t) => {
+  const { controls, reply, broken, walk, pages, beside, wait } = start(t)
+  controls.pause(false)
+  await reply(new Error('le regole si sono fermate'))
+  assert.equal(broken.length, 1)
+  controls.take('checkout-compact', 60_000)
+  walk()
+  await reply({ ok: false, why: NO_WAY })
+  let told = 0
+  controls.watch(() => { told++ })
+  controls.end()
+  wait(10_000)
+  assert.deepEqual([pages(), told, beside()?.is], [[], 0, 'refusal'])
+})

@@ -32,6 +32,8 @@ export class Motion {
   yaw = new Float64Array(0)
   speed = new Float64Array(0)
   step = new Float64Array(0)
+  /** Quanta parte di un ciclo di passi ha fatto nell'ultimo fotogramma. */
+  way = new Float64Array(0)
   /** Quanto è alta la persona rispetto alle altre: chi è più basso fa passi più corti. */
   height = new Float64Array(0)
   /** Tratti buttati perché la fila era piena: non deve succedere mai. */
@@ -59,6 +61,7 @@ export class Motion {
     this.length[row] = 0
     this.head[row] = 0
     this.speed[row] = 0
+    this.way[row] = 0
     // un punto di partenza diverso per ognuno, altrimenti camminerebbero tutti a tempo
     this.step[row] = (row * 0.37) % 1
     return row
@@ -116,7 +119,8 @@ export class Motion {
         this.yaw[row] += Math.max(-most, Math.min(most, turnBetween(this.yaw[row], wanted)))
       }
       // il passo avanza con la strada fatta, non con il tempo: sul dritto i piedi non scivolano a nessuna velocità
-      this.step[row] = (this.step[row] + way / (STRIDE * this.height[row])) % 1
+      this.way[row] = way / (STRIDE * this.height[row])
+      this.step[row] = (this.step[row] + this.way[row]) % 1
     }
   }
 
@@ -137,9 +141,10 @@ export class Motion {
     const start = this.start(row), end = this.end(row)
     return end > start ? Math.min(1, Math.max(0, (time - start) / (end - start))) : 1
   }
-  /** Dove porta il tratto in corso: l'arrivo per chi cammina, il suo posto per chi è fermo. */
-  goalX(row: number): number { return this.length[row] && moves(this.action(row)) ? this.to[this.current(row) * 2] : this.x[row] }
-  goalZ(row: number): number { return this.length[row] && moves(this.action(row)) ? this.to[this.current(row) * 2 + 1] : this.z[row] }
+  /** Dove sarà quando si ferma, e da che parte guarderà: la vista ci arriva con un attimo di ritardo. */
+  restX(row: number): number { return this.length[row] ? this.targetX(row, this.end(row)) : this.x[row] }
+  restZ(row: number): number { return this.length[row] ? this.targetZ(row, this.end(row)) : this.z[row] }
+  restYaw(row: number): number { return this.length[row] ? this.facing(row) : this.yaw[row] }
   /** Quanti tratti aspettano il loro turno. */
   waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
 
@@ -163,7 +168,7 @@ export class Motion {
     const bigger = <T extends Float64Array | Uint8Array | Uint16Array>(old: T, next: T): T => { next.set(old); return next }
     this.x = bigger(this.x, new Float64Array(rows)); this.z = bigger(this.z, new Float64Array(rows))
     this.yaw = bigger(this.yaw, new Float64Array(rows)); this.speed = bigger(this.speed, new Float64Array(rows))
-    this.step = bigger(this.step, new Float64Array(rows)); this.height = bigger(this.height, new Float64Array(rows))
+    this.step = bigger(this.step, new Float64Array(rows)); this.way = bigger(this.way, new Float64Array(rows)); this.height = bigger(this.height, new Float64Array(rows))
     this.used = bigger(this.used, new Uint8Array(rows))
     this.head = bigger(this.head, new Uint8Array(rows)); this.length = bigger(this.length, new Uint8Array(rows))
     this.kind = bigger(this.kind, new Uint8Array(places)); this.floors = bigger(this.floors, new Uint8Array(places))

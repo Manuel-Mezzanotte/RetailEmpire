@@ -12,8 +12,8 @@ export interface News { changes: Change[]; tracts: Tract[] }
 
 /** Un cambiamento da mostrare. */
 export function tell(state: State, change: Change): void { beside(state).news.changes.push(change) }
-/** Che cosa fa una persona da adesso. */
-export function show(state: State, person: PersonState): void { beside(state).news.tracts.push(tractOf(state, person)) }
+/** Che cosa fa una persona da adesso; con `atOnce`, senza finire ciò che faceva. */
+export function show(state: State, person: PersonState, atOnce = false): void { beside(state).news.tracts.push(tractOf(state, person, atOnce)) }
 
 /** Scrive i tratti in un blocco: in quello dato, se ci stanno, altrimenti in uno nuovo. */
 export function writeTracts(tracts: readonly Tract[], now: Time, spare?: ArrayBuffer): ArrayBuffer {

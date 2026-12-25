@@ -1,7 +1,7 @@
 // La partita nel terminale: gli stessi comandi del tablet, le risposte a parole, e il caso da rifare (docs/TECNICA.md, 8 e 11).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readCase, replayCase, type GameCase } from '../../scripts/rules/play/case'
+import { readCase, replayCase } from '../../scripts/rules/play/case'
 import { frozenGames } from '../../scripts/rules/play/frozen'
 import { fakeGame, realGame, type Played } from '../../scripts/rules/play/game'
 import { Session } from '../../scripts/rules/play/session'
@@ -9,6 +9,7 @@ import { NotClear, readCommand } from '../../scripts/rules/play/words'
 import { openReady } from '../../src/ready'
 import { advance, createGame, pack, unpack, type SavedGame } from '../../src/rules'
 import type { NewGame } from '../../src/shared/envelopes'
+import type { GameCase } from '../../src/shared/game-case'
 
 /** Una partita, e ciò che si legge dopo ogni riga. */
 function terminal(game = realGame(openReady('first-day'))): { readonly session: Session; says(line: string): string; readonly first: string } {

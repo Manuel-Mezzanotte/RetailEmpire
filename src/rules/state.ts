@@ -57,7 +57,8 @@ export interface SpotTint { readonly cell: number; tint: Tint }
 /** `tints`: prima il lato a nord o a ovest, poi l'altro; `null` è il colore di partenza. */
 export interface WallTint { readonly edge: Edge; tints: [Tint | null, Tint | null] }
 
-export interface FurnitureState {
+/** La sveglia di un arredo è l'arrivo del suo pacco: ce l'ha solo una sagoma (CO-55). */
+export interface FurnitureState extends Awake {
   readonly id: Id
   readonly model: CatalogId
   readonly number: number                // «Cassa 1» (CO-123)
@@ -93,7 +94,7 @@ export interface PersonState extends Awake {
 }
 
 export interface MoneyState {
-  readonly start: Cents                  // il capitale iniziale
+  start: Cents                           // il capitale iniziale
   balance: Cents
   rows: LedgerRow[]                      // il registro, riga per riga (SO-29)
   readonly days: DayAccount[]            // un conto al giorno, per sempre; l'ultimo è quello aperto

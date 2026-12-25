@@ -1,13 +1,14 @@
 // Il tempo che passa (docs/tecnica/regole.md, 2): ogni cosa succede al suo istante esatto, anche fra un passo e l'altro. Quindi andare
 // avanti di dodici ore in un colpo solo, o in 7.200 passi, dà la stessa partita.
 import type { Time } from '../../shared/basics'
+import { arrive } from '../plan/furniture'
 import type { State } from '../state'
 import { walkOn } from '../walk/walk'
 import { midnight } from './midnight'
 import { wakesOf, type Bell, type Rung, type Wake } from './wakes'
 
 /** Che cosa succede quando suona una sveglia. */
-const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = { midnight, person: walkOn }
+const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = { midnight, furniture: arrive, person: walkOn }
 function ring<B extends Bell>(state: State, { bell, thing }: Wake<B>): void { RING[bell](state, thing) }
 
 /**

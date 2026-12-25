@@ -1,27 +1,34 @@
 // Gli arredi (docs/tecnica/negozio-3d.md, 4.1): fusi in quadri, con una tabella che dice di ognuno se si vede e di quanto sono aperte le
 // ante. Posare, spostare o vendere rifà solo i quadri toccati; aprire un'anta scrive un numero.
-import { BufferAttribute, Group, InstancedBufferGeometry, Mesh } from 'three'
-import type { Material } from 'three'
+import { Group, Mesh } from 'three'
+import type { InstancedBufferGeometry, Material } from 'three'
 import { getFurniture } from '../catalog'
-import type { Slot, Tint } from '../shared/basics'
-import type { FurnitureLook } from '../shared/frame'
+import type { Edge, Slot, Tint } from '../shared/basics'
+import { cellNumber } from '../shared/basics'
+import type { FurnitureLook, StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
-import type { Standing } from './grid'
-import { standing } from './grid'
+import { tightened } from './fitting'
+import { Ghosts } from './ghosts'
+import type { Extent, Standing } from './grid'
+import { ahead, cellAt, onGrid, standing } from './grid'
 import type { Recipe, Wardrobe } from './materials'
 import type { Merged, Placed } from './merge'
-import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, merge, tileOf } from './merge'
+import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, geometryOf, merge, tileOf } from './merge'
 import type { Form, Model } from './model'
 import type { Library } from './models'
 import type { Palette } from './palette'
 import { ThingTable } from './palette'
+import type { SideNumber, Tight } from './walls'
+import { LOOSE, WallMap } from './walls'
 
 /** Un arredo com'è adesso nei quadri. */
 interface Kept {
   look: FurnitureLook
   readonly at: Standing
+  /** Com'è fatto, già stretto fra i muri che ha intorno. */
   readonly model: Model
+  readonly tight: Tight
   /** Le sue righe nella tabella dei colori e in quella degli arredi. */
   readonly colors: number
   readonly thing: number
@@ -32,15 +39,14 @@ type Detail = 'near' | 'far'
 const DETAILS: readonly Detail[] = ['near', 'far']
 interface Tile { readonly opaque: Mesh | null; readonly glass: Mesh | null }
 
-/** I due colori del negozio. `zones`: solo per la sosta sullo stile, dove i colori si scambiano fra due versioni dello stesso arredo. */
-export interface Company { readonly main: string; readonly second: string; readonly zones?: (model: string, zone: string) => string | undefined }
+/** I due colori del negozio. */
+export interface Company { readonly main: string; readonly second: string }
 export const companyOf = ({ main, second }: { readonly main: Tint; readonly second: Tint }): Company => ({ main: TINTS[main].color, second: TINTS[second].color })
 
 /** Il colore vero di una zona: quello dipinto a mano, quello del negozio, oppure quello con cui il modello è nato. */
-export function colorOf(zone: Zone, company: Company, look?: Pick<FurnitureLook, 'model' | 'paint'>): string {
-  const painted = look?.paint?.[zone.name]
+export function colorOf({ name, start }: Zone, company: Company, look?: Pick<FurnitureLook, 'paint'>): string {
+  const painted = look?.paint?.[name]
   if (painted) return TINTS[painted.color].color
-  const start = (look && company.zones?.(look.model, zone.name)) ?? zone.start
   return start === 'main' ? company.main : start === 'second' ? company.second : start
 }
 
@@ -63,9 +69,6 @@ function recipeFor(things: ThingTable): Recipe {
   }
 }
 
-/** Le ante aperte escono dal quadro: di tanto, in metri. */
-const DOOR_REACH = 1
-
 export class Furniture {
   readonly group = new Group()
   private readonly things = new ThingTable()
@@ -81,19 +84,30 @@ export class Furniture {
   private readonly shadow: Material
   /** I colori di ciò che sta piatto per terra: una riga per modello, non una per pezzo. */
   private readonly flat = new Map<string, number>()
+  /** Quanto è alto, in metri, ciò che sta piatto per terra e ci si cammina sopra: i marciapiedi. Casella per casella. */
+  private readonly raised = new Map<number, number>()
   private near = true
+  /** Ciò che è pagato e ancora in viaggio: una sagoma tenue, fuori dai quadri (6.4). */
+  readonly coming: Ghosts
+  readonly travelling = new Set<Kept>()
+  /** Il piano di cui si vedono le sagome; `null` se sono da rifare. */
+  private comingOn: number | null = null
+  private walls = new WallMap({ edges: [], rooms: [], uses: [] })
+  /** I modelli già stretti: ogni modello ha i suoi, uno per come lo stringono i muri. */
+  private readonly narrowed = new WeakMap<Model, Map<string, Model>>()
 
   constructor(private readonly library: Library, private readonly palette: Palette, wardrobe: Wardrobe, private readonly company: () => Company) {
     const recipe = recipeFor(this.things)
     this.opaque = wardrobe.opaque(recipe)
     this.glass = wardrobe.glass(recipe)
     this.shadow = wardrobe.shadow(recipe)
+    this.coming = new Ghosts(wardrobe, false)
   }
 
   /** Mette un arredo com'è adesso; `null`, lo toglie. Se il suo modello deve ancora arrivare non fa niente: lo si rimette quando arriva. */
   put(slot: Slot, look: FurnitureLook | null): void {
-    const before = this.kept.get(slot)
-    if (before && look && samePlace(before.look, look)) {
+    const before = this.kept.get(slot), tight = look && this.tightAt(look), travels = look?.state === 'ghost'
+    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.travelling.has(before) === travels) {
       // è cambiato altro: i ripiani, la coda, il colore
       const painted = before.look.paint !== look.paint
       before.look = look
@@ -101,16 +115,22 @@ export class Furniture {
       return
     }
     if (before) this.take(slot, before)
-    const model = look && this.library.furniture(look.model)
-    if (!look || !model) return
-    const at = standing(look.place, getFurniture(look.model)), flat = isFlat(look.model), { floor } = look.place
+    const fits = look && this.fitted(look)
+    if (!look || !fits) return
+    const { at, model } = fits, flat = isFlat(look.model), { floor } = look.place
     const kept: Kept = {
-      look, at, model,
+      look, ...fits,
       colors: flat && !look.paint ? this.flatRow(look.model, model) : this.palette.add(model.zones, (zone) => colorOf(zone, this.company(), look)),
       thing: flat ? this.plain : this.things.add(at, model.doors),
       tiles: { near: tileOf(at.x, at.z, floor, NEAR_TILE), far: tileOf(at.x, at.z, floor, FAR_TILE) },
     }
     this.kept.set(slot, kept)
+    if (travels) {
+      this.travelling.add(kept)
+      this.comingOn = null
+      return
+    }
+    if (flat) this.raised.set(cellNumber(look.place), getFurniture(look.model).height / 1000) // larghi una casella: gli altri pezzi piatti sono alti zero
     for (const detail of DETAILS) {
       const tile = kept.tiles[detail], here = this.inside[detail].get(tile)
       if (here) here.add(kept)
@@ -118,19 +138,49 @@ export class Furniture {
       this.stale[detail].add(tile)
     }
   }
+  /** Com'è fatto un arredo in quel posto, stretto fra i muri che ha intorno, e dove sta. `null` finché il suo modello non è arrivato. */
+  fitted({ model: id, place }: Pick<FurnitureLook, 'model' | 'place'>): Pick<Kept, 'at' | 'model' | 'tight'> | null {
+    const its = this.library.furniture(id)
+    if (!its) return null
+    const extent = getFurniture(id), tight = this.tightAt({ model: id, place }), at = standing(place, extent), front = ahead(place.facing)
+    if (extent.depth) return { at, model: this.fit(its, extent, tight), tight }
+    // una cosa appesa non si stringe: viene avanti con il muro
+    return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: its, tight }
+  }
+  /** Di che lato dell'edificio è il muro di un bordo; `null` se lì non c'è un muro. */
+  wallAt(edge: Edge): SideNumber | null { return this.walls.sideAt(edge) }
+  private tightAt({ model, place }: Pick<FurnitureLook, 'model' | 'place'>): Tight { return isFlat(model) ? LOOSE : this.walls.around(place, getFurniture(model)) }
+  private fit(model: Model, extent: Extent, tight: Tight): Model {
+    const all = this.narrowed.get(model) ?? new Map<string, Model>(), key = `${tight.left} ${tight.right} ${tight.back}`, made = all.get(key) ?? tightened(model, extent, tight)
+    this.narrowed.set(model, all.set(key, made))
+    return made
+  }
+  /** I muri sono cambiati. Dà gli arredi da rimettere al loro posto: quelli che adesso stanno più stretti, o più larghi. */
+  between(structure: StructureLook): Slot[] {
+    this.walls = new WallMap(structure)
+    return [...this.kept].flatMap(([slot, { look, tight }]) => (sameTight(tight, this.tightAt(look)) ? [] : [slot]))
+  }
   private take(slot: Slot, kept: Kept): void {
     this.kept.delete(slot)
-    for (const detail of DETAILS) {
+    if (this.travelling.delete(kept)) this.comingOn = null
+    else for (const detail of DETAILS) {
       this.inside[detail].get(kept.tiles[detail])?.delete(kept)
       this.stale[detail].add(kept.tiles[detail])
     }
     if (kept.thing !== this.plain) this.things.remove(kept.thing)
+    else this.raised.delete(cellNumber(kept.look.place))
     if (this.flat.get(kept.look.model) !== kept.colors) this.palette.remove(kept.colors)
   }
   private flatRow(id: string, model: Model): number {
     const row = this.flat.get(id) ?? this.palette.add(model.zones, (zone) => colorOf(zone, this.company()))
     this.flat.set(id, row)
     return row
+  }
+
+  /** Quanto è alto da terra ciò su cui si cammina, in quel punto. */
+  groundAt(x: number, z: number, floor: number): number {
+    const cell = cellAt(x, z, floor)
+    return onGrid(cell) ? this.raised.get(cellNumber(cell)) ?? 0 : 0
   }
 
   /** I colori del negozio sono cambiati: si riscrive solo la tabella (AS-23). */
@@ -156,6 +206,10 @@ export class Furniture {
   update(near: boolean, floor: number): boolean {
     const changed = this.stale.far.size > 0
     this.near = near
+    if (floor !== this.comingOn) {
+      this.comingOn = floor
+      this.coming.show([...this.travelling].filter(({ look }) => look.place.floor === floor).map(({ at: { x, z, turn }, model, colors }) => ({ form: model.near, x, z, turn, colors, look: 'coming' })))
+    }
     for (const detail of DETAILS) {
       for (const tile of this.stale[detail]) this.build(detail, tile)
       this.stale[detail].clear()
@@ -203,12 +257,14 @@ export class Furniture {
   dispose(): void {
     for (const detail of DETAILS) for (const { opaque, glass } of this.tiles[detail].values()) { opaque?.geometry.dispose(); glass?.geometry.dispose() }
     this.things.dispose()
+    this.coming.dispose()
   }
 }
 
 /** I vetri si disegnano dopo tutto ciò che è opaco. */
 export const GLASS_LAST = 10
 
+const sameTight = (a: Tight, b: Tight | null): boolean => a.left === b?.left && a.right === b.right && a.back === b.back
 const samePlace = (a: FurnitureLook, b: FurnitureLook): boolean => a.id === b.id && a.model === b.model
   && a.place.col === b.place.col && a.place.row === b.place.row && a.place.floor === b.place.floor && a.place.facing === b.place.facing
 
@@ -222,16 +278,7 @@ export function isFlat(id: string): boolean {
 
 /** Una forma fusa, pronta da disegnare. */
 export function meshOf(merged: Merged, material: Material): Mesh {
-  const geometry = new InstancedBufferGeometry()
-  geometry.instanceCount = 1
-  geometry.setAttribute('position', new BufferAttribute(merged.at, 3))
-  geometry.setAttribute('normal', new BufferAttribute(merged.normals, 4, true))
-  geometry.setAttribute('aData', new BufferAttribute(merged.data, 4))
-  geometry.setAttribute('aRows', new BufferAttribute(merged.rows, 2))
-  geometry.setIndex(new BufferAttribute(merged.index, 1))
-  geometry.computeBoundingSphere()
-  if (geometry.boundingSphere) geometry.boundingSphere.radius += DOOR_REACH
-  const mesh = new Mesh(geometry, material)
+  const mesh = new Mesh(geometryOf(merged), material)
   mesh.matrixAutoUpdate = false
   return mesh
 }

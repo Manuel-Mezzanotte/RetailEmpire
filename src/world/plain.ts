@@ -5,7 +5,7 @@ import type { CatalogId } from '../shared/basics'
 import type { Zone } from '../shared/models'
 import type { Form, Model, Pack } from './model'
 import { LABEL } from './palette'
-import type { Box } from './shaper'
+import type { Box, Side } from './shaper'
 import { digitBoxes, shapeOf } from './shaper'
 
 const zone = (name: string, start: string, rough = 0.8): Zone => ({ name, start, rough, metal: 0, glow: 0 })
@@ -46,43 +46,55 @@ export function plainShape(key: string): Model {
   ]), !neck)
 }
 
-/** Quanto sono spessi e alti i muri, e dove stanno la fascia e il filo (CO-05; modelli.md, 2). */
-export const WALL = { thick: 0.16, high: 3.2, band: 0.6, trim: 2.92 }
+/** Quanto sono spessi i muri verso fuori e quelli fra due stanze, quanto sono alti, e dove stanno la fascia e il filo (CO-05; modelli.md, 2). */
+export const WALL = { thick: 0.16, inner: 0.08, high: 3.2, band: 0.6, trim: 2.92 }
 /** Il telaio di porte e vetrate, fra le zone dell'edificio; la zona dopo è il vetro. */
 const FRAME = 6
 /** I pezzi dell'edificio, lisci. Il fronte guarda fuori. */
 export function plainBuilding(): Pack {
-  const { thick, high, band, trim } = WALL, half = thick / 2, skin = 0.008
-  // le zone della faccia davanti, che guarda fuori, sono le prime tre; le tre dopo sono quelle dietro
-  const wall = (from: number, to: number, width = 1, x = 0): Box[] => [1, -1].flatMap((side): Box[] => {
-    const at = (side * thick) / 4, face = side * half, first = side > 0 ? 0 : 3
-    const coats: Box[] = [{ at: [x, from, at], size: [width, to - from, half], zone: first, foot: from ? 1 : 0.8 }]
-    if (from < band) coats.push({ at: [x, from, face], size: [width, band - from, skin * 2], zone: first + 1, foot: 0.8 })
-    if (to > trim) coats.push({ at: [x, trim, face], size: [width, 0.05, skin * 2], zone: first + 2 })
-    return coats
-  })
-  const post = (x: number, top: number): Box => ({ at: [x, 0, 0], size: [0.07, top, thick + 0.02], zone: FRAME })
-  const opening = (width: number, top: number): Form => ({
-    opaque: shapeOf([...wall(top, high, width), post(0.035 - width / 2, top), post(width / 2 - 0.035, top), { at: [0, top - 0.07, 0], size: [width, 0.07, thick + 0.02], zone: FRAME }]),
-    glass: null,
-  })
-  const pane = (from: number, to: number, width: number): Form => ({
-    opaque: shapeOf([
-      ...wall(0, from, width), ...wall(to, high, width), { at: [0, from, 0], size: [width, 0.05, thick + 0.02], zone: FRAME, spare: 255 }, { at: [0, to - 0.05, 0], size: [width, 0.05, thick + 0.02], zone: FRAME },
-      post(0.035 - width / 2, to), post(width / 2 - 0.035, to),
-    ]),
-    glass: shapeOf([{ at: [0, from + 0.05, 0], size: [width - 0.1, to - from - 0.1, 0.02], zone: FRAME + 1, skip: ['top', 'bottom', 'left', 'right', 'back'] }]),
-  })
-  const piece = (form: Form): { near: Form; far: Form } => ({ near: form, far: form })
+  const { high, band, trim } = WALL, skin = 0.008
+  /** Muri, pilastrino, porte e vetrate di uno spessore. */
+  const kit = (thick: number): { wall(from: number, to: number, width?: number): Box[]; readonly corner: Box[]; opening(width: number, top: number): Form; pane(from: number, to: number, width: number): Form } => {
+    const half = thick / 2
+    // le zone della faccia davanti, che guarda fuori, sono le prime tre; le tre dopo sono quelle dietro. Le teste non si vedono mai: ci sta
+    // contro un altro pezzo, un telaio o un pilastrino
+    const wall = (from: number, to: number, width = 1): Box[] => [1, -1].flatMap((side): Box[] => {
+      const at = (side * thick) / 4, face = side * (half + skin / 2), first = side > 0 ? 0 : 3, hidden: Side[] = ['left', 'right', 'bottom', side > 0 ? 'back' : 'front']
+      const coats: Box[] = [{ at: [0, from, at], size: [width, to - from, half], zone: first, foot: from ? 1 : 0.8, skip: hidden }]
+      if (from < band) coats.push({ at: [0, from, face], size: [width, band - from, skin], zone: first + 1, foot: 0.8, skip: hidden })
+      if (to > trim) coats.push({ at: [0, trim, face], size: [width, 0.05, skin], zone: first + 2, skip: hidden })
+      return coats
+    })
+    // un pilastrino: le tre zone di fuori sulle facce davanti e dietro, le tre di dentro sui fianchi
+    const corner = [0, 3].flatMap((first): Box[] => ([[0, high, 0], [0, band - 0.002, skin], [trim, 0.048, skin]] as const).map(([from, tall, out], i): Box => ({
+      at: [0, from, 0], size: [thick + out * 2, tall, thick + out * 2], zone: first + i, foot: from ? 1 : 0.8, skip: first ? ['front', 'back', 'top', 'bottom'] : ['left', 'right', 'bottom'],
+    })))
+    const post = (x: number, top: number): Box => ({ at: [x, 0, 0], size: [0.07, top, thick + 0.02], zone: FRAME })
+    return {
+      wall, corner,
+      opening: (width, top) => ({
+        opaque: shapeOf([...wall(top, high, width), post(0.035 - width / 2, top), post(width / 2 - 0.035, top), { at: [0, top - 0.07, 0], size: [width, 0.07, thick + 0.02], zone: FRAME }]),
+        glass: null,
+      }),
+      pane: (from, to, width) => ({
+        opaque: shapeOf([
+          ...wall(0, from, width), ...wall(to, high, width), { at: [0, from, 0], size: [width, 0.05, thick + 0.02], zone: FRAME, spare: 255 }, { at: [0, to - 0.05, 0], size: [width, 0.05, thick + 0.02], zone: FRAME },
+          post(0.035 - width / 2, to), post(width / 2 - 0.035, to),
+        ]),
+        glass: shapeOf([{ at: [0, from + 0.05, 0], size: [width - 0.1, to - from - 0.1, 0.02], zone: FRAME + 1, skip: ['top', 'bottom', 'left', 'right', 'back'] }]),
+      }),
+    }
+  }
+  const outer = kit(WALL.thick), inner = kit(WALL.inner), piece = (form: Form): { near: Form; far: Form } => ({ near: form, far: form })
   return {
     zones: [
       zone('out_wall', 'outside', 0.9), zone('out_band', 'band', 0.7), zone('out_trim', 'trim', 0.7), zone('in_wall', 'wall', 0.9), zone('in_band', 'band', 0.7), zone('in_trim', 'trim', 0.7),
       zone('frame', 'frame', 0.5), zone('glass', '#cfe6ee', 0.1),
     ],
     pieces: new Map([
-      ['wall', piece(one(wall(0, high)))], ['partition', piece(one(wall(0, high)))], ['wall-corner', piece(one(wall(0, high, thick)))],
-      ['interior-door', piece(opening(1, 2.1))], ['door', piece(opening(2, 2.3))],
-      ['window', piece(pane(0.3, 2.6, 1))], ['wall-with-window', piece(pane(1, 2.4, 1))], ['wall-with-large-window', piece(pane(0.6, 2.6, 2))],
+      ['wall', piece(one(outer.wall(0, high)))], ['wall-corner', piece(one(outer.corner))], ['door', piece(outer.opening(2, 2.4))],
+      ['window', piece(outer.pane(0.3, 2.6, 1))], ['wall-with-window', piece(outer.pane(1, 2.4, 1))], ['wall-with-large-window', piece(outer.pane(0.6, 2.4, 2))],
+      ['partition', piece(one(inner.wall(0, high)))], ['partition-corner', piece(one(inner.corner))], ['interior-door', piece(inner.opening(1, 2.1))],
     ]),
   }
 }

@@ -1,42 +1,60 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { StyleStop } from '@/world'
-import { createStyleStop, siteModels, styleSide } from '@/world'
+import type { WorldEvent } from '@/shared/world'
+import type { RunningShop } from '@/stand-in/world'
+import { runShop } from '@/stand-in/world'
+import { createWorld } from '@/world'
 
-/** Lo stile scelto da Manuel: arredi e colori della A, persone della B. */
-const STYLES = ['a'] as const
+const QUALITIES = ['high', 'medium', 'low'] as const
 
+/**
+ * Il negozio vero in 3D, con le regole finte: cinque clienti, il proprietario, lo scarico. Nell'indirizzo si possono scrivere `quality`,
+ * `language`, `walls=high`, `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. Con `hold` si ha in mano un arredo o un
+ * pezzo di muro, scritto con il suo nome nel catalogo: R lo gira. La barra spaziatrice ferma il tempo.
+ */
 export function StylePage() {
-  const canvas = useRef<HTMLCanvasElement>(null), stop = useRef<StyleStop | null>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
   const [says, setSays] = useState('carico…')
 
   useEffect(() => {
     if (!canvas.current) return
-    const asked = new URLSearchParams(location.search), here = canvas.current, quality = asked.get('quality')
-    let closed = false, timer = 0
-    const open = async (): Promise<void> => {
-      const sides = await Promise.all(STYLES.map(styleSide)), real = siteModels()
+    const asked = new URLSearchParams(location.search), number = (name: string, usual: number): number => Number(asked.get(name) ?? usual)
+    let closed = false, shop: RunningShop | null = null
+    const missing = new Set<string>()
+    const problem = (error: unknown): void => {
       if (closed) return
-      // finché il file delle persone vere non arriva in questo ramo, valgono quelle della strada B
-      const people = { ...real, people: async () => (await real.people()) ?? (await styleSide('b')).models.people() }
-      const made = await createStyleStop(here, sides, people, quality === 'low' || quality === 'medium' ? quality : 'high', asked.get('language') === 'en' ? 'en' : 'it')
-      if (closed) { made.close(); return }
-      stop.current = made
-      const at = (name: string): number | undefined => (asked.has(name) ? Number(asked.get(name)) : undefined)
-      const view = Object.fromEntries((['x', 'z', 'distance', 'turn'] as const).flatMap((name) => { const value = at(name); return value === undefined ? [] : [[name, value]] }))
-      if (Object.keys(view).length) made.view(view)
-      const held = at('at')
-      if (held !== undefined) made.hold(held)
-      setSays('pronto')
-      if (asked.has('speed')) timer = window.setInterval(() => setSays(`pronto · ${made.speed.frames.toFixed(0)} fotogrammi al secondo · ${made.speed.calls} chiamate · ${made.speed.triangles} triangoli`), 500)
+      setSays(String(error))
+      report(error)
     }
-    open().catch((error: unknown) => { setSays(String(error)); throw error })
+    const world = createWorld(canvas.current, (event: WorldEvent) => {
+      if (event.is === 'broken') problem(event.message)
+      if (event.is === 'missing') missing.add(event.model)
+      shop?.hear(event)
+    })
+    world.settings({ quality: QUALITIES.find((quality) => quality === asked.get('quality')) ?? 'high', language: asked.get('language') === 'en' ? 'en' : 'it', calm: false })
+    world.view({ floor: 0, walls: asked.get('walls') === 'high' ? 'high' : 'low', from: 'inside', grid: asked.has('grid') })
+    const held = asked.get('hold')
+    const camera = asked.has('x') ? { x: number('x', 57), z: number('z', 72), distance: number('distance', 24), turn: number('turn', 0.3), floor: 0 } : null
+    runShop(world, camera, number('from', 0), problem).then((running) => {
+      if (closed) { running.close(); return }
+      shop = running
+      if (held) world.hold(held.startsWith('structure-') ? { piece: held } : { model: held })
+      setSays(missing.size ? `pronto · mancano ${[...missing].join(', ')}` : 'pronto')
+    }).catch(problem)
+
+    const key = (event: KeyboardEvent): void => {
+      if (event.code === 'KeyR') world.turn()
+      if (event.code !== 'Space' || event.repeat || !shop) return
+      event.preventDefault()
+      shop.pause(!shop.paused)
+    }
+    window.addEventListener('keydown', key)
     return () => {
       closed = true
-      window.clearInterval(timer)
-      stop.current?.close()
-      stop.current = null
+      window.removeEventListener('keydown', key)
+      shop?.close()
+      world.close()
     }
   }, [])
 
@@ -47,3 +65,6 @@ export function StylePage() {
     </main>
   )
 }
+
+/** Dove arrivano gli errori di questa pagina (docs/TECNICA.md, 8). */
+function report(error: unknown): void { console.error(error) }

@@ -130,11 +130,14 @@ export async function loadFonts(): Promise<void> {
   await Promise.all([FONT, NARROW_FONT].flatMap((family) => [400, WEIGHT].map((weight) => document.fonts.load(`${weight} 32px "${family}"`))))
 }
 
-/** Quanto è grande davvero l'etichetta intera di una forma, in metri: larghezza e altezza. `null`: non ne ha. */
-export function labelSize(shape: Shape): { readonly width: number; readonly height: number } | null {
-  const { at, label, index } = shape
+/** Una faccia guarda di traverso se la sua normale si scosta così da tutti e due gli assi; se lo fa questa parte dell'etichetta, la forma è tonda. */
+const ASKEW = 0.25, ROUND = 0.3
+
+/** Quanto è grande davvero l'etichetta intera di una forma, in metri, e se le gira intorno. `null`: non ne ha. */
+export function labelSize(shape: Shape): { readonly width: number; readonly height: number; readonly round: boolean } | null {
+  const { at, label, index, normals } = shape
   if (!label) return null
-  let width = 0, height = 0, area = 0
+  let width = 0, height = 0, area = 0, askew = 0
   for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [index[i], index[i + 1], index[i + 2]]
     const u1 = label[b * 2] - label[a * 2], v1 = label[b * 2 + 1] - label[a * 2 + 1], u2 = label[c * 2] - label[a * 2], v2 = label[c * 2 + 1] - label[a * 2 + 1]
@@ -148,6 +151,8 @@ export function labelSize(shape: Shape): { readonly width: number; readonly heig
     }
     const weight = Math.abs(turned)
     width += Math.sqrt(wide) * weight; height += Math.sqrt(tall) * weight; area += weight
+    const across = normals[a * 4] + normals[b * 4] + normals[c * 4], along = normals[a * 4 + 2] + normals[b * 4 + 2] + normals[c * 4 + 2]
+    if (Math.min(Math.abs(across), Math.abs(along)) > ASKEW * Math.hypot(across, along)) askew += weight
   }
-  return area ? { width: width / area, height: height / area } : null
+  return area ? { width: width / area, height: height / area, round: askew / area > ROUND } : null
 }

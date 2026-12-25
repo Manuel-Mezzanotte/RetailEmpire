@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { processWire, type GameToOpen } from '@/runtime/client'
 import { fakeRules } from '@/stand-in/rules'
-import { createWorld } from '@/stand-in/world'
+import { createStudio, createWorld } from '@/stand-in/world'
 import { Button, GameScreen, LanguageSwitch, type GameStatus } from '@/ui'
 
 /** Il processo delle regole con dentro le partite pronte. */
@@ -30,8 +30,9 @@ export function ShopPage({ realRules, realWorld, which }: { readonly realRules: 
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false)
   return (
     <main className="h-full">
-      {on && <GameScreen game={GAMES[which] ?? FIRST_DAY} onStatus={setStatus} createWorld={realWorld ? undefined : createWorld} openWire={realRules ? readyProcess : fakeRules} />}
-      <div className="fixed bottom-3 left-3 flex items-center gap-3 rounded-xl bg-card p-2 shadow-lg">
+      {on && <GameScreen game={GAMES[which] ?? FIRST_DAY} onStatus={setStatus} createWorld={realWorld ? undefined : createWorld} createStudio={createStudio} openWire={realRules ? readyProcess : fakeRules} />}
+      {/* a negozio aperto si ritira nel bordo sinistro, e torna passandoci sopra: se no coprirebbe il tablet */}
+      <div className={`fixed top-1/2 left-0 flex -translate-y-1/2 items-center gap-3 rounded-r-xl bg-card p-2 pr-4 shadow-lg ${on ? '-translate-x-[calc(100%-0.75rem)] hover:translate-x-0 focus-within:translate-x-0' : ''}`}>
         <Button
           onClick={() => {
             setOn(!on)

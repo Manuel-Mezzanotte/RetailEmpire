@@ -1,13 +1,13 @@
 // L'unico posto che muove la merce (docs/tecnica/regole.md, 6).
-import { getFurniture, getProduct } from '../../catalog'
+import { getFurniture, getProduct, holds } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
-import type { FurnitureModel, ProductModel } from '../../shared/catalog'
 import { beside } from '../beside'
 import { getById, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State } from '../state'
 import { holdingOf, shelfLook } from '../view/looks'
 import { tell } from '../view/news'
 import { tellRoad, walkersOf } from '../walk/walk'
 import { allowed } from './passages'
+import { isStorage } from './storage'
 
 /** Dov'è un pezzo. `shelf` è il ripiano, o il modulo, da 1; `crate` uno dei sei posti dello scarico, da 0. */
 export type Where = Readonly<
@@ -18,15 +18,6 @@ export type Where = Readonly<
   | { at: 'carried' | 'withCustomer'; person: Id }
 >
 export interface Move { readonly product: CatalogId; readonly units: number; readonly from: Where; readonly to: Where; readonly by?: Id }
-
-/** Un arredo da deposito: i clienti non lo usano mai. La sua merce è in magazzino, quella degli altri è esposta. */
-export const isStorage = (model: FurnitureModel): boolean => model.keeps !== null && model.customers === 'none'
-
-/** Quanti pezzi di un prodotto ci stanno in un ripiano o in un modulo (ME-15). In sala di un ingombrante uno solo (ME-88). */
-export function holds(model: FurnitureModel, product: ProductModel): number {
-  const units = Math.floor(model.space / product.size)
-  return product.carried === 'bulky' && !isStorage(model) ? Math.min(units, 1) : units
-}
 
 /** Sposta dei pezzi da un posto a un altro, tutti insieme: alla fine del gesto (ME-04). Se qualcosa non torna, è un difetto e ci si ferma. */
 export function moveUnits(state: State, move: Move): void {

@@ -2,7 +2,7 @@
 import { getFurniture } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Stack, State } from '../state'
-import { isStorage } from './move'
+import { isStorage } from './storage'
 import type { PlaceKind } from './passages'
 
 /** I posti in cui un pezzo può stare: tutti, meno i due capi. */
@@ -18,6 +18,13 @@ export function* everyStack(state: State): Generator<{ readonly at: Held; readon
     for (const { product, units } of shelves) if (product !== null) yield { at, product, units }
   }
   for (const person of state.people) yield* all(person.kind === 'customer' ? 'withCustomer' : 'carried', person.goods)
+}
+
+/** I prodotti che hanno almeno un pezzo su un ripiano in sala. */
+export function onDisplay(state: State): ReadonlySet<CatalogId> {
+  const products = new Set<CatalogId>()
+  for (const { at, product } of everyStack(state)) if (at === 'onShelf') products.add(product)
+  return products
 }
 
 /** Quanti pezzi ci sono in tutto, di ogni prodotto. */

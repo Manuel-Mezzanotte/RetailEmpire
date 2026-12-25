@@ -1,14 +1,17 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, TREE_NODES, getFurniture, getProduct } from '../../src/catalog'
+import { PRODUCTS, TREE_NODES, getFurniture, getProduct, holds } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
-import { holds, isStorage, moveUnits, type Where } from '../../src/rules/goods/move'
+import { resaleOf } from '../../src/rules/commands/furniture-sell'
+import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { allowed } from '../../src/rules/goods/passages'
+import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
+import { checkPlacement } from '../../src/rules/placement'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import { newId, type PersonState } from '../../src/rules/state'
@@ -44,7 +47,8 @@ export class BusyShop {
     for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
-    if (upTo(40) === 0 && state.furniture.length < 80) this.build()
+    if (upTo(30) === 0 && state.furniture.length < 80) this.build()
+    if (upTo(40) === 0) this.rearrange()
     if (upTo(3) === 0) this.carry()
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
@@ -87,13 +91,23 @@ export class BusyShop {
     }
     leave(this.state, customer)
   }
-  /** Un arredo dove non c'è nessuno, a qualunque punto della sua strada: sagoma, pacco o pronto. */
+  /** Un arredo dove si può posare, anche addosso a qualcuno: comprato davvero, o già a qualunque punto della sua strada. */
   private build(): void {
-    const cell = this.free('squad')
-    if (this.state.people.some((person) => person.cell === cell)) return
-    addFurniture(this.state, {
-      model: this.one(MODELS), place: { ...cellFrom(cell), facing: this.upTo(4) as Facing }, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const),
-    })
+    const model = this.one(MODELS)
+    for (let tries = 0; tries < 10; tries++) {
+      const cell = this.upTo(2) === 0 ? this.one(this.state.people).cell : this.free('squad'), place = { ...cellFrom(cell), facing: this.upTo(4) as Facing }
+      if (checkPlacement(planOf(this.state), { model }, place, Infinity)) continue
+      if (this.upTo(3) === 0) return void apply(this.state, { do: 'furniture.buy', model, place, cost: getFurniture(model).price })
+      addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
+      return
+    }
+  }
+  /** Un arredo qualsiasi si sposta o si vende, con quello che ha dentro: spesso non si può, e allora non succede niente. */
+  private rearrange(): void {
+    const { state, upTo } = this, furniture = this.one(state.furniture)
+    if (upTo(3) === 0) return void apply(state, { do: 'furniture.sell', furniture: furniture.id, value: resaleOf(furniture) })
+    const place = { ...cellFrom(upTo(2) === 0 ? this.one(state.people).cell : this.free('squad')), facing: upTo(4) as Facing }
+    apply(state, { do: 'furniture.move', furniture: furniture.id, place })
   }
   private money(): void {
     const amount = 1 + this.upTo(20_000)

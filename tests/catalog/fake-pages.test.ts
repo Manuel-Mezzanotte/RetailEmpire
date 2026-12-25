@@ -12,7 +12,7 @@ import type { FurniturePage, ThingPage } from '@/shared/pages/furniture'
 import type { ParcelPage } from '@/shared/pages/parcel'
 import type { Saying } from '@/shared/pages/saying'
 import { FakeShop, PAGES, readPage } from '@/stand-in/rules'
-import { cards, sayCard, sayReason } from '@/text'
+import { cards, sayCard, sayReason, type Language } from '@/text'
 import { GAME, connect } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
@@ -213,6 +213,8 @@ test('formati.md, 6: con l’esempio acceso ogni domanda riceve quello che le to
 })
 
 test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una per codice', () => {
+  // lo spazio che non va a capo si legge come uno normale
+  const say = (says: Saying, language: Language): string => sayCard(says, language).replaceAll('\u00a0', ' ')
   const said: readonly Saying[] = [
     { code: 'parcel.onTheWay', left: 2 * HOUR }, { code: 'parcel.toBuild', left: 15 * MINUTE }, { code: 'product.missing', product: 'butter' },
     { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
@@ -220,9 +222,9 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   const [, table] = readFileSync('docs/tecnica/formati.md', 'utf8').split('| Codice di `says` | Dati | La frase |\n|---|---|---|\n')
   const rows = table.split('\n\n')[0].split('\n').map((row) => row.split(' | '))
   assert.deepEqual(rows.flatMap(([codes]) => [...codes.matchAll(/`(.+?)`/g)].map(([, code]) => code)), said.map(({ code }) => code))
-  assert.deepEqual(rows.flatMap(([, , phrases]) => [...phrases.matchAll(/«(.+?)»/g)].map(([, phrase]) => phrase)), said.map((says) => sayCard(says, 'it')))
+  assert.deepEqual(rows.flatMap(([, , phrases]) => [...phrases.matchAll(/«(.+?)»/g)].map(([, phrase]) => phrase)), said.map((says) => say(says, 'it')))
   assert.deepEqual(Object.keys(cards.it.says.words), said.map(({ code }) => code))
-  assert.equal(sayCard({ code: 'parcel.toBuild', left: 1 }, 'it'), 'Da montare: 1 minuto.')
-  assert.equal(sayCard({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 90 minutes.')
-  assert.equal(sayCard({ code: 'product.missing', product: 'butter' }, 'en'), 'Butter: none on the sales floor.')
+  assert.equal(say({ code: 'parcel.toBuild', left: 1 }, 'it'), 'Da montare: 1 minuto.')
+  assert.equal(say({ code: 'parcel.toBuild', left: 90 * MINUTE }, 'en'), 'To assemble: 1 hour 30 minutes.')
+  assert.equal(say({ code: 'product.missing', product: 'butter' }, 'en'), 'Butter: none on the sales floor.')
 })

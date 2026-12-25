@@ -117,7 +117,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | `npm run models -- door_cooler 017` | Rifà un modello solo. Con `--blend` salva anche un `.blend` da aprire e guardare, che non va in git. |
 | `npm run models:check` | Controlla i `.glb`, e che nel catalogo non ci siano codici doppi. Dei modelli che mancano stampa l'elenco e basta. Non usa Blender, quindi gira ovunque, anche in Docker. ✅ 21 modelli in meno di un secondo. |
 | `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. |
-| `npm run models:show` | Apre `/dev/models`, la pagina di confronto (sezione 9). La scrive questa officina, in `src/app/dev/models/`. |
+| `npm run models:show -- door_cooler 017` | Fa tre immagini di un modello, senza aprire una finestra, e dice dove sono: in una cartella nuova ogni volta, fuori dal progetto (sezione 9). Dell'edificio si chiede un pezzo, `building door`. `people` è il proprietario, `people hair_quiff` il proprietario con quel pezzo. |
 
 *Perché due controlli:* durante la fase i modelli arrivano un po' alla volta, e intanto le altre officine devono poter consegnare.
 
@@ -623,7 +623,7 @@ Le righe senza ✅ sono proposte 💡 da costruire nella fase indicata. In tutto
 
 Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istante B». **La durata la decidono loro; il movimento si adatta.** Lo fa il gioco ([negozio-3d.md](negozio-3d.md), 7.5), con ciò che ogni movimento dichiara:
 
-- **La durata naturale**, quella della tabella. Il gioco va fra 0,8 e 1,5 volte quella velocità. Più piano sembra al rallentatore, più forte uno scatto. 💡
+- **La durata naturale**, quella della tabella. Il gioco va fra 0,8 e 1,15 volte quella velocità. Più piano sembra al rallentatore, più forte uno scatto. 💡
 - **Quante volte si fa.** «Di continuo»: va al suo passo finché dura il lavoro. «Più volte»: tanti gesti quanti ce ne stanno. «Una»: un gesto solo e, se avanza tempo, la persona prima aspetta ferma. ✅ Senza questa differenza, con un cassiere lento il cliente pagherebbe quattro volte. Vale anche per un collo e per la scatola di un ingombrante: si alzano una volta sola.
 - **Dove può fermarsi.** Quando il tempo è poco un gesto perde la coda: `take_…` e `lift_…` a 0,80, `door_…` a 0,74, `pay` a 0,50, subito dopo il contatto. Da lì la persona passa al movimento seguente. 💡
 - **La parte che si ripete.** Solo per `door_…`: con più pezzi si ripete il tratto fra 0,24 e 0,78, mentre l'anta resta aperta. In quei due istanti la posa deve essere quasi la stessa: 3 cm di scarto al massimo. ✅
@@ -634,9 +634,9 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 
 | Che cosa succede (regola) | Secondi | Movimento | Come ci sta |
 |---|---|---|---|
-| Il cliente prende il primo pezzo (CL-61) | 1 | `take_…` | Si ferma a 0,80; 1,1 volte |
-| Lo stesso, dietro un'anta che gira (CL-61) | 1,5 | `door_…` | Si ferma a 0,74; 1,1 volte |
-| Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Fra 0,8 e 1,1 volte |
+| Il cliente prende il primo pezzo (CL-61) | 1,5 | `take_…` | Intero, naturale |
+| Lo stesso, dietro un'anta che gira (CL-61) | 3 | `door_…` | Intero, naturale |
+| Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Lo stesso gesto, un po' più lento |
 | Dalla fase 2, prendere cestino o carrello entrando (CL-61). Nella 1 non ci sono: si entra senza fermarsi | 1 | `take_…` | Come il primo pezzo, con la mano sul manico 💡 |
 | Pagare (CL-86) | 1 | `pay` | Intero, naturale |
 | Pagare con il ripiano per imbustare (CL-77) | 0,5 | `pay` | Si ferma a 0,50, naturale |
@@ -644,8 +644,8 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Scoprire che un prodotto manca o costa troppo (CL-59, AS-97) | 1 | `shake` | Intero, naturale. Chi non l'avrebbe preso comunque (CL-149) guarda fermo, con `idle`, e riparte |
 | Prendere o posare un collo (ME-63) | 1 | `lift_…` | Intero, naturale |
 | Raccogliere una spesa abbandonata (CL-103), caricare l'auto (CL-61) | 2 | `lift_…` | Due, naturali |
-| Sistemare un ripiano aperto (ME-63) | 1 ogni 5 di ingombro | `take_…` | Fra 0,9 e 1,1 volte |
-| Lo stesso, dietro un'anta che gira (ME-63) | 0,5 in più a ripiano | `door_…` | Da 1,5 secondi in su: si ferma a 0,74; 1,1 volte |
+| Sistemare un ripiano aperto (ME-63) | Mezzo, più 1 ogni 5 di ingombro | `take_…` | Tante prese quante ce ne stanno, mai sopra 1,15 volte |
+| Lo stesso, dietro un'anta che gira (ME-63) | 1,5 in più a ripiano | `door_…` | Da 3 secondi in su: il primo è intero, poi si ripete la parte centrale |
 | Fermare un ladro (SQ-183) | 1 | `stop` | Intero, naturale. Il ladro intanto sta fermo, con `idle` |
 | Il cliente prende un ingombrante (CL-61, CL-71) | 1 | `lift_…` | Intero, naturale |
 | Chi rifornisce prende un ingombrante (ME-96) | 5 | `build`, poi `lift_…` | 4 secondi per prepararlo, senza la chiave in mano, e 1 per alzarlo 💡 |
@@ -655,8 +655,8 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Andare in bagno (CL-158) | 5 | `walk` | Da 0,9 a 1,4 secondi per entrare, porta compresa, e altrettanti per uscire. In mezzo la persona non si vede 💡 |
 | Aspettare quando la pazienza sta finendo (AS-98) | – | `glance` | Lo sceglie la vista, circa ogni 6 secondi, mentre la persona è ferma 💡 |
 
-- **Al ritmo normale nessun gesto esce più dalla misura.** L'unico era chi sistema pochi pezzi dietro un'anta che gira: andava a 1,6 volte. Con il mezzo minuto in più di ME-63 va a 1,1. ✅
-- **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,7 volte: si guarda nella fase 3. ❓
+- **Nessun gesto va più svelto del naturale** (AS-96, decisione 65). La mano sta sotto i 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi. *Perché:* Manuel ha trovato troppo svelti i primi gesti. Misurata, la mano davanti al frigo andava a 7 metri al secondo; quella di una persona vera va a 2 o 3. Per questo CL-61 e ME-63 danno più tempo. ✅ misurato
+- **I dipendenti vanno dal 27% al 152%** del ritmo normale, mettendo insieme stelle, energia e umore (SQ-24). Il più lento fa più gesti, o aspetta. Il più veloce arriva a 1,15 volte, tagliando la coda del gesto: si guarda nella fase 3. ❓
 - **Se una regola cambia durata**, una prova in `tests/world/` rifà questi conti, con il ritmo più lento e il più veloce, e si ferma quando un gesto esce dalla misura.
 
 Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/motions.json` ([formati.md](formati.md), 10), che leggono sia il Negozio 3D sia `clips.py`. Le regole non la usano: per loro esistono solo le azioni. **Le voci le scriviamo noi; cambiare i campi passa dal direttore.** Quattro campi li hanno solo alcuni movimenti:
@@ -670,7 +670,13 @@ Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/
 
 ## 9. Come si giudica un modello
 
-`npm run models:show` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco. Accanto ci sono il campione approvato della famiglia, gli altri del kit e una persona di 1,70 m. Si vede da 4, 12 e 28 metri, di giorno e, dalla fase 2, di notte, ad ante chiuse e aperte, vuoto e pieno. I colori sono quelli di partenza, con ognuno dei sei colori aziendali (PA-21); per scaffali e gondole anche le tre finiture.
+`npm run models:show -- door_cooler 017` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco, e in circa quattro secondi fa tre immagini ✅:
+
+- **i quattro lati**, uno accanto all'altro;
+- **com'è giocando, da 12 metri**, a grandezza vera su uno schermo alto 2160 punti: chiuso, con le ante aperte e, in fondo a destra, nella forma da lontano;
+- **lo stesso da 28 metri.**
+
+**Il resto si guarda con una scena scritta a mano**, un JSON: il formato è in cima ad `art/preview.py`, che fa anche le immagini del comando. Serve per la merce sui ripiani, il campione della famiglia e una persona di 1,70 m accanto, i sei colori aziendali (PA-21) e le tre finiture di scaffali e gondole. La notte si aggiunge nella fase 2. Lo sfarfallio (domanda 8) si vede solo nel gioco, perché un'immagine è ferma.
 
 Chi prova risponde sì o no:
 
@@ -694,7 +700,7 @@ Dieci sì, e il modello va al direttore. **Il primo di ogni kit lo guarda il dir
 ### Aggiungere un arredo a una famiglia
 
 1. Leggi la sua riga nel catalogo: `kit`, misure, `ripiani`, lati di accesso, `parti_colorabili`, `dati` (la `luce` e le ante girevoli), note.
-2. Guarda il campione del kit nella pagina di confronto.
+2. Guarda il campione del kit con `npm run models:show`.
 3. Se la funzione del kit basta con altre misure, non scrivere codice: vai al punto 6.
 4. Se serve una parte nuova, aggiungila come **opzione** della funzione, non come copia. Usa i mattoni di `kit.py`. Se ne manca uno, chiedilo al direttore.
 5. Segui quest'ordine: zone, struttura, assi con i loro punti, parti mobili, posti delle persone. Segna `detail` ciò che da lontano non serve: griglie, supporti, viti. Salta solo le facce sotto le assi e sotto l'arredo: il negozio si guarda dall'alto (decisione 48) e lì non si vedono mai. Il dietro si chiude sempre (M21).

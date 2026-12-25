@@ -1,0 +1,81 @@
+'use client'
+
+import { X, type LucideIcon } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
+import type { BarPage } from '@/shared/pages/bar'
+import { bars, parts } from '@/text'
+import { useTexts } from '../language'
+import { IconButton, leaveAfterClick } from './button'
+import { useOwnFocus } from './focus'
+import { Icon } from './icon'
+import { ShopSymbol } from './shop-symbol'
+import { Balance, PauseButton, Paused } from './top-bar'
+
+interface TabletProps<Section extends string> {
+  /** Il simbolo del negozio, nell'angolo (AS-48). */
+  readonly symbol: number
+  readonly sections: readonly { readonly id: Section; readonly name: string; readonly icon: LucideIcon }[]
+  readonly open: Section
+  readonly onSection: (section: Section) => void
+  readonly bar: BarPage | null
+  readonly onPause: (on: boolean) => void
+  readonly onClose: () => void
+  /** La pagina della sezione aperta. Occupa lo schermo intero, e di suo scorre. */
+  readonly children: ReactNode
+}
+
+/**
+ * Il tablet (SC-02, SC-70): la cornice scura, con il simbolo, le sezioni, il saldo, l'ora con la pausa e la ✕, e sotto lo schermo chiaro
+ * (AS-27). Si chiude anche con un clic fuori, cioè sul negozio (SC-03).
+ */
+export function Tablet<Section extends string>({ symbol, sections, open, onSection, bar, onPause, onClose, children }: TabletProps<Section>) {
+  const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null)
+  useOwnFocus(box)
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-black/20" onClick={({ target, currentTarget }) => { if (target === currentTarget) onClose() }}>
+      <section
+        ref={box}
+        role="dialog"
+        aria-label={sections.find(({ id }) => id === open)?.name}
+        tabIndex={-1}
+        className="flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:#8fe3b5] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
+      >
+        <header className="flex h-14 shrink-0 items-center gap-5 pr-1 pl-3 whitespace-nowrap">
+          <ShopSymbol symbol={symbol} />
+          <nav className="flex gap-1">
+            {sections.map(({ id, name, icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={id === open ? 'page' : undefined}
+                className="flex min-h-9 cursor-pointer items-center gap-2 rounded-xl px-4 font-semibold transition-colors hover:bg-white/15 aria-[current=page]:bg-background aria-[current=page]:text-foreground"
+                onClick={(event) => {
+                  leaveAfterClick(event)
+                  onSection(id)
+                }}
+              >
+                {/* nella finestra più stretta le sezioni hanno solo il nome (SC-170) */}
+                <span className="max-[1279px]:hidden"><Icon of={icon} /></span>
+                {name}
+              </button>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-5">
+            {bar && (
+              <>
+                <Balance balance={bar.balance} />
+                <span className="flex items-center gap-3">
+                  <span className="font-semibold">{words.time(bar)}</span>
+                  {bar.paused && <Paused />}
+                  <PauseButton paused={bar.paused} onPause={onPause} />
+                </span>
+              </>
+            )}
+            <IconButton icon={X} label={close} onClick={onClose} className="hover:bg-white/15" />
+          </div>
+        </header>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-background text-foreground [--color-ring:#00725e]">{children}</div>
+      </section>
+    </div>
+  )
+}

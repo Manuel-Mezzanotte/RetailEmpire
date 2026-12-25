@@ -1,31 +1,54 @@
-// Gli arredi nella pianta: come nascono (docs/tecnica/regole.md, 7).
+// Gli arredi nella pianta: come nascono, come arrivano (docs/tecnica/regole.md, 7).
 import { getFurniture } from '../../catalog'
 import type { CatalogId, Cents, Place } from '../../shared/basics'
 import { beside } from '../beside'
 import { newId, type FurnitureState, type State } from '../state'
+import { setWake } from '../time/wakes'
 import { furnitureLook } from '../view/looks'
 import { tell } from '../view/news'
-import { planChanged } from '../walk/walk'
-
-/** Il numero più piccolo libero fra gli arredi con lo stesso nome (CO-123). */
-function nextNumber(state: State, model: CatalogId): number {
-  const taken = new Set(state.furniture.filter((other) => other.model === model).map((other) => other.number))
-  let number = 1
-  while (taken.has(number)) number++
-  return number
-}
+import { planChanged } from '../walk/plan-changed'
+import { nextNumber } from './names'
+import { waitingFor } from './waiting'
 
 export interface NewFurniture { readonly model: CatalogId; readonly place: Place; readonly paid: Cents; readonly state: FurnitureState['state'] }
-/** Un arredo nuovo nella pianta. Se lì ci può stare lo ha già detto chi lo mette. */
+/** Un arredo nuovo nella pianta. Se lì ci può stare lo ha già detto chi lo mette. Una sagoma sa già quando arriverà il suo pacco (CO-56). */
 export function addFurniture(state: State, { model, place, paid, state: stage }: NewFurniture): FurnitureState {
   const { furniture: slots } = beside(state)      // prima di metterlo in elenco: i posti di chi c'è già si danno in ordine di id
   const { shelves } = getFurniture(model)
   const furniture: FurnitureState = {
-    id: newId(state), model, number: nextNumber(state, model), place: { ...place }, paid, state: stage,
-    shelves: Array.from({ length: shelves }, () => ({ label: null, product: null, units: 0 })),
+    id: newId(state), model, number: nextNumber(state.furniture, model), place: plain(place), paid, state: stage,
+    shelves: Array.from({ length: shelves }, () => ({ label: null, product: null, units: 0 })), wake: null, order: 0,
   }
   state.furniture.push(furniture)
-  planChanged(state)
-  tell(state, { is: 'furniture', at: state.now, slot: slots.take(furniture.id), now: furnitureLook(furniture) })
+  slots.take(furniture.id)
+  if (stage === 'ghost') setWake(state, 'furniture', furniture, state.now + waitingFor(model).delivery)
+  changed(state, furniture)
   return furniture
+}
+/** Un posto arriva da un comando: nella partita entra solo ciò che è suo. */
+const plain = ({ col, row, floor, facing }: Place): Place => ({ col, row, floor, facing })
+
+/** Arriva il pacco, a qualunque ora, nel posto scelto (CO-55, CO-58). Da adesso lì non si cammina più. */
+export function arrive(state: State, furniture: FurnitureState): void {
+  furniture.state = 'parcel'
+  changed(state, furniture)
+}
+
+/** Va in un altro posto, da subito, con tutto ciò che ha: la merce, i cartellini, il tempo che manca se è in viaggio (CO-60, 64, 65, 66). */
+export function moveFurniture(state: State, furniture: FurnitureState, place: Place): void {
+  furniture.place = plain(place)
+  changed(state, furniture)
+}
+
+/** Se ne va. Ciò che teneva è già stato portato via, e un pacco non aspetta più niente: quello in viaggio non si vende (CO-74). */
+export function removeFurniture(state: State, furniture: FurnitureState): void {
+  state.furniture.splice(state.furniture.indexOf(furniture), 1)
+  planChanged(state)
+  tell(state, { is: 'furniture', at: state.now, slot: beside(state).furniture.leave(furniture.id), now: null })
+}
+
+/** Un arredo occupa altre caselle, o le occupa in un altro modo: si dice alla pianta e alla vista. */
+function changed(state: State, furniture: FurnitureState): void {
+  planChanged(state)
+  tell(state, { is: 'furniture', at: state.now, slot: beside(state).furniture.of(furniture.id), now: furnitureLook(furniture) })
 }

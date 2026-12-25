@@ -2,7 +2,7 @@
 import { nameOf } from '../../catalog'
 import type { Named } from '../../shared/basics'
 import { format, plural } from '../format'
-import { furnitureName } from '../names'
+import { furnitureName, isInHand } from '../names'
 import type { ReasonTexts } from '../sentences'
 
 const { money, count, hour } = format.it
@@ -46,11 +46,11 @@ export const reasons: ReasonTexts = {
   }[support]),
   'place.doorBlocked': 'Porta ostruita',
   'place.landingBlocked': (data) => `Lascia libero l’arrivo: ${furniture(data.furniture)}`,
-  'place.noFront': (data) => `Non resta spazio davanti: ${furniture(data.furniture)}${andOthers(data.others)}`,
+  'place.noFront': (data) => `Non resta spazio davanti${isInHand(data.furniture) ? '' : `: ${furniture(data.furniture)}${andOthers(data.others)}`}`,
   'place.closesWay': ({ to, others }) => {
     if (to === 'entrance') return 'Chiude la strada verso l’ingresso'
     if (to === 'dock') return 'Chiude la strada verso lo scarico'
-    return `Chiude la strada verso: ${furniture(to)}${andOthers(others)}`
+    return isInHand(to) ? 'Qui non ci si arriva' : `Chiude la strada verso: ${furniture(to)}${andOthers(others)}`
   },
   'place.truckBlocked': 'Il camion non arriva più allo scarico',
   'place.carBlocked': (data) => `Chiude la strada verso: ${furniture(data.furniture)}`,

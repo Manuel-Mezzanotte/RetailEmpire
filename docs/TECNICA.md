@@ -209,7 +209,8 @@ Le regole si controllano anche con un `tsconfig.rules.json` che non conosce il b
 // src/catalog/numbers/goods.ts
 export const TAKE_CRATE = minutes(1)        // ME-63
 export const PLACE_EVERY = 5                // ME-63: un minuto ogni 5 di ingombro
-export const SWING_DOOR = minutes(0.5)      // ME-63: mezzo minuto in più dietro un'anta che gira
+export const PLACE_SHELF = minutes(0.5)     // ME-63: mezzo minuto in più a ripiano
+export const SWING_DOOR = minutes(1.5)      // ME-63: un altro minuto e mezzo dietro un'anta che gira
 ```
 
 La prova di una regola **riscrive a mano il numero del capitolo**, senza prenderlo da qui. *Perché:* se lo prendesse da qui, una cifra sbagliata passerebbe la prova.
@@ -361,7 +362,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 **Nessun errore si ingoia.** In ogni parte c'è una funzione sola, `report()`. Chi cattura un errore o lo rilancia, o lo passa a lei: una prova legge i `catch` e si ferma se ne trova uno che non fa nessuna delle due cose. Anche un'attesa di cui nessuno guarda l'esito è un errore del controllo del codice.
 
-**Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso», e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
+**Il caso da rifare.** Stesso inizio e stesse mosse danno la stessa partita, quindi ogni blocco si può ripetere. Il browser tiene l'ultima copia fatta o aperta, anche dopo che è arrivata al sito ([salvataggi.md](tecnica/salvataggi.md), 5). Quando le regole si fermano consegnano le mosse fatte da lì in poi (`stopped.moves`, [formati.md](tecnica/formati.md), 9). In sviluppo l'avviso ha un collegamento in più, «Scarica il caso» ([formati.md](tecnica/formati.md), 10), e `npm run play -- --case <file>` lo rifà fino all'errore. Online al sito arrivano solo tipo di errore, versione e passo: mai la partita.
 
 **La versione del gioco** si legge da `process.env.NEXT_PUBLIC_BUILD`: sono i primi sette caratteri del commit. La mette `next.config.ts` mentre si costruisce, e dice `dev` se git non c'è. Finisce in `build` di ogni partita salvata e nella risposta di `POST /api/play` ([salvataggi.md](tecnica/salvataggi.md), 2 e 6). Dentro Docker git non c'è: la passa chi costruisce l'immagine, con `--build-arg NEXT_PUBLIC_BUILD=…`, e senza la costruzione si ferma. *Perché:* se tutte le versioni si chiamassero `dev`, chi gioca non saprebbe mai che ne è uscita una nuova.
 
@@ -451,6 +452,7 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Programma da scaricare la prima volta (JavaScript e stile, compressi) | 900 kB | – (AI Giants ne pesa 907) |
 
 - I tempi valgono su questo Mac. La prova prende il migliore di tre giri e fallisce a **cinque volte** il numero di oggi, o al limite se è più basso. *Perché:* con altri programmi aperti un tempo può raddoppiare da solo.
+- **Si conta il tempo di processore, non l'orologio** (`lasts`, in `tests/rules/timing.ts`). *Perché:* con più officine che provano insieme un programma aspetta il suo turno, e l'orologio conta anche l'attesa. ✅ Con il Mac carico l'orologio ha dato tre falsi allarmi su tre, il processore nessuno; un rallentamento messo apposta lo vede.
 - Se un numero supera il limite non si alza il limite: si cerca il motivo e lo decide il direttore.
 - La prima riga conta il prototipo, che ha le regole che pesano di più ma non tutte. Con quelle vere un passo può costare da tre a cinque volte tanto ❓: resta un margine di oltre cento.
 
@@ -490,8 +492,8 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 - **Una partita pronta non è un file salvato: è un elenco di mosse** in `src/ready/`. Le regole le rifanno in un attimo, in Node o nel browser. *Perché:* quando cambia il formato dei salvataggi non c'è niente da convertire. Se cambia una regola e una mossa non si può più fare, una prova dice quale.
 - **`READY`, in `src/ready/index.ts`, è l'elenco di quelle che ci sono:** da lì le prende la pagina `/dev/ready/<nome>`. Per aggiungerne una si scrive un file accanto, con il nome, la partita nuova da cui parte e le mosse, ognuna con il suo istante; poi la si mette nell'elenco. Il modello è `first-day.ts`.
 - **`/dev/ready/…` si apre in pausa**, sulla mappa piatta: la barra spaziatrice fa partire il tempo, il clic destro manda il proprietario. Con `?rules=stand-in` in fondo ci sono le regole finte, che partono da sole.
-- Per arrivare a un ipermercato servirebbero mesi di gioco. Queste mosse possono quindi usare comandi che il giocatore non ha: dare soldi, aprire un nodo, portare avanti il calendario. Stanno in `src/ready/dev-commands.ts`.
-- **Non possono finire online.** Il processo delle regole accetta quei comandi solo se è stato avviato da una pagina di sviluppo, e quelle pagine nel gioco costruito non ci sono.
+- Per arrivare a un ipermercato servirebbero mesi di gioco. Queste mosse possono quindi usare comandi che il giocatore non ha: dare soldi, un arredo già montato e rifornito, aprire un nodo, portare avanti il calendario. Stanno in `src/rules/commands/dev.ts`. *Perché lì e non in `src/ready/`:* lo stato lo cambiano solo le regole. Passano dagli stessi controlli di quelle vere: un arredo che non si potrebbe posare ferma la partita pronta, e si legge quale mossa.
+- **Non possono finire online.** Le conosce solo chi rifà una partita pronta, che sta nel processo delle pagine di sviluppo; quello vero non le accetta, e nei suoi file non ci sono ✅. Se un giorno ci finissero la costruzione si fermerebbe, perché portano la parola `STAND_IN` delle controfigure.
 - Una partita pronta non tocca gli slot. Per salvarla si usa il server finto.
 - **Prima di cambiare il formato dei salvataggi**, `npm run saves:freeze` scrive ognuna di queste partite nel formato di adesso, in `tests/saves/`. Da lì in poi la prova delle conversioni le riapre tutte.
 
@@ -522,7 +524,7 @@ Le preparano **sei sottoagenti insieme**, ognuno con il suo ramo, la sua copia (
 | **Formati e testi** | `first-store-app`, `app` | 5, 8; del 9 il server finto | `src/shared`, tranne ciò che è di altri qui sotto; `src/text`, `src/stand-in/server`; `tests/shared`, `tests/text` |
 | **Catalogo** | `first-store-rules`, `rules` | 4; del 9 le regole finte e `npm run play`; del 12 `rules:missing` | `scripts/rules`, `src/catalog`, `src/shared/paint-names.json`, `src/stand-in/rules`; `tests/catalog` |
 | **Cuore** | `first-store-core`, `core`, solo per le basi | 6, 7 | `src/rules`, `src/runtime`, `src/ready`, `src/app/dev/ready`; `tests/rules`, `tests/runtime` |
-| **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`, `src/app/dev/models`; `tests/models` |
+| **Modelli** | `first-store-models`, `models` | 10 e 11, la parte di Blender; del 12 `models:check` | `art`, `public/models`, `scripts/models`, `src/shared/symbols`; `tests/models` |
 | **Negozio 3D** | `first-store-world`, `world` | 10 e 11, la parte nel gioco; del 9 la mappa piatta e le scatole; del 12 `world:limits` | `src/world`, `scripts/world`, `src/stand-in/world`, `src/app/dev/style`; `tests/world` |
 
 Partono tutti insieme. Progetto consegna per primi i punti 1 e 2, Formati e testi i tipi del 5: appena ci sono si uniscono, e gli altri li prendono dal ramo della fase («Mezzo giro», [COME-SI-LAVORA.md](COME-SI-LAVORA.md)).
@@ -824,7 +826,7 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `app` | 3050 | 3051 | 55443 |
 | `merge` | 3060 | 3061 | 55444 |
 | `account`, solo nel giro 1 della fase 1 | 3070 | 3071 | 55445 |
-| `core`, solo nelle basi della fase 1 | 3080 | 3081 | 55446 |
+| `core`, solo nelle basi e nella prima apertura della fase 1 | 3080 | 3081 | 55446 |
 | `test-a`, per chi prova | 3090 | 3091 | 55447 |
 | `test-b`, per chi prova | 3100 | 3101 | 55448 |
 
