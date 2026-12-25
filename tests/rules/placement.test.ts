@@ -100,8 +100,8 @@ test('CO-36: nello scarico non si posa niente, tranne le baie contro il muro del
   const bay = put(state, ['loading-bay', 18, 7, S])
   assert.deepEqual(why(state, ['loading-bay', 18, 8, S]), wrongRoom('dockWall'), 'staccata dal muro')
   assert.deepEqual(why(state, ['loading-bay', 18, 7, N]), wrongRoom('dockWall'), 'girata al contrario')
-  assert.deepEqual(why(newShop(), ['loading-bay', 14, 7, W]), wrongRoom('dockWall'), 'contro il muro della sala')
-  assert.deepEqual(why(newShop(), ['loading-bay', 17, 7, W]), wrongRoom('dockWall'))
+  assert.deepEqual(why(newShop(), ['loading-bay', 14, 7, E]), wrongRoom('dockWall'), 'contro il muro della sala')
+  assert.deepEqual(why(newShop(), ['loading-bay', 17, 7, W]), wrongRoom('dockWall'), 'contro niente')
   assert.equal(why(state, ['loading-bay', 18, 7, S], 0, bay), null)
 })
 
@@ -302,6 +302,16 @@ test('14 · i soldi: basta averli precisi, e se ne manca uno si legge quanto. Sp
   assert.deepEqual(why(state, ['wall-shelf-small', 5, 5, S], -500), { code: 'money.short', missing: 15_500 }, 'anche sotto zero')
   const id = put(state, ['wall-shelf-small', 5, 5, S])
   assert.equal(why(state, ['wall-shelf-small', 6, 5, S], 0, id), null)
+})
+
+test('spostando, le caselle di adesso sono libere e conta il posto nuovo; ciò che non c’è più non si sposta (CO-65)', () => {
+  const state = newShop(), id = put(state, ['gondola-small', 5, 5, N])
+  // una riga più in basso: davanti ha le caselle che lascia
+  assert.equal(why(state, ['gondola-small', 5, 6, N], 0, id), null)
+  assert.equal(why(state, ['gondola-small', 6, 5, N], 0, id), null, 'e può coprirne una')
+  // contro il muro è lei che non ha spazio: si chiama con il suo nome, non con uno nuovo
+  assert.deepEqual(why(state, ['gondola-small', 5, 2, N], 0, id), noFront({ id, model: 'gondola-small', number: 1 }))
+  assert.deepEqual(why(state, ['gondola-small', 5, 6, N], 0, id + 1), { code: 'gone' })
 })
 
 test('CO-54: si legge solo il primo che non va, nell’ordine della tabella', () => {

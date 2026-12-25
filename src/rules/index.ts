@@ -1,6 +1,7 @@
 // La porta delle regole (docs/tecnica/regole.md, 1): le altre parti vedono solo questo. Prima del clic c'è `placement/`, la seconda porta.
 export { createGame } from './game'
 export { apply } from './commands/apply'
+export { applyDev, type DevCommand } from './commands/dev'
 export { advance } from './time/advance'
 export { takeFrame } from './view/news'
 export { snapshot } from './view/snapshot'

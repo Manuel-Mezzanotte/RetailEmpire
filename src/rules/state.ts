@@ -93,7 +93,7 @@ export interface PersonState extends Awake {
 }
 
 export interface MoneyState {
-  readonly start: Cents                  // il capitale iniziale
+  start: Cents                           // il capitale iniziale
   balance: Cents
   rows: LedgerRow[]                      // il registro, riga per riga (SO-29)
   readonly days: DayAccount[]            // un conto al giorno, per sempre; l'ultimo è quello aperto
