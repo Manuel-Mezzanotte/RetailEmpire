@@ -1,0 +1,41 @@
+'use client'
+
+import { LocateFixed, X } from 'lucide-react'
+import { useId, type ReactNode, type Ref } from 'react'
+import { parts } from '@/text'
+import { useTexts } from '../language'
+import { IconButton } from './button'
+
+interface CardProps {
+  readonly ref?: Ref<HTMLElement>
+  /** Il nome e il suo numero: «Cassa 1» (SC-55). */
+  readonly name: string
+  /** Il mirino: riporta la vista su quella cosa (SC-36). */
+  readonly onFind: () => void
+  readonly onClose: () => void
+  readonly children: ReactNode
+  /** I pulsanti in fondo: restano fermi mentre il resto scorre (SC-172). */
+  readonly bottom?: ReactNode
+}
+
+/** La scheda di ciò che si è scelto: è il tablet, tenuto piccolo da una parte (SC-02). Alta quanto serve; se non basta, scorre. */
+export function Card({ ref, name, onFind, onClose, children, bottom }: CardProps) {
+  const { close, showIt } = useTexts(parts).words, id = useId()
+  return (
+    <section
+      ref={ref}
+      aria-labelledby={id}
+      className="flex max-h-full w-card flex-col overflow-hidden rounded-3xl bg-frame p-1.5 pt-0 text-white shadow-2xl [--color-ring:#8fe3b5] transition-[translate,opacity] duration-200 ease-out starting:translate-x-6 starting:opacity-0 motion-reduce:transition-none"
+    >
+      <header className="flex items-center gap-1 py-1 pl-3">
+        <h2 id={id} className="mr-auto line-clamp-2 py-1 font-semibold text-balance">{name}</h2>
+        <IconButton icon={LocateFixed} label={showIt} onClick={onFind} className="shrink-0 hover:bg-white/15" />
+        <IconButton icon={X} label={close} onClick={onClose} className="shrink-0 hover:bg-white/15" />
+      </header>
+      <div className="flex min-h-0 flex-col rounded-[1.125rem] bg-background text-foreground [--color-ring:#00725e]">
+        <div className="min-h-0 overflow-y-auto overscroll-contain p-3">{children}</div>
+        {bottom && <footer className="shrink-0 border-t border-border p-3">{bottom}</footer>}
+      </div>
+    </section>
+  )
+}

@@ -2,8 +2,12 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { GameToOpen, OpenWire } from '@/runtime/client'
+import type { Studio } from '@/shared/world'
 import { useLanguage } from '../language'
+import { SmallWindowNotice } from '../parts/full-screen-notice'
+import { InBrowser } from '../parts/in-browser'
 import { openShop, type CreateWorld, type GameStatus, type OpenShop } from './open-shop'
+import { ShopView } from './shop-view'
 
 interface GameScreenProps {
   /**
@@ -14,17 +18,18 @@ interface GameScreenProps {
   /** A che punto è. Chi la apre ci mette sopra il caricamento, finché non arriva `open`. */
   readonly onStatus: (status: GameStatus) => void
   readonly createWorld?: CreateWorld
+  readonly createStudio?: () => Studio
   readonly openWire?: OpenWire
 }
 
-/** La schermata del negozio: compare e apre la partita, se ne va e la chiude. Per ora c'è solo il negozio, senza barre né comandi. */
-export function GameScreen({ game, onStatus, createWorld, openWire }: GameScreenProps) {
-  const place = useRef<HTMLDivElement>(null), [shop, setShop] = useState<OpenShop | null>(null), language = useLanguage()
+/** La schermata del negozio: compare e apre la partita, se ne va e la chiude. Sopra il negozio ci sono barre, tablet e schede. */
+export function GameScreen({ game, onStatus, createWorld, createStudio, openWire }: GameScreenProps) {
+  const screen = useRef<HTMLDivElement>(null), place = useRef<HTMLDivElement>(null), [shop, setShop] = useState<OpenShop | null>(null), language = useLanguage()
   // si parte da «Media» (AS-135)
   const settings = () => ({ quality: 'medium', language, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches } as const)
   const tell = useEffectEvent(onStatus)
   const open = useEffectEvent((inside: HTMLElement) =>
-    openShop(game, { place: inside, settings: settings(), tell: (status) => tell(status), opened: setShop, createWorld, openWire }))
+    openShop(game, { place: inside, settings: settings(), tell: (status) => tell(status), opened: setShop, createWorld, createStudio, openWire }))
   const show = useEffectEvent((open: OpenShop) => open.world.settings(settings()))
 
   useEffect(() => {
@@ -37,6 +42,25 @@ export function GameScreen({ game, onStatus, createWorld, openWire }: GameScreen
   }, [])
   // cambiata lingua, cambiano anche le scritte nel negozio, senza ricaricare (SC-185)
   useEffect(() => { if (shop) show(shop) }, [shop, language])
+  useEffect(() => screen.current ? keepGestures(screen.current) : undefined, [])
 
-  return <div ref={place} className="fixed inset-0" />
+  return (
+    <div ref={screen} className="fixed inset-0 overflow-hidden select-none">
+      <div ref={place} className="absolute inset-0" />
+      {shop && <ShopView shop={shop} />}
+      <InBrowser><SmallWindowNotice /></InBrowser>
+    </div>
+  )
+}
+
+/** Il pizzico non ingrandisce mai la pagina, nemmeno sopra le barre e il tablet (SC-207). Sul negozio lo usa già lui, per avvicinare. */
+function keepGestures(screen: HTMLElement): () => void {
+  const stopPinch = (event: WheelEvent): void => { if (event.ctrlKey) event.preventDefault() }, stop = (event: Event): void => event.preventDefault()
+  // `passive: false`: senza, il browser non lascia fermare la rotella. Safari il pizzico lo chiama `gesture`
+  screen.addEventListener('wheel', stopPinch, { passive: false })
+  for (const name of ['gesturestart', 'gesturechange']) screen.addEventListener(name, stop, { passive: false })
+  return () => {
+    screen.removeEventListener('wheel', stopPinch)
+    for (const name of ['gesturestart', 'gesturechange']) screen.removeEventListener(name, stop)
+  }
 }

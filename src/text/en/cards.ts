@@ -3,9 +3,18 @@ import { nameOf } from '../../catalog'
 import { format } from '../format'
 import type { cards as italian } from '../it/cards'
 
-const { duration, minutes } = format.en
+const { money, count, duration, minutes } = format.en
 
 export const cards: typeof italian = {
+  thing: {
+    words: {
+      shelf: ({ shelf }) => `Shelf ${count(shelf)}`,
+      module: ({ shelf }) => `Module ${count(shelf)}`,
+      noProduct: 'No product',
+      finished: 'None left on the sales floor',
+      paid: ({ paid }) => `You paid ${money(paid)}`,
+    },
+  },
   says: {
     words: {
       'parcel.onTheWay': ({ left }) => `Arrives in ${duration(left)}`,
