@@ -55,7 +55,7 @@ Un negozietto a un piano, venti prodotti, nessun dipendente. Il proprietario fa 
 
 Le basi comprendono il progetto vuoto ma funzionante, i controlli automatici, il database di sviluppo e la strada da Blender al gioco. Due cose entrano dal primo giorno perché aggiungerle dopo costerebbe molto: **ogni posizione ha anche il piano**, e **ogni cosa del catalogo ha il nodo che la apre**, anche se piani e albero arrivano più avanti.
 
-Poi due sottoagenti, uno di Modelli e uno di Negozio 3D, preparano la **sosta sullo stile**: una persona che cammina e prende il latte da un frigo, uno scaffale con la pasta, una parete, in **tre stili** affiancati, con la telecamera e la luce del gioco. Manuel ne sceglie uno. I modelli della fase cominciano dopo. Non è lavoro da buttare: è l'inizio vero del negozio 3D.
+Poi due sottoagenti, uno di Modelli e uno di Negozio 3D, preparano la **sosta sullo stile**: una persona che cammina e prende il latte da un frigo, uno scaffale con la pasta, una parete, in **tre stili** affiancati, con la telecamera e la luce del gioco. Le persone Manuel le ha già scelte, il 25 dicembre: sono quelle dello stile «Giocattolo» (decisione 61). Restano arredi e colori, fra due stili. I modelli della fase cominciano dopo. Non è lavoro da buttare: è l'inizio vero del negozio 3D.
 
 Intanto Regole e Sito e tablet cominciano il primo giro, perché lo stile dei modelli non cambia il loro lavoro.
 

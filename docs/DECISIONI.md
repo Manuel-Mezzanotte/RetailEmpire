@@ -90,6 +90,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 32 | I rami dei sottoagenti vanno su GitHub mentre lavorano. Su `main` va **solo ciò che Manuel approva**. I commit sono a nome suo, in inglese, senza menzioni di Claude. | Non si perde niente e Manuel può seguire. | come si lavora | 👤 |
 | 33 | Manuel guarda il gioco in due momenti: **lo stile all'inizio della fase 1**, scegliendo fra più varianti di una persona, uno scaffale e un frigo, e poi **alla fine di ogni fase**. | Se lo stile non piace lo si scopre con tre modelli, non con trecento. | piano | 👤 |
 | 60 | **Il gioco si prova in Helium, e basta.** L'assistente lo guarda lì, con l'estensione di Claude che c'è già, e non installa altri browser. Firefox, Safari e un PC Windows li prova Manuel alla fine, prima di andare online. | Parole di Manuel: provarli tutti adesso «mi sembra eccessivo». Fino alla messa online gioca solo lui, e gioca in Helium. | piano, tecnica | 👤 |
+| 61 | **Le persone sono quelle dello stile «Giocattolo»**: testa grande, corpo corto e tondo. Lo stile «Adulta» è scartato, anche per gli arredi. Arredi e colori si scelgono fra «Morbida» e «Giocattolo», con queste persone in scena. E le persone devono essere **molte e diverse** fra loro. | Parole di Manuel, davanti alle tre: «Per me il B è proprio bello». Quella adulta «è orribile», quella morbida «ci sta, ma non mi piace molto». | cap. 9, tecnica | 👤 |
 
 ---
 
@@ -132,6 +133,7 @@ Non si ripropongono, se non lo chiede lui.
 - Meno arredi, prodotti o nodi nella prima versione.
 - Una prova di prestazioni separata, prima di costruire il gioco.
 - Le marche sulle confezioni che ricordano quelle vere.
+- Lo stile «Adulta», con le proporzioni quasi vere (decisione 61).
 - Le preferenze dei dipendenti sul reparto o sulla mansione.
 - La delega «tutto autonomo» da un certo livello in poi.
 - Andare online già alla fine della fase 1; la registrazione solo su invito.
