@@ -117,7 +117,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | `npm run models -- door_cooler 017` | Rifà un modello solo. Con `--blend` salva anche un `.blend` da aprire e guardare, che non va in git. |
 | `npm run models:check` | Controlla i `.glb`, e che nel catalogo non ci siano codici doppi. Dei modelli che mancano stampa l'elenco e basta. Non usa Blender, quindi gira ovunque, anche in Docker. ✅ 21 modelli in meno di un secondo. |
 | `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. |
-| `npm run models:show` | Apre `/dev/models`, la pagina di confronto (sezione 9). La scrive questa officina, in `src/app/dev/models/`. |
+| `npm run models:show -- door_cooler 017` | Fa tre immagini di un modello, senza aprire una finestra, e dice dove sono: in una cartella nuova ogni volta, fuori dal progetto (sezione 9). Dell'edificio si chiede un pezzo, `building door`. `people` è il proprietario, `people hair_quiff` il proprietario con quel pezzo. |
 
 *Perché due controlli:* durante la fase i modelli arrivano un po' alla volta, e intanto le altre officine devono poter consegnare.
 
@@ -670,7 +670,13 @@ Tutto ciò che un movimento dichiara sta in **una tabella comune**, `src/shared/
 
 ## 9. Come si giudica un modello
 
-`npm run models:show` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco. Accanto ci sono il campione approvato della famiglia, gli altri del kit e una persona di 1,70 m. Si vede da 4, 12 e 28 metri, di giorno e, dalla fase 2, di notte, ad ante chiuse e aperte, vuoto e pieno. I colori sono quelli di partenza, con ognuno dei sei colori aziendali (PA-21); per scaffali e gondole anche le tre finiture.
+`npm run models:show -- door_cooler 017` mette il modello sul pavimento del gioco, con la luce e la telecamera del gioco, e in circa quattro secondi fa tre immagini ✅:
+
+- **i quattro lati**, uno accanto all'altro;
+- **com'è giocando, da 12 metri**, a grandezza vera su uno schermo alto 2160 punti: chiuso, con le ante aperte e, in fondo a destra, nella forma da lontano;
+- **lo stesso da 28 metri.**
+
+**Il resto si guarda con una scena scritta a mano**, un JSON: il formato è in cima ad `art/preview.py`, che fa anche le immagini del comando. Serve per la merce sui ripiani, il campione della famiglia e una persona di 1,70 m accanto, i sei colori aziendali (PA-21) e le tre finiture di scaffali e gondole. La notte si aggiunge nella fase 2. Lo sfarfallio (domanda 8) si vede solo nel gioco, perché un'immagine è ferma.
 
 Chi prova risponde sì o no:
 
@@ -694,7 +700,7 @@ Dieci sì, e il modello va al direttore. **Il primo di ogni kit lo guarda il dir
 ### Aggiungere un arredo a una famiglia
 
 1. Leggi la sua riga nel catalogo: `kit`, misure, `ripiani`, lati di accesso, `parti_colorabili`, `dati` (la `luce` e le ante girevoli), note.
-2. Guarda il campione del kit nella pagina di confronto.
+2. Guarda il campione del kit con `npm run models:show`.
 3. Se la funzione del kit basta con altre misure, non scrivere codice: vai al punto 6.
 4. Se serve una parte nuova, aggiungila come **opzione** della funzione, non come copia. Usa i mattoni di `kit.py`. Se ne manca uno, chiedilo al direttore.
 5. Segui quest'ordine: zone, struttura, assi con i loro punti, parti mobili, posti delle persone. Segna `detail` ciò che da lontano non serve: griglie, supporti, viti. Salta solo le facce sotto le assi e sotto l'arredo: il negozio si guarda dall'alto (decisione 48) e lì non si vedono mai. Il dietro si chiude sempre (M21).
