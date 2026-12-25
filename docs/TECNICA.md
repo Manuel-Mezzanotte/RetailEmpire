@@ -483,6 +483,7 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | Nome | Che cosa c'è | Dalla fase |
 |---|---|---|
 | `first-day` | Lunedì, ore 07:00, negozio vuoto | 1 |
+| `first-furniture` | Lunedì, ore 08:58, con i 1.500 € dell'inizio: tre pacchi da montare e due sagome in viaggio. La cassa arriva dopo due minuti. Le mosse sono tutte del giocatore, senza comandi di sviluppo | 1 |
 | `first-fridge` | Il negozio di prova della guida (CA-E9): cassa, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `saturday` | Un supermercato nel sabato pieno | 2 |
@@ -839,6 +840,9 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
 - **`npm run setup` sceglie le porte** dal nome della cartella e le scrive nel suo `.env`, insieme all'indirizzo per l'accesso, che contiene la porta. Che cosa vuol dire ogni valore lo spiega `.env.example`. Si rilancia quando un'unione porta una migrazione, e per riaccendere il database dopo aver spento il Mac: rifarlo dura due secondi. ✅
 - **`npm run dev` e `npm start` passano da `scripts/app/serve.ts`**, che legge il `.env` e dà la porta a Next.js: la prima o la seconda. ✅ *Perché:* da solo Next.js non la prende da lì 📖 [Next.js, CLI](https://nextjs.org/docs/app/api-reference/cli/next), e con `node --env-file` non parte ✅.
+- **`npm run showcase` è la vetrina**, per chi vuole guardare e provare il gioco mentre si costruisce. Accende il database della copia, costruisce il gioco con le pagine di sviluppo, ne fa una copia in `.showcase` e la lascia accesa sulla prima porta, che risponde solo a questo Mac. Alla fine dice gli indirizzi e il suo numero. ✅ *Perché in una cartella sua:* `verify` e le prove rifanno `.next`, e cambierebbero i file sotto le mani di chi sta giocando.
+  - **La volta dopo prende il posto di quella di prima**, ma solo se è davvero lei: la riconosce dalla porta e dalla cartella in cui lavora. Se su quella porta c'è un altro programma, anche un `npm run dev`, lo lascia acceso, si ferma e dice qual è. ✅
+  - **Gli account di prova** creati lì restano nel database di quella copia, e ci sono ancora la volta dopo.
 - **Ogni copia ha il suo contenitore del database**, con i suoi dati: basta un nome diverso nel `.env`, `COMPOSE_PROJECT_NAME=retail-empire-rules`. ✅
 - **I cookie non distinguono le porte.** 📖 [RFC 6265, 8.5](https://www.rfc-editor.org/rfc/rfc6265#section-8.5) Il loro prefisso porta quindi il nome della copia: altrimenti, entrando in una, si uscirebbe dall'altra.
 - **Le prove del server usano un database a parte**, `retail_empire_test`, con uno schema per prova: lo prepara `withDatabase`, in `tests/setup/database.ts`, da AI Giants. *Perché:* così non toccano mai la partita di chi sviluppa.

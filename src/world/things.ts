@@ -4,6 +4,7 @@ import type { Edge, Tint } from '../shared/basics'
 import { TRUCK } from '../shared/frame'
 import { cellNumber } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
+import type { Area } from './grid'
 import { edgeKey, edgeLine, standing } from './grid'
 import type { Playback } from './playback'
 
@@ -51,6 +52,14 @@ export function whereIs(play: Playback, thing: Thing): { x: number; z: number; f
   // l'insegna sta sopra l'ingresso: quello più a sud
   const entrance = doors.reduce<Edge | null>((best, { edge }) => (!best || edge.row > best.row ? edge : best), null)
   return entrance && { x: entrance.col, z: entrance.row - 1, floor: 0 }
+}
+
+/** Quanto terreno copre una cosa, e quanto è alta in metri: `null` se non c'è più. Ciò che non è un arredo conta come una persona in piedi. */
+export function boxOf(play: Playback, thing: Thing): { area: Area; top: number } | null {
+  const at = whereIs(play, thing), look = 'furniture' in thing ? play.shop.furnitureById(thing.furniture)?.now : undefined
+  if (!at) return null
+  const { width, depth, top } = look ? { ...standing(look.place, getFurniture(look.model)), top: getFurniture(look.model).height / 1000 } : { width: 0.8, depth: 0.8, top: 1.8 }
+  return { area: { minX: at.x - width / 2, maxX: at.x + width / 2, minZ: at.z - depth / 2, maxZ: at.z + depth / 2 }, top }
 }
 
 /** Il pezzo di muro che copre un bordo, anche se comincia più a nord o più a ovest. */

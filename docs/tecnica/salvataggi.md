@@ -109,8 +109,12 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 | Richiesta | Che cosa fa |
 |---|---|
+| `POST /api/account` | Registrarsi: chi lo fa è già dentro (PA-01, PA-09) |
+| `POST /api/session` | Entrare (PA-07) |
+| `GET /api/session` | Chi è dentro. La pagina lo chiede quando si apre, e così l'accesso si allunga (PA-09). Lo richiede ogni volta che ci si torna da un'altra scheda: intanto l'accesso può essere finito, o può essere entrato un altro |
+| `DELETE /api/session` | «Esci dall'account». Chi è già fuori riceve la stessa risposta |
 | `GET /api/saves` | I tre slot: `save`, `base`, nome della copia, riassunto, data del sito |
-| `GET /api/saves/2` | La partita compressa, come un file qualsiasi (`application/octet-stream`, `Cache-Control: private, no-store`): la apre il gioco. Il suo codice sta nell'intestazione `X-Save` |
+| `GET /api/saves/2` | La partita compressa, come un file qualsiasi (`application/octet-stream`): la apre il gioco. Il suo codice sta nell'intestazione `X-Save` |
 | `GET /api/saves/2/picture?save=…` | L'immagine di quella copia |
 | `PUT /api/saves/2` | Salva una busta |
 | `POST /api/saves/copy` | Copia uno slot in un altro, tutto sul sito (PA-118) |
@@ -118,7 +122,11 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 | `POST /api/play` | «Qui si gioca»: il segnale dei 30 secondi (sezione 6) |
 | `DELETE /api/play` | «Qui non si gioca più» |
 
-**Ogni richiesta** controlla la sessione, e prende l'account da lì: non esiste un modo per nominare lo slot di un altro. Quelle che cambiano qualcosa controllano anche che partano dal nostro indirizzo (`Origin`). In più la pagina scrive in `X-Player` per quale account è stata aperta. *Perché:* se in un'altra scheda è entrato un altro giocatore, la partita di Marta finirebbe nello slot di Luca.
+**Ogni richiesta** controlla la sessione, e prende l'account da lì: non esiste un modo per nominare lo slot di un altro. Fanno eccezione le prime due, che si mandano da fuori. Quelle che cambiano qualcosa controllano anche che partano dal nostro indirizzo (`Origin`); se no, `FOREIGN_ORIGIN`. In più la pagina scrive in `X-Player` per quale account è stata aperta. *Perché:* se in un'altra scheda è entrato un altro giocatore, la partita di Marta finirebbe nello slot di Luca.
+
+**Ogni risposta** ha `Cache-Control: private, no-store`: né il browser né Cloudflare se ne tengono una copia.
+
+**Se una risposta si perde** la registrazione può essere già riuscita, e premendo di nuovo si leggerebbe che nome ed email sono già presi. Allora la pagina prova a entrare con quella password, negli stessi dieci secondi: se è lui entra, se no legge i due messaggi di PA-06.
 
 ### Salvare
 
@@ -184,7 +192,31 @@ Quando il sito dice «fatto» il browser toglie le copie mostrate, e solo quelle
 
 ### Come sono scritte
 
-Questi tipi stanno in `src/shared/saves.ts`. Li usano `src/save`, il sito e quello finto: chi ne cambia uno cambia anche questo blocco, nello stesso commit.
+Questi tipi stanno in `src/shared/account.ts`, i primi, e in `src/shared/saves.ts`. Li usano la pagina, `src/save`, il sito e quello finto: chi ne cambia uno cambia anche questi blocchi, nello stesso commit.
+
+```ts
+/** Chi è collegato. Il suo `id` va in `X-Player`. */
+interface Player {
+  readonly id: string
+  readonly username: string           // com'è stato scritto: le maiuscole si vedono, anche se non contano (PA-02)
+}
+/** POST /api/account. La conferma della password la guarda solo la pagina. */
+interface SignUpRequest { readonly email: string; readonly username: string; readonly password: string }
+/** POST /api/session */
+interface SignInRequest {
+  readonly who: string                // il nome utente oppure l'email (PA-07)
+  readonly password: string
+}
+/** A chi si registra, a chi entra e a GET /api/session. DELETE /api/session risponde {}. */
+interface SessionAnswer { readonly player: Player }
+
+/** Che cosa non va in una registrazione, voce per voce (PA-06). Una voce che va bene non c'è. */
+interface SignUpProblems {
+  readonly email?: 'malformed' | 'taken'
+  readonly username?: 'malformed' | 'taken'
+  readonly password?: 'length' | 'sameAsName'
+}
+```
 
 ```ts
 type Uuid = string                    // un codice a caso fatto dal browser: di una copia, di una partita, di una finestra, di un'eliminazione
@@ -231,14 +263,18 @@ interface PlayAnswer { readonly build: string }                       // la vers
 type SiteRefusal =
   | { code: 'NEWER_COPY'; slot: SlotNumber; now: StoredSave | null; knew: boolean }                    // now: null se lo slot è vuoto
   | { code: 'PLAYING_ELSEWHERE'; savedAt: string | null }             // l'ultimo salvataggio nello slot 1 (PA-106)
-  | { code: … }                       // tutti gli altri sono solo il codice
+  | { code: 'SIGN_UP_REFUSED'; problems: SignUpProblems }             // la registrazione, voce per voce
+  | { code: PlainRefusal }            // tutti gli altri sono solo il codice
 /** Con quale numero risponde. Con 429 e 503 c'è anche `Retry-After`, in secondi. */
 const REFUSAL_STATUS = {
-  NEWER_COPY: 409, PLAYING_ELSEWHERE: 409, ACCOUNT_CHANGED: 409, AUTH_REQUIRED: 401, NOT_FOUND: 404,
+  NEWER_COPY: 409, PLAYING_ELSEWHERE: 409, ACCOUNT_CHANGED: 409,
+  AUTH_REQUIRED: 401, WRONG_CREDENTIALS: 401, SIGN_UP_REFUSED: 422, FOREIGN_ORIGIN: 403, NOT_FOUND: 404,
   INVALID_INPUT: 400, PAYLOAD_TOO_LARGE: 413, TOO_MANY_REQUESTS: 429, DISK_FULL: 503, BUSY: 503, UNAVAILABLE: 503,
 }
 ```
 
+- **Le regole di email, nome utente e password** (PA-02…04) stanno in una funzione sola, `signUpProblems`. La pagina la usa quando si preme «Registrati», e il sito la rifà da sé. La forma di un'email è quella di better-auth. *Perché:* accettandone un'altra nascerebbe un account in cui con l'email non si entra. Una prova le confronta.
+- **`WRONG_CREDENTIALS` non dice che cosa è sbagliato** (PA-08): nemmeno a noi, perché la risposta la può leggere chiunque.
 - **La busta si scrive e si legge solo con `packSave` e `readSave`.** `readSave` si ferma se la busta non è intera o ha qualcosa in più. I campi della testata li controlla chi la riceve.
 - **Il `format` che il sito confronta** è quello dentro `summary`.
 - **`ACCOUNT_CHANGED` non dice quale account serve:** lo sa già la pagina, che è stata aperta per quello.
@@ -327,14 +363,18 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 | Account nuovi | 10 al giorno per indirizzo (PA-114) | 5 all'ora |
 | Reimpostare una password | Non esiste (PA-10) | C'è un comando |
 
-**Come si conserva una password.** Non si conserva: si conserva il risultato di `scrypt`, da cui non si torna indietro, con N = 2¹⁵, r = 8, p = 3. Costa 111 ms e 32 MB. ✅ È uno dei gruppi di numeri consigliati da 📖 [OWASP, Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html); quelli di partenza della libreria (N = 2¹⁴, r = 16, p = 1) stanno sotto. Si passano a better-auth con `emailAndPassword.password.hash` e `verify`. Nel testo conservato ci sono anche i numeri, così un giorno si possono alzare. Al massimo quattro calcoli insieme 💡, gli altri aspettano: quaranta accessi nello stesso istante chiederebbero più di 1 GB.
+**Come si conserva una password.** Non si conserva: si conserva il risultato di `scrypt`, da cui non si torna indietro, con N = 2¹⁵, r = 8, p = 3. Costa 111 ms e 32 MB. ✅ È uno dei gruppi di numeri consigliati da 📖 [OWASP, Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html); quelli di partenza della libreria (N = 2¹⁴, r = 16, p = 1) stanno sotto. Si passano a better-auth con `emailAndPassword.password.hash` e `verify`. Nel testo conservato ci sono anche i numeri, così un giorno si possono alzare. Al massimo quattro calcoli insieme 💡, gli altri aspettano: quaranta accessi nello stesso istante chiederebbero più di 1 GB. Se ne aspettano già duecento, cioè circa sei secondi, la risposta è `BUSY`. *Perché:* la pagina dopo dieci smette di aspettare (SC-12), e il lavoro sarebbe per nessuno.
+
+**Che cosa fa la libreria.** Tiene le sessioni e i loro cookie, e confronta la password. Gli account li crea il nostro codice, e i suoi indirizzi (`/api/auth/…`) dal browser non si raggiungono: così non c'è un modo nascosto per cambiare un'email o una password (PA-10). Un solo file per tutto il sito le parla, `src/server/account/accounts.ts`: le API delle partite ricevono da lì chi sta chiedendo (`withPlayer`).
 
 **I tentativi sbagliati**
 - Si contano in memoria, per nome scritto e per indirizzo. L'indirizzo è quello che dà Cloudflare (`CF-Connecting-IP`); per IPv6 si conta tutta la rete /64, perché chi ne ha una ha miliardi di indirizzi.
 - Un nome che non esiste si comporta come uno vero: stesso messaggio, stesso conto, stesso tempo. Il calcolo della password si fa comunque.
+- Un tentativo conta appena arriva, e si toglie se era giusto o se il sito non ha saputo rispondere. *Perché:* altrimenti cento tentativi mandati insieme passerebbero tutti prima della prima risposta.
+- Il decimo sbagliato riceve ancora «non corretti»; dall'undicesimo si legge quanto manca. Chi prova durante l'attesa non la allunga, e finita quella si riparte da zero. «Di fila» vale per un giorno.
 - **Il browser in cui quell'account è già entrato ha un conto suo** (PA-08), con un cookie firmato, come in AI Giants. Vale finché non si sceglie «Esci dall'account». *Perché:* altrimenti chiunque conosca un nome utente può chiudere fuori il suo proprietario, sbagliando apposta ogni quarto d'ora.
 
-**Il cookie** dell'accesso si chiama `__Host-…`, è `HttpOnly`, `Secure`, `SameSite=Lax`. Un account ha al massimo venti accessi aperti. Ogni richiesta rilegge la sessione dal database: chi esce è fuori subito.
+**Il cookie** dell'accesso si chiama `__Host-…`, è `HttpOnly`, `Secure`, `SameSite=Lax`. Un account ha al massimo venti accessi aperti: al ventunesimo si chiude quello usato meno di recente. I trenta giorni si riscrivono al massimo una volta all'ora. Ogni richiesta rilegge la sessione dal database: chi esce è fuori subito.
 
 **Eliminare l'account** (PA-11, 12): la password si riscrive, e conta fra i tentativi. In una transazione sola spariscono account, accessi, slot, immagini e copie da parte. Nel browser da cui lo si fa si tolgono anche le copie locali. Nelle copie notturne resta al massimo un mese.
 

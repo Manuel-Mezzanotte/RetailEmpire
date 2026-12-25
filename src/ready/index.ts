@@ -2,12 +2,13 @@
 import type { State } from '../rules'
 import { firstDay } from './first-day'
 import { firstFridge } from './first-fridge'
+import { firstFurniture } from './first-furniture'
 import { fullPlan } from './full-plan'
 import { play, type ReadyGame } from './replay'
 
 export { replay, type Move, type ReadyGame } from './replay'
 
-export const READY: readonly ReadyGame[] = [firstDay, firstFridge, fullPlan]
+export const READY: readonly ReadyGame[] = [firstDay, firstFurniture, firstFridge, fullPlan]
 
 export function openReady(name: string): State {
   const ready = READY.find((one) => one.name === name)
