@@ -1,0 +1,26 @@
+# Nell'immagine entra solo ciò che serve a costruire il gioco e a preparare il database. Tutto il resto resta fuori, compreso
+# un file segreto con un nome qualsiasi messo un giorno nella cartella.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!prisma.config.ts
+!prisma
+!next.config.ts
+!tsconfig.json
+!postcss.config.mjs
+!src
+!scripts
+!public
+!docs/catalogo
+
+# Anche dentro le cartelle ammesse: ciò che si rigenera, i modelli di prova, i file d'ambiente e di sistema.
+src/generated
+src/catalog/generated
+public/models/style-*
+**/.env
+**/.env.*
+**/*.env
+**/.DS_Store
+**/*.log
+**/__pycache__
