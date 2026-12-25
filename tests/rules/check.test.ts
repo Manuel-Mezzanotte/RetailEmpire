@@ -1,0 +1,112 @@
+// I controlli sempre accesi (docs/tecnica/regole.md, 12): ognuno deve accorgersi del suo guasto. Qui i guasti si fanno apposta, a mano.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { advance, check, type State } from '../../src/rules'
+import { moveUnits } from '../../src/rules/goods/move'
+import { pay } from '../../src/rules/money/pay'
+import { enter } from '../../src/rules/people/people'
+import { addFurniture } from '../../src/rules/plan/furniture'
+import { newId } from '../../src/rules/state'
+import { setWake } from '../../src/rules/time/wakes'
+import { cellNumber } from '../../src/shared/basics'
+import { at, go, newShop, order, sound } from './shop'
+
+/** Un negozio con un po' di tutto: un ripiano con 6 bottiglie, un collo da 24, un cliente, un incasso, il proprietario che cammina. */
+function smallShop() {
+  const state = newShop()
+  const shelf = addFurniture(state, { model: 'fridge-single-door', place: { ...at(5, 1), facing: 2 }, paid: 45_000, state: 'ready' })
+  state.orders.push({ id: newId(state), goods: [] })
+  const [{ id }] = state.orders, milk = 'fresh-milk'
+  moveUnits(state, { product: milk, units: 48, from: { at: 'supplier' }, to: { at: 'inTransit', order: id } })
+  moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', order: id }, to: { at: 'atDock', crate: 0 } })
+  moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', order: id }, to: { at: 'atDock', crate: 1 } })
+  moveUnits(state, { product: milk, units: 6, from: { at: 'atDock', crate: 1 }, to: { at: 'carried', person: state.people[0].id } })
+  moveUnits(state, { product: milk, units: 6, from: { at: 'carried', person: state.people[0].id }, to: { at: 'onShelf', furniture: shelf.id, shelf: 1 } })
+  pay(state, { kind: 'goods', amount: -4_500, transport: 500, about: id })
+  order(state, go(2, 3))
+  advance(state, state.now + 100)
+  sound(state)
+  return { state, shelf, owner: state.people[0], line: state.orders[0].goods }
+}
+/** Di quali regole si lamenta. */
+const found = (state: State): string[] => [...new Set(check(state).map(({ rule }) => rule))]
+const breaks = (what: string, rules: readonly string[], spoil: (shop: ReturnType<typeof smallShop>) => void): void => {
+  const shop = smallShop()
+  spoil(shop)
+  assert.deepEqual(found(shop.state), rules, what)
+}
+
+test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o fuori posto', () => {
+  breaks('una bottiglia in più su un ripiano', ['ME-02'], ({ shelf }) => { shelf.shelves[0].units++ })
+  breaks('una bottiglia in meno in un collo', ['ME-02'], ({ state }) => { state.dock[0]!.units-- })
+  breaks('una vendita contata due volte', ['ME-02'], ({ state }) => { state.history.goods[0].sold++ })
+  breaks('pezzi che nessuno ha comprato', ['ME-02'], ({ line }) => { line.push({ product: 'butter', units: 1 }) })
+  breaks('un ripiano troppo pieno: ci stanno 8 bottiglie', ['ME-15'], ({ state, shelf }) => { shelf.shelves[0].units = 9; state.dock[1]!.units -= 3 })
+  breaks('un ripiano senza prodotto, con dei pezzi', ['ME-02', 'ME-15'], ({ shelf }) => { shelf.shelves[0].product = null })
+  breaks('un ripiano con un prodotto e nessun pezzo', ['ME-15'], ({ shelf }) => { shelf.shelves[1].product = 'fresh-milk' })
+  breaks('un collo con più di 24 bottiglie', ['ME-43'], ({ state, shelf }) => { state.dock[0]!.units = 25; shelf.shelves[0].units-- })
+})
+
+test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
+  breaks('il saldo', ['SO-29'], ({ state }) => { state.money.balance++ })
+  breaks('una riga che non porta al saldo dopo', ['SO-29'], ({ state }) => {
+    pay(state, { kind: 'resale', amount: 100, about: null })
+    state.money.rows.splice(0, 1, { ...state.money.rows[0], after: 1 })
+  })
+  breaks('il conto del giorno: spostando dei soldi da una voce a un’altra il saldo torna, le righe no', ['SO-34'], ({ state }) => {
+    pay(state, { kind: 'resale', amount: 100, about: null })
+    const [goods, resale] = state.money.days[0].kinds
+    goods.amount += 100
+    resale.amount -= 100
+  })
+  breaks('l’utile', ['SO-34'], ({ state }) => { state.money.days[0].kinds[0].profit++ })
+})
+
+test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima no', () => {
+  const { state } = smallShop()
+  for (let day = 2; day <= 12; day++) {
+    advance(state, state.now + 1_440_000)
+    pay(state, { kind: 'resale', amount: day, about: null })
+  }
+  sound(state)
+  assert.equal(state.money.rows[0].day, 5)
+  state.money.days[4].kinds[0].profit++
+  assert.deepEqual(check(state).map(({ rule, says }) => [rule, says.slice(0, 8)]), [['SO-34', 'giorno 5']])
+})
+
+test('un controllo sulle persone si accorge di chi è dove non può stare', () => {
+  breaks('dentro il frigo', ['CL-78'], ({ shelf, owner }) => { owner.cell = cellNumber(shelf.place) })
+  breaks('un cliente nel retro', ['CL-78'], ({ state }) => {
+    const customer = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(15, 3)), facing: 0 })
+    setWake(state, 'person', customer, state.now + 5_000)
+  })
+})
+
+test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre', () => {
+  breaks('chi cammina senza una sveglia', ['sveglie'], ({ owner }) => { owner.wake = null })
+  breaks('un cliente che nessuno sveglierà', ['sveglie'], ({ state }) => { enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 }) })
+  breaks('il proprietario fermo, con una sveglia', ['sveglie'], ({ owner }) => { owner.goal = null; owner.from = null })
+  breaks('una sveglia già passata', ['sveglie', 'ricavato'], ({ state, owner }) => { owner.wake = state.now - 1 })
+  breaks('un numero d’ordine che il contatore deve ancora dare', ['sveglie'], ({ state }) => { state.nextOrder-- })
+})
+
+test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza dirlo', () => {
+  breaks('un arredo spostato di nascosto', ['ricavato'], ({ shelf }) => { shelf.place = { ...at(7, 1), facing: 2 } })
+  breaks('un arredo messo in elenco senza un posto', ['ricavato'], ({ state, shelf }) => { state.furniture.push({ ...structuredClone(shelf), id: newId(state), state: 'ghost', place: { ...at(9, 9), facing: 0 }, shelves: [] }) })
+  breaks('una persona tolta dall’elenco senza farla uscire', ['ricavato'], ({ state }) => {
+    enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 })
+    state.people.pop()
+  })
+})
+
+test('un controllo sugli id si accorge dei doppioni e del disordine', () => {
+  breaks('due con lo stesso id', ['id'], ({ state }) => { state.orders.push({ id: state.people[0].id, goods: [] }) })
+  breaks('un elenco in disordine', ['id'], ({ state }) => { state.furniture.reverse() })
+  breaks('un id che il contatore deve ancora dare', ['id'], ({ state }) => { state.orders.push({ id: state.nextId, goods: [] }) })
+})
+
+test('i controlli si accorgono di ciò che un salvataggio perderebbe', () => {
+  const { state } = smallShop()
+  Object.assign(state.shop, { note: undefined })
+  assert.throws(() => check(state), /stato\.shop\.note: undefined non si può salvare/)
+})
