@@ -377,7 +377,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Stanza | Nome, caselle, uso; dalla fase 3, per una sala pausa, posti e comodità (SQ-68) | Dipingi, In sala, Nel retro | 2 |
 | Posto auto, auto | «10 / 10 posti occupati», «1 in attesa», da quanto è fermo, la sosta media (CL-113); dall'auto si apre la visita di chi è arrivato. Se le auto non ci arrivano, prima di tutto perché (SC-213) | Aggiungi posti | 2 |
 | Corsia, marciapiede e gli altri pezzi del piazzale | Per una corsia, da che parte vanno le auto | – | 2 |
-| Cliente | SC-65 | Dalla fase 3 Fermalo, se è uscito senza pagare (SC-69) | 2 |
+| Cliente | SC-65; nella fase 1 solo il suo inventario | Dalla fase 3 Fermalo, se è uscito senza pagare (SC-69) | 1 |
 | Cestini, carrelli | Quanti sono liberi, quanti in giro, quanti fermi in una spesa abbandonata (CL-70) | Aggiungine altri | 2 |
 | Spesa abbandonata; dalla fase 3 anche la merce ripresa a un ladro, se non c'era posto (SQ-183) | Che cosa contiene, di quali reparti, da quando è lì; se è tutto pieno, che aspetta un posto (CL-104) | Recupera prodotti | 2 |
 | Arredo che aiuta | Che cosa cambia, con le parole di CL-77 | – | 2 |
@@ -437,7 +437,12 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-199 · 💡 L'insegna che cresce.** Dalla fase 2 la sua scheda ha tre grandezze, ognuna con il prezzo: quella di partenza, media e grande (CA-39). Scegliendone una la facciata la mostra subito; la conferma dice quanto costa e quanto torna di quella vecchia, la metà (CO-35). Se c'era dall'inizio si legge «Non torna niente: c'era già.» «Insegna», in Costruisci › Strutture, apre questa scheda. *Perché: è una spesa piccola che si vede da lontano, e cambia solo l'aspetto (AS-141).* `fase 2 · dec. 39`
 
-**SC-65 · Il cliente.** Sono le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130). Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48). L'acquisto d'impulso sta in fondo, con «in più» (CL-56). Dopo l'ultimo prodotto si legge «Ha finito la spesa.»; chi ha deciso di andarsene senza comprare dice subito perché (CL-97). `fase 2 · guida 39 e 44`
+**SC-65 · Il cliente.** In cima c'è il suo inventario: che cosa ha preso, quanti pezzi e quanto spende finora. È la prima parte che arriva, già nella fase 1. `fase 2 · guida 39 e 44 · dec. 64`
+
+- Poi le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130).
+- Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48).
+- L'acquisto d'impulso sta in fondo, con «in più» (CL-56).
+- Dopo l'ultimo prodotto si legge «Ha finito la spesa.»; chi ha deciso di andarsene senza comprare dice subito perché (CL-97).
 
 ```
 ┌────────────────────────────────────────────────┐
