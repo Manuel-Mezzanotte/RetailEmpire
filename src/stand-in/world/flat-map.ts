@@ -3,14 +3,16 @@
 import { getFurniture, getProduct, getStructure } from '../../catalog'
 import type { Cell, Edge, Place, Tint } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
+import type { PaintSpot } from '../../shared/commands'
 import type { Change, FurnitureLook } from '../../shared/frame'
 import { ACTION, TRUCK } from '../../shared/frame'
 import type { Reason } from '../../shared/reasons'
 import { TINTS } from '../../shared/tints'
 import type { Thing } from '../../shared/world'
+import { format, furnitureName } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
-  Camera, MARK, UNPAINTED, callName, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, roomAt, standing,
+  Camera, MARK, UNPAINTED, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, roomAt, standing,
 } from '../../world'
 
 const GROUND = { grass: '#93a986', asphalt: '#6d777a', pavement: '#cfcabf', street: '#454d50', sales: '#dfe5e4', back: '#b6bfc0', dock: '#8a9496' }
@@ -133,8 +135,11 @@ export class FlatMap implements Painter {
     ink.fillRect(0, 0, this.width, this.height)
     this.onGround()
     this.drawGround(scene)
+    // i colori di prova del pavimento stanno sotto arredi e persone, quelli dei muri sopra i muri
+    this.drawPaint(scene, true)
     this.drawFurniture(scene)
     this.drawWalls(scene)
+    this.drawPaint(scene, false)
     this.drawPath(scene)
     this.drawPeople(scene)
     this.drawChoices(scene)
@@ -342,12 +347,12 @@ export class FlatMap implements Painter {
   }
 
   private drawPath(scene: Scene): void {
-    const { ink } = this, { shop, motion, rows } = scene.play, owner = shop.owner(), row = owner ? rows.get(owner.who) : undefined
+    const { ink } = this, { shop, motion, rows, ahead } = scene.play, owner = shop.owner(), row = owner ? rows.get(owner.who) : undefined
     if (row === undefined) return
-    if (shop.path.length) {
+    if (ahead.length) {
       ink.beginPath()
       ink.moveTo(motion.x[row], motion.z[row])
-      for (const cell of shop.path) ink.lineTo(cell.col - 0.5, cell.row - 0.5)
+      for (const cell of ahead) ink.lineTo(cell.col - 0.5, cell.row - 0.5)
       ink.setLineDash([0.25, 0.18])
       ink.strokeStyle = '#103536'
       ink.lineWidth = 0.16
@@ -429,16 +434,18 @@ export class FlatMap implements Painter {
   }
 
   private drawChoices(scene: Scene): void {
-    const { ink } = this, { preview, brush } = scene
     if (scene.selected) this.outline(scene.selected, '#ff9433', 4)
     if (scene.over) this.outline(scene.over, '#ff9433', 2)
-    if (preview && 'remove' in preview) this.drawEdge(preview.remove, 1, NO)
-    if (preview && 'spots' in preview) for (const spot of preview.spots) this.drawSpot(scene, spot, preview.tint)
-    if (brush) {
-      ink.globalAlpha = 0.6
-      this.drawSpot(scene, brush, 25)
-      ink.globalAlpha = 1
-    }
+    if (scene.preview && 'remove' in scene.preview) this.drawEdge(scene.preview.remove, 1, NO)
+  }
+  private drawPaint(scene: Scene, floors: boolean): void {
+    const { ink } = this, { preview, brush } = scene
+    const here = (spot: PaintSpot): boolean => ('floor' in spot || ('all' in spot && spot.all === 'floor')) === floors
+    if (preview && 'spots' in preview) for (const spot of preview.spots) if (here(spot)) this.drawSpot(scene, spot, preview.tint)
+    if (!brush || !here(brush)) return
+    ink.globalAlpha = 0.6
+    this.drawSpot(scene, brush, 25)
+    ink.globalAlpha = 1
   }
   private drawEdge(edge: Edge, wide: number, color: string): void {
     const line = edgeLine(edge, wide)
@@ -449,7 +456,7 @@ export class FlatMap implements Painter {
     this.ink.lineTo(line.x2, line.z2)
     this.ink.stroke()
   }
-  private drawSpot(scene: Scene, spot: NonNullable<Scene['brush']>, tint: Tint | null): void {
+  private drawSpot(scene: Scene, spot: PaintSpot, tint: Tint | null): void {
     const { structure } = scene.play.shop, color = tint === null ? LIGHT : TINTS[tint].color
     if ('floor' in spot) this.box(spot.floor, color)
     else if ('wall' in spot) this.drawEdge(spot.wall, 1, color)
@@ -488,7 +495,7 @@ export class FlatMap implements Painter {
       const shown = scene.play.shop.furniture.get(checkout)
       if (!shown) continue
       const at = standing(shown.now.place, getFurniture(shown.now.model))
-      this.write(`+${euro(total)}`, at.x, at.z, { size: 13, bold: true, color: LIGHT, behind: YES, down: -24 - 20 * (1 - left / RECEIPT) })
+      this.write(format[scene.settings.language].income(total), at.x, at.z, { size: 13, bold: true, color: LIGHT, behind: YES, down: -24 - 20 * (1 - left / RECEIPT) })
     }
   }
 
@@ -498,12 +505,12 @@ export class FlatMap implements Painter {
     const day = Math.floor(minutes / 1440) + 1, ofDay = minutes - (day - 1) * 1440
     const lines = [
       `${shop.name} · ${{ open: 'aperto', closing: 'in chiusura', closed: 'chiuso' }[shop.state]} · giorno ${day}, ${clock(Math.floor(ofDay), ':')}`,
-      `${euro(shop.balance)} · ${shop.people.size} persone · passo ${play.step}${time.still ? ' · in pausa' : ''}`,
+      `${format[settings.language].fullMoney(shop.balance)} · ${shop.people.size} persone · passo ${play.step}${time.still ? ' · in pausa' : ''}`,
       `ritardo ${time.lag.toFixed(2)} s${play.motion.lost ? ` · tratti persi ${play.motion.lost}` : ''}${play.broken ? ' · MESSAGGI PERSI' : ''}`,
     ]
     if (over && 'furniture' in over) {
       const shown = shop.furnitureById(over.furniture), shelf = over.shelf ? shown?.now.shelves[over.shelf - 1] : undefined
-      if (shown) lines.push(callName(shown.now, settings.language) + (shelf ? ` · ripiano ${over.shelf}: ${shelf.product ? `${getProduct(shelf.product).name.it} ${shelf.units}` : 'libero'}` : ''))
+      if (shown) lines.push(furnitureName(shown.now, settings.language) + (shelf ? ` · ripiano ${over.shelf}: ${shelf.product ? `${getProduct(shelf.product).name.it} ${shelf.units}` : 'libero'}` : ''))
     }
     this.onScreen()
     ink.font = `12px ${FONT}`
@@ -520,7 +527,6 @@ export class FlatMap implements Painter {
 }
 
 const colorOf = (name: string | undefined): string => (name ? PRODUCT_COLORS[name] ?? '#9aa5a8' : 'rgba(0, 0, 0, 0)')
-const euro = (cents: number): string => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 /** Minuti scritti come ore e minuti. */
 const clock = (minutes: number, between = '.'): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}${between}${String(minutes % 60).padStart(2, '0')}`
 const inWords = (why: Reason): string => `${why.code} ${Object.entries(why).filter(([key]) => key !== 'code').map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`).join(', ')}`.trim()

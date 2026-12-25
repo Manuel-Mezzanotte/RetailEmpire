@@ -208,7 +208,7 @@ export interface Frame {
   readonly step: number            // cresce di uno: se ne manca uno, la vista chiede lo stato completo
   readonly now: Time               // l'ora del negozio alla fine del passo
   readonly pace: number            // 1 di solito; meno se il computer è lento (PA-41)
-  readonly paused: boolean
+  readonly paused: boolean         // il tempo è fermo: per la pausa del giocatore, o perché la scheda è nascosta
   readonly segments: ArrayBuffer   // i tratti, 32 byte l'uno: passa di mano senza essere copiato, e poi torna indietro
   readonly count: number           // quanti tratti: valgono i primi `count`, il resto del blocco è avanzo di un messaggio vecchio
   readonly changes: readonly Change[]
@@ -324,6 +324,8 @@ export interface StructureLook {
 }
 ```
 
+- **`paused` è vero anche quando la scheda è nascosta** (PA-46), non solo con la pausa del giocatore. *Perché:* al ritorno la vista riparte come dopo una pausa, con il suo piccolo ritardo, invece di correre per raggiungere le regole.
+- **`path` è la strada che resta al proprietario:** le caselle dopo quella in cui sta entrando, fino alla meta. Parte solo quando la strada cambia: un ordine nuovo, la pianta che cambia, l'arrivo, che la svuota. Le caselle già passate le toglie chi la disegna. *Perché:* rimandarla a ogni passo vorrebbe dire due messaggi e mezzo al secondo per una riga che è già quella giusta.
 - **`units` è quanti ce ne sono adesso**, non quanti in più. Se un messaggio si perde, quello dopo rimette a posto tutto.
 - **La tinta è del bordo, non del pezzo:** cambiando un muro in una vetrata resta (CO-128). Si scrive il colore vero, anche quando è quello aziendale: se poi il giocatore cambia i colori del negozio, ciò che ha dipinto a mano resta com'è (AS-23).
 - **`built` non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
@@ -702,7 +704,7 @@ export interface SlotSummary {
 
 **Il mondo ha una porta sola.** Non conosce le regole, né i suoni, né le frasi: riceve e avvisa. Chi collega le parti è la pagina: porta al mondo i messaggi delle regole, alle regole i clic, a `src/audio` i suoni. La mappa piatta ([TECNICA.md](../TECNICA.md), 11) ha la stessa porta: così Sito e tablet prova «Costruisci» senza aspettare il 3D.
 
-`src/world/index.ts` dà due funzioni: `createWorld(canvas, tell)`, dove `tell` riceve gli avvisi, e `createStudio()`, per le miniature.
+`src/world/index.ts` dà due funzioni: `createWorld(canvas, tell, { models })`, dove `tell` riceve gli avvisi, e `createStudio()`, per le miniature. `models` si può non dare: è l'elenco dei modelli da usare al posto di quello del gioco. *Perché:* le pagine di sviluppo guardano così i modelli di prova, senza toccare quelli veri.
 
 ```ts
 // src/shared/world.ts

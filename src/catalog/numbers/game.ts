@@ -1,6 +1,13 @@
 // I numeri del capitolo 1, «La partita».
 import { lot, type Cents, type Place } from '../../shared/basics'
+import type { Phase } from '../../shared/catalog'
 import { hours, minutes } from './time'
+
+/**
+ * La fase costruita fin qui: il catalogo ha le voci di tutte, e nelle fasi 1 e 2 si compra ciò che è già costruito.
+ * Lo cambia il direttore, all'inizio di ogni fase.
+ */
+export const BUILT_PHASE: Phase = 1                                     // SV-21
 
 export const START_BALANCE: Cents = 150_000                             // PA-27: 1.500 €
 export const START_TIME = hours(7)                                      // PA-28: le 07:00 del giorno 1
