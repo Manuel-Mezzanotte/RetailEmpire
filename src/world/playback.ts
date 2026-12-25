@@ -100,7 +100,7 @@ export class Playback {
     if (this.passed >= path.length) return
     const row = this.rows.get(this.shop.owner()?.who ?? -1)
     if (row === undefined) return
-    const col = Math.floor(this.motion.goalX(row)) + 1, line = Math.floor(this.motion.goalZ(row)) + 1
+    const col = Math.floor(this.motion.restX(row)) + 1, line = Math.floor(this.motion.restZ(row)) + 1
     // la più avanti fra quelle in cui può essere: dopo un salto del browser ne ha passate tante insieme
     for (let i = path.length - 1; i >= this.passed; i--) if (path[i].col === col && path[i].row === line) { this.passed = i + 1; return }
   }

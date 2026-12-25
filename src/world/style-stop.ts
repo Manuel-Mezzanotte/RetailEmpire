@@ -14,6 +14,7 @@ import shop from '../shared/symbols/shop.json'
 import { Acting, doorAt, gesturePoint, motionOf, movementFor } from './acting'
 import { Building } from './building'
 import { Camera } from './camera'
+import { Feet } from './feet'
 import { Furniture } from './furniture'
 import type { Loose } from './goods'
 import { Goods, crateFor, shapeKey, sizeInHand, sizeOf } from './goods'
@@ -168,6 +169,7 @@ class Side {
   private readonly faces: Layers
   private readonly people: People | null
   private readonly acting: Acting | null
+  private readonly feet: Feet | null
   private readonly motion = new Motion()
   private readonly row = this.motion.add()
   private readonly milk: Loose = { product: 'fresh-milk', crate: false, x: 0, y: 0, z: 0, turn: 0, scale: 1 }
@@ -195,6 +197,7 @@ class Side {
     scene.add(this.light.group, this.ground.mesh, this.furniture.group, this.building.group, this.goods.group)
     this.people = people.people && new People(people.people, this.peopleWardrobe, this.persons, this.faces)
     this.acting = people.people && new Acting(people.people.clips)
+    this.feet = people.people && new Feet(people.people)
     if (this.people) {
       scene.add(this.people.group)
       this.people.dress(this.row, OWNER, { height: 1, stout: 0, face: 0 })
@@ -250,6 +253,7 @@ class Side {
       motion.remove(row)
       motion.add()
       acting?.forget(row)
+      this.feet?.forget(row)
       goods.drop(this.milk)
       this.fill()
       this.next = 0
@@ -274,7 +278,7 @@ class Side {
       opening = doorAt(point, door)
       if (!this.taken && point >= (door.touch ?? 0.45)) this.take()
     } else {
-      const name = acting.has(...movementFor(action, carrying ? 'both-hands' : 'nothing')), walks = action === ACTION.walk
+      const walks = action === ACTION.walk || motion.speed[row] > 0.6, name = acting.has(...movementFor(walks ? ACTION.walk : action, carrying ? 'both-hands' : 'nothing'))
       acting.play(row, name, walks ? motion.step[row] : (time / ((motionOf(name) as Entry | null)?.seconds ?? 1)) % 1, seconds)
       // la coda del gesto: l'anta finisce di chiudersi mentre lui si volta
       if (door && time >= to && time < to + 0.5) opening = doorAt(Math.min(1, gesturePoint(1, to - from, door) + ((time - to) / door.seconds) * 1.4), door)
@@ -282,7 +286,9 @@ class Side {
     this.furniture.open(FRIDGE, 1, opening)
     const visible = LAP.inside.reduce((most, [start, end]) => Math.max(most, Math.min((time - start) / APPEARS, (end - time) / APPEARS)), 0), size = Math.max(0.001, Math.min(1, visible))
     people.dress(row, OWNER, { height: size, stout: 0, face: 0 })
-    people.update(motion, acting, () => 0)
+    const walks = action === ACTION.walk || (action === ACTION.idle && motion.speed[row] > 0.6)
+    this.feet?.update(row, motion, acting, size, walks ? [0.08, 0.3] : null, seconds)
+    if (this.feet) people.update(motion, acting, this.feet, () => 0)
     this.hold(time, carrying, size, people, acting)
     goods.update(this.near)
   }

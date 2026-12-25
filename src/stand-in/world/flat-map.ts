@@ -352,7 +352,7 @@ export class FlatMap implements Painter {
     if (ahead.length) {
       ink.beginPath()
       ink.moveTo(motion.x[row], motion.z[row])
-      ink.lineTo(motion.goalX(row), motion.goalZ(row))
+      ink.lineTo(motion.restX(row), motion.restZ(row))
       for (const cell of ahead) ink.lineTo(cell.col - 0.5, cell.row - 0.5)
       ink.setLineDash([0.25, 0.18])
       ink.strokeStyle = '#103536'

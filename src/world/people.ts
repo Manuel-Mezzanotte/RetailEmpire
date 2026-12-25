@@ -4,6 +4,7 @@ import { BufferAttribute, DataTexture, DynamicDrawUsage, FloatType, Group, Insta
 import type { Material } from 'three'
 import type { Zone } from '../shared/models'
 import type { Acting } from './acting'
+import type { Feet } from './feet'
 import type { Recipe, Wardrobe } from './materials'
 import type { PeopleModel, Point, Wear } from './model'
 import { STOUT } from './models'
@@ -13,7 +14,7 @@ import type { Palette } from './palette'
 
 /** Quante persone al massimo: 400 clienti, i dipendenti e il proprietario (PA-39). */
 const MOST = 512
-/** Quattro punti a persona: posto e verso; le due pose; altezza, corporatura, faccia; i piedi. */
+/** Quattro punti a persona: posto e verso; le due pose; altezza, corporatura, faccia; di quanto spostare le suole. In fondo al secondo e al terzo, di quanto alzarle. */
 const COLUMNS = 4
 /** I colori di una persona: la pelle, poi tre per ogni parte. */
 const PARTS = ['hair', 'top', 'pants', 'shoes', 'more'] as const
@@ -64,6 +65,7 @@ function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
       // il piede a terra resta dove si è posato, e la gamba lo segue
       float drag = (aBones.w - 128.0) / 127.0;
       transformed.xz += drag < 0.0 ? feet.xy * -drag : feet.zw * drag;
+      transformed.y += drag < 0.0 ? moves.w * -drag : look.w * drag;
       transformed += spot.xyz;`,
     column: `zone < 2 ? 0 : int(aPart + 0.5) + zone - 2`,
     // solo sul viso c'è un disegno
@@ -107,15 +109,19 @@ export class People {
   undress(row: number): void { if (this.dressed.delete(row)) this.stale = true }
   get rows(): Iterable<number> { return this.dressed.keys() }
 
+  /** Quanto è alta questa persona rispetto alle altre. */
+  heightOf(row: number): number { return this.dressed.get(row)?.look.height ?? 1 }
+
   /** Scrive dove sono tutti adesso. `y`: l'altezza del piano. */
-  update(motion: Motion, acting: Acting, y: (row: number) => number, feet?: Float32Array): void {
+  update(motion: Motion, acting: Acting, feet: Feet, y: (row: number) => number): void {
     if (this.stale) this.share()
     for (const [row, { look }] of this.dressed) {
       const at = row * COLUMNS * 4, { table } = this
       table[at] = motion.x[row]; table[at + 1] = y(row); table[at + 2] = motion.z[row]; table[at + 3] = motion.yaw[row]
       table[at + 4] = acting.before[row]; table[at + 5] = acting.now[row]; table[at + 6] = acting.weight[row]
-      table[at + 8] = look.height; table[at + 9] = look.stout; table[at + 10] = look.face
-      if (feet) for (let k = 0; k < 4; k++) table[at + 12 + k] = feet[row * 4 + k]
+      table[at + 7] = feet.lift[row * 2]
+      table[at + 8] = look.height; table[at + 9] = look.stout; table[at + 10] = look.face; table[at + 11] = feet.lift[row * 2 + 1]
+      for (let k = 0; k < 4; k++) table[at + 12 + k] = feet.shift[row * 4 + k]
     }
     this.who.needsUpdate = true
   }
@@ -185,7 +191,7 @@ export class People {
     }
     add(acting.now[row], acting.weight[row])
     add(acting.before[row], 1 - acting.weight[row])
-    const height = this.dressed.get(row)?.look.height ?? 1, cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
+    const height = this.heightOf(row), cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
     const [x, y, z] = out.map((value) => value * height)
     return [motion.x[row] + x * cos + z * sin, y, motion.z[row] - x * sin + z * cos]
   }
