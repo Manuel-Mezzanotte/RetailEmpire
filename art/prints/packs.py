@@ -220,9 +220,9 @@ def polenta():
     p.use('ventoro', (50, 35), .64, ink=WHITE, wheat='#ffd75e')
     p.fill(CREAM, [rect(10, 56, 80, 110, 6)])
     p.fill('second', [rect(10, 62, 80, 24)])
-    p.name(WHITE, 15, 66.5, 70, 15)
+    p.name(WHITE, 17, 67.3, 66, 13.6)
     p.put(P.corn(), (50, 156), 1.0)
-    p.text('1 kg', '#b8460f', 14, 156, 18, 6, 'left')
+    p.text('1 kg', '#b8460f', 17, 155, 18, 6, 'left')
     p.origin(100, 0)
     p.fill(CREAM, [rect(10, 60, 50, 74, 4)])
     p.use('table', (15, 66))
@@ -241,8 +241,8 @@ def couscous():
     p.line('#ffc56b', 2, [free('M26 173V123C26 107 35 101.6 44 98.8C53 96 62 94 70 89C78 94 87 96 96 98.8C105 101.6 114 107 114 123V173')])
     p.put(P.couscous(), (70, 146), 1.22)
     p.fill('second', [rect(-1, 166, 184, 31)])
-    p.name(WHITE, 14, 172, 84, 14, 'left')
-    p.text('500 g', '#ffc56b', 102, 174, 24, 10, 'right')
+    p.name(WHITE, 20, 172, 74, 12.6, 'left')
+    p.text('500 g', '#ffc56b', 98, 173.6, 22, 9, 'right')
     return p
 
 
@@ -344,7 +344,7 @@ def mozzarella():
     p.name(WHITE, 22, 59.2, 76, 9.6)
     p.put(P.basil(), (86, 105), .8, 18)
     p.put(P.mozzarella(), (49, 98), .98)
-    p.text('125 g', 'second', 88, 111, 20, 7, 'right')
+    p.text('125 g', 'second', 74, 113.5, 20, 6.6, 'right')
     return p
 
 
