@@ -29,6 +29,10 @@ async function ask(server: FakeServer, line: string, body?: object): Promise<{ s
 }
 const ok = (body: object) => ({ status: 200, body })
 const no = (status: number, error: object) => ({ status, body: { error } })
+/** Una risposta che non arriva deve far fallire la prova, non farla aspettare per sempre. */
+function check(name: string, run: (t: TestContext) => Promise<void> | void): void {
+  test(`il server finto: ${name}`, { timeout: 5_000 }, run)
+}
 /** Il sito parte alle 14:00 del 25 dicembre, e il tempo passa solo quando lo dice la prova. */
 function clock(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.UTC(2026, 11, 25, 14, 0) })
@@ -39,7 +43,7 @@ function clock(t: TestContext) {
   }
 }
 
-test('il server finto: una copia salvata si vede nell’elenco e si rilegge identica, con la sua immagine', async (t) => {
+check('una copia salvata si vede nell’elenco e si rilegge identica, con la sua immagine', async (t) => {
   const pass = clock(t), server = createFakeServer()
   assert.deepEqual(await ask(server, 'GET /api/saves'), ok({ slots: [null, null, null] }))
   await pass(61)
@@ -63,7 +67,7 @@ test('il server finto: una copia salvata si vede nell’elenco e si rilegge iden
   assert.equal((await server.fetch(`/api/saves/3/picture?save=${code(3)}`)).status, 404)
 })
 
-test('il server finto: si perde la risposta, e la stessa copia rimandata riceve la stessa conferma', async (t) => {
+check('si perde la risposta, e la stessa copia rimandata riceve la stessa conferma', async (t) => {
   const pass = clock(t), server = createFakeServer(), stop = new AbortController()
   server.trouble({ on: 'PUT', lost: 'answer', times: 1 })
   const waiting = send(server, 'PUT /api/saves/1', envelope(1), { signal: stop.signal })
@@ -75,7 +79,7 @@ test('il server finto: si perde la risposta, e la stessa copia rimandata riceve 
   assert.equal(server.site.memory.slots[1].past.length, 1)
 })
 
-test('il server finto: si perde la richiesta, e il sito non l’ha mai vista', async (t) => {
+check('si perde la richiesta, e il sito non l’ha mai vista', async (t) => {
   const pass = clock(t), server = createFakeServer(), stop = new AbortController()
   server.trouble({ on: 'PUT /api/saves/1', lost: 'request', times: 1 })
   const waiting = send(server, 'PUT /api/saves/1', envelope(1), { signal: stop.signal })
@@ -86,20 +90,28 @@ test('il server finto: si perde la richiesta, e il sito non l’ha mai vista', a
   assert.deepEqual(await ask(server, 'PUT /api/saves/1', envelope(1)), ok({ now: code(1), savedAt: '2026-12-25T14:01:00.000Z' }))
 })
 
-test('il server finto: una richiesta in ritardo arriva lo stesso, e se è vecchia non scrive niente', async (t) => {
-  const pass = clock(t), server = createFakeServer(), stop = new AbortController()
+check('una richiesta in ritardo arriva lo stesso, e se è vecchia non scrive niente', async (t) => {
+  const pass = clock(t), server = createFakeServer()
   await ask(server, 'PUT /api/saves/1', envelope(1))
-  server.trouble({ on: 'PUT', there: 90_000, back: 5_000, times: 1 })
-  const waiting = send(server, 'PUT /api/saves/1', envelope(2, { after: code(1) }), { signal: stop.signal })
-  await pass(60)
-  stop.abort()
-  await assert.rejects(waiting, { name: 'AbortError' })
-  assert.equal(server.site.copyIn(1)?.shown.save, code(1), 'non è ancora arrivata')
-  // chi aspettava rimanda la stessa copia, poi ne fa un'altra: quella in viaggio arriva per ultima
-  assert.equal((await ask(server, 'PUT /api/saves/1', envelope(2, { after: code(1) }))).status, 200)
+  /** Manda una copia che ci mette un minuto e mezzo ad arrivare; chi l'ha mandata si stanca dopo un minuto. */
+  async function late(save: number, after: number) {
+    const stop = new AbortController()
+    server.trouble({ on: 'PUT', there: 90_000, times: 1 })
+    const waiting = send(server, 'PUT /api/saves/1', envelope(save, { after: code(after) }), { signal: stop.signal })
+    await pass(60)
+    stop.abort()
+    await assert.rejects(waiting, { name: 'AbortError' })
+  }
+  await late(2, 1)
+  assert.equal(server.site.copyIn(1)?.shown.save, code(1), 'è ancora in viaggio')
+  await pass(30)
+  assert.equal(server.site.copyIn(1)?.shown.save, code(2), 'nessuno la aspetta più, ma è arrivata')
+  // chi si è stancato rimanda la stessa copia, poi ne fa un'altra: quella in viaggio arriva per ultima
+  await late(3, 2)
   assert.equal((await ask(server, 'PUT /api/saves/1', envelope(3, { after: code(2) }))).status, 200)
-  await pass(31)
-  assert.equal(server.site.copyIn(1)?.shown.save, code(3))
+  assert.equal((await ask(server, 'PUT /api/saves/1', envelope(4, { after: code(3) }))).status, 200)
+  await pass(30)
+  assert.equal(server.site.copyIn(1)?.shown.save, code(4))
 
   // una che arriva in tempo, invece, si fa aspettare quanto chiesto: tre secondi all'andata e due al ritorno
   server.trouble({ there: 3_000, back: 2_000, times: 1 })
@@ -113,7 +125,7 @@ test('il server finto: una richiesta in ritardo arriva lo stesso, e se è vecchi
   assert.equal((await slow).status, 200)
 })
 
-test('il server finto: un altro computer ha salvato, e si vedono le due copie', async (t) => {
+check('un altro computer ha salvato, e si vedono le due copie', async (t) => {
   clock(t)
   const server = createFakeServer(), other = createOtherComputer(server.site)
   await ask(server, 'PUT /api/saves/1', envelope(1))
@@ -130,7 +142,7 @@ test('il server finto: un altro computer ha salvato, e si vedono le due copie', 
   assert.equal(gunzipSync(server.site.copyIn(3)?.file ?? assert.fail('lo slot 3 è vuoto')).toString(), '{}')
 })
 
-test('il server finto: uno slot eliminato altrove è vuoto ma ricorda; dopo la copia della notte non ricorda più', async () => {
+check('uno slot eliminato altrove è vuoto ma ricorda; dopo la copia della notte non ricorda più', async () => {
   const server = createFakeServer(), night = server.site.memory
   await ask(server, 'PUT /api/saves/1', envelope(1))
   createOtherComputer(server.site).erases(1)
@@ -146,7 +158,7 @@ test('il server finto: uno slot eliminato altrove è vuoto ma ricorda; dopo la c
   assert.equal((await ask(server, 'PUT /api/saves/1', envelope(2))).status, 200)
 })
 
-test('il server finto: si elimina ciò che si è visto, e solo quello', async () => {
+check('si elimina ciò che si è visto, e solo quello', async () => {
   const server = createFakeServer(), line = 'DELETE /api/saves/2'
   await ask(server, 'PUT /api/saves/2', envelope(1))
   const refused = await ask(server, line, { erase: code(10), saw: null, copies: [] })
@@ -166,7 +178,7 @@ test('il server finto: si elimina ciò che si è visto, e solo quello', async ()
   assert.equal((await ask(server, line, { erase: code(13), saw: code(77), copies: [] })).status, 409, 'un codice mai visto')
 })
 
-test('il server finto: gioca una finestra alla volta, e dopo due minuti di silenzio il posto è libero', async (t) => {
+check('gioca una finestra alla volta, e dopo due minuti di silenzio il posto è libero', async (t) => {
   const pass = clock(t), server = createFakeServer(), other = createOtherComputer(server.site), play = { window: WINDOW }
   server.site.build = 'a1b2c3d'
   assert.deepEqual(await ask(server, 'POST /api/play', play), ok({ build: 'a1b2c3d' }))
@@ -191,7 +203,7 @@ test('il server finto: gioca una finestra alla volta, e dopo due minuti di silen
   assert.equal(server.site.memory.playing, null)
 })
 
-test('il server finto: una copia da uno slot all’altro si fa se i due codici visti ci sono ancora', async () => {
+check('una copia da uno slot all’altro si fa se i due codici visti ci sono ancora', async () => {
   const server = createFakeServer(), copy = { save: code(5), from: 1, to: 3, saw: { from: code(1), to: null }, window: WINDOW }
   await ask(server, 'PUT /api/saves/1', envelope(1, { base: code(9) }))
   assert.equal((await ask(server, 'POST /api/saves/copy', copy)).status, 200)
@@ -212,7 +224,7 @@ test('il server finto: una copia da uno slot all’altro si fa se i due codici v
   assert.equal((await ask(server, 'PUT /api/saves/1', fresh)).status, 200)
 })
 
-test('il server finto: uno slot ricorda cento codici e venti partite', () => {
+check('uno slot ricorda cento codici e venti partite', () => {
   const server = createFakeServer(), other = createOtherComputer(server.site)
   const saves = Array.from({ length: 100 }, (_, i) => other.saves(2, { game: code(1_000 + i) }))
   const { past, games } = server.site.memory.slots[2]
@@ -223,7 +235,7 @@ test('il server finto: uno slot ricorda cento codici e venti partite', () => {
   assert.deepEqual([server.site.memory.slots[2].games.length, server.site.memory.slots[2].games[19]], [20, code(1_080)], 'una partita che torna non conta due volte')
 })
 
-test('il server finto: dice di no a richiesta, con il numero giusto e i secondi da aspettare', async () => {
+check('dice di no a richiesta, con il numero giusto e i secondi da aspettare', async () => {
   const server = createFakeServer()
   const said = { AUTH_REQUIRED: 401, ACCOUNT_CHANGED: 409, NOT_FOUND: 404, INVALID_INPUT: 400, PAYLOAD_TOO_LARGE: 413, TOO_MANY_REQUESTS: 429, DISK_FULL: 503, BUSY: 503, UNAVAILABLE: 503 } as const
   server.retryAfter = 7
@@ -246,7 +258,7 @@ test('il server finto: dice di no a richiesta, con il numero giusto e i secondi 
   assert.equal((await ask(server, 'PUT /api/saves/2', envelope(2))).status, 200)
 })
 
-test('il server finto: di ogni guasto si dice quali richieste tocca e quante volte, e vince l’ultimo chiesto', async () => {
+check('di ogni guasto si dice quali richieste tocca e quante volte, e vince l’ultimo chiesto', async () => {
   const server = createFakeServer(), status = async (line: string) => (await send(server, line, line.startsWith('PUT') ? envelope(1) : undefined)).status
   const calm = server.trouble({ refuse: 'BUSY' })
   server.trouble({ on: 'PUT /api/saves/1', refuse: 'TOO_MANY_REQUESTS', times: 2 })
@@ -264,7 +276,7 @@ test('il server finto: di ogni guasto si dice quali richieste tocca e quante vol
   assert.equal(server.site.copyIn(2), null)
 })
 
-test('il server finto: guarda chi è entrato, e per chi è stata aperta la pagina', async () => {
+check('guarda chi è entrato, e per chi è stata aperta la pagina', async () => {
   const server = createFakeServer(), from = (player?: string) => server.fetch('/api/saves', { headers: player ? { 'x-player': player } : {} })
   assert.deepEqual([(await from('marta')).status, (await from('luca')).status, (await from()).status], [200, 409, 400])
   server.player = null
@@ -274,7 +286,7 @@ test('il server finto: guarda chi è entrato, e per chi è stata aperta la pagin
   assert.match((await from('luca')).headers.get('x-made-by') ?? '', /STAND_IN/)
 })
 
-test('il server finto: rifiuta ciò che rifiuterebbe quello vero', async () => {
+check('rifiuta ciò che rifiuterebbe quello vero', async () => {
   const server = createFakeServer(), put = async (body: Uint8Array) => (await send(server, 'PUT /api/saves/1', body)).status
   server.site.format = 1
   const sized = (bytes: number, start: readonly number[]) => { const file = new Uint8Array(bytes); file.set(start); return file }
