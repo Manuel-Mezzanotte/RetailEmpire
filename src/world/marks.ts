@@ -5,7 +5,7 @@ import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeome
 import { GHOST_COLORS } from './ghosts'
 
 const SHAPES = { blob: 0, ring: 1, dash: 2, circle: 3, spot: 4, arrow: 5 } as const
-const TINTED = { owner: 0, yes: 1, no: 2 } as const
+const TINTED = { owner: 0, yes: 1, no: 2, coming: 3 } as const
 export interface Mark {
   readonly shape: keyof typeof SHAPES
   readonly x: number; readonly z: number; readonly turn?: number
@@ -33,7 +33,7 @@ void main() {
 }`
 const FRAGMENT = /* glsl */ `
 varying vec2 vAt; varying vec2 vSize; flat varying int vShape; flat varying int vTint; varying float vAlpha;
-uniform vec3 uTints[3]; uniform vec3 uEdge;
+uniform vec3 uTints[4]; uniform vec3 uEdge;
 void main() {
   vec3 tint = uTints[vTint];
   float away = length(vAt / vSize), soft = fwidth(away);
@@ -74,7 +74,7 @@ export class Marks {
     this.geometry.setIndex(plane.getIndex())
     this.material = new ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-      uniforms: { uTints: { value: [OWNER, GHOST_COLORS.yes, GHOST_COLORS.no].map((color) => new Color(color)) }, uEdge: { value: new Color(EDGE) } },
+      uniforms: { uTints: { value: [OWNER, GHOST_COLORS.yes, GHOST_COLORS.no, GHOST_COLORS.coming].map((color) => new Color(color)) }, uEdge: { value: new Color(EDGE) } },
     })
     this.share()
     this.mesh = new Mesh(this.geometry, this.material)

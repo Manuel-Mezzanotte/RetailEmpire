@@ -167,6 +167,9 @@ export class Building {
     return form && laid ? { form, x: laid.x, z: laid.z, turn: laid.turn, colors: laid.colors, look } : null
   }
 
+  /** Quanto è alto adesso un lato, in metri. */
+  highAt(side: SideNumber): number { return this.now[side] }
+
   /** Alza e abbassa i lati, un po' alla volta. `true`: qualcosa si muove ancora. */
   update(turn: number, wallsUp: boolean, seconds: number): boolean {
     const wanted = heightsFrom(turn, wallsUp), { now } = this, most = ((WALL.high - LOW) / TIME) * seconds

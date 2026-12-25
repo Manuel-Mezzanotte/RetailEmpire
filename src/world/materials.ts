@@ -1,6 +1,6 @@
 // I materiali (docs/tecnica/negozio-3d.md, 4.1 e 8): sono quelli di three.js, a cui si insegna a leggere la zona di colore, l'ombra cotta
 // e il posto di ogni cosa. Luce, ombre e colori finali restano quelli di three.js.
-import { DoubleSide, MeshDepthMaterial, MeshLambertMaterial, MeshStandardMaterial } from 'three'
+import { DoubleSide, GreaterDepth, MeshDepthMaterial, MeshLambertMaterial, MeshStandardMaterial, NotEqualStencilFunc, ReplaceStencilOp } from 'three'
 import type { IUniform, Material, Texture } from 'three'
 import type { Level } from './quality'
 
@@ -47,6 +47,9 @@ const DRAWN = 'vec4 drawn = texture(uLabels, vLabel); if (vFinish.a > 0.5) diffu
 /** Quanto si vede un vetro. */
 const GLASS = 0.22
 
+/** Una sagoma sta un filo più avanti di ciò che ha sullo stesso piano. */
+const AHEAD = { transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }
+
 /** I materiali di una qualità. */
 export class Wardrobe {
   private readonly made: Material[] = []
@@ -55,13 +58,13 @@ export class Wardrobe {
   opaque(recipe: Recipe, labels: Texture | null = null): Material { return this.lit(recipe, false, labels) }
   glass(recipe: Recipe): Material { return this.lit(recipe, true, null) }
 
-  /**
-   * Una sagoma: la stessa forma disegnata due volte, prima solo quanto è lontana e poi il colore. Così le sue parti interne non si vedono (6.3).
-   * Sta un filo più avanti di ciò che ha sullo stesso piano, altrimenti le due facce sfarfallerebbero.
-   */
+  /** Una sagoma: la stessa forma disegnata due volte, prima solo quanto è lontana e poi il colore. Così le sue parti interne non si vedono (6.3). */
   ghost(recipe: Recipe): { readonly depth: Material; readonly color: Material } {
-    const how = { transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }
-    return { depth: this.dress(new MeshLambertMaterial({ ...how, colorWrite: false }), recipe, recipe.name), color: this.dress(new MeshLambertMaterial({ ...how, depthWrite: false }), recipe, recipe.name) }
+    return { depth: this.dress(new MeshLambertMaterial({ ...AHEAD, colorWrite: false }), recipe, recipe.name), color: this.dress(new MeshLambertMaterial({ ...AHEAD, depthWrite: false }), recipe, recipe.name) }
+  }
+  /** Solo dove ha davanti qualcos'altro, e ogni punto una volta sola: per quante facce abbia, è una macchia uguale dappertutto. */
+  behind(recipe: Recipe): Material {
+    return this.dress(new MeshLambertMaterial({ ...AHEAD, depthWrite: false, depthFunc: GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: NotEqualStencilFunc, stencilZPass: ReplaceStencilOp }), recipe, recipe.name)
   }
 
   /** Per la mappa delle ombre: conta solo dove stanno i punti. */

@@ -3,7 +3,7 @@
 import { Group, Mesh } from 'three'
 import type { InstancedBufferGeometry, Material } from 'three'
 import { getFurniture } from '../catalog'
-import type { Slot, Tint } from '../shared/basics'
+import type { Edge, Slot, Tint } from '../shared/basics'
 import { cellNumber } from '../shared/basics'
 import type { FurnitureLook, StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
@@ -19,7 +19,7 @@ import type { Form, Model } from './model'
 import type { Library } from './models'
 import type { Palette } from './palette'
 import { ThingTable } from './palette'
-import type { Tight } from './walls'
+import type { SideNumber, Tight } from './walls'
 import { LOOSE, WallMap } from './walls'
 
 /** Un arredo com'è adesso nei quadri. */
@@ -89,7 +89,7 @@ export class Furniture {
   private near = true
   /** Ciò che è pagato e ancora in viaggio: una sagoma tenue, fuori dai quadri (6.4). */
   readonly coming: Ghosts
-  private readonly travelling = new Set<Kept>()
+  readonly travelling = new Set<Kept>()
   /** Il piano di cui si vedono le sagome; `null` se sono da rifare. */
   private comingOn: number | null = null
   private walls = new WallMap({ edges: [], rooms: [], uses: [] })
@@ -101,7 +101,7 @@ export class Furniture {
     this.opaque = wardrobe.opaque(recipe)
     this.glass = wardrobe.glass(recipe)
     this.shadow = wardrobe.shadow(recipe)
-    this.coming = new Ghosts(wardrobe)
+    this.coming = new Ghosts(wardrobe, false)
   }
 
   /** Mette un arredo com'è adesso; `null`, lo toglie. Se il suo modello deve ancora arrivare non fa niente: lo si rimette quando arriva. */
@@ -147,6 +147,8 @@ export class Furniture {
     // una cosa appesa non si stringe: viene avanti con il muro
     return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: its, tight }
   }
+  /** Di che lato dell'edificio è il muro di un bordo; `null` se lì non c'è un muro. */
+  wallAt(edge: Edge): SideNumber | null { return this.walls.sideAt(edge) }
   private tightAt({ model, place }: Pick<FurnitureLook, 'model' | 'place'>): Tight { return isFlat(model) ? LOOSE : this.walls.around(place, getFurniture(model)) }
   private fit(model: Model, extent: Extent, tight: Tight): Model {
     const all = this.narrowed.get(model) ?? new Map<string, Model>(), key = `${tight.left} ${tight.right} ${tight.back}`, made = all.get(key) ?? tightened(model, extent, tight)

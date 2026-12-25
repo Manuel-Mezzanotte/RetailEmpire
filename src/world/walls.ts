@@ -83,18 +83,23 @@ export function postAt(arrivals: readonly Arrival[]): Post | null {
 export interface Tight { readonly left: number | null; readonly right: number | null; readonly back: number | null }
 export const LOOSE: Tight = { left: null, right: null, back: null }
 
-/** I muri di un piano, per sapere quanto entrano nelle caselle accanto: niente quelli esterni, da dentro; metà del loro spessore quelli fra due stanze. */
+/** Un muro visto da un bordo: di che lato dell'edificio è, quanto entra nella casella a nord o a ovest, e quanto in quella dall'altra parte. */
+interface Here { readonly side: SideNumber; readonly into: readonly [before: number, after: number] }
+
+/** I muri bordo per bordo. Nelle caselle accanto non entrano quelli esterni, da dentro; quelli fra due stanze per metà del loro spessore. */
 export class WallMap {
-  /** Bordo per bordo: quanto entra nella casella a nord o a ovest, e quanto in quella dall'altra parte. */
-  private readonly into = new Map<string, readonly [before: number, after: number]>()
+  private readonly here = new Map<string, Here>()
 
   constructor(structure: Pick<StructureLook, 'edges' | 'rooms' | 'uses'>) {
     const half = WALL.inner / 2, floors = structure.rooms.map((_, floor) => roomsOf(structure, floor))
     for (const { edge, piece } of structure.edges) {
       const side = sideOf(edge, floors[edge.floor]), into = side === INNER ? [half, half] as const : side === 0 || side === 3 ? [WALL.thick, 0] as const : [0, WALL.thick] as const
-      for (const one of edgesOf(edge, getStructure(piece).width)) this.into.set(edgeKey(one), into)
+      for (const one of edgesOf(edge, getStructure(piece).width)) this.here.set(edgeKey(one), { side, into })
     }
   }
+
+  /** Di che lato dell'edificio è il muro di un bordo; `null` se lì non c'è un muro. */
+  sideAt(edge: Edge): SideNumber | null { return this.here.get(edgeKey(edge))?.side ?? null }
 
   /** I muri che un arredo ha di fianco e dietro. Davanti non ce ne sono: da lì ci si arriva. */
   around({ col, row, floor, facing }: Place, extent: Extent): Tight {
@@ -104,8 +109,8 @@ export class WallMap {
       let into: number | null = null
       for (let i = 0; i < (along ? width : depth); i++) {
         const edge: Edge = along ? { col: col + i, row: far ? row + depth : row, floor, side: 'north' } : { col: far ? col + width : col, row: row + i, floor, side: 'west' }
-        const wall = this.into.get(edgeKey(edge))
-        if (wall) into = Math.max(into ?? 0, wall[far ? 0 : 1])
+        const wall = this.here.get(edgeKey(edge))
+        if (wall) into = Math.max(into ?? 0, wall.into[far ? 0 : 1])
       }
       return into
     }

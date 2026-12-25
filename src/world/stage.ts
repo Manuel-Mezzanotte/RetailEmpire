@@ -15,6 +15,7 @@ import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './g
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
+import type { EdgeSeen } from './picking'
 import { judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
@@ -55,7 +56,7 @@ export interface Painter {
   /** Che cosa c'è sotto un punto dello schermo; sul pavimento, la casella. `null` fuori dal terreno. */
   thingAt(x: number, y: number): Thing | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
-  edgeAt(x: number, y: number): { readonly edge: Edge; readonly side: 0 | 1 } | null
+  edgeAt(x: number, y: number): EdgeSeen | null
   /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
   draw(seconds: number): boolean
   picture(): Promise<Uint8Array<ArrayBuffer> | null>

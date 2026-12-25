@@ -33,7 +33,7 @@ export class InHand {
 
   /** `need`: serve un modello che forse non è ancora arrivato. */
   constructor(wardrobe: Wardrobe, private readonly palette: Palette, private readonly furniture: Furniture, private readonly building: Building, private readonly company: () => Company, private readonly need: (model: CatalogId) => void) {
-    this.ghosts = new Ghosts(wardrobe)
+    this.ghosts = new Ghosts(wardrobe, true)
   }
 
   /** Sotto la sagoma è cambiato qualcosa, un muro o un colore: si rifà. */

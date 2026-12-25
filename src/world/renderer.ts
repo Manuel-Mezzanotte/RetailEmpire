@@ -27,7 +27,7 @@ export class Renderer {
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly camera: Camera, level: Level, private readonly tell: (event: WorldEvent) => void) {
     this.level = level
-    this.gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.gl = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
     this.gl.toneMapping = NeutralToneMapping
     this.gl.shadowMap.type = PCFShadowMap
     this.gl.shadowMap.autoUpdate = false

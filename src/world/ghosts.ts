@@ -5,13 +5,15 @@ import type { Recipe, Wardrobe } from './materials'
 import { geometryOf, merge } from './merge'
 import type { Form } from './model'
 
-/** Il verde e il rosso della posa (AS-28). */
-export const GHOST_COLORS = { yes: '#2fb463', no: '#f0453a' }
-/** Quanto si mescola la tinta con i colori veri, e quanto si vede in tutto. In viaggio i colori restano quelli dell'arredo, solo più chiari. */
+/** Il verde e il rosso della posa (AS-28), e il grigio azzurro di ciò che è in viaggio. */
+export const GHOST_COLORS = { yes: '#2fb463', no: '#f0453a', coming: '#7f9fb4' }
+/** Quanto si vede la parte di una sagoma nascosta da altro. */
+const HIDDEN = 0.3
+/** Quanto si mescola la tinta con i colori veri, e quanto si vede in tutto. In viaggio l'arredo è un disegno, come su un progetto. */
 const LOOKS = {
   yes: { color: GHOST_COLORS.yes, mix: 0.72, alpha: 0.62 },
   no: { color: GHOST_COLORS.no, mix: 0.72, alpha: 0.62 },
-  coming: { color: '#ffffff', mix: 0.4, alpha: 0.45 },
+  coming: { color: GHOST_COLORS.coming, mix: 0.6, alpha: 0.55 },
 } as const
 export type GhostLook = keyof typeof LOOKS
 const NAMES = Object.keys(LOOKS) as readonly GhostLook[]
@@ -30,6 +32,9 @@ const RECIPE: Recipe = {
   last: 'outgoingLight = mix(outgoingLight, vTint.rgb, vTint.a); diffuseColor.a = vSeen;',
 }
 
+/** La stessa sagoma, tutta di un colore: per la parte che ha davanti qualcos'altro. */
+const BEHIND: Recipe = { ...RECIPE, name: 'ghost behind', last: `outgoingLight = vTint.rgb; diffuseColor.a = ${HIDDEN};` }
+
 /** Dopo il pavimento, i segni e i vetri: attraverso una sagoma si vede tutto ciò che ha dietro. */
 const ORDER = 20
 
@@ -38,9 +43,11 @@ export class Ghosts {
   /** Ci sono dall'inizio, anche senza niente da mostrare: così i loro shader si preparano mentre si carica, e non al primo acquisto. */
   private readonly meshes: readonly Mesh[]
 
-  constructor(wardrobe: Wardrobe) {
+  /** `through`: si vede anche la parte nascosta. Serve a chi sceglie il posto: una sagoma rossa può finire tutta dentro ciò che c'è già. */
+  constructor(wardrobe: Wardrobe, through: boolean) {
     const { depth, color } = wardrobe.ghost(RECIPE)
-    this.meshes = [depth, color].map((material, i) => {
+    // la parte nascosta va per prima: poi la sagoma ha la sua profondità, e nasconderebbe sé stessa
+    this.meshes = [...(through ? [wardrobe.behind(BEHIND)] : []), depth, color].map((material, i) => {
       const mesh = new Mesh(new BufferGeometry(), material)
       mesh.matrixAutoUpdate = mesh.visible = false
       mesh.renderOrder = ORDER + i
