@@ -54,16 +54,31 @@ function* repeated(things: Iterable<[file: FileName, row: AnyRow, column: string
   }
 }
 
+/**
+ * Ciò che ci mette di suo un foglio di calcolo quando salva, e in quale riga comincia. Rovina il file intero: si dice questo e basta, perché
+ * tutto il resto ne sarebbe solo la conseguenza.
+ */
+function* resaved(text: string, lines: readonly string[]): Generator<Problem> {
+  const first = lines[0] ?? '', other = first.includes(';') ? undefined : [[',', 'una virgola'], ['\t', 'una tabulazione']].find(([mark]) => first.includes(mark))
+  const [broken, foreign] = ['\uFFFD', '\r'].map((mark) => lines.findIndex((line) => line.includes(mark)) + 1)
+  if (text.startsWith('\uFEFF')) yield { line: 1, text: 'il file comincia con la firma UTF-8: va salvato in UTF-8 semplice, senza' }
+  if (broken) yield { line: broken, text: 'c’è una lettera che non si legge: il file va salvato in UTF-8' }
+  if (foreign) yield { line: foreign, text: 'gli a capo non sono quelli di Mac e Linux' }
+  if (other) yield { line: 1, text: `le celle sono separate da ${other[1]}: ci vuole il punto e virgola` }
+  if (/^\uFEFF?"/.test(first)) yield { line: 1, text: 'le celle sono fra virgolette: vanno tolte' }
+}
+
 export const format: readonly FileCheck[] = [{
   group: 'Formato',
   says: 'I sette file hanno le colonne previste e nessuna riga rotta. Niente punto e virgola, virgolette, parentesi quadre o spazi doppi nelle celle.',
   * find({ files }) {
     for (const name of FILE_NAMES) {
-      const { text, lines, columns } = files[name], wanted: readonly string[] = COLUMNS[name], file = `${name}.csv`
+      const { text, lines, columns } = files[name], wanted: readonly string[] = COLUMNS[name], file = `${name}.csv`, spoiled = [...resaved(text, lines)]
+      yield * spoiled.map((problem) => ({ file, ...problem }))
+      if (spoiled.length) continue
       for (const column of wanted) if (!columns.includes(column)) yield { file, line: 1, text: `manca la colonna «${column}»` }
       for (const column of columns) if (!wanted.includes(column)) yield { file, line: 1, text: `la colonna «${column}» non è prevista` }
       if (columns.length === wanted.length && columns.some((column, i) => column !== wanted[i])) yield { file, line: 1, text: `le colonne vanno in quest’ordine: ${wanted.join(';')}` }
-      if (text.startsWith('\uFEFF') || text.includes('\r')) yield { file, text: 'va salvato in UTF-8 semplice, con gli a capo di Mac e Linux: un foglio di calcolo ci mette i suoi' }
       if (!text.endsWith('\n')) yield { file, line: lines.length, text: 'dopo l’ultima riga si va a capo' }
       for (const [i, line] of lines.entries()) {
         const cells = line.split(';')
