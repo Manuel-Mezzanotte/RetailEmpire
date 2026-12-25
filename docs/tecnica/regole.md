@@ -67,6 +67,7 @@ src/rules/
 **Niente si controlla di continuo.** Ogni cosa che deve succedere ha una sveglia: l'istante e un numero d'ordine, preso da un contatore della partita. Si eseguono in ordine di istante; se sono pari, in ordine di numero.
 
 - **Una persona ha una sveglia sola**, scritta su di lei: `wake` e `order`. Ciò che sta facendo dice che cosa succede quando suona. Se le si mette una sveglia nuova, quella vecchia ha un numero diverso e si salta.
+- **Una sagoma ha la sua: quando arriva il pacco** (CO-55, CO-56). Sul pacco e sull'arredo montato è `null`. Due pacchi attesi nello stesso istante arrivano quindi nell'ordine in cui sono stati comprati.
 - **La coda non si salva.** Si ricostruisce dalle sveglie scritte su persone, ordini, pacchi, orari. ✅ Una giornata salvata e riaperta 149 volte finisce identica.
 - *Perché sveglie e non un giro su tutti a ogni passo:* con 400 clienti a ogni passo se ne muovono circa 50. È il motivo per cui un passo costa 0,2 millesimi di secondo.
 
@@ -275,7 +276,8 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 - **Un pezzo di muro si controlla in quest'ordine:** è su un muro esterno, ci sta tutto dritto, lì non ce n'è già uno uguale, resta un ingresso; poi le righe 7, 9 e 10 di CO-54 sulla pianta come sarebbe dopo; per ultimi i soldi, e la metà di ciò che copre entra per prima (CO-128). Se si sposta, dove stava il muro si richiude prima di guardare. 💡
 - **La vista tiene una sua copia della pianta:** nasce dallo stato completo con `planFrom` e segue i messaggi con `applyToPlan`. Fra il verde e il clic può cambiare qualcosa: per questo il comando ricontrolla.
 - **Che cosa vedono telecamere e specchi lo dice solo `seenFrom`** (dalla fase 3): le caselle della zona che nessuna parete nasconde, e gli arredi con merce che hanno lì almeno una casella da cui i clienti prendono (SQ-135). `reach` è il lato della zona, 5, 7, 13 o 19 caselle; `null` vuol dire tutto il piano (SQ-145). La usano la sagoma (SC-40, AS-101), la scheda (SC-59), il conto dei ladri e la guardia (SQ-134, SQ-184). *Perché una sola:* il numero letto mentre si posa deve essere quello che poi conta. 💡 Una casella si vede se la linea dritta fra i due centri non attraversa un muro, un divisorio, una porta o una parete di vetro. Un muretto non conta, perché telecamere e specchi stanno in alto. Se la linea passa da uno spigolo, basta che sia libera una delle due vie intorno.
-- Dopo una posa riuscita si spostano le persone rimaste sotto o chiuse, e dalla fase 2 le spese a terra (CO-50, CO-124); poi tutti ricalcolano la strada (CO-53). Una spesa a terra non occupa la casella, né per chi posa né per chi cammina (CO-06, CL-102). Però ogni casella ne tiene una sola: la seconda va sulla più vicina che non ne ha, con lo stesso ordine. 💡 *Perché:* di due una sull'altra se ne potrebbe cliccare una sola.
+- **Chi resta sotto o chiuso si sposta dentro `planChanged`** (CO-50, CO-124), quindi a ogni posa, arrivo, spostamento, vendita o lavoro, senza che chi lo fa debba ricordarsene; dalla fase 2 anche le spese a terra. Poi tutti ricalcolano la strada (CO-53). Per le regole chi è spostato è già arrivato: la casella è quella nuova da subito, e per un terzo di secondo la sua sveglia è la fine del gesto. ⚠️ Prende quindi il posto di quella che aveva: chi stava facendo altro lì, per esempio prendere un prodotto, quando suona decide da capo.
+- Una spesa a terra non occupa la casella, né per chi posa né per chi cammina (CO-06, CL-102). Però ogni casella ne tiene una sola: la seconda va sulla più vicina che non ne ha, con lo stesso ordine. 💡 *Perché:* di due una sull'altra se ne potrebbe cliccare una sola.
 
 ---
 
@@ -480,16 +482,16 @@ Un file per comando, con due funzioni:
 ```ts
 // src/rules/commands/furniture-buy.ts
 export const furnitureBuy = rule<'furniture.buy'>({
-  check(state, c) {                                   // guarda e basta: un motivo, o null
-    const { price } = furnitureModel(c.model)
-    return checkPlacement(planOf(state), { model: c.model }, c.place, state.money.balance)   // CO-54: i soldi per ultimi
-      ?? (c.cost !== price ? { code: 'cost.changed', now: price } : null)
+  check(state, { model, place, cost }) {              // guarda e basta: un motivo, o null
+    if (!isFurniture(model) || !canBuy(state, model)) return { code: 'impossible' }
+    const { price } = getFurniture(model)
+    return checkPlacement(planOf(state), { model }, place, state.money.balance)   // CO-54: i soldi per ultimi
+      ?? (cost === price ? null : { code: 'cost.changed', now: price })
   },
-  run(state, c) {                                     // qui non si può più dire di no
-    pay(state, { kind: 'furniture', amount: -c.cost, about: c.model })
-    const id = newId(state)
-    addFurniture(state, { id, model: c.model, place: c.place, state: 'ghost', arrives: state.now + deliveryTime(c.cost) })
-    return id
+  run(state, { model, place }) {                      // qui non si può più dire di no
+    const { price } = getFurniture(model), { building } = waitingFor(model)
+    pay(state, { kind: 'furniture', amount: 0 - price, about: model })
+    return addFurniture(state, { model, place, paid: price, state: building === 0 ? 'ready' : 'ghost' }).id
   },
 })
 ```

@@ -452,6 +452,7 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Programma da scaricare la prima volta (JavaScript e stile, compressi) | 900 kB | – (AI Giants ne pesa 907) |
 
 - I tempi valgono su questo Mac. La prova prende il migliore di tre giri e fallisce a **cinque volte** il numero di oggi, o al limite se è più basso. *Perché:* con altri programmi aperti un tempo può raddoppiare da solo.
+- **Si conta il tempo di processore, non l'orologio** (`lasts`, in `tests/rules/timing.ts`). *Perché:* con più officine che provano insieme un programma aspetta il suo turno, e l'orologio conta anche l'attesa. ✅ Con il Mac carico l'orologio ha dato tre falsi allarmi su tre, il processore nessuno; un rallentamento messo apposta lo vede.
 - Se un numero supera il limite non si alza il limite: si cerca il motivo e lo decide il direttore.
 - La prima riga conta il prototipo, che ha le regole che pesano di più ma non tutte. Con quelle vere un passo può costare da tre a cinque volte tanto ❓: resta un margine di oltre cento.
 

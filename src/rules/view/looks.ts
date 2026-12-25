@@ -21,5 +21,6 @@ export function shelfLook({ label, product, units }: ShelfState): { product: Cat
   return label === product ? { product, units } : { product, units, label }
 }
 
-export const furnitureLook = ({ id, model, number, place, state, shelves }: FurnitureState): FurnitureLook =>
-  ({ id, model, number, place, state, shelves: shelves.map(shelfLook) })
+/** Una sagoma dice anche quando arriva: il conto alla rovescia lo fa la vista (CO-57). */
+export const furnitureLook = ({ id, model, number, place, state, shelves, wake }: FurnitureState): FurnitureLook =>
+  ({ id, model, number, place, state, ...(state === 'ghost' && wake !== null ? { arrives: wake } : {}), shelves: shelves.map(shelfLook) })

@@ -16,7 +16,6 @@ export { cellsOf, edgeLine, edgeNear, fromGround, landsOf, standing } from './gr
 export { createAddressBook } from './miniatures'
 export type { Form, Model, ModelSource, Shape } from './model'
 export { siteModels } from './models'
-export { roomAt } from './placing'
 export type { Box } from './shaper'
 export { shapeOf } from './shaper'
 export type { Painter, Scene } from './stage'

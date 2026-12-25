@@ -62,8 +62,10 @@ test('TECNICA 10: il primo passo dopo aver posato un arredo, con le strade da ri
   within(context, best((seed) => {
     const busy = crowded(seed), times: number[] = []
     for (let col = 1; col <= 11; col++) {
-      addFurniture(busy.state, { model: 'wall-shelf-small', place: { ...at(col, 1), facing: 2 }, paid: 0, state: 'ready' })
-      times.push(lasts(() => advance(busy.state, busy.state.now + 100)))
+      times.push(lasts(() => {
+        addFurniture(busy.state, { model: 'wall-shelf-small', place: { ...at(col, 1), facing: 2 }, paid: 0, state: 'ready' })
+        advance(busy.state, busy.state.now + 100)
+      }))
       for (let step = 0; step < 10; step++) next(busy)
     }
     return { 'il passo dopo una posa, ms': Math.max(...times) }

@@ -322,6 +322,27 @@ def flatten(q):
     return float(ease(S.head_centre[2] + 0.05, S.crown, q[2]))
 
 
+def cover(points, faces, scalp, gap):
+    """Alza i punti dei capelli finché nessuna faccia si avvicina alla pelle più di `gap`. Fra un punto e l'altro una faccia è piatta e la testa
+    è tonda: con facce grandi, come da lontano, la pelle bucherebbe i capelli (M24)."""
+    points, out = np.array(points, float), lambda q: q / np.linalg.norm(q)
+    for _ in range(12):
+        need = np.zeros(len(points))
+        for f in faces:
+            q = points[list(f)] - scalp.centre
+            for i in range(len(f)):
+                for j in range(i + 1, len(f)):                  # lati e tutte e due le diagonali: non si sa come verrà divisa
+                    for t in (0.25, 0.5, 0.75):
+                        m = q[i] * (1 - t) + q[j] * t
+                        skin = np.linalg.norm(scalp.skin.exit(scalp.centre, out(m))[0] - scalp.centre)
+                        need[list(f)] = np.maximum(need[list(f)], skin + gap - np.linalg.norm(m))
+        if need.max() < 2e-4:
+            break
+        for i in np.nonzero(need > 0)[0]:
+            points[i] += out(points[i] - scalp.centre) * need[i]
+    return points
+
+
 def cap(p, scalp, line, lifts, seg, levels):
     """La calotta: dal vertice al bordo, che si chiude sulla pelle. line: dove finisce, per ogni lato; lifts: quanto è spessa."""
     around_ = [(360 * k / seg + 180) % 360 - 180 for k in range(seg)]
@@ -329,13 +350,15 @@ def cap(p, scalp, line, lifts, seg, levels):
     points, faces = [scalp(0, 0, lifts(0, 0))], []
     for u in levels:
         points += [scalp(a, e * u, lifts(a, u)) for a, e in zip(around_, ends)]
-    points += [scalp(a, e - 2, -0.005) for a, e in zip(around_, ends)]
+    rings = len(levels)
     for k in range(seg):
         faces.append((0, 1 + k, 1 + (k + 1) % seg))
-        for j in range(len(levels)):
+        for j in range(rings):
             a, b = 1 + j * seg, 1 + (j + 1) * seg
             faces.append((a + k, b + k, b + (k + 1) % seg, a + (k + 1) % seg))
-    p.shell(np.array(points), faces, 'first', lambda q: {'head': 1.0}, spare=flatten, core=scalp.centre, smooth=80)
+    above = [f for f in faces if max(f) <= rings * seg]                 # l'ultimo giro si chiude apposta sulla pelle
+    points = np.concatenate([cover(points, above, scalp, S.hair_gap), [scalp(a, e - 2, -0.005) for a, e in zip(around_, ends)]])
+    p.shell(points, faces, 'first', lambda q: {'head': 1.0}, spare=flatten, core=scalp.centre, smooth=80)
 
 
 def lock(p, scalp, line, wide, thick, n=7, seg=6):
@@ -354,12 +377,13 @@ def quiff(lod):
 
     def lifts(side, u):
         front = math.exp(-((side - 10) / 60) ** 2)
-        crown = top * (1 + 0.55 * front) if lod else top
+        crown = top * (1 + 0.25 * front) if lod else top
         return curve([0, 0.5, 0.8, 0.95, 1.0], [top, crown, sides + 0.4 * (crown - sides), sides, edge], np.array([u]))[0]
-    cap(p, scalp, S.hairline, lifts, 9 if lod else 18, (0.5, 0.9, 1.0) if lod else (0.3, 0.55, 0.78, 0.93, 1.0))
-    if not lod:
-        for line, wide, thick in S.locks:
-            lock(p, scalp, line, wide, thick)
+    cap(p, scalp, S.hairline, lifts, 12 if lod else 18, (0.36, 0.7, 0.94, 1.0) if lod else (0.3, 0.55, 0.78, 0.93, 1.0))
+    for line, wide, thick in S.locks:
+        lock(p, scalp, line, wide, thick, *((4, 4) if lod else (7, 6)))
+    for line, wide, thick in () if lod else S.locks_back:
+        lock(p, scalp, line, wide, thick, 5, 5)
     return p
 
 

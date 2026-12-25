@@ -3,6 +3,8 @@
 import { cellFrom, cellNumber, type Cell, type Slot } from '../shared/basics'
 import type { Change, Frame } from '../shared/frame'
 import { TRUCK, readSegment } from '../shared/frame'
+import type { PlanCopy } from '../rules/placement'
+import { applyToPlan, planFrom } from '../rules/placement'
 import type { Snapshot } from '../shared/snapshot'
 import { ViewClock } from './clock'
 import { Motion } from './motion'
@@ -19,6 +21,8 @@ export class Playback {
   readonly clock = new ViewClock()
   readonly motion = new Motion()
   shop: ShopCopy
+  /** La pianta come la leggono le regole: dice se ciò che si ha in mano può stare lì (docs/tecnica/negozio-3d.md, 6.3). */
+  plan: PlanCopy
   /** Di ogni persona in vista, e del camion, la sua riga in `motion`. */
   readonly rows = new Map<Slot, number>()
   /** L'ultimo passo ricevuto. */
@@ -36,6 +40,7 @@ export class Playback {
 
   constructor(all: Snapshot) {
     this.shop = new ShopCopy(all)
+    this.plan = planFrom(all)
     this.step = all.step
     this.open(all)
   }
@@ -43,6 +48,7 @@ export class Playback {
   /** Uno stato completo: all'apertura, dopo un salto o quando un messaggio si è perso. */
   open(all: Snapshot): void {
     this.shop = new ShopCopy(all)
+    this.plan = planFrom(all)
     this.step = all.step
     this.broken = false
     this.waiting = []
@@ -86,6 +92,7 @@ export class Playback {
       const { change, row } = this.waiting[done++]
       if (change.is === 'enter') this.rows.set(change.who, row)
       if (!this.shop.apply(change)) this.broken = true
+      applyToPlan(this.plan, change)
       if (change.is === 'path') this.passed = 0
       if (change.is === 'leave') {
         if (row >= 0) this.parting.set(row, this.clock.time + APPEARS)
