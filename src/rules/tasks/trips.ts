@@ -1,7 +1,8 @@
 // I viaggi di chi porta merce (docs/tecnica/regole.md, 10): si decide tutto prima di partire (ME-06), e strada facendo si guarda se va
 // ancora bene. Come si fa un viaggio è uguale per ogni lavoro; quale viaggio fare lo dice il lavoro.
-import { CARRY_TIMES, getGoods } from '../../catalog'
+import { CARRY_TIMES, PAPER_BAGS, getGoods } from '../../catalog'
 import type { CatalogId, Time } from '../../shared/basics'
+import { lookAgain } from '../checkout/line'
 import { cratesFor } from '../goods/count'
 import { moveUnits, unitsOf } from '../goods/move'
 import { share, sumOf } from '../goods/parts'
@@ -92,6 +93,7 @@ export function handOver(state: State, person: PersonState, task: TaskState, { k
   const left = share(sumOf(put) - fewer, put)
   task.trip = left.length > 0 ? { product, take, put: left } : null
   if (kind === 'put') for (const { place } of parts) closeShelf(state, place, product)
+  if (kind === 'put' && product === PAPER_BAGS) lookAgain(state)      // una cassa che era senza buste riparte (CL-160)
 }
 /** Un ripiano arrivato in cima è finito: nessun incarico già dato ci torna, anche se poi un cliente ne prende (ME-54). */
 function closeShelf(state: State, place: Stay, product: CatalogId): void {

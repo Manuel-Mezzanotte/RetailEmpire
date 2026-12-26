@@ -15,7 +15,7 @@ import { runningShop } from './running'
 const FRAME = 1 / 60, RICE: CatalogId = 'rice', FLOUR: CatalogId = 'flour'
 const spot = (x: number, scale = 1): Spot => ({ x, y: 1, z: 0, turn: 0, scale })
 /** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. Chi li ha è lontano: qui nessuno gli gira intorno. */
-const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), body: () => [5, 100] }, FLOOR = spot(6)
+const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), stands: () => [5, 100], body: () => [5, 100] }, FLOOR = spot(6)
 function person(): { carried: Carried; loose: Set<Loose>; at: (time: number) => Loose[] } {
   const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) } })
   return { carried, loose, at: (time) => { carried.update(time, HANDS); return [...loose] } }
@@ -45,6 +45,70 @@ test('decisione 64: il pezzo è sparito quando il gesto finisce, anche se manca 
   // toccato all'ultimo istante: non parte nemmeno
   carried.take(RICE, spot(0), 3, 3)
   assert.equal(loose.size, 0)
+})
+
+/** Il pezzo che si vede adesso, senza il collo: dove, quanto grande e come girato. */
+const piece = (seen: readonly Loose[]): readonly number[] | null => { const [one] = seen.filter(({ crate }) => !crate); return one ? [one.x, one.scale, one.turn].map((value) => Math.round(value * 1000) / 1000) : null }
+
+test('ME-63, AS-99: un pezzo esce dal collo a terra, passa per la mano e arriva sul ripiano proprio quando la mano tocca', () => {
+  const { carried, at } = person(), shelf: Spot = { ...spot(12), turn: 1 }
+  carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
+  carried.put(FLOOR, 0)
+  assert.equal(piece(at(0.9)), null)
+  carried.give(RICE, shelf, 1, 1.4, 2)
+  assert.deepEqual(piece(at(1)), [6, 0.7, 1], 'nasce dentro il collo, piccolo la metà, già girato come sul ripiano')
+  const [half] = at(1.2).filter(({ crate }) => !crate)
+  assert.ok(Math.abs(half.x - 8) < 1e-9 && half.y > 1.7, 'verso la mano fa un arco')
+  for (const time of [1.4, 1.6, 1.84]) assert.deepEqual(piece(at(time)), [10, 1.4, 1], 'poi segue la mano')
+  assert.deepEqual(piece(at(1.925)), [11, 1.2, 1], 'la lascia un decimo e mezzo prima del contatto')
+  assert.ok(piece(at(1.99)))
+  assert.equal(piece(at(2)), null, 'al contatto si vede quello del ripiano')
+  assert.equal(at(2).length, 1, 'e il collo è ancora lì')
+  // con pochissimo tempo fa tutto più in fretta, ma arriva quando deve; se è già tardi non parte
+  carried.give(RICE, shelf, 3, 3.4, 3.2)
+  assert.deepEqual([piece(at(3))?.[0], piece(at(3.1))?.[0], piece(at(3.15))?.[0], piece(at(3.2))], [6, 10, 11, null])
+  carried.give(RICE, shelf, 4, 4, 4)
+  assert.equal(piece(at(4)), null)
+})
+
+test('ME-51, AS-99: un pezzo tolto dal ripiano passa per la mano e finisce nel collo; se il collo non c’è più resta nella mano', () => {
+  const { carried, at } = person()
+  carried.open(RICE, FLOOR, 1)
+  carried.take(RICE, spot(0), 2, 9, 0.25)
+  assert.deepEqual(piece(at(2)), [0, 1, 0])
+  for (const time of [2.1, 2.18]) assert.deepEqual(piece(at(time)), [10, 1.4, 0], 'in un decimo è nella mano')
+  assert.deepEqual(piece(at(2.305)), [8, 1.05, 0], 'e in un quarto di secondo vola nel collo')
+  assert.ok(at(2.305).some(({ crate, y }) => !crate && y > 1.7))
+  assert.equal(piece(at(2.431)), null)
+  // al gesto manca la metà del tempo: ci arriva lo stesso, tutto più in fretta
+  carried.take(RICE, spot(0), 3, 3.215, 0.25)
+  assert.deepEqual([piece(at(3.05))?.[0], piece(at(3.09))?.[0], piece(at(3.215))], [10, 10, null])
+  const alone = person()
+  alone.carried.give(RICE, spot(12), 1, 1.4, 2)
+  assert.equal(piece(alone.at(1.1))?.[0], 10)
+})
+
+test('AS-99: anche un pezzo gira intorno a chi lavora, fra il collo che ha dietro e la mano che ha davanti', () => {
+  // lui sta in 0, 0; la mano destra è avanti a 70 centimetri, il collo a terra dietro di lui, da una parte o dall'altra
+  const hand: Spot = { x: -0.1, y: 0.9, z: 0.7, turn: 0, scale: 1 }, hands: Hands = { crate: () => hand, piece: () => hand, stands: () => [0, 0], body: () => [0, 0] }
+  for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [-0.52, -0.68]]) for (const stows of [false, true]) {
+    const { carried, loose } = person(), shelf = { ...hand, z: 1 }
+    carried.open(RICE, { x, y: 0, z, turn: 0, scale: 1 }, 0)
+    if (stows) carried.take(RICE, shelf, 1, 9, 0.25)
+    else carried.give(RICE, shelf, 1, 1.25, 1.7)
+    let before: Loose | null = null, seen = 0
+    for (let time = 1; time < 1.7; time += FRAME) {
+      carried.update(time, hands)
+      const now = [...loose].find(({ crate }) => !crate)
+      if (!now) continue
+      seen++
+      assert.ok(Math.hypot(now.x, now.z) > 0.38, `dal collo in ${x}, ${z} gli passa a ${Math.hypot(now.x, now.z).toFixed(2)} metri dal centro`)
+      if (before) assert.ok(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z) < 0.2, `dal collo in ${x}, ${z} salta`)
+      before = { ...now }
+    }
+    // quattro decimi di secondo dal ripiano al collo, sette al contrario
+    assert.ok(seen > 24, `si è visto per ${seen} fotogrammi`)
+  }
 })
 
 test('decisione 64: ciò che un cliente ha preso non si disegna, nemmeno riaprendo la partita', () => {
@@ -85,7 +149,7 @@ test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripian
 
 test('AS-99: da terra alle braccia, e viceversa, il collo gira intorno a chi lo porta: non gli passa attraverso', () => {
   // lui sta in 0, 0 e guarda verso z; le braccia tengono il collo a 40 centimetri, e a terra sta dietro di lui, da una parte o dall'altra
-  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, body: () => [0, 0] }
+  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, stands: () => [0, 0], body: () => [0, 0] }
   for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [0, -0.52], [1, 0]]) {
     const { carried, loose } = person(), down = { x, y: 0, z, turn: 0, scale: 1 }
     carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
@@ -189,7 +253,8 @@ test('ME-51: il collo in cui si mette la merce di un ripiano si apre lì a terra
 })
 
 test('decisione 64, AS-90: in un minuto e mezzo di negozio nessuno tiene merce in mano, e ha la busta solo chi ha pagato', async () => {
-  const shop = await runningShop(), { motion, rows } = shop.play, age = new Map<Loose, number>()
+  const shop = await runningShop(), { motion, rows } = shop.play, age = new Map<Loose, number>(), his = new Set<Loose>(), owner = shop.play.shop.owner()
+  assert.ok(owner)
   let taken = 0, flown = 0, bags = 0, floor = 0
   shop.run(90, (news) => {
     for (const change of news) if (change.is === 'shelf' && change.by !== undefined && change.by !== 0) taken += Math.max(0, before.get(`${change.furniture}:${change.shelf}`)! - change.units)
@@ -197,6 +262,14 @@ test('decisione 64, AS-90: in un minuto e mezzo di negozio nessuno tiene merce i
     for (const one of age.keys()) if (!shop.loose.has(one)) age.delete(one)
     for (const one of shop.loose) {
       if (one.crate) continue
+      // i pezzi che sistema il proprietario escono dal suo collo, a terra: quelli sì che passano per la mano
+      if (!age.has(one) && [...shop.loose].some(({ crate, x, z }) => crate && Math.hypot(x - one.x, z - one.z) < 0.35)) his.add(one)
+      if (his.has(one)) {
+        const row = rows.get(owner.who) ?? 0
+        assert.ok(motion.action(row) === ACTION.stock && Math.hypot(one.x - motion.x[row], one.z - motion.z[row]) < 1.6, `un pezzo di ${one.product} esce da un collo, e nessuno sta sistemando`)
+        age.set(one, 0)
+        continue
+      }
       if (!age.has(one)) flown++
       const old = (age.get(one) ?? 0) + FRAME
       age.set(one, old)
@@ -210,7 +283,7 @@ test('decisione 64, AS-90: in un minuto e mezzo di negozio nessuno tiene merce i
     if (!paid) floor++
     bags = Math.max(bags, seen)
   })
-  assert.ok(taken > 30, `prove troppo poche: solo ${taken} pezzi presi`)
+  assert.ok(taken > 30 && his.size >= 2, `prove troppo poche: solo ${taken} pezzi presi, e ${his.size} sistemati`)
   assert.ok(Math.abs(flown - taken) <= 6, `le regole hanno contato ${taken} pezzi presi, e se ne sono visti partire ${flown}`)
   assert.ok(bags >= 2 && floor > 600)
 })

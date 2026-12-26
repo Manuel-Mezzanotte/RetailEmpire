@@ -16,20 +16,21 @@ export function walkersOf({ kind, goods }: PersonState): Walkers {
 
 /**
  * Manda una persona in una casella. Il passo cominciato lo finisce sempre; da lì riparte come se fosse ferma, quindi com'era girata non
- * conta (PA-116). Chi è fermo parte alla prossima sveglia, che in pausa non suona: è un lavoro, e aspetta che il tempo riparta (PA-44).
+ * conta (PA-116). Chi è fermo parte alla prossima sveglia, che in pausa non suona: è un lavoro, e aspetta che il tempo riparta (PA-44). Chi
+ * ha cominciato uno scontrino parte quando lo ha finito (PA-33).
  */
 export function sendTo(state: State, person: PersonState, goal: number): void {
   if (person.from === null && person.cell === goal) return stopWalking(state, person)
   person.goal = goal
   person.heading = null
-  if (person.from === null) setWake(state, 'person', person, state.now)
+  if (person.from === null && person.gesture === null) setWake(state, 'person', person, state.now)
   tellRoad(state, person)
 }
 
 /** Si ferma dov'è, o alla fine del passo cominciato. */
 export function stopWalking(state: State, person: PersonState): void {
   person.goal = null
-  if (person.from === null) person.wake = null
+  if (person.from === null && person.gesture === null) person.wake = null
   tellRoad(state, person)
 }
 

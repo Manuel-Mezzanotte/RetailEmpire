@@ -368,7 +368,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Sagoma in viaggio | «Arriva tra 2 ore» | – | 1 |
 | Pacco | I minuti di montaggio che restano | Monta | 1 |
 | Arredo che espone | I ripiani, uno per uno (SC-60); dalla fase 4, dove c'è un ingombrante, «Tiene un pezzo solo» (ME-88) | Rifornisci, Assegna prodotto, Riporta in magazzino | 1 |
-| Arredo da deposito | I moduli: prodotto, pezzi, se è assegnato o libero | Assegna prodotto, Libera | 1 |
+| Arredo da deposito | I moduli: prodotto, pezzi, se è assegnato o libero; se allo scarico c'è della merce, quanta: «Allo scarico: 2 colli» (ME-46) | Assegna prodotto, Libera; se allo scarico c'è della merce, Porta in magazzino | 1 |
 | Scarico | I posti dei colli, uno per uno; quanto posto resta in magazzino | Porta in magazzino, Aggiungi uno scaffale | 1 |
 | Camion | Che cosa consegna; che cosa è rimasto a bordo (ME-35) | – | 1 |
 | Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi, «Buste: 340 su 500» (ME-112) | Servi, Rifornisci; dalla fase 3 Chiama un collega, Turni | 1 |
@@ -1251,7 +1251,8 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | ME-22 a ME-34 | Prodotti › Ordina |
 | ME-35, ME-36 | Avvisi; Negozio |
 | ME-37 a ME-42 | Prodotti › Magazzino; Scheda di un arredo |
-| ME-43 a ME-46 | Scheda dello scarico |
+| ME-43 a ME-45 | Scheda dello scarico |
+| ME-46 | Scheda dello scarico; Scheda di un arredo |
 | ME-47 a ME-54 | Scheda di un arredo; Scheda del prodotto |
 | ME-55 | Scheda del prodotto |
 | ME-65 | Scheda del proprietario |

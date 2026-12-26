@@ -449,7 +449,7 @@ export interface ShelfCard {
 | `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. In cima ciò che non ha ancora un ripiano, o un modulo: `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio. Ciò che non va ha il suo motivo, in fondo (SC-61) |
 | `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
-| `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57) |
+| `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57). La chiede anche la scheda di uno scaffale del retro, che dice quanti colli aspettano lì (ME-46) |
 
 **Le pagine dell'apertura e dei soldi** arrivano nel giro 3.
 
@@ -483,6 +483,7 @@ export interface ShelfCard {
 | `owner.idle`, `owner.going` | – | «Non stai facendo niente.», «Stai andando dove hai cliccato.» 💡 |
 | `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |
 | `owner.restock`, `owner.takeBack`, `owner.putBack`, `owner.store` | `product`: quello di questo viaggio | «Stai rifornendo: Burro.», «Stai riportando indietro: Burro.», «Stai rimettendo a posto: Burro.», «Stai portando in magazzino: Burro.» 💡 |
+| `owner.serve` | `furniture`: la cassa | «Stai servendo: Cassa 1.» Anche mentre ci va, e senza nessuno in fila (PA-34) 💡 |
 | `dock.holding` | `crates`: quelli rimasti sul camion | Lo scarico, il primo che vale: «2 colli sono rimasti sul camion: fai posto e scendono da soli.» |
 | `dock.full` | – | «Lo scarico è pieno.» 💡 |
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |

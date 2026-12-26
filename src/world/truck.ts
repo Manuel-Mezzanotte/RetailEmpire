@@ -10,7 +10,7 @@ import type { Marks } from './marks'
 import type { Recipe, Wardrobe } from './materials'
 import type { Placed } from './merge'
 import { geometryOf, merge } from './merge'
-import type { Form, Model, Pack, Shape } from './model'
+import type { Board, Form, Model, Pack, Shape } from './model'
 import type { Palette } from './palette'
 import type { Playback } from './playback'
 
@@ -18,6 +18,7 @@ const PIECE = 'truck'
 /** Le parti mobili, nell'ordine dei loro numeri: i due assi delle ruote e le due porte (modelli.md, 3.2). */
 const PARTS = [1, 2, 3, 4] as const
 interface Part { readonly kind: 'roll' | 'turn'; readonly amount?: number; readonly radius?: number; readonly x: number; readonly y: number; readonly z: number }
+interface Load { readonly x: number; readonly y: number; readonly z: number; readonly size: readonly [width: number, depth: number, high: number]; readonly back: boolean }
 /** Di quanto l'ombra che ha sotto è più grande di lui, in metri: metà da ogni lato. */
 const SOFT = 0.5
 /** All'apertura, se non c'è, lo si disegna una volta sola qui, sotto terra: la scheda prepara tutto, e alla prima consegna non c'è uno scatto. */
@@ -52,6 +53,8 @@ export class Truck {
   now: Driving | null = null
   /** Com'è fatto, con le porte chiuse: serve a chi lo indica con il mouse. `null` se il modello non è arrivato. */
   readonly model: Pick<Model, 'near' | 'boards'> | null = null
+  /** Il piano del cassone: lì stanno i colli ancora a bordo (ME-35). */
+  readonly hold: Board | null = null
   /** Come si muovono le sue parti: con questa si disegna anche il suo contorno. */
   readonly recipe: Recipe | null = null
   private readonly forms: { readonly near: Form; readonly far: Form } | null
@@ -69,6 +72,8 @@ export class Truck {
     if (!pack || !this.forms) return
     const { near, far } = this.forms
     this.model = { near, boards: [] }
+    const { x, y, z, size: [width, depth, clear], back } = pack.notes.get(`${PIECE}_load_1`) as unknown as Load
+    this.hold = { shelf: 1, x, y, z, width, depth, clear, back }
     this.parts = PARTS.map((number) => pack.notes.get(`${PIECE}_pivot_${number}`) as unknown as Part)
     if (near.opaque) this.steer.y = wheelAt(near.opaque)
     const recipe = recipeFor(this.parts.map(({ kind, x, y, z }) => new Vector4(x, y, z, kind === 'roll' ? 1 : 0)), this.turns, this.steer)

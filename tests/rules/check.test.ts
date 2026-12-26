@@ -257,7 +257,7 @@ test('un controllo sul negozio si accorge di un orario che non può esistere, e 
   hours('una sveglia un’ora dopo', ['PA-61', 'ricavato'], (shop) => { shop.wake! += 60_000 })
   hours('aperto da un’ora che deve ancora venire', ['PA-67'], (shop, state) => { shop.since = state.now + 1 })
   hours('aperto, ma nessuno lo ha mai aperto', ['PA-61', 'PA-60'], (shop) => { shop.started = false })
-  hours('in chiusura, e dentro non c’è nessuno', ['PA-61', 'PA-67'], (shop) => { shop.state = 'closing' })
+  hours('in chiusura, e dentro non c’è nessuno', ['PA-61', 'CL-13', 'PA-67'], (shop) => { shop.state = 'closing' })
   hours('aspetta una cassa, ma è aperto', ['PA-64'], (shop) => { shop.waiting = true })
   hours('aperto fuori dall’orario, e non lo ha deciso nessuno', ['PA-66'], (shop) => { shop.byHand = false })
 })

@@ -244,7 +244,7 @@ test('AS-101: anche trenta colli insieme ci mettono un secondo e mezzo, e nessun
   assert.ok(sizes()[29] < 1)
   landing.tick(0.02, false)
   assert.ok(sizes().every((size) => size === 1))
-  assert.deepEqual(landing.tick(0.02, false), { places: [], settled: false })
+  assert.deepEqual(landing.tick(0.02, false), { places: [], gone: [], settled: false })
   // quelli che c'erano già non si sono mossi
   assert.equal(landing.sizeOf('b', 0), 1)
 })

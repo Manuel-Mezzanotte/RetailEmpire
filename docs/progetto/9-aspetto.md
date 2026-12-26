@@ -330,7 +330,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Fuori, stagioni e feste
 
-**AS-68 · 💡 Intorno al lotto.** I terreni ancora da comprare sono prato (CO-126). Più in là ci sono altro prato, alberi e qualche casa semplice, in colori spenti. Il cielo si vede poco, perché si guarda in basso: conta il colore che dà alla luce. `fase 1 · guida 101`
+**AS-68 · 💡 Intorno al lotto.** I terreni ancora da comprare sono prato (CO-126), con qualche albero e qualche cespuglio: radi, e ad almeno 6 metri dal lotto. Quando un terreno si compra spariscono con la loro ombra. *Perché: la telecamera parte da sud, e dietro il negozio non deve esserci solo un prato vuoto.* Più in là ci sono altro prato, alberi e qualche casa semplice, in colori spenti. Il cielo si vede poco, perché si guarda in basso: conta il colore che dà alla luce. `fase 1 · guida 101`
 
 **AS-69 · 💡 Le automobili.** Hanno quattro forme e otto colori sobri. Un gruppo arriva sempre con la stessa. `fase 2 · guida 101`
 

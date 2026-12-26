@@ -181,10 +181,14 @@ export interface PhotoState { readonly asked: readonly CatalogId[]; readonly sho
 export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
 
 /** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
-export type Gesture = Building | Handling | Picking | Missing | Waiting
+export type Gesture = Building | Handling | Scanning | Picking | Missing | Waiting | Paying
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
+/** Uno scontrino, dal primo pezzo a quando il cliente ha pagato (CL-86). Cominciato si finisce sempre, anche se l'incarico è già un altro (PA-33). */
+export interface Scanning { readonly kind: 'scan'; readonly checkout: Id; readonly customer: Id }
+/** Il cliente paga, mentre chi serve finisce il suo scontrino. */
+export interface Paying { readonly kind: 'pay'; readonly checkout: Id }
 /** Un cliente prende dei pezzi da un ripiano in sala. `price`: quello esposto quando allunga la mano, che è quanto pagherà (CL-64). */
 export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly place: OnShelf }
 /** Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha. */

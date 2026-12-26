@@ -1,10 +1,12 @@
-// Riaprire la copia di uno slot (PA-96), da «Continua» e da «Carica». Se si perde la partita dello slot 1, prima si chiede (PA-97).
-import { useState } from 'react'
+// Riaprire la copia di uno slot (PA-96), da «Continua» e da «Carica». Se si perde una partita, prima si chiede (PA-97).
+import { useEffect, useState, type RefObject } from 'react'
 import type { GameToOpen } from '@/runtime/client'
-import type { Opening, Room, ShownCopy } from '@/save/client'
+import type { Opening, Room, ShownCopy, SlotsView } from '@/save/client'
 import type { SlotNumber, Uuid } from '@/shared/saves'
+import type { SlotSummary } from '@/shared/slots'
 import { useSite } from '../site'
 import { copyIn, lostBy } from './copies'
+import type { Keeper } from './keeper'
 import type { Saves } from './saves'
 
 /** Una partita da giocare: il processo dei salvataggi le ha dato il numero `play`, e aspetta le sue copie. */
@@ -18,6 +20,13 @@ export interface OpenedGame {
 }
 /** Perché una copia non si apre (PA-119): non si riesce a convertirla, o l'ha scritta un gioco più nuovo. */
 export type WhyShut = 'convert' | 'newer'
+
+/** La partita che si sta giocando, per chi ne apre un'altra senza uscire: è quella che si perde. */
+export interface Played {
+  readonly keeper: RefObject<Keeper | null>
+  /** Che ora è e quanti soldi ci sono, adesso; null finché la barra non è arrivata. */
+  readonly now: Pick<SlotSummary, 'now' | 'balance'> | null
+}
 
 export interface OpeningCopy {
   /** Lo slot che si è chiesto di aprire; null se non se n'è chiesto nessuno. */
@@ -34,39 +43,60 @@ export interface OpeningCopy {
   cancel(): void
 }
 
-export function useOpening({ client, view }: Saves, onReady: (opened: OpenedGame) => void, onShut: (save: Uuid, why: WhyShut) => void): OpeningCopy {
-  const site = useSite(), [refused, setRefused] = useState<'notKept' | 'gone' | null>(null)
-  const [asked, setAsked] = useState<{ readonly slot: SlotNumber; readonly save: Uuid; readonly given: Room | null } | null>(null)
-  const coming = asked && copyIn(view, asked.slot), there = asked && asked.slot !== 1 ? lostBy(view, coming) : null
+export function useOpening({ client, view, latest }: Saves, onReady: (opened: OpenedGame) => void, onShut: (save: Uuid, why: WhyShut) => void, played?: Played): OpeningCopy {
+  const site = useSite(), [refused, setRefused] = useState<'notKept' | 'gone' | null>(null), keeper = played?.keeper
+  /** `asks`: se prima di aprirla c'è una domanda. */
+  const [asked, setAsked] = useState<{ readonly slot: SlotNumber; readonly save: Uuid; readonly asks: boolean; readonly given: Room | null } | null>(null)
+  const coming = asked && copyIn(view, asked.slot), there = played ? asItIs(copyIn(view, 1), played) : lostBy(view, coming)
+  const question = asked?.asks && coming?.save === asked.save && there ? { slot: asked.slot, coming, there, given: site.waiting ? asked.given : null } : null
 
+  // finché si decide se tornare alla copia dello slot 1 nessun'altra ne prende il posto
+  const backToFirst = asked?.slot === 1 && (site.waiting || question !== null)
+  useEffect(() => (backToFirst ? keeper?.current?.rest() : undefined), [backToFirst, keeper])
+
+  /** Se aprendola si perde qualcosa. Mentre si gioca si perde anche ciò che è cambiato dopo l'ultima copia. */
+  const loses = (now: SlotsView | null, slot: SlotNumber): boolean => !!keeper?.current?.behind || (slot !== 1 && lostBy(now, copyIn(now, slot)) !== null)
+
+  function ask(slot: SlotNumber, save: Uuid): void {
+    setRefused(null)
+    setAsked({ slot, save, asks: true, given: null })
+  }
   function open(slot: SlotNumber, save: Uuid, given: Room | null): void {
     setRefused(null)
-    setAsked({ slot, save, given })
-    site.ask((stop) => client.open(slot, save, given, stop), (opening: Opening) => {
+    setAsked({ slot, save, asks: given !== null, given })
+    site.ask(async (stop) => client.open(slot, save, slot === 1 ? null : given && await asNow(given), stop), (opening: Opening) => {
       switch (opening.is) {
         case 'ready': return opening.saved ? onReady({ play: opening.play, game: { saved: opening.saved }, from: save, first: slot !== 1 }) : undefined
-        case 'broken': return onShut(save, 'convert')
+        case 'broken':
+          // al posto di «Carica» si legge perché: non c'è più niente da chiedere
+          setAsked(null)
+          return onShut(save, 'convert')
         case 'notKept': return setRefused('notKept')
-        case 'changed': {
-          // intanto gli slot sono cambiati, e lo si sa già: se la copia c'è ancora la domanda si rifà da sola
-          const now = copyIn(opening.view, slot)
-          if (now?.save !== save) setRefused('gone')
-          else if (slot === 1 || !lostBy(opening.view, now)) open(slot, save, null)
-        }
+        case 'changed':
+          // intanto gli slot sono cambiati, e lo si sa già: se la copia c'è ancora la domanda si rifà
+          if (copyIn(opening.view, slot)?.save !== save) setRefused('gone')
+          else if (loses(opening.view, slot)) ask(slot, save)
+          else open(slot, save, null)
       }
     })
   }
+  /** PA-96: chi sta giocando prima salva com'è adesso. La si può ancora conservare, e se l'altra poi non si apre la si ritrova. */
+  async function asNow(given: Room): Promise<Room> {
+    if (!keeper?.current) return given
+    if (keeper.current.behind) await keeper.current.keep()
+    return { ...given, saw: copyIn(latest(), 1)?.save ?? given.saw }
+  }
+
   return {
     slot: asked && asked.slot,
     waiting: site.waiting,
-    question: asked && coming?.save === asked.save && there ? { slot: asked.slot, coming, there, given: site.waiting ? asked.given : null } : null,
+    question,
     problem: site.silent ? (asked?.given?.keepIn ? 'notKept' : 'silent') : refused,
     load(slot) {
       const copy = copyIn(view, slot)
       if (!copy) return
-      if (slot === 1 || !lostBy(view, copy)) return open(slot, copy.save, null)
-      setRefused(null)
-      setAsked({ slot, save: copy.save, given: null })
+      if (loses(view, slot)) ask(slot, copy.save)
+      else open(slot, copy.save, null)
     },
     // Invio arriva anche mentre si aspetta: la risposta già data non cambia
     answer: (room) => { if (asked && !site.waiting) open(asked.slot, asked.save, room) },
@@ -76,3 +106,6 @@ export function useOpening({ client, view }: Saves, onReady: (opened: OpenedGame
     },
   }
 }
+
+/** La partita che si sta giocando com'è in quest'istante: nello slot 1 c'è la sua ultima copia, un poco più vecchia. */
+const asItIs = (copy: ShownCopy | null, { now }: Played): ShownCopy | null => copy && { ...copy, name: null, summary: { ...copy.summary, ...now } }

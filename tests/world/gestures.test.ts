@@ -5,7 +5,7 @@ import { getProduct } from '../../src/catalog'
 import type { Motion } from '../../src/shared/motions'
 import { ACTION } from '../../src/shared/frame'
 import type { Shift } from '../../src/world/acting'
-import { Acting, STILL, doorAt, gesturePoint, graspAt, motionOf, shiftAt, takenAt, timesIn, touchAt, touchesBy } from '../../src/world/acting'
+import { Acting, STILL, doorAt, freeAt, gesturePoint, graspAt, motionOf, shiftAt, takenAt, timesIn, touchAt, touchesBy } from '../../src/world/acting'
 import { Doors } from '../../src/world/doors'
 import type { ShelfNow } from '../../src/world/stock'
 import { Stock } from '../../src/world/stock'
@@ -15,8 +15,8 @@ import { runningShop } from './running'
 
 const FRAME = 1 / 60
 /** I due gesti di modelli.md 8.5, riscritti a mano: prendere da un ripiano aperto, e aprire, prendere e richiudere. */
-const TAKE: Motion = { seconds: 1.4, phase: 1, times: 'many', touch: 0.45, canStopAt: 0.8 }
-const DOOR: Motion = { seconds: 2.2, phase: 1, times: 'many', touch: 0.45, canStopAt: 0.74, repeat: [0.24, 0.78], door: [0.08, 0.26, 0.76, 0.93] }
+const TAKE: Motion = { seconds: 1.4, phase: 1, times: 'many', touch: 0.48, canStopAt: 0.8 }
+const DOOR: Motion = { seconds: 3, phase: 1, times: 'many', touch: 0.525, canStopAt: 0.74, repeat: [0.36, 0.722], door: [0.142, 0.378, 0.728, 0.95] }
 
 /** Il gesto fotogramma per fotogramma. */
 function play(seconds: number, motion: Motion, hold?: number): number[] {
@@ -29,26 +29,26 @@ test('decisione 65: con abbastanza tempo nessun gesto va più svelto del natural
     const natural = FRAME / motion.seconds
     for (let seconds = motion.seconds * (motion.canStopAt ?? 1); seconds < 20; seconds += 0.13) {
       const points = play(seconds, motion)
-      for (let i = 1; i < points.length; i++) assert.ok(points[i] - points[i - 1] <= natural * 1.021, `${name} in ${seconds.toFixed(2)} secondi: ${((points[i] - points[i - 1]) / natural).toFixed(2)} volte il naturale`)
+      for (let i = 1; i < points.length; i++) assert.ok(points[i] - points[i - 1] <= natural * 1.0251, `${name} in ${seconds.toFixed(2)} secondi: ${((points[i] - points[i - 1]) / natural).toFixed(2)} volte il naturale`)
       const end = points[points.length - 1]
-      // finisce intero; solo se non ci sta perde la coda, dopo il contatto
-      if (seconds >= motion.seconds) assert.ok(Math.abs(end - 1) < 1e-6, `${name} in ${seconds.toFixed(2)} secondi si ferma a ${end.toFixed(2)}`)
-      else assert.ok(end >= (motion.canStopAt ?? 1) - 0.02)
+      // chi ha aperto un'anta la richiude sempre; davanti a un ripiano aperto l'ultimo può perdere la coda, dopo il contatto
+      if (motion.door && seconds >= motion.seconds) assert.ok(Math.abs(end - 1) < 1e-6, `${name} in ${seconds.toFixed(2)} secondi si ferma a ${end.toFixed(2)}`)
+      else assert.ok(end >= (motion.canStopAt ?? 1) - 0.025, `${name} in ${seconds.toFixed(2)} secondi si ferma a ${end.toFixed(2)}`)
     }
   }
 })
 
 test('decisione 65: se il tempo avanza si finisce il gesto e si aspetta fermi, non si va al rallentatore', () => {
-  const points = play(2.6, TAKE)
+  const points = play(2.4, TAKE)
   // mai sotto l'80% della velocità naturale: 1,4 secondi ne durano al massimo 1,75
   assert.ok(Math.abs(points[Math.ceil(1.75 / FRAME)] - 1) < 1e-6)
   assert.equal(points[points.length - 1], 1)
   assert.equal(timesIn(1.5, TAKE).count, 1)
-  assert.equal(timesIn(2.7, TAKE).count, 1, 'due gesti interi ne vogliono 2,8')
-  assert.equal(timesIn(2.8, TAKE).count, 2)
-  // dietro un'anta si ripete solo la parte di mezzo: 2,2 secondi e poi 1,2 per ogni gesto in più
-  assert.equal(timesIn(3.3, DOOR).count, 1)
-  assert.equal(timesIn(3.4, DOOR).count, 2)
+  // due prese vogliono 1,4 secondi più 1,12, perché la seconda può perdere la coda: nei 2,5 di chi sistema dieci pezzi ci stanno
+  assert.equal(timesIn(2.45, TAKE).count, 1)
+  assert.deepEqual([timesIn(2.5, TAKE).count, timesIn(2.5, TAKE).until, timesIn(2.8, TAKE).until], [2, 0.8, 1])
+  // dietro un'anta si ripete solo la parte di mezzo: 3 secondi e poi 1,086 per ogni presa in più, e la coda c'è sempre
+  assert.deepEqual([timesIn(3.98, DOOR).count, timesIn(4, DOOR).count, timesIn(4, DOOR).until], [1, 2, 1])
 })
 
 test('decisione 65: chi lavora più svelto accelera di poco; con ancora meno tempo il gesto si taglia, non corre', () => {
@@ -64,14 +64,14 @@ test('decisione 65: chi lavora più svelto accelera di poco; con ancora meno tem
 
 test('CL-61: chi prende quattro pezzi uguali ne toglie uno ogni quarto di secondo, con la mano sul ripiano', () => {
   const seconds = 1.4 + 3 * 0.25, times = timesIn(seconds, TAKE, 3 * 0.25)
-  // la mano tocca a 0,45 di 1,4 secondi, cioè a 0,63
-  assert.deepEqual([1, 2, 3, 4].map((piece) => takenAt(piece, TAKE, times).toFixed(2)), ['0.63', '0.88', '1.13', '1.38'])
+  // la mano tocca a 0,48 di 1,4 secondi, cioè a 0,67
+  assert.deepEqual([1, 2, 3, 4].map((piece) => takenAt(piece, TAKE, times).toFixed(2)), ['0.67', '0.92', '1.17', '1.42'])
   // con più tempo il gesto rallenta, e i pezzi con lui: 0,8 volte il naturale
-  assert.deepEqual([1, 2].map((piece) => takenAt(piece, TAKE, timesIn(3, TAKE, 0.25)).toFixed(2)), ['0.79', '1.10'])
+  assert.deepEqual([1, 2].map((piece) => takenAt(piece, TAKE, timesIn(3, TAKE, 0.25)).toFixed(2)), ['0.84', '1.15'])
   const points = play(seconds, TAKE, 3 * 0.25)
   points.forEach((point, i) => {
     const time = i * FRAME
-    if (time > 0.64 && time < 1.37) assert.ok(point >= 0.45 - 1e-6 && point <= 0.59, `a ${time.toFixed(2)} secondi la mano è a ${point.toFixed(2)} del gesto`)
+    if (time > 0.68 && time < 1.41) assert.ok(point >= 0.48 - 1e-6 && point <= 0.61, `a ${time.toFixed(2)} secondi la mano è a ${point.toFixed(2)} del gesto`)
   })
   assert.ok(Math.abs(points[points.length - 1] - 1) < 1e-6)
   // tolto l'ultimo pezzo il gesto riprende da dove era: la mano non salta mai
@@ -88,12 +88,22 @@ test('ME-63: chi sistema fa tanti gesti quanti ce ne stanno, e a ogni presa comp
   // tre prese a distanza regolare: 4,5 secondi per tre gesti
   assert.deepEqual([1, 2, 3].map((n) => (touches.indexOf(n) * FRAME).toFixed(1)), ['0.7', '2.2', '3.7'])
   // dietro un'anta l'anta resta aperta fra un pezzo e l'altro
-  const behind = timesIn(4.6, DOOR), points = play(4.6, DOOR)
+  const behind = timesIn(6, DOOR), points = play(6, DOOR)
   assert.equal(behind.count, 3)
   const open = points.map((point) => doorAt(point, DOOR)), first = open.findIndex((much) => much > 0.99), last = open.findLastIndex((much) => much > 0.99)
   assert.ok(open.slice(first, last).every((much) => much > 0.95), 'fra una presa e l’altra non si chiude')
   assert.equal(open[0], 0)
   assert.ok(open[open.length - 1] < 1e-6)
+  // e non fa mai più prese dei pezzi che ha: l'ultima sarebbe a vuoto
+  assert.deepEqual([timesIn(4.5, TAKE, undefined, 2).count, timesIn(6, DOOR, undefined, 1).count], [2, 1])
+})
+
+test('ME-63: la mano è pronta per il pezzo dopo quando è tornata indietro; dietro un’anta la prima volta quando è aperta', () => {
+  // due prese in 2,5 secondi, a 1,008 volte il naturale: tocca a 0,67 e a 2,06, e in mezzo è libera a 1,39
+  const open = timesIn(2.5, TAKE), behind = timesIn(4, DOOR), at = (seconds: number): string => seconds.toFixed(2)
+  assert.deepEqual([0, 1].map((grasp) => [at(freeAt(grasp, TAKE, open)), at(touchAt(grasp, TAKE, open))]), [['0.00', '0.67'], ['1.39', '2.06']])
+  // quattro secondi dietro un'anta, a 1,0215: aperta a 0,378 di tre secondi, e la mano è fuori a 0,722
+  assert.deepEqual([0, 1].map((grasp) => [at(freeAt(grasp, DOOR, behind)), at(touchAt(grasp, DOOR, behind))]), [['1.11', '1.54'], ['2.12', '2.60']])
 })
 
 test('CL-61, ME-63: nel negozio che va da solo ogni gesto ha il tempo che gli serve', async () => {

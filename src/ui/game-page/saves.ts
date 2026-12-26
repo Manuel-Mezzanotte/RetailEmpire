@@ -15,6 +15,8 @@ export interface Saves {
   readonly view: SlotsView | null
   /** A che punto sono le copie della partita aperta. */
   readonly state: SavesState
+  /** Gli slot com'è appena arrivato che sono: chi ha appena fatto una copia non aspetta che la pagina si ridisegni. */
+  readonly latest: () => SlotsView | null
   /** Rilegge i tre slot: intanto si può aver giocato altrove. Ciò che è cambiato arriva da solo. */
   readonly look: () => void
 }
@@ -30,10 +32,8 @@ export function followSaves(player: string, show: (saves: Saves) => void, openWi
     else state = news.state
     say()
   }, openWire)
-  function say(): void {
-    const known = view && (view.known || view.slots.some((copy) => copy !== null))
-    if (ready && !over) show({ client, view: known ? view : null, state, look })
-  }
+  const latest = (): SlotsView | null => (view && (view.known || view.slots.some((copy) => copy !== null)) ? view : null)
+  function say(): void { if (ready && !over) show({ client, view: latest(), latest, state, look }) }
   function look(): void {
     inTime((stop) => client.look(stop), new AbortController())
       // chi se ne va non aspetta più niente

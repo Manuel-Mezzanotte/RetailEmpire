@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { Bell, Pause, Play, Settings } from 'lucide-react'
+import { Bell, ChevronDown, Pause, Play, Settings } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Cents } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
@@ -21,15 +21,18 @@ interface TopBarProps extends Pick<PauseProps, 'onPause'> {
   readonly onBell: () => void
   /** Se la finestrella degli avvisi è aperta. */
   readonly bellOpen?: boolean
+  /** Lo stato del negozio apre «Apertura» (SC-133). */
+  readonly onState: () => void
+  readonly stateOpen?: boolean
   /** L'ingranaggio: c'è solo se c'è che cosa aprire (SC-15). */
   readonly onSettings?: () => void
 }
 
 /**
  * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, sempre in quest'ordine (SC-29). Le voci si
- * leggono; per ora si premono solo la prima e le ultime due. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
+ * leggono; per ora si premono solo la prima e le ultime tre. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
  */
-export function TopBar({ bar, onBell, bellOpen = false, onPause, onSettings }: TopBarProps) {
+export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = false, onPause, onSettings }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
   const { top: { words }, sections } = useTexts(bars), row = useFitting()
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
@@ -53,8 +56,8 @@ export function TopBar({ bar, onBell, bellOpen = false, onPause, onSettings }: T
         </span>
         {paused && <Paused />}
       </div>
-      <div className="flex items-center justify-end gap-4">
-        <span className="font-semibold">{words[state]}</span>
+      <div className="flex items-center justify-end gap-2">
+        <StateButton isOpen={stateOpen} onClick={onState}>{words[state]}</StateButton>
         <span className="flex items-center gap-1">
           <PauseButton paused={paused} onPause={onPause} />
           {onSettings && <IconButton icon={Settings} label={sections.buttons.settings} onClick={onSettings} className="hover:bg-white/15" />}
@@ -84,6 +87,26 @@ function BellButton({ unread, worst, isOpen, onClick }: Pick<BarPage['bell'], 'u
       <Icon of={Bell} />
       {unread > 0 && count(unread)}
       {worst && <Sign level={worst} onBar />}
+    </button>
+  )
+}
+
+/** «Aperto», «In chiusura», «Chiuso». Sotto si apre la sua finestrella. */
+function StateButton({ children, isOpen, onClick }: { readonly children: string; readonly isOpen: boolean; readonly onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      // un doppio clic la aprirebbe e la chiuderebbe
+      onClickCapture={onlyFirst}
+      className="flex min-h-9 cursor-pointer items-center gap-1 rounded-xl pr-2 pl-3 font-semibold transition-colors hover:bg-black/25 aria-expanded:bg-black/25"
+      onClick={(event) => {
+        leaveAfterClick(event)
+        onClick()
+      }}
+    >
+      {children}
+      <Icon of={ChevronDown} />
     </button>
   )
 }

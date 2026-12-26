@@ -22,6 +22,9 @@ export const slotsOf = async (page: Page): Promise<SlotsAnswer['slots']> => ((aw
 /** Nome, negozio e saldo di ogni slot: ciò che basta a riconoscere una partita. */
 export const shopsOf = async (page: Page): Promise<(string | null)[]> => (await slotsOf(page)).map((copy) => copy && [copy.name, copy.summary.shop].filter(Boolean).join(': '))
 
+/** La partita che c'è in uno slot, compressa com'è sul sito. */
+export const fileIn = async (page: Page, slot: SlotNumber): Promise<Uint8Array<ArrayBuffer>> => new Uint8Array(await (await ask(page, `GET /api/saves/${slot}`)).body())
+
 interface Elsewhere extends Partial<SlotSummary> {
   readonly name?: string | null
   readonly file?: Uint8Array<ArrayBuffer>
@@ -32,7 +35,7 @@ interface Elsewhere extends Partial<SlotSummary> {
 export async function saveElsewhere(page: Page, slot: SlotNumber, { name = null, base = null, file, ...summary }: Elsewhere = {}): Promise<Uuid> {
   const slots = await slotsOf(page), [first] = slots, there = slots[slot - 1], save = randomUUID()
   assert.ok(first, 'nello slot 1 non c’è una partita da cui partire')
-  const game = file ?? new Uint8Array(await (await ask(page, 'GET /api/saves/1')).body())
+  const game = file ?? await fileIn(page, 1)
   await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base, kept: null, game: randomUUID(), window: randomUUID(), name, summary: { ...first.summary, ...summary } }, null, game))
   return save
 }
@@ -67,6 +70,31 @@ export const question = (page: Page, title: string): Locator => page.getByRole('
 export const answers = async (asks: Locator): Promise<string[]> => (await asks.getByRole('button').allInnerTexts()).map(plain)
 /** Un testo con gli spazi di sempre: fra una cifra e «€» ce n'è uno che non va a capo. */
 export const plain = (text: string): string => text.replaceAll('\u00a0', ' ')
+
+/** Uno dei tre slot, in «Carica partita» e in «Partita». */
+export const slot = (page: Page, number: SlotNumber): Locator => page.getByRole('region', { name: `Slot ${number}`, exact: true })
+export const load = (page: Page, number: SlotNumber): Locator => slot(page, number).getByRole('button', { name: 'Carica', exact: true })
+/** Tutto ciò che si legge su uno slot, riga per riga. */
+export const read = async (page: Page, number: SlotNumber): Promise<string[]> => plain(await slot(page, number).innerText()).split('\n').filter((line) => line.trim())
+/** «25 dicembre 2026, 15:05», nell'ora di questo computer. */
+export function realDate(at: string | undefined): string {
+  const here = new Date(at ?? NaN), two = (n: number) => String(n).padStart(2, '0')
+  return `${here.getDate()} ${here.toLocaleDateString('it-IT', { month: 'long' })} ${here.getFullYear()}, ${two(here.getHours())}:${two(here.getMinutes())}`
+}
+
+/** L'ora che si legge nella barra: «07:04». Con il tablet aperto si legge due volte. */
+export const hour = (page: Page): Promise<string> => page.getByText(/^Lunedì \d\d:\d\d$/).first().innerText().then((text) => text.slice(-5))
+/** Fa correre il tempo della partita per qualche minuto. */
+export async function play(page: Page, until: RegExp): Promise<void> {
+  await page.keyboard.press('Space')
+  await page.getByText(until).first().waitFor()
+}
+/** Mette in pausa, e dice che ora è. */
+export async function stop(page: Page): Promise<string> {
+  await page.keyboard.press('Space')
+  await page.getByText('In pausa', { exact: true }).first().waitFor()
+  return hour(page)
+}
 
 /** Che cosa si legge sotto «Continua». */
 export const underContinue = (page: Page): Promise<string> => page.getByRole('navigation').getByText(/, giorno [\d.]+, \S+ \d\d:\d\d$/).innerText()

@@ -30,6 +30,10 @@ export const bars = {
       closed: 'Chiuso',
     },
   },
+  /** La finestrella dello stato del negozio (SC-133). La sua prima riga è una frase delle schede, `sayCard`. */
+  opening: {
+    buttons: { open: 'Apri ora', close: 'Chiudi ora' },
+  },
   view: {
     buttons: { walls: 'Muri', owner: 'Tu', all: 'Tutto il negozio' },
   },

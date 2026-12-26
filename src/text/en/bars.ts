@@ -25,6 +25,9 @@ export const bars: typeof italian = {
       closed: 'Closed',
     },
   },
+  opening: {
+    buttons: { open: 'Open now', close: 'Close now' },
+  },
   view: {
     buttons: { walls: 'Walls', owner: 'You', all: 'Whole store' },
   },

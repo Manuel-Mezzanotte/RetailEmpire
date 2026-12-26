@@ -42,6 +42,8 @@ export const cards = {
       assign: 'Assegna prodotto',
       takeBack: 'Riporta in magazzino',
       free: 'Libera',
+      move: 'Sposta',
+      sell: 'Vendi',
     },
     words: {
       // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
@@ -88,6 +90,32 @@ export const cards = {
       unfit: 'Non adatti qui',
     },
   },
+  /** La domanda di «Vendi», che prende il posto della scheda (SC-62). */
+  sale: {
+    buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${money(value)}` },
+    words: {
+      question: 'Vendere questo arredo?',
+      share: ({ percent, value }: { percent: number; value: Cents }) => `${percent === 50 ? 'La metà' : `Il ${count(percent)}%`}: ${money(value)}`,
+      nothing: 'Non torna niente: c’era già.',
+      // CO-75
+      lastCheckout: 'È la tua unica cassa: senza, non puoi vendere niente.',
+      lastShelf: 'È il tuo unico arredo con i prodotti: senza, non puoi vendere niente.',
+      // dove vanno i pezzi, e i prodotti che non hanno più un posto loro (CO-71)
+      goods: 'La merce',
+      toStockroom: ({ units }: { units: number }) => `${count(units)} in magazzino`,
+      toDock: ({ units }: { units: number }) => `${count(units)} allo scarico`,
+      withoutShelf: 'resta senza un ripiano',
+      withoutModule: 'resta senza un modulo',
+    },
+  },
+  checkout: {
+    words: {
+      // una riga: «Buste», e di fianco quante ne ha (ME-112)
+      bags: 'Buste',
+      filled: ({ units, holds }: { units: number; holds: number }) => `${count(units)} su ${count(holds)}`,
+      bringing: 'Ci stai già portando le buste.',
+    },
+  },
   /** Ciò che nel negozio è uno solo, e non ha un numero (SC-59): `name` è il nome in cima alla scheda. */
   dock: {
     buttons: {
@@ -95,6 +123,8 @@ export const cards = {
     },
     words: {
       name: 'Scarico',
+      // nella scheda di uno scaffale del retro (ME-46)
+      waiting: ({ crates }: { crates: number }) => `Allo scarico: ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
       // un posto senza un collo (ME-43)
       free: 'Libero',
       // al posto di «Porta in magazzino» (SC-57)
@@ -146,6 +176,7 @@ export const cards = {
       'owner.takeBack': ({ product }) => `Stai riportando indietro: ${nameOf(product).it}.`,
       'owner.putBack': ({ product }) => `Stai rimettendo a posto: ${nameOf(product).it}.`,
       'owner.store': ({ product }) => `Stai portando in magazzino: ${nameOf(product).it}.`,
+      'owner.serve': ({ furniture }) => `Stai servendo: ${furnitureName(furniture, 'it')}.`,
       'dock.holding': ({ crates }) =>
         plural(crates, '1 collo è rimasto sul camion: fai posto e scende da solo.', `${count(crates)} colli sono rimasti sul camion: fai posto e scendono da soli.`),
       'dock.full': 'Lo scarico è pieno.',
