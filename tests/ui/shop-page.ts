@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import type { Locator, Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
+import { lettered } from './looking'
 
 /**
  * Le pagine che alle regole vere mancano ancora: aprendo il negozio lo dicono nella console. Una prova con le regole vere accetta questo e
@@ -56,6 +57,7 @@ export const inShop = (run: (page: Page) => Promise<void>, how = '', media: Para
 export async function open(page: Page): Promise<void> {
   await button(page, 'Apri il negozio').click()
   await status(page).getByText('aperta', { exact: true }).waitFor()
+  await lettered(page)
 }
 export async function close(page: Page): Promise<void> {
   // i comandi di questa pagina a negozio aperto stanno ritirati nel bordo sinistro

@@ -239,7 +239,7 @@ export interface Frame {
 /** Che cosa fa una persona. Un numero usato non cambia più: i nuovi si aggiungono in fondo. */
 export const ACTION = {
   idle: 0, walk: 1, run: 2, wait: 3,       // wait: in fila, o davanti a un ripiano occupato
-  take: 4, stock: 5, crate: 6,             // un cliente prende; si sistema un ripiano; si alza o si posa un collo
+  take: 4, stock: 5, crate: 6,             // un cliente prende; si sistema un ripiano; si alza o si posa un collo, o si toglie la merce da un ripiano in sala
   build: 7, scan: 8, pay: 9, miss: 10,     // miss: l'avrebbe preso, ma manca o costa troppo (AS-97)
   drive: 11,                               // camion e automobili
 } as const
@@ -256,7 +256,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 - Di un gruppo si manda solo chi guida la spesa. Quanti sono con lui è scritto in `PersonLook`.
 - Il camion non ha un `enter`: compare con il suo primo tratto e sparisce con `leave`.
 
-**Sei casi in cui la vista ha bisogno di sapere di più**
+**Sette casi in cui la vista ha bisogno di sapere di più**
 
 | Che cosa succede | Che cosa si manda |
 |---|---|
@@ -264,6 +264,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi non trova o rifiuta un prodotto che non avrebbe comunque comprato (CL-149, AS-97) | `idle` con l'arredo e il ripiano, non `miss`: guarda e riparte. *Perché:* se scuotesse la testa, chi gioca cercherebbe un errore che non c'è |
 | Chi passa oltre (CL-81) | `walk` al suo passo, un tratto per ogni pezzo dritto di strada |
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
+| Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano e i pezzi. Allo scarico l'arredo non c'è, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello; allo scarico, tutti |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
 | Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
@@ -434,7 +435,7 @@ export interface ShelfCard {
 | Pagina | Si chiede con | Da sapere |
 |---|---|---|
 | `order` | – | L'elenco intero, reparto dopo reparto: reparti e ricerca li fa la pagina. Il costo è del collo intero. Non ha `can`: «+1 collo» non si spegne mai, e se è troppo lo dice il carrello |
-| `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32) |
+| `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32). `short` dice per che cosa dopo non basterebbero i soldi: `checkout`, `goods` o `bags`, il primo che vale di SO-13, come in `quote`. In `lacking` un prodotto non c'è più appena si è pagato un arredo adatto, anche se deve ancora arrivare. Un carrello che non è un ordine, con un prodotto ripetuto o chiuso, non ha una pagina: `null` |
 | `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
 | `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. «Rifornisci tutti» manda `restockProduct` |

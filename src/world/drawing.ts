@@ -2,7 +2,7 @@
 // mano, avvisi — è di `stage.ts`, uguale per la mappa piatta.
 import { getFurniture } from '../catalog'
 import type { Change } from '../shared/frame'
-import type { CatalogId, Edge, Slot } from '../shared/basics'
+import type { CatalogId, Cell, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
 import { Building, buildingIn } from './building'
 import { Camera } from './camera'
@@ -12,7 +12,7 @@ import { Furniture, companyOf } from './furniture'
 import type { Loose } from './goods'
 import { Goods, inShop } from './goods'
 import type { Area } from './grid'
-import { cellAt, edgeNear, fromGround, landOf, landsOf, onGrid } from './grid'
+import { edgeNear, landOf, landsOf } from './grid'
 import { Ground, isPavement } from './ground'
 import { InHand } from './in-hand'
 import { loadFonts } from './labels'
@@ -21,10 +21,12 @@ import { Marks, dashes } from './marks'
 import { Wardrobe } from './materials'
 import type { ModelSource } from './model'
 import { Library } from './models'
+import { fromNetwork } from './network'
 import { Palette } from './palette'
 import { PARCEL, Parcels } from './parcels'
-import type { EdgeSeen, Standing } from './picking'
+import type { EdgeSeen, Gaze, Standing } from './picking'
 import { wallUnder } from './picking'
+import { cellUnder, thingUnder } from './pointing'
 import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
@@ -33,7 +35,7 @@ import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
 import { Signs, countdowns, minutesLeft } from './signs'
 import type { Painter, Scene, Settings } from './stage'
-import { MARK } from './stage'
+import { circleAt } from './stage'
 import { Stock } from './stock'
 import { Surroundings } from './surroundings'
 import { Tags } from './tags'
@@ -75,7 +77,7 @@ export class Drawing implements Painter {
 
   async load({ play }: Scene, progress: (done: number) => void): Promise<void> {
     const models = [...play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: [...SHAPES_SOLD, PARCEL], sheets: true, building: true, sign: true, outdoor: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
+    await Promise.all([fromNetwork(loadFonts), this.library.want({ furniture: models, shapes: [...SHAPES_SOLD, PARCEL], sheets: true, building: true, sign: true, outdoor: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
   }
 
   /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
@@ -228,9 +230,8 @@ export class Drawing implements Painter {
       marks.add({ shape: 'ring', x, z, width: RING, length: RING, alpha: 1 })
     }
     if (mark) {
-      const part = 1 - mark.left / MARK, size = 0.5 + part * 0.6
-      const x = mark.cell.col - 0.5, z = mark.cell.row - 0.5
-      marks.add({ shape: 'circle', x, z, width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
+      const { size, alpha } = circleAt(mark.left)
+      marks.add({ shape: 'circle', x: mark.cell.col - 0.5, z: mark.cell.row - 0.5, width: size, length: size, alpha })
     }
     marks.done()
   }
@@ -244,22 +245,25 @@ export class Drawing implements Painter {
   /** Quanto è costato l'ultimo fotogramma, per le prove di carico. */
   get cost(): { calls: number; triangles: number } { return { calls: this.renderer.gl.info.render.calls, triangles: this.renderer.gl.info.render.triangles } }
 
+  /** Lo sguardo che passa da un punto dello schermo, fino al pavimento. */
+  private gazeAt(x: number, y: number): Gaze | null {
+    const ground = this.camera.ground(x, y)
+    return ground && { eye: this.camera.eye(), ground }
+  }
   thingAt(x: number, y: number): Thing | null {
-    const ground = this.camera.ground(x, y), { scene, things } = this
-    if (!ground || !scene || !things) return null
-    for (const { look, at } of things.furniture.all.values()) {
-      const local = fromGround(at, ground.x, ground.z)
-      if (Math.abs(local.x) < at.width / 2 && Math.abs(local.z) < at.depth / 2) return { furniture: look.id }
-    }
-    const cell = cellAt(ground.x, ground.z, this.camera.view.floor)
-    return onGrid(cell) ? { cell } : null
+    const gaze = this.gazeAt(x, y), { scene, things } = this
+    return gaze && scene && things && thingUnder(gaze, this.camera.view.floor, { play: scene.play, ...things })
+  }
+  walkAt(x: number, y: number): Cell | null {
+    const gaze = this.gazeAt(x, y), { scene, things } = this
+    return gaze && scene && things && cellUnder(gaze, this.camera.view.floor, { play: scene.play, ...things })
   }
   /** Prima i muri, che si vedono in piedi, e poi il pavimento (6.2). */
   edgeAt(x: number, y: number): EdgeSeen | null {
-    const ground = this.camera.ground(x, y), { things, camera: { view: { floor } } } = this
-    if (!ground || !things) return null
+    const gaze = this.gazeAt(x, y), { things, camera: { view: { floor } } } = this
+    if (!gaze || !things) return null
     const wallAt = (edge: Edge): Standing | null => { const wall = things.furniture.wallAt(edge); return wall && { into: wall.into, high: things.building.highAt(wall.side) } }
-    return wallUnder(this.camera.eye(), ground, floor, wallAt) ?? edgeNear(ground.x, ground.z, floor)
+    return wallUnder(gaze, floor, wallAt) ?? edgeNear(gaze.ground.x, gaze.ground.z, floor)
   }
 
   async picture(): Promise<Uint8Array<ArrayBuffer> | null> {

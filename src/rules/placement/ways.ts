@@ -3,7 +3,7 @@
 import { BLOCK_ROWS, getFurniture } from '../../catalog'
 import { COLUMNS, cellNumber } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
-import { canUse, cellsAround, closedSide, type ClosedSide } from '../plan/access'
+import { canUse, cellsAround, cellsByDock, closedSide, type ClosedSide } from '../plan/access'
 import { FACINGS, NOWHERE, cellBeside } from '../plan/cells'
 import { named } from '../plan/names'
 import { canStand, noWall, roomUse, type Placed, type Plan, type Walkers } from '../plan/plan'
@@ -46,7 +46,7 @@ export function closedWays(trial: Trial): ClosedWays {
   for (const cells of entrances) if (!inside.some((known) => arrives(known, cells))) inside.push(reach(trial, cells, 'customers', 'indoors'))
   // la squadra: da ogni ingresso, dappertutto. La merce: da accanto ai colli, senza uscire e senza passare da un ingresso
   const squad = reach(trial, entrances[0] ?? [], 'squad', 'everywhere')
-  const goods = reach(trial, besideCrates(trial), 'carriers', 'indoors')
+  const goods = reach(trial, cellsByDock(trial), 'carriers', 'indoors')
 
   const isCut = (piece: Placed): boolean => {
     const { data, keeps } = getFurniture(piece.model)
@@ -80,12 +80,6 @@ export const doorBlocked = (trial: Trial): Reason | null =>
 
 /** L'ultima riga dell'isolato, quella lungo la strada: a piedi si arriva da lì. */
 const LAST_ROW = Array.from({ length: COLUMNS }, (_, i) => cellNumber({ col: 1, row: BLOCK_ROWS, floor: 0 }) + i)
-
-/** Le caselle accanto al blocco dei colli, da cui si prende la merce arrivata (ME-104). */
-const besideCrates = (trial: Trial): readonly number[] => trial.structure.dockCells.flatMap((spot) => {
-  const crate = cellNumber(spot)
-  return FACINGS.filter((side) => noWall(trial, crate, side, 'carriers')).map((side) => cellBeside(crate, side))
-})
 
 /** Le caselle a cui si arriva da queste, in quattro direzioni (CO-52), restando fuori dalle stanze, dentro, o senza limiti. */
 function reach(trial: Trial, from: readonly number[], walkers: Walkers, where: 'outdoors' | 'indoors' | 'everywhere'): Uint8Array {

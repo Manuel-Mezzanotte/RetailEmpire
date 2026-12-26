@@ -1,0 +1,94 @@
+// I viaggi di chi porta merce (docs/tecnica/regole.md, 10): si decide tutto prima di partire (ME-06), e strada facendo si guarda se va
+// ancora bene. Come si fa un viaggio è uguale per ogni lavoro; quale viaggio fare lo dice il lavoro.
+import { CARRY_TIMES, getFurniture, getGoods } from '../../catalog'
+import type { CatalogId, Time } from '../../shared/basics'
+import { cratesFor } from '../goods/count'
+import { moveUnits, unitsOf } from '../goods/move'
+import { share, sumOf } from '../goods/parts'
+import { reservesOf, roomFor } from '../goods/reserved'
+import { contentsOf, samePlace } from '../goods/stay'
+import { cellsByDock, cellsForShelf, facingDock, facingTo } from '../plan/access'
+import { planOf, type Walkers } from '../plan/plan'
+import { arrivalFrom, roadsTo } from '../plan/roads'
+import { findById, getById, type Handling, type Part, type PersonState, type State, type Stay, type TaskState, type Trip } from '../state'
+import { walkersOf } from '../walk/walk'
+import type { Next } from './job'
+
+// ---------------------------------------------------------------- va ancora bene?
+
+/** Quanti dei pezzi che ha in mano sono partiti da lì: il posto per loro c'è sempre (ME-07). */
+const fromThere = ({ goods }: PersonState, product: CatalogId, place: Stay): number =>
+  goods.reduce((sum, stack) => (stack.product === product && samePlace(stack.home, place) ? sum + stack.units : sum), 0)
+
+/** Se il viaggio si può ancora fare com'è. */
+export function goesOn(state: State, person: PersonState, { product, take, put }: Trip): boolean {
+  const reserves = reservesOf(state, person.id)
+  const isThere = ({ place, units }: Part): boolean => {
+    const there = contentsOf(state, place)
+    // da un ripiano in sala nel frattempo può aver comprato qualcuno: basta che ne resti uno (ME-51)
+    return there?.product === product && there.units >= (place.at === 'onShelf' ? 1 : units)
+  }
+  return put.length > 0 && sumOf(put) === unitsOf(person.goods, product) + sumOf(take) && take.every(isThere)
+    && put.every(({ place, units }) => units <= fromThere(person, product, place) || units <= roomFor(state, place, product, reserves))
+}
+
+/**
+ * Il viaggio di chi ha già della merce in mano: la porta e basta, il resto del carico lo prenderà dopo. Prima ciò che di `now` va ancora
+ * bene, poi i posti dati; i pezzi che avanzano tornano da dove sono partiti (ME-65, ME-66), gli ultimi presi per primi.
+ */
+export function deliver(state: State, person: PersonState, now: Trip | null, places: readonly Part[]): Trip {
+  const { goods } = person, { product } = goods[0], reserves = reservesOf(state, person.id)
+  const kept = now?.product === product
+    ? now.put.map(({ place, units }) => ({ place, units: Math.min(units, Math.max(fromThere(person, product, place), roomFor(state, place, product, reserves))) })) : []
+  const homes = goods.toReversed().flatMap((stack) => (stack.product === product && stack.home !== null ? [{ place: stack.home, units: stack.units }] : []))
+  return { product, take: [], put: share(unitsOf(goods, product), [...kept, ...places, ...homes]) }
+}
+
+// ---------------------------------------------------------------- un gesto dopo l'altro
+
+/** Le caselle da cui si arriva a un posto: per un ripiano o un modulo PA-124, allo scarico ME-104. */
+function cellsFor(state: State, place: Stay, walkers: Walkers): readonly number[] {
+  const plan = planOf(state), furniture = place.at === 'atDock' ? null : findById(state.furniture, place.furniture)
+  return place.at === 'atDock' ? cellsByDock(plan) : furniture ? cellsForShelf(plan, furniture, place.shelf, walkers) : []
+}
+
+/**
+ * Che cosa fare adesso: prima tutto ciò che c'è da prendere, poi tutto ciò che c'è da posare, dalla prima voce. In una fermata sola si fa
+ * tutto ciò a cui si arriva da lì; in sala però si sistema un ripiano per volta (ME-63).
+ */
+export function nextOnTrip(state: State, person: PersonState, { product, take, put }: Trip): Next {
+  const walkers = walkersOf(person), kind = take.length > 0 ? 'take' : 'put', parts = kind === 'take' ? take : put, [first] = parts
+  const cell = arrivalFrom(roadsTo(planOf(state), cellsFor(state, first.place, walkers), walkers), person.cell, person.heading)
+  if (cell === null) return null
+  if (cell !== person.cell) return { go: cell }
+  const isStocking = ({ place }: Part): boolean => kind === 'put' && place.at === 'onShelf'
+  const here = isStocking(first) ? [first] : parts.filter((part) => !isStocking(part) && cellsFor(state, part.place, walkers).includes(cell))
+  const gesture: Handling = { kind, product, parts: here }
+  return { gesture, facing: first.place.at === 'atDock' ? facingDock(planOf(state), cell) : facingTo(getById(state.furniture, first.place.furniture, 'l’arredo'), cell), lasts: lastsFor(state, gesture) }
+}
+
+/** ME-63. */
+function lastsFor(state: State, { kind, product, parts }: Handling): Time {
+  const { crate, shelf, each, bulk, swingDoor } = CARRY_TIMES, units = sumOf(parts)
+  const doors = parts.filter(({ place }) => place.at === 'onShelf' && isBehindDoor(state, place)).length * swingDoor
+  if (kind === 'put' && parts[0].place.at === 'onShelf') return shelf + Math.ceil((units * getGoods(product).size) / bulk) * each + doors
+  return cratesFor(product, units) * crate + doors
+}
+const isBehindDoor = (state: State, { furniture, shelf }: Extract<Stay, { readonly furniture: number }>): boolean =>
+  getFurniture(getById(state.furniture, furniture, 'l’arredo').model).data.swingDoors?.includes(shelf) ?? false
+
+/** Il gesto è finito: i pezzi passano di mano (ME-04), e dal viaggio si toglie ciò che è fatto. */
+export function handOver(state: State, person: PersonState, task: TaskState, { kind, product, parts }: Handling): void {
+  const { trip } = task, hands = { at: 'carried', person: person.id } as const, isDone = ({ place }: Part): boolean => parts.some((part) => samePlace(part.place, place))
+  if (!trip) throw new Error(`incarichi: la persona ${person.id} ha in mano «${kind}» senza un viaggio`)
+  let fewer = 0
+  for (const { place, units } of parts) {
+    // di un ripiano in sala, ciò che i clienti non hanno preso nel frattempo (ME-51)
+    const some = kind === 'put' ? units : Math.min(units, contentsOf(state, place)?.units ?? 0)
+    if (some > 0) moveUnits(state, { product, units: some, ...(kind === 'put' ? { from: hands, to: place } : { from: place, to: hands }), by: person.id })
+    fewer += units - some
+  }
+  const take = kind === 'take' ? trip.take.filter((part) => !isDone(part)) : trip.take, put = kind === 'put' ? trip.put.filter((part) => !isDone(part)) : trip.put
+  const left = share(sumOf(put) - fewer, put)
+  task.trip = left.length > 0 ? { product, take, put: left } : null
+}

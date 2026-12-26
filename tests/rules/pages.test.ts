@@ -16,13 +16,14 @@ import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, put, type Piece } from './placing'
+import { inHand, label, relabel, restock, restockProduct } from './errands'
 import { go, must, newShop, pass } from './shop'
-import { toDock, toHand, toShelf } from './stock'
+import { onTheWay, toDock, toHand, toShelf } from './stock'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'assign', 'sale', 'notices']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -56,10 +57,16 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(state, rack, 1, 'rice', 1)
   getById(state.furniture, rack, 'l’arredo').shelves[0].label = 'rice'
   toHand(state, 'spaghetti', 20)
+  toDock(state, 0, 'flour', 12)
+  // alla merce del carrello non manca niente, come in quello d'esempio
+  owned(state, ['wall-shelf-small', 11, 2, S])
+  advance(state, onTheWay(state, 60, [['penne', 24]]).arrives - 1_000)
+  const cart = [{ product: 'penne', crates: 1 }]
   const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
-    ['owner', read(state, 'owner')],
+    ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
+    ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
@@ -138,7 +145,7 @@ test('SO-13 e SO-E8: dopo il settimo scaffale restano 450 €, che non bastano p
   assert.deepEqual(short, [[135_000, null], [120_000, null], [105_000, null], [90_000, null], [75_000, null], [60_000, null], [45_000, 'checkout']])
 })
 
-test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la merce: serve il collo meno caro con il trasporto', () => {
+test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la merce: serve il collo meno caro con il trasporto; e poi le buste', () => {
   // fra i venti prodotti aperti il collo meno caro, più 2 € di trasporto: contato a mano sul catalogo
   const crates = ['butter', 'couscous', 'cream', 'eggs', 'flour', 'fresh-milk', 'fresh-pasta', 'lactose-free-milk', 'mozzarella', 'olive-oil', 'penne', 'polenta', 'pudding', 'rice', 'ricotta', 'salt', 'spaghetti', 'sugar', 'vinegar', 'yogurt']
     .map((id) => { const { crate, cost } = getProduct(id); return crate * cost + 200 })
@@ -154,8 +161,10 @@ test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la mer
     const till = (state: State) => { put(state, ['checkout-compact', 9, 9, E], stage) }
     assert.deepEqual([short(shelf + least, till), short(shelf + least - 1, till)], [null, 'goods'], stage)
   }
+  // della merce ce n'è, anche un pezzo solo e anche allo scarico: restano le buste, 5 € un collo più 2 € di trasporto (dec. 66)
   const stocked = (state: State) => { put(state, ['checkout-compact', 9, 9, E]); toDock(state, 0, 'rice', 1) }
-  assert.equal(short(shelf, stocked), null, 'della merce ce n’è: anche un pezzo solo, anche allo scarico')
+  assert.deepEqual([short(shelf + 700, stocked), short(shelf + 699, stocked)], [null, 'bags'])
+  assert.equal(short(shelf, (state) => { stocked(state); toDock(state, 1, 'paper-bags', 1) }), null, 'c’è tutto')
   assert.equal(short(shelf, (state) => { toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 100) }), 'goods', 'le buste non si vendono: di merce non ce n’è')
   assert.equal(short(shelf), 'checkout', 'senza cassa vale prima la sua riga')
   // comprando la prima cassa, la cassa c'è
@@ -257,11 +266,17 @@ test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pez
   owned(state, ['cold-storage-rack', 15, 2, S])
   const page = read<FurniturePage>(state, 'furniture', fridge)!, { shelves, ...rest } = FAKE.furniture.full
   assert.deepEqual(withoutCan(page.shelves), withoutCan(shelves))
-  // chi ci sta portando la merce si saprà nel giro 2
   assert.deepEqual(still({ ...page, shelves: [] }), still({ ...rest, coming: false, shelves: [] }))
-  // il burro allo scarico non conta; un pezzo da un'altra parte in sala sì
+  // con del latte e del burro allo scarico, che non contano come esposti, i pulsanti «Rifornisci» sono quelli dell'esempio
+  toDock(state, 4, 'fresh-milk', 24)
   toDock(state, 5, 'butter', 3)
-  assert.deepEqual(read<FurniturePage>(state, 'furniture', fridge)!.says, { code: 'product.missing', product: 'butter' })
+  const { says, shelves: now } = read<FurniturePage>(state, 'furniture', fridge)!
+  assert.deepEqual([says, now.map(({ can }) => can.restock)], [{ code: 'product.missing', product: 'butter' }, shelves.map(({ can }) => can.restock)])
+  // mentre il proprietario porta il burro c'è la riga che lo dice, e la scheda è quella disegnata
+  must(state, restock(fridge, 8))
+  assert.deepEqual(still({ ...read<FurniturePage>(state, 'furniture', fridge)!, shelves: [] }), still({ ...rest, shelves: [] }))
+  must(state, { do: 'owner.stop' })
+  // un pezzo di burro da un'altra parte in sala conta
   toShelf(state, owned(state, ['fridge-single-door', 8, 2, S]), 1, 'butter', 1)
   assert.deepEqual(read<FurniturePage>(state, 'furniture', fridge)!.says, { code: 'nothing.missing' })
 })
@@ -310,4 +325,63 @@ test('una scheda di una cosa che non c’è più risponde `null`; una pagina che
   assert.equal(read(state, 'furniture', shelf), null)
   assert.equal(read(state, 'furniture'), null)
   assert.throws(() => read(state, 'nessuna'), /«nessuna» non c'è/)
+})
+
+test('SC-57: «Ci stai già portando la merce»: solo se il lavoro comprende un ripiano di quel prodotto, e la merce c’è', () => {
+  const state = newShop(), [one, two, till, other] = ([['fridge-double-door', 4, 2, S], ['fridge-single-door', 8, 2, S], ['checkout-compact', 9, 9, E], ['checkout-compact', 9, 6, E]] as const).map((piece) => owned(state, piece))
+  const coming = () => [one, two, till, other].map((id) => read<FurniturePage>(state, 'furniture', id)!.coming)
+  label(state, one, 'fresh-milk', 'yogurt')
+  label(state, two, 'fresh-milk', 'butter')
+  toDock(state, 0, 'fresh-milk', 24)
+  toDock(state, 1, 'paper-bags', 100)
+  toDock(state, 2, 'yogurt', 1)
+  assert.deepEqual(coming(), [false, false, false, false])
+  // il latte va solo nel primo frigo, anche se il secondo ha un ripiano di latte
+  must(state, restock(one, 1))
+  assert.deepEqual(coming(), [true, false, false, false])
+  must(state, restockProduct('fresh-milk'))
+  assert.deepEqual(coming(), [true, true, false, false])
+  // le buste di una cassa non sono quelle dell'altra (ME-112)
+  must(state, restock(other, 1))
+  assert.deepEqual(coming(), [false, false, false, true])
+  // di tutto il secondo frigo il burro non c'è; se il latte è rimasto in mano a chi si è fermato, non lo sta portando nessuno
+  must(state, restock(two, 1, 2))
+  pass(state, 6)
+  assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, true, false, false]])
+  relabel(state, two, 1, 'butter')
+  assert.deepEqual(coming(), [false, false, false, false], 'il burro non c’è: il latte torna allo scarico')
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, false, false, false]])
+})
+
+test('la scheda del proprietario che rifornisce dice che cosa sta portando adesso, e dove: sul ripiano, in magazzino, o al suo posto (SC-59)', () => {
+  const state = newShop(), fridge = owned(state, ['fridge-double-door', 4, 2, S]), rice = owned(state, ['wall-shelf-small', 8, 2, S])
+  owned(state, ['cold-storage-rack', 17, 2, S])
+  toShelf(state, fridge, 1, 'butter', 10)
+  label(state, fridge, 'yogurt')
+  label(state, rice, 'rice')
+  toDock(state, 0, 'yogurt', 20)
+  toDock(state, 1, 'rice', 10)
+  const card = () => { const { says, holds, can } = read<OwnerPage>(state, 'owner')!; return [says.code, 'product' in says ? says.product : null, holds, can.stop] }
+  const until = (isSo: () => boolean): void => { while (!isSo()) pass(state, 0.1) }
+  must(state, restock(fridge, 1))
+  // prima toglie il burro di prima (ME-50), e poi porta lo yogurt
+  assert.deepEqual(card(), ['owner.takeBack', 'butter', [], null])
+  until(() => inHand(state).length > 0)
+  assert.deepEqual(card(), ['owner.takeBack', 'butter', [{ product: 'butter', units: 10 }], null])
+  until(() => inHand(state).length === 0)
+  assert.deepEqual(card(), ['owner.restock', 'yogurt', [], null])
+  until(() => inHand(state).length > 0)
+  assert.deepEqual(card(), ['owner.restock', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
+  // con lo yogurt in mano gli si chiede il riso: prima lo rimette dov'era (ME-65)
+  must(state, restock(rice, 1))
+  assert.deepEqual(card(), ['owner.putBack', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
+  until(() => inHand(state).length === 0)
+  assert.deepEqual(card(), ['owner.restock', 'rice', [], null])
+  // ciò che ha preso da due posti è un mucchio solo
+  must(state, { do: 'owner.stop' })
+  toDock(state, 2, 'rice', 3)
+  must(state, restock(rice, 1))
+  until(() => inHand(state).length > 0)
+  assert.deepEqual([inHand(state).length, card()[2]], [2, [{ product: 'rice', units: 10 }]])
 })

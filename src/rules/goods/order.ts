@@ -7,7 +7,7 @@ import { canBuy } from '../growth/open'
 import { tooPoor } from '../placement/furniture'
 import type { State } from '../state'
 import { inOrder, loadsOf, shipmentsOf } from './arrivals'
-import { cratesFor } from './count'
+import { cratesOf } from './count'
 import type { Move } from './move'
 import { boardOf, settle } from './stow'
 import { transportFor } from './transport'
@@ -18,9 +18,10 @@ export const cratesIn = (lines: readonly OrderLine[]): number => lines.reduce((s
 export const isOrder = (state: State, lines: readonly OrderLine[]): boolean =>
   lines.length > 0 && lines.every(({ product, crates }) => crates >= 1 && canBuy(state, product)) && new Set(lines.map(({ product }) => product)).size === lines.length
 
-/** Quanto si paga (ME-25): la merce, il trasporto, e tutto insieme. */
+export const costOf = ({ product, crates }: OrderLine): Cents => crates * getGoods(product).crate * getGoods(product).cost
+/** Quanto si paga (ME-25): la merce, il trasporto, e tutto insieme. Un carrello vuoto non paga niente. */
 export function billOf(lines: readonly OrderLine[]): { readonly goods: Cents; readonly transport: Cents; readonly total: Cents } {
-  const goods = lines.reduce((sum, { product, crates }) => sum + crates * getGoods(product).crate * getGoods(product).cost, 0), transport = transportFor(cratesIn(lines))
+  const goods = lines.reduce((sum, line) => sum + costOf(line), 0), transport = lines.length > 0 ? transportFor(cratesIn(lines)) : 0
   return { goods, transport, total: goods + transport }
 }
 
@@ -79,7 +80,7 @@ function trialsOf(state: State): (lines: readonly OrderLine[]) => number | null 
 export function cratesAtDock(moves: readonly Move[]): number {
   const units = new Map<CatalogId, number>()
   for (const { product, units: some, to } of moves) if (to.at === 'atDock') units.set(product, (units.get(product) ?? 0) + some)
-  return [...units].reduce((sum, [product, some]) => sum + cratesFor(product, some), 0)
+  return cratesOf([...units].map(([product, some]) => ({ product, units: some })))
 }
 
 /** Perché non si può pagare: prima il posto, poi i soldi (ME-102). */

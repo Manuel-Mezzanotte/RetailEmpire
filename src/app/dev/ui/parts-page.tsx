@@ -56,7 +56,7 @@ export function PartsPage() {
   return (
     <main className="h-full overflow-y-auto">
       {(['first', 'usual', 'longest'] as const).map((which) => (
-        <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onPause={press} /></div>
+        <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onPause={press} onSettings={press} /></div>
       ))}
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
         <header className="flex items-center justify-between">

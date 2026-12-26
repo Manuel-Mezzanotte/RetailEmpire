@@ -1,12 +1,14 @@
 // Gli incarichi (docs/tecnica/regole.md, 10): chi ne ha uno, darlo, toglierlo, e che cosa si fa quando suona la sveglia di una persona.
 import type { OwnerWork } from '../../shared/commands'
+import { beside } from '../beside'
+import { canonical } from '../saves/canonical'
 import { newId, type PersonState, type State, type TaskState } from '../state'
 import { setWake } from '../time/wakes'
 import { show } from '../view/news'
 import { stepOn, stopWalking, tellRoad } from '../walk/walk'
 import { begin, finishGesture, leaveGesture } from './gestures'
 import { isGoing, type Next } from './job'
-import { nextFor, ownWork } from './jobs'
+import { nextFor, ownWork, tripFor } from './jobs'
 
 /** Che cosa sta facendo una persona; `undefined` se non ha niente da fare. */
 export const taskOf = (state: State, { id }: PersonState): TaskState | undefined => state.tasks.find(({ who }) => who === id)
@@ -17,7 +19,7 @@ export const taskOf = (state: State, { id }: PersonState): TaskState | undefined
  */
 export function giveTask(state: State, person: PersonState, work: OwnerWork): void {
   dropTask(state, person)
-  state.tasks.push({ id: newId(state), work: ownWork(work), who: person.id })
+  state.tasks.push({ id: newId(state), work: ownWork(work), who: person.id, trip: null })
   person.heading = null
   thinkAgain(state, person)
 }
@@ -25,7 +27,22 @@ export function giveTask(state: State, person: PersonState, work: OwnerWork): vo
 export function dropTask(state: State, person: PersonState): void {
   leaveGesture(state, person)
   const task = taskOf(state, person)
-  if (task) state.tasks.splice(state.tasks.indexOf(task), 1)
+  if (!task) return
+  state.tasks.splice(state.tasks.indexOf(task), 1)
+  beside(state).roomFreed = true                 // ciò che il suo viaggio teneva riservato torna libero
+}
+
+/**
+ * Che cosa chiede adesso il suo incarico; `null` se non ne ha, o se è finito. Prima guarda se il viaggio che sta facendo va ancora bene: se
+ * no ne sceglie un altro, e i posti che non servono più tornano liberi.
+ */
+function decide(state: State, person: PersonState): Next {
+  const task = taskOf(state, person)
+  if (!task) return null
+  const trip = tripFor(state, person, task)
+  if (trip !== task.trip) beside(state).roomFreed = true
+  task.trip = trip
+  return nextFor(state, person, task)
 }
 
 /**
@@ -33,7 +50,7 @@ export function dropTask(state: State, person: PersonState): void {
  * un'altra parte: chi monta un pacco spostato lo raggiunge e continua (CO-64). Se non si può più fare, l'incarico finisce (PA-38).
  */
 export function thinkAgain(state: State, person: PersonState): void {
-  const task = taskOf(state, person), next = task ? nextFor(state, person, task.work) : null
+  const next = decide(state, person)
   if (next === null) {
     dropTask(state, person)
     return stopWalking(state, person)
@@ -46,21 +63,33 @@ export function thinkAgain(state: State, person: PersonState): void {
 }
 /** Se il gesto che sta facendo è già quello giusto. */
 export const isDoing = ({ gesture, facing }: PersonState, next: NonNullable<Next>): boolean =>
-  gesture !== null && !isGoing(next) && facing === next.facing && gesture.kind === next.gesture.kind && gesture.furniture === next.gesture.furniture
+  gesture !== null && !isGoing(next) && facing === next.facing && canonical(gesture) === canonical(next.gesture)
+
+/**
+ * Un cartellino è cambiato, o qualcuno ha comprato da un ripiano: chi porta della merce guarda se il suo viaggio va ancora bene (ME-51,
+ * ME-66). Chi non c'entra non se ne accorge.
+ */
+export function checkTrips(state: State): void {
+  for (const person of state.people) {
+    const task = taskOf(state, person)
+    if (task && tripFor(state, person, task) !== task.trip) thinkAgain(state, person)
+  }
+}
 
 /**
  * La sveglia di una persona: ha finito un passo o un gesto, o aspettava solo che il tempo ripartisse. Se ha ancora strada fa il
  * prossimo passo. Se è arrivata, o se la strada si è chiusa, fa ciò che chiede il suo incarico; se non ne ha più, resta dov'è.
  */
 export function wakeUp(state: State, person: PersonState): void {
-  finishGesture(state, person)
+  const task = taskOf(state, person)
+  if (task) finishGesture(state, person, task)
   person.from = null
   person.since = state.now
   if (stepOn(state, person)) return
-  const { goal } = person, task = taskOf(state, person)
+  const { goal } = person
   person.goal = null
   person.heading = null
-  const next = task ? nextFor(state, person, task.work) : null
+  const next = decide(state, person)
   if (next === null) {
     dropTask(state, person)
     show(state, person)
