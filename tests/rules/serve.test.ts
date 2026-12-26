@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PAPER_BAGS } from '../../src/catalog'
-import { advance, apply, fingerprint, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
+import { advance, apply, check, fingerprint, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
 import { goToCheckout, isInPlace } from '../../src/rules/checkout/line'
 import { moveUnits } from '../../src/rules/goods/move'
 import { ownerOf } from '../../src/rules/people/owner'
-import { getById, type PersonState } from '../../src/rules/state'
+import { getById, type PersonState, type Scanning } from '../../src/rules/state'
 import { taskOf } from '../../src/rules/tasks/tasks'
+import { setWake } from '../../src/rules/time/wakes'
 import type { Id } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import type { CheckoutPage } from '../../src/shared/pages/checkout'
@@ -203,6 +204,51 @@ test('SC-59: la scheda di una cassa dice chi serve, quanti aspettano e da quanto
   shopper(empty.state, empty.fridge)
   pass(empty.state, 15)
   assert.equal((readPage(empty.state, { page: 'furniture', of: empty.till }) as CheckoutPage).says.code, 'bags.missing', 'senza buste non basta che qualcuno serva')
+})
+
+test('SC-131 e SC-132: appena un cliente aspetta e nessuno serve si apre l’avviso, con la sua icona; si chiude quando si parte per servire', () => {
+  const { state, fridge, till } = shop(), { slot } = snapshot(state).furniture.find(({ now }) => now.id === till)!
+  const open = (): readonly unknown[] => state.notices.filter(({ code, until }) => code === 'checkout.unserved' && until === null).map(({ about, data, since }) => [about, data, since])
+  const icon = (): unknown => snapshot(state).furniture.find(({ now }) => now.id === till)!.icon
+  const icons = (): readonly unknown[] => takeFrame(state).changes.flatMap((change) => (change.is === 'icon' && change.furniture === slot ? [change.icon] : []))
+  const about = { id: till, model: 'checkout-compact', number: 1 }
+  icons()
+  shopper(state, fridge)
+  assert.deepEqual([open(), icon()], [[], null], 'finché sta arrivando non aspetta')
+  until(state, () => state.lines[0].people.length === 1)
+  const [{ since }] = state.lines[0].people
+  assert.deepEqual([open(), icon(), icons()], [[[till, { furniture: about, waiting: 1 }, since]], 'unserved', ['unserved']], 'appena arriva, non al minuto dopo')
+  shopper(state, fridge)
+  until(state, () => state.lines[0].people.length === 2)
+  assert.deepEqual(open(), [[till, { furniture: about, waiting: 2 }, since]], 'lo stesso avviso, che adesso ne conta due')
+  serve(state, till)
+  assert.deepEqual([open(), icon(), icons()], [[], null, [null]], 'ci sta andando')
+  until(state, () => sales(state).length === 1)
+  pass(state, 0.1)
+  assert.deepEqual(open(), [])
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual([open().length, icon()], [1, 'unserved'], 'chi aspetta non ha più nessuno')
+  // senza buste l'avviso è un altro
+  const empty = shop(0)
+  shopper(empty.state, empty.fridge)
+  pass(empty.state, 15)
+  assert.deepEqual(empty.state.notices.filter(({ until }) => until === null).map(({ code }) => code), ['checkout.bags'])
+})
+
+test('un controllo sulla cassa si accorge di uno scontrino che non va, di chi paga da solo, e di chi serve e non si accorge di un cliente', () => {
+  const found = (when: 'passa la spesa' | 'paga', spoil: (people: { readonly state: State; readonly owner: PersonState; readonly first: PersonState; readonly second: PersonState }) => void): readonly string[] => {
+    const { state, fridge, till } = shop(), owner = ownerOf(state), first = shopper(state, fridge), second = shopper(state, fridge)
+    serve(state, till)
+    until(state, () => (when === 'paga' ? first : owner).gesture !== null)
+    spoil({ state, owner, first, second })
+    return [...new Set(check(state).map(({ rule }) => rule))]
+  }
+  for (const when of ['passa la spesa', 'paga'] as const) assert.deepEqual(found(when, () => {}), [])
+  assert.deepEqual(found('passa la spesa', ({ owner, second }) => { owner.gesture = { ...(owner.gesture as Scanning), customer: second.id } }), ['PA-33'], 'lo scontrino di chi non è davanti')
+  assert.deepEqual(found('passa la spesa', ({ state, owner }) => { setWake(state, 'person', owner, owner.wake! + 100) }), ['CL-86'], 'uno scontrino più lungo')
+  assert.deepEqual(found('paga', ({ first }) => { first.since -= 100 }), ['CL-86'], 'uno che paga prima del tempo')
+  assert.deepEqual(found('paga', ({ state, first }) => { setWake(state, 'person', first, first.wake! + 100) }), ['CL-86'], 'uno che finisce dopo chi lo serve')
+  assert.deepEqual(found('passa la spesa', ({ owner }) => { owner.gesture = null; owner.wake = null }).slice(0, 1), ['PA-34'], 'chi serve, con un cliente davanti, fermo per sempre')
 })
 
 test('PA-119: salvata a metà di uno scontrino, la partita riparte e finisce uguale', () => {

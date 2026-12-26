@@ -1,6 +1,8 @@
 // Che cosa non va adesso (SC-131): una funzione per codice. Guarda e basta: chi confronta le risposte con gli avvisi aperti è notices.ts.
 import { FEW_BAGS, PAPER_BAGS, fits, getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
+import { peopleAt } from '../checkout/line'
+import { isUnserved } from '../checkout/serve'
 import { inOrder } from '../goods/arrivals'
 import { onDisplay, whereIs } from '../goods/count'
 import { reservesOf, unitsFree } from '../goods/reserved'
@@ -19,6 +21,7 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
   const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
   return [
+    ...state.furniture.filter((piece) => isUnserved(state, piece)).map((piece): Fact => ({ code: 'checkout.unserved', about: piece.id, data: { furniture: named(piece), waiting: peopleAt(state, piece.id) } })),
     ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id) } })),
     ...(hasNothingToSell(state) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
     ...[...finished].map((product): Fact => ({ code: 'product.missing', about: product, data: remedy(product) })),
