@@ -65,8 +65,11 @@ export function thinkAgain(state: State, person: PersonState): void {
 export const isDoing = ({ gesture, facing }: PersonState, next: NonNullable<Next>): boolean =>
   gesture !== null && !isGoing(next) && facing === next.facing && canonical(gesture) === canonical(next.gesture)
 
-/** Un cartellino è cambiato: chi porta della merce guarda se il suo viaggio va ancora bene (ME-66). Chi non c'entra non se ne accorge. */
-export function labelsChanged(state: State): void {
+/**
+ * Un cartellino è cambiato, o qualcuno ha comprato da un ripiano: chi porta della merce guarda se il suo viaggio va ancora bene (ME-51,
+ * ME-66). Chi non c'entra non se ne accorge.
+ */
+export function checkTrips(state: State): void {
   for (const person of state.people) {
     const task = taskOf(state, person)
     if (task && tripFor(state, person, task) !== task.trip) thinkAgain(state, person)
