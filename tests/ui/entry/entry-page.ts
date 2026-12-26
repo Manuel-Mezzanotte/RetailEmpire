@@ -1,5 +1,5 @@
 // Registrazione, accesso e menu, per le prove che ci passano: come si trovano le cose nella pagina, e come ci si registra.
-import type { Locator, Page } from 'playwright-core'
+import type { Locator, Page, Worker } from 'playwright-core'
 import type { Person } from '../../server/somebody'
 
 export const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
@@ -34,3 +34,13 @@ export function countRequests(page: Page, line: string): () => number {
   page.on('request', (request) => { if (`${request.method()} ${new URL(request.url()).pathname}` === line) sent++ })
   return () => sent
 }
+
+/** I processi accesi, per nome: `saves` dura quanto l'accesso, `rules` quanto una partita. */
+export async function processes(page: Page): Promise<string[]> {
+  return (await Promise.all(page.workers().map(nameOf))).sort()
+}
+export async function process(page: Page, name: 'rules' | 'saves'): Promise<Worker> {
+  for (const worker of page.workers()) if (await nameOf(worker) === name) return worker
+  throw new Error(`il processo «${name}» non è acceso`)
+}
+const nameOf = (worker: Worker): Promise<string> => worker.evaluate('self.name')

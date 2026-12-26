@@ -17,7 +17,8 @@ export class ViewClock {
   /** L'istante a cui sono arrivate le regole. */
   rules = 0
   private pace = 1
-  private paused = false
+  /** Il gioco è in pausa: ciò che le regole hanno già deciso si finisce di mostrare, poi ci si ferma (`still`). */
+  paused = false
   /** Alla partenza e alla ripresa si aspetta di avere da parte `BEHIND` secondi. */
   private waiting = true
 

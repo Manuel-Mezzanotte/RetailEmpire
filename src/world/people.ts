@@ -119,6 +119,8 @@ export class People {
   private readonly dressed = new Map<number, { readonly outfit: Outfit; readonly look: Look; readonly colors: number }>()
   private readonly material: Material
   private readonly shadow: Material
+  /** Come una persona si mette al suo posto: serve anche a chi la disegna fuori dalle serie. */
+  readonly recipe: Recipe
   private stale = false
 
   /** `casts`: fanno ombra vera. Senza, hanno solo la macchia sotto i piedi. */
@@ -126,9 +128,9 @@ export class People {
     const lines = model.poses.length / (model.bones.length * 12), poses = withHangers(model)
     this.poses = numbers(poses, poses.length / lines / 4, lines)
     this.who = numbers(this.table, COLUMNS, MOST)
-    const recipe = recipeFor(this.poses, this.who)
-    this.material = wardrobe.opaque(recipe, faces.texture)
-    this.shadow = wardrobe.shadow(recipe)
+    this.recipe = recipeFor(this.poses, this.who)
+    this.material = wardrobe.opaque(this.recipe, faces.texture)
+    this.shadow = wardrobe.shadow(this.recipe)
   }
 
   /** Una persona che entra, nella riga che ha nel movimento. */
@@ -210,6 +212,17 @@ export class People {
     return series
   }
 
+  /** Una persona con tutto ciò che ha addosso, in una forma sola che la segue: per il suo contorno (6.3). `same`: finché è lo stesso, la forma va bene. */
+  figure(row: number, near: boolean): { readonly same: readonly unknown[]; readonly shape: () => InstancedBufferGeometry } | null {
+    const dressed = this.dressed.get(row)
+    if (!dressed) return null
+    const { outfit } = dressed, { pieces, bones } = this.model
+    return {
+      same: [outfit, row, near],
+      shape: () => together(['body', ...outfit.wears.map(({ shape }) => shape)].flatMap((shape) => pieces.get(shape)?.[near ? 'near' : 'far'] ?? []).map((wear) => ({ wear, joints: jointsOf(wear, bones) })), row),
+    }
+  }
+
   /** Il palmo, adesso: 0 il sinistro, 1 il destro. */
   palm(row: number, side: 0 | 1, motion: Motion, acting: Acting): Point { return this.pointOn(row, side ? 'hand_r' : 'hand_l', this.model.palms[side], motion, acting) }
   /** Il centro della base di ciò che si porta con due mani. */
@@ -251,6 +264,24 @@ function geometryOf(wear: Wear, joints: Uint8Array, who: InstancedBufferAttribut
   geometry.setAttribute('aWho', who)
   geometry.setAttribute('aPart', new InstancedBufferAttribute(new Uint8Array(MOST).fill(column), 1))
   geometry.setIndex(new BufferAttribute(wear.index, 1))
+  return geometry
+}
+/** I pezzi di una persona, uno dopo l'altro: solo ciò che dice dove sta ogni punto. */
+function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8Array }[], row: number): InstancedBufferGeometry {
+  const count = pieces.reduce((sum, { wear }) => sum + wear.at.length / 3, 0), geometry = new InstancedBufferGeometry()
+  const at = new Float32Array(count * 3), data = new Uint8Array(count * 4), bones = new Uint8Array(count * 4), stout = new Int8Array(count * 4), index: number[] = []
+  let first = 0
+  for (const { wear, joints } of pieces) {
+    at.set(wear.at, first * 3); data.set(wear.data, first * 4); bones.set(joints, first * 4); stout.set(wear.stout, first * 4)
+    for (const corner of wear.index) index.push(first + corner)
+    first += wear.at.length / 3
+  }
+  geometry.setAttribute('position', new BufferAttribute(at, 3))
+  geometry.setAttribute('aData', new BufferAttribute(data, 4))
+  geometry.setAttribute('aBones', new BufferAttribute(bones, 4))
+  geometry.setAttribute('aStout', new BufferAttribute(stout, 4, true))
+  geometry.setAttribute('aWho', new BufferAttribute(new Uint16Array(count).fill(row), 1))
+  geometry.setIndex(index)
   return geometry
 }
 /** Una tabella di numeri che lo shader legge punto per punto. */

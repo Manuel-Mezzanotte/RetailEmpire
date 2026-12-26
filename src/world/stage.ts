@@ -61,8 +61,11 @@ export interface Painter {
   walkAt(x: number, y: number): Cell | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
   edgeAt(x: number, y: number): EdgeSeen | null
-  /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
-  draw(seconds: number): boolean
+  /**
+   * `lived`: quanto ne è passato nel negozio, cioè niente se il gioco è fermo. `true`: qualcosa si muove ancora per conto suo, come un muro che
+   * scende, e serve un altro fotogramma.
+   */
+  draw(seconds: number, lived: number): boolean
   picture(): Promise<Uint8Array<ArrayBuffer> | null>
   close(): void
 }
@@ -257,8 +260,10 @@ class Stage implements World, Gestures {
 
   private advance(scene: Scene, seconds: number): void {
     const { play, hand } = scene
-    const still = play.clock.still
-    play.tick(seconds, (change) => {
+    // A gioco fermo va avanti solo ciò che fa chi gioca: la vista, i muri, il segno per terra. *Perché:* in pausa si ridisegna ogni tanto, per
+    // esempio passando sopra un arredo, e a ogni fotogramma la gente farebbe un pezzetto di strada (7.6).
+    const still = play.clock.still, lived = still ? 0 : seconds
+    play.tick(lived, (change) => {
       hand.arrived(change)
       if (change.is === 'structure') this.camera.setLot(landOf(change.structure.lots))
       // dove si è cliccato c'era un arredo: il segno va dove il proprietario arriva davvero (SC-38)
@@ -269,14 +274,15 @@ class Stage implements World, Gestures {
       this.dirty = true
     })
     if (play.broken) this.resync()
-    hand.tick(seconds)
-    if (scene.mark && (scene.mark.left -= seconds) <= 0) scene.mark = null
+    // ciò che sparisce da solo va cancellato, e in pausa nessun altro ridisegna
+    if (hand.tick(seconds)) this.dirty = true
+    if (scene.mark && (scene.mark.left -= seconds) <= 0) { scene.mark = null; this.dirty = true }
     const moved = this.camera.tick(seconds)
     if (moved === 'stopped') this.tell({ is: 'camera', camera: this.camera.saved() })
     // con la vista che si muove, un muro che scende o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
     if (this.pointerMoved || this.dirty || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
-    this.dirty = this.painter.draw(seconds)
+    this.dirty = this.painter.draw(seconds, lived)
   }
 
   /** Che cosa c'è sotto il puntatore: al massimo una volta per fotogramma. */
