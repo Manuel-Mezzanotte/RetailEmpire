@@ -164,6 +164,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `place.landingBlocked` | `furniture` | CO-54, 8 |
 | `place.noFront` | `furniture`; `side`: `front`, `back`, o `around` se si usa da tutti i lati; `others` | CO-54, 9 |
 | `place.closesWay` | `to`: l'arredo, `entrance` o `dock`; `others` | CO-54, 10 |
+| `place.linesMeet` | `furniture`: la cassa che ha già davanti quella casella | CO-54, 10 bis |
 | `place.truckBlocked`, `place.carBlocked` | –; `furniture` | CO-54, 11 e 12 |
 | `place.tooMany` | `max` | CO-54, 13 |
 | `money.short` | `missing` | CO-54, 14; ME-102; SO-14 |

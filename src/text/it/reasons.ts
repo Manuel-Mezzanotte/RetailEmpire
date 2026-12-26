@@ -64,6 +64,7 @@ export const reasons: ReasonTexts = {
     if (to === 'dock') return 'Chiude la strada verso lo scarico'
     return isInHand(to) ? 'Qui non ci si arriva' : `Chiude la strada verso: ${furniture(to)}${andOthers(others)}`
   },
+  'place.linesMeet': (data) => `Qui la fila finirebbe contro un’altra: ${furniture(data.furniture)}`,
   'place.truckBlocked': 'Il camion non arriva più allo scarico',
   'place.carBlocked': (data) => `Chiude la strada verso: ${furniture(data.furniture)}`,
   'place.tooMany': ({ max }) => `Hai raggiunto il massimo di ${count(max)} arredi`,

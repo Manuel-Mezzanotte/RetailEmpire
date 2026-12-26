@@ -8,7 +8,7 @@ import { named, nextNumber } from '../plan/names'
 import { areaOf, blocks, footprint, type Placed, type Plan } from '../plan/plan'
 import { findById } from '../state'
 import { wrongRoom } from './rooms'
-import { closes, doorBlocked, type Trial } from './ways'
+import { closes, doorBlocked, linesMeet, type Trial } from './ways'
 
 /** Ciò che si ha in mano: un arredo da comprare o, con `moving`, uno da spostare (CO-65). */
 export interface InHand { readonly model: CatalogId; readonly moving?: Id }
@@ -37,14 +37,14 @@ export function checkPlacement(plan: Plan, { model, moving }: InHand, place: Pla
     ?? tooPoor(before ? 0 : getFurniture(piece.model).price, balance)
 }
 
-/** Le righe 7, 9 e 10, con l'arredo già lì. */
+/** Le righe 7, 9, 10 e 10 bis, con l'arredo già lì. */
 function inPlace(plan: Plan, piece: Placed, before: Placed | null): Reason | null {
   const stand = plan.solid.slice()
   if (before) for (const cell of footprint(before.model, before.place)) stand[cell] = plan.ground[cell]
   if (blocks(piece.model)) for (const cell of footprint(piece.model, piece.place)) stand[cell] = 0
   const furniture = before ? plan.furniture.map((other) => (other === before ? piece : other)) : [...plan.furniture, piece]
   const trial: Trial = { ...plan, furniture, stand }
-  return doorBlocked(trial) ?? closes(trial)
+  return doorBlocked(trial) ?? closes(trial) ?? linesMeet(trial, piece)
 }
 
 /** L'ultimo controllo: i soldi. Ciò che è gratis si fa anche con il saldo sotto zero. */

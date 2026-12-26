@@ -34,6 +34,7 @@ export const reasons: Examples = {
     { furniture: named('clothes-rail-round', 1), side: 'around', others: 0 }, { furniture: IN_HAND, side: 'back', others: 0 },
   ],
   'place.closesWay': [{ to: CHECKOUT, others: 3 }, { to: IN_HAND, others: 0 }, { to: 'entrance', others: 0 }, { to: 'dock', others: 0 }],
+  'place.linesMeet': [{ furniture: CHECKOUT }],
   'place.truckBlocked': [{}],
   'place.carBlocked': [{ furniture: named('parking-space', 5) }],
   'place.tooMany': [{ max: 1_500 }],
