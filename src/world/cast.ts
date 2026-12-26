@@ -61,11 +61,8 @@ type Place = readonly [aside: number, back: number]
 const BY_SHELF: readonly Place[] = [[0.4, 0.4], [-0.4, 0.4], [0.52, 0.12], [-0.52, 0.12], [0, 0.52]]
 /** Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là. */
 const BY_DOOR: readonly Place[] = [[0.52, 0.56], [-0.52, 0.68], [0, 0.8], [-1, 0]]
-/**
- * Fra il collo a terra e la mano un pezzo vola in tanti secondi; davanti a un'anta, dove il collo sta più in là, nel secondo tempo. E mai
- * prima che la mano abbia lasciato quello di prima.
- */
-const FLIES = [0.25, 0.4] as const, LETS_GO = 0.15, AT_LEAST = 0.2
+/** Fra il collo a terra e la mano un pezzo vola in tanti secondi; davanti a un'anta, dove il collo sta più in là, nel secondo tempo. */
+const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
 /** Metà del collo più grande, di lato e in avanti: dice quali caselle tocca. */
 const HALF_CRATE: Place = [0.26, 0.19]
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
@@ -339,9 +336,9 @@ export class Cast {
         carried.lay(product, to, start + by, ++gesture.let === times.count, hands)
       } else {
         // un pezzo alla volta esce dal collo e aspetta la mano: è ciò che si vede di tutti quelli che sistema in quella presa
-        const free = freeAt(gesture.let, motion, times), since = Math.max(gesture.let ? touchAt(gesture.let - 1, motion, times) + LETS_GO : 0, free - flies)
+        const free = freeAt(gesture.let, motion, times), since = Math.max(0, free - flies)
         if (passed < since) break
-        if (passed < by) carried.give(product, to, start + since, start + Math.max(free, since + AT_LEAST), start + by)
+        carried.give(product, to, start + since, start + Math.max(free, since + AT_LEAST), start + by)
         gesture.let++
       }
     }

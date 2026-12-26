@@ -108,7 +108,6 @@ export class Carried {
   }
   /** Un pezzo esce dal collo all'istante `since`, è nella mano a `held`, e quando la mano tocca, a `by`, è già al suo posto sul ripiano. */
   give(product: CatalogId, to: Spot, since: number, held: number, by: number): void {
-    if (by <= since) return
     const leaves = Math.max(by - PLACES, (since + by) / 2)
     this.pieces = [...this.pieces, { loose: this.loose(product, false), from: 'crate', to, turn: to.turn, since, held: Math.min(held, leaves), leaves, arrives: by }]
   }

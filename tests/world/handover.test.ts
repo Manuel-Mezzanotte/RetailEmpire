@@ -354,14 +354,15 @@ test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e ar
 })
 
 /**
- * Dov'è la mano rispetto alla merce di un ripiano: quanto manca alla prima fila, e quanto è più in alto della base del pezzo `units`. La
- * presa più bassa è a 36 centimetri da terra, l'asse più bassa a 13; la presa più alta a 1,45 e l'asse più alta a 1,50.
+ * Dov'è la mano rispetto alla merce di un ripiano: quanto manca alla prima fila, quanto è di lato rispetto al pezzo `units`, e quanto è più in
+ * alto di dove dovrebbe. Si prende a 12 centimetri dalla base; ma la presa più bassa è a 36 centimetri da terra e la più alta a 1,45, per chi
+ * è alto `size` 1 (modelli.md, 8.5).
  */
-function fromGoods(shop: Pick<Working, 'goods'>, slot: number, shelf: number, product: CatalogId, units: number, [x, y, z]: Point, yaw: number): { readonly out: number; readonly high: number } {
+function fromGoods(shop: Pick<Working, 'goods'>, slot: number, shelf: number, product: CatalogId, units: number, [x, y, z]: Point, yaw: number, size = 1): { readonly out: number; readonly side: number; readonly high: number } {
   const spots = Array.from({ length: units }, (_, i) => { const spot = shop.goods.spotOf(slot, shelf, i + 1); assert.ok(spot); return spot }), last = spots[units - 1]
   // chi prende guarda verso il ripiano: quanto è lontano da lui, lungo il suo sguardo, il davanti del pezzo più vicino
   const near = Math.min(...spots.map((spot) => (spot.x - x) * Math.sin(yaw) + (spot.z - z) * Math.cos(yaw) - (sizeOf(product)[1] * spot.scale) / 2))
-  return { out: near, high: y - last.y }
+  return { out: near, side: Math.abs((last.x - x) * Math.cos(yaw) - (last.z - z) * Math.sin(yaw)), high: y - Math.min(1.45, Math.max(0.36, (last.y + 0.12) / size)) * size }
 }
 
 test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai dentro la merce; il corpo si sposta al massimo di 13 centimetri', async () => {
@@ -369,8 +370,7 @@ test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai den
     ['wall-shelf-small', 2, [1], 'penne'], ['wall-shelf-large', 2, [1], 'rice'], ['gondola-small', 5, [1, 2], 'olive-oil'],
     ['fridge-single-door', 2, [1, 3, 5], 'fresh-milk'], ['fridge-double-door', 2, [1, 3, 5, 6, 8, 10], 'fresh-milk'],
   ]
-  const steps: number[] = []
-  let touches = 0
+  const steps: number[] = [], sides: number[] = []
   for (const [name, line, shelves, product] of cases) for (const shelf of shelves) {
     const state = shopWith([name, 6, line, S], product === 'fresh-milk' ? cold : rack), its = inStore(state)
     toShelf(state, its, shelf, product, 1)
@@ -383,13 +383,15 @@ test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai den
       if (motion.action(row) === ACTION.stock) { steps.push(aside); assert.ok(aside < 0.1301, `${name}, ripiano ${shelf}: si sposta di ${aside.toFixed(3)} metri`) }
       if (now === left) return
       left = now
-      const [, palm] = bodies.palms(row), { out, high } = fromGoods(shop, slot, shelf, product, now, palm, motion.restYaw(row))
+      const [, palm] = bodies.palms(row), { out, side, high } = fromGoods(shop, slot, shelf, product, now, palm, motion.restYaw(row))
       assert.ok(Math.abs(out) < 0.01, `${name}, ripiano ${shelf}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
-      assert.ok(high > -0.06 && high < 0.24, `${name}, ripiano ${shelf}: la mano è a ${high.toFixed(2)} metri dalla base del pezzo`)
-      touches++
+      assert.ok(Math.abs(high) < 0.02, `${name}, ripiano ${shelf}: la mano è ${high.toFixed(3)} metri troppo in alto`)
+      // di lato arriva al pezzo, o ha già fatto tutto il passo che può
+      assert.ok(side < 0.01 || aside > 0.129, `${name}, ripiano ${shelf}: al pezzo mancano ${side.toFixed(2)} metri, e si è spostato di ${aside.toFixed(3)}`)
+      sides.push(side)
     })
   }
-  assert.ok(touches >= 20 && Math.max(...steps) > 0.12, `${touches} prese`)
+  assert.ok(sides.length >= 20 && sides.filter((side) => side < 0.01).length >= 8 && Math.max(...steps) > 0.12, `${sides.length} prese, ${sides.filter((side) => side < 0.01).length} proprio davanti al pezzo`)
 })
 
 test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse con la mano, e all’altezza del pezzo', async () => {
@@ -409,10 +411,10 @@ test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse co
       // il primo pezzo: la mano è proprio lì. Gli altri li toglie tenendola sul ripiano
       const product = play.furniture.get(slot)?.now.shelves[shelf - 1].product, size = sizeOfRow(row)
       if (!product) continue
-      const [, palm] = bodies.palms(row), { out, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row))
+      const [, palm] = bodies.palms(row), { out, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row), size)
       sizes.push(size)
       assert.ok(Math.abs(out) < 0.012, `alto ${size}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
-      assert.ok(high > -0.18 && high < 0.26, `alto ${size}: la mano è a ${high.toFixed(2)} metri dalla base del pezzo`)
+      assert.ok(Math.abs(high) < 0.02, `alto ${size}: la mano è ${high.toFixed(3)} metri troppo in alto`)
     }
   })
   assert.ok(sizes.length > 20 && new Set(sizes).size === 2, `${sizes.length} prese, da ${Math.min(...sizes)} a ${Math.max(...sizes)}`)
