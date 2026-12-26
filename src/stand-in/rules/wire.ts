@@ -3,11 +3,11 @@ import { STEP } from '../../catalog'
 import type { OpenWire } from '../../runtime/client'
 import type { Time } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
-import type { FromRules, NewGame, PageState, ToRules } from '../../shared/envelopes'
+import type { FromRules, PageState, ToRules } from '../../shared/envelopes'
 import type { PageRequest } from '../../shared/pages'
 import type { Reason } from '../../shared/reasons'
 import { readPage, type Show } from './pages'
-import { FakeShop, MADE_BY } from './shop'
+import { FakeShop, MADE_BY, type FakeGame } from './shop'
 
 /** Quanto ci mette una risposta, in millesimi di secondo: abbastanza perché si veda com'è un pulsante che aspetta. */
 const REPLY = 120
@@ -15,10 +15,10 @@ const REPLY = 120
 const MOST_STEPS = 5
 
 /** Le partite pronte qui non ci sono: qualunque si chieda, si apre questa. */
-const START: NewGame = { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 1, game: 'stand-in' }
+const START: FakeGame = { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 1, game: 'stand-in' }
 
 /** Una copia è l'inizio e le mosse: il negozio finto rifà sempre le stesse cose, e così si ritrova dov'era. */
-interface Copy { readonly madeBy: typeof MADE_BY; readonly start: NewGame; readonly moves: readonly Move[]; readonly now: Time; readonly page: PageState }
+interface Copy { readonly madeBy: typeof MADE_BY; readonly start: FakeGame; readonly moves: readonly Move[]; readonly now: Time; readonly page: PageState }
 interface Move { readonly at: Time; readonly command: Command }
 
 /** La copia dentro un salvataggio. `null` se non l'hanno scritta queste regole. */
@@ -45,7 +45,8 @@ export interface FakeRules {
   show(what: Show | null): void
 }
 
-export function createFakeRules(): FakeRules {
+/** `bags`: quante buste restano nella prima cassa. Con poche si vede in fretta che cosa succede quando finiscono. */
+export function createFakeRules(bags?: number): FakeRules {
   let refusal: Reason | null = null
   let shown: Show | null = null
 
@@ -93,7 +94,7 @@ export function createFakeRules(): FakeRules {
         case 'open': {
           const copy = message.saved && readCopy(message.saved)
           if (message.saved && !copy) return say({ kind: 'cannotOpen', why: 'broken' })
-          start = copy?.start ?? message.start ?? START
+          start = copy?.start ?? { ...(message.start ?? START), ...(bags === undefined ? {} : { bags }) }
           moves = [...(copy?.moves ?? [])]
           shop = copy ? reopen(copy) : new FakeShop(start)
           Object.assign(shop, { paused: true, visible })

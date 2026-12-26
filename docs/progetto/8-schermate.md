@@ -53,6 +53,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 | Avvisi | «Tutto a posto.» | – | 1 |
 | Una ricerca | «Non c'è niente con questo nome.» | – | 1 |
 | Scheda, un ripiano | «Nessun prodotto» | «Assegna prodotto» | 1 |
+| Prodotti › Carrello | «Il carrello è vuoto.» | «Ordina merce» | 1 |
 | Prodotti › Ordini inviati | «Nessun ordine in viaggio.» | «Ordina merce» | 1 |
 | Prodotti › Magazzino | «Qui vedrai la merce che non è in sala.» | «Ordina merce» | 1 |
 | Finanze › Registro | «Nessun movimento.» | – | 1 |
@@ -544,21 +545,21 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 │ (mela)   Costruisci   [Prodotti]   Finanze                              612,40 €   Lunedì 08:40  [II]      ✕   │
 │          [Ordina]   Magazzino   Prezzi                                                                         │
 ├──────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ [Dispensa]       │ [ Cerca un prodotto            ]                                                        (i) │
+│ [Dispensa]       │ [ Cerca un prodotto            ]                                           ‹  1 / 2  ›  (i) │
 │ Banco frigo      │                                                                                             │
-│                  │ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ │
+│ Materiali        │ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ │
 │                  │ │ (immagine)         │ │ (immagine)         │ │ (immagine)         │ │ (immagine)         │ │
 │                  │ │ Spaghetti          │ │ Penne              │ │ Riso               │ │ Farina             │ │
 │                  │ │ 20 pz, ne hai 12   │ │ 24 pz, ne hai 0    │ │ 10 pz, ne hai 4 +10│ │ 12 pz, ne hai 0    │ │
 │                  │ │ 20,00 € [+1 collo] │ │ 12,00 € [+1 collo] │ │ 20,00 € [+1 collo] │ │ 6,60 €  [+1 collo] │ │
 │                  │ └────────────────────┘ └────────────────────┘ └────────────────────┘ └────────────────────┘ │
-│                  │ (seconda fila) Zucchero, Sale, Olio d’oliva, Aceto                              ‹  1 / 2  › │
+│                  │ (seconda fila) Zucchero, Sale, Olio d’oliva, Aceto                                          │
 │                  │                                                                                             │
 │ Ordini inviati 1 │ Carrello: 2 colli · 32,00 €                                               [ Guarda e paga ] │
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello. Una ⓘ ricorda che il prezzo è del collo intero. `fase 1 · guida 10`
+**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». Una ⓘ ricorda che il prezzo è del collo intero. La riga del carrello, in fondo, c'è anche quando è vuoto: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse. `fase 1 · guida 10`
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 

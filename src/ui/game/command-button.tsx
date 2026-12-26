@@ -10,20 +10,31 @@ import { Button, type ButtonProps } from '../parts/button'
 import { enterPresses } from '../parts/choice'
 import { useShop } from './shop'
 
-interface CommandButtonProps extends Pick<ButtonProps, 'tone' | 'size' | 'icon' | 'className'> {
+interface CommandButtonProps extends Pick<ButtonProps, 'tone' | 'size' | 'icon' | 'className' | 'whyAbove'> {
   /** L'azione, con un verbo. */
   readonly children: string
-  readonly command: Command
+  /** `null`: ciò che si legge non è ancora la risposta all'ultima domanda. Dura un attimo, e un clic non vale. */
+  readonly command: Command | null
   /** Perché non si può, com'è scritto nella pagina (docs/tecnica/formati.md, 6). Con `impossible` il pulsante non c'è proprio (SC-54). */
   readonly can: Reason | null
   /** È quello principale del suo riquadro: lo preme anche Invio (SC-165). */
   readonly main?: boolean
+  /** Che cosa succede quando le regole hanno detto di sì. */
+  readonly onDone?: () => void
 }
 
 /** Un pulsante che dà un comando alle regole. Spento dice perché (SC-10): il motivo arriva con la pagina, qui non si calcola niente. */
-export function CommandButton({ children, command, can, main = false, ...look }: CommandButtonProps) {
-  const { controls } = useShop(), language = useLanguage(), place = useRef<HTMLSpanElement>(null)
-  const give = (): void => { if (place.current) controls.give(command, place.current.getBoundingClientRect()) }
+export function CommandButton({ children, command, can, main = false, onDone, ...look }: CommandButtonProps) {
+  const { controls } = useShop(), language = useLanguage(), place = useRef<HTMLSpanElement>(null), isWaiting = useRef(false)
+  const give = (): void => {
+    // un doppio clic è un comando solo: finché le regole non hanno risposto al primo, il secondo non vale. Un ordine si paga una volta
+    if (!command || !place.current || isWaiting.current) return
+    isWaiting.current = true
+    controls.give(command, place.current.getBoundingClientRect(), (done) => {
+      isWaiting.current = false
+      if (done) onDone?.()
+    })
+  }
   useKeys('panel', (event) => enterPresses(event, main && !can ? { text: children, onClick: give } : undefined))
   if (can?.code === 'impossible') return null
   return <span ref={place} className="inline-flex"><Button {...look} why={can && sayReason(can, language)} onClick={give}>{children}</Button></span>

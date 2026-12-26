@@ -3,6 +3,8 @@
 // Che cosa ricorda il tablet, sezione per sezione, finché la partita resta aperta (SC-14). Non è della partita: non si salva.
 import { useSyncExternalStore } from 'react'
 import type { CatalogId } from '@/shared/basics'
+import type { OrderLine } from '@/shared/commands'
+import type { Point } from './parts/scroller'
 
 /** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto». */
 export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom'
@@ -16,17 +18,33 @@ export interface Remembered {
     /** L'arredo di cui si sta leggendo la pagina (SC-75); `null` se si vede l'elenco. */
     readonly of: CatalogId | null
   }
+  readonly products: {
+    /** `cart` sta dentro «Ordina», al posto dei riquadri (SC-78). */
+    readonly page: 'order' | 'cart'
+    /** La voce a sinistra: un reparto, o `supplies`. `null`: la prima. */
+    readonly group: string | null
+    readonly search: string
+    readonly first: number
+  }
+  /** Ciò che si sta per ordinare: un prodotto per riga, nell'ordine in cui è entrato (ME-32). Resta anche a tablet chiuso, finché non si paga. */
+  readonly cart: { readonly lines: readonly OrderLine[] }
 }
 
 export interface Memory {
   now(): Remembered
   watch(tell: () => void): () => void
   keep<Section extends keyof Remembered>(section: Section, change: Partial<Remembered[Section]>): void
+  /** Fin dove si era scesi in un elenco che scorre. Cambia a ogni scatto della rotella, e nessuno si ridisegna. */
+  point(list: string): Point
 }
 
 export function createMemory(): Memory {
-  let now: Remembered = { build: { category: 'all', search: '', first: 0, of: null } }
-  const watchers = new Set<() => void>()
+  let now: Remembered = {
+    build: { category: 'all', search: '', first: 0, of: null },
+    products: { page: 'order', group: null, search: '', first: 0 },
+    cart: { lines: [] },
+  }
+  const watchers = new Set<() => void>(), points = new Map<string, Point>()
   return {
     now: () => now,
     watch(tell) {
@@ -36,6 +54,11 @@ export function createMemory(): Memory {
     keep(section, change) {
       now = { ...now, [section]: { ...now[section], ...change } }
       for (const tell of watchers) tell()
+    },
+    point(list) {
+      const point = points.get(list) ?? { top: 0 }
+      points.set(list, point)
+      return point
     },
   }
 }
