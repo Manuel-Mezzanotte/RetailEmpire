@@ -111,6 +111,15 @@ test('ME-46: anche la scheda di uno scaffale del retro dice quanti colli aspetta
       'Allo scarico: 1 collo', 'Porta in magazzino', 'Latte fresco: serve uno scaffale refrigerato', 'Pagato 260 €', 'Sposta', 'Vendi',
     ])
     assert.deepEqual([await store.isEnabled(), await where(store), await all()], [false, pressing, before], 'la scheda si è mossa da sola')
+    // «Riso, primo modulo»: il pulsante è largo almeno 32 e la parola meno, ma la virgola le resta attaccata (SC-13, SC-171)
+    await resize(page, SMALLEST)
+    const gap = await card(page).locator('footer').getByRole('button', { name: 'Riso', exact: true }).evaluate((name) => {
+      const word = document.createRange(), sign = document.createRange()
+      word.selectNodeContents(name)
+      sign.selectNode(name.nextSibling ?? name)
+      return sign.getBoundingClientRect().left - word.getBoundingClientRect().right
+    })
+    assert.ok(Math.abs(gap) < 1, `fra il nome e la virgola ci sono ${gap} px`)
   }, DELIVERY)
   // qui c'è posto per tutto: lo scarico si svuota mentre la si guarda, il pulsante si spegne e lo dice, e niente si sposta
   await inShop(async (page) => {
