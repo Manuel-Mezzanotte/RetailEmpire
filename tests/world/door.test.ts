@@ -6,6 +6,7 @@ import type { Held } from '@/shared/world'
 import { snapshot as rulesSnapshot } from '../../src/rules'
 import { checkPlacement } from '../../src/rules/placement'
 import { planOf } from '../../src/rules/plan/plan'
+import { cellAt } from '../../src/world/grid'
 import { newShop } from '../rules/shop'
 import { openPage } from './page'
 import { blockOf, frame, furniture, snapshot, startStructure } from './shop'
@@ -179,6 +180,62 @@ test('CO-42, SC-41: dopo un no la sagoma resta in mano, con il motivo delle rego
   page.pointAt(...middle(6, 5))
   page.frames(1)
   assert.equal(last().why, null)
+})
+
+test('CO-40: con il mouse fermo la sagoma segue la vista, e si compra solo dove la si vede', async () => {
+  const page = await shop(), { world, painter: { camera } } = page, still = { right: 0, ahead: 0, turn: 0, closer: 0 }
+  const mouse = camera.toScreen(...at(9, 6)), shown = () => page.told('held').at(-1)?.at
+  const under = () => { const ground = camera.ground(mouse.x, mouse.y); return ground && { ...cellAt(ground.x, ground.z, 0), facing: 2 } }
+  world.hold(FRIDGE)
+  page.pointAt(...middle(9, 6))
+  page.frames(1)
+  const start = shown()
+  // i tasti WASD, Q ed E, + e −, poi 0; il gioco è in pausa, quindi si muove solo la vista
+  const moves: readonly (() => void)[] = [() => world.steer({ ...still, right: 1 }), () => world.steer({ ...still, ahead: 1 }), () => world.steer({ ...still, turn: 1 }), () => world.steer({ ...still, closer: 1 }), () => world.flyTo('all')]
+  for (const move of moves) {
+    const before = shown()
+    move()
+    page.frames(40, () => assert.deepEqual(shown(), under()))
+    world.steer(still)
+    page.frames(90)
+    assert.deepEqual(shown(), under())
+    assert.notDeepEqual(shown(), before, 'la vista non si è mossa abbastanza')
+  }
+  assert.notDeepEqual(shown(), start)
+  page.click()
+  assert.deepEqual(page.told('place').map(({ at: place }) => place), [shown()])
+})
+
+test('CO-40, CO-41: se la vista porta la sagoma sopra un altro arredo diventa rossa, anche con il mouse fermo; e così se cambia la finestra', async () => {
+  // lo scaffale che c'è già sta subito a est della sagoma
+  const page = await shop({ furniture: [shelf()] }), last = () => page.told('held').at(-1), reds: (string | undefined)[] = []
+  page.world.hold({ model: 'wall-shelf-small' })
+  page.pointAt(...middle(4, 5))
+  page.frames(1)
+  assert.deepEqual([last()?.at, last()?.why], [{ ...lot(4, 5), facing: 2 }, null])
+  page.world.steer({ right: 1, ahead: 0, turn: 0, closer: 0 })
+  page.frames(60, () => { if (last()?.at?.col === lot(5, 5).col) reds.push(last()?.why?.code) })
+  page.world.steer({ right: 0, ahead: 0, turn: 0, closer: 0 })
+  page.frames(90)
+  assert.deepEqual([...new Set(reds)], ['place.taken'])
+  const before = last()
+  assert.ok(before && before.at!.col > lot(5, 5).col)
+  // in mezzo alla finestra c'è sempre lo stesso punto: più piccola la finestra, più a est e più a sud ciò che sta sotto il mouse
+  page.resize(600, 400)
+  page.frames(2)
+  assert.ok(last()!.at!.col > before.at!.col)
+})
+
+test('PA-46: portando via il mouse la sagoma sparisce subito, e poi non si ridisegna più niente', async () => {
+  const page = await shop()
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.frames(5)
+  const before = page.painter.drawn
+  page.leave()
+  page.frames(20)
+  assert.equal(page.told('held').at(-1)?.at, null)
+  assert.equal(page.painter.drawn, before + 1)
 })
 
 test('CO-54: una sagoma rossa non si compra, e il motivo arriva una volta sola', async () => {
