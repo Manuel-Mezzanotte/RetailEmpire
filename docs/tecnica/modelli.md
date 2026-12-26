@@ -91,7 +91,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 **Un arredo contro un muro lo tocca, e non ci entra mai** (decisione 65). 💡 Tre cose insieme:
 
 - **I muri esterni crescono verso fuori.** Il gioco li mette 8 cm più in là: la faccia interna sta sulla linea fra le caselle, e dentro il negozio non tolgono niente.
-- **Ogni arredo riempie la larghezza delle sue caselle**, e se si usa solo da davanti ha il dietro sulla linea (M23). Contro un muro esterno lo tocca da solo, di schiena e di fianco. Due arredi schiena contro schiena si toccano allo stesso modo.
+- **Ogni arredo che si mette in fila riempie la larghezza delle sue caselle, anche a terra**, e se si usa solo da davanti ha il dietro sulla linea (M23). Contro un muro esterno lo tocca da solo, di schiena e di fianco. Due arredi schiena contro schiena si toccano allo stesso modo. Uno zoccolo rientra solo davanti.
 - **Un muro di dentro entra di 4 cm** nelle caselle ai suoi due lati. Lì il gioco stringe l'arredo di 4 cm dalla parte del muro, ripiani e merce compresi. Il davanti non si muove, quindi la mano arriva dove arrivava.
 
 *Perché:* prima un muro esterno prendeva 8 cm alla casella accanto. In un angolo tagliava lo scaffale e i prodotti, e dietro si vedeva il pavimento. ✅ L'ha visto Manuel.
@@ -207,15 +207,16 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita; una lettera o un simbolo dell'insegna solo da davanti, perché dietro ha il pannello |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
-| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro e i due fianchi sul filo delle sue caselle, con 3 mm di tolleranza. | Misure esterne |
+| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo delle sue caselle. Lui e le gondole, che si usano da due lati, ci hanno anche i fianchi, tutti interi e a terra. Tolleranza: 3 mm. | Misure esterne; per ciò che tocca terra, il taglio a 1 cm dal pavimento, a fette di 1 cm dal davanti al dietro |
 | M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 | M25 | Alla sua durata naturale nessun gesto muove la mano a più di 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi e altrettanti a chiudersi. Al contatto il palmo è all'altezza scritta in `motions.json`, con 2 cm di tolleranza. Fanno eccezione `walk` e `run`: lì le braccia vanno con il passo. | Trenta pose al secondo, come nel gioco. Anche: la parte che si ripete comincia e finisce uguale, entro 1 cm; un piede a terra non scivola per più di 2 cm; nessuna scarpa scende sotto il pavimento per più di 1 cm |
 | M26 | Una tinta forte che si vede da vicino resta anche da lontano: `main`, `second`, i colori dei muri e ogni colore vivo. | Ciò che la telecamera vede da otto direzioni: una zona che da vicino copre almeno l'1% da lontano ne tiene almeno tre decimi |
 | M27 | Il foglio stampato su una confezione (sezione 7) è di un prodotto del catalogo, si può disegnare, ha il colore e il nome del prodotto, e nessuna scritta ne esce. Sulla sua forma non si stira più di una volta e mezza da un lato solo. | `packs.json`: colori, tracciati, disegni richiamati e riquadri delle scritte. Per lo stiramento, le coordinate dell'etichetta, da vicino e da lontano |
 | M28 | Con `sign.glb` si può scrivere ogni nome che il gioco accetta (PA-19) e mostrare ognuno dei dodici simboli. Ogni pezzo è dove il gioco lo cerca (3.2). | I caratteri ammessi da `shop-name.ts` e i simboli di `shop.json`, uno per uno; misure e note dei pezzi |
 | M29 | Una cassa dice dove compare la spesa, dove si paga e dove va il suo numero, che si legge da davanti e da dietro. Ogni scritta è appoggiata a una faccia che la contiene tutta. | `goods_…` è posato su un piano, è almeno 30 × 25 cm e ha 30 cm liberi sopra; `pay_…` è a meno di 5 cm da dove arriva la mano di chi paga; davanti a ogni `text_…` non c'è niente, e dietro, entro 5 mm, c'è la sua faccia |
+| M30 | Fra due pezzi di un arredo, o fra due arredi uguali vicini, non resta mai una fessura più stretta di un centimetro con in fondo un altro colore. O i pezzi si sovrappongono, o la fuga è larga almeno un centimetro. | Due copie vicine, sul pavimento e contro il muro, disegnate da sei parti a 2 mm per punto: `tests/models/slits.limits.ts` |
 
-✅ Il controllo applica già quasi tutte le regole. Restano da scrivere M13, che si appoggia al catalogo del gioco, e la parte di M21 sul bagno. M19 è provata sul frigo 017. Nei primi 21 modelli ha trovato 36 difetti veri; corretti quelli, ne trova zero.
+✅ Il controllo applica già quasi tutte le regole. Restano da scrivere M13, che si appoggia al catalogo del gioco, e la parte di M21 sul bagno. M19 è provata sul frigo 017. M30 sta fra i conti lunghi (`npm run test:limits`), perché ci mette un secondo per arredo: dopo aver toccato un arredo si lancia da sola. Nei primi 21 modelli ha trovato 36 difetti veri; corretti quelli, ne trova zero.
 
 **Un file rovinato non ferma gli altri.** Se un `.glb` è vuoto, tagliato o di un altro tipo, il controllo dice quale e perché, guarda tutti gli altri e alla fine esce con un errore. ✅
 
@@ -243,7 +244,9 @@ Il controllo stampa il codice della regola quando ferma un file.
 
 *Perché M29:* alla cassa si incontrano due persone, la spesa, le buste e tre scritte. Se un punto manca il gioco non dà un errore: la spesa resta in aria, o la mano paga nel vuoto.
 
-*Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo. Vale anche di fianco (AS-148): fra due frighi vicini restava una fessura di 2,6 cm, e si vedeva il muro. ✅
+*Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo. Vale anche di fianco (AS-148): fra due frighi vicini restava una fessura di 2,6 cm, e si vedeva il muro. ✅ Le misure di tutto l'arredo non bastano: chiusa quella, in basso restavano 11 cm di pavimento, perché lo zoccolo era più stretto del resto. ✅ L'ha visto il direttore in una foto del gioco.
+
+*Perché M30:* da 28 metri un centimetro è meno di un punto dello schermo. Una fessura di 4 mm fra l'anta e la scocca, con dietro la luce del frigo, diventava una riga di puntini chiari e scuri, che cambiavano posto muovendo la vista. ✅ Il controllo ne ha trovate altre 40, quasi tutte che nessuno aveva visto: sotto il bordo delle assi, fra due montanti del magazzino, sotto i fianchi dei frighi. ✅
 
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
