@@ -31,7 +31,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['checkout', 'skipped', 'prices']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['checkout', 'skipped']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -86,7 +86,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   advance(state, onTheWay(state, 60, [['penne', 24], ['fresh-milk', 24]]).arrives - 1_000)
   const cart = [{ product: 'penne', crates: 1 }]
   // il conto di ieri, e un registro con dei giorni di cui resta solo il totale
-  const later = laterShop(), money: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [['account', read(later, 'account', 9)], ['ledger', read(later, 'ledger')], ['level', read(later, 'level')]]
+  const later = laterShop(), money: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [['account', read(later, 'account', 9)], ['ledger', read(later, 'ledger')], ['level', read(later, 'level')], ['prices', read(later, 'prices')]]
   const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],

@@ -205,9 +205,11 @@ export interface InLine { readonly who: Id; readonly since: Time }
 export interface MoneyState {
   start: Cents                           // il capitale iniziale
   balance: Cents
+  readonly prices: PriceState[]          // solo quelli diversi dal consigliato (SO-03)
   rows: LedgerRow[]                      // il registro, riga per riga (SO-29)
   readonly days: DayAccount[]            // un conto al giorno, per sempre; l'ultimo è quello aperto
 }
+export interface PriceState { readonly product: CatalogId; readonly price: Cents }
 /**
  * Un movimento. `profit` è quanto pesa sull'utile, che non è il saldo (SO-16, SO-17). `lines`: che cosa c'è sullo scontrino, o nell'ordine; per
  * gli altri movimenti è vuoto.

@@ -6,7 +6,7 @@ import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LedgerRow, Line, LineState, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState,
+  HistoryState, InLine, KindTotal, LedgerRow, Line, LineState, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, PriceState, RoomState, ShelfState,
   ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
@@ -84,7 +84,7 @@ export const GAME: Shape<State> = object<State>({
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
   lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
-    start: whole, balance: whole,
+    start: whole, balance: whole, prices: list(object<PriceState>({ product, price: whole })),
     rows: list(object<LedgerRow>({
       day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)),
       lines,

@@ -2,11 +2,64 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PRODUCTS, getProduct } from '../../src/catalog'
-import { advance } from '../../src/rules'
+import { advance, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
 import { REACH, accepts, mostFor } from '../../src/rules/money/accept'
+import { priceOf } from '../../src/rules/money/prices'
 import { STREAM, pick, textId } from '../../src/shared/dice'
 import { margin } from '../../src/shared/money'
-import { must, newShop } from './shop'
+import type { PriceItem, PricesPage } from '../../src/shared/pages/prices'
+import type { ProductPage } from '../../src/shared/pages/product'
+import { EXAMPLES } from '../../src/stand-in/rules/pages'
+import { must, newShop, order, sound } from './shop'
+
+const prices = (state: State): PricesPage => readPage(state, { page: 'prices' }) as PricesPage
+const setPrice = (product: string, price: number) => ({ do: 'price.set', product, price }) as const
+/** Quanto si chiede per un prodotto, ovunque lo si legga: le regole, «Prezzi», la sua scheda e la vista. */
+const asked = (state: State, product: string): readonly (number | undefined)[] => [
+  priceOf(state, product), prices(state).items.find((item) => item.product === product)?.price, (readPage(state, { page: 'product', of: product }) as ProductPage).price?.price, snapshot(state).prices[product],
+]
+
+test('SO-02 e SO-03: di ogni prodotto si leggono costo, consigliato e prezzo, che all’inizio è il consigliato', () => {
+  const state = newShop(), { items } = prices(state)
+  assert.deepEqual(prices(state), { ...EXAMPLES.prices.empty, at: state.now }, 'gli stessi prodotti dell’esempio, nello stesso ordine')
+  assert.equal(items.length, 20, 'i prodotti della fase 1, senza le buste')
+  for (const { product, cost, advised, price } of items) {
+    const { cost: spent, price: written } = getProduct(product)
+    assert.deepEqual([cost, advised, price, margin(price, cost)], [spent, written, written, written - spent])
+    assert.deepEqual(asked(state, product), [written, written, written, written])
+  }
+  assert.deepEqual(state.money.prices, [])
+})
+
+test('SO-04: da un centesimo a dieci volte il consigliato', () => {
+  const state = newShop(), range = { ok: false, why: { code: 'price.range', min: 1, max: 1_600 } }
+  for (const price of [1, 1_600, 159]) { must(state, setPrice('fresh-milk', price)); sound(state); assert.equal(priceOf(state, 'fresh-milk'), price) }
+  for (const price of [0, -1, 1_601]) assert.deepEqual(order(state, setPrice('fresh-milk', price)), range)
+  // un prezzo è di qualcosa che si vende: le buste no (decisione 66), e nemmeno un arredo
+  assert.deepEqual(order(state, setPrice('paper-bags', 10)), { ok: false, why: { code: 'impossible' } })
+  assert.throws(() => order(state, setPrice('fridge-single-door', 10)))
+  assert.throws(() => order(state, setPrice('fresh-milk', 1.5)))
+  assert.deepEqual(state.money.prices, [{ product: 'fresh-milk', price: 159 }], 'chi è stato rifiutato non ha cambiato niente')
+})
+
+test('SO-05: un prezzo per prodotto, che cambia subito dappertutto e resta nella partita; al consigliato si torna senza lasciare traccia', () => {
+  const state = newShop(), advised = getProduct('rice').price
+  must(state, setPrice('fresh-milk', 175))
+  takeFrame(state)
+  must(state, setPrice('rice', 290))
+  must(state, setPrice('fresh-milk', 180))
+  assert.deepEqual([asked(state, 'rice'), asked(state, 'fresh-milk'), asked(state, 'butter')], [[290, 290, 290, 290], [180, 180, 180, 180], [310, 310, 310, 310]])
+  assert.deepEqual(takeFrame(state).changes.flatMap((change) => (change.is === 'price' ? [[change.product, change.price]] : [])), [['rice', 290], ['fresh-milk', 180]])
+  const again = unpack(JSON.parse(JSON.stringify(pack(state))))
+  assert.deepEqual([asked(again, 'rice'), asked(again, 'fresh-milk')], [[290, 290, 290, 290], [180, 180, 180, 180]])
+  // gli altri prezzi, il costo e il consigliato non si sono mossi
+  const other = ({ product }: PriceItem): boolean => product !== 'rice' && product !== 'fresh-milk'
+  assert.deepEqual(prices(state).items.filter(other), EXAMPLES.prices.empty.items.filter(other))
+  assert.deepEqual(prices(state).items.find(({ product }) => product === 'rice'), { product: 'rice', group: 'dept-pantry', cost: 200, advised, price: 290 })
+  for (const [product, price] of [['rice', advised], ['fresh-milk', 160]] as const) must(state, setPrice(product, price))
+  sound(state)
+  assert.deepEqual([state.money.prices, asked(state, 'rice')], [[], [advised, advised, advised, advised]])
+})
 
 /** Di mille clienti, quanti lo prendono a tanti millesimi del consigliato. */
 const howMany = (part: number): number => REACH.filter((reach) => part <= reach).length

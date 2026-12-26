@@ -46,6 +46,10 @@ test('i numeri di SO-08: x è 7 volte ciò che il prezzo ha in più di 1,17 volt
   assert.deepEqual(catalog.ACCEPTANCE, { steep: 7, half: 1170 })
 })
 
+test('i numeri di SO-04: da un centesimo a dieci volte il consigliato', () => {
+  assert.deepEqual(catalog.PRICE_RANGE, { least: 1, times: 10 })
+})
+
 test('i numeri di SO-29: il registro si legge riga per riga per sette giorni', () => {
   assert.equal(catalog.LEDGER_DAYS, 7)
 })
