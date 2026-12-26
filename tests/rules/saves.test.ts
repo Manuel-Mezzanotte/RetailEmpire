@@ -7,6 +7,7 @@ import { byKind, either, list, maybe, object, oneOf, pair, such, text, whole, ty
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
+import type { ArticleState, VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
@@ -151,10 +152,18 @@ function fullGame(): State {
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
-  // un cliente con la sua spesa, che non torna da nessuna parte (ME-07 vale per chi lavora)
-  const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0 })
-  customer.goods.push({ product: 'rice', units: 1, home: null })
-  setWake(state, 'person', customer, state.now + 60_000)
+  // due clienti, uno che ha prenotato un posto e uno che non cerca più niente; la spesa non torna da nessuna parte (ME-07 vale per chi lavora)
+  const list: ArticleState[] = [{ product: 'rice', units: 1, went: 'taken' }, { product: 'salt', units: 1, went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
+  const visits: readonly VisitState[] = [
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: null }, leaving: false },
+    { group: 5, day: 1, list: [], taken: [], aim: null, leaving: true },
+  ]
+  for (const visit of visits) {
+    const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0, visit })
+    customer.goods.push(...visit.taken.map(({ product, units }) => ({ product, units, home: null })))
+    setWake(state, 'person', customer, state.now + 60_000)
+  }
   return state
 }
 /** Un rifornimento, dal clic in poi: le penne sono un po' allo scarico e un po' in magazzino, e poi c'è il riso. */
