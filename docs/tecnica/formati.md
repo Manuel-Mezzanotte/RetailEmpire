@@ -697,7 +697,7 @@ export type FromRules =
 /** Una copia della partita: il testo del file, mai compresso, e ciò che si legge sul suo slot. */
 export interface GameCopy { readonly bytes: Uint8Array<ArrayBuffer>; readonly summary: SlotSummary }
 /** Il capo di un canale che finisce nel processo dei salvataggi: nel browser è una `MessagePort`. */
-export interface CopyPort { postMessage(copy: GameCopy, give: ArrayBuffer[]): void }
+export interface CopyPort { postMessage(copy: GameCopy, give: readonly object[]): void }
 
 export interface NewGame { readonly shop: string; readonly symbol: number; readonly main: Tint; readonly second: Tint
   readonly avatar: 0 | 1; readonly difficulty: 'easy' | 'normal' | 'hard'; readonly seed: number; readonly game: string }

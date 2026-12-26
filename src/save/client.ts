@@ -135,7 +135,10 @@ export const inPage = (send: typeof fetch): OpenSaves => (hear, broken) => {
     post(message) {
       if (message.kind === 'start') {
         work = import('./in-page').then(({ startInPage }) => startInPage(message.player, send, hear))
-        work.catch((error: unknown) => broken(String(error)))
+        work.catch((error: unknown) => {
+          report(error)
+          broken('il motore dei salvataggi non parte')
+        })
       } else work?.then((ready) => ready.hear(message)).catch(report)
     },
     close() { work?.then((ready) => ready.end()).catch(report) },

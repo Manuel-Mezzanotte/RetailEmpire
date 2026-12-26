@@ -28,6 +28,11 @@ async function play(page: Page): Promise<string> {
   await page.getByText('In pausa', { exact: true }).waitFor()
   return hour(page)
 }
+/** Rende grande la partita: nella copia che si fa chiudendo ci sono due milioni di caratteri in più, dove riaprendo si possono buttare. */
+const HEAVY = `(() => {
+  const post = Worker.prototype.postMessage, weight = Array.from({ length: 100_000 }, () => Math.random())
+  Worker.prototype.postMessage = function (said, ...rest) { return post.call(this, said.kind === 'saveTo' ? { ...said, page: { ...said.page, weight } } : said, ...rest) }
+})()`
 /** Il menu in una scheda nuova dello stesso browser. La scheda di prima, se c'è ancora, si chiude. */
 async function openAgain(page: Page, before = page): Promise<Page> {
   const next = await page.context().newPage()
@@ -59,7 +64,7 @@ test('SC-153, PA-101: andando a un altro indirizzo mentre si gioca il browser ch
   })
 })
 
-test('SC-153, PA-101: chi conferma in un attimo non perde niente lo stesso, ricaricando, andando altrove e chiudendo la scheda', async () => {
+test('SC-153, PA-101: chi conferma in un attimo non perde niente lo stesso, nemmeno con una partita grande, ricaricando, andando altrove e chiudendo la scheda', async () => {
   await withNewGame(async (page) => {
     await createGame(page, 'Via Roma')
     let now = page
@@ -73,6 +78,7 @@ test('SC-153, PA-101: chi conferma in un attimo non perde niente lo stesso, rica
       },
     ]) {
       const left = await play(now), asked = answering(now, true, 0)
+      await now.evaluate(HEAVY)
       await leave()
       assert.deepEqual(asked, ['beforeunload'])
       now = await openAgain(page, now)

@@ -330,11 +330,21 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 **Chiudere la pagina** (SC-153, PA-101). Se c'è qualcosa che il sito non ha ancora, la pagina lo dice al browser, ed è lui a chiedere se si vuole davvero uscire. 📖 [MDN, beforeunload](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)
 
 - **La copia non passa dalla pagina.** Il processo delle regole la dà dritta a quello dei salvataggi, su un canale (`saveTo` e `copyFrom`). *Perché:* mentre il browser chiede la pagina è ferma, i due processi no; e appena si conferma muoiono tutti.
-- **La pagina si trattiene 0,3 secondi** prima di lasciar chiedere al browser. *Perché:* c'è chi conferma in un attimo, e il browser può anche non chiedere niente. *Perché non di più:* una pagina che non risponde il browser la chiude da solo, e senza chiedere.
-
+- **La pagina si trattiene 0,3 secondi** prima di lasciar chiedere al browser, se c'è qualcosa da salvare. *Perché:* c'è chi conferma in un attimo, e il browser può anche non chiedere niente. Con la partita più grande una copia ci mette circa 0,2 secondi (sezione 2). *Perché non di più:* una pagina che non risponde entro un secondo Chromium la chiude da solo, e senza chiedere. 📖 [Chromium, 1968933002](https://codereview.chromium.org/1968933002)
 - **Intanto il tempo della partita è fermo** (PA-46): chi legge la domanda non guarda il negozio. Chi resta riprende da lì.
 - **L'immagine è l'ultima che c'era**, al massimo di due minuti prima: per farne una nuova servirebbe la pagina.
 - **Se il browser o il computer si fermano di colpo** nessuno può chiedere niente, e resta la copia di prima: si perdono al massimo due minuti (PA-101).
+
+✅ Misurato in Chromium sul gioco costruito: si gioca, si esce, si riapre, e si guarda se manca qualcosa. Ogni caso dodici volte: quattro ricaricando, quattro andando a un altro indirizzo, quattro chiudendo la scheda.
+
+| La partita, non compressa | Chi gioca conferma | Copie perse senza trattenersi | Trattenendosi |
+|---|---|---|---|
+| appena cominciata | all'istante | 0 | 0 |
+| 2 MB | all'istante | 12 | 0 |
+| 5 MB, la più grande che riusciamo a immaginare | all'istante | 12 | 0 |
+| ognuna delle tre | dopo 0,7 secondi | 0 | 0 |
+
+*Perché non basta chiedere la copia come le altre volte:* passando dalla pagina, che mentre il browser chiede è ferma, se ne perdevano 12 su 12.
 
 **Quando si apre il gioco** (PA-120, 121), dopo l'accesso e prima del menu:
 
