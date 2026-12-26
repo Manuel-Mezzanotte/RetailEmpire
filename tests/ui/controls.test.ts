@@ -113,6 +113,21 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   }
 })
 
+test('SC-03: di un doppio clic su un nome o su un avviso vale solo il primo: il secondo cade sul negozio, e non chiude ciò che si è appena aperto', (t) => {
+  const { controls, open, pick, wait } = start(t)
+  for (const jump of [() => controls.go({ to: 'card', of: 7 }, 'Burro'), () => controls.goToNotice({ id: 4, goTo: { furniture: 7 } }, null), () => controls.openNotices()]) {
+    jump()
+    const opened = open()
+    wait(399)
+    pick({ cell: FAR })
+    pick({ furniture: 8 })
+    assert.deepEqual(open(), opened)
+    wait(1)
+    pick({ cell: FAR })
+    assert.deepEqual(open(), { is: 'nothing' })
+  }
+})
+
 test('SC-36: un clic apre anche la scheda dello scarico, del camion e del proprietario, e nel negozio resta scelto quello', (t) => {
   const { open, pick, drawn } = start(t)
   for (const [of, thing] of [['dock', { dock: true }], ['truck', { truck: true }], ['owner', { owner: true }]] as const) {
@@ -157,19 +172,58 @@ test('SC-04: di salto in salto la strada si rifà all’indietro, un passo alla 
 })
 
 test('SC-04: chi apre qualcosa da sé comincia una strada nuova', (t) => {
-  const { controls, back, pick } = start(t)
+  const { controls, back, pick, wait } = start(t)
   const ways: readonly (() => unknown)[] = [
     () => controls.openTablet('build'), () => controls.close(), () => controls.take('checkout-compact', 60_000), () => controls.move({ id: 7, model: 'checkout-compact', number: 1 }),
     () => controls.go({ to: 'products', at: { page: 'stockroom' } }, null),
     // un clic nel negozio, con la scheda aperta da un salto
-    () => { controls.go({ to: 'card', of: 7 }, 'Magazzino'); pick({ furniture: 8 }) }, () => { controls.go({ to: 'card', of: 7 }, 'Magazzino'); pick({ cell: FAR }) },
+    ...[{ furniture: 8 }, { cell: FAR }].map((thing) => () => { controls.go({ to: 'card', of: 7 }, 'Magazzino'); wait(1_000); pick(thing) }),
   ]
   for (const [index, alone] of ways.entries()) {
     controls.go({ to: 'products', at: { page: 'cart' } }, 'Dispensa')
     assert.equal(back(), 'Dispensa')
+    // un doppio clic è passato da un pezzo
+    wait(1_000)
     alone()
     assert.equal(back(), null, `strada ${index}`)
   }
+})
+
+test('SC-126: gli avvisi che la finestrella ha mostrato sono letti quando la si chiude, in qualunque modo; «Mostra» non la chiude', (t) => {
+  const { controls, open, pick, sent, wait } = start(t)
+  const reads = (): unknown => sent.splice(0).map((command) => (command.do === 'notice.read' ? command.notices : command.do))
+  for (const close of [() => controls.close(), () => pick({ cell: FAR }), () => controls.openTablet('build'), () => controls.toggleNotices(), () => controls.goToNotice({ id: 4, goTo: { furniture: 7 } }, 'Avvisi')]) {
+    controls.openNotices()
+    controls.saw(4)
+    controls.saw(9)
+    controls.showWeek(true)
+    controls.saw(4)
+    assert.deepEqual([open(), reads()], [{ is: 'notices', week: true }, []])
+    wait(1_000)
+    close()
+    assert.deepEqual(reads(), [[4, 9]])
+    controls.close()
+    assert.deepEqual(reads(), [], 'si dice una volta sola')
+  }
+})
+
+test('SC-126, SC-127, SC-04: un clic su un avviso lo legge e porta lì; dalla finestrella ci si torna, com’era', (t) => {
+  const { controls, open, back, sent, drawn } = start(t)
+  // dalla riga sotto la campana: non c'è una pagina a cui tornare
+  controls.goToNotice({ id: 4, goTo: { furniture: 7 } }, null)
+  assert.deepEqual([open(), back(), drawn(), sent.splice(0)], [{ is: 'card', of: 7, shelf: null }, null, ['select {"furniture":7}', 'flyTo {"furniture":7}'], [{ do: 'notice.read', notices: [4] }]])
+  controls.openNotices()
+  controls.showWeek(true)
+  controls.goToNotice({ id: 5, goTo: { page: { page: 'stockroom' } } }, 'Avvisi')
+  assert.deepEqual([open(), back()], [{ is: 'tablet', section: 'products' }, 'Avvisi'])
+  controls.back()
+  assert.deepEqual([open(), back()], [{ is: 'notices', week: true }, null])
+  // da nessuna parte: non succede niente
+  controls.goToNotice({ id: 6, goTo: {} }, 'Avvisi')
+  assert.deepEqual([open().is, sent.splice(0)], ['notices', [{ do: 'notice.read', notices: [5] }]])
+  // uno che aggiunge la pagina: le regole non lo conoscono, e non sanno che farsene
+  controls.goToNotice({ id: -1, goTo: { page: { page: 'settings' } } }, 'Avvisi')
+  assert.deepEqual([open(), back(), sent], [{ is: 'tablet', section: 'settings' }, 'Avvisi', []])
 })
 
 test('SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {

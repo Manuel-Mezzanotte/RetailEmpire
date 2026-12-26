@@ -41,7 +41,8 @@ export function Tablet<Section extends string>({ symbol, sections, open, name, o
       className="absolute inset-0 grid place-items-center bg-black/20"
       onPointerDown={({ target, currentTarget }) => { outside.current = target === currentTarget }}
       onPointerUp={({ target, currentTarget }) => { outside.current &&= target === currentTarget }}
-      onClick={() => { if (outside.current) onClose() }}
+      // il secondo di un doppio clic su «Costruisci» cade qui, perché sotto il puntatore intanto è comparso il tablet: non lo chiude
+      onClick={({ detail }) => { if (outside.current && detail < 2) onClose() }}
     >
       <section
         ref={box}

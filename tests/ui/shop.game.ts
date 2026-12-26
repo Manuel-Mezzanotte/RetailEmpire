@@ -67,10 +67,11 @@ test('SC-01, SC-28: lo schermo è il negozio, con i numeri in alto, i pulsanti i
 
 test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e alla fine c’è la pausa', async () => {
   await inShop(async (page) => {
-    // SC-28: livello, punti sviluppo, saldo, ora con il giorno, stato
-    assert.deepEqual(await words(top(page)), ['Liv. 12', '1.450 / 2.000 XP', '4 PS', '36.480 €', 'Sabato 11:24 · giorno 34', 'Aperto'])
+    // SC-28: la campana con quanti avvisi sono da leggere e il segno del più grave, livello, punti sviluppo, saldo, ora con il giorno, stato
+    assert.deepEqual(await words(top(page)), ['3', '!', 'Liv. 12', '1.450 / 2.000 XP', '4 PS', '36.480 €', 'Sabato 11:24 · giorno 34', 'Aperto'])
     const pause = await where(button(page, 'Metti in pausa'))
     assert.ok(pause.x + pause.width > 1260, JSON.stringify(pause))
+    assert.ok((await where(button(page, 'Avvisi: 3 da leggere'))).x < 20)
   }, 'show=full')
   // il primo minuto di una partita nuova: senza punti sviluppo la voce non c'è
   await inShop(async (page) => {
@@ -123,8 +124,8 @@ test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i 
   await inShop(async (page) => {
     const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => node.getAttribute('aria-label') ?? node.textContent ?? ''))
     const screen = page.locator('.fixed.inset-0').first()
-    // niente voci grigie, niente «presto»: Finanze arriva con i soldi, e campana, ingranaggio e «?» non ci sono ancora
-    assert.deepEqual(await names(screen), ['Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti'])
+    // niente voci grigie, niente «presto»: Finanze arriva con i soldi, il «?» con il manuale, e l'ingranaggio c'è solo se ha che cosa aprire
+    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti'])
     assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
     await build(page).click()
     const sections = await names(tablet(page).getByRole('navigation').first())
@@ -231,6 +232,10 @@ test('SC-03: un clic chiude il tablet solo se comincia e finisce fuori, con il t
       await page.keyboard.press('Escape')
       await tablet(page).waitFor({ state: 'detached' })
     }
+    // di un doppio clic su «Costruisci» il secondo cade già accanto al tablet
+    await build(page).dblclick()
+    await stays('con un doppio clic sul pulsante che lo apre')
+    await page.keyboard.press('Escape')
     // si sceglie del testo e si lascia il mouse oltre il bordo, o il contrario
     await page.keyboard.press('1')
     const box = await whereStill(tablet(page)), inside = { x: box.x + 300, y: box.y + 200 }, outside = { x: 20, y: 200 }
@@ -291,7 +296,7 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     assert.ok(await isPaused(page))
     // i tasti di ciò che arriva dopo non fanno niente
     const now = await picture(page)
-    for (const key of ['v', 'n', 'o', 'h', 'c', '3', '4', '5', '6', '7']) await page.keyboard.press(key)
+    for (const key of ['v', 'o', 'h', 'c', '3', '4', '5', '6', '7']) await page.keyboard.press(key)
     assert.equal(await picture(page), now)
     assert.equal(await page.getByRole('dialog').count(), 0)
     await page.keyboard.press('1')
@@ -300,6 +305,13 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     await page.keyboard.press('2')
     await page.getByRole('dialog', { name: 'Prodotti' }).waitFor()
     assert.equal(await page.getByRole('dialog').count(), 1)
+    // N è la campana: apre gli avvisi, e una seconda volta li chiude
+    const notices = page.getByRole('region', { name: 'Avvisi' })
+    await page.keyboard.press('n')
+    await notices.waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    await page.keyboard.press('n')
+    await notices.waitFor({ state: 'detached' })
   }, '', { reducedMotion: 'reduce' })
 })
 
@@ -350,7 +362,7 @@ test('SC-167: dopo un clic nessun pulsante resta scelto, e con Tab si arriva a t
     assert.equal(await walls.getAttribute('aria-pressed'), 'true')
 
     const outline = (): Promise<string> => page.evaluate(() => { const { outlineStyle, outlineWidth } = getComputedStyle(document.activeElement as Element); return `${outlineStyle} ${outlineWidth}` })
-    for (const name of ['Metti in pausa', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci']) {
+    for (const name of ['Avvisi: 1 da leggere', 'Metti in pausa', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci']) {
       await tabTo(page, name)
       assert.equal(await outline(), 'solid 3px', name)
     }
@@ -403,7 +415,7 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
     await english.waitFor()
     assert.equal(await english.getByRole('button', { name: 'Refrigeration' }).getAttribute('aria-current'), 'true')
     await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
-    assert.deepEqual((await words(top(page))).slice(0, 5), ['Level 12', '1,450 / 2,000 XP', '4 DP', '€2,450', 'Wednesday 10:00 · day 3'])
+    assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '1,450 / 2,000 XP', '4 DP', '€2,450', 'Wednesday 10:00 · day 3'])
     await page.keyboard.press('Escape')
     await button(page, 'Whole store').waitFor()
     await button(page, 'Italiano').click()
