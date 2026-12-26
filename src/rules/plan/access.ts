@@ -3,7 +3,7 @@
 import { getFurniture } from '../../catalog'
 import type { CatalogId, Facing, Place } from '../../shared/basics'
 import type { Sides } from '../../shared/catalog'
-import { FACINGS, NOWHERE, cellBeside } from './cells'
+import { FACINGS, NOWHERE, cellBeside, opposite } from './cells'
 import { canStand, footprint, noWall, type Floor, type Walkers } from './plan'
 
 /** I lati da cui si usa, contati dal fronte: 0 davanti, 1 a destra di chi guarda verso il fronte, 2 dietro. */
@@ -44,3 +44,11 @@ export const cellsToUse = (plan: Floor, piece: Standing, walkers: Walkers): read
 /** Tutte quelle accanto. Da una di queste si monta. */
 export const cellsAround = (plan: Floor, piece: Standing, walkers: Walkers): readonly number[] => cellsBeside(plan, piece, FACINGS, walkers)
 export const cellsToBuild = (plan: Floor, piece: Standing): readonly number[] => cellsAround(plan, piece, 'squad')
+
+/** Da che parte è girato chi lavora a un arredo da una casella lì accanto: verso di lui. Di una cosa appesa si sta sotto, e si guarda la parete. */
+export function facingTo({ model, place }: Standing, cell: number): Facing {
+  if (getFurniture(model).stands === 'wall') return opposite(place.facing)
+  const own = footprint(model, place), side = FACINGS.find((way) => own.includes(cellBeside(cell, way)))
+  if (side === undefined) throw new Error(`pianta: la casella ${cell} non è accanto a ${model}`)
+  return side
+}

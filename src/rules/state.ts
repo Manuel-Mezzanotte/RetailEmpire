@@ -2,6 +2,7 @@
 // oggetti. Tutto ciò che c'è qui si salva, e tutto ciò che serve a continuare la partita è qui. Gli elenchi sono in ordine di id.
 // Ciò che si ricava, e ciò che serve solo alla vista, sta in beside.ts.
 import type { CatalogId, Cents, Edge, Facing, Id, Place, Time, Tint } from '../shared/basics'
+import type { OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from './money/kinds'
 
@@ -24,6 +25,7 @@ export interface State {
   readonly orders: OrderState[]
   readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`
   readonly people: PersonState[]         // chi è nel lotto adesso
+  readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
   readonly money: MoneyState
   readonly growth: GrowthState
   readonly history: HistoryState
@@ -65,6 +67,8 @@ export interface FurnitureState extends Awake {
   place: Place
   paid: Cents
   state: 'ghost' | 'parcel' | 'ready'    // CO-55
+  /** Di un pacco, quanto montaggio è già stato fatto, in minuti di chi lavora al 100% (CO-62). Negli altri casi è 0. */
+  built: Time
   readonly shelves: ShelfState[]
 }
 /** Un ripiano o un modulo. `label` è il prodotto a cui è assegnato, `product` quello dei pezzi che ci sono (ME-49, ME-50). */
@@ -89,9 +93,17 @@ export interface PersonState extends Awake {
   heading: Facing | null
   /** La casella a cui sta andando; `null` se da nessuna parte. */
   goal: number | null
+  /** Che cosa sta facendo da fermo, da `since` fino alla sua sveglia; `null` se cammina, o se non fa niente. */
+  gesture: Gesture | null
   /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente. */
   readonly goods: Stack[]
 }
+
+/** Un gesto: ciò che chi lavora fa da fermo, davanti alla cosa su cui lavora (regole.md, 10). */
+export interface Gesture { readonly kind: 'build'; readonly furniture: Id }
+
+/** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
+export interface TaskState { readonly id: Id; readonly work: OwnerWork; readonly who: Id }
 
 export interface MoneyState {
   start: Cents                           // il capitale iniziale

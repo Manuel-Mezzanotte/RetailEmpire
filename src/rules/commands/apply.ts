@@ -7,13 +7,14 @@ import { furnitureMove } from './furniture-move'
 import { furnitureSell } from './furniture-sell'
 import { ownerGo } from './owner-go'
 import { ownerStop } from './owner-stop'
+import { ownerWork } from './owner-work'
 import type { CommandName, CommandOf, Rule } from './rule'
 import { timePause } from './time-pause'
 
 /** Le mosse costruite. Le altre di formati.md, 2 arrivano con i loro giri. */
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
-  'owner.go': ownerGo, 'owner.stop': ownerStop,
+  'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
 }
 const ruleFor = <Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | undefined => RULES[command.do as Name] as Rule<Name> | undefined
 
