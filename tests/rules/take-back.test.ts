@@ -21,6 +21,7 @@ import { Viewer } from './viewer'
 
 const SHELF = 'wall-shelf-small', LARGE = 'wall-shelf-large', FRIDGE = 'fridge-double-door', RACK = 'storage-rack-small', COLD = 'cold-storage-rack'
 const refused = (why: object) => ({ ok: false, why })
+const NEEDS_RACK = { code: 'rack.needed', product: 'penne', keeps: 'normal' }
 /** Solo che cosa fa, senza minuti né caselle. */
 const plain = (lines: readonly string[]): readonly string[] => lines.map((line) => line.split(' | ').slice(2).join(' '))
 const lastIds = (state: State, many: number): readonly Id[] => state.furniture.slice(-many).map(({ id }) => id)
@@ -47,7 +48,7 @@ test('ME-51: se in magazzino non c’è posto va allo scarico; ciò che non sta 
   // allo scarico si va dal retro, con la merce in mano (CO-12): sono 20 caselle, e nel posto libero ci sta un collo da 24
   assert.deepEqual(whole(state, takeBack(shelf, 1)), ['0 | 2,3 | take | 1.1 24', '9 | 17,8 | put | d5 24', '10 | 17,8 | fine'])
   assert.deepEqual([onShelves(state, shelf), atDock(state)[5]], [[['penne', 6]], ['penne', 24]])
-  assert.deepEqual(order(state, takeBack(shelf, 1)), refused({ code: 'takeBack.noRoom', units: 6 }))
+  assert.deepEqual(order(state, takeBack(shelf, 1)), refused(NEEDS_RACK))
   // prima il magazzino: ciò che non entra nell'ultimo modulo va allo scarico, nello stesso viaggio
   const both = shelfOf(20, [RACK, 16, 2, S]), [rack] = both.rest
   toShelf(both.state, rack, 1, 'rice', 100)
@@ -88,18 +89,28 @@ test('ME-51: si comincia dal ripiano più vicino, poi dal più in alto e più a 
 })
 
 test('ME-51: se non c’è posto da nessuna parte si rifiuta, contando anche ciò che è in viaggio (ME-33), e non si muove niente (ME-102)', () => {
-  const full = shelfOf(20)
+  /** Lo scaffale nel retro c'è, ed è pieno di sale. */
+  const packed = (...others: readonly Piece[]): ReturnType<typeof shelfOf> => {
+    const all = shelfOf(20, [RACK, 16, 2, S], ...others)
+    for (const shelf of [1, 2]) toShelf(all.state, all.rest[0], shelf, 'salt', 125)
+    return all
+  }
+  const full = packed()
   for (const crate of [0, 1, 2, 3, 4, 5]) toDock(full.state, crate, 'rice', 10)
   const before = fingerprint(full.state)
   assert.deepEqual(order(full.state, takeBack(full.shelf, 1)), refused({ code: 'takeBack.noRoom', units: 20 }))
   assert.equal(fingerprint(full.state), before)
+  // senza uno scaffale, o con uno solo freddo, si legge che cosa manca: di più ripiani, il primo prodotto che non ce l'ha
+  const none = shelfOf(20, [COLD, 16, 2, S], [SHELF, 5, 2, S])
+  for (const crate of [0, 1, 2, 3, 4, 5]) toDock(none.state, crate, 'rice', 10)
+  assert.deepEqual(order(none.state, takeBack(none.shelf, 1)), refused(NEEDS_RACK))
   // un posto è libero, ma è della consegna che sta arrivando
-  const coming = shelfOf(20)
+  const coming = packed()
   for (const crate of [0, 1, 2, 3, 4]) toDock(coming.state, crate, 'rice', 10)
   onTheWay(coming.state, 120, [['salt', 20]])
   assert.deepEqual(order(coming.state, takeBack(coming.shelf, 1)), refused({ code: 'takeBack.noRoom', units: 20 }))
   // un posto è vuoto, ma è quello del collo che ha in mano: ci torna quello (ME-07)
-  const held = shelfOf(20, [SHELF, 5, 2, S]), [salt] = held.rest
+  const held = packed([SHELF, 5, 2, S]), [, salt] = held.rest
   label(held.state, salt, 'salt')
   for (const crate of [1, 2, 3, 4, 5]) toDock(held.state, crate, 'rice', 10)
   toDock(held.state, 0, 'salt', 20)

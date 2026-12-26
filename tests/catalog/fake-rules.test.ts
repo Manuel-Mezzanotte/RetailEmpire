@@ -203,11 +203,11 @@ test('formati.md, 5: tremila messaggi su uno stato completo danno lo stato compl
   assert.equal(play.broken, false)
   assert.equal(play.motion.lost, 0)
   const now = new ShopCopy(full())
-  for (const key of ['balance', 'state', 'dock', 'prices', 'furniture', 'people'] as const) assert.deepEqual(play.shop[key], now[key], key)
+  for (const key of ['balance', 'state', 'dock', 'cargo', 'prices', 'furniture', 'people'] as const) assert.deepEqual(play.shop[key], now[key], key)
   // la strada del proprietario si dice quando cambia: quella della vista può avere davanti le caselle già passate, che toglie chi disegna
   assert.deepEqual(play.shop.path.slice(play.shop.path.length - now.path.length), now.path)
   assert.ok(now.path.length > 0 || play.shop.path.length === 0)
-  assert.deepEqual([...seen].sort(), ['balance', 'dock', 'enter', 'furniture', 'hands', 'icon', 'leave', 'line', 'mood', 'path', 'receipt', 'shelf'])
+  assert.deepEqual([...seen].sort(), ['balance', 'cargo', 'dock', 'enter', 'furniture', 'hands', 'icon', 'leave', 'line', 'mood', 'path', 'receipt', 'shelf'])
   // e anche le persone sono dove le mette uno stato completo appena aperto
   const other = new Playback(full())
   for (const [who, row] of other.rows) {
@@ -296,13 +296,13 @@ test('TECNICA 11: accetta ogni comando dopo un attimo, e a richiesta rifiuta con
   const { rules, client, ask, wait } = await connect(t)
   await ask(client.open({ start: GAME }), 10)
   let answered = false
-  const reply = client.send({ do: 'shop.open' }).then((answer) => { answered = true; return answer })
+  const reply = client.send({ do: 'shop.close' }).then((answer) => { answered = true; return answer })
   await wait(100)
   assert.equal(answered, false)
   assert.deepEqual(await ask(reply), { ok: true })
 
   rules.refuse({ code: 'money.short', missing: 12_000 })
-  assert.deepEqual(await ask(client.send({ do: 'shop.open' })), { ok: false, why: { code: 'money.short', missing: 12_000 } })
+  assert.deepEqual(await ask(client.send({ do: 'shop.close' })), { ok: false, why: { code: 'money.short', missing: 12_000 } })
   assert.deepEqual(await ask(client.send({ do: 'time.pause', on: false })), { ok: true })
   rules.refuse(null)
   const bought = await ask(client.send({ do: 'furniture.buy', model: 'fridge-double-door', place: { ...lot(12, 2), facing: 2 }, cost: 125_000 }))

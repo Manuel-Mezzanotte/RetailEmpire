@@ -1,5 +1,6 @@
 // «Porta in magazzino»: i colli dello scarico entrano nei moduli, uno per viaggio, finché ce ne sta (ME-46, ME-58).
 import { getGoods } from '../../catalog'
+import { whyNoRoom } from '../goods/back'
 import { boardAfterArrivals } from '../goods/incoming'
 import { merged, share, sumOf } from '../goods/parts'
 import { reservesOf, unitsFree } from '../goods/reserved'
@@ -9,9 +10,10 @@ import { errand } from './errand'
 
 export const store = errand<'store'>({
   check(state, person) {
-    const held = fromDock(person), units = sumOf(held) + sumOf(cratesFree(state, person))
-    if (units === 0) return { code: 'store.nothing' }
-    return inside(modulesFor(state, person), person, held).length > 0 || nextTrip(state, person) ? null : { code: 'takeBack.noRoom', units }
+    const held = fromDock(person), waiting = [...held, ...cratesFree(state, person)]
+    if (waiting.length === 0) return { code: 'store.nothing' }
+    if (inside(modulesFor(state, person), person, held).length > 0 || nextTrip(state, person)) return null
+    return whyNoRoom(state, waiting.map(({ product }) => product), sumOf(waiting))
   },
   plan: nextTrip,
   /** Ciò che viene dallo scarico entra; ciò che era in un modulo ci torna. Se è lo stesso si posano insieme. */

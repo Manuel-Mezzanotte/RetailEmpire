@@ -34,7 +34,7 @@ test('SC-70: in cima al tablet, da sinistra, il simbolo, le sezioni, il saldo, l
     assert.equal(await behind.count(), 1)
     assert.match(await behind.evaluate((node) => getComputedStyle(node).filter), /^blur\(\d/)
     // un clic sulla pausa che si intravede dietro non la preme: chiude il tablet, come ogni clic fuori
-    const { x, y, width, height } = await page.locator('header').first().getByRole('button').evaluate((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height } })
+    const { x, y, width, height } = await page.locator('header').first().getByRole('button', { name: 'Fai ripartire' }).evaluate((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height } })
     await page.mouse.click(x + width / 2, y + height / 2)
     await tablet(page).waitFor({ state: 'detached' })
     assert.equal(await button(page, 'Fai ripartire').count(), 1)
@@ -59,7 +59,7 @@ test('SC-73: le categorie con dentro qualcosa, dall’alto, e ognuna mostra i su
       Scaffali: ['Scaffale a parete piccolo', 'Scaffale a parete grande', 'Gondola doppia piccola'],
       Refrigerazione: ['Frigorifero a una porta', 'Frigorifero a due porte'],
       Casse: ['Cassa compatta'],
-      Magazzino: ['Scaffale industriale piccolo', 'Scaffalatura refrigerata'],
+      Magazzino: ['Scaffale industriale piccolo', 'Scaffale refrigerato'],
     }
     for (const [category, wanted] of Object.entries(each)) {
       await choose(page, category)
@@ -113,7 +113,7 @@ test('SC-74: in un riquadro si leggono immagine, nome, misure e, sulla stessa ri
     const wanted: Readonly<Record<string, readonly [size: string, price: string]>> = {
       'Scaffale a parete piccolo': ['1 × 1', '150 €'], 'Scaffale a parete grande': ['2 × 1', '380 €'], 'Gondola doppia piccola': ['2 × 1', '350 €'],
       'Frigorifero a una porta': ['1 × 1', '1.000 €'], 'Frigorifero a due porte': ['2 × 1', '1.250 €'], 'Cassa compatta': ['1 × 1', '600 €'],
-      'Scaffale industriale piccolo': ['1 × 1', '260 €'], 'Scaffalatura refrigerata': ['2 × 1', '900 €'],
+      'Scaffale industriale piccolo': ['1 × 1', '260 €'], 'Scaffale refrigerato': ['2 × 1', '900 €'],
     }
     for (const [name, [size, price]] of Object.entries(wanted)) {
       const one = box(page, name)

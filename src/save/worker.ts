@@ -41,5 +41,4 @@ here.onmessage = ({ data }) => {
     })
   }).catch(report)
 }
-// è tornata la rete: ciò che aspetta parte subito
-self.addEventListener('online', () => saves?.hear({ kind: 'send' }))
+self.addEventListener('online', () => saves?.hear({ kind: 'online' }))

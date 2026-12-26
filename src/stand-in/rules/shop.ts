@@ -15,7 +15,8 @@ import type { Reply } from '../../shared/reasons'
 import type { Snapshot } from '../../shared/snapshot'
 import { Bell } from './bell'
 import { answer } from './commands'
-import { customer, owner, truck } from './people'
+import { WEEK, type Week } from './hours'
+import { customer, keeper, owner, truck } from './people'
 import { FULL_PLAN, Roads, cellsIn, cellsOf, checkoutSpot, shelfSpot, structureLook, type Point, type Spot } from './plan'
 import { SHELVES } from './stock'
 import { Stores } from './stores'
@@ -64,6 +65,11 @@ const nameFor = (model: CatalogId): string => (SHORT_NAMES[model] ?? nameOf(mode
 export const holdsOf = (model: FurnitureModel, product: CatalogId): number => holds(model, getGoods(product))
 /** Quanti colli fanno dei pezzi: uno cominciato conta intero (ME-59). */
 export const cratesOf = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
+/** I colli di un mucchio di pezzi: per primo quello già cominciato. */
+const inCrates = ({ product, units }: Goods): DockCrate[] => {
+  const { crate } = getGoods(product), crates = cratesOf(product, units)
+  return Array.from({ length: crates }, (_, i) => ({ product, units: i ? crate : units - (crates - 1) * crate }))
+}
 /** Un arredo da deposito: i suoi ripiani sono moduli, e la merce che c'è dentro è in magazzino. */
 export const isRack = (model: CatalogId): boolean => getFurniture(model).category === 'stockroom'
 export const isCheckout = (model: CatalogId): boolean => getFurniture(model).category === 'checkouts'
@@ -82,6 +88,9 @@ export class FakeShop {
   /** La pagina si sta guardando (PA-46): se no il tempo è fermo, e per la vista è una pausa come le altre. */
   visible = true
   balance: Cents = 245_000
+  /** L'orario, e se adesso si entra: lo cambiano le sue ore, «Apri ora» e «Chiudi ora». */
+  week: Week = WEEK
+  isOpen = true
   /** Quanti scontrini da quando si è aperto: ognuno dà un po' di esperienza (SV-01). */
   receipts = 0
   readonly pieces = new Map<Slot, Piece>()
@@ -108,6 +117,8 @@ export class FakeShop {
   deliveries: readonly Delivery[] = []
   /** Che cosa ha portato il camion che è nel piazzale; `null` se non c'è. */
   cargo: readonly Delivery[] | null = null
+  /** I colli che ha a bordo adesso, nell'ordine in cui scendono. */
+  aboard: readonly DockCrate[] = []
 
   private readonly structure = structureLook()
   private roads: Roads
@@ -136,6 +147,7 @@ export class FakeShop {
     this.start(owner(this))
     for (let who = 1; who <= CUSTOMERS; who++) this.start(customer(this, who, CUSTOMERS))
     this.start(truck(this))
+    this.start(keeper(this))
     this.start(this.bell.watch(this))
     this.refresh()
     this.bell.open(this)
@@ -185,8 +197,8 @@ export class FakeShop {
   snapshot(): Omit<Snapshot, 'step' | 'pace'> {
     const { shop, symbol, main, second } = this.game, people = [...this.people.values()]
     return {
-      now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], path: this.path,
-      shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: 'open' },
+      now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], cargo: this.aboard, path: this.path,
+      shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: this.state },
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
       people: people.map(({ who, look, holds, face }) => ({ who, person: look, holds, face, hurry: false })),
@@ -222,10 +234,21 @@ export class FakeShop {
     this.tell({ is: 'enter', who, person })
   }
   leave(who: Slot): void {
+    const before = this.state
     this.people.delete(who)
     if (who === TRUCK) this.truckAt = []
     this.tell({ is: 'leave', who })
+    // è uscito l'ultimo cliente: adesso è chiuso davvero (PA-67)
+    if (this.state !== before) this.tell({ is: 'shop', state: this.state })
   }
+  /** Se si entra ancora. Finché dentro c'è qualcuno, un negozio che non fa entrare è «In chiusura» (PA-67). */
+  setOpen(on: boolean): void {
+    if (on === this.isOpen) return
+    this.isOpen = on
+    this.tell({ is: 'shop', state: this.state })
+  }
+  get customers(): number { return [...this.people.values()].filter(({ look }) => look.kind === 'customer').length }
+  get state(): 'open' | 'closing' | 'closed' { return this.isOpen ? 'open' : this.customers > 0 ? 'closing' : 'closed' }
 
   /** Fa vedere un gesto, e rende quanto dura: lo si aspetta con `yield`. Se quello di prima non è finito, lo interrompe subito. */
   show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number; readonly puts?: boolean } = {}): Time {
@@ -331,6 +354,13 @@ export class FakeShop {
     this.dock.splice(0, this.dock.length, ...crates)
     this.tell({ is: 'dock', crates: [...this.dock], ...(by === undefined ? {} : { by }) })
   }
+  /** Che cosa c'è sul camion: si dice solo se è cambiato. */
+  load(deliveries: readonly Delivery[]): void {
+    const crates = deliveries.flatMap(({ goods }) => goods.flatMap(inCrates)), count = (all: readonly DockCrate[]): number => all.reduce((sum, { units }) => sum + units, 0)
+    if (count(crates) === count(this.aboard)) return
+    this.aboard = crates
+    this.tell({ is: 'cargo', crates })
+  }
   /** Mette la merce dov'è in `stores`: dice solo i posti che cambiano. */
   store(stores: Stores, by?: Slot): void {
     for (const { slot, shelf, product, units } of stores.modules) {
@@ -393,6 +423,7 @@ export class FakeShop {
       })
       return goods.length ? [{ ...delivery, goods, waits: true }] : []
     })
+    this.load(this.deliveries.filter(({ waits }) => waits))
     if (!down.crates) return
     this.store(stores)
     this.bell.delivered(this, down)

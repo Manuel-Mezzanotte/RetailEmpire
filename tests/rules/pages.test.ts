@@ -6,6 +6,7 @@ import { advance, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { moveUnits } from '../../src/rules/goods/move'
 import { transportFor } from '../../src/rules/goods/transport'
+import { openNow } from '../../src/rules/hours/opening'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { getById } from '../../src/rules/state'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
@@ -24,11 +25,12 @@ import { assign, inHand, label, restock, restockProduct, standAt, takeBack, work
 import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
+import { come } from './visits'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['opening', 'skipped', 'prices', 'account', 'ledger', 'level']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped', 'prices', 'account', 'ledger', 'level']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -73,8 +75,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
     ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
-    ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
+    ['stockroom', read(state, 'stockroom')], ['opening', read(state, 'opening')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
+    ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
@@ -82,7 +85,8 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     // gli avvisi non sono appena nati: la riga sotto la campana è vuota, come nell'esempio senza avvisi
     const fake = aspect === 'bar' ? { ...FAKE.bar.full, bell: { ...FAKE.bar.full.bell, fresh: [] } } : FAKE[aspect].full
     // un preventivo con l'avviso, e la vendita dell'ultimo scaffale, hanno un testo dove di solito c'è `null`
-    const fields = (one: unknown) => fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1'))
+    // le ore a cui saltare arrivano con il salto
+    const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1').replace(/^skips\[\].*/, 'skips')))]
     assert.deepEqual(fields(page), fields(fake), aspect)
     assert.equal(page!.page, fake.page)
     assert.equal(page!.at, state.now)
@@ -95,7 +99,7 @@ test('la barra: il primo minuto di una partita, e quella disegnata in SC-28 (SC-
   const later = shopWithBalance(3_648_000)
   advance(later, ((33 * 24 + 11) * 60 + 24) * 1_000)
   Object.assign(later.growth, { level: 12, xp: 1_450, points: 4 })
-  later.shop.state = 'open'
+  openNow(later)
   must(later, { do: 'time.pause', on: false })
   // quella disegnata ha tre avvisi da leggere: sono nella prova dopo. Qui ci sono i conti dei giorni, e che si è aperto senza niente in vendita
   must(later, { do: 'notice.read', notices: read<NoticesPage>(later, 'notices')!.notices.map(({ id }) => id) })
@@ -346,7 +350,7 @@ test('la scheda di un arredo da deposito: i moduli, assegnati o liberi, e se c�
 
 test('«Vendi» e «Sposta» dicono lo stesso motivo del comando; ciò che c’è sul piazzale non li ha (SC-10, SC-54)', () => {
   const state = newShop(), till = owned(state, ['checkout-compact', 9, 9, E])
-  state.shop.state = 'open'
+  openNow(state)
   const { can, says } = read<ThingPage>(state, 'furniture', till)!
   assert.deepEqual([can, says], [{ move: null, sell: { code: 'sell.lastCheckout' } }, { code: 'bags.missing' }])
   const parking = state.furniture.find(({ model }) => model === 'parking-space')!

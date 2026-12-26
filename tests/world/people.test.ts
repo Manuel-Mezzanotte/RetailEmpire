@@ -116,7 +116,7 @@ test('CO-124: chi in pausa viene spostato da una posa sta già in piedi nella ca
   assert.ok(play.clock.still)
   const [who, row] = [...play.rows].find(([, one]) => motion.action(one) === ACTION.walk) ?? assert.fail('non cammina nessuno'), from = { x: motion.x[row], z: motion.z[row] }
   // com'è disegnato: dove sta, quanto conta la posa di adesso, e di quanto le gambe si allungano verso i piedi
-  const drawn = (): { x: number; z: number; pose: number; weight: number; legs: number } => { const [x, , z, , , pose, weight, , , , , , ...legs] = table.image.data.subarray(row * 16, row * 16 + 16); return { x, z, pose, weight, legs: Math.max(...legs.map(Math.abs)) } }
+  const drawn = (): { x: number; z: number; pose: number; weight: number; legs: number } => { const [x, , z, , , pose, weight, , , , , , ...legs] = table.image.data.subarray(row * 20, row * 20 + 16); return { x, z, pose, weight, legs: Math.max(...legs.map(Math.abs)) } }
   says(segment(who, { action: ACTION.walk, atOnce: true, fromX: from.x, fromZ: from.z, toX: from.x + 2, toZ: from.z, end: 0.33 }))
   play.tick(0)
   cast.update(0, true)

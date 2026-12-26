@@ -157,7 +157,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-45 · Senza magazzino.** Finché non c'è un arredo da deposito, tutta la merce resta allo scarico e da lì si porta in sala. `fase 1 · guida 54`
 
-**ME-46 · 💡 Dallo scarico non si muove da sola.** Se dopo la consegna si libera posto in magazzino, i colli restano allo scarico finché una persona non li porta dentro con «Porta in magazzino». Li porta tutti, uno per viaggio (ME-58): comincia dal primo posto dello scarico, e smette quando non entra più niente. *Perché: uno scarico pieno è un problema che si deve vedere.* `fase 1 · guida 54, 67 e 79`
+**ME-46 · 💡 Dallo scarico non si muove da sola.** Se dopo la consegna si libera posto in magazzino, i colli restano allo scarico finché una persona non li porta dentro con «Porta in magazzino». Li porta tutti, uno per viaggio (ME-58): comincia dal primo posto dello scarico, e smette quando non entra più niente. *Perché: uno scarico pieno è un problema che si deve vedere.* Il pulsante c'è nella scheda dello scarico e, finché lì c'è della merce, in quella di ogni scaffale del retro, che dice anche quanti colli sono. Appena si assegna un modulo a un prodotto che è allo scarico diventa quello principale. *Perché anche lì: chi dà un modulo all'olio, con l'olio lì fuori, si aspetta di mandare subito qualcuno a prenderlo (chiesto da Manuel il 26 dicembre 2026, giocando).* `fase 1 · guida 54, 67 e 79`
 
 ---
 
@@ -293,6 +293,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Cambiare prodotto a un modulo | Serve alla merce in viaggio (ME-33) | «Serve per la consegna delle 14:00» | 1 |
 | «Rifornisci» | I ripiani sono già pieni | «È già tutto pieno» | 1 |
 | «Rifornisci» | Non c'è merce | «Latte fresco: non c'è niente da portare»; se è in viaggio, «Latte fresco: in arrivo alle 14:00» | 1 |
+| «Porta in magazzino», «Riporta in magazzino» | Nel retro nessuno scaffale montato è fatto per quel prodotto (ME-19) | «Latte fresco: serve uno scaffale refrigerato», «Penne: serve uno scaffale da magazzino» | 1 |
 | «Porta in magazzino», «Riporta in magazzino» | Non c'è posto | «Non c'è posto per 20 pezzi» | 1 |
 | Liquidare | Tutti i pezzi sono già riservati per un lavoro (ME-06) | «Questi pezzi servono già» | 2 |
 

@@ -244,7 +244,7 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
       if (upTo(2) === 0) shelf.label = one(able)
     }
     for (let crate = 0; crate < 6; crate++) if (upTo(5) < crowd) { const product = one(some); toDock(state, crate, product, upTo(2) === 0 ? PRODUCTS[product].crate : 1 + upTo(PRODUCTS[product].crate)) }
-    for (let times = upTo(3); times > 0; times--) onTheWay(state, 33 + upTo(60), [...new Set([one(some), one(some)])].map((product) => [product, PRODUCTS[product].crate * (1 + upTo(4))]))
+    for (let times = upTo(3); times > 0; times--) onTheWay(state, 14 + upTo(60), [...new Set([one(some), one(some)])].map((product) => [product, PRODUCTS[product].crate * (1 + upTo(4))]))
     standAt(state, 16, 9)
     // a volte ha già in mano qualcosa: dallo scarico, da un modulo, o da tutti e due
     const owner = ownerOf(state), stores = slotsOf(state).filter(({ units }) => units > 0)
@@ -258,7 +258,11 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
     const held = owner.goods.filter(({ home }) => home?.at === 'atDock').reduce((sum, { units }) => sum + units, 0), first: Heap = new Map()
     for (const { home, units } of owner.goods) if (home?.at === 'inStockroom') pile(first, home, units)
     const entering = held > 0 ? indoors(state, owner.goods[0].product, held, first) : 0, waiting = state.dock.reduce((sum, spot) => sum + (spot?.units ?? 0), held)
-    const why = waiting === 0 ? { code: 'store.nothing' } : entering === 0 && firstCrate(state) === null ? { code: 'takeBack.noRoom', units: waiting } : null
+    // il primo prodotto, fra ciò che ha in mano e i sei posti, che non entrerebbe nemmeno in uno scaffale vuoto
+    const here = [...(held > 0 ? [owner.goods[0].product] : []), ...state.dock.flatMap((spot) => (spot ? [spot.product] : []))]
+    const lacking = here.find((product) => racks.every((id) => fitsIn(getById(state.furniture, id, 'l’arredo').model, product) === 0))
+    const stuck = lacking === undefined ? { code: 'takeBack.noRoom', units: waiting } : { code: 'rack.needed', product: lacking, keeps: fitsIn('cold-storage-rack', lacking) > 0 ? 'cold' : 'normal' }
+    const why = waiting === 0 ? { code: 'store.nothing' } : entering === 0 && firstCrate(state) === null ? stuck : null
     const lost = outside(slotsOf(state), coming(state)), reply = apply(state, { do: 'owner.work', work: { kind: 'store' } })
     assert.deepEqual(reply, why ? { ok: false, why } : { ok: true }, where())
     count(why ? why.code : 'comincia')
@@ -289,7 +293,7 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
     assert.ok(outside(slotsOf(state), coming(state)) <= lost, `${where()}: qualcosa in viaggio ha perso il suo posto`)
   }
   context.diagnostic(JSON.stringify(all))
-  for (const what of ['comincia', 'store.nothing', 'takeBack.noRoom', 'viaggio', 'diviso fra due moduli', 'preso da due posti', 'intanto è arrivato qualcosa', 'in mano, da un modulo', 'in mano, dallo scarico', 'in mano, da tutti e due']) {
+  for (const what of ['comincia', 'store.nothing', 'takeBack.noRoom', 'rack.needed', 'viaggio', 'diviso fra due moduli', 'preso da due posti', 'intanto è arrivato qualcosa', 'in mano, da un modulo', 'in mano, dallo scarico', 'in mano, da tutti e due']) {
     assert.ok(all[what] >= 5, `${what}: ${all[what]}`)
   }
 })

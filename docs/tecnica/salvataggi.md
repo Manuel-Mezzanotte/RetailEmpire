@@ -70,7 +70,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **Come si fa una copia**
 
-1. Le regole scrivono il testo e lo consegnano come blocco di byte, senza ricopiarlo. Con 5 MB di testo stanno ferme 35-41 ms. ✅
+1. Le regole scrivono il testo, **lo riaprono subito** come farebbe chi continua la partita (sezione 3), e lo consegnano come blocco di byte, senza ricopiarlo. Se non si riapre non lo mandano: si fermano, e resta la copia di prima. *Perché:* una partita rovinata non deve mai prendere il posto di una buona. Nella fase 1, con cento scaffali e 400 clienti, scriverlo e riaprirlo le tiene ferme 4 ms. Cresce con la storia che c'è dentro: con 60.000 righe di registro, 1,9 MB di testo, 40 ms a scrivere e 37 a riaprire ✅; con le partite grandi delle fasi dopo si misura di nuovo ❓.
 2. Il **processo dei salvataggi** comprime: 113-126 ms, mentre il gioco va avanti. ✅
 3. **La riapre**, e confronta il testo con quello di prima, byte per byte. Costa circa 20 ms. *Perché:* un file rovinato non deve prendere il posto di uno buono.
 4. La scrive nel browser (1-2 ms ✅), poi la spedisce.
@@ -95,6 +95,8 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
 - **Dopo la conversione i `totals` devono essere quelli del file.** Se non tornano, o se qualcosa manca, la partita non si apre, lo slot resta com'era e si legge il messaggio di PA-119.
 - **Di una partita riaperta si guarda ogni voce.** Deve averle tutte, ognuna del suo tipo, e nessuna in più. I nomi devono esserci nel catalogo, e un arredo deve avere tanti ripiani quanti il suo modello. *Perché:* una partita a cui manca una voce si aprirebbe zitta, andrebbe avanti e si salverebbe sopra quella buona. Finché `format` resta 1 capita davvero: basta aprire la partita di ieri con il gioco di oggi. ✅
+- **Poi si guarda che possa andare avanti** (`src/rules/possible.ts`). Un file fatto bene può raccontare una partita che non può esistere: due cose con lo stesso id, nessun proprietario, un'ora che non c'è, una sagoma che non aspetta niente, un arredo fuori dalla griglia o che chiude una via, un ripiano con più pezzi di quanti ce ne stanno, un gesto che nessun incarico chiede, un colore che non esiste. Prima di dire sì si costruiscono pianta, sveglie e vista. *Perché:* aprendola il gioco si fermerebbe, subito o dopo ore, e «Riprova» la riaprirebbe all'infinito. Ciò che non ferma niente non basta a rifiutarla: un conto che non torna lo si dice a mezzanotte ([regole.md](regole.md), 12). ✅ Cambiando a caso 44.000 lettere e voci di partite vere, una per volta, o non si aprono o vanno avanti e si salvano.
+- **Una tabella si conta prima di costruirla.** Le righe che dice di avere devono essere quante sono le sue colonne: se no un numero sbagliato può chiederne miliardi, e finisce la memoria. ✅
 - **Le voci non sono un elenco da ricordare.** La forma di una partita, in `src/rules/saves/state-shape.ts`, è legata al tipo dello stato: se ne manca una il progetto non si compila.
 - **Un gioco vecchio non apre un file più nuovo.** Succede in una scheda rimasta aperta durante un aggiornamento: «Questa partita è stata salvata con una versione più nuova. Ricarica la pagina.» 💡
 
@@ -159,9 +161,9 @@ Il sito guarda la testata: se il `format` è più alto del suo risponde `400`. P
 
 **Copiare uno slot** segue gli stessi passi: il browser sceglie il codice della copia nuova e dice quale ha visto in tutti e due gli slot. Se la risposta si perde, richiede con lo stesso codice. Lo fa il database da solo (`INSERT … SELECT`): il file non torna nel browser. Il `base` della copia nuova è il codice di quella copiata.
 
-**Caricare lo slot 2 o 3** (PA-97). Il gioco non chiede niente solo se lo slot 1 è vuoto, o se c'è ancora la copia scritta nel `base` di quella che si carica. Se nel browser ne aspetta una per lo slot 1, conta quella. Mentre si gioca quindi chiede sempre: lo slot 1 ha appena ricevuto la partita di adesso. *Perché non si guarda la data:* una copia conservata, o arrivata in ritardo, ha la data di oggi anche se dentro è vecchia. ✅ Con la data si perdeva una partita in più di metà delle storie.
+**Caricare lo slot 2 o 3** (PA-97). Il gioco non chiede niente solo se lo slot 1 è vuoto, o se c'è ancora la copia scritta nel `base` di quella che si carica. Se nel browser ne aspetta una per lo slot 1, conta quella. Mentre si gioca si perde anche ciò che è cambiato dopo l'ultima copia, quindi chiede quasi sempre. *Perché non si guarda la data:* una copia conservata, o arrivata in ritardo, ha la data di oggi anche se dentro è vecchia. ✅ Con la data si perdeva una partita in più di metà delle storie.
 
-**Caricare lo slot 1 mentre si gioca** riapre la sua ultima copia, anche se aspetta ancora nel browser. Prima non se ne fa una nuova, e si chiede sempre: si perde ciò che è venuto dopo (PA-97).
+**Caricare lo slot 1 mentre si gioca** riapre la sua ultima copia, anche se aspetta ancora nel browser. Prima non se ne fa una nuova, e si chiede: si perde ciò che è venuto dopo (PA-97). Se non è cambiato niente si riapre e basta (SC-152).
 
 **Eliminare uno slot.** La conferma mostra la copia del sito e **tutte** quelle che aspettano in questo browser per quello slot, anche di un'altra scheda aperta (PA-98, SC-215). La richiesta porta:
 
@@ -309,7 +311,7 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 | Appena si entra in una partita nuova | 1 | PA-30 |
 | Ogni 2 minuti veri di gioco attivo | 1 | PA-88, PA-89 |
 | Appena finito un salto | 1 | PA-83 |
-| Con «Esci» | 1 | PA-99. È l'unico salvataggio che aspetta il sito (SC-221). Dopo 10 secondi senza risposta si può uscire lo stesso: la copia resta qui (PA-100) |
+| Con «Esci» | 1 | PA-99. È l'unico salvataggio che aspetta il sito (SC-221), e con lui aspetta anche le copie fatte a mano che non sono ancora arrivate. Appena un invio non riesce, e al massimo dopo 10 secondi, si può uscire lo stesso: la copia resta qui (PA-100). Uscendo lo stesso se ne fa un'ultima, con ciò che si è giocato dopo, e la si aspetta al massimo 3 secondi 💡: se il negozio si è bloccato non nascerebbe mai, e non si uscirebbe più |
 | Prima di caricare lo slot 2 o 3, se si sta giocando | 1 | PA-96. Chi vuole conservarla in un altro slot aspetta che arrivi (PA-118) |
 | Appena aperta la copia dello slot 2 o 3 | 1 | PA-96. Quella negli slot manuali resta com'è. *Perché subito:* anche chiudendo il browser un attimo dopo, «Continua» riapre la partita da lì (PA-E11) |
 | Con «Salva qui» | 1, 2 o 3 | PA-90, PA-91. Non fa aspettare: la copia nasce qui e parte da sola, e intanto si gioca (SC-221) |
@@ -323,6 +325,7 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 - **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104. Ciò che non è stato scritto o tolto si rifà con la copia dopo.
 - **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
 - Durante il salto si aspetta la fine.
+- **Finché si decide se tornare alla copia dello slot 1** non ne nascono altre da sole, né ogni due minuti né nascondendo la pagina 💡. *Perché:* ne prenderebbero il posto, e non ci sarebbe più niente a cui tornare. Chiudendo la pagina la copia si fa lo stesso: chi chiude non ha ancora scelto.
 - **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
 - **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta vale quella di prima; se il sito non la prenderebbe, la copia parte senza.
 - **Una partita nuova, o la copia dello slot 2 o 3, ha bisogno del sito**, a meno che qui aspetti già una copia per lo slot 1: solo lui sa che cosa c'è lì. Senza risposta non cambia niente (SC-12).
@@ -400,6 +403,7 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 - Si contano in memoria, per nome scritto e per indirizzo. L'indirizzo è quello che dà Cloudflare (`CF-Connecting-IP`); per IPv6 si conta tutta la rete /64, perché chi ne ha una ha miliardi di indirizzi.
 - Un nome che non esiste si comporta come uno vero: stesso messaggio, stesso conto, stesso tempo. Il calcolo della password si fa comunque.
 - Un tentativo conta appena arriva, e si toglie se era giusto o se il sito non ha saputo rispondere. *Perché:* altrimenti cento tentativi mandati insieme passerebbero tutti prima della prima risposta.
+- Nel nome, un carattere che il database non sa scrivere diventa «�», come nei salvataggi (10): è un nome sbagliato come gli altri, e conta. *Perché:* altrimenti sembrerebbe un guasto del sito, e quei tentativi non finirebbero mai.
 - Il decimo sbagliato riceve ancora «non corretti»; dall'undicesimo si legge quanto manca. Chi prova durante l'attesa non la allunga, e finita quella si riparte da zero. «Di fila» vale per un giorno.
 - **Il browser in cui quell'account è già entrato ha un conto suo** (PA-08), con un cookie firmato, come in AI Giants. Vale finché non si sceglie «Esci dall'account». *Perché:* altrimenti chiunque conosca un nome utente può chiudere fuori il suo proprietario, sbagliando apposta ogni quarto d'ora.
 

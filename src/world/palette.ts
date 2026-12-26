@@ -61,14 +61,21 @@ export function bytesOf(color: string): [number, number, number] {
 }
 
 export class Palette {
-  private readonly colorTable = new Table(ZONES, UnsignedByteType)
-  private readonly finishTable = new Table(ZONES, UnsignedByteType)
+  private readonly colorTable: Table
+  private readonly finishTable: Table
   private readonly rows = new Rows()
-  readonly colors = this.colorTable.texture
+  readonly colors: DataTexture
   /** Quanto ogni zona è opaca, metallica e luminosa; il quarto numero dice se lì va l'etichetta. */
-  readonly finish = this.finishTable.texture
+  readonly finish: DataTexture
 
-  constructor() { this.colors.colorSpace = SRGBColorSpace }
+  /** `columns`: quanti colori ha una riga. A una persona ne servono più che a un modello. */
+  constructor(columns = ZONES) {
+    this.colorTable = new Table(columns, UnsignedByteType)
+    this.finishTable = new Table(columns, UnsignedByteType)
+    this.colors = this.colorTable.texture
+    this.finish = this.finishTable.texture
+    this.colors.colorSpace = SRGBColorSpace
+  }
 
   /** Una riga nuova. `colorOf`: il colore vero di una zona, al posto di quello di partenza. */
   add(zones: readonly Zone[], colorOf: (zone: Zone) => string): number {
