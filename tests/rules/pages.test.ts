@@ -24,6 +24,7 @@ import { assign, inHand, label, restock, restockProduct, standAt, takeBack, work
 import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
+import { come } from './visits'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
@@ -75,6 +76,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
     ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
+    ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)

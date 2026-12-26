@@ -3,14 +3,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { pack, readPage, snapshot, unpack, type State } from '../../src/rules'
-import { enter, leave } from '../../src/rules/people/people'
+import { leave } from '../../src/rules/people/people'
 import type { PersonState, VisitState } from '../../src/rules/state'
 import { cellNumber } from '../../src/shared/basics'
 import { line } from './sales'
 import { at, newShop } from './shop'
+import { come } from './visits'
 
-const come = (state: State, visit: Partial<VisitState> = {}): PersonState =>
-  enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(8, 8)), facing: 0, visit: { group: 0, day: 1, list: [], taken: [], aim: null, leaving: false, ...visit } })
 /** Come lo vede la vista: che cosa ha con sé, e la faccia. */
 const seen = (state: State, { id }: PersonState): unknown[] => {
   const { holds, face } = snapshot(state).people.find(({ person }) => person.id === id)!
