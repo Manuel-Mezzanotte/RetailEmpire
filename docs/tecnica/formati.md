@@ -435,7 +435,7 @@ export interface ShelfCard {
 | Pagina | Si chiede con | Da sapere |
 |---|---|---|
 | `order` | – | L'elenco intero, reparto dopo reparto: reparti e ricerca li fa la pagina. Il costo è del collo intero. Non ha `can`: «+1 collo» non si spegne mai, e se è troppo lo dice il carrello |
-| `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32) |
+| `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32). `short` dice per che cosa dopo non basterebbero i soldi: `checkout`, `goods` o `bags`, il primo che vale di SO-13, come in `quote`. In `lacking` un prodotto non c'è più appena si è pagato un arredo adatto, anche se deve ancora arrivare. Un carrello che non è un ordine, con un prodotto ripetuto o chiuso, non ha una pagina: `null` |
 | `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
 | `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. «Rifornisci tutti» manda `restockProduct` |
