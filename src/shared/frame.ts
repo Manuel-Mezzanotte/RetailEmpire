@@ -31,8 +31,9 @@ export interface Segment {
   readonly atOnce: boolean                  // «subito»: vuota la fila dei tratti e parte (negozio-3d.md, 7.6)
   readonly floor: number                    // per chi sale o scende, il piano di partenza
   readonly cart: 'ahead' | 'behind' | null  // dove sta il carrello; null se non c'è, o se per un momento non occupa nessuna casella
+  readonly puts: boolean                    // chi muove della merce la posa; se no la prende
   readonly furniture: Slot                  // l'arredo che usa; NONE se nessuno
-  readonly shelf: number                    // il ripiano, da 1; NO_SHELF se nessuno
+  readonly shelf: number                    // il ripiano, da 1; allo scarico, che non è un arredo, il posto del collo; NO_SHELF se nessuno
   readonly units: number                    // quanti pezzi passano di mano
   readonly fromX: number; readonly fromZ: number   // in metri
   readonly toX: number; readonly toZ: number       // l'arrivo, o il punto verso cui si gira
@@ -42,7 +43,7 @@ export interface Segment {
 /** Quanti byte occupa un tratto. */
 export const SEGMENT_BYTES = 32
 
-const AT_ONCE = 128, CART_AHEAD = 16, CART_BEHIND = 32, FLOOR_BITS = 15
+const AT_ONCE = 128, CART_AHEAD = 16, CART_BEHIND = 32, PUTS = 64, FLOOR_BITS = 15
 
 /** Un numero che non entra nel suo posto diventerebbe un altro numero, senza nessun errore: qui ci si ferma. */
 function whole(name: string, value: number, max: number): number {
@@ -59,7 +60,7 @@ export function writeSegment(block: DataView, index: number, s: Segment): void {
   const at = index * SEGMENT_BYTES
   block.setUint16(at, whole('who', s.who, 65_535), true)
   block.setUint8(at + 2, whole('action', s.action, AT_ONCE - 1) + (s.atOnce ? AT_ONCE : 0))
-  block.setUint8(at + 3, whole('floor', s.floor, FLOOR_BITS) + (s.cart === 'ahead' ? CART_AHEAD : s.cart === 'behind' ? CART_BEHIND : 0))
+  block.setUint8(at + 3, whole('floor', s.floor, FLOOR_BITS) + (s.cart === 'ahead' ? CART_AHEAD : s.cart === 'behind' ? CART_BEHIND : 0) + (s.puts ? PUTS : 0))
   block.setUint16(at + 4, whole('furniture', s.furniture, 65_535), true)
   block.setUint8(at + 6, whole('shelf', s.shelf, 255))
   block.setUint8(at + 7, whole('units', s.units, 255))
@@ -82,6 +83,7 @@ export function readSegment(block: DataView, index: number): Segment {
     atOnce: action >= AT_ONCE,
     floor: flags & FLOOR_BITS,
     cart: flags & CART_AHEAD ? 'ahead' : flags & CART_BEHIND ? 'behind' : null,
+    puts: (flags & PUTS) !== 0,
     furniture: block.getUint16(at + 4, true),
     shelf: block.getUint8(at + 6),
     units: block.getUint8(at + 7),

@@ -2,6 +2,7 @@
 // mano, avvisi — è di `stage.ts`, uguale per la mappa piatta.
 import { getFurniture } from '../catalog'
 import type { Change } from '../shared/frame'
+import { NONE } from '../shared/frame'
 import type { CatalogId, Cell, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
 import { Building, buildingIn } from './building'
@@ -91,8 +92,9 @@ export class Drawing implements Painter {
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
     const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf, library.sheets)
     const goods = new Goods(shapeOf, palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company()), level.always)
-    const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }, arrives) => {
+    const stock = new Stock((slot, shelf) => shop.shelf(slot, shelf), (slot, shelf, { product, units }, arrives) => {
       const kept = furniture.get(slot)
+      if (slot === NONE) goods.lay(shelf, shop.structure.dockCells[shelf - 1], { product, units }, arrives)
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model), arrives)
       tags.shelf(slot, shelf)
     }), tags = new Tags(renderer.gl, wardrobe, prints, furniture, company, sayings(shop, stock, () => this.now.language))
@@ -143,7 +145,7 @@ export class Drawing implements Painter {
     if (before && furniture.get(slot)?.at !== before.at) goods.remove(slot)
     now?.shelves.forEach((_, i) => stock.refresh(slot, i + 1))
   }
-  private fillDock({ play: { shop: { dock, structure } } }: Scene, { goods }: Things, arrives = false): void { goods.dock(dock, structure.dockCells, arrives) }
+  private fillDock({ play: { shop: { structure } } }: Scene, { stock }: Things, arrives = false): void { structure.dockCells.forEach((_, i) => stock.refresh(NONE, i + 1, arrives)) }
 
   changed(change: Change): void {
     const { scene, things } = this
@@ -228,10 +230,10 @@ export class Drawing implements Painter {
     marks.clear()
     truck.mark(marks, level.shadow ? TRUCK_DARK.withShadow : TRUCK_DARK.alone)
     inHand.mark(marks)
-    for (const { row, size } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
+    for (const { size, x, z } of cast?.standing ?? []) marks.add({ shape: 'blob', x, z, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {
-      const x = motion.x[owner], z = motion.z[owner]
+      const [x, z] = cast?.groundOf(owner) ?? [motion.x[owner], motion.z[owner]]
       if (play.ahead.length) {
         const road = [{ x, z }, { x: motion.restX(owner), z: motion.restZ(owner) }, ...play.ahead.map(({ col, row }) => ({ x: col - 0.5, z: row - 0.5 }))]
         for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', width: DASH_WIDE, length: DASH, alpha: 1 })

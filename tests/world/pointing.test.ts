@@ -37,8 +37,11 @@ await library.want({
 })
 
 const { near: truckForm } = library.vehicles?.pieces.get('truck') ?? assert.fail('manca il camion')
-/** Un negozio con questi arredi, guardato dalla telecamera del gioco in una finestra di 1280 per 800. `closed`: i pacchi si vedono come scatole. */
-function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, { structure = startStructure(), wallsUp = false, closed = false, truck = null }: { structure?: StructureLook; wallsUp?: boolean; closed?: boolean; truck?: Driving | null } = {}) {
+/**
+ * Un negozio con questi arredi, guardato dalla telecamera del gioco in una finestra di 1280 per 800. `closed`: i pacchi si vedono come
+ * scatole. `cast`: dove si vedono i corpi delle persone; senza, in mezzo alla loro casella.
+ */
+function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, { structure = startStructure(), wallsUp = false, closed = false, truck = null, cast = null }: { structure?: StructureLook; wallsUp?: boolean; closed?: boolean; truck?: Driving | null; cast?: Around['cast'] } = {}) {
   const palette = new Palette(), furniture = new Furniture(library, palette, new Wardrobe(LEVELS.high, palette), () => ({ main: '#00836b', second: '#f08019' })), camera = new Camera()
   furniture.between(structure)
   looks.forEach((look, slot) => furniture.put(slot, look))
@@ -46,7 +49,7 @@ function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, {
   camera.setLot({ minX: 48, maxX: 72, minZ: 66, maxZ: 84 })
   const play = new Playback(snapshot({ structure, furniture: looks.map((now, slot) => ({ slot, now, icon: null })), ...more })), box = library.shape(PARCEL)
   const parcels: Around['parcels'] = { boxesOf: (slot) => (closed && looks[slot]?.state === 'parcel' ? { model: box, spots: boxSpots(looks[slot], (edge) => furniture.wallAt(edge)) } : null) }
-  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } } }
+  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast }
   const gaze = (x: number, y: number) => ({ eye: camera.eye(), ground: camera.ground(x, y) ?? assert.fail('lì si vede il cielo') })
   return {
     camera, furniture, play, structure, around,
@@ -125,7 +128,7 @@ test('SC-36: si prende l’arredo o il camion che si vede, non quello che sta su
     const hits = rays.intersectObject(all, true), first = hits.at(0), then = hits.find(({ object }) => names.get(object) !== names.get(first?.object ?? object))
     // due cose alla stessa distanza, come due arredi che si toccano: vanno bene tutte e due
     if (first && then && then.distance - first.distance < 0.002) { close++; continue }
-    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck })
+    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null })
     const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'truck' in taken ? 'camion' : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
     // chi non incontra niente finisce per terra: se quella casella è di un arredo, è lui
     const below = looks.find(({ model, place }) => cellsOf(place, getFurniture(model)).some(({ col, row }) => col === Math.ceil(ground.x) && row === Math.ceil(ground.z)))
@@ -199,8 +202,8 @@ const PEOPLE: Partial<Snapshot> = (() => {
   return { people }
 })()
 /** Il negozio con un cliente nella casella (7, 6) e il proprietario nella (10, 6). */
-function withPeople(looks: readonly FurnitureLook[] = []) {
-  const shop = shopOf(looks, PEOPLE), { motion, rows } = shop.play
+function withPeople(looks: readonly FurnitureLook[] = [], cast: Around['cast'] = null) {
+  const shop = shopOf(looks, PEOPLE, { cast }), { motion, rows } = shop.play
   for (const [who, col] of [[100, 7], [101, 10]] as const) { const row = rows.get(who) ?? assert.fail('la persona non c’è'); motion.x[row] = lot(col, 6).col - 0.5; motion.z[row] = lot(col, 6).row - 0.5 }
   return { ...shop, x: lot(7, 6).col - 0.5, z: lot(7, 6).row - 0.5 }
 }
@@ -217,6 +220,13 @@ test('SC-35: una persona si prende con comodo, in 64 centimetri da ogni lato la 
   }
   shop.look(10, 6)
   assert.deepEqual(shop.at(lot(10, 6).col - 0.5, 1.2, lot(10, 6).row - 0.5), { owner: true })
+})
+
+test('SC-35: una persona si prende dove la si vede, anche mentre fa un passo verso lo scaffale', () => {
+  const shop = withPeople([], { groundOf: () => [x + 0.4, z] }), { x, z } = shop
+  shop.look(7, 6)
+  assert.deepEqual([0.1, 0.4, 0.7].map((away) => shop.at(x + away, 1, z)), [{ person: 900 }, { person: 900 }, { person: 900 }])
+  assert.ok(!('person' in (shop.at(x - 0.2, 1, z) ?? {})), 'dove stava prima non c’è più nessuno')
 })
 
 test('negozio-3d, 6.2: chi sta dietro un arredo non si prende attraverso; chi ci sta davanti sì', () => {

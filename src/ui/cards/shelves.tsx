@@ -6,6 +6,7 @@ import { nameOf } from '@/catalog'
 import type { FurnitureModel } from '@/shared/catalog'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import { cards, format } from '@/text'
+import { ProductName } from '../game/names'
 import { useLanguage, useTexts } from '../language'
 import { leaveAfterClick } from '../parts/button'
 import { isDoor, same, sidesOf, type Side } from './layout'
@@ -16,7 +17,7 @@ interface ShelvesProps {
   readonly shelves: readonly ShelfCard[]
   /** I numeri di quelli scelti. */
   readonly chosen?: readonly number[]
-  /** Si è scelto un ripiano, una porta intera o tutto. Senza, i ripiani si leggono e basta. */
+  /** Si è scelto un ripiano, una porta intera o tutto. Senza, come quando il ripiano è uno solo, si clicca il nome del prodotto (SC-13). */
   readonly onChoose?: (shelves: readonly number[]) => void
 }
 
@@ -141,7 +142,7 @@ function Shelf({ card: { product, label, units, holds, missing }, isModule, isNa
           >
             {name}
           </button>
-        ) : <span className={cn(!product && quiet)}>{name}</span>}
+        ) : product ? <ProductName product={product} /> : <span className={quiet}>{name}</span>}
         {after && <span className={quiet}>{after}</span>}
         {product && <span className={cn('font-semibold tabular-nums', !isNarrow && 'ml-auto')}>{format[language].filled(units, holds)}</span>}
       </div>

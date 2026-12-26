@@ -5,7 +5,8 @@ import { dayOf } from '../../shared/slots'
 import { format } from '../format'
 import type { Topic } from '../sentences'
 
-const { money, count, hour, weekday } = format.it
+const { money, count, hour, clock, weekday } = format.it
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 const moment = (now: Time): string => `giorno ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`
 
 export const saves = {
@@ -15,8 +16,24 @@ export const saves = {
       // sotto «Continua», che cosa si riapre
       last: ({ shop, now }: { shop: string; now: Time }) => `${shop}, ${moment(now)}`,
     },
-    buttons: { continue: 'Continua', looking: 'Cerco le partite…' },
+    buttons: { continue: 'Continua', load: 'Carica partita', looking: 'Cerco le partite…' },
     refusals: { none: 'Non hai ancora partite.' },
+  },
+  /** I tre slot, e che cosa si legge su ognuno (PA-87, SC-24, SC-151). */
+  slots: {
+    words: {
+      title: 'Carica partita',
+      slot: ({ slot }: { slot: number }) => `Slot ${slot}`,
+      empty: 'Vuoto',
+      // una copia a cui il giocatore non ha dato un nome si chiama con il suo momento (PA-92)
+      unnamed: ({ now }: { now: Time }) => `Giorno ${count(dayOf(now))}, ${hour(now)}`,
+      moment: ({ now }: { now: Time }) => `Giorno ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`,
+      // quando si è salvata davvero, nell'ora di chi legge
+      date: ({ year, month, day, minutes }: { year: number; month: number; day: number; minutes: number }) => `${day} ${MONTHS[month]} ${year}, ${clock(minutes)}`,
+      // PA-103
+      unsynced: 'Da sincronizzare',
+    },
+    buttons: { load: 'Carica' },
   },
   /** Riaprire una copia (PA-96), e perché non si può (PA-119, SC-191). */
   load: {

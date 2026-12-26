@@ -23,7 +23,7 @@ interface PlayingProps extends StandIns {
   readonly opened: OpenedGame
   readonly saves: Saves
   readonly onLeave: () => void
-  /** La copia da cui veniva non si apre. */
+  /** La copia da cui veniva, o l'ultima che ha fatto, non si apre. */
   readonly onShut: (save: Uuid, why: WhyShut) => void
 }
 
@@ -38,7 +38,7 @@ type Loading = Extract<GameStatus, { is: 'loading' }>
 function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: PlayingProps & { readonly onAgain: (opened: OpenedGame) => void }) {
   const { client } = saves, { play, from, first } = opened, { words, buttons } = useTexts(entry).loading, { retry } = useTexts(parts).buttons, { load } = useTexts(texts)
   const [loading, setLoading] = useState<Loading>({ is: 'loading', doing: 'download', done: 0 }), [shop, setShop] = useState<OpenShop | null>(null), [stopped, setStopped] = useState(false)
-  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, onShut), open = shop !== null
+  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, shut), open = shop !== null
 
   // una partita che si è fermata non si salva più (docs/TECNICA.md, 8)
   useEffect(() => {
@@ -60,15 +60,17 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
     switch (status.is) {
       case 'loading': return setLoading(status)
       case 'open': return setShop(status.shop)
-      case 'cannotOpen':
-        if (from) onShut(from, status.why === 'newer' ? 'newer' : 'convert')
-        return leave()
+      case 'cannotOpen': return from ? shut(from, status.why === 'newer' ? 'newer' : 'convert') : leave()
       case 'stopped': setStopped(true)
     }
   }
   function leave(): void {
     client.leave(play)
     onLeave()
+  }
+  function shut(save: Uuid, why: WhyShut): void {
+    client.leave(play)
+    onShut(save, why)
   }
   function begin(next: OpenedGame): void {
     client.leave(play)
@@ -97,7 +99,7 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
         </Frame>
       </div>
       {open && stopped && (
-        <FullScreenNotice title={words.stopped} main={{ text: retry, doing: lastCopy.slot ? load.buttons.opening : null, onClick: again }} other={{ text: buttons.toMenu, onClick: leave }}>
+        <FullScreenNotice title={words.stopped} main={{ text: retry, doing: lastCopy.waiting ? load.buttons.opening : null, onClick: again }} other={{ text: buttons.toMenu, onClick: leave }}>
           {lastCopy.problem && <OpeningProblem problem={lastCopy.problem} />}
         </FullScreenNotice>
       )}

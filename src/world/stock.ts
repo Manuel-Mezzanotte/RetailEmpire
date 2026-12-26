@@ -1,5 +1,6 @@
 // Quanti pezzi si vedono su ogni ripiano (docs/tecnica/negozio-3d.md, 7.5). Le regole contano un pezzo a gesto finito; la mano lo muove
-// prima, quando lo tocca. Sul ripiano si vede il numero delle regole, più o meno ciò che le mani hanno già mosso. Calcolo puro.
+// prima, quando lo tocca. Sul ripiano si vede il numero delle regole, più o meno ciò che le mani hanno già mosso. Lo stesso per i posti
+// dello scarico, il cui arredo è `NONE`. Calcolo puro.
 import type { CatalogId, Slot } from '../shared/basics'
 
 /** Ciò che una persona ha già mosso e le regole non hanno ancora contato: con il meno, pezzi presi. */
@@ -12,11 +13,11 @@ export class Stock {
   /** `rules`: che cosa dicono le regole di un ripiano. `show`: mostra quel ripiano così; `arrives`: ciò che c'è in più l'ha portato il camion. */
   constructor(private readonly rules: (slot: Slot, shelf: number) => ShelfNow | null, private readonly show: (slot: Slot, shelf: number, now: ShelfNow, arrives: boolean) => void) {}
 
-  /** Quanti pezzi ha mosso in tutto, in questo gesto, la persona `who`. */
+  /** Quanti pezzi ha mosso in tutto, in questo gesto, la persona `who`. Zero: sta per posarne lì, e un ripiano vuoto prepara i loro posti. */
   move(who: Slot, slot: Slot, shelf: number, product: CatalogId, pieces: number): void {
     const before = this.early.get(who)
     if (before && (before.slot !== slot || before.shelf !== shelf)) this.settle(who)
-    else if ((before?.pieces ?? 0) === pieces) return
+    else if (before?.pieces === pieces) return
     this.early.set(who, { slot, shelf, product, pieces })
     this.refresh(slot, shelf)
   }
