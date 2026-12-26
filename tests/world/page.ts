@@ -13,7 +13,7 @@ const WIDTH = 1200, HEIGHT = 800
 const LEFT = 40, TOP = 30
 
 type Listener = (event: Record<string, unknown>) => void
-interface Pointer { x: number; y: number; button: number; time: number }
+interface Pointer { x: number; y: number; button: number }
 
 /** Chi disegna: guarda dritto in giù, come la mappa piatta, e conta quante volte glielo chiedono. */
 class TestPainter implements Painter {
@@ -50,13 +50,15 @@ class TestPainter implements Painter {
 }
 
 export function openPage() {
-  const listeners = new Map<string, Listener>()
+  const listeners = new Map<string, Listener>(), everywhere = new Map<string, Listener>()
+  const listening = (to: Map<string, Listener>) => ({
+    addEventListener: (name: string, listener: Listener) => { to.set(name, listener) },
+    removeEventListener: (name: string) => { to.delete(name) },
+  })
   const canvas = {
-    clientWidth: WIDTH, clientHeight: HEIGHT, style: {}, dataset: {},
+    clientWidth: WIDTH, clientHeight: HEIGHT, style: {}, dataset: {}, ownerDocument: listening(everywhere), ...listening(listeners),
     getBoundingClientRect: () => ({ left: LEFT, top: TOP, width: WIDTH, height: HEIGHT }),
     setPointerCapture: () => {},
-    addEventListener: (name: string, listener: Listener) => { listeners.set(name, listener) },
-    removeEventListener: (name: string) => { listeners.delete(name) },
   }
   let waiting: ((now: number) => void) | null = null, now = 0, watched: (() => void) | null = null
   Object.assign(globalThis, {
@@ -64,30 +66,32 @@ export function openPage() {
     requestAnimationFrame: (next: (now: number) => void) => { waiting = next; return 1 },
     cancelAnimationFrame: () => { waiting = null },
   })
+  // l'orologio della pagina va avanti solo con i fotogrammi: è lo stesso degli eventi del mouse
+  performance.now = () => now
   const events: WorldEvent[] = [], painter = new TestPainter()
   const world = createStage(canvas as unknown as HTMLCanvasElement, (event) => events.push(event), painter)
 
-  const mouse: Pointer = { x: 0, y: 0, button: 0, time: 0 }
-  const fire = (name: string, more: Record<string, unknown> = {}): void => {
-    listeners.get(name)?.({
-      clientX: mouse.x + LEFT, clientY: mouse.y + TOP, button: mouse.button, pointerId: 1, timeStamp: mouse.time,
-      ctrlKey: false, shiftKey: false, preventDefault: () => {}, ...more,
-    })
+  const mouse: Pointer = { x: 0, y: 0, button: 0 }
+  /** `beside`: il mouse non è sul negozio, e la tela non sente niente. */
+  const fire = (name: string, more: Record<string, unknown> = {}, beside = false): void => {
+    const event = { clientX: mouse.x + LEFT, clientY: mouse.y + TOP, button: mouse.button, pointerId: 1, timeStamp: now, ctrlKey: false, shiftKey: false, preventDefault: () => {}, ...more }
+    everywhere.get(name)?.(event)
+    if (!beside) listeners.get(name)?.(event)
   }
   const page = {
     world, events, painter,
     /** Che cosa sta ancora ascoltando: i gesti del mouse, la misura della tela, il prossimo fotogramma. */
-    get awake(): string[] { return [...listeners.keys(), ...(watched ? ['resize'] : []), ...(waiting ? ['frame'] : [])] },
+    get awake(): string[] { return [...listeners.keys(), ...everywhere.keys(), ...(watched ? ['resize'] : []), ...(waiting ? ['frame'] : [])] },
     async open(all: Snapshot): Promise<void> {
+      // chi apre una partita ha appena premuto un pulsante: il mouse nella pagina c'è già
+      fire('pointermove', {}, true)
       await world.open(all, null)
-      now = performance.now()
     },
     /** Passano `count` fotogrammi, sessanta al secondo. */
     frames(count = 1, each?: (frame: number) => void): void {
       for (let i = 0; i < count; i++) {
         each?.(i)
         now += 1000 / 60
-        mouse.time += 1000 / 60
         const next = waiting
         waiting = null
         next?.(now)
@@ -104,6 +108,11 @@ export function openPage() {
     },
     down(button = 0, more = {}): void { mouse.button = button; fire('pointerdown', more) },
     move(x: number, y: number): void { mouse.x += x; mouse.y += y; fire('pointermove') },
+    /** Il mouse sta sopra il tablet, proprio dove dietro c'è quel punto del pavimento. */
+    overTablet(x: number, z: number): void {
+      Object.assign(mouse, painter.camera.toScreen(x, 0, z))
+      fire('pointermove', {}, true)
+    },
     /** Il mouse esce dal negozio, per esempio su una barra. */
     leave(): void { fire('pointerleave') },
     up(more = {}): void { fire('pointerup', more) },

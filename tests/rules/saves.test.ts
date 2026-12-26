@@ -12,6 +12,7 @@ import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
 import { put } from './placing'
 import { at, go, inLot, newShop, pass, sound } from './shop'
+import { onTheWay } from './stock'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
 const file = (state: State): SavedGame => JSON.parse(JSON.stringify(pack(state)))
@@ -169,8 +170,9 @@ test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una
   const state = fullGame(), good = file(state)
   assert.equal(why(good), 'aperta')
   /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
-  const seen = new Map<string, Set<string>>()
-  for (const game of [newShop(), state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
+  const seen = new Map<string, Set<string>>(), ordered = newShop()
+  onTheWay(ordered, 60, [['rice', 10]])
+  for (const game of [newShop(), ordered, state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
   assert.ok(seen.size > 100, `voci: ${seen.size}`)
   const opened: string[] = []
   /** Rovina la prima voce di quel nome, in una copia, e prova ad aprirla. */

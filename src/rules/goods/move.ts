@@ -12,7 +12,7 @@ import { isStorage } from './storage'
 /** Dov'è un pezzo. `shelf` è il ripiano, o il modulo, da 1; `crate` uno dei sei posti dello scarico, da 0. */
 export type Where = Readonly<
   | { at: 'supplier' } | { at: 'sold' }
-  | { at: 'inTransit'; order: Id }
+  | { at: 'inTransit'; delivery: Id }
   | { at: 'atDock'; crate: number }
   | { at: 'inStockroom' | 'onShelf'; furniture: Id; shelf: number }
   | { at: 'carried' | 'withCustomer'; person: Id }
@@ -30,6 +30,7 @@ export function moveUnits(state: State, move: Move): void {
   if (target.room() < units) fail(`c'è posto per ${target.room()}`)
   source.add(0 - units)
   target.add(units)
+  if (from.at === 'atDock' || from.at === 'inStockroom') beside(state).roomFreed = true
   source.show(move.by)
   target.show(move.by)
 }
@@ -46,7 +47,7 @@ const NO_SHOW = (): void => {}
 function placeOf(state: State, product: CatalogId, where: Where): GoodsPlace {
   switch (where.at) {
     case 'supplier': case 'sold': return outside(state, product, where.at)
-    case 'inTransit': return stacks(getById(state.orders, where.order, 'l’ordine').goods, product, NO_SHOW)
+    case 'inTransit': return stacks(getById(state.deliveries, where.delivery, 'la consegna').goods, product, NO_SHOW)
     case 'atDock': return dockSpot(state, product, where.crate)
     case 'inStockroom': case 'onShelf': return shelf(state, product, getById(state.furniture, where.furniture, 'l’arredo'), where)
     case 'carried': case 'withCustomer': return hands(state, product, getById(state.people, where.person, 'la persona'), where.at)

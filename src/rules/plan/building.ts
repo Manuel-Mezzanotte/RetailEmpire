@@ -19,10 +19,11 @@ export function keepBuilt(state: State, furniture: FurnitureState, done: Time): 
   furniture.built += done
   tellLook(state, furniture)
 }
-/** È montato, e da adesso si usa (CO-55). Occupava già le sue caselle: per la pianta non cambia niente. */
+/** È montato, e da adesso si usa (CO-55). Occupava già le sue caselle: per la pianta non cambia niente. In magazzino, invece, c'è più posto. */
 export function finishBuilding(state: State, furniture: FurnitureState): void {
   furniture.state = 'ready'
   furniture.built = 0
+  beside(state).roomFreed = true
   tellLook(state, furniture)
 }
 const tellLook = (state: State, furniture: FurnitureState): void =>

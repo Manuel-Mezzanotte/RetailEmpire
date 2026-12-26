@@ -3,8 +3,8 @@
 import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { PageState } from '../../shared/envelopes'
 import type {
-  Awake, DayAccount, FurnitureState, Gesture, GoodsCount, GrowthState, HistoryState, KindTotal, LedgerRow, MoneyState, OrderState, PersonState,
-  PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, TaskState, WallTint,
+  Awake, DayAccount, DeliveryState, FurnitureState, Gesture, GoodsCount, GrowthState, HistoryState, KindTotal, LedgerRow, MoneyState, PersonState,
+  PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, TaskState, TruckState, WallTint,
 } from '../state'
 import { either, list, maybe, measure, named, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -42,8 +42,9 @@ export const GAME: Shape<State> = object<State>({
     wallTints: list(object<WallTint>({ edge, tints: pair(maybe(whole)) })),
   }),
   furniture: list(furniture),
-  orders: list(object<OrderState>({ id: whole, goods: list(stack) })),
+  deliveries: list(object<DeliveryState>({ ...awake, id: whole, orderId: whole, arrives: whole, goods: list(stack) })),
   dock: list(maybe(stack)),
+  truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
   tasks: list(object<TaskState>({ id: whole, work, who: whole })),
   money: object<MoneyState>({

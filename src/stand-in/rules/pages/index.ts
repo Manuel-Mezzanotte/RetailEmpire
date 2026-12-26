@@ -10,7 +10,7 @@ import { cart } from './cart'
 import { dock } from './dock'
 import { furniture, modules } from './furniture'
 import { notices } from './notices'
-import { order } from './order'
+import { everyProduct, order } from './order'
 import { orders } from './orders'
 import { owner } from './owner'
 import { parcel } from './parcel'
@@ -21,8 +21,8 @@ import { truck } from './truck'
 
 export type Example = 'full' | 'empty'
 /**
- * Che cosa si può far dire alle pagine, invece del negozio com'è. `later`: in «Costruisci» c'è ogni arredo del catalogo, come alla fine;
- * `broken`: pagine con dentro cose senza nome, tranne la barra, che fermano chi prova a mostrarle (SC-193).
+ * Che cosa si può far dire alle pagine, invece del negozio com'è. `later`: in «Costruisci» e in «Ordina» c'è tutto il catalogo, come alla
+ * fine; `broken`: pagine con dentro cose senza nome, tranne la barra, che fermano chi prova a mostrarle (SC-193).
  */
 export type Show = Example | 'later' | 'broken'
 export type Examples<Page extends PageBase = PageBase> = Readonly<Record<Example, Page>>
@@ -32,15 +32,17 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
 }
 
 /** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo, `modules` è `furniture` di un arredo da deposito. */
-export const PAGES = { bar, build, quote, furniture, modules, parcel } as const satisfies Readonly<Record<string, FakePage>>
-/** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto. Quando una impara a farlo, con `read`, passa in `PAGES`. */
-export const EXAMPLES = { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner } as const satisfies Readonly<Record<string, Examples>>
+export const PAGES = {
+  bar, build, quote, furniture, modules, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner,
+} as const satisfies Readonly<Record<string, FakePage>>
+/** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. Adesso nessuna. */
+export const EXAMPLES = {} as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
   if (page === 'build') return of === undefined ? 'build' : 'quote'
   if (page !== 'furniture') return page
-  const look = shop.byId(of)
+  const look = shop.byId(of)?.look
   if (!look) return 'furniture'
   return look.state !== 'ready' ? 'parcel' : getFurniture(look.model).category === 'stockroom' ? 'modules' : 'furniture'
 }
@@ -51,6 +53,7 @@ export function readPage(shop: FakeShop, request: PageRequest, show: Show | null
   if (examples && (show === 'full' || show === 'empty')) return examples[show]
   if (show === 'broken' && aspect !== 'bar') return { page: request.page, at: shop.now, items: [{}] } as PageBase
   if (show === 'later' && aspect === 'build') return everyPiece(shop)
+  if (show === 'later' && aspect === 'order') return everyProduct(shop)
   if (!page) throw new Error(`${MADE_BY}: la pagina «${request.page}» non c’è ancora, si aggiunge in src/stand-in/rules/pages`)
   return page.read(shop, request)
 }

@@ -265,7 +265,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi passa oltre (CL-81) | `walk` al suo passo, un tratto per ogni pezzo dritto di strada |
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
-| Il camion (ME-34) | `drive` da 6 secondi prima della consegna; 10 fermo; 6 per uscire. Se a bordo resta della merce (ME-35) resta fermo lì finché non può scaricarla |
+| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
 

@@ -6,9 +6,9 @@ import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
-import { newId } from '../../src/rules/state'
 import { cellNumber } from '../../src/shared/basics'
 import { at, newShop, sound } from './shop'
+import { onTheWay } from './stock'
 
 const MILK = 'fresh-milk'
 /** Un negozio con un frigo, un modulo freddo, un ordine appena pagato e un cliente. Ogni ripiano è del latte. */
@@ -20,14 +20,13 @@ function stocked() {
     return id
   }
   const fridge = put('fridge-double-door', 3, 2), rack = put('cold-storage-rack', 15, 2)
-  const order = newId(state)
-  state.orders.push({ id: order, goods: [] })
+  const delivery = onTheWay(state, 120, []).id
   const customer = enter(state, { kind: 'customer', look: 2, wardrobe: 1, cell: cellNumber(at(7, 7)), facing: 0 }).id
   state.people[1].wake = state.now + 1_000        // un cliente ha sempre una sveglia
   state.people[1].order = 999
   state.nextOrder = 1_000
   const owner = ownerOf(state).id
-  const supplier: Where = { at: 'supplier' }, transit: Where = { at: 'inTransit', order }, dock = (crate: number): Where => ({ at: 'atDock', crate })
+  const supplier: Where = { at: 'supplier' }, transit: Where = { at: 'inTransit', delivery }, dock = (crate: number): Where => ({ at: 'atDock', crate })
   const stock = (shelf: number): Where => ({ at: 'inStockroom', furniture: rack, shelf }), shelf = (n: number): Where => ({ at: 'onShelf', furniture: fridge, shelf: n })
   const hands: Where = { at: 'carried', person: owner }, basket: Where = { at: 'withCustomer', person: customer }, sold: Where = { at: 'sold' }
   const move = (units: number, from: Where, to: Where, by?: number) => moveUnits(state, { product: MILK, units, from, to, by })

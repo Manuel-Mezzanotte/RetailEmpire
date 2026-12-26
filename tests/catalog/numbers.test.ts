@@ -36,6 +36,36 @@ test('i numeri di SO-29: il registro si legge riga per riga per sette giorni', (
   assert.equal(catalog.LEDGER_DAYS, 7)
 })
 
+test('ME-26: la spesa e le buste arrivano dopo 2 ore, le cose di casa dopo 4, quelle grandi dopo 8', () => {
+  const inHours = (hours: number, ...departments: readonly string[]) => departments.map((name) => [name, hours] as const)
+  const chapter = [
+    ...inHours(2, 'Dispensa', 'Conserve e salse', 'Colazione', 'Snack e dolci', 'Bevande', 'Frutta', 'Verdura', 'Banco frigo', 'Surgelati', 'Forno e dolci', 'Gastronomia',
+      'Carne e pesce', 'le buste di carta'),
+    ...inHours(4, 'Pulizia della casa', 'Cura personale', 'Animali', 'Cartoleria e libri', 'Giocattoli', 'Moda', 'Cucina e tavola'),
+    ...inHours(8, 'Elettronica', 'Elettrodomestici', 'Arredamento', 'Sport e tempo libero', 'Bricolage e giardino'),
+  ]
+  // i materiali non hanno un reparto: per adesso sono solo le buste
+  const inCode = catalog.ARRIVAL_TIMES.flatMap(({ time, departments }) => departments.map((id) => [id === null ? 'le buste di carta' : catalog.nameOf(id).it, time / 60_000] as const))
+  assert.deepEqual(inCode, chapter)
+  assert.deepEqual(chapter.map(([name]) => name).filter((name) => name !== 'le buste di carta').sort(), catalog.DEPARTMENTS.map(({ id }) => catalog.nameOf(id).it).sort(), 'ogni reparto una volta')
+  assert.deepEqual(catalog.SUPPLIES.map(({ id }) => id), [catalog.PAPER_BAGS])
+})
+
+test('i numeri di negozio-3d.md, 4.5: il camion entra in 8 minuti, sta fermo 10 ed esce in 9; dove va lo dice il disegno di CO-07', () => {
+  const { comes, goes } = catalog.TRUCK_WAY, minutes = (way: readonly catalog.Drive[]) => way.map(({ lasts }) => lasts / 1_000)
+  assert.deepEqual([minutes(comes), minutes(goes), catalog.TRUCK_STAY / 1_000], [[5, 3], [3, 6], 10])
+  // la via non ha salti: ogni pezzo comincia dove finisce quello prima, e si va sempre dritti
+  const way = [...comes, ...goes]
+  for (const [index, { from, to }] of way.entries()) {
+    if (index > 0) assert.deepEqual(from, way[index - 1].to)
+    assert.ok(from.x === to.x || from.z === to.z, `il pezzo ${index + 1} è storto`)
+  }
+  // si ferma a metà delle quattro caselle del suo passaggio, accanto ai colli: il lotto comincia a 48 e a 66 (CO-05)
+  assert.deepEqual([catalog.TRUCK_STOP, comes.at(-1)?.to], [{ x: 48 + 22, z: 66 + 9.5 }, catalog.TRUCK_STOP])
+  // anche con la merce più veloce, quando l'ordine parte lui è ancora via
+  assert.ok(Math.min(...catalog.ARRIVAL_TIMES.map(({ time }) => time)) > 8_000)
+})
+
 test('i numeri di SV-21: nella fase 1 cinque voci ci sono nel lotto ma non si comprano', () => {
   // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81)
   assert.deepEqual(

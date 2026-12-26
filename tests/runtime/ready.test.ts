@@ -17,11 +17,11 @@ test('ogni partita pronta si rifà fino in fondo, con i conti che tornano, e vie
 })
 
 test('la partita pronta «first-day» è il primo minuto di PA-28: giorno 1, 07:00, negozio vuoto', () => {
-  const { now, people, furniture, orders, history } = openReady('first-day')
+  const { now, people, furniture, deliveries, history } = openReady('first-day')
   assert.equal(now, 420_000)
   assert.equal(people.length, 1)
   assert.deepEqual([...new Set(furniture.map(({ model }) => model))], ['sidewalk', 'parking-space'], 'solo ciò che è del lotto')
-  assert.deepEqual([orders.length, history.goods.length], [0, 0])
+  assert.deepEqual([deliveries.length, history.goods.length], [0, 0])
 })
 
 test('la partita pronta «first-furniture»: con i 1.500 € dell’inizio, tre pacchi da montare e due sagome in viaggio', () => {
@@ -37,7 +37,7 @@ test('la partita pronta «first-furniture»: con i 1.500 € dell’inizio, tre 
 })
 
 test('la partita pronta «full-plan»: i 26 arredi di CO-E7, tutti verdi, pronti e riforniti, con due 002 al posto dei due 037', () => {
-  const { now, furniture, money, orders, dock } = openReady('full-plan')
+  const { now, furniture, money, deliveries, dock } = openReady('full-plan')
   const bought = furniture.filter(({ model }) => model !== 'sidewalk' && model !== 'parking-space')
   assert.equal(now, 420_000)
   assert.deepEqual(bought.map(({ model, place: { col, row, facing } }) => `${model} ${col - 48},${row - 66} ${facing}`), [
@@ -54,7 +54,7 @@ test('la partita pronta «full-plan»: i 26 arredi di CO-E7, tutti verdi, pronti
   assert.equal(bought.reduce((sum, { paid }) => sum + paid, 0), 841_000)
   assert.ok(bought.slice(2, 21).every(({ shelves }) => shelves.every(({ label }) => label !== null)))
   assert.deepEqual(bought.slice(21).map(({ shelves }) => shelves.filter(({ units }) => units > 0).length), [2, 2, 2, 1, 0])
-  assert.deepEqual([orders.length, dock.filter((spot) => spot !== null).length, money.balance > 1_000_000], [0, 0, true])
+  assert.deepEqual([deliveries.length, dock.filter((spot) => spot !== null).length, money.balance > 1_000_000], [0, 0, true])
 })
 
 test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 bottiglie di latte nel frigo, e cento buste alla cassa (CA-E9)', () => {
