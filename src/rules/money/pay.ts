@@ -7,8 +7,8 @@ import { tell } from '../view/news'
 import { PROFIT_ROWS, openAccount, profitOf } from './days'
 
 export type Payment = Readonly<
-  /** Un cliente paga (CL-92): i suoi pezzi, al prezzo che ha visto (CL-64), e quante buste porta via (CL-159). */
-  | { kind: 'sale'; lines: readonly Line[]; bags: number }
+  /** Un cliente paga (CL-92) alla cassa `about`: i suoi pezzi, al prezzo che ha visto (CL-64), e quante buste porta via (CL-159). */
+  | { kind: 'sale'; about?: Id; lines: readonly Line[]; bags: number }
   /** Un ordine, che è una riga sola anche se arriva in due consegne (SO-29): i pezzi a quanto costano, e il trasporto. */
   | { kind: 'goods'; about: Id; lines: readonly Line[]; transport: Cents }
   /** `amount`: sotto zero se si paga. */
@@ -24,7 +24,7 @@ export function pay(state: State, payment: Payment): void {
     if (!Number.isSafeInteger(cents)) throw new RangeError(`soldi: ${kind} muove ${cents} centesimi, e non è un numero intero`)
   }
   money.balance += amount
-  money.rows.push({ day: account.day, at: now, kind, amount, profit: profitOf(weighs), after: money.balance, about: 'about' in payment ? payment.about : null, lines })
+  money.rows.push({ day: account.day, at: now, kind, amount, profit: profitOf(weighs), after: money.balance, about: payment.about ?? null, lines })
   const total = account.kinds.find((entry) => entry.kind === kind)
   if (total) total.amount += amount
   else account.kinds.push({ kind, amount })

@@ -44,7 +44,7 @@ src/rules/
   placement/   il controllo della posa, il piazzale pages/      le pagine del tablet
   walk/        camminare e folla                    goods/      merce, ordini, ripiani
   money/       registro, conto, prestiti            saves/      scrivere, rileggere, convertire
-  hours/       l'orario, aprire e chiudere
+  hours/       l'orario, aprire e chiudere          checkout/   la fila, la cassa
 ```
 
 **Qui dentro non esistono** la pagina, la rete, l'orologio del computer, i numeri a caso, i testi. Tutto arriva come dato: la partita, il catalogo, i comandi, l'istante a cui arrivare.
@@ -116,6 +116,8 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `furniture` | Posto, stato, ripiani, soglie, quanto è costato; di un pacco, quanto è già montato, in minuti di chi lavora al 100% (CO-62) |
 | `deliveries`, `dock`, `truck` | Le consegne: di quale ordine, quando arrivano, che cosa resta da scaricare. I sei posti dello scarico. Che cosa sta facendo il camion, da quando, e che cosa ha portato |
 | `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora ci sono anche il gesto che sta facendo (sezione 10) e, di ogni pezzo che ha in mano, da dove l'ha preso (ME-07). Di un cliente c'è la sua visita: la lista e com'è andata finora, ciò che ha preso e a che prezzo, il ripiano a cui va e il posto che ha prenotato lì davanti (CL-143) |
+| `visits` | Chi deve ancora arrivare. La sua sveglia è l'arrivo del prossimo, solo a negozio aperto. `photo`, la fotografia del giorno (CL-39): i prodotti che i clienti chiedono, e quelli che avevano un ripiano in sala alla prima apertura. `late`, chi ha trovato chiuso e viene nella prima mezz'ora, a che minuto (CL-17). `inside`, i numeri di chi a mezzanotte era ancora nel lotto (CL-13). Chi vorrebbe venire, e con che lista, non si salva: lo ridà il seme (CL-14) |
+| `lines` | Di ogni cassa con qualcuno in fila, o che ci sta andando: chi aspetta, dal primo e da quando, e chi è ancora per strada (CL-90, CL-143). In che casella sta ognuno si ricava dalla pianta (sezione 9) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
 | `groups` | Il ricordo di ogni gruppo già venuto |
 | `money` | Saldo; movimenti, con i pezzi di ogni scontrino e di ogni ordine; di ogni giorno il totale di ogni voce, le righe del suo conto (SO-34), quanti hanno pagato e quanti sono usciti senza comprare, causa per causa; il prestito |
@@ -384,8 +386,8 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 ### Ripiani, casse, carrelli
 
 - **Il posto davanti al ripiano si prenota a tre caselle di distanza** (CL-60) e si libera appena preso l'ultimo pezzo, o se lì il prodotto finisce. ✅ Prenotandolo da lontano la visita si allunga: il posto resta vuoto mentre qualcuno ci sta andando.
-- **Se i posti sono tutti prenotati** si aspetta dove si è, a tre caselle. Chi va a quel ripiano da più tempo prende la prenotazione di chi non è ancora arrivato, e l'altro torna ad aspettare lì vicino. *Perché:* chi aspetta cede sempre, quindi il primo bloccava il secondo e il secondo non lasciava mai il posto. ✅ È successo. **Un posto che si libera** va, fra chi lo aspetta, a chi ci va da più tempo.
-- **Le file non si toccano mai:** ogni casella è della fila di una cassa sola. Si calcolano insieme quando cambia la pianta: prima quattro caselle dritte per ognuna, poi si allungano a turno, lontano dalle porte e fuori dalle corsie finché si può. ✅ Con due file sulla stessa casella ci si blocca a vicenda.
+- **Se i posti sono tutti prenotati** si aspetta dove si è, a tre caselle. Chi va a quel ripiano da più tempo prende la prenotazione di chi non è ancora arrivato, e l'altro torna ad aspettare lì vicino. *Perché:* chi aspetta cede sempre, quindi il primo bloccava il secondo e il secondo non lasciava mai il posto. ✅ È successo. **Un posto che si libera** va, fra chi lo aspetta, a chi ci va da più tempo. 💡 Chi ha preso un articolo e trova il prossimo dalla stessa casella non la lascia. *Perché:* dovrebbe aspettare proprio lì che finisse chi, dalla fase 2, non può entrarci.
+- **Le file non si toccano mai:** ogni casella è della fila di una cassa sola. Si calcolano insieme quando cambia la pianta: prima quattro caselle dritte per ognuna, dopo quella di chi paga; poi si allungano a turno, fino a 22. In una corsia, cioè davanti a un arredo che espone, vanno solo se non c'è altro posto; a meno di quattro caselle da una porta solo se non c'è nemmeno quello; proprio davanti a una porta mai. 💡 *Perché anche vicino alle porte:* nel negozio di partenza una fila, da lì lontana, avrebbe avuto cinque caselle, e gli altri sarebbero stati uno dentro l'altro. ✅ Con due file sulla stessa casella ci si blocca a vicenda.
 - **Si entra in fila arrivando alla sua ultima casella.** Chi la trova più lunga delle sue caselle ne fa parte lo stesso, da quando è a tre caselle: aspetta dov'è e cede come chi è in fila, finché non c'è un posto per lui. *Perché:* finché ci «stava andando» passava davanti a tutta la fila, e la chiudeva. ✅ È successo.
 - **Chi ha pagato e chi va a lavorare alla cassa** attraversano la fila senza aspettare (CL-153).
 - **Il carrello sta davanti se c'è posto**, altrimenti segue, sulla casella appena lasciata; in fila segue sempre. Se per un momento non ci sta da nessuna parte non occupa niente, e torna appena può. *Perché:* in fondo a una corsia da due caselle girare il carrello davanti a sé sarebbe impossibile.
@@ -446,7 +448,9 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 - **Quanto accettano di pagare** lo dice la riga «Normale» di SO-07.
 - **Chi della sua lista non prenderebbe niente**, né ai prezzi di oggi né a quelli consigliati, resta a casa. Si guarda nel minuto in cui partirebbe. 💡 *Perché allora:* fino a un attimo prima i prezzi possono cambiare.
 
-**La sveglia di una persona** la segue chi la riguarda: di chi lavora il suo incarico, di un cliente la sua visita (`customers/visit.ts`). Un cliente che se ne va cerca a ogni passo la casella della strada più vicina e, finito l'ultimo passo, sparisce (CO-51). 💡 *Perché a ogni passo:* se intanto la pianta cambia può essere un'altra (CO-53).
+**La sveglia di una persona** la segue chi la riguarda: di chi lavora il suo incarico, di un cliente la sua visita (`customers/wake.ts`), di chi va alla cassa la sua fila. Un cliente che se ne va cerca a ogni passo la casella della strada più vicina e, finito l'ultimo passo, sparisce (CO-51). 💡 *Perché a ogni passo:* se intanto la pianta cambia può essere un'altra (CO-53).
+
+**La spesa si decide da capo a ogni sveglia** (`customers/shopping.ts`), da dove il cliente sta e da ciò che gli resta della lista: a quale ripiano va, e se è davanti che cosa fa. Resta scritto solo a quale ripiano sta andando e da quando, perché chi ci va da più tempo passa prima (CL-60). 💡 *Perché:* un ripiano che si svuota, si sposta o si vende (CL-138) non è un caso a parte. **I pezzi che uno sta prendendo sono già suoi** (ME-05), ma passano a lui alla fine del gesto: nessun altro, cliente o viaggio di chi lavora, ci conta più. Chi aspetta un posto lo sveglia chi ne lascia uno, e ogni minuto ci riprova da solo.
 
 ### Gli incarichi
 
@@ -573,11 +577,10 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Saldo = capitale iniziale + tutti i movimenti. Uno scontrino e un ordine valgono i loro pezzi; il conto di ogni giorno = somma delle sue righe | SO-17, SO-29, SO-34 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | ⛔ Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
-| ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo, e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono quando devono | sezione 2, CO-56, CO-64 |
+| ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta al suo posto in fila, e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono quando devono | sezione 2, CO-56, CO-64 |
 | ⛔ Il proprietario c'è, ed è uno; il conto aperto e la mezzanotte che si aspetta sono quelli di oggi, e nessuna partita è prima delle 07:00 del giorno 1 | PA-28, PA-31, PA-50 |
 | ⛔ Stanze, muri, tinte, colli, via del camion e arredi stanno nella griglia, in un piano che c'è; e in negozio si può entrare | CO-03, CO-07, CO-14, CO-29, CO-32, CO-39, CO-87, ME-43 |
 | ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
-| Il negozio sa quando apre o chiude. In chiusura c'è ancora qualcuno dentro. Se aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-58, PA-60, PA-61, PA-64, PA-66, PA-67 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
 | ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, CO-64 |
@@ -585,6 +588,11 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
 | ⛔ Di ogni pezzo in mano a chi lavora si sa da dove viene, e lì il posto c'è ancora | ME-07 |
 | Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare | ME-06, ME-07, ME-13 |
+| ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
+| In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
+| ⛔ Il prossimo cliente arriva quando dice il seme, e solo a negozio aperto. Nessuno viene due volte | CL-13, CL-14, CL-17, PA-68 |
+| ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. Un posto davanti a un ripiano è di uno solo | CL-58, CL-60, CL-61, ME-05 |
+| ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
 | ⛔ Ogni id è unico e minore del contatore | – |
 | Lo stato si scrive, si rilegge e dà la stessa impronta | PA-94 |

@@ -132,6 +132,7 @@ export const cards: typeof italian = {
       'parcel.toBuild': ({ left }) => `To assemble: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
       'bags.missing': 'There are no paper bags here.',
+      'checkout.unserved': ({ waiting }) => `Nobody is serving: ${plural(waiting, '1 customer is waiting', `${count(waiting)} customers are waiting`)}.`,
       'shelves.free': 'No product yet: choose what goes here.',
       'nothing.missing': 'All good.',
       'modules.room': 'There’s still room here.',
@@ -143,6 +144,7 @@ export const cards: typeof italian = {
       'owner.takeBack': ({ product }) => `You’re taking back: ${nameOf(product).en}.`,
       'owner.putBack': ({ product }) => `You’re putting away: ${nameOf(product).en}.`,
       'owner.store': ({ product }) => `You’re taking to the stockroom: ${nameOf(product).en}.`,
+      'owner.serve': ({ furniture }) => `You’re serving: ${furnitureName(furniture, 'en')}.`,
       'dock.holding': ({ crates }) =>
         plural(crates, '1 crate is still on the truck: make room and it comes off by itself.', `${count(crates)} crates are still on the truck: make room and they come off by themselves.`),
       'dock.full': 'The loading dock is full.',

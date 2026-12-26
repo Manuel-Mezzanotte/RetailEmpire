@@ -2,6 +2,8 @@
 import { STEP_ASIDE } from '../../catalog'
 import { cellFrom } from '../../shared/basics'
 import { beside } from '../beside'
+import { lookAgain } from '../checkout/line'
+import { shopsAgain } from '../customers/shopping'
 import { planOf, roomUse, type Plan, type Walkers } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import type { PersonState, State } from '../state'
@@ -14,7 +16,8 @@ import { tellRoad, walkersOf } from './walk'
 
 /**
  * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50); poi chi ha un incarico rifà
- * i conti, e chi cammina e basta guarda la pianta nuova al prossimo passo (CO-53). La strada disegnata cambia subito.
+ * i conti, un cliente guarda se il suo ripiano è ancora lì (CL-138), e chi cammina e basta guarda la pianta nuova al prossimo passo (CO-53).
+ * La strada disegnata cambia subito.
  */
 export function planChanged(state: State): void {
   const own = beside(state), before = own.plan
@@ -27,8 +30,10 @@ export function planChanged(state: State): void {
   }
   for (const person of state.people) {
     if (taskOf(state, person)) thinkAgain(state, person)
+    else if (person.visit) shopsAgain(state, person)
     else if (person.goal !== null) tellRoad(state, person)
   }
+  lookAgain(state)
 }
 
 type CanLeave = (cell: number) => boolean
