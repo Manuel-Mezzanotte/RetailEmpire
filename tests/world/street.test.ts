@@ -28,6 +28,8 @@ test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul 
         assert.ok(step < 0.0465, `in un fotogramma fa ${step.toFixed(3)} metri`)
         assert.ok(z > EDGE - 0.05 || size > 0.99, `dentro il lotto è grande ${size.toFixed(2)}`)
       }
+      // il marciapiede è largo due metri: più in là passano le automobili
+      assert.ok(z < EDGE + 2, 'è finito sulla strada')
       seen.set(row, { x, z, size, least: Math.min(one?.least ?? Infinity, z), since: one?.since ?? now })
     }
     for (const [row, one] of seen) if (!standing.some((other) => other.row === row)) {

@@ -90,7 +90,7 @@ test('AS-145: chi entra in negozio passa in mezzo alla fila e nessuno attraversa
   assert.ok(east < 61.001, `una testa arriva a ${east.toFixed(2)}`)
 })
 
-test('AS-145, decisione 65: in due minuti di negozio pieno chi prende non si lascia spostare da chi passa, e nessuno finisce contro un arredo o un muro', async () => {
+test('AS-145: in due minuti di negozio pieno chi prende non si lascia spostare da chi passa, e nessuno finisce contro un arredo o un muro', async () => {
   const shop = await runningShop(), { play: { motion, plan, shop: { furniture } }, cast } = shop, still = new Map<number, number>()
   let taking = 0, beside = 0
   shop.run(120, () => {
