@@ -62,7 +62,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     const own = product ? products.get(product)?.dati.match(/misure=([\d.]+)x([\d.]+)x([\d.]+)/)?.slice(1).map(Number) : undefined
     const size = CRATES[name] ?? (row && ([row.larga_cm, row.alta_cm, row.profonda_cm].map((x) => Number(x) / 100) as unknown as Vec3))
     if (!size) return [{ rule: 'M5', text: 'questa forma non è in forme.csv' }]
-    const limit = row ? shapeLimit(row) : { near: 180, far: 60, packed: 4 * 1024 }
+    const limit = row ? shapeLimit(row) : name === 'parcel' ? { near: 400, far: 80, packed: 6 * 1024 } : { near: 180, far: 60, packed: 4 * 1024 }
     return [...checkShape(model, name, own ? [own[0] / 100, own[2] / 100, own[1] / 100] : size, limit), ...weight(limit.packed)]
   }
   // i file con tanti pezzi

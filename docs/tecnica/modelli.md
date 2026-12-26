@@ -341,7 +341,7 @@ Dove la `luce` non c'è valgono le prime due strade. Tavoli e cassette hanno un 
 | Arredo piatto: tappeti, quadri, corsie del piazzale 💡 | 300 | 60 | 6 kB |
 | Confezione | 180 | 60 | 4 kB |
 | Fresco 💡 | 240 | 60 | 4 kB |
-| Oggetto piccolo: tazza, palla, borsa 💡 | 400 | 80 | 6 kB |
+| Oggetto piccolo: tazza, palla, borsa; la scatola del pacco 💡 | 400 | 80 | 6 kB |
 | Oggetto grande: lavatrice, divano, bicicletta 💡 | 1.500 | 200 | 12 kB |
 | Un pezzo di persona | 650 | 220 | – |
 | Oggetto che si porta: carrello, cestino, scopa | 600 | 300 | – |
@@ -515,7 +515,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - Su due lati c'è l'etichetta del collo; sul lato di sopra il pittogramma, grande, perché si guarda dall'alto.
 - Dopo la cassa ha intorno un nastro del colore principale. Sui due lati lunghi porta il simbolo del negozio in un disco. Nastro e dischi sono un pezzo a parte, così non si tirano insieme alla scatola. 💡 ❓ in movimento, fase 4
 
-**La scatola del pacco** si vede quando un arredo è arrivato ma non è ancora montato (CO-55). È una sola per tutti, di cartone, senza scritte, larga e profonda 90 cm e alta 80. Il gioco ne mette una per ogni casella dell'arredo ([negozio-3d.md](negozio-3d.md), 6.4). 💡
+**La scatola del pacco** si vede quando un arredo è arrivato ma non è ancora montato (CO-55). È una sola per tutti, `shapes/parcel`: di cartone, senza scritte, larga e profonda 90 cm e alta 80. Il gioco ne mette una per ogni casella dell'arredo ([negozio-3d.md](negozio-3d.md), 6.4). È chiusa con il nastro chiaro e legata con due reggette, e su ogni lato ha le due frecce «questo lato in alto». *Perché:* i colli hanno il nastro colorato e l'etichetta del prodotto. Una scatola senza niente, accanto a loro, sembrerebbe merce finita nel posto sbagliato. ✅ 152 triangoli da vicino e 76 da lontano
 
 I cinque file stanno accanto alle forme: `crate-small`, `crate-medium`, `crate-large`, `crate-bulky` e `parcel`.
 

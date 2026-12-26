@@ -11,6 +11,7 @@
     "shapes/crate-large": {"hash": "8745eec6", "bytes": 14596, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
     "shapes/crate-medium": {"hash": "51fa63d9", "bytes": 14588, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
     "shapes/crate-small": {"hash": "599b782e", "bytes": 14600, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
+    "shapes/parcel": {"hash": "dc7f3937", "bytes": 20048, "triangles": [152, 76], "zones": ["body", "edge", "tape", "strap", "print"], "points": []},
     "shapes/shape-bag-bundle": {"hash": "fe3a674e", "bytes": 15696, "triangles": [226, 56], "zones": ["paper", "fold", "cord", "band", "disc"], "points": [], "stacks": true},
     "shapes/shape-carton": {"hash": "20414094", "bytes": 7140, "triangles": [54, 12], "zones": ["body", "label"], "points": []},
     "shapes/shape-cup": {"hash": "87b9bc79", "bytes": 13236, "triangles": [152, 38], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
