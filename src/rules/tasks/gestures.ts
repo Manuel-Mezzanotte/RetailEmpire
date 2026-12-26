@@ -1,0 +1,34 @@
+// I gesti di chi lavora (docs/tecnica/regole.md, 10): cominciarne uno, lasciarlo a metà, finirlo.
+import { finishBuilding, keepBuilt } from '../plan/building'
+import { findById, getById, type PersonState, type State } from '../state'
+import { setWake } from '../time/wakes'
+import { show } from '../view/news'
+import type { Doing } from './job'
+
+/** Comincia adesso; quando suona la sveglia è finito. */
+export function begin(state: State, person: PersonState, { gesture, facing, lasts }: Doing): void {
+  person.gesture = gesture
+  person.facing = facing
+  setWake(state, 'person', person, state.now + lasts)
+  show(state, person)
+}
+
+/** Lo lascia a metà, e da adesso è fermo. Di un montaggio resta il lavoro fatto (CO-62), se il pacco c'è ancora. */
+export function leaveGesture(state: State, person: PersonState): void {
+  const { gesture } = person
+  if (!gesture) return
+  const furniture = findById(state.furniture, gesture.furniture)
+  if (furniture) keepBuilt(state, furniture, state.now - person.since)
+  person.gesture = null
+  person.since = state.now
+  person.wake = null
+  show(state, person, true)
+}
+
+/** È arrivato in fondo. */
+export function finishGesture(state: State, person: PersonState): void {
+  const { gesture } = person
+  if (!gesture) return
+  person.gesture = null
+  finishBuilding(state, getById(state.furniture, gesture.furniture, 'il pacco'))
+}

@@ -110,8 +110,8 @@ export function roadFrom(map: RoadMap, cell: number, heading: Facing | null): nu
   }
   return road
 }
-/** Dove si arriva partendo da una casella: se le mete sono tante, la più vicina. `null` se non si arriva. */
-export function arrivalFrom(map: RoadMap, cell: number): number | null {
-  const road = roadFrom(map, cell, null)
+/** Dove si arriva partendo da una casella, con la direzione `heading` o da fermi: se le mete sono tante, la più vicina. `null` se non si arriva. */
+export function arrivalFrom(map: RoadMap, cell: number, heading: Facing | null = null): number | null {
+  const road = roadFrom(map, cell, heading)
   return road && (road.at(-1) ?? cell)
 }

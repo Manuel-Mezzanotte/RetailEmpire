@@ -19,7 +19,7 @@ export function createGame({ shop, symbol, main, second, avatar, difficulty, see
     game, seed, now: START_TIME, nextId: 1, nextOrder: 1,
     midnight: { wake: null, order: 0 },
     shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', difficulty, state: 'closed' },
-    plan, furniture: [], orders: [], dock: plan.crates.map(() => null), people: [],
+    plan, furniture: [], orders: [], dock: plan.crates.map(() => null), people: [], tasks: [],
     money: { start: START_BALANCE, balance: START_BALANCE, rows: [], days: [{ day: dayOf(START_TIME), kinds: [] }] },
     growth: { xp: 0, level: 1, points: 0, families: [] },
     history: { goods: [] },

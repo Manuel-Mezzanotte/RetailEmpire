@@ -18,7 +18,7 @@ export function addFurniture(state: State, { model, place, paid, state: stage }:
   // il ripiano di una cassa nasce già assegnato, e resta così (ME-112)
   const { shelves } = getFurniture(model), label = holdsBags(model) ? PAPER_BAGS : null
   const furniture: FurnitureState = {
-    id: newId(state), model, number: nextNumber(state.furniture, model), place: plain(place), paid, state: stage,
+    id: newId(state), model, number: nextNumber(state.furniture, model), place: plain(place), paid, state: stage, built: 0,
     shelves: Array.from({ length: shelves }, () => ({ label, product: null, units: 0 })), wake: null, order: 0,
   }
   state.furniture.push(furniture)

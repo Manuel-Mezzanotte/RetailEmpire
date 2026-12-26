@@ -15,6 +15,7 @@ import { checkPlacement } from '../../src/rules/placement'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import { newId, type PersonState } from '../../src/rules/state'
+import { taskOf, thinkAgain } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
 import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
@@ -67,11 +68,20 @@ export class BusyShop {
     }
   }
   private click(): void {
+    const { state, upTo } = this
+    // chi ha un lavoro quasi sempre lo si lascia finire: un montaggio dura decine di minuti, e così qualcuno arriva in fondo
+    if (taskOf(state, ownerOf(state)) && upTo(20) > 0) return
+    const what = upTo(10)
+    if (what === 0) apply(state, { do: 'owner.stop' })
+    else if (what === 1) apply(state, { do: 'time.pause', on: upTo(2) === 0 })
+    else if (what < 6) this.buildOne()
     // una casella qualsiasi, anche occupata, irraggiungibile o fuori dal lotto
-    const what = this.upTo(10)
-    if (what === 0) apply(this.state, { do: 'owner.stop' })
-    else if (what === 1) apply(this.state, { do: 'time.pause', on: this.upTo(2) === 0 })
-    else apply(this.state, go(this.upTo(30) - 2, this.upTo(28) - 2))
+    else apply(state, go(upTo(30) - 2, upTo(28) - 2))
+  }
+  /** «Monta», di solito su un pacco; ogni tanto su un arredo qualsiasi, e allora si rifiuta. */
+  private buildOne(): void {
+    const { furniture } = this.state, parcels = furniture.filter(({ state }) => state === 'parcel')
+    apply(this.state, { do: 'owner.work', work: { kind: 'build', furniture: this.one(parcels.length > 0 && this.upTo(5) > 0 ? parcels : furniture).id } })
   }
   private arrive(): void {
     const customer = enter(this.state, { kind: 'customer', look: this.upTo(1_000_000), wardrobe: 1, cell: this.free('customers'), facing: this.upTo(4) as Facing })
@@ -123,8 +133,10 @@ export class BusyShop {
     if (state.orders.length < 3) state.orders.push({ id: newId(state), goods: [] })
     const from = this.one(this.sources()), targets = this.targets(from.where, from.product)
     if (targets.length === 0) return
-    const to = this.one(targets), by = from.where.at === 'supplier' ? undefined : ownerOf(state).id
+    const to = this.one(targets), owner = ownerOf(state), by = from.where.at === 'supplier' ? undefined : owner.id
     moveUnits(state, { product: from.product, units: 1 + upTo(Math.min(from.units, to.room)), from: from.where, to: to.where, by })
+    // nel gioco la merce gli arriva in mano solo alla fine di un suo gesto; qui di colpo, e con lei cambiano le porte da cui passa (CO-12)
+    if (taskOf(state, owner)) thinkAgain(state, owner)
   }
   private sources(): { where: Where; product: CatalogId; units: number }[] {
     const { orders, dock, furniture, people } = this.state

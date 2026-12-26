@@ -50,12 +50,20 @@ test('a una cassa non si dà un prodotto, e in sala le buste non stanno in nessu
   assert.ok(furnish('storage-rack-small', 17, BAGS).ok)
 })
 
-test('la scheda di una cassa: le sue buste su 500; che ne abbia la cassa accanto non cambia niente', () => {
+test('la scheda di una cassa: le sue buste su 500; se non ne ha dice che mancano lì, anche se la cassa accanto le ha', () => {
   const state = newShop(), [one, other] = [till(state, 9), till(state, 7)]
   toShelf(state, one, 1, BAGS, 340)
-  const shelvesIn = (id: Id) => (readPage(state, { page: 'furniture', of: id }) as FurniturePage).shelves.map(({ product, label, units, holds }) => ({ product, label, units, holds }))
-  assert.deepEqual(shelvesIn(one), [{ product: BAGS, label: BAGS, units: 340, holds: 500 }])
-  assert.deepEqual(shelvesIn(other), [{ product: BAGS, label: BAGS, units: 0, holds: 500 }])
+  const card = (id: Id) => {
+    const { says, shelves } = readPage(state, { page: 'furniture', of: id }) as FurniturePage
+    return { says, shelves: shelves.map(({ product, label, units, holds, missing }) => ({ product, label, units, holds, missing })) }
+  }
+  assert.deepEqual(card(one), { says: { code: 'nothing.missing' }, shelves: [{ product: BAGS, label: BAGS, units: 340, holds: 500, missing: false }] })
+  assert.deepEqual(card(other), { says: { code: 'bags.missing' }, shelves: [{ product: BAGS, label: BAGS, units: 0, holds: 500, missing: true }] })
+  // in un'isola basta una delle quattro casse rimasta senza
+  const shop = newShop(), island = put(shop, ['self-checkout-island', 5, 5, S])
+  for (const shelf of [1, 2, 4]) toShelf(shop, island, shelf, BAGS, 5)
+  const { says, shelves } = readPage(shop, { page: 'furniture', of: island }) as FurniturePage
+  assert.deepEqual([says, shelves.map(({ missing }) => missing)], [{ code: 'bags.missing' }, [false, false, true, false]])
   assert.deepEqual(snapshot(state).furniture.slice(-2).map(({ now }) => now.shelves), [[{ product: BAGS, units: 340 }], [{ product: BAGS, units: 0 }]])
 })
 
