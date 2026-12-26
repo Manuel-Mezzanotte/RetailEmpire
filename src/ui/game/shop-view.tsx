@@ -11,6 +11,7 @@ import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { Arriving } from '../notices/arriving'
 import { NoticesWindow } from '../notices/notices-window'
+import { OpeningWindow } from '../opening/opening-window'
 import { CameFrom } from '../parts/back'
 import { BarButton } from '../parts/bar'
 import { BottomBar } from '../parts/bottom-bar'
@@ -56,7 +57,7 @@ export function ShopView({ shop, gamePage, notices: own = NONE }: ShopViewProps)
           {bar && (
             <div className="absolute inset-x-0 top-0">
               <TopBar
-                bar={bar} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onPause={pause}
+                bar={bar} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
                 onSettings={gamePage ? () => controls.openTablet('settings') : undefined}
               />
             </div>
@@ -91,6 +92,7 @@ export function ShopView({ shop, gamePage, notices: own = NONE }: ShopViewProps)
             <PageGuard instead={() => null}><Arriving own={own} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
         )}
+        {open.is === 'opening' && <div className="pointer-events-none absolute top-14 right-3 bottom-18 flex flex-col items-end"><PageGuard><OpeningWindow /></PageGuard></div>}
         {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
         {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
       </div>

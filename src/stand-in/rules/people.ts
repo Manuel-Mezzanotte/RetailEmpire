@@ -4,6 +4,7 @@ import { cellCenter, lot } from '../../shared/basics'
 import type { Slot, Time } from '../../shared/basics'
 import { ACTION, TRUCK } from '../../shared/frame'
 import type { Goods } from '../../shared/pages'
+import { isInHours } from './hours'
 import { OWNER, same, type FakeShop, type Script } from './shop'
 import { LISTS, PROFILES } from './stock'
 import { doJob, emptiest, firstTrip, ownIdea, type Job } from './work'
@@ -15,6 +16,7 @@ const STREET = lot(14, 18)
 export function* customer(shop: FakeShop, who: Slot, customers: number): Script {
   yield minutes(5) * (who - 1)
   for (let visit = who - 1; ; visit += customers) {
+    while (!shop.isOpen) yield minutes(1)
     const { profile, pace, companions } = PROFILES[visit % PROFILES.length]
     shop.enter(who, { kind: 'customer', look: visit * 7919 + 17, wardrobe: 1, profile, companions }, STREET)
     yield* shopping(shop, who, LISTS[visit % LISTS.length], Math.round((WALK_CELL * 100) / pace))
@@ -26,6 +28,8 @@ export function* customer(shop: FakeShop, who: Slot, customers: number): Script 
 function* shopping(shop: FakeShop, who: Slot, list: (typeof LISTS)[number], pace: Time): Script {
   const { goods } = shop.person(who)
   for (const [product, wanted] of list) {
+    // si sta chiudendo: chi ha già preso qualcosa va a pagare, gli altri escono (PA-69, PA-70)
+    if (!shop.isOpen) break
     // il primo ripiano che ne ha; se sono tutti vuoti ci va lo stesso, e lì scopre che manca (CL-59)
     const all = shop.onSale(who).filter((shelf) => shelf.product === product), at = all.find(({ units }) => units > 0) ?? all[0]
     if (!at || !(yield* shop.walk(who, at.spot.stand, pace))) continue
@@ -56,6 +60,16 @@ function* queue(shop: FakeShop, who: Slot, pace: Time): Script {
     // quando tocca a lui il gesto lo fa vedere chi serve; fino ad allora aspetta, un minuto alla volta
     if (doing.end <= shop.now) shop.show(who, ACTION.wait, minutes(1), look, { furniture: shop.checkout })
     yield STEP
+  }
+}
+
+/** L'orario: apre all'inizio di ogni fascia e comincia a chiudere alla fine (PA-61). */
+export function* keeper(shop: FakeShop): Script {
+  for (let before = isInHours(shop.week, shop.now); ; ) {
+    yield minutes(1)
+    const now = isInHours(shop.week, shop.now)
+    if (now !== before) shop.setOpen(now)
+    before = now
   }
 }
 

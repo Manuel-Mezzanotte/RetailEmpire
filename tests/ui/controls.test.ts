@@ -113,6 +113,19 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   }
 })
 
+test('lo stato del negozio apre la sua finestrella e la chiude; con lei aperta un clic sul negozio vuoto, Esc o un’altra finestrella la chiudono', (t) => {
+  const { controls, open, pick } = start(t)
+  controls.toggleOpening()
+  assert.deepEqual(open(), { is: 'opening' })
+  controls.toggleOpening()
+  assert.deepEqual(open(), { is: 'nothing' })
+  for (const [leave, then] of [[() => controls.close(), 'nothing'], [() => pick({ cell: FAR }), 'nothing'], [() => controls.toggleNotices(), 'notices'], [() => controls.openTablet('build'), 'tablet']] as const) {
+    controls.toggleOpening()
+    leave()
+    assert.equal(open().is, then)
+  }
+})
+
 test('SC-03: il secondo clic di un doppio clic cade sul negozio che c’era sotto, e lì non sceglie e non chiude niente; altrove, o dopo mezzo secondo, è un altro clic', (t) => {
   const { controls, open, hear, wait } = start(t), at = { x: 640, y: 200 }
   const pick = (thing: Extract<WorldEvent, { is: 'pick' }>['thing'], x = at.x, y = at.y): void => hear({ is: 'pick', thing, x, y })

@@ -22,6 +22,7 @@ export type Open = Readonly<
   | { is: 'tablet'; section: Section }
   | { is: 'card'; of: Subject; shelf: number | null }               // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
   | { is: 'notices'; week: boolean }                                // la finestrella della campana: gli avvisi da sistemare, o quelli di sette giorni (SC-124)
+  | { is: 'opening' }                                               // la finestrella dello stato: aprire, chiudere (SC-133)
   | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo da comprare, in mano; il preventivo cambia con il saldo
   | { is: 'moving'; what: Named }                                   // uno da spostare: è gratis (CO-65)
 >
@@ -58,6 +59,8 @@ export interface Controls {
   openTablet(section: Section): void
   /** La campana, e il tasto N: apre la finestrella degli avvisi, dall'inizio, o la chiude (SC-124). */
   toggleNotices(): void
+  /** Lo stato del negozio, nella barra in alto: apre «Apertura», o la chiude (SC-133). */
+  toggleOpening(): void
   /** «e altri 2», nella riga che passa sotto la campana: la apre e basta. */
   openNotices(): void
   /** «Mostra»: gli ultimi sette giorni, o solo quelli da sistemare. La finestrella resta aperta. */
@@ -233,6 +236,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       if (state.open.is === 'notices') show({ is: 'nothing' })
       else openNotices()
     },
+    toggleOpening() { show({ is: state.open.is === 'opening' ? 'nothing' : 'opening' }) },
     openNotices,
     showWeek(on) { set({ open: { is: 'notices', week: on } }) },
     saw(notice) { seen.add(notice) },

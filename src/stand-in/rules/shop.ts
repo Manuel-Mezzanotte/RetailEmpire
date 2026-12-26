@@ -14,7 +14,8 @@ import type { Reply } from '../../shared/reasons'
 import type { Snapshot } from '../../shared/snapshot'
 import { Bell } from './bell'
 import { answer } from './commands'
-import { customer, owner, truck } from './people'
+import { WEEK, type Week } from './hours'
+import { customer, keeper, owner, truck } from './people'
 import { FULL_PLAN, Roads, cellsIn, cellsOf, checkoutSpot, shelfSpot, structureLook, type Point, type Spot } from './plan'
 import { SHELVES } from './stock'
 import { Stores } from './stores'
@@ -81,6 +82,9 @@ export class FakeShop {
   /** La pagina si sta guardando (PA-46): se no il tempo è fermo, e per la vista è una pausa come le altre. */
   visible = true
   balance: Cents = 245_000
+  /** L'orario, e se adesso si entra: lo cambiano le sue ore, «Apri ora» e «Chiudi ora». */
+  week: Week = WEEK
+  isOpen = true
   /** Quanti scontrini da quando si è aperto: ognuno dà un po' di esperienza (SV-01). */
   receipts = 0
   readonly pieces = new Map<Slot, Piece>()
@@ -134,6 +138,7 @@ export class FakeShop {
     this.start(owner(this))
     for (let who = 1; who <= CUSTOMERS; who++) this.start(customer(this, who, CUSTOMERS))
     this.start(truck(this))
+    this.start(keeper(this))
     this.start(this.bell.watch(this))
     this.refresh()
     this.bell.open(this)
@@ -184,7 +189,7 @@ export class FakeShop {
     const { shop, symbol, main, second } = this.game, people = [...this.people.values()]
     return {
       now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], path: this.path,
-      shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: 'open' },
+      shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: this.state },
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
       people: people.map(({ who, look, holds, face }) => ({ who, person: look, holds, face, hurry: false })),
@@ -219,10 +224,21 @@ export class FakeShop {
     this.tell({ is: 'enter', who, person })
   }
   leave(who: Slot): void {
+    const before = this.state
     this.people.delete(who)
     if (who === TRUCK) this.truckAt = null
     this.tell({ is: 'leave', who })
+    // è uscito l'ultimo cliente: adesso è chiuso davvero (PA-67)
+    if (this.state !== before) this.tell({ is: 'shop', state: this.state })
   }
+  /** Se si entra ancora. Finché dentro c'è qualcuno, un negozio che non fa entrare è «In chiusura» (PA-67). */
+  setOpen(on: boolean): void {
+    if (on === this.isOpen) return
+    this.isOpen = on
+    this.tell({ is: 'shop', state: this.state })
+  }
+  get customers(): number { return [...this.people.values()].filter(({ look }) => look.kind === 'customer').length }
+  get state(): 'open' | 'closing' | 'closed' { return this.isOpen ? 'open' : this.customers > 0 ? 'closing' : 'closed' }
 
   /** Fa vedere un gesto, e rende quanto dura: lo si aspetta con `yield`. Se quello di prima non è finito, lo interrompe subito. */
   show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number } = {}): Time {

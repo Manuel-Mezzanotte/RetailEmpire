@@ -25,8 +25,8 @@ export const bar: FakePage<BarPage> = {
   /** Il primo minuto di una partita (PA-28, SC-E1). */
   empty: { page, ...clockOf(hours(7)), paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, bell: { unread: 0, worst: null, fresh: [] } },
 
-  read({ now, paused, balance, receipts, bell }) {
+  read({ now, paused, balance, receipts, bell, state }) {
     const xp = XP + receipts * RECEIPT_XP, levels = Math.floor(xp / XP_NEEDED), clock = clockOf(now)
-    return { page, ...clock, paused, state: 'open', balance, level: LEVEL + levels, xp: xp % XP_NEEDED, xpNeeded: XP_NEEDED, points: POINTS + levels, bell: bell.inBar(clock.minute) }
+    return { page, ...clock, paused, state, balance, level: LEVEL + levels, xp: xp % XP_NEEDED, xpNeeded: XP_NEEDED, points: POINTS + levels, bell: bell.inBar(clock.minute) }
   },
 }
