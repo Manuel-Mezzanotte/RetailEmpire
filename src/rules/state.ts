@@ -22,8 +22,9 @@ export interface State {
   readonly shop: ShopState
   readonly plan: PlanState
   readonly furniture: FurnitureState[]
-  readonly orders: OrderState[]
+  readonly deliveries: DeliveryState[]
   readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`
+  readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
   readonly money: MoneyState
@@ -74,8 +75,25 @@ export interface FurnitureState extends Awake {
 /** Un ripiano o un modulo. `label` è il prodotto a cui è assegnato, `product` quello dei pezzi che ci sono (ME-49, ME-50). */
 export interface ShelfState { label: CatalogId | null; product: CatalogId | null; units: number }
 
-/** Merce pagata e non ancora consegnata. */
-export interface OrderState { readonly id: Id; readonly goods: Stack[] }
+/**
+ * Una consegna: di un ordine già pagato, ciò che arriva nello stesso minuto (ME-27). C'è finché non è scesa tutta dal camion. La sua
+ * sveglia è l'arrivo: se ha già suonato, ciò che resta aspetta un posto (ME-35).
+ */
+export interface DeliveryState extends Awake {
+  readonly id: Id
+  readonly orderId: Id                   // l'ordine con cui è stata pagata; `order` è già il numero della sveglia
+  readonly arrives: Time
+  readonly goods: Stack[]                // nell'ordine in cui sono stati aggiunti al carrello (ME-36)
+}
+
+/** Il camion delle consegne: è uno solo, e la merce non lo aspetta (ME-34). Sta qui perché si vede e si clicca, anche riaprendo la partita. */
+export interface TruckState extends Awake {
+  doing: 'away' | 'coming' | 'here' | 'leaving'
+  /** Da quando. */
+  since: Time
+  /** Ciò che ha portato questa volta, anche se è già sceso. */
+  readonly brought: Stack[]
+}
 
 export interface PersonState extends Awake {
   readonly id: Id

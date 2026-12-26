@@ -1,0 +1,143 @@
+// Ordini a caso. Ogni conto delle regole si confronta con lo stesso fatto nel modo più semplice e più lento: un pezzo alla volta, e un
+// collo alla volta rifacendo tutto da capo (ME-30…32, ME-36, ME-40). E ciò che si è pagato, quando arriva, trova sempre posto.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { advance, apply, check, type State } from '../../src/rules'
+import { applyDev } from '../../src/rules/commands/dev'
+import { boardAfterArrivals, neededAt } from '../../src/rules/goods/incoming'
+import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { planOrder } from '../../src/rules/goods/order'
+import { boardOf, type Board } from '../../src/rules/goods/stow'
+import { ownerOf } from '../../src/rules/people/owner'
+import type { CatalogId } from '../../src/shared/basics'
+import type { OrderLine } from '../../src/shared/commands'
+import { MODELS, PRODUCTS, fitsIn } from './by-hand'
+import { put, S } from './placing'
+import { clock, newShop } from './shop'
+
+const GAMES = 400, MOVES = 40
+const ids = Object.keys(PRODUCTS)
+
+/** Un modulo o un posto dello scarico, copiato dal negozio. */
+interface Slot { readonly dock: boolean; readonly label: CatalogId | null; readonly most: (product: CatalogId) => number; product: CatalogId | null; units: number }
+const slotsOf = ({ furniture, dock }: State): Slot[] => [
+  ...furniture.filter(({ state }) => state === 'ready').flatMap(({ model, shelves }) => (MODELS[model]?.fill ?? []).map((number) => ({
+    dock: false, most: (product: CatalogId) => fitsIn(model, product), ...shelves[number - 1],
+  }))),
+  ...dock.map((spot) => ({ dock: true, label: null, most: (product: CatalogId) => PRODUCTS[product].crate, product: spot?.product ?? null, units: spot?.units ?? 0 })),
+]
+/** Un pezzo che entra sceglie il suo posto, guardandoli tutti da capo (ME-40). Dice se l'ha trovato. */
+function enter(slots: readonly Slot[], product: CatalogId): boolean {
+  const open = slots.filter((slot) => (slot.product === null || slot.product === product) && slot.units < slot.most(product))
+  const racks = open.filter(({ dock }) => !dock), dock = open.filter((slot) => slot.dock)
+  const spot = racks.find(({ label }) => label === product) ?? racks.find((one) => one.label === null && one.product === product)
+    ?? racks.find((one) => one.label === null && one.product === null) ?? dock.find((one) => one.product === product) ?? dock[0]
+  if (!spot) return false
+  spot.product = product
+  spot.units++
+  return true
+}
+type Pile = readonly [product: CatalogId, units: number]
+/** Quanti pezzi restano fuori, un prodotto dopo l'altro. */
+function outside(slots: readonly Slot[], piles: readonly Pile[]): number {
+  let left = 0
+  for (const [product, units] of piles) for (let unit = 0; unit < units; unit++) if (!enter(slots, product)) left++
+  return left
+}
+/** Ciò che è in viaggio, dal primo che arriva; a pari minuto, dall'ordine più vecchio. */
+const coming = ({ deliveries }: State): Pile[] =>
+  deliveries.toSorted((a, b) => a.arrives - b.arrives || a.id - b.id).flatMap(({ goods }) => goods.map(({ product, units }) => [product, units] as const))
+/** ME-32: un collo alla volta, nell'ordine del carrello. Nella fase 1 ci mettono tutti due ore: un ordine nuovo arriva sempre per ultimo. */
+function proposal(state: State, lines: readonly OrderLine[]): OrderLine[] {
+  let kept: OrderLine[] = []
+  for (const { product, crates } of lines) for (let crate = 1; crate <= crates; crate++) {
+    const more = [...kept.filter((line) => line.product !== product), { product, crates: (kept.find((line) => line.product === product)?.crates ?? 0) + 1 }]
+    if (outside(slotsOf(state), [...coming(state), ...more.map((line) => [line.product, line.crates * PRODUCTS[line.product].crate] as const)]) === 0) kept = more
+  }
+  return kept
+}
+const seenBy = (board: readonly Pick<Slot, 'product' | 'units'>[]) => board.map(({ product, units }) => (units === 0 ? null : [product, units]))
+
+test('ordini a caso: il preventivo è quello fatto un collo alla volta, la merce finisce dove dice ME-40, e ciò che si è pagato trova sempre posto', (context) => {
+  const all: Record<string, number> = {}, count = (what: string, times = 1): void => { all[what] = (all[what] ?? 0) + times }
+  for (let seed = 1; seed <= GAMES; seed++) {
+    let at = seed
+    const upTo = (n: number): number => { at = (Math.imul(at, 1_103_515_245) + 12_345) >>> 0; return Math.floor((at / 4_294_967_296) * n) }
+    const one = <T>(list: readonly T[]): T => list[upTo(list.length)]
+    const state = newShop({ seed }), racks = upTo(6)
+    applyDev(state, { do: 'dev.money', more: 100_000_000 })
+    for (let rack = 0; rack < racks; rack++) put(state, [upTo(3) === 0 && rack < 5 ? 'cold-storage-rack' : 'storage-rack-small', 14 + rack, 2 + 2 * (rack % 2), S])
+    const where = (move: number): string => `seme ${seed}, mossa ${move}, ${clock(state.now)}`
+    const modules = state.furniture.filter(({ model }) => MODELS[model]?.fill.length > 0)
+
+    const buy = (move: number): void => {
+      const lines = [...new Set(Array.from({ length: 1 + upTo(4) }, () => one(ids)))].map((product) => ({ product, crates: 1 + upTo(upTo(3) === 0 ? 30 : 4) }))
+      const plan = planOrder(state, lines), byHand = proposal(state, lines), sum = (some: readonly OrderLine[]): number => some.reduce((all, { crates }) => all + crates, 0)
+      assert.deepEqual(plan.fits, byHand, where(move))
+      const cost = lines.reduce((total, { product, crates }) => total + crates * (PRODUCTS[product].crate * PRODUCTS[product].cost + 50), 150)
+      const reply = apply(state, { do: 'goods.order', lines, cost }), over = sum(lines) - sum(byHand)
+      if (over > 0) assert.deepEqual(reply, { ok: false, why: { code: 'order.noRoom', crates: over, fits: sum(byHand) } }, where(move))
+      else assert.ok(reply.ok, `${where(move)}: ${JSON.stringify(reply)}`)
+      count(over > 0 ? 'non ci sta' : 'ordine')
+      if (over === 0 || byHand.length === 0) return
+      // il carrello più piccolo passa sempre
+      const less = byHand.reduce((total, { product, crates }) => total + crates * (PRODUCTS[product].crate * PRODUCTS[product].cost + 50), 150)
+      assert.ok(apply(state, { do: 'goods.order', lines: byHand, cost: less }).ok, where(move))
+      count('ordine più piccolo')
+    }
+    /** Avanti fino alla prossima consegna: ogni pezzo deve finire dove lo mette `enter`. */
+    const arrive = (move: number): void => {
+      const next = Math.min(...state.deliveries.map(({ arrives }) => arrives))
+      if (next === Infinity) return
+      const slots = slotsOf(state), piles = state.deliveries.filter(({ arrives }) => arrives === next).flatMap(({ goods }) => goods.map(({ product, units }) => [product, units] as const))
+      assert.equal(outside(slots, piles), 0, where(move))
+      advance(state, next)
+      assert.deepEqual(seenBy(slotsOf(state)), seenBy(slots), where(move))
+      count('consegna')
+    }
+    /** Un modulo cambia prodotto, o torna libero, se alla merce in viaggio non toglie il posto (ME-33). */
+    const assign = (move: number): void => {
+      if (modules.length === 0) return
+      const { model, shelves } = one(modules), shelf = one(shelves), was = shelf.label
+      shelf.label = upTo(3) === 0 ? null : one(ids.filter((product) => fitsIn(model, product) > 0))
+      const board: Board = boardOf(state), fits = outside(slotsOf(state), coming(state)) === 0
+      shelf.label = was
+      assert.equal(neededAt(state, board) === null, fits, where(move))
+      count(fits ? 'assegna' : 'serve a una consegna')
+      if (fits) shelf.label = board.find(({ to }) => to.at === 'inStockroom' && getShelf(state, to) === shelf)!.label
+    }
+    /**
+     * Qualcuno porta via dei pezzi da un modulo o dallo scarico. Ogni tanto così la merce in viaggio si sistemerebbe in un altro modo, e non
+     * ci starebbe più: è il caso raro di ME-35, che ha le sue prove in deliveries.test.ts. Qui si conta e si lascia stare.
+     */
+    const take = (): void => {
+      const full: { where: Where; product: CatalogId; units: number }[] = [
+        ...state.dock.flatMap((spot, crate) => (spot ? [{ where: { at: 'atDock', crate } as const, ...spot }] : [])),
+        ...modules.flatMap(({ id, shelves }) => shelves.flatMap(({ product, units }, index) => (product === null ? [] : [{ where: { at: 'inStockroom', furniture: id, shelf: index + 1 } as const, product, units }]))),
+      ]
+      if (full.length === 0) return
+      const { where: from, product, units: held } = one(full), units = upTo(2) === 0 ? held : 1 + upTo(held), after = structuredClone(state)
+      moveUnits(after, { product, units, from, to: { at: 'carried', person: ownerOf(after).id } })
+      if (outside(slotsOf(after), coming(after)) > 0) return count('si sistemerebbe in un altro modo')
+      moveUnits(state, { product, units, from, to: { at: 'carried', person: ownerOf(state).id } })
+      count('porta via')
+    }
+    for (let move = 0; move < MOVES; move++) {
+      const turn = upTo(10)
+      if (turn < 4) buy(move)
+      else if (turn < 6) arrive(move)
+      else if (turn < 7) assign(move)
+      else if (turn < 9) take()
+      else advance(state, state.now + 100 * upTo(600))
+      assert.ok(state.deliveries.every(({ wake }) => wake !== null), `${where(move)}: qualcosa è rimasto sul camion`)
+      // il posto che resta per tutto il resto è quello dopo gli arrivi (ME-33)
+      const slots = slotsOf(state)
+      outside(slots, coming(state))
+      assert.deepEqual(seenBy(boardAfterArrivals(state)), seenBy(slots), where(move))
+    }
+    assert.deepEqual(check(state), [], `seme ${seed}`)
+  }
+  context.diagnostic(JSON.stringify(all))
+  for (const what of ['ordine', 'non ci sta', 'ordine più piccolo', 'consegna', 'assegna', 'serve a una consegna', 'porta via']) assert.ok(all[what] > 100, `${what}: ${all[what]}`)
+})
+const getShelf = (state: State, { furniture, shelf }: Extract<Where, { at: 'inStockroom' | 'onShelf' }>) => state.furniture.find(({ id }) => id === furniture)!.shelves[shelf - 1]

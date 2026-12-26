@@ -196,7 +196,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M9 | Il metallo di una zona non supera 0,35. | Dati della zona |
 | M10 | Le ombre cotte ci sono. Una zona di colore chiaro ha un'ombra media di almeno 0,30 (1 = in piena luce). | Media dei vertici, pesata con l'area |
 | M11 | Al massimo quattro parti mobili. Girano su un perno verticale oppure scorrono in orizzontale. Solo la piattaforma del montacarichi (135) sale e scende. | Parte di ogni vertice contro i perni |
-| M12 | Tanti ripiani quanti ne dice il catalogo. Ogni asse sta dentro l'ingombro e sopra ha libera la `luce` del catalogo, o almeno 12 cm dove il catalogo non la dice. Quelle da cui prendono i clienti stanno fra 10 cm e 1,50 m da terra, con il bordo davanti fra 5 e 22 cm dentro il filo dell'ingombro. Alle casse ci sta la pila intera delle buste, senza cartellino (3.2). | Punti `board_…` |
+| M12 | Tanti ripiani quanti ne dice il catalogo. Ogni asse sta dentro l'ingombro e sopra ha libera la `luce` del catalogo, o almeno 12 cm dove il catalogo non la dice. Quelle da cui prendono i clienti stanno fra 10 cm e 1,50 m da terra, con il bordo davanti fra 5 e 22 cm dentro il filo dell'ingombro. Alle casse ci sta la pila intera delle buste, senza cartellino (3.2). Negli scaffali del magazzino, su ogni piano sta in piedi il collo più alto, 38 cm, e per largo ne stanno due medi. | Punti `board_…` |
 | M13 | Ogni prodotto che il catalogo ammette sta in piedi fra due assi a grandezza vera. Se i suoi pezzi non ci stanno tutti, se ne vedono meno (sezione 7). | Conto su tutte le coppie ammesse da `fits` ([formati.md](formati.md), 8) |
 | M14 | I posti delle persone sono al centro delle caselle libere davanti ai lati di accesso, uno per ogni casella di larghezza. Ognuno dice quali ripiani si usano da lì; alle casse, da quelli dei clienti, nessuno. | Punti `take_…` e `staff_…` contro `accesso_clienti` e `accesso_addetti`; i loro `boards` contro PA-124 |
 | M15 | Triangoli e peso stanno sotto i limiti della tabella 3.3. | Conto |
@@ -207,7 +207,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita; una lettera o un simbolo dell'insegna solo da davanti, perché dietro ha il pannello |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
-| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
+| M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro e i due fianchi sul filo delle sue caselle, con 3 mm di tolleranza. | Misure esterne |
 | M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 | M25 | Alla sua durata naturale nessun gesto muove la mano a più di 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi e altrettanti a chiudersi. Al contatto il palmo è all'altezza scritta in `motions.json`, con 2 cm di tolleranza. Fanno eccezione `walk` e `run`: lì le braccia vanno con il passo. | Trenta pose al secondo, come nel gioco. Anche: la parte che si ripete comincia e finisce uguale, entro 1 cm; un piede a terra non scivola per più di 2 cm; nessuna scarpa scende sotto il pavimento per più di 1 cm |
 | M26 | Una tinta forte che si vede da vicino resta anche da lontano: `main`, `second`, i colori dei muri e ogni colore vivo. | Ciò che la telecamera vede da otto direzioni: una zona che da vicino copre almeno l'1% da lontano ne tiene almeno tre decimi |
@@ -243,7 +243,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 
 *Perché M29:* alla cassa si incontrano due persone, la spesa, le buste e tre scritte. Se un punto manca il gioco non dà un errore: la spesa resta in aria, o la mano paga nel vuoto.
 
-*Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
+*Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo. Vale anche di fianco (AS-148): fra due frighi vicini restava una fessura di 2,6 cm, e si vedeva il muro. ✅
 
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
@@ -317,13 +317,13 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 **Come si dividono i ripiani.** 💡 Prima si conta quante assi ci stanno una sopra l'altra, con la `luce` del catalogo e nello spazio di M12. Poi, lato per lato, vale la prima di queste strade che ci sta:
 
-1. **Una colonna per casella**, se i ripiani si dividono in parti uguali fra le caselle di larghezza. Così è il frigo 017.
+1. **Una colonna per casella**, se i ripiani si dividono in parti uguali fra le caselle di larghezza. Così è il frigo 017. Il 016, a una porta, è la sua metà sinistra: stessi ripiani, stessa cerniera e stessa anta, quindi il gesto è lo stesso `door_left_…`. ✅
 2. **Uno sopra l'altro**, ognuno largo quanto l'arredo. Così è lo scaffale 015.
 3. **Uno accanto all'altro**, larghi uguali e su meno livelli. Così sono i pannelli a ganci e gli stender.
 
 Se ci stanno più assi che ripiani, ogni ripiano ne ha più di una, tutte uguali. ✅ Contati i 61 arredi che hanno più ripiani e una `luce`: 33 seguono la prima strada, 7 la seconda, 13 la terza. Gli altri 8 sono le vetrine dei freschi, che hanno un piano solo (sezione 7).
 
-Dove la `luce` non c'è valgono le prime due strade. Tavoli e cassette hanno un piano solo, o a gradoni: lì «sopra» vuol dire più in fondo. Sulla pedana 104 ogni ripiano è un quarto del piano.
+Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri arredi, dove non c'è, valgono le prime due strade. Tavoli e cassette hanno un piano solo, o a gradoni: lì «sopra» vuol dire più in fondo. Sulla pedana 104 ogni ripiano è un quarto del piano.
 
 **Il ripiano di una cassa è delle sue buste** (ME-112). 💡 È un'asse sola, `board_1_1`, dalla parte degli addetti: larga almeno 32 cm e profonda 20, con 30 cm liberi sopra, quanto la pila intera di AS-149. L'isola (113) ne ha quattro, una per cassa. Valgono M12 e M14, con due differenze: non c'è il cartellino, e nei posti dei clienti `boards` è vuoto, perché da lì non si prende niente.
 
@@ -499,7 +499,8 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **Quando non si arriva al doppio**, due volte su tre è per l'altezza. Una bottiglia d'olio su uno scaffale da 33 cm cresce solo di 1,1.
 - **Le assi degli scaffali a parete sono profonde 55 cm, e il resto fino al muro è schienale.** I 26 cm dietro li riempie il fondo, chiuso sopra dalla fascia nel colore principale. Il dietro resta sulla linea (M23). *Perché:* la merce sta tutta davanti, dove arriva la mano, e il gioco si guarda dall'alto. Con le assi da 72 cm dietro ai pezzi restava una striscia bianca di 43 cm, in media, e lo scaffale sembrava mezzo vuoto; con 55 ne restano 28. ✅ Assi più profonde servono a poco: ho rifatto il conto con la funzione che dispone i pezzi, sugli scaffali 003, da 008 a 010 e 014, quelli delle cose grandi. Con 55 cm si vedono meno pezzi di quanti ne tiene il ripiano in 116 coppie su 790, con 72 in 97. ✅
 - **Il bordo davanti è pieno.** In quattro coppie su cinque i pezzi in prima fila coprono più del 70% del bordo.
-- **Le gondole 005 e 007, nella prova, sembravano mezze vuote anche da piene.** Le capienze del catalogo non cambiano: si riguarda nella fase 1, con i modelli veri. ❓
+- **Le assi delle gondole vengono più avanti:** il bordo sta 7,5 cm dentro il filo, invece di 19. 💡 Ogni lato è così profondo 38 cm, e 156 dei 157 prodotti ammessi ci stanno a grandezza vera, come vuole M13. Fanno eccezione le cucce, profonde 42 cm: si vedono un po' più piccole. Con il bordo a 19 cm ne restavano fuori 18, fra cui giochi da tavolo e vestiti piegati. ✅ contati. Chi prende si sposta indietro di 11 cm ([negozio-3d.md](negozio-3d.md), 7.5).
+- **Una gondola piena sembra piena.** ✅ Sulla 005, con otto prodotti della fase 1 su dieci, i pezzi coprono più dell'80% del bordo. Olio e aceto ne coprono un quarto: sono alti, quindi non si possono ingrandire, e la capienza è la metà di quella di uno scaffale a parete lungo uguale. In cima c'è solo una fascia stretta, così la merce più in alto si vede anche da sopra. La 007 si guarda nella fase 2. ❓
 
 **Le vetrine dei freschi** (023, 024, 026 e da 050 a 054) hanno un piano solo, un po' inclinato verso chi compra, con i ripiani uno accanto all'altro. Sopra la merce non c'è niente: così si vede tutta, anche dall'alto (AS-146). 💡 Si prende e si rifornisce da davanti, dove il vetro è basso e non intralcia la mano. Dietro sono chiuse e lisce, perché possono stare contro un muro. ✅ calcolato: tutta la capienza si vede, con i pezzi ingranditi da 1,07 a 1,87 volte. Per starci, vaschette, spicchi, pesce e trance si impilano (`stacks`, sezione 2), e dove conviene stanno girati di un quarto.
 
@@ -508,6 +509,10 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 - **Pane e dolci** (da 046 a 049, fase 4) stanno in arredi con l'interno color crema, un poco luminoso: è la luce calda di AS-146. È una zona fissa. 💡
 
 **Il collo** è una scatola di cartone in tre misure, con l'etichetta del prodotto su due lati. Quale, lo dice l'ingombro di tutto il collo: piccola fino a 10, media fino a 20, grande oltre. 💡 Nel catalogo di oggi sono 110, 113 e 48 prodotti; gli altri 18 sono ingombranti e hanno una scatola loro. ✅ contati
+
+**In un modulo del magazzino si vedono tutti i colli**, uno per uno. 💡 Lo scaffale 118 ha quattro piani, due per modulo; su ognuno ci sono almeno due colli affiancati, e altri dietro. Un collo è grande come in mano a chi lo porta. Se così non ci stanno tutti, si rimpiccioliscono insieme. Si riempie prima il piano più alto, dal davanti. *Perché:* il gioco si guarda dall'alto, e uno scaffale pieno deve sembrare pieno. ✅ Contati su un modulo del 118: i colli sono da 1 a 34; con 140 prodotti su 283 restano a grandezza vera, con gli altri scendono al massimo a tre quarti.
+
+**Lo scaffale refrigerato** (124) è della stessa famiglia: gli stessi montanti e gli stessi piani, tre per modulo, fra tre pannelli isolanti. In alto, dietro, c'è la cassa del freddo, con due ventole e un fiocco di neve su una faccia inclinata verso chi guarda. 💡 *Perché:* nel retro i colori dell'azienda non ci sono (AS-19), quindi che è freddo lo deve dire la forma. ✅ Si riconosce anche a 28 metri, e la cassa non copre i colli: arriva solo a metà della profondità.
 
 **La scatola degli ingombranti** (fase 4, AS-147) è un file solo per tutti e 18, e la grandezza gliela dà il gioco. 💡 È la stessa in magazzino, in mano a chi rifornisce e sul carrello di chi compra. Ha la forma del prodotto, rimpicciolito tutto insieme finché entra in uno spazio lungo 100 cm, largo 62 e alto 60. Ciò che è alto più di una volta e mezza il suo lato di base più lungo, come un frigorifero o un armadio, resta in piedi e arriva a 90. Nessun lato scende sotto i 20 cm. Così una scatola lunga è un divano e una sottile un televisore.
 

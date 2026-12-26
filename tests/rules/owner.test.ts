@@ -4,11 +4,10 @@ import { advance, apply, takeFrame, type State } from '../../src/rules'
 import type { CatalogId, Facing } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import { ownerOf } from '../../src/rules/people/owner'
-import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { addFurniture } from '../../src/rules/plan/furniture'
-import { newId } from '../../src/rules/state'
 import { planChanged } from '../../src/rules/walk/plan-changed'
 import { at, go, inLot, newShop, order, pass } from './shop'
+import { toHand } from './stock'
 
 const cellOf = (state: State) => inLot(ownerOf(state).cell)
 const still = (state: State) => ownerOf(state).from === null && ownerOf(state).goal === null
@@ -117,7 +116,7 @@ test('con la merce in mano dall’ingresso dei clienti non passa: se resta solo 
   for (const row of [3, 4]) put(state, 'wall-shelf-small', 13, row)
   assert.deepEqual(apply(state, go(16, 4)), { ok: true }, 'a mani vuote fa il giro da fuori')
   apply(state, { do: 'owner.stop' })
-  takeMilk(state)
+  toHand(state, 'fresh-milk', 1)
   assert.deepEqual(apply(state, go(16, 4)), { ok: false, why: { code: 'walk.noWay' } })
 })
 
@@ -207,20 +206,11 @@ test('la strada disegnata è quella che poi si cammina, e cambia solo quando cam
   assert.equal(paths(state).length, 1)
 })
 
-/** Un litro di latte arriva allo scarico e il proprietario ce l'ha in mano. */
-function takeMilk(state: State): void {
-  const order = newId(state), move = (from: Where, to: Where) => moveUnits(state, { product: 'fresh-milk', units: 1, from, to })
-  state.orders.push({ id: order, goods: [] })
-  move({ at: 'supplier' }, { at: 'inTransit', order })
-  move({ at: 'inTransit', order }, { at: 'atDock', crate: 0 })
-  move({ at: 'atDock', crate: 0 }, { at: 'carried', person: ownerOf(state).id })
-}
-
 test('con la merce in mano il proprietario non passa dall’ingresso: fa il giro dal retro, allo stesso passo (CO-12, PA-37)', () => {
   const state = newShop()
   order(state, go(11, 12))
   assert.equal(walk(state).minutes, 0.4, 'a mani vuote è un passo')
-  takeMilk(state)
+  toHand(state, 'fresh-milk', 1)
   order(state, go(11, 11))
   const { minutes, cells } = walk(state)
   assert.equal(minutes, 10, '25 passi da 0,4 minuti')
@@ -232,7 +222,7 @@ test('se la merce gli arriva in mano mentre cammina, la strada disegnata cambia 
   const state = newShop()
   order(state, go(11, 13))
   assert.deepEqual(paths(state), [[[11, 12], [11, 13]]])
-  takeMilk(state)
+  toHand(state, 'fresh-milk', 1)
   const [road, ...others] = paths(state)
   assert.equal(others.length, 0)
   assert.equal(road.length, 26, '25 passi fin davanti all’ingresso, e uno')
@@ -240,7 +230,7 @@ test('se la merce gli arriva in mano mentre cammina, la strada disegnata cambia 
   // un altro litro in mano non cambia niente
   order(state, go(11, 14))
   takeFrame(state)
-  takeMilk(state)
+  toHand(state, 'fresh-milk', 1)
   assert.deepEqual(paths(state), [])
 })
 const paths = (state: State) => takeFrame(state).changes.flatMap((change) => (change.is === 'path' ? [Array.from(change.cells, inLot)] : []))

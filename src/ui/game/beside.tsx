@@ -16,19 +16,20 @@ const AWAY = { x: 18, y: 18 }, EDGE = 8
 
 /**
  * La riga nel negozio, accanto al puntatore o alla sagoma: il nome di ciò che si indica (SC-35), il prezzo o il motivo di una posa (SC-41),
- * un rifiuto (SC-39). Si sposta scrivendo nella pagina, senza passare da React: può farlo a ogni fotogramma.
+ * un rifiuto, che per un pulsante sta sopra di lui (SC-39). Si sposta scrivendo nella pagina, senza passare da React: può farlo a ogni
+ * fotogramma. Resta sempre dentro la finestra, anche se la sagoma ne è uscita.
  */
 export function Beside({ words, open }: { readonly words: Words; readonly open: Open }) {
   const { controls } = useShop(), language = useLanguage(), box = useRef<HTMLDivElement>(null), size = useRef({ width: 0, height: 0 })
-  const inside = contents(words, open, language)
+  const inside = contents(words, open, language), above = words.is === 'refusal' && words.above
   useLayoutEffect(() => { if (box.current) size.current = { width: box.current.offsetWidth, height: box.current.offsetHeight } })
   useEffect(() => controls.follow((x, y) => {
-    const { width, height } = size.current
+    const { width, height } = size.current, last = { left: window.innerWidth - width - EDGE, top: window.innerHeight - height - EDGE }
     // se a destra non ci sta si mette a sinistra del puntatore, mai sotto: coprirebbe ciò che si sta guardando
-    const left = x + AWAY.x + width + EDGE > window.innerWidth ? x - AWAY.x - width : x + AWAY.x
-    const top = Math.min(y + AWAY.y, window.innerHeight - height - EDGE)
-    if (box.current) box.current.style.transform = `translate(${Math.round(Math.max(EDGE, left))}px, ${Math.round(top)}px)`
-  }), [controls, inside])
+    const beside = x + AWAY.x > last.left ? x - AWAY.x - width : x + AWAY.x
+    const left = Math.min(above ? x : beside, last.left), top = above ? y - height - EDGE : Math.min(y + AWAY.y, last.top)
+    if (box.current) box.current.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
+  }), [controls, inside, above])
   if (!inside) return null
   return (
     <div ref={box} role={words.is === 'refusal' ? 'alert' : undefined} className="pointer-events-none absolute top-0 left-0 flex w-max max-w-80 items-center gap-1.5 rounded-xl on-bar px-3 py-1.5 text-sm font-semibold">
