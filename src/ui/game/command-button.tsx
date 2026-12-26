@@ -6,7 +6,7 @@ import type { Reason } from '@/shared/reasons'
 import { sayReason } from '@/text'
 import { useKeys } from '../keys'
 import { useLanguage } from '../language'
-import { Button, type ButtonProps } from '../parts/button'
+import { BareButton, Button, type ButtonProps } from '../parts/button'
 import { enterPresses } from '../parts/choice'
 import { useShop } from './shop'
 
@@ -21,10 +21,12 @@ interface CommandButtonProps extends Pick<ButtonProps, 'tone' | 'size' | 'icon' 
   readonly main?: boolean
   /** Che cosa succede quando le regole hanno detto di sì. */
   readonly onDone?: () => void
+  /** Il motivo lo scrive chi lo chiama, nell'elemento con questo `id`: qui il pulsante si spegne e basta. */
+  readonly whyIn?: string
 }
 
 /** Un pulsante che dà un comando alle regole. Spento dice perché (SC-10): il motivo arriva con la pagina, qui non si calcola niente. */
-export function CommandButton({ children, command, can, main = false, onDone, ...look }: CommandButtonProps) {
+export function CommandButton({ children, command, can, main = false, onDone, whyIn, whyAbove, ...look }: CommandButtonProps) {
   const { controls } = useShop(), language = useLanguage(), place = useRef<HTMLSpanElement>(null), isWaiting = useRef(false)
   const give = (): void => {
     // un doppio clic è un comando solo: finché le regole non hanno risposto al primo, il secondo non vale. Un ordine si paga una volta
@@ -37,5 +39,11 @@ export function CommandButton({ children, command, can, main = false, onDone, ..
   }
   useKeys('panel', (event) => enterPresses(event, main && !can ? { text: children, onClick: give } : undefined))
   if (can?.code === 'impossible') return null
-  return <span ref={place} className="inline-flex"><Button {...look} why={can && sayReason(can, language)} onClick={give}>{children}</Button></span>
+  return (
+    <span ref={place} className="inline-flex">
+      {whyIn
+        ? <BareButton {...look} off={!!can} reason={can ? whyIn : undefined} onClick={give}>{children}</BareButton>
+        : <Button {...look} whyAbove={whyAbove} why={can && sayReason(can, language)} onClick={give}>{children}</Button>}
+    </span>
+  )
 }
