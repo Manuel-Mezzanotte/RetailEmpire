@@ -1,12 +1,22 @@
 // Le schede di ciò che si sceglie nel negozio, e «Dipingi».
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
-import type { Cents } from '../../shared/basics'
+import type { Cents, Time } from '../../shared/basics'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import { furnitureName } from '../names'
+import { sayReason } from '../reasons'
 import type { SayingTexts, Topic } from '../sentences'
 
-const { money, count, duration } = format.it
+const { money, count, duration, hour, weekday } = format.it
+/** Quando si apre, o si chiude; se non è oggi, anche il giorno. Una chiusura alle 24:00 è ancora del giorno che finisce (PA-58). */
+interface Change { readonly at: Time; readonly today: boolean }
+const opens = ({ at, today }: Change): string => `${today ? '' : `${weekday(dayOf(at))} `}alle ${hour(at)}`
+function closes({ at, today }: Change): string {
+  if (dayOf(at) === dayOf(at - 1)) return today ? `alle ${hour(at)}` : `a ${weekday(dayOf(at))} alle ${hour(at)}`
+  return today ? 'a mezzanotte' : `alla mezzanotte di ${weekday(dayOf(at - 1))}`
+}
+const closed = (closing: boolean): string => (closing ? 'In chiusura' : 'Chiuso')
 
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
@@ -50,6 +60,12 @@ export const cards = {
       'dock.empty': 'Qui non c’è niente.',
       'truck.brings': ({ crates }) => `Porta ${plural(crates, '1 collo', `${count(crates)} colli`)}.`,
       'truck.holding': ({ crates }) => plural(crates, '1 collo è rimasto a bordo: non c’è posto.', `${count(crates)} colli sono rimasti a bordo: non c’è posto.`),
+      'shop.openUntil': (change) => `Aperto fino ${closes(change)}.`,
+      'shop.openAlways': 'Aperto finché non premi “Chiudi ora”.',
+      'shop.closedUntil': ({ closing, ...change }) => `${closed(closing)}. Riapre ${opens(change)}.`,
+      'shop.closedAlways': ({ closing }): string => (closing ? 'In chiusura. Poi resta chiuso finché non premi “Apri ora”.' : 'Chiuso finché non premi “Apri ora”.'),
+      'shop.notYetOpened': 'Chiuso. La prima volta si apre a mano.',
+      'shop.cannotOpen': ({ closing, why }) => `${closed(closing)}. ${sayReason(why, 'it')}`,
     } satisfies SayingTexts,
   },
 } satisfies Topic

@@ -28,7 +28,7 @@ import { onTheWay, toDock, toHand, toShelf } from './stock'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'sale']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'sale', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -121,9 +121,9 @@ test('la campana di SC-28 e la sua finestrella: alle 11:24 del giorno 34 manca i
   toDock(state, 2, 'fresh-milk', 24)
   moveUnits(state, { product: 'fresh-milk', units: 1, from: { at: 'onShelf', furniture: fridge, shelf: 1 }, to: { at: 'carried', person: state.people[0].id } })
   advance(state, clock(11, 24))
-  // chi aspetta alla cassa arriva con il giro 3. Il conto si chiude a mezzanotte (SO-34)
+  // chi aspetta alla cassa arriva con il giro 3
   const expected = FAKE.notices.full.notices.filter(({ code }) => code !== 'checkout.unserved')
-    .map((one) => ({ ...one, id: 0, ...(one.code === 'day.closed' ? { since: today } : {}), goTo: one.goTo.furniture === undefined ? one.goTo : { furniture: fridge } }))
+    .map((one) => ({ ...one, id: 0, goTo: one.goTo.furniture === undefined ? one.goTo : { furniture: fridge } }))
   assert.deepEqual(lately().map((one) => ({ ...one, id: 0 })), expected)
   const { bell } = read<BarPage>(state, 'bar')!
   assert.deepEqual({ ...bell, fresh: bell.fresh.map((one) => ({ ...one, id: 0 })) }, { ...FAKE.bar.full.bell, fresh: [expected[0]] })

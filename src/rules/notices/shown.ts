@@ -1,7 +1,7 @@
 // Gli avvisi come li leggono la campana e la sua finestrella (SC-124, SC-127): quanto sono gravi, dove porta un clic, in che ordine stanno.
 import { FRESH_NOTICE, MINUTE, PAPER_BAGS } from '../../catalog'
 import { cellFrom, type CatalogId, type Cell, type Id } from '../../shared/basics'
-import type { Notice, NoticeLevel } from '../../shared/notices'
+import type { GoTo, Notice, NoticeLevel } from '../../shared/notices'
 import type { Bell } from '../../shared/pages/bar'
 import type { NoticeCode, NoticeState, RemedyState, State } from '../state'
 import { isOpen, nextStep } from './notices'
@@ -32,9 +32,8 @@ export function bellOf(state: State): Bell {
   }
 }
 
-type Way = Notice['goTo']
 /** Dove porta un clic. Uno finito può non portare più da nessuna parte, se l'arredo non c'è più. */
-function wayTo(state: State, notice: NoticeState): Way {
+function wayTo(state: State, notice: NoticeState): GoTo {
   switch (notice.code) {
     case 'checkout.bags': return whereToGet(state, notice.data, PAPER_BAGS) ?? toPiece(state, notice.about)
     case 'product.missing': return whereToGet(state, notice.data, notice.about) ?? toShelf(state, notice.about) ?? toGoods(notice.about)
@@ -45,17 +44,17 @@ function wayTo(state: State, notice: NoticeState): Way {
     case 'stockroom.full': case 'truck.holding': return toDock(state)
     case 'parcel.arrived': case 'furniture.ready': return toPiece(state, notice.about)
     case 'delivery.arrived': return { page: { page: 'stockroom' } }
-    case 'day.closed': return { page: { page: 'account' } }
+    case 'day.closed': return { page: { page: 'account', of: notice.data.day } }
   }
 }
 /** Se della merce non c'è da occuparsi dove manca: è da ordinare, o aspetta sul camion che allo scarico si faccia posto. */
-const whereToGet = (state: State, { then }: RemedyState, product: CatalogId): Way | null => (then === 'order' ? toGoods(product) : then === 'aboard' ? toDock(state) : null)
+const whereToGet = (state: State, { then }: RemedyState, product: CatalogId): GoTo | null => (then === 'order' ? toGoods(product) : then === 'aboard' ? toDock(state) : null)
 /** La sua scheda, dove c'è «Ordina» (SC-160). */
-const toGoods = (product: CatalogId): Way => ({ page: { page: 'product', of: product } })
-const toDock = ({ plan }: State): Way => ({ cell: middleOf(plan.crates), page: { page: 'dock' } })
-const toPiece = ({ furniture }: State, id: Id): Way => (furniture.some((piece) => piece.id === id) ? { furniture: id } : {})
+const toGoods = (product: CatalogId): GoTo => ({ page: { page: 'product', of: product } })
+const toDock = ({ plan }: State): GoTo => ({ cell: middleOf(plan.crates), page: { page: 'dock' } })
+const toPiece = ({ furniture }: State, id: Id): GoTo => (furniture.some((piece) => piece.id === id) ? { furniture: id } : {})
 /** Il primo arredo in sala con un ripiano di quel prodotto; `null` se intanto non ce n'è più uno. */
-function toShelf(state: State, product: CatalogId): Way | null {
+function toShelf(state: State, product: CatalogId): GoTo | null {
   const piece = displaysOf(state).find(({ shelves }) => shelves.some(({ label }) => label === product))
   return piece ? { furniture: piece.id } : null
 }
