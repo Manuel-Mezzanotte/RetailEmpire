@@ -1,9 +1,9 @@
-// La scheda di una cassa con «Servi» (capitolo 8, SC-59). Le regole vere la daranno appena c'è la fila: fino ad allora si guarda con quelle
-// finte, e con i loro due esempi, tre clienti che aspettano e una cassa appena montata, senza buste.
+// La scheda di una cassa con «Servi» (capitolo 8, SC-59): con i due esempi, tre clienti che aspettano e una cassa appena montata, senza buste; con le
+// regole finte; e con quelle vere nella partita pronta `first-line`, dalla fila al primo scontrino.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
-import { openCard } from './cards-tools'
+import { LINE, openCard } from './cards-tools'
 import { cutWhenLonger, hardToRead, resize, settled, tooSmall, where, whereStill } from './looking'
 import { button, inShop, lines } from './shop-page'
 import { card, SMALLEST, USUAL } from './states'
@@ -53,6 +53,29 @@ test('SC-57 e SC-59: «Servi» manda il proprietario alla cassa; al suo posto si
     }
     assert.equal((await lines(card(page)))[1], 'Tutto a posto.')
   })
+})
+
+test('SC-59, SC-57 e SC-165: con la fila e nessuno alla cassa Invio preme «Servi»; il proprietario ci va e serve: la fila si accorcia, gli scontrini crescono, le buste calano, e la scheda non si muove', async () => {
+  await inShop(async (page) => {
+    const read = await openCheckout(page), waiting = Number(read[3])
+    assert.ok(waiting >= 2, read.join())
+    assert.match(read[5], /^\d+ minut[oi]$/)
+    assert.deepEqual([read[1], ...read.slice(6)], [
+      `Non serve nessuno: ${waiting} clienti aspettano.`, 'Scontrini di oggi', '0', 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Pagato 600 €', 'Sposta', 'Prima finisci la fila', 'Vendi',
+    ])
+    const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Rifornisci')), await where(button(page, 'Vendi'))], before = await all()
+    await page.keyboard.press('Enter')
+    await card(page).getByText('Ci stai andando.', { exact: true }).waitFor()
+    // ci sta andando qualcuno: la prima riga non avvisa più
+    assert.equal((await lines(card(page)))[1], 'Tutto a posto.')
+    await page.keyboard.press('Space')
+    await card(page).getByText('Ci sei tu.', { exact: true }).waitFor({ timeout: 30_000 })
+    await card(page).getByText('99 su 500').waitFor({ timeout: 60_000 })
+    await page.keyboard.press('Space')
+    const after = await lines(card(page))
+    assert.deepEqual([after.slice(6, 10), after[10]], [['Scontrini di oggi', '1', 'Buste', '99 su 500'], 'Ci sei tu.'])
+    assert.deepEqual(await all(), before, 'la scheda si è mossa da sola')
+  }, LINE)
 })
 
 test('SC-171 e SC-183: nella scheda di una cassa niente è troppo piccolo, si legge male o si taglia, nella finestra più piccola e nelle due lingue', async () => {

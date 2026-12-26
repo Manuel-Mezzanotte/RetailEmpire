@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { check, createGame, fingerprint, readPage } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
 import { cellNumber, lot } from '../../src/shared/basics'
+import type { CheckoutPage } from '../../src/shared/pages/checkout'
 import { go, START } from './node-rules'
 
 test('ogni partita pronta si rifà fino in fondo, con i conti che tornano, e viene sempre uguale', () => {
@@ -74,6 +75,16 @@ test('la partita pronta «first-bags»: una cassa senza buste, e allo scarico il
   const page = readPage(state, { page: 'dock' })
   assert.deepEqual(page && 'can' in page && page.can, { store: null })
   assert.deepEqual([truck.doing, owner.goods, owner.cell], ['away', [], cellNumber(lot(16, 8))], 'il camion è già andato via, e il proprietario è lì accanto con le mani vuote')
+})
+test('la partita pronta «first-line»: il negozio è aperto, almeno due clienti in fila e nessuno che serve, e il proprietario è libero', () => {
+  const state = openReady('first-line'), { now, furniture, people: [owner] } = state, checkout = furniture.find(({ model }) => model === 'checkout-compact')
+  assert.equal(now, 514_000)
+  const page = readPage(state, { page: 'furniture', of: checkout?.id })
+  assert.ok(page?.page === 'checkout')
+  const { says, serves, waiting, waited, receipts, can } = page as CheckoutPage
+  assert.ok(waiting >= 2 && waited !== null, `in fila sono ${waiting}`)
+  assert.deepEqual([says, serves, receipts, can.serve], [{ code: 'checkout.unserved', waiting }, null, 0, null])
+  assert.deepEqual([owner.goods, owner.cell], [[], cellNumber(lot(18, 8))])
 })
 test('la partita pronta «first-delivery»: quattro colli allo scarico che si possono portare dentro, tranne il latte, e un camion che sta entrando', () => {
   const state = openReady('first-delivery'), { now, dock, truck, deliveries, furniture, people: [owner] } = state
