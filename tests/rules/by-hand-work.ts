@@ -83,7 +83,7 @@ export class Workbook extends Storebook {
       else if (parcel?.arrives === at && !(delivery?.arrives === at && delivery.order < parcel.id)) {
         parcel.stage = 'parcel'
         this.planChanged()
-      } else if (delivery) { delivery.here = true; this.unload() }
+      } else if (delivery) this.landed(delivery)
     }
     this.now = end
   }
@@ -105,6 +105,7 @@ export class Workbook extends Storebook {
     if (gesture.kind === 'build') {
       this.get(gesture.id).stage = 'ready'
       this.built.delete(gesture.id)
+      this.fresh.add(gesture.id)
       return this.unload()
     }
     const { kind, product, parts } = gesture, trip = this.job?.trip

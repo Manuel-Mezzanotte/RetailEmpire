@@ -1,5 +1,5 @@
-// Partite di merce a caso guardate dal tablet: a ogni sguardo tutte le pagine dicono ciò che c'è scritto nel quaderno, e di ogni pulsante
-// spento il motivo vero (tablet-by-hand.ts). Un motivo che non capita mai è un motivo non provato: qui capitano tutti quelli della merce.
+// Partite di merce a caso guardate dal tablet: a ogni sguardo tutte le pagine e gli avvisi dicono ciò che c'è scritto nel quaderno, e ogni
+// pulsante spento il motivo vero (tablet-by-hand.ts). Un motivo che non capita mai non è provato: qui capitano tutti quelli della merce.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Reason } from '../../src/shared/reasons'
@@ -22,8 +22,13 @@ const REASONS: Readonly<Record<string, readonly string[]>> = {
   Monta: ['impossible'],
   Vendi: ['sell.noRoom', 'sell.neededAt'],
 }
+/** Gli avvisi della merce, con i loro rimedi (SC-131). Quello di ciò che aspetta sul camion è in goods-corners.test.ts. */
+const NOTICES = [
+  ...['checkout.bags', 'product.missing'].flatMap((code) => ['coming', 'restock', 'arrives', 'order'].map((then) => `${code} ${then}`)),
+  'stockroom.full', 'truck.holding', 'delivery.arrived', 'parcel.arrived', 'shop.nothingToSell', 'furniture.ready product', 'furniture.ready serve', 'furniture.ready store',
+]
 
-test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-80, SC-59, SC-60, SC-61, SC-77…81, SC-84: a ogni sguardo il tablet dice i pezzi, i soldi e i motivi del quaderno', (t) => {
+test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-80, SC-59, SC-60, SC-61, SC-77…81, SC-84, SC-125, SC-131: a ogni sguardo il tablet dice i pezzi, i soldi, gli avvisi e i motivi del quaderno', (t) => {
   const seen = new Map<string, number>()
   const told = (button: string, why: Reason | null): void => {
     const what = `${button}: ${why === null ? 'acceso' : why.code}${why?.code === 'restock.nothing' && why.arrives !== undefined ? ', in arrivo' : ''}`
@@ -33,9 +38,12 @@ test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-80, SC-59, SC-60, SC-61, SC-
     const game = new GoodsGame(seed, { customers: true, poor: seed % 3 === 0 })
     for (let move = 0; move < MOVES; move++) {
       game.play(1)
-      if (game.roll(3) === 0) checkTablet(game, game.basket(), game.choice(), told)
+      if (game.roll(3) > 0) continue
+      game.look()
+      checkTablet(game, game.basket(), game.choice(), told)
     }
   }
   t.diagnostic(JSON.stringify(Object.fromEntries([...seen].sort())))
+  for (const notice of NOTICES) assert.ok((seen.get(`avviso ${notice}: acceso`) ?? 0) >= 5, `non c’è mai stato ${notice}`)
   for (const [button, codes] of Object.entries(REASONS)) for (const code of codes) assert.ok((seen.get(`${button}: ${code}`) ?? 0) >= 5, `«${button}» non ha mai letto ${code}`)
 })

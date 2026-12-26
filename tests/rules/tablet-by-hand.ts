@@ -6,9 +6,11 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { OrderLine } from '../../src/shared/commands'
 import type { PageRequest } from '../../src/shared/pages'
 import type { AssignPage } from '../../src/shared/pages/assign'
+import type { BarPage } from '../../src/shared/pages/bar'
 import type { CartPage } from '../../src/shared/pages/cart'
 import type { DockPage } from '../../src/shared/pages/dock'
 import type { FurniturePage, ShelfCard } from '../../src/shared/pages/furniture'
+import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { OrderPage } from '../../src/shared/pages/order'
 import type { OrdersPage } from '../../src/shared/pages/orders'
 import type { OwnerPage } from '../../src/shared/pages/owner'
@@ -16,6 +18,7 @@ import type { ParcelPage } from '../../src/shared/pages/parcel'
 import type { ProductPage } from '../../src/shared/pages/product'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
+import type { Remedy } from '../../src/shared/notices'
 import type { Reason } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, fitsIn, named, type Written } from './by-hand'
 import { isDock, settle, sum } from './by-hand-goods'
@@ -38,6 +41,9 @@ function places(book: Workbook, bought: Readonly<Record<CatalogId, number>>) {
   }
 }
 
+/** Dove porta un avviso (SC-127): lo scarico, con la sua scheda; oppure la scheda del prodotto, se è da ordinare. */
+const DOCK = { page: { page: 'dock' } }
+const waysOut = ({ then }: Remedy, product: CatalogId): object | null => (then === 'order' ? { page: { page: 'product', of: product } } : then === 'aboard' ? DOCK : null)
 const BUTTONS: Readonly<Record<string, string>> = {
   restock: 'Rifornisci', assign: 'Assegna prodotto', free: 'Libera', takeBack: 'Riporta in magazzino', store: 'Porta in magazzino', putBack: 'Rimetti a posto', stop: 'Fermati',
   build: 'Monta', move: 'Sposta', sell: 'Vendi', pay: 'Paga',
@@ -105,6 +111,42 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     assert.equal(crates, cratesOf(product, units))
     assert.equal(aboard, sum(waiting.filter((one) => one.product === product)), `${game.where()}\n${product} a bordo`)
   }
+
+  // ------------------------------------------------------------ gli avvisi della merce (SC-125, SC-131, SQ-156, ME-35, ME-41, ME-112)
+
+  const show = book.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready'), displays = show.filter(({ model }) => model !== CHECKOUT)
+  /** «La prima che vale». Di una cassa conta solo chi porta le buste proprio lì. */
+  const remedy = (product: CatalogId, till: Id | null = null): Remedy => {
+    const { dock, stockroom, carried } = where(product), next = book.deliveries.find(({ goods }) => goods.some((some) => some.product === product))
+    const isAsked = (book.job?.list ?? []).some((one) => book.pieces.some(({ id }) => one.startsWith(`${id}.`) && (till === null || id === till)) && book.shelf(one).label === product)
+    if (dock + stockroom + carried > 0) return { then: isAsked ? 'coming' : 'restock' }
+    return !next ? { then: 'order' } : next.here ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
+  }
+  const finished = [...new Set(displays.flatMap(({ shelves }) => shelves.flatMap(({ label }) => label ?? [])))].filter((product) => where(product).displayed === 0)
+  /** Un collo allo scarico, meno ciò che sta già andando a prendere, che in un modulo potrebbe stare e che non ci entra più tutto. */
+  const modules = book.board().filter((slot) => !isDock(slot.where)), fetched = (spot: number): number => sum((book.job?.trip?.take ?? []).filter((part) => part.where === `d${spot}`))
+  const crowded = book.dock.filter((spot, index) => spot !== null && book.pieces.some((piece) => isRack(piece) && piece.stage === 'ready' && fitsIn(piece.model, spot.product) > 0)
+    && spot.units > fetched(index) && settle(modules, spot.product, spot.units - fetched(index)).left > 0).length
+  const aboardCrates = waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0)
+  const troubles: readonly { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object; readonly goTo: object; readonly level?: string }[] = [
+    ...show.filter(({ model, shelves }) => model === CHECKOUT && shelves[0].units <= 50).map((piece) => { const how = remedy(BAGS, piece.id); return { code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo: waysOut(how, BAGS) ?? { furniture: piece.id } } }),
+    ...(displays.length > 0 && displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) ? [{ code: 'shop.nothingToSell', about: null, data: {}, goTo: { furniture: displays[0].id } }] : []),
+    ...finished.map((product) => { const how = remedy(product); return { code: 'product.missing', about: product, data: how, goTo: waysOut(how, product) ?? { furniture: displays.find(({ shelves }) => shelves.some(({ label }) => label === product))!.id } } }),
+    ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded }, goTo: DOCK }] : []),
+    ...(aboardCrates > 0 ? [{ code: 'truck.holding', about: null, data: { crates: aboardCrates }, goTo: DOCK }] : []),
+    ...book.pieces.filter(({ stage }) => stage === 'parcel').map((piece) => ({ code: 'parcel.arrived', about: piece.id, data: { furniture: named(piece) }, goTo: { furniture: piece.id }, level: 'info' })),
+    ...book.pieces.filter(({ id }) => book.fresh.has(id)).map((piece) => ({
+      code: 'furniture.ready', about: piece.id, data: { furniture: named(piece), then: isRack(piece) ? 'store' : piece.model === CHECKOUT ? 'serve' : 'product' }, goTo: { furniture: piece.id }, level: 'info',
+    })),
+    ...[...book.arrived.values()].map((data) => ({ code: 'delivery.arrived', about: null, data, goTo: { page: { page: 'stockroom' } }, level: 'info' })),
+  ]
+  const key = (one: { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object }): string => `${one.code} ${one.about} ${JSON.stringify(one.data)}`
+  const inOrder = <One extends Parameters<typeof key>[0]>(all: readonly One[]): readonly One[] => [...all].sort((a, b) => (key(a) < key(b) ? -1 : 1))
+  const open = read<NoticesPage>({ page: 'notices' }).notices, listed = open.filter(({ code }) => code !== 'day.closed')
+  same('notices', inOrder(listed.map(({ code, about, data, goTo, level }) => ({ code, about, data, goTo: 'cell' in goTo ? DOCK : goTo, level }))), inOrder(troubles.map((one) => ({ ...one, data: { ...one.data }, level: one.level ?? 'warning' }))))
+  for (const { code, data } of troubles) told(`avviso ${code}${'then' in data ? ` ${String(data.then)}` : ''}`, null)
+  const { bell } = read<BarPage>({ page: 'bar' })
+  same('bar', [bell.unread, bell.worst], [open.length, open.length === 0 ? null : troubles.some(({ level }) => level === undefined) ? 'warning' : 'info'])
 
   // ------------------------------------------------------------ le schede
 

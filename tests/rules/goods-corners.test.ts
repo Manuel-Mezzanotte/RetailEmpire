@@ -8,6 +8,7 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { OrderLine } from '../../src/shared/commands'
 import type { CartPage } from '../../src/shared/pages/cart'
 import type { DockPage } from '../../src/shared/pages/dock'
+import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { Spot } from './by-hand'
 import { checkTablet } from './tablet-by-hand'
 import { TwoGames, type Load } from './two-games'
@@ -21,6 +22,10 @@ const put = (game: TwoGames, model: CatalogId, spot: Spot, ...load: Load): Id =>
 const dock = ({ book }: TwoGames): string => book.dock.map((spot) => (spot ? `${spot.units} ${spot.product}` : '-')).join(', ')
 const inside = ({ book }: TwoGames, id: Id): string => book.get(id).shelves.map(({ product, units }) => (product === null ? '-' : `${units} ${product}`)).join(', ')
 const aboard = ({ book }: TwoGames): string => book.deliveries.flatMap(({ here, goods }) => (here ? goods : [])).map(({ product, units }) => `${units} ${product}`).join(', ')
+/** Il rimedio che si legge per il couscous finito e per le buste finite. */
+const missing = ({ state }: TwoGames): string => (readPage(state, { page: 'notices' }) as NoticesPage).notices
+  .flatMap(({ code, about, data }) => (code === 'product.missing' && about === 'couscous' ? [`couscous ${String(data.then)}`] : code === 'checkout.bags' ? [`buste ${String(data.then)}`] : []))
+  .sort().reverse().join(', ')
 const crates = (game: TwoGames, cart: readonly OrderLine[]): readonly number[] => { const page = readPage(game.state, { page: 'cart', cart }) as CartPage; return [page.stockroom, page.dock] }
 
 test('ME-35, ME-40, ME-41, ME-46: l’ordine ci stava, ma prima della consegna si svuota un modulo, e otto colli di riso aspettano sul camion', () => {
@@ -72,6 +77,43 @@ test('ME-35, ME-40, ME-41, ME-46: l’ordine ci stava, ma prima della consegna s
   game.finish()
   assert.deepEqual([inside(game, cold), aboard(game), dock(game)], ['80 fresh-milk, 16 fresh-milk', '', '10 rice, -, -, -, 10 rice, 10 rice'])
   assert.deepEqual(game.work({ kind: 'store' }), { code: 'takeBack.noRoom', units: 30 })
+  game.end()
+})
+
+test('ME-35, SC-131, SQ-156: di ciò che è rimasto tutto sul camion l’avviso dice «fai posto», e appena scende dice «rifornisci»', () => {
+  const game = new TwoGames('tutto a bordo')
+  game.order([{ product: 'fresh-milk', crates: 3 }])
+  game.pass(120_000, () => 60_000)
+  put(game, 'storage-rack-small', [16, 2, 2], { product: 'rice', units: 10 }, { product: 'rice', units: 0 })
+  const rice = put(game, 'wall-shelf-large', [2, 4, 1], { product: 'rice', units: 0 }), other = put(game, 'wall-shelf-small', [2, 8, 1], { product: 'couscous', units: 0 })
+  put(game, 'checkout-compact', [9, 9, 1], { product: 'paper-bags', units: 0 })
+  const says = (): string => { game.look(); checkTablet(game); return missing(game) }
+  assert.equal(says(), 'couscous order, buste order')
+  // 100 penne nel modulo vuoto e 20 allo scarico; 90 di riso nell’altro; couscous e buste negli ultimi due posti
+  const cart = [{ product: 'penne', crates: 5 }, { product: 'rice', crates: 9 }, { product: 'couscous', crates: 1 }, { product: 'paper-bags', crates: 1 }]
+  assert.deepEqual(crates(game, cart), [13, 3])
+  assert.equal(game.order(cart), null)
+  assert.equal(says(), 'couscous arrives, buste arrives')
+  game.work({ kind: 'restock', furniture: rice, shelves: [1] })
+  game.finish()
+  game.pass(game.book.deliveries[0].arrives - game.book.now, () => 10_000)
+  // il riso, senza più un modulo suo, prende i tre posti dello scarico: 60 pacchi restano a bordo, e dietro di loro il couscous e le buste
+  assert.equal(dock(game), '24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 10 rice, 10 rice, 10 rice')
+  assert.equal(aboard(game), '60 rice, 12 couscous, 100 paper-bags')
+  assert.equal(says(), 'couscous aboard, buste aboard')
+  // i cinque colli di penne stanno nei due moduli; con i tre di latte ce ne sono sei allo scarico; gli altri otto sono a bordo
+  assert.deepEqual([...game.book.arrived.values()].at(-1), { crates: 19, stockroom: 5, dock: 6 })
+  // il riso va in sala un collo alla volta. Lo scaffale ne tiene 80 e ne ha 10: sette viaggi, e scendono gli ultimi sei colli e il couscous
+  game.work({ kind: 'restock', furniture: rice, shelves: [1] })
+  game.finish()
+  assert.deepEqual([dock(game), aboard(game)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 12 couscous, 10 rice, 10 rice', '100 paper-bags'])
+  assert.equal(says(), 'couscous restock, buste aboard')
+  game.work({ kind: 'restock', furniture: other, shelves: [1] })
+  assert.equal(says(), 'couscous coming, buste aboard')
+  game.finish()
+  // il posto del couscous va alle buste, e con quelle il camion è vuoto
+  assert.deepEqual([dock(game), aboard(game)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 100 paper-bags, 10 rice, 10 rice', ''])
+  assert.equal(says(), 'buste restock')
   game.end()
 })
 

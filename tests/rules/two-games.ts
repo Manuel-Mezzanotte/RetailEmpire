@@ -129,6 +129,8 @@ export class TwoGames {
     return this.both(`${work.kind} (${told(work)})`, { do: 'owner.work', work }, book.whyNotWork(work), () => { book.work(work) })
   }
   go(to: Cell): Reason | null { return this.both(`cammina verso ${to.join(',')}`, { do: 'owner.go', to: lot(...to) }, this.book.whyNotGo(to), () => { this.book.go(to) }) }
+  /** Una mossa che non fa niente: dopo ogni mossa si rifanno gli avvisi, senza aspettare il minuto (regole.md, 10). */
+  look(): void { this.each((state) => apply(state, { do: 'notice.read', notices: [] })) }
   stop(): void { this.both('fermati', { do: 'owner.stop' }, null, () => { this.book.stop() }) }
 
   /** Dei colli; `cost` è il totale letto sul tablet, se non è quello giusto. */

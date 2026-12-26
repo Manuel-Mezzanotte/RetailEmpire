@@ -10,12 +10,18 @@ export type Where = string
 export interface Part { readonly where: Where; units: number }
 /** Merce in mano, e da dove viene: finché è in mano quel posto resta suo (ME-07). */
 export interface Held { readonly product: CatalogId; units: number; readonly home: Where }
-export interface Coming { readonly order: Id; readonly arrives: number; here: boolean; goods: { readonly product: CatalogId; units: number }[] }
+/** `isSplit`: del collo rimasto a metà sul camion un pezzo è già allo scarico. */
+interface Aboard { readonly product: CatalogId; units: number; isSplit?: boolean }
+export interface Coming { readonly order: Id; readonly arrives: number; here: boolean; goods: Aboard[] }
+/** I colli arrivati in un giorno, e dove sono finiti quelli già scesi dal camion. */
+export interface Arrived { crates: number; stockroom: number; dock: number }
 
 /** Un posto del retro in una copia che si può riempire per finta. */
 interface Slot { readonly where: Where; label: CatalogId | null; product: CatalogId | null; units: number; readonly most: (product: CatalogId) => number }
 export type Board = readonly Slot[]
 export const isDock = (where: Where): boolean => where.startsWith('d')
+/** Il giorno comincia a mezzanotte; il primo è l'1. */
+export const dayOf = (time: number): number => Math.floor(time / 1_440_000) + 1
 export const sum = (list: readonly { readonly units: number }[]): number => list.reduce((total, { units }) => total + units, 0)
 
 /**
@@ -47,6 +53,10 @@ export class Storebook extends Notebook {
   hands: Held[] = []
   /** Quanti pezzi si sono pagati di ogni prodotto. */
   readonly bought: Record<CatalogId, number> = {}
+  /** Giorno per giorno: le consegne di un giorno stanno in un avviso solo (SC-131). */
+  readonly arrived = new Map<number, Arrived>()
+  /** Gli arredi appena montati, finché ai ripiani non si dà un prodotto (CO-63, SC-131). */
+  readonly fresh = new Set<Id>()
 
   /** I posti promessi al viaggio che si sta facendo (ME-06). */
   protected promised(): readonly (Part & { readonly product: CatalogId })[] { return [] }
@@ -136,11 +146,38 @@ export class Storebook extends Notebook {
     this.deliveries.push({ order: id, arrives: Math.floor((this.now + 120_000) / 1_000) * 1_000, here: false, goods })
     this.changed()
   }
+  /** Il camion è allo scarico. */
+  protected landed(delivery: Coming): void {
+    const day = dayOf(delivery.arrives), today = this.arrived.get(day) ?? { crates: 0, stockroom: 0, dock: 0 }
+    today.crates += delivery.goods.reduce((all, { product, units }) => all + units / PRODUCTS[product].crate, 0)
+    this.arrived.set(day, today)
+    delivery.here = true
+    this.unload()
+  }
+  /**
+   * ME-41: i colli scendono uno alla volta, prima nei moduli e poi allo scarico. Uno diviso fra i due conta allo scarico; uno rimasto a metà
+   * sul camion conta quando finisce di scendere.
+   */
+  private countDown(arrives: number, some: Aboard, parts: readonly Part[]): void {
+    const { crate } = PRODUCTS[some.product], day = this.arrived.get(dayOf(arrives))
+    let inside = sum(parts.filter(({ where }) => !isDock(where))), outside = sum(parts.filter(({ where }) => isDock(where)))
+    for (let left = some.units; day && left > 0 && inside + outside > 0;) {
+      const its = left % crate || crate, first = Math.min(its, inside), then = Math.min(its - first, outside)
+      inside -= first
+      outside -= then
+      left -= its
+      some.isSplit ||= then > 0
+      if (first + then < its) return
+      day[some.isSplit ? 'dock' : 'stockroom']++
+      some.isSplit = false
+    }
+  }
   /** ME-35, ME-36: ciò che è arrivato entra da solo, un prodotto alla volta, prima l'ordine più vecchio. Ciò che non ci sta resta sul camion. */
   protected unload(): void {
-    for (const { here, goods } of this.deliveries) for (const some of here ? goods : []) {
+    for (const { arrives, here, goods } of this.deliveries) for (const some of here ? goods : []) {
       const { parts, left } = settle(this.board(), some.product, some.units)
       for (const { where, units } of parts) this.change(where, some.product, units)
+      this.countDown(arrives, some, parts)
       some.units = left
     }
     for (const delivery of this.deliveries) delivery.goods = delivery.goods.filter(({ units }) => units > 0)
@@ -159,6 +196,7 @@ export class Storebook extends Notebook {
   }
   label(id: Id, shelves: readonly number[], product: CatalogId | null): void {
     for (const number of shelves) this.get(id).shelves[number - 1].label = product
+    if (MODELS[this.get(id).model].room === 'S' && this.get(id).shelves.some(({ label }) => label !== null)) this.fresh.delete(id)
     this.changed()
   }
 
@@ -185,6 +223,7 @@ export class Storebook extends Notebook {
   }
   override sell(id: Id): void {
     const piece = this.get(id), { moves } = this.emptied(piece)
+    this.fresh.delete(id)
     this.pieces.splice(this.pieces.indexOf(piece), 1)
     this.balance += MODELS[piece.model].resale
     for (const [product, parts] of moves) {
