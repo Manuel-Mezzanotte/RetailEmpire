@@ -40,7 +40,7 @@ const FRONT = { round: 0.7, flat: 0.9 }
 const LINE = 1.04
 
 /** Dove vanno pittogramma e nome, e quanto è grande la scritta. `measure`: quanto è largo un testo alto 1. */
-export function planLabel({ text, aspect, round }: Label, measure: (text: string) => number): LabelPlan {
+export function planLabel({ text, aspect, round }: Pick<Label, 'text' | 'aspect' | 'round'>, measure: (text: string) => number): LabelPlan {
   const safe = aspect * (round ? FRONT.round : FRONT.flat), high = 1 - BAND
   const fit = (room: Room, upright: boolean): LabelPlan['text'] => {
     const along = upright ? room.height : room.width, across = upright ? room.width : room.height
@@ -65,6 +65,14 @@ export function planLabel({ text, aspect, round }: Label, measure: (text: string
   const from = top + radius * 2 + 0.03
   return { band: BAND, symbol: { x: aspect / 2, y: top + radius, radius }, text: fit({ x: aspect / 2, y: (from + high) / 2, width: safe, height: high - from - 0.02 }, upright) }
 }
+
+/** Il quadrato con il disco e il suo pittogramma, su un'etichetta disegnata in un quadrato di lato 1: il centro, e metà dei lati. */
+export function symbolOn(label: Pick<Label, 'aspect' | 'round'>): { readonly x: number; readonly y: number; readonly halfX: number; readonly halfY: number } {
+  const { x, y, radius } = planLabel({ ...label, text: '' }, () => 1).symbol, half = radius * AROUND
+  return { x: x / label.aspect, y, halfX: half / label.aspect, halfY: half }
+}
+/** Quanto colore resta intorno al disco. */
+const AROUND = 1.1
 
 /** Divide le parole in `count` righe più pari che si può. */
 export function inLines(words: readonly string[], count: number): string[] {

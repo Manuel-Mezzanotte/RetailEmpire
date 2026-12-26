@@ -217,6 +217,8 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 - Se il ripiano è vuoto resta e mostra il pittogramma, così si vede che cosa manca.
 - Se il giocatore lo toglie sparisce subito, e i pezzi che ci sono restano (ME-49).
 - Un ripiano senza prodotto non ha cartellino.
+- Se il prodotto è quasi bianco, come il sale, la riga ha il suo secondo colore: sul bianco non si vedrebbe.
+- In magazzino non si vende: un modulo assegnato (ME-38) ha l'etichetta del suo collo in piccolo, senza prezzo.
 
 **AS-38 · 💡 Il collo.** È una scatola di cartone, in tre misure, con l'etichetta del prodotto su due lati. Gli ingombranti hanno la loro (AS-147). Da lontano si capisce che cosa è arrivato allo scarico. `fase 1 · guida 10 e 54`
 
