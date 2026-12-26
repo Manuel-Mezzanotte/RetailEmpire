@@ -17,7 +17,7 @@ const PLACE = { col: 3, row: 4, floor: 0, facing: 2 } as const
 const FAR = { col: 9, row: 9, floor: 0 } as const
 /** Il preventivo di una cassa da 600 € con 1.500 € in tasca (SC-E1). */
 const QUOTE: Quote = {
-  model: 'checkout-compact', price: 60_000, can: { buy: null }, after: 90_000, afterTwo: 30_000, delivery: 120_000, building: 15_000, goes: 'sales', short: null,
+  model: 'checkout-compact', price: 60_000, can: { buy: null }, after: 90_000, delivery: 120_000, building: 15_000, goes: 'sales', short: null,
 }
 
 function start(t: TestContext) {
@@ -131,7 +131,7 @@ test('SC-42: con Maiusc ne resta in mano un altro uguale, e il suo preventivo co
   place(true)
   await reply({ ok: true })
   assert.deepEqual([open().is, drawn()], ['placing', ['answer {"ok":true}']])
-  quote({ ...QUOTE, after: 30_000, afterTwo: null })
+  quote({ ...QUOTE, after: 30_000 })
   const now = open()
   assert.ok(now.is === 'placing' && now.quote?.after === 30_000)
   place()

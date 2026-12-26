@@ -116,7 +116,7 @@ test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di cat
   assert.deepEqual(still(sale(0)), still(FAKE.build.empty))
 })
 
-test('SO-15: il preventivo dice prezzo, saldo dopo uno e dopo due, consegna, montaggio e dove va', () => {
+test('SO-15: il preventivo dice prezzo, saldo dopo, consegna, montaggio e dove va', () => {
   // lo stesso scaffale e lo stesso frigo degli esempi finti: 600 € e nessuna cassa, poi 900 €
   assert.deepEqual(still(read(shopWithBalance(60_000), 'build', 'wall-shelf-small')), still(FAKE.quote.full))
   assert.deepEqual(still(read(shopWithBalance(90_000), 'build', 'fridge-single-door')), still(FAKE.quote.empty))
@@ -126,13 +126,13 @@ test('SO-15: il preventivo dice prezzo, saldo dopo uno e dopo due, consegna, mon
   assert.deepEqual([delivery, building], [120_000, 30_000], 'da 900 €: due ore di consegna e mezz’ora di montaggio')
 })
 
-test('SO-15 e CO-E17: con 1.500 €, dopo una cassa restano 900 € e dopo due 300 €; poi per la seconda i soldi non bastano', () => {
+test('SO-15 e CO-E17: con 1.500 €, dopo una cassa restano 900 €; comprata quella, dopo la seconda ne restano 300, e per la terza i soldi non bastano', () => {
   const state = newShop(), till = () => quoteOf(state, 'checkout-compact')
-  assert.deepEqual([till().after, till().afterTwo, till().can.buy], [90_000, 30_000, null])
+  assert.deepEqual([till().after, till().can.buy], [90_000, null])
   must(state, { do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(9, 9), facing: E }, cost: 60_000 })
-  assert.deepEqual([till().after, till().afterTwo], [30_000, null])
+  assert.deepEqual([till().after, till().can.buy], [30_000, null])
   must(state, { do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(9, 7), facing: E }, cost: 60_000 })
-  assert.deepEqual([till().after, till().afterTwo, till().can.buy, till().short], [null, null, { code: 'money.short', missing: 30_000 }, null])
+  assert.deepEqual([till().after, till().can.buy, till().short], [null, { code: 'money.short', missing: 30_000 }, null])
 })
 
 test('SO-13 e SO-E8: dopo il settimo scaffale restano 450 €, che non bastano per una cassa; fino al sesto sì', () => {
