@@ -36,11 +36,11 @@ function start(t: TestContext) {
   } as unknown as RulesClient
   // ciò che si chiede al negozio, scritto: `hold {"model":"…"}`
   const world = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void drawn.push([what, ...given.map((one) => JSON.stringify(one))].join(' ')) }) as World
-  const controls = createControls(rules, world, (error) => broken.push(error))
+  const controls = createControls(rules, world, (error) => broken.push(error)), atOnce = drawn.splice(0)
   controls.follow((x, y) => at.push([x, y]))
   const beside = (): Beside | null => controls.now().beside
   return {
-    controls, sent, broken, beside, wait: (ms: number) => t.mock.timers.tick(ms), open: () => controls.now().open,
+    controls, atOnce, sent, broken, beside, wait: (ms: number) => t.mock.timers.tick(ms), open: () => controls.now().open,
     pages: () => [...pages.keys()].map(({ page, of }) => `${page} ${of}`),
     /** Dov'è la scritta. */
     where: () => at.at(-1),
@@ -91,7 +91,7 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   }
 })
 
-test('CO-42, SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {
+test('SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {
   const { controls, open, sent, reply, place, quote, drawn, pages } = start(t)
   controls.take('checkout-compact', 55_000)
   quote(QUOTE)
@@ -118,7 +118,7 @@ test('SC-42: con Maiusc ne resta in mano un altro uguale, e il suo preventivo co
   assert.deepEqual([open().is, sent.length], ['nothing', 2])
 })
 
-test('CO-43: con Esc la sagoma sparisce, e non si paga niente', (t) => {
+test('con Esc la sagoma sparisce, e non si paga niente', (t) => {
   const { controls, open, sent, held, beside, drawn } = start(t)
   controls.take('checkout-compact', 60_000)
   held(null)
@@ -155,7 +155,7 @@ test('una risposta che arriva quando si sta già facendo altro non chiude ciò c
   assert.ok(now.is === 'placing' && now.model === 'wall-shelf-small', JSON.stringify(now))
 })
 
-test('CO-41, SC-41: accanto alla sagoma si legge che va bene, o perché no; se si sposta e basta la scritta la segue e non cambia', (t) => {
+test('SC-41: accanto alla sagoma si legge che va bene, o perché no; se si sposta e basta la scritta la segue e non cambia', (t) => {
   const { controls, beside, why, held, hear, where } = start(t)
   controls.take('checkout-compact', 60_000)
   let told = 0
@@ -223,7 +223,7 @@ test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e b
   assert.equal(beside()?.is, 'refusal')
 })
 
-test('SC-35: passando sopra si sa di che cosa si tratta, e su che ripiano; un rifiuto passa davanti, e poi si rilegge il nome', async (t) => {
+test('passando sopra si sa di che cosa si tratta, e su che ripiano; un rifiuto passa davanti, e poi si rilegge il nome', async (t) => {
   const { hear, walk, beside, reply, wait } = start(t)
   const about = { id: 7, model: 'wall-shelf-small', number: 1, place: PLACE, state: 'ready', shelves: [] } as const
   hear({ is: 'over', thing: { furniture: 7, shelf: 2 }, about, x: 10, y: 20 })
@@ -236,6 +236,13 @@ test('SC-35: passando sopra si sa di che cosa si tratta, e su che ripiano; un ri
   assert.equal(beside()?.is, 'thing')
   hear({ is: 'over', thing: null, about: null, x: 10, y: 20 })
   assert.equal(beside(), null)
+})
+
+test('il negozio sa quanto coprono le due barre prima ancora di aprirsi, e poi quanto copre la scheda', (t) => {
+  const { controls, atOnce, drawn } = start(t)
+  assert.deepEqual(atOnce, ['covered {"top":44,"bottom":56,"left":0,"right":0}'])
+  controls.covered(352)
+  assert.deepEqual(drawn(), ['covered {"top":44,"bottom":56,"left":0,"right":352}'])
 })
 
 test('i comandi della vista: all’inizio i muri sono bassi e la griglia è spenta, e ognuno si accende e si spegne da solo', (t) => {

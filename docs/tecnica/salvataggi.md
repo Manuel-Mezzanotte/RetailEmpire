@@ -65,7 +65,8 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 - **Le tabelle lunghe si scrivono per colonne:** `{ "n": 2, "product*": [12, 40], "units": [8, 3] }`, non una riga con i nomi ogni volta. ✅ Così il testo è un terzo e il file compresso pesa 1,92 MB invece di 2,84. Se ne occupa una funzione sola, `columns()`. Non ha un elenco di tabelle: ogni elenco di righe con le stesse chiavi diventa una tabella.
 - **I nomi si scrivono una volta, in cima al file,** nell'elenco `names`: prodotti, arredi e ogni altra parola di una tabella. L'asterisco in fondo a una colonna dice che i suoi numeri sono posti in quell'elenco. *Perché un segno, e non un elenco di quali colonne:* chi aggiunge una colonna di nomi non se ne deve ricordare. Per questo nello stato non può esserci una chiave `n`, né una che finisce con `*`: `columns()` si ferma con un errore.
 - **`totals` serve a chi riapre:** i pezzi di merce, il saldo, gli XP e il contatore degli id devono tornare (sezione 3).
-- **`page` non è della partita:** le regole lo conservano senza guardarlo.
+- **Un numero che il file non sa scrivere ferma il salvataggio.** `NaN`, un infinito o mezzo centesimo tornerebbero `null` o diversi. `pack()` si ferma e dice in quale voce; le regole si fermano con lui ([TECNICA.md](../TECNICA.md), 8), e resta la copia di prima. ✅
+- **`page` non è della partita:** le regole lo conservano e basta. Se manca o è rovinato la partita si apre lo stesso, e si guarda dal posto di partenza.
 
 **Come si fa una copia**
 
@@ -91,6 +92,8 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 - **Si converte nel browser, quando si apre.** Una conversione per passo, in `src/rules/saves/`: `from-2-to-3.ts`, `from-3-to-4.ts`. Una partita vecchia le attraversa tutte in fila. Al sito arriva convertita con il primo salvataggio.
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
 - **Dopo la conversione i `totals` devono essere quelli del file.** Se non tornano, o se qualcosa manca, la partita non si apre, lo slot resta com'era e si legge il messaggio di PA-119.
+- **Di una partita riaperta si guarda ogni voce.** Deve averle tutte, ognuna del suo tipo, e nessuna in più. I nomi devono esserci nel catalogo, e un arredo deve avere tanti ripiani quanti il suo modello. *Perché:* una partita a cui manca una voce si aprirebbe zitta, andrebbe avanti e si salverebbe sopra quella buona. Finché `format` resta 1 capita davvero: basta aprire la partita di ieri con il gioco di oggi. ✅
+- **Le voci non sono un elenco da ricordare.** La forma di una partita, in `src/rules/saves/state-shape.ts`, è legata al tipo dello stato: se ne manca una il progetto non si compila.
 - **Un gioco vecchio non apre un file più nuovo.** Succede in una scheda rimasta aperta durante un aggiornamento: «Questa partita è stata salvata con una versione più nuova. Ricarica la pagina.» 💡
 
 **L'originale si tiene.** Quando nello slot arriva un file con un `format` più alto, il sito mette da parte quello di prima per 30 giorni 💡. *Perché:* una conversione sbagliata può sembrare giusta per giorni. Manuel lo rimette al suo posto con un comando (`rimetti <nome utente> <slot>`): i due si scambiano, e non si perde nessuno. Quella rimessa riceve un codice nuovo: chi intanto sta giocando vede le due copie e sceglie (PA-108).

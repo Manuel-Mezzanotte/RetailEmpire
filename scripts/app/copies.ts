@@ -1,5 +1,7 @@
 // Le copie di lavoro e le loro porte: la tabella di docs/TECNICA.md, 17. Così tutti provano nello stesso momento.
+import { statSync } from 'node:fs'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 
 interface Ports {
   /** Il sito in sviluppo, `npm run dev`. */
@@ -61,4 +63,20 @@ export function fillEnv(example: string, current: string | null, settings: Reado
   const missing = wanted.filter((line) => settingName(line) && !known.has(settingName(line)))
   const text = missing.length ? `${current.replace(/\n*$/, '\n')}${missing.join('\n')}\n` : current
   return { text: text.replace(SECRET_PLACEHOLDER, secret), added: missing.flatMap((line) => settingName(line) ?? []) }
+}
+
+/** I valori del .env che non sono quelli di questa copia: di solito perché è .env.example copiato a mano, con le porte della cartella principale. */
+export function otherValues(env: string, settings: Readonly<Record<string, string>>): string[] {
+  const written = parseEnv(env)
+  return Object.keys(settings).filter((name) => Object.hasOwn(written, name) && written[name] !== settings[name])
+}
+
+/** Un'altra cartella, fra queste. Una che non c'è più non conta: vuol dire che la copia è stata spostata. */
+export function otherFolder(folders: readonly string[], root: string): string | undefined {
+  // si guarda la cartella e non come è scritta: sul Mac la stessa si può scrivere in più modi
+  const here = statSync(root)
+  return folders.find((folder) => {
+    const there = statSync(folder, { throwIfNoEntry: false })
+    return there && (there.ino !== here.ino || there.dev !== here.dev)
+  })
 }
