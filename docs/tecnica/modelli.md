@@ -48,7 +48,7 @@ art/                      ci scrive solo l'officina Modelli
                           morbide, piece.py, un pezzo con le sue ossa, e assemble.py, che mette insieme people.glb
   building.py             i pezzi dell'edificio, da `struttura.csv`: muri, finestre, vetrate, porte, colonne, scale, tetti
   store_sign.py           l'insegna: tre pannelli, targhetta, lettere e dodici simboli, tutti solidi
-  outdoor.py              terreno, strada, alberi, siepi, fiori, qualche casa semplice, segni delle feste
+  outdoor.py              alberi, siepi, fiori, qualche casa semplice, segni delle feste; terreno e strada li disegna il gioco
   vehicles.py             il camion (fase 1); quattro automobili, moto e biciclette (fase 2)
   logo.py                 il logo del gioco, in tre proposte (da AS-130 a AS-134)
   build.py                legge il catalogo, chiama la famiglia giusta, esporta
@@ -97,6 +97,8 @@ tests/models/             il controllo, in Node: non gli serve Blender
 *Perché:* prima un muro esterno prendeva 8 cm alla casella accanto. In un angolo tagliava lo scaffale e i prodotti, e dietro si vedeva il pavimento. ✅ L'ha visto Manuel.
 
 **Gli angoli li chiude il gioco.** Un pezzo di muro finisce sulla linea fra le caselle: dove due muri si incontrano ad angolo resta una tacca. ✅ La chiude un pilastrino, che sta nello stesso file e non si compra: `wall-corner` fra due muri esterni, `partition-corner` fra due di dentro. Ogni sua faccia prende la tinta del muro che prosegue: le zone `out_…` stanno sulle due facce davanti e dietro, le `in_…` sui due fianchi. 💡 Va messo solo negli angoli. Dove un divisorio tocca a metà un altro muro non serve, e contro una vetrata si vedrebbe attraverso il vetro. ✅
+
+**Ciò che è dipinto a terra non ha spessore.** 💡 Posti auto e corsie sono solo strisce: l'asfalto sotto è del terreno. Ogni posto auto ha la sua striscia intera, aperta davanti, da dove entra l'auto; fra due vicini ce ne sono quindi due, e chi parcheggia sta nel mezzo. Il **marciapiede** è a raso: con un gradino di 10 cm chi esce con il carrello salirebbe per uscire dal negozio. Il suo file serve quando lo si ha in mano e nell'immagine del catalogo. A terra lo disegna il gioco insieme a quello pubblico, con la stessa lastra e lo stesso cordolo. *Perché:* devono sembrare un pavimento solo, e due facce una sull'altra sfarfallano. ✅
 
 **Un kit, un file.** Il catalogo dà a ogni arredo un `kit`. Gli arredi con lo stesso kit escono dalla stessa funzione, con misure diverse. ✅ I frigoriferi a una, due e tre porte sono usciti da una funzione sola. Il file si chiama come il kit, senza `kit-` e con il trattino basso: `kit-door-cooler` diventa `door_cooler.py`.
 
@@ -184,7 +186,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | | Regola | Che cosa guarda il controllo |
 |---|---|---|
 | M1 | Un'unità è un metro. Dal punto più basso al più alto il modello misura quanto dice il catalogo, con 5 cm di tolleranza. Vale anche per ciò che è appeso: `alto` è l'altezza dell'oggetto, non la quota a cui sta (CA-07). | Altezza del modello contro `alto` |
-| M2 | L'origine sta nel punto della tabella 3.1. Il modello tocca il suo piano, con 3 mm di tolleranza. | Quota più bassa; la più alta per il soffitto, il dietro per la parete |
+| M2 | L'origine sta nel punto della tabella 3.1. Il modello tocca il suo piano, con 3 mm di tolleranza. Ciò che è dipinto sull'asfalto, alto zero nel catalogo, sta fra 2 e 8 mm sopra: più in basso sfarfalla con il terreno, più in alto copre i segni del gioco, che stanno a 12. 💡 | Quota più bassa; la più alta per il soffitto, il dietro per la parete |
 | M3 | Il fronte guarda verso −Y in Blender. Nel gioco diventa +Z. | I posti dei clienti stanno da quella parte |
 | M4 | Ad ante chiuse tutto sta dentro le sue caselle, con 1 mm di tolleranza. Ciò che è appeso al muro sporge al massimo 25 cm. 💡 | Misure esterne contro `largo` × `profondo` |
 | M5 | Una sola radice, con il nome del codice. Dentro solo i nomi della tabella 3.2, senza punti, due punti, barre o parentesi quadre. | Elenco dei nomi |
