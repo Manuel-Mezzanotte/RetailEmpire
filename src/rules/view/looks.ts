@@ -13,7 +13,7 @@ export const personLook = ({ id, kind, look, wardrobe }: PersonState): PersonLoo
  */
 export function holdingOf({ kind, goods }: PersonState): Holding | null {
   if (goods.length === 0) return null
-  if (kind !== 'customer') return { what: 'crate', products: goods.map(({ product }) => product), fill: 0 }
+  if (kind !== 'customer') return { what: 'crate', products: [...new Set(goods.map(({ product }) => product))], fill: 0 }
   return { what: 'units', products: goods.flatMap(({ product, units }) => Array.from({ length: units }, () => product)), fill: 0 }
 }
 

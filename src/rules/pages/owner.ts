@@ -1,10 +1,11 @@
 // La scheda del proprietario (SC-59): che cosa fa, che cosa ha in mano, e come si ferma.
-import type { OwnerWork } from '../../shared/commands'
 import type { OwnerPage } from '../../shared/pages/owner'
 import type { Saying } from '../../shared/pages/saying'
+import { unitsOf } from '../goods/move'
+import { samePlace } from '../goods/stay'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
-import { getById, type State } from '../state'
+import { getById, type PersonState, type State, type TaskState, type Trip } from '../state'
 import { taskOf } from '../tasks/tasks'
 import { HIDDEN } from './parts'
 
@@ -12,16 +13,20 @@ export function owner(state: State): OwnerPage {
   const person = ownerOf(state), task = taskOf(state, person), isBusy = task !== undefined || person.goal !== null
   return {
     page: 'owner', at: state.now,
-    says: task ? about(state, task.work) : { code: isBusy ? 'owner.going' : 'owner.idle' },
-    holds: person.goods.map(({ product, units }) => ({ product, units })),
+    says: task ? about(state, person, task) : { code: isBusy ? 'owner.going' : 'owner.idle' },
+    holds: [...new Set(person.goods.map(({ product }) => product))].map((product) => ({ product, units: unitsOf(person.goods, product) })),
     // «Rimetti a posto» compare con il suo lavoro
     can: { stop: isBusy ? null : HIDDEN, putBack: HIDDEN },
   }
 }
 
-function about(state: State, work: OwnerWork): Saying {
-  switch (work.kind) {
-    case 'build': return { code: 'owner.build', furniture: named(getById(state.furniture, work.furniture, 'il pacco')) }
-    default: throw new Error(`pagine: di «${work.kind}» non si sa ancora che cosa dire`)
-  }
+function about(state: State, person: PersonState, { work, trip }: TaskState): Saying {
+  if (work.kind === 'build') return { code: 'owner.build', furniture: named(getById(state.furniture, work.furniture, 'il pacco')) }
+  if (!trip) throw new Error(`pagine: di «${work.kind}» non si sa ancora che cosa dire`)
+  return aboutTrip(person, trip)
+}
+/** Conta il viaggio, non il lavoro: per rifornire un ripiano a volte bisogna prima liberarlo (ME-50), o rimettere a posto ciò che si ha in mano (ME-65). */
+function aboutTrip({ goods }: PersonState, { product, put: [{ place }] }: Trip): Saying {
+  if (goods.some(({ home }) => samePlace(home, place))) return { code: 'owner.putBack', product }
+  return { code: place.at === 'onShelf' ? 'owner.restock' : 'owner.takeBack', product }
 }

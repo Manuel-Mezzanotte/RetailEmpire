@@ -1,5 +1,5 @@
 // La merce in viaggio, contata come già arrivata (ME-31, ME-33). Guarda e basta.
-import type { Time } from '../../shared/basics'
+import type { Id, Time } from '../../shared/basics'
 import type { State } from '../state'
 import { inOrder, loadsOf } from './arrivals'
 import { boardOf, settle, type Board } from './stow'
@@ -7,9 +7,9 @@ import { boardOf, settle, type Board } from './stow'
 /** Fa arrivare sul quadro una consegna dopo l'altra. Di ognuna, quanti pezzi non troverebbero posto. */
 const land = (state: State, board: Board): readonly number[] => inOrder(state).map((delivery) => settle(board, loadsOf(delivery)).left)
 
-/** Il posto per tutto il resto (ME-33): quello che resterebbe se la merce in viaggio fosse già arrivata. */
-export function boardAfterArrivals(state: State): Board {
-  const board = boardOf(state)
+/** Il posto per tutto il resto (ME-33): quello che resterebbe se la merce in viaggio fosse già arrivata. `apart`: chi sta decidendo un viaggio nuovo (reserved.ts). */
+export function boardAfterArrivals(state: State, apart: Id | null = null): Board {
+  const board = boardOf(state, null, apart)
   land(state, board)
   return board
 }
