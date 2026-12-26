@@ -30,6 +30,11 @@ export interface Keeper {
    * è il browser a chiedere se uscire davvero (SC-153). Mentre lo chiede la pagina è ferma, e loro no.
    */
   closing(): boolean
+  /**
+   * Si sta chiedendo se tornare alla copia dello slot 1: da qui non se ne fanno altre da sole, perché ne prenderebbero il posto, finché non
+   * si chiama ciò che restituisce. Chiudendo la pagina una se ne fa lo stesso.
+   */
+  rest(): () => void
   /** Se nello slot 1 c'è già una copia di questa partita. */
   readonly kept: boolean
   /** Se dopo l'ultima copia è cambiato qualcosa. */
@@ -49,7 +54,7 @@ export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { pla
   let kept = first ? null : rules.changes()
   /** L'ultima copia data per lo slot 1, e a quanti cambiamenti era. */
   let latest: { readonly at: number; readonly answer: Promise<Kept> } | null = null
-  let picture: FreshCopy['picture'] = null, active = 0, last = performance.now()
+  let picture: FreshCopy['picture'] = null, active = 0, last = performance.now(), resting = false
 
   const behind = (): boolean => rules.changes() !== kept
   /** Non ferma mai un salvataggio: se tarda, o se non riesce, vale quella di prima. */
@@ -94,20 +99,25 @@ export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { pla
   const clock = setInterval(() => {
     const now = performance.now(), passed = Math.min(now - last, 2 * TICK)
     last = now
-    if (document.hidden || !behind()) return
+    if (document.hidden || resting || !behind()) return
     active += passed
     if (active < EVERY) return
     active = 0
     keepAlone()
   }, TICK)
-  const hide = (): void => { if (document.hidden && behind()) keepAlone() }
+  const hide = (): void => { if (document.hidden && !resting && behind()) keepAlone() }
   document.addEventListener('visibilitychange', hide)
   if (first) keepAlone()
   // una partita riaperta la sua copia ce l'ha: serve l'immagine, se la pagina si chiude prima della prossima
   else look().catch(report)
 
+  function rest(): () => void {
+    resting = true
+    return () => { resting = false }
+  }
+
   return {
-    keep, closing,
+    keep, closing, rest,
     get kept() { return kept !== null },
     get behind() { return behind() },
     end() {

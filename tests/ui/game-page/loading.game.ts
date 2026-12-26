@@ -2,12 +2,11 @@
 // Nel browser, con il processo dei salvataggi vero e il sito vero. Frasi e numeri sono riscritti qui a mano dai capitoli 1 e 8.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gzipSync } from 'node:zlib'
-import type { Locator, Page } from 'playwright-core'
-import type { SlotNumber } from '../../../src/shared/saves'
+import { gunzipSync, gzipSync } from 'node:zlib'
+import type { Page } from 'playwright-core'
 import { button, inMenu } from '../entry/entry-page'
 import { imagesKept, inShop, withNewGame } from '../entry/new-game-page'
-import { answers, backToMenu, createGame, nextSave, plain, question, saveElsewhere, slotsOf } from './saves-page'
+import { answers, backToMenu, createGame, fileIn, load, nextSave, question, read, realDate, saveElsewhere, slot, slotsOf } from './saves-page'
 
 const NO_ANSWER = 'Non riesco a collegarmi. Riprova tra poco.', NOT_KEPT = 'Non riesco a conservare la partita. Riprova tra poco.'
 const GONE = 'Questa copia non c’è più.', CONVERT = 'La versione nuova non apre questa partita. È al sicuro: riprova più avanti.'
@@ -15,19 +14,10 @@ const NEWER = 'Questa partita è stata salvata con una versione più nuova. Rica
 /** Le copie di PA-97: quella del giorno 34, e quella del giorno 12. */
 const SATURDAY = { now: 48_420_000, balance: 3_012_000 }, FRIDAY = { now: 16_290_000, balance: 3_620_000 }
 
-const slot = (page: Page, number: SlotNumber): Locator => page.getByRole('region', { name: `Slot ${number}`, exact: true })
-const load = (page: Page, number: SlotNumber): Locator => slot(page, number).getByRole('button', { name: 'Carica', exact: true })
-/** Tutto ciò che si legge su uno slot, riga per riga. */
-const read = async (page: Page, number: SlotNumber): Promise<string[]> => plain(await slot(page, number).innerText()).split('\n').filter((line) => line.trim())
 /** Dal menu a «Carica partita». */
 async function openSlots(page: Page): Promise<void> {
   await button(page, 'Carica partita').click()
   await page.getByRole('heading', { name: 'Carica partita', exact: true }).waitFor()
-}
-/** «25 dicembre 2026, 15:05», nell'ora di questo computer. */
-function realDate(at: string | undefined): string {
-  const here = new Date(at ?? NaN), two = (n: number) => String(n).padStart(2, '0')
-  return `${here.getDate()} ${here.toLocaleDateString('it-IT', { month: 'long' })} ${here.getFullYear()}, ${two(here.getHours())}:${two(here.getMinutes())}`
 }
 
 test('PA-16, SC-24, PA-87, PA-92: dal menu si vedono i tre slot, anche quelli vuoti, con l’immagine e le voci di ogni copia', async () => {
@@ -136,6 +126,26 @@ test('PA-119, SC-191: al posto di «Carica» si legge perché una copia non si a
       assert.equal(await load(page, number).count(), 0)
     }
     assert.deepEqual((await slotsOf(page)).slice(1).map((copy) => copy?.save), [broken, newer])
+    await load(page, 1).click()
+    await inShop(page)
+  }, '/dev/entry', /salvataggi|SyntaxError|JSON/)
+})
+
+test('PA-119, PA-97: una partita di una versione che non si sa convertire non si apre nemmeno dopo aver risposto, e quella dello slot 1 resta dov’è', async () => {
+  await withNewGame(async (page) => {
+    const { save } = await createGame(page, 'Via Roma'), written = JSON.parse(gunzipSync(await fileIn(page, 1)).toString()) as { readonly format: number }
+    assert.equal(written.format, 1)
+    const old = await saveElsewhere(page, 2, { ...FRIDAY, format: 0, file: new Uint8Array(gzipSync(JSON.stringify({ ...written, format: 0 }))) })
+    const broken = await saveElsewhere(page, 3, { ...FRIDAY, file: new Uint8Array(gzipSync('rotta')) })
+    await backToMenu(page)
+    await openSlots(page)
+    for (const number of [2, 3] as const) {
+      await load(page, number).click()
+      await button(page, 'Torna al giorno 12, 07:30').click()
+      await slot(page, number).getByText(CONVERT, { exact: true }).waitFor()
+      assert.deepEqual([await load(page, number).count(), await page.getByRole('group').count()], [0, 0])
+    }
+    assert.deepEqual((await slotsOf(page)).map((copy) => copy?.save), [save, old, broken])
     await load(page, 1).click()
     await inShop(page)
   }, '/dev/entry', /salvataggi|SyntaxError|JSON/)

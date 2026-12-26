@@ -101,6 +101,24 @@ test('PA-08: dopo dieci errori di fila si aspetta un quarto d’ora, anche con l
   })
 })
 
+test('PA-08: un nome con dentro un carattere che il database non sa scrivere è sbagliato come gli altri, e conta', async () => {
+  await withDatabase('letters', async (db) => {
+    const { accounts } = siteWith(db), marta = somebody(), home = new Visitor(accounts)
+    await home.signUp(marta)
+    for (const who of [`${marta.username}\0`, `${marta.username}\0@example.com`, `\ud800${marta.username}`]) {
+      for (let i = 1; i <= 10; i++) assert.deepEqual(seen(await new Visitor(accounts, `198.51.100.${i}`).signIn(who, marta.password)), wrong, `${JSON.stringify(who)} ${i}`)
+      assert.deepEqual(seen(await new Visitor(accounts).signIn(who, marta.password)), wait, JSON.stringify(who))
+    }
+    // anche dal browser in cui Marta è già entrata, dove il nome si cerca subito
+    assert.deepEqual(seen(await home.signIn(`${marta.username}\0\0`, marta.password)), wrong)
+    // chi si registra legge che il nome non va
+    for (const change of [{ username: 'prova\0marta' }, { email: 'marta\0@example.com' }]) {
+      const [field] = Object.keys(change), answer = seen(await new Visitor(accounts).send('POST /api/account', { ...somebody(), ...change }))
+      assert.deepEqual(answer, no(422, { code: 'SIGN_UP_REFUSED', problems: { [field]: 'malformed' } }))
+    }
+  })
+})
+
 test('PA-08: cinquanta errori in un’ora dallo stesso indirizzo, con nomi diversi, e da lì si aspetta', async () => {
   await withDatabase('fifty', async (db) => {
     const { accounts } = siteWith(db), marta = somebody()

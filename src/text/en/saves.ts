@@ -7,6 +7,7 @@ import type { saves as italian } from '../it/saves'
 const { money, count, hour, clock, weekday } = format.en
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const moment = (now: Time): string => `day ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`
+const date = ({ year, month, day, minutes }: { year: number; month: number; day: number; minutes: number }): string => `${day} ${MONTHS[month]} ${year}, ${clock(minutes)}`
 
 export const saves: typeof italian = {
   menu: {
@@ -23,10 +24,19 @@ export const saves: typeof italian = {
       empty: 'Empty',
       unnamed: ({ now }) => `Day ${count(dayOf(now))}, ${hour(now)}`,
       moment: ({ now }) => `Day ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`,
-      date: ({ year, month, day, minutes }) => `${day} ${MONTHS[month]} ${year}, ${clock(minutes)}`,
-      unsynced: 'Waiting to sync',
+      date: (at) => date(at),
     },
     buttons: { load: 'Load' },
+  },
+  state: { words: { saved: 'Saved', waiting: 'Sending', unsynced: 'Waiting to sync' } },
+  page: {
+    words: {
+      last: (at) => `Last saved: ${date(at)}`,
+      saveIn: ({ slot }) => `Save in slot ${slot}`,
+      name: 'Name',
+      stays: 'The site isn’t answering. Your game stays in this browser and goes up next time.',
+    },
+    buttons: { saveHere: 'Save here', save: 'Save', saving: 'Saving the game…', leave: 'Exit', leaveAnyway: 'Exit anyway' },
   },
   load: {
     buttons: { opening: 'Opening the game…' },
