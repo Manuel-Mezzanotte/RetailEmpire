@@ -4,15 +4,18 @@ import { advance, apply, CannotOpen, FORMAT, fingerprint, pack, snapshot, summar
 import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
 import { byKind, either, list, maybe, object, oneOf, pair, such, text, whole, type Shape } from '../../src/rules/saves/shape'
+import { openNow } from '../../src/rules/hours/opening'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
+import type { ArticleState, VisitState } from '../../src/rules/state'
+import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
 import { label } from './errands'
-import { put, S, shopWith } from './placing'
-import { at, go, inLot, must, newShop, pass, sound } from './shop'
+import { S, shopWith } from './placing'
+import { at, go, must, newShop, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
@@ -115,6 +118,8 @@ test('ciò che si scrive per colonne si rilegge uguale: elenchi vuoti, righe div
   for (const value of values) assert.deepEqual(rows(JSON.parse(JSON.stringify(columns(value)))), value, JSON.stringify(value))
   // due nomi sono delle tabelle: usarli nello stato renderebbe il file ambiguo
   for (const value of [{ n: 1 }, { 'a*': 1 }, [{ n: 1 }], [{ 'a*': 1 }]]) assert.throws(() => columns(value), /è un nome delle tabelle/)
+  // quante righe sono lo dicono le colonne: senza nemmeno una, un numero qualsiasi ne farebbe altrettante, vuote
+  assert.throws(() => rows({ names: [], state: { n: 3 } }), /nessuna colonna/)
 })
 
 test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)', () => {
@@ -139,22 +144,28 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
 })
 
 /** Una partita in cui c'è di tutto: di ogni elenco almeno una riga, e ogni voce che può essere `null` una volta lo è e una volta no. */
-function fullGame(seed = 7): State {
-  const busy = new BusyShop(newShop(), seed), { state } = busy
+function fullGame(): State {
+  const busy = new BusyShop(newShop(), 7), { state } = busy
   for (let i = 0; i < 2_000; i++) busy.step()
+  // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
+  while (ownerOf(state).gesture?.kind !== 'build' || !state.furniture.some((piece) => piece.state === 'ghost')) busy.step()
   pay(state, { kind: 'goods', about: state.furniture[0].id, lines: [], transport: 100 })
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
-  // un cliente con la sua spesa, che non torna da nessuna parte (ME-07 vale per chi lavora)
-  enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0 }).goods.push({ product: 'rice', units: 1, home: null })
-  // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
-  put(state, ['wall-shelf-small', 2, 2, 2], 'ghost')
-  const [col, row] = inLot(ownerOf(state).cell)
-  const { ok } = apply(state, { do: 'owner.work', work: { kind: 'build', furniture: put(state, ['wall-shelf-small', col, row, 2], 'parcel') } })
-  advance(state, state.now + 1_000)
-  // il caso può averlo lasciato dove un pacco gli chiude la strada: allora si prova con un'altra partita
-  return ok && ownerOf(state).gesture ? state : fullGame(seed + 1)
+  // due clienti, uno che ha prenotato un posto e uno che non cerca più niente; la spesa non torna da nessuna parte (ME-07 vale per chi lavora)
+  const list: ArticleState[] = [{ product: 'rice', units: 1, went: 'taken' }, { product: 'salt', units: 1, went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
+  const visits: readonly VisitState[] = [
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: null }, leaving: false },
+    { group: 5, day: 1, list: [], taken: [], aim: null, leaving: true },
+  ]
+  for (const visit of visits) {
+    const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0, visit })
+    customer.goods.push(...visit.taken.map(({ product, units }) => ({ product, units, home: null })))
+    setWake(state, 'person', customer, state.now + 60_000)
+  }
+  return state
 }
 /** Un rifornimento, dal clic in poi: le penne sono un po' allo scarico e un po' in magazzino, e poi c'è il riso. */
 function stocking(): readonly State[] {
@@ -187,12 +198,13 @@ const typeOf = (value: unknown): string => (value === null ? 'niente' : Array.is
 const SAMPLES: readonly unknown[] = [5, 'una parola', true, null, [], {}]
 
 test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una di un altro tipo, non si apre (PA-119)', () => {
-  const ordered = newShop(), waiting = newShop()
+  const ordered = newShop(), waiting = newShop(), working = newShop()
+  openNow(working)
   onTheWay(ordered, 60, [['rice', 10]])
   // allo scarico ci stanno sei colli: il settimo aspetta sul camion
   advance(waiting, onTheWay(waiting, 30, [['rice', 70]]).arrives)
   // le più piccole per prime: si rovina la prima che ha quella voce
-  const games = [newShop(), ordered, waiting, ...stocking(), fullGame()].map((state) => ({ state, good: file(state) }))
+  const games = [newShop(), ordered, waiting, working, ...stocking(), fullGame()].map((state) => ({ state, good: file(state) }))
   for (const { good } of games) assert.equal(why(good), 'aperta')
   /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
   const seen = new Map<string, Set<string>>()

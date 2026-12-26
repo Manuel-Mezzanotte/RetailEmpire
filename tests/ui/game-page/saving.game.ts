@@ -3,19 +3,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
-import type { Page } from 'playwright-core'
 import { button, problem, process } from '../entry/entry-page'
 import { create, inShop, nameField, withNewGame } from '../entry/new-game-page'
-import { answers, backToMenu, createGame, nextSave, question, saveElsewhere, shopsOf, show, slotsOf, underContinue } from './saves-page'
+import { answers, backToMenu, createGame, hour, nextSave, play, question, saveElsewhere, shopsOf, show, slotsOf, underContinue } from './saves-page'
 
 const NO_ANSWER = 'Non riesco a collegarmi. Riprova tra poco.', NOT_KEPT = 'Non riesco a conservare la partita. Riprova tra poco.'
-/** L'ora che si legge nella barra: «07:04». */
-const hour = (page: Page): Promise<string> => page.getByText(/^Lunedì \d\d:\d\d$/).innerText().then((text) => text.slice(-5))
-/** Fa correre il tempo della partita per qualche minuto. */
-async function play(page: Page, until: RegExp): Promise<void> {
-  await page.keyboard.press('Space')
-  await page.getByText(until).waitFor()
-}
 
 test('PA-30, PA-15: chi ricarica la pagina ritrova il suo negozio con «Continua», in pausa', async () => {
   await withNewGame(async (page) => {

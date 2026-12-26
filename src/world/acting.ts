@@ -12,7 +12,7 @@ const BLEND = 0.16, LONGEST = 0.32, HAND = 2.2
 /** Più piano di così sembra al rallentatore: piuttosto si finisce prima e si aspetta. Più svelto non si va mai (decisione 65). */
 const SLOWEST = 0.8, QUICKEST = 1.15
 /** Un gesto ci sta anche se gli manca così poco, in parti del suo tempo. */
-const NEARLY = 0.02
+const NEARLY = 0.025
 const MOST_TIMES = 40
 /** Chi prende più pezzi uguali tiene la mano sul ripiano e ne toglie uno ogni tanto; ogni volta il gesto torna indietro di poco. In secondi. */
 export const EACH_PIECE = 0.25
@@ -30,14 +30,16 @@ const lengthOf = (count: number, until: number, motion: Entry): number => { cons
 export interface Timing { readonly count: number; readonly until: number; readonly speed: number; readonly hold: number }
 
 /**
- * Si fanno tanti gesti quanti ne stanno al passo naturale. Ciò che avanza li rallenta un po', poi si aspetta fermi. `hold`: chi compra fa un
- * gesto solo, e intanto toglie altri pezzi per tanti secondi. Solo chi lavora più svelto degli altri accelera, di poco; con ancora meno tempo
- * il gesto si taglia, non corre.
+ * Si fanno tanti gesti quanti ne stanno al passo naturale, ma non più di `most`. Ciò che avanza li rallenta un po', poi si aspetta fermi.
+ * `hold`: chi compra fa un gesto solo, e intanto toglie altri pezzi per tanti secondi. Solo chi lavora più svelto degli altri accelera, di
+ * poco; con ancora meno tempo il gesto si taglia, non corre.
  */
-export function timesIn(seconds: number, motion: Entry, hold?: number): Timing {
+export function timesIn(seconds: number, motion: Entry, hold?: number, most = MOST_TIMES): Timing {
   const lasts = (count: number, until: number): number => motion.seconds * lengthOf(count, until, motion) + (hold ?? 0), fits = (natural: number): boolean => natural <= seconds * (1 + NEARLY)
+  // all'ultimo può mancare la coda, se così ce ne sta uno in più; ma chi ha aperto un'anta la richiude
+  const least = motion.door ? 1 : motion.canStopAt ?? 1
   let count = 1
-  if (hold === undefined && motion.times === 'many') while (count < MOST_TIMES && fits(lasts(count + 1, 1))) count++
+  if (hold === undefined && motion.times === 'many') while (count < most && fits(lasts(count + 1, least))) count++
   const until = fits(lasts(count, 1)) ? 1 : motion.canStopAt ?? 1
   return { count, until, speed: Math.min(QUICKEST, Math.max(SLOWEST, lasts(count, until) / Math.max(seconds, 1e-3))), hold: hold ?? 0 }
 }
@@ -65,6 +67,11 @@ export const graspAt = (passed: number, motion: Entry, { count, speed }: Timing)
 export function touchAt(grasp: number, motion: Entry, { speed }: Timing): number {
   const [from, to] = lapOf(motion)
   return (((motion.touch ?? 1) + grasp * (to - from)) * motion.seconds) / speed
+}
+/** Dopo quanti secondi la mano è libera, prima della presa `grasp`: all'inizio, o quando l'anta è aperta; poi quando è tornata indietro. */
+export function freeAt(grasp: number, motion: Entry, { speed }: Timing): number {
+  const [from, to] = lapOf(motion)
+  return ((grasp ? to + (grasp - 1) * (to - from) : motion.door?.[1] ?? 0) * motion.seconds) / speed
 }
 /** Dopo quanti secondi chi compra toglie l'ennesimo pezzo, da 1. */
 export const takenAt = (piece: number, motion: Entry, { speed }: Timing): number => ((motion.touch ?? 1) * motion.seconds + (piece - 1) * EACH_PIECE) / speed

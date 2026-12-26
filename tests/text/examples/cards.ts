@@ -34,6 +34,19 @@ export const cards: Examples<typeof texts.it> = {
       waiting: [{ units: 1, arriving: 0 }, { units: 60, arriving: 0 }, { units: 60, arriving: 24 }, { units: 60, arriving: 1 }, { units: 0, arriving: 24 }],
     },
   },
+  sale: {
+    buttons: { sellFor: [{ value: 4_500 }, { value: 1_037_550 }] },
+    words: {
+      share: [{ percent: 30, value: 4_500 }, { percent: 50, value: 25_000 }],
+      toStockroom: [{ units: 1 }, { units: 27 }],
+      toDock: [{ units: 1 }, { units: 20 }],
+    },
+  },
+  dock: {
+    words: {
+      waiting: [{ crates: 1 }, { crates: 6 }],
+    },
+  },
   truck: {
     words: {
       crates: [{ crates: 1 }, { crates: 3 }],

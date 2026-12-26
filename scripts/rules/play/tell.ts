@@ -1,7 +1,7 @@
 // La partita raccontata a parole: che cosa c'è, e che cosa cambia mentre il tempo passa.
 import { DAY, getFurniture, nameOf } from '../../../src/catalog'
 import type { CatalogId, Cell, Slot, Time } from '../../../src/shared/basics'
-import { ACTION, readSegments, type Change, type FurnitureLook, type Holding, type PersonLook } from '../../../src/shared/frame'
+import { ACTION, readSegments, type Change, type DockCrate, type FurnitureLook, type Holding, type PersonLook } from '../../../src/shared/frame'
 import type { Snapshot } from '../../../src/shared/snapshot'
 import { format, furnitureName } from '../../../src/text'
 import { FACING_NAMES } from './words'
@@ -15,6 +15,7 @@ const TROUBLE = { unserved: 'non c’è nessuno a servire', empty: 'è vuoto', b
 /** Le caselle si leggono come nei capitoli, contate dall'angolo del lotto di partenza. */
 const cellName = ({ col, row, floor }: Cell): string => `(${col - 48}, ${row - 66}${floor ? `, piano ${floor}` : ''})`
 const goods = (product: CatalogId, units: number): string => `${units} × ${nameOf(product).it}`
+const crates = (all: readonly (DockCrate | null)[]): string => all.flatMap((crate) => (crate ? [goods(crate.product, crate.units)] : [])).join(', ') || 'niente'
 export const when = (now: Time): string => { const day = Math.floor(now / DAY) + 1; return `giorno ${day}, ${it.weekday(day)}, ${it.hour(now)}` }
 
 function pieceState({ state, arrives, built, line }: FurnitureLook): string {
@@ -58,7 +59,8 @@ export class Teller {
         return change.now ? `${name} in ${cellName(change.now.place)}: ${pieceState(change.now)}` : `${name} non c’è più`
       }
       case 'shelf': return `${this.piece(change.furniture)}, ripiano ${change.shelf}: ${change.product ? goods(change.product, change.units) : 'libero'}`
-      case 'dock': return `allo scarico: ${change.crates.flatMap((crate) => (crate ? [goods(crate.product, crate.units)] : [])).join(', ') || 'niente'}`
+      case 'dock': return `allo scarico: ${crates(change.crates)}`
+      case 'cargo': return `sul camion: ${crates(change.crates)}`
       case 'icon': return change.icon && `${this.piece(change.furniture)}${change.shelf ? `, ripiano ${change.shelf},` : ''} ${TROUBLE[change.icon]}`
       case 'line': return `${this.piece(change.checkout)}: ${change.people} in fila`
       case 'balance': return `il saldo è ${it.money(change.now)}`
@@ -74,7 +76,7 @@ export class Teller {
 
 /** Com'è il negozio adesso, una riga per cosa. */
 export function describe(all: Everything): string[] {
-  const { shop, now, balance, furniture, people, dock } = all, yard = new Map<string, number>(), owner = people.find(({ person }) => person.kind === 'owner')
+  const { shop, now, balance, furniture, people, dock, cargo } = all, yard = new Map<string, number>(), owner = people.find(({ person }) => person.kind === 'owner')
   const going = owner && readSegments(all).find(({ who }) => who === owner.who)
   const pieces = furniture.flatMap(({ now: look, icon }) => {
     const { name, stands } = getFurniture(look.model)
@@ -89,6 +91,7 @@ export function describe(all: Everything): string[] {
     ...(going ? [`Proprietario: ${cellName({ col: Math.floor(going.fromX) + 1, row: Math.floor(going.fromZ) + 1, floor: going.floor })}, ${going.action === ACTION.walk ? 'cammina' : 'fermo'}`] : []),
     `Arredi: ${pieces.length || 'nessuno'}`, ...pieces,
     ...(yard.size ? [`Sul piazzale: ${[...yard].map(([name, count]) => `${count} × ${name}`).join(', ')}`] : []),
-    `Allo scarico: ${dock.flatMap((crate) => (crate ? [goods(crate.product, crate.units)] : [])).join(', ') || 'niente'}`,
+    `Allo scarico: ${crates(dock)}`,
+    ...(cargo.length ? [`Sul camion: ${crates(cargo)}`] : []),
   ]
 }

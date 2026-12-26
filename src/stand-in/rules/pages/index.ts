@@ -8,6 +8,7 @@ import { assign } from './assign'
 import { bar } from './bar'
 import { build, everyPiece, quote } from './build'
 import { cart } from './cart'
+import { customer } from './customer'
 import { dock } from './dock'
 import { furniture, modules } from './furniture'
 import { ledger } from './ledger'
@@ -39,7 +40,7 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
 
 /** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo, `modules` è `furniture` di un arredo da deposito. */
 export const PAGES = {
-  bar, build, quote, furniture, modules, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner,
+  bar, build, quote, furniture, modules, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer,
 } as const satisfies Readonly<Record<string, FakePage>>
 /** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. */
 export const EXAMPLES = { opening, skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>

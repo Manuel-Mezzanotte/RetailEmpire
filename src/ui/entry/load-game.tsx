@@ -4,12 +4,11 @@ import type { Uuid } from '@/shared/saves'
 import { saves as texts } from '@/text'
 import { copyIn } from '../game-page/copies'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
-import { BeforeOpening, OpeningProblem } from '../game-page/room-questions'
+import { BeforeOpening } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
-import { SlotCard, Slots, SLOTS } from '../game-page/slot-card'
+import { SlotActions, SlotCard, Slots, SLOTS } from '../game-page/slot-card'
 import { useKeys } from '../keys'
 import { useTexts } from '../language'
-import { BareButton } from '../parts/button'
 import { WidePage } from './wide-page'
 
 interface LoadGameProps {
@@ -23,7 +22,7 @@ interface LoadGameProps {
 
 /** «Carica partita», dal menu (PA-16, SC-24): i tre slot, anche quelli vuoti. Con «Carica» lo slot diventa la domanda, se si perde qualcosa (SC-152). */
 export function LoadGamePage({ saves, shut, onReady, onShut, onLeave }: LoadGameProps) {
-  const { view, client } = saves, { load, slots: { words, buttons } } = useTexts(texts), opening = useOpening(saves, onReady, onShut), { question, waiting } = opening
+  const { view, client } = saves, { words } = useTexts(texts).slots, opening = useOpening(saves, onReady, onShut), { question } = opening
   // Esc chiude una cosa alla volta: prima la domanda, poi la pagina (SC-165)
   useKeys('panel', ({ key }) => {
     if (key !== 'Escape') return false
@@ -37,12 +36,13 @@ export function LoadGamePage({ saves, shut, onReady, onShut, onLeave }: LoadGame
         <h1 className="text-[calc(30*var(--grow))] leading-tight font-semibold">{words.title}</h1>
         <Slots>
           {SLOTS.map((slot) => {
-            const copy = copyIn(view, slot), why = copy && shut.get(copy.save), mine = opening.slot === slot, asks = question?.slot === slot, problem = mine && !asks ? opening.problem : null
+            const copy = copyIn(view, slot), mine = opening.slot === slot && !question
             return (
-              <SlotCard key={slot} slot={slot} copy={copy} client={client} question={asks && <BeforeOpening {...opening} view={view} question={question} />}>
-                <OpeningProblem problem={problem} />
-                {why && <p className="text-sm text-balance text-muted-foreground">{load.refusals[why]}</p>}
-                {copy && !why && <BareButton off={waiting && !mine} doing={waiting && mine ? load.buttons.opening : null} onClick={() => opening.load(slot)} className="w-full">{buttons.load}</BareButton>}
+              <SlotCard key={slot} slot={slot} copy={copy} client={client} question={question?.slot === slot && <BeforeOpening {...opening} view={view} question={question} />}>
+                <SlotActions
+                  full={!!copy} why={copy && shut.get(copy.save)} problem={mine ? opening.problem : null}
+                  opening={mine && opening.waiting} busy={opening.waiting} onLoad={() => opening.load(slot)}
+                />
               </SlotCard>
             )
           })}

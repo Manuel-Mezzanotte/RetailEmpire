@@ -1,0 +1,24 @@
+// Ciò che serve a tutte le prove delle schede (capitolo 8): le partite in cui si guardano, e come se ne apre una.
+import type { Locator, Page } from 'playwright-core'
+import { lines, point } from './shop-page'
+import { card } from './states'
+
+/** Il negozio di CO-E7, pieno: 26 arredi con la loro merce. */
+export const FULL = 'rules=real&game=full-plan'
+/** Alle 08:58 del primo giorno: tre pacchi da montare, una cassa che arriva fra due minuti, uno scaffale fra un'ora. */
+export const FIRST = 'rules=real&game=first-furniture'
+/** Il primo frigo, con tre ripiani di latte, uno scaffale senza un prodotto e una cassa sola. Nel retro non c'è ancora niente. */
+export const FRIDGE = 'rules=real&game=first-fridge'
+/** Alle 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. */
+export const DELIVERY = 'rules=real&game=first-delivery'
+
+/** «Assegna prodotto»: l'elenco che ha preso il posto della scheda. */
+export const list = (page: Page): Locator => card(page).getByRole('group', { name: 'Assegna prodotto', exact: true })
+
+/** Clicca una casella, e dice che cosa si legge nella scheda di ciò che c'è sopra. */
+export async function openCard(page: Page, name: string, col: number, row: number): Promise<string[]> {
+  const { x, y } = await point(page, col, row)
+  await page.mouse.click(x, y)
+  await page.getByRole('region', { name, exact: true }).waitFor()
+  return lines(card(page))
+}

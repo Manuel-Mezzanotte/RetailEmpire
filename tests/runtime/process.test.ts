@@ -192,6 +192,19 @@ test('dopo un errore le regole non dicono e non salvano più niente', () => {
   assert.deepEqual(take(), [])
 })
 
+test('salvataggi, 2: una partita che poi non si riaprirebbe non si manda, nemmeno chiudendo la pagina: le regole si fermano, con le mosse fatte da lì', () => {
+  for (const kind of ['save', 'saveTo'] as const) {
+    const { rules, state, order, take, only } = openedRules({ check: null }), sent: unknown[] = []
+    order(go(2, 3))
+    take()
+    Object.assign(state.people[0], { look: 2 })                     // un avatar che non c'è: gli altri conti tornano tutti (PA-23)
+    rules.hear({ kind, n: 1, page: PAGE, to: { postMessage: (copy) => { sent.push(copy) } } })
+    const { code, message, moves } = only('stopped')
+    assert.deepEqual([code, moves, sent], [kind, [{ at: SEVEN, command: go(2, 3) }], []])
+    assert.match(message, /PA-23/)
+  }
+})
+
 test('in sviluppo i controlli girano a ogni minuto di gioco, e quello che non torna ferma le regole con il suo codice', () => {
   const { rules, order, only, take, state, errors } = openedRules()
   order(pause(false))

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { type Player, SIGN_IN_LIMITS, signUpProblems, type SignInRequest, type SignUpProblems, type SignUpRequest, tidyName } from '@/shared/account'
 import { PLAYER_HEADER } from '@/shared/saves'
 import type { Database } from '../db/create'
+import { writable } from '../db/writable'
 import { answer, assertOrigin, json, readJson, Refused } from '../http'
 import { report } from '../report'
 import { createAttempts, networkOf } from './attempts'
@@ -96,7 +97,7 @@ export function createAccounts({ database, settings, passwords = createPasswords
     signIn: (request: Request): Promise<Response> => answer(request, async () => {
       assertOrigin(request, settings.origin)
       const { who, password } = await readJson(request, SIGN_IN, BODY)
-      const name = tidyName(who), known = knownBrowsers.read(request.headers.get('cookie'))
+      const name = writable(tidyName(who)), known = knownBrowsers.read(request.headers.get('cookie'))
       // l'account si cerca solo per chi ha un cookie nostro: per tutti gli altri il sito fa lo stesso lavoro, che il nome esista o no
       const owner = known && await database.user.findFirst({ where: { id: known.account, OR: [{ email: name }, { username: name }] }, select: { id: true } })
       const attempt = attempts.begin(owner ? { knownBrowser: `${known.account} ${known.browser}` } : { name, address: networkOf(request.headers.get('cf-connecting-ip')) })

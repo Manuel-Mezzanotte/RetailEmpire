@@ -89,6 +89,6 @@ export function fullPlan(): Snapshot {
     step: 1, now: 600_000, pace: 1, paused: false, balance: 1_500_000,
     shop: { name: 'Prova', symbol: 0, main: 24, second: 25, sign: 'structure-store-sign', state: 'open' },
     structure: startStructure(), furniture, prices: Object.fromEntries(PRODUCTS.filter(({ phase }) => phase === 1).map(({ id, cost }) => [id, Math.round(cost * 1.5)])),
-    dock: [null, null, null, null, null, null], people: [], segments: new ArrayBuffer(0), count: 0, path: new Uint16Array(),
+    dock: [null, null, null, null, null, null], cargo: [], people: [], segments: new ArrayBuffer(0), count: 0, path: new Uint16Array(),
   }
 }
