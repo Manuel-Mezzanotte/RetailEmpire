@@ -215,6 +215,7 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M28 | Con `sign.glb` si può scrivere ogni nome che il gioco accetta (PA-19) e mostrare ognuno dei dodici simboli. Ogni pezzo è dove il gioco lo cerca (3.2). | I caratteri ammessi da `shop-name.ts` e i simboli di `shop.json`, uno per uno; misure e note dei pezzi |
 | M29 | Una cassa dice dove compare la spesa, dove si paga e dove va il suo numero, che si legge da davanti e da dietro. Ogni scritta è appoggiata a una faccia che la contiene tutta. | `goods_…` è posato su un piano, è almeno 30 × 25 cm e ha 30 cm liberi sopra; `pay_…` è a meno di 5 cm da dove arriva la mano di chi paga; davanti a ogni `text_…` non c'è niente, e dietro, entro 5 mm, c'è la sua faccia |
 | M30 | Fra due pezzi di un arredo, o fra due arredi uguali vicini, non resta mai una fessura più stretta di un centimetro con in fondo un altro colore. O i pezzi si sovrappongono, o la fuga è larga almeno un centimetro. | Due copie vicine, sul pavimento e contro il muro, disegnate da sei parti a 2 mm per punto: `tests/models/slits.limits.ts` |
+| M31 | Un veicolo poggia sulle sue ruote, e ognuna gira intorno al suo asse. Il camion con le porte aperte sta in 2,6 × 7 m. Aprendosi, le porte non entrano mai nel cassone. Da dietro si vede ciò che ha a bordo. | Il raggio di ogni ruota intorno al suo perno; le porte a un decimo, a un quarto, a metà, a tre quarti e in fondo; ciò che passa nel volume di `truck_load_1`, o fra lui e chi guarda da dietro |
 
 ✅ Il controllo applica già quasi tutte le regole. Restano da scrivere M13, che si appoggia al catalogo del gioco, e la parte di M21 sul bagno. M19 è provata sul frigo 017. M30 sta fra i conti lunghi (`npm run test:limits`), perché ci mette un secondo per arredo: dopo aver toccato un arredo si lancia da sola. Nei primi 21 modelli ha trovato 36 difetti veri; corretti quelli, ne trova zero.
 
@@ -247,6 +248,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo. Vale anche di fianco (AS-148): fra due frighi vicini restava una fessura di 2,6 cm, e si vedeva il muro. ✅ Le misure di tutto l'arredo non bastano: chiusa quella, in basso restavano 11 cm di pavimento, perché lo zoccolo era più stretto del resto. ✅ L'ha visto il direttore in una foto del gioco.
 
 *Perché M30:* da 28 metri un centimetro è meno di un punto dello schermo. Una fessura di 4 mm fra l'anta e la scocca, con dietro la luce del frigo, diventava una riga di puntini chiari e scuri, che cambiavano posto muovendo la vista. ✅ Il controllo ne ha trovate altre 40, quasi tutte che nessuno aveva visto: sotto il bordo delle assi, fra due montanti del magazzino, sotto i fianchi dei frighi. ✅
+
+*Perché M31:* se il perno di una ruota è fuori posto, la ruota gira storta, e da ferma non si vede. Il passaggio è largo 4 caselle e lo scarico comincia al suo bordo (CO-87): una porta spalancata di lato finirebbe sui colli. Un bordo in fondo al pianale nasconderebbe proprio ciò che è rimasto a bordo (ME-35).
 
 *Perché una persona si guarda vestita:* da soli, i pantaloni sono aperti in vita e le scarpe alla caviglia, dove li copre un altro capo. Chiuderli vorrebbe dire disegnare facce che non si vedono mai. Ogni capo si controlla addosso a una figura intera: meno di un raggio su cento arriva sul rovescio. ✅
 
@@ -293,7 +296,7 @@ Ciò che è a parete nel catalogo ha profondità zero: si conta come se fosse un
 | `staff_1` | Il posto di chi rifornisce | `boards` |
 | `stand_1`, `seat_1` | Una postazione di lavoro, o il punto in cui si ferma chi entra in bagno; un posto a sedere | Verso in cui si guarda |
 | `pay_1` | Il lettore delle carte di una cassa. Sta dove arriva la mano di `pay`: a 0,88 m da terra, 56 cm davanti al posto del cliente, 12 cm alla sua destra 💡 | – |
-| `pivot_1` | Il perno della prima parte mobile | `kind` (`turn`, `slide` o `rise`), `amount` (gradi o metri), `boards` che chiude |
+| `pivot_1` | Il perno della prima parte mobile | `kind` (`turn`, `slide`, `rise`; `roll` per una ruota), `amount` (gradi o metri), `boards` che chiude. Una ruota al posto di `amount` ha `radius`, in metri: gira di quanta strada fa il veicolo diviso il raggio 💡 |
 | `top_1` | Un piano su cui si può appoggiare un arredo con posa «sopra» | `size` |
 | `lamp_1` | Il punto da cui parte la luce | – |
 | `goods_1` | Dove compare la spesa di chi paga: il tappetino di una cassa, o il suo nastro 💡 | `size` (larghezza, profondità) |
@@ -302,7 +305,7 @@ Ciò che è a parete nel catalogo ha profondità zero: si conta come se fosse un
 
 Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di colore, nell'ordine dei loro numeri (3.4). Di ognuna ci sono nome, colore di partenza, se si dipinge, quanto è opaca, metallica e luminosa: il tipo è `Zone`, in [formati.md](formati.md), 10. ✅ Blender scrive l'elenco nel file così com'è. Nei file con tanti pezzi ce n'è uno solo per tutti.
 
-`people.glb`, `building.glb` e `sign.glb` contengono tanti pezzi insieme, quindi hanno nomi loro: `top_tee_near` per un capo, `wall-with-window_near` per un pezzo di muro (il suo `id` senza `structure-`), `char_0041` per la lettera A (il suo numero Unicode), `symbol_apple` per un simbolo, `panel_medium` per il pannello dell'insegna media. 💡
+`people.glb`, `building.glb`, `sign.glb` e `vehicles.glb` contengono tanti pezzi insieme, quindi hanno nomi loro: `top_tee_near` per un capo, `wall-with-window_near` per un pezzo di muro (il suo `id` senza `structure-`), `char_0041` per la lettera A (il suo numero Unicode), `symbol_apple` per un simbolo, `panel_medium` per il pannello dell'insegna media, `truck_near` per il camion. I punti e i perni di un pezzo cominciano con il suo nome: `truck_pivot_1`. 💡
 
 **L'insegna si monta con i suoi pezzi.** 💡 Il gioco sceglie larghezza e posti ([negozio-3d.md](negozio-3d.md), 4.3); qui c'è come sono fatti:
 
@@ -311,6 +314,13 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 - **`wide`** dice quanto è larga una lettera con il suo spazio. Ce l'ha anche lo spazio vuoto, `char_0020`, che è un punto. Non conta la crenatura, cioè le coppie come «AV» che si avvicinano: il browser la sa, e il gioco può chiedergli i posti.
 - **Una lettera con l'accento non ha una forma sua:** è un punto che dice `base` (la lettera), `accent` (il pezzo dell'accento) e `at`, di quanto spostarlo. ✅ In Archivo gli accenti sono sempre gli stessi, e il file pesa 88 kB invece di 101. Fanno eccezione Ç, Æ, Ø, ß e le loro minuscole.
 - **`badge`** è la targhetta di AS-49, larga 1 m e alta 22 cm: una cornice scura e il fondo, `state`, che fa luce. `text_1` è il riquadro in cui il gioco scrive «Aperto», «In chiusura» o «Chiuso».
+
+**Il camion** (`truck_near`, `truck_far`) è un pezzo solo, con quattro parti mobili come un arredo. 💡 È lungo 6,3 m, largo 2,1 (2,35 con gli specchi) e alto 2,8.
+
+- **`truck_pivot_1` e `_2`** sono i due assi, davanti e dietro, ognuno con le sue due ruote: `kind` è `roll`. In retromarcia girano al contrario. *Perché non sterzano:* dall'alto non si nota, e servirebbero altre due parti mobili.
+- **`truck_pivot_3` e `_4`** sono le porte dietro, a sinistra e a destra per chi le guarda. Si aprono di 265 gradi, fino a toccare quasi i fianchi. *Perché così tanto:* aperte a 90 gradi il camion sarebbe lungo un metro di più, e spalancate di lato coprirebbero i colli.
+- **`truck_load_1`** è il pianale: il punto sta in mezzo, e `size` e `back` si leggono come quelli di un'asse. Così i colli rimasti a bordo li dispone lo stesso conto dei ripiani. Il cassone è vuoto, chiaro dentro e senza bordo in fondo.
+- **La sua tinta è un azzurro polvere, `#6f9cb8`.** *Perché:* non è uno dei cinque colori aziendali (AS-17), quindi si capisce che è di un fornitore. Ne ho provati tre: il giallo senape e il terracotta attiravano l'occhio più della merce (AS-07). La scatola disegnata sui fianchi e sul tetto dice che cosa porta anche da 28 metri, senza una marca. 💡
 
 **Una porta dice dove vanno le sue ante.** 💡 Sulle sue due forme, oltre al nome, ci sono `leaf`, il pezzo dell'anta, e `hinges`, un elenco: `x` è la distanza del cardine dal centro, `closed` di quanti gradi è girata l'anta da chiusa, `open` quanti ne gira per aprirsi verso l'interno. L'anta ha l'origine sul cardine e da ferma va verso +X. La porta interna si apre dalle due parti: verso l'altra basta cambiare il segno di `open`.
 
@@ -356,7 +366,7 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Albero 💡 | 900 | 150 | 8 kB |
 | Casa attorno al lotto 💡 | 600 | 120 | 6 kB |
 | Automobile 💡 | 2.500 | 400 | 16 kB |
-| Camion 💡 | 3.500 | 500 | 20 kB |
+| Camion ✅ | 3.500 | 500 | 24 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
 | Un metro di muro, finestre comprese; una casella di tetto 💡 | 200 | 60 | – |
 | Una porta intera: il telaio 200 e 60, ogni anta 200 e 30 💡 | 600 | 120 | – |
@@ -364,7 +374,7 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Scala mobile, ascensore 💡 | 4.500 | 600 | – |
 | `building.glb` intero 💡 | – | – | 200 kB |
 
-I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. ✅
+I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. Il camion ne ha 3.442 e pesa 21,2 kB: all'inizio il limite era di 20, ma ha anche l'interno, le quattro ruote e le due porte. ✅
 
 ### 3.4 Che cosa porta ogni vertice
 

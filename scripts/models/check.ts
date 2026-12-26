@@ -18,6 +18,7 @@ import { triangles, type Model, type Vec3 } from './glb'
 import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 import { checkSheets, printed } from './sheets'
 import { checkSign, LEANING } from './sign'
+import { checkVehicles } from './vehicles'
 
 const question = asked(process.argv.slice(2), Math.max(...['arredi', 'forme', 'prodotti'].flatMap((name) => table(name).map((row) => Number(row.fase)))))
 if (typeof question === 'string') {
@@ -37,8 +38,10 @@ const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate
 const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
   [/^stairs$/, 1500, 200], [/^bag$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
-  [/^(panel_|disc$|badge$)/, 500, 500],
+  [/^(panel_|disc$|badge$)/, 500, 500], [/^truck$/, 3500, 500],
 ]
+/** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB. Gli altri, 200. */
+const WEIGHTS: Readonly<Record<string, number>> = { people: 800, sign: 110, vehicles: 24 }
 
 /** Compresso con brotli, come lo riceve il giocatore. Prima si prova in fretta: di solito basta a dire che sta sotto il limite. */
 function packed(file: Buffer, limit: number): number {
@@ -78,7 +81,8 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   }
   if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   if (name === 'sign') found.push(...checkSign(model))
-  return [...found, ...weight({ people: 800, sign: 110 }[name] ? { people: 800, sign: 110 }[name]! * 1024 : 200 * 1024)]
+  if (name === 'vehicles') found.push(...checkVehicles(model))
+  return [...found, ...weight((WEIGHTS[name] ?? 200) * 1024)]
 }
 
 /** Che index.json dica ciò che c'è davvero nei file: il gioco si fida solo di lui. */
