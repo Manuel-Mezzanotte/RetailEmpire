@@ -187,6 +187,9 @@ test('SC-09: niente filtri in vista: a sinistra le categorie, e in tutto il tabl
     // cercando si guarda fra tutti, da qualunque categoria; accenti e maiuscole non contano
     await search.fill('FRIGO')
     assert.deepEqual(await shown(page), ['Frigorifero a una porta', 'Frigorifero a due porte'])
+    // vale anche il nome di una categoria: uno scaffale del retro non dice «magazzino» nel suo
+    await search.fill('magazzino')
+    assert.deepEqual([(await shown(page)).length, (await shown(page))[0]], [2, 'Scaffale industriale piccolo'])
     await search.fill('xyz')
     await tablet(page).getByText('Non c’è niente con questo nome.').waitFor()
     assert.equal(await boxes(page).count(), 0)
