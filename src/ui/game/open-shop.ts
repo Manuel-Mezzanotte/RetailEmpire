@@ -7,6 +7,7 @@ import type { Snapshot } from '@/shared/snapshot'
 import type { Studio, World, WorldEvent } from '@/shared/world'
 import { createMemory, type Memory } from '../memory'
 import { report } from '../report'
+import { inTime } from '../site'
 import { windowFits } from '../window-size'
 import { createControls, type Controls } from './controls'
 
@@ -88,8 +89,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
 
   async function open(): Promise<void> {
     say({ is: 'loading', doing: 'download', done: 0 })
-    // chi disegna il negozio e chi fa le miniature. Chi si registra non li scarica ancora: arrivano con la prima partita
-    const make = createWorld && createStudio ? { createWorld, createStudio } : await import('@/world')
+    const make = createWorld && createStudio ? { createWorld, createStudio } : await downloadWorld()
     if (over) return
     const rules = connectRules((news) => {
       switch (news.kind) {
@@ -146,6 +146,20 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     // La scheda grafica si restituisce subito. Togliere la tela non basta: il browser se la riprende quando vuole, e ne concede sedici.
     canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
     canvas.remove()
+  }
+}
+
+/**
+ * Chi disegna il negozio e chi fa le miniature. Chi si registra non li scarica ancora: arrivano con la prima partita, e come ogni altra cosa
+ * chiesta al sito si aspettano dieci secondi (SC-12, SC-25). Ciò che è già arrivato resta nel browser.
+ */
+async function downloadWorld(): Promise<typeof import('@/world')> {
+  try {
+    return await inTime(() => import('@/world'), new AbortController())
+  } catch (error) {
+    // Una richiesta senza risposta si lascia perdere. Se resta aperta il browser non ne fa un'altra uguale, e «Riprova» aspetterebbe ancora lei
+    window.stop()
+    throw error
   }
 }
 

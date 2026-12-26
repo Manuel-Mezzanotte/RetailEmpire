@@ -37,8 +37,8 @@ export interface Controls {
   now(): Now
   /** Chiama `tell` a ogni cambiamento di `now`. Restituisce ciò che smette. */
   watch(tell: () => void): () => void
-  /** In che punto dello schermo va la scritta `beside`: subito, e poi a ogni movimento. Non passa da React, perché può cambiare a ogni fotogramma. */
-  follow(move: (x: number, y: number) => void): () => void
+  /** In che punto dello schermo va la scritta `beside`, e quanto copre la scheda a destra: subito, e poi a ogni movimento. Non passa da React, perché può cambiare a ogni fotogramma. */
+  follow(move: (x: number, y: number, covered: number) => void): () => void
 
   openTablet(section: Section): void
   /** «Compra»: il tablet si abbassa e la sagoma segue il puntatore (CO-40). `price` è quello che si è letto. */
@@ -76,17 +76,21 @@ export interface Point { readonly x: number; readonly y: number }
 /** `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, report: (error: unknown) => void): Controls {
   let state: Now = { open: { is: 'nothing' }, beside: null, wallsUp: false, grid: false }
-  const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number) => void>()
+  const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number, covered: number) => void>()
   // ciò che si potrebbe leggere accanto al puntatore: si vede il primo che c'è, in quest'ordine
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
   let ghost: (Extract<Beside, { is: 'ghost' }> & { readonly at: Point }) | null = null
   let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
-  let point: Point = { x: 0, y: 0 }
+  let point: Point = { x: 0, y: 0 }, covered = 0
   let quoted: Watched | null = null
   // cambia ogni volta che si prende in mano qualcosa: chi risponde tardi sa se si sta ancora parlando di quella
   let hand = 0
   let forget: ReturnType<typeof setTimeout> | null = null
-  const cover = (right: number): void => world.covered({ ...BARS, right })
+  const cover = (right: number): void => {
+    covered = right
+    world.covered({ ...BARS, right })
+    place()
+  }
   // prima che il negozio si apra: la prima inquadratura è già quella giusta, la stessa del tasto 0
   cover(0)
 
@@ -95,12 +99,14 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     for (const tell of watchers) tell()
   }
 
+  function place(): void { for (const move of followers) move(point.x, point.y, covered) }
+
   /** Riscrive ciò che si legge accanto al puntatore. A React arriva solo se cambia la scritta: se si sposta e basta, si sposta e basta. */
   function write(): void {
     const next = refused ?? ghost ?? pointed
     if (next) {
       point = next.at
-      for (const move of followers) move(point.x, point.y)
+      place()
     }
     if (!sameWords(state.beside, next)) set({ beside: next })
   }
@@ -158,7 +164,7 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     },
     follow(move) {
       followers.add(move)
-      move(point.x, point.y)
+      move(point.x, point.y, covered)
       return () => followers.delete(move)
     },
 

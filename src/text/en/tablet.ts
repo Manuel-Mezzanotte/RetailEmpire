@@ -3,11 +3,15 @@ import { nameOf } from '../../catalog'
 import { format, plural } from '../format'
 import type { tablet as italian } from '../it/tablet'
 
-const { count, fullMoney, money, hour, weekday } = format.en
+const { count, fullMoney, money, hour, weekday, duration, percent } = format.en
 const DAY = 1_440_000
-const when = (at: number, now: number): string => {
+const otherDay = (at: number, now: number): string | null => {
   const [then, today] = [at, now].map((time) => Math.floor(time / DAY) + 1)
-  return `${then === today ? '' : `on ${weekday(then)} `}at ${hour(at)}`
+  return then === today ? null : weekday(then)
+}
+const when = (at: number, now: number): string => {
+  const day = otherDay(at, now)
+  return `${day ? `on ${day} ` : ''}at ${hour(at)}`
 }
 const crateCount = (crates: number): string => plural(crates, '1 crate', `${count(crates)} crates`)
 const LACKING: Readonly<Record<string, string>> = { shelving: 'a shelving unit', refrigeration: 'a fridge', checkouts: 'a checkout' }
@@ -35,6 +39,9 @@ export const tablet: typeof italian = {
   },
   products: {
     buttons: {
+      order: 'Order',
+      stockroom: 'Stockroom',
+      sent: 'Orders sent',
       add: '+1 crate',
       less: '−1',
       more: '+1',
@@ -45,8 +52,10 @@ export const tablet: typeof italian = {
     },
     info: {
       crateCost: 'The price is for the whole crate, not for one item.',
+      room: 'Goods on their way count as already here.',
     },
     words: {
+      pages: 'Pages',
       groups: 'Departments',
       supplies: 'Supplies',
       search: 'Search for a product',
@@ -76,6 +85,20 @@ export const tablet: typeof italian = {
       shortCheckout: ({ after }) => `You’ll have ${money(after)} left: not enough for a checkout`,
       shortGoods: ({ after }) => `You’ll have ${money(after)} left: not enough for your first goods`,
       shortBags: ({ after }) => `You’ll have ${money(after)} left: not enough for paper bags`,
+      noOrders: 'No orders on their way.',
+      goodsComing: 'What’s coming',
+      arrival: 'Arrives',
+      left: 'Time left',
+      arrivesAt: ({ at, now }) => [otherDay(at, now), hour(at)].filter(Boolean).join(' '),
+      timeLeft: ({ left }) => (left === 0 ? 'Waiting for room on the truck' : duration(left)),
+      noGoods: 'Goods that aren’t on the sales floor will be here.',
+      room: 'Free space',
+      roomLeft: ({ free, space }) => `Free space: ${percent(Math.floor((free * 100) / space) * 10)}`,
+      noRacks: 'There’s no rack in the back room yet: goods stay at the loading dock.',
+      product: 'Product',
+      inStockroom: 'In the stockroom',
+      atDock: 'At the loading dock',
+      coming: 'On its way',
     },
   },
 }
