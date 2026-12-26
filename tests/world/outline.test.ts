@@ -7,11 +7,20 @@ import type { Thing } from '../../src/shared/world'
 import type { Around, Subject } from '../../src/world/outline'
 import { Outline, shiftsFor, subjectOf } from '../../src/world/outline'
 import { lot } from '../../src/shared/basics'
+import { TRUCK_WAY } from '../../src/catalog'
+import { ACTION, TRUCK } from '../../src/shared/frame'
+import { Wardrobe } from '../../src/world/materials'
+import { Library } from '../../src/world/models'
+import { Palette } from '../../src/world/palette'
+import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
+import { Truck } from '../../src/world/truck'
+import { diskModels } from './disk'
 import { runningShop } from './running'
+import { blockOf, frame, segment, snapshot } from './shop'
 
 const shop = await runningShop(20), { play, furniture, goods, cast } = shop
-const around: Around = { play, furniture, goods, cast, parcels: { boxesOf: () => null } }
+const around: Around = { play, furniture, goods, cast, parcels: { boxesOf: () => null }, truck: { figure: () => null } }
 const subject = (thing: Thing, more: Partial<Around> = {}, floor = 0, near = true): Subject | null => subjectOf(thing, { ...around, ...more }, floor, near)
 const geometryOf = (one: Subject | null): InstancedBufferGeometry => one?.shape() ?? assert.fail('non c’è niente da contornare')
 /** Quanto spazio prende una forma, in metri nel negozio. */
@@ -124,7 +133,7 @@ function lines(outline: Outline): { bit: number; count: number; geometry: Instan
 }
 
 test('SC-35: si accende ciò che si indica; ciò che è scelto resta acceso più forte, e se il mouse ci torna sopra non si accende due volte', () => {
-  const outline = new Outline(furniture.recipe, cast.recipe), gondola = piece('gondola-small'), fridge = piece('fridge-double-door')
+  const outline = new Outline(furniture.recipe, cast.recipe, null), gondola = piece('gondola-small'), fridge = piece('fridge-double-door')
   const show = (over: Thing | null, selected: Thing | null, more: Partial<typeof view> = {}): ReturnType<typeof lines> => { outline.update({ over, selected }, around, { ...view, ...more }); return lines(outline) }
   assert.deepEqual(show(null, null), [])
   const [thin] = show({ ...gondola, shelf: 1 }, null)
@@ -148,7 +157,7 @@ test('SC-35: si accende ciò che si indica; ciò che è scelto resta acceso più
 })
 
 test('SC-36: ciò che è scelto resta acceso anche se si muove; quando la merce cala la sua riga la segue', () => {
-  const outline = new Outline(furniture.recipe, cast.recipe), customer = [...play.shop.people.values()].find(({ person }) => person.kind === 'customer')?.person.id ?? assert.fail()
+  const outline = new Outline(furniture.recipe, cast.recipe, null), customer = [...play.shop.people.values()].find(({ person }) => person.kind === 'customer')?.person.id ?? assert.fail()
   outline.update({ over: null, selected: { person: customer } }, around, view)
   const [{ geometry }] = lines(outline), slots = [...play.shop.furniture.values()].filter(({ now }) => now.shelves.length && !['fridge-double-door', 'checkout-compact'].includes(now.model))
   shop.run(1, () => { outline.update({ over: null, selected: { person: customer } }, around, view); assert.equal(lines(outline)[0]?.geometry, geometry) })
@@ -161,10 +170,40 @@ test('SC-36: ciò che è scelto resta acceso anche se si muove; quando la merce 
   outline.dispose()
 })
 
+test('SC-36, AS-101: il camion scelto resta acceso mentre si muove: la riga sta dove sta lui, con le stesse ruote e le stesse porte, e non rifà la sua forma', async () => {
+  const library = new Library(diskModels(), (key) => { assert.fail(`manca ${key}`) })
+  await library.want({ vehicles: true })
+  const palette = new Palette(), truck = new Truck(library.vehicles, palette, new Wardrobe(LEVELS.medium, palette)), [{ from, to, lasts }] = TRUCK_WAY.comes
+  const road = new Playback(snapshot(blockOf([segment(TRUCK, { action: ACTION.drive, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: 0, end: lasts / 1000 })])))
+  const outline = new Outline(furniture.recipe, cast.recipe, truck.recipe), chosen = { over: null, selected: { truck: true } } as const
+  const drawn = (): Mesh<InstancedBufferGeometry, ShaderMaterial>[] => outline.group.children.filter(({ visible }) => visible) as Mesh<InstancedBufferGeometry, ShaderMaterial>[]
+  outline.update(chosen, { ...around, truck }, view)
+  assert.deepEqual(drawn(), [], 'non c’è ancora')
+  const shapes = new Set<InstancedBufferGeometry>(), places = new Set<number>()
+  for (let i = 1; i <= 20; i++) {
+    assert.ok(road.receive(frame(i + 1, i * 100)))
+    for (let k = 0; k < 6; k++) road.tick(1 / 60)
+    truck.update(road, true)
+    outline.update(chosen, { ...around, truck }, view)
+    const [mark, copies] = drawn(), at = truck.now ?? assert.fail()
+    for (const mesh of [mark, copies]) assert.deepEqual([mesh.matrix.elements[12], mesh.matrix.elements[14], mesh.material.uniforms.uTurns], [at.x, at.z, truck.recipe?.uniforms.uTurns])
+    shapes.add(copies.geometry)
+    places.add(at.x)
+  }
+  assert.ok(shapes.size === 1 && places.size > 15, `${shapes.size} forme in ${places.size} posti`)
+  // da lontano ha la forma lontana; su un altro piano, o se è andato via, non si vede
+  outline.update(chosen, { ...around, truck }, { ...view, near: false })
+  assert.ok(!shapes.has(drawn()[0].geometry))
+  outline.update(chosen, { ...around, truck }, { ...view, floor: 1 })
+  assert.deepEqual(drawn(), [])
+  outline.dispose()
+  truck.dispose()
+})
+
 test('AS-101: a ogni qualità la riga è la stessa', () => {
   // le qualità cambiano quanti punti veri ci sono in un punto della pagina, non quanto è spessa una riga
   assert.deepEqual(Object.values(LEVELS).map(({ density }) => density), [2, 1.5, 1])
-  const outline = new Outline(furniture.recipe, null)
+  const outline = new Outline(furniture.recipe, null, null)
   outline.update({ over: piece('gondola-small'), selected: null }, around, { ...view, width: 1920, height: 1080 })
   const copies = outline.group.children.find(({ visible, renderOrder }) => visible && renderOrder % 2) as Mesh<InstancedBufferGeometry, ShaderMaterial>
   assert.deepEqual((copies.material.uniforms.uSize.value as { toArray: () => number[] }).toArray(), [1920, 1080])
