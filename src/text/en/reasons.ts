@@ -63,6 +63,7 @@ export const reasons: ReasonTexts = {
     if (to === 'dock') return 'Blocks the way to the loading dock'
     return isInHand(to) ? 'There’s no way to get here' : `Blocks the way to: ${furniture(to)}${andOthers(others)}`
   },
+  'place.linesMeet': (data) => `The line here would run into another one: ${furniture(data.furniture)}`,
   'place.truckBlocked': 'The truck can no longer reach the loading dock',
   'place.carBlocked': (data) => `Blocks the way to: ${furniture(data.furniture)}`,
   'place.tooMany': ({ max }) => `You’ve reached the limit of ${count(max)} pieces of furniture`,

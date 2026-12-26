@@ -308,6 +308,21 @@ test('CO-52: a piedi basta una casella, ma in diagonale non si passa', () => {
   assert.equal((why(state, ['wall-shelf-small', 13, 5, W]) as { code: string } | null)?.code, 'place.closesWay')
 })
 
+test('10 bis · due casse non hanno mai davanti la stessa casella: le file comincerebbero dallo stesso punto (CL-91)', () => {
+  const state = shopWith(['checkout-compact', 5, 9, E]), first = state.furniture.at(-1)!.id, till = (id: number, number: number): Named => ({ id, model: 'checkout-compact', number })
+  // di fronte, e ad angolo da una parte e dall'altra: guardano tutte (6, 9)
+  for (const other of [['checkout-compact', 7, 9, W], ['checkout-compact', 6, 10, N], ['checkout-compact', 6, 8, S]] as const) {
+    assert.deepEqual(why(state, other), { code: 'place.linesMeet', furniture: till(first, 1) }, JSON.stringify(other))
+  }
+  // una casella più in là va bene, e anche girata: da quella casella ci si lavora, ma nessuno ci fa la fila
+  for (const other of [['checkout-compact', 8, 9, W], ['checkout-compact', 7, 9, E], ['gondola-small', 7, 9, W]] as const) assert.equal(why(state, other), null, JSON.stringify(other))
+  // vale anche per una sagoma, e per una cassa che si sposta o si ruota: si legge il nome dell'altra
+  const second = put(state, ['checkout-compact', 7, 9, E], 'ghost')
+  assert.deepEqual(why(state, ['checkout-compact', 7, 9, W], undefined, second), { code: 'place.linesMeet', furniture: till(first, 1) })
+  assert.deepEqual(why(state, ['checkout-compact', 8, 10, N], undefined, first), { code: 'place.linesMeet', furniture: till(second, 2) })
+  assert.equal(why(state, ['checkout-compact', 5, 9, E], undefined, first), null)
+})
+
 test('11 · sul passaggio del camion non si posa niente', () => {
   const state = newShop()
   for (const [col, row] of [[21, 7], [24, 18], [22, 12]] as const) assert.deepEqual(why(state, ['sidewalk', col, row, S]), { code: 'place.truckBlocked' }, `(${col}, ${row})`)

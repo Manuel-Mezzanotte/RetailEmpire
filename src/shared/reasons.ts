@@ -28,6 +28,8 @@ export interface Reasons {
   /** `side`: da che lato manca la fila libera; `around` se si usa da tutti i lati, e non ne resta nemmeno uno (CO-47). */
   readonly 'place.noFront': { readonly furniture: Named; readonly side: 'front' | 'back' | 'around'; readonly others: number }
   readonly 'place.closesWay': { readonly to: Named | 'entrance' | 'dock'; readonly others: number }
+  /** Una cassa con davanti la stessa casella di un'altra: le file comincerebbero tutte e due da lì (CL-91). `furniture`: l'altra. */
+  readonly 'place.linesMeet': { readonly furniture: Named }
   readonly 'place.truckBlocked': NoData
   readonly 'place.carBlocked': { readonly furniture: Named }
   readonly 'place.tooMany': { readonly max: number }

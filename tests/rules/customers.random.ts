@@ -97,12 +97,11 @@ function crowdedShop(seed: number): CrowdedShop {
   const fridge = put(state, ['fridge-double-door', 8, 2, S])
   for (const [shelf, product] of [[1, 'fresh-milk'], [2, 'eggs'], [6, 'yogurt'], [7, 'fresh-milk']] as const) toShelf(state, fridge, shelf, product, 6)
   for (const node of ['start', 'node-dairy']) openFamily(state, node)
+  // una partita su due comincia la sera, e passa la mezzanotte
+  if (seed % 2 === 0) advance(state, 18 * HOUR)
   openNow(state)
   return new CrowdedShop(state, seed)
 }
-
-/** Da togliere: due casse una di fronte all'altra hanno la stessa casella davanti, e le file cominciano tutte e due da lì. Che cosa fare lo decide il direttore. */
-const lineTwice = (state: State): boolean => check(state).some(({ rule }) => rule === 'CL-91')
 
 test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', () => {
   const seen = new Map<string, number>()
@@ -110,7 +109,7 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', ()
     const shop = crowdedShop(game + 1)
     for (let step = 0; step < STEPS; step++) {
       shop.step()
-      if (step % 20 === 0) assert.deepEqual(check(shop.state).filter(({ rule }) => rule !== 'CL-91'), [], `partita ${game + 1}, ${clock(shop.state.now)}`)
+      if (step % 20 === 0) assert.deepEqual(check(shop.state), [], `partita ${game + 1}, ${clock(shop.state.now)}`)
     }
     for (const [what, times] of shop.seen) seen.set(what, (seen.get(what) ?? 0) + times)
   }
@@ -122,7 +121,6 @@ test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a me
   for (let game = FIRST; game < LAST; game++) {
     const shop = crowdedShop(100 + game)
     for (let step = 0; step < 1_500; step++) shop.step()
-    if (lineTwice(shop.state)) continue
     const { state } = shop, again = unpack(JSON.parse(JSON.stringify(pack(state))))
     for (let minute = 0; minute < 240; minute++) for (const one of [state, again]) advance(one, one.now + 1_000)
     assert.equal(fingerprint(again), fingerprint(state), `partita ${game + 1}`)
