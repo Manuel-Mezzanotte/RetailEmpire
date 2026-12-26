@@ -74,7 +74,7 @@ test('TECNICA, 14: un file che non è in index.json non si chiede nemmeno, e lo 
 test('formati, 11: il caricamento conta i file uno per uno, fino all’ultimo', async () => {
   const model: Model = plainFurniture('wall-shelf-small'), told: string[] = []
   const source: ModelSource = { load: () => Promise.resolve(model), pack: () => Promise.resolve(null), people: () => Promise.resolve(null) }
-  await new Library(source, () => {}).want(['wall-shelf-small', 'gondola-small', 'wall-shelf-small'], ['shapes/shape-box'], (count, of) => told.push(`${count}/${of}`))
+  await new Library(source, () => {}).want({ furniture: ['wall-shelf-small', 'gondola-small', 'wall-shelf-small'], shapes: ['shapes/shape-box'], building: true, people: true }, (count, of) => told.push(`${count}/${of}`))
   // due arredi diversi, una forma, i muri e le persone
   assert.deepEqual(told, ['1/5', '2/5', '3/5', '4/5', '5/5'])
 })
@@ -102,7 +102,7 @@ test('negozio-3d, 4.1: del file si leggono anche le ombre cotte, e quali cartell
   assert.deepEqual(both, [[false], [true]])
 })
 
-test('TECNICA, 8: quando il modello arriva davvero, prende il posto della scatola grigia', { todo: 'prova-basi-b, 4: la scatola resta finché l’arredo non si sposta o la partita non si riapre' }, async (context) => {
+test('TECNICA, 8: quando il modello arriva davvero, prende il posto della scatola grigia', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] })
   context.mock.method(console, 'error', () => {})
   const real = await diskModels().load(KEY), look = furniture(7, 'wall-shelf-small', 1, [6, 6, 0])

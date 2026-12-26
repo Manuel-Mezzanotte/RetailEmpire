@@ -9,11 +9,7 @@ const BEHIND = 0.2
 /** Oltre questo ritardo il browser si era bloccato: si salta al punto giusto. */
 const JUMP = 1.5
 /** Quanto si accelera per ogni secondo di ritardo di troppo, e fin dove. */
-const CATCH_UP = 0.5, SLOWEST = 0.85, FASTEST = 1.25
-/** Un fotogramma non può valere di più, in secondi. */
-const LONGEST_FRAME = 0.1
-
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value))
+const CATCH_UP = 0.5, FASTEST = 1.25
 
 export class ViewClock {
   /** L'istante che si sta mostrando. */
@@ -41,17 +37,16 @@ export class ViewClock {
     this.paused = paused
   }
 
-  /** `seconds`: quanto è passato dall'ultimo fotogramma. */
+  /** `seconds`: quanto è passato dall'ultimo fotogramma, al massimo un decimo (`stage.ts`). */
   tick(seconds: number): void {
-    const dt = clamp(seconds, 0, LONGEST_FRAME)
     const lag = this.rules - this.time
     if (lag > JUMP) { this.time = this.rules - BEHIND; return }
     if (!this.paused && this.waiting) {
       if (lag < BEHIND) return
       this.waiting = false
     }
-    const rate = this.pace * clamp(1 + (lag - BEHIND) * CATCH_UP, SLOWEST, FASTEST)
-    this.time = Math.min(this.rules, this.time + dt * (this.paused ? Math.max(1, rate) : rate))
+    const rate = this.pace * Math.min(FASTEST, 1 + (lag - BEHIND) * CATCH_UP)
+    this.time = Math.min(this.rules, this.time + seconds * (this.paused ? Math.max(1, rate) : rate))
   }
 
   /** Quanto si sta indietro adesso, in secondi. */
