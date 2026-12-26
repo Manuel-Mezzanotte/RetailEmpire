@@ -1,7 +1,7 @@
 // Che cosa devono dire le pagine della merce, scritto a mano dal quaderno: quanti pezzi e dove (ME-09, ME-10), quanto posto resta (ME-33),
 // il conto di un ordine (ME-28, ME-32, ME-41), e di ogni pulsante se è acceso, o il motivo vero per cui è spento (ME-102, SC-59…62, SC-84).
 import assert from 'node:assert/strict'
-import { readPage } from '../../src/rules'
+import { readPage, snapshot } from '../../src/rules'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { OrderLine } from '../../src/shared/commands'
 import type { PageRequest } from '../../src/shared/pages'
@@ -106,6 +106,13 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     can: { store: working === 'store' ? HIDDEN : book.whyNotWork({ kind: 'store' }) },
   })
   buttons(dockPage.can)
+  // i colli che si vedono nel cassone (ME-35), in ordine: di ogni prodotto per primo quello già cominciato. Da tredici minuti prima si vede già chi arriva
+  if (!book.deliveries.some(({ here, arrives }) => !here && arrives - book.now <= 13_000)) {
+    same('il cassone del camion', snapshot(state).cargo, waiting.flatMap(({ product, units }) => {
+      const { crate } = PRODUCTS[product], crates = cratesOf(product, units)
+      return Array.from({ length: crates }, (_, index) => ({ product, units: index === 0 ? units - (crates - 1) * crate : crate }))
+    }))
+  }
   const truck = read<TruckPage | null>({ page: 'truck' })
   if (waiting.length > 0) assert.ok(truck, 'con della merce a bordo il camion è ancora lì')
   if (truck) for (const { product, units, crates, aboard } of truck.goods) {

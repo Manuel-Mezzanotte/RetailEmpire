@@ -2,6 +2,7 @@
 // stessa risposta; e a ogni istante che si guarda sono uguali soldi, ripiani, moduli, scarico, camion, mani, passi, gesti e viaggi.
 import assert from 'node:assert/strict'
 import { advance, apply, check, fingerprint, pack, unpack, type State } from '../../src/rules'
+import { whyNotPlay } from '../../src/rules/possible'
 import { beside } from '../../src/rules/beside'
 import { applyDev } from '../../src/rules/commands/dev'
 import { watch } from '../../src/rules/notices/watch'
@@ -273,6 +274,8 @@ export class TwoGames {
     const { state, book } = this
     assert.deepEqual(seen(state), read(book), this.where())
     this.conserved()
+    // PA-119: prima di aprire e di salvare si guarda se una partita può andare avanti. Una vera va avanti sempre, qualunque cosa stia succedendo
+    assert.equal(whyNotPlay(state), null, `${this.where()}\nquesta partita non si potrebbe più riaprire`)
     if (book.hands.length > 0) this.count('in mano')
     if (book.deliveries.some(({ here }) => here)) this.count('sul camion')
   }
