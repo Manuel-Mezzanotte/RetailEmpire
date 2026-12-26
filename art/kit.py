@@ -9,12 +9,11 @@ import json
 import math
 import os
 
-import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from mathutils.geometry import tessellate_polygon
+from mathutils.geometry import delaunay_2d_cdt, tessellate_polygon
 
 import style
 
@@ -61,6 +60,59 @@ def _area(pts):
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2
 
 
+def _narrowed(pts, by):
+    """Una sagoma antioraria ristretta di `by`: un punto per ognuno dei suoi. Un lato più corto di quanto si stringe sparisce, e i suoi due capi
+    finiscono nello stesso punto: se no si girerebbe al contrario."""
+    m = len(pts)
+    way = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        long = math.hypot(x1 - x0, y1 - y0)
+        way.append(((x1 - x0) / long, (y1 - y0) / long))
+    start = [(p[0] - d[1] * by, p[1] + d[0] * by) for p, d in zip(pts, way)]        # un punto della linea su cui finisce ogni lato
+
+    def meet(a, b):
+        (ax, ay), (bx, by_), (ux, uy), (vx, vy) = start[a], start[b], way[a], way[b]
+        turn = ux * vy - uy * vx
+        if abs(turn) < 1e-3:                                                        # quasi in fila: basta la metà fra i due
+            along = (bx - ax) * ux + (by_ - ay) * uy
+            return ((ax + ux * along + bx) / 2, (ay + uy * along + by_) / 2)
+        t = ((bx - ax) * vy - (by_ - ay) * vx) / turn
+        return (ax + ux * t, ay + uy * t)
+
+    alive = list(range(m))
+    while len(alive) > 2:
+        begins = {b: meet(alive[k - 1], b) for k, b in enumerate(alive)}
+        runs = [((begins[alive[(k + 1) % len(alive)]][0] - begins[b][0]) * way[b][0] + (begins[alive[(k + 1) % len(alive)]][1] - begins[b][1]) * way[b][1], b) for k, b in enumerate(alive)]
+        short, which = min(runs)
+        if short > 1e-5:
+            return [begins[next((b for b in alive if b >= i), alive[0])] for i in range(m)]
+        alive.remove(which)
+    raise ValueError(f'la sagoma è troppo stretta per uno smusso di {by}')
+
+
+def _filled(loops):
+    """I triangoli che riempiono una sagoma con i suoi buchi, ognuno con la sua area, che dice anche il verso."""
+    points = [p for loop in loops for p in loop]
+    def sized(tris):
+        for t in tris:
+            a, b, c = (points[i] for i in t)
+            yield tuple(t), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    tris = list(sized(tessellate_polygon([[(*p, 0) for p in loop] for loop in loops])))
+    if all(abs(turn) >= 1e-9 for _, turn in tris):
+        return tris
+    # Tre punti in fila, come le cime di tre buchi uguali: uno resterebbe a metà del lato di un triangolo, e lì ogni tanto si vede attraverso.
+    # Quest'altro modo taglia il lato in quel punto; ma riempie anche i buchi, e quei triangoli si tolgono.
+    edges, start = [], 0
+    for loop in loops:
+        edges += [(start + i, start + (i + 1) % len(loop)) for i in range(len(loop))]
+        start += len(loop)
+    _, _, faces, names, _, _ = delaunay_2d_cdt([Vector(p) for p in points], edges, [], 1, 1e-6, True)
+    def covered(t):
+        x, y = (sum(points[i][k] for i in t) / 3 for k in (0, 1))
+        return sum((a[1] > y) != (b[1] > y) and x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for a, b in ((points[i], points[j]) for i, j in edges)) % 2
+    return [(t, turn) for t, turn in sized([[names[i][0] for i in f] for f in faces]) if covered(t)]
+
+
 class Model:
     """Una forma, da vicino (lod 0) o da lontano (lod 1). Le due escono dalla stessa funzione."""
 
@@ -72,6 +124,7 @@ class Model:
         self.pivots, self.hooks = [], []
         self.stacks = False
         self.mark = 0.0                                             # il quarto numero dei vertici che si aggiungono da qui in poi
+        self.grid = None                                            # in quante parti si divide un metro nei `prism`: numeri corti, che si comprimono meglio
         self._part = 0
 
     # ------------------------------------------------------------ zone, parti mobili, punti
@@ -83,6 +136,11 @@ class Model:
         if paint:
             info['paint'] = True
         self.zone_info[name] = info | {'rough': rough, 'metal': metal, 'glow': glow}
+
+    def empty(self):
+        """Toglie tutte le forme messe finora; le zone restano."""
+        self.v, self.n, self.uv, self.zone, self.part, self.spare = [], [], [], [], [], []
+        self.faces = {OPAQUE: [], GLASS: []}
 
     def begin_part(self, name, at, kind='turn', amount=95.0, boards=()):
         """Da qui in poi ogni pezzo si muove con questo perno. `amount`: gradi se gira, metri se scorre o sale."""
@@ -229,8 +287,10 @@ class Model:
             norms.append(tuple(n))
             return len(verts) - 1
 
+        snap = lambda q: tuple(round(c * self.grid) / self.grid for c in q) if self.grid else q
+        lo, hi, ch = snap((lo, hi, ch))
         loops = []
-        for k, pts in enumerate([list(outline)] + [list(q) for q in holes]):
+        for k, pts in enumerate([[snap(p) for p in q] for q in (outline, *holes)]):
             loops.append(pts if (_area(pts) > 0) == (k == 0) else pts[::-1])   # il contorno antiorario, i buchi al contrario
         caps = {'lo': [], 'hi': []}
         for pts in loops:
@@ -247,6 +307,9 @@ class Model:
                 cos = max(0.3, mid.x * e1[0] + mid.y * e1[1])
                 bend.append((mid, 1 / cos, e0[0] * e1[0] + e0[1] * e1[1] > math.cos(math.radians(smooth))))
             inset = [(p[0] - b[0].x * ch * b[1], p[1] - b[0].y * ch * b[1]) for p, b in zip(pts, bend)]
+            if any((inset[(i + 1) % m][0] - inset[i][0]) * -edge[i][1] + (inset[(i + 1) % m][1] - inset[i][1]) * edge[i][0] <= 1e-6 for i in range(m)):
+                inset = _narrowed(pts, ch)
+            inset = [snap(p) for p in inset]
             z0, z1 = lo + (0 if 'lo' in skip else ch), hi - (0 if 'hi' in skip else ch)
             ring = {}
             for i in range(m):
@@ -263,24 +326,22 @@ class Model:
             for name, at_a, na, e in (('lo', lo, -1, 0), ('hi', hi, 1, 1)):
                 if name in skip:
                     continue
-                cap = [put(p, at_a, (0, 0), na) for p in (inset if ch else pts)]
-                caps[name].append(cap)
+                rim = inset if ch else pts
+                cap = []
+                for i, p in enumerate(rim):                         # due punti finiti nello stesso posto sono un punto solo
+                    cap.append(cap[-1] if i and p == rim[i - 1] else cap[0] if i == m - 1 and p == rim[0] else put(p, at_a, (0, 0), na))
+                caps[name].append([q for i, q in enumerate(cap) if q != cap[i - 1]])
                 if ch:
                     for i in range(m):
                         j = (i + 1) % m
-                        q = [get(i, 'out', e), get(j, 'in', e), cap[j], cap[i]]
+                        q = [get(i, 'out', e), get(j, 'in', e), cap[j]] + ([cap[i]] if cap[i] != cap[j] else [])
                         faces.append(flip(q if e else q[::-1]))
         for name, na in (('lo', -1), ('hi', 1)):
             if not caps[name]:
                 continue
             flat = [i for cap in caps[name] for i in cap]
-            tris = tessellate_polygon([[(verts[i][u], verts[i][w], 0) for i in cap] for cap in caps[name]])
-            for t in tris:
+            for t, turn in _filled([[(verts[i][u], verts[i][w]) for i in cap] for cap in caps[name]]):
                 t = [flat[i] for i in t]
-                p = [Vector((verts[i][u], verts[i][w])) for i in t]
-                turn = (p[1] - p[0]).cross(p[2] - p[0])
-                if abs(turn) < 1e-9:
-                    continue
                 faces.append(t if (turn > 0) == (right == (na > 0)) else t[::-1])
         self.add(verts, norms, faces, zone)
 
@@ -434,13 +495,15 @@ class Model:
         self.add(vs, ns, [[2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1] for k in range(seg)], zone, uvs=uv)
 
     # ------------------------------------------------------------ ombre cotte
-    def bake_shade(self, rays=48, reach=0.55, floor=True):
-        """Ombre morbide nei vertici: raggi sempre uguali, quindi risultato sempre uguale (sezione 5)."""
+    def bake_shade(self, rays=48, reach=0.55, floor=True, back=None):
+        """Ombre morbide nei vertici: raggi sempre uguali, quindi risultato sempre uguale (sezione 5). `back`: il piano a cui è attaccato."""
         polys, verts = list(self.faces[OPAQUE]), list(self.v)
-        if floor:
-            b = len(verts)
-            verts += [(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)]
-            polys.append((b, b + 1, b + 2, b + 3))
+        planes = [[(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)]] if floor else []
+        if back is not None:
+            planes.append([(-20, back, -20), (20, back, -20), (20, back, 20), (-20, back, 20)])
+        for plane in planes:
+            polys.append(tuple(range(len(verts), len(verts) + 4)))
+            verts += plane
         tree = BVHTree.FromPolygons(verts, polys, all_triangles=False, epsilon=0.0)
         dirs = hemisphere(rays)
         # si guarda da un punto un po' dentro ogni faccia, non dal vertice: un angolo infilato in un altro pezzo
@@ -551,7 +614,7 @@ def shelf_cell(shelf, shelves, cells):
     return [math.ceil((2 * shelf - 1) * cells / (2 * shelves))]
 
 
-# ---------------------------------------------------------------- lettere e simboli solidi
+# ---------------------------------------------------------------- contorni di lettere e simboli
 def _outlines(curve, tol):
     """I contorni di una curva di Blender come spezzate, con i punti solo dove la linea piega: al massimo `tol` di errore."""
     loops = []
@@ -572,74 +635,62 @@ def _outlines(curve, tol):
     return loops
 
 
-def _solid(loops, depth, bevel, unit):
-    """Dai contorni a un solido con il bordo smussato: in piedi, verso -Y, con il dietro aperto contro il pannello."""
-    curve = bpy.data.curves.new('solid', 'CURVE')
-    for pts in loops:
-        spline = curve.splines.new('POLY')
-        spline.points.add(len(pts) - 1)
-        spline.points.foreach_set('co', [x for p in pts for x in (p[0], p[1], 0.0, 1.0)])
-        spline.use_cyclic_u = True
-    curve.dimensions, curve.fill_mode = '2D', 'BOTH'
-    curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.offset = depth / 2 - bevel, bevel, 0, -bevel
-    ob = bpy.data.objects.new('solid', curve)
-    bpy.context.scene.collection.objects.link(ob)
-    bpy.context.view_layer.update()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-    bpy.data.objects.remove(ob)
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=unit * 1e-4)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    if sum(f.calc_area() * f.normal.z * (1 if f.calc_center_median().z > 0 else -1) for f in bm.faces) < 0:
-        bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.9], context='FACES')
-    low = min(v.co.z for v in bm.verts)
-    for v in bm.verts:
-        v.co = (v.co.x / unit, -(v.co.z - low) / unit, v.co.y / unit)
-    bm.to_mesh(me)
-    bm.free()
-    return me
-
-
 def load_font(name='Archivo-SemiBold'):
     return bpy.data.fonts.load(os.path.join(ROOT, 'public/fonts', name + '.woff2'))
 
 
-def solid_letter(font, letter, depth=0.16, bevel=0.014, tol=0.006):
-    """Una lettera solida, alta 1 come una maiuscola: la ingrandisce chi la usa. Ridà la maglia e quanto è larga con il suo spazio."""
-    def outlines(body, tol):
-        text = bpy.data.curves.new('letter', 'FONT')
-        text.body, text.font, text.size = body, font, 1.0
-        ob = bpy.data.objects.new('letter', text)
-        bpy.context.scene.collection.objects.link(ob)
-        bpy.context.view_layer.update()
-        loops = _outlines(ob.to_curve(bpy.context.evaluated_depsgraph_get()), tol)
-        bpy.data.objects.remove(ob)
-        return loops
-    wide = lambda loops: max(p[0] for q in loops for p in q) - min(p[0] for q in loops for p in q)
-    flat = outlines('H', 0.01)
-    cap = max(p[1] for q in flat for p in q)
-    advance = (wide(outlines('H' + letter + 'H', 0.01)) - wide(outlines('HH', 0.01))) / cap
-    return _solid(outlines(letter, tol * cap), depth * cap, bevel * cap, cap), advance
+def _written(font, body, tol):
+    text = bpy.data.curves.new('letter', 'FONT')
+    text.body, text.font, text.size = body, font, 1.0
+    ob = bpy.data.objects.new('letter', text)
+    bpy.context.scene.collection.objects.link(ob)
+    bpy.context.view_layer.update()
+    loops = _outlines(ob.to_curve(bpy.context.evaluated_depsgraph_get()), tol)
+    bpy.data.objects.remove(ob)
+    return loops
 
 
-def solid_symbol(path, depth=0.16, bevel=0.014, tol=0.008):
-    """Un simbolo di src/shared/symbols come solido, largo e alto 1, centrato. Il tracciato passa da un .svg (modelli.md, 2)."""
+def _capital(font):
+    """Quanto è alta una maiuscola nelle misure del carattere: qui dentro vale 1."""
+    return max(p[1] for loop in _written(font, 'H', 0.01) for p in loop)
+
+
+def letter_outlines(font, letter, tol=0.006):
+    """I contorni di una lettera, alta 1 come una maiuscola: x comincia dove comincia il suo spazio, y dalla riga su cui sta."""
+    cap = _capital(font)
+    return [[(x / cap, y / cap) for x, y in loop] for loop in _written(font, letter, tol * cap)]
+
+
+def letter_width(font, letter):
+    """Quanto è largo un carattere con lo spazio che ha intorno, se le maiuscole sono alte 1."""
+    wide = lambda body: (lambda xs: max(xs) - min(xs))([p[0] for loop in _written(font, body, 0.01) for p in loop])
+    return (wide('H' + letter + 'H') - wide('HH')) / _capital(font)
+
+
+def symbol_outlines(path, tol=0.008):
+    """I contorni di un simbolo di src/shared/symbols, in un quadrato di lato 1 centrato. Il tracciato passa da un .svg (modelli.md, 2)."""
     svg = os.path.join(bpy.app.tempdir, 'symbol.svg')
     with open(svg, 'w', encoding='utf-8') as f:
         f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="{path}"/></svg>')
     before = set(bpy.data.objects)
     bpy.ops.import_curve.svg(filepath=svg)
     ob = next(o for o in bpy.data.objects if o not in before)
-    unit = 24 * 0.0254 / 90                             # Blender legge 90 punti per pollice
+    unit = 24 * 0.0254 / 90                             # Blender legge 90 punti per pollice, e il foglio comincia in basso a sinistra
     loops = _outlines(ob.data, tol * unit)
     bpy.data.objects.remove(ob)
-    me = _solid(loops, depth * unit, bevel * unit, unit)
-    for v in me.vertices:                               # l'origine del foglio è in basso a sinistra: la porta al centro
-        v.co = (v.co.x - 0.5, v.co.y, v.co.z - 0.5)
-    return me
+    return [[(x / unit - 0.5, y / unit - 0.5) for x, y in loop] for loop in loops]
+
+
+def figures(loops):
+    """Mette insieme ogni contorno con i suoi buchi: un contorno dentro un numero dispari di altri è un buco."""
+    def inside(p, loop):
+        hit = False
+        for (x0, y0), (x1, y1) in zip(loop, loop[1:] + loop[:1]):
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < x0 + (p[1] - y0) * (x1 - x0) / (y1 - y0):
+                hit = not hit
+        return hit
+    around = [[j for j, other in enumerate(loops) if j != i and inside(loop[0], other)] for i, loop in enumerate(loops)]
+    return [(loop, [loops[j] for j, out in enumerate(around) if len(out) == len(around[i]) + 1 and i in out]) for i, loop in enumerate(loops) if len(around[i]) % 2 == 0]
 
 
 # ---------------------------------------------------------------- servizio

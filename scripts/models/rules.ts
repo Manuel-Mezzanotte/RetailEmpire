@@ -1,5 +1,5 @@
 // Le regole di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun file e non si
-// stampa niente. M25 è in gestures.ts, M27 in sheets.ts; M13 non c'è ancora; M19 e M20 non si vedono da un file.
+// stampa niente. M25 è in gestures.ts, M27 in sheets.ts, M28 in sign.ts; M13 non c'è ancora; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
@@ -55,8 +55,8 @@ export function checkFile(model: Model, name: string, allowed: RegExp): Problem[
   return found
 }
 
-/** Ciò che vale per ogni forma: zone, ombre, numeri, triangoli. `near` e `far` insieme. `whole`: ciò che si guarda da ogni parte (M21), se non è `far`. */
-export function checkPair(model: Model, near: Shape | undefined, far: Shape | undefined, limit: { near: number; far: number }, lit = true, whole = far): Problem[] {
+/** Ciò che vale per ogni forma: zone, ombre, numeri, triangoli. `near` e `far` insieme. `whole`: ciò che si guarda da ogni parte (M21), se non è `far`; `leaning`: sta sempre appoggiato a qualcosa, e dietro può essere aperto. */
+export function checkPair(model: Model, near: Shape | undefined, far: Shape | undefined, limit: { near: number; far: number }, lit = true, whole = far, leaning = false): Problem[] {
   const found: Problem[] = []
   const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
   want(near !== undefined, 'M5', 'manca la forma da vicino')
@@ -105,7 +105,7 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
     const gap = Math.max(Math.abs(a.low[k] - b.low[k]), Math.abs(a.high[k] - b.high[k]))
     want(gap <= 0.05, 'M16', `da vicino e da lontano la sagoma cambia di ${centimetres(gap)} lungo ${'xyz'[k]}`)
   }
-  const open = backs(whole ?? far)
+  const open = backs(whole ?? far, leaning)
   want(open < 0.1, 'M21', `dietro è aperto: ${Math.round(open * 100)} raggi su 100 arrivano sul rovescio di una faccia`)
   return [...found, ...checkColours(model, near, far)]
 }
@@ -246,8 +246,8 @@ export function unusedZones(model: Model): Problem[] {
   return model.zones.filter((_, i) => !used.has(i)).map((zone) => ({ rule: 'M7', text: `la zona ${zone.name} non la usa nessuno` }))
 }
 
-/** Quanti raggi, su quelli che toccano la forma, arrivano sul rovescio: da otto direzioni, con l'inclinazione del gioco. */
-export function backs(shape: Shape, side = 22): number {
+/** Quanti raggi, su quelli che toccano la forma, arrivano sul rovescio: da otto direzioni, con l'inclinazione del gioco. `leaning`: solo da davanti. */
+export function backs(shape: Shape, leaning = false, side = 22): number {
   const { low, high } = bounds(shape)
   const middle: Vec3 = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2]
   const reach = Math.hypot(...minus(high, low)) / 2
@@ -257,6 +257,7 @@ export function backs(shape: Shape, side = 22): number {
   for (let turn = 0; turn < 8; turn++) {
     const a = (turn * Math.PI) / 4 + 0.13                              // un po' storto: mai radente a una faccia
     const toCamera: Vec3 = [Math.sin(down) * Math.sin(a), Math.cos(down), Math.sin(down) * Math.cos(a)]
+    if (leaning && toCamera[2] <= 0) continue
     const way: Vec3 = [-toCamera[0], -toCamera[1], -toCamera[2]]
     const right: Vec3 = [Math.cos(a), 0, -Math.sin(a)]
     const up = cross(toCamera, right)

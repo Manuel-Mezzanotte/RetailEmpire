@@ -30,7 +30,7 @@ Misure degli arredi, forme delle confezioni e colori dei prodotti stanno in `doc
 | Persona composta a pezzi | 17 ossa, 21 pezzi scambiabili, 23 movimenti; 261 kB da scaricare in tutto |
 | Prendere una bottiglia da ognuno dei dieci ripiani del frigo | La mano arriva sul pezzo; l'anta non attraversa mai la persona |
 | Far stare ogni gesto nella durata che gli danno le regole | Ci stanno tutti (sezione 8.6) |
-| Lettere solide per l'insegna | 124 caratteri in un file, 73 kB da scaricare; pronte in meno di un secondo |
+| L'insegna solida | 124 caratteri, dodici simboli, pannello, tondo e targhetta in un file: 88 kB da scaricare |
 
 ---
 
@@ -106,7 +106,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 
 **L'insegna ha tre grandezze** (CA-39): la prima è della fase 1, media e grande della 2. Cambia solo l'aspetto. Lettere e simboli sono gli stessi, ingranditi dal gioco; ogni grandezza ha il suo pannello. 💡
 
-**Simboli e pittogrammi si disegnano una volta sola**, come tracciati SVG, in `src/shared/symbols/`. *Perché lì e non in `art/`:* li leggono in tre, cioè Blender per l'insegna, il Negozio 3D per etichette e cartellini, il tablet per «Nuova partita» e per le liste. Sono file JSON, come la tabella dei movimenti: `shop.json` i dodici simboli di AS-46, `labels.json` i pittogrammi (sezione 7), `faces.json` i visi (8.2), `floor.json` le macchie sul pavimento (fase 3). Ogni voce è un tracciato in un quadrato di 24 × 24. 💡 Il browser lo disegna con `Path2D`. Per l'insegna `kit.py` lo scrive in un `.svg` di passaggio, e Blender ne fa un solido anche senza finestra. ✅
+**Simboli e pittogrammi si disegnano una volta sola**, come tracciati SVG, in `src/shared/symbols/`. *Perché lì e non in `art/`:* li leggono in tre, cioè Blender per l'insegna, il Negozio 3D per etichette e cartellini, il tablet per «Nuova partita» e per le liste. Sono file JSON, come la tabella dei movimenti: `shop.json` i dodici simboli di AS-46, `labels.json` i pittogrammi (sezione 7), `faces.json` i visi (8.2), `floor.json` le macchie sul pavimento (fase 3). Ogni voce è un tracciato in un quadrato di 24 × 24. 💡 Il browser lo disegna con `Path2D`. Per l'insegna `kit.py` lo scrive in un `.svg` di passaggio, Blender ne legge i contorni anche senza finestra, e da lì si tira fuori il solido con i bordi smussati, come per ogni altro pezzo. ✅
 
 **I dodici simboli sono la prima consegna del giro 1** ([PIANO.md](../PIANO.md), fase 1): le basi fanno solo il cestino. *Perché:* servono a «Nuova partita», dove se ne sceglie uno (PA-20). Lì bastano i tracciati; i solidi escono dagli stessi, insieme all'insegna. 💡
 
@@ -205,13 +205,14 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M18 | L'etichetta è dritta e mai a specchio, nemmeno dietro. | Coordinate dell'etichetta, per chi guarda ogni faccia da davanti a lei. Su una faccia che guarda in alto, chi guarda sta dalla parte del fronte |
 | M19 | La presa funziona da ogni ripiano: la mano arriva a meno di 1 cm dal pezzo davanti, e né il corpo né un pezzo tenuto nell'altra mano entrano per più di 1 cm nell'anta o nelle assi. Alla cassa arriva a meno di 5 cm dal lettore delle carte. | Il gesto intero, con una persona media e una molto robusta, e un pezzo lungo 30 cm nella mano che non prende |
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
-| M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita |
+| M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita; una lettera o un simbolo dell'insegna solo da davanti, perché dietro ha il pannello |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm, coperte per più di 0,2 cm² |
 | M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo della sua casella, con 3 mm di tolleranza. | Misure esterne |
 | M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 | M25 | Alla sua durata naturale nessun gesto muove la mano a più di 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi e altrettanti a chiudersi. Al contatto il palmo è all'altezza scritta in `motions.json`, con 2 cm di tolleranza. Fanno eccezione `walk` e `run`: lì le braccia vanno con il passo. | Trenta pose al secondo, come nel gioco. Anche: la parte che si ripete comincia e finisce uguale, entro 1 cm; un piede a terra non scivola per più di 2 cm; nessuna scarpa scende sotto il pavimento per più di 1 cm |
 | M26 | Una tinta forte che si vede da vicino resta anche da lontano: `main`, `second`, i colori dei muri e ogni colore vivo. | Ciò che la telecamera vede da otto direzioni: una zona che da vicino copre almeno l'1% da lontano ne tiene almeno tre decimi |
 | M27 | Il foglio stampato su una confezione (sezione 7) è di un prodotto del catalogo, si può disegnare, ha il colore e il nome del prodotto, e nessuna scritta ne esce. Sulla sua forma non si stira più di una volta e mezza da un lato solo. | `packs.json`: colori, tracciati, disegni richiamati e riquadri delle scritte. Per lo stiramento, le coordinate dell'etichetta, da vicino e da lontano |
+| M28 | Con `sign.glb` si può scrivere ogni nome che il gioco accetta (PA-19) e mostrare ognuno dei dodici simboli. Ogni pezzo è dove il gioco lo cerca (3.2). | I caratteri ammessi da `shop-name.ts` e i simboli di `shop.json`, uno per uno; misure e note dei pezzi |
 
 ✅ Il controllo applica già quasi tutte le regole. Restano da scrivere M13, che si appoggia al catalogo del gioco, e la parte di M21 sul bagno. M19 è provata sul frigo 017. Nei primi 21 modelli ha trovato 36 difetti veri; corretti quelli, ne trova zero.
 
@@ -236,6 +237,8 @@ Il controllo stampa il codice della regola quando ferma un file.
 *Perché M26:* il gioco cambia forma fra 14 e 34 metri, secondo la qualità, e di solito si guarda da 28. L'anta dell'ingresso da lontano perdeva la maniglia arancione e la riga verde, e il cambio si notava. ✅ Il controllo l'ha confermato da solo, e non ha trovato altri pezzi con lo stesso difetto.
 
 *Perché M27:* nel gioco un foglio sbagliato non dà un errore: manca una scritta, o un disegno è nero, e se ne accorge chi gioca. ✅ Il controllo ha già trovato un foglio senza il colore del suo prodotto. Il limite di una volta e mezza c'è perché un sacchetto si stringe in cima: la mozzarella arriva da sola a 1,41.
+
+*Perché M28:* se una lettera manca, sull'insegna c'è un buco e non un errore; e un carattere può entrare fra quelli ammessi senza che nessuno lo disegni.
 
 *Perché M23:* la faccia di un muro esterno sta su quel filo (sezione 2). Così l'arredo lo tocca da solo, senza che il gioco sposti niente e senza pavimento in mezzo.
 
@@ -294,6 +297,14 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 `people.glb`, `building.glb` e `sign.glb` contengono tanti pezzi insieme, quindi hanno nomi loro: `top_tee_near` per un capo, `wall-with-window_near` per un pezzo di muro (il suo `id` senza `structure-`), `char_0041` per la lettera A (il suo numero Unicode), `symbol_apple` per un simbolo, `panel_medium` per il pannello dell'insegna media. 💡
 
+**L'insegna si monta con i suoi pezzi.** 💡 Il gioco sceglie larghezza e posti ([negozio-3d.md](negozio-3d.md), 4.3); qui c'è come sono fatti:
+
+- **`panel_small`**, il pannello con la striscia, è largo 1 m, lo dice `wide`. L'origine è in basso, a metà dello spessore. In mezzo non ha nessun vertice: per allargarlo si spostano verso destra quelli con x positiva e verso sinistra gli altri. *Perché non ingrandirlo:* gli angoli tondi e la punta della striscia si stirerebbero. ✅
+- **`disc`, `symbol_…`, `char_…`** hanno il dietro aperto a z = 0, e lì toccano ciò che li tiene: il pannello, o il tondo per il simbolo. Il tondo ha già la grandezza vera. Il simbolo sta in un quadrato di lato 1, al centro. Una lettera è alta 1 come una maiuscola: x comincia dove comincia il suo spazio, y dalla riga. Così basta ingrandirli.
+- **`wide`** dice quanto è larga una lettera con il suo spazio. Ce l'ha anche lo spazio vuoto, `char_0020`, che è un punto. Non conta la crenatura, cioè le coppie come «AV» che si avvicinano: il browser la sa, e il gioco può chiedergli i posti.
+- **Una lettera con l'accento non ha una forma sua:** è un punto che dice `base` (la lettera), `accent` (il pezzo dell'accento) e `at`, di quanto spostarlo. ✅ In Archivo gli accenti sono sempre gli stessi, e il file pesa 88 kB invece di 101. Fanno eccezione Ç, Æ, Ø, ß e le loro minuscole.
+- **`badge`** è la targhetta di AS-49, larga 1 m e alta 22 cm: una cornice scura e il fondo, `state`, che fa luce. `text_1` è il riquadro in cui il gioco scrive «Aperto», «In chiusura» o «Chiuso».
+
 **Una porta dice dove vanno le sue ante.** 💡 Sulle sue due forme, oltre al nome, ci sono `leaf`, il pezzo dell'anta, e `hinges`, un elenco: `x` è la distanza del cardine dal centro, `closed` di quanti gradi è girata l'anta da chiusa, `open` quanti ne gira per aprirsi verso l'interno. L'anta ha l'origine sul cardine e da ferma va verso +X. La porta interna si apre dalle due parti: verso l'altra basta cambiare il segno di `open`.
 
 **Ripiano e asse non sono la stessa cosa.** Un ripiano è il posto di un prodotto, come nel catalogo. Può essere fatto di più assi: lo scaffale 001 ha un solo ripiano e, nella prova, tre assi.
@@ -330,7 +341,8 @@ Dove la `luce` non c'è valgono le prime due strade. Tavoli e cassette hanno un 
 | Oggetto che si porta: carrello, cestino, scopa | 600 | 300 | – |
 | Persona vestita, tutto compreso | 2.600 | 900 | – |
 | `people.glb` intero | – | – | 800 kB |
-| Una lettera dell'insegna | 700 | – | – |
+| Una lettera o un simbolo dell'insegna | 700 | – | – |
+| Pannello, tondo o targhetta dell'insegna 💡 | 500 | – | – |
 | `sign.glb` intero | – | – | 110 kB |
 | Albero 💡 | 900 | 150 | 8 kB |
 | Casa attorno al lotto 💡 | 600 | 120 | 6 kB |
