@@ -432,6 +432,7 @@ export interface ShelfCard {
 - **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo il prossimo clic (con Maiusc o senza, CO-42), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` è `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
 - **La scheda di un muro** (SC-59) ha il pezzo, quanto è largo, le stanze ai due lati, quanto torna togliendolo e `can` per «Cambia pezzo», «Sposta» e «Demolisci». Nella fase 1 si possono solo sui muri esterni: gli altri si dipingono e basta. «Tutta la stanza», in «Dipingi», c'è già (CO-115).
 - **La scheda `owner`** dice che cosa fa e che cosa ha in mano (SC-59). «Fermati» c'è finché ha un incarico, quindi anche mentre serve senza clienti; «Rimetti a posto» se ha in mano della merce e non la sta già rimettendo a posto (ME-65). Se no sono `impossible`. `says` guarda il viaggio, non il lavoro: per rifornire un ripiano a volte prima lo si libera (`owner.takeBack`), o si rimette a posto ciò che si aveva in mano (`owner.putBack`).
+- **La scheda `checkout`** è quella di una cassa pronta (SC-59). Il suo ripiano è uno solo, quello delle buste. `waiting` conta tutta la fila, compreso chi paga, come «Cassa 1 · 3 in fila» (SC-35); `waited` è l'attesa del primo che non sta ancora pagando, a minuti interi, almeno uno. `says` è il primo che vale fra `bags.missing`, `checkout.unserved` e `nothing.missing`: *perché* senza buste non basta che qualcuno serva (CL-160). «Servi» non c'è se serve già qui o ci sta andando, e al suo posto si legge `serves` (SC-57).
 - **La scheda `customer`** si chiede con `of`, il suo id. Nella fase 1 dice solo il suo inventario (SC-65, SC-59): di ogni prodotto quanti pezzi ha preso e quanto costano, al prezzo che ha visto (CL-64), e la spesa fin lì. Resta anche dopo che ha pagato; quando esce dal lotto arriva `null`, e si chiude. È una pagina e non un pezzo del messaggio alla vista: *perché* serve solo a chi ha cliccato, e dalla fase 3 per un ladro deve dire che non ha preso niente (AS-95). Lo decidono le regole, così la pagina non lo sa.
 - **Le altre schede** arrivano con la loro fase, una per riga di SC-59.
 
@@ -474,6 +475,7 @@ export interface ShelfCard {
 | `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
 | `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
 | `bags.missing` | – | Una cassa senza buste, anche se quella accanto le ha: «Qui mancano le buste di carta.» 💡 |
+| `checkout.unserved` | `waiting`: quanti in fila | Una cassa con la fila, se nessuno la serve e nessuno ci sta andando: «Non serve nessuno: 3 clienti aspettano.» 💡 |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
 | `nothing.missing` | – | «Tutto a posto.» |
 | `modules.room`, `modules.full` | – | Arredo da deposito: «Qui c’è ancora posto.», «Qui è tutto pieno.» 💡 |

@@ -30,7 +30,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped', 'prices', 'account', 'ledger', 'level']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['checkout', 'skipped', 'prices', 'account', 'ledger', 'level']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
