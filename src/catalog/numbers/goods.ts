@@ -1,5 +1,36 @@
 // I numeri e i nomi del capitolo 3, «La merce».
-import type { CatalogId } from '../../shared/basics'
+import type { CatalogId, Time } from '../../shared/basics'
+import { hours, minutes } from './time'
 
 /** Le buste di carta delle casse: l'unico materiale di cui parlano le regole. */
 export const PAPER_BAGS: CatalogId = 'paper-bags'                        // ME-111
+
+/** Quanto ci mette ad arrivare la merce di ogni reparto. `null` sono i materiali, che un reparto non ce l'hanno: viaggiano con la spesa. */
+export const ARRIVAL_TIMES: readonly { readonly time: Time; readonly departments: readonly (CatalogId | null)[] }[] = [   // ME-26
+  {
+    time: hours(2), departments: [
+      'dept-pantry', 'dept-canned-goods', 'dept-breakfast', 'dept-snacks', 'dept-drinks', 'dept-fruit', 'dept-vegetables', 'dept-chilled', 'dept-frozen',
+      'dept-bakery', 'dept-deli', 'dept-meat-fish', null,
+    ],
+  },
+  { time: hours(4), departments: ['dept-household', 'dept-personal-care', 'dept-pets', 'dept-stationery', 'dept-toys', 'dept-clothing', 'dept-kitchenware'] },
+  { time: hours(8), departments: ['dept-electronics', 'dept-appliances', 'dept-furniture', 'dept-sports', 'dept-diy-garden'] },
+]
+
+/** Un punto a terra, in metri. */
+interface Point { readonly x: number; readonly z: number }
+/** Un pezzo dritto della via del camion, e quanto ci mette a farlo. */
+export interface Drive { readonly from: Point; readonly to: Point; readonly lasts: Time }
+/** Dove svolta, sulla corsia nord della strada, e dove si ferma, a metà del suo passaggio: accanto ai sei posti dei colli. */
+const TURN: Point = { x: 70, z: 88.25 }
+export const TRUCK_STOP: Point = { x: 70, z: 75.5 }                      // negozio-3d.md, 4.5
+/**
+ * La via del camion, che nella fase 1 è sempre la stessa: viene da est, svolta ed entra; poi esce in retromarcia e prosegue verso ovest.
+ * *Perché ogni pezzo ha i suoi minuti:* sulla strada va a 50 all'ora, nel piazzale a 15.
+ */
+export const TRUCK_WAY: { readonly comes: readonly Drive[]; readonly goes: readonly Drive[] } = {   // negozio-3d.md, 4.5
+  comes: [{ from: { x: 140, z: TURN.z }, to: TURN, lasts: minutes(5) }, { from: TURN, to: TRUCK_STOP, lasts: minutes(3) }],
+  goes: [{ from: TRUCK_STOP, to: TURN, lasts: minutes(3) }, { from: TURN, to: { x: -20, z: TURN.z }, lasts: minutes(6) }],
+}
+/** Quanto resta fermo dopo aver scaricato l'ultimo collo. */
+export const TRUCK_STAY = minutes(10)                                    // negozio-3d.md, 4.5

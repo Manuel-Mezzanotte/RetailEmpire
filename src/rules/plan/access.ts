@@ -3,7 +3,8 @@
 import { getFurniture } from '../../catalog'
 import type { CatalogId, Facing, Place } from '../../shared/basics'
 import type { Sides } from '../../shared/catalog'
-import { FACINGS, NOWHERE, cellBeside } from './cells'
+import type { Reasons } from '../../shared/reasons'
+import { FACINGS, NOWHERE, cellBeside, opposite } from './cells'
 import { canStand, footprint, noWall, type Floor, type Walkers } from './plan'
 
 /** I lati da cui si usa, contati dal fronte: 0 davanti, 1 a destra di chi guarda verso il fronte, 2 dietro. */
@@ -28,12 +29,19 @@ function rowBeside(plan: Floor, { model, place }: Standing, fromFront: number, w
   return own.filter((cell) => !own.includes(cellBeside(cell, side))).map((cell) => (noWall(plan, cell, side, walkers) ? free(cellBeside(cell, side)) : null))
 }
 
-/** Se i suoi lati di accesso sono liberi per tutta la larghezza; con `reached`, anche raggiungibili. Se sono tutti ne basta uno (CO-47). */
-export function canUse(plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean {
+export type ClosedSide = Reasons['place.noFront']['side']
+/**
+ * Il primo dei suoi lati di accesso che non è libero per tutta la larghezza o, con `reached`, che non si raggiunge; `null` se si può usare.
+ * A chi si usa da tutti i lati ne basta uno (CO-47).
+ */
+export function closedSide(plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): ClosedSide | null {
   const access = sidesFor(piece.model, walkers)
   const isOpen = (fromFront: number): boolean => rowBeside(plan, piece, fromFront, walkers).every((cell) => cell !== null && (!reached || reached[cell] === 1))
-  return access === 'all' ? ACCESS.all.some(isOpen) : ACCESS[access].every(isOpen)
+  if (access === 'all') return ACCESS.all.some(isOpen) ? null : 'around'
+  const closed = ACCESS[access].find((fromFront) => !isOpen(fromFront))
+  return closed === undefined ? null : closed === 0 ? 'front' : 'back'
 }
+export const canUse = (plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean => closedSide(plan, piece, walkers, reached) === null
 
 /** Le caselle libere accanto a un arredo, dai lati dati. In ordine di numero, ognuna una volta. */
 const cellsBeside = (plan: Floor, piece: Standing, sides: readonly number[], walkers: Walkers): readonly number[] =>
@@ -44,3 +52,11 @@ export const cellsToUse = (plan: Floor, piece: Standing, walkers: Walkers): read
 /** Tutte quelle accanto. Da una di queste si monta. */
 export const cellsAround = (plan: Floor, piece: Standing, walkers: Walkers): readonly number[] => cellsBeside(plan, piece, FACINGS, walkers)
 export const cellsToBuild = (plan: Floor, piece: Standing): readonly number[] => cellsAround(plan, piece, 'squad')
+
+/** Da che parte è girato chi lavora a un arredo da una casella lì accanto: verso di lui. Di una cosa appesa si sta sotto, e si guarda la parete. */
+export function facingTo({ model, place }: Standing, cell: number): Facing {
+  if (getFurniture(model).stands === 'wall') return opposite(place.facing)
+  const own = footprint(model, place), side = FACINGS.find((way) => own.includes(cellBeside(cell, way)))
+  if (side === undefined) throw new Error(`pianta: la casella ${cell} non è accanto a ${model}`)
+  return side
+}

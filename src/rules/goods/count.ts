@@ -1,5 +1,5 @@
 // Quanti pezzi ci sono di un prodotto, e dove (ME-01, ME-09). Si conta ogni volta: non si salva da nessuna parte.
-import { getFurniture } from '../../catalog'
+import { getFurniture, getGoods } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Stack, State } from '../state'
 import { isStorage } from './storage'
@@ -11,7 +11,7 @@ export type Held = Exclude<PlaceKind, 'supplier' | 'sold'>
 /** Ogni mucchio di pezzi che c'è nel negozio, con il posto in cui sta. */
 export function* everyStack(state: State): Generator<{ readonly at: Held; readonly product: CatalogId; readonly units: number }> {
   const all = function* (at: Held, goods: Iterable<Stack | null>) { for (const stack of goods) if (stack) yield { at, product: stack.product, units: stack.units } }
-  for (const order of state.orders) yield* all('inTransit', order.goods)
+  for (const { goods } of state.deliveries) yield* all('inTransit', goods)
   yield* all('atDock', state.dock)
   for (const { model, shelves } of state.furniture) {
     const at = isStorage(getFurniture(model)) ? 'inStockroom' : 'onShelf'
@@ -26,6 +26,9 @@ export function onDisplay(state: State): ReadonlySet<CatalogId> {
   for (const { at, product } of everyStack(state)) if (at === 'onShelf') products.add(product)
   return products
 }
+
+/** In quanti colli stanno tanti pezzi: uno cominciato conta intero (ME-59). */
+export const cratesFor = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
 
 /** Quanti pezzi ci sono in tutto, di ogni prodotto. */
 export function countUnits(state: State): number {

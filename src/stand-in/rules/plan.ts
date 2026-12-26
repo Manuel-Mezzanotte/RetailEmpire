@@ -85,6 +85,13 @@ function around(cell: Cell): { readonly cell: Cell; readonly edge: Edge }[] {
   ]
 }
 
+/** Le caselle accanto a un gruppo di caselle, senza un muro in mezzo: da lì si monta un pacco e si prende un collo (PA-117, ME-104). */
+export function cellsAround(cells: readonly Cell[]): Cell[] {
+  const inside = new Set(cells.map(cellNumber)), beside = new Map<number, Cell>()
+  for (const { cell, edge } of cells.flatMap(around)) if (!inside.has(cellNumber(cell)) && !closed.has(edgeKey(edge))) beside.set(cellNumber(cell), cell)
+  return [...beside.values()]
+}
+
 /** Le strade del lotto. Per un negozio finto bastano: la più corta, che va dritta finché può. Quelle vere sono in regole.md, 8. */
 export class Roads {
   private readonly taken: ReadonlySet<number>

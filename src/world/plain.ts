@@ -27,6 +27,8 @@ const CARDBOARD = '#c99a62', TAPE = '#b98a54'
 /** Una confezione o un collo. `key`: come in index.json, `shapes/shape-bottle`. */
 export function plainShape(key: string): Model {
   const id = key.replace('shapes/', '')
+  // la scatola di un arredo da montare: di cartone e senza scritte
+  if (id === 'parcel') return model([zone('body', CARDBOARD)], one([{ at: [0, 0, 0], size: [0.9, 0.8, 0.9], zone: 0, foot: 0.75 }]))
   if (Object.hasOwn(CRATES, id)) {
     const [width, height, depth] = CRATES[id]
     return model([zone('box', CARDBOARD), zone('tape', TAPE), zone(LABEL, 'main')], one([
@@ -96,5 +98,6 @@ export function plainBuilding(): Pack {
       ['window', piece(outer.pane(0.3, 2.6, 1))], ['wall-with-window', piece(outer.pane(1, 2.4, 1))], ['wall-with-large-window', piece(outer.pane(0.6, 2.4, 2))],
       ['partition', piece(one(inner.wall(0, high)))], ['partition-corner', piece(one(inner.corner))], ['interior-door', piece(inner.opening(1, 2.1))],
     ]),
+    notes: new Map(),
   }
 }

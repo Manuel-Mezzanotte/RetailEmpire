@@ -2,7 +2,7 @@
 from kit import board_levels, shelf_cell
 from style import fixtures as S
 
-READY = ['017']                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
+READY = ['016', '017']
 
 
 def door_cooler(m, item):
@@ -17,7 +17,9 @@ def door_cooler(m, item):
     m.define_zone('light', '#ffffff', rough=1.0, glow=1.0)
     m.define_zone('glass', '#cfe6ee', rough=0.1)
 
-    w, h, doors = item.width - 0.03, item.height, item.width
+    w, h, doors = item.width - 0.03, item.height, item.width    # w: quanto è largo da dentro. Le ante e il gesto di chi le apre dipendono da qui
+    outer = item.width - 0.006                                  # da fuori riempie le sue caselle: fra due frighi vicini non si vede il muro (AS-148)
+    side = S.wall + (outer - w) / 2
     back, front = item.depth / 2, -0.44                         # la scocca. Le ante stanno a filo, fra i due fianchi
     foot, band = 0.115, 0.175                                   # quanto è alta la base, e la fascia
     ceiling = h - band - 0.012
@@ -30,7 +32,7 @@ def door_cooler(m, item):
 
     # La scocca: due fianchi, il dietro, il fondo, il cielo. Dentro è un altro guscio, chiaro.
     for s in (-1, 1):
-        m.box((s * (w - S.wall) / 2, (front + back) / 2, (foot + ceiling + 0.02) / 2 + 0.01), (S.wall, deep, ceiling - foot + 0.02), 'panels',
+        m.box((s * (outer - side) / 2, (front + back) / 2, (foot + ceiling + 0.02) / 2 + 0.01), (side, deep, ceiling - foot + 0.02), 'panels',
               cuts=((), (), (0.3, 0.9)), skip=('+z',))
         m.box((s * (inside / 2 + 0.004), (door + y1) / 2, floor + tall / 2), (0.012, y1 - door, tall), 'inner', ch=0,
               cuts=((), (y0, y1 - 0.1), edges), skip=(('+x', '-x')[s < 0], '-y', '+y', '-z', '+z'))
@@ -49,8 +51,8 @@ def door_cooler(m, item):
 
     # In cima: la fascia davanti e, dietro, il tetto con il motore. Dall'alto è la parte che si vede di più.
     roof = ceiling + 0.02
-    m.box((0, front + 0.05, h - band / 2), (w + 0.004, 0.13, band), 'bands')
-    m.box((0, (front + back) / 2 + 0.048, roof + 0.035), (w - 0.008, deep - 0.104, 0.07), 'panels', skip=('-z',), cuts=((-w * 0.33, w * 0.33), (front + 0.2, back - 0.12), ()))
+    m.box((0, front + 0.05, h - band / 2), (item.width - 0.002, 0.13, band), 'bands')
+    m.box((0, (front + back) / 2 + 0.048, roof + 0.035), (outer - 0.008, deep - 0.104, 0.07), 'panels', skip=('-z',), cuts=((-w * 0.33, w * 0.33), (front + 0.2, back - 0.12), ()))
     motor = min(1.0, w * 0.5)
     m.box((0, 0.10, roof + 0.095), (motor, 0.36, 0.06), 'frame', skip=('-z',), ch=S.bevel)
     for i in range(3):

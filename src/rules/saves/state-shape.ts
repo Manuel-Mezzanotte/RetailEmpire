@@ -1,35 +1,29 @@
 // La forma di una partita (docs/tecnica/salvataggi.md, 3): le voci di state.ts, una per una. Chi ne aggiunge una là non può
 // dimenticarla qui, perché il progetto non si compila più.
-import { FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES, TREE_NODES, getFurniture } from '../../catalog'
-import type { Edge, Place } from '../../shared/basics'
+import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { PageState } from '../../shared/envelopes'
-import { FACINGS } from '../plan/cells'
 import type {
-  Awake, DayAccount, FurnitureState, GoodsCount, GrowthState, HistoryState, KindTotal, LedgerRow, MoneyState, OrderState, PersonState, PieceState,
-  PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, WallTint,
+  Awake, DayAccount, DeliveryState, FurnitureState, Gesture, GoodsCount, GrowthState, HistoryState, KindTotal, LedgerRow, MoneyState, PersonState,
+  PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, TaskState, TruckState, WallTint,
 } from '../state'
 import { either, list, maybe, measure, named, object, oneOf, pair, such, text, whole, type Shape } from './shape'
+import { edge, facing, place, product, work } from './shared-shapes'
 
 const awake = { wake: maybe(whole), order: whole }
-const facing = oneOf(...FACINGS)
-const cell = { col: whole, row: whole, floor: whole }
-const edge = object<Edge>({ ...cell, side: oneOf('north', 'west') })
-/** Dove c'è un prodotto ci può essere un materiale: viaggia come lui (ME-111). */
-const product = named([...PRODUCTS, ...SUPPLIES])
 const stack = object<Stack>({ product, units: whole })
 const moneyKind = oneOf('sale', 'goods', 'furniture', 'works', 'land', 'resale')
 /** Ciò che si vende già alla partenza non lo apre nessun nodo: nel catalogo al suo posto c'è `start`. */
 const node = either(named(TREE_NODES), oneOf('start'))
 
 const furniture = such(object<FurnitureState>({
-  ...awake, id: whole, model: named(FURNITURE), number: whole, place: object<Place>({ ...cell, facing }), paid: whole,
-  state: oneOf('ghost', 'parcel', 'ready'), shelves: list(object<ShelfState>({ label: maybe(product), product: maybe(product), units: whole })),
+  ...awake, id: whole, model: named(FURNITURE), number: whole, place, paid: whole,
+  state: oneOf('ghost', 'parcel', 'ready'), built: whole, shelves: list(object<ShelfState>({ label: maybe(product), product: maybe(product), units: whole })),
   // i ripiani di un modello possono cambiare nel catalogo: con un ripiano in meno la merce non saprebbe dove stare
 }), ({ model, shelves }) => (shelves.length === getFurniture(model).shelves ? null : `: i ripiani sono ${shelves.length}, ${model} ne ha ${getFurniture(model).shelves}`))
 
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
-  facing, heading: maybe(facing), goal: maybe(whole), goods: list(stack),
+  facing, heading: maybe(facing), goal: maybe(whole), gesture: maybe(object<Gesture>({ kind: oneOf('build'), furniture: whole })), goods: list(stack),
 })
 
 export const GAME: Shape<State> = object<State>({
@@ -48,9 +42,11 @@ export const GAME: Shape<State> = object<State>({
     wallTints: list(object<WallTint>({ edge, tints: pair(maybe(whole)) })),
   }),
   furniture: list(furniture),
-  orders: list(object<OrderState>({ id: whole, goods: list(stack) })),
+  deliveries: list(object<DeliveryState>({ ...awake, id: whole, orderId: whole, arrives: whole, goods: list(stack) })),
   dock: list(maybe(stack)),
+  truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
+  tasks: list(object<TaskState>({ id: whole, work, who: whole })),
   money: object<MoneyState>({
     start: whole, balance: whole,
     rows: list(object<LedgerRow>({ day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)) })),

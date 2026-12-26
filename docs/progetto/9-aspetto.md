@@ -238,9 +238,9 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-43 · Come è fatta.** È un pannello bianco con il simbolo e il nome in rilievo, e sotto una striscia del colore secondario. Il simbolo è bianco dentro un tondo del colore principale. `fase 1 · guida 4`
 
-**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro. Se il muro finisce prima si sposta di lato quanto basta. Se l'ingresso si sposta (CO-33) l'insegna va con lui. `fase 1 · guida 4`
+**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro. Se il muro finisce prima si sposta di lato quanto basta. Due ingressi così vicini che le loro insegne si toccherebbero ne hanno una sola, in mezzo. Se l'ingresso si sposta (CO-33) l'insegna va con lui. Quando il muro si abbassa (AS-54) scende con lui e si sposta accanto alla porta: si legge ancora, lascia passare la gente e non copre niente della sala. `fase 1 · guida 4`
 
-**AS-45 · 💡 Un nome lungo ci sta.** Il pannello si allarga con il nome, fino a 6 metri; poi le lettere si stringono. Con 20 caratteri sono ancora alte almeno 30 cm. Su un muro più corto si rimpicciolisce tutta insieme. `fase 1 · guida 4`
+**AS-45 · 💡 Un nome lungo ci sta.** Il pannello si allarga con il nome, fino a 6 metri; poi le lettere si stringono. Con 24 caratteri, il massimo (PA-19), le maiuscole sono ancora alte almeno 30 cm. Su un muro più corto si rimpicciolisce tutta insieme. `fase 1 · guida 4`
 
 **AS-141 · 💡 Tre grandezze.** L'insegna di partenza si può cambiare con una media o una grande (CA-39). Nome, simbolo e colori restano quelli di sempre, e un nome lungo segue AS-45. Cambia solo l'aspetto: né clienti né attrattiva. *Perché: è una spesa piccola che si vede da lontano.* `fase 2 · dec. 39`
 

@@ -11,7 +11,13 @@ const { money, count, duration } = format.it
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
   thing: {
+    buttons: {
+      build: 'Monta',
+    },
     words: {
+      // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
+      building: 'Te ne stai già occupando.',
+      bringing: 'Ci stai già portando la merce.',
       shelf: ({ shelf }: { shelf: number }) => `Ripiano ${count(shelf)}`,
       module: ({ shelf }: { shelf: number }) => `Modulo ${count(shelf)}`,
       noProduct: 'Nessun prodotto',
@@ -25,6 +31,7 @@ export const cards = {
       'parcel.onTheWay': ({ left }) => `Arriva tra ${duration(left)}`,
       'parcel.toBuild': ({ left }) => `Da montare: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
+      'bags.missing': 'Qui mancano le buste di carta.',
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',
       'nothing.missing': 'Non manca niente.',
       'modules.room': 'Qui c’è ancora posto.',

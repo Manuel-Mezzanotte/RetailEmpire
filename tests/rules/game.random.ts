@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, check, fingerprint, pack, takeFrame, unpack, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
-import { readSegments } from '../../src/shared/frame'
+import { ACTION, TRUCK, readSegments } from '../../src/shared/frame'
 import { BusyShop } from './busy'
 import { clock, newShop } from './shop'
 
@@ -21,22 +21,41 @@ function busyShop(seed: number): BusyShop {
   return new BusyShop(state, seed)
 }
 
+/**
+ * Ciò che è raro: in una partita sola può non capitare, in sei sì. `left`: ha smesso un lavoro a metà, o una posa l'ha spostato. `aboard` sono
+ * i passi in cui qualcosa aspetta sul camion, `gone` le volte che se n'è andato.
+ */
+const rare = { parcels: 0, left: 0, begun: 0, built: 0, aboard: 0, gone: 0 }
+
 for (let seed = 1; seed <= 6; seed++) {
   test(`una partita a caso, seme ${seed}: i conti tornano a ogni passo, viene sempre uguale, e riaperta continua uguale`, () => {
     const busy = busyShop(seed), twin = busyShop(seed)
-    let copy = busyShop(seed), aside = 0, parcels = 0
+    const parcels = new Set<number>()
+    let copy = busyShop(seed)
     for (let step = 1; step <= STEPS; step++) {
       for (const one of [busy, twin, copy]) one.step()
       sound(busy.state, seed, step)
       const message = takeFrame(busy.state)
-      aside += readSegments(message).filter(({ atOnce }) => atOnce).length
-      parcels += message.changes.filter((change) => change.is === 'furniture' && change.now?.state === 'parcel').length
+      const tracts = readSegments(message)
+      rare.left += tracts.filter(({ atOnce }) => atOnce).length
+      rare.begun += tracts.filter(({ action }) => action === ACTION.build).length
+      if (busy.state.deliveries.some(({ wake }) => wake === null)) rare.aboard++
+      for (const change of message.changes) {
+        if (change.is === 'leave' && change.who === TRUCK) rare.gone++
+        if (change.is !== 'furniture') continue
+        const { slot, now } = change, was = parcels.has(slot)
+        if (now?.state === 'parcel' && !was) { parcels.add(slot); rare.parcels++ }
+        if (now?.state !== 'parcel' && was) { parcels.delete(slot); if (now?.state === 'ready') rare.built++ }
+      }
       // la terza partita si salva e si riapre di continuo, anche a metà di un passo e con un ordine appena dato
       if (step % 7 === 0) copy = new BusyShop(reopen(copy.state), copy.seed)
       if (step % 50 === 0) assert.deepEqual([fingerprint(twin.state), fingerprint(copy.state)], [fingerprint(busy.state), fingerprint(busy.state)], `seme ${seed}, passo ${step}`)
     }
     const { nextId, furniture, history, money } = busy.state
-    const happened = { days: money.days.length, furniture: furniture.length, people: nextId - 1 - furniture.length, products: history.goods.length, payments: money.rows.length, aside, parcels }
-    assert.ok(happened.days === 2 && happened.furniture > 65 && happened.people > 15 && happened.products > 5 && happened.payments > 30 && aside > 0 && parcels > 1, `è successo poco: ${JSON.stringify(happened)}`)
+    const happened = { days: money.days.length, furniture: furniture.length, people: nextId - 1 - furniture.length, products: history.goods.length, payments: money.rows.length }
+    assert.ok(happened.days === 2 && happened.furniture > 65 && happened.people > 15 && happened.products > 5 && happened.payments > 30, `è successo poco: ${JSON.stringify(happened)}`)
   })
 }
+test('in sei partite a caso arrivano dei pacchi, si comincia a montarli, si smette a metà e si finisce; e il camion aspetta un posto, e se ne va', () => {
+  assert.ok(rare.parcels > 10 && rare.left > 10 && rare.begun > 10 && rare.built > 2 && rare.aboard > 100 && rare.gone > 1, `è successo poco: ${JSON.stringify(rare)}`)
+})

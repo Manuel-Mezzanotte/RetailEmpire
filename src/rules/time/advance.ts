@@ -1,14 +1,19 @@
 // Il tempo che passa (docs/tecnica/regole.md, 2): ogni cosa succede al suo istante esatto, anche fra un passo e l'altro. Quindi andare
 // avanti di dodici ore in un colpo solo, o in 7.200 passi, dà la stessa partita.
 import type { Time } from '../../shared/basics'
+import { beside } from '../beside'
+import { deliver, unloadWaiting } from '../goods/deliveries'
+import { driveOn } from '../goods/truck'
 import { arrive } from '../plan/furniture'
 import type { State } from '../state'
-import { walkOn } from '../walk/walk'
+import { wakeUp } from '../tasks/tasks'
 import { midnight } from './midnight'
 import { wakesOf, type Bell, type Rung, type Wake } from './wakes'
 
 /** Che cosa succede quando suona una sveglia. */
-const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = { midnight, furniture: arrive, person: walkOn }
+const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = {
+  midnight, furniture: arrive, person: wakeUp, delivery: deliver, truck: driveOn,
+}
 function ring<B extends Bell>(state: State, { bell, thing }: Wake<B>): void { RING[bell](state, thing) }
 
 /**
@@ -18,11 +23,12 @@ function ring<B extends Bell>(state: State, { bell, thing }: Wake<B>): void { RI
 export function advance(state: State, until: Time): void {
   if (!Number.isSafeInteger(until) || until < state.now) throw new Error(`tempo: da ${state.now} non si va a ${until}`)
   if (until === state.now) return
-  const wakes = wakesOf(state)
+  const wakes = wakesOf(state), side = beside(state)
   for (let wake = wakes.next(until); wake; wake = wakes.next(until)) {
     state.now = wake.at
     wake.thing.wake = null            // ha suonato: chi ne vuole un'altra se la mette
     ring(state, wake)
+    if (side.roomFreed) unloadWaiting(state)
   }
   state.now = until
 }

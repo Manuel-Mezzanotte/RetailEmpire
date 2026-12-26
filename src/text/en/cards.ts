@@ -8,7 +8,12 @@ const { money, count, duration } = format.en
 
 export const cards: typeof italian = {
   thing: {
+    buttons: {
+      build: 'Assemble',
+    },
     words: {
+      building: 'You’re already taking care of it.',
+      bringing: 'You’re already bringing the goods here.',
       shelf: ({ shelf }) => `Shelf ${count(shelf)}`,
       module: ({ shelf }) => `Module ${count(shelf)}`,
       noProduct: 'No product',
@@ -21,6 +26,7 @@ export const cards: typeof italian = {
       'parcel.onTheWay': ({ left }) => `Arrives in ${duration(left)}`,
       'parcel.toBuild': ({ left }) => `To assemble: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
+      'bags.missing': 'There are no paper bags here.',
       'shelves.free': 'No product yet: choose what goes here.',
       'nothing.missing': 'Nothing is missing.',
       'modules.room': 'There’s still room here.',

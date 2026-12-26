@@ -11,23 +11,22 @@ import { newId } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type Facing } from '../../src/shared/basics'
 import { at, go, newShop, order, sound } from './shop'
+import { onTheWay } from './stock'
 
 /** Un negozio con un po' di tutto: un ripiano con 6 bottiglie, un collo da 24, un cliente, un incasso, il proprietario che cammina. */
 function smallShop() {
   const state = newShop()
   const shelf = addFurniture(state, { model: 'fridge-single-door', place: { ...at(5, 2), facing: 2 }, paid: 45_000, state: 'ready' })
-  state.orders.push({ id: newId(state), goods: [] })
-  const [{ id }] = state.orders, milk = 'fresh-milk'
-  moveUnits(state, { product: milk, units: 48, from: { at: 'supplier' }, to: { at: 'inTransit', order: id } })
-  moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', order: id }, to: { at: 'atDock', crate: 0 } })
-  moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', order: id }, to: { at: 'atDock', crate: 1 } })
+  const milk = 'fresh-milk', { id, goods } = onTheWay(state, 120, [[milk, 48]])
+  moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', delivery: id }, to: { at: 'atDock', crate: 0 } })
+  moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', delivery: id }, to: { at: 'atDock', crate: 1 } })
   moveUnits(state, { product: milk, units: 6, from: { at: 'atDock', crate: 1 }, to: { at: 'carried', person: state.people[0].id } })
   moveUnits(state, { product: milk, units: 6, from: { at: 'carried', person: state.people[0].id }, to: { at: 'onShelf', furniture: shelf.id, shelf: 1 } })
   pay(state, { kind: 'goods', amount: -4_500, transport: 500, about: id })
   order(state, go(2, 3))
   advance(state, state.now + 100)
   sound(state)
-  return { state, shelf, owner: state.people[0], line: state.orders[0].goods }
+  return { state, shelf, owner: state.people[0], line: goods }
 }
 /** Di quali regole si lamenta. */
 const found = (state: State): string[] => [...new Set(check(state).map(({ rule }) => rule))]
@@ -46,6 +45,55 @@ test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o f
   breaks('un ripiano senza prodotto, con dei pezzi', ['ME-02', 'ME-15'], ({ shelf }) => { shelf.shelves[0].product = null })
   breaks('un ripiano con un prodotto e nessun pezzo', ['ME-15'], ({ shelf }) => { shelf.shelves[1].product = 'fresh-milk' })
   breaks('un collo con più di 24 bottiglie', ['ME-43'], ({ state, shelf }) => { state.dock[0]!.units = 25; shelf.shelves[0].units-- })
+  // ciò che la posa della merce non lascia fare: qualcuno l'ha messa lì senza chiedere
+  breaks('del latte su uno scaffale normale', ['ME-16'], ({ state, shelf }) => {
+    const wall = addFurniture(state, { model: 'wall-shelf-large', place: { ...at(9, 2), facing: 2 }, paid: 0, state: 'ready' })
+    Object.assign(wall.shelves[0], { product: 'fresh-milk', units: 6 })
+    Object.assign(shelf.shelves[0], { product: null, units: 0 })
+  })
+  breaks('un cartellino della pasta in un frigo', ['ME-16'], ({ shelf }) => { shelf.shelves[1].label = 'penne' })
+  breaks('le buste di una cassa su uno scaffale', ['ME-16'], ({ state }) => {
+    addFurniture(state, { model: 'wall-shelf-small', place: { ...at(9, 2), facing: 2 }, paid: 0, state: 'ready' }).shelves[0].label = 'paper-bags'
+  })
+  breaks('zero pezzi in mano: da un ingresso non passerebbe più', ['ME-01'], ({ owner }) => { owner.goods.push({ product: 'fresh-milk', units: 0 }) })
+  breaks('un ordine con zero pezzi', ['ME-01'], ({ line }) => { line.push({ product: 'fresh-milk', units: 0 }) })
+})
+
+test('un controllo sulle consegne si accorge di una fuori orario, di una dimenticata a bordo e di un camion dove non deve essere', () => {
+  breaks('una consegna con due ore di arrivo diverse', ['ME-34'], ({ state: { deliveries: [delivery] } }) => { Object.assign(delivery, { arrives: delivery.arrives + 1_000 }) })
+  /** Una consegna arrivata: ciò che non ci sta è ancora sul camion. */
+  const waiting = (spoil: (state: State) => void): string[] => {
+    const state = newShop()
+    advance(state, onTheWay(state, 30, [['rice', 70]]).arrives)
+    sound(state)
+    assert.equal(state.deliveries[0].goods[0].units, 10)
+    spoil(state)
+    return found(state)
+  }
+  assert.deepEqual(waiting(({ now, deliveries: [held] }) => { Object.assign(held, { arrives: now + 5_000 }) }), ['ME-34'], 'è già qui, e dovrebbe ancora arrivare')
+  assert.deepEqual(waiting(({ dock, history }) => { dock[2] = null; history.goods[0].bought -= 10 }), ['ME-35'], 'un posto si è liberato e nessuno l’ha detto')
+  assert.deepEqual(waiting((state) => { setWake(state, 'truck', state.truck, state.now + 10_000) }), ['ME-35'], 'il camion se ne andrebbe con la merce a bordo')
+  const leave = (state: State, minutes: number): void => {
+    Object.assign(state.truck, { doing: 'leaving', since: state.now })
+    setWake(state, 'truck', state.truck, state.now + minutes * 1_000)
+  }
+  assert.deepEqual(waiting((state) => { leave(state, 9) }), ['ME-35'], 'se ne sta già andando')
+  const empty = newShop()
+  leave(empty, 9)
+  sound(empty)
+  leave(empty, 10)
+  assert.deepEqual(found(empty), ['ME-35'], 'per uscire dalla strada ci mette nove minuti')
+  assert.deepEqual(waiting(({ deliveries, history }) => { deliveries[0].goods.pop(); history.goods[0].bought -= 10 }), ['ME-01'], 'una consegna scesa tutta, ancora in elenco')
+  breaks('un camion che partirebbe tardi', ['ME-35'], ({ state }) => { setWake(state, 'truck', state.truck, state.truck.wake! + 1_000) })
+  breaks('un camion che non parte', ['ME-35'], ({ state }) => { state.truck.wake = null })
+  breaks('un camion via, con della merce portata chissà dove', ['ME-35'], ({ state }) => { state.truck.brought.push({ product: 'rice', units: 10 }) })
+  breaks('un camion che arriva senza una consegna', ['ME-35'], ({ state }) => { Object.assign(state.truck, { doing: 'coming', since: state.now, wake: null }) })
+})
+
+test('un controllo sullo sviluppo si accorge di XP e punti sotto zero, e di un livello che non c’è', () => {
+  breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
+  breaks('i punti', ['SV-01'], ({ state }) => { state.growth.points = -1 })
+  breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })
 })
 
 test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
@@ -101,6 +149,39 @@ test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre',
   breaks('un numero d’ordine che il contatore deve ancora dare', ['sveglie'], ({ state }) => { state.nextOrder-- })
 })
 
+/** Lo stesso negozio, con il proprietario a metà di un montaggio. */
+function buildingShop() {
+  const shop = smallShop(), { state, owner } = shop, parcel = addFurniture(state, { model: 'wall-shelf-small', place: { ...at(9, 9), facing: 2 }, paid: 0, state: 'parcel' })
+  order(state, { do: 'owner.work', work: { kind: 'build', furniture: parcel.id } })
+  while (!owner.gesture) advance(state, state.now + 100)
+  advance(state, state.now + 5_000)
+  sound(state)
+  return { ...shop, parcel, task: state.tasks[0] }
+}
+test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un montaggio che non torna', () => {
+  const breaks = (what: string, rules: readonly string[], spoil: (shop: ReturnType<typeof buildingShop>) => void): void => {
+    const shop = buildingShop()
+    spoil(shop)
+    assert.deepEqual(found(shop.state), rules, what)
+  }
+  breaks('un incarico di chi non c’è', ['PA-32', 'CO-64'], ({ task }) => { Object.assign(task, { who: 999 }) })
+  breaks('due incarichi per uno solo', ['PA-32'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
+  breaks('un incarico che non si può più fare: il pacco è già montato', ['PA-38', 'CO-64'], ({ parcel }) => { parcel.state = 'ready' })
+  breaks('un gesto senza un incarico', ['CO-64'], ({ state }) => { state.tasks.pop() })
+  breaks('un pacco girato e spostato di nascosto: lui lavora ancora dov’era', ['CO-64', 'ricavato'], ({ parcel }) => { parcel.place = { ...at(5, 9), facing: 2 } })
+  breaks('lavora a un altro arredo', ['CO-64'], ({ owner, shelf }) => { owner.gesture = { kind: 'build', furniture: shelf.id } })
+  breaks('lavora girato dall’altra parte', ['CO-64'], ({ owner }) => { owner.facing = ((owner.facing + 2) % 4) as Facing })
+  breaks('lavora senza una sveglia: non finirebbe mai', ['sveglie'], ({ owner }) => { owner.wake = null })
+  breaks('due incarichi con lo stesso id', ['PA-32', 'id'], ({ state, task }) => { state.tasks.push({ ...task }) })
+  // il lavoro già fatto: su un pacco, e meno di quanto ce ne vuole in tutto (15 minuti)
+  breaks('un montaggio già finito, su un pacco', ['CO-62'], ({ parcel }) => { parcel.built = 15_000 })
+  breaks('meno di niente', ['CO-62'], ({ parcel }) => { parcel.built = -1 })
+  breaks('del lavoro già fatto su un arredo pronto', ['CO-62'], ({ shelf }) => { shelf.built = 1_000 })
+  const { state, parcel } = buildingShop()
+  parcel.built = 14_999
+  sound(state)
+})
+
 test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza dirlo', () => {
   breaks('un arredo spostato di nascosto', ['ricavato'], ({ shelf }) => { shelf.place = { ...at(7, 2), facing: 2 } })
   for (const who of ['customers', 'squad', 'carriers'] as const) {
@@ -114,9 +195,9 @@ test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza
 })
 
 test('un controllo sugli id si accorge dei doppioni e del disordine', () => {
-  breaks('due con lo stesso id', ['id'], ({ state }) => { state.orders.push({ id: state.people[0].id, goods: [] }) })
+  breaks('due con lo stesso id', ['id'], ({ state }) => { Object.assign(state.deliveries[0], { id: state.people[0].id }) })
   breaks('un elenco in disordine', ['id'], ({ state }) => { state.furniture.reverse() })
-  breaks('un id che il contatore deve ancora dare', ['id'], ({ state }) => { state.orders.push({ id: state.nextId, goods: [] }) })
+  breaks('un id che il contatore deve ancora dare', ['id'], ({ state }) => { Object.assign(state.deliveries[0], { id: state.nextId }) })
 })
 
 test('i controlli si accorgono di ciò che un salvataggio perderebbe', () => {

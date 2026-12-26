@@ -9,13 +9,13 @@ import type { State } from '../state'
 import { roadLeft } from '../walk/walk'
 import { furnitureLook, holdingOf, personLook } from './looks'
 import { writeTracts } from './news'
-import { tractOf } from './tracts'
+import { tractOf, truckTracts } from './tracts'
 
 /** Tutto, com'è adesso. Guarda e basta: le novità che aspettano `takeFrame` restano lì. */
 export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
   const { shop, now } = state
   const { paused, people, furniture } = beside(state)
-  const tracts = state.people.map((person) => tractOf(state, person))
+  const tracts = [...state.people.map((person) => tractOf(state, person)), ...truckTracts(state)]
   return {
     now, paused,
     shop: { name: shop.name, symbol: shop.symbol, main: shop.main, second: shop.second, sign: shop.sign, state: shop.state },

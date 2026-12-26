@@ -176,7 +176,7 @@ test('formati.md, 6: «Rifornisci» e «Libera» guardano il cartellino, non i p
   assert.deepEqual(card({ product: 'spaghetti', units: 30 }), { product: 'spaghetti', label: 'spaghetti', units: 30, restock: { code: 'restock.full' }, free: null, takeBack: null })
   assert.equal(card({ product: 'spaghetti', units: 29 }).restock, null)
   // un modulo che aspetta gli spaghetti ma è vuoto non basta
-  rack(shop, 1).look = { ...rack(shop, 1).look, shelves: [{ product: 'spaghetti', units: 0 }] }
+  rack(shop, 1).look = { ...rack(shop, 1).look, shelves: [{ product: 'spaghetti', units: 0 }, { product: null, units: 0 }] }
   assert.deepEqual(card({ product: 'spaghetti', units: 29 }).restock, nothing('spaghetti'))
   // il couscous sta solo in sala, finché non lo scarica un camion
   assert.deepEqual(card({ product: 'couscous', units: 4 }).restock, nothing('couscous'))
@@ -234,7 +234,7 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   const say = (says: Saying, language: Language): string => sayCard(says, language).replaceAll('\u00a0', ' ')
   const said: readonly Saying[] = [
     { code: 'parcel.onTheWay', left: 2 * HOUR }, { code: 'parcel.toBuild', left: 15 * MINUTE }, { code: 'product.missing', product: 'butter' },
-    { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
+    { code: 'bags.missing' }, { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
     { code: 'owner.idle' }, { code: 'owner.going' }, { code: 'owner.build', furniture: { id: 71, model: 'wall-shelf-small', number: 2 } },
     ...(['owner.restock', 'owner.takeBack', 'owner.putBack', 'owner.store'] as const).map((code) => ({ code, product: 'butter' })),
     { code: 'dock.holding', crates: 2 }, { code: 'dock.full' }, { code: 'dock.crates', crates: 5 }, { code: 'dock.empty' },

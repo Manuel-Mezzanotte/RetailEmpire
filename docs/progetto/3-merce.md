@@ -115,7 +115,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-27 · 💡 Ogni prodotto arriva nel suo tempo.** Un ordine di pasta e divani arriva in due volte, ma il trasporto si paga una volta sola. *Perché: così mettere insieme gli ordini conviene sempre e la pasta non aspetta i divani.* `fase 1 · guida 53 e 92`
 
-**ME-28 · Prima di confermare l'ordine.** Si leggono colli, pezzi, costo della merce, trasporto, totale, ore di arrivo e saldo dopo l'ordine. Si legge anche quanti colli andranno in magazzino e quanti allo scarico. `fase 1 · guida 10 e 54`
+**ME-28 · Prima di confermare l'ordine.** Si leggono colli, pezzi, costo della merce, trasporto, totale, ore di arrivo e saldo dopo l'ordine. Si legge anche quanti colli andranno in magazzino e quanti allo scarico (ME-41). `fase 1 · guida 10 e 54`
 
 **ME-29 · Si paga una volta sola.** Alla conferma si pagano insieme merce e trasporto. L'ordine pagato è definitivo: non si cambia, non si annulla e i soldi non tornano. `fase 1 · guida 10, 19, 53 e 97`
 
@@ -145,7 +145,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-40 · 💡 In quale modulo.** Per ogni prodotto si riempiono prima i moduli assegnati a lui, poi quelli liberi che ne contengono già, poi quelli liberi e vuoti; alla fine lo scarico. A parità si comincia dall'arredo comprato prima e dal suo modulo più in basso a sinistra. Vale per ogni pezzo che entra in magazzino, non solo alla consegna. `fase 1 · guida 54 e 55`
 
-**ME-41 · 💡 Un collo si può dividere.** Se in un modulo ci sta solo una parte dei pezzi, gli altri vanno nel modulo dopo, o allo scarico. `fase 1 · guida 54`
+**ME-41 · 💡 Un collo si può dividere.** Se in un modulo ci sta solo una parte dei pezzi, gli altri vanno nel modulo dopo, o allo scarico. Un collo diviso fra il magazzino e lo scarico conta «allo scarico», sia prima di confermare l'ordine sia quando è arrivato. *Perché: il numero deve essere quello dei colli che poi si vedono allo scarico, perché quelli li porta via il giocatore.* `fase 1 · guida 54`
 
 **ME-42 · 💡 Cambiare prodotto a un modulo pieno.** Si può fare subito. La merce vecchia resta lì finché serve; quella nuova entra quando il modulo è vuoto. `fase 1 · guida 55`
 

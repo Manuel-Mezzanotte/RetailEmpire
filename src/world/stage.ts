@@ -71,6 +71,11 @@ export const MARK = 0.9
 const LONGEST_FRAME = 0.1
 /** Quanto ci si avvicina volando verso una cosa: abbastanza per riconoscerla, senza perdere ciò che ha intorno. */
 const FLY_DISTANCE = 16
+/**
+ * Ciò che si è appena preso non si è ancora visto: un clic non lo posa finché il puntatore non si è spostato di tanti punti, o non sono passati
+ * questi millesimi di secondo veri (CO-42). *Perché:* il secondo colpo di un doppio clic su «Compra» cade sul negozio che c'era sotto il tablet.
+ */
+const UNSEEN = { points: 10, time: 500 }
 /** Ogni quanti metri si guarda che cosa c'è sotto il pennello: così un gesto veloce non salta nessuna casella. */
 const BRUSH_STEP = 0.4
 
@@ -86,6 +91,10 @@ class Stage implements World, Gestures {
   private look: Look = { floor: 0, walls: 'low', from: 'inside', grid: false }
   private pointer: Spot | null = null
   private pointerMoved = false
+  /** Dov'è il puntatore nella pagina, anche se non è sul negozio. */
+  private mouse = { x: NaN, y: NaN }
+  /** Dov'era il puntatore quando si è preso ciò che si ha in mano, e quando. `null`: ormai la sagoma si è vista. */
+  private unseen: { readonly x: number; readonly y: number; readonly since: number } | null = null
   /** Un tasto del mouse è giù, e su che cosa sta lavorando. */
   private pressed: 'camera' | 'brush' | null = null
   /** L'ultimo punto toccato dal pennello, e ciò che questo gesto ha già dipinto. */
@@ -196,6 +205,7 @@ class Stage implements World, Gestures {
     const moving = what && 'model' in what && what.moving !== undefined ? this.scene?.play.shop.furnitureById(what.moving) : null
     this.hand.hold(what, moving ? moving.now.place.facing : ((((2 - quarter) % 4) + 4) % 4) as Facing)
     if (this.scene) this.scene.brush = null
+    this.unseen = what && { ...this.mouse, since: performance.now() }
     this.told.heldAt = ''
     this.pointerMoved = true
     this.dirty = true
@@ -249,8 +259,8 @@ class Stage implements World, Gestures {
     if (scene.mark && (scene.mark.left -= seconds) <= 0) scene.mark = null
     const moved = this.camera.tick(seconds)
     if (moved === 'stopped') this.tell({ is: 'camera', camera: this.camera.saved() })
-    // con la vista che si muove o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
-    if (this.pointerMoved || moved !== 'still' || !still) this.lookUnder(scene)
+    // con la vista che si muove, un muro che scende o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
+    if (this.pointerMoved || this.dirty || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
     this.dirty = this.painter.draw(seconds)
   }
@@ -272,7 +282,8 @@ class Stage implements World, Gestures {
     }
   }
 
-  private lookWithHand(scene: Scene, moved: boolean): void {
+  /** `again`: il posto va giudicato di nuovo, anche se è lo stesso. */
+  private lookWithHand(scene: Scene, again: boolean): void {
     const { hand } = scene, { what } = hand
     if (scene.over) {
       scene.over = null
@@ -287,16 +298,17 @@ class Stage implements World, Gestures {
       return
     }
     if ('dropper' in what) return
-    if (moved) hand.point(this.targetOf(what))
+    // la sagoma sta sempre sotto il puntatore, anche quando a muoversi è la vista: si compra solo dove si vede verde
+    const moved = hand.point(this.targetOf(what))
     if (!hand.at) {
       if (this.told.heldAt) {
         this.told.heldAt = ''
+        this.dirty = true
         this.tell({ is: 'held', x: 0, y: 0, what, at: null, why: null })
       }
-      this.dirty = true
       return
     }
-    if (moved) hand.judged(judge(scene.play, what, hand.at))
+    if (moved || again) hand.judged(judge(scene.play, what, hand.at))
     const point = this.ghostPoint(what, hand.at), { why, replaces, after } = hand.verdict
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
     const now = JSON.stringify([hand.at, why, replaces, after, Math.round(point.x), Math.round(point.y)])
@@ -332,12 +344,16 @@ class Stage implements World, Gestures {
   }
 
   // ------------------------------------------------------------ il mouse
+  anywhere(x: number, y: number): void { this.mouse = { x, y } }
   hover(at: Spot | null): void {
     this.pointer = at
     this.pointerMoved = true
+    if (at && this.unseen && Math.hypot(at.clientX - this.unseen.x, at.clientY - this.unseen.y) >= UNSEEN.points) this.unseen = null
   }
   press(at: Spot, button: Button): void {
     this.hover(at)
+    // conta quando si preme, non quando si lascia
+    if (this.unseen && at.time - this.unseen.since >= UNSEEN.time) this.unseen = null
     const { what } = this.hand
     if (button === 'left' && what && 'brush' in what) {
       this.pressed = 'brush'
@@ -371,7 +387,7 @@ class Stage implements World, Gestures {
       if (tint !== undefined) this.say(at, { is: 'tint', tint })
       return
     }
-    if ('brush' in hand.what) return
+    if ('brush' in hand.what || this.unseen) return
     // il mouse può essersi mosso dall'ultimo fotogramma: si giudica il posto di adesso
     this.lookUnder(scene)
     const ghost = hand.ask()

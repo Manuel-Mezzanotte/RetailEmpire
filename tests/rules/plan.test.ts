@@ -58,7 +58,7 @@ const where = (edge: Edge): string => `${edge.col - 48},${edge.row - 66} ${edge.
 test('CO-09: edificio, scarico e posti auto ci sono già; casse, arredi e merce no', () => {
   assert.deepEqual([...new Set(shop.furniture.map((piece) => piece.model))].sort(), ['parking-space', 'sidewalk'])
   assert.deepEqual(shop.dock, [null, null, null, null, null, null])
-  assert.deepEqual(shop.orders, [])
+  assert.deepEqual(shop.deliveries, [])
   assert.deepEqual(shop.people.map((person) => person.kind), ['owner'])
 })
 

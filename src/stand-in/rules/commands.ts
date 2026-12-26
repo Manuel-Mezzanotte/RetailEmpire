@@ -1,0 +1,108 @@
+// Che cosa fa ogni comando nel negozio finto. I conti che il giocatore ha letto, il carrello e la vendita, sono quelli delle loro pagine:
+// così la pagina e il comando non dicono mai due cose diverse.
+import { getFurniture, getGoods, misfit } from '../../catalog'
+import type { CatalogId } from '../../shared/basics'
+import type { Command } from '../../shared/commands'
+import type { Reason, Reply } from '../../shared/reasons'
+import { cartOf } from './pages/cart'
+import { emptied, saleOf, whyNotMove } from './pages/sale'
+import { OWNER, isCheckout, isRack, named, type FakeShop, type Piece } from './shop'
+import { Stores } from './stores'
+import { whyNot } from './work'
+
+type Of<Do extends Command['do']> = Extract<Command, { readonly do: Do }>
+
+const DONE: Reply = { ok: true }
+const no = (why: Reason): Reply => ({ ok: false, why })
+const GONE = no({ code: 'gone' })
+
+export function answer(shop: FakeShop, command: Command): Reply {
+  switch (command.do) {
+    case 'time.pause':
+      shop.paused = command.on
+      return DONE
+    case 'furniture.buy': return { ok: true, made: shop.buy(command.model, command.place, command.cost) }
+    case 'furniture.move': return move(shop, command)
+    case 'furniture.sell': return sell(shop, command)
+    case 'goods.order': return order(shop, command)
+    case 'shelf.assign': return assign(shop, command)
+    case 'owner.go': {
+      if (!shop.wayFor(shop.person(OWNER), command.to)) return no({ code: 'walk.noWay' })
+      shop.ask({ kind: 'go', to: command.to })
+      return DONE
+    }
+    case 'owner.work': {
+      const { work } = command
+      // un clic doppio non lo ferma e non lo fa ricominciare: lo sta già facendo
+      if (JSON.stringify(shop.work) === JSON.stringify(work)) return DONE
+      const why = whyNot(shop, work)
+      if (why) return no(why)
+      shop.ask(work)
+      return DONE
+    }
+    case 'owner.stop':
+      shop.ask({ kind: 'stop' })
+      return DONE
+    case 'notice.read':
+      shop.bell.read(shop, command.notices)
+      return DONE
+    // gli altri si accettano e basta: arrivano con il loro giro
+    default: return DONE
+  }
+}
+
+/** L'effetto è subito, e la merce va con lui (CO-65, CO-66). Dove si può posare qui non si guarda: lo dicono le regole vere. */
+function move(shop: FakeShop, { furniture, place }: Of<'furniture.move'>): Reply {
+  const piece = shop.byId(furniture)
+  if (!piece) return GONE
+  const why = whyNotMove(shop, piece)
+  if (why) return no(why)
+  shop.change(piece, { ...piece.look, place })
+  return DONE
+}
+
+function sell(shop: FakeShop, { furniture, value }: Of<'furniture.sell'>): Reply {
+  const piece = shop.byId(furniture)
+  if (!piece) return GONE
+  const { value: now, can } = saleOf(shop, piece), { stores } = emptied(shop, piece)
+  if (can.sell) return no(can.sell)
+  if (value !== now) return no({ code: 'cost.changed', now })
+  shop.change(piece, null)
+  shop.store(stores)
+  shop.earn(now)
+  return DONE
+}
+
+function order(shop: FakeShop, { lines, cost }: Of<'goods.order'>): Reply {
+  const { can, total, lines: goods } = cartOf(shop, lines)
+  if (can.pay) return no(can.pay)
+  if (cost !== total) return no({ code: 'cost.changed', now: total })
+  shop.byHand = true
+  shop.earn(-total)
+  return { ok: true, made: shop.send(goods.map(({ product, units }) => ({ product, units })), shop.nextArrival) }
+}
+
+/** L'etichetta cambia subito; i pezzi che c'erano restano, e la merce nuova la porta una persona (ME-47, ME-50). */
+function assign(shop: FakeShop, { furniture, shelves, product }: Of<'shelf.assign'>): Reply {
+  const piece = shop.byId(furniture)
+  if (!piece) return GONE
+  const why = whyNotAssign(shop, piece, shelves, product)
+  if (why) return no(why)
+  for (const shelf of shelves) {
+    const { product: held, units } = piece.look.shelves[shelf - 1]
+    shop.setShelf({ slot: piece.slot, shelf }, { product: held, units, label: product })
+  }
+  shop.byHand = true
+  return DONE
+}
+/** Lo stesso motivo spegne la scelta nella pagina e rifiuta il comando. */
+export function whyNotAssign(shop: FakeShop, piece: Piece, shelves: readonly number[], product: CatalogId | null): Reason | null {
+  const { slot, look } = piece, model = getFurniture(look.model)
+  if (!shelves.length || isCheckout(look.model) || shelves.some((shelf) => !look.shelves[shelf - 1])) return { code: 'impossible' }
+  if (look.state !== 'ready') return { code: 'notReady', furniture: named(piece) }
+  const why = product === null ? null : misfit(model, getGoods(product))
+  if (why || !isRack(look.model)) return why
+  // il modulo può servire alla merce in viaggio (ME-33)
+  const at = Stores.of(shop).relabel(slot, shelves, product).neededAt(shop)
+  return at === null ? null : { code: 'shelf.neededAt', at }
+}

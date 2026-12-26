@@ -1,18 +1,24 @@
-// Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts. Ha le stesse funzioni della
-// porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa cambia poco quando arrivano.
-import { DAY, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
+// Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts, i lavori del proprietario in
+// work.ts, i comandi in commands.ts. Ha le stesse funzioni della porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa
+// cambia poco quando arrivano.
+import { DAY, MINUTE, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
-import type { CatalogId, Cell, Cents, Id, Place, Slot, Time } from '../../shared/basics'
+import type { CatalogId, Cell, Cents, Id, Named, Place, Slot, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { Command } from '../../shared/commands'
 import type { NewGame } from '../../shared/envelopes'
 import { ACTION, NONE, NO_SHELF, SEGMENT_BYTES, TRUCK, writeSegment } from '../../shared/frame'
 import type { Action, Change, DockCrate, Frame, FurnitureLook, Holding, PersonLook } from '../../shared/frame'
+import type { Goods } from '../../shared/pages'
 import type { Reply } from '../../shared/reasons'
 import type { Snapshot } from '../../shared/snapshot'
+import { Bell } from './bell'
+import { answer } from './commands'
 import { customer, owner, truck } from './people'
 import { FULL_PLAN, Roads, cellsIn, cellsOf, checkoutSpot, shelfSpot, structureLook, type Point, type Spot } from './plan'
 import { SHELVES } from './stock'
+import { Stores } from './stores'
+import { firstTrip, type Job } from './work'
 
 /** Ciò che fa una persona, scritto come un elenco di cose da fare: ogni `yield` aspetta tanti millesimi di minuto. */
 export type Script<Result = void> = Generator<Time, Result, void>
@@ -21,7 +27,7 @@ type Face = 'happy' | 'calm' | 'upset'
 type Icon = Snapshot['furniture'][number]['icon']
 /** Un tratto con i suoi istanti; nei messaggi diventano secondi contati dall'ora in testa. */
 interface Moment {
-  readonly who: Slot; readonly action: Action; readonly furniture: Slot; readonly shelf: number; readonly units: number
+  readonly who: Slot; readonly action: Action; readonly atOnce: boolean; readonly furniture: Slot; readonly shelf: number; readonly units: number
   readonly from: Point; readonly to: Point; readonly start: Time; readonly end: Time
 }
 export interface Person {
@@ -32,11 +38,14 @@ export interface Person {
 }
 /** Un arredo. `shelf`: di quale ripiano parla l'icona; 0 se di nessuno. */
 export interface Piece { readonly slot: Slot; look: FurnitureLook; icon: Icon; shelf: number }
-/** Un ripiano, con la casella da cui lo usa chi l'ha chiesto. */
+/** Un ripiano della sala, con la casella da cui lo usa chi l'ha chiesto. `holds`: quanti pezzi ne tiene, del suo cartellino. */
 export interface ShelfPlace {
-  readonly slot: Slot; readonly shelf: number; readonly product: CatalogId; readonly units: number; readonly holds: number
-  readonly spot: Spot; readonly swing: boolean
+  readonly slot: Slot; readonly shelf: number; readonly label: CatalogId | null; readonly product: CatalogId | null
+  readonly units: number; readonly holds: number; readonly spot: Spot; readonly swing: boolean
 }
+type FurnitureShelf = FurnitureLook['shelves'][number]
+/** Una consegna: ciò che deve ancora scendere dal camion. `waits`: è già arrivata, ma per questa parte non c'è posto (ME-35). */
+export interface Delivery { readonly order: Id; readonly arrives: Time; readonly goods: readonly Goods[]; readonly waits: boolean }
 
 /** Una costruzione per il sito si ferma se nei file finali trova `STAND_IN` (docs/TECNICA.md, 11): per questo è nei testi che restano. */
 export const MADE_BY = 'STAND_IN rules'
@@ -46,12 +55,21 @@ const CUSTOMERS = 5
 const LINE_CELLS = 6
 /** I posti degli arredi: da 0 quelli di `FULL_PLAN`, poi quelli del piazzale, poi quelli comprati. */
 const YARD_SLOT = 100, BOUGHT_SLOT = 200
-/** Una sagoma comprata qui arriva dopo mezzo minuto vero: con i tempi di CO-56 si aspetterebbe troppo. */
+/** Un arredo o un ordine qui arrivano dopo mezzo minuto vero: con i tempi di CO-56 e ME-26 si aspetterebbe troppo. */
 export const DELIVERY = minutes(30)
 
 const nameFor = (model: CatalogId): string => (SHORT_NAMES[model] ?? nameOf(model)).it
 /** Quanti pezzi stanno su un ripiano. */
 export const holdsOf = (model: FurnitureModel, product: CatalogId): number => holds(model, getGoods(product))
+/** Quanti colli fanno dei pezzi: uno cominciato conta intero (ME-59). */
+export const cratesOf = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
+/** Un arredo da deposito: i suoi ripiani sono moduli, e la merce che c'è dentro è in magazzino. */
+export const isRack = (model: CatalogId): boolean => getFurniture(model).category === 'stockroom'
+export const isCheckout = (model: CatalogId): boolean => getFurniture(model).category === 'checkouts'
+/** A chi è assegnato un ripiano: nel messaggio è scritto solo se non è il prodotto dei pezzi che ci sono (formati.md, 4). */
+export const labelOf = ({ product, label = product }: FurnitureShelf): CatalogId | null => label
+const shelfLook = (label: CatalogId | null, product: CatalogId | null, units: number): FurnitureShelf =>
+  units === 0 ? { product: label, units: 0 } : label === product ? { product, units } : { product, units, label }
 
 export class FakeShop {
   now: Time = 2 * DAY + hours(10)
@@ -65,18 +83,32 @@ export class FakeShop {
   readonly pieces = new Map<Slot, Piece>()
   readonly people = new Map<Slot, Person>()
   readonly dock: (DockCrate | null)[] = START_PLAN.crates.map(() => null)
-  /** La cassa che lavora, chi ci è in fila dal primo, dove si sta e da dove si serve. */
-  readonly checkout: Slot = 0
+  readonly bell = new Bell()
+  /** La cassa che lavora, e chi ci è in fila dal primo. */
+  checkout: Slot = 0
   readonly line: Slot[] = []
-  readonly lineSpots: readonly Spot[]
-  readonly station: Spot
-  /** Dove il giocatore ha mandato il proprietario; `null` se fa da sé. */
-  order: Cell | null = null
-  /** Il proprietario è alla cassa, o ci sta andando. */
-  serving = true
+  /** Il lavoro che il giocatore ha appena chiesto, e quello che il proprietario sta facendo: comincia appena il gesto di prima si può fermare. */
+  asked: Job | null = null
+  job: Job | null = null
+  /** Il prodotto di questo viaggio, se il lavoro ne porta uno. */
+  trip: CatalogId | null = null
+  /** Il proprietario ha altro da fare: chi arriva alla cassa aspetta. */
+  away = false
+  /**
+   * Da quando il giocatore ordina della merce o dà un lavoro, nessuno fa più niente da solo: né il camion né il proprietario. Fino ad allora
+   * il negozio va avanti da sé, così si può guardare. Alla cassa invece torna sempre, se qualcuno aspetta: solo qui, finché con il giro 3 non
+   * arriva «Servi». Nel gioco vero non succede mai: dopo un lavoro resta dov'è (PA-34), e un ritorno da solo Manuel l'ha escluso.
+   */
+  byHand = false
+  /** Le consegne pagate e non ancora scese, dalla prima. */
+  deliveries: readonly Delivery[] = []
+  /** Che cosa ha portato il camion che è nel piazzale; `null` se non c'è. */
+  cargo: readonly Delivery[] | null = null
 
   private readonly structure = structureLook()
-  private readonly roads: Roads
+  private roads: Roads
+  /** Quanti pezzi si sono venduti, e in che giorno. */
+  private sold: { readonly day: number; readonly units: Map<CatalogId, number> } = { day: 0, units: new Map() }
   private path = new Uint16Array()
   private truckAt: Moment | null = null
   private nextId: Id = 1
@@ -89,47 +121,29 @@ export class FakeShop {
   constructor(readonly game: NewGame) {
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
     // ciò che nel lotto c'è già (CO-09): il marciapiede e i quattro posti auto
-    const yard = [...cellsIn(START_PLAN.sidewalk).map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]
+    const yard = [...[...cellsIn(START_PLAN.sidewalk), ...cellsIn(START_PLAN.path)].map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]
     yard.forEach(({ model, cell }, i) => this.put(YARD_SLOT + i, model, { ...cell, facing: 2 }))
 
-    const solid = FULL_PLAN.flatMap((_, slot) => { const { place, model } = this.piece(slot).look; return cellsOf(place, getFurniture(model)) })
-    this.roads = new Roads([...solid, ...START_PLAN.crates])
-    const { place, model } = this.piece(this.checkout).look
-    this.station = checkoutSpot(place, getFurniture(model), true)
-    const { stand, look } = checkoutSpot(place, getFurniture(model), false)
-    this.lineSpots = Array.from({ length: LINE_CELLS }, (_, i): Spot => {
-      const east = Math.min(i, 3)
-      return { stand: { col: stand.col + east, row: stand.row - (i - east), floor: stand.floor }, look }
-    })
+    this.roads = this.findRoads()
 
     this.enter(OWNER, { kind: 'owner', look: game.avatar, wardrobe: 1, companions: 0 }, this.station.stand, this.station.look)
     this.start(owner(this))
     for (let who = 1; who <= CUSTOMERS; who++) this.start(customer(this, who, CUSTOMERS))
     this.start(truck(this))
-    this.refreshIcons()
+    this.start(this.bell.watch(this))
+    this.refresh()
+    this.bell.check(this)
     this.takeFrame()
   }
 
   // ---------------------------------------------------------------- la porta, come quella delle regole vere
 
-  /** Un comando. Tre li capisce: la pausa, il clic destro, un arredo da comprare. Gli altri li accetta, e non succede niente. */
+  /** Un comando: che cosa vuol dire ognuno è in commands.ts. */
   apply(command: Command): Reply {
-    switch (command.do) {
-      case 'time.pause':
-        this.paused = command.on
-        return { ok: true }
-      case 'owner.go':
-        if (!this.roads.path(this.person(OWNER).cell, command.to, false)) return { ok: false, why: { code: 'walk.noWay' } }
-        this.order = command.to
-        return { ok: true }
-      case 'furniture.buy':
-        this.earn(-command.cost)
-        return { ok: true, made: this.buy(command.model, command.place) }
-      case 'goods.order':
-        return { ok: true, made: this.nextId++ }
-      default:
-        return { ok: true }
-    }
+    const reply = answer(this, command)
+    this.refresh()
+    this.bell.check(this)
+    return reply
   }
 
   /** Porta avanti il negozio fino a quell'istante compreso. */
@@ -147,7 +161,7 @@ export class FakeShop {
       if (!done) this.alarms.push({ at: at + value, turn: this.nextTurn++, script })
     }
     this.now = until
-    this.refreshIcons()
+    this.refresh()
   }
 
   /** Le novità per la vista, e le azzera. `spare`: un blocco avanzato da riempire di nuovo. */
@@ -178,12 +192,24 @@ export class FakeShop {
 
   person(who: Slot): Person { return found(this.people.get(who), `al posto ${who} non c’è nessuno`) }
   piece(slot: Slot): Piece { return found(this.pieces.get(slot), `al posto ${slot} non c’è nessun arredo`) }
-  /** L'arredo con quell'id, se c'è: le pagine del tablet non conoscono i posti. */
-  byId(id: unknown): FurnitureLook | undefined { return [...this.pieces.values()].find(({ look }) => look.id === id)?.look }
+  /** L'arredo con quell'id, se c'è: le pagine del tablet e i comandi non conoscono i posti. */
+  byId(id: unknown): Piece | undefined { return [...this.pieces.values()].find(({ look }) => look.id === id) }
+  /** Ciò che nel lotto c'era già (CO-09): si sposta e si toglie dalla fase 2. */
+  isYard(slot: Slot): boolean { return slot >= YARD_SLOT && slot < BOUGHT_SLOT }
+  /** Da dove si serve alla cassa che lavora. */
+  get station(): Spot { return this.atCheckout(true) }
+  /** I posti di chi è in fila, dal primo. */
+  get lineSpots(): readonly Spot[] {
+    const { stand, look } = this.atCheckout(false)
+    return Array.from({ length: LINE_CELLS }, (_, i): Spot => {
+      const east = Math.min(i, 3)
+      return { stand: { col: stand.col + east, row: stand.row - (i - east), floor: stand.floor }, look }
+    })
+  }
 
   enter(who: Slot, about: Omit<PersonLook, 'id'>, cell: Cell, look = cellCenter(cell)): void {
     const person: PersonLook = { id: this.nextId++, ...about }, at = cellCenter(cell)
-    const doing: Moment = { who, action: ACTION.idle, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
+    const doing: Moment = { who, action: ACTION.idle, atOnce: false, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
     this.people.set(who, { who, look: person, holds: null, face: 'calm', cell, doing, goods: [] })
     this.moments.push(doing)
     this.tell({ is: 'enter', who, person })
@@ -194,11 +220,11 @@ export class FakeShop {
     this.tell({ is: 'leave', who })
   }
 
-  /** Fa vedere un gesto, e rende quanto dura: lo si aspetta con `yield`. */
+  /** Fa vedere un gesto, e rende quanto dura: lo si aspetta con `yield`. Se quello di prima non è finito, lo interrompe subito. */
   show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number } = {}): Time {
     const person = this.person(who)
     person.doing = {
-      who, action, furniture: what.furniture ?? NONE, shelf: what.shelf ?? NO_SHELF, units: what.units ?? 0,
+      who, action, atOnce: person.doing.end > this.now, furniture: what.furniture ?? NONE, shelf: what.shelf ?? NO_SHELF, units: what.units ?? 0,
       from: cellCenter(person.cell), to: look, start: this.now, end: this.now + lasts,
     }
     this.moments.push(person.doing)
@@ -206,25 +232,36 @@ export class FakeShop {
   }
   /** Una casella alla volta fino a `to`. A ogni casella `stop` può dire di fermarsi. Rende `true` se è arrivato. */
   *walk(who: Slot, to: Cell, pace: Time, stop?: () => boolean): Script<boolean> {
-    const person = this.person(who), path = this.roads.path(person.cell, to, person.look.kind === 'customer') ?? []
-    const numbers = Uint16Array.from(path, cellNumber)
-    for (const [i, cell] of path.entries()) {
-      if (stop?.()) break
-      // la strada che resta, dalla casella dopo: si dice quando cambia, e quelle passate le toglie chi disegna (formati.md, 4)
-      if (who === OWNER) this.path = numbers.slice(i + 1)
-      if (who === OWNER && i === 0) this.tell({ is: 'path', cells: this.path })
-      this.show(who, ACTION.walk, pace, cellCenter(cell))
-      person.cell = cell
+    const person = this.person(who)
+    let roads: Roads | null = null, left: readonly Cell[] = [], told = false
+    while (!stop?.()) {
+      // si parte, o intanto è cambiata la pianta: si cerca la strada di adesso, e se non c'è ci si ferma (PA-38)
+      const isNew = roads !== this.roads
+      if (isNew) left = this.wayFor(person, to) ?? []
+      roads = this.roads
+      if (!left.length) break
+      const [next, ...after] = left
+      left = after
+      if (who === OWNER) {
+        // la strada che resta, dalla casella dopo: si dice quando cambia, e quelle passate le toglie chi disegna (formati.md, 4)
+        this.path = Uint16Array.from(left, cellNumber)
+        if (isNew) this.tell({ is: 'path', cells: this.path })
+        told = true
+      }
+      this.show(who, ACTION.walk, pace, cellCenter(next))
+      person.cell = next
       yield pace
     }
-    if (who === OWNER && path.length) {
+    if (told) {
       this.path = new Uint16Array()
       this.tell({ is: 'path', cells: this.path })
     }
     return same(person.cell, to)
   }
+  /** Le caselle da una persona a `to`; `null` se non ci si arriva. */
+  wayFor({ cell, look }: Person, to: Cell): readonly Cell[] | null { return this.roads.path(cell, to, look.kind === 'customer') }
   drive(lasts: Time, from: Point, to: Point): Time {
-    this.truckAt = { who: TRUCK, action: ACTION.drive, furniture: NONE, shelf: NO_SHELF, units: 0, from, to, start: this.now, end: this.now + lasts }
+    this.truckAt = { who: TRUCK, action: ACTION.drive, atOnce: false, furniture: NONE, shelf: NO_SHELF, units: 0, from, to, start: this.now, end: this.now + lasts }
     this.moments.push(this.truckAt)
     return lasts
   }
@@ -237,31 +274,118 @@ export class FakeShop {
     this.tell({ is: 'mood', who, face, hurry: false })
   }
 
-  /** I ripiani della sala che hanno un prodotto, nell'ordine in cui si sono comprati gli arredi. Le buste di una cassa non si vendono. */
-  onSale(who: Slot): ShelfPlace[] {
-    return [...this.pieces.values()].filter(({ look }) => look.state === 'ready').flatMap(({ slot, look }) => {
+  /** I ripiani della sala, nell'ordine in cui si sono comprati gli arredi. Con quello delle buste di ogni cassa, che si riempie da dietro. */
+  shelves(who: Slot): ShelfPlace[] {
+    return [...this.pieces.values()].filter(({ look }) => look.state === 'ready' && !isRack(look.model)).flatMap(({ slot, look }) => {
       const model = getFurniture(look.model)
-      return model.customers === 'none' || model.category === 'checkouts' ? [] : look.shelves.flatMap(({ product, units }, i) => (product === null ? [] : [{
-        slot, shelf: i + 1, product, units, holds: holdsOf(model, product), spot: shelfSpot(look.place, model, i + 1, who), swing: model.data.swingDoors?.includes(i + 1) ?? false,
-      }]))
+      return look.shelves.map((one, i): ShelfPlace => {
+        const { product, units } = one, shelf = i + 1, label = labelOf(one)
+        const spot = isCheckout(look.model) ? checkoutSpot(look.place, model, true) : shelfSpot(look.place, model, shelf, who)
+        return { slot, shelf, label, product, units, holds: label ? holdsOf(model, label) : 0, spot, swing: model.data.swingDoors?.includes(shelf) ?? false }
+      })
     })
   }
-  /** I prodotti finiti: hanno un ripiano, ma nessun pezzo su nessuno dei loro. */
-  ended(): CatalogId[] {
-    const all = this.onSale(OWNER), left = new Set(all.filter(({ units }) => units > 0).map(({ product }) => product))
-    return [...new Set(all.map(({ product }) => product))].filter((product) => !left.has(product))
+  /** Quelli da cui si compra: con della merce, o con il cartellino di quella che manca. */
+  onSale(who: Slot): ShelfPlace[] { return this.shelves(who).filter(({ slot, product }) => product !== null && !isCheckout(this.piece(slot).look.model)) }
+  /** Lo stesso ripiano com'è adesso. `undefined` se intanto è stato venduto o spostato: chi ci andava deve ricominciare (ME-66). */
+  recheck({ slot, shelf, spot }: ShelfPlace, who: Slot): ShelfPlace | undefined {
+    return this.shelves(who).find((one) => one.slot === slot && one.shelf === shelf && same(one.spot.stand, spot.stand))
   }
-  /** Aggiunge o toglie pezzi da un ripiano, e rende quanti: se ce ne sono meno si prendono quelli che ci sono (CL-63). */
-  moveUnits({ slot, shelf }: Pick<ShelfPlace, 'slot' | 'shelf'>, units: number, by: Slot): number {
-    const piece = this.piece(slot), old = piece.look.shelves[shelf - 1], moved = Math.max(-old.units, units)
-    piece.look = { ...piece.look, shelves: piece.look.shelves.with(shelf - 1, { ...old, units: old.units + moved }) }
-    this.tell({ is: 'shelf', furniture: slot, shelf, product: old.product, units: old.units + moved, by })
+  /** I prodotti finiti: hanno un ripiano, ma in sala non ce n'è più nemmeno un pezzo (SQ-156). Le buste non sono un prodotto. */
+  ended(): CatalogId[] {
+    const left = new Set(this.onSale(OWNER).filter(({ units }) => units > 0).map(({ product }) => product))
+    return [...new Set(this.shelves(OWNER).map(({ label }) => label))].filter((label) => label !== null && label !== PAPER_BAGS && !left.has(label)) as CatalogId[]
+  }
+  /** Di ogni ripiano di un arredo, se gli manca la merce: il suo prodotto è finito. Una cassa guarda solo le sue buste (ME-112). */
+  missingIn({ look: { model, state, shelves } }: Piece, ended = this.ended()): boolean[] {
+    if (state !== 'ready' || isRack(model)) return shelves.map(() => false)
+    return shelves.map((one) => (isCheckout(model) ? one.units === 0 : ended.some((product) => product === labelOf(one))))
+  }
+  /** Scrive un ripiano o un modulo. Senza `label` il cartellino resta quello che c'è. */
+  setShelf({ slot, shelf }: Pick<ShelfPlace, 'slot' | 'shelf'>, { product, units, label }: FurnitureShelf, by?: Slot): void {
+    const piece = this.piece(slot), { shelves } = piece.look, now = shelfLook(label === undefined ? labelOf(shelves[shelf - 1]) : label, product, units)
+    piece.look = { ...piece.look, shelves: shelves.with(shelf - 1, now) }
+    this.tell({ is: 'shelf', furniture: slot, shelf, ...now, ...(by === undefined ? {} : { by }) })
+  }
+  /** Aggiunge o toglie dei pezzi, e rende quanti: se ce ne sono meno si prendono quelli che ci sono (CL-63). */
+  moveUnits(at: Pick<ShelfPlace, 'slot' | 'shelf'>, product: CatalogId, units: number, by?: Slot): number {
+    const old = this.piece(at.slot).look.shelves[at.shelf - 1], moved = old.units && old.product !== product ? 0 : Math.max(-old.units, units)
+    if (moved) this.setShelf(at, { product, units: old.units + moved }, by)
     return Math.abs(moved)
   }
-  setDock(place: number, crate: DockCrate | null, by?: Slot): void {
-    this.dock[place] = crate
+  setDock(crates: readonly (DockCrate | null)[], by?: Slot): void {
+    this.dock.splice(0, this.dock.length, ...crates)
     this.tell({ is: 'dock', crates: [...this.dock], ...(by === undefined ? {} : { by }) })
   }
+  /** Mette la merce dov'è in `stores`: dice solo i posti che cambiano. */
+  store(stores: Stores, by?: Slot): void {
+    for (const { slot, shelf, product, units } of stores.modules) {
+      const old = this.piece(slot).look.shelves[shelf - 1]
+      if (old.units !== units || (units && old.product !== product)) this.setShelf({ slot, shelf }, { product, units }, by)
+    }
+    if (stores.dock.some((crate, i) => crate?.product !== this.dock[i]?.product || crate?.units !== this.dock[i]?.units)) this.setDock(stores.dock, by)
+  }
+
+  // ---------------------------------------------------------------- ciò che fa un comando
+
+  newId(): Id { return this.nextId++ }
+  /** L'incarico del proprietario; anche quello appena chiesto, che in pausa non è ancora cominciato. */
+  get work(): Job | null { return this.asked?.kind === 'stop' ? null : this.asked ?? this.job }
+  /** Un lavoro nuovo prende il posto di quello in corso (PA-32). */
+  ask(job: Job): void {
+    if (job.kind !== 'go') this.byHand = true
+    this.asked = job
+    this.trip = firstTrip(this, job)
+  }
+  buy(model: CatalogId, place: Place, cost: Cents): Id {
+    const slot = Math.max(BOUGHT_SLOT, ...this.pieces.keys()) + 1, look = this.put(slot, model, place, { state: 'ghost', arrives: this.now + DELIVERY })
+    this.earn(-cost)
+    this.tell({ is: 'furniture', slot, now: look })
+    this.start(this.bring(slot, look.id))
+    return look.id
+  }
+  /** Un arredo com'è adesso, `null` se si è venduto: chi guarda lo riceve intero. */
+  change(piece: Piece, now: FurnitureLook | null): void {
+    const { slot, look } = piece
+    if (now) piece.look = now
+    else this.pieces.delete(slot)
+    this.tell({ is: 'furniture', slot, now })
+    if (now?.place !== look.place || now.state !== look.state) this.roads = this.findRoads()
+    // venduta la cassa che lavora, si serve all'altra
+    if (!now && slot === this.checkout) this.checkout = found([...this.pieces.values()].find((other) => other.look.state === 'ready' && isCheckout(other.look.model)), 'non c’è più una cassa').slot
+  }
+  /** A che ora arriverebbe un ordine fatto adesso: a minuti interi, perché è l'ora che si legge (ME-34). */
+  get nextArrival(): Time { return Math.ceil((this.now + DELIVERY) / MINUTE) * MINUTE }
+  /** Una consegna in più: parte subito, e arriva tutta insieme (ME-29). */
+  send(goods: readonly Goods[], arrives: Time): Id {
+    const order = this.newId()
+    this.deliveries = [...this.deliveries, { order, arrives, goods, waits: false }].toSorted((a, b) => a.arrives - b.arrives)
+    return order
+  }
+  /**
+   * Scende ciò che è arrivato e trova posto, un prodotto dopo l'altro (ME-36). Il resto aspetta sul camion (ME-35). Un collo diviso fra un
+   * modulo e lo scarico conta allo scarico, come nel carrello: così il numero è quello dei colli che poi si vedono lì.
+   */
+  unload(): void {
+    const stores = Stores.of(this), down = { crates: 0, stockroom: 0, dock: 0 }
+    this.deliveries = this.deliveries.flatMap((delivery) => {
+      if (delivery.arrives > this.now) return [delivery]
+      const goods = delivery.goods.flatMap(({ product, units }) => {
+        const { dock, left } = stores.put(product, units), crates = cratesOf(product, units - left), outside = cratesOf(product, dock)
+        down.crates += crates
+        down.stockroom += crates - outside
+        down.dock += outside
+        return left ? [{ product, units: left }] : []
+      })
+      return goods.length ? [{ ...delivery, goods, waits: true }] : []
+    })
+    if (!down.crates) return
+    this.store(stores)
+    this.bell.delivered(this, down)
+  }
+  /** Quanti pezzi di un prodotto si sono venduti oggi. */
+  soldToday(product: CatalogId): number { return this.sold.day === this.day ? this.sold.units.get(product) ?? 0 : 0 }
+  get day(): number { return Math.floor(this.now / DAY) + 1 }
 
   joinLine(who: Slot): void {
     this.line.push(who)
@@ -269,8 +393,14 @@ export class FakeShop {
   }
   /** Il pagamento: succede tutto insieme, una volta sola (CL-92). */
   cash(who: Slot): void {
-    const { goods } = this.person(who), total = goods.reduce((sum, product) => sum + getProduct(product).price, 0)
+    const person = this.person(who), { goods } = person, total = goods.reduce((sum, product) => sum + getProduct(product).price, 0), { day } = this
+    if (this.sold.day !== day) this.sold = { day, units: new Map() }
+    for (const product of goods) this.sold.units.set(product, this.soldToday(product) + 1)
+    // pagati, non sono più merce del negozio
+    person.goods = []
     this.line.splice(this.line.indexOf(who), 1)
+    // la spesa esce in una busta di quella cassa (CL-159)
+    this.moveUnits({ slot: this.checkout, shelf: 1 }, PAPER_BAGS, -1)
     this.earn(total)
     this.receipts++
     this.tell({ is: 'receipt', checkout: this.checkout, total })
@@ -283,6 +413,15 @@ export class FakeShop {
 
   private tell(change: Untimed<Change>): void { this.changes.push({ at: this.now, ...change }) }
   private start(script: Script): void { this.alarms.push({ at: this.now, turn: this.nextTurn++, script }) }
+  private atCheckout(back: boolean): Spot {
+    const { place, model } = this.piece(this.checkout).look
+    return checkoutSpot(place, getFurniture(model), back)
+  }
+  /** Non si cammina sugli arredi né sullo scarico. Una sagoma non è ancora lì, e il piazzale si calpesta. */
+  private findRoads(): Roads {
+    const solid = [...this.pieces.values()].filter(({ slot, look }) => look.state !== 'ghost' && !this.isYard(slot))
+    return new Roads([...solid.flatMap(({ look: { place, model } }) => cellsOf(place, getFurniture(model))), ...START_PLAN.crates])
+  }
   private put(slot: Slot, model: CatalogId, place: Place, more: Partial<FurnitureLook> = {}): FurnitureLook {
     // il numero più piccolo libero fra gli arredi con lo stesso nome (CO-123)
     const taken = new Set([...this.pieces.values()].filter(({ look }) => nameFor(look.model) === nameFor(model)).map(({ look }) => look.number))
@@ -295,20 +434,16 @@ export class FakeShop {
     this.pieces.set(slot, { slot, look, icon: null, shelf: 0 })
     return look
   }
-  private buy(model: CatalogId, place: Place): Id {
-    const slot = Math.max(BOUGHT_SLOT, ...this.pieces.keys()) + 1, look = this.put(slot, model, place, { state: 'ghost', arrives: this.now + DELIVERY })
-    this.tell({ is: 'furniture', slot, now: look })
-    this.start(this.delivery(slot))
-    return look.id
-  }
-  /** CO-55: prima una sagoma, poi un pacco. Qui nessuno lo monta: lo insegna l'apertura del giro 2. */
-  private *delivery(slot: Slot): Script {
+  /** CO-55: prima una sagoma, poi un pacco da montare. */
+  private *bring(slot: Slot, id: Id): Script {
     yield DELIVERY
-    const { id, model, number, place, shelves } = this.piece(slot).look
-    this.piece(slot).look = { id, model, number, place, state: 'parcel', built: 0, shelves }
-    this.tell({ is: 'furniture', slot, now: this.piece(slot).look })
+    const piece = this.pieces.get(slot)
+    if (piece?.look.id !== id) return
+    const { model, number, place, shelves } = piece.look
+    this.change(piece, { id, model, number, place, state: 'parcel', built: 0, shelves })
+    this.bell.check(this)
   }
-  private earn(money: Cents): void {
+  earn(money: Cents): void {
     this.balance += money
     this.tell({ is: 'balance', now: this.balance })
   }
@@ -318,25 +453,29 @@ export class FakeShop {
     this.tell({ is: 'line', checkout: this.checkout, people })
   }
 
-  /** L'icona di ogni arredo (AS-103): prima chi aspetta e nessuno serve, poi un prodotto finito, poi un pacco da montare. */
-  private refreshIcons(): void {
-    const ended = new Set(this.ended())
+  /** L'icona di ogni arredo (AS-103): prima chi aspetta e nessuno serve, poi la merce che manca, poi un pacco da montare. */
+  private refresh(): void {
+    const ended = this.ended()
     for (const piece of this.pieces.values()) {
-      const { slot, look } = piece, unserved = slot === this.checkout && this.line.length > 0 && !this.serving
-      const shelf = unserved ? 0 : look.shelves.findIndex(({ product }) => product !== null && ended.has(product)) + 1
+      const { slot, look } = piece, unserved = slot === this.checkout && this.isUnserved
+      const shelf = unserved ? 0 : this.missingIn(piece, ended).indexOf(true) + 1
       const icon: Icon = unserved ? 'unserved' : shelf ? 'empty' : look.state === 'parcel' ? 'build' : null
       if (icon === piece.icon && shelf === piece.shelf) continue
       Object.assign(piece, { icon, shelf })
       this.tell({ is: 'icon', furniture: slot, icon, ...(shelf ? { shelf } : {}) })
     }
   }
+  /** Le buste della cassa che lavora: senza, non si comincia a servire nessun altro (CL-160). */
+  get bags(): number { return this.piece(this.checkout).look.shelves[0].units }
+  /** Qualcuno aspetta alla cassa, e nessuno ci sta andando (SC-131). Se mancano le buste, prima servono loro. */
+  get isUnserved(): boolean { return this.line.length > 0 && this.away && this.bags > 0 }
 
   /** I tratti in un blocco. In quello avanzato i tratti vecchi restano in fondo, e non contano: è così anche nelle regole vere. */
   private write(moments: readonly Moment[], spare?: ArrayBuffer): { segments: ArrayBuffer; count: number } {
     const needed = moments.length * SEGMENT_BYTES
     const segments = spare && spare.byteLength >= needed ? spare : new ArrayBuffer(Math.max(needed, 16 * SEGMENT_BYTES)), view = new DataView(segments)
     moments.forEach(({ from, to, start, end, ...rest }, i) => writeSegment(view, i, {
-      ...rest, atOnce: false, floor: 0, cart: null,
+      ...rest, floor: 0, cart: null,
       fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: (start - this.now) / minutes(1), end: (end - this.now) / minutes(1),
     }))
     return { segments, count: moments.length }
@@ -344,6 +483,8 @@ export class FakeShop {
 }
 
 type Untimed<C> = C extends unknown ? Omit<C, 'at'> : never
+/** Un arredo come lo nominano le frasi: «Cassa 1» (CO-123). */
+export const named = ({ look: { id, model, number } }: Piece): Named => ({ id, model, number })
 export const same = (a: Cell, b: Cell): boolean => a.col === b.col && a.row === b.row && a.floor === b.floor
 function found<T>(thing: T | undefined, or: string): T {
   if (thing === undefined) throw new Error(`${MADE_BY}: ${or}`)

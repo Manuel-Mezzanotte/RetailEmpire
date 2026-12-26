@@ -61,7 +61,7 @@ class Fixture:
         data = words(row['dati'])
         self.code, self.id, self.kit, self.stands = row['codice'], row['id'], row['kit'], row['posa']
         self.width, self.depth, self.height = int(row['largo']), int(row['profondo']), float(row['alto'])
-        self.customers, self.staff = row['accesso_clienti'], row['accesso_addetti']
+        self.customers, self.staff, self.climate = row['accesso_clienti'], row['accesso_addetti'], row['ambiente']
         self.shelves = int(row['ripiani'] or 0)
         self.clear = float(data['luce']) / 100 if 'luce' in data else None
         self.swing = numbers(data.get('ante-girevoli'))
@@ -78,6 +78,8 @@ class Shape:
 
 # ---------------------------------------------------------------- che cosa c'è da fare
 class Job:
+    """Un file da fare. `make` è `None` se nessuno l'ha ancora disegnato."""
+
     def __init__(self, folder, family, name, make):
         self.folder, self.family, self.name, self.make = folder, family, name, make
 
@@ -89,27 +91,28 @@ def jobs():
     out = []
     for row in table('arredi'):
         family = row['kit'].removeprefix('kit-').replace('-', '_')
-        if int(row['fase']) > PHASE or not os.path.exists(os.path.join(HERE, 'furniture', family + '.py')):
+        if int(row['fase']) > PHASE:
             continue
-        module = importlib.import_module('furniture.' + family)
-        if row['codice'] in getattr(module, 'READY', [row['codice']]):
-            out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
+        module = importlib.import_module('furniture.' + family) if os.path.exists(os.path.join(HERE, 'furniture', family + '.py')) else None
+        ready = module and row['codice'] in getattr(module, 'READY', [row['codice']])
+        out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row)) if ready else None))
     packages, crates = importlib.import_module('shapes.packages'), importlib.import_module('shapes.crate')
     for row in table('forme'):
         if int(row['fase']) <= PHASE:
-            out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=package(packages, row['id']), item=Shape(row): build(m, item))))
+            build = package(packages, row['id'])
+            out.append(Job('shapes', 'packages', row['id'], build and thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
+    out.append(Job('shapes', 'crate', 'parcel', thing('parcel', crates.parcel)))
     out.append(Job('', 'building', 'building', building))
     out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
-    if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
-        out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
+    out.append(Job('', 'sign', 'sign', lambda: many('sign', *importlib.import_module('store_sign').sign())))
     return [job for job in out if job.wanted()]
 
 
 def package(packages, shape):
-    """La funzione che fa questa forma: ha il suo stesso nome."""
-    return getattr(packages, shape.removeprefix('shape-').replace('-', '_'))
+    """La funzione che fa questa forma: ha il suo stesso nome. `None` se non c'è ancora."""
+    return getattr(packages, shape.removeprefix('shape-').replace('-', '_'), None)
 
 
 def thing(name, build):
@@ -137,17 +140,24 @@ def fixture(build, item):
 
 
 def building():
-    """L'edificio: tanti pezzi in un file solo, come `wall_near`, con un elenco di zone per tutti."""
     walls = importlib.import_module('building')
-    made, root = walls.building(), empty('building', None)
+    return many('building', walls.building(), {f'{name}_{detail}': data for name, data in walls.LEAVES.items() for detail in ('near', 'far')})
+
+
+def many(name, made, notes):
+    """Tanti pezzi in un file solo, con un elenco di zone per tutti. `notes`: ciò che un pezzo sa oltre alla sua forma; chi non ha forma è un punto."""
+    root = empty(name, None)
     for m in made:
         ob = m.to_blender(m.name)
         ob.parent = root
-        for key, value in walls.LEAVES.get(m.name.rpartition('_')[0], {}).items():
+        for key, value in notes.get(m.name, {}).items():
             ob[key] = value
-    root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
-    for m in made:
+        for h in m.hooks:
+            empty(h['name'], root, h['at'], h['data'])
         print(f'·   {m.name}: {m.triangles()} triangoli')
+    for point in notes.keys() - {m.name for m in made}:
+        empty(point, root, data=notes[point])
+    root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
     sums = [sum(m.triangles() for m in made if m.lod == lod) for lod in (0, 1)]
     return {'triangles': sums, 'zones': made[0].zones, 'points': [m.name for m in made]}, {'export_animations': False, 'export_texcoords': False}
 
@@ -203,11 +213,12 @@ def write_sheets():
     packages, packs, page = (importlib.import_module(name) for name in ('shapes.packages', 'prints.packs', 'prints.page'))
     pages, shapes, wanted = packs.pages(), {row['id']: Shape(row) for row in table('forme')}, {}
     for row in table('prodotti'):
-        if int(row['fase']) <= PHASE:
+        build = package(packages, row['forma'])
+        if int(row['fase']) <= PHASE and build:
             m = kit.Model(row['forma'], 0)
-            package(packages, row['forma'])(m, shapes[row['forma']])
+            build(m, shapes[row['forma']])
             wanted[row['id']] = m.sheet
-    wrong = [f'{name}: non è un prodotto di questa fase' for name in pages if name not in wanted]
+    wrong = [f'{name}: non è un prodotto di questa fase, o la sua forma non c\'è ancora' for name in pages if name not in wanted]
     wrong += [f'{name}: la sua forma vuole un foglio di {size[0]} × {size[1]} mm, ' + (f'questo è {pages[name].wide} × {pages[name].tall}' if name in pages else 'e non c\'è')
               for name, size in wanted.items() if name not in pages or (pages[name].wide, pages[name].tall) != size]
     if wrong:
@@ -219,7 +230,10 @@ def write_sheets():
 def main():
     if bpy.app.version_string.split()[0] != BLENDER:
         sys.exit(f'Serve Blender {BLENDER}, questo è {bpy.app.version_string}: i file verrebbero diversi')
-    todo, sheets = jobs(), WHAT in (None, 'shapes', 'packages', 'packs')
+    asked = jobs()
+    todo, later, sheets = [job for job in asked if job.make], [job for job in asked if not job.make], WHAT in (None, 'shapes', 'packages', 'packs')
+    if later:
+        print('· ancora da disegnare: ' + ', '.join(f'{job.folder}/{job.name}' for job in later), flush=True)
     if not todo and not sheets:
         sys.exit(f'Niente da fare per {WHAT or "tutto"} {WHICH or ""}'.rstrip())
     if sheets:

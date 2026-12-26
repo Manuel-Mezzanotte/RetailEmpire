@@ -306,7 +306,7 @@ Si costruiscono una volta sola, in `src/ui/parts/`, con Base UI e Tailwind come 
 
 ### Le lingue
 
-- `src/text/it/` e `src/text/en/` hanno gli stessi file e le stesse voci. Se ne manca una il gioco non si costruisce.
+- `src/text/it/` e `src/text/en/` hanno gli stessi file e le stesse voci. Se ne manca una il gioco non si costruisce; se manca nel manuale, che è un elenco, si ferma `npm test`.
 - **Regole e server non scrivono mai frasi.** Mandano un codice con i suoi dati, `{ code: 'money.short', missing: 12000 }`, e il testo diventa «Ti mancano 120 €» o «You need €120 more». *Perché:* così la lingua si cambia anche a partita aperta (SC-185), e un salvataggio non contiene parole di una lingua sola.
 - I nomi di arredi e prodotti vengono dal CSV. A che cosa serve un arredo no: la frase sta in `src/text/it/furniture.ts` e `src/text/en/furniture.ts`, una per ogni arredo che si può comprare. Una prova si ferma se ne manca una (SC-222).
 - Importi, ore e percentuali si scrivono solo con `src/text/format.ts` (SC-186). Singolare e plurale con una funzione sola: all'italiano e all'inglese bastano due forme.
@@ -578,7 +578,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 **8. I testi.**
 - `src/text/it`, `src/text/en`, `format.ts` e la prova delle voci. Dentro ci sono le frasi di tutti i motivi e di tutti gli avvisi di [formati.md](tecnica/formati.md), 3 e 7, in italiano e in inglese.
 - Un file per argomento, anche se ancora vuoto: motivi, avvisi, ciò che viene prima di giocare (`entry.ts`), barre, tablet, schede, arredi, manuale. *Perché:* nel primo giro ci scrivono in due, e così nessuno tocca il file dell'altro né l'indice.
-- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più. Se manca una riga inglese del manuale, invece, si ferma `npm test`.
+- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più; se la si toglie dal manuale, voce intera o una sua riga, si ferma `npm test`.
 
 **9. Le controfigure** della sezione 11, tutte e cinque.
 - *Fatto quando:* con le regole finte la mappa piatta mostra cinque clienti che girano, un frigo che si svuota e un rifiuto con il suo motivo.
@@ -839,11 +839,13 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `core`, dalle basi della fase 1 | 3080 | 3081 | 55446 |
 | `test-a`, per chi prova | 3090 | 3091 | 55447 |
 | `test-b`, per chi prova | 3100 | 3101 | 55448 |
+| `scene`, quando il negozio 3D si fa in due | 3110 | 3111 | 55449 |
 
-✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
+✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina; quelle di `scene` lo erano il 26. Il database si raggiunge solo da questo Mac.
 
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
 - **Le copie nascono tutte prima delle basi**, tranne tre che nascono quando le basi finiscono: `account`, `test-a` e `test-b`. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **`scene` è nata per ultima**, il 26 dicembre, dal ramo `first-store-world`: lì un'altra persona costruisce ciò che nel negozio 3D sta fermo, e chi ha cominciato fa le persone.
 - **`test-a` e `test-b` sono di chi prova**, sui rami `first-store-test-a` e `first-store-test-b`. *Perché:* chi prova non è chi ha scritto, e rompe il codice apposta. Con una copia sua lo fa senza disturbare chi costruisce, e in due provano nello stesso momento.
 - **Una copia che non serve più**, come `account` quando Sito e tablet torna uno solo, si lascia ferma: unito il suo ramo, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.

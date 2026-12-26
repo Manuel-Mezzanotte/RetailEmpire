@@ -6,8 +6,10 @@ import index from '../../public/models/index.json'
 import { getFurniture } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { ModelIndex, Zone } from '../shared/models'
+import type { PackSheets } from '../shared/symbols/pack-sheets'
 import type { Board, Clip, Door, Form, Model, ModelSource, Pack, PeopleModel, Point, Shape, Stand, Wear } from './model'
 import { EMPTY } from './model'
+import { loadSheets } from './pack-sheet'
 import { plainBuilding, plainFurniture, plainShape } from './plain'
 
 type Numbers = BufferAttribute | InterleavedBufferAttribute
@@ -49,8 +51,10 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, ad
   return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
 }
 
-/** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i muri, le persone. */
-export interface Wanted { readonly furniture?: Iterable<CatalogId>; readonly shapes?: Iterable<string>; readonly building?: boolean; readonly people?: boolean }
+/** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i fogli stampati sulle confezioni, i muri, l'insegna, le persone. */
+export interface Wanted {
+  readonly furniture?: Iterable<CatalogId>; readonly shapes?: Iterable<string>; readonly sheets?: boolean; readonly building?: boolean; readonly sign?: boolean; readonly people?: boolean
+}
 
 /** I modelli già arrivati. Chi disegna chiede e va avanti; al posto di quelli che mancano c'è una forma di riserva. */
 export class Library {
@@ -58,7 +62,9 @@ export class Library {
   /** Le forme semplici prestate a chi non si è riusciti a scaricare. */
   private readonly lent = new Map<CatalogId, Model>()
   private walls: Pack | null = null
+  private letters: Pack | null = null
   private persons: PeopleModel | null = null
+  private printed: PackSheets | null = null
   constructor(private readonly source: ModelSource, private readonly missing: (id: string) => void) {}
 
   /** Il modello di un arredo, se è già arrivato, o la forma che gli si è prestata. */
@@ -74,17 +80,23 @@ export class Library {
     return model
   }
   get building(): Pack { return this.walls ??= plainBuilding() }
+  /** I pezzi dell'insegna. `null`: non sono arrivati, e la facciata resta senza. */
+  get sign(): Pack | null { return this.letters }
   get people(): PeopleModel | null { return this.persons }
+  /** Ciò che è stampato sulle confezioni. Prima che arrivi, niente: le confezioni portano un'etichetta semplice. */
+  get sheets(): PackSheets { return this.printed ?? NO_SHEETS }
 
   /** Aspetta che ci sia tutto questo. `arrived` conta i file arrivati. */
-  async want({ furniture = [], shapes = [], building = false, people = false }: Wanted, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
+  async want({ furniture = [], shapes = [], sheets = false, building = false, sign = false, people = false }: Wanted, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
     const waiting: (() => Promise<void>)[] = []
     for (const id of new Set(furniture)) {
       const key = furnitureKey(id)
       if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(id, plainFurniture(id))) })
     }
     for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key))) })
+    if (sheets && !this.printed) waiting.push(async () => { this.printed = await loadSheets() })
     if (building && !this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
+    if (sign && !this.letters) waiting.push(async () => { this.letters = (await this.source.pack('sign')) ?? this.instead('sign', null) })
     if (people && !this.persons) waiting.push(async () => { this.persons = (await this.source.people()) ?? this.instead('people', null) })
     let count = 0
     await Promise.all(waiting.map(async (get) => {
@@ -98,6 +110,7 @@ export class Library {
   }
 }
 const furnitureKey = (id: CatalogId): string => `furniture/${getFurniture(id).code}`
+const NO_SHEETS: PackSheets = { parts: {}, packs: {} }
 
 export async function readModel(file: ArrayBuffer): Promise<Model> {
   const { scene } = await new GLTFLoader().parseAsync(file, '')
@@ -164,20 +177,19 @@ function compact(geometry: BufferGeometry): Shape {
   return shape
 }
 
-/** Un pezzo si chiama `nome_near` o `nome_far`. */
+/** Un pezzo si chiama `nome_near` o `nome_far`; se ha una forma sola, soltanto `nome`. */
 const PIECE = /^(.+)_(near|far)$/
 
 export async function readPack(file: ArrayBuffer): Promise<Pack> {
   const { scene } = await new GLTFLoader().parseAsync(file, '')
-  const [root] = scene.children, pieces = new Map<string, { near: Form; far: Form }>()
+  const [root] = scene.children, pieces = new Map<string, { near: Form; far: Form }>(), notes = new Map<string, Record<string, unknown>>()
   for (const node of root.children) {
-    const [, name, detail] = PIECE.exec(node.name) ?? []
-    if (!name) continue
-    const piece = pieces.get(name) ?? { near: EMPTY, far: EMPTY }
-    piece[detail as 'near' | 'far'] = formOf(node)
-    pieces.set(name, piece)
+    const [, name = node.name, detail] = (PIECE.exec(node.name) ?? []) as (string | undefined)[], form = formOf(node)
+    notes.set(name, node.userData)
+    if (detail) pieces.set(name, { near: EMPTY, far: EMPTY, ...pieces.get(name), [detail]: form })
+    else if (form.opaque || form.glass) pieces.set(name, { near: form, far: form })
   }
-  return { zones: (root.userData as { zones: readonly Zone[] }).zones, pieces }
+  return { zones: (root.userData as { zones: readonly Zone[] }).zones, pieces, notes }
 }
 
 /** Le pose sono scritte trenta volte al secondo. */

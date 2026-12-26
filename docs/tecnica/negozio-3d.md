@@ -100,13 +100,15 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
-  prints, labels, product-colors     etichette
+  prints, pack-sheet, labels, product-colors     che cosa è stampato su confezioni e colli
   people, clothes, bag               pezzi, colori e pose delle persone; la busta
   cast, acting, carried, feet        chi fa che cosa: gesti, pezzi presi, piedi a terra
-  in-hand, ghosts           le sagome: quella in mano, quelle in viaggio
+  in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
+  parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
-  studio, miniatures        le miniature: come si disegnano; i loro indirizzi e chi aspetta
-  shop-sign                 l'insegna del negozio
+  studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
+  entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
+  shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
   report.ts                 dove va a finire un errore
   da fare: passing (7.7), le scatole di persone e arredi in picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
@@ -144,7 +146,7 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 - **Contro un muro, lo tocca e non ci entra** (decisione 65). ✅ Contro un muro esterno non serve niente: l'arredo riempie le sue caselle, e la faccia del muro sta sulla linea (5.1). Un muro fra due stanze entra di 4 cm: lì l'arredo si stringe di quei centimetri, con le assi, la merce, le ante e i posti. Se fra il fianco e il muro resta una fessura, fino a 3 cm, si allarga fino a toccarlo. Il davanti delle assi non si muove mai, e la mano trova il pezzo dov'era. Se nasce o sparisce un muro, si rimettono solo gli arredi che ci stanno accanto.
 - **La tabella degli arredi** è una piccola texture con una riga per arredo. Dice per ogni anta dove sta il perno e di quanto è aperta, e se l'arredo è nascosto. Ogni vertice, 24 byte in tutto, sa di quale arredo è e a quale anta appartiene. Aprire un'anta vuol dire scrivere un numero: non si rifà niente. ✅ 54 ante insieme, metà girevoli e metà scorrevoli.
 - **Quando si posa, si sposta o si vende** si rifanno solo i quadri toccati: di solito circa 1 ms in tutto, 3 nel caso peggiore. ✅ La forma vecchia va liberata con `dispose()`.
-- **Fuori dai quadri** si disegnano soltanto la sagoma in posa, l'arredo in montaggio, il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
+- **Fuori dai quadri** si disegnano soltanto la sagoma in posa, ciò che non è ancora pronto (6.4), il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
 - **Gli attrezzi con le ruote** (130, 131 e 132) stanno nei quadri quando sono fermi. Quando qualcuno li usa si nascondono lì e si disegnano davanti a lui, con i colli sopra. 💡
 - **I quadri di tutti i piani restano in memoria.** Cambiare piano li accende e li spegne. Il massimo è 1.500 arredi in tutto (CO-109): 81 MB. ✅
 - **Se manca un modello**, cioè il sito non ce l'ha, compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
@@ -186,13 +188,15 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 ### 4.3 Etichette, cartellini, scritte
 
-**Le etichette le scrive il gioco**, nella lingua del giocatore, quando parte e quando si cambia lingua. Un canvas disegna un'etichetta alla volta e la copia nel suo strato di una texture comune: uno strato per prodotto, così i colori vicini non si mescolano. Il pittogramma è un tracciato di `src/shared/symbols/` ([modelli.md](modelli.md), 7).
+**Le etichette le scrive il gioco**, nella lingua del giocatore, quando parte e quando si cambia lingua. Un canvas disegna un'etichetta alla volta e la copia nel suo strato di una texture comune: uno strato per prodotto, così i colori vicini non si mescolano.
+
+**Sulla confezione va il suo foglio**, con la marca e il disegno di quel prodotto: come è fatto, e quanto pesa, è in [modelli.md](modelli.md), 7. I fogli arrivano insieme ai modelli e contano nella stessa barra. ✅ **Sul collo va un'etichetta semplice:** il colore del prodotto, un pittogramma, il nome e una fascia del secondo colore. La porta anche la confezione che non ha ancora un foglio. Il secondo colore, di tappi, coperchi e fasce, è quello del foglio.
 
 | Prova con 285 prodotti ✅ | 128 punti | 256 punti |
 |---|---|---|
 | Tempo per disegnarle tutte | 34 ms | 102 ms |
 | Memoria sulla scheda | 24 MB | 95 MB |
-| Da scaricare | niente | niente |
+| Da scaricare | solo i fogli | solo i fogli |
 | Le stesse come immagini, in due lingue | 1,5 MB | 2,7 MB |
 
 - **Le etichette sono due, in due texture.** 💡 Quella della confezione ce l'hanno 178 prodotti: gli altri sono freschi e oggetti. Quella del collo ce l'hanno tutti e 289, e le buste di carta delle casse. *Perché non la stessa:* la prima ha le proporzioni della confezione, e su una scatola verrebbe stirata. Per i righelli è sei volte più alta che larga, per gli spaghetti sei volte più larga che alta. ✅ calcolato
@@ -200,7 +204,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Quanti strati servono.** WebGL 2 ne garantisce 256. I colli sono 245 fino alla fase 4 e 290 nella 5: dove gli strati sono solo 256, si dividono in due texture. 💡 Tutti i Firefox osservati ne hanno almeno 512. 📖 [web3dsurvey](https://web3dsurvey.com/webgl2/parameters/MAX_ARRAY_TEXTURE_LAYERS)
 - **Da vicino si leggono.** I 356 nomi delle confezioni e i 580 dei colli, in italiano e in inglese, ci stanno tutti. In Full HD un vasetto si legge fino a circa 5 metri, una bottiglia fino a 7, una scatola grande fino a 20; su uno schermo Retina il doppio. ✅
 - **Da lontano restano pulite.** Alla distanza normale il nome non si legge, ma forma, colore e pittogramma bastano a distinguere. Le copie rimpicciolite (`mipmap`) riducono lo sfarfallio di 2-3 volte. ✅
-- L'etichetta si disegna con le proporzioni vere di quel prodotto, altrimenti la scritta si stira. Se è più di due volte e mezzo più alta che larga, come su un righello, il nome va in verticale. 💡
+- L'etichetta semplice si disegna con le proporzioni vere di dove va, la confezione o il collo, altrimenti la scritta si stira. Se è più di due volte e mezzo più alta che larga, come su un righello, il nome va in verticale. 💡
 - Prima di disegnare si aspetta che il carattere del gioco sia caricato, altrimenti il browser ne usa un altro.
 - Il canvas non si rilegge mai (`getImageData`): è lento, e i browser attenti alla privacy possono alterare ciò che si rilegge. ❓
 
@@ -216,10 +220,12 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **Le altre scritte** (cartelli di reparto, targa, targhetta «Aperto») sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
 
-**L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in mezzo ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 42 cm, e fa 4.000 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44). Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
+**L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in un terzo di ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 39 cm, e fa 4.700 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44), in una chiamata sola, e per «Nuova partita». Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
 
-- **Finché `sign.glb` non c'è**, simbolo e nome sono una figura piatta ripetuta in 14 strati, uno davanti all'altro, più scuri dietro: sembrano solidi e fanno ombra sul pannello. ✅ Le misure restano le stesse: pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. Il file avrà le lettere solide, e dove manca un segno resta la figura a strati. 💡
-- **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+- **Le misure:** pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. ✅ Il pannello si allarga allontanando i suoi due capi, così gli angoli restano tondi ([modelli.md](modelli.md), 3.2).
+- **Quanto si avvicinano due lettere**, come «AV», nel modello non è scritto: il gioco lo chiede al browser, che ha lo stesso carattere. ✅
+- **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Un nome vero di 24 caratteri ha maiuscole fra 34 e 37 cm. ✅ Ventiquattro «Æ», il peggio che si possa scrivere, restano larghe metà. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+- **Se `sign.glb` non arriva**, la facciata resta senza insegna e il gioco va avanti. Una lettera che manca, invece, non può capitare: lo controlla `npm run models:check` (M28).
 
 ### 4.4 Persone
 
@@ -236,9 +242,10 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 ### 4.5 Camion, automobili, segnali, ciò che resta a terra
 
-- **Il camion (fase 1)** entra dalla strada, si ferma accanto allo scarico e riparte. La consegna è puntuale al minuto (ME-34), quindi le regole mandano i suoi tratti in anticipo: 6 secondi per arrivare, 10 fermo, 6 per uscire. Da fermo, i colli compaiono sullo scarico uno dopo l'altro (AS-101). Se una parte della merce resta a bordo (ME-35) il camion aspetta lì. È sempre uno solo, anche con due consegne vicine. 💡
+- **Il camion (fase 1)** entra dalla strada, si ferma accanto allo scarico e riparte. La consegna è puntuale al minuto (ME-34), quindi le regole mandano i suoi tratti in anticipo: 8 secondi per arrivare, 10 fermo, 9 per uscire. Da fermo, i colli compaiono sullo scarico uno dopo l'altro (AS-101). Se una parte della merce resta a bordo (ME-35) il camion aspetta lì. È sempre uno solo: se la prossima consegna è entro 17 secondi, cioè prima che possa uscire e tornare, l'aspetta allo scarico. 💡
+  - **La via è fatta di pezzi dritti,** ognuno con i suoi secondi, e sta nel catalogo (`TRUCK_WAY`). Viene da est sulla strada e svolta nel suo passaggio; esce in retromarcia e prosegue verso ovest. *Perché ogni pezzo ha i suoi:* sulla strada va a 50 all'ora, nel piazzale a 15. I pezzi di un viaggio arrivano tutti nello stesso messaggio. *Perché:* se il secondo arrivasse dopo, alla svolta il camion si fermerebbe un momento.
 - **Automobili, moto e biciclette (fase 2):** una serie per modello, con i colori dalla tavolozza. Si muovono con gli stessi tratti delle persone; le ruote girano secondo la strada fatta. ❓
-- **Icone e scritte sopra gli arredi**, come il tempo che manca a una consegna o alla fine di un montaggio (AS-101): una serie sola di cartoncini girati verso la telecamera, con i disegni in una texture. `src/text` dà la frase già intera, «Arriva tra 1 ora e 30 minuti» (SC-186): è una scritta (4.3), e quando passa un minuto si ridisegna solo il suo rettangolo. Chi dice la stessa frase usa la stessa scritta: dieci scaffali comprati insieme ne chiedono una. Restano grandi uguali a ogni distanza. Se due si coprono si legge quella di chi arriva prima. ✅ Provato con le consegne. Un arredo ha una sola icona, e quale vince lo dice AS-103. Dalla fase 2, oltre i 28 metri, quelle vicine si raccolgono in una con il numero (AS-104); il conto si rifà quando la telecamera si ferma. 💡
+- **Icone e scritte sopra gli arredi**, come il tempo che manca a una consegna o alla fine di un montaggio (AS-101): una serie sola di cartoncini girati verso la telecamera, con i disegni in una texture. `src/text` dà la frase già intera, «Arriva tra 1 ora e 30 minuti» (SC-186): è una scritta (4.3), e quando passa un minuto si ridisegna solo il suo rettangolo. Chi dice la stessa frase usa la stessa scritta: dieci scaffali comprati insieme ne chiedono una. Restano grandi uguali a ogni distanza. Se due si coprono si legge quella di ciò che si sta montando, poi quella di chi arriva prima. ✅ Un arredo ha una sola icona, e quale vince lo dice AS-103. Dalla fase 2, oltre i 28 metri, quelle vicine si raccolgono in una con il numero (AS-104); il conto si rifà quando la telecamera si ferma. 💡
 - **Sopra le teste non compare mai niente** (CL-129). Quando il mouse indica qualcosa, compare **un solo** riquadro HTML: lo scrive la pagina, nel punto che le dice l'avviso `over`. 💡
 - **Segni a terra** (AS-88, AS-101): l'anello azzurro del proprietario, la linea tratteggiata fino alla sua meta, il cerchio che si stringe dove si è cliccato, la freccia del fronte. Sono lastre sottili appoggiate al pavimento: non fanno ombra e non ne ricevono. 💡
 - **Le caselle che vede una telecamera, o uno specchio** (AS-101, fase 3), sono appena più chiare a terra, mentre la si posa e mentre è scelta. Quali sono lo dice `seenFrom` ([regole.md](regole.md), 7), sulla copia della pianta (6.3). Quanto lontano vede, `reach`, glielo dà la pagina con `hold` o con `select`, perché dipende dai nodi aperti. Il conto si rifà quando la sagoma cambia casella o verso, e quando cambia la pianta; dice anche quanti arredi con merce si vedrebbero, e il mondo lo manda con `held` (SC-40). Si disegnano come la mappa dei percorsi (5.2): una texture con un punto per casella. Su un pavimento già chiaro la luce in più non si vede (5.3), quindi si scurisce appena il resto del piano. 💡 ❓ fase 3
@@ -251,17 +258,19 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 ### 4.6 Miniature per il tablet
 
-**Le disegna il gioco**, con gli stessi modelli e la stessa luce. Hanno una porta loro, `createStudio`, perché servono anche senza una partita aperta: in «Nuova partita» c'è l'insegna con l'avatar accanto (SC-22). Preparate da Blender costano da 0,06 a 2,9 secondi e da 5 a 30 kB l'una, per ogni finitura; dal gioco 5 ms, senza scaricare niente e già nei colori scelti. ✅
+**Le disegna il gioco**, con gli stessi modelli e la stessa luce. Hanno una porta loro, `createStudio`, perché servono anche senza una partita aperta: in «Nuova partita» c'è l'insegna con l'avatar accanto (SC-22). Preparate da Blender costano da 0,06 a 2,9 secondi e da 5 a 30 kB l'una, per ogni finitura; dal gioco una quindicina di millesimi di secondo, senza scaricare niente e già nei colori scelti: gli otto arredi della fase 1 sono pronti in 150 ms, e intanto la pagina resta fluida. ✅
 
-- **Tre misure:** 512 punti per lato nei riquadri, 768 nella pagina di un arredo, 1.536 × 1.024 per l'insegna. *Perché:* un riquadro arriva a 209 punti dello schermo, la pagina di un arredo a 384, l'insegna a un migliaio, e uno schermo Retina ne vuole il doppio. L'inquadratura è uguale per tutto il kit, così si vede chi è più grande.
+- **Tre misure:** 512 punti per lato nei riquadri, 768 nella pagina di un arredo, 1.536 × 1.024 per l'insegna. *Perché:* un riquadro arriva a 209 punti dello schermo, la pagina di un arredo a 384, l'insegna a un migliaio, e uno schermo Retina ne vuole il doppio.
+- **Tutta la famiglia si vede dalla stessa distanza** (AS-41), un po' di lato e dall'alto: quella che basta al più grande del kit fra gli arredi che nel gioco ci sono già. Il fondo è trasparente, con un'ombra morbida dove l'arredo tocca terra. ✅ *Perché solo quelli che ci sono già:* i più grandi delle fasi dopo rimpicciolirebbero quelli di adesso, e nessuno capirebbe perché.
 - **Si fanno solo quelle chieste, due alla volta**, e poi restano in memoria finché non cambiano. Se mentre una si disegna la stessa cosa viene richiesta con un altro nome o un altro colore, le domande di mezzo si saltano: si disegna solo l'ultima. ✅
+- **Quando gli arredi saranno tanti la pagina chiederà solo quelli in vista.** 💡 Chiesti tutti e 266 insieme sono 3 secondi di lavoro e 3,3 MB; chi clicca «Casse» aspetterebbe gli altri, e il browser può tenere occupati fino a 380 MB per averli pronti. ✅ Nella fase 1 non serve.
 - **Una nuova insegna è pronta in 55 ms**, quasi tutti per scriverla in WebP; pesa 35 kB. ✅ Scrivendo anche 16 lettere al secondo si vede a ogni lettera. *Perché non in JPEG:* si scrive in 15 ms, ma il browser lo fa quando ha tempo, e dopo l'ultima lettera a volte aspettava mezzo secondo. ✅ Safari non sa scrivere WebP e dà un PNG: qui va bene, perché resta nella memoria del computer.
 - **L'indirizzo si dà a immagine già letta** (`decode`). Così la nuova prende il posto della vecchia senza lampi. ✅
 - **Gli indirizzi delle immagini sono dello studio** ([formati.md](formati.md), 11): la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Di ogni cosa lo studio tiene una sola immagine: quando cambia l'insegna, un colore o la lingua, appena è pronta la nuova libera la vecchia (`URL.revokeObjectURL`). `close` le libera tutte. *Perché:* altrimenti resterebbero in memoria, una per ogni lettera scritta in «Nuova partita».
 - **La pagina non tiene da parte un indirizzo:** lo richiede ogni volta che mostra il riquadro. ✅ Un'immagine già a schermo non sparisce quando la si libera; un indirizzo liberato e rimesso più tardi, invece, dà un'immagine rotta.
 - Serve un secondo piccolo `WebGLRenderer`: disegnando in una texture del primo si perderebbe la correzione dei colori. ✅ Lo stesso mostra la persona che prova una divisa (SQ-115).
 
-**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. L'avatar accanto arriva nel giro 2, arredi e prodotti nel 3. Fino ad allora al loro posto c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arrivano le immagini vere, la pagina non cambia. ✅
+**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. Gli arredi ci sono; se manca il modello c'è la scatola grigia con il suo codice. L'avatar accanto arriva nel giro 2, i prodotti nel 3. Fino ad allora al loro posto c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arrivano le immagini vere, la pagina non cambia. ✅
 
 **L'immagine di uno slot** (PA-87) è la vista com'è in quel momento, ritagliata al centro. Misure e peso massimo sono in [salvataggi.md](salvataggi.md), 2.
 
@@ -300,10 +309,14 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - mentre si ha in mano un pezzo di muro, o si dipingono le pareti. Si riabbassano con Esc;
   - con il pulsante «Muri» (SC-34), finché non lo si preme di nuovo. Così si può giocare guardando attraverso le vetrate.
 - **La facciata alta costa quasi niente.** ✅ Misurata con 400 persone, 300 arredi e i vetri davanti alle corsie: 0,2 ms in più in Alta; in Media e Bassa la differenza è troppo piccola per misurarla. Se si alzano anche dei muri interni di vetro, un altro decimo. Il vero prezzo è ciò che non si vede: alla distanza normale un muro pieno nasconde quasi tre caselle dietro di sé.
-- Porte, vetrate e insegna si abbassano con il muro in cui stanno. L'insegna resta appoggiata in cima, leggibile. 💡
+- Porte e vetrate si abbassano con il muro in cui stanno.
+- **L'insegna scende con il suo muro e intanto scivola di lato**, finché la porta è libera (AS-44). Con il muro basso gli sta davanti, tutta sotto il taglio, e si legge da lontano come prima. ✅ *Perché lì:* ferma sopra la porta, la gente le passerebbe attraverso. Appoggiata in cima al muro basso, come si pensava prima, copriva una fila di caselle della sala (AS-55): provate tutte e due.
+  - Va nel primo tratto di muro senza porte, dalla parte dove resta più grande; se è uguale, dalla più vicina. Da una porta si tiene a 25 cm. Se nemmeno rimpicciolita a un terzo ci sta, con i muri bassi non si vede. 💡
+  - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
 - **La strada e il suo marciapiede** (CO-10) corrono lungo tutto il lato sud dell'isolato, e si disegnano ancora per 20 metri oltre i due capi. Il marciapiede è largo due metri, righe 85 e 86. La strada comincia dalla riga 87, e lì si posano gli attraversamenti (CO-88). 💡 *Perché due metri:* dalla fase 3 un ladro se ne va di lì, e chi lo insegue deve potergli arrivare accanto (SQ-141). Il capo più lontano è sempre ad almeno 60 metri dalla porta.
+- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅
 - **Quando arriva una struttura nuova** ([formati.md](formati.md), 4) la vista la confronta con quella di prima e rifà solo ciò che è cambiato: muri, tinte, strisce di luce o terreno. 💡
 
 ### 5.2 Più piani
@@ -409,6 +422,8 @@ Un raggio parte dal puntatore e cerca la scatola più vicina: persona, ripiano, 
 - **La parte nascosta da altro si vede lo stesso**, tutta di quel colore e al 30%. ✅ *Perché:* una sagoma rossa può finire intera dentro ciò che c'è già, e non si capirebbe dove sta.
 - Sotto ci sono il rettangolo dell'ingombro, la griglia da un metro e una freccia: indica il fronte o, in una corsia, da che parte vanno le auto (AS-101). Il colore non è mai l'unico segnale: ci sono anche la spunta o il motivo, scritto (CO-41).
 - **Se il posto è valido lo decidono le regole**, con le stesse funzioni che usa il Worker: `checkPlacement` per gli arredi e `checkWall` per i pezzi di muro ([regole.md](regole.md), 7). Il mondo le chiama quando il puntatore cambia casella, quando la cosa gira e quando cambiano la pianta o il saldo. Il primo motivo che riceve (CO-54, CO-80) lo manda alla pagina, con il punto dello schermo in cui scriverlo (SC-41). 💡
+- **Si compra sempre e solo dove si vede verde** (CO-40). La sagoma resta sotto il puntatore anche a mouse fermo, quando a muoversi è la vista: con i tasti, durante un volo, se cambia la finestra. Ogni casella nuova si giudica subito. *Perché:* il clic guarda sotto il puntatore, e la sagoma rimasta indietro mostrava un altro posto. ✅
+- **E solo dopo averlo visto** (CO-42): per i primi 10 punti, o per mezzo secondo vero, un clic non posa ciò che si è appena preso. Si conta da dov'era il puntatore in quel momento, anche se stava sul tablet: per questo il mondo lo segue in tutta la pagina. Vale quando si preme, non quando si lascia. ✅
 - **La copia della pianta sta nel mondo:** nasce dallo stato completo (`planFrom`) e segue i messaggi (`applyToPlan`). Alle funzioni si passano anche il saldo, altrimenti la sagoma sarebbe verde senza i soldi, e ciò che si sta spostando, che non deve intralciare sé stesso (CO-65).
 - **Un clic, un pezzo** (CO-22, SC-42). Dopo il clic un arredo lascia la mano vuota, a meno di tenere premuto Maiusc (CO-42). Restano in mano da soli, girati allo stesso modo e fino a Esc, i pezzi di muro, le porzioni di edificio, i rivestimenti e tutto ciò che sta piatto sul piazzale. Niente si costruisce trascinando: si trascina solo il pennello delle tinte (CO-115).
 - **Le corsie sono arredi come gli altri** (CO-83, fase 2). I cinque pezzi, da 266 a 270, hanno ognuno la sua sagoma, con la freccia, e R li gira: quale mettere e dove lo sceglie il giocatore. Se il pezzo in mano si unirebbe a un altro, si vede già il tratto fra i due (4.7). Che cosa manca a un posto auto lo dicono le regole (CO-129). 💡
@@ -423,11 +438,18 @@ Un raggio parte dal puntatore e cerca la scatola più vicina: persona, ripiano, 
 | Stato (CO-55) | Che cosa si vede |
 |---|---|
 | Ordinato | La sagoma, grigio azzurra come il disegno di un progetto, ferma, con «Arriva tra 2 ore» (4.5). Il rettangolo e la freccia non ci sono: servono solo a chi sta scegliendo il posto. Le persone ci passano attraverso (CO-49). ✅ |
-| Consegnato | Una scatola di cartone per ogni casella dell'arredo, sempre la stessa ([modelli.md](modelli.md), 7): così si vede quanto è grande. Un arredo appeso, o sopra un altro, resta una sagoma, senza più il tempo. Sopra c'è la chiave (AS-103). 💡 |
-| In montaggio | L'arredo cresce dal basso e sopra resta la sagoma. ✅ Quanto è cresciuto lo ricava la vista: parte da `built` e arriva a intero alla fine del tratto `build` di chi monta, e da lì viene anche il tempo che manca. Se chi monta smette, arriva il nuovo `built` e resta così. 💡 |
-| Pronto | L'arredo entra nel suo quadro |
+| Consegnato | Una scatola di cartone per ogni casella dell'arredo, sempre la stessa ([modelli.md](modelli.md), 7): così si vede quanto è grande. Ognuna è un po' storta, mai come la vicina; accanto a un muro si scosta, e se non ci sta si stringe. Un arredo appeso, o sopra un altro, resta una sagoma, senza più il tempo. ✅ Sopra c'è la chiave (AS-103). 💡 |
+| In montaggio | Le scatole si chiudono, l'arredo cresce dal basso, e sopra restano la sagoma e i minuti che mancano. Quanto è cresciuto lo ricava la vista: parte da `built` e arriva a intero alla fine del tratto `build` di chi monta, e da lì viene anche il tempo. Se chi monta smette, il nuovo `built` arriva un attimo dopo: fino ad allora l'arredo resta com'è. ✅ |
+| Pronto | L'arredo entra nel suo quadro ✅ |
 
 Sagome e pacchi si possono spostare (CO-60, CO-64). Muri, pavimenti e colori valgono subito e saltano questi passaggi.
+
+**Come si disegna.** Le sagome sono fuse insieme, e così gli arredi montati in parte; le scatole sono una serie. In tutto al massimo 7 chiamate, quanti che siano i pacchi. ✅
+
+- **Crescere costa un numero.** Fin dove è montato un arredo sta nella sua riga della tabella (4.1). Lo shader butta via ciò che sta sopra, la sagoma ciò che sta sotto, e nell'ombra la parte che manca si schiaccia sul taglio. Nessuna forma si rifà mentre cresce. ✅
+- **Dove è tagliato si vede dentro.** Le facce interne si disegnano anche loro, appena più scure: senza, un pannello sembra un foglio di carta. ✅
+- **Le scatole compaiono e si chiudono in 0,3 secondi**, e la sagoma sfuma insieme a loro. Con «riduci movimento» cambiano di colpo (AS-107). Aprendo una partita ciò che è a metà è già a metà: non cresce da terra. ✅
+- **Le ombre delle qualità che le rifanno solo ogni tanto** aspettano che l'arredo sia cresciuto di 5 centimetri (4.4). ✅
 
 ---
 
@@ -612,7 +634,7 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 | 400 | 12 (6,7) | 8 (3,5) | 5 (2,0) | 260 (133) | 6 M (3,0) | 3,5 M (1,6) |
 | Isolato | 14 (8,1) | 9 (5,7) | 6 (3,5) | 280 (135) | 7 M (3,7) | 4 M (2,3) |
 
-I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 93 forme della merce insieme (79 del catalogo, 14 su misura).
+I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 106 forme della merce insieme (92 del catalogo, 14 su misura).
 
 La guida (pag. 117) mette i 200 clienti su due piani. Qui stanno tutti su un piano solo: è il caso più pesante, perché si disegna solo il piano scelto.
 
@@ -699,6 +721,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 | Colori scritti `hsl(20 50% 40%)` | three.js non li capisce: confezioni bianche ✅ | Con le virgole |
 | Tempi della partita in numeri da 32 bit | Dopo ore, persone che tremano | Tempi relativi al messaggio |
 | Fermare l'orologio della vista appena si mette in pausa | L'arredo comprato in pausa non compare ✅ | L'orologio della sezione 7.2 |
+| `lookAt` di three.js per l'occhio, con le matrici scritte a mano | Guarda dal posto del fotogramma prima: l'immagine slitta mentre la vista si muove, e il clic cade su un'altra casella ✅ | La matrice si scrive da posto e punto guardato, senza ricordare niente |
 | Dare subito a un altro la riga di chi è uscito | Chi se ne va sparisce prima di arrivare al marciapiede | Resta in una riga a parte finché non è sparito: il suo posto può già essere di un altro |
 | Scrivere cifre e segno nello shader | In inglese il prezzo esce sbagliato | Il testo già pronto (4.3) |
 | Mostrare un pezzo tolto al contatto e poi di nuovo quando arrivano le regole | Ne spariscono due per volta | Gli anticipi della sezione 7.5 |

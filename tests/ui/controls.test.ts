@@ -199,6 +199,35 @@ test('SC-39: con due clic svelti arrivano due rifiuti: si legge l’ultimo, e pe
   assert.equal(beside(), null)
 })
 
+test('SC-39: il rifiuto di un pulsante si legge sopra di lui, e quello nel negozio accanto al puntatore', async (t) => {
+  const { controls, sent, reply, beside, where, wait, walk } = start(t), build: Command = { do: 'owner.work', work: { kind: 'build', furniture: 7 } }
+  const above = (): boolean | null => { const now = beside(); return now?.is === 'refusal' ? now.above : null }
+  controls.give(build, { x: 950, y: 180 })
+  assert.deepEqual([sent, beside()], [[build], null])
+  await reply({ ok: true })
+  assert.equal(beside(), null)
+  controls.give(build, { x: 950, y: 180 })
+  await reply({ ok: false, why: NO_WAY })
+  assert.deepEqual([above(), where()], [true, [950, 180]])
+  wait(3_999)
+  assert.equal(above(), true)
+  wait(1)
+  assert.equal(beside(), null)
+  // un altro pulsante lo toglie subito
+  controls.give(build, { x: 950, y: 180 })
+  await reply({ ok: false, why: NO_WAY })
+  walk()
+  assert.equal(beside(), null)
+  // due rifiuti di fila, con lo stesso motivo: cambia il posto
+  controls.give(build, { x: 950, y: 180 })
+  await reply({ ok: false, why: NO_WAY })
+  assert.deepEqual([above(), where()], [false, [640, 200]])
+  await reply({ ok: false, why: NO_WAY })
+  assert.deepEqual([above(), where()], [true, [950, 180]])
+  controls.give(build, { x: 950, y: 180 })
+  assert.equal(beside(), null)
+})
+
 test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e basta, resta', async (t) => {
   const { controls, hear, walk, pick, beside, reply, wait } = start(t)
   const refused = async (): Promise<void> => {
@@ -262,6 +291,9 @@ test('se le regole si rompono l’errore arriva a chi deve saperlo; chiusa la pa
   controls.pause(false)
   await reply(new Error('le regole si sono fermate'))
   assert.equal(broken.length, 1)
+  controls.give({ do: 'owner.stop' }, { x: 1, y: 1 })
+  await reply(new Error('le regole si sono fermate'))
+  assert.equal(broken.length, 2)
   controls.take('checkout-compact', 60_000)
   walk()
   await reply({ ok: false, why: NO_WAY })

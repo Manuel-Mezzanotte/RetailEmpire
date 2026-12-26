@@ -4,7 +4,9 @@
 import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods, getProduct, holds } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
+import { unloadWaiting } from '../../src/rules/goods/deliveries'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { billOf } from '../../src/rules/goods/order'
 import { allowed } from '../../src/rules/goods/passages'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
@@ -14,11 +16,13 @@ import { enter, leave } from '../../src/rules/people/people'
 import { checkPlacement } from '../../src/rules/placement'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
-import { newId, type PersonState } from '../../src/rules/state'
+import type { PersonState } from '../../src/rules/state'
+import { taskOf, thinkAgain } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
 import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
 import { at, go } from './shop'
+import { onTheWay } from './stock'
 
 /** Ciò che si compra adesso: i prodotti, e le buste delle casse. */
 const GOODS_NOW = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase === 1)
@@ -51,8 +55,11 @@ export class BusyShop {
     if (upTo(30) === 0 && state.furniture.length < 80) this.build()
     if (upTo(40) === 0) this.rearrange()
     if (upTo(3) === 0) this.carry()
+    if (upTo(40) === 0 && state.deliveries.length < 3) this.order()
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
+    // nel gioco ciò che si muove qui succede quando suona una sveglia, e dopo si riprova a scaricare il camion
+    unloadWaiting(state)
   }
 
   /** Fa entrare subito altri clienti, finché non sono `customers`. */
@@ -67,11 +74,20 @@ export class BusyShop {
     }
   }
   private click(): void {
+    const { state, upTo } = this
+    // chi ha un lavoro quasi sempre lo si lascia finire: un montaggio dura decine di minuti, e così qualcuno arriva in fondo
+    if (taskOf(state, ownerOf(state)) && upTo(20) > 0) return
+    const what = upTo(10)
+    if (what === 0) apply(state, { do: 'owner.stop' })
+    else if (what === 1) apply(state, { do: 'time.pause', on: upTo(2) === 0 })
+    else if (what < 6) this.buildOne()
     // una casella qualsiasi, anche occupata, irraggiungibile o fuori dal lotto
-    const what = this.upTo(10)
-    if (what === 0) apply(this.state, { do: 'owner.stop' })
-    else if (what === 1) apply(this.state, { do: 'time.pause', on: this.upTo(2) === 0 })
-    else apply(this.state, go(this.upTo(30) - 2, this.upTo(28) - 2))
+    else apply(state, go(upTo(30) - 2, upTo(28) - 2))
+  }
+  /** «Monta», di solito su un pacco; ogni tanto su un arredo qualsiasi, e allora si rifiuta. */
+  private buildOne(): void {
+    const { furniture } = this.state, parcels = furniture.filter(({ state }) => state === 'parcel')
+    apply(this.state, { do: 'owner.work', work: { kind: 'build', furniture: this.one(parcels.length > 0 && this.upTo(5) > 0 ? parcels : furniture).id } })
   }
   private arrive(): void {
     const customer = enter(this.state, { kind: 'customer', look: this.upTo(1_000_000), wardrobe: 1, cell: this.free('customers'), facing: this.upTo(4) as Facing })
@@ -117,20 +133,27 @@ export class BusyShop {
     ] as const))
   }
 
+  /** Un ordine vero, che a volte si rifiuta; oppure una consegna che arriva presto, anche se poi non ci sta: qualcosa resta sul camion. */
+  private order(): void {
+    const { state, upTo } = this
+    const lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(GOODS_NOW).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
+    if (upTo(3) === 0) return void apply(state, { do: 'goods.order', lines, cost: billOf(lines).total })
+    onTheWay(state, 9 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
+  }
   /** Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare. */
   private carry(): void {
-    const { state, upTo } = this
-    if (state.orders.length < 3) state.orders.push({ id: newId(state), goods: [] })
-    const from = this.one(this.sources()), targets = this.targets(from.where, from.product)
+    const { state, upTo } = this, sources = this.sources()
+    if (sources.length === 0) return
+    const from = this.one(sources), targets = this.targets(from.where, from.product)
     if (targets.length === 0) return
-    const to = this.one(targets), by = from.where.at === 'supplier' ? undefined : ownerOf(state).id
-    moveUnits(state, { product: from.product, units: 1 + upTo(Math.min(from.units, to.room)), from: from.where, to: to.where, by })
+    const to = this.one(targets), owner = ownerOf(state)
+    moveUnits(state, { product: from.product, units: 1 + upTo(Math.min(from.units, to.room)), from: from.where, to: to.where, by: owner.id })
+    // nel gioco la merce gli arriva in mano solo alla fine di un suo gesto; qui di colpo, e con lei cambiano le porte da cui passa (CO-12)
+    if (taskOf(state, owner)) thinkAgain(state, owner)
   }
   private sources(): { where: Where; product: CatalogId; units: number }[] {
-    const { orders, dock, furniture, people } = this.state
+    const { dock, furniture, people } = this.state
     return [
-      { where: { at: 'supplier' }, product: this.one(GOODS_NOW).id, units: 24 },
-      ...orders.flatMap(({ id, goods }) => goods.map((stack) => ({ where: { at: 'inTransit', order: id } as const, ...stack }))),
       ...dock.flatMap((spot, crate) => (spot ? [{ where: { at: 'atDock', crate } as const, ...spot }] : [])),
       ...furniture.flatMap(({ id, model, shelves }) => shelves.flatMap(({ product, units }, index) =>
         (product === null ? [] : [{ where: { at: isStorage(getFurniture(model)) ? 'inStockroom' : 'onShelf', furniture: id, shelf: index + 1 } as const, product, units }]))),
@@ -138,9 +161,8 @@ export class BusyShop {
     ]
   }
   private targets(from: Where, product: CatalogId): { where: Where; room: number }[] {
-    const { orders, dock, furniture, people } = this.state, goods = getGoods(product), { crate } = goods
+    const { dock, furniture, people } = this.state, goods = getGoods(product), { crate } = goods
     const all: { where: Where; room: number }[] = [
-      ...orders.map(({ id }) => ({ where: { at: 'inTransit', order: id } as const, room: 99 })),
       ...dock.map((spot, index) => ({ where: { at: 'atDock', crate: index } as const, room: spot === null ? crate : spot.product === product ? crate - spot.units : 0 })),
       ...furniture.filter(({ state }) => state === 'ready').flatMap(({ id, model, shelves }) => shelves.map(({ product: held, units }, index) => {
         const entry = getFurniture(model)
@@ -149,7 +171,7 @@ export class BusyShop {
           room: fits(entry, goods) && (held === null || held === product) ? holds(entry, goods) - units : 0,
         }
       })),
-      ...people.map(({ id, kind }) => (kind === 'customer' ? { where: { at: 'withCustomer', person: id } as const, room: goods.department === null ? 0 : 3 } : { where: { at: 'carried', person: id } as const, room: 40 })),
+      ...people.map(({ id, kind }) => (kind === 'customer' ? { where: { at: 'withCustomer', person: id } as const, room: goods.department === null ? 0 : 12 } : { where: { at: 'carried', person: id } as const, room: 40 })),
     ]
     const same = (to: Where) => JSON.stringify(to) === JSON.stringify(from)
     return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at) && !same(where))

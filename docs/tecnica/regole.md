@@ -23,6 +23,7 @@ pageOf(saved): PageState | null                      // da dove si guardava quan
 summaryOf(state): Omit<SlotSummary, 'build'>         // ciò che si legge su uno slot (PA-87)
 fingerprint(state): string                           // otto lettere e cifre: due stati uguali danno la stessa
 check(state): Problem[]                              // i controlli della sezione 12
+checkAccounts(state): Problem[]                      // solo i conti della merce e dei soldi, per il gioco online
 ```
 
 - **`advance` fa suonare tutte le sveglie fino a `until` compreso. Se `until` è l'istante di adesso non fa niente:** le sveglie messe da un comando suonano al passo dopo. *Perché:* due ordini dati in pausa arrivano tutti e due prima di ogni sveglia, e rifacendo le stesse mosse (sezione 11) deve succedere lo stesso. ✅ Altrimenti la partita rifatta è un'altra.
@@ -69,7 +70,8 @@ src/rules/
 
 - **Una persona ha una sveglia sola**, scritta su di lei: `wake` e `order`. Ciò che sta facendo dice che cosa succede quando suona. Se le si mette una sveglia nuova, quella vecchia ha un numero diverso e si salta.
 - **Una sagoma ha la sua: quando arriva il pacco** (CO-55, CO-56). Sul pacco e sull'arredo montato è `null`. Due pacchi attesi nello stesso istante arrivano quindi nell'ordine in cui sono stati comprati.
-- **La coda non si salva.** Si ricostruisce dalle sveglie scritte su persone, ordini, pacchi, orari. ✅ Una giornata salvata e riaperta 149 volte finisce identica.
+- **Una consegna ha la sua: il minuto in cui arriva** (ME-34). Dopo che ha suonato è `null`: se la consegna è ancora lì, una parte della merce aspetta sul camion (ME-35). **Il camion ne ha una alla volta:** quando parte, quando lascia lo scarico, quando è uscito dalla strada ([negozio-3d.md](negozio-3d.md), 4.5).
+- **La coda non si salva.** Si ricostruisce dalle sveglie scritte su persone, consegne, camion, pacchi, orari. ✅ Una giornata salvata e riaperta 149 volte finisce identica.
 - *Perché sveglie e non un giro su tutti a ogni passo:* con 400 clienti a ogni passo se ne muovono circa 50. È il motivo per cui un passo costa 0,2 millesimi di secondo.
 
 **Il passo è solo un pacchetto.** Ogni cosa succede al suo istante esatto, anche fra un passo e l'altro. Quindi andare avanti di 12 ore in un colpo solo, o in 7.200 passi, dà la stessa partita. ✅ È ciò che rende giusto il salto (PA-80).
@@ -109,9 +111,9 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `seed`, `now`, `nextId`, `nextOrder` | Seme, istante, i due contatori |
 | `shop` | Nome, simbolo, colori, insegna, difficoltà, orari; se è aperto o chiuso, da quando, e se lo ha deciso il giocatore (PA-66) |
 | `plan` | Terreni, stanze, piani; ogni pezzo di struttura e quanto è costato (CO-35); le tinte di pavimenti e muri |
-| `furniture` | Posto, stato, ripiani, soglie, chi l'ha pagato quanto |
-| `orders`, `dock` | Merce in viaggio, i sei posti dello scarico |
-| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9 |
+| `furniture` | Posto, stato, ripiani, soglie, quanto è costato; di un pacco, quanto è già montato, in minuti di chi lavora al 100% (CO-62) |
+| `deliveries`, `dock`, `truck` | Le consegne: di quale ordine, quando arrivano, che cosa resta da scaricare. I sei posti dello scarico. Che cosa sta facendo il camion, da quando, e che cosa ha portato |
+| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora c'è anche il gesto che sta facendo (sezione 10) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
 | `groups` | Il ricordo di ogni gruppo già venuto |
 | `money` | Saldo, movimenti, conti dei giorni, prestito |
@@ -239,7 +241,12 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 - **La merce di una spesa raccolta torna a posto tutta insieme** (CL-104, fase 2): sui ripiani del suo prodotto che hanno posto, nell'ordine di ME-57 contando la strada da dov'è la merce, poi in magazzino, poi allo scarico. I posti già riservati non si toccano. Dalla fase 3 la stessa funzione serve quando un ladro è preso (SQ-183).
 - **Ciò che non ci sta resta a terra, in una busta, e torna da solo** appena si libera un posto: quando un pezzo esce da un ripiano, da un modulo o dallo scarico, quando si lascia una riserva, o quando cambia un arredo o il suo prodotto. Fra più buste comincia la più vecchia. **Non è un lavoro per nessuno.** *Perché:* se lo fosse, uno scaffalista la raccoglierebbe di continuo, senza sapere dove metterla (SQ-103). La merce di un ladro sta sulla casella libera più vicina alla porta da cui è uscito, dentro, con l'ordine di CO-124.
 - **Quanto è costato un pezzo lo dice il catalogo** (SO-19). I pezzi di un prodotto sono tutti uguali (ME-08), quindi accanto alla merce non si salva nessun costo.
-- **In quale modulo entra la merce lo dice una funzione sola,** `stow` (ME-40…43): guarda e basta, e risponde con i movimenti da fare e con quanti pezzi restano senza posto. La usa chi vende un arredo (CO-72, CO-73) e, dal giro 2, la consegna e chi riporta indietro. *Perché prima guarda:* una vendita o parte tutta o non parte, e il tablet scrive prima dove andrà la merce. «Più in basso a sinistra» vuol dire: prima i moduli più bassi e, alla stessa altezza, da sinistra; quante colonne ha un arredo si ricava come in [modelli.md](modelli.md), 3.2.
+- **In quale modulo entra la merce lo dice una funzione sola,** `stow` (ME-40…43): guarda e basta, e risponde con i movimenti da fare e con quanti pezzi restano senza posto. La usano chi vende un arredo (CO-72, CO-73), la consegna e chi riporta indietro. *Perché prima guarda:* una vendita o parte tutta o non parte, e il tablet scrive prima dove andrà la merce. I suoi due passi servono anche da soli: `boardOf` dà una copia dei posti com'è adesso, `settle` la riempie. *Perché:* per sapere se un ordine ci starà si riempie la stessa copia più volte, una consegna dopo l'altra (ME-31). «Più in basso a sinistra» vuol dire: prima i moduli più bassi e, alla stessa altezza, da sinistra; quante colonne ha un arredo si ricava come in [modelli.md](modelli.md), 3.2.
+- **Un ordine diventa una o più consegne** appena è pagato (ME-27): una per ogni ora di arrivo, in `goods/arrivals.ts`. L'ora è a minuti interi, per difetto. *Perché:* è quella che si legge nel conto alla rovescia (ME-34), e due consegne «nello stesso minuto» (ME-36) arrivano nello stesso istante. Dell'ordine resta solo la riga del registro (SO-29).
+- **Se un ordine ci sta lo dice `planOrder`** (`goods/order.ts`): nella copia dei posti fa arrivare le consegne in viaggio e quelle nuove, dalla prima (ME-31). L'ordine si rifiuta se un suo pezzo resta fuori, o se resta fuori un pezzo in viaggio che senza di lui ci stava. Ciò che è già fermo sul camion non è colpa sua. Se non ci sta, per ogni prodotto si cerca quanti colli al massimo ci stanno dimezzando ogni volta la distanza fra un numero che va bene e uno che non va (ME-32). *Perché non un collo alla volta:* in un magazzino da 1.800 moduli una prova costa un terzo di millesimo, e il carrello si rilegge quattro volte al secondo. ✅ In 6.400 ordini a caso propone sempre ciò che propone il conto fatto un collo alla volta.
+- **Il posto per tutto il resto** (ME-33) lo danno due funzioni di `goods/incoming.ts`. `boardAfterArrivals` è la copia dei posti con la merce in viaggio già dentro: serve a chi porta merce in magazzino. `neededAt` riceve la copia come sarebbe dopo un cambiamento, e dice l'ora della prima consegna che così resterebbe senza posto: serve a chi vende un arredo o cambia prodotto a un modulo.
+- **Quando suona, una consegna entra da sola** (ME-36). Ciò che non ci sta resta nella consegna, e conta come «in viaggio» (ME-35). Ci riprova dopo ogni mossa del giocatore, e dopo ogni sveglia che ha liberato un posto: lo segna, in `roomFreed` accanto allo stato, chi toglie un pezzo da un modulo o dallo scarico e chi finisce di montare un arredo. *Perché non dopo ogni sveglia:* con 400 clienti in giro ne suonano mille al secondo.
+- **Il camion non decide niente.** `goods/truck.ts` guarda le consegne e lo fa partire in tempo. Una consegna entra al suo minuto dovunque lui sia, e se ne va solo quando è vuoto.
 - **I colli** contano solo in viaggio, allo scarico e in magazzino. Un collo aperto resta un collo con meno pezzi.
 - **Che cosa va riordinato, e quanti colli, lo dice una funzione sola** (dalla fase 2). Con un modulo assegnato guarda i due numeri del magazzino (ME-67, 70); senza, i suoi ripiani (ME-105). Nella fase 5 la usano anche «Proposta ordine» (SV-79) e l'addetto acquisti (SV-47); dice anche per quali prodotti non c'è posto, e perché (SV-133). *Perché una sola:* i pezzi esposti contano solo nel secondo caso, e chi se ne dimentica ordina la stessa merce due volte. **La prova:** ordinati i colli di ME-71 un prodotto non è più segnato, con o senza un modulo, qualunque siano i due numeri che ME-69 permette. Se il modulo c'è, ci stanno tutti. ✅ Provato con un programma su dieci milioni di casi.
 
@@ -432,9 +439,11 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 ### Gli incarichi
 
-Un incarico è una riga: `{ id, kind, about, askedBy, since, who, stage, reserved }`. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
+Un incarico è una riga: `{ id, work, who }`. `work` è il lavoro, scritto come nel comando ([formati.md](formati.md), 2). Con «Rifornisci» si aggiunge ciò che ha riservato (ME-06), dalla fase 3 chi l'ha chiesto e quando. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
 
-- **È fatto di gesti.** Andare, prendere, portare, sistemare: un gesto alla volta, ognuno con la sua sveglia. Si può smettere solo fra un gesto e l'altro, e alla fine di ogni gesto i conti tornano. Camminando ci si può fermare a ogni passo: così la guardia lascia il suo giro appena esce un ladro (SQ-108).
+- **È fatto di gesti.** Andare, prendere, portare, sistemare: un gesto alla volta, ognuno con la sua sveglia. Da sola una persona smette solo fra un gesto e l'altro, e alla fine di ogni gesto i conti tornano. Camminando si può fermare a ogni passo: così la guardia lascia il suo giro appena esce un ladro (SQ-108).
+- **Un ordine del giocatore interrompe subito** (PA-32), anche a metà di un gesto, e non si perde niente: di un montaggio resta il lavoro fatto (CO-62), ogni altro gesto non ha ancora spostato niente e si rifà (ME-04). Solo uno scontrino cominciato si finisce sempre (PA-33). *Perché:* un frigo si monta in 40 minuti, e chi clicca altrove non può aspettarli.
+- **Che cosa fare adesso lo dice una funzione sola** per ogni lavoro, `next`: andare in una casella, cominciare un gesto lì dov'è, o niente, se ha finito o non si può più fare (PA-38). Si chiede quando suona la sveglia della persona e ogni volta che cambia la pianta. Se la risposta è il gesto che sta già facendo non smette: così chi monta un pacco spostato lo raggiunge e continua, e se è ancora lì accanto non se ne accorge nemmeno (CO-64). *Perché una sola:* a che punto è un incarico non si salva, quindi non può essere sbagliato; e la stessa domanda la fa il controllo della sezione 12, che scopre chi lavora a vuoto.
 - **Si assegna solo quando cambia qualcosa:** nasce un incarico, o una persona si libera. Mai con un giro di controllo a ogni passo.
 - **Chi lo prende:** l'ordine di SQ-103, poi la richiesta più vecchia, poi la più vicina (SQ-104). Fra più persone la più vicina, poi quella assunta prima (SQ-105).
 - **Prima di partire si ricontrolla** (SQ-109). Un incarico che non si può più fare si chiude da solo, o aspetta la merce (SQ-112), e libera ciò che aveva riservato.
@@ -481,13 +490,14 @@ Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si po
 
 ### Un comando
 
-Un file per comando, con due funzioni:
+Un file per comando, con la sua forma e due funzioni:
 
 ```ts
 // src/rules/commands/furniture-buy.ts
 export const furnitureBuy = rule<'furniture.buy'>({
+  parts: { model: named(FURNITURE), place, cost: whole },   // i pezzi di cui è fatta, uno per uno
   check(state, { model, place, cost }) {              // guarda e basta: un motivo, o null
-    if (!isFurniture(model) || !canBuy(state, model)) return { code: 'impossible' }
+    if (!canBuy(state, model)) return { code: 'impossible' }
     const { price } = getFurniture(model)
     return checkPlacement(planOf(state), { model }, place, state.money.balance)   // CO-54: i soldi per ultimi
       ?? (cost === price ? null : { code: 'cost.changed', now: price })
@@ -500,6 +510,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 })
 ```
 
+- **`parts` dice com'è fatta la mossa, e si guarda per prima.** Se manca un pezzo, o se uno è di un altro tipo, si rifiuta con `impossible`: `check` riceve solo mosse fatte bene. Un pezzo in più non conta: nella partita entra solo ciò che è suo. Le forme sono le stesse dei salvataggi (`saves/shape.ts`). *Perché:* TypeScript controlla ciò che scriviamo, non ciò che arriva; un `−0` nel posto di uno scaffale si accettava, e la partita non si salvava più ✅.
 - **`check` è la stessa funzione che spegne il pulsante** nel tablet (SC-10). Così un pulsante acceso non viene mai rifiutato, se niente è cambiato nel frattempo.
 - **Si applica appena arriva**, fra un passo e l'altro, anche in pausa (PA-44). Il suo istante è quello del negozio.
 - **Un comando accettato finisce nel giornale delle mosse:** l'istante e il comando. I rifiutati no.
@@ -523,19 +534,24 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Che cosa deve essere vero | Regola |
 |---|---|
 | Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
-| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno | ME-15 |
+| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
+| Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
+| Ogni consegna arriva al suo minuto. Ciò che aspetta sul camion adesso non ci starebbe da nessuna parte, e il camion è dove deve essere | ME-34, ME-35 |
+| Gli XP e i punti non sono mai sotto zero, il livello non è mai sotto 1 | SV-01 |
 | Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
 | Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
+| Ogni incarico è di una persona che c'è, e che ne ha uno solo, e si può ancora fare. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, PA-38, CO-64 |
+| Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
 | Ogni cosa riservata è di un incarico che esiste | ME-06 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
 | Ogni id è unico e minore del contatore | – |
 | Lo stato si scrive, si rilegge e dà la stessa impronta | PA-94 |
 
-**Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte. Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.
+**Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte (`checkAccounts`). Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.
 
 ---
 

@@ -18,6 +18,24 @@ function whatToDo(missing: Facts['product.missing']): string {
   }
 }
 
+function whichBags(bags: Facts['checkout.bags']): string {
+  switch (bags.then) {
+    case 'coming': return bags.who === undefined ? 'Ci stai già portando le buste.' : `${bags.who} le sta portando.`
+    case 'restock': return 'Nel retro ci sono le buste: rifornisci.'
+    case 'arrives': return `Le buste nuove arrivano alle ${hour(bags.at)}.`
+    case 'order': return 'Ordina un collo di buste.'
+  }
+}
+
+/** Quando è urgente, prima si legge che cosa è fermo. */
+function whatStops(bags: Facts['checkout.bags']): string {
+  switch (bags.stops) {
+    case undefined: return ''
+    case 'customers': return plural(bags.waiting, '1 cliente aspetta. ', `${count(bags.waiting)} clienti aspettano. `)
+    case 'opening': return 'Il negozio non può aprire. '
+  }
+}
+
 function whereTheyAre({ crates, stockroom, dock }: Facts['delivery.arrived']): string {
   if (dock === 0 && stockroom === crates) return plural(crates, 'È in magazzino.', 'Sono tutti in magazzino.')
   if (stockroom === 0 && dock === crates) return plural(crates, 'È allo scarico.', 'Sono tutti allo scarico.')
@@ -29,6 +47,10 @@ export const notices: NoticeTexts = {
   'checkout.unserved': ({ furniture, waiting }) => ({
     first: `${name(furniture)}: non serve nessuno`,
     second: plural(waiting, '1 cliente aspetta: servi tu.', `${count(waiting)} clienti aspettano: servi tu.`),
+  }),
+  'checkout.bags': (bags) => ({
+    first: `${name(bags.furniture)}: ${bags.units === 0 ? 'senza buste' : plural(bags.units, 'resta 1 busta', `restano ${count(bags.units)} buste`)}`,
+    second: whatStops(bags) + whichBags(bags),
   }),
   'shop.nothingToSell': { first: 'Non c’è niente in vendita', second: 'Assegna un prodotto e porta la merce in sala.' },
   'product.missing': (missing) => ({ first: `${nameOf(missing.product).it}: nessun pezzo in sala`, second: whatToDo(missing) }),
