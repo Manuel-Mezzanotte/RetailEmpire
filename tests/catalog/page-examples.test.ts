@@ -98,13 +98,13 @@ test('formati.md, 6: la scheda del latte ha le 48 bottiglie di ME-E4', () => {
 })
 
 test('formati.md, 6: in «Assegna prodotto» ogni prodotto sta in un elenco solo, e prima viene quello che aspetta un ripiano', () => {
-  for (const [{ model, shelves, choices, unfit }, waiting] of [[assign.full, 1], [assign.empty, 0]] as const) {
+  for (const [{ model, shelves, choices, unfit }, first] of [[assign.full, 2], [assign.empty, 0]] as const) {
     const all = [...choices, ...unfit].map((one) => one.product)
     assert.deepEqual([all.length, new Set(all).size], [20, 20])
-    assert.equal(choices.findIndex((one) => one.waiting === 0), waiting)
+    assert.equal(choices.findIndex(({ waiting, arriving }) => waiting + arriving === 0), first)
     for (const one of choices) assert.equal(one.holds, shelves.length * holds(getFurniture(model).space, one.product))
   }
-  assert.deepEqual(assign.full.choices[0], { product: 'fresh-pasta', waiting: 12, holds: 12 })
+  assert.deepEqual(assign.full.choices.slice(0, 2), [{ product: 'ricotta', waiting: 0, arriving: 12, holds: 16 }, { product: 'fresh-pasta', waiting: 12, arriving: 12, holds: 12 }])
   // nel frigo la pasta secca no, sullo scaffale il latte no: ognuno con il suo motivo (ME-102)
   assert.deepEqual(assign.full.unfit.find((one) => one.product === 'spaghetti')?.why, { code: 'shelf.wrongShape', product: 'spaghetti' })
   assert.equal(assign.empty.choices.length, 10)

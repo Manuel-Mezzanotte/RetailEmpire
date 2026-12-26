@@ -1,5 +1,6 @@
 // Ciò che il gioco scrive sugli arredi (docs/tecnica/negozio-3d.md, 4.3): il numero sul cartello di ogni cassa, con il modello vero girato in
-// tutti e quattro i versi. Misure e colori sono riscritti a mano; le cifre disegnate si guardano in `tags.game.ts`.
+// tutti e quattro i versi. Misure e colori sono riscritti a mano; le cifre disegnate si guardano in `tags.game.ts`. I cartellini dei ripiani
+// sono in `price-tags.test.ts`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { WebGLRenderer } from 'three'
@@ -13,6 +14,7 @@ import { Wardrobe } from '../../src/world/materials'
 import type { Model } from '../../src/world/model'
 import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
+import { Prints } from '../../src/world/prints'
 import { LEVELS } from '../../src/world/quality'
 import { shapeOf } from '../../src/world/shaper'
 import { Tags, numbersOn } from '../../src/world/tags'
@@ -120,7 +122,8 @@ test('negozio-3d, 4.3: un testo viaggia in due numeri interi, un segno ogni cinq
 
 test('negozio-3d, 4.3: i numeri sono in una chiamata sola, e si riscrivono solo quando cambia qualcosa; una cassa ancora da montare non ne ha', () => {
   Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => pen().fake }) } })
-  const { wardrobe, all, company } = shop(), tags = new Tags({ initTexture: () => {}, copyTextureToTexture: () => {} } as unknown as WebGLRenderer, wardrobe, all, () => company)
+  const { wardrobe, all, company } = shop(), gl = { initTexture: () => {}, copyTextureToTexture: () => {} } as unknown as WebGLRenderer
+  const tags = new Tags(gl, wardrobe, new Prints(gl, LEVELS.low, (key) => library.shape(key), library.sheets), all, () => company, () => ({ product: null, empty: true, price: '' }))
   const texts = (): number => (tags.update(0), tags.mesh.geometry.instanceCount), version = (): number => (tags.mesh.geometry.getAttribute('aText') as unknown as { version: number }).version
   const put = (id: number, model: string, number: number, col: number, more: Partial<FurnitureLook> = {}): void => { all.put(id, furniture(id, model, number, [col, 9, 2], more)); tags.again() }
   assert.equal(texts(), 0)

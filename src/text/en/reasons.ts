@@ -1,6 +1,7 @@
 // Le stesse frasi di ../it/reasons.ts, in inglese. Le parole del gioco si traducono sempre allo stesso modo: tests/text/words.ts.
 import { nameOf } from '../../catalog'
 import type { Named } from '../../shared/basics'
+import type { Remedy } from '../../shared/notices'
 import { format, plural } from '../format'
 import { furnitureName, isInHand } from '../names'
 import type { ReasonTexts } from '../sentences'
@@ -9,6 +10,15 @@ const { money, count, hour } = format.en
 const furniture = (named: Named): string => furnitureName(named, 'en')
 const andOthers = (others: number): string => (others > 0 ? ` and ${count(others)} more` : '')
 const noRoomFor = (units: number): string => `No room for ${plural(units, '1 item', `${count(units)} items`)}`
+function whereBags(bags: Remedy): string {
+  switch (bags.then) {
+    case 'coming': return bags.who === undefined ? 'you’re already bringing them' : `${bags.who} is bringing them`
+    case 'restock': return 'they’re in the back room, restock'
+    case 'aboard': return 'they’re on the truck, make room'
+    case 'arrives': return `they arrive at ${hour(bags.at)}`
+    case 'order': return 'order a crate'
+  }
+}
 
 export const reasons: ReasonTexts = {
   // la posa: CO-54
@@ -96,6 +106,7 @@ export const reasons: ReasonTexts = {
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'You can’t get there from here.',
   'open.noCheckout': 'To open, you need a checkout that’s ready.',
+  'open.noBags': (bags) => `To open, you need paper bags: ${whereBags(bags)}.`,
   'skip.open': 'Close the store first.',
   'skip.noOpening': 'No opening scheduled.',
   'skip.always': 'You’re open 24 hours a day: there’s no next opening. Press “Open now”.',

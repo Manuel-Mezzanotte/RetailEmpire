@@ -5,7 +5,7 @@ import type { Reason } from './reasons'
 
 export interface PageRequest {
   readonly page: string
-  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, o il bordo per un pezzo di muro
+  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, il bordo per un pezzo di muro, il giorno per un conto
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
   readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)

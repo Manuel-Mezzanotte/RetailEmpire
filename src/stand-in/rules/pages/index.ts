@@ -3,19 +3,25 @@
 import { getFurniture } from '../../../catalog'
 import type { PageBase, PageRequest } from '../../../shared/pages'
 import { MADE_BY, type FakeShop } from '../shop'
+import { account } from './account'
 import { assign } from './assign'
 import { bar } from './bar'
 import { build, everyPiece, quote } from './build'
 import { cart } from './cart'
 import { dock } from './dock'
 import { furniture, modules } from './furniture'
+import { ledger } from './ledger'
+import { level } from './level'
 import { notices } from './notices'
+import { opening } from './opening'
 import { everyProduct, order } from './order'
 import { orders } from './orders'
 import { owner } from './owner'
 import { parcel } from './parcel'
+import { prices } from './prices'
 import { product } from './product'
 import { sale } from './sale'
+import { skipped } from './skipped'
 import { stockroom } from './stockroom'
 import { truck } from './truck'
 
@@ -35,8 +41,8 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
 export const PAGES = {
   bar, build, quote, furniture, modules, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner,
 } as const satisfies Readonly<Record<string, FakePage>>
-/** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. Adesso nessuna. */
-export const EXAMPLES = {} as const satisfies Readonly<Record<string, Examples>>
+/** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. */
+export const EXAMPLES = { opening, skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {

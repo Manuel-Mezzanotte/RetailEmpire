@@ -107,7 +107,7 @@ def snowflake(m, c, r):
         put = lambda a, b: (ex[0] * a + ey[0] * b, ex[1] * a + ey[1] * b)
         flat([put(core, -half), put(r, -half), put(r, half), put(core, half)])
         for s in (-1, 1):                                       # un rametto a 60 gradi, che parte dal fianco del braccio
-            a0, long, wide = r * 0.46, r * 0.36, half * 2.3
+            a0, long, wide = r * 0.52, r * 0.27, half * 2.3          # fra lui e quello del braccio accanto resta più di un centimetro: una fessura sfarfalla
             q = [put(a0, s * half), put(a0 + wide, s * half), put(a0 + wide + long * 0.5, s * (half + long * 0.866)), put(a0 + long * 0.5, s * (half + long * 0.866))]
             flat(q if s > 0 else q[::-1])
 

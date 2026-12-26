@@ -1,6 +1,7 @@
 // Perché una cosa non si può fare: una frase per ogni codice di docs/tecnica/formati.md, 3. Al massimo 80 caratteri (SC-181).
 import { nameOf } from '../../catalog'
 import type { Named } from '../../shared/basics'
+import type { Remedy } from '../../shared/notices'
 import { format, plural } from '../format'
 import { furnitureName, isInHand } from '../names'
 import type { ReasonTexts } from '../sentences'
@@ -9,6 +10,16 @@ const { money, count, hour } = format.it
 const furniture = (named: Named): string => furnitureName(named, 'it')
 const andOthers = (others: number): string => (others > 0 ? plural(others, ' e un altro', ` e altri ${count(others)}`) : '')
 const noRoomFor = (units: number): string => `Non c’è posto per ${plural(units, '1 pezzo', `${count(units)} pezzi`)}`
+/** Dove sono le buste, quando non ce n'è in nessuna cassa pronta (PA-127). */
+function whereBags(bags: Remedy): string {
+  switch (bags.then) {
+    case 'coming': return bags.who === undefined ? 'le stai già portando' : `${bags.who} le sta portando`
+    case 'restock': return 'sono nel retro, rifornisci'
+    case 'aboard': return 'sono sul camion, fai posto'
+    case 'arrives': return `arrivano alle ${hour(bags.at)}`
+    case 'order': return 'ordinane un collo'
+  }
+}
 
 export const reasons: ReasonTexts = {
   // la posa: CO-54
@@ -96,6 +107,7 @@ export const reasons: ReasonTexts = {
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'Da qui non si arriva.',
   'open.noCheckout': 'Per aprire serve una cassa pronta.',
+  'open.noBags': (bags) => `Per aprire servono le buste di carta: ${whereBags(bags)}.`,
   'skip.open': 'Prima chiudi il negozio.',
   'skip.noOpening': 'Nessuna apertura in programma.',
   'skip.always': 'L’orario è 24 ore su 24: non c’è una prossima apertura. Premi “Apri ora”.',
