@@ -10,7 +10,7 @@ export interface Limit { near: number; far: number; packed: number }
 
 const MM = 0.001
 const names = {
-  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
+  furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|goods_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
   shape: /^(near|far)$/,
 }
 /** I colori di partenza dei muri hanno un nome: di che tinta sono lo sa il gioco, stanza per stanza (sezione 4). */
@@ -20,6 +20,8 @@ const centimetres = (x: number) => `${Math.round(x * 1000) / 10} cm`
 
 /** Ciò che è dipinto o steso sull'asfalto del piazzale, senza spessore: strisce, corsie, marciapiede. */
 const isPainted = (row: Row): boolean => row.posa === 'piazzale' && Number(row.alto) === 0
+/** Le casse, con chi serve o automatiche: il loro ripiano è delle buste di carta, che non hanno un prezzo e che nessun cliente prende (ME-112). */
+const isCheckout = (row: Row): boolean => row.categoria === 'Casse e pagamenti' && Number(row.ripiani || 0) > 0
 /** I limiti della tabella 3.3. */
 export function furnitureLimit(row: Row): Limit {
   const cells = Number(row.largo) * Math.max(1, Number(row.profondo))
@@ -368,7 +370,7 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
     const are = model.zones.filter((z) => z.paint).map((z) => z.name).sort()
     want(should.join() === are.join(), 'M8', `si dipingono ${are.join(', ') || 'nessuna'}, nel catalogo ${should.join(', ') || 'nessuna'}`)
   }
-  found.push(...checkParts(model, row), ...checkBoards(model, row), ...checkPlaces(model, row))
+  found.push(...checkParts(model, row), ...checkBoards(model, row), ...checkPlaces(model, row), ...checkTexts(model), ...(isCheckout(row) ? checkCheckout(model, row) : []))
   return found
 }
 
@@ -395,6 +397,8 @@ function checkParts(model: Model, row: Row): Problem[] {
 }
 
 const isBoard = (p: Point) => p.name.startsWith('board_')
+/** Quanto occupa la pila intera delle buste di una cassa (AS-149): larga, profonda, alta. */
+const BAGS: Vec3 = [0.32, 0.2, 0.3]
 function checkBoards(model: Model, row: Row): Problem[] {
   const found: Problem[] = []
   const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
@@ -402,14 +406,16 @@ function checkBoards(model: Model, row: Row): Problem[] {
   const shelves = Number(row.ripiani || 0)
   const numbers = [...new Set(boards.map((p) => Number(p.name.split('_')[1])))].sort((a, b) => a - b)
   want(numbers.length === shelves && numbers.every((n, i) => n === i + 1), 'M12', `i ripiani sono ${numbers.join(', ') || 'nessuno'}, nel catalogo ${shelves}`)
-  for (const n of numbers) want(model.points.some((p) => p.name === `price_${n}`), 'M12', `il ripiano ${n} non ha il cartellino`)
+  const priced = (n: number) => model.points.some((p) => p.name === `price_${n}`), bags = isCheckout(row)
+  for (const n of numbers) want(priced(n) !== bags, 'M12', bags ? `il ripiano ${n} è delle buste: non ha un cartellino` : `il ripiano ${n} non ha il cartellino`)
 
   const near = model.shapes.get('near')
-  const free = Number(words(row).get('luce') ?? 0) / 100
+  const free = bags ? BAGS[2] : Number(words(row).get('luce') ?? 0) / 100
   const [width, depth] = [Number(row.largo), Math.max(1, Number(row.profondo))]
   for (const p of boards) {
     const [w, d, h] = (p.data.size as number[] | undefined) ?? [0, 0, 0]
     want(w > 0 && d > 0 && h > 0, 'M12', `${p.name} non ha le misure`)
+    if (bags) want(w >= BAGS[0] && d >= BAGS[1], 'M12', `${p.name} è ${centimetres(w)} × ${centimetres(d)}: un mazzetto di buste è ${centimetres(BAGS[0])} × ${centimetres(BAGS[1])}`)
     want(Math.abs(p.at[0]) + w / 2 <= width / 2 + MM && Math.abs(p.at[2]) + d / 2 <= depth / 2 + MM, 'M12', `${p.name} esce dall'ingombro`)
     want(h >= Math.max(free, free ? 0 : 0.12) - MM, 'M12', `${p.name} ha ${centimetres(h)} liberi sopra, ne servono ${centimetres(free || 0.12)}`)
     if (row.accesso_clienti !== 'nessuno') {
@@ -433,7 +439,7 @@ function checkBoards(model: Model, row: Row): Problem[] {
 function checkPlaces(model: Model, row: Row): Problem[] {
   const found: Problem[] = []
   for (const [name, column] of [['take', 'accesso_clienti'], ['staff', 'accesso_addetti']] as const) {
-    const should = places(row, row[column])
+    const should = places(row, row[column]).map((place) => (name === 'take' && isCheckout(row) ? { ...place, boards: [] } : place))
     const are = model.points.filter((p) => p.name.startsWith(`${name}_`))
     const rule = name === 'take' && row.accesso_clienti === 'fronte' && are.some((p) => p.at[2] < 0) ? 'M3' : 'M14'
     if (are.length !== should.length) { found.push({ rule: 'M14', text: `i posti ${name} sono ${are.length}, dovrebbero essere ${should.length}` }); continue }
@@ -445,6 +451,45 @@ function checkPlaces(model: Model, row: Row): Problem[] {
       if (boards.join() !== place.boards.join()) found.push({ rule: 'M14', text: `da ${p.name} si usano i ripiani ${boards.join(', ') || 'nessuno'}, per PA-124 ${place.boards.join(', ') || 'nessuno'}` })
     })
   }
+  return found
+}
+
+/** M29: una scritta sta appoggiata a una faccia che la contiene tutta, da 1 a 5 millimetri più in fuori. `turn`: da che parte guarda, in gradi. */
+function checkTexts(model: Model): Problem[] {
+  const near = model.shapes.get('near')
+  return model.points.filter(({ name }) => near && name.startsWith('text_')).flatMap(({ name, at, data }) => {
+    const [w, h] = (data.size as number[] | undefined) ?? [0, 0], a = (Number(data.turn ?? 0) * Math.PI) / 180, [x, z] = [Math.sin(a), Math.cos(a)]
+    if (!(w > 0 && h > 0)) return [{ rule: 'M29', text: `${name} non ha le misure` }]
+    const fine = [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].every(([i, j]) => {
+      const from: Vec3 = [at[0] + x * 0.02 + (z * i * w) / 2, at[1] + (j * h) / 2, at[2] + z * 0.02 - (x * i * w) / 2]
+      const gap = (firstHit(near as Shape, from, [-x, 0, -z])?.distance ?? Infinity) - 0.02
+      return gap >= MM / 2 && gap <= 5.5 * MM
+    })
+    return fine ? [] : [{ rule: 'M29', text: `${name} non è appoggiato a una faccia che lo contiene tutto` }]
+  })
+}
+
+/** M29: di una cassa il gioco sa dove compare la spesa, dove si paga e dove va il suo numero. Ogni ripiano di buste è di una cassa. */
+function checkCheckout(model: Model, row: Row): Problem[] {
+  const found: Problem[] = [], near = model.shapes.get('near') as Shape, depth = Number(row.profondo)
+  const want = (ok: boolean, text: string) => { if (!ok) found.push({ rule: 'M29', text }) }
+  const get = (name: string) => model.points.find((p) => p.name === name)
+  // dove arriva la mano di chi paga, da ognuno dei posti dei clienti: `pay` va 56 centimetri avanti e 12 a destra, a 88 da terra
+  const hands = places(row, row.accesso_clienti).map(({ x, z }): Vec3 => {
+    const [ax, az] = z > depth / 2 ? [0, -1] : z < -depth / 2 ? [0, 1] : [-Math.sign(x), 0]
+    return [x + ax * 0.56 - az * 0.12, 0.88, z + az * 0.56 + ax * 0.12]
+  })
+  for (let n = 1; n <= Number(row.ripiani); n++) {
+    const goods = get(`goods_${n}`), pay = get(`pay_${n}`), [w, d] = (goods?.data.size as number[] | undefined) ?? [0, 0]
+    want(w >= 0.3 && d >= 0.25, `manca il posto della spesa goods_${n}, o è più piccolo di 30 × 25 cm`)
+    for (const [i, j] of goods ? [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] : []) {
+      const [x, y, z] = (goods as Point).at, from: Vec3 = [x + (i * w) / 2, y + 0.3, z + (j * d) / 2], below = firstHit(near, from, [0, -1, 0])
+      if (!below || Math.abs(below.distance - 0.3) > 0.004) { want(false, `goods_${n} non è posato su un piano, o sopra non ha 30 cm liberi`); break }
+    }
+    want(!!pay && hands.some((hand) => Math.hypot(...minus(pay.at, hand)) <= 0.05), `pay_${n} manca, o la mano di chi paga non ci arriva`)
+  }
+  const turns = model.points.filter(({ name, data }) => name.startsWith('text_') && data.show === 'number').map(({ data }) => Number(data.turn ?? 0))
+  want(turns.includes(0) && turns.includes(180), 'il numero della cassa non si legge da davanti e da dietro')
   return found
 }
 

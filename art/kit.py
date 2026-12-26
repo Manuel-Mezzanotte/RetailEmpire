@@ -11,7 +11,7 @@ import os
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt, tessellate_polygon
 
@@ -153,6 +153,13 @@ class Model:
     def hook(self, name, at, **data):
         """Un punto con un nome (tabella 3.2)."""
         self.hooks.append({'name': name, 'at': at, 'data': data})
+
+    def tilt(self, since, at, lean=0.0, spin=0.0):
+        """Gira ciò che si è aggiunto da `since` in poi (quanti vertici c'erano), intorno a un punto. Gradi: prima `lean`, che porta
+        verso il fronte la faccia di sopra; poi `spin`, in senso antiorario visto dall'alto."""
+        turn = Matrix.Rotation(math.radians(spin), 3, 'Z') @ Matrix.Rotation(math.radians(lean), 3, 'X')
+        self.v[since:] = [tuple(Vector(at) + turn @ (Vector(p) - Vector(at))) for p in self.v[since:]]
+        self.n[since:] = [tuple(turn @ Vector(n)) for n in self.n[since:]]
 
     # ------------------------------------------------------------ mattoni
     def add(self, verts, norms, faces, zone, uvs=None, kind=OPAQUE, spare=None):
