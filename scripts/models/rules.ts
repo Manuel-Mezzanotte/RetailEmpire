@@ -399,6 +399,8 @@ function checkParts(model: Model, row: Row): Problem[] {
 const isBoard = (p: Point) => p.name.startsWith('board_')
 /** Quanto occupa la pila intera delle buste di una cassa (AS-149): larga, profonda, alta. */
 const BAGS: Vec3 = [0.32, 0.2, 0.3]
+/** Negli scaffali del magazzino ci sono colli (modelli.md, 7): il più alto, e due medi affiancati con l'aria in mezzo. */
+const TALLEST_CRATE = 0.38, TWO_CRATES = 0.9
 function checkBoards(model: Model, row: Row): Problem[] {
   const found: Problem[] = []
   const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
@@ -410,12 +412,14 @@ function checkBoards(model: Model, row: Row): Problem[] {
   for (const n of numbers) want(priced(n) !== bags, 'M12', bags ? `il ripiano ${n} è delle buste: non ha un cartellino` : `il ripiano ${n} non ha il cartellino`)
 
   const near = model.shapes.get('near')
-  const free = bags ? BAGS[2] : Number(words(row).get('luce') ?? 0) / 100
+  const rack = row.kit === 'kit-warehouse-rack'
+  const free = bags ? BAGS[2] : rack ? TALLEST_CRATE : Number(words(row).get('luce') ?? 0) / 100
   const [width, depth] = [Number(row.largo), Math.max(1, Number(row.profondo))]
   for (const p of boards) {
     const [w, d, h] = (p.data.size as number[] | undefined) ?? [0, 0, 0]
     want(w > 0 && d > 0 && h > 0, 'M12', `${p.name} non ha le misure`)
     if (bags) want(w >= BAGS[0] && d >= BAGS[1], 'M12', `${p.name} è ${centimetres(w)} × ${centimetres(d)}: un mazzetto di buste è ${centimetres(BAGS[0])} × ${centimetres(BAGS[1])}`)
+    if (rack) want(w >= TWO_CRATES - MM, 'M12', `${p.name} è largo ${centimetres(w)}: due colli medi affiancati ne vogliono ${centimetres(TWO_CRATES)}`)
     want(Math.abs(p.at[0]) + w / 2 <= width / 2 + MM && Math.abs(p.at[2]) + d / 2 <= depth / 2 + MM, 'M12', `${p.name} esce dall'ingombro`)
     want(h >= Math.max(free, free ? 0 : 0.12) - MM, 'M12', `${p.name} ha ${centimetres(h)} liberi sopra, ne servono ${centimetres(free || 0.12)}`)
     if (row.accesso_clienti !== 'nessuno') {

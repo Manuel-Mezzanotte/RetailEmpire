@@ -41,6 +41,19 @@ test('M12 e M14: metà dei ripiani di una gondola guarda dietro, e da lì si usa
   assert.deepEqual([1, 2, 3, 4].map((n) => { const [x, y, z] = point(readGlb(its), `staff_${n}`).at; return [x, y, z].map((v) => Math.round(v * 100) / 100 + 0) }), [[-0.5, 0, 1], [0.5, 0, 1], [0.5, 0, -1], [-0.5, 0, -1]])
 })
 
+test('M12: negli scaffali del magazzino sta in piedi il collo più alto, e per largo due colli medi', () => {
+  const rack = table('arredi').find((r) => r.codice === '118') as Row, its = readFileSync(path.join(ROOT, 'public/models/furniture/118.glb'))
+  const spoiled = (spoil: (model: Model) => void): string[] => { const model = readGlb(its); spoil(model); return checkFurniture(model, rack, PAINTS).map(({ rule, text }) => `${rule} ${text}`) }
+  const size = (model: Model, name: string) => point(model, name).data.size as number[]
+  assert.deepEqual(spoiled(() => {}), [])
+  // il collo grande è alto 38 cm; due medi, con 2 cm in mezzo, sono larghi 44 + 2 + 44
+  assert.deepEqual(spoiled((model) => { size(model, 'board_1_1')[2] = 0.38; size(model, 'board_1_1')[0] = 0.9 }), [])
+  assert.deepEqual(spoiled((model) => { size(model, 'board_1_1')[2] = 0.37 }), ['M12 board_1_1 ha 37 cm liberi sopra, ne servono 38 cm'])
+  assert.deepEqual(spoiled((model) => { size(model, 'board_2_2')[0] = 0.88 }), ['M12 board_2_2 è largo 88 cm: due colli medi affiancati ne vogliono 90 cm'])
+  // da qui i clienti non prendono niente
+  assert.deepEqual(spoiled((model) => { model.points.push({ ...point(model, 'staff_1'), name: 'take_1' }) }), ['M14 i posti take sono 1, dovrebbero essere 0'])
+})
+
 test('sulle assi di una gondola un prodotto profondo 36 cm sta a grandezza vera', () => {
   const boards = readGlb(readFileSync(path.join(ROOT, 'public/models/furniture/005.glb'))).points.filter((p) => p.name.startsWith('board_'))
   assert.equal(boards.length, 8)
