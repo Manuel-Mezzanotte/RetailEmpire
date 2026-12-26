@@ -4,6 +4,7 @@ import type { Mesh } from 'three'
 import { STEP, getFurniture, getGoods } from '../../src/catalog'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { Change } from '../../src/shared/frame'
+import { NONE } from '../../src/shared/frame'
 import { FakeShop } from '../../src/stand-in/rules'
 import type { AnyShop } from '../../src/stand-in/world'
 import { Cast } from '../../src/world/cast'
@@ -50,19 +51,22 @@ export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME))
   goods.carry = (one) => { loose.add(one); return carry(one) }
   goods.drop = (one) => { loose.delete(one); drop(one) }
   const shown = new Map<string, number>()
-  const stock = new Stock((slot, shelf) => play.shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
+  const stock = new Stock((slot, shelf) => play.shop.shelf(slot, shelf), (slot, shelf, { product, units }) => {
     const kept = furniture.get(slot)
     shown.set(`${slot}:${shelf}`, units)
+    if (slot === NONE) goods.lay(shelf, play.shop.structure.dockCells[shelf - 1], { product, units })
     if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model))
   })
   furniture.between(play.shop.structure)
+  const dock = (): void => play.shop.dock.forEach((_, i) => stock.refresh(NONE, i + 1))
   for (const { slot, now } of looks) { furniture.put(slot, now); now.shelves.forEach((_, i) => stock.refresh(slot, i + 1)) }
+  dock()
   const cast = new Cast(gl, level, library.people, play, furniture, goods, stock)
 
   let step = 0, owed = 0
   return {
     rules, play, cast, furniture, goods, loose,
-    /** Quanti pezzi si vedono su un ripiano. */
+    /** Quanti pezzi si vedono su un ripiano, o in un posto dello scarico: lì l'arredo è `NONE`. */
     seen: (slot: number, shelf: number): number => shown.get(`${slot}:${shelf}`) ?? 0,
     /** Quante persone hanno addosso un pezzo, per esempio la busta. */
     wearing(shape: string): number {
@@ -81,6 +85,7 @@ export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME))
           news.push(change)
           if (change.is === 'furniture') furniture.put(change.slot, change.now)
           else if (change.is === 'shelf') stock.refresh(change.furniture, change.shelf)
+          else if (change.is === 'dock') dock()
           cast.changed(change)
         })
         cast.update(FRAME, true)

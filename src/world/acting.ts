@@ -14,9 +14,9 @@ const SLOWEST = 0.8, QUICKEST = 1.15
 /** Un gesto ci sta anche se gli manca così poco, in parti del suo tempo. */
 const NEARLY = 0.02
 const MOST_TIMES = 40
-/** Chi prende più pezzi uguali tiene la mano sul ripiano e ne toglie uno ogni tanto, in secondi; ogni volta la mano torna indietro di poco. */
+/** Chi prende più pezzi uguali tiene la mano sul ripiano e ne toglie uno ogni tanto; ogni volta il gesto torna indietro di poco. In secondi. */
 export const EACH_PIECE = 0.25
-const DIP = 0.13
+const DIP = 0.18
 
 /** La parte che si ripete: tutto il gesto, oppure quella di mezzo se davanti c'è un'anta. */
 const lapOf = ({ repeat }: Entry): readonly [from: number, to: number] => repeat ?? [0, 1]
@@ -45,15 +45,26 @@ export function timesIn(seconds: number, motion: Entry, hold?: number): Timing {
 /** A che punto del gesto si è, da 0 a 1, dopo `passed` secondi. */
 export function gesturePoint(passed: number, motion: Entry, { count, until, speed, hold }: Timing): number {
   const natural = Math.max(0, passed) * speed, touch = motion.touch ?? 1, held = natural - touch * motion.seconds
-  if (held > 0 && held < hold) return touch + (DIP * (1 - Math.cos((held / EACH_PIECE) * 2 * Math.PI))) / 2
-  const at = Math.min((held > 0 ? natural - hold : natural) / motion.seconds, lengthOf(count, until, motion)), [from, to] = lapOf(motion), after = at - to, turns = Math.floor(after / (to - from))
-  if (count === 1 || after <= 0) return at
-  return turns >= count - 1 ? at - (count - 1) * (to - from) : from + after - turns * (to - from)
+  if (held > 0 && held < hold) return touch + ((DIP / motion.seconds) * (1 - Math.cos((held / EACH_PIECE) * 2 * Math.PI))) / 2
+  const at = Math.min((held > 0 ? natural - hold : natural) / motion.seconds, lengthOf(count, until, motion)), [from, to] = lapOf(motion)
+  return at - lapAt(at, motion, count) * (to - from)
+}
+/** A quale presa si è, da 0, sapendo a che punto si è in tutto. */
+function lapAt(at: number, motion: Entry, count: number): number {
+  const [from, to] = lapOf(motion)
+  return at <= to ? 0 : Math.min(count - 1, 1 + Math.floor((at - to) / (to - from)))
 }
 /** Quante volte la mano ha già toccato il ripiano. */
 export function touchesBy(passed: number, motion: Entry, { count, speed }: Timing): number {
   const [from, to] = lapOf(motion), after = (Math.max(0, passed) * speed) / motion.seconds - (motion.touch ?? 1)
   return after < 0 ? 0 : Math.min(count, 1 + Math.floor(after / (to - from) + 1e-9))
+}
+/** Quale presa si sta facendo, da 0, dopo `passed` secondi. */
+export const graspAt = (passed: number, motion: Entry, { count, speed }: Timing): number => lapAt((Math.max(0, passed) * speed) / motion.seconds, motion, count)
+/** Dopo quanti secondi la mano tocca nella presa `grasp`, da 0. */
+export function touchAt(grasp: number, motion: Entry, { speed }: Timing): number {
+  const [from, to] = lapOf(motion)
+  return (((motion.touch ?? 1) + grasp * (to - from)) * motion.seconds) / speed
 }
 /** Dopo quanti secondi chi compra toglie l'ennesimo pezzo, da 1. */
 export const takenAt = (piece: number, motion: Entry, { speed }: Timing): number => ((motion.touch ?? 1) * motion.seconds + (piece - 1) * EACH_PIECE) / speed
@@ -61,13 +72,11 @@ export const takenAt = (piece: number, motion: Entry, { speed }: Timing): number
 /** Le famiglie di gesti che esistono a tre altezze (docs/tecnica/modelli.md, 8.5). */
 export type Reach = 'take' | 'door_left' | 'door_right' | 'lift'
 const LEVELS = ['low', 'mid', 'high'] as const
-/** A che altezza si ferma il palmo, dove `motions.json` non lo dice ancora. */
-const PALM = { low: 0.36, mid: 0.95, high: 1.59 }
 /** I due gesti di una famiglia fra cui sta un'altezza, e quanto conta il secondo; `null` se nel file non ce n'è nessuno. */
 export function reachFor(family: Reach, height: number, has: (name: string) => boolean): { readonly name: string; readonly other: string | null; readonly share: number } | null {
   const steps = LEVELS.flatMap((level) => {
-    const name = `${family}_${level}`, entry = motionOf(name)
-    return entry && has(name) ? [{ name, at: (entry as Entry & { readonly height?: number }).height ?? PALM[level] }] : []
+    const name = `${family}_${level}`, at = motionOf(name)?.height
+    return at !== undefined && has(name) ? [{ name, at }] : []
   }).sort((a, b) => a.at - b.at)
   if (!steps.length) return null
   const above = steps.findIndex(({ at }) => at >= height)
@@ -81,6 +90,32 @@ export function doorAt(point: number, motion: Entry): number {
   if (!motion.door) return 0
   const [starts, open, closes, shut] = motion.door, ease = (part: number): number => { const t = Math.min(1, Math.max(0, part)); return t * t * (3 - 2 * t) }
   return point < closes ? ease((point - starts) / (open - starts)) : 1 - ease((point - closes) / (shut - closes))
+}
+
+/** Di quanto ci si sposta per arrivare a una cosa, in metri: verso est e verso sud. */
+export interface Shift { readonly x: number; readonly z: number }
+export const STILL: Shift = { x: 0, z: 0 }
+const between = (from: Shift, to: Shift, part: number): Shift => {
+  const t = Math.min(1, Math.max(0, part)), near = t * t * (3 - 2 * t)
+  return { x: from.x + (to.x - from.x) * near, z: from.z + (to.z - from.z) * near }
+}
+/**
+ * Di quanto è spostato il corpo dopo `passed` secondi, sapendo dove serve a ogni presa: al contatto è lì, prima ci va piano, poi va verso
+ * la presa dopo, e alla fine torna. Davanti a un'anta che gira aspetta che sia aperta e torna prima che si chiuda: la testa le passa a due
+ * centimetri. `rest`: dove sta andando.
+ */
+export function shiftAt(passed: number, motion: Entry, { count, until, speed, hold }: Timing, shifts: readonly Shift[]): { readonly now: Shift; readonly rest: Shift } {
+  const { seconds, door, touch = 1 } = motion, natural = passed * speed, [from, to] = lapOf(motion)
+  let since = (door ? door[1] : 0) * seconds, at = STILL
+  for (let grasp = 0; grasp < count; grasp++) {
+    const next = (touch + grasp * (to - from)) * seconds, rest = shifts[grasp] ?? STILL
+    if (natural < next) return { now: between(at, rest, (natural - since) / (next - since)), rest: natural < since ? at : rest }
+    // chi compra tiene la mano lì finché li ha tolti tutti
+    since = next + hold
+    at = rest
+  }
+  const ends = lengthOf(count, Math.min(until, door ? door[2] : 1), motion) * seconds + hold
+  return natural < since ? { now: at, rest: at } : { now: between(at, STILL, (natural - since) / (ends - since)), rest: STILL }
 }
 
 /** Le due pose di ogni persona, mescolate: quella che esce resta ferma, quella che entra parte. Finito il passaggio, la prima serve a prendere all'altezza giusta. */

@@ -5,7 +5,7 @@ import { PRODUCTS } from '../../src/catalog'
 import type { CatalogId } from '../../src/shared/basics'
 import { ACTION } from '../../src/shared/frame'
 import { BAG } from '../../src/world/bag'
-import type { Hands } from '../../src/world/carried'
+import type { Hands, Spot } from '../../src/world/carried'
 import { Carried } from '../../src/world/carried'
 import type { Loose } from '../../src/world/goods'
 import { crateFor, sizeOf } from '../../src/world/goods'
@@ -13,9 +13,9 @@ import { diskModels } from './disk'
 import { runningShop } from './running'
 
 const FRAME = 1 / 60, RICE: CatalogId = 'rice', FLOUR: CatalogId = 'flour'
-const spot = (x: number, scale = 1): { x: number; y: number; z: number; turn: number; scale: number } => ({ x, y: 1, z: 0, turn: 0, scale })
+const spot = (x: number, scale = 1): Spot => ({ x, y: 1, z: 0, turn: 0, scale })
 /** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. */
-const HANDS: Hands = { crate: (where) => spot(where === 'arms' ? 5 : 6), piece: () => spot(10, 1.4) }
+const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4) }, FLOOR = spot(6)
 function person(): { carried: Carried; loose: Set<Loose>; at: (time: number) => Loose[] } {
   const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) } })
   return { carried, loose, at: (time) => { carried.update(time, HANDS); return [...loose] } }
@@ -72,7 +72,7 @@ test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripian
   carried.take(RICE, spot(0), 0, 9)
   carried.take(RICE, spot(1), 0.1, 9)
   assert.equal(at(0.1).length, 2)
-  carried.giveBack()
+  carried.giveBack(null, 0.12)
   assert.equal(at(0.12).length, 0)
 })
 
@@ -81,7 +81,7 @@ test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra ment
   carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
   assert.deepEqual(at(0).map(({ x, crate }) => [x, crate]), [[5, true]])
   assert.equal(carried.loaded, true)
-  carried.put('floor', 1)
+  carried.put(FLOOR, 1)
   const [half] = at(1.125)
   assert.ok(half.x > 5.4 && half.x < 5.6, 'ci passa in un quarto di secondo')
   assert.equal(at(1.25)[0].x, 6)

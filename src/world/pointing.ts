@@ -4,6 +4,7 @@ import { getFurniture } from '../catalog'
 import type { Cell, Edge } from '../shared/basics'
 import type { Thing } from '../shared/world'
 import type { Building } from './building'
+import type { Cast } from './cast'
 import type { Furniture } from './furniture'
 import { cellAt, cellsOf, onGrid } from './grid'
 import type { Parcels } from './parcels'
@@ -13,6 +14,8 @@ import type { Playback } from './playback'
 
 export interface Around {
   readonly play: Playback; readonly furniture: Pick<Furniture, 'all' | 'wallAt'>; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly building: Pick<Building, 'highAt'>
+  /** Dove si vede il corpo di una persona, che durante un gesto non sta in mezzo alla sua casella. `null` finché il file delle persone non c'è. */
+  readonly cast: Pick<Cast, 'groundOf'> | null
 }
 
 const upright = (half: number, high: number) => ({ minX: -half, maxX: half, minY: 0, maxY: high, minZ: -half, maxZ: half })
@@ -28,7 +31,7 @@ const CUT = 2
 type Hit = Readonly<{ part: number } & ({ furniture: number; shelf: number | null } | { wall: Edge; side: 0 | 1 } | { other: Thing; cell: Cell })>
 
 /** La prima cosa in piedi. `walking`: per chi deve camminare lì. Le persone non contano, e un muro tagliato lascia vedere che cosa c'è dietro. */
-function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building }: Around, walking: boolean): Hit | null {
+function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building, cast }: Around, walking: boolean): Hit | null {
   let first: Hit | null = null
   const nearer = (hit: Hit): void => { if (!first || hit.part < first.part) first = hit }
 
@@ -58,7 +61,9 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
   }
   if (!walking) for (const { who, person } of shop.people.values()) {
     const row = rows.get(who)
-    if (row !== undefined && motion.floor(row) === floor) stand(motion.x[row], motion.z[row], PERSON, person.kind === 'owner' ? { owner: true } : { person: person.id })
+    if (row === undefined || motion.floor(row) !== floor) continue
+    const [x, z] = cast?.groundOf(row) ?? [motion.x[row], motion.z[row]]
+    stand(x, z, PERSON, person.kind === 'owner' ? { owner: true } : { person: person.id })
   }
   shop.structure.dockCells.forEach((cell, i) => { if (shop.dock[i] && cell.floor === floor) stand(cell.col - 0.5, cell.row - 0.5, CRATE, { dock: true }) })
   return first
