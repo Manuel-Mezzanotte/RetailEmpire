@@ -3,7 +3,7 @@ import { BUILT_PHASE, DAY, FURNITURE, NOT_SOLD_YET, hours, minutes } from '../..
 import type { CatalogId, Cents, Time } from '../../../shared/basics'
 import type { FurnitureModel } from '../../../shared/catalog'
 import type { BuildItem, BuildPage, Quote } from '../../../shared/pages/build'
-import { DELIVERY } from '../shop'
+import { DELIVERY, type FakeShop } from '../shop'
 import type { FakePage } from './index'
 
 /** Ciò che si può già comprare, nell'ordine del catalogo: nella fase 1 sono otto arredi (SC-73). */
@@ -29,6 +29,10 @@ export const build: FakePage<BuildPage> = {
   empty: { page, at, ...listOf(0) },
   read: ({ now, balance }) => ({ page, at: now, ...listOf(balance) }),
 }
+
+/** L'elenco come sarà alla fine, con ogni arredo del catalogo: serve a guardare le pagine di riquadri e i nomi più lunghi. */
+export const everyPiece = ({ now, balance }: Pick<FakeShop, 'now' | 'balance'>): BuildPage =>
+  ({ page, at: now, items: FURNITURE.toSorted((a, b) => Number(a.code) - Number(b.code)).map((model) => itemOf(model, balance)), quote: null })
 
 export const quote: FakePage<BuildPage> = {
   /** Il settimo scaffale di SO-E8: dopo restano 450 €, che non bastano per una cassa. */

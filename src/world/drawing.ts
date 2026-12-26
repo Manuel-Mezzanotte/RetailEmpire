@@ -59,7 +59,7 @@ export class Drawing implements Painter {
 
   constructor(canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, models: ModelSource) {
     this.renderer = new Renderer(canvas, this.camera, LEVELS[this.now.quality], (event) => {
-      // la scheda è ripartita: etichette, visi, ombre e materiali li rifacciamo noi
+      // la scheda è ripartita, magari a gioco fermo: etichette, visi, ombre e materiali li rifacciamo noi
       if (event.is === 'back' && this.scene) this.build(this.scene)
       tell(event)
     })
@@ -67,25 +67,16 @@ export class Drawing implements Painter {
     this.fetching = new Fetching(this.library, (id) => this.arrived(id))
   }
 
-  async open(scene: Scene, progress: (doing: 'download' | 'prepare', done: number) => void): Promise<void> {
-    this.scene = scene
-    this.now = scene.settings
-    progress('download', 0)
-    const models = [...scene.play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, building: true, people: true }, (count, of) => progress('download', Math.round((count / of) * 1000)))])
-    // mentre si scaricava, il negozio può essere stato chiuso
-    if (this.scene !== scene) return
-    progress('prepare', 0)
-    this.build(scene)
-    // si preparano anche gli shader di ciò che adesso non si vede, come le sagome, e il primo fotogramma manda tutto alla scheda: chi gioca non
-    // deve vederlo a scatti
-    this.renderer.warm()
-    this.draw(0)
-    progress('prepare', 1000)
+  async load({ play }: Scene, progress: (done: number) => void): Promise<void> {
+    const models = [...play.shop.furniture.values()].map(({ now }) => now.model)
+    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, building: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
   }
 
-  private build(scene: Scene): void {
+  /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
+  build(scene: Scene): void {
     this.dispose()
+    this.scene = scene
+    this.now = scene.settings
     const level = LEVELS[this.now.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { library, renderer } = this, { shop } = scene.play
     renderer.setLevel(level)
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
@@ -109,6 +100,12 @@ export class Drawing implements Painter {
     furniture.between(shop.structure)
     for (const slot of shop.furniture.keys()) this.put(scene, things, slot)
     this.fillDock(scene, things)
+    // i muri nascono già alti quanto devono: si muovono solo quando gira la vista
+    building.update(this.camera.view.turn, scene.wallsUp, Infinity)
+    // si preparano anche gli shader di ciò che adesso non si vede, come le sagome, e il primo fotogramma manda tutto alla scheda: chi gioca non
+    // deve vederlo a scatti
+    renderer.warm()
+    this.draw(0)
   }
   private showFloor({ play }: Scene, { ground, building, light, inHand }: Things): void {
     ground.show(play.shop.structure, this.camera.view.floor)
@@ -161,6 +158,8 @@ export class Drawing implements Painter {
     if (!scene || !things) return
     for (const { slot, now } of scene.play.shop.furniture.values()) if (now.model === id) this.put(scene, things, slot)
     things.inHand.again()
+    // a gioco fermo non ridisegnerebbe nessuno
+    this.draw(0)
   }
 
   resize(width: number, height: number): void { this.renderer.resize(width, height) }
@@ -187,7 +186,7 @@ export class Drawing implements Painter {
     this.mark(scene, things)
     this.sign(scene, things)
     this.renderer.draw(light.wantsShadow())
-    return moving || this.fetching.busy
+    return moving
   }
 
   /** I segni per terra: ciò che sta sotto una sagoma, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */

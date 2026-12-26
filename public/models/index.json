@@ -8,9 +8,24 @@
     "shapes/crate-large": {"hash": "8745eec6", "bytes": 14596, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
     "shapes/crate-medium": {"hash": "51fa63d9", "bytes": 14588, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
     "shapes/crate-small": {"hash": "599b782e", "bytes": 14600, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
-    "shapes/shape-bottle": {"hash": "22e0fe5a", "bytes": 13684, "triangles": [176, 56], "zones": ["body", "cap", "label"], "points": []},
-    "shapes/shape-cup": {"hash": "5b412a8e", "bytes": 14380, "triangles": [164, 56], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
-    "shapes/shape-long-box": {"hash": "2871ecbd", "bytes": 10268, "triangles": [108, 36], "zones": ["body", "cap", "label"], "points": [], "stacks": true}
+    "shapes/shape-carton": {"hash": "20414094", "bytes": 7140, "triangles": [54, 12], "zones": ["body", "label"], "points": []},
+    "shapes/shape-cup": {"hash": "87b9bc79", "bytes": 13236, "triangles": [152, 38], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
+    "shapes/shape-dessert-cup": {"hash": "ac8fa2f0", "bytes": 13404, "triangles": [140, 60], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
+    "shapes/shape-egg-carton": {"hash": "92a33801", "bytes": 15600, "triangles": [138, 18], "zones": ["body", "label"], "points": [], "stacks": true},
+    "shapes/shape-glass-bottle": {"hash": "62cc65ea", "bytes": 13112, "triangles": [168, 48], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-gusset-bag": {"hash": "499c0415", "bytes": 11092, "triangles": [108, 28], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-header-bag": {"hash": "cd66374d", "bytes": 10856, "triangles": [98, 30], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-milk-bottle": {"hash": "c99b2f7f", "bytes": 14084, "triangles": [178, 56], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-paper-bag": {"hash": "7157b811", "bytes": 11048, "triangles": [102, 22], "zones": ["body", "label"], "points": []},
+    "shapes/shape-pasta-pack": {"hash": "e2c6f614", "bytes": 11764, "triangles": [122, 26], "zones": ["body", "label"], "points": [], "stacks": true},
+    "shapes/shape-pouch": {"hash": "98383d0f", "bytes": 11088, "triangles": [108, 28], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-round-tub": {"hash": "da04e917", "bytes": 13120, "triangles": [156, 44], "zones": ["body", "cap", "label"], "points": [], "stacks": true},
+    "shapes/shape-small-box": {"hash": "0fe3063a", "bytes": 6116, "triangles": [44, 12], "zones": ["body", "label"], "points": []},
+    "shapes/shape-square-bottle": {"hash": "741a2e2b", "bytes": 13544, "triangles": [140, 36], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-stand-up-pouch": {"hash": "599a3135", "bytes": 11460, "triangles": [124, 20], "zones": ["body", "label"], "points": []},
+    "shapes/shape-upright-tray": {"hash": "68472f79", "bytes": 10520, "triangles": [76, 44], "zones": ["body", "cap", "label"], "points": []},
+    "shapes/shape-vacuum-pack": {"hash": "0775d925", "bytes": 10084, "triangles": [86, 22], "zones": ["body", "label"], "points": []},
+    "shapes/shape-wrapped-block": {"hash": "90d9eec3", "bytes": 12380, "triangles": [48, 40], "zones": ["body", "label"], "points": [], "stacks": true}
   },
   "products": {}
 }

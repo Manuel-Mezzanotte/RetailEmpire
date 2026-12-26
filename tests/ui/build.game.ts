@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { FURNITURE, nameOf } from '@/catalog'
 import symbols from '@/shared/symbols/shop.json'
-import { where, whereStill } from './looking'
+import { resize, where, whereStill } from './looking'
 import { button, inShop } from './shop-page'
 
 const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
@@ -67,6 +68,44 @@ test('SC-73: le categorie con dentro qualcosa, dall’alto, e ognuna mostra i su
     }
     assert.deepEqual(Object.values(each).flat().sort(), all.toSorted())
   })
+})
+
+test('SC-72: gli arredi stanno in riquadri, a pagine: «1 / 34»; alle due estremità la freccia che non serve non si vede, e con una pagina sola non ce n’è nessuna', async () => {
+  // l'elenco come sarà alla fine: tutto il catalogo, dal codice 001
+  const all = FURNITURE.toSorted((a, b) => Number(a.code) - Number(b.code)).map(({ id }) => nameOf(id).it)
+  await inTablet(async (page) => {
+    const next = button(page, 'Pagina dopo'), back = button(page, 'Pagina prima'), last = Math.ceil(all.length / 8)
+    const at = (page_: number): Promise<void> => tablet(page).getByText(`${page_} / ${last}`, { exact: true }).waitFor()
+    await at(1)
+    assert.deepEqual([await shown(page), await back.isVisible(), await next.isVisible()], [all.slice(0, 8), false, true])
+    const still = await where(next)
+    await next.click()
+    await at(2)
+    assert.deepEqual([await shown(page), await back.isVisible()], [all.slice(8, 16), true])
+    // le frecce non si spostano sotto il mouse
+    assert.deepEqual(await where(next), still)
+    for (let page_ = 3; page_ <= last; page_++) await next.click()
+    await at(last)
+    assert.deepEqual([await shown(page), await next.isVisible()], [all.slice(8 * (last - 1)), false])
+    await back.click()
+    await at(last - 1)
+    // cercando si riparte dalla prima pagina, e se una basta il numero non c'è
+    await tablet(page).getByRole('searchbox').fill('cassa')
+    const found = all.filter((name) => name.toLowerCase().includes('cassa'))
+    assert.deepEqual(await shown(page), found.slice(0, 8))
+    assert.equal(await tablet(page).getByText(/^\d+ \/ \d+$/).count(), found.length > 8 ? 1 : 0)
+    await tablet(page).getByRole('searchbox').fill('cassa compatta')
+    await tablet(page).getByText('1 articolo').waitFor()
+    assert.equal(await tablet(page).getByText(/^\d+ \/ \d+$/).count(), 0)
+    // allargando la finestra in una pagina ce ne stanno 6 × 3: il primo che si vedeva si vede ancora
+    await tablet(page).getByRole('searchbox').fill('')
+    for (let times = 0; times < 5; times++) await next.click()
+    await at(6)
+    await resize(page, { width: 1920, height: 1080 })
+    const wide = await shown(page)
+    assert.equal(wide.length, 18)
+    assert.ok(wide.includes(all[40]), wide.join(', '))
+  }, 'show=later')
 })
 
 test('SC-74: in un riquadro si leggono immagine, nome, misure e, sulla stessa riga, prezzo e «Compra»', async () => {

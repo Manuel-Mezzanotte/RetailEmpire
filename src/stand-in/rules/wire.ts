@@ -6,7 +6,7 @@ import type { Command } from '../../shared/commands'
 import type { FromRules, NewGame, PageState, ToRules } from '../../shared/envelopes'
 import type { PageRequest } from '../../shared/pages'
 import type { Reason } from '../../shared/reasons'
-import { readPage, type Example } from './pages'
+import { readPage, type Show } from './pages'
 import { FakeShop, MADE_BY } from './shop'
 
 /** Quanto ci mette una risposta, in millesimi di secondo: abbastanza perché si veda com'è un pulsante che aspetta. */
@@ -41,13 +41,13 @@ export interface FakeRules {
   readonly openWire: OpenWire
   /** Da qui in poi ogni comando è rifiutato con questo motivo, tranne la pausa; con `null` si torna ad accettarli. */
   refuse(why: Reason | null): void
-  /** Che cosa dicono le pagine del tablet: sempre l'esempio pieno, sempre quello vuoto o, con `null`, il negozio com'è. */
-  show(example: Example | null): void
+  /** Che cosa dicono le pagine del tablet: sempre l'esempio pieno, sempre quello vuoto… o, con `null`, il negozio com'è. */
+  show(what: Show | null): void
 }
 
 export function createFakeRules(): FakeRules {
   let refusal: Reason | null = null
-  let example: Example | null = null
+  let shown: Show | null = null
 
   const openWire: OpenWire = (hear, broken) => {
     const watched = new Map<string, { readonly page: PageRequest; last: string }>()
@@ -81,7 +81,7 @@ export function createFakeRules(): FakeRules {
     }
     function sendPages(now: FakeShop): void {
       for (const [key, asked] of watched) {
-        const page = readPage(now, asked.page, example), text = JSON.stringify({ ...page, at: 0 })
+        const page = readPage(now, asked.page, shown), text = JSON.stringify({ ...page, at: 0 })
         if (text === asked.last) continue
         asked.last = text
         say({ kind: 'page', key, page })
@@ -156,7 +156,7 @@ export function createFakeRules(): FakeRules {
       close,
     }
   }
-  return { openWire, refuse: (why) => { refusal = why }, show: (which) => { example = which } }
+  return { openWire, refuse: (why) => { refusal = why }, show: (what) => { shown = what } }
 }
 
 /** Un negozio finto che accetta tutto: `connectRules(tell, fakeRules)`. */

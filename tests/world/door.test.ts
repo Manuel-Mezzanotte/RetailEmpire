@@ -24,6 +24,41 @@ async function shop(more: Parameters<typeof snapshot>[0] = {}) {
   return page
 }
 
+// ------------------------------------------------------------ aprire e chiudere
+test('TECNICA, 7: un negozio chiuso mentre si scarica non si prepara e non si disegna', async () => {
+  const page = openPage(), models = Promise.withResolvers<void>()
+  page.painter.models = models.promise
+  const opening = page.open(snapshot())
+  page.world.close()
+  const told = page.events.length
+  models.resolve()
+  await opening
+  page.frames(2)
+  assert.deepEqual([page.painter.scene, page.painter.drawn, page.events.length - told, page.awake], [null, 0, 0, []])
+})
+
+test('TECNICA, 7: se la rete manca mentre si scarica, riprovando si apre la stessa partita', async () => {
+  const page = openPage()
+  page.painter.models = Promise.reject(new Error('rete caduta'))
+  await assert.rejects(page.open(snapshot()), /rete caduta/)
+  assert.equal(page.painter.scene, null)
+  page.painter.models = Promise.resolve()
+  await page.open(snapshot())
+  page.frames(2)
+  assert.ok(page.painter.scene && page.painter.drawn)
+})
+
+test('negozio-3d, 7.2: se il browser si blocca per cinque secondi, il fotogramma dopo vale al massimo un decimo di secondo', async () => {
+  const page = await shop(), left = (): number => page.painter.scene?.mark?.left ?? 0
+  page.pointAt(...middle(6, 6))
+  page.rightClick()
+  page.frames(1)
+  const before = left()
+  page.freeze(5)
+  page.frames(1)
+  assert.ok(Math.abs(before - left() - 0.1) < 1e-9, `il segno è durato ${before - left()} secondi di meno`)
+})
+
 // ------------------------------------------------------------ i messaggi
 test('formati, 11: il blocco dei tratti torna subito alle regole, sempre', async () => {
   const page = openPage(), before = blockOf([])
@@ -357,11 +392,11 @@ test('SC-35: ciò che c’è sotto il mouse si dice una volta per fotogramma, co
   assert.equal(page.told('over')[1].thing, null)
 })
 
-test('SC-164: a tela chiusa nessuno ascolta più il mouse', async () => {
+test('SC-164: a tela chiusa nessuno ascolta più: né il mouse, né la misura della finestra, né i fotogrammi', async () => {
   const page = await shop()
-  assert.ok(page.listeners.size > 5)
+  assert.deepEqual(['pointerdown', 'wheel', 'resize', 'frame'].filter((name) => !page.awake.includes(name)), [])
   page.world.close()
-  assert.equal(page.listeners.size, 0)
+  assert.deepEqual(page.awake, [])
   assert.equal(page.painter.closed, true)
 })
 

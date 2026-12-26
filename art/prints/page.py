@@ -3,6 +3,7 @@
 I passi, come stanno in src/shared/symbols/packs.json:
 - ["fill", colore, tracciato]
 - ["line", colore, spessore, tracciato]: con le punte e gli angoli tondi
+- ["dots", colore, raggio, [x, y, x, y, …]]: tanti tondini uguali
 - ["clip", tracciato, passi]: i passi si vedono solo lì dentro
 - ["tile", passo in x, passo in y, volte in x, volte in y, passi]: un motivo che si ripete
 - ["use", pezzo, x, y, grandezza, gradi, colori]: un disegno di `parts`, con i suoi colori scritti qui
@@ -15,7 +16,7 @@ import json
 import math
 import re
 
-from . import pen
+from . import pen, pictures
 
 
 class Page:
@@ -35,6 +36,9 @@ class Page:
 
     def line(self, color, wide, loops, close=False):
         self.steps.append(['line', color, round(wide, 2), self._path(loops, close)])
+
+    def dots(self, color, spots, r):
+        self.steps += steps([pictures.dots(color, spots, r)], self.at)
 
     def inside(self, loops):
         """with p.inside(forma): ciò che si disegna dentro resta dentro."""
@@ -75,15 +79,23 @@ class Inside:
 
 
 def steps(picture, at=(0, 0), k=1.0, turn=0.0, flip=False, digits=1):
-    """Un disegno (gli strati di pictures.py) come passi: (colore, forma), oppure (colore, linee, spessore) e, con un quarto valore, linee chiuse."""
+    """Un disegno, cioè gli strati di pictures.py, come passi."""
     out = []
     for layer in picture:
         loops = pen.move(layer[1], at, k, turn, flip)
         if len(layer) == 2:
             out.append(['fill', layer[0], pen.write(loops, True, digits)])
+        elif layer[-1] == 'tondini':
+            out.append(['dots', layer[0], round(layer[2] * k, 2), [short(v, digits) for spot in loops for v in spot[0]]])
         else:
             out.append(['line', layer[0], round(layer[2] * k, 2), pen.write(loops, len(layer) > 3, digits)])
     return out
+
+
+def short(value, digits=1):
+    """Un numero senza decimali inutili: 12, non 12.0."""
+    value = round(value, digits)
+    return int(value) if value == int(value) else value
 
 
 # ---------------------------------------------------------------- lo stesso disegno fatto qui, per le anteprime
@@ -117,6 +129,9 @@ def paint(sheet, data, colors, name, write, parts):
                 pieces = re.findall('M[^M]*', step[3])
                 loops = [q for piece in pieces for q in stroke(outlines(piece)[0], step[2], piece.endswith('Z'))]
                 sheet.fill(here(loops), look(step[1]), within)
+            elif kind == 'dots':
+                spots = list(zip(step[3][::2], step[3][1::2]))
+                sheet.fill(here([[(x + step[2] * math.cos(math.tau * i / 14), y + step[2] * math.sin(math.tau * i / 14)) for i in range(14)] for x, y in spots]), look(step[1]), within)
             elif kind == 'clip':
                 cut = sheet.cut(here(outlines(step[1])))
                 draw(step[2], place, tint, cut if within is None else cut * within)

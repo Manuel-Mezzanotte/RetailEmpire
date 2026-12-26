@@ -68,7 +68,7 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 **PA-18 · Che cosa si sceglie.** Nome del negozio, logo, colori aziendali, avatar e, dalla fase 2, difficoltà. L'anteprima mostra subito il risultato sull'insegna. Con «Crea partita» si entra nel negozio, ancora chiuso. `fase 1 · guida 4`
 
-**PA-19 · 💡 Il nome del negozio.** Ha da 2 a 20 caratteri fra quelli della tabella, e almeno uno è una lettera o una cifra. Gli spazi all'inizio e alla fine si tolgono da soli. Se non va bene, «Crea partita» resta spento e accanto al nome si legge il perché: «Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.», «Sull'insegna non si può scrivere: @». *Perché: sono i caratteri già pronti per l'insegna.* `fase 1 · guida 4`
+**PA-19 · 💡 Il nome del negozio.** Ha da 2 a 24 caratteri fra quelli della tabella, e almeno uno è una lettera o una cifra. Gli spazi all'inizio e alla fine si tolgono da soli. Se non va bene, «Crea partita» resta spento e accanto al nome si legge il perché: «Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.», «Sull'insegna non si può scrivere: @». *Perché: sono i caratteri già pronti per l'insegna; e con 24 ci sta «Supermercato» con un cognome lungo.* `fase 1 · guida 4`
 
 | Caratteri | Quali |
 |---|---|

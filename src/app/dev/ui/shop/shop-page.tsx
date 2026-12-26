@@ -2,19 +2,20 @@
 
 import { useState } from 'react'
 import { processWire, type GameToOpen } from '@/runtime/client'
-import { createFakeRules } from '@/stand-in/rules'
+import { createFakeRules, type Show } from '@/stand-in/rules'
 import { createStudio, createWorld } from '@/stand-in/world'
-import { Button, GameScreen, LanguageSwitch, type GameStatus } from '@/ui'
+import { Button, GameScreen, InBrowser, LanguageSwitch, type GameStatus } from '@/ui'
 
 /** Il processo delle regole con dentro le partite pronte. */
 const readyProcess = processWire(() => new Worker(new URL('../../ready/worker.ts', import.meta.url), { type: 'module', name: 'rules' }))
 
-const FIRST_DAY: GameToOpen = { ready: 'first-day' }
 const GAMES: Readonly<Record<string, GameToOpen>> = {
   new: { start: { shop: 'Via Roma', symbol: 2, main: 24, second: 25, avatar: 1, difficulty: 'normal', seed: 7, game: 'dev-ui' } },
   broken: { saved: new Uint8Array([1, 2, 3]) },
   missing: { ready: 'non-c-e' },
 }
+/** Ogni altro nome è quello di una partita pronta. */
+const gameNamed = (which: string | null): GameToOpen => (which === null ? { ready: 'first-day' } : GAMES[which] ?? { ready: which })
 
 const say = (status: GameStatus | null): string => {
   switch (status?.is) {
@@ -26,10 +27,13 @@ const say = (status: GameStatus | null): string => {
   }
 }
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string; readonly show: 'full' | 'empty' | null }
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null }
 
-export function ShopPage({ realRules, realWorld, which, show }: ShopPageProps) {
-  const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false)
+/** Si disegna solo nel browser: così il pulsante compare quando risponde già, e un clic dato subito non si perde. */
+export const ShopPage = (props: ShopPageProps) => <InBrowser><Shop {...props} /></InBrowser>
+
+function Shop({ realRules, realWorld, which, show }: ShopPageProps) {
+  const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))
   const [fakeWire] = useState(() => {
     const fake = createFakeRules()
     fake.show(show)
@@ -37,7 +41,7 @@ export function ShopPage({ realRules, realWorld, which, show }: ShopPageProps) {
   })
   return (
     <main className="h-full">
-      {on && <GameScreen game={GAMES[which] ?? FIRST_DAY} onStatus={setStatus} createWorld={realWorld ? undefined : createWorld} createStudio={createStudio} openWire={realRules ? readyProcess : fakeWire} />}
+      {on && <GameScreen game={game} onStatus={setStatus} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fakeWire} />}
       {/* a negozio aperto si ritira nel bordo sinistro, e torna passandoci sopra: se no coprirebbe il tablet */}
       <div className={`fixed top-1/2 left-0 flex -translate-y-1/2 items-center gap-3 rounded-r-xl bg-card p-2 pr-4 shadow-lg ${on ? '-translate-x-[calc(100%-0.75rem)] hover:translate-x-0 focus-within:translate-x-0' : ''}`}>
         <Button

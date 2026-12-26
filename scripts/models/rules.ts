@@ -1,5 +1,5 @@
-// Le regole M1-M26 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun
-// file e non si stampa niente. M25 è in gestures.ts; M13 in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
+// Le regole di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun file e non si
+// stampa niente. M25 è in gestures.ts, M27 in sheets.ts; M13 non c'è ancora; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
@@ -271,6 +271,16 @@ export function backs(shape: Shape, side = 22): number {
 }
 
 // ------------------------------------------------------------------------------------------- le etichette
+/**
+ * Se una scritta su questa faccia si vede dritta. La telecamera sta sempre in alto, da qualunque parte: contano solo le facce che vede. Chi
+ * guarda sta davanti alla faccia; se la faccia guarda anche in su, può stare davanti al modello. `down`: dove va, sulla faccia, il basso del testo.
+ */
+function upright(face: Vec3, down: Vec3): boolean {
+  const long = Math.hypot(...face), up = face[1] / long, aside = Math.hypot(face[0], face[2]) / long
+  const fine = (x: number, z: number) => x * down[0] - down[1] + z * down[2] > 0
+  return up + aside <= 0 || (aside > 0.05 && fine(face[0] / long / aside, face[2] / long / aside)) || (up > 0.4 && fine(0, 1))
+}
+
 /** M18: il testo si legge da sinistra a destra, dritto, e mai a specchio. Nel file la v cresce verso il basso, come in un'immagine. */
 export function checkLabels(model: Model): Problem[] {
   const zone = model.zones.findIndex((z) => z.name === 'label')
@@ -294,8 +304,7 @@ export function checkLabels(model: Model): Problem[] {
       const face = cross(e1, e2)
       // guardando la faccia da davanti, destra × basso va verso l'interno: se no, il testo è a specchio
       if (dot(cross(right, down), face) >= 0) mirrored++
-      const flat = Math.abs(face[1]) > 0.8 * Math.hypot(...face)
-      if (flat ? down[2] <= 0 : down[1] >= 0) crooked++                  // sopra una scatola il basso del testo è verso chi guarda
+      if (!upright(face, down)) crooked++
     }
     if (blank) found.push({ rule: 'M18', text: `${name}: ${blank} triangoli dell'etichetta sono senza coordinate` })
     if (mirrored) found.push({ rule: 'M18', text: `${name}: l'etichetta è a specchio` })
