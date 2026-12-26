@@ -148,7 +148,7 @@ export interface Reasons {
 export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Reasons]
 ```
 
-`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio davanti», oppure «Qui non ci si arriva». 💡
+`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio dietro», oppure «Qui non ci si arriva». 💡
 
 **I codici della fase 1.** Si controllano nell'ordine in cui sono scritti nei capitoli e si risponde con il primo che non va.
 
@@ -162,7 +162,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `place.needsSupport` | `support`: che cosa serve, l'elenco è qui sotto | CO-54, 6 |
 | `place.doorBlocked` | – | CO-54, 7 |
 | `place.landingBlocked` | `furniture` | CO-54, 8 |
-| `place.noFront` | `furniture`, `others` | CO-54, 9 |
+| `place.noFront` | `furniture`; `side`: `front`, `back`, o `around` se si usa da tutti i lati; `others` | CO-54, 9 |
 | `place.closesWay` | `to`: l'arredo, `entrance` o `dock`; `others` | CO-54, 10 |
 | `place.truckBlocked`, `place.carBlocked` | –; `furniture` | CO-54, 11 e 12 |
 | `place.tooMany` | `max` | CO-54, 13 |
