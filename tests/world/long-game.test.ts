@@ -2,6 +2,7 @@
 // un pezzo, da lì in poi mostra un altro negozio (docs/tecnica/formati.md, 4 e 5).
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { ACTION } from '@/shared/frame'
 import type { Snapshot } from '@/shared/snapshot'
 import { snapshot, takeFrame } from '../../src/rules'
 import { Playback } from '../../src/world/playback'
@@ -34,8 +35,9 @@ for (const seed of [3, 20_261_225]) {
       assert.deepEqual(view.ahead, now.ahead, `la strada del proprietario, dopo ${i} messaggi`)
       assert.deepEqual([...view.rows.keys()].sort(), [...now.rows.keys()].sort(), `chi è in vista, dopo ${i} messaggi`)
       for (const [who, row] of view.rows) {
-        const other = now.rows.get(who) ?? -1
-        const far = Math.hypot(view.motion.x[row] - now.motion.x[other], view.motion.z[row] - now.motion.z[other])
+        // chi in pausa è stato spostato da una posa la vista lo mostra già arrivato; uno stato completo lo dà ancora in cammino (CO-124)
+        const other = now.rows.get(who) ?? -1, moved = view.motion.action(row) === ACTION.idle && now.motion.action(other) === ACTION.walk, x = moved ? now.motion.restX(other) : now.motion.x[other], z = moved ? now.motion.restZ(other) : now.motion.z[other]
+        const far = Math.hypot(view.motion.x[row] - x, view.motion.z[row] - z)
         assert.ok(far < 0.02, `la persona ${who} è a ${far.toFixed(2)} metri da dove la mettono le regole, dopo ${i} messaggi`)
       }
     }

@@ -154,7 +154,7 @@ test('PA-46: in pausa la gente resta dov’è anche se il negozio si ridisegna, 
   assert.deepEqual([body(), page.painter.lived], [before, lived])
 })
 
-test('SC-38, formati 11: ciò che in pausa sparisce da solo si cancella davvero, senza aspettare che si muova il mouse', async () => {
+test('SC-38: in pausa il cerchio e le sagome che spariscono da sole si cancellano davvero, senza aspettare che si muova il mouse', async () => {
   const page = await shop()
   page.pointAt(...middle(9, 4))
   page.rightClick()
