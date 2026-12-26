@@ -51,16 +51,17 @@ function spanOf(from: number, way: number, low: number, high: number): [enters: 
   return a < b ? [a, b] : [b, a]
 }
 
-/** Lo stesso sguardo, detto nelle misure di una cosa posata. */
-export function gazeAt(at: Pick<Spot, 'x' | 'z' | 'turn'>, { eye, ground }: Gaze): Gaze {
-  return { eye: { ...fromGround(at, eye.x, eye.z), y: eye.y }, ground: fromGround(at, ground.x, ground.z) }
+/** Lo stesso sguardo, detto nelle misure di una cosa posata. `wide`: di quanto è stretta rispetto al suo modello. */
+export function gazeAt(at: Pick<Spot, 'x' | 'z' | 'turn'>, { eye, ground }: Gaze, wide = 1): Gaze {
+  const from = fromGround(at, eye.x, eye.z), to = fromGround(at, ground.x, ground.z)
+  return { eye: { x: from.x / wide, y: eye.y, z: from.z / wide }, ground: { x: to.x / wide, z: to.z / wide } }
 }
 
-/** Dove lo sguardo entra in una scatola, e se ci entra dalla faccia davanti o da quella dietro. `null`: non la tocca. */
-export function intoBox({ eye, ground }: Gaze, { minX, maxX, minY, maxY, minZ, maxZ }: Box): { readonly part: number; readonly from: 'front' | 'back' | 'other' } | null {
+/** Dove lo sguardo entra in una scatola; `null` se non la tocca. */
+export function intoBox({ eye, ground }: Gaze, { minX, maxX, minY, maxY, minZ, maxZ }: Box): number | null {
   const [left, right] = spanOf(eye.x, ground.x - eye.x, minX, maxX), [top, bottom] = spanOf(eye.y, -eye.y, minY, maxY), [near, far] = spanOf(eye.z, ground.z - eye.z, minZ, maxZ)
   const part = Math.max(left, top, near)
-  return part <= Math.min(right, bottom, far, 1) && part >= 0 ? { part, from: part !== near ? 'other' : ground.z < eye.z ? 'front' : 'back' } : null
+  return part >= 0 && part <= Math.min(right, bottom, far, 1) ? part : null
 }
 
 /** Dove lo sguardo incontra la prima faccia di una forma, da qualunque lato la guardi. `Infinity`: non ne incontra. */
@@ -83,7 +84,7 @@ export function intoShape({ eye, ground }: Gaze, { at, index }: Pick<Shape, 'at'
   return nearest
 }
 
-/** Quanto è alto e quanto può sporgere il bordo di un'asse, dove sta il cartellino: conta con la merce che ha sopra. In metri. */
+/** Quanto è alto, e quanto può sporgere, il bordo di un'asse con il suo cartellino: conta con la merce che ha sopra. In metri. */
 const RAIL = { high: 0.05, out: 0.06 }
 /** Un modello, pronto per chi lo punta: la scatola che contiene tutto, e il posto della merce ripiano per ripiano. */
 interface Solid { readonly box: Box; readonly shelves: readonly { readonly shelf: number; readonly back: boolean; readonly box: Box }[] }
@@ -115,17 +116,21 @@ function solidOf(model: Pick<Model, 'near' | 'boards'>): Solid {
  */
 export function intoModel(gaze: Gaze, model: Pick<Model, 'near' | 'boards'>): { readonly part: number; readonly shelf: number | null } | null {
   const { box, shelves } = solidOf(model), { opaque, glass } = model.near
-  if (!intoBox(gaze, box)) return null
-  const { eye, ground } = gaze, rail = RAIL.out / Math.hypot(ground.x - eye.x, eye.y, ground.z - eye.z)
+  if (intoBox(gaze, box) === null) return null
   const solid = opaque ? intoShape(gaze, opaque) : Infinity
-  let part = Infinity, shelf: number | null = null
+  let part = solid, shelf: number | null = null
   for (const one of shelves) {
     const into = intoBox(gaze, one.box)
-    if (!into || into.part >= part) continue
-    if (into.part > solid && !(into.from === (one.back ? 'back' : 'front') && into.part - solid <= rail)) continue
-    part = into.part
-    shelf = one.shelf
+    if (into !== null && into < part) { part = into; shelf = one.shelf }
   }
-  part = Math.min(part, solid, glass ? intoShape(gaze, glass) : Infinity)
+  // prima dell'aria di un ripiano c'è il bordo di un'asse: è di chi sta a quell'altezza
+  if (shelf === null && solid <= 1) {
+    const { eye, ground } = gaze, x = eye.x + (ground.x - eye.x) * solid, y = eye.y * (1 - solid), z = eye.z + (ground.z - eye.z) * solid
+    shelf = shelves.find(({ back, box: { minX, maxX, minY, maxY, minZ, maxZ } }) => {
+      const out = back ? minZ - z : z - maxZ
+      return x >= minX && x <= maxX && y >= minY && y < maxY && out >= -0.001 && out <= RAIL.out
+    })?.shelf ?? null
+  }
+  part = Math.min(part, glass ? intoShape(gaze, glass) : Infinity)
   return part <= 1 ? { part, shelf } : null
 }

@@ -6,11 +6,14 @@ import type { Thing } from '../shared/world'
 import type { Building } from './building'
 import type { Furniture } from './furniture'
 import { cellAt, cellsOf, onGrid } from './grid'
+import type { Parcels } from './parcels'
 import type { Gaze } from './picking'
 import { gazeAt, intoBox, intoModel, wallUnder } from './picking'
 import type { Playback } from './playback'
 
-export interface Around { readonly play: Playback; readonly furniture: Pick<Furniture, 'all' | 'wallAt'>; readonly building: Pick<Building, 'highAt'> }
+export interface Around {
+  readonly play: Playback; readonly furniture: Pick<Furniture, 'all' | 'wallAt'>; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly building: Pick<Building, 'highAt'>
+}
 
 const upright = (half: number, high: number) => ({ minX: -half, maxX: half, minY: 0, maxY: high, minZ: -half, maxZ: half })
 /** Una persona conta per 64 centimetri, più del suo corpo: si muove, ed è piccola. */
@@ -25,7 +28,7 @@ const CUT = 2
 type Hit = Readonly<{ part: number } & ({ furniture: number; shelf: number | null } | { wall: Edge; side: 0 | 1 } | { other: Thing; cell: Cell })>
 
 /** La prima cosa in piedi. `walking`: per chi deve camminare lì. Le persone non contano, e un muro tagliato lascia vedere che cosa c'è dietro. */
-function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, building }: Around, walking: boolean): Hit | null {
+function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building }: Around, walking: boolean): Hit | null {
   let first: Hit | null = null
   const nearer = (hit: Hit): void => { if (!first || hit.part < first.part) first = hit }
 
@@ -33,10 +36,15 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
     if (look.place.floor !== floor || getFurniture(look.model).stands === 'yard') continue
     // prima la scatola delle sue caselle, che costa poco: quasi tutti gli arredi si fermano qui
     const around = intoBox(gaze, { minX: at.x - at.width / 2 - OUT, maxX: at.x + at.width / 2 + OUT, minY: 0, maxY: TALL, minZ: at.z - at.depth / 2 - OUT, maxZ: at.z + at.depth / 2 + OUT })
-    if (!around || (first && around.part > (first as Hit).part)) continue
-    const into = intoModel(gazeAt(at, gaze), model)
-    // finché non è montato non ha ripiani
-    if (into) nearer({ part: into.part, furniture: slot, shelf: look.state === 'ready' ? into.shelf : null })
+    if (around === null || (first && around > (first as Hit).part)) continue
+    if (look.state === 'ready') {
+      const into = intoModel(gazeAt(at, gaze), model)
+      if (into) nearer({ part: into.part, furniture: slot, shelf: into.shelf })
+      continue
+    }
+    // finché non è montato non ha ripiani: si vedono la sua sagoma, o le scatole in cui è arrivato
+    const boxes = parcels.boxesOf(slot)
+    for (const into of boxes ? boxes.spots.map((spot) => intoModel(gazeAt(spot, gaze, spot.wide), boxes.model)) : [intoModel(gazeAt(at, gaze), model)]) if (into) nearer({ part: into.part, furniture: slot, shelf: null })
   }
   const wall = wallUnder(gaze, floor, (edge) => {
     const here = furniture.wallAt(edge), high = here && building.highAt(here.side)
@@ -46,7 +54,7 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
   const turn = Math.atan2(gaze.eye.x - gaze.ground.x, gaze.eye.z - gaze.ground.z)
   const stand = (x: number, z: number, box: typeof PERSON, other: Thing): void => {
     const into = intoBox(gazeAt({ x, z, turn }, gaze), box)
-    if (into) nearer({ part: into.part, other, cell: cellAt(x, z, floor) })
+    if (into !== null) nearer({ part: into, other, cell: cellAt(x, z, floor) })
   }
   if (!walking) for (const { who, person } of shop.people.values()) {
     const row = rows.get(who)

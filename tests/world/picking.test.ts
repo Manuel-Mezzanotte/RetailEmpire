@@ -3,29 +3,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Edge } from '../../src/shared/basics'
-import { getStructure } from '../../src/catalog'
 import { Camera } from '../../src/world/camera'
 import { edgeKey } from '../../src/world/grid'
 import { wallUnder } from '../../src/world/picking'
 import { WallMap } from '../../src/world/walls'
 import { startStructure } from './shop'
+import { HIGH, dice, wallBoxes } from './walls-by-hand'
 
 interface Point { x: number; y: number; z: number }
-/** I numeri dei muri, a mano: alti 3,2 metri; quelli esterni spessi 16 cm, tutti verso fuori; quelli fra due stanze 8, a cavallo della linea. */
-const HIGH = 3.2, OUTSIDE = 0.16, HALF = 0.04
 const structure = startStructure(), walls = new WallMap(structure)
 /** I muri del negozio, tutti alti uguale. */
 const up = (high: number) => (edge: Edge) => { const wall = walls.at(edge); return wall && { into: wall.into, high } }
 
-/** Bordo per bordo, il muro come sta davvero: la pianta di CO-07 riscritta a mano, dal lato di fuori di ogni bordo. */
-const boxes = structure.edges.flatMap(({ edge, piece }) => Array.from({ length: getStructure(piece).width ?? 1 }, (_, i) => {
-  const north = edge.side === 'north', one: Edge = north ? { ...edge, col: edge.col + i } : { ...edge, row: edge.row + i }
-  const line = (north ? one.row : one.col) - 1, start = (north ? one.col : one.row) - 1
-  // a sud e a est del muro si è fuori: la sala finisce alla riga 77 e alla colonna 61, il retro alla riga 72 e alla colonna 68
-  const inner = north ? false : line === 61 && one.row <= 72, after = north ? line >= 72 : line >= 61
-  const from = inner ? line - HALF : after ? line : line - OUTSIDE, to = inner ? line + HALF : after ? line + OUTSIDE : line
-  return { edge: one, north, from, to, start, line }
-}))
+const boxes = wallBoxes(structure)
 /** Che muro si vede guardando da `eye` verso un punto per terra, se tutti sono alti `high`. */
 function walk(eye: Point, ground: { x: number; z: number }, high: number): Edge | null {
   const long = Math.hypot(ground.x - eye.x, eye.y, ground.z - eye.z), steps = Math.ceil(long / 0.003)
@@ -37,8 +27,6 @@ function walk(eye: Point, ground: { x: number; z: number }, high: number): Edge 
   }
   return null
 }
-/** Una sequenza fissa di numeri fra 0 e 1. */
-function dice(seed: number): () => number { return () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647 }
 
 test('negozio-3d, 6.2: con un pezzo di muro in mano si sceglie il muro che si vede, da ogni lato e a ogni distanza', () => {
   const next = dice(11), camera = new Camera(), seen = new Set<string>()
