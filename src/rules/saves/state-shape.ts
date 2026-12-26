@@ -2,10 +2,11 @@
 // dimenticarla qui, perché il progetto non si compila più.
 import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { Named } from '../../shared/basics'
+import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
-  HistoryState, KindTotal, LedgerRow, Line, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState,
+  HistoryState, InLine, KindTotal, LedgerRow, Line, LineState, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState,
   ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
@@ -63,6 +64,7 @@ export const GAME: Shape<State> = object<State>({
   game: text, seed: whole, now: whole, nextId: whole, nextOrder: whole,
   midnight: such(object<Awake>(awake), ({ wake }) => (wake === null ? '.wake manca: la mezzanotte non verrebbe mai' : null)),
   shop: object<ShopState>({
+    ...awake, since: whole, week: list(list(object<Opening>({ from: whole, to: whole }))), started: flag, byHand: flag, waiting: flag,
     name: text, symbol: whole, main: whole, second: whole, sign: named(STRUCTURE),
     difficulty: oneOf('easy', 'normal', 'hard'), state: oneOf('open', 'closing', 'closed'),
   }),
@@ -80,6 +82,7 @@ export const GAME: Shape<State> = object<State>({
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
+  lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
     start: whole, balance: whole,
     rows: list(object<LedgerRow>({

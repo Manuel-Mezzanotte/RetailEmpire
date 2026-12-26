@@ -2,6 +2,8 @@
 import { PRODUCTS } from '../../catalog'
 import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
+import { peopleAt } from '../checkout/line'
+import { aboard } from '../goods/truck'
 import { canBuy } from '../growth/open'
 import { NO_ICON, iconsOf } from '../notices/icons'
 import { ownerOf } from '../people/owner'
@@ -24,10 +26,11 @@ export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
     shop: { name: shop.name, symbol: shop.symbol, main: shop.main, second: shop.second, sign: shop.sign, state: shop.state },
     balance: state.money.balance,
     structure: structureOf(state),
-    furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece), ...(icons.get(piece.id) ?? NO_ICON) })),
+    furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece, peopleAt(state, piece.id)), ...(icons.get(piece.id) ?? NO_ICON) })),
     // finché nessuno ne cambia uno, i prezzi sono quelli consigliati (SO-02)
     prices: Object.fromEntries(PRODUCTS.filter((product) => canBuy(state, product.id)).map((product) => [product.id, product.price])),
     dock: state.dock.map((spot) => spot && { ...spot }),
+    cargo: aboard(state),
     people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(person), holds: holdingOf(person), face: faceOf(person), hurry: false })),
     segments: writeTracts(tracts, now), count: tracts.length,
     path: Uint16Array.from(roadLeft(state, ownerOf(state))),

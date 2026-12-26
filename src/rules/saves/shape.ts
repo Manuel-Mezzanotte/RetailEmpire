@@ -65,8 +65,8 @@ function byWord<T>(key: string, parts: object): Shape<T> {
   }
 }
 
-/** Per la forma non conta se le regole possono cambiare un elenco. Una coppia resta una coppia. */
-type Loose<T> = T extends readonly (infer Row)[] ? (number extends T['length'] ? Row[] : T) : T
+/** Per la forma non conta se le regole possono cambiare un elenco, o un elenco di elenchi. Una coppia resta una coppia. */
+type Loose<T> = T extends readonly (infer Row)[] ? (number extends T['length'] ? Loose<Row>[] : T) : T
 /**
  * Tutte e sole le voci di `T`. L'elenco non si può dimenticare a metà: con una voce in meno, una in più o una di un altro tipo il
  * progetto non si compila.

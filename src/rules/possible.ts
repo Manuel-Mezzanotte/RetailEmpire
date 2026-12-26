@@ -4,12 +4,17 @@
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
 import { AVATARS, FLOORS, LOTS, START_TIME, STEP_ASIDE, SYMBOLS, WALK_CELL, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
-import { cellFrom, type Edge } from '../shared/basics'
+import { cellFrom, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
+import { isInPlace, waitsAt } from './checkout/line'
+import { lineSpots } from './checkout/spots'
 import { homesOf } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf } from './goods/stay'
+import { nextTurn } from './hours/opening'
+import { isWeek } from './hours/week'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { FLOOR_CELLS, cellsAcross, edgesFrom, onGrid } from './plan/cells'
+import { isCheckout } from './plan/kinds'
 import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
 import { waitingFor } from './plan/waiting'
 import { findById, type State } from './state'
@@ -60,16 +65,24 @@ function* timeRuns({ now, midnight, money: { days } }: State): Iterable<Problem>
   if (open !== today) yield { rule: 'PA-50', says: `è il giorno ${today}, e il conto aperto è del giorno ${open}` }
 }
 
+/** L'orario può esistere (PA-58), e il negozio sa quando apre o quando chiude (PA-61): se no resterebbe così per sempre. */
+function* shopTurns(state: State): Iterable<Problem> {
+  const { state: stage, week, wake } = state.shop
+  if (!isWeek(week)) yield { rule: 'PA-58', says: `l'orario è ${JSON.stringify(week)}` }
+  else if (wake !== nextTurn(state)) yield { rule: 'PA-61', says: `il negozio è «${stage}», la sua sveglia è a ${wake} e la prossima fascia a ${nextTurn(state)}` }
+}
+
 const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
 /**
- * Ogni persona ha una sveglia, tranne il proprietario quando è fermo; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
+ * Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
  * ne ha: lo ferma la consegna. Nessuna è nel passato (regole.md, 2), né così lontana che un passo o un pacco non finirebbero mai.
  */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const person of state.people) {
     const { id, kind, since, wake, from, goal, gesture } = person
     const still = kind === 'owner' && from === null && goal === null && gesture === null && !taskOf(state, person)
-    if (still !== (wake === null)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
+    const waits = from === null && goal === null && waitsAt(state, person) !== null
+    if (still !== (wake === null) && !waits) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
     if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'sveglie', says: `${kind} ${id} è a metà di un passo da ${since}, e lo finisce a ${wake}` }
   }
   for (const { id, model, wake, state: stage } of state.furniture) {
@@ -204,6 +217,31 @@ function* workGoesOn(state: State): Iterable<Problem> {
   }
 }
 
+/**
+ * Una fila è di una cassa pronta, e di clienti che ci sono, ognuno in una fila sola (CL-90, CL-143). Chi aspetta senza una sveglia è al suo
+ * posto. Due file non hanno mai una casella in comune (CL-91).
+ */
+function* linesHold(state: State): Iterable<Problem> {
+  const seen = new Set<Id>()
+  if (state.lines.some(({ checkout }, index) => index > 0 && state.lines[index - 1].checkout >= checkout)) yield { rule: 'CL-90', says: 'le file non sono in ordine di cassa' }
+  for (const { checkout, people, coming } of state.lines) {
+    const piece = findById(state.furniture, checkout)
+    if (!piece || piece.state !== 'ready' || !isCheckout(piece.model)) yield { rule: 'CL-140', says: `una fila è di ${checkout}, che non è una cassa pronta` }
+    if (people.length + coming.length === 0) yield { rule: 'CL-90', says: `la fila di ${checkout} è vuota, e c'è ancora` }
+    for (const who of [...people.map(({ who }) => who), ...coming]) {
+      if (seen.has(who) || findById(state.people, who)?.kind !== 'customer') yield { rule: 'CL-90', says: `${who} è in fila a ${checkout}, ma non c'è, o è già in un'altra fila` }
+      seen.add(who)
+    }
+    for (const { who, since } of people) if (since > state.now) yield { rule: 'CL-90', says: `${who} è in fila da ${since}, e adesso è ${state.now}` }
+  }
+  for (const person of state.people) if (waitsAt(state, person) !== null && person.wake === null && !isInPlace(state, person)) {
+    yield { rule: 'CL-90', says: `${person.id} aspetta in fila, ma non è al suo posto, e nessuno lo sveglia` }
+  }
+  const cells = [...lineSpots(planOf(state)).values()].flat()
+  if (new Set(cells).size !== cells.length) yield { rule: 'CL-91', says: 'due file usano la stessa casella' }
+}
+
 export const POSSIBLE: readonly Check[] = [
-  idsUnique, ownerIsHere, timeRuns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold, workGoesOn,
+  idsUnique, ownerIsHere, timeRuns, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
+  workGoesOn, linesHold,
 ]

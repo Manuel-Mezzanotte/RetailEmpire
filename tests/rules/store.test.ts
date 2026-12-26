@@ -1,6 +1,7 @@
 // «Porta in magazzino» e «Rimetti a posto» (docs/progetto/3-merce.md, ME-46 e ME-65).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { getFurniture, getGoods, holds } from '../../src/catalog'
 import { advance, apply, fingerprint, pack, unpack, type State } from '../../src/rules'
 import { ownerOf } from '../../src/rules/people/owner'
 import { giveTask } from '../../src/rules/tasks/tasks'
@@ -13,6 +14,7 @@ import { atDock, onShelves, onTheWay, toDock, toShelf } from './stock'
 
 const STORE = work({ kind: 'store' }), PUT_BACK = work({ kind: 'putBack' }), STOP: Command = { do: 'owner.stop' }
 const SHELF = 'wall-shelf-small', RACK = 'storage-rack-small', COLD = 'cold-storage-rack'
+const NEEDS_COLD = { code: 'rack.needed', product: 'fresh-milk', keeps: 'cold' }, NEEDS_RACK = { code: 'rack.needed', product: 'rice', keeps: 'normal' }
 type Pile = readonly [product: CatalogId, units: number]
 
 /** Un negozio con questi arredi e questi colli allo scarico, dal primo posto. Il proprietario è lì accanto. */
@@ -22,6 +24,8 @@ function shop(crates: readonly (Pile | null)[], ...pieces: readonly Piece[]): { 
   standAt(state, 16, 9)
   return { state, ids: state.furniture.slice(-pieces.length).map(({ id }) => id) }
 }
+/** Riempie fino in fondo i due moduli di uno scaffale. */
+const fill = (state: State, rack: Id, model: string, product: CatalogId): void => { for (const shelf of [1, 2]) toShelf(state, rack, shelf, product, holds(getFurniture(model), getGoods(product))) }
 /** Solo i gesti e i posti, senza ore né caselle. */
 const gestures = (lines: readonly string[]): readonly string[] => lines.map((line) => line.split(' | ').slice(2).join(' '))
 /** Va avanti finché ha in mano dei pezzi, tanti almeno. */
@@ -43,7 +47,7 @@ test('ME-46: i colli restano allo scarico finché una persona non li porta dentr
     '18 | 17,8 | take | d2 7', '21.8 | 15,3 | put | 1.1 7', '25.6 | 17,8 | take | d5 10', '29.4 | 15,3 | put | 1.2 10', '30.4 | 15,3 | fine',
   ])
   assert.deepEqual([atDock(state), onShelves(state, rack)], [[['fresh-milk', 24], null, null, null, null, null], [['penne', 31], ['rice', 20]]])
-  assert.deepEqual(order(state, STORE), { ok: false, why: { code: 'takeBack.noRoom', units: 24 } })
+  assert.deepEqual(order(state, STORE), { ok: false, why: NEEDS_COLD }, 'di posto ce n’è, ma non per il latte')
 })
 
 test('se c’è posto solo per una parte entra quella, dal collo con meno pezzi; se serve si divide fra due moduli (ME-41, ME-56)', () => {
@@ -164,15 +168,31 @@ test('perché non si può portare in magazzino: il primo motivo che vale, e il c
   must(busy, restock(shelf, 1))
   until(busy, 10)
   assert.deepEqual(why(busy), { code: 'store.nothing' })
-  // senza uno scaffale nel retro (ME-45), con uno pieno, e con uno che non è adatto
+  // il primo prodotto che nel retro non ha uno scaffale per lui dice quale serve (ME-45): senza scaffali, con quello sbagliato, con uno solo dei due
   const crates = [['rice', 10], ['fresh-milk', 6]] as const
-  assert.deepEqual(why(shop(crates).state), { code: 'takeBack.noRoom', units: 16 })
-  const full = shop(crates, [RACK, 15, 2, S])
-  for (const shelf of [1, 2]) toShelf(full.state, full.ids[0], shelf, 'salt', 125)
+  assert.deepEqual(why(shop(crates).state), NEEDS_RACK)
+  assert.deepEqual(why(shop([['rice', 10]], [COLD, 15, 2, S]).state), NEEDS_RACK)
+  const dry = shop(crates, [RACK, 15, 2, S])
+  fill(dry.state, dry.ids[0], RACK, 'salt')
+  assert.deepEqual(why(dry.state), NEEDS_COLD, 'lo scaffale del riso c’è, ed è pieno: quello del latte non c’è')
+  // uno da montare, o in viaggio, non serve ancora a niente
+  for (const state of ['parcel', 'ghost'] as const) {
+    const { state: soon } = shop([['rice', 10]])
+    put(soon, [RACK, 15, 2, S], state)
+    assert.deepEqual(why(soon), NEEDS_RACK, state)
+  }
+  // ognuno ha il suo, e sono pieni: adesso manca il posto
+  const full = shop(crates, [RACK, 15, 2, S], [COLD, 17, 2, S])
+  fill(full.state, full.ids[0], RACK, 'salt')
+  fill(full.state, full.ids[1], COLD, 'butter')
   assert.deepEqual(why(full.state), { code: 'takeBack.noRoom', units: 16 })
-  assert.deepEqual(why(shop([['rice', 10]], [COLD, 15, 2, S]).state), { code: 'takeBack.noRoom', units: 10 })
+  // un modulo vuoto con il cartellino di un altro prodotto è già di qualcuno: lo scaffale c'è, il posto no (ME-40)
+  const taken = shop([['rice', 10]], [RACK, 15, 2, S])
+  label(taken.state, taken.ids[0], 'salt', 'salt')
+  assert.deepEqual(why(taken.state), { code: 'takeBack.noRoom', units: 10 })
   // contano anche i pezzi che ha già in mano
-  const { state: held, ids: [fridge] } = shop([['fresh-milk', 8], ['fresh-milk', 24]], ['fridge-single-door', 4, 2, S])
+  const { state: held, ids: [fridge, cold] } = shop([['fresh-milk', 8], ['fresh-milk', 24]], ['fridge-single-door', 4, 2, S], [COLD, 17, 2, S])
+  fill(held, cold, COLD, 'butter')
   label(held, fridge, 'fresh-milk')
   must(held, restock(fridge, 1))
   until(held, 8)

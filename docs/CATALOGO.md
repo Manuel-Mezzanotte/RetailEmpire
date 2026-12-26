@@ -385,6 +385,7 @@ Che cosa nella guida manca, non torna o è diverso da una decisione, e come è r
 | 21, 29, 84 | «Testata di corsia», «Parete frigo», «Isola multipla», «Banco aperto», «Vetrina fredda» e «Vetrina doppia» sono nodi, ma non nomi del catalogo | Ognuno apre l'arredo che gli somiglia di più: testata di gondola (010), frigo aperto grande (020), freezer combinato (033), frigo aperto piccolo (019), banco frigo ad angolo (026), isola refrigerata (025) |
 | 84, 86 | «Scaffale medio» e «Scaffale alto» compaiono due volte nell'albero | In «Logistica» si chiamano «Scaffale medio da deposito» e «Scaffale alto da deposito» |
 | 84 | «Vetrate» è un nodo, ma finestre e vetrate si comprano dalla partenza (decisione 47) | Il nodo si chiama «Vetrine» e abbellisce le vetrate: apre la cornice per vetrina (223) e la striscia luminosa da vetrina (254) |
+| 31 | La 124 è una «Scaffalatura refrigerata», ma si legge «serve uno scaffale refrigerato» (ME-102), e chi la cerca nel tablet scrive quello | Si chiama «Scaffale refrigerato» |
 | 4, 88 | «Insegne» è un nodo, ma l'insegna sulla facciata c'è dal primo minuto | Quella della facciata è struttura e non chiede nodi, in nessuna delle tre grandezze (CA-39). Il nodo apre le lettere per dentro (205), il logo da parete (206), la targa (221) e l'insegna stradale (282) |
 | 85, 86 | «Camerino» e «Ritiro ingombranti» sono nodi, ma nel gioco non ci sono né camerini né ritiri | Il primo si chiama «Manichini»: apre i manichini (070, 071) e lo specchio a figura intera (191). Il secondo si chiama «Carrello per ingombranti» (132) |
 | 88 | «Area di attesa» è un nodo, ma nel gioco nessun cliente si siede ad aspettare | Si chiama «Angolo clienti»: apre il deposito borse (190) e la stazione di imballaggio regali (194), che rendono il negozio più accogliente. Per lo stesso motivo la 187, «Panca per l'area di attesa», si chiama «Panca da interno» |
@@ -618,7 +619,7 @@ Il guardaroba dei clienti è quello di pag. 104: 4 corporature, 40 acconciature,
 
 **Arredi**
 
-- I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i cinque nomi scelti da noi.
+- I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sei nomi scelti da noi.
 - Tutto ciò che si vende è già pronto e il cliente lo prende da solo: in nessun file c'è qualcuno, o qualcosa, che produce, taglia, consiglia, consegna o apre una vetrina chiusa. Non ci sono camerini, nessuno conta i pezzi e le telecamere non registrano.
 - Prezzi e misure scritti nella guida sono rispettati (8, 19, 23, 40, 60).
 - I progetti di parcheggio e gli esempi con le corsie del cap. 2 costano quanto i loro pezzi (60). Una curva costa quanto una corsia a senso unico.

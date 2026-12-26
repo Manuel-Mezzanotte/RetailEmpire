@@ -4,6 +4,7 @@ import { TRUCK_STOP, TRUCK_WAY } from '../../catalog'
 import { cellCenter, cellFrom } from '../../shared/basics'
 import { ACTION, NONE, NO_SHELF, TRUCK, type Segment } from '../../shared/frame'
 import { beside } from '../beside'
+import { waitsAt } from '../checkout/line'
 import { SIDES } from '../plan/cells'
 import type { Gesture, PersonState, State } from '../state'
 import type { Tract } from './news'
@@ -21,7 +22,9 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
   const { gesture, wake, since } = person, ahead = SIDES[person.facing]
   const still = { ...common, fromX: to.x, fromZ: to.z, toX: to.x + ahead.col, toZ: to.z + ahead.row, start: since }
   if (gesture && wake !== null) return { ...still, ...deedOf(state, gesture), end: wake }
+  const checkout = waitsAt(state, person)
   // quanto resta lì non si sa: finisce quando comincia il tratto dopo
+  if (checkout !== null) return { ...still, action: ACTION.wait, furniture: beside(state).furniture.of(checkout), end: since }
   return { ...still, action: ACTION.idle, end: since }
 }
 /**

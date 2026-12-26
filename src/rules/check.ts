@@ -11,6 +11,8 @@ import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
 import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
 import { pointsFor, xpForNext } from './growth/levels'
+import { isSomeoneInside, whyNotOpen } from './hours/opening'
+import { isWithin } from './hours/week'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { buildPlan } from './plan/plan'
 import { structureOf } from './plan/structure'
@@ -131,6 +133,19 @@ function* tripsGoOn(state: State): Iterable<Problem> {
   }
 }
 
+/**
+ * Il negozio non resta in chiusura quando è vuoto (PA-67), e non aspetta una cassa che c'è già (PA-64). Aperto fuori dall'orario ci resta
+ * solo se lo ha voluto il giocatore (PA-66).
+ */
+function* shopGoesOn(state: State): Iterable<Problem> {
+  const { now, shop } = state, { state: stage, week, since, started, byHand, waiting } = shop, name = `il negozio è «${stage}»`
+  if (since > now) yield { rule: 'PA-67', says: `${name} da ${since}, e adesso è ${now}` }
+  if (!started && (stage !== 'closed' || byHand || waiting)) yield { rule: 'PA-60', says: `${name}, ma nessuno lo ha mai aperto` }
+  if (stage === 'closing' && !isSomeoneInside(state)) yield { rule: 'PA-67', says: `${name}, ma dentro non c'è nessuno` }
+  if (waiting && (stage === 'open' || byHand || !isWithin(week, now) || whyNotOpen(state) === null)) yield { rule: 'PA-64', says: `${name}, e aspetta ancora una cassa` }
+  if (stage === 'open' && !byHand && !isWithin(week, now)) yield { rule: 'PA-66', says: `${name} a ${now}, fuori dall'orario, e nessuno lo ha aperto a mano` }
+}
+
 /** Di uno stesso problema c'è un avviso aperto solo, e nessuno finisce prima di cominciare o nel futuro (SC-125). */
 function* noticesClose({ notices, now }: State): Iterable<Problem> {
   const open = new Set<string>()
@@ -176,5 +191,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, moneyAdds, tripsGoOn, noticesClose, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, moneyAdds, tripsGoOn, shopGoesOn, noticesClose, derivedAgain, savesAgain,
 ]

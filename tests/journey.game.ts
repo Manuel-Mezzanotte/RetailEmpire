@@ -116,7 +116,8 @@ test('il percorso, giro 2: ci si registra, si comprano due scaffali, si ordina l
     const left = await everything(page), numbers = Object.fromEntries(Object.entries(left).map(([where, read]) => [where, read.filter((line) => /\d/.test(line))]))
     const hour = /\d\d:\d\d/.exec(left.bar.join())?.[0]
     assert.deepEqual(numbers, {
-      bar: ['Liv. 1', '0 / 130 XP', '1.047,50 €', `Lunedì ${hour} · giorno 1`],
+      // due avvisi da leggere, livello, saldo e ora
+      bar: ['2', 'Liv. 1', '0 / 130 XP', '1.047,50 €', `Lunedì ${hour} · giorno 1`],
       shelf: ['Scaffale a parete piccolo 1', '30/30', 'Pagato 150 €'],
       rack: ['Scaffale industriale piccolo 1', '10/100', 'Pagato 260 €'],
       spaghetti: ['20 pz, ne hai 40', '20,00 €', '+1 collo'],

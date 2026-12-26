@@ -2,7 +2,7 @@
 // oggetti. Tutto ciò che c'è qui si salva, e tutto ciò che serve a continuare la partita è qui. Gli elenchi sono in ordine di id.
 // Ciò che si ricava, e ciò che serve solo alla vista, sta in beside.ts.
 import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } from '../shared/basics'
-import type { OwnerWork } from '../shared/commands'
+import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
 import type { Cause } from '../shared/pages/account'
@@ -32,13 +32,15 @@ export interface State {
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
+  readonly lines: LineState[]            // le file delle casse, in ordine di cassa
   readonly money: MoneyState
   readonly growth: GrowthState
   notices: NoticeState[]                 // quelli aperti, e quelli finiti negli ultimi sette giorni (SC-130)
   readonly history: HistoryState
 }
 
-export interface ShopState {
+/** La sua sveglia è il prossimo inizio, o la prossima fine, di una fascia: non ce l'ha prima del primo «Apri ora» (PA-60), né se non ce n'è più (PA-63). */
+export interface ShopState extends Awake {
   readonly name: string
   readonly symbol: number
   main: Tint
@@ -46,6 +48,16 @@ export interface ShopState {
   sign: CatalogId
   readonly difficulty: NewGame['difficulty']
   state: 'open' | 'closing' | 'closed'
+  /** Da quando è aperto, o da quando ha smesso di esserlo: mentre si svuota non cambia (CL-17). */
+  since: Time
+  /** L'orario: sette giorni dal lunedì, ognuno con le sue fasce (PA-57). */
+  week: Opening[][]
+  /** Se c'è già stato il primo «Apri ora»: da lì l'orario vale (PA-60). */
+  started: boolean
+  /** È così perché lo ha deciso il giocatore. Dura fino all'inizio o alla fine di fascia che lo cambia, e un orario nuovo non lo tocca (PA-66). */
+  byHand: boolean
+  /** Una fascia è cominciata, ma non c'era una cassa pronta con le buste: apre appena c'è (PA-64, PA-127). */
+  waiting: boolean
 }
 
 export type RoomUse = 'sales' | 'back' | 'dock'
@@ -178,6 +190,17 @@ export interface TaskState {
  * pezzi di `take` e il posto di `put`. Ciò che è già fatto si toglie, quindi i pezzi di `put` sono quelli in mano più quelli di `take`.
  */
 export interface Trip { readonly product: CatalogId; readonly take: readonly Part[]; readonly put: readonly Part[] }
+
+/** La fila di una cassa: c'è finché qualcuno ci aspetta o ci sta andando (CL-90, CL-143). Dove sta ognuno si ricava dalla pianta (checkout/spots.ts). */
+export interface LineState {
+  readonly checkout: Id
+  /** Chi aspetta, dal primo: chi paga è qui finché non ha finito. */
+  readonly people: InLine[]
+  /** Chi ci sta andando, da chi è partito prima. */
+  readonly coming: Id[]
+}
+/** `since`: da quando è in fila. */
+export interface InLine { readonly who: Id; readonly since: Time }
 
 export interface MoneyState {
   start: Cents                           // il capitale iniziale

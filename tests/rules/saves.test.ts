@@ -4,6 +4,7 @@ import { advance, apply, CannotOpen, FORMAT, fingerprint, pack, snapshot, summar
 import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
 import { byKind, either, list, maybe, object, oneOf, pair, such, text, whole, type Shape } from '../../src/rules/saves/shape'
+import { openNow } from '../../src/rules/hours/opening'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
@@ -197,12 +198,13 @@ const typeOf = (value: unknown): string => (value === null ? 'niente' : Array.is
 const SAMPLES: readonly unknown[] = [5, 'una parola', true, null, [], {}]
 
 test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una di un altro tipo, non si apre (PA-119)', () => {
-  const ordered = newShop(), waiting = newShop()
+  const ordered = newShop(), waiting = newShop(), working = newShop()
+  openNow(working)
   onTheWay(ordered, 60, [['rice', 10]])
   // allo scarico ci stanno sei colli: il settimo aspetta sul camion
   advance(waiting, onTheWay(waiting, 30, [['rice', 70]]).arrives)
   // le più piccole per prime: si rovina la prima che ha quella voce
-  const games = [newShop(), ordered, waiting, ...stocking(), fullGame()].map((state) => ({ state, good: file(state) }))
+  const games = [newShop(), ordered, waiting, working, ...stocking(), fullGame()].map((state) => ({ state, good: file(state) }))
   for (const { good } of games) assert.equal(why(good), 'aperta')
   /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
   const seen = new Map<string, Set<string>>()
