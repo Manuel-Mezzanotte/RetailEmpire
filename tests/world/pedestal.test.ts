@@ -111,14 +111,16 @@ test('AS-41: una confezione riempie il suo riquadro, qualunque misura abbia, e c
     assert.equal(count, 1, `${id}: ce n’è rimasta un’altra`)
     for (const end of [min.x, min.y, max.x, max.y]) assert.ok(Math.abs(end) < 0.95, `${id} arriva troppo vicino al bordo: ${JSON.stringify([min, max])}`)
     assert.ok(Math.abs(min.x + max.x) < 0.01 && Math.abs(min.y + max.y) < 0.01, `${id} non è in mezzo: ${JSON.stringify([min, max])}`)
-    // le più basse e larghe si rimpiccioliscono un po', perché ci stia la loro ombra
+    // intorno resta almeno l'8% del riquadro; un po' di più dove serve posto per l'ombra
     const fills = Math.max(max.x - min.x, max.y - min.y) / 2
-    assert.ok(fills > (id === 'paper-bags' ? 0.8 : 0.85), `${id} riempie solo ${fills} del riquadro`)
+    assert.ok(fills > (id === 'paper-bags' ? 0.8 : 0.85) && fills < 0.921, `${id} riempie ${fills} del riquadro`)
+    if (['spaghetti', 'ricotta'].includes(id)) assert.ok(fills > 0.919, `${id} riempie solo ${fills} del riquadro`)
   })
   assert.equal(printed, Object.keys(GOODS).length, 'ogni confezione si stampa una volta sola')
 })
 
-test('AS-41, AS-32: ogni confezione ha le proporzioni del prodotto vero, come sui ripiani', () => packs((id, points) => {
+test('AS-41, AS-32: ogni confezione ha le proporzioni del prodotto vero, e il suo lato più lungo è un metro: così la luce e l’ombra sono quelle degli arredi', () => packs((id, points) => {
   const [width, , height] = GOODS[id], size = new Box3().setFromPoints([...points]).getSize(new Vector3())
   assert.ok(Math.abs(size.x / size.y / (width / height) - 1) < 0.03, `${id}: ${size.x} × ${size.y}`)
+  assert.ok(Math.abs(Math.max(size.x, size.y, size.z) - 1) < 0.03, `${id}: ${size.x} × ${size.y} × ${size.z}`)
 }).then(() => {}))

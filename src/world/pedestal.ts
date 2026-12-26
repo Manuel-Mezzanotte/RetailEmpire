@@ -31,7 +31,7 @@ const PACK_SIDE = 0.3
 /** Quanto sfuma l'ombra per terra, in metri: quella di un arredo e quella di una confezione. */
 const SOFT = 0.22, PACK_SOFT = 0.12
 /** Quante volte ci si avvicina a una confezione finché riempie il riquadro: ogni volta l'errore si divide per dieci. */
-const CLOSER = 4
+const CLOSER = 3
 
 /** Da quanto lontano si vede tutta una cosa di quella misura. */
 export function distanceFor({ width, height, depth }: Size): number {
