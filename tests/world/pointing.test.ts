@@ -13,7 +13,7 @@ import { getFurniture, getGoods } from '../../src/catalog'
 import { heightsFrom } from '../../src/world/building'
 import { Camera } from '../../src/world/camera'
 import { Furniture } from '../../src/world/furniture'
-import { edgeKey, toGround } from '../../src/world/grid'
+import { cellsOf, edgeKey, toGround } from '../../src/world/grid'
 import { Wardrobe } from '../../src/world/materials'
 import type { Model } from '../../src/world/model'
 import { Library } from '../../src/world/models'
@@ -115,7 +115,9 @@ test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento 
     if (first && then && then.distance - first.distance < 0.002) { close++; continue }
     const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] } })
     const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
-    assert.equal(name, first && names.get(first.object), `sguardo ${i}, da ${JSON.stringify(eye)} verso ${JSON.stringify(ground)}`)
+    // chi non incontra niente finisce per terra: se quella casella è di un arredo, è lui
+    const below = looks.find(({ model, place }) => cellsOf(place, getFurniture(model)).some(({ col, row }) => col === Math.ceil(ground.x) && row === Math.ceil(ground.z)))
+    assert.equal(name, first ? names.get(first.object) : below && `arredo ${below.id}`, `sguardo ${i}, da ${JSON.stringify(eye)} verso ${JSON.stringify(ground)}`)
     checked++
     if (name) found.add(name)
   }
@@ -250,10 +252,10 @@ test('negozio-3d, 6.4: di un pacco si prendono le scatole che si vedono, non l�
   assert.ok('cell' in (boxed.at(...top) ?? {}))
   assert.deepEqual([open.at(...top), coming.at(...top)], [{ furniture: 8 }, { furniture: 8 }])
   assert.deepEqual(boxed.at(lot(6, 6).col - 0.5, 0.3, lot(6, 6).row - 0.06), { furniture: 8 })
-  // uno largo due caselle arriva in due scatole, e in mezzo si vede il pavimento
-  const two = shopOf([piece(9, 'wall-shelf-large', 1, [6, 6, 2], { state: 'parcel' })], {}, { closed: true }), between = lot(6, 6).col, middle = lot(6, 6).row - 0.5
+  // uno largo due caselle arriva in due scatole, e in mezzo si vede ciò che sta dietro
+  const two = shopOf([piece(9, 'wall-shelf-large', 1, [6, 6, 2], { state: 'parcel' })], {}, { closed: true }), between = lot(6, 6).col, back = lot(6, 6).row - 0.9
   two.look(6, 6, 13)
-  assert.deepEqual([-0.5, 0, 0.5].map((away) => Object.keys(two.at(between + away, 0.02, middle) ?? {})), [['furniture'], ['cell'], ['furniture']])
+  assert.deepEqual([-0.5, 0, 0.5].map((away) => Object.keys(two.at(between + away, 0.2, back) ?? {})), [['furniture'], ['cell'], ['furniture']])
   // in un angolo fra due muri interni la scatola si stringe: da mezza larghezza di 45 centimetri a 41
   const inCorner = piece(9, 'wall-shelf-small', 1, [14, 7, 2], { state: 'parcel' }), corner = shopOf([inCorner], {}, { closed: true }), [spot] = boxSpots(inCorner, (edge) => corner.furniture.wallAt(edge))
   corner.look(14, 7, 8)

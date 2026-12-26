@@ -73,9 +73,9 @@ export function thingUnder(gaze: Gaze, floor: number, around: Around): Thing | n
   if (hit && id !== undefined) return hit.shelf === null ? { furniture: id } : { furniture: id, shelf: hit.shelf }
   const cell = cellAt(x, z, floor), here = (one: Cell): boolean => one.col === cell.col && one.row === cell.row && one.floor === floor
   if (shop.structure.dockCells.some(here)) return { dock: true }
-  // il marciapiede e i posti auto stanno sotto tutto il resto
-  for (const { look, at } of furniture.all.values()) {
-    if (getFurniture(look.model).stands === 'yard' && look.place.floor === floor && Math.abs(x - at.x) <= at.width / 2 && Math.abs(z - at.z) <= at.depth / 2) return { furniture: look.id }
+  // davanti al piede di uno scaffale resta un pezzo della sua casella: è ancora lui. Il marciapiede e i posti auto stanno sotto tutto il resto
+  for (const stands of ['floor', 'yard'] as const) for (const { look, at } of furniture.all.values()) {
+    if (getFurniture(look.model).stands === stands && look.place.floor === floor && Math.abs(x - at.x) <= at.width / 2 && Math.abs(z - at.z) <= at.depth / 2) return { furniture: look.id }
   }
   return onGrid(cell) ? { cell } : null
 }
