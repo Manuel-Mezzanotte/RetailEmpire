@@ -16,7 +16,7 @@ import type { Change } from '../../src/shared/frame'
 import type { Notice } from '../../src/shared/notices'
 import type { BarPage } from '../../src/shared/pages/bar'
 import type { NoticesPage } from '../../src/shared/pages/notices'
-import { restock } from './errands'
+import { assign, restock } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
@@ -164,6 +164,13 @@ test('ciò che cambia un’icona si vede nell’istante in cui succede, non al m
   move(state, 'rice', 3, onShelf(furniture), { at: 'withCustomer', person: customer.id })
   advance(state, now + 900)
   assert.deepEqual(all(state, 'product.missing').map(({ since }) => since), [now + 250])
+  // un cartellino nuovo cambia avviso e icona con il suo comando, anche se il tempo è fermo
+  const still = newShop(), bare = put(still, ['wall-shelf-small', 4, 2, S]), viewer = new Viewer(still)
+  const looks = (): unknown => { viewer.next(); return [all(still, 'product.missing').filter(({ until }) => until === null).map((one) => one.about), viewer.iconOf(bare)] }
+  must(still, assign(bare, [1], 'salt'))
+  assert.deepEqual(looks(), [['salt'], ['empty', 1]])
+  must(still, assign(bare, [1], null))
+  assert.deepEqual(looks(), [[], null])
 })
 
 test('ogni cassa avverte per le sue buste, da 50 in giù; senza più buste da nessuna parte porta a ordinarle (ME-112, SC-131)', () => {

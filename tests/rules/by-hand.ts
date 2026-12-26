@@ -149,6 +149,20 @@ export class Notebook {
   }
   move(id: Id, spot: Spot): void { this.get(id).spot = spot; this.pushOwner() }
 
+  // ------------------------------------------------------------ dare un prodotto (ME-16…18, ME-102, ME-112, CO-63)
+
+  /** Qui non c'è mai della merce in viaggio, quindi un modulo si può sempre cambiare (ME-33). Senza prodotto si toglie il cartellino. */
+  whyNotAssign(id: Id, product: CatalogId | null): Reason | null {
+    const piece = this.get(id), { room, keeps } = MODELS[piece.model]
+    if (piece.model === CHECKOUT || (product === BAGS && room === 'S' && piece.stage === 'ready')) return { code: 'impossible' }
+    if (piece.stage !== 'ready') return { code: 'notReady', furniture: named(piece) }
+    if (product === null) return null
+    // le forme, da docs/catalogo: un vasetto non sta su uno scaffale, un pacco di riso non sta in frigo. In magazzino non contano (ME-19)
+    if (room === 'S' && product === (keeps === 'cold' ? 'rice' : 'yogurt')) return { code: 'shelf.wrongShape', product }
+    if (PRODUCTS[product].keeps === keeps) return null
+    return keeps === 'cold' ? { code: 'shelf.only', keeps } : { code: 'shelf.needs', keeps: 'cold' }
+  }
+
   // ------------------------------------------------------------ vendere (CO-70…74, CO-76)
 
   /** Il negozio di queste partite non apre mai: l'ultima cassa si può vendere (CO-76). */

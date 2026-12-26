@@ -14,5 +14,6 @@ test('CO-54, CO-56, CO-65, CO-70, CO-72, CO-124: trenta partite a caso danno le 
     assert.deepEqual(check(game.state), [], `seme ${seed}`)
     for (const what of Object.keys(game.tally)) seen.add(what)
   }
-  for (const what of ['compra', 'sposta', 'vendi', 'venduto pieno', 'arrivi', 'riaperta', 'place.noFront', 'place.closesWay', 'money.short', 'sell.noRoom']) assert.ok(seen.has(what), `non è mai successo: ${what}`)
+  // chiudere una via a caso è raro, una volta ogni cento partite: nelle caselle provate una per una succede a centinaia
+  for (const what of ['compra', 'sposta', 'vendi', 'venduto pieno', 'arrivi', 'riaperta', 'assegna', 'notReady', 'place.noFront', 'money.short', 'sell.noRoom']) assert.ok(seen.has(what), `non è mai successo: ${what}`)
 })

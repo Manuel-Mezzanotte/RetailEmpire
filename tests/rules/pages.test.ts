@@ -21,14 +21,14 @@ import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, put, type Piece } from './placing'
-import { inHand, label, relabel, restock, restockProduct } from './errands'
+import { assign, inHand, label, restock, restockProduct } from './errands'
 import { go, must, newShop, pass } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'assign', 'sale']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'sale']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -60,12 +60,12 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   const fridge = owned(state, ['fridge-double-door', 4, 2, S]), rack = owned(state, ['storage-rack-small', 15, 2, S])
   toShelf(state, fridge, 1, 'butter', 1)
   toShelf(state, rack, 1, 'rice', 1)
-  getById(state.furniture, rack, 'l’arredo').shelves[0].label = 'rice'
+  must(state, assign(rack, [1], 'rice'))
+  must(state, assign(fridge, [2], 'fresh-milk'))
   toHand(state, 'spaghetti', 20)
   toDock(state, 0, 'flour', 12)
   // alla merce del carrello non manca niente, come in quello d'esempio; e il primo degli avvisi è quello del latte
   owned(state, ['wall-shelf-small', 11, 2, S])
-  getById(state.furniture, fridge, 'l’arredo').shelves[1].label = 'fresh-milk'
   toDock(state, 1, 'fresh-milk', 24)
   advance(state, onTheWay(state, 60, [['penne', 24]]).arrives - 1_000)
   const cart = [{ product: 'penne', crates: 1 }]
@@ -74,6 +74,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
     ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
     ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
+    ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
@@ -383,7 +384,7 @@ test('SC-57: «Ci stai già portando la merce»: solo se il lavoro comprende un 
   must(state, restock(two, 1, 2))
   pass(state, 6)
   assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, true, false, false]])
-  relabel(state, two, 1, 'butter')
+  must(state, assign(two, [1], 'butter'))
   assert.deepEqual(coming(), [false, false, false, false], 'il burro non c’è: il latte torna allo scarico')
   must(state, { do: 'owner.stop' })
   assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, false, false, false]])

@@ -1,13 +1,9 @@
 // I lavori con la merce, nelle prove: darli al proprietario, seguirlo finché ha finito, e raccontare che cosa ha fatto.
 import assert from 'node:assert/strict'
 import { advance, type State } from '../../src/rules'
-import { beside } from '../../src/rules/beside'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
-import { getById, type Part, type PersonState } from '../../src/rules/state'
-import { checkTrips } from '../../src/rules/tasks/tasks'
-import { shelfLook } from '../../src/rules/view/looks'
-import { tell } from '../../src/rules/view/news'
+import type { Part, PersonState } from '../../src/rules/state'
 import { cellNumber, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Command, OwnerWork } from '../../src/shared/commands'
 import { at, inLot, must, sound } from './shop'
@@ -16,16 +12,11 @@ export const work = (its: OwnerWork): Command => ({ do: 'owner.work', work: its 
 export const restock = (furniture: Id, ...shelves: readonly number[]): Command => work({ kind: 'restock', furniture, shelves })
 export const restockProduct = (product: CatalogId): Command => work({ kind: 'restockProduct', product })
 
+/** «Assegna prodotto»; con `null` «Nessun prodotto». */
+export const assign = (furniture: Id, shelves: readonly number[], product: CatalogId | null): Command => ({ do: 'shelf.assign', furniture, shelves, product })
 /** Dà i cartellini ai primi ripiani, o moduli, di un arredo. */
 export const label = (state: State, furniture: Id, ...products: readonly (CatalogId | null)[]): void =>
-  products.forEach((product, index) => { getById(state.furniture, furniture, 'l’arredo').shelves[index].label = product })
-/** Cambia un cartellino mentre il negozio lavora. Con «Assegna prodotto» lo farà il suo comando. */
-export function relabel(state: State, furniture: Id, shelf: number, product: CatalogId | null): void {
-  const spot = getById(state.furniture, furniture, 'l’arredo').shelves[shelf - 1]
-  spot.label = product
-  tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture), shelf, ...shelfLook(spot) })
-  checkTrips(state)
-}
+  products.forEach((product, index) => { must(state, assign(furniture, [index + 1], product)) })
 /** Il proprietario comincia da qui. */
 export const standAt = (state: State, col: number, row: number): void => { ownerOf(state).cell = cellNumber(at(col, row)) }
 /** Un secondo che lavora, come ce ne saranno dalla fase 3. Va tolto prima di `sound` se non ha niente da fare: solo il proprietario può stare fermo. */

@@ -37,6 +37,10 @@ function withReserves(spot: Spot, reserves: Reserves): Spot {
   return reserved ? { ...spot, product: spot.product ?? reserved.product, units: spot.units + reserved.room } : spot
 }
 
+/** Lo stesso quadro, con un altro cartellino su dei moduli. */
+export const relabelled = (board: Board, furniture: Id, shelves: readonly number[], label: CatalogId | null): Board =>
+  board.map((spot) => (spot.to.at === 'inStockroom' && spot.to.furniture === furniture && shelves.includes(spot.to.shelf) ? { ...spot, label } : spot))
+
 /** Riempie i posti con dei pezzi che entrano insieme. Un collo si divide fra più moduli, se serve (ME-41). */
 export function settle(board: Board, loads: readonly Load[]): Stowing {
   const moves: Move<Stay>[] = []
