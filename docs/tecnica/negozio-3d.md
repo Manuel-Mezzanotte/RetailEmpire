@@ -243,9 +243,12 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 - Ogni pezzo di vestiario è una serie. Ogni copia sa soltanto il numero della persona; il resto lo legge in piccole tabelle con una riga a persona: posto, movimento, colori, faccia, altezza, corporatura.
 - **I movimenti sono già calcolati**, 30 pose al secondo, in una texture: 23 movimenti fanno 0,8 MB. ✅ In tutto possono durare 68 secondi, perché una texture ha di sicuro solo 2.048 righe. L'elenco completo di `modelli.md` ne usa 55. Se non bastassero serve una seconda colonna: è semplice, perché la texture è larga solo 51 punti. 💡
-- A ogni fotogramma si aggiornano 64 byte a persona: posto, movimento, di quanto spostare i piedi (7.3), di quanto girare petto e testa (7.7). Le ossa le muove la scheda grafica, non il processore.
+- A ogni fotogramma si aggiornano 80 byte a persona: posto, movimento, di quanto spostare i piedi (7.3), se ha il cappello, di quanto girare petto e testa (7.7). Le ossa le muove la scheda grafica, non il processore.
 - Che cosa indossa una persona lo dice `dress` ([modelli.md](modelli.md), 8.3), una volta sola, quando entra. L'elenco «quale pezzo per quali persone» si rifà solo quando qualcuno entra, esce, si cambia o cambia piano.
-- Le 15 espressioni sono disegni in una texture sola, sul davanti della testa. Quale mostrare dipende dall'umore che mandano le regole (AS-87).
+- **I colori sono 22 a persona** ✅: la pelle, e tre per ognuna delle sette parti, cioè capelli, maglia, pantaloni, scarpe, ciò che ha in mano, cappello e occhiali.
+- **La corporatura è la voce `build`** ✅: `slim` −0,3, `medium` 0, `sturdy` 0,5, `heavy` 1. Chi non ce l'ha è medio.
+- **Sotto un cappello i capelli si stringono** del 20% verso il centro della testa, che è a 1,39 m da terra; quanto, punto per punto, lo dice il loro quarto numero. ✅ calcolato: la cima di un ciuffo scende da 1,73 a 1,66 m, un centimetro sopra la testa. Un cappello deve starle sopra.
+- Le 15 espressioni sono disegni in una texture sola, sul davanti della testa. Quale mostrare dipende dall'umore che mandano le regole (AS-87). Le sopracciglia stanno in uno strato a parte, e la scheda grafica le colora come i capelli. ✅ *Perché:* disegnate insieme al resto, ci vorrebbe uno strato per ogni colore di capelli: 66 per i 22 vestiti della fase 1, invece di sei per viso.
 - **I bambini** (AS-86, fase 2) sono le stesse persone, più piccole e con la testa ingrandita: due numeri. ✅
 - **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
@@ -553,7 +556,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 **Quanto dura lo decidono le regole, la vista si adatta.** Ogni movimento dichiara la sua durata naturale, quante volte si può fare e dove può fermarsi. La tabella con tutte le durate delle regole è in [modelli.md](modelli.md), 8.6.
 
-- **Quanti gesti.** La vista prova con uno, due, tre… e tiene il numero con cui la velocità resta più vicina a quella naturale. Per sistemare un ripiano in 5,5 secondi la persona fa quattro prese da 1,4. **Mai sopra 1,15 volte** (AS-96): se il tempo non basta per un gesto in più ne fa uno in meno, e aspetta. 💡
+- **Quanti gesti.** Quanti ce ne stanno a passo naturale, e mai più dei pezzi. All'ultimo può mancare la coda, come qui sotto: così i 2,5 secondi di dieci pacchi sono due prese e non una lenta, e un ripiano in 5,5 secondi ne vuole quattro da 1,4. Chi ha aperto un'anta la richiude sempre. **Mai sopra 1,15 volte** (AS-96): se il tempo non basta per un gesto in più ne fa uno in meno, e aspetta. 💡
 - **Se il tempo è poco si taglia la coda.** Capita solo ai dipendenti più svelti (SQ-24), che fanno in un secondo un gesto da 1,5. Finisce a 0,80 e il resto si perde nel primo passo: così va a 1,1 volte la sua velocità, non a 1,4.
 - **Pagare si fa una volta sola.** Se il cassiere è lento, il cliente aspetta fermo e paga alla fine, con un gesto solo.
 - **Dietro un'anta che gira, un lavoro lungo ripete solo la parte centrale**, quella che il gesto dichiara in `repeat`: da 0,36 a 0,722. L'anta si apre una volta, resta aperta e si chiude alla fine. ✅ In quei due istanti la posa è la stessa. Vale anche per più ripiani di fila dietro la stessa anta. 💡
@@ -564,6 +567,8 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 - **Le regole lo contano** a gesto finito (ME-04), e il cambio di quantità dice chi l'ha fatto.
 - **La vista lo anticipa** al contatto, nell'istante `touch` che ogni gesto dichiara ([modelli.md](modelli.md), 8.5). Il cliente toglie il suo pezzo, e gli altri uguali uno ogni quarto di secondo; chi rifornisce fa comparire una parte dei pezzi a ogni presa. Sul ripiano si vede il numero delle regole, più o meno questi anticipi. 💡 *Perché:* altrimenti la mano tornerebbe indietro vuota, e il pezzo sparirebbe mezzo secondo dopo.
+- **A ogni presa di chi rifornisce si vede passare un pezzo** ✅, per tutti quelli di quella presa. Esce dal collo a terra, piccolo la metà, e in un quarto di secondo è nella mano; davanti a un'anta in 0,4, perché il collo sta più in là. Poi segue la mano, e nell'ultimo decimo e mezzo va al suo posto: ci arriva quando la mano tocca, insieme agli altri. Chi riporta in magazzino fa il contrario: dal ripiano alla mano, e da lì nel collo. *Perché:* sul ripiano i pacchi comparivano dal niente, con la mano vuota.
+- **Fra la mano e il collo il pezzo fa un arco, e gira intorno a chi lavora.** Conta dove si vede il corpo, non la casella: davanti a un'anta fa mezzo metro di lato, e il pezzo gli passava in mezzo. ✅ Una prova lo segue in ogni fotogramma, su cinque arredi e con le regole vere.
 - **Quando arriva il numero nuovo**, o il gesto si interrompe, gli anticipi di quella persona si cancellano. Così un pezzo non si conta mai due volte.
 
 **Un collo passa di mano allo stesso modo** ✅, allo scarico e nei moduli del magazzino:
