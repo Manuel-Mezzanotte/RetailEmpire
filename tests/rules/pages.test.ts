@@ -152,6 +152,7 @@ test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la mer
   }
   const stocked = (state: State) => { put(state, ['checkout-compact', 9, 9, E]); toDock(state, 0, 'rice', 1) }
   assert.equal(short(shelf, stocked), null, 'della merce ce n’è: anche un pezzo solo, anche allo scarico')
+  assert.equal(short(shelf, (state) => { toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 100) }), 'goods', 'le buste non si vendono: di merce non ce n’è')
   assert.equal(short(shelf), 'checkout', 'senza cassa vale prima la sua riga')
   // comprando la prima cassa, la cassa c'è
   assert.equal(quoteOf(shopWithBalance(60_000), 'checkout-compact').short, 'goods')

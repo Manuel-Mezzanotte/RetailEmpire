@@ -1,5 +1,5 @@
 // L'unico posto che muove la merce (docs/tecnica/regole.md, 6).
-import { getFurniture, getProduct, holds } from '../../catalog'
+import { getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import { beside } from '../beside'
 import { getById, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State } from '../state'
@@ -104,7 +104,7 @@ function dockSpot(state: State, product: CatalogId, crate: number): GoodsPlace {
   const units = (): number => (others() ? 0 : dock[crate]?.units ?? 0)
   return {
     units,
-    room: () => (others() ? 0 : getProduct(product).crate - units()),
+    room: () => (others() ? 0 : getGoods(product).crate - units()),
     add: (more) => { const left = units() + more; dock[crate] = left === 0 ? null : { product, units: left } },
     show: (by) => tell(state, {
       is: 'dock', at: state.now, crates: dock.map((spot) => spot && { ...spot }), ...(by === undefined ? {} : { by: beside(state).people.of(by) }),
@@ -119,7 +119,7 @@ function shelf(state: State, product: CatalogId, furniture: FurnitureState, wher
   if (!spot || isStorage(model) !== (where.at === 'inStockroom')) throw new Error(`merce: ${furniture.model} ${furniture.id} non ha il ripiano ${where.shelf}, ${where.at}`)
   return {
     units: () => (spot.product === product ? spot.units : 0),
-    room: () => (spot.units > 0 && spot.product !== product ? 0 : holds(model, getProduct(product)) - spot.units),
+    room: () => (spot.units > 0 && spot.product !== product ? 0 : holds(model, getGoods(product)) - spot.units),
     add: (units) => { spot.units += units; spot.product = spot.units === 0 ? null : product },
     show: (by) => {
       const side = beside(state)

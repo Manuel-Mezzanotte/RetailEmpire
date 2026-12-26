@@ -24,8 +24,9 @@ test('le righe del terminale diventano i comandi dei formati', () => {
     'furniture.buy model=017 place=5,2,sud cost=1250': { do: 'furniture.buy', model: 'fridge-double-door', place: { col: 53, row: 68, floor: 0, facing: 2 }, cost: 125_000 },
     'furniture.move furniture=#12 place=5,2,ovest,1': { do: 'furniture.move', furniture: 12, place: { col: 53, row: 68, floor: 1, facing: 3 } },
     'wall.put piece=window at=3,1,ovest cost=60 value=0,50': { do: 'wall.put', piece: 'structure-window', at: { col: 51, row: 67, floor: 0, side: 'west' }, cost: 6_000, value: 50 },
-    'goods.order lines=spaghetti:2,rice:1 cost=86,10': { do: 'goods.order', lines: [{ product: 'spaghetti', crates: 2 }, { product: 'rice', crates: 1 }], cost: 8_610 },
+    'goods.order lines=spaghetti:2,paper-bags:1 cost=47,50': { do: 'goods.order', lines: [{ product: 'spaghetti', crates: 2 }, { product: 'paper-bags', crates: 1 }], cost: 4_750 },
     'shelf.assign furniture=3 shelves=1,2 product=niente': { do: 'shelf.assign', furniture: 3, shelves: [1, 2], product: null },
+    'shelf.assign furniture=3 shelves=1 product=paper-bags': { do: 'shelf.assign', furniture: 3, shelves: [1], product: 'paper-bags' },
     'price.set product=spaghetti price=1,5': { do: 'price.set', product: 'spaghetti', price: 150 },
     'owner.go to=12,11': { do: 'owner.go', to: { col: 60, row: 77, floor: 0 } },
     'owner.work restock furniture=3 shelves=1': { do: 'owner.work', work: { kind: 'restock', furniture: 3, shelves: [1] } },
@@ -38,7 +39,7 @@ test('le righe del terminale diventano i comandi dei formati', () => {
 test('una riga che non si capisce dice come si scrive, e la partita non cambia', () => {
   for (const [line, why] of [
     ['compra', /«compra» non c’è/], ['owner.go', /manca to\. Si scrive così: owner\.go to=12,11/], ['owner.go to=12', /«12» non va bene/], ['owner.go to=12,11 now=yes', /non ha «now»/],
-    ['owner.go 12,11', /si scrive nome=valore/], ['furniture.buy model=055 place=1,1,nord cost=1', /«055» non va bene/], ['owner.work dance', /«dance» non è un lavoro/], ['toString', /non c’è/],
+    ['owner.go 12,11', /si scrive nome=valore/], ['furniture.buy model=055 place=1,1,nord cost=1', /«055» non va bene/], ['owner.work dance', /«dance» non è un lavoro/], ['toString', /non c’è/], ['goods.order lines=pane:1 cost=1', /«pane:1» non va bene/],
   ] as const) assert.throws(() => readCommand(line), (error) => error instanceof NotClear && why.test(error.message), line)
   const { says, session } = terminal(), before = session.now
   assert.match(says('fino mezzogiorno'), /si scrive così: fino 08:00/)

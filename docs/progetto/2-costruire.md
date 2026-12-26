@@ -572,7 +572,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-E3 · «Porta ostruita» (guida 9).** Nel lotto di partenza, uno scaffale 1 × 1 rivolto a nord in (12, 11) è rosso: la casella è davanti all'ingresso. In (10, 11), rivolto a nord, è verde.
 
-**CO-E4 · Una fila che chiude la sala (guida 42).** Nel lotto di partenza c'è una cassa in (9, 9) con i clienti a est. Undici scaffali 1 × 1 nella riga 6, dalla colonna 2 alla 12, rivolti a sud, sono tutti validi: resta aperta la casella (13, 6). Il dodicesimo, in (13, 6), è rosso: «Chiude la strada verso: Scaffale a parete piccolo 1 e altri 11». La merce non potrebbe più passare dal retro agli scaffali.
+**CO-E4 · Una fila che chiude la sala (guida 42).** Nel lotto di partenza c'è una cassa in (9, 9) con i clienti a est. Undici scaffali 1 × 1 nella riga 6, dalla colonna 2 alla 12, rivolti a sud, sono tutti validi: resta aperta la casella (13, 6). Il dodicesimo, in (13, 6), è rosso: «Chiude la strada verso: Cassa 1 e altri 12». La merce non potrebbe più passare dal retro agli scaffali, e nemmeno le buste di carta alla cassa (ME-112).
 
 **CO-E14 · Un angolo chiuso.** Nel lotto di partenza sei scaffali 001 sono tutti verdi: in (2, 8), (3, 8) e (4, 8) rivolti a nord, in (5, 9), (5, 10) e (5, 11) rivolti a est. Dietro restano chiuse nove caselle, colonne 2–4 e righe 9–11. Se all'arrivo dell'ultimo pacco il proprietario è lì, in (3, 10), si ritrova in (3, 7): dista 3, come (6, 10), ma è più a nord. La casella (3, 12) è più vicina, ma è fuori dall'edificio.
 

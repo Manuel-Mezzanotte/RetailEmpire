@@ -6,6 +6,7 @@ const shelves = (...all: Goods[]): { product: CatalogId; units: number }[] => al
 
 /** Che cosa c'è sui ripiani all'inizio, per il posto che un arredo ha in `FULL_PLAN`. Il frigo 8 è quello disegnato in SC-60. */
 export const SHELVES: Readonly<Record<Slot, readonly { readonly product: CatalogId; readonly units: number }[]>> = {
+  0: shelves(['paper-bags', 340]), 1: shelves(['paper-bags', 500]),
   2: shelves(['couscous', 24]), 3: shelves(['flour', 26]), 4: shelves(['olive-oil', 14]), 5: shelves(['penne', 28]), 6: shelves(['polenta', 20]), 7: shelves(['rice', 22]),
   8: shelves(
     ['fresh-milk', 8], ['fresh-milk', 8], ['fresh-milk', 8], ['fresh-milk', 3], ['fresh-milk', 0],

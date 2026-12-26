@@ -1,7 +1,7 @@
 // Le regole finte (docs/TECNICA.md, 11). I nomi delle prove non hanno codici di regole: quelle vere sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getFurniture, getProduct } from '@/catalog'
+import { getFurniture, getGoods } from '@/catalog'
 import { createClient } from '@/runtime/client'
 import { cellNumber, lot } from '@/shared/basics'
 import type { Cell, Slot } from '@/shared/basics'
@@ -51,7 +51,7 @@ test('TECNICA 11: ogni ripiano tiene ciò che ci sta, e ogni prodotto può starc
   for (const { look } of new FakeShop(GAME).pieces.values()) {
     const { space, shelves } = getFurniture(look.model)
     assert.equal(look.shelves.length, shelves)
-    for (const { product, units } of look.shelves) if (product) assert.ok(units * getProduct(product).size <= space, `${look.model} ${look.number}: ${units} ${product}`)
+    for (const { product, units } of look.shelves) if (product) assert.ok(units * getGoods(product).size <= space, `${look.model} ${look.number}: ${units} ${product}`)
   }
 })
 
@@ -71,6 +71,21 @@ test('TECNICA 11: cinque clienti girano per il negozio, uno dopo l’altro, senz
     assert.ok((cells.get(who)?.size ?? 0) >= 40, `il cliente ${who} ha visto solo ${cells.get(who)?.size} caselle`)
   }
   assert.ok(paid >= 60, `solo ${paid} scontrini in dieci minuti veri`)
+})
+
+test('TECNICA 11: ogni cassa ha le sue buste, e una comprata adesso il loro cartellino; i clienti non le mettono nella spesa e il camion non le porta', () => {
+  const shop = new FakeShop(GAME), tills = (from: FakeShop) => from.snapshot().furniture.filter(({ now }) => now.model === 'checkout-compact').map(({ now }) => now.shelves)
+  assert.deepEqual(tills(shop), [[{ product: 'paper-bags', units: 340 }], [{ product: 'paper-bags', units: 500 }]])
+  // anche se in nessuna cassa ce n'è più una: non sono un prodotto finito
+  for (const slot of [0, 1]) shop.piece(slot).look = { ...shop.piece(slot).look, shelves: [{ product: 'paper-bags', units: 0 }] }
+  run(shop, 400, ({ changes }) => {
+    for (const change of changes) {
+      if (change.is === 'hands') assert.ok(!change.holds?.products?.includes('paper-bags'), 'qualcuno ha in mano delle buste')
+      if (change.is === 'dock') assert.ok(change.crates.every((crate) => crate?.product !== 'paper-bags'), 'il camion ha portato delle buste')
+    }
+  })
+  shop.apply({ do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(12, 5), facing: 1 }, cost: 60_000 })
+  assert.deepEqual(tills(shop).at(-1), [{ product: 'paper-bags', units: 0 }])
 })
 
 test('TECNICA 11: il frigo si svuota del tutto, lo dice con l’icona, e poi si riempie di nuovo', () => {

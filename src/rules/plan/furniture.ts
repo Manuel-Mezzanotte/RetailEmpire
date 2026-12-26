@@ -1,5 +1,5 @@
 // Gli arredi nella pianta: come nascono, come arrivano (docs/tecnica/regole.md, 7).
-import { getFurniture } from '../../catalog'
+import { PAPER_BAGS, getFurniture } from '../../catalog'
 import type { CatalogId, Cents, Place } from '../../shared/basics'
 import { beside } from '../beside'
 import { newId, type FurnitureState, type State } from '../state'
@@ -7,6 +7,7 @@ import { setWake } from '../time/wakes'
 import { furnitureLook } from '../view/looks'
 import { tell } from '../view/news'
 import { planChanged } from '../walk/plan-changed'
+import { holdsBags } from './kinds'
 import { nextNumber } from './names'
 import { waitingFor } from './waiting'
 
@@ -14,10 +15,11 @@ export interface NewFurniture { readonly model: CatalogId; readonly place: Place
 /** Un arredo nuovo nella pianta. Se lì ci può stare lo ha già detto chi lo mette. Una sagoma sa già quando arriverà il suo pacco (CO-56). */
 export function addFurniture(state: State, { model, place, paid, state: stage }: NewFurniture): FurnitureState {
   const { furniture: slots } = beside(state)      // prima di metterlo in elenco: i posti di chi c'è già si danno in ordine di id
-  const { shelves } = getFurniture(model)
+  // il ripiano di una cassa nasce già assegnato, e resta così (ME-112)
+  const { shelves } = getFurniture(model), label = holdsBags(model) ? PAPER_BAGS : null
   const furniture: FurnitureState = {
     id: newId(state), model, number: nextNumber(state.furniture, model), place: plain(place), paid, state: stage,
-    shelves: Array.from({ length: shelves }, () => ({ label: null, product: null, units: 0 })), wake: null, order: 0,
+    shelves: Array.from({ length: shelves }, () => ({ label, product: null, units: 0 })), wake: null, order: 0,
   }
   state.furniture.push(furniture)
   slots.take(furniture.id)

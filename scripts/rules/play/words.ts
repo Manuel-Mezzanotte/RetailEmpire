@@ -1,6 +1,6 @@
 // Da una riga scritta nel terminale a un comando: «furniture.buy model=001 place=5,5,sud cost=150». Sono gli stessi comandi del tablet
 // (docs/tecnica/formati.md, 2). Quando se ne aggiunge uno, qui TypeScript si ferma finché non si dice come si scrive.
-import { FURNITURE, PRODUCTS, STRUCTURE } from '../../../src/catalog'
+import { FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES } from '../../../src/catalog'
 import { lot, type CatalogId, type Cell, type Edge, type Facing, type Place } from '../../../src/shared/basics'
 import type { Command, OwnerWork } from '../../../src/shared/commands'
 
@@ -42,12 +42,14 @@ const edge = kind<Edge>('12,11,nord', (text) => {
   return m && { ...cellFrom(m[0], m[1], m[3]), side: m[2] === 'nord' ? 'north' : 'west' }
 })
 const model = kind<CatalogId>('001', (text) => FURNITURE.find(({ id, code }) => id === text || code === text)?.id)
-const product = kind<CatalogId>('spaghetti', (text) => PRODUCTS.find(({ id }) => id === text)?.id)
-const productOrNone = kind<CatalogId | null>('spaghetti', (text) => (text === 'niente' ? null : PRODUCTS.find(({ id }) => id === text)?.id))
+/** Un prodotto, o le buste di carta: si ordinano e si portano come il resto (ME-111). */
+const goods = (text: string): CatalogId | undefined => [...PRODUCTS, ...SUPPLIES].find(({ id }) => id === text)?.id
+const product = kind<CatalogId>('spaghetti', goods)
+const productOrNone = kind<CatalogId | null>('spaghetti', (text) => (text === 'niente' ? null : goods(text)))
 const piece = kind<CatalogId>('structure-wall', (text) => STRUCTURE.find(({ id }) => id === text || id === `structure-${text}`)?.id)
 const lines = kind('spaghetti:2,rice:1', (text) => {
   const all = text.split(',').map((line) => match(/^([a-z-]+):(\d+)$/, line))
-  return all.every((line) => line !== undefined && PRODUCTS.some(({ id }) => id === line[0])) ? all.map((line) => ({ product: line![0], crates: Number(line![1]) })) : undefined
+  return all.every((line) => line !== undefined && goods(line[0]) !== undefined) ? all.map((line) => ({ product: line![0], crates: Number(line![1]) })) : undefined
 })
 const before = kind<0 | 30 | 60 | 180>('30', (text) => chosen({ 0: 0, 30: 30, 60: 60, 180: 180 } as const, text))
 const tint = kind<number | null>('27', (text) => (text === 'niente' ? null : /^\d+$/.test(text) ? Number(text) : undefined))
