@@ -12,6 +12,8 @@ import type { Thing } from '../../src/shared/world'
 import { getFurniture, getGoods } from '../../src/catalog'
 import { heightsFrom } from '../../src/world/building'
 import { Camera } from '../../src/world/camera'
+import type { Driving } from '../../src/world/driving'
+import { drivingAfter } from '../../src/world/driving'
 import { Furniture } from '../../src/world/furniture'
 import { cellsOf, edgeKey, toGround } from '../../src/world/grid'
 import { Wardrobe } from '../../src/world/materials'
@@ -30,12 +32,13 @@ import { dice, wallBoxes } from './walls-by-hand'
 
 const library = new Library(diskModels(), () => {}), plan = fullPlan()
 await library.want({
-  furniture: [...plan.furniture.map(({ now }) => now.model), 'parking-space', 'sidewalk', 'wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'storage-rack-small', 'cold-storage-rack', 'checkout-compact'], building: true,
+  furniture: [...plan.furniture.map(({ now }) => now.model), 'parking-space', 'sidewalk', 'wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'storage-rack-small', 'cold-storage-rack', 'checkout-compact'], building: true, vehicles: true,
   shapes: [PARCEL, ...plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getGoods(product).shape}`] : [])))],
 })
 
+const { near: truckForm } = library.vehicles?.pieces.get('truck') ?? assert.fail('manca il camion')
 /** Un negozio con questi arredi, guardato dalla telecamera del gioco in una finestra di 1280 per 800. `closed`: i pacchi si vedono come scatole. */
-function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, { structure = startStructure(), wallsUp = false, closed = false }: { structure?: StructureLook; wallsUp?: boolean; closed?: boolean } = {}) {
+function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, { structure = startStructure(), wallsUp = false, closed = false, truck = null }: { structure?: StructureLook; wallsUp?: boolean; closed?: boolean; truck?: Driving | null } = {}) {
   const palette = new Palette(), furniture = new Furniture(library, palette, new Wardrobe(LEVELS.high, palette), () => ({ main: '#00836b', second: '#f08019' })), camera = new Camera()
   furniture.between(structure)
   looks.forEach((look, slot) => furniture.put(slot, look))
@@ -43,10 +46,10 @@ function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, {
   camera.setLot({ minX: 48, maxX: 72, minZ: 66, maxZ: 84 })
   const play = new Playback(snapshot({ structure, furniture: looks.map((now, slot) => ({ slot, now, icon: null })), ...more })), box = library.shape(PARCEL)
   const parcels: Around['parcels'] = { boxesOf: (slot) => (closed && looks[slot]?.state === 'parcel' ? { model: box, spots: boxSpots(looks[slot], (edge) => furniture.wallAt(edge)) } : null) }
-  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] } }
+  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } } }
   const gaze = (x: number, y: number) => ({ eye: camera.eye(), ground: camera.ground(x, y) ?? assert.fail('lì si vede il cielo') })
   return {
-    camera, furniture, play, structure,
+    camera, furniture, play, structure, around,
     /** Si guarda la casella (col, row) del lotto, da lontano `distance` metri e girati di `turn` gradi: 0 da sud, 90 da est. */
     look(col: number, row: number, distance = 13, turn = 0): void { camera.place({ x: lot(col, row).col - 0.5, z: lot(col, row).row - 0.5, distance, turn: (turn * Math.PI) / 180, floor: 0 }) },
     /** Che cosa si prende puntando un punto del negozio, in metri; e dove va chi ci fa un clic destro. */
@@ -56,6 +59,8 @@ function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, {
     gaze,
   }
 }
+/** Il camion fermo allo scarico, girato a nord e con le porte aperte. */
+const PARKED = drivingAfter('comes', 1)
 /** Un punto di un arredo, detto nelle sue misure, portato nel negozio. */
 const pointOf = (shop: ReturnType<typeof shopOf>, slot: number, [x, y, z]: readonly [number, number, number]): [number, number, number] => {
   const at = shop.furniture.get(slot)?.at ?? assert.fail('l’arredo non c’è'), ground = toGround(at, x, z)
@@ -65,8 +70,8 @@ const pointOf = (shop: ReturnType<typeof shopOf>, slot: number, [x, y, z]: reado
 const whole = (thing: Thing | null): Thing | null => (thing && 'furniture' in thing ? { furniture: thing.furniture } : thing)
 const modelOf = (shop: ReturnType<typeof shopOf>, slot: number): Model => shop.furniture.get(slot)?.model ?? assert.fail('l’arredo non c’è')
 
-test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento dietro: in tutta la pianta piena, da ogni lato e a ogni distanza', () => {
-  const looks = plan.furniture.map(({ now }) => now).filter(({ model }) => !['parking-space', 'sidewalk'].includes(model)), shop = shopOf(looks)
+test('SC-36: si prende l’arredo o il camion che si vede, non quello che sta sul pavimento dietro: in tutta la pianta piena, da ogni lato e a ogni distanza', () => {
+  const looks = plan.furniture.map(({ now }) => now).filter(({ model }) => !['parking-space', 'sidewalk'].includes(model)), shop = shopOf(looks, {}, { truck: PARKED })
   const material = new MeshBasicMaterial({ side: DoubleSide }), names = new Map<Object3D, string>(), all = new Group()
   const add = (mesh: Mesh, name: string, into: Group): void => { names.set(mesh, name); into.add(mesh) }
   looks.forEach((look, slot) => {
@@ -87,6 +92,13 @@ test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento 
     }
     all.add(one)
   })
+  const parked = new Group(), body = new BufferGeometry(), { at, index } = truckForm.opaque ?? assert.fail()
+  parked.position.set(PARKED.x, 0, PARKED.z)
+  parked.rotation.y = PARKED.turn
+  body.setAttribute('position', new BufferAttribute(at, 3))
+  body.setIndex(new BufferAttribute(index, 1))
+  add(new Mesh(body, material), 'camion', parked)
+  all.add(parked)
   const walls = new Group(), next = dice(23), rays = new Raycaster(), from = new Vector3(), way = new Vector3(), found = new Set<string>()
   for (const { edge, north, from: near, to, start } of wallBoxes(shop.structure)) {
     const mesh = new Mesh(new BoxGeometry(north ? 1 : to - near, 1, north ? to - near : 1), material)
@@ -113,8 +125,8 @@ test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento 
     const hits = rays.intersectObject(all, true), first = hits.at(0), then = hits.find(({ object }) => names.get(object) !== names.get(first?.object ?? object))
     // due cose alla stessa distanza, come due arredi che si toccano: vanno bene tutte e due
     if (first && then && then.distance - first.distance < 0.002) { close++; continue }
-    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] } })
-    const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
+    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck })
+    const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'truck' in taken ? 'camion' : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
     // chi non incontra niente finisce per terra: se quella casella è di un arredo, è lui
     const below = looks.find(({ model, place }) => cellsOf(place, getFurniture(model)).some(({ col, row }) => col === Math.ceil(ground.x) && row === Math.ceil(ground.z)))
     assert.equal(name, first ? names.get(first.object) : below && `arredo ${below.id}`, `sguardo ${i}, da ${JSON.stringify(eye)} verso ${JSON.stringify(ground)}`)
@@ -122,7 +134,7 @@ test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento 
     if (name) found.add(name)
   }
   const pieces = [...found].filter((name) => name.startsWith('arredo')).length
-  assert.ok(checked > 800 && close < 40 && pieces === looks.length && found.size - pieces > 25, `${checked} sguardi, ${close} incerti, ${pieces} arredi su ${looks.length}, ${found.size - pieces} muri`)
+  assert.ok(checked > 800 && close < 40 && pieces === looks.length && found.has('camion') && found.size - pieces > 25, `${checked} sguardi, ${close} incerti, ${pieces} arredi su ${looks.length}, ${found.size - pieces} muri`)
 })
 
 /** Da davanti, un po' di lato, da vicino e da lontano: le viste da cui si legge un ripiano. */
@@ -293,4 +305,51 @@ test('SC-38: chi cammina non ferma un clic destro, e fuori dal terreno non si va
   assert.deepEqual([shop.at(shop.x, 0, shop.z - 1), shop.walk(shop.x, 0, shop.z - 1)], [{ person: 900 }, lot(7, 5)])
   shop.camera.place({ x: 60, z: 90, distance: 28, turn: 0, floor: 0 })
   assert.deepEqual([shop.walk(60, 0, 95), shop.at(60, 0, 95)], [null, null])
+})
+
+test('SC-35, SC-36: il camion si prende da ogni lato, anche dentro il cassone aperto e mentre curva; chi gli sta davanti si prende prima di lui', () => {
+  const shop = shopOf([], PEOPLE, { truck: PARKED }), { motion, rows } = shop.play, row = rows.get(100) ?? assert.fail('la persona non c’è')
+  for (const turn of [0, 60, 120, 180, 240, 300]) for (const distance of [9, 28]) {
+    shop.camera.place({ x: 70, z: 75.5, distance, turn: (turn * Math.PI) / 180, floor: 0 })
+    assert.deepEqual(shop.at(70, 2.75, 75), { truck: true }, `il tetto, da ${distance} metri e girati di ${turn}`)
+  }
+  shop.camera.place({ x: 70, z: 77, distance: 9, turn: 0, floor: 0 })
+  // in fondo al cassone, e il paraurti; ai lati c'è l'asfalto
+  assert.deepEqual([shop.at(70, 1, 77), shop.at(70, 0.6, 78.6), shop.at(71.6, 0, 77.5)], [{ truck: true }, { truck: true }, { cell: { col: 72, row: 78, floor: 0 } }])
+  motion.x[row] = 70
+  motion.z[row] = 80
+  assert.deepEqual([shop.at(70, 1, 80), shop.at(70, 2.2, 78)], [{ person: 900 }, { truck: true }])
+  // mentre curva è girato: si prende il suo muso, e non la casella in cui sarebbe da fermo
+  const bend = drivingAfter('comes', 0.62), turning = shopOf([], {}, { truck: bend }), nose = { x: bend.x + Math.sin(bend.turn) * 2.5, z: bend.z + Math.cos(bend.turn) * 2.5 }
+  assert.ok(Math.abs(Math.sin(bend.turn)) > 0.2 && Math.abs(Math.cos(bend.turn)) > 0.2, 'sta curvando')
+  turning.camera.place({ x: bend.x, z: bend.z, distance: 13, turn: 0.4, floor: 0 })
+  assert.deepEqual([turning.at(nose.x, 2, nose.z), turning.at(70.5, 0, 73.5)], [{ truck: true }, { cell: { col: 71, row: 74, floor: 0 } }])
+  // senza camion, o su un altro piano, c'è solo il pavimento
+  const empty = shopOf([])
+  empty.camera.place({ x: 70, z: 75.5, distance: 13, turn: 0, floor: 0 })
+  assert.deepEqual(empty.at(70, 0, 75.5), { cell: { col: 71, row: 76, floor: 0 } })
+  const over = shop.camera.toScreen(70, 2.75, 75)
+  assert.equal('truck' in (thingUnder(shop.gaze(over.x, over.y), 1, shop.around) ?? {}), false)
+})
+
+test('SC-38: un clic destro sul camion manda accanto a lui, di fianco o dietro, e mai sotto o contro il muro davanti', () => {
+  const shop = shopOf([], {}, { truck: PARKED }), row = (z: number): number => Math.floor(z) + 1
+  let asked = 0
+  for (const turn of [0, 45, 90, 135, 180, 225, 270, 315]) {
+    shop.camera.place({ x: 70, z: 75.5, distance: 13, turn: (turn * Math.PI) / 180, floor: 0 })
+    for (let z = 72.6; z < 78.6; z += 0.5) for (const x of [69.1, 69.6, 70.4, 70.9]) {
+      if (!('truck' in (shop.at(x, 2.7, z) ?? {}))) continue
+      const cell = shop.walk(x, 2.7, z) ?? assert.fail('non ci si può andare')
+      asked++
+      // il camion copre le colonne 70 e 71; dietro finisce nella riga 79
+      const beside = (cell.col === 69 || cell.col === 72) && Math.abs(cell.row - row(z)) <= 1, behind = cell.row === 80 && (cell.col === 70 || cell.col === 71)
+      assert.ok(beside || behind, `sul tetto in (${x}, ${z}), girati di ${turn}: ${JSON.stringify(cell)}`)
+      // la cabina è più bassa del cassone: lì lo sguardo arriva più in là di dove si punta
+      if (beside && z > 74.5) assert.equal(cell.col, x < 70 ? 69 : 72, `sul tetto in (${x}, ${z}), girati di ${turn}`)
+    }
+  }
+  assert.ok(asked > 100, `${asked} clic`)
+  // dal dietro: dentro il cassone aperto si va dietro al camion
+  shop.camera.place({ x: 70, z: 77, distance: 9, turn: 0, floor: 0 })
+  assert.deepEqual(shop.walk(70.3, 0.6, 78.6), { col: 71, row: 80, floor: 0 })
 })

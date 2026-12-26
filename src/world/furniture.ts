@@ -264,7 +264,7 @@ export function meshOf(merged: Merged, material: Material): Mesh {
   return mesh
 }
 /** Quante copie se ne disegnano: 0, nessuna. */
-function copies(mesh: Mesh, count: number): void { (mesh.geometry as InstancedBufferGeometry).instanceCount = count }
+export function copies(mesh: Mesh, count: number): void { (mesh.geometry as InstancedBufferGeometry).instanceCount = count }
 /** Fa ombra anche quando nella vista non si disegna: `seen` dice se si vede. */
 export function castFrom(mesh: Mesh, shadow: Material, seen: () => boolean): void {
   mesh.castShadow = true
