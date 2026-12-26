@@ -14,6 +14,7 @@ import { PageGuard } from '../parts/page-guard'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
 import { BuildSection } from '../tablet/build-section'
+import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
 import { isInHand, type Now, type Open, type Section } from './controls'
@@ -52,7 +53,7 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
         <Tablet
           symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
           sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-          onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()}
+          onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={open.section === 'products' && <ProductTabs />}
         >
           <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, settings: gamePage }[open.section]}</PageGuard>
         </Tablet>

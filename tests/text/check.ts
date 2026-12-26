@@ -16,7 +16,7 @@ const MESSAGES: readonly Group[] = ['first', 'second', 'refusals']
 type Text = string | ((data: never) => string)
 const LANGUAGES = ['it', 'en'] as const
 /** Le parole che nelle due lingue si scrivono davvero uguali. Chi ne aggiunge una la scrive qui. */
-const SAME: readonly string[] = ['Email', 'Password', 'Avatar', 'Menu', '−1', '+1']
+const SAME: readonly string[] = ['Email', 'Password', 'Avatar', 'Menu']
 
 const say = (text: Text, data: object): string => (typeof text === 'string' ? text : text(data as never))
 
@@ -105,7 +105,8 @@ export function problemsOf(where: string, group: Group, texts: Readonly<Record<L
     heard.set(said.it, said.en)
     const used = { it: usedBy(texts.it, data).join(', ') || 'nessun dato', en: usedBy(texts.en, data).join(', ') || 'nessun dato' }
     if (used.it !== used.en) problems.push(`${where}: l'italiano usa ${used.it}, l'inglese ${used.en}`)
-    if (said.it === said.en && !SAME.includes(said.it)) problems.push(`${where}: «${said.it}» è uguale nelle due lingue`)
+    // «10:40» e «+1» non hanno parole: sono uguali per forza
+    if (said.it === said.en && /\p{L}/u.test(said.it) && !SAME.includes(said.it)) problems.push(`${where}: «${said.it}» è uguale nelle due lingue`)
     for (const language of LANGUAGES) {
       const text = said[language], long = say(texts[language], stretched(data, language))
       const wrong = [...wrongSigns(text, language), ...(MESSAGES.includes(group) ? nameInside(text, data, language) : [])]

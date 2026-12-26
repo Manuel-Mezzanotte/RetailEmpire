@@ -563,7 +563,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 
-**SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. `fase 1 · guida 10`
+**SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. Pagato, al posto del carrello si vedono gli ordini inviati (SC-79): si legge subito quando arriva. `fase 1 · guida 10`
 
 **SC-201 · 💡 Che cosa manca, prima di pagare.** Sotto le voci di ME-28 si legge se manca l'arredo adatto, «Latte fresco: manca un frigo» (ME-24); se di buste di carta non ce n'è da nessuna parte, nemmeno in quest'ordine, «Buste di carta: senza non si può aprire» (PA-127); e se dopo mancheranno i soldi, «Dopo restano 80 €: non bastano per una cassa» (SO-13). Si può pagare lo stesso. `fase 1 · guida 35 e 58`
 

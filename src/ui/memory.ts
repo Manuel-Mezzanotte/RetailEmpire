@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import type { CatalogId } from '@/shared/basics'
 import type { OrderLine } from '@/shared/commands'
 import type { Point } from './parts/scroller'
+import type { Sorting } from './parts/table'
 
 /** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto». */
 export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom'
@@ -19,8 +20,8 @@ export interface Remembered {
     readonly of: CatalogId | null
   }
   readonly products: {
-    /** `cart` sta dentro «Ordina», al posto dei riquadri (SC-78). */
-    readonly page: 'order' | 'cart'
+    /** `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79). */
+    readonly page: 'order' | 'cart' | 'sent' | 'stockroom'
     /** La voce a sinistra: un reparto, o `supplies`. `null`: la prima. */
     readonly group: string | null
     readonly search: string
@@ -28,6 +29,8 @@ export interface Remembered {
   }
   /** Ciò che si sta per ordinare: un prodotto per riga, nell'ordine in cui è entrato (ME-32). Resta anche a tablet chiuso, finché non si paga. */
   readonly cart: { readonly lines: readonly OrderLine[] }
+  /** La colonna scelta in ogni tabella (SC-72). */
+  readonly tables: { readonly sent: Sorting | null; readonly stockroom: Sorting | null }
 }
 
 export interface Memory {
@@ -43,6 +46,7 @@ export function createMemory(): Memory {
     build: { category: 'all', search: '', first: 0, of: null },
     products: { page: 'order', group: null, search: '', first: 0 },
     cart: { lines: [] },
+    tables: { sent: null, stockroom: null },
   }
   const watchers = new Set<() => void>(), points = new Map<string, Point>()
   return {
