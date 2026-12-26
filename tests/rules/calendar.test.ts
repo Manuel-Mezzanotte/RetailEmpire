@@ -47,7 +47,7 @@ test('PA-27: si parte con un edificio vuoto, lo scarico laterale, quattro posti 
   assert.equal(all.balance, 150_000)
   assert.deepEqual([state.growth.level, state.growth.xp, state.growth.points], [1, 0, 0])
   assert.deepEqual(all.dock, [null, null, null, null, null, null])
-  assert.deepEqual(state.orders, [])
+  assert.deepEqual(state.deliveries, [])
   assert.deepEqual(state.people.map(({ kind, goods }) => [kind, goods]), [['owner', []]], 'nessun dipendente')
   const models = all.furniture.map(({ now }) => now.model)
   assert.deepEqual([...new Set(models)].sort(), ['parking-space', 'sidewalk'], 'nessun arredo, solo ciò che c’è sul piazzale')

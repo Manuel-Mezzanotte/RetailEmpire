@@ -32,6 +32,8 @@ export interface Model {
   cells: [number, number] | null
   zones: Zone[]
   shapes: Map<string, Shape>
+  /** Ciò che un pezzo sa oltre alla sua forma: le ante di una porta, quanto è larga una lettera. */
+  notes: Map<string, Record<string, unknown>>
   points: Point[]
   /** Solo nelle persone. */
   bones: Bone[]
@@ -137,12 +139,13 @@ export function readGlb(file: Uint8Array): Model {
   const roots = gltf.scenes[0].nodes.map((n) => gltf.nodes[n])
   const extras = roots[0]?.extras ?? {}
   const palms = extras.palms as number[] | undefined
-  const shapes = new Map<string, Shape>()
+  const shapes = new Map<string, Shape>(), notes = new Map<string, Record<string, unknown>>()
   const points: Point[] = []
   for (const node of gltf.nodes) {
     if (roots.includes(node)) continue
     if (node.mesh === undefined) points.push({ name: node.name ?? '', at: node.translation ?? [0, 0, 0], data: node.extras ?? {} })
     else shapes.set(node.name ?? '', shape(node.mesh, node.skin === undefined ? undefined : gltf.skins?.[node.skin].joints.map((n) => gltf.nodes[n].name ?? '')))
+    if (node.mesh !== undefined && node.extras) notes.set(node.name ?? '', node.extras)
   }
   return {
     roots: roots.map((node) => node.name ?? ''),
@@ -150,6 +153,7 @@ export function readGlb(file: Uint8Array): Model {
     cells: (extras.cells as [number, number] | undefined) ?? null,
     zones: (extras.zones as Zone[] | undefined) ?? [],
     shapes,
+    notes,
     points,
     bones,
     takes,

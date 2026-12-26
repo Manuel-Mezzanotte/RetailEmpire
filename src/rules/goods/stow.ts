@@ -14,19 +14,26 @@ export interface Stowing {
 }
 
 /** Un modulo, o un posto dello scarico, mentre si riempie. `space` dice quanti pezzi ne terrebbe da vuoto. */
-interface Spot {
+export interface Spot {
   readonly to: Where; readonly stockroom: boolean; readonly label: CatalogId | null
   product: CatalogId | null; units: number
   readonly space: (product: CatalogId) => number
 }
+/** Tutti i posti del retro, com'è adesso. È una copia: riempirla non sposta niente, e si può riempire più volte (ME-31). */
+export type Board = readonly Spot[]
 
-/** Un collo si divide fra più moduli, se serve (ME-41). `leaving` è l'arredo che si sta vendendo: i suoi moduli non contano. */
-export function stow(state: State, loads: readonly Load[], leaving: Id | null = null): Stowing {
-  const spots = [...modules(state, leaving), ...dockSpots(state)], moves: Move[] = []
+/** Dove andrebbero dei pezzi che entrano adesso. `leaving` è l'arredo che si sta vendendo: i suoi moduli non contano. */
+export const stow = (state: State, loads: readonly Load[], leaving: Id | null = null): Stowing => settle(boardOf(state, leaving), loads)
+
+export const boardOf = (state: State, leaving: Id | null = null): Board => [...modules(state, leaving), ...dockSpots(state)]
+
+/** Riempie i posti con dei pezzi che entrano insieme. Un collo si divide fra più moduli, se serve (ME-41). */
+export function settle(board: Board, loads: readonly Load[]): Stowing {
+  const moves: Move[] = []
   let left = 0
   // un prodotto alla volta, nell'ordine in cui si incontrano
   for (const product of new Set(loads.map((load) => load.product))) {
-    const choice = TURNS.flatMap((fits) => spots.filter((spot) => fits(spot, product)))
+    const choice = TURNS.flatMap((fits) => board.filter((spot) => fits(spot, product)))
     for (const load of loads.filter((one) => one.product === product)) {
       let units = load.units
       for (const spot of choice) {

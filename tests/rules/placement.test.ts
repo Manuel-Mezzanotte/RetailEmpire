@@ -14,7 +14,8 @@ import { inLot, newShop } from './shop'
 
 const wrongRoom = (needs: string): Reason => ({ code: 'place.wrongRoom', needs }) as Reason
 const taken = (by: Named | 'dock'): Reason => ({ code: 'place.taken', by })
-const noFront = (furniture: Named, others = 0): Reason => ({ code: 'place.noFront', furniture, others })
+const noSpace = (side: 'front' | 'back' | 'around', furniture: Named, others = 0): Reason => ({ code: 'place.noFront', furniture, side, others })
+const noFront = (furniture: Named, others = 0): Reason => noSpace('front', furniture, others)
 const closesWay = (to: Named | 'entrance' | 'dock', others = 0): Reason => ({ code: 'place.closesWay', to, others })
 const DOOR: Reason = { code: 'place.doorBlocked' }
 /** L'arredo in mano, che non è ancora nato: ha già il numero che prenderebbe, e l'id 0. */
@@ -39,6 +40,7 @@ test('CO-E4: undici scaffali nella riga 6 sono verdi, il dodicesimo chiude la st
 
 test('CO-E5: la gondola si usa da due lati, e contro il muro nord è rossa; una riga più in basso è verde', () => {
   assert.deepEqual(why(newShop(), ['gondola-small', 4, 2, N]), noFront(inHand('gondola-small')))
+  assert.deepEqual(why(newShop(), ['gondola-small', 4, 2, S]), noSpace('back', inHand('gondola-small')))
   assert.equal(why(newShop(), ['gondola-small', 4, 3, N]), null)
 })
 
@@ -219,7 +221,7 @@ test('CO-47: davanti a ogni lato di accesso, per tutta la larghezza, ci si deve 
   assert.deepEqual(why(newShop(), ['wall-shelf-small', 5, 2, N]), noFront(inHand('wall-shelf-small')))
   assert.deepEqual(why(newShop(), ['wall-shelf-large', 13, 6, E]), noFront(inHand('wall-shelf-large')))
   // della cassa si usa anche il retro: lì sta chi ci lavora
-  assert.deepEqual(why(newShop(), ['checkout-compact', 2, 5, E]), noFront(inHand('checkout-compact')))
+  assert.deepEqual(why(newShop(), ['checkout-compact', 2, 5, E]), noSpace('back', inHand('checkout-compact')))
   assert.equal(why(newShop(), ['checkout-compact', 3, 5, E]), null)
 
   // a un altro arredo: basta coprirgli mezza fila
@@ -239,7 +241,24 @@ test('un arredo che si usa da ogni lato ne vuole uno solo, libero per intero e r
   const state = shopWith(['wall-shelf-small', 2, 4, E])
   assert.equal(why(state, ['clothes-rail-round', 2, 2, S]), null, 'resta il lato est')
   put(state, ['wall-shelf-small', 4, 2, E])
-  assert.deepEqual(why(state, ['clothes-rail-round', 2, 2, S]), noFront(inHand('clothes-rail-round')), 'metà lato non basta')
+  assert.deepEqual(why(state, ['clothes-rail-round', 2, 2, S]), noSpace('around', inHand('clothes-rail-round')), 'metà lato non basta')
+})
+
+test('CO-54: il rifiuto dice il lato che manca davvero: la cassa, posata in ogni casella e in ogni verso di una sala vuota', () => {
+  const state = newShop(), plan = planOf(state), found = { front: 0, back: 0, around: 0 }
+  for (let col = 2; col <= 13; col++) for (let row = 2; row <= 11; row++) for (const facing of [N, E, S, W] as const) {
+    const reason = why(state, ['checkout-compact', col, row, facing])
+    if (reason?.code !== 'place.noFront') continue
+    found[reason.side] += 1
+    // la casella dietro e quella davanti, guardate da qui: è libera se ci si può stare senza un muro in mezzo
+    const { col: right, row: down } = [{ col: 0, row: -1 }, { col: 1, row: 0 }, { col: 0, row: 1 }, { col: -1, row: 0 }][facing]
+    const isFree = (way: 1 | -1): boolean => { const [c, r] = [col + way * right, row + way * down]; return c >= 2 && c <= 13 && r >= 2 && r <= 11 && canStand(plan, cellNumber(lot(c, r)), 'squad') }
+    assert.deepEqual([isFree(1), isFree(-1)], reason.side === 'front' ? [false, true] : [true, false], `(${col}, ${row}), verso ${facing}`)
+  }
+  assert.deepEqual(found, { front: 40, back: 40, around: 0 })
+  // fra due file di scaffali che guardano dall'altra parte non c'è posto né davanti né dietro: si dice davanti
+  const between = shopWith(...shelfRow(4, 5, 6, N), ...shelfRow(6, 5, 6, S))
+  for (const model of ['gondola-small', 'checkout-compact']) assert.deepEqual(why(between, [model, 5, 5, N]), noFront(inHand(model)))
 })
 
 test('10 · «Chiude la strada» per i clienti, per la squadra e per la merce, ognuno per conto suo', () => {

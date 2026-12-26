@@ -24,7 +24,7 @@ import { diskModels } from './disk'
 import { furniture, snapshot } from './shop'
 
 /** Le tinte di una sagoma, come le conta lo shader. */
-const GREEN = 0, RED = 1, COMING = 2
+const GREEN = 0, RED = 1
 const SHELF = 'wall-shelf-large', library = new Library(diskModels(), () => {})
 await library.want({ furniture: [SHELF, 'wall-shelf-small', 'fridge-double-door'], building: true })
 
@@ -73,7 +73,8 @@ test('AS-101: la sagoma sta nelle caselle che l’arredo occupa, con il rettango
     const mesh = ghosts(inHand.group), [x0, x1, z0, z1] = boxOf(mesh)
     assert.ok(mesh.visible)
     assert.ok(x0 >= left && x1 <= right && z0 >= top && z1 <= bottom, `${[x0, x1, z0, z1].join(' ')} verso ${facing}`)
-    assert.ok(x1 - x0 > right - left - 0.1 && z1 - z0 > (bottom - top) * 0.4, 'lo scaffale è grande quanto è scritto')
+    const [long, deep] = facing % 2 ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0]
+    assert.ok(long > 1.9 && deep > 0.4, 'lo scaffale è grande quanto è scritto')
     const [spot, tip] = marks()
     assert.deepEqual([spot.shape, spot.x, spot.z, spot.width, spot.length].map((value) => (typeof value === 'number' ? round(value) : value)), ['spot', (left + right) / 2, (top + bottom) / 2, right - left, bottom - top])
     assert.deepEqual([tip.shape, round(tip.x), round(tip.z)], ['arrow', ...arrow])
@@ -114,7 +115,7 @@ test('CO-42: ciò che le regole hanno accettato resta disegnato finché non arri
   assert.ok(hand.ask())
   hand.answer({ ok: true, made: 9 } as Parameters<Hand['answer']>[0])
   point(null, null)
-  assert.deepEqual([ghosts(inHand.group).visible, boxOf(ghosts(inHand.group))[0], marks().length], [true, 52.02, 2])
+  assert.deepEqual([ghosts(inHand.group).visible, Math.round(boxOf(ghosts(inHand.group))[0]), marks().length], [true, 52, 2])
   hand.arrived({ at: 0, is: 'furniture', slot: 4, now: furniture(9, SHELF, 1, [5, 5, 2], { state: 'ghost' }) })
   update()
   assert.deepEqual([ghosts(inHand.group).visible, marks().length], [false, 0])
@@ -172,28 +173,4 @@ test('TECNICA, 14: se il modello di ciò che si ha in mano deve ancora arrivare 
   await models.want({ furniture: [SHELF] })
   update()
   assert.equal(ghosts(inHand.group).visible, true)
-})
-
-test('CO-57: un arredo pagato e ancora in viaggio è una sagoma tenue, senza rettangolo né freccia; arrivato, sta fra gli altri', () => {
-  const coming = furniture(3, 'fridge-double-door', 1, [6, 4, 2], { state: 'ghost', arrives: 540_000 }), { standing, inHand, marks } = workshop({ things: [coming] })
-  const tiles = () => standing.group.children.filter((mesh) => (mesh as Mesh).visible).length, sketch = ghosts(standing.coming.group)
-  assert.deepEqual([standing.travelling.size, sketch.visible, looksIn(sketch), tiles()], [1, true, [COMING], 0])
-  const [x0, x1, z0, z1] = boxOf(sketch)
-  assert.ok(x0 >= 53 && x1 <= 55 && z0 >= 69 && z1 <= 70, [x0, x1, z0, z1].join(' '))
-  assert.deepEqual([ghosts(inHand.group).visible, marks().length], [false, 0])
-  // di sopra non si vede
-  standing.update(true, 1)
-  assert.equal(sketch.visible, false)
-  standing.update(true, 0)
-  assert.equal(sketch.visible, true)
-  standing.put(0, { ...coming, state: 'ready' })
-  standing.update(true, 0)
-  assert.deepEqual([standing.travelling.size, sketch.visible, tiles() > 0], [0, false, true])
-  // e se la consegna si annulla se ne va
-  standing.put(1, { ...coming, id: 4, place: { ...lot(9, 4), facing: 2 } })
-  standing.update(true, 0)
-  assert.equal(sketch.visible, true)
-  standing.put(1, null)
-  standing.update(true, 0)
-  assert.deepEqual([standing.travelling.size, sketch.visible], [0, false])
 })

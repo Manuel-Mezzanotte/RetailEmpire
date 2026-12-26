@@ -22,6 +22,7 @@ export const COPIES: Readonly<Record<string, Ports>> = {
   core: { dev: 3080, start: 3081, database: 55446 },
   'test-a': { dev: 3090, start: 3091, database: 55447 },
   'test-b': { dev: 3100, start: 3101, database: 55448 },
+  scene: { dev: 3110, start: 3111, database: 55449 },
 }
 
 /** Il nome della copia dal suo percorso: `.worktrees/rules` è `rules`, ogni altra cartella è quella principale. */

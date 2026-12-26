@@ -839,11 +839,13 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `core`, dalle basi della fase 1 | 3080 | 3081 | 55446 |
 | `test-a`, per chi prova | 3090 | 3091 | 55447 |
 | `test-b`, per chi prova | 3100 | 3101 | 55448 |
+| `scene`, quando il negozio 3D si fa in due | 3110 | 3111 | 55449 |
 
-✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina. Il database si raggiunge solo da questo Mac.
+✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina; quelle di `scene` lo erano il 26. Il database si raggiunge solo da questo Mac.
 
 - **Una copia nuova** si prepara, dalla cartella principale, con `git worktree add -b first-store-rules .worktrees/rules first-store`, che crea anche il ramo dell'officina da quello della fase; poi lì dentro `npm ci` e `npm run setup`.
 - **Le copie nascono tutte prima delle basi**, tranne tre che nascono quando le basi finiscono: `account`, `test-a` e `test-b`. Appena il punto 3 è unito, in ognuna `git merge first-store`, `npm ci` e `npm run setup`.
+- **`scene` è nata per ultima**, il 26 dicembre, dal ramo `first-store-world`: lì un'altra persona costruisce ciò che nel negozio 3D sta fermo, e chi ha cominciato fa le persone.
 - **`test-a` e `test-b` sono di chi prova**, sui rami `first-store-test-a` e `first-store-test-b`. *Perché:* chi prova non è chi ha scritto, e rompe il codice apposta. Con una copia sua lo fa senza disturbare chi costruisce, e in due provano nello stesso momento.
 - **Una copia che non serve più**, come `account` quando Sito e tablet torna uno solo, si lascia ferma: unito il suo ramo, lì dentro `docker compose stop`. La cartella resta: toglierla vuol dire cancellarne una intera, e si chiede a Manuel.
 - **Dalla fase 2 le copie ci sono già.** Lì dentro nasce solo il ramo nuovo: `git switch -c customers-rules customers`, poi sempre `npm ci` e `npm run setup`, perché le basi della fase nuova possono aver cambiato pacchetti e database. ✅ Un altro `git worktree add` nella stessa cartella dà un errore.
