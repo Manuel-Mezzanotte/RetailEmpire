@@ -12,7 +12,7 @@ import { Furniture, companyOf } from './furniture'
 import type { Loose } from './goods'
 import { Goods } from './goods'
 import { cellAt, edgeNear, fromGround, landOf, onGrid } from './grid'
-import { Ground } from './ground'
+import { Ground, isPavement } from './ground'
 import { InHand } from './in-hand'
 import { loadFonts } from './labels'
 import { Light } from './light'
@@ -59,7 +59,7 @@ export class Drawing implements Painter {
 
   constructor(canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, models: ModelSource) {
     this.renderer = new Renderer(canvas, this.camera, LEVELS[this.now.quality], (event) => {
-      // la scheda è ripartita: etichette, visi, ombre e materiali li rifacciamo noi
+      // la scheda è ripartita, magari a gioco fermo: etichette, visi, ombre e materiali li rifacciamo noi
       if (event.is === 'back' && this.scene) this.build(this.scene)
       tell(event)
     })
@@ -67,29 +67,20 @@ export class Drawing implements Painter {
     this.fetching = new Fetching(this.library, (id) => this.arrived(id))
   }
 
-  async open(scene: Scene, progress: (doing: 'download' | 'prepare', done: number) => void): Promise<void> {
-    this.scene = scene
-    this.now = scene.settings
-    progress('download', 0)
-    const models = [...scene.play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, building: true, people: true }, (count, of) => progress('download', Math.round((count / of) * 1000)))])
-    // mentre si scaricava, il negozio può essere stato chiuso
-    if (this.scene !== scene) return
-    progress('prepare', 0)
-    this.build(scene)
-    // si preparano anche gli shader di ciò che adesso non si vede, come le sagome, e il primo fotogramma manda tutto alla scheda: chi gioca non
-    // deve vederlo a scatti
-    this.renderer.warm()
-    this.draw(0)
-    progress('prepare', 1000)
+  async load({ play }: Scene, progress: (done: number) => void): Promise<void> {
+    const models = [...play.shop.furniture.values()].map(({ now }) => now.model)
+    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, sheets: true, building: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
   }
 
-  private build(scene: Scene): void {
+  /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
+  build(scene: Scene): void {
     this.dispose()
+    this.scene = scene
+    this.now = scene.settings
     const level = LEVELS[this.now.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { library, renderer } = this, { shop } = scene.play
     renderer.setLevel(level)
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
-    const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf)
+    const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf, library.sheets)
     const goods = new Goods(shapeOf, palette, wardrobe, prints, prints.look, level.always)
     const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
       const kept = furniture.get(slot)
@@ -109,15 +100,24 @@ export class Drawing implements Painter {
     furniture.between(shop.structure)
     for (const slot of shop.furniture.keys()) this.put(scene, things, slot)
     this.fillDock(scene, things)
+    // i muri nascono già alti quanto devono: si muovono solo quando gira la vista
+    building.update(this.camera.view.turn, scene.wallsUp, Infinity)
+    // si preparano anche gli shader di ciò che adesso non si vede, come le sagome, e il primo fotogramma manda tutto alla scheda: chi gioca non
+    // deve vederlo a scatti
+    renderer.warm()
+    this.draw(0)
   }
   private showFloor({ play }: Scene, { ground, building, light, inHand }: Things): void {
-    ground.show(play.shop.structure, this.camera.view.floor)
+    this.pave(play, ground)
     building.show(play.shop.structure, this.camera.view.floor)
     inHand.again()
     this.floor = this.camera.view.floor
     light.stale = true
   }
   private floor = 0
+  private pave({ shop }: Scene['play'], ground: Ground): void {
+    ground.show(shop.structure, this.camera.view.floor, [...shop.furniture.values()].flatMap(({ now }) => (isPavement(now.model) ? [now.place] : [])))
+  }
   /** Un arredo com'è adesso, con la merce che ha sopra. */
   private put({ play }: Scene, { furniture, goods, stock }: Things, slot: Slot): void {
     const now = play.shop.furniture.get(slot)?.now ?? null, before = furniture.get(slot)
@@ -139,8 +139,10 @@ export class Drawing implements Painter {
     const { scene, things } = this
     if (!scene || !things) return
     if (change.is === 'furniture') {
-      if (change.now) this.fetching.want(change.now.model)
-      this.put(scene, things, change.slot)
+      const { slot, now } = change, before = things.furniture.get(slot)?.look
+      if (now) this.fetching.want(now.model)
+      this.put(scene, things, slot)
+      if ([before, now].some((look) => look && isPavement(look.model))) this.pave(scene.play, things.ground)
     } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf)
     else if (change.is === 'dock') this.fillDock(scene, things)
     else if (change.is === 'colors') {
@@ -161,6 +163,8 @@ export class Drawing implements Painter {
     if (!scene || !things) return
     for (const { slot, now } of scene.play.shop.furniture.values()) if (now.model === id) this.put(scene, things, slot)
     things.inHand.again()
+    // a gioco fermo non ridisegnerebbe nessuno
+    this.draw(0)
   }
 
   resize(width: number, height: number): void { this.renderer.resize(width, height) }
@@ -187,29 +191,29 @@ export class Drawing implements Painter {
     this.mark(scene, things)
     this.sign(scene, things)
     this.renderer.draw(light.wantsShadow())
-    return moving || this.fetching.busy
+    return moving
   }
 
   /** I segni per terra: ciò che sta sotto una sagoma, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
   private mark({ play, mark }: Scene, { marks, cast, level, furniture, inHand }: Things): void {
-    const { motion, shop } = play, groundAt = (x: number, z: number): number => furniture.groundAt(x, z, this.floor)
+    const { motion, shop } = play
     marks.clear()
-    for (const { look, at } of furniture.travelling) if (look.place.floor === this.floor) marks.add({ shape: 'spot', x: at.x, z: at.z, ground: groundAt(at.x, at.z), width: at.width, length: at.depth, alpha: 1, tint: 'coming' })
-    inHand.mark(marks, groundAt)
-    for (const { row, size, ground } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], ground, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
+    for (const { look, at } of furniture.travelling) if (look.place.floor === this.floor) marks.add({ shape: 'spot', x: at.x, z: at.z, width: at.width, length: at.depth, alpha: 1, tint: 'coming' })
+    inHand.mark(marks)
+    for (const { row, size } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {
       const x = motion.x[owner], z = motion.z[owner]
       if (play.ahead.length) {
         const road = [{ x, z }, { x: motion.restX(owner), z: motion.restZ(owner) }, ...play.ahead.map(({ col, row }) => ({ x: col - 0.5, z: row - 0.5 }))]
-        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', ground: groundAt(dash.x, dash.z), width: DASH_WIDE, length: DASH, alpha: 1 })
+        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', width: DASH_WIDE, length: DASH, alpha: 1 })
       }
-      marks.add({ shape: 'ring', x, z, ground: groundAt(x, z), width: RING, length: RING, alpha: 1 })
+      marks.add({ shape: 'ring', x, z, width: RING, length: RING, alpha: 1 })
     }
     if (mark) {
       const part = 1 - mark.left / MARK, size = 0.5 + part * 0.6
       const x = mark.cell.col - 0.5, z = mark.cell.row - 0.5
-      marks.add({ shape: 'circle', x, z, ground: groundAt(x, z), width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
+      marks.add({ shape: 'circle', x, z, width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
     }
     marks.done()
   }

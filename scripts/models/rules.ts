@@ -1,5 +1,5 @@
-// Le regole M1-M26 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun
-// file e non si stampa niente. M25 è in gestures.ts; M13 in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
+// Le regole di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun file e non si
+// stampa niente. M25 è in gestures.ts, M27 in sheets.ts; M13 non c'è ancora; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
@@ -18,10 +18,12 @@ const starts = { building: /^(wall|outside|band|trim|frame|#[0-9a-f]{6})$/, othe
 const round = (x: number) => Math.round(x * 1000) / 1000
 const centimetres = (x: number) => `${Math.round(x * 1000) / 10} cm`
 
+/** Ciò che è dipinto o steso sull'asfalto del piazzale, senza spessore: strisce, corsie, marciapiede. */
+const isPainted = (row: Row): boolean => row.posa === 'piazzale' && Number(row.alto) === 0
 /** I limiti della tabella 3.3. */
 export function furnitureLimit(row: Row): Limit {
   const cells = Number(row.largo) * Math.max(1, Number(row.profondo))
-  if (row.posa === 'a-terra') return { near: 300, far: 60, packed: 6 * 1024 }
+  if (row.posa === 'a-terra' || isPainted(row)) return { near: 300, far: 60, packed: 6 * 1024 }
   if (cells <= 1) return { near: 2400, far: 300, packed: 28 * 1024 }
   if (cells <= 2) return { near: 3000, far: 400, packed: 28 * 1024 }
   return { near: 4500, far: 600, packed: 28 * 1024 }
@@ -271,6 +273,16 @@ export function backs(shape: Shape, side = 22): number {
 }
 
 // ------------------------------------------------------------------------------------------- le etichette
+/**
+ * Se una scritta su questa faccia si vede dritta. La telecamera sta sempre in alto, da qualunque parte: contano solo le facce che vede. Chi
+ * guarda sta davanti alla faccia; se la faccia guarda anche in su, può stare davanti al modello. `down`: dove va, sulla faccia, il basso del testo.
+ */
+function upright(face: Vec3, down: Vec3): boolean {
+  const long = Math.hypot(...face), up = face[1] / long, aside = Math.hypot(face[0], face[2]) / long
+  const fine = (x: number, z: number) => x * down[0] - down[1] + z * down[2] > 0
+  return up + aside <= 0 || (aside > 0.05 && fine(face[0] / long / aside, face[2] / long / aside)) || (up > 0.4 && fine(0, 1))
+}
+
 /** M18: il testo si legge da sinistra a destra, dritto, e mai a specchio. Nel file la v cresce verso il basso, come in un'immagine. */
 export function checkLabels(model: Model): Problem[] {
   const zone = model.zones.findIndex((z) => z.name === 'label')
@@ -294,8 +306,7 @@ export function checkLabels(model: Model): Problem[] {
       const face = cross(e1, e2)
       // guardando la faccia da davanti, destra × basso va verso l'interno: se no, il testo è a specchio
       if (dot(cross(right, down), face) >= 0) mirrored++
-      const flat = Math.abs(face[1]) > 0.8 * Math.hypot(...face)
-      if (flat ? down[2] <= 0 : down[1] >= 0) crooked++                  // sopra una scatola il basso del testo è verso chi guarda
+      if (!upright(face, down)) crooked++
     }
     if (blank) found.push({ rule: 'M18', text: `${name}: ${blank} triangoli dell'etichetta sono senza coordinate` })
     if (mirrored) found.push({ rule: 'M18', text: `${name}: l'etichetta è a specchio` })
@@ -329,7 +340,7 @@ export function places(row: Row, access: string): Place[] {
 
 export function checkFurniture(model: Model, row: Row, paints: PaintNames | null): Problem[] {
   const limit = furnitureLimit(row)
-  const found = [...checkFile(model, row.codice, names.furniture), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, row.posa !== 'a-terra'), ...unusedZones(model)]
+  const found = [...checkFile(model, row.codice, names.furniture), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, row.posa !== 'a-terra' && !isPainted(row)), ...unusedZones(model)]
   const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
   const [width, depth, height] = [Number(row.largo), Number(row.profondo), Number(row.alto)]
   want(model.cells?.[0] === width && model.cells?.[1] === depth, 'M4', `le caselle scritte nel file sono ${model.cells?.join(' × ')}, nel catalogo ${width} × ${depth}`)
@@ -340,6 +351,7 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   want(Math.abs(high[1] - low[1] - height) <= 0.05, 'M1', `è alto ${round(high[1] - low[1])} m, nel catalogo ${height}`)
   if (row.posa === 'soffitto') want(Math.abs(high[1]) <= 3 * MM, 'M2', `non tocca il soffitto: il punto più alto è a ${round(high[1])} m`)
   else if (row.posa === 'parete') want(Math.abs(low[2]) <= 3 * MM, 'M2', `non tocca il muro: il dietro è a ${round(low[2])} m`)
+  else if (isPainted(row)) want(low[1] >= 2 * MM && high[1] <= 8 * MM, 'M2', `sta fra ${round(low[1] * 1000)} e ${round(high[1] * 1000)} mm sopra il terreno, dev'essere fra 2 e 8: più in basso sfarfalla, più in alto copre i segni del gioco`)
   else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
   want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
   // la faccia di un muro esterno sta sulla linea fra le caselle: chi si usa solo da davanti arriva lì, e la tocca

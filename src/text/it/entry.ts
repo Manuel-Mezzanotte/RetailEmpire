@@ -72,7 +72,7 @@ export const entry = {
     },
     // PA-19
     refusals: {
-      nameMalformed: 'Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.',
+      nameMalformed: 'Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.',
       notOnSign: ({ signs }: { signs: string }) => `Sull’insegna non si può scrivere: ${signs}`,
     },
   },

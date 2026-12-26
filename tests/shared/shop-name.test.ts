@@ -8,13 +8,13 @@ const READY = `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz${ACCENTED}01
 /** Che cosa non va in ciò che si è scritto nella casella. */
 const problem = (typed: string) => shopNameProblem(tidyShopName(typed))
 
-test('PA-19: il nome ha da 2 a 20 caratteri, gli spazi attorno non contano, e almeno uno è una lettera o una cifra', () => {
-  for (const right of ['Io', '24', 'è1', ' Via Roma ', "Mercato di Sant'Anna", 'x'.repeat(20), 'A&O', '... 7', '- à -']) assert.equal(problem(right), null, right)
+test('PA-19: il nome ha da 2 a 24 caratteri, gli spazi attorno non contano, e almeno uno è una lettera o una cifra', () => {
+  for (const right of ['Io', '24', 'è1', ' Via Roma ', "Mercato di Sant'Anna", 'Supermercato Castagnetti', 'x'.repeat(24), 'A&O', '... 7', '- à -']) assert.equal(problem(right), null, right)
   assert.equal(problem(''), 'empty')
   assert.equal(problem('    '), 'empty')
   assert.equal(problem('a'), 'short')
   assert.equal(problem(' a '), 'short')
-  assert.equal(problem('x'.repeat(21)), 'long')
+  assert.equal(problem('x'.repeat(25)), 'long')
   for (const wrong of ['--', '&.', "'' ..", "' &.- ' &.- ' &.- '"]) assert.equal(problem(wrong), 'noLetters', wrong)
 })
 
@@ -52,6 +52,6 @@ test('PA-19: l’apostrofo curvo diventa dritto, e ciò che non si vede se ne va
 test('SC-22: mentre si scrive, sull’insegna si vede ciò che ci può stare', () => {
   assert.equal(shownOnSign('Via Roma'), 'Via Roma')
   assert.equal(shownOnSign('Ro@m❤️a'), 'Roma')
-  assert.equal(shownOnSign('x'.repeat(25)), 'x'.repeat(20))
+  assert.equal(shownOnSign('x'.repeat(30)), 'x'.repeat(24))
   assert.equal(shownOnSign('Магазин'), '')
 })

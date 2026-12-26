@@ -1,0 +1,28 @@
+// I lavori costruiti: gli altri di formati.md, 2 arrivano uno alla volta.
+import type { OwnerWork } from '../../shared/commands'
+import type { Reason } from '../../shared/reasons'
+import type { PersonState, State } from '../state'
+import { build } from './build'
+import type { Job, Next } from './job'
+
+/** `null` se non c'è. Non è una tabella: i lavori muovono la merce, la merce chiama gli incarichi, e una tabella nascerebbe prima di loro. */
+function findJob({ kind }: OwnerWork): Job | null {
+  switch (kind) {
+    case 'build': return build
+    default: return null
+  }
+}
+/** Quello di un incarico già dato: se non c'è è un difetto del programma. */
+function getJob(work: OwnerWork): Job {
+  const its = findJob(work)
+  if (!its) throw new Error(`incarichi: «${work.kind}» non c'è`)
+  return its
+}
+
+/** Perché quella persona non può cominciare quel lavoro; `null` se può. */
+export function whyNotWork(state: State, person: PersonState, work: OwnerWork): Reason | null {
+  const its = findJob(work)
+  return its ? its.check(state, person, work) : { code: 'impossible' }
+}
+export const nextFor = (state: State, person: PersonState, work: OwnerWork): Next => getJob(work).next(state, person, work)
+export const ownWork = (work: OwnerWork): OwnerWork => getJob(work).own(work)

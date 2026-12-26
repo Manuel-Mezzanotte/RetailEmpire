@@ -212,7 +212,7 @@ test('CA-42: un materiale non ha niente di ciò che serve a vendere, e chi scorr
   }
 })
 
-test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, un materiale, 79 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
-  assert.deepEqual([FURNITURE, PRODUCTS, SUPPLIES, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 1, 79, 11, 152, 34])
+test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, un materiale, 92 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
+  assert.deepEqual([FURNITURE, PRODUCTS, SUPPLIES, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 1, 92, 11, 152, 34])
   assert.equal(PRODUCTS.filter(({ variant }) => variant).length, 45)
 })

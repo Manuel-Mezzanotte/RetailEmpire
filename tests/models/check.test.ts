@@ -4,10 +4,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
+import { asked } from '../../scripts/models/asked'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
 import { checkMotions, checkTake } from '../../scripts/models/gestures'
-import { bounds, readGlb, type Model, type Point, type Shape, type Take, type Track } from '../../scripts/models/glb'
-import { checkColours, checkFurniture, checkHair, places } from '../../scripts/models/rules'
+import { bounds, corner, cross, minus, readGlb, type Model, type Point, type Shape, type Take, type Track } from '../../scripts/models/glb'
+import { checkColours, checkFurniture, checkHair, checkLabels, places } from '../../scripts/models/rules'
 import { fightsIn } from '../../scripts/models/same-plane'
 import type { Motion } from '../../src/shared/motions'
 import written from '../../src/shared/motions.json'
@@ -44,6 +45,22 @@ test('M2: il modello tocca il suo piano, con 3 mm di tolleranza', () => {
   const lift = (by: number) => (model: Model) => { both(model, (shape) => move(shape, 1, by)); for (const p of model.points) if (/^(board|price)/.test(p.name)) p.at = [p.at[0], p.at[1] + by, p.at[2]] }
   assert.deepEqual(after(lift(0.002)), [])
   assert.deepEqual(after(lift(0.004)), ['M2'])
+})
+
+test('M2 e M15: ciò che è dipinto sul piazzale sta fra 2 e 8 millimetri sopra il terreno, e pesa come una cosa piatta', () => {
+  const parking = table('arredi').find((r) => r.codice === '260') as Row, painted = readFileSync(path.join(ROOT, 'public/models/furniture/260.glb'))
+  const paint = (spoil: (model: Model) => void, of: Row = parking): string[] => {
+    const model = readGlb(painted)
+    spoil(model)
+    return [...new Set(checkFurniture(model, of, PAINTS).map((problem) => problem.rule))].sort()
+  }
+  const at = (y: number) => (model: Model) => both(model, (shape) => { for (let i = 1; i < shape.position.length; i += 3) shape.position[i] = y })
+  assert.deepEqual([0.0015, 0.0025, 0.0075, 0.0085].map((y) => paint(at(y))), [['M2'], [], [], ['M2']])
+  // con lo spessore di un marciapiede non è più dipinto: deve appoggiare e avere le ombre
+  assert.deepEqual(paint(at(0.005), { ...parking, alto: '0.1' }), ['M1', 'M10', 'M2'])
+  const heavy = (triangles: number) => (model: Model) => { const shape = near(model); shape.index = Uint32Array.from({ length: triangles * 3 }, (_, i) => shape.index[i % 3]); shape.glass = new Uint8Array(triangles) }
+  assert.equal(paint(heavy(300)).includes('M15'), false)
+  assert.equal(paint(heavy(301)).includes('M15'), true)
 })
 
 test('M3 e M14: i posti dei clienti stanno davanti, al centro delle caselle, uno per casella', () => {
@@ -143,6 +160,35 @@ test('M17: numeri validi, normali lunghe 1, nessun triangolo piatto', () => {
   assert.deepEqual(after((model) => { near(model).data[3] = Number.NaN }), ['M17'])
 })
 
+/** La stessa forma, con ogni triangolo per conto suo: se ne può cambiare uno senza toccare quelli accanto. */
+function apart({ index, position, normal, data, uv, ...rest }: Shape): Shape {
+  const each = (list: Float32Array, width: number) => Float32Array.from([...index].flatMap((i) => [...list.subarray(i * width, (i + 1) * width)]))
+  return { ...rest, position: each(position, 3), normal: each(normal, 3), data: each(data, 4), uv: uv && each(uv, 2), index: Uint32Array.from(index, (_, i) => i) }
+}
+
+test('M18: ciò che è scritto su una confezione si legge dritto, davanti, sopra e dietro, e mai a specchio', () => {
+  // si cambiano le coordinate delle facce scelte da `where`, e si guarda che cosa dice la regola
+  const label = (form: string, where: (normal: readonly number[]) => boolean, turned: (u: number, v: number) => readonly [number, number]) => {
+    const model = readGlb(readFileSync(path.join(ROOT, `public/models/shapes/${form}.glb`))), shape = apart(near(model)), zone = model.zones.findIndex(({ name }) => name === 'label')
+    const uv = shape.uv as Float32Array, chosen = [...shape.index].filter((i) => {
+      // da che parte guarda la faccia, non i suoi angoli: quelli sono sfumati verso le facce accanto
+      const [a, b, c] = [0, 1, 2].map((k) => corner(shape, i - (i % 3) + k)), out = cross(minus(b, a), minus(c, a)), length = Math.hypot(...out)
+      return shape.data[i * 4] === zone && where(out.map((x) => x / length))
+    })
+    assert.ok(chosen.length, form)
+    for (const i of chosen) [uv[i * 2], uv[i * 2 + 1]] = turned(uv[i * 2], uv[i * 2 + 1])
+    model.shapes.set('near', shape)
+    return checkLabels(model).map(({ rule, text }) => `${rule} ${text}`)
+  }
+  const front = ([, , z]: readonly number[]) => z > 0.98, top = ([, y]: readonly number[]) => y > 0.98, back = ([, , z]: readonly number[]) => z < -0.98
+  const same = (u: number, v: number) => [u, v] as const, over = (u: number, v: number) => [1 - u, 1 - v] as const, mirror = (u: number, v: number) => [1 - u, v] as const
+  for (const [form, where] of [['shape-small-box', front], ['shape-small-box', top], ['shape-small-box', back], ['shape-square-bottle', front], ['shape-pasta-pack', top]] as const) {
+    assert.deepEqual(label(form, where, same), [], form)
+    assert.deepEqual(label(form, where, over), ["M18 near: l'etichetta è capovolta"], form)
+    assert.deepEqual(label(form, where, mirror), ["M18 near: l'etichetta è a specchio"], form)
+  }
+})
+
 test('M21: il modello è chiuso da ogni parte, dietro compreso', () => {
   // si toglie tutto ciò che guarda indietro: resta una scenografia
   assert.deepEqual(after((model) => {
@@ -164,6 +210,14 @@ test('M22: due facce che guardano dalla stessa parte non stanno mai una sull’a
   }
   assert.ok(after(twice(0.0001)).includes('M22'))
   assert.deepEqual(after(() => {}), [])
+})
+
+test('M22: su una faccia girata di 45 gradi due triangoli accostati non sono uno sull’altro', () => {
+  // i due triangoli di un pannello quasi verticale: uno guarda un soffio più in avanti, l'altro un soffio più di lato
+  const panel = [35.5, 7.2, 33.6, 48.5, 7.2, 20.61, 50, 50.4, 20, 35, 50.4, 35.01].map((x) => x / 1000)
+  const found = (at: number[], index: number[]) => fightsIn([{ at, index, name: 'pannello', about: (v) => String(v) }]).length
+  assert.equal(found(panel, [0, 1, 2, 0, 2, 3]), 0)
+  assert.equal(found([...panel, ...panel.map((x, i) => (i % 3 === 1 ? x : x + 0.0001))], [0, 1, 2, 4, 5, 6]), 1)
 })
 
 test('M23: chi si usa solo da davanti ha il dietro sul filo della casella, dove comincia il muro', () => {
@@ -254,4 +308,14 @@ test('M26: una tinta forte che si vede da vicino resta anche da lontano', () => 
   for (const zone of ['handle', 'out_band', 'in_band']) assert.deepEqual(checkColours(building, leaf('near'), without(leaf('far'), zone)).map(({ rule, text }) => [rule, text.includes(zone)]), [['M26', true]], zone)
   // il telaio è grigio: se cambia non è una tinta forte
   assert.deepEqual(checkColours(building, leaf('near'), without(leaf('far'), 'frame')), [])
+})
+
+test('models:check: una fase scritta male, o una parola in più, ferma il controllo invece di dire che è tutto a posto', () => {
+  assert.deepEqual(asked([], 5), { phase: null, all: false })
+  assert.deepEqual(asked(['--phase', '1'], 5), { phase: 1, all: false })
+  assert.deepEqual(asked(['--phase', '1', '--all'], 5), { phase: 1, all: true })
+  assert.deepEqual(asked(['--all', '--phase', '5'], 5), { phase: 5, all: true })
+  for (const words of ['--phase', '--phase uno', '--phase 0', '--phase 1.5', '--phase -1', '--phase --all', '--all', '--all --phase', '--phase 6', '--fase 1', '--phase 1 --al', 'pippo', '1']) {
+    assert.equal(typeof asked(words.split(' '), 5), 'string', words)
+  }
 })

@@ -333,7 +333,7 @@ export interface StructureLook {
 - **Una strada viaggia con i numeri delle sue caselle**, piano compreso, che stanno tutti in 16 bit. *Perché:* da un angolo all'altro dell'isolato sono 204 caselle. Scritte per esteso pesano 5,5 kB, più di un messaggio intero; così mezzo. ✅
 - **`units` è quanti ce ne sono adesso**, non quanti in più. Se un messaggio si perde, quello dopo rimette a posto tutto.
 - **La tinta è del bordo, non del pezzo:** cambiando un muro in una vetrata resta (CO-128). Si scrive il colore vero, anche quando è quello aziendale: se poi il giocatore cambia i colori del negozio, ciò che ha dipinto a mano resta com'è (AS-23).
-- **`built` non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
+- **`built` c'è in ogni pacco, anche quando è 0, e non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
 - **Il cartellino quasi sempre è quello dei pezzi**, e allora `label` non c'è. C'è in due casi, finché sul ripiano restano pezzi: un codice, se il giocatore ha già scelto un altro prodotto (ME-50), quindi `product` è il vecchio e `label` il nuovo; `null`, se l'ha tolto (ME-49), quindi i pezzi restano e il cartellino sparisce subito (AS-37). Lo porta anche il cambiamento `shelf`.
 - **Le buste di carta viaggiano come un prodotto** (ME-111): sul ripiano di una cassa, allo scarico, in mano. Dove c'è `product` ci può essere il loro id, e quanto è alta la pila lo dice `units` di quel ripiano (AS-149). Il cartellino nasce con la cassa e non cambia mai: `label` non c'è. Se finiscono `icon` è `empty`, come per ogni ripiano vuoto.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
@@ -408,7 +408,7 @@ export interface ShelfCard {
 ```
 
 - **`can` c'è in ogni pagina con dei pulsanti.** Sta accanto alla cosa a cui si riferisce: due ripiani dello stesso scaffale, uno pieno e uno vuoto, danno due risposte diverse. Con più ripiani scelti il pulsante si accende se va bene almeno uno.
-- **Con `impossible` il pulsante non c'è proprio** (SC-54): «Rifornisci» su un modulo del magazzino, «Monta» su una sagoma in viaggio. Con ogni altro motivo si vede, spento, con la sua frase. *Perché:* quali pulsanti ha una cosa lo sanno le regole, e la scheda non rifà il conto.
+- **Con `impossible` il pulsante non c'è proprio** (SC-54): «Rifornisci» su un modulo del magazzino, «Monta» su una sagoma in viaggio, o su un pacco di cui il proprietario si sta già occupando: allora `coming` è vero, e al posto del pulsante c'è la riga che lo dice (SC-57). Con ogni altro motivo si vede, spento, con la sua frase. *Perché:* quali pulsanti ha una cosa lo sanno le regole, e la scheda non rifà il conto.
 - **`free` toglie il cartellino.** Su un modulo del magazzino è il pulsante «Libera» (SC-59); su un ripiano in sala è «Nessun prodotto», dentro «Assegna prodotto» (SC-61).
 - **Le pagine della fase 1:** `bar`, `build`, `order`, `cart`, `orders`, `stockroom`, `prices`, `product`, `account`, `ledger`, `notices`, `opening`; le schede `furniture`, `checkout`, `customer`, `parcel`, `dock`, `truck`, `sign`, `owner`, `wall`; e altre quattro:
 
@@ -605,14 +605,14 @@ Il frigo 017, com'è nel CSV e com'è nel gioco:
 
 Il latte fresco:
 
-`fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk misure=7.6x7.6x25.5;…`
+`fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-milk-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk;…`
 
 ```ts
 { id: 'fresh-milk', department: 'dept-chilled', name: { it: 'Latte fresco', en: 'Fresh milk' },
-  label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-bottle', color: 'blue', keeps: 'cold',
+  label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-milk-bottle', color: 'blue', keeps: 'cold',
   size: 125, crate: 24, cost: 60, price: 160, demand: 'high', carried: 'hand',
   node: 'node-dairy', ring: 1, variant: false, stage: 2, phase: 1, line: 84,
-  data: { similar: 'fresh-milk', measures: [76, 76, 255] } }
+  data: { similar: 'fresh-milk' } }
 ```
 
 Le buste di carta, che non si vendono:

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Camera as Eye, Vector3 } from 'three'
 import { Camera, tiltAt } from '../../src/world/camera'
+import { lookThrough } from '../../src/world/renderer'
 
 /** Il lotto di partenza, in metri. */
 const LOT = { minX: 48, maxX: 72, minZ: 66, maxZ: 84 }
@@ -317,6 +319,20 @@ test('negozio-3d, 6.2: dallo schermo al pavimento e ritorno si torna allo stesso
       const back = camera.toScreen(ground.x, 0, ground.z)
       near(back.x, x, 1e-6, 'x')
       near(back.y, y, 1e-6, 'y')
+    }
+  }
+})
+
+test('CO-40: ogni punto del negozio si disegna dove lo trova il puntatore, anche se la vista è appena saltata da un’altra parte', () => {
+  // sempre lo stesso occhio, come nel gioco: un fotogramma non deve ricordarsi di quello prima
+  const camera = look(), eye = new Eye()
+  for (const view of [{ x: 60, z: 75, distance: 28, turn: 0 }, { x: 52, z: 68, distance: 6, turn: 1.3 }, { x: 66, z: 80, distance: 60, turn: -2 }]) {
+    camera.place(view)
+    lookThrough(eye, camera, ...FULL_HD)
+    for (const [x, y, z] of [[view.x, 0, view.z], [view.x - 1, 0, view.z + 1], [view.x + 1.5, 2, view.z], [view.x, 3.2, view.z - 2]] as const) {
+      const drawn = new Vector3(x, y, z).project(eye), pointed = camera.toScreen(x, y, z)
+      near(((drawn.x + 1) / 2) * FULL_HD[0], pointed.x, 0.001, 'x')
+      near(((1 - drawn.y) / 2) * FULL_HD[1], pointed.y, 0.001, 'y')
     }
   }
 })

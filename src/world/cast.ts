@@ -32,8 +32,6 @@ import type { Stock } from './stock'
 const FACE = 256
 /** Sopra questa velocità, in metri al secondo, chi si sta fermando finisce il passo; sopra l'altra si corre. */
 const WALKS = 0.6, RUNS = 3.5
-/** Salendo su un marciapiede ci si alza così in fretta, in metri al secondo: un gradino in un passo. */
-const CLIMBS = 0.6
 /** Finito un gesto, il numero delle regole può arrivare un attimo dopo: fin lì l'anticipo resta. */
 const PATIENCE = 0.3
 /** La mano prende un pezzo fra 5 e 12 centimetri dalla base. */
@@ -63,8 +61,6 @@ interface Person {
   readonly look: Look
   /** Da quando si vede, e quando sparisce. */
   readonly since: number; until: number
-  /** Quanto è alto ciò che ha sotto i piedi. */
-  ground: number
   gesture: Gesture | null
   /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
   waits: number | null
@@ -94,8 +90,8 @@ export class Cast {
     for (const who of play.rows.keys()) this.enter(who, -Infinity)
   }
   get group(): Group { return this.people.group }
-  /** Chi si vede adesso: la sua riga, quanto è cresciuto e quanto è alto ciò che ha sotto i piedi. */
-  get standing(): readonly { readonly row: number; readonly size: number; readonly ground: number }[] { return [...this.all.values()].map(({ row, look, ground }) => ({ row, size: look.height, ground })) }
+  /** Chi si vede adesso: la sua riga e quanto è cresciuto. */
+  get standing(): readonly { readonly row: number; readonly size: number }[] { return [...this.all.values()].map(({ row, look }) => ({ row, size: look.height })) }
 
   private get time(): number { return this.play.clock.time }
   private find(who: Slot | undefined): Person | undefined {
@@ -120,14 +116,13 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, look: Look = { height: 1, stout: 0, face: faceOf(person, face) }
     const hands: Hands = { crate: (where) => this.crateAt(one, where), piece: (product) => this.pieceAt(one, product) }
-    const one: Person = { who, row, person, look, since, until: Infinity, ground: this.under(row), gesture: null, waits: null, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, person, look, since, until: Infinity, gesture: null, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
     this.feet.forget(row)
     this.hold(one)
   }
-  private under(row: number): number { const { motion } = this.play; return this.furniture.groundAt(motion.x[row], motion.z[row], motion.floor(row)) }
   private leave(one: Person): void {
     this.stock.settle(one.who)
     one.carried.drop()
@@ -152,15 +147,15 @@ export class Cast {
     carried.hold(this.play.shop.people.get(one.who)?.holds ?? null, this.time)
     if (carried.bag !== before) this.dress(one)
   }
-  private crateAt({ row, look, ground }: Person, where: Where): Spot {
+  private crateAt({ row, look }: Person, where: Where): Spot {
     const { motion } = this.play, yaw = motion.yaw[row], scale = look.height
-    if (where === 'floor') return { x: motion.x[row] + Math.cos(yaw) * 0.52 - Math.sin(yaw) * 0.12, y: ground, z: motion.z[row] - Math.sin(yaw) * 0.52 - Math.cos(yaw) * 0.12, turn: yaw, scale }
+    if (where === 'floor') return { x: motion.x[row] + Math.cos(yaw) * 0.52 - Math.sin(yaw) * 0.12, y: 0, z: motion.z[row] - Math.sin(yaw) * 0.52 - Math.cos(yaw) * 0.12, turn: yaw, scale }
     const [x, y, z] = this.people.prop(row, motion, this.acting)
-    return { x, y: y + ground, z, turn: yaw, scale }
+    return { x, y, z, turn: yaw, scale }
   }
-  private pieceAt({ row, look, ground }: Person, product: CatalogId): Spot {
+  private pieceAt({ row, look }: Person, product: CatalogId): Spot {
     const { motion } = this.play, [x, y, z] = this.people.palm(row, 1, motion, this.acting), scale = sizeInHand(product) * look.height
-    return { x, y: y + ground - Math.min(GRIP, sizeOf(product)[2] * scale * GRIP_SHARE), z, turn: motion.yaw[row], scale }
+    return { x, y: y - Math.min(GRIP, sizeOf(product)[2] * scale * GRIP_SHARE), z, turn: motion.yaw[row], scale }
   }
 
   // ------------------------------------------------------------ i gesti
@@ -229,15 +224,13 @@ export class Cast {
       this.act(one, seconds, near)
     }
     this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much))
-    this.people.update(this.play.motion, this.acting, this.feet, (row) => this.all.get(row)?.ground ?? 0)
+    this.people.update(this.play.motion, this.acting, this.feet)
     this.people.show(near)
     for (const { carried, hands } of this.all.values()) carried.update(time, hands)
   }
 
   private act(one: Person, seconds: number, near: boolean): void {
     const { motion } = this.play, { acting, time } = this, { row, look } = one, action = motion.action(row)
-    const step = this.under(row) - one.ground
-    one.ground += Math.max(-CLIMBS * seconds, Math.min(CLIMBS * seconds, step))
     look.height = Math.max(0.001, Math.min(1, (time - one.since) / APPEARS, (one.until - time) / APPEARS))
     if (one.gesture && one.gesture.start !== motion.start(row)) this.end(one, one.gesture)
     if (one.waits !== null && time > one.waits) this.giveBack(one)

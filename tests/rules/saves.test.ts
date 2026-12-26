@@ -3,13 +3,15 @@ import { test } from 'node:test'
 import { advance, apply, CannotOpen, FORMAT, fingerprint, pack, snapshot, summaryOf, takeFrame, unpack, type SavedGame, type State } from '../../src/rules'
 import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
-import { list, maybe, object, oneOf, pair, text, whole, type Shape } from '../../src/rules/saves/shape'
+import { byKind, list, maybe, object, oneOf, pair, text, whole, type Shape } from '../../src/rules/saves/shape'
 import { pay } from '../../src/rules/money/pay'
+import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
-import { at, go, newShop, pass, sound } from './shop'
+import { put } from './placing'
+import { at, go, inLot, newShop, pass, sound } from './shop'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
 const file = (state: State): SavedGame => JSON.parse(JSON.stringify(pack(state)))
@@ -142,6 +144,12 @@ function fullGame(): State {
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
+  // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
+  put(state, ['wall-shelf-small', 2, 2, 2], 'ghost')
+  const [col, row] = inLot(ownerOf(state).cell)
+  apply(state, { do: 'owner.work', work: { kind: 'build', furniture: put(state, ['wall-shelf-small', col, row, 2], 'parcel') } })
+  advance(state, state.now + 1_000)
+  assert.ok(ownerOf(state).gesture, 'sta montando')
   return state
 }
 type Holder = Record<string, unknown>
@@ -197,6 +205,8 @@ test('salvataggi, 3: con una voce di troppo, una parola che non esiste o un arre
     'uno stato che non c’è': (copy) => { Object.assign(copy.furniture[0], { state: 'broken' }) },
     'un verso che non c’è': (copy) => { Object.assign(copy.people[0], { facing: 4 }) },
     'tre tinte su un muro': (copy) => { (copy.plan.wallTints[0].tints as unknown[]).push(1) },
+    'un incarico che non c’è': (copy) => { Object.assign(copy.tasks[0], { work: { kind: 'dance' } }) },
+    'un incarico con i dati di un altro': (copy) => { Object.assign(copy.tasks[0], { work: { kind: 'restock', furniture: 54 } }) },
   })) assert.equal(with_(spoil), 'broken', what)
 })
 
@@ -223,6 +233,20 @@ test('la forma dello stato non si può scrivere a metà: con una voce in meno, i
     [{ a: 1, b: 2, c: ['x'], d: [1, 2] }, '.b non è un testo'], [{ a: 1, b: null, c: ['x', 'z'], d: [1, 2] }, '.c[1] non è fra x, y'],
     [{ a: 1, b: null, c: 'x', d: [1, 2] }, '.c non è un elenco'], [{ a: 1, b: null, c: [], d: [1] }, '.d non sono due'], [{ a: 1, b: null, c: [], d: [1, 2], e: 5 }, '.e è di troppo'],
   ] as const) assert.equal(thing(bad), says)
+
+  // ciò che ha più forme: quale sia lo dice `kind`, e ce ne vuole una per ogni parola
+  type Dig = { readonly kind: 'dig'; readonly depth: number }
+  type Rest = { readonly kind: 'rest' }
+  const dig = object<Dig>({ kind: oneOf('dig'), depth: whole }), rest = object<Rest>({ kind: oneOf('rest') }), job: Shape<Dig | Rest> = byKind<Dig | Rest>({ dig, rest })
+  // @ts-expect-error manca una parola
+  byKind<Dig | Rest>({ dig })
+  // @ts-expect-error ce n'è una in più
+  byKind<Dig | Rest>({ dig, rest, swim: rest })
+  // @ts-expect-error è la forma di un'altra parola
+  byKind<Dig | Rest>({ dig: rest, rest })
+  assert.deepEqual([job({ kind: 'dig', depth: 2 }), job({ kind: 'rest' })], [null, null])
+  assert.deepEqual([job({ kind: 'dig' }), job({ kind: 'rest', depth: 2 }), job({ kind: 'swim' }), job({}), job(5)],
+    ['.depth manca', '.depth è di troppo', '.kind non è fra dig, rest', '.kind non è fra dig, rest', ' non è un oggetto'])
 })
 
 test('ciò che si legge su uno slot (PA-87)', () => {

@@ -1,14 +1,14 @@
 id;reparto;nome_it;nome_en;etichetta_it;etichetta_en;forma;colore;ambiente;ingombro;pezzi_collo;costo;prezzo;richiesta;trasporto;nodo;anello;variante;tappa;fase;fonte;dati;note
-spaghetti;dept-pantry;Spaghetti;Spaghetti;SPAGHETTI;SPAGHETTI;shape-long-box;blu;normale;1;20;1.00;1.40;alta;mano;partenza;1;no;1;1;misto;simili=spaghetti;È la «pasta» degli esempi della guida (23, 39): confezione da un chilo, margine 0,40 € a pacco.
-penne;dept-pantry;Penne;Penne;PENNE;PENNE;shape-brick-pack;azzurro;normale;1;24;0.50;1.10;alta;mano;partenza;1;no;1;1;misto;simili=spaghetti;Collo e costo dalla guida (10). Confezione da mezzo chilo.
-rice;dept-pantry;Riso;Rice;RISO;RICE;shape-brick-pack;verde;normale;1;10;2.00;3.00;alta;mano;partenza;1;no;1;1;misto;simili=rice;Collo, costo e prezzo dalla guida (65).
-flour;dept-pantry;Farina;Flour;FARINA;FLOUR;shape-brick-pack;beige;normale;1;12;0.55;1.30;media;mano;partenza;1;no;1;1;proposta;;
-sugar;dept-pantry;Zucchero;Sugar;ZUCCHERO;SUGAR;shape-brick-pack;rosa;normale;1;12;0.70;1.50;media;mano;partenza;1;no;1;1;proposta;misure=9x6.3x16.2;
+spaghetti;dept-pantry;Spaghetti;Spaghetti;SPAGHETTI;SPAGHETTI;shape-pasta-pack;blu;normale;1;20;1.00;1.40;alta;mano;partenza;1;no;1;1;misto;simili=spaghetti;È la «pasta» degli esempi della guida (23, 39): confezione da un chilo, margine 0,40 € a pacco.
+penne;dept-pantry;Penne;Penne;PENNE;PENNE;shape-gusset-bag;azzurro;normale;1;24;0.50;1.10;alta;mano;partenza;1;no;1;1;misto;simili=spaghetti;Collo e costo dalla guida (10). Confezione da mezzo chilo.
+rice;dept-pantry;Riso;Rice;RISO;RICE;shape-vacuum-pack;verde;normale;1;10;2.00;3.00;alta;mano;partenza;1;no;1;1;misto;simili=rice;Collo, costo e prezzo dalla guida (65).
+flour;dept-pantry;Farina;Flour;FARINA;FLOUR;shape-paper-bag;beige;normale;1;12;0.55;1.30;media;mano;partenza;1;no;1;1;proposta;;
+sugar;dept-pantry;Zucchero;Sugar;ZUCCHERO;SUGAR;shape-paper-bag;rosa;normale;1;12;0.70;1.50;media;mano;partenza;1;no;1;1;proposta;misure=9x6.3x16.2;
 salt;dept-pantry;Sale;Salt;SALE;SALT;shape-small-box;bianco;normale;0.8;20;0.40;0.90;media;mano;partenza;1;no;1;1;proposta;misure=11x6.6x15.4;
-olive-oil;dept-pantry;Olio d’oliva;Olive oil;OLIO D’OLIVA;OLIVE OIL;shape-glass-bottle;verde;normale;1.5;12;4.40;8.90;media;mano;partenza;1;no;1;1;proposta;;
+olive-oil;dept-pantry;Olio d’oliva;Olive oil;OLIO D’OLIVA;OLIVE OIL;shape-square-bottle;verde;normale;1.5;12;4.40;8.90;media;mano;partenza;1;no;1;1;proposta;;
 vinegar;dept-pantry;Aceto;Vinegar;ACETO;VINEGAR;shape-glass-bottle;rosso scuro;normale;1.25;12;0.80;1.90;bassa;mano;partenza;1;no;1;1;proposta;misure=6.3x6.3x27;
-polenta;dept-pantry;Polenta;Polenta;POLENTA;POLENTA;shape-brick-pack;giallo;normale;1;12;1.10;2.30;bassa;mano;partenza;1;no;1;1;proposta;simili=rice;
-couscous;dept-pantry;Couscous;Couscous;COUSCOUS;COUSCOUS;shape-box;arancione;normale;1;12;1.25;2.60;bassa;mano;partenza;1;no;1;1;proposta;simili=rice misure=14x4.2x19.6;
+polenta;dept-pantry;Polenta;Polenta;POLENTA;POLENTA;shape-header-bag;giallo;normale;1;12;1.10;2.30;bassa;mano;partenza;1;no;1;1;proposta;simili=rice;
+couscous;dept-pantry;Couscous;Couscous;COUSCOUS;COUSCOUS;shape-stand-up-pouch;arancione;normale;1;12;1.25;2.60;bassa;mano;partenza;1;no;1;1;proposta;simili=rice;
 tomato-puree;dept-canned-goods;Passata;Tomato puree;PASSATA;TOMATO PUREE;shape-glass-bottle;rosso;normale;1.25;12;0.80;1.60;alta;mano;node-breakfast;1;no;1;2;proposta;simili=tomato-puree misure=6.3x6.3x27;
 peeled-tomatoes;dept-canned-goods;Pelati;Peeled tomatoes;PELATI;WHOLE TOMATOES;shape-can;rosso;normale;0.8;24;0.65;1.30;alta;mano;node-breakfast;1;no;1;2;proposta;simili=tomato-puree;
 canned-tuna;dept-canned-goods;Tonno;Canned tuna;TONNO;TUNA;shape-flat-can;blu;normale;0.4;24;1.45;2.90;alta;mano;node-breakfast;1;no;1;2;proposta;;
@@ -81,16 +81,16 @@ basil;dept-vegetables;Basilico;Basil;BASILICO;BASIL;shape-punnet;verde;normale;0
 mushrooms;dept-vegetables;Funghi;Mushrooms;FUNGHI;MUSHROOMS;shape-punnet;bianco;normale;0.8;12;1.50;2.90;media;mano;node-produce;2;sì;2;5;proposta;;
 asparagus;dept-vegetables;Asparagi;Asparagus;ASPARAGI;ASPARAGUS;shape-long-produce;verde chiaro;normale;0.6;12;2.25;4.40;bassa;mano;node-produce;3;sì;2;5;proposta;simili=carrots;
 avocados;dept-vegetables;Avocado;Avocados;AVOCADO;AVOCADOS;shape-round-produce;verde scuro;normale;0.5;16;0.85;1.80;bassa;mano;node-produce;3;sì;2;5;proposta;misure=8.4x8.4x8.4;
-fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk misure=7.6x7.6x25.5;Collo, costo e prezzo dalla guida (10, 57, 103).
-lactose-free-milk;dept-chilled;Latte senza lattosio;Lactose-free milk;LATTE SL;LACTOSE-FREE;shape-bottle;viola;freddo;1.25;12;0.95;2.10;bassa;mano;node-dairy;1;no;2;1;misto;simili=fresh-milk misure=7.6x7.6x25.5;Etichetta italiana dalla guida (103).
+fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-milk-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk;Collo, costo e prezzo dalla guida (10, 57, 103).
+lactose-free-milk;dept-chilled;Latte senza lattosio;Lactose-free milk;LATTE SL;LACTOSE-FREE;shape-milk-bottle;viola;freddo;1.25;12;0.95;2.10;bassa;mano;node-dairy;1;no;2;1;misto;simili=fresh-milk;Etichetta italiana dalla guida (103).
 yogurt;dept-chilled;Yogurt;Yogurt;YOGURT;YOGURT;shape-cup;rosa;freddo;0.5;20;0.55;1.10;alta;mano;node-dairy;1;no;2;1;misto;simili=yogurt;Etichetta e vasetto dalla guida (103).
-butter;dept-chilled;Burro;Butter;BURRO;BUTTER;shape-small-box;giallo;freddo;0.4;20;1.65;3.10;media;mano;node-dairy;1;no;2;1;proposta;misure=7.5x4.5x10.5;
+butter;dept-chilled;Burro;Butter;BURRO;BUTTER;shape-wrapped-block;giallo;freddo;0.4;20;1.65;3.10;media;mano;node-dairy;1;no;2;1;proposta;;
 cream;dept-chilled;Panna;Cream;PANNA;CREAM;shape-carton;bianco;freddo;0.5;16;0.95;1.90;bassa;mano;node-dairy;1;no;2;1;proposta;simili=cream misure=5.9x3.9x13;
-mozzarella;dept-chilled;Mozzarella;Mozzarella;MOZZARELLA;MOZZARELLA;shape-tub;azzurro;freddo;0.5;12;2.00;3.50;media;mano;node-dairy;1;no;2;1;misto;simili=mozzarella;Collo e costo dalla guida (10).
-ricotta;dept-chilled;Ricotta;Ricotta;RICOTTA;RICOTTA;shape-tub;verde;freddo;0.6;12;1.25;2.40;media;mano;node-dairy;1;no;2;1;proposta;simili=mozzarella;
+mozzarella;dept-chilled;Mozzarella;Mozzarella;MOZZARELLA;MOZZARELLA;shape-pouch;azzurro;freddo;0.5;12;2.00;3.50;media;mano;node-dairy;1;no;2;1;misto;simili=mozzarella;Collo e costo dalla guida (10).
+ricotta;dept-chilled;Ricotta;Ricotta;RICOTTA;RICOTTA;shape-round-tub;verde;freddo;0.6;12;1.25;2.40;media;mano;node-dairy;1;no;2;1;proposta;simili=mozzarella;
 eggs;dept-chilled;Uova;Eggs;UOVA;EGGS;shape-egg-carton;grigio;freddo;1.25;12;1.85;3.30;alta;mano;node-dairy;1;no;2;1;proposta;;
-pudding;dept-chilled;Budino;Pudding;BUDINO;PUDDING;shape-cup;marrone;freddo;0.5;20;0.70;1.40;bassa;mano;node-dairy;1;no;2;1;proposta;simili=yogurt;
-fresh-pasta;dept-chilled;Pasta fresca;Fresh pasta;PASTA FRESCA;FRESH PASTA;shape-tub;giallo;freddo;0.8;12;2.10;3.90;media;mano;node-dairy;1;no;2;1;proposta;simili=spaghetti misure=16.8x12x8.4;
+pudding;dept-chilled;Budino;Pudding;BUDINO;PUDDING;shape-dessert-cup;marrone;freddo;0.5;20;0.70;1.40;bassa;mano;node-dairy;1;no;2;1;proposta;simili=yogurt;
+fresh-pasta;dept-chilled;Pasta fresca;Fresh pasta;PASTA FRESCA;FRESH PASTA;shape-upright-tray;giallo;freddo;0.8;12;2.10;3.90;media;mano;node-dairy;1;no;2;1;proposta;simili=spaghetti;
 mascarpone;dept-chilled;Mascarpone;Mascarpone;MASCARPONE;MASCARPONE;shape-tub;rosa;freddo;0.6;12;2.00;3.80;media;mano;node-dairy;2;sì;2;5;misto;simili=cream;Nominato dalla guida (83).
 kefir;dept-chilled;Kefir;Kefir;KEFIR;KEFIR;shape-bottle;rosa;freddo;0.6;12;1.35;2.70;media;mano;node-dairy;2;sì;2;5;misto;simili=yogurt misure=6.3x6.3x21;Nominato dalla guida (83). Bottiglia piccola.
 greek-yogurt;dept-chilled;Yogurt greco;Greek yogurt;YOGURT GRECO;GREEK YOGURT;shape-cup;azzurro;freddo;0.5;20;0.80;1.70;media;mano;node-dairy;2;sì;2;5;misto;simili=yogurt;Nominato dalla guida (83).

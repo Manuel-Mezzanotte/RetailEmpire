@@ -100,7 +100,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
-  prints, labels, product-colors     etichette
+  prints, pack-sheet, labels, product-colors     che cosa è stampato su confezioni e colli
   people, clothes, bag               pezzi, colori e pose delle persone; la busta
   cast, acting, carried, feet        chi fa che cosa: gesti, pezzi presi, piedi a terra
   in-hand, ghosts           le sagome: quella in mano, quelle in viaggio
@@ -111,7 +111,8 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   da fare: passing (7.7), le scatole di persone e arredi in picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
 src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
-tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri
+tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
+                            `/dev/style` in un browser, con le fotografie di `pictures.ts`
 ```
 
 **I calcoli stanno separati dal disegno.** Posti sui ripiani, movimento, selezione e divisione in quadri sono funzioni che non conoscono né three.js né il browser. Così si provano in Node in un attimo, come in AI Giants.
@@ -122,14 +123,14 @@ tests/world/                prove senza browser; `running.ts` fa andare il negoz
 - **Legge i tratti dentro `frame` e restituisce subito il blocco**, con l'avviso `spare`. *Perché:* le regole lo riempiono di nuovo, e il browser non deve crearne e buttarne dieci al secondo.
 - **`open` finisce quando si può giocare:** modelli scaricati, negozio pronto e ogni materiale già disegnato una volta (sezione 11). Intanto `loading` fa avanzare la barra (SC-25).
 - **Non svuota mai la mano da solo**, e dopo un clic che compra aspetta `answer` (6.3).
-- **`close` libera tutto:** forme, texture, ascolti. Aprendo dieci partite di fila la memoria non cresce: ogni volta torna libera. ✅
+- **`close` libera tutto:** forme, texture, ascolti e la scheda grafica, che altrimenti resta occupata finché il browser non fa pulizia. Aprendo dieci partite di fila la memoria torna ogni volta libera. ✅
 
 ### La pagina `/dev/style`
 
 La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le persone B e i mobili A. La pagina è rimasta ed è il modo più svelto di guardare il negozio: tutto è vero, solo le regole sono quelle finte. ✅
 
-- **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, il clic destro manda il proprietario in una casella.
-- **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena.
+- **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, L cambia lingua, il clic destro manda il proprietario in una casella.
+- **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena. Con `hold` si ha in mano un arredo o un pezzo di muro, scritto con il suo nome nel catalogo; con `late` i modelli che servono dopo l'apertura arrivano solo quando si preme M.
 - **`/dev/style/pictures` mostra le miniature** (4.6): l'insegna cambia mentre si scrive il nome, e accanto c'è quanto ci ha messo.
 
 ---
@@ -146,8 +147,8 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 - **Fuori dai quadri** si disegnano soltanto la sagoma in posa, l'arredo in montaggio, il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
 - **Gli attrezzi con le ruote** (130, 131 e 132) stanno nei quadri quando sono fermi. Quando qualcuno li usa si nascondono lì e si disegnano davanti a lui, con i colli sopra. 💡
 - **I quadri di tutti i piani restano in memoria.** Cambiare piano li accende e li spegne. Il massimo è 1.500 arredi in tutto (CO-109): 81 MB. ✅
-- **Se manca un modello**, conta di chi è la colpa. Se il sito risponde di no, al suo posto compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra, e il gioco non si ferma. Se manca la rete, chi sta aprendo una partita si ferma con «Riprova» (SC-25); chi sta già giocando vede la stessa scatola, e il modello si richiede ogni 20 secondi. *Perché in due modi:* senza rete mancherebbero tutti insieme, e si aprirebbe un negozio di sole scatole; un modello solo, che il sito non ha, non deve invece impedire di giocare. ✅
-- **Quali modelli mancano** lo si sa prima di chi gioca. A ogni consegna `npm run models:check` ne stampa l'elenco, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
+- **Se manca un modello**, cioè il sito non ce l'ha, compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
+- **Se manca la rete** dipende da quando. All'apertura ci si ferma e si propone «Riprova» (SC-25; [TECNICA](../TECNICA.md), 7). *Perché:* mancherebbero tutti insieme, e si aprirebbe un negozio di sole scatole, senza muri e senza persone. A partita aperta si continua (PA-102): l'arredo appena comprato è una scatola grigia, ogni 20 secondi si riprova, e il modello ne prende il posto appena arriva, anche in pausa. ✅
 
 **I colori** stanno in una texture: una riga per arredo e una per prodotto, una colonna per zona. Una seconda texture, uguale, dice quanto ogni zona è opaca, metallica o luminosa. Tutte e due si riempiono con ciò che il modello dichiara in `zones` ([modelli.md](modelli.md), 3.2); dove c'è scritto `main` o `second` va il colore aziendale. «Dipingi» riscrive la riga di quell'arredo (`addUpdateRange`) e non rifà nient'altro. L'anteprima fa la stessa cosa e non disturba le regole: a loro arriva un comando solo, con «Applica» (SC-51). «Annulla» rimette i numeri di prima. Se cambiano i colori aziendali si riscrivono solo le parti che li usano ancora (AS-23). 1.500 arredi e 289 prodotti stanno nelle 2.048 righe che WebGL 2 garantisce. Ciò che è piatto per terra, come i posti auto, non conta fra i 1.500 (CO-109): ogni modello usa una riga sola, e un pezzo ne prende una sua soltanto se lo si dipinge. 💡 Non si crea mai un materiale nuovo per un colore. 💡
 
@@ -185,13 +186,15 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 ### 4.3 Etichette, cartellini, scritte
 
-**Le etichette le scrive il gioco**, nella lingua del giocatore, quando parte e quando si cambia lingua. Un canvas disegna un'etichetta alla volta e la copia nel suo strato di una texture comune: uno strato per prodotto, così i colori vicini non si mescolano. Il pittogramma è un tracciato di `src/shared/symbols/` ([modelli.md](modelli.md), 7).
+**Le etichette le scrive il gioco**, nella lingua del giocatore, quando parte e quando si cambia lingua. Un canvas disegna un'etichetta alla volta e la copia nel suo strato di una texture comune: uno strato per prodotto, così i colori vicini non si mescolano.
+
+**Sulla confezione va il suo foglio**, con la marca e il disegno di quel prodotto: come è fatto, e quanto pesa, è in [modelli.md](modelli.md), 7. I fogli arrivano insieme ai modelli e contano nella stessa barra. ✅ **Sul collo va un'etichetta semplice:** il colore del prodotto, un pittogramma, il nome e una fascia del secondo colore. La porta anche la confezione che non ha ancora un foglio. Il secondo colore, di tappi, coperchi e fasce, è quello del foglio.
 
 | Prova con 285 prodotti ✅ | 128 punti | 256 punti |
 |---|---|---|
 | Tempo per disegnarle tutte | 34 ms | 102 ms |
 | Memoria sulla scheda | 24 MB | 95 MB |
-| Da scaricare | niente | niente |
+| Da scaricare | solo i fogli | solo i fogli |
 | Le stesse come immagini, in due lingue | 1,5 MB | 2,7 MB |
 
 - **Le etichette sono due, in due texture.** 💡 Quella della confezione ce l'hanno 178 prodotti: gli altri sono freschi e oggetti. Quella del collo ce l'hanno tutti e 289, e le buste di carta delle casse. *Perché non la stessa:* la prima ha le proporzioni della confezione, e su una scatola verrebbe stirata. Per i righelli è sei volte più alta che larga, per gli spaghetti sei volte più larga che alta. ✅ calcolato
@@ -199,7 +202,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Quanti strati servono.** WebGL 2 ne garantisce 256. I colli sono 245 fino alla fase 4 e 290 nella 5: dove gli strati sono solo 256, si dividono in due texture. 💡 Tutti i Firefox osservati ne hanno almeno 512. 📖 [web3dsurvey](https://web3dsurvey.com/webgl2/parameters/MAX_ARRAY_TEXTURE_LAYERS)
 - **Da vicino si leggono.** I 356 nomi delle confezioni e i 580 dei colli, in italiano e in inglese, ci stanno tutti. In Full HD un vasetto si legge fino a circa 5 metri, una bottiglia fino a 7, una scatola grande fino a 20; su uno schermo Retina il doppio. ✅
 - **Da lontano restano pulite.** Alla distanza normale il nome non si legge, ma forma, colore e pittogramma bastano a distinguere. Le copie rimpicciolite (`mipmap`) riducono lo sfarfallio di 2-3 volte. ✅
-- L'etichetta si disegna con le proporzioni vere di quel prodotto, altrimenti la scritta si stira. Se è più di due volte e mezzo più alta che larga, come su un righello, il nome va in verticale. 💡
+- L'etichetta semplice si disegna con le proporzioni vere di dove va, la confezione o il collo, altrimenti la scritta si stira. Se è più di due volte e mezzo più alta che larga, come su un righello, il nome va in verticale. 💡
 - Prima di disegnare si aspetta che il carattere del gioco sia caricato, altrimenti il browser ne usa un altro.
 - Il canvas non si rilegge mai (`getImageData`): è lento, e i browser attenti alla privacy possono alterare ciò che si rilegge. ❓
 
@@ -303,6 +306,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
 - **La strada e il suo marciapiede** (CO-10) corrono lungo tutto il lato sud dell'isolato, e si disegnano ancora per 20 metri oltre i due capi. Il marciapiede è largo due metri, righe 85 e 86. La strada comincia dalla riga 87, e lì si posano gli attraversamenti (CO-88). 💡 *Perché due metri:* dalla fase 3 un ladro se ne va di lì, e chi lo insegue deve potergli arrivare accanto (SQ-141). Il capo più lontano è sempre ad almeno 60 metri dalla porta.
+- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅
 - **Quando arriva una struttura nuova** ([formati.md](formati.md), 4) la vista la confronta con quella di prima e rifà solo ciò che è cambiato: muri, tinte, strisce di luce o terreno. 💡
 
 ### 5.2 Più piani
@@ -408,6 +412,7 @@ Un raggio parte dal puntatore e cerca la scatola più vicina: persona, ripiano, 
 - **La parte nascosta da altro si vede lo stesso**, tutta di quel colore e al 30%. ✅ *Perché:* una sagoma rossa può finire intera dentro ciò che c'è già, e non si capirebbe dove sta.
 - Sotto ci sono il rettangolo dell'ingombro, la griglia da un metro e una freccia: indica il fronte o, in una corsia, da che parte vanno le auto (AS-101). Il colore non è mai l'unico segnale: ci sono anche la spunta o il motivo, scritto (CO-41).
 - **Se il posto è valido lo decidono le regole**, con le stesse funzioni che usa il Worker: `checkPlacement` per gli arredi e `checkWall` per i pezzi di muro ([regole.md](regole.md), 7). Il mondo le chiama quando il puntatore cambia casella, quando la cosa gira e quando cambiano la pianta o il saldo. Il primo motivo che riceve (CO-54, CO-80) lo manda alla pagina, con il punto dello schermo in cui scriverlo (SC-41). 💡
+- **Si compra sempre e solo dove si vede verde** (CO-40). La sagoma resta sotto il puntatore anche a mouse fermo, quando a muoversi è la vista: con i tasti, durante un volo, se cambia la finestra. Ogni casella nuova si giudica subito. *Perché:* il clic guarda sotto il puntatore, e la sagoma rimasta indietro mostrava un altro posto. ✅
 - **La copia della pianta sta nel mondo:** nasce dallo stato completo (`planFrom`) e segue i messaggi (`applyToPlan`). Alle funzioni si passano anche il saldo, altrimenti la sagoma sarebbe verde senza i soldi, e ciò che si sta spostando, che non deve intralciare sé stesso (CO-65).
 - **Un clic, un pezzo** (CO-22, SC-42). Dopo il clic un arredo lascia la mano vuota, a meno di tenere premuto Maiusc (CO-42). Restano in mano da soli, girati allo stesso modo e fino a Esc, i pezzi di muro, le porzioni di edificio, i rivestimenti e tutto ciò che sta piatto sul piazzale. Niente si costruisce trascinando: si trascina solo il pennello delle tinte (CO-115).
 - **Le corsie sono arredi come gli altri** (CO-83, fase 2). I cinque pezzi, da 266 a 270, hanno ognuno la sua sagoma, con la freccia, e R li gira: quale mettere e dove lo sceglie il giocatore. Se il pezzo in mano si unirebbe a un altro, si vede già il tratto fra i due (4.7). Che cosa manca a un posto auto lo dicono le regole (CO-129). 💡
@@ -458,7 +463,7 @@ tick(dt: number) {                              // dt: secondi dall'ultimo fotog
     if (lag < 0.2) return
     waiting = false
   }
-  const rate = pace * clamp(1 + (lag - 0.2) * 0.5, 0.85, 1.25)
+  const rate = pace * Math.min(1.25, 1 + (lag - 0.2) * 0.5)
   t = Math.min(rules, t + dt * (paused ? Math.max(1, rate) : rate))    // in pausa raggiunge le regole e si ferma
 }                                               // quando il gioco riparte, waiting torna vero
 ```
@@ -534,7 +539,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 | Qualcuno va in bagno (CL-158, fase 4) | Cestino e carrello restano fuori, il primo a terra accanto alla porta, il secondo dov'è. Non hanno il contorno, perché non sono abbandonati. La porta, che è un'anta come le altre (4.1), si apre; lui entra al suo passo fino a `stand_1` e la porta si chiude. Finché è dentro non si disegna, non si clicca e nessuno si scosta per lui: un clic lì sceglie il bagno. Uscendo fa il contrario, sempre dentro il tempo della regola. 💡 ❓ |
 | Si carica una partita salvata a metà di un gesto | Le regole mandano il tratto in corso con i suoi tempi. Il gesto riprende dal punto giusto, ma il gioco parte in pausa (PA-48). |
 | Si cambia qualità | Si rifanno etichette, ombre e materiali. La partita non se ne accorge. |
-| La scheda grafica si ferma e riparte | Il mondo avvisa (`lost`, poi `back`) e la pagina mette in pausa. three.js ricarica da solo modelli e tabelle; etichette, scritte, riflessi e ombre li rifacciamo noi, altrimenti le etichette restano nere. ✅ Rifatti, l'immagine è identica. |
+| La scheda grafica si ferma e riparte | Il mondo avvisa (`lost`, poi `back`) e la pagina mette in pausa. three.js ricarica da solo modelli e tabelle; etichette, scritte, riflessi e ombre li rifacciamo noi, altrimenti le etichette restano nere. ✅ Rifatti, l'immagine è identica, anche se il gioco è in pausa. |
 
 ### 7.7 Incrociarsi senza attraversarsi
 
@@ -611,7 +616,7 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 | 400 | 12 (6,7) | 8 (3,5) | 5 (2,0) | 260 (133) | 6 M (3,0) | 3,5 M (1,6) |
 | Isolato | 14 (8,1) | 9 (5,7) | 6 (3,5) | 280 (135) | 7 M (3,7) | 4 M (2,3) |
 
-I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 93 forme della merce insieme (79 del catalogo, 14 su misura).
+I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 106 forme della merce insieme (92 del catalogo, 14 su misura).
 
 La guida (pag. 117) mette i 200 clienti su due piani. Qui stanno tutti su un piano solo: è il caso più pesante, perché si disegna solo il piano scelto.
 
@@ -698,6 +703,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 | Colori scritti `hsl(20 50% 40%)` | three.js non li capisce: confezioni bianche ✅ | Con le virgole |
 | Tempi della partita in numeri da 32 bit | Dopo ore, persone che tremano | Tempi relativi al messaggio |
 | Fermare l'orologio della vista appena si mette in pausa | L'arredo comprato in pausa non compare ✅ | L'orologio della sezione 7.2 |
+| `lookAt` di three.js per l'occhio, con le matrici scritte a mano | Guarda dal posto del fotogramma prima: l'immagine slitta mentre la vista si muove, e il clic cade su un'altra casella ✅ | La matrice si scrive da posto e punto guardato, senza ricordare niente |
 | Dare subito a un altro la riga di chi è uscito | Chi se ne va sparisce prima di arrivare al marciapiede | Resta in una riga a parte finché non è sparito: il suo posto può già essere di un altro |
 | Scrivere cifre e segno nello shader | In inglese il prezzo esce sbagliato | Il testo già pronto (4.3) |
 | Mostrare un pezzo tolto al contatto e poi di nuovo quando arrivano le regole | Ne spariscono due per volta | Gli anticipi della sezione 7.5 |
