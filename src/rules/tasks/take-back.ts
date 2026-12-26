@@ -1,0 +1,58 @@
+// «Riporta in magazzino» (ME-51): i pezzi di uno o più ripiani in sala tornano nel retro, un collo per viaggio. Il cartellino resta (ME-49).
+import { getFurniture, getGoods } from '../../catalog'
+import { toBack } from '../goods/back'
+import { share, sumOf } from '../goods/parts'
+import { reservesOf } from '../goods/reserved'
+import { filledIn, type Filled } from '../goods/shelves'
+import { isStorage } from '../goods/storage'
+import { holdsBags } from '../plan/kinds'
+import { named } from '../plan/names'
+import { findById, type Carried, type Part, type PersonState, type State, type Trip } from '../state'
+import { walkersOf } from '../walk/walk'
+import { errand } from './errand'
+import type { WorkOf } from './job'
+import { homesOf } from './trips'
+
+type Work = WorkOf<'takeBack'>
+
+export const takeBack = errand<'takeBack'>({
+  check(state, person, work) {
+    const furniture = findById(state.furniture, work.furniture)
+    if (!furniture) return { code: 'gone' }
+    if (furniture.state !== 'ready') return { code: 'notReady', furniture: named(furniture) }
+    // un modulo è già nel retro, e le buste di una cassa sono sue (ME-112)
+    const isShelf = !isStorage(getFurniture(furniture.model)) && !holdsBags(furniture.model)
+    if (!isShelf || work.shelves.length === 0 || work.shelves.some((shelf) => !furniture.shelves[shelf - 1])) return { code: 'impossible' }
+    const its = person.goods.filter(isFrom(work)), units = sumOf(filled(state, person, work)) + sumOf(its)
+    if (units === 0) return { code: 'takeBack.nothing' }
+    // ciò che non ci sta resta sul ripiano: per rifiutare non deve starci niente
+    return inBack(state, person, its).length > 0 || nextTrip(state, person, work) ? null : { code: 'takeBack.noRoom', units }
+  },
+  plan: nextTrip,
+  // ciò che ha già in mano è da riportare solo se viene da uno di quei ripiani; il resto prima torna da dove è partito (ME-65)
+  places(state, person, work) {
+    const isIts = isFrom(work)
+    return [...homesOf(person.goods.filter((stack) => !isIts(stack))), ...inBack(state, person, person.goods.filter(isIts))]
+  },
+  own: ({ furniture, shelves }) => ({ kind: 'takeBack', furniture, shelves: [...new Set(shelves)].sort((a, b) => a - b) }),
+})
+
+const isFrom = ({ furniture, shelves }: Work) => ({ home }: Carried): boolean => home?.at === 'onShelf' && home.furniture === furniture && shelves.includes(home.shelf)
+/** Dove possono andare, nel retro, dei pezzi che ha in mano: sono tutti dello stesso prodotto (ME-58). */
+const inBack = (state: State, person: PersonState, goods: readonly Carried[]): readonly Part[] =>
+  (goods.length > 0 ? toBack(state, person, { product: goods[0].product, units: sumOf(goods) }) : [])
+
+/** I ripiani scelti in cui c'è ancora qualcosa. Se l'arredo non c'è più, nessuno. */
+function filled(state: State, person: PersonState, { furniture: id, shelves }: Work): readonly Filled[] {
+  const furniture = findById(state.furniture, id)
+  return furniture ? filledIn(state, furniture, shelves, reservesOf(state, person.id), { cell: person.cell, walkers: walkersOf(person) }) : []
+}
+/** Il prossimo viaggio: un collo del prodotto del primo ripiano da svuotare, anche da più ripiani; solo i pezzi che nel retro trovano posto. */
+function nextTrip(state: State, person: PersonState, work: Work): Trip | null {
+  const shelves = filled(state, person, work)
+  for (const product of new Set(shelves.map((one) => one.product))) {
+    const its = shelves.filter((one) => one.product === product), put = toBack(state, person, { product, units: Math.min(getGoods(product).crate, sumOf(its)) })
+    if (put.length > 0) return { product, take: share(sumOf(put), its), put }
+  }
+  return null
+}

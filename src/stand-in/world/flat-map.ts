@@ -12,7 +12,7 @@ import type { Thing } from '../../shared/world'
 import { format, furnitureName, sayCard, type Language } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
-  Camera, UNPAINTED, cellAt, cellsOf, circleAt, edgeLine, edgeNear, fromGround, landsOf, onGrid, pieceAt, standing,
+  Camera, UNPAINTED, cellAt, cellsOf, circleAt, edgeLine, edgeNear, fromGround, landsOf, onGrid, pieceAt, slotPicture, standing,
 } from '../../world'
 
 const GROUND = { grass: '#93a986', asphalt: '#6d777a', pavement: '#cfcabf', street: '#454d50', sales: '#dfe5e4', back: '#b6bfc0', dock: '#8a9496' }
@@ -69,15 +69,7 @@ export class FlatMap implements Painter {
     this.canvas.width = Math.round(this.width * this.density)
     this.canvas.height = Math.round(this.height * this.density)
   }
-  async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
-    const small = document.createElement('canvas')
-    small.width = 480
-    small.height = 270
-    const fit = Math.max(small.width / this.canvas.width, small.height / this.canvas.height)
-    small.getContext('2d')?.drawImage(this.canvas, (small.width - this.canvas.width * fit) / 2, (small.height - this.canvas.height * fit) / 2, this.canvas.width * fit, this.canvas.height * fit)
-    const file = await new Promise<Blob | null>((done) => small.toBlob(done, 'image/jpeg', 0.7))
-    return file && new Uint8Array(await file.arrayBuffer())
-  }
+  picture(): Promise<Uint8Array<ArrayBuffer> | null> { return slotPicture(this.canvas) }
 
   // ------------------------------------------------------------ che cosa c'è sotto il puntatore
   edgeAt(x: number, y: number): { edge: Edge; side: 0 | 1 } | null {

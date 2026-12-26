@@ -12,6 +12,7 @@ import { useLanguage, useTexts } from '../language'
 import { leaveAfterClick } from '../parts/button'
 import { Icon } from '../parts/icon'
 import { useChosenName } from './chosen-name'
+import { isRack } from './layout'
 
 interface AssignListProps {
   readonly page: AssignPage
@@ -44,7 +45,8 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
           {page.choices.map(({ product, waiting, holds }) => <Choice key={product} product={product} waiting={waiting} holds={holds} isNow={product === page.label} onClick={give(product)} />)}
         </ul>
       </div>
-      {page.can.free?.code !== 'impossible' && (
+      {/* un modulo si libera dalla scheda, con il suo pulsante */}
+      {!isRack(page.model) && page.can.free?.code !== 'impossible' && (
         <button type="button" onClick={give(null)} className="min-h-10 cursor-pointer rounded-xl border border-border bg-card px-3 py-1.5 text-left transition-colors hover:bg-accent">{noProduct}</button>
       )}
       <Unfit page={page} />

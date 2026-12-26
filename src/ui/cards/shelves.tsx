@@ -48,7 +48,7 @@ function Columns({ model, columns, shelves, chosen = [], onChoose }: ShelvesProp
         <div className="flex divide-x divide-border">
           {columns.map((column, index) => (
             <Head
-              key={index} {...head} shelves={column} name={words.door({ door: index + 1 })} isLit={index === at}
+              key={index} {...head} shelves={column} name={words.door({ door: index + 1 })} isShown={index === at}
               onChoose={(door) => {
                 setLast(index)
                 onChoose?.(door)
@@ -82,16 +82,19 @@ interface HeadProps extends Pick<ShelvesProps, 'chosen' | 'onChoose'> {
   readonly shelves: readonly number[]
   readonly children: string
   readonly name?: string
-  /** Il numero di una porta è acceso finché è quella che si vede, anche se si è scelto un suo ripiano. */
-  readonly isLit?: boolean
+  /** Il numero di una porta è segnato finché è quella che si vede, anche se si è scelto un suo ripiano solo. */
+  readonly isShown?: boolean
 }
 /** «Tutto», «Porta destra»: scelgono più ripiani insieme. */
-function Head({ shelves, chosen = [], onChoose, children, name, isLit }: HeadProps) {
+function Head({ shelves, chosen = [], onChoose, children, name, isShown }: HeadProps) {
   const isChosen = same(chosen, shelves)
   return (
     <button
-      type="button" aria-label={name} title={name} aria-pressed={isChosen}
-      className={cn('min-h-8 w-full cursor-pointer px-2 py-1 text-sm font-semibold transition-colors', isChosen ? 'bg-primary text-primary-foreground' : isLit ? 'bg-accent' : 'bg-muted hover:bg-accent')}
+      type="button" aria-label={name} title={name} aria-pressed={isChosen} aria-current={isShown || undefined}
+      className={cn(
+        'min-h-8 w-full cursor-pointer px-2 py-1 text-sm font-semibold transition-colors',
+        isChosen ? 'bg-primary text-primary-foreground' : isShown ? 'bg-card text-primary inset-shadow-[0_-3px_var(--color-primary)]' : 'bg-muted hover:bg-accent',
+      )}
       onClick={(event) => {
         leaveAfterClick(event)
         onChoose?.(shelves)
@@ -104,7 +107,7 @@ function Head({ shelves, chosen = [], onChoose, children, name, isLit }: HeadPro
 
 interface ShelfProps {
   readonly card: ShelfCard
-  /** In un arredo da deposito un modulo libero può avere della merce: il cartellino non dice che cosa ci andrà dopo. */
+  /** Un modulo dice se è assegnato o libero (SC-59). Libero può avere della merce lo stesso: ce l'ha messa una consegna (ME-39). */
   readonly isModule: boolean
   /** Accanto ce n'è un altro: il nome sta sopra e i pezzi sotto. */
   readonly isNarrow: boolean
@@ -112,10 +115,12 @@ interface ShelfProps {
   readonly isChosen: boolean
   readonly onChoose?: () => void
 }
-/** Un ripiano: prodotto, pezzi e quanti ce ne stanno. Il posto del «!» c'è sempre: quando compare non sposta niente. */
+/** Un ripiano: prodotto, pezzi e quanti ce ne stanno. Il posto del «!» c'è sempre: quando compare non sposta niente. In magazzino non serve. */
 function Shelf({ card: { product, label, units, holds, missing }, isModule, isNarrow, isIn, isChosen, onChoose }: ShelfProps) {
-  const { words } = useTexts(cards).shelves, language = useLanguage(), name = product ? nameOf(product)[language] : words.noProduct
-  const isOld = !isModule && product !== null && label !== product && units > 0, quiet = isChosen ? 'text-primary-foreground' : 'text-muted-foreground'
+  const { words } = useTexts(cards).shelves, language = useLanguage(), name = product ? nameOf(product)[language] : isModule ? words.freeModule : words.noProduct
+  const quiet = isChosen ? 'text-primary-foreground' : 'text-muted-foreground'
+  // i pezzi di un altro prodotto restano dove sono, anche se il cartellino è già cambiato (ME-42, ME-50)
+  const after = !product ? null : label !== null && label !== product ? words.then({ product: label }) : isModule ? (label ? words.assigned : words.free) : label ? null : words.thenNothing
   return (
     <div
       className={cn(
@@ -137,10 +142,10 @@ function Shelf({ card: { product, label, units, holds, missing }, isModule, isNa
             {name}
           </button>
         ) : <span className={cn(!product && quiet)}>{name}</span>}
-        {isOld && <span className={quiet}>{label === null ? words.thenNothing : words.then({ product: label })}</span>}
+        {after && <span className={quiet}>{after}</span>}
         {product && <span className={cn('font-semibold tabular-nums', !isNarrow && 'ml-auto')}>{format[language].filled(units, holds)}</span>}
       </div>
-      {missing ? <span role="img" title={words.finished} aria-label={words.finished} className="grid size-5 shrink-0 place-items-center rounded-full bg-urgent font-semibold text-white">!</span> : <span className="size-5 shrink-0" />}
+      {missing ? <span role="img" title={words.finished} aria-label={words.finished} className="grid size-5 shrink-0 place-items-center rounded-full bg-urgent font-semibold text-white">!</span> : !isModule && <span className="size-5 shrink-0" />}
     </div>
   )
 }

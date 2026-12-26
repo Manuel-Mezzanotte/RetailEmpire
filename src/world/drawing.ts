@@ -34,6 +34,7 @@ import { Renderer } from './renderer'
 import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
 import { Signs, countdowns, minutesLeft } from './signs'
+import { slotPicture } from './slot-picture'
 import type { Painter, Scene, Settings } from './stage'
 import { circleAt } from './stage'
 import { Stock } from './stock'
@@ -264,9 +265,10 @@ export class Drawing implements Painter {
   }
 
   async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
+    // con la scheda grafica ferma si fotograferebbe una tela vuota
+    if (!this.things || this.renderer.stopped) return null
     this.draw(0)
-    const picture = await new Promise<Blob | null>((done) => this.renderer.picture.toBlob(done, 'image/webp', 0.6))
-    return picture && new Uint8Array(await picture.arrayBuffer())
+    return slotPicture(this.renderer.picture)
   }
 
   private dispose(): void {

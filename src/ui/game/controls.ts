@@ -5,16 +5,19 @@ import type { CatalogId, Cents, Id, Named } from '@/shared/basics'
 import type { Command } from '@/shared/commands'
 import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
-import type { World, WorldEvent } from '@/shared/world'
+import type { Thing, World, WorldEvent } from '@/shared/world'
 
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
 export type Section = 'build' | 'products' | 'settings'
+
+/** Di che cosa è una scheda (SC-59): di un arredo, che si dice con il suo numero, o di ciò che nel negozio è uno solo. */
+export type Subject = Id | 'dock' | 'truck' | 'owner'
 
 /** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
 export type Open = Readonly<
   | { is: 'nothing' }
   | { is: 'tablet'; section: Section }
-  | { is: 'card'; of: Id; shelf: number | null }                    // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
+  | { is: 'card'; of: Subject; shelf: number | null }               // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
   | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo da comprare, in mano; il preventivo cambia con il saldo
   | { is: 'moving'; what: Named }                                   // uno da spostare: è gratis (CO-65)
 >
@@ -37,8 +40,8 @@ export interface Controls {
   now(): Now
   /** Chiama `tell` a ogni cambiamento di `now`. Restituisce ciò che smette. */
   watch(tell: () => void): () => void
-  /** In che punto dello schermo va la scritta `beside`: subito, e poi a ogni movimento. Non passa da React, perché può cambiare a ogni fotogramma. */
-  follow(move: (x: number, y: number) => void): () => void
+  /** In che punto dello schermo va la scritta `beside`, e quanto copre la scheda a destra: subito, e poi a ogni movimento. Non passa da React, perché può cambiare a ogni fotogramma. */
+  follow(move: (x: number, y: number, covered: number) => void): () => void
 
   openTablet(section: Section): void
   /** «Compra»: il tablet si abbassa e la sagoma segue il puntatore (CO-40). `price` è quello che si è letto. */
@@ -76,17 +79,21 @@ export interface Point { readonly x: number; readonly y: number }
 /** `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, report: (error: unknown) => void): Controls {
   let state: Now = { open: { is: 'nothing' }, beside: null, wallsUp: false, grid: false }
-  const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number) => void>()
+  const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number, covered: number) => void>()
   // ciò che si potrebbe leggere accanto al puntatore: si vede il primo che c'è, in quest'ordine
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
   let ghost: (Extract<Beside, { is: 'ghost' }> & { readonly at: Point }) | null = null
   let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
-  let point: Point = { x: 0, y: 0 }
+  let point: Point = { x: 0, y: 0 }, covered = 0
   let quoted: Watched | null = null
   // cambia ogni volta che si prende in mano qualcosa: chi risponde tardi sa se si sta ancora parlando di quella
   let hand = 0
   let forget: ReturnType<typeof setTimeout> | null = null
-  const cover = (right: number): void => world.covered({ ...BARS, right })
+  const cover = (right: number): void => {
+    covered = right
+    world.covered({ ...BARS, right })
+    place()
+  }
   // prima che il negozio si apra: la prima inquadratura è già quella giusta, la stessa del tasto 0
   cover(0)
 
@@ -95,12 +102,14 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     for (const tell of watchers) tell()
   }
 
+  function place(): void { for (const move of followers) move(point.x, point.y, covered) }
+
   /** Riscrive ciò che si legge accanto al puntatore. A React arriva solo se cambia la scritta: se si sposta e basta, si sposta e basta. */
   function write(): void {
     const next = refused ?? ghost ?? pointed
     if (next) {
       point = next.at
-      for (const move of followers) move(point.x, point.y)
+      place()
     }
     if (!sameWords(state.beside, next)) set({ beside: next })
   }
@@ -132,7 +141,7 @@ export function createControls(rules: RulesClient, world: World, report: (error:
       world.hold(null)
       ghost = null
     }
-    if (open.is === 'card') world.select({ furniture: open.of })
+    if (open.is === 'card') world.select(thingOf(open.of))
     else if (before.is === 'card') world.select(null)
     set({ open })
     write()
@@ -158,7 +167,7 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     },
     follow(move) {
       followers.add(move)
-      move(point.x, point.y)
+      move(point.x, point.y, covered)
       return () => followers.delete(move)
     },
 
@@ -217,9 +226,11 @@ export function createControls(rules: RulesClient, world: World, report: (error:
         case 'place':
           settle()
           return put(event)
-        case 'pick':
-          // per ora ha una scheda solo un arredo: un clic su tutto il resto vale come uno sul negozio vuoto (SC-03)
-          return 'furniture' in event.thing ? show({ is: 'card', of: event.thing.furniture, shelf: event.thing.shelf ?? null }) : show({ is: 'nothing' })
+        case 'pick': {
+          const { thing } = event, of = subjectOf(thing)
+          // un clic su ciò che non ha una scheda vale come uno sul negozio vuoto (SC-03)
+          return show(of === null ? { is: 'nothing' } : { is: 'card', of, shelf: 'furniture' in thing ? thing.shelf ?? null : null })
+        }
         case 'walkTo':
           settle()
           rules.send({ do: 'owner.go', to: event.cell }).then((reply) => { if (!reply.ok) refuse(reply.why, event) }).catch(report)
@@ -235,6 +246,15 @@ export function createControls(rules: RulesClient, world: World, report: (error:
   }
 
   function look(): void { world.view({ floor: 0, walls: state.wallsUp ? 'high' : 'low', from: 'inside', grid: state.grid }) }
+}
+
+/** Ciò di cui è una scheda, come lo chiama il negozio 3D. */
+export const thingOf = (of: Subject): Thing => (typeof of === 'number' ? { furniture: of } : ONLY_ONES[of])
+const ONLY_ONES = { dock: { dock: true }, truck: { truck: true }, owner: { owner: true } } as const satisfies Record<Exclude<Subject, Id>, Thing>
+/** Di che cosa è la scheda che si apre cliccando lì; `null` se quella cosa non ne ha una. */
+function subjectOf(thing: Thing): Subject | null {
+  if ('furniture' in thing) return thing.furniture
+  return 'dock' in thing ? 'dock' : 'truck' in thing ? 'truck' : 'owner' in thing ? 'owner' : null
 }
 
 export type InHand = Extract<Open, { is: 'placing' | 'moving' }>

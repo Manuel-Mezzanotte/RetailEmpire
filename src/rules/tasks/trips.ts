@@ -6,11 +6,11 @@ import { cratesFor } from '../goods/count'
 import { moveUnits, unitsOf } from '../goods/move'
 import { share, sumOf } from '../goods/parts'
 import { reservesOf, roomFor } from '../goods/reserved'
-import { contentsOf, samePlace } from '../goods/stay'
+import { capacityOf, contentsOf, samePlace } from '../goods/stay'
 import { cellsByDock, cellsForShelf, facingDock, facingTo } from '../plan/access'
 import { planOf, type Walkers } from '../plan/plan'
 import { arrivalFrom, roadsTo } from '../plan/roads'
-import { findById, getById, type Handling, type Part, type PersonState, type State, type Stay, type TaskState, type Trip } from '../state'
+import { findById, getById, type Carried, type Handling, type Part, type PersonState, type State, type Stay, type TaskState, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
 import type { Next } from './job'
 
@@ -40,9 +40,10 @@ export function deliver(state: State, person: PersonState, now: Trip | null, pla
   const { goods } = person, { product } = goods[0], reserves = reservesOf(state, person.id)
   const kept = now?.product === product
     ? now.put.map(({ place, units }) => ({ place, units: Math.min(units, Math.max(fromThere(person, product, place), roomFor(state, place, product, reserves))) })) : []
-  const homes = goods.toReversed().flatMap((stack) => (stack.product === product && stack.home !== null ? [{ place: stack.home, units: stack.units }] : []))
-  return { product, take: [], put: share(unitsOf(goods, product), [...kept, ...places, ...homes]) }
+  return { product, take: [], put: share(unitsOf(goods, product), [...kept, ...places, ...homesOf(goods.toReversed())]) }
 }
+/** Da dove vengono dei pezzi che qualcuno ha in mano: lì il loro posto c'è sempre (ME-07). */
+export const homesOf = (goods: readonly Carried[]): readonly Part[] => goods.flatMap(({ home, units }) => (home === null ? [] : [{ place: home, units }]))
 
 // ---------------------------------------------------------------- un gesto dopo l'altro
 
@@ -91,4 +92,11 @@ export function handOver(state: State, person: PersonState, task: TaskState, { k
   const take = kind === 'take' ? trip.take.filter((part) => !isDone(part)) : trip.take, put = kind === 'put' ? trip.put.filter((part) => !isDone(part)) : trip.put
   const left = share(sumOf(put) - fewer, put)
   task.trip = left.length > 0 ? { product, take, put: left } : null
+  if (kind === 'put') for (const { place } of parts) closeShelf(state, place, product)
+}
+/** Un ripiano arrivato in cima è finito: nessun incarico già dato ci torna, anche se poi un cliente ne prende (ME-54). */
+function closeShelf(state: State, place: Stay, product: CatalogId): void {
+  const there = contentsOf(state, place)
+  if (there?.label !== product || there.units < capacityOf(state, place, product)) return
+  for (const task of state.tasks) task.toFill = task.toFill.filter((shelf) => !samePlace(shelf, place))
 }

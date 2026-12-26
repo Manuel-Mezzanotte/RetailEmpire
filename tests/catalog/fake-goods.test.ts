@@ -149,6 +149,15 @@ test('TECNICA 11: il camion arriva con l’ordine, puntuale; la merce scende da 
   assert.ok(Math.abs(shop.now - arrives - 16 * MINUTE) <= 100)
 })
 
+test('TECNICA 11: il camion che viene da sé dice che cosa ha portato finché resta lì, anche dopo aver scaricato', () => {
+  const shop = newShop(), truck = (): TruckPage | null => readPage(shop, { page: 'truck' }) as TruckPage | null
+  runUntil(shop, 'il camion entra', () => truck() !== null, 30)
+  const brings = truck()?.goods ?? []
+  assert.ok(brings.length > 0 && brings.every(({ units, crates }) => units > 0 && crates > 0), JSON.stringify(brings))
+  runUntil(shop, 'la merce scende', () => shop.dock.some((crate) => crate !== null), 10)
+  assert.deepEqual(truck()?.goods, brings)
+})
+
 test('TECNICA 11: ogni ordine arriva alla sua ora; un collo diviso fra un modulo e lo scarico conta allo scarico', () => {
   const shop = newShop(), sent = (): number[] => ask<OrdersPage>(shop, 'orders').deliveries.map(({ order: id }) => id)
   // nel modulo degli spaghetti ce ne stanno ancora trenta, e altri moduli liberi non ce ne sono

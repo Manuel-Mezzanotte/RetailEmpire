@@ -3,7 +3,7 @@ import { nameOf } from '../../catalog'
 import type { Time } from '../../shared/basics'
 import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
-import type { cards as italian } from '../it/cards'
+import type { cards as italian, ShelfPlace } from '../it/cards'
 import { furnitureName } from '../names'
 import { sayReason } from '../reasons'
 
@@ -18,6 +18,11 @@ const closed = (closing: boolean): string => (closing ? 'Closing' : 'Closed')
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 const SIDES = { left: 'on the left', right: 'on the right', front: 'at the front', back: 'at the back' }
+function placeOf({ isModule, row, side, door }: ShelfPlace): string {
+  const thing = isModule ? 'module' : 'shelf', where = side ? SIDES[side] : ''
+  const place = row ? `${NTH[row - 1]} ${thing} ${where}`.trim() : side === 'left' || side === 'right' ? `${thing} ${where}` : where
+  return [place, door ? `door ${count(door)}` : ''].filter(Boolean).join(', ')
+}
 
 export const cards: typeof italian = {
   thing: {
@@ -26,6 +31,7 @@ export const cards: typeof italian = {
       restock: 'Restock',
       assign: 'Assign product',
       takeBack: 'Take back to stockroom',
+      free: 'Free up',
     },
     words: {
       building: 'You’re already assembling it.',
@@ -49,11 +55,11 @@ export const cards: typeof italian = {
       finished: 'None left on the sales floor',
       then: ({ product }) => `then ${nameOf(product).en}`,
       thenNothing: 'then nothing',
-      chosen: ({ product, isModule, row, side, door }) => {
-        const thing = isModule ? 'module' : 'shelf', where = side ? SIDES[side] : ''
-        const place = row ? `${NTH[row - 1]} ${thing} ${where}` : side === 'front' || side === 'back' ? where : `${thing} ${where}`
-        return [product ? nameOf(product).en : 'No product', place.trim(), door ? `door ${count(door)}` : ''].filter(Boolean).join(', ')
-      },
+      assigned: 'assigned',
+      free: 'free',
+      freeModule: 'Free',
+      place: placeOf,
+      chosen: ({ product, ...place }) => [product ? nameOf(product).en : place.isModule ? 'Free' : 'No product', placeOf(place)].filter(Boolean).join(', '),
     },
   },
   assign: {
@@ -63,6 +69,15 @@ export const cards: typeof italian = {
       unfit: 'Not suitable here',
     },
   },
+  dock: {
+    words: { name: 'Loading dock' },
+  },
+  truck: {
+    words: { name: 'Truck' },
+  },
+  owner: {
+    words: { name: 'You' },
+  },
   says: {
     words: {
       'parcel.onTheWay': ({ left }) => `Arrives in ${duration(left)}`,
@@ -70,7 +85,7 @@ export const cards: typeof italian = {
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
       'bags.missing': 'There are no paper bags here.',
       'shelves.free': 'No product yet: choose what goes here.',
-      'nothing.missing': 'Nothing is missing.',
+      'nothing.missing': 'All good.',
       'modules.room': 'There’s still room here.',
       'modules.full': 'It’s completely full here.',
       'owner.idle': 'You’re not doing anything.',

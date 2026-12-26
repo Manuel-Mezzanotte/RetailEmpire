@@ -280,10 +280,11 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. Gli arredi e i prodotti ci sono; se manca il modello c'è la scatola grigia con il suo codice, o la confezione più semplice con il suo nome. L'avatar accanto arriva nel giro 2. Di ciò che ancora non ha un'immagine, come un pezzo di muro, c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arriva quella vera, la pagina non cambia. ✅
 
-**L'immagine di uno slot** (PA-87) è la vista com'è in quel momento, ritagliata al centro. Misure e peso massimo sono in [salvataggi.md](salvataggi.md), 2.
+**L'immagine di uno slot** (PA-87) è la vista com'è in quel momento, ritagliata al centro. Misure e peso massimo sono in [salvataggi.md](salvataggi.md), 4. La fa `slot-picture.ts`; la si guarda in `/dev/load-test`, con P.
 
-- Si copia subito dopo aver disegnato un fotogramma. Il gioco si ferma 8 ms; la prima volta, poco più di un decimo di secondo. ✅
-- **Se pesa troppo si riprova con una qualità più bassa.** Una scena piena pesa 48 kB a 0,6 e 36 a 0,3; a questa grandezza la differenza non si nota. ✅
+- Si copia subito dopo aver disegnato un fotogramma. Il gioco si ferma meno di 9 ms, e in una ventina è pronta. ✅
+- **Si rimpicciolisce a metà alla volta.** *Perché:* tutto insieme il browser salta dei punti: la merce diventa un puntinato, e l'immagine pesa un quinto in più. ✅
+- **Se pesa troppo si riprova con una qualità più bassa.** Con il negozio pieno pesa da 11 a 27 kB, quindi di solito basta la prima. ✅ misurato su 44 viste, anche da vicino
 - **Safari non sa scrivere WebP e non lo dice:** restituisce un PNG quattro volte più pesante. ✅ Si guarda il tipo del risultato e, se non è WebP, si chiede un JPEG.
 - Se qualcosa va storto si salva senza immagine.
 

@@ -1,7 +1,6 @@
 // «Rifornisci»: dei ripiani di un arredo, o tutti quelli di un prodotto (ME-52, ME-53). Si va a prendere un collo, e lo si sistema (ME-58).
 import { getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id, Time } from '../../shared/basics'
-import type { OwnerWork } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
 import { homeless, toBack } from '../goods/back'
 import { whereIs } from '../goods/count'
@@ -12,7 +11,7 @@ import { byNeed, isOld, isOpen, labelledFor, labelledIn, sourcesOf, type Labelle
 import { isIn, samePlace } from '../goods/stay'
 import { isStorage } from '../goods/storage'
 import { named } from '../plan/names'
-import { findById, getById, type Part, type PersonState, type Stack, type State, type Stay, type Trip } from '../state'
+import { findById, getById, type Part, type PersonState, type Stack, type State, type Stay, type TaskState, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
 import { errand } from './errand'
 
@@ -24,42 +23,48 @@ export const restock = errand<'restock'>({
     if (isStorage(getFurniture(furniture.model)) || shelves.some((shelf) => !furniture.shelves[shelf - 1])) return { code: 'impossible' }
     return whyNotFill(state, person, labelledIn(furniture, shelves))
   },
-  plan: (state, person, work) => nextTrip(state, person, chosen(state, work)),
-  places: (state, person, work, now) => placesFor(state, person, chosen(state, work), now),
+  toFill: (state, person, work) => inNeed(state, person, chosen(state, work)).map(({ place }) => place),
+  plan: (state, person, work, toFill) => nextTrip(state, person, stillToFill(state, { work, toFill })),
+  places: (state, person, work, now, toFill) => placesFor(state, person, stillToFill(state, { work, toFill }), now),
   own: ({ furniture, shelves }) => ({ kind: 'restock', furniture, shelves: [...new Set(shelves)].sort((a, b) => a - b) }),
 })
-/** «Rifornisci tutti». I ripiani si cercano a ogni viaggio: contano anche quelli assegnati nel frattempo. */
+/** «Rifornisci tutti»: quelli che hanno il suo cartellino quando lo si chiede. */
 export const restockProduct = errand<'restockProduct'>({
   check: (state, person, { product }) => whyNotFill(state, person, labelledFor(state, product)),
-  plan: (state, person, { product }) => nextTrip(state, person, labelledFor(state, product)),
-  places: (state, person, { product }, now) => placesFor(state, person, labelledFor(state, product), now),
+  toFill: (state, person, { product }) => inNeed(state, person, labelledFor(state, product)).map(({ place }) => place),
+  plan: (state, person, work, toFill) => nextTrip(state, person, stillToFill(state, { work, toFill })),
+  places: (state, person, work, now, toFill) => placesFor(state, person, stillToFill(state, { work, toFill }), now),
   own: ({ product }) => ({ kind: 'restockProduct', product }),
 })
 
 /**
- * Se qualcuno ci sta già pensando (SC-57): il suo incarico comprende un ripiano di quel prodotto, e la merce c'è, in mano sua o nel retro.
- * Con `furniture` conta solo chi la porta lì: una cassa guarda le sue buste e basta (ME-112).
+ * Se qualcuno ci sta già pensando (SC-57): al suo incarico resta da riempire un ripiano di quel prodotto, e la merce c'è, in mano sua o nel
+ * retro. Con `furniture` conta solo chi la porta lì: una cassa guarda le sue buste e basta (ME-112).
  */
-export function isBringing(state: State, product: CatalogId, furniture: Id | null = null): boolean {
-  const shelvesOf = (work: OwnerWork): readonly Labelled[] => (work.kind === 'restock' ? chosen(state, work) : work.kind === 'restockProduct' ? labelledFor(state, work.product) : [])
-  return state.tasks.some(({ work, who }) => {
-    if (!shelvesOf(work).some(({ label, place }) => label === product && (furniture === null || isIn(place, furniture)))) return false
-    const { atDock, inStockroom } = whereIs(state)(product)
-    return atDock + inStockroom > 0 || unitsOf(getById(state.people, who, 'la persona').goods, product) > 0
-  })
-}
+export const isBringing = (state: State, product: CatalogId, furniture: Id | null = null): boolean => state.tasks.some((task) => {
+  if (!stillToFill(state, task).some(({ label, place }) => label === product && (furniture === null || isIn(place, furniture)))) return false
+  const { atDock, inStockroom } = whereIs(state)(product)
+  return atDock + inStockroom > 0 || unitsOf(getById(state.people, task.who, 'la persona').goods, product) > 0
+})
 
-/** Quelli del comando che si possono ancora riempire. Se l'arredo non c'è più, nessuno. */
+/** I ripiani di un comando che hanno un cartellino. Se l'arredo non c'è più, nessuno. */
 function chosen(state: State, { furniture: id, shelves }: { readonly furniture: Id; readonly shelves: readonly number[] }): readonly Labelled[] {
   const furniture = findById(state.furniture, id)
   return furniture ? labelledIn(furniture, shelves) : []
 }
+/** Quelli che restano a un incarico, sempre nell'ordine con cui è nato. Uno venduto, o rimasto senza cartellino, si salta (ME-66). */
+const stillToFill = (state: State, { work, toFill }: Pick<TaskState, 'work' | 'toFill'>): readonly Labelled[] =>
+  toFill.flatMap((place) => (place.at === 'atDock' ? [] : chosen(state, { furniture: place.furniture, shelves: [place.shelf] })))
+    .filter(({ label }) => work.kind !== 'restockProduct' || label === work.product)
 const startOf = (person: PersonState): Start => ({ cell: person.cell, walkers: walkersOf(person) })
+/** A quali manca qualcosa, dal primo da riempire (ME-57). */
+const inNeed = (state: State, person: PersonState, shelves: readonly Labelled[], reserves = reservesOf(state, person.id)): readonly Labelled[] =>
+  byNeed(state, shelves.filter((shelf) => isOpen(state, shelf, reserves)), startOf(person))
 
 /** ME-102, dal primo motivo che vale. Dei ripiani senza nemmeno un cartellino non sono una domanda. */
 function whyNotFill(state: State, person: PersonState, shelves: readonly Labelled[]): Reason | null {
   if (shelves.length === 0) return { code: 'impossible' }
-  const reserves = reservesOf(state, person.id), from = startOf(person), open = byNeed(state, shelves.filter((shelf) => isOpen(state, shelf, reserves)), from)
+  const reserves = reservesOf(state, person.id), from = startOf(person), open = inNeed(state, person, shelves, reserves)
   if (open.length === 0) return { code: 'restock.full' }
   const able = open.filter(({ label }) => unitsOf(person.goods, label) > 0 || sourcesOf(state, label, reserves, from).length > 0)
   if (able.length === 0) return { code: 'restock.nothing', product: open[0].label, ...arrivalOf(state, open[0].label) }
@@ -77,7 +82,7 @@ function arrivalOf({ deliveries }: State, product: CatalogId): { readonly arrive
  * sono ancora i pezzi di un altro, il viaggio li riporta indietro (ME-50); se non trovano posto, il ripiano si salta.
  */
 function nextTrip(state: State, person: PersonState, shelves: readonly Labelled[]): Trip | null {
-  const reserves = reservesOf(state, person.id), from = startOf(person), open = byNeed(state, shelves.filter((shelf) => isOpen(state, shelf, reserves)), from)
+  const reserves = reservesOf(state, person.id), from = startOf(person), open = shelves.filter((shelf) => isOpen(state, shelf, reserves))
   for (const shelf of open) {
     const sources = sourcesOf(state, shelf.label, reserves, from)
     if (sources.length === 0 || homeless(state, person, oldGoods(person, shelf)) > 0) continue

@@ -19,8 +19,7 @@ function closes({ at, today }: Change): string {
 const closed = (closing: boolean): string => (closing ? 'In chiusura' : 'Chiuso')
 
 /** Che posto ha un ripiano nel suo arredo, per dirlo a parole. `row`: la riga dall'alto; `null` ciò che non serve a riconoscerlo. */
-export interface ShelfSpot {
-  readonly product: CatalogId | null
+export interface ShelfPlace {
   readonly isModule: boolean
   readonly row: number | null
   readonly side: 'left' | 'right' | 'front' | 'back' | null
@@ -28,6 +27,11 @@ export interface ShelfSpot {
 }
 const NTH = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo']
 const SIDES = { left: 'a sinistra', right: 'a destra', front: 'davanti', back: 'dietro' }
+function placeOf({ isModule, row, side, door }: ShelfPlace): string {
+  const thing = isModule ? 'modulo' : 'ripiano', where = side ? SIDES[side] : ''
+  const place = row ? `${NTH[row - 1]} ${thing} ${where}`.trim() : side === 'left' || side === 'right' ? `${thing} ${where}` : where
+  return [place, door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
+}
 
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
@@ -37,6 +41,7 @@ export const cards = {
       restock: 'Rifornisci',
       assign: 'Assegna prodotto',
       takeBack: 'Riporta in magazzino',
+      free: 'Libera',
     },
     words: {
       // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
@@ -63,12 +68,14 @@ export const cards = {
       // sopra ci sono ancora i pezzi di prima, ma il cartellino è già di un altro prodotto (ME-50), o non c'è più (ME-49)
       then: ({ product }: { product: CatalogId }) => `poi ${nameOf(product).it}`,
       thenNothing: 'poi niente',
+      // un modulo del magazzino è di un prodotto solo, oppure prende ciò che arriva (ME-39)
+      assigned: 'assegnato',
+      free: 'libero',
+      freeModule: 'Libero',
+      // «terzo ripiano a destra»; niente, se l'arredo ne ha uno solo
+      place: placeOf,
       // «Burro, terzo ripiano a destra»
-      chosen: ({ product, isModule, row, side, door }: ShelfSpot) => {
-        const thing = isModule ? 'modulo' : 'ripiano', where = side ? SIDES[side] : ''
-        const place = row ? `${NTH[row - 1]} ${thing} ${where}` : side === 'front' || side === 'back' ? where : `${thing} ${where}`
-        return [product ? nameOf(product).it : 'Nessun prodotto', place.trim(), door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
-      },
+      chosen: ({ product, ...place }: ShelfPlace & { product: CatalogId | null }) => [product ? nameOf(product).it : place.isModule ? 'Libero' : 'Nessun prodotto', placeOf(place)].filter(Boolean).join(', '),
     },
   },
   /** «Assegna prodotto»: l'elenco che prende il posto della scheda (SC-61). */
@@ -79,6 +86,17 @@ export const cards = {
       unfit: 'Non adatti qui',
     },
   },
+  /** Ciò che nel negozio è uno solo, e non ha un numero: il suo nome in cima alla scheda. */
+  dock: {
+    words: { name: 'Scarico' },
+  },
+  truck: {
+    words: { name: 'Camion' },
+  },
+  /** Il proprietario è chi gioca: come nel pulsante che porta la vista su di lui. */
+  owner: {
+    words: { name: 'Tu' },
+  },
   /** Che cosa succede adesso: la prima riga di ogni scheda (SC-56), una per ogni codice di src/shared/pages/saying.ts. Si legge con `sayCard`. */
   says: {
     words: {
@@ -87,7 +105,7 @@ export const cards = {
       'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
       'bags.missing': 'Qui mancano le buste di carta.',
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',
-      'nothing.missing': 'Non manca niente.',
+      'nothing.missing': 'Tutto a posto.',
       'modules.room': 'Qui c’è ancora posto.',
       'modules.full': 'Qui è tutto pieno.',
       'owner.idle': 'Non stai facendo niente.',

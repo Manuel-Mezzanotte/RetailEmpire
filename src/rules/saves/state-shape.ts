@@ -72,7 +72,7 @@ export const GAME: Shape<State> = object<State>({
   dock: list(maybe(stack)),
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
-  tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })) })),
+  tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
   money: object<MoneyState>({
     start: whole, balance: whole,
     rows: list(object<LedgerRow>({ day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)) })),

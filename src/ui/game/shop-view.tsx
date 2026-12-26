@@ -5,7 +5,7 @@ import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound } from 'lucide-r
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars } from '@/text'
-import { BrokenCard, ThingCard } from '../cards/thing-card'
+import { BrokenCard, CardOf } from '../cards/card-of'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { BarButton } from '../parts/bar'
@@ -14,6 +14,7 @@ import { PageGuard } from '../parts/page-guard'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
 import { BuildSection } from '../tablet/build-section'
+import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
 import { isInHand, type Now, type Open, type Section } from './controls'
@@ -52,7 +53,7 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
         <Tablet
           symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
           sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-          onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()}
+          onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={open.section === 'products' && <ProductTabs />}
         >
           <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, settings: gamePage }[open.section]}</PageGuard>
         </Tablet>
@@ -97,7 +98,7 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
   return (
     <div className="pointer-events-none absolute top-14 right-3 bottom-3">
       <div ref={place} className="flex max-h-full *:pointer-events-auto">
-        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><ThingCard of={of} shelf={shelf} /></PageGuard>
+        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><CardOf of={of} shelf={shelf} /></PageGuard>
       </div>
     </div>
   )

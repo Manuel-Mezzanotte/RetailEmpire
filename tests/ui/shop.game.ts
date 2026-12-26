@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { chosen, tabTo, where, whereStill } from './looking'
+import { chosen, redrawn, tabTo, where, whereStill } from './looking'
 import { button, cell, close, inShop, open, point, status, withShopPage } from './shop-page'
 
 const top = (page: Page): Locator => page.locator('header').first()
@@ -167,6 +167,25 @@ test('SC-03: si chiude con la ✕, con Esc e con un clic sul negozio vuoto, e di
       assert.equal(await opened(), 'niente')
     }
   })
+})
+
+test('ciò che si legge accanto al puntatore non passa sopra la scheda: se fra i due non c’è posto si gira dall’altra parte', async () => {
+  await inShop(async (page) => {
+    const { x, y } = await point(page, 16, 2), said = page.locator('.pointer-events-none.absolute.w-max')
+    await said.getByText('Scaffale industriale piccolo 1').waitFor()
+    assert.ok((await where(said)).x > x, 'senza scheda sta a destra del puntatore')
+    // il mouse resta fermo dov'è: si sposta la scritta, appena la scheda le toglie il posto
+    await page.mouse.click(x, y)
+    const card = page.locator('section[aria-labelledby]')
+    await card.waitFor()
+    await redrawn(page)
+    const { x: left, width } = await where(said)
+    assert.ok(left + width < x && left + width < (await where(card)).x, `finisce a ${left + width}`)
+    // chiusa la scheda torna al suo posto
+    await page.keyboard.press('Escape')
+    await redrawn(page)
+    assert.ok((await where(said)).x > x)
+  }, 'rules=real&game=full-plan')
 })
 
 test('SC-29: l’ingranaggio sta dopo la pausa e apre il tablet sulla pagina di chi ha aperto la partita; senza quella pagina non c’è (SC-15)', async () => {
