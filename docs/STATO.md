@@ -50,15 +50,15 @@
 ## Per riprendere
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md); il percorso intero di prova è `tests/journey.game.ts`.
-2. Si uniscono i rami che hanno già lavoro finito, in quest'ordine. Sono tutti su GitHub.
+2. Si uniscono i rami che hanno già lavoro finito, in quest'ordine. Le punte sono quelle delle 14:57 e sono tutte sul Mac, nelle copie di `.worktrees/`; quelle con * non sono ancora su GitHub.
 
 | Ramo | Commit | Che cosa porta |
 |---|---|---|
-| `first-store-core` | `71aede0` | i clienti entrano, prendono e fanno la fila |
-| `first-store-docs` | `90192a9` | «Servi» nelle regole |
-| `first-store-cards` | `b5492cf` | il pulsante «Servi» nella scheda della cassa |
-| `first-store-world` | `5cb8fe6` | i gesti alla cassa |
-| `first-store-models` | `e7f077c` | i primi cinque clienti fatti in Blender |
+| `first-store-core` | `71aede0` * | i clienti entrano quando il negozio apre, prendono ciò che serve e fanno la fila alla cassa |
+| `first-store-docs` | `90192a9` * | la pagina della scheda della cassa, e quelle del conto del giorno, del registro e del livello |
+| `first-store-cards` | `d7133c7` * | la scheda della cassa con chi serve, la fila, gli scontrini di oggi e il pulsante «Servi» |
+| `first-store-world` | `5cb8fe6` * | i clienti arrivano dal marciapiede e se ne vanno di lì |
+| `first-store-models` | `e7f077c` * | i primi cinque clienti fatti in Blender |
 | `first-store-app` | `4868298` | gli avvisi aggiunti dalla pagina contano nella campana; la ricerca guarda anche le categorie |
 | `first-store-account` | `dd1ad67` | i prezzi, il registro e il conto del giorno |
 | `first-store-scene` | `6b9bf98` | cinque cespugli dietro il negozio |
