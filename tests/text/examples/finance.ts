@@ -12,4 +12,5 @@ export const finance: Examples<typeof texts.it> = {
     },
   },
   ledger: { buttons: { show: [{ what: 'Banco frigo' }] } },
+  prices: { words: { priceOf: [{ product: 'fresh-milk' }], less: [{ product: 'fresh-milk' }], more: [{ product: 'fresh-milk' }] } },
 }

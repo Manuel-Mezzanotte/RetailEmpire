@@ -1,4 +1,5 @@
 // Gli stessi testi di ../it/finance.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
+import { nameOf } from '../../catalog'
 import { format, plural } from '../format'
 import type { finance as italian } from '../it/finance'
 
@@ -54,6 +55,20 @@ export const finance: typeof italian = {
     },
     totals: {
       words: { sale: 'Sales', goods: 'Goods orders', furniture: 'Furniture', works: 'Building work', land: 'Land', resale: 'Refunds' },
+    },
+  },
+  prices: {
+    buttons: { advised: 'Back to suggested' },
+    words: {
+      title: 'Prices',
+      product: 'Product',
+      cost: 'Cost',
+      advised: 'Suggested',
+      price: 'Price',
+      margin: 'Margin per item',
+      priceOf: ({ product }) => `Price: ${nameOf(product).en}`,
+      less: ({ product }) => `Lower the price: ${nameOf(product).en}`,
+      more: ({ product }) => `Raise the price: ${nameOf(product).en}`,
     },
   },
 }

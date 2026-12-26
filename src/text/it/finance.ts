@@ -1,5 +1,7 @@
-// «Finanze»: il conto di un giorno (SC-86) e il registro (SC-89).
+// «Finanze»: il conto di un giorno (SC-86) e il registro (SC-89). E i prezzi (SC-82), che si aprono da «Prodotti».
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
+import { nameOf } from '../../catalog'
+import type { CatalogId } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
@@ -61,6 +63,21 @@ export const finance = {
     },
     totals: {
       words: { sale: 'Incassi', goods: 'Ordini di merce', furniture: 'Arredi', works: 'Lavori', land: 'Terreni', resale: 'Rimborsi' },
+    },
+  },
+  prices: {
+    buttons: { advised: 'Torna al consigliato' },
+    words: {
+      title: 'Prezzi',
+      product: 'Prodotto',
+      cost: 'Costo',
+      advised: 'Consigliato',
+      price: 'Prezzo',
+      margin: 'Margine di un pezzo',
+      // la casella e i suoi due pulsanti, per chi legge ad alta voce
+      priceOf: ({ product }: { product: CatalogId }) => `Prezzo: ${nameOf(product).it}`,
+      less: ({ product }: { product: CatalogId }) => `Abbassa il prezzo: ${nameOf(product).it}`,
+      more: ({ product }: { product: CatalogId }) => `Alza il prezzo: ${nameOf(product).it}`,
     },
   },
 } satisfies Topic
