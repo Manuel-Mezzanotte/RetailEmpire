@@ -89,7 +89,16 @@ export function openPage() {
     async open(all: Snapshot): Promise<void> {
       // chi apre una partita ha appena premuto un pulsante: il mouse nella pagina c'è già
       fire('pointermove', {}, true)
-      await world.open(all, null)
+      const opening = world.open(all, null)
+      let over = false
+      const end = (): void => { over = true }
+      opening.then(end, end)
+      // chi apre aspetta che la pagina disegni: intanto i fotogrammi vanno avanti
+      while (!over) {
+        if (waiting) page.frames()
+        await new Promise((wake) => setImmediate(wake))
+      }
+      await opening
     },
     /** Passano `count` fotogrammi, sessanta al secondo. */
     frames(count = 1, each?: (frame: number) => void): void {

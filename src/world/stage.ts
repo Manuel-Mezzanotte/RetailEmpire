@@ -149,6 +149,9 @@ class Stage implements World, Gestures {
     // mentre si scaricava, il negozio può essere stato chiuso
     if (this.scene !== scene) return
     says('prepare', 0)
+    // se il negozio si vede già, la frase non la legge nessuno
+    if (!this.request) await shown()
+    if (this.scene !== scene) return
     this.painter.build(scene)
     says('prepare', 1000)
     this.dirty = true
@@ -472,6 +475,16 @@ class Stage implements World, Gestures {
     this.tell({ is: 'resync' })
   }
 }
+
+/**
+ * Aspetta che nella pagina si legga ciò che le si è appena detto. *Perché:* mentre si prepara il negozio il browser non disegna altro, e
+ * resterebbe scritto «Scarico i modelli». In un fotogramma la pagina cambia la frase, in quello dopo la si vede.
+ */
+const shown = (): Promise<void> => new Promise((go) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0)))
+  // a pagina nascosta i fotogrammi non arrivano, e non c'è nessuno che legge
+  setTimeout(go, 200)
+})
 
 /** Che cosa si accende passandoci sopra (SC-35): solo ciò che si può scegliere. Il pavimento no; un muro da quando ha la sua scheda (SC-45, giro 4). */
 const lightsUp = (thing: Thing | null): Thing | null => (thing && ('cell' in thing || 'wall' in thing) ? null : thing)

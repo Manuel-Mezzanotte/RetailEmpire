@@ -20,6 +20,7 @@ import { Marks, dashes } from './marks'
 import { Wardrobe } from './materials'
 import type { ModelSource } from './model'
 import { Library } from './models'
+import { fromNetwork } from './network'
 import { Palette } from './palette'
 import { PARCEL, Parcels } from './parcels'
 import type { EdgeSeen, Gaze, Standing } from './picking'
@@ -71,7 +72,7 @@ export class Drawing implements Painter {
 
   async load({ play }: Scene, progress: (done: number) => void): Promise<void> {
     const models = [...play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: [...SHAPES_SOLD, PARCEL], sheets: true, building: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
+    await Promise.all([fromNetwork(loadFonts), this.library.want({ furniture: models, shapes: [...SHAPES_SOLD, PARCEL], sheets: true, building: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
   }
 
   /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */

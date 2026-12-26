@@ -50,6 +50,40 @@ test('TECNICA, 7: se la rete manca mentre si scarica, riprovando si apre la stes
   assert.ok(page.painter.scene && page.painter.drawn)
 })
 
+test('SC-25: «Preparo il negozio» si legge prima che la preparazione tenga ferma la pagina', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  /** Una partita che si sta aprendo: i fotogrammi li fa passare la prova. */
+  function opening() {
+    const page = openPage(), said = (): string[] => page.told('loading').map(({ doing, done }) => `${doing} ${done}`)
+    let built = 0
+    page.painter.build = (scene) => { page.painter.scene = scene; built++ }
+    page.world.open(snapshot(), null).catch(assert.fail)
+    const turns = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+    const pass = async (frames: number, milliseconds: number): Promise<[last: string, built: number]> => {
+      await turns()
+      page.frames(frames)
+      context.mock.timers.tick(milliseconds)
+      await turns()
+      return [said().at(-1) ?? '', built]
+    }
+    return { page, pass }
+  }
+  // nel primo fotogramma la pagina cambia la frase, nel secondo la si vede
+  const seen = opening()
+  assert.deepEqual([await seen.pass(0, 0), await seen.pass(1, 1), await seen.pass(1, 1)], [['prepare 0', 0], ['prepare 0', 0], ['prepare 1000', 1]])
+  // il negozio si vede già: quando le regole lo rimandano intero non si aspetta
+  seen.page.world.open(snapshot(), null).catch(assert.fail)
+  assert.deepEqual(await seen.pass(0, 0), ['prepare 1000', 2])
+  // a pagina nascosta i fotogrammi non arrivano, e si prepara lo stesso
+  const hidden = opening()
+  assert.deepEqual([await hidden.pass(0, 199), await hidden.pass(0, 1)], [['prepare 0', 0], ['prepare 1000', 1]])
+  // chiuso proprio in quel momento, non si prepara più
+  const closed = opening()
+  await closed.pass(1, 0)
+  closed.page.world.close()
+  assert.deepEqual(await closed.pass(1, 500), ['prepare 0', 0])
+})
+
 test('negozio-3d, 7.2: se il browser si blocca per cinque secondi, il fotogramma dopo vale al massimo un decimo di secondo', async () => {
   const page = await shop(), left = (): number => page.painter.scene?.mark?.left ?? 0
   page.pointAt(...middle(6, 6))
