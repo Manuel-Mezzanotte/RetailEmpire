@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 import type { FromRules, ToRules } from '@/shared/envelopes'
 import type { Snapshot } from '@/shared/snapshot'
 import type { World, WorldEvent } from '@/shared/world'
-import { openShop, type GameStatus } from '@/ui/game/open-shop'
+import { openShop, type GameStatus, type OpenShop } from '@/ui/game/open-shop'
 
 const SNAPSHOT = { step: 0 } as unknown as Snapshot, LATER = { step: 9 } as unknown as Snapshot
 const CAMERA = { x: 1 } as unknown as NonNullable<Extract<FromRules, { kind: 'opened' }>['page']>['camera']
@@ -25,7 +25,7 @@ function start(t: TestContext) {
   const said: string[] = [], sent: ToRules[] = [], drawn: string[] = [], reported = t.mock.method(console, 'error', () => {})
   const on = { rules: true, world: true, studio: true, opened: 0 }
   let hear: (message: FromRules) => void = () => assert.fail('le regole non sono collegate'), tellPage: (event: WorldEvent) => void = () => assert.fail('il mondo non c’è')
-  let ready: { done(): void; fail(error: Error): void } | null = null
+  let ready: { done(): void; fail(error: Error): void } | null = null, shop: OpenShop | null = null
   const world = {
     covered: () => drawn.push('covered'),
     settings: ({ quality, language }: { quality: string; language: string }) => drawn.push(`settings ${quality} ${language}`),
@@ -39,7 +39,10 @@ function start(t: TestContext) {
   const close = openShop({ ready: 'first-day' }, {
     place: { append: () => { canvases++ } } as unknown as HTMLElement,
     settings: { quality: 'medium', language: 'it', calm: false },
-    tell: (status: GameStatus) => said.push('doing' in status ? `${status.is} ${status.doing} ${status.done}` : 'message' in status ? `${status.is}: ${status.message}` : 'why' in status ? `${status.is}: ${status.why}` : status.is),
+    tell: (status: GameStatus) => {
+      if (status.is === 'open') ({ shop } = status)
+      said.push('doing' in status ? `${status.is} ${status.doing} ${status.done}` : 'message' in status ? `${status.is}: ${status.message}` : 'why' in status ? `${status.is}: ${status.why}` : status.is)
+    },
     opened: () => { on.opened++ },
     createWorld: (_, tell) => { tellPage = tell; return world },
     createStudio: () => ({ draw: () => assert.fail('qui nessuno chiede miniature'), close: () => { on.studio = false } }),
@@ -48,8 +51,10 @@ function start(t: TestContext) {
   return {
     said, sent, drawn, on, close, reported: () => reported.mock.calls.map(({ arguments: [error] }) => error instanceof Error ? error.message : String(error)),
     rules: (message: FromRules) => hear(message), world: (event: WorldEvent) => tellPage(event),
-    /** Le regole aprono la partita. */
-    answer: async () => { hear({ kind: 'opened', snapshot: SNAPSHOT, page: { camera: CAMERA } } as unknown as FromRules); await settled() },
+    /** La partita aperta, come la riceve chi l'ha aperta. */
+    shop: () => shop ?? assert.fail('nessuno ha ancora detto «aperta»'),
+    /** Le regole aprono la partita. Una nuova non ha una vista da ritrovare. */
+    answer: async (camera: typeof CAMERA | null = CAMERA) => { hear({ kind: 'opened', snapshot: SNAPSHOT, page: camera && { camera } } as unknown as FromRules); await settled() },
     /** Il mondo ha finito di prepararla, o non ci riesce. */
     drawnAll: async (error?: Error) => { assert.ok(ready, 'il mondo non sta aprendo niente'); if (error) ready.fail(error); else ready.done(); await settled() },
   }
@@ -68,6 +73,26 @@ test('la porta del negozio: chiede la partita, la fa vedere dal punto in cui era
   assert.deepEqual(shop.drawn, ['covered', 'settings medium it', 'open 0 con la vista'])
   assert.deepEqual(shop.said, ['loading download 0', 'loading download 400', 'loading prepare 900', 'open'])
   assert.equal(shop.on.opened, 1)
+})
+
+test('la porta del negozio: chi salva sa com’è la vista: quella con cui si è aperta, poi l’ultima che il negozio ha detto', async (t) => {
+  const other = { x: 2 } as unknown as typeof CAMERA
+  const saved = start(t)
+  await saved.answer()
+  await saved.drawnAll()
+  assert.deepEqual(saved.shop().page(), { camera: CAMERA })
+  saved.world({ is: 'camera', camera: other })
+  assert.deepEqual(saved.shop().page(), { camera: other })
+  const fresh = start(t)
+  await fresh.answer(null)
+  await fresh.drawnAll()
+  assert.equal(fresh.shop().page(), null)
+  // anche la prima inquadratura, se il negozio la dice mentre si apre
+  const early = start(t)
+  await early.answer()
+  early.world({ is: 'camera', camera: other })
+  await early.drawnAll()
+  assert.deepEqual(early.shop().page(), { camera: other })
 })
 
 test('la porta del negozio: a partita aperta gira al mondo ciò che dicono le regole, e alle regole ciò che chiede il mondo', async (t) => {

@@ -10,7 +10,7 @@ import { Cast } from './cast'
 import { Fetching } from './fetching'
 import { Furniture, companyOf } from './furniture'
 import type { Loose } from './goods'
-import { Goods } from './goods'
+import { Goods, inShop } from './goods'
 import { edgeNear, landOf } from './grid'
 import { Ground, isPavement } from './ground'
 import { InHand } from './in-hand'
@@ -37,12 +37,13 @@ import { Signs, countdowns, minutesLeft } from './signs'
 import type { Painter, Scene, Settings } from './stage'
 import { circleAt } from './stage'
 import { Stock } from './stock'
+import { Tags } from './tags'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
 interface Things {
   readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
   readonly light: Light; readonly ground: Ground; readonly building: Building; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
-  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
+  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
   /** `null` finché il file delle persone non c'è. */
   readonly cast: Cast | null
 }
@@ -87,7 +88,7 @@ export class Drawing implements Painter {
     renderer.setLevel(level)
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
     const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf, library.sheets)
-    const goods = new Goods(shapeOf, palette, wardrobe, prints, prints.look, level.always)
+    const goods = new Goods(shapeOf, palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company()), level.always)
     const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
       const kept = furniture.get(slot)
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model).space)
@@ -95,7 +96,7 @@ export class Drawing implements Painter {
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company()))
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), ground: new Ground(level), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, marks: new Marks(), signs: new Signs(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), ground: new Ground(level), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags: new Tags(renderer.gl, wardrobe, furniture, company), marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null),
     }
@@ -114,11 +115,12 @@ export class Drawing implements Painter {
     renderer.warm()
     this.draw(0)
   }
-  private showFloor({ play }: Scene, { ground, building, front, light, inHand }: Things): void {
+  private showFloor({ play }: Scene, { ground, building, front, light, tags, inHand }: Things): void {
     this.pave(play, ground)
     building.show(play.shop.structure, this.camera.view.floor)
     front.show(play.shop, companyOf(play.shop), this.camera.view.floor)
     inHand.again()
+    tags.again()
     this.floor = this.camera.view.floor
     light.stale = true
   }
@@ -127,9 +129,10 @@ export class Drawing implements Painter {
     ground.show(shop.structure, this.camera.view.floor, [...shop.furniture.values()].flatMap(({ now }) => (isPavement(now.model) ? [now.place] : [])))
   }
   /** Un arredo com'è adesso, con la merce che ha sopra. */
-  private put({ play }: Scene, { furniture, goods, stock }: Things, slot: Slot): void {
+  private put({ play }: Scene, { furniture, goods, stock, tags }: Things, slot: Slot): void {
     const now = play.shop.furniture.get(slot)?.now ?? null, before = furniture.get(slot)
     furniture.put(slot, now)
+    tags.again()
     if (before && furniture.get(slot)?.at !== before.at) goods.remove(slot)
     now?.shelves.forEach((_, i) => stock.refresh(slot, i + 1))
   }
@@ -155,6 +158,7 @@ export class Drawing implements Painter {
     else if (change.is === 'dock') this.fillDock(scene, things)
     else if (change.is === 'colors') {
       things.furniture.repaint()
+      things.goods.repaint()
       this.showFloor(scene, things)
     } else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
@@ -191,7 +195,7 @@ export class Drawing implements Painter {
   draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
-    const { level, light, ground, furniture, parcels, building, front, goods, cast, inHand } = things, { view } = this.camera
+    const { level, light, ground, furniture, parcels, building, front, goods, tags, cast, inHand } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
     cast?.update(lived, this.near)
@@ -199,6 +203,7 @@ export class Drawing implements Painter {
     if (furniture.update(this.near, view.floor)) light.stale = true
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
     if (goods.update(this.near)) light.stale = true
+    tags.update(view.floor)
     const moving = building.update(view.turn, scene.wallsUp, seconds)
     if (front.update((side) => building.highAt(side))) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
@@ -271,8 +276,8 @@ export class Drawing implements Painter {
     const { things } = this
     if (!things) return
     for (const part of partsOf(things)) this.renderer.scene.remove(part)
-    const { cast, light, ground, building, front, furniture, parcels, goods, prints, marks, inHand, signs, outline, wardrobe, palette } = things
-    for (const thing of [outline, cast, light, ground, building, front, furniture, parcels, goods, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
+    const { cast, light, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, outline, wardrobe, palette } = things
+    for (const thing of [outline, cast, light, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
     this.dock.length = 0
     this.things = null
   }
@@ -284,4 +289,4 @@ export class Drawing implements Painter {
   }
 }
 
-const partsOf = ({ light, ground, building, front, furniture, parcels, goods, marks, inHand, signs, outline, cast }: Things) => [light.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, marks.mesh, inHand.group, signs.mesh, outline.group, ...(cast ? [cast.group] : [])]
+const partsOf = ({ light, ground, building, front, furniture, parcels, goods, tags, marks, inHand, signs, outline, cast }: Things) => [light.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, marks.mesh, inHand.group, signs.mesh, outline.group, ...(cast ? [cast.group] : [])]

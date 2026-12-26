@@ -20,6 +20,19 @@ export function* everyStack(state: State): Generator<{ readonly at: Held; readon
   for (const person of state.people) yield* all(person.kind === 'customer' ? 'withCustomer' : 'carried', person.goods)
 }
 
+const NOWHERE: Readonly<Record<Held, number>> = { inTransit: 0, atDock: 0, inStockroom: 0, onShelf: 0, carried: 0, withCustomer: 0 }
+
+/** Quanti pezzi di un prodotto ci sono in ognuno dei suoi posti (ME-09). Il conto di tutti si fa una volta sola. */
+export function whereIs(state: State): (product: CatalogId) => Readonly<Record<Held, number>> {
+  const found = new Map<CatalogId, Record<Held, number>>()
+  for (const { at, product, units } of everyStack(state)) {
+    const places = found.get(product) ?? { ...NOWHERE }
+    places[at] += units
+    found.set(product, places)
+  }
+  return (product) => found.get(product) ?? NOWHERE
+}
+
 /** I prodotti che hanno almeno un pezzo su un ripiano in sala. */
 export function onDisplay(state: State): ReadonlySet<CatalogId> {
   const products = new Set<CatalogId>()
@@ -29,6 +42,9 @@ export function onDisplay(state: State): ReadonlySet<CatalogId> {
 
 /** In quanti colli stanno tanti pezzi: uno cominciato conta intero (ME-59). */
 export const cratesFor = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
+
+/** I colli di un mucchio di merce, prodotto per prodotto. */
+export const cratesOf = (goods: readonly Stack[]): number => goods.reduce((sum, { product, units }) => sum + cratesFor(product, units), 0)
 
 /** Quanti pezzi ci sono in tutto, di ogni prodotto. */
 export function countUnits(state: State): number {

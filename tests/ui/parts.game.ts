@@ -3,11 +3,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
-import { chosen, cutWhenLonger, tabTo, tooSmall, where } from './looking'
+import { chosen, cutWhenLonger, lettered, tabTo, tooSmall, where } from './looking'
 
 /** La pagina dei pezzi, quando ha finito di comparire: prima non c'è niente da scegliere con Tab. */
 const withParts = (run: (page: Page) => Promise<void>, expected?: RegExp): Promise<void> => withPage('/dev/ui', async (page) => {
   await page.getByRole('heading', { name: 'I pezzi dell’interfaccia' }).waitFor()
+  await lettered(page)
   await run(page)
 }, expected)
 const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
