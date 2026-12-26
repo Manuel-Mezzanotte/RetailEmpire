@@ -62,6 +62,7 @@ export const reasons: Examples = {
   'shelf.tooTall': [{}],
   'restock.full': [{}],
   'restock.nothing': [{ product: 'fresh-milk' }, { product: 'fresh-milk', arrives: TWO_PM }],
+  'rack.needed': [{ product: 'fresh-milk', keeps: 'cold' }, { product: 'penne', keeps: 'normal' }],
   'takeBack.noRoom': [{ units: 20 }],
   'takeBack.nothing': [{}],
   'store.nothing': [{}],

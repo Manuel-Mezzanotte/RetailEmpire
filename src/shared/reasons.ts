@@ -60,6 +60,8 @@ export interface Reasons {
   readonly 'shelf.tooTall': NoData
   readonly 'restock.full': NoData
   readonly 'restock.nothing': { readonly product: CatalogId; readonly arrives?: Time }   // `arrives` se è in viaggio
+  /** Nel retro non c'è uno scaffale pronto fatto per quel prodotto: `keeps` dice quale serve. Viene prima di `takeBack.noRoom`. */
+  readonly 'rack.needed': { readonly product: CatalogId; readonly keeps: Keeps }
   readonly 'takeBack.noRoom': { readonly units: number }
   readonly 'takeBack.nothing': NoData
   readonly 'store.nothing': NoData

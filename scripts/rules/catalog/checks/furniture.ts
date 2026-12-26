@@ -12,9 +12,10 @@ const cellsOf = (piece: Piece): number => Number(piece.largo) * Math.max(1, Numb
 
 /** I codici che non si usano: decisioni 35, 52, 55, 56 e 59. Gli altri non si rinumerano. */
 const EMPTY = byCode('055 056 057 058 059 060 073 074 083 084 087 160 161 181 183 184 185 186')
-/** I cinque arredi con un nome nostro. */
+/** I sei arredi con un nome nostro. */
 const OUR_NAMES: Readonly<Record<string, string>> = {
   '052': 'Vetrina per salumi e formaggi', '053': 'Vetrina lunga per salumi e formaggi', '054': 'Angolo per vetrina salumi', '132': 'Carrello per ingombranti',
+  '124': 'Scaffale refrigerato',
   '187': 'Panca da interno',
 }
 const READ_AS_TEXT = /^(nome_it|nome_en|note|mansioni|divisa|testo_\d)$/
@@ -137,7 +138,7 @@ function rulesOf(chapters: Iterable<string>): { phases: Map<string, number>; nam
 
 export const furniture: readonly Check[] = [{
   group: 'Arredi',
-  says: 'I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i cinque nomi scelti da noi.',
+  says: 'I 266 arredi hanno i codici della guida, da 001 a 284. Diciotto restano vuoti e nessuna voce li nomina. Nomi e 15 categorie coincidono con la guida (22, 29-34), tranne i sei nomi scelti da noi.',
   * compare(view) {
     const wanted = codes('001-284').filter((code) => !EMPTY.includes(code)), { onlyA, onlyB } = difference(wanted, view.furniture.keys())
     if (onlyA.length) yield { file: 'arredi.csv', column: 'codice', text: `mancano ${onlyA.join(', ')}` }

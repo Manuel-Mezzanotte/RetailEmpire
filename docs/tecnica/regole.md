@@ -44,6 +44,7 @@ src/rules/
   placement/   il controllo della posa, il piazzale pages/      le pagine del tablet
   walk/        camminare e folla                    goods/      merce, ordini, ripiani
   money/       registro, conto, prestiti            saves/      scrivere, rileggere, convertire
+  hours/       l'orario, aprire e chiudere
 ```
 
 **Qui dentro non esistono** la pagina, la rete, l'orologio del computer, i numeri a caso, i testi. Tutto arriva come dato: la partita, il catalogo, i comandi, l'istante a cui arrivare.
@@ -71,7 +72,8 @@ src/rules/
 - **Una persona ha una sveglia sola**, scritta su di lei: `wake` e `order`. Ciò che sta facendo dice che cosa succede quando suona. Se le si mette una sveglia nuova, quella vecchia ha un numero diverso e si salta.
 - **Una sagoma ha la sua: quando arriva il pacco** (CO-55, CO-56). Sul pacco e sull'arredo montato è `null`. Due pacchi attesi nello stesso istante arrivano quindi nell'ordine in cui sono stati comprati.
 - **Una consegna ha la sua: il minuto in cui arriva** (ME-34). Dopo che ha suonato è `null`: se la consegna è ancora lì, una parte della merce aspetta sul camion (ME-35). **Il camion ne ha una alla volta:** quando parte, quando lascia lo scarico, quando è uscito dalla strada ([negozio-3d.md](negozio-3d.md), 4.5).
-- **La coda non si salva.** Si ricostruisce dalle sveglie scritte su persone, consegne, camion, pacchi, orari. ✅ Una giornata salvata e riaperta 149 volte finisce identica.
+- **Il negozio ne ha una sola:** il prossimo inizio di fascia se è chiuso, la prossima fine se è aperto (PA-61). Non ce l'ha prima del primo «Apri ora» (PA-60), né quando non c'è una prossima fascia (PA-63). Ciò che aspetta senza un'ora si guarda dopo ogni sveglia e dopo ogni mossa: che arrivi una cassa pronta con le buste (PA-64, PA-127), o che esca l'ultimo cliente (PA-67).
+- **La coda non si salva.** Si ricostruisce dalle sveglie scritte su persone, consegne, camion, pacchi e negozio. ✅ Una giornata salvata e riaperta 149 volte finisce identica.
 - *Perché sveglie e non un giro su tutti a ogni passo:* con 400 clienti a ogni passo se ne muovono circa 50. È il motivo per cui un passo costa 0,2 millesimi di secondo.
 
 **Il passo è solo un pacchetto.** Ogni cosa succede al suo istante esatto, anche fra un passo e l'altro. Quindi andare avanti di 12 ore in un colpo solo, o in 7.200 passi, dà la stessa partita. ✅ È ciò che rende giusto il salto (PA-80).
@@ -109,7 +111,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | Parte | Che cosa tiene |
 |---|---|
 | `seed`, `now`, `nextId`, `nextOrder` | Seme, istante, i due contatori |
-| `shop` | Nome, simbolo, colori, insegna, difficoltà, orari; se è aperto o chiuso, da quando, e se lo ha deciso il giocatore (PA-66) |
+| `shop` | Nome, simbolo, colori, insegna, difficoltà. L'orario, e se vale già (PA-60). Se è aperto, in chiusura o chiuso; da quando è aperto, o da quando ha smesso di esserlo (CL-17); se lo ha deciso il giocatore (PA-66); se una fascia è cominciata ma manca ancora una cassa, o le buste (PA-64, PA-127) |
 | `plan` | Terreni, stanze, piani; ogni pezzo di struttura e quanto è costato (CO-35); le tinte di pavimenti e muri |
 | `furniture` | Posto, stato, ripiani, soglie, quanto è costato; di un pacco, quanto è già montato, in minuti di chi lavora al 100% (CO-62) |
 | `deliveries`, `dock`, `truck` | Le consegne: di quale ordine, quando arrivano, che cosa resta da scaricare. I sei posti dello scarico. Che cosa sta facendo il camion, da quando, e che cosa ha portato |
@@ -568,6 +570,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
 | Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
+| Il negozio sa quando apre o chiude. In chiusura c'è ancora qualcuno dentro. Se aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-58, PA-60, PA-61, PA-64, PA-66, PA-67 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
 | Ogni incarico è di una persona che c'è, e che ne ha uno solo, e si può ancora fare, con un viaggio che va ancora bene. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, PA-38, CO-64, ME-66 |
