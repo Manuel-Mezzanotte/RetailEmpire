@@ -14,6 +14,8 @@ import { lines, tablet, take } from './ui/shop-page'
 interface Spot { readonly card: string; readonly x: number; readonly y: number }
 /** I due arredi, contro il muro di fondo: uno in sala e uno in magazzino. Si cliccano in cima, dove chi ci lavora davanti non li copre. */
 const SHELF: Spot = { card: 'Scaffale a parete piccolo 1', x: 555, y: 132 }, RACK: Spot = { card: 'Scaffale industriale piccolo 1', x: 890, y: 132 }
+/** La cassa, in mezzo alla sala. */
+const TILL: Spot = { card: 'Cassa 1', x: 600, y: 360 }
 /** Il primo dei sei posti dei colli. */
 const DOCK: Spot = { card: 'Scarico', x: 930, y: 420 }
 /** Più in basso, la casella dei due arredi; e un po' sopra il loro pacco, finché non sono montati. */
@@ -26,12 +28,12 @@ async function aim(page: Page, x: number, y: number): Promise<void> {
   await page.mouse.move(x + 6, y + 6)
   await page.mouse.move(x, y)
 }
-async function buy(page: Page, { card, x }: Spot, price: string): Promise<void> {
-  await take(page, card.replace(/ 1$/, ''))
-  await aim(page, x, FLOOR)
+async function buy(page: Page, name: string, { x, y }: Pick<Spot, 'x' | 'y'>, price: string): Promise<void> {
+  await take(page, name)
+  await aim(page, x, y)
   // accanto alla sagoma si legge il prezzo, e non perché lì non si può
   await page.getByText(price, { exact: true }).waitFor()
-  await page.mouse.click(x, FLOOR)
+  await page.mouse.click(x, y)
 }
 /** Chiude ciò che è aperto, torna alla prima inquadratura e clicca una cosa del negozio. Restituisce la sua scheda. */
 async function choose(page: Page, { card: name, x, y }: Spot): Promise<Locator> {
@@ -56,11 +58,11 @@ async function openSaves(page: Page): Promise<void> {
   await button(page, 'Impostazioni').click()
   await tablet(page, 'Impostazioni').waitFor()
 }
-/** Monta un arredo, appena è arrivato. Restituisce la sua scheda. */
-async function assemble(page: Page, thing: Spot): Promise<Locator> {
-  const card = await choose(page, { ...thing, y: PACK })
+/** Monta un arredo, appena è arrivato, e aspetta il pulsante di quando è pronto. Restituisce la sua scheda. */
+async function assemble(page: Page, thing: Spot, ready = 'Assegna prodotto'): Promise<Locator> {
+  const card = await choose(page, thing)
   await card.getByRole('button', { name: 'Monta' }).click(HOURS)
-  await card.getByRole('button', { name: 'Assegna prodotto' }).waitFor(HOURS)
+  await card.getByRole('button', { name: ready }).waitFor(HOURS)
   return card
 }
 /**
@@ -101,14 +103,14 @@ test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si p
     await inShop(page)
     await page.getByText('1.500 €', { exact: true }).waitFor()
 
-    await buy(page, SHELF, '150 €')
+    await buy(page, 'Scaffale a parete piccolo', { x: SHELF.x, y: FLOOR }, '150 €')
     await page.getByText('1.350 €', { exact: true }).waitFor()
-    await buy(page, RACK, '260 €')
+    await buy(page, 'Scaffale industriale piccolo', { x: RACK.x, y: FLOOR }, '260 €')
     await page.getByText('1.090 €', { exact: true }).waitFor()
 
     await page.keyboard.press('Space')
     await hurry(page)
-    const shelf = await assemble(page, SHELF)
+    const shelf = await assemble(page, { ...SHELF, y: PACK })
     await shelf.getByRole('button', { name: 'Assegna prodotto' }).click()
     await shelf.getByRole('button', { name: /^Spaghetti/ }).click()
     await shelf.getByText('0/30', { exact: true }).waitFor()
@@ -126,7 +128,7 @@ test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si p
 
     // nel retro non c'è ancora uno scaffale, quindi i colli restano allo scarico (ME-36): si monta, e si portano dentro
     await (await choose(page, DOCK)).getByText('Qui ci sono 2 colli.', { exact: true }).waitFor()
-    await assemble(page, RACK)
+    await assemble(page, { ...RACK, y: PACK })
     const dock = await choose(page, DOCK)
     await dock.getByRole('button', { name: 'Porta in magazzino' }).click()
     await dock.getByText('Qui non c’è niente.', { exact: true }).waitFor(HOURS)
@@ -184,5 +186,30 @@ test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si p
     await writeSignIn(page, marta.username, marta.password)
     await button(page, 'Accedi').click()
     assert.equal(await underContinue(page), same)
+
+    // verso il primo scontrino (giro 3): una cassa, un collo di buste, e «Apri ora»
+    await button(page, 'Continua').click()
+    await page.getByText('In pausa', { exact: true }).waitFor()
+    await buy(page, 'Cassa compatta', TILL, '600 €')
+    await page.getByText('447,50 €', { exact: true }).waitFor()
+    await button(page, 'Prodotti').click()
+    await products.getByRole('button', { name: 'Ordina', exact: true }).click()
+    await products.getByRole('button', { name: 'Materiali', exact: true }).click()
+    await products.getByRole('button', { name: '+1 collo' }).click()
+    await products.getByRole('button', { name: 'Guarda e paga' }).click()
+    // cento buste a 5 centesimi, e il trasporto di un collo
+    await products.getByRole('button', { name: 'Paga 7,00 €' }).click()
+    await page.getByText('440,50 €', { exact: true }).first().waitFor()
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Space')
+    await hurry(page)
+    const till = await assemble(page, TILL, 'Rifornisci')
+    await till.getByText('0 su 500', { exact: true }).waitFor()
+    // le buste entrano da sole nel modulo libero (ME-36), e da lì si portano alla cassa
+    await till.getByRole('button', { name: 'Rifornisci' }).click(HOURS)
+    await till.getByText('100 su 500', { exact: true }).waitFor(HOURS)
+    await button(page, 'Chiuso').click()
+    await button(page, 'Apri ora').click()
+    await page.getByRole('region', { name: 'Aperto fino alle 20:00.', exact: true }).waitFor()
   })
 })
