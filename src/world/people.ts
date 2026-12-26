@@ -147,12 +147,12 @@ export class People {
   /** Quanto è alta questa persona rispetto alle altre. */
   heightOf(row: number): number { return this.dressed.get(row)?.look.height ?? 1 }
 
-  /** Scrive dove sono tutti adesso. `y`: l'altezza del piano. */
-  update(motion: Motion, acting: Acting, feet: Feet, y: (row: number) => number): void {
+  /** Scrive dove sono tutti adesso. */
+  update(motion: Motion, acting: Acting, feet: Feet): void {
     if (this.stale) this.share()
     for (const [row, { look }] of this.dressed) {
       const at = row * COLUMNS * 4, { table } = this
-      table[at] = motion.x[row]; table[at + 1] = y(row); table[at + 2] = motion.z[row]; table[at + 3] = motion.yaw[row]
+      table[at] = motion.x[row]; table[at + 2] = motion.z[row]; table[at + 3] = motion.yaw[row]
       table[at + 4] = acting.before[row]; table[at + 5] = acting.now[row]; table[at + 6] = acting.weight[row]
       table[at + 7] = feet.lift[row * 2]
       table[at + 8] = look.height; table[at + 9] = look.stout; table[at + 10] = look.face; table[at + 11] = feet.lift[row * 2 + 1]

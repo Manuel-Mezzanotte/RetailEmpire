@@ -17,9 +17,9 @@ export function changed(page: Page, before: Buffer, after: Buffer): Promise<numb
   }, [before, after].map((picture) => picture.toString('base64')))
 }
 
-/** Fotografa la pagina finché è come dice `right`, al massimo per dieci secondi: con il Mac carico un fotogramma può tardare. */
+/** Fotografa la pagina finché è come dice `right`, al massimo per venti secondi: con il Mac carico un fotogramma può tardare. */
 export async function photo(page: Page, wanted: string, right: (now: Buffer) => Promise<boolean>): Promise<Buffer> {
-  const end = Date.now() + 10_000
+  const end = Date.now() + 20_000
   for (;;) {
     const now = await page.screenshot()
     if (await right(now)) return now
@@ -28,9 +28,24 @@ export async function photo(page: Page, wanted: string, right: (now: Buffer) => 
   }
 }
 
-/** La pagina di prova del 3D, aperta e ferma: da qui in poi cambia solo ciò che cambia la prova. */
-export async function stillShop(page: Page): Promise<void> {
+/** Aspetta che la pagina abbia ridisegnato, per quanto lenta sia: due fotogrammi del gioco. */
+const drawn = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((wake) => { requestAnimationFrame(() => { requestAnimationFrame(() => { wake() }) }) }))
+
+/** Fotografa la pagina quando non ci si muove più niente: la pausa arriva dopo un po', e quanto dipende da quanto è carico il Mac. */
+export async function still(page: Page): Promise<Buffer> {
+  let before = await page.screenshot()
+  await drawn(page)
+  return photo(page, 'in pausa qualcosa si muove', async (now) => {
+    const moved = await changed(page, before, now)
+    before = now
+    await drawn(page)
+    return moved === 0
+  })
+}
+
+/** La pagina di prova del 3D, aperta e ferma: da qui in poi cambia solo ciò che cambia la prova. Dà la sua fotografia. */
+export async function stillShop(page: Page): Promise<Buffer> {
   await page.locator('output').filter({ hasText: 'pronto' }).waitFor({ state: 'attached', timeout: 60_000 })
   await page.keyboard.press('Space')
-  await page.waitForTimeout(1_000)
+  return still(page)
 }

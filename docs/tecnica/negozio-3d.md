@@ -306,6 +306,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
 - **La strada e il suo marciapiede** (CO-10) corrono lungo tutto il lato sud dell'isolato, e si disegnano ancora per 20 metri oltre i due capi. Il marciapiede è largo due metri, righe 85 e 86. La strada comincia dalla riga 87, e lì si posano gli attraversamenti (CO-88). 💡 *Perché due metri:* dalla fase 3 un ladro se ne va di lì, e chi lo insegue deve potergli arrivare accanto (SQ-141). Il capo più lontano è sempre ad almeno 60 metri dalla porta.
+- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅
 - **Quando arriva una struttura nuova** ([formati.md](formati.md), 4) la vista la confronta con quella di prima e rifà solo ciò che è cambiato: muri, tinte, strisce di luce o terreno. 💡
 
 ### 5.2 Più piani

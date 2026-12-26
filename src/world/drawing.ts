@@ -196,24 +196,24 @@ export class Drawing implements Painter {
 
   /** I segni per terra: ciò che sta sotto una sagoma, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
   private mark({ play, mark }: Scene, { marks, cast, level, furniture, inHand }: Things): void {
-    const { motion, shop } = play, groundAt = (x: number, z: number): number => furniture.groundAt(x, z, this.floor)
+    const { motion, shop } = play
     marks.clear()
-    for (const { look, at } of furniture.travelling) if (look.place.floor === this.floor) marks.add({ shape: 'spot', x: at.x, z: at.z, ground: groundAt(at.x, at.z), width: at.width, length: at.depth, alpha: 1, tint: 'coming' })
-    inHand.mark(marks, groundAt)
-    for (const { row, size, ground } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], ground, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
+    for (const { look, at } of furniture.travelling) if (look.place.floor === this.floor) marks.add({ shape: 'spot', x: at.x, z: at.z, width: at.width, length: at.depth, alpha: 1, tint: 'coming' })
+    inHand.mark(marks)
+    for (const { row, size } of cast?.standing ?? []) marks.add({ shape: 'blob', x: motion.x[row], z: motion.z[row], width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {
       const x = motion.x[owner], z = motion.z[owner]
       if (play.ahead.length) {
         const road = [{ x, z }, { x: motion.restX(owner), z: motion.restZ(owner) }, ...play.ahead.map(({ col, row }) => ({ x: col - 0.5, z: row - 0.5 }))]
-        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', ground: groundAt(dash.x, dash.z), width: DASH_WIDE, length: DASH, alpha: 1 })
+        for (const dash of dashes(road, DASH, GAP)) if (Math.hypot(dash.x - x, dash.z - z) > RING / 2 + 0.05) marks.add({ ...dash, shape: 'dash', width: DASH_WIDE, length: DASH, alpha: 1 })
       }
-      marks.add({ shape: 'ring', x, z, ground: groundAt(x, z), width: RING, length: RING, alpha: 1 })
+      marks.add({ shape: 'ring', x, z, width: RING, length: RING, alpha: 1 })
     }
     if (mark) {
       const part = 1 - mark.left / MARK, size = 0.5 + part * 0.6
       const x = mark.cell.col - 0.5, z = mark.cell.row - 0.5
-      marks.add({ shape: 'circle', x, z, ground: groundAt(x, z), width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
+      marks.add({ shape: 'circle', x, z, width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
     }
     marks.done()
   }
