@@ -215,15 +215,22 @@ test('la scheda dello scarico: i sei posti uno per uno, quanto posto resta in ma
   // e di altri 65 ne entrano 35: gli altri trenta restano a bordo
   advance(state, onTheWay(state, 40, [['rice', 65]]).arrives)
   assert.deepEqual([page().says, page().room.free], [{ code: 'dock.holding', crates: 3 }, 0])
-  // penne, latte, farina, sale e riso: per tutto ciò che è qui non c'è posto (ME-102)
-  assert.deepEqual([page().coming, page().can], [false, { store: { code: 'takeBack.noRoom', units: 24 + 6 + 10 + 24 + 7 + 20 } }])
+  // di ciò che è qui non entra niente: penne, farina, sale e riso non hanno più posto, e il latte non ha nemmeno uno scaffale per lui (ME-102)
+  const needsCold = { code: 'rack.needed', product: 'fresh-milk', keeps: 'cold' }
+  assert.deepEqual([page().coming, page().can], [false, { store: needsCold }])
   // con un altro scaffale sì; mentre il proprietario ci pensa, al posto del pulsante c'è la riga che lo dice (SC-57)
   put(state, ['storage-rack-small', 17, 2, S])
   must(state, work({ kind: 'store' }))
   assert.deepEqual([page().coming, page().can], [true, { store: { code: 'impossible' } }])
   while (page().coming) pass(state, 1)
   assert.deepEqual(page().crates.map((spot) => spot?.product ?? null), ['fresh-milk', 'fresh-milk', null, null, 'flour', 'salt'])
-  assert.deepEqual(page().can, { store: { code: 'takeBack.noRoom', units: 24 + 6 + 7 + 20 } })
+  assert.deepEqual(page().can, { store: needsCold })
+  // con quello giusto il latte entra, e per ciò che resta manca solo il posto
+  put(state, ['cold-storage-rack', 15, 5, S])
+  assert.deepEqual(page().can, { store: null })
+  must(state, work({ kind: 'store' }))
+  while (page().coming) pass(state, 1)
+  assert.deepEqual(page().can, { store: { code: 'takeBack.noRoom', units: 7 + 20 } })
 })
 
 test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e quando se n’è andato non c’è più (SC-59, ME-35)', () => {

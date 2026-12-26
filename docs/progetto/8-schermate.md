@@ -42,7 +42,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-08 · 💡 La piccola ⓘ.** Le spiegazioni non stanno in vista. Dove un numero o un titolo ne ha bisogno c'è una ⓘ: passandoci sopra, o con un clic, si leggono al massimo due frasi, o una tabella piccola, e il collegamento al manuale. In una pagina ce ne sono al massimo tre. `fase 1 · guida 97`
 
-**SC-09 · 💡 Niente filtri in vista.** Le categorie a sinistra servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra: da sistemare». `fase 1 · guida 7, 8, 50 e 51`
+**SC-09 · 💡 Niente filtri in vista.** Le categorie a sinistra servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra: da sistemare». `fase 1 · guida 7, 8, 50 e 51`
 
 **SC-10 · 💡 Un pulsante spento dice perché.** Resta al suo posto e la ragione è scritta accanto, senza doverci passare sopra: «Ti mancano 120 €». `fase 1 · guida 9`
 
@@ -507,7 +507,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 │                │ │ 150 €   [Compra] │ │ 380 €   [Compra] │ │ 350 €   [Compra] │ │ 1.000 € [Compra] │ │
 │                │ └──────────────────┘ └──────────────────┘ └──────────────────┘ └──────────────────┘ │
 │                │ (seconda fila) Frigorifero a due porte, Cassa compatta,                             │
-│                │ Scaffale industriale piccolo, Scaffalatura refrigerata                              │
+│                │ Scaffale industriale piccolo, Scaffale refrigerato                                  │
 └────────────────┴─────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

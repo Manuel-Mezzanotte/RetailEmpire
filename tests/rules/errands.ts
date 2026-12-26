@@ -27,13 +27,15 @@ export const standAt = (state: State, col: number, row: number): void => { owner
 /** Un secondo che lavora, come ce ne saranno dalla fase 3. Va tolto prima di `sound` se non ha niente da fare: solo il proprietario può stare fermo. */
 export const helper = (state: State, col: number, row: number): PersonState =>
   enter(state, { kind: 'employee', look: 1, wardrobe: 1, cell: cellNumber(at(col, row)), facing: 0 })
+/** Un cliente fermo in una casella per un bel po': serve a chi guarda ciò che gli sta intorno. */
+export function customerAt(state: State, col = 12, row = 10): PersonState {
+  const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(col, row)), facing: S })
+  setWake(state, 'person', customer, state.now + 100_000_000)
+  return customer
+}
 /** Un cliente compra dei pezzi da un ripiano, mentre il proprietario fa altro. */
 export function buyFrom(state: State, furniture: Id, shelf: number, product: CatalogId, units: number): void {
-  let customer = state.people.find(({ kind }) => kind === 'customer')
-  if (!customer) {
-    customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(12, 10)), facing: S })
-    setWake(state, 'person', customer, state.now + 100_000_000)
-  }
+  const customer = state.people.find(({ kind }) => kind === 'customer') ?? customerAt(state)
   moveUnits(state, { product, units, from: { at: 'onShelf', furniture, shelf }, to: { at: 'withCustomer', person: customer.id } })
   checkTrips(state)
 }

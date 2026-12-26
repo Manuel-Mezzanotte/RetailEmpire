@@ -16,6 +16,7 @@ export interface Snapshot {
   }[]
   readonly prices: Readonly<Record<CatalogId, Cents>>
   readonly dock: readonly (DockCrate | null)[]
+  readonly cargo: readonly DockCrate[]   // i colli a bordo del camion, come in `Change`; nessuno se è via o ha già scaricato tutto
   readonly people: readonly {
     readonly who: Slot; readonly person: PersonLook; readonly holds: Holding | null
     readonly face: 'happy' | 'calm' | 'upset'; readonly hurry: boolean

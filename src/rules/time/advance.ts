@@ -5,6 +5,7 @@ import type { Time } from '../../shared/basics'
 import { beside } from '../beside'
 import { deliver, unloadWaiting } from '../goods/deliveries'
 import { driveOn } from '../goods/truck'
+import { goOn, turn } from '../hours/opening'
 import { watch } from '../notices/watch'
 import { arrive } from '../plan/furniture'
 import type { State } from '../state'
@@ -14,7 +15,7 @@ import { wakesOf, type Bell, type Rung, type Wake } from './wakes'
 
 /** Che cosa succede quando suona una sveglia. */
 const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = {
-  midnight, furniture: arrive, person: wakeUp, delivery: deliver, truck: driveOn,
+  midnight, shop: turn, furniture: arrive, person: wakeUp, delivery: deliver, truck: driveOn,
 }
 function ring<B extends Bell>(state: State, { bell, thing }: Wake<B>): void { RING[bell](state, thing) }
 
@@ -39,6 +40,7 @@ function ringUntil(state: State, until: Time): void {
     wake.thing.wake = null            // ha suonato: chi ne vuole un'altra se la mette
     ring(state, wake)
     if (side.roomFreed) unloadWaiting(state)
+    goOn(state)
     if (side.watchNow) watch(state)
   }
   state.now = until

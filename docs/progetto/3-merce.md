@@ -293,6 +293,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Cambiare prodotto a un modulo | Serve alla merce in viaggio (ME-33) | «Serve per la consegna delle 14:00» | 1 |
 | «Rifornisci» | I ripiani sono già pieni | «È già tutto pieno» | 1 |
 | «Rifornisci» | Non c'è merce | «Latte fresco: non c'è niente da portare»; se è in viaggio, «Latte fresco: in arrivo alle 14:00» | 1 |
+| «Porta in magazzino», «Riporta in magazzino» | Nel retro nessuno scaffale montato è fatto per quel prodotto (ME-19) | «Latte fresco: serve uno scaffale refrigerato», «Penne: serve uno scaffale da magazzino» | 1 |
 | «Porta in magazzino», «Riporta in magazzino» | Non c'è posto | «Non c'è posto per 20 pezzi» | 1 |
 | Liquidare | Tutti i pezzi sono già riservati per un lavoro (ME-06) | «Questi pezzi servono già» | 2 |
 

@@ -98,6 +98,7 @@ export const reasons: ReasonTexts = {
   'restock.full': 'Everything is already full',
   'restock.nothing': ({ product, arrives }) =>
     `${nameOf(product).en}: ${arrives === undefined ? 'nothing to bring' : `arriving at ${hour(arrives)}`}`,
+  'rack.needed': ({ product, keeps }) => `${nameOf(product).en}: it needs a ${{ normal: 'storage rack', cold: 'refrigerated rack', frozen: 'walk-in freezer' }[keeps]}`,
   'takeBack.noRoom': ({ units }) => noRoomFor(units),
   'takeBack.nothing': 'There’s nothing to take back here',
   'store.nothing': 'There’s nothing at the loading dock',
