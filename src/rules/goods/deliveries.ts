@@ -1,11 +1,14 @@
 // Le consegne: partono appena l'ordine è pagato, arrivano al loro minuto ed entrano da sole (ME-27, ME-34…36).
+import { getGoods } from '../../catalog'
 import type { Id } from '../../shared/basics'
 import type { OrderLine } from '../../shared/commands'
 import { beside } from '../beside'
-import { newId, type DeliveryState, type State } from '../state'
+import { goodsArrived, goodsUnloaded, type Unloaded } from '../notices/events'
+import { newId, type DeliveryState, type Stack, type State } from '../state'
 import { setWake } from '../time/wakes'
 import { inOrder, loadsOf, shipmentsOf } from './arrivals'
-import { moveUnits } from './move'
+import { cratesFor, cratesOf } from './count'
+import { moveUnits, type Move } from './move'
 import { stow } from './stow'
 import { awaitNext, bring, isAboard, rest } from './truck'
 
@@ -28,15 +31,33 @@ export function send(state: State, orderId: Id, lines: readonly OrderLine[]): vo
 
 /** Suona la sua sveglia: il camion è allo scarico, e la merce entra da sola (ME-36). */
 export function deliver(state: State, delivery: DeliveryState): void {
+  const crates = cratesOf(delivery.goods)
   bring(state, delivery.goods)
-  unload(state, delivery)
+  goodsArrived(state, { crates, ...unload(state, delivery) })
   rest(state)
 }
 
-/** Fa scendere ciò che ci sta. Il resto conta ancora come «in viaggio», e aspetta sul camion (ME-35). */
-function unload(state: State, delivery: DeliveryState): void {
-  for (const move of stow(state, loadsOf(delivery)).moves) moveUnits(state, move)
-  if (delivery.goods.length === 0) state.deliveries.splice(state.deliveries.indexOf(delivery), 1)
+/** Fa scendere ciò che ci sta, e dice dove. Il resto conta ancora come «in viaggio», e aspetta sul camion (ME-35). */
+function unload(state: State, delivery: DeliveryState): Unloaded {
+  const { goods } = delivery, before = goods.map((stack) => ({ ...stack })), { moves } = stow(state, loadsOf(delivery))
+  for (const move of moves) moveUnits(state, move)
+  if (goods.length === 0) state.deliveries.splice(state.deliveries.indexOf(delivery), 1)
+  return unloaded(before, moves, goods)
+}
+/**
+ * I colli scesi per intero. I pezzi riempiono prima il magazzino, poi lo scarico, e gli ultimi restano a bordo: un collo diviso fra i
+ * primi due conta allo scarico (ME-41), uno rimasto a metà sul camion conta quando finisce di scendere.
+ */
+function unloaded(before: readonly Stack[], moves: readonly Move[], left: readonly Stack[]): Unloaded {
+  let stockroom = 0, dock = 0
+  for (const { product, units } of before) {
+    const aboard = cratesFor(product, left.find((stack) => stack.product === product)?.units ?? 0)
+    const inside = moves.reduce((sum, { product: one, units: some, to }) => (one === product && to.at === 'inStockroom' ? sum + some : sum), 0)
+    const outside = cratesFor(product, Math.max(0, units - aboard * getGoods(product).crate - inside))
+    dock += outside
+    stockroom += cratesFor(product, units) - aboard - outside
+  }
+  return { stockroom, dock }
 }
 
 /**
@@ -47,6 +68,6 @@ function unload(state: State, delivery: DeliveryState): void {
 export function unloadWaiting(state: State): void {
   beside(state).roomFreed = false
   if (!state.deliveries.some(isAboard)) return
-  for (const delivery of inOrder(state).filter(isAboard)) unload(state, delivery)
+  for (const delivery of inOrder(state).filter(isAboard)) goodsUnloaded(state, delivery.arrives, unload(state, delivery))
   if (!state.deliveries.some(isAboard)) rest(state)
 }

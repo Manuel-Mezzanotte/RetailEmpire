@@ -59,6 +59,7 @@ export const entry: typeof italian = {
     buttons: {
       toMenu: 'Menu',
       create: 'Create game',
+      creating: 'Creating the game…',
     },
     refusals: {
       nameMalformed: 'Use 2 to 24 characters, with at least one letter or number.',

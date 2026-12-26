@@ -31,7 +31,7 @@ Tutto lo stato di [regole.md](regole.md), 3, tranne ciò che si ricava. In più 
 | Le ore di un solo piano, reparto o prodotto | 7 giorni. Si ricavano dalle visite: qui si scrive solo il personale di ogni reparto, dalla fase 3 | SO-38, 39, 46, 77 | 7 kB |
 | I passaggi, per casella e per reparto | L'ora in corso e quella prima | SV-99 | 48 kB |
 | I totali di ogni giorno | Sempre: conto, clienti, cause, e ciò che serve all'attrattiva | CL-28, 29, 132; SO-36 | 48 kB |
-| Gli avvisi | 7 giorni | SC-130 | 2 kB |
+| Gli avvisi | 7 giorni; qui ne nascono 60 al giorno | SC-130 | 9 kB |
 | I turni, dalla fase 3 | La settimana scorsa, questa e la prossima, con un sì o no per ogni giorno già preparato 💡. *Perché anche la scorsa:* un turno della domenica notte finisce di lunedì | SQ-29, 42, 178 | 7 kB |
 | Il lavoro di ogni persona, dalla fase 3 | 7 giorni 💡, ora per ora: lavori finiti, minuti attivi, e com'è passato il resto. Giorno per giorno, che cosa ha mosso il suo umore | SO-47, 48; SQ-84 | 16 kB |
 | I ladri usciti, uno per uno, dalla fase 3 | 7 giorni 💡: numero, profilo, lista, che cosa ha preso ognuno e com'è finita; di chi esce a mani vuote la causa con la sua fotografia, come in una visita (CL-99). Poi i totali di ogni giorno: merce rubata, merce ripresa, e quante volte una guardia ha chiamato la polizia | SC-37, 229, 230; SQ-146, 151; SV-58 | 20 kB |
@@ -66,18 +66,20 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 - **I nomi si scrivono una volta, in cima al file,** nell'elenco `names`: prodotti, arredi e ogni altra parola di una tabella. L'asterisco in fondo a una colonna dice che i suoi numeri sono posti in quell'elenco. *Perché un segno, e non un elenco di quali colonne:* chi aggiunge una colonna di nomi non se ne deve ricordare. Per questo nello stato non può esserci una chiave `n`, né una che finisce con `*`: `columns()` si ferma con un errore.
 - **`totals` serve a chi riapre:** i pezzi di merce, il saldo, gli XP e il contatore degli id devono tornare (sezione 3).
 - **Un numero che il file non sa scrivere ferma il salvataggio.** `NaN`, un infinito o mezzo centesimo tornerebbero `null` o diversi. `pack()` si ferma e dice in quale voce; le regole si fermano con lui ([TECNICA.md](../TECNICA.md), 8), e resta la copia di prima. ✅
-- **`page` non è della partita:** le regole lo conservano e basta. Se manca o è rovinato la partita si apre lo stesso, e si guarda dal posto di partenza.
+- **`page` non è della partita:** le regole lo conservano e basta. Se è `null`, manca o è rovinato la partita si apre lo stesso, e si guarda tutto il negozio.
 
 **Come si fa una copia**
 
 1. Le regole scrivono il testo e lo consegnano come blocco di byte, senza ricopiarlo. Con 5 MB di testo stanno ferme 35-41 ms. ✅
 2. Il **processo dei salvataggi** comprime: 113-126 ms, mentre il gioco va avanti. ✅
-3. **La riapre**, per vedere che si legga e che `game` e `totals` siano quelli attesi. Costa circa 20 ms. *Perché:* un file rovinato non deve prendere il posto di uno buono.
+3. **La riapre**, e confronta il testo con quello di prima, byte per byte. Costa circa 20 ms. *Perché:* un file rovinato non deve prendere il posto di uno buono.
 4. La scrive nel browser (1-2 ms ✅), poi la spedisce.
 
-**Quando si riapre** fa tutto lui, al contrario: scarica la copia o la rilegge dal browser, la apre, controlla `game` e `totals`. Alle regole arriva sempre il testo, in byte: comprimere e aprire è affare suo.
+**Quando si riapre** fa tutto lui, al contrario: scarica la copia o la rilegge dal browser, e la apre. Alle regole arriva sempre il testo, in byte: comprimere e aprire è affare suo. I `totals` li controllano loro, che la partita la ricostruiscono (sezione 3).
 
-**La busta** che si spedisce, e che si tiene nel browser, è una sola: le quattro lettere `RES1`, la lunghezza della testata (4 byte, il più basso per primo), la testata in JSON, l'immagine, la partita. Nella testata, che pesa al massimo 16 kB, ci sono i codici della sezione 4, il nome della copia, il riassunto dello slot ([formati.md](formati.md), 10) e i due pesi. *Perché una busta e non tre richieste:* riassunto, immagine e partita arrivano insieme o non arrivano.
+**Se non è cambiato niente non nasce una copia.** Il processo confronta l'impronta del testo (SHA-256) con quella dell'ultima, senza guardare `page`: chi ha solo girato la vista non ha niente da salvare. Per questo `page` è sempre l'ultima voce del file.
+
+**La busta** che si spedisce è una sola: le quattro lettere `RES1`, la lunghezza della testata (4 byte, il più basso per primo), la testata in JSON, l'immagine, la partita. Nella testata, che pesa al massimo 16 kB, ci sono i codici della sezione 4, il nome della copia, il riassunto dello slot ([formati.md](formati.md), 10) e i due pesi. *Perché una busta e non tre richieste:* riassunto, immagine e partita arrivano insieme o non arrivano.
 
 **L'immagine** (PA-87) è la vista del negozio in quel momento: 480 × 270, WebP o JPEG, al massimo 40 kB. La prepara il Negozio 3D ([negozio-3d.md](negozio-3d.md), 4.6); il sito riconosce il tipo dalle prime lettere e rifiuta gli altri. Se non può, la busta parte senza: un'immagine non ferma mai un salvataggio.
 
@@ -141,7 +143,7 @@ Nella testata della busta:
 | `after` | Il codice della copia di cui questa prende il posto: quella da cui la partita è andata avanti, o quella che il giocatore ha visto e ha accettato di perdere. `null` se lo slot era vuoto |
 | `base` | Il codice dell'ultima copia per lo slot 1 fatta o aperta da questa partita. Serve quando si carica uno slot manuale (PA-97) |
 | `game` | Il codice della partita, lo stesso per tutte le sue copie: quello scritto nel file (sezione 2) |
-| `kept` | Solo per lo slot 1, e solo finché la partita che ci è appena entrata non ha la prima conferma: il codice della copia in cui è stata conservata quella di prima (PA-118). Altrimenti `null` |
+| `kept` | Solo per lo slot 1, e solo finché la partita che ci è appena entrata non ha una copia sul sito: il codice della copia in cui è stata conservata quella di prima (PA-118). Altrimenti `null` |
 | `window` | Il codice della finestra |
 
 **`after` non è «ciò che il sito ha adesso»**, nemmeno quando il gioco lo sa. Cambia solo quando il sito conferma una copia di questa partita, o l'eliminazione dello slot fatta da questa finestra. *Perché:* altrimenti il sito direbbe sempre di sì, e la copia di un altro computer sparirebbe senza una domanda.
@@ -149,10 +151,11 @@ Nella testata della busta:
 Il sito guarda la testata: se il `format` è più alto del suo risponde `400`. Poi prende il lucchetto dell'account, così una richiesta alla volta, e in una transazione sola:
 
 1. **Conosce già `save`?** Non scrive: risponde che è arrivata, e quale codice c'è adesso nello slot. Ogni slot ricorda gli ultimi cento codici accettati o eliminati.
-2. **Slot 1, e sta giocando un'altra finestra?** `PLAYING_ELSEWHERE`.
-3. **Nello slot c'è `after`?** Se no, `NEWER_COPY`, con il codice e il riassunto di ciò che c'è, e con `knew`: vero se lo slot ricorda `after`, **o quella partita**. Ogni slot ricorda le ultime venti partite passate di lì. *Perché anche la partita:* cento codici sono poco più di tre ore di gioco. Riaprendo un portatile rimasto chiuso più a lungo, una partita eliminata altrove tornerebbe da sola. ✅
-4. **C'è `kept`?** Se nello slot 1 c'è una partita, e nessuno dei tre slot conosce quel codice, `NEWER_COPY`: si vedono le due copie. *Perché:* il mini PC è tornato alla copia della notte, e la partita conservata non c'è più. L'unica rimasta è quella nello slot 1. ✅
-5. Scrive partita, immagine, riassunto, codice e data; la revisione cresce di uno.
+2. **Il disco è quasi pieno?** `DISK_FULL` (sezione 10). *Perché non prima:* una copia già arrivata non occupa altro spazio. Chi ne ha perso la conferma deve riceverla anche a disco pieno, o leggerebbe «Da sincronizzare» accanto a una partita al sicuro.
+3. **Slot 1, e sta giocando un'altra finestra?** `PLAYING_ELSEWHERE`.
+4. **Nello slot c'è `after`?** Se no, `NEWER_COPY`, con il codice e il riassunto di ciò che c'è, e con `knew`: vero se lo slot ricorda `after`, **o quella partita**. Ogni slot ricorda le ultime venti partite passate di lì. *Perché anche la partita:* cento codici sono poco più di tre ore di gioco. Riaprendo un portatile rimasto chiuso più a lungo, una partita eliminata altrove tornerebbe da sola. ✅
+5. **C'è `kept`?** Se nello slot 1 c'è una partita, e nessuno dei tre slot conosce quel codice, `NEWER_COPY`: si vedono le due copie. *Perché:* il mini PC è tornato alla copia della notte, e la partita conservata non c'è più. L'unica rimasta è quella nello slot 1. ✅
+6. Scrive partita, immagine, riassunto, codice e data; la revisione cresce di uno.
 
 **Copiare uno slot** segue gli stessi passi: il browser sceglie il codice della copia nuova e dice quale ha visto in tutti e due gli slot. Se la risposta si perde, richiede con lo stesso codice. Lo fa il database da solo (`INSERT … SELECT`): il file non torna nel browser. Il `base` della copia nuova è il codice di quella copiata.
 
@@ -176,7 +179,7 @@ Quando il sito dice «fatto» il browser toglie le copie mostrate, e solo quelle
 |---|---|
 | Fatto | «Salvato». La copia non aspetta più. Se intanto ne è nata una più nuova, quella parte subito dopo, con questo codice come `after` |
 | Era già arrivata, ma nello slot adesso c'è un'altra copia, o niente | Non aspetta più. Se è lo slot 1 e c'è un'altra copia, un'altra finestra ha continuato da lì: questa si ferma (PA-107) |
-| `NEWER_COPY`, e il codice che c'è è **uno dei suoi**, mandato prima e rimasto senza risposta | Rimanda la copia con quel codice. Nessuno vede niente |
+| `NEWER_COPY`, e il codice che c'è è **uno dei suoi**, mandato prima e rimasto senza risposta | Quella copia era arrivata, e vale come confermata: questa riparte con quel codice come `after`, e senza `kept`. Nessuno vede niente. *Perché senza `kept`:* nello slot c'è già questa partita. Se il mini PC è tornato alla copia della notte quel codice non lo conosce più nessuno, e la copia ripartirebbe per sempre senza arrivare. ✅ |
 | `NEWER_COPY`, slot vuoto, `knew` falso | Nessuno ha eliminato niente: il mini PC è tornato alla copia della notte, e quella partita non l'ha mai vista. La rimanda da sola con `after` vuoto (PA-121) |
 | `NEWER_COPY`, slot vuoto, `knew` vero | Lo slot è stato eliminato da un'altra finestra. Mostra la copia e chiede, anche mentre si gioca (PA-121, SC-26). «Rimettila lì» la rimanda con `after` vuoto; «Lasciala perdere» la toglie dal browser e, se è la partita aperta, riporta al menu |
 | `NEWER_COPY`, in ogni altro caso | Le due copie, una accanto all'altra (PA-108). Quella del browser resta lì finché non si è scelto; se la si conserva, la copia nuova per lo slot manuale nasce nella stessa scrittura che toglie questa. Poi, se era la partita aperta, si riapre subito quella del sito; prima del menu, invece, si passa alla copia che aspetta dopo (PA-120) |
@@ -289,11 +292,11 @@ const REFUSAL_STATUS = {
 
 ## 5. La copia nel browser
 
-In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, la busta, `after`, `kept`, `base`, e i codici già mandati e rimasti senza risposta.
+In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `after`, `kept`, `base`, nome, riassunto, e i codici già mandati e rimasti senza risposta. La partita compressa e l'immagine stanno in un archivio a parte, scritte insieme alla riga. *Perché a parte:* per sapere che cosa aspetta non si devono leggere tre megabyte a copia. La busta si scrive solo quando la copia parte, perché intanto `after` può cambiare.
 
 *Perché non una riga per slot:* per trenta secondi possono scrivere in due (PA-107), e una non deve coprire la copia dell'altra. ✅ Con una riga per slot si perdeva una copia in quasi nove storie a caso su dieci.
 
-**Oltre a quelle che aspettano ce n'è una già arrivata:** l'ultima, oppure quella scaricata dal sito, scritta qui appena la si apre. Serve solo a rifare un errore ([TECNICA.md](../TECNICA.md), 8): non si spedisce e non si mostra mai. *Perché anche quella scaricata:* finché non se ne fa una nuova, è l'unico punto da cui rifare le mosse.
+**Oltre a quelle che aspettano, ogni finestra tiene la sua ultima copia**, fatta o aperta, anche dopo che è arrivata: sta in un terzo archivio, una per finestra, e quella di una finestra chiusa si toglie. Serve solo a rifare un errore ([TECNICA.md](../TECNICA.md), 8): non si spedisce e non si mostra mai. *Perché anche quella scaricata dal sito:* finché non se ne fa una nuova, è l'unico punto da cui rifare le mosse.
 
 **È un ponte, non un archivio.** Il browser può cancellare ciò che un sito ha scritto quando il disco è pieno, e Safari anche dopo sette giorni in cui non si tocca quel sito. 📖 [WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/). Alla prima copia la pagina chiede di non farlo, con `navigator.storage.persist()`: il browser può dire di no. 📖 [MDN, persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)
 
@@ -316,9 +319,12 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, la b
 - **Mentre si gioca** si spediscono solo l'ultima copia di questa partita per lo slot 1 e quelle che questa finestra ha fatto a mano. Una copia dello slot 1 rimasta da un'altra partita aspetta il menu.
 - **Salvando a mano su uno slot dove una copia aspetta ancora**, la conferma di PA-93 mostra quella: è lei che si perde, non quella del sito.
 - **Chiudendo la pagina non si riesce a spedire una partita:** dopo la chiusura il browser lascia partire al massimo 64 kB. 📖 [MDN, RequestInit](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit). La copia resta lì e parte la volta dopo.
-- **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104.
-- **Dopo un errore delle regole non si salva più**, né qui né sul sito.
+- **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104. Ciò che non è stato scritto o tolto si rifà con la copia dopo.
+- **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
 - Durante il salto si aspetta la fine.
+- **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
+- **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta, o se il sito non la prenderebbe, la copia parte senza.
+- **Una partita nuova, o la copia dello slot 2 o 3, ha bisogno del sito**, a meno che qui aspetti già una copia per lo slot 1: solo lui sa che cosa c'è lì. Senza risposta non cambia niente (SC-12).
 
 **Quando si apre il gioco** (PA-120, 121), dopo l'accesso e prima del menu:
 
@@ -393,7 +399,7 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 | far partire una richiesta da un altro sito | `Origin`, `SameSite`, `__Host-` |
 | scoprire chi ha un account | Risposte e tempi uguali quando si entra. Registrandosi si legge se un'email è già usata (PA-06): non si può evitare senza mandare email, quindi si contano i tentativi |
 | riempire il disco | 3 MB a partita, 40 kB a immagine, tre slot, un originale per slot: un account non arriva mai a 20 MB. Al massimo 15 MB al minuto e 1 GB al giorno per account 💡, poi `429`. Un account che non ha mai salvato niente si toglie dopo 30 giorni (PA-13). Un limite allo spazio per le partite, e una rete di sicurezza sul disco (sezione 10) |
-| far cadere il sito con richieste enormi | Il corpo si legge a pezzi e ci si ferma al limite. Al massimo due richieste pesanti per account e otto in tutto. Anche una copia fra slot è una richiesta pesante |
+| far cadere il sito con richieste enormi | Il corpo si legge a pezzi, e ci si ferma al limite o dopo un minuto. Al massimo due richieste pesanti per account e otto in tutto, poi `BUSY`. Anche una copia fra slot è una richiesta pesante |
 | mandare un file cattivo | Il sito non lo apre: guarda solo peso, prime lettere e testata. Lo apre il browser di chi l'ha mandato |
 | scrivere un programma nel nome del negozio | React scrive i testi come testi. In più le intestazioni permettono solo i nostri file (CSP) |
 | barare | Può farlo, a casa sua: è un gioco per una persona, senza classifiche (guida 110) |
@@ -406,13 +412,14 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 
 ✅ Le righe con la stella vengono da una prova: due computer, fino a tre finestre, richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo, computer che si addormentano, «Esci», «Continua», caricamenti dal menu e mentre si gioca, slot eliminati, il disco pieno per qualche ora, il sito tornato alla notte prima, anche a una notte in cui la partita non era ancora nata. **20.000 storie a caso, più di un milione di invii, nessuna copia persa** senza che il giocatore l'abbia vista e l'abbia scelto. Che cosa succede togliendo una regola per volta è in [TECNICA.md](../TECNICA.md), 15.
 
-La prova si riscrive fra quelle del progetto: gira a ogni unione, in mezzo minuto. **La soglia è zero danni su 20.000 storie, senza eccezioni.** È un danno se:
+La prova del progetto è `tests/save/stories.random.ts`: fa le stesse storie con il motore vero e il sito finto, e gira a ogni unione, in meno di un minuto. **La soglia è zero danni su 20.000 storie, senza eccezioni.** È un danno se:
 
 - una copia sul sito viene sostituita senza che il giocatore l'abbia vista;
 - sparisce qualcosa di cui il gioco aveva detto «Salvato»;
 - torna una copia con un codice già eliminato;
 - sparisce una copia fatta a mano, anche se non è mai arrivata al sito;
-- una copia lascia il browser senza essere arrivata, senza che un'altra vada avanti da lì e senza che il giocatore l'abbia vista. *Perché quest'ultimo:* è il solo che trova una copia buttata in silenzio, come faceva la regola di prima.
+- una copia lascia il browser senza essere arrivata, senza che un'altra vada avanti da lì e senza che il giocatore l'abbia vista. *Perché questo:* è il solo che trova una copia buttata in silenzio, come faceva la regola di prima;
+- alla fine, con la rete e il sito che funzionano e nessuna domanda aperta, una copia aspetta ancora. *Perché:* il prototipo non lo guardava, e nascondeva un difetto: dopo un ritorno alla notte una copia con `kept` ripartiva per sempre (sezione 4). ✅
 
 Come si conta:
 
@@ -524,7 +531,7 @@ ALTER TABLE "Slot" SET (toast.autovacuum_vacuum_scale_factor = 0.05);
 - **L'elenco degli slot non legge mai `file` e `picture`:** si nominano le colonne che servono (`select`). *Perché:* altrimenti per mostrare tre righe il sito caricherebbe 6 MB, a ogni segnale.
 - **Ogni salvataggio lascia sul disco la copia di prima**, finché PostgreSQL non passa a pulire. Di suo aspetta che le righe vecchie siano il 20%; l'ultima riga qui sopra lo abbassa al 5%. 📖 [PostgreSQL, Vacuuming](https://www.postgresql.org/docs/18/runtime-config-vacuum.html)
 - **Le date** sono `timestamptz`, e Prisma lavora in UTC (`-c TimeZone=UTC`). *Perché:* con un altro fuso Prisma le sposta di una o due ore; è già successo nella dashboard del mini PC.
-- **Il riassunto si controlla** con zod, `strictObject`: un campo in più viene rifiutato.
+- **Il riassunto si controlla** con zod, `strictObject`: un campo in più viene rifiutato. Un carattere che il database non sa scrivere (lo zero, o mezzo carattere) diventa «�». *Perché non si rifiuta:* per una lettera strana in un nome quella partita non si salverebbe più.
 - **Ogni notte** si tolgono accessi scaduti, copie da parte oltre i 30 giorni e account che in 30 giorni non hanno mai salvato niente. Chi ha avuto una partita e l'ha eliminata non si tocca.
 - **Lo spazio per le partite** (PA-123). Un numero massimo di account non c'è: la registrazione è aperta a tutti (decisione 26). C'è un limite di spazio. Lo sceglie Manuel prima di andare online, e lo cambia quando vuole con `sudo retail-empire spazio <GB>`: il valore sta nel file di Docker sul mini PC (`RETAIL_EMPIRE_SAVES_GB`), e il comando riaccende il sito senza ricostruire il gioco, come fa AI Giants con le registrazioni.
   - **Quanto serve.** Un account con tre partite da ipermercato occupa circa 6 MB, il doppio nel mese dopo un cambio di formato: anche allora in 1 GB ne stanno circa ottanta. Sul disco quel giga conta undici volte, perché ci sono anche le dieci copie del database.

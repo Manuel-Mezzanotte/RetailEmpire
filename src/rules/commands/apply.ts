@@ -2,6 +2,7 @@
 import type { Command } from '../../shared/commands'
 import type { Reply } from '../../shared/reasons'
 import { unloadWaiting } from '../goods/deliveries'
+import { watch } from '../notices/watch'
 import { isPlain } from '../saves/plain'
 import { object, text, type Parts } from '../saves/shape'
 import type { State } from '../state'
@@ -9,6 +10,7 @@ import { furnitureBuy } from './furniture-buy'
 import { furnitureMove } from './furniture-move'
 import { furnitureSell } from './furniture-sell'
 import { goodsOrder } from './goods-order'
+import { noticeRead } from './notice-read'
 import { ownerGo } from './owner-go'
 import { ownerStop } from './owner-stop'
 import { ownerWork } from './owner-work'
@@ -19,7 +21,7 @@ import { timePause } from './time-pause'
 /** Le mosse costruite. Le altre di formati.md, 2 arrivano con i loro giri. */
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
-  'goods.order': goodsOrder, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
+  'goods.order': goodsOrder, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork, 'notice.read': noticeRead,
 }
 /** `null` se una mossa così non c'è, o se è fatta male: è un difetto di chi la manda, non delle regole. */
 function ruleFor<Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | null {
@@ -36,5 +38,6 @@ export function apply(state: State, command: Command): Reply {
   if (why) return { ok: false, why }
   const made = rule.run(state, command)
   unloadWaiting(state)
+  watch(state)
   return typeof made === 'number' ? { ok: true, made } : { ok: true }
 }

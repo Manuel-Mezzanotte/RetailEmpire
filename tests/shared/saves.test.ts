@@ -1,6 +1,8 @@
 // La busta di una copia, byte per byte: la forma è quella di docs/tecnica/salvataggi.md, 2, riscritta qui a mano.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { FORMAT } from '@/rules'
+import { FORMAT as TAKEN } from '@/server/saves/shapes'
 import { BadSave, packSave, readSave, REFUSAL_STATUS, SAVE_LIMITS, type SaveHeader } from '@/shared/saves'
 
 const HEADER: Omit<SaveHeader, 'picture' | 'file'> = {
@@ -64,4 +66,8 @@ test('formati, i no del sito: ogni codice ha il suo numero', () => {
     FOREIGN_ORIGIN: 403, NOT_FOUND: 404, INVALID_INPUT: 400, PAYLOAD_TOO_LARGE: 413, TOO_MANY_REQUESTS: 429,
     DISK_FULL: 503, BUSY: 503, UNAVAILABLE: 503,
   })
+})
+
+test('salvataggi, 3: il sito prende le partite fino al formato che scrivono le regole', () => {
+  assert.equal(TAKEN, FORMAT)
 })

@@ -7,6 +7,7 @@ import { entry as entryEn } from './en/entry'
 import { furniture as furnitureEn } from './en/furniture'
 import { manual as manualEn } from './en/manual'
 import { parts as partsEn } from './en/parts'
+import { saves as savesEn } from './en/saves'
 import { tablet as tabletEn } from './en/tablet'
 import type { Language } from './format'
 import { bars as barsIt } from './it/bars'
@@ -15,6 +16,7 @@ import { entry as entryIt } from './it/entry'
 import { furniture as furnitureIt } from './it/furniture'
 import { manual as manualIt } from './it/manual'
 import { parts as partsIt } from './it/parts'
+import { saves as savesIt } from './it/saves'
 import { tablet as tabletIt } from './it/tablet'
 import type { ManualEntry } from './sentences'
 
@@ -26,6 +28,7 @@ export { sayCard } from './saying'
 export type { ManualEntry, NoticeLines } from './sentences'
 
 export const entry = { it: entryIt, en: entryEn }
+export const saves = { it: savesIt, en: savesEn }
 export const bars = { it: barsIt, en: barsEn }
 export const tablet = { it: tabletIt, en: tabletEn }
 export const cards = { it: cardsIt, en: cardsEn }

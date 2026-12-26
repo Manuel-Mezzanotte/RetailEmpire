@@ -12,13 +12,14 @@ import type { Model } from './model'
 import type { Palette } from './palette'
 import type { Copy } from './series'
 import { SERIES, Series } from './series'
+import type { Box } from './shaper'
 import type { Shelving } from './shelving'
 import { drawn, shelve } from './shelving'
 
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
 /** Le buste delle casse (ME-111) hanno il disco del colore principale dell'azienda, come quelle di chi ha comprato. Il loro collo no. */
-export function inShop(look: ProductLook, product: CatalogId, crate: boolean, { main }: Company): ProductLook {
+export function inShop<Look extends Company>(look: Look, product: CatalogId, crate: boolean, { main }: Company): Look {
   return !crate && SUPPLIES.some(({ id }) => id === product) ? { ...look, second: main } : look
 }
 
@@ -96,6 +97,28 @@ export class Goods {
     return { x: at.x + x * cos + z * sin, y, z: at.z - x * sin + z * cos, turn: at.turn + turn, scale: layout.scale }
   }
 
+  /** Quanti pezzi si vedono su ogni ripiano di un arredo: finché è uguale, la sua merce occupa lo stesso spazio. */
+  shownOn(slot: Slot, shelves: number): string {
+    return Array.from({ length: shelves }, (_, i) => this.shelves.get(`${slot}:${i + 1}`)).map((shelf) => (shelf ? `${shelf.product} ${drawn(shelf.units, shelf.capacity, shelf.layout.count)}` : '')).join()
+  }
+  /** Lo spazio che occupa la merce di un arredo, asse per asse, nelle misure dell'arredo: per il suo contorno (6.3). */
+  volumesOn(slot: Slot, { boards }: Model): Box[] {
+    return boards.flatMap((board) => {
+      const kept = this.shelves.get(`${slot}:${board.shelf}`)
+      if (!kept) return []
+      const { layout: { spots, scale, count }, product, units, capacity } = kept, [width, depth, height] = sizeOf(product).map((size) => size * scale)
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, top = 0
+      for (let i = 0; i < drawn(units, capacity, count); i++) {
+        const [x, y, z] = spots.subarray(i * 4, i * 4 + 3)
+        // su quest'asse, e non su quella sopra o sull'altro lato della gondola
+        if (Math.abs(x - board.x) > board.width / 2 || Math.abs(z - board.z) > board.depth / 2 || y < board.y - 0.001 || y > board.y + board.clear) continue
+        minX = Math.min(minX, x - width / 2); maxX = Math.max(maxX, x + width / 2); minZ = Math.min(minZ, z - depth / 2); maxZ = Math.max(maxZ, z + depth / 2)
+        top = Math.max(top, y - board.y + height)
+      }
+      return top ? [{ at: [(minX + maxX) / 2, board.y, (minZ + maxZ) / 2], size: [maxX - minX, top, maxZ - minZ], zone: 0, skip: ['bottom'] } as const] : []
+    })
+  }
+
   /** Un pezzo o un collo che si muove. Resta finché non si chiama `drop`. */
   carry(loose: Loose): Loose { this.loose.add(loose); return loose }
   drop(loose: Loose): void { this.loose.delete(loose) }
@@ -162,7 +185,7 @@ export class Goods {
 
 export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
 /** Di quanto la forma si adatta alle misure vere di un prodotto, senza ingrandirla. */
-function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
+export function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
   const real = sizeOf(product), [width, depth, height] = getShape(getGoods(product).shape).measures
   return [real[0] / (width / 1000), real[1] / (depth / 1000), real[2] / (height / 1000)]
 }
