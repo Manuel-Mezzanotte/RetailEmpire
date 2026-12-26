@@ -90,7 +90,7 @@ async function everything(page: Page): Promise<Record<string, string[]>> {
   return { bar: await lines(page.locator('header').first()), shelf, rack, spaghetti, stockroom }
 }
 
-test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si porta in magazzino e poi in sala; riaprendo la partita, o ricaricandola dopo aver venduto lo scaffale, ogni numero è quello di prima', async () => {
+test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina la pasta, la si porta in magazzino e poi in sala; riaprendo la partita, o ricaricandola dopo aver venduto lo scaffale, ogni numero è quello di prima; poi una cassa, le buste, si apre e si serve', async () => {
   const marta = somebody()
   await withPage('/', async (page) => {
     // chi ricarica mentre gioca risponde alla domanda del browser (SC-153)
@@ -187,7 +187,7 @@ test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si p
     await button(page, 'Accedi').click()
     assert.equal(await underContinue(page), same)
 
-    // verso il primo scontrino (giro 3): una cassa, un collo di buste, e «Apri ora»
+    // il primo scontrino: una cassa, un collo di buste, «Apri ora», e si serve chi arriva
     await button(page, 'Continua').click()
     await page.getByText('In pausa', { exact: true }).waitFor()
     await buy(page, 'Cassa compatta', TILL, '600 €')
@@ -199,6 +199,7 @@ test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si p
     await products.getByRole('button', { name: 'Guarda e paga' }).click()
     // cento buste a 5 centesimi, e il trasporto di un collo
     await products.getByRole('button', { name: 'Paga 7,00 €' }).click()
+    await products.getByRole('table', { name: 'Ordini inviati' }).getByText('Buste di carta · 1 collo').waitFor()
     await page.getByText('440,50 €', { exact: true }).first().waitFor()
     await page.keyboard.press('Escape')
     await page.keyboard.press('Space')
@@ -211,5 +212,16 @@ test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si p
     await button(page, 'Chiuso').click()
     await button(page, 'Apri ora').click()
     await page.getByRole('region', { name: 'Aperto fino alle 20:00.', exact: true }).waitFor()
+    await (await choose(page, TILL)).getByRole('button', { name: 'Servi', exact: true }).click()
+    await page.getByText('440,50 €', { exact: true }).waitFor({ state: 'detached', ...HOURS })
+    await page.keyboard.press('Space')
+    await page.getByText('In pausa', { exact: true }).waitFor()
+
+    // un pacco di spaghetti costa 1,40 €: i soldi salgono di tanti pacchi interi, che non sono più sullo scaffale (CL-92). Chi è ancora in giro
+    // ne può avere altri, non ancora pagati (CL-62)
+    const bar = await lines(page.locator('header').first()), money = bar.find((line) => line.endsWith('€')) ?? '', cents = Number(money.replace(/[^\d]/g, ''))
+    const gone = 30 - Number(/^\d+/.exec((await lines(await choose(page, SHELF))).find((line) => line.endsWith('/30')) ?? '')?.[0]), sold = (cents - 44_050) / 140
+    assert.ok(Number.isInteger(sold) && sold >= 1 && sold <= gone, `saldo ${money}, e dallo scaffale mancano ${gone} pacchi`)
+    assert.ok(!bar.includes('0 / 130 XP'), 'uno scontrino dà esperienza (SV-01)')
   })
 })
