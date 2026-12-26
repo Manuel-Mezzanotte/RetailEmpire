@@ -678,7 +678,7 @@ export type ToRules =
   | { kind: 'watch'; key: string; page: PageRequest } | { kind: 'unwatch'; key: string }
   | { kind: 'visible'; on: boolean }                                                    // PA-46: no se si cambia scheda o applicazione
   | { kind: 'resync' }                                                                  // la vista vuole lo stato completo
-  | { kind: 'save'; n: number; page: PageState }
+  | { kind: 'save'; n: number; page: PageState | null }                                 // null: il negozio non si è ancora visto. Riaprendola si vede tutto il negozio
   | { kind: 'spare'; segments: ArrayBuffer }                                            // un blocco vuoto da riempire di nuovo
 
 export type FromRules =
@@ -701,6 +701,8 @@ export interface PageState { readonly camera: { x: number; z: number; floor: num
 
 - **Ogni comando ha un numero `n`** e una risposta con lo stesso numero. Si applicano nell'ordine in cui arrivano.
 - **`saved` e `bytes` sono il testo della partita, mai compresso.** A comprimerlo e ad aprirlo pensa solo il processo dei salvataggi ([salvataggi.md](salvataggi.md), 2).
+- **Una partita si può salvare senza la vista** (`page: null`). Riaprendola si guarda dall'inquadratura iniziale, «Tutto il negozio», come una nuova. *Perché:* la prima copia si fa appena si entra (PA-30), e il negozio può non aver ancora disegnato il primo fotogramma.
+- **La pagina sa subito se c'è qualcosa da salvare**, senza chiederlo: `changes()`, in `src/runtime/client.ts`, conta i comandi accettati e i messaggi in cui il tempo va avanti. Se è lo stesso numero di quando ha chiesto l'ultima copia, non è cambiato niente. *Perché:* quando si chiude la pagina il browser vuole una risposta in quell'istante (SC-153). Se una copia nasce davvero lo decide poi il processo dei salvataggi, che confronta il testo ([salvataggi.md](salvataggi.md), 2).
 - Il seme e il codice della partita li sceglie la pagina, con `crypto`: le regole non sanno inventare numeri a caso.
 - **Il `code` di `stopped` è una parola nostra**, mai il nome di una classe di errore. Dice che cosa si stava facendo: `time` se passava il tempo, altrimenti il `kind` della busta a cui si rispondeva. `process` vuol dire che si è rotto il processo stesso. In sviluppo, se è un controllo che non torna, è il codice della sua regola, come `SO-29`. *Perché:* arriva fino alle segnalazioni del sito, senza il testo dell'errore.
 - **`checkFailed` non ferma niente**, a differenza di `stopped`: il conto della merce o quello dei soldi non torna, e la partita va avanti ([regole.md](regole.md), 12). La pagina ci aggiunge la versione del gioco e lo manda al sito.

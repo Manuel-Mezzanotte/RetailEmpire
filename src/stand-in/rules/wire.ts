@@ -18,7 +18,7 @@ const MOST_STEPS = 5
 const START: FakeGame = { shop: 'Bottega di prova', symbol: 0, main: 27, second: 24, avatar: 0, difficulty: 'normal', seed: 1, game: 'stand-in' }
 
 /** Una copia è l'inizio e le mosse: il negozio finto rifà sempre le stesse cose, e così si ritrova dov'era. */
-interface Copy { readonly madeBy: typeof MADE_BY; readonly start: FakeGame; readonly moves: readonly Move[]; readonly now: Time; readonly page: PageState }
+interface Copy { readonly madeBy: typeof MADE_BY; readonly start: FakeGame; readonly moves: readonly Move[]; readonly now: Time; readonly page: PageState | null }
 interface Move { readonly at: Time; readonly command: Command }
 
 /** La copia dentro un salvataggio. `null` se non l'hanno scritta queste regole. */

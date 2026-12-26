@@ -50,8 +50,10 @@ export function createFakeServer(player: string | null = 'marta'): FakeServer {
     async fetch(input, init) {
       // un indirizzo senza il sito davanti, come lo scrive la pagina, vale anche in Node
       const request = new Request(input instanceof Request ? input : new URL(input, 'http://stand-in.test'), init)
-      const { signal, method, url } = request
-      signal.throwIfAborted()
+      const { method, url } = request
+      // si ascolta il segnale di chi chiede, non `request.signal`: in Node quello smette di sentire appena si libera un po' di memoria
+      const signal = init?.signal ?? (input instanceof Request ? input.signal : null)
+      signal?.throwIfAborted()
       const trouble = nextTrouble(`${method} ${new URL(url).pathname}`)
       if (trouble.offline) throw new TypeError('Failed to fetch')
       return unlessAborted(signal, travel(request, trouble))
@@ -143,9 +145,9 @@ const cloudflare = (): Response => new Response('<!doctype html><title>502: Bad 
 const never = (): Promise<never> => new Promise(() => {})
 const pause = (time = 0): Promise<void> => (time > 0 ? new Promise((done) => setTimeout(done, time)) : Promise.resolve())
 /** Come la `fetch` vera: chi si stanca di aspettare riceve subito il motivo per cui ha smesso. */
-function unlessAborted<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+function unlessAborted<T>(signal: AbortSignal | null, work: Promise<T>): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason as Error), { once: true })
+    signal?.addEventListener('abort', () => reject(signal.reason as Error), { once: true })
     work.then(resolve, reject)
   })
 }
