@@ -12,7 +12,7 @@ export function createWorld(canvas: HTMLCanvasElement, tell: (event: WorldEvent)
 }
 
 export { Camera } from './camera'
-export { cellsOf, edgeLine, edgeNear, fromGround, landsOf, standing } from './grid'
+export { cellAt, cellsOf, edgeLine, edgeNear, fromGround, landsOf, onGrid, standing } from './grid'
 export { createAddressBook } from './miniatures'
 export type { Form, Model, ModelSource, Shape } from './model'
 export { siteModels } from './models'

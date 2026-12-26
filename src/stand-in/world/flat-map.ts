@@ -12,7 +12,7 @@ import type { Thing } from '../../shared/world'
 import { format, furnitureName, sayCard, type Language } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
-  Camera, MARK, UNPAINTED, cellsOf, edgeLine, edgeNear, fromGround, landsOf, pieceAt, standing,
+  Camera, MARK, UNPAINTED, cellAt, cellsOf, edgeLine, edgeNear, fromGround, landsOf, onGrid, pieceAt, standing,
 } from '../../world'
 
 const GROUND = { grass: '#93a986', asphalt: '#6d777a', pavement: '#cfcabf', street: '#454d50', sales: '#dfe5e4', back: '#b6bfc0', dock: '#8a9496' }
@@ -83,6 +83,12 @@ export class FlatMap implements Painter {
   edgeAt(x: number, y: number): { edge: Edge; side: 0 | 1 } | null {
     const at = this.camera.ground(x, y)
     return at && edgeNear(at.x, at.z, this.camera.view.floor)
+  }
+
+  /** Dall'alto è la casella sotto il puntatore, anche se c'è sopra un arredo. */
+  walkAt(x: number, y: number): Cell | null {
+    const at = this.camera.ground(x, y), cell = at && cellAt(at.x, at.z, this.camera.view.floor)
+    return cell && onGrid(cell) ? cell : null
   }
 
   thingAt(x: number, y: number): Thing | null {

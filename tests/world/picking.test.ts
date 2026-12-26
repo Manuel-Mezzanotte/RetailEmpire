@@ -49,7 +49,7 @@ test('negozio-3d, 6.2: con un pezzo di muro in mano si sceglie il muro che si ve
     camera.place({ x: 52 + next() * 14, z: 68 + next() * 10, distance: 8 + next() * 30, turn: next() * Math.PI * 2, floor: 0 })
     const x = next() * 1280, y = next() * 800, ground = camera.ground(x, y), eye = camera.eye()
     if (!ground) continue
-    const edge = walk(eye, ground, high), found = wallUnder(eye, ground, 0, up(high))
+    const edge = walk(eye, ground, high), found = wallUnder({ eye, ground }, 0, up(high))
     // chi sfiora la cima per un centimetro può vedere il muro o ciò che c'è dietro: vanno bene tutti e due
     const [lower, higher] = [high - 0.01, high + 0.01].map((other) => walk(eye, ground, other))
     if ((lower && edgeKey(lower)) !== (higher && edgeKey(higher))) continue
@@ -68,14 +68,17 @@ test('negozio-3d, 6.2: dove non c’è un muro davanti si resta sul pavimento, e
   const eye = { x: 55, y: 20, z: 95 }
   // il muro a sud della sala sta fra la riga 77 e la 78. Lo sguardo gli passa sopra o lo prende secondo quanto è alto
   const low = { x: 55, z: 75 }
-  assert.deepEqual(wallUnder(eye, low, 0, up(3.2)), { edge: { col: 56, row: 78, floor: 0, side: 'north' }, side: 1 })
-  assert.equal(wallUnder(eye, low, 0, up(0.9)), null)
-  assert.equal(wallUnder(eye, low, 0, () => null), null)
+  const { part, ...seen } = wallUnder({ eye, ground: low }, 0, up(3.2)) ?? assert.fail('il muro non si prende')
+  assert.deepEqual(seen, { edge: { col: 56, row: 78, floor: 0, side: 'north' }, side: 1 })
+  // la sua faccia di fuori sta 16 cm più a sud della riga 77
+  assert.ok(Math.abs(95 + (75 - 95) * part - 77.16) < 1e-9, `lo sguardo arriva a z ${95 - 20 * part}`)
+  assert.equal(wallUnder({ eye, ground: low }, 0, up(0.9)), null)
+  assert.equal(wallUnder({ eye, ground: low }, 0, () => null), null)
   // il bordo porta il piano che si guarda
-  assert.equal(wallUnder(eye, low, 2, () => ({ into: [0.04, 0.04], high: 3.2 }))?.edge.floor, 2)
+  assert.equal(wallUnder({ eye, ground: low }, 2, () => ({ into: [0.04, 0.04], high: 3.2 }))?.edge.floor, 2)
 })
 
 test('negozio-3d, 6.2: un muro si prende anche guardandolo dritto, senza spostarsi di lato', () => {
-  assert.deepEqual(wallUnder({ x: 55.5, y: 20, z: 95 }, { x: 55.5, z: 76 }, 0, up(3.2))?.edge, { col: 56, row: 78, floor: 0, side: 'north' })
-  assert.deepEqual(wallUnder({ x: 30, y: 20, z: 70.5 }, { x: 50, z: 70.5 }, 0, up(3.2))?.edge, { col: 50, row: 71, floor: 0, side: 'west' })
+  assert.deepEqual(wallUnder({ eye: { x: 55.5, y: 20, z: 95 }, ground: { x: 55.5, z: 76 } }, 0, up(3.2))?.edge, { col: 56, row: 78, floor: 0, side: 'north' })
+  assert.deepEqual(wallUnder({ eye: { x: 30, y: 20, z: 70.5 }, ground: { x: 50, z: 70.5 } }, 0, up(3.2))?.edge, { col: 50, row: 71, floor: 0, side: 'west' })
 })

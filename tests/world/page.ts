@@ -1,9 +1,9 @@
 // Una pagina finta, per provare la porta del negozio senza browser: la tela, i fotogrammi e il mouse li comanda la prova.
-import type { Edge } from '@/shared/basics'
+import type { Cell, Edge } from '@/shared/basics'
 import type { Snapshot } from '@/shared/snapshot'
 import type { Thing, WorldEvent } from '@/shared/world'
 import { Camera } from '../../src/world/camera'
-import { cellAt, cellsOf, edgeNear } from '../../src/world/grid'
+import { cellAt, cellsOf, edgeNear, onGrid } from '../../src/world/grid'
 import type { Painter, Scene } from '../../src/world/stage'
 import { createStage } from '../../src/world/stage'
 import { getFurniture } from '@/catalog'
@@ -39,6 +39,10 @@ class TestPainter implements Painter {
       if (cellsOf(now.place, getFurniture(now.model)).some(({ col, row }) => col === cell.col && row === cell.row)) return { furniture: now.id }
     }
     return { cell }
+  }
+  walkAt(x: number, y: number): Cell | null {
+    const ground = this.camera.ground(x, y), cell = ground && cellAt(ground.x, ground.z, 0)
+    return cell && onGrid(cell) ? cell : null
   }
   edgeAt(x: number, y: number): { edge: Edge; side: 0 | 1 } | null {
     const ground = this.camera.ground(x, y)

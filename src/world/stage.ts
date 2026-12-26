@@ -57,6 +57,8 @@ export interface Painter {
   settings(now: Settings): void
   /** Che cosa c'è sotto un punto dello schermo; sul pavimento, la casella. `null` fuori dal terreno. */
   thingAt(x: number, y: number): Thing | null
+  /** La casella in cui mandare il proprietario con un clic destro lì (SC-38); `null` fuori dal terreno. */
+  walkAt(x: number, y: number): Cell | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
   edgeAt(x: number, y: number): EdgeSeen | null
   /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
@@ -397,8 +399,8 @@ class Stage implements World, Gestures {
     this.release(at)
     const { scene } = this
     if (!scene || this.hand.what) return
-    const ground = this.camera.ground(at.x, at.y), cell = ground && cellAt(ground.x, ground.z, this.look.floor)
-    if (!cell || !onGrid(cell)) return
+    const cell = this.painter.walkAt(at.x, at.y)
+    if (!cell) return
     scene.mark = { cell, left: MARK }
     this.say(at, { is: 'walkTo', cell })
   }
