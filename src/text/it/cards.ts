@@ -25,6 +25,7 @@ export const cards = {
       'parcel.onTheWay': ({ left }) => `Arriva tra ${duration(left)}`,
       'parcel.toBuild': ({ left }) => `Da montare: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
+      'bags.missing': 'Qui mancano le buste di carta.',
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',
       'nothing.missing': 'Non manca niente.',
       'modules.room': 'Qui c’è ancora posto.',

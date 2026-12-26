@@ -16,9 +16,10 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
     const from = cellCenter(cellFrom(person.from))
     return { ...common, action: ACTION.walk, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: person.since, end: person.wake }
   }
-  // fermo: l'arrivo è il punto verso cui guarda. Quanto ci resta non si sa: finisce quando comincia il tratto dopo
-  const ahead = SIDES[person.facing]
-  return {
-    ...common, action: ACTION.idle, fromX: to.x, fromZ: to.z, toX: to.x + ahead.col, toZ: to.z + ahead.row, start: person.since, end: person.since,
-  }
+  // fermo: l'arrivo è il punto verso cui guarda
+  const { gesture, wake, since } = person, ahead = SIDES[person.facing]
+  const still = { ...common, fromX: to.x, fromZ: to.z, toX: to.x + ahead.col, toZ: to.z + ahead.row, start: since }
+  if (gesture && wake !== null) return { ...still, action: ACTION.build, furniture: beside(state).furniture.of(gesture.furniture), end: wake }
+  // quanto resta lì non si sa: finisce quando comincia il tratto dopo
+  return { ...still, action: ACTION.idle, end: since }
 }
