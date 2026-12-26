@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef } from 'react'
 import { getFurniture, getGoods } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { DockPage } from '@/shared/pages/dock'
-import type { FurniturePage, ShelfCard } from '@/shared/pages/furniture'
+import type { ShelfCard } from '@/shared/pages/furniture'
+import type { Rack } from '@/shared/pages/stockroom'
 import type { Reason } from '@/shared/reasons'
 import { cards, type SpokenReason } from '@/text'
 import { CommandButton } from '../game/command-button'
@@ -15,11 +16,12 @@ import { enterPresses } from '../parts/choice'
 import { AtDock } from './at-dock'
 import { ButtonRow, OnIt } from './button-row'
 import { useChosenName } from './chosen-name'
-import { isRack, together } from './layout'
+import { isCheckout, isRack, together } from './layout'
 import { Linked } from './linked'
 
 interface ShelfActionsProps {
-  readonly page: FurniturePage
+  /** La scheda di un arredo, o uno scaffale del retro nel tablet (SC-81). `coming`: ci sta già portando la merce (SC-57). */
+  readonly page: Rack & { readonly coming?: boolean }
   /** Ciò che aspetta allo scarico: si legge fra i pulsanti di uno scaffale del retro (ME-46). */
   readonly dock?: DockPage | null
   readonly chosen: readonly number[]
@@ -48,13 +50,13 @@ interface ActionsProps extends ShelfActionsProps { readonly shelves: readonly Sh
 
 /** Un arredo che espone: si rifornisce, si assegna, si riporta indietro. */
 function OnShow({ page, chosen, shelves, onAssign, takesFocus }: ActionsProps) {
-  const { buttons, words } = useTexts(cards).thing, [restock, assign, takeBack] = (['restock', 'assign', 'takeBack'] as const).map((button) => together(shelves, button))
+  const { thing: { buttons, words }, checkout } = useTexts(cards), [restock, assign, takeBack] = (['restock', 'assign', 'takeBack'] as const).map((button) => together(shelves, button))
   const work = (kind: 'restock' | 'takeBack') => ({ do: 'owner.work', work: { kind, furniture: page.id, shelves: chosen } } as const), units = shelves.reduce((sum, one) => sum + Math.max(one.units, one.holds), 0)
   return (
     <>
       {!isMissing(restock) && (
         <ButtonRow why={page.coming ? null : restock} could={couldNotRestock(shelves)}>
-          {(reason) => page.coming ? <OnIt isSmall>{words.bringing}</OnIt> : <CommandButton main size="small" className="text-sm" command={work('restock')} can={restock} whyIn={reason}>{buttons.restock}</CommandButton>}
+          {(reason) => page.coming ? <OnIt isSmall>{isCheckout(page.model) ? checkout.words.bringing : words.bringing}</OnIt> : <CommandButton main size="small" className="text-sm" command={work('restock')} can={restock} whyIn={reason}>{buttons.restock}</CommandButton>}
         </ButtonRow>
       )}
       {!(isMissing(assign) && isMissing(takeBack)) && (

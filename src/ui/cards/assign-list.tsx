@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { AssignPage, Suitable } from '@/shared/pages/assign'
-import type { FurniturePage } from '@/shared/pages/furniture'
+import type { Rack } from '@/shared/pages/stockroom'
 import { cards, format, sayReason } from '@/text'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
@@ -16,8 +16,8 @@ import { isRack } from './layout'
 
 interface AssignListProps {
   readonly page: AssignPage
-  /** La scheda da cui si viene: dice di che cosa si parla, «Burro, terzo ripiano a destra». */
-  readonly from: FurniturePage
+  /** L'arredo da cui si viene: dice di che cosa si parla, «Burro, terzo ripiano a destra». */
+  readonly from: Pick<Rack, 'model' | 'shelves'>
   /** Un prodotto è stato scelto: si torna alla scheda. */
   readonly onDone: () => void
 }

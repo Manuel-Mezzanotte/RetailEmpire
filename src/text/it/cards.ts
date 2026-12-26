@@ -108,6 +108,14 @@ export const cards = {
       withoutModule: 'resta senza un modulo',
     },
   },
+  checkout: {
+    words: {
+      // una riga: «Buste», e di fianco quante ne ha (ME-112)
+      bags: 'Buste',
+      filled: ({ units, holds }: { units: number; holds: number }) => `${count(units)} su ${count(holds)}`,
+      bringing: 'Ci stai già portando le buste.',
+    },
+  },
   /** Ciò che nel negozio è uno solo, e non ha un numero (SC-59): `name` è il nome in cima alla scheda. */
   dock: {
     buttons: {

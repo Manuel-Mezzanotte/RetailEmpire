@@ -12,8 +12,8 @@ interface LinkedProps {
   readonly product?: CatalogId | null
   readonly furniture?: Named
 }
-/** Il pulsante è alto 32 (SC-171) e sporge dalla riga, che resta alta uguale: una frase con un nome non sposta ciò che sta sotto. */
-const LOOK = 'my-[calc((1lh-2rem)/2)] whitespace-normal'
+/** Il pulsante è grande almeno 32 (SC-171) e sporge dalla frase da ogni lato: la riga resta alta uguale, e il segno dopo resta attaccato al nome. */
+const LOOK = '-mx-2 my-[calc((1lh-2rem)/2)] px-2 whitespace-normal'
 
 /** Una frase in cui il nome di un prodotto, o di un arredo, si clicca e apre la sua scheda (SC-13). In che punto sta lo decide la lingua. */
 export function Linked({ children: sentence, product, furniture }: LinkedProps) {

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { DELIVERY, FULL, list, openCard } from './cards-tools'
+import { BAGS, DELIVERY, FULL, list, openCard } from './cards-tools'
 import { cutWhenLonger, hardToRead, resize, settled, tooSmall, where, whereStill } from './looking'
 import { button, inShop, lines, tablet } from './shop-page'
 import { card, SMALLEST, USUAL } from './states'
@@ -104,6 +104,18 @@ test('ME-46: anche la scheda di uno scaffale del retro dice quanti colli aspetta
     ])
     assert.deepEqual([await store.isEnabled(), await where(store), await all()], [false, pressing, before], 'la scheda si è mossa da sola')
   }, DELIVERY)
+  // qui c'è posto per tutto: lo scarico si svuota mentre la si guarda, il pulsante si spegne e lo dice, e niente si sposta
+  await inShop(async (page) => {
+    assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(6), ['Assegna prodotto', 'Allo scarico: 2 colli', 'Porta in magazzino', 'Pagato 260 €', 'Sposta', 'Vendi'])
+    const all = async () => [await whereStill(card(page)), ...await Promise.all([button(page, 'Porta in magazzino'), button(page, 'Sposta')].map(where))], before = await all()
+    await button(page, 'Porta in magazzino').click()
+    await page.keyboard.press('Space')
+    await card(page).getByText('Allo scarico non c’è niente').waitFor({ timeout: 30_000 })
+    assert.deepEqual((await lines(card(page))).slice(3), [
+      'Buste di carta', 'libero', '100/1.000', 'Riso', 'libero', '10/100', 'Buste di carta, primo modulo', 'Assegna prodotto', 'Porta in magazzino', 'Allo scarico non c’è niente', 'Pagato 260 €', 'Sposta', 'Vendi',
+    ])
+    assert.deepEqual(await all(), before, 'la scheda si è mossa da sola')
+  }, BAGS)
   // con lo scarico vuoto non c'è niente da portare, e non si legge niente
   await inShop(async (page) => assert.doesNotMatch((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).join(), /scarico|Porta in magazzino/), FULL)
 })
