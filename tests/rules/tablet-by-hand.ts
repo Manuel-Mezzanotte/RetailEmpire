@@ -16,6 +16,7 @@ import type { OrdersPage } from '../../src/shared/pages/orders'
 import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import type { ProductPage } from '../../src/shared/pages/product'
+import type { SalePage } from '../../src/shared/pages/sale'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
 import type { Remedy } from '../../src/shared/notices'
@@ -154,6 +155,15 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     const { id, stage, model } = piece, page = read<FurniturePage | ParcelPage>({ page: 'furniture', of: id }), { price, resale, build } = MODELS[model], sell = book.whyNotSell(id)
     assert.deepEqual([page.id, page.model, page.number, page.paid, page.resale], [id, model, piece.number, price, resale])
     buttons(page.can)
+    // «Vendi» (SC-62, CO-70…72, CO-75): il 30%, dove va la merce, chi resta senza un posto, e se è l'ultima cassa o l'ultimo scaffale pronto
+    const kind = (one: Written): string => (isRack(one) ? 'rack' : one.model === CHECKOUT ? 'checkout' : 'shelf'), others = book.pieces.filter((one) => one !== piece && kind(one) === kind(piece))
+    const theirLabels = new Set(others.flatMap(({ shelves }) => shelves.map(({ label }) => label))), its = piece.shelves.map((shelf) => shelf.label ?? (isRack(piece) ? null : shelf.product))
+    const { value, percent, goods, withoutShelf, last, can } = read<SalePage>({ page: 'sale', of: id })
+    same(`sale ${id}`, { value, percent, goods, withoutShelf, last, can }, {
+      value: resale, percent: 30, goods: book.leaving(id), withoutShelf: model === CHECKOUT ? [] : [...new Set(its.flatMap((product) => (product === null || theirLabels.has(product) ? [] : [product])))],
+      last: isRack(piece) || stage !== 'ready' || others.some((one) => one.stage === 'ready') ? null : kind(piece), can: { sell },
+    })
+    for (const [line, isThere] of [['dove va la merce', goods.length > 0], ['chi resta senza un ripiano', withoutShelf.length > 0], [`è l’unico: ${last}`, last !== null]] as const) if (isThere) told(`Vendi dice ${line}`, null)
     if (page.page === 'parcel') {
       const isGoing = book.job?.work.kind === 'build' && book.job.work.furniture === id
       const togo = stage === 'ghost' ? piece.arrives - now : build * 1_000 - (book.built.get(id) ?? 0) - (book.gesture?.kind === 'build' && book.gesture.id === id ? now - book.since : 0)

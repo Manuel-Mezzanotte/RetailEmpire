@@ -221,6 +221,21 @@ export class Storebook extends Notebook {
     if (left > 0) return { code: 'sell.noRoom', units: left }
     return at === null ? null : { code: 'sell.neededAt', at }
   }
+  /** CO-71, SC-62: dove andrà ciò che c'è sui ripiani, prodotto per prodotto. Ciò che è già in mano al proprietario prende i primi posti, e non si conta. */
+  leaving(id: Id): readonly { readonly product: CatalogId; readonly stockroom: number; readonly dock: number }[] {
+    const piece = this.get(id), { moves } = this.emptied(piece), rows: { product: CatalogId; stockroom: number; dock: number }[] = []
+    for (const product of new Set(piece.shelves.flatMap((shelf) => shelf.product ?? []))) {
+      const row = { product, stockroom: 0, dock: 0 }
+      let held = sum(this.hands.filter((one) => one.product === product && one.home.startsWith(`${id}.`)))
+      for (const { where, units } of moves.get(product) ?? []) {
+        const its = Math.min(held, units)
+        held -= its
+        row[isDock(where) ? 'dock' : 'stockroom'] += units - its
+      }
+      if (row.stockroom + row.dock > 0) rows.push(row)
+    }
+    return rows
+  }
   override sell(id: Id): void {
     const piece = this.get(id), { moves } = this.emptied(piece)
     this.fresh.delete(id)

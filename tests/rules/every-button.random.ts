@@ -27,8 +27,10 @@ const NOTICES = [
   ...['checkout.bags', 'product.missing'].flatMap((code) => ['coming', 'restock', 'arrives', 'order'].map((then) => `${code} ${then}`)),
   'stockroom.full', 'truck.holding', 'delivery.arrived', 'parcel.arrived', 'shop.nothingToSell', 'furniture.ready product', 'furniture.ready serve', 'furniture.ready store',
 ]
+/** Le righe della domanda di «Vendi» (CO-71, CO-75). */
+const SALES = ['dove va la merce', 'chi resta senza un ripiano', 'è l’unico: checkout', 'è l’unico: shelf']
 
-test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-80, SC-59, SC-60, SC-61, SC-77…81, SC-84, SC-125, SC-131: a ogni sguardo il tablet dice i pezzi, i soldi, gli avvisi e i motivi del quaderno', (t) => {
+test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-70, CO-71, CO-72, CO-75, CO-80, SC-59, SC-60, SC-61, SC-62, SC-77…81, SC-84, SC-125, SC-131: a ogni sguardo il tablet dice i pezzi, i soldi, gli avvisi e i motivi del quaderno', (t) => {
   const seen = new Map<string, number>()
   const told = (button: string, why: Reason | null): void => {
     const what = `${button}: ${why === null ? 'acceso' : why.code}${why?.code === 'restock.nothing' && why.arrives !== undefined ? ', in arrivo' : ''}`
@@ -45,5 +47,6 @@ test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-80, SC-59, SC-60, SC-61, SC-
   }
   t.diagnostic(JSON.stringify(Object.fromEntries([...seen].sort())))
   for (const notice of NOTICES) assert.ok((seen.get(`avviso ${notice}: acceso`) ?? 0) >= 5, `non c’è mai stato ${notice}`)
+  for (const line of SALES) assert.ok((seen.get(`Vendi dice ${line}: acceso`) ?? 0) >= 5, `«Vendi» non ha mai detto ${line}`)
   for (const [button, codes] of Object.entries(REASONS)) for (const code of codes) assert.ok((seen.get(`${button}: ${code}`) ?? 0) >= 5, `«${button}» non ha mai letto ${code}`)
 })
