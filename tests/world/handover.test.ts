@@ -13,6 +13,7 @@ import { RealShop } from '../../src/stand-in/world'
 import type { PeopleModel, Point } from '../../src/world/model'
 import { turnBetween } from '../../src/world/motion'
 import type { Loose } from '../../src/world/goods'
+import { sizeOf } from '../../src/world/goods'
 import { restock, standAt, takeBack, work } from '../rules/errands'
 import type { Piece } from '../rules/placing'
 import { S, shopWith } from '../rules/placing'
@@ -217,6 +218,7 @@ test('AS-89, AS-99: il collo a terra non tocca muri, arredi, l’anta che si apr
     { name: 'con un arredo in diagonale', pieces: [['wall-shelf-small', 7, 4, S], ['wall-shelf-small', 6, 2, S], rack], shelf: 1, stand: [6, 3], place: [-0.4, 0.4], passing: true },
     { name: 'con un arredo alle spalle', pieces: [['wall-shelf-small', 6, 4, S], ['wall-shelf-small', 6, 2, S], rack], shelf: 1, stand: [6, 3], place: [0.52, 0.12] },
     { name: 'fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...DRY], shelf: 1, stand: [2, 3], place: [0, 0.52] },
+    { name: 'davanti a una gondola, dove sta più indietro', pieces: [['gondola-small', 6, 5, S], rack], shelf: 1, stand: [6, 6], place: [0.4, 0.4], passing: true },
     { name: 'con la cerniera a sinistra', pieces: [['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.52, 0.56], passing: true },
     { name: 'con la cerniera a destra', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 8, stand: [7, 3], place: [0.52, 0.56], passing: true },
     { name: 'con la cerniera contro il muro', pieces: COLD, shelf: 3, stand: [2, 3], place: [0.52, 0.68] },
@@ -349,6 +351,71 @@ test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e ar
     assert.deepEqual([seen, flown], [shown, shown.length], name)
     assert.equal(its1, null, name)
   }
+})
+
+/**
+ * Dov'è la mano rispetto alla merce di un ripiano: quanto manca alla prima fila, e quanto è più in alto della base del pezzo `units`. La
+ * presa più bassa è a 36 centimetri da terra, l'asse più bassa a 13; la presa più alta a 1,45 e l'asse più alta a 1,50.
+ */
+function fromGoods(shop: Pick<Working, 'goods'>, slot: number, shelf: number, product: CatalogId, units: number, [x, y, z]: Point, yaw: number): { readonly out: number; readonly high: number } {
+  const spots = Array.from({ length: units }, (_, i) => { const spot = shop.goods.spotOf(slot, shelf, i + 1); assert.ok(spot); return spot }), last = spots[units - 1]
+  // chi prende guarda verso il ripiano: quanto è lontano da lui, lungo il suo sguardo, il davanti del pezzo più vicino
+  const near = Math.min(...spots.map((spot) => (spot.x - x) * Math.sin(yaw) + (spot.z - z) * Math.cos(yaw) - (sizeOf(product)[1] * spot.scale) / 2))
+  return { out: near, high: y - last.y }
+}
+
+test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai dentro la merce; il corpo si sposta al massimo di 13 centimetri', async () => {
+  const [, rack] = DRY, [, cold] = COLD, model = await people(), cases: readonly (readonly [name: CatalogId, row: number, shelves: readonly number[], product: CatalogId])[] = [
+    ['wall-shelf-small', 2, [1], 'penne'], ['wall-shelf-large', 2, [1], 'rice'], ['gondola-small', 5, [1, 2], 'olive-oil'],
+    ['fridge-single-door', 2, [1, 3, 5], 'fresh-milk'], ['fridge-double-door', 2, [1, 3, 5, 6, 8, 10], 'fresh-milk'],
+  ]
+  const steps: number[] = []
+  let touches = 0
+  for (const [name, line, shelves, product] of cases) for (const shelf of shelves) {
+    const state = shopWith([name, 6, line, S], product === 'fresh-milk' ? cold : rack), its = inStore(state)
+    toShelf(state, its, shelf, product, 1)
+    toHand(state, product, 6)
+    standAt(state, 10, 9)
+    const shop = await working(state, [ASKED, restock(its, shelf)]), bodies = bodiesOf(shop.cast, model), slot = shop.slotOf(name), { motion, row } = shop
+    let left = shop.seen(slot, shelf)
+    shop.run(10, () => {
+      const now = shop.seen(slot, shelf), aside = Math.hypot(motion.asideX(row), motion.asideZ(row))
+      if (motion.action(row) === ACTION.stock) { steps.push(aside); assert.ok(aside < 0.1301, `${name}, ripiano ${shelf}: si sposta di ${aside.toFixed(3)} metri`) }
+      if (now === left) return
+      left = now
+      const [, palm] = bodies.palms(row), { out, high } = fromGoods(shop, slot, shelf, product, now, palm, motion.restYaw(row))
+      assert.ok(Math.abs(out) < 0.01, `${name}, ripiano ${shelf}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
+      assert.ok(high > -0.06 && high < 0.24, `${name}, ripiano ${shelf}: la mano è a ${high.toFixed(2)} metri dalla base del pezzo`)
+      touches++
+    })
+  }
+  assert.ok(touches >= 20 && Math.max(...steps) > 0.12, `${touches} prese`)
+})
+
+test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse con la mano, e all’altezza del pezzo', async () => {
+  const shop = await runningShop(), model = await people(), bodies = bodiesOf(shop.cast, model), { motion, rows, shop: play } = shop.play, touched = new Set<string>(), sizes: number[] = [], before = new Map<string, number>()
+  // nella fase 1 sono tutti alti uguali: qui uno sì e uno no è alto il 92%, e gli altri il 106%
+  const everyone = (shop.cast as unknown as { readonly all: ReadonlyMap<number, { tall: number }> }).all, sizeOfRow = (row: number): number => (row % 2 ? 0.92 : 1.06)
+  shop.run(100, () => {
+    for (const [row, one] of everyone) one.tall = sizeOfRow(row)
+    for (const row of rows.values()) {
+      if (motion.action(row) !== ACTION.take) continue
+      const slot = motion.furniture(row), shelf = motion.shelf(row), key = `${row}:${motion.start(row)}`, now = shop.seen(slot, shelf), left = before.get(key) ?? now
+      before.set(key, Math.max(left, now))
+      if (now === left || touched.has(key)) continue
+      touched.add(key)
+      // se sullo stesso ripiano sta prendendo anche un altro, il pezzo può essere il suo
+      if ([...rows.values()].filter((other) => motion.action(other) === ACTION.take && motion.furniture(other) === slot && motion.shelf(other) === shelf).length > 1) continue
+      // il primo pezzo: la mano è proprio lì. Gli altri li toglie tenendola sul ripiano
+      const product = play.furniture.get(slot)?.now.shelves[shelf - 1].product, size = sizeOfRow(row)
+      if (!product) continue
+      const [, palm] = bodies.palms(row), { out, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row))
+      sizes.push(size)
+      assert.ok(Math.abs(out) < 0.012, `alto ${size}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
+      assert.ok(high > -0.18 && high < 0.26, `alto ${size}: la mano è a ${high.toFixed(2)} metri dalla base del pezzo`)
+    }
+  })
+  assert.ok(sizes.length > 20 && new Set(sizes).size === 2, `${sizes.length} prese, da ${Math.min(...sizes)} a ${Math.max(...sizes)}`)
 })
 
 test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si vede ciò che dicono le regole', async () => {
