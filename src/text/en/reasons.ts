@@ -46,7 +46,8 @@ export const reasons: ReasonTexts = {
   }[support]),
   'place.doorBlocked': 'Door blocked',
   'place.landingBlocked': (data) => `Keep the landing clear: ${furniture(data.furniture)}`,
-  'place.noFront': (data) => `No room left in front${isInHand(data.furniture) ? '' : `: ${furniture(data.furniture)}${andOthers(data.others)}`}`,
+  'place.noFront': ({ side, furniture: lacking, others }) =>
+    `No room left ${{ front: 'in front', back: 'behind', around: 'on any side' }[side]}${isInHand(lacking) ? '' : `: ${furniture(lacking)}${andOthers(others)}`}`,
   'place.closesWay': ({ to, others }) => {
     if (to === 'entrance') return 'Blocks the way to the entrance'
     if (to === 'dock') return 'Blocks the way to the loading dock'

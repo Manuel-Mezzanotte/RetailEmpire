@@ -59,6 +59,7 @@ export function areaOf(model: CatalogId, place: Place): Area {
 }
 /** Le sue caselle. */
 export const footprint = (model: CatalogId, place: Place): readonly number[] => areaCells(areaOf(model, place))
+export const hasFloor = ({ structure }: Pick<Plan, 'structure'>, floor: number): boolean => floor >= 0 && floor < structure.rooms.length
 
 /** Se un arredo ferma chi cammina (CO-44): quelli in piedi sì, tranne la pensilina d'ingresso; di quelli piatti, solo i posti auto. */
 export function blocks(model: CatalogId): boolean {

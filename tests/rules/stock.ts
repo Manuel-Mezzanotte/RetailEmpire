@@ -1,10 +1,13 @@
 // Merce nelle prove, senza ordini né consegne: nasce dal fornitore, passa dallo scarico e arriva dove serve (ME-03).
 import { getFurniture, getGoods } from '../../src/catalog'
 import type { State } from '../../src/rules'
+import { addDelivery } from '../../src/rules/goods/deliveries'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { isStorage } from '../../src/rules/goods/storage'
+import { awaitNext } from '../../src/rules/goods/truck'
 import { ownerOf } from '../../src/rules/people/owner'
-import { getById, newId } from '../../src/rules/state'
+import { getById, newId, type DeliveryState } from '../../src/rules/state'
+import { setWake } from '../../src/rules/time/wakes'
 import type { CatalogId, Id } from '../../src/shared/basics'
 
 /** Dei pezzi allo scarico, nel posto dato (da 0). */
@@ -30,11 +33,18 @@ export function toHand(state: State, product: CatalogId, units: number): void {
   moveUnits(state, { product, units, from: { at: 'atDock', crate }, to: { at: 'carried', person: ownerOf(state).id } })
 }
 function arrive(state: State, product: CatalogId, units: number, to: Where): void {
-  const order = { id: newId(state), goods: [] }
-  state.orders.push(order)
-  moveUnits(state, { product, units, from: { at: 'supplier' }, to: { at: 'inTransit', order: order.id } })
-  moveUnits(state, { product, units, from: { at: 'inTransit', order: order.id }, to })
-  state.orders.pop()
+  const { id } = addDelivery(state, state.nextId)
+  moveUnits(state, { product, units, from: { at: 'supplier' }, to: { at: 'inTransit', delivery: id } })
+  moveUnits(state, { product, units, from: { at: 'inTransit', delivery: id }, to })
+  state.deliveries.pop()
+}
+/** Una consegna in viaggio, che arriva fra tanti minuti: nel gioco sarebbero almeno due ore. Se la sua merce ci starà nessuno lo ha guardato. */
+export function onTheWay(state: State, minutes: number, goods: readonly (readonly [product: CatalogId, units: number])[]): DeliveryState {
+  const delivery = addDelivery(state, newId(state), (Math.floor(state.now / 1_000) + minutes) * 1_000)
+  setWake(state, 'delivery', delivery, delivery.arrives)
+  for (const [product, units] of goods) moveUnits(state, { product, units, from: { at: 'supplier' }, to: { at: 'inTransit', delivery: delivery.id } })
+  awaitNext(state)
+  return delivery
 }
 /** Che cosa c'è su ogni ripiano: prodotto e pezzi, o `null`. */
 export const onShelves = (state: State, furniture: Id): readonly (readonly [CatalogId, number] | null)[] =>

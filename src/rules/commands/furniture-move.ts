@@ -4,6 +4,8 @@ import type { Reason } from '../../shared/reasons'
 import { checkPlacement } from '../placement'
 import { moveFurniture } from '../plan/furniture'
 import { planOf } from '../plan/plan'
+import { whole } from '../saves/shape'
+import { place } from '../saves/shared-shapes'
 import { findById, getById, type FurnitureState, type State } from '../state'
 import { rule } from './rule'
 
@@ -14,6 +16,7 @@ export function whyNotMove(state: State, furniture: FurnitureState): Reason | nu
 }
 
 export const furnitureMove = rule<'furniture.move'>({
+  parts: { furniture: whole, place },
   check(state, { furniture: id, place }) {
     const furniture = findById(state.furniture, id)
     if (!furniture) return { code: 'gone' }

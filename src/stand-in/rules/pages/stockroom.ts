@@ -1,12 +1,15 @@
 // «Magazzino» (SC-80, SC-81).
 import { DAY, hours } from '../../../catalog'
 import type { StockroomPage } from '../../../shared/pages/stockroom'
-import { moduleOf } from './furniture'
-import type { Examples } from './index'
+import { isRack, labelOf, named } from '../shop'
+import { everywhere, spaceLeft } from '../stores'
+import { moduleOf, modulesOf } from './furniture'
+import type { FakePage } from './index'
+import { FOR_ORDER } from './order'
 
 const page = 'stockroom', at = 2 * DAY + hours(10)
 
-export const stockroom: Examples<StockroomPage> = {
+export const stockroom: FakePage<StockroomPage> = {
   /** Lo scaffale di `modules`, con i suoi due moduli. Il riso in arrivo occupa già dieci posti dei sessanta che restano (ME-33). */
   full: {
     page, at, room: { free: 5_000, space: 20_000 },
@@ -18,4 +21,14 @@ export const stockroom: Examples<StockroomPage> = {
   },
   /** Nessuno scaffale nel retro, e niente che non sia in sala. */
   empty: { page, at, room: { free: 0, space: 0 }, goods: [], racks: [] },
+
+  read(shop) {
+    const where = everywhere(shop), racks = [...shop.pieces.values()].filter(({ look }) => look.state === 'ready' && isRack(look.model))
+    const labelled = new Set(racks.flatMap(({ look }) => look.shelves.map(labelOf)))
+    const goods = FOR_ORDER.map((product) => ({ product, ...where(product) })).filter(({ product, stockroom: inside, dock, coming }) => inside + dock + coming > 0 || labelled.has(product))
+    return {
+      page, at: shop.now, room: spaceLeft(shop), goods: goods.map(({ product, stockroom: inside, dock, coming }) => ({ product, stockroom: inside, dock, coming })),
+      racks: racks.map((piece) => ({ ...named(piece), shelves: modulesOf(piece) })),
+    }
+  },
 }

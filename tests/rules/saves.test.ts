@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { advance, apply, CannotOpen, FORMAT, fingerprint, pack, snapshot, summaryOf, takeFrame, unpack, type SavedGame, type State } from '../../src/rules'
 import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
-import { byKind, list, maybe, object, oneOf, pair, text, whole, type Shape } from '../../src/rules/saves/shape'
+import { byKind, either, list, maybe, object, oneOf, pair, such, text, whole, type Shape } from '../../src/rules/saves/shape'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
@@ -12,6 +12,7 @@ import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
 import { put } from './placing'
 import { at, go, inLot, newShop, pass, sound } from './shop'
+import { onTheWay } from './stock'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
 const file = (state: State): SavedGame => JSON.parse(JSON.stringify(pack(state)))
@@ -169,8 +170,9 @@ test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una
   const state = fullGame(), good = file(state)
   assert.equal(why(good), 'aperta')
   /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
-  const seen = new Map<string, Set<string>>()
-  for (const game of [newShop(), state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
+  const seen = new Map<string, Set<string>>(), ordered = newShop()
+  onTheWay(ordered, 60, [['rice', 10]])
+  for (const game of [newShop(), ordered, state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
   assert.ok(seen.size > 100, `voci: ${seen.size}`)
   const opened: string[] = []
   /** Rovina la prima voce di quel nome, in una copia, e prova ad aprirla. */
@@ -247,6 +249,21 @@ test('la forma dello stato non si può scrivere a metà: con una voce in meno, i
   assert.deepEqual([job({ kind: 'dig', depth: 2 }), job({ kind: 'rest' })], [null, null])
   assert.deepEqual([job({ kind: 'dig' }), job({ kind: 'rest', depth: 2 }), job({ kind: 'swim' }), job({}), job(5)],
     ['.depth manca', '.depth è di troppo', '.kind non è fra dig, rest', '.kind non è fra dig, rest', ' non è un oggetto'])
+})
+
+test('una voce in più rovina un file ma non una mossa, a qualunque profondità sia; una che manca rovina tutti e due', () => {
+  interface Box { readonly a: number }
+  const box = object<Box>({ a: whole }), more = { a: 1, more: 2 }, less = { more: 2 }
+  const kinds = byKind<{ readonly kind: 'dig'; readonly a: number }>({ dig: object({ kind: oneOf('dig'), a: whole }) })
+  for (const [name, shape, put] of [
+    ['da sola', box, (one) => one], ['maybe', maybe(box), (one) => one], ['either, la prima', either(box, whole), (one) => one], ['either, la seconda', either(whole, box), (one) => one],
+    ['such', such(box, () => null), (one) => one], ['list', list(box), (one) => [one]], ['pair', pair(box), (one) => [one, one]],
+    ['object', object<{ in: Box }>({ in: box }), (one) => ({ in: one })], ['byKind', kinds, (one) => ({ kind: 'dig', ...one })],
+  ] as const satisfies readonly (readonly [string, (value: unknown, loose?: boolean) => string | null, (one: object) => unknown])[]) {
+    assert.match(shape(put(more)) ?? '', /più|troppo|numero/, `${name}: in un file`)
+    assert.equal(shape(put(more), true), null, `${name}: in una mossa`)
+    assert.notEqual(shape(put(less), true), null, `${name}: ne manca una`)
+  }
 })
 
 test('ciò che si legge su uno slot (PA-87)', () => {

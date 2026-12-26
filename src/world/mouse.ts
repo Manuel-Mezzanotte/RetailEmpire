@@ -10,11 +10,13 @@ const PINCH = 10
 /** Quanti punti vale una riga, e una pagina, per i browser che contano così la rotella. */
 const LINE = 16, SCREEN = 100
 
-/** Un punto dello schermo: `x` e `y` dall'angolo della tela, `clientX` e `clientY` da quello della pagina. */
-export interface Spot { readonly x: number; readonly y: number; readonly clientX: number; readonly clientY: number }
+/** Un punto dello schermo: `x` e `y` dall'angolo della tela, `clientX` e `clientY` da quello della pagina. `time`: quando, in millesimi sull'orologio della pagina. */
+export interface Spot { readonly x: number; readonly y: number; readonly clientX: number; readonly clientY: number; readonly time: number }
 export type Button = 'left' | 'right'
 
 export interface Gestures {
+  /** Dov'è il puntatore, nei punti della pagina, anche quando sta sul tablet o su una barra. */
+  anywhere(clientX: number, clientY: number): void
   /** Il mouse si muove senza tasti premuti; `null`: è uscito dalla tela. */
   hover(at: Spot | null): void
   press(at: Spot, button: Button): void
@@ -33,10 +35,11 @@ export function listenToMouse(canvas: HTMLCanvasElement, gestures: Gestures): ()
   let down: { id: number; button: Button; startX: number; startY: number; lastX: number; since: number; dragging: boolean } | null = null
   let last: Spot | null = null
 
-  const spot = (event: { readonly clientX: number; readonly clientY: number }): Spot => {
+  const spot = (event: { readonly clientX: number; readonly clientY: number; readonly timeStamp: number }): Spot => {
     const area = canvas.getBoundingClientRect()
-    return { x: event.clientX - area.left, y: event.clientY - area.top, clientX: event.clientX, clientY: event.clientY }
+    return { x: event.clientX - area.left, y: event.clientY - area.top, clientX: event.clientX, clientY: event.clientY, time: event.timeStamp }
   }
+  const onAnywhere = (event: PointerEvent): void => gestures.anywhere(event.clientX, event.clientY)
 
   const onDown = (event: PointerEvent): void => {
     if (down || (event.button !== 0 && event.button !== 2)) return
@@ -106,5 +109,11 @@ export function listenToMouse(canvas: HTMLCanvasElement, gestures: Gestures): ()
   ]
   // `passive: false`: senza, il browser non lascia fermare la rotella
   for (const [name, listener] of ears) canvas.addEventListener(name, listener as EventListener, { passive: false })
-  return () => { for (const [name, listener] of ears) canvas.removeEventListener(name, listener as EventListener) }
+  // prima di chiunque altro nella pagina: chi preme un pulsante deve trovare il punto già scritto
+  const { ownerDocument: page } = canvas, moves = ['pointermove', 'pointerdown'] as const
+  for (const name of moves) page.addEventListener(name, onAnywhere, true)
+  return () => {
+    for (const [name, listener] of ears) canvas.removeEventListener(name, listener as EventListener)
+    for (const name of moves) page.removeEventListener(name, onAnywhere, true)
+  }
 }

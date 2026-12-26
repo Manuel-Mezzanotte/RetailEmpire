@@ -1,15 +1,11 @@
 // Dove va il proprietario quando si clicca su una casella (SC-38; docs/tecnica/regole.md, 8).
 import { cellNumber, type Cell } from '../../shared/basics'
-import { FLOOR_CELLS, onGrid } from '../plan/cells'
+import { onGrid } from '../plan/cells'
 import { canStand, planOf, type Plan } from '../plan/plan'
 import { arrivalFrom, roadsTo } from '../plan/roads'
 import type { PersonState, State } from '../state'
 import { nearestCells } from './nearest'
 import { walkersOf } from './walk'
-
-/** Se è una casella di un piano che c'è. Può stare anche fuori dalla griglia: chi clicca sulla strada ha cliccato fuori. */
-export const isCell = (plan: Plan, { col, row, floor }: Cell): boolean =>
-  [col, row, floor].every((value) => Number.isSafeInteger(value)) && floor >= 0 && floor * FLOOR_CELLS < plan.rooms.length
 
 /**
  * Le caselle fra cui scegliere: quella cliccata, se è libera. Altrimenti le libere più vicine, contate in righe più colonne, nella
@@ -22,7 +18,10 @@ function nearestFree(plan: Plan, clicked: Cell): readonly number[] {
   return nearestCells(clicked, (cell) => plan.rooms[cell] === room && canStand(plan, cell, 'squad'))
 }
 
-/** La casella in cui andare; a parità di distanza quella con la strada più corta. `null` se da qui non si arriva (PA-38). */
+/**
+ * La casella in cui andare; a parità di distanza quella con la strada più corta. `null` se da qui non si arriva (PA-38). Si può cliccare
+ * anche fuori dalla griglia, sulla strada: è un clic fuori come gli altri.
+ */
 export function targetFor(state: State, person: PersonState, clicked: Cell): number | null {
   const plan = planOf(state)
   return arrivalFrom(roadsTo(plan, nearestFree(plan, clicked), walkersOf(person)), person.cell)

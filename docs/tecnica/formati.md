@@ -148,7 +148,7 @@ export interface Reasons {
 export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Reasons]
 ```
 
-`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio davanti», oppure «Qui non ci si arriva». 💡
+`made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. **Un comando rifiutato non ha cambiato niente** (ME-102). Nei dati un arredo è sempre un `Named`. **Quello che si ha in mano ha `id` 0** e il numero che prenderebbe, perché non è ancora nato: la frase non lo nomina, e nel negozio non si cerca (CO-54). Si legge «Non resta spazio dietro», oppure «Qui non ci si arriva». 💡
 
 **I codici della fase 1.** Si controllano nell'ordine in cui sono scritti nei capitoli e si risponde con il primo che non va.
 
@@ -162,7 +162,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `place.needsSupport` | `support`: che cosa serve, l'elenco è qui sotto | CO-54, 6 |
 | `place.doorBlocked` | – | CO-54, 7 |
 | `place.landingBlocked` | `furniture` | CO-54, 8 |
-| `place.noFront` | `furniture`, `others` | CO-54, 9 |
+| `place.noFront` | `furniture`; `side`: `front`, `back`, o `around` se si usa da tutti i lati; `others` | CO-54, 9 |
 | `place.closesWay` | `to`: l'arredo, `entrance` o `dock`; `others` | CO-54, 10 |
 | `place.truckBlocked`, `place.carBlocked` | –; `furniture` | CO-54, 11 e 12 |
 | `place.tooMany` | `max` | CO-54, 13 |
@@ -265,7 +265,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi passa oltre (CL-81) | `walk` al suo passo, un tratto per ogni pezzo dritto di strada |
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
-| Il camion (ME-34) | `drive` da 6 secondi prima della consegna; 10 fermo; 6 per uscire. Se a bordo resta della merce (ME-35) resta fermo lì finché non può scaricarla |
+| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
 

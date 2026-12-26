@@ -3,7 +3,7 @@ import { DAY, hours, minutes } from '../../../catalog'
 import { lot, type Time } from '../../../shared/basics'
 import type { Notice, NoticeCode, NoticeData } from '../../../shared/notices'
 import type { NoticesPage } from '../../../shared/pages/notices'
-import type { Examples } from './index'
+import type { FakePage } from './index'
 
 /** L'inizio del giorno 34, quello della barra di SC-28: sono le 11:24. */
 const TODAY: Time = 33 * DAY
@@ -17,7 +17,7 @@ const noticeOf = <Code extends NoticeCode>(
 /** L'avviso d'esempio di formati.md, 7: è nato adesso, e la barra lo sta mostrando (SC-129). */
 export const MILK_MISSING = noticeOf('product.missing', { id: 5_120, level: 'warning', about: 'fresh-milk', data: { then: 'restock' }, since: at, goTo: { furniture: 1_042 } })
 
-export const notices: Examples<NoticesPage> = {
+export const notices: FakePage<NoticesPage> = {
   /** Prima i tre da sistemare, poi i due che bastava leggere (SC-126). */
   full: {
     page, at, notices: [
@@ -36,4 +36,5 @@ export const notices: Examples<NoticesPage> = {
     ],
   },
   empty: { page, at, notices: [] },
+  read: ({ now, bell }, { show }) => ({ page, at: now, notices: bell.list(show === 'week') }),
 }

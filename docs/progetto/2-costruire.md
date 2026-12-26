@@ -212,7 +212,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-41 · Verde o rossa.** Se il posto va bene la sagoma è verde, con un segno di spunta. Se non va bene è rossa e si legge il motivo. Il controllo si rifà a ogni movimento e a ogni rotazione. `fase 1 · guida 9`
 
-**CO-42 · 💡 Confermare.** Il clic sinistro su un posto valido compra l'arredo, lo paga una volta sola e riserva lo spazio; poi in mano non resta niente. Finché si tiene premuto Maiusc ne resta in mano un altro uguale, e la barra dice «Ne compri un altro: 600 €, restano 300 €»; da soli, fino a Esc, restano in mano solo i pezzi di CO-22. Su una sagoma rossa il clic non fa niente, e un doppio clic compra sempre una volta sola. *Perché: un clic distratto comprerebbe una seconda cassa, e un ordine pagato non si annulla (CO-59).* `fase 1 · guida 9, dec. 39`
+**CO-42 · 💡 Confermare.** Il clic sinistro su un posto valido compra l'arredo, lo paga una volta sola e riserva lo spazio; poi in mano non resta niente. Finché si tiene premuto Maiusc ne resta in mano un altro uguale, e la barra dice «Ne compri un altro: 600 €, restano 300 €»; da soli, fino a Esc, restano in mano solo i pezzi di CO-22. Su una sagoma rossa il clic non fa niente, e un doppio clic compra sempre una volta sola. Con un arredo appena preso in mano il clic compra solo se il puntatore è sul negozio ad almeno 10 punti da dove si è premuto «Compra», oppure se è passato mezzo secondo vero: prima non fa niente. Con Maiusc si aspetta solo per il primo. *Perché: un clic distratto comprerebbe una seconda cassa, e un ordine pagato non si annulla (CO-59). E di un doppio clic su «Compra» il primo colpo chiude il tablet: il secondo comprava l'arredo lì sotto, prima che si vedesse la sagoma.* `fase 1 · guida 9, dec. 39`
 
 **CO-43 · Annullare.** Con Esc la sagoma sparisce e non si paga niente. Riaprendo il tablet si ritrova la stessa categoria. `fase 1 · guida 9`
 
@@ -254,7 +254,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-46 · 💡 I lati di accesso.** Il catalogo dice da quali lati un arredo si usa, per i clienti e per la squadra: fronte, retro, due lati, tutti, nessuno. «Due lati» vuol dire fronte e retro. Per una cosa appesa conta la casella sotto; per una cosa appoggiata contano i lati dell'arredo che la regge. `fase 1 · guida 23 e 25`
 
-**CO-47 · 💡 Spazio davanti.** Davanti a ogni lato di accesso, per tutta la larghezza, serve una fila di caselle in cui si passa a piedi, senza muri in mezzo. Due arredi uno di fronte all'altro possono usare la stessa fila. Se un arredo si usa da tutti i lati, ne basta uno libero e raggiungibile. `fase 1 · guida 25`
+**CO-47 · 💡 Spazio davanti.** Davanti a ogni lato di accesso, per tutta la larghezza, serve una fila di caselle in cui si passa a piedi, senza muri in mezzo. Due arredi uno di fronte all'altro possono usare la stessa fila. Se un arredo si usa da tutti i lati, ne basta uno libero e raggiungibile. Se manca, il rifiuto dice da che lato (CO-54): una cassa con la schiena contro il muro non ha spazio dietro, dove sta chi ci lavora. `fase 1 · guida 25`
 
 **CO-48 · Le porte restano libere.** Le caselle subito davanti e subito dietro una porta, per tutta la sua larghezza, restano libere. Ci può stare solo ciò in cui si passa, come i varchi antifurto. `fase 1 · guida 9`
 
@@ -293,7 +293,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | 6 | Manca ciò a cui va appeso, su cui va appoggiato o lungo cui deve stare (CA-09, CO-82, CO-88) | «Va su un muro pieno», «Va su una vetrata» (223, 254), «Va sopra un ingresso» (278), «Va su una cassa» (170), «Va su uno scaffale» (253), «Va su un tavolo o su un lavello» (145), «Va su un tavolo o una postazione del retro» (171), «Va su una scrivania» (257), «Va su una cassa, un tavolo o una scrivania» (195, 204), «Va sopra una cassa» (116), «Va sopra un espositore di freschi» (255), «Va su una corsia o sulla strada» (271), «Va lungo la strada, con la freccia che entra» (269), «Va lungo la strada, con la freccia che esce» (270) |
 | 7 | Resta occupata una casella davanti o dietro una porta | «Porta ostruita» |
 | 8 | Occupa lo spazio d'arrivo di una scala o di un ascensore | «Lascia libero l'arrivo: Scala fissa 1» |
-| 9 | A un arredo, questo o un altro, manca la fila libera (CO-47) | «Non resta spazio davanti: Cassa 1»; se è quello che si ha in mano, solo «Non resta spazio davanti» |
+| 9 | A un arredo, questo o un altro, manca la fila libera (CO-47) | «Non resta spazio davanti: Cassa 1», «Non resta spazio dietro: Cassa 1», e per ciò che si usa da tutti i lati «Non resta spazio intorno: Stender circolare 1»; se è quello che si ha in mano, senza il nome: «Non resta spazio dietro». Se manca sia davanti sia dietro, si dice davanti |
 | 10 | Chiude una via di clienti, squadra o merce | «Chiude la strada verso: Cassa 1 e altri 3»; se è quello che si ha in mano, «Qui non ci si arriva»; se non c'è un arredo da nominare, «Chiude la strada verso l'ingresso» o «Chiude la strada verso lo scarico» |
 | 11 | Chiude la via del camion | «Il camion non arriva più allo scarico» |
 | 12 | Chiude la via di un posto auto già collegato | «Chiude la strada verso: Posto auto standard 5» |

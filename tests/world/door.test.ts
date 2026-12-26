@@ -121,6 +121,67 @@ test('CO-42: un doppio clic compra una volta sola', async () => {
   assert.equal(page.told('place')[1].again, true)
 })
 
+test('CO-42: il secondo colpo di un doppio clic su «Compra» non compra: la sagoma non si è ancora vista. Dopo mezzo secondo sì', async () => {
+  for (const between of [0.06, 0.15, 0.3, 0.49]) {
+    const page = await shop()
+    page.overTablet(...middle(5, 5))
+    page.world.hold(FRIDGE)
+    page.frames(1)
+    page.freeze(between - 1 / 60)
+    page.click()
+    page.frames(1)
+    assert.equal(page.told('place').length, 0, `comprato dopo ${between} secondi`)
+    // non fa proprio niente: la sagoma resta verde e in mano, e un clic voluto poi compra
+    assert.equal(page.told('held').at(-1)?.why, null)
+    page.freeze(0.5 - between)
+    page.click()
+    assert.deepEqual(page.told('place').map(({ at: place }) => place), [{ ...lot(5, 5), facing: 2 }], `la mano è ferma da mezzo secondo, dopo un clic a ${between}`)
+  }
+})
+
+test('CO-42: conta quando si preme, non quando si lascia', async () => {
+  const page = await shop()
+  page.overTablet(...middle(5, 5))
+  page.world.hold(FRIDGE)
+  page.freeze(0.4)
+  page.down()
+  page.freeze(0.3)
+  page.up()
+  assert.equal(page.told('place').length, 0)
+})
+
+test('CO-42: una mano che trema di sei punti non compra; chi porta la sagoma dieci punti più in là compra subito', async () => {
+  const page = await shop()
+  page.overTablet(...middle(5, 5))
+  page.world.hold(FRIDGE)
+  for (const way of [6, -6, -6, 6, 6]) page.move(way, 0)
+  page.click()
+  assert.equal(page.told('place').length, 0, 'in tutto si è mossa di trenta punti, ma non è mai andata lontano')
+  page.move(3, 0)
+  page.click()
+  assert.equal(page.told('place').length, 0, 'nove punti')
+  page.move(1, 0)
+  page.click()
+  assert.equal(page.told('place').length, 1)
+})
+
+test('CO-42: con Maiusc si aspetta solo per il primo: poi la sagoma si vede già', async () => {
+  const page = await shop()
+  page.overTablet(...middle(5, 5))
+  page.world.hold(FRIDGE)
+  page.click({ shiftKey: true })
+  assert.equal(page.told('place').length, 0)
+  page.freeze(0.5)
+  page.click({ shiftKey: true })
+  page.world.answer({ ok: true, made: 50 })
+  page.click({ shiftKey: true })
+  assert.equal(page.told('place').length, 2)
+  // una cosa nuova in mano, invece, è di nuovo da vedere
+  page.world.hold({ model: 'wall-shelf-small' })
+  page.click()
+  assert.equal(page.told('place').length, 2)
+})
+
 test('CO-42: due clic rapidi in due posti diversi, prima della risposta, comprano una volta sola', async () => {
   const page = await shop()
   page.world.hold(FRIDGE)
