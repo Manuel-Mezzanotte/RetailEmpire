@@ -131,6 +131,10 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
     near: formOf(points.get('near')), far: formOf(points.get('far')),
     boards,
     prices: numbered('price').map(({ number, node }) => ({ shelf: number, ...placeOf(node), back: boards.some(({ shelf, back }) => shelf === number && back) })),
+    panels: numbered('text').map(({ node }) => {
+      const { size: [width, height], turn = 0, show } = node.userData as { size: readonly [number, number]; turn?: number; show?: string }
+      return { ...placeOf(node), width, height, turn: (turn * Math.PI) / 180, show }
+    }),
     doors: numbered('pivot').map(({ node }) => {
       const { kind, amount } = node.userData as Pick<Door, 'kind' | 'amount'>
       return { kind, amount, ...placeOf(node), boards: listOf(node) }

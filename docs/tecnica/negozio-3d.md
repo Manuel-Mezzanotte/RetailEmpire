@@ -106,6 +106,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
+  tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
   shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
@@ -175,7 +176,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - L'elenco da disegnare contiene solo i quadri in vista. Si rifà al massimo una volta per fotogramma, quando cambiano la vista o le quantità: 0,04 ms per 20.000 pezzi. ✅ Si rimanda alla scheda solo la parte cambiata.
 - **Merce e cartellino possono essere di due prodotti diversi:** succede quando si cambia prodotto a un ripiano pieno (ME-50). Il messaggio li porta tutti e due, `product` e `label`.
 - **Un ripiano vuoto resta del suo prodotto** (ME-49). Il cartellino ha una riga del colore del prodotto e il suo pittogramma: così si vede che cosa manca. 💡
-- **Le buste di una cassa** (AS-149) sono il suo ripiano 1, ma non seguono i punti da 1 a 5: sono una pila sola, in mezzo alla loro asse e ingrandita finché ci sta, al massimo due volte. La forma è già un mazzetto: se ne disegnano dieci quando il ripiano è pieno, poi `drawn(units, 500, 10)`, e la pila cala dall'alto. Non hanno cartellino. 💡
+- **Le buste di una cassa** (AS-149) sono il suo ripiano 1, ma non seguono i punti da 1 a 5: sono una pila sola, in mezzo alla loro asse e ingrandita finché ci sta, al massimo due volte. La forma è già un mazzetto: se ne disegnano dieci quando il ripiano è pieno, poi `drawn(units, 500, 10)`, e la pila cala dall'alto. Non hanno cartellino. 💡 Il disco sul mazzetto ha il colore principale dell'azienda, come quello della busta di chi ha comprato. ✅
 - **In magazzino e allo scarico si vedono colli, non pezzi:** una scatola per ogni collo o parte di collo. Allo scarico i posti sono sei (ME-43), e dove stanno lo dice la struttura (`dockCells`). La scatola di un ingombrante sta sdraiata (ME-19) e, dove il posto è piccolo, si rimpicciolisce. 💡
 - **In mano:** la posizione del palmo si calcola in JavaScript dalla stessa tabella dei movimenti, 0,02 ms per 100 persone. ✅ Il pezzo è una copia in più della sua serie e resta diritto. Chi rifornisce a mani nude porta un collo. Carrello di rifornimento, transpallet e carrello per ingombranti mostrano i colli che hanno sopra: al massimo 4, 12 e 2 (ME-58, SV-102, ME-96). Il mucchio non supera mai un metro e mezzo: ciò che non ci sta non si disegna. 💡
 - **Ciò che un cliente compra non resta in mano** (AS-89, decisione 64). Al contatto il pezzo lascia il ripiano e in 0,18 secondi raggiunge la mano; la segue per 0,22 e in altri 0,20 si rimpicciolisce e sparisce. Se il gesto finisce prima fa tutto più in fretta: chi si gira e riparte ha già la mano vuota. Chi prende più pezzi uguali ne toglie uno ogni quarto di secondo. ✅ Da lì sono nel suo inventario, che si legge cliccandolo: `holds` con `units` arriva, ma non si disegna. *Perché:* da lontano un pezzo in mano è di pochi punti, da vicino sembra sbagliato.
@@ -210,13 +211,13 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **Parole, importi e durate li scrive `src/text`** (SC-186), come nel tablet: «13,00 €» o «€13.00», «2 ore» o «2 hours», «Aperto» o «Open». La vista non traduce, non compone frasi e non mette mai insieme cifre e segno. 💡
 
-**I cartellini del prezzo** sono una serie sola: 2.500 costano una chiamata, e un tempo troppo piccolo per misurarlo. ✅ Ogni copia porta il testo già scritto, al massimo 12 caratteri. Sono cifre, `,` `.` `€` `+` `−` e lo spazio: bastano 5 bit l'uno, quindi due numeri interi a cartellino. Lo shader li prende da una striscia di caratteri. *Perché il testo e non il prezzo:* l'inglese mette il segno davanti e scambia virgola e punto, e così lo shader non deve sapere in che lingua si gioca. ✅ Il prezzo più lungo possibile, 10.990,00 € (SO-04), ne ha 11.
+**I cartellini del prezzo** sono una serie sola: 2.500 costano una chiamata, e un tempo troppo piccolo per misurarlo. ✅ Ogni copia porta il testo già scritto, al massimo 12 caratteri. Sono cifre, `,` `.` `€` `+` `−` e lo spazio: bastano 5 bit l'uno, quindi due numeri interi a cartellino. Lo shader li prende da una texture che ha uno strato per segno. *Perché il testo e non il prezzo:* l'inglese mette il segno davanti e scambia virgola e punto, e così lo shader non deve sapere in che lingua si gioca. ✅ Il prezzo più lungo possibile, 10.990,00 € (SO-04), ne ha 11.
 
 - **Cambiare un prezzo** vuol dire scrivere due numeri. Cambiare lingua li riscrive tutti in meno di 1 ms. ✅
 - **Si leggono** a 5 metri, appena a 13; più in là resta un cartellino bianco. ✅
 - **La riga del colore del prodotto porta anche il nome** (AS-36, AS-37), dalla fase 2. Viene dall'etichetta del collo: nessuna texture in più. È alta 3,4 cm, su un cartellino largo 17. 💡 *Perché:* su una mela o su un divano il nome non c'è scritto. ✅ In Full HD i nomi corti si leggono a 6 metri, i più lunghi a 4 o 5; su uno schermo Retina a 8. ❓ con Archivo, fase 2
-- **Con lo stesso sistema** si fanno i numeri di casse e corsie e gli incassi. 💡
-- **Un filo grigio accanto alle cifre** ha due cause, viste nella prova: il carattere vicino nella striscia, e serve un margine intorno a ognuno; la misura della sfumatura (`dFdx`) calcolata dentro un `if`, e va fuori. ✅
+- **Con lo stesso sistema** si fanno i numeri di casse e corsie e gli incassi. 💡 **Quello di una cassa** (CO-123) c'è già: sta nei quattro riquadri `text_…` del suo cartello ([modelli.md](modelli.md), 3.2), grande quanto ci sta. È bianco o scuro secondo la faccia che ha dietro, anche se è dipinta (AS-21). ✅
+- **Un filo grigio accanto alle cifre** ha due cause, viste nella prova: il segno vicino nella stessa immagine, e per questo ognuno ha il suo strato; la misura della sfumatura (`dFdx`) calcolata dentro un `if`, e va fuori. ✅
 
 **Le altre scritte** (cartelli di reparto, targa, targhetta «Aperto») sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
 
