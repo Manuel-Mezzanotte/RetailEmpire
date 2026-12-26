@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { getFurniture, PAPER_BAGS } from '@/catalog'
 import type { Id } from '@/shared/basics'
 import type { AssignPage } from '@/shared/pages/assign'
+import type { DockPage } from '@/shared/pages/dock'
 import type { FurniturePage, ThingPage } from '@/shared/pages/furniture'
 import type { ParcelPage } from '@/shared/pages/parcel'
 import type { SalePage } from '@/shared/pages/sale'
@@ -11,7 +12,7 @@ import type { Saying } from '@/shared/pages/saying'
 import { cards, furnitureName, parts } from '@/text'
 import { CommandButton } from '../game/command-button'
 import type { Open } from '../game/controls'
-import { useControls, useLastPage, useShop } from '../game/shop'
+import { useControls, useLastPage, usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { Choices } from '../parts/choice'
@@ -51,7 +52,9 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   const doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], step: null, from: null, focus: null }, { step, from } = doing
   const wanted = ({ shelves }: FurniturePage): readonly number[] => doing.shelves ?? shelves.map((_, index) => index + 1)
   // finché la pagina nuova non è arrivata resta quella di prima: fra la scheda e ciò che ne prende il posto non si vede mai un riquadro vuoto
-  const { page } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step && from?.page === 'furniture' ? { page: 'assign', of, shelves: wanted(from) } : { page: 'furniture', of })
+  const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step && from?.page === 'furniture' ? { page: 'assign', of, shelves: wanted(from) } : { page: 'furniture', of })
+  // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e non cresce un attimo dopo
+  const dock = usePage<DockPage>(shop, { page: 'dock' }), page = last?.page === 'furniture' && isRack(last.model) && dock === undefined ? undefined : last
   // com'era il riquadro prima dell'ultimo passo: quanto era alto, e a che punto scorreva
   const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly tall: number; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'parcel'
   useLayoutEffect(() => {
@@ -95,7 +98,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
           {page.page === 'assign' && <Choices other={{ text: cancel, onClick: back }} />}
           {page.page === 'sale' && <SaleChoices page={page} onCancel={back} />}
           {page.page === 'parcel' && <Build page={page} />}
-          {page.page === 'furniture' && page.shelves.length > 0 && <ShelfActions page={page} chosen={wanted(page)} takesFocus={doing.focus === 'assign'} onAssign={() => start('assign', page)} />}
+          {page.page === 'furniture' && page.shelves.length > 0 && <ShelfActions page={page} dock={dock} chosen={wanted(page)} takesFocus={doing.focus === 'assign'} onAssign={() => start('assign', page)} />}
           {(page.page === 'furniture' || page.page === 'parcel') && <MoveOrSell page={page} takesFocus={doing.focus === 'sale'} onSell={() => start('sale', page)} />}
         </div>
       )}

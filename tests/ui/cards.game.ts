@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { DELIVERY, FIRST, FRIDGE, FULL, openCard } from './cards-tools'
+import { DELIVERY, FIRST, FRIDGE, FULL, list, openCard } from './cards-tools'
 import { chosen, resize, tabTo, where, whereStill } from './looking'
 import { button, cell, inShop, lines, point, tablet, take } from './shop-page'
 import { card, SMALLEST } from './states'
@@ -11,8 +11,6 @@ import { card, SMALLEST } from './states'
 const beside = (page: Page): Locator => page.locator('.pointer-events-none.absolute.w-max')
 /** Un ripiano nella scheda aperta, dal suo numero. */
 const shelf = (page: Page, number: number): Locator => card(page).locator(`li[value="${number}"]`)
-/** «Assegna prodotto»: l'elenco che ha preso il posto della scheda. */
-const list = (page: Page): Locator => card(page).getByRole('group', { name: 'Assegna prodotto', exact: true })
 /** Ciò che si è scelto: un ripiano, una porta o «Tutto». */
 const pressed = (page: Page): Locator => card(page).locator('button[aria-pressed="true"]')
 /** Ciò che si è scelto, com'è scritto sopra i suoi pulsanti. */

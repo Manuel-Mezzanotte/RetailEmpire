@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import type { ThingPage } from '@/shared/pages/furniture'
 import { cards } from '@/text'
 import { useShop } from '../game/shop'
@@ -19,7 +19,7 @@ interface MoveOrSellProps {
  */
 export function MoveOrSell({ page, onSell, takesFocus }: MoveOrSellProps) {
   const { controls } = useShop(), { buttons, words } = useTexts(cards).thing, { paid, can: { move, sell } } = page, id = useId(), sellPlace = useRef<HTMLSpanElement>(null)
-  useEffect(() => { if (takesFocus) sellPlace.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
+  useLayoutEffect(() => { if (takesFocus) sellPlace.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
   const look = { size: 'small', tone: 'quiet', className: 'text-sm', reason: id } as const
   return (
     <div className="flex flex-col gap-1.5">

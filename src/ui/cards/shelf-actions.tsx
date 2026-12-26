@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { getFurniture, getGoods } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
-import type { Command, OwnerWork } from '@/shared/commands'
-import type { FurniturePage } from '@/shared/pages/furniture'
+import type { DockPage } from '@/shared/pages/dock'
+import type { FurniturePage, ShelfCard } from '@/shared/pages/furniture'
 import type { Reason } from '@/shared/reasons'
 import { cards, type SpokenReason } from '@/text'
 import { CommandButton } from '../game/command-button'
@@ -11,6 +12,7 @@ import { useKeys } from '../keys'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
 import { enterPresses } from '../parts/choice'
+import { AtDock } from './at-dock'
 import { ButtonRow, OnIt } from './button-row'
 import { useChosenName } from './chosen-name'
 import { isRack, together } from './layout'
@@ -18,6 +20,8 @@ import { Linked } from './linked'
 
 interface ShelfActionsProps {
   readonly page: FurniturePage
+  /** Ciò che aspetta allo scarico: si legge fra i pulsanti di uno scaffale del retro (ME-46). */
+  readonly dock?: DockPage | null
   readonly chosen: readonly number[]
   readonly onAssign: () => void
   /** Si torna dall'elenco, aperto con la tastiera: si riparte dal suo pulsante. */
@@ -26,49 +30,85 @@ interface ShelfActionsProps {
 
 /** Così «Assegna prodotto» e «Riporta in magazzino» stanno su una riga anche nella scheda di una finestra da 1280. */
 const NARROW = 'px-2.5 text-sm'
+const isMissing = (why: Reason | null): boolean => why?.code === 'impossible'
 
-/** Che cosa si è scelto e i suoi pulsanti (SC-59, SC-60). I moduli del magazzino si riempiono da soli: si assegnano e si liberano, e basta. */
-export function ShelfActions({ page, chosen, onAssign, takesFocus }: ShelfActionsProps) {
-  const { buttons, words } = useTexts(cards).thing, name = useChosenName(page, chosen), shelves = chosen.map((shelf) => page.shelves[shelf - 1]), place = useRef<HTMLSpanElement>(null)
-  const [restock, assign, takeBack, free] = (['restock', 'assign', 'takeBack', 'free'] as const).map((button) => together(shelves, button)), isMissing = (why: Reason | null): boolean => why?.code === 'impossible'
-  const work = (kind: 'restock' | 'takeBack'): Command => ({ do: 'owner.work', work: { kind, furniture: page.id, shelves: chosen } satisfies OwnerWork })
-  // senza un cartellino non c'è niente da rifornire: la prima cosa da fare è scegliere il prodotto, e allora Invio preme quello
-  const isAssignMain = isMissing(restock) && !assign
-  useKeys('panel', (event) => enterPresses(event, isAssignMain ? { text: buttons.assign, onClick: onAssign } : undefined))
-  useEffect(() => { if (takesFocus) place.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
-  const labels = [...new Set(shelves.flatMap(({ label }) => label ?? []))], units = shelves.reduce((sum, one) => sum + Math.max(one.units, one.holds), 0)
-  const assigning = !isMissing(assign) && <span ref={place} className="inline-flex"><Button size="small" tone={isAssignMain ? 'main' : 'quiet'} className={NARROW} onClick={onAssign}>{buttons.assign}</Button></span>
+/** Che cosa si è scelto e i suoi pulsanti (SC-59, SC-60). */
+export function ShelfActions(props: ShelfActionsProps) {
+  const { page, chosen } = props, name = useChosenName(page, chosen), shelves = chosen.map((shelf) => page.shelves[shelf - 1])
   return (
     <div className="flex flex-col gap-1.5">
       {/* in una scheda stretta la scritta è più piccola: così sta quasi sempre su una riga */}
       {page.shelves.length > 1 && <div className="font-semibold max-xl:text-sm"><Linked product={shelves.length === 1 ? shelves[0].product : null}>{name}</Linked></div>}
-      {isRack(page.model) ? (
-        <ButtonRow why={free} could={[{ code: 'shelf.neededAt', at: 0 }]}>
-          {(reason) => (
-            <>
-              {assigning}
-              <CommandButton size="small" tone="quiet" className="text-sm" command={{ do: 'shelf.assign', furniture: page.id, shelves: chosen, product: null }} can={free} whyIn={reason}>{buttons.free}</CommandButton>
-            </>
-          )}
-        </ButtonRow>
-      ) : (
-        <>
-          {!isMissing(restock) && (
-            <ButtonRow why={page.coming ? null : restock} could={couldNotRestock(labels)}>
-              {(reason) => page.coming ? <OnIt isSmall>{words.bringing}</OnIt> : <CommandButton main size="small" className="text-sm" command={work('restock')} can={restock} whyIn={reason}>{buttons.restock}</CommandButton>}
-            </ButtonRow>
-          )}
-          {!(isMissing(assign) && isMissing(takeBack)) && (
-            <ButtonRow why={takeBack} could={isMissing(takeBack) ? [] : [{ code: 'takeBack.nothing' }, { code: 'takeBack.noRoom', units }]}>
-              {(reason) => <>{assigning}<CommandButton size="small" tone="quiet" className={NARROW} command={work('takeBack')} can={takeBack} whyIn={reason}>{buttons.takeBack}</CommandButton></>}
-            </ButtonRow>
-          )}
-        </>
-      )}
+      {isRack(page.model) ? <Modules key={page.id} {...props} shelves={shelves} /> : <OnShow {...props} shelves={shelves} />}
     </div>
   )
 }
 
-/** Perché «Rifornisci» potrebbe spegnersi, senza che chi gioca tocchi niente: i ripiani si riempiono, la merce nel retro finisce, dell'altra è in viaggio. */
-const couldNotRestock = (labels: readonly CatalogId[]): readonly SpokenReason[] =>
-  [{ code: 'restock.full' }, ...labels.flatMap((product): SpokenReason[] => [{ code: 'restock.nothing', product }, { code: 'restock.nothing', product, arrives: 0 }])]
+interface ActionsProps extends ShelfActionsProps { readonly shelves: readonly ShelfCard[] }
+
+/** Un arredo che espone: si rifornisce, si assegna, si riporta indietro. */
+function OnShow({ page, chosen, shelves, onAssign, takesFocus }: ActionsProps) {
+  const { buttons, words } = useTexts(cards).thing, [restock, assign, takeBack] = (['restock', 'assign', 'takeBack'] as const).map((button) => together(shelves, button))
+  const work = (kind: 'restock' | 'takeBack') => ({ do: 'owner.work', work: { kind, furniture: page.id, shelves: chosen } } as const), units = shelves.reduce((sum, one) => sum + Math.max(one.units, one.holds), 0)
+  return (
+    <>
+      {!isMissing(restock) && (
+        <ButtonRow why={page.coming ? null : restock} could={couldNotRestock(shelves)}>
+          {(reason) => page.coming ? <OnIt isSmall>{words.bringing}</OnIt> : <CommandButton main size="small" className="text-sm" command={work('restock')} can={restock} whyIn={reason}>{buttons.restock}</CommandButton>}
+        </ButtonRow>
+      )}
+      {!(isMissing(assign) && isMissing(takeBack)) && (
+        <ButtonRow why={takeBack} could={isMissing(takeBack) ? [] : [{ code: 'takeBack.nothing' }, { code: 'takeBack.noRoom', units }, ...couldNeedRack(shelves.flatMap(({ product, label }) => [product, label]))]}>
+          {(reason) => (
+            <>
+              {/* senza un cartellino non c'è niente da rifornire: la prima cosa da fare è scegliere il prodotto, e allora Invio preme quello */}
+              {!isMissing(assign) && <Assign isMain={isMissing(restock) && !assign} takesFocus={takesFocus} onClick={onAssign} />}
+              <CommandButton size="small" tone="quiet" className={NARROW} command={work('takeBack')} can={takeBack} whyIn={reason}>{buttons.takeBack}</CommandButton>
+            </>
+          )}
+        </ButtonRow>
+      )}
+    </>
+  )
+}
+
+/** Uno scaffale del retro: i suoi moduli si riempiono da soli alla consegna. Si assegnano e si liberano, e ciò che aspetta allo scarico si porta dentro. */
+function Modules({ page, dock, chosen, shelves, onAssign, takesFocus }: ActionsProps) {
+  const { buttons } = useTexts(cards).thing, [assign, free] = (['assign', 'free'] as const).map((button) => together(shelves, button))
+  // il prodotto di ciò che si è scelto è allo scarico: la mossa che ci si aspetta è mandare a prenderlo (ME-46)
+  const isWaited = !!dock && !dock.can.store && shelves.some(({ label }) => label !== null && dock.crates.some((crate) => crate?.product === label))
+  return (
+    <>
+      <ButtonRow why={free} could={[{ code: 'shelf.neededAt', at: 0 }]}>
+        {(reason) => (
+          <>
+            {!isMissing(assign) && <Assign isMain={!assign && !isWaited && !dock?.coming} takesFocus={takesFocus} onClick={onAssign} />}
+            <CommandButton size="small" tone="quiet" className="text-sm" command={{ do: 'shelf.assign', furniture: page.id, shelves: chosen, product: null }} can={free} whyIn={reason}>{buttons.free}</CommandButton>
+          </>
+        )}
+      </ButtonRow>
+      {dock && <AtDock page={dock} isMain={isWaited} here={getFurniture(page.model).keeps} />}
+    </>
+  )
+}
+
+/** «Assegna prodotto». Quando è la prima cosa da fare lo preme anche Invio (SC-165). */
+function Assign({ isMain, takesFocus, onClick }: { readonly isMain: boolean; readonly takesFocus: boolean; readonly onClick: () => void }) {
+  const { assign } = useTexts(cards).thing.buttons, place = useRef<HTMLSpanElement>(null)
+  useKeys('panel', (event) => enterPresses(event, isMain ? { text: assign, onClick } : undefined))
+  useLayoutEffect(() => { if (takesFocus) place.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
+  return <span ref={place} className="inline-flex"><Button size="small" tone={isMain ? 'main' : 'quiet'} className={NARROW} onClick={onClick}>{assign}</Button></span>
+}
+
+/** Ciò che torna indietro potrebbe non avere nel retro uno scaffale fatto per lui. */
+const couldNeedRack = (products: readonly (CatalogId | null)[]): readonly SpokenReason[] =>
+  [...new Set(products)].flatMap((product): SpokenReason[] => (product ? [{ code: 'rack.needed', product, keeps: getGoods(product).keeps }] : []))
+
+/**
+ * Perché «Rifornisci» potrebbe spegnersi, senza che chi gioca tocchi niente: i ripiani si riempiono, la merce nel retro finisce, dell'altra è in
+ * viaggio; e quella di prima, se il cartellino è cambiato, non ha dove tornare.
+ */
+const couldNotRestock = (shelves: readonly ShelfCard[]): readonly SpokenReason[] => [
+  { code: 'restock.full' }, ...couldNeedRack(shelves.flatMap(({ product, label }) => (label && product !== label ? [product] : []))),
+  ...[...new Set(shelves.flatMap(({ label }) => label ?? []))].flatMap((product): SpokenReason[] => [{ code: 'restock.nothing', product }, { code: 'restock.nothing', product, arrives: 0 }]),
+]

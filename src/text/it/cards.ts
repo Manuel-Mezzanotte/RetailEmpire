@@ -115,6 +115,8 @@ export const cards = {
     },
     words: {
       name: 'Scarico',
+      // nella scheda di uno scaffale del retro (ME-46)
+      waiting: ({ crates }: { crates: number }) => `Allo scarico: ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
       // un posto senza un collo (ME-43)
       free: 'Libero',
       // al posto di «Porta in magazzino» (SC-57)

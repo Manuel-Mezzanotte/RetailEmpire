@@ -20,11 +20,11 @@ interface ButtonRowProps {
 }
 /** Uno o due pulsanti e, sotto, perché uno è spento (SC-10): l'altro è sempre acceso. */
 export function ButtonRow({ why, could, children }: ButtonRowProps) {
-  const id = useId(), language = useLanguage()
+  const id = useId(), language = useLanguage(), now = why && why.code !== 'impossible' ? [why] : []
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex flex-wrap gap-2">{children(id)}</div>
-      {could.length > 0 && <div id={id} className="text-sm text-muted-foreground"><Room sentences={could.map((reason) => sayReason(reason, language))}><Why>{why}</Why></Room></div>}
+      {could.length > 0 && <div id={id} className="text-sm text-muted-foreground"><Room sentences={[...now, ...could].map((reason) => sayReason(reason, language))}><Why>{why}</Why></Room></div>}
     </div>
   )
 }

@@ -42,6 +42,11 @@ export const cards: Examples<typeof texts.it> = {
       toDock: [{ units: 1 }, { units: 20 }],
     },
   },
+  dock: {
+    words: {
+      waiting: [{ crates: 1 }, { crates: 6 }],
+    },
+  },
   truck: {
     words: {
       crates: [{ crates: 1 }, { crates: 3 }],

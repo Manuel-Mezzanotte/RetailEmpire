@@ -92,6 +92,7 @@ export const cards: typeof italian = {
     },
     words: {
       name: 'Loading dock',
+      waiting: ({ crates }) => `At the loading dock: ${plural(crates, '1 crate', `${count(crates)} crates`)}`,
       free: 'Free',
       storing: 'You’re already taking it in.',
       stockroom: 'Stockroom',
