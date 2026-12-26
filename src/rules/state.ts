@@ -172,7 +172,7 @@ export interface GrowthState {
 }
 
 /** Come si rimedia a una merce che manca: il primo che vale (SC-131). Se la sta già portando qualcuno, per ora è il proprietario. */
-export type RemedyState = { readonly then: 'coming' | 'restock' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
+export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
 /** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
 export interface NoticeFacts {
   readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & RemedyState }

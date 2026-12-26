@@ -6,7 +6,7 @@ import { onDisplay, whereIs } from '../goods/count'
 import { reservesOf, unitsFree } from '../goods/reserved'
 import { racksOf } from '../goods/storage'
 import { boardOf, settle } from '../goods/stow'
-import { cratesAboard } from '../goods/truck'
+import { cratesAboard, isAboard } from '../goods/truck'
 import { holdsBags, isDisplay } from '../plan/kinds'
 import { named } from '../plan/names'
 import type { FurnitureState, NoticeCode, NoticeFacts, RemedyState, State } from '../state'
@@ -26,7 +26,8 @@ export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): read
     if (isBringing(state, product, furniture)) return { then: 'coming' }
     const { atDock, inStockroom, carried } = where(product), next = inOrder(state).find(({ goods }) => goods.some((stack) => stack.product === product))
     if (atDock + inStockroom + carried > 0) return { then: 'restock' }
-    return next ? { then: 'arrives', at: next.arrives } : { then: 'order' }
+    if (!next) return { then: 'order' }
+    return isAboard(next) ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
   }
   return [
     ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id) } })),

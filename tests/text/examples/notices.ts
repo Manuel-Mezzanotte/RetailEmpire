@@ -10,7 +10,7 @@ const shelf = named('wall-shelf-small', 2), rack = named('storage-rack-small', 1
 const of = <D>(about: Notice['about'], data: D) => ({ about, data })
 const first = named('checkout-compact', 1)
 /** Tutti i modi di rimediare, per un prodotto e per le buste. */
-const remedies: readonly Remedy[] = [{ then: 'coming' }, { then: 'coming', who: 'Luca' }, { then: 'restock' }, { then: 'arrives', at: 10 * 60_000 + 40_000 }, { then: 'order' }]
+const remedies: readonly Remedy[] = [{ then: 'coming' }, { then: 'coming', who: 'Luca' }, { then: 'restock' }, { then: 'aboard' }, { then: 'arrives', at: 10 * 60_000 + 40_000 }, { then: 'order' }]
 const bagsLeft: readonly (Stops & { readonly units: number })[] = [{ units: 40 }, { units: 0 }, { units: 0, stops: 'customers', waiting: 3 }, { units: 0, stops: 'opening' }]
 
 /** Con questi dati le due righe italiane sono, parola per parola, quelle del capitolo 8. */
@@ -29,7 +29,7 @@ export const notices: Examples = {
     of(rack.id, { furniture: rack, then: 'store' as const }),
     of(1_001, { furniture: named('green-wall', 1) }),
   ],
-  'delivery.arrived': [of(null, { crates: 14, stockroom: 12, dock: 2 })],
+  'delivery.arrived': [of(null, { crates: 14, stockroom: 12, dock: 2 }), of(null, { crates: 14, stockroom: 0, dock: 0 })],
   'day.closed': [of(34, { day: 34, profit: 4_320 })],
   'game.slow': [of(null, {})],
   'game.updated': [of(null, {})],
@@ -44,6 +44,7 @@ export const moreNotices: Partial<Examples> = {
   'delivery.arrived': [
     of(null, { crates: 1, stockroom: 1, dock: 0 }), of(null, { crates: 1, stockroom: 0, dock: 1 }), of(null, { crates: 9, stockroom: 9, dock: 0 }),
     of(null, { crates: 6, stockroom: 0, dock: 6 }), of(null, { crates: 7, stockroom: 1, dock: 6 }), of(null, { crates: 9, stockroom: 3, dock: 4 }),
+    of(null, { crates: 1, stockroom: 0, dock: 0 }), of(null, { crates: 8, stockroom: 0, dock: 6 }), of(null, { crates: 5, stockroom: 1, dock: 0 }),
   ],
   'day.closed': [of(7, { day: 7, profit: -1_200 })],
 }

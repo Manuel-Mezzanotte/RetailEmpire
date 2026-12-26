@@ -496,7 +496,7 @@ export interface Notice {
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
 | `checkout.bags` | `warning`; dal giro 3 `urgent`, se per questo qualcuno aspetta o non si può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
-| `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
+| `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `aboard`, è arrivata ma aspetta sul camion che si faccia posto (ME-35); `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |
 | `parcel.arrived` | `info` | `furniture` |
 | `furniture.ready` | `info` | `furniture`; `then`: `product`, c'è da scegliere un prodotto; `serve`, è una cassa; `store`, è uno scaffale del retro. Dalla fase 2, per gli altri arredi, manca |
@@ -505,7 +505,7 @@ export interface Notice {
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
-**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131). Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 

@@ -37,7 +37,7 @@ const person = object<PersonState>({
 type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
 const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
-const remedy = { then: oneOf('coming', 'restock', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
+const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
 const notice = byCode<NoticeState>({
   'checkout.bags': object<Of<'checkout.bags'>>({
     ...told, code: oneOf('checkout.bags'), about: whole, data: either(object({ furniture: thing, units: whole, ...remedy }), object({ furniture: thing, units: whole, ...arriving })),

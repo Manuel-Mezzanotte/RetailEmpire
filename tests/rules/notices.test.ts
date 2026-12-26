@@ -99,6 +99,22 @@ test('se la merce la sta già portando il proprietario si legge quello, per le b
   assert.deepEqual([remedies(), last(state, 'product.missing').until !== null], [[['restock', one], ['restock', two], undefined], true])
 })
 
+test('ciò che è arrivato ma aspetta sul camion non ha più un’ora: si legge di fare posto, e il clic porta allo scarico (ME-35, SC-131)', () => {
+  const state = newShop(), rice = emptyShelf(state, 'rice'), checkout = put(state, ['checkout-compact', 9, 9, E]), others = [emptyShelf(state, 'penne', 6), emptyShelf(state, 'penne', 8)]
+  const dock = { cell: lot(18, 9), page: { page: 'dock' } }, says = (which: Notice['about']): unknown => { const { data, goTo } = open(state).find((one) => one.about === which)!; return [data.then, data.at, goTo] }
+  for (let crate = 0; crate < 6; crate++) toDock(state, crate, 'penne', 24)
+  const { arrives } = onTheWay(state, 30, [['rice', 10], ['paper-bags', 100]]), later = onTheWay(state, 90, [['rice', 10], ['paper-bags', 100]])
+  pass(state, 1)
+  assert.deepEqual([says('rice'), says(checkout)], [['arrives', arrives, { furniture: rice }], ['arrives', arrives, { furniture: checkout }]])
+  advance(state, arrives)
+  // un'altra consegna è in viaggio, ma viene dopo: prima c'è da scaricare questa
+  assert.deepEqual([says('rice'), says(checkout)], [['aboard', undefined, dock], ['aboard', undefined, dock]])
+  others.forEach((furniture, crate) => { move(state, 'penne', 24, { at: 'atDock', crate }, hand(state)); move(state, 'penne', 24, hand(state), onShelf(furniture)) })
+  must(state, go(8, 8))
+  assert.deepEqual([says('rice'), says(checkout)], [['restock', undefined, { furniture: rice }], ['restock', undefined, { furniture: checkout }]])
+  assert.ok(later.arrives > state.now)
+})
+
 test('se un prodotto ha due ripiani conta tutta la sala: finché su uno ce n’è, niente avviso (SQ-156, SC-131)', () => {
   const state = newShop(), empty = emptyShelf(state, 'rice'), full = put(state, ['wall-shelf-small', 6, 2, S])
   toShelf(state, full, 1, 'rice', 5)

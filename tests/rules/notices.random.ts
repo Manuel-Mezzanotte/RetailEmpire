@@ -34,14 +34,14 @@ function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: I
   return tasks.some(({ work }) => furniture.some(({ id, state, model, shelves }) => state === 'ready' && model !== RACK && (checkout === null || id === checkout)
     && shelves.some(({ label }, index) => label === product && (work.kind === 'restock' ? work.furniture === id && work.shelves.includes(index + 1) : work.kind === 'restockProduct' && work.product === product))))
 }
-/** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala, e se ci sta già andando lui lo dice; se no la prima consegna che lo porta. */
+/** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala, e se ci sta già andando lui lo dice; se no la prima consegna che lo porta, o il camion. */
 function remedy(state: State, product: CatalogId, checkout: Id | null = null): object {
   const { dock, deliveries, people, furniture } = state, inBack = furniture.some(({ model, shelves }) => model === RACK && shelves.some((shelf) => shelf.product === product))
   if (inBack || dock.some((spot) => spot?.product === product) || people.some(({ kind, goods }) => kind === 'owner' && goods.some((stack) => stack.product === product))) {
     return { then: isStocking(state, product, checkout) ? 'coming' : 'restock' }
   }
-  const times = deliveries.filter(({ goods }) => goods.some((stack) => stack.product === product)).map(({ arrives }) => arrives)
-  return times.length > 0 ? { then: 'arrives', at: Math.min(...times) } : { then: 'order' }
+  const times = deliveries.filter(({ goods }) => goods.some((stack) => stack.product === product)).map(({ arrives }) => arrives), first = Math.min(...times)
+  return times.length === 0 ? { then: 'order' } : first <= state.now ? { then: 'aboard' } : { then: 'arrives', at: first }
 }
 /** Quanti pezzi qualcuno sta andando a prendere da un posto (ME-06), e quanti ne porterà lì, o ne ha in mano che da lì sono partiti (ME-07). */
 function promised({ tasks, people }: State, where: Stay): { going: number; coming: number; product: CatalogId | null } {
@@ -127,7 +127,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       if (state.now % 1_000 === 0) {
         const open = list(state).filter(({ code }) => !EVENTS.includes(code)).map(({ code, about, data }) => [code, about, data] as const)
         assert.deepEqual(open.toSorted(byName), troubles(state).toSorted(byName), where)
-        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`) }
+        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`); if (data.then === 'aboard') count('ancora sul camion') }
         if (state.dock.some((_, crate) => promised(state, { at: 'atDock', crate }).going > 0)) count('colli promessi')
       }
       busy.act()
@@ -162,7 +162,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
   }
   context.diagnostic(JSON.stringify(seen))
   for (const what of ['checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
-    'product.missing, ci sta già andando', 'checkout.bags, ci sta già andando', 'colli promessi']) {
+    'product.missing, ci sta già andando', 'checkout.bags, ci sta già andando', 'colli promessi', 'ancora sul camion']) {
     assert.ok(seen[what] > 10, `«${what}» è successo troppo poco: ${JSON.stringify(seen)}`)
   }
 })
