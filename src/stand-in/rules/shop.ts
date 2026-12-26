@@ -136,7 +136,7 @@ export class FakeShop {
     this.start(truck(this))
     this.start(this.bell.watch(this))
     this.refresh()
-    this.bell.check(this)
+    this.bell.open(this)
     this.takeFrame()
   }
 
