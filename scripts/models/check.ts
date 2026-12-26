@@ -38,7 +38,11 @@ const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
   [/^stairs$/, 1500, 200], [/^bag$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
   [/^(panel_|disc$|badge$)/, 500, 500],
+  [/^tree_/, 900, 350], [/^house_/, 800, 180], [/^(bush|hedge)$/, 200, 90],
 ]
+
+/** Quanto possono pesare i file che contengono tanti pezzi, in kB (tabella 3.3). */
+const WEIGHTS: Record<string, number> = { people: 800, sign: 110, outdoor: 60 }
 
 /** Compresso con brotli, come lo riceve il giocatore. Prima si prova in fretta: di solito basta a dire che sta sotto il limite. */
 function packed(file: Buffer, limit: number): number {
@@ -78,7 +82,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   }
   if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   if (name === 'sign') found.push(...checkSign(model))
-  return [...found, ...weight({ people: 800, sign: 110 }[name] ? { people: 800, sign: 110 }[name]! * 1024 : 200 * 1024)]
+  return [...found, ...weight((WEIGHTS[name] ?? 200) * 1024)]
 }
 
 /** Che index.json dica ciò che c'è davvero nei file: il gioco si fida solo di lui. */

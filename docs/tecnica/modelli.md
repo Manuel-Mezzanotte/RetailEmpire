@@ -350,8 +350,10 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Una lettera o un simbolo dell'insegna | 700 | – | – |
 | Pannello, tondo o targhetta dell'insegna 💡 | 500 | – | – |
 | `sign.glb` intero | – | – | 110 kB |
-| Albero 💡 | 900 | 150 | 8 kB |
-| Casa attorno al lotto 💡 | 600 | 120 | 6 kB |
+| Albero 💡 | 900 | 350 | – |
+| Casa attorno al lotto 💡 | 800 | 180 | – |
+| Cespuglio; due metri di siepe 💡 | 200 | 90 | – |
+| `outdoor.glb` intero 💡 | – | – | 60 kB |
 | Automobile 💡 | 2.500 | 400 | 16 kB |
 | Camion 💡 | 3.500 | 500 | 20 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
@@ -363,6 +365,8 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 
 I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. ✅
 
+*Perché alberi e case hanno tanti triangoli da lontano:* dalla distanza normale, con la qualità Media, si vedono quasi solo le forme da lontano. Con 150 triangoli una chioma sembrava un sasso. Sono fusi a pezzi grandi, e quelli in vista pesano poco: 40.000 triangoli al massimo ([negozio-3d.md](negozio-3d.md), 5.1). ✅
+
 ### 3.4 Che cosa porta ogni vertice
 
 Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e normale, ogni vertice ha quattro numeri nell'attributo `_DATA`:
@@ -373,7 +377,8 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 4. uno **di riserva**, che cambia significato secondo il pezzo. Dove non serve è 0. Chi lo legge guarda prima che pezzo è:
    - **nei capelli** dice quanto si schiacciano sotto un cappello: 0 niente, 1 del tutto;
    - **in ciò che segue una mano** (l'osso è `hand_l` o `hand_r`) 1 vuol dire «pende»: il gioco lo sposta con il palmo e non lo gira, così la busta resta dritta ([negozio-3d.md](negozio-3d.md), 4.4);
-   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto.
+   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto;
+   - **sul tetto di una casa** dice quanto si è scesi dal colmo: i metri di falda più 0,4, divisi per 8. 0 vuol dire che lì non ci sono tegole. Le file di tegole le disegna il gioco: così sono nitide a ogni distanza e non costano triangoli.
 
    *Perché scriverlo:* il gioco aveva preso per «pende» anche i capelli. Quando la testa si girava, la loro cima restava ferma e spuntava la pelle. ✅
 
