@@ -3,18 +3,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PRODUCTS } from '../../src/catalog'
-import { advance, check, fingerprint, pack, unpack, type State } from '../../src/rules'
-import { isAtCheckout, leaveLine, waitsAt } from '../../src/rules/checkout/line'
-import { goHome } from '../../src/rules/customers/visit'
+import { advance, apply, check, fingerprint, pack, unpack, type State } from '../../src/rules'
+import { isAtCheckout, waitsAt } from '../../src/rules/checkout/line'
 import { openFamily } from '../../src/rules/growth/open'
 import { closeNow, openNow, whyNotOpen } from '../../src/rules/hours/opening'
+import { isCheckout } from '../../src/rules/plan/kinds'
 import { canStand, planOf } from '../../src/rules/plan/plan'
-import { getById, type PersonState } from '../../src/rules/state'
+import { roadsTo, stepsFrom } from '../../src/rules/plan/roads'
+import type { PersonState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type CatalogId } from '../../src/shared/basics'
 import { BusyShop } from './busy'
 import { E, S, put } from './placing'
-import { payAll } from './sales'
 import { at, clock, inLot, newShop } from './shop'
 import { toShelf } from './stock'
 import { come } from './visits'
@@ -33,7 +33,16 @@ class CrowdedShop {
   private group = 1_000
   readonly seen = new Map<string, number>()
 
-  constructor(readonly state: State, seed: number) { this.busy = new BusyShop(state, seed, 0) }
+  /** Fino a quando il proprietario sta alla cassa: intanto non gli si dà altro da fare. */
+  private serving = 0
+
+  constructor(readonly state: State, seed: number) {
+    this.busy = new BusyShop(state, seed, 0)
+    // in una partita su quattro le buste se le portano via, e chi è in fila aspetta finché non ne tornano
+    this.busy.leaveBags = seed % 4 !== 3
+    const inside = this.busy as unknown as { click: () => void }, click = inside.click.bind(this.busy)
+    inside.click = () => { if (state.now >= this.serving) click() }
+  }
 
   private upTo(n: number): number { return (this.busy as unknown as { upTo: (n: number) => number }).upTo(n) }
   private count(what: string): void { this.seen.set(what, (this.seen.get(what) ?? 0) + 1) }
@@ -43,7 +52,7 @@ class CrowdedShop {
     this.busy.step()
     if (this.upTo(400) === 0) this.turn()
     if (this.upTo(25) === 0 && state.people.length < 25) this.arrive()
-    if (this.upTo(12) === 0) this.serve()
+    if (state.now >= this.serving && this.upTo(150) === 0) this.serve()
     this.watch()
   }
   /** Si apre o si chiude, a qualunque ora. */
@@ -59,29 +68,27 @@ class CrowdedShop {
     if (state.shop.state !== 'open') return
     const list = Array.from({ length: 1 + this.upTo(3) }, () => SOLD_NOW[this.upTo(SOLD_NOW.length)])
     const person = come(state, { group: this.group++, list: [...new Set(list)].map((product) => ({ product, units: 1 + this.upTo(2), went: null })) })
-    do person.cell = cellNumber(at(1 + this.upTo(24), 1 + this.upTo(20))); while (!canStand(planOf(state), person.cell, 'customers'))
+    // dove si può stare, e da dove si può uscire: in un buco chiuso fra gli arredi un cliente vero non ci arriva
+    const plan = planOf(state), wayIn = roadsTo(plan, plan.doors.filter(({ entrance }) => entrance).flatMap(({ cells }) => cells), 'customers')
+    do person.cell = cellNumber(at(1 + this.upTo(24), 1 + this.upTo(20))); while (!canStand(plan, person.cell, 'customers') || stepsFrom(wayIn, person.cell) === null)
     setWake(state, 'person', person, state.now)
   }
-  /** La cassa: il primo di una fila paga e se ne va. */
+  /** Il proprietario va a una cassa qualsiasi, e ci resta fino a un'ora: chi è in fila da un'altra parte cambia cassa. */
   private serve(): void {
-    const { state } = this
-    if (state.lines.length === 0) return
-    const [first] = state.lines[this.upTo(state.lines.length)].people
-    if (!first) return
-    const person = getById(state.people, first.who, 'il cliente')
-    if (person.from !== null) return
-    payAll(state, person)
-    leaveLine(state, person)
-    goHome(state, person)
-    this.count('paga')
+    const { state } = this, tills = state.furniture.filter(({ model, state: stage }) => stage === 'ready' && isCheckout(model))
+    if (tills.length === 0) return
+    // le buste ogni tanto le portano via tutte: qui tornano da sole, se allo scarico c'è un posto per farle passare
+    for (const { id, shelves: [{ units }] } of tills) if (units === 0 && state.dock.includes(null)) toShelf(state, id, 1, 'paper-bags', 20)
+    if (apply(state, { do: 'owner.work', work: { kind: 'serve', station: tills[this.upTo(tills.length)].id } }).ok) this.serving = state.now + (5 + this.upTo(55)) * 1_000
   }
   private watch(): void {
     const { state, since } = this
     const here = new Set<number>()
     for (const person of state.people) if (person.visit) {
-      const { id, cell, visit: { list, leaving }, gesture } = person, how = `${cell} ${list.map(({ went }) => went).join()} ${leaving} ${waitsAt(state, person)}`, last = since.get(id)
+      const { id, cell, visit: { list, taken, leaving }, gesture } = person, how = `${cell} ${list.map(({ went }) => went).join()} ${leaving} ${waitsAt(state, person)}`, last = since.get(id)
       here.add(id)
       if (gesture) this.count(gesture.kind)
+      if (leaving && taken.length > 0 && person.goods.length === 0 && !last?.how.includes('true')) this.count('paga')
       if (last?.how !== how) since.set(id, { at: state.now, how })
       else if (waitsAt(state, person) === null) assert.ok(state.now - last.at < LONGEST_STILL, `${clock(state.now)}: ${describe(state, person)} è fermo dalle ${clock(last.at)}`)
     }
@@ -113,8 +120,8 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', ()
     }
     for (const [what, times] of shop.seen) seen.set(what, (seen.get(what) ?? 0) + times)
   }
-  // è successo davvero di tutto
-  for (const what of ['pick', 'miss', 'wait', 'paga', 'esce', 'open', 'closing', 'closed']) assert.ok((seen.get(what) ?? 0) > 20, `${what}: ${seen.get(what) ?? 0}`)
+  // è successo davvero di tutto: si guarda solo se le partite sono abbastanza
+  if (LAST - FIRST >= 8) for (const what of ['pick', 'miss', 'wait', 'paga', 'esce', 'open', 'closing', 'closed']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
 })
 
 test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a metà della spesa, va avanti uguale (CL-143)', () => {

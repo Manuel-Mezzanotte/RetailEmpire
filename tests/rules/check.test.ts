@@ -258,6 +258,9 @@ test('un controllo sul negozio si accorge di un orario che non può esistere, e 
   hours('aperto da un’ora che deve ancora venire', ['PA-67'], (shop, state) => { shop.since = state.now + 1 })
   hours('aperto, ma nessuno lo ha mai aperto', ['PA-61', 'PA-60'], (shop) => { shop.started = false })
   hours('in chiusura, e dentro non c’è nessuno', ['PA-61', 'CL-13', 'PA-67'], (shop) => { shop.state = 'closing' })
+  hours('il prossimo cliente un attimo più tardi', ['CL-13', 'ricavato'], (_, state) => { state.visits.wake! += 1 })
+  hours('il prossimo cliente fra più di un giorno', ['CL-13', 'ricavato'], (_, state) => { state.visits.wake = state.now + 1_440_001 })
+  hours('nessuno che deve ancora arrivare, alle sette di mattina', ['CL-13'], (_, state) => { state.visits.wake = null })
   hours('aspetta una cassa, ma è aperto', ['PA-64'], (shop) => { shop.waiting = true })
   hours('aperto fuori dall’orario, e non lo ha deciso nessuno', ['PA-66'], (shop) => { shop.byHand = false })
 })
@@ -293,9 +296,10 @@ test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre',
   breaks('un cliente che nessuno sveglierà', ['sveglie'], ({ state }) => { enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 }) })
   breaks('il proprietario fermo, con una sveglia', ['sveglie'], ({ owner }) => { owner.goal = null; owner.from = null })
   breaks('una sagoma che non arriverà mai', ['sveglie'], ({ state }) => { addFurniture(state, { model: 'wall-shelf-small', place: { ...at(2, 2), facing: 2 }, paid: 0, state: 'ghost' }).wake = null })
-  breaks('un passo che dura un attimo più del passo più lungo', ['sveglie'], ({ state, owner }) => { setWake(state, 'person', owner, owner.since + 401) })
+  breaks('un passo che dura un attimo più del passo più lungo', ['PA-37'], ({ state, owner }) => { setWake(state, 'person', owner, owner.since + 401) })
+  breaks('un passo che non finisce prima di domani', ['sveglie', 'PA-37'], ({ state, owner }) => { setWake(state, 'person', owner, owner.since + 1_440_001) })
   // un pacco da meno di 500 € arriva in un'ora: più in là non può
-  for (const [what, arrives, rules] of [['fra un’ora', 60_000, []], ['un attimo dopo', 60_001, ['CO-56']]] as const) {
+  for (const [what, arrives, rules] of [['fra un’ora', 60_000, []], ['un attimo dopo', 60_001, ['CO-56']], ['fra più di un giorno', 1_440_001, ['CO-56']]] as const) {
     breaks(`una sagoma che arriva ${what}`, rules, ({ state }) => {
       const ghost = addFurniture(state, { model: 'wall-shelf-small', place: { ...at(2, 2), facing: 2 }, paid: 0, state: 'ghost' })
       setWake(state, 'furniture', ghost, state.now + arrives)
@@ -328,7 +332,7 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
   breaks('un gesto senza un incarico', ['CO-64'], ({ state }) => { state.tasks.pop() })
   breaks('un pacco girato e spostato di nascosto: lui lavora ancora dov’era', ['CO-64', 'ricavato'], ({ parcel }) => { parcel.place = { ...at(5, 9), facing: 2 } })
   breaks('lavora a un altro arredo', ['CO-64'], ({ owner, shelf }) => { owner.gesture = { kind: 'build', furniture: shelf.id } })
-  breaks('lavora mentre cammina', ['sveglie', 'CO-64'], ({ owner }) => { owner.from = owner.cell + 1 })
+  breaks('lavora mentre cammina', ['CO-64', 'PA-37'], ({ owner }) => { owner.from = owner.cell + 1 })
   breaks('lavora girato dall’altra parte', ['CO-64'], ({ owner }) => { owner.facing = ((owner.facing + 2) % 4) as Facing })
   breaks('lavora senza una sveglia: non finirebbe mai', ['sveglie', 'CO-64'], ({ owner }) => { owner.wake = null })
   breaks('finirebbe un attimo dopo, con più lavoro fatto di quanto ne serve', ['CO-64'], ({ state, owner }) => { setWake(state, 'person', owner, owner.wake! + 1) })

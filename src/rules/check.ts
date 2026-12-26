@@ -1,9 +1,12 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS } from '../catalog'
-import type { CatalogId } from '../shared/basics'
+import { LAST_LEVEL, LEDGER_DAYS, PAYING, STEP_ASIDE, WALK_CELL } from '../catalog'
+import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
+import { scanningOf } from './checkout/serve'
+import { nextArrival as nextVisitor } from './customers/arrivals'
+import { isShopping, shoppingLasts } from './customers/shopping'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
 import { reservesOf } from './goods/reserved'
@@ -16,11 +19,13 @@ import { isWithin } from './hours/week'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { buildPlan } from './plan/plan'
 import { structureOf } from './plan/structure'
+import { waitingFor } from './plan/waiting'
 import { POSSIBLE, type Check, type Problem } from './possible'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
-import { findById, type DayAccount, type LedgerRow, type State } from './state'
+import { findById, type DayAccount, type Gesture, type LedgerRow, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
+import { taskOf } from './tasks/tasks'
 import { gather } from './time/wakes'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
@@ -134,6 +139,39 @@ function* tripsGoOn(state: State): Iterable<Problem> {
 }
 
 /**
+ * Un passo, un gesto e un pacco durano quanto dice il gioco di adesso (PA-37, CO-56, CO-62, CO-64, CL-61, CL-86), e il prossimo cliente arriva
+ * quando dice il seme (CL-13, CL-17). *Perché non fra i controlli di una partita che si apre:* chi ha salvato prima di un aggiornamento può
+ * averne uno cominciato con i minuti di allora (salvataggi.md, 3).
+ */
+function* timesRight(state: State): Iterable<Problem> {
+  for (const person of state.people) {
+    const { id, kind, from, since, wake, gesture } = person, says = (what: string): string => `${kind} ${id} fa ${what} da ${since}, e finisce a ${wake}`
+    if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'PA-37', says: says('un passo') }
+    if (!gesture) continue
+    const lasts = lastsNow(state, person, gesture)
+    if (lasts !== null && (gesture.kind === 'wait' ? wake === null || wake > since + lasts : wake !== since + lasts)) yield { rule: RULE_OF[gesture.kind] ?? 'CO-64', says: `${says(gesture.kind)}: dura ${lasts}` }
+  }
+  for (const { id, model, wake, built } of state.furniture) {
+    const { delivery, building } = waitingFor(model)
+    if (wake !== null && wake > state.now + delivery) yield { rule: 'CO-56', says: `${model} ${id} arriva a ${wake}, e adesso è ${state.now}` }
+    if (built > 0 && built >= building) yield { rule: 'CO-62', says: `${model} ${id} ha ${built} di montaggio già fatto, e in tutto è ${building}` }
+  }
+  const { now, shop, visits: { wake } } = state
+  // se tocca a qualcuno proprio adesso, può essere già entrato o no
+  if (shop.state === 'open' && ![nextVisitor(state, now), nextVisitor(state, now + 1)].includes(wake)) yield { rule: 'CL-13', says: `il prossimo cliente è a ${wake}, e doveva essere a ${nextVisitor(state, now)}` }
+}
+const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
+const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', wait: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
+/** Quanto durerebbe se cominciasse adesso; `null` se non lo si può dire, e allora se ne accorge un altro controllo. */
+function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | null {
+  if (isShopping(gesture)) return gesture.place && !contentsOf(state, gesture.place) ? null : shoppingLasts(state, gesture)
+  if (gesture.kind === 'pay') return PAYING
+  if (gesture.kind === 'scan') { const customer = findById(state.people, gesture.customer); return customer ? scanningOf(customer) + PAYING : null }
+  const task = taskOf(state, person), next = task && nextFor(state, person, task)
+  return next && 'lasts' in next ? next.lasts : null
+}
+
+/**
  * Il negozio non resta in chiusura quando è vuoto (PA-67), e non aspetta una cassa che c'è già (PA-64). Aperto fuori dall'orario ci resta
  * solo se lo ha voluto il giocatore (PA-66).
  */
@@ -191,5 +229,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, moneyAdds, tripsGoOn, shopGoesOn, noticesClose, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, moneyAdds, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
 ]

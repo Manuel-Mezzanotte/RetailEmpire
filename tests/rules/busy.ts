@@ -1,7 +1,7 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods } from '../../src/catalog'
+import { PAPER_BAGS, PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
@@ -40,6 +40,8 @@ export class BusyShop {
    * `rest`: quanto dura al massimo una sosta.
    */
   constructor(readonly state: State, public seed: number, private readonly crowd = 12, private readonly rest = 4_000) {}
+  /** Se è vero nessuno porta via le buste dalle casse: escono solo con gli scontrini. */
+  leaveBags = false
 
   /** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
   private readonly upTo = (n: number): number => {
@@ -208,7 +210,7 @@ export class BusyShop {
     return [
       ...this.places().flatMap((where) => {
         const there = contentsOf(state, where)
-        return there?.product ? [{ where, product: there.product, units: where.at === 'onShelf' ? there.units - pickedFrom(state, where) : unitsFree(state, where, there.product, reserves) }] : []
+        return there?.product && !(this.leaveBags && where.at === 'onShelf' && there.product === PAPER_BAGS) ? [{ where, product: there.product, units: where.at === 'onShelf' ? there.units - pickedFrom(state, where) : unitsFree(state, where, there.product, reserves) }] : []
       }),
       ...(idle?.goods.map(({ product, units }) => ({ where: { at: 'carried', person: idle.id } as const, product, units })) ?? []),
     ].filter(({ units }) => units > 0)
