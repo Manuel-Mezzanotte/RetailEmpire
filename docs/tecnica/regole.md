@@ -440,11 +440,13 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 *Perché due:* con una sola, nella fase 2 i clienti chiederebbero anche famiglie mai viste in negozio, e uscirebbero quasi tutti delusi.
 
-**Nella fase 1 i gruppi non ci sono** (CL-12), e `groups` resta vuoto. Ogni giorno vorrebbero venire 130 persone per il numero del giorno di CL-15: da lunedì a domenica 104, 117, 111, 130, 150, 156 e 143. Si numerano da 0 ogni giorno, e quel numero fa le veci del gruppo in tutti i tiri. Il minuto viene dalla riga «Tutti» di CL-16, il sabato e la domenica dalla loro. Il passo è il 100%. L'aspetto è uno dei venti di AS-81, **a turno**: il cliente numero `n` del giorno ha il completo che è il resto di `n` diviso per quanti sono, da 0 a 19. Quanti sono è un numero con un nome in `src/catalog/numbers/`. *Perché non a sorte:* lo è già il minuto in cui arriva, e in negozio si vedono mescolati lo stesso. Il flusso 2 comincia nella fase 2.
+**Nella fase 1 i gruppi non ci sono** (CL-12), e `groups` resta vuoto. Ogni giorno vorrebbero venire 130 persone per il numero del giorno di CL-15: da lunedì a domenica 104, 117, 111, 130, 150, 156 e 143. Si numerano da 0 ogni giorno, e quel numero fa le veci del gruppo in tutti i tiri. Il minuto viene dalla riga «Tutti» di CL-16, il sabato e la domenica dalla loro. Sono due tiri dello stesso flusso: prima la fascia, poi l'istante lì dentro, in millesimi di minuto. Il passo è il 100%. L'aspetto è uno dei venti di AS-81, **a turno**: il cliente numero `n` del giorno ha il completo che è il resto di `n` diviso per quanti sono, da 0 a 19. Quanti sono è un numero con un nome in `src/catalog/numbers/`. *Perché non a sorte:* lo è già il minuto in cui arriva, e in negozio si vedono mescolati lo stesso. Il flusso 2 comincia nella fase 2.
 
 - **La lista** è sempre quella dei primi giorni (CL-40), anche dopo il settimo, con un pezzo per articolo. CL-46 comincia nella fase 2.
 - **Quanto accettano di pagare** lo dice la riga «Normale» di SO-07.
 - **Chi della sua lista non prenderebbe niente**, né ai prezzi di oggi né a quelli consigliati, resta a casa. Si guarda nel minuto in cui partirebbe. 💡 *Perché allora:* fino a un attimo prima i prezzi possono cambiare.
+
+**La sveglia di una persona** la segue chi la riguarda: di chi lavora il suo incarico, di un cliente la sua visita (`customers/visit.ts`). Un cliente che se ne va cerca a ogni passo la casella della strada più vicina e, finito l'ultimo passo, sparisce (CO-51). 💡 *Perché a ogni passo:* se intanto la pianta cambia può essere un'altra (CO-53).
 
 ### Gli incarichi
 

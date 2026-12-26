@@ -9,6 +9,8 @@ export const FULL = 'rules=real&game=full-plan'
 export const FIRST = 'rules=real&game=first-furniture'
 /** Il primo frigo, con tre ripiani di latte, uno scaffale senza un prodotto e una cassa sola. Nel retro non c'è ancora niente. */
 export const FRIDGE = 'rules=real&game=first-fridge'
+/** Alle 09:30: una cassa ancora senza buste, e allo scarico un collo di riso e uno di buste. Nel retro c'è posto per tutti e due. */
+export const BAGS = 'rules=real&game=first-bags'
 /** Alle 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. */
 export const DELIVERY = 'rules=real&game=first-delivery'
 
