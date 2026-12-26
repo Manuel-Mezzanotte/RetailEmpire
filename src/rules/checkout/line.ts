@@ -70,7 +70,7 @@ export function leaveLine(state: State, person: PersonState): void {
   if (line.people.length === 0 && line.coming.length === 0) state.lines.splice(state.lines.indexOf(line), 1)
 }
 
-/** La pianta è cambiata, o una cassa apre (CL-90, CL-160): chi andava a una cassa che non c'è più ne sceglie un'altra (CL-140), e gli altri riguardano dove devono stare. */
+/** La pianta è cambiata, un arredo è pronto, o una cassa apre (CL-90, CL-160): chi andava a una cassa che non c'è più ne sceglie un'altra (CL-140), e gli altri riguardano dove devono stare. */
 export function lookAgain(state: State): void {
   for (const { checkout, coming } of state.lines.filter((line) => !findById(state.furniture, line.checkout))) {
     state.lines.splice(state.lines.findIndex((line) => line.checkout === checkout), 1)

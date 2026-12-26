@@ -1,14 +1,18 @@
 // La fila di una cassa (CL-90, CL-91, CL-140, CL-143). I clienti li mette la prova, già con la spesa finita: che cosa fanno prima e dopo ha le sue prove.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fingerprint, pack, snapshot, takeFrame, unpack, type State } from '../../src/rules'
-import { goToCheckout, isAtCheckout, leaveLine, waitsAt } from '../../src/rules/checkout/line'
+import { openReady } from '../../src/ready'
+import { advance, fingerprint, pack, snapshot, takeFrame, unpack, type State } from '../../src/rules'
+import { goToCheckout, isAtCheckout, isInPlace, leaveLine, waitsAt } from '../../src/rules/checkout/line'
 import { lineSpots } from '../../src/rules/checkout/spots'
 import { leave } from '../../src/rules/people/people'
+import { checkPlacement } from '../../src/rules/placement'
+import { finishBuilding } from '../../src/rules/plan/building'
+import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf } from '../../src/rules/plan/plan'
 import { roadsTo, stepsFrom } from '../../src/rules/plan/roads'
 import { getById, type PersonState } from '../../src/rules/state'
-import { cellNumber, type Id } from '../../src/shared/basics'
+import { cellNumber, type Facing, type Id } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import { customerAt } from './errands'
 import { E, N, S, W, put, shopWith } from './placing'
@@ -195,6 +199,34 @@ test('regole.md, 7: se cambia la pianta la fila si rimette nelle caselle nuove',
   put(other, ['wall-shelf-small', 5, 2, S])
   pass(other, 2)
   assert.deepEqual([inLot(sixth.cell), line(other, checkout)[5]], [[6, 4], sixth.id])
+})
+
+test('CL-90: finito di montare un arredo le caselle di una fila possono cambiare, e chi aspetta ci va da sé anche se nessuno serve', () => {
+  // la partita del primo scontrino, due ore dopo: il proprietario è rimasto nel retro, e la fila si è allungata
+  const waiting = openReady('first-line'), [{ checkout }] = waiting.lines
+  advance(waiting, waiting.now + 2 * 60_000)
+  const people = line(waiting, checkout).length, ofLine = (state: State): string => spots(state, checkout).slice(0, people).join()
+  assert.ok(people >= 8, `sono in ${people}`)
+  for (const [model, atLeast] of [['checkout-compact', 15], ['gondola-small', 5], ['wall-shelf-small', 1]] as const) {
+    let moved = 0
+    for (let index = 0; index < 12 * 10 * 4; index++) {
+      const place = { ...at(2 + (index % 12), 2 + (Math.floor(index / 12) % 10)), facing: Math.floor(index / 120) as Facing }, name = `${model} in ${JSON.stringify(place)}`
+      if (checkPlacement(planOf(waiting), { model }, place, 100_000_000)) continue
+      const state = structuredClone(waiting), piece = addFurniture(state, { model, place, paid: 0, state: 'parcel' })
+      advance(state, state.now + 3_000)
+      const before = ofLine(state)
+      finishBuilding(state, piece)
+      if (ofLine(state) === before) continue
+      moved++
+      advance(state, state.now + 100)
+      sound(state)
+      advance(state, state.now + 3_000)
+      // si salva e si riapre, e ognuno è al suo posto
+      const again = unpack(JSON.parse(JSON.stringify(pack(state))) as ReturnType<typeof pack>)
+      assert.ok(line(again, checkout).slice(0, people).every((who) => isInPlace(again, getById(again.people, who, 'il cliente'))), name)
+    }
+    assert.ok(moved >= atLeast, `${model}: la fila è cambiata ${moved} volte`)
+  }
 })
 
 test('CL-143: riaperta a metà, chi andava alla cassa ci va ancora, e ognuno ha il suo posto in fila', () => {
