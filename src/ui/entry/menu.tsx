@@ -22,6 +22,7 @@ interface MenuProps {
   readonly onReady: (opened: OpenedGame) => void
   readonly onShut: (save: Uuid, why: WhyShut) => void
   readonly onNewGame: () => void
+  readonly onLoad: () => void
   readonly onLeave: () => void
 }
 
@@ -36,7 +37,7 @@ function Looking() {
   return <p role="status" className="text-lg transition-opacity delay-300 duration-200 starting:opacity-0">{looking}</p>
 }
 
-function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLeave }: MenuProps & { readonly saves: Saves }) {
+function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLeave }: MenuProps & { readonly saves: Saves }) {
   const { newGame } = useTexts(entry).menu.buttons, { signOut: out, signingOut } = useTexts(entry).account.buttons, { noAnswer } = useTexts(parts).words
   const { menu, load } = useTexts(texts), { view } = saves, opening = useOpening(saves, onReady, onShut), leaving = useSite()
   const slot = view?.last ?? null, last = slot && copyIn(view, slot), why = last && shut.get(last.save), ready = !!last && !why
@@ -51,7 +52,7 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLeave }: M
           <div className="mb-2 flex flex-col gap-1">
             <OpeningProblem problem={opening.problem} />
             <Button
-              size="large" className="w-full" doing={opening.slot ? load.buttons.opening : null}
+              size="large" className="w-full" doing={opening.waiting ? load.buttons.opening : null}
               why={why ? load.refusals[why] : last ? null : menu.refusals.none} onClick={() => { if (slot) opening.load(slot) }}
             >
               {menu.buttons.continue}
@@ -62,6 +63,8 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLeave }: M
         )
         : <Unknown {...saves} />}
       <Button size="large" tone={ready ? 'quiet' : 'main'} onClick={onNewGame} className="w-full">{newGame}</Button>
+      {/* senza nemmeno una partita non c'è niente da caricare */}
+      {view?.slots.some((copy) => copy) && <Button size="large" tone="quiet" onClick={onLoad} className="w-full">{menu.buttons.load}</Button>}
       {leaving.silent && <Problem>{noAnswer}</Problem>}
       <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={leave} className="w-full">{out}</Button>
     </nav>

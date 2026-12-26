@@ -35,7 +35,7 @@ export function Question({ title, about, answers, onCancel, children }: Question
   })
   return (
     <div
-      ref={box} role="group" aria-labelledby={name} aria-describedby={`${name}-about`} tabIndex={-1} className="flex flex-col gap-5 outline-none"
+      ref={box} role="group" aria-labelledby={name} aria-describedby={`${name}-about`} tabIndex={-1} className="flex flex-col gap-5 wrap-anywhere outline-none"
       // il secondo clic di un doppio clic cade dove prima c'era un altro pulsante: non risponde a una domanda mai letta
       onClickCapture={(event) => { if (event.detail > 1) event.stopPropagation() }}
     >

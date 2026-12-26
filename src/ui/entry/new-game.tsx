@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { Check, ChevronLeft, Minus } from 'lucide-react'
+import { Check, Minus } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import type { Room } from '@/save/client'
 import { shopNameProblem, shownOnSign, tidyShopName } from '@/shared/shop-name'
@@ -14,22 +14,20 @@ import type { OpenedGame } from '../game-page/opening'
 import { BeforeNewGame } from '../game-page/room-questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
-import { BareButton, Button } from '../parts/button'
+import { BareButton } from '../parts/button'
 import { Icon } from '../parts/icon'
 import { Problem } from '../parts/problem'
 import { ShopSymbol } from '../parts/shop-symbol'
 import { TextField } from '../parts/text-field'
 import { useSite } from '../site'
-import { BACKGROUND } from './backdrop'
 import { Frame } from './frame'
 import { PickOne } from './pick-one'
 import { SignPreview } from './sign-preview'
+import { WidePage } from './wide-page'
 
 const SYMBOLS = Object.keys(symbols) as (keyof typeof symbols)[]
 /** In un messaggio si leggono al massimo tanti caratteri che sull'insegna non ci sono. */
 const MOST = 5
-/** SC-170: di quanto crescono le misure, da 1 nella finestra più piccola a 1,6 in quella da 1920 × 1080. Si scrive `calc(52 * var(--grow))`. */
-const GROW = '[--grow:clamp(1px,min(1px+(100vw-1152px)/1280,1px+(100vh-620px)/766),1.6px)]'
 
 interface NewGameProps {
   readonly saves: Saves
@@ -68,10 +66,9 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
   }
 
   return (
-    <main className="h-full overflow-hidden" style={{ background: BACKGROUND }}>
-      {/* Invio preme «Crea partita» (SC-165) */}
-      <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className={cn('mx-auto flex h-full max-h-[1080px] max-w-[1920px] flex-col gap-4 px-[clamp(32px,32px+(100vw-1280px)*.1,96px)] pt-4 pb-6', GROW)}>
-        <Button tone="quiet" icon={ChevronLeft} onClick={onLeave} className="self-start">{buttons.toMenu}</Button>
+    <WidePage onLeave={onLeave}>
+      {/* Invio preme «Crea partita» (SC-165). Il modulo non occupa posto: in fila nella pagina ci sono le sue parti */}
+      <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className="contents">
         <div className="my-auto flex min-h-0 gap-[clamp(36px,36px+(100vw-1280px)*.044,64px)]">
           <section className="flex w-[min(430px+(100vw-1152px)*50/128,480px+(100vw-1280px)*80/640,560px)] shrink-0 flex-col gap-[calc(16*var(--grow))]">
             <h1 className="text-[calc(30*var(--grow))] leading-tight font-semibold">{words.title}</h1>
@@ -110,7 +107,7 @@ export function NewGamePage({ saves: { client, view }, onReady, onLeave, createS
           <BareButton submit tone="final" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null}>{buttons.create}</BareButton>
         </footer>
       </form>
-    </main>
+    </WidePage>
   )
 }
 

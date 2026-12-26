@@ -4,7 +4,8 @@ import { dayOf } from '../../shared/slots'
 import { format } from '../format'
 import type { saves as italian } from '../it/saves'
 
-const { money, count, hour, weekday } = format.en
+const { money, count, hour, clock, weekday } = format.en
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const moment = (now: Time): string => `day ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`
 
 export const saves: typeof italian = {
@@ -12,8 +13,20 @@ export const saves: typeof italian = {
     words: {
       last: ({ shop, now }) => `${shop}, ${moment(now)}`,
     },
-    buttons: { continue: 'Continue', looking: 'Finding your games…' },
+    buttons: { continue: 'Continue', load: 'Load game', looking: 'Finding your games…' },
     refusals: { none: 'You have no games yet.' },
+  },
+  slots: {
+    words: {
+      title: 'Load game',
+      slot: ({ slot }) => `Slot ${slot}`,
+      empty: 'Empty',
+      unnamed: ({ now }) => `Day ${count(dayOf(now))}, ${hour(now)}`,
+      moment: ({ now }) => `Day ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`,
+      date: ({ year, month, day, minutes }) => `${day} ${MONTHS[month]} ${year}, ${clock(minutes)}`,
+      unsynced: 'Waiting to sync',
+    },
+    buttons: { load: 'Load' },
   },
   load: {
     buttons: { opening: 'Opening the game…' },
