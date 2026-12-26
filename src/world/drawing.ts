@@ -69,7 +69,7 @@ export class Drawing implements Painter {
 
   async load({ play }: Scene, progress: (done: number) => void): Promise<void> {
     const models = [...play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, building: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
+    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, sheets: true, building: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
   }
 
   /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
@@ -80,7 +80,7 @@ export class Drawing implements Painter {
     const level = LEVELS[this.now.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { library, renderer } = this, { shop } = scene.play
     renderer.setLevel(level)
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
-    const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf)
+    const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf, library.sheets)
     const goods = new Goods(shapeOf, palette, wardrobe, prints, prints.look, level.always)
     const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
       const kept = furniture.get(slot)

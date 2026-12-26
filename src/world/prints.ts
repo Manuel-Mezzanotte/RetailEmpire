@@ -1,51 +1,57 @@
-// Le etichette di tutta la merce (docs/tecnica/negozio-3d.md, 4.3): uno strato per prodotto, in due texture, le confezioni e i colli.
-// Si disegnano quando parte la partita, quando cambia la lingua e quando la scheda grafica riparte.
+// Ciò che è stampato su tutta la merce (docs/tecnica/negozio-3d.md, 4.3): uno strato per prodotto, in due texture, le confezioni e i colli.
+// Si disegna quando parte la partita, quando cambia la lingua e quando la scheda grafica riparte.
 import type { WebGLRenderer } from 'three'
-import { BUILT_PHASE, PRODUCTS, getProduct } from '../catalog'
+import { BUILT_PHASE, PRODUCTS } from '../catalog'
 import type { CatalogId } from '../shared/basics'
+import type { PackSheets } from '../shared/symbols/pack-sheets'
 import shop from '../shared/symbols/shop.json'
-import type { ShapeOf } from './goods'
+import type { ProductLook, ShapeOf } from './goods'
 import { crateFor, shapeKey } from './goods'
-import type { Label } from './labels'
 import { drawLabel, labelSize } from './labels'
 import { Layers } from './layers'
+import { drawSheet } from './pack-sheet'
 import { colorsOf } from './product-colors'
 import type { Level } from './quality'
 import type { Settings } from './stage'
 
-/** I prodotti che si possono vedere: quelli delle fasi già costruite. */
-const SOLD = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id)
-const LAYER = new Map(SOLD.map((product, layer) => [product, layer]))
+/** Ciò che si può vedere su un ripiano o in un collo, delle fasi già costruite. Ognuno ha il suo strato. */
+const GOODS = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE)
+const LAYER = new Map(GOODS.map(({ id }, layer) => [id, layer]))
 /** Lato delle etichette dei colli, in punti: sempre uguale. */
 const ON_CRATES = 128
 
 /** Le forme che servono a disegnare qualunque prodotto: ci sono da subito, così un ripiano riassegnato non aspetta. */
-export const SHAPES_SOLD: readonly string[] = [...new Set(SOLD.flatMap((product) => [shapeKey(product), `shapes/${crateFor(product)}`]))]
+export const SHAPES_SOLD: readonly string[] = [...new Set(GOODS.flatMap(({ id }) => [shapeKey(id), `shapes/${crateFor(id)}`]))]
 
 export class Prints {
   readonly packs: Layers
   readonly crates: Layers
 
-  constructor(gl: WebGLRenderer, level: Level, private readonly shapeOf: ShapeOf) {
-    this.packs = new Layers(gl, level.label, SOLD.length)
-    this.crates = new Layers(gl, ON_CRATES, SOLD.length)
+  constructor(gl: WebGLRenderer, level: Level, private readonly shapeOf: ShapeOf, private readonly sheets: PackSheets) {
+    this.packs = new Layers(gl, level.label, GOODS.length)
+    this.crates = new Layers(gl, ON_CRATES, GOODS.length)
   }
 
-  /** I colori di un prodotto e il suo strato. */
-  readonly look = (product: CatalogId): { readonly main: string; readonly second: string; readonly layer: number } => ({ ...colorsOf(product), layer: LAYER.get(product) ?? 0 })
+  /** I colori di un prodotto e il suo strato. Il secondo colore, del tappo o del coperchio, lo decide chi ha disegnato la confezione. */
+  readonly look = (product: CatalogId): ProductLook => {
+    const { main, second } = colorsOf(product), { packs } = this.sheets
+    return { main, second: Object.hasOwn(packs, product) ? packs[product].second : second, layer: LAYER.get(product) ?? 0 }
+  }
 
   draw(language: Settings['language']): void {
-    const print = (layers: Layers, keyOf: (product: CatalogId) => string): void => layers.draw((pen, layer, size) => {
-      const product = SOLD[layer], { opaque } = this.shapeOf(keyOf(product)).near, area = opaque && labelSize(opaque)
-      if (area) drawLabel(pen, labelOf(product, language, area.width / area.height, area.round), size)
+    this.packs.draw((pen, layer, size) => {
+      const { id, label } = GOODS[layer]
+      if (Object.hasOwn(this.sheets.packs, id)) drawSheet(pen, this.sheets, id, this.look(id).main, label[language], size)
+      // chi non ha ancora il suo foglio porta la stessa etichetta del collo
+      else this.simple(pen, id, shapeKey(id), label[language], size)
     })
-    print(this.packs, shapeKey)
-    print(this.crates, (product) => `shapes/${crateFor(product)}`)
+    this.crates.draw((pen, layer, size) => { this.simple(pen, GOODS[layer].id, `shapes/${crateFor(GOODS[layer].id)}`, GOODS[layer].label[language], size) })
+  }
+  /** L'etichetta semplice: colore, pittogramma, nome e fascia. */
+  private simple(pen: CanvasRenderingContext2D, product: CatalogId, shape: string, text: string, size: number): void {
+    const { opaque } = this.shapeOf(shape).near, area = opaque && labelSize(opaque)
+    // finché i pittogrammi dei prodotti non ci sono, tutti hanno il cestino (docs/tecnica/modelli.md, 7)
+    if (area) drawLabel(pen, { ...this.look(product), text, symbol: shop.basket, aspect: area.width / area.height, round: area.round }, size)
   }
   dispose(): void { this.packs.dispose(); this.crates.dispose() }
-}
-
-function labelOf(product: CatalogId, language: Settings['language'], aspect: number, round: boolean): Label {
-  // finché i pittogrammi dei prodotti non ci sono, tutti hanno il cestino (docs/tecnica/modelli.md, 7)
-  return { ...colorsOf(product), text: getProduct(product).label[language], symbol: shop.basket, aspect, round }
 }
