@@ -17,18 +17,7 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 
 /** `finished`: i prodotti finiti, che servono anche alle icone. */
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
-  const where = whereIs(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
-  /**
-   * Come si rimedia: il primo che vale. La merce rimasta in mano a chi è stato interrotto si riprende con «Rifornisci» (ME-65). Con
-   * `furniture` ci sta già pensando solo chi la porta lì.
-   */
-  const remedy = (product: CatalogId, furniture: Id | null = null): RemedyState => {
-    if (isBringing(state, product, furniture)) return { then: 'coming' }
-    const { atDock, inStockroom, carried } = where(product), next = inOrder(state).find(({ goods }) => goods.some((stack) => stack.product === product))
-    if (atDock + inStockroom + carried > 0) return { then: 'restock' }
-    if (!next) return { then: 'order' }
-    return isAboard(next) ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
-  }
+  const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
   return [
     ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id) } })),
     ...(hasNothingToSell(state) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
@@ -37,6 +26,21 @@ export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): read
     ...(aboard > 0 ? [{ code: 'truck.holding', about: null, data: { crates: aboard } } as const] : []),
     ...state.furniture.filter(isParcel).map((piece): Fact => ({ code: 'parcel.arrived', about: piece.id, data: { furniture: named(piece) } })),
   ]
+}
+
+/**
+ * Come si rimedia a una merce che manca: il primo che vale. Quella rimasta in mano a chi è stato interrotto si riprende con «Rifornisci»
+ * (ME-65). Con `furniture` ci sta già pensando solo chi la porta lì.
+ */
+export function remedyFor(state: State): (product: CatalogId, furniture?: Id | null) => RemedyState {
+  const where = whereIs(state)
+  return (product, furniture = null) => {
+    if (isBringing(state, product, furniture)) return { then: 'coming' }
+    const { atDock, inStockroom, carried } = where(product), next = inOrder(state).find(({ goods }) => goods.some((stack) => stack.product === product))
+    if (atDock + inStockroom + carried > 0) return { then: 'restock' }
+    if (!next) return { then: 'order' }
+    return isAboard(next) ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
+  }
 }
 
 const isReady = ({ state }: FurnitureState): boolean => state === 'ready'

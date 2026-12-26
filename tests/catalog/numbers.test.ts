@@ -32,6 +32,12 @@ test('i numeri di PA-49 e PA-51: sette giorni la settimana, quattro stagioni da 
   assert.deepEqual(catalog.SEASONS, ['spring', 'summer', 'autumn', 'winter'])
 })
 
+test('i numeri di PA-58 e PA-59: al massimo tre fasce al giorno, all’ora o alla mezz’ora; si propone dalle 08:00 alle 20:00', () => {
+  assert.equal(catalog.MOST_OPENINGS, 3)
+  assert.equal(catalog.HOURS_EVERY, 30)
+  assert.deepEqual(catalog.FIRST_HOURS, { from: 8 * 60, to: 20 * 60 })
+})
+
 test('i numeri di SO-08: x è 7 volte ciò che il prezzo ha in più di 1,17 volte il consigliato', () => {
   assert.deepEqual(catalog.ACCEPTANCE, { steep: 7, half: 1170 })
 })

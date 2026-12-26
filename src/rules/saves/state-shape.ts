@@ -2,6 +2,7 @@
 // dimenticarla qui, perché il progetto non si compila più.
 import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { Named } from '../../shared/basics'
+import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
   Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow, Line,
@@ -56,6 +57,7 @@ export const GAME: Shape<State> = object<State>({
   game: text, seed: whole, now: whole, nextId: whole, nextOrder: whole,
   midnight: such(object<Awake>(awake), ({ wake }) => (wake === null ? '.wake manca: la mezzanotte non verrebbe mai' : null)),
   shop: object<ShopState>({
+    ...awake, since: whole, week: list(list(object<Opening>({ from: whole, to: whole }))), started: flag, byHand: flag, waiting: flag,
     name: text, symbol: whole, main: whole, second: whole, sign: named(STRUCTURE),
     difficulty: oneOf('easy', 'normal', 'hard'), state: oneOf('open', 'closing', 'closed'),
   }),

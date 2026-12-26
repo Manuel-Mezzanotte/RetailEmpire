@@ -10,6 +10,8 @@ import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
 import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
 import { pointsFor, xpForNext } from './growth/levels'
+import { isSomeoneInside, nextTurn, whyNotOpen } from './hours/opening'
+import { isWeek, isWithin } from './hours/week'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
@@ -191,6 +193,21 @@ function* tasksGoOn(state: State): Iterable<Problem> {
   }
 }
 
+/**
+ * Il negozio sa quando apre o chiude (PA-61), non resta in chiusura quando è vuoto (PA-67), e non aspetta una cassa che c'è già (PA-64).
+ * Aperto fuori dall'orario ci resta solo se lo ha voluto il giocatore (PA-66).
+ */
+function* shopGoesOn(state: State): Iterable<Problem> {
+  const { now, shop } = state, { state: stage, week, wake, since, started, byHand, waiting } = shop, name = `il negozio è «${stage}»`
+  if (!isWeek(week)) yield { rule: 'PA-58', says: `l'orario è ${JSON.stringify(week)}` }
+  if (since > now) yield { rule: 'PA-67', says: `${name} da ${since}, e adesso è ${now}` }
+  if (wake !== nextTurn(state)) yield { rule: 'PA-61', says: `${name}, la sua sveglia è a ${wake} e la prossima fascia a ${nextTurn(state)}` }
+  if (!started && (stage !== 'closed' || byHand || waiting)) yield { rule: 'PA-60', says: `${name}, ma nessuno lo ha mai aperto` }
+  if (stage === 'closing' && !isSomeoneInside(state)) yield { rule: 'PA-67', says: `${name}, ma dentro non c'è nessuno` }
+  if (waiting && (stage === 'open' || byHand || !isWithin(week, now) || whyNotOpen(state) === null)) yield { rule: 'PA-64', says: `${name}, e aspetta ancora una cassa` }
+  if (stage === 'open' && !byHand && !isWithin(week, now)) yield { rule: 'PA-66', says: `${name} a ${now}, fuori dall'orario, e nessuno lo ha aperto a mano` }
+}
+
 /** Di uno stesso problema c'è un avviso aperto solo, e nessuno finisce prima di cominciare o nel futuro (SC-125). */
 function* noticesClose({ notices, now }: State): Iterable<Problem> {
   const open = new Set<string>()
@@ -265,6 +282,6 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  goodsAdd, goodsFit, nothingEmpty, truckGoesOn, promisesKept, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, noticesClose, wakesRing, derivedAgain,
+  goodsAdd, goodsFit, nothingEmpty, truckGoesOn, promisesKept, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, shopGoesOn, noticesClose, wakesRing, derivedAgain,
   idsUnique, savesAgain,
 ]
