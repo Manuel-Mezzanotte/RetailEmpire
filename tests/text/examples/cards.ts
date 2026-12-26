@@ -18,7 +18,7 @@ export const cards: Examples<typeof texts.it> = {
         { product: 'butter', isModule: false, row: 3, side: 'right', door: null }, { product: 'butter', isModule: false, row: 3, side: null, door: null },
         { product: 'butter', isModule: false, row: 3, side: null, door: 2 }, { product: 'spaghetti', isModule: false, row: null, side: 'back', door: null },
         { product: 'spaghetti', isModule: true, row: 2, side: null, door: null }, { product: 'fresh-milk', isModule: true, row: null, side: 'left', door: null },
-        { product: null, isModule: false, row: 1, side: 'left', door: null },
+        { product: null, isModule: false, row: 1, side: 'left', door: null }, { product: null, isModule: true, row: 1, side: null, door: null },
       ],
     },
   },

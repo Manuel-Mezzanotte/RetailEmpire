@@ -355,7 +355,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-55 · Ogni arredo ha il suo numero.** È il nome del catalogo più un numero che non cambia mai, per esempio «Cassa 1» (CO-123). Si legge uguale nella scheda, negli avvisi, nei rifiuti e nei turni. `fase 1 · guida 7`
 
-**SC-56 · 💡 Prima di tutto, che cosa succede.** È una frase sola e comincia dal problema, se ce n'è uno: «Burro: nessun pezzo in sala.» Se va tutto bene lo dice: «Non manca niente.» `fase 1 · guida 19 e 41`
+**SC-56 · 💡 Prima di tutto, che cosa succede.** È una frase sola e comincia dal problema, se ce n'è uno: «Burro: nessun pezzo in sala.» Se va tutto bene lo dice: «Tutto a posto.» `fase 1 · guida 19 e 41`
 
 **SC-57 · Chi se ne occupa.** La riga dopo dice chi sta arrivando e fra quanto, oppure perché non viene nessuno (SQ-111). Prima della fase 3 può essere solo il proprietario: «Ci stai già portando la merce.» `fase 1 · guida 90 e 92`
 

@@ -27,6 +27,7 @@ export const cards = {
       restock: 'Rifornisci',
       assign: 'Assegna prodotto',
       takeBack: 'Riporta in magazzino',
+      free: 'Libera',
     },
     words: {
       // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
@@ -53,11 +54,15 @@ export const cards = {
       // sopra ci sono ancora i pezzi di prima, ma il cartellino è già di un altro prodotto (ME-50), o non c'è più (ME-49)
       then: ({ product }: { product: CatalogId }) => `poi ${nameOf(product).it}`,
       thenNothing: 'poi niente',
+      // un modulo del magazzino è di un prodotto solo, oppure prende ciò che arriva (ME-39)
+      assigned: 'assegnato',
+      free: 'libero',
+      freeModule: 'Libero',
       // «Burro, terzo ripiano a destra»
       chosen: ({ product, isModule, row, side, door }: ShelfSpot) => {
         const thing = isModule ? 'modulo' : 'ripiano', where = side ? SIDES[side] : ''
         const place = row ? `${NTH[row - 1]} ${thing} ${where}` : side === 'front' || side === 'back' ? where : `${thing} ${where}`
-        return [product ? nameOf(product).it : 'Nessun prodotto', place.trim(), door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
+        return [product ? nameOf(product).it : isModule ? 'Libero' : 'Nessun prodotto', place.trim(), door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
       },
     },
   },
@@ -77,7 +82,7 @@ export const cards = {
       'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
       'bags.missing': 'Qui mancano le buste di carta.',
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',
-      'nothing.missing': 'Non manca niente.',
+      'nothing.missing': 'Tutto a posto.',
       'modules.room': 'Qui c’è ancora posto.',
       'modules.full': 'Qui è tutto pieno.',
       'owner.idle': 'Non stai facendo niente.',
