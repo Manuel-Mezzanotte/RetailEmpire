@@ -13,6 +13,7 @@ import type { PortraitStyle } from './miniatures'
 import { createAddressBook } from './miniatures'
 import type { ModelSource } from './model'
 import { Library, siteModels } from './models'
+import { fromNetwork } from './network'
 import { Pedestal, distanceOf } from './pedestal'
 import type { Level } from './quality'
 import { LEVELS } from './quality'
@@ -55,7 +56,7 @@ class Easel {
   async make(what: Portrait, { main, second, large }: PortraitStyle): Promise<Blob> {
     const company = companyOf({ main, second })
     if ('front' in what) {
-      await Promise.all([loadFonts(), this.library.want({ building: true, sign: true })])
+      await Promise.all([fromNetwork(loadFonts), this.library.want({ building: true, sign: true })])
       return this.ready().front(this.library, company, what)
     }
     const size = large ? 'large' : 'tile'

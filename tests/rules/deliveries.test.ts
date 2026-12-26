@@ -87,21 +87,28 @@ function overfull(...pieces: readonly Piece[]): State {
 const PENNE = ['penne', 24], RICE = ['rice', 10], SALT = ['salt', 20]
 
 test('ME-35: ciò che non trova posto resta sul camion, conta ancora come in viaggio, e scende appena si libera un posto', () => {
-  const state = overfull(), [held] = state.deliveries
+  const state = overfull(['wall-shelf-large', 2, 2, S]), [held] = state.deliveries, shelf = state.furniture.at(-1)!.id
   assert.deepEqual(atDock(state), [PENNE, PENNE, PENNE, PENNE, RICE, RICE])
   assert.deepEqual([held.goods, countUnits(state)], [[{ product: 'rice', units: 10 }, { product: 'salt', units: 20 }], 146])
   pass(state, 200)
   assert.deepEqual([state.truck.doing, state.deliveries.length], ['here', 1], 'il camion aspetta quanto serve')
-  // il proprietario prende le penne di un posto mentre cammina: nel gioco i pezzi si muovono così, quando suona la sveglia di qualcuno
-  const take = (crate: number): void => {
-    moveUnits(state, { product: 'penne', units: 24, from: { at: 'atDock', crate }, to: { at: 'carried', person: ownerOf(state).id } })
-    advance(state, state.now + 400)
-    sound(state)
+  // le penne di un posto vanno su uno scaffale in sala mentre il proprietario cammina: nel gioco i pezzi si muovono così, quando suona la
+  // sveglia di qualcuno. Finché le ha in mano quel posto è ancora loro (ME-07)
+  label(state, shelf, 'penne')
+  const hands = { at: 'carried', person: ownerOf(state).id } as const
+  const bring = (crate: number): void => {
+    const before = structuredClone(held.goods), spot = { at: 'atDock', crate } as const
+    for (const [from, to] of [[spot, hands], [hands, { at: 'onShelf', furniture: shelf, shelf: 1 }]] as const) {
+      if (from === hands) assert.deepEqual([atDock(state)[crate], held.goods], [null, before], 'le ha in mano')
+      moveUnits(state, { product: 'penne', units: 24, from, to })
+      advance(state, state.now + 400)
+      sound(state)
+    }
   }
   must(state, go(3, 4))
-  take(1)
+  bring(1)
   assert.deepEqual([atDock(state)[1], held.goods], [RICE, [{ product: 'salt', units: 20 }]], 'prima il riso, che era il primo')
-  take(3)
+  bring(3)
   assert.deepEqual([atDock(state)[3], state.deliveries], [SALT, []])
   // dopo l'ultimo collo il camion resta ancora un momento, e se ne va
   pass(state, 9)
