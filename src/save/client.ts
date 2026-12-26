@@ -32,8 +32,8 @@ export interface SavesClient {
   choose(save: Uuid, saw: Uuid | null, choice: Choice): Promise<Chosen>
   /** Quella partita non è più aperta. Le sue copie partono lo stesso. */
   leave(play: number): void
-  /** «Riprova»: ciò che aspetta parte adesso. */
-  send(): void
+  /** «Esci» e «Riprova»: ciò che aspetta parte adesso. Risponde se il sito ha confermato tutto; `stop` smette di aspettare, e le copie partono lo stesso. */
+  send(stop?: AbortSignal): Promise<boolean>
   close(): void
 }
 
@@ -100,7 +100,7 @@ export function createSavesClient(player: string, tell: (news: SavesNews) => voi
     copyFrom: (play, from, picture) => ask('copyFrom', { play, from, picture }, undefined, [from]),
     choose: (save, saw, choice) => ask('choose', { save, saw, choice }),
     leave: (play) => post({ kind: 'leave', play }),
-    send: () => post({ kind: 'send' }),
+    send: (stop) => ask('send', {}, stop),
     close() {
       end('i salvataggi sono stati chiusi')
       wire.close()

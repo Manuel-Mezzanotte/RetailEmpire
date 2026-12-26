@@ -6,9 +6,10 @@ import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { GameScreen } from '../game/game-screen'
 import type { GameStatus, OpenShop } from '../game/open-shop'
+import { GamePage } from '../game-page/game-page'
 import { keepSaving, type Keeper } from '../game-page/keeper'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
-import { OpeningProblem } from '../game-page/room-questions'
+import { OpeningProblem } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
@@ -22,23 +23,27 @@ export type StandIns = Pick<ComponentProps<typeof GameScreen>, 'createWorld' | '
 interface PlayingProps extends StandIns {
   readonly opened: OpenedGame
   readonly saves: Saves
-  readonly onLeave: () => void
-  /** La copia da cui veniva, o l'ultima che ha fatto, non si apre. */
+  /** Le copie che il gioco non è riuscito ad aprire, e perché. */
+  readonly shut: ReadonlyMap<Uuid, WhyShut>
   readonly onShut: (save: Uuid, why: WhyShut) => void
+  /** Si torna al menu. */
+  readonly onLeave: () => void
+  /** La partita da aprire non si apre. `again`: non era quella con cui si era entrati, ma un'altra caricata dopo. */
+  readonly onBack: (again: boolean) => void
 }
 
 /** Una partita: prima il caricamento, poi il negozio. */
 export function Playing({ opened, ...rest }: PlayingProps) {
   const [now, setNow] = useState({ opened, attempt: 0 })
-  return <Attempt key={now.attempt} {...rest} opened={now.opened} onAgain={(opened) => setNow({ opened, attempt: now.attempt + 1 })} />
+  return <Attempt key={now.attempt} {...rest} opened={now.opened} again={now.attempt > 0} onAgain={(opened) => setNow({ opened, attempt: now.attempt + 1 })} />
 }
 
 type Loading = Extract<GameStatus, { is: 'loading' }>
 
-function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: PlayingProps & { readonly onAgain: (opened: OpenedGame) => void }) {
+function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain, ...standIns }: PlayingProps & { readonly again: boolean; readonly onAgain: (opened: OpenedGame) => void }) {
   const { client } = saves, { play, from, first } = opened, { words, buttons } = useTexts(entry).loading, { retry } = useTexts(parts).buttons, { load } = useTexts(texts)
   const [loading, setLoading] = useState<Loading>({ is: 'loading', doing: 'download', done: 0 }), [shop, setShop] = useState<OpenShop | null>(null), [stopped, setStopped] = useState(false)
-  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, shut), open = shop !== null
+  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, goBack), open = shop !== null
 
   // una partita che si è fermata non si salva più (docs/TECNICA.md, 8)
   useEffect(() => {
@@ -60,7 +65,7 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
     switch (status.is) {
       case 'loading': return setLoading(status)
       case 'open': return setShop(status.shop)
-      case 'cannotOpen': return from ? shut(from, status.why === 'newer' ? 'newer' : 'convert') : leave()
+      case 'cannotOpen': return from ? goBack(from, status.why === 'newer' ? 'newer' : 'convert') : leave()
       case 'stopped': setStopped(true)
     }
   }
@@ -68,20 +73,25 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
     client.leave(play)
     onLeave()
   }
-  function shut(save: Uuid, why: WhyShut): void {
+  /** Una copia non si apre: si torna dove si legge perché. */
+  function goBack(save: Uuid, why: WhyShut): void {
     client.leave(play)
     onShut(save, why)
+    onBack(again)
   }
   function begin(next: OpenedGame): void {
     client.leave(play)
     onAgain(next)
   }
   /** Si riparte dalla sua ultima copia. Se non ne ha ancora fatta una è cambiato poco o niente, e si riparte da com'era. */
-  const again = (): void => (keeper.current?.kept ? lastCopy.load(1) : onAgain(opened))
+  const retryIt = (): void => (keeper.current?.kept ? lastCopy.load(1) : onAgain(opened))
 
   return (
     <>
-      <GameScreen game={opened.game} onStatus={hear} {...standIns} />
+      <GameScreen
+        game={opened.game} onStatus={hear} {...standIns}
+        gamePage={<GamePage saves={saves} keeper={keeper} shut={shut} onShut={onShut} onReady={begin} onLeave={leave} />}
+      />
       {/* sta sopra il negozio finché non è pronto, poi svanisce; finito di svanire, per il browser non c'è più */}
       <div className={cn('fixed inset-0 transition-[opacity,display] transition-discrete duration-300', open && 'pointer-events-none hidden opacity-0')}>
         <Frame>
@@ -90,7 +100,7 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
               <div className="flex flex-col items-start gap-4">
                 <Problem>{loading.doing === 'download' ? words.noDownload : words.noPrepare}</Problem>
                 <div className="flex gap-3">
-                  <Button onClick={again}>{retry}</Button>
+                  <Button onClick={retryIt}>{retry}</Button>
                   <Button tone="quiet" onClick={leave}>{buttons.toMenu}</Button>
                 </div>
               </div>
@@ -99,7 +109,7 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
         </Frame>
       </div>
       {open && stopped && (
-        <FullScreenNotice title={words.stopped} main={{ text: retry, doing: lastCopy.waiting ? load.buttons.opening : null, onClick: again }} other={{ text: buttons.toMenu, onClick: leave }}>
+        <FullScreenNotice title={words.stopped} main={{ text: retry, doing: lastCopy.waiting ? load.buttons.opening : null, onClick: retryIt }} other={{ text: buttons.toMenu, onClick: leave }}>
           {lastCopy.problem && <OpeningProblem problem={lastCopy.problem} />}
         </FullScreenNotice>
       )}
