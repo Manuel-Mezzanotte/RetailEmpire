@@ -251,6 +251,23 @@ test('SC-129: se il puntatore è già lì la riga aspetta che se ne vada; intant
   })
 })
 
+test('SC-129: con il tablet aperto la riga sta davanti a tutto ciò che c’è dentro, anche ai titoli di una tabella', async () => {
+  await inShop(async (page) => {
+    await button(page, 'Prodotti').click()
+    await tablet(page, 'Prodotti').getByRole('button', { name: 'Magazzino', exact: true }).click()
+    const { x, y, width, height } = await whereStill(tablet(page, 'Prodotti').getByRole('columnheader').last())
+    await line(page).waitFor()
+    // per il primo mezzo secondo un clic non è suo
+    await page.waitForTimeout(700)
+    // in questa pagina i titoli stanno più in basso della riga: la si porta lì sopra
+    assert.equal(await line(page).evaluate((one, [left, top]) => {
+      const box = one.getBoundingClientRect()
+      Object.assign((one as HTMLElement).style, { translate: `${left - box.left - 30}px ${top - box.top - 20}px` })
+      return one.contains(document.elementFromPoint(left, top))
+    }, [x + width / 2, y + height / 2]), true)
+  }, 'show=full&failing=yes')
+})
+
 test('SC-124: un avviso che aggiunge la pagina conta nella campana finché dura, anche letto, e nella finestrella sta in cima', async () => {
   await inShop(async (page) => {
     assert.deepEqual(await lines(bell(page)), ['4', '!!'])
