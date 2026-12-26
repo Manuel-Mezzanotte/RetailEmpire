@@ -747,6 +747,7 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Il cliente prende il primo pezzo (CL-61) | 1,5 | `take_…` | Intero, naturale |
 | Lo stesso, dietro un'anta che gira (CL-61) | 3 | `door_…` | Intero, naturale |
 | Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Lo stesso gesto, un po' più lento |
+| Passare la spesa in cassa (CL-86) | 0,25 a pezzo, e almeno 1,2 | `scan` | Di continuo: il primo è intero, poi la mano torna sul lettore ogni 1,2 secondi. Un bip a ogni tocco, anche per più pezzi (AS-119) |
 | Dalla fase 2, prendere cestino o carrello entrando (CL-61). Nella 1 non ci sono: si entra senza fermarsi | 1 | `take_…` | Come il primo pezzo, con la mano sul manico 💡 |
 | Pagare (CL-86) | 1 | `pay` | Intero, naturale |
 | Pagare con il ripiano per imbustare (CL-77) | 0,5 | `pay` | Si ferma a 0,50, naturale |

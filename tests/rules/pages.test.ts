@@ -28,7 +28,7 @@ import { onTheWay, toDock, toHand, toShelf } from './stock'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'sale']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['sale', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -67,14 +67,14 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   // alla merce del carrello non manca niente, come in quello d'esempio; e il primo degli avvisi è quello del latte
   owned(state, ['wall-shelf-small', 11, 2, S])
   toDock(state, 1, 'fresh-milk', 24)
-  advance(state, onTheWay(state, 60, [['penne', 24]]).arrives - 1_000)
+  advance(state, onTheWay(state, 60, [['penne', 24], ['fresh-milk', 24]]).arrives - 1_000)
   const cart = [{ product: 'penne', crates: 1 }]
   const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
     ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
     ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
-    ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })],
+    ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
@@ -121,9 +121,9 @@ test('la campana di SC-28 e la sua finestrella: alle 11:24 del giorno 34 manca i
   toDock(state, 2, 'fresh-milk', 24)
   moveUnits(state, { product: 'fresh-milk', units: 1, from: { at: 'onShelf', furniture: fridge, shelf: 1 }, to: { at: 'carried', person: state.people[0].id } })
   advance(state, clock(11, 24))
-  // chi aspetta alla cassa arriva con il giro 3. Il conto si chiude a mezzanotte (SO-34)
+  // chi aspetta alla cassa arriva con il giro 3
   const expected = FAKE.notices.full.notices.filter(({ code }) => code !== 'checkout.unserved')
-    .map((one) => ({ ...one, id: 0, ...(one.code === 'day.closed' ? { since: today } : {}), goTo: one.goTo.furniture === undefined ? one.goTo : { furniture: fridge } }))
+    .map((one) => ({ ...one, id: 0, goTo: one.goTo.furniture === undefined ? one.goTo : { furniture: fridge } }))
   assert.deepEqual(lately().map((one) => ({ ...one, id: 0 })), expected)
   const { bell } = read<BarPage>(state, 'bar')!
   assert.deepEqual({ ...bell, fresh: bell.fresh.map((one) => ({ ...one, id: 0 })) }, { ...FAKE.bar.full.bell, fresh: [expected[0]] })
