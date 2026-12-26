@@ -45,6 +45,16 @@ export function byNeed(state: State, shelves: readonly Labelled[], from: Start):
   return ranked.sort((a, b) => a.units * b.most - b.units * a.most || a.steps - b.steps || a.one.furniture.id - b.one.furniture.id || a.row - b.row || a.one.shelf - b.one.shelf)
     .map(({ one }) => one)
 }
+/** Dei pezzi che si possono portare via da un ripiano in sala, qualunque cartellino abbia. */
+export interface Filled extends Part { readonly product: CatalogId }
+/** Quelli dei ripiani dati, senza ciò che è promesso ad altri (ME-06): dal più vicino a chi parte, poi dal più in alto e più a sinistra. */
+export function filledIn(state: State, furniture: FurnitureState, only: readonly number[], reserves: Reserves, from: Start): readonly Filled[] {
+  const model = getFurniture(furniture.model)
+  return furniture.shelves.flatMap(({ product }, index) => {
+    const shelf = index + 1, place = { at: 'onShelf', furniture: furniture.id, shelf } as const, units = product === null ? 0 : unitsFree(state, place, product, reserves)
+    return product === null || units <= 0 || !only.includes(shelf) ? [] : [{ one: { place, product, units }, shelf, steps: stepsToShelf(state, furniture, shelf, from), row: rowOf(model, shelf) }]
+  }).sort((a, b) => a.steps - b.steps || a.row - b.row || a.shelf - b.shelf).map(({ one }) => one)
+}
 /**
  * Quante caselle a piedi fino a un ripiano, o a un modulo. Uno a cui non si arriva è il più lontano di tutti. La strada è lunga uguale nei
  * due versi: basta una mappa sola, quella che parte da chi chiede.

@@ -21,6 +21,7 @@ import { checkPlacement } from '../../src/rules/placement'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import type { PersonState, Stay } from '../../src/rules/state'
+import { whyNotWork } from '../../src/rules/tasks/jobs'
 import { checkTrips, taskOf } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
@@ -84,11 +85,14 @@ export class BusyShop {
     const { state, upTo } = this
     // chi ha un lavoro quasi sempre lo si lascia finire: un montaggio dura decine di minuti, e così qualcuno arriva in fondo
     if (taskOf(state, ownerOf(state)) && upTo(20) > 0) return
-    const what = upTo(14)
+    const what = upTo(20)
     if (what === 0) apply(state, { do: 'owner.stop' })
     else if (what === 1) apply(state, { do: 'time.pause', on: upTo(2) === 0 })
     else if (what < 4) this.buildOne()
     else if (what < 11) this.restock()
+    else if (what < 14) this.takeBack()
+    else if (what < 16) apply(state, { do: 'owner.work', work: { kind: 'store' } })
+    else if (what === 16) apply(state, { do: 'owner.work', work: { kind: 'putBack' } })
     // una casella qualsiasi, anche occupata, irraggiungibile o fuori dal lotto
     else apply(state, go(upTo(30) - 2, upTo(28) - 2))
   }
@@ -106,6 +110,14 @@ export class BusyShop {
     if (label !== null && upTo(3) === 0) return void apply(state, { do: 'owner.work', work: { kind: 'restockProduct', product: label } })
     const some = furniture.shelves.map((_, index) => index + 1).filter(() => upTo(3) > 0)
     apply(state, { do: 'owner.work', work: { kind: 'restock', furniture: furniture.id, shelves: upTo(20) === 0 ? [...some, 99] : some } })
+  }
+  /** «Riporta in magazzino»: di solito tutti i ripiani di un arredo da cui c'è qualcosa da riportare, ogni tanto alcuni di uno qualsiasi. */
+  private takeBack(): void {
+    const { state, upTo } = this, all = state.furniture.filter(({ shelves }) => shelves.length > 0)
+    const works = all.map(({ id, shelves }) => ({ kind: 'takeBack', furniture: id, shelves: shelves.map((_, index) => index + 1) }) as const)
+    const able = works.filter((its) => whyNotWork(state, ownerOf(state), its) === null)
+    if (able.length > 0 && upTo(5) > 0) return void apply(state, { do: 'owner.work', work: this.one(able) })
+    if (works.length > 0) { const its = this.one(works); apply(state, { do: 'owner.work', work: { ...its, shelves: its.shelves.filter(() => upTo(3) > 0) } }) }
   }
   /** Un ripiano o un modulo cambia prodotto. Di solito è uno che c'è già, così c'è qualcosa da portare; ogni tanto uno che lì non va. */
   private assign(): void {

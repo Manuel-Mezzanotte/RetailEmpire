@@ -1,16 +1,21 @@
 // I lavori con la merce, nelle prove: darli al proprietario, seguirlo finché ha finito, e raccontare che cosa ha fatto.
 import assert from 'node:assert/strict'
 import { advance, type State } from '../../src/rules'
+import { moveUnits } from '../../src/rules/goods/move'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import type { Part, PersonState } from '../../src/rules/state'
+import { checkTrips } from '../../src/rules/tasks/tasks'
+import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Command, OwnerWork } from '../../src/shared/commands'
+import { S } from './placing'
 import { at, inLot, must, sound } from './shop'
 
 export const work = (its: OwnerWork): Command => ({ do: 'owner.work', work: its })
 export const restock = (furniture: Id, ...shelves: readonly number[]): Command => work({ kind: 'restock', furniture, shelves })
 export const restockProduct = (product: CatalogId): Command => work({ kind: 'restockProduct', product })
+export const takeBack = (furniture: Id, ...shelves: readonly number[]): Command => work({ kind: 'takeBack', furniture, shelves })
 
 /** «Assegna prodotto»; con `null` «Nessun prodotto». */
 export const assign = (furniture: Id, shelves: readonly number[], product: CatalogId | null): Command => ({ do: 'shelf.assign', furniture, shelves, product })
@@ -22,6 +27,16 @@ export const standAt = (state: State, col: number, row: number): void => { owner
 /** Un secondo che lavora, come ce ne saranno dalla fase 3. Va tolto prima di `sound` se non ha niente da fare: solo il proprietario può stare fermo. */
 export const helper = (state: State, col: number, row: number): PersonState =>
   enter(state, { kind: 'employee', look: 1, wardrobe: 1, cell: cellNumber(at(col, row)), facing: 0 })
+/** Un cliente compra dei pezzi da un ripiano, mentre il proprietario fa altro. */
+export function buyFrom(state: State, furniture: Id, shelf: number, product: CatalogId, units: number): void {
+  let customer = state.people.find(({ kind }) => kind === 'customer')
+  if (!customer) {
+    customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(12, 10)), facing: S })
+    setWake(state, 'person', customer, state.now + 100_000_000)
+  }
+  moveUnits(state, { product, units, from: { at: 'onShelf', furniture, shelf }, to: { at: 'withCustomer', person: customer.id } })
+  checkTrips(state)
+}
 /** Che cosa ha in mano, e da dove l'ha preso. */
 export const inHand = (state: State, person = ownerOf(state)): readonly string[] => person.goods.map(({ product, units, home }) => `${units} ${product} ${home ? nameOf({ place: home, units }) : 'da nessuna parte'}`)
 

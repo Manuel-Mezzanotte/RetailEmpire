@@ -65,7 +65,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     const down = [name, says, shelves, restock, paid]
     down.slice(1).forEach((thing, at) => assert.ok(down[at].y + down[at].height <= thing.y, JSON.stringify({ at, down })))
     // una cassa ha un ripiano solo, quello delle sue buste (ME-112): non c'è niente da scegliere, e un altro prodotto non glielo si dà
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Non manca niente.', 'Buste di carta', '500/500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €'])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', 'Buste di carta', '500/500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €'])
   }, FULL)
   // un pacco da montare non ha ancora ripiani: quell'elenco non c'è, nemmeno vuoto
   await inShop(async (page) => {
@@ -97,7 +97,7 @@ test('SC-55: ogni arredo ha il suo numero, e si legge uguale nella scheda, accan
 test('SC-56: la prima frase dice che cosa succede, e comincia dal problema; se va tutto bene dice anche quello', async () => {
   await inShop(async (page) => {
     for (const [name, col, row, says] of [
-      ['Frigorifero a due porte 1', 8, 2, 'Burro: nessun pezzo in sala.'], ['Frigorifero a due porte 2', 10, 2, 'Non manca niente.'], ['Scaffale industriale piccolo 1', 16, 2, 'Qui c’è ancora posto.'],
+      ['Frigorifero a due porte 1', 8, 2, 'Burro: nessun pezzo in sala.'], ['Frigorifero a due porte 2', 10, 2, 'Tutto a posto.'], ['Scaffale industriale piccolo 1', 16, 2, 'Qui c’è ancora posto.'],
     ] as const) assert.equal((await openCard(page, name, col, row))[1], says)
   }, FULL)
   await inShop(async (page) => {
@@ -239,6 +239,36 @@ test('SC-60: «Rifornisci», o Invio, manda il proprietario: chi se ne occupa si
     assert.equal(await button(page, 'Rifornisci').isEnabled(), false)
     assert.deepEqual([await whereStill(card(page)), await where(button(page, 'Rifornisci'))], [before, pressing], 'la scheda si è mossa da sola')
   }, FULL)
+})
+
+test('SC-59: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e se sono assegnati o liberi; si assegnano e si liberano, e la merce resta dov’è', async () => {
+  await inShop(async (page) => {
+    const top = ['Scaffale industriale piccolo 1', 'Qui c’è ancora posto.', 'Tutto'], assigning = async (product: RegExp): Promise<void> => {
+      await list(page).getByRole('button', { name: product }).click()
+      await list(page).waitFor({ state: 'detached' })
+    }
+    // liberi, ma con della merce: ce l'ha messa una consegna (ME-39). Da rifornire e da riportare indietro non c'è niente
+    assert.deepEqual(await openCard(page, 'Scaffale industriale piccolo 1', 16, 2), [
+      ...top, 'Spaghetti', 'libero', '60/100', 'Penne', 'libero', '72/100', 'Spaghetti, primo modulo', 'Assegna prodotto', 'Pagato 260 €',
+    ])
+    await button(page, 'Assegna prodotto').click()
+    await list(page).waitFor()
+    await assigning(/^Spaghetti/)
+    assert.deepEqual(await lines(card(page)), [...top, 'Spaghetti', 'assegnato', '60/100', 'Penne', 'libero', '72/100', 'Spaghetti, primo modulo', 'Assegna prodotto', 'Libera', 'Pagato 260 €'])
+    // un modulo assegnato si libera con il suo pulsante: nell'elenco «Nessun prodotto» non c'è
+    await button(page, 'Tutto').click()
+    await page.keyboard.press('Enter')
+    await list(page).waitFor()
+    assert.equal(await button(page, 'Nessun prodotto').count(), 0)
+    await assigning(/^Riso/)
+    assert.deepEqual((await lines(card(page))).slice(3, 10), ['Spaghetti', 'poi Riso', '60/100', 'Penne', 'poi Riso', '72/100', 'Tutti i moduli'])
+    await button(page, 'Libera').click()
+    await button(page, 'Libera').waitFor({ state: 'detached' })
+    assert.deepEqual((await lines(card(page))).slice(3, 10), ['Spaghetti', 'libero', '60/100', 'Penne', 'libero', '72/100', 'Tutti i moduli'])
+  }, FULL)
+  await inShop(async (page) => {
+    assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(2), ['Tutto', 'Libero', 'Libero', 'Libero, primo modulo', 'Assegna prodotto', 'Pagato 260 €'])
+  }, 'show=empty')
 })
 
 test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima ciò che il negozio ha già e non è su un ripiano, poi il resto con quanti pezzi ci stanno, in fondo ciò che lì non va e perché', async () => {

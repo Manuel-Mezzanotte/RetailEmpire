@@ -5,6 +5,7 @@ import { FURNITURE, getFurniture } from '@/catalog'
 import { rowOf } from '@/rules/goods/storage'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import type { Reason } from '@/shared/reasons'
+import { placeName } from '@/ui/cards/chosen-name'
 import { isDoor, sidesOf, spotOf, together } from '@/ui/cards/layout'
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, index) => from + index)
@@ -46,6 +47,14 @@ test('SC-60: di un ripiano si dice solo ciò che serve a riconoscerlo: l’altez
   assert.deepEqual(spots('gondola-small', 1, 2), [{ row: null, side: 'front', door: null }, { row: null, side: 'back', door: null }])
   assert.deepEqual(spots('cold-storage-rack', 2), [{ row: null, side: 'right', door: null }])
   assert.deepEqual(spots('fridge-triple-door', 5, 11), [{ row: 5, side: null, door: 1 }, { row: 1, side: null, door: 3 }])
+})
+
+test('SC-60: il posto di un ripiano si dice con le stesse parole anche fuori dalla scheda, e di uno solo non c’è niente da dire', () => {
+  const says = (...spots: readonly (readonly [model: string, shelf: number])[]) => spots.map(([model, shelf]) => [placeName(model, shelf, 'it'), placeName(model, shelf, 'en')])
+  assert.deepEqual(says(['fridge-double-door', 8], ['fridge-single-door', 5], ['gondola-small', 2], ['fridge-triple-door', 11], ['cold-storage-rack', 1], ['storage-rack-small', 2], ['wall-shelf-small', 1]), [
+    ['terzo ripiano a destra', 'third shelf on the right'], ['quinto ripiano', 'fifth shelf'], ['dietro', 'at the back'], ['primo ripiano, porta 3', 'first shelf, door 3'],
+    ['modulo a sinistra', 'module on the left'], ['secondo modulo', 'second module'], ['', ''],
+  ])
 })
 
 /** Un ripiano di cui conta solo se si può rifornire e svuotare. */

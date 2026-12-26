@@ -75,6 +75,7 @@ test('SC-180, SC-181, SC-187: il controllo dei testi si accorge degli sbagli', (
   assert.match(wrong('Apri  ora', 'Open now'), /due spazi/)
   assert.match(wrong('Apri ora ', 'Open now'), /uno spazio in fondo/)
   assert.match(wrong('Annulla', 'Annulla'), /uguale nelle due lingue/)
+  assert.equal(wrong('+1', '+1'), '')
   assert.match(wrong('Porta la Scatola', 'Bring the crate'), /usa «scatola»/)
   assert.match(wrong('Porta il collo', 'Bring the box'), /usa «box»/)
   assert.equal(wrong('Lo scatolame', 'The boxed food'), '')
