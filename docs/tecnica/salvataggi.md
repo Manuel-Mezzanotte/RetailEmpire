@@ -72,12 +72,14 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 1. Le regole scrivono il testo e lo consegnano come blocco di byte, senza ricopiarlo. Con 5 MB di testo stanno ferme 35-41 ms. ✅
 2. Il **processo dei salvataggi** comprime: 113-126 ms, mentre il gioco va avanti. ✅
-3. **La riapre**, per vedere che si legga e che `game` e `totals` siano quelli attesi. Costa circa 20 ms. *Perché:* un file rovinato non deve prendere il posto di uno buono.
+3. **La riapre**, e confronta il testo con quello di prima, byte per byte. Costa circa 20 ms. *Perché:* un file rovinato non deve prendere il posto di uno buono.
 4. La scrive nel browser (1-2 ms ✅), poi la spedisce.
 
-**Quando si riapre** fa tutto lui, al contrario: scarica la copia o la rilegge dal browser, la apre, controlla `game` e `totals`. Alle regole arriva sempre il testo, in byte: comprimere e aprire è affare suo.
+**Quando si riapre** fa tutto lui, al contrario: scarica la copia o la rilegge dal browser, e la apre. Alle regole arriva sempre il testo, in byte: comprimere e aprire è affare suo. I `totals` li controllano loro, che la partita la ricostruiscono (sezione 3).
 
-**La busta** che si spedisce, e che si tiene nel browser, è una sola: le quattro lettere `RES1`, la lunghezza della testata (4 byte, il più basso per primo), la testata in JSON, l'immagine, la partita. Nella testata, che pesa al massimo 16 kB, ci sono i codici della sezione 4, il nome della copia, il riassunto dello slot ([formati.md](formati.md), 10) e i due pesi. *Perché una busta e non tre richieste:* riassunto, immagine e partita arrivano insieme o non arrivano.
+**Se non è cambiato niente non nasce una copia.** Il processo confronta l'impronta del testo (SHA-256) con quella dell'ultima, senza guardare `page`: chi ha solo girato la vista non ha niente da salvare. Per questo `page` è sempre l'ultima voce del file.
+
+**La busta** che si spedisce è una sola: le quattro lettere `RES1`, la lunghezza della testata (4 byte, il più basso per primo), la testata in JSON, l'immagine, la partita. Nella testata, che pesa al massimo 16 kB, ci sono i codici della sezione 4, il nome della copia, il riassunto dello slot ([formati.md](formati.md), 10) e i due pesi. *Perché una busta e non tre richieste:* riassunto, immagine e partita arrivano insieme o non arrivano.
 
 **L'immagine** (PA-87) è la vista del negozio in quel momento: 480 × 270, WebP o JPEG, al massimo 40 kB. La prepara il Negozio 3D ([negozio-3d.md](negozio-3d.md), 4.6); il sito riconosce il tipo dalle prime lettere e rifiuta gli altri. Se non può, la busta parte senza: un'immagine non ferma mai un salvataggio.
 
@@ -141,7 +143,7 @@ Nella testata della busta:
 | `after` | Il codice della copia di cui questa prende il posto: quella da cui la partita è andata avanti, o quella che il giocatore ha visto e ha accettato di perdere. `null` se lo slot era vuoto |
 | `base` | Il codice dell'ultima copia per lo slot 1 fatta o aperta da questa partita. Serve quando si carica uno slot manuale (PA-97) |
 | `game` | Il codice della partita, lo stesso per tutte le sue copie: quello scritto nel file (sezione 2) |
-| `kept` | Solo per lo slot 1, e solo finché la partita che ci è appena entrata non ha la prima conferma: il codice della copia in cui è stata conservata quella di prima (PA-118). Altrimenti `null` |
+| `kept` | Solo per lo slot 1, e solo finché la partita che ci è appena entrata non ha una copia sul sito: il codice della copia in cui è stata conservata quella di prima (PA-118). Altrimenti `null` |
 | `window` | Il codice della finestra |
 
 **`after` non è «ciò che il sito ha adesso»**, nemmeno quando il gioco lo sa. Cambia solo quando il sito conferma una copia di questa partita, o l'eliminazione dello slot fatta da questa finestra. *Perché:* altrimenti il sito direbbe sempre di sì, e la copia di un altro computer sparirebbe senza una domanda.
@@ -177,7 +179,7 @@ Quando il sito dice «fatto» il browser toglie le copie mostrate, e solo quelle
 |---|---|
 | Fatto | «Salvato». La copia non aspetta più. Se intanto ne è nata una più nuova, quella parte subito dopo, con questo codice come `after` |
 | Era già arrivata, ma nello slot adesso c'è un'altra copia, o niente | Non aspetta più. Se è lo slot 1 e c'è un'altra copia, un'altra finestra ha continuato da lì: questa si ferma (PA-107) |
-| `NEWER_COPY`, e il codice che c'è è **uno dei suoi**, mandato prima e rimasto senza risposta | Rimanda la copia con quel codice. Nessuno vede niente |
+| `NEWER_COPY`, e il codice che c'è è **uno dei suoi**, mandato prima e rimasto senza risposta | Quella copia era arrivata, e vale come confermata: questa riparte con quel codice come `after`, e senza `kept`. Nessuno vede niente. *Perché senza `kept`:* nello slot c'è già questa partita. Se il mini PC è tornato alla copia della notte quel codice non lo conosce più nessuno, e la copia ripartirebbe per sempre senza arrivare. ✅ |
 | `NEWER_COPY`, slot vuoto, `knew` falso | Nessuno ha eliminato niente: il mini PC è tornato alla copia della notte, e quella partita non l'ha mai vista. La rimanda da sola con `after` vuoto (PA-121) |
 | `NEWER_COPY`, slot vuoto, `knew` vero | Lo slot è stato eliminato da un'altra finestra. Mostra la copia e chiede, anche mentre si gioca (PA-121, SC-26). «Rimettila lì» la rimanda con `after` vuoto; «Lasciala perdere» la toglie dal browser e, se è la partita aperta, riporta al menu |
 | `NEWER_COPY`, in ogni altro caso | Le due copie, una accanto all'altra (PA-108). Quella del browser resta lì finché non si è scelto; se la si conserva, la copia nuova per lo slot manuale nasce nella stessa scrittura che toglie questa. Poi, se era la partita aperta, si riapre subito quella del sito; prima del menu, invece, si passa alla copia che aspetta dopo (PA-120) |
@@ -290,11 +292,11 @@ const REFUSAL_STATUS = {
 
 ## 5. La copia nel browser
 
-In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, la busta, `after`, `kept`, `base`, e i codici già mandati e rimasti senza risposta.
+In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `after`, `kept`, `base`, nome, riassunto, e i codici già mandati e rimasti senza risposta. La partita compressa e l'immagine stanno in un archivio a parte, scritte insieme alla riga. *Perché a parte:* per sapere che cosa aspetta non si devono leggere tre megabyte a copia. La busta si scrive solo quando la copia parte, perché intanto `after` può cambiare.
 
 *Perché non una riga per slot:* per trenta secondi possono scrivere in due (PA-107), e una non deve coprire la copia dell'altra. ✅ Con una riga per slot si perdeva una copia in quasi nove storie a caso su dieci.
 
-**Oltre a quelle che aspettano ce n'è una già arrivata:** l'ultima, oppure quella scaricata dal sito, scritta qui appena la si apre. Serve solo a rifare un errore ([TECNICA.md](../TECNICA.md), 8): non si spedisce e non si mostra mai. *Perché anche quella scaricata:* finché non se ne fa una nuova, è l'unico punto da cui rifare le mosse.
+**Oltre a quelle che aspettano, ogni finestra tiene la sua ultima copia**, fatta o aperta, anche dopo che è arrivata: sta in un terzo archivio, una per finestra, e quella di una finestra chiusa si toglie. Serve solo a rifare un errore ([TECNICA.md](../TECNICA.md), 8): non si spedisce e non si mostra mai. *Perché anche quella scaricata dal sito:* finché non se ne fa una nuova, è l'unico punto da cui rifare le mosse.
 
 **È un ponte, non un archivio.** Il browser può cancellare ciò che un sito ha scritto quando il disco è pieno, e Safari anche dopo sette giorni in cui non si tocca quel sito. 📖 [WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/). Alla prima copia la pagina chiede di non farlo, con `navigator.storage.persist()`: il browser può dire di no. 📖 [MDN, persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)
 
@@ -317,7 +319,7 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, la b
 - **Mentre si gioca** si spediscono solo l'ultima copia di questa partita per lo slot 1 e quelle che questa finestra ha fatto a mano. Una copia dello slot 1 rimasta da un'altra partita aspetta il menu.
 - **Salvando a mano su uno slot dove una copia aspetta ancora**, la conferma di PA-93 mostra quella: è lei che si perde, non quella del sito.
 - **Chiudendo la pagina non si riesce a spedire una partita:** dopo la chiusura il browser lascia partire al massimo 64 kB. 📖 [MDN, RequestInit](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit). La copia resta lì e parte la volta dopo.
-- **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104.
+- **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104. Ciò che non è stato scritto o tolto si rifà con la copia dopo.
 - **Dopo un errore delle regole non si salva più**, né qui né sul sito.
 - Durante il salto si aspetta la fine.
 
@@ -407,13 +409,14 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 
 ✅ Le righe con la stella vengono da una prova: due computer, fino a tre finestre, richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo, computer che si addormentano, «Esci», «Continua», caricamenti dal menu e mentre si gioca, slot eliminati, il disco pieno per qualche ora, il sito tornato alla notte prima, anche a una notte in cui la partita non era ancora nata. **20.000 storie a caso, più di un milione di invii, nessuna copia persa** senza che il giocatore l'abbia vista e l'abbia scelto. Che cosa succede togliendo una regola per volta è in [TECNICA.md](../TECNICA.md), 15.
 
-La prova si riscrive fra quelle del progetto: gira a ogni unione, in mezzo minuto. **La soglia è zero danni su 20.000 storie, senza eccezioni.** È un danno se:
+La prova del progetto è `tests/save/stories.random.ts`: fa le stesse storie con il motore vero e il sito finto, e gira a ogni unione, in meno di un minuto. **La soglia è zero danni su 20.000 storie, senza eccezioni.** È un danno se:
 
 - una copia sul sito viene sostituita senza che il giocatore l'abbia vista;
 - sparisce qualcosa di cui il gioco aveva detto «Salvato»;
 - torna una copia con un codice già eliminato;
 - sparisce una copia fatta a mano, anche se non è mai arrivata al sito;
-- una copia lascia il browser senza essere arrivata, senza che un'altra vada avanti da lì e senza che il giocatore l'abbia vista. *Perché quest'ultimo:* è il solo che trova una copia buttata in silenzio, come faceva la regola di prima.
+- una copia lascia il browser senza essere arrivata, senza che un'altra vada avanti da lì e senza che il giocatore l'abbia vista. *Perché questo:* è il solo che trova una copia buttata in silenzio, come faceva la regola di prima;
+- alla fine, con la rete e il sito che funzionano e nessuna domanda aperta, una copia aspetta ancora. *Perché:* il prototipo non lo guardava, e nascondeva un difetto: dopo un ritorno alla notte una copia con `kept` ripartiva per sempre (sezione 4). ✅
 
 Come si conta:
 
