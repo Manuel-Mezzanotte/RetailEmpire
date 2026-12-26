@@ -12,12 +12,12 @@ const GAMES = 400, MOVES = 40
 /** Quante volte, almeno, un pulsante spento ha letto quel motivo: quelli di ME-102 e CO-80 che nella fase 1 possono capitare. */
 const REASONS: Readonly<Record<string, readonly string[]>> = {
   Paga: ['order.noRoom', 'money.short'],
-  Rifornisci: ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'takeBack.noRoom', 'impossible'],
-  'Rifornisci tutti': ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'takeBack.noRoom', 'impossible'],
+  Rifornisci: ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'rack.needed', 'takeBack.noRoom', 'impossible'],
+  'Rifornisci tutti': ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'rack.needed', 'takeBack.noRoom', 'impossible'],
   'Assegna prodotto': ['shelf.wrongShape', 'shelf.needs', 'shelf.only', 'shelf.neededAt', 'impossible'],
   Libera: ['shelf.neededAt', 'impossible'],
-  'Riporta in magazzino': ['takeBack.nothing', 'takeBack.noRoom', 'impossible'],
-  'Porta in magazzino': ['store.nothing', 'takeBack.noRoom', 'impossible'],
+  'Riporta in magazzino': ['takeBack.nothing', 'rack.needed', 'takeBack.noRoom', 'impossible'],
+  'Porta in magazzino': ['store.nothing', 'rack.needed', 'takeBack.noRoom', 'impossible'],
   'Rimetti a posto': ['impossible'],
   Fermati: ['impossible'],
   Monta: ['impossible'],

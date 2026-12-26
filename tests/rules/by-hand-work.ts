@@ -307,9 +307,12 @@ export class Workbook extends Storebook {
   }
   /** Dei pezzi vecchi di un ripiano, quelli che ha ancora e quelli che gli sono già stati presi e sono in mano, quanti non troverebbero posto nel retro. */
   private outside(where: Where): number {
-    const { label } = this.shelf(where), held = this.hands.filter(({ home, product }) => home === where && product !== label), there = this.there(where)
-    const old = [...held, ...(there.product === null || there.product === label ? [] : [{ product: there.product, units: there.units }])]
+    const old = this.old(where)
     return old.length === 0 ? 0 : settle(this.after(), old[0].product, sum(old)).left
+  }
+  private old(where: Where): readonly { readonly product: CatalogId; readonly units: number }[] {
+    const { label } = this.shelf(where), held = this.hands.filter(({ home, product }) => home === where && product !== label), there = this.there(where)
+    return [...held, ...(there.product === null || there.product === label ? [] : [{ product: there.product, units: there.units }])]
   }
   /** ME-51: un collo, dai ripiani scelti al retro. Ciò che non trova posto resta dov'è. */
   private bring(shelves: readonly Where[]): Trip | null {
@@ -367,7 +370,7 @@ export class Workbook extends Storebook {
         const held = this.hands.filter(({ home }) => isDock(home)), units = sum(this.dock.flatMap((spot) => spot ?? [])) + sum(held)
         if (units === 0) return { code: 'store.nothing' }
         const goods = [...held, ...this.dock.flatMap((spot) => spot ?? [])]
-        return goods.some(({ product, units: some }) => settle(this.after(), product, some, false).parts.length > 0) ? null : { code: 'takeBack.noRoom', units }
+        return goods.some(({ product, units: some }) => settle(this.after(), product, some, false).parts.length > 0) ? null : this.noRoom(goods.map(({ product }) => product), units)
       }
       case 'build': {
         const piece = this.pieces.find(({ id }) => id === work.furniture)
@@ -382,8 +385,8 @@ export class Workbook extends Storebook {
         const shelves = [...new Set(work.shelves.map((shelf) => `${work.furniture}.${shelf}`))], held = this.hands.filter(({ home }) => shelves.includes(home))
         const units = sum(shelves.map((where) => this.there(where))) + sum(held)
         if (units === 0) return { code: 'takeBack.nothing' }
-        const goods = [...held.map(({ product }) => product), ...shelves.flatMap((where) => this.there(where).product ?? [])]
-        return goods.some((product) => settle(this.after(), product, 1).parts.length > 0) ? null : { code: 'takeBack.noRoom', units }
+        const goods = [...held.map(({ product }) => product), ...this.nearest(shelves).flatMap((where) => this.there(where).product ?? [])]
+        return goods.some((product) => settle(this.after(), product, 1).parts.length > 0) ? null : this.noRoom(goods, units)
       }
       case 'restock': case 'restockProduct': {
         if (work.kind === 'restock') { const why = this.wrongShelves(work.furniture, work.shelves); if (why) return why } else if (!(work.product in PRODUCTS)) return { code: 'impossible' }
@@ -395,13 +398,19 @@ export class Workbook extends Storebook {
         const ready = list.filter((where) => this.sources(product(where)).length > 0 || this.hands.some((held) => held.product === product(where)))
         const stuck = ready.filter((where) => this.outside(where) > 0)
         if (ready.length > stuck.length) return null
-        if (stuck.length > 0) return { code: 'takeBack.noRoom', units: this.outside(stuck[0]) }
+        if (stuck.length > 0) return this.noRoom(stuck.map((where) => this.old(where)[0].product), this.outside(stuck[0]))
         // ciò che è fermo sul camion è già arrivato: un'ora da scrivere non ce l'ha più
         const arrives = this.deliveries.find(({ here, goods }) => !here && goods.some((one) => one.product === product(list[0])))?.arrives
         return { code: 'restock.nothing', product: product(list[0]), ...(arrives === undefined ? {} : { arrives }) }
       }
       case 'serve': return { code: 'impossible' }
     }
+  }
+  /** ME-102: se nel retro nessuno scaffale montato è fatto per uno di quei prodotti si legge quale serve, e altrimenti che manca il posto. */
+  private noRoom(products: readonly CatalogId[], units: number): Reason {
+    const racks = this.pieces.filter(({ model, stage }) => stage === 'ready' && MODELS[model].room !== 'S')
+    const product = products.find((one) => racks.every(({ model }) => fitsIn(model, one) === 0))
+    return product === undefined ? { code: 'takeBack.noRoom', units } : { code: 'rack.needed', product, keeps: PRODUCTS[product].keeps }
   }
   private wrongShelves(id: Id, shelves: readonly number[]): Reason | null {
     const piece = this.pieces.find((one) => one.id === id)

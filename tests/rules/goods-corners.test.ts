@@ -28,7 +28,7 @@ const missing = ({ state }: TwoGames): string => (readPage(state, { page: 'notic
   .sort().reverse().join(', ')
 const crates = (game: TwoGames, cart: readonly OrderLine[]): readonly number[] => { const page = readPage(game.state, { page: 'cart', cart }) as CartPage; return [page.stockroom, page.dock] }
 
-test('ME-35, ME-40, ME-41, ME-46: l’ordine ci stava, ma prima della consegna si svuota un modulo, e otto colli di riso aspettano sul camion', () => {
+test('ME-35, ME-40, ME-41, ME-46, ME-102: l’ordine ci stava, ma prima della consegna si svuota un modulo, e otto colli di riso aspettano sul camion', () => {
   const game = new TwoGames('camion pieno')
   // quattro posti dello scarico li prende il latte, che senza un modulo freddo lì resta
   game.order([{ product: 'fresh-milk', crates: 4 }])
@@ -56,8 +56,8 @@ test('ME-35, ME-40, ME-41, ME-46: l’ordine ci stava, ma prima della consegna s
   assert.equal(aboard(game), '80 rice')
   assert.deepEqual((readPage(game.state, { page: 'dock' }) as DockPage).says, { code: 'dock.holding', crates: 8 })
   checkTablet(game, [{ product: 'sugar', crates: 1 }], { id: rack, shelves: [1] })
-  // non c’è posto nemmeno per ciò che è già qui: 96 bottiglie e 20 pacchi di riso
-  assert.deepEqual(game.work({ kind: 'store' }), { code: 'takeBack.noRoom', units: 116 })
+  // non c’è posto nemmeno per ciò che è già qui. Per il latte manca proprio lo scaffale, e si legge quello
+  assert.deepEqual(game.work({ kind: 'store' }), { code: 'rack.needed', product: 'fresh-milk', keeps: 'cold' })
   game.reopen()
 
   // sette viaggi da un collo, e lo scaffale arriva a 80. Ogni volta che un posto si libera scende un altro collo: sul camion ne resta uno
@@ -189,7 +189,7 @@ test('ME-41, ME-42, ME-56, ME-58: un collo che entra a metà conta allo scarico,
   game.end()
 })
 
-test('ME-06, ME-07, ME-51: l’ultimo posto dello scarico, promesso a chi sta portando della merce, non è più di nessun altro', () => {
+test('ME-06, ME-07, ME-51, ME-102: l’ultimo posto dello scarico, promesso a chi sta portando della merce, non è più di nessun altro', () => {
   const game = new TwoGames('l’ultimo posto')
   game.order([{ product: 'fresh-milk', crates: 5 }])
   game.pass(120_000, () => 60_000)
@@ -207,7 +207,8 @@ test('ME-06, ME-07, ME-51: l’ultimo posto dello scarico, promesso a chi sta po
   assert.equal(game.sell(full), null)
   game.finish()
   assert.deepEqual([dock(game), inside(game, other)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 10 rice', '5 rice'])
-  assert.deepEqual(game.work({ kind: 'takeBack', furniture: other, shelves: [1] }), { code: 'takeBack.noRoom', units: 5 })
+  // in questo negozio di scaffali nel retro non ce n’è nemmeno uno
+  assert.deepEqual(game.work({ kind: 'takeBack', furniture: other, shelves: [1] }), { code: 'rack.needed', product: 'rice', keeps: 'normal' })
   game.end()
 })
 
@@ -215,6 +216,7 @@ test('ME-51: di ciò che si riporta indietro va via solo quello che trova posto,
   const game = new TwoGames('non ci sta tutto')
   game.order([{ product: 'fresh-milk', crates: 5 }])
   game.pass(120_000, () => 60_000)
+  put(game, 'storage-rack-small', [16, 2, 2], { product: 'sugar', units: 100 }, { product: 'sugar', units: 100 })
   const wall = put(game, 'wall-shelf-small', [2, 4, 1], { product: 'rice', units: 25 })
   assert.equal(game.work({ kind: 'takeBack', furniture: wall, shelves: [1] }), null)
   game.finish()
@@ -227,6 +229,7 @@ test('ME-50, ME-51, ME-65: la merce vecchia che ha già in mano conta insieme a 
   const game = new TwoGames('le mani piene di merce vecchia')
   game.order([{ product: 'fresh-milk', crates: 4 }, { product: 'rice', crates: 1 }])
   game.pass(120_000, () => 60_000)
+  put(game, 'storage-rack-small', [16, 2, 2], { product: 'sugar', units: 100 }, { product: 'sugar', units: 100 })
   const wall = put(game, 'wall-shelf-small', [2, 4, 1], { product: 'spaghetti', units: 30 }), fill = { kind: 'restock', furniture: wall, shelves: [1] } as const
   game.label(wall, [1], 'rice')
   // allo scarico resta un posto solo, da 20 spaghetti: dei 30 vecchi dieci non trovano posto, e il riso non si può portare
