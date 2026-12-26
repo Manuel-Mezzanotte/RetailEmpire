@@ -2,19 +2,22 @@
 // tela fuori dalla pagina. Va anche senza una partita aperta: in «Nuova partita» c'è l'insegna (SC-22).
 import type { Camera, Texture, WebGLRenderer } from 'three'
 import { Color, PerspectiveCamera, Scene } from 'three'
-import { FURNITURE } from '../catalog'
+import { FURNITURE, PRODUCTS, SUPPLIES } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { Portrait, Studio } from '../shared/world'
 import { Entrance } from './entrance'
 import type { Company } from './furniture'
 import { companyOf } from './furniture'
+import { inShop, shapeKey } from './goods'
 import { loadFonts } from './labels'
+import { Layers } from './layers'
 import type { PortraitStyle } from './miniatures'
 import { createAddressBook } from './miniatures'
 import type { ModelSource } from './model'
 import { Library, siteModels } from './models'
 import { fromNetwork } from './network'
 import { Pedestal, distanceOf } from './pedestal'
+import { Press } from './prints'
 import type { Level } from './quality'
 import { LEVELS } from './quality'
 import { roomReflections, startCard } from './renderer'
@@ -36,6 +39,8 @@ const LEVEL: Level = { ...LEVELS.high, shadow: 2048 }
 
 /** Le tre misure, in punti: un riquadro del tablet, la pagina di un arredo, l'insegna. Sugli schermi Retina servono il doppio dei punti della pagina. */
 const SIZES = { tile: [512, 512], large: [768, 768], front: [1536, 1024] } as const
+/** Lato di ciò che è stampato su una confezione, in punti. Nel negozio bastano 256: qui la si guarda molto più da vicino. */
+const SHEET = 1024
 type Size = keyof typeof SIZES
 
 /**
@@ -44,7 +49,7 @@ type Size = keyof typeof SIZES
  */
 const FORMAT = 'image/webp', FINE = 0.9
 
-const isFurniture: ReadonlySet<CatalogId> = new Set(FURNITURE.map(({ id }) => id))
+const isFurniture: ReadonlySet<CatalogId> = new Set(FURNITURE.map(({ id }) => id)), isGoods: ReadonlySet<CatalogId> = new Set([...PRODUCTS, ...SUPPLIES].map(({ id }) => id))
 
 /** Il cavalletto: la tela, la scheda grafica e le scene. Nasce con la prima domanda, e se la scheda si ferma rinasce alla prossima. */
 class Easel {
@@ -53,16 +58,22 @@ class Easel {
   private readonly library: Library
   constructor(models: ModelSource) { this.library = new Library(models, () => {}) }
 
-  async make(what: Portrait, { main, second, large }: PortraitStyle): Promise<Blob> {
+  async make(what: Portrait, { main, second, large, language }: PortraitStyle): Promise<Blob> {
     const company = companyOf({ main, second })
     if ('front' in what) {
       await Promise.all([fromNetwork(loadFonts), this.library.want({ building: true, sign: true })])
       return this.ready().front(this.library, company, what)
     }
-    const size = large ? 'large' : 'tile'
-    if (!isFurniture.has(what.model)) return this.ready().blank(company, size)
-    await this.library.want({ furniture: [what.model] })
-    return this.ready().furniture(this.library, company, what.model, size)
+    const size = large ? 'large' : 'tile', { model } = what
+    if (isFurniture.has(model)) {
+      await this.library.want({ furniture: [model] })
+      return this.ready().furniture(this.library, company, model, size)
+    }
+    if (isGoods.has(model)) {
+      await Promise.all([fromNetwork(loadFonts), this.library.want({ shapes: [shapeKey(model)], sheets: true })])
+      return this.ready().pack(this.library, company, model, language, size)
+    }
+    return this.ready().blank(company, size)
   }
   private ready(): Card {
     // mentre si scaricava, la pagina può essersi chiusa: una scheda grafica occupata adesso non la libererebbe più nessuno
@@ -96,11 +107,18 @@ class Card {
   }
   /** Un arredo da solo. Finché il suo modello non c'è, è la scatola grigia con il suo codice. */
   furniture(library: Library, company: Company, id: CatalogId, size: Size): Promise<Blob> {
-    const pedestal = this.pedestal ??= new Pedestal(LEVEL, this.reflections), model = library.furniture(id)
+    const pedestal = this.standing(), model = library.furniture(id)
     if (!model) throw new Error(`il modello di ${id} non è arrivato`)
     pedestal.show(model, company, distanceOf(id))
     return this.picture(pedestal.scene, pedestal.eye, size)
   }
+  /** Un prodotto, o le buste delle casse: la stessa confezione che si vede sui ripiani, con il nome nella lingua di chi gioca. */
+  pack(library: Library, company: Company, id: CatalogId, language: PortraitStyle['language'], size: Size): Promise<Blob> {
+    const pedestal = this.standing(), press = new Press((key) => library.shape(key), library.sheets)
+    pedestal.showPack(library.shape(shapeKey(id)), id, inShop(press.colors(id), id, false, company), (pen) => { press.pack(pen, id, language, SHEET) })
+    return this.picture(pedestal.scene, pedestal.eye, size)
+  }
+  private standing(): Pedestal { return this.pedestal ??= new Pedestal(LEVEL, this.reflections, new Layers(this.gl, SHEET, 1)) }
   /** Ciò che non ha ancora la sua miniatura: un riquadro del colore del negozio. */
   blank({ main }: Company, size: Size): Promise<Blob> {
     const scene = new Scene()

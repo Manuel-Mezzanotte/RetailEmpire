@@ -102,14 +102,12 @@ export class FlatMap implements Painter {
     }
     const truck = rows.get(TRUCK)
     if (truck !== undefined && Math.hypot(motion.x[truck] - at.x, motion.z[truck] - at.z) < 1.4) return { truck: true }
-    let flat: Thing | null = null
     for (const { now } of shop.furniture.values()) {
-      if (now.place.floor !== floor) continue
+      // il marciapiede e i posti auto avranno una scheda dalla fase 2 (SC-59): fino ad allora sono solo pavimento
+      if (now.place.floor !== floor || this.isFlat(now)) continue
       const spot = standing(now.place, getFurniture(now.model)), local = fromGround(spot, at.x, at.z)
       const { width, depth } = getFurniture(now.model)
       if (Math.abs(local.x) > width / 2 || Math.abs(local.z) > depth / 2) continue
-      // il marciapiede e i posti auto stanno sotto tutto il resto
-      if (getFurniture(now.model).stands === 'yard') { flat = { furniture: now.id }; continue }
       const shelf = this.shelfAt(now, local.x, local.z)
       return shelf ? { furniture: now.id, shelf } : { furniture: now.id }
     }
@@ -117,7 +115,7 @@ export class FlatMap implements Painter {
     if (near.distance < 0.14 && pieceAt(scene.play, near.edge)) return { wall: near.edge, side: near.side }
     const cell: Cell = { col: Math.floor(at.x) + 1, row: Math.floor(at.z) + 1, floor }
     if (shop.structure.dockCells.some(({ col, row }) => col === cell.col && row === cell.row)) return { dock: true }
-    return flat ?? (cell.col >= 1 && cell.col <= COLUMNS && cell.row >= 1 && cell.row <= ROWS ? { cell } : null)
+    return cell.col >= 1 && cell.col <= COLUMNS && cell.row >= 1 && cell.row <= ROWS ? { cell } : null
   }
 
   /** I ripiani stanno in uno o due righe dentro l'arredo, nell'ordine dei loro numeri. */
@@ -153,7 +151,7 @@ export class FlatMap implements Painter {
     this.drawHand(scene)
     this.drawReceipts(scene, seconds)
     this.drawStatus(scene)
-    return false
+    return this.receipts.length > 0
   }
 
   /** Da qui si disegna in metri di pavimento. */

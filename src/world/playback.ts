@@ -142,7 +142,7 @@ export class Playback {
         this.owners.set(TRUCK, row)
         this.rows.set(TRUCK, row)
       }
-      this.motion.push(row, segment, this.clock.rules, this.clock.time)
+      this.motion.push(row, segment, this.clock.rules, this.clock.time, this.clock.paused)
     }
   }
 }

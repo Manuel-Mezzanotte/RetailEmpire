@@ -27,6 +27,7 @@ import { PARCEL, Parcels } from './parcels'
 import type { EdgeSeen, Gaze, Standing } from './picking'
 import { wallUnder } from './picking'
 import { cellUnder, thingUnder } from './pointing'
+import { Outline } from './outline'
 import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
@@ -44,7 +45,7 @@ import { Tags } from './tags'
 interface Things {
   readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
   readonly light: Light; readonly around: Surroundings; readonly ground: Ground; readonly building: Building; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
-  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs
+  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
   /** `null` finché il file delle persone non c'è. */
   readonly cast: Cast | null
 }
@@ -95,10 +96,11 @@ export class Drawing implements Painter {
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model).space)
     })
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
+    const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock)
     const things: Things = {
       level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags: new Tags(renderer.gl, wardrobe, furniture, company), marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
-      cast: library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock),
+      cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null),
     }
     this.things = things
     for (const part of partsOf(things)) renderer.scene.add(part)
@@ -184,7 +186,11 @@ export class Drawing implements Painter {
     this.draw(0)
   }
 
-  resize(width: number, height: number): void { this.renderer.resize(width, height) }
+  resize(width: number, height: number): void {
+    this.size = { width, height }
+    this.renderer.resize(width, height)
+  }
+  private size = { width: 1, height: 1 }
   settings(now: Settings): void {
     const before = this.now
     this.now = now
@@ -193,21 +199,22 @@ export class Drawing implements Painter {
     else if (now.language !== before.language) this.things.prints.draw(now.language)
   }
 
-  draw(seconds: number): boolean {
+  draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
     const { level, light, around, ground, furniture, parcels, building, front, goods, tags, cast, inHand } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
-    cast?.update(seconds, this.near)
+    cast?.update(lived, this.near)
     if (inHand.update(scene, view.floor)) light.stale = true
     if (furniture.update(this.near, view.floor)) light.stale = true
-    if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds, calm: this.now.calm })) light.stale = true
+    if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
     if (goods.update(this.near)) light.stale = true
     tags.update(view.floor)
     const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = building.update(view.turn, scene.wallsUp, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
+    things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast }, { floor: view.floor, near: this.near, ...this.size })
     this.mark(scene, things)
     this.sign(scene, things)
     this.renderer.draw(light.wantsShadow())
@@ -276,8 +283,8 @@ export class Drawing implements Painter {
     const { things } = this
     if (!things) return
     for (const part of partsOf(things)) this.renderer.scene.remove(part)
-    const { cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, wardrobe, palette } = things
-    for (const thing of [cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
+    const { cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, outline, wardrobe, palette } = things
+    for (const thing of [outline, cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
     this.dock.length = 0
     this.things = null
   }
@@ -289,4 +296,4 @@ export class Drawing implements Painter {
   }
 }
 
-const partsOf = ({ light, around, ground, building, front, furniture, parcels, goods, tags, marks, inHand, signs, cast }: Things) => [light.group, around.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, marks.mesh, inHand.group, signs.mesh, ...(cast ? [cast.group] : [])]
+const partsOf = ({ light, around, ground, building, front, furniture, parcels, goods, tags, marks, inHand, signs, outline, cast }: Things) => [light.group, around.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, marks.mesh, inHand.group, signs.mesh, outline.group, ...(cast ? [cast.group] : [])]

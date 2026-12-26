@@ -36,6 +36,20 @@ test('formati, 4: una novità si vede quando la vista arriva al suo istante, non
   assert.equal(view.shop.balance, 250)
 })
 
+test('CO-124: in pausa chi è sotto l’arredo che si posa si vede subito nella casella nuova, in piedi e girato di là', () => {
+  const view = new Playback(snapshot({ people: [shown(1, 101)], ...blockOf([segment(1, { fromX: 53.5, fromZ: 71.5, toX: 53.5, toZ: 72.5 })]) }))
+  play(view, 480_000, quiet(5))
+  const moved = segment(1, { action: ACTION.walk, atOnce: true, fromX: 53.5, fromZ: 71.5, toX: 52.5, toZ: 71.5, end: 0.33 })
+  // il gioco si ferma, e la vista ha ancora due decimi di secondo da mostrare quando arriva il tratto
+  assert.equal(view.receive(frame(view.step + 1, 480_500, [], [], { paused: true })), true)
+  view.receive(frame(view.step + 1, 480_500, [moved], [], { paused: true }))
+  assert.ok(!view.clock.still)
+  for (let i = 0; i < 30; i++) view.tick(1 / 60)
+  assert.ok(view.clock.still)
+  const row = view.rows.get(1) ?? -1, { motion } = view
+  assert.deepEqual([motion.x[row], motion.z[row], motion.yaw[row]], [52.5, 71.5, -Math.PI / 2])
+})
+
 test('formati, 5: lo stato di prima, più le novità, dà lo stato di dopo', () => {
   const shelves = [{ product: 'spaghetti', units: 12 }, { product: null, units: 0 }]
   const view = new Playback(snapshot({

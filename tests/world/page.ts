@@ -48,7 +48,15 @@ class TestPainter implements Painter {
     const ground = this.camera.ground(x, y)
     return ground && edgeNear(ground.x, ground.z, 0)
   }
-  draw(): boolean { this.drawn++; return false }
+  /** Ciò che si vedeva l'ultima volta che ha disegnato, e quanto tempo è passato fin qui nel negozio, in secondi. */
+  seen = { mark: false, ghosts: 0 }
+  lived = 0
+  draw(_: number, lived: number): boolean {
+    this.drawn++
+    this.lived += lived
+    this.seen = { mark: !!this.scene?.mark, ghosts: this.scene?.hand.accepted.length ?? 0 }
+    return false
+  }
   picture(): Promise<null> { return Promise.resolve(null) }
   close(): void { this.closed = true }
 }

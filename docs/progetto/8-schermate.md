@@ -267,9 +267,9 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-34 · 💡 I comandi della vista.** «Muri» alza i muri interni e la facciata (AS-54), «Fuori» chiude l'edificio (AS-56). «Tu» porta la vista sul proprietario, «Tutto il negozio» la alza finché ci sta tutto. Dalla fase 4 «Piano» sceglie il piano (AS-57) e «Percorsi» accende la mappa (SC-145). `fase 1 · guida 9 e 16`
 
-**SC-35 · 💡 Passando sopra.** Ciò che si può scegliere si accende con un contorno. Accanto al puntatore compare una riga sola, con il nome e il numero che conta di più: «Scaffale a parete piccolo 2 · Spaghetti 12 su 30», «Cassa 1 · 3 in fila». Le persone si accendono e basta, senza scritte (CL-129). `fase 1 · guida 6 e 44`
+**SC-35 · 💡 Passando sopra.** Ciò che si può scegliere si accende con un contorno; ciò che cliccato non aprirebbe niente, no. Accanto al puntatore compare una riga sola, con il nome e il numero che conta di più: «Scaffale a parete piccolo 2 · Spaghetti 12 su 30», «Cassa 1 · 3 in fila». Le persone si accendono e basta, senza scritte (CL-129). `fase 1 · guida 6 e 44`
 
-**SC-36 · Scegliere.** Con un clic si apre la scheda, e resta su quella cosa anche se si muove. Cliccando un ripiano si apre la scheda del suo arredo, già su quel ripiano. Il mirino accanto al nome riporta la vista lì. I clienti si scelgono dalla fase 2, i dipendenti dalla 3. `fase 1 · guida 6, 19 e 44`
+**SC-36 · Scegliere.** Con un clic si apre la scheda, e resta su quella cosa anche se si muove. Cliccando un ripiano si apre la scheda del suo arredo, già su quel ripiano. Il mirino accanto al nome riporta la vista lì. Il proprietario e i clienti si scelgono dalla fase 1, i dipendenti dalla 3; di un cliente, all'inizio, si legge solo l'inventario (SC-65). `fase 1 · guida 6, 19 e 44`
 
 **SC-37 · 💡 Se ciò che si è scelto non c'è più.** La scheda di un arredo venduto, di una macchia pulita o di una spesa raccolta si chiude. Quella di un cliente uscito resta e diventa la sua visita, finita (SC-66); quella di un ladro dice com'è andata (SC-230). Quella di un dipendente a fine turno dice quando torna. `fase 1 · guida 44`
 

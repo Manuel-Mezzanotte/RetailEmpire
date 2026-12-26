@@ -88,8 +88,11 @@ export class Hand {
     }
   }
 
-  tick(seconds: number): void {
-    for (let i = this.accepted.length - 1; i >= 0; i--) if ((this.accepted[i].left -= seconds) <= 0) this.accepted.splice(i, 1)
+  /** `true`: una sagoma ha aspettato abbastanza, e non c'è più. */
+  tick(seconds: number): boolean {
+    const before = this.accepted.length
+    for (let i = before - 1; i >= 0; i--) if ((this.accepted[i].left -= seconds) <= 0) this.accepted.splice(i, 1)
+    return this.accepted.length < before
   }
 }
 
