@@ -8,7 +8,7 @@ import type { Reason } from '@/shared/reasons'
 import { bars, format, furnitureName, sayReason, type Language } from '@/text'
 import { useLanguage } from '../language'
 import { Icon } from '../parts/icon'
-import type { About, Beside as Words, Open } from './controls'
+import { isInHand, type About, type Beside as Words, type Open } from './controls'
 import { useShop } from './shop'
 
 /** Quanto la scritta sta discosta dal puntatore, e da ogni bordo della finestra. */
@@ -43,8 +43,8 @@ function contents(words: Words, open: Open, language: Language): ReactNode {
   // con Maiusc in mano può restarne uno che non ci si può più permettere (CO-54, 14)
   const why = words.why ?? (open.is === 'placing' ? open.quote?.can.buy : null)
   if (why) return <Refused why={why} language={language} />
-  if (open.is !== 'placing') return null
-  return <><span className="text-pose-yes"><Icon of={Check} /></span>{format[language].money(open.quote?.price ?? open.price)}</>
+  if (!isInHand(open)) return null
+  return <><span className="text-pose-yes"><Icon of={Check} /></span>{open.is === 'moving' ? bars[language].placing.words.free : format[language].money(open.quote?.price ?? open.price)}</>
 }
 
 function Refused({ why, language }: { readonly why: Reason; readonly language: Language }) {

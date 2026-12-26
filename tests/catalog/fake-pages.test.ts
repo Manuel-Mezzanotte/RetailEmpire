@@ -88,24 +88,26 @@ test('formati.md, 6: in Costruisci ci sono gli otto arredi della fase 1, con qua
   assert.ok([PAGES.build.full, PAGES.build.empty, ask<BuildPage>(shop, 'build')!].every(({ quote }) => quote === null))
 })
 
-test('formati.md, 6: il preventivo di un arredo ha il saldo dopo uno e dopo due, la consegna, il montaggio e dove va', () => {
+test('formati.md, 6: il preventivo di un arredo ha il saldo dopo, la consegna, il montaggio e dove va', () => {
   const { quote, items } = PAGES.quote.full
   assert.deepEqual(items, [])
   // SO-E8: con sette scaffali restano 450 €, che non bastano per una cassa
   assert.deepEqual(quote, {
-    model: 'wall-shelf-small', price: 15_000, can: { buy: null }, after: 45_000, afterTwo: 30_000,
+    model: 'wall-shelf-small', price: 15_000, can: { buy: null }, after: 45_000,
     delivery: HOUR, building: 15 * MINUTE, goes: 'sales', short: 'checkout',
   })
   assert.deepEqual(PAGES.quote.empty.quote, {
-    model: 'fridge-single-door', price: 100_000, can: { buy: { code: 'money.short', missing: 10_000 } }, after: null, afterTwo: null,
+    model: 'fridge-single-door', price: 100_000, can: { buy: { code: 'money.short', missing: 10_000 } }, after: null,
     delivery: 2 * HOUR, building: 30 * MINUTE, goes: 'sales', short: null,
   })
   const shop = new FakeShop(GAME), of = (model: string) => ask<BuildPage>(shop, 'build', model)?.quote
-  // CO-E17: con 1.500 € una cassa ne lascia 900, due 300; con 900 € la seconda non si può più
+  // CO-E17: con 1.500 € una cassa ne lascia 900, e la seconda 300; con 300 € la terza non si può
   shop.balance = 150_000
-  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.afterTwo], [90_000, 30_000])
+  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.can.buy], [90_000, null])
   shop.balance = 90_000
-  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.afterTwo, of('checkout-compact')?.can.buy], [30_000, null, null])
+  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.can.buy], [30_000, null])
+  shop.balance = 30_000
+  assert.deepEqual([of('checkout-compact')?.after, of('checkout-compact')?.can.buy], [null, { code: 'money.short', missing: 30_000 }])
   shop.balance = 60_000
   assert.equal(of('checkout-compact')?.after, 0)
   const goes = of('storage-rack-small')?.goes

@@ -1,7 +1,7 @@
 // Che cosa si sta facendo nel negozio: che cosa è aperto, che cosa si ha in mano, come si guarda. Senza React: qui arrivano i gesti del mouse
 // dal negozio 3D, e da qui partono i comandi. Chi disegna lo legge con `useControls`.
 import type { RulesClient, Watched } from '@/runtime/client'
-import type { CatalogId, Cents, Id } from '@/shared/basics'
+import type { CatalogId, Cents, Id, Named } from '@/shared/basics'
 import type { Command } from '@/shared/commands'
 import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
@@ -15,7 +15,8 @@ export type Open = Readonly<
   | { is: 'nothing' }
   | { is: 'tablet'; section: Section }
   | { is: 'card'; of: Id; shelf: number | null }                    // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
-  | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo in mano; il preventivo cambia con il saldo
+  | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo da comprare, in mano; il preventivo cambia con il saldo
+  | { is: 'moving'; what: Named }                                   // uno da spostare: è gratis (CO-65)
 >
 /** Che cosa si legge nel negozio accanto al puntatore, o accanto alla sagoma. */
 export type Beside = Readonly<
@@ -42,6 +43,8 @@ export interface Controls {
   openTablet(section: Section): void
   /** «Compra»: il tablet si abbassa e la sagoma segue il puntatore (CO-40). `price` è quello che si è letto. */
   take(model: CatalogId, price: Cents): void
+  /** «Sposta» (SC-43). Finché non si clicca, la cosa resta dov'è: con Esc non cambia niente (CO-67). */
+  move(what: Named): void
   /** Esc, la ✕, un clic sul negozio vuoto. Dice se c'era qualcosa da chiudere. */
   close(): boolean
   turn(): void
@@ -80,6 +83,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
   let pointed: (Extract<Beside, { is: 'thing' }> & { readonly at: Point }) | null = null
   let point: Point = { x: 0, y: 0 }
   let quoted: Watched | null = null
+  // cambia ogni volta che si prende in mano qualcosa: chi risponde tardi sa se si sta ancora parlando di quella
+  let hand = 0
   let forget: ReturnType<typeof setTimeout> | null = null
   const cover = (right: number): void => world.covered({ ...BARS, right })
   // prima che il negozio si apra: la prima inquadratura è già quella giusta, la stessa del tasto 0
@@ -120,7 +125,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
   function show(open: Open): void {
     const before = state.open
     settle()
-    if (before.is === 'placing') {
+    if (isInHand(before)) {
+      hand++
       quoted?.stop()
       quoted = null
       world.hold(null)
@@ -132,15 +138,15 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     write()
   }
 
-  function buy({ what, at, again }: Extract<WorldEvent, { is: 'place' }>): void {
-    const { open } = state
-    // in mano c'è solo ciò che ci ha messo `take`: un arredo
-    if (open.is !== 'placing' || !('model' in what) || 'side' in at) throw new Error('il negozio posa una cosa che nessuno ha in mano')
-    const mine = quoted
-    rules.send({ do: 'furniture.buy', model: open.model, place: at, cost: open.quote?.price ?? open.price }).then((reply) => {
+  function put({ what, at, again }: Extract<WorldEvent, { is: 'place' }>): void {
+    const { open } = state, mine = hand
+    // in mano c'è solo ciò che ci hanno messo `take` e `move`: un arredo
+    if (!isInHand(open) || !('model' in what) || 'side' in at) throw new Error('il negozio posa una cosa che nessuno ha in mano')
+    const isMoving = open.is === 'moving'
+    rules.send(isMoving ? { do: 'furniture.move', furniture: open.what.id, place: at } : { do: 'furniture.buy', model: open.model, place: at, cost: open.quote?.price ?? open.price }).then((reply) => {
       world.answer(reply)
-      // comprato uno, la mano resta vuota; con Maiusc ne resta in mano un altro (SC-42). Se intanto si è fatto altro, non si tocca niente
-      if (reply.ok && !again && quoted === mine) show({ is: 'nothing' })
+      // posato uno, la mano resta vuota; con Maiusc ne resta in mano un altro da comprare (SC-42). Se intanto si è fatto altro, non si tocca niente
+      if (reply.ok && (isMoving || !again) && hand === mine) show({ is: 'nothing' })
     }).catch(report)
   }
 
@@ -163,6 +169,10 @@ export function createControls(rules: RulesClient, world: World, report: (error:
         if (state.open.is === 'placing' && page?.quote) set({ open: { ...state.open, quote: page.quote } })
       })
       world.hold({ model })
+    },
+    move({ id, model, number }) {
+      show({ is: 'moving', what: { id, model, number } })
+      world.hold({ model, moving: id })
     },
     close() {
       settle()
@@ -202,11 +212,11 @@ export function createControls(rules: RulesClient, world: World, report: (error:
           pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
           return write()
         case 'held':
-          ghost = event.at && state.open.is === 'placing' ? { is: 'ghost', why: event.why, at: event } : null
+          ghost = event.at && isInHand(state.open) ? { is: 'ghost', why: event.why, at: event } : null
           return write()
         case 'place':
           settle()
-          return buy(event)
+          return put(event)
         case 'pick':
           // per ora ha una scheda solo un arredo: un clic su tutto il resto vale come uno sul negozio vuoto (SC-03)
           return 'furniture' in event.thing ? show({ is: 'card', of: event.thing.furniture, shelf: event.thing.shelf ?? null }) : show({ is: 'nothing' })
@@ -226,6 +236,10 @@ export function createControls(rules: RulesClient, world: World, report: (error:
 
   function look(): void { world.view({ floor: 0, walls: state.wallsUp ? 'high' : 'low', from: 'inside', grid: state.grid }) }
 }
+
+export type InHand = Extract<Open, { is: 'placing' | 'moving' }>
+/** Se in mano c'è un arredo: la sagoma segue il puntatore, e in basso c'è la barra della posa. */
+export const isInHand = (open: Open): open is InHand => open.is === 'placing' || open.is === 'moving'
 
 /** Se si leggono le stesse parole. Un motivo arriva ogni volta nuovo, anche quando è lo stesso. */
 function sameWords(one: Beside | null, other: Beside | null): boolean {

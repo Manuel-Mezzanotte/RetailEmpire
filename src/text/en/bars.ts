@@ -34,6 +34,7 @@ export const bars: typeof italian = {
       price: ({ price, after }) => `${money(price)}, ${money(after)} left`,
       another: ({ price, after }) => `Buying another: ${money(price)}, ${money(after)} left`,
       arrives: ({ delivery, building }) => `Arrives in ${duration(delivery)}, then ${duration(building)} to assemble`,
+      free: 'Free',
       atOnce: 'Ready as soon as you pay',
       shortCheckout: 'Not enough left for a checkout',
       shortGoods: 'Not enough left for your first goods',
