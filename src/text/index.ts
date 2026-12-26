@@ -5,6 +5,7 @@ import { bars as barsEn } from './en/bars'
 import { bell as bellEn } from './en/bell'
 import { cards as cardsEn } from './en/cards'
 import { entry as entryEn } from './en/entry'
+import { finance as financeEn } from './en/finance'
 import { furniture as furnitureEn } from './en/furniture'
 import { manual as manualEn } from './en/manual'
 import { parts as partsEn } from './en/parts'
@@ -15,6 +16,7 @@ import { bars as barsIt } from './it/bars'
 import { bell as bellIt } from './it/bell'
 import { cards as cardsIt } from './it/cards'
 import { entry as entryIt } from './it/entry'
+import { finance as financeIt } from './it/finance'
 import { furniture as furnitureIt } from './it/furniture'
 import { manual as manualIt } from './it/manual'
 import { parts as partsIt } from './it/parts'
@@ -35,6 +37,7 @@ export const bars = { it: barsIt, en: barsEn }
 /** La finestrella degli avvisi e la riga che le passa accanto; le frasi degli avvisi le dà `sayNotice`. */
 export const bell = { it: bellIt, en: bellEn }
 export const tablet = { it: tabletIt, en: tabletEn }
+export const finance = { it: financeIt, en: financeEn }
 export const cards = { it: cardsIt, en: cardsEn }
 /** Ciò che i pezzi comuni dell'interfaccia dicono da soli. */
 export const parts = { it: partsIt, en: partsEn }
