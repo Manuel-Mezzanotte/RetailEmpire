@@ -23,7 +23,7 @@ afterEach(() => { Object.assign(globalThis, kept) })
 /** Apre una partita con le regole e il mondo finti. `said`: che cosa sente chi l'ha aperta. */
 function start(t: TestContext) {
   const said: string[] = [], sent: ToRules[] = [], drawn: string[] = [], reported = t.mock.method(console, 'error', () => {})
-  const on = { rules: true, world: true, opened: 0 }
+  const on = { rules: true, world: true, studio: true, opened: 0 }
   let hear: (message: FromRules) => void = () => assert.fail('le regole non sono collegate'), tellPage: (event: WorldEvent) => void = () => assert.fail('il mondo non c’è')
   let ready: { done(): void; fail(error: Error): void } | null = null
   const world = {
@@ -42,6 +42,7 @@ function start(t: TestContext) {
     tell: (status: GameStatus) => said.push('doing' in status ? `${status.is} ${status.doing} ${status.done}` : 'message' in status ? `${status.is}: ${status.message}` : 'why' in status ? `${status.is}: ${status.why}` : status.is),
     opened: () => { on.opened++ },
     createWorld: (_, tell) => { tellPage = tell; return world },
+    createStudio: () => ({ draw: () => assert.fail('qui nessuno chiede miniature'), close: () => { on.studio = false } }),
     openWire: (listen) => { hear = listen; return { post: (message) => sent.push(message), close: () => { on.rules = false } } },
   })
   return {
@@ -174,7 +175,7 @@ test('la porta del negozio: chiusa a ogni passo dell’apertura spegne tutto, e 
     await go(shop)
     const before = [...shop.said]
     shop.close()
-    assert.deepEqual({ ...shop.on, opened: 0, canvases }, { rules: false, world: false, opened: 0, canvases: 0 }, when)
+    assert.deepEqual({ ...shop.on, opened: 0, canvases }, { rules: false, world: false, studio: false, opened: 0, canvases: 0 }, when)
     // ciò che era già partito arriva lo stesso, e non interessa più a nessuno
     if (when === 'mentre il mondo si prepara') await shop.drawnAll()
     shop.world({ is: 'loading', doing: 'prepare', done: 500 })

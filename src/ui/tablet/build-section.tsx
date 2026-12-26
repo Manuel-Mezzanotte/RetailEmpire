@@ -161,7 +161,7 @@ function ItemPage({ model, back, onBack }: ItemPageProps) {
         <Icon of={ChevronLeft} />{back}
       </button>
       <div className="flex min-h-0 flex-1 gap-6">
-        <Miniature model={model} className="h-full max-h-96 w-2/5 shrink-0 self-start" />
+        <Miniature model={model} large className="h-full max-h-96 w-2/5 shrink-0 self-start" />
         <div className="flex min-w-0 flex-1 flex-col">
           <Scroller>
             <h2 className="text-2xl font-semibold text-balance">{nameOf(model)[language]}</h2>
