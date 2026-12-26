@@ -21,6 +21,7 @@ export const tablet: typeof italian = {
       shelf: ({ product, units }) => `1 shelf · ${nameOf(product).en} ${count(units)}`,
       shelves: ({ shelves, product, units }) => `${count(shelves)} shelves · ${nameOf(product).en} ${count(units)} each`,
       modules: ({ shelves, product, units }) => `${count(shelves)} modules · ${nameOf(product).en} ${count(units)} each`,
+      bags: ({ units }) => plural(units, '1 bag', `${count(units)} bags`),
     },
   },
 }

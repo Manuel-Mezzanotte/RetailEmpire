@@ -2,7 +2,7 @@
 
 import { ChevronLeft, MapPin, Package, Truck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { BUILT_PHASE, fits, getFurniture, holds, nameOf, PRODUCTS } from '@/catalog'
+import { BUILT_PHASE, fits, getFurniture, getGoods, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
 import type { BuildItem, BuildPage } from '@/shared/pages/build'
@@ -189,13 +189,14 @@ function Fact({ icon, children }: { readonly icon: typeof Package; readonly chil
   return <li className="flex items-center gap-3"><span className="text-primary"><Icon of={icon} size={22} /></span>{children}</li>
 }
 
-/** Quanto contiene, con un prodotto che ci va, fra quelli più richiesti: «10 ripiani · Uova 8 l'uno». Chi non tiene merce non ha questa riga. */
+/** Quanto contiene, con un prodotto che ci va, fra quelli più richiesti: «10 ripiani · Uova 8 l'uno». Una cassa ha solo le buste. */
 function contentsOf(model: FurnitureModel, language: Language): string | null {
-  if (model.keeps === null) return null
+  const { words } = tablet[language].build, { shelves, category } = model, bags = getGoods(PAPER_BAGS)
+  if (category === 'checkouts' && fits(model, bags)) return words.bags({ units: shelves * holds(model, bags) })
   const example = PRODUCTS.filter((product) => product.phase <= BUILT_PHASE && fits(model, product)).toSorted(byDemand)[0]
   if (!example) return null
-  const { words } = tablet[language].build, amount = { product: example.id, units: holds(model, example) }, { shelves } = model
-  if (model.category === 'stockroom') return words.modules({ shelves, ...amount })
+  const amount = { product: example.id, units: holds(model, example) }
+  if (category === 'stockroom') return words.modules({ shelves, ...amount })
   return shelves === 1 ? words.shelf(amount) : words.shelves({ shelves, ...amount })
 }
 const DEMAND = ['high', 'medium', 'low'] as const

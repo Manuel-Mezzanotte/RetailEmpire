@@ -27,15 +27,15 @@ const say = (status: GameStatus | null): string => {
   }
 }
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean }
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly bags?: number }
 
 /** Si disegna solo nel browser: così il pulsante compare quando risponde già, e un clic dato subito non si perde. */
 export const ShopPage = (props: ShopPageProps) => <InBrowser><Shop {...props} /></InBrowser>
 
-function Shop({ realRules, realWorld, which, show, settings }: ShopPageProps) {
+function Shop({ realRules, realWorld, which, show, settings, bags }: ShopPageProps) {
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))
   const [fakeWire] = useState(() => {
-    const fake = createFakeRules()
+    const fake = createFakeRules(bags)
     fake.show(show)
     return fake.openWire
   })

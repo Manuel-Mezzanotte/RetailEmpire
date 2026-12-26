@@ -25,6 +25,7 @@ export const tablet = {
       shelf: ({ product, units }: { product: CatalogId; units: number }) => `1 ripiano · ${nameOf(product).it} ${count(units)}`,
       shelves: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} ripiani · ${nameOf(product).it} ${count(units)} l’uno`,
       modules: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} moduli · ${nameOf(product).it} ${count(units)} l’uno`,
+      bags: ({ units }: { units: number }) => plural(units, '1 busta', `${count(units)} buste`),
     },
   },
 } satisfies Topic

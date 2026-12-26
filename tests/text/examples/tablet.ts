@@ -9,6 +9,7 @@ export const tablet: Examples<typeof texts.it> = {
       shelf: [{ product: 'fresh-milk', units: 30 }],
       shelves: [{ shelves: 5, product: 'fresh-milk', units: 8 }],
       modules: [{ shelves: 2, product: 'fresh-milk', units: 80 }],
+      bags: [{ units: 500 }, { units: 1 }],
     },
   },
 }
