@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Texture, Vector3, WebGLRenderer } from 'three'
 import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../../src/catalog'
+import labels from '../../src/shared/symbols/labels.json'
 import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
-import symbols from '../../src/shared/symbols/shop.json'
 import { crateFor, shapeKey } from '../../src/world/goods'
 import { labelSize } from '../../src/world/labels'
 import { Library } from '../../src/world/models'
@@ -36,13 +36,16 @@ function workshop(sheets: PackSheets) {
   const words = (kind: 'pack' | 'crate', product: string): string[] => on(kind, product).filter(({ do: what }) => what === 'text').map(({ what }) => what)
   return { prints, on, words }
 }
+/** Dal tracciato al nome del pittogramma. */
+const drawings = new Map(Object.entries(labels).map(([name, path]) => [path, name]))
 const paints = (marks: readonly Mark[]): Set<string> => new Set(marks.map(({ paint }) => paint))
 
 test('AS-32: chi ha il suo foglio lo porta sulla confezione, chi non ce l’ha porta l’etichetta semplice; sui colli è sempre semplice', () => {
-  const { prints, on, words } = workshop(SHEETS), basket = (marks: readonly Mark[]): boolean => marks.some(({ what }) => what === symbols.basket)
+  const { prints, on, words } = workshop(SHEETS), symbolIn = (marks: readonly Mark[]): (string | undefined)[] => marks.filter(({ what }) => drawings.has(what)).map(({ what }) => drawings.get(what))
   prints.draw('it')
   assert.deepEqual(on('pack', 'flour').map(({ do: what, what: drawn }) => [what, drawn]), [['fill', 'M0 0H100V200Z'], ['text', 'FARINA']])
-  assert.deepEqual([on('crate', 'flour'), on('pack', 'rice'), on('crate', 'rice')].map(basket), [true, true, true])
+  // l'etichetta semplice ha il pittogramma del prodotto (AS-34)
+  assert.deepEqual([on('crate', 'flour'), on('pack', 'rice'), on('crate', 'rice')].map(symbolIn), [['flour'], ['rice'], ['rice']])
   assert.deepEqual([words('crate', 'flour'), words('pack', 'rice'), words('crate', 'rice')], [['FARINA'], ['RISO'], ['RISO']])
 })
 

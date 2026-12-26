@@ -4,7 +4,7 @@ import type { WebGLRenderer } from 'three'
 import { BUILT_PHASE, PRODUCTS, SUPPLIES, getGoods } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
-import shop from '../shared/symbols/shop.json'
+import { pictogramOf } from '../shared/symbols/pictograms'
 import type { Company } from './furniture'
 import type { ProductLook, ShapeOf } from './goods'
 import { crateFor, shapeKey } from './goods'
@@ -44,8 +44,7 @@ export class Press {
   /** L'etichetta semplice: colore, pittogramma, nome e fascia. */
   private simple(pen: CanvasRenderingContext2D, product: CatalogId, shape: string, language: Settings['language'], size: number): void {
     const { opaque } = this.shapeOf(shape).near, area = opaque && labelSize(opaque)
-    // finché i pittogrammi dei prodotti non ci sono, tutti hanno il cestino (docs/tecnica/modelli.md, 7)
-    if (area) drawLabel(pen, { ...this.colors(product), text: getGoods(product).label[language], symbol: shop.basket, aspect: area.width / area.height, round: area.round }, size)
+    if (area) drawLabel(pen, { ...this.colors(product), text: getGoods(product).label[language], symbol: pictogramOf(getGoods(product)), aspect: area.width / area.height, round: area.round }, size)
   }
 }
 
