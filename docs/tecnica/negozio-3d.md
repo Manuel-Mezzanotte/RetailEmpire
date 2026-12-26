@@ -584,7 +584,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 **Il corpo e la mano:**
 
 - **Ombra, anello, inizio della strada azzurra e clic seguono il corpo**, non la casella ✅: stanno a metà fra i piedi e il bacino, anche durante il passo avanti che è dentro il movimento. *Perché:* chi prende da uno scaffale va avanti di mezzo metro, e con l'ombra rimasta indietro sembrava staccato da terra.
-- Il palmo arriva all'altezza del pezzo davanti. In orizzontale il corpo si sposta di ciò che manca, al massimo 13 cm. ✅ Sui dieci ripiani del frigo 017 l'errore è zero. Davanti a un ripiano più stretto di una casella ([modelli.md](modelli.md), 3.2) può mancare di più, fino a 42 cm ✅ calcolato: allora ci si ferma già un po' di lato, sempre dentro la propria casella. 💡 ❓ fase 2
+- Il palmo arriva all'altezza del pezzo, e si ferma sul filo dell'asse: davanti c'è sempre la prima fila, anche quando si toglie un pezzo da quella dietro. In orizzontale il corpo si sposta di ciò che manca, al massimo 13 cm: prima di tutto indietro, se le assi sono più vicine del solito (11 cm davanti a una gondola), poi di lato, verso il pezzo. ✅ Misurato con le regole vere su scaffali, gondola e frighi: la mano non entra mai nella merce. Davanti a un ripiano più stretto di una casella ([modelli.md](modelli.md), 3.2) può mancare di più, fino a 42 cm ✅ calcolato: allora ci si ferma già un po' di lato, sempre dentro la propria casella. 💡 ❓ fase 2
 - **Ci si ferma davanti alla colonna giusta e dal lato giusto** (PA-124): il braccio non raggiunge la seconda anta del 017 né l'altro lato di una gondola.
 - **Se un arredo si usa da tutti i lati** (CO-47) il ripiano può stare dalla parte opposta. La mano va verso di lui fin dove arriva, e il pezzo la raggiunge in un decimo di secondo. 💡 ❓ fase 2
 - La mano prende il pezzo fra 5 e 12 cm dalla base. Dopo il contatto il pezzo la segue per un attimo, poi sparisce nell'inventario del cliente (4.2, AS-89); con cestino o carrello (fase 2) sparisce a fine gesto, e il mucchio cresce. Un ingombrante va subito sul carrello, nella sua scatola (4.2). 💡
@@ -593,7 +593,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
 - **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti, dietro o per un momento in nessun posto lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
-- **L'altezza della persona conta:** chi è alto il 92% ha il braccio più corto. La vista calcola la presa con la sua altezza. ❓
+- **L'altezza della persona conta:** chi è alto il 92% ha il braccio più corto. La vista calcola la presa con la sua altezza, e il corpo va avanti di ciò che manca, al massimo 6 cm. ✅
 
 **I suoni partono da qui.** La vista avvisa a ogni contatto, passo, anta e scontrino, e dice quanto è vicino al centro di ciò che si guarda e da che parte (AS-111). Se si sente, e con che volume, lo decide chi li riproduce ([TECNICA.md](../TECNICA.md), 6).
 

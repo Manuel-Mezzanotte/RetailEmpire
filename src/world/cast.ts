@@ -25,7 +25,7 @@ import { cellAt, onGrid } from './grid'
 import { Layers } from './layers'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
-import type { PeopleModel } from './model'
+import type { Board, PeopleModel } from './model'
 import { Palette } from './palette'
 import type { Look, Outfit } from './people'
 import { PERSON_COLORS, People } from './people'
@@ -51,6 +51,8 @@ const USUAL_HEIGHT = 0.95
  * si alza un collo la testa e il petto arrivano già al bordo delle assi. E in quanto torna al suo posto chi si è interrotto, in secondi.
  */
 const STEP_ASIDE = 0.3, STEP_IN = 0.06, STEPS_BACK = 0.1
+/** E chi prende o posa un pezzo, in tutto: di lato verso il pezzo, e indietro se le assi sono più vicine del solito. */
+const STEP_TO_PIECE = 0.13
 /**
  * I posti di un collo a terra, dal migliore: quanto a destra di chi lavora, e quanto dietro, in metri. Il primo è dove si incontrano quattro
  * caselle: chi cammina passa nel mezzo delle caselle, e lì non lo tocca mai.
@@ -112,6 +114,11 @@ interface Person {
 const LOOPS: Readonly<Record<number, string | undefined>> = { [ACTION.build]: 'build', [ACTION.scan]: 'scan', [ACTION.pay]: 'pay', [ACTION.miss]: 'shake' }
 /** Quanti pezzi sono passati di mano dopo certe prese: sono divisi in parti uguali. */
 const share = (units: number, { count }: Timing, grasps: number): number => Math.round((units * grasps) / count)
+/** Quanto è lontano dal centro dell'arredo il filo davanti dell'asse su cui sta un pezzo alto `y`, in metri. */
+function edgeOf(boards: readonly Board[], shelf: number, y: number): number | null {
+  const under = boards.filter((board) => board.shelf === shelf && board.y <= y + 1e-3).reduce<Board | null>((best, board) => (best && best.y >= board.y ? best : board), null)
+  return under && (under.back ? -under.z : under.z) + under.depth / 2
+}
 /** Il lato della casella da quella parte: 0 nord, 1 est, 2 sud, 3 ovest. */
 const sideOf = (x: number, z: number): number => (Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : z > 0 ? 2 : 0)
 
@@ -242,7 +249,7 @@ export class Cast {
     const door = kept ? kept.model.doors.findIndex(({ boards }) => boards.includes(shelf)) + 1 : 0, leaf = door ? kept?.model.doors[door - 1] : undefined
     const turns = leaf?.kind === 'turn' ? (leaf.amount < 0 ? 'door_left' : 'door_right') : null
     const families: readonly Reach[] = crates ? ['lift'] : turns ? [turns, 'take', 'door_left'] : ['take', 'door_left']
-    const reachAt = (spot: Spot | null): Move | null => { for (const family of families) { const reach = reachFor(family, (spot?.y ?? USUAL_HEIGHT - GRIP) + GRIP, this.acting.knows); if (reach) return reach } return null }
+    const reachAt = (spot: Spot | null): Move | null => { for (const family of families) { const reach = reachFor(family, ((spot?.y ?? USUAL_HEIGHT - GRIP) + GRIP) / one.tall, this.acting.knows); if (reach) return reach } return null }
 
     const start = motion.start(row), end = motion.end(row), here = now?.units ?? 0, first = reachAt(this.goods.spotOf(slot, shelf, Math.max(1, puts ? here + 1 : here)))
     const its = (first?.name ? motionOf(first.name) : null) ?? PLAIN, times = timesIn(end - start, its, action === ACTION.take ? Math.max(0, units - 1) * EACH_PIECE : undefined, Math.max(1, units))
@@ -251,7 +258,15 @@ export class Cast {
     const moves = spots.map((spot): Move => reachAt(spot) ?? { name: null, other: null, share: 0 }), [spot] = spots
     // allo scarico si guarda il collo: gli altri cinque non sono davanti
     const yaw = slot === NONE && spot ? Math.atan2(spot.x - motion.restX(row), spot.z - motion.restZ(row)) : motion.restYaw(row)
-    const shifts = crates ? spots.map((to, i) => (to ? this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN) : STILL)) : []
+    const shifts = spots.map((to, i) => {
+      if (!to) return STILL
+      if (crates || !kept) return this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN)
+      // la mano si ferma sul filo dell'asse, anche se il pezzo sta in seconda fila: davanti ci sono gli altri
+      const { x, z } = kept.at, edge = edgeOf(kept.model.boards, shelf, to.y)
+      if (edge === null) return STILL
+      const inside = (to.x - x) * Math.sin(yaw) + (to.z - z) * Math.cos(yaw) + edge
+      return this.shiftTo(one, { ...to, x: to.x - Math.sin(yaw) * inside, z: to.z - Math.cos(yaw) * inside }, yaw, moves[i], its.touch ?? 1, STEP_IN, 'palm')
+    })
     return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: crates ? null : this.floorBy(one, yaw, turns ? (leaf && leaf.amount < 0 ? -1 : 1) : 0), door, gone: 0, let: 0 }
   }
   /** Chi riporta della merce in magazzino la mette in un collo, che apre lì accanto. */
@@ -266,14 +281,22 @@ export class Cast {
       moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw, 0), door: 0, gone: 0, let: 0,
     }
   }
-  /** Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento. `most`: al massimo, in avanti. */
-  private shiftTo({ row }: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number, most: number): Shift {
+  /**
+   * Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento, o la mano davanti al
+   * pezzo. `most`: al massimo, in avanti.
+   */
+  private shiftTo({ row, tall: whole }: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number, most: number, hands: 'palm' | 'prop' = 'prop'): Shift {
     if (!name) return STILL
     const { motion } = this.play, lines = other ? [[this.acting.line(name, touch), 1 - much], [this.acting.line(other, touch), much]] as const : [[this.acting.line(name, touch), 1]] as const
-    const [x, , z] = this.people.reach('prop', lines), cos = Math.cos(yaw), sin = Math.sin(yaw), dx = to.x - motion.restX(row), dz = to.z - motion.restZ(row)
-    // quanto manca alle mani, visto da lui: di lato e in avanti
-    const side = dx * cos - dz * sin - x, ahead = dx * sin + dz * cos - z, far = Math.hypot(side, ahead), part = far > STEP_ASIDE ? STEP_ASIDE / far : 1
-    const across = side * part, along = Math.min(most, ahead * part)
+    const [x, , z] = this.people.reach(hands, lines), cos = Math.cos(yaw), sin = Math.sin(yaw), dx = to.x - motion.restX(row), dz = to.z - motion.restZ(row)
+    // quanto manca alle mani, visto da lui: di lato e in avanti. Chi è basso ha le braccia corte
+    const side = dx * cos - dz * sin - x * whole, ahead = dx * sin + dz * cos - z * whole
+    if (hands === 'palm') {
+      // prima di tutto la mano non entra nella merce, poi va verso il suo pezzo fin dove può: il resto lo fa il pezzo
+      const along = Math.max(-STEP_TO_PIECE, Math.min(most, ahead)), wide = Math.sqrt(STEP_TO_PIECE ** 2 - along ** 2), across = Math.max(-wide, Math.min(wide, side))
+      return { x: across * cos + along * sin, z: along * cos - across * sin }
+    }
+    const far = Math.hypot(side, ahead), part = far > STEP_ASIDE ? STEP_ASIDE / far : 1, across = side * part, along = Math.min(most, ahead * part)
     return { x: across * cos + along * sin, z: along * cos - across * sin }
   }
   /** Un gesto è finito, o si è interrotto. */
