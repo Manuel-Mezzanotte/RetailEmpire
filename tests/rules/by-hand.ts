@@ -39,7 +39,7 @@ interface Model {
   /** Da che lati si usa, contati dal fronte: 0 davanti, 2 dietro. */
   readonly customers: readonly number[]; readonly staff: readonly number[]
   /** Quanto spazio ha ogni ripiano, e quanti sono; `fill`: i moduli dal più in basso a sinistra (ME-40). */
-  readonly keeps: 'normal' | 'cold' | null; readonly space: number; readonly shelves: number; readonly fill: readonly number[]
+  readonly keeps: 'normal' | 'cold'; readonly space: number; readonly shelves: number; readonly fill: readonly number[]
 }
 /** Gli otto arredi della fase 1, da docs/catalogo/arredi.csv. Il prezzo è in centesimi; torna il 30% (CO-70), e la consegna è quella di CO-56. */
 export const MODELS: Readonly<Record<CatalogId, Model>> = {
@@ -48,7 +48,7 @@ export const MODELS: Readonly<Record<CatalogId, Model>> = {
   'gondola-small': { wide: 2, price: 35_000, resale: 10_500, hours: 1, room: 'S', customers: [0, 2], staff: [0, 2], keeps: 'normal', space: 35, shelves: 2, fill: [] },
   'fridge-single-door': { wide: 1, price: 100_000, resale: 30_000, hours: 2, room: 'S', customers: [0], staff: [0], keeps: 'cold', space: 10, shelves: 5, fill: [] },
   'fridge-double-door': { wide: 2, price: 125_000, resale: 37_500, hours: 2, room: 'S', customers: [0], staff: [0], keeps: 'cold', space: 10, shelves: 10, fill: [] },
-  'checkout-compact': { wide: 1, price: 60_000, resale: 18_000, hours: 2, room: 'S', customers: [0], staff: [2], keeps: null, space: 0, shelves: 0, fill: [] },
+  'checkout-compact': { wide: 1, price: 60_000, resale: 18_000, hours: 2, room: 'S', customers: [0], staff: [2], keeps: 'normal', space: 50, shelves: 1, fill: [] },
   'storage-rack-small': { wide: 1, price: 26_000, resale: 7_800, hours: 1, room: 'R', customers: [], staff: [0], keeps: 'normal', space: 100, shelves: 2, fill: [2, 1] },
   'cold-storage-rack': { wide: 2, price: 90_000, resale: 27_000, hours: 2, room: 'R', customers: [], staff: [0], keeps: 'cold', space: 100, shelves: 2, fill: [1, 2] },
 }
@@ -57,10 +57,15 @@ interface Product { readonly keeps: 'normal' | 'cold'; readonly size: number; re
 export const PRODUCTS: Readonly<Record<CatalogId, Product>> = {
   rice: { keeps: 'normal', size: 1, crate: 10, cost: 200 }, vinegar: { keeps: 'normal', size: 1.25, crate: 12, cost: 80 }, salt: { keeps: 'normal', size: 0.8, crate: 20, cost: 40 },
   'fresh-milk': { keeps: 'cold', size: 1.25, crate: 24, cost: 60 }, yogurt: { keeps: 'cold', size: 0.5, crate: 20, cost: 55 }, butter: { keeps: 'cold', size: 0.4, crate: 20, cost: 165 },
+  // le buste di carta, da docs/catalogo/materiali.csv: cento in un collo, a cinque centesimi l'una
+  'paper-bags': { keeps: 'normal', size: 0.1, crate: 100, cost: 5 },
 }
+/** Una cassa tiene le sue buste e nient'altro; in sala le buste stanno solo lì, e in magazzino con il resto (ME-112). */
+const CHECKOUT = 'checkout-compact', BAGS = 'paper-bags'
 /** ME-15: lo spazio diviso per l'ingombro, senza i decimali. In centesimi, perché 30 diviso 0,8 non dia mai 37,49. */
 export const fitsIn = (model: CatalogId, product: CatalogId): number => {
-  const { keeps, space } = MODELS[model]
+  const { keeps, space, room } = MODELS[model]
+  if (room === 'S' && (model === CHECKOUT) !== (product === BAGS)) return 0
   return PRODUCTS[product].keeps === keeps ? Math.floor(Math.round(space * 100) / Math.round(PRODUCTS[product].size * 100)) : 0
 }
 
@@ -133,7 +138,7 @@ export class Notebook {
     const { price, hours, shelves } = MODELS[model]
     const piece: Written = {
       id, model, number: this.nextNumber(model), paid: price, arrives: this.now + hours * 60_000, spot, stage: ready ? 'ready' : 'ghost',
-      shelves: Array.from({ length: shelves }, () => ({ label: null, product: null, units: 0 })),
+      shelves: Array.from({ length: shelves }, () => ({ label: model === CHECKOUT ? BAGS : null, product: null, units: 0 })),
     }
     this.pieces.push(piece)
     this.balance -= price
@@ -256,6 +261,6 @@ function cutOff(full: ReadonlySet<string>): (piece: Piece) => boolean {
   const customers = reach(['11,11', '12,11'], 'customer', full, 'S'), squad = reach(['11,11', '12,11'], 'squad', full, WALKS.squad)
   const goods = reach(BESIDE_CRATES, 'goods', full, 'SRx')
   return (piece) => sidesOf(piece, 'customer').some(({ cell }) => !customers.has(cell))
-    || sidesOf(piece, 'squad').some(({ cell }) => !squad.has(cell) || (MODELS[piece.model].keeps !== null && !goods.has(cell)))
+    || sidesOf(piece, 'squad').some(({ cell }) => !squad.has(cell) || !goods.has(cell))
     || (piece.stage !== 'ready' && ![0, 1, 2, 3].flatMap((side) => rowBeside(piece, side, 'squad')).some(({ cell, open }) => open(full) && squad.has(cell)))
 }
