@@ -266,7 +266,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano e i pezzi. Allo scarico l'arredo non c'è, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello; allo scarico, tutti |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
-| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
+| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 8 secondi sulla strada e 5 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 9 e 10. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
 

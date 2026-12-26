@@ -116,7 +116,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora ci sono anche il gesto che sta facendo (sezione 10) e, di ogni pezzo che ha in mano, da dove l'ha preso (ME-07) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
 | `groups` | Il ricordo di ogni gruppo già venuto |
-| `money` | Saldo, movimenti, conti dei giorni, prestito |
+| `money` | Saldo; movimenti, con i pezzi di ogni scontrino e di ogni ordine; di ogni giorno il totale di ogni voce, le righe del suo conto (SO-34), quanti hanno pagato e quanti sono usciti senza comprare, causa per causa; il prestito |
 | `growth` | XP, livello, punti; i nodi, con il giorno in cui è stato preso ogni anello (CL-148); la tappa, e a che punto è la prossima (SV-125); le deleghe e, dalla fase 5, la proposta pronta di ognuna, con un segno dopo «Non adesso» (SV-36, SC-113); le famiglie che hanno avuto un ripiano in sala, e da quale giorno (CL-38) |
 | `staff`, `shifts`, `tasks` | Squadra, turni, incarichi: che cosa si salva è nella sezione 10 |
 | `security` | Dalla fase 3: a che punto sono i due conti dei ladri, e quanti punti aspettano ancora un ladro (sezione 4); il profilo dell'ultimo cliente entrato da solo (SQ-175), quanti clienti sono usciti da ogni porta negli ultimi sette giorni (SQ-144) |
@@ -229,7 +229,12 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 
 ### Un posto solo che muove i soldi
 
-`pay(state, { kind, amount, about })` scrive una riga del registro e cambia il saldo nello stesso momento. Una vendita dice anche quanto erano costati i pezzi (`cost`) e le buste (`bags`), un ordine quanto è trasporto (`transport`): da lì ricava quanto cambia l'utile (SO-17), e lo scrive nella riga. Le buste restano divise dal costo dei pezzi fino al conto del giorno, dove hanno una voce loro (SO-34). `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
+`pay(state, payment)` scrive una riga del registro e, nello stesso momento, cambia il saldo e il conto del giorno. `kind` è una voce dell'elenco del capitolo 5. Nessun'altra funzione tocca il saldo. **Chi chiama ha già controllato:** qui non si rifiuta più niente.
+
+- **Di uno scontrino e di un ordine si danno i pezzi** (`lines`): quale prodotto, quanti, a quanto l'uno. Uno scontrino dice anche quante buste (`bags`), un ordine quanto è il trasporto (`transport`). Importo, costo dei pezzi (SO-19) e utile (SO-17) li ricava `pay`. *Perché:* così non si può incassare una cifra diversa da ciò che c'è sullo scontrino.
+- **I pezzi restano scritti nella riga**, e le buste con loro, a zero. *Perché:* il registro si guarda anche reparto per reparto (SO-29).
+- **Il pagamento di un cliente sono tre chiamate nello stesso istante** (CL-92): `moveUnits` fa uscire pezzi e buste, `pay` incassa, `earn(state, 'receipt')` dà gli XP (SV-01). Le fa la cassa. Un controllo confronta i pezzi usciti con quelli degli scontrini (sezione 12).
+- **Chi esce senza comprare** si segna nello stesso conto: `gaveUp` con la causa e il prodotto (CL-97), `sentAway` se esce perché si chiude (CL-134). Il giorno è quello in cui esce.
 
 ### Un posto solo che muove la merce
 
@@ -558,8 +563,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
 | Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
 | Ogni consegna arriva al suo minuto. Ciò che aspetta sul camion adesso non ci starebbe da nessuna parte, e il camion è dove deve essere | ME-34, ME-35 |
-| Gli XP e i punti non sono mai sotto zero, il livello non è mai sotto 1 | SV-01 |
-| Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
+| Il livello va da 1 a 300. Gli XP non sono mai sotto zero, e non bastano mai per un altro livello. I punti non sono più dei premi ricevuti | SV-01, SV-06, SV-08 |
+| Saldo = capitale iniziale + tutti i movimenti. Uno scontrino e un ordine valgono i loro pezzi; il conto di ogni giorno = somma delle sue righe | SO-17, SO-29, SO-34 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
 | Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |

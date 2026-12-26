@@ -66,11 +66,11 @@ function outside(state: State, product: CatalogId, at: 'supplier' | 'sold'): Goo
   }
 }
 /** Il conto di un prodotto, in ordine di `id`. Nasce la prima volta che lo si compra. */
-function countOf(state: State, product: CatalogId): GoodsCount {
+export function countOf(state: State, product: CatalogId): GoodsCount {
   const { goods } = state.history
   const at = goods.findIndex((count) => count.product >= product)
   if (at >= 0 && goods[at].product === product) return goods[at]
-  const count = { product, bought: 0, sold: 0, today: 0 }
+  const count = { product, bought: 0, sold: 0, today: 0, billed: 0 }
   goods.splice(at < 0 ? goods.length : at, 0, count)
   return count
 }

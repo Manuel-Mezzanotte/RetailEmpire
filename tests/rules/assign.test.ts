@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getFurniture, getProduct, misfit } from '../../src/catalog'
-import { advance, apply, fingerprint, readPage, type State } from '../../src/rules'
+import { advance, apply, fingerprint, readPage, takeFrame, type State } from '../../src/rules'
 import { moveUnits } from '../../src/rules/goods/move'
 import { isAsked } from '../../src/rules/growth/open'
 import { enter } from '../../src/rules/people/people'
@@ -65,6 +65,10 @@ test('ME-47: a un ripiano, a una porta o a tutto l’arredo; il cartellino cambi
   assert.deepEqual(labels(state, fridge), [null, 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', null], '«Nessun prodotto»')
   viewer.next()
   viewer.same()
+  // ridare a un ripiano lo stesso cartellino non è una novità
+  must(state, assign(fridge, [2, 10], 'yogurt'))
+  must(state, assign(fridge, [2], 'yogurt'))
+  assert.deepEqual(takeFrame(state).changes.map((change) => change.is === 'shelf' && change.shelf), [10])
 })
 
 test('ME-13: un ripiano e un modulo tengono un prodotto solo, e due varianti sono due prodotti', () => {
