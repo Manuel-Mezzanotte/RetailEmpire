@@ -2,7 +2,7 @@
 // rifà. Il negozio è quello finto con i modelli veri; quanto è spesso davvero, sullo schermo, lo misura `outline.game.ts`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, WebGLRenderer } from 'three'
+import type { InstancedBufferGeometry, Mesh, Scene, ShaderMaterial, Vector3, WebGLRenderer } from 'three'
 import type { Thing } from '../../src/shared/world'
 import type { Around, Subject } from '../../src/world/outline'
 import { Outline, shiftsFor, subjectOf } from '../../src/world/outline'
@@ -65,9 +65,11 @@ test('AS-101: il contorno di un arredo aperto comprende la sua merce, tutta e ni
   assert.ok(looked > 500, `solo ${looked} pezzi guardati`)
   // la gondola 2 ha i pacchi di zucchero più alti della sua cima, sul retro: senza la merce la riga ci passerebbe davanti
   const bare = { shownOn: () => '', volumesOn: () => [] }, gondola = piece('gondola-small', 2), fridge = piece('fridge-double-door')
-  const triangles = (thing: Thing, more: Partial<Around> = {}): number => geometryOf(subject(thing, more)).index?.count ?? 0
+  const triangles = (thing: Thing, more: Partial<Around> = {}, near = true): number => (geometryOf(subject(thing, more, 0, near)).index?.count ?? 0) / 3
   assert.ok(triangles(gondola) > triangles(gondola, { goods: bare }))
   assert.equal(triangles(fridge), triangles(fridge, { goods: bare }))
+  // da lontano la forma è quella semplice, la stessa che si disegna
+  assert.ok(triangles(fridge, {}, false) < triangles(fridge) / 2)
 })
 
 test('AS-101: di un posto auto si contorna il posto, dello scarico tutte le caselle, di un pacco le scatole', () => {
@@ -75,6 +77,7 @@ test('AS-101: di un posto auto si contorna il posto, dello scarico tutte le case
   assert.deepEqual(spaceOf(geometryOf(subject(piece('parking-space', 2)))), { min: [52, 0.01, 79], max: [55, 0.01, 84] })
   const dock = lot(17, 9), end = lot(19, 10)
   assert.deepEqual(spaceOf(geometryOf(subject({ dock: true }))), { min: [dock.col - 1, 0.01, dock.row - 1], max: [end.col, 0.01, end.row] })
+  assert.equal(geometryOf(subject({ dock: true })).index?.count, 6 * 2 * 3, 'lo scarico di partenza ha sei caselle')
   const box = furniture.get(2)?.model ?? assert.fail(), spots = [{ x: 60, z: 70, turn: 0, wide: 1 }, { x: 61, z: 70, turn: 0, wide: 0.5 }], { min, max } = spaceOf(geometryOf(subject(piece('wall-shelf-small'), { parcels: { boxesOf: () => ({ model: box, spots }) } })))
   // la seconda scatola è stretta della metà
   assert.deepEqual([min[0], max[0]], [59.5, 61.25])
@@ -103,8 +106,8 @@ test('AS-101: non si contorna ciò che non c’è più, che sta su un altro pian
   assert.equal(subject({ owner: true }, { cast: null }), null)
 })
 
-/** Le righe che si vedono: di ognuna il segno e le copie, con la loro forma. */
-function lines(outline: Outline): { bit: number; count: number; geometry: InstancedBufferGeometry }[] {
+/** Le righe che si vedono: di ognuna il segno e le copie, con la loro forma, e quanto arrivano lontano quelle chiare e quelle scure. */
+function lines(outline: Outline): { bit: number; count: number; geometry: InstancedBufferGeometry; wide: number[]; people: boolean }[] {
   const seen = outline.group.children.filter(({ visible }) => visible) as Mesh<InstancedBufferGeometry, ShaderMaterial>[]
   return seen.filter(({ material }) => !material.colorWrite).map((mark) => {
     const copies = seen.find(({ material, geometry }) => material.colorWrite && geometry === mark.geometry) ?? assert.fail('il segno non ha la sua riga')
@@ -112,7 +115,11 @@ function lines(outline: Outline): { bit: number; count: number; geometry: Instan
     assert.ok(copies.renderOrder > mark.renderOrder && copies.material.stencilRef === mark.material.stencilRef)
     for (const { material } of [mark, copies]) assert.ok(material.stencilWriteMask === material.stencilRef && material.stencilFuncMask === material.stencilRef, 'una riga cancella i segni di un’altra')
     copies.onBeforeRender(null as unknown as WebGLRenderer, null as unknown as Scene, null as never, copies.geometry, copies.material, null as never)
-    return { bit: mark.material.stencilRef, count: copies.geometry.instanceCount, geometry: mark.geometry }
+    const { uShifts, uWho } = copies.material.uniforms, shifts = uShifts.value as Vector3[], { instanceCount } = copies.geometry
+    // la scheda grafica ne legge tante quante sono le copie
+    assert.ok(shifts.length >= instanceCount)
+    const reach = (dark: number): number => Math.max(...shifts.slice(0, instanceCount).filter(({ z }) => z === dark).map(({ x, y }) => Number(Math.hypot(x, y).toFixed(6))))
+    return { bit: mark.material.stencilRef, count: instanceCount, geometry: mark.geometry, wide: [reach(0), reach(1)], people: !!uWho }
   })
 }
 
@@ -121,16 +128,17 @@ test('SC-35: si accende ciò che si indica; ciò che è scelto resta acceso più
   const show = (over: Thing | null, selected: Thing | null, more: Partial<typeof view> = {}): ReturnType<typeof lines> => { outline.update({ over, selected }, around, { ...view, ...more }); return lines(outline) }
   assert.deepEqual(show(null, null), [])
   const [thin] = show({ ...gondola, shelf: 1 }, null)
-  assert.deepEqual([outline.group.children.filter(({ visible }) => visible).length, thin.count], [2, 16])
+  assert.deepEqual([outline.group.children.filter(({ visible }) => visible).length, thin.count, thin.wide], [2, 16, [1.5, 2.5]])
   // passando da un ripiano all'altro la forma è la stessa: non si rifà
   assert.equal(show({ ...gondola, shelf: 2 }, null)[0].geometry, thin.geometry)
   const [thick, ...others] = show({ ...gondola, shelf: 2 }, { ...gondola, shelf: 1 })
-  assert.deepEqual([others.length, thick.count], [0, 24])
+  assert.deepEqual([others.length, thick.count, thick.wide], [0, 24, [3, 4]])
   const both = show(fridge, gondola)
   assert.equal(both.length, 2)
   // le sagome usano il primo bit, e le due righe uno a testa
   assert.equal(new Set([1, ...both.map(({ bit }) => bit)]).size, 3)
-  assert.equal(show({ owner: true }, fridge).length, 2)
+  // ognuno con la ricetta di chi lo disegna: una persona cammina, un frigo no
+  assert.deepEqual(show({ owner: true }, fridge).map(({ people }) => people).sort(), [false, true])
   // da lontano cambia la forma, e su un altro piano non si vede niente
   const from = show(null, fridge)[0].geometry
   assert.notEqual(show(null, fridge, { near: false })[0].geometry, from)
@@ -144,12 +152,12 @@ test('SC-36: ciò che è scelto resta acceso anche se si muove; quando la merce 
   outline.update({ over: null, selected: { person: customer } }, around, view)
   const [{ geometry }] = lines(outline), slots = [...play.shop.furniture.values()].filter(({ now }) => now.shelves.length && !['fridge-double-door', 'checkout-compact'].includes(now.model))
   shop.run(1, () => { outline.update({ over: null, selected: { person: customer } }, around, view); assert.equal(lines(outline)[0]?.geometry, geometry) })
-  // in un minuto da qualche scaffale si prende qualcosa
-  const before = new Map(slots.map(({ slot, now }) => [slot, goods.shownOn(slot, now.shelves.length)]))
+  // in quaranta secondi da qualche scaffale si prende qualcosa: solo di quelli la riga cambia forma
+  const stateOf = () => slots.map(({ slot, now }) => ({ seen: now.shelves.map((_, i) => shop.seen(slot, i + 1)).join(), same: subject({ furniture: now.id })?.same ?? assert.fail() })), before = stateOf()
   shop.run(40)
-  const sold = slots.find(({ slot, now }) => goods.shownOn(slot, now.shelves.length) !== before.get(slot)) ?? assert.fail('in quaranta secondi nessuno ha preso niente')
-  const same = (): readonly unknown[] => subject({ furniture: sold.now.id })?.same ?? assert.fail()
-  assert.ok(!same().includes(before.get(sold.slot)), 'la merce è calata e la riga è rimasta quella di prima')
+  const after = stateOf(), touched = slots.map((_, i) => after[i].seen !== before[i].seen)
+  assert.ok(touched.includes(true) && touched.includes(false), 'per provarlo qualcuno deve prendere qualcosa, ma non ovunque')
+  touched.forEach((sold, i) => { assert.equal(after[i].same.every((one, k) => one === before[i].same[k]), !sold, `${slots[i].now.model} ${slots[i].now.number}: i pezzi erano ${before[i].seen} e sono ${after[i].seen}`) })
   outline.dispose()
 })
 
