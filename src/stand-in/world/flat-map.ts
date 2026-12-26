@@ -53,10 +53,11 @@ export class FlatMap implements Painter {
     canvas.dataset.madeBy = 'STAND_IN flat map'
   }
 
-  open(scene: Scene): Promise<void> {
+  /** Si disegna tutto al momento: non c'è niente da scaricare. */
+  load(): Promise<void> { return Promise.resolve() }
+  build(scene: Scene): void {
     this.scene = scene
     this.receipts = []
-    return Promise.resolve()
   }
   changed(change: Change): void { if (change.is === 'receipt') this.receipts.push({ checkout: change.checkout, total: change.total, left: RECEIPT }) }
   settings(): void {}

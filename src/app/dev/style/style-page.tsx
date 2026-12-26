@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 import type { WorldEvent } from '@/shared/world'
 import type { RunningShop } from '@/stand-in/world'
 import { runShop } from '@/stand-in/world'
-import { createWorld } from '@/world'
+import { createWorld, siteModels } from '@/world'
 
 const QUALITIES = ['high', 'medium', 'low'] as const
 
 /**
  * Il negozio vero in 3D, con le regole finte: cinque clienti, il proprietario, lo scarico. Nell'indirizzo si possono scrivere `quality`,
  * `language`, `walls=high`, `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. Con `hold` si ha in mano un arredo o un
- * pezzo di muro, scritto con il suo nome nel catalogo: R lo gira. La barra spaziatrice ferma il tempo.
+ * pezzo di muro, scritto con il suo nome nel catalogo: R lo gira. Con `late` i modelli che servono dopo l'apertura arrivano solo quando si
+ * preme M. La barra spaziatrice ferma il tempo, L cambia lingua.
  */
 export function StylePage() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -27,12 +28,19 @@ export function StylePage() {
       setSays(String(error))
       report(error)
     }
+    const site = siteModels(), arrival = Promise.withResolvers<void>()
+    if (!asked.has('late')) arrival.resolve()
     const world = createWorld(canvas.current, (event: WorldEvent) => {
       if (event.is === 'broken') problem(event.message)
       if (event.is === 'missing') missing.add(event.model)
       shop?.hear(event)
-    })
-    world.settings({ quality: QUALITIES.find((quality) => quality === asked.get('quality')) ?? 'high', language: asked.get('language') === 'en' ? 'en' : 'it', calm: false })
+    }, { models: { ...site, load: async (key) => {
+      if (shop) await arrival.promise
+      return site.load(key)
+    } } })
+    const quality = QUALITIES.find((name) => name === asked.get('quality')) ?? 'high'
+    let language: 'it' | 'en' = asked.get('language') === 'en' ? 'en' : 'it'
+    world.settings({ quality, language, calm: false })
     world.view({ floor: 0, walls: asked.get('walls') === 'high' ? 'high' : 'low', from: 'inside', grid: asked.has('grid') })
     const held = asked.get('hold')
     const camera = asked.has('x') ? { x: number('x', 57), z: number('z', 72), distance: number('distance', 24), turn: number('turn', 0.3), floor: 0 } : null
@@ -45,6 +53,8 @@ export function StylePage() {
 
     const key = (event: KeyboardEvent): void => {
       if (event.code === 'KeyR') world.turn()
+      if (event.code === 'KeyM') arrival.resolve()
+      if (event.code === 'KeyL') world.settings({ quality, language: language = language === 'en' ? 'it' : 'en', calm: false })
       if (event.code !== 'Space' || event.repeat || !shop) return
       event.preventDefault()
       shop.pause(!shop.paused)
