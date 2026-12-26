@@ -260,6 +260,32 @@ test('formati, 11: un volo finisce con la cosa in mezzo alla parte libera, anche
   for (const step of longest) assert.ok(step < longest[0] * 1.6, longest.map((one) => one.toFixed(2)).join(' '))
 })
 
+test('SC-165: un volo che deve girare la vista gira dalla parte più corta, insieme al resto, e senza scatti', () => {
+  for (const [from, way] of [[2.4, -1], [-2.4, 1], [3.9, 1], [0.5, -1], [7, -1]] as const) {
+    const camera = look()
+    camera.place({ x: 55, z: 72, distance: 14, turn: from })
+    camera.fly({ x: 60, z: 75, distance: 28, turn: 0 }, false)
+    let before = camera.view.turn, longest = 0, turned = 0, moving = true
+    while (moving) {
+      moving = camera.tick(1 / 60) === 'moving'
+      const step = camera.view.turn - before
+      assert.ok(step * way >= -1e-9, `da ${from} gira dalla parte sbagliata`)
+      longest = Math.max(longest, Math.abs(step))
+      turned += Math.abs(step)
+      before = camera.view.turn
+    }
+    near(turned, Math.min(...[-1, 0, 1, 2].map((rounds) => Math.abs(from - rounds * Math.PI * 2))), 1e-6, `quanto gira da ${from}`)
+    assert.ok(longest < (turned / 48) * 1.6, `il passo più lungo è di ${longest} radianti su ${turned}`)
+    near(camera.saved().turn, 0, 1e-9, 'l’angolo alla fine')
+  }
+  // chi non dice da che parte guardare non gira
+  const camera = look()
+  camera.place({ x: 55, z: 72, distance: 14, turn: 1.1 })
+  camera.fly({ x: 60, z: 75, distance: 28 }, false)
+  untilStill(camera)
+  assert.equal(camera.saved().turn, 1.1)
+})
+
 test('negozio-3d, 6.1: con la scheda aperta «tutto il negozio» ci sta lo stesso, nella parte libera', () => {
   const camera = look()
   camera.covered(CARD)

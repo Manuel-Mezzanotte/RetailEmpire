@@ -105,7 +105,7 @@ export class Parcels {
   private readonly builders = new Map<Slot, number>()
   private floor = 0
 
-  constructor(wardrobe: Wardrobe, palette: Palette, private readonly furniture: Furniture, box: Model) {
+  constructor(wardrobe: Wardrobe, palette: Palette, private readonly furniture: Furniture, private readonly box: Model) {
     const recipes = recipesFrom(furniture.recipe), opaque = wardrobe.opaque(recipes.solid)
     // dove manca la parte di sopra si guarda dentro: anche le facce interne si disegnano
     opaque.side = DoubleSide
@@ -119,6 +119,12 @@ export class Parcels {
     this.boxes = new Series(this.group, box.near, box.far, wardrobe.opaque(SERIES), wardrobe.shadow(SERIES))
     this.group.add(this.sketches.group, this.solid, this.glass)
   }
+  /** Le scatole che si vedono al posto di un arredo, per chi lo punta con il mouse (6.2); `null` se si vede la sua forma. */
+  boxesOf(slot: Slot): { readonly model: Model; readonly spots: readonly Spot[] } | null {
+    const piece = this.pieces.get(slot)
+    return piece && piece.boxes > 0.5 ? { model: this.box, spots: piece.spots } : null
+  }
+
   private empty(material: Material): Mesh {
     const mesh = new Mesh(new BufferGeometry(), material)
     mesh.matrixAutoUpdate = mesh.visible = false
