@@ -28,7 +28,7 @@ function till(company: { now: Company }) {
   const goods = new Goods((key) => library.shape(key), palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company.now), true)
   all.put(1, furniture(1, 'checkout-compact', 1, [9, 9, 2]))
   const kept = all.get(1) ?? assert.fail('manca la cassa')
-  goods.put(1, 1, kept.at, kept.model, 'paper-bags', 500, getFurniture('checkout-compact').space)
+  goods.put(1, 1, kept.at, kept.model, 'paper-bags', 500, getFurniture('checkout-compact'))
   /** Quante zone sono di questo colore, contando anche la cassa. */
   const painted = (color: string): number => {
     const numbers = palette.colors.image.data as Uint8Array, [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16))

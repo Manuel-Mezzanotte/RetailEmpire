@@ -2,10 +2,13 @@
 // disegnano insieme; dove sta ogni pezzo lo dice `shelving.ts`.
 import { Group } from 'three'
 import type { Material } from 'three'
-import { SUPPLIES, getGoods, getShape, measuresOf } from '../catalog'
-import type { CatalogId, Slot } from '../shared/basics'
+import { SUPPLIES, getGoods, getShape, holds, measuresOf } from '../catalog'
+import type { CatalogId, Cell, Slot } from '../shared/basics'
+import type { FurnitureModel } from '../shared/catalog'
+import type { DockCrate } from '../shared/frame'
 import type { Company } from './furniture'
 import type { Standing } from './grid'
+import { Landing } from './landing'
 import type { Layers } from './layers'
 import type { Wardrobe } from './materials'
 import type { Model } from './model'
@@ -13,14 +16,15 @@ import type { Palette } from './palette'
 import type { Copy } from './series'
 import { SERIES, Series } from './series'
 import type { Shelving } from './shelving'
-import { drawn, shelve } from './shelving'
+import { drawn, pileUp, shelve, shelveCrates } from './shelving'
 
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
 /** Le buste delle casse (ME-111) hanno il disco del colore principale dell'azienda, come quelle di chi ha comprato. Il loro collo no. */
 export function inShop(look: ProductLook, product: CatalogId, crate: boolean, { main }: Company): ProductLook {
-  return !crate && SUPPLIES.some(({ id }) => id === product) ? { ...look, second: main } : look
+  return !crate && isSupply(product) ? { ...look, second: main } : look
 }
+const isSupply = (product: CatalogId): boolean => SUPPLIES.some(({ id }) => id === product)
 
 /** In mano un pezzo è grande 1,4 volte il vero, ma il lato più lungo non passa i 30 centimetri. */
 const IN_HAND = 1.4, LONGEST = 0.3
@@ -43,7 +47,23 @@ export function sizeInHand(product: CatalogId): number {
   return Math.max(1, Math.min(IN_HAND, LONGEST / longest))
 }
 
-interface Shelf { readonly product: CatalogId; readonly layout: Shelving; readonly at: Standing; units: number; readonly capacity: number }
+type Spot = Pick<Standing, 'x' | 'z' | 'turn'>
+/** Ciò che sta fermo in un posto: su un ripiano, in un modulo del magazzino, allo scarico. */
+interface Shelf {
+  readonly product: CatalogId
+  /** Si vedono i colli, non i pezzi. */
+  readonly crate: boolean
+  readonly at: Spot; readonly layout: Shelving
+  units: number
+  /** Quanti pezzi fa una cosa disegnata, e quante ce ne stanno in tutto. */
+  readonly each: number; readonly capacity: number
+}
+/** Quante cose si vedono in un posto, con tanti pezzi. */
+const shownIn = ({ layout, each, capacity }: Shelf, units: number): number => drawn(Math.ceil(units / each), capacity, layout.count)
+/** Un collo solo, a terra. */
+const ALONE: Shelving = { scale: 1, spots: new Float32Array(4), count: 1 }
+/** Un collo posato non è mai dritto: di quanto è girato in ogni posto dello scarico, in radianti. */
+const LAID = [0.05, -0.04, 0.02, -0.05, 0.03, -0.02]
 /** Un pezzo fuori dai ripiani, che si muove: chi lo porta riscrive il suo posto a ogni fotogramma. */
 export interface Loose { readonly product: CatalogId; readonly crate: boolean; x: number; y: number; z: number; turn: number; scale: number }
 
@@ -58,6 +78,7 @@ export class Goods {
   private readonly rows = new Map<CatalogId, number>()
   private readonly loose = new Set<Loose>()
   private readonly stale = new Set<string>()
+  private readonly landing = new Landing()
   private readonly packs: Material
   private readonly crates: Material
   private readonly shadow: Material
@@ -72,26 +93,43 @@ export class Goods {
     this.shadow = wardrobe.shadow(SERIES)
   }
 
-  /** Un ripiano com'è adesso. `space`: quanto ingombro tiene. */
-  put(slot: Slot, shelf: number, at: Standing, model: Model, product: CatalogId | null, units: number, space: number): void {
-    const key = `${slot}:${shelf}`, before = this.shelves.get(key)
-    if (before) this.stale.add(shapeKey(before.product))
-    if (!product) { this.shelves.delete(key); return }
-    const capacity = Math.floor(space / getGoods(product).size + 1e-6)
-    if (before && before.product === product && before.at === at && before.capacity === capacity) before.units = units
-    else this.shelves.set(key, { product, at, capacity, units, layout: layoutOf(model, shelf, product, this.shapeOf(shapeKey(product)), capacity) })
-    this.stale.add(shapeKey(product))
+  /** Un ripiano com'è adesso: in magazzino si vedono colli, non pezzi. `arrives`: ciò che c'è in più è appena sceso dal camion. */
+  put(slot: Slot, shelf: number, at: Standing, model: Model, product: CatalogId | null, units: number, entry: FurnitureModel, arrives = false): void {
+    const key = `${slot}:${shelf}`
+    if (!product) { this.clear(key); return }
+    const crate = entry.category === 'stockroom', goods = getGoods(product), each = crate ? goods.crate : 1, capacity = Math.ceil(holds(entry, goods) / each)
+    this.set(key, { product, crate, at, units, each, capacity }, () => layoutOf(model, shelf, product, crate, this.shapeOf(keyOf({ product, crate })), capacity), arrives)
   }
-  remove(slot: Slot): void {
-    for (const [key, { product }] of this.shelves) if (key.startsWith(`${slot}:`)) { this.shelves.delete(key); this.stale.add(shapeKey(product)) }
+  /** I posti dello scarico: un collo l'uno, a terra in mezzo alla sua casella. */
+  dock(crates: readonly (DockCrate | null)[], cells: readonly Cell[], arrives = false): void {
+    cells.forEach(({ col, row }, i) => {
+      const key = `dock:${i}`, product = crates[i]?.product, at = { x: col - 0.5, z: row - 0.5, turn: LAID[i % LAID.length] }
+      if (product) this.set(key, { product, crate: true, at, units: 1, each: 1, capacity: 1 }, () => ALONE, arrives)
+      else this.clear(key)
+    })
   }
+  private set(key: string, now: Omit<Shelf, 'layout'>, layout: () => Shelving, arrives: boolean): void {
+    const before = this.shelves.get(key), same = !!before && before.product === now.product && before.crate === now.crate && before.capacity === now.capacity && sameSpot(before.at, now.at)
+    if (!same) this.clear(key)
+    const shelf = same ? before : { ...now, layout: layout() }, seen = same ? shownIn(before, before.units) : 0
+    shelf.units = now.units
+    this.shelves.set(key, shelf)
+    this.stale.add(keyOf(shelf))
+    if (arrives && now.crate) this.landing.add(key, seen, shownIn(shelf, now.units))
+  }
+  private clear(key: string): void {
+    const before = this.shelves.get(key)
+    if (before) this.stale.add(keyOf(before))
+    this.shelves.delete(key)
+    this.landing.forget(key)
+  }
+  remove(slot: Slot): void { for (const key of [...this.shelves.keys()]) if (key.startsWith(`${slot}:`)) this.clear(key) }
 
-  /** Il pezzo che sparisce, o compare, quando ce ne sono `units`: lì va la mano. In metri nel negozio, con quanto è ingrandito. */
+  /** Il pezzo, o il collo, che sparisce o compare quando ci sono `units` pezzi: lì va la mano. In metri nel negozio, con quanto è ingrandito. */
   spotOf(slot: Slot, shelf: number, units: number): { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number } | null {
     const kept = this.shelves.get(`${slot}:${shelf}`)
-    if (!kept) return null
-    const { layout, at } = kept, i = Math.max(0, drawn(units, kept.capacity, layout.count) - 1)
-    if (!layout.count) return null
+    if (!kept?.layout.count) return null
+    const { layout, at } = kept, i = Math.max(0, shownIn(kept, units) - 1)
     const [x, y, z, turn] = layout.spots.subarray(i * 4, i * 4 + 4), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
     return { x: at.x + x * cos + z * sin, y, z: at.z - x * sin + z * cos, turn: at.turn + turn, scale: layout.scale }
   }
@@ -100,33 +138,35 @@ export class Goods {
   carry(loose: Loose): Loose { this.loose.add(loose); return loose }
   drop(loose: Loose): void { this.loose.delete(loose) }
 
-  /** `true`: sui ripiani è cambiato qualcosa, e le ombre sono da rifare. */
-  update(near: boolean): boolean {
-    const changed = this.stale.size > 0
+  /** Dal camion sta ancora scendendo qualcosa: si continua a disegnare. */
+  get busy(): boolean { return this.landing.busy }
+
+  /** Un fotogramma. `calm`: niente cresce (AS-107). `true`: ciò che sta fermo è cambiato, e le ombre sono da rifare. */
+  update(near: boolean, seconds = 0, calm = false): boolean {
+    const changed = this.stale.size > 0, { places, settled } = this.landing.tick(seconds, calm)
+    for (const place of places) { const shelf = this.shelves.get(place); if (shelf) this.stale.add(keyOf(shelf)) }
     for (const key of this.stale) this.fill(key)
     this.stale.clear()
     for (const series of this.moving.values()) series.clear()
-    for (const loose of this.loose) {
-      const key = loose.crate ? `shapes/${crateFor(loose.product)}` : shapeKey(loose.product)
-      this.seriesFor(this.moving, key, loose.crate).add(this.copy(loose, loose.crate))
-    }
+    for (const loose of this.loose) this.seriesFor(this.moving, keyOf(loose), loose.crate).add(this.copy(loose, loose.crate))
     for (const series of this.moving.values()) { series.done(); series.show(near) }
     for (const series of this.still.values()) series.show(near)
-    return changed
+    return changed || settled
   }
 
   private fill(key: string): void {
-    const series = this.seriesFor(this.still, key, false)
-    series.clear()
-    for (const { product, layout, at, units, capacity } of this.shelves.values()) {
-      if (shapeKey(product) !== key) continue
-      const count = drawn(units, capacity, layout.count), cos = Math.cos(at.turn), sin = Math.sin(at.turn), { spots, scale } = layout
+    let series = this.still.get(key)
+    series?.clear()
+    for (const [place, shelf] of this.shelves) {
+      if (keyOf(shelf) !== key) continue
+      const { product, crate, layout: { spots, scale }, at } = shelf, count = shownIn(shelf, shelf.units), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
+      series ??= this.seriesFor(this.still, key, crate)
       for (let i = 0; i < count; i++) {
-        const x = spots[i * 4], z = spots[i * 4 + 2]
-        series.add(this.copy({ product, x: at.x + x * cos + z * sin, y: spots[i * 4 + 1], z: at.z - x * sin + z * cos, turn: at.turn + spots[i * 4 + 3], scale }, false))
+        const x = spots[i * 4], z = spots[i * 4 + 2], grown = scale * this.landing.sizeOf(place, i)
+        if (grown > 0) series.add(this.copy({ product, x: at.x + x * cos + z * sin, y: spots[i * 4 + 1], z: at.z - x * sin + z * cos, turn: at.turn + spots[i * 4 + 3], scale: grown }, crate))
       }
     }
-    series.done()
+    series?.done()
   }
   private copy({ product, x, y, z, turn, scale }: Omit<Loose, 'crate'>, crate: boolean): Copy {
     const { layer } = this.look(product, crate), fits = crate ? [1, 1, 1] : stretch(product)
@@ -143,7 +183,7 @@ export class Goods {
   private rowOf(product: CatalogId, crate: boolean): number {
     const name = crate ? `${product} crate` : product, before = this.rows.get(name)
     if (before !== undefined) return before
-    const { main, second } = this.look(product, crate), { zones } = this.shapeOf(crate ? `shapes/${crateFor(product)}` : shapeKey(product))
+    const { main, second } = this.look(product, crate), { zones } = this.shapeOf(keyOf({ product, crate }))
     const row = this.palette.add(zones, ({ start }) => (start === 'main' ? main : start === 'second' ? second : start))
     this.rows.set(name, row)
     return row
@@ -152,7 +192,7 @@ export class Goods {
   /** I colori dei prodotti sono cambiati: si riscrive solo la tabella. */
   repaint(): void {
     for (const [name, row] of this.rows) {
-      const [product, crate] = name.split(' '), { main, second } = this.look(product, !!crate), { zones } = this.shapeOf(crate ? `shapes/${crateFor(product)}` : shapeKey(product))
+      const [product, crate] = name.split(' '), { main, second } = this.look(product, !!crate), { zones } = this.shapeOf(keyOf({ product, crate: !!crate }))
       this.palette.paint(row, zones, ({ start }) => (start === 'main' ? main : start === 'second' ? second : start))
     }
   }
@@ -161,6 +201,9 @@ export class Goods {
 }
 
 export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
+/** La forma di un pezzo, o del suo collo. */
+const keyOf = ({ product, crate }: { readonly product: CatalogId; readonly crate: boolean }): string => (crate ? `shapes/${crateFor(product)}` : shapeKey(product))
+const sameSpot = (a: Spot, b: Spot): boolean => a.x === b.x && a.z === b.z && a.turn === b.turn
 /** Di quanto la forma si adatta alle misure vere di un prodotto, senza ingrandirla. */
 function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
   const real = sizeOf(product), [width, depth, height] = getShape(getGoods(product).shape).measures
@@ -169,8 +212,21 @@ function stretch(product: CatalogId): readonly [width: number, depth: number, he
 
 /** Dove arriva la mano di chi sta davanti: il palmo destro, un po' di lato rispetto al centro della persona. */
 const HAND = 0.26
-function layoutOf(model: Model, shelf: number, product: CatalogId, shape: Model, capacity: number): Shelving {
+function layoutOf(model: Model, shelf: number, product: CatalogId, crate: boolean, shape: Model, capacity: number): Shelving {
   const boards = model.boards.filter((board) => board.shelf === shelf), [width, depth, height] = sizeOf(product)
-  const stand = model.takes.find(({ boards: reached }) => !reached.length || reached.includes(shelf)), front = boards[0]?.back ? -1 : 1
-  return shelve(boards, { width, depth, height, stacks: shape.stacks }, capacity, (stand?.x ?? 0) + HAND * front)
+  const stand = model.takes.find(({ boards: reached }) => !reached.length || reached.includes(shelf)), hand = (stand?.x ?? 0) + HAND * (boards[0]?.back ? -1 : 1)
+  if (crate) return shelveCrates(boards, boxSize(shape), capacity, hand)
+  return isSupply(product) ? pileUp(boards, { width, depth, height }) : shelve(boards, { width, depth, height, stacks: shape.stacks }, capacity, hand)
+}
+/** Quanto è grande una scatola, in metri. Il nastro e l'etichetta, che sporgono di un filo, non contano. */
+function boxSize({ zones, near: { opaque } }: Model): { width: number; depth: number; height: number } {
+  const body = zones.findIndex(({ name }) => name === 'body')
+  let width = 0, depth = 0, height = 0
+  if (opaque) for (let i = 0; i < opaque.at.length / 3; i++) {
+    if (body >= 0 && opaque.data[i * 4] !== body) continue
+    width = Math.max(width, 2 * Math.abs(opaque.at[i * 3]))
+    height = Math.max(height, opaque.at[i * 3 + 1])
+    depth = Math.max(depth, 2 * Math.abs(opaque.at[i * 3 + 2]))
+  }
+  return { width, depth, height }
 }

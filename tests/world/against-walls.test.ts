@@ -68,7 +68,7 @@ function trial(structure: StructureLook): (look: FurnitureLook) => { body: Box; 
     assert.ok(kept && points.length)
     look.shelves.forEach(({ product, units }, i) => {
       if (!product) return
-      goods.put(1, i + 1, kept.at, kept.model, product, units, getFurniture(look.model).space)
+      goods.put(1, i + 1, kept.at, kept.model, product, units, getFurniture(look.model))
       const [width, depth] = sizeOf(product)
       for (let n = 1; n <= units; n++) {
         const spot = goods.spotOf(1, i + 1, n)
