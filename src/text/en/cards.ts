@@ -87,9 +87,17 @@ export const cards: typeof italian = {
     },
   },
   checkout: {
+    buttons: {
+      serve: 'Serve',
+    },
     words: {
+      line: 'In line',
+      first: 'Longest wait',
+      receipts: 'Receipts today',
       bags: 'Bags',
       filled: ({ units, holds }) => `${count(units)} of ${count(holds)}`,
+      here: 'You’re here.',
+      going: 'You’re on your way.',
       bringing: 'You’re already bringing the bags.',
     },
   },
