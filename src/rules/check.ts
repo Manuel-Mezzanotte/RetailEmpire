@@ -1,8 +1,10 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
 import { LAST_LEVEL, LEDGER_DAYS, getFurniture, getGoods, holds, misfit } from '../catalog'
-import { cellFrom, type CatalogId } from '../shared/basics'
+import { cellFrom, type CatalogId, type Id } from '../shared/basics'
 import { beside } from './beside'
+import { isInPlace } from './checkout/line'
+import { lineSpots } from './checkout/spots'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
 import { reservesOf } from './goods/reserved'
@@ -14,7 +16,8 @@ import { isSomeoneInside, nextTurn, whyNotOpen } from './hours/opening'
 import { isWeek, isWithin } from './hours/week'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
-import { buildPlan, canStand } from './plan/plan'
+import { isCheckout } from './plan/kinds'
+import { buildPlan, canStand, planOf } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { waitingFor } from './plan/waiting'
 import { fingerprint } from './saves/canonical'
@@ -208,6 +211,24 @@ function* shopGoesOn(state: State): Iterable<Problem> {
   if (stage === 'open' && !byHand && !isWithin(week, now)) yield { rule: 'PA-66', says: `${name} a ${now}, fuori dall'orario, e nessuno lo ha aperto a mano` }
 }
 
+/** Una fila è di una cassa pronta, e di clienti che ci sono, ognuno in una fila sola (CL-90, CL-143). Due file non hanno mai una casella in comune (CL-91). */
+function* linesHold(state: State): Iterable<Problem> {
+  const seen = new Set<Id>()
+  if (state.lines.some(({ checkout }, index) => index > 0 && state.lines[index - 1].checkout >= checkout)) yield { rule: 'CL-90', says: 'le file non sono in ordine di cassa' }
+  for (const { checkout, people, coming } of state.lines) {
+    const piece = findById(state.furniture, checkout)
+    if (!piece || piece.state !== 'ready' || !isCheckout(piece.model)) yield { rule: 'CL-140', says: `una fila è di ${checkout}, che non è una cassa pronta` }
+    if (people.length + coming.length === 0) yield { rule: 'CL-90', says: `la fila di ${checkout} è vuota, e c'è ancora` }
+    for (const who of [...people.map(({ who }) => who), ...coming]) {
+      if (seen.has(who) || findById(state.people, who)?.kind !== 'customer') yield { rule: 'CL-90', says: `${who} è in fila a ${checkout}, ma non c'è, o è già in un'altra fila` }
+      seen.add(who)
+    }
+    for (const { who, since } of people) if (since > state.now) yield { rule: 'CL-90', says: `${who} è in fila da ${since}, e adesso è ${state.now}` }
+  }
+  const cells = [...lineSpots(planOf(state)).values()].flat()
+  if (new Set(cells).size !== cells.length) yield { rule: 'CL-91', says: 'due file usano la stessa casella' }
+}
+
 /** Di uno stesso problema c'è un avviso aperto solo, e nessuno finisce prima di cominciare o nel futuro (SC-125). */
 function* noticesClose({ notices, now }: State): Iterable<Problem> {
   const open = new Set<string>()
@@ -225,7 +246,8 @@ function* wakesRing(state: State): Iterable<Problem> {
   for (const person of state.people) {
     const { id, kind, wake, from, goal, gesture } = person
     const still = kind === 'owner' && from === null && goal === null && gesture === null && !taskOf(state, person)
-    if (still !== (wake === null)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
+    // chi è in fila, al suo posto, lo sveglia la fila quando si muove
+    if (still !== (wake === null) && !isInPlace(state, person)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
   }
   for (const { id, model, wake, state: stage } of state.furniture) {
     if ((stage === 'ghost') !== (wake !== null)) yield { rule: 'sveglie', says: `${model} ${id} è ${stage}, e ${wake === null ? 'non aspetta niente' : 'aspetta un pacco'}` }
@@ -282,6 +304,6 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  goodsAdd, goodsFit, nothingEmpty, truckGoesOn, promisesKept, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, shopGoesOn, noticesClose, wakesRing, derivedAgain,
+  goodsAdd, goodsFit, nothingEmpty, truckGoesOn, promisesKept, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, linesHold, shopGoesOn, noticesClose, wakesRing, derivedAgain,
   idsUnique, savesAgain,
 ]

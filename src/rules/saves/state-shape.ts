@@ -5,8 +5,8 @@ import type { Named } from '../../shared/basics'
 import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
-  Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow, Line,
-  MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip,
+  Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, InLine, KindTotal, LedgerRow, Line,
+  LineState, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip,
   TruckState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
@@ -75,6 +75,7 @@ export const GAME: Shape<State> = object<State>({
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
+  lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
     start: whole, balance: whole,
     rows: list(object<LedgerRow>({

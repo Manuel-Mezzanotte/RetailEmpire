@@ -32,6 +32,7 @@ export interface State {
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
+  readonly lines: LineState[]            // le file delle casse, in ordine di cassa
   readonly money: MoneyState
   readonly growth: GrowthState
   notices: NoticeState[]                 // quelli aperti, e quelli finiti negli ultimi sette giorni (SC-130)
@@ -163,6 +164,17 @@ export interface TaskState {
  * pezzi di `take` e il posto di `put`. Ciò che è già fatto si toglie, quindi i pezzi di `put` sono quelli in mano più quelli di `take`.
  */
 export interface Trip { readonly product: CatalogId; readonly take: readonly Part[]; readonly put: readonly Part[] }
+
+/** La fila di una cassa: c'è finché qualcuno ci aspetta o ci sta andando (CL-90, CL-143). Dove sta ognuno si ricava dalla pianta (checkout/spots.ts). */
+export interface LineState {
+  readonly checkout: Id
+  /** Chi aspetta, dal primo: chi paga è qui finché non ha finito. */
+  readonly people: InLine[]
+  /** Chi ci sta andando, da chi è partito prima. */
+  readonly coming: Id[]
+}
+/** `since`: da quando è in fila. */
+export interface InLine { readonly who: Id; readonly since: Time }
 
 export interface MoneyState {
   start: Cents                           // il capitale iniziale
