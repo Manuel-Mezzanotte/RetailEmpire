@@ -29,7 +29,7 @@ Vale per i pezzi delle officine, per le basi e per l'apertura di ogni giro. Basi
 3. Un altro sottoagente **prova** il pezzo e scrive i difetti.
 4. L'autore corregge. Chi ha trovato i difetti ricontrolla quelli. Dopo tre giri così, decide il direttore.
 5. Quando i quattro pezzi del giro sono a posto, un sottoagente li **unisce**.
-6. Il direttore guarda il risultato e aggiorna `STATO.md`. Comincia il giro dopo.
+6. Chi unisce aggiorna `STATO.md`, a ogni unione. Il direttore guarda il risultato e comincia il giro dopo.
 
 ### Quando un pezzo è finito
 
@@ -54,10 +54,13 @@ main                          solo ciò che Manuel ha approvato
    ├─ first-store-world       officina Negozio 3D
    ├─ first-store-app         officina Sito e tablet
    ├─ first-store-core        dalle basi della fase 1: il cuore delle regole
-   ├─ first-store-docs        i documenti; nel secondo giro della fase 1 anche metà delle regole
+   ├─ first-store-docs        i documenti; nel secondo giro della fase 1 anche metà delle regole. Sta nella copia `rules`
+   ├─ first-store-scene       quando il Negozio 3D si fa in due: strada, insegna, colli, cartellini e camion
    ├─ first-store-account     quando Sito e tablet sono in due: account e server
+   ├─ first-store-cards       dal secondo giro della fase 1: le schede di ciò che si sceglie nel negozio
    ├─ first-store-test-a      chi prova
    ├─ first-store-test-b      chi prova, quando sono in due
+   ├─ first-store-research    le ricerche sui giochi simili
    └─ first-store-merge       dove si unisce e si prova, prima di toccare il ramo della fase
 ```
 
@@ -215,7 +218,7 @@ Un rapporto dice le cose come stanno. «Non l'ho provato» è una frase utile; �
 | `TECNICA.md` e `tecnica/` | Come è costruito | Chi cambia qualcosa di comune |
 | `PIANO.md` | Le fasi | Il direttore, a inizio e fine fase |
 | `fasi/` | Per ogni fase: chi costruisce quale regola, in quale giro, e le risposte a chi comincia | Chi fa la prova a vuoto, prima delle basi |
-| `STATO.md` | A che punto siamo adesso: giro, pezzi in corso, difetti aperti | Il direttore, a ogni giro |
+| `STATO.md` | A che punto siamo adesso, in una pagina: che cosa si può già fare, che cosa manca, come si guarda, difetti aperti | Chi unisce, a ogni unione |
 | `RESOCONTO.md` | Che cosa si è fatto davvero in ogni fase, e che cosa è diverso dal previsto | Il direttore, a fine fase |
 
 `STATO.md` e `RESOCONTO.md` nascono con la fase 1.
