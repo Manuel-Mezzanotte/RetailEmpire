@@ -2,24 +2,19 @@
 
 import { cn } from 'cn'
 import type { DockPage, DockSpot } from '@/shared/pages/dock'
-import type { Reason } from '@/shared/reasons'
 import { cards, format } from '@/text'
 import { AddRack } from '../game/add-rack'
-import { CommandButton } from '../game/command-button'
 import { Miniature } from '../game/miniature'
 import { ProductName } from '../game/names'
 import { useLanguage, useTexts } from '../language'
 import { RoomLeft } from '../parts/room-left'
-import { ButtonRow, OnIt } from './button-row'
+import { Store } from './at-dock'
 import { Frame, useCardPage } from './frame'
 import { Says } from './says'
 
-/** Perché «Porta in magazzino» potrebbe spegnersi: lo scarico si svuota, o ciò che resta non ha un posto. I pezzi qui sono solo una lunghezza. */
-const COULD_NOT_STORE: readonly Reason[] = [{ code: 'store.nothing' }, { code: 'takeBack.noRoom', units: 999 }]
-
 /** La scheda dello scarico (SC-59): i suoi posti, uno per uno, quanto ne resta in magazzino, e che cosa si può fare. */
 export function DockCard() {
-  const page = useCardPage<DockPage>({ page: 'dock' }), { buttons, words } = useTexts(cards).dock
+  const page = useCardPage<DockPage>({ page: 'dock' }), { words } = useTexts(cards).dock
   if (!page) return null
   // senza uno scaffale nel retro non c'è altro da fare: allora il pulsante principale è quello che lo compra, e lo preme anche Invio (SC-165)
   const isFirst = page.room.space === 0
@@ -28,9 +23,7 @@ export function DockCard() {
       of="dock" name={words.name}
       bottom={(
         <div className="flex flex-col gap-1.5">
-          <ButtonRow why={page.can.store} could={COULD_NOT_STORE}>
-            {(reason) => page.coming ? <OnIt>{words.storing}</OnIt> : <CommandButton main command={{ do: 'owner.work', work: { kind: 'store' } }} can={page.can.store} whyIn={reason}>{buttons.store}</CommandButton>}
-          </ButtonRow>
+          <Store isMain page={page} />
           {/* quando lo spazio manca, o sta per mancare, si va dritti dove si compra (SC-162) */}
           <AddRack main={isFirst} tone={isFirst ? 'main' : 'quiet'} />
         </div>

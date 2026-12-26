@@ -3,35 +3,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { chosen, tabTo, where, whereStill } from './looking'
+import { DELIVERY, FIRST, FRIDGE, FULL, list, openCard } from './cards-tools'
+import { chosen, resize, tabTo, where, whereStill } from './looking'
 import { button, cell, inShop, lines, point, tablet, take } from './shop-page'
+import { card, SMALLEST } from './states'
 
-/** Il negozio di CO-E7, pieno: 26 arredi con la loro merce. */
-const FULL = 'rules=real&game=full-plan'
-/** Alle 08:58 del primo giorno: tre pacchi da montare, una cassa che arriva fra due minuti, uno scaffale fra un'ora. */
-const FIRST = 'rules=real&game=first-furniture'
-const card = (page: Page): Locator => page.locator('section[aria-labelledby]')
 const beside = (page: Page): Locator => page.locator('.pointer-events-none.absolute.w-max')
 /** Un ripiano nella scheda aperta, dal suo numero. */
 const shelf = (page: Page, number: number): Locator => card(page).locator(`li[value="${number}"]`)
-/** «Assegna prodotto»: l'elenco che ha preso il posto della scheda. */
-const list = (page: Page): Locator => card(page).getByRole('group', { name: 'Assegna prodotto', exact: true })
 /** Ciò che si è scelto: un ripiano, una porta o «Tutto». */
 const pressed = (page: Page): Locator => card(page).locator('button[aria-pressed="true"]')
 /** Ciò che si è scelto, com'è scritto sopra i suoi pulsanti. */
 const about = async (page: Page): Promise<string> => (await lines(card(page).locator('footer')))[0]
-const FRIDGE = [
+/** In fondo alla scheda di ogni arredo. */
+const LAST = ['Sposta', 'Vendi']
+/** I dieci ripiani del frigo pieno. */
+const SHELVES = [
   'Latte fresco', '8/8', 'Latte fresco', '8/8', 'Latte fresco', '8/8', 'Latte fresco', '3/8', 'Latte fresco', '0/8',
   'Yogurt', '14/20', 'Yogurt', '20/20', 'Burro', '0/25', '!', 'Mozzarella', '6/20', 'Panna', '20/20',
 ]
-
-/** Clicca una casella, e dice che cosa si legge nella scheda di ciò che c'è sopra. */
-async function openCard(page: Page, name: string, col: number, row: number): Promise<string[]> {
-  const { x, y } = await point(page, col, row)
-  await page.mouse.click(x, y)
-  await page.getByRole('region', { name, exact: true }).waitFor()
-  return lines(card(page))
-}
 
 test('SC-02: il tablet sta al centro e lascia vedere il negozio intorno; la scheda sta a destra, sotto la barra in alto, alta quanto serve', async () => {
   await inShop(async (page) => {
@@ -51,21 +41,28 @@ test('SC-02: il tablet sta al centro e lascia vedere il negozio intorno; la sche
   }, FULL)
 })
 
-test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, che cosa succede, che cosa c’è dentro, i pulsanti, i numeri; e ciò che non esiste non c’è', async () => {
+test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, che cosa succede, che cosa c’è dentro, i pulsanti, i numeri, in fondo «Sposta» e «Vendi»; e ciò che non esiste non c’è', async () => {
   await inShop(async (page) => {
     const read = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     assert.deepEqual(read, [
-      'Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Tutto', 'Porta sinistra', 'Porta destra', ...FRIDGE,
-      'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'È già tutto pieno', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €',
+      'Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Tutto', 'Porta sinistra', 'Porta destra', ...SHELVES,
+      'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'È già tutto pieno', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €', 'Sposta', 'Non c’è posto per 4 pezzi', 'Vendi',
     ])
-    const [name, find, says, shelves, restock, paid] = await Promise.all([
-      card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByText('Burro: nessun pezzo in sala.'), card(page).getByRole('list'), button(page, 'Rifornisci'), card(page).getByText('Pagato'),
+    const [name, find, says, shelves, restock, paid, sell] = await Promise.all([
+      card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByText('Burro: nessun pezzo in sala.'), card(page).getByRole('list'), button(page, 'Rifornisci'), card(page).getByText('Pagato'), button(page, 'Vendi'),
     ].map(where))
     assert.ok(Math.abs(name.y + name.height / 2 - find.y - find.height / 2) < 2 && find.x > name.x, 'il mirino non è sulla riga del nome')
-    const down = [name, says, shelves, restock, paid]
+    const down = [name, says, shelves, restock, paid, sell]
     down.slice(1).forEach((thing, at) => assert.ok(down[at].y + down[at].height <= thing.y, JSON.stringify({ at, down })))
+    /** «Sposta» da una parte e «Vendi» dall'altra, sulla stessa riga: quanto è lontano ognuno dal suo bordo. */
+    const sides = async (): Promise<number[]> => {
+      const [all, move, sell] = await Promise.all([card(page).locator('footer'), button(page, 'Sposta'), button(page, 'Vendi')].map(where))
+      return [move.y - sell.y, move.x - all.x, all.x + all.width - sell.x - sell.width].map(Math.round)
+    }
+    assert.deepEqual(await sides(), [0, 12, 12])
     // una cassa ha un ripiano solo, quello delle sue buste (ME-112): non c'è niente da scegliere, e un altro prodotto non glielo si dà
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', 'Buste di carta', '500/500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €'])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', 'Buste di carta', '500/500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €', ...LAST])
+    assert.deepEqual(await sides(), [0, 12, 12])
   }, FULL)
   // un pacco da montare non ha ancora ripiani: quell'elenco non c'è, nemmeno vuoto
   await inShop(async (page) => {
@@ -102,19 +99,19 @@ test('SC-56: la prima frase dice che cosa succede, e comincia dal problema; se v
   }, FULL)
   await inShop(async (page) => {
     assert.equal((await openCard(page, 'Scaffale a parete piccolo 1', 2, 2))[1], 'Nessun prodotto: scegli che cosa metterci.')
-  }, 'rules=real&game=first-fridge')
+  }, FRIDGE)
 })
 
 test('SC-56: la frase cambia da sola: la cassa in viaggio dice fra quanto arriva, e quando arriva la stessa scheda dice che è da montare', async () => {
   await inShop(async (page) => {
-    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 1', 2, 2), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €'])
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Arriva tra 2 minuti', 'Pagato 600 €'])
+    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 1', 2, 2), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €', ...LAST])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Arriva tra 2 minuti', 'Pagato 600 €', 'Sposta', 'È ancora in viaggio', 'Vendi'])
     // due minuti di gioco sono due secondi
     await page.keyboard.press('Space')
     await card(page).getByText('Arriva tra 1 minuto', { exact: true }).waitFor()
     await card(page).getByText('Da montare: 30 minuti.', { exact: true }).waitFor()
     await page.keyboard.press('Space')
-    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Da montare: 30 minuti.', 'Monta', 'Pagato 600 €'])
+    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Da montare: 30 minuti.', 'Monta', 'Pagato 600 €', ...LAST])
   }, FIRST)
 })
 
@@ -124,16 +121,16 @@ test('SC-57: la riga dopo dice chi se ne occupa: per ora solo tu, sia per un pac
     await button(page, 'Monta').click()
     await card(page).getByText('Lo stai già montando.').waitFor()
     // la riga ha preso il posto del pulsante
-    assert.deepEqual(await lines(card(page)), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Lo stai già montando.', 'Pagato 150 €'])
+    assert.deepEqual(await lines(card(page)), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Lo stai già montando.', 'Pagato 150 €', ...LAST])
     // nella scheda di un altro pacco invece non c'è: di quello non se ne occupa nessuno
-    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 2', 3, 2), ['Scaffale a parete piccolo 2', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €'])
+    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 2', 3, 2), ['Scaffale a parete piccolo 2', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €', ...LAST])
   }, FIRST)
   await inShop(async (page) => {
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     // lo stesso vale per la merce, qualunque ripiano si scelga: nella scheda il lavoro è uno solo
     for (const choose of [shelf(page, 3), button(page, 'Tutto')]) {
       await choose.click()
-      assert.deepEqual((await lines(card(page).locator('footer'))).slice(1), ['Ci stai già portando la merce.', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €'])
+      assert.deepEqual((await lines(card(page).locator('footer'))).slice(1), ['Ci stai già portando la merce.', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €', ...LAST])
     }
   }, 'show=full')
 })
@@ -179,6 +176,28 @@ test('cliccando un ripiano la scheda si apre su quello: è lo stesso che si legg
       assert.equal(await pressed(page).count(), 1)
       assert.equal((await lines(card(page).locator(`li[value="${shelf}"]`))).slice(0, 2).join(' '), wanted.replace(' su ', '/'))
     }
+  }, FULL)
+})
+
+test('SC-172: se la finestra è bassa scorrono i ripiani e non i pulsanti: quello di cui si parla si vede subito, e tornando da un elenco si ritrova il punto dov’era', async () => {
+  await inShop(async (page) => {
+    await openCard(page, 'Frigorifero a due porte 1', 8, 2)
+    await resize(page, SMALLEST)
+    const scrolling = card(page).locator('footer').locator('xpath=preceding-sibling::div'), scrolled = (): Promise<number> => scrolling.evaluate((node) => node.scrollTop)
+    // dal prodotto che manca si torna al frigo, già sul suo ripiano: è il terzo a destra, che dall'inizio non si vedrebbe tutto
+    await card(page).getByRole('button', { name: 'Burro', exact: true }).first().click()
+    await tablet(page, 'Prodotti').getByRole('button', { name: 'Frigorifero a due porte 1', exact: true }).click()
+    await card(page).locator('li[value="8"] button[aria-pressed="true"]').waitFor()
+    const its = await whereStill(shelf(page, 8)), view = await where(scrolling)
+    assert.ok(await scrolled() > 0 && its.y >= view.y && its.y + its.height <= view.y + view.height, JSON.stringify({ its, view }))
+    // chi poi scorre da sé, dopo un elenco ritrova il suo punto
+    await scrolling.evaluate((node) => node.scrollTo(0, 7))
+    await button(page, 'Assegna prodotto').click()
+    await list(page).waitFor()
+    assert.equal(await scrolled(), 0)
+    await button(page, 'Annulla').click()
+    await list(page).waitFor({ state: 'detached' })
+    assert.equal(await scrolled(), 7)
   }, FULL)
 })
 
@@ -260,12 +279,12 @@ test('SC-59: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e
     }
     // liberi, ma con della merce: ce l'ha messa una consegna (ME-39). Da rifornire e da riportare indietro non c'è niente
     assert.deepEqual(await openCard(page, 'Scaffale industriale piccolo 1', 16, 2), [
-      ...top, 'Spaghetti', 'libero', '60/100', 'Penne', 'libero', '72/100', 'Spaghetti, primo modulo', 'Assegna prodotto', 'Pagato 260 €',
+      ...top, 'Spaghetti', 'libero', '60/100', 'Penne', 'libero', '72/100', 'Spaghetti, primo modulo', 'Assegna prodotto', 'Pagato 260 €', ...LAST,
     ])
     await button(page, 'Assegna prodotto').click()
     await list(page).waitFor()
     await assigning(/^Spaghetti/)
-    assert.deepEqual(await lines(card(page)), [...top, 'Spaghetti', 'assegnato', '60/100', 'Penne', 'libero', '72/100', 'Spaghetti, primo modulo', 'Assegna prodotto', 'Libera', 'Pagato 260 €'])
+    assert.deepEqual(await lines(card(page)), [...top, 'Spaghetti', 'assegnato', '60/100', 'Penne', 'libero', '72/100', 'Spaghetti, primo modulo', 'Assegna prodotto', 'Libera', 'Pagato 260 €', ...LAST])
     // un modulo assegnato si libera con il suo pulsante: nell'elenco «Nessun prodotto» non c'è
     await button(page, 'Tutto').click()
     await page.keyboard.press('Enter')
@@ -278,7 +297,7 @@ test('SC-59: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e
     assert.deepEqual((await lines(card(page))).slice(3, 10), ['Spaghetti', 'libero', '60/100', 'Penne', 'libero', '72/100', 'Tutti i moduli'])
   }, FULL)
   await inShop(async (page) => {
-    assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(2), ['Tutto', 'Libero', 'Libero', 'Libero, primo modulo', 'Assegna prodotto', 'Pagato 260 €'])
+    assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(2), ['Tutto', 'Libero', 'Libero', 'Libero, primo modulo', 'Assegna prodotto', 'Pagato 260 €', ...LAST])
   }, 'show=empty')
 })
 
@@ -311,12 +330,12 @@ test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima 
   // senza un cartellino non c'è niente da togliere
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    assert.deepEqual((await lines(card(page).locator('footer'))), ['Assegna prodotto', 'Riporta in magazzino', 'Qui non c’è niente da riportare', 'Pagato 150 €'])
+    assert.deepEqual((await lines(card(page).locator('footer'))), ['Assegna prodotto', 'Riporta in magazzino', 'Qui non c’è niente da riportare', 'Pagato 150 €', ...LAST])
     // da rifornire non c'è niente: Invio è di «Assegna prodotto»
     await page.keyboard.press('Enter')
     await list(page).waitFor()
     assert.equal(await button(page, 'Nessun prodotto').count(), 0)
-  }, 'rules=real&game=first-fridge')
+  }, FRIDGE)
 })
 
 test('SC-61: un prodotto scelto vale subito, senza conferma, e si torna alla scheda; i pezzi di prima restano finché non si vendono, e sul ripiano si legge che cosa verrà dopo', async () => {
@@ -370,7 +389,7 @@ test('SC-61: con «Annulla» o con Esc si torna alla scheda com’era, e di un d
   }, FULL)
 })
 
-test('SC-13 e SC-04: nelle schede ogni nome si clicca: quello di un prodotto apre la sua pagina, quello di un arredo la sua scheda; tornando con il «‹» è ancora scelto lo stesso ripiano', async () => {
+test('SC-13 e SC-04: nelle schede ogni nome si clicca, anche nel motivo di un pulsante spento: quello di un prodotto apre la sua pagina, quello di un arredo la sua scheda; tornando con il «‹» è ancora scelto lo stesso ripiano', async () => {
   /** Il «‹»: come si chiama la pagina da cui si è venuti. */
   const back = (page: Page): Locator => page.getByRole('button', { name: /^Indietro: / })
   /** Clicca un nome, controlla dove si è arrivati, e torna indietro. */
@@ -402,7 +421,14 @@ test('SC-13 e SC-04: nelle schede ogni nome si clicca: quello di un prodotto apr
   await inShop(async (page) => {
     await openCard(page, 'Scarico', 18, 9)
     await thereAndBack(page, button(page, 'Riso'), 'Riso', 'Scarico')
-  }, 'rules=real&game=first-delivery')
+  }, DELIVERY)
+  await inShop(async (page) => {
+    // «Rifornisci» è spento perché nel retro non ce n'è: con un clic sul nome si arriva dove lo si ordina
+    await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
+    const why = page.locator(`[id="${await button(page, 'Rifornisci').getAttribute('aria-describedby')}"]`)
+    assert.equal((await lines(why)).join(' '), 'Couscous: non c’è niente da portare')
+    await thereAndBack(page, why.getByRole('button', { name: 'Couscous', exact: true }), 'Couscous', 'Scaffale a parete piccolo 1')
+  }, FULL)
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
     await page.keyboard.press('Enter')
