@@ -306,6 +306,22 @@ test('PA-38, ME-102: nell’angolo chiuso non si arriva: si legge il motivo, e c
   game.end()
 })
 
+test('PA-32, PA-116: un lavoro dato mentre cammina riparte come da fermo: com’era girato non conta', () => {
+  const game = new TwoGames('cambia strada'), wall = put(game, 'wall-shelf-small', [2, 4, 1], { product: 'rice', units: 10 })
+  game.go([12, 9])
+  game.pass(20_000)
+  game.go([5, 9])
+  game.pass(1_000)
+  assert.deepEqual(game.book.owner, [9, 9])
+  // davanti allo scaffale, in (3, 4), si arriva in 11 passi e una curva sia andando prima a nord sia prima a ovest: vince il nord
+  game.work({ kind: 'takeBack', furniture: wall, shelves: [1] })
+  game.pass(2_000)
+  assert.deepEqual(game.book.owner, [9, 4])
+  game.finish()
+  assert.equal(dock(game), '10 rice, -, -, -, -, -')
+  game.end()
+})
+
 test('CO-80, ME-102, SC-07: ciò che non c’è più, non è ancora montato o ha cambiato prezzo dà il suo motivo, e non cambia niente', () => {
   const game = new TwoGames('cose che non ci sono'), before = game.book.balance
   assert.equal(game.buy('wall-shelf-small', [2, 4, 1]), null)
