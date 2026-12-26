@@ -6,10 +6,13 @@ import type { Examples } from '../check'
 const VIA_ROMA = { shop: 'Via Roma', now: 48_420_000, balance: 3_012_000 }
 /** Giorno 12, venerdì 07:30 (PA-97). */
 const FRIDAY = { now: 16_290_000 }
+/** Un momento vero: il 25 dicembre 2026, 15:05. */
+const CHRISTMAS = { year: 2026, month: 11, day: 25, minutes: 905 }
 
 export const saves: Examples<typeof texts.it> = {
   menu: { words: { last: [VIA_ROMA] } },
-  slots: { words: { slot: [{ slot: 2 }], unnamed: [FRIDAY], moment: [VIA_ROMA], date: [{ year: 2026, month: 11, day: 25, minutes: 905 }] } },
+  slots: { words: { slot: [{ slot: 2 }], unnamed: [FRIDAY], moment: [VIA_ROMA], date: [CHRISTMAS] } },
+  page: { words: { last: [CHRISTMAS], saveIn: [{ slot: 1 }, { slot: 2 }] } },
   room: {
     words: { game: [VIA_ROMA], back: [FRIDAY], lost: [{ ...VIA_ROMA, name: '' }, { ...VIA_ROMA, name: 'Prima del nuovo piano' }] },
     buttons: { keepIn: [{ slot: 2 }, { slot: 3 }], goBack: [FRIDAY] },

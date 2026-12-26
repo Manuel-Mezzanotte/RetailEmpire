@@ -6,12 +6,11 @@ const READY = /^[A-Za-zÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝ�
 /** Quelli che da soli non fanno un nome. */
 const SIGNS = /^[ '&.-]*$/
 
-/**
- * Il nome com'è sull'insegna: senza spazi attorno, con l'apostrofo dritto, e senza ciò che non si vede. Copiando da un'altra pagina arrivano
- * anche spazi e segni invisibili: nel messaggio non si capirebbe quale carattere non va.
- */
-export const tidyShopName = (text: string): string =>
-  text.normalize('NFC').replace(/[‘’]/g, "'").replace(/\s/g, ' ').replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, '').trim()
+/** Un nome senza spazi attorno e senza ciò che non si vede. Copiando da un'altra pagina arrivano anche spazi e segni invisibili. */
+export const tidyText = (text: string): string => text.normalize('NFC').replace(/\s/g, ' ').replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, '').trim()
+
+/** Il nome com'è sull'insegna, con l'apostrofo dritto. Con un segno invisibile nel messaggio non si capirebbe quale carattere non va. */
+export const tidyShopName = (text: string): string => tidyText(text.replace(/[‘’]/g, "'"))
 
 /** Una lettera con i suoi accenti, o un'emoji con ciò che la colora, è un carattere solo. */
 const signsOf = (name: string): readonly string[] => name.match(/\P{M}\p{M}*|\p{M}+/gu) ?? []

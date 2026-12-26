@@ -296,13 +296,13 @@ test('TECNICA 11: accetta ogni comando dopo un attimo, e a richiesta rifiuta con
   const { rules, client, ask, wait } = await connect(t)
   await ask(client.open({ start: GAME }), 10)
   let answered = false
-  const reply = client.send({ do: 'shop.open' }).then((answer) => { answered = true; return answer })
+  const reply = client.send({ do: 'shop.close' }).then((answer) => { answered = true; return answer })
   await wait(100)
   assert.equal(answered, false)
   assert.deepEqual(await ask(reply), { ok: true })
 
   rules.refuse({ code: 'money.short', missing: 12_000 })
-  assert.deepEqual(await ask(client.send({ do: 'shop.open' })), { ok: false, why: { code: 'money.short', missing: 12_000 } })
+  assert.deepEqual(await ask(client.send({ do: 'shop.close' })), { ok: false, why: { code: 'money.short', missing: 12_000 } })
   assert.deepEqual(await ask(client.send({ do: 'time.pause', on: false })), { ok: true })
   rules.refuse(null)
   const bought = await ask(client.send({ do: 'furniture.buy', model: 'fridge-double-door', place: { ...lot(12, 2), facing: 2 }, cost: 125_000 }))

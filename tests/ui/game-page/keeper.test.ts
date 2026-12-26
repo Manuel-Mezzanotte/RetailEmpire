@@ -256,6 +256,30 @@ test('PA-91: una copia fatta a mano per lo slot 2 non conta come quella dello sl
   assert.equal(copies.length, 2)
 })
 
+test('PA-97: mentre si decide se tornare alla copia dello slot 1 nessun’altra ne prende il posto da sola; poi il conto riprende da dov’era', async (t) => {
+  const { game, keeper, copies, pass, show } = start(t)
+  game.changes = 1
+  await pass(100)
+  const go = keeper.rest()
+  await pass(300)
+  await show(false)
+  await show(true)
+  assert.deepEqual(copies, [])
+  go()
+  await pass(19)
+  assert.deepEqual(copies, [])
+  await pass(1)
+  assert.equal(copies.length, 1)
+})
+test('SC-153: chi chiude la pagina mentre sta decidendo non ha ancora scelto: la partita di adesso si salva lo stesso', async (t) => {
+  const { game, keeper, copies } = start(t)
+  game.changes = 1
+  keeper.rest()
+  assert.equal(keeper.closing(), true)
+  for (let i = 0; i < 5; i++) await breathe()
+  assert.deepEqual(copies.map(({ changes, direct }) => [changes, direct]), [[1, true]])
+})
+
 test('una copia non riuscita si rifà due minuti dopo; se le regole si sono fermate non è un errore in più', async (t) => {
   const { game, keeper, copies, reported, pass } = start(t)
   game.changes = 1

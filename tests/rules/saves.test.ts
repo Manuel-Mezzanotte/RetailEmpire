@@ -156,8 +156,8 @@ function fullGame(): State {
   // due clienti, uno che ha prenotato un posto e uno che non cerca più niente; la spesa non torna da nessuna parte (ME-07 vale per chi lavora)
   const list: ArticleState[] = [{ product: 'rice', units: 1, went: 'taken' }, { product: 'salt', units: 1, went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
-    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: null }, leaving: false },
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: null }, leaving: false },
     { group: 5, day: 1, list: [], taken: [], aim: null, leaving: true },
   ]
   for (const visit of visits) {

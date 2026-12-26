@@ -19,7 +19,7 @@ export function moveUnits(state: State, move: Move): void {
   const { product, units, from, to } = move
   const fail = (why: string): never => { throw new Error(`merce: ${units} × ${product} da ${from.at} a ${to.at}: ${why}`) }
   if (!Number.isSafeInteger(units) || units < 1) fail('quanti pezzi sono?')
-  if (!allowed(from.at, to.at)) fail('ME-03 non lo permette')
+  if (!allowed(from.at, to.at, product)) fail('ME-03 non lo permette')
   const source = placeOf(state, product, from, to), target = placeOf(state, product, to, from)
   if (source.units() < units) fail(`lì ce ne sono ${source.units()}`)
   if (target.room() < units) fail(`c'è posto per ${target.room()}`)

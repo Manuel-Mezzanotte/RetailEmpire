@@ -1,12 +1,13 @@
 // Le vie da non chiudere (CO-51, CO-52) e lo spazio davanti agli arredi (CO-47), sulla pianta come sarebbe dopo. Si parte dagli ingressi
 // e dallo scarico, e ci si allarga su tutte le caselle a cui si arriva: da capo, per ogni casella che la sagoma attraversa.
-import { BLOCK_ROWS, getFurniture } from '../../catalog'
-import { COLUMNS, cellNumber } from '../../shared/basics'
+import { getFurniture } from '../../catalog'
+import { cellNumber } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
 import { canUse, cellsAround, cellsByDock, closedSide, type ClosedSide } from '../plan/access'
 import { FACINGS, NOWHERE, cellBeside } from '../plan/cells'
 import { named } from '../plan/names'
 import { canStand, noWall, roomUse, type Placed, type Plan, type Walkers } from '../plan/plan'
+import { LAST_ROW } from '../plan/street'
 
 /** La pianta come sarebbe dopo, con ogni arredo già al suo posto: in `stand` contano anche le sagome, e ciò che si ha in mano (CO-49). */
 export type Trial = Pick<Plan, 'structure' | 'furniture' | 'rooms' | 'doors' | 'stand' | 'passes'>
@@ -77,9 +78,6 @@ export function closes(trial: Trial): Reason | null {
 /** La riga 7: davanti e dietro ogni porta ci si deve poter stare (CO-48). */
 export const doorBlocked = (trial: Trial): Reason | null =>
   (trial.doors.some(({ cells }) => cells.some((cell) => !canStand(trial, cell, 'squad'))) ? { code: 'place.doorBlocked' } : null)
-
-/** L'ultima riga dell'isolato, quella lungo la strada: a piedi si arriva da lì. */
-const LAST_ROW = Array.from({ length: COLUMNS }, (_, i) => cellNumber({ col: 1, row: BLOCK_ROWS, floor: 0 }) + i)
 
 /** Le caselle a cui si arriva da queste, in quattro direzioni (CO-52), restando fuori dalle stanze, dentro, o senza limiti. */
 function reach(trial: Trial, from: readonly number[], walkers: Walkers, where: 'outdoors' | 'indoors' | 'everywhere'): Uint8Array {

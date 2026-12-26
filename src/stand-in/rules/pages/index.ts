@@ -41,10 +41,10 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
 
 /** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo; `modules` e `checkout` sono `furniture` di un arredo da deposito e di una cassa. */
 export const PAGES = {
-  bar, build, quote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer,
+  bar, build, quote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer, opening,
 } as const satisfies Readonly<Record<string, FakePage>>
 /** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. */
-export const EXAMPLES = { opening, skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
+export const EXAMPLES = { skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {

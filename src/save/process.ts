@@ -72,6 +72,8 @@ export class SavesProcess {
 
   private readonly flights = new Map<Uuid, Promise<Sent>>()
   private sending = false
+  /** L'invio in corso, o l'ultimo: finisce quando non c'è più niente da mandare, o quando una copia non è arrivata. */
+  private round: Promise<void> = Promise.resolve()
   private cancelRetry: (() => void) | null = null
   /** L'ultimo tentativo non è riuscito, e fra quanto si riprova se il sito l'ha detto. */
   private failed = false
@@ -98,7 +100,7 @@ export class SavesProcess {
       case 'leave':
         this.games.delete(message.play)
         return this.go()
-      case 'send': return this.go()
+      case 'online': return this.go()
       default: return this.answer(message)
     }
   }
@@ -136,6 +138,7 @@ export class SavesProcess {
       case 'begin': return this.begin(question.game, question.room, stop)
       case 'open': return this.reopen(question, stop)
       case 'choose': return this.choose(question)
+      case 'send': return this.sendNow(stop)
       case 'copy': return this.copyInTurn(question.play, question.copy, question.byHand)
       // finché non arriva non fa aspettare le altre: se le regole si fermano, non arriva mai
       case 'copyFrom': return arrived(question.from).then((copy) => this.copyInTurn(question.play, { ...copy, picture: question.picture }, null))
@@ -400,23 +403,31 @@ export class SavesProcess {
     this.sending = true
     this.cancelRetry?.()
     this.cancelRetry = null
-    this.sendAll().catch(this.parts.report).finally(() => {
-      this.sending = false
-      this.say()
-    })
+    this.round = this.sendAll().catch(this.parts.report).then(() => this.say())
   }
   private async sendAll(): Promise<void> {
-    for (let row = this.next(); row && !this.over; row = this.next()) {
-      const sent = await this.send(row.save).catch((error: unknown): Sent => {
-        this.parts.report(error)
-        return 'later'
-      })
-      if (sent === 'later') {
-        this.failed = true
-        return this.retryIn(this.wait ?? RETRY)
+    try {
+      for (let row = this.next(); row && !this.over; row = this.next()) {
+        const sent = await this.send(row.save).catch((error: unknown): Sent => {
+          this.parts.report(error)
+          return 'later'
+        })
+        if (sent === 'later') {
+          this.failed = true
+          return this.retryIn(this.wait ?? RETRY)
+        }
+        this.say()
       }
-      this.say()
+    } finally {
+      // nello stesso istante in cui non c'è più niente da mandare: una copia che nasce subito dopo trova la strada libera
+      this.sending = false
     }
+  }
+  /** Se è arrivato tutto. Un tentativo non riuscito si sa subito, senza aspettare che si riprovi. */
+  private async sendNow(stop: AbortSignal): Promise<boolean> {
+    this.go()
+    await orStop(stop, this.round)
+    return this.mine().length === 0
   }
   private retryIn(time: number): void {
     if (this.over) return

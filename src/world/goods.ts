@@ -7,12 +7,13 @@ import type { CatalogId, Cell, Slot } from '../shared/basics'
 import type { FurnitureModel } from '../shared/catalog'
 import type { DockCrate } from '../shared/frame'
 import { NONE } from '../shared/frame'
+import { berths } from './cargo'
 import type { Company } from './furniture'
 import type { Standing } from './grid'
 import { Landing } from './landing'
 import type { Layers } from './layers'
 import type { Wardrobe } from './materials'
-import type { Model } from './model'
+import type { Board, Model } from './model'
 import type { Palette } from './palette'
 import type { Copy } from './series'
 import { SERIES, Series } from './series'
@@ -62,6 +63,8 @@ interface Shelf {
 }
 /** Quante cose si vedono in un posto, con tanti pezzi. */
 const shownIn = ({ layout, each, capacity }: Shelf, units: number): number => drawn(Math.ceil(units / each), capacity, layout.count)
+/** Come comincia il nome di un posto nel cassone. */
+const ABOARD = 'truck:'
 /** Un collo solo, a terra. */
 const ALONE: Shelving = { scale: 1, spots: new Float32Array(4), count: 1 }
 /** Un collo posato non è mai dritto: di quanto è girato in ogni posto dello scarico, in radianti. */
@@ -110,6 +113,19 @@ export class Goods {
     if (!product) { this.clear(key); return }
     const at = { x: col - 0.5, z: row - 0.5, turn: LAID[(place - 1) % LAID.length] }
     this.set(key, { product, crate: true, at, units: Math.min(1, crate.units), each: 1, capacity: 1 }, () => ALONE, arrives)
+  }
+  /**
+   * I colli nel cassone del camion fermo, posto per posto; `null`: non si vedono. I primi `stay` restano, gli altri scendono adesso, l'ultimo per
+   * primo. `many`: di quanti era il mucchio intero.
+   */
+  load(cargo: { readonly at: Spot; readonly board: Board; readonly all: readonly CatalogId[]; readonly stay: number; readonly many: number } | null): void {
+    for (const key of [...this.shelves.keys()]) if (key.startsWith(ABOARD)) this.clear(key)
+    if (!cargo) return
+    const { at, board, all, stay, many } = cargo, spots = berths(board, all.map((product) => boxSize(this.shapeOf(keyOf({ product, crate: true })))[2]), many)
+    spots.forEach(({ x, y, z, turn }, i) => {
+      this.set(`${ABOARD}${i}`, { product: all[i], crate: true, at, units: 1, each: 1, capacity: 1 }, () => ({ scale: 1, spots: Float32Array.of(x, y, z, turn), count: 1 }), false)
+    })
+    for (let i = spots.length - 1; i >= stay; i--) this.landing.leave(`${ABOARD}${i}`)
   }
   private set(key: string, now: Omit<Shelf, 'layout'>, layout: () => Shelving, arrives: boolean): void {
     const before = this.shelves.get(key), same = !!before && before.product === now.product && before.crate === now.crate && before.capacity === now.capacity && sameSpot(before.at, now.at)
@@ -168,7 +184,8 @@ export class Goods {
 
   /** Un fotogramma. `calm`: niente cresce (AS-107). `true`: ciò che sta fermo è cambiato, e le ombre sono da rifare. */
   update(near: boolean, seconds = 0, calm = false): boolean {
-    const changed = this.stale.size > 0, { places, settled } = this.landing.tick(seconds, calm)
+    const changed = this.stale.size > 0, { places, gone, settled } = this.landing.tick(seconds, calm)
+    for (const place of gone) this.clear(place)
     for (const place of places) { const shelf = this.shelves.get(place); if (shelf) this.stale.add(keyOf(shelf)) }
     for (const key of this.stale) this.fill(key)
     this.stale.clear()

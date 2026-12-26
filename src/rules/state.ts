@@ -32,6 +32,7 @@ export interface State {
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
+  readonly visits: VisitsState           // chi deve ancora arrivare (regole.md, 10)
   readonly lines: LineState[]            // le file delle casse, in ordine di cassa
   readonly money: MoneyState
   readonly growth: GrowthState
@@ -163,14 +164,39 @@ export interface VisitState {
  * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149).
  */
 export interface ArticleState { readonly product: CatalogId; readonly units: number; went: 'taken' | 'missing' | 'price' | 'without' | null }
-/** `since`: da quando va a quel ripiano. `place`: la casella lì davanti che ha prenotato (CL-60); `null` finché non ne ha una. */
-export interface AimState { readonly furniture: Id; readonly shelf: number; readonly since: Time; place: number | null }
+/** Per quale articolo. `since`: da quando va a quel ripiano. `place`: la casella lì davanti che ha prenotato (CL-60); `null` finché non ne ha una. */
+export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId; readonly since: Time; place: number | null }
 
-/** Un gesto: ciò che chi lavora fa da fermo, davanti alla cosa su cui lavora (regole.md, 10). */
-export type Gesture = Building | Handling
+/** Chi deve ancora arrivare. Chi vorrebbe venire non è scritto qui, perché lo ridà il seme (CL-14): c'è solo ciò che dopo non si potrebbe più sapere. */
+export interface VisitsState extends Awake {
+  /** La sveglia è l'arrivo del prossimo cliente: `null` a negozio non aperto, e se per oggi non viene più nessuno. */
+  photo: PhotoState | null
+  /** Chi voleva venire nella mezz'ora prima dell'apertura, e quando arriva (CL-17). */
+  late: LateState[]
+  /** I numeri di chi a mezzanotte era ancora nel lotto: oggi non si sorteggiano (CL-13). */
+  inside: number[]
+}
+/** La fotografia del giorno (CL-39): i prodotti che i clienti chiedono, e quelli che avevano un ripiano in sala alla prima apertura. */
+export interface PhotoState { readonly asked: readonly CatalogId[]; readonly shown: readonly CatalogId[] }
+export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
+
+/** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
+export type Gesture = Building | Handling | Scanning | Picking | Missing | Waiting | Paying
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
+/** Uno scontrino, dal primo pezzo a quando il cliente ha pagato (CL-86). Cominciato si finisce sempre, anche se l'incarico è già un altro (PA-33). */
+export interface Scanning { readonly kind: 'scan'; readonly checkout: Id; readonly customer: Id }
+/** Il cliente paga, mentre chi serve finisce il suo scontrino. */
+export interface Paying { readonly kind: 'pay'; readonly checkout: Id }
+/** Un cliente prende dei pezzi da un ripiano in sala. `price`: quello esposto quando allunga la mano, che è quanto pagherà (CL-64). */
+export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly place: OnShelf }
+/** Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha. */
+export interface Missing { readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly place: OnShelf | null }
+/** Un cliente aspetta che si liberi un posto davanti al ripiano (CL-60). */
+export interface Waiting { readonly kind: 'wait'; readonly place: OnShelf }
+/** Un ripiano in sala. */
+export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
 /** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
 export interface TaskState {

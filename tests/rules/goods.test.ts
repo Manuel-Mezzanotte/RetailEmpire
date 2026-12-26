@@ -81,6 +81,7 @@ test('ME-03: tutti e soli i passaggi della tabella', () => {
     'ripiano → mano',
     'ripiano → cliente',
     'cliente → venduto',
+    // «Esposto → Dato con la spesa» è solo delle buste, e lo prova la cassa (CL-159)
     // si vende l'arredo che la contiene (CO-72)
     'ripiano → magazzino', 'magazzino → magazzino', 'scarico → magazzino', 'ripiano → scarico', 'magazzino → scarico', 'scarico → scarico',
   ]

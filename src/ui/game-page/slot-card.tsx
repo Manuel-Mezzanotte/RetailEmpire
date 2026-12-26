@@ -7,10 +7,13 @@ import { pictureType, type SlotNumber } from '@/shared/saves'
 import { DARK_INK, TINTS } from '@/shared/tints'
 import { format, saves } from '@/text'
 import { useLanguage, useTexts } from '../language'
+import { BareButton } from '../parts/button'
 import { ConfirmPlace } from '../parts/confirm'
 import { ShopSymbol } from '../parts/shop-symbol'
 import { report } from '../report'
 import { realMoment } from './copies'
+import type { OpeningCopy, WhyShut } from './opening'
+import { OpeningProblem } from './questions'
 
 export const SLOTS = [1, 2, 3] as const satisfies readonly SlotNumber[]
 
@@ -24,6 +27,8 @@ interface SlotCardProps {
   /** Che cosa c'è dentro; null se è vuoto. */
   readonly copy: ShownCopy | null
   readonly client: Pick<SavesClient, 'picture'>
+  /** Se una copia che il sito non ha ancora è in viaggio: «In attesa», e non «Da sincronizzare» (PA-103). */
+  readonly sending?: boolean
   /** La domanda che prende il posto di ciò che c'è (SC-05). */
   readonly question?: ReactNode
   /** Ciò che si può farne: i pulsanti in fondo. */
@@ -31,7 +36,7 @@ interface SlotCardProps {
 }
 
 /** Uno slot: l'immagine del negozio e le voci di PA-87. Lo slot 1 porta sempre il nome del negozio; una copia fatta a mano il suo o, se non l'ha, il momento (PA-92). */
-export function SlotCard({ slot, copy, client, question, children }: SlotCardProps) {
+export function SlotCard({ slot, copy, client, sending = false, question, children }: SlotCardProps) {
   const { words } = useTexts(saves).slots, name = words.slot({ slot })
   return (
     // un nome senza spazi va a capo lo stesso: il riquadro non si allarga
@@ -40,7 +45,7 @@ export function SlotCard({ slot, copy, client, question, children }: SlotCardPro
         <div className="flex h-full flex-col gap-3">
           {copy && <Picture slot={slot} copy={copy} client={client} />}
           <div>
-            <p className="flex flex-wrap justify-between gap-x-3 text-sm text-muted-foreground"><span>{name}</span>{copy && <SavedAt at={copy.savedAt} />}</p>
+            <p className="flex flex-wrap justify-between gap-x-3 text-sm text-muted-foreground"><span>{name}</span>{copy && <SavedAt at={copy.savedAt} sending={sending} />}</p>
             {copy && <Facts slot={slot} copy={copy} />}
           </div>
           {!copy && <p className="grid flex-1 place-items-center text-lg text-muted-foreground">{words.empty}</p>}
@@ -63,9 +68,41 @@ function Facts({ slot, copy: { name, summary } }: { readonly slot: SlotNumber; r
 }
 
 /** La data vera in cui il sito l'ha confermata, nell'ora di questo computer. Finché non l'ha fatto la copia è solo qui (SC-24). */
-function SavedAt({ at }: { readonly at: string | null }) {
-  const { words } = useTexts(saves).slots
-  return at ? <time dateTime={at}>{words.date(realMoment(at))}</time> : <span className="font-semibold text-warning">{words.unsynced}</span>
+function SavedAt({ at, sending }: { readonly at: string | null; readonly sending: boolean }) {
+  const { slots, state } = useTexts(saves)
+  if (at) return <time dateTime={at}>{slots.words.date(realMoment(at))}</time>
+  return sending ? <span>{state.words.waiting}</span> : <span className="font-semibold text-warning">{state.words.unsynced}</span>
+}
+
+interface SlotActionsProps {
+  /** Se c'è una copia da aprire. */
+  readonly full: boolean
+  /** Perché quella copia non si apre, se lo si sa già: si legge al posto di «Carica» (PA-119). */
+  readonly why?: WhyShut | null
+  /** Che cosa è andato male l'ultima volta. */
+  readonly problem?: OpeningCopy['problem']
+  /** Se si aspetta che si apra. */
+  readonly opening: boolean
+  /** Si aspetta qualcosa, qui o in un altro slot: intanto non si preme altro. */
+  readonly busy: boolean
+  readonly tone?: 'main' | 'quiet'
+  readonly onLoad: () => void
+  /** Gli altri pulsanti dello slot, prima di «Carica». */
+  readonly children?: ReactNode
+}
+/** In fondo a uno slot: «Carica», o perché non si può. */
+export function SlotActions({ full, why, problem = null, opening, busy, tone, onLoad, children }: SlotActionsProps) {
+  const { load, slots: { buttons } } = useTexts(saves)
+  return (
+    <>
+      <OpeningProblem problem={problem} />
+      {why && <p className="text-sm text-balance text-muted-foreground">{load.refusals[why]}</p>}
+      <div className="flex gap-2 *:flex-1 empty:hidden">
+        {children}
+        {full && !why && <BareButton tone={tone} off={busy} doing={opening ? load.buttons.opening : null} onClick={onLoad}>{buttons.load}</BareButton>}
+      </div>
+    </>
+  )
 }
 
 /** Il negozio com'era in quel momento. Finché l'immagine non arriva, o se non c'è, si vedono il suo colore e il suo simbolo. */
