@@ -440,7 +440,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-85 · Quanto dura l'attesa.** È il tempo per servire tutti quelli davanti, ognuno con i suoi pezzi, diviso il ritmo di chi è alla cassa in quel momento (SQ-24). `fase 2 · guida 43`
 
-**CL-86 · 💡 I tempi delle casse.** Con un cassiere al ritmo del 100%. `fase 1 · guida 32, 43, 52, 59`
+**CL-86 · 💡 I tempi delle casse.** Con un cassiere al ritmo del 100%. Passare la spesa dura almeno 1,2 minuti, un gesto intero, anche a una cassa automatica. *Perché: con uno o due pezzi la spesa finiva prima che la mano ci arrivasse, e un gesto si prende il suo tempo (decisione 65).* `fase 1 · guida 32, 43, 52, 59`
 
 | Cassa | Ogni pezzo | Pagamento | Chi può usarla |
 |---|---|---|---|
@@ -781,10 +781,12 @@ Una famiglia in auto vede 6 punti di Accesso e conta due volte la Scelta: 76 −
 
 | Negozio | Articoli e pezzi | Cammino | Visita | Alla cassa | Clienti all'ora da una cassa compatta |
 |---|---|---|---|---|---|
-| Negozietto | 2,4 e 4,0 | 31 caselle | 21 minuti (da 12 a 33) | 2,0 minuti | 30 |
-| Minimarket | 3,8 e 8,0 | 44 | 31 (da 17 a 53) | 3,0 | 20 |
-| Supermercato | 6,0 e 10,9 | 88 | 55 (da 28 a 94) | 3,7 | 16 |
-| Ipermercato su due piani | 7,6 e 14,3 | 128 | 80 (da 38 a 128) | 4,6 | 13 |
+| Negozietto | 2,4 e 4,0 | 31 caselle | 21 minuti (da 12 a 33) | 2,4 minuti | 25 |
+| Minimarket | 3,8 e 8,0 | 44 | 31 (da 17 a 53) | 3,2 | 19 |
+| Supermercato | 6,0 e 10,9 | 88 | 55 (da 28 a 94) | 3,8 | 16 |
+| Ipermercato su due piani | 7,6 e 14,3 | 128 | 80 (da 38 a 128) | 4,7 | 13 |
+
+Nel negozietto sette clienti su dieci hanno meno di cinque pezzi, e passare la loro spesa dura lo stesso 1,2 minuti (CL-86).
 
 **CL-E14 · Un sabato al supermercato (guida 45).** Persone in sala a ogni ora. La seconda riga è la media di 20 sabati simulati con attrattiva 66, cinque casse e 60 posti auto: lo scarto medio è di 4 persone.
 

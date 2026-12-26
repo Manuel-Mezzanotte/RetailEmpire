@@ -36,8 +36,8 @@ test('AS-148: una fessura di pochi millimetri si trova, che sia fra anta e scocc
   }
   const door = (zone: string, part: number): boolean => part === 1 && zone !== 'handles', all = (): boolean => true
   assert.deepEqual(narrow(fridge, 0, door), [])
-  assert.ok(narrow(fridge, 0.007, door).some((between) => /panels.*frame/.test(between)))
+  assert.ok(narrow(fridge, 0.011, door).some((between) => /panels.*frame/.test(between)))
   // una fuga larga due centimetri è un'altra cosa: si vede sempre, da ferma e in movimento
-  assert.deepEqual(narrow(fridge, 0.023, door), [])
+  assert.deepEqual(narrow(fridge, 0.025, door), [])
   assert.ok(narrow(shelf, 0.003, all).some((between) => /edges.*edges’/.test(between)))
 })

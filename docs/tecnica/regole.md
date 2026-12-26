@@ -94,7 +94,7 @@ src/rules/
 4. Gli XP della giornata in utile (SV-04), poi la tappa (SV-125).
 5. Se è domenica, i turni della settimana nuova (SQ-42), tranne nei giorni già preparati (SQ-178). Quelli di una postazione sostituita si ricopiano sulla nuova (CO-134).
 6. Si tolgono le righe troppo vecchie ([salvataggi.md](salvataggi.md), 1).
-7. Comincia il giorno nuovo: famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
+7. Comincia il giorno nuovo: i pezzi venduti «oggi» tornano a zero (ME-09), famiglie appena aperte (SV-24), attrattiva (CL-28), chi vorrebbe venire (CL-13). Se il negozio è aperto, anche le liste della spesa.
 
 Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 
@@ -554,6 +554,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Che cosa deve essere vero | Regola |
 |---|---|
 | Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
+| I pezzi usciti oggi non sono più di quelli usciti da sempre | ME-09 |
 | Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
 | Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
 | Ogni consegna arriva al suo minuto. Ciò che aspetta sul camion adesso non ci starebbe da nessuna parte, e il camion è dove deve essere | ME-34, ME-35 |

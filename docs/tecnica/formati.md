@@ -188,7 +188,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `takeBack.nothing`, `store.nothing`, `putBack.nothing` | – | Il ripiano, lo scarico o le mani sono vuoti 💡 |
 | `walk.noWay` | – | PA-38 |
 | `open.noCheckout` | – | PA-64 |
-| `open.noBags`, dal giro 3 | `then`, come in `product.missing` (sezione 7) | PA-127 |
+| `open.noBags` | `then`, come in `product.missing` (sezione 7) | PA-127 |
 | `skip.open`, `skip.noOpening`, `skip.always` | – | PA-85 |
 | `skip.passed` | – | L'ora del salto è già passata (PA-78) 💡 |
 | `skip.closing` | `customers` | PA-85 |
@@ -375,7 +375,7 @@ export interface Snapshot {
 // src/shared/pages.ts
 export interface PageRequest {
   readonly page: string
-  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, o il bordo per un pezzo di muro
+  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, il bordo per un pezzo di muro, il giorno per un conto
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
   readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
@@ -439,12 +439,24 @@ export interface ShelfCard {
 | `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32). `short` dice per che cosa dopo non basterebbero i soldi: `checkout`, `goods` o `bags`, il primo che vale di SO-13, come in `quote`. In `lacking` un prodotto non c'è più appena si è pagato un arredo adatto, anche se deve ancora arrivare. Un carrello che non è un ordine, con un prodotto ripetuto o chiuso, non ha una pagina: `null` |
 | `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
-| `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. «Rifornisci tutti» manda `restockProduct` |
-| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. Ciò che non va ha il suo motivo, in fondo (SC-61) |
+| `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. In `coming` una consegna la cui ora è già passata aspetta sul camion (ME-35). «Rifornisci tutti» manda `restockProduct`. `null` se `of` non è una merce che si può comprare |
+| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. In cima ciò che non ha ancora un ripiano, o un modulo: `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio. Ciò che non va ha il suo motivo, in fondo (SC-61) |
 | `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
 | `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57) |
 
+**Le pagine dell'apertura e dei soldi** arrivano nel giro 3.
+
+| Pagina | Si chiede con | Da sapere |
+|---|---|---|
+| `opening` | – | La finestrella che scende dallo stato (SC-133). `week` è quello di `shop.hours`: per cambiare un giorno si rimandano tutti e sette. Di «Apri ora» e «Chiudi ora» uno è sempre `impossible`. Se non si può saltare `skips` è vuoto, e il motivo di `can.skip` si legge al suo posto (PA-85) |
+| `skipped` | – | L'ultimo salto da quando si è aperta la partita, se no `null`. Non si salva 💡: *perché* appena si riprende a giocare non serve più. Mentre il tempo corre ci sono invece i messaggi `skipping` (sezione 9) |
+| `level` | – | La finestrella di SC-29. In `sources` c'è solo ciò che dà esperienza nella fase in cui si gioca |
+| `prices` | – | L'elenco intero, reparto dopo reparto, come `order`. Non ha `can`: «Torna al consigliato» c'è se `price` è diverso da `advised`, e una cifra che non va la rifiuta `price.set` (SO-04). Il margine lo calcola la pagina con `margin(price, cost)`, da `src/shared/money.ts`, perché deve cambiare mentre si scrive |
+| `account` | `of`, il giorno; senza, oggi | Le righe di SO-34 arrivano già con il segno: ciò che toglie è sotto zero. `without` è la somma di `causes` e di `closing`. In `causes` c'è una voce per ogni motivo e prodotto, e `goTo` è il suo «Portami lì» (CL-98) |
+| `ledger` | `show`, il reparto; senza, tutto | Riga per riga oggi e i sette giorni prima, poi un totale per voce e per giorno (SO-29). Con un reparto scelto ci sono solo gli scontrini e gli ordini in cui c'è qualcosa di suo, e `amount` è la sua parte; `after` è sempre il saldo dopo tutto il movimento 💡. Il trasporto non si divide, e `days` è vuoto: *perché* dei giorni vecchi si tiene solo il totale di ogni voce |
+
+- **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
 - **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
 - **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
 - **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «nessun pezzo in sala» sarebbe falso, se le ha la cassa accanto.
@@ -469,8 +481,16 @@ export interface ShelfCard {
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |
 | `dock.empty` | – | «Qui non c’è niente.» 💡 |
 | `truck.brings`, `truck.holding` | `crates` | «Porta 3 colli.», «2 colli sono rimasti a bordo: non c’è posto.» 💡 |
+| `shop.openUntil` | `at`; `today`, se succede oggi | «Aperto fino alle 20:00.» |
+| `shop.openAlways` | – | «Aperto finché non premi “Chiudi ora”.» |
+| `shop.closedUntil` | `at`, `today`; `closing`, se dentro c'è ancora qualcuno | «Chiuso. Riapre lunedì alle 08:00.» |
+| `shop.closedAlways` | `closing` | «Chiuso finché non premi “Apri ora”.» |
+| `shop.notYetOpened` | – | «Chiuso. La prima volta si apre a mano.» |
+| `shop.cannotOpen` | `closing`; `why`, il motivo: `open.noCheckout` o `open.noBags` | «Chiuso. Per aprire serve una cassa pronta.» |
 
 `left` è a minuti interi, per eccesso: un minuto cominciato conta intero. *Perché:* come `minute`, la scheda torna una volta al minuto.
+
+**I codici `shop.…` sono la riga dello stato** (SC-134), in cima ad «Apertura». Con `today` falso si legge anche il giorno: «Aperto fino a lunedì alle 20:00.» Le 24:00 sono del giorno che finisce, «Aperto fino a mezzanotte.»; le 00:00 di quello che comincia, «Riapre domenica alle 00:00.» 💡. Con `closing` si legge «In chiusura» al posto di «Chiuso» 💡.
 
 ---
 
@@ -487,8 +507,10 @@ export interface Notice {
   readonly since: Time                            // da quando; se torna entro un'ora è ancora quella di prima (SC-125)
   readonly until: Time | null                     // null: il problema c'è ancora
   readonly read: boolean
-  readonly goTo: { furniture?: Id; cell?: Cell; page?: PageRequest; action?: 'reload' }   // SC-127, SC-128
+  readonly goTo: GoTo
 }
+/** Dove porta un clic su un avviso, o «Portami lì»: la scheda di un arredo, una casella, una pagina del tablet (SC-127, SC-128). */
+export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly page?: PageRequest; readonly action?: 'reload' }
 ```
 
 | Codice, fase 1 | Livello | Dati |
@@ -505,7 +527,7 @@ export interface Notice {
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
-**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. `day.closed` apre il conto di quel giorno. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 

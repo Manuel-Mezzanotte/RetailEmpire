@@ -1,0 +1,49 @@
+'use client'
+
+import { cn } from 'cn'
+import { nameOf } from '@/catalog'
+import type { CatalogId, Named } from '@/shared/basics'
+import { furnitureName } from '@/text'
+import { useLanguage } from '../language'
+import { usePageName } from '../parts/back'
+import { leaveAfterClick } from '../parts/button'
+import { useShop } from './shop'
+
+/** Il nome di un prodotto: cliccandolo si apre la sua pagina (SC-13, SC-84). */
+export function ProductName({ product, className }: { readonly product: CatalogId; readonly className?: string }) {
+  const { controls } = useShop(), from = usePageName()
+  return <Name className={className} onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, from)}>{nameOf(product)[useLanguage()]}</Name>
+}
+
+interface ThingNameProps {
+  readonly of: Named
+  /** Il ripiano di cui si parla: la scheda si apre già lì. */
+  readonly shelf?: number
+  readonly className?: string
+}
+/** Il nome di un arredo del negozio: la vista ci va, e si apre la sua scheda (SC-13). */
+export function ThingName({ of, shelf, className }: ThingNameProps) {
+  const { controls } = useShop(), from = usePageName()
+  return <Name className={className} onClick={() => controls.go({ to: 'card', of: of.id, shelf }, from)}>{furnitureName(of, useLanguage())}</Name>
+}
+
+interface NameProps {
+  readonly children: string
+  readonly className?: string
+  readonly onClick: () => void
+}
+/** Il filo sotto dice che si clicca. È alto come un pulsante (SC-171), ma la riga in cui sta resta alta com'era. */
+function Name({ children, className, onClick }: NameProps) {
+  return (
+    <button
+      type="button"
+      className={cn('-my-1 inline-flex min-h-8 min-w-8 cursor-pointer items-center text-left underline decoration-current/40 underline-offset-4 transition-colors hover:text-primary hover:decoration-current', className)}
+      onClick={(event) => {
+        leaveAfterClick(event)
+        onClick()
+      }}
+    >
+      {children}
+    </button>
+  )
+}
