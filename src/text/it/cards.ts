@@ -74,6 +74,17 @@ export const cards = {
       unfit: 'Non adatti qui',
     },
   },
+  /** Ciò che nel negozio è uno solo, e non ha un numero: il suo nome in cima alla scheda. */
+  dock: {
+    words: { name: 'Scarico' },
+  },
+  truck: {
+    words: { name: 'Camion' },
+  },
+  /** Il proprietario è chi gioca: come nel pulsante che porta la vista su di lui. */
+  owner: {
+    words: { name: 'Tu' },
+  },
   /** Che cosa succede adesso: la prima riga di ogni scheda (SC-56), una per ogni codice di src/shared/pages/saying.ts. Si legge con `sayCard`. */
   says: {
     words: {

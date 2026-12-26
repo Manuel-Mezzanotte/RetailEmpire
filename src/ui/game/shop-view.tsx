@@ -5,7 +5,7 @@ import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound } from 'lucide-r
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars } from '@/text'
-import { BrokenCard, ThingCard } from '../cards/thing-card'
+import { BrokenCard, CardOf } from '../cards/card-of'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { BarButton } from '../parts/bar'
@@ -98,7 +98,7 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
   return (
     <div className="pointer-events-none absolute top-14 right-3 bottom-3">
       <div ref={place} className="flex max-h-full *:pointer-events-auto">
-        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><ThingCard of={of} shelf={shelf} /></PageGuard>
+        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><CardOf of={of} shelf={shelf} /></PageGuard>
       </div>
     </div>
   )

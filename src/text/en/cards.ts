@@ -57,6 +57,15 @@ export const cards: typeof italian = {
       unfit: 'Not suitable here',
     },
   },
+  dock: {
+    words: { name: 'Loading dock' },
+  },
+  truck: {
+    words: { name: 'Truck' },
+  },
+  owner: {
+    words: { name: 'You' },
+  },
   says: {
     words: {
       'parcel.onTheWay': ({ left }) => `Arrives in ${duration(left)}`,
