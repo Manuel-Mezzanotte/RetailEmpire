@@ -518,7 +518,7 @@ tick(dt: number) {                              // dt: secondi dall'ultimo fotog
 
 1. **I tratti aspettano in fila**, quattro per persona. Uno nuovo non cancella mai quello in corso. ✅ Cancellandolo, le persone saltavano di 30-40 cm.
 2. La posizione è quella del tratto, ammorbidita: ogni fotogramma recupera `1 - exp(-dt / 0.10)` della distanza. Si cammina solo in quattro direzioni (PA-115): gli angoli retti diventano curve. La persona resta in media 11 cm indietro lungo la strada, e non si nota; di lato si scosta di 1 mm, al massimo di 9 cm nelle curve. Quando la mano tocca il ripiano l'errore è mezzo millimetro. ✅
-3. Il corpo si gira verso dove va, al massimo di 9,5 radianti al secondo (un giro in due terzi di secondo).
+3. Il corpo si gira verso dove va, al massimo di 9,5 radianti al secondo (un giro in due terzi di secondo). Chi arriva per fare un gesto si gira già durante l'ultimo passo. *Perché:* girandosi dopo, le mani toccavano la merce mentre il corpo ruotava ancora, e andavano a oltre 6 metri al secondo. ✅
 4. Il passo avanza con la **strada fatta**, non con il tempo, e chi è più basso fa passi più corti. Sul dritto i piedi non scivolano, a nessuna velocità. Proprietario e dipendenti fanno 2,5 metri al secondo (PA-37), i clienti da 1,75 a 3 secondo il profilo (CL-05). Solo chi insegue un ladro corre, a 5: il proprietario (SQ-141), o la guardia se è lontana dalla sua uscita (SQ-144). La vista usa `walk` fino a 3,5 e `run` oltre. ✅
 5. **Anche nelle curve il piede a terra resta dove si è posato** (AS-100). Da solo non lo farebbe: il corpo gira e se lo porta dietro, in media di 5 cm su un percorso a zig zag, anche di 20. La vista ricorda il punto in cui il piede si è posato e sposta la gamba di ciò che manca: niente all'anca, tutto alla suola, al massimo 16 cm. Quando il piede si alza, torna al suo posto. Lo scarto medio scende a 2 mm e la gamba resta naturale. ✅ Costa 0,01 ms ogni 100 persone e serve solo per chi si vede da vicino. Resta fuori il dietrofront, dove il piede gira con il corpo.
 6. **Chi si ferma finisce il passo.** Il movimento del cammino continua finché il corpo va a più di 0,6 metri al secondo. Poi il piede che è per aria si posa al suo posto, e l'altro lo raggiunge con un passetto di 0,2 secondi, alto 5 cm. Ognuno va dove il corpo **si fermerà**, non dove sta passando: così basta un passetto a testa. ✅ Prima, fermandosi, un piede scivolava anche di 23 cm; ora di uno.
@@ -526,7 +526,12 @@ tick(dt: number) {                              // dt: secondi dall'ultimo fotog
 
 ### 7.4 Cambiare movimento
 
-Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fermo quello che esce, nel secondo parte quello che entra, e in 0,16 secondi il peso passa dall'uno all'altro. Finito il passaggio, il posto libero serve a mescolare le due altezze della presa.
+Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fermo quello che esce, nel secondo parte quello che entra, e in 0,16 secondi il peso passa dall'uno all'altro. Se le mani hanno tanta strada ci mette di più, al massimo 0,32: nel passaggio non vanno mai più svelte di 2,2 metri al secondo. ✅ Finito il passaggio, il posto libero serve a mescolare le due altezze della presa; la seconda entra piano, in un altro passaggio.
+
+**La posa non salta mai**, ✅ nemmeno in questi due casi:
+
+- **Si cambia a metà**, di un passaggio o di una presa fra due altezze. Le pose sono già due, e per una terza non c'è posto: prima si torna alla più vicina delle due, in meno di un decimo di secondo, e poi si passa. *Perché:* buttandone via una la mano faceva fino a 25 cm in un fotogramma.
+- **Lo stesso gesto ricomincia da capo**, per esempio in cassa con un altro cliente: è un passaggio come gli altri.
 
 ✅ Senza questa cura ogni persona faceva 13 scatti al minuto. Con i due posti, nessuno. Costo: 0,02 ms per 400 persone.
 
@@ -537,24 +542,33 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Quanti gesti.** La vista prova con uno, due, tre… e tiene il numero con cui la velocità resta più vicina a quella naturale. Per sistemare un ripiano in 5,5 secondi la persona fa quattro prese da 1,4. **Mai sopra 1,15 volte** (AS-96): se il tempo non basta per un gesto in più ne fa uno in meno, e aspetta. 💡
 - **Se il tempo è poco si taglia la coda.** Capita solo ai dipendenti più svelti (SQ-24), che fanno in un secondo un gesto da 1,5. Finisce a 0,80 e il resto si perde nel primo passo: così va a 1,1 volte la sua velocità, non a 1,4.
 - **Pagare si fa una volta sola.** Se il cassiere è lento, il cliente aspetta fermo e paga alla fine, con un gesto solo.
-- **Dietro un'anta che gira, un lavoro lungo ripete solo la parte centrale**, fra 0,24 e 0,78 del gesto. L'anta si apre una volta, resta aperta e si chiude alla fine. ✅ Fra i due istanti la posa cambia di 3 cm, che spariscono nel passaggio di 0,16 secondi. Vale anche per più ripiani di fila dietro la stessa anta. 💡
+- **Dietro un'anta che gira, un lavoro lungo ripete solo la parte centrale**, quella che il gesto dichiara in `repeat`: da 0,36 a 0,722. L'anta si apre una volta, resta aperta e si chiude alla fine. ✅ In quei due istanti la posa è la stessa. Vale anche per più ripiani di fila dietro la stessa anta. 💡
 - **Dietro un'anta che gira servono tre secondi:** in uno e mezzo la mano arrivava a 7,7 metri al secondo, e sembrava uno scatto. ✅ Per questo le regole danno un minuto e mezzo in più, sia al cliente (CL-61) sia a chi rifornisce (ME-63).
 - **I movimenti che vanno di continuo** (alla cassa, spazzare, montare) seguono il loro passo per tutto il tempo. Quanti pezzi passano lo dicono le regole.
 
 **Quando il pezzo passa di mano:**
 
 - **Le regole lo contano** a gesto finito (ME-04), e il cambio di quantità dice chi l'ha fatto.
-- **La vista lo anticipa** al contatto, a **0,45** di ogni gesto. Il cliente toglie il suo pezzo, e gli altri uguali uno ogni quarto di secondo; chi rifornisce fa comparire una parte dei pezzi a ogni presa. Sul ripiano si vede il numero delle regole, più o meno questi anticipi. 💡 *Perché:* altrimenti la mano tornerebbe indietro vuota, e il pezzo sparirebbe mezzo secondo dopo.
+- **La vista lo anticipa** al contatto, nell'istante `touch` che ogni gesto dichiara ([modelli.md](modelli.md), 8.5). Il cliente toglie il suo pezzo, e gli altri uguali uno ogni quarto di secondo; chi rifornisce fa comparire una parte dei pezzi a ogni presa. Sul ripiano si vede il numero delle regole, più o meno questi anticipi. 💡 *Perché:* altrimenti la mano tornerebbe indietro vuota, e il pezzo sparirebbe mezzo secondo dopo.
 - **Quando arriva il numero nuovo**, o il gesto si interrompe, gli anticipi di quella persona si cancellano. Così un pezzo non si conta mai due volte.
+
+**Un collo passa di mano allo stesso modo** ✅, allo scarico e nei moduli del magazzino:
+
+- **Quando le mani lo toccano, sparisce da lì e lo ha chi lo prende.** Va fra le sue braccia in un ottavo di secondo, salendo un po' ad arco, e in 0,4 si raddrizza. Una scatola è uguale davanti e dietro: se è girata dall'altra parte la si tiene così, senza farle fare mezzo giro.
+- **Chi lo posa lo lascia un attimo prima**, così al contatto è già al suo posto. Se le regole dicono che gli resta della merce, riprende quel collo da lì.
+- **Il corpo va dove servono le mani.** Allo scarico si sta a un metro dal collo e le mani arrivano a 70 cm: gli altri 30 li fa il corpo, con un passo avanti prima del contatto e uno indietro dopo. Di più no: il resto lo fa il collo. Verso uno scaffale il passo è al massimo di 6 cm, perché testa e petto arrivano già al bordo delle assi.
+- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. ❓ I posti lontani dalla casella in cui ci si ferma (ME-104) sono anche a due metri e mezzo: da lì il collo arriva volando.
+- **Così se ne vede sempre uno solo**, e non sparisce né salta: una prova lo segue in ogni fotogramma di ogni lavoro, con le regole vere.
 
 **Il corpo e la mano:**
 
+- **Ombra, anello, inizio della strada azzurra e clic seguono il corpo**, non la casella ✅: stanno a metà fra i piedi e il bacino, anche durante il passo avanti che è dentro il movimento. *Perché:* chi prende da uno scaffale va avanti di mezzo metro, e con l'ombra rimasta indietro sembrava staccato da terra.
 - Il palmo arriva all'altezza del pezzo davanti. In orizzontale il corpo si sposta di ciò che manca, al massimo 13 cm. ✅ Sui dieci ripiani del frigo 017 l'errore è zero. Davanti a un ripiano più stretto di una casella ([modelli.md](modelli.md), 3.2) può mancare di più, fino a 42 cm ✅ calcolato: allora ci si ferma già un po' di lato, sempre dentro la propria casella. 💡 ❓ fase 2
 - **Ci si ferma davanti alla colonna giusta e dal lato giusto** (PA-124): il braccio non raggiunge la seconda anta del 017 né l'altro lato di una gondola.
 - **Se un arredo si usa da tutti i lati** (CO-47) il ripiano può stare dalla parte opposta. La mano va verso di lui fin dove arriva, e il pezzo la raggiunge in un decimo di secondo. 💡 ❓ fase 2
 - La mano prende il pezzo fra 5 e 12 cm dalla base. Dopo il contatto il pezzo la segue per un attimo, poi sparisce nell'inventario del cliente (4.2, AS-89); con cestino o carrello (fase 2) sparisce a fine gesto, e il mucchio cresce. Un ingombrante va subito sul carrello, nella sua scatola (4.2). 💡
 - **Un ladro prende come gli altri clienti** (AS-95, fase 3): stessi gesti, stesso passo. Ciò che ha preso non si vede, a meno che stia nel cestino o nel carrello, ed esce senza busta; cammina anche quando lo si insegue (SQ-182). Quando lo si prende (SQ-183) sta fermo, con `idle`: al contatto di `stop` la merce sparisce da lui; a gesto finito ricompare sui ripiani, o a terra se non c'è posto (4.5), e cestino o carrello tornano alla loro postazione. 💡
-- Chi rifornisce a mani nude appoggia il collo a terra accanto a sé; quando è vuoto, sparisce. Con un carrello il collo resta sul carrello. La scatola di un ingombrante non tocca mai terra: va dritta sul ripiano. 💡
+- Chi rifornisce a mani nude appoggia il collo a terra accanto a sé: alla sua sinistra; se lì c'è un muro o un arredo a destra, e se no dietro. ✅ Quando è vuoto si rimpicciolisce e sparisce. Chi riporta in magazzino la merce di un ripiano (ME-51) apre un collo nello stesso posto, ci mette i pezzi e poi lo prende. ✅ Con un carrello il collo resta sul carrello. La scatola di un ingombrante non tocca mai terra: va dritta sul ripiano. 💡
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
 - **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti, dietro o per un momento in nessun posto lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
@@ -571,7 +585,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 | Pagina nascosta | Regole e vista si fermano (PA-46). Al ritorno ripartono da lì, senza recuperare. |
 | Il browser si blocca per un attimo | Fino a 1,5 secondi accelera del 25%; oltre, salta al punto giusto. |
 | Il salto alla prossima apertura (PA-76) | Il mondo resta fermo sotto il tablet. Alla fine arriva lo stato completo e le persone compaiono al loro posto. |
-| Un gesto viene interrotto | Il tratto nuovo porta il segno «subito»: svuota la fila e parte in 0,16 secondi. L'anticipo si cancella e l'anta si chiude da sola. |
+| Un gesto viene interrotto | Il tratto nuovo porta il segno «subito»: ciò che aspettava in fila si butta. Ciò che si vede è due decimi di secondo indietro rispetto alle regole, quindi fino a quell'istante si continua ciò che si faceva, e poi si passa al nuovo. *Perché:* partendo prima, chi camminava recuperava mezzo metro di colpo, a 7 metri al secondo. ✅ L'anticipo si cancella, l'anta si chiude da sola, e ciò che ha preso è fra le sue braccia o di nuovo al suo posto. In pausa invece il tratto nuovo vale subito. |
 | Un dipendente finisce il turno a metà di un lavoro | Niente di speciale: le regole gli fanno finire il lavoro in corso (SQ-52). |
 | Si vende, si sposta o si chiude una strada | Le regole mandano a tutti i tratti nuovi (CO-53). La vista non controlla. |
 | Qualcuno arriva o se ne va a piedi | Per le regole compare e sparisce sull'ultima riga del lotto ([regole.md](regole.md), 9). Il passo fra il marciapiede e quella casella lo aggiunge la vista. Chi arriva parte un metro prima, ancora fuori dal lotto, e quel ritardo, al massimo sei decimi di secondo, lo recupera nei primi dieci metri camminando il 10% più svelto. ✅ calcolato: in fila non aspettano mai più di tre tratti. Chi se ne va fa un passo in più. Tutti e due compaiono e spariscono sul marciapiede, crescendo o rimpicciolendosi in un quarto di secondo. Chi viene in auto (fase 2) compare e sparisce accanto alla sua, e lì il passo non serve. 💡 ❓ |
@@ -580,7 +594,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 | Qualcuno va in bagno (CL-158, fase 4) | Cestino e carrello restano fuori, il primo a terra accanto alla porta, il secondo dov'è. Non hanno il contorno, perché non sono abbandonati. La porta, che è un'anta come le altre (4.1), si apre; lui entra al suo passo fino a `stand_1` e la porta si chiude. Finché è dentro non si disegna, non si clicca e nessuno si scosta per lui: un clic lì sceglie il bagno. Uscendo fa il contrario, sempre dentro il tempo della regola. 💡 ❓ |
 | Si carica una partita salvata a metà di un gesto | Le regole mandano il tratto in corso con i suoi tempi. Il gesto riprende dal punto giusto, ma il gioco parte in pausa (PA-48). |
 | Si cambia qualità | Si rifanno etichette, ombre e materiali. La partita non se ne accorge. |
-| La scheda grafica si ferma e riparte | Il mondo avvisa (`lost`, poi `back`) e la pagina mette in pausa. three.js ricarica da solo modelli e tabelle; etichette, scritte, riflessi e ombre li rifacciamo noi, altrimenti le etichette restano nere. ✅ Rifatti, l'immagine è identica, anche se il gioco è in pausa. |
+| La scheda grafica si ferma e riparte | Il mondo avvisa (`lost`, poi `back`) e la pagina mette in pausa. three.js ricarica da solo modelli e tabelle; etichette, scritte, riflessi e ombre li rifacciamo noi, altrimenti le etichette restano nere. ✅ Rifatti, l'immagine è identica, anche se il gioco è in pausa. Nel registro restano scritti il nome della scheda e quante volte è successo. ✅ |
 
 ### 7.7 Incrociarsi senza attraversarsi
 

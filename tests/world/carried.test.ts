@@ -74,6 +74,13 @@ test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripian
   assert.equal(at(0.1).length, 2)
   carried.giveBack(null, 0.12)
   assert.equal(at(0.12).length, 0)
+  // lo stesso per un collo che stava per posare: è di nuovo fra le sue braccia, e solo lì
+  const crate = { what: 'crate', products: [RICE], fill: 0 } as const
+  carried.hold(crate, 1)
+  carried.lay(RICE, spot(5.6), 2, true, HANDS)
+  assert.equal(at(1.95).length, 1)
+  carried.giveBack(crate, 1.96)
+  assert.deepEqual([carried.loaded, at(1.96).map(({ x }) => x)], [true, [5]])
 })
 
 test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra mentre lavora e poi lo riprende', () => {

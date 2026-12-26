@@ -11,6 +11,7 @@ import { ACTION, NONE } from '../../src/shared/frame'
 import type { Order } from '../../src/stand-in/world'
 import { RealShop } from '../../src/stand-in/world'
 import type { PeopleModel, Point } from '../../src/world/model'
+import { turnBetween } from '../../src/world/motion'
 import { restock, standAt, takeBack, work } from '../rules/errands'
 import type { Piece } from '../rules/placing'
 import { S, shopWith } from '../rules/placing'
@@ -63,7 +64,7 @@ type Working = Awaited<ReturnType<typeof working>>
 
 /** Segue tutto un lavoro: il collo è sempre uno, non sparisce, non si raddoppia e non salta. `each` guarda ogni fotogramma. */
 function follow(shop: Working, seconds: number, each: () => void = () => {}): void {
-  let before: Point | null = null
+  let before: Point | null = null, turned: number | null = null
   shop.run(seconds, () => {
     const now = shop.crates(), at = `a ${shop.time().toFixed(2)} secondi`
     each()
@@ -72,6 +73,10 @@ function follow(shop: Working, seconds: number, each: () => void = () => {}): vo
     // camminando si fanno 4 centimetri a fotogramma; il collo, che sta davanti a chi si gira, dieci
     if (before) assert.ok(far(before, now[0]) < 0.1, `${at} il collo salta di ${far(before, now[0]).toFixed(2)} metri`)
     before = now[0]
+    // e non gira su sé stesso: al massimo di un quarto, mentre lo si posa. Davanti e dietro sono uguali
+    const turn = shop.held()[0]?.turn ?? null, half = turn === null || turned === null ? 0 : Math.abs(turnBetween(turned, turn))
+    assert.ok(Math.min(half, Math.PI - half) < 0.25, `${at} il collo gira di ${half.toFixed(2)} in un fotogramma`)
+    turned = turn
   })
   assert.ok(before, 'non si è visto nessun collo')
 }
@@ -118,6 +123,23 @@ test('ME-46, AS-99: «Porta in magazzino»: il collo lascia lo scarico quando le
   for (const [, y] of taken.palms) assert.ok(y > 0.1 && y < 0.32, `una mano è a ${y.toFixed(2)} metri da terra`)
   const [left, right] = taken.palms, apart = Math.hypot(left[0] - right[0], left[2] - right[2]), middle = Math.hypot((left[0] + right[0]) / 2 - taken.crate[0], (left[2] + right[2]) / 2 - taken.crate[2])
   assert.ok(apart > 0.38 && apart < 0.55 && middle < 0.15, `mani larghe ${apart.toFixed(2)} metri, a ${middle.toFixed(2)} dal centro del collo`)
+})
+
+test('ME-104, AS-99: da uno dei posti lontani si gira verso il suo collo, e fa un passo solo; il resto lo fa il collo', async () => {
+  const state = shopWith(...DRY)
+  // il sesto posto è due caselle più in là; chi arriva si ferma nella casella accanto al blocco
+  toDock(state, 5, 'rice', 10)
+  standAt(state, 16, 9)
+  const shop = await working(state, [ASKED, work({ kind: 'store' })]), { row, motion } = shop, [[x, , z]] = shop.crates()
+  let furthest = 0, off = Infinity
+  shop.run(1.6, () => {
+    if (motion.action(row) !== ACTION.crate) return
+    furthest = Math.max(furthest, Math.hypot(motion.asideX(row), motion.asideZ(row)))
+    if (shop.since() < TOUCH) off = Math.abs(turnBetween(motion.yaw[row], Math.atan2(x - motion.restX(row), z - motion.restZ(row))))
+  })
+  assert.ok(off < 0.05, `quando lo tocca guarda ${off.toFixed(2)} radianti più in là`)
+  assert.ok(furthest > 0.28 && furthest <= 0.3001, `si sposta di ${furthest.toFixed(3)} metri`)
+  assert.equal(shop.play.shop.owner()?.holds?.what, 'crate')
 })
 
 test('ME-65, AS-99: «Rimetti a posto»: il collo arriva a terra allo scarico, dove stava, quando le mani lo lasciano', async () => {
@@ -201,15 +223,38 @@ test('ME-51, ME-63: dietro un’anta: la apre, prende, la richiude; e i pezzi sp
   assert.ok(wide * FRAME < changes[0].after, 'è già aperta quando la mano tocca')
 })
 
+test('ME-65: se gli si chiede altro rimette i pezzi sul ripiano: appoggia il collo, lo svuota, e il collo sparisce', async () => {
+  const state = shopWith(['wall-shelf-small', 6, 2, S], ...DRY), other = state.furniture[state.furniture.length - 3].id
+  toShelf(state, inStore(state), 1, 'penne', 20)
+  toShelf(state, other, 1, 'rice', 1)
+  toDock(state, 0, 'rice', 10)
+  standAt(state, 2, 3)
+  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
+  let puts = 0, before = 20
+  const seen: number[] = []
+  shop.run(9, () => {
+    const { motion, row } = shop, left = shop.seen(slot, 1)
+    if (left !== before) seen.push(before = left)
+    if (!motion.puts(row) || motion.furniture(row) !== slot) return
+    puts++
+    const [crate] = shop.held()
+    if (shop.since() > 0.3) assert.ok(crate && crate.y === 0, 'il collo sta a terra mentre lui lo svuota')
+  })
+  // quattro minuti e mezzo per 20 pezzi: tre prese da un secondo e mezzo
+  assert.deepEqual([seen, puts > 200], [[0, 7, 13, 20], true])
+  assert.equal(shop.held().length, 0, 'il collo vuoto non c’è più')
+})
+
 test('ME-52, AS-99: «Rifornisci» dal retro: prende il collo dal modulo quando le mani lo toccano, lo posa a terra, e vuoto sparisce lì', async () => {
   const state = shopWith(...DRY), model = await people()
   toShelf(state, inBack(state), 1, 'rice', 10)
   toShelf(state, inStore(state), 1, 'rice', 1)
   standAt(state, 16, 4)
   const shop = await working(state, [ASKED, restock(inStore(state), 1)]), rack = touchesAt(shop, model, shop.slotOf('storage-rack-small'), 1)
-  let ended = 0, last: Point | null = null
+  let ended = 0, last: Point | null = null, furthest = 0
   shop.run(11, () => {
     rack.look()
+    furthest = Math.max(furthest, Math.hypot(shop.motion.asideX(shop.row), shop.motion.asideZ(shop.row)))
     const all = shop.crates()
     assert.ok(all.length <= 1, `a ${shop.time().toFixed(2)} secondi si vedono ${all.length} colli`)
     if (all.length) last = all[0]
@@ -218,7 +263,8 @@ test('ME-52, AS-99: «Rifornisci» dal retro: prende il collo dal modulo quando 
   const [taken] = rack.touches
   assert.deepEqual([rack.touches.length, taken.units, onShelves(state, inStore(state))[0]], [1, 0, ['rice', 11]])
   assert.ok(taken.after >= TOUCH - 1e-6 && taken.after < TOUCH + 1.5 * FRAME, `lo prende dopo ${taken.after.toFixed(3)} secondi`)
-  // da un ripiano ci si avvicina poco: il petto toccherebbe le assi. Gli ultimi centimetri li fa il collo
+  // di lato fa un passo, il collo sta a 22 centimetri dal centro; ma in avanti sei centimetri e basta, se no il petto tocca le assi
+  assert.ok(furthest <= Math.hypot(0.23, 0.06) && furthest > 0.2, `si sposta di ${furthest.toFixed(3)} metri`)
   assert.ok(taken.side < 0.2, `le mani sono a ${taken.side.toFixed(3)} metri dal collo`)
   assert.ok(ended > 8 && last?.[1] === 0, 'sparisce da terra, non fra le braccia')
 })
@@ -233,18 +279,31 @@ test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si ve
   ]
   for (const [name, pieces, start, lasts] of jobs) for (let after = 0.3; after < lasts + 0.1; after += 0.1) {
     const state = shopWith(...pieces), command = start(state), shop = await working(state, [ASKED, command], [ASKED + after, stop])
-    let done = 0
-    shop.run(ASKED + after + 0.9, () => { if (shop.motion.action(shop.row) === ACTION.crate) done = shop.since() })
-    const what = `${name}, fermato dopo ${done.toFixed(2)} secondi`
+    const { motion, row, play } = shop
+    let done = 0, stopped = 0, before: readonly [x: number, z: number] | null = null
+    const what = (): string => `${name}, fermato dopo ${done.toFixed(2)} secondi`
+    shop.run(ASKED + after + 0.9, () => {
+      const at = [motion.x[row], motion.z[row]] as const
+      // i trenta centimetri del passo avanti li rifà indietro, non sparisce da lì
+      if (before) assert.ok(Math.hypot(at[0] - before[0], at[1] - before[1]) < 0.06, `${what()}: salta`)
+      before = at
+      if (motion.action(row) === ACTION.crate) { done = shop.since(); return }
+      if (!done) return
+      // da subito, non dopo un po'
+      const { dock, furniture } = play.shop
+      dock.forEach((crate, i) => assert.equal(shop.seen(NONE, i + 1), crate?.units ?? 0, `${what()}: il posto ${i + 1} dello scarico`))
+      for (const { slot, now: { model, shelves } } of furniture.values()) shelves.forEach(({ units }, i) => assert.equal(shop.seen(slot, i + 1), units, `${what()}: il ripiano ${i + 1} di ${model}`))
+      // il collo che aveva aperto per terra, ancora vuoto, ci mette un quarto di secondo a sparire
+      const crates = shop.held().length, his = play.shop.owner()?.holds ? 1 : 0
+      stopped ||= shop.time()
+      assert.ok(crates === his || (crates === 1 && shop.time() < stopped + 0.26), `${what()}: si vedono ${crates} colli in giro`)
+    })
+    assert.equal(motion.action(row), ACTION.idle, what())
     stops.push(done / lasts)
-    assert.equal(shop.motion.action(shop.row), ACTION.idle, what)
-    const now = shop.play.shop, holds = now.owner()?.holds, held = shop.held()
-    now.dock.forEach((crate, i) => assert.equal(shop.seen(NONE, i + 1), crate?.units ?? 0, `${what}: il posto ${i + 1} dello scarico`))
-    for (const { slot, now: { model, shelves } } of now.furniture.values()) shelves.forEach(({ units }, i) => assert.equal(shop.seen(slot, i + 1), units, `${what}: il ripiano ${i + 1} di ${model}`))
-    assert.equal(shop.loose.size, holds ? 1 : 0, `${what}: si muovono ancora ${shop.loose.size} cose`)
-    // ciò che ha ancora lo tiene fra le braccia, davanti a sé
-    for (const { x, y, z, scale } of held) assert.ok(scale === 1 && y > 0.6 && y < 0.8 && Math.hypot(x - shop.motion.x[shop.row], z - shop.motion.z[shop.row]) < 0.5, `${what}: il collo è rimasto in ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`)
-    assert.ok(Math.hypot(shop.motion.asideX(shop.row), shop.motion.asideZ(shop.row)) < 0.005, `${what}: è rimasto spostato`)
+    // ciò che ha ancora lo tiene fra le braccia, davanti a sé, e non si muove nient'altro
+    assert.equal(shop.loose.size, shop.held().length, what())
+    for (const { x, y, z, scale } of shop.held()) assert.ok(scale === 1 && y > 0.6 && y < 0.8 && Math.hypot(x - motion.x[row], z - motion.z[row]) < 0.5, `${what()}: il collo è rimasto in ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`)
+    assert.ok(Math.hypot(motion.asideX(row), motion.asideZ(row)) < 0.005, `${what()}: è rimasto spostato`)
   }
   assert.ok(Math.min(...stops) < 0.2 && Math.max(...stops) > 0.8, 'prima e dopo che le mani hanno toccato')
 })

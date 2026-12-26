@@ -170,7 +170,8 @@ test('AS-99: da un movimento all’altro la posa non salta mai, nemmeno ricominc
   acting.again(0)
   go('ricomincia', 0.5, scan)
   go('smette', 0.05, idle)
-  go('cambia idea a metà del passaggio', 0.6, scan)
+  // le mani sono ancora in alto, e ci restano: non finisce prima di abbassarle
+  go('cambia idea a metà del passaggio', 0.6, (time) => { scan(time); assert.ok(shown() > 0.5, `dopo ${time.toFixed(2)} secondi sta ancora smettendo`) })
   go('di nuovo fermo', 0.5, idle)
   // fra due altezze, e interrotto proprio quando la mano tocca
   go('prende', 0.7, reach)

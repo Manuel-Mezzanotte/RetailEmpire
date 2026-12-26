@@ -235,8 +235,8 @@ export class Cast {
     return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: crates ? null : this.floorBy(one, yaw), door, gone: 0, let: 0 }
   }
   /** Chi riporta della merce in magazzino la mette in un collo, che apre lì accanto. */
-  private unpack({ carried }: Person, { action, puts, product, floor, start }: Gesture): void {
-    if (action === ACTION.crate && !puts && product && floor) carried.open(product, floor, start)
+  private unpack({ carried }: Person, { action, product, floor, start }: Gesture): void {
+    if (action === ACTION.crate && product && floor) carried.open(product, floor, start)
   }
   /** Un movimento che si fa sul posto, senza prendere niente. */
   private plain(one: Person, wanted: string): Gesture {
