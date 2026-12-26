@@ -197,9 +197,9 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     still = setTimeout(() => { still = null }, DOUBLE)
   }
   function go(goal: Goal, from: string | null): void {
-    onlyFirst()
     const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
     if (goal.to === 'card') {
+      onlyFirst()
       show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
       world.flyTo(thingOf(goal.of))
     } else {
