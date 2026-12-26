@@ -96,6 +96,8 @@ export class FakeShop {
   /** La cassa che lavora, e chi ci è in fila dal primo. */
   checkout: Slot = 0
   readonly line: Slot[] = []
+  /** Da quando ognuno è in fila. */
+  readonly joined = new Map<Slot, Time>()
   /** Il lavoro che il giocatore ha appena chiesto, e quello che il proprietario sta facendo: comincia appena il gesto di prima si può fermare. */
   asked: Job | null = null
   job: Job | null = null
@@ -418,6 +420,7 @@ export class FakeShop {
 
   joinLine(who: Slot): void {
     this.line.push(who)
+    this.joined.set(who, this.now)
     this.tellLine()
   }
   /** Il pagamento: succede tutto insieme, una volta sola (CL-92). */

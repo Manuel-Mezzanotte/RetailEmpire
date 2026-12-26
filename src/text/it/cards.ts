@@ -109,10 +109,19 @@ export const cards = {
     },
   },
   checkout: {
+    buttons: {
+      serve: 'Servi',
+    },
     words: {
-      // una riga: «Buste», e di fianco quante ne ha (ME-112)
+      // una riga per ogni cosa, e di fianco il suo numero (SC-59): in fila c'è anche chi paga, e il primo è chi non paga ancora
+      line: 'In fila',
+      first: 'Il primo aspetta da',
+      receipts: 'Scontrini di oggi',
       bags: 'Buste',
       filled: ({ units, holds }: { units: number; holds: number }) => `${count(units)} su ${count(holds)}`,
+      // al posto di «Servi», e di «Rifornisci» (SC-57)
+      here: 'Ci sei tu.',
+      going: 'Ci stai andando.',
       bringing: 'Ci stai già portando le buste.',
     },
   },

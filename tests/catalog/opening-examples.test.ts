@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getFurniture, getGoods, getProduct } from '@/catalog'
 import { margin } from '@/shared/money'
-import { EXAMPLES, FakeShop, PAGES, readPage } from '@/stand-in/rules'
+import { EXAMPLES, FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
 import { format, sayCard, sayReason } from '@/text'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-const { checkout, opening, skipped, prices, account, ledger, level } = EXAMPLES
+const { opening, skipped, prices, account, ledger, level } = EXAMPLES, { checkout } = PAGES
 const { hour, clock, fullMoney } = format.it
 /** Lo spazio che non va a capo si legge come uno normale. */
 const euros = (cents: number): string => fullMoney(cents).replaceAll('\u00a0', ' ')
@@ -19,7 +19,7 @@ const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) =>
 test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura e dei soldi dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
   for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level'] as const) {
-    const { full, empty } = EXAMPLES[page]
+    const { full, empty }: Examples = page === 'checkout' ? checkout : EXAMPLES[page]
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])
   }
