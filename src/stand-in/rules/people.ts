@@ -114,7 +114,8 @@ export function* truck(shop: FakeShop): Script {
     }
     const gifts = isOwn ? giftsFor(shop) : []
     if (isOwn) own += EVERY
-    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: shop.now + DRIVE, goods: gifts, waits: false }] : [])]
+    // una copia: scaricando, `gifts` si svuota, e il camion dice che cosa ha portato finché resta lì
+    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: shop.now + DRIVE, goods: [...gifts], waits: false }] : [])]
     yield* meanwhile(shop, shop.drive(DRIVE, street, bay))
     if (gifts.length) shop.setDock(shop.dock.map((crate) => crate ?? gifts.shift() ?? null))
     // ciò che non trova posto resta a bordo, e il camion aspetta (ME-35)
