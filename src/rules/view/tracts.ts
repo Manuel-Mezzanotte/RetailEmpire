@@ -4,7 +4,7 @@ import { TRUCK_STOP, TRUCK_WAY } from '../../catalog'
 import { cellCenter, cellFrom } from '../../shared/basics'
 import { ACTION, NONE, NO_SHELF, TRUCK, type Segment } from '../../shared/frame'
 import { beside } from '../beside'
-import { sumOf } from '../goods/parts'
+import { waitsAt } from '../checkout/line'
 import { SIDES } from '../plan/cells'
 import type { Gesture, PersonState, State } from '../state'
 import type { Tract } from './news'
@@ -13,7 +13,7 @@ import type { Tract } from './news'
 export function tractOf(state: State, person: PersonState, atOnce = false): Tract {
   const here = cellFrom(person.cell)
   const to = cellCenter(here)
-  const common = { who: beside(state).people.of(person.id), atOnce, floor: here.floor, cart: null, furniture: NONE, shelf: NO_SHELF, units: 0 }
+  const common = { who: beside(state).people.of(person.id), atOnce, floor: here.floor, cart: null, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0 }
   if (person.from !== null && person.wake !== null) {
     const from = cellCenter(cellFrom(person.from))
     return { ...common, action: ACTION.walk, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: person.since, end: person.wake }
@@ -22,19 +22,22 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
   const { gesture, wake, since } = person, ahead = SIDES[person.facing]
   const still = { ...common, fromX: to.x, fromZ: to.z, toX: to.x + ahead.col, toZ: to.z + ahead.row, start: since }
   if (gesture && wake !== null) return { ...still, ...deedOf(state, gesture), end: wake }
+  const checkout = waitsAt(state, person)
   // quanto resta lì non si sa: finisce quando comincia il tratto dopo
+  if (checkout !== null) return { ...still, action: ACTION.wait, furniture: beside(state).furniture.of(checkout), end: since }
   return { ...still, action: ACTION.idle, end: since }
 }
 /**
- * Un gesto: come si muove, su che cosa, e quanti pezzi. Sistemare un ripiano in sala è `stock`; ogni altra volta che la merce si prende o
- * si posa è `crate`. Se in una fermata sola si lavora su più ripiani si dice il primo. Allo scarico l'arredo non c'è.
+ * Un gesto: come si muove, su che cosa, quanti pezzi, e se li posa o li prende. Sistemare un ripiano in sala è `stock`; ogni altra volta che
+ * la merce si prende o si posa è `crate`. Se in una fermata sola si lavora su più posti si dice il primo. Allo scarico l'arredo non c'è, e il
+ * ripiano è il posto del collo.
  */
 function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Partial<Segment> {
   const slotOf = (id: number): number => beside(state).furniture.of(id)
   if (gesture.kind === 'build') return { action: ACTION.build, furniture: slotOf(gesture.furniture) }
-  const [{ place, units }] = gesture.parts
-  if (place.at === 'atDock') return { action: ACTION.crate, units: sumOf(gesture.parts) }
-  return { action: gesture.kind === 'put' && place.at === 'onShelf' ? ACTION.stock : ACTION.crate, furniture: slotOf(place.furniture), shelf: place.shelf, units }
+  const [{ place, units }] = gesture.parts, puts = gesture.kind === 'put'
+  if (place.at === 'atDock') return { action: ACTION.crate, shelf: place.crate + 1, units, puts }
+  return { action: puts && place.at === 'onShelf' ? ACTION.stock : ACTION.crate, furniture: slotOf(place.furniture), shelf: place.shelf, units, puts }
 }
 
 /**
@@ -42,7 +45,7 @@ function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Parti
  * fermo, girato a nord. Quando è via non ce n'è nessuno.
  */
 export function truckTracts({ now, truck: { doing, since } }: State): readonly Tract[] {
-  const common = { who: TRUCK, atOnce: false, floor: 0, cart: null, furniture: NONE, shelf: NO_SHELF, units: 0 }
+  const common = { who: TRUCK, atOnce: false, floor: 0, cart: null, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0 }
   if (doing === 'away') return []
   if (doing === 'here') {
     const { x, z } = TRUCK_STOP

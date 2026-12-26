@@ -10,6 +10,8 @@ export interface Opening { readonly piece: CatalogId; readonly edge: Edge }
 
 /** Le righe dell'isolato. Sotto ci sono il marciapiede pubblico e la strada. */
 export const BLOCK_ROWS = 84                                            // CO-14
+/** I livelli di un edificio: il piano terra e quattro sopra. */
+export const FLOORS = 5                                                 // CO-94
 
 const ground = (col: number, row: number): Cell => ({ col, row, floor: 0 })
 /** Gli otto terreni: il numero è anche il posto nell'elenco. Lo 0 è quello di partenza, che non si compra. */

@@ -2,6 +2,7 @@
 import { NOT_SOLD_YET, RESALE, YARD_RESALE } from '../../catalog'
 import type { CatalogId, Cents, PerMille } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
+import { hasLine } from '../checkout/line'
 import { neededAt } from '../goods/incoming'
 import { follow, leavingOf } from '../goods/leaving'
 import { moveUnits } from '../goods/move'
@@ -24,6 +25,7 @@ export const isOnly = (state: State, furniture: FurnitureState, isOne: (model: C
 /** Perché non si può vendere; `null` se si può. */
 export function whyNotSell(state: State, furniture: FurnitureState): Reason | null {
   if (NOT_SOLD_YET.includes(furniture.model)) return { code: 'impossible' }
+  if (hasLine(state, furniture.id)) return { code: 'use.queue' }                     // CO-68
   if (furniture.state === 'ghost') return { code: 'sell.onTheWay' }                  // CO-74
   if (state.shop.state !== 'closed' && isOnly(state, furniture, isCheckout)) return { code: 'sell.lastCheckout' }   // CO-76
   const { left, board } = leavingOf(state, furniture)

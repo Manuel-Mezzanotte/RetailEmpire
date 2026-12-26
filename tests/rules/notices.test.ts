@@ -6,6 +6,7 @@ import { advance, fingerprint, pack, readPage, takeFrame, unpack, type State } f
 import { applyDev } from '../../src/rules/commands/dev'
 import { billOf } from '../../src/rules/goods/order'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { closeNow, openNow } from '../../src/rules/hours/opening'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { isYard } from '../../src/rules/plan/kinds'
@@ -203,10 +204,10 @@ test('non c’è niente in vendita: solo se c’è un ripiano da riempire, o se 
   toShelf(state, rack, 1, 'rice', 20)
   pass(state, 1)
   assert.deepEqual(open(state), [], 'chiuso, e senza scaffali: chi gioca lo sa già')
-  state.shop.state = 'open'
+  openNow(state)
   pass(state, 1)
   assert.deepEqual(open(state).map(({ code, level, about: which, data, goTo }) => [code, level, which, data, goTo]), [['shop.nothingToSell', 'warning', null, {}, { page: { page: 'build' } }]])
-  state.shop.state = 'closed'
+  closeNow(state)
   pass(state, 1)
   assert.deepEqual(open(state), [])
   const furniture = put(state, ['wall-shelf-small', 4, 2, S])

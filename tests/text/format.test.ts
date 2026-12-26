@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { format, plural, type Format } from '@/text'
 
-/** Ciò che si legge, con lo spazio che non va a capo scritto come uno spazio normale. */
-const read = (text: string): string => text.replaceAll('\u00a0', ' ')
+/** Ciò che si legge: lo spazio che non va a capo è scritto come uno spazio normale, e ciò che tiene insieme il meno e l'euro non si vede. */
+const read = (text: string): string => text.replaceAll('\u00a0', ' ').replaceAll('\u2060', '')
 const both = (write: (how: Format) => string): [string, string] => [read(write(format.it)), read(write(format.en))]
 
 test('SC-186: la tabella, riga per riga, in italiano e in inglese', () => {
@@ -30,6 +30,11 @@ test('SC-186: importi piccoli, grandi, a zero e sotto zero', () => {
   // il segno è quello dei capitoli: «il saldo diventa −4,40 €»
   assert.deepEqual(both((how) => how.money(-440)), ['−4,40 €', '−€4.40'])
   assert.deepEqual(both((how) => how.fullMoney(-9_000)), ['−90,00 €', '−€90.00'])
+})
+
+test('un importo sotto zero non va mai a capo dopo il meno: la cifra da sola si leggerebbe sopra zero', () => {
+  assert.deepEqual([format.it.money(-440), format.en.money(-440)], ['−4,40\u00a0€', '−\u2060€4.40'])
+  assert.deepEqual([format.it.fullMoney(-9_000), format.en.fullMoney(-9_000)], ['−90,00\u00a0€', '−\u2060€90.00'])
 })
 
 test('SC-186: un incasso ha il più davanti e sempre i centesimi', () => {

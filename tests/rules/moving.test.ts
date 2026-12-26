@@ -5,13 +5,16 @@ import { FURNITURE, getFurniture, getProduct, holds } from '../../src/catalog'
 import { fingerprint, takeFrame, type State } from '../../src/rules'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
 import { fillOrder } from '../../src/rules/goods/storage'
+import { closeNow, openNow } from '../../src/rules/hours/opening'
 import { ownerOf } from '../../src/rules/people/owner'
+import { leave } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { isCheckout } from '../../src/rules/plan/kinds'
 import { backFor } from '../../src/rules/plan/structure'
 import { getById } from '../../src/rules/state'
 import { cellNumber, lot, type Facing, type Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
+import { customerAt } from './errands'
 import { E, N, S, W, put, type Piece } from './placing'
 import { inLot, must, newShop, order, pass, sound } from './shop'
 import { atDock, onShelves, toDock, toShelf } from './stock'
@@ -152,13 +155,16 @@ test('CO-74: ciò che è in viaggio non si vende; il pacco arrivato sì, anche s
 test('CO-76: l’ultima cassa pronta si vende solo a negozio Chiuso', () => {
   const state = newShop(), one = owned(state, ['checkout-compact', 9, 9, E]), other = owned(state, ['checkout-compact', 9, 7, E])
   put(state, ['checkout-compact', 9, 5, E], 'parcel')
-  state.shop.state = 'open'
+  openNow(state)
   must(state, selling(one, 18_000))
   assert.deepEqual(refused(state, selling(other, 18_000)), { code: 'sell.lastCheckout' }, 'l’altra è ancora un pacco')
   must(state, selling(owned(state, ['wall-shelf-small', 5, 5, S]), 4_500))
-  state.shop.state = 'closing'
+  const last = customerAt(state)
+  closeNow(state)
+  assert.equal(state.shop.state, 'closing')
   assert.deepEqual(refused(state, selling(other, 18_000)), { code: 'sell.lastCheckout' })
-  state.shop.state = 'closed'
+  leave(state, last)
+  must(state, { do: 'time.pause', on: true })          // esce per mano della prova: di solito lo fa una sua sveglia
   must(state, selling(other, 18_000))
 })
 

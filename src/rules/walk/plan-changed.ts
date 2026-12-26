@@ -2,6 +2,7 @@
 import { STEP_ASIDE } from '../../catalog'
 import { cellFrom } from '../../shared/basics'
 import { beside } from '../beside'
+import { lookAgain } from '../checkout/line'
 import { planOf, roomUse, type Plan, type Walkers } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import type { PersonState, State } from '../state'
@@ -29,6 +30,7 @@ export function planChanged(state: State): void {
     if (taskOf(state, person)) thinkAgain(state, person)
     else if (person.goal !== null) tellRoad(state, person)
   }
+  lookAgain(state)
 }
 
 type CanLeave = (cell: number) => boolean

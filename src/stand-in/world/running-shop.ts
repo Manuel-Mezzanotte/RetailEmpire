@@ -4,6 +4,7 @@ import { STEP } from '../../catalog'
 import type { NewGame } from '../../shared/envelopes'
 import type { World, WorldEvent } from '../../shared/world'
 import { FakeShop } from '../rules'
+import type { AnyShop } from './real-shop'
 
 const GAME: NewGame = { shop: 'Bottega di prova', symbol: 0, main: 24, second: 25, avatar: 0, difficulty: 'normal', seed: 1, game: 'stand-in' }
 
@@ -16,8 +17,7 @@ export interface RunningShop {
 }
 
 /** `from`: quanti secondi veri sono già passati da quando il negozio ha aperto. `report`: a chi dire ciò che si rompe dopo. */
-export async function runShop(world: World, camera: Parameters<World['open']>[1], from: number, report: (error: unknown) => void): Promise<RunningShop> {
-  const shop = new FakeShop(GAME)
+export async function runShop(world: World, camera: Parameters<World['open']>[1], from: number, report: (error: unknown) => void, shop: AnyShop = new FakeShop(GAME)): Promise<RunningShop> {
   shop.paused = false
   // un passo alla volta, come farebbe il processo vero
   const start = shop.now + Math.round((from * 1000) / STEP) * STEP

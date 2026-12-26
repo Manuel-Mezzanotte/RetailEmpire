@@ -11,6 +11,7 @@ export { CATALOG_FINGERPRINT, DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, S
 /** Lo stesso elenco com'è scritto nel CSV, per una pagina che lo mostra: le cose simili stanno vicine, nelle due lingue (SC-77). */
 export const asWritten = <E extends Entry>(entries: readonly E[]): E[] => entries.toSorted((a, b) => a.line - b.line)
 export * from './numbers/building'
+export * from './numbers/checkout'
 export * from './numbers/game'
 export * from './numbers/goods'
 export * from './numbers/growth'

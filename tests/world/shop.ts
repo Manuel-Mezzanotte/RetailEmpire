@@ -45,7 +45,7 @@ export function snapshot(more: Partial<Snapshot> = {}): Snapshot {
 }
 
 export function segment(who: Slot, more: Partial<Segment> = {}): Segment {
-  return { who, action: ACTION.idle, atOnce: false, floor: 0, cart: null, furniture: NONE, shelf: NO_SHELF, units: 0, fromX: 0, fromZ: 0, toX: 0, toZ: 0, start: 0, end: 0, ...more }
+  return { who, action: ACTION.idle, atOnce: false, floor: 0, cart: null, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0, fromX: 0, fromZ: 0, toX: 0, toZ: 0, start: 0, end: 0, ...more }
 }
 
 /** Un blocco di tratti come lo mandano le regole: più lungo di quanto serve, con in fondo gli avanzi di un messaggio vecchio. */

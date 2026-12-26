@@ -4,12 +4,12 @@ import { newId, type PersonState, type State } from '../state'
 import { personLook } from '../view/looks'
 import { show, tell } from '../view/news'
 
-export type Newcomer = Pick<PersonState, 'kind' | 'look' | 'wardrobe' | 'cell' | 'facing'>
+export type Newcomer = Pick<PersonState, 'kind' | 'look' | 'wardrobe' | 'cell' | 'facing'> & Partial<Pick<PersonState, 'visit'>>
 
 export function enter(state: State, newcomer: Newcomer): PersonState {
   const { people: slots } = beside(state)         // prima di metterla in elenco: i posti di chi c'è già si danno in ordine di id
   const person: PersonState = {
-    id: newId(state), ...newcomer, from: null, since: state.now, heading: null, goal: null, gesture: null, goods: [], wake: null, order: 0,
+    id: newId(state), visit: null, ...newcomer, from: null, since: state.now, heading: null, goal: null, gesture: null, goods: [], wake: null, order: 0,
   }
   state.people.push(person)
   tell(state, { is: 'enter', at: state.now, who: slots.take(person.id), person: personLook(person) })

@@ -236,7 +236,7 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   const say = (says: Saying, language: Language): string => sayCard(says, language).replaceAll('\u00a0', ' ')
   const said: readonly Saying[] = [
     { code: 'parcel.onTheWay', left: 2 * HOUR }, { code: 'parcel.toBuild', left: 15 * MINUTE }, { code: 'product.missing', product: 'butter' },
-    { code: 'bags.missing' }, { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
+    { code: 'bags.missing' }, { code: 'checkout.unserved', waiting: 3 }, { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
     { code: 'owner.idle' }, { code: 'owner.going' }, { code: 'owner.build', furniture: { id: 71, model: 'wall-shelf-small', number: 2 } },
     ...(['owner.restock', 'owner.takeBack', 'owner.putBack', 'owner.store'] as const).map((code) => ({ code, product: 'butter' })),
     { code: 'dock.holding', crates: 2 }, { code: 'dock.full' }, { code: 'dock.crates', crates: 5 }, { code: 'dock.empty' },

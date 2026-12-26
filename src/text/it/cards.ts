@@ -164,6 +164,7 @@ export const cards = {
       'parcel.toBuild': ({ left }) => `Da montare: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
       'bags.missing': 'Qui mancano le buste di carta.',
+      'checkout.unserved': ({ waiting }) => `Non serve nessuno: ${plural(waiting, '1 cliente aspetta', `${count(waiting)} clienti aspettano`)}.`,
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',
       'nothing.missing': 'Tutto a posto.',
       'modules.room': 'Qui c’è ancora posto.',

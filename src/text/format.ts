@@ -13,6 +13,8 @@ const DAY: Time = 1_440_000
 const GAP = '\u00a0'
 /** Il segno meno vero, più lungo del trattino. */
 const MINUS = '\u2212'
+/** Non si vede, e tiene insieme il meno e l'euro che lo segue: andando a capo fra i due, un debito si leggerebbe come un guadagno. */
+const JOINED = '\u2060'
 
 export interface Format {
   /** Un importo: «1.250,50 €», e se è tondo «600 €». */
@@ -48,6 +50,8 @@ interface Habits {
   readonly thousands: string
   readonly decimals: string
   readonly euros: (amount: string) => string
+  /** Il meno davanti a un importo. */
+  readonly minus: string
   readonly hour: readonly [one: string, many: string]
   readonly minute: readonly [one: string, many: string]
   /** Fra le ore e i minuti. */
@@ -57,9 +61,9 @@ interface Habits {
 
 const two = (n: number): string => String(n).padStart(2, '0')
 
-function formatWith({ thousands, decimals, euros, hour, minute, and, week }: Habits): Format {
+function formatWith({ thousands, decimals, euros, minus, hour, minute, and, week }: Habits): Format {
   const size = (n: number): number => Math.round(Math.abs(n))
-  const sign = (n: number): string => (n < 0 && size(n) > 0 ? MINUS : '')
+  const sign = (n: number, minus = MINUS): string => (n < 0 && size(n) > 0 ? minus : '')
   const grouped = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, thousands)
   const amount = (cents: Cents, full: boolean): string => {
     const whole = grouped(Math.floor(size(cents) / 100)), rest = size(cents) % 100
@@ -68,8 +72,8 @@ function formatWith({ thousands, decimals, euros, hour, minute, and, week }: Hab
   const units = (n: number, [one, many]: Habits['minute']): string => grouped(n) + GAP + plural(n, one, many)
   const clock = (minutes: number): string => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`
   return {
-    money: (cents) => sign(cents) + amount(cents, false),
-    fullMoney: (cents) => sign(cents) + amount(cents, true),
+    money: (cents) => sign(cents, minus) + amount(cents, false),
+    fullMoney: (cents) => sign(cents, minus) + amount(cents, true),
     income: (cents) => `+${amount(cents, true)}`,
     count: (n) => sign(n) + grouped(size(n)),
     outOf: (part, whole) => `${grouped(part)}${GAP}/${GAP}${grouped(whole)}`,
@@ -95,6 +99,7 @@ export const format: Readonly<Record<Language, Format>> = {
     thousands: '.',
     decimals: ',',
     euros: (amount) => `${amount}${GAP}€`,
+    minus: MINUS,
     hour: ['ora', 'ore'],
     minute: ['minuto', 'minuti'],
     and: ' e ',
@@ -104,6 +109,7 @@ export const format: Readonly<Record<Language, Format>> = {
     thousands: ',',
     decimals: '.',
     euros: (amount) => `€${amount}`,
+    minus: MINUS + JOINED,
     hour: ['hour', 'hours'],
     minute: ['minute', 'minutes'],
     and: ' ',

@@ -6,8 +6,8 @@ import { fits, getFurniture, getGoods, holds } from '../../src/catalog'
 import { advance, check, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { keyOf } from '../../src/rules/goods/stay'
+import { closeNow, openNow } from '../../src/rules/hours/opening'
 import type { Stay } from '../../src/rules/state'
-import { tell } from '../../src/rules/view/news'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
 import type { NoticesPage } from '../../src/shared/pages/notices'
@@ -117,11 +117,8 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
     const viewer = new Viewer(state)
     for (let step = 1; step <= STEPS; step++) {
       const where = `seme ${seed}, passo ${step}, ${clock(state.now)}`
-      // il negozio apre e chiude: lo farà il giocatore, dal giro 3
-      if (step % 1_200 === 0) {
-        state.shop.state = state.shop.state === 'open' ? 'closed' : 'open'
-        tell(state, { is: 'shop', at: state.now, state: state.shop.state })
-      }
+      // il negozio apre e chiude, anche senza una cassa: qui conta solo che lo sia
+      if (step % 1_200 === 0) (state.shop.state === 'open' ? closeNow : openNow)(state)
       advance(state, state.now + 100)
       // al minuto è tutto rifatto: codice, cosa e frase
       if (state.now % 1_000 === 0) {

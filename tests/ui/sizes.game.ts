@@ -123,7 +123,7 @@ test('SC-194: se la barra in alto non ci sta si tolgono gli XP e poi l’anno, c
     }
     assert.deepEqual(removed, ['XP anno', 'anno'])
     // nemmeno con questi numeri l'anno se ne va. Si allunga il saldo una cifra alla volta, oltre ciò che nel gioco può succedere
-    const digits = await bar.locator('span.text-bar-urgent').evaluate((node) => {
+    const digits = await bar.getByText(/^−1\.234\.567/).evaluate((node) => {
       let long = '−1'
       do {
         long += '9'
@@ -132,7 +132,7 @@ test('SC-194: se la barra in alto non ci sta si tolgono gli XP e poi l’anno, c
       } while (node.closest('header')?.dataset.without === 'xp' && long.length < 80)
       return long
     })
-    assert.deepEqual(await lines(bar), ['Liv. 100', '48 PS', digits, 'Mercoledì 23:59 · giorno 360', 'In pausa', 'In chiusura'])
+    assert.deepEqual(await lines(bar), ['128', '!!', 'Liv. 100', '48 PS', digits, 'Mercoledì 23:59 · giorno 360', 'In pausa', 'In chiusura'])
     assert.equal(await bar.evaluate((node) => node.scrollWidth <= node.clientWidth), true)
     // con i numeri di tutti i giorni a 1280 ci sta tutto, e a 1152 gli XP si leggono fermando il mouse (SC-170)
     for (const [width, wanted] of [[1280, true], [1152, false]] as const) {

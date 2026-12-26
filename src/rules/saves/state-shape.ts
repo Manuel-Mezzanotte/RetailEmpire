@@ -2,11 +2,12 @@
 // dimenticarla qui, perché il progetto non si compila più.
 import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { Named } from '../../shared/basics'
+import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
-  Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow, Line,
-  MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip,
-  TruckState, WallTint,
+  AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
+  HistoryState, InLine, KindTotal, LedgerRow, Line, LineState, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState,
+  ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -18,6 +19,7 @@ const stay = either(
   object<Exclude<Stay, { readonly at: 'atDock' }>>({ at: oneOf('inStockroom', 'onShelf'), furniture: whole, shelf: whole }),
 )
 const parts = list(object<Part>({ place: stay, units: whole }))
+const lines = list(object<Line>({ product, units: whole, price: whole }))
 const moneyKind = oneOf('sale', 'goods', 'furniture', 'works', 'land', 'resale')
 /** Ciò che si vende già alla partenza non lo apre nessun nodo: nel catalogo al suo posto c'è `start`. */
 const node = either(named(TREE_NODES), oneOf('start'))
@@ -28,10 +30,16 @@ const furniture = such(object<FurnitureState>({
   // i ripiani di un modello possono cambiare nel catalogo: con un ripiano in meno la merce non saprebbe dove stare
 }), ({ model, shelves }) => (shelves.length === getFurniture(model).shelves ? null : `: i ripiani sono ${shelves.length}, ${model} ne ha ${getFurniture(model).shelves}`))
 
+const visit = object<VisitState>({
+  group: whole, day: whole, taken: lines, leaving: flag,
+  list: list(object<ArticleState>({ product, units: whole, went: maybe(oneOf('taken', 'missing', 'price', 'without')) })),
+  aim: maybe(object<AimState>({ furniture: whole, shelf: whole, since: whole, place: maybe(whole) })),
+})
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
   facing, heading: maybe(facing), goal: maybe(whole), goods: list(object<Carried>({ product, units: whole, home: maybe(stay) })),
   gesture: maybe(either(object<Building>({ kind: oneOf('build'), furniture: whole }), object<Handling>({ kind: oneOf('take', 'put'), product, parts }))),
+  visit: maybe(visit),
 })
 
 type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
@@ -56,6 +64,7 @@ export const GAME: Shape<State> = object<State>({
   game: text, seed: whole, now: whole, nextId: whole, nextOrder: whole,
   midnight: such(object<Awake>(awake), ({ wake }) => (wake === null ? '.wake manca: la mezzanotte non verrebbe mai' : null)),
   shop: object<ShopState>({
+    ...awake, since: whole, week: list(list(object<Opening>({ from: whole, to: whole }))), started: flag, byHand: flag, waiting: flag,
     name: text, symbol: whole, main: whole, second: whole, sign: named(STRUCTURE),
     difficulty: oneOf('easy', 'normal', 'hard'), state: oneOf('open', 'closing', 'closed'),
   }),
@@ -73,11 +82,12 @@ export const GAME: Shape<State> = object<State>({
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
+  lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
     start: whole, balance: whole,
     rows: list(object<LedgerRow>({
       day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)),
-      lines: list(object<Line>({ product, units: whole, price: whole })),
+      lines,
     })),
     days: list(object<DayAccount>({
       day: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole })),

@@ -63,7 +63,7 @@ export interface Pack {
   readonly zones: readonly Zone[]
   /** Chi ha una forma sola, come una lettera dell'insegna, da vicino e da lontano ha la stessa. */
   readonly pieces: ReadonlyMap<string, { readonly near: Form; readonly far: Form }>
-  /** Ciò che un pezzo, o un punto, dice di sé: per esempio quanto è larga una lettera con il suo spazio. */
+  /** Ciò che un pezzo, o un punto, dice di sé: dove sta, e per esempio quanto è larga una lettera con il suo spazio. */
   readonly notes: ReadonlyMap<string, Readonly<Record<string, unknown>>>
 }
 

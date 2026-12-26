@@ -62,6 +62,7 @@ export const cards: Examples<typeof texts.it> = {
       'parcel.onTheWay': [{ left: 120_000 }, { left: 60_000 }],
       'parcel.toBuild': [{ left: 15_000 }, { left: 1_000 }],
       'product.missing': [{ product: 'butter' }],
+      'checkout.unserved': [{ waiting: 1 }, { waiting: 3 }],
       'owner.build': [{ furniture: shelf }],
       'owner.restock': [{ product: 'butter' }],
       'owner.takeBack': [{ product: 'butter' }],

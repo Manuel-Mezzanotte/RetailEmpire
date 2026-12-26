@@ -3,8 +3,11 @@
 // o chi ci mette le mani. Non si devono aprire (PA-119), e soprattutto non devono piantare la pagina.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { pack, type SavedGame, type State } from '../../src/rules'
+import { DAY, WALK_CELL } from '../../src/catalog'
+import { advance, pack, type SavedGame, type State } from '../../src/rules'
 import { columns } from '../../src/rules/saves/columns'
+import { setWake } from '../../src/rules/time/wakes'
+import { stopWalking } from '../../src/rules/walk/walk'
 import { BusyShop } from '../rules/busy'
 import { newShop } from '../rules/shop'
 import { go, nodeRules, PAGE, pause } from './node-rules'
@@ -25,6 +28,11 @@ const [early, late, full] = ((): [Loose, Loose, State] => {
   const before = fileOf(state), then = inFurniture()
   steps(300)
   while (!state.furniture.some((piece) => piece.state === 'ghost') || inFurniture() === 0 || inFurniture() === then) busy.step()
+  // i clienti non hanno ancora le loro regole: arrivati dove andavano resterebbero fermi per sempre. Qui aspettano tutti domani
+  const customers = state.people.filter(({ kind }) => kind === 'customer')
+  for (const customer of customers) stopWalking(state, customer)
+  advance(state, state.now + WALK_CELL)
+  for (const customer of customers) setWake(state, 'person', customer, state.now + DAY)
   return [before, fileOf(state), state]
 })()
 
@@ -92,8 +100,7 @@ test('PA-119: un file con dentro tutt’altro, o con chiavi che per JavaScript v
   assert.equal(answerTo({ ...late, format: 2 }), 'cannotOpen newer')
 })
 
-const NOT_SEEN = 'prova-giro-1-a, 4'
-test('PA-119: una partita che le regole non sanno aprire dice che non si apre, non che il gioco si è fermato', { todo: `${NOT_SEEN}: risponde «stopped», e «Riprova» la riaprirebbe all’infinito` }, () => {
+test('PA-119: una partita che le regole non sanno aprire dice che non si apre, non che il gioco si è fermato', () => {
   const wrong: string[] = []
   for (const [what, spoil] of Object.entries<(state: Loose) => void>({
     'due arredi con lo stesso id': ({ furniture }) => { furniture[60].id = furniture[61].id },
@@ -109,7 +116,7 @@ test('PA-119: una partita che le regole non sanno aprire dice che non si apre, n
   assert.deepEqual(wrong, [])
 })
 
-test('PA-119: una partita con qualcosa che non arriverà mai, o che sta dove non c’è niente, non si apre, come quella senza mezzanotte', { todo: `${NOT_SEEN}: si apre zitta` }, () => {
+test('PA-119: una partita con qualcosa che non arriverà mai, o che sta dove non c’è niente, non si apre, come quella senza mezzanotte', () => {
   const wrong: string[] = []
   for (const [what, spoil] of Object.entries<(state: Loose) => void>({
     'una sagoma che non aspetta niente': ({ furniture }) => { furniture.find(({ state }: Loose) => state === 'ghost').wake = null },
@@ -121,13 +128,14 @@ test('PA-119: una partita con qualcosa che non arriverà mai, o che sta dove non
   assert.deepEqual(wrong, [])
 })
 
-test('salvataggi, 2: un −0 nel file non apre una partita che poi non si può più salvare', { todo: `${NOT_SEEN}: si apre, e al primo salvataggio le regole si fermano` }, () => {
-  const text = JSON.stringify(late).replace('"growth":{', '"growth":{"xp":-0,').replace(/("xp":-0,[^}]*)"xp":0,?/, '$1').replace(/,}/, '}')
-  assert.match(text, /"xp":-0/)
+test('salvataggi, 2: un −0 nel file non apre una partita che poi non si può più salvare', () => {
+  // è l'ultima voce di `growth`; `JSON.stringify` scriverebbe 0, e quindi si cambia il testo
+  const text = JSON.stringify({ ...late, totals: { ...late.totals, xp: 0 } }).replace(/"xp":\d+}/, '"xp":-0}'), { state } = JSON.parse(text) as Loose
+  assert.ok(Object.is(state.growth.xp, -0))
   assert.equal(answerTo(text), 'cannotOpen broken')
 })
 
-test('salvataggi, 2: una tabella che dice di avere miliardi di righe non si costruisce, prima di averle contate', { todo: `${NOT_SEEN}: le costruisce tutte, e la memoria finisce` }, (context) => {
+test('salvataggi, 2: una tabella che dice di avere miliardi di righe non si costruisce, prima di averle contate', (context) => {
   // non si aspetta che la memoria finisca davvero: si guarda quante righe chiede
   const make = Array.from.bind(Array) as (...given: unknown[]) => unknown[]
   let most = 0
@@ -143,7 +151,7 @@ test('salvataggi, 2: una tabella che dice di avere miliardi di righe non si cost
   assert.ok(most < 1_000_000, `righe chieste: ${most}`)
 })
 
-test('PA-119: con un’ora che non può esistere la partita non si apre', { todo: `${NOT_SEEN}: si apre, e facendo scorrere il tempo rifà miliardi di mezzanotti finché la memoria finisce` }, () => {
+test('PA-119: con un’ora che non può esistere la partita non si apre', () => {
   // qui il tempo non si fa scorrere: non finirebbe
   const opens = (now: number): string => {
     const { say, take } = nodeRules({ check: null })
@@ -154,7 +162,7 @@ test('PA-119: con un’ora che non può esistere la partita non si apre', { todo
   assert.deepEqual([-1, 0, 2 ** 52].map(opens), ['cannotOpen', 'cannotOpen', 'cannotOpen'])
 })
 
-test('PA-119: cambiando una lettera qualsiasi la partita non si apre, oppure si apre e va avanti: non si ferma mai', { todo: `${NOT_SEEN}: ogni duecento lettere circa una ferma le regole` }, () => {
+test('PA-119: cambiando una lettera qualsiasi la partita non si apre, oppure si apre e va avanti: non si ferma mai', () => {
   const text = JSON.stringify(late), wrong: string[] = []
   // sempre le stesse: una lettera ogni 71, e al suo posto un numero diverso ogni volta
   for (let at = 5; at < text.length; at += 71) {

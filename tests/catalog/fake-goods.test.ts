@@ -2,7 +2,7 @@
 // hanno codici di regole: quelle vere sono di altri. I conti sono riscritti a mano, con i prezzi del catalogo.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { PRODUCTS, SUPPLIES } from '@/catalog'
+import { PRODUCTS, SUPPLIES, TRUCK_STAY, TRUCK_WAY } from '@/catalog'
 import type { Slot } from '@/shared/basics'
 import type { OrderLine } from '@/shared/commands'
 import { ACTION, TRUCK } from '@/shared/frame'
@@ -19,6 +19,8 @@ import type { TruckPage } from '@/shared/pages/truck'
 import { readPage, type FakeShop } from '@/stand-in/rules'
 import { DAY, HIDDEN, HOUR, MINUTE, ask, does, idAt, newShop, noticeOf, parcelAt, run, runUntil, untilIdle, works } from './fake-shop'
 
+/** Quanto ci mette il camion a entrare e a uscire. */
+const [COMES, GOES] = [TRUCK_WAY.comes, TRUCK_WAY.goes].map((way) => way.reduce((sum, { lasts }) => sum + lasts, 0))
 const FRIDGE: Slot = 8, SPAGHETTI: Slot = 14, SPAGHETTI_MODULE: Slot = 21, FREE_RACK: Slot = 25
 const cart = (shop: FakeShop, lines: readonly OrderLine[]): CartPage => ask<CartPage>(shop, 'cart', { cart: lines })
 /** Paga un carrello al prezzo che c'è scritto. */
@@ -136,17 +138,17 @@ test('TECNICA 11: il camion arriva con l’ordine, puntuale; la merce scende da 
   assert.equal(shop.deliveries[0].arrives, arrives)
   assert.equal(truck(), null)
   const coming = runUntil(shop, 'il camion entra', () => truck() !== null, 30)
-  assert.equal(shop.now, arrives - 6 * MINUTE)
+  assert.equal(shop.now, arrives - COMES)
   assert.ok(coming.segments.some(({ who }) => who === TRUCK))
   assert.deepEqual(truck()?.says, { code: 'truck.brings', crates: 5 })
-  const { changes } = runUntil(shop, 'la merce scende', () => shop.dock.some((crate) => crate !== null), 6)
+  const { changes } = runUntil(shop, 'la merce scende', () => shop.dock.some((crate) => crate !== null), COMES / MINUTE)
   assert.equal(shop.now, arrives)
   assert.ok(changes.some((change) => change.is === 'shelf' && change.furniture === SPAGHETTI_MODULE && change.units === 100 && change.by === undefined))
   assert.deepEqual(shop.dock, [{ product: 'butter', units: 20 }, { product: 'fresh-milk', units: 24 }, { product: 'fresh-milk', units: 24 }, null, null, null])
   assert.deepEqual([shop.deliveries, ask<DockPage>(shop, 'dock').says, ask<OrdersPage>(shop, 'orders').deliveries], [[], { code: 'dock.crates', crates: 3 }, []])
-  // resta dieci minuti, esce in sei, e la sua scheda si chiude
-  runUntil(shop, 'il camion se ne va', () => truck() === null, 17)
-  assert.ok(Math.abs(shop.now - arrives - 16 * MINUTE) <= 100)
+  // resta un po', esce, e la sua scheda si chiude
+  runUntil(shop, 'il camion se ne va', () => truck() === null, (TRUCK_STAY + GOES) / MINUTE + 1)
+  assert.ok(Math.abs(shop.now - arrives - TRUCK_STAY - GOES) <= 100)
 })
 
 test('TECNICA 11: il camion che viene da sé dice che cosa ha portato finché resta lì, anche dopo aver scaricato', () => {
@@ -154,7 +156,7 @@ test('TECNICA 11: il camion che viene da sé dice che cosa ha portato finché re
   runUntil(shop, 'il camion entra', () => truck() !== null, 30)
   const brings = truck()?.goods ?? []
   assert.ok(brings.length > 0 && brings.every(({ units, crates }) => units > 0 && crates > 0), JSON.stringify(brings))
-  runUntil(shop, 'la merce scende', () => shop.dock.some((crate) => crate !== null), 10)
+  runUntil(shop, 'la merce scende', () => shop.dock.some((crate) => crate !== null), COMES / MINUTE + 1)
   assert.deepEqual(truck()?.goods, brings)
 })
 
@@ -192,7 +194,7 @@ test('TECNICA 11: se allo scarico non c’è posto il resto aspetta sul camion, 
   shop.dock[2] = null
   run(shop, 0.2)
   assert.deepEqual([shop.dock[2], shop.deliveries, truck().goods[0].aboard], [{ product: 'butter', units: 20 }, [], 0])
-  runUntil(shop, 'il camion se ne va', () => readPage(shop, { page: 'truck' }) === null, 17)
+  runUntil(shop, 'il camion se ne va', () => readPage(shop, { page: 'truck' }) === null, (TRUCK_STAY + GOES) / MINUTE + 1)
 })
 
 test('formati.md, 4: i colli a bordo si dicono quando il camion parte per venire qui e dopo ogni scarico; chi arriva dopo li trova nello stato completo', () => {
@@ -203,10 +205,10 @@ test('formati.md, 4: i colli a bordo si dicono quando il camion parte per venire
   }
   order(shop, [{ product: 'butter', crates: 2 }])
   for (const place of [0, 1, 2, 3, 4]) shop.dock[place] = { product: 'pudding', units: 20 }
-  go(20)
+  go(16)
   assert.deepEqual(told, [], 'finché è via non c’è niente da dire')
-  go(20)
-  assert.deepEqual(told, [{ at: 24, crates: [butter, butter] }, { at: 30, crates: [butter] }])
+  go(24)
+  assert.deepEqual(told, [{ at: 17, crates: [butter, butter] }, { at: 30, crates: [butter] }])
   shop.dock[2] = null
   go(0.2)
   assert.deepEqual(told.slice(2), [{ at: 40, crates: [] }])

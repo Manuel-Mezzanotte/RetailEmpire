@@ -2,7 +2,7 @@
 // fuori, spessa uguale a qualunque distanza. Prima si segna dove sta la cosa; poi la si ridisegna spostata di poco in ogni direzione, e se ne
 // tiene solo ciò che esce dal segno. *Perché non gonfiarla:* agli spigoli vivi di uno scaffale la riga resterebbe aperta.
 import { AlwaysStencilFunc, BufferGeometry, Group, Mesh, NotEqualStencilFunc, ReplaceStencilOp, ShaderMaterial, Vector2, Vector3 } from 'three'
-import type { InstancedBufferGeometry, IUniform } from 'three'
+import type { InstancedBufferGeometry, IUniform, Matrix4 } from 'three'
 import { getFurniture } from '../catalog'
 import type { Thing } from '../shared/world'
 import type { Cast } from './cast'
@@ -18,6 +18,7 @@ import type { Parcels } from './parcels'
 import type { Playback } from './playback'
 import { shapeOf } from './shaper'
 import { sameThing } from './things'
+import type { Truck } from './truck'
 
 /** Quanto è spessa la riga chiara, in punti della pagina, su ciò che si indica e su ciò che è scelto; e il filo scuro che ha fuori. */
 export const WIDE = { over: 1.5, selected: 3 } as const, RIM = 1
@@ -43,7 +44,7 @@ const MOST = 3 * WAYS
 const AHEAD = 3
 const color = (name: string): string => `vec3(${bytesOf(name).map((value) => (value / 255).toFixed(4)).join(', ')})`
 
-/** La cosa com'è, o le sue copie spostate, dalla ricetta di chi la disegna: così segue le ante che si aprono e chi cammina. */
+/** La cosa com'è, o le sue copie spostate, dalla ricetta di chi la disegna: così segue le ante che si aprono, chi cammina e le porte del camion. */
 function shaderFor(recipe: Recipe, line: boolean): { vertexShader: string; fragmentShader: string } {
   return {
     vertexShader: /* glsl */ `
@@ -98,16 +99,26 @@ class Line {
     this.mark.geometry = this.copies.geometry = geometry ?? new BufferGeometry()
     this.mark.visible = this.copies.visible = !!geometry
   }
+  /** Dove sta ciò che si muove tutto intero, come il camion. */
+  follow(matrix: Matrix4): void {
+    for (const mesh of [this.mark, this.copies]) {
+      mesh.matrix.copy(matrix)
+      mesh.matrixWorldNeedsUpdate = true
+    }
+  }
   dispose(): void {
     this.mark.geometry.dispose()
     for (const { material } of [this.mark, this.copies]) (material as ShaderMaterial).dispose()
   }
 }
 
-/** Una cosa da contornare. `same`: finché sono gli stessi oggetti la sua forma non cambia. */
-export interface Subject { readonly kind: 'things' | 'people'; readonly same: readonly unknown[]; readonly shape: () => InstancedBufferGeometry | null }
+/** Le cose da contornare che si muovono in modo diverso: ognuna ha la ricetta di chi la disegna. */
+const KINDS = ['things', 'people', 'truck'] as const
+type Kind = (typeof KINDS)[number]
+/** Una cosa da contornare. `same`: finché sono gli stessi oggetti la sua forma non cambia. `matrix`: dove sta, se si muove tutta intera. */
+export interface Subject { readonly kind: Kind; readonly same: readonly unknown[]; readonly shape: () => InstancedBufferGeometry | null; readonly matrix?: Matrix4 }
 export interface Around {
-  readonly play: Playback; readonly furniture: Furniture; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly goods: Pick<Goods, 'shownOn' | 'volumesOn'>; readonly cast: Pick<Cast, 'figure'> | null
+  readonly play: Playback; readonly furniture: Furniture; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly goods: Pick<Goods, 'shownOn' | 'volumesOn'>; readonly cast: Pick<Cast, 'figure'> | null; readonly truck: Pick<Truck, 'figure'>
 }
 
 /** Un rettangolo per terra, largo e profondo così. */
@@ -116,7 +127,7 @@ const carpet = (width: number, depth: number): Shape => shapeOf([{ at: [0, 0, 0]
 const narrower = (shape: Shape, wide: number): Shape => ({ ...shape, at: shape.at.map((value, i) => (i % 3 === 1 ? value : value * wide)) })
 
 /** Com'è fatta la cosa da contornare, adesso. `null` se non si vede: non c'è più, o sta su un altro piano. */
-export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast }: Around, floor: number, near: boolean): Subject | null {
+export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast, truck }: Around, floor: number, near: boolean): Subject | null {
   const { shop, motion, rows } = play
   const person = (who: number | undefined): Subject | null => {
     const row = who === undefined ? undefined : rows.get(who), figure = row === undefined || motion.floor(row) !== floor ? null : cast?.figure(row, near)
@@ -127,6 +138,10 @@ export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast 
 
   if ('person' in thing) return person(shop.personById(thing.person)?.who)
   if ('owner' in thing) return person(shop.owner()?.who)
+  if ('truck' in thing) {
+    const figure = floor === 0 ? truck.figure(near) : null
+    return figure && { kind: 'truck', ...figure }
+  }
   if ('dock' in thing) {
     const { dockCells } = shop.structure, cell = carpet(1, 1)
     return things([dockCells, floor], () => dockCells.filter((one) => one.floor === floor).map(({ col, row }) => ({ shape: cell, x: col - 0.5, y: 0, z: row - 0.5, turn: 0, colors: 0, thing: plain })))
@@ -151,14 +166,14 @@ const RANKS: readonly Rank[] = ['over', 'selected']
 export class Outline {
   readonly group = new Group()
   private readonly size = { value: new Vector2(1, 1) }
-  private readonly lines: Readonly<Record<Rank, Readonly<Partial<Record<Subject['kind'], Line>>>>>
+  private readonly lines: Readonly<Record<Rank, Readonly<Partial<Record<Kind, Line>>>>>
   private readonly drawn: Record<Rank, Subject | null> = { over: null, selected: null }
 
-  /** `people`: come si mette al suo posto una persona; `null` finché il loro file non c'è. */
-  constructor(things: Recipe, people: Recipe | null) {
-    const of = (rank: Rank, bit: number, order: number): Readonly<Partial<Record<Subject['kind'], Line>>> => {
+  /** Come si mettono al loro posto una persona e il camion: `null` se il loro file non c'è. */
+  constructor(things: Recipe, people: Recipe | null, truck: Recipe | null) {
+    const of = (rank: Rank, bit: number, order: number): Readonly<Partial<Record<Kind, Line>>> => {
       const line = (recipe: Recipe): Line => new Line(this.group, recipe, this.size, WIDE[rank], bit, order)
-      return { things: line(things), ...(people && { people: line(people) }) }
+      return { things: line(things), ...(people && { people: line(people) }), ...(truck && { truck: line(truck) }) }
     }
     // il primo bit lo usano le sagome (`materials.ts`)
     this.lines = { over: of('over', 2, ORDER), selected: of('selected', 4, ORDER + 2) }
@@ -170,9 +185,10 @@ export class Outline {
     const things: Readonly<Record<Rank, Thing | null>> = { over: together(over, selected) ? null : over, selected }
     for (const rank of RANKS) {
       const thing = things[rank], now = thing && subjectOf(thing, around, view.floor, view.near), before = this.drawn[rank]
+      if (now?.matrix) this.lines[rank][now.kind]?.follow(now.matrix)
       if (now?.kind === before?.kind && now?.same.length === before?.same.length && (now?.same.every((one, i) => one === before?.same[i]) ?? true)) continue
       this.drawn[rank] = now
-      for (const kind of ['things', 'people'] as const) this.lines[rank][kind]?.show(now?.kind === kind ? now.shape() : null)
+      for (const kind of KINDS) this.lines[rank][kind]?.show(now?.kind === kind ? now.shape() : null)
     }
   }
 

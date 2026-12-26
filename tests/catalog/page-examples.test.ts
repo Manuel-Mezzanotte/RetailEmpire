@@ -5,13 +5,14 @@ import test from 'node:test'
 import { getFurniture, getGoods, getProduct } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { Can } from '@/shared/pages'
+import type { CustomerPage } from '@/shared/pages/customer'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import { FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
 import { format, sayCard, sayNotice } from '@/text'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-const { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner } = PAGES
+const { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer } = PAGES
 /** Lo spazio che non va a capo si legge come uno normale. */
 const plain = (text: string): string => text.replaceAll('\u00a0', ' ')
 const euros = (cents: number): string => plain(format.it.fullMoney(cents))
@@ -22,7 +23,7 @@ const hidden = { code: 'impossible' }
 
 test('formati.md, 6: con l’esempio acceso ogni pagina della merce e del lavoro dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
-  for (const page of ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner'] as const) {
+  for (const page of ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner', 'customer'] as const) {
     const { full, empty } = PAGES[page] as Examples
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])
@@ -161,4 +162,26 @@ test('formati.md, 6: il proprietario ha in mano un collo del prodotto che sta po
   assert.deepEqual([says, inHand, can], [{ code: 'owner.restock', product: 'spaghetti' }, [{ product: 'spaghetti', units: getProduct('spaghetti').crate }], { stop: null, putBack: null }])
   assert.deepEqual([owner.empty.holds, owner.empty.can satisfies Can<'stop' | 'putBack'>], [[], { stop: hidden, putBack: hidden }])
   assert.ok(owner.full.at > DAY)
+})
+
+test('formati.md, 6: nell’inventario di un cliente ci sono al massimo due articoli, un pezzo per uno, e la spesa è la loro somma (CL-12)', () => {
+  const { goods, total } = customer.full
+  assert.deepEqual(goods.map(({ product: id, units, cost }) => [getProduct(id).name.it, units, euros(cost)]), [['Latte fresco', 1, '1,60 €'], ['Spaghetti', 1, '1,40 €']])
+  assert.equal(euros(total), '3,00 €')
+  assert.deepEqual([customer.empty.goods, customer.empty.total, customer.empty.id === customer.full.id], [[], 0, true])
+})
+
+test('formati.md, 6: nel negozio finto la scheda di un cliente segue la sua spesa, e quando esce non c’è più', () => {
+  const shop = new FakeShop(GAME), read = (id: number): CustomerPage | null => readPage(shop, { page: 'customer', of: id }) as CustomerPage | null
+  shop.advance(shop.now + MINUTE)
+  const [first] = [...shop.people.values()].filter(({ look }) => look.kind === 'customer'), { id } = first.look, seen = new Set<number>()
+  assert.equal(read(shop.person(0).look.id), null, 'il proprietario non è un cliente')
+  for (let minute = 0; minute < 240 && read(id) !== null; minute++) {
+    const { goods, total } = read(id)!
+    assert.equal(goods.reduce((sum, { units }) => sum + units, 0), first.goods.length)
+    seen.add(total)
+    shop.advance(shop.now + MINUTE)
+  }
+  assert.equal(read(id), null)
+  assert.ok(seen.size > 1 && seen.has(0))
 })

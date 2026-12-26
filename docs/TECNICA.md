@@ -443,6 +443,7 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Una giornata intera da ipermercato, circa 1.120 gruppi | 5 s | 1,2 |
 | Il salto di 12 ore (PA-84) | 5 s | meno di 1 |
 | Regole ferme mentre si prepara un salvataggio | 80 ms | 35–41, con 5 MB di testo |
+| Riaprire ciò che si salva, prima di mandarlo, con cento scaffali e 400 clienti | 20 ms | 2,2, con le regole vere |
 | Comprimere un salvataggio, nel suo processo | 500 ms | 113–126, con 5 MB di testo |
 | Un messaggio alla vista | 4 kB | 1,6 di solito, 2,5 al massimo |
 | Ritardo fra un messaggio e il seguente, anche mentre si salva | 150 ms | 111 al massimo |
