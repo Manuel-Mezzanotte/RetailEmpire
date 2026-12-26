@@ -4,7 +4,7 @@ import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
-import type { AssignPage } from '@/shared/pages/assign'
+import type { AssignPage, Suitable } from '@/shared/pages/assign'
 import type { FurniturePage } from '@/shared/pages/furniture'
 import { cards, format, sayReason } from '@/text'
 import { useShop } from '../game/shop'
@@ -42,7 +42,7 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
       <div>
         <p className="px-3 pb-1 text-right text-sm text-muted-foreground">{words.holds}</p>
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {page.choices.map(({ product, waiting, holds }) => <Choice key={product} product={product} waiting={waiting} holds={holds} isNow={product === page.label} onClick={give(product)} />)}
+          {page.choices.map((choice) => <Choice key={choice.product} choice={choice} isNow={choice.product === page.label} onClick={give(choice.product)} />)}
         </ul>
       </div>
       {/* un modulo si libera dalla scheda, con il suo pulsante */}
@@ -55,21 +55,19 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
 }
 
 interface ChoiceProps {
-  readonly product: CatalogId
-  readonly waiting: number
-  readonly holds: number
+  readonly choice: Suitable
   readonly isNow: boolean
   readonly onClick: (event: MouseEvent<HTMLElement>) => void
 }
-/** Un prodotto che ci può stare, con quanti pezzi. Quelli che il negozio ha già e che non sono su nessun ripiano stanno in cima, e dicono quanti sono. */
-function Choice({ product, waiting, holds, isNow, onClick }: ChoiceProps) {
+/** Un prodotto che ci può stare, con quanti pezzi. In cima stanno quelli che il negozio ha già, o che arrivano, e che non hanno un ripiano: dicono quanti sono. */
+function Choice({ choice: { product, waiting, arriving, holds }, isNow, onClick }: ChoiceProps) {
   const { words } = useTexts(cards).assign, language = useLanguage()
   return (
     <li>
       <button type="button" aria-current={isNow || undefined} onClick={onClick} className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-accent aria-current:bg-accent">
         <span className="min-w-0 flex-1">
           {nameOf(product)[language]}
-          {waiting > 0 && <span className="block text-sm text-muted-foreground">{words.waiting({ units: waiting })}</span>}
+          {waiting + arriving > 0 && <span className="block text-sm text-muted-foreground">{words.waiting({ units: waiting, arriving })}</span>}
         </span>
         {isNow && <span className="text-primary"><Icon of={Check} /></span>}
         <span className="font-semibold tabular-nums">{format[language].count(holds)}</span>

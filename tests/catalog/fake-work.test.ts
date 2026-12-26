@@ -92,7 +92,7 @@ test('TECNICA 11: «Rifornisci» prende nel retro solo ciò che manca, e lo sist
   const news = untilIdle(shop)
   // cinque pacchi da 100: un minuto per prenderli, mezzo più uno per metterli a posto
   assert.deepEqual(gestures(news), [
-    { action: ACTION.crate, lasts: 1, furniture: RICE_MODULE, shelf: 1, units: 5 }, { action: ACTION.stock, lasts: 1.5, furniture: RICE, shelf: 1, units: 5 },
+    { action: ACTION.crate, lasts: 1, puts: false, furniture: RICE_MODULE, shelf: 1, units: 5 }, { action: ACTION.stock, lasts: 1.5, puts: true, furniture: RICE, shelf: 1, units: 5 },
   ])
   assert.deepEqual([shelf(shop, RICE), shelf(shop, RICE_MODULE)], [{ product: 'rice', units: 30 }, { product: 'rice', units: 35 }])
   // chi l'ha fatto è scritto, così la vista muove i pezzi con lui
@@ -116,7 +116,8 @@ test('TECNICA 11: dietro un’anta che gira ci vuole un minuto e mezzo in più, 
   works(shop, { kind: 'restock', furniture: idAt(shop, 8), shelves: [8] })
   const news = untilIdle(shop)
   // venti burri da 40: due minuti contando quello cominciato, più mezzo, più l'anta
-  assert.deepEqual(gestures(news), [{ action: ACTION.crate, lasts: 1, furniture: NONE, shelf: 0, units: 20 }, { action: ACTION.stock, lasts: 4, furniture: 8, shelf: 8, units: 20 }])
+  // allo scarico l'arredo non c'è: si dice in quale dei sei posti sta il collo, da 1
+  assert.deepEqual(gestures(news), [{ action: ACTION.crate, lasts: 1, puts: false, furniture: NONE, shelf: 5, units: 20 }, { action: ACTION.stock, lasts: 4, puts: true, furniture: 8, shelf: 8, units: 20 }])
   assert.deepEqual(news.changes.flatMap((change) => (change.is === 'hands' && change.who === 0 ? [change.holds?.fill] : [])), [3, undefined])
   assert.deepEqual([shop.dock[4], shelf(shop, 8, 8)], [null, { product: 'butter', units: 20 }])
 })
@@ -216,13 +217,15 @@ test('TECNICA 11: «Riporta in magazzino» svuota un ripiano un collo alla volta
   assert.deepEqual(owner(shop).says, { code: 'owner.takeBack', product: 'rice' })
   const taken = gestures(untilIdle(shop))
   // 25 pacchi, dieci per collo: tre giri. Al posto dov'erano, e poi nel modulo del riso
-  assert.deepEqual(taken.map(({ furniture, units, lasts }) => [furniture, units, lasts]), [[RICE, 10, 1], [RICE_MODULE, 10, 1], [RICE, 10, 1], [RICE_MODULE, 10, 1], [RICE, 5, 1], [RICE_MODULE, 5, 1]])
+  assert.deepEqual(taken.map(({ puts, furniture, units, lasts }) => [puts ? 'posa' : 'prende', furniture, units, lasts]), [
+    ['prende', RICE, 10, 1], ['posa', RICE_MODULE, 10, 1], ['prende', RICE, 10, 1], ['posa', RICE_MODULE, 10, 1], ['prende', RICE, 5, 1], ['posa', RICE_MODULE, 5, 1],
+  ])
   assert.deepEqual([shelf(shop, RICE), shelf(shop, RICE_MODULE)], [{ product: 'rice', units: 0 }, { product: 'rice', units: 65 }])
   assert.deepEqual(card(shop, RICE).shelves[0].can.takeBack, { code: 'takeBack.nothing' })
   // il budino sta in frigo, e nel retro non c'è un arredo freddo: finisce allo scarico
   works(shop, { kind: 'takeBack', furniture: idAt(shop, PUDDING), shelves: [10] })
   const [door, dock] = gestures(untilIdle(shop))
-  assert.deepEqual([door, dock], [{ action: ACTION.crate, lasts: 2.5, furniture: PUDDING, shelf: 10, units: 13 }, { action: ACTION.crate, lasts: 1, furniture: NONE, shelf: 0, units: 13 }])
+  assert.deepEqual([door, dock], [{ action: ACTION.crate, lasts: 2.5, puts: false, furniture: PUDDING, shelf: 10, units: 13 }, { action: ACTION.crate, lasts: 1, puts: true, furniture: NONE, shelf: 1, units: 13 }])
   assert.deepEqual(shop.dock[0], { product: 'pudding', units: 13 })
 })
 
@@ -254,8 +257,8 @@ test('TECNICA 11: «Sistema» porta nei moduli ciò che ci entra, e lascia allo 
   assert.deepEqual([dock().can.store, dock().says], [null, { code: 'dock.crates', crates: 2 }])
   works(shop, { kind: 'store' })
   assert.deepEqual([dock().coming, dock().can.store, owner(shop).says], [true, HIDDEN, { code: 'owner.store', product: 'flour' }])
-  const done = gestures(untilIdle(shop)).map(({ lasts, furniture, shelf: number, units }) => [lasts, furniture, number, units])
-  assert.deepEqual(done, [[1, NONE, 0, 12], [1, RICE_MODULE, 2, 12]])
+  const done = gestures(untilIdle(shop)).map(({ lasts, puts, furniture, shelf: number, units }) => [lasts, puts, furniture, number, units])
+  assert.deepEqual(done, [[1, false, NONE, 4, 12], [1, true, RICE_MODULE, 2, 12]])
   assert.deepEqual([shop.dock[1], shop.dock[3], shelf(shop, RICE_MODULE, 2)], [{ product: 'fresh-milk', units: 24 }, null, { product: 'flour', units: 48 }])
 })
 

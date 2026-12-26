@@ -14,6 +14,7 @@ import { enterPresses } from '../parts/choice'
 import { ButtonRow, OnIt } from './button-row'
 import { useChosenName } from './chosen-name'
 import { isRack, together } from './layout'
+import { Linked } from './linked'
 
 interface ShelfActionsProps {
   readonly page: FurniturePage
@@ -39,7 +40,7 @@ export function ShelfActions({ page, chosen, onAssign, takesFocus }: ShelfAction
   const assigning = !isMissing(assign) && <span ref={place} className="inline-flex"><Button size="small" tone={isAssignMain ? 'main' : 'quiet'} className={NARROW} onClick={onAssign}>{buttons.assign}</Button></span>
   return (
     <div className="flex flex-col gap-1.5">
-      {page.shelves.length > 1 && <p className="font-semibold">{name}</p>}
+      {page.shelves.length > 1 && <div className="font-semibold"><Linked product={shelves.length === 1 ? shelves[0].product : null}>{name}</Linked></div>}
       {isRack(page.model) ? (
         <ButtonRow why={free} could={[{ code: 'shelf.neededAt', at: 0 }]}>
           {(reason) => (

@@ -7,7 +7,7 @@ import type { AssignPage } from '@/shared/pages/assign'
 import type { FurniturePage, ThingPage } from '@/shared/pages/furniture'
 import type { ParcelPage } from '@/shared/pages/parcel'
 import type { Saying } from '@/shared/pages/saying'
-import { cards, furnitureName, parts, sayCard } from '@/text'
+import { cards, furnitureName, parts } from '@/text'
 import { CommandButton } from '../game/command-button'
 import type { Open } from '../game/controls'
 import { useControls, useLastPage, useShop } from '../game/shop'
@@ -18,7 +18,7 @@ import { AssignList } from './assign-list'
 import { OnIt } from './button-row'
 import { Frame, useGone } from './frame'
 import { isRack } from './layout'
-import { Room } from './room'
+import { Says } from './says'
 import { ShelfActions } from './shelf-actions'
 import { Shelves } from './shelves'
 
@@ -34,10 +34,13 @@ interface Doing {
   readonly byKeyboard: boolean
 }
 
+/** Che cosa si stava facendo in ogni scheda da cui si è saltati altrove: tornando con il «‹» si ritrova uguale (SC-04). */
+const left = new WeakMap<Open, Doing>()
+
 /** La scheda di un arredo: finché è in viaggio la sagoma, poi il pacco da montare, poi l'arredo pronto (SC-59). Cambia da sola. */
 export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: number | null }) {
   const shop = useShop(), { open } = useControls(shop), language = useLanguage(), { cancel } = useTexts(parts).buttons
-  const [kept, keep] = useState<Doing | null>(null), doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], isAssigning: false, byKeyboard: false }
+  const [kept, setKept] = useState<Doing | null>(() => left.get(open) ?? null), doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], isAssigning: false, byKeyboard: false }
   // la scheda da cui si è aperto l'elenco: dice di che cosa si parla
   const [from, setFrom] = useState<FurniturePage | null>(null), wanted = ({ shelves }: FurniturePage): readonly number[] => doing.shelves ?? shelves.map((_, index) => index + 1)
   // finché la pagina nuova non è arrivata resta quella di prima: fra la scheda e l'elenco non si vede mai un riquadro vuoto
@@ -45,6 +48,10 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   const box = useRef<HTMLDivElement>(null), top = useRef(0), isList = page?.page === 'assign'
   // l'elenco si legge dall'inizio; tornando si ritrova il punto dov'era (SC-05)
   useLayoutEffect(() => { if (box.current?.parentElement) box.current.parentElement.scrollTop = isList ? 0 : top.current }, [isList])
+  const keep = (next: Doing): void => {
+    left.set(open, next)
+    setKept(next)
+  }
   const back = (): void => keep({ ...doing, isAssigning: false })
   // Esc chiude l'elenco e non la scheda, anche se è premuto prima che l'elenco sia arrivato
   useKeys('confirm', ({ key }) => {
@@ -77,7 +84,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         {page.page === 'furniture' && (
           <div className="flex flex-col gap-3">
             {/* prima di tutto che cosa succede (SC-56) */}
-            <p className="font-semibold"><Room sentences={couldSay(page).map((says) => sayCard(says, language))}>{sayCard(page.says, language)}</Room></p>
+            <Says could={couldSay(page)}>{page.says}</Says>
             {page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, byKeyboard: false })} />}
           </div>
         )}
@@ -97,10 +104,10 @@ function onlyFirst(event: MouseEvent): void {
 
 /** Un arredo in viaggio o da montare. */
 function Parcel({ page }: { readonly page: ParcelPage }) {
-  const { words, buttons } = useTexts(cards).thing, language = useLanguage()
+  const { words, buttons } = useTexts(cards).thing
   return (
     <div className="flex flex-col gap-3">
-      <p className="font-semibold">{sayCard(page.says, language)}</p>
+      <Says>{page.says}</Says>
       {page.coming && <OnIt>{words.building}</OnIt>}
       <CommandButton main command={{ do: 'owner.work', work: { kind: 'build', furniture: page.id } }} can={page.can.build}>{buttons.build}</CommandButton>
       <Paid>{page.paid}</Paid>

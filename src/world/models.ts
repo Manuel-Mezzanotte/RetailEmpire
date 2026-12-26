@@ -57,9 +57,9 @@ export function siteModels(list: ModelIndex = index as unknown as ModelIndex, ad
   return { load: (key) => once(key, async (file) => ({ ...(await readModel(file)), stacks: list.files[key].stacks === true })), pack: (key) => once(key, readPack), people: () => once('people', readPeople) }
 }
 
-/** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i fogli stampati sulle confezioni, i muri, l'insegna, ciò che sta intorno, le persone. */
+/** Che cosa scaricare: arredi, forme delle confezioni e dei colli, i fogli stampati sulle confezioni, i muri, l'insegna, ciò che sta intorno, il camion, le persone. */
 export interface Wanted {
-  readonly furniture?: Iterable<CatalogId>; readonly shapes?: Iterable<string>; readonly sheets?: boolean; readonly building?: boolean; readonly sign?: boolean; readonly outdoor?: boolean; readonly people?: boolean
+  readonly furniture?: Iterable<CatalogId>; readonly shapes?: Iterable<string>; readonly sheets?: boolean; readonly building?: boolean; readonly sign?: boolean; readonly outdoor?: boolean; readonly vehicles?: boolean; readonly people?: boolean
 }
 
 /** I modelli già arrivati. Chi disegna chiede e va avanti; al posto di quelli che mancano c'è una forma di riserva. */
@@ -70,6 +70,7 @@ export class Library {
   private walls: Pack | null = null
   private letters: Pack | null = null
   private garden: Pack | null = null
+  private wheeled: Pack | null = null
   private persons: PeopleModel | null = null
   private printed: PackSheets | null = null
   constructor(private readonly source: ModelSource, private readonly missing: (id: string) => void) {}
@@ -91,12 +92,14 @@ export class Library {
   get sign(): Pack | null { return this.letters }
   /** Alberi, siepi e case. `null`: intorno c'è solo prato. */
   get outdoor(): Pack | null { return this.garden }
+  /** Il camion. `null`: la merce arriva lo stesso, ma lui non si vede. */
+  get vehicles(): Pack | null { return this.wheeled }
   get people(): PeopleModel | null { return this.persons }
   /** Ciò che è stampato sulle confezioni. Prima che arrivi, niente: le confezioni portano un'etichetta semplice. */
   get sheets(): PackSheets { return this.printed ?? NO_SHEETS }
 
   /** Aspetta che ci sia tutto questo. `arrived` conta i file arrivati. */
-  async want({ furniture = [], shapes = [], sheets = false, building = false, sign = false, outdoor = false, people = false }: Wanted, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
+  async want({ furniture = [], shapes = [], sheets = false, building = false, sign = false, outdoor = false, vehicles = false, people = false }: Wanted, arrived: (count: number, of: number) => void = () => {}): Promise<void> {
     const waiting: (() => Promise<void>)[] = []
     for (const id of new Set(furniture)) {
       const key = furnitureKey(id)
@@ -107,6 +110,7 @@ export class Library {
     if (building && !this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
     if (sign && !this.letters) waiting.push(async () => { this.letters = (await this.source.pack('sign')) ?? this.instead('sign', null) })
     if (outdoor && !this.garden) waiting.push(async () => { this.garden = (await this.source.pack('outdoor')) ?? this.instead('outdoor', null) })
+    if (vehicles && !this.wheeled) waiting.push(async () => { this.wheeled = (await this.source.pack('vehicles')) ?? this.instead('vehicles', null) })
     if (people && !this.persons) waiting.push(async () => { this.persons = (await this.source.people()) ?? this.instead('people', null) })
     let count = 0
     await Promise.all(waiting.map(async (get) => {
@@ -199,7 +203,7 @@ export async function readPack(file: ArrayBuffer): Promise<Pack> {
   const [root] = scene.children, pieces = new Map<string, { near: Form; far: Form }>(), notes = new Map<string, Record<string, unknown>>()
   for (const node of root.children) {
     const [, name = node.name, detail] = (PIECE.exec(node.name) ?? []) as (string | undefined)[], form = formOf(node)
-    notes.set(name, node.userData)
+    notes.set(name, { ...node.userData, ...placeOf(node) })
     if (detail) pieces.set(name, { near: EMPTY, far: EMPTY, ...pieces.get(name), [detail]: form })
     else if (form.opaque || form.glass) pieces.set(name, { near: form, far: form })
   }
