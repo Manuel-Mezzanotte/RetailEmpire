@@ -27,7 +27,10 @@ export const reasons: Examples = {
   'place.needsSupport': SUPPORTS.map((support) => ({ support })),
   'place.doorBlocked': [{}],
   'place.landingBlocked': [{ furniture: named('structure-stairs', 1) }],
-  'place.noFront': [{ furniture: CHECKOUT, others: 0 }, { furniture: IN_HAND, others: 0 }],
+  'place.noFront': [
+    { furniture: CHECKOUT, side: 'front', others: 0 }, { furniture: CHECKOUT, side: 'back', others: 0 },
+    { furniture: named('clothes-rail-round', 1), side: 'around', others: 0 }, { furniture: IN_HAND, side: 'back', others: 0 },
+  ],
   'place.closesWay': [{ to: CHECKOUT, others: 3 }, { to: IN_HAND, others: 0 }, { to: 'entrance', others: 0 }, { to: 'dock', others: 0 }],
   'place.truckBlocked': [{}],
   'place.carBlocked': [{ furniture: named('parking-space', 5) }],
@@ -74,7 +77,7 @@ export const reasons: Examples = {
 /** Altri casi, che i capitoli non scrivono: uno solo invece di tanti, e una colonna al posto di un arredo. */
 export const moreReasons: Partial<Examples> = {
   'place.taken': [{ by: 'column' }],
-  'place.noFront': [{ furniture: CHECKOUT, others: 1 }],
+  'place.noFront': [{ furniture: CHECKOUT, side: 'front', others: 1 }, { furniture: IN_HAND, side: 'front', others: 0 }, { furniture: IN_HAND, side: 'around', others: 0 }],
   'place.closesWay': [{ to: CHECKOUT, others: 1 }, { to: CHECKOUT, others: 0 }],
   'money.short': [{ missing: 100 }],
   'sell.noRoom': [{ units: 1 }],

@@ -1,7 +1,7 @@
 // Il processo delle regole: riceve le buste della pagina e risponde con le sue (docs/tecnica/formati.md, 9). Qui non c'è niente del
 // browser, nemmeno l'ora: quanti passi fare glielo dice chi lo fa andare (loop.ts). Così in Node si prova tutto, un passo alla volta.
-import { MINUTE, STEP } from '../catalog'
-import { CannotOpen, advance, apply, createGame, pack, pageOf, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
+import { DAY, MINUTE, STEP } from '../catalog'
+import { CannotOpen, advance, apply, checkAccounts, createGame, pack, pageOf, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
 import type { Time } from '../shared/basics'
 import type { Command } from '../shared/commands'
 import type { FromRules, PageState, ToRules } from '../shared/envelopes'
@@ -69,6 +69,8 @@ export class RulesProcess {
       this.pace = pace
       advance(state, before + steps * STEP)
       if (Math.floor(state.now / MINUTE) > Math.floor(before / MINUTE)) this.checkAll(state)
+      const day = Math.floor(state.now / DAY)                       // il giorno che si è appena chiuso: il primo è l'1 (PA-50)
+      if (day > Math.floor(before / DAY)) this.checkDay(state, day)
       this.sendFrame(state)
       if (state.now >= this.pagesDue) this.sendPages(state)
     })
@@ -202,6 +204,10 @@ export class RulesProcess {
   private checkAll(state: State): void {
     const [problem] = this.parts.check?.(state) ?? []
     if (problem) throw new Unsound(problem.rule, `${problem.rule}: ${problem.says}`)
+  }
+  /** A mezzanotte si rifanno i conti della merce e dei soldi. Se non tornano si dice, e la partita va avanti (docs/tecnica/regole.md, 12). */
+  private checkDay(state: State, day: number): void {
+    for (const code of new Set(checkAccounts(state).map(({ rule }) => rule))) this.parts.post({ kind: 'checkFailed', code, day }, [])
   }
 }
 
