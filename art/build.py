@@ -103,10 +103,10 @@ def jobs():
             out.append(Job('shapes', 'packages', row['id'], build and thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
+    out.append(Job('shapes', 'crate', 'parcel', thing('parcel', crates.parcel)))
     out.append(Job('', 'building', 'building', building))
     out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
-    if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
-        out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
+    out.append(Job('', 'sign', 'sign', lambda: many('sign', *importlib.import_module('store_sign').sign())))
     return [job for job in out if job.wanted()]
 
 
@@ -140,17 +140,24 @@ def fixture(build, item):
 
 
 def building():
-    """L'edificio: tanti pezzi in un file solo, come `wall_near`, con un elenco di zone per tutti."""
     walls = importlib.import_module('building')
-    made, root = walls.building(), empty('building', None)
+    return many('building', walls.building(), {f'{name}_{detail}': data for name, data in walls.LEAVES.items() for detail in ('near', 'far')})
+
+
+def many(name, made, notes):
+    """Tanti pezzi in un file solo, con un elenco di zone per tutti. `notes`: ciò che un pezzo sa oltre alla sua forma; chi non ha forma è un punto."""
+    root = empty(name, None)
     for m in made:
         ob = m.to_blender(m.name)
         ob.parent = root
-        for key, value in walls.LEAVES.get(m.name.rpartition('_')[0], {}).items():
+        for key, value in notes.get(m.name, {}).items():
             ob[key] = value
-    root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
-    for m in made:
+        for h in m.hooks:
+            empty(h['name'], root, h['at'], h['data'])
         print(f'·   {m.name}: {m.triangles()} triangoli')
+    for point in notes.keys() - {m.name for m in made}:
+        empty(point, root, data=notes[point])
+    root['zones'] = [made[0].zone_info[z] for z in made[0].zones]
     sums = [sum(m.triangles() for m in made if m.lod == lod) for lod in (0, 1)]
     return {'triangles': sums, 'zones': made[0].zones, 'points': [m.name for m in made]}, {'export_animations': False, 'export_texcoords': False}
 

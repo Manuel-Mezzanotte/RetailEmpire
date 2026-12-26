@@ -10,7 +10,7 @@ export const GHOST_COLORS = { yes: '#2fb463', no: '#f0453a', coming: '#7f9fb4' }
 /** Quanto si vede la parte di una sagoma nascosta da altro. */
 const HIDDEN = 0.3
 /** Quanto si mescola la tinta con i colori veri, e quanto si vede in tutto. In viaggio l'arredo è un disegno, come su un progetto. */
-const LOOKS = {
+export const LOOKS = {
   yes: { color: GHOST_COLORS.yes, mix: 0.72, alpha: 0.62 },
   no: { color: GHOST_COLORS.no, mix: 0.72, alpha: 0.62 },
   coming: { color: GHOST_COLORS.coming, mix: 0.6, alpha: 0.55 },
@@ -18,8 +18,8 @@ const LOOKS = {
 export type GhostLook = keyof typeof LOOKS
 const NAMES = Object.keys(LOOKS) as readonly GhostLook[]
 
-/** Una sagoma: la forma, vetri compresi, il posto, e la riga dei suoi colori veri. */
-export interface Figure { readonly form: Form; readonly x: number; readonly z: number; readonly turn: number; readonly colors: number; readonly look: GhostLook }
+/** Una sagoma: la forma, vetri compresi, il posto, e la riga dei suoi colori veri. `thing`: la sua riga nella tabella degli arredi, per chi la legge. */
+export interface Figure { readonly form: Form; readonly x: number; readonly z: number; readonly turn: number; readonly colors: number; readonly look: GhostLook; readonly thing?: number }
 
 const numbers = (list: readonly number[]): string => list.map((value) => value.toFixed(4)).join(', ')
 const RECIPE: Recipe = {
@@ -44,8 +44,8 @@ export class Ghosts {
   private readonly meshes: readonly Mesh[]
 
   /** `through`: si vede anche la parte nascosta. Serve a chi sceglie il posto: una sagoma rossa può finire tutta dentro ciò che c'è già. */
-  constructor(wardrobe: Wardrobe, through: boolean) {
-    const { depth, color } = wardrobe.ghost(RECIPE)
+  constructor(wardrobe: Wardrobe, through: boolean, recipe: Recipe = RECIPE) {
+    const { depth, color } = wardrobe.ghost(recipe)
     // la parte nascosta va per prima: poi la sagoma ha la sua profondità, e nasconderebbe sé stessa
     this.meshes = [...(through ? [wardrobe.behind(BEHIND)] : []), depth, color].map((material, i) => {
       const mesh = new Mesh(new BufferGeometry(), material)
@@ -58,7 +58,7 @@ export class Ghosts {
 
   /** Le sagome di adesso, al posto di quelle di prima. */
   show(figures: readonly Figure[]): void {
-    const merged = merge(figures.flatMap(({ form, x, z, turn, colors, look }) => [form.opaque, form.glass].flatMap((shape) => (shape ? [{ shape, x, y: 0, z, turn, colors, thing: NAMES.indexOf(look) }] : []))))
+    const merged = merge(figures.flatMap(({ form, x, z, turn, colors, look, thing = NAMES.indexOf(look) }) => [form.opaque, form.glass].flatMap((shape) => (shape ? [{ shape, x, y: 0, z, turn, colors, thing }] : []))))
     const geometry = merged ? geometryOf(merged) : new BufferGeometry()
     this.meshes[0].geometry.dispose()
     for (const mesh of this.meshes) { mesh.geometry = geometry; mesh.visible = !!merged }
