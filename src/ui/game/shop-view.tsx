@@ -3,14 +3,18 @@
 import { cn } from 'cn'
 import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
-import { bars } from '@/text'
+import { bars, bell } from '@/text'
 import { BrokenCard, CardOf } from '../cards/card-of'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
+import { Arriving } from '../notices/arriving'
+import { NoticesWindow } from '../notices/notices-window'
 import { CameFrom } from '../parts/back'
 import { BarButton } from '../parts/bar'
 import { BottomBar } from '../parts/bottom-bar'
+import { onlyFirst } from '../parts/button'
 import { PageGuard } from '../parts/page-guard'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
@@ -26,10 +30,21 @@ import { ShopContext, useControls, usePage, useShop } from './shop'
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni non sono fra queste: si aprono dall'ingranaggio. */
 const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }, { id: 'products', key: '2', icon: ShoppingBasket }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
+const NONE: readonly Notice[] = []
+/** Dentro il tablet, che sta nel mezzo della finestra: dal suo angolo in alto a destra, la prima riga è alta 48. */
+const UNDER_THE_CLOSE = 'top-[calc(50%-var(--spacing-tablet-height)/2+56px)] right-[calc(50%-var(--spacing-tablet-width)/2+16px)]'
+
+interface ShopViewProps {
+  readonly shop: OpenShop
+  // come in `GameScreen`
+  readonly gamePage?: ReactNode
+  readonly notices?: readonly Notice[]
+}
+
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
-export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly gamePage?: ReactNode }) {
+export function ShopView({ shop, gamePage, notices: own = NONE }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
-  const { sections } = useTexts(bars), tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
+  const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
   useShopKeys(shop, now, bar)
   return (
     <ShopContext value={{ ...shop, bar }}>
@@ -37,7 +52,14 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
       <div inert={tablet} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
         {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio, sotto la barra */}
         {bar?.paused && <div className="pointer-events-none! absolute inset-x-0 top-bar-top bottom-0 border-2 border-white/80" />}
-        {bar && <div className="absolute inset-x-0 top-0"><TopBar bar={bar} onPause={pause} onSettings={gamePage ? () => controls.openTablet('settings') : undefined} /></div>}
+        {bar && (
+          <div className="absolute inset-x-0 top-0">
+            <TopBar
+              bar={bar} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onPause={pause}
+              onSettings={gamePage ? () => controls.openTablet('settings') : undefined}
+            />
+          </div>
+        )}
         {bar && <Begin paused={bar.paused} />}
         <ViewButtons wallsUp={now.wallsUp} />
         {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
@@ -61,6 +83,13 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
           </Tablet>
         )}
       </CameFrom>
+      {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
+      {bar && (
+        <div onClickCapture={onlyFirst} className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-14 bottom-36 left-3 items-start')}>
+          {open.is === 'notices' && <NoticesWindow week={open.week} />}
+          <PageGuard instead={() => null}><Arriving own={own} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
+        </div>
+      )}
       {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
       {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
     </ShopContext>
@@ -129,6 +158,7 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null)
       // una partita si apre sempre ferma (PA-48): se la barra non è ancora arrivata, Spazio la fa partire
       ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
+      n: () => controls.toggleNotices(),
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(isInHand(open) ? { r: () => controls.turn() } : {}),
     }[name]

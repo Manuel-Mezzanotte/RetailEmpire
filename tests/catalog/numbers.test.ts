@@ -64,7 +64,7 @@ test('ME-26: la spesa e le buste arrivano dopo 2 ore, le cose di casa dopo 4, qu
 
 test('i numeri di negozio-3d.md, 4.5: il camion entra in 8 minuti, sta fermo 10 ed esce in 9; dove va lo dice il disegno di CO-07', () => {
   const { comes, goes } = catalog.TRUCK_WAY, minutes = (way: readonly catalog.Drive[]) => way.map(({ lasts }) => lasts / 1_000)
-  assert.deepEqual([minutes(comes), minutes(goes), catalog.TRUCK_STAY / 1_000], [[5, 3], [3, 6], 10])
+  assert.deepEqual([minutes(comes), minutes(goes), catalog.TRUCK_STAY / 1_000], [[8, 5], [9, 10], 10])
   // la via non ha salti: ogni pezzo comincia dove finisce quello prima, e si va sempre dritti
   const way = [...comes, ...goes]
   for (const [index, { from, to }] of way.entries()) {
@@ -166,6 +166,13 @@ test('i numeri di SO-01 e SV-21: un intero sono mille parti, e nella fase 1 si c
   assert.equal(catalog.BUILT_PHASE, 1)
   const phases = new Set([...catalog.FURNITURE, ...catalog.PRODUCTS, ...catalog.STRUCTURE].map(({ phase }) => phase))
   assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
+})
+
+test('i numeri di SV-01, SV-05 e SV-06: gli XP di uno scontrino e di ogni livello, e i punti dei premi', () => {
+  assert.deepEqual(catalog.XP_FROM, { receipt: 2 })
+  assert.equal(catalog.LAST_LEVEL, 300)
+  assert.deepEqual(catalog.LEVEL_XP, { first: 130, steepUntil: 12, steep: 170, gentle: 10 })
+  assert.deepEqual(catalog.LEVEL_POINTS.map(({ every, points }) => [every, points]), [[25, 5], [10, 3], [5, 2], [1, 1]])
 })
 
 test('i nomi di CO-123: chi ha un nome corto sta nel catalogo, e casse, casse automatiche e carrello sono quelli del capitolo', () => {

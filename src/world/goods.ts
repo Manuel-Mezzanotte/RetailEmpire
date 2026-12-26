@@ -6,6 +6,7 @@ import { SUPPLIES, getGoods, getShape, holds, measuresOf } from '../catalog'
 import type { CatalogId, Cell, Slot } from '../shared/basics'
 import type { FurnitureModel } from '../shared/catalog'
 import type { DockCrate } from '../shared/frame'
+import { NONE } from '../shared/frame'
 import type { Company } from './furniture'
 import type { Standing } from './grid'
 import { Landing } from './landing'
@@ -102,12 +103,13 @@ export class Goods {
     this.set(key, { product, crate, at, units, each, capacity }, () => layoutOf(model, shelf, product, crate, this.shapeOf(keyOf({ product, crate })), capacity), arrives)
   }
   /** I posti dello scarico: un collo l'uno, a terra in mezzo alla sua casella. */
-  dock(crates: readonly (DockCrate | null)[], cells: readonly Cell[], arrives = false): void {
-    cells.forEach(({ col, row }, i) => {
-      const key = `dock:${i}`, product = crates[i]?.product, at = { x: col - 0.5, z: row - 0.5, turn: LAID[i % LAID.length] }
-      if (product) this.set(key, { product, crate: true, at, units: 1, each: 1, capacity: 1 }, () => ALONE, arrives)
-      else this.clear(key)
-    })
+  dock(crates: readonly (DockCrate | null)[], cells: readonly Cell[], arrives = false): void { cells.forEach((cell, i) => this.lay(i + 1, cell, crates[i] ?? null, arrives)) }
+  /** Un posto dello scarico, da 1: come nei tratti, il suo arredo è `NONE`. Con zero pezzi il collo non c'è ancora, ma si sa dove andrà. */
+  lay(place: number, { col, row }: Cell, crate: { readonly product: CatalogId | null; readonly units: number } | null, arrives = false): void {
+    const key = `${NONE}:${place}`, product = crate?.product
+    if (!product) { this.clear(key); return }
+    const at = { x: col - 0.5, z: row - 0.5, turn: LAID[(place - 1) % LAID.length] }
+    this.set(key, { product, crate: true, at, units: Math.min(1, crate.units), each: 1, capacity: 1 }, () => ALONE, arrives)
   }
   private set(key: string, now: Omit<Shelf, 'layout'>, layout: () => Shelving, arrives: boolean): void {
     const before = this.shelves.get(key), same = !!before && before.product === now.product && before.crate === now.crate && before.capacity === now.capacity && sameSpot(before.at, now.at)
@@ -126,7 +128,10 @@ export class Goods {
   }
   remove(slot: Slot): void { for (const key of [...this.shelves.keys()]) if (key.startsWith(`${slot}:`)) this.clear(key) }
 
-  /** Il pezzo, o il collo, che sparisce o compare quando ci sono `units` pezzi: lì va la mano. In metri nel negozio, con quanto è ingrandito. */
+  /**
+   * Il pezzo, o il collo, che sparisce o compare quando ci sono `units` pezzi: lì va la mano. In metri nel negozio, con quanto è ingrandito.
+   * Allo scarico l'arredo è `NONE`, e il ripiano il posto.
+   */
   spotOf(slot: Slot, shelf: number, units: number): { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number } | null {
     const kept = this.shelves.get(`${slot}:${shelf}`)
     if (!kept?.layout.count) return null

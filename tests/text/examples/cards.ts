@@ -31,8 +31,17 @@ export const cards: Examples<typeof texts.it> = {
   },
   assign: {
     words: {
-      waiting: [{ units: 1 }, { units: 12 }],
+      waiting: [{ units: 1, arriving: 0 }, { units: 60, arriving: 0 }, { units: 60, arriving: 24 }, { units: 60, arriving: 1 }, { units: 0, arriving: 24 }],
     },
+  },
+  truck: {
+    words: {
+      crates: [{ crates: 1 }, { crates: 3 }],
+      aboard: [{ units: 1 }, { units: 24 }],
+    },
+  },
+  goods: {
+    words: { units: [{ units: 1 }, { units: 36 }] },
   },
   says: {
     words: {

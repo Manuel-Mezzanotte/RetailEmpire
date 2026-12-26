@@ -36,11 +36,12 @@ const TURN: Point = { x: 70, z: 88.25 }
 export const TRUCK_STOP: Point = { x: 70, z: 75.5 }                      // negozio-3d.md, 4.5
 /**
  * La via del camion, che nella fase 1 è sempre la stessa: viene da est, svolta ed entra; poi esce in retromarcia e prosegue verso ovest.
- * *Perché ogni pezzo ha i suoi minuti:* sulla strada va a 50 all'ora, nel piazzale a 15.
+ * *Perché ogni pezzo ha i suoi minuti:* sulla strada va a 50 all'ora, nel piazzale a 15. Dentro ci sono anche le frenate, le porte che si
+ * aprono e si chiudono, e il tempo di cambiare verso.
  */
 export const TRUCK_WAY: { readonly comes: readonly Drive[]; readonly goes: readonly Drive[] } = {   // negozio-3d.md, 4.5
-  comes: [{ from: { x: 140, z: TURN.z }, to: TURN, lasts: minutes(5) }, { from: TURN, to: TRUCK_STOP, lasts: minutes(3) }],
-  goes: [{ from: TRUCK_STOP, to: TURN, lasts: minutes(3) }, { from: TURN, to: { x: -20, z: TURN.z }, lasts: minutes(6) }],
+  comes: [{ from: { x: 140, z: TURN.z }, to: TURN, lasts: minutes(8) }, { from: TURN, to: TRUCK_STOP, lasts: minutes(5) }],
+  goes: [{ from: TRUCK_STOP, to: TURN, lasts: minutes(9) }, { from: TURN, to: { x: -20, z: TURN.z }, lasts: minutes(10) }],
 }
 /** Quanto resta fermo dopo aver scaricato l'ultimo collo. */
 export const TRUCK_STAY = minutes(10)                                    // negozio-3d.md, 4.5

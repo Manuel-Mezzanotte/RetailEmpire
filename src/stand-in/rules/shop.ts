@@ -1,7 +1,8 @@
 // Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts, i lavori del proprietario in
 // work.ts, i comandi in commands.ts. Ha le stesse funzioni della porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa
 // cambia poco quando arrivano.
-import { DAY, MINUTE, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
+import { DAY, MINUTE, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, TRUCK_STOP, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
+import type { Drive } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
 import type { CatalogId, Cell, Cents, Id, Named, Place, Slot, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
@@ -27,7 +28,7 @@ type Face = 'happy' | 'calm' | 'upset'
 type Icon = Snapshot['furniture'][number]['icon']
 /** Un tratto con i suoi istanti; nei messaggi diventano secondi contati dall'ora in testa. */
 interface Moment {
-  readonly who: Slot; readonly action: Action; readonly atOnce: boolean; readonly furniture: Slot; readonly shelf: number; readonly units: number
+  readonly who: Slot; readonly action: Action; readonly atOnce: boolean; readonly puts: boolean; readonly furniture: Slot; readonly shelf: number; readonly units: number
   readonly from: Point; readonly to: Point; readonly start: Time; readonly end: Time
 }
 export interface Person {
@@ -113,7 +114,8 @@ export class FakeShop {
   /** Quanti pezzi si sono venduti, e in che giorno. */
   private sold: { readonly day: number; readonly units: Map<CatalogId, number> } = { day: 0, units: new Map() }
   private path = new Uint16Array()
-  private truckAt: Moment | null = null
+  /** Ciò che fa il camion: i pezzi del suo viaggio, o lui fermo allo scarico. */
+  private truckAt: readonly Moment[] = []
   private nextId: Id = 1
   private nextTurn = 1
   private alarms: { readonly at: Time; readonly turn: number; readonly script: Script }[] = []
@@ -136,7 +138,7 @@ export class FakeShop {
     this.start(truck(this))
     this.start(this.bell.watch(this))
     this.refresh()
-    this.bell.check(this)
+    this.bell.open(this)
     this.takeFrame()
   }
 
@@ -188,7 +190,8 @@ export class FakeShop {
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
       people: people.map(({ who, look, holds, face }) => ({ who, person: look, holds, face, hurry: false })),
-      ...this.write([...people.map(({ doing }) => doing), ...(this.truckAt ? [this.truckAt] : [])]),
+      // «subito» vale solo appena succede: in uno stato completo non si dice, come nelle regole vere
+      ...this.write([...people.map(({ doing }) => ({ ...doing, atOnce: false })), ...this.truckAt.filter(({ action, end }) => action === ACTION.idle || end > this.now)]),
     }
   }
 
@@ -213,22 +216,22 @@ export class FakeShop {
 
   enter(who: Slot, about: Omit<PersonLook, 'id'>, cell: Cell, look = cellCenter(cell)): void {
     const person: PersonLook = { id: this.nextId++, ...about }, at = cellCenter(cell)
-    const doing: Moment = { who, action: ACTION.idle, atOnce: false, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
+    const doing: Moment = { who, action: ACTION.idle, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
     this.people.set(who, { who, look: person, holds: null, face: 'calm', cell, doing, goods: [] })
     this.moments.push(doing)
     this.tell({ is: 'enter', who, person })
   }
   leave(who: Slot): void {
     this.people.delete(who)
-    if (who === TRUCK) this.truckAt = null
+    if (who === TRUCK) this.truckAt = []
     this.tell({ is: 'leave', who })
   }
 
   /** Fa vedere un gesto, e rende quanto dura: lo si aspetta con `yield`. Se quello di prima non è finito, lo interrompe subito. */
-  show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number } = {}): Time {
+  show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number; readonly puts?: boolean } = {}): Time {
     const person = this.person(who)
     person.doing = {
-      who, action, atOnce: person.doing.end > this.now, furniture: what.furniture ?? NONE, shelf: what.shelf ?? NO_SHELF, units: what.units ?? 0,
+      who, action, atOnce: person.doing.end > this.now, puts: what.puts ?? false, furniture: what.furniture ?? NONE, shelf: what.shelf ?? NO_SHELF, units: what.units ?? 0,
       from: cellCenter(person.cell), to: look, start: this.now, end: this.now + lasts,
     }
     this.moments.push(person.doing)
@@ -264,10 +267,17 @@ export class FakeShop {
   }
   /** Le caselle da una persona a `to`; `null` se non ci si arriva. */
   wayFor({ cell, look }: Person, to: Cell): readonly Cell[] | null { return this.roads.path(cell, to, look.kind === 'customer') }
-  drive(lasts: Time, from: Point, to: Point): Time {
-    this.truckAt = { who: TRUCK, action: ACTION.drive, atOnce: false, furniture: NONE, shelf: NO_SHELF, units: 0, from, to, start: this.now, end: this.now + lasts }
-    this.moments.push(this.truckAt)
-    return lasts
+  /** Il camion fa un viaggio: i pezzi si mandano tutti insieme, e si rende quanto dura (negozio-3d.md, 4.5). */
+  drive(way: readonly Drive[]): Time {
+    let start = this.now
+    this.move(way.map(({ from, to, lasts }) => ({ action: ACTION.drive, from, to, start, end: (start += lasts) })))
+    return start - this.now
+  }
+  /** È allo scarico, fermo e girato a nord. */
+  park(): void { this.move([{ action: ACTION.idle, from: TRUCK_STOP, to: { x: TRUCK_STOP.x, z: TRUCK_STOP.z - 1 }, start: this.now, end: this.now }]) }
+  private move(doing: readonly Pick<Moment, 'action' | 'from' | 'to' | 'start' | 'end'>[]): void {
+    this.truckAt = doing.map((one) => ({ ...one, who: TRUCK, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0 }))
+    this.moments.push(...this.truckAt)
   }
   hold(who: Slot, holds: Holding | null): void {
     this.person(who).holds = holds

@@ -5,7 +5,8 @@ import { test } from 'node:test'
 import { ACTION } from '../../src/shared/frame'
 import { plainBag } from '../../src/world/bag'
 import type { PeopleModel, Wear } from '../../src/world/model'
-import { jointsOf, withHangers } from '../../src/world/people'
+import { jointsOf, underThe, withHangers } from '../../src/world/people'
+import { bodiesOf } from './bodies'
 import { diskModels } from './disk'
 import { runningShop } from './running'
 import { blockOf, segment } from './shop'
@@ -79,6 +80,29 @@ test('negozio-3d, 4.4: pende solo ciò che segue una mano, dalla parte giusta', 
   assert.deepEqual([0, 4, 8, 12].map((i) => joints[i]), [of('head'), bones.length, bones.length + 1, of('hand_r')])
   // chi pende non sente più l'avambraccio; gli altri come prima
   assert.deepEqual([0, 4, 8, 12].map((i) => joints[i + 2]), [255, 255, 255, 128])
+})
+
+test('AS-88: in ogni istante di ogni gesto il centro dell’ombra e dell’anello sta sotto il corpo', async () => {
+  const model = await people(), shop = await runningShop(), bodies = bodiesOf(shop.cast, model), { motion } = shop.play, seen = new Map<number, number>()
+  let furthest = 0
+  shop.run(150, () => {
+    for (const { row, x, z } of shop.cast.standing) {
+      const action = motion.action(row), [bodyX, bodyZ] = bodies.middle(row), away = Math.hypot(x - bodyX, z - bodyZ)
+      // chi monta è chinato in avanti, e il suo centro sta 16 centimetri più in là dei piedi
+      assert.ok(away < 0.17, `azione ${action}: l’ombra è a ${away.toFixed(2)} metri dal corpo`)
+      seen.set(action, (seen.get(action) ?? 0) + 1)
+      furthest = Math.max(furthest, Math.hypot(motion.x[row] - bodyX, motion.z[row] - bodyZ))
+    }
+  })
+  for (const action of [ACTION.idle, ACTION.walk, ACTION.take, ACTION.stock, ACTION.crate, ACTION.scan, ACTION.pay]) assert.ok((seen.get(action) ?? 0) > 50, `nessuno fa l’azione ${action}`)
+  // chi prende da uno scaffale fa un passo avanti dentro il movimento: rimasta in mezzo alla casella, l'ombra sarebbe a mezzo metro
+  assert.ok(furthest > 0.5, `nessuno si allontana dal centro della casella più di ${furthest.toFixed(2)} metri`)
+  // e in tutti i movimenti che ci sono, anche quelli che nel negozio finto non fa nessuno
+  const under = underThe(model)
+  for (const [name, { first, last }] of Object.entries(model.clips)) for (let line = first; line <= last; line++) {
+    const [x, z] = bodies.inPose(line)
+    assert.ok(Math.hypot(under[line * 2] - x, under[line * 2 + 1] - z) < 0.17, `${name}, riga ${line - first}`)
+  }
 })
 
 test('CO-124: chi in pausa viene spostato da una posa sta già in piedi nella casella nuova, con i piedi sotto di sé', async () => {

@@ -9,4 +9,5 @@ export function createWorld(canvas: HTMLCanvasElement, tell: (event: WorldEvent)
 }
 export { createStudio } from './flat-studio'
 export { fullPlan, startStructure } from './full-plan'
+export { type AnyShop, type Order, RealShop } from './real-shop'
 export { type RunningShop, runShop } from './running-shop'

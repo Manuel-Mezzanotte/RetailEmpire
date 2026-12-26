@@ -11,12 +11,15 @@ const SKY = '#ffffff', GROUND = '#cfc6b8'
 const SKY_POWER = { reflections: 1.15, plain: 2.1 }
 /** Quanto si vede fare ombra: il lotto, un po' intorno, e fino all'altezza dei muri. */
 const AROUND = 6, TALLEST = 3.6
+/** Più in là di così dal terreno l'ombra di un camion non cade mai dove le ombre si vedono. */
+const REACHES = 25
 
 export class Light {
   readonly group = new Group()
   private readonly sun = new DirectionalLight(SUN, SUN_POWER)
   /** Le ombre sono da rifare: è cambiato qualcosa che ne fa. */
   stale = true
+  private land: Area | null = null
 
   constructor(private readonly level: Level) {
     const { sun } = this
@@ -30,6 +33,7 @@ export class Light {
 
   /** La mappa delle ombre copre questo terreno e un po' intorno, niente di più: più è piccolo, più le ombre sono precise. */
   cover(area: Area, around = AROUND): void {
+    this.land = area
     const { sun } = this, { camera } = sun.shadow, middle = new Vector3((area.minX + area.maxX) / 2, 0, (area.minZ + area.maxZ) / 2)
     const view = new Matrix4().lookAt(SUN_FROM, new Vector3(), new Vector3(0, 1, 0)).transpose(), corner = new Vector3()
     let left = 0, right = 0, bottom = 0, top = 0, back = 0, front = 0
@@ -43,6 +47,12 @@ export class Light {
     Object.assign(camera, { left, right, bottom, top, near: 1, far: front - back + 10 })
     camera.updateProjectionMatrix()
     this.stale = true
+  }
+
+  /** Una cosa grande si è mossa lì: se le ombre ci arrivano sono da rifare. */
+  moved(x: number, z: number): void {
+    const { land } = this
+    if (land && x > land.minX - REACHES && x < land.maxX + REACHES && z > land.minZ - REACHES && z < land.maxZ + REACHES) this.stale = true
   }
 
   /** Se la mappa delle ombre va rifatta in questo fotogramma. */

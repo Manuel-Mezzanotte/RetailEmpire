@@ -5,7 +5,7 @@ import type { Segment } from '@/shared/frame'
 
 /** L'esempio di formati.md, 4: la persona 12 va dalla casella (60, 77) a quella a nord. */
 const EXAMPLE: Segment = {
-  who: 12, action: ACTION.walk, atOnce: false, floor: 0, cart: null, furniture: NONE, shelf: NO_SHELF, units: 0,
+  who: 12, action: ACTION.walk, atOnce: false, floor: 0, cart: null, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0,
   fromX: 59.5, fromZ: 76.5, toX: 59.5, toZ: 75.5, start: 0.1, end: 0.5,
 }
 /** Nel blocco i numeri con la virgola hanno 32 bit: 0,1 torna come il numero più vicino che ci sta. */
@@ -23,10 +23,10 @@ test('formati, 4: un tratto scritto e riletto dà gli stessi numeri', () => {
 
 test('formati, 4: ogni cosa sta nei byte scritti nella tabella, con il più basso per primo', () => {
   const block = room(1)
-  writeSegment(block, 0, { ...EXAMPLE, who: 0x0102, action: ACTION.stock, atOnce: true, floor: 3, cart: 'behind', furniture: 0x0304, shelf: 6, units: 24 })
+  writeSegment(block, 0, { ...EXAMPLE, who: 0x0102, action: ACTION.stock, atOnce: true, floor: 3, cart: 'behind', puts: true, furniture: 0x0304, shelf: 6, units: 24 })
   assert.deepEqual([block.getUint8(0), block.getUint8(1)], [0x02, 0x01], 'byte 0-1: la persona')
   assert.equal(block.getUint8(2), 5 + 128, 'byte 2: l’azione, più 128 per «subito»')
-  assert.equal(block.getUint8(3), 3 + 32, 'byte 3: il piano, più 32 per il carrello dietro')
+  assert.equal(block.getUint8(3), 3 + 32 + 64, 'byte 3: il piano, più 32 per il carrello dietro, più 64 perché posa')
   assert.deepEqual([block.getUint8(4), block.getUint8(5)], [0x04, 0x03], 'byte 4-5: l’arredo')
   assert.equal(block.getUint8(6), 6, 'byte 6: il ripiano')
   assert.equal(block.getUint8(7), 24, 'byte 7: i pezzi')
@@ -60,15 +60,17 @@ test('formati, 4: di un blocco usato di nuovo valgono solo i primi «count» tra
   for (const count of [9, -1, 1.5]) assert.throws(() => readSegments({ segments: block.buffer, count }), RangeError, `count ${count}`)
 })
 
-test('formati, 4: ogni combinazione di azione, «subito», piano e carrello torna uguale', () => {
+test('formati, 4: ogni combinazione di azione, «subito», piano, carrello, e di chi posa o prende, torna uguale', () => {
   const block = room(1)
   for (const action of Object.values(ACTION)) {
     for (const atOnce of [false, true]) {
       for (const floor of [0, 1, 2, 3, 4]) {
         for (const cart of ['ahead', 'behind', null] as const) {
-          const segment = as32({ ...EXAMPLE, action, atOnce, floor, cart })
-          writeSegment(block, 0, segment)
-          assert.deepEqual(readSegment(block, 0), segment)
+          for (const puts of [false, true]) {
+            const segment = as32({ ...EXAMPLE, action, atOnce, floor, cart, puts })
+            writeSegment(block, 0, segment)
+            assert.deepEqual(readSegment(block, 0), segment)
+          }
         }
       }
     }

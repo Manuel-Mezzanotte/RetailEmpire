@@ -82,7 +82,7 @@ export function cellsOf(place: Place, extent: Extent): Cell[] {
 }
 
 /** Un punto detto nelle misure di una cosa, portato sul terreno: x cresce verso la destra di chi la guarda da davanti, z verso il fronte. */
-export function toGround(at: Standing, x: number, z: number): { x: number; z: number } {
+export function toGround(at: Pick<Standing, 'x' | 'z' | 'turn'>, x: number, z: number): { x: number; z: number } {
   const cos = Math.cos(at.turn), sin = Math.sin(at.turn)
   return { x: at.x + x * cos + z * sin, z: at.z - x * sin + z * cos }
 }
