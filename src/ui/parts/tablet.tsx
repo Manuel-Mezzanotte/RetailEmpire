@@ -38,7 +38,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, onSecti
         role="dialog"
         aria-label={sections.find(({ id }) => id === open)?.name}
         tabIndex={-1}
-        className="flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:#8fe3b5] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
+        className="flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:var(--color-bar-balance)] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
       >
         <header className="flex h-14 shrink-0 items-center gap-5 pr-1 pl-3 whitespace-nowrap">
           <ShopSymbol symbol={symbol} />
@@ -74,7 +74,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, onSecti
             <IconButton icon={X} label={close} onClick={onClose} className="hover:bg-white/15" />
           </div>
         </header>
-        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-background text-foreground [--color-ring:#00725e]">{children}</div>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-background text-foreground [--color-ring:var(--color-primary)]">{children}</div>
       </section>
     </div>
   )

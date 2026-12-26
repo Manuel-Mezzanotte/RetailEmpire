@@ -5,7 +5,7 @@ import type { PageBase, PageRequest } from '../../../shared/pages'
 import { MADE_BY, type FakeShop } from '../shop'
 import { assign } from './assign'
 import { bar } from './bar'
-import { build, quote } from './build'
+import { build, everyPiece, quote } from './build'
 import { cart } from './cart'
 import { dock } from './dock'
 import { furniture, modules } from './furniture'
@@ -20,6 +20,11 @@ import { stockroom } from './stockroom'
 import { truck } from './truck'
 
 export type Example = 'full' | 'empty'
+/**
+ * Che cosa si può far dire alle pagine, invece del negozio com'è. `later`: in «Costruisci» c'è ogni arredo del catalogo, come alla fine;
+ * `broken`: pagine con dentro cose senza nome, tranne la barra, che fermano chi prova a mostrarle (SC-193).
+ */
+export type Show = Example | 'later' | 'broken'
 export type Examples<Page extends PageBase = PageBase> = Readonly<Record<Example, Page>>
 export interface FakePage<Page extends PageBase = PageBase> extends Examples<Page> {
   /** La pagina com'è adesso nel negozio finto. `null` se la cosa di cui parla non c'è più. */
@@ -40,10 +45,12 @@ function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
   return look.state !== 'ready' ? 'parcel' : getFurniture(look.model).category === 'stockroom' ? 'modules' : 'furniture'
 }
 
-export function readPage(shop: FakeShop, request: PageRequest, example: Example | null = null): PageBase | null {
-  const page: FakePage | undefined = (PAGES as Readonly<Record<string, FakePage>>)[aspectOf(shop, request)]
+export function readPage(shop: FakeShop, request: PageRequest, show: Show | null = null): PageBase | null {
+  const aspect = aspectOf(shop, request), page: FakePage | undefined = (PAGES as Readonly<Record<string, FakePage>>)[aspect]
   const examples: Examples | undefined = page ?? (EXAMPLES as Readonly<Record<string, Examples>>)[request.page]
-  if (example && examples) return examples[example]
+  if (examples && (show === 'full' || show === 'empty')) return examples[show]
+  if (show === 'broken' && aspect !== 'bar') return { page: request.page, at: shop.now, items: [{}] } as PageBase
+  if (show === 'later' && aspect === 'build') return everyPiece(shop)
   if (!page) throw new Error(`${MADE_BY}: la pagina «${request.page}» non c’è ancora, si aggiunge in src/stand-in/rules/pages`)
   return page.read(shop, request)
 }

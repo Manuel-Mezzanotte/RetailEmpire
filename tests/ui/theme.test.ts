@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
+import { contrast } from './looking'
 
 const theme = readFileSync(path.resolve(import.meta.dirname, '../../src/ui/theme.css'), 'utf8')
 /** Il valore di un colore del tema, scritto in sei cifre. */
@@ -12,15 +13,6 @@ function color(name: string): string {
   return value.length === 4 ? `#${[...value.slice(1)].map((digit) => digit + digit).join('')}` : value
 }
 const channels = (hex: string): number[] => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
-/** Quanto si legge una scritta sul suo fondo, da 1 a 21: il conto dei siti accessibili (WCAG 2.2, 1.4.3). */
-function contrast(one: number[], other: number[]): number {
-  const light = (rgb: number[]): number => {
-    const [red, green, blue] = rgb.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4))
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-  }
-  const [low, high] = [light(one), light(other)].sort((a, b) => a - b)
-  return (high + 0.05) / (low + 0.05)
-}
 
 test('i numeri di AS-28, AS-139 e AS-30: ogni colore è quello del capitolo 9', () => {
   const wanted = {

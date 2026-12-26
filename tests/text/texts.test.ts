@@ -2,7 +2,7 @@
 // esempio in examples/, e il resto lo guarda questa.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { nameOf } from '@/catalog'
+import { BUILT_PHASE, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
 import { bars, cards, entry, furniture, furnitureName, manual, parts, tablet, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
@@ -52,9 +52,12 @@ test('SC-181, SC-187: barre, tablet, schede, pezzi comuni e ciò che viene prima
   ], [])
 })
 
-test('le frasi di «A che cosa serve un arredo» sono le stesse nelle due lingue, ognuna in 100 caratteri', () => {
-  assert.deepEqual(Object.keys(furniture.en).sort(), Object.keys(furniture.it).sort())
-  assert.deepEqual(Object.keys(furniture.it).flatMap((id) => problemsOf(id, 'purposes', { it: furniture.it[id], en: furniture.en[id] })), [])
+test('SC-222: ogni arredo che si può comprare dice a che cosa serve, nelle due lingue, in una frase sola di 100 caratteri al massimo', () => {
+  const sold = FURNITURE.filter(({ id, phase }) => phase <= BUILT_PHASE && !NOT_SOLD_YET.includes(id))
+  assert.ok(sold.length >= 8, `gli arredi in vendita sono ${sold.length}`)
+  // né una di meno, né una rimasta di un arredo che non si vende
+  for (const language of ['it', 'en'] as const) assert.deepEqual(Object.keys(furniture[language]).sort(), sold.map(({ id }) => id).sort(), language)
+  assert.deepEqual(sold.flatMap(({ id }) => problemsOf(id, 'purposes', { it: furniture.it[id], en: furniture.en[id] })), [])
 })
 
 test('le voci del manuale sono le stesse nelle due lingue', () => {
