@@ -213,6 +213,26 @@ test('in sviluppo i controlli girano a ogni minuto di gioco, e quello che non to
   assert.equal(online.rules.running, true)
 })
 
+test('online i conti della merce e dei soldi si rifanno a mezzanotte: se non tornano la partita va avanti, e arrivano il codice e il giorno chiuso', () => {
+  const { rules, order, take, state } = openedRules({ check: null })
+  order(pause(false))
+  /** Fino a tre passi prima di una mezzanotte, poi in un giro solo la si passa: che cosa arriva in quel giro, e nel seguente. */
+  const night = (day: number): unknown[] => {
+    while (state.now < day * 1_440_000 - 300) rules.run(3, 1)
+    assert.ok(take().every(({ kind }) => kind === 'frame'), `prima della mezzanotte del giorno ${day}`)
+    rules.run(5, 1)
+    rules.run(5, 1)
+    return take().filter(({ kind }) => kind !== 'frame')
+  }
+  assert.deepEqual(night(1), [], 'se tornano non c’è niente da dire')
+  state.money.balance += 1
+  assert.deepEqual(night(2), [{ kind: 'checkFailed', code: 'SO-29', day: 2 }])
+  // due prodotti che non tornano sono un codice solo: al sito non serve sapere quali
+  state.history.goods.push({ product: 'penne', bought: 1, sold: 0 }, { product: 'rice', bought: 0, sold: 1 })
+  assert.deepEqual(night(3), [{ kind: 'checkFailed', code: 'ME-02', day: 3 }, { kind: 'checkFailed', code: 'SO-29', day: 3 }])
+  assert.equal(rules.running, true)
+})
+
 test('una busta prima di aprire la partita è un errore, tranne quelle che possono arrivare in anticipo', () => {
   const early = nodeRules()
   for (const message of [{ kind: 'visible', on: true }, { kind: 'watch', key: 'a', page: { page: 'shop' } }, { kind: 'spare', segments: new ArrayBuffer(4_096) }] as const) early.say(message)
