@@ -66,6 +66,15 @@ test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 
   assert.equal(growth.families.length, 1, 'i clienti chiedono solo il latte e chi sta con lui')
 })
 
+test('la partita pronta «first-bags»: una cassa senza buste, e allo scarico il loro collo e uno di riso, che si possono portare dentro tutti e due', () => {
+  const state = openReady('first-bags'), { now, dock, truck, furniture, people: [owner] } = state
+  assert.equal(now, 570_000)
+  assert.deepEqual(dock.map((crate) => crate && [crate.product, crate.units]), [['rice', 10], ['paper-bags', 100], null, null, null, null])
+  assert.deepEqual(furniture.slice(-3).map(({ model, shelves }) => [model, shelves[0].units]), [['checkout-compact', 0], ['wall-shelf-small', 0], ['storage-rack-small', 0]])
+  const page = readPage(state, { page: 'dock' })
+  assert.deepEqual(page && 'can' in page && page.can, { store: null })
+  assert.deepEqual([truck.doing, owner.goods, owner.cell], ['away', [], cellNumber(lot(16, 8))], 'il camion è già andato via, e il proprietario è lì accanto con le mani vuote')
+})
 test('la partita pronta «first-delivery»: quattro colli allo scarico che si possono portare dentro, tranne il latte, e un camion che sta entrando', () => {
   const state = openReady('first-delivery'), { now, dock, truck, deliveries, furniture, people: [owner] } = state
   assert.equal(now, 660_000)

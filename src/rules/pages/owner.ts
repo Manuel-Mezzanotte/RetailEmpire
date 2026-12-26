@@ -23,7 +23,8 @@ export function owner(state: State): OwnerPage {
 
 function about(state: State, person: PersonState, { work, trip }: TaskState): Saying {
   if (work.kind === 'build') return { code: 'owner.build', furniture: named(getById(state.furniture, work.furniture, 'il pacco')) }
-  if (!trip) throw new Error(`pagine: di «${work.kind}» non si sa ancora che cosa dire`)
+  if (work.kind === 'serve') return { code: 'owner.serve', furniture: named(getById(state.furniture, work.station, 'la cassa')) }
+  if (!trip) throw new Error(`pagine: di «${work.kind}» non si sa che cosa dire`)
   return aboutTrip(person, trip)
 }
 /** Conta il viaggio, non il lavoro: per rifornire un ripiano a volte bisogna prima liberarlo (ME-50), o rimettere a posto ciò che si ha in mano (ME-65). */

@@ -6,8 +6,8 @@ import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LateState, LedgerRow, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, PersonState, PhotoState, Picking,
-  PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
+  HistoryState, InLine, KindTotal, LateState, LedgerRow, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, Paying, PersonState, PhotoState, Picking,
+  PieceState, PlanState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -36,10 +36,13 @@ const visit = object<VisitState>({
   list: list(object<ArticleState>({ product, units: whole, went: maybe(oneOf('taken', 'missing', 'price', 'without')) })),
   aim: maybe(object<AimState>({ furniture: whole, shelf: whole, product, since: whole, place: maybe(whole) })),
 })
-const working = either(object<Building>({ kind: oneOf('build'), furniture: whole }), object<Handling>({ kind: oneOf('take', 'put'), product, parts }))
+const working = either(
+  object<Building>({ kind: oneOf('build'), furniture: whole }),
+  either(object<Handling>({ kind: oneOf('take', 'put'), product, parts }), object<Scanning>({ kind: oneOf('scan'), checkout: whole, customer: whole })),
+)
 const shopping = either(
   object<Picking>({ kind: oneOf('pick'), product, units: whole, price: whole, place: onShelf }),
-  either(object<Missing>({ kind: oneOf('miss'), product, went: oneOf('missing', 'price', 'without'), place: maybe(onShelf) }), object<Waiting>({ kind: oneOf('wait'), place: onShelf })),
+  either(object<Missing>({ kind: oneOf('miss'), product, went: oneOf('missing', 'price', 'without'), place: maybe(onShelf) }), either(object<Waiting>({ kind: oneOf('wait'), place: onShelf }), object<Paying>({ kind: oneOf('pay'), checkout: whole }))),
 )
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,

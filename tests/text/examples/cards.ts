@@ -34,6 +34,20 @@ export const cards: Examples<typeof texts.it> = {
       waiting: [{ units: 1, arriving: 0 }, { units: 60, arriving: 0 }, { units: 60, arriving: 24 }, { units: 60, arriving: 1 }, { units: 0, arriving: 24 }],
     },
   },
+  sale: {
+    buttons: { sellFor: [{ value: 4_500 }, { value: 1_037_550 }] },
+    words: {
+      share: [{ percent: 30, value: 4_500 }, { percent: 50, value: 25_000 }],
+      toStockroom: [{ units: 1 }, { units: 27 }],
+      toDock: [{ units: 1 }, { units: 20 }],
+    },
+  },
+  checkout: { words: { filled: [{ units: 340, holds: 500 }, { units: 0, holds: 2_000 }] } },
+  dock: {
+    words: {
+      waiting: [{ crates: 1 }, { crates: 6 }],
+    },
+  },
   truck: {
     words: {
       crates: [{ crates: 1 }, { crates: 3 }],
@@ -48,11 +62,13 @@ export const cards: Examples<typeof texts.it> = {
       'parcel.onTheWay': [{ left: 120_000 }, { left: 60_000 }],
       'parcel.toBuild': [{ left: 15_000 }, { left: 1_000 }],
       'product.missing': [{ product: 'butter' }],
+      'checkout.unserved': [{ waiting: 1 }, { waiting: 3 }],
       'owner.build': [{ furniture: shelf }],
       'owner.restock': [{ product: 'butter' }],
       'owner.takeBack': [{ product: 'butter' }],
       'owner.putBack': [{ product: 'butter' }],
       'owner.store': [{ product: 'butter' }],
+      'owner.serve': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
       'dock.holding': [{ crates: 1 }, { crates: 2 }],
       'dock.crates': [{ crates: 1 }, { crates: 5 }],
       'truck.brings': [{ crates: 1 }, { crates: 3 }],

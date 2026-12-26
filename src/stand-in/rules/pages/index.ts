@@ -8,6 +8,7 @@ import { assign } from './assign'
 import { bar } from './bar'
 import { build, everyPiece, quote } from './build'
 import { cart } from './cart'
+import { checkout } from './checkout'
 import { customer } from './customer'
 import { dock } from './dock'
 import { furniture, modules } from './furniture'
@@ -38,12 +39,12 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
   read(shop: FakeShop, request: PageRequest): Page | null
 }
 
-/** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo, `modules` è `furniture` di un arredo da deposito. */
+/** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo; `modules` e `checkout` sono `furniture` di un arredo da deposito e di una cassa. */
 export const PAGES = {
-  bar, build, quote, furniture, modules, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer,
+  bar, build, quote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer, opening,
 } as const satisfies Readonly<Record<string, FakePage>>
 /** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. */
-export const EXAMPLES = { opening, skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
+export const EXAMPLES = { skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
@@ -51,7 +52,9 @@ function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
   if (page !== 'furniture') return page
   const look = shop.byId(of)?.look
   if (!look) return 'furniture'
-  return look.state !== 'ready' ? 'parcel' : getFurniture(look.model).category === 'stockroom' ? 'modules' : 'furniture'
+  if (look.state !== 'ready') return 'parcel'
+  const { category } = getFurniture(look.model)
+  return category === 'stockroom' ? 'modules' : category === 'checkouts' ? 'checkout' : 'furniture'
 }
 
 export function readPage(shop: FakeShop, request: PageRequest, show: Show | null = null): PageBase | null {

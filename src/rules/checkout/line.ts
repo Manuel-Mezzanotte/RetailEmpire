@@ -9,10 +9,12 @@ import { FACINGS, cellBeside } from '../plan/cells'
 import { isCheckout } from '../plan/kinds'
 import { planOf } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
-import { findById, getById, type FurnitureState, type LineState, type PersonState, type State } from '../state'
+import { findById, getById, type FurnitureState, type LineState, type PersonState, type Scanning, type State } from '../state'
+import { begin } from '../tasks/gestures'
 import { setWake } from '../time/wakes'
 import { show, tell } from '../view/news'
 import { stepOn } from '../walk/walk'
+import { cashierOf, scanningOf } from './serve'
 import { lineSpots } from './spots'
 
 /** Ha finito la lista, e ha qualcosa da pagare; o il negozio chiude (PA-70). Da qui in poi, quando si sveglia, ci pensa `wakeInLine`. */
@@ -27,6 +29,8 @@ export const isAtCheckout = (state: State, person: PersonState): boolean => line
 /** La sveglia di chi va alla cassa, o ci aspetta: un passo, il suo posto, o il posto che si è liberato davanti a lui. */
 export function wakeInLine(state: State, person: PersonState): void {
   if (person.from !== null) { person.from = null; person.since = state.now }
+  const cashier = cashierOf(state, person)
+  if (cashier) { beServed(state, person, cashier); return }
   const best = chosenBy(state, person), now = lineOf(state, person)!
   if (best.id !== now.checkout && mayChange(state, now, person, best)) {
     leaveLine(state, person)
@@ -44,6 +48,14 @@ export function wakeInLine(state: State, person: PersonState): void {
   if (!stepOn(state, person)) waitHere(state, person, line)
 }
 
+/** Aspetta che passino la sua spesa, e poi paga: finisce insieme a chi lo serve (CL-86). */
+function beServed(state: State, person: PersonState, { since, wake, gesture }: PersonState): void {
+  const pays = since + scanningOf(person)
+  if (state.now < pays) { setWake(state, 'person', person, pays); return }
+  person.since = state.now
+  begin(state, person, { gesture: { kind: 'pay', checkout: (gesture as Scanning).checkout }, facing: person.facing, lasts: wake! - state.now })
+}
+
 /** Esce dalla fila: ha pagato, o se ne va. Chi sta dietro avanza di un posto. */
 export function leaveLine(state: State, person: PersonState): void {
   const line = lineOf(state, person)
@@ -58,7 +70,7 @@ export function leaveLine(state: State, person: PersonState): void {
   if (line.people.length === 0 && line.coming.length === 0) state.lines.splice(state.lines.indexOf(line), 1)
 }
 
-/** La pianta è cambiata: chi andava a una cassa che non c'è più ne sceglie un'altra (CL-140), e gli altri riguardano dove devono stare. */
+/** La pianta è cambiata, o una cassa apre (CL-90, CL-160): chi andava a una cassa che non c'è più ne sceglie un'altra (CL-140), e gli altri riguardano dove devono stare. */
 export function lookAgain(state: State): void {
   for (const { checkout, coming } of state.lines.filter((line) => !findById(state.furniture, line.checkout))) {
     state.lines.splice(state.lines.findIndex((line) => line.checkout === checkout), 1)
@@ -138,14 +150,22 @@ function waitHere(state: State, person: PersonState, line: LineState): void {
   person.wake = null
   if (at >= 0) person.facing = ahead === null ? facingTo(piece, person.cell) : sideTo(person.cell, ahead)
   show(state, person)
+  if (line.people[0].who === person.id) callCashier(state, line.checkout)
+}
+/** Tocca a un cliente: chi serve lì e stava aspettando se ne accorge. */
+function callCashier(state: State, checkout: Id): void {
+  for (const { who, work } of state.tasks) if (work.kind === 'serve' && work.station === checkout) {
+    const cashier = getById(state.people, who, 'chi serve')
+    if (cashier.wake === null) setWake(state, 'person', cashier, state.now)
+  }
 }
 const sideTo = (cell: number, next: number): Facing => FACINGS.find((side) => cellBeside(cell, side) === next)!
 
-/** Chi è a metà di un passo se ne accorge alla fine. */
+/** Chi è a metà di un passo se ne accorge alla fine, e chi sta pagando finisce. */
 function wakeAll(state: State, ids: readonly Id[]): void {
   for (const id of ids) {
     const person = getById(state.people, id, 'il cliente')
-    if (person.from === null) setWake(state, 'person', person, state.now)
+    if (person.from === null && person.gesture === null) setWake(state, 'person', person, state.now)
   }
 }
 const tellLine = (state: State, { checkout, people }: LineState): void =>

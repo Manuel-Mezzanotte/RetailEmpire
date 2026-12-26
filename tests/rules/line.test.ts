@@ -6,6 +6,7 @@ import { goToCheckout, isAtCheckout, leaveLine, waitsAt } from '../../src/rules/
 import { lineSpots } from '../../src/rules/checkout/spots'
 import { leave } from '../../src/rules/people/people'
 import { canStand, planOf } from '../../src/rules/plan/plan'
+import { roadsTo, stepsFrom } from '../../src/rules/plan/roads'
 import { getById, type PersonState } from '../../src/rules/state'
 import { cellNumber, type Id } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
@@ -42,23 +43,49 @@ test('CL-90 e CL-91: la prima casella è quella da cui si paga; ognuno si mette 
 })
 
 test('CL-90: uno esce dalla fila, e chi sta dietro avanza di un posto', () => {
-  const state = newShop(), till = put(state, ['checkout-compact', 9, 9, E]), people = [shopper(state, 12, 5), shopper(state, 12, 4), shopper(state, 12, 3), shopper(state, 12, 2)]
+  const state = newShop(), till = put(state, ['checkout-compact', 9, 9, E]), people = [5, 4, 3, 2, 2].map((row, index) => shopper(state, index < 4 ? 12 : 11, row))
+  const [first, second, ...others] = people
   pass(state, 12)
-  leaveLine(state, people[1])
-  assert.equal(isAtCheckout(state, people[1]), false)
-  leave(state, people[1])
+  assert.deepEqual(people.map(where), [[10, 9, W], [11, 9, W], [12, 9, W], [13, 9, W], [13, 8, S]], 'dove la fila gira ognuno guarda ancora chi ha davanti')
+  takeFrame(state)
+  leaveLine(state, second)
+  assert.equal(isAtCheckout(state, second), false)
+  leave(state, second)
   pass(state, 2)
-  assert.deepEqual(line(state, till), [people[0].id, people[2].id, people[3].id])
-  assert.deepEqual([people[0], people[2], people[3]].map(where), [[10, 9, W], [11, 9, W], [12, 9, W]])
-  for (const person of [people[0], people[2], people[3]]) { leaveLine(state, person); leave(state, person) }
+  assert.deepEqual(line(state, till), [first, ...others].map(({ id }) => id))
+  assert.deepEqual([first, ...others].map(where), [[10, 9, W], [11, 9, W], [12, 9, W], [13, 9, W]])
+  assert.deepEqual(takeFrame(state).changes.flatMap((change) => (change.is === 'line' ? [change.people] : [])), [4])
+  for (const person of [first, ...others]) { leaveLine(state, person); leave(state, person) }
   assert.deepEqual(state.lines, [], 'una fila vuota non c’è più')
 })
 
 test('CL-90: nella fase 1 la cassa più vicina, senza contare la fila; a parità la prima comprata', () => {
   const state = newShop(), one = put(state, ['checkout-compact', 9, 9, E]), other = put(state, ['checkout-compact', 9, 4, E])
-  const south = [shopper(state, 13, 10), shopper(state, 13, 11), shopper(state, 12, 10)], north = shopper(state, 13, 3)
+  const north = shopper(state, 13, 3), south = [shopper(state, 13, 10), shopper(state, 13, 11), shopper(state, 12, 10)]
+  assert.deepEqual(state.lines.map(({ checkout }) => checkout), [one, other], 'le file sono in ordine di cassa, non di chi arriva prima')
   pass(state, 12)
   assert.deepEqual([line(state, one).toSorted(), line(state, other)], [south.map(({ id }) => id).toSorted(), [north.id]])
+  // (10, 9) e (10, 5) sono a cinque passi tutte e due
+  const even = newShop(), first = put(even, ['checkout-compact', 9, 9, E])
+  put(even, ['checkout-compact', 9, 5, E])
+  shopper(even, 13, 7)
+  assert.deepEqual(even.lines.map(({ checkout }) => checkout), [first])
+})
+
+test('CL-90: per strada si sceglie di nuovo a ogni passo; chi è già in fila non la lascia per una più vicina', () => {
+  const state = newShop(), far = put(state, ['checkout-compact', 9, 9, E])
+  for (const row of [6, 5, 4, 3, 2, 10]) shopper(state, 12, row)
+  pass(state, 12)
+  const waiting = line(state, far)
+  assert.deepEqual(inLot(getById(state.people, waiting[5], 'il cliente').cell), [13, 7], 'il sesto, in fondo')
+  const late = shopper(state, 3, 3)
+  pass(state, 0.5)
+  assert.deepEqual(state.lines.map(({ checkout, coming }) => [checkout, coming]), [[far, [late.id]]])
+  // una cassa nuova, a due passi dal sesto e più vicina anche per chi è per strada
+  const near = put(state, ['checkout-compact', 13, 4, S])
+  pass(state, 12)
+  sound(state)
+  assert.deepEqual([line(state, far), line(state, near)], [waiting, [late.id]])
 })
 
 /** La sala vista dall'alto: # dove non si sta, e le file, ognuna con le sue lettere dalla prima casella. */
@@ -84,18 +111,18 @@ test('CL-91: due file non usano mai la stessa casella, e non finiscono proprio d
     '............',
     '............',
   ])
-  // con due scaffali la fila scende in mezzo: davanti agli scaffali non ci passa
-  assert.deepEqual(drawing(shopWith(['checkout-compact', 5, 9, N], ['fridge-single-door', 3, 2, S], ['wall-shelf-small', 6, 2, S])), [
-    '.#hg#.......',
-    '..if........',
-    '..je........',
-    '..kd........',
-    '..lc........',
-    '..mb........',
-    '..na........',
-    '..o#.v......',
-    '..p..u......',
-    '..qrst......',
+  // con uno scaffale di fronte gira una casella prima: davanti agli scaffali non ci passa
+  assert.deepEqual(drawing(shopWith(['checkout-compact', 5, 9, N], ['fridge-single-door', 3, 2, S], ['wall-shelf-small', 5, 2, S])), [
+    '.#.#...klmno',
+    '.......j....',
+    '...efghi....',
+    '...d........',
+    '...c........',
+    '...b........',
+    '...a........',
+    '...#........',
+    '............',
+    '............',
   ])
   const state = shopWith(['checkout-compact', 9, 9, E], ['checkout-compact', 9, 7, E], ['checkout-compact', 6, 9, W], ['gondola-small', 11, 4, S], ['wall-shelf-small', 5, 2, S])
   const lines = [...lineSpots(planOf(state)).values()], cells = lines.flat(), doors = planOf(state).doors.flatMap((door) => door.cells)
@@ -121,6 +148,10 @@ test('regole.md, 9: chi trova la fila più lunga delle sue caselle ci entra da t
   assert.deepEqual(line(state, till).slice(0, places).map((id) => getById(state.people, id, 'il cliente').cell), spots(state, till))
   const outside = line(state, till).slice(places).map((id) => getById(state.people, id, 'il cliente')), end = inLot(spots(state, till).at(-1)!)
   for (const { cell } of outside) { const [col, row] = inLot(cell); assert.ok(Math.abs(col - end[0]) + Math.abs(row - end[1]) <= 3, `(${col}, ${row}) è lontana da (${end})`) }
+  // chi arriva da lontano si ferma appena è a tre passi, senza andare addosso all'ultimo
+  const late = shopper(state, 2, 11)
+  pass(state, 10)
+  assert.deepEqual([line(state, till).at(-1), stepsFrom(roadsTo(planOf(state), spots(state, till).slice(-1), 'customers'), late.cell)], [late.id, 3])
   const first = people.find(({ id }) => id === line(state, till)[0])!
   leaveLine(state, first)
   leave(state, first)
@@ -155,6 +186,15 @@ test('regole.md, 7: se cambia la pianta la fila si rimette nelle caselle nuove',
   pass(state, 6)
   assert.notDeepEqual(spots(state, till), before)
   assert.deepEqual(line(state, till).map((id) => getById(people, id, 'il cliente').cell), spots(state, till).slice(0, 8))
+  // anche chi non è rimasto sotto: il sesto aspettava proprio davanti a dove arriva lo scaffale
+  const other = newShop(), checkout = put(other, ['checkout-compact', 5, 9, N])
+  for (const row of [6, 5, 4, 3, 2, 10]) shopper(other, 7, row)
+  pass(other, 12)
+  const sixth = getById(other.people, line(other, checkout)[5], 'il cliente')
+  assert.deepEqual(inLot(sixth.cell), [5, 3])
+  put(other, ['wall-shelf-small', 5, 2, S])
+  pass(other, 2)
+  assert.deepEqual([inLot(sixth.cell), line(other, checkout)[5]], [[6, 4], sixth.id])
 })
 
 test('CL-143: riaperta a metà, chi andava alla cassa ci va ancora, e ognuno ha il suo posto in fila', () => {

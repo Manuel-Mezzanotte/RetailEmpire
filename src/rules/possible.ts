@@ -3,10 +3,11 @@
 // salvandola prenderebbe il posto di una buona. Per questo si guarda sia prima di aprire sia prima di salvare (PA-119).
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
-import { AVATARS, FLOORS, LOTS, START_TIME, STEP_ASIDE, SYMBOLS, WALK_CELL, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
+import { AVATARS, FLOORS, LOTS, PAYING, START_TIME, STEP_ASIDE, SYMBOLS, WALK_CELL, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
 import { cellFrom, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
+import { cashierOf, scanningOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
 import { nextArrival } from './customers/arrivals'
 import { goesOnHere, isShopping, shoppingLasts } from './customers/shopping'
@@ -20,7 +21,7 @@ import { isCheckout } from './plan/kinds'
 import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
 import { waitingFor } from './plan/waiting'
 import { findById, type State } from './state'
-import { isGoing } from './tasks/job'
+import { isWaiting } from './tasks/job'
 import { nextFor, tripFor } from './tasks/jobs'
 import { isDoing, taskOf } from './tasks/tasks'
 import { dayOf, startOf } from './time/clock'
@@ -76,14 +77,14 @@ function* shopTurns(state: State): Iterable<Problem> {
 
 const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
 /**
- * Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
+ * Ogni persona ha una sveglia, tranne il proprietario quando è fermo, chi serve e non ha nessuno davanti, e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
  * ne ha: lo ferma la consegna. Nessuna è nel passato (regole.md, 2), né così lontana che un passo o un pacco non finirebbero mai.
  */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const person of state.people) {
     const { id, kind, since, wake, from, goal, gesture } = person
-    const still = kind === 'owner' && from === null && goal === null && gesture === null && !taskOf(state, person)
-    const waits = from === null && goal === null && waitsAt(state, person) !== null
+    const task = taskOf(state, person), still = kind === 'owner' && from === null && goal === null && gesture === null && !task
+    const waits = from === null && goal === null && (waitsAt(state, person) !== null || (gesture === null && task?.work.kind === 'serve'))
     if (still !== (wake === null) && !waits) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
     if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'sveglie', says: `${kind} ${id} è a metà di un passo da ${since}, e lo finisce a ${wake}` }
   }
@@ -201,18 +202,28 @@ function* handsHold(state: State): Iterable<Problem> {
 
 /**
  * Ogni incarico è di una persona che c'è, e ognuna ne ha uno solo (PA-32). Chi fa un gesto fa quello che il suo incarico chiede adesso
- * (CO-64): finendone un altro la merce non ci sarebbe, o non ci starebbe. Del montaggio già fatto ce l'ha solo un pacco (CO-62).
+ * (CO-64): finendone un altro la merce non ci sarebbe, o non ci starebbe. Uno scontrino cominciato va avanti anche se l'incarico è un altro
+ * (PA-33). Del montaggio già fatto ce l'ha solo un pacco (CO-62).
  */
 function* workGoesOn(state: State): Iterable<Problem> {
   for (const task of state.tasks) {
     const { id, who } = task, person = findById(state.people, who)
-    if (!person || taskOf(state, person) !== task) yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }
+    if (!person || taskOf(state, person) !== task) { yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }; continue }
+    // chi serve e aspetta non ha una sveglia: con un cliente davanti resterebbe fermo per sempre
+    const waits = person.wake === null && person.gesture === null, next = waits ? nextFor(state, person, task) : null
+    if (waits && !(next && isWaiting(next))) yield { rule: 'PA-34', says: `${who} è fermo, e il suo incarico ${id} gli chiede di fare qualcosa` }
   }
   for (const person of state.people) if (person.gesture && !person.visit) {
     const { id, kind, from, since, wake, gesture } = person, task = taskOf(state, person)
     if (isShopping(gesture)) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind}, come un cliente` }
+    if (gesture.kind === 'scan') {
+      const customer = findById(state.people, gesture.customer), first = state.lines.find(({ checkout }) => checkout === gesture.checkout)?.people[0]
+      if (from !== null || !customer || first?.who !== customer.id || !isInPlace(state, customer)) yield { rule: 'PA-33', says: `${id} fa lo scontrino di ${gesture.customer}, che non è davanti alla cassa ${gesture.checkout}` }
+      else if (wake !== since + scanningOf(customer) + PAYING) yield { rule: 'CL-86', says: `${id} fa uno scontrino da ${since}, e finisce a ${wake}` }
+      continue
+    }
     const next = task && tripFor(state, person, task) === task.trip ? nextFor(state, person, task) : null
-    if (from !== null || next === null || isGoing(next) || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
+    if (from !== null || next === null || !('lasts' in next) || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
     else if (wake !== since + next.lasts) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind} da ${since}, dura ${next.lasts}, e finisce a ${wake}` }
   }
   for (const { id, model, state: stage, built } of state.furniture) {
@@ -235,7 +246,7 @@ function* visitorsCome(state: State): Iterable<Problem> {
 
 /**
  * Un cliente può finire ciò che sta facendo (CL-58…62): l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci
- * sono. Davanti a un ripiano un posto è di uno solo (CL-60).
+ * sono. Davanti a un ripiano un posto è di uno solo (CL-60). E chi paga ha qualcuno che lo serve (CL-86).
  */
 function* shoppingGoesOn(state: State): Iterable<Problem> {
   const places = new Set<number>()
@@ -247,6 +258,11 @@ function* shoppingGoesOn(state: State): Iterable<Problem> {
       places.add(aim.place)
     }
     if (!gesture) continue
+    if (gesture.kind === 'pay') {
+      const cashier = cashierOf(state, person)
+      if (!cashier || from !== null || since !== cashier.since + scanningOf(person) || wake !== cashier.wake) yield { rule: 'CL-86', says: `${id} paga da ${since} a ${wake}, e chi lo serve ${cashier ? `finisce a ${cashier.wake}` : 'non c’è'}` }
+      continue
+    }
     if (!isShopping(gesture)) { yield { rule: 'CL-58', says: `il cliente ${id} fa ${gesture.kind}` }; continue }
     const { place } = gesture, lasts = place && !contentsOf(state, place) ? null : shoppingLasts(state, gesture)
     if (from !== null || leaving || lasts === null || (gesture.kind !== 'wait' && !(isWanted(gesture.product) && goesOnHere(state, person, gesture)))) {

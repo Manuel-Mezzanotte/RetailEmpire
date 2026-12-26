@@ -63,6 +63,27 @@ test('modelli, 7: i prodotti simili hanno lo stesso pittogramma, sull’etichett
   assert.notEqual(labels.spaghetti, labels.yogurt)
 })
 
+test('AS-34: sul cartellino di ogni prodotto c’è lo stesso pittogramma dell’etichetta del suo collo, intero, senza il nome né la fascia che gli stanno sotto', () => {
+  const { prints, on } = workshop(SHEETS)
+  prints.draw('it')
+  for (const goods of GOODS) {
+    const { layer, x, y, halfX, halfY } = prints.tag(goods.id).symbol, marks = on('crate', goods.id)
+    assert.equal(layer, prints.look(goods.id).layer, `${goods.id}: il ritaglio viene da un altro collo`)
+    /** Dove cade un punto di un segno, da 0 a 1 sull'etichetta: lo strato è di 128 punti. */
+    const spot = ({ at: [across, , , down, left, top] }: Mark, h: number, v: number): readonly [number, number] => [(left + across * h) / 128, (top + down * v) / 128]
+    const inside = ([h, v]: readonly [number, number]): boolean => Math.abs(h - x) < halfX && Math.abs(v - y) < halfY
+    // il disegno sta in un quadrato di 24 per 24, e il suo disco intorno: di tutti e due si vede ogni parte
+    const drawing = marks.find(({ what }) => what === pictogramOf(goods)) ?? assert.fail(`${goods.id}: sul collo non c’è il suo pittogramma`), disc = marks.find(({ do: what }) => what === 'dots') ?? assert.fail()
+    for (const [h, v] of [[0, 0], [24, 0], [0, 24], [24, 24]]) assert.ok(inside(spot(drawing, h, v)), `${goods.id}: il pittogramma è tagliato`)
+    const [h, v, radius] = disc.what.split(',').map(Number)
+    for (const [side, up] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) assert.ok(inside(spot(disc, h + side * radius, v + up * radius)), `${goods.id}: il disco è tagliato`)
+    // il nome comincia fuori dal ritaglio, e la fascia ancora più giù
+    const band = marks.filter(({ do: what }) => what === 'rect')[1], words = marks.filter(({ do: what }) => what === 'text')
+    assert.ok(words.length && words.every((one) => !inside(spot(one, 0, 0))), `${goods.id}: nel ritaglio c’è il nome`)
+    assert.ok(spot(band, 0, Number(band.what.split(' ')[1]))[1] > y + halfY, `${goods.id}: nel ritaglio c’è la fascia`)
+  }
+})
+
 test('negozio-3d, 4.3: l’etichetta semplice ha le proporzioni di dove va, la confezione o il collo: così la scritta non si stira', () => {
   const { prints, on } = workshop(SHEETS)
   prints.draw('it')

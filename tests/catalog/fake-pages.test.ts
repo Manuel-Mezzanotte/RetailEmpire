@@ -236,9 +236,10 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   const say = (says: Saying, language: Language): string => sayCard(says, language).replaceAll('\u00a0', ' ')
   const said: readonly Saying[] = [
     { code: 'parcel.onTheWay', left: 2 * HOUR }, { code: 'parcel.toBuild', left: 15 * MINUTE }, { code: 'product.missing', product: 'butter' },
-    { code: 'bags.missing' }, { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
+    { code: 'bags.missing' }, { code: 'checkout.unserved', waiting: 3 }, { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
     { code: 'owner.idle' }, { code: 'owner.going' }, { code: 'owner.build', furniture: { id: 71, model: 'wall-shelf-small', number: 2 } },
     ...(['owner.restock', 'owner.takeBack', 'owner.putBack', 'owner.store'] as const).map((code) => ({ code, product: 'butter' })),
+    { code: 'owner.serve', furniture: { id: 60, model: 'checkout-compact', number: 1 } },
     { code: 'dock.holding', crates: 2 }, { code: 'dock.full' }, { code: 'dock.crates', crates: 5 }, { code: 'dock.empty' },
     { code: 'truck.brings', crates: 3 }, { code: 'truck.holding', crates: 2 },
     // sono le frasi di SC-134, PA-63 e PA-64; il giorno 8 è un lunedì

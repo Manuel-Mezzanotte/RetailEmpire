@@ -1,11 +1,12 @@
 // Alberi, siepi e case intorno all'isolato (docs/tecnica/negozio-3d.md, 5.1): fermi, fusi insieme a pezzi grandi. Chi sta fra la telecamera e
-// il negozio sparisce (AS-55). La loro ombra è un disegno solo, fatto una volta: lo stende il terreno, e resta anche quando spariscono.
+// il negozio sparisce (AS-55). La loro ombra è un disegno solo: lo stende il terreno, e resta anche quando spariscono. Ciò che sta su un terreno
+// se ne va davvero, con la sua ombra, quando lo si compra (AS-68).
 import type { Material, Mesh } from 'three'
 import { DataTexture, Group, LinearFilter, RedFormat } from 'three'
 import type { Zone } from '../shared/models'
 import { meshOf } from './furniture'
 import type { Outside } from './gardens'
-import { LOOKS, around } from './gardens'
+import { LOOKS, around, goesWith } from './gardens'
 import type { Area } from './grid'
 import { SUN_FROM } from './light'
 import type { Recipe, Wardrobe } from './materials'
@@ -17,7 +18,7 @@ import type { Palette } from './palette'
 /** Il lato dei pezzi in cui si fondono, in metri: se ne vedono uno o due alla volta, e ognuno è una chiamata. */
 const TILE = 48
 /** Quante cose al massimo: di ognuna lo shader sa quanto si vede. */
-export const MOST = 256
+export const MOST = 320
 /** In quanto tempo una cosa sparisce e ricompare, in secondi. */
 const TIME = 0.25
 /** Una cosa sparita ricompare solo quando è fuori di tanto, in metri: se no, sul confine, andrebbe e verrebbe. */
@@ -159,6 +160,10 @@ export class Surroundings {
   readonly shade: DataTexture
   readonly shaded: Area = DRAWN
   private readonly boxes: Box[] = []
+  private readonly dark: { readonly shape: Shape; readonly x: number; readonly z: number; readonly turn: number }[] = []
+  private readonly drawn: Outside[] = []
+  /** Stava su un terreno che è stato comprato, o troppo vicino. */
+  private readonly cleared: boolean[] = []
   private readonly hidden: boolean[] = []
   private readonly gone = { value: new Float32Array(MOST) }
   private readonly near: Mesh[] = []
@@ -166,7 +171,7 @@ export class Surroundings {
 
   /** Senza `outdoor.glb` intorno c'è solo prato, e il gioco va avanti. */
   constructor(pack: Pack | null, palette: Palette, wardrobe: Wardrobe, things: readonly Outside[] = around().things) {
-    const material = wardrobe.opaque(recipeFor(this.gone)), rows = new Map<string, number>(), dark: { shape: Shape; x: number; z: number; turn: number }[] = []
+    const material = wardrobe.opaque(recipeFor(this.gone)), rows = new Map<string, number>()
     const tiles = new Map<number, { near: Placed[]; far: Placed[] }>()
     for (const outside of pack ? things.slice(0, MOST) : []) {
       const { piece, look, x, z, turn } = outside, forms = pack?.pieces.get(piece), near = forms?.near.opaque, far = forms?.far.opaque
@@ -177,12 +182,14 @@ export class Surroundings {
       tiles.set(number, tile)
       tile.near.push({ shape: shapeFor(near, outside), ...place })
       tile.far.push({ shape: distant, ...place })
-      dark.push({ shape: distant, x, z, turn })
+      this.dark.push({ shape: distant, x, z, turn })
       this.boxes.push(boxOf(distant, outside))
+      this.drawn.push(outside)
+      this.cleared.push(false)
       this.hidden.push(false)
     }
     for (const tile of tiles.values()) for (const detail of ['near', 'far'] as const) this[detail].push(...this.fuse(tile[detail], material))
-    const { wide, deep, cells } = shadeOf(dark, DRAWN)
+    const { wide, deep, cells } = shadeOf(this.dark, DRAWN)
     this.shade = new DataTexture(cells, wide, deep, RedFormat)
     this.shade.magFilter = this.shade.minFilter = LinearFilter
     this.shade.needsUpdate = true
@@ -195,12 +202,21 @@ export class Surroundings {
     return [mesh]
   }
 
+  /** I terreni comprati: ciò che ci sta sopra, o troppo vicino, se ne va con la sua ombra. Capita di rado: l'ombra si rifà tutta. */
+  bought(lands: readonly Area[]): void {
+    const { boxes, drawn, cleared, dark, shade } = this, now = boxes.map((box, i) => lands.some((land) => goesWith(land, drawn[i], box)))
+    if (now.every((gone, i) => gone === cleared[i])) return
+    cleared.splice(0, cleared.length, ...now)
+    ;(shade.image.data as Uint8Array).set(shadeOf(dark.filter((_, i) => !now[i]), DRAWN).cells)
+    shade.needsUpdate = true
+  }
+
   /** Nasconde e rimostra, un po' alla volta. `true`: qualcosa si muove ancora. */
   update(eye: Eye, looked: { readonly x: number; readonly z: number }, lands: readonly Area[], near: boolean, seconds: number): boolean {
-    const { boxes, hidden, gone: { value } } = this, most = seconds / TIME
+    const { boxes, hidden, cleared, gone: { value } } = this, most = seconds / TIME
     let moving = false
     for (let i = 0; i < boxes.length; i++) {
-      hidden[i] = inTheWay(eye, looked, lands, boxes[i], hidden[i])
+      hidden[i] = cleared[i] || inTheWay(eye, looked, lands, boxes[i], hidden[i])
       const way = (hidden[i] ? 1 : 0) - value[i]
       if (way) { value[i] += Math.max(-most, Math.min(most, way)); moving = true }
     }

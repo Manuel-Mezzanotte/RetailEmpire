@@ -32,6 +32,8 @@ export const cards: typeof italian = {
       assign: 'Assign product',
       takeBack: 'Take back to stockroom',
       free: 'Free up',
+      move: 'Move',
+      sell: 'Sell',
     },
     words: {
       building: 'You’re already assembling it.',
@@ -69,12 +71,43 @@ export const cards: typeof italian = {
       unfit: 'Not suitable here',
     },
   },
+  sale: {
+    buttons: { sellFor: ({ value }) => `Sell for ${money(value)}` },
+    words: {
+      question: 'Sell this item?',
+      share: ({ percent, value }) => `${percent === 50 ? 'Half' : `${count(percent)}%`} of the price: ${money(value)}`,
+      nothing: 'You get nothing back: it was already here.',
+      lastCheckout: 'It’s your only checkout: without it, you can’t sell anything.',
+      lastShelf: 'It’s the only place your products are on display: without it, you can’t sell anything.',
+      goods: 'Goods',
+      toStockroom: ({ units }) => `${count(units)} to the stockroom`,
+      toDock: ({ units }) => `${count(units)} to the loading dock`,
+      withoutShelf: 'left without a shelf',
+      withoutModule: 'left without a module',
+    },
+  },
+  checkout: {
+    buttons: {
+      serve: 'Serve',
+    },
+    words: {
+      line: 'In line',
+      first: 'Longest wait',
+      receipts: 'Receipts today',
+      bags: 'Bags',
+      filled: ({ units, holds }) => `${count(units)} of ${count(holds)}`,
+      here: 'You’re here.',
+      going: 'You’re on your way.',
+      bringing: 'You’re already bringing the bags.',
+    },
+  },
   dock: {
     buttons: {
       store: 'Take to stockroom',
     },
     words: {
       name: 'Loading dock',
+      waiting: ({ crates }) => `At the loading dock: ${plural(crates, '1 crate', `${count(crates)} crates`)}`,
       free: 'Free',
       storing: 'You’re already taking it in.',
       stockroom: 'Stockroom',
@@ -107,6 +140,7 @@ export const cards: typeof italian = {
       'parcel.toBuild': ({ left }) => `To assemble: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
       'bags.missing': 'There are no paper bags here.',
+      'checkout.unserved': ({ waiting }) => `Nobody is serving: ${plural(waiting, '1 customer is waiting', `${count(waiting)} customers are waiting`)}.`,
       'shelves.free': 'No product yet: choose what goes here.',
       'nothing.missing': 'All good.',
       'modules.room': 'There’s still room here.',
@@ -118,6 +152,7 @@ export const cards: typeof italian = {
       'owner.takeBack': ({ product }) => `You’re taking back: ${nameOf(product).en}.`,
       'owner.putBack': ({ product }) => `You’re putting away: ${nameOf(product).en}.`,
       'owner.store': ({ product }) => `You’re taking to the stockroom: ${nameOf(product).en}.`,
+      'owner.serve': ({ furniture }) => `You’re serving: ${furnitureName(furniture, 'en')}.`,
       'dock.holding': ({ crates }) =>
         plural(crates, '1 crate is still on the truck: make room and it comes off by itself.', `${count(crates)} crates are still on the truck: make room and they come off by themselves.`),
       'dock.full': 'The loading dock is full.',

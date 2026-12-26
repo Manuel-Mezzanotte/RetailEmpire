@@ -193,7 +193,7 @@ export class Story {
         if (this.over) return
         computer.online = !computer.online
         this.after(computer.online ? this.between(5 * MINUTE, 5 * HOUR) : this.chance(0.5) ? this.between(2 * SECOND, 3 * MINUTE) : this.between(3 * MINUTE, 3 * HOUR), toggle)
-        if (computer.online) for (const tab of this.tabs) if (tab.alive && tab.computer === computer) tab.saves.send()
+        if (computer.online) for (const tab of this.tabs) if (tab.alive && tab.computer === computer) tab.online()
       }
       const sleep = (): void => {
         if (this.over) return
@@ -446,11 +446,14 @@ class Tab {
     this.work?.end()
   }
 
+  /** Il browser dice che è tornata la rete: al processo dei salvataggi arriva da solo. */
+  online(): void { this.work?.hear({ kind: 'online' }) }
+
   /** Il tempo di questa finestra. Se intanto muore non si va più avanti. */
   wait(time: number): Promise<void> { return new Promise((next) => { this.story.after(time, () => { if (this.alive) next() }, this.computer) }) }
-  /** Come la pagina: dopo dieci secondi veri smette di aspettare (SC-12). */
+  /** Come la pagina: dopo dieci secondi veri smette di aspettare (SC-12). Anche qui, se intanto muore non si va più avanti. */
   private async ask<Answer>(question: (stop: AbortSignal) => Promise<Answer>): Promise<Answer | null> {
-    const stop = new AbortController(), cancel = this.story.after(10 * SECOND, () => stop.abort(new Error('basta aspettare')), this.computer)
+    const stop = new AbortController(), cancel = this.story.after(10 * SECOND, () => { if (this.alive) stop.abort(new Error('basta aspettare')) }, this.computer)
     try {
       return await question(stop.signal)
     } catch (error) {
@@ -615,10 +618,11 @@ class Tab {
         return story.closed()
       }
     }
-    // «Esci»: salva e aspetta il sito, ma non per sempre (PA-99, PA-100)
+    // «Esci»: salva e aspetta il sito, ma non per sempre (PA-99, PA-100). Se la risposta è sì, il sito ha tutto
     await this.copy(playing)
-    for (let i = 0; i < 20 && this.state.word !== 'saved'; i++) await this.wait(500)
-    story.note(this.state.word === 'saved' ? 'uscita' : 'esci lo stesso')
+    const all = await this.ask((stop) => saves.send(stop))
+    if (all) story.saidSaved(this.name, this.made)
+    story.note(all ? 'uscita' : 'esci lo stesso')
     leave()
   }
 }

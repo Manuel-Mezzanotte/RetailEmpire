@@ -9,9 +9,13 @@ export type WorkOf<Kind extends WorkKind> = Extract<OwnerWork, { readonly kind: 
 
 /** Un gesto da cominciare qui, da che parte girati, e quanto dura. */
 export interface Doing { readonly gesture: Gesture; readonly facing: Facing; readonly lasts: Time }
-/** Che cosa fa adesso chi ha un incarico: va in una casella, o comincia un gesto dov'è. `null`: ha finito, o non si può più fare. */
-export type Next = { readonly go: number } | Doing | null
+/**
+ * Che cosa fa adesso chi ha un incarico: va in una casella, comincia un gesto dov'è, o aspetta lì, girato da quella parte, finché qualcuno
+ * non lo sveglia. `null`: ha finito, o non si può più fare.
+ */
+export type Next = { readonly go: number } | Doing | { readonly wait: Facing } | null
 export const isGoing = (next: Exclude<Next, null>): next is { readonly go: number } => 'go' in next
+export const isWaiting = (next: Exclude<Next, null>): next is { readonly wait: Facing } => 'wait' in next
 
 export interface Job<Work = OwnerWork> {
   /** Perché non si può cominciare; `null` se si può. È la stessa funzione che spegne il suo pulsante (SC-10, SC-58). */

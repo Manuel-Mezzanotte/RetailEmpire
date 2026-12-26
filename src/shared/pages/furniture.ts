@@ -1,11 +1,12 @@
-// La scheda di un arredo pronto (SC-60). Finché è in viaggio o da montare al suo posto arriva `parcel`; dal giro 3, per una cassa, `checkout`.
+// La scheda di un arredo pronto (SC-60). Finché è in viaggio o da montare al suo posto arriva `parcel`; per una cassa, `checkout`.
 import type { CatalogId, Cents, Id } from '../basics'
 import type { Can, PageBase } from '../pages'
+import type { CheckoutPage } from './checkout'
 import type { ParcelPage } from './parcel'
 import type { Saying } from './saying'
 
 /** La risposta quando si chiede `furniture`: quale scheda è lo dice `page`, e cambia da sola quando il pacco è montato. */
-export type ThingPage = FurniturePage | ParcelPage
+export type ThingPage = FurniturePage | CheckoutPage | ParcelPage
 
 export interface FurniturePage extends PageBase {
   readonly page: 'furniture'

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, fingerprint, pack, readPage, takeFrame, unpack, type State } from '../../src/rules'
+import { isWithin } from '../../src/rules/hours/week'
 import { leave } from '../../src/rules/people/people'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
@@ -106,6 +107,35 @@ test('PA-62: chi chiude alle 13 riapre alla prossima fascia, chi apre a mano res
   assert.deepEqual(page(state).says, { code: 'shop.closedUntil', closing: false, at: 7 * 1_440_000 + 8 * 60_000, today: false })
 })
 
+test('PA-61: l’ora di apertura è già dentro la fascia, quella di chiusura no', () => {
+  const { week } = MIXED, friday = 4 * 1_440_000
+  assert.deepEqual(['08:00', '12:59', '13:00', '14:59', '15:00', '22:00'].map((time) => isWithin(week, friday + band(`${time}–00:00`).from * 1_000)), [true, true, false, false, true, false])
+  // a quell'ora esatta un comando a mano vale fino alla fascia dopo, non fino a quella che comincia o finisce adesso
+  const state = ready()
+  must(state, OPEN)
+  until(state, 1, '20:00')
+  must(state, OPEN)
+  until(state, 2, '08:00')
+  must(state, CLOSE)
+  until(state, 3, '12:00')
+  assert.deepEqual(turns(state), ['lun 07:00 open', 'lun 20:00 closed', 'lun 20:00 open', 'mar 08:00 closed', 'mer 08:00 open'])
+})
+
+test('CL-17: si sa da quando è aperto, e da quando ha smesso di esserlo; mentre si svuota non cambia', () => {
+  const state = ready()
+  assert.equal(state.shop.since, 0, 'chiuso da sempre')
+  until(state, 1, '07:30')
+  must(state, OPEN)
+  assert.equal(state.shop.since, band('07:30–00:00').from * 1_000)
+  const last = customerAt(state)
+  until(state, 1, '20:00')
+  pass(state, 5)
+  assert.equal(state.shop.state, 'closing')
+  leave(state, last)
+  must(state, { do: 'time.pause', on: true })
+  assert.deepEqual([state.shop.state, state.shop.since], ['closed', band('20:00–00:00').from * 1_000])
+})
+
 test('PA-63: se non c’è una prossima fascia, resta com’è finché non si preme l’altro comando o si cambia l’orario', () => {
   const never = hours([], [], [], [], [], [], []), always = hours(WHOLE_DAY, WHOLE_DAY, WHOLE_DAY, WHOLE_DAY, WHOLE_DAY, WHOLE_DAY, WHOLE_DAY), state = ready()
   must(state, never)
@@ -136,7 +166,7 @@ test('PA-64: senza una cassa montata non si apre; poi, a fascia cominciata, apre
   // una sagoma e un pacco non bastano, e nemmeno una cassa senza buste
   const till = put(state, ['checkout-compact', 9, 9, E], 'parcel')
   pass(state, 5)
-  assert.equal(state.shop.state, 'closed')
+  assert.deepEqual([state.shop.state, order(state, OPEN)], ['closed', { ok: false, why: { code: 'open.noCheckout' } }])
   must(state, { do: 'owner.work', work: { kind: 'build', furniture: till } })
   pass(state, 60)
   assert.deepEqual(page(state).says, { code: 'shop.cannotOpen', closing: false, why: { code: 'open.noBags', then: 'restock' } })
@@ -151,10 +181,11 @@ test('PA-64: senza una cassa montata non si apre; poi, a fascia cominciata, apre
 })
 
 test('PA-64 e PA-66: se la fascia finisce prima che la cassa sia pronta si aspetta la prossima, e un orario nuovo può farlo smettere di aspettare', () => {
-  const waiting = (): State => {
+  const waiting = (byHand = false): State => {
     const state = ready()
     must(state, OPEN)
-    until(state, 1, '21:00')
+    until(state, 1, byHand ? '19:00' : '21:00')
+    if (byHand) must(state, CLOSE)
     must(state, { do: 'furniture.sell', furniture: state.furniture.find(({ model }) => model === 'checkout-compact')!.id, value: 0 })
     until(state, 2, '12:00')
     assert.equal(state.shop.waiting, true)
@@ -168,6 +199,8 @@ test('PA-64 e PA-66: se la fascia finisce prima che la cassa sia pronta si aspet
   assert.deepEqual([late.shop.waiting, turns(late)], [false, []])
   until(late, 3, '08:00')
   assert.deepEqual(turns(late), ['mer 08:00 open'])
+  // chiuso a mano la sera prima: all'inizio della fascia non è più una scelta del giocatore
+  assert.equal(waiting(true).shop.byHand, false)
   const changed = waiting()
   must(changed, hours(EVERY_DAY, day('15:00–20:00'), EVERY_DAY, EVERY_DAY, EVERY_DAY, EVERY_DAY, EVERY_DAY))
   assert.equal(changed.shop.waiting, false)

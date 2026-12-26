@@ -109,7 +109,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-17 · Il prezzo è solo del suolo.** Comprende anche l'asfalto (CO-126); edificio, corsie, posti auto e luci si pagano a parte. Ogni terreno si può usare per il negozio, per il magazzino o per le auto. `fase 2 · guida 60, dec. 41`
 
-**CO-126 · Il piazzale si allarga da solo.** Un terreno è prato finché non lo si compra; appena pagato è già asfaltato e unito al piazzale, senza niente in mezzo. Posti auto, corsie, marciapiedi, lampioni e aiuole ce li mette il giocatore, dove vuole (CO-81). L'asfalto non si compra mai: c'è già anche nelle caselle libere del lotto di partenza (CO-07), e resta dove si toglie qualcosa, anche un pezzo di edificio. *Perché: il terreno è subito utile, e la forma del parcheggio resta una scelta.* `fase 2 · guida 60, dec. 41`
+**CO-126 · Il piazzale si allarga da solo.** Un terreno è prato finché non lo si compra; appena pagato è già asfaltato e unito al piazzale, senza niente in mezzo: spariscono anche gli alberi e i cespugli del prato, compresi quelli che si ritrovano troppo vicini (AS-68). Posti auto, corsie, marciapiedi, lampioni e aiuole ce li mette il giocatore, dove vuole (CO-81). L'asfalto non si compra mai: c'è già anche nelle caselle libere del lotto di partenza (CO-07), e resta dove si toglie qualcosa, anche un pezzo di edificio. *Perché: il terreno è subito utile, e la forma del parcheggio resta una scelta.* `fase 2 · guida 60, dec. 41`
 
 **CO-18 · 💡 Il terreno non si rivende.** *Perché: sopra ci sono edificio e corsie; toglierlo lascerebbe pezzi di negozio sul terreno di un altro.* `fase 2 · guida 60`
 

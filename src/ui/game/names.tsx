@@ -9,10 +9,16 @@ import { usePageName } from '../parts/back'
 import { leaveAfterClick } from '../parts/button'
 import { useShop } from './shop'
 
+interface ProductNameProps {
+  readonly product: CatalogId
+  /** Un nome più corto di quello del catalogo, dove si capisce lo stesso: «Buste» nella scheda di una cassa (ME-112). */
+  readonly children?: string
+  readonly className?: string
+}
 /** Il nome di un prodotto: cliccandolo si apre la sua pagina (SC-13, SC-84). */
-export function ProductName({ product, className }: { readonly product: CatalogId; readonly className?: string }) {
-  const { controls } = useShop(), from = usePageName()
-  return <Name className={className} onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, from)}>{nameOf(product)[useLanguage()]}</Name>
+export function ProductName({ product, children, className }: ProductNameProps) {
+  const { controls } = useShop(), from = usePageName(), name = nameOf(product)[useLanguage()]
+  return <Name className={className} onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, from)}>{children ?? name}</Name>
 }
 
 interface ThingNameProps {

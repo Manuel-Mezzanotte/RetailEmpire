@@ -82,6 +82,8 @@ export interface Questions {
   copy: { ask: { readonly play: number; readonly copy: FreshCopy; readonly byHand: ByHand | null }; reply: Kept }
   /** Una copia per lo slot 1 che arriva dritta dal processo delle regole, da `from` (docs/tecnica/salvataggi.md, 5). */
   copyFrom: { ask: { readonly play: number; readonly from: MessagePort; readonly picture: Bytes | null }; reply: Kept }
+  /** Ciò che aspetta parte adesso: «Esci» e «Riprova» (PA-99, PA-100). Risponde se è arrivato tutto, appena lo sa. */
+  send: { ask: object; reply: boolean }
   /** `saw`: la copia del sito che la domanda ha mostrato. */
   choose: { ask: { readonly save: Uuid; readonly saw: Uuid | null; readonly choice: Choice }; reply: Chosen }
 }
@@ -91,7 +93,7 @@ export type ToSaves =
   | Question
   | { readonly kind: 'forget'; readonly n: number }      // nessuno aspetta più quella risposta
   | { readonly kind: 'leave'; readonly play: number }    // quella partita non è più aperta
-  | { readonly kind: 'send' }                            // «Riprova», o è tornata la rete
+  | { readonly kind: 'online' }                          // è tornata la rete: ciò che aspetta parte subito
 export type FromSaves =
   | { readonly kind: 'reply'; readonly n: number; readonly reply: Questions[keyof Questions]['reply'] }
   | { readonly kind: 'failed'; readonly n: number; readonly message: string }

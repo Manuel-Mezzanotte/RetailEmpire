@@ -14,6 +14,7 @@ export interface Sayings {
   // un arredo che espone
   readonly 'product.missing': { readonly product: CatalogId }  // «Burro: nessun pezzo in sala.»: il primo ripiano con un prodotto finito (SQ-156)
   readonly 'bags.missing': NoData                              // una cassa senza buste, anche se quella accanto le ha (ME-112)
+  readonly 'checkout.unserved': { readonly waiting: number }   // una cassa con la fila, e nessuno che la serve: quanti aspettano
   readonly 'shelves.free': NoData                              // nessun ripiano ha un cartellino
   readonly 'nothing.missing': NoData                           // «Tutto a posto.»
   // un arredo da deposito: la merce che arriva ci sta ancora, o no (ME-36)
@@ -27,6 +28,7 @@ export interface Sayings {
   readonly 'owner.takeBack': { readonly product: CatalogId }
   readonly 'owner.putBack': { readonly product: CatalogId }
   readonly 'owner.store': { readonly product: CatalogId }
+  readonly 'owner.serve': { readonly furniture: Named }        // «Stai servendo: Cassa 1.»
   // lo scarico: il primo che vale
   readonly 'dock.holding': { readonly crates: number }         // i colli rimasti sul camion (ME-35)
   readonly 'dock.full': NoData

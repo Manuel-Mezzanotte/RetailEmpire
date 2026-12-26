@@ -7,6 +7,7 @@ import type { CatalogId, Cell, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
 import { Building, buildingIn } from './building'
 import { Camera } from './camera'
+import { Cargo } from './cargo'
 import { Cast } from './cast'
 import { Fetching } from './fetching'
 import { Furniture, companyOf } from './furniture'
@@ -47,7 +48,7 @@ import { Truck } from './truck'
 interface Things {
   readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
   readonly light: Light; readonly around: Surroundings; readonly ground: Ground; readonly building: Building; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
-  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly truck: Truck; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
+  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly truck: Truck; readonly cargo: Cargo; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
   /** `null` finché il file delle persone non c'è. */
   readonly cast: Cast | null
 }
@@ -100,7 +101,7 @@ export class Drawing implements Painter {
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock), truck = new Truck(library.vehicles, palette, wardrobe)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, marks: new Marks(), signs: new Signs(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null, truck.recipe),
     }
@@ -109,6 +110,7 @@ export class Drawing implements Painter {
     prints.draw(this.now.language)
     things.light.cover(landOf(shop.structure.lots))
     this.lands = landsOf(shop.structure.lots)
+    around.bought(this.lands)
     this.showFloor(scene, things)
     furniture.between(shop.structure)
     for (const slot of shop.furniture.keys()) this.put(scene, things, slot)
@@ -157,6 +159,7 @@ export class Drawing implements Painter {
       // ciò che nessuno ha portato con le sue mani arriva dal camion (AS-101)
     } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf, change.by === undefined)
     else if (change.is === 'dock') this.fillDock(scene, things, change.by === undefined)
+    else if (change.is === 'cargo') things.cargo.told(change.crates)
     else if (change.is === 'colors') {
       things.furniture.repaint()
       things.goods.repaint()
@@ -165,6 +168,7 @@ export class Drawing implements Painter {
     else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
       this.lands = landsOf(change.structure.lots)
+      things.around.bought(this.lands)
       this.showFloor(scene, things)
       for (const slot of things.furniture.between(change.structure)) this.put(scene, things, slot)
       this.fillDock(scene, things)
@@ -201,16 +205,17 @@ export class Drawing implements Painter {
   draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
-    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cast, inHand } = things, { view } = this.camera
+    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cargo, cast, inHand } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
     cast?.update(lived, this.near)
     if (inHand.update(scene, view.floor)) light.stale = true
     if (furniture.update(this.near, view.floor)) light.stale = true
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
+    if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
+    cargo.update(truck)
     if (goods.update(this.near, lived, this.now.calm)) light.stale = true
     tags.update(view.floor)
-    if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
     const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = building.update(view.turn, scene.wallsUp, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
