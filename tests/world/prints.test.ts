@@ -1,0 +1,87 @@
+// Che cosa è stampato su ogni prodotto e su ogni collo (docs/tecnica/negozio-3d.md, 4.3). La penna e la scheda grafica sono finte: di ogni
+// strato si tiene ciò che ci si è disegnato.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Texture, Vector3, WebGLRenderer } from 'three'
+import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../../src/catalog'
+import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
+import symbols from '../../src/shared/symbols/shop.json'
+import { crateFor, shapeKey } from '../../src/world/goods'
+import { labelSize } from '../../src/world/labels'
+import { Library } from '../../src/world/models'
+import { colorsOf } from '../../src/world/product-colors'
+import { Prints, SHAPES_SOLD } from '../../src/world/prints'
+import { LEVELS } from '../../src/world/quality'
+import { diskModels } from './disk'
+import type { Mark } from './pen'
+import { pen } from './pen'
+
+/** I prodotti e le buste delle casse, che viaggiano in colli e stanno su un ripiano come loro (ME-111). */
+const GOODS = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase <= BUILT_PHASE)
+/** Solo la farina ha il suo foglio, e il suo secondo colore non è quello che le darebbe il gioco. */
+const SHEETS: PackSheets = { parts: {}, packs: { flour: { size: [100, 200], second: '#123456', steps: [['fill', 'main', 'M0 0H100V200Z'], ['name', 'second', 0, 0, 100, 10, 'left', 'normal']] } } }
+const library = new Library(diskModels(), () => {})
+await library.want({ shapes: SHAPES_SOLD })
+
+function workshop(sheets: PackSheets) {
+  const { fake, marks } = pen(), layers = new Map<string, Mark[]>()
+  Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => fake }) } })
+  const gl = {
+    initTexture: () => {},
+    copyTextureToTexture: (_: Texture, to: Texture, __: null, { z: layer }: Vector3) => { layers.set(`${to === prints.crates.texture ? 'crate' : 'pack'} ${layer}`, marks.splice(0)) },
+  } as unknown as WebGLRenderer
+  const prints = new Prints(gl, LEVELS.low, (key) => library.shape(key), sheets)
+  /** I segni sullo strato di un prodotto. */
+  const on = (kind: 'pack' | 'crate', product: string): Mark[] => layers.get(`${kind} ${prints.look(product).layer}`) ?? []
+  const words = (kind: 'pack' | 'crate', product: string): string[] => on(kind, product).filter(({ do: what }) => what === 'text').map(({ what }) => what)
+  return { prints, on, words }
+}
+const paints = (marks: readonly Mark[]): Set<string> => new Set(marks.map(({ paint }) => paint))
+
+test('AS-32: chi ha il suo foglio lo porta sulla confezione, chi non ce l’ha porta l’etichetta semplice; sui colli è sempre semplice', () => {
+  const { prints, on, words } = workshop(SHEETS), basket = (marks: readonly Mark[]): boolean => marks.some(({ what }) => what === symbols.basket)
+  prints.draw('it')
+  assert.deepEqual(on('pack', 'flour').map(({ do: what, what: drawn }) => [what, drawn]), [['fill', 'M0 0H100V200Z'], ['text', 'FARINA']])
+  assert.deepEqual([on('crate', 'flour'), on('pack', 'rice'), on('crate', 'rice')].map(basket), [true, true, true])
+  assert.deepEqual([words('crate', 'flour'), words('pack', 'rice'), words('crate', 'rice')], [['FARINA'], ['RISO'], ['RISO']])
+})
+
+test('negozio-3d, 4.3: l’etichetta semplice ha le proporzioni di dove va, la confezione o il collo: così la scritta non si stira', () => {
+  const { prints, on } = workshop(SHEETS)
+  prints.draw('it')
+  /** Quanto è larga l'etichetta rispetto a quanto è alta, dal primo segno: il fondo. */
+  const drawn = ([{ at: [across, , , down] }]: readonly Mark[]): number => Math.round((100 * down) / across) / 100
+  const real = (key: string): number => { const size = labelSize(library.shape(key).near.opaque!)!; return Math.round((100 * size.width) / size.height) / 100 }
+  const pack = real(shapeKey('rice')), crate = real(`shapes/${crateFor('rice')}`)
+  assert.notEqual(pack, crate)
+  assert.deepEqual([drawn(on('pack', 'rice')), drawn(on('crate', 'rice'))], [pack, crate])
+})
+
+test('AS-33: il secondo colore lo decide il foglio, anche per il tappo e per il collo; senza foglio resta quello del gioco', () => {
+  const { prints, on } = workshop(SHEETS), { main } = colorsOf('flour')
+  prints.draw('it')
+  assert.notEqual(colorsOf('flour').second, '#123456')
+  assert.deepEqual([prints.look('flour').main, prints.look('flour').second], [main, '#123456'])
+  assert.deepEqual(paints(on('pack', 'flour')), new Set([main, '#123456']))
+  assert.ok(paints(on('crate', 'flour')).has('#123456'), 'la fascia del collo ha un altro colore')
+  const { main: rice, second } = prints.look('rice')
+  assert.deepEqual({ main: rice, second }, colorsOf('rice'))
+})
+
+test('SC-185: su ogni confezione e su ogni collo c’è il nome del prodotto nella lingua di chi gioca, ognuno sul suo strato', async () => {
+  await library.want({ sheets: true })
+  // con i fogli veri, e senza nemmeno uno
+  for (const sheets of [library.sheets, { parts: {}, packs: {} }]) {
+    const { prints, words } = workshop(sheets)
+    assert.equal(new Set(GOODS.map(({ id }) => prints.look(id).layer)).size, GOODS.length)
+    for (const language of ['it', 'en'] as const) {
+      prints.draw(language)
+      for (const { id, label } of GOODS) {
+        const pack = words('pack', id)
+        // sull'etichetta semplice un nome lungo va a capo; sul foglio ci sono anche altre scritte
+        assert.ok(id in sheets.packs ? pack.includes(label[language]) : pack.join(' ') === label[language], `${id}: sulla confezione c’è ${pack.join(', ')}`)
+        assert.equal(words('crate', id).join(' '), label[language])
+      }
+    }
+  }
+})

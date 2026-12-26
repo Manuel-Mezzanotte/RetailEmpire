@@ -9,8 +9,6 @@ const TINTED = { owner: 0, yes: 1, no: 2, coming: 3 } as const
 export interface Mark {
   readonly shape: keyof typeof SHAPES
   readonly x: number; readonly z: number; readonly turn?: number
-  /** Quanto è alto lì ciò su cui si cammina. */
-  readonly ground: number
   /** Metri: di lato, e nel verso in cui guarda. */
   readonly width: number; readonly length: number
   readonly alpha: number
@@ -24,12 +22,12 @@ const HIGH = 0.012
 const START = 64
 
 const VERTEX = /* glsl */ `
-attribute vec4 aSpot; attribute vec4 aLook;
+attribute vec4 aSpot; attribute vec3 aLook;
 varying vec2 vAt; varying vec2 vSize; flat varying int vShape; flat varying int vTint; varying float vAlpha;
 void main() {
   vec2 size = aLook.xy, p = position.xz * size; float c = cos(aSpot.z), s = sin(aSpot.z);
   vAt = p; vSize = size * 0.5; vShape = int(aSpot.w + 0.5) % 8; vTint = int(aSpot.w + 0.5) / 8; vAlpha = aLook.z;
-  gl_Position = projectionMatrix * viewMatrix * vec4(aSpot.x + c * p.x + s * p.y, ${HIGH} + aLook.w, aSpot.y + c * p.y - s * p.x, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(aSpot.x + c * p.x + s * p.y, ${HIGH}, aSpot.y + c * p.y - s * p.x, 1.0);
 }`
 const FRAGMENT = /* glsl */ `
 varying vec2 vAt; varying vec2 vSize; flat varying int vShape; flat varying int vTint; varying float vAlpha;
@@ -65,7 +63,7 @@ export class Marks {
   private readonly geometry = new InstancedBufferGeometry()
   private readonly material: ShaderMaterial
   private spots = new InstancedBufferAttribute(new Float32Array(START * 4), 4)
-  private looks = new InstancedBufferAttribute(new Float32Array(START * 4), 4)
+  private looks = new InstancedBufferAttribute(new Float32Array(START * 3), 3)
   private count = 0
 
   constructor() {
@@ -91,15 +89,15 @@ export class Marks {
   }
 
   clear(): void { this.count = 0 }
-  add({ shape, x, z, turn = 0, ground, width, length, alpha, tint = 'owner' }: Mark): void {
+  add({ shape, x, z, turn = 0, width, length, alpha, tint = 'owner' }: Mark): void {
     if (this.count === this.spots.count) {
-      const bigger = (old: InstancedBufferAttribute): InstancedBufferAttribute => { const next = new Float32Array(old.array.length * 2); next.set(old.array); return new InstancedBufferAttribute(next, 4) }
+      const bigger = (old: InstancedBufferAttribute): InstancedBufferAttribute => { const next = new Float32Array(old.array.length * 2); next.set(old.array); return new InstancedBufferAttribute(next, old.itemSize) }
       this.spots = bigger(this.spots)
       this.looks = bigger(this.looks)
       this.share()
     }
     this.spots.setXYZW(this.count, x, z, turn, SHAPES[shape] + TINTED[tint] * 8)
-    this.looks.setXYZW(this.count, width, length, alpha, ground)
+    this.looks.setXYZ(this.count, width, length, alpha)
     this.count++
   }
   done(): void {
@@ -107,7 +105,7 @@ export class Marks {
     this.mesh.visible = this.count > 0
     for (const attribute of [this.spots, this.looks]) {
       attribute.clearUpdateRanges()
-      attribute.addUpdateRange(0, this.count * 4)
+      attribute.addUpdateRange(0, this.count * attribute.itemSize)
       attribute.needsUpdate = true
     }
   }

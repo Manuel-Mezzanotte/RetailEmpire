@@ -8,9 +8,7 @@ import { changed, photo, stillShop } from './pictures'
 // succede quando il Mac si sveglia, o quando un altro programma la occupa
 test('negozio-3d, 7.6: se la scheda grafica si ferma e riparte in pausa, il negozio torna com’era', () =>
   withPage('/dev/style?quality=medium&x=56&z=72&distance=16&turn=0.35&from=30', async (page) => {
-    await stillShop(page)
-    const before = await page.screenshot()
-    assert.equal(await changed(page, before, await page.screenshot()), 0, 'in pausa qualcosa si muove')
+    const before = await stillShop(page)
     await page.evaluate(async () => {
       const card = document.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')
       card?.loseContext()
