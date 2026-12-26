@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
-import type { Locator, Page } from 'playwright-core'
+import type { Page } from 'playwright-core'
 import { button, problem, process } from '../entry/entry-page'
 import { create, inShop, nameField, withNewGame } from '../entry/new-game-page'
-import { backToMenu, createGame, nextSave, saveElsewhere, shopsOf, show, slotsOf, underContinue } from './saves-page'
+import { answers, backToMenu, createGame, nextSave, question, saveElsewhere, shopsOf, show, slotsOf, underContinue } from './saves-page'
 
 const NO_ANSWER = 'Non riesco a collegarmi. Riprova tra poco.', NOT_KEPT = 'Non riesco a conservare la partita. Riprova tra poco.'
 /** L'ora che si legge nella barra: «07:04». */
@@ -16,9 +16,6 @@ async function play(page: Page, until: RegExp): Promise<void> {
   await page.keyboard.press('Space')
   await page.getByText(until).waitFor()
 }
-const question = (page: Page, title: string) => page.getByRole('group', { name: title, exact: true })
-/** Le risposte di una domanda, dall'alto in basso; sotto alcune si legge che cosa si perde. */
-const answers = async (asks: Locator): Promise<string[]> => (await asks.getByRole('button').allInnerTexts()).map((text) => text.replaceAll('\u00a0', ' '))
 
 test('PA-30, PA-15: chi ricarica la pagina ritrova il suo negozio con «Continua», in pausa', async () => {
   await withNewGame(async (page) => {

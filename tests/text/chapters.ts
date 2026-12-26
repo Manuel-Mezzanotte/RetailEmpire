@@ -26,4 +26,4 @@ export const rowsOf = (rule: string): readonly (readonly string[])[] =>
 export { quotes }
 
 /** I capitoli usano la tastiera: l'apostrofo dritto e lo spazio normale prima di «€». Sullo schermo ci sono ’ e lo spazio che non va a capo. */
-export const asInChapters = (sentence: string): string => sentence.replaceAll('’', "'").replaceAll('\u00a0', ' ')
+export const asInChapters = (sentence: string): string => sentence.replaceAll('’', "'").replaceAll('\u00a0', ' ').replaceAll('\u2060', '')
