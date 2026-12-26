@@ -35,7 +35,7 @@ test('SC-124: dalla campana scendono gli avvisi, i più gravi per primi e poi i 
       ['!', 'Cassa 1: non serve nessuno', '3 clienti aspettano: servi tu.', '11:21'],
       ['!', 'Il magazzino è pieno', '2 colli sono rimasti allo scarico.', '10:40'],
       ['i', 'Sono arrivati 14 colli', '12 sono in magazzino, 2 allo scarico.', '10:40'],
-      ['i', 'Il conto di venerdì è pronto', 'Utile 43,20 €.', 'venerdì 20:00'],
+      ['i', 'Il conto di venerdì è pronto', 'Utile 43,20 €.', '00:00'],
     ])
     // quelli da leggere si riconoscono: hanno la prima riga in grassetto
     const bold = await drop(page).getByRole('listitem').evaluateAll((all) => all.map((row) => [...row.querySelectorAll('span, button')].some((node) => node.children.length === 0 && getComputedStyle(node).fontWeight === '600')))

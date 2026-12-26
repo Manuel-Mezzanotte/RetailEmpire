@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { withPage } from '../setup/browser'
 import { chosen, redrawn, tabTo, where, whereStill } from './looking'
 import { button, cell, close, inShop, open, point, status, withShopPage } from './shop-page'
 
@@ -452,7 +453,9 @@ test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; 
 })
 
 test('TECNICA 8: se la scheda grafica si ferma si ferma anche il tempo, e quando torna riparte solo con Spazio', async () => {
-  await inShop(async (page) => {
+  // quando si ferma resta scritto nella console: è l'unico errore che qui ci si aspetta
+  await withPage('/dev/ui/shop?world=real&rules=real&game=full-plan', async (page) => {
+    await open(page)
     await page.keyboard.press('Space')
     await top(page).getByText('In pausa').waitFor({ state: 'detached' })
     const card = await page.locator('canvas').evaluateHandle((canvas) => (canvas as HTMLCanvasElement).getContext('webgl2')?.getExtension('WEBGL_lose_context'))
@@ -465,7 +468,7 @@ test('TECNICA 8: se la scheda grafica si ferma si ferma anche il tempo, e quando
     await page.keyboard.press('Space')
     await top(page).getByText('In pausa').waitFor({ state: 'detached' })
     await status(page).getByText('aperta', { exact: true }).waitFor()
-  }, 'world=real&rules=real&game=full-plan')
+  }, /scheda grafica ferma/)
 })
 
 test('la schermata del negozio: chiusa e riaperta, ricomincia da capo e niente di prima resta in giro', async () => {
