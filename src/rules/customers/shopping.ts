@@ -3,7 +3,7 @@
 import { CUSTOMER_TIMES, PLACE_STEPS, PLACE_RETRY, getFurniture, getProduct } from '../../catalog'
 import type { CatalogId, Cents, Facing, Time } from '../../shared/basics'
 import { beside } from '../beside'
-import { goToCheckout } from '../checkout/line'
+import { goToCheckout, isAtCheckout } from '../checkout/line'
 import { moveUnits } from '../goods/move'
 import { pickedFrom } from '../goods/reserved'
 import { closest, type Spot } from '../goods/shelves'
@@ -188,9 +188,12 @@ export function finishShopping(state: State, person: PersonState, gesture: Picki
   if (gesture.kind === 'pick') checkTrips(state)
 }
 
-/** La pianta è cambiata (CL-138): un gesto va avanti solo se quel ripiano è ancora lì davanti. Se no, o se stava aspettando, ci ripensa subito. */
+/**
+ * La pianta è cambiata (CL-138): un gesto va avanti solo se quel ripiano è ancora lì davanti. Se no, o se stava aspettando, ci ripensa
+ * subito. Chi è alla cassa segue la sua fila, e chi sta pagando finisce (CL-140).
+ */
 export function shopsAgain(state: State, person: PersonState): void {
-  if (!person.gesture || goesOnHere(state, person, person.gesture)) return
+  if (!person.gesture || isAtCheckout(state, person) || goesOnHere(state, person, person.gesture)) return
   leaveGesture(state, person)
   setWake(state, 'person', person, state.now)
 }
