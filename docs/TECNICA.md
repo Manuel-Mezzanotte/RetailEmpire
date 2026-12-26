@@ -840,6 +840,7 @@ Ogni copia di lavoro ([COME-SI-LAVORA.md](COME-SI-LAVORA.md), «Rami e cartelle�
 | `test-a`, per chi prova | 3090 | 3091 | 55447 |
 | `test-b`, per chi prova | 3100 | 3101 | 55448 |
 | `scene`, quando il negozio 3D si fa in due | 3110 | 3111 | 55449 |
+| `cards`, per le schede di ciò che si sceglie | 3140 | 3141 | 55452 |
 
 ✅ Il 25 dicembre 2026 erano libere, e nessun altro progetto della cartella le nomina; quelle di `scene` lo erano il 26. Il database si raggiunge solo da questo Mac.
 

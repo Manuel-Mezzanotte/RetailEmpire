@@ -7,9 +7,24 @@ const shelf = { id: 71, model: 'wall-shelf-small', number: 2 }
 export const cards: Examples<typeof texts.it> = {
   thing: {
     words: {
-      shelf: [{ shelf: 3 }],
-      module: [{ shelf: 2 }],
       paid: [{ paid: 125_000 }],
+    },
+  },
+  shelves: {
+    words: {
+      door: [{ door: 2 }],
+      then: [{ product: 'yogurt' }],
+      chosen: [
+        { product: 'butter', isModule: false, row: 3, side: 'right', door: null }, { product: 'butter', isModule: false, row: 3, side: null, door: null },
+        { product: 'butter', isModule: false, row: 3, side: null, door: 2 }, { product: 'spaghetti', isModule: false, row: null, side: 'back', door: null },
+        { product: 'spaghetti', isModule: true, row: 2, side: null, door: null }, { product: 'fresh-milk', isModule: true, row: null, side: 'left', door: null },
+        { product: null, isModule: false, row: 1, side: 'left', door: null },
+      ],
+    },
+  },
+  assign: {
+    words: {
+      waiting: [{ units: 1 }, { units: 12 }],
     },
   },
   says: {
