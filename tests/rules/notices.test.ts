@@ -369,7 +369,7 @@ test('a mezzanotte il conto del giorno è un avviso, con l’utile di quel giorn
   advance(state, DAY)
   const closed = last(state, 'day.closed')
   // il trasporto pesa subito, la merce quando si vende (SO-17)
-  assert.deepEqual([closed.level, closed.about, closed.since, about(closed)], ['info', null, DAY, [{ day: 1, profit: -(150 + 3 * 50) }, { page: { page: 'account' } }]])
+  assert.deepEqual([closed.level, closed.about, closed.since, about(closed)], ['info', null, DAY, [{ day: 1, profit: -(150 + 3 * 50) }, { page: { page: 'account', of: 1 } }]])
   read(state, closed)
   assert.equal(last(state, 'day.closed').until, DAY)
   advance(state, 2 * DAY)

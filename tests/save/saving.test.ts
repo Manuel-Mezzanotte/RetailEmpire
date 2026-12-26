@@ -228,6 +228,45 @@ test('i salvataggi: un’immagine che il sito non prenderebbe non ferma la copia
   assert.deepEqual(bench.reports, [40_961, 5].map((weight) => `Error: salvataggi: il sito non prenderebbe questa immagine, di ${weight} byte`))
 })
 
+test('i salvataggi: chiudendo la pagina la copia arriva dritta dalle regole; finché non arriva non fa aspettare nessuno', async (t) => {
+  const bench = new Bench(t), tab = bench.open(), never = new MessageChannel(), { port1, port2 } = new MessageChannel()
+  await tab.saves.look()
+  const play = await bench.begin(tab, 1), lost = tab.saves.copyFrom(play, never.port2, null), last = tab.saves.copyFrom(play, port2, PICTURE)
+  // il giocatore è rimasto sulla pagina, e le copie di sempre vanno avanti
+  assert.equal(await tab.saves.copy(play, copyAt(2)), 'kept')
+  await bench.saved(tab)
+  assert.equal(bench.onSite(1), 2)
+  const { bytes, summary } = copyAt(3)
+  port1.postMessage({ bytes, summary }, [bytes.buffer])
+  assert.equal(await last, 'kept')
+  assert.deepEqual([tab.view.slots[0]?.summary.main, tab.view.slots[0]?.savedAt], [3, null], 'è al sicuro qui prima di partire')
+  await bench.saved(tab)
+  assert.deepEqual([bench.onSite(1), tab.view.slots[0]?.picture], [3, true])
+  // le regole si sono fermate prima di fare l'altra: chi l'aspettava lo sa quando i salvataggi si chiudono
+  tab.close()
+  await assert.rejects(lost, /sono stati chiusi/)
+  never.port1.close()
+})
+
+test('i salvataggi: una copia arrivata dritta dalle regole aspetta quella di prima, che si sta ancora comprimendo', async (t) => {
+  const bench = new Bench(t), tab = bench.open(), { pack } = bench.files, { port1, port2 } = new MessageChannel()
+  await tab.saves.look()
+  const play = await bench.begin(tab, 1)
+  let done: () => void = () => {}
+  const slow = new Promise<void>((next) => { done = next })
+  bench.files.pack = async (text) => {
+    if (mainOf(text) === 2) await slow
+    return pack(text)
+  }
+  const before = tab.saves.copy(play, copyAt(2)), last = tab.saves.copyFrom(play, port2, null), { bytes, summary } = copyAt(3)
+  port1.postMessage({ bytes, summary }, [bytes.buffer])
+  await bench.breathe()
+  done()
+  assert.deepEqual(await Promise.all([before, last]), ['kept', 'kept'])
+  await bench.saved(tab)
+  assert.deepEqual([tab.view.slots[0]?.summary.main, bench.onSite(1)], [3, 3])
+})
+
 test('i salvataggi: a mano si sostituisce solo la copia che la conferma ha mostrato', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   bench.other.saves(2)

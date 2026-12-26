@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft, MapPin, Package, Truck } from 'lucide-react'
+import { MapPin, Package, Truck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BUILT_PHASE, fits, getFurniture, getGoods, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
@@ -13,6 +13,7 @@ import { usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { useMemory, type BuildCategory } from '../memory'
+import { Back, PageName, usePageName, type WayBack } from '../parts/back'
 import { Button, leaveAfterClick } from '../parts/button'
 import { enterPresses } from '../parts/choice'
 import { Empty } from '../parts/empty'
@@ -28,14 +29,15 @@ const CATEGORIES: readonly Exclude<BuildCategory, 'all'>[] = ['shelving', 'refri
 
 /** «Costruisci»: a sinistra le categorie, a destra gli arredi in riquadri, a pagine. Cliccandone uno si apre la sua pagina (SC-75). */
 export function BuildSection() {
-  const shop = useShop(), [{ category, of }, keep] = useMemory(shop.memory, 'build')
-  const { words } = useTexts(tablet).build, page = usePage<BuildPage>(shop, { page: 'build' })
-  if (of) return <ItemPage model={of} back={words[category]} onBack={() => keep({ of: null })} />
-  return <ItemList page={page} />
+  const shop = useShop(), [{ category, search, of }, keep] = useMemory(shop.memory, 'build'), page = usePage<BuildPage>(shop, { page: 'build' })
+  // come si chiama l'elenco che si sta guardando: chi apre un arredo lo ritrova accanto al «‹»
+  const { sections } = useTexts(bars), { words } = useTexts(tablet).build, list = isSearch(search) ? sections.buttons.build : words[category]
+  if (of) return <ItemPage model={of} home={{ name: list, go: () => keep({ of: null }) }} />
+  return <PageName value={list}><ItemList page={page} /></PageName>
 }
 
 function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
-  const { memory } = useShop(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
+  const { controls, memory } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
   const items = page?.items ?? [], isIn = (id: BuildCategory) => ({ model }: BuildItem): boolean => id === 'all' || getFurniture(model).category === id
   const found = items.filter(isSearch(search) ? ({ model }) => sounds(search, nameOf(model)[language]) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
@@ -47,12 +49,13 @@ function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
       </Categories>
       <div className="flex min-w-0 flex-1 flex-col gap-between p-around">
         <header className="flex shrink-0 items-center gap-4">
+          <Back />
           <SearchField label={words.search} value={search} onChange={(value) => keep({ search: value, first: 0 })} />
           {page && <p className="ml-auto text-muted-foreground">{words.items({ items: found.length })}</p>}
           <GridPager grid={grid} onFirst={(next) => keep({ first: next })} />
         </header>
         {page && !found.length && <Empty>{nothing}</Empty>}
-        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => <ItemBox key={item.model} item={item} onOpen={() => keep({ of: item.model })} />)}</Grid>}
+        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => <ItemBox key={item.model} item={item} onOpen={() => controls.go({ to: 'build', at: { of: item.model } }, from)} />)}</Grid>}
       </div>
     </div>
   )
@@ -94,13 +97,12 @@ function Missing({ why, language }: { readonly why: Exclude<Reason, { code: 'imp
 
 interface ItemPageProps {
   readonly model: CatalogId
-  /** Il nome di dove si torna: la categoria da cui si veniva. */
-  readonly back: string
-  readonly onBack: () => void
+  /** L'elenco che sta sotto: ci si torna riaprendo il tablet, quando non si sa più da dove si veniva. */
+  readonly home: WayBack
 }
 
 /** La pagina di un arredo, prima di comprarlo (SC-75): a che cosa serve, quanto contiene, dove va, quando arriva. */
-function ItemPage({ model, back, onBack }: ItemPageProps) {
+function ItemPage({ model, home }: ItemPageProps) {
   const shop = useShop(), language = useLanguage(), page = usePage<BuildPage>(shop, { page: 'build', of: model }), entry = getFurniture(model)
   const { money, measures } = format[language], { placing } = useTexts(bars), quote = page?.quote, inside = contentsOf(entry, language)
   const buy = (): void => { if (quote) shop.controls.take(model, quote.price) }
@@ -108,9 +110,7 @@ function ItemPage({ model, back, onBack }: ItemPageProps) {
   useKeys('panel', (event) => enterPresses(event, quote && !quote.can.buy ? { text: '', onClick: buy } : undefined))
   return (
     <div className="flex h-full flex-col p-4">
-      <button type="button" onClick={onBack} className="mb-3 flex min-h-9 w-fit cursor-pointer items-center gap-1 rounded-lg pr-3 pl-1 font-semibold text-primary transition-colors hover:bg-accent">
-        <Icon of={ChevronLeft} />{back}
-      </button>
+      <Back home={home} className="mb-3 self-start" />
       <div className="flex min-h-0 flex-1 gap-6">
         <Miniature model={model} large className="h-full max-h-96 w-2/5 shrink-0 self-start" />
         <div className="flex min-w-0 flex-1 flex-col">

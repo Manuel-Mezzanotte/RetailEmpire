@@ -4,9 +4,11 @@ import { nameOf } from '@/catalog'
 import type { OrderItem } from '@/shared/pages/order'
 import { format, tablet } from '@/text'
 import { Miniature } from '../../game/miniature'
+import { ProductName } from '../../game/names'
 import { useShop } from '../../game/shop'
 import { useLanguage, useTexts } from '../../language'
 import { useMemory } from '../../memory'
+import { Back, usePageName } from '../../parts/back'
 import { Button } from '../../parts/button'
 import { Empty } from '../../parts/empty'
 import { Info } from '../../parts/info'
@@ -22,6 +24,7 @@ export function ProductGrid({ items, group }: { readonly items: readonly OrderIt
   return (
     <div className="flex h-full flex-col gap-between p-around">
       <header className="flex shrink-0 items-center gap-2">
+        <Back />
         <SearchField label={words.search} value={search} onChange={(value) => keep({ search: value, first: 0 })} />
         <span className="ml-auto" />
         <GridPager grid={grid} onFirst={(next) => keep({ first: next })} />
@@ -53,7 +56,7 @@ function ProductBox({ item: { product, crate, cost, have, coming }, crates, onAd
       )}
       foot={<><span className="text-lg font-semibold">{format[language].fullMoney(cost)}</span><Button size="small" onClick={onAdd}>{buttons.add}</Button></>}
     >
-      <p className="font-semibold">{nameOf(product)[language]}</p>
+      <div className="font-semibold"><ProductName product={product} /></div>
       <p className="text-sm text-muted-foreground">{words.have({ crate, have, coming })}</p>
     </Box>
   )
@@ -61,13 +64,13 @@ function ProductBox({ item: { product, crate, cost, have, coming }, crates, onAd
 
 /** «Carrello: 2 colli · 32,00 €». La riga c'è anche quando è vuoto: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse. */
 function CartBar({ bill }: Pick<ReturnType<typeof useCart>, 'bill'>) {
-  const { memory } = useShop(), [, keep] = useMemory(memory, 'products'), { buttons, words } = useTexts(tablet).products
+  const { controls } = useShop(), from = usePageName(), { buttons, words } = useTexts(tablet).products
   return (
     <footer className="flex h-10 shrink-0 items-center justify-between gap-4">
       {bill && bill.crates > 0 ? (
         <>
           <p className="text-lg font-semibold">{words.inCart(bill)}</p>
-          <Button onClick={() => keep({ page: 'cart' })}>{buttons.review}</Button>
+          <Button onClick={() => controls.go({ to: 'products', at: { page: 'cart' } }, from)}>{buttons.review}</Button>
         </>
       ) : bill && <p className="text-muted-foreground">{words.emptyCart}</p>}
     </footer>

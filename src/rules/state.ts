@@ -4,7 +4,7 @@
 import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } from '../shared/basics'
 import type { OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
-import type { MoneyKind } from './money/kinds'
+import type { MoneyKind } from '../shared/money'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }

@@ -1,6 +1,7 @@
 // La prima riga di una scheda: che cosa succede adesso (SC-56). È una sola, e comincia dal problema. Le frasi sono in
 // src/text/it/cards.ts, una per codice; i codici si aggiungono insieme alle schede che li usano (docs/tecnica/formati.md, 6).
 import type { CatalogId, Named, Time } from '../basics'
+import type { Reason } from '../reasons'
 
 /** Un codice che non ha dati. */
 type NoData = Readonly<Record<never, never>>
@@ -34,6 +35,14 @@ export interface Sayings {
   // il camion
   readonly 'truck.brings': { readonly crates: number }
   readonly 'truck.holding': { readonly crates: number }
+  // il negozio, in cima ad «Apertura»: fino a quando resta così (SC-134). `today`: succede oggi; se no si legge anche il giorno. Le 24:00
+  // sono ancora del giorno che finisce, le 00:00 già di quello che comincia (PA-58). `closing`: dentro c'è ancora qualcuno (PA-67)
+  readonly 'shop.openUntil': { readonly at: Time; readonly today: boolean }
+  readonly 'shop.openAlways': NoData                                                            // finché non si preme «Chiudi ora» (PA-63)
+  readonly 'shop.closedUntil': { readonly closing: boolean; readonly at: Time; readonly today: boolean }
+  readonly 'shop.closedAlways': { readonly closing: boolean }                                   // finché non si preme «Apri ora» (PA-63)
+  readonly 'shop.notYetOpened': NoData                                                          // la prima volta si apre a mano (PA-60)
+  readonly 'shop.cannotOpen': { readonly closing: boolean; readonly why: Extract<Reason, { readonly code: `open.${string}` }> }   // è l'ora di aprire, ma manca qualcosa (PA-64, PA-127)
 }
 export type SayingCode = keyof Sayings
 export type Saying = { readonly [C in SayingCode]: { readonly code: C } & Sayings[C] }[SayingCode]

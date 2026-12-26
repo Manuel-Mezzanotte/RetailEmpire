@@ -9,6 +9,8 @@ import type { Sorting } from './parts/table'
 
 /** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto». */
 export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom'
+/** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `of`: quella di un prodotto (SC-84). */
+export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | { readonly of: CatalogId }
 
 export interface Remembered {
   readonly build: {
@@ -20,8 +22,7 @@ export interface Remembered {
     readonly of: CatalogId | null
   }
   readonly products: {
-    /** `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79). */
-    readonly page: 'order' | 'cart' | 'sent' | 'stockroom'
+    readonly page: ProductsPage
     /** La voce a sinistra: un reparto, o `supplies`. `null`: la prima. */
     readonly group: string | null
     readonly search: string
