@@ -1,13 +1,15 @@
 'use client'
 
 import { cn } from 'cn'
-import { Pause, Play, Settings } from 'lucide-react'
+import { Bell, Pause, Play, Settings } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Cents } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
-import { bars, format } from '@/text'
+import { bars, bell as bellTexts, format } from '@/text'
 import { useLanguage, useTexts } from '../language'
-import { IconButton } from './button'
+import { Sign } from '../notices/sign'
+import { IconButton, leaveAfterClick, onlyFirst } from './button'
+import { Icon } from './icon'
 
 interface PauseProps {
   readonly paused: boolean
@@ -16,22 +18,26 @@ interface PauseProps {
 
 interface TopBarProps extends Pick<PauseProps, 'onPause'> {
   readonly bar: BarPage
+  readonly onBell: () => void
+  /** Se la finestrella degli avvisi è aperta. */
+  readonly bellOpen?: boolean
   /** L'ingranaggio: c'è solo se c'è che cosa aprire (SC-15). */
   readonly onSettings?: () => void
 }
 
 /**
- * La barra in alto: livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, sempre in quest'ordine (SC-29). Le voci si leggono; per
- * ora si premono solo gli ultimi due. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
+ * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, sempre in quest'ordine (SC-29). Le voci si
+ * leggono; per ora si premono solo la prima e le ultime due. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
  */
-export function TopBar({ bar, onPause, onSettings }: TopBarProps) {
+export function TopBar({ bar, onBell, bellOpen = false, onPause, onSettings }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
   const { top: { words }, sections } = useTexts(bars), row = useFitting()
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
   const time = words.time({ minute, day }), date = words.day({ day }), which = year > 1 ? words.year({ year }) : null
   return (
-    <header ref={row} className="group/bar grid h-bar-top grid-cols-[1fr_auto_1fr] items-center gap-6 on-bar pr-2 pl-4 whitespace-nowrap">
+    <header ref={row} className="group/bar grid h-bar-top grid-cols-[1fr_auto_1fr] items-center gap-6 on-bar px-2 whitespace-nowrap">
       <div className="flex items-center gap-6">
+        <BellButton {...bar.bell} isOpen={bellOpen} onClick={onBell} />
         <span className="flex items-center gap-2" title={gained ?? undefined}>
           <span className="font-semibold">{words.level({ level })}</span>
           {xpNeeded !== null && <LevelBar xp={xp} needed={xpNeeded} />}
@@ -55,6 +61,30 @@ export function TopBar({ bar, onPause, onSettings }: TopBarProps) {
         </span>
       </div>
     </header>
+  )
+}
+
+/** Quanti avvisi sono da leggere, e accanto il segno del più grave ancora da sistemare, anche se è già letto. */
+function BellButton({ unread, worst, isOpen, onClick }: Pick<BarPage['bell'], 'unread' | 'worst'> & { readonly isOpen: boolean; readonly onClick: () => void }) {
+  const { words } = useTexts(bellTexts), { count } = format[useLanguage()], name = unread > 0 ? words.unread({ unread }) : words.notices
+  return (
+    <button
+      type="button"
+      aria-label={name}
+      title={name}
+      aria-expanded={isOpen}
+      // un doppio clic la aprirebbe e la chiuderebbe
+      onClickCapture={onlyFirst}
+      className="-mr-3 flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 font-semibold transition-colors hover:bg-black/25 aria-expanded:bg-black/25"
+      onClick={(event) => {
+        leaveAfterClick(event)
+        onClick()
+      }}
+    >
+      <Icon of={Bell} />
+      {unread > 0 && count(unread)}
+      {worst && <Sign level={worst} onBar />}
+    </button>
   )
 }
 

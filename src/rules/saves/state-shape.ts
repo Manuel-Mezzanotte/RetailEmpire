@@ -4,7 +4,7 @@ import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { Named } from '../../shared/basics'
 import type { PageState } from '../../shared/envelopes'
 import type {
-  Awake, Building, Carried, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow,
+  Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow, Line,
   MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip,
   TruckState, WallTint,
 } from '../state'
@@ -75,12 +75,19 @@ export const GAME: Shape<State> = object<State>({
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
   money: object<MoneyState>({
     start: whole, balance: whole,
-    rows: list(object<LedgerRow>({ day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)) })),
-    days: list(object<DayAccount>({ day: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole, profit: whole })) })),
+    rows: list(object<LedgerRow>({
+      day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)),
+      lines: list(object<Line>({ product, units: whole, price: whole })),
+    })),
+    days: list(object<DayAccount>({
+      day: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole })),
+      profit: object<DayAccount['profit']>({ income: whole, goods: whole, bags: whole, transport: whole }),
+      receipts: whole, causes: list(object<CauseTotal>({ cause: oneOf('missing', 'price'), product, customers: whole })), closing: whole,
+    })),
   }),
   growth: object<GrowthState>({ xp: whole, level: whole, points: whole, families: list(object<GrowthState['families'][number]>({ node, since: whole })) }),
   notices: list(notice),
-  history: object<HistoryState>({ goods: list(object<GoodsCount>({ product, bought: whole, sold: whole, today: whole })) }),
+  history: object<HistoryState>({ goods: list(object<GoodsCount>({ product, bought: whole, sold: whole, today: whole, billed: whole })) }),
 })
 
 /** Ciò che si salva con la partita ma non è della partita (AS-59). */

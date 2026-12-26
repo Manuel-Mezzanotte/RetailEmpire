@@ -4,9 +4,12 @@ import type { Edge, Tint } from '../shared/basics'
 import { TRUCK } from '../shared/frame'
 import { cellNumber } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
+import type { Driving } from './driving'
+import { SIZE, drivingOf } from './driving'
 import type { Area } from './grid'
 import { edgeKey, edgeLine, standing } from './grid'
 import type { Playback } from './playback'
+import { CRATE } from './pointing'
 
 export type About = Extract<WorldEvent, { is: 'over' }>['about']
 
@@ -24,6 +27,12 @@ function nameOf(thing: Thing | null): string {
   return Object.keys(thing)[0]
 }
 
+/** Il camion dove lo si vede, che in curva non è sul suo tratto; `null` se non c'è. */
+function truckOf({ motion, rows, clock }: Playback): Driving | null {
+  const row = rows.get(TRUCK)
+  return row === undefined ? null : drivingOf(motion, row, clock.time)
+}
+
 /** Il punto del pavimento in cui sta una cosa, e a che piano. `null` se non c'è più. */
 export function whereIs(play: Playback, thing: Thing): { x: number; z: number; floor: number } | null {
   const { shop, motion, rows } = play
@@ -37,7 +46,10 @@ export function whereIs(play: Playback, thing: Thing): { x: number; z: number; f
   }
   if ('person' in thing) return person(shop.personById(thing.person)?.who)
   if ('owner' in thing) return person(shop.owner()?.who)
-  if ('truck' in thing) return person(TRUCK)
+  if ('truck' in thing) {
+    const truck = truckOf(play)
+    return truck && { x: truck.x, z: truck.z, floor: 0 }
+  }
   if ('wall' in thing) {
     const line = edgeLine(thing.wall)
     return { x: (line.x1 + line.x2) / 2, z: (line.z1 + line.z2) / 2, floor: thing.wall.floor }
@@ -54,12 +66,26 @@ export function whereIs(play: Playback, thing: Thing): { x: number; z: number; f
   return entrance && { x: entrance.col, z: entrance.row - 1, floor: 0 }
 }
 
-/** Quanto terreno copre una cosa, e quanto è alta in metri: `null` se non c'è più. Ciò che non è un arredo conta come una persona in piedi. */
+/**
+ * Quanto terreno copre una cosa, e quanto è alta in metri: `null` se non c'è più. Lo scarico sono tutte le sue caselle, alte quanto un collo.
+ * Di chi cammina, di un muro, di una casella e dell'insegna basta il punto: contano come una persona in piedi.
+ */
 export function boxOf(play: Playback, thing: Thing): { area: Area; top: number } | null {
-  const at = whereIs(play, thing), look = 'furniture' in thing ? play.shop.furnitureById(thing.furniture)?.now : undefined
+  const at = whereIs(play, thing)
   if (!at) return null
-  const { width, depth, top } = look ? { ...standing(look.place, getFurniture(look.model)), top: getFurniture(look.model).height / 1000 } : { width: 0.8, depth: 0.8, top: 1.8 }
+  if ('dock' in thing) {
+    const cells = play.shop.structure.dockCells, cols = cells.map(({ col }) => col), rows = cells.map(({ row }) => row)
+    return { area: { minX: Math.min(...cols) - 1, maxX: Math.max(...cols), minZ: Math.min(...rows) - 1, maxZ: Math.max(...rows) }, top: CRATE.maxY }
+  }
+  const look = 'furniture' in thing ? play.shop.furnitureById(thing.furniture)?.now : undefined, truck = 'truck' in thing ? truckOf(play) : null
+  const { width, depth, top } = look ? { ...standing(look.place, getFurniture(look.model)), top: getFurniture(look.model).height / 1000 } : truck ? { ...spanOf(truck.turn), top: SIZE.high } : { width: 0.8, depth: 0.8, top: 1.8 }
   return { area: { minX: at.x - width / 2, maxX: at.x + width / 2, minZ: at.z - depth / 2, maxZ: at.z + depth / 2 }, top }
+}
+
+/** Quanto è largo da ovest a est, e profondo da nord a sud, il camion girato così. */
+function spanOf(turn: number): { width: number; depth: number } {
+  const cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn))
+  return { width: SIZE.width * cos + SIZE.length * sin, depth: SIZE.width * sin + SIZE.length * cos }
 }
 
 /** Il pezzo di muro che copre un bordo, anche se comincia più a nord o più a ovest. */

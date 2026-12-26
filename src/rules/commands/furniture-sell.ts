@@ -1,6 +1,6 @@
 // «Vendi»: torna una parte di ciò che si è pagato, e la merce va in magazzino o allo scarico (CO-70…74, CO-76).
-import { NOT_SOLD_YET, RESALE } from '../../catalog'
-import type { Cents } from '../../shared/basics'
+import { NOT_SOLD_YET, RESALE, YARD_RESALE } from '../../catalog'
+import type { CatalogId, Cents, PerMille } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
 import { neededAt } from '../goods/incoming'
 import { follow, leavingOf } from '../goods/leaving'
@@ -9,20 +9,23 @@ import { pay } from '../money/pay'
 import { share } from '../numbers/share'
 import { removeFurniture } from '../plan/furniture'
 import { isCheckout, isYard } from '../plan/kinds'
-import { backFor } from '../plan/structure'
 import { whole } from '../saves/shape'
 import { findById, getById, type FurnitureState, type State } from '../state'
 import { rule } from './rule'
 
-/** Quanto si incassa: il 30% del prezzo pagato (CO-70), la metà per ciò che sta sul piazzale (CO-35). */
-export const resaleOf = ({ model, paid }: FurnitureState): Cents => (isYard(model) ? backFor(paid) : share(paid, RESALE))
+/** Quale parte del prezzo pagato torna: il 30% (CO-70), la metà per ciò che sta sul piazzale (CO-35). */
+export const resaleRate = (model: CatalogId): PerMille => (isYard(model) ? YARD_RESALE : RESALE)
+/** Quanto si incassa. */
+export const resaleOf = ({ model, paid }: FurnitureState): Cents => share(paid, resaleRate(model))
+/** Se è l'unico arredo pronto di quel genere (CO-75, CO-76). */
+export const isOnly = (state: State, furniture: FurnitureState, isOne: (model: CatalogId) => boolean): boolean =>
+  furniture.state === 'ready' && isOne(furniture.model) && !state.furniture.some((other) => other !== furniture && other.state === 'ready' && isOne(other.model))
 
 /** Perché non si può vendere; `null` se si può. */
 export function whyNotSell(state: State, furniture: FurnitureState): Reason | null {
   if (NOT_SOLD_YET.includes(furniture.model)) return { code: 'impossible' }
   if (furniture.state === 'ghost') return { code: 'sell.onTheWay' }                  // CO-74
-  const checkouts = state.furniture.filter(({ model, state: stage }) => stage === 'ready' && isCheckout(model))
-  if (state.shop.state !== 'closed' && checkouts.length === 1 && checkouts[0] === furniture) return { code: 'sell.lastCheckout' }   // CO-76
+  if (state.shop.state !== 'closed' && isOnly(state, furniture, isCheckout)) return { code: 'sell.lastCheckout' }   // CO-76
   const { left, board } = leavingOf(state, furniture)
   if (left > 0) return { code: 'sell.noRoom', units: left }                          // CO-73
   const at = neededAt(state, board)

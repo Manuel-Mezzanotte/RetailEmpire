@@ -16,6 +16,7 @@ import { Account } from './account'
 import { rememberBeingHere } from './been-here'
 import { CannotPlay } from './cannot-play'
 import { Frame } from './frame'
+import { LoadGamePage } from './load-game'
 import { Menu } from './menu'
 import { NewGamePage } from './new-game'
 import { Playing, type StandIns } from './playing'
@@ -28,16 +29,21 @@ interface EntryScreenProps extends StandIns {
   readonly openSaves?: OpenSaves
 }
 
+/** Dove si è: nel menu, in una delle sue pagine, o in una partita; e allora anche da dove la si è aperta. */
+type Place = 'menu' | 'newGame' | 'load' | { readonly opened: OpenedGame; readonly from: 'menu' | 'load' }
+
 /** Il gioco, in un indirizzo solo: chi non è dentro si registra o entra, chi è dentro trova il menu, e da lì una partita. */
 export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntryScreenProps) {
-  const [player, setPlayer] = useState(arrived === 'unreachable' ? null : arrived), [place, setPlace] = useState<'menu' | 'newGame' | OpenedGame>('menu')
+  const [player, setPlayer] = useState(arrived === 'unreachable' ? null : arrived), [place, setPlace] = useState<Place>('menu')
   const saves = useSaves(player, openSaves), [shut, setShut] = useState<ReadonlyMap<Uuid, WhyShut>>(new Map()), playing = typeof place === 'object'
   const lookAgain = useEffectEvent(() => saves?.look())
 
-  function toMenu(): void {
+  /** Tornando dove si leggono gli slot si guarda di nuovo che cosa c'è: intanto si può aver giocato. */
+  function goBack(to: 'menu' | 'load'): void {
     saves?.look()
-    setPlace('menu')
+    setPlace(to)
   }
+  const toMenu = (): void => goBack('menu'), play = (from: 'menu' | 'load') => (opened: OpenedGame): void => setPlace({ opened, from })
   const cannotOpen = (save: Uuid, why: WhyShut): void => setShut((others) => new Map(others).set(save, why))
 
   // Si chiede se dentro c'è ancora lui appena si apre la pagina, e ogni volta che ci si torna da un'altra scheda: intanto l'accesso può essere
@@ -64,22 +70,31 @@ export function EntryScreen({ player: arrived, openSaves, ...standIns }: EntrySc
     return () => document.removeEventListener('visibilitychange', backHere)
   }, [player, playing])
 
-  if (saves && playing) return <Playing opened={place} saves={saves} onLeave={toMenu} onShut={cannotOpen} {...standIns} />
+  if (saves && playing) {
+    // la copia non si apre: si torna dove si legge perché
+    const onShut = (save: Uuid, why: WhyShut): void => {
+      cannotOpen(save, why)
+      goBack(place.from)
+    }
+    return <Playing opened={place.opened} saves={saves} onLeave={toMenu} onShut={onShut} {...standIns} />
+  }
   return (
     <>
       {saves && place === 'newGame'
-        ? <NewGamePage saves={saves} onReady={setPlace} onLeave={toMenu} createStudio={standIns.createStudio} />
-        : (
-          <Frame>
-            <InBrowser>
-              {arrived === 'unreachable'
-                ? <Unreachable />
-                : player
-                  ? <Menu player={player} saves={saves} shut={shut} onReady={setPlace} onShut={cannotOpen} onNewGame={() => setPlace('newGame')} onLeave={() => setPlayer(null)} />
-                  : <Account onEnter={setPlayer} />}
-            </InBrowser>
-          </Frame>
-        )}
+        ? <NewGamePage saves={saves} onReady={play('menu')} onLeave={toMenu} createStudio={standIns.createStudio} />
+        : saves && place === 'load'
+          ? <LoadGamePage saves={saves} shut={shut} onReady={play('load')} onShut={cannotOpen} onLeave={toMenu} />
+          : (
+            <Frame>
+              <InBrowser>
+                {arrived === 'unreachable'
+                  ? <Unreachable />
+                  : player
+                    ? <Menu player={player} saves={saves} shut={shut} onReady={play('menu')} onShut={cannotOpen} onNewGame={() => setPlace('newGame')} onLoad={() => setPlace('load')} onLeave={() => setPlayer(null)} />
+                    : <Account onEnter={setPlayer} />}
+              </InBrowser>
+            </Frame>
+          )}
       <InBrowser><CannotPlay /></InBrowser>
     </>
   )

@@ -228,7 +228,7 @@ test('online i conti della merce e dei soldi si rifanno a mezzanotte: se non tor
   state.money.balance += 1
   assert.deepEqual(night(2), [{ kind: 'checkFailed', code: 'SO-29', day: 2 }])
   // due prodotti che non tornano sono un codice solo: al sito non serve sapere quali
-  state.history.goods.push({ product: 'penne', bought: 1, sold: 0, today: 0 }, { product: 'rice', bought: 0, sold: 1, today: 1 })
+  state.history.goods.push({ product: 'penne', bought: 1, sold: 0, today: 0, billed: 0 }, { product: 'rice', bought: 0, sold: 1, today: 1, billed: 1 })
   assert.deepEqual(night(3), [{ kind: 'checkFailed', code: 'ME-02', day: 3 }, { kind: 'checkFailed', code: 'SO-29', day: 3 }])
   assert.equal(rules.running, true)
 })

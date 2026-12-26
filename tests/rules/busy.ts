@@ -1,7 +1,7 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods, getProduct } from '../../src/catalog'
+import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
@@ -26,6 +26,7 @@ import { checkTrips, taskOf } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
 import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
+import { payAll } from './sales'
 import { at, go } from './shop'
 import { onTheWay } from './stock'
 
@@ -141,10 +142,7 @@ export class BusyShop {
     if (this.upTo(2) === 0) return setWake(this.state, 'person', customer, this.state.now + this.upTo(this.rest))
     if (this.upTo(4) > 0) this.wander(customer)
     if (customer.wake !== null) return
-    for (const { product, units } of customer.goods.slice()) {
-      moveUnits(this.state, { product, units, from: { at: 'withCustomer', person: customer.id }, to: { at: 'sold' } })
-      pay(this.state, { kind: 'sale', amount: units * getProduct(product).price, cost: units * getProduct(product).cost, about: null })
-    }
+    if (customer.goods.length > 0) payAll(this.state, customer)
     leave(this.state, customer)
   }
   /** Un arredo dove si può posare, anche addosso a qualcuno: comprato davvero, o già a qualunque punto della sua strada. */
@@ -168,7 +166,7 @@ export class BusyShop {
   private money(): void {
     const amount = 1 + this.upTo(20_000)
     pay(this.state, this.one([
-      { kind: 'goods', amount: 0 - amount, transport: Math.min(amount, 250), about: null }, { kind: 'furniture', amount: 0 - amount, about: null }, { kind: 'resale', amount, about: null },
+      { kind: 'goods', about: 1, lines: [{ product: 'rice', units: 1, price: amount }], transport: 250 }, { kind: 'furniture', amount: 0 - amount, about: null }, { kind: 'resale', amount, about: null },
     ] as const))
   }
 
@@ -178,7 +176,7 @@ export class BusyShop {
     const lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(GOODS_NOW).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
     if (upTo(3) === 0) return void apply(state, { do: 'goods.order', lines, cost: billOf(lines).total })
     // il camion, se ha appena finito, deve fare in tempo ad andarsene e a tornare: nel gioco ha sempre almeno due ore
-    onTheWay(state, 18 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
+    onTheWay(state, 33 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
   }
   /**
    * Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare: un cliente compra, o il proprietario sposta

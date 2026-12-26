@@ -51,6 +51,9 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await look(page, 'una scheda')
     await page.keyboard.press('Escape')
     await look(page, 'il negozio')
+    await page.keyboard.press('n')
+    await card(page).getByRole('listitem').waitFor()
+    await look(page, 'gli avvisi')
     await openTablet(page)
     await look(page, 'gli arredi')
     await openItem(page)
@@ -83,6 +86,16 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await notice(page).or(page.getByRole('alertdialog')).waitFor()
     await look(page, 'l’avviso della finestra piccola')
   })
+  // l'esempio pieno ha avvisi di ogni genere, letti e da leggere, e uno è appena arrivato
+  await inShop(async (page) => {
+    await speak(page)
+    await resize(page, SMALLEST)
+    await page.locator('[role=status] > div').waitFor()
+    await look(page, 'la riga di un avviso')
+    await page.keyboard.press('n')
+    await card(page).getByRole('listitem').nth(4).waitFor()
+    await look(page, 'tanti avvisi')
+  }, 'show=full')
   // con 100 € non si può comprare niente: al posto di ogni «Compra» c'è quanto manca. E c'è un pacco da montare
   await inShop(async (page) => {
     await speak(page)

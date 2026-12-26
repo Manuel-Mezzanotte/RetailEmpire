@@ -15,6 +15,8 @@ const LEVELS: readonly NoticeLevel[] = ['urgent', 'warning', 'info']
 const EVENTS: readonly NoticeCode[] = ['day.closed', 'delivery.arrived', 'furniture.ready']
 /** Quanto restano quelli finiti (SC-130); entro quanto si riapre lo stesso (SC-125); per quanto uno è appena arrivato (formati.md, 6). */
 const KEPT = 7 * DAY, AGAIN = HOUR, FRESH = minutes(5)
+/** Da quanto manca ciò che manca già quando il negozio finto comincia. */
+const BEFORE = minutes(20)
 /** Con quante buste, o meno, una cassa avverte (ME-112). */
 const FEW_BAGS = 50
 const DOCK: Notice['goTo'] = { cell: lot(18, 9), page: { page: 'dock' } }
@@ -28,8 +30,13 @@ const isJustNews = ({ code, data }: Notice): boolean => EVENTS.includes(code) &&
 const isGone = (notice: Notice): boolean => notice.until !== null
 
 export class Bell {
-  private all: readonly Notice[] = [];
+  private all: readonly Notice[] = []
 
+  /** All'inizio: ciò che manca già non manca da adesso. Se no, a ogni apertura passerebbe sotto la campana come se fosse appena successo. */
+  open(shop: FakeShop): void {
+    this.check(shop)
+    this.all = this.all.map((notice) => ({ ...notice, since: shop.now - BEFORE }))
+  }
   *watch(shop: FakeShop): Script {
     for (;;) {
       this.check(shop)
@@ -42,7 +49,7 @@ export class Bell {
     for (const trouble of troubles) {
       const old = this.all.find((one) => isAbout(one, trouble) && (one.until === null || now - one.until <= AGAIN))
       if (old) this.change(old, { ...trouble, until: null })
-      else this.open(shop, trouble)
+      else this.add(shop, trouble)
     }
     for (const notice of this.all) if (!isGone(notice) && isOver(shop, notice, troubles)) this.change(notice, { until: now })
     this.all = this.all.filter(({ code, since, until }) => (until ?? (EVENTS.includes(code) ? since : now)) > now - KEPT)
@@ -51,7 +58,7 @@ export class Bell {
   /** Un arredo appena montato (CO-63). Il suo pacco non c'è più, e il suo avviso si chiude subito. */
   ready(shop: FakeShop, piece: Piece): void {
     const { id, model } = piece.look, then = isCheckout(model) ? 'serve' : isRack(model) ? 'store' : 'product'
-    this.open(shop, news('furniture.ready', 'info', id, { furniture: named(piece), then }, { furniture: id }))
+    this.add(shop, news('furniture.ready', 'info', id, { furniture: named(piece), then }, { furniture: id }))
     this.check(shop)
   }
   /** I colli scesi adesso: le consegne di un giorno stanno in un avviso solo, che torna da leggere (SC-131). E ciò che era in viaggio ora è nel retro. */
@@ -60,7 +67,7 @@ export class Bell {
     if (today) {
       const { crates, stockroom, dock } = today.data as unknown as NoticeData['delivery.arrived']
       this.change(today, { until: null, read: false, data: { crates: crates + down.crates, stockroom: stockroom + down.stockroom, dock: dock + down.dock } })
-    } else this.open(shop, news('delivery.arrived', 'info', null, down, { page: { page: 'stockroom' } }))
+    } else this.add(shop, news('delivery.arrived', 'info', null, down, { page: { page: 'stockroom' } }))
     this.check(shop)
   }
   read({ now }: FakeShop, notices: readonly Id[]): void {
@@ -73,14 +80,11 @@ export class Bell {
   }
   /** Quella della barra. `minute`: l'inizio del minuto che si legge, così cambia insieme a lui. Qui un avviso non cambia livello: di nuovo ha solo la nascita. */
   inBar(minute: Time): InBar {
-    const open = this.list(false)
-    return {
-      unread: open.filter(({ read }) => !read).length, worst: open[0]?.level ?? null,
-      fresh: open.filter(({ level, since }) => level !== 'info' && since > minute - FRESH),
-    }
+    const open = this.list(false), unread = open.filter(({ read }) => !read)
+    return { unread: unread.length, worst: open[0]?.level ?? null, fresh: unread.filter(({ level, since }) => level !== 'info' && since > minute - FRESH) }
   }
 
-  private open(shop: FakeShop, its: News): void {
+  private add(shop: FakeShop, its: News): void {
     this.all = [{ id: shop.newId(), ...its, since: shop.now, until: null, read: false }, ...this.all]
   }
   private change(old: Notice, now: Partial<Notice>): void { this.all = this.all.map((one) => (one === old ? { ...old, ...now } : one)) }

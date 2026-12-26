@@ -63,9 +63,9 @@ export function runUntil(shop: FakeShop, what: string, is: () => boolean, minute
 }
 export const untilIdle = (shop: FakeShop): News => runUntil(shop, 'il proprietario finisce', () => shop.work === null)
 
-/** I gesti del proprietario, senza i passi: che cosa fa, per quanti minuti, su quale arredo, a quale ripiano, con quanti pezzi. */
+/** I gesti del proprietario, senza i passi: che cosa fa, per quanti minuti, se posa, su quale arredo, a quale ripiano o posto dello scarico, con quanti pezzi. */
 export const gestures = ({ segments }: News) => segments.filter(({ who, action }) => who === 0 && action !== ACTION.walk && action !== ACTION.idle && action !== ACTION.scan)
-  .map(({ action, start, end, furniture, shelf, units }) => ({ action, lasts: Math.round((end - start) * 100) / 100, furniture, shelf, units }))
+  .map(({ action, start, end, puts, furniture, shelf, units }) => ({ action, lasts: Math.round((end - start) * 100) / 100, puts, furniture, shelf, units }))
 
 export const allNotices = (shop: FakeShop): readonly Notice[] => ask<NoticesPage>(shop, 'notices', { show: 'week' }).notices
 /** Un avviso con quel codice, anche se è già risolto. */

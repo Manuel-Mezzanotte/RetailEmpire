@@ -5,7 +5,7 @@ import type { OrderLine } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
 import { canBuy } from '../growth/open'
 import { tooPoor } from '../placement/furniture'
-import type { State } from '../state'
+import type { Line, State } from '../state'
 import { inOrder, loadsOf, shipmentsOf } from './arrivals'
 import { cratesOf } from './count'
 import type { Move } from './move'
@@ -19,6 +19,11 @@ export const isOrder = (state: State, lines: readonly OrderLine[]): boolean =>
   lines.length > 0 && lines.every(({ product, crates }) => crates >= 1 && canBuy(state, product)) && new Set(lines.map(({ product }) => product)).size === lines.length
 
 export const costOf = ({ product, crates }: OrderLine): Cents => crates * getGoods(product).crate * getGoods(product).cost
+/** Un ordine a pezzi, a quanto costa l'uno: così si scrive nel registro. */
+export const piecesOf = (lines: readonly OrderLine[]): readonly Line[] => lines.map(({ product, crates }) => {
+  const { crate, cost } = getGoods(product)
+  return { product, units: crates * crate, price: cost }
+})
 /** Quanto si paga (ME-25): la merce, il trasporto, e tutto insieme. Un carrello vuoto non paga niente. */
 export function billOf(lines: readonly OrderLine[]): { readonly goods: Cents; readonly transport: Cents; readonly total: Cents } {
   const goods = lines.reduce((sum, line) => sum + costOf(line), 0), transport = lines.length > 0 ? transportFor(cratesIn(lines)) : 0

@@ -16,6 +16,7 @@ import type { Command, OwnerWork } from '../../src/shared/commands'
 import { MODELS, PRODUCTS, fitsIn } from './by-hand'
 import { assign, work } from './errands'
 import { E, S, W, put } from './placing'
+import { payAll } from './sales'
 import { at, clock, go, newShop } from './shop'
 import { onTheWay } from './stock'
 
@@ -133,7 +134,7 @@ class Afternoon {
   private deliver(): void {
     if (this.state.deliveries.length > 1) return
     const labels = this.shelves().flatMap(({ label }) => (label === null ? [] : [label])), product = this.upTo(3) > 0 ? this.one(labels) : this.one(goods)
-    onTheWay(this.state, 18 + this.upTo(10), [[product, (1 + this.upTo(3)) * PRODUCTS[product].crate]])
+    onTheWay(this.state, 33 + this.upTo(10), [[product, (1 + this.upTo(3)) * PRODUCTS[product].crate]])
     this.count('consegna')
   }
   /** Un cliente compra, anche dal ripiano che il proprietario sta riempiendo o svuotando (ME-51, ME-64). */
@@ -143,7 +144,7 @@ class Afternoon {
     const { id, shelf, held, units } = this.one(full), some = this.upTo(2) === 0 ? units : 1 + this.upTo(units), hands = { at: 'withCustomer', person: this.customer } as const
     this.what = `compra ${some} ${held} da ${id}, ripiano ${shelf}`
     moveUnits(this.state, { product: held!, units: some, from: { at: 'onShelf', furniture: id, shelf }, to: hands })
-    moveUnits(this.state, { product: held!, units: some, from: hands, to: { at: 'sold' } })
+    payAll(this.state, getById(this.state.people, this.customer, 'il cliente'))
     checkTrips(this.state)
     this.count('vende')
   }

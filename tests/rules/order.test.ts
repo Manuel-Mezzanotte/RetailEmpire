@@ -36,7 +36,8 @@ test('ME-E1: un collo di latte e uno di mele sono 44 pezzi, 23,40 € più 2,50 
 test('ME-E10: un collo di riso sono 20 € di merce e 2 € di trasporto; si paga subito, in una volta sola, e arriva due ore dopo', () => {
   const state = newShop(), id = must(state, buying(['rice', 1]))
   assert.equal(state.money.balance, 150_000 - 2_200)
-  assert.deepEqual(state.money.rows, [{ at: 420_000, day: 1, kind: 'goods', amount: -2_200, profit: -200, after: 147_800, about: id }], 'dei due, solo il trasporto è già una spesa')
+  const lines = [{ product: 'rice', units: 10, price: 200 }]
+  assert.deepEqual(state.money.rows, [{ at: 420_000, day: 1, kind: 'goods', amount: -2_200, profit: -200, after: 147_800, about: id, lines }], 'dei due, solo il trasporto è già una spesa')
   assert.deepEqual(coming(state), [[9, '10 rice']])
   assert.equal(state.deliveries[0].orderId, id)
 })

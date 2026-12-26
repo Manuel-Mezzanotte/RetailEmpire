@@ -62,7 +62,7 @@ function fill(state: State, furniture: FurnitureState, shelf: number, { product,
   const { crate, cost } = getGoods(product), delivery = addDelivery(state, state.nextId).id, owner = ownerOf(state).id
   if (!isStorage(getFurniture(furniture.model))) setLabel(state, furniture, shelf, product)
   for (let left = units; left > 0; left -= crate) carry(state, { product, units: Math.min(left, crate) }, delivery, owner, furniture, shelf)
-  if (units > 0) pay(state, { kind: 'goods', amount: 0 - cost * units, transport: 0, about: delivery })
+  if (units > 0) pay(state, { kind: 'goods', about: delivery, lines: [{ product, units, price: cost }], transport: 0 })
   state.deliveries.pop()
 }
 function carry(state: State, stack: DevGoods, delivery: Id, person: Id, furniture: FurnitureState, shelf: number): void {

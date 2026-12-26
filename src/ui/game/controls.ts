@@ -3,10 +3,12 @@
 import type { RulesClient, Watched } from '@/runtime/client'
 import type { CatalogId, Cents, Id, Named } from '@/shared/basics'
 import type { Command } from '@/shared/commands'
+import type { Notice } from '@/shared/notices'
 import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
 import type { Thing, World, WorldEvent } from '@/shared/world'
 import type { Memory, Remembered } from '../memory'
+import { goalOf } from '../notices/goal'
 
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
 export type Section = 'build' | 'products' | 'settings'
@@ -19,12 +21,14 @@ export type Open = Readonly<
   | { is: 'nothing' }
   | { is: 'tablet'; section: Section }
   | { is: 'card'; of: Subject; shelf: number | null }               // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
+  | { is: 'notices'; week: boolean }                                // la finestrella della campana: gli avvisi da sistemare, o quelli di sette giorni (SC-124)
   | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo da comprare, in mano; il preventivo cambia con il saldo
   | { is: 'moving'; what: Named }                                   // uno da spostare: è gratis (CO-65)
 >
 /** Dove porta un salto (SC-04): a una cosa nel negozio, che si va a vedere e apre la sua scheda, o a una pagina del tablet, già nel punto giusto. */
 export type Goal = Readonly<
   | { to: 'card'; of: Subject; shelf?: number }
+  | { to: 'settings' }
   | { [Name in 'build' | 'products']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products']
 >
 /** Che cosa si legge nel negozio accanto al puntatore, o accanto alla sagoma. */
@@ -52,6 +56,16 @@ export interface Controls {
   follow(move: (x: number, y: number, covered: number) => void): () => void
 
   openTablet(section: Section): void
+  /** La campana, e il tasto N: apre la finestrella degli avvisi, dall'inizio, o la chiude (SC-124). */
+  toggleNotices(): void
+  /** «e altri 2», nella riga che passa sotto la campana: la apre e basta. */
+  openNotices(): void
+  /** «Mostra»: gli ultimi sette giorni, o solo quelli da sistemare. La finestrella resta aperta. */
+  showWeek(on: boolean): void
+  /** Un avviso che nella finestrella si è visto: quando la si chiude è letto (SC-126). */
+  saw(notice: Id): void
+  /** Un clic su un avviso porta lì (SC-127), e vuol dire che lo si è letto. `from`: come in `go`. */
+  goToNotice(notice: Pick<Notice, 'id' | 'goTo'>, from: string | null): void
   /** Salta altrove. `from`: il nome della pagina che si lascia, a cui poi si può tornare; `null` se ci si va da sé, e la strada fatta non conta più. */
   go(goal: Goal, from: string | null): void
   /** «‹»: un passo indietro, nello stesso punto in cui si era. La vista resta dov'è. */
@@ -85,6 +99,8 @@ export interface Controls {
 const BARS = { top: 44, bottom: 56, left: 0 }
 /** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
 const REFUSAL = 4_000
+/** Entro quanto due clic sono uno doppio, in millesimi di secondo veri. */
+const DOUBLE = 400
 
 export interface Point { readonly x: number; readonly y: number }
 
@@ -96,6 +112,10 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
   let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
+  // gli avvisi che la finestrella ha fatto vedere
+  const seen = new Set<Id>()
+  // finché c'è, un clic nel negozio può essere il secondo di un doppio clic su un nome o su un avviso che adesso non c'è più
+  let still: ReturnType<typeof setTimeout> | null = null
   const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number, covered: number) => void>()
   // ciò che si potrebbe leggere accanto al puntatore: si vede il primo che c'è, in quest'ordine
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
@@ -160,9 +180,32 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     }
     if (open.is === 'card') world.select(thingOf(open.of))
     else if (before.is === 'card') world.select(null)
+    if (seen.size > 0) rules.send({ do: 'notice.read', notices: [...seen] }).catch(report)
+    seen.clear()
     way = along
     set({ open, back: way.at(-1)?.name ?? null })
     write()
+  }
+
+  function openNotices(): void {
+    memory.point('notices').top = 0
+    show({ is: 'notices', week: false })
+  }
+  /** Ciò che si è cliccato sparisce, e il prossimo clic svelto non è per il negozio che c'era sotto. */
+  function onlyFirst(): void {
+    if (still) clearTimeout(still)
+    still = setTimeout(() => { still = null }, DOUBLE)
+  }
+  function go(goal: Goal, from: string | null): void {
+    onlyFirst()
+    const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
+    if (goal.to === 'card') {
+      show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
+      world.flyTo(thingOf(goal.of))
+    } else {
+      if (goal.to !== 'settings') memory.keep(goal.to, goal.at)
+      show({ is: 'tablet', section: goal.to }, along)
+    }
   }
 
   function put({ what, at, again }: Extract<WorldEvent, { is: 'place' }>): void {
@@ -190,16 +233,24 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     },
 
     openTablet(section) { show({ is: 'tablet', section }) },
-    go(goal, from) {
-      const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
-      if (goal.to === 'card') {
-        show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
-        world.flyTo(thingOf(goal.of))
-      } else {
-        memory.keep(goal.to, goal.at)
-        show({ is: 'tablet', section: goal.to }, along)
-      }
+    toggleNotices() {
+      if (state.open.is === 'notices') show({ is: 'nothing' })
+      else openNotices()
     },
+    openNotices() {
+      onlyFirst()
+      openNotices()
+    },
+    showWeek(on) { set({ open: { is: 'notices', week: on } }) },
+    saw(notice) { seen.add(notice) },
+    goToNotice({ id, goTo }, from) {
+      const goal = goalOf(goTo)
+      if (!goal) return
+      // quelli che aggiunge la pagina hanno un numero sotto lo zero: le regole non li conoscono
+      if (id > 0) seen.add(id)
+      go(goal, from)
+    },
+    go,
     back() {
       const last = way.at(-1)
       if (!last) return
@@ -250,7 +301,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
 
     hear(event) {
       // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
-      if (state.open.is === 'tablet' && (event.is === 'pick' || event.is === 'walkTo')) return
+      if (event.is === 'pick' && (state.open.is === 'tablet' || still)) return
+      if (event.is === 'walkTo' && state.open.is === 'tablet') return
       switch (event.is) {
         case 'over':
           pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
@@ -274,6 +326,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     },
     end() {
       if (forget) clearTimeout(forget)
+      if (still) clearTimeout(still)
       quoted?.stop()
       watchers.clear()
       followers.clear()

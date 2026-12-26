@@ -1,7 +1,7 @@
 // Le regole finte (docs/TECNICA.md, 11). I nomi delle prove non hanno codici di regole: quelle vere sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { FURNITURE, getFurniture, getGoods } from '@/catalog'
+import { FURNITURE, TRUCK_STAY, TRUCK_WAY, getFurniture, getGoods } from '@/catalog'
 import { createClient } from '@/runtime/client'
 import { cellNumber, lot } from '@/shared/basics'
 import type { Cell, Slot } from '@/shared/basics'
@@ -18,6 +18,8 @@ import { GAME, connect } from './fake-wire'
 
 const FRIDGE: Slot = 8
 const MINUTE = 1000
+/** Quanti minuti ci mette il camion a entrare e a uscire, e quanto resta fermo. */
+const [COMES, GOES] = [TRUCK_WAY.comes, TRUCK_WAY.goes].map((way) => way.reduce((sum, { lasts }) => sum + lasts / MINUTE, 0)), STAY = TRUCK_STAY / MINUTE
 const PAGE: PageState = { camera: { x: 60, z: 77, floor: 0, distance: 20, turn: 0 } }
 
 /** Porta avanti il negozio un passo alla volta, come fa il filo, e dà ogni messaggio con i suoi tratti già letti. */
@@ -143,9 +145,10 @@ test('TECNICA 11: un camion ogni due minuti veri; compare con il primo tratto e 
       crates = there
     }
   })
-  assert.deepEqual(came, [20, 140, 260, 380, 500, 620])
-  assert.deepEqual(left, [42, 162, 282, 402, 522, 642])
-  for (const at of new Set(delivered)) assert.ok(came.includes(at - 6), `un collo compare al minuto ${at}`)
+  // parte quanto basta per scaricare al minuto 26, e poi ogni due ore
+  assert.deepEqual(came, [26, 146, 266, 386, 506, 626].map((at) => at - COMES))
+  assert.deepEqual(left, came.map((at) => at + COMES + STAY + GOES))
+  for (const at of new Set(delivered)) assert.ok(came.includes(at - COMES), `un collo compare al minuto ${at}`)
   assert.ok(new Set(delivered).size >= 5)
 })
 
@@ -214,6 +217,16 @@ test('formati.md, 5: tremila messaggi su uno stato completo danno lo stato compl
     assert.ok(Math.hypot(play.motion.x[mine] - other.motion.x[row], play.motion.z[mine] - other.motion.z[row]) < 0.02, `${who} è altrove`)
     assert.equal(play.motion.action(mine), other.motion.action(row))
   }
+})
+
+test('formati.md, 5: in uno stato completo nessuno si muove «subito»: vale solo appena succede', () => {
+  const shop = new FakeShop(GAME)
+  let interrupted = 0
+  run(shop, 200, (news, segments) => {
+    interrupted += segments.filter(({ atOnce }) => atOnce).length
+    assert.ok(readSegments(shop.snapshot()).every(({ atOnce }) => !atOnce))
+  })
+  assert.ok(interrupted > 10, `solo ${interrupted} gesti interrotti`)
 })
 
 test('formati.md, 4: un messaggio non passa mai i 4 kB, e in media ne pesa meno di 200 byte', () => {

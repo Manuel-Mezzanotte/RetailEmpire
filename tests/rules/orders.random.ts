@@ -19,6 +19,7 @@ import type { CartPage } from '../../src/shared/pages/cart'
 import { MODELS, PRODUCTS, fitsIn } from './by-hand'
 import { standAt } from './errands'
 import { put, S } from './placing'
+import { payAll } from './sales'
 import { at, clock, newShop } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 
@@ -159,8 +160,9 @@ test('ordini a caso: il preventivo è quello fatto un collo alla volta, la merce
         for (const { product, units } of ownerOf(shop).goods.slice()) {
           const { id, model } = shop.furniture.find((piece) => MODELS[piece.model]?.fill.length === 0 && fitsIn(piece.model, product) > 0)!
           for (let left = units; left > 0; left -= fitsIn(model, product)) {
-            const path: readonly Where[] = [{ at: 'carried', person: ownerOf(shop).id }, { at: 'onShelf', furniture: id, shelf: 1 }, { at: 'withCustomer', person: customer.id }, { at: 'sold' }]
+            const path: readonly Where[] = [{ at: 'carried', person: ownerOf(shop).id }, { at: 'onShelf', furniture: id, shelf: 1 }, { at: 'withCustomer', person: customer.id }]
             for (const [step, to] of path.slice(1).entries()) moveUnits(shop, { product, units: Math.min(left, fitsIn(model, product)), from: path[step], to })
+            payAll(shop, getById(shop.people, customer.id, 'il cliente'))
           }
         }
       }
@@ -242,7 +244,7 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
       if (upTo(2) === 0) shelf.label = one(able)
     }
     for (let crate = 0; crate < 6; crate++) if (upTo(5) < crowd) { const product = one(some); toDock(state, crate, product, upTo(2) === 0 ? PRODUCTS[product].crate : 1 + upTo(PRODUCTS[product].crate)) }
-    for (let times = upTo(3); times > 0; times--) onTheWay(state, 18 + upTo(60), [...new Set([one(some), one(some)])].map((product) => [product, PRODUCTS[product].crate * (1 + upTo(4))]))
+    for (let times = upTo(3); times > 0; times--) onTheWay(state, 33 + upTo(60), [...new Set([one(some), one(some)])].map((product) => [product, PRODUCTS[product].crate * (1 + upTo(4))]))
     standAt(state, 16, 9)
     // a volte ha già in mano qualcosa: dallo scarico, da un modulo, o da tutti e due
     const owner = ownerOf(state), stores = slotsOf(state).filter(({ units }) => units > 0)
