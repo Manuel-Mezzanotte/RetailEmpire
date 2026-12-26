@@ -74,7 +74,9 @@ function sell(shop: FakeShop, { furniture, value }: Of<'furniture.sell'>): Reply
 }
 
 function order(shop: FakeShop, { lines, cost }: Of<'goods.order'>): Reply {
-  const { can, total, lines: goods } = cartOf(shop, lines)
+  const cart = cartOf(shop, lines)
+  if (!cart) return no({ code: 'impossible' })
+  const { can, total, lines: goods } = cart
   if (can.pay) return no(can.pay)
   if (cost !== total) return no({ code: 'cost.changed', now: total })
   shop.byHand = true

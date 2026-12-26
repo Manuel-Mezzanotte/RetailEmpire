@@ -142,9 +142,9 @@ class Model:
         self.v, self.n, self.uv, self.zone, self.part, self.spare = [], [], [], [], [], []
         self.faces = {OPAQUE: [], GLASS: []}
 
-    def begin_part(self, name, at, kind='turn', amount=95.0, boards=()):
-        """Da qui in poi ogni pezzo si muove con questo perno. `amount`: gradi se gira, metri se scorre o sale."""
-        self.pivots.append({'name': name, 'at': at, 'kind': kind, 'amount': amount, 'boards': list(boards)})
+    def begin_part(self, name, at, kind='turn', amount=95.0, boards=(), radius=None):
+        """Da qui in poi ogni pezzo si muove con questo perno. `amount`: gradi se gira, metri se scorre o sale. Una ruota ha solo il raggio."""
+        self.pivots.append({'name': name, 'at': at, 'kind': kind, 'amount': amount, 'boards': list(boards), 'radius': radius})
         self._part = len(self.pivots)
 
     def end_part(self):

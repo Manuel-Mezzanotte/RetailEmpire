@@ -22,7 +22,9 @@ interface TabletProps<Section extends string> {
   readonly bar: BarPage | null
   readonly onPause: (on: boolean) => void
   readonly onClose: () => void
-  /** La pagina della sezione aperta. Occupa lo schermo intero, e di suo scorre. */
+  /** Le pagine della sezione aperta, se sono più di una: `Tabs`. */
+  readonly pages?: ReactNode
+  /** La pagina che si sta guardando. Occupa lo schermo intero, e di suo scorre. */
   readonly children: ReactNode
 }
 
@@ -31,7 +33,7 @@ interface TabletProps<Section extends string> {
  * (AS-27). Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie del testo e lascia il mouse
  * oltre il bordo non ha chiesto di chiudere.
  */
-export function Tablet<Section extends string>({ symbol, sections, open, name, onSection, bar, onPause, onClose, children }: TabletProps<Section>) {
+export function Tablet<Section extends string>({ symbol, sections, open, name, onSection, bar, onPause, onClose, pages, children }: TabletProps<Section>) {
   const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
   useOwnFocus(box)
   return (
@@ -48,7 +50,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, name, o
         tabIndex={-1}
         className="flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:var(--color-bar-balance)] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
       >
-        <header className="flex h-14 shrink-0 items-center gap-5 pr-1 pl-3 whitespace-nowrap">
+        <header className="flex h-12 shrink-0 items-center gap-5 pr-1 pl-3 whitespace-nowrap">
           <ShopSymbol symbol={symbol} />
           <nav className="flex gap-1">
             {sections.map(({ id, name, icon }) => (
@@ -82,6 +84,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, name, o
             <IconButton icon={X} label={close} onClick={onClose} className="hover:bg-white/15" />
           </div>
         </header>
+        {pages}
         <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-background text-foreground [--color-ring:var(--color-primary)]">{children}</div>
       </section>
     </div>

@@ -341,6 +341,38 @@ export function places(row: Row, access: string): Place[] {
   return list
 }
 
+/** Un arredo da pavimento che si usa solo da lì: dal fronte, o da due lati. */
+const usedFrom = (row: Row, from: string): boolean => {
+  const sides = [row.accesso_clienti, row.accesso_addetti]
+  return row.posa === 'pavimento' && sides.includes(from) && sides.every((side) => side === from || side === 'nessuno')
+}
+/** Gli arredi che si mettono in fila, uno accanto all'altro: due vicini si toccano. Una cassa no, sta da sola. */
+export const standsInRow = (row: Row): boolean => usedFrom(row, 'fronte') || usedFrom(row, 'due-lati')
+
+/** Quanto restano dentro il filo, a terra, i fianchi di un arredo: lo si taglia a 1 cm dal pavimento e si guarda ogni fetta di 1 cm, dal
+ *  davanti al dietro. Contano solo le fette in mezzo a un pezzo: alle due estremità ci sono gli smussi. */
+export function gapAtFloor(shape: Shape, width: number, depth: number): number {
+  const at = 10 * MM, slice = 10 * MM, last = depth / 2 / slice, slices = new Map<number, [low: number, high: number]>()
+  for (let i = 0; i < shape.index.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => corner(shape, shape.index[i + k]))
+    const cut = [[a, b], [b, c], [c, a]].flatMap(([p, q]) => {
+      if ((p[1] < at) === (q[1] < at)) return []
+      const t = (at - p[1]) / (q[1] - p[1])
+      return [[p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t]]
+    }).sort(([, z], [, other]) => z - other)
+    if (cut.length < 2) continue
+    const [[x0, z0], [x1, z1]] = cut
+    // un vertice rovinato può stare a chilometri: si guarda solo dentro le caselle
+    for (let k = Math.max(-last, Math.ceil(z0 / slice - 0.5)); k < last && (k + 0.5) * slice <= z1; k++) {
+      const x = z1 > z0 ? x0 + ((x1 - x0) * ((k + 0.5) * slice - z0)) / (z1 - z0) : x0
+      const [low, high] = slices.get(k) ?? [Infinity, -Infinity]
+      slices.set(k, [Math.min(low, x), Math.max(high, x)])
+    }
+  }
+  const inside = [...slices].filter(([k]) => slices.has(k - 1) && slices.has(k + 1))
+  return Math.max(0, ...inside.map(([, [low, high]]) => width / 2 - Math.min(-low, high)))
+}
+
 export function checkFurniture(model: Model, row: Row, paints: PaintNames | null): Problem[] {
   const limit = furnitureLimit(row)
   const found = [...checkFile(model, row.codice, names.furniture), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, row.posa !== 'a-terra' && !isPainted(row)), ...unusedZones(model)]
@@ -358,11 +390,14 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
   want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
   // la faccia di un muro esterno sta sulla linea fra le caselle: chi si usa solo da davanti arriva lì, e la tocca
-  const sides = [row.accesso_clienti, row.accesso_addetti]
-  if (row.posa === 'pavimento' && sides.includes('fronte') && sides.every((side) => side === 'fronte' || side === 'nessuno')) {
-    want(Math.abs(depth / 2 + low[2]) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella: contro un muro si vedrebbe il pavimento in mezzo`)
+  if (usedFrom(row, 'fronte')) want(Math.abs(depth / 2 + low[2]) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella: contro un muro si vedrebbe il pavimento in mezzo`)
+  if (standsInRow(row)) {
     const beside = width / 2 - Math.min(-low[0], high[0])
     want(beside <= 3 * MM, 'M23', `un fianco è a ${centimetres(beside)} dal filo della casella: fra due vicini si vedrebbe il muro`)
+    for (const [detail, shape] of model.shapes) if (shape && beside <= 3 * MM) {
+      const gap = gapAtFloor(shape, width, depth)
+      want(gap <= 3 * MM, 'M23', `${detail}: a terra un fianco è a ${centimetres(gap)} dal filo della casella: fra due vicini si vedrebbe il pavimento`)
+    }
   }
   if (row.posa === 'parete') want(high[2] <= 0.25 + MM, 'M4', `sporge ${centimetres(high[2])} dal muro, il massimo è 25`)
   else want(Math.max(-low[2], high[2]) <= depth / 2 + MM, 'M4', `esce davanti o dietro dalle sue caselle: ${round(Math.max(-low[2], high[2]))} m su ${depth / 2}`)

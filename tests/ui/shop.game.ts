@@ -123,12 +123,12 @@ test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i 
   await inShop(async (page) => {
     const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => node.getAttribute('aria-label') ?? node.textContent ?? ''))
     const screen = page.locator('.fixed.inset-0').first()
-    // niente voci grigie, niente «presto»: prima della merce c'è solo Costruisci, e campana, ingranaggio e «?» non ci sono ancora
-    assert.deepEqual(await names(screen), ['Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci'])
+    // niente voci grigie, niente «presto»: Finanze arriva con i soldi, e campana, ingranaggio e «?» non ci sono ancora
+    assert.deepEqual(await names(screen), ['Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti'])
     assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
     await build(page).click()
     const sections = await names(tablet(page).getByRole('navigation').first())
-    assert.deepEqual(sections, ['Costruisci'])
+    assert.deepEqual(sections, ['Costruisci', 'Prodotti'])
     await tablet(page).getByRole('button', { name: 'Chiudi' }).click()
     assert.deepEqual(await names(build(page).locator('..')), sections)
   })
@@ -179,7 +179,7 @@ test('SC-29: l’ingranaggio sta dopo la pausa e apre il tablet sulla pagina di 
     await settings(page).getByText('Qui sta la pagina «Partita».').waitFor()
     // le sezioni ci sono ancora, e nessuna è quella aperta: da qui si va dritti a «Costruisci»
     const sections = settings(page).getByRole('navigation').first()
-    assert.deepEqual([await sections.getByRole('button').allInnerTexts(), await sections.locator('[aria-current]').count()], [['Costruisci'], 0])
+    assert.deepEqual([await sections.getByRole('button').allInnerTexts(), await sections.locator('[aria-current]').count()], [['Costruisci', 'Prodotti'], 0])
     await sections.getByRole('button', { name: 'Costruisci' }).click()
     await tablet(page).waitFor()
     assert.equal(await settings(page).count(), 0)
@@ -272,11 +272,15 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     assert.ok(await isPaused(page))
     // i tasti di ciò che arriva dopo non fanno niente
     const now = await picture(page)
-    for (const key of ['v', 'n', 'o', 'h', 'c', '2', '3', '4', '5', '6', '7']) await page.keyboard.press(key)
+    for (const key of ['v', 'n', 'o', 'h', 'c', '3', '4', '5', '6', '7']) await page.keyboard.press(key)
     assert.equal(await picture(page), now)
     assert.equal(await page.getByRole('dialog').count(), 0)
     await page.keyboard.press('1')
     await tablet(page).waitFor()
+    // da una sezione all'altra, con il tablet già aperto
+    await page.keyboard.press('2')
+    await page.getByRole('dialog', { name: 'Prodotti' }).waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 1)
   }, '', { reducedMotion: 'reduce' })
 })
 
