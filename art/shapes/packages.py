@@ -1,5 +1,8 @@
 """Le confezioni (docs/tecnica/modelli.md, 7): una funzione per forma di forme.csv, con il nome della forma.
 
+Una cosa tonda si riconosce dal suo contorno: da vicino i triangoli vanno tutti nei lati, da 16 a 36. Quindi niente fondo, che non si vede
+mai, e i bordi dei coperchi sono un giro solo, che la luce fa sembrare smussato (`rim`).
+
 Il disegno è la confezione stessa: la zona `label` copre quasi tutto, e ciò che c'è stampato lo dice il foglio del prodotto (art/prints/packs.py).
 `body` e `cap` sono i pezzi di un colore solo: `main` e `second` qui sono i due colori del prodotto. Le misure sono in millimetri.
 """
@@ -32,6 +35,18 @@ def paper(m, wide, tall):
 def turned(m, k, h, profile, zone, caps=(False, False), seg=12, smooth=50):
     """Un pezzo tondo: (raggio, quota), in parti di k e h. Un punto cade sempre davanti, così la forma è profonda quanto è larga."""
     m.lathe((0, 0, 0), [(r * k * wrap.MM, z * h * wrap.MM) for r, z in profile], zone, seg=seg * (2 if m.lod else 1), caps=caps, turn=0, smooth=smooth)
+
+
+def rim(m, k, low, high, zone='cap', seg=12):
+    """Il bordo di un coperchio o di un tappo: (raggio, quota) del giro di sotto e di quello di sopra, in parti di k e in metri. In cima le
+    normali guardano già un po' in su: la luce ci gira sopra come su uno spigolo smussato, senza un giro di triangoli in più."""
+    verts, norms = [], []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        for (r, z), up in ((low, 0), (high, math.radians(40))):
+            verts.append((r * k * math.cos(a), r * k * math.sin(a), z))
+            norms.append((math.cos(a) * math.cos(up), math.sin(a) * math.cos(up), math.sin(up)))
+    m.add(verts, norms, [[2 * i, 2 * j, 2 * j + 1, 2 * i + 1] for i, j in ((i, (i + 1) % seg) for i in range(seg))], zone)
 
 
 # ---------------------------------------------------------------- pacchi, sacchetti e scatole
@@ -239,16 +254,17 @@ def square_bottle(m, item):
     printed(m, rough=0.2)
     w, d, h = mm(item)
     top = h * .60
-    sheet, corners = paper(m, w + d, top), 1 if m.lod else 2
-    at = lambda z, k, r=None: (z * h, w / 2 * k, d / 2 * k, w / 2 * k * OCTAGON if r is None else r, top - z * h)
+    sheet, corners = paper(m, w + d, top), 1 if m.lod else 3
+    at = lambda z, k, r=None: (z * h, w / 2 * k, d / 2 * k, w / 2 * k * (OCTAGON if m.lod else .9) if r is None else r, top - z * h)
     if m.lod:
         label, neck, cap = [at(0, 1, 9), at(.60, 1, 9)], [at(.60, 1, 9), at(.76, .42), at(.885, .40)], [at(.885, .46), at(1, .44)]
     else:
-        label = [at(0, .93, 8), at(.015, 1, 11), at(.60, 1, 11)]
+        label = [at(0, 1, 11), at(.60, 1, 11)]
         neck = [at(.60, 1, 11), at(.655, .94, 14), at(.72, .60), at(.76, .39), at(.90, .345)]
         cap = [at(.885, .43), at(.985, .43), at(1, .37)]
     wrap.wrap(m, label, sheet, corners=corners)
-    wrap.lid(m, label[0], sheet, None, 'body', corners, up=False)
+    if m.lod:
+        wrap.lid(m, label[0], sheet, None, 'body', corners, up=False)
     wrap.wrap(m, neck, sheet, 'body', corners, 60)
     wrap.wrap(m, cap, sheet, 'cap', corners)
     wrap.lid(m, cap[-1], sheet, None, 'cap', corners)
@@ -258,16 +274,18 @@ def glass_bottle(m, item):
     """Una bottiglia di vetro tonda, con le spalle corte e il collo lungo. L'etichetta fa il giro e si ripete due volte."""
     printed(m, 'main', rough=0.2)
     w, _, h = mm(item)
-    k, low, high, seg = w / 2, .075, .555, 8 if m.lod else 12
+    k, low, high, seg = w / 2, .075, .555, 8 if m.lod else 16
     sheet = paper(m, math.pi * k, (high - low) * h)
     wrap.band(m, [(k, 0 if m.lod else low * h, sheet[1]), (k, high * h, 0)], sheet, seg)
     if m.lod:                                                   # l'etichetta arriva fino a terra: con la base sarebbero 70 triangoli
         turned(m, k, h, [(1, high), (.40, .775)], 'body', seg=seg)
         turned(m, k, h, [(.40, .775), (.40, 1)], 'cap', (False, True), 6)
     else:
-        turned(m, k, h, [(.93, 0), (1, low)], 'body', (True, False), seg)
-        turned(m, k, h, [(1, high), (.88, .665), (.40, .775), (.34, .875)], 'body', seg=seg, smooth=60)
-        turned(m, k, h, [(.42, .855), (.42, .985), (.36, 1)], 'cap', (False, True), 8)
+        turned(m, k, h, [(.93, 0), (1, low)], 'body', seg=seg)
+        turned(m, k, h, [(1, high), (.88, .665), (.40, .775)], 'body', seg=seg, smooth=60)
+        turned(m, k, h, [(.405, .765), (.35, .875)], 'body', seg=10)
+        rim(m, k * wrap.MM, (.43, .855 * h * wrap.MM), (.40, h * wrap.MM), seg=10)
+        wrap.disc(m, .40 * k, h, sheet, (0, 0), 10, 'cap')
 
 
 def cup(m, item):
@@ -275,18 +293,17 @@ def cup(m, item):
     printed(m, WHITE, rough=0.4)
     m.stacks = True
     w, _, h = mm(item)
-    k, seg, low, high = w / 2, 8 if m.lod else 12, .07, .80
+    k, seg, low, high = w / 2, 8 if m.lod else 24, .07, .80
     sheet = paper(m, math.pi * k, w + 4 + (high - low) * h)
     if m.lod:
         wrap.band(m, [(.68 * k, 0, sheet[1]), (.94 * k, .86 * h, w + 4)], sheet, seg)
         turned(m, k, h, [(1, .86), (.99, 1)], 'cap', seg=seg)
     else:
-        turned(m, k, h, [(.66, 0), (.70, low)], 'body', (True, False), seg)
+        turned(m, k, h, [(.66, 0), (.70, low)], 'body', seg=seg)
         wrap.band(m, [(.70 * k, low * h, sheet[1]), (.90 * k, high * h, w + 4)], sheet, seg)
-        turned(m, k, h, [(.90, high), (.985, .85)], 'body', seg=seg)
-        turned(m, k, h, [(1, .85), (1, .96), (.965, 1)], 'cap', seg=seg)
-        tab(m, .985 * k, .955 * h, .79 * h, 14, -48)
-    wrap.disc(m, (.99 if m.lod else .965) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
+        rim(m, k * wrap.MM, (1, .82 * h * wrap.MM), (.97, h * wrap.MM), seg=seg)       # comincia dove, guardando dall'alto, non si vede sotto
+        tab(m, .985 * k, .955 * h, .77 * h, 14, -48)
+    wrap.disc(m, (.99 if m.lod else .97) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
 
 
 def tab(m, r, z1, z0, wide, turn):
@@ -305,17 +322,17 @@ def dessert_cup(m, item):
     printed(m, WHITE, rough=0.3)
     m.stacks = True
     w, _, h = mm(item)
-    k, seg, low, high = w / 2, 8 if m.lod else 12, .15, .88
+    k, seg, low, high = w / 2, 8 if m.lod else 20, .15, .88
     sheet = paper(m, math.pi * k, w + 4 + (high - low) * h)
     if m.lod:
         turned(m, k, h, [(.76, 0), (.70, low)], 'body', (True, False), seg)
         wrap.band(m, [(.70 * k, low * h, sheet[1]), (.97 * k, high * h, w + 4)], sheet, seg)
         turned(m, k, h, [(1, high), (.99, 1)], 'cap', seg=seg)
     else:
-        turned(m, k, h, [(.76, 0), (.62, low)], 'body', (True, False), seg)
+        turned(m, k, h, [(.76, 0), (.62, low)], 'body', seg=seg)
         wrap.band(m, [(.62 * k, low * h, sheet[1]), (.90 * k, .40 * h, sheet[1] - .25 * h), (.965 * k, high * h, w + 4)], sheet, seg)
-        turned(m, k, h, [(1, high), (1, .965), (.97, 1)], 'cap', seg=seg)
-    wrap.disc(m, (.99 if m.lod else .97) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
+        rim(m, k * wrap.MM, (1, high * h * wrap.MM), (.975, h * wrap.MM), seg=seg)
+    wrap.disc(m, (.99 if m.lod else .975) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
 
 
 def round_tub(m, item):
@@ -323,13 +340,16 @@ def round_tub(m, item):
     printed(m, WHITE, rough=0.45)
     m.stacks = True
     w, _, h = mm(item)
-    k, seg, high = w / 2, 8 if m.lod else 16, .80
+    k, seg, high = w / 2, 8 if m.lod else 36, .80
     sheet = paper(m, math.pi * k, w + 4 + high * h)
     foot = .80 * k
     wrap.band(m, [(foot, 0, sheet[1]), (.93 * k, high * h, w + 4)], sheet, seg)
-    wrap.skin(m, [[(foot * math.cos(2 * math.pi * i / seg), foot * math.sin(2 * math.pi * i / seg), 0) for i in range(seg)]], 'body', inside=(0, 0, h))
-    turned(m, k, h, [(1, high), (.99, 1)] if m.lod else [(.93, high), (1, .83), (1, .965), (.965, 1)], 'cap', seg=seg)
-    wrap.disc(m, (.99 if m.lod else .965) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
+    if m.lod:
+        wrap.skin(m, [[(foot * math.cos(2 * math.pi * i / seg), foot * math.sin(2 * math.pi * i / seg), 0) for i in range(seg)]], 'body', inside=(0, 0, h))
+        turned(m, k, h, [(1, high), (.99, 1)], 'cap', seg=seg)
+    else:
+        rim(m, k * wrap.MM, (1, high * h * wrap.MM), (.975, h * wrap.MM), seg=seg)
+    wrap.disc(m, (.99 if m.lod else .975) * k, h, sheet, (sheet[0] / 2, k + 2), seg)
 
 
 def egg_carton(m, item):
@@ -406,15 +426,17 @@ def milk_bottle(m, item):
     k, h, low, high = item.width / 2, item.height, 0.045, 0.60
     paper(m, math.pi * k / wrap.MM, (high - low) * h / wrap.MM)
     lathe = lambda profile, zone, caps, seg=12, smooth=60: m.lathe((0, 0, 0), [(r * k, z * h) for r, z in profile], zone, seg=seg, caps=caps, turn=0, smooth=smooth)
+    seg = 12 if m.lod else 16
     if m.lod:
         lathe([(1, 0), (1, low)], 'body', (True, False))
         lathe([(1, high), (.44, .92)], 'body', (False, False))
         lathe([(.44, .92), (.44, 1)], 'cap', (False, True))
     else:
-        lathe([(.88, 0), (1, low)], 'body', (True, False))
-        lathe([(1, high), (.93, .715), (.46, .885), (.40, .93)], 'body', (False, False))
-        lathe([(.47, .915), (.47, .985), (.42, 1)], 'cap', (False, True), 10, 50)
-    m.label_band((0, 0, 0), k, low * h, high * h, 'label', seg=12)
+        lathe([(.88, 0), (1, low)], 'body', (False, False), seg)
+        lathe([(1, high), (.93, .715), (.44, .905)], 'body', (False, False), seg)
+        rim(m, k, (.48, .895 * h), (.45, h), seg=seg)
+        wrap.disc(m, .45 * k / wrap.MM, h / wrap.MM, (1, 1), (0, 0), seg, 'cap')
+    m.label_band((0, 0, 0), k, low * h, high * h, 'label', seg=seg)
     if m.lod:                                                   # con sei lati nessun vertice cade davanti: senza questo sarebbe meno profonda
         m.v = [(x, y / math.cos(math.pi / 6), z) for x, y, z in m.v]
 
@@ -445,12 +467,12 @@ def bag_bundle(m, item):
     y = side - 0.003
     flap = [(a, -y), (b - cut, -y), (b, cut - y), (b, y - cut), (b - cut, y), (a, y)]
     if m.lod:
-        m.add([(*q, top + 0.001) for q in flap], [(0, 0, 1)] * 6, [list(range(6))], 'fold')
+        m.add([(*q, top + 0.0015) for q in flap], [(0, 0, 1)] * 6, [list(range(6))], 'fold')
     else:
         m.prism(flap, 'z', top, top + 0.002, 'fold', ch=0.0008, skip=('lo',))
     m.box((left + 0.045, 0, (0.0005 + h) / 2), (0.036, d, h - 0.0005), 'band', ch=0.0, skip=('-z',))
-    r, n, x = 0.056, 8 if m.lod else 20, (b + mouth) / 2
-    m.add([(x + r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), top + 0.001) for k in range(n)], [(0, 0, 1)] * n, [list(range(n))], 'disc')
+    r, n, x = 0.056, 8 if m.lod else 40, (b + mouth) / 2
+    m.add([(x + r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), top + 0.0015) for k in range(n)], [(0, 0, 1)] * n, [list(range(n))], 'disc')
     # i manici: escono dalla bocca e ci tornano
     thick = 0.0065
     turns = (180, 142, 112, 90, 68, 38, 0) if not m.lod else (180, 115, 65, 0)
