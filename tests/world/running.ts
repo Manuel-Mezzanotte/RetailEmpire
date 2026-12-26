@@ -5,6 +5,7 @@ import { STEP, getFurniture, getGoods } from '../../src/catalog'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { Change } from '../../src/shared/frame'
 import { FakeShop } from '../../src/stand-in/rules'
+import type { AnyShop } from '../../src/stand-in/world'
 import { Cast } from '../../src/world/cast'
 import { Furniture, companyOf } from '../../src/world/furniture'
 import type { Loose } from '../../src/world/goods'
@@ -27,9 +28,12 @@ const pen = new Proxy({}, { get: () => nothing, set: () => true })
 Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => pen }) }, Path2D: class {} })
 const gl = { initTexture: nothing, copyTextureToTexture: nothing } as unknown as WebGLRenderer
 
-/** `from`: da quanti secondi il negozio è aperto. Le persone sono quelle del file vero, gli arredi e le confezioni anche, dove ci sono. */
-export async function runningShop(from = 0) {
-  const rules = new FakeShop(GAME), start = rules.now + Math.round((from * 1000) / STEP) * STEP
+/**
+ * `from`: da quanti secondi il negozio è aperto. Le persone sono quelle del file vero, gli arredi e le confezioni anche, dove ci sono. Con
+ * `RealShop` le regole sono quelle vere.
+ */
+export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME)) {
+  const start = rules.now + Math.round((from * 1000) / STEP) * STEP
   rules.paused = false
   while (rules.now < start) rules.advance(rules.now + STEP)
   rules.takeFrame()
