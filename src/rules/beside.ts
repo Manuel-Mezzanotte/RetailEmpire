@@ -12,6 +12,8 @@ export interface Beside {
   /** `null` finché non serve, e di nuovo dopo ogni cambiamento della pianta. */
   plan: Plan | null
   wakes: WakeQueue | null
+  /** Si è liberato un posto in magazzino o allo scarico: ciò che aspetta sul camion ci riprova (goods/deliveries.ts). */
+  roomFreed: boolean
   /** Le novità che aspettano `takeFrame`. */
   readonly news: News
   /** I posti di persone e arredi nei messaggi alla vista. */
@@ -24,7 +26,7 @@ const BESIDE = new WeakMap<State, Beside>()
 export function beside(state: State): Beside {
   let side = BESIDE.get(state)
   if (!side) {
-    side = { paused: true, plan: null, wakes: null, news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
+    side = { paused: true, plan: null, wakes: null, roomFreed: false, news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
     BESIDE.set(state, side)
   }
   return side
