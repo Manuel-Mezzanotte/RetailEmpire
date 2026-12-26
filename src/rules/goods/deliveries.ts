@@ -10,7 +10,7 @@ import { inOrder, loadsOf, shipmentsOf } from './arrivals'
 import { cratesFor, cratesOf } from './count'
 import { moveUnits, type Move } from './move'
 import { stow } from './stow'
-import { awaitNext, bring, isAboard, rest } from './truck'
+import { awaitNext, bring, isAboard, rest, showCargo } from './truck'
 
 /** Una consegna ancora vuota. */
 export function addDelivery(state: State, orderId: Id, arrives = state.now): DeliveryState {
@@ -42,6 +42,7 @@ function unload(state: State, delivery: DeliveryState): Unloaded {
   const { goods } = delivery, before = goods.map((stack) => ({ ...stack })), { moves } = stow(state, loadsOf(delivery))
   for (const move of moves) moveUnits(state, move)
   if (goods.length === 0) state.deliveries.splice(state.deliveries.indexOf(delivery), 1)
+  if (moves.length > 0) showCargo(state)
   return unloaded(before, moves, goods)
 }
 /**

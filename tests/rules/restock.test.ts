@@ -509,7 +509,8 @@ test('la merce vecchia è più di un collo: fa più viaggi, e finché non l’ha
 })
 
 test('se la merce vecchia non trova posto il ripiano si salta, e se era l’unico si rifiuta; se di quella nuova non ce n’è non si tocca niente (ME-51, ME-102)', () => {
-  const state = shopWith([SHELF, 2, 2, S], [SHELF, 3, 2, S]), [old, empty] = state.furniture.slice(-2).map(({ id }) => id), refused = (code: object) => ({ ok: false, why: code })
+  const state = shopWith([SHELF, 2, 2, S], [SHELF, 3, 2, S], [RACK, 16, 2, S]), [old, empty, rack] = state.furniture.slice(-3).map(({ id }) => id), refused = (code: object) => ({ ok: false, why: code })
+  for (const shelf of [1, 2]) toShelf(state, rack, shelf, 'salt', 125)
   toShelf(state, old, 1, 'penne', 30)
   label(state, old, 'rice')
   label(state, empty, 'rice')
@@ -519,13 +520,13 @@ test('se la merce vecchia non trova posto il ripiano si salta, e se era l’unic
   assert.deepEqual(order(state, restock(old, 1)), refused({ code: 'takeBack.noRoom', units: 6 }))
   whole(state, restockProduct('rice'))
   assert.deepEqual([onShelves(state, old), onShelves(state, empty)], [[['rice', 20]], [['rice', 30]]], 'riempito l’altro, allo scarico si è fatto posto')
-  // il posto di ciò che è in viaggio non è libero (ME-33)
+  // il posto di ciò che è in viaggio non è libero (ME-33); e uno scaffale nel retro qui non c'è
   const busy = shopWith([SHELF, 2, 2, S]), shelf = last(busy)
   toShelf(busy, shelf, 1, 'penne', 20)
   label(busy, shelf, 'rice')
   for (const crate of [0, 1, 2, 3, 4]) toDock(busy, crate, 'rice', 10)
   onTheWay(busy, 120, [['salt', 20]])
-  assert.deepEqual(order(busy, restock(shelf, 1)), refused({ code: 'takeBack.noRoom', units: 20 }))
+  assert.deepEqual(order(busy, restock(shelf, 1)), refused({ code: 'rack.needed', product: 'penne', keeps: 'normal' }))
 })
 
 test('ME-65: se viene fermato la merce resta in mano sua, e il rifornimento si riprende con un altro «Rifornisci»', () => {

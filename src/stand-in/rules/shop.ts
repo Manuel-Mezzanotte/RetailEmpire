@@ -63,6 +63,11 @@ const nameFor = (model: CatalogId): string => (SHORT_NAMES[model] ?? nameOf(mode
 export const holdsOf = (model: FurnitureModel, product: CatalogId): number => holds(model, getGoods(product))
 /** Quanti colli fanno dei pezzi: uno cominciato conta intero (ME-59). */
 export const cratesOf = (product: CatalogId, units: number): number => Math.ceil(units / getGoods(product).crate)
+/** I colli di un mucchio di pezzi: per primo quello già cominciato. */
+const inCrates = ({ product, units }: Goods): DockCrate[] => {
+  const { crate } = getGoods(product), crates = cratesOf(product, units)
+  return Array.from({ length: crates }, (_, i) => ({ product, units: i ? crate : units - (crates - 1) * crate }))
+}
 /** Un arredo da deposito: i suoi ripiani sono moduli, e la merce che c'è dentro è in magazzino. */
 export const isRack = (model: CatalogId): boolean => getFurniture(model).category === 'stockroom'
 export const isCheckout = (model: CatalogId): boolean => getFurniture(model).category === 'checkouts'
@@ -107,6 +112,8 @@ export class FakeShop {
   deliveries: readonly Delivery[] = []
   /** Che cosa ha portato il camion che è nel piazzale; `null` se non c'è. */
   cargo: readonly Delivery[] | null = null
+  /** I colli che ha a bordo adesso, nell'ordine in cui scendono. */
+  aboard: readonly DockCrate[] = []
 
   private readonly structure = structureLook()
   private roads: Roads
@@ -183,7 +190,7 @@ export class FakeShop {
   snapshot(): Omit<Snapshot, 'step' | 'pace'> {
     const { shop, symbol, main, second } = this.game, people = [...this.people.values()]
     return {
-      now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], path: this.path,
+      now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], cargo: this.aboard, path: this.path,
       shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: 'open' },
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
@@ -321,6 +328,13 @@ export class FakeShop {
     this.dock.splice(0, this.dock.length, ...crates)
     this.tell({ is: 'dock', crates: [...this.dock], ...(by === undefined ? {} : { by }) })
   }
+  /** Che cosa c'è sul camion: si dice solo se è cambiato. */
+  load(deliveries: readonly Delivery[]): void {
+    const crates = deliveries.flatMap(({ goods }) => goods.flatMap(inCrates)), count = (all: readonly DockCrate[]): number => all.reduce((sum, { units }) => sum + units, 0)
+    if (count(crates) === count(this.aboard)) return
+    this.aboard = crates
+    this.tell({ is: 'cargo', crates })
+  }
   /** Mette la merce dov'è in `stores`: dice solo i posti che cambiano. */
   store(stores: Stores, by?: Slot): void {
     for (const { slot, shelf, product, units } of stores.modules) {
@@ -383,6 +397,7 @@ export class FakeShop {
       })
       return goods.length ? [{ ...delivery, goods, waits: true }] : []
     })
+    this.load(this.deliveries.filter(({ waits }) => waits))
     if (!down.crates) return
     this.store(stores)
     this.bell.delivered(this, down)

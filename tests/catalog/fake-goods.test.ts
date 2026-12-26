@@ -195,6 +195,23 @@ test('TECNICA 11: se allo scarico non c’è posto il resto aspetta sul camion, 
   runUntil(shop, 'il camion se ne va', () => readPage(shop, { page: 'truck' }) === null, 17)
 })
 
+test('formati.md, 4: i colli a bordo si dicono quando il camion parte per venire qui e dopo ogni scarico; chi arriva dopo li trova nello stato completo', () => {
+  const shop = newShop(), start = shop.now, butter = { product: 'butter', units: 20 }, told: { at: number; crates: readonly unknown[] }[] = []
+  const go = (minutes: number): void => {
+    for (const change of run(shop, minutes).changes) if (change.is === 'cargo') told.push({ at: Math.round((change.at - start) / MINUTE), crates: change.crates })
+    assert.deepEqual(shop.snapshot().cargo, told.at(-1)?.crates ?? [])
+  }
+  order(shop, [{ product: 'butter', crates: 2 }])
+  for (const place of [0, 1, 2, 3, 4]) shop.dock[place] = { product: 'pudding', units: 20 }
+  go(20)
+  assert.deepEqual(told, [], 'finché è via non c’è niente da dire')
+  go(20)
+  assert.deepEqual(told, [{ at: 24, crates: [butter, butter] }, { at: 30, crates: [butter] }])
+  shop.dock[2] = null
+  go(0.2)
+  assert.deepEqual(told.slice(2), [{ at: 40, crates: [] }])
+})
+
 test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se ne sono venduti oggi', () => {
   const shop = newShop(), product = (of: string): ProductPage => ask<ProductPage>(shop, 'product', { of })
   const { shelves, ...spaghetti } = product('spaghetti')
