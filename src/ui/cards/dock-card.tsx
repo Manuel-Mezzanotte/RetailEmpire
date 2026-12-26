@@ -1,17 +1,14 @@
 'use client'
 
 import { cn } from 'cn'
-import { nameOf } from '@/catalog'
 import type { DockPage, DockSpot } from '@/shared/pages/dock'
 import type { Reason } from '@/shared/reasons'
 import { cards, format } from '@/text'
+import { AddRack } from '../game/add-rack'
 import { CommandButton } from '../game/command-button'
 import { Miniature } from '../game/miniature'
-import { useShop } from '../game/shop'
-import { useKeys } from '../keys'
+import { ProductName } from '../game/names'
 import { useLanguage, useTexts } from '../language'
-import { Button } from '../parts/button'
-import { enterPresses } from '../parts/choice'
 import { RoomLeft } from '../parts/room-left'
 import { ButtonRow, OnIt } from './button-row'
 import { Frame, useCardPage } from './frame'
@@ -22,15 +19,10 @@ const COULD_NOT_STORE: readonly Reason[] = [{ code: 'store.nothing' }, { code: '
 
 /** La scheda dello scarico (SC-59): i suoi posti, uno per uno, quanto ne resta in magazzino, e che cosa si può fare. */
 export function DockCard() {
-  const page = useCardPage<DockPage>({ page: 'dock' }), { buttons, words } = useTexts(cards).dock, { controls, memory } = useShop()
-  const addRack = (): void => {
-    memory.keep('build', { category: 'stockroom', search: '', first: 0, of: null })
-    controls.openTablet('build')
-  }
-  // senza uno scaffale nel retro non c'è altro da fare: allora è lui il pulsante principale, e lo preme anche Invio (SC-165)
-  const isFirst = page?.room.space === 0
-  useKeys('panel', (event) => enterPresses(event, isFirst ? { text: buttons.addRack, onClick: addRack } : undefined))
+  const page = useCardPage<DockPage>({ page: 'dock' }), { buttons, words } = useTexts(cards).dock
   if (!page) return null
+  // senza uno scaffale nel retro non c'è altro da fare: allora il pulsante principale è quello che lo compra, e lo preme anche Invio (SC-165)
+  const isFirst = page.room.space === 0
   return (
     <Frame
       of="dock" name={words.name}
@@ -40,7 +32,7 @@ export function DockCard() {
             {(reason) => page.coming ? <OnIt>{words.storing}</OnIt> : <CommandButton main command={{ do: 'owner.work', work: { kind: 'store' } }} can={page.can.store} whyIn={reason}>{buttons.store}</CommandButton>}
           </ButtonRow>
           {/* quando lo spazio manca, o sta per mancare, si va dritti dove si compra (SC-162) */}
-          <Button tone={isFirst ? 'main' : 'quiet'} onClick={addRack}>{buttons.addRack}</Button>
+          <AddRack main={isFirst} tone={isFirst ? 'main' : 'quiet'} />
         </div>
       )}
     >
@@ -64,7 +56,7 @@ function Spot({ crate }: { readonly crate: DockSpot | null }) {
   return (
     <li className={cn(look, 'border-border bg-card')}>
       <Miniature model={crate.product} className="size-(--picture) shrink-0 bg-transparent" />
-      <span className="my-auto max-w-full hyphens-auto wrap-break-word">{nameOf(crate.product)[language]}</span>
+      <ProductName product={crate.product} className="my-auto max-w-full text-center hyphens-auto wrap-anywhere" />
       <span className="font-semibold tabular-nums">{format[language].filled(crate.units, crate.holds)}</span>
     </li>
   )

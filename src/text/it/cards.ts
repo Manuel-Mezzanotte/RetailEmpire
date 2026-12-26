@@ -80,7 +80,6 @@ export const cards = {
   dock: {
     buttons: {
       store: 'Porta in magazzino',
-      addRack: 'Aggiungi uno scaffale',
     },
     words: {
       name: 'Scarico',

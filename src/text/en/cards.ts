@@ -62,7 +62,6 @@ export const cards: typeof italian = {
   dock: {
     buttons: {
       store: 'Take to stockroom',
-      addRack: 'Add a storage rack',
     },
     words: {
       name: 'Loading dock',
