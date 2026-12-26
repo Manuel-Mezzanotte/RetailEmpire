@@ -8,7 +8,6 @@ import type { FurnitureLook, StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
 import { tightened } from './fitting'
-import { Ghosts } from './ghosts'
 import type { Extent, Standing } from './grid'
 import { ahead, standing } from './grid'
 import { isPavement } from './ground'
@@ -22,8 +21,8 @@ import { ThingTable } from './palette'
 import type { Here, Tight } from './walls'
 import { LOOSE, WallMap } from './walls'
 
-/** Un arredo com'è adesso nei quadri. */
-interface Kept {
+/** Un arredo com'è adesso nei quadri, o in attesa di entrarci. */
+export interface Kept {
   look: FurnitureLook
   readonly at: Standing
   /** Com'è fatto, già stretto fra i muri che ha intorno. */
@@ -35,6 +34,8 @@ interface Kept {
   readonly colors: number
   readonly thing: number
   readonly tiles: { readonly near: number; readonly far: number }
+  /** Lo si ha in mano: al suo posto non si vede. */
+  hidden: boolean
 }
 export type StandingFurniture = Pick<Kept, 'look' | 'at' | 'model'>
 type Detail = 'near' | 'far'
@@ -74,6 +75,8 @@ function recipeFor(things: ThingTable): Recipe {
 export class Furniture {
   readonly group = new Group()
   private readonly things = new ThingTable()
+  /** Come un arredo si mette al suo posto: serve anche a chi lo disegna fuori dai quadri. */
+  readonly recipe = recipeFor(this.things)
   /** La riga di tutto ciò che non ha ante e non si nasconde mai: le strisce del piazzale, i marciapiedi. */
   private readonly plain = this.things.add({ x: 0, z: 0, turn: 0, width: 1, depth: 1 }, [])
   private readonly kept = new Map<Slot, Kept>()
@@ -87,28 +90,23 @@ export class Furniture {
   /** I colori di ciò che sta piatto per terra: una riga per modello, non una per pezzo. */
   private readonly flat = new Map<string, number>()
   private near = true
-  /** Ciò che è pagato e ancora in viaggio: una sagoma tenue, fuori dai quadri (6.4). */
-  readonly coming: Ghosts
-  readonly travelling = new Set<Kept>()
-  /** Il piano di cui si vedono le sagome; `null` se sono da rifare. */
-  private comingOn: number | null = null
+  /** Ciò che è pagato e non è ancora pronto: resta fuori dai quadri, e lo disegna `parcels.ts` (6.4). */
+  readonly waiting = new Map<Slot, Kept>()
   private walls = new WallMap({ edges: [], rooms: [], uses: [] })
   /** I modelli già stretti: ogni modello ha i suoi, uno per come lo stringono i muri. */
   private readonly narrowed = new WeakMap<Model, Map<string, Model>>()
 
   constructor(private readonly library: Library, private readonly palette: Palette, wardrobe: Wardrobe, private readonly company: () => Company) {
-    const recipe = recipeFor(this.things)
-    this.opaque = wardrobe.opaque(recipe)
-    this.glass = wardrobe.glass(recipe)
-    this.shadow = wardrobe.shadow(recipe)
-    this.coming = new Ghosts(wardrobe, false)
+    this.opaque = wardrobe.opaque(this.recipe)
+    this.glass = wardrobe.glass(this.recipe)
+    this.shadow = wardrobe.shadow(this.recipe)
   }
 
   /** Mette un arredo com'è adesso; `null`, lo toglie. Se il suo modello deve ancora arrivare non fa niente: lo si rimette quando arriva. */
   put(slot: Slot, look: FurnitureLook | null): void {
-    const before = this.kept.get(slot), tight = look && this.tightAt(look), travels = look?.state === 'ghost'
-    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.travelling.has(before) === travels && before.from === this.library.furniture(look.model)) {
-      // è cambiato altro: i ripiani, la coda, il colore
+    const before = this.kept.get(slot), tight = look && this.tightAt(look), waits = !!look && look.state !== 'ready'
+    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.waiting.has(slot) === waits && before.from === this.library.furniture(look.model)) {
+      // è cambiato altro: i ripiani, la coda, il colore, quanto è montato
       const painted = before.look.paint !== look.paint
       before.look = look
       if (painted) this.palette.paint(before.colors, before.model.zones, (zone) => colorOf(zone, this.company(), look))
@@ -122,14 +120,10 @@ export class Furniture {
       look, ...fits,
       colors: flat && !look.paint ? this.flatRow(look.model, model) : this.palette.add(model.zones, (zone) => colorOf(zone, this.company(), look)),
       thing: flat ? this.plain : this.things.add(at, model.doors),
-      tiles: { near: tileOf(at.x, at.z, floor, NEAR_TILE), far: tileOf(at.x, at.z, floor, FAR_TILE) },
+      tiles: { near: tileOf(at.x, at.z, floor, NEAR_TILE), far: tileOf(at.x, at.z, floor, FAR_TILE) }, hidden: false,
     }
     this.kept.set(slot, kept)
-    if (travels) {
-      this.travelling.add(kept)
-      this.comingOn = null
-      return
-    }
+    if (waits) { this.waiting.set(slot, kept); return }
     // il marciapiede lo disegna il terreno: qui resta solo per chi ci clicca, o ce l'ha in mano
     if (isPavement(look.model)) return
     for (const detail of DETAILS) {
@@ -163,8 +157,7 @@ export class Furniture {
   }
   private take(slot: Slot, kept: Kept): void {
     this.kept.delete(slot)
-    if (this.travelling.delete(kept)) this.comingOn = null
-    else for (const detail of DETAILS) {
+    if (!this.waiting.delete(slot)) for (const detail of DETAILS) {
       this.inside[detail].get(kept.tiles[detail])?.delete(kept)
       this.stale[detail].add(kept.tiles[detail])
     }
@@ -191,19 +184,19 @@ export class Furniture {
     const kept = this.kept.get(slot)
     if (kept) this.things.open(kept.thing, part, kept.at, kept.model.doors[part - 1], much)
   }
+  /** Di uno che non è ancora pronto: fin dove è già montato, in metri, e quanto si vede la sagoma sopra, da 0 a 1. */
+  grow({ thing }: Kept, height: number, sketch: number): void { this.things.grow(thing, height, sketch) }
   hide(slot: Slot, hidden: boolean): void {
     const kept = this.kept.get(slot)
-    if (kept && kept.thing !== this.plain) this.things.show(kept.thing, !hidden)
+    if (!kept || kept.thing === this.plain) return
+    kept.hidden = hidden
+    this.things.show(kept.thing, !hidden)
   }
 
   /** Rifà i quadri cambiati, e mostra i modelli da vicino o da lontano. `true`: le ombre sono da rifare. */
   update(near: boolean, floor: number): boolean {
     const changed = this.stale.far.size > 0
     this.near = near
-    if (floor !== this.comingOn) {
-      this.comingOn = floor
-      this.coming.show([...this.travelling].filter(({ look }) => look.place.floor === floor).map(({ at: { x, z, turn }, model, colors }) => ({ form: model.near, x, z, turn, colors, look: 'coming' })))
-    }
     for (const detail of DETAILS) {
       for (const tile of this.stale[detail]) this.build(detail, tile)
       this.stale[detail].clear()
@@ -251,7 +244,6 @@ export class Furniture {
   dispose(): void {
     for (const detail of DETAILS) for (const { opaque, glass } of this.tiles[detail].values()) { opaque?.geometry.dispose(); glass?.geometry.dispose() }
     this.things.dispose()
-    this.coming.dispose()
   }
 }
 

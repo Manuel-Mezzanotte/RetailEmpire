@@ -1,13 +1,16 @@
-// Le scritte sopra gli arredi (docs/tecnica/negozio-3d.md, 4.5; AS-101): quanto manca a ciò che è in viaggio (CO-57). Cartoncini girati verso
-// chi guarda, davanti a tutto e sempre grandi uguali. Il fondo lo fa lo shader; la scritta è uno strato di una texture, rifatto quando cambia.
+// Le scritte sopra gli arredi (docs/tecnica/negozio-3d.md, 4.5; AS-101): quanto manca a ciò che è in viaggio (CO-57), o che qualcuno sta
+// montando. Cartoncini girati verso chi guarda, davanti a tutto e sempre grandi uguali. Il fondo lo fa lo shader; la scritta è uno strato di
+// una texture, rifatto quando cambia.
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three'
 import type { WebGLRenderer } from 'three'
 import { getFurniture } from '../catalog'
 import type { Time } from '../shared/basics'
-import { sayCard } from '../text'
+import type { Language } from '../text'
+import { format, sayCard } from '../text'
 import type { StandingFurniture } from './furniture'
 import { FONT } from './labels'
 import { Layers } from './layers'
+import type { UnderWay } from './parcels'
 
 /** Una scritta, e il punto della tela che ha sotto, in punti della pagina. */
 export interface Sign { readonly text: string; readonly x: number; readonly y: number }
@@ -22,11 +25,21 @@ const LETTERING = `600 ${LETTERS}px "${FONT}"`
 /** Quante scritte diverse in tutto. */
 const COUNT = 40
 
+/** Dove cade sullo schermo un punto del negozio. */
+type ToScreen = (x: number, y: number, z: number) => { x: number; y: number }
+/** Il punto più alto di un arredo, in mezzo: la scritta sta lì sopra, anche se di lui c'è solo la scatola o la parte di sotto. */
+const over = ({ at, look: { model } }: Pick<StandingFurniture, 'at' | 'look'>, toScreen: ToScreen): { x: number; y: number } => toScreen(at.x, getFurniture(model).height / 1000, at.z)
+/** L'ora arriva a scatti, l'arredo un attimo dopo: che mancano 0 minuti non si legge mai. */
+const least = (left: Time): Time => Math.max(1, left)
+
 /** Quanto manca a ciò che è in viaggio (CO-57), a partire da chi arriva prima. `now`: l'ora che si vede. */
-export function countdowns(travelling: Iterable<StandingFurniture>, floor: number, now: Time, language: 'it' | 'en', toScreen: (x: number, y: number, z: number) => { x: number; y: number }): Sign[] {
-  const coming = [...travelling].flatMap(({ look: { arrives, id, model, place }, at }) => (arrives === undefined || place.floor !== floor ? [] : [{ arrives, id, at, high: getFurniture(model).height / 1000 }]))
-  // l'ora arriva a scatti, l'arredo un attimo dopo: «fra 0 minuti» non si legge mai
-  return coming.sort((a, b) => a.arrives - b.arrives || a.id - b.id).map(({ arrives, at, high }) => ({ ...toScreen(at.x, high, at.z), text: sayCard({ code: 'parcel.onTheWay', left: Math.max(1, arrives - now) }, language) }))
+export function countdowns(waiting: Iterable<StandingFurniture>, floor: number, now: Time, language: Language, toScreen: ToScreen): Sign[] {
+  const coming = [...waiting].flatMap((one) => (one.look.arrives === undefined || one.look.place.floor !== floor ? [] : [{ ...one, arrives: one.look.arrives }]))
+  return coming.sort((a, b) => a.arrives - b.arrives || a.look.id - b.look.id).map((one) => ({ ...over(one, toScreen), text: sayCard({ code: 'parcel.onTheWay', left: least(one.arrives - now) }, language) }))
+}
+/** Quanto manca a ciò che qualcuno sta montando (AS-101): solo il tempo, che cosa sia si vede. */
+export function minutesLeft(underWay: readonly UnderWay[], language: Language, toScreen: ToScreen): Sign[] {
+  return underWay.map((one) => ({ ...over(one, toScreen), text: format[language].duration(least(one.left)) }))
 }
 
 /** Quali si vedono: `signs` comincia da quelle che contano di più, e chi ne coprirebbe una già messa non si vede. */

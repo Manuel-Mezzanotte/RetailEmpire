@@ -8,7 +8,7 @@ import type { Standing } from './grid'
 
 /** Le zone di un modello (modelli.md, M7) e le righe che WebGL 2 garantisce. */
 export const ZONES = 16, ROWS = 2048
-/** In un arredo la prima colonna dice se si vede, le altre quattro sono le sue parti mobili (modelli.md, M11). */
+/** In un arredo la prima colonna dice se si vede e a che punto è il montaggio, le altre quattro sono le sue parti mobili (modelli.md, M11). */
 const THING_COLUMNS = 5
 const KINDS = { turn: 0, slide: 1, rise: 2 }
 
@@ -26,10 +26,13 @@ class Table {
     this.texture.onUpdate = () => { this.whole = false }
     this.texture.needsUpdate = true
   }
+  /** Il numero `which` di un punto, da 0 a 3. */
+  read(row: number, column: number, which: number): number { return this.numbers[(row * this.columns + column) * 4 + which] }
   write(row: number, column: number, a: number, b: number, c: number, d: number): void {
-    const { numbers, texture } = this, at = (row * this.columns + column) * 4
-    if (numbers[at] === a && numbers[at + 1] === b && numbers[at + 2] === c && numbers[at + 3] === d) return
+    const { numbers, texture } = this, at = (row * this.columns + column) * 4, w = numbers[at], x = numbers[at + 1], y = numbers[at + 2], z = numbers[at + 3]
     numbers[at] = a; numbers[at + 1] = b; numbers[at + 2] = c; numbers[at + 3] = d
+    // si confronta ciò che sta nella tabella, che è meno preciso di ciò che le si dà: altrimenti un numero fermo sembrerebbe sempre nuovo
+    if (numbers[at] === w && numbers[at + 1] === x && numbers[at + 2] === y && numbers[at + 3] === z) return
     texture.needsUpdate = true
     if (this.whole) return
     // alla scheda si rimanda solo ciò che è cambiato
@@ -95,10 +98,12 @@ export class ThingTable {
   add(at: Standing, doors: readonly Door[]): number {
     const row = this.rows.take()
     for (let part = 1; part < THING_COLUMNS; part++) this.open(row, part, at, doors[part - 1], 0)
-    this.show(row, true)
+    this.table.write(row, 0, 1, 0, 0, 0)
     return row
   }
-  show(row: number, visible: boolean): void { this.table.write(row, 0, visible ? 1 : 0, 0, 0, 0) }
+  show(row: number, visible: boolean): void { this.table.write(row, 0, visible ? 1 : 0, this.table.read(row, 0, 1), this.table.read(row, 0, 2), 0) }
+  /** Di ciò che non è ancora pronto (negozio-3d.md, 6.4): fin dove è già montato, in metri, e quanto si vede la sagoma sopra, da 0 a 1. */
+  grow(row: number, height: number, sketch: number): void { this.table.write(row, 0, this.table.read(row, 0, 0), height, sketch, 0) }
   /** Di quanto è aperta una parte mobile, da 0 a 1. */
   open(row: number, part: number, at: Standing, door: Door | undefined, much: number): void {
     if (!door) { this.table.write(row, part, 0, 0, 0, 0); return }

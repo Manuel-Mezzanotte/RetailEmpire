@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { FurnitureLook } from '@/shared/frame'
-import { countdowns, layOut } from '../../src/world/signs'
+import { countdowns, layOut, minutesLeft } from '../../src/world/signs'
 import { furniture } from './shop'
 
 /** Un'ora di gioco, in millesimi di minuto. */
@@ -29,6 +29,15 @@ test('CO-57: non si legge mai che mancano zero minuti; un pacco già arrivato no
   assert.deepEqual(said(countdowns(late, 0, NOW, 'it', screen)), ['Arriva tra 1~minuto'])
   assert.deepEqual(countdowns(travelling(furniture(4, 'fridge-double-door', 1, [5, 5, 2], { state: 'ghost' })), 0, NOW, 'it', screen), [])
   assert.deepEqual(countdowns(late, 1, NOW, 'it', screen), [])
+})
+
+test('AS-101: sopra ciò che qualcuno monta c’è scritto solo quanto manca, nella lingua di chi gioca e mai zero', () => {
+  const [shelf, fridge] = travelling(furniture(4, 'wall-shelf-small', 1, [5, 5, 2], { state: 'parcel' }), furniture(9, 'fridge-double-door', 1, [8, 5, 2], { state: 'parcel' }))
+  const things = [{ ...shelf, left: 12_000 }, { ...fridge, left: 300 }]
+  assert.deepEqual(said(minutesLeft(things, 'it', screen)), ['12~minuti', '1~minuto'])
+  assert.deepEqual(said(minutesLeft(things, 'en', screen)), ['12~minutes', '1~minute'])
+  // sopra la cima dell'arredo finito, 2 metri, anche quando ne è montato poco: così la scritta non sale mentre lui cresce
+  assert.deepEqual(minutesLeft(things, 'it', screen).map(({ x, y }) => [x, Math.round(y)]), [[5300, 7080], [5600, 7080]])
 })
 
 test('negozio-3d, 4.5: di due scritte che si coprono si legge quella che conta di più, e le altre restano', () => {
