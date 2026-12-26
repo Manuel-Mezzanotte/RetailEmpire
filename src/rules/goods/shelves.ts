@@ -40,6 +40,18 @@ const reachOf = (state: State, furniture: FurnitureState, shelf: number, from: S
 /** Il più vicino, poi quello più in alto e più a sinistra. Fra due arredi ugualmente vicini si fa prima tutto quello comprato prima. */
 const nearest = (a: Reach, b: Reach): number => a.steps - b.steps || a.id - b.id || a.row - b.row || a.shelf - b.shelf
 
+/** Un ripiano di un arredo, contato da 1. */
+export interface Spot { readonly furniture: FurnitureState; readonly shelf: number }
+/** Il più vicino per chi parte da lì; a parità il primo dato. `null` se non ce n'è nessuno. */
+export function closest<One extends Spot>(state: State, spots: readonly One[], from: Start): One | null {
+  let best: { readonly spot: One; readonly reach: Reach } | null = null
+  for (const spot of spots) {
+    const reach = reachOf(state, spot.furniture, spot.shelf, from)
+    if (!best || nearest(reach, best.reach) < 0) best = { spot, reach }
+  }
+  return best?.spot ?? null
+}
+
 /** In che ordine si riempiono (ME-57): il più vuoto in proporzione, contando i pezzi che ha, di qualunque prodotto siano; a parità il più vicino. */
 export const byNeed = (state: State, shelves: readonly Labelled[], from: Start): readonly Labelled[] =>
   shelves.map((one) => ({ one, most: holds(getFurniture(one.furniture.model), getGoods(one.product ?? one.label)), reach: reachOf(state, one.furniture, one.shelf, from) }))

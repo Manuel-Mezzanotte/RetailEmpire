@@ -32,5 +32,5 @@ export function finishGesture(state: State, person: PersonState, task: TaskState
   if (!gesture) return
   person.gesture = null
   if (gesture.kind === 'build') finishBuilding(state, getById(state.furniture, gesture.furniture, 'il pacco'))
-  else handOver(state, person, task, gesture)
+  else if (gesture.kind === 'take' || gesture.kind === 'put') handOver(state, person, task, gesture)
 }

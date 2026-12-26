@@ -12,6 +12,7 @@ export { CATALOG_FINGERPRINT, DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, S
 export const asWritten = <E extends Entry>(entries: readonly E[]): E[] => entries.toSorted((a, b) => a.line - b.line)
 export * from './numbers/building'
 export * from './numbers/checkout'
+export * from './numbers/customers'
 export * from './numbers/game'
 export * from './numbers/goods'
 export * from './numbers/growth'

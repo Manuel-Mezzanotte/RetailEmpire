@@ -2,6 +2,7 @@
 import { PAPER_BAGS } from '../../catalog'
 import type { Reason } from '../../shared/reasons'
 import { beside } from '../beside'
+import { closing, opened } from '../customers/arrivals'
 import { bagsIn, remedyFor } from '../notices/troubles'
 import { holdsBags } from '../plan/kinds'
 import { planOf, roomUse } from '../plan/plan'
@@ -64,11 +65,12 @@ export function isSomeoneInside(state: State): boolean {
 
 /** Anche mentre chiude: chi stava andando alla cassa o all'uscita continua a farlo (PA-75). */
 function open(state: State, byHand: boolean): void {
-  const { shop } = state
+  const { shop } = state, closedSince = shop.since
   shop.waiting = false
   shop.byHand = byHand
   shop.since = state.now
   become(state, 'open')
+  opened(state, closedSince)
   awaitHours(state)
 }
 function close(state: State, byHand: boolean): void {
@@ -76,6 +78,7 @@ function close(state: State, byHand: boolean): void {
   shop.byHand = byHand
   shop.since = state.now
   become(state, isSomeoneInside(state) ? 'closing' : 'closed')
+  closing(state)
   awaitHours(state)
 }
 function become(state: State, now: ShopState['state']): void {
