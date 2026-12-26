@@ -28,6 +28,14 @@ async function look(page: Page, key: 'p' | '0'): Promise<void> {
   }
   assert.fail('la vista non si ferma')
 }
+/**
+ * Preme Spazio appena nella scheda si legge una cosa. Lo fa la pagina, e non la prova: con il computer occupato la prova arriva un secondo dopo, e
+ * il proprietario è già in fondo al negozio, dove la vista non lo può più mettere in mezzo.
+ */
+const pauseAt = (page: Page, words: string): Promise<void> => page.evaluate(async (awaited) => {
+  while (!document.querySelector('section[aria-labelledby]')?.textContent?.replaceAll('\u00a0', ' ').includes(awaited)) await new Promise((done) => requestAnimationFrame(done))
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))
+}, words)
 /** Porta la vista sul proprietario, che così sta in mezzo, e lo clicca. */
 async function openOwner(page: Page, english = false): Promise<string[]> {
   await look(page, 'p')
@@ -173,8 +181,7 @@ test('SC-59 e ME-65: di sé si legge che cosa si sta facendo e che cosa si ha in
     await openDock(page)
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
-    await card(page).getByText('Qui ci sono 3 colli.').waitFor({ timeout: 10_000 })
-    await page.keyboard.press('Space')
+    await pauseAt(page, 'Qui ci sono 3 colli.')
     assert.deepEqual(await openOwner(page), ['Tu', 'Stai portando in magazzino: Spaghetti.', 'In mano', 'Spaghetti', '20 pezzi', 'Fermati', 'Rimetti a posto'])
     const stop = await whereStill(button(page, 'Fermati')), putBack = await where(button(page, 'Rimetti a posto'))
     // di un clic doppio vale il primo: «Rimetti a posto» non arriva mai sotto il puntatore
