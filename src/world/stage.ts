@@ -241,7 +241,15 @@ class Stage implements World, Gestures {
     this.pointerMoved = true
     this.dirty = true
   }
-  picture(): Promise<Uint8Array<ArrayBuffer> | null> { return this.painter.picture() }
+  /** Un'immagine non ferma mai un salvataggio: se non riesce, si salva senza. */
+  async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
+    try {
+      return await this.painter.picture()
+    } catch (error) {
+      report(error)
+      return null
+    }
+  }
 
   // ------------------------------------------------------------ il giro dei fotogrammi
   private readonly next = (now: number): void => {
