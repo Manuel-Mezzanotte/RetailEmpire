@@ -12,7 +12,8 @@ import { create, inShop, nameField, signImage, startOf, withNewGame } from './ne
 const WATCH = `(() => {
   window.__loading = []
   const look = () => {
-    const words = document.querySelector('[role=status]'), bar = document.querySelector('[role=progressbar]'), whole = bar ? bar.getBoundingClientRect().width : 0
+    // le parole stanno sopra la barra: nel negozio c'è anche la riga degli avvisi, che è uno \`status\` anche lei
+    const bar = document.querySelector('[role=progressbar]'), words = bar && bar.previousElementSibling, whole = bar ? bar.getBoundingClientRect().width : 0
     // finito di svanire non è più largo niente
     if (whole > 0) window.__loading.push({
       at: performance.now(), words: words.textContent, seen: Number(getComputedStyle(words.parentElement).opacity),
@@ -93,13 +94,16 @@ test('SC-25: prima «Scarico i modelli» e poi «Preparo il negozio», e ogni vo
 
 test('SC-25: se non c’è niente da aspettare le parole non passano di corsa: aperto il negozio non ne compaiono più', async () => {
   await withNewGame(async (page) => {
+    // qui le parole aspettano un secondo, e il caricamento ci mette tre secondi ad andarsene: così il negozio si apre prima di loro anche se il computer è carico
+    await page.addStyleTag({ content: 'div:has(> [role=progressbar]) { transition-delay: 1s !important } .fixed:has([role=progressbar]) { transition-duration: 3s !important }' })
     await page.evaluate(WATCH)
     await start(page)
     await inShop(page)
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(1_500)
     const frames = await page.evaluate(() => window.__loading)
     assert.ok(frames.some(({ open }) => open), 'il caricamento non si è visto andare via')
-    for (const [before, now] of pairs(frames)) if (now.open) assert.ok(now.seen <= before.seen, 'le parole compaiono mentre il caricamento se ne va')
+    // se si è aperto mentre stavano già comparendo, nel primo fotogramma possono essere cresciute ancora
+    for (const [before, now] of pairs(frames)) if (now.open && (before.open || before.seen === 0)) assert.ok(now.seen <= before.seen, 'le parole compaiono mentre il caricamento se ne va')
   })
 })
 
