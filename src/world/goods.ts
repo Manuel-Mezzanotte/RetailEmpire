@@ -2,8 +2,9 @@
 // disegnano insieme; dove sta ogni pezzo lo dice `shelving.ts`.
 import { Group } from 'three'
 import type { Material } from 'three'
-import { getGoods, getShape, measuresOf } from '../catalog'
+import { SUPPLIES, getGoods, getShape, measuresOf } from '../catalog'
 import type { CatalogId, Slot } from '../shared/basics'
+import type { Company } from './furniture'
 import type { Standing } from './grid'
 import type { Layers } from './layers'
 import type { Wardrobe } from './materials'
@@ -16,6 +17,10 @@ import { drawn, shelve } from './shelving'
 
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
+/** Le buste delle casse (ME-111) hanno il disco del colore principale dell'azienda, come quelle di chi ha comprato. Il loro collo no. */
+export function inShop(look: ProductLook, product: CatalogId, crate: boolean, { main }: Company): ProductLook {
+  return !crate && SUPPLIES.some(({ id }) => id === product) ? { ...look, second: main } : look
+}
 
 /** In mano un pezzo è grande 1,4 volte il vero, ma il lato più lungo non passa i 30 centimetri. */
 const IN_HAND = 1.4, LONGEST = 0.3
@@ -60,7 +65,7 @@ export class Goods {
   /** `movingCasts`: anche ciò che si muove fa ombra. Dove le ombre si rifanno solo ogni tanto, no. */
   constructor(
     private readonly shapeOf: ShapeOf, private readonly palette: Palette, wardrobe: Wardrobe, labels: { readonly packs: Layers; readonly crates: Layers },
-    private readonly look: (product: CatalogId) => ProductLook, private readonly movingCasts: boolean,
+    private readonly look: (product: CatalogId, crate: boolean) => ProductLook, private readonly movingCasts: boolean,
   ) {
     this.packs = wardrobe.opaque(SERIES, labels.packs.texture)
     this.crates = wardrobe.opaque(SERIES, labels.crates.texture)
@@ -124,7 +129,7 @@ export class Goods {
     series.done()
   }
   private copy({ product, x, y, z, turn, scale }: Omit<Loose, 'crate'>, crate: boolean): Copy {
-    const { layer } = this.look(product), fits = crate ? [1, 1, 1] : stretch(product)
+    const { layer } = this.look(product, crate), fits = crate ? [1, 1, 1] : stretch(product)
     return { x, y, z, turn, width: fits[0] * scale, depth: fits[1] * scale, height: fits[2] * scale, colors: this.rowOf(product, crate), label: layer }
   }
   private seriesFor(all: Map<string, Series>, key: string, crate: boolean): Series {
@@ -138,7 +143,7 @@ export class Goods {
   private rowOf(product: CatalogId, crate: boolean): number {
     const name = crate ? `${product} crate` : product, before = this.rows.get(name)
     if (before !== undefined) return before
-    const { main, second } = this.look(product), { zones } = this.shapeOf(crate ? `shapes/${crateFor(product)}` : shapeKey(product))
+    const { main, second } = this.look(product, crate), { zones } = this.shapeOf(crate ? `shapes/${crateFor(product)}` : shapeKey(product))
     const row = this.palette.add(zones, ({ start }) => (start === 'main' ? main : start === 'second' ? second : start))
     this.rows.set(name, row)
     return row
@@ -147,7 +152,7 @@ export class Goods {
   /** I colori dei prodotti sono cambiati: si riscrive solo la tabella. */
   repaint(): void {
     for (const [name, row] of this.rows) {
-      const [product, crate] = name.split(' '), { main, second } = this.look(product), { zones } = this.shapeOf(crate ? `shapes/${crateFor(product)}` : shapeKey(product))
+      const [product, crate] = name.split(' '), { main, second } = this.look(product, !!crate), { zones } = this.shapeOf(crate ? `shapes/${crateFor(product)}` : shapeKey(product))
       this.palette.paint(row, zones, ({ start }) => (start === 'main' ? main : start === 'second' ? second : start))
     }
   }

@@ -145,6 +145,8 @@ function fullGame(): State {
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
+  // un cliente con la sua spesa, che non torna da nessuna parte (ME-07 vale per chi lavora)
+  enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0 }).goods.push({ product: 'rice', units: 1, home: null })
   // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
   put(state, ['wall-shelf-small', 2, 2, 2], 'ghost')
   const [col, row] = inLot(ownerOf(state).cell)

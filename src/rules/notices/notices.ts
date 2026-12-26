@@ -21,7 +21,7 @@ export function nextStep(model: CatalogId): NoticeData['furniture.ready']['then'
 /** Se non c'è niente da sistemare: letto vuol dire anche finito (SC-126). A un ripiano pronto serve ancora un prodotto. */
 const isJustNews = (notice: NoticeState): boolean => isEvent(notice) && !(notice.code === 'furniture.ready' && nextStep(notice.data.furniture.model) === 'product')
 /** Codice e cosa: un avviso solo (SC-125). */
-export const keyOf = ({ code, about }: Pick<NoticeState, 'code' | 'about'>): string => `${code} ${about}`
+export const subjectOf = ({ code, about }: Pick<NoticeState, 'code' | 'about'>): string => `${code} ${about}`
 
 export function open(state: State, fact: Fact): void {
   state.notices.push({ id: newId(state), ...fact, since: state.now, until: null, read: false } as NoticeState)
@@ -29,15 +29,15 @@ export function open(state: State, fact: Fact): void {
 
 /** Un problema, un avviso (SC-125): se cambia si aggiorna, se passa si chiude, se torna presto si riapre lo stesso. */
 export function compare(state: State, troubles: readonly Fact[]): void {
-  const { now, notices } = state, last = new Map(notices.map((notice) => [keyOf(notice), notice])), still = new Set(troubles.map(keyOf))
+  const { now, notices } = state, last = new Map(notices.map((notice) => [subjectOf(notice), notice])), still = new Set(troubles.map(subjectOf))
   for (const trouble of troubles) {
-    const same = last.get(keyOf(trouble))
+    const same = last.get(subjectOf(trouble))
     if (same && (same.until === null || now - same.until <= SAME_NOTICE)) {
       same.data = trouble.data
       same.until = null
     } else open(state, trouble)
   }
-  for (const notice of notices) if (isOpen(notice) && (isEvent(notice) ? isOver(state, notice) : !still.has(keyOf(notice)))) notice.until = now
+  for (const notice of notices) if (isOpen(notice) && (isEvent(notice) ? isOver(state, notice) : !still.has(subjectOf(notice)))) notice.until = now
 }
 /** Un arredo pronto non lo è più se non c'è più, o se aspettava un prodotto e adesso ne ha uno. */
 function isOver({ furniture }: State, notice: NoticeState): boolean {

@@ -10,8 +10,8 @@ import { planOf } from '../../src/rules/plan/plan'
 import { newId, type NoticeState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type Facing } from '../../src/shared/basics'
-import { at, go, newShop, order, sound } from './shop'
-import { onTheWay } from './stock'
+import { at, go, newShop, order, pass, sound } from './shop'
+import { onTheWay, toDock, toShelf } from './stock'
 
 /** Un negozio con un po' di tutto: un ripiano con 6 bottiglie, un collo da 24, un cliente, un incasso, il proprietario che cammina. */
 function smallShop() {
@@ -55,7 +55,7 @@ test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o f
   breaks('le buste di una cassa su uno scaffale', ['ME-16'], ({ state }) => {
     addFurniture(state, { model: 'wall-shelf-small', place: { ...at(9, 2), facing: 2 }, paid: 0, state: 'ready' }).shelves[0].label = 'paper-bags'
   })
-  breaks('zero pezzi in mano: da un ingresso non passerebbe più', ['ME-01'], ({ owner }) => { owner.goods.push({ product: 'fresh-milk', units: 0 }) })
+  breaks('zero pezzi in mano: da un ingresso non passerebbe più', ['ME-01'], ({ owner }) => { owner.goods.push({ product: 'fresh-milk', units: 0, home: { at: 'atDock', crate: 0 } }) })
   breaks('un ordine con zero pezzi', ['ME-01'], ({ line }) => { line.push({ product: 'fresh-milk', units: 0 }) })
 })
 
@@ -194,6 +194,43 @@ test('un controllo sugli avvisi si accorge di due aperti per lo stesso problema,
   breaks('uno che nascerà fra un attimo', ['SC-125'], ({ state }) => { add(state, { since: state.now + 1 }) })
   breaks('uno che finirà fra un attimo', ['SC-125'], ({ state }) => { add(state, { until: state.now + 1 }) })
   breaks('uno finito prima di cominciare', ['SC-125'], ({ state }) => { add(state, { until: state.now - 5_001 }) })
+})
+
+/** Un collo di penne allo scarico, uno scaffale vuoto e uno di riso, e il proprietario che porta le penne: `minutes` dopo il clic. */
+function stockingShop(minutes: number) {
+  const state = newShop(), [penne, rice] = [2, 5].map((col) => addFurniture(state, { model: 'wall-shelf-small', place: { ...at(col, 2), facing: 2 }, paid: 0, state: 'ready' }))
+  penne.shelves[0].label = 'penne'
+  toDock(state, 0, 'penne', 24)
+  toDock(state, 1, 'rice', 10)
+  toShelf(state, rice.id, 1, 'rice', 5)
+  order(state, { do: 'owner.work', work: { kind: 'restock', furniture: penne.id, shelves: [1] } })
+  pass(state, minutes)
+  return { state, penne: penne.shelves[0], rice: rice.shelves[0], owner: state.people[0], task: state.tasks[0] }
+}
+test('un controllo su ciò che è riservato si accorge di chi usa i pezzi o il posto di un altro', () => {
+  const breaks = (what: string, minutes: number, rules: readonly string[], spoil: (shop: ReturnType<typeof stockingShop>) => void): void => {
+    const shop = stockingShop(minutes)
+    spoil(shop)
+    assert.deepEqual(found(shop.state), rules, what)
+  }
+  const GOING = 1, CARRYING = 8
+  const count = (state: State, product: string, more: number): void => { state.history.goods.find((one) => one.product === product)!.bought += more }
+  breaks('dei pezzi che doveva prendere non ci sono più', GOING, ['ME-06', 'ME-66'], ({ state }) => { state.dock[0]!.units -= 5; count(state, 'penne', -5) })
+  breaks('in quel posto c’è un altro prodotto', GOING, ['ME-06', 'ME-66'], ({ state }) => { state.dock[0] = { product: 'rice', units: 1 }; count(state, 'penne', -24); count(state, 'rice', 1) })
+  breaks('il posto sul ripiano se l’è preso qualcun altro', CARRYING, ['ME-07', 'ME-66'], ({ state, penne }) => { Object.assign(penne, { product: 'penne', units: 10 }); count(state, 'penne', 10) })
+  breaks('dove deve tornare la merce ce n’è già dell’altra', CARRYING, ['ME-07'], ({ state }) => { state.dock[0] = { product: 'penne', units: 1 }; count(state, 'penne', 1) })
+  breaks('dove deve tornare la merce ce n’è di un altro prodotto', CARRYING, ['ME-06'], ({ state }) => { state.dock[0] = { product: 'rice', units: 1 }; count(state, 'rice', 1) })
+  breaks('chi lavora non sa da dove viene ciò che ha in mano', CARRYING, ['ME-07'], ({ owner }) => { owner.goods.push({ ...owner.goods.pop()!, home: null }) })
+  breaks('un cliente che saprebbe dove rimettere la sua spesa', GOING, ['ME-07'], ({ state }) => {
+    const customer = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 })
+    setWake(state, 'person', customer, state.now + 5_000)
+    customer.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 2 } })
+    count(state, 'rice', 1)
+  })
+  breaks('lo stesso posto promesso a due prodotti, un pezzo di troppo', CARRYING, ['ME-07', 'ME-13'], ({ state, owner }) => { owner.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 0 } }); count(state, 'rice', 1) })
+  breaks('il cartellino è cambiato, e nessuno gliel’ha detto', CARRYING, ['ME-66'], ({ penne }) => { penne.label = 'rice' })
+  breaks('ne ha in mano meno di quanti ne deve posare', CARRYING, ['ME-66'], ({ state, owner }) => { owner.goods[0].units--; count(state, 'penne', -1) })
+  breaks('un viaggio che non porta niente da nessuna parte', GOING, ['ME-66'], ({ task }) => { task.trip = null })
 })
 
 test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza dirlo', () => {

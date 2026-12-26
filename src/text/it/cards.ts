@@ -11,7 +11,13 @@ const { money, count, duration } = format.it
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
   thing: {
+    buttons: {
+      build: 'Monta',
+    },
     words: {
+      // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
+      building: 'Lo stai già montando.',
+      bringing: 'Ci stai già portando la merce.',
       shelf: ({ shelf }: { shelf: number }) => `Ripiano ${count(shelf)}`,
       module: ({ shelf }: { shelf: number }) => `Modulo ${count(shelf)}`,
       noProduct: 'Nessun prodotto',

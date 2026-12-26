@@ -95,14 +95,57 @@ test('SC-56: la prima frase dice che cosa succede, e comincia dal problema; se v
 
 test('SC-56: la frase cambia da sola: la cassa in viaggio dice fra quanto arriva, e quando arriva la stessa scheda dice che è da montare', async () => {
   await inShop(async (page) => {
-    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 1', 2, 2), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Pagato 150 €'])
+    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 1', 2, 2), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €'])
     assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Arriva tra 2 minuti', 'Pagato 600 €'])
     // due minuti di gioco sono due secondi
     await page.keyboard.press('Space')
     await card(page).getByText('Arriva tra 1 minuto', { exact: true }).waitFor()
     await card(page).getByText('Da montare: 30 minuti.', { exact: true }).waitFor()
     await page.keyboard.press('Space')
-    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Da montare: 30 minuti.', 'Pagato 600 €'])
+    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Da montare: 30 minuti.', 'Monta', 'Pagato 600 €'])
+  }, FIRST)
+})
+
+test('SC-57: la riga dopo dice chi se ne occupa: per ora solo tu, sia per un pacco da montare sia per la merce che manca', async () => {
+  await inShop(async (page) => {
+    await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
+    await button(page, 'Monta').click()
+    await card(page).getByText('Lo stai già montando.').waitFor()
+    // la riga ha preso il posto del pulsante
+    assert.deepEqual(await lines(card(page)), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Lo stai già montando.', 'Pagato 150 €'])
+    // nella scheda di un altro pacco invece non c'è: di quello non se ne occupa nessuno
+    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 2', 3, 2), ['Scaffale a parete piccolo 2', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €'])
+  }, FIRST)
+  await inShop(async (page) => {
+    const [name, says, coming, first] = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
+    assert.deepEqual([name, says, coming, first], ['Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Ci stai già portando la merce.', 'Latte fresco'])
+  }, 'show=full')
+})
+
+test('SC-58: con un clic su «Monta», o con Invio, parte il proprietario; se lo si manda altrove il lavoro fatto resta, e si riprende da lì', async () => {
+  await inShop(async (page) => {
+    await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
+    const before = await whereStill(card(page)), coming = card(page).getByText('Lo stai già montando.')
+    // in pausa l'ordine si prende lo stesso, e un clic doppio vale come uno (PA-44)
+    await button(page, 'Monta').dblclick()
+    await coming.waitFor()
+    assert.equal(await button(page, 'Monta').count(), 0)
+    assert.deepEqual(await whereStill(card(page)), before, 'la scheda si è mossa sotto il puntatore')
+    // ci va, e i minuti calano mentre ci lavora
+    await page.keyboard.press('Space')
+    await card(page).getByText('Da montare: 13 minuti.').waitFor()
+    const { x, y } = cell(9, 5)
+    await page.mouse.click(x, y, { button: 'right' })
+    await coming.waitFor({ state: 'detached' })
+    const [, left] = await lines(card(page))
+    assert.match(left, /^Da montare: 1[23] minuti\.$/)
+    // fermo, i minuti non calano più
+    await page.waitForTimeout(1_500)
+    assert.equal((await lines(card(page)))[1], left)
+    await page.keyboard.press('Enter')
+    await coming.waitFor()
+    assert.equal((await lines(card(page)))[1], left)
+    await card(page).getByText('Da montare: 11 minuti.').waitFor()
   }, FIRST)
 })
 

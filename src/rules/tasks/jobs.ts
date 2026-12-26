@@ -1,14 +1,17 @@
 // I lavori costruiti: gli altri di formati.md, 2 arrivano uno alla volta.
 import type { OwnerWork } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
-import type { PersonState, State } from '../state'
+import type { PersonState, State, TaskState, Trip } from '../state'
 import { build } from './build'
 import type { Job, Next } from './job'
+import { restock, restockProduct } from './restock'
 
 /** `null` se non c'è. Non è una tabella: i lavori muovono la merce, la merce chiama gli incarichi, e una tabella nascerebbe prima di loro. */
 function findJob({ kind }: OwnerWork): Job | null {
   switch (kind) {
     case 'build': return build
+    case 'restock': return restock
+    case 'restockProduct': return restockProduct
     default: return null
   }
 }
@@ -24,5 +27,7 @@ export function whyNotWork(state: State, person: PersonState, work: OwnerWork): 
   const its = findJob(work)
   return its ? its.check(state, person, work) : { code: 'impossible' }
 }
-export const nextFor = (state: State, person: PersonState, work: OwnerWork): Next => getJob(work).next(state, person, work)
+/** Il viaggio che un incarico chiede adesso: lo stesso di prima, finché va bene. */
+export const tripFor = (state: State, person: PersonState, { work, trip }: TaskState): Trip | null => getJob(work).trip(state, person, work, trip)
+export const nextFor = (state: State, person: PersonState, { work, trip }: TaskState): Next => getJob(work).next(state, person, work, trip)
 export const ownWork = (work: OwnerWork): OwnerWork => getJob(work).own(work)

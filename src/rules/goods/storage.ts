@@ -10,6 +10,15 @@ export const isStorage = (model: FurnitureModel): boolean => model.keeps !== nul
 export const racksOf = ({ furniture }: State): readonly FurnitureState[] => furniture.filter(({ model, state }) => state === 'ready' && isStorage(getFurniture(model)))
 
 /**
+ * A che altezza sta un ripiano, contando dall'alto, da 0. Dopo il più basso di una colonna comincia la colonna accanto, e un arredo a due
+ * lati ha metà dei ripiani per lato (docs/tecnica/modelli.md, 3.2).
+ */
+export function rowOf({ shelves, width, staff }: FurnitureModel, shelf: number): number {
+  const side = staff === 'both' ? shelves / 2 : shelves, high = side % width === 0 ? side / width : side
+  return (shelf - 1) % high
+}
+
+/**
  * I numeri dei moduli, da quello che si riempie per primo: il più in basso e, alla stessa altezza, il più a sinistra (ME-40). I numeri vanno
  * dall'alto in basso, poi la colonna accanto (CA-11). C'è una colonna per casella se i moduli si dividono in parti uguali, altrimenti
  * stanno tutti uno sopra l'altro (docs/tecnica/modelli.md, 3.2).

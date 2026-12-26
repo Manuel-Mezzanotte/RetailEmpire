@@ -25,7 +25,7 @@ test('il percorso, giro 1: ci si registra, si crea una partita, si compra uno sc
     await page.mouse.click(640, 360)
     await page.getByText('1.350 €', { exact: true }).waitFor()
     // l'arredo è dove si è cliccato
-    await page.mouse.move(645, 365)
+    await page.mouse.move(645, 345)
     await page.getByText('Scaffale a parete piccolo 1 · in arrivo').waitFor()
 
     // dal negozio al menu per ora si torna solo riaprendo la pagina, e la partita non resta: i salvataggi arrivano nel giro 2

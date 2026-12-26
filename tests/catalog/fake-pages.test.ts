@@ -176,7 +176,7 @@ test('formati.md, 6: «Rifornisci» e «Libera» guardano il cartellino, non i p
   assert.deepEqual(card({ product: 'spaghetti', units: 30 }), { product: 'spaghetti', label: 'spaghetti', units: 30, restock: { code: 'restock.full' }, free: null, takeBack: null })
   assert.equal(card({ product: 'spaghetti', units: 29 }).restock, null)
   // un modulo che aspetta gli spaghetti ma è vuoto non basta
-  rack(shop, 1).look = { ...rack(shop, 1).look, shelves: [{ product: 'spaghetti', units: 0 }] }
+  rack(shop, 1).look = { ...rack(shop, 1).look, shelves: [{ product: 'spaghetti', units: 0 }, { product: null, units: 0 }] }
   assert.deepEqual(card({ product: 'spaghetti', units: 29 }).restock, nothing('spaghetti'))
   // il couscous sta solo in sala, finché non lo scarica un camion
   assert.deepEqual(card({ product: 'couscous', units: 4 }).restock, nothing('couscous'))

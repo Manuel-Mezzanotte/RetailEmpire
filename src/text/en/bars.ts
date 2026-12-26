@@ -7,7 +7,7 @@ const { money, count, outOf, hour, weekday, duration } = format.en
 
 export const bars: typeof italian = {
   sections: {
-    buttons: { build: 'Build' },
+    buttons: { build: 'Build', settings: 'Settings' },
   },
   top: {
     buttons: { pause: 'Pause', resume: 'Resume' },
@@ -37,6 +37,7 @@ export const bars: typeof italian = {
       atOnce: 'Ready as soon as you pay',
       shortCheckout: 'Not enough left for a checkout',
       shortGoods: 'Not enough left for your first goods',
+      shortBags: 'Not enough left for paper bags',
     },
   },
   pointer: {

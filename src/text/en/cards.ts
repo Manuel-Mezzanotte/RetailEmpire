@@ -8,7 +8,12 @@ const { money, count, duration } = format.en
 
 export const cards: typeof italian = {
   thing: {
+    buttons: {
+      build: 'Assemble',
+    },
     words: {
+      building: 'You’re already assembling it.',
+      bringing: 'You’re already bringing the goods here.',
       shelf: ({ shelf }) => `Shelf ${count(shelf)}`,
       module: ({ shelf }) => `Module ${count(shelf)}`,
       noProduct: 'No product',

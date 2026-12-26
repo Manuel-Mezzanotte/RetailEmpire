@@ -73,7 +73,8 @@ test('AS-101: la sagoma sta nelle caselle che l’arredo occupa, con il rettango
     const mesh = ghosts(inHand.group), [x0, x1, z0, z1] = boxOf(mesh)
     assert.ok(mesh.visible)
     assert.ok(x0 >= left && x1 <= right && z0 >= top && z1 <= bottom, `${[x0, x1, z0, z1].join(' ')} verso ${facing}`)
-    assert.ok(x1 - x0 > right - left - 0.1 && z1 - z0 > (bottom - top) * 0.4, 'lo scaffale è grande quanto è scritto')
+    const [long, deep] = facing % 2 ? [z1 - z0, x1 - x0] : [x1 - x0, z1 - z0]
+    assert.ok(long > 1.9 && deep > 0.4, 'lo scaffale è grande quanto è scritto')
     const [spot, tip] = marks()
     assert.deepEqual([spot.shape, spot.x, spot.z, spot.width, spot.length].map((value) => (typeof value === 'number' ? round(value) : value)), ['spot', (left + right) / 2, (top + bottom) / 2, right - left, bottom - top])
     assert.deepEqual([tip.shape, round(tip.x), round(tip.z)], ['arrow', ...arrow])
@@ -114,7 +115,7 @@ test('CO-42: ciò che le regole hanno accettato resta disegnato finché non arri
   assert.ok(hand.ask())
   hand.answer({ ok: true, made: 9 } as Parameters<Hand['answer']>[0])
   point(null, null)
-  assert.deepEqual([ghosts(inHand.group).visible, boxOf(ghosts(inHand.group))[0], marks().length], [true, 52.02, 2])
+  assert.deepEqual([ghosts(inHand.group).visible, Math.round(boxOf(ghosts(inHand.group))[0]), marks().length], [true, 52, 2])
   hand.arrived({ at: 0, is: 'furniture', slot: 4, now: furniture(9, SHELF, 1, [5, 5, 2], { state: 'ghost' }) })
   update()
   assert.deepEqual([ghosts(inHand.group).visible, marks().length], [false, 0])

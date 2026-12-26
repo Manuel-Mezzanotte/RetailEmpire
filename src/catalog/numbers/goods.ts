@@ -17,6 +17,16 @@ export const ARRIVAL_TIMES: readonly { readonly time: Time; readonly departments
   { time: hours(8), departments: ['dept-electronics', 'dept-appliances', 'dept-furniture', 'dept-sports', 'dept-diy-garden'] },
 ]
 
+/** Quanto durano i gesti di chi porta la merce, per chi lavora al ritmo del 100%. Le ante che girano le dice il catalogo, `swingDoors`. */
+export const CARRY_TIMES = {                                             // ME-63
+  /** Prendere, o posare nel retro, in ogni punto in cui ci si ferma: a collo o parte di collo. */
+  crate: minutes(1),
+  /** Sistemare un ripiano in sala: un tempo fisso, più un tanto ogni `bulk` di ingombro, per eccesso. */
+  shelf: minutes(0.5), each: minutes(1), bulk: 500,
+  /** In più per ogni ripiano dietro un'anta che gira, sia per sistemare sia per riportare indietro. */
+  swingDoor: minutes(1.5),
+} as const
+
 /** Un punto a terra, in metri. */
 interface Point { readonly x: number; readonly z: number }
 /** Un pezzo dritto della via del camion, e quanto ci mette a farlo. */

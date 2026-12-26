@@ -2,12 +2,13 @@
 // dal negozio 3D, e da qui partono i comandi. Chi disegna lo legge con `useControls`.
 import type { RulesClient, Watched } from '@/runtime/client'
 import type { CatalogId, Cents, Id } from '@/shared/basics'
+import type { Command } from '@/shared/commands'
 import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
 import type { World, WorldEvent } from '@/shared/world'
 
-/** Le sezioni del tablet (SC-71). Una compare quando dentro c'è qualcosa da usare (SC-15). */
-export type Section = 'build'
+/** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
+export type Section = 'build' | 'settings'
 
 /** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
 export type Open = Readonly<
@@ -20,7 +21,7 @@ export type Open = Readonly<
 export type Beside = Readonly<
   | { is: 'thing'; about: About; shelf: number | null }             // SC-35
   | { is: 'ghost'; why: Reason | null }                             // SC-41: il prezzo, o perché lì non si può
-  | { is: 'refusal'; why: Reason }                                  // SC-39
+  | { is: 'refusal'; why: Reason; above: boolean }                  // SC-39: nel negozio accanto al puntatore, in un riquadro sopra il pulsante
 >
 export type About = NonNullable<Extract<WorldEvent, { is: 'over' }>['about']>
 
@@ -51,6 +52,8 @@ export interface Controls {
   /** Quanto copre la scheda, a destra. Le due barre ci sono sempre, e il negozio lo sa da subito. */
   covered(right: number): void
   pause(on: boolean): void
+  /** Il comando di un pulsante, che sullo schermo è in quel punto. Se nell'ultimo istante qualcosa è cambiato e le regole dicono di no, il motivo si legge sopra di lui (SC-39). */
+  give(command: Command, button: Point): void
   /** Ciò che il negozio dice del mouse. */
   hear(event: WorldEvent): void
   /** Si chiude la partita. */
@@ -62,7 +65,7 @@ const BARS = { top: 44, bottom: 56, left: 0 }
 /** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
 const REFUSAL = 4_000
 
-interface Point { readonly x: number; readonly y: number }
+export interface Point { readonly x: number; readonly y: number }
 
 /** `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, report: (error: unknown) => void): Controls {
@@ -94,10 +97,10 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     if (!sameWords(state.beside, next)) set({ beside: next })
   }
 
-  function refuse(why: Reason, at: Point): void {
+  function refuse(why: Reason, at: Point, above = false): void {
     // con due clic svelti arrivano due rifiuti: si legge l'ultimo, e per tutto il suo tempo
     if (forget) clearTimeout(forget)
-    refused = { is: 'refusal', why, at }
+    refused = { is: 'refusal', why, above, at }
     forget = setTimeout(settle, REFUSAL)
     write()
   }
@@ -180,8 +183,14 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     steer: (how) => world.steer(how),
     covered: cover,
     pause(on) { rules.send({ do: 'time.pause', on }).catch(report) },
+    give(command, button) {
+      settle()
+      rules.send(command).then((reply) => { if (!reply.ok) refuse(reply.why, button, true) }).catch(report)
+    },
 
     hear(event) {
+      // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
+      if (state.open.is === 'tablet' && (event.is === 'pick' || event.is === 'walkTo')) return
       switch (event.is) {
         case 'over':
           pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
@@ -216,5 +225,6 @@ export function createControls(rules: RulesClient, world: World, report: (error:
 function sameWords(one: Beside | null, other: Beside | null): boolean {
   if (!one || !other) return one === other
   if (one.is === 'thing') return other.is === 'thing' && one.about === other.about && one.shelf === other.shelf
+  if (one.is === 'refusal' && other.is === 'refusal' && one.above !== other.above) return false
   return other.is === one.is && JSON.stringify(one.why) === JSON.stringify(other.why)
 }

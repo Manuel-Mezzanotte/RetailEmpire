@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { BrickWall, Hammer, Maximize, UserRound } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars } from '@/text'
 import { BrokenCard, ThingCard } from '../cards/thing-card'
@@ -20,11 +20,11 @@ import type { OpenShop } from './open-shop'
 import { PlacingBar } from './placing-bar'
 import { ShopContext, useControls, usePage, useShop } from './shop'
 
-/** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). */
+/** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni non sono fra queste: si aprono dall'ingranaggio. */
 const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
-export function ShopView({ shop }: { readonly shop: OpenShop }) {
+export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly gamePage?: ReactNode }) {
   const { controls } = shop, now = useControls(shop), { open, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
   useShopKeys(shop, now, bar)
@@ -34,7 +34,7 @@ export function ShopView({ shop }: { readonly shop: OpenShop }) {
       <div inert={tablet} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
         {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio, sotto la barra */}
         {bar?.paused && <div className="pointer-events-none! absolute inset-x-0 top-bar-top bottom-0 border-2 border-white/80" />}
-        {bar && <div className="absolute inset-x-0 top-0"><TopBar bar={bar} onPause={pause} /></div>}
+        {bar && <div className="absolute inset-x-0 top-0"><TopBar bar={bar} onPause={pause} onSettings={gamePage ? () => controls.openTablet('settings') : undefined} /></div>}
         {bar && <Begin paused={bar.paused} />}
         <ViewButtons wallsUp={now.wallsUp} />
         {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
@@ -46,17 +46,18 @@ export function ShopView({ shop }: { readonly shop: OpenShop }) {
           )}
         </div>
       </div>
-      {beside && !tablet && <Beside words={beside} open={open} />}
       {open.is === 'card' && <CardPlace key={open.of} open={open} />}
       {open.is === 'tablet' && (
         <Tablet
-          symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section}
+          symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
           sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
           onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()}
         >
-          <PageGuard key={open.section}><BuildSection /></PageGuard>
+          <PageGuard key={open.section}>{open.section === 'settings' ? gamePage : <BuildSection />}</PageGuard>
         </Tablet>
       )}
+      {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
+      {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
     </ShopContext>
   )
 }

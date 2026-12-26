@@ -2,7 +2,7 @@
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
 import { getFurniture, getStructure } from '../catalog'
 import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
-import { COLUMNS } from '../shared/basics'
+import { COLUMNS, cellFrom } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { PageState } from '../shared/envelopes'
 import type { Change, Frame } from '../shared/frame'
@@ -57,6 +57,8 @@ export interface Painter {
   settings(now: Settings): void
   /** Che cosa c'è sotto un punto dello schermo; sul pavimento, la casella. `null` fuori dal terreno. */
   thingAt(x: number, y: number): Thing | null
+  /** La casella in cui mandare il proprietario con un clic destro lì (SC-38); `null` fuori dal terreno. */
+  walkAt(x: number, y: number): Cell | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
   edgeAt(x: number, y: number): EdgeSeen | null
   /** `true`: qualcosa si muove ancora per conto suo, come un muro che scende, e serve un altro fotogramma. */
@@ -65,12 +67,23 @@ export interface Painter {
   close(): void
 }
 
-/** Quanto dura il cerchietto di SC-38, in secondi. */
+/** Quanto dura il cerchietto di SC-38, in secondi; quanto è largo all'inizio e alla fine, in metri. */
 export const MARK = 0.9
+const CIRCLE = { from: 1.2, to: 0.4 }
+/** Com'è quando gli restano `left` secondi: si stringe sul punto, in fretta all'inizio, e alla fine svanisce (AS-101). */
+export function circleAt(left: number): { readonly size: number; readonly alpha: number } {
+  const part = left / MARK
+  return { size: CIRCLE.to + (CIRCLE.from - CIRCLE.to) * part * part, alpha: Math.min(1, part * 2) }
+}
 /** Un fotogramma non può valere di più, in secondi: dopo una pausa del browser non si recupera tutto insieme. */
 const LONGEST_FRAME = 0.1
 /** Quanto ci si avvicina volando verso una cosa: abbastanza per riconoscerla, senza perdere ciò che ha intorno. */
 const FLY_DISTANCE = 16
+/**
+ * Ciò che si è appena preso non si è ancora visto: un clic non lo posa finché il puntatore non si è spostato di tanti punti, o non sono passati
+ * questi millesimi di secondo veri (CO-42). *Perché:* il secondo colpo di un doppio clic su «Compra» cade sul negozio che c'era sotto il tablet.
+ */
+const UNSEEN = { points: 10, time: 500 }
 /** Ogni quanti metri si guarda che cosa c'è sotto il pennello: così un gesto veloce non salta nessuna casella. */
 const BRUSH_STEP = 0.4
 
@@ -86,6 +99,10 @@ class Stage implements World, Gestures {
   private look: Look = { floor: 0, walls: 'low', from: 'inside', grid: false }
   private pointer: Spot | null = null
   private pointerMoved = false
+  /** Dov'è il puntatore nella pagina, anche se non è sul negozio. */
+  private mouse = { x: NaN, y: NaN }
+  /** Dov'era il puntatore quando si è preso ciò che si ha in mano, e quando. `null`: ormai la sagoma si è vista. */
+  private unseen: { readonly x: number; readonly y: number; readonly since: number } | null = null
   /** Un tasto del mouse è giù, e su che cosa sta lavorando. */
   private pressed: 'camera' | 'brush' | null = null
   /** L'ultimo punto toccato dal pennello, e ciò che questo gesto ha già dipinto. */
@@ -132,6 +149,9 @@ class Stage implements World, Gestures {
     // mentre si scaricava, il negozio può essere stato chiuso
     if (this.scene !== scene) return
     says('prepare', 0)
+    // se il negozio si vede già, la frase non la legge nessuno
+    if (!this.request) await shown()
+    if (this.scene !== scene) return
     this.painter.build(scene)
     says('prepare', 1000)
     this.dirty = true
@@ -184,7 +204,8 @@ class Stage implements World, Gestures {
   flyTo(where: Thing | 'all' | 'owner'): void {
     const { scene } = this
     if (!scene) return
-    if (where === 'all') { this.camera.fly(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
+    // la prima inquadratura, con l'ingresso verso chi gioca: anche se intanto la si è girata (AS-50)
+    if (where === 'all') { this.camera.fly(this.wholeShop(scene, 0), this.now.calm); return }
     const at = whereIs(scene.play, where === 'owner' ? { owner: true } : where)
     if (at) this.camera.flyTo({ ...at, distance: Math.min(this.camera.saved().distance, FLY_DISTANCE) }, this.now.calm)
   }
@@ -196,6 +217,7 @@ class Stage implements World, Gestures {
     const moving = what && 'model' in what && what.moving !== undefined ? this.scene?.play.shop.furnitureById(what.moving) : null
     this.hand.hold(what, moving ? moving.now.place.facing : ((((2 - quarter) % 4) + 4) % 4) as Facing)
     if (this.scene) this.scene.brush = null
+    this.unseen = what && { ...this.mouse, since: performance.now() }
     this.told.heldAt = ''
     this.pointerMoved = true
     this.dirty = true
@@ -239,6 +261,8 @@ class Stage implements World, Gestures {
     play.tick(seconds, (change) => {
       hand.arrived(change)
       if (change.is === 'structure') this.camera.setLot(landOf(change.structure.lots))
+      // dove si è cliccato c'era un arredo: il segno va dove il proprietario arriva davvero (SC-38)
+      if (change.is === 'path' && scene.mark && change.cells.length) scene.mark = { ...scene.mark, cell: cellFrom(change.cells[change.cells.length - 1]) }
       this.painter.changed(change)
       // la pianta o il saldo sono cambiati: la sagoma va giudicata di nuovo
       if (change.is === 'furniture' || change.is === 'structure' || change.is === 'balance' || change.is === 'dock') this.pointerMoved = true
@@ -261,9 +285,7 @@ class Stage implements World, Gestures {
     this.pointerMoved = false
     if (scene.hand.what) this.lookWithHand(scene, moved)
     else {
-      const free = this.pointer && !this.pressed ? this.painter.thingAt(this.pointer.x, this.pointer.y) : null
-      // il pavimento non si accende: non è una cosa che si sceglie
-      const thing = free && 'cell' in free ? null : free
+      const thing = this.pointer && !this.pressed ? lightsUp(this.painter.thingAt(this.pointer.x, this.pointer.y)) : null
       const changed = !sameThing(thing, scene.over)
       scene.over = thing
       if (changed) this.dirty = true
@@ -334,12 +356,16 @@ class Stage implements World, Gestures {
   }
 
   // ------------------------------------------------------------ il mouse
+  anywhere(x: number, y: number): void { this.mouse = { x, y } }
   hover(at: Spot | null): void {
     this.pointer = at
     this.pointerMoved = true
+    if (at && this.unseen && Math.hypot(at.clientX - this.unseen.x, at.clientY - this.unseen.y) >= UNSEEN.points) this.unseen = null
   }
   press(at: Spot, button: Button): void {
     this.hover(at)
+    // conta quando si preme, non quando si lascia
+    if (this.unseen && at.time - this.unseen.since >= UNSEEN.time) this.unseen = null
     const { what } = this.hand
     if (button === 'left' && what && 'brush' in what) {
       this.pressed = 'brush'
@@ -373,7 +399,7 @@ class Stage implements World, Gestures {
       if (tint !== undefined) this.say(at, { is: 'tint', tint })
       return
     }
-    if ('brush' in hand.what) return
+    if ('brush' in hand.what || this.unseen) return
     // il mouse può essersi mosso dall'ultimo fotogramma: si giudica il posto di adesso
     this.lookUnder(scene)
     const ghost = hand.ask()
@@ -383,8 +409,8 @@ class Stage implements World, Gestures {
     this.release(at)
     const { scene } = this
     if (!scene || this.hand.what) return
-    const ground = this.camera.ground(at.x, at.y), cell = ground && cellAt(ground.x, ground.z, this.look.floor)
-    if (!cell || !onGrid(cell)) return
+    const cell = this.painter.walkAt(at.x, at.y)
+    if (!cell) return
     scene.mark = { cell, left: MARK }
     this.say(at, { is: 'walkTo', cell })
   }
@@ -449,6 +475,19 @@ class Stage implements World, Gestures {
     this.tell({ is: 'resync' })
   }
 }
+
+/**
+ * Aspetta che nella pagina si legga ciò che le si è appena detto. *Perché:* mentre si prepara il negozio il browser non disegna altro, e
+ * resterebbe scritto «Scarico i modelli». In un fotogramma la pagina cambia la frase, in quello dopo la si vede.
+ */
+const shown = (): Promise<void> => new Promise((go) => {
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 0)))
+  // a pagina nascosta i fotogrammi non arrivano, e non c'è nessuno che legge
+  setTimeout(go, 200)
+})
+
+/** Che cosa si accende passandoci sopra (SC-35): solo ciò che si può scegliere. Il pavimento no; un muro da quando ha la sua scheda (SC-45, giro 4). */
+const lightsUp = (thing: Thing | null): Thing | null => (thing && ('cell' in thing || 'wall' in thing) ? null : thing)
 
 /** Un avviso del mouse, a cui manca solo il punto. */
 type Spoken = WorldEvent extends infer Event ? (Event extends { readonly x: number } ? Omit<Event, 'x' | 'y'> : never) : never

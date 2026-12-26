@@ -4,14 +4,20 @@ import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { Named } from '../../shared/basics'
 import type { PageState } from '../../shared/envelopes'
 import type {
-  Awake, DayAccount, DeliveryState, FurnitureState, Gesture, GoodsCount, GrowthState, HistoryState, KindTotal, LedgerRow, MoneyState, NoticeCode, NoticeState,
-  PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, TaskState, TruckState, WallTint,
+  Awake, Building, Carried, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow,
+  MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip,
+  TruckState, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
 
 const awake = { wake: maybe(whole), order: whole }
 const stack = object<Stack>({ product, units: whole })
+const stay = either(
+  object<Extract<Stay, { readonly at: 'atDock' }>>({ at: oneOf('atDock'), crate: whole }),
+  object<Exclude<Stay, { readonly at: 'atDock' }>>({ at: oneOf('inStockroom', 'onShelf'), furniture: whole, shelf: whole }),
+)
+const parts = list(object<Part>({ place: stay, units: whole }))
 const moneyKind = oneOf('sale', 'goods', 'furniture', 'works', 'land', 'resale')
 /** Ciò che si vende già alla partenza non lo apre nessun nodo: nel catalogo al suo posto c'è `start`. */
 const node = either(named(TREE_NODES), oneOf('start'))
@@ -24,7 +30,8 @@ const furniture = such(object<FurnitureState>({
 
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
-  facing, heading: maybe(facing), goal: maybe(whole), gesture: maybe(object<Gesture>({ kind: oneOf('build'), furniture: whole })), goods: list(stack),
+  facing, heading: maybe(facing), goal: maybe(whole), goods: list(object<Carried>({ product, units: whole, home: maybe(stay) })),
+  gesture: maybe(either(object<Building>({ kind: oneOf('build'), furniture: whole }), object<Handling>({ kind: oneOf('take', 'put'), product, parts }))),
 })
 
 type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
@@ -65,7 +72,7 @@ export const GAME: Shape<State> = object<State>({
   dock: list(maybe(stack)),
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
-  tasks: list(object<TaskState>({ id: whole, work, who: whole })),
+  tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })) })),
   money: object<MoneyState>({
     start: whole, balance: whole,
     rows: list(object<LedgerRow>({ day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)) })),

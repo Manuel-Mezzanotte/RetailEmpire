@@ -2,22 +2,17 @@
 import { getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import { beside } from '../beside'
-import { getById, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State } from '../state'
+import { getById, type Carried, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State, type Stay } from '../state'
 import { holdingOf, shelfLook } from '../view/looks'
 import { tell } from '../view/news'
 import { tellRoad, walkersOf } from '../walk/walk'
 import { allowed } from './passages'
 import { isStorage } from './storage'
+import { samePlace, stayOf } from './stay'
 
-/** Dov'è un pezzo. `shelf` è il ripiano, o il modulo, da 1; `crate` uno dei sei posti dello scarico, da 0. */
-export type Where = Readonly<
-  | { at: 'supplier' } | { at: 'sold' }
-  | { at: 'inTransit'; delivery: Id }
-  | { at: 'atDock'; crate: number }
-  | { at: 'inStockroom' | 'onShelf'; furniture: Id; shelf: number }
-  | { at: 'carried' | 'withCustomer'; person: Id }
->
-export interface Move { readonly product: CatalogId; readonly units: number; readonly from: Where; readonly to: Where; readonly by?: Id }
+/** Dov'è un pezzo: fermo in un posto, con qualcuno, in viaggio, o a uno dei due capi. */
+export type Where = Stay | Readonly<{ at: 'supplier' } | { at: 'sold' } | { at: 'inTransit'; delivery: Id } | { at: 'carried' | 'withCustomer'; person: Id }>
+export interface Move<To extends Where = Where> { readonly product: CatalogId; readonly units: number; readonly from: Where; readonly to: To; readonly by?: Id }
 
 /** Sposta dei pezzi da un posto a un altro, tutti insieme: alla fine del gesto (ME-04). Se qualcosa non torna, è un difetto e ci si ferma. */
 export function moveUnits(state: State, move: Move): void {
@@ -25,12 +20,13 @@ export function moveUnits(state: State, move: Move): void {
   const fail = (why: string): never => { throw new Error(`merce: ${units} × ${product} da ${from.at} a ${to.at}: ${why}`) }
   if (!Number.isSafeInteger(units) || units < 1) fail('quanti pezzi sono?')
   if (!allowed(from.at, to.at)) fail('ME-03 non lo permette')
-  const source = placeOf(state, product, from), target = placeOf(state, product, to)
+  const source = placeOf(state, product, from, to), target = placeOf(state, product, to, from)
   if (source.units() < units) fail(`lì ce ne sono ${source.units()}`)
   if (target.room() < units) fail(`c'è posto per ${target.room()}`)
   source.add(0 - units)
   target.add(units)
-  if (from.at === 'atDock' || from.at === 'inStockroom') beside(state).roomFreed = true
+  // un pezzo in mano teneva occupato il posto da cui era partito (ME-07)
+  if (from.at === 'atDock' || from.at === 'inStockroom' || from.at === 'carried') beside(state).roomFreed = true
   source.show(move.by)
   target.show(move.by)
 }
@@ -44,13 +40,14 @@ interface GoodsPlace {
 }
 const NO_SHOW = (): void => {}
 
-function placeOf(state: State, product: CatalogId, where: Where): GoodsPlace {
+/** `other`: l'altro capo del passaggio. */
+function placeOf(state: State, product: CatalogId, where: Where, other: Where): GoodsPlace {
   switch (where.at) {
     case 'supplier': case 'sold': return outside(state, product, where.at)
     case 'inTransit': return stacks(getById(state.deliveries, where.delivery, 'la consegna').goods, product, NO_SHOW)
     case 'atDock': return dockSpot(state, product, where.crate)
     case 'inStockroom': case 'onShelf': return shelf(state, product, getById(state.furniture, where.furniture, 'l’arredo'), where)
-    case 'carried': case 'withCustomer': return hands(state, product, getById(state.people, where.person, 'la persona'), where.at)
+    case 'carried': case 'withCustomer': return hands(state, product, getById(state.people, where.person, 'la persona'), where.at, stayOf(other))
   }
 }
 
@@ -87,14 +84,39 @@ function stacks(goods: Stack[], product: CatalogId, show: GoodsPlace['show']): G
     show,
   }
 }
-function hands(state: State, product: CatalogId, person: PersonState, at: 'carried' | 'withCustomer'): GoodsPlace {
+/** Ciò che una persona ha con sé. `other`: il posto da cui prende i pezzi, o in cui li posa. */
+function hands(state: State, product: CatalogId, person: PersonState, at: 'carried' | 'withCustomer', other: Stay | null): GoodsPlace {
   if ((person.kind === 'customer') !== (at === 'withCustomer')) throw new Error(`merce: la persona ${person.id} è «${person.kind}», e la merce sarebbe ${at}`)
-  const before = walkersOf(person)
-  return stacks(person.goods, product, () => {
-    tell(state, { is: 'hands', at: state.now, who: beside(state).people.of(person.id), holds: holdingOf(person) })
-    // con la merce in mano gli ingressi sono chiusi (CO-12): se stava camminando, la strada disegnata può essere un'altra
-    if (person.goal !== null && walkersOf(person) !== before) tellRoad(state, person)
-  })
+  const { goods } = person, before = walkersOf(person)
+  return {
+    units: () => unitsOf(goods, product),
+    room: () => Number.MAX_SAFE_INTEGER,
+    add: (units) => { if (units > 0) pickUp(goods, product, units, at === 'carried' ? other : null); else putDown(goods, product, 0 - units, other) },
+    show: () => {
+      tell(state, { is: 'hands', at: state.now, who: beside(state).people.of(person.id), holds: holdingOf(person) })
+      // con la merce in mano gli ingressi sono chiusi (CO-12): se stava camminando, la strada disegnata può essere un'altra
+      if (person.goal !== null && walkersOf(person) !== before) tellRoad(state, person)
+    },
+  }
+}
+/** Quanti pezzi di un prodotto ha con sé una persona. */
+export const unitsOf = (goods: readonly Stack[], product: CatalogId): number => goods.reduce((sum, stack) => (stack.product === product ? sum + stack.units : sum), 0)
+/** Una voce per ogni prodotto e per ogni posto da cui viene. */
+export function pickUp(goods: Carried[], product: CatalogId, units: number, home: Stay | null): void {
+  const same = goods.find((stack) => stack.product === product && samePlace(stack.home, home))
+  if (same) same.units += units
+  else goods.push({ product, units, home })
+}
+/** Posa prima i pezzi che erano partiti proprio da lì, poi quelli presi prima. */
+function putDown(goods: Carried[], product: CatalogId, units: number, to: Stay | null): void {
+  const own = goods.filter((stack) => stack.product === product), isHome = ({ home }: Carried): boolean => to !== null && samePlace(home, to)
+  let left = units
+  for (const stack of [...own.filter(isHome), ...own.filter((one) => !isHome(one))]) {
+    const some = Math.min(stack.units, left)
+    stack.units -= some
+    left -= some
+    if (stack.units === 0) goods.splice(goods.indexOf(stack), 1)
+  }
 }
 
 /** Uno dei sei posti dello scarico: un prodotto solo, al massimo i pezzi di un collo (ME-43). */

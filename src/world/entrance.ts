@@ -45,7 +45,7 @@ export class Entrance {
   private readonly wardrobe: Wardrobe
   private readonly light: Light
   private readonly ground: Ground
-  private readonly sign = new ShopSign()
+  private readonly sign: ShopSign
   private readonly building: Building
   private readonly sky = shaded(SKY)
 
@@ -58,7 +58,8 @@ export class Entrance {
     this.building.show(this.structure, 0)
     this.ground.show(this.structure, 0)
     this.light.cover({ minX: MIDDLE - PANEL.widest / 2, maxX: MIDDLE + PANEL.widest / 2, minZ: OUTSIDE - 1, maxZ: OUTSIDE + 1 }, 2)
-    this.sign.group.position.set(MIDDLE, WALL.high - PANEL.high, OUTSIDE + PANEL.thick / 2)
+    this.sign = new ShopSign(library.sign, this.palette, this.wardrobe)
+    this.sign.stand([{ x: MIDDLE, y: WALL.high - PANEL.high, z: OUTSIDE + PANEL.thick / 2, turn: 0, size: 1 }])
     this.scene.background = this.sky
     reflectIn(this.scene, reflections)
     this.scene.add(this.light.group, this.ground.mesh, this.building.group, this.sign.group)

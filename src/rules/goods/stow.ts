@@ -1,35 +1,45 @@
 // Dove finisce la merce che entra in magazzino, e quella che resta allo scarico (ME-40, ME-43). Guarda e basta: a muoverla è chi lo chiede.
 import { getFurniture, getGoods, holds, misfit } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
-import type { FurnitureState, Stack, State } from '../state'
+import type { FurnitureState, Stack, State, Stay } from '../state'
 import type { Move, Where } from './move'
+import { reservesOf, type Reserves } from './reserved'
+import { keyOf } from './stay'
 import { fillOrder, racksOf } from './storage'
 
 /** Dei pezzi da sistemare, e dove sono adesso. */
 export interface Load extends Stack { readonly from: Where }
 export interface Stowing {
-  readonly moves: readonly Move[]
+  readonly moves: readonly Move<Stay>[]
   /** Quanti pezzi non hanno trovato posto da nessuna parte. */
   readonly left: number
 }
 
 /** Un modulo, o un posto dello scarico, mentre si riempie. `space` dice quanti pezzi ne terrebbe da vuoto. */
 export interface Spot {
-  readonly to: Where; readonly stockroom: boolean; readonly label: CatalogId | null
+  readonly to: Stay; readonly stockroom: boolean; readonly label: CatalogId | null
   product: CatalogId | null; units: number
   readonly space: (product: CatalogId) => number
 }
 /** Tutti i posti del retro, com'è adesso. È una copia: riempirla non sposta niente, e si può riempire più volte (ME-31). */
 export type Board = readonly Spot[]
 
-/** Dove andrebbero dei pezzi che entrano adesso. `leaving` è l'arredo che si sta vendendo: i suoi moduli non contano. */
-export const stow = (state: State, loads: readonly Load[], leaving: Id | null = null): Stowing => settle(boardOf(state, leaving), loads)
+/** Dove andrebbero dei pezzi che entrano adesso. */
+export const stow = (state: State, loads: readonly Load[]): Stowing => settle(boardOf(state), loads)
 
-export const boardOf = (state: State, leaving: Id | null = null): Board => [...modules(state, leaving), ...dockSpots(state)]
+/** Un posto riservato vale come pieno (ME-06, ME-07). `leaving`: l'arredo che si sta vendendo, senza i suoi moduli. `apart`: chi sta decidendo un viaggio nuovo (reserved.ts). */
+export function boardOf(state: State, leaving: Id | null = null, apart: Id | null = null): Board {
+  const reserves = reservesOf(state, apart, leaving)
+  return [...modules(state, leaving), ...dockSpots(state)].map((spot) => withReserves(spot, reserves))
+}
+function withReserves(spot: Spot, reserves: Reserves): Spot {
+  const reserved = reserves.get(keyOf(spot.to))
+  return reserved ? { ...spot, product: spot.product ?? reserved.product, units: spot.units + reserved.room } : spot
+}
 
 /** Riempie i posti con dei pezzi che entrano insieme. Un collo si divide fra più moduli, se serve (ME-41). */
 export function settle(board: Board, loads: readonly Load[]): Stowing {
-  const moves: Move[] = []
+  const moves: Move<Stay>[] = []
   let left = 0
   // un prodotto alla volta, nell'ordine in cui si incontrano
   for (const product of new Set(loads.map((load) => load.product))) {
