@@ -205,10 +205,10 @@ test('formati.md, 4: i colli a bordo si dicono quando il camion parte per venire
   }
   order(shop, [{ product: 'butter', crates: 2 }])
   for (const place of [0, 1, 2, 3, 4]) shop.dock[place] = { product: 'pudding', units: 20 }
-  go(20)
+  go(16)
   assert.deepEqual(told, [], 'finché è via non c’è niente da dire')
-  go(20)
-  assert.deepEqual(told, [{ at: 24, crates: [butter, butter] }, { at: 30, crates: [butter] }])
+  go(24)
+  assert.deepEqual(told, [{ at: 17, crates: [butter, butter] }, { at: 30, crates: [butter] }])
   shop.dock[2] = null
   go(0.2)
   assert.deepEqual(told.slice(2), [{ at: 40, crates: [] }])
