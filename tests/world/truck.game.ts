@@ -1,5 +1,5 @@
 // Il camion disegnato davvero (docs/tecnica/negozio-3d.md, 4.5): dove sta, come gli si accende il contorno, e la sua ombra che non resta lì
-// quando riparte. Il negozio è quello finto di `/dev/style`: il suo primo camion parte venti secondi dopo l'apertura.
+// quando riparte. Il negozio è quello finto di `/dev/style`: il suo primo camion scarica ventisei secondi dopo l'apertura.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
@@ -13,9 +13,9 @@ import { changed, colorsAt, photo, still, stillShop } from './pictures'
 
 /** La finestra di `withPage`. */
 const SIZE = { width: 1280, height: 720 }
-const [COMES, GOES] = [TRUCK_WAY.comes, TRUCK_WAY.goes].map((way) => way.reduce((sum, { lasts }) => sum + lasts / 1000, 0)), STAY = TRUCK_STAY / 1000
+const GOES = TRUCK_WAY.goes.reduce((sum, { lasts }) => sum + lasts / 1000, 0), STAY = TRUCK_STAY / 1000
 /** Quando si apre la pagina: il camion non è ancora partito, è fermo allo scarico da due secondi, o sta per ripartire. */
-const BEFORE = 10, PARKED = 20 + COMES + 2, LEAVING = 20 + COMES + STAY - 1
+const BEFORE = 8, PARKED = 26 + 2, LEAVING = 26 + STAY - 1
 type View = Parameters<Camera['place']>[0]
 const pageOf = (view: View, quality: string, from: number): string => `/dev/style?quality=${quality}&from=${from}&${Object.entries(view).map(([name, value]) => `${name}=${value}`).join('&')}`
 const cameraAt = (view: View): Camera => { const camera = new Camera(); camera.resize(SIZE.width, SIZE.height); camera.place(view); return camera }
@@ -109,15 +109,18 @@ test('SC-35, SC-36: passandoci sopra il camion si accende intorno, cliccandolo r
     await page.mouse.move(floor.x, floor.y)
     await photo(page, 'cliccandolo non resta acceso', lit)
     const parked = await boxOf(page, bare, await still(page))
-    // riparte: si guarda appena ha lasciato mezzo del suo posto, e quando succede dipende anche da quanto è carico il Mac
+    // riparte: si guarda appena in cima al suo posto si rivede ciò che copriva, e quando succede dipende anche da quanto è carico il Mac
+    const top = on.filter(([, y]) => y < parked.top + (parked.bottom - parked.top) / 5)
     let moved = bare
-    for (let i = 0; i < 12 && await different(page, bare, moved, on) < 0.5; i++) moved = await letGo(page, 0.6)
+    for (let i = 0; i < 20 && await different(page, empty, moved, top) > 0.1; i++) moved = await letGo(page, 0.6)
     await page.mouse.click(floor.x, floor.y)
     const alone = await photo(page, 'il contorno resta anche senza niente di scelto', async (picture) => (await changed(page, moved, picture)) > 0.0003), line = await boxOf(page, moved, alone)
     // intorno alla riga non passano clienti: ciò che è diverso dal negozio vuoto è il camion
     const body = await boxOf(page, empty, alone, { left: line.left - 25, top: line.top - 25, right: line.right + 25, bottom: line.bottom + 25 }), seen = JSON.stringify({ parked, line, body })
     assert.ok(line.bottom - parked.bottom > 25, `il contorno è rimasto indietro: ${seen}`)
-    for (const side of ['left', 'top', 'right', 'bottom'] as const) assert.ok(Math.abs(line[side] - body[side]) < 14, `il contorno non sta intorno al camion: ${seen}`)
+    for (const side of ['left', 'top', 'right'] as const) assert.ok(Math.abs(line[side] - body[side]) < 14, `il contorno non sta intorno al camion: ${seen}`)
+    // sotto si vede anche la sua ombra morbida, che sul marciapiede chiaro arriva fino a mezzo metro più in là
+    assert.ok(body.bottom - line.bottom > -14 && body.bottom - line.bottom < 28, `il contorno non sta intorno al camion: ${seen}`)
   })
 })
 

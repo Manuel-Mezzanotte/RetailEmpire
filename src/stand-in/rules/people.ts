@@ -101,12 +101,12 @@ function* serve(shop: FakeShop, client: Slot): Script {
   shop.cash(client)
 }
 
-/** Quanto ci mette il camion a entrare, e ogni quanto viene da sé. */
-const COMES = TRUCK_WAY.comes.reduce((sum, { lasts }) => sum + lasts, 0), EVERY = minutes(120)
+/** Quanto ci mette il camion a entrare. Da sé scarica la prima volta dopo ventisei minuti, poi ogni due ore: parte prima, di quanto gli serve. */
+const COMES = TRUCK_WAY.comes.reduce((sum, { lasts }) => sum + lasts, 0), FIRST = minutes(26), EVERY = minutes(120)
 /** Il camion: porta gli ordini all'ora scritta. Finché il negozio va da sé viene anche ogni due minuti veri, con ciò che è finito. */
 export function* truck(shop: FakeShop): Script {
-  for (let own = shop.now + minutes(20); ;) {
-    const isOwn = !shop.byHand && own <= shop.now, soon = shop.deliveries.filter(({ arrives }) => arrives <= shop.now + COMES)
+  for (let own = shop.now + FIRST; ;) {
+    const there = shop.now + COMES, isOwn = !shop.byHand && own <= there, soon = shop.deliveries.filter(({ arrives }) => arrives <= there)
     if (!isOwn && !soon.length) {
       yield STEP
       continue
@@ -114,7 +114,7 @@ export function* truck(shop: FakeShop): Script {
     const gifts = isOwn ? giftsFor(shop) : []
     if (isOwn) own += EVERY
     // una copia: scaricando, `gifts` si svuota, e il camion dice che cosa ha portato finché resta lì
-    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: shop.now + COMES, goods: [...gifts], waits: false }] : [])]
+    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: there, goods: [...gifts], waits: false }] : [])]
     yield* meanwhile(shop, shop.drive(TRUCK_WAY.comes))
     shop.park()
     if (gifts.length) shop.setDock(shop.dock.map((crate) => crate ?? gifts.shift() ?? null))

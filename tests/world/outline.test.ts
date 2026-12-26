@@ -174,7 +174,7 @@ test('SC-36, AS-101: il camion scelto resta acceso mentre si muove: la riga sta 
   const library = new Library(diskModels(), (key) => { assert.fail(`manca ${key}`) })
   await library.want({ vehicles: true })
   const palette = new Palette(), truck = new Truck(library.vehicles, palette, new Wardrobe(LEVELS.medium, palette)), [{ from, to, lasts }] = TRUCK_WAY.comes
-  const road = new Playback(snapshot(blockOf([segment(TRUCK, { action: ACTION.drive, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: 0, end: lasts / 1000 })])))
+  const road = new Playback(snapshot({ now: 0, ...blockOf([segment(TRUCK, { action: ACTION.drive, fromX: from.x, fromZ: from.z, toX: to.x, toZ: to.z, start: 0, end: lasts / 1000 })]) }))
   const outline = new Outline(furniture.recipe, cast.recipe, truck.recipe), chosen = { over: null, selected: { truck: true } } as const
   const drawn = (): Mesh<InstancedBufferGeometry, ShaderMaterial>[] => outline.group.children.filter(({ visible }) => visible) as Mesh<InstancedBufferGeometry, ShaderMaterial>[]
   outline.update(chosen, { ...around, truck }, view)

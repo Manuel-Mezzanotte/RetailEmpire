@@ -145,7 +145,8 @@ test('TECNICA 11: un camion ogni due minuti veri; compare con il primo tratto e 
       crates = there
     }
   })
-  assert.deepEqual(came, [20, 140, 260, 380, 500, 620])
+  // parte quanto basta per scaricare al minuto 26, e poi ogni due ore
+  assert.deepEqual(came, [26, 146, 266, 386, 506, 626].map((at) => at - COMES))
   assert.deepEqual(left, came.map((at) => at + COMES + STAY + GOES))
   for (const at of new Set(delivered)) assert.ok(came.includes(at - COMES), `un collo compare al minuto ${at}`)
   assert.ok(new Set(delivered).size >= 5)
