@@ -10,9 +10,10 @@ import { enter } from '../../src/rules/people/people'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
-import { put } from './placing'
-import { at, go, inLot, newShop, pass, sound } from './shop'
-import { onTheWay } from './stock'
+import { label } from './errands'
+import { put, S, shopWith } from './placing'
+import { at, go, inLot, must, newShop, pass, sound } from './shop'
+import { onTheWay, toDock, toShelf } from './stock'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
 const file = (state: State): SavedGame => JSON.parse(JSON.stringify(pack(state)))
@@ -138,24 +139,43 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
 })
 
 /** Una partita in cui c'è di tutto: di ogni elenco almeno una riga, e ogni voce che può essere `null` una volta lo è e una volta no. */
-function fullGame(): State {
-  const busy = new BusyShop(newShop(), 7), { state } = busy
+function fullGame(seed = 7): State {
+  const busy = new BusyShop(newShop(), seed), { state } = busy
   for (let i = 0; i < 2_000; i++) busy.step()
   pay(state, { kind: 'goods', amount: -100, transport: 100, about: state.furniture[0].id })
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
+  // un cliente con la sua spesa, che non torna da nessuna parte (ME-07 vale per chi lavora)
+  enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0 }).goods.push({ product: 'rice', units: 1, home: null })
   // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
   put(state, ['wall-shelf-small', 2, 2, 2], 'ghost')
   const [col, row] = inLot(ownerOf(state).cell)
-  apply(state, { do: 'owner.work', work: { kind: 'build', furniture: put(state, ['wall-shelf-small', col, row, 2], 'parcel') } })
+  const { ok } = apply(state, { do: 'owner.work', work: { kind: 'build', furniture: put(state, ['wall-shelf-small', col, row, 2], 'parcel') } })
   advance(state, state.now + 1_000)
-  assert.ok(ownerOf(state).gesture, 'sta montando')
-  return state
+  // il caso può averlo lasciato dove un pacco gli chiude la strada: allora si prova con un'altra partita
+  return ok && ownerOf(state).gesture ? state : fullGame(seed + 1)
+}
+/** Un rifornimento, dal clic in poi: le penne sono un po' allo scarico e un po' in magazzino, e poi c'è il riso. */
+function stocking(): readonly State[] {
+  const state = shopWith(['wall-shelf-large', 2, 2, S], ['wall-shelf-small', 5, 2, S], ['storage-rack-small', 16, 2, S]), [large, small, rack] = state.furniture.slice(-3).map(({ id }) => id)
+  label(state, large, 'penne')
+  label(state, small, 'penne')
+  toDock(state, 0, 'penne', 5)
+  toShelf(state, rack, 1, 'penne', 40)
+  must(state, { do: 'owner.work', work: { kind: 'restockProduct', product: 'penne' } })
+  const seen: State[] = [], owner = ownerOf(state)
+  let doing: unknown = null
+  while (state.tasks.length > 0 && seen.length < 4) {
+    if (owner.gesture !== doing || seen.length === 0) seen.push(structuredClone(state))
+    doing = owner.gesture
+    advance(state, state.now + 100)
+  }
+  return seen
 }
 type Holder = Record<string, unknown>
 /** Ogni voce di un valore, con ciò che la contiene. `kind` è uguale per tutte le righe di un elenco: `.people[].goal`. */
-function* entriesOf(value: unknown, kind = ''): Iterable<{ readonly kind: string; readonly holder: Holder; readonly key: string }> {
+function* entriesOf(value: unknown, kind = ''): Generator<{ readonly kind: string; readonly holder: Holder; readonly key: string }> {
   if (typeof value !== 'object' || value === null) return
   for (const key of Object.keys(value)) {
     const inside = kind + (Array.isArray(value) ? '[]' : `.${key}`)
@@ -167,17 +187,21 @@ const typeOf = (value: unknown): string => (value === null ? 'niente' : Array.is
 const SAMPLES: readonly unknown[] = [5, 'una parola', true, null, [], {}]
 
 test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una di un altro tipo, non si apre (PA-119)', () => {
-  const state = fullGame(), good = file(state)
-  assert.equal(why(good), 'aperta')
-  /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
-  const seen = new Map<string, Set<string>>(), ordered = newShop()
+  const ordered = newShop(), waiting = newShop()
   onTheWay(ordered, 60, [['rice', 10]])
-  for (const game of [newShop(), ordered, state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
+  // allo scarico ci stanno sei colli: il settimo aspetta sul camion
+  advance(waiting, onTheWay(waiting, 30, [['rice', 70]]).arrives)
+  // le più piccole per prime: si rovina la prima che ha quella voce
+  const games = [newShop(), ordered, waiting, ...stocking(), fullGame()].map((state) => ({ state, good: file(state) }))
+  for (const { good } of games) assert.equal(why(good), 'aperta')
+  /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
+  const seen = new Map<string, Set<string>>()
+  for (const { state } of games) for (const { kind, holder, key } of entriesOf(state)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
   assert.ok(seen.size > 100, `voci: ${seen.size}`)
   const opened: string[] = []
-  /** Rovina la prima voce di quel nome, in una copia, e prova ad aprirla. */
+  /** Rovina la prima voce di quel nome, in una copia della prima partita che ce l'ha, e prova ad aprirla. */
   const tryWith = (kind: string, what: string, spoil: (holder: Holder, key: string) => void): void => {
-    const copy = structuredClone(state)
+    const { state, good } = games.find((game) => entriesOf(game.state).some((entry) => entry.kind === kind))!, copy = structuredClone(state)
     for (const entry of entriesOf(copy)) if (entry.kind === kind) { spoil(entry.holder, entry.key); break }
     try {
       unpack({ ...good, ...columns(copy) })

@@ -181,7 +181,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-53 · 💡 Un ripiano, un arredo o un prodotto.** «Rifornisci» riempie quello che si è scelto: un ripiano solo, tutti i ripiani di un arredo, oppure tutti quelli di un prodotto. `fase 1 · guida 24`
 
-**ME-54 · Fin dove si riempie.** Fino in cima, o finché c'è merce. Se non basta un viaggio se ne fa un altro, e prima di ripartire si ricontrolla quanto manca. `fase 1 · guida 24, 55 e 92`
+**ME-54 · Fin dove si riempie.** Fino in cima, o finché c'è merce. Se non basta un viaggio se ne fa un altro, e prima di ripartire si ricontrolla quanto manca. 💡 In un ordine ogni ripiano si riempie **una volta sola**: arrivato in cima è finito, anche se poi un cliente ne prende. Quanto manca si ricontrolla solo per quello che si sta riempiendo. I ripiani di un ordine sono quelli a cui mancava qualcosa quando lo si è dato: uno già pieno, o assegnato dopo, non ne fa parte. *Perché: con i clienti che comprano un «Rifornisci» non finirebbe mai, e finché non lo automatizzi lo fai a mano.* `fase 1 · guida 24, 55 e 92`
 
 **ME-55 · Un obiettivo più basso.** Con il nodo «Soglia di scorta» il giocatore può fermare il rifornimento a un numero di pezzi scelto per ogni prodotto (cap. 7). Se nei ripiani di quel prodotto non ci stanno tanti pezzi, un avviso lo dice. Quando un ripiano chiede merce alla squadra è scritto nel cap. 6. `fase 3 · guida 24`
 
