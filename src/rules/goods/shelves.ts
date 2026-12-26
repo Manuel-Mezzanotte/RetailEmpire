@@ -6,7 +6,7 @@ import { planOf, type Walkers } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import type { FurnitureState, Part, State, Stay } from '../state'
 import { roomFor, unitsFree, type Reserves } from './reserved'
-import { isStorage, rowOf } from './storage'
+import { isStorage, racksOf, rowOf } from './storage'
 
 /** Un ripiano in sala con un cartellino. */
 export interface Labelled {
@@ -62,8 +62,7 @@ function stepsToShelf(state: State, furniture: FurnitureState, shelf: number, { 
 export function sourcesOf(state: State, product: CatalogId, reserves: Reserves, from: Start): readonly Part[] {
   const free = (place: Stay): Part => ({ place, units: unitsFree(state, place, product, reserves) }), hasSome = ({ units }: Part): boolean => units > 0
   const dock = state.dock.map((_, crate) => free({ at: 'atDock', crate })).filter(hasSome).sort((a, b) => a.units - b.units)
-  const modules = state.furniture.filter(({ state: stage, model }) => stage === 'ready' && isStorage(getFurniture(model)))
-    .flatMap((furniture) => furniture.shelves.map(({ label }, index) => ({ furniture, shelf: index + 1, isOthers: label !== null && label !== product })))
+  const modules = racksOf(state).flatMap((furniture) => furniture.shelves.map(({ label }, index) => ({ furniture, shelf: index + 1, isOthers: label !== null && label !== product })))
     .flatMap(({ furniture, shelf, isOthers }) => {
       const part = free({ at: 'inStockroom', furniture: furniture.id, shelf })
       return hasSome(part) ? [{ part, isOthers, steps: stepsToShelf(state, furniture, shelf, from) }] : []

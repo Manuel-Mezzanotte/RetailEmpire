@@ -3,7 +3,7 @@ import { getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id, Time } from '../../shared/basics'
 import type { OwnerWork } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
-import { everyStack } from '../goods/count'
+import { whereIs } from '../goods/count'
 import { boardAfterArrivals } from '../goods/incoming'
 import { unitsOf } from '../goods/move'
 import { share, sumOf } from '../goods/parts'
@@ -45,11 +45,10 @@ export function isBringing(state: State, product: CatalogId, furniture: Id | nul
   const shelvesOf = (work: OwnerWork): readonly Labelled[] => (work.kind === 'restock' ? chosen(state, work) : work.kind === 'restockProduct' ? labelledFor(state, work.product) : [])
   return state.tasks.some(({ work, who }) => {
     if (!shelvesOf(work).some(({ label, place }) => label === product && (furniture === null || isIn(place, furniture)))) return false
-    return unitsOf(getById(state.people, who, 'la persona').goods, product) > 0 || isInBack(state, product)
+    const { atDock, inStockroom } = whereIs(state)(product)
+    return atDock + inStockroom > 0 || unitsOf(getById(state.people, who, 'la persona').goods, product) > 0
   })
 }
-const isInBack = (state: State, product: CatalogId): boolean =>
-  [...everyStack(state)].some((stack) => stack.product === product && (stack.at === 'atDock' || stack.at === 'inStockroom'))
 
 /** Quelli del comando che si possono ancora riempire. Se l'arredo non c'è più, nessuno. */
 function chosen(state: State, { furniture: id, shelves }: { readonly furniture: Id; readonly shelves: readonly number[] }): readonly Labelled[] {
