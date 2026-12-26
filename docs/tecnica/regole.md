@@ -444,6 +444,8 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 - **Quanto accettano di pagare** lo dice la riga «Normale» di SO-07.
 - **Chi della sua lista non prenderebbe niente**, né ai prezzi di oggi né a quelli consigliati, resta a casa. Si guarda nel minuto in cui partirebbe. 💡 *Perché allora:* fino a un attimo prima i prezzi possono cambiare.
 
+**La sveglia di una persona** la segue chi la riguarda: di chi lavora il suo incarico, di un cliente la sua visita (`customers/visit.ts`). Un cliente che se ne va cerca a ogni passo la casella della strada più vicina e, finito l'ultimo passo, sparisce (CO-51). 💡 *Perché a ogni passo:* se intanto la pianta cambia può essere un'altra (CO-53).
+
 ### Gli incarichi
 
 Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro, scritto come nel comando ([formati.md](formati.md), 2). `trip` è il viaggio in corso, se porta merce: da dove prenderla e dove portarla, cioè ciò che ha riservato (ME-06). `toFill` sono i ripiani che restano a un «Rifornisci» (ME-54). Dalla fase 3 si aggiunge chi l'ha chiesto e quando. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
