@@ -2,7 +2,7 @@
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
 import { getFurniture, getStructure } from '../catalog'
 import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
-import { COLUMNS } from '../shared/basics'
+import { COLUMNS, cellFrom } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { PageState } from '../shared/envelopes'
 import type { Change, Frame } from '../shared/frame'
@@ -67,8 +67,14 @@ export interface Painter {
   close(): void
 }
 
-/** Quanto dura il cerchietto di SC-38, in secondi. */
+/** Quanto dura il cerchietto di SC-38, in secondi; quanto è largo all'inizio e alla fine, in metri. */
 export const MARK = 0.9
+const CIRCLE = { from: 1.2, to: 0.4 }
+/** Com'è quando gli restano `left` secondi: si stringe sul punto, in fretta all'inizio, e alla fine svanisce (AS-101). */
+export function circleAt(left: number): { readonly size: number; readonly alpha: number } {
+  const part = left / MARK
+  return { size: CIRCLE.to + (CIRCLE.from - CIRCLE.to) * part * part, alpha: Math.min(1, part * 2) }
+}
 /** Un fotogramma non può valere di più, in secondi: dopo una pausa del browser non si recupera tutto insieme. */
 const LONGEST_FRAME = 0.1
 /** Quanto ci si avvicina volando verso una cosa: abbastanza per riconoscerla, senza perdere ciò che ha intorno. */
@@ -195,7 +201,8 @@ class Stage implements World, Gestures {
   flyTo(where: Thing | 'all' | 'owner'): void {
     const { scene } = this
     if (!scene) return
-    if (where === 'all') { this.camera.fly(this.wholeShop(scene, this.camera.saved().turn), this.now.calm); return }
+    // la prima inquadratura, con l'ingresso verso chi gioca: anche se intanto la si è girata (AS-50)
+    if (where === 'all') { this.camera.fly(this.wholeShop(scene, 0), this.now.calm); return }
     const at = whereIs(scene.play, where === 'owner' ? { owner: true } : where)
     if (at) this.camera.flyTo({ ...at, distance: Math.min(this.camera.saved().distance, FLY_DISTANCE) }, this.now.calm)
   }
@@ -251,6 +258,8 @@ class Stage implements World, Gestures {
     play.tick(seconds, (change) => {
       hand.arrived(change)
       if (change.is === 'structure') this.camera.setLot(landOf(change.structure.lots))
+      // dove si è cliccato c'era un arredo: il segno va dove il proprietario arriva davvero (SC-38)
+      if (change.is === 'path' && scene.mark && change.cells.length) scene.mark = { ...scene.mark, cell: cellFrom(change.cells[change.cells.length - 1]) }
       this.painter.changed(change)
       // la pianta o il saldo sono cambiati: la sagoma va giudicata di nuovo
       if (change.is === 'furniture' || change.is === 'structure' || change.is === 'balance' || change.is === 'dock') this.pointerMoved = true
@@ -273,9 +282,7 @@ class Stage implements World, Gestures {
     this.pointerMoved = false
     if (scene.hand.what) this.lookWithHand(scene, moved)
     else {
-      const free = this.pointer && !this.pressed ? this.painter.thingAt(this.pointer.x, this.pointer.y) : null
-      // il pavimento non si accende: non è una cosa che si sceglie
-      const thing = free && 'cell' in free ? null : free
+      const thing = this.pointer && !this.pressed ? lightsUp(this.painter.thingAt(this.pointer.x, this.pointer.y)) : null
       const changed = !sameThing(thing, scene.over)
       scene.over = thing
       if (changed) this.dirty = true
@@ -465,6 +472,9 @@ class Stage implements World, Gestures {
     this.tell({ is: 'resync' })
   }
 }
+
+/** Che cosa si accende passandoci sopra (SC-35): solo ciò che si può scegliere. Il pavimento no; un muro da quando ha la sua scheda (SC-45, giro 4). */
+const lightsUp = (thing: Thing | null): Thing | null => (thing && ('cell' in thing || 'wall' in thing) ? null : thing)
 
 /** Un avviso del mouse, a cui manca solo il punto. */
 type Spoken = WorldEvent extends infer Event ? (Event extends { readonly x: number } ? Omit<Event, 'x' | 'y'> : never) : never

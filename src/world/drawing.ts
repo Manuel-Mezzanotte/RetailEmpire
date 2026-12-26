@@ -31,7 +31,7 @@ import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
 import { Signs, countdowns, minutesLeft } from './signs'
 import type { Painter, Scene, Settings } from './stage'
-import { MARK } from './stage'
+import { circleAt } from './stage'
 import { Stock } from './stock'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
@@ -213,9 +213,8 @@ export class Drawing implements Painter {
       marks.add({ shape: 'ring', x, z, width: RING, length: RING, alpha: 1 })
     }
     if (mark) {
-      const part = 1 - mark.left / MARK, size = 0.5 + part * 0.6
-      const x = mark.cell.col - 0.5, z = mark.cell.row - 0.5
-      marks.add({ shape: 'circle', x, z, width: size, length: size, alpha: Math.min(1, (1 - part) * 2) })
+      const { size, alpha } = circleAt(mark.left)
+      marks.add({ shape: 'circle', x: mark.cell.col - 0.5, z: mark.cell.row - 0.5, width: size, length: size, alpha })
     }
     marks.done()
   }
