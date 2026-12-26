@@ -40,6 +40,8 @@ export const bars = {
       another: ({ price, after }: { price: Cents; after: Cents }) => `Ne compri un altro: ${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva tra ${duration(delivery)}, poi ${duration(building)} di montaggio`,
       atOnce: 'È pronto appena pagato',
+      // al posto del prezzo, per ciò che si sposta (SC-43)
+      free: 'Gratis',
       // SO-13: dopo questa spesa non basterebbero i soldi per…
       shortCheckout: 'Dopo non bastano per una cassa',
       shortGoods: 'Dopo non bastano per la prima merce',

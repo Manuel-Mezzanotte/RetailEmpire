@@ -139,6 +139,41 @@ test('SC-42: con Maiusc ne resta in mano un altro uguale, e il suo preventivo co
   assert.deepEqual([open().is, sent.length], ['nothing', 2])
 })
 
+// il codice di SC-43 arriva con il pulsante «Sposta» della scheda
+test('spostando: in mano c’è l’arredo che c’è già, un clic lo posa gratis e la mano resta vuota, anche con Maiusc', async (t) => {
+  const { controls, open, sent, reply, held, why, place, pick, drawn, pages } = start(t), what = { id: 7, model: 'checkout-compact', number: 2 }
+  pick({ furniture: 7 })
+  drawn()
+  // non costa niente: non c'è un preventivo da chiedere
+  controls.move(what)
+  assert.deepEqual([open(), drawn(), pages()], [{ is: 'moving', what }, ['select null', 'hold {"model":"checkout-compact","moving":7}'], []])
+  held(TAKEN)
+  assert.equal(why(), 'place.taken')
+  held(null)
+  assert.equal(why(), 'va bene')
+  // rifiutato all'ultimo istante, resta in mano
+  place(true)
+  await reply({ ok: false, why: NO_WAY })
+  assert.deepEqual([open().is, drawn()], ['moving', ['answer {"ok":false,"why":{"code":"walk.noWay"}}']])
+  place(true)
+  await reply({ ok: true })
+  assert.deepEqual([open().is, drawn(), why()], ['nothing', ['answer {"ok":true}', 'hold null'], null])
+  const command = { do: 'furniture.move', furniture: 7, place: PLACE }
+  assert.deepEqual(sent, [command, command])
+})
+
+test('spostando: con Esc non parte nessun comando; una risposta che arriva tardi non toglie di mano ciò che si è preso dopo', async (t) => {
+  const { controls, open, sent, reply, place, drawn } = start(t), what = { id: 7, model: 'checkout-compact', number: 2 }, other = { id: 9, model: 'fridge-double-door', number: 1 }
+  controls.move(what)
+  assert.deepEqual([controls.close(), open().is, sent], [true, 'nothing', []])
+  controls.move(what)
+  place()
+  controls.move(other)
+  drawn()
+  await reply({ ok: true })
+  assert.deepEqual([open(), drawn()], [{ is: 'moving', what: other }, ['answer {"ok":true}']])
+})
+
 test('con Esc la sagoma sparisce, e non si paga niente', (t) => {
   const { controls, open, sent, held, beside, drawn } = start(t)
   controls.take('checkout-compact', 60_000)
