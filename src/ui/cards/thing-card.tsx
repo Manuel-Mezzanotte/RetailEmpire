@@ -18,8 +18,9 @@ import { useLanguage, useTexts } from '../language'
 import { Choices } from '../parts/choice'
 import { AssignList } from './assign-list'
 import { OnIt } from './button-row'
+import { CheckoutFacts } from './checkout-facts'
 import { Frame, useGone } from './frame'
-import { isRack } from './layout'
+import { isCheckout, isRack } from './layout'
 import { MoveOrSell } from './move-or-sell'
 import { SaleChoices, SaleQuestion } from './sale-question'
 import { Says } from './says'
@@ -111,7 +112,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
           <div className="flex flex-col gap-3">
             {/* prima di tutto che cosa succede (SC-56) */}
             <Says could={couldSay(page)}>{page.says}</Says>
-            {page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, focus: null })} />}
+            {isCheckout(page.model) ? <CheckoutFacts page={page} /> : page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, focus: null })} />}
           </div>
         )}
       </div>

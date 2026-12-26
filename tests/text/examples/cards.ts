@@ -42,6 +42,7 @@ export const cards: Examples<typeof texts.it> = {
       toDock: [{ units: 1 }, { units: 20 }],
     },
   },
+  checkout: { words: { filled: [{ units: 340, holds: 500 }, { units: 0, holds: 2_000 }] } },
   dock: {
     words: {
       waiting: [{ crates: 1 }, { crates: 6 }],

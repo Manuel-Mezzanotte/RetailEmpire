@@ -86,6 +86,13 @@ export const cards: typeof italian = {
       withoutModule: 'left without a module',
     },
   },
+  checkout: {
+    words: {
+      bags: 'Bags',
+      filled: ({ units, holds }) => `${count(units)} of ${count(holds)}`,
+      bringing: 'You’re already bringing the bags.',
+    },
+  },
   dock: {
     buttons: {
       store: 'Take to stockroom',

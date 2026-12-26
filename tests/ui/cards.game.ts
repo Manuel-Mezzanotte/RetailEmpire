@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { DELIVERY, FIRST, FRIDGE, FULL, list, openCard } from './cards-tools'
+import { BAGS, DELIVERY, FIRST, FRIDGE, FULL, list, openCard } from './cards-tools'
 import { chosen, resize, tabTo, where, whereStill } from './looking'
 import { button, cell, inShop, lines, point, tablet, take } from './shop-page'
 import { card, SMALLEST } from './states'
@@ -61,7 +61,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     }
     assert.deepEqual(await sides(), [0, 12, 12])
     // una cassa ha un ripiano solo, quello delle sue buste (ME-112): non c'è niente da scegliere, e un altro prodotto non glielo si dà
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', 'Buste di carta', '500/500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €', ...LAST])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', 'Buste', '500 su 500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €', ...LAST])
     assert.deepEqual(await sides(), [0, 12, 12])
   }, FULL)
   // un pacco da montare non ha ancora ripiani: quell'elenco non c'è, nemmeno vuoto
@@ -299,6 +299,36 @@ test('SC-59: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e
   await inShop(async (page) => {
     assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(2), ['Tutto', 'Libero', 'Libero', 'Libero, primo modulo', 'Assegna prodotto', 'Pagato 260 €', ...LAST])
   }, 'show=empty')
+})
+
+test('ME-112 e SC-59: una cassa dice quante buste ha, «Buste: 100 su 500»; il nome porta a dove si ordinano, «Rifornisci» gliele fa portare, e se nel retro non ce ne sono è spento e lo dice', async () => {
+  await inShop(async (page) => {
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), [
+      'Cassa 1', 'Tutto a posto.', 'Buste', '100 su 500', 'Rifornisci', 'Buste di carta: non c’è niente da portare', 'Pagato 600 €', ...LAST,
+    ])
+    // un ripiano già loro: non gli si dà un prodotto, non si libera e non si svuota
+    for (const name of ['Assegna prodotto', 'Riporta in magazzino', 'Libera']) assert.equal(await button(page, name).count(), 0)
+    const name = await where(button(page, 'Buste')), units = await where(card(page).getByText('100 su 500'))
+    assert.ok(name.x < units.x && Math.abs(name.y + name.height / 2 - units.y - units.height / 2) <= 1, JSON.stringify({ name, units }))
+    await button(page, 'Buste').click()
+    await tablet(page, 'Prodotti').getByRole('heading', { name: 'Buste di carta', exact: true }).waitFor()
+    await tablet(page, 'Prodotti').getByRole('button', { name: 'Ordina', exact: true }).first().waitFor()
+    await button(page, 'Indietro: Cassa 1').click()
+    await card(page).getByText('100 su 500').waitFor()
+  }, FRIDGE)
+  await inShop(async (page) => {
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Qui mancano le buste di carta.', 'Buste', '0 su 500', 'Rifornisci', 'Pagato 600 €', ...LAST])
+    const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Vendi'))], before = await all(), pressing = await where(button(page, 'Rifornisci'))
+    await page.keyboard.press('Enter')
+    const coming = card(page).getByText('Ci stai già portando le buste.')
+    await coming.waitFor()
+    assert.deepEqual([await button(page, 'Rifornisci').count(), (await where(coming)).y, await all()], [0, pressing.y, before])
+    await page.keyboard.press('Space')
+    await coming.waitFor({ state: 'detached', timeout: 30_000 })
+    // un collo solo, da cento
+    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Tutto a posto.', 'Buste', '100 su 500', 'Rifornisci', 'Buste di carta: non c’è niente da portare', 'Pagato 600 €', ...LAST])
+    assert.deepEqual([await all(), await where(button(page, 'Rifornisci'))], [before, pressing], 'la scheda si è mossa da sola')
+  }, BAGS)
 })
 
 test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima ciò che il negozio ha già o che arriva e non è su un ripiano, poi il resto con quanti pezzi ci stanno, in fondo ciò che lì non va e perché', async () => {
