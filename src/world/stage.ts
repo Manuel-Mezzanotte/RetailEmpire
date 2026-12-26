@@ -249,8 +249,8 @@ class Stage implements World, Gestures {
     if (scene.mark && (scene.mark.left -= seconds) <= 0) scene.mark = null
     const moved = this.camera.tick(seconds)
     if (moved === 'stopped') this.tell({ is: 'camera', camera: this.camera.saved() })
-    // con la vista che si muove o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
-    if (this.pointerMoved || moved !== 'still' || !still) this.lookUnder(scene)
+    // con la vista che si muove, un muro che scende o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
+    if (this.pointerMoved || this.dirty || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
     this.dirty = this.painter.draw(seconds)
   }
@@ -272,7 +272,8 @@ class Stage implements World, Gestures {
     }
   }
 
-  private lookWithHand(scene: Scene, moved: boolean): void {
+  /** `again`: il posto va giudicato di nuovo, anche se è lo stesso. */
+  private lookWithHand(scene: Scene, again: boolean): void {
     const { hand } = scene, { what } = hand
     if (scene.over) {
       scene.over = null
@@ -287,16 +288,17 @@ class Stage implements World, Gestures {
       return
     }
     if ('dropper' in what) return
-    if (moved) hand.point(this.targetOf(what))
+    // la sagoma sta sempre sotto il puntatore, anche quando a muoversi è la vista: si compra solo dove si vede verde
+    const moved = hand.point(this.targetOf(what))
     if (!hand.at) {
       if (this.told.heldAt) {
         this.told.heldAt = ''
+        this.dirty = true
         this.tell({ is: 'held', x: 0, y: 0, what, at: null, why: null })
       }
-      this.dirty = true
       return
     }
-    if (moved) hand.judged(judge(scene.play, what, hand.at))
+    if (moved || again) hand.judged(judge(scene.play, what, hand.at))
     const point = this.ghostPoint(what, hand.at), { why, replaces, after } = hand.verdict
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
     const now = JSON.stringify([hand.at, why, replaces, after, Math.round(point.x), Math.round(point.y)])

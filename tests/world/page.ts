@@ -58,9 +58,9 @@ export function openPage() {
     addEventListener: (name: string, listener: Listener) => { listeners.set(name, listener) },
     removeEventListener: (name: string) => { listeners.delete(name) },
   }
-  let waiting: ((now: number) => void) | null = null, now = 0, watched = false
+  let waiting: ((now: number) => void) | null = null, now = 0, watched: (() => void) | null = null
   Object.assign(globalThis, {
-    ResizeObserver: class { observe(): void { watched = true } disconnect(): void { watched = false } },
+    ResizeObserver: class { constructor(private readonly resized: () => void) {} observe(): void { watched = this.resized } disconnect(): void { watched = null } },
     requestAnimationFrame: (next: (now: number) => void) => { waiting = next; return 1 },
     cancelAnimationFrame: () => { waiting = null },
   })
@@ -93,6 +93,8 @@ export function openPage() {
         next?.(now)
       }
     },
+    /** La finestra cambia misura. */
+    resize(width: number, height: number): void { Object.assign(canvas, { clientWidth: width, clientHeight: height }); watched?.() },
     /** Il browser si blocca, o la pagina resta nascosta. */
     freeze(seconds: number): void { now += seconds * 1000 },
     /** Il mouse va su un punto del pavimento, in metri. */
@@ -102,6 +104,8 @@ export function openPage() {
     },
     down(button = 0, more = {}): void { mouse.button = button; fire('pointerdown', more) },
     move(x: number, y: number): void { mouse.x += x; mouse.y += y; fire('pointermove') },
+    /** Il mouse esce dal negozio, per esempio su una barra. */
+    leave(): void { fire('pointerleave') },
     up(more = {}): void { fire('pointerup', more) },
     click(more = {}): void { page.down(0, more); page.up(more) },
     rightClick(): void { page.down(2); page.up() },
