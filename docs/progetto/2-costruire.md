@@ -212,7 +212,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-41 · Verde o rossa.** Se il posto va bene la sagoma è verde, con un segno di spunta. Se non va bene è rossa e si legge il motivo. Il controllo si rifà a ogni movimento e a ogni rotazione. `fase 1 · guida 9`
 
-**CO-42 · 💡 Confermare.** Il clic sinistro su un posto valido compra l'arredo, lo paga una volta sola e riserva lo spazio; poi in mano non resta niente. Finché si tiene premuto Maiusc ne resta in mano un altro uguale, e la barra dice «Ne compri un altro: 600 €, restano 300 €»; da soli, fino a Esc, restano in mano solo i pezzi di CO-22. Su una sagoma rossa il clic non fa niente, e un doppio clic compra sempre una volta sola. *Perché: un clic distratto comprerebbe una seconda cassa, e un ordine pagato non si annulla (CO-59).* `fase 1 · guida 9, dec. 39`
+**CO-42 · 💡 Confermare.** Il clic sinistro su un posto valido compra l'arredo, lo paga una volta sola e riserva lo spazio; poi in mano non resta niente. Finché si tiene premuto Maiusc ne resta in mano un altro uguale, e la barra dice «Ne compri un altro: 600 €, restano 300 €». «Restano» è sempre quanto resta dopo il prossimo clic, cioè dopo un acquisto solo, con Maiusc o senza. Da soli, fino a Esc, restano in mano solo i pezzi di CO-22. Su una sagoma rossa il clic non fa niente, e un doppio clic compra sempre una volta sola. *Perché: un clic distratto comprerebbe una seconda cassa, e un ordine pagato non si annulla (CO-59).* `fase 1 · guida 9, dec. 39`
 
 **CO-43 · Annullare.** Con Esc la sagoma sparisce e non si paga niente. Riaprendo il tablet si ritrova la stessa categoria. `fase 1 · guida 9`
 

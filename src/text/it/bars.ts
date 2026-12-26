@@ -43,6 +43,7 @@ export const bars = {
       // SO-13: dopo questa spesa non basterebbero i soldi per…
       shortCheckout: 'Dopo non bastano per una cassa',
       shortGoods: 'Dopo non bastano per la prima merce',
+      shortBags: 'Dopo non bastano per le buste',
     },
   },
   /** La riga accanto al puntatore, dopo il nome (SC-35). */

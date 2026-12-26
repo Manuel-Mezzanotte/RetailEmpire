@@ -26,13 +26,19 @@ interface TabletProps<Section extends string> {
 
 /**
  * Il tablet (SC-02, SC-70): la cornice scura, con il simbolo, le sezioni, il saldo, l'ora con la pausa e la ✕, e sotto lo schermo chiaro
- * (AS-27). Si chiude anche con un clic fuori, cioè sul negozio (SC-03).
+ * (AS-27). Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie del testo e lascia il mouse
+ * oltre il bordo non ha chiesto di chiudere.
  */
 export function Tablet<Section extends string>({ symbol, sections, open, onSection, bar, onPause, onClose, children }: TabletProps<Section>) {
-  const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null)
+  const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
   useOwnFocus(box)
   return (
-    <div className="absolute inset-0 grid place-items-center bg-black/20" onClick={({ target, currentTarget }) => { if (target === currentTarget) onClose() }}>
+    <div
+      className="absolute inset-0 grid place-items-center bg-black/20"
+      onPointerDown={({ target, currentTarget }) => { outside.current = target === currentTarget }}
+      onPointerUp={({ target, currentTarget }) => { outside.current &&= target === currentTarget }}
+      onClick={() => { if (outside.current) onClose() }}
+    >
       <section
         ref={box}
         role="dialog"

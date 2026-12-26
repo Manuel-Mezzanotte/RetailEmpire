@@ -169,6 +169,38 @@ test('SC-03: si chiude con la ✕, con Esc e con un clic sul negozio vuoto, e di
   })
 })
 
+test('SC-03: un clic chiude il tablet solo se comincia e finisce fuori, con il tablet già aperto', async () => {
+  await inShop(async (page) => {
+    const stays = async (what: string): Promise<void> => {
+      await page.waitForTimeout(250)
+      assert.equal(await tablet(page).count(), 1, `il tablet si è chiuso: ${what}`)
+    }
+    // il tasto è già giù sul negozio quando il tablet si apre, sotto di lui o di fianco
+    for (const [x, y] of [[650, 260], [20, 200]] as const) {
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.keyboard.press('1')
+      await whereStill(tablet(page))
+      await page.mouse.up()
+      await stays(`premuto in ${x}, ${y} prima di aprirlo`)
+      await page.keyboard.press('Escape')
+      await tablet(page).waitFor({ state: 'detached' })
+    }
+    // si sceglie del testo e si lascia il mouse oltre il bordo, o il contrario
+    await page.keyboard.press('1')
+    const box = await whereStill(tablet(page)), inside = { x: box.x + 300, y: box.y + 200 }, outside = { x: 20, y: 200 }
+    for (const [from, to] of [[inside, outside], [outside, inside]]) {
+      await page.mouse.move(from.x, from.y)
+      await page.mouse.down()
+      await page.mouse.move(to.x, to.y, { steps: 4 })
+      await page.mouse.up()
+      await stays(JSON.stringify({ from, to }))
+    }
+    await page.mouse.click(outside.x, outside.y)
+    await tablet(page).waitFor({ state: 'detached' })
+  })
+})
+
 test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () => {
   await inShop(async (page) => {
     // con «riduci movimento» i voli sono salti (AS-107), e così 0 riporta subito la vista com'era all'inizio

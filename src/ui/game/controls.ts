@@ -189,6 +189,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     },
 
     hear(event) {
+      // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
+      if (state.open.is === 'tablet' && (event.is === 'pick' || event.is === 'walkTo')) return
       switch (event.is) {
         case 'over':
           pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
