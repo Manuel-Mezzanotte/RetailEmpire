@@ -138,6 +138,8 @@ test('ME-41, ME-42, ME-56, ME-58: un collo che entra a metà conta allo scarico,
   game.order([{ product: 'spaghetti', crates: 1 }])
   game.pass(120_000, () => 60_000)
   assert.deepEqual([inside(game, rack), dock(game)], ['100 spaghetti, 100 sugar', '15 spaghetti, -, -, -, -, -'])
+  // un altro collo starebbe in due posti dello scarico, 5 pezzi e 15; due in tre posti. Ma sono sempre un collo, e due
+  assert.deepEqual([crates(game, [{ product: 'spaghetti', crates: 1 }]), crates(game, [{ product: 'spaghetti', crates: 2 }])], [[0, 1], [0, 2]])
   assert.deepEqual(game.work({ kind: 'store' }), { code: 'takeBack.noRoom', units: 15 })
   // un viaggio da un collo: i 15 dello scarico e 5 dal modulo; poi i 10 che mancano
   game.work({ kind: 'restock', furniture: wall, shelves: [1] })

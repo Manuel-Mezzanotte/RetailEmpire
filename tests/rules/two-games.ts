@@ -74,6 +74,11 @@ function read(book: Workbook): Record<string, unknown> {
   }
 }
 
+/** Una riga del registro (SO-29). `about` è `null` per la merce messa dal comando delle partite pronte. */
+interface Row {
+  readonly at: number; readonly kind: 'goods' | 'furniture' | 'resale'; readonly about: Id | CatalogId | null
+  readonly amount: number; readonly profit: number; readonly after: number; readonly lines: readonly { readonly product: CatalogId; readonly units: number; readonly price: number }[]
+}
 /** Ciò che sta su un ripiano, o in un modulo, di un arredo già montato. */
 export type Load = readonly { readonly product: CatalogId; readonly units: number }[]
 
@@ -87,6 +92,8 @@ export class TwoGames {
   readonly diary: string[] = []
   /** La stessa partita delle regole, che non si chiude mai. */
   private readonly open: State
+  /** Il registro com'è nel quaderno. */
+  private readonly ledger: Row[] = []
 
   /** Una partita nuova con tanti soldi in più, oppure una copia di un'altra, che poi va avanti per conto suo. */
   constructor(readonly name: string, from: number | TwoGames = 1, more = 5_000_000) {
@@ -94,6 +101,7 @@ export class TwoGames {
       [this.state, this.open] = [reopened(from.state), reopened(from.open)]
       this.book = from.book.copy()
       this.diary.push(...from.diary)
+      this.ledger.push(...from.ledger)
       return
     }
     [this.state, this.open] = [newShop({ seed: from }), newShop({ seed: from })]
@@ -122,6 +130,11 @@ export class TwoGames {
     return why
   }
 
+  /** Si è appena pagato, o incassato. Sull'utile pesa solo il trasporto: la merce quando si vende, gli arredi mai (SO-17). */
+  private paid(kind: Row['kind'], about: Row['about'], amount: number, transport = 0, lines: Row['lines'] = []): void {
+    this.ledger.push({ at: this.book.now, kind, about, amount, profit: 0 - transport, after: this.book.balance, lines })
+  }
+
   // ------------------------------------------------------------ le mosse
 
   work(work: OwnerWork): Reason | null {
@@ -136,7 +149,10 @@ export class TwoGames {
   /** Dei colli; `cost` è il totale letto sul tablet, se non è quello giusto. */
   order(lines: readonly OrderLine[], cost = this.book.cost(lines.filter(({ product }) => product in PRODUCTS))): Reason | null {
     const { book } = this, what = lines.map(({ product, crates }) => `${crates} ${product}`).join(', ')
-    return this.both(`ordina ${what}`, { do: 'goods.order', lines, cost }, book.whyNotOrder(lines, cost), (made) => { book.order(made, lines) })
+    return this.both(`ordina ${what}`, { do: 'goods.order', lines, cost }, book.whyNotOrder(lines, cost), (made) => {
+      book.order(made, lines)
+      this.paid('goods', made, 0 - cost, 150 + 50 * lines.reduce((all, { crates }) => all + crates, 0), lines.map(({ product, crates }) => ({ product, units: crates * PRODUCTS[product].crate, price: PRODUCTS[product].cost })))
+    })
   }
   label(id: Id, shelves: readonly number[], product: CatalogId | null): Reason | null {
     const { book } = this
@@ -144,15 +160,21 @@ export class TwoGames {
   }
   buy(model: CatalogId, spot: Spot): Reason | null {
     const { book } = this, { price } = MODELS[model]
-    return this.both(`compra ${model} in ${spot.join(' ')}`, { do: 'furniture.buy', model, place: placed(spot), cost: price }, book.why(model, spot), (made) => { book.buy(made, model, spot) })
+    return this.both(`compra ${model} in ${spot.join(' ')}`, { do: 'furniture.buy', model, place: placed(spot), cost: price }, book.why(model, spot), (made) => {
+      book.buy(made, model, spot)
+      this.paid('furniture', model, 0 - price)
+    })
   }
   move(id: Id, spot: Spot): Reason | null {
     const { book } = this, { model } = book.get(id)
     return this.both(`sposta ${model} ${id} in ${spot.join(' ')}`, { do: 'furniture.move', furniture: id, place: placed(spot) }, book.why(model, spot, id), () => { book.move(id, spot) })
   }
   sell(id: Id): Reason | null {
-    const { book } = this, { model } = book.get(id)
-    return this.both(`vendi ${model} ${id}`, { do: 'furniture.sell', furniture: id, value: MODELS[model].resale }, book.whyNotSell(id), () => { book.sell(id) })
+    const { book } = this, { model } = book.get(id), { resale } = MODELS[model]
+    return this.both(`vendi ${model} ${id}`, { do: 'furniture.sell', furniture: id, value: resale }, book.whyNotSell(id), () => {
+      book.sell(id)
+      this.paid('resale', model, resale)
+    })
   }
 
   /** Un arredo già montato, con della merce: il comando delle partite pronte. Dà il suo numero, o `null` se lì non si può. */
@@ -165,10 +187,13 @@ export class TwoGames {
     const reply = this.each((state) => applyDev(state, { do: 'dev.furniture', model, place: placed(spot), goods: load }))
     assert.ok(reply.ok, `${this.where()}: ${JSON.stringify(reply)}`)
     const id = reply.made ?? 0, piece = book.buy(id, model, spot, true)
-    book.balance -= cost
+    this.paid('furniture', model, 0 - price)
     load.forEach(({ product, units }, index) => {
       piece.shelves[index] = { label: model === CHECKOUT ? BAGS : room === 'S' ? product : null, product: units > 0 ? product : null, units }
-      if (units > 0) book.bought[product] = (book.bought[product] ?? 0) + units
+      if (units === 0) return
+      book.bought[product] = (book.bought[product] ?? 0) + units
+      book.balance -= units * PRODUCTS[product].cost
+      this.paid('goods', null, 0 - units * PRODUCTS[product].cost, 0, [{ product, units, price: PRODUCTS[product].cost }])
     })
     this.count('mette')
     this.same()
@@ -226,6 +251,8 @@ export class TwoGames {
   /** Alla fine: tutti i controlli, e la partita chiusa e riaperta tante volte è identica a quella mai chiusa, anche andando avanti. */
   end(): void {
     assert.deepEqual(check(this.state), [], this.where())
+    const rows = this.state.money.rows.map(({ at, kind, about, amount, profit, after, lines }, index) => ({ at, kind, about: this.ledger.at(index)?.about === null ? null : about, amount, profit, after, lines }))
+    assert.deepEqual(rows, this.ledger, `${this.where()}\nil registro non dice ciò che si è pagato`)
     this.reopen()
     this.pass(600_000, () => 600_000)
     assert.equal(fingerprint(this.state), fingerprint(this.open), `${this.where()}\nla partita riaperta non è più quella che è rimasta aperta`)
