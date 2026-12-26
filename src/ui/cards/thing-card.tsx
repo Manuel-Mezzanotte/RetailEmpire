@@ -18,6 +18,7 @@ import { useLanguage, useTexts } from '../language'
 import { Choices } from '../parts/choice'
 import { AssignList } from './assign-list'
 import { OnIt } from './button-row'
+import { CheckoutActions } from './checkout-actions'
 import { CheckoutFacts } from './checkout-facts'
 import { Frame, useGone } from './frame'
 import { isCheckout, isRack } from './layout'
@@ -57,7 +58,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e non cresce un attimo dopo
   const dock = usePage<DockPage>(shop, { page: 'dock' }), page = last?.page === 'furniture' && isRack(last.model) && dock === undefined ? undefined : last
   // com'era il riquadro prima dell'ultimo passo: quanto era alto, e a che punto scorreva
-  const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly tall: number; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'parcel'
+  const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly tall: number; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'checkout' || page?.page === 'parcel'
   useLayoutEffect(() => {
     const inside = box.current, card = inside?.closest('section'), was = before.current?.open === open ? before.current : null
     if (!inside?.parentElement || !card) return
@@ -100,7 +101,8 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
           {page.page === 'sale' && <SaleChoices page={page} onCancel={back} />}
           {page.page === 'parcel' && <Build page={page} />}
           {page.page === 'furniture' && page.shelves.length > 0 && <ShelfActions page={page} dock={dock} chosen={wanted(page)} takesFocus={doing.focus === 'assign'} onAssign={() => start('assign', page)} />}
-          {(page.page === 'furniture' || page.page === 'parcel') && <MoveOrSell page={page} takesFocus={doing.focus === 'sale'} onSell={() => start('sale', page)} />}
+          {page.page === 'checkout' && <CheckoutActions page={page} />}
+          {(page.page === 'furniture' || page.page === 'checkout' || page.page === 'parcel') && <MoveOrSell page={page} takesFocus={doing.focus === 'sale'} onSell={() => start('sale', page)} />}
         </div>
       )}
     >
@@ -108,6 +110,12 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         {page.page === 'assign' && from?.page === 'furniture' && <AssignList page={page} from={from} onDone={back} />}
         {page.page === 'sale' && <SaleQuestion page={page} />}
         {page.page === 'parcel' && <Says>{page.says}</Says>}
+        {page.page === 'checkout' && (
+          <div className="flex flex-col gap-3">
+            <Says could={[{ code: 'bags.missing' }, { code: 'checkout.unserved', waiting: 99 }]}>{page.says}</Says>
+            <CheckoutFacts page={page} />
+          </div>
+        )}
         {page.page === 'furniture' && (
           <div className="flex flex-col gap-3">
             {/* prima di tutto che cosa succede (SC-56) */}

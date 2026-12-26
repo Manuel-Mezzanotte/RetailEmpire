@@ -371,7 +371,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Arredo da deposito | I moduli: prodotto, pezzi, se è assegnato o libero; se allo scarico c'è della merce, quanta: «Allo scarico: 2 colli» (ME-46) | Assegna prodotto, Libera; se allo scarico c'è della merce, Porta in magazzino | 1 |
 | Scarico | I posti dei colli, uno per uno; quanto posto resta in magazzino | Porta in magazzino, Aggiungi uno scaffale | 1 |
 | Camion | Che cosa consegna; che cosa è rimasto a bordo (ME-35) | – | 1 |
-| Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi, «Buste: 340 su 500» (ME-112) | Servi, Rifornisci; dalla fase 3 Chiama un collega, Turni | 1 |
+| Cassa | Chi serve, quanti in fila, da quanto aspetta il primo, scontrini di oggi, «Buste: 340 su 500» (ME-112) | Servi, Rifornisci. Il principale è «Rifornisci» se mancano le buste, sennò «Servi» se c'è la fila e nessuno la serve; dalla fase 3 Chiama un collega, Turni | 1 |
 | Insegna | Nome, simbolo, colori (SC-64) | Due colori; dalla fase 2 la grandezza (SC-199) | 1 |
 | Proprietario | Che cosa fa e che cosa ha in mano | Fermati; se ha in mano della merce, Rimetti a posto (ME-65) | 1 |
 | Pezzo di muro | Che pezzo è e quanto è largo; per una porta o un divisorio, le due stanze ai lati | Cambia pezzo, Dipingi, Demolisci. Nella fase 1 solo per i muri esterni; gli altri si dipingono e basta | 1 |

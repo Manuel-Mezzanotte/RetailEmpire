@@ -60,22 +60,28 @@ test('AS-68: siepi, case e bosco stanno fuori dall’isolato e dalla strada, e n
   }
 })
 
-test('AS-68: sui terreni da comprare c’è solo qualche albero e qualche cespuglio, radi, ad almeno 6 metri dal lotto e mai sopra il marciapiede', () => {
+/** Quanto stanno lontani da un terreno comprato, almeno: gli alberi 6 metri, i cespugli 2. */
+const apart = (thing: Outside): number => (isTree(thing) ? 6 : 2)
+
+test('AS-68: sui terreni da comprare c’è solo qualche albero, ad almeno 6 metri dal lotto, e qualche cespuglio, ad almeno 2: radi, e mai sopra il marciapiede', () => {
   const trees = onLand.filter(isTree), boxes = onLand.map((thing) => boxOf(points(thing)))
   assert.ok(onLand.every((thing) => isTree(thing) || thing.piece === 'bush'))
   assert.ok(trees.length >= 25 && trees.length <= 45 && onLand.length > trees.length + 5, `${trees.length} alberi, ${onLand.length} cose`)
-  onLand.forEach(({ piece, x, z }, i) => {
-    const { minX, maxX, minZ, maxZ } = boxes[i], place = `${piece} in ${x.toFixed(1)} ${z.toFixed(1)}`
+  onLand.forEach((thing, i) => {
+    const { minX, maxX, minZ, maxZ } = boxes[i], place = `${thing.piece} in ${thing.x.toFixed(1)} ${thing.z.toFixed(1)}`
     // il lotto da cui si comincia; il marciapiede pubblico sono le due file più a sud, da 84 a 86
-    assert.ok(between(boxes[i], { minX: 48, maxX: 72, minZ: 66, maxZ: 84 }) >= 6, `${place} è a ${between(boxes[i], { minX: 48, maxX: 72, minZ: 66, maxZ: 84 }).toFixed(1)} metri dal lotto`)
+    assert.ok(between(boxes[i], { minX: 48, maxX: 72, minZ: 66, maxZ: 84 }) >= apart(thing), `${place} è a ${between(boxes[i], { minX: 48, maxX: 72, minZ: 66, maxZ: 84 }).toFixed(1)} metri dal lotto`)
     assert.ok(minX >= 0 && maxX <= 120 && minZ >= 0 && maxZ <= 84, `${place} esce dai terreni`)
   })
   // radi: le chiome coprono meno di un decimo del prato. Ma dietro il negozio, dove si guarda quasi sempre, qualcuno c'è
   assert.ok(boxes.reduce((sum, { minX, maxX, minZ, maxZ }) => sum + (maxX - minX) * (maxZ - minZ), 0) < 120 * 84 / 10)
   assert.ok(trees.filter(({ x, z }) => x > 40 && x < 80 && z > 45 && z < 60).length >= 2, 'dietro il negozio c’è solo prato')
+  // aprendo il gioco si vedono solo i primi 4 metri dietro il lotto: lì ci sono i cespugli bassi
+  const low = boxes.filter(({ minZ, minX, maxX }) => minZ > 61.5 && maxX > 44 && minX < 78)
+  assert.ok(low.length >= 4 && low.length <= 5 && low.every(({ high }) => high < 1.5), `${low.length} cespugli subito dietro il negozio`)
 })
 
-test('AS-68: quando un terreno si compra, ciò che ci sta sopra o a meno di 6 metri se ne va con la sua ombra; il resto non cambia', () => {
+test('AS-68: quando un terreno si compra, ciò che ci sta sopra se ne va con la sua ombra, e così gli alberi a meno di 6 metri e i cespugli a meno di 2; il resto non cambia', () => {
   const all = new Surroundings(library.outdoor, new Palette(), new Wardrobe(LEVELS.medium, new Palette())), { gone } = all as unknown as { gone: { value: Float32Array } }
   const shade = (one: Surroundings): Uint8Array => (one.shade.image.data as Uint8Array).slice(), before = shade(all)
   // da così in alto nessuno copre niente: chi manca, manca perché il terreno è stato comprato
@@ -87,7 +93,7 @@ test('AS-68: quando un terreno si compra, ciò che ci sta sopra o a meno di 6 me
   assert.equal(look([0]).length, things.length, 'con il solo lotto di partenza ci sono tutti')
   assert.deepEqual(shade(all), before)
   // il terreno medio a nord-est: da 60 a 84 e da 36 a 66
-  const land: Area = { minX: 60, maxX: 84, minZ: 36, maxZ: 66 }, stay = things.filter((thing) => !onLand.includes(thing) || between(boxOf(points(thing)), land) >= 6)
+  const land: Area = { minX: 60, maxX: 84, minZ: 36, maxZ: 66 }, stay = things.filter((thing) => !onLand.includes(thing) || between(boxOf(points(thing)), land) >= apart(thing))
   assert.ok(stay.length < things.length - 2)
   assert.deepEqual(look([0, 4]), stay)
   const alone = new Surroundings(library.outdoor, new Palette(), new Wardrobe(LEVELS.medium, new Palette()), stay)

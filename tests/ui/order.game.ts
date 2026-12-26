@@ -56,6 +56,9 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
     await search.fill('LAT')
     assert.deepEqual(await shown(page), ['Latte fresco', 'Latte senza lattosio'])
     assert.equal(await tablet(page).getByRole('navigation', { name: 'Reparti' }).locator('[aria-current]').count(), 0)
+    // vale anche il nome di un reparto: dentro ci sono tutti i suoi prodotti
+    await search.fill('banco')
+    assert.equal((await shown(page)).length, 8)
     await search.fill('xyz')
     await tablet(page).getByText('Non c’è niente con questo nome.').waitFor()
     // Invio in una casella non compra e non apre niente

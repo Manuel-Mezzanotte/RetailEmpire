@@ -39,7 +39,8 @@ export function BuildSection() {
 function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
   const { controls, memory } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
   const items = page?.items ?? [], isIn = (id: BuildCategory) => ({ model }: BuildItem): boolean => id === 'all' || getFurniture(model).category === id
-  const found = items.filter(isSearch(search) ? ({ model }) => sounds(search, nameOf(model)[language]) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
+  const listOf = (item: BuildItem): string => words[CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
+  const found = items.filter(isSearch(search) ? (item) => sounds(search, nameOf(item.model)[language], listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
     <div className="flex h-full">
       <Categories label={words.categories}>

@@ -48,24 +48,37 @@ export function ShelfActions(props: ShelfActionsProps) {
 
 interface ActionsProps extends ShelfActionsProps { readonly shelves: readonly ShelfCard[] }
 
+interface RestockProps extends Pick<ShelfActionsProps, 'page' | 'chosen'> {
+  /** È la mossa che ci si aspetta: è verde, e la preme anche Invio (SC-165). */
+  readonly isMain: boolean
+}
+/** «Rifornisci»; mentre lo si fa, la riga che lo dice (SC-57). */
+export function Restock({ page, chosen, isMain }: RestockProps) {
+  const { thing: { buttons, words }, checkout } = useTexts(cards), shelves = chosen.map((shelf) => page.shelves[shelf - 1]), restock = together(shelves, 'restock')
+  if (isMissing(restock)) return null
+  return (
+    <ButtonRow why={page.coming ? null : restock} could={couldNotRestock(shelves)}>
+      {(reason) => page.coming
+        ? <OnIt isSmall>{isCheckout(page.model) ? checkout.words.bringing : words.bringing}</OnIt>
+        : <CommandButton main={isMain} tone={isMain ? 'main' : 'quiet'} size="small" className="text-sm" command={{ do: 'owner.work', work: { kind: 'restock', furniture: page.id, shelves: chosen } }} can={restock} whyIn={reason}>{buttons.restock}</CommandButton>}
+    </ButtonRow>
+  )
+}
+
 /** Un arredo che espone: si rifornisce, si assegna, si riporta indietro. */
 function OnShow({ page, chosen, shelves, onAssign, takesFocus }: ActionsProps) {
-  const { thing: { buttons, words }, checkout } = useTexts(cards), [restock, assign, takeBack] = (['restock', 'assign', 'takeBack'] as const).map((button) => together(shelves, button))
-  const work = (kind: 'restock' | 'takeBack') => ({ do: 'owner.work', work: { kind, furniture: page.id, shelves: chosen } } as const), units = shelves.reduce((sum, one) => sum + Math.max(one.units, one.holds), 0)
+  const { buttons } = useTexts(cards).thing, [restock, assign, takeBack] = (['restock', 'assign', 'takeBack'] as const).map((button) => together(shelves, button))
+  const units = shelves.reduce((sum, one) => sum + Math.max(one.units, one.holds), 0)
   return (
     <>
-      {!isMissing(restock) && (
-        <ButtonRow why={page.coming ? null : restock} could={couldNotRestock(shelves)}>
-          {(reason) => page.coming ? <OnIt isSmall>{isCheckout(page.model) ? checkout.words.bringing : words.bringing}</OnIt> : <CommandButton main size="small" className="text-sm" command={work('restock')} can={restock} whyIn={reason}>{buttons.restock}</CommandButton>}
-        </ButtonRow>
-      )}
+      <Restock page={page} chosen={chosen} isMain />
       {!(isMissing(assign) && isMissing(takeBack)) && (
         <ButtonRow why={takeBack} could={isMissing(takeBack) ? [] : [{ code: 'takeBack.nothing' }, { code: 'takeBack.noRoom', units }, ...couldNeedRack(shelves.flatMap(({ product, label }) => [product, label]))]}>
           {(reason) => (
             <>
               {/* senza un cartellino non c'è niente da rifornire: la prima cosa da fare è scegliere il prodotto, e allora Invio preme quello */}
               {!isMissing(assign) && <Assign isMain={isMissing(restock) && !assign} takesFocus={takesFocus} onClick={onAssign} />}
-              <CommandButton size="small" tone="quiet" className={NARROW} command={work('takeBack')} can={takeBack} whyIn={reason}>{buttons.takeBack}</CommandButton>
+              <CommandButton size="small" tone="quiet" className={NARROW} command={{ do: 'owner.work', work: { kind: 'takeBack', furniture: page.id, shelves: chosen } }} can={takeBack} whyIn={reason}>{buttons.takeBack}</CommandButton>
             </>
           )}
         </ButtonRow>

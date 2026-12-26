@@ -11,6 +11,7 @@ import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { Arriving } from '../notices/arriving'
 import { NoticesWindow } from '../notices/notices-window'
+import { readHere, withOwn } from '../notices/own'
 import { OpeningWindow } from '../opening/opening-window'
 import { CameFrom } from '../parts/back'
 import { BarButton } from '../parts/bar'
@@ -43,9 +44,9 @@ interface ShopViewProps {
 }
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
-export function ShopView({ shop, gamePage, notices: own = NONE }: ShopViewProps) {
+export function ShopView({ shop, gamePage, notices: given = NONE }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
-  const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls)
+  const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
   useShopKeys(shop, now, bar)
   return (
     <ShopContext value={{ ...shop, bar }}>
@@ -57,7 +58,7 @@ export function ShopView({ shop, gamePage, notices: own = NONE }: ShopViewProps)
           {bar && (
             <div className="absolute inset-x-0 top-0">
               <TopBar
-                bar={bar} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
+                bar={{ ...bar, bell: withOwn(bar.bell, own) }} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
                 onSettings={gamePage ? () => controls.openTablet('settings') : undefined}
               />
             </div>
@@ -88,8 +89,8 @@ export function ShopView({ shop, gamePage, notices: own = NONE }: ShopViewProps)
         {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
         {bar && (
           <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-14 bottom-36 left-3 items-start')}>
-            {open.is === 'notices' && <NoticesWindow week={open.week} />}
-            <PageGuard instead={() => null}><Arriving own={own} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
+            {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
+            <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
         )}
         {open.is === 'opening' && <div className="pointer-events-none absolute top-14 right-3 bottom-18 flex flex-col items-end"><PageGuard><OpeningWindow /></PageGuard></div>}

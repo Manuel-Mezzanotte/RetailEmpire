@@ -1,7 +1,7 @@
 // Che cosa si sta facendo nel negozio: che cosa è aperto, che cosa si ha in mano, come si guarda. Senza React: qui arrivano i gesti del mouse
 // dal negozio 3D, e da qui partono i comandi. Chi disegna lo legge con `useControls`.
 import type { RulesClient, Watched } from '@/runtime/client'
-import type { CatalogId, Cents, Id, Named } from '@/shared/basics'
+import type { CatalogId, Cents, Id, Named, Time } from '@/shared/basics'
 import type { Command } from '@/shared/commands'
 import type { Notice } from '@/shared/notices'
 import type { BuildPage, Quote } from '@/shared/pages/build'
@@ -9,6 +9,7 @@ import type { Reason } from '@/shared/reasons'
 import type { Thing, World, WorldEvent } from '@/shared/world'
 import type { Memory, Remembered } from '../memory'
 import { goalOf } from '../notices/goal'
+import type { ReadHere } from '../notices/own'
 
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
 export type Section = 'build' | 'products' | 'settings'
@@ -47,6 +48,8 @@ export interface Now {
   readonly beside: Beside | null
   readonly wallsUp: boolean
   readonly grid: boolean
+  /** Quali avvisi della pagina si sono già letti: alle regole non si dice, perché non li conoscono. */
+  readonly readHere: ReadHere
 }
 
 export interface Controls {
@@ -66,9 +69,9 @@ export interface Controls {
   /** «Mostra»: gli ultimi sette giorni, o solo quelli da sistemare. La finestrella resta aperta. */
   showWeek(on: boolean): void
   /** Un avviso che nella finestrella si è visto: quando la si chiude è letto (SC-126). */
-  saw(notice: Id): void
+  saw(notice: Pick<Notice, 'id' | 'since'>): void
   /** Un clic su un avviso porta lì (SC-127), e vuol dire che lo si è letto. `from`: come in `go`. */
-  goToNotice(notice: Pick<Notice, 'id' | 'goTo'>, from: string | null): void
+  goToNotice(notice: Pick<Notice, 'id' | 'since' | 'goTo'>, from: string | null): void
   /** Salta altrove. `from`: il nome della pagina che si lascia, a cui poi si può tornare; `null` se ci si va da sé, e la strada fatta non conta più. */
   go(goal: Goal, from: string | null): void
   /** «‹»: un passo indietro, nello stesso punto in cui si era. La vista resta dov'è. */
@@ -114,11 +117,11 @@ interface Step { readonly name: string; readonly open: Open; readonly kept: Reme
 
 /** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, memory: Memory, report: (error: unknown) => void): Controls {
-  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false }
+  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false, readHere: {} }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
-  // gli avvisi che la finestrella ha fatto vedere
-  const seen = new Set<Id>()
+  // gli avvisi che la finestrella ha fatto vedere, ognuno con la sua ora
+  const seen = new Map<Id, Time>()
   // l'ultimo clic sull'interfaccia. Finché c'è, uno nel negozio lì vicino può essere il secondo di un doppio clic
   let clicked: { readonly at: Point; readonly forget: ReturnType<typeof setTimeout> } | null = null
   const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number, covered: number) => void>()
@@ -185,10 +188,12 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     }
     if (open.is === 'card') world.select(thingOf(open.of))
     else if (before.is === 'card') world.select(null)
-    if (seen.size > 0) rules.send({ do: 'notice.read', notices: [...seen] }).catch(report)
+    // quelli che aggiunge la pagina hanno un numero sotto lo zero
+    const read = [...seen.keys()].filter((id) => id > 0), own = [...seen].filter(([id]) => id < 0)
+    if (read.length > 0) rules.send({ do: 'notice.read', notices: read }).catch(report)
     seen.clear()
     way = along
-    set({ open, back: way.at(-1)?.name ?? null })
+    set({ open, back: way.at(-1)?.name ?? null, ...(own.length > 0 ? { readHere: { ...state.readHere, ...Object.fromEntries(own) } } : {}) })
     write()
   }
 
@@ -239,12 +244,11 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     toggleOpening() { show({ is: state.open.is === 'opening' ? 'nothing' : 'opening' }) },
     openNotices,
     showWeek(on) { set({ open: { is: 'notices', week: on } }) },
-    saw(notice) { seen.add(notice) },
-    goToNotice({ id, goTo }, from) {
+    saw({ id, since }) { seen.set(id, since) },
+    goToNotice({ id, since, goTo }, from) {
       const goal = goalOf(goTo)
       if (!goal) return
-      // quelli che aggiunge la pagina hanno un numero sotto lo zero: le regole non li conoscono
-      if (id > 0) seen.add(id)
+      seen.set(id, since)
       go(goal, from)
     },
     go,
