@@ -2,7 +2,7 @@
 // loro. I nomi delle prove non hanno codici di regole: le pagine vere, che le riempiono allo stesso modo, sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getFurniture, getProduct } from '@/catalog'
+import { getFurniture, getGoods, getProduct } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { Can, PageBase, PageRequest } from '@/shared/pages'
 import type { ShelfCard } from '@/shared/pages/furniture'
@@ -16,8 +16,8 @@ const { order, cart, orders, stockroom, product, assign, sale, notices, dock, tr
 const plain = (text: string): string => text.replaceAll('\u00a0', ' ')
 const euros = (cents: number): string => plain(format.it.fullMoney(cents))
 /** Quanti pezzi ci stanno in tanto spazio, e quanti colli fanno, contando intero quello cominciato (ME-15, ME-59). */
-const holds = (space: number, id: CatalogId): number => Math.floor(space / getProduct(id).size)
-const crates = (id: CatalogId, units: number): number => Math.ceil(units / getProduct(id).crate)
+const holds = (space: number, id: CatalogId): number => Math.floor(space / getGoods(id).size)
+const crates = (id: CatalogId, units: number): number => Math.ceil(units / getGoods(id).crate)
 const hidden = { code: 'impossible' }
 
 test('formati.md, 6: con l’esempio acceso anche una pagina che non segue ancora il negozio finto risponde; senza, lo dice', () => {
@@ -38,9 +38,10 @@ test('formati.md, 6: «Ordina» è la griglia disegnata in SC-77', () => {
     ['Spaghetti', '20 pz, ne hai 12', '20,00 €'], ['Penne', '24 pz, ne hai 0', '12,00 €'], ['Riso', '10 pz, ne hai 4 +10', '20,00 €'], ['Farina', '12 pz, ne hai 0', '6,60 €'],
   ])
   assert.deepEqual([order.full.at, order.full.sent, order.empty.sent], [8 * HOUR + 40 * MINUTE, 1, 0])
-  // i venti prodotti della fase 1, prima la dispensa; e quando il negozio non ha niente l'elenco è lo stesso
-  assert.deepEqual([...new Set(order.full.items.map(({ group }) => group))], ['dept-pantry', 'dept-chilled'])
-  assert.equal(new Set(order.full.items.map((item) => item.product)).size, 20)
+  // i venti prodotti della fase 1, prima la dispensa, e in fondo le buste; quando il negozio non ha niente l'elenco è lo stesso
+  assert.deepEqual([...new Set(order.full.items.map(({ group }) => group))], ['dept-pantry', 'dept-chilled', 'supplies'])
+  assert.equal(new Set(order.full.items.map((item) => item.product)).size, 21)
+  assert.deepEqual(order.full.items.at(-1), { product: 'paper-bags', group: 'supplies', crate: 100, cost: 500, have: 0, coming: 0 })
   assert.deepEqual(order.empty.items, order.full.items.map((item) => ({ ...item, have: 0, coming: 0 })))
 })
 
@@ -48,6 +49,7 @@ test('formati.md, 6: il carrello è quello di SC-77 e SC-78, e i conti tornano',
   const { lines, goods, transport, total, after, arrivals, ...rest } = cart.full
   assert.deepEqual([euros(goods), euros(transport), euros(total), after === null ? null : euros(after)], ['32,00 €', '2,50 €', '34,50 €', '577,90 €'])
   assert.deepEqual([rest.crates, rest.units, rest.stockroom + rest.dock], [2, 44, 2])
+  assert.deepEqual([rest.withoutBags, cart.empty.withoutBags], [true, false], 'di buste non ce n’è, nemmeno in viaggio (SC-201)')
   assert.equal(lines.reduce((sum, line) => sum + line.cost, 0), goods)
   for (const { product: id, crates: many, units } of lines) assert.equal(units, many * getProduct(id).crate)
   // due ore dopo le 08:40 (ME-26)

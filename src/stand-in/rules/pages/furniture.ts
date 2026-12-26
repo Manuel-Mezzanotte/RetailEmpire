@@ -24,6 +24,8 @@ function shelfOf(product: CatalogId | null, units: number, holds: number, { miss
     },
   }
 }
+/** Il ripiano di una cassa: è già delle sue buste, e non si assegna, non si libera e non si riporta indietro (formati.md, 6). */
+const bagsOf = (card: ShelfCard): ShelfCard => ({ ...card, can: { ...card.can, assign: HIDDEN, free: HIDDEN, takeBack: HIDDEN } })
 /** Un modulo: si riempie da solo quando arriva la merce, quindi «Rifornisci» e «Riporta in magazzino» non ci sono. */
 export const moduleOf = (product: CatalogId | null, units: number, holds: number, label = product): ShelfCard =>
   ({ product, label, units, holds, missing: false, can: { restock: HIDDEN, assign: null, free: label === null ? HIDDEN : null, takeBack: HIDDEN } })
@@ -44,9 +46,10 @@ function read(shop: FakeShop, { of }: { readonly of?: unknown }): FurniturePage 
     return { ...about, coming: false, shelves: modules, says: { code: modules.some(({ product, units, holds }) => product === null || units < holds) ? 'modules.room' : 'modules.full' } }
   }
   const ended = shop.ended(), [carried] = shop.person(OWNER).goods
-  const cards = shelves.map(({ product, units, label = product }) => shelfOf(product, units, product ? holdsOf(known, product) : 0, {
+  const all = shelves.map(({ product, units, label = product }) => shelfOf(product, units, product ? holdsOf(known, product) : 0, {
     label, missing: label !== null && ended.includes(label), inShop: isStored(shop, label),
   }))
+  const cards = known.category === 'checkouts' ? all.map(bagsOf) : all
   const first = cards.find(({ missing }) => missing)?.label
   return {
     ...about, shelves: cards, coming: carried !== undefined && cards.some(({ label }) => label === carried),

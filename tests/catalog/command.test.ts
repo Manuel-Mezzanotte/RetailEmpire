@@ -54,9 +54,9 @@ test('un prezzo che si legge anche in CATALOGO.md: lo dice, e la pagina si riscr
 
 test('una pagina già giusta non cambia nemmeno di una virgola', () => assert.equal(pageOf(REAL), REAL.documents.page))
 
-test('senza i documenti, come dentro Docker, passano gli altri 46 controlli e lo si dice', () => {
+test('senza i documenti, come dentro Docker, passano gli altri 48 controlli e lo si dice', () => {
   const { failures, passed, skipped, complete, catalog } = inspect(REAL.files, REAL.paint)
-  assert.deepEqual({ failures, passed, skipped, complete }, { failures: [], passed: 46, skipped: 13, complete: true })
+  assert.deepEqual({ failures, passed, skipped, complete }, { failures: [], passed: 48, skipped: 13, complete: true })
   assert.deepEqual(catalog, real.catalog)
 })
 

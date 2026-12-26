@@ -134,7 +134,7 @@ export const tree: readonly Check[] = [{
   },
 }, {
   group: 'Albero',
-  says: 'Ogni nodo descrive tanti anelli quanti sono i suoi costi. Ogni arredo, prodotto, ruolo, struttura e terreno è aperto da un anello solo oppure c’è dalla partenza, e i file si indicano a vicenda.',
+  says: 'Ogni nodo descrive tanti anelli quanti sono i suoi costi. Ogni arredo, prodotto, materiale, ruolo, struttura e terreno è aperto da un anello solo oppure c’è dalla partenza, e i file si indicano a vicenda.',
   * find(view) {
     for (const [id, node] of view.nodes) {
       const count = view.costs(node).length
@@ -144,7 +144,7 @@ export const tree: readonly Check[] = [{
         if (ring > count) for (const column of [`apre_${ring}`, `dati_${ring}`, `testo_${ring}`] as const) if (node[column] !== '') yield at('nodi', node, column, `«${node[column]}»: ${id} ha solo ${count} anelli`)
       }
     }
-    const exists = (thing: string): boolean => [view.furniture, view.products, view.roles, view.structure].some((map) => map.has(thing))
+    const exists = (thing: string): boolean => [view.furniture, view.products, view.supplies, view.roles, view.structure].some((map) => map.has(thing))
     for (const [thing, openers] of view.openedBy()) {
       if (!exists(thing)) yield inRing(openers[0], 'apre', `${thing} non esiste`)
       for (const again of openers.slice(1)) yield inRing(again, 'apre', `${thing} lo apre già l’${ringKey(openers[0].node.id, openers[0].number).replace(/^(.*), (anello \d)$/, '$2 di $1')}`)
@@ -153,6 +153,7 @@ export const tree: readonly Check[] = [{
       ...[...view.furniture].map(([code, row]): [Problem, string, string, number] => [at('arredi', row, 'nodo', ''), code, row.nodo, view.ringOf(row)]),
       ...[...view.roles].map(([id, row]): [Problem, string, string, number] => [at('ruoli', row, 'nodo', ''), id, row.nodo, 1]),
       ...[...view.products].map(([id, row]): [Problem, string, string, number] => [at('prodotti', row, 'nodo', ''), id, row.nodo, Number(row.anello)]),
+      ...[...view.supplies].map(([id, row]): [Problem, string, string, number] => [at('materiali', row, 'nodo', ''), id, row.nodo, Number(row.anello)]),
       ...[...view.structure].map(([id, row]): [Problem, string, string, number] => [at('struttura', row, 'nodo', ''), id, row.nodo, Number(row.anello)]),
     ]
     for (const [where, thing, node, ring] of things) {

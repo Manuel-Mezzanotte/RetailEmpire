@@ -1,6 +1,6 @@
 // La forma di una partita (docs/tecnica/salvataggi.md, 3): le voci di state.ts, una per una. Chi ne aggiunge una là non può
 // dimenticarla qui, perché il progetto non si compila più.
-import { FURNITURE, PRODUCTS, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
+import { FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES, TREE_NODES, getFurniture } from '../../catalog'
 import type { Edge, Place } from '../../shared/basics'
 import type { OwnerWork } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
@@ -16,7 +16,8 @@ const awake = { wake: maybe(whole), order: whole }
 const facing = oneOf(...FACINGS)
 const cell = { col: whole, row: whole, floor: whole }
 const edge = object<Edge>({ ...cell, side: oneOf('north', 'west') })
-const product = named(PRODUCTS)
+/** Dove c'è un prodotto ci può essere un materiale: viaggia come lui (ME-111). */
+const product = named([...PRODUCTS, ...SUPPLIES])
 const stack = object<Stack>({ product, units: whole })
 const moneyKind = oneOf('sale', 'goods', 'furniture', 'works', 'land', 'resale')
 /** Ciò che si vende già alla partenza non lo apre nessun nodo: nel catalogo al suo posto c'è `start`. */

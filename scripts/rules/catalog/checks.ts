@@ -4,13 +4,13 @@ import { format } from './checks/format'
 import { furniture } from './checks/furniture'
 import { page } from './checks/page'
 import { phases } from './checks/phases'
-import { capacity, products } from './checks/products'
+import { capacity, products, supplies } from './checks/products'
 import { roles, structure } from './checks/structure'
 import { tree } from './checks/tree'
 import type { Problem } from './problems'
 import type { View } from './view'
 
-export const CHECKS: readonly Check[] = [...format, ...furniture, ...capacity, ...products, ...roles, ...structure, ...tree, ...phases, ...page]
+export const CHECKS: readonly Check[] = [...format, ...furniture, ...capacity, ...products, ...supplies, ...roles, ...structure, ...tree, ...phases, ...page]
 
 /** Ciò che un controllo trova. `null` se non può girare, perché i documenti non ci sono. */
 export function run(check: Check, view: View): readonly Problem[] | null {

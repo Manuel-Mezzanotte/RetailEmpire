@@ -2,7 +2,7 @@
 
 import { Check, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { getFurniture, getProduct, holds, nameOf } from '@/catalog'
+import { getFurniture, getGoods, holds, nameOf } from '@/catalog'
 import type { FurnitureLook } from '@/shared/frame'
 import type { Reason } from '@/shared/reasons'
 import { bars, format, furnitureName, sayReason, type Language } from '@/text'
@@ -66,5 +66,5 @@ function number(about: FurnitureLook, shelf: number | null, language: Language):
   // con un ripiano solo è quello, anche se il puntatore è sulla cornice
   const which = about.shelves.length === 1 ? 1 : shelf, on = which === null ? undefined : about.shelves.at(which - 1)
   if (!on?.product) return null
-  return words.onShelf({ product: on.product, units: on.units, holds: holds(getFurniture(about.model), getProduct(on.product)) })
+  return words.onShelf({ product: on.product, units: on.units, holds: holds(getFurniture(about.model), getGoods(on.product)) })
 }

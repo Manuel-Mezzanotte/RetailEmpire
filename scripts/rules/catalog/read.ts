@@ -1,4 +1,4 @@
-// Legge dal disco ciò che serve al catalogo: i sette CSV, i nomi delle parti che si colorano e, se ci sono, i documenti da confrontare.
+// Legge dal disco ciò che serve al catalogo: gli otto CSV, i nomi delle parti che si colorano e, se ci sono, i documenti da confrontare.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { PaintNames } from '../../../src/shared/models'

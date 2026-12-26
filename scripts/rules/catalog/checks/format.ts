@@ -1,4 +1,4 @@
-// Come sono scritti i sette file. Questi controlli vengono prima degli altri: se una cella non si legge, gli altri non hanno niente da dire.
+// Come sono scritti gli otto file. Questi controlli vengono prima degli altri: se una cella non si legge, gli altri non hanno niente da dire.
 import { at, type FileCheck } from '../check'
 import { anyRows, codes, COLUMNS, decimals, FILE_NAMES, LINE, words, type AnyRow, type FileName } from '../csv'
 import type { Problem } from '../problems'
@@ -7,8 +7,8 @@ import { RINGS } from '../transform'
 const RING_COLUMNS = (column: string): string[] => RINGS.map((ring) => `${column}_${ring}`)
 
 const MAY_BE_EMPTY: Readonly<Record<FileName, readonly string[]>> = {
-  arredi: ['ambiente', 'ripiani', 'spazio', 'postazione_di', 'parti_colorabili', 'dati', 'note'], prodotti: ['dati', 'note'], reparti: ['note'], forme: ['note'], ruoli: [],
-  nodi: ['richiede', ...RING_COLUMNS('apre'), ...RING_COLUMNS('dati'), ...RING_COLUMNS('testo')], struttura: ['dati', 'note'],
+  arredi: ['ambiente', 'ripiani', 'spazio', 'postazione_di', 'parti_colorabili', 'dati', 'note'], prodotti: ['dati', 'note'], materiali: ['note'], reparti: ['note'],
+  forme: ['note'], ruoli: [], nodi: ['richiede', ...RING_COLUMNS('apre'), ...RING_COLUMNS('dati'), ...RING_COLUMNS('testo')], struttura: ['dati', 'note'],
 }
 /** Un'insegna non ha una misura: dipende dal nome (AS-45). */
 const SIGN = 'structure-store-sign'
@@ -54,16 +54,31 @@ function* repeated(things: Iterable<[file: FileName, row: AnyRow, column: string
   }
 }
 
+/**
+ * Ciò che ci mette di suo un foglio di calcolo quando salva, e in quale riga comincia. Rovina il file intero: si dice questo e basta, perché
+ * tutto il resto ne sarebbe solo la conseguenza.
+ */
+function* resaved(text: string, lines: readonly string[]): Generator<Problem> {
+  const first = lines[0] ?? '', other = first.includes(';') ? undefined : [[',', 'una virgola'], ['\t', 'una tabulazione']].find(([mark]) => first.includes(mark))
+  const [broken, foreign] = ['\uFFFD', '\r'].map((mark) => lines.findIndex((line) => line.includes(mark)) + 1)
+  if (text.startsWith('\uFEFF')) yield { line: 1, text: 'il file comincia con la firma UTF-8: va salvato in UTF-8 semplice, senza' }
+  if (broken) yield { line: broken, text: 'c’è una lettera che non si legge: il file va salvato in UTF-8' }
+  if (foreign) yield { line: foreign, text: 'gli a capo non sono quelli di Mac e Linux' }
+  if (other) yield { line: 1, text: `le celle sono separate da ${other[1]}: ci vuole il punto e virgola` }
+  if (/^\uFEFF?"/.test(first)) yield { line: 1, text: 'le celle sono fra virgolette: vanno tolte' }
+}
+
 export const format: readonly FileCheck[] = [{
   group: 'Formato',
-  says: 'I sette file hanno le colonne previste e nessuna riga rotta. Niente punto e virgola, virgolette, parentesi quadre o spazi doppi nelle celle.',
+  says: 'Gli otto file hanno le colonne previste e nessuna riga rotta. Niente punto e virgola, virgolette, parentesi quadre o spazi doppi nelle celle.',
   * find({ files }) {
     for (const name of FILE_NAMES) {
-      const { text, lines, columns } = files[name], wanted: readonly string[] = COLUMNS[name], file = `${name}.csv`
+      const { text, lines, columns } = files[name], wanted: readonly string[] = COLUMNS[name], file = `${name}.csv`, spoiled = [...resaved(text, lines)]
+      yield * spoiled.map((problem) => ({ file, ...problem }))
+      if (spoiled.length) continue
       for (const column of wanted) if (!columns.includes(column)) yield { file, line: 1, text: `manca la colonna «${column}»` }
       for (const column of columns) if (!wanted.includes(column)) yield { file, line: 1, text: `la colonna «${column}» non è prevista` }
       if (columns.length === wanted.length && columns.some((column, i) => column !== wanted[i])) yield { file, line: 1, text: `le colonne vanno in quest’ordine: ${wanted.join(';')}` }
-      if (text.startsWith('\uFEFF') || text.includes('\r')) yield { file, text: 'va salvato in UTF-8 semplice, con gli a capo di Mac e Linux: un foglio di calcolo ci mette i suoi' }
       if (!text.endsWith('\n')) yield { file, line: lines.length, text: 'dopo l’ultima riga si va a capo' }
       for (const [i, line] of lines.entries()) {
         const cells = line.split(';')
@@ -113,7 +128,7 @@ export const format: readonly FileCheck[] = [{
   },
 }, {
   group: 'Formato',
-  says: 'I numeri sono numeri: misure, ripiani, spazio, attrattiva, prezzi e minuti interi per gli arredi e la struttura; due decimali per i prodotti; fase da 1 a 5. La fonte è guida, proposta, misto o manuel, e chi ha chiesto Manuel dice quando.',
+  says: 'I numeri sono numeri: misure, ripiani, spazio, attrattiva, prezzi e minuti interi per gli arredi e la struttura; due decimali per i prodotti e i materiali; fase da 1 a 5. La fonte è guida, proposta, misto o manuel, e chi ha chiesto Manuel dice quando.',
   * find({ files }) {
     const whole = (text: string): boolean => /^\d+$/.test(text)
     for (const row of files.arredi.rows) {
@@ -122,10 +137,10 @@ export const format: readonly FileCheck[] = [{
       if (!/^\d+\.\d$/.test(row.alto)) yield at('arredi', row, 'alto', `«${row.alto}» non è in metri con un decimale, scritto dopo un punto`)
       for (const column of ['largo', 'prezzo'] as const) if (Number(row[column]) === 0) yield at('arredi', row, column, 'è zero')
     }
-    for (const row of files.prodotti.rows) {
-      for (const column of ['costo', 'prezzo'] as const) if (!/^\d+\.\d\d$/.test(row[column])) yield at('prodotti', row, column, `«${row[column]}» non ha due decimali, scritti dopo un punto`)
-      if (!whole(row.pezzi_collo)) yield at('prodotti', row, 'pezzi_collo', `«${row.pezzi_collo}» non è un numero intero`)
-      if (!decimals(row.ingombro, 2)) yield at('prodotti', row, 'ingombro', `«${row.ingombro}» non è un numero più grande di zero, con al massimo due decimali scritti dopo un punto`)
+    for (const file of ['prodotti', 'materiali'] as const) for (const row of anyRows(files, file)) {
+      for (const column of ['costo', 'prezzo']) if (column in row && !/^\d+\.\d\d$/.test(row[column])) yield at(file, row, column, `«${row[column]}» non ha due decimali, scritti dopo un punto`)
+      if (!WHOLE.test(row.pezzi_collo)) yield at(file, row, 'pezzi_collo', `«${row.pezzi_collo}» non è un numero intero da 1 in su`)
+      if (!decimals(row.ingombro, 2)) yield at(file, row, 'ingombro', `«${row.ingombro}» non è un numero più grande di zero, con al massimo due decimali scritti dopo un punto`)
     }
     for (const row of files.struttura.rows) {
       if (!whole(row.prezzo)) yield at('struttura', row, 'prezzo', `«${row.prezzo}» non è un numero intero`)

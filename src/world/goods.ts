@@ -2,7 +2,7 @@
 // disegnano insieme; dove sta ogni pezzo lo dice `shelving.ts`.
 import { Group } from 'three'
 import type { Material } from 'three'
-import { getProduct, getShape } from '../catalog'
+import { getGoods, getShape, measuresOf } from '../catalog'
 import type { CatalogId, Slot } from '../shared/basics'
 import type { Standing } from './grid'
 import type { Layers } from './layers'
@@ -23,13 +23,13 @@ const IN_HAND = 1.4, LONGEST = 0.3
 /** Le tre scatole dei colli, dall'ingombro di tutto il collo (modelli.md, 7). */
 const CRATES = [{ upTo: 1000, key: 'crate-small' }, { upTo: 2000, key: 'crate-medium' }, { upTo: Infinity, key: 'crate-large' }] as const
 export function crateFor(product: CatalogId): (typeof CRATES)[number]['key'] {
-  const { size, crate } = getProduct(product)
+  const { size, crate } = getGoods(product)
   return CRATES.find(({ upTo }) => size * crate <= upTo)?.key ?? 'crate-large'
 }
 
 /** Le misure vere di un prodotto, in metri: larghezza, profondità, altezza. */
 export function sizeOf(product: CatalogId): readonly [width: number, depth: number, height: number] {
-  const { data, shape } = getProduct(product), [width, depth, height] = data.measures ?? getShape(shape).measures
+  const [width, depth, height] = measuresOf(getGoods(product))
   return [width / 1000, depth / 1000, height / 1000]
 }
 /** Di quanto si ingrandisce un pezzo quando sta in mano. */
@@ -72,7 +72,7 @@ export class Goods {
     const key = `${slot}:${shelf}`, before = this.shelves.get(key)
     if (before) this.stale.add(shapeKey(before.product))
     if (!product) { this.shelves.delete(key); return }
-    const capacity = Math.floor(space / getProduct(product).size + 1e-6)
+    const capacity = Math.floor(space / getGoods(product).size + 1e-6)
     if (before && before.product === product && before.at === at && before.capacity === capacity) before.units = units
     else this.shelves.set(key, { product, at, capacity, units, layout: layoutOf(model, shelf, product, this.shapeOf(shapeKey(product)), capacity) })
     this.stale.add(shapeKey(product))
@@ -155,10 +155,10 @@ export class Goods {
   dispose(): void { for (const series of [...this.still.values(), ...this.moving.values()]) series.dispose() }
 }
 
-export const shapeKey = (product: CatalogId): string => `shapes/${getProduct(product).shape}`
+export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
 /** Di quanto la forma si adatta alle misure vere di un prodotto, senza ingrandirla. */
 function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
-  const real = sizeOf(product), [width, depth, height] = getShape(getProduct(product).shape).measures
+  const real = sizeOf(product), [width, depth, height] = getShape(getGoods(product).shape).measures
   return [real[0] / (width / 1000), real[1] / (depth / 1000), real[2] / (height / 1000)]
 }
 

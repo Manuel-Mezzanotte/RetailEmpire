@@ -1,5 +1,5 @@
 // La scheda di un arredo. Finché non è pronto è quella del pacco: quale delle due sia lo dice `page` (docs/tecnica/formati.md, 6).
-import { getFurniture, getProduct, holds } from '../../catalog'
+import { getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
@@ -12,6 +12,7 @@ import { onDisplay } from '../goods/count'
 import { isStorage } from '../goods/storage'
 import { ownerOf } from '../people/owner'
 import { leftToBuild } from '../plan/building'
+import { holdsBags } from '../plan/kinds'
 import type { FurnitureState, ShelfState, State } from '../state'
 import { whyNotWork } from '../tasks/jobs'
 import { HIDDEN, wholeMinutes } from './parts'
@@ -39,7 +40,9 @@ function parcelPage(state: State, piece: FurnitureState): ParcelPage {
 
 function readyPage(state: State, piece: FurnitureState): FurniturePage {
   const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model)
-  const shelves = piece.shelves.map((shelf) => cardOf(model, shelf, !stockroom && shelf.label !== null && !displayed.has(shelf.label)))
+  // in una cassa contano solo le sue buste, non quelle della cassa accanto (ME-112): che mancano lo dirà `bags.missing`, nel giro 2
+  const shows = !stockroom && !holdsBags(piece.model)
+  const shelves = piece.shelves.map((shelf) => cardOf(model, shelf, shows && shelf.label !== null && !displayed.has(shelf.label)))
   // chi ci sta portando la merce (SC-57) si saprà con «Rifornisci»
   return { page: 'furniture', ...common(state, piece), says: stockroom ? aboutModules(shelves) : aboutShelves(shelves), coming: false, shelves, can: cans(state, piece) }
 }
@@ -48,7 +51,7 @@ function readyPage(state: State, piece: FurnitureState): FurniturePage {
 function cardOf(model: FurnitureModel, { label, product: held, units }: ShelfState, missing: boolean): ShelfCard {
   const product: CatalogId | null = held ?? label
   return {
-    product, label, units, holds: product === null ? 0 : holds(model, getProduct(product)), missing,
+    product, label, units, holds: product === null ? 0 : holds(model, getGoods(product)), missing,
     can: { restock: HIDDEN, assign: HIDDEN, free: HIDDEN, takeBack: HIDDEN },
   }
 }

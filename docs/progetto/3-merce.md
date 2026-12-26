@@ -219,7 +219,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 ## Le buste di carta
 
-**ME-111 · Le buste le compra il negozio.** Alle casse servono le buste di carta, e il cliente non le paga. Sono un materiale, non un prodotto: non hanno un prezzo, nessuno le cerca e non contano fra i prodotti. Per il resto sono merce come le altre: si ordinano a colli interi, arrivano, aspettano allo scarico o in un modulo, e si portano alle casse con «Rifornisci». *Perché come la merce: chi sa riempire uno scaffale sa già fare anche questo.* `fase 1 · dec. 66`
+**ME-111 · Le buste le compra il negozio.** Alle casse servono le buste di carta, e il cliente non le paga. Sono un materiale (CA-42), non un prodotto: non hanno un prezzo, nessuno le cerca e non contano fra i prodotti. Per il resto sono merce come le altre: si ordinano a colli interi, arrivano, aspettano allo scarico o in un modulo, e si portano alle casse con «Rifornisci». *Perché come la merce: chi sa riempire uno scaffale sa già fare anche questo.* `fase 1 · dec. 66`
 
 **ME-112 · Una cassa ne tiene 500.** Ogni cassa, con il cassiere o automatica, ha un ripiano solo per loro; l'isola da quattro casse (113) ne ha quattro, da 500 l'uno. È già assegnato: non gli si dà un prodotto e non si libera, e in sala le buste non stanno in nessun altro arredo. Ogni cassa usa e conta solo le sue, anche per dire che il ripiano è vuoto (SQ-156) o che chiede merce (SQ-107). Se al suo posto c'è già chi serve, il collo si posa da una casella accanto e la cassa non si ferma. *Perché un posto già loro: non c'è niente da scegliere, solo da ricordarsi di riempirlo.* `fase 1 · dec. 66`
 
