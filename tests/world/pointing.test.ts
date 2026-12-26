@@ -9,7 +9,7 @@ import { lot } from '../../src/shared/basics'
 import type { DockCrate, FurnitureLook, PersonLook, StructureLook } from '../../src/shared/frame'
 import type { Snapshot } from '../../src/shared/snapshot'
 import type { Thing } from '../../src/shared/world'
-import { getGoods } from '../../src/catalog'
+import { getFurniture, getGoods } from '../../src/catalog'
 import { heightsFrom } from '../../src/world/building'
 import { Camera } from '../../src/world/camera'
 import { Furniture } from '../../src/world/furniture'
@@ -30,7 +30,7 @@ import { dice, wallBoxes } from './walls-by-hand'
 
 const library = new Library(diskModels(), () => {}), plan = fullPlan()
 await library.want({
-  furniture: [...plan.furniture.map(({ now }) => now.model), 'parking-space', 'sidewalk', 'wall-shelf-small', 'wall-shelf-large', 'fridge-double-door'], building: true,
+  furniture: [...plan.furniture.map(({ now }) => now.model), 'parking-space', 'sidewalk', 'wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'storage-rack-small', 'cold-storage-rack', 'checkout-compact'], building: true,
   shapes: [PARCEL, ...plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getGoods(product).shape}`] : [])))],
 })
 
@@ -61,6 +61,8 @@ const pointOf = (shop: ReturnType<typeof shopOf>, slot: number, [x, y, z]: reado
   const at = shop.furniture.get(slot)?.at ?? assert.fail('l’arredo non c’è'), ground = toGround(at, x, z)
   return [ground.x, y, ground.z]
 }
+/** La cosa, senza dire su che ripiano. */
+const whole = (thing: Thing | null): Thing | null => (thing && 'furniture' in thing ? { furniture: thing.furniture } : thing)
 const modelOf = (shop: ReturnType<typeof shopOf>, slot: number): Model => shop.furniture.get(slot)?.model ?? assert.fail('l’arredo non c’è')
 
 test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento dietro: in tutta la pianta piena, da ogni lato e a ogni distanza', () => {
@@ -124,41 +126,52 @@ test('SC-36: si prende l’arredo che si vede, non quello che sta sul pavimento 
 /** Da davanti, un po' di lato, da vicino e da lontano: le viste da cui si legge un ripiano. */
 const VIEWS = [[-35, 8], [0, 13], [30, 13], [0, 28], [-20, 40]] as const
 
-// `top`: un punto della sua cima, sopra l'ultimo ripiano
-for (const [model, name, top] of [['wall-shelf-small', 'uno scaffale', [0, 1.95, -0.47]], ['fridge-double-door', 'un frigo, dietro i suoi vetri', [0, 1.89, -0.4]]] as const) {
-  test(`SC-36: cliccando un ripiano di ${name} si prende quel ripiano, anche se è vuoto, e il bordo con il cartellino è suo`, () => {
-    for (const facing of [2, 1] as const satisfies readonly Facing[]) {
-      const shop = shopOf([piece(40, model, 1, [6, 4, facing])]), { boards, prices } = modelOf(shop, 0)
-      for (const [turn, distance] of VIEWS) {
-        shop.look(6, 4, distance, turn + (facing === 1 ? 90 : 0))
-        for (const { shelf, x, y, z, depth, clear } of boards) {
-          assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y + clear * 0.3, z + depth / 2])), { furniture: 40, shelf }, `la merce davanti sul ripiano ${shelf}, girati di ${turn} a ${distance} metri`)
-        }
-        for (const { shelf, x, y, z } of prices) assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y, z])), { furniture: 40, shelf }, `il cartellino del ripiano ${shelf}, girati di ${turn} a ${distance} metri`)
+/** Gli arredi della fase 1 con i ripiani in vista. */
+const SHELVED = ['wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'storage-rack-small', 'cold-storage-rack'] as const
+
+for (const model of SHELVED) test(`SC-36: cliccando un ripiano si prende quel ripiano, anche se è vuoto o dietro un vetro, e il bordo con il cartellino è suo: ${getFurniture(model).name.it}`, () => {
+  for (const facing of [2, 1] as const satisfies readonly Facing[]) {
+    const shop = shopOf([piece(40, model, 1, [6, 4, facing])]), { boards, prices } = modelOf(shop, 0)
+    assert.ok(boards.length > 3 && prices.length === new Set(boards.map(({ shelf }) => shelf)).size)
+    for (const [turn, distance] of VIEWS) for (const back of [false, true]) {
+      const how = `girati di ${turn} a ${distance} metri`
+      shop.look(6, 4, distance, turn + (facing === 1 ? 90 : 0) + (back ? 180 : 0))
+      for (const { shelf, x, y, z, depth, clear } of boards.filter((board) => board.back === back)) {
+        assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y + clear * 0.3, back ? z - depth / 2 : z + depth / 2])), { furniture: 40, shelf }, `la merce davanti sul ripiano ${shelf}, ${how}`)
       }
-      // il fianco e la cima sono l'arredo, senza un ripiano
-      shop.look(6, 4, 13, facing === 1 ? 20 : 70)
-      const side = Math.max(...Array.from(modelOf(shop, 0).near.opaque?.at ?? []).filter((_, i) => i % 3 === 0))
-      assert.deepEqual(shop.at(...pointOf(shop, 0, [facing === 1 ? -side : side, 1, -0.3])), { furniture: 40 })
-      assert.deepEqual(shop.at(...pointOf(shop, 0, top)), { furniture: 40 })
-      // da dietro si vede solo lo schienale
-      shop.look(6, 4, 13, facing === 1 ? 270 : 180)
-      for (const { x, y, clear } of boards) assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y + clear / 2, -0.5])), { furniture: 40 })
+      for (const { shelf, x, y, z } of prices.filter((price) => price.back === back)) assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y, z])), { furniture: 40, shelf }, `il cartellino del ripiano ${shelf}, ${how}`)
     }
-  })
-}
+  }
+})
+
+test('SC-36: il fianco, la cima e lo schienale sono l’arredo, senza un ripiano; in una cassa le buste stanno dalla parte del cassiere', () => {
+  // `top`: un punto della sua cima, sopra l'ultimo ripiano
+  for (const [model, top] of [['wall-shelf-small', [0, 1.95, -0.47]], ['fridge-double-door', [0, 1.89, -0.4]]] as const) for (const facing of [2, 1] as const) {
+    const shop = shopOf([piece(40, model, 1, [6, 4, facing])]), { boards, near } = modelOf(shop, 0), east = facing === 1
+    shop.look(6, 4, 13, east ? 20 : 70)
+    const side = Math.max(...Array.from(near.opaque?.at ?? []).filter((_, i) => i % 3 === 0))
+    assert.deepEqual([shop.at(...pointOf(shop, 0, [east ? -side : side, 1, -0.3])), shop.at(...pointOf(shop, 0, top))], [{ furniture: 40 }, { furniture: 40 }])
+    shop.look(6, 4, 13, east ? 270 : 180)
+    for (const { x, y, clear } of boards) assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y + clear / 2, -0.5])), { furniture: 40 })
+  }
+  const shop = shopOf([piece(40, 'checkout-compact', 1, [6, 4, 2])]), { boards: [{ x, y, z, depth }] } = modelOf(shop, 0)
+  shop.look(6, 4, 13, 180)
+  assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y + 0.05, z - depth / 2])), { furniture: 40, shelf: 1 })
+  shop.look(6, 4, 13)
+  assert.deepEqual(shop.at(...pointOf(shop, 0, [0, 0.4, 0.45])), { furniture: 40 })
+})
 
 test('SC-36: un clic in cima all’arredo davanti prende quello, non quello dietro; e del secondo si prende la parte che spunta', () => {
   const shop = shopOf([piece(1, 'gondola-small', 1, [5, 8, 0]), piece(2, 'gondola-small', 2, [5, 5, 0])])
   shop.look(6, 7, 20)
   const top = 1.6, front = lot(5, 8).row - 0.5, behind = lot(5, 5).row - 0.5, x = lot(5, 8).col
-  assert.deepEqual(shop.at(x, top - 0.02, front), { furniture: 1 })
-  assert.deepEqual(shop.at(x, 0.8, front + 0.48), { furniture: 1 })
-  assert.deepEqual(shop.at(x, top - 0.02, behind), { furniture: 2 })
+  assert.deepEqual(whole(shop.at(x, top - 0.02, front)), { furniture: 1 })
+  assert.deepEqual(whole(shop.at(x, 0.8, front + 0.48)), { furniture: 1 })
+  assert.deepEqual(whole(shop.at(x, top - 0.02, behind)), { furniture: 2 })
   // con la vista più vicina l'occhio sta sopra l'arredo: se ne vede la cima in basso, e si prende anche quella
   shop.camera.place({ x, z: front - 2.7, distance: 4, turn: 0, floor: 0 })
   assert.ok(shop.camera.eye().z < front + 0.5 && shop.camera.toScreen(x, top - 0.02, front - 0.3).y < 800, 'la prova non guarda da sopra l’arredo')
-  assert.deepEqual(shop.at(x, top - 0.02, front - 0.3), { furniture: 1 })
+  assert.deepEqual(whole(shop.at(x, top - 0.02, front - 0.3)), { furniture: 1 })
   shop.look(6, 7, 20)
   // fra le due si vede il pavimento
   assert.deepEqual(shop.at(x - 0.5, 0, front - 2.3), { cell: { col: 53, row: Math.floor(front - 2.3) + 1, floor: 0 } })
@@ -196,7 +209,7 @@ test('negozio-3d, 6.2: chi sta dietro un arredo non si prende attraverso; chi ci
   const shop = withPeople([piece(3, 'gondola-small', 1, [6, 7, 0]), piece(4, 'gondola-small', 2, [6, 5, 0])]), { x, z } = shop
   shop.look(7, 6, 20)
   // da sud: la gondola alla riga 7 gli copre le gambe, lui copre quella alla riga 5
-  assert.deepEqual(shop.at(x, 0.2, z), { furniture: 3 })
+  assert.deepEqual(whole(shop.at(x, 0.2, z)), { furniture: 3 })
   assert.deepEqual(shop.at(x, 1.7, z), { person: 900 })
   assert.deepEqual(shop.at(x, 1.2, z), { person: 900 })
 })

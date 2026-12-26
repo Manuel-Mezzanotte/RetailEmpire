@@ -409,12 +409,15 @@ Quando cambiano lo dice il calendario (PA-51, PA-55), e come va l'anno giorno pe
 
 ### 6.2 Selezione
 
-Un raggio parte dal puntatore e cerca la scatola più vicina: persona, ripiano, arredo, muro, pavimento. È un calcolo puro, 0,007 ms. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
+Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si prende la prima cosa che incontra, fra persone, ripiani, arredi, muri e colli. Se non ne incontra, ciò che sta per terra. È un calcolo puro. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
 
 - Risponde con ciò che serve al gioco: «arredo 12, ripiano 3», «persona 45, piano 1». Alla pagina manda gli id, non i posti dei messaggi, che si riusano.
 - Le icone sopra gli arredi si provano prima di tutto il resto: stanno davanti, e un clic porta alla cosa da sistemare (AS-103).
 - **Con un pezzo di muro in mano** il raggio prende il primo muro che incontra, alto com'è in quel momento e con il suo spessore vero; se non ne incontra, il bordo più vicino sul pavimento. ✅ *Perché lo spessore:* un muro esterno sporge tutto verso fuori, e vicino a un incrocio si prenderebbe il pezzo accanto. Un pezzo largo più di un bordo si centra lì.
-- Ciò che è nascosto non ferma il raggio: la parte di un muro sopra il taglio, i piani di sopra, le lampade piatte. La parte bassa di un muro invece si può cliccare: apre la sua scheda (SC-45).
+- **Di un arredo conta la forma vera,** faccia per faccia: prima si guarda la scatola delle sue caselle, che costa poco e ferma quasi tutti. *Perché non basta la scatola:* un clic in cima alla gondola davanti apriva la scheda di quella dietro. ✅
+- **Un ripiano è il suo spazio intero,** dall'asse a quella sopra: si prende anche se è vuoto o dietro il vetro di un frigo, e il bordo con il cartellino è suo. Un fianco, la cima o lo schienale sono l'arredo, senza un ripiano. Di un arredo che non è ancora montato si prendono le scatole, o la sagoma, e mai un ripiano. ✅
+- **Con il clic destro** si cerca la casella in cui andare (SC-38): quella dell'arredo più vicina al punto cliccato, o quella davanti a un muro alto. Le persone non contano, e un muro tagliato lascia passare: chi clicca il muretto davanti intende dentro, non il marciapiede. Se la casella è occupata il cerchio si sposta in quella in cui le regole lo fanno arrivare. ✅
+- Ciò che è nascosto non ferma il raggio: la parte di un muro sopra il taglio, i piani di sopra, le lampade piatte. La parte bassa di un muro invece si può cliccare: apre la sua scheda (SC-45). Finché quella scheda non c'è (giro 4), un muro non si accende.
 - Una persona è una scatola larga 64 cm, più del corpo: così si clicca facilmente. Una spesa a terra (CL-103, fase 2) ne ha una di almeno mezzo metro per lato, anche se è solo una busta. Una macchia (SQ-125, fase 3) si clicca su tutta la sua casella. 💡
 - Si calcola al massimo una volta per fotogramma.
 

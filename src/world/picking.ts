@@ -85,7 +85,7 @@ export function intoShape({ eye, ground }: Gaze, { at, index }: Pick<Shape, 'at'
 }
 
 /** Quanto è alto, e quanto può sporgere, il bordo di un'asse con il suo cartellino: conta con la merce che ha sopra. In metri. */
-const RAIL = { high: 0.05, out: 0.06 }
+const RAIL = { high: 0.1, out: 0.06 }
 /** Un modello, pronto per chi lo punta: la scatola che contiene tutto, e il posto della merce ripiano per ripiano. */
 interface Solid { readonly box: Box; readonly shelves: readonly { readonly shelf: number; readonly back: boolean; readonly box: Box }[] }
 const solids = new WeakMap<object, Solid>()
