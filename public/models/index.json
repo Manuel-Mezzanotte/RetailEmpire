@@ -12,7 +12,7 @@
     "furniture/124": {"hash": "a19235b6", "bytes": 104040, "triangles": [2266, 284], "zones": ["structure", "shelves", "steel", "shell", "inside", "dark", "ice"], "points": ["board_1_1", "board_1_2", "board_1_3", "price_1", "board_2_1", "board_2_2", "board_2_3", "price_2", "staff_1", "staff_2"]},
     "furniture/260": {"hash": "2954ec9e", "bytes": 4856, "triangles": [38, 18], "zones": ["paint"], "points": []},
     "furniture/272": {"hash": "d9cd9119", "bytes": 2960, "triangles": [10, 10], "zones": ["slab", "joint"], "points": []},
-    "people": {"hash": "9b7e83a7", "bytes": 1008588, "triangles": [2564, 851], "zones": ["skin", "face", "first", "second", "third"], "points": ["body_near", "top_hoodie_near", "pants_jeans_near", "shoes_low_near", "hair_quiff_near", "bag_near", "body_far", "top_hoodie_far", "pants_jeans_far", "shoes_low_far", "hair_quiff_far", "bag_far"]},
+    "people": {"hash": "c3a1cebf", "bytes": 1263840, "triangles": [2564, 851], "zones": ["skin", "face", "first", "second", "third"], "points": ["body_near", "top_hoodie_near", "pants_jeans_near", "shoes_low_near", "hair_quiff_near", "bag_near", "wrench_near", "body_far", "top_hoodie_far", "pants_jeans_far", "shoes_low_far", "hair_quiff_far", "bag_far", "wrench_far"]},
     "shapes/crate-large": {"hash": "8745eec6", "bytes": 14596, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
     "shapes/crate-medium": {"hash": "51fa63d9", "bytes": 14588, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
     "shapes/crate-small": {"hash": "599b782e", "bytes": 14600, "triangles": [162, 50], "zones": ["body", "cap", "hole", "label"], "points": [], "stacks": true},
