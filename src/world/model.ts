@@ -31,6 +31,13 @@ export interface Door {
   /** I ripiani che chiude. */
   readonly boards: readonly number[]
 }
+/** Un riquadro su cui il gioco scrive: il centro, un filo davanti alla sua faccia, le misure, e di quanti radianti è girato rispetto al fronte. */
+export interface Panel {
+  readonly x: number; readonly y: number; readonly z: number
+  readonly width: number; readonly height: number; readonly turn: number
+  /** Che cosa ci va (docs/tecnica/modelli.md, 3.2). */
+  readonly show: string | undefined
+}
 /** Un posto a terra davanti all'arredo, e i ripiani che si raggiungono da lì. */
 export interface Stand { readonly x: number; readonly z: number; readonly boards: readonly number[] }
 
@@ -42,6 +49,7 @@ export interface Model {
   readonly boards: readonly Board[]
   /** Dove sta il cartellino di ogni ripiano. */
   readonly prices: readonly { readonly shelf: number; readonly x: number; readonly y: number; readonly z: number; readonly back: boolean }[]
+  readonly panels: readonly Panel[]
   readonly doors: readonly Door[]
   readonly takes: readonly Stand[]
   /** Solo le confezioni: un pezzo può stare sopra un altro. */

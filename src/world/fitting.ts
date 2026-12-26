@@ -38,7 +38,7 @@ export function tightened(model: Model, { width, depth }: Extent, { left, right,
   }
   const form = (one: Form): Form => both(one, alongX, alongZ)
   return {
-    ...model, near: form(model.near), far: form(model.far), boards: model.boards.map(board), prices: model.prices.map(moved), takes: model.takes.map(moved),
+    ...model, near: form(model.near), far: form(model.far), boards: model.boards.map(board), prices: model.prices.map(moved), panels: model.panels.map(moved), takes: model.takes.map(moved),
     doors: model.doors.map((door) => ({ ...moved(door), amount: door.kind === 'slide' ? door.amount * wide : door.amount })),
   }
 }

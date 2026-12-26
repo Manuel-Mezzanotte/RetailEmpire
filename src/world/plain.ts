@@ -10,7 +10,7 @@ import { digitBoxes, shapeOf } from './shaper'
 
 const zone = (name: string, start: string, rough = 0.8): Zone => ({ name, start, rough, metal: 0, glow: 0 })
 const one = (boxes: readonly Box[]): Form => ({ opaque: shapeOf(boxes), glass: null })
-const model = (zones: readonly Zone[], form: Form, stacks = false): Model => ({ zones, near: form, far: form, boards: [], prices: [], doors: [], takes: [], stacks })
+const model = (zones: readonly Zone[], form: Form, stacks = false): Model => ({ zones, near: form, far: form, boards: [], prices: [], panels: [], doors: [], takes: [], stacks })
 
 /** Un arredo: grande quanto l'ingombro, con il codice scritto sopra. Si legge anche da lontano, quindi la forma è una sola. */
 export function plainFurniture(id: CatalogId): Model {
