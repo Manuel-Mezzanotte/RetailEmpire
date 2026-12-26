@@ -317,7 +317,7 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 **Come si dividono i ripiani.** 💡 Prima si conta quante assi ci stanno una sopra l'altra, con la `luce` del catalogo e nello spazio di M12. Poi, lato per lato, vale la prima di queste strade che ci sta:
 
-1. **Una colonna per casella**, se i ripiani si dividono in parti uguali fra le caselle di larghezza. Così è il frigo 017.
+1. **Una colonna per casella**, se i ripiani si dividono in parti uguali fra le caselle di larghezza. Così è il frigo 017. Il 016, a una porta, è la sua metà sinistra: stessi ripiani, stessa cerniera e stessa anta, quindi il gesto è lo stesso `door_left_…`. ✅
 2. **Uno sopra l'altro**, ognuno largo quanto l'arredo. Così è lo scaffale 015.
 3. **Uno accanto all'altro**, larghi uguali e su meno livelli. Così sono i pannelli a ganci e gli stender.
 
@@ -511,6 +511,8 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 **Il collo** è una scatola di cartone in tre misure, con l'etichetta del prodotto su due lati. Quale, lo dice l'ingombro di tutto il collo: piccola fino a 10, media fino a 20, grande oltre. 💡 Nel catalogo di oggi sono 110, 113 e 48 prodotti; gli altri 18 sono ingombranti e hanno una scatola loro. ✅ contati
 
 **In un modulo del magazzino si vedono tutti i colli**, uno per uno. 💡 Lo scaffale 118 ha quattro piani, due per modulo; su ognuno ci sono almeno due colli affiancati, e altri dietro. Un collo è grande come in mano a chi lo porta. Se così non ci stanno tutti, si rimpiccioliscono insieme. Si riempie prima il piano più alto, dal davanti. *Perché:* il gioco si guarda dall'alto, e uno scaffale pieno deve sembrare pieno. ✅ Contati su un modulo del 118: i colli sono da 1 a 34; con 140 prodotti su 283 restano a grandezza vera, con gli altri scendono al massimo a tre quarti.
+
+**Lo scaffale refrigerato** (124) è della stessa famiglia: gli stessi montanti e gli stessi piani, tre per modulo, fra tre pannelli isolanti. In alto, dietro, c'è la cassa del freddo, con due ventole e un fiocco di neve su una faccia inclinata verso chi guarda. 💡 *Perché:* nel retro i colori dell'azienda non ci sono (AS-19), quindi che è freddo lo deve dire la forma. ✅ Si riconosce anche a 28 metri, e la cassa non copre i colli: arriva solo a metà della profondità.
 
 **La scatola degli ingombranti** (fase 4, AS-147) è un file solo per tutti e 18, e la grandezza gliela dà il gioco. 💡 È la stessa in magazzino, in mano a chi rifornisce e sul carrello di chi compra. Ha la forma del prodotto, rimpicciolito tutto insieme finché entra in uno spazio lungo 100 cm, largo 62 e alto 60. Ciò che è alto più di una volta e mezza il suo lato di base più lungo, come un frigorifero o un armadio, resta in piedi e arriva a 90. Nessun lato scende sotto i 20 cm. Così una scatola lunga è un divano e una sottile un televisore.
 

@@ -2,7 +2,7 @@
 from kit import board_levels, shelf_cell
 from style import fixtures as S
 
-READY = ['017']                 # il primo di ogni kit lo guarda il direttore prima che si facciano gli altri
+READY = ['016', '017']
 
 
 def door_cooler(m, item):
