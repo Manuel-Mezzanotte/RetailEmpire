@@ -211,12 +211,12 @@ test('SC-04: chi apre qualcosa da sé comincia una strada nuova', (t) => {
 test('SC-126: gli avvisi che la finestrella ha mostrato sono letti quando la si chiude, in qualunque modo; «Mostra» non la chiude', (t) => {
   const { controls, open, pick, sent, wait } = start(t)
   const reads = (): unknown => sent.splice(0).map((command) => (command.do === 'notice.read' ? command.notices : command.do))
-  for (const close of [() => controls.close(), () => pick({ cell: FAR }), () => controls.openTablet('build'), () => controls.toggleNotices(), () => controls.goToNotice({ id: 4, goTo: { furniture: 7 } }, 'Avvisi')]) {
+  for (const close of [() => controls.close(), () => pick({ cell: FAR }), () => controls.openTablet('build'), () => controls.toggleNotices(), () => controls.goToNotice({ id: 4, since: 0, goTo: { furniture: 7 } }, 'Avvisi')]) {
     controls.openNotices()
-    controls.saw(4)
-    controls.saw(9)
+    controls.saw({ id: 4, since: 0 })
+    controls.saw({ id: 9, since: 0 })
     controls.showWeek(true)
-    controls.saw(4)
+    controls.saw({ id: 4, since: 0 })
     assert.deepEqual([open(), reads()], [{ is: 'notices', week: true }, []])
     wait(1_000)
     close()
@@ -229,20 +229,32 @@ test('SC-126: gli avvisi che la finestrella ha mostrato sono letti quando la si 
 test('SC-126, SC-127, SC-04: un clic su un avviso lo legge e porta lì; dalla finestrella ci si torna, com’era', (t) => {
   const { controls, open, back, sent, drawn } = start(t)
   // dalla riga sotto la campana: non c'è una pagina a cui tornare
-  controls.goToNotice({ id: 4, goTo: { furniture: 7 } }, null)
+  controls.goToNotice({ id: 4, since: 0, goTo: { furniture: 7 } }, null)
   assert.deepEqual([open(), back(), drawn(), sent.splice(0)], [{ is: 'card', of: 7, shelf: null }, null, ['select {"furniture":7}', 'flyTo {"furniture":7}'], [{ do: 'notice.read', notices: [4] }]])
   controls.openNotices()
   controls.showWeek(true)
-  controls.goToNotice({ id: 5, goTo: { page: { page: 'stockroom' } } }, 'Avvisi')
+  controls.goToNotice({ id: 5, since: 0, goTo: { page: { page: 'stockroom' } } }, 'Avvisi')
   assert.deepEqual([open(), back()], [{ is: 'tablet', section: 'products' }, 'Avvisi'])
   controls.back()
   assert.deepEqual([open(), back()], [{ is: 'notices', week: true }, null])
   // da nessuna parte: non succede niente
-  controls.goToNotice({ id: 6, goTo: {} }, 'Avvisi')
+  controls.goToNotice({ id: 6, since: 0, goTo: {} }, 'Avvisi')
   assert.deepEqual([open().is, sent.splice(0)], ['notices', [{ do: 'notice.read', notices: [5] }]])
   // uno che aggiunge la pagina: le regole non lo conoscono, e non sanno che farsene
-  controls.goToNotice({ id: -1, goTo: { page: { page: 'settings' } } }, 'Avvisi')
+  controls.goToNotice({ id: -1, since: 0, goTo: { page: { page: 'settings' } } }, 'Avvisi')
   assert.deepEqual([open(), back(), sent], [{ is: 'tablet', section: 'settings' }, 'Avvisi', []])
+})
+
+test('un avviso che aggiunge la pagina si segna letto qui, quando si chiude la finestrella o ci si clicca, e alle regole non arriva', (t) => {
+  const { controls, sent } = start(t), failing = { id: -1, since: 500, goTo: { page: { page: 'settings' } } }
+  controls.openNotices()
+  controls.saw(failing)
+  controls.saw({ id: 4, since: 0 })
+  assert.deepEqual([controls.now().readHere, sent], [{}, []])
+  controls.close()
+  assert.deepEqual([controls.now().readHere, sent.splice(0)], [{ '-1': 500 }, [{ do: 'notice.read', notices: [4] }]])
+  controls.goToNotice({ ...failing, since: 900 }, null)
+  assert.deepEqual([controls.now().readHere, sent], [{ '-1': 900 }, []])
 })
 
 test('SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {

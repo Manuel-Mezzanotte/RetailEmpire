@@ -251,6 +251,19 @@ test('SC-129: se il puntatore è già lì la riga aspetta che se ne vada; intant
   })
 })
 
+test('SC-124: un avviso che aggiunge la pagina conta nella campana finché dura, anche letto, e nella finestrella sta in cima', async () => {
+  await inShop(async (page) => {
+    assert.deepEqual(await lines(bell(page)), ['4', '!!'])
+    await bell(page).click()
+    const top = async (): Promise<string[]> => (await rows(page))[0].slice(0, 2)
+    assert.deepEqual(await top(), ['!!', 'La partita non si salva'])
+    await button(page, 'Mostra: da sistemare').click()
+    assert.deepEqual(await top(), ['!!', 'La partita non si salva'])
+    await button(page, 'Chiudi').click()
+    assert.deepEqual(await lines(bell(page)), ['3', '!!'])
+  }, 'show=full&failing=yes')
+})
+
 test('SC-127, SC-129: un avviso che aggiunge la pagina passa davanti a quelli delle regole, e un clic porta alle impostazioni', async () => {
   await inShop(async (page) => {
     await line(page).waitFor()
