@@ -1,0 +1,205 @@
+// Il quaderno della merce: ordini, consegne, magazzino, scarico, cartellini e vendite di arredi pieni, rifatti da capo dal capitolo 3. Come
+// by-hand.ts non usa niente di `src/rules`. Che cosa fa il proprietario con quella merce sta in by-hand-work.ts.
+import type { CatalogId, Id } from '../../src/shared/basics'
+import type { OrderLine } from '../../src/shared/commands'
+import type { Reason } from '../../src/shared/reasons'
+import { MODELS, Notebook, PRODUCTS, fitsIn, type Shelf, type Written } from './by-hand'
+
+/** Un posto in cui la merce sta ferma: `d0` è il primo dei sei dello scarico, `57.2` il secondo ripiano, o modulo, dell'arredo 57. */
+export type Where = string
+export interface Part { readonly where: Where; units: number }
+/** Merce in mano, e da dove viene: finché è in mano quel posto resta suo (ME-07). */
+export interface Held { readonly product: CatalogId; units: number; readonly home: Where }
+export interface Coming { readonly order: Id; readonly arrives: number; here: boolean; goods: { readonly product: CatalogId; units: number }[] }
+
+/** Un posto del retro in una copia che si può riempire per finta. */
+interface Slot { readonly where: Where; label: CatalogId | null; product: CatalogId | null; units: number; readonly most: (product: CatalogId) => number }
+export type Board = readonly Slot[]
+export const isDock = (where: Where): boolean => where.startsWith('d')
+export const sum = (list: readonly { readonly units: number }[]): number => list.reduce((total, { units }) => total + units, 0)
+
+/**
+ * ME-40, ME-41, ME-43: mette dei pezzi nel retro e dice dove, e quanti restano fuori. Prima i moduli assegnati a quel prodotto, poi quelli
+ * liberi che ne hanno già, poi quelli liberi e vuoti, poi lo scarico: i posti che ne hanno già, poi quelli vuoti. Un modulo assegnato che
+ * ha ancora merce vecchia non prende niente (ME-42).
+ */
+export function settle(board: Board, product: CatalogId, units: number, dock = true): { readonly parts: Part[]; readonly left: number } {
+  const modules = board.filter(({ where }) => !isDock(where)), spots = dock ? board.filter(({ where }) => isDock(where)) : []
+  const turns = [
+    modules.filter(({ label }) => label === product), modules.filter((one) => one.label === null && one.product === product),
+    modules.filter((one) => one.label === null && one.product === null), spots.filter((one) => one.product === product), spots.filter((one) => one.product === null),
+  ].flat()
+  const parts: Part[] = []
+  let left = units
+  for (const slot of turns) {
+    const some = slot.product === null || slot.product === product ? Math.min(left, slot.most(product) - slot.units) : 0
+    if (some <= 0) continue
+    slot.product = product
+    slot.units += some
+    left -= some
+    parts.push({ where: slot.where, units: some })
+  }
+  return { parts, left }
+}
+
+export class Storebook extends Notebook {
+  readonly deliveries: Coming[] = []
+  hands: Held[] = []
+  /** Quanti pezzi si sono pagati di ogni prodotto. */
+  readonly bought: Record<CatalogId, number> = {}
+
+  /** I posti promessi al viaggio che si sta facendo (ME-06). */
+  protected promised(): readonly (Part & { readonly product: CatalogId })[] { return [] }
+  /** Qualcosa è cambiato: chi porta la merce ci ripensa. */
+  protected changed(): void { this.unload() }
+
+  // ------------------------------------------------------------ i posti
+
+  shelf(where: Where): Shelf {
+    const [id, number] = where.split('.').map(Number)
+    return this.get(id).shelves[number - 1]
+  }
+  /** Che cosa c'è in un posto, davvero. */
+  there(where: Where): { readonly product: CatalogId | null; readonly units: number } {
+    return isDock(where) ? this.dock[Number(where.slice(1))] ?? { product: null, units: 0 } : this.shelf(where)
+  }
+  protected change(where: Where, product: CatalogId, by: number): void {
+    const before = this.there(where), units = before.units + by, now = units === 0 ? null : product
+    if (units < 0 || (before.product !== null && before.product !== product)) throw new Error(`nel quaderno ${by} ${product} in ${where}, dove ci sono ${before.units} ${before.product}`)
+    if (isDock(where)) this.dock[Number(where.slice(1))] = now === null ? null : { product: now, units }
+    else Object.assign(this.shelf(where), { product: now, units })
+  }
+  /**
+   * Una copia del retro com'è adesso, senza un arredo che se ne va. I posti promessi, e quelli di ciò che è in mano, contano come pieni; uno
+   * solo per gli stessi pezzi, se tornano da dove sono partiti. Se il loro posto se ne va con l'arredo gliene serve un altro, e uno basta.
+   */
+  board(without?: Written): Board {
+    const racks = this.pieces.filter((piece) => piece !== without && piece.stage === 'ready')
+    const board = [
+      ...racks.flatMap(({ id, model, shelves }) => MODELS[model].fill.map((number): Slot => ({ where: `${id}.${number}`, ...shelves[number - 1], most: (product) => fitsIn(model, product) }))),
+      ...this.dock.map((spot, index): Slot => ({ where: `d${index}`, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, most: (product) => PRODUCTS[product].crate })),
+    ]
+    const homes = this.hands.map(({ home, ...rest }) => ({ where: home, ...rest })), isMoving = without !== undefined && homes.some(({ where }) => where.startsWith(`${without.id}.`))
+    const at = (where: Where): number => sum(homes.filter((home) => home.where === where))
+    const promised = isMoving ? [] : this.promised().map((part) => ({ ...part, units: Math.max(0, part.units - at(part.where)) }))
+    for (const { where, product, units } of [...homes, ...promised]) {
+      const slot = board.find((one) => one.where === where)
+      if (!slot || units === 0) continue
+      slot.product = product
+      slot.units += units
+    }
+    return board
+  }
+
+  // ------------------------------------------------------------ ordini e consegne (ME-22…36)
+
+  /** Riempie la copia con ciò che è in viaggio, una consegna dopo l'altra, e dice quanti pezzi di ognuna restano fuori. */
+  arrivals(board: Board): readonly number[] {
+    return this.deliveries.map(({ goods }) => goods.reduce((left, { product, units }) => left + settle(board, product, units).left, 0))
+  }
+  /** Il retro come sarà quando tutto è arrivato: per il resto il posto libero è questo (ME-33). */
+  protected after(without?: Written): Board { const board = this.board(without); this.arrivals(board); return board }
+  /** ME-33: l'ora della prima consegna che, se il retro fosse così, resterebbe senza un posto che adesso ha. */
+  private neededAt(board: Board): number | null {
+    const now = this.arrivals(this.board()), then = this.arrivals(board)
+    return this.deliveries.find(({ here }, index) => !here && then[index] > now[index])?.arrives ?? null
+  }
+
+  /** ME-25: 1,50 € a ordine più 0,50 € a collo. */
+  cost(lines: readonly OrderLine[]): number {
+    return lines.reduce((total, { product, crates }) => total + crates * (PRODUCTS[product].crate * PRODUCTS[product].cost + 50), 150)
+  }
+  /** ME-32: quanti colli di ogni riga ci stanno, uno alla volta nell'ordine in cui sono stati aggiunti. */
+  fitting(lines: readonly OrderLine[]): readonly number[] {
+    let board = this.after()
+    return lines.map(({ product, crates }) => {
+      for (let fits = 0; ; fits++) {
+        const next = board.map((slot) => ({ ...slot }))
+        if (fits === crates || settle(next, product, PRODUCTS[product].crate).left > 0) return fits
+        board = next
+      }
+    })
+  }
+  whyNotOrder(lines: readonly OrderLine[], cost: number): Reason | null {
+    const absurd = lines.some(({ product, crates }, index) => !(product in PRODUCTS) || !Number.isInteger(crates) || crates < 1 || lines.findIndex((line) => line.product === product) !== index)
+    if (lines.length === 0 || absurd) return { code: 'impossible' }
+    const asked = lines.reduce((total, { crates }) => total + crates, 0), fits = this.fitting(lines).reduce((total, crates) => total + crates, 0), total = this.cost(lines)
+    if (fits < asked) return { code: 'order.noRoom', crates: asked - fits, fits }
+    if (total > this.balance) return { code: 'money.short', missing: total - this.balance }
+    return cost === total ? null : { code: 'cost.changed', now: total }
+  }
+  /** ME-26, ME-29: si paga subito, e ogni prodotto della fase 1 arriva due ore dopo, a un minuto intero. */
+  order(id: Id, lines: readonly OrderLine[]): void {
+    this.balance -= this.cost(lines)
+    const goods = lines.map(({ product, crates }) => ({ product, units: crates * PRODUCTS[product].crate }))
+    for (const { product, units } of goods) this.bought[product] = (this.bought[product] ?? 0) + units
+    this.deliveries.push({ order: id, arrives: Math.floor((this.now + 120_000) / 1_000) * 1_000, here: false, goods })
+    this.changed()
+  }
+  /** ME-35, ME-36: ciò che è arrivato entra da solo, un prodotto alla volta, prima l'ordine più vecchio. Ciò che non ci sta resta sul camion. */
+  protected unload(): void {
+    for (const { here, goods } of this.deliveries) for (const some of here ? goods : []) {
+      const { parts, left } = settle(this.board(), some.product, some.units)
+      for (const { where, units } of parts) this.change(where, some.product, units)
+      some.units = left
+    }
+    for (const delivery of this.deliveries) delivery.goods = delivery.goods.filter(({ units }) => units > 0)
+    this.deliveries.splice(0, this.deliveries.length, ...this.deliveries.filter(({ goods }) => goods.length > 0))
+  }
+
+  // ------------------------------------------------------------ cartellini (ME-38, ME-42, ME-47)
+
+  whyNotLabel(id: Id, shelves: readonly number[], product: CatalogId | null): Reason | null {
+    const why = this.whyNotAssign(id, product)
+    if (why || MODELS[this.get(id).model].room === 'S') return why
+    const board = this.board()
+    for (const slot of board) if (shelves.some((number) => slot.where === `${id}.${number}`)) slot.label = product
+    const at = this.neededAt(board)
+    return at === null ? null : { code: 'shelf.neededAt', at }
+  }
+  label(id: Id, shelves: readonly number[], product: CatalogId | null): void {
+    for (const number of shelves) this.get(id).shelves[number - 1].label = product
+    this.changed()
+  }
+
+  // ------------------------------------------------------------ vendere un arredo pieno (CO-72, ME-06, ME-07)
+
+  /** Dove va ciò che ha dentro, un prodotto alla volta: prima il posto di ciò che gli è stato preso ed è ancora in mano, poi i ripiani dal primo. */
+  private emptied(piece: Written): { readonly board: Board; readonly moves: ReadonlyMap<CatalogId, readonly Part[]>; readonly left: number } {
+    const board = this.board(piece), homes = this.hands.filter(({ home }) => home.startsWith(`${piece.id}.`)), moves = new Map<CatalogId, readonly Part[]>()
+    let outside = 0
+    for (const product of new Set([...homes.map((held) => held.product), ...piece.shelves.flatMap((shelf) => shelf.product ?? [])])) {
+      const { parts, left } = settle(board, product, sum(piece.shelves.filter((shelf) => shelf.product === product)) + sum(homes.filter((held) => held.product === product)))
+      moves.set(product, parts)
+      outside += left
+    }
+    return { board, moves, left: outside }
+  }
+  override whyNotSell(id: Id): Reason | null {
+    const piece = this.pieces.find((one) => one.id === id)
+    if (!piece) return { code: 'gone' }
+    if (piece.stage === 'ghost') return { code: 'sell.onTheWay' }
+    const { board, left } = this.emptied(piece), at = this.neededAt(board)
+    if (left > 0) return { code: 'sell.noRoom', units: left }
+    return at === null ? null : { code: 'sell.neededAt', at }
+  }
+  override sell(id: Id): void {
+    const piece = this.get(id), { moves } = this.emptied(piece)
+    this.pieces.splice(this.pieces.indexOf(piece), 1)
+    this.balance += MODELS[piece.model].resale
+    for (const [product, parts] of moves) {
+      // i primi posti sono di ciò che è in mano: finché non lo posa restano suoi. Negli altri vanno i pezzi che c'erano
+      const isHeld = ({ product: held, home }: Held): boolean => held === product && home.startsWith(`${id}.`), homes: Held[] = []
+      let held = sum(this.hands.filter(isHeld))
+      for (const { where, units } of parts) {
+        const some = Math.min(held, units)
+        if (some > 0) homes.push({ product, units: some, home: where })
+        held -= some
+        if (units > some) this.change(where, product, units - some)
+      }
+      this.hands = this.hands.flatMap((one) => (isHeld(one) ? homes.splice(0) : [one]))
+    }
+    this.pushOwner()
+    this.changed()
+  }
+}
