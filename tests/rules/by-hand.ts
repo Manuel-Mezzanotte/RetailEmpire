@@ -37,7 +37,7 @@ const WALKS: Readonly<Record<Who, string>> = { customer: 'S.=vp', squad: 'SRx.=v
 interface Model {
   readonly wide: number; readonly price: number; readonly resale: number; readonly hours: number; readonly room: 'S' | 'R'
   /** Da che lati si usa, contati dal fronte: 0 davanti, 2 dietro. */
-  readonly customers: readonly number[]; readonly staff: readonly number[]
+  readonly customers: readonly (0 | 2)[]; readonly staff: readonly (0 | 2)[]
   /** Quanto spazio ha ogni ripiano, e quanti sono; `fill`: i moduli dal più in basso a sinistra (ME-40). */
   readonly keeps: 'normal' | 'cold'; readonly space: number; readonly shelves: number; readonly fill: readonly number[]
 }
@@ -122,8 +122,10 @@ export class Notebook {
     const piece: Piece = before ? { ...before, spot } : { id: 0, model, number: this.nextNumber(model), spot, stage: 'ghost' }
     const after: readonly Piece[] = before ? this.pieces.map((other) => (other === before ? piece : other)) : [...this.pieces, piece]
     const full = taken(after)
-    const lacking = after.filter((one) => sidesOf(one, 'customer').concat(sidesOf(one, 'squad')).some((step) => !step.open(full)))
-    if (lacking.length > 0) return { code: 'place.noFront', furniture: named(lacking[0]), others: lacking.length - 1 }                    // 9
+    const shut = (one: Piece): (0 | 2)[] => sidesOf(one, 'customer').concat(sidesOf(one, 'squad')).filter((step) => !step.open(full)).map(({ side }) => side)
+    const lacking = after.filter((one) => shut(one).length > 0)
+    // 9: nella fase 1 nessun arredo si usa da tutti i lati, quindi manca o davanti o dietro; se mancano tutti e due si dice davanti
+    if (lacking.length > 0) return { code: 'place.noFront', furniture: named(lacking[0]), side: shut(lacking[0]).includes(0) ? 'front' : 'back', others: lacking.length - 1 }
     const cut = after.filter(cutOff(full))
     if (cut.length > 0) return { code: 'place.closesWay', to: named(cut[0]), others: cut.length - 1 }                                     // 10
     return !before && price > this.balance ? { code: 'money.short', missing: price - this.balance } : null                               // 14
@@ -238,8 +240,8 @@ function rowBeside({ model, spot }: Pick<Piece, 'model' | 'spot'>, side: number,
     .map(([cell, next]) => ({ cell: name(next), open: (full) => stands(next, who, full) && passes(cell, next, who) }))
 }
 /** Le file davanti ai lati da cui un arredo si usa (CO-46, CO-47). */
-const sidesOf = (piece: Piece, who: 'customer' | 'squad'): Step[] =>
-  MODELS[piece.model][who === 'customer' ? 'customers' : 'staff'].flatMap((side) => rowBeside(piece, piece.spot[2] + side, who))
+const sidesOf = (piece: Piece, who: 'customer' | 'squad'): (Step & { readonly side: 0 | 2 })[] =>
+  MODELS[piece.model][who === 'customer' ? 'customers' : 'staff'].flatMap((side) => rowBeside(piece, piece.spot[2] + side, who).map((step) => ({ ...step, side })))
 
 /** Le caselle a cui si arriva da queste, un passo alla volta nelle quattro direzioni (PA-115), restando su queste lettere. */
 function reach(from: readonly string[], who: Who, full: ReadonlySet<string>, on: string): ReadonlySet<string> {

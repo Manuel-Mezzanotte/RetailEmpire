@@ -3,6 +3,7 @@
 import { getFurniture } from '../../catalog'
 import type { CatalogId, Facing, Place } from '../../shared/basics'
 import type { Sides } from '../../shared/catalog'
+import type { Reasons } from '../../shared/reasons'
 import { FACINGS, NOWHERE, cellBeside, opposite } from './cells'
 import { canStand, footprint, noWall, type Floor, type Walkers } from './plan'
 
@@ -28,12 +29,19 @@ function rowBeside(plan: Floor, { model, place }: Standing, fromFront: number, w
   return own.filter((cell) => !own.includes(cellBeside(cell, side))).map((cell) => (noWall(plan, cell, side, walkers) ? free(cellBeside(cell, side)) : null))
 }
 
-/** Se i suoi lati di accesso sono liberi per tutta la larghezza; con `reached`, anche raggiungibili. Se sono tutti ne basta uno (CO-47). */
-export function canUse(plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean {
+export type ClosedSide = Reasons['place.noFront']['side']
+/**
+ * Il primo dei suoi lati di accesso che non è libero per tutta la larghezza o, con `reached`, che non si raggiunge; `null` se si può usare.
+ * A chi si usa da tutti i lati ne basta uno (CO-47).
+ */
+export function closedSide(plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): ClosedSide | null {
   const access = sidesFor(piece.model, walkers)
   const isOpen = (fromFront: number): boolean => rowBeside(plan, piece, fromFront, walkers).every((cell) => cell !== null && (!reached || reached[cell] === 1))
-  return access === 'all' ? ACCESS.all.some(isOpen) : ACCESS[access].every(isOpen)
+  if (access === 'all') return ACCESS.all.some(isOpen) ? null : 'around'
+  const closed = ACCESS[access].find((fromFront) => !isOpen(fromFront))
+  return closed === undefined ? null : closed === 0 ? 'front' : 'back'
 }
+export const canUse = (plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean => closedSide(plan, piece, walkers, reached) === null
 
 /** Le caselle libere accanto a un arredo, dai lati dati. In ordine di numero, ognuna una volta. */
 const cellsBeside = (plan: Floor, piece: Standing, sides: readonly number[], walkers: Walkers): readonly number[] =>

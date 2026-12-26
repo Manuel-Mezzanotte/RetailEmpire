@@ -23,6 +23,7 @@ pageOf(saved): PageState | null                      // da dove si guardava quan
 summaryOf(state): Omit<SlotSummary, 'build'>         // ciò che si legge su uno slot (PA-87)
 fingerprint(state): string                           // otto lettere e cifre: due stati uguali danno la stessa
 check(state): Problem[]                              // i controlli della sezione 12
+checkAccounts(state): Problem[]                      // solo i conti della merce e dei soldi, per il gioco online
 ```
 
 - **`advance` fa suonare tutte le sveglie fino a `until` compreso. Se `until` è l'istante di adesso non fa niente:** le sveglie messe da un comando suonano al passo dopo. *Perché:* due ordini dati in pausa arrivano tutti e due prima di ogni sveglia, e rifacendo le stesse mosse (sezione 11) deve succedere lo stesso. ✅ Altrimenti la partita rifatta è un'altra.
@@ -239,7 +240,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 - **La merce di una spesa raccolta torna a posto tutta insieme** (CL-104, fase 2): sui ripiani del suo prodotto che hanno posto, nell'ordine di ME-57 contando la strada da dov'è la merce, poi in magazzino, poi allo scarico. I posti già riservati non si toccano. Dalla fase 3 la stessa funzione serve quando un ladro è preso (SQ-183).
 - **Ciò che non ci sta resta a terra, in una busta, e torna da solo** appena si libera un posto: quando un pezzo esce da un ripiano, da un modulo o dallo scarico, quando si lascia una riserva, o quando cambia un arredo o il suo prodotto. Fra più buste comincia la più vecchia. **Non è un lavoro per nessuno.** *Perché:* se lo fosse, uno scaffalista la raccoglierebbe di continuo, senza sapere dove metterla (SQ-103). La merce di un ladro sta sulla casella libera più vicina alla porta da cui è uscito, dentro, con l'ordine di CO-124.
 - **Quanto è costato un pezzo lo dice il catalogo** (SO-19). I pezzi di un prodotto sono tutti uguali (ME-08), quindi accanto alla merce non si salva nessun costo.
-- **In quale modulo entra la merce lo dice una funzione sola,** `stow` (ME-40…43): guarda e basta, e risponde con i movimenti da fare e con quanti pezzi restano senza posto. La usa chi vende un arredo (CO-72, CO-73) e, dal giro 2, la consegna e chi riporta indietro. *Perché prima guarda:* una vendita o parte tutta o non parte, e il tablet scrive prima dove andrà la merce. «Più in basso a sinistra» vuol dire: prima i moduli più bassi e, alla stessa altezza, da sinistra; quante colonne ha un arredo si ricava come in [modelli.md](modelli.md), 3.2.
+- **In quale modulo entra la merce lo dice una funzione sola,** `stow` (ME-40…43): guarda e basta, e risponde con i movimenti da fare e con quanti pezzi restano senza posto. La usa chi vende un arredo (CO-72, CO-73) e, dal giro 2, la consegna e chi riporta indietro. *Perché prima guarda:* una vendita o parte tutta o non parte, e il tablet scrive prima dove andrà la merce. I suoi due passi servono anche da soli: `boardOf` dà una copia dei posti com'è adesso, `settle` la riempie. *Perché:* per sapere se un ordine ci starà si riempie la stessa copia più volte, una consegna dopo l'altra (ME-31). «Più in basso a sinistra» vuol dire: prima i moduli più bassi e, alla stessa altezza, da sinistra; quante colonne ha un arredo si ricava come in [modelli.md](modelli.md), 3.2.
 - **I colli** contano solo in viaggio, allo scarico e in magazzino. Un collo aperto resta un collo con meno pezzi.
 - **Che cosa va riordinato, e quanti colli, lo dice una funzione sola** (dalla fase 2). Con un modulo assegnato guarda i due numeri del magazzino (ME-67, 70); senza, i suoi ripiani (ME-105). Nella fase 5 la usano anche «Proposta ordine» (SV-79) e l'addetto acquisti (SV-47); dice anche per quali prodotti non c'è posto, e perché (SV-133). *Perché una sola:* i pezzi esposti contano solo nel secondo caso, e chi se ne dimentica ordina la stessa merce due volte. **La prova:** ordinati i colli di ME-71 un prodotto non è più segnato, con o senza un modulo, qualunque siano i due numeri che ME-69 permette. Se il modulo c'è, ci stanno tutti. ✅ Provato con un programma su dieci milioni di casi.
 
@@ -483,13 +484,14 @@ Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si po
 
 ### Un comando
 
-Un file per comando, con due funzioni:
+Un file per comando, con la sua forma e due funzioni:
 
 ```ts
 // src/rules/commands/furniture-buy.ts
 export const furnitureBuy = rule<'furniture.buy'>({
+  parts: { model: named(FURNITURE), place, cost: whole },   // i pezzi di cui è fatta, uno per uno
   check(state, { model, place, cost }) {              // guarda e basta: un motivo, o null
-    if (!isFurniture(model) || !canBuy(state, model)) return { code: 'impossible' }
+    if (!canBuy(state, model)) return { code: 'impossible' }
     const { price } = getFurniture(model)
     return checkPlacement(planOf(state), { model }, place, state.money.balance)   // CO-54: i soldi per ultimi
       ?? (cost === price ? null : { code: 'cost.changed', now: price })
@@ -502,6 +504,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 })
 ```
 
+- **`parts` dice com'è fatta la mossa, e si guarda per prima.** Se manca un pezzo, o se uno è di un altro tipo, si rifiuta con `impossible`: `check` riceve solo mosse fatte bene. Un pezzo in più non conta: nella partita entra solo ciò che è suo. Le forme sono le stesse dei salvataggi (`saves/shape.ts`). *Perché:* TypeScript controlla ciò che scriviamo, non ciò che arriva; un `−0` nel posto di uno scaffale si accettava, e la partita non si salvava più ✅.
 - **`check` è la stessa funzione che spegne il pulsante** nel tablet (SC-10). Così un pulsante acceso non viene mai rifiutato, se niente è cambiato nel frattempo.
 - **Si applica appena arriva**, fra un passo e l'altro, anche in pausa (PA-44). Il suo istante è quello del negozio.
 - **Un comando accettato finisce nel giornale delle mosse:** l'istante e il comando. I rifiutati no.
@@ -525,7 +528,9 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Che cosa deve essere vero | Regola |
 |---|---|
 | Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
-| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno | ME-15 |
+| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
+| Nessuno ha in mano zero pezzi, e nemmeno un ordine | ME-01 |
+| Gli XP e i punti non sono mai sotto zero, il livello non è mai sotto 1 | SV-01 |
 | Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
@@ -539,7 +544,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Ogni id è unico e minore del contatore | – |
 | Lo stato si scrive, si rilegge e dà la stessa impronta | PA-94 |
 
-**Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte. Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.
+**Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte (`checkAccounts`). Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.
 
 ---
 
