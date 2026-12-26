@@ -343,6 +343,40 @@ test('PA-104: se il sito non può prendere la copia si legge di tenere aperta la
   }, '/dev/entry', /503/)
 })
 
+test('PA-104, SC-129, SC-04: mentre si fa altro il guaio passa sotto la campana, e un clic apre «Partita»; se ricomincia si legge un’altra volta', async () => {
+  const line = (page: Page) => page.getByRole('button', { name: 'La partita non si salva', exact: true })
+  await withNewGame(async (page) => {
+    await createGame(page, 'Via Roma')
+    const fail = () => page.route('**/api/saves/1', (route) => route.fulfill({ status: 503, headers: { 'retry-after': '1' }, json: { error: { code: 'DISK_FULL' } } }))
+    await fail()
+    await play(page, /^Lunedì 07:0[2-9]$/)
+    await button(page, 'Prodotti').click()
+    await page.getByRole('dialog', { name: 'Prodotti', exact: true }).waitFor()
+    await show(page, false)
+    await show(page, true)
+    await line(page).click()
+    await tablet(page).getByRole('alert').getByText(FAILING, { exact: true }).waitFor()
+    assert.equal(await line(page).count(), 0)
+    // «‹» sta all'inizio della prima riga, e riporta dov'era
+    const back = button(page, 'Indietro: Prodotti'), [arrow, word] = await Promise.all([back, tablet(page).getByRole('status')].map((one) => one.boundingBox()))
+    assert.ok(arrow && word && arrow.x + arrow.width <= word.x && Math.abs(arrow.y + arrow.height / 2 - word.y - word.height / 2) < 4)
+    await page.unroute('**/api/saves/1')
+    await says(page, 'Salvato')
+    await back.click()
+    await page.getByRole('dialog', { name: 'Prodotti', exact: true }).waitFor()
+
+    // in pausa l'ora è la stessa: è comunque un guaio nuovo
+    await stop(page)
+    await fail()
+    await page.keyboard.press('Escape')
+    await openPage(page)
+    await saveHere(page, 1).click()
+    await button(page, 'Salva').click()
+    await tablet(page).getByRole('alert').getByText(FAILING, { exact: true }).waitFor()
+    await line(page).waitFor()
+  }, '/dev/entry', /503/)
+})
+
 test('PA-104, PA-100: se i salvataggi si fermano la partita va avanti; ogni volta che si prova a salvare si legge che non si riesce, e uscire resta possibile', async () => {
   await withNewGame(async (page) => {
     const { save } = await createGame(page, 'Via Roma')

@@ -6,6 +6,7 @@ import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { GameScreen } from '../game/game-screen'
 import type { GameStatus, OpenShop } from '../game/open-shop'
+import { useFailing } from '../game-page/failing'
 import { GamePage } from '../game-page/game-page'
 import { keepSaving, type Keeper } from '../game-page/keeper'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
@@ -43,7 +44,7 @@ type Loading = Extract<GameStatus, { is: 'loading' }>
 function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain, ...standIns }: PlayingProps & { readonly again: boolean; readonly onAgain: (opened: OpenedGame) => void }) {
   const { client } = saves, { play, from, first } = opened, { words, buttons } = useTexts(entry).loading, { retry } = useTexts(parts).buttons, { load } = useTexts(texts)
   const [loading, setLoading] = useState<Loading>({ is: 'loading', doing: 'download', done: 0 }), [shop, setShop] = useState<OpenShop | null>(null), [stopped, setStopped] = useState(false)
-  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, goBack), open = shop !== null
+  const keeper = useRef<Keeper>(null), lastCopy = useOpening(saves, begin, goBack), notices = useFailing(shop, saves.state.failing), open = shop !== null
 
   // una partita che si è fermata non si salva più (docs/TECNICA.md, 8)
   useEffect(() => {
@@ -89,7 +90,7 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
   return (
     <>
       <GameScreen
-        game={opened.game} onStatus={hear} {...standIns}
+        game={opened.game} onStatus={hear} notices={notices} {...standIns}
         gamePage={<GamePage saves={saves} keeper={keeper} shut={shut} onShut={onShut} onReady={begin} onLeave={leave} />}
       />
       {/* sta sopra il negozio finché non è pronto, poi svanisce; finito di svanire, per il browser non c'è più */}
