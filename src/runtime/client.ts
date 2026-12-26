@@ -2,7 +2,7 @@
 // Quali buste passano sul filo lo dice docs/tecnica/formati.md, 9. Qui c'è come la pagina le chiede. In fondo al filo c'è il
 // processo vero, oppure le regole finte: per la pagina è lo stesso.
 import type { Command } from '../shared/commands'
-import type { FromRules, NewGame, PageState, ToRules } from '../shared/envelopes'
+import type { FromRules, GameCopy, NewGame, PageState, ToRules } from '../shared/envelopes'
 import type { PageBase, PageRequest } from '../shared/pages'
 import type { Reply } from '../shared/reasons'
 
@@ -15,8 +15,7 @@ export type Opened = Extract<FromRules, { kind: 'opened' | 'cannotOpen' }>
  * `checkFailed` invece si va avanti: la pagina ci aggiunge la versione del gioco e lo manda al sito (docs/tecnica/regole.md, 12).
  */
 export type RulesNews = Extract<FromRules, { kind: 'frame' | 'snapshot' | 'skipping' | 'stopped' | 'checkFailed' }>
-/** La partita da dare al processo dei salvataggi, con ciò che si legge sul suo slot. */
-export type GameCopy = Omit<Extract<FromRules, { kind: 'saved' }>, 'kind' | 'n'>
+export type { GameCopy } from '../shared/envelopes'
 
 /** Una partita aperta. Se ne apre una per volta: per un'altra si chiude questa e se ne collega una nuova. */
 export interface RulesClient {
@@ -31,6 +30,11 @@ export interface RulesClient {
    * una partita appena nata: riaprendola si guarda tutto il negozio.
    */
   save(page: PageState | null): Promise<GameCopy>
+  /**
+   * La stessa copia, ma va dritta a chi tiene l'altro capo di `to`: la pagina non la vede passare. È per quando si chiude: mentre il browser
+   * chiede se uscire lei è ferma, e i processi no (docs/tecnica/salvataggi.md, 5).
+   */
+  saveTo(to: MessagePort, page: PageState | null): void
   /**
    * Quante volte la partita è cambiata da quando è aperta: cresce a ogni comando accettato, e finché il tempo va avanti. Se è lo stesso numero
    * di quando si è chiesta l'ultima copia, non c'è niente da salvare. Chi chiude la pagina lo deve sapere subito, senza chiederlo (SC-153).
@@ -53,7 +57,7 @@ export interface Watched {
 
 /** Il filo, visto dalla pagina. `give` sono i blocchi che passano di mano senza essere copiati. */
 export interface Wire {
-  post(message: ToRules, give: ArrayBuffer[]): void
+  post(message: ToRules, give: Transferable[]): void
   close(): void
 }
 /** Chi risponde in fondo al filo: il processo delle regole, o le regole finte. `broken`: non può più rispondere. */
@@ -131,7 +135,7 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
 
   const wire = openWire(hear, (message) => hear({ kind: 'stopped', code: 'process', step, message, moves: [] }))
 
-  function post(message: ToRules, give: ArrayBuffer[] = []): void {
+  function post(message: ToRules, give: Transferable[] = []): void {
     if (!gone) wire.post(message, give)
   }
   /** Manda una domanda e aspetta la sua risposta. */
@@ -160,6 +164,7 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
       const n = ++last
       return request<GameCopy>((waiting) => copies.set(n, waiting), { kind: 'save', n, page })
     },
+    saveTo: (to, page) => post({ kind: 'saveTo', to, page }, [to]),
     watch<Page extends PageBase>(page: PageRequest, show: (page: Page | null) => void): Watched {
       const key = `${page.page}-${++last}`
       // il tipo della pagina lo sa chi la chiede: è quello che ha il suo nome in src/shared/pages/
