@@ -94,11 +94,13 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   playback, clock, shop-copy, motion       dai messaggi delle regole a ciò che si vede adesso
   camera, mouse, grid, hand, placing, things       la vista, le caselle, che cosa c'è in mano e se il posto va bene
   picking, pointing         dove uno sguardo incontra scatole, muri e modelli; che cosa c'è sotto il puntatore, e dove si manda il proprietario
+  outline                   il contorno di ciò che si indica e di ciò che è scelto
   drawing.ts                il negozio in 3D: mette insieme i pezzi che seguono
   renderer, quality, light, materials, palette, series, merge, layers      gli attrezzi del disegno
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
   network.ts                quanto si aspetta la rete quando tace
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
+  gardens, surroundings              che cosa c'è intorno all'isolato, e dove; alberi e case che si nascondono, e la loro ombra
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
   prints, pack-sheet, labels, product-colors     che cosa è stampato su confezioni e colli
@@ -112,7 +114,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
   shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
   report.ts                 dove va a finire un errore
-  da fare: passing (7.7), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
+  da fare: passing (7.7), signals (icone, incassi), il camion e le auto, le stagioni
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
 src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
 tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
@@ -261,10 +263,11 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 ### 4.6 Miniature per il tablet
 
-**Le disegna il gioco**, con gli stessi modelli e la stessa luce. Hanno una porta loro, `createStudio`, perché servono anche senza una partita aperta: in «Nuova partita» c'è l'insegna con l'avatar accanto (SC-22). Preparate da Blender costano da 0,06 a 2,9 secondi e da 5 a 30 kB l'una, per ogni finitura; dal gioco una quindicina di millesimi di secondo, senza scaricare niente e già nei colori scelti: gli otto arredi della fase 1 sono pronti in 150 ms, e intanto la pagina resta fluida. ✅
+**Le disegna il gioco**, con gli stessi modelli e la stessa luce. Hanno una porta loro, `createStudio`, perché servono anche senza una partita aperta: in «Nuova partita» c'è l'insegna con l'avatar accanto (SC-22). Preparate da Blender costano da 0,06 a 2,9 secondi e da 5 a 30 kB l'una, per ogni finitura; dal gioco una quindicina di millesimi di secondo, senza scaricare niente e già nei colori scelti: gli otto arredi della fase 1 sono pronti in 150 ms, i venti prodotti con le buste in altri 400, e intanto la pagina resta fluida. ✅
 
 - **Tre misure:** 512 punti per lato nei riquadri, 768 nella pagina di un arredo, 1.536 × 1.024 per l'insegna. *Perché:* un riquadro arriva a 209 punti dello schermo, la pagina di un arredo a 384, l'insegna a un migliaio, e uno schermo Retina ne vuole il doppio.
 - **Tutta la famiglia si vede dalla stessa distanza** (AS-41), un po' di lato e dall'alto: quella che basta al più grande del kit fra gli arredi che nel gioco ci sono già. Il fondo è trasparente, con un'ombra morbida dove l'arredo tocca terra. ✅ *Perché solo quelli che ci sono già:* i più grandi delle fasi dopo rimpicciolirebbero quelli di adesso, e nessuno capirebbe perché.
+- **Una confezione invece riempie il suo riquadro**, grande o piccola che sia: di lei conta riconoscere quale è. ✅ È quella che sta sui ripiani, con le misure vere, il suo foglio (4.3) stampato quattro volte più fitto e il nome nella lingua di chi gioca; le buste delle casse hanno il disco del colore del negozio (AS-149). Si guarda un po' più da davanti degli arredi. *Perché:* su una bottiglia o un vasetto il nome gira intorno, e di lato se ne perdeva un pezzo. L'ombra è solo quella di ciò che tocca terra: un vasetto è largo sopra e stretto sotto.
 - **Si fanno solo quelle chieste, due alla volta**, e poi restano in memoria finché non cambiano. Se mentre una si disegna la stessa cosa viene richiesta con un altro nome o un altro colore, le domande di mezzo si saltano: si disegna solo l'ultima. ✅
 - **Quando gli arredi saranno tanti la pagina chiederà solo quelli in vista.** 💡 Chiesti tutti e 266 insieme sono 3 secondi di lavoro e 3,3 MB; chi clicca «Casse» aspetterebbe gli altri, e il browser può tenere occupati fino a 380 MB per averli pronti. ✅ Nella fase 1 non serve.
 - **Una nuova insegna è pronta in 55 ms**, quasi tutti per scriverla in WebP; pesa 35 kB. ✅ Scrivendo anche 16 lettere al secondo si vede a ogni lettera. *Perché non in JPEG:* si scrive in 15 ms, ma il browser lo fa quando ha tempo, e dopo l'ultima lettera a volte aspettava mezzo secondo. ✅ Safari non sa scrivere WebP e dà un PNG: qui va bene, perché resta nella memoria del computer.
@@ -273,7 +276,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **La pagina non tiene da parte un indirizzo:** lo richiede ogni volta che mostra il riquadro. ✅ Un'immagine già a schermo non sparisce quando la si libera; un indirizzo liberato e rimesso più tardi, invece, dà un'immagine rotta.
 - Serve un secondo piccolo `WebGLRenderer`: disegnando in una texture del primo si perderebbe la correzione dei colori. ✅ Lo stesso mostra la persona che prova una divisa (SQ-115).
 
-**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. Gli arredi ci sono; se manca il modello c'è la scatola grigia con il suo codice. L'avatar accanto arriva nel giro 2, i prodotti nel 3. Fino ad allora al loro posto c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arrivano le immagini vere, la pagina non cambia. ✅
+**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. Gli arredi e i prodotti ci sono; se manca il modello c'è la scatola grigia con il suo codice, o la confezione più semplice con il suo nome. L'avatar accanto arriva nel giro 2. Di ciò che ancora non ha un'immagine, come un pezzo di muro, c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arriva quella vera, la pagina non cambia. ✅
 
 **L'immagine di uno slot** (PA-87) è la vista com'è in quel momento, ritagliata al centro. Misure e peso massimo sono in [salvataggi.md](salvataggi.md), 2.
 
@@ -301,7 +304,9 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 ### 5.1 L'edificio aperto dall'alto
 
 - **Il tetto è nascosto** mentre si gioca. Si vede nel menu iniziale e quando il giocatore sceglie di guardare da fuori; in quel caso l'interno non si disegna. 💡
-- **Niente copre la sala** (AS-55). Alberi, lampioni e pensiline fra la telecamera e l'interno aperto non si disegnano; la loro ombra resta. È lo stesso conto della pioggia (5.5), fatto una volta per ogni oggetto. 💡 ❓
+- **Niente copre la sala** (AS-55). Alberi, case e siepi fra la telecamera e un terreno comprato non si disegnano; la loro ombra resta. A ogni fotogramma si fa un conto solo per cosa, come se l'occhio fosse una luce: la sua ombra tocca un terreno comprato? Si nasconde anche ciò che copre il punto guardato, e ciò che si guarderebbe da dentro. ✅
+  - Sparisce e torna in un quarto di secondo, a puntini, e torna solo quando è fuori di un metro: sul confine non va e viene. 💡
+  - Lampioni e pensiline, dalla fase 2, seguiranno lo stesso conto. ❓
 - **I muri stanno sulla linea fra due caselle** (CO-05). Quali pezzi esistono, e da che altezza comincia il vetro, è in CO-127; spessore, altezza e angoli sono in [modelli.md](modelli.md), 2 e 3.1. Quelli esterni il gioco li mette 8 cm più in fuori: la faccia interna sta sulla linea, e dentro non tolgono spazio a nessuno. ✅
 - **I pilastrini** chiudono solo gli angoli che sporgono, uno per angolo, alto come il più alto dei suoi due lati. ✅ *Perché uno:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio. In un angolo che rientra due muri esterni si incrociano da soli.
 - **Sono fusi come gli arredi**, un piano alla volta: una forma opaca e una di vetro. Ogni vertice sa da che parte dell'edificio sta (nord, est, sud, ovest o dentro) e che tinta ha. Cambiando un pezzo si rifà tutto il piano: 0,7 ms con mille pezzi. ✅ La tinta è del bordo, non del pezzo: una vetrata messa al posto di un muro la tiene (CO-128).
@@ -318,8 +323,12 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
+- **Intorno all'isolato** (AS-68) ci sono, sempre uguali, un marciapiede come il nostro oltre la strada, con i suoi alberi, sette case con il giardino e un praticello di fronte al passaggio del camion; sugli altri tre lati un bosco rado. Il posto di ogni cosa è scritto a mano in `gardens.ts`. 💡 Sono fusi in quadri di 48 metri, senza ombre vere. ✅ Misurato: da 1 a 4 chiamate in più, al massimo 40.000 triangoli.
+  - **La loro ombra è un disegno solo**, fatto all'apertura: le forme da lontano schiacciate a terra lungo il sole. Lo stende il terreno, che lì spegne la luce del sole: stesso tono delle ombre vere, e nessuna chiamata in più. *Perché:* le ombre vere arrivano solo intorno al lotto (5.3), e devono restare anche quando l'albero sparisce. ✅ C'è anche nella qualità Bassa: senza, gli alberi sembrano sospesi.
+  - **L'erba** ha due toni a chiazze larghe. Ciuffi e fiori si vedono solo da vicino: dalla distanza normale sembrerebbero granelli. 💡
+  - **Se `outdoor.glb` non c'è**, intorno resta solo il prato e si gioca lo stesso.
 - **La strada e il suo marciapiede** (CO-10) corrono lungo tutto il lato sud dell'isolato, e si disegnano ancora per 20 metri oltre i due capi. Il marciapiede è largo due metri, righe 85 e 86. La strada comincia dalla riga 87, e lì si posano gli attraversamenti (CO-88). 💡 *Perché due metri:* dalla fase 3 un ladro se ne va di lì, e chi lo insegue deve potergli arrivare accanto (SQ-141). Il capo più lontano è sempre ad almeno 60 metri dalla porta.
-- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅
+- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅ Ce n'è uno più sottile, 12 cm, anche dove l'asfalto del piazzale tocca il prato. 💡
 - **Quando arriva una struttura nuova** ([formati.md](formati.md), 4) la vista la confronta con quella di prima e rifà solo ciò che è cambiato: muri, tinte, strisce di luce o terreno. 💡
 
 ### 5.2 Più piani
@@ -413,6 +422,7 @@ Quando cambiano lo dice il calendario (PA-51, PA-55), e come va l'anno giorno pe
 Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si prende la prima cosa che incontra, fra persone, ripiani, arredi, muri e colli. Se non ne incontra, ciò che sta per terra. È un calcolo puro. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
 
 - Risponde con ciò che serve al gioco: «arredo 12, ripiano 3», «persona 45, piano 1». Alla pagina manda gli id, non i posti dei messaggi, che si riusano.
+- **Si prende, e si accende, solo ciò che cliccato apre qualcosa** (SC-35). Marciapiedi, corsie e posti auto avranno una scheda dalla fase 2 (SC-59): fino ad allora sono pavimento. ✅ *Perché:* passando il mouse davanti al negozio sarebbe un lampeggiare continuo di nomi inutili.
 - Le icone sopra gli arredi si provano prima di tutto il resto: stanno davanti, e un clic porta alla cosa da sistemare (AS-103).
 - **Con un pezzo di muro in mano** il raggio prende il primo muro che incontra, alto com'è in quel momento e con il suo spessore vero; se non ne incontra, il bordo più vicino sul pavimento. ✅ *Perché lo spessore:* un muro esterno sporge tutto verso fuori, e vicino a un incrocio si prenderebbe il pezzo accanto. Un pezzo largo più di un bordo si centra lì.
 - **Di un arredo conta la forma vera,** faccia per faccia: prima si guarda la scatola delle sue caselle, che costa poco e ferma quasi tutti. *Perché non basta la scatola:* un clic in cima alla gondola davanti apriva la scheda di quella dietro. ✅
@@ -436,8 +446,11 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
 - **Con «Sostituisci»** (SC-49, fase 2) la sagoma dell'arredo nuovo non segue il mouse: sta ferma al posto del vecchio. Il vecchio intanto esce dal suo quadro, con la merce che ha sopra; con Esc ci torna. 💡
 - **I muri sono fusi**, quindi un pezzo solo non si può colorare da sé. Quando si cambia (CO-128) o si demolisce (SC-45), quel pezzo si toglie dalla forma del piano. Al suo posto si disegna la sagoma: verde o rossa quella del pezzo nuovo, rossa quella del pezzo da demolire. Se il pezzo che c'era è più largo sparisce tutto, e torna quando la sagoma va altrove. ✅ Demolire è ancora da provare. 💡
 - **Alla conferma le regole ricontrollano**, perché un attimo dopo possono essere cambiati i soldi o un altro arredo. Finché non arriva la risposta un altro clic non conta: così un doppio clic compra una volta sola. Se è un no, la sagoma diventa rossa con il motivo e resta in mano. Se è un sì, resta disegnata finché non arriva la cosa vera, circa un decimo di secondo dopo: altrimenti sparirebbe e ricomparirebbe. 💡 Le persone non bloccano mai una posa: si spostano loro (CO-50), come dice la sezione 7.6.
-- **Il contorno** è spesso 1,5 punti su ciò che il mouse indica e 3 su ciò che è scelto, a qualunque distanza (AS-101). Si fa in due passaggi: il primo segna dove sta l'oggetto (`stencil`), il secondo disegna l'oggetto gonfiato solo fuori da quel segno. ✅ Il modo più semplice, un guscio rovesciato, lascia righe anche dentro. Se gli arredi sono tanti, come un reparto da dipingere (guida 26), prima si fondono in un blocco solo. 💡
-- **Sulle persone funziona allo stesso modo:** si ridisegnano i pezzi di quella persona, da 10 a 16 chiamate in più. ✅ Un ladro ha il contorno di chiunque altro: niente lo segnala (AS-95).
+- **Il contorno** è chiaro, con fuori un filo scuro di un punto: è spesso 1,5 punti su ciò che il mouse indica e 3 su ciò che è scelto, a qualunque distanza e in ogni qualità (AS-101). Una chiamata segna dove sta l'oggetto (`stencil`); una seconda ne disegna 16 o 24 copie, spostate di poco sullo schermo in otto direzioni, e ne tiene solo ciò che esce dal segno. ✅ *Perché non un oggetto gonfiato:* agli spigoli vivi di uno scaffale la riga resta aperta; un guscio rovesciato, poi, lascia righe anche dentro. Se gli arredi sono tanti, come un reparto da dipingere (guida 26), prima si fondono in un blocco solo. 💡
+- **La riga sta un filo più avanti dell'oggetto**, tre volte il suo spessore: alla base la coprirebbe il pavimento. Chi passa davvero davanti la copre lo stesso. ✅
+- **La merce fa parte del suo arredo:** la riga gira intorno anche ai pacchi che sporgono in cima, e li segue quando calano. Dietro un vetro non serve. Di un pacco si contornano le scatole, di un posto auto il rettangolo, dello scarico tutte le caselle. ✅
+- **Con la scheda aperta le righe possono essere due:** quella spessa resta su ciò che è scelto, quella sottile segue il mouse. Ognuna segna in un `bit` suo, così non si cancellano. Se il mouse torna su ciò che è scelto, resta solo la spessa. ✅
+- **Sulle persone funziona allo stesso modo:** i pezzi di quella persona si fondono in una forma sola, che si muove da sola con lei: due chiamate anche qui. ✅ Un ladro ha il contorno di chiunque altro: niente lo segnala (AS-95).
 
 ### 6.4 Dall'ordine all'arredo pronto
 
@@ -550,7 +563,8 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 | Succede | Che cosa fa la vista |
 |---|---|
-| Pausa | Si ferma tutto, anche respiro, neve e ante. Le decisioni prese in pausa si vedono subito (PA-44). |
+| Pausa | Si ferma tutto, anche respiro, neve e ante. Resta tutto fermo anche se il negozio si ridisegna, per esempio passando sopra un arredo: vanno avanti solo la vista, i muri che scendono e il cerchio di SC-38. ✅ Le decisioni prese in pausa si vedono subito (PA-44). |
+| In pausa si posa un arredo addosso a qualcuno | Chi viene spostato (CO-124) si disegna già nella casella nuova, in piedi. *Perché:* il suo passo dura un terzo di secondo, che in pausa non passa: resterebbe dentro l'arredo. Quando il gioco riparte non torna indietro. ✅ |
 | Pagina nascosta | Regole e vista si fermano (PA-46). Al ritorno ripartono da lì, senza recuperare. |
 | Il browser si blocca per un attimo | Fino a 1,5 secondi accelera del 25%; oltre, salta al punto giusto. |
 | Il salto alla prossima apertura (PA-76) | Il mondo resta fermo sotto il tablet. Alla fine arriva lo stato completo e le persone compaiono al loro posto. |

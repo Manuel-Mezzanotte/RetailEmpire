@@ -13,7 +13,7 @@ export type ToRules = Readonly<
   | { kind: 'watch'; key: string; page: PageRequest } | { kind: 'unwatch'; key: string }
   | { kind: 'visible'; on: boolean }                                                    // PA-46: no se si cambia scheda o applicazione
   | { kind: 'resync' }                                                                  // la vista vuole lo stato completo
-  | { kind: 'save'; n: number; page: PageState }
+  | { kind: 'save'; n: number; page: PageState | null }                                 // null: il negozio non si è ancora visto. Riaprendola si vede tutto il negozio
   | { kind: 'spare'; segments: ArrayBuffer }                                            // un blocco vuoto da riempire di nuovo
 >
 

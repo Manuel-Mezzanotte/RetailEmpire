@@ -154,15 +154,15 @@ test('SC-75: cliccando un riquadro si apre la sua pagina, con ciò che serve sap
     await page.mouse.click(x + width / 2, y + 40)
     await tablet(page).getByRole('heading', { name: 'Cassa compatta' }).waitFor()
     await tablet(page).getByText(/^Arriva tra/).waitFor()
-    const read = (await lines(tablet(page))).slice(-8)
-    assert.deepEqual(read, ['Casse', 'Cassa compatta', '1 × 1', 'Qui i clienti pagano: senza una cassa pronta il negozio non apre.', 'Va in sala', 'Arriva tra 30 minuti, poi 30 minuti di montaggio', '600 €, restano 1.850 €', 'Compra'])
+    const read = (await lines(tablet(page))).slice(-9)
+    assert.deepEqual(read, ['Casse', 'Cassa compatta', '1 × 1', 'Qui i clienti pagano: senza una cassa pronta il negozio non apre.', '500 buste', 'Va in sala', 'Arriva tra 30 minuti, poi 30 minuti di montaggio', '600 €, restano 1.850 €', 'Compra'])
     const buy = await where(tablet(page).getByRole('button', { name: 'Compra' })), around = await where(tablet(page))
     assert.ok(around.y + around.height - buy.y - buy.height < 40, 'non è in fondo')
     // si torna alla categoria da cui si veniva
     await tablet(page).getByRole('button', { name: 'Casse' }).last().click()
     assert.deepEqual(await shown(page), ['Cassa compatta'])
 
-    // quanto contiene, con un prodotto che ci va: chi non tiene merce, come la cassa, quella riga non ce l'ha
+    // quanto contiene, con un prodotto che ci va; una cassa invece ha le sue buste (ME-111)
     for (const [category, name, inside] of [['Refrigerazione', 'Frigorifero a due porte', '10 ripiani · Uova 8 l’uno'], ['Magazzino', 'Scaffale industriale piccolo', '2 moduli · Penne 100 l’uno'], ['Scaffali', 'Scaffale a parete piccolo', '1 ripiano · Penne 30']] as const) {
       await choose(page, category)
       await box(page, name).getByRole('button', { name, exact: true }).click()

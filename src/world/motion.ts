@@ -36,6 +36,8 @@ export class Motion {
   way = new Float64Array(0)
   /** Quanto è alta la persona rispetto alle altre: chi è più basso fa passi più corti. */
   height = new Float64Array(0)
+  /** Chi è stato messo altrove di colpo, e i suoi piedi non devono restare indietro: lo rimette a zero chi disegna. */
+  placed = new Uint8Array(0)
   /** Tratti buttati perché la fila era piena: non deve succedere mai. */
   lost = 0
 
@@ -62,6 +64,7 @@ export class Motion {
     this.head[row] = 0
     this.speed[row] = 0
     this.way[row] = 0
+    this.placed[row] = 0
     // un punto di partenza diverso per ognuno, altrimenti camminerebbero tutti a tempo
     this.step[row] = (row * 0.37) % 1
     return row
@@ -72,8 +75,12 @@ export class Motion {
   /** Quante righe ci sono, usate e no. */
   get rows(): number { return this.used.length }
 
-  /** Un tratto arrivato con un messaggio: `now` è l'ora in testa al messaggio, `shown` quella che si sta mostrando, in secondi. */
-  push(row: number, segment: Segment, now: number, shown: number): void {
+  /**
+   * Un tratto arrivato con un messaggio: `now` è l'ora in testa al messaggio, `shown` quella che si sta mostrando, in secondi. `paused`: il
+   * gioco è fermo, e chi viene spostato da una posa è già arrivato. *Perché:* il suo passo dura un terzo di secondo che in pausa non passa, e
+   * lo si vedrebbe dentro l'arredo appena posato (CO-124).
+   */
+  push(row: number, segment: Segment, now: number, shown: number, paused = false): void {
     const first = this.length[row] === 0
     if (segment.atOnce) this.length[row] = 0
     if (this.length[row] === PLACES) {
@@ -92,11 +99,23 @@ export class Motion {
     this.from[at * 2] = segment.fromX; this.from[at * 2 + 1] = segment.fromZ
     this.to[at * 2] = segment.toX; this.to[at * 2 + 1] = segment.toZ
     this.times[at * 2] = now + segment.start; this.times[at * 2 + 1] = now + segment.end
+    if (paused && segment.atOnce && moves(segment.action)) { this.arrive(row, at); return }
     if (!first) return
     // la prima volta si compare già al posto giusto, girati dalla parte giusta
     this.x[row] = this.targetX(row, shown)
     this.z[row] = this.targetZ(row, shown)
     this.yaw[row] = this.facing(row)
+  }
+
+  /** È già in fondo al suo tratto, fermo e girato da quella parte: alla ripresa non torna indietro. */
+  private arrive(row: number, at: number): void {
+    const x = this.to[at * 2], z = this.to[at * 2 + 1]
+    this.yaw[row] = this.facing(row)
+    this.x[row] = this.from[at * 2] = x
+    this.z[row] = this.from[at * 2 + 1] = z
+    this.kind[at] = ACTION.idle
+    this.speed[row] = this.way[row] = 0
+    this.placed[row] = 1
   }
 
   /** Porta tutti all'istante `time`; `seconds` è quanto dura il fotogramma. */
@@ -169,7 +188,7 @@ export class Motion {
     this.x = bigger(this.x, new Float64Array(rows)); this.z = bigger(this.z, new Float64Array(rows))
     this.yaw = bigger(this.yaw, new Float64Array(rows)); this.speed = bigger(this.speed, new Float64Array(rows))
     this.step = bigger(this.step, new Float64Array(rows)); this.way = bigger(this.way, new Float64Array(rows)); this.height = bigger(this.height, new Float64Array(rows))
-    this.used = bigger(this.used, new Uint8Array(rows))
+    this.used = bigger(this.used, new Uint8Array(rows)); this.placed = bigger(this.placed, new Uint8Array(rows))
     this.head = bigger(this.head, new Uint8Array(rows)); this.length = bigger(this.length, new Uint8Array(rows))
     this.kind = bigger(this.kind, new Uint8Array(places)); this.floors = bigger(this.floors, new Uint8Array(places))
     this.shelves = bigger(this.shelves, new Uint8Array(places)); this.pieces = bigger(this.pieces, new Uint8Array(places))

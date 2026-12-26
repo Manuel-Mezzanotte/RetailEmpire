@@ -3,6 +3,7 @@
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
 import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods, getProduct } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
+import { beside } from '../../src/rules/beside'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
 import { unloadWaiting } from '../../src/rules/goods/deliveries'
 import { moveUnits, unitsOf, type Where } from '../../src/rules/goods/move'
@@ -13,6 +14,7 @@ import { contentsOf } from '../../src/rules/goods/stay'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
+import { watch } from '../../src/rules/notices/watch'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
 import { checkPlacement } from '../../src/rules/placement'
@@ -62,8 +64,10 @@ export class BusyShop {
     if (upTo(40) === 0 && state.deliveries.length < 3) this.order()
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
-    // nel gioco ciò che si muove qui succede quando suona una sveglia, e dopo si riprova a scaricare il camion
+    if (upTo(60) === 0 && state.notices.length > 0) apply(state, { do: 'notice.read', notices: [this.one(state.notices).id] })
+    // nel gioco ciò che si muove qui succede quando suona una sveglia: dopo si riprova a scaricare il camion, e si guarda che cosa non va
     unloadWaiting(state)
+    if (beside(state).watchNow) watch(state)
   }
 
   /** Fa entrare subito altri clienti, finché non sono `customers`. */
@@ -149,7 +153,7 @@ export class BusyShop {
       if (checkPlacement(planOf(this.state), { model }, place, Infinity)) continue
       if (this.upTo(3) === 0) return void apply(this.state, { do: 'furniture.buy', model, place, cost: getFurniture(model).price })
       addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
-      return
+      return watch(this.state)      // come dopo ogni comando
     }
   }
   /** Un arredo qualsiasi si sposta o si vende, con quello che ha dentro: spesso non si può, e allora non succede niente. */
@@ -171,7 +175,8 @@ export class BusyShop {
     const { state, upTo } = this
     const lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(GOODS_NOW).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
     if (upTo(3) === 0) return void apply(state, { do: 'goods.order', lines, cost: billOf(lines).total })
-    onTheWay(state, 9 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
+    // il camion, se ha appena finito, deve fare in tempo ad andarsene e a tornare: nel gioco ha sempre almeno due ore
+    onTheWay(state, 18 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
   }
   /**
    * Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare: un cliente compra, o il proprietario sposta

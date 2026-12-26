@@ -26,8 +26,16 @@ export interface RulesClient {
   send(command: Command): Promise<Reply>
   /** Tiene aperta una pagina del tablet: `show` riceve la prima, poi ogni cambiamento; `null` se la cosa non c'è più. */
   watch<Page extends PageBase = PageBase>(page: PageRequest, show: (page: Page | null) => void): Watched
-  /** La copia da salvare. `page` è ciò che si salva con la partita ma non è della partita. */
-  save(page: PageState): Promise<GameCopy>
+  /**
+   * La copia da salvare. `page` è ciò che si salva con la partita ma non è della partita; `null` se il negozio non si è ancora visto, come in
+   * una partita appena nata: riaprendola si guarda tutto il negozio.
+   */
+  save(page: PageState | null): Promise<GameCopy>
+  /**
+   * Quante volte la partita è cambiata da quando è aperta: cresce a ogni comando accettato, e finché il tempo va avanti. Se è lo stesso numero
+   * di quando si è chiesta l'ultima copia, non c'è niente da salvare. Chi chiude la pagina lo deve sapere subito, senza chiederlo (SC-153).
+   */
+  changes(): number
   /** Se la pagina si sta guardando (PA-46). `connectRules` lo dice già da sé. */
   visible(on: boolean): void
   /** La vista ha perso un messaggio: arriva uno `snapshot`. */
@@ -66,6 +74,7 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
   const watched = new Map<string, (page: PageBase | null) => void>()
   let last = 0
   let step = 0
+  let changes = 0
   let gone: RulesGone | null = null
 
   function end(why: string): void {
@@ -91,6 +100,7 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
       case 'reply': {
         const waiting = replies.get(message.n)
         replies.delete(message.n)
+        if (message.reply.ok) changes += 1
         return answer(waiting, message.reply, `comando ${message.n}`)
       }
       case 'saved': {
@@ -106,11 +116,14 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
         return tell(message)
       case 'frame':
         step = message.frame.step
+        if (!message.frame.paused) changes += 1
         return tell(message)
       case 'snapshot':
         step = message.snapshot.step
         return tell(message)
       case 'skipping':
+        changes += 1
+        return tell(message)
       case 'checkFailed':
         return tell(message)
     }
@@ -157,6 +170,7 @@ export function createClient(tell: (news: RulesNews) => void, openWire: OpenWire
         stop: () => { if (watched.delete(key)) post({ kind: 'unwatch', key }) },
       }
     },
+    changes: () => changes,
     visible: (on) => post({ kind: 'visible', on }),
     resync: () => post({ kind: 'resync' }),
     spare: (segments) => post({ kind: 'spare', segments }, [segments]),

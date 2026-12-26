@@ -36,6 +36,13 @@ test('i numeri di SO-29: il registro si legge riga per riga per sette giorni', (
   assert.equal(catalog.LEDGER_DAYS, 7)
 })
 
+test('i numeri di SC-125, SC-130 e SC-131, e la campana di formati.md, 6: un’ora, sette giorni, 50 buste, cinque minuti', () => {
+  assert.equal(catalog.SAME_NOTICE, 60_000)
+  assert.equal(catalog.NOTICE_DAYS, 7)
+  assert.equal(catalog.FEW_BAGS, 50)
+  assert.equal(catalog.FRESH_NOTICE, 5_000)
+})
+
 test('ME-26: la spesa e le buste arrivano dopo 2 ore, le cose di casa dopo 4, quelle grandi dopo 8', () => {
   const inHours = (hours: number, ...departments: readonly string[]) => departments.map((name) => [name, hours] as const)
   const chapter = [

@@ -18,7 +18,7 @@ const look = cva(
         quiet: 'border-input bg-secondary text-secondary-foreground hover:bg-accent',
       },
       // l'altezza è la minima: un testo più lungo va a capo, non si taglia (SC-183)
-      size: { normal: 'min-h-9 px-4 py-1.5 text-base', large: 'min-h-11 px-6 py-2 text-lg' },
+      size: { small: 'min-h-8 px-3 py-1 text-base', normal: 'min-h-9 px-4 py-1.5 text-base', large: 'min-h-11 px-6 py-2 text-lg' },
     },
   },
 )
@@ -28,23 +28,26 @@ interface ButtonLook {
   readonly children: ReactNode
   readonly onClick?: () => void
   readonly tone?: 'main' | 'final' | 'quiet'
-  readonly size?: 'normal' | 'large'
+  readonly size?: 'small' | 'normal' | 'large'
   readonly icon?: LucideIcon
   /** Che cosa succede mentre si aspetta il sito, «Entro…»: il pulsante si spegne e lo dice lui (SC-12). */
   readonly doing?: string | null
   /** In un modulo: Invio in una casella vale come premerlo. */
   readonly submit?: boolean
+  /** Come si chiama per chi legge ad alta voce, se le parole da sole non bastano: «+1» di che cosa? */
+  readonly label?: string
   readonly className?: string
 }
 
 /** Il pulsante senza il suo motivo. Lo usa solo chi il motivo lo scrive altrove: `Button`, che è lì sotto, e la fila di `Choices`. */
-export function BareButton({ children, onClick, tone = 'main', size = 'normal', icon, doing, submit = false, className, off, reason }: ButtonLook & { readonly off: boolean; readonly reason?: string }) {
+export function BareButton({ children, onClick, tone = 'main', size = 'normal', icon, doing, submit = false, label, className, off, reason }: ButtonLook & { readonly off: boolean; readonly reason?: string }) {
   return (
     <BaseButton
       type={submit ? 'submit' : 'button'}
       disabled={off || !!doing}
       // spento resta al suo posto anche per chi usa la tastiera, che così ne sente il motivo
       focusableWhenDisabled
+      aria-label={label}
       aria-describedby={reason}
       className={cn(look({ tone, size }), className)}
       onClick={(event) => {
@@ -61,12 +64,14 @@ export function BareButton({ children, onClick, tone = 'main', size = 'normal', 
 export interface ButtonProps extends ButtonLook {
   /** Perché non si può premere. È l'unico modo di spegnere un pulsante: così la ragione c'è sempre, scritta accanto (SC-10). */
   readonly why?: string | null
+  /** Il motivo sta sopra e non accanto: un pulsante in fondo a un riquadro resta dov'è anche quando si spegne. */
+  readonly whyAbove?: boolean
 }
 
-export function Button({ why, ...button }: ButtonProps) {
+export function Button({ why, whyAbove = false, ...button }: ButtonProps) {
   const id = useId(), told = !!why && !button.doing
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span className={cn('inline-flex', whyAbove ? 'flex-col-reverse items-end gap-2' : 'flex-wrap items-center gap-x-3 gap-y-1')}>
       <BareButton {...button} off={!!why} reason={told ? id : undefined} />
       {told && <span id={id} className="text-sm text-muted-foreground">{why}</span>}
     </span>

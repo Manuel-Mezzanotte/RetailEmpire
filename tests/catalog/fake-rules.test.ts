@@ -90,6 +90,29 @@ test('TECNICA 11: ogni cassa ha le sue buste, e una comprata adesso il loro cart
   assert.deepEqual(tills(shop).at(-1), [{ product: 'paper-bags', units: 0 }])
 })
 
+test('TECNICA 11: chi apre il negozio può dire quante buste restano nella prima cassa: una a scontrino, e finite quelle la fila aspetta', () => {
+  const shop = new FakeShop({ ...GAME, bags: 3 }), checkout = shop.piece(0), left = () => checkout.look.shelves[0].units
+  /** Le buste rimaste dopo ogni scontrino, e l'ultima icona della cassa. */
+  const watch = (minutes: number) => {
+    const receipts: number[] = [], icons: (string | null)[] = []
+    run(shop, minutes, ({ changes }) => {
+      for (const change of changes) {
+        if (change.is === 'receipt') receipts.push(left())
+        if (change.is === 'icon' && change.furniture === 0) icons.push(change.icon)
+      }
+    })
+    return { receipts, icon: icons.at(-1) }
+  }
+  assert.deepEqual([watch(200), left(), shop.line.length > 0], [{ receipts: [2, 1, 0], icon: 'empty' }, 0, true])
+  const card = readPage(shop, { page: 'furniture', of: checkout.look.id }) as FurniturePage
+  assert.deepEqual([card.says, card.shelves[0].missing], [{ code: 'bags.missing' }, true])
+  // portate le buste, si ricomincia a servire
+  shop.dock[0] = { product: 'paper-bags', units: 100 }
+  shop.apply({ do: 'owner.work', work: { kind: 'restock', furniture: checkout.look.id, shelves: [1] } })
+  const { receipts, icon } = watch(60)
+  assert.deepEqual([receipts.slice(0, 2), icon], [[99, 98], null])
+})
+
 test('TECNICA 11: il frigo si svuota del tutto, lo dice con l’icona, e poi si riempie di nuovo', () => {
   const shop = new FakeShop(GAME), icons: string[] = []
   let least = unitsIn(shop, FRIDGE), refilled = 0

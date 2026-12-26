@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { BrickWall, Hammer, Maximize, UserRound } from 'lucide-react'
+import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars } from '@/text'
@@ -14,14 +14,15 @@ import { PageGuard } from '../parts/page-guard'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
 import { BuildSection } from '../tablet/build-section'
+import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
-import type { Now, Open, Section } from './controls'
+import { isInHand, type Now, type Open, type Section } from './controls'
 import type { OpenShop } from './open-shop'
 import { PlacingBar } from './placing-bar'
 import { ShopContext, useControls, usePage, useShop } from './shop'
 
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni non sono fra queste: si aprono dall'ingranaggio. */
-const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
+const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }, { id: 'products', key: '2', icon: ShoppingBasket }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
 export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly gamePage?: ReactNode }) {
@@ -38,8 +39,8 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
         {bar && <Begin paused={bar.paused} />}
         <ViewButtons wallsUp={now.wallsUp} />
         {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
-        <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', open.is === 'placing' && 'pr-3 pl-52 min-[1400px]:pr-52')}>
-          {open.is === 'placing' ? <PlacingBar open={open} grid={now.grid} /> : (
+        <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', isInHand(open) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
+          {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : (
             <BottomBar>
               {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
             </BottomBar>
@@ -53,7 +54,7 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
           sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
           onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()}
         >
-          <PageGuard key={open.section}>{open.section === 'settings' ? gamePage : <BuildSection />}</PageGuard>
+          <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, settings: gamePage }[open.section]}</PageGuard>
         </Tablet>
       )}
       {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
@@ -125,7 +126,7 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null)
       ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
-      ...(open.is === 'placing' ? { r: () => controls.turn() } : {}),
+      ...(isInHand(open) ? { r: () => controls.turn() } : {}),
     }[name]
     // un tasto tenuto giù vale una volta: Spazio non accende e spegne la pausa di continuo
     if (action && !repeat) action()

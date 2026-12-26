@@ -71,6 +71,9 @@ export const labelOf = ({ product, label = product }: FurnitureShelf): CatalogId
 const shelfLook = (label: CatalogId | null, product: CatalogId | null, units: number): FurnitureShelf =>
   units === 0 ? { product: label, units: 0 } : label === product ? { product, units } : { product, units, label }
 
+/** Le scelte del modulo iniziale e, per chi vuole vedere come una cassa le finisce, quante buste restano nella prima. */
+export interface FakeGame extends NewGame { readonly bags?: number }
+
 export class FakeShop {
   now: Time = 2 * DAY + hours(10)
   /** Una partita si apre in pausa (PA-48). */
@@ -118,8 +121,9 @@ export class FakeShop {
   private moments: Moment[] = []
   private changes: Change[] = []
 
-  constructor(readonly game: NewGame) {
+  constructor(readonly game: FakeGame) {
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
+    if (game.bags !== undefined) this.setShelf({ slot: this.checkout, shelf: 1 }, { product: PAPER_BAGS, units: game.bags })
     // ciò che nel lotto c'è già (CO-09): il marciapiede e i quattro posti auto
     const yard = [...[...cellsIn(START_PLAN.sidewalk), ...cellsIn(START_PLAN.path)].map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]
     yard.forEach(({ model, cell }, i) => this.put(YARD_SLOT + i, model, { ...cell, facing: 2 }))

@@ -24,10 +24,8 @@ export function build(state: State, { of }: PageRequest): BuildPage | null {
 const itemOf = ({ id, price }: FurnitureModel, balance: Cents): BuildItem => ({ model: id, price, can: { buy: tooPoor(price, balance) } })
 
 function quoteOf(state: State, model: FurnitureModel): Quote {
-  const { balance } = state.money, { id, price } = model
-  const afterOf = (count: number): Cents | null => (balance < count * price ? null : balance - count * price)
-  const after = afterOf(1)
-  return { ...itemOf(model, balance), after, afterTwo: afterOf(2), ...waitingFor(id), goes: goesTo(id), short: after === null ? null : shortAfter(state, { furniture: id }, after) }
+  const { balance } = state.money, { id, price } = model, after = balance < price ? null : balance - price
+  return { ...itemOf(model, balance), after, ...waitingFor(id), goes: goesTo(id), short: after === null ? null : shortAfter(state, { furniture: id }, after) }
 }
 /** Prima di avere un posto conta il piano terra (CO-45). */
 const goesTo = (id: CatalogId): Quote['goes'] => roomFor(id, 0)

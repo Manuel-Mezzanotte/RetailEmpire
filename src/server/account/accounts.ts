@@ -128,13 +128,14 @@ export function createAccounts({ database, settings, passwords = createPasswords
 
     /**
      * Ogni altra richiesta di chi è dentro passa di qui: l'account viene dalla sessione, mai da ciò che scrive la pagina. Una richiesta
-     * conta come «uso», e allunga l'accesso (PA-09).
+     * conta come «uso», e allunga l'accesso (PA-09). `nameless`: può mancare per quale account è aperta la pagina, perché un <img> non
+     * manda intestazioni.
      */
-    withPlayer: (request: Request, run: (player: Player) => Promise<Response> | Response): Promise<Response> => answer(request, async () => {
+    withPlayer: (request: Request, run: (player: Player) => Promise<Response> | Response, { nameless = false } = {}): Promise<Response> => answer(request, async () => {
       if (request.method !== 'GET') assertOrigin(request, settings.origin)
       const { headers, response: found } = await auth.api.getSession({ headers: request.headers, returnHeaders: true })
       if (!found) throw new Refused({ code: 'AUTH_REQUIRED' })
-      assertPlayer(request, found.user.id)
+      if (!nameless || request.headers.has(PLAYER_HEADER)) assertPlayer(request, found.user.id)
       const response = await run({ id: found.user.id, username: found.user.name })
       for (const cookie of headers.getSetCookie()) response.headers.append('set-cookie', cookie)
       return response

@@ -29,6 +29,8 @@ const near = (model: Model) => model.shapes.get('near') as Shape
 const far = (model: Model) => model.shapes.get('far') as Shape
 const move = (shape: Shape, axis: number, by: number) => { for (let i = axis; i < shape.position.length; i += 3) shape.position[i] += by }
 const both = (model: Model, change: (shape: Shape) => void) => [near(model), far(model)].forEach(change)
+/** Dove comincia, in `index`, un triangolo sopra il metro: rovinarlo non cambia ciò che sta a terra (M23). */
+const above = (shape: Shape): number => shape.index.findIndex((_, i) => i % 3 === 0 && [0, 1, 2].every((k) => shape.position[shape.index[i + k] * 3 + 1] > 1))
 
 test('M12 e M14: metà dei ripiani di una gondola guarda dietro, e da lì si usa solo quella', () => {
   const gondola = table('arredi').find((r) => r.codice === '005') as Row, its = readFileSync(path.join(ROOT, 'public/models/furniture/005.glb'))
@@ -137,7 +139,7 @@ test('PA-124: da ogni casella si usano i ripiani della tabella', () => {
 })
 
 test('M4: ad ante chiuse tutto sta dentro le caselle, con 1 mm di tolleranza', () => {
-  assert.deepEqual(after((model) => both(model, (shape) => { shape.position[0] = 0.506 })), ['M4'])
+  assert.deepEqual(after((model) => both(model, (shape) => { shape.position[shape.index[above(shape)] * 3] = 0.506 })), ['M4'])
   assert.deepEqual(after(() => {}, { ...row, largo: '2' }).includes('M4'), true)
 })
 
@@ -212,7 +214,7 @@ test('M16: da vicino e da lontano la sagoma è la stessa, con 5 cm di tolleranza
 
 test('M17: numeri validi, normali lunghe 1, nessun triangolo piatto', () => {
   assert.deepEqual(after((model) => { near(model).normal[0] = 3 }), ['M17'])
-  assert.deepEqual(after((model) => { const shape = near(model); shape.index[1] = shape.index[0] }), ['M17'])
+  assert.deepEqual(after((model) => { const shape = near(model), at = above(shape); shape.index[at + 1] = shape.index[at] }), ['M17'])
   assert.deepEqual(after((model) => { near(model).data[3] = Number.NaN }), ['M17'])
 })
 
@@ -286,10 +288,23 @@ test('M23: chi si usa solo da davanti ha il dietro sul filo della casella, dove 
 
 test('M23: anche i fianchi stanno sul filo, così fra due arredi vicini non si vede il muro', () => {
   const side = (sign: number, by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 0; i < shape.position.length; i += 3) if (shape.position[i] * sign > 0.4) shape.position[i] -= sign * by }
-  assert.deepEqual(after(side(1, 0.002)), [])
+  assert.deepEqual(after(side(1, 0.0015)), [])                      // i montanti dietro stanno già 1,2 mm dentro il filo
   for (const sign of [-1, 1]) assert.deepEqual(after(side(sign, 0.013)).filter((rule) => rule === 'M23'), ['M23'])
-  // una cassa si usa da due parti: sta da sola, e può essere più stretta
+  // le gondole si mettono in fila come gli scaffali; una cassa si usa da due parti, sta da sola e può essere più stretta
+  assert.equal(after(side(1, 0.013), { ...row, accesso_clienti: 'due-lati', accesso_addetti: 'due-lati' }).includes('M23'), true)
   assert.equal(after(side(1, 0.013), { ...row, accesso_clienti: 'fronte', accesso_addetti: 'retro' }).includes('M23'), false)
+})
+
+test('M23: anche a terra i fianchi arrivano al filo, così in basso non si vede il pavimento', () => {
+  // solo lo zoccolo, più stretto da ogni parte: il resto dello scaffale continua a riempire la sua casella
+  const plinth = (by: number, shapes: (model: Model) => Shape[]) => (model: Model) => {
+    const foot = model.zones.findIndex((zone) => zone.name === 'foot')
+    for (const shape of shapes(model)) for (let i = 0; i < shape.position.length / 3; i++) if (shape.data[i * 4] === foot) shape.position[i * 3] -= Math.sign(shape.position[i * 3]) * by
+  }
+  const all = (model: Model) => [near(model), far(model)]
+  assert.equal(after(plinth(0.0015, all)).includes('M23'), false)
+  for (const shapes of [all, (model: Model) => [near(model)], (model: Model) => [far(model)]]) assert.ok(after(plinth(0.015, shapes)).includes('M23'))
+  assert.equal(after(plinth(0.015, all), { ...row, accesso_clienti: 'fronte', accesso_addetti: 'retro' }).includes('M23'), false)
 })
 
 test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomparti, e la conta una volta', () => {

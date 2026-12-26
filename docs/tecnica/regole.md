@@ -120,7 +120,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `growth` | XP, livello, punti; i nodi, con il giorno in cui è stato preso ogni anello (CL-148); la tappa, e a che punto è la prossima (SV-125); le deleghe e, dalla fase 5, la proposta pronta di ognuna, con un segno dopo «Non adesso» (SV-36, SC-113); le famiglie che hanno avuto un ripiano in sala, e da quale giorno (CL-38) |
 | `staff`, `shifts`, `tasks` | Squadra, turni, incarichi: che cosa si salva è nella sezione 10 |
 | `security` | Dalla fase 3: a che punto sono i due conti dei ladri, e quanti punti aspettano ancora un ladro (sezione 4); il profilo dell'ultimo cliente entrato da solo (SQ-175), quanti clienti sono usciti da ogni porta negli ultimi sette giorni (SQ-144) |
-| `notices` | Avvisi |
+| `notices` | Avvisi: codice, di che cosa parla, i dati della frase, da quando, fino a quando, se è stato letto. Il resto si ricava (sezione 10) |
 | `history` | Visite, voti, chi è rimasto a casa, vendite, ore e giorni passati; dalla fase 3 il lavoro di ogni persona, i ladri usciti, uno per uno, e la merce non battuta. Per quanto si tengono è in [salvataggi.md](salvataggi.md), 1 |
 
 **Che cosa si ricava e non si salva mai.** Sta in un oggetto a parte, che si rifà all'apertura.
@@ -131,6 +131,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | Quali caselle sono occupate, prenotate, attese | Posto, meta e attesa di ogni persona |
 | Le mappe delle strade | La pianta (sezione 8). **Non** la strada nuova di chi è bloccato: quella è nello stato (sezione 9) |
 | Quanta merce c'è di ogni prodotto, e dove | Ripiani, scarico, persone, spese a terra |
+| Le icone sopra gli arredi | Ripiani, cartellini, pacchi (sezione 10) |
 | Zona e profilo di un gruppo del quartiere; nome, aspetto e carattere | Il suo numero; il seme (sezione 4) |
 
 **Quattro regole**
@@ -467,25 +468,40 @@ Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro,
 
 ### Gli avvisi
 
-Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte a ogni minuto di gioco, subito dopo ogni comando e appena un ladro varca una porta (SQ-140), e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso (SC-125).
+Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte insieme, e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso, con l'ora di prima; se era già stato letto resta letto (SC-125).
 
 *Perché non accendere un avviso quando succede il guaio:* bisognerebbe ricordarsi di spegnerlo in ogni punto in cui il guaio può finire, e prima o poi uno resta acceso.
+
+**Quando si guarda che cosa non va**
+
+- **A ogni minuto di gioco**, dopo tutto ciò che succede in quell'istante.
+- **Dopo ogni comando.** *Perché:* anche in pausa, chi ha appena ordinato il riso deve leggere a che ora arriva.
+- **Subito, se cambia qualcosa che ha un'icona** 💡 (SC-132): un ripiano in sala o una cassa che si svuota, o che ha di nuovo merce; un pacco che arriva; un arredo montato; dalla fase 3 un ladro che varca una porta (SQ-140). Chi lo fa succedere lo segna in `watchNow`, accanto allo stato. *Perché:* un minuto è un secondo vero, e la chiave non può restare così a lungo sopra uno scaffale già montato.
+
+✅ Guardare tutto costa 0,4 millesimi di secondo in un negozio con 1.000 ripiani, 1,3 in uno con 5.000.
+
+**Le icone si guardano insieme agli avvisi**, con gli stessi conti, e alla vista si dice solo ciò che cambia. La scatola vuota sta su ogni arredo che ha un ripiano di un prodotto finito, con il numero del primo di quei ripiani. L'avviso, che è uno solo, porta al primo di quegli arredi.
+
+**Quanto è grave, dove porta un clic, che cosa fare con un arredo pronto** non si salvano: si ricavano quando qualcuno legge l'avviso 💡. *Perché:* intanto quell'arredo può essere stato venduto, e il primo ripiano può essere un altro.
 
 **Tre non raccontano un guaio, ma una cosa successa** (SC-126). Li apre chi la fa succedere, e il confronto non li tocca. 💡
 
 | Avviso | Quando nasce | Quando si chiude |
 |---|---|---|
 | `day.closed` | A mezzanotte, quando si chiude il conto del giorno | Quando lo si legge |
-| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra lo aggiorna; se era già letto torna da leggere | Quando lo si legge |
+| `delivery.arrived` | Uno al giorno, alla prima consegna di merce. Ogni altra lo aggiorna: torna da leggere, con la sua ora | Quando lo si legge |
 | `furniture.ready` | A fine montaggio, uno per arredo; non per ciò che è pronto appena pagato (CO-20) | Se c'è un prodotto da scegliere, appena un suo ripiano ne ha uno. Altrimenti quando lo si legge. In ogni caso se l'arredo si vende |
 
 Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si possono accendere quando la cosa succede:* non c'è un guaio che può finire altrove. E un arredo svuotato mesi dopo non è «pronto» un'altra volta. Nella fase 2 è così anche quello dei clienti che non hanno trovato niente (CL-145).
 
-**Tre guardano anche chi sta già arrivando** (SC-131).
+**I colli arrivati oggi** comprendono quelli rimasti sul camion (ME-35) 💡. Quando scendono si aggiungono al magazzino o allo scarico del giorno in cui erano arrivati, e l'avviso non torna da leggere: *perché* non è arrivato niente di nuovo. Un collo diviso fra magazzino e scarico conta allo scarico (ME-41). Uno rimasto a metà sul camion conta quando finisce di scendere.
+
+**Quattro guardano anche chi se ne sta già occupando** (SC-131).
 
 - **`product.missing` dice `coming`** quando qualcuno ha già preso un incarico che comprende quel prodotto, e la merce c'è: in mano sua o nel retro. *Perché la seconda condizione:* «Rifornisci» su un arredo intero comprende anche i ripiani per cui non c'è niente da portare, e lì serve «Ordina altri colli». Se la merce è rimasta in mano al proprietario interrotto (ME-65) dice `restock`: basta ripremere «Rifornisci».
 - **`checkout.unserved` si apre appena un cliente aspetta**, se nessuno serve quella cassa e nessuno ci sta andando: con «Servi» il proprietario, dalla fase 3 anche chi ha lì il suo turno o ci è stato chiamato. L'icona sulla cassa fa lo stesso (SC-132).
 - **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
+- **`stockroom.full`** conta solo i pezzi che nessuno sta andando a prendere, e un posto promesso (ME-06, ME-07) vale come pieno. *Perché:* appena parte «Porta in magazzino» l'ultimo posto libero è già di quel collo; contandolo ancora allo scarico, il magazzino sembrerebbe pieno proprio mentre lo si svuota.
 
 ---
 

@@ -78,7 +78,7 @@ export class Furniture {
   /** Come un arredo si mette al suo posto: serve anche a chi lo disegna fuori dai quadri. */
   readonly recipe = recipeFor(this.things)
   /** La riga di tutto ciò che non ha ante e non si nasconde mai: le strisce del piazzale, i marciapiedi. */
-  private readonly plain = this.things.add({ x: 0, z: 0, turn: 0, width: 1, depth: 1 }, [])
+  readonly plain = this.things.add({ x: 0, z: 0, turn: 0, width: 1, depth: 1 }, [])
   private readonly kept = new Map<Slot, Kept>()
   /** Che cosa sta in ogni quadro, che cosa c'è disegnato, che cosa è da rifare. */
   private readonly inside: Readonly<Record<Detail, Map<number, Set<Kept>>>> = { near: new Map(), far: new Map() }
@@ -176,7 +176,7 @@ export class Furniture {
   }
 
   /** Dove sta un arredo e com'è fatto, per chi ci mette sopra la merce o ci fa passare il mouse. */
-  get(slot: Slot): StandingFurniture | null { return this.kept.get(slot) ?? null }
+  get(slot: Slot): Readonly<Kept> | null { return this.kept.get(slot) ?? null }
   get all(): ReadonlyMap<Slot, StandingFurniture> { return this.kept }
 
   /** Apre una parte mobile, da 0 a 1. */

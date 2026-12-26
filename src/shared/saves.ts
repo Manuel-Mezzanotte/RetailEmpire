@@ -26,6 +26,13 @@ export interface SaveHeader {
 /** I pesi più grandi che il sito accetta, in byte. Sono gli stessi scritti nel database. */
 export const SAVE_LIMITS = { header: 16 * 1024, picture: 40 * 1024, file: 3 * 1024 * 1024 } as const
 
+/** Che immagine è, dalle prime lettere. Il sito accetta solo queste due (salvataggi.md, 2). */
+export function pictureType(picture: Bytes): 'image/webp' | 'image/jpeg' | null {
+  const starts = (letters: string, at = 0): boolean => [...letters].every((letter, i) => picture[at + i] === letter.charCodeAt(0))
+  if (starts('RIFF') && starts('WEBP', 8)) return 'image/webp'
+  return starts('\xff\xd8\xff') ? 'image/jpeg' : null
+}
+
 const LETTERS = [0x52, 0x45, 0x53, 0x31]   // «RES1»
 const START = LETTERS.length + 4           // le lettere e la lunghezza della testata
 

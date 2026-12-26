@@ -2,7 +2,7 @@
 
 import { ChevronLeft, MapPin, Package, Truck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { BUILT_PHASE, fits, getFurniture, holds, nameOf, PRODUCTS } from '@/catalog'
+import { BUILT_PHASE, fits, getFurniture, getGoods, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
 import type { BuildItem, BuildPage } from '@/shared/pages/build'
@@ -15,119 +15,70 @@ import { useLanguage, useTexts } from '../language'
 import { useMemory, type BuildCategory } from '../memory'
 import { Button, leaveAfterClick } from '../parts/button'
 import { enterPresses } from '../parts/choice'
+import { Empty } from '../parts/empty'
 import { Icon } from '../parts/icon'
-import { Pager } from '../parts/pager'
 import { Scroller } from '../parts/scroller'
 import { SearchField } from '../parts/search-field'
-import { gridFor, useWindowSize } from '../window-size'
+import { Categories, CategoryButton } from './categories'
+import { Box, Grid, GridPager, useGridPage } from './grid'
+import { isSearch, sounds } from './search'
 
 /** Le categorie con dentro qualcosa, dall'alto (SC-73): una compare quando contiene qualcosa. */
 const CATEGORIES: readonly Exclude<BuildCategory, 'all'>[] = ['shelving', 'refrigeration', 'checkouts', 'stockroom']
 
 /** «Costruisci»: a sinistra le categorie, a destra gli arredi in riquadri, a pagine. Cliccandone uno si apre la sua pagina (SC-75). */
 export function BuildSection() {
-  const shop = useShop(), [{ category, search, first, of }, keep] = useMemory(shop.memory, 'build'), language = useLanguage()
+  const shop = useShop(), [{ category, of }, keep] = useMemory(shop.memory, 'build')
   const { words } = useTexts(tablet).build, page = usePage<BuildPage>(shop, { page: 'build' })
   if (of) return <ItemPage model={of} back={words[category]} onBack={() => keep({ of: null })} />
-  const items = page?.items ?? [], found = search.trim() === '' ? items.filter(({ model }) => category === 'all' || getFurniture(model).category === category) : items.filter(({ model }) => sounds(search, nameOf(model)[language]))
+  return <ItemList page={page} />
+}
+
+function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
+  const { memory } = useShop(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
+  const items = page?.items ?? [], isIn = (id: BuildCategory) => ({ model }: BuildItem): boolean => id === 'all' || getFurniture(model).category === id
+  const found = items.filter(isSearch(search) ? ({ model }) => sounds(search, nameOf(model)[language]) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
     <div className="flex h-full">
-      <nav aria-label={words.categories} className="flex w-categories shrink-0 flex-col gap-1 overflow-y-auto overscroll-contain border-r border-border p-3">
-        {(['all', ...CATEGORIES.filter((id) => items.some(({ model }) => getFurniture(model).category === id))] as const).map((id) => (
-          <CategoryButton key={id} chosen={search.trim() === '' && category === id} onClick={() => keep({ category: id, search: '', first: 0 })}>{words[id]}</CategoryButton>
+      <Categories label={words.categories}>
+        {(['all', ...CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
+          <CategoryButton key={id} chosen={!isSearch(search) && category === id} onClick={() => keep({ category: id, search: '', first: 0 })}>{words[id]}</CategoryButton>
         ))}
-      </nav>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-        <header className="flex shrink-0 items-center justify-between gap-4">
+      </Categories>
+      <div className="flex min-w-0 flex-1 flex-col gap-between p-around">
+        <header className="flex shrink-0 items-center gap-4">
           <SearchField label={words.search} value={search} onChange={(value) => keep({ search: value, first: 0 })} />
-          {page && <p className="text-muted-foreground">{words.items({ items: found.length })}</p>}
+          {page && <p className="ml-auto text-muted-foreground">{words.items({ items: found.length })}</p>}
+          <GridPager grid={grid} onFirst={(next) => keep({ first: next })} />
         </header>
-        {page && found.length === 0 && <p className="grid flex-1 place-content-center">{words.nothing}</p>}
-        {found.length > 0 && <ItemGrid items={found} first={first} onFirst={(next) => keep({ first: next })} onOpen={(model) => keep({ of: model })} />}
+        {page && !found.length && <Empty>{nothing}</Empty>}
+        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => <ItemBox key={item.model} item={item} onOpen={() => keep({ of: item.model })} />)}</Grid>}
       </div>
     </div>
   )
 }
 
-/** Se il nome contiene ciò che si cerca, senza badare a maiuscole e accenti. */
-function sounds(search: string, name: string): boolean {
-  const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
-  return plain(name).includes(plain(search.trim()))
-}
-
-function CategoryButton({ children, chosen, onClick }: { readonly children: ReactNode; readonly chosen: boolean; readonly onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-current={chosen || undefined}
-      className="min-h-10 cursor-pointer rounded-xl px-3 py-1.5 text-left font-semibold transition-colors hover:bg-accent aria-current:bg-primary aria-current:text-primary-foreground"
-      onClick={(event) => {
-        leaveAfterClick(event)
-        onClick()
-      }}
-    >
-      {children}
-    </button>
-  )
-}
-
-interface ItemGridProps {
-  readonly items: readonly BuildItem[]
-  /** Il primo riquadro da vedere: resta quello anche se si allarga la finestra, e in una pagina ne entrano di più. */
-  readonly first: number
-  readonly onFirst: (first: number) => void
-  readonly onOpen: (model: CatalogId) => void
-}
-
-function ItemGrid({ items, first, onFirst, onOpen }: ItemGridProps) {
-  const { columns, rows } = gridFor(useWindowSize()), perPage = columns * rows, pages = Math.ceil(items.length / perPage)
-  const page = Math.min(Math.floor(first / perPage), pages - 1), shown = items.slice(page * perPage, (page + 1) * perPage), used = Math.ceil(shown.length / columns)
-  return (
-    <>
-      <Scroller>
-        <ul
-          className="grid gap-3"
-          style={{
-            gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-            // ogni riquadro ha tre righe, in fila con quelle dei vicini: l'immagine, il nome con le misure, il prezzo. Lo spazio che avanza va all'immagine
-            gridTemplateRows: `repeat(${used}, minmax(var(--spacing-miniature), 1fr) auto auto)`,
-            // una pagina a metà ne riempie solo metà: i riquadri sono grandi uguali in ogni categoria (0,75 rem è lo spazio fra uno e l'altro)
-            minHeight: `calc((100% + 0.75rem) * ${used / rows} - 0.75rem)`,
-          }}
-        >
-          {shown.map((item) => <Box key={item.model} item={item} onOpen={() => onOpen(item.model)} />)}
-        </ul>
-      </Scroller>
-      <footer className="flex shrink-0 justify-end empty:hidden"><Pager page={page} pages={pages} onPage={(next) => onFirst(next * perPage)} /></footer>
-    </>
-  )
-}
-
 /** Il riquadro di un arredo (SC-74). Cliccandolo si apre la sua pagina; «Compra» invece lo mette subito in mano (CO-40). */
-function Box({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
+function ItemBox({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
   const { controls } = useShop(), language = useLanguage(), { width, depth } = getFurniture(item.model), { money, measures } = format[language]
   return (
-    <li className="relative row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-border bg-card p-3 text-card-foreground transition-[box-shadow,border-color] hover:border-input hover:shadow-md">
-      <Miniature model={item.model} />
-      <div className="mt-2">
-        <button
-          type="button"
-          // tutto il riquadro si clicca, ma il nome resta un pulsante solo per chi usa Tab
-          className="cursor-pointer text-left font-semibold text-balance after:absolute after:inset-0 after:rounded-2xl"
-          onClick={(event) => {
-            leaveAfterClick(event)
-            onOpen()
-          }}
-        >
-          {nameOf(item.model)[language]}
-        </button>
-        <p className="text-sm text-muted-foreground">{measures(width, depth)}</p>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
-        <span className="text-lg font-semibold">{money(item.price)}</span>
-        <Buy item={item} onBuy={() => controls.take(item.model, item.price)} />
-      </div>
-    </li>
+    <Box
+      picture={<Miniature model={item.model} />}
+      foot={<><span className="text-lg font-semibold">{money(item.price)}</span><Buy item={item} onBuy={() => controls.take(item.model, item.price)} /></>}
+    >
+      <button
+        type="button"
+        // tutto il riquadro si clicca, ma il nome resta un pulsante solo per chi usa Tab
+        className="cursor-pointer text-left font-semibold text-balance after:absolute after:inset-0 after:rounded-2xl"
+        onClick={(event) => {
+          leaveAfterClick(event)
+          onOpen()
+        }}
+      >
+        {nameOf(item.model)[language]}
+      </button>
+      <p className="text-sm text-muted-foreground">{measures(width, depth)}</p>
+    </Box>
   )
 }
 
@@ -189,13 +140,14 @@ function Fact({ icon, children }: { readonly icon: typeof Package; readonly chil
   return <li className="flex items-center gap-3"><span className="text-primary"><Icon of={icon} size={22} /></span>{children}</li>
 }
 
-/** Quanto contiene, con un prodotto che ci va, fra quelli più richiesti: «10 ripiani · Uova 8 l'uno». Chi non tiene merce non ha questa riga. */
+/** Quanto contiene, con un prodotto che ci va, fra quelli più richiesti: «10 ripiani · Uova 8 l'uno». Una cassa ha solo le buste. */
 function contentsOf(model: FurnitureModel, language: Language): string | null {
-  if (model.keeps === null) return null
+  const { words } = tablet[language].build, { shelves, category } = model, bags = getGoods(PAPER_BAGS)
+  if (category === 'checkouts' && fits(model, bags)) return words.bags({ units: shelves * holds(model, bags) })
   const example = PRODUCTS.filter((product) => product.phase <= BUILT_PHASE && fits(model, product)).toSorted(byDemand)[0]
   if (!example) return null
-  const { words } = tablet[language].build, amount = { product: example.id, units: holds(model, example) }, { shelves } = model
-  if (model.category === 'stockroom') return words.modules({ shelves, ...amount })
+  const amount = { product: example.id, units: holds(model, example) }
+  if (category === 'stockroom') return words.modules({ shelves, ...amount })
   return shelves === 1 ? words.shelf(amount) : words.shelves({ shelves, ...amount })
 }
 const DEMAND = ['high', 'medium', 'low'] as const
