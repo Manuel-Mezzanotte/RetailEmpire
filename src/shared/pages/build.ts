@@ -12,8 +12,7 @@ export interface BuildPage extends PageBase {
 export interface BuildItem { readonly model: CatalogId; readonly price: Cents; readonly can: Can<'buy'> }
 /** Il preventivo (SO-15). */
 export interface Quote extends BuildItem {
-  readonly after: Cents | null                                 // il saldo dopo averne comprato uno; null se i soldi non bastano
-  readonly afterTwo: Cents | null                              // …e dopo due: con Maiusc ne resta in mano un altro (CO-42)
+  readonly after: Cents | null                                 // il saldo dopo il prossimo clic, cioè dopo un acquisto solo, anche con Maiusc (CO-42); null se i soldi non bastano
   readonly delivery: Time; readonly building: Time             // «Arriva tra 1 ora, poi 15 minuti di montaggio»; tutti e due 0 se è pronto appena pagato (CO-20)
   readonly goes: Exclude<Reasons['place.wrongRoom']['needs'], 'dockClear'>   // dove va (CO-45), con la stessa frase del rifiuto: «Va in sala»
   readonly short: 'checkout' | 'goods' | 'bags' | null         // per che cosa dopo non basterebbero i soldi: la prima riga che vale di SO-13

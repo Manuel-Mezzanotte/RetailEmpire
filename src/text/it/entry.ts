@@ -69,6 +69,7 @@ export const entry = {
     buttons: {
       toMenu: 'Menu',
       create: 'Crea partita',
+      creating: 'Creo la partita…',
     },
     // PA-19
     refusals: {

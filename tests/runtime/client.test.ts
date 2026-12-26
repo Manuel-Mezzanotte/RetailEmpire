@@ -43,6 +43,55 @@ test('la pagina e il processo vero, collegati: si apre, si ordina, si salva e si
   again.close()
 })
 
+test('PA-30: una partita appena nata si salva anche se il negozio non si è ancora visto, e riaprendola si guarda da capo', async () => {
+  const client = createClient(() => {}, nodeRules().openWire)
+  await client.open({ start: START })
+  const copy = await client.save(null)
+  assert.deepEqual([copy.summary.now, copy.summary.balance], [SEVEN, 150_000])
+  const again = createClient(() => {}, nodeRules().openWire), reopened = await again.open({ saved: copy.bytes })
+  assert.ok(reopened.kind === 'opened')
+  assert.deepEqual([reopened.snapshot.now, reopened.snapshot.shop.name, reopened.page], [SEVEN, 'Da Marta', null])
+})
+
+test('quante volte la partita è cambiata: cresce con un comando accettato e finché il tempo va avanti, e con nient’altro', async () => {
+  const node = nodeRules(), client = createClient(() => {}, node.openWire)
+  /** Se è cresciuto dall'ultima volta che lo si è guardato. */
+  let seen = 0
+  const grew = (): boolean => { const before = seen; seen = client.changes(); return seen > before }
+  await client.open({ start: START })
+  assert.equal(client.changes(), 0, 'appena aperta non è cambiato niente')
+  // ciò che guarda e basta, o che non riesce
+  const page = client.watch({ page: 'owner' }, () => {})
+  client.visible(false)
+  client.visible(true)
+  client.resync()
+  await client.save(PAGE)
+  assert.deepEqual(await client.send({ do: 'owner.go', to: { col: 60, row: 77, floor: 3 } }), { ok: false, why: { code: 'impossible' } })
+  page.stop()
+  assert.equal(grew(), false)
+  // un comando in pausa è già lavoro da salvare (PA-89)
+  await client.send(go(2, 3))
+  assert.equal(grew(), true)
+  assert.equal(grew(), false)
+  await client.send(pause(false))
+  assert.equal(grew(), true)
+  for (let times = 0; times < 3; times++) {
+    node.rules.run(1, 1)
+    assert.equal(grew(), true, 'il tempo va avanti')
+  }
+  // chiedere una copia non rimette a zero niente: la si confronta con il numero di quando la si è chiesta
+  await client.save(PAGE)
+  assert.equal(grew(), false)
+})
+
+test('anche un salto nel tempo è un cambiamento da salvare', () => {
+  const { client, answer } = handWire()
+  answer({ kind: 'skipping', now: SEVEN, until: SEVEN + 60_000 })
+  assert.equal(client.changes(), 1)
+  answer({ kind: 'checkFailed', code: 'ME-02', day: 3 })
+  assert.equal(client.changes(), 1)
+})
+
 test('ogni risposta va a chi l’ha chiesta, anche se arrivano in disordine', async () => {
   const { client, posted, answer } = handWire()
   const first = client.send(go(2, 3)), second = client.send(pause(false)), copy = client.save(PAGE)

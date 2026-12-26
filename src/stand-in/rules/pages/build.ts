@@ -17,9 +17,8 @@ const listOf = (balance: Cents): Pick<BuildPage, 'items' | 'quote'> => ({ items:
 function quoteOf(id: CatalogId, balance: Cents, delivery: Time, short: Quote['short'] = null): Pick<BuildPage, 'items' | 'quote'> | null {
   const model = FOR_SALE.find((other) => other.id === id)
   if (!model) return null
-  const after = (times: number): Cents | null => (balance < times * model.price ? null : balance - times * model.price)
   const goes = model.customers !== 'none' ? 'sales' : model.category === 'stockroom' ? 'backGround' : 'inside'
-  return { items: [], quote: { ...itemOf(model, balance), after: after(1), afterTwo: after(2), delivery, building: minutes(model.buildMinutes), goes, short } }
+  return { items: [], quote: { ...itemOf(model, balance), after: balance < model.price ? null : balance - model.price, delivery, building: minutes(model.buildMinutes), goes, short } }
 }
 
 export const build: FakePage<BuildPage> = {

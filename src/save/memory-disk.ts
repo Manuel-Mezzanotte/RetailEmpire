@@ -1,0 +1,25 @@
+// La memoria del browser, finta: dura quanto la pagina. La usano le pagine di sviluppo e le prove, che possono dare la stessa a più finestre.
+import type { Uuid } from '../shared/saves'
+import type { CopyFile, Row } from './rows'
+import type { Disk, Last } from './shelf'
+
+export class MemoryDisk implements Disk {
+  readonly rows = new Map<Uuid, Row>()
+  readonly files = new Map<Uuid, CopyFile>()
+  readonly lasts = new Map<Uuid, Last>()
+
+  edit: Disk['edit'] = async (player, edit) => {
+    const { put, files, remove } = edit([...this.rows.values()].filter((row) => row.player === player))
+    for (const save of remove) {
+      this.rows.delete(save)
+      this.files.delete(save)
+    }
+    for (const row of put) this.rows.set(row.save, row)
+    for (const file of files) this.files.set(file.save, file)
+  }
+  file: Disk['file'] = async (save) => this.files.get(save) ?? null
+  setLast: Disk['setLast'] = async (last, open) => {
+    for (const window of this.lasts.keys()) if (!open.has(window)) this.lasts.delete(window)
+    this.lasts.set(last.window, last)
+  }
+}
