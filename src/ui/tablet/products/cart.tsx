@@ -1,0 +1,126 @@
+'use client'
+
+import { ChevronLeft, TriangleAlert, Truck, Warehouse } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { nameOf } from '@/catalog'
+import type { OrderLine } from '@/shared/commands'
+import type { CartLine, CartPage } from '@/shared/pages/cart'
+import { format, tablet } from '@/text'
+import { CommandButton } from '../../game/command-button'
+import { Miniature } from '../../game/miniature'
+import { useShop } from '../../game/shop'
+import { useLanguage, useTexts } from '../../language'
+import { useMemory } from '../../memory'
+import { Button } from '../../parts/button'
+import { Empty } from '../../parts/empty'
+import { Icon } from '../../parts/icon'
+import { Scroller } from '../../parts/scroller'
+import { useCart } from './use-cart'
+import { warningsOf } from './warnings'
+
+/** Il carrello (SC-78): i colli, che si possono ancora cambiare, e il conto con «Paga 34,50 €». `back`: il reparto da cui si veniva. */
+export function Cart({ back }: { readonly back: string }) {
+  const { memory } = useShop(), [, keep] = useMemory(memory, 'products'), { buttons, words } = useTexts(tablet).products, { lines, put, change, bill, isNew } = useCart()
+  const leave = (): void => keep({ page: 'order' })
+  if (!lines.length) return <Empty action={{ text: buttons.goOrder, onClick: leave }}>{words.emptyCart}</Empty>
+  return (
+    <div className="flex h-full flex-col gap-between p-around">
+      <header className="flex shrink-0 items-center gap-3">
+        <button type="button" onClick={leave} className="flex min-h-9 cursor-pointer items-center gap-1 rounded-lg pr-3 pl-1 font-semibold text-primary transition-colors hover:bg-accent">
+          <Icon of={ChevronLeft} />{back}
+        </button>
+        <h2 className="text-lg font-semibold">{words.cart}</h2>
+      </header>
+      <div className="flex min-h-0 flex-1 gap-4">
+        <Scroller>
+          <ul className="flex flex-col gap-2">
+            {lines.map((line) => <Line key={line.product} line={line} cost={bill?.lines.find(({ product }) => product === line.product)} onChange={(by) => change(line.product, by)} />)}
+          </ul>
+        </Scroller>
+        <div className="flex w-88 shrink-0 flex-col rounded-2xl border border-border bg-card p-4">
+          {bill && bill.crates > 0 && (
+            <Bill
+              bill={bill}
+              isNew={isNew}
+              onKeep={put}
+              onPaid={() => {
+                put([])
+                leave()
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Un prodotto del carrello. I colli rispondono subito alla mano; pezzi e costo arrivano con il conto, un attimo dopo. */
+function Line({ line: { product, crates }, cost, onChange }: { readonly line: OrderLine; readonly cost: CartLine | undefined; readonly onChange: (by: 1 | -1) => void }) {
+  const language = useLanguage(), { buttons, words } = useTexts(tablet).products
+  return (
+    <li className="flex items-center gap-3 rounded-2xl border border-border bg-card py-2 pr-4 pl-2">
+      <Miniature model={product} className="size-12 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">{nameOf(product)[language]}</p>
+        <p className="text-sm text-muted-foreground">{cost && words.units(cost)}</p>
+      </div>
+      <div className="flex items-center gap-1">
+        <Button size="small" tone="quiet" label={words.less({ product })} onClick={() => onChange(-1)}>{buttons.less}</Button>
+        <span className="min-w-20 text-center font-semibold">{words.crates({ crates })}</span>
+        <Button size="small" tone="quiet" label={words.more({ product })} onClick={() => onChange(1)}>{buttons.more}</Button>
+      </div>
+      <span className="w-24 text-right font-semibold tabular-nums">{cost && format[language].fullMoney(cost.cost)}</span>
+    </li>
+  )
+}
+
+interface BillProps {
+  readonly bill: CartPage
+  readonly isNew: boolean
+  readonly onKeep: (lines: readonly OrderLine[]) => void
+  readonly onPaid: () => void
+}
+
+/** Il conto di ME-28, e ciò che conviene sapere prima di pagare (SC-201). */
+function Bill({ bill, isNew, onKeep, onPaid }: BillProps) {
+  const language = useLanguage(), { fullMoney } = format[language], { buttons, words } = useTexts(tablet).products, { lines, total, after, smaller } = bill, warnings = warningsOf(bill, language)
+  return (
+    <>
+      <Scroller className="flex flex-col gap-4">
+        <dl className="flex flex-col gap-1.5">
+          <Sum name={words.goods(bill)}>{fullMoney(bill.goods)}</Sum>
+          <Sum name={words.transport}>{fullMoney(bill.transport)}</Sum>
+          <Sum name={words.total} className="border-t border-border pt-1.5 text-lg">{fullMoney(total)}</Sum>
+          {after !== null && <Sum name={words.after}>{fullMoney(after)}</Sum>}
+        </dl>
+        <ul className="flex flex-col gap-2">
+          {bill.arrivals.map((arrival) => <Note key={arrival.at} icon={Truck}>{words.arrives({ ...arrival, now: bill.at })}</Note>)}
+          {bill.stockroom + bill.dock > 0 && <Note icon={Warehouse}>{words.goes(bill)}</Note>}
+        </ul>
+        {smaller && smaller.length > 0 && (
+          <section className="flex flex-col items-start gap-2 rounded-xl bg-muted p-3">
+            <h3 className="font-semibold">{words.fits}</h3>
+            {/* il pulsante sta sopra l'elenco: con tanti prodotti finirebbe sotto, dove non si vede */}
+            <Button size="small" tone="quiet" onClick={() => onKeep(smaller)}>{buttons.accept}</Button>
+            <ul>{smaller.map((line) => <li key={line.product}>{words.line(line)}</li>)}</ul>
+          </section>
+        )}
+        {warnings.length > 0 && <ul className="flex flex-col gap-2">{warnings.map((text) => <Note key={text} icon={TriangleAlert} tone="text-warning">{text}</Note>)}</ul>}
+      </Scroller>
+      <footer className="mt-4 flex shrink-0 justify-end border-t border-border pt-4">
+        {/* si paga ciò che è scritto qui, e la cifra è quella del pulsante (SC-07): finché il conto è ancora quello di prima, il clic non vale */}
+        <CommandButton main whyAbove tone="final" size="large" can={bill.can.pay} command={isNew ? { do: 'goods.order', lines: lines.map(({ product, crates }) => ({ product, crates })), cost: total } : null} onDone={onPaid}>
+          {buttons.pay({ total })}
+        </CommandButton>
+      </footer>
+    </>
+  )
+}
+
+function Sum({ name, className = '', children }: { readonly name: string; readonly className?: string; readonly children: string }) {
+  return <div className={`flex items-baseline justify-between gap-3 ${className}`}><dt>{name}</dt><dd className="shrink-0 font-semibold tabular-nums">{children}</dd></div>
+}
+function Note({ icon, tone = 'text-primary', children }: { readonly icon: typeof Truck; readonly tone?: string; readonly children: ReactNode }) {
+  return <li className="flex items-start gap-2"><span className={`mt-0.5 ${tone}`}><Icon of={icon} /></span>{children}</li>
+}

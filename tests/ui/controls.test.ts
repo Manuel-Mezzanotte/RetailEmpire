@@ -249,6 +249,16 @@ test('SC-39: il rifiuto di un pulsante si legge sopra di lui, e quello nel negoz
   assert.equal(beside(), null)
 })
 
+test('chi preme un pulsante sa quando le regole hanno risposto, e se hanno detto di sì', async (t) => {
+  const { controls, sent, reply } = start(t), heard: boolean[] = [], order: Command = { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 }
+  for (const answer of [{ ok: true }, { ok: false, why: NO_WAY }] as const) {
+    controls.give(order, { x: 950, y: 180 }, (done) => heard.push(done))
+    assert.equal(heard.length, sent.length - 1, 'lo sa prima che rispondano')
+    await reply(answer)
+  }
+  assert.deepEqual([sent, heard], [[order, order], [true, false]])
+})
+
 test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e basta, resta', async (t) => {
   const { controls, hear, walk, pick, beside, reply, wait } = start(t)
   const refused = async (): Promise<void> => {

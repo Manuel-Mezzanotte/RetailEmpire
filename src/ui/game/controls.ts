@@ -8,7 +8,7 @@ import type { Reason } from '@/shared/reasons'
 import type { World, WorldEvent } from '@/shared/world'
 
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
-export type Section = 'build' | 'settings'
+export type Section = 'build' | 'products' | 'settings'
 
 /** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
 export type Open = Readonly<
@@ -52,8 +52,11 @@ export interface Controls {
   /** Quanto copre la scheda, a destra. Le due barre ci sono sempre, e il negozio lo sa da subito. */
   covered(right: number): void
   pause(on: boolean): void
-  /** Il comando di un pulsante, che sullo schermo è in quel punto. Se nell'ultimo istante qualcosa è cambiato e le regole dicono di no, il motivo si legge sopra di lui (SC-39). */
-  give(command: Command, button: Point): void
+  /**
+   * Il comando di un pulsante, che sullo schermo è in quel punto. Se nell'ultimo istante qualcosa è cambiato e le regole dicono di no, il
+   * motivo si legge sopra di lui (SC-39). `heard`: che cosa fare quando rispondono; `done` è falso se hanno rifiutato.
+   */
+  give(command: Command, button: Point, heard?: (done: boolean) => void): void
   /** Ciò che il negozio dice del mouse. */
   hear(event: WorldEvent): void
   /** Si chiude la partita. */
@@ -183,9 +186,12 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     steer: (how) => world.steer(how),
     covered: cover,
     pause(on) { rules.send({ do: 'time.pause', on }).catch(report) },
-    give(command, button) {
+    give(command, button, heard) {
       settle()
-      rules.send(command).then((reply) => { if (!reply.ok) refuse(reply.why, button, true) }).catch(report)
+      rules.send(command).then((reply) => {
+        if (!reply.ok) refuse(reply.why, button, true)
+        heard?.(reply.ok)
+      }).catch(report)
     },
 
     hear(event) {

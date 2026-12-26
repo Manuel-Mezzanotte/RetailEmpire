@@ -27,21 +27,22 @@ const say = (status: GameStatus | null): string => {
   }
 }
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly bags?: number }
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly bags?: number; readonly refuse: boolean }
 
 /** Si disegna solo nel browser: così il pulsante compare quando risponde già, e un clic dato subito non si perde. */
 export const ShopPage = (props: ShopPageProps) => <InBrowser><Shop {...props} /></InBrowser>
 
-function Shop({ realRules, realWorld, which, show, settings, bags }: ShopPageProps) {
+function Shop({ realRules, realWorld, which, show, settings, bags, refuse }: ShopPageProps) {
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))
-  const [fakeWire] = useState(() => {
-    const fake = createFakeRules(bags)
-    fake.show(show)
-    return fake.openWire
+  const [fake] = useState(() => {
+    const rules = createFakeRules(bags)
+    rules.show(show)
+    if (refuse) rules.refuse({ code: 'money.short', missing: 1_200 })
+    return rules
   })
   return (
     <main className="h-full">
-      {on && <GameScreen game={game} onStatus={setStatus} gamePage={settings && <p className="p-6">Qui sta la pagina «Partita».</p>} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fakeWire} />}
+      {on && <GameScreen game={game} onStatus={setStatus} gamePage={settings && <p className="p-6">Qui sta la pagina «Partita».</p>} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fake.openWire} />}
       {/* a negozio aperto si ritira nel bordo sinistro, e torna passandoci sopra: se no coprirebbe il tablet */}
       <div className={`fixed top-1/2 left-0 flex -translate-y-1/2 items-center gap-3 rounded-r-xl bg-card p-2 pr-4 shadow-lg ${on ? '-translate-x-[calc(100%-0.75rem)] hover:translate-x-0 focus-within:translate-x-0' : ''}`}>
         <Button
@@ -52,6 +53,7 @@ function Shop({ realRules, realWorld, which, show, settings, bags }: ShopPagePro
         >
           {on ? 'Chiudi il negozio' : 'Apri il negozio'}
         </Button>
+        {refuse && <Button tone="quiet" onClick={() => fake.refuse(null)}>Accetta</Button>}
         <LanguageSwitch />
         <output className="min-w-40 text-sm text-muted-foreground" data-testid="status">{say(status)}</output>
       </div>

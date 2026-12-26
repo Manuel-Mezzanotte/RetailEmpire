@@ -3,9 +3,19 @@ import { nameOf } from '../../catalog'
 import { format, plural } from '../format'
 import type { tablet as italian } from '../it/tablet'
 
-const { count } = format.en
+const { count, fullMoney, money, hour, weekday } = format.en
+const DAY = 1_440_000
+const when = (at: number, now: number): string => {
+  const [then, today] = [at, now].map((time) => Math.floor(time / DAY) + 1)
+  return `${then === today ? '' : `on ${weekday(then)} `}at ${hour(at)}`
+}
+const crateCount = (crates: number): string => plural(crates, '1 crate', `${count(crates)} crates`)
+const LACKING: Readonly<Record<string, string>> = { shelving: 'a shelving unit', refrigeration: 'a fridge', checkouts: 'a checkout' }
 
 export const tablet: typeof italian = {
+  words: {
+    nothing: 'Nothing here has that name.',
+  },
   build: {
     buttons: { buy: 'Buy' },
     words: {
@@ -17,11 +27,55 @@ export const tablet: typeof italian = {
       categories: 'Categories',
       search: 'Search for a piece of furniture',
       items: ({ items }) => plural(items, '1 item', `${count(items)} items`),
-      nothing: 'Nothing here has that name.',
       shelf: ({ product, units }) => `1 shelf · ${nameOf(product).en} ${count(units)}`,
       shelves: ({ shelves, product, units }) => `${count(shelves)} shelves · ${nameOf(product).en} ${count(units)} each`,
       modules: ({ shelves, product, units }) => `${count(shelves)} modules · ${nameOf(product).en} ${count(units)} each`,
       bags: ({ units }) => plural(units, '1 bag', `${count(units)} bags`),
+    },
+  },
+  products: {
+    buttons: {
+      add: '+1 crate',
+      less: '−1',
+      more: '+1',
+      review: 'Review and pay',
+      pay: ({ total }) => `Pay ${fullMoney(total)}`,
+      accept: 'Keep only these',
+      goOrder: 'Order goods',
+    },
+    info: {
+      crateCost: 'The price is for the whole crate, not for one item.',
+    },
+    words: {
+      groups: 'Departments',
+      supplies: 'Supplies',
+      search: 'Search for a product',
+      crateCost: 'Crate price',
+      have: ({ crate, have, coming }) => `${count(crate)} items, you have ${count(have)}${coming > 0 ? ` +${count(coming)}` : ''}`,
+      crates: ({ crates }) => crateCount(crates),
+      cart: 'Cart',
+      inCart: ({ crates, goods }) => `Cart: ${crateCount(crates)} · ${fullMoney(goods)}`,
+      emptyCart: 'Your cart is empty.',
+      units: ({ units }) => plural(units, '1 item', `${count(units)} items`),
+      less: ({ product }) => `−1 crate: ${nameOf(product).en}`,
+      more: ({ product }) => `+1 crate: ${nameOf(product).en}`,
+      goods: ({ crates, units }) => `Goods: ${crateCount(crates)}, ${plural(units, '1 item', `${count(units)} items`)}`,
+      transport: 'Delivery',
+      total: 'Total',
+      after: 'Left afterwards',
+      arrives: ({ crates, at, now }) => `${plural(crates, '1 crate arrives', `${count(crates)} crates arrive`)} ${when(at, now)}`,
+      goes: ({ stockroom, dock }) => {
+        if (dock === 0) return plural(stockroom, 'It goes to the stockroom', 'They all go to the stockroom')
+        if (stockroom === 0) return plural(dock, 'It goes to the loading dock', 'They all go to the loading dock')
+        return `${count(stockroom)} to the stockroom, ${count(dock)} to the loading dock`
+      },
+      fits: 'A smaller order that fits:',
+      line: ({ product, crates }) => `${nameOf(product).en} · ${crateCount(crates)}`,
+      lacking: ({ product, category }) => `${nameOf(product).en}: you need ${LACKING[category] ?? 'the right furniture'}`,
+      withoutBags: 'Paper bags: you can’t open without them',
+      shortCheckout: ({ after }) => `You’ll have ${money(after)} left: not enough for a checkout`,
+      shortGoods: ({ after }) => `You’ll have ${money(after)} left: not enough for your first goods`,
+      shortBags: ({ after }) => `You’ll have ${money(after)} left: not enough for paper bags`,
     },
   },
 }

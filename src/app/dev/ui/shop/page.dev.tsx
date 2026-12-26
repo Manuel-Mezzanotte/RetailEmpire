@@ -14,10 +14,11 @@ interface Address { readonly searchParams: Promise<Readonly<Record<string, strin
  * salvataggio rovinato, `missing` una partita che non c'è, e ogni altro nome la partita pronta che si chiama così: `?game=first-furniture`.
  * Con le regole finte, `?show=full` riempie ogni pagina con il suo esempio pieno, `empty` con quello vuoto; con `later` in «Costruisci» c'è
  * tutto il catalogo, e con `broken` ogni pagina arriva rotta. Con `?settings=yes` c'è l'ingranaggio, che apre una pagina finta; con
- * `?bags=5` nella prima cassa finta restano cinque buste, e si vede che cosa succede quando finiscono.
+ * `?bags=5` nella prima cassa finta restano cinque buste, e si vede che cosa succede quando finiscono; con `?refuse=yes` le regole finte dicono
+ * di no a ogni comando, finché non si preme «Accetta».
  */
 export default async function Page({ searchParams }: Address) {
   await connection()
-  const { rules, world, game, show, settings, bags } = await searchParams
-  return <ShopPage realRules={rules === 'real'} realWorld={world === 'real'} which={typeof game === 'string' ? game : null} show={SHOWS.find((one) => one === show) ?? null} settings={settings === 'yes'} bags={bags === undefined ? undefined : Number(bags)} />
+  const { rules, world, game, show, settings, bags, refuse } = await searchParams
+  return <ShopPage realRules={rules === 'real'} realWorld={world === 'real'} which={typeof game === 'string' ? game : null} show={SHOWS.find((one) => one === show) ?? null} settings={settings === 'yes'} bags={bags === undefined ? undefined : Number(bags)} refuse={refuse === 'yes'} />
 }
