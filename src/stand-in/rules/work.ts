@@ -136,8 +136,8 @@ function spotOf(shop: FakeShop, where: Where): Spot | null {
   const stand = nearest(shop, cellsAround(START_PLAN.crates))
   return stand && { stand, look: cellCenter(START_PLAN.crates[where.dock]) }
 }
-/** Con il modulo, la mano arriva alla sua altezza; allo scarico il collo è a terra. */
-const crateAt = (where: Where, units: number): About => ('slot' in where ? { furniture: where.slot, shelf: where.shelf, units } : { units })
+/** Con il modulo, la mano arriva alla sua altezza; allo scarico il collo è a terra, in uno dei sei posti. */
+const crateAt = (where: Where, units: number, puts: boolean): About => ({ ...('slot' in where ? { furniture: where.slot, shelf: where.shelf } : { shelf: where.dock + 1 }), units, puts })
 /** Quanti pezzi di un prodotto ci sono lì, e quanti ce ne starebbero in tutto: nessuno, se c'è già un altro prodotto. */
 function goodsAt(shop: FakeShop, where: Where, product: CatalogId): { readonly units: number; readonly holds: number } {
   const here = 'slot' in where ? shop.piece(where.slot).look.shelves[where.shelf - 1] : shop.dock[where.dock]
@@ -159,7 +159,7 @@ function carry(shop: FakeShop, product: CatalogId, units: number): void {
 function* pickUp(shop: FakeShop, from: Where, product: CatalogId, most: number): Script<boolean> {
   const find = (): Spot | null => spotOf(shop, from), at = yield* reach(shop, find)
   if (at.how !== 'there') return at.how === 'again'
-  if (!(yield* gesture(shop, ACTION.crate, minutes(1), at.spot, crateAt(from, most), () => isAt(find(), at.spot)))) return !shop.asked
+  if (!(yield* gesture(shop, ACTION.crate, minutes(1), at.spot, crateAt(from, most, false), () => isAt(find(), at.spot)))) return !shop.asked
   const { units: there } = goodsAt(shop, from, product), units = Math.min(most, there)
   if (units) {
     setGoods(shop, from, product, there - units)
@@ -176,7 +176,7 @@ function* putDown(shop: FakeShop): Script<boolean> {
     const find = (): Spot | null => spotOf(shop, first), at = yield* reach(shop, find)
     if (at.how === 'stop') return false
     if (at.how === 'again') continue
-    const isDone = yield* gesture(shop, ACTION.crate, minutes(1), at.spot, crateAt(first, me.goods.length), () => isAt(find(), at.spot))
+    const isDone = yield* gesture(shop, ACTION.crate, minutes(1), at.spot, crateAt(first, me.goods.length, true), () => isAt(find(), at.spot))
     if (shop.asked && !isDone) return false
     if (!isDone) continue
     // intanto lì può essere arrivata altra merce: ciò che non ci sta va in un altro posto
@@ -200,7 +200,7 @@ function* fill(shop: FakeShop, at: ShelfPlace): Script<boolean> {
   if (how !== 'there') return how === 'again'
   const there = now()
   if (!there) return true
-  const units = Math.min(me.goods.length, there.holds - there.units), what = { furniture: at.slot, shelf: at.shelf, units }
+  const units = Math.min(me.goods.length, there.holds - there.units), what = { furniture: at.slot, shelf: at.shelf, units, puts: true }
   if (!(yield* gesture(shop, ACTION.stock, shelfTime(product, units, at), at.spot, what, () => now() !== undefined))) return !shop.asked
   carry(shop, product, me.goods.length - shop.moveUnits(at, product, units, OWNER))
   return true

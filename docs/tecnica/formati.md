@@ -224,9 +224,9 @@ export interface Frame {
 |---|---|---|
 | 0-1 | Il posto della persona | intero, 16 bit |
 | 2 | L'azione; più 128 vuol dire «subito» (negozio-3d.md, 7.6) | 8 bit |
-| 3 | I primi 4 bit: il piano; per chi sale o scende, quello di partenza. Più 16: il carrello sta davanti. Più 32: sta dietro | 8 bit |
+| 3 | I primi 4 bit: il piano; per chi sale o scende, quello di partenza. Più 16: il carrello sta davanti. Più 32: sta dietro. Più 64: della merce che muove, la posa; senza, la prende | 8 bit |
 | 4-5 | Il posto dell'arredo che usa; 65 535 se nessuno | 16 bit |
-| 6 | Il ripiano, da 1; 0 se nessuno | 8 bit |
+| 6 | Il ripiano, da 1; allo scarico, dove l'arredo non c'è, il posto del collo, da 1 a 6; 0 se nessuno | 8 bit |
 | 7 | Quanti pezzi passano di mano | 8 bit |
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
@@ -264,7 +264,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi non trova o rifiuta un prodotto che non avrebbe comunque comprato (CL-149, AS-97) | `idle` con l'arredo e il ripiano, non `miss`: guarda e riparte. *Perché:* se scuotesse la testa, chi gioca cercherebbe un errore che non c'è |
 | Chi passa oltre (CL-81) | `walk` al suo passo, un tratto per ogni pezzo dritto di strada |
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
-| Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano e i pezzi. Allo scarico l'arredo non c'è, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello; allo scarico, tutti |
+| Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano, i pezzi e se li posa. Allo scarico l'arredo non c'è, il ripiano è il posto del collo, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello. *Perché se posa o prende:* chi ha già un collo in mano, davanti a un modulo con lo stesso prodotto, può fare tutte e due le cose, e la mano deve sapere che cosa muovere quando tocca. *Perché il posto:* i colli sono sei, e deve chinarsi su quello giusto |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
 | Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 

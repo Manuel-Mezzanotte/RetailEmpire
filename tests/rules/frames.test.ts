@@ -78,7 +78,7 @@ test('un tratto comincia quando comincia il passo: due caselle e mezza in un mes
     [58.5, 76.5, 58.5, 75.5, -1, -0.6], [58.5, 75.5, 58.5, 74.5, -0.6, -0.2], [58.5, 74.5, 58.5, 73.5, -0.2, 0.2],
   ])
   assert.deepEqual({ ...first, start: 0, end: 0 }, {
-    who: 0, action: ACTION.walk, atOnce: false, floor: 0, cart: null, furniture: NONE, shelf: 0, units: 0, fromX: 58.5, fromZ: 76.5, toX: 58.5, toZ: 75.5, start: 0, end: 0,
+    who: 0, action: ACTION.walk, atOnce: false, floor: 0, cart: null, puts: false, furniture: NONE, shelf: 0, units: 0, fromX: 58.5, fromZ: 76.5, toX: 58.5, toZ: 75.5, start: 0, end: 0,
   })
 })
 

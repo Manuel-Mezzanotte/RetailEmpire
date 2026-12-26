@@ -27,7 +27,7 @@ type Face = 'happy' | 'calm' | 'upset'
 type Icon = Snapshot['furniture'][number]['icon']
 /** Un tratto con i suoi istanti; nei messaggi diventano secondi contati dall'ora in testa. */
 interface Moment {
-  readonly who: Slot; readonly action: Action; readonly atOnce: boolean; readonly furniture: Slot; readonly shelf: number; readonly units: number
+  readonly who: Slot; readonly action: Action; readonly atOnce: boolean; readonly puts: boolean; readonly furniture: Slot; readonly shelf: number; readonly units: number
   readonly from: Point; readonly to: Point; readonly start: Time; readonly end: Time
 }
 export interface Person {
@@ -213,7 +213,7 @@ export class FakeShop {
 
   enter(who: Slot, about: Omit<PersonLook, 'id'>, cell: Cell, look = cellCenter(cell)): void {
     const person: PersonLook = { id: this.nextId++, ...about }, at = cellCenter(cell)
-    const doing: Moment = { who, action: ACTION.idle, atOnce: false, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
+    const doing: Moment = { who, action: ACTION.idle, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0, from: at, to: look, start: this.now, end: this.now }
     this.people.set(who, { who, look: person, holds: null, face: 'calm', cell, doing, goods: [] })
     this.moments.push(doing)
     this.tell({ is: 'enter', who, person })
@@ -225,10 +225,10 @@ export class FakeShop {
   }
 
   /** Fa vedere un gesto, e rende quanto dura: lo si aspetta con `yield`. Se quello di prima non è finito, lo interrompe subito. */
-  show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number } = {}): Time {
+  show(who: Slot, action: Action, lasts: Time, look: Point, what: { readonly furniture?: Slot; readonly shelf?: number; readonly units?: number; readonly puts?: boolean } = {}): Time {
     const person = this.person(who)
     person.doing = {
-      who, action, atOnce: person.doing.end > this.now, furniture: what.furniture ?? NONE, shelf: what.shelf ?? NO_SHELF, units: what.units ?? 0,
+      who, action, atOnce: person.doing.end > this.now, puts: what.puts ?? false, furniture: what.furniture ?? NONE, shelf: what.shelf ?? NO_SHELF, units: what.units ?? 0,
       from: cellCenter(person.cell), to: look, start: this.now, end: this.now + lasts,
     }
     this.moments.push(person.doing)
@@ -265,7 +265,7 @@ export class FakeShop {
   /** Le caselle da una persona a `to`; `null` se non ci si arriva. */
   wayFor({ cell, look }: Person, to: Cell): readonly Cell[] | null { return this.roads.path(cell, to, look.kind === 'customer') }
   drive(lasts: Time, from: Point, to: Point): Time {
-    this.truckAt = { who: TRUCK, action: ACTION.drive, atOnce: false, furniture: NONE, shelf: NO_SHELF, units: 0, from, to, start: this.now, end: this.now + lasts }
+    this.truckAt = { who: TRUCK, action: ACTION.drive, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0, from, to, start: this.now, end: this.now + lasts }
     this.moments.push(this.truckAt)
     return lasts
   }
