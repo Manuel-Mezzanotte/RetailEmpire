@@ -46,7 +46,8 @@ export const reasons: ReasonTexts = {
   }[support]),
   'place.doorBlocked': 'Porta ostruita',
   'place.landingBlocked': (data) => `Lascia libero l’arrivo: ${furniture(data.furniture)}`,
-  'place.noFront': (data) => `Non resta spazio davanti${isInHand(data.furniture) ? '' : `: ${furniture(data.furniture)}${andOthers(data.others)}`}`,
+  'place.noFront': ({ side, furniture: lacking, others }) =>
+    `Non resta spazio ${{ front: 'davanti', back: 'dietro', around: 'intorno' }[side]}${isInHand(lacking) ? '' : `: ${furniture(lacking)}${andOthers(others)}`}`,
   'place.closesWay': ({ to, others }) => {
     if (to === 'entrance') return 'Chiude la strada verso l’ingresso'
     if (to === 'dock') return 'Chiude la strada verso lo scarico'

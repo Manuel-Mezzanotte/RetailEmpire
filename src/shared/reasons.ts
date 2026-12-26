@@ -24,7 +24,8 @@ export interface Reasons {
   readonly 'place.needsSupport': { readonly support: Support }
   readonly 'place.doorBlocked': NoData
   readonly 'place.landingBlocked': { readonly furniture: Named }
-  readonly 'place.noFront': { readonly furniture: Named; readonly others: number }
+  /** `side`: da che lato manca la fila libera; `around` se si usa da tutti i lati, e non ne resta nemmeno uno (CO-47). */
+  readonly 'place.noFront': { readonly furniture: Named; readonly side: 'front' | 'back' | 'around'; readonly others: number }
   readonly 'place.closesWay': { readonly to: Named | 'entrance' | 'dock'; readonly others: number }
   readonly 'place.truckBlocked': NoData
   readonly 'place.carBlocked': { readonly furniture: Named }

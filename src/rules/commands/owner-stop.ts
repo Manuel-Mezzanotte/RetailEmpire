@@ -5,6 +5,7 @@ import { stopWalking } from '../walk/walk'
 import { rule } from './rule'
 
 export const ownerStop = rule<'owner.stop'>({
+  parts: {},
   check: () => null,
   run(state) {
     const owner = ownerOf(state)

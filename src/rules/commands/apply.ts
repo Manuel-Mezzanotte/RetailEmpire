@@ -1,6 +1,8 @@
 // Applicare una mossa: tutta o niente (docs/tecnica/regole.md, 11).
 import type { Command } from '../../shared/commands'
 import type { Reply } from '../../shared/reasons'
+import { isPlain } from '../saves/plain'
+import { object, text, type Parts } from '../saves/shape'
 import type { State } from '../state'
 import { furnitureBuy } from './furniture-buy'
 import { furnitureMove } from './furniture-move'
@@ -16,9 +18,14 @@ const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
   'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
 }
-const ruleFor = <Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | undefined => RULES[command.do as Name] as Rule<Name> | undefined
+/** `null` se una mossa così non c'è, o se è fatta male: è un difetto di chi la manda, non delle regole. */
+function ruleFor<Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | null {
+  if (!isPlain(command) || !Object.hasOwn(RULES, command.do)) return null
+  const rule = RULES[command.do as Name] as Rule<Name>, whole = { do: text, ...rule.parts } as Parts<object>
+  return object(whole)(command, true) === null ? rule : null
+}
 
-/** Un comando rifiutato non ha cambiato niente (ME-102). Uno che non c'è si rifiuta: è un difetto del tablet, non delle regole. */
+/** Un comando rifiutato non ha cambiato niente (ME-102). */
 export function apply(state: State, command: Command): Reply {
   const rule = ruleFor(command)
   if (!rule) return { ok: false, why: { code: 'impossible' } }

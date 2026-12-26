@@ -1,10 +1,10 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
-import { LEDGER_DAYS, getFurniture, getGoods, holds } from '../catalog'
+import { LEDGER_DAYS, getFurniture, getGoods, holds, misfit } from '../catalog'
 import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
-import { closedWays, trialOf, withoutFront } from './placement/ways'
+import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { waitingFor } from './plan/waiting'
@@ -21,6 +21,8 @@ export interface Problem { readonly rule: string; readonly says: string }
 type Check = (state: State) => Iterable<Problem>
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
+/** I conti della merce e dei soldi. Nel gioco online sono i soli che si rifanno, a mezzanotte (regole.md, 12). */
+export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds].flatMap((one) => [...one(state)])
 
 /** Per ogni prodotto: comprati = nei sette posti + usciti (ME-02). */
 function* goodsAdd(state: State): Iterable<Problem> {
@@ -34,17 +36,32 @@ function* goodsAdd(state: State): Iterable<Problem> {
   if (held.size > 0) yield { rule: 'ME-02', says: `${[...held.keys()].sort((a, b) => (a < b ? -1 : 1)).join(', ')}: ci sono, ma nessuno li ha comprati` }
 }
 
-/** Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno (ME-15, ME-43). */
+/** Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno (ME-15, ME-43), né merce o un cartellino che lì non possono stare (ME-16…18). */
 function* goodsFit(state: State): Iterable<Problem> {
-  for (const { id, model, shelves } of state.furniture) for (const [index, { product, units }] of shelves.entries()) {
-    if ((product === null) !== (units === 0) || units < 0) yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} pezzi di ${product}` }
-    else if (product !== null && units > holds(getFurniture(model), getGoods(product))) {
-      yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} × ${product}, ce ne stanno ${holds(getFurniture(model), getGoods(product))}` }
+  for (const { id, model, shelves } of state.furniture) for (const [index, { label, product, units }] of shelves.entries()) {
+    const entry = getFurniture(model), where = `${model} ${id}, ripiano ${index + 1}`
+    if ((product === null) !== (units === 0) || units < 0) yield { rule: 'ME-15', says: `${where}: ${units} pezzi di ${product}` }
+    else if (product !== null && units > holds(entry, getGoods(product))) yield { rule: 'ME-15', says: `${where}: ${units} × ${product}, ce ne stanno ${holds(entry, getGoods(product))}` }
+    for (const goods of new Set([label, product])) {
+      const why = goods === null ? null : misfit(entry, getGoods(goods))
+      if (why) yield { rule: 'ME-16', says: `${where}: ${goods} lì non può stare, ${why.code}` }
     }
   }
   for (const [index, spot] of state.dock.entries()) if (spot && (spot.units < 1 || spot.units > getGoods(spot.product).crate)) {
     yield { rule: 'ME-43', says: `scarico, posto ${index + 1}: ${spot.units} × ${spot.product}, un collo ne ha ${getGoods(spot.product).crate}` }
   }
+}
+
+/** Nessuno tiene in mano zero pezzi: chi li ha posati tutti passa di nuovo da un ingresso (CO-12). Lo stesso vale per un ordine. */
+function* nothingEmpty({ people, orders }: State): Iterable<Problem> {
+  for (const { id, goods } of [...people, ...orders]) for (const { product, units } of goods) {
+    if (units < 1) yield { rule: 'ME-01', says: `${id} ha ${units} × ${product}` }
+  }
+}
+
+/** Gli XP crescono soltanto, il livello parte da 1 e i punti si spendono finché ce ne sono (SV-01, SV-05). */
+function* growthAdds({ growth: { xp, level, points } }: State): Iterable<Problem> {
+  if (xp < 0 || level < 1 || points < 0) yield { rule: 'SV-01', says: `livello ${level}, con ${xp} XP e ${points} punti` }
 }
 
 /** Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = la somma delle sue righe (SO-16, SO-29). */
@@ -82,9 +99,9 @@ function* peopleStand(state: State): Iterable<Problem> {
 
 /** Davanti a ogni arredo c'è spazio, e tutte le vie sono aperte: la posa non lascia fare altro (CO-47, CO-51). */
 function* waysOpen(state: State): Iterable<Problem> {
-  const trial = trialOf(buildPlan(structureOf(state), state.furniture)), lacking = withoutFront(trial), { furniture, entrance, dock } = closedWays(trial)
-  for (const { id, model } of lacking) yield { rule: 'CO-47', says: `${model} ${id} non ha spazio davanti` }
-  for (const { id, model } of furniture.filter((piece) => !lacking.includes(piece))) yield { rule: 'CO-51', says: `a ${model} ${id} non arriva chi deve` }
+  const trial = trialOf(buildPlan(structureOf(state), state.furniture)), lacking = withoutSpace(trial), { furniture, entrance, dock } = closedWays(trial)
+  for (const { piece: { id, model }, side } of lacking) yield { rule: 'CO-47', says: `${model} ${id} non ha spazio, ${side}` }
+  for (const { id, model } of furniture.filter((piece) => !lacking.some((other) => other.piece === piece))) yield { rule: 'CO-51', says: `a ${model} ${id} non arriva chi deve` }
   if (entrance) yield { rule: 'CO-51', says: 'dalla strada non si arriva a tutti gli ingressi' }
   if (dock) yield { rule: 'CO-51', says: 'dallo scarico non si arriva al retro' }
 }
@@ -169,4 +186,4 @@ function* savesAgain(state: State): Iterable<Problem> {
   }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, nothingEmpty, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]

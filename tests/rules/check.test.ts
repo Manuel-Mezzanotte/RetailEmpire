@@ -46,6 +46,24 @@ test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o f
   breaks('un ripiano senza prodotto, con dei pezzi', ['ME-02', 'ME-15'], ({ shelf }) => { shelf.shelves[0].product = null })
   breaks('un ripiano con un prodotto e nessun pezzo', ['ME-15'], ({ shelf }) => { shelf.shelves[1].product = 'fresh-milk' })
   breaks('un collo con più di 24 bottiglie', ['ME-43'], ({ state, shelf }) => { state.dock[0]!.units = 25; shelf.shelves[0].units-- })
+  // ciò che la posa della merce non lascia fare: qualcuno l'ha messa lì senza chiedere
+  breaks('del latte su uno scaffale normale', ['ME-16'], ({ state, shelf }) => {
+    const wall = addFurniture(state, { model: 'wall-shelf-large', place: { ...at(9, 2), facing: 2 }, paid: 0, state: 'ready' })
+    Object.assign(wall.shelves[0], { product: 'fresh-milk', units: 6 })
+    Object.assign(shelf.shelves[0], { product: null, units: 0 })
+  })
+  breaks('un cartellino della pasta in un frigo', ['ME-16'], ({ shelf }) => { shelf.shelves[1].label = 'penne' })
+  breaks('le buste di una cassa su uno scaffale', ['ME-16'], ({ state }) => {
+    addFurniture(state, { model: 'wall-shelf-small', place: { ...at(9, 2), facing: 2 }, paid: 0, state: 'ready' }).shelves[0].label = 'paper-bags'
+  })
+  breaks('zero pezzi in mano: da un ingresso non passerebbe più', ['ME-01'], ({ owner }) => { owner.goods.push({ product: 'fresh-milk', units: 0 }) })
+  breaks('un ordine con zero pezzi', ['ME-01'], ({ line }) => { line.push({ product: 'fresh-milk', units: 0 }) })
+})
+
+test('un controllo sullo sviluppo si accorge di XP e punti sotto zero, e di un livello che non c’è', () => {
+  breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
+  breaks('i punti', ['SV-01'], ({ state }) => { state.growth.points = -1 })
+  breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })
 })
 
 test('un controllo sui soldi si accorge di un centesimo che non torna', () => {

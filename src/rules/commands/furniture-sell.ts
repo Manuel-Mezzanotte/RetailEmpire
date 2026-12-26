@@ -10,6 +10,7 @@ import { share } from '../numbers/share'
 import { removeFurniture } from '../plan/furniture'
 import { isCheckout, isYard } from '../plan/kinds'
 import { backFor } from '../plan/structure'
+import { whole } from '../saves/shape'
 import { findById, getById, type FurnitureState, type State } from '../state'
 import { rule } from './rule'
 
@@ -34,6 +35,7 @@ export function whyNotSell(state: State, furniture: FurnitureState): Reason | nu
 }
 
 export const furnitureSell = rule<'furniture.sell'>({
+  parts: { furniture: whole, value: whole },
   check(state, { furniture: id, value }) {
     const furniture = findById(state.furniture, id)
     if (!furniture) return { code: 'gone' }

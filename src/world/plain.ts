@@ -27,6 +27,8 @@ const CARDBOARD = '#c99a62', TAPE = '#b98a54'
 /** Una confezione o un collo. `key`: come in index.json, `shapes/shape-bottle`. */
 export function plainShape(key: string): Model {
   const id = key.replace('shapes/', '')
+  // la scatola di un arredo da montare: di cartone e senza scritte
+  if (id === 'parcel') return model([zone('body', CARDBOARD)], one([{ at: [0, 0, 0], size: [0.9, 0.8, 0.9], zone: 0, foot: 0.75 }]))
   if (Object.hasOwn(CRATES, id)) {
     const [width, height, depth] = CRATES[id]
     return model([zone('box', CARDBOARD), zone('tape', TAPE), zone(LABEL, 'main')], one([

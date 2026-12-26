@@ -3,7 +3,7 @@
 import { BLOCK_ROWS, getFurniture } from '../../catalog'
 import { COLUMNS, cellNumber } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
-import { canUse, cellsAround } from '../plan/access'
+import { canUse, cellsAround, closedSide, type ClosedSide } from '../plan/access'
 import { FACINGS, NOWHERE, cellBeside } from '../plan/cells'
 import { named } from '../plan/names'
 import { canStand, noWall, roomUse, type Placed, type Plan, type Walkers } from '../plan/plan'
@@ -13,9 +13,13 @@ export type Trial = Pick<Plan, 'structure' | 'furniture' | 'rooms' | 'doors' | '
 /** La pianta di adesso, vista così. */
 export const trialOf = (plan: Plan): Trial => ({ ...plan, stand: plan.solid })
 
-/** Gli arredi a cui manca la fila libera davanti a un lato di accesso (CO-47), dal primo comprato. */
-export const withoutFront = (trial: Trial): readonly Placed[] =>
-  trial.furniture.filter((piece) => !canUse(trial, piece, 'customers') || !canUse(trial, piece, 'squad'))
+/** Gli arredi a cui manca la fila libera a un lato di accesso (CO-47), dal primo comprato, e a quale: se sono due si dice quello davanti. */
+export const withoutSpace = (trial: Trial): readonly { readonly piece: Placed; readonly side: ClosedSide }[] => trial.furniture.flatMap((piece) => {
+  const closed = [closedSide(trial, piece, 'customers'), closedSide(trial, piece, 'squad')]
+  const side = SAID_FIRST.find((one) => closed.includes(one))
+  return side ? [{ piece, side }] : []
+})
+const SAID_FIRST: readonly ClosedSide[] = ['front', 'back', 'around']
 
 export interface ClosedWays {
   /** Gli arredi a cui qualcuno non arriva più, dal primo comprato. */
@@ -64,8 +68,8 @@ export function closedWays(trial: Trial): ClosedWays {
 
 /** Le righe 9 e 10 di CO-54: lo spazio davanti a un arredo, questo o un altro, e poi le vie. */
 export function closes(trial: Trial): Reason | null {
-  const lacking = withoutFront(trial)
-  if (lacking.length > 0) return { code: 'place.noFront', furniture: named(lacking[0]), others: lacking.length - 1 }
+  const lacking = withoutSpace(trial)
+  if (lacking.length > 0) return { code: 'place.noFront', furniture: named(lacking[0].piece), side: lacking[0].side, others: lacking.length - 1 }
   const { furniture, entrance, dock } = closedWays(trial)
   if (furniture.length > 0) return { code: 'place.closesWay', to: named(furniture[0]), others: furniture.length - 1 }
   return entrance ? { code: 'place.closesWay', to: 'entrance', others: 0 } : dock ? { code: 'place.closesWay', to: 'dock', others: 0 } : null

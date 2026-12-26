@@ -91,9 +91,10 @@ export class Pedestal {
     eye.lookAt(x, y, z)
     eye.clearViewOffset()
     eye.updateMatrixWorld()
-    // da vicino la parte davanti sembra più grande, e il disegno verrebbe basso: si sposta il riquadro, non l'occhio, finché sta in mezzo
-    const drawn = new Box3(), corner = new Vector3()
-    for (let i = 0; i < 8; i++) drawn.expandByPoint(corner.set((i & 1 ? least : most)[0], (i & 2 ? least : most)[1], (i & 4 ? least : most)[2]).project(eye))
+    // da vicino la parte davanti sembra più grande, e il disegno verrebbe basso: si sposta il riquadro, non l'occhio, finché sta in mezzo. Si
+    // guardano i punti del modello, non gli spigoli della sua scatola: una cassa in alto ha solo il cartello, e resterebbe bassa lo stesso
+    const drawn = new Box3(), point = new Vector3()
+    for (const shape of [near.opaque, near.glass]) for (let i = 0; i < (shape?.at.length ?? 0); i += 3) drawn.expandByPoint(point.fromArray(shape?.at ?? [], i).project(eye))
     eye.setViewOffset(1, 1, (drawn.min.x + drawn.max.x) / 4, -(drawn.min.y + drawn.max.y) / 4, 1, 1)
   }
   private clear(): void {
