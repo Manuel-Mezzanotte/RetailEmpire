@@ -3,7 +3,7 @@
 import type { Group, WebGLRenderer } from 'three'
 import { getFurniture } from '../catalog'
 import { cellNumber } from '../shared/basics'
-import type { CatalogId, Slot } from '../shared/basics'
+import type { CatalogId, Cell, Slot } from '../shared/basics'
 import type { Change, PersonLook } from '../shared/frame'
 import { ACTION, NONE, TRUCK } from '../shared/frame'
 import type { Motion as Entry } from '../shared/motions'
@@ -19,7 +19,7 @@ import type { Furniture } from './furniture'
 import { companyOf } from './furniture'
 import type { Goods } from './goods'
 import { sizeInHand, sizeOf } from './goods'
-import { cellAt } from './grid'
+import { cellAt, onGrid } from './grid'
 import { Layers } from './layers'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
@@ -49,8 +49,16 @@ const USUAL_HEIGHT = 0.95
  * si alza un collo la testa e il petto arrivano già al bordo delle assi. E in quanto torna al suo posto chi si è interrotto, in secondi.
  */
 const STEP_ASIDE = 0.3, STEP_IN = 0.06, STEPS_BACK = 0.1
-/** Il collo a terra: quanto sta lontano da chi lavora, e un filo più indietro di lui se gli sta di fianco. In metri. */
-const BESIDE = 0.52, BEHIND = 0.12
+/**
+ * I posti di un collo a terra, dal migliore: quanto a destra di chi lavora, e quanto dietro, in metri. Il primo è dove si incontrano quattro
+ * caselle: chi cammina passa nel mezzo delle caselle, e lì non lo tocca mai.
+ */
+type Place = readonly [aside: number, back: number]
+const BY_SHELF: readonly Place[] = [[0.4, 0.4], [-0.4, 0.4], [0.52, 0.12], [-0.52, 0.12], [0, 0.52]]
+/** Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là. */
+const BY_DOOR: readonly Place[] = [[0.52, 0.56], [-0.52, 0.68], [0, 0.8], [-1, 0]]
+/** Metà del collo più grande, di lato e in avanti: dice quali caselle tocca. */
+const HALF_CRATE: Place = [0.26, 0.19]
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
 const WRENCH: Outfit['wears'][number] = { part: 'more', shape: 'wrench', colors: ['#c6ced3', '#ff9433'] }
 
@@ -152,7 +160,7 @@ export class Cast {
     const before = this.all.get(row)
     if (before) this.leave(before)
     const { person, face } = shown, look: Look = { height: 1, stout: 0, face: faceOf(person, face) }
-    const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product) }
+    const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), body: () => [this.play.motion.x[row], this.play.motion.z[row]] }
     const one: Person = { who, row, person, look, since, until: Infinity, gesture: null, aside: STILL, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
@@ -190,17 +198,20 @@ export class Cast {
     return { x, y, z, turn: motion.yaw[row], scale: look.height }
   }
   /**
-   * Dove appoggia il collo chi ha bisogno delle mani, girato da quella parte: alla sua sinistra; se lì c'è un muro o un arredo a destra, e se
-   * no dietro. *Perché:* in un angolo il collo finirebbe dentro il muro.
+   * Dove appoggia il collo chi ha bisogno delle mani, girato da quella parte: nel primo dei suoi posti in cui non tocca un muro o un arredo.
+   * `hinge`: da che parte ha la cerniera l'anta che apre, 1 a destra e -1 a sinistra; 0, non ne apre.
    */
-  private floorBy({ row }: Person, yaw: number): Spot {
-    const { motion, plan } = this.play, x = motion.restX(row), z = motion.restZ(row), exits = plan.exits.squad[cellNumber(cellAt(x, z, motion.floor(row)))]
-    // verso dove guarda, e verso la sua sinistra: x e z
-    const ahead = [Math.sin(yaw), Math.cos(yaw)], left = [Math.cos(yaw), -Math.sin(yaw)]
-    const at = (side: number, back: number): Spot => ({ x: x + left[0] * side - ahead[0] * back, y: 0, z: z + left[1] * side - ahead[1] * back, turn: yaw, scale: 1 })
-    const free = ({ x: toX, z: toZ }: Spot): boolean => (exits & (1 << sideOf(toX - x, toZ - z))) !== 0
-    const places = [at(BESIDE, BEHIND), at(-BESIDE, BEHIND), at(0, BESIDE)]
-    return places.find(free) ?? places[0]
+  private floorBy({ row }: Person, yaw: number, hinge: number): Spot {
+    const { motion, plan } = this.play, x = motion.restX(row), z = motion.restZ(row), here = cellAt(x, z, motion.floor(row))
+    // verso la sua destra, e dietro di lui
+    const right = { x: -Math.cos(yaw), z: Math.sin(yaw) }, behind = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
+    const next = (from: Cell, to: { x: number; z: number }): Cell | null => (onGrid(from) && plan.exits.squad[cellNumber(from)] & (1 << sideOf(to.x, to.z)) ? { ...from, col: from.col + Math.round(to.x), row: from.row + Math.round(to.z) } : null)
+    const free = ([aside, back]: Place): boolean => {
+      const side = Math.abs(aside) + HALF_CRATE[0] > 0.5 ? next(here, { x: right.x * Math.sign(aside), z: right.z * Math.sign(aside) }) : here
+      return !!side && (back + HALF_CRATE[1] <= 0.5 || (!!next(here, behind) && !!next(side, behind)))
+    }
+    const places = hinge ? BY_DOOR.map(([aside, back]): Place => [aside * hinge, back]) : BY_SHELF, [aside, back] = places.find(free) ?? places[0]
+    return { x: x + right.x * aside + behind.x * back, y: 0, z: z + right.z * aside + behind.z * back, turn: yaw, scale: 1 }
   }
   private pieceAt({ row, look }: Person, product: CatalogId): Spot {
     const { motion } = this.play, [x, y, z] = this.people.palm(row, 1, motion, this.acting), scale = sizeInHand(product) * look.height
@@ -232,7 +243,7 @@ export class Cast {
     // allo scarico si guarda il collo: gli altri cinque non sono davanti
     const yaw = slot === NONE && spot ? Math.atan2(spot.x - motion.restX(row), spot.z - motion.restZ(row)) : motion.restYaw(row)
     const shifts = crates ? spots.map((to, i) => (to ? this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN) : STILL)) : []
-    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: crates ? null : this.floorBy(one, yaw), door, gone: 0, let: 0 }
+    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: crates ? null : this.floorBy(one, yaw, turns ? (leaf && leaf.amount < 0 ? -1 : 1) : 0), door, gone: 0, let: 0 }
   }
   /** Chi riporta della merce in magazzino la mette in un collo, che apre lì accanto. */
   private unpack({ carried }: Person, { action, product, floor, start }: Gesture): void {
@@ -243,7 +254,7 @@ export class Cast {
     const { motion } = this.play, { row } = one, name = this.acting.knows(wanted) ? wanted : null, its = (name ? motionOf(name) : null) ?? PLAIN, start = motion.start(row), end = motion.end(row), yaw = motion.restYaw(row)
     return {
       start, end, action: motion.action(row), slot: motion.furniture(row), shelf: 0, units: 0, product: null, puts: false, crates: false, motion: its, times: timesIn(end - start, its),
-      moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw), door: 0, gone: 0, let: 0,
+      moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw, 0), door: 0, gone: 0, let: 0,
     }
   }
   /** Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento. `most`: al massimo, in avanti. */

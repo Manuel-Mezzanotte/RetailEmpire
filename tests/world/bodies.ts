@@ -51,6 +51,19 @@ export function bodiesOf(cast: Cast, model: PeopleModel) {
     middle: (row: number): readonly [x: number, z: number] => { const [x, , z] = placed(row, (line) => [middles[line][0] / many, 0, middles[line][1] / many]); return [x, z] },
     /** Le due suole, senza il passetto con cui `Feet` le tiene ferme. */
     feet: (row: number): readonly Point[] => (['foot_l', 'foot_r'] as const).map((bone, side) => placed(row, (line) => turned(line, bones.indexOf(bone), soles[side]))),
+    /** I punti del corpo che stanno più in basso di `height` metri. */
+    below(row: number, height: number): readonly Point[] {
+      const out: Point[] = []
+      for (const name of WORN) {
+        const { at, bones: its } = model.pieces.get(name)!.far
+        for (let i = 0; i < at.length / 3; i++) {
+          const p = [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]] as const, first = its[i * 4 + 2] / 255
+          const spot = placed(row, (line) => { const a = turned(line, its[i * 4], p), b = turned(line, its[i * 4 + 1], p); return [0, 1, 2].map((k) => a[k] * first + b[k] * (1 - first)) as unknown as Point })
+          if (spot[1] < height) out.push(spot)
+        }
+      }
+      return out
+    },
     palms: (row: number): readonly Point[] => (['hand_l', 'hand_r'] as const).map((bone, side) => placed(row, (line) => turned(line, bones.indexOf(bone), model.palms[side]))),
   }
 }

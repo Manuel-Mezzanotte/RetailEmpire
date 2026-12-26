@@ -14,8 +14,8 @@ import { runningShop } from './running'
 
 const FRAME = 1 / 60, RICE: CatalogId = 'rice', FLOUR: CatalogId = 'flour'
 const spot = (x: number, scale = 1): Spot => ({ x, y: 1, z: 0, turn: 0, scale })
-/** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. */
-const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4) }, FLOOR = spot(6)
+/** Il collo fra le braccia sta a 5, a terra a 6; la mano a 10. Chi li ha è lontano: qui nessuno gli gira intorno. */
+const HANDS: Hands = { crate: () => spot(5), piece: () => spot(10, 1.4), body: () => [5, 100] }, FLOOR = spot(6)
 function person(): { carried: Carried; loose: Set<Loose>; at: (time: number) => Loose[] } {
   const loose = new Set<Loose>(), carried = new Carried({ carry: (one) => { loose.add(one); return one }, drop: (one) => { loose.delete(one) } })
   return { carried, loose, at: (time) => { carried.update(time, HANDS); return [...loose] } }
@@ -83,21 +83,43 @@ test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripian
   assert.deepEqual([carried.loaded, at(1.96).map(({ x }) => x)], [true, [5]])
 })
 
+test('AS-99: da terra alle braccia, e viceversa, il collo gira intorno a chi lo porta: non gli passa attraverso', () => {
+  // lui sta in 0, 0 e guarda verso z; le braccia tengono il collo a 40 centimetri, e a terra sta dietro di lui, da una parte o dall'altra
+  const ahead: Spot = { x: 0, y: 0.7, z: 0.4, turn: 0, scale: 1 }, hands: Hands = { crate: () => ahead, piece: () => ahead, body: () => [0, 0] }
+  for (const [x, z] of [[0.4, -0.4], [-0.4, -0.4], [0.52, -0.56], [0, -0.52], [1, 0]]) {
+    const { carried, loose } = person(), down = { x, y: 0, z, turn: 0, scale: 1 }
+    carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
+    for (const [where, from] of [[down, 1], ['arms', 2]] as const) {
+      carried.put(where, from)
+      let before: { x: number; z: number } | null = null, passed = 0
+      for (let time = from; time < from + 0.4; time += FRAME) {
+        carried.update(time, hands)
+        const [crate] = loose, far = Math.hypot(crate.x, crate.z)
+        // proprio da dietro non si sa da che parte girare: lì ci passa attraverso, ed è il posto che si usa solo in una nicchia
+        if (x) assert.ok(far > 0.33, `da ${x}, ${z} gli passa a ${far.toFixed(2)} metri dal centro`)
+        if (before) { const step = Math.hypot(crate.x - before.x, crate.z - before.z); passed += step; assert.ok(step < 0.1, `da ${x}, ${z} salta di ${step.toFixed(2)} metri`) }
+        before = { x: crate.x, z: crate.z }
+      }
+      assert.ok(passed >= Math.hypot(x, z - 0.4) - 1e-6, 'ci arriva davvero')
+    }
+  }
+})
+
 test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra mentre lavora e poi lo riprende', () => {
   const { carried, at } = person()
   carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
   assert.deepEqual(at(0).map(({ x, crate }) => [x, crate]), [[5, true]])
   assert.equal(carried.loaded, true)
   carried.put(FLOOR, 1)
-  const [half] = at(1.125)
-  assert.ok(half.x > 5.4 && half.x < 5.6, 'ci passa in un quarto di secondo')
-  assert.equal(at(1.25)[0].x, 6)
+  const [half] = at(1.175)
+  assert.ok(half.x > 5.4 && half.x < 5.6, 'ci passa in poco più di un terzo di secondo')
+  assert.equal(at(1.351)[0].x, 6)
   assert.equal(carried.loaded, false)
   // svuotandosi il collo è sempre lo stesso: resta a terra, non torna in braccio
   carried.hold({ what: 'crate', products: [RICE], fill: 2 }, 1.5)
   assert.deepEqual(at(1.5).map(({ x }) => x), [6])
   carried.put('arms', 2)
-  assert.equal(at(2.25)[0].x, 5)
+  assert.equal(at(2.351)[0].x, 5)
   carried.hold({ what: 'crate', products: [FLOUR], fill: 3 }, 4)
   assert.deepEqual(at(4).map(({ product }) => product), [FLOUR])
   carried.drop()
