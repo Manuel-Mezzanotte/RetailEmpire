@@ -54,6 +54,7 @@ export const cards: Examples<typeof texts.it> = {
       'owner.takeBack': [{ product: 'butter' }],
       'owner.putBack': [{ product: 'butter' }],
       'owner.store': [{ product: 'butter' }],
+      'owner.serve': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
       'dock.holding': [{ crates: 1 }, { crates: 2 }],
       'dock.crates': [{ crates: 1 }, { crates: 5 }],
       'truck.brings': [{ crates: 1 }, { crates: 3 }],

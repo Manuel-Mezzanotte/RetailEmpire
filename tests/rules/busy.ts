@@ -220,6 +220,6 @@ export class BusyShop {
       ...(idle?.goods.every((stack) => stack.product === product) ? [{ where: { at: 'carried', person: idle.id } as const, room: crate - unitsOf(idle.goods, product) }] : []),
     ]
     const same = (to: Where) => JSON.stringify(to) === JSON.stringify(from)
-    return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at) && !same(where))
+    return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at, product) && !same(where))
   }
 }

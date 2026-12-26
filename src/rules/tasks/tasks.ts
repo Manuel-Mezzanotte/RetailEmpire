@@ -1,6 +1,7 @@
 // Gli incarichi (docs/tecnica/regole.md, 10): chi ne ha uno, darlo, toglierlo, e che cosa si fa quando suona la sveglia di una persona.
 import type { OwnerWork } from '../../shared/commands'
 import { beside } from '../beside'
+import { lookAgain } from '../checkout/line'
 import { unloadWaiting } from '../goods/deliveries'
 import { canonical } from '../saves/canonical'
 import { newId, type PersonState, type State, type TaskState } from '../state'
@@ -8,7 +9,7 @@ import { setWake } from '../time/wakes'
 import { show } from '../view/news'
 import { stepOn, stopWalking, tellRoad } from '../walk/walk'
 import { begin, finishGesture, leaveGesture } from './gestures'
-import { isGoing, type Next } from './job'
+import { isGoing, isWaiting, type Next } from './job'
 import { nextFor, ownWork, toFillFor, tripFor } from './jobs'
 
 /** Che cosa sta facendo una persona; `undefined` se non ha niente da fare. */
@@ -23,6 +24,7 @@ export function giveTask(state: State, person: PersonState, work: OwnerWork): vo
   state.tasks.push({ id: newId(state), work: ownWork(work), who: person.id, trip: null, toFill: toFillFor(state, person, work) })
   person.heading = null
   thinkAgain(state, person)
+  if (work.kind === 'serve') lookAgain(state)      // una cassa apre: chi aspetta a una chiusa ci va (CL-90)
 }
 /** Smette subito, anche a metà di un gesto. Dove va dopo lo dice chi la chiama: se stava camminando cammina ancora. */
 export function dropTask(state: State, person: PersonState): void {
@@ -56,7 +58,8 @@ export function thinkAgain(state: State, person: PersonState): void {
     dropTask(state, person)
     return stopWalking(state, person)
   }
-  if (isDoing(person, next)) return
+  // prima finisce lo scontrino cominciato: a ciò che viene dopo ci pensa quando il cliente ha pagato (PA-33)
+  if (isDoing(person, next) || person.gesture?.kind === 'scan') return
   leaveGesture(state, person)
   person.goal = isGoing(next) ? next.go : null
   if (person.from === null) setWake(state, 'person', person, state.now)
@@ -64,7 +67,7 @@ export function thinkAgain(state: State, person: PersonState): void {
 }
 /** Se il gesto che sta facendo è già quello giusto. */
 export const isDoing = ({ gesture, facing }: PersonState, next: NonNullable<Next>): boolean =>
-  gesture !== null && !isGoing(next) && facing === next.facing && canonical(gesture) === canonical(next.gesture)
+  gesture !== null && 'gesture' in next && facing === next.facing && canonical(gesture) === canonical(next.gesture)
 
 /**
  * Un cartellino è cambiato, o qualcuno ha comprato da un ripiano: chi porta della merce guarda se il suo viaggio va ancora bene (ME-51,
@@ -82,8 +85,7 @@ export function checkTrips(state: State): void {
  * prossimo passo. Se è arrivata, o se la strada si è chiusa, fa ciò che chiede il suo incarico; se non ne ha più, resta dov'è.
  */
 export function wakeUp(state: State, person: PersonState): void {
-  const task = taskOf(state, person)
-  if (task) finishGesture(state, person, task)
+  finishGesture(state, person, taskOf(state, person))
   // ha posato della merce: ciò che aspettava sul camion scende subito, e il prossimo viaggio può già contarci (ME-35, ME-54)
   if (beside(state).roomFreed) unloadWaiting(state)
   person.from = null
@@ -99,6 +101,9 @@ export function wakeUp(state: State, person: PersonState): void {
   } else if (isGoing(next)) {
     person.goal = next.go
     stepOn(state, person)
+  } else if (isWaiting(next)) {
+    person.facing = next.wait
+    show(state, person)
   } else begin(state, person, next)
   if (person.goal !== goal) tellRoad(state, person)
 }

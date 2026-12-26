@@ -6,8 +6,11 @@ import { ACTION, NONE, NO_SHELF, TRUCK, type Segment } from '../../shared/frame'
 import { beside } from '../beside'
 import { waitsAt } from '../checkout/line'
 import { isShopping, type Shopping } from '../customers/shopping'
+import { basketOf } from '../customers/visit'
+import { sumOf } from '../goods/parts'
 import { SIDES } from '../plan/cells'
-import type { Gesture, PersonState, State } from '../state'
+import { getById, type Gesture, type PersonState, type State } from '../state'
+import { taskOf } from '../tasks/tasks'
 import type { Tract } from './news'
 
 /** `atOnce`: «subito», per chi viene spostato da una posa (CO-124). Conta solo appena succede: in uno stato completo non si sa e non serve. */
@@ -26,7 +29,9 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
   const checkout = waitsAt(state, person)
   // quanto resta lì non si sa: finisce quando comincia il tratto dopo
   if (checkout !== null) return { ...still, action: ACTION.wait, furniture: beside(state).furniture.of(checkout), end: since }
-  return { ...still, action: ACTION.idle, end: since }
+  // chi serve, e aspetta un cliente, sta alla sua cassa
+  const work = person.goal === null ? taskOf(state, person)?.work : undefined, furniture = work?.kind === 'serve' ? beside(state).furniture.of(work.station) : NONE
+  return { ...still, action: ACTION.idle, furniture, end: since }
 }
 /**
  * Un gesto: come si muove, su che cosa, quanti pezzi, e se li posa o li prende. Sistemare un ripiano in sala è `stock`; ogni altra volta che
@@ -36,6 +41,8 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
 function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Partial<Segment> {
   const slotOf = (id: number): number => beside(state).furniture.of(id)
   if (gesture.kind === 'build') return { action: ACTION.build, furniture: slotOf(gesture.furniture) }
+  if (gesture.kind === 'scan') return { action: ACTION.scan, furniture: slotOf(gesture.checkout), units: sumOf(basketOf(getById(state.people, gesture.customer, 'il cliente'))) }
+  if (gesture.kind === 'pay') return { action: ACTION.pay, furniture: slotOf(gesture.checkout) }
   if (isShopping(gesture)) return shoppingDeed(gesture, slotOf)
   const [{ place, units }] = gesture.parts, puts = gesture.kind === 'put'
   if (place.at === 'atDock') return { action: ACTION.crate, shelf: place.crate + 1, units, puts }
