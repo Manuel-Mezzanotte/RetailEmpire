@@ -7,13 +7,17 @@ import { somebody } from './server/somebody'
 import { withPage } from './setup/browser'
 import { button, inMenu, process, signUp, writeSignIn } from './ui/entry/entry-page'
 import { create, inShop, nameField } from './ui/entry/new-game-page'
-import { underContinue } from './ui/game-page/saves-page'
+import { answers, load, plain, question, slot, underContinue } from './ui/game-page/saves-page'
 import { lines, tablet, take } from './ui/shop-page'
 
-/** I due arredi, contro il muro di fondo: uno in sala e uno in magazzino. `x`: dove stanno nella prima inquadratura. */
-const SHELF = { name: 'Scaffale a parete piccolo', x: 555 }, RACK = { name: 'Scaffale industriale piccolo', x: 890 }
-/** A che altezza della finestra si clicca: la loro casella, il pacco, e in cima all'arredo montato, dove chi ci lavora davanti non lo copre. */
-const FLOOR = 199, PACK = 187, TOP = 132
+/** Una cosa del negozio: come si chiama la sua scheda, e dove si clicca nella prima inquadratura. */
+interface Spot { readonly card: string; readonly x: number; readonly y: number }
+/** I due arredi, contro il muro di fondo: uno in sala e uno in magazzino. Si cliccano in cima, dove chi ci lavora davanti non li copre. */
+const SHELF: Spot = { card: 'Scaffale a parete piccolo 1', x: 555, y: 132 }, RACK: Spot = { card: 'Scaffale industriale piccolo 1', x: 890, y: 132 }
+/** Il primo dei sei posti dei colli. */
+const DOCK: Spot = { card: 'Scarico', x: 930, y: 420 }
+/** Più in basso, la casella dei due arredi; e un po' sopra il loro pacco, finché non sono montati. */
+const FLOOR = 199, PACK = 187
 /** Quanto si aspetta ciò che nel gioco dura delle ore. */
 const HOURS = { timeout: 180_000 }
 
@@ -22,21 +26,41 @@ async function aim(page: Page, x: number, y: number): Promise<void> {
   await page.mouse.move(x + 6, y + 6)
   await page.mouse.move(x, y)
 }
-async function buy(page: Page, { name, x }: typeof SHELF, price: string): Promise<void> {
-  await take(page, name)
+async function buy(page: Page, { card, x }: Spot, price: string): Promise<void> {
+  await take(page, card.replace(/ 1$/, ''))
   await aim(page, x, FLOOR)
   // accanto alla sagoma si legge il prezzo, e non perché lì non si può
   await page.getByText(price, { exact: true }).waitFor()
   await page.mouse.click(x, FLOOR)
 }
-/** Chiude ciò che è aperto e sceglie un arredo. Restituisce la sua scheda. */
-async function choose(page: Page, { name, x }: typeof SHELF, y = TOP): Promise<Locator> {
+/** Chiude ciò che è aperto, torna alla prima inquadratura e clicca una cosa del negozio. Restituisce la sua scheda. */
+async function choose(page: Page, { card: name, x, y }: Spot): Promise<Locator> {
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'detached' })
-  await aim(page, x, y)
+  // una scheda che si apre può spostare la vista, che poi torna con un breve volo: è arrivata quando accanto al puntatore si legge quella cosa
+  await page.keyboard.press('0')
+  const pointed = page.getByText(new RegExp(`^${name}( · |$)`))
+  for (let looks = 0; looks < 200 && !await pointed.count(); looks++) {
+    await aim(page, x, y)
+    await page.waitForTimeout(50)
+  }
   await page.mouse.click(x, y)
-  const card = page.getByRole('region', { name: `${name} 1`, exact: true })
+  const card = page.getByRole('region', { name, exact: true })
   await card.waitFor()
+  return card
+}
+/** Chiude ciò che è aperto e apre «Partita», nelle impostazioni. */
+async function openSaves(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  await button(page, 'Impostazioni').click()
+  await tablet(page, 'Impostazioni').waitFor()
+}
+/** Monta un arredo, appena è arrivato. Restituisce la sua scheda. */
+async function assemble(page: Page, thing: Spot): Promise<Locator> {
+  const card = await choose(page, { ...thing, y: PACK })
+  await card.getByRole('button', { name: 'Monta' }).click(HOURS)
+  await card.getByRole('button', { name: 'Assegna prodotto' }).waitFor(HOURS)
   return card
 }
 /**
@@ -64,7 +88,7 @@ async function everything(page: Page): Promise<Record<string, string[]>> {
   return { bar: await lines(page.locator('header').first()), shelf, rack, spaghetti, stockroom }
 }
 
-test('il percorso, giro 2: ci si registra, si comprano due scaffali, si ordina la pasta e la si mette in vendita; riaprendo la partita ogni numero è quello di prima', async () => {
+test('il percorso, giro 2: si comprano due scaffali, si ordina la pasta, la si porta in magazzino e poi in sala; riaprendo la partita, o ricaricandola dopo aver venduto lo scaffale, ogni numero è quello di prima', async () => {
   const marta = somebody()
   await withPage('/', async (page) => {
     // chi ricarica mentre gioca risponde alla domanda del browser (SC-153)
@@ -84,13 +108,7 @@ test('il percorso, giro 2: ci si registra, si comprano due scaffali, si ordina l
 
     await page.keyboard.press('Space')
     await hurry(page)
-    for (const thing of [SHELF, RACK]) {
-      const card = await choose(page, thing, PACK)
-      await card.getByRole('button', { name: 'Monta' }).click(HOURS)
-      await card.getByRole('button', { name: 'Assegna prodotto' }).waitFor(HOURS)
-    }
-
-    const shelf = await choose(page, SHELF)
+    const shelf = await assemble(page, SHELF)
     await shelf.getByRole('button', { name: 'Assegna prodotto' }).click()
     await shelf.getByRole('button', { name: /^Spaghetti/ }).click()
     await shelf.getByText('0/30', { exact: true }).waitFor()
@@ -102,12 +120,19 @@ test('il percorso, giro 2: ci si registra, si comprano due scaffali, si ordina l
     await more.click()
     await products.getByRole('button', { name: 'Guarda e paga' }).click()
     await products.getByRole('button', { name: 'Paga 42,50 €' }).click()
-    // pagato, si vede da solo che cosa sta arrivando
+    // pagato, si vede da solo che cosa sta arrivando, finché non arriva
     await products.getByRole('table', { name: 'Ordini inviati' }).getByText('Spaghetti · 2 colli').waitFor()
+    await products.getByText('Nessun ordine in viaggio.').waitFor(HOURS)
 
-    // finché la merce non arriva «Rifornisci» è spento
-    await choose(page, SHELF)
-    await shelf.getByRole('button', { name: 'Rifornisci' }).click(HOURS)
+    // nel retro non c'è ancora uno scaffale, quindi i colli restano allo scarico (ME-36): si monta, e si portano dentro
+    await (await choose(page, DOCK)).getByText('Qui ci sono 2 colli.', { exact: true }).waitFor()
+    await assemble(page, RACK)
+    const dock = await choose(page, DOCK)
+    await dock.getByRole('button', { name: 'Porta in magazzino' }).click()
+    await dock.getByText('Qui non c’è niente.', { exact: true }).waitFor(HOURS)
+    await (await choose(page, RACK)).getByText('40/100', { exact: true }).waitFor()
+
+    await (await choose(page, SHELF)).getByRole('button', { name: 'Rifornisci' }).click()
     await shelf.getByText('30/30', { exact: true }).waitFor(HOURS)
     await (await choose(page, RACK)).getByText('10/100', { exact: true }).waitFor(HOURS)
     await page.keyboard.press('Space')
@@ -125,6 +150,7 @@ test('il percorso, giro 2: ci si registra, si comprano due scaffali, si ordina l
       stockroom: ['Posto libero: 95%', '10\t0\t0'],
     })
 
+    // si chiude la pagina di colpo, e riaprendola non si è perso niente
     const same = `Via Roma, giorno 1, lunedì ${hour}`
     await page.reload()
     assert.equal(await underContinue(page), same)
@@ -132,8 +158,28 @@ test('il percorso, giro 2: ci si registra, si comprano due scaffali, si ordina l
     await page.getByText('In pausa', { exact: true }).waitFor()
     assert.deepEqual(await everything(page), left)
 
-    // dal negozio al menu per ora si torna solo riaprendo la pagina
-    await page.reload()
+    // per provare una cosa si salva, e se va male si ricarica (decisione 57): si vende lo scaffale, e la pasta torna in magazzino
+    await openSaves(page)
+    await slot(page, 2).getByRole('button', { name: 'Salva qui', exact: true }).click()
+    await question(page, 'Salva nello slot 2').getByRole('button', { name: 'Salva', exact: true }).click()
+    await slot(page, 2).getByText('Via Roma', { exact: true }).waitFor()
+    await choose(page, SHELF)
+    await shelf.getByRole('button', { name: 'Vendi', exact: true }).click()
+    await shelf.getByRole('button', { name: 'Vendi per 45 €', exact: true }).click()
+    await page.getByText('1.092,50 €', { exact: true }).waitFor()
+    await (await choose(page, RACK)).getByText('40/100', { exact: true }).waitFor()
+    await openSaves(page)
+    await load(page, 2).click()
+    const asks = question(page, `Torni al giorno 1, lunedì ${hour}.`)
+    assert.deepEqual([plain(await asks.getByText(/^Si perde/).innerText()), await answers(asks)],
+      [`Si perde Via Roma, giorno 1, lunedì ${hour}, 1.092,50 €.`, [`Torna al giorno 1, ${hour}`, 'Conservala nello slot 3', 'Annulla']])
+    await asks.getByRole('button', { name: `Torna al giorno 1, ${hour}` }).click()
+    await tablet(page, 'Impostazioni').waitFor({ state: 'detached' })
+    assert.deepEqual(await everything(page), left)
+
+    // si esce, e si rientra con il proprio account
+    await openSaves(page)
+    await button(page, 'Esci').click()
     await inMenu(page).click()
     await writeSignIn(page, marta.username, marta.password)
     await button(page, 'Accedi').click()
