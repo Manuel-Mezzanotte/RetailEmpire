@@ -54,6 +54,32 @@ test('M12: negli scaffali del magazzino sta in piedi il collo più alto, e per l
   assert.deepEqual(spoiled((model) => { model.points.push({ ...point(model, 'staff_1'), name: 'take_1' }) }), ['M14 i posti take sono 1, dovrebbero essere 0'])
 })
 
+test('M14: il frigo a una porta è la metà sinistra di quello a due, quindi si apre con lo stesso gesto', () => {
+  const half = (code: string, middle: number) => {
+    const { points } = readGlb(readFileSync(path.join(ROOT, `public/models/furniture/${code}.glb`))), door = points.find((p) => p.name === 'pivot_1')
+    const boards = points.filter((p) => /^board_[1-5]_1$/.test(p.name)).map((p) => p.at[1]).sort((a, b) => b - a)
+    return { boards, hinge: Math.round(((door?.at[0] ?? 0) - middle) * 1000), turns: door?.data.amount, opens: door?.data.boards }
+  }
+  const one = half('016', 0)
+  assert.deepEqual(one, half('017', -0.5))
+  assert.deepEqual([one.hinge, one.turns, one.opens], [-419, -95, [1, 2, 3, 4, 5]])
+  // cinque ripiani uguali, dal più alto che un cliente raggiunge al fondo
+  assert.deepEqual([one.boards.length, Math.round(one.boards[0] * 100), Math.round(one.boards[4] * 100)], [5, 150, 17])
+})
+
+test('M12 e M14: nel 118 un modulo sta sopra l’altro, nel 124 uno accanto all’altro, e ognuno ha la sua casella', () => {
+  const plan = (code: string) => {
+    const { points } = readGlb(readFileSync(path.join(ROOT, `public/models/furniture/${code}.glb`)))
+    const boards = [1, 2].map((shelf) => points.filter((p) => p.name.startsWith(`board_${shelf}_`)).map((p) => p.at))
+    return { side: boards.map(([[x]]) => Math.sign(Math.round(x * 100)) + 0), many: boards.map((at) => at.length), lowest: boards.map((at) => Math.min(...at.map(([, y]) => y))), from: points.filter((p) => p.name.startsWith('staff_')).map((p) => p.data.boards) }
+  }
+  const small = plan('118'), cold = plan('124')
+  assert.deepEqual([small.side, small.many, small.from], [[0, 0], [2, 2], [[1, 2]]])
+  assert.ok(small.lowest[0] > small.lowest[1] + 0.8)                                 // il modulo 1 è quello in alto
+  assert.deepEqual([cold.side, cold.many, cold.from], [[-1, 1], [3, 3], [[1], [2]]])
+  assert.equal(cold.lowest[0], cold.lowest[1])
+})
+
 test('sulle assi di una gondola un prodotto profondo 36 cm sta a grandezza vera', () => {
   const boards = readGlb(readFileSync(path.join(ROOT, 'public/models/furniture/005.glb'))).points.filter((p) => p.name.startsWith('board_'))
   assert.equal(boards.length, 8)
@@ -256,6 +282,14 @@ test('M23: chi si usa solo da davanti ha il dietro sul filo della casella, dove 
   assert.deepEqual(after(back(0.002)), [])
   assert.deepEqual(after(back(0.02)), ['M23'])
   assert.equal(after(back(0.02), { ...row, accesso_clienti: 'due-lati', accesso_addetti: 'due-lati' }).includes('M23'), false)
+})
+
+test('M23: anche i fianchi stanno sul filo, così fra due arredi vicini non si vede il muro', () => {
+  const side = (sign: number, by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 0; i < shape.position.length; i += 3) if (shape.position[i] * sign > 0.4) shape.position[i] -= sign * by }
+  assert.deepEqual(after(side(1, 0.002)), [])
+  for (const sign of [-1, 1]) assert.deepEqual(after(side(sign, 0.013)).filter((rule) => rule === 'M23'), ['M23'])
+  // una cassa si usa da due parti: sta da sola, e può essere più stretta
+  assert.equal(after(side(1, 0.013), { ...row, accesso_clienti: 'fronte', accesso_addetti: 'retro' }).includes('M23'), false)
 })
 
 test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomparti, e la conta una volta', () => {

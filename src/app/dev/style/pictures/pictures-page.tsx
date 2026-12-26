@@ -56,7 +56,7 @@ export function PicturesPage({ start }: { readonly start: Start }) {
   return (
     <main style={{ minHeight: '100vh', padding: 24, background: '#eef2f2', color: '#103536', font: '15px Archivo, system-ui' }}>
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 16 }}>
-        <label>Nome <input value={name} maxLength={20} onChange={(event) => setName(event.target.value)} /></label>
+        <label>Nome <input value={name} maxLength={24} onChange={(event) => setName(event.target.value)} /></label>
         {choose('Simbolo', symbol, setSymbol, Object.keys(symbols).map((key, i) => [i, key]))}
         {choose('Principale', main, setMain, tints)}
         {choose('Secondario', second, setSecond, tints)}

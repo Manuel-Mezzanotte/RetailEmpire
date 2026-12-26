@@ -22,7 +22,8 @@ import type { Arrival, Face, SideNumber } from './walls'
 import { INNER, OUT, SIDES, postAt, roomsOf, wallSpot } from './walls'
 
 /** Quanto restano alti i muri abbassati, e in quanto tempo salgono o scendono, in secondi (AS-54). */
-const LOW = 0.9, TIME = 0.25
+export const LOW = 0.9
+const TIME = 0.25
 /** Un muro si abbassa quando la telecamera lo guarda da fuori, anche un po' di lato. */
 const FACING = 0.12
 

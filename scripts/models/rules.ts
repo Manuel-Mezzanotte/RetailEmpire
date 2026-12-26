@@ -361,6 +361,8 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   const sides = [row.accesso_clienti, row.accesso_addetti]
   if (row.posa === 'pavimento' && sides.includes('fronte') && sides.every((side) => side === 'fronte' || side === 'nessuno')) {
     want(Math.abs(depth / 2 + low[2]) <= 3 * MM, 'M23', `il dietro è a ${centimetres(depth / 2 + low[2])} dal filo della casella: contro un muro si vedrebbe il pavimento in mezzo`)
+    const beside = width / 2 - Math.min(-low[0], high[0])
+    want(beside <= 3 * MM, 'M23', `un fianco è a ${centimetres(beside)} dal filo della casella: fra due vicini si vedrebbe il muro`)
   }
   if (row.posa === 'parete') want(high[2] <= 0.25 + MM, 'M4', `sporge ${centimetres(high[2])} dal muro, il massimo è 25`)
   else want(Math.max(-low[2], high[2]) <= depth / 2 + MM, 'M4', `esce davanti o dietro dalle sue caselle: ${round(Math.max(-low[2], high[2]))} m su ${depth / 2}`)
