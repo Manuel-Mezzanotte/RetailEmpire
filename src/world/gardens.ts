@@ -102,17 +102,22 @@ function wood(side: number, from: number, to: number, at: (along: number, out: n
 const SPARSE = 11, LOOSE = 8, EDGE = 5
 /** Fin dove arriva una chioma, in metri. */
 const CROWN = 2.6
-/** A meno di tanti metri dal lotto non c'è niente. */
-export const APART = 6
+/** Quanto stanno lontani dal lotto, almeno: girando la vista la chioma di un albero lo coprirebbe, un cespuglio è basso e non copre niente. */
+const APART = { tree: 6, bush: 2 }
 /** Quanto due terreni, o una cosa e un terreno, sono lontani, in metri. */
-export const gap = (a: Area, b: Area): number => Math.hypot(Math.max(0, b.minX - a.maxX, a.minX - b.maxX), Math.max(0, b.minZ - a.maxZ, a.minZ - b.maxZ))
-/** Sta su un terreno dell'isolato? Se ne va quando lo si compra (CO-126). */
-export const onBlock = ({ x, z }: Outside): boolean => x > 0 && x < COLUMNS && z > 0 && z < ROWS
+const gap = (a: Area, b: Area): number => Math.hypot(Math.max(0, b.minX - a.maxX, a.minX - b.maxX), Math.max(0, b.minZ - a.maxZ, a.minZ - b.maxZ))
+/** Sta su un terreno dell'isolato? */
+const onBlock = ({ x, z }: Outside): boolean => x > 0 && x < COLUMNS && z > 0 && z < ROWS
+/** Se ne va, quando si compra questo terreno? Ci sta sopra, o ne è troppo vicino (CO-126). `box`: ciò che occupa. Il bosco e i giardini restano sempre. */
+export const goesWith = (land: Area, thing: Outside, box: Area): boolean => onBlock(thing) && gap(box, land) < APART[thing.piece === 'bush' ? 'bush' : 'tree']
 
 /** I più vicini al negozio sono messi a mano: sono i primi che si vedono, dietro e di fianco, appena si sposta o si gira la vista. */
 const CLOSEST: readonly Outside[] = [
   thing('tree_round', 'linden', 48.6, 56.4, 0.86, 0.5), thing('bush', 'shrub', 51.6, 57.8, 0.95, 1), thing('tree_tall', 'birch', 54.4, 54.4, 0.84, 2),
   thing('tree_pine', 'fir', 65.8, 55.6, 0.82, 0.2), thing('tree_round', 'maple', 70.8, 56.8, 0.80, 3), thing('bush', 'shrub', 73.8, 58.4, 1.05, 2.4),
+  // subito dietro il negozio, bassi: sono la prima cosa che si vede aprendo il gioco
+  thing('bush', 'shrub', 45.3, 62.3, 1.1, 2.6), thing('bush', 'shrub', 47.0, 63.2, 0.68, 0.8), thing('bush', 'shrub', 61.9, 62.1, 0.85, 3.4),
+  thing('bush', 'shrub', 69.4, 62.6, 1, 1.7), thing('bush', 'shrub', 71.2, 63.2, 0.7, 5),
   thing('tree_round', 'birch', 81.8, 64.6, 0.84, 4), thing('bush', 'shrub', 80.4, 68.2, 0.9, 0.4), thing('tree_tall', 'maple', 38.2, 64.8, 0.86, 1), thing('bush', 'shrub', 39.8, 68.4, 1, 2),
 ]
 /** Quelli che gli altri devono lasciare liberi: i terreni accanto al lotto, e la striscia subito dietro. */
