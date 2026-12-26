@@ -42,6 +42,7 @@ import { circleAt } from './stage'
 import { Stock } from './stock'
 import { Surroundings } from './surroundings'
 import { Tags, sayings } from './tags'
+import { Takings } from './takings'
 import { Truck } from './truck'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
@@ -66,6 +67,8 @@ export class Drawing implements Painter {
   private scene: Scene | null = null
   private things: Things | null = null
   private near = true
+  /** Gli incassi che stanno salendo dalle casse. */
+  private readonly takings = new Takings()
 
   constructor(canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, models: ModelSource) {
     this.renderer = new Renderer(canvas, this.camera, LEVELS[this.now.quality], (event) => {
@@ -85,6 +88,7 @@ export class Drawing implements Painter {
   /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
   build(scene: Scene): void {
     this.dispose()
+    this.takings.clear()
     this.scene = scene
     this.now = scene.settings
     const level = LEVELS[this.now.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { library, renderer } = this, { shop } = scene.play
@@ -165,6 +169,7 @@ export class Drawing implements Painter {
       things.goods.repaint()
       this.showFloor(scene, things)
     } else if (change.is === 'price') things.tags.again()
+    else if (change.is === 'receipt') this.takings.add(change.checkout, change.total)
     else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
       this.lands = landsOf(change.structure.lots)
@@ -221,9 +226,10 @@ export class Drawing implements Painter {
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
     things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast, truck }, { floor: view.floor, near: this.near, ...this.size })
     this.mark(scene, things)
+    const rising = this.takings.update(seconds)
     this.sign(scene, things)
     this.renderer.draw(light.wantsShadow())
-    return moving
+    return moving || rising
   }
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
@@ -249,10 +255,13 @@ export class Drawing implements Painter {
     marks.done()
   }
 
-  /** Le scritte sopra gli arredi. Se due si coprono, si legge quella di ciò che si sta montando, poi quella di chi arriva prima. */
+  /** Le scritte sopra gli arredi. Se due si coprono, si legge quella di ciò che si sta montando, poi quella di chi arriva prima, poi l'incasso. */
   private sign({ play, settings: { language } }: Scene, { signs, furniture, parcels }: Things): void {
     const toScreen = (x: number, y: number, z: number): { x: number; y: number } => this.camera.toScreen(x, y, z)
-    signs.show([...minutesLeft(parcels.underWay, language, toScreen), ...countdowns(furniture.waiting.values(), this.floor, play.clock.time * 1000, language, toScreen)])
+    signs.show([
+      ...minutesLeft(parcels.underWay, language, toScreen), ...countdowns(furniture.waiting.values(), this.floor, play.clock.time * 1000, language, toScreen),
+      ...this.takings.signs((slot) => furniture.get(slot), { floor: this.floor, distance: this.camera.view.distance, language, calm: this.now.calm, toScreen, scale: this.camera.scale }),
+    ])
   }
 
   /** Quanto è costato l'ultimo fotogramma, per le prove di carico. */

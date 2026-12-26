@@ -58,5 +58,5 @@ test('negozio-3d, 4.5: di due scritte che si coprono si legge quella che conta d
 })
 
 test('negozio-3d, 4.5: una scritta sta sopra il suo punto, in mezzo, ed è larga quanto le sue parole', () => {
-  assert.deepEqual(layOut([{ text: 'Arriva tra 2 ore', x: 500, y: 300 }], (text) => text.length * 10), [{ text: 'Arriva tra 2 ore', left: 420, top: 300 - 4 - 24, width: 160 }])
+  assert.deepEqual(layOut([{ text: 'Arriva tra 2 ore', x: 500, y: 300 }], (text) => text.length * 10), [{ text: 'Arriva tra 2 ore', left: 420, top: 300 - 4 - 24, width: 160, alpha: 1 }])
 })

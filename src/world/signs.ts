@@ -12,10 +12,10 @@ import { FONT } from './labels'
 import { Layers } from './layers'
 import type { UnderWay } from './parcels'
 
-/** Una scritta, e il punto della tela che ha sotto, in punti della pagina. */
-export interface Sign { readonly text: string; readonly x: number; readonly y: number }
+/** Una scritta, e il punto della tela che ha sotto, in punti della pagina. `alpha`: quanto si vede, se sta comparendo o svanendo. */
+export interface Sign { readonly text: string; readonly x: number; readonly y: number; readonly alpha?: number }
 /** Un cartoncino che si vede: l'angolo in alto a sinistra e quanto è largo. */
-export interface Card { readonly text: string; readonly left: number; readonly top: number; readonly width: number }
+export interface Card { readonly text: string; readonly left: number; readonly top: number; readonly width: number; readonly alpha: number }
 
 /** Il vetro scuro dell'interfaccia: lo stesso delle barre. */
 const BACK = '#0a3434', BACK_ALPHA = 0.87
@@ -26,7 +26,7 @@ const LETTERING = `600 ${LETTERS}px "${FONT}"`
 const COUNT = 40
 
 /** Dove cade sullo schermo un punto del negozio. */
-type ToScreen = (x: number, y: number, z: number) => { x: number; y: number }
+export type ToScreen = (x: number, y: number, z: number) => { x: number; y: number }
 /** Il punto più alto di un arredo, in mezzo: la scritta sta lì sopra, anche se di lui c'è solo la scatola o la parte di sotto. */
 const over = ({ at, look: { model } }: Pick<StandingFurniture, 'at' | 'look'>, toScreen: ToScreen): { x: number; y: number } => toScreen(at.x, getFurniture(model).height / 1000, at.z)
 /** L'ora arriva a scatti, l'arredo un attimo dopo: che mancano 0 minuti non si legge mai. */
@@ -45,30 +45,30 @@ export function minutesLeft(underWay: readonly UnderWay[], language: Language, t
 /** Quali si vedono: `signs` comincia da quelle che contano di più, e chi ne coprirebbe una già messa non si vede. */
 export function layOut(signs: readonly Sign[], widthOf: (text: string) => number): Card[] {
   const cards: Card[] = []
-  for (const { text, x, y } of signs) {
+  for (const { text, x, y, alpha = 1 } of signs) {
     const width = widthOf(text), left = x - width / 2, top = y - AWAY - HIGH
-    if (!cards.some((other) => left < other.left + other.width + GAP && other.left < left + width + GAP && Math.abs(top - other.top) < HIGH + GAP)) cards.push({ text, left, top, width })
+    if (!cards.some((other) => left < other.left + other.width + GAP && other.left < left + width + GAP && Math.abs(top - other.top) < HIGH + GAP)) cards.push({ text, left, top, width, alpha })
   }
   return cards
 }
 
 const VERTEX = /* glsl */ `
-attribute vec4 aCard; uniform vec2 uView; uniform float uDensity;
-varying vec2 vAt; flat varying vec2 vSize; flat varying float vLayer;
+attribute vec4 aCard; attribute float aFade; uniform vec2 uView; uniform float uDensity;
+varying vec2 vAt; flat varying vec2 vSize; flat varying float vLayer; flat varying float vFade;
 void main() {
-  vSize = vec2(aCard.z, ${HIGH}.0) * uDensity; vAt = vec2(position.x, 1.0 - position.y) * vSize; vLayer = aCard.w;
+  vFade = aFade; vSize = vec2(aCard.z, ${HIGH}.0) * uDensity; vAt = vec2(position.x, 1.0 - position.y) * vSize; vLayer = aCard.w;
   /* su un punto intero dello schermo, altrimenti le lettere vengono sfocate */
   vec2 at = floor(aCard.xy * uDensity + 0.5) + vAt;
   gl_Position = vec4(at.x / uView.x * 2.0 - 1.0, 1.0 - at.y / uView.y * 2.0, 0.0, 1.0);
 }`
 const FRAGMENT = /* glsl */ `
 uniform mediump sampler2DArray uWords; uniform vec3 uBack; uniform vec2 uLayer; uniform float uDensity;
-varying vec2 vAt; flat varying vec2 vSize; flat varying float vLayer;
+varying vec2 vAt; flat varying vec2 vSize; flat varying float vLayer; flat varying float vFade;
 void main() {
   float words = texture(uWords, vec3(vAt / uLayer, vLayer)).a;
   vec2 corner = abs(vAt - vSize * 0.5) - vSize * 0.5 + ${ROUND}.0 * uDensity;
   float inside = clamp(${ROUND}.0 * uDensity - length(max(corner, 0.0)) + 0.5, 0.0, 1.0);
-  gl_FragColor = vec4(mix(uBack, vec3(1.0), words), mix(${BACK_ALPHA}, 1.0, words) * inside);
+  gl_FragColor = vec4(mix(uBack, vec3(1.0), words), mix(${BACK_ALPHA}, 1.0, words) * inside * vFade);
   #include <colorspace_fragment>
 }`
 
@@ -77,6 +77,7 @@ export class Signs {
   private readonly geometry = new InstancedBufferGeometry()
   private readonly material: ShaderMaterial
   private readonly cards = new InstancedBufferAttribute(new Float32Array(COUNT * 4), 4)
+  private readonly fades = new InstancedBufferAttribute(new Float32Array(COUNT), 1)
   private layers: Layers | null = null
   /** Punti veri per ogni punto della pagina: se cambia, le scritte si rifanno. */
   private density = 0
@@ -94,7 +95,9 @@ export class Signs {
     this.geometry.setAttribute('position', plane.getAttribute('position'))
     this.geometry.setIndex(plane.getIndex())
     this.cards.setUsage(DynamicDrawUsage)
+    this.fades.setUsage(DynamicDrawUsage)
     this.geometry.setAttribute('aCard', this.cards)
+    this.geometry.setAttribute('aFade', this.fades)
     this.geometry.instanceCount = 0
     this.material = new ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthTest: false, depthWrite: false,
@@ -113,9 +116,9 @@ export class Signs {
     if (density !== this.density) this.resize(density)
     this.gl.getDrawingBufferSize(uniforms.uView.value as Vector2)
     const cards = layOut(signs, (text) => this.widthOf(text)).slice(0, COUNT), wanted = new Set(cards.map(({ text }) => text))
-    cards.forEach(({ text, left, top, width }, i) => this.cards.setXYZW(i, left, top, width, this.layerOf(text, wanted)))
+    cards.forEach(({ text, left, top, width, alpha }, i) => { this.cards.setXYZW(i, left, top, width, this.layerOf(text, wanted)); this.fades.setX(i, alpha) })
     this.geometry.instanceCount = cards.length
-    this.cards.needsUpdate = true
+    this.cards.needsUpdate = this.fades.needsUpdate = true
   }
   private resize(density: number): void {
     const { uniforms } = this.material, size = new Vector2(Math.ceil(WIDEST * density), Math.ceil(HIGH * density))
