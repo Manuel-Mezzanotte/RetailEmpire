@@ -4,7 +4,7 @@ import { getFurniture } from '../catalog'
 import type { Change } from '../shared/frame'
 import type { CatalogId, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
-import { BUILDING_COLORS, Building } from './building'
+import { Building, buildingIn } from './building'
 import { Camera } from './camera'
 import { Cast } from './cast'
 import { Fetching } from './fetching'
@@ -72,7 +72,7 @@ export class Drawing implements Painter {
     this.now = scene.settings
     progress('download', 0)
     const models = [...scene.play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([loadFonts(), this.library.want(models, SHAPES_SOLD, (count, of) => progress('download', Math.round((count / of) * 1000)))])
+    await Promise.all([loadFonts(), this.library.want({ furniture: models, shapes: SHAPES_SOLD, building: true, people: true }, (count, of) => progress('download', Math.round((count / of) * 1000)))])
     // mentre si scaricava, il negozio può essere stato chiuso
     if (this.scene !== scene) return
     progress('prepare', 0)
@@ -95,7 +95,7 @@ export class Drawing implements Painter {
       const kept = furniture.get(slot)
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model).space)
     })
-    const building = new Building(library.building, palette, wardrobe, () => { const { main, second } = company(); return { ...BUILDING_COLORS, band: main, trim: second } })
+    const building = new Building(library.building, palette, wardrobe, () => buildingIn(company()))
     const things: Things = {
       level, palette, wardrobe, light: new Light(level), ground: new Ground(level), building, furniture, prints, goods, stock, marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),

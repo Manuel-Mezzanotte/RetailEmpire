@@ -28,8 +28,11 @@ const openAccount = (state: State): DayAccount => state.money.days[state.money.d
 export function pay(state: State, payment: Payment): void {
   const { money, now } = state
   const { kind, amount, about } = payment
-  if (!Number.isSafeInteger(amount)) throw new RangeError(`soldi: ${kind} muove ${amount} centesimi, e non è un numero intero`)
   const account = openAccount(state), profit = profitOf(payment)
+  // con un costo della merce o un trasporto a metà di un centesimo a metà è anche l'utile
+  for (const [what, cents] of [['muove', amount], ['cambia l’utile di', profit]] as const) {
+    if (!Number.isSafeInteger(cents)) throw new RangeError(`soldi: ${kind} ${what} ${cents} centesimi, e non è un numero intero`)
+  }
   money.balance += amount
   money.rows.push({ day: account.day, at: now, kind, amount, profit, after: money.balance, about })
   const total = account.kinds.find((entry) => entry.kind === kind)

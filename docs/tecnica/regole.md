@@ -19,6 +19,7 @@ takeFrame(state, spare?): Omit<Frame, 'step' | 'pace'>   // le novità per la vi
 snapshot(state): Omit<Snapshot, 'step' | 'pace'>     // tutto, per la vista
 readPage(state, request: PageRequest): PageBase | null   // una pagina del tablet; null se la cosa non c'è più
 pack(state): SavedGame; unpack(saved): State         // per i salvataggi; se una partita non si apre, CannotOpen dice perché
+pageOf(saved): PageState | null                      // da dove si guardava quando si è salvato; null se manca o è rovinato
 summaryOf(state): Omit<SlotSummary, 'build'>         // ciò che si legge su uno slot (PA-87)
 fingerprint(state): string                           // otto lettere e cifre: due stati uguali danno la stessa
 check(state): Problem[]                              // i controlli della sezione 12
@@ -131,7 +132,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | Zona e profilo di un gruppo del quartiere; nome, aspetto e carattere | Il suo numero; il seme (sezione 4) |
 
 **Quattro regole**
-- **Mai** `Infinity`, `NaN`, `−0` o `undefined`. Un file JSON non li sa scrivere, e tornano diversi. `canonical()`, che scrive lo stato per l'impronta, si ferma e dice dove sono. ✅ Nel prototipo un `Infinity` diventava `null` dopo un salvataggio.
+- **Mai** `Infinity`, `NaN`, `−0` o `undefined`. Un file JSON non li sa scrivere, e tornano diversi. `canonical()`, che scrive lo stato per l'impronta, si ferma e dice dove sono; `pack()` fa lo stesso, e quella partita non si salva. ✅ Nel prototipo un `Infinity` diventava `null` dopo un salvataggio.
 - **Gli elenchi sono in ordine di id.** Mai scorrere una `Map`, un `Set` **o un oggetto con chiavi di testo**, come i prezzi o le scorte per prodotto: dopo aver riaperto la partita l'ordine è un altro. ✅ In una prova la giornata cambiava 12 volte su 12. Per cercare vanno bene. Per scorrere i prodotti si usa l'elenco del catalogo, in ordine di `id`. Il controllo dei confini rifiuta `for…in`, e `Object.keys`, `values` ed `entries` senza un `sort` accanto.
 - **Chi aspetta una casella** si ritrova ordinato per precedenza, non per ordine di arrivo in un elenco: così l'ordine è lo stesso dopo una riapertura.
 - **Il posto (`Slot`) di una persona** è il primo libero più basso. Non è il suo id. Lo stesso vale per gli arredi. I posti stanno accanto allo stato e non si salvano: riaprendo si ridanno in ordine di id. **Un posto lasciato non si ridà nello stesso messaggio**, dal messaggio dopo sì. *Perché:* i tratti dicono solo il posto. Se nello stesso messaggio uno esce e un altro entra al suo posto, la vista non sa di chi sono.
@@ -545,7 +546,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 3. Si scrive prima la prova, con i numeri del capitolo: `ME-36: …`.
 4. Si sceglie dove vive: un comando, una sveglia, un avviso. Se sembra servire un controllo a ogni passo, quasi sempre manca una sveglia.
 5. Se tira a sorte prende un flusso nuovo. Mai un argomento in più a un flusso che c'è già.
-6. Se aggiunge un dato allo stato, il formato dei salvataggi cresce di uno, con la sua conversione ([salvataggi.md](salvataggi.md), 3).
+6. Se aggiunge un dato allo stato, il formato dei salvataggi cresce di uno, con la sua conversione ([salvataggi.md](salvataggi.md), 3). Nel codice la voce va in `state.ts` e nella sua forma, `saves/state-shape.ts`: senza la seconda il progetto non si compila.
 7. Si lanciano `npm test` e `npm run test:random`.
 8. **Le partite pronte che non usano la regola devono dare la stessa impronta di prima.** Se cambia, la regola ha toccato qualcosa che non doveva. Se cambia una partita che la usa, si aggiorna l'impronta e lo si scrive nel rapporto.
 

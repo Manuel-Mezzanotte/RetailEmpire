@@ -1,0 +1,66 @@
+// Ciò che le prove guardano in una pagina: che cosa si è scelto con Tab, dove sta una cosa, se una scritta è troppo piccola o non ci sta.
+import assert from 'node:assert/strict'
+import type { Locator, Page } from 'playwright-core'
+
+/** Che cosa è scelto adesso: il nome del pulsante o della casella, o «niente». */
+export const chosen = (page: Page): Promise<string> => page.evaluate(() => {
+  const now = document.activeElement
+  if (!now || now === document.body) return 'niente'
+  return now.getAttribute('aria-label') ?? (now instanceof HTMLInputElement ? now.labels?.[0]?.textContent : now.textContent) ?? now.tagName
+})
+
+/** Va avanti con Tab finché arriva lì. */
+export async function tabTo(page: Page, name: string): Promise<void> {
+  for (let presses = 0; presses < 40; presses++) {
+    await page.keyboard.press('Tab')
+    if (await chosen(page) === name) return
+  }
+  assert.fail(`con Tab non si arriva a «${name}»`)
+}
+
+/** Dove sta una cosa nella finestra. */
+export const where = async (thing: Locator) => await thing.boundingBox() ?? assert.fail(`non si vede: ${thing}`)
+/** Dove si ferma una cosa che compare muovendosi, come il tablet. */
+export async function whereStill(thing: Locator): Promise<Awaited<ReturnType<typeof where>>> {
+  for (let before = await where(thing), times = 0; times < 40; times++) {
+    await thing.page().waitForTimeout(50)
+    const now = await where(thing)
+    if (JSON.stringify(now) === JSON.stringify(before)) return now
+    before = now
+  }
+  return assert.fail(`non sta mai ferma: ${thing}`)
+}
+
+/** SC-171: le scritte più basse di 14 che si vedono adesso, e i pulsanti più bassi o più stretti di 32. */
+export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [...document.body.querySelectorAll('*')].flatMap((node) => {
+  // il segnaposto di Next in sviluppo sta in una sua ombra, e qui non si conta
+  const box = node.getBoundingClientRect(), style = getComputedStyle(node)
+  if (!box.width || !box.height || style.visibility === 'hidden') return []
+  const said = `${node.tagName} «${(node.textContent ?? '').slice(0, 30)}»`
+  return [
+    ...([...node.childNodes].some((inside) => inside.nodeType === 3 && inside.nodeValue?.trim()) && parseFloat(style.fontSize) < 14 ? [`${said}: scritta alta ${style.fontSize}`] : []),
+    ...(node.tagName === 'BUTTON' && (box.height < 32 || box.width < 32) ? [`${said}: pulsante ${box.width} × ${box.height}`] : []),
+  ]
+}))
+
+/**
+ * SC-183: ciò che si taglia o esce dal suo riquadro quando ogni frase cresce di un terzo, come passando da una lingua all'altra. Cresce con
+ * parole sue, e poi torna com'era. `which`: dove guardare; `around`: il riquadro da cui niente deve uscire.
+ */
+export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3, dt, dd, li', around = 'section, [role=dialog], [role=alertdialog] > div'): Promise<string[]> => page.evaluate(([which, around]) => {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
+  while (walk.nextNode()) {
+    const text = walk.currentNode as Text, now = text.nodeValue ?? ''
+    if (!now.trim() || text.parentElement?.closest('script, style')) continue
+    kept.push([text, now])
+    text.nodeValue = `${now} ${now.slice(0, Math.ceil(now.length / 3))}`
+  }
+  const wrong = [...document.body.querySelectorAll(which)].flatMap((node) => {
+    const box = node.getBoundingClientRect(), out = node.closest(around)?.getBoundingClientRect()
+    if (!box.width || getComputedStyle(node).visibility === 'hidden') return []
+    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && box.bottom <= out.bottom + 0.5)
+    return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
+  })
+  for (const [text, before] of kept) text.nodeValue = before
+  return wrong
+}, [which, around] as const)

@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 import pg from 'pg'
-import { ROOT, orStopped, quietly, until } from './commands'
+import { endGroup, orStopped, quietly, ROOT, until } from './commands'
 
 const answers = (port: number) =>
   new Promise<boolean>((resolve) => {
@@ -43,6 +43,9 @@ async function withThrowawayDatabase<T>(env: NodeJS.ProcessEnv, run: (url: strin
  * Accende il gioco costruito, sulla seconda porta di questa copia, e dà a `run` il suo indirizzo. Con `devPages` ci sono
  * anche le pagine di sviluppo; senza, è quello che va nell'immagine. Si costruisce ogni volta: una costruzione vecchia
  * proverebbe il codice di prima.
+ *
+ * Se qualcuno ferma il comando `run` deve finire: `aloud` e `quietly` lo fanno da soli. Chi apre un browser da sé lo lancia con
+ * `handleSIGINT` e `handleSIGTERM` spenti: se no è lui a chiudere questo programma, prima che il sito e il database siano via.
  */
 export async function withSite<T>({ devPages }: { devPages: boolean }, run: (url: string) => Promise<T>): Promise<T> {
   if (existsSync(path.join(ROOT, '.env'))) process.loadEnvFile(path.join(ROOT, '.env'))
@@ -56,10 +59,6 @@ export async function withSite<T>({ devPages }: { devPages: boolean }, run: (url
     const site = spawn(process.execPath, ['--import', 'tsx', 'scripts/app/serve.ts', 'start'], { cwd: ROOT, env: { ...env, DATABASE_URL: databaseUrl }, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
     let said = ''
     for (const stream of [site.stdout, site.stderr]) stream.on('data', (data: Buffer) => (said += data.toString()))
-    const gone = new Promise<void>((resolve) => site.once('exit', () => resolve()))
-    const kill = (signal: NodeJS.Signals) => {
-      if (site.pid && site.exitCode === null && site.signalCode === null) process.kill(-site.pid, signal)
-    }
     try {
       await until('Accendere il sito', async () => {
         if (site.exitCode !== null) throw new Error(`Il sito si è spento da solo.\n${said}`)
@@ -67,10 +66,7 @@ export async function withSite<T>({ devPages }: { devPages: boolean }, run: (url
       })
       return await orStopped(run(`http://localhost:${port}`))
     } finally {
-      kill('SIGTERM')
-      const force = setTimeout(() => kill('SIGKILL'), 5_000)
-      await gone
-      clearTimeout(force)
+      await endGroup(site)
     }
   })
 }

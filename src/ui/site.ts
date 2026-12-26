@@ -2,7 +2,7 @@
 
 // Chiedere qualcosa al sito: registrarsi, entrare, caricare, eliminare, conservare una partita (SC-12). Si aspetta al massimo dieci secondi
 // veri; poi il pulsante torna com'era, e ciò che era scritto resta. Le pagine della partita non passano di qui: quelle si aprono subito.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { report } from './report'
 
 /** Quanto si aspetta una risposta, in millesimi di secondo veri (SC-12). */
@@ -24,33 +24,21 @@ export async function inTime<Answer>(request: Request<Answer>, stop: AbortContro
   }
 }
 
-export interface Site {
-  /** Si aspetta: il pulsante premuto dice che cosa succede, `doing={site.waiting ? 'Entro…' : null}`. */
-  readonly waiting: boolean
-  /** L'ultima volta non ha risposto: sopra il pulsante si legge perché, in un `Problem` (SC-211). Se ne va appena si riprova. */
-  readonly silent: boolean
-  /** Chiede, e dà la risposta a `answered`. Ce n'è una alla volta; se intanto la pagina si chiude non arriva più niente. */
-  readonly ask: <Answer>(request: Request<Answer>, answered: (answer: Answer) => void) => void
-}
+/** `still`: non si aspetta niente; `silent`: l'ultima volta non ha risposto. */
+type State = 'still' | 'waiting' | 'silent'
 
-export function useSite(): Site {
-  const [state, setState] = useState<'still' | 'waiting' | 'silent'>('still'), asking = useRef<AbortController | null>(null)
-  useEffect(() => () => {
-    const mine = asking.current
-    asking.current = null
-    mine?.abort()
-  }, [])
+/** Una richiesta alla volta, senza React: `show` dice a che punto è. */
+export function createAsker(show: (state: State) => void) {
+  let asking: AbortController | null = null
   return {
-    waiting: state === 'waiting',
-    silent: state === 'silent',
-    ask(request, answered) {
-      if (asking.current) return
-      const mine = asking.current = new AbortController()
-      setState('waiting')
+    ask<Answer>(request: Request<Answer>, answered: (answer: Answer) => void): void {
+      if (asking) return
+      const mine = asking = new AbortController()
+      show('waiting')
       const ended = (next: 'still' | 'silent'): boolean => {
-        if (asking.current !== mine) return false
-        asking.current = null
-        setState(next)
+        if (asking !== mine) return false
+        asking = null
+        show(next)
         return true
       }
       inTime(request, mine).then(
@@ -58,5 +46,26 @@ export function useSite(): Site {
         (error: unknown) => { if (ended('silent')) report(error) },
       ).catch(report)
     },
+    /** La pagina si chiude: la richiesta si ferma, e non si dice più niente a nessuno. */
+    end(): void {
+      const mine = asking
+      asking = null
+      mine?.abort()
+    },
   }
+}
+
+export interface Site {
+  /** Si aspetta: il pulsante premuto dice che cosa succede, `doing={site.waiting ? 'Entro…' : null}`. */
+  readonly waiting: boolean
+  /** L'ultima volta non ha risposto: sopra il pulsante si legge perché, in un `Problem` (SC-211). Se ne va appena si riprova. */
+  readonly silent: boolean
+  /** Chiede, e dà la risposta a `answered`. Ce n'è una alla volta: finché si aspetta, chiedere ancora non fa niente. Se intanto la pagina si chiude non arriva più niente. */
+  readonly ask: <Answer>(request: Request<Answer>, answered: (answer: Answer) => void) => void
+}
+
+export function useSite(): Site {
+  const [state, setState] = useState<State>('still'), [{ ask, end }] = useState(() => createAsker(setState))
+  useEffect(() => end, [end])
+  return { waiting: state === 'waiting', silent: state === 'silent', ask }
 }

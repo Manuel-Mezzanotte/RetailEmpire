@@ -15,7 +15,7 @@
     "showcase": "node --import tsx scripts/app/showcase.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.rules.json",
-    "build:check": "DATABASE_URL=postgresql://build:build@127.0.0.1:1/build npm run build",
+    "build:check": "DATABASE_URL=postgresql://build:build@127.0.0.1:1/build BETTER_AUTH_SECRET= BETTER_AUTH_URL= COOKIE_PREFIX= npm run build",
     "check": "npm run --silent catalog:refresh && prisma validate && npm run lint && npm run typecheck && npm run build:check",
     "test": "npm run --silent catalog:refresh && node --import tsx --import ./tests/setup/no-network.ts --test 'tests/*.test.ts' 'tests/!(server)/**/*.test.{ts,tsx}'",
     "test:server": "node --env-file-if-exists=.env --conditions=react-server --import tsx --import ./tests/setup/no-network.ts --test 'tests/server/**/*.test.ts'",
