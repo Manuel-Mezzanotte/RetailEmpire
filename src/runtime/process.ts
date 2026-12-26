@@ -1,7 +1,7 @@
 // Il processo delle regole: riceve le buste della pagina e risponde con le sue (docs/tecnica/formati.md, 9). Qui non c'è niente del
 // browser, nemmeno l'ora: quanti passi fare glielo dice chi lo fa andare (loop.ts). Così in Node si prova tutto, un passo alla volta.
 import { MINUTE, STEP } from '../catalog'
-import { CannotOpen, advance, apply, createGame, pack, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
+import { CannotOpen, advance, apply, createGame, pack, pageOf, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
 import type { Time } from '../shared/basics'
 import type { Command } from '../shared/commands'
 import type { FromRules, PageState, ToRules } from '../shared/envelopes'
@@ -151,7 +151,7 @@ export class RulesProcess {
     }
     if (saved) {
       const file = readFile(saved)
-      return { state: unpack(file), page: file.page }
+      return { state: unpack(file), page: pageOf(file.page) }
     }
     if (!start) throw new Error('regole: non è detto quale partita aprire')
     return { state: createGame(start), page: null }
@@ -205,7 +205,7 @@ export class RulesProcess {
   }
 }
 
-/** Il testo di un file salvato. Che i conti tornino lo guarda `unpack`. */
+/** Il testo di un file salvato. Che ci sia tutto, e che i conti tornino, lo guarda `unpack`. */
 function readFile(bytes: Uint8Array<ArrayBuffer>): GameFile {
   let file: unknown
   try {

@@ -1,0 +1,15 @@
+'use client'
+
+import { useState } from 'react'
+import { entry } from '@/text'
+import { useTexts } from '../language'
+import { FullScreenNotice, SmallWindowNotice } from '../parts/full-screen-notice'
+import { browserCanPlay, useFingers } from './can-play'
+
+/** Che cosa impedisce di giocare da qui (SC-26): prima ciò che non si può cambiare, per ultima la finestra troppo piccola. */
+export function CannotPlay() {
+  const { words } = useTexts(entry).cannotPlay, fingers = useFingers(), [able] = useState(browserCanPlay)
+  if (fingers) return <FullScreenNotice title={words.touch} />
+  if (!able) return <FullScreenNotice title={words.browser}>{words.another}</FullScreenNotice>
+  return <SmallWindowNotice />
+}

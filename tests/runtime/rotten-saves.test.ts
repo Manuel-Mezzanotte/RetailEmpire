@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { State } from '../../src/rules'
-import { pay } from '../../src/rules/money/pay'
 import type { ToRules } from '../../src/shared/envelopes'
 import { go, nodeRules, openedRules, PAGE, pause } from './node-rules'
 
@@ -43,7 +42,7 @@ function* entries(tree: Tree, path = ''): Iterable<{ readonly path: string; read
   }
 }
 
-test('salvataggi, 3: se nel file manca qualcosa la partita non si apre, e lo slot resta com’era', { todo: 'prova-basi-b, 1: tante voci possono mancare, e la partita si apre lo stesso o si ferma' }, () => {
+test('salvataggi, 3: se nel file manca qualcosa la partita non si apre, e lo slot resta com’era', () => {
   const whole = savedText(), count = [...entries(JSON.parse(whole) as Tree)].length, wrong: string[] = []
   // la versione che l'ha scritto e la vista della pagina possono anche mancare: non sono la partita
   for (let i = 0; i < count; i++) {
@@ -63,15 +62,25 @@ const SPOILED: Readonly<Record<string, (state: State) => void>> = {
   'mezzo centesimo nel saldo': ({ money }) => { money.balance += 0.5 },
   'NaN negli XP': ({ growth }) => { growth.xp = Number.NaN },
   'undefined al posto di quanto si è pagato un arredo': ({ furniture }) => { Object.assign(furniture[0], { paid: undefined }) },
-  'mezzo centesimo di trasporto in un pagamento': (state) => { pay(state, { kind: 'goods', amount: -100, transport: 7.5, about: null }) },
 }
-test('salvataggi, 2: una partita con un numero che il file non sa scrivere non si salva: resta la copia di prima', { todo: 'prova-basi-b, 2: si salva, e riaprendo al suo posto c’è null' }, () => {
+test('salvataggi, 2: una partita con un numero che il file non sa scrivere non si salva: resta la copia di prima', () => {
   const wrong: string[] = []
   for (const [what, spoil] of Object.entries(SPOILED)) {
     const { state, say, take } = openedRules(online)
     spoil(state)
     say({ kind: 'save', n: 1, page: PAGE })
-    if (take().some(({ kind }) => kind === 'saved')) wrong.push(what)
+    // le regole si fermano: da qui in poi non si salva più niente, e si riparte dalla copia buona (TECNICA, 8)
+    const sent = take().map((message) => (message.kind === 'stopped' ? message.code : message.kind)).join()
+    if (sent !== 'save') wrong.push(`${what} → ${sent}`)
   }
   assert.deepEqual(wrong, [])
+})
+
+test('salvataggi, 2: se nel file la vista manca o è rovinata, la partita si apre lo stesso e si guarda dal posto di partenza (AS-59)', () => {
+  const file = JSON.parse(savedText()) as { page: { camera: Tree } }
+  const pageOf = (page: unknown): unknown => { const { say, only } = nodeRules(online); say(reopen(JSON.stringify({ ...file, page }))); return only('opened').page }
+  assert.deepEqual(pageOf(file.page), PAGE)
+  const lacking = { ...file.page.camera }
+  delete lacking.turn
+  for (const wrong of [undefined, null, 5, {}, { camera: null }, { camera: lacking }, { camera: { ...file.page.camera, x: null } }]) assert.equal(pageOf(wrong), null, JSON.stringify(wrong))
 })

@@ -1,0 +1,63 @@
+// Come si riconosce ciò che si riapre (docs/tecnica/salvataggi.md, 3). Un file riletto non è ancora una partita: può mancargli una voce
+// che quando fu scritto non c'era. Una forma dice se un valore è fatto come il suo tipo, e se no che cosa non va e dove.
+import type { CatalogId } from '../../shared/basics'
+import { byName, isPlain } from './plain'
+
+/** `null` se il valore è un `T`; se no che cosa non va, con davanti il posto: `.money.balance manca`. */
+export interface Shape<T> {
+  (value: unknown): string | null
+  /** Non c'è mai. Serve a TypeScript: la forma di un numero non deve passare per quella di «un numero o niente», né il contrario. */
+  readonly of?: (value: T) => T
+}
+
+const simple = <T>(fits: (value: unknown) => boolean, what: string): Shape<T> => (value) => (fits(value) ? null : ` non è ${what}`)
+
+export const text: Shape<string> = simple((value) => typeof value === 'string', 'un testo')
+export const whole: Shape<number> = simple(Number.isSafeInteger, 'un numero intero')
+/** Un numero qualsiasi. Nello stato non ce ne sono: serve a ciò che è della pagina. */
+export const measure: Shape<number> = simple(Number.isFinite, 'un numero')
+/** Una di queste parole, o di questi numeri. */
+export const oneOf = <const Values extends readonly (string | number)[]>(...values: Values): Shape<Values[number]> =>
+  simple((value) => values.some((one) => one === value), `fra ${values.join(', ')}`)
+/** L'id di una di queste voci del catalogo. Se non c'è più, la partita si romperebbe appena aperta. */
+export function named(entries: readonly { readonly id: CatalogId }[]): Shape<CatalogId> {
+  const ids = new Set<unknown>(entries.map(({ id }) => id))
+  return simple((value) => ids.has(value), 'nel catalogo')
+}
+
+export const maybe = <T>(shape: Shape<T>): Shape<T | null> => (value) => (value === null ? null : shape(value))
+export const either = <A, B>(one: Shape<A>, other: Shape<B>): Shape<A | B> => (value) => (one(value) === null ? null : other(value))
+/** Una forma, più ciò che deve essere vero fra le sue voci. */
+export const such = <T>(shape: Shape<T>, wrong: (value: T) => string | null): Shape<T> => (value) => shape(value) ?? wrong(value as T)
+
+export const list = <Row>(row: Shape<Row>): Shape<Row[]> => (value) => {
+  if (!Array.isArray(value)) return ' non è un elenco'
+  for (let index = 0; index < value.length; index++) {
+    const wrong = row(value[index])
+    if (wrong !== null) return `[${index}]${wrong}`
+  }
+  return null
+}
+export const pair = <Item>(item: Shape<Item>): Shape<[Item, Item]> => {
+  const items = list(item)
+  return (value) => items(value) ?? ((value as readonly Item[]).length === 2 ? null : ' non sono due')
+}
+
+/** Per la forma non conta se le regole possono cambiare un elenco. Una coppia resta una coppia. */
+type Loose<T> = T extends readonly (infer Row)[] ? (number extends T['length'] ? Row[] : T) : T
+/**
+ * Tutte e sole le voci di `T`. L'elenco non si può dimenticare a metà: con una voce in meno, una in più o una di un altro tipo il
+ * progetto non si compila.
+ */
+export function object<T extends object>(parts: { readonly [Key in keyof T]-?: Shape<Loose<T[Key]>> }): Shape<T> {
+  const shapes = Object.entries(parts as Readonly<Record<string, Shape<unknown>>>).sort(([a], [b]) => byName(a, b))
+  return (value) => {
+    if (!isPlain(value)) return ' non è un oggetto'
+    for (const [key, shape] of shapes) {
+      const wrong = Object.hasOwn(value, key) ? shape(value[key]) : ' manca'
+      if (wrong !== null) return `.${key}${wrong}`
+    }
+    const extra = Object.keys(value).sort(byName).find((key) => !Object.hasOwn(parts, key))
+    return extra === undefined ? null : `.${extra} è di troppo`
+  }
+}

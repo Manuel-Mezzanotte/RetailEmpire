@@ -8,7 +8,7 @@ import { closedWays, trialOf, withoutFront } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { fingerprint } from './saves/canonical'
-import { pack, unpack } from './saves/pack'
+import { CannotOpen, pack, unpack } from './saves/pack'
 import type { State } from './state'
 import { gather } from './time/wakes'
 import { walkersOf } from './walk/walk'
@@ -137,8 +137,13 @@ function* idsUnique(state: State): Iterable<Problem> {
 
 /** Lo stato si scrive, si rilegge e dà la stessa impronta (PA-94). */
 function* savesAgain(state: State): Iterable<Problem> {
-  const before = fingerprint(state), after = fingerprint(unpack(JSON.parse(JSON.stringify(pack(state)))))
-  if (before !== after) yield { rule: 'PA-94', says: `l'impronta era ${before}, rileggendo è ${after}` }
+  try {
+    const before = fingerprint(state), after = fingerprint(unpack(JSON.parse(JSON.stringify(pack(state)))))
+    if (before !== after) yield { rule: 'PA-94', says: `l'impronta era ${before}, rileggendo è ${after}` }
+  } catch (error) {
+    if (!(error instanceof CannotOpen)) throw error
+    yield { rule: 'PA-94', says: error.message }
+  }
 }
 
 const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, waysOpen, wakesRing, derivedAgain, idsUnique, savesAgain]
