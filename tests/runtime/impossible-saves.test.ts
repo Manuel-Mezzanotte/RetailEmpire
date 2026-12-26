@@ -130,7 +130,7 @@ test('PA-119: una partita con qualcosa che non arriverà mai, o che sta dove non
 
 test('salvataggi, 2: un −0 nel file non apre una partita che poi non si può più salvare', () => {
   // è l'ultima voce di `growth`; `JSON.stringify` scriverebbe 0, e quindi si cambia il testo
-  const text = JSON.stringify(late).replace(/"xp":0}/, '"xp":-0}'), { state } = JSON.parse(text) as Loose
+  const text = JSON.stringify({ ...late, totals: { ...late.totals, xp: 0 } }).replace(/"xp":\d+}/, '"xp":-0}'), { state } = JSON.parse(text) as Loose
   assert.ok(Object.is(state.growth.xp, -0))
   assert.equal(answerTo(text), 'cannotOpen broken')
 })

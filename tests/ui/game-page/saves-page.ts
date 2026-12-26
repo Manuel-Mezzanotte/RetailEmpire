@@ -1,7 +1,7 @@
 // Le partite salvate, per le prove nel browser: che cosa tiene il sito vero, e che cosa ci mette un altro computer dello stesso giocatore.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import type { APIResponse, Page } from 'playwright-core'
+import type { APIResponse, Locator, Page } from 'playwright-core'
 import { packSave, PLAYER_HEADER, type SlotNumber, type SlotsAnswer, type StoredSave, type Uuid } from '../../../src/shared/saves'
 import type { SlotSummary } from '../../../src/shared/slots'
 import { button } from '../entry/entry-page'
@@ -22,12 +22,18 @@ export const slotsOf = async (page: Page): Promise<SlotsAnswer['slots']> => ((aw
 /** Nome, negozio e saldo di ogni slot: ciò che basta a riconoscere una partita. */
 export const shopsOf = async (page: Page): Promise<(string | null)[]> => (await slotsOf(page)).map((copy) => copy && [copy.name, copy.summary.shop].filter(Boolean).join(': '))
 
+interface Elsewhere extends Partial<SlotSummary> {
+  readonly name?: string | null
+  readonly file?: Uint8Array<ArrayBuffer>
+  /** La copia da cui la partita è andata avanti. */
+  readonly base?: Uuid | null
+}
 /** Un altro computer salva in uno slot la partita che c'è nello slot 1. Si può cambiare ciò che si legge di lei, o darle un file tutto suo. */
-export async function saveElsewhere(page: Page, slot: SlotNumber, { name = null, file, ...summary }: Partial<SlotSummary> & { readonly name?: string | null; readonly file?: Uint8Array<ArrayBuffer> } = {}): Promise<Uuid> {
+export async function saveElsewhere(page: Page, slot: SlotNumber, { name = null, base = null, file, ...summary }: Elsewhere = {}): Promise<Uuid> {
   const slots = await slotsOf(page), [first] = slots, there = slots[slot - 1], save = randomUUID()
   assert.ok(first, 'nello slot 1 non c’è una partita da cui partire')
   const game = file ?? new Uint8Array(await (await ask(page, 'GET /api/saves/1')).body())
-  await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base: null, kept: null, game: randomUUID(), window: randomUUID(), name, summary: { ...first.summary, ...summary } }, null, game))
+  await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base, kept: null, game: randomUUID(), window: randomUUID(), name, summary: { ...first.summary, ...summary } }, null, game))
   return save
 }
 
@@ -55,5 +61,12 @@ export async function backToMenu(page: Page): Promise<void> {
   await page.reload()
   await button(page, 'Nuova partita').waitFor()
 }
+/** Una domanda che ha preso il posto di ciò che c'era, dal suo titolo. */
+export const question = (page: Page, title: string): Locator => page.getByRole('group', { name: title, exact: true })
+/** Le risposte di una domanda, dall'alto in basso; sotto alcune si legge che cosa si perde. */
+export const answers = async (asks: Locator): Promise<string[]> => (await asks.getByRole('button').allInnerTexts()).map(plain)
+/** Un testo con gli spazi di sempre: fra una cifra e «€» ce n'è uno che non va a capo. */
+export const plain = (text: string): string => text.replaceAll('\u00a0', ' ')
+
 /** Che cosa si legge sotto «Continua». */
 export const underContinue = (page: Page): Promise<string> => page.getByRole('navigation').getByText(/, giorno [\d.]+, \S+ \d\d:\d\d$/).innerText()

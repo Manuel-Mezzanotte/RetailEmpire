@@ -3,14 +3,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Texture, Vector3, WebGLRenderer } from 'three'
-import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../../src/catalog'
+import { BUILT_PHASE, PRODUCTS, SUPPLIES, getGoods } from '../../src/catalog'
+import labels from '../../src/shared/symbols/labels.json'
 import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
-import pictograms from '../../src/shared/symbols/labels.json'
+import { pictogramOf } from '../../src/shared/symbols/pictograms'
 import { crateFor, shapeKey } from '../../src/world/goods'
 import { labelSize } from '../../src/world/labels'
 import { Library } from '../../src/world/models'
 import { colorsOf } from '../../src/world/product-colors'
-import { Prints, SHAPES_SOLD, pictogramOf } from '../../src/world/prints'
+import { Prints, SHAPES_SOLD } from '../../src/world/prints'
 import { LEVELS } from '../../src/world/quality'
 import { diskModels } from './disk'
 import type { Mark } from './pen'
@@ -36,14 +37,16 @@ function workshop(sheets: PackSheets) {
   const words = (kind: 'pack' | 'crate', product: string): string[] => on(kind, product).filter(({ do: what }) => what === 'text').map(({ what }) => what)
   return { prints, on, words }
 }
+/** Dal tracciato al nome del pittogramma. */
+const drawings = new Map(Object.entries(labels).map(([name, path]) => [path, name]))
 const paints = (marks: readonly Mark[]): Set<string> => new Set(marks.map(({ paint }) => paint))
 
 test('AS-32: chi ha il suo foglio lo porta sulla confezione, chi non ce l’ha porta l’etichetta semplice; sui colli è sempre semplice', () => {
-  const { prints, on, words } = workshop(SHEETS), pictogram = (product: string) => (marks: readonly Mark[]): boolean => marks.some(({ what }) => what === pictogramOf(product))
+  const { prints, on, words } = workshop(SHEETS), symbolIn = (marks: readonly Mark[]): (string | undefined)[] => marks.filter(({ what }) => drawings.has(what)).map(({ what }) => drawings.get(what))
   prints.draw('it')
   assert.deepEqual(on('pack', 'flour').map(({ do: what, what: drawn }) => [what, drawn]), [['fill', 'M0 0H100V200Z'], ['text', 'FARINA']])
-  assert.ok(pictogram('flour')(on('crate', 'flour')))
-  assert.deepEqual([on('pack', 'rice'), on('crate', 'rice')].map(pictogram('rice')), [true, true])
+  // l'etichetta semplice ha il pittogramma del prodotto (AS-34)
+  assert.deepEqual([on('crate', 'flour'), on('pack', 'rice'), on('crate', 'rice')].map(symbolIn), [['flour'], ['rice'], ['rice']])
   assert.deepEqual([words('crate', 'flour'), words('pack', 'rice'), words('crate', 'rice')], [['FARINA'], ['RISO'], ['RISO']])
 })
 
@@ -51,13 +54,13 @@ test('modelli, 7: i prodotti simili hanno lo stesso pittogramma, sull’etichett
   const { prints, on } = workshop(SHEETS), group = { spaghetti: ['spaghetti', 'penne', 'fresh-pasta'], 'fresh-milk': ['fresh-milk', 'lactose-free-milk'], yogurt: ['yogurt', 'pudding'] }
   prints.draw('it')
   for (const [name, products] of Object.entries(group)) for (const product of products) {
-    const drawn = pictograms[name as keyof typeof group]
-    assert.equal(pictogramOf(product), drawn, product)
+    const drawn = labels[name as keyof typeof group]
+    assert.equal(pictogramOf(getGoods(product)), drawn, product)
     assert.ok(on('crate', product).some(({ what }) => what === drawn), `sul collo: ${product}`)
     // il cartellino lo prende da lì: stesso strato
     assert.equal(prints.tag(product).symbol.layer, prints.look(product).layer)
   }
-  assert.notEqual(pictograms.spaghetti, pictograms.yogurt)
+  assert.notEqual(labels.spaghetti, labels.yogurt)
 })
 
 test('negozio-3d, 4.3: l’etichetta semplice ha le proporzioni di dove va, la confezione o il collo: così la scritta non si stira', () => {

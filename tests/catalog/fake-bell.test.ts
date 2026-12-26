@@ -21,7 +21,8 @@ test('formati.md, 7: un prodotto finito è un avviso solo, e dice sempre il rime
   assert.deepEqual(open(shop).map(({ code, level, about, data, goTo, read, until }) => ({ code, level, about, data, goTo, read, until })), [
     { code: 'product.missing', level: 'warning', about: 'butter', data: { then: 'order' }, goTo: { page: { page: 'product', of: 'butter' } }, read: false, until: null },
   ])
-  assert.equal(since, 2 * DAY + 10 * HOUR)
+  // manca già da un po': il negozio finto comincia alle 10:00
+  assert.equal(since, 2 * DAY + 9 * HOUR + 40 * MINUTE)
   does(shop, { do: 'goods.order', lines: [{ product: 'butter', crates: 1 }], cost: 3_300 + 200 })
   const arrives = shop.now + 30 * MINUTE
   assert.deepEqual([butter(shop).data, butter(shop).goTo], [{ then: 'arrives', at: arrives }, { furniture: idAt(shop, FRIDGE) }])
@@ -167,10 +168,7 @@ test('formati.md, 7: una cassa avverte da cinquanta buste in giù, ognuna per s�
 
 test('formati.md, 6: la campana conta quelli da leggere, ha il colore del più grave, e per cinque minuti dice i nuovi', () => {
   const shop = newShop(), { id } = butter(shop)
-  assert.deepEqual([bell(shop).unread, bell(shop).worst, bell(shop).fresh.map((one) => one.id)], [1, 'warning', [id]])
-  run(shop, 4.9)
-  assert.equal(bell(shop).fresh.length, 1)
-  run(shop, 0.2)
+  // il burro manca da prima che il negozio finto cominci: non è successo adesso
   assert.deepEqual([bell(shop).unread, bell(shop).worst, bell(shop).fresh], [1, 'warning', []])
   does(shop, { do: 'notice.read', notices: [id] })
   assert.deepEqual([bell(shop).unread, bell(shop).worst], [0, 'warning'])
@@ -191,5 +189,13 @@ test('formati.md, 6: la campana conta quelli da leggere, ha il colore del più g
   shop.advance(at + 5 * MINUTE + 900)
   assert.deepEqual(bell(shop).fresh.map(({ code }) => code), ['checkout.bags'])
   shop.advance(at + 6 * MINUTE)
+  assert.deepEqual(bell(shop).fresh, [])
+  // uno appena nato che si è già letto non è più nuovo
+  shop.setShelf({ slot: 1, shelf: 1 }, { product: 'paper-bags', units: 500 })
+  shop.setShelf({ slot: 0, shelf: 1 }, { product: 'paper-bags', units: 40 })
+  shop.bell.check(shop)
+  const [fresh] = bell(shop).fresh
+  assert.equal(fresh?.about, idAt(shop, 0))
+  does(shop, { do: 'notice.read', notices: [fresh?.id ?? 0] })
   assert.deepEqual(bell(shop).fresh, [])
 })

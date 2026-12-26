@@ -8,6 +8,7 @@ import type { Camera } from './camera'
 import { FIELD_OF_VIEW } from './camera'
 import type { Level } from './quality'
 import { densityFor } from './quality'
+import { report } from './report'
 
 const HALF_FIELD = Math.tan((FIELD_OF_VIEW * Math.PI) / 360)
 /** Ciò che è più vicino o più lontano di così non si disegna: dipende da quanto è lontana la telecamera. */
@@ -32,6 +33,11 @@ export function roomReflections(gl: WebGLRenderer): Texture {
   maker.dispose()
   return texture
 }
+/** Come si chiama la scheda grafica. Firefox lo dice subito, gli altri browser a parte: per loro il nome solito è uguale per tutte. */
+function cardName(gl: WebGLRenderer): string {
+  const context = gl.getContext(), apart = context.getExtension('WEBGL_debug_renderer_info')
+  return String(context.getParameter(apart ? apart.UNMASKED_RENDERER_WEBGL : context.RENDERER))
+}
 /** Mette i riflessi in una scena, o li toglie. */
 export function reflectIn(scene: Scene, reflections: Texture | null): void {
   scene.environment = reflections
@@ -46,10 +52,14 @@ export class Renderer {
   private size = { width: 1, height: 1 }
   private resized = true
   private level: Level
+  /** Il nome della scheda, chiesto finché risponde, e quante volte si è fermata: è ciò che serve per capire un guasto (docs/TECNICA.md, 8). */
+  private readonly card: string
+  private losses = 0
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly camera: Camera, level: Level, private readonly tell: (event: WorldEvent) => void) {
     this.level = level
     this.gl = startCard(canvas, false)
+    this.card = cardName(this.gl)
     this.scene.background = new Color(SKY)
     this.scene.matrixWorldAutoUpdate = true
     // le sue matrici le scrive solo `lookThrough`
@@ -61,6 +71,8 @@ export class Renderer {
   private readonly onLost = (event: Event): void => {
     // così il browser prova a ridare la scheda
     event.preventDefault()
+    this.losses++
+    report(new Error(`scheda grafica ferma per la ${this.losses}ª volta: ${this.card}`))
     this.tell({ is: 'lost' })
   }
   private readonly onBack = (): void => {

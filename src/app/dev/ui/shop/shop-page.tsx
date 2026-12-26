@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { processWire, type GameToOpen } from '@/runtime/client'
+import type { Notice } from '@/shared/notices'
 import { createFakeRules, type Show } from '@/stand-in/rules'
 import { createStudio, createWorld } from '@/stand-in/world'
 import { Button, GameScreen, InBrowser, LanguageSwitch, type GameStatus } from '@/ui'
@@ -27,12 +28,15 @@ const say = (status: GameStatus | null): string => {
   }
 }
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly bags?: number; readonly refuse: boolean }
+/** L'avviso che aggiunge chi salva la partita, quando non ci riesce (PA-104). */
+const FAILING: readonly Notice[] = [{ id: -1, code: 'save.failing', level: 'urgent', about: null, data: {}, since: 0, until: null, read: false, goTo: { page: { page: 'settings' } } }]
+
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly failing: boolean; readonly bags?: number; readonly refuse: boolean }
 
 /** Si disegna solo nel browser: così il pulsante compare quando risponde già, e un clic dato subito non si perde. */
 export const ShopPage = (props: ShopPageProps) => <InBrowser><Shop {...props} /></InBrowser>
 
-function Shop({ realRules, realWorld, which, show, settings, bags, refuse }: ShopPageProps) {
+function Shop({ realRules, realWorld, which, show, settings, failing, bags, refuse }: ShopPageProps) {
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))
   const [fake] = useState(() => {
     const rules = createFakeRules(bags)
@@ -42,7 +46,7 @@ function Shop({ realRules, realWorld, which, show, settings, bags, refuse }: Sho
   })
   return (
     <main className="h-full">
-      {on && <GameScreen game={game} onStatus={setStatus} gamePage={settings && <p className="p-6">Qui sta la pagina «Partita».</p>} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fake.openWire} />}
+      {on && <GameScreen game={game} onStatus={setStatus} gamePage={(settings || failing) && <p className="p-6">Qui sta la pagina «Partita».</p>} notices={failing ? FAILING : undefined} {...(realWorld ? {} : { createWorld, createStudio })} openWire={realRules ? readyProcess : fake.openWire} />}
       {/* a negozio aperto si ritira nel bordo sinistro, e torna passandoci sopra: se no coprirebbe il tablet */}
       <div className={`fixed top-1/2 left-0 flex -translate-y-1/2 items-center gap-3 rounded-r-xl bg-card p-2 pr-4 shadow-lg ${on ? '-translate-x-[calc(100%-0.75rem)] hover:translate-x-0 focus-within:translate-x-0' : ''}`}>
         <Button

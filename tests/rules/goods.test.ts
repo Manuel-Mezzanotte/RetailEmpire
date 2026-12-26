@@ -3,10 +3,12 @@ import { test } from 'node:test'
 import { check, takeFrame, type State } from '../../src/rules'
 import { countUnits, everyStack } from '../../src/rules/goods/count'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
+import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { cellNumber } from '../../src/shared/basics'
+import { line } from './sales'
 import { at, newShop, sound } from './shop'
 import { onTheWay } from './stock'
 
@@ -29,7 +31,10 @@ function stocked() {
   const supplier: Where = { at: 'supplier' }, transit: Where = { at: 'inTransit', delivery }, dock = (crate: number): Where => ({ at: 'atDock', crate })
   const stock = (shelf: number): Where => ({ at: 'inStockroom', furniture: rack, shelf }), shelf = (n: number): Where => ({ at: 'onShelf', furniture: fridge, shelf: n })
   const hands: Where = { at: 'carried', person: owner }, basket: Where = { at: 'withCustomer', person: customer }, sold: Where = { at: 'sold' }
-  const move = (units: number, from: Where, to: Where, by?: number) => moveUnits(state, { product: MILK, units, from, to, by })
+  const move = (units: number, from: Where, to: Where, by?: number): void => {
+    moveUnits(state, { product: MILK, units, from, to, by })
+    if (to.at === 'sold') pay(state, { kind: 'sale', lines: [line(MILK, units)], bags: 0 })     // uno scontrino per ogni vendita (SO-34)
+  }
   return { state, fridge, rack, owner, customer, supplier, transit, dock, stock, shelf, hands, basket, sold, move }
 }
 /** Dov'è il latte: quanti pezzi in ogni posto. */
@@ -50,7 +55,7 @@ test('ME-E4: 48 bottiglie comprate sono 24 in viaggio, 8 in magazzino, 10 nel fr
   sound(state)
   move(6, basket, sold)
   assert.deepEqual(whereIs(state), { inTransit: 24, inStockroom: 8, onShelf: 10 })
-  assert.deepEqual(state.history.goods, [{ product: MILK, bought: 48, sold: 6, today: 6 }])
+  assert.deepEqual(state.history.goods, [{ product: MILK, bought: 48, sold: 6, today: 6, billed: 6 }])
   assert.equal(countUnits(state), 42)
   sound(state)
 })
@@ -62,7 +67,7 @@ test('ME-E11: una bottiglia venduta su ventiquattro: 23 restano, 1 è uscita', (
   for (const n of [1, 2, 3]) { move(8, dock(5), hands); move(8, hands, shelf(n)) }
   move(1, shelf(1), basket)
   move(1, basket, sold)
-  assert.deepEqual([whereIs(state), state.history.goods], [{ onShelf: 23 }, [{ product: MILK, bought: 24, sold: 1, today: 1 }]])
+  assert.deepEqual([whereIs(state), state.history.goods], [{ onShelf: 23 }, [{ product: MILK, bought: 24, sold: 1, today: 1, billed: 1 }]])
   assert.deepEqual(state.dock, [null, null, null, null, null, null], 'il posto dello scarico è di nuovo vuoto')
   sound(state)
 })

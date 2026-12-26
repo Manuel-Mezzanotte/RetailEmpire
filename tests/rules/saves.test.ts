@@ -147,7 +147,7 @@ function fullGame(): State {
   for (let i = 0; i < 2_000; i++) busy.step()
   // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
   while (ownerOf(state).gesture?.kind !== 'build' || !state.furniture.some((piece) => piece.state === 'ghost')) busy.step()
-  pay(state, { kind: 'goods', amount: -100, transport: 100, about: state.furniture[0].id })
+  pay(state, { kind: 'goods', about: state.furniture[0].id, lines: [], transport: 100 })
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })

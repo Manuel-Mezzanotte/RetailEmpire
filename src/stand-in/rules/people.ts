@@ -1,6 +1,6 @@
 // Chi si muove nel negozio finto: cinque clienti, il proprietario, il camion. Ogni `yield` aspetta. I tempi sono quelli dei capitoli.
-import { STEP, WALK_CELL, getGoods, minutes } from '../../catalog'
-import { cellCenter, lot } from '../../shared/basics'
+import { STEP, TRUCK_STAY, TRUCK_WAY, WALK_CELL, getGoods, minutes } from '../../catalog'
+import { lot } from '../../shared/basics'
 import type { Slot, Time } from '../../shared/basics'
 import { ACTION, TRUCK } from '../../shared/frame'
 import type { Goods } from '../../shared/pages'
@@ -101,13 +101,12 @@ function* serve(shop: FakeShop, client: Slot): Script {
   shop.cash(client)
 }
 
-/** Quanto ci mette il camion a entrare, quanto sta fermo, e ogni quanto viene da sé (formati.md, 4). */
-const DRIVE = minutes(6), STAY = minutes(10), EVERY = minutes(120)
+/** Quanto ci mette il camion a entrare. Da sé scarica la prima volta dopo ventisei minuti, poi ogni due ore: parte prima, di quanto gli serve. */
+const COMES = TRUCK_WAY.comes.reduce((sum, { lasts }) => sum + lasts, 0), FIRST = minutes(26), EVERY = minutes(120)
 /** Il camion: porta gli ordini all'ora scritta. Finché il negozio va da sé viene anche ogni due minuti veri, con ciò che è finito. */
 export function* truck(shop: FakeShop): Script {
-  const bay = { x: 70, z: cellCenter(lot(22, 10)).z }, street = { x: bay.x, z: 92 }
-  for (let own = shop.now + minutes(20); ;) {
-    const isOwn = !shop.byHand && own <= shop.now, soon = shop.deliveries.filter(({ arrives }) => arrives <= shop.now + DRIVE)
+  for (let own = shop.now + FIRST; ;) {
+    const there = shop.now + COMES, isOwn = !shop.byHand && own <= there, soon = shop.deliveries.filter(({ arrives }) => arrives <= there)
     if (!isOwn && !soon.length) {
       yield STEP
       continue
@@ -115,13 +114,14 @@ export function* truck(shop: FakeShop): Script {
     const gifts = isOwn ? giftsFor(shop) : []
     if (isOwn) own += EVERY
     // una copia: scaricando, `gifts` si svuota, e il camion dice che cosa ha portato finché resta lì
-    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: shop.now + DRIVE, goods: [...gifts], waits: false }] : [])]
-    yield* meanwhile(shop, shop.drive(DRIVE, street, bay))
+    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: there, goods: [...gifts], waits: false }] : [])]
+    yield* meanwhile(shop, shop.drive(TRUCK_WAY.comes))
+    shop.park()
     if (gifts.length) shop.setDock(shop.dock.map((crate) => crate ?? gifts.shift() ?? null))
     // ciò che non trova posto resta a bordo, e il camion aspetta (ME-35)
-    do yield* meanwhile(shop, shop.drive(STAY, bay, bay))
+    do yield* meanwhile(shop, TRUCK_STAY)
     while (shop.deliveries.some(({ waits }) => waits))
-    yield* meanwhile(shop, shop.drive(DRIVE, bay, street))
+    yield* meanwhile(shop, shop.drive(TRUCK_WAY.goes))
     shop.cargo = null
     shop.leave(TRUCK)
   }

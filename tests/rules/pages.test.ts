@@ -6,8 +6,6 @@ import { advance, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { moveUnits } from '../../src/rules/goods/move'
 import { transportFor } from '../../src/rules/goods/transport'
-import { xpForNext } from '../../src/rules/growth/levels'
-import { pay } from '../../src/rules/money/pay'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { getById } from '../../src/rules/state'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
@@ -23,6 +21,7 @@ import type { SalePage } from '../../src/shared/pages/sale'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, W, put, type Piece } from './placing'
 import { assign, inHand, label, restock, restockProduct, standAt, takeBack, work } from './errands'
+import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
 
@@ -112,7 +111,7 @@ test('la campana di SC-28 e la sua finestrella: alle 11:24 del giorno 34 manca i
   toShelf(state, rack, 1, 'rice', 80)
   advance(state, today - 1_000)
   // il giorno 33 si guadagnano 43,20 €
-  pay(state, { kind: 'sale', amount: 7_320, cost: 3_000, about: null })
+  receipt(state, [line('rice', 15, 488)])
   advance(state, clock(10, 0))
   const lately = (): readonly Notice[] => read<NoticesPage>(state, 'notices')!.notices
   must(state, { do: 'notice.read', notices: lately().filter(({ data }) => data.day !== 33).map(({ id }) => id) })
@@ -138,13 +137,6 @@ test('la barra dice il minuto che si legge, non l’istante; e il giorno 57 è d
   assert.deepEqual([bar().day, bar().year, bar().minute], [57, 2, 56 * 1_440_000])
   advance(state, 57 * 1_440_000 - 1)
   assert.deepEqual([bar().day, bar().year], [57, 2])
-})
-
-test('quanti XP servono per il livello dopo: la tabella del capitolo 7 (SV-05)', () => {
-  assert.deepEqual([1, 2, 5, 10, 12, 25, 50, 100, 200, 300].map(xpForNext), [130, 300, 810, 1_660, 2_000, 2_130, 2_380, 2_880, 3_880, null])
-  // e la somma fino a lì è quella della tabella
-  const total = (level: number) => Array.from({ length: level - 1 }, (_, i) => xpForNext(i + 1)!).reduce((sum, xp) => sum + xp, 0)
-  assert.deepEqual([2, 5, 10, 12, 25, 50, 100, 200, 300].map(total), [130, 1_540, 7_290, 10_780, 37_560, 93_810, 225_060, 562_560, 1_000_060])
 })
 
 test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di catalogo, e per ognuno quanto manca (SC-73, SC-74)', () => {

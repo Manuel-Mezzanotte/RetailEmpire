@@ -24,6 +24,7 @@ import type { TruckPage } from '../../src/shared/pages/truck'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { assign, buyFrom, label as assignFirst, restockProduct, work } from './errands'
 import { E, S, put } from './placing'
+import { payAll } from './sales'
 import { at, must, newShop, order, pass } from './shop'
 import { atDock, onTheWay, toDock, toHand, toShelf } from './stock'
 
@@ -229,16 +230,16 @@ test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e qu
   const state = newShop(), page = () => readPage(state, { page: 'truck' }) as TruckPage | null
   assert.equal(page(), null, 'è via')
   const { arrives } = onTheWay(state, 60, [['penne', 24]])
-  onTheWay(state, 90, [['rice', 10]])
-  advance(state, arrives - 8_100)
+  onTheWay(state, 110, [['rice', 10]])
+  advance(state, arrives - 13_100)
   assert.equal(page(), null, 'non è ancora partito')
-  advance(state, arrives - 8_000)
+  advance(state, arrives - 13_000)
   assert.deepEqual(still(page()), still(FAKE.truck.empty), 'sta arrivando: porta solo la consegna di quel viaggio')
   advance(state, arrives + 1_000)
   assert.deepEqual(still(page()), still(FAKE.truck.empty), 'l’ha appena portata')
-  advance(state, arrives + 18_900)
+  advance(state, arrives + 28_900)
   assert.equal(page()!.says.code, 'truck.brings', 'se ne sta andando')
-  advance(state, arrives + 19_000)
+  advance(state, arrives + 29_000)
   assert.equal(page(), null)
   // due ordini nello stesso minuto sono un viaggio solo, con un prodotto per riga
   const together = newShop(), both = () => read<TruckPage>(together, { page: 'truck' })
@@ -254,11 +255,6 @@ test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e qu
   assert.deepEqual(still(read(held, { page: 'truck' })), still(FAKE.truck.full), 'finché non c’è posto resta lì')
 })
 
-/** Un cliente paga ciò che ha con sé: dal giro 3 succede alla cassa (CL-92). */
-function payAll(state: State): void {
-  const { id, goods } = state.people.find(({ kind }) => kind === 'customer')!
-  for (const { product, units } of [...goods]) moveUnits(state, { product, units, from: { at: 'withCustomer', person: id }, to: { at: 'sold' } })
-}
 const productPage = (state: State, of: CatalogId): ProductPage => read<ProductPage>(state, { page: 'product', of })
 
 test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivano quelli in viaggio: le 48 bottiglie di ME-E4 (SC-84)', () => {

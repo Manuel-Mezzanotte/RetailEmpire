@@ -111,3 +111,8 @@ export function leaveAfterClick({ detail, currentTarget }: MouseEvent<HTMLElemen
   // in un avviso a tutto schermo la tastiera resta sua: altrimenti Tab arriverebbe alla pagina che sta sotto
   currentTarget.closest<HTMLElement>('[role=alertdialog]')?.focus({ preventScroll: true })
 }
+
+/** Di un doppio clic vale solo il primo. Serve dove una cosa ne prende il posto a un'altra sotto il puntatore: il secondo premerebbe ciò che è appena comparso. */
+export function onlyFirst(event: MouseEvent): void {
+  if (event.detail > 1) event.stopPropagation()
+}

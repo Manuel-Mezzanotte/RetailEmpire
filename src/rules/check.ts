@@ -1,7 +1,7 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LEDGER_DAYS } from '../catalog'
+import { LAST_LEVEL, LEDGER_DAYS } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { inOrder, loadsOf } from './goods/arrivals'
@@ -10,13 +10,14 @@ import { reservesOf } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
 import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
+import { pointsFor, xpForNext } from './growth/levels'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { buildPlan } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { POSSIBLE, type Check, type Problem } from './possible'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
-import { findById, type State } from './state'
+import { findById, type DayAccount, type LedgerRow, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
 import { gather } from './time/wakes'
 
@@ -24,14 +25,15 @@ export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...on
 /** I conti della merce e dei soldi. Nel gioco online sono i soli che si rifanno, a mezzanotte (regole.md, 12). */
 export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds].flatMap((one) => [...one(state)])
 
-/** Per ogni prodotto: comprati = nei sette posti + usciti (ME-02). */
+/** Per ogni prodotto: comprati = nei sette posti + usciti (ME-02), e ogni pezzo uscito, o ogni busta, è su uno scontrino (SO-34, CL-159). */
 function* goodsAdd(state: State): Iterable<Problem> {
   const held = new Map<CatalogId, number>()
   for (const { product, units } of everyStack(state)) held.set(product, (held.get(product) ?? 0) + units)
-  for (const { product, bought, sold, today } of state.history.goods) {
+  for (const { product, bought, sold, today, billed } of state.history.goods) {
     const now = held.get(product) ?? 0
     held.delete(product)
     if (bought !== now + sold) yield { rule: 'ME-02', says: `${product}: comprati ${bought}, nei sette posti ${now}, usciti ${sold}` }
+    if (billed !== sold) yield { rule: 'SO-34', says: `${product}: usciti ${sold}, sugli scontrini ${billed}` }
     if (today < 0 || today > sold) yield { rule: 'ME-09', says: `${product}: usciti oggi ${today}, da sempre ${sold}` }
   }
   if (held.size > 0) yield { rule: 'ME-02', says: `${[...held.keys()].sort((a, b) => (a < b ? -1 : 1)).join(', ')}: ci sono, ma nessuno li ha comprati` }
@@ -79,34 +81,45 @@ function* promisesKept(state: State): Iterable<Problem> {
   }
 }
 
-/** Gli XP crescono soltanto, il livello parte da 1 e i punti si spendono finché ce ne sono (SV-01, SV-05). */
+/** Gli XP non bastano mai per un altro livello, e i punti non sono più dei premi ricevuti (SV-06, SV-08). */
 function* growthAdds({ growth: { xp, level, points } }: State): Iterable<Problem> {
-  if (xp < 0 || level < 1 || points < 0) yield { rule: 'SV-01', says: `livello ${level}, con ${xp} XP e ${points} punti` }
+  if (xp < 0 || level < 1 || level > LAST_LEVEL) return yield { rule: 'SV-01', says: `livello ${level}, con ${xp} XP` }
+  const needed = xpForNext(level)
+  if (needed !== null && xp >= needed) yield { rule: 'SV-08', says: `livello ${level}, con ${xp} XP: per salire ne bastano ${needed}` }
+  let received = 0
+  for (let up = 2; up <= level; up++) received += pointsFor(up)
+  if (points < 0 || points > received) yield { rule: 'SV-06', says: `livello ${level}, con ${points} punti: fin lì se ne ricevono ${received}` }
 }
 
-/** Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = la somma delle sue righe (SO-16, SO-29). */
+/** Saldo = capitale iniziale + tutti i movimenti; ogni riga dice i suoi pezzi, e il conto di un giorno è la somma delle sue (SO-16, SO-29). */
 function* moneyAdds({ money }: State): Iterable<Problem> {
   const all = money.days.flatMap((day) => day.kinds).reduce((sum, { amount }) => sum + amount, money.start)
   if (all !== money.balance) yield { rule: 'SO-29', says: `il saldo è ${money.balance}, i movimenti fanno ${all}` }
-  let after: number | null = null
-  for (const row of money.rows) {
-    if (after !== null && after + row.amount !== row.after) yield { rule: 'SO-29', says: `giorno ${row.day}, ${row.kind}: da ${after}, con ${row.amount}, il saldo non fa ${row.after}` }
-    after = row.after
+  let before: number | null = null
+  for (const { day, kind, amount, profit, after, lines } of money.rows) {
+    if (before !== null && before + amount !== after) yield { rule: 'SO-29', says: `giorno ${day}, ${kind}: da ${before}, con ${amount}, il saldo non fa ${after}` }
+    before = after
+    // uno scontrino vale i suoi pezzi; un ordine i suoi pezzi più il trasporto, che è ciò che pesa sull'utile; il resto non ha pezzi (SO-17)
+    const worth = total(lines, ({ units, price }) => units * price), paid = kind === 'sale' ? amount : profit - amount
+    if (kind === 'sale' || kind === 'goods' ? paid !== worth : profit !== 0 || lines.length > 0) yield { rule: 'SO-17', says: `giorno ${day}, ${kind}: muove ${amount}, pesa ${profit}, e i pezzi valgono ${worth}` }
   }
   // dei giorni più vecchi resta solo il conto (SO-29)
-  const last = money.days.length - 1
-  for (const { day, kinds } of money.days.slice(Math.max(0, last - LEDGER_DAYS))) {
-    const rows = money.rows.filter((row) => row.day === day)
-    for (const kind of new Set([...kinds, ...rows].map((entry) => entry.kind))) {
-      const total = (list: readonly { readonly kind: string; readonly amount: number; readonly profit: number }[]) =>
-        list.filter((entry) => entry.kind === kind).reduce((sum, { amount, profit }) => ({ amount: sum.amount + amount, profit: sum.profit + profit }), { amount: 0, profit: 0 })
-      const [account, ledger] = [total(kinds), total(rows)]
-      if (account.amount !== ledger.amount || account.profit !== ledger.profit) {
-        yield { rule: 'SO-34', says: `giorno ${day}, ${kind}: il conto dice ${account.amount} e ${account.profit}, le righe ${ledger.amount} e ${ledger.profit}` }
-      }
-    }
-  }
+  for (const account of money.days.slice(0 - LEDGER_DAYS - 1)) yield* accountAdds(account, money.rows.filter(({ day }) => day === account.day))
 }
+function* accountAdds({ day, kinds, profit, receipts }: DayAccount, rows: readonly LedgerRow[]): Iterable<Problem> {
+  const sales = rows.filter(({ kind }) => kind === 'sale'), orders = rows.filter(({ kind }) => kind === 'goods')
+  const sums: readonly (readonly [what: string, account: number, ledger: number])[] = [
+    ...[...new Set([...kinds, ...rows].map(({ kind }) => kind))].map((kind) =>
+      [kind, total(kinds.filter((one) => one.kind === kind), ({ amount }) => amount), total(rows.filter((one) => one.kind === kind), ({ amount }) => amount)] as const),
+    ['gli incassi', profit.income, total(sales, ({ amount }) => amount)],
+    // quanto erano costati pezzi e buste insieme: le righe non li dividono
+    ['merce e buste', profit.goods + profit.bags, total(sales, (row) => row.profit - row.amount)],
+    ['il trasporto', profit.transport, total(orders, (row) => row.profit)],
+    ['gli scontrini', receipts, sales.length],
+  ]
+  for (const [what, account, ledger] of sums) if (account !== ledger) yield { rule: 'SO-34', says: `giorno ${day}, ${what}: il conto dice ${account}, le righe ${ledger}` }
+}
+const total = <Row>(rows: readonly Row[], read: (row: Row) => number): number => rows.reduce((sum, row) => sum + read(row), 0)
 
 /** Chi ha un incarico lo può ancora fare, con un viaggio che va ancora bene: se la pianta o il lavoro sono cambiati, qualcuno doveva dirglielo. */
 function* tripsGoOn(state: State): Iterable<Problem> {

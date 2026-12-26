@@ -4,8 +4,7 @@ import type { WebGLRenderer } from 'three'
 import { BUILT_PHASE, PRODUCTS, SUPPLIES, getGoods } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
-import pictograms from '../shared/symbols/labels.json'
-import shop from '../shared/symbols/shop.json'
+import { pictogramOf } from '../shared/symbols/pictograms'
 import type { Company } from './furniture'
 import type { ProductLook, ShapeOf } from './goods'
 import { crateFor, shapeKey } from './goods'
@@ -31,13 +30,6 @@ export interface TagLook { readonly line: string; readonly aspect: number; reado
 /** Un colore così vicino al bianco su un cartellino non si vedrebbe: al suo posto c'è il secondo del prodotto. */
 const FAINT = 1.25
 
-/** Il pittogramma di un prodotto (modelli.md, 7): il suo, quello del suo gruppo di simili, quello del reparto. Finché non è disegnato c'è il cestino. */
-export function pictogramOf(product: CatalogId): string {
-  const { department, ...goods } = getGoods(product), drawn: Readonly<Record<string, string>> = pictograms, similar = 'data' in goods ? goods.data.similar : undefined
-  const name = [product, similar, department].find((one) => one && Object.hasOwn(drawn, one))
-  return name ? drawn[name] : shop.basket
-}
-
 /** Stampa un prodotto alla volta, in un quadrato di `size` punti: per il negozio, che li tiene tutti, e per le miniature (4.6). */
 export class Press {
   constructor(private readonly shapeOf: ShapeOf, private readonly sheets: PackSheets) {}
@@ -58,7 +50,7 @@ export class Press {
   /** L'etichetta semplice: colore, pittogramma, nome e fascia. */
   private simple(pen: CanvasRenderingContext2D, product: CatalogId, shape: string, language: Settings['language'], size: number): void {
     const { opaque } = this.shapeOf(shape).near, area = opaque && labelSize(opaque)
-    if (area) drawLabel(pen, { ...this.colors(product), text: getGoods(product).label[language], symbol: pictogramOf(product), aspect: area.width / area.height, round: area.round }, size)
+    if (area) drawLabel(pen, { ...this.colors(product), text: getGoods(product).label[language], symbol: pictogramOf(getGoods(product)), aspect: area.width / area.height, round: area.round }, size)
   }
 }
 

@@ -2,6 +2,7 @@
 // si tocca niente. Si leggono così: `bars[language].buttons.openNow`, `format[language].money(cents)`, `sayReason(reason, language)`.
 import type { CatalogId } from '../shared/basics'
 import { bars as barsEn } from './en/bars'
+import { bell as bellEn } from './en/bell'
 import { cards as cardsEn } from './en/cards'
 import { entry as entryEn } from './en/entry'
 import { furniture as furnitureEn } from './en/furniture'
@@ -11,6 +12,7 @@ import { saves as savesEn } from './en/saves'
 import { tablet as tabletEn } from './en/tablet'
 import type { Language } from './format'
 import { bars as barsIt } from './it/bars'
+import { bell as bellIt } from './it/bell'
 import { cards as cardsIt } from './it/cards'
 import { entry as entryIt } from './it/entry'
 import { furniture as furnitureIt } from './it/furniture'
@@ -30,6 +32,8 @@ export type { ManualEntry, NoticeLines } from './sentences'
 export const entry = { it: entryIt, en: entryEn }
 export const saves = { it: savesIt, en: savesEn }
 export const bars = { it: barsIt, en: barsEn }
+/** La finestrella degli avvisi e la riga che le passa accanto; le frasi degli avvisi le dà `sayNotice`. */
+export const bell = { it: bellIt, en: bellEn }
 export const tablet = { it: tabletIt, en: tabletEn }
 export const cards = { it: cardsIt, en: cardsEn }
 /** Ciò che i pezzi comuni dell'interfaccia dicono da soli. */
