@@ -110,9 +110,9 @@ test('SC-57: la riga dopo dice chi se ne occupa: per ora solo tu, sia per un pac
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
     await button(page, 'Monta').click()
-    await card(page).getByText('Te ne stai già occupando.').waitFor()
+    await card(page).getByText('Lo stai già montando.').waitFor()
     // la riga ha preso il posto del pulsante
-    assert.deepEqual(await lines(card(page)), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Te ne stai già occupando.', 'Pagato 150 €'])
+    assert.deepEqual(await lines(card(page)), ['Scaffale a parete piccolo 1', 'Da montare: 15 minuti.', 'Lo stai già montando.', 'Pagato 150 €'])
     // nella scheda di un altro pacco invece non c'è: di quello non se ne occupa nessuno
     assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 2', 3, 2), ['Scaffale a parete piccolo 2', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €'])
   }, FIRST)
@@ -125,7 +125,7 @@ test('SC-57: la riga dopo dice chi se ne occupa: per ora solo tu, sia per un pac
 test('SC-58: con un clic su «Monta», o con Invio, parte il proprietario; se lo si manda altrove il lavoro fatto resta, e si riprende da lì', async () => {
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    const before = await whereStill(card(page)), coming = card(page).getByText('Te ne stai già occupando.')
+    const before = await whereStill(card(page)), coming = card(page).getByText('Lo stai già montando.')
     // in pausa l'ordine si prende lo stesso, e un clic doppio vale come uno (PA-44)
     await button(page, 'Monta').dblclick()
     await coming.waitFor()

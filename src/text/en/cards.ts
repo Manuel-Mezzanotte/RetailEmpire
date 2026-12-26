@@ -12,7 +12,7 @@ export const cards: typeof italian = {
       build: 'Assemble',
     },
     words: {
-      building: 'You’re already taking care of it.',
+      building: 'You’re already assembling it.',
       bringing: 'You’re already bringing the goods here.',
       shelf: ({ shelf }) => `Shelf ${count(shelf)}`,
       module: ({ shelf }) => `Module ${count(shelf)}`,
