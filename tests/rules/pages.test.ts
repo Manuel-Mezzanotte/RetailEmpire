@@ -12,15 +12,17 @@ import { lot, type CatalogId, type Id } from '../../src/shared/basics'
 import type { PageBase, PageRequest } from '../../src/shared/pages'
 import type { BuildPage, Quote } from '../../src/shared/pages/build'
 import type { FurniturePage, ShelfCard, ThingPage } from '../../src/shared/pages/furniture'
+import type { OwnerPage } from '../../src/shared/pages/owner'
+import type { ParcelPage } from '../../src/shared/pages/parcel'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, put, type Piece } from './placing'
-import { must, newShop, pass } from './shop'
-import { toDock, toShelf } from './stock'
+import { go, must, newShop, pass } from './shop'
+import { toDock, toHand, toShelf } from './stock'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -53,9 +55,11 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(state, fridge, 1, 'butter', 1)
   toShelf(state, rack, 1, 'rice', 1)
   getById(state.furniture, rack, 'l’arredo').shelves[0].label = 'rice'
+  toHand(state, 'spaghetti', 20)
   const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
+    ['owner', read(state, 'owner')],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
@@ -180,6 +184,62 @@ test('la scheda di una sagoma e del suo pacco: «Arriva tra 02.00», poi i minut
   assert.deepEqual(card()!.says, { code: 'parcel.onTheWay', left: 1_000 })
   pass(state, 0.1)
   assert.deepEqual([card()!.page, card()!.says, card()!.can.sell], ['parcel', { code: 'parcel.toBuild', left: 15_000 }, null])
+})
+
+test('la scheda di un pacco: «Monta» manda il proprietario, e finché se ne occupa lui al suo posto c’è la riga che lo dice (SC-57, SC-58)', () => {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 5, 5, S], 'parcel'), card = () => read<ParcelPage>(state, 'furniture', shelf)!
+  const lines = () => { const { says, coming, can } = card(); return [says, coming, can.build] }
+  const left = (minutes: number) => ({ code: 'parcel.toBuild', left: minutes * 1_000 }), hidden = { code: 'impossible' }
+  assert.deepEqual(lines(), [left(15), false, null])
+  must(state, { do: 'owner.work', work: { kind: 'build', furniture: shelf } })
+  assert.deepEqual(lines(), [left(15), true, hidden], 'ci sta andando')
+  // undici caselle: 4,4 minuti; poi comincia, e i minuti che restano calano uno alla volta
+  pass(state, 4.4)
+  assert.deepEqual(lines(), [left(15), true, hidden])
+  advance(state, state.now + 1)
+  assert.deepEqual(lines(), [left(15), true, hidden], 'un minuto cominciato conta intero')
+  pass(state, 0.999)
+  assert.deepEqual(lines(), [left(14), true, hidden])
+  pass(state, 5.5)
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual(lines(), [left(9), false, null], 'ne restano 8 e mezzo, e si può riprendere')
+  must(state, { do: 'owner.work', work: { kind: 'build', furniture: shelf } })
+  pass(state, 8.5)
+  assert.equal(read<ThingPage>(state, 'furniture', shelf)!.page, 'furniture', 'la scheda cambia da sola quando è montato')
+  // una sagoma non si monta: il pulsante non c'è
+  const ghost = buy(state, 'wall-shelf-small', 9, 2)
+  assert.deepEqual(read<ParcelPage>(state, 'furniture', ghost)!.can.build, hidden)
+})
+
+test('se al pacco non si arriva, «Monta» è spento e dice perché, con le parole del comando (SC-10, PA-38)', () => {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 2, 2, S], 'parcel')
+  put(state, ['wall-shelf-small', 3, 2, S])
+  put(state, ['wall-shelf-small', 2, 3, E])
+  assert.deepEqual(read<ParcelPage>(state, 'furniture', shelf)!.can.build, { code: 'walk.noWay' })
+})
+
+test('la scheda del proprietario: che cosa fa, che cosa ha in mano, e «Fermati» solo se c’è qualcosa da fermare (SC-59)', () => {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 5, 5, S], 'parcel'), second = put(state, ['wall-shelf-small', 8, 5, S], 'parcel')
+  const card = () => read<OwnerPage>(state, 'owner')!, build = (furniture: Id) => ({ do: 'owner.work', work: { kind: 'build', furniture } }) as const
+  assert.deepEqual(still(card()), still(FAKE.owner.empty))
+  must(state, go(11, 5))
+  assert.deepEqual([card().says, card().can.stop], [{ code: 'owner.going' }, null])
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual(still(card()), still(FAKE.owner.empty), 'finisce il passo, ma non va più da nessuna parte')
+  must(state, build(second))
+  const { number } = getById(state.furniture, second, 'l’arredo')
+  assert.deepEqual([card().says, card().can.stop], [{ code: 'owner.build', furniture: { id: second, model: 'wall-shelf-small', number } }, null], 'mentre ci va')
+  pass(state, 8)
+  assert.equal(card().says.code, 'owner.build', 'e mentre lavora')
+  pass(state, 60)
+  assert.deepEqual([card().says, card().can.stop], [{ code: 'owner.idle' }, { code: 'impossible' }])
+  toHand(state, 'spaghetti', 20)
+  assert.deepEqual(card().holds, [{ product: 'spaghetti', units: 20 }])
+  // e «Fermati» fa davvero smettere
+  must(state, build(shelf))
+  pass(state, 5)
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual([card().says.code, state.tasks], ['owner.idle', []])
 })
 
 test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pezzo (SC-56, SQ-156)', () => {

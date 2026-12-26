@@ -16,7 +16,7 @@ export function addFurniture(state: State, { model, place, paid, state: stage }:
   const { furniture: slots } = beside(state)      // prima di metterlo in elenco: i posti di chi c'è già si danno in ordine di id
   const { shelves } = getFurniture(model)
   const furniture: FurnitureState = {
-    id: newId(state), model, number: nextNumber(state.furniture, model), place: plain(place), paid, state: stage,
+    id: newId(state), model, number: nextNumber(state.furniture, model), place: plain(place), paid, state: stage, built: 0,
     shelves: Array.from({ length: shelves }, () => ({ label: null, product: null, units: 0 })), wake: null, order: 0,
   }
   state.furniture.push(furniture)

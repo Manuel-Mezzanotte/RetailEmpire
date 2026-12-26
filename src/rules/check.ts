@@ -7,9 +7,12 @@ import { everyStack } from './goods/count'
 import { closedWays, trialOf, withoutFront } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
+import { waitingFor } from './plan/waiting'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, unpack } from './saves/pack'
-import type { State } from './state'
+import { findById, type State } from './state'
+import { nextFor } from './tasks/jobs'
+import { isDoing, taskOf } from './tasks/tasks'
 import { gather } from './time/wakes'
 import { walkersOf } from './walk/walk'
 
@@ -86,10 +89,30 @@ function* waysOpen(state: State): Iterable<Problem> {
   if (dock) yield { rule: 'CO-51', says: 'dallo scarico non si arriva al retro' }
 }
 
+/**
+ * Ogni incarico è di una persona che c'è, e ognuna ne ha uno solo (PA-32). Chi fa un gesto fa quello che il suo incarico chiede adesso: se
+ * la pianta o il lavoro sono cambiati, qualcuno doveva dirglielo. Del montaggio già fatto ce l'ha solo un pacco (CO-62).
+ */
+function* tasksGoOn(state: State): Iterable<Problem> {
+  for (const task of state.tasks) {
+    const { id, who, work } = task, person = findById(state.people, who)
+    if (!person || taskOf(state, person) !== task) yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }
+    else if (nextFor(state, person, work) === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+  }
+  for (const person of state.people) if (person.gesture) {
+    const { id, kind, from, gesture } = person, task = taskOf(state, person), next = task ? nextFor(state, person, task.work) : null
+    if (from !== null || next === null || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
+  }
+  for (const { id, model, state: stage, built } of state.furniture) {
+    if (built < 0 || (built > 0 && (stage !== 'parcel' || built >= waitingFor(model).building))) yield { rule: 'CO-62', says: `${model} ${id} è ${stage}, con ${built} di montaggio già fatto` }
+  }
+}
+
 /** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; ogni sagoma ne ha una, gli altri arredi no; nessuna è nel passato (regole.md, 2). */
 function* wakesRing(state: State): Iterable<Problem> {
-  for (const { id, kind, wake, from, goal } of state.people) {
-    const still = kind === 'owner' && from === null && goal === null
+  for (const person of state.people) {
+    const { id, kind, wake, from, goal, gesture } = person
+    const still = kind === 'owner' && from === null && goal === null && gesture === null && !taskOf(state, person)
     if (still !== (wake === null)) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
   }
   for (const { id, model, wake, state: stage } of state.furniture) {
@@ -125,7 +148,7 @@ function* derivedAgain(state: State): Iterable<Problem> {
 /** Ogni id è unico, in ordine e minore del contatore. */
 function* idsUnique(state: State): Iterable<Problem> {
   const seen = new Set<number>()
-  for (const [name, things] of [['arredi', state.furniture], ['ordini', state.orders], ['persone', state.people]] as const) {
+  for (const [name, things] of [['arredi', state.furniture], ['ordini', state.orders], ['persone', state.people], ['incarichi', state.tasks]] as const) {
     let last = 0
     for (const { id } of things) {
       if (id <= last || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
@@ -146,4 +169,4 @@ function* savesAgain(state: State): Iterable<Problem> {
   }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, waysOpen, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]

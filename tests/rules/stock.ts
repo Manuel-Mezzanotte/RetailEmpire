@@ -23,6 +23,12 @@ export function toShelf(state: State, furniture: Id, shelf: number, product: Cat
     moveUnits(state, { product, units: some, from: owner, to: { at: 'onShelf', furniture, shelf } })
   }
 }
+/** Dei pezzi in mano al proprietario, da un posto libero dello scarico. */
+export function toHand(state: State, product: CatalogId, units: number): void {
+  const crate = state.dock.indexOf(null)
+  toDock(state, crate, product, units)
+  moveUnits(state, { product, units, from: { at: 'atDock', crate }, to: { at: 'carried', person: ownerOf(state).id } })
+}
 function arrive(state: State, product: CatalogId, units: number, to: Where): void {
   const order = { id: newId(state), goods: [] }
   state.orders.push(order)

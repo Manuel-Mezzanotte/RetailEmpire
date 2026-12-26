@@ -33,27 +33,20 @@ export function stopWalking(state: State, person: PersonState): void {
   tellRoad(state, person)
 }
 
-/** La sveglia di chi cammina: è arrivato in una casella, o sta per partire. Fa il prossimo passo, se ce n'è uno. */
-export function walkOn(state: State, person: PersonState): void {
-  person.from = null
-  person.since = state.now
+/** Fa il prossimo passo verso la sua meta. Falso se è arrivato, se gli hanno detto di fermarsi, o se la strada si è chiusa e non ce n'è un'altra (PA-38). */
+export function stepOn(state: State, person: PersonState): boolean {
   const way = nextWay(state, person)
-  if (way === null) {
-    const wasGoing = person.goal !== null
-    person.goal = null
-    person.heading = null
-    if (wasGoing) tellRoad(state, person)
-  } else {
-    person.from = person.cell
-    person.cell = cellBeside(person.cell, way)     // chi parte occupa subito la casella d'arrivo
-    person.facing = way
-    person.heading = way
-    setWake(state, 'person', person, state.now + WALK_CELL)
-  }
+  if (way === null) return false
+  person.from = person.cell
+  person.cell = cellBeside(person.cell, way)       // chi parte occupa subito la casella d'arrivo
+  person.facing = way
+  person.heading = way
+  setWake(state, 'person', person, state.now + WALK_CELL)
   show(state, person)
+  return true
 }
 
-/** Da che parte andare; `null` se è arrivato, se gli hanno detto di fermarsi, o se la strada si è chiusa e non ce n'è un'altra (PA-38). */
+/** Da che parte andare; `null` se non c'è nessun passo da fare. */
 function nextWay(state: State, person: PersonState): Facing | null {
   if (person.goal === null || person.goal === person.cell) return null
   const map = roadsTo(planOf(state), [person.goal], walkersOf(person))

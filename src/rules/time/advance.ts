@@ -3,12 +3,12 @@
 import type { Time } from '../../shared/basics'
 import { arrive } from '../plan/furniture'
 import type { State } from '../state'
-import { walkOn } from '../walk/walk'
+import { wakeUp } from '../tasks/tasks'
 import { midnight } from './midnight'
 import { wakesOf, type Bell, type Rung, type Wake } from './wakes'
 
 /** Che cosa succede quando suona una sveglia. */
-const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = { midnight, furniture: arrive, person: walkOn }
+const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = { midnight, furniture: arrive, person: wakeUp }
 function ring<B extends Bell>(state: State, { bell, thing }: Wake<B>): void { RING[bell](state, thing) }
 
 /**
