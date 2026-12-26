@@ -14,13 +14,17 @@ import { go, nodeRules, PAGE, pause } from './node-rules'
 type Loose = any
 const fileOf = (state: State): Loose => JSON.parse(JSON.stringify(pack(state)))
 
-/** Una partita piena, con almeno una sagoma in viaggio e un ripiano con della merce, in due momenti diversi. */
+/**
+ * Una partita piena, con almeno una sagoma in viaggio e un ripiano con della merce, in due momenti diversi. Fra l'uno e l'altro cambiano
+ * anche i pezzi negli arredi: a dire che un file è fatto di due copie sono i totali, e con gli stessi pezzi tornerebbero.
+ */
 const [early, late, full] = ((): [Loose, Loose, State] => {
   const busy = new BusyShop(newShop(), 7), { state } = busy, steps = (many: number): void => { for (let i = 0; i < many; i++) busy.step() }
+  const inFurniture = (): number => state.furniture.flatMap(({ shelves }) => shelves).reduce((sum, { units }) => sum + units, 0)
   steps(1_500)
-  const before = fileOf(state)
+  const before = fileOf(state), then = inFurniture()
   steps(300)
-  while (!state.furniture.some((piece) => piece.state === 'ghost') || !state.furniture.some(({ shelves }) => shelves.some(({ units }) => units > 0))) busy.step()
+  while (!state.furniture.some((piece) => piece.state === 'ghost') || inFurniture() === 0 || inFurniture() === then) busy.step()
   return [before, fileOf(state), state]
 })()
 

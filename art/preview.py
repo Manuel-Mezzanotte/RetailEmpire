@@ -2,8 +2,8 @@
 
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
-La scena è un JSON: `things` (file, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high, colors), `people` (file, at, turn,
-clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `floor`, `brand`.
+La scena è un JSON: `things` (file, piece, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high, colors), `people` (file, at,
+turn, clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `floor`, `brand`. `piece` serve ai file con tanti pezzi: truck.
 `stock` dice il prodotto di ogni ripiano e quanti pezzi: {"1": ["spaghetti", 26]}. `load` è il prodotto del collo portato in mano.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
 """
@@ -158,8 +158,9 @@ def place(thing, brand):
     new = [o for o in bpy.data.objects if o not in before]
     root = next(o for o in new if o.parent is None)
     zones = [dict(z) for z in root['zones']]
-    pivots = {o.name.split('.')[0]: o for o in new if o.name.startswith('pivot_')}
-    keep = thing.get('lod', 'near')
+    of = f"{thing['piece']}_" if 'piece' in thing else ''            # in un file con tanti pezzi ogni nome comincia con il suo
+    pivots = {o.name.split('.')[0].removeprefix(of): o for o in new if o.name.startswith(f'{of}pivot_')}
+    keep = of + thing.get('lod', 'near')
     for o in new:
         if o.type != 'MESH':
             continue
@@ -167,11 +168,12 @@ def place(thing, brand):
             bpy.data.objects.remove(o)
             continue
         part = paint(o, zones, thing.get('colors', {}), brand)
-        for name, amount in thing.get('open', {}).items():          # 0 chiusa, 1 aperta
+        for name, amount in thing.get('open', {}).items():          # 0 chiusa, 1 aperta; per una ruota, i gradi di cui ha girato
             p, k = pivots[name], int(name.split('_')[1])
             at = Vector((p.location.x, p.location.y, p.location.z))
-            if p['kind'] == 'turn':
-                move = Matrix.Translation(at) @ Matrix.Rotation(math.radians(p['amount'] * amount), 4, 'Z') @ Matrix.Translation(-at)
+            if p['kind'] in ('turn', 'roll'):
+                turn = Matrix.Rotation(math.radians(p['amount'] * amount), 4, 'Z') if p['kind'] == 'turn' else Matrix.Rotation(math.radians(amount), 4, 'X')
+                move = Matrix.Translation(at) @ turn @ Matrix.Translation(-at)
             else:
                 move = Matrix.Translation((p['amount'] * amount, 0, 0) if p['kind'] == 'slide' else (0, 0, p['amount'] * amount))
             for i in np.nonzero(part == k)[0]:

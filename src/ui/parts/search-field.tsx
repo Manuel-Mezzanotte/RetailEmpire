@@ -23,7 +23,7 @@ export function SearchField({ label, value, onChange }: SearchFieldProps) {
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}
         autoComplete="off"
-        className="h-10 w-full rounded-xl border border-input bg-card pr-3 pl-10 text-base placeholder:text-muted-foreground"
+        className="h-9 w-full rounded-xl border border-input bg-card pr-3 pl-10 text-base placeholder:text-muted-foreground"
       />
     </label>
   )

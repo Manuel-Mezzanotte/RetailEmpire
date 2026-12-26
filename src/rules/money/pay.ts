@@ -41,11 +41,12 @@ export function pay(state: State, payment: Payment): void {
   tell(state, { is: 'balance', at: now, now: money.balance })
 }
 
-/** A mezzanotte: si chiude il conto del giorno, si apre quello nuovo, e si tolgono le righe troppo vecchie. */
-export function closeAccount(state: State): void {
-  const { money } = state
+/** A mezzanotte: si chiude il conto del giorno, si apre quello nuovo, e si tolgono le righe troppo vecchie. Dà quello chiuso. */
+export function closeAccount(state: State): DayAccount {
+  const { money } = state, closed = openAccount(state)
   const today = dayOf(state.now)
   money.days.push({ day: today, kinds: [] })
   // riga per riga restano i sette giorni finiti prima di oggi, più oggi; degli altri resta il totale di ogni voce (SO-29)
   money.rows = money.rows.filter((row) => row.day >= today - LEDGER_DAYS)
+  return closed
 }

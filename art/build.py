@@ -29,6 +29,7 @@ def options(argv):
 (WHAT, WHICH), BLEND = options(sys.argv)
 
 import bpy  # noqa: E402
+import numpy as np  # noqa: E402
 import kit  # noqa: E402
 
 OUT, SHEETS = os.path.join(ROOT, 'public/models'), os.path.join(ROOT, 'src/shared/symbols/packs.json')
@@ -108,6 +109,7 @@ def jobs():
     out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     out.append(Job('', 'sign', 'sign', lambda: many('sign', *importlib.import_module('store_sign').sign())))
     out.append(Job('', 'outdoor', 'outdoor', lambda: many('outdoor', importlib.import_module('outdoor').outdoor(kit.Model), {})))
+    out.append(Job('', 'vehicles', 'vehicles', lambda: many('vehicles', *importlib.import_module('vehicles').vehicles())))
     return [job for job in out if job.wanted()]
 
 
@@ -155,6 +157,8 @@ def many(name, made, notes):
             ob[key] = value
         for h in m.hooks:
             empty(h['name'], root, h['at'], h['data'])
+        for p in m.pivots if m.lod == 0 else ():                    # un perno porta il nome del suo pezzo: truck_pivot_1
+            empty(f"{m.name.removesuffix('_near')}_{p['name']}", root, p['at'], {'kind': p['kind']} | ({'radius': p['radius']} if p['radius'] else {'amount': p['amount']}))
         print(f'·   {m.name}: {m.triangles()} triangoli')
     for point in notes.keys() - {m.name for m in made}:
         empty(point, root, data=notes[point])
@@ -194,6 +198,33 @@ def export(path, texcoords=False, **more):
         filepath=path, export_format='GLB', export_yup=True, export_extras=True, export_attributes=True,
         export_materials='EXPORT', export_vertex_color='NONE', export_all_vertex_colors=False,
         export_active_vertex_color_when_no_material=False, export_apply=False, **more)
+
+
+# In quante parti si divide un metro, una normale e l'ombra cotta. L'occhio non se ne accorge, e il file da scaricare pesa fino a un quarto in meno.
+FINE = {'POSITION': 4096, 'NORMAL': 256, '_DATA': 128}
+
+
+def shorten(path):
+    """Accorcia i numeri di un file appena scritto: cifre che non si vedono non si comprimono."""
+    with open(path, 'rb') as f:
+        raw = f.read()
+    size = int.from_bytes(raw[12:16], 'little')
+    book, data = json.loads(raw[20:20 + size]), bytearray(raw[28 + size:])
+    for mesh in book['meshes']:
+        for piece in mesh['primitives']:
+            for name, parts in FINE.items():
+                it = book['accessors'][piece['attributes'][name]]
+                wide = {'VEC3': 3, 'VEC4': 4}[it['type']]
+                rows = np.frombuffer(data, '<f4', it['count'] * wide, book['bufferViews'][it['bufferView']].get('byteOffset', 0)).reshape(-1, wide)
+                rows = rows[:, 2] if name == '_DATA' else rows      # degli altri tre numeri, due sono interi e il quarto dipende dal pezzo (modelli.md, 3.4)
+                rows[...] = np.round(rows * parts) / parts + 0.0    # + 0.0: niente zeri col meno
+                if 'min' in it:
+                    it['min'], it['max'] = rows.min(0).tolist(), rows.max(0).tolist()
+    text = json.dumps(book, ensure_ascii=False, separators=(',', ':')).encode()
+    text += b' ' * (-len(text) % 4)
+    word = lambda n: n.to_bytes(4, 'little')
+    with open(path, 'wb') as f:
+        f.write(raw[:8] + word(28 + len(text) + len(data)) + word(len(text)) + b'JSON' + text + word(len(data)) + b'BIN\0' + data)
 
 
 def write_index(done, whole):
@@ -247,6 +278,8 @@ def main():
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, job.name + '.glb')
         export(path, **how)
+        if job.name == 'vehicles':                                  # gli altri al prossimo rifacimento di tutti
+            shorten(path)
         if BLEND:
             bpy.ops.wm.save_as_mainfile(filepath=path.replace('.glb', '.blend'))
         key = f'{job.folder}/{job.name}' if job.folder else job.name

@@ -2,10 +2,14 @@
 import type { CatalogId, Cell, Cents, Id, Named, Time } from './basics'
 import type { PageRequest } from './pages'
 
-/** Come si rimedia: il primo che vale. `coming`: la merce la sta già portando il proprietario; dalla fase 3, se la porta un altro, `who` è il suo nome. */
+/**
+ * Come si rimedia: il primo che vale. `coming`: la merce la sta già portando il proprietario; dalla fase 3, se la porta un altro, `who` è
+ * il suo nome. `aboard`: è arrivata, ma aspetta sul camion che si liberi un posto (ME-35).
+ */
 export type Remedy =
   | { readonly then: 'coming'; readonly who?: string }
   | { readonly then: 'restock' }
+  | { readonly then: 'aboard' }
   | { readonly then: 'arrives'; readonly at: Time }
   | { readonly then: 'order' }
 

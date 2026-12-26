@@ -13,6 +13,7 @@ function whatToDo(missing: Facts['product.missing']): string {
   switch (missing.then) {
     case 'coming': return missing.who === undefined ? 'Ci stai già portando la merce.' : `${missing.who} lo sta portando.`
     case 'restock': return 'Nel retro ce n’è: rifornisci.'
+    case 'aboard': return 'È ancora sul camion: fai posto e scende.'
     case 'arrives': return `Arriva alle ${hour(missing.at)}.`
     case 'order': return 'Ordina altri colli.'
   }
@@ -22,6 +23,7 @@ function whichBags(bags: Facts['checkout.bags']): string {
   switch (bags.then) {
     case 'coming': return bags.who === undefined ? 'Ci stai già portando le buste.' : `${bags.who} le sta portando.`
     case 'restock': return 'Nel retro ci sono le buste: rifornisci.'
+    case 'aboard': return 'Le buste sono sul camion: fai posto.'
     case 'arrives': return `Le buste nuove arrivano alle ${hour(bags.at)}.`
     case 'order': return 'Ordina un collo di buste.'
   }
@@ -36,10 +38,14 @@ function whatStops(bags: Facts['checkout.bags']): string {
   }
 }
 
+/** Se sono divisi, un numero per posto: insieme fanno quelli arrivati. */
 function whereTheyAre({ crates, stockroom, dock }: Facts['delivery.arrived']): string {
-  if (dock === 0 && stockroom === crates) return plural(crates, 'È in magazzino.', 'Sono tutti in magazzino.')
-  if (stockroom === 0 && dock === crates) return plural(crates, 'È allo scarico.', 'Sono tutti allo scarico.')
-  return `${plural(stockroom, '1 è', `${count(stockroom)} sono`)} in magazzino, ${count(dock)} allo scarico.`
+  const aboard = crates - stockroom - dock
+  if (stockroom === crates) return plural(crates, 'È in magazzino.', 'Sono tutti in magazzino.')
+  if (dock === crates) return plural(crates, 'È allo scarico.', 'Sono tutti allo scarico.')
+  if (aboard === crates) return plural(crates, 'È ancora sul camion.', 'Sono ancora sul camion.')
+  const [first, ...others] = ([[stockroom, 'in magazzino'], [dock, 'allo scarico'], [aboard, 'sul camion']] as const).filter(([some]) => some > 0)
+  return `${[`${plural(first[0], '1 è', `${count(first[0])} sono`)} ${first[1]}`, ...others.map(([some, where]) => `${count(some)} ${where}`)].join(', ')}.`
 }
 
 export const notices: NoticeTexts = {
@@ -72,7 +78,7 @@ export const notices: NoticeTexts = {
     }[then]),
   }),
   'delivery.arrived': (delivery) => ({
-    first: plural(delivery.crates, 'Oggi è arrivato 1 collo', `Oggi sono arrivati ${count(delivery.crates)} colli`),
+    first: plural(delivery.crates, 'È arrivato 1 collo', `Sono arrivati ${count(delivery.crates)} colli`),
     second: whereTheyAre(delivery),
   }),
   'day.closed': ({ day, profit }) => ({ first: `Il conto di ${weekday(day)} è pronto`, second: `Utile ${money(profit)}.` }),

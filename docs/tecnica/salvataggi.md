@@ -31,7 +31,7 @@ Tutto lo stato di [regole.md](regole.md), 3, tranne ciò che si ricava. In più 
 | Le ore di un solo piano, reparto o prodotto | 7 giorni. Si ricavano dalle visite: qui si scrive solo il personale di ogni reparto, dalla fase 3 | SO-38, 39, 46, 77 | 7 kB |
 | I passaggi, per casella e per reparto | L'ora in corso e quella prima | SV-99 | 48 kB |
 | I totali di ogni giorno | Sempre: conto, clienti, cause, e ciò che serve all'attrattiva | CL-28, 29, 132; SO-36 | 48 kB |
-| Gli avvisi | 7 giorni | SC-130 | 2 kB |
+| Gli avvisi | 7 giorni; qui ne nascono 60 al giorno | SC-130 | 9 kB |
 | I turni, dalla fase 3 | La settimana scorsa, questa e la prossima, con un sì o no per ogni giorno già preparato 💡. *Perché anche la scorsa:* un turno della domenica notte finisce di lunedì | SQ-29, 42, 178 | 7 kB |
 | Il lavoro di ogni persona, dalla fase 3 | 7 giorni 💡, ora per ora: lavori finiti, minuti attivi, e com'è passato il resto. Giorno per giorno, che cosa ha mosso il suo umore | SO-47, 48; SQ-84 | 16 kB |
 | I ladri usciti, uno per uno, dalla fase 3 | 7 giorni 💡: numero, profilo, lista, che cosa ha preso ognuno e com'è finita; di chi esce a mani vuote la causa con la sua fotografia, come in una visita (CL-99). Poi i totali di ogni giorno: merce rubata, merce ripresa, e quante volte una guardia ha chiamato la polizia | SC-37, 229, 230; SQ-146, 151; SV-58 | 20 kB |

@@ -5,18 +5,18 @@ import { advance, apply, check, fingerprint, type State } from '../../src/rules'
 import { lot } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import type { Reply } from '../../src/shared/reasons'
-import { newShop } from './shop'
+import { shopWith } from './placing'
 
-/** Un negozio con un acquisto in viaggio e il proprietario a metà strada: c'è qualcosa da rovinare. */
+/** Un negozio con uno scaffale pronto, un acquisto in viaggio e il proprietario a metà strada: c'è qualcosa da rovinare. */
 function lively(): State {
-  const state = newShop()
+  const state = shopWith(['wall-shelf-small', 9, 9, 2])
   assert.ok(apply(state, { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(5, 9), facing: 2 }, cost: 15_000 }).ok)
   assert.ok(apply(state, { do: 'owner.go', to: lot(3, 4) }).ok)
   advance(state, state.now + 1_300)
   return state
 }
-/** L'id dello scaffale comprato. */
-const SHELF = lively().furniture.at(-1)!.id
+/** Lo scaffale pronto, e quello comprato. */
+const [READY, SHELF] = lively().furniture.slice(-2).map(({ id }) => id)
 const send = (state: State, command: unknown): Reply => apply(state, command as Command)
 /** La mossa si rifiuta, con un motivo, e non cambia niente: né adesso, né da lì a un'ora. */
 function refused(command: unknown, why?: string): void {
@@ -48,6 +48,9 @@ test('regole, 11: una mossa con un numero assurdo si rifiuta e non cambia niente
     refused({ do: 'goods.order', lines: odd, cost: 2_200 })
     refused({ do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: odd })
     for (const field of ['product', 'crates']) refused({ do: 'goods.order', lines: [{ product: 'rice', crates: 1, [field]: odd }], cost: 2_200 })
+    refused({ do: 'shelf.assign', furniture: odd, shelves: [1], product: 'rice' })
+    for (const shelves of [odd, [odd], [1, odd]]) refused({ do: 'shelf.assign', furniture: READY, shelves, product: 'rice' })
+    if (odd !== null) refused({ do: 'shelf.assign', furniture: READY, shelves: [1], product: odd })          // `null` toglie il cartellino
   }
 })
 
@@ -75,6 +78,7 @@ const GOOD: { readonly [Name in Command['do']]?: Extract<Command, { do: Name }> 
   'furniture.move': { do: 'furniture.move', furniture: SHELF, place: { ...lot(7, 9), facing: 2 } },
   'furniture.sell': { do: 'furniture.sell', furniture: SHELF, value: 4_500 },
   'goods.order': { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 },
+  'shelf.assign': { do: 'shelf.assign', furniture: READY, shelves: [1], product: 'rice' },
   'owner.go': { do: 'owner.go', to: lot(3, 6) },
   'owner.stop': { do: 'owner.stop' },
   'owner.work': { do: 'owner.work', work: { kind: 'build', furniture: SHELF } },
@@ -85,13 +89,13 @@ test('regole, 11: una mossa a cui manca un pezzo, o con un pezzo di un altro tip
     for (const [name, value] of Object.entries(command)) {
       if (name === 'do') continue
       pieces += 1
-      for (const missing of [undefined, null, 'x', {}, []]) refused({ ...command, [name]: missing }, 'impossible')
+      for (const missing of [undefined, null, 'x', {}, []]) if (missing !== null || name !== 'product') refused({ ...command, [name]: missing }, 'impossible')
       refused(Object.fromEntries(Object.entries(command).filter(([key]) => key !== name)), 'impossible')
       if (typeof value !== 'object') continue
       for (const inner of Object.keys(value)) refused({ ...command, [name]: { ...value, [inner]: undefined } }, 'impossible')
     }
   }
-  assert.equal(pieces, 12)
+  assert.equal(pieces, 15)
 })
 test('regole, 11: un pezzo in più in una mossa non conta, e nella partita non entra', () => {
   for (const command of Object.values(GOOD)) {

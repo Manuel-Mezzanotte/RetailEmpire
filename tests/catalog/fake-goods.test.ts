@@ -73,7 +73,19 @@ test('TECNICA 11: il carrello dice quanto manca, che cosa non si potrebbe esporr
   shop.piece(FREE_RACK).look = { ...shop.piece(FREE_RACK).look, model: 'cold-storage-rack' }
   assert.equal(cart(shop, lines).lacking.length, 1)
   for (const slot of [0, 1]) shop.piece(slot).look = { ...shop.piece(slot).look, shelves: [{ product: 'paper-bags', units: 0 }] }
-  assert.deepEqual([cart(shop, lines).withoutBags, cart(shop, [{ product: 'paper-bags', crates: 1 }]).withoutBags], [true, false])
+  const bags = [{ product: 'paper-bags', crates: 1 }]
+  assert.deepEqual([cart(shop, lines).withoutBags, cart(shop, bags).withoutBags, cart(shop, []).withoutBags, cart(shop, bags).lacking], [true, false, false, []])
+  // le buste stanno alla cassa: senza nemmeno una non saprebbero dove andare
+  for (const slot of [0, 1]) shop.pieces.delete(slot)
+  assert.deepEqual(cart(shop, bags).lacking, [{ product: 'paper-bags', category: 'checkouts' }])
+})
+
+test('TECNICA 11: ciò che non è un ordine non ha un carrello, e non si paga', () => {
+  const shop = newShop(), twice = [{ product: 'rice', crates: 1 }, { product: 'rice', crates: 2 }]
+  for (const lines of [twice, [{ product: 'rice', crates: 0 }], [{ product: 'rice', crates: 1.5 }]]) {
+    assert.equal(readPage(shop, { page: 'cart', cart: lines }), null)
+    assert.deepEqual(shop.apply({ do: 'goods.order', lines, cost: 0 }), { ok: false, why: HIDDEN })
+  }
 })
 
 test('TECNICA 11: un ordine si paga al prezzo che si è letto; poi si vede in viaggio, in «Ordina» e in magazzino', () => {

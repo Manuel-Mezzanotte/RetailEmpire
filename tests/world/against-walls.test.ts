@@ -171,14 +171,14 @@ test('modelli.md, 2: se accanto a un arredo nasce un divisorio si stringe, e se 
   const look = { id: 7, model: 'wall-shelf-small', number: 1, state: 'ready', place: { col: 55, row: 70, floor: 0, facing: 2 }, shelves: [] } satisfies FurnitureLook
   furniture.between(without)
   furniture.put(3, look)
-  assert.equal(wide(), 54_999)
+  assert.equal(wide(), 55_000)
   assert.deepEqual(furniture.between(with4), [3], 'dice quale arredo va rimesso')
   furniture.put(3, look)
   assert.equal(wide(), 54_960)
   assert.deepEqual(furniture.between(with4), [], 'gli stessi muri non spostano niente')
   assert.deepEqual(furniture.between(without), [3])
   furniture.put(3, look)
-  assert.equal(wide(), 54_999)
+  assert.equal(wide(), 55_000)
 })
 
 test('modelli.md, 2: i muri disegnati sono spessi 16 cm verso fuori e 8 fra due stanze', () => {

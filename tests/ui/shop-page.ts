@@ -24,7 +24,7 @@ export async function withShopPage(address: string, run: (page: Page) => Promise
 }
 
 export const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
-export const tablet = (page: Page): Locator => page.getByRole('dialog', { name: 'Costruisci' })
+export const tablet = (page: Page, section = 'Costruisci'): Locator => page.getByRole('dialog', { name: section })
 /** Le scritte di una cosa, una riga per volta, con gli spazi normali. */
 export const lines = async (thing: Locator): Promise<string[]> => (await thing.innerText()).replaceAll('\u00a0', ' ').split('\n').map((line) => line.trim()).filter(Boolean)
 /** Aspetta di leggere un saldo nella barra in alto: dopo un acquisto cambia un attimo dopo. */
