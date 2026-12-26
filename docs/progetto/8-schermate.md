@@ -559,7 +559,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». Una ⓘ ricorda che il prezzo è del collo intero. La riga del carrello, in fondo, c'è anche quando è vuoto: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse. `fase 1 · guida 10`
+**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo, con una ⓘ che ricorda che è del collo intero, e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». La riga del carrello, in fondo, c'è anche quando è vuoto. *Perché: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse.* `fase 1 · guida 10`
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 
