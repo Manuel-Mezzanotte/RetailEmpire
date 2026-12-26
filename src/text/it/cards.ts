@@ -9,8 +9,7 @@ import type { SayingTexts, Topic } from '../sentences'
 const { money, count, duration } = format.it
 
 /** Che posto ha un ripiano nel suo arredo, per dirlo a parole. `row`: la riga dall'alto; `null` ciò che non serve a riconoscerlo. */
-export interface ShelfSpot {
-  readonly product: CatalogId | null
+export interface ShelfPlace {
   readonly isModule: boolean
   readonly row: number | null
   readonly side: 'left' | 'right' | 'front' | 'back' | null
@@ -18,6 +17,11 @@ export interface ShelfSpot {
 }
 const NTH = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo']
 const SIDES = { left: 'a sinistra', right: 'a destra', front: 'davanti', back: 'dietro' }
+function placeOf({ isModule, row, side, door }: ShelfPlace): string {
+  const thing = isModule ? 'modulo' : 'ripiano', where = side ? SIDES[side] : ''
+  const place = row ? `${NTH[row - 1]} ${thing} ${where}`.trim() : side === 'left' || side === 'right' ? `${thing} ${where}` : where
+  return [place, door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
+}
 
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
@@ -58,12 +62,10 @@ export const cards = {
       assigned: 'assegnato',
       free: 'libero',
       freeModule: 'Libero',
+      // «terzo ripiano a destra»; niente, se l'arredo ne ha uno solo
+      place: placeOf,
       // «Burro, terzo ripiano a destra»
-      chosen: ({ product, isModule, row, side, door }: ShelfSpot) => {
-        const thing = isModule ? 'modulo' : 'ripiano', where = side ? SIDES[side] : ''
-        const place = row ? `${NTH[row - 1]} ${thing} ${where}` : side === 'front' || side === 'back' ? where : `${thing} ${where}`
-        return [product ? nameOf(product).it : isModule ? 'Libero' : 'Nessun prodotto', place.trim(), door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
-      },
+      chosen: ({ product, ...place }: ShelfPlace & { product: CatalogId | null }) => [product ? nameOf(product).it : place.isModule ? 'Libero' : 'Nessun prodotto', placeOf(place)].filter(Boolean).join(', '),
     },
   },
   /** «Assegna prodotto»: l'elenco che prende il posto della scheda (SC-61). */
