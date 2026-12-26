@@ -29,7 +29,7 @@ export function opened(state: State, closedSince: Time): void {
   // chi è stato rimandato a un minuto in cui era di nuovo chiuso è rimasto a casa
   const late = visits.late.filter(({ at }) => at >= now)
   for (const day of today > 1 ? [today - 1, today] : [today]) for (const { group, at } of wishesOf(seed, day)) {
-    if (at >= from && at < now) late.push({ group, day, at: now + pick(HALF_HOUR, seed, STREAM.firstHalfHour, group, day) })
+    if (at >= from && at < now && !(day === today && visits.inside.includes(group))) late.push({ group, day, at: now + pick(HALF_HOUR, seed, STREAM.firstHalfHour, group, day) })
   }
   visits.late = late
   waitForNext(state, now)

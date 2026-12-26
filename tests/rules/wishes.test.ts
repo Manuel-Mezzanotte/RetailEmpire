@@ -17,11 +17,11 @@ const often = (days: number, people: number, is: (seed: number, visit: { group: 
 }
 const near = (found: number, wanted: number, by: number, what: string): void => assert.ok(Math.abs(found - wanted) <= by, `${what}: ${found}, e non ${wanted}`)
 
-test('da lunedì a domenica vorrebbero venire 104, 117, 111, 130, 150, 156 e 143 persone, e la settimana dopo lo stesso (CL-15)', () => {
+test('CL-15: da lunedì a domenica vorrebbero venire 104, 117, 111, 130, 150, 156 e 143 persone, e la settimana dopo lo stesso', () => {
   assert.deepEqual(range(14).map((day) => wishesOf(1, day + 1).length), [104, 117, 111, 130, 150, 156, 143, 104, 117, 111, 130, 150, 156, 143])
 })
 
-test('ogni fascia ha i suoi clienti su cento, e dentro la fascia il minuto è a sorte (CL-16)', () => {
+test('CL-16: ogni fascia ha i suoi clienti su cento, e dentro la fascia il minuto è a sorte', () => {
   const ends = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24], TABLE = [[1, 2, 11, 14, 13, 11, 21, 21, 5, 1], [1, 2, 10, 13, 9, 17, 28, 14, 4, 2]]
   for (const [row, days] of [[0, 1, 2, 3, 4], [5, 6]].entries()) {
     const found = ends.map(() => 0), early = ends.map(() => 0)
@@ -44,7 +44,7 @@ test('ogni fascia ha i suoi clienti su cento, e dentro la fascia il minuto è a 
   }
 })
 
-test('chi vorrebbe venire è già deciso, in ordine di minuto: lo dicono il seme e il giorno, e nient’altro (CL-13)', () => {
+test('CL-13: chi vorrebbe venire è già deciso, in ordine di minuto: lo dicono il seme e il giorno, e nient’altro', () => {
   const [one, again, later, other] = [wishesOf(5, 3), wishesOf(5, 3), wishesOf(5, 10), wishesOf(6, 3)]
   assert.deepEqual(one, again)
   assert.deepEqual(one.map(({ group }) => group).sort((a, b) => a - b), range(111))
@@ -55,13 +55,13 @@ test('chi vorrebbe venire è già deciso, in ordine di minuto: lo dicono il seme
   assert.notDeepEqual(one, other)
 })
 
-test('il peso di un prodotto è quello del suo reparto per la richiesta (CL-44, CL-45)', () => {
+test('CL-44, CL-45: il peso di un prodotto è quello del suo reparto per la richiesta', () => {
   // in millesimi: banco frigo 13, dispensa 9; alta 3, media 2, bassa 1
   assert.deepEqual(['fresh-milk', 'butter', 'spaghetti', 'olive-oil', 'couscous'].map(weightOf), [39_000, 26_000, 27_000, 18_000, 9_000])
   assert.throws(() => weightOf('paper-bags'), /paper-bags/)
 })
 
-test('ogni prodotto serve con una probabilità su cento di 2,5 volte il suo peso (CL-144)', () => {
+test('CL-144: ogni prodotto serve con una probabilità su cento di 2,5 volte il suo peso', () => {
   // il latte quasi sempre, l'olio quasi una volta su due
   for (const [product, wanted] of [['fresh-milk', 97.5], ['spaghetti', 67.5], ['olive-oil', 45], ['couscous', 22.5]] as const) {
     near(often(60, 200, (seed, visit) => neededBy(seed, visit, [product]).length === 1), wanted, 1.3, product)
@@ -73,7 +73,7 @@ test('ogni prodotto serve con una probabilità su cento di 2,5 volte il suo peso
   }
 })
 
-test('metà delle liste ha un articolo e metà due, nove su dieci fra ciò che ha un ripiano in sala (CL-40)', () => {
+test('CL-40: metà delle liste ha un articolo e metà due, nove su dieci fra ciò che ha un ripiano in sala', () => {
   const photo: PhotoState = { asked: [...CHILLED, ...PANTRY], shown: ['fresh-milk', 'spaghetti', 'olive-oil'] }
   let lists = 0, double = 0, items = 0, shown = 0
   for (const day of range(50)) for (const group of range(150)) {
@@ -98,21 +98,21 @@ test('metà delle liste ha un articolo e metà due, nove su dieci fra ciò che h
   assert.ok(mixed > 1.5 && mixed < 3.5, `${mixed}`)
 })
 
-test('chi non troverebbe niente di ciò che gli serve resta a casa (CL-40)', () => {
+test('CL-40: chi non troverebbe niente di ciò che gli serve resta a casa', () => {
   // in sala c'è solo l'olio, che serve 45 volte su cento: gli altri non partono, anche se gli serve la pasta
   const photo: PhotoState = { asked: PANTRY, shown: ['olive-oil'] }
   near(often(60, 200, (seed, visit) => listOf(seed, visit, photo).length > 0), 45, 1.3, 'chi parte')
   assert.ok(often(20, 100, (seed, visit) => listOf(seed, visit, photo).length === 0 && neededBy(seed, visit, PANTRY).length > 0) > 50)
 })
 
-test('se nessun prodotto ha un ripiano in sala si sceglie fra tutti quelli aperti; se non è aperto niente, nessuno parte (CL-39)', () => {
+test('CL-39: se nessun prodotto ha un ripiano in sala si sceglie fra tutti quelli aperti; se non è aperto niente, nessuno parte', () => {
   const seen = new Set<string>()
   for (const group of range(300)) for (const product of listOf(1, { group, day: 1 }, { asked: PANTRY, shown: [] })) seen.add(product)
   assert.deepEqual([...seen].sort(), PANTRY)
   assert.ok(range(300).every((group) => listOf(1, { group, day: 1 }, { asked: [], shown: [] }).length === 0))
 })
 
-test('fra i prodotti che servono gli articoli sono tutti alla pari (CL-43)', () => {
+test('CL-43: fra i prodotti che servono gli articoli sono tutti alla pari', () => {
   // due prodotti che servono sempre insieme: primo in lista metà delle volte ognuno
   const pair = ['fresh-milk', 'yogurt'], first = { 'fresh-milk': 0, yogurt: 0 } as Record<string, number>
   let both = 0

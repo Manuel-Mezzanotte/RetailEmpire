@@ -34,7 +34,13 @@ export function goShopping(state: State, person: PersonState): void {
   const places = placesFor(state, aim), map = roadsTo(planOf(state), places, 'customers'), steps = stepsFrom(map, person.cell)
   if (aim.place !== null && !places.includes(aim.place)) aim.place = null
   if (steps !== null && steps <= PLACE_STEPS) aim.place ??= placeFor(state, person, places)
-  if (aim.place === person.cell) return begin(state, person, deedAt(state, person, aim))
+  if (aim.place === person.cell) {
+    const deed = deedAt(state, person, aim)
+    begin(state, person, deed)
+    // da adesso quei pezzi sono suoi: chi li stava andando a togliere di lì guarda se il suo viaggio va ancora bene (ME-51)
+    if (deed.gesture.kind === 'pick') checkTrips(state)
+    return
+  }
   person.goal = aim.place ?? (steps !== null && steps > PLACE_STEPS ? arrivalFrom(map, person.cell, person.heading) : null)
   if (stepOn(state, person)) return
   // i posti sono tutti presi: aspetta dov'è. Chi ne lascia uno lo sveglia
@@ -178,7 +184,7 @@ export function finishShopping(state: State, person: PersonState, gesture: Picki
   }
   leavePlace(state, person)
   if (faceOf(person) !== face) tell(state, { is: 'mood', at: state.now, who: beside(state).people.of(person.id), face: faceOf(person), hurry: false })
-  // chi stava portando della merce a quel ripiano, o via da lì, guarda se il suo viaggio va ancora bene (ME-51)
+  // sul ripiano c'è di nuovo posto: chi sta portando della merce ci pensa di nuovo
   if (gesture.kind === 'pick') checkTrips(state)
 }
 

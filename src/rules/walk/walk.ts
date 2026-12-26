@@ -39,6 +39,7 @@ export function stepOn(state: State, person: PersonState): boolean {
   const way = nextWay(state, person)
   if (way === null) return false
   person.from = person.cell
+  person.since = state.now                         // anche chi stava fermo da un pezzo, come in fila
   person.cell = cellBeside(person.cell, way)       // chi parte occupa subito la casella d'arrivo
   person.facing = way
   person.heading = way
