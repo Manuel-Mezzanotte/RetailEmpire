@@ -6,9 +6,11 @@ export const metadata: Metadata = { title: 'Finanze' }
 
 /**
  * `/dev/finance`: «Finanze» nel tablet vero, sopra la mappa piatta e le regole finte. Finché non ha il suo pulsante nella barra in basso si apre
- * dall'ingranaggio, al posto della pagina «Partita». Di suo ogni pagina ha l'esempio pieno; con `?show=empty` quello vuoto.
+ * dall'ingranaggio, al posto della pagina «Partita»: di suo il conto, con `?page=ledger` il registro. Ogni pagina ha l'esempio pieno; con
+ * `?show=empty` quello vuoto.
  */
-export default async function Page({ searchParams }: { readonly searchParams: Promise<{ readonly show?: string }> }) {
+export default async function Page({ searchParams }: { readonly searchParams: Promise<{ readonly show?: string; readonly page?: string }> }) {
   await connection()
-  return <FinancePage show={(await searchParams).show === 'empty' ? 'empty' : 'full'} />
+  const { show, page } = await searchParams
+  return <FinancePage show={show === 'empty' ? 'empty' : 'full'} page={page === 'ledger' ? 'ledger' : 'account'} />
 }

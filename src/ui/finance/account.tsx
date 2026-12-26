@@ -24,7 +24,7 @@ interface AccountProps {
 
 /** «Conto» (SC-86): il giorno in cima, che si gira con ‹ e ›; a sinistra i soldi, a destra chi ha comprato, chi no e perché. */
 export function Account({ day, onDay }: AccountProps) {
-  const { page } = useLastPage<AccountPage>(useShop(), day === null ? { page: 'account' } : { page: 'account', of: day }), { words } = useTexts(finance).account
+  const { page } = useLastPage<AccountPage>(useShop(), day === null ? { page: 'account' } : { page: 'account', of: day }), { words: { day: name }, account: { words } } = useTexts(finance)
   if (!page) return null
   const turn = (to: number | null): void => onDay(to === dayOf(page.at) ? null : to)
   return (
@@ -35,7 +35,7 @@ export function Account({ day, onDay }: AccountProps) {
           <Turn icon={ChevronLeft} label={words.before} to={page.previous} onTurn={turn} />
           {/* largo come il giorno più lungo: girando, le frecce restano sotto il mouse */}
           <h2 aria-live="polite" className="min-w-72 text-center text-lg font-semibold">
-            {words.day(page)}{page.today && <span className="font-normal text-muted-foreground">{`, ${words.soFar}`}</span>}
+            {name(page)}{page.today && <span className="font-normal text-muted-foreground">{`, ${words.soFar}`}</span>}
           </h2>
           <Turn icon={ChevronRight} label={words.after} to={page.next} onTurn={turn} />
         </header>

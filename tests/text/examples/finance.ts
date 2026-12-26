@@ -3,12 +3,13 @@ import type { finance as texts } from '@/text'
 import type { Examples } from '../check'
 
 export const finance: Examples<typeof texts.it> = {
+  words: { day: [{ day: 34 }] },
   account: {
     words: {
-      day: [{ day: 34 }],
       missing: [{ customers: 5 }, { customers: 1 }],
       price: [{ customers: 3 }, { customers: 1 }],
       closing: [{ customers: 2 }, { customers: 1 }],
     },
   },
+  ledger: { buttons: { show: [{ what: 'Banco frigo' }] } },
 }

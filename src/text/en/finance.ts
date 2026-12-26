@@ -6,6 +6,9 @@ const { count, weekday } = format.en
 const customerCount = (customers: number): string => plural(customers, '1 customer', `${count(customers)} customers`)
 
 export const finance: typeof italian = {
+  words: {
+    day: ({ day }) => `${weekday(day)} · day ${count(day)}`,
+  },
   account: {
     buttons: { goThere: 'Take me there' },
     info: {
@@ -13,7 +16,6 @@ export const finance: typeof italian = {
     },
     words: {
       title: 'Statement',
-      day: ({ day }) => `${weekday(day)} · day ${count(day)}`,
       soFar: 'so far',
       before: 'Previous day',
       after: 'Next day',
@@ -29,6 +31,29 @@ export const finance: typeof italian = {
       missing: ({ customers }) => `Product missing · ${customerCount(customers)}`,
       price: ({ customers }) => `Price too high · ${customerCount(customers)}`,
       closing: ({ customers }) => `The store was closing · ${customerCount(customers)}`,
+    },
+  },
+  ledger: {
+    buttons: {
+      showAll: 'Show: everything',
+      show: ({ what }) => `Show: ${what}`,
+    },
+    words: {
+      title: 'Ledger',
+      nothing: 'No transactions yet.',
+      all: 'Everything',
+      day: 'Day',
+      hour: 'Time',
+      what: 'Entry',
+      amount: 'Amount',
+      after: 'Balance after',
+      wholeDay: 'whole day',
+    },
+    moves: {
+      words: { sale: 'Receipt', goods: 'Goods order', furniture: 'Furniture', works: 'Building work', land: 'Land', resale: 'Refund' },
+    },
+    totals: {
+      words: { sale: 'Sales', goods: 'Goods orders', furniture: 'Furniture', works: 'Building work', land: 'Land', resale: 'Refunds' },
     },
   },
 }

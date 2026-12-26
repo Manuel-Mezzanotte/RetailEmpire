@@ -2,6 +2,7 @@
 export { EntryScreen } from './entry/entry-screen'
 export { PageNotFound } from './entry/page-not-found'
 export { Account } from './finance/account'
+export { Ledger } from './finance/ledger'
 export { GameScreen } from './game/game-screen'
 export type { GameStatus } from './game/open-shop'
 export { useKeys } from './keys'

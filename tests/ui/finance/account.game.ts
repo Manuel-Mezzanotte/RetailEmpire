@@ -16,7 +16,7 @@ const inAccount = (run: (page: Page) => Promise<void>, show = 'full'): Promise<v
 const part = (page: Page, name: string): Promise<string[]> => lines(tablet(page).getByRole('region', { name, exact: true }))
 const day = async (page: Page): Promise<string> => (await lines(tablet(page).getByRole('heading', { level: 2 }))).join('')
 /** Quale giorno si è chiesto alle regole: gli esempi rispondono sempre con lo stesso. */
-const asked = (page: Page, wanted: string): Promise<void> => page.getByTestId('day').getByText(wanted, { exact: true }).waitFor()
+const asked = (page: Page, wanted: string): Promise<void> => page.getByTestId('asked').getByText(wanted, { exact: true }).waitFor()
 
 test('il conto di un giorno: le righe dagli incassi all’utile, con il segno, e accanto chi ha comprato, chi no e perché', async () => {
   await inAccount(async (page) => {
