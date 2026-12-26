@@ -459,7 +459,7 @@ export interface ShelfCard {
 | `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
 | `bags.missing` | – | Una cassa senza buste, anche se quella accanto le ha: «Qui mancano le buste di carta.» 💡 |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
-| `nothing.missing` | – | «Non manca niente.» |
+| `nothing.missing` | – | «Tutto a posto.» |
 | `modules.room`, `modules.full` | – | Arredo da deposito: «Qui c’è ancora posto.», «Qui è tutto pieno.» 💡 |
 | `owner.idle`, `owner.going` | – | «Non stai facendo niente.», «Stai andando dove hai cliccato.» 💡 |
 | `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |

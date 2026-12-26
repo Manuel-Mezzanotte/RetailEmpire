@@ -17,14 +17,15 @@ const AWAY = { x: 18, y: 18 }, EDGE = 8
 /**
  * La riga nel negozio, accanto al puntatore o alla sagoma: il nome di ciò che si indica (SC-35), il prezzo o il motivo di una posa (SC-41),
  * un rifiuto, che per un pulsante sta sopra di lui (SC-39). Si sposta scrivendo nella pagina, senza passare da React: può farlo a ogni
- * fotogramma. Resta sempre dentro la finestra, anche se la sagoma ne è uscita.
+ * fotogramma. Resta sempre dentro la finestra, anche se la sagoma ne è uscita, e non passa sopra la scheda: solo il rifiuto di un suo pulsante
+ * si legge lì.
  */
 export function Beside({ words, open }: { readonly words: Words; readonly open: Open }) {
   const { controls } = useShop(), language = useLanguage(), box = useRef<HTMLDivElement>(null), size = useRef({ width: 0, height: 0 })
   const inside = contents(words, open, language), above = words.is === 'refusal' && words.above
   useLayoutEffect(() => { if (box.current) size.current = { width: box.current.offsetWidth, height: box.current.offsetHeight } })
-  useEffect(() => controls.follow((x, y) => {
-    const { width, height } = size.current, last = { left: window.innerWidth - width - EDGE, top: window.innerHeight - height - EDGE }
+  useEffect(() => controls.follow((x, y, covered) => {
+    const { width, height } = size.current, last = { left: window.innerWidth - (above ? 0 : covered) - width - EDGE, top: window.innerHeight - height - EDGE }
     // se a destra non ci sta si mette a sinistra del puntatore, mai sotto: coprirebbe ciò che si sta guardando
     const beside = x + AWAY.x > last.left ? x - AWAY.x - width : x + AWAY.x
     const left = Math.min(above ? x : beside, last.left), top = above ? y - height - EDGE : Math.min(y + AWAY.y, last.top)

@@ -355,7 +355,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-55 · Ogni arredo ha il suo numero.** È il nome del catalogo più un numero che non cambia mai, per esempio «Cassa 1» (CO-123). Si legge uguale nella scheda, negli avvisi, nei rifiuti e nei turni. `fase 1 · guida 7`
 
-**SC-56 · 💡 Prima di tutto, che cosa succede.** È una frase sola e comincia dal problema, se ce n'è uno: «Burro: nessun pezzo in sala.» Se va tutto bene lo dice: «Non manca niente.» `fase 1 · guida 19 e 41`
+**SC-56 · 💡 Prima di tutto, che cosa succede.** È una frase sola e comincia dal problema, se ce n'è uno: «Burro: nessun pezzo in sala.» Se va tutto bene lo dice: «Tutto a posto.» `fase 1 · guida 19 e 41`
 
 **SC-57 · Chi se ne occupa.** La riga dopo dice chi sta arrivando e fra quanto, oppure perché non viene nessuno (SQ-111). Prima della fase 3 può essere solo il proprietario: «Ci stai già portando la merce.» `fase 1 · guida 90 e 92`
 
@@ -563,7 +563,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 
-**SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. `fase 1 · guida 10`
+**SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. Pagato, al posto del carrello si vedono gli ordini inviati (SC-79): si legge subito quando arriva. `fase 1 · guida 10`
 
 **SC-201 · 💡 Che cosa manca, prima di pagare.** Sotto le voci di ME-28 si legge se manca l'arredo adatto, «Latte fresco: manca un frigo» (ME-24); se di buste di carta non ce n'è da nessuna parte, nemmeno in quest'ordine, «Buste di carta: senza non si può aprire» (PA-127); e se dopo mancheranno i soldi, «Dopo restano 80 €: non bastano per una cassa» (SO-13). Si può pagare lo stesso. `fase 1 · guida 35 e 58`
 
