@@ -31,6 +31,25 @@ async function rows(page: Page): Promise<string[][]> {
 const names = async (page: Page): Promise<string[]> => (await rows(page)).map(([name]) => name)
 const title = (page: Page, name: string): Locator => tablet(page).getByRole('columnheader', { name })
 
+test('SC-70: sotto le sezioni ci sono le pagine di quella aperta, e si vede quale si guarda; il carrello e gli ordini inviati sono dentro «Ordina»', async () => {
+  await inProducts(async (page) => {
+    const pages = tablet(page).getByRole('navigation', { name: 'Pagine' }), lit = async () => pages.locator('[aria-current]').allInnerTexts()
+    await tablet(page).getByRole('listitem').first().waitFor()
+    assert.deepEqual([await pages.getByRole('button').allInnerTexts(), await lit()], [['Ordina', 'Magazzino'], ['Ordina']])
+    await goTo(page, 'Magazzino')
+    await tablet(page).getByRole('table', { name: 'Magazzino' }).waitFor()
+    assert.deepEqual(await lit(), ['Magazzino'])
+    await goTo(page, 'Ordina')
+    await sent(page).click()
+    await tablet(page).getByText('Nessun ordine in viaggio.').waitFor()
+    assert.deepEqual(await lit(), ['Ordina'])
+    // Costruisci ha una pagina sola: la riga non c'è
+    await tablet(page).getByRole('button', { name: 'Costruisci' }).click()
+    await anySection(page).getByRole('listitem').first().waitFor()
+    assert.equal(await page.getByRole('navigation', { name: 'Pagine' }).count(), 0)
+  })
+})
+
 test('SC-79: una riga per consegna, dalla prima che arriva, con i prodotti e i loro colli, l’ora e quanto manca', async () => {
   await inProducts(async (page) => {
     await sent(page).click()
