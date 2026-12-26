@@ -828,7 +828,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | ! | Un problema passa a te | Latte fresco: l'ordine supera tutti i limiti. | La cosa stessa | SV-75 | 5 |
 | i | È arrivato un pacco | Scaffale a parete piccolo 2: da montare. | Il pacco | CO-58 | 1 |
 | i | Un arredo è pronto | Una di queste tre: «Scaffale a parete piccolo 2: scegli il prodotto.» «Cassa 2: da qui puoi servire i clienti.» «Scaffale industriale piccolo 1: la merce che arriva può andare qui.» Dalla fase 2, per gli altri arredi, solo il nome: «Parete verde 1.» | L'arredo | CO-63 | 1 |
-| i | Oggi sono arrivati 14 colli | 12 sono in magazzino, 2 allo scarico. | Magazzino | ME-36 | 1 |
+| i | Oggi sono arrivati 14 colli | 12 sono in magazzino, 2 allo scarico. | Magazzino | ME-36, ME-41 | 1 |
 | i | Il computer fa fatica | Con la qualità Bassa il negozio scorre meglio. | Impostazioni › Gioco | SC-154 | 1 |
 | i | Il gioco è stato aggiornato | Ricarica quando vuoi: la partita si salva prima. | «Ricarica» | SC-128 | 1 |
 | i | Il conto di sabato è pronto | Utile 43,20 €. | Conto; dalla fase 2 Riepilogo | SO-34, CL-136 | 1 |
@@ -839,6 +839,8 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che si aggiorna. «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
 
 L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno.
+
+«Il magazzino è pieno» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio.
 
 **SC-132 · 💡 L'avviso e l'icona sono la stessa cosa.** Se un problema ha un'icona sul suo arredo (AS-103), avviso e icona compaiono e spariscono insieme. Fanno eccezione la fila, perché il numero sopra la cassa si vede subito e l'avviso arriva quando dura (SV-80), e le buste, perché l'avviso arriva prima che finiscano. `fase 1 · guida 7`
 
