@@ -15,7 +15,10 @@ import { truck } from './truck'
 /** Una pagina, o `null` se la cosa di cui parla non c'è più. */
 export type Page = (state: State, request: PageRequest) => PageBase | null
 /** Le pagine costruite. Di una cosa che ha un id si chiede sempre `furniture`: quale scheda è lo dice la risposta. */
-const PAGES: ReadonlyMap<string, Page> = new Map<string, Page>(Object.entries({ bar, build, cart, dock, furniture, order, orders, owner, stockroom, truck }))
+const PAGES: ReadonlyMap<string, Page> = new Map<string, Page>([
+  ['bar', bar], ['build', build], ['cart', cart], ['dock', dock], ['furniture', furniture], ['order', order], ['orders', orders], ['owner', owner],
+  ['stockroom', stockroom], ['truck', truck],
+])
 
 export function readPage(state: State, request: PageRequest): PageBase | null {
   const page = PAGES.get(request.page)

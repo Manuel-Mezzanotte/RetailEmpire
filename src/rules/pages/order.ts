@@ -14,8 +14,8 @@ export function order(state: State): OrderPage {
   return {
     page: 'order', at: state.now, sent: state.deliveries.length,
     items: ALL_GOODS.filter(({ id }) => canBuy(state, id)).map(({ id, department, crate, cost }) => {
-      const { inTransit: coming, ...here } = where(id)
-      return { product: id, group: department ?? 'supplies', crate, cost: crate * cost, have: Object.values(here).reduce((sum, units) => sum + units, 0), coming }
+      const { inTransit, atDock, inStockroom, onShelf, carried, withCustomer } = where(id)
+      return { product: id, group: department ?? 'supplies', crate, cost: crate * cost, have: atDock + inStockroom + onShelf + carried + withCustomer, coming: inTransit }
     }),
   }
 }
