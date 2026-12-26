@@ -60,13 +60,37 @@ export const cards: typeof italian = {
     },
   },
   dock: {
-    words: { name: 'Loading dock' },
+    buttons: {
+      store: 'Take to stockroom',
+      addRack: 'Add a storage rack',
+    },
+    words: {
+      name: 'Loading dock',
+      free: 'Free',
+      storing: 'You’re already taking it in.',
+      stockroom: 'Stockroom',
+    },
   },
   truck: {
-    words: { name: 'Truck' },
+    words: {
+      name: 'Truck',
+      crates: ({ crates }) => plural(crates, '1 crate', `${count(crates)} crates`),
+      aboard: ({ units }) => `${count(units)} still on board`,
+    },
   },
   owner: {
-    words: { name: 'You' },
+    buttons: {
+      stop: 'Stop',
+      putBack: 'Put away',
+    },
+    words: {
+      name: 'You',
+      holding: 'In your hands',
+      nothing: 'Nothing',
+    },
+  },
+  goods: {
+    words: { units: ({ units }) => plural(units, '1 item', `${count(units)} items`) },
   },
   says: {
     words: {

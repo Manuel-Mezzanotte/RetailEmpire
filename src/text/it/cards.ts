@@ -76,16 +76,45 @@ export const cards = {
       unfit: 'Non adatti qui',
     },
   },
-  /** Ciò che nel negozio è uno solo, e non ha un numero: il suo nome in cima alla scheda. */
+  /** Ciò che nel negozio è uno solo, e non ha un numero (SC-59): `name` è il nome in cima alla scheda. */
   dock: {
-    words: { name: 'Scarico' },
+    buttons: {
+      store: 'Porta in magazzino',
+      addRack: 'Aggiungi uno scaffale',
+    },
+    words: {
+      name: 'Scarico',
+      // un posto senza un collo (ME-43)
+      free: 'Libero',
+      // al posto di «Porta in magazzino» (SC-57)
+      storing: 'La stai già portando dentro.',
+      // sopra quanto posto resta: si parla del retro, non dello scarico
+      stockroom: 'Magazzino',
+    },
   },
   truck: {
-    words: { name: 'Camion' },
+    words: {
+      name: 'Camion',
+      crates: ({ crates }: { crates: number }) => plural(crates, '1 collo', `${count(crates)} colli`),
+      // i pezzi che non hanno trovato posto (ME-35)
+      aboard: ({ units }: { units: number }) => `${count(units)} ancora a bordo`,
+    },
   },
-  /** Il proprietario è chi gioca: come nel pulsante che porta la vista su di lui. */
   owner: {
-    words: { name: 'Tu' },
+    buttons: {
+      stop: 'Fermati',
+      putBack: 'Rimetti a posto',
+    },
+    words: {
+      // è chi gioca: come nel pulsante che porta la vista su di lui
+      name: 'Tu',
+      holding: 'In mano',
+      nothing: 'Niente',
+    },
+  },
+  /** Un prodotto in una riga: ciò che porta il camion, e ciò che si ha in mano. */
+  goods: {
+    words: { units: ({ units }: { units: number }) => plural(units, '1 pezzo', `${count(units)} pezzi`) },
   },
   /** Che cosa succede adesso: la prima riga di ogni scheda (SC-56), una per ogni codice di src/shared/pages/saying.ts. Si legge con `sayCard`. */
   says: {

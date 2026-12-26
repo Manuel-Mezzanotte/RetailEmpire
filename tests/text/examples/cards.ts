@@ -32,6 +32,15 @@ export const cards: Examples<typeof texts.it> = {
       waiting: [{ units: 1 }, { units: 12 }],
     },
   },
+  truck: {
+    words: {
+      crates: [{ crates: 1 }, { crates: 3 }],
+      aboard: [{ units: 1 }, { units: 24 }],
+    },
+  },
+  goods: {
+    words: { units: [{ units: 1 }, { units: 36 }] },
+  },
   says: {
     words: {
       'parcel.onTheWay': [{ left: 120_000 }, { left: 60_000 }],
