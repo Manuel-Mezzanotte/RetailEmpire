@@ -543,7 +543,7 @@ export class SavesProcess {
 }
 
 /** Quando un lavoro è finito, comunque sia andato: com'è andato lo guarda chi l'ha chiesto. */
-const settled = (work: Promise<unknown>): Promise<unknown> => work.then(() => null, () => null)
+const settled = (work: Promise<unknown>): Promise<unknown> => Promise.allSettled([work])
 
 /** Aspetta una risposta, finché chi l'ha chiesta non si stanca. */
 function orStop<Result>(stop: AbortSignal, work: Promise<Result>): Promise<Result> {

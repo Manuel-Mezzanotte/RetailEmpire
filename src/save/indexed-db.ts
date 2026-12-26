@@ -10,19 +10,25 @@ export class IndexedDisk implements Disk {
   private opening: Promise<IDBDatabase> | null = null
 
   /** Una transazione sola: o si scrive tutto, o niente. Si legge e si scrive nelle chiamate del browser, che la tengono aperta. */
-  edit: Disk['edit'] = (player, edit) => this.write(['copies', 'files'], (stores, stop) => {
-    const [copies, files] = stores, reading: IDBRequest<Row[]> = copies.index('player').getAll(player)
-    reading.onsuccess = () => {
-      try {
-        const { put, files: heavy, remove } = edit(reading.result)
-        for (const save of remove) for (const store of stores) store.delete(save)
-        for (const row of put) copies.put(row)
-        for (const file of heavy) files.put(file)
-      } catch (error) {
-        stop(error)
+  edit: Disk['edit'] = async (player, edit) => {
+    const transaction = writing(await this.open(), ['copies', 'files']), [copies, files] = [transaction.objectStore('copies'), transaction.objectStore('files')]
+    const reading: IDBRequest<Row[]> = copies.index('player').getAll(player)
+    const edited = new Promise<void>((resolve, reject) => {
+      reading.onsuccess = () => {
+        try {
+          const { put, files: heavy, remove } = edit(reading.result)
+          for (const save of remove) for (const store of [copies, files]) store.delete(save)
+          for (const row of put) copies.put(row)
+          for (const file of heavy) files.put(file)
+          resolve()
+        } catch (error) {
+          reject(error)
+          transaction.abort()
+        }
       }
-    }
-  })
+    })
+    await Promise.all([edited, written(transaction)])
+  }
 
   file: Disk['file'] = async (save) => {
     const reading: IDBRequest<CopyFile | undefined> = (await this.open()).transaction('files').objectStore('files').get(save)
@@ -32,27 +38,13 @@ export class IndexedDisk implements Disk {
     })
   }
 
-  setLast: Disk['setLast'] = (last: Last, open: ReadonlySet<Uuid>) => this.write(['last'], ([store]) => {
-    const reading = store.getAllKeys()
+  setLast: Disk['setLast'] = async (last: Last, open: ReadonlySet<Uuid>) => {
+    const transaction = writing(await this.open(), ['last']), store = transaction.objectStore('last'), reading = store.getAllKeys()
     reading.onsuccess = () => {
       for (const window of reading.result) if (!open.has(String(window))) store.delete(window)
       store.put(last)
     }
-  })
-
-  /** `strict`: si aspetta che il disco abbia scritto davvero. Una copia nasce ogni due minuti, e serve proprio se si spegne il computer. */
-  private async write(names: string[], work: (stores: IDBObjectStore[], stop: (error: unknown) => void) => void): Promise<void> {
-    const transaction = (await this.open()).transaction(names, 'readwrite', { durability: 'strict' })
-    let why: unknown = null
-    const stop = (error: unknown): void => {
-      why = error
-      transaction.abort()
-    }
-    work(names.map((name) => transaction.objectStore(name)), stop)
-    await new Promise<void>((resolve, reject) => {
-      transaction.oncomplete = () => resolve()
-      transaction.onabort = () => reject(why ?? transaction.error ?? new Error('il browser non ha scritto'))
-    })
+    await written(transaction)
   }
 
   private open(): Promise<IDBDatabase> {
@@ -82,3 +74,11 @@ export class IndexedDisk implements Disk {
     return this.opening
   }
 }
+
+/** `strict`: si aspetta che il disco abbia scritto davvero. Una copia nasce ogni due minuti, e serve proprio se si spegne il computer. */
+const writing = (db: IDBDatabase, names: string[]): IDBTransaction => db.transaction(names, 'readwrite', { durability: 'strict' })
+/** Quando ciò che si è chiesto è scritto. */
+const written = (transaction: IDBTransaction): Promise<void> => new Promise((resolve, reject) => {
+  transaction.oncomplete = () => resolve()
+  transaction.onabort = () => reject(transaction.error ?? new Error('il browser non ha scritto'))
+})

@@ -396,7 +396,7 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 | far partire una richiesta da un altro sito | `Origin`, `SameSite`, `__Host-` |
 | scoprire chi ha un account | Risposte e tempi uguali quando si entra. Registrandosi si legge se un'email è già usata (PA-06): non si può evitare senza mandare email, quindi si contano i tentativi |
 | riempire il disco | 3 MB a partita, 40 kB a immagine, tre slot, un originale per slot: un account non arriva mai a 20 MB. Al massimo 15 MB al minuto e 1 GB al giorno per account 💡, poi `429`. Un account che non ha mai salvato niente si toglie dopo 30 giorni (PA-13). Un limite allo spazio per le partite, e una rete di sicurezza sul disco (sezione 10) |
-| far cadere il sito con richieste enormi | Il corpo si legge a pezzi e ci si ferma al limite. Al massimo due richieste pesanti per account e otto in tutto. Anche una copia fra slot è una richiesta pesante |
+| far cadere il sito con richieste enormi | Il corpo si legge a pezzi, e ci si ferma al limite o dopo un minuto. Al massimo due richieste pesanti per account e otto in tutto, poi `BUSY`. Anche una copia fra slot è una richiesta pesante |
 | mandare un file cattivo | Il sito non lo apre: guarda solo peso, prime lettere e testata. Lo apre il browser di chi l'ha mandato |
 | scrivere un programma nel nome del negozio | React scrive i testi come testi. In più le intestazioni permettono solo i nostri file (CSP) |
 | barare | Può farlo, a casa sua: è un gioco per una persona, senza classifiche (guida 110) |
@@ -528,7 +528,7 @@ ALTER TABLE "Slot" SET (toast.autovacuum_vacuum_scale_factor = 0.05);
 - **L'elenco degli slot non legge mai `file` e `picture`:** si nominano le colonne che servono (`select`). *Perché:* altrimenti per mostrare tre righe il sito caricherebbe 6 MB, a ogni segnale.
 - **Ogni salvataggio lascia sul disco la copia di prima**, finché PostgreSQL non passa a pulire. Di suo aspetta che le righe vecchie siano il 20%; l'ultima riga qui sopra lo abbassa al 5%. 📖 [PostgreSQL, Vacuuming](https://www.postgresql.org/docs/18/runtime-config-vacuum.html)
 - **Le date** sono `timestamptz`, e Prisma lavora in UTC (`-c TimeZone=UTC`). *Perché:* con un altro fuso Prisma le sposta di una o due ore; è già successo nella dashboard del mini PC.
-- **Il riassunto si controlla** con zod, `strictObject`: un campo in più viene rifiutato.
+- **Il riassunto si controlla** con zod, `strictObject`: un campo in più viene rifiutato. Un carattere che il database non sa scrivere (lo zero, o mezzo carattere) diventa «�». *Perché non si rifiuta:* per una lettera strana in un nome quella partita non si salverebbe più.
 - **Ogni notte** si tolgono accessi scaduti, copie da parte oltre i 30 giorni e account che in 30 giorni non hanno mai salvato niente. Chi ha avuto una partita e l'ha eliminata non si tocca.
 - **Lo spazio per le partite** (PA-123). Un numero massimo di account non c'è: la registrazione è aperta a tutti (decisione 26). C'è un limite di spazio. Lo sceglie Manuel prima di andare online, e lo cambia quando vuole con `sudo retail-empire spazio <GB>`: il valore sta nel file di Docker sul mini PC (`RETAIL_EMPIRE_SAVES_GB`), e il comando riaccende il sito senza ricostruire il gioco, come fa AI Giants con le registrazioni.
   - **Quanto serve.** Un account con tre partite da ipermercato occupa circa 6 MB, il doppio nel mese dopo un cambio di formato: anche allora in 1 GB ne stanno circa ottanta. Sul disco quel giga conta undici volte, perché ci sono anche le dieci copie del database.
