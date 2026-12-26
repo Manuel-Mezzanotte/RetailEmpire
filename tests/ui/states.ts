@@ -36,7 +36,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
   }
   /** Mette nel carrello un collo dei primi prodotti che si vedono, e lo apre. */
   const fillCart = async (page: Page, products: number): Promise<void> => {
-    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').nth(at).getByRole('button').click()
+    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').nth(at).getByRole('button', { name: /^\+1/ }).click()
     await button(page, /^(Guarda e paga|Review and pay)$/).click()
     await button(page, /^(Paga|Pay) /).waitFor()
   }
@@ -62,6 +62,15 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await look(page, 'la posa')
     await openTablet(page, '2')
     await look(page, 'i prodotti')
+    // dal nome di un prodotto alla sua pagina, e da lì a uno dei suoi arredi: in alto c'è il «‹»
+    await anyTablet(page).getByRole('listitem').first().getByRole('button').first().click()
+    const its = anyTablet(page).getByRole('listitem').last()
+    await its.waitFor()
+    await look(page, 'la pagina di un prodotto')
+    await its.getByRole('button').click()
+    await card(page).getByRole('list').first().waitFor()
+    await look(page, 'una scheda aperta da un’altra pagina')
+    for (const place of ['Spaghetti', /^(Indietro|Back to): (Dispensa|Pantry)$/]) await page.getByRole('button', { name: place }).first().click()
     await fillCart(page, 3)
     await look(page, 'il carrello')
     await button(page, /^(Paga|Pay) /).click()
