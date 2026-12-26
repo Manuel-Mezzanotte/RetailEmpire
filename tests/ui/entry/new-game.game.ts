@@ -7,7 +7,7 @@ import { graphicsCards, startCounting, whatRuns } from '../what-runs'
 import { button, inMenu, writeSignIn } from './entry-page'
 import { chosen, create, imagesKept, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
 
-const RULE = 'Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.'
+const RULE = 'Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.'
 const FOR_GOOD = 'Nome, simbolo e avatar poi non si cambiano.'
 const SYMBOLS = ['Cestino', 'Carrello', 'Mela', 'Carota', 'Pane', 'Bottiglia', 'Foglia', 'Sole', 'Stella', 'Casetta', 'Corona', 'Spunta']
 const COLORS = [['Verde', '#008577'], ['Arancio', '#ff9433'], ['Blu', '#225787'], ['Lampone', '#a73d63'], ['Viola', '#6b599b'], ['Verde scuro', '#103536']] as const
@@ -68,8 +68,8 @@ test('PA-19: accanto al nome si legge perché «Crea partita» è spento; chi no
       ['   ', quiet(RULE)],
       ['a', quiet(RULE)],
       ['Via Roma', null],
-      ['x'.repeat(20), null],
-      ['x'.repeat(21), wrong(RULE)],
+      ['x'.repeat(24), null],
+      ['x'.repeat(25), wrong(RULE)],
       ['...', wrong(RULE)],
       ['Roma @ casa', wrong('Sull’insegna non si può scrivere: @')],
       ['Roma! #1 @Roma@ #2!', wrong('Sull’insegna non si può scrivere: ! # @')],
@@ -121,7 +121,10 @@ test('SC-22, SC-172: nella finestra più piccola si vede tutto senza scorrere, i
       await page.reload()
       await button(page, language === 'it' ? 'Nuova partita' : 'New game').click()
       const input = page.getByLabel(name, { exact: true })
-      await input.fill('x'.repeat(21))
+      // il nome più lungo, con le lettere più larghe, si legge tutto; con una di più c'è anche il motivo
+      await input.fill('W'.repeat(24))
+      assert.ok(await input.evaluate((node) => node.scrollWidth <= node.clientWidth), `${language}: il nome non ci sta`)
+      await input.fill('W'.repeat(25))
       const box = await page.locator('form').evaluate((form) => [...form.querySelectorAll('*')].filter((node) => node.scrollHeight > node.clientHeight + 1 && getComputedStyle(node).overflowY === 'auto').length)
       assert.equal(box, 0, `${language}: qualcosa scorre`)
       const { y, height } = await where(page.getByRole('radiogroup', { name: 'Avatar' })), below = await where(button(page, last))
