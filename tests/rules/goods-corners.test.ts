@@ -197,7 +197,7 @@ test('PA-38, ME-102: nell’angolo chiuso non si arriva: si legge il motivo, e c
   assert.equal(game.book.pieces.reduce((all, { shelves }) => all + shelves[0].units, 0), 10)
   // un clic sullo scaffale manda alla casella libera più vicina (SC-38): fra quella davanti e quella chiusa dietro, a quella dove si arriva
   assert.equal(game.go([3, 8]), null)
-  game.finish()
+  game.pass(20_000)
   assert.deepEqual(game.book.owner, [3, 7])
   game.end()
 })
