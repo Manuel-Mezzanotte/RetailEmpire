@@ -242,9 +242,12 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 - Ogni pezzo di vestiario è una serie. Ogni copia sa soltanto il numero della persona; il resto lo legge in piccole tabelle con una riga a persona: posto, movimento, colori, faccia, altezza, corporatura.
 - **I movimenti sono già calcolati**, 30 pose al secondo, in una texture: 23 movimenti fanno 0,8 MB. ✅ In tutto possono durare 68 secondi, perché una texture ha di sicuro solo 2.048 righe. L'elenco completo di `modelli.md` ne usa 55. Se non bastassero serve una seconda colonna: è semplice, perché la texture è larga solo 51 punti. 💡
-- A ogni fotogramma si aggiornano 64 byte a persona: posto, movimento, di quanto spostare i piedi (7.3), di quanto girare petto e testa (7.7). Le ossa le muove la scheda grafica, non il processore.
+- A ogni fotogramma si aggiornano 80 byte a persona: posto, movimento, di quanto spostare i piedi (7.3), se ha il cappello, di quanto girare petto e testa (7.7). Le ossa le muove la scheda grafica, non il processore.
 - Che cosa indossa una persona lo dice `dress` ([modelli.md](modelli.md), 8.3), una volta sola, quando entra. L'elenco «quale pezzo per quali persone» si rifà solo quando qualcuno entra, esce, si cambia o cambia piano.
-- Le 15 espressioni sono disegni in una texture sola, sul davanti della testa. Quale mostrare dipende dall'umore che mandano le regole (AS-87).
+- **I colori sono 22 a persona** ✅: la pelle, e tre per ognuna delle sette parti, cioè capelli, maglia, pantaloni, scarpe, ciò che ha in mano, cappello e occhiali.
+- **La corporatura è la voce `build`** ✅: `slim` −0,3, `medium` 0, `sturdy` 0,5, `heavy` 1. Chi non ce l'ha è medio.
+- **Sotto un cappello i capelli si stringono** del 20% verso il centro della testa, che è a 1,39 m da terra; quanto, punto per punto, lo dice il loro quarto numero. ✅ calcolato: la cima di un ciuffo scende da 1,73 a 1,66 m, un centimetro sopra la testa. Un cappello deve starle sopra.
+- Le 15 espressioni sono disegni in una texture sola, sul davanti della testa. Quale mostrare dipende dall'umore che mandano le regole (AS-87). Le sopracciglia stanno in uno strato a parte, e la scheda grafica le colora come i capelli. ✅ *Perché:* disegnate insieme al resto, ci vorrebbe uno strato per ogni colore di capelli: 66 per i 22 vestiti della fase 1, invece di sei per viso.
 - **I bambini** (AS-86, fase 2) sono le stesse persone, più piccole e con la testa ingrandita: due numeri. ✅
 - **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
