@@ -46,8 +46,8 @@ function spoiled(spoil: (state: Loose) => void): Loose {
   return { ...late, totals: { ...pack(full).totals, balance, xp, nextId: state.nextId, ...unitsOf(state) }, ...columns(state) }
 }
 /** I pezzi, contati a mano: chi apre li riconta. */
-function unitsOf({ orders, dock, furniture, people }: Loose): { units: number } {
-  const stacks = [...orders, ...people].flatMap(({ goods }: Loose) => goods).concat(dock.filter(Boolean), furniture.flatMap(({ shelves }: Loose) => shelves.filter(({ product }: Loose) => product)))
+function unitsOf({ deliveries, dock, furniture, people }: Loose): { units: number } {
+  const stacks = [...deliveries, ...people].flatMap(({ goods }: Loose) => goods).concat(dock.filter(Boolean), furniture.flatMap(({ shelves }: Loose) => shelves.filter(({ product }: Loose) => product)))
   return { units: stacks.reduce((sum: number, { units }: Loose) => sum + units, 0) }
 }
 
