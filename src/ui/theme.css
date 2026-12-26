@@ -92,7 +92,7 @@
 
 /* Il vetro scuro: le due barre, e dietro gli avvisi a tutto schermo (AS-27). */
 @utility on-bar {
-  --color-ring: #8fe3b5;
+  --color-ring: var(--color-bar-balance);
   background: var(--color-bar);
   color: var(--color-bar-foreground);
   backdrop-filter: blur(8px);
