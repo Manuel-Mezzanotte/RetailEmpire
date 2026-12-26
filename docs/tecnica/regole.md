@@ -493,11 +493,12 @@ Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si po
 
 **I colli arrivati oggi** comprendono quelli rimasti sul camion (ME-35) 💡. Quando scendono si aggiungono al magazzino o allo scarico del giorno in cui erano arrivati, e l'avviso non torna da leggere: *perché* non è arrivato niente di nuovo. Un collo diviso fra magazzino e scarico conta allo scarico (ME-41). Uno rimasto a metà sul camion conta quando finisce di scendere.
 
-**Tre guardano anche chi sta già arrivando** (SC-131).
+**Quattro guardano anche chi se ne sta già occupando** (SC-131).
 
 - **`product.missing` dice `coming`** quando qualcuno ha già preso un incarico che comprende quel prodotto, e la merce c'è: in mano sua o nel retro. *Perché la seconda condizione:* «Rifornisci» su un arredo intero comprende anche i ripiani per cui non c'è niente da portare, e lì serve «Ordina altri colli». Se la merce è rimasta in mano al proprietario interrotto (ME-65) dice `restock`: basta ripremere «Rifornisci».
 - **`checkout.unserved` si apre appena un cliente aspetta**, se nessuno serve quella cassa e nessuno ci sta andando: con «Servi» il proprietario, dalla fase 3 anche chi ha lì il suo turno o ci è stato chiamato. L'icona sulla cassa fa lo stesso (SC-132).
 - **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
+- **`stockroom.full`** conta solo i pezzi che nessuno sta andando a prendere, e un posto promesso (ME-06, ME-07) vale come pieno. *Perché:* appena parte «Porta in magazzino» l'ultimo posto libero è già di quel collo; contandolo ancora allo scarico, il magazzino sembrerebbe pieno proprio mentre lo si svuota.
 
 ---
 

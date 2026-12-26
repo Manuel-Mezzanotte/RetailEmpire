@@ -1,14 +1,16 @@
 // Che cosa non va adesso (SC-131): una funzione per codice. Guarda e basta: chi confronta le risposte con gli avvisi aperti è notices.ts.
 import { FEW_BAGS, PAPER_BAGS, fits, getFurniture, getGoods } from '../../catalog'
-import type { CatalogId } from '../../shared/basics'
+import type { CatalogId, Id } from '../../shared/basics'
 import { inOrder } from '../goods/arrivals'
 import { onDisplay, whereIs } from '../goods/count'
+import { reservesOf, unitsFree } from '../goods/reserved'
 import { racksOf } from '../goods/storage'
 import { boardOf, settle } from '../goods/stow'
 import { cratesAboard } from '../goods/truck'
 import { holdsBags, isDisplay } from '../plan/kinds'
 import { named } from '../plan/names'
 import type { FurnitureState, NoticeCode, NoticeFacts, RemedyState, State } from '../state'
+import { isBringing } from '../tasks/restock'
 
 /** Ciò che un avviso dice, e di che cosa: codice e cosa fanno un avviso solo (SC-125). */
 export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & NoticeFacts[Code] }[NoticeCode]
@@ -16,14 +18,18 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 /** `finished`: i prodotti finiti, che servono anche alle icone. */
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
   const where = whereIs(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
-  /** Come si rimedia: il primo che vale. La merce rimasta in mano a chi è stato interrotto si riprende con «Rifornisci» (ME-65). */
-  const remedy = (product: CatalogId): RemedyState => {
+  /**
+   * Come si rimedia: il primo che vale. La merce rimasta in mano a chi è stato interrotto si riprende con «Rifornisci» (ME-65). Con
+   * `furniture` ci sta già pensando solo chi la porta lì.
+   */
+  const remedy = (product: CatalogId, furniture: Id | null = null): RemedyState => {
+    if (isBringing(state, product, furniture)) return { then: 'coming' }
     const { atDock, inStockroom, carried } = where(product), next = inOrder(state).find(({ goods }) => goods.some((stack) => stack.product === product))
     if (atDock + inStockroom + carried > 0) return { then: 'restock' }
     return next ? { then: 'arrives', at: next.arrives } : { then: 'order' }
   }
   return [
-    ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS) } })),
+    ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id) } })),
     ...(hasNothingToSell(state) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
     ...[...finished].map((product): Fact => ({ code: 'product.missing', about: product, data: remedy(product) })),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded } } as const] : []),
@@ -55,9 +61,15 @@ export function finishedOf(state: State): ReadonlySet<CatalogId> {
   return finished
 }
 
-/** I colli allo scarico che uno scaffale del retro terrebbe, se ci fosse posto. Senza uno scaffale adatto non è il posto che manca. */
+/**
+ * I colli rimasti allo scarico che uno scaffale del retro terrebbe, se ci fosse posto. Senza uno scaffale adatto non è il posto che manca;
+ * e quelli che qualcuno sta andando a prendere non sono rimasti lì.
+ */
 function cratesLeft(state: State): number {
-  const racks = racksOf(state).map(({ model }) => getFurniture(model)), board = boardOf(state).filter(({ stockroom }) => stockroom)
-  return state.dock.filter((spot, crate) => spot && racks.some((rack) => fits(rack, getGoods(spot.product)))
-    && settle(board, [{ ...spot, from: { at: 'atDock', crate } }]).left > 0).length
+  const racks = racksOf(state).map(({ model }) => getFurniture(model)), board = boardOf(state).filter(({ stockroom }) => stockroom), reserves = reservesOf(state)
+  return state.dock.filter((spot, crate) => {
+    if (!spot || !racks.some((rack) => fits(rack, getGoods(spot.product)))) return false
+    const from = { at: 'atDock', crate } as const, units = unitsFree(state, from, spot.product, reserves)
+    return units > 0 && settle(board, [{ product: spot.product, units, from }]).left > 0
+  }).length
 }

@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { fits, getFurniture, getGoods, holds } from '../../src/catalog'
 import { advance, check, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
+import { keyOf } from '../../src/rules/goods/stay'
+import type { Stay } from '../../src/rules/state'
 import { tell } from '../../src/rules/view/news'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
@@ -27,16 +29,39 @@ function finished(state: State): CatalogId[] {
   const shelves = displays(state).flatMap((piece) => piece.shelves)
   return [...new Set(shelves.flatMap(({ label }) => (label !== null && !shelves.some(({ product, units }) => product === label && units > 0) ? [label] : [])))]
 }
-/** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala; se no la prima consegna che lo porta. */
-function remedy({ dock, deliveries, people, furniture }: State, product: CatalogId): object {
-  const inBack = furniture.some(({ model, shelves }) => model === RACK && shelves.some((shelf) => shelf.product === product))
-  if (inBack || dock.some((spot) => spot?.product === product) || people.some(({ kind, goods }) => kind === 'owner' && goods.some((stack) => stack.product === product))) return { then: 'restock' }
+/** Se il proprietario sta rifornendo un ripiano con quel cartellino; per le buste, solo quello di quella cassa. */
+function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: Id | null): boolean {
+  return tasks.some(({ work }) => furniture.some(({ id, state, model, shelves }) => state === 'ready' && model !== RACK && (checkout === null || id === checkout)
+    && shelves.some(({ label }, index) => label === product && (work.kind === 'restock' ? work.furniture === id && work.shelves.includes(index + 1) : work.kind === 'restockProduct' && work.product === product))))
+}
+/** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala, e se ci sta già andando lui lo dice; se no la prima consegna che lo porta. */
+function remedy(state: State, product: CatalogId, checkout: Id | null = null): object {
+  const { dock, deliveries, people, furniture } = state, inBack = furniture.some(({ model, shelves }) => model === RACK && shelves.some((shelf) => shelf.product === product))
+  if (inBack || dock.some((spot) => spot?.product === product) || people.some(({ kind, goods }) => kind === 'owner' && goods.some((stack) => stack.product === product))) {
+    return { then: isStocking(state, product, checkout) ? 'coming' : 'restock' }
+  }
   const times = deliveries.filter(({ goods }) => goods.some((stack) => stack.product === product)).map(({ arrives }) => arrives)
   return times.length > 0 ? { then: 'arrives', at: Math.min(...times) } : { then: 'order' }
 }
-/** I colli allo scarico, dal primo posto: un pezzo alla volta nei moduli, come li sceglie ME-40. Quelli che non entrano per intero restano fuori. */
+/** Quanti pezzi qualcuno sta andando a prendere da un posto (ME-06), e quanti ne porterà lì, o ne ha in mano che da lì sono partiti (ME-07). */
+function promised({ tasks, people }: State, where: Stay): { going: number; coming: number; product: CatalogId | null } {
+  const is = (place: Stay | null): boolean => place !== null && keyOf(place) === keyOf(where), sum = (parts: readonly { units: number }[]): number => parts.reduce((all, { units }) => all + units, 0)
+  const trips = tasks.flatMap(({ trip }) => trip ?? []), inHand = people.flatMap(({ kind, goods }) => (kind === 'owner' ? goods : [])).filter(({ home }) => is(home))
+  const put = trips.flatMap(({ put }) => put).filter(({ place }) => is(place))
+  return {
+    going: sum(trips.flatMap(({ take }) => take).filter(({ place }) => is(place))), coming: Math.max(sum(inHand), sum(put)),
+    product: inHand[0]?.product ?? trips.find((trip) => trip.put.some(({ place }) => is(place)))?.product ?? null,
+  }
+}
+/**
+ * I colli allo scarico, dal primo posto: un pezzo alla volta nei moduli, come li sceglie ME-40. Quelli che non entrano per intero restano
+ * fuori. Un posto promesso è già pieno, e i pezzi che qualcuno viene a prendere non ci sono più.
+ */
 function stuck(state: State): number {
-  const rack = getFurniture(RACK), modules = ready(state).filter(({ model }) => model === RACK).flatMap(({ shelves }) => shelves.map((shelf) => ({ ...shelf })))
+  const rack = getFurniture(RACK), modules = ready(state).filter(({ model }) => model === RACK).flatMap(({ id, shelves }) => shelves.map(({ label, product, units }, index) => {
+    const { coming, product: theirs } = promised(state, { at: 'inStockroom', furniture: id, shelf: index + 1 })
+    return { label, product: product ?? theirs, units: units + coming }
+  }))
   const enter = (product: CatalogId): boolean => {
     const open = modules.filter((one) => (one.product === null || one.product === product) && one.units < holds(rack, getGoods(product)))
     const spot = open.find(({ label }) => label === product) ?? open.find((one) => one.label === null && one.product === product) ?? open.find((one) => one.label === null && one.product === null)
@@ -45,10 +70,10 @@ function stuck(state: State): number {
     spot.units++
     return true
   }
-  return state.dock.filter((spot) => {
+  return state.dock.filter((spot, crate) => {
     if (!spot || modules.length === 0 || !fits(rack, getGoods(spot.product))) return false
     let left = 0
-    for (let unit = 0; unit < spot.units; unit++) if (!enter(spot.product)) left++
+    for (let unit = promised(state, { at: 'atDock', crate }).going; unit < spot.units; unit++) if (!enter(spot.product)) left++
     return left > 0
   }).length
 }
@@ -60,7 +85,7 @@ type Trouble = readonly [code: Notice['code'], about: Notice['about'], data: obj
 function troubles(state: State): Trouble[] {
   const named = ({ id, model, number }: State['furniture'][number]) => ({ id, model, number }), shown = displays(state), full = stuck(state), held = cratesIn(aboard(state))
   return [
-    ...ready(state).filter(({ model, shelves }) => model === CHECKOUT && shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...remedy(state, BAGS) }]),
+    ...ready(state).filter(({ model, shelves }) => model === CHECKOUT && shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...remedy(state, BAGS, piece.id) }]),
     ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') ? [['shop.nothingToSell', null, {}] as const] : []),
     ...finished(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
@@ -102,7 +127,8 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       if (state.now % 1_000 === 0) {
         const open = list(state).filter(({ code }) => !EVENTS.includes(code)).map(({ code, about, data }) => [code, about, data] as const)
         assert.deepEqual(open.toSorted(byName), troubles(state).toSorted(byName), where)
-        for (const [code] of open) count(code)
+        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`) }
+        if (state.dock.some((_, crate) => promised(state, { at: 'atDock', crate }).going > 0)) count('colli promessi')
       }
       busy.act()
       viewer.next()
@@ -135,7 +161,8 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
     count('arredi montati', all.filter(({ code }) => code === 'furniture.ready').length)
   }
   context.diagnostic(JSON.stringify(seen))
-  for (const what of ['checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati']) {
+  for (const what of ['checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
+    'product.missing, ci sta già andando', 'checkout.bags, ci sta già andando', 'colli promessi']) {
     assert.ok(seen[what] > 10, `«${what}» è successo troppo poco: ${JSON.stringify(seen)}`)
   }
 })

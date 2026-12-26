@@ -16,6 +16,7 @@ import type { Change } from '../../src/shared/frame'
 import type { Notice } from '../../src/shared/notices'
 import type { BarPage } from '../../src/shared/pages/bar'
 import type { NoticesPage } from '../../src/shared/pages/notices'
+import { restock } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
@@ -73,6 +74,29 @@ test('un prodotto finito è un avviso solo, e dice sempre il rimedio di adesso: 
   // finito: è sparito da quelli da sistemare, ed è uno solo, sempre lo stesso
   assert.deepEqual(open(state).filter(({ code }) => code === 'product.missing'), [])
   assert.deepEqual(all(state, 'product.missing').map((one) => [one.id, one.since, one.until]), [[id, 421_000, state.now]])
+})
+
+test('se la merce la sta già portando il proprietario si legge quello, per le buste solo sulla cassa dove va; fermandolo torna «rifornisci» (SC-57, SC-131)', () => {
+  const state = newShop(), rice = emptyShelf(state, 'rice'), one = put(state, ['checkout-compact', 9, 9, E]), two = put(state, ['checkout-compact', 5, 9, E])
+  /** Il rimedio di ogni avviso, in ordine: le due casse e il riso. */
+  const remedies = (): unknown => [one, two, 'rice'].map((which) => { const notice = open(state).find((candidate) => candidate.about === which); return notice && [notice.data.then, notice.goTo.furniture] })
+  toDock(state, 0, 'paper-bags', 100)
+  toDock(state, 1, 'rice', 10)
+  must(state, restock(two, 1))
+  assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['restock', rice]])
+  must(state, restock(rice, 1))
+  assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
+  // con la merce già in mano è lo stesso, e quando si ferma no
+  while (ownerOf(state).goods.length === 0) advance(state, state.now + 100)
+  pass(state, 1)
+  assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['restock', rice]])
+  must(state, { do: 'owner.work', work: { kind: 'restockProduct', product: 'rice' } })
+  assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
+  while (state.tasks.length > 0) advance(state, state.now + 100)
+  pass(state, 1)
+  assert.deepEqual([remedies(), last(state, 'product.missing').until !== null], [[['restock', one], ['restock', two], undefined], true])
 })
 
 test('se un prodotto ha due ripiani conta tutta la sala: finché su uno ce n’è, niente avviso (SQ-156, SC-131)', () => {
@@ -202,9 +226,13 @@ test('il magazzino è pieno solo se manca il posto, non lo scaffale: conta i col
   move(state, 'rice', 5, { at: 'inStockroom', furniture: rack, shelf: 1 }, hand(state))
   pass(state, 1)
   assert.deepEqual(full(), says(4))
-  move(state, 'rice', 5, hand(state), onShelf(emptyShelf(state, 'rice')))
+  const rice = emptyShelf(state, 'rice')
+  move(state, 'rice', 5, hand(state), onShelf(rice))
   pass(state, 1)
   assert.deepEqual(full(), says(3))
+  // un collo che qualcuno sta andando a prendere non è rimasto lì: del latte e delle penne nessuno si occupa
+  must(state, restock(rice, 1))
+  assert.deepEqual(full(), says(2))
 })
 
 test('ciò che non trova posto resta sul camion, e si dice; quando scende l’avviso si chiude e il conto del giorno torna, senza rifarsi leggere (ME-35, SC-131)', () => {
