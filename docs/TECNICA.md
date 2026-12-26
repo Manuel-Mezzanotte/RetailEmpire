@@ -449,7 +449,7 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Una pagina del tablet | 40 kB | – |
 | Memoria del processo delle regole | 250 MB | 39 MB per mille mappe delle strade |
 | Una partita salvata, compressa | 2,5 MB in prova; il sito ne accetta 3 | 1,92 nel caso peggiore |
-| L'immagine di uno slot | 40 kB | 36, con una scena piena |
+| L'immagine di uno slot | 40 kB | 27, con il negozio pieno |
 | Programma da scaricare la prima volta (JavaScript e stile, compressi) | 900 kB | – (AI Giants ne pesa 907) |
 
 - I tempi valgono su questo Mac. La prova prende il migliore di tre giri e fallisce a **cinque volte** il numero di oggi, o al limite se è più basso. *Perché:* con altri programmi aperti un tempo può raddoppiare da solo.
