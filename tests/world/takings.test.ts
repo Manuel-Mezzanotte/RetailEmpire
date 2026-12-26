@@ -83,7 +83,7 @@ test('AS-83, AS-102: il numero non copre chi paga né chi serve, da qualunque pa
     // non copre nemmeno la cassa, e non ne sta mai lontano: al massimo all'altezza della testa di chi c'è dietro
     assert.ok(cash - bottom > 2 && cash - bottom < 1.1 * from.scale + 5, `a ${distance} metri, girati di ${degrees} gradi, sta ${(cash - bottom).toFixed(0)} punti sopra la cassa`)
     // e girando la vista non salta
-    assert.ok(degrees === 0 || Math.abs(cash - bottom - before) < 0.45 * from.scale + 1, `a ${distance} metri, fra ${degrees - 5} e ${degrees} gradi, salta di ${Math.abs(cash - bottom - before).toFixed(0)} punti`)
+    assert.ok(degrees === 0 || Math.abs(cash - bottom - before) < 0.2 * from.scale + 1, `a ${distance} metri, fra ${degrees - 5} e ${degrees} gradi, salta di ${Math.abs(cash - bottom - before).toFixed(0)} punti`)
     before = cash - bottom
   }
 })
