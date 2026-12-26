@@ -494,7 +494,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto | 1 |
 | Un arredo è in viaggio | La sagoma tenue, con quanto manca (CO-57) | 1 |
 | Qualcuno monta | L'arredo cresce dal basso; sopra, i minuti che mancano | 1 |
-| Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro | 1 |
+| Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro: in magazzino quelli che ci stanno (ME-36), a terra gli altri | 1 |
 | Un cliente paga | «+13,00 €» in verde sale dalla cassa e svanisce | 1 |
 | Una spesa viene abbandonata | La busta, il cestino o il carrello resta a terra, con lo stesso contorno sottile | 2 |
 | Un posto auto non ha ancora la strada (CO-129) | Le sue strisce sono tratteggiate. Appena le auto ci arrivano diventano intere | 2 |

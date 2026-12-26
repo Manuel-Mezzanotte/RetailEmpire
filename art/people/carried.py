@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Vector
 
 from people.piece import Piece
-from people.skeleton import palm
+from people.skeleton import FRONT, along, palm
 from style import people as S
 
 
@@ -75,4 +75,30 @@ def bag(lod):
     return p
 
 
-CARRIED = (bag,)
+def wrench(lod):
+    """La chiave di chi monta (AS-89): una chiave fissa impugnata per il manico, con la bocca dalla parte del pollice. Gira con la mano.
+    `first` è l'acciaio, `second` la gomma dell'impugnatura."""
+    p, q, (way, out) = Piece('wrench', lod), S.wrench, along(-1)
+    (wide, thick), (r, mouth, deep) = q['bar'], q['head']
+    middle = palm(-1) - out * thick * 0.3                             # il manico sta un po' dentro il palmo, come in un pugno chiuso
+
+    def slab(outline, high, zone):
+        """Un contorno (lungo la chiave, di traverso) con uno spessore."""
+        n = len(outline)
+        points = [middle + FRONT * a + way * b - out * h for h in (-high / 2, high / 2) for a, b in outline]
+        faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        p.shell(points, faces, zone, lambda _: {'hand_r': 1.0}, smooth=40)
+
+    low, grip, half = -q['behind'], q['grip'], wide / 2
+    soft = 0 if lod else 0.008
+    end = [(low + soft, -half), (grip, -half), (grip, half), (low + soft, half)] + ([] if lod else [(low, half - soft), (low, soft - half)])
+    slab(end, thick * 1.3, 'second')
+    slab([(grip - 0.003, -0.38 * wide), (q['reach'] - 0.5 * r, -0.30 * wide), (q['reach'] - 0.5 * r, 0.30 * wide), (grip - 0.003, 0.38 * wide)], thick * 0.85, 'first')
+    # la testa: un tondo con la bocca aperta, un po' storta come nelle chiavi vere
+    n, open_, turn = 5 if lod else 9, math.asin(mouth / 2 / r), math.radians(15)
+    head = [(r * math.cos(a), r * math.sin(a)) for a in (open_ + (2 * math.pi - 2 * open_) * k / n for k in range(n + 1))] + [(-deep, -mouth / 2), (-deep, mouth / 2)]
+    slab([(q['reach'] + x * math.cos(turn) - y * math.sin(turn), x * math.sin(turn) + y * math.cos(turn)) for x, y in head], thick * 1.15, 'first')
+    return p
+
+
+CARRIED = (bag, wrench)

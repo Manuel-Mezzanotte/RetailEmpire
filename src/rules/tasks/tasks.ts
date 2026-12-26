@@ -1,6 +1,7 @@
 // Gli incarichi (docs/tecnica/regole.md, 10): chi ne ha uno, darlo, toglierlo, e che cosa si fa quando suona la sveglia di una persona.
 import type { OwnerWork } from '../../shared/commands'
 import { beside } from '../beside'
+import { unloadWaiting } from '../goods/deliveries'
 import { canonical } from '../saves/canonical'
 import { newId, type PersonState, type State, type TaskState } from '../state'
 import { setWake } from '../time/wakes'
@@ -8,7 +9,7 @@ import { show } from '../view/news'
 import { stepOn, stopWalking, tellRoad } from '../walk/walk'
 import { begin, finishGesture, leaveGesture } from './gestures'
 import { isGoing, type Next } from './job'
-import { nextFor, ownWork, tripFor } from './jobs'
+import { nextFor, ownWork, toFillFor, tripFor } from './jobs'
 
 /** Che cosa sta facendo una persona; `undefined` se non ha niente da fare. */
 export const taskOf = (state: State, { id }: PersonState): TaskState | undefined => state.tasks.find(({ who }) => who === id)
@@ -19,7 +20,7 @@ export const taskOf = (state: State, { id }: PersonState): TaskState | undefined
  */
 export function giveTask(state: State, person: PersonState, work: OwnerWork): void {
   dropTask(state, person)
-  state.tasks.push({ id: newId(state), work: ownWork(work), who: person.id, trip: null })
+  state.tasks.push({ id: newId(state), work: ownWork(work), who: person.id, trip: null, toFill: toFillFor(state, person, work) })
   person.heading = null
   thinkAgain(state, person)
 }
@@ -83,6 +84,8 @@ export function checkTrips(state: State): void {
 export function wakeUp(state: State, person: PersonState): void {
   const task = taskOf(state, person)
   if (task) finishGesture(state, person, task)
+  // ha posato della merce: ciò che aspettava sul camion scende subito, e il prossimo viaggio può già contarci (ME-35, ME-54)
+  if (beside(state).roomFreed) unloadWaiting(state)
   person.from = null
   person.since = state.now
   if (stepOn(state, person)) return
