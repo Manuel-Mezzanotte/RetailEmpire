@@ -88,6 +88,23 @@ test('PA-18: comunque si prema due volte in fretta, parte una partita sola', asy
   }
 })
 
+test('salvataggi, 4: ogni partita nuova ha un codice e un seme suoi, anche con le stesse scelte e nella stessa pagina', async () => {
+  // con lo stesso codice il sito prenderebbe una partita nuova per una copia di quella di prima, e il conto delle copie non tornerebbe più
+  const started: { readonly game: string; readonly seed: number }[] = []
+  await withNewGame(async (page) => {
+    for (let times = 0; times < 3; times++) {
+      await nameField(page).fill('Via Roma')
+      await create(page).click()
+      await inShop(page)
+      started.push(await startOf(page))
+      await page.reload()
+      await button(page, 'Nuova partita').click()
+      await nameField(page).waitFor()
+    }
+  })
+  assert.deepEqual([new Set(started.map(({ game }) => game)).size, new Set(started.map(({ seed }) => seed)).size], [3, 3])
+})
+
 test('PA-19: un nome incollato perde l’a capo, i segni invisibili e gli spazi attorno, e il resto parte com’è', async () => {
   // ciò che si incolla da un documento: a capo in mezzo e in fondo, un segno che gira la scritta, uno spazio che non va a capo
   for (const [pasted, name] of [['Via\nRoma\n', 'Via Roma'], ['\u202eVia\u00a0Roma\u200b ', 'Via Roma'], ['  Caffe\u0300 dell’Orso\t', "Caffè dell'Orso"], ['W'.repeat(20), 'W'.repeat(20)]]) {
