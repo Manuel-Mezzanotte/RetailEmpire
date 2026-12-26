@@ -417,3 +417,43 @@ def milk_bottle(m, item):
     m.label_band((0, 0, 0), k, low * h, high * h, 'label', seg=12)
     if m.lod:                                                   # con sei lati nessun vertice cade davanti: senza questo sarebbe meno profonda
         m.v = [(x, y / math.cos(math.pi / 6), z) for x, y, z in m.v]
+
+
+# ---------------------------------------------------------------- ciò che il negozio usa
+def bag_bundle(m, item):
+    """Cinquanta buste di carta stese una sull'altra, tenute da una fascetta: a sinistra il fondo ripiegato, a destra i manici (AS-149).
+    Carta, manici e disco sono quelli della busta che il cliente porta via (art/people/carried.py): da lontano si capisce che cos'è."""
+    m.define_zone('paper', '#d3ad78', rough=0.9)
+    m.define_zone('fold', '#b48c58', rough=0.9)             # la carta in ombra, fra una busta e l'altra e dove il fondo è piegato
+    m.define_zone('cord', '#8f7048', rough=0.9)
+    m.define_zone('band', '#f7f7f2', rough=0.7)
+    m.define_zone('disc', 'second', rough=0.6)              # il colore del negozio
+    m.stacks = True
+    w, d, h = item.width, item.depth, item.height
+    left, mouth, side, top = -w / 2, w / 2 - 0.050, d / 2 - 0.0015, h - 0.0035
+    sheet = lambda dx, dy, by=0.0: [(x + dx, y + dy) for x, y in ((left + 0.002 + by, -side + 0.001 + by), (mouth - by, -side + 0.001 + by), (mouth - by, side - 0.001 - by), (left + 0.002 + by, side - 0.001 - by))]
+    if m.lod:
+        m.prism(sheet(0, 0), 'z', 0.001, top, 'paper')
+    else:                                                   # tre mazzetti di fogli, messi un po' storti
+        tall = (top - 0.001 - 2 * 0.002) / 3
+        for k, (dx, dy) in enumerate(((0.001, 0.001), (-0.002, -0.001), (0.0, 0.0))):
+            z = 0.001 + k * (tall + 0.002)
+            m.prism(sheet(dx, dy), 'z', z, z + tall, 'paper', ch=0.0012 if k == 2 else 0, skip=('lo',) if k == 2 else ())
+        m.prism(sheet(0, 0, 0.004), 'z', 0.002, top - 0.002, 'fold', ch=0, skip=('lo', 'hi'))
+    # il fondo, ripiegato sulla busta di sopra; la fascetta; il disco
+    a, b, cut = left + 0.004, left + 0.092, 0.034
+    y = side - 0.003
+    flap = [(a, -y), (b - cut, -y), (b, cut - y), (b, y - cut), (b - cut, y), (a, y)]
+    if m.lod:
+        m.add([(*q, top + 0.001) for q in flap], [(0, 0, 1)] * 6, [list(range(6))], 'fold')
+    else:
+        m.prism(flap, 'z', top, top + 0.002, 'fold', ch=0.0008, skip=('lo',))
+    m.box((left + 0.045, 0, (0.0005 + h) / 2), (0.036, d, h - 0.0005), 'band', ch=0.0, skip=('-z',))
+    r, n, x = 0.056, 8 if m.lod else 20, (b + mouth) / 2
+    m.add([(x + r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), top + 0.001) for k in range(n)], [(0, 0, 1)] * n, [list(range(n))], 'disc')
+    # i manici: escono dalla bocca e ci tornano
+    thick = 0.0065
+    turns = (180, 142, 112, 90, 68, 38, 0) if not m.lod else (180, 115, 65, 0)
+    loop = [(mouth - 0.004 + (w / 2 - thick - mouth + 0.004) * math.sin(math.radians(t)) ** 0.7, 0.052 * math.cos(math.radians(t))) for t in turns]
+    for z in ((0.008, 0.0195) if not m.lod else (0.0135,)):
+        m.tube([(px, py, z) for px, py in loop], thick, 'cord', seg=5 if not m.lod else 4, caps=False)

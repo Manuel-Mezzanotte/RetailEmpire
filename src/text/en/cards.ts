@@ -21,6 +21,7 @@ export const cards: typeof italian = {
       'parcel.onTheWay': ({ left }) => `Arrives in ${duration(left)}`,
       'parcel.toBuild': ({ left }) => `To assemble: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
+      'bags.missing': 'There are no paper bags here.',
       'shelves.free': 'No product yet: choose what goes here.',
       'nothing.missing': 'Nothing is missing.',
       'modules.room': 'There’s still room here.',

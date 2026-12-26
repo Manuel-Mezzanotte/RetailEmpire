@@ -101,6 +101,39 @@ test('un controllo sulle sveglie si accorge di chi resterebbe fermo per sempre',
   breaks('un numero d’ordine che il contatore deve ancora dare', ['sveglie'], ({ state }) => { state.nextOrder-- })
 })
 
+/** Lo stesso negozio, con il proprietario a metà di un montaggio. */
+function buildingShop() {
+  const shop = smallShop(), { state, owner } = shop, parcel = addFurniture(state, { model: 'wall-shelf-small', place: { ...at(9, 9), facing: 2 }, paid: 0, state: 'parcel' })
+  order(state, { do: 'owner.work', work: { kind: 'build', furniture: parcel.id } })
+  while (!owner.gesture) advance(state, state.now + 100)
+  advance(state, state.now + 5_000)
+  sound(state)
+  return { ...shop, parcel, task: state.tasks[0] }
+}
+test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un montaggio che non torna', () => {
+  const breaks = (what: string, rules: readonly string[], spoil: (shop: ReturnType<typeof buildingShop>) => void): void => {
+    const shop = buildingShop()
+    spoil(shop)
+    assert.deepEqual(found(shop.state), rules, what)
+  }
+  breaks('un incarico di chi non c’è', ['PA-32', 'CO-64'], ({ task }) => { Object.assign(task, { who: 999 }) })
+  breaks('due incarichi per uno solo', ['PA-32'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
+  breaks('un incarico che non si può più fare: il pacco è già montato', ['PA-38', 'CO-64'], ({ parcel }) => { parcel.state = 'ready' })
+  breaks('un gesto senza un incarico', ['CO-64'], ({ state }) => { state.tasks.pop() })
+  breaks('un pacco girato e spostato di nascosto: lui lavora ancora dov’era', ['CO-64', 'ricavato'], ({ parcel }) => { parcel.place = { ...at(5, 9), facing: 2 } })
+  breaks('lavora a un altro arredo', ['CO-64'], ({ owner, shelf }) => { owner.gesture = { kind: 'build', furniture: shelf.id } })
+  breaks('lavora girato dall’altra parte', ['CO-64'], ({ owner }) => { owner.facing = ((owner.facing + 2) % 4) as Facing })
+  breaks('lavora senza una sveglia: non finirebbe mai', ['sveglie'], ({ owner }) => { owner.wake = null })
+  breaks('due incarichi con lo stesso id', ['PA-32', 'id'], ({ state, task }) => { state.tasks.push({ ...task }) })
+  // il lavoro già fatto: su un pacco, e meno di quanto ce ne vuole in tutto (15 minuti)
+  breaks('un montaggio già finito, su un pacco', ['CO-62'], ({ parcel }) => { parcel.built = 15_000 })
+  breaks('meno di niente', ['CO-62'], ({ parcel }) => { parcel.built = -1 })
+  breaks('del lavoro già fatto su un arredo pronto', ['CO-62'], ({ shelf }) => { shelf.built = 1_000 })
+  const { state, parcel } = buildingShop()
+  parcel.built = 14_999
+  sound(state)
+})
+
 test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza dirlo', () => {
   breaks('un arredo spostato di nascosto', ['ricavato'], ({ shelf }) => { shelf.place = { ...at(7, 2), facing: 2 } })
   for (const who of ['customers', 'squad', 'carriers'] as const) {

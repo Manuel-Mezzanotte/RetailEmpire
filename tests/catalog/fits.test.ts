@@ -39,7 +39,8 @@ test('CA-12: dove non si tiene merce non ci sta niente', () => {
   assert.deepEqual(why('self-checkout-desk', 'paper-bags'), { code: 'impossible' })
 })
 
-test('CA-42, ME-112: in sala le buste di carta stanno solo nelle casse, e nelle casse non sta altro', () => {
+// ME-111 e ME-112 non stanno nei nomi: finiscono quando le buste si ordinano e si portano, nel giro 2, e `rules:missing` le crederebbe già costruite.
+test('CA-42: in sala le buste di carta stanno solo nelle casse, e nelle casse non sta altro', () => {
   assert.deepEqual(homes('paper-bags', false), ['108', '109', '110', '111', '112', '113'])
   assert.deepEqual(why('wall-shelf-small', 'paper-bags'), { code: 'impossible' })
   for (const model of FURNITURE.filter(({ category }) => category === 'checkouts')) {
@@ -48,12 +49,12 @@ test('CA-42, ME-112: in sala le buste di carta stanno solo nelle casse, e nelle 
   assert.deepEqual(why('checkout-compact', 'spaghetti'), { code: 'impossible' })
 })
 
-test('CA-13, ME-111: nel retro le buste di carta stanno dove sta la pasta', () => {
+test('CA-13: nel retro le buste di carta stanno dove sta la pasta', () => {
   assert.deepEqual(homes('paper-bags', true), homes('spaghetti', true))
   assert.deepEqual(why('cold-storage-rack', 'paper-bags'), { code: 'shelf.only', keeps: 'cold' })
 })
 
-test('ME-112: una cassa tiene 500 buste, l’isola da quattro 500 per ripiano', () => {
+test('una cassa tiene 500 buste, l’isola da quattro 500 per ripiano', () => {
   const bags = getGoods('paper-bags'), [compact, island] = ['checkout-compact', 'self-checkout-island'].map(getFurniture)
   assert.deepEqual([compact.shelves, holds(compact, bags)], [1, 500])
   assert.deepEqual([island.shelves, holds(island, bags)], [4, 500])

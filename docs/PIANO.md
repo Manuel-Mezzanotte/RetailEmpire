@@ -189,16 +189,16 @@ Ruoli di questa fase: caporeparto, addetto acquisti, responsabile del personale,
 
 ## Quanto c'è da costruire
 
-I numeri vengono dal catalogo, dove ogni voce ha la sua fase. Le **forme** sono i modelli delle confezioni: una bottiglia fa latte, succo e acqua cambiando etichetta. I **kit** sono gruppi di pezzi con cui si montano più arredi. Sono la misura vera del lavoro di modellazione: 157 cose da disegnare, non 556.
+I numeri vengono dal catalogo, dove ogni voce ha la sua fase. Le **forme** sono i modelli delle confezioni: la stessa serve a più prodotti, cambiando ciò che c'è stampato. I **kit** sono gruppi di pezzi con cui si montano più arredi. Sono la misura vera del lavoro di modellazione: 170 cose da disegnare, non 556.
 
 | Fase | Arredi | Prodotti | Ruoli | Nodi | Forme nuove | Kit nuovi |
 |---|---|---|---|---|---|---|
-| 1 | 10 | 20: dispensa, banco frigo. In più le buste di carta, che non si vendono | – | – | 11 | 5 |
-| 2 | 89 | 84: conserve, colazione, snack, bevande con quattro alcolici, frutta, verdura, surgelati, carne e pesce | – | – | 17 | 24 |
+| 1 | 10 | 20: dispensa, banco frigo. In più le buste di carta, che non si vendono | – | – | 19 | 5 |
+| 2 | 89 | 84: conserve, colazione, snack, bevande con quattro alcolici, frutta, verdura, surgelati, carne e pesce | – | – | 22 | 24 |
 | 3 | 75 | 50: gastronomia, pulizia della casa, cura personale, animali, cucina e tavola | 6 | 90 | 13 | 26 |
 | 4 | 84 | 90: forno, cartoleria, giocattoli, moda, elettronica, elettrodomestici, arredamento, sport, bricolage | – | 50 | 38 | 23 |
 | 5 | 8 | 45 varianti | 5 | 12 | – | – |
-| **Totale** | **266** | **244 + 45**, e le buste | **11** | **152** | **79** | **78** |
+| **Totale** | **266** | **244 + 45**, e le buste | **11** | **152** | **92** | **78** |
 
 In più ci sono i 34 pezzi dell'edificio, dal muro alla scala mobile, con insegne e terreni: 10 nella fase 1, 9 nella 2 e 15 nella 4 (`docs/catalogo/struttura.csv`).
 

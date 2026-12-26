@@ -41,7 +41,7 @@ function workshop({ things = [], models = library, verdict = { why: null } }: { 
   const update = (floor = 0): boolean => inHand.update(scene, floor)
   /** Prende in mano una cosa e la porta in un posto. */
   const point = (what: Held | null, at: Cell | Edge | null, facing: Facing = 2, says = verdict): boolean => { hand.hold(null, facing); hand.hold(what, facing); hand.point(at); hand.judged(says); return update() }
-  const marks = (): Mark[] => { const list: Mark[] = []; inHand.mark({ add: (mark: Mark) => list.push(mark) } as unknown as Marks, () => 0.02); return list }
+  const marks = (): Mark[] => { const list: Mark[] = []; inHand.mark({ add: (mark: Mark) => list.push(mark) } as unknown as Marks); return list }
   return { palette, shop, hand, standing, building, inHand, needed, update, point, marks }
 }
 const color = (mesh: Mesh): Mesh => mesh.parent?.children.at(-1) as Mesh
@@ -76,7 +76,7 @@ test('AS-101: la sagoma sta nelle caselle che l’arredo occupa, con il rettango
     assert.ok(x1 - x0 > right - left - 0.1 && z1 - z0 > (bottom - top) * 0.4, 'lo scaffale è grande quanto è scritto')
     const [spot, tip] = marks()
     assert.deepEqual([spot.shape, spot.x, spot.z, spot.width, spot.length].map((value) => (typeof value === 'number' ? round(value) : value)), ['spot', (left + right) / 2, (top + bottom) / 2, right - left, bottom - top])
-    assert.deepEqual([tip.shape, round(tip.x), round(tip.z), tip.ground], ['arrow', ...arrow, 0.02])
+    assert.deepEqual([tip.shape, round(tip.x), round(tip.z)], ['arrow', ...arrow])
   }
 })
 

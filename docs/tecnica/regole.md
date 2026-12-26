@@ -109,9 +109,9 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `seed`, `now`, `nextId`, `nextOrder` | Seme, istante, i due contatori |
 | `shop` | Nome, simbolo, colori, insegna, difficoltà, orari; se è aperto o chiuso, da quando, e se lo ha deciso il giocatore (PA-66) |
 | `plan` | Terreni, stanze, piani; ogni pezzo di struttura e quanto è costato (CO-35); le tinte di pavimenti e muri |
-| `furniture` | Posto, stato, ripiani, soglie, chi l'ha pagato quanto |
+| `furniture` | Posto, stato, ripiani, soglie, quanto è costato; di un pacco, quanto è già montato, in minuti di chi lavora al 100% (CO-62) |
 | `orders`, `dock` | Merce in viaggio, i sei posti dello scarico |
-| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9 |
+| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora c'è anche il gesto che sta facendo (sezione 10) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
 | `groups` | Il ricordo di ogni gruppo già venuto |
 | `money` | Saldo, movimenti, conti dei giorni, prestito |
@@ -432,9 +432,11 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 ### Gli incarichi
 
-Un incarico è una riga: `{ id, kind, about, askedBy, since, who, stage, reserved }`. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
+Un incarico è una riga: `{ id, work, who }`. `work` è il lavoro, scritto come nel comando ([formati.md](formati.md), 2). Con «Rifornisci» si aggiunge ciò che ha riservato (ME-06), dalla fase 3 chi l'ha chiesto e quando. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
 
-- **È fatto di gesti.** Andare, prendere, portare, sistemare: un gesto alla volta, ognuno con la sua sveglia. Si può smettere solo fra un gesto e l'altro, e alla fine di ogni gesto i conti tornano. Camminando ci si può fermare a ogni passo: così la guardia lascia il suo giro appena esce un ladro (SQ-108).
+- **È fatto di gesti.** Andare, prendere, portare, sistemare: un gesto alla volta, ognuno con la sua sveglia. Da sola una persona smette solo fra un gesto e l'altro, e alla fine di ogni gesto i conti tornano. Camminando si può fermare a ogni passo: così la guardia lascia il suo giro appena esce un ladro (SQ-108).
+- **Un ordine del giocatore interrompe subito** (PA-32), anche a metà di un gesto, e non si perde niente: di un montaggio resta il lavoro fatto (CO-62), ogni altro gesto non ha ancora spostato niente e si rifà (ME-04). Solo uno scontrino cominciato si finisce sempre (PA-33). *Perché:* un frigo si monta in 40 minuti, e chi clicca altrove non può aspettarli.
+- **Che cosa fare adesso lo dice una funzione sola** per ogni lavoro, `next`: andare in una casella, cominciare un gesto lì dov'è, o niente, se ha finito o non si può più fare (PA-38). Si chiede quando suona la sveglia della persona e ogni volta che cambia la pianta. Se la risposta è il gesto che sta già facendo non smette: così chi monta un pacco spostato lo raggiunge e continua, e se è ancora lì accanto non se ne accorge nemmeno (CO-64). *Perché una sola:* a che punto è un incarico non si salva, quindi non può essere sbagliato; e la stessa domanda la fa il controllo della sezione 12, che scopre chi lavora a vuoto.
 - **Si assegna solo quando cambia qualcosa:** nasce un incarico, o una persona si libera. Mai con un giro di controllo a ogni passo.
 - **Chi lo prende:** l'ordine di SQ-103, poi la richiesta più vecchia, poi la più vicina (SQ-104). Fra più persone la più vicina, poi quella assunta prima (SQ-105).
 - **Prima di partire si ricontrolla** (SQ-109). Un incarico che non si può più fare si chiude da solo, o aspetta la merce (SQ-112), e libera ciò che aveva riservato.
@@ -530,6 +532,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
+| Ogni incarico è di una persona che c'è, e che ne ha uno solo, e si può ancora fare. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, PA-38, CO-64 |
+| Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
 | Ogni cosa riservata è di un incarico che esiste | ME-06 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
 | Ogni id è unico e minore del contatore | – |
