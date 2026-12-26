@@ -46,7 +46,6 @@ export function ShopView({ shop }: { readonly shop: OpenShop }) {
           )}
         </div>
       </div>
-      {beside && !tablet && <Beside words={beside} open={open} />}
       {open.is === 'card' && <CardPlace key={open.of} open={open} />}
       {open.is === 'tablet' && (
         <Tablet
@@ -57,6 +56,8 @@ export function ShopView({ shop }: { readonly shop: OpenShop }) {
           <PageGuard key={open.section}><BuildSection /></PageGuard>
         </Tablet>
       )}
+      {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39), mentre ciò che si indica nel negozio con il tablet aperto non si legge */}
+      {beside && (!tablet || beside.is === 'refusal') && <Beside words={beside} open={open} />}
     </ShopContext>
   )
 }

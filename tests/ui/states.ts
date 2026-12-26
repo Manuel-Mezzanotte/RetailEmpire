@@ -54,10 +54,17 @@ export async function inEveryState(look: (page: Page, state: string) => Promise<
     await notice(page).or(page.getByRole('alertdialog')).waitFor()
     await look(page, 'l’avviso della finestra piccola')
   })
-  // con 100 € non si può comprare niente: al posto di ogni «Compra» c'è quanto manca
+  // con 100 € non si può comprare niente: al posto di ogni «Compra» c'è quanto manca. E c'è un pacco da montare
   await inShop(async (page) => {
     await speak(page)
+    const { x, y } = await point(page, 2, 2)
+    await page.mouse.click(x, y)
+    await button(page, /^(Monta|Assemble)$/).waitFor()
     await resize(page, SMALLEST)
+    await look(page, 'la scheda di un pacco')
+    await page.keyboard.press('Enter')
+    await button(page, /^(Monta|Assemble)$/).waitFor({ state: 'detached' })
+    await look(page, 'la scheda di un pacco che si sta montando')
     await openTablet(page)
     await look(page, 'gli arredi, senza soldi')
     await openItem(page)
