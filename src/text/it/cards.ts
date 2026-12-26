@@ -1,7 +1,7 @@
 // Le schede di ciò che si sceglie nel negozio, e «Dipingi».
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
-import type { Cents, Time } from '../../shared/basics'
+import type { CatalogId, Cents, Time } from '../../shared/basics'
 import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import { furnitureName } from '../names'
@@ -18,21 +18,65 @@ function closes({ at, today }: Change): string {
 }
 const closed = (closing: boolean): string => (closing ? 'In chiusura' : 'Chiuso')
 
+/** Che posto ha un ripiano nel suo arredo, per dirlo a parole. `row`: la riga dall'alto; `null` ciò che non serve a riconoscerlo. */
+export interface ShelfSpot {
+  readonly product: CatalogId | null
+  readonly isModule: boolean
+  readonly row: number | null
+  readonly side: 'left' | 'right' | 'front' | 'back' | null
+  readonly door: number | null
+}
+const NTH = ['primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo']
+const SIDES = { left: 'a sinistra', right: 'a destra', front: 'davanti', back: 'dietro' }
+
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
   thing: {
     buttons: {
       build: 'Monta',
+      restock: 'Rifornisci',
+      assign: 'Assegna prodotto',
+      takeBack: 'Riporta in magazzino',
     },
     words: {
       // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
       building: 'Lo stai già montando.',
       bringing: 'Ci stai già portando la merce.',
-      shelf: ({ shelf }: { shelf: number }) => `Ripiano ${count(shelf)}`,
-      module: ({ shelf }: { shelf: number }) => `Modulo ${count(shelf)}`,
+      paid: ({ paid }: { paid: Cents }) => `Pagato ${money(paid)}`,
+    },
+  },
+  /** I ripiani al loro posto (SC-60), e ciò che se ne è scelto. */
+  shelves: {
+    buttons: {
+      all: 'Tutto',
+      leftDoor: 'Porta sinistra',
+      rightDoor: 'Porta destra',
+    },
+    words: {
+      front: 'Davanti',
+      back: 'Dietro',
+      door: ({ door }: { door: number }) => `Porta ${count(door)}`,
+      allShelves: 'Tutti i ripiani',
+      allModules: 'Tutti i moduli',
       noProduct: 'Nessun prodotto',
       finished: 'Finito in tutta la sala',
-      paid: ({ paid }: { paid: Cents }) => `Pagato ${money(paid)}`,
+      // sopra ci sono ancora i pezzi di prima, ma il cartellino è già di un altro prodotto (ME-50), o non c'è più (ME-49)
+      then: ({ product }: { product: CatalogId }) => `poi ${nameOf(product).it}`,
+      thenNothing: 'poi niente',
+      // «Burro, terzo ripiano a destra»
+      chosen: ({ product, isModule, row, side, door }: ShelfSpot) => {
+        const thing = isModule ? 'modulo' : 'ripiano', where = side ? SIDES[side] : ''
+        const place = row ? `${NTH[row - 1]} ${thing} ${where}` : side === 'front' || side === 'back' ? where : `${thing} ${where}`
+        return [product ? nameOf(product).it : 'Nessun prodotto', place.trim(), door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
+      },
+    },
+  },
+  /** «Assegna prodotto»: l'elenco che prende il posto della scheda (SC-61). */
+  assign: {
+    words: {
+      holds: 'Ce ne stanno',
+      waiting: ({ units }: { units: number }) => `Ne hai già ${count(units)}`,
+      unfit: 'Non adatti qui',
     },
   },
   /** Che cosa succede adesso: la prima riga di ogni scheda (SC-56), una per ogni codice di src/shared/pages/saying.ts. Si legge con `sayCard`. */
