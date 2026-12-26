@@ -1,4 +1,5 @@
 // La pianta è cambiata: una posa, l'arrivo di un pacco, uno spostamento, una vendita, un lavoro. Dipingere no (docs/tecnica/regole.md, 7).
+// Quella ricavata si butta solo da qui: le caselle delle file vengono da lei, e chi è in fila aspetta senza una sveglia. Va svegliato (CL-90).
 import { STEP_ASIDE } from '../../catalog'
 import { cellFrom } from '../../shared/basics'
 import { beside } from '../beside'
@@ -33,6 +34,15 @@ export function planChanged(state: State): void {
     else if (person.visit) shopsAgain(state, person)
     else if (person.goal !== null) tellRoad(state, person)
   }
+  lookAgain(state)
+}
+
+/**
+ * Un arredo è pronto. Occupava già le sue caselle: si cammina come prima, e nessuno si sposta. Ma da adesso conta per le file, che possono
+ * passare da un'altra parte (CL-91), e chi è in fila riguarda dove deve stare.
+ */
+export function readyInPlan(state: State): void {
+  beside(state).plan = null
   lookAgain(state)
 }
 

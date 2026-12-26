@@ -18,6 +18,7 @@ import { watch } from '../../src/rules/notices/watch'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
 import { checkPlacement } from '../../src/rules/placement'
+import { finishBuilding } from '../../src/rules/plan/building'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import type { PersonState, Stay } from '../../src/rules/state'
@@ -158,6 +159,16 @@ export class BusyShop {
       addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
       return watch(this.state)      // come dopo ogni comando
     }
+  }
+  /** Un cantiere: si compra, si sposta e si vende molto più spesso, e un pacco che nessuno sta montando è pronto. Dice se ne ha finito uno. */
+  works(): boolean {
+    const { state, upTo } = this
+    if (upTo(3) === 0 && state.furniture.length < 60) this.build()
+    if (upTo(3) === 0) this.rearrange()
+    const parcels = state.furniture.filter(({ id, state: stage }) => stage === 'parcel' && !state.tasks.some(({ work }) => work.kind === 'build' && work.furniture === id))
+    if (parcels.length === 0 || upTo(2) === 0) return false
+    finishBuilding(state, this.one(parcels))
+    return true
   }
   /** Un arredo qualsiasi si sposta o si vende, con quello che ha dentro: spesso non si può, e allora non succede niente. */
   private rearrange(): void {
