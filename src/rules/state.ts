@@ -11,6 +11,10 @@ export interface Awake { wake: Time | null; order: number }
 
 /** Pezzi di un prodotto che stanno insieme. */
 export interface Stack { readonly product: CatalogId; units: number }
+/** Dove la merce sta ferma: un posto dello scarico, da 0; un modulo del magazzino o un ripiano in sala, da 1. */
+export type Stay = Readonly<{ at: 'atDock'; crate: number } | { at: 'inStockroom' | 'onShelf'; furniture: Id; shelf: number }>
+/** Pezzi da prendere, o da posare, in uno di quei posti. */
+export interface Part { readonly place: Stay; readonly units: number }
 
 export interface State {
   readonly game: string                  // il codice della partita, scelto dalla pagina
@@ -114,14 +118,33 @@ export interface PersonState extends Awake {
   /** Che cosa sta facendo da fermo, da `since` fino alla sua sveglia; `null` se cammina, o se non fa niente. */
   gesture: Gesture | null
   /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente. */
-  readonly goods: Stack[]
+  readonly goods: Carried[]
 }
+/**
+ * Pezzi che una persona ha con sé. `home`: da dove li ha presi chi lavora, perché finché li ha in mano quel posto resta occupato (ME-07);
+ * se vengono da due posti sono due voci. Un cliente non li rimette a posto: per lui è `null`.
+ */
+export interface Carried extends Stack { readonly home: Stay | null }
 
 /** Un gesto: ciò che chi lavora fa da fermo, davanti alla cosa su cui lavora (regole.md, 10). */
-export interface Gesture { readonly kind: 'build'; readonly furniture: Id }
+export type Gesture = Building | Handling
+export interface Building { readonly kind: 'build'; readonly furniture: Id }
+/** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
+export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
 
 /** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
-export interface TaskState { readonly id: Id; readonly work: OwnerWork; readonly who: Id }
+export interface TaskState {
+  readonly id: Id
+  readonly work: OwnerWork
+  readonly who: Id
+  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente. */
+  trip: Trip | null
+}
+/**
+ * Un viaggio con la merce: da dove prenderla e dove portarla, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i
+ * pezzi di `take` e il posto di `put`. Ciò che è già fatto si toglie, quindi i pezzi di `put` sono quelli in mano più quelli di `take`.
+ */
+export interface Trip { readonly product: CatalogId; readonly take: readonly Part[]; readonly put: readonly Part[] }
 
 export interface MoneyState {
   start: Cents                           // il capitale iniziale

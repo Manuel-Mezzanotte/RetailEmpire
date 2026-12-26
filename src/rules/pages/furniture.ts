@@ -1,6 +1,6 @@
 // La scheda di un arredo. Finché non è pronto è quella del pacco: quale delle due sia lo dice `page` (docs/tecnica/formati.md, 6).
 import { PAPER_BAGS, getFurniture, getGoods, holds } from '../../catalog'
-import type { CatalogId } from '../../shared/basics'
+import type { CatalogId, Id } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
 import type { FurniturePage, ShelfCard, ThingPage } from '../../shared/pages/furniture'
@@ -15,6 +15,7 @@ import { leftToBuild } from '../plan/building'
 import { holdsBags } from '../plan/kinds'
 import type { FurnitureState, ShelfState, State } from '../state'
 import { whyNotWork } from '../tasks/jobs'
+import { isBringing } from '../tasks/restock'
 import { HIDDEN, wholeMinutes } from './parts'
 
 export function furniture(state: State, { of }: PageRequest): ThingPage | null {
@@ -40,8 +41,8 @@ function parcelPage(state: State, piece: FurnitureState): ParcelPage {
 
 function readyPage(state: State, piece: FurnitureState): FurniturePage {
   const shelves = shelfCards(state, piece), says = isStorage(getFurniture(piece.model)) ? aboutModules(shelves) : aboutShelves(shelves)
-  // chi ci sta portando la merce (SC-57) si saprà con «Rifornisci»
-  return { page: 'furniture', ...common(state, piece), says, coming: false, shelves, can: cans(state, piece) }
+  const coming = piece.shelves.some(({ label }) => label !== null && isBringing(state, label, piece.id))      // SC-57
+  return { page: 'furniture', ...common(state, piece), says, coming, shelves, can: cans(state, piece) }
 }
 
 /** I ripiani di un arredo pronto, o i suoi moduli: nella sua scheda, e in «Magazzino» (SC-81). */
@@ -49,15 +50,18 @@ export function shelfCards(state: State, piece: FurnitureState): readonly ShelfC
   const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model), checkout = holdsBags(piece.model)
   /** Di un prodotto conta tutta la sala (SQ-156); di buste una cassa conta solo le sue (ME-112). */
   const isMissing = ({ label, units }: ShelfState): boolean => !stockroom && label !== null && (checkout ? units === 0 : !displayed.has(label))
-  return piece.shelves.map((shelf) => cardOf(model, shelf, isMissing(shelf)))
+  return piece.shelves.map((shelf, index) => cardOf(state, piece.id, model, index + 1, shelf, isMissing(shelf)))
 }
 
-/** Il prodotto di un ripiano vuoto è quello del cartellino. I suoi pulsanti arrivano con la merce, nel giro 2. */
-function cardOf(model: FurnitureModel, { label, product: held, units }: ShelfState, missing: boolean): ShelfCard {
+/** Il prodotto di un ripiano vuoto è quello del cartellino. Gli altri pulsanti compaiono con i loro lavori. */
+function cardOf(state: State, id: Id, model: FurnitureModel, number: number, { label, product: held, units }: ShelfState, missing: boolean): ShelfCard {
   const product: CatalogId | null = held ?? label
   return {
     product, label, units, holds: product === null ? 0 : holds(model, getGoods(product)), missing,
-    can: { restock: HIDDEN, assign: HIDDEN, free: HIDDEN, takeBack: HIDDEN },
+    can: {
+      restock: whyNotWork(state, ownerOf(state), { kind: 'restock', furniture: id, shelves: [number] }),
+      assign: HIDDEN, free: HIDDEN, takeBack: HIDDEN,
+    },
   }
 }
 

@@ -2,10 +2,11 @@
 // così lo stesso tratto parte in un messaggio, o in uno stato completo chiesto a metà.
 import { TRUCK_STOP, TRUCK_WAY } from '../../catalog'
 import { cellCenter, cellFrom } from '../../shared/basics'
-import { ACTION, NONE, NO_SHELF, TRUCK } from '../../shared/frame'
+import { ACTION, NONE, NO_SHELF, TRUCK, type Segment } from '../../shared/frame'
 import { beside } from '../beside'
+import { sumOf } from '../goods/parts'
 import { SIDES } from '../plan/cells'
-import type { PersonState, State } from '../state'
+import type { Gesture, PersonState, State } from '../state'
 import type { Tract } from './news'
 
 /** `atOnce`: «subito», per chi viene spostato da una posa (CO-124). Conta solo appena succede: in uno stato completo non si sa e non serve. */
@@ -20,9 +21,20 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
   // fermo: l'arrivo è il punto verso cui guarda
   const { gesture, wake, since } = person, ahead = SIDES[person.facing]
   const still = { ...common, fromX: to.x, fromZ: to.z, toX: to.x + ahead.col, toZ: to.z + ahead.row, start: since }
-  if (gesture && wake !== null) return { ...still, action: ACTION.build, furniture: beside(state).furniture.of(gesture.furniture), end: wake }
+  if (gesture && wake !== null) return { ...still, ...deedOf(state, gesture), end: wake }
   // quanto resta lì non si sa: finisce quando comincia il tratto dopo
   return { ...still, action: ACTION.idle, end: since }
+}
+/**
+ * Un gesto: come si muove, su che cosa, e quanti pezzi. Sistemare un ripiano in sala è `stock`; ogni altra volta che la merce si prende o
+ * si posa è `crate`. Se in una fermata sola si lavora su più ripiani si dice il primo. Allo scarico l'arredo non c'è.
+ */
+function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Partial<Segment> {
+  const slotOf = (id: number): number => beside(state).furniture.of(id)
+  if (gesture.kind === 'build') return { action: ACTION.build, furniture: slotOf(gesture.furniture) }
+  const [{ place, units }] = gesture.parts
+  if (place.at === 'atDock') return { action: ACTION.crate, units: sumOf(gesture.parts) }
+  return { action: gesture.kind === 'put' && place.at === 'onShelf' ? ACTION.stock : ACTION.crate, furniture: slotOf(place.furniture), shelf: place.shelf, units }
 }
 
 /**
