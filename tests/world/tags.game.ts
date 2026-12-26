@@ -6,21 +6,13 @@ import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { Camera } from '../../src/world/camera'
 import { withPage } from '../setup/browser'
-import { stillShop } from './pictures'
+import { colorsAt, stillShop } from './pictures'
 
 /** La finestra di `withPage`. */
 const SIZE = { width: 1280, height: 720 }
 /** Il cubo di una cassa che guarda a est: 36,5 centimetri verso il fronte e 37,5 verso nord, a 109 da terra. Il suo lato è di 21,5. */
 const SIDE = 0.1075, middle = (z: number) => ({ x: 56.865, y: 1.092, z: z - 0.375 })
 const CELLS = 24
-
-/** Che colore hanno questi punti di una fotografia. */
-const colorsAt = (page: Page, picture: Buffer, points: readonly (readonly number[])[]): Promise<number[][]> => page.evaluate(async ({ image, points }) => {
-  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(image), (letter) => letter.charCodeAt(0))])), pen = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')
-  pen?.drawImage(bitmap, 0, 0)
-  const data = pen?.getImageData(0, 0, bitmap.width, bitmap.height).data ?? new Uint8ClampedArray()
-  return points.map(([x, y]) => [...data.slice((y * bitmap.width + x) * 4, (y * bitmap.width + x) * 4 + 3)])
-}, { image: picture.toString('base64'), points })
 
 /**
  * La faccia del cubo che guarda a est, raddrizzata in una griglia di punti: `true` dove è scura come la cifra. Le righe vanno dall'alto in

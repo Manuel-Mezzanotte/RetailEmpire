@@ -20,8 +20,10 @@ export interface OpenedGame {
 export type WhyShut = 'convert' | 'newer'
 
 export interface OpeningCopy {
-  /** Lo slot che si sta aprendo; null se non si aspetta niente. */
+  /** Lo slot che si è chiesto di aprire; null se non se n'è chiesto nessuno. */
   readonly slot: SlotNumber | null
+  /** Se si aspetta che si apra. */
+  readonly waiting: boolean
   /** Da chiedere prima: quale copia si apre, quale partita si perde, e la risposta già data, se si sta aspettando. */
   readonly question: { readonly slot: SlotNumber; readonly coming: ShownCopy; readonly there: ShownCopy; readonly given: Room | null } | null
   /** L'ultima volta è andata male: il sito non risponde, non ha potuto conservare la partita (PA-118), oppure quella copia non c'è più. */
@@ -55,7 +57,8 @@ export function useOpening({ client, view }: Saves, onReady: (opened: OpenedGame
     })
   }
   return {
-    slot: site.waiting && asked ? asked.slot : null,
+    slot: asked && asked.slot,
+    waiting: site.waiting,
     question: asked && coming?.save === asked.save && there ? { slot: asked.slot, coming, there, given: site.waiting ? asked.given : null } : null,
     problem: site.silent ? (asked?.given?.keepIn ? 'notKept' : 'silent') : refused,
     load(slot) {
@@ -65,7 +68,8 @@ export function useOpening({ client, view }: Saves, onReady: (opened: OpenedGame
       setRefused(null)
       setAsked({ slot, save: copy.save, given: null })
     },
-    answer: (room) => { if (asked) open(asked.slot, asked.save, room) },
+    // Invio arriva anche mentre si aspetta: la risposta già data non cambia
+    answer: (room) => { if (asked && !site.waiting) open(asked.slot, asked.save, room) },
     cancel() {
       setRefused(null)
       setAsked(null)

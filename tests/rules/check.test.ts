@@ -7,9 +7,10 @@ import { pay } from '../../src/rules/money/pay'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
-import { newId, type NoticeState } from '../../src/rules/state'
+import { newId, type LedgerRow, type NoticeState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type Facing } from '../../src/shared/basics'
+import { line, receipt } from './sales'
 import { at, go, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 
@@ -22,7 +23,7 @@ function smallShop() {
   moveUnits(state, { product: milk, units: 24, from: { at: 'inTransit', delivery: id }, to: { at: 'atDock', crate: 1 } })
   moveUnits(state, { product: milk, units: 6, from: { at: 'atDock', crate: 1 }, to: { at: 'carried', person: state.people[0].id } })
   moveUnits(state, { product: milk, units: 6, from: { at: 'carried', person: state.people[0].id }, to: { at: 'onShelf', furniture: shelf.id, shelf: 1 } })
-  pay(state, { kind: 'goods', amount: -4_500, transport: 500, about: id })
+  pay(state, { kind: 'goods', about: id, lines: [line(milk, 48, 60)], transport: 500 })
   order(state, go(2, 3))
   advance(state, state.now + 100)
   sound(state)
@@ -39,7 +40,15 @@ const breaks = (what: string, rules: readonly string[], spoil: (shop: ReturnType
 test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o fuori posto', () => {
   breaks('una bottiglia in più su un ripiano', ['ME-02'], ({ shelf }) => { shelf.shelves[0].units++ })
   breaks('una bottiglia in meno in un collo', ['ME-02'], ({ state }) => { state.dock[0]!.units-- })
-  breaks('una vendita contata due volte', ['ME-02'], ({ state }) => { state.history.goods[0].sold++ })
+  breaks('una vendita contata due volte', ['ME-02', 'SO-34'], ({ state }) => { state.history.goods[0].sold++ })
+  breaks('pezzi usciti senza uno scontrino', ['SO-34'], ({ state }) => { state.dock[0]!.units -= 3; state.history.goods[0].sold += 3 })
+  breaks('uno scontrino con dei pezzi che sono ancora qui', ['SO-34'], ({ state }) => { pay(state, { kind: 'sale', lines: [line('fresh-milk', 1)], bags: 0 }) })
+  breaks('una busta uscita con nessuno', ['SO-34'], ({ state }) => {
+    receipt(state, [line('rice', 1)], 1)
+    const bags = state.history.goods.find(({ product }) => product === 'paper-bags')!
+    bags.bought++
+    bags.sold++
+  })
   breaks('venduti oggi più di quanti ne sono mai usciti', ['ME-09'], ({ state }) => { state.history.goods[0].today++ })
   breaks('venduti oggi sotto zero', ['ME-09'], ({ state }) => { state.history.goods[0].today-- })
   breaks('pezzi che nessuno ha comprato', ['ME-02'], ({ line }) => { line.push({ product: 'butter', units: 1 }) })
@@ -79,12 +88,12 @@ test('un controllo sulle consegne si accorge di una fuori orario, di una dimenti
     Object.assign(state.truck, { doing: 'leaving', since: state.now })
     setWake(state, 'truck', state.truck, state.now + minutes * 1_000)
   }
-  assert.deepEqual(waiting((state) => { leave(state, 9) }), ['ME-35'], 'se ne sta già andando')
+  assert.deepEqual(waiting((state) => { leave(state, 19) }), ['ME-35'], 'se ne sta già andando')
   const empty = newShop()
-  leave(empty, 9)
+  leave(empty, 19)
   sound(empty)
-  leave(empty, 10)
-  assert.deepEqual(found(empty), ['ME-35'], 'per uscire dalla strada ci mette nove minuti')
+  leave(empty, 20)
+  assert.deepEqual(found(empty), ['ME-35'], 'per uscire dalla strada ci mette diciannove minuti')
   assert.deepEqual(waiting(({ deliveries, history }) => { deliveries[0].goods.pop(); history.goods[0].bought -= 10 }), ['ME-01'], 'una consegna scesa tutta, ancora in elenco')
   breaks('un camion che partirebbe tardi', ['ME-35'], ({ state }) => { setWake(state, 'truck', state.truck, state.truck.wake! + 1_000) })
   breaks('un camion che non parte', ['ME-35'], ({ state }) => { state.truck.wake = null })
@@ -92,10 +101,13 @@ test('un controllo sulle consegne si accorge di una fuori orario, di una dimenti
   breaks('un camion che arriva senza una consegna', ['ME-35'], ({ state }) => { Object.assign(state.truck, { doing: 'coming', since: state.now, wake: null }) })
 })
 
-test('un controllo sullo sviluppo si accorge di XP e punti sotto zero, e di un livello che non c’è', () => {
+test('un controllo sullo sviluppo si accorge di XP e livelli che non esistono, di chi non è salito, e di un punto che non torna', () => {
   breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
-  breaks('i punti', ['SV-01'], ({ state }) => { state.growth.points = -1 })
   breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })
+  breaks('un livello dopo l’ultimo', ['SV-01'], ({ state }) => { Object.assign(state.growth, { level: 301, points: 420 }) })
+  breaks('XP che bastano per salire: al livello 1 ne servono 130', ['SV-08'], ({ state }) => { state.growth.xp = 130 })
+  breaks('i punti sotto zero', ['SV-06'], ({ state }) => { state.growth.points = -1 })
+  breaks('un punto che nessuno ha dato: fino al livello 5 sono cinque', ['SV-06'], ({ state }) => { Object.assign(state.growth, { level: 5, points: 6 }) })
 })
 
 test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
@@ -110,7 +122,14 @@ test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
     goods.amount += 100
     resale.amount -= 100
   })
-  breaks('l’utile', ['SO-34'], ({ state }) => { state.money.days[0].kinds[0].profit++ })
+  for (const row of ['income', 'goods', 'bags', 'transport'] as const) breaks(`il conto del giorno: ${row}`, ['SO-34'], ({ state }) => { state.money.days[0].profit[row]++ })
+  breaks('gli scontrini', ['SO-34'], ({ state }) => { state.money.days[0].receipts++ })
+  // una riga sbagliata si vede anche quando il conto del giorno è sbagliato come lei
+  const spoil = (state: State, change: Partial<LedgerRow>): void => { state.money.rows.splice(0, 1, { ...state.money.rows[0], ...change }) }
+  breaks('un ordine che pesa sull’utile più del suo trasporto', ['SO-17'], ({ state }) => { spoil(state, { profit: -600 }); state.money.days[0].profit.transport = -600 })
+  breaks('un ordine senza i suoi pezzi', ['SO-17'], ({ state }) => { spoil(state, { lines: [] }) })
+  breaks('uno scontrino che non vale i suoi pezzi', ['SO-17'], ({ state }) => { receipt(state, [line('rice', 2)]); state.money.rows.splice(1, 1, { ...state.money.rows[1], lines: [line('rice', 1)] }) })
+  breaks('un arredo che pesa sull’utile', ['SO-17'], ({ state }) => { pay(state, { kind: 'furniture', amount: -100, about: null }); state.money.rows.splice(1, 1, { ...state.money.rows[1], profit: -100 }) })
 })
 
 test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima no', () => {
@@ -121,7 +140,9 @@ test('il conto del giorno si controlla anche per i sette giorni passati, che han
   }
   sound(state)
   assert.equal(state.money.rows[0].day, 5)
-  state.money.days[4].kinds[0].profit++
+  // il saldo torna lo stesso: del giorno 4 non restano righe con cui confrontarlo
+  state.money.days[3].kinds[0].amount--
+  state.money.days[4].kinds[0].amount++
   assert.deepEqual(check(state).map(({ rule, says }) => [rule, says.slice(0, 8)]), [['SO-34', 'giorno 5']])
 })
 
@@ -230,6 +251,14 @@ test('un controllo su ciò che è riservato si accorge di chi usa i pezzi o il p
     count(state, 'rice', 1)
   })
   breaks('lo stesso posto promesso a due prodotti, un pezzo di troppo', CARRYING, ['ME-07', 'ME-13'], ({ state, owner }) => { owner.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 0 } }); count(state, 'rice', 1) })
+  breaks('lo porta in un arredo che non è pronto', CARRYING, ['ME-06', 'ME-66'], ({ state }) => { state.furniture.at(-2)!.state = 'parcel' })
+  breaks('del latte in un ripiano normale: di posto per lui non ce n’è', CARRYING, ['ME-07', 'ME-66'], ({ state, owner, task }) => {
+    owner.goods.splice(0, 1, { ...owner.goods[0], product: 'fresh-milk' })
+    task.trip = { ...task.trip!, product: 'fresh-milk' }
+    count(state, 'penne', -24)
+    toDock(state, 3, 'fresh-milk', 24)
+    state.dock[3] = null
+  })
   breaks('il cartellino è cambiato, e nessuno gliel’ha detto', CARRYING, ['ME-66'], ({ penne }) => { penne.label = 'rice' })
   breaks('ne ha in mano meno di quanti ne deve posare', CARRYING, ['ME-66'], ({ state, owner }) => { owner.goods[0].units--; count(state, 'penne', -1) })
   breaks('un viaggio che non porta niente da nessuna parte', GOING, ['ME-66'], ({ task }) => { task.trip = null })

@@ -1,7 +1,8 @@
 // Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts, i lavori del proprietario in
 // work.ts, i comandi in commands.ts. Ha le stesse funzioni della porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa
 // cambia poco quando arrivano.
-import { DAY, MINUTE, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
+import { DAY, MINUTE, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, TRUCK_STOP, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
+import type { Drive } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
 import type { CatalogId, Cell, Cents, Id, Named, Place, Slot, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
@@ -113,7 +114,8 @@ export class FakeShop {
   /** Quanti pezzi si sono venduti, e in che giorno. */
   private sold: { readonly day: number; readonly units: Map<CatalogId, number> } = { day: 0, units: new Map() }
   private path = new Uint16Array()
-  private truckAt: Moment | null = null
+  /** Ciò che fa il camion: i pezzi del suo viaggio, o lui fermo allo scarico. */
+  private truckAt: readonly Moment[] = []
   private nextId: Id = 1
   private nextTurn = 1
   private alarms: { readonly at: Time; readonly turn: number; readonly script: Script }[] = []
@@ -136,7 +138,7 @@ export class FakeShop {
     this.start(truck(this))
     this.start(this.bell.watch(this))
     this.refresh()
-    this.bell.check(this)
+    this.bell.open(this)
     this.takeFrame()
   }
 
@@ -188,7 +190,8 @@ export class FakeShop {
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
       people: people.map(({ who, look, holds, face }) => ({ who, person: look, holds, face, hurry: false })),
-      ...this.write([...people.map(({ doing }) => doing), ...(this.truckAt ? [this.truckAt] : [])]),
+      // «subito» vale solo appena succede: in uno stato completo non si dice, come nelle regole vere
+      ...this.write([...people.map(({ doing }) => ({ ...doing, atOnce: false })), ...this.truckAt.filter(({ action, end }) => action === ACTION.idle || end > this.now)]),
     }
   }
 
@@ -220,7 +223,7 @@ export class FakeShop {
   }
   leave(who: Slot): void {
     this.people.delete(who)
-    if (who === TRUCK) this.truckAt = null
+    if (who === TRUCK) this.truckAt = []
     this.tell({ is: 'leave', who })
   }
 
@@ -264,10 +267,17 @@ export class FakeShop {
   }
   /** Le caselle da una persona a `to`; `null` se non ci si arriva. */
   wayFor({ cell, look }: Person, to: Cell): readonly Cell[] | null { return this.roads.path(cell, to, look.kind === 'customer') }
-  drive(lasts: Time, from: Point, to: Point): Time {
-    this.truckAt = { who: TRUCK, action: ACTION.drive, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0, from, to, start: this.now, end: this.now + lasts }
-    this.moments.push(this.truckAt)
-    return lasts
+  /** Il camion fa un viaggio: i pezzi si mandano tutti insieme, e si rende quanto dura (negozio-3d.md, 4.5). */
+  drive(way: readonly Drive[]): Time {
+    let start = this.now
+    this.move(way.map(({ from, to, lasts }) => ({ action: ACTION.drive, from, to, start, end: (start += lasts) })))
+    return start - this.now
+  }
+  /** È allo scarico, fermo e girato a nord. */
+  park(): void { this.move([{ action: ACTION.idle, from: TRUCK_STOP, to: { x: TRUCK_STOP.x, z: TRUCK_STOP.z - 1 }, start: this.now, end: this.now }]) }
+  private move(doing: readonly Pick<Moment, 'action' | 'from' | 'to' | 'start' | 'end'>[]): void {
+    this.truckAt = doing.map((one) => ({ ...one, who: TRUCK, atOnce: false, puts: false, furniture: NONE, shelf: NO_SHELF, units: 0 }))
+    this.moments.push(...this.truckAt)
   }
   hold(who: Slot, holds: Holding | null): void {
     this.person(who).holds = holds

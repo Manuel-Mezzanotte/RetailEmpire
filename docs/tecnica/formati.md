@@ -266,7 +266,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano, i pezzi e se li posa. Allo scarico l'arredo non c'è, il ripiano è il posto del collo, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello. *Perché se posa o prende:* chi ha già un collo in mano, davanti a un modulo con lo stesso prodotto, può fare tutte e due le cose, e la mano deve sapere che cosa muovere quando tocca. *Perché il posto:* i colli sono sei, e deve chinarsi su quello giusto |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
-| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
+| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 8 secondi sulla strada e 5 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 9 e 10. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
 
@@ -531,7 +531,7 @@ Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", 
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
-**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128).
+**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128). Il loro `id` sta sotto lo zero, perché le regole danno solo numeri da 1 in su, e non si mandano mai con `notice.read`. I primi due portano alle impostazioni, che sono una pagina di chi apre la partita e non delle regole: `{ page: { page: 'settings' } }`.
 
 ---
 

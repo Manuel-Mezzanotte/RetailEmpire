@@ -41,12 +41,13 @@ import { circleAt } from './stage'
 import { Stock } from './stock'
 import { Surroundings } from './surroundings'
 import { Tags, sayings } from './tags'
+import { Truck } from './truck'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
 interface Things {
   readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
   readonly light: Light; readonly around: Surroundings; readonly ground: Ground; readonly building: Building; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
-  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
+  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly truck: Truck; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
   /** `null` finché il file delle persone non c'è. */
   readonly cast: Cast | null
 }
@@ -54,7 +55,7 @@ interface Things {
 /** La strada del proprietario: trattini lunghi e distanti così, in metri; e l'anello ai suoi piedi. */
 const DASH = 0.28, GAP = 0.22, DASH_WIDE = 0.13, RING = 0.92
 /** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. */
-const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }
+const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }, TRUCK_DARK = { withShadow: 0.35, alone: 0.6 }
 
 export class Drawing implements Painter {
   readonly camera = new Camera()
@@ -77,7 +78,7 @@ export class Drawing implements Painter {
 
   async load({ play }: Scene, progress: (done: number) => void): Promise<void> {
     const models = [...play.shop.furniture.values()].map(({ now }) => now.model)
-    await Promise.all([fromNetwork(loadFonts), this.library.want({ furniture: models, shapes: [...SHAPES_SOLD, PARCEL], sheets: true, building: true, sign: true, outdoor: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
+    await Promise.all([fromNetwork(loadFonts), this.library.want({ furniture: models, shapes: [...SHAPES_SOLD, PARCEL], sheets: true, building: true, sign: true, outdoor: true, vehicles: true, people: true }, (count, of) => progress(Math.round((count / of) * 1000)))])
   }
 
   /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
@@ -97,11 +98,11 @@ export class Drawing implements Painter {
       tags.shelf(slot, shelf)
     }), tags = new Tags(renderer.gl, wardrobe, prints, furniture, company, sayings(shop, stock, () => this.now.language))
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
-    const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock)
+    const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock), truck = new Truck(library.vehicles, palette, wardrobe)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, marks: new Marks(), signs: new Signs(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
-      cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null),
+      cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null, truck.recipe),
     }
     this.things = things
     for (const part of partsOf(things)) renderer.scene.add(part)
@@ -200,7 +201,7 @@ export class Drawing implements Painter {
   draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
-    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, cast, inHand } = things, { view } = this.camera
+    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cast, inHand } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
     cast?.update(lived, this.near)
@@ -209,10 +210,11 @@ export class Drawing implements Painter {
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
     if (goods.update(this.near, lived, this.now.calm)) light.stale = true
     tags.update(view.floor)
+    if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
     const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = building.update(view.turn, scene.wallsUp, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
-    things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast }, { floor: view.floor, near: this.near, ...this.size })
+    things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast, truck }, { floor: view.floor, near: this.near, ...this.size })
     this.mark(scene, things)
     this.sign(scene, things)
     this.renderer.draw(light.wantsShadow())
@@ -220,9 +222,10 @@ export class Drawing implements Painter {
   }
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
-  private mark({ play, mark }: Scene, { marks, cast, level, inHand }: Things): void {
+  private mark({ play, mark }: Scene, { marks, cast, truck, level, inHand }: Things): void {
     const { motion, shop } = play
     marks.clear()
+    truck.mark(marks, level.shadow ? TRUCK_DARK.withShadow : TRUCK_DARK.alone)
     inHand.mark(marks)
     for (const { size, x, z } of cast?.standing ?? []) marks.add({ shape: 'blob', x, z, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
@@ -282,8 +285,8 @@ export class Drawing implements Painter {
     const { things } = this
     if (!things) return
     for (const part of partsOf(things)) this.renderer.scene.remove(part)
-    const { cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, outline, wardrobe, palette } = things
-    for (const thing of [outline, cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
+    const { cast, light, around, ground, building, front, furniture, parcels, goods, tags, truck, prints, marks, inHand, signs, outline, wardrobe, palette } = things
+    for (const thing of [outline, cast, light, around, ground, building, front, furniture, parcels, goods, tags, truck, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
     this.things = null
   }
   close(): void {
@@ -294,4 +297,4 @@ export class Drawing implements Painter {
   }
 }
 
-const partsOf = ({ light, around, ground, building, front, furniture, parcels, goods, tags, marks, inHand, signs, outline, cast }: Things) => [light.group, around.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, marks.mesh, inHand.group, signs.mesh, outline.group, ...(cast ? [cast.group] : [])]
+const partsOf = ({ light, around, ground, building, front, furniture, parcels, goods, tags, truck, marks, inHand, signs, outline, cast }: Things) => [light.group, around.group, ground.mesh, building.group, front.group, furniture.group, parcels.group, goods.group, tags.mesh, truck.group, marks.mesh, inHand.group, signs.mesh, outline.group, ...(cast ? [cast.group] : [])]

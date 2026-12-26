@@ -7,6 +7,12 @@ export const copyIn = (view: SlotsView | null, slot: SlotNumber): ShownCopy | nu
 /** Ciò che si dice di una copia: il negozio, il momento, il saldo, e il nome se l'ha scritto il giocatore. */
 export const factsOf = ({ name, summary: { shop, now, balance } }: ShownCopy) => ({ name: name ?? '', shop, now, balance })
 
+/** Un momento vero, nell'ora di questo computer. I mesi si contano da zero. */
+export function realMoment(at: string): { readonly year: number; readonly month: number; readonly day: number; readonly minutes: number } {
+  const here = new Date(at)
+  return { year: here.getFullYear(), month: here.getMonth(), day: here.getDate(), minutes: here.getHours() * 60 + here.getMinutes() }
+}
+
 /**
  * La partita dello slot 1, se un'altra che si apre la farebbe perdere; null se non si perde niente. `coming`: la copia dello slot 2 o 3 che si
  * apre, null per una partita nuova. Una partita già conservata nella copia che si apre non si perde (PA-97).

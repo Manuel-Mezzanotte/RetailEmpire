@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BUILT_PHASE, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
-import { bars, cards, entry, furniture, furnitureName, manual, parts, saves, tablet, type Language, type ManualEntry } from '@/text'
+import { bars, bell, cards, entry, furniture, furnitureName, manual, parts, saves, tablet, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
 import { reasons as reasonsEn } from '@/text/en/reasons'
 import { notices as noticesIt } from '@/text/it/notices'
@@ -12,6 +12,7 @@ import { reasons as reasonsIt } from '@/text/it/reasons'
 import type { NoticeLines } from '@/text/sentences'
 import { problemsOf, topicProblems, type Examples } from './check'
 import * as barsExamples from './examples/bars'
+import * as bellExamples from './examples/bell'
 import * as cardsExamples from './examples/cards'
 import * as entryExamples from './examples/entry'
 import { moreNotices, notices } from './examples/notices'
@@ -45,9 +46,10 @@ test('SC-181, SC-182, SC-187: ogni avviso ha gli stessi dati nelle due lingue, e
   assert.deepEqual(problems, [])
 })
 
-test('SC-181, SC-187: barre, tablet, schede, pezzi comuni, ciò che viene prima di giocare e le partite salvate', () => {
+test('SC-181, SC-187: barre, avvisi, tablet, schede, pezzi comuni, ciò che viene prima di giocare e le partite salvate', () => {
   assert.deepEqual([
     ...topicProblems('entry', entry, entryExamples.entry), ...topicProblems('bars', bars, barsExamples.bars),
+    ...topicProblems('bell', bell, bellExamples.bell),
     ...topicProblems('tablet', tablet, tabletExamples.tablet), ...topicProblems('cards', cards, cardsExamples.cards),
     ...topicProblems('parts', parts, partsExamples.parts), ...topicProblems('saves', saves, savesExamples.saves),
   ], [])
