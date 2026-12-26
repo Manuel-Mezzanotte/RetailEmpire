@@ -2,16 +2,23 @@
 import type { CatalogId, Cell, Cents, Id, Named, Time } from './basics'
 import type { PageRequest } from './pages'
 
+/** Come si rimedia: il primo che vale. `coming`: la merce la sta già portando il proprietario; dalla fase 3, se la porta un altro, `who` è il suo nome. */
+export type Remedy =
+  | { readonly then: 'coming'; readonly who?: string }
+  | { readonly then: 'restock' }
+  | { readonly then: 'arrives'; readonly at: Time }
+  | { readonly then: 'order' }
+
+/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (PA-127). C'è solo se l'avviso è urgente, dal giro 3. */
+export type Stops = { readonly stops?: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
+
 /** Ogni codice con i suoi dati: ciò che c'è in `data` di quell'avviso. */
 export interface NoticeData {
   readonly 'checkout.unserved': { readonly furniture: Named; readonly waiting: number }
+  /** `units`: le buste che restano in quella cassa (ME-112). */
+  readonly 'checkout.bags': { readonly furniture: Named; readonly units: number } & Remedy & Stops
   readonly 'shop.nothingToSell': Readonly<Record<never, never>>
-  /** `then`, il primo che vale. `coming`: la sta già portando il proprietario; dalla fase 3, se la porta un altro, `who` è il suo nome. */
-  readonly 'product.missing':
-    | { readonly then: 'coming'; readonly who?: string }
-    | { readonly then: 'restock' }
-    | { readonly then: 'arrives'; readonly at: Time }
-    | { readonly then: 'order' }
+  readonly 'product.missing': Remedy
   readonly 'stockroom.full': { readonly crates: number }
   readonly 'truck.holding': { readonly crates: number }
   readonly 'parcel.arrived': { readonly furniture: Named }

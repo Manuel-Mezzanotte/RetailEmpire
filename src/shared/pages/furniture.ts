@@ -21,6 +21,6 @@ export interface ShelfCard {
   readonly product: CatalogId | null                           // quello dei pezzi che ci sono; se è vuoto, quello del cartellino
   readonly label: CatalogId | null                             // il cartellino, cioè a chi è assegnato: può essere già un altro prodotto (ME-50); null se è libero, anche con dei pezzi sopra (ME-39, ME-49)
   readonly units: number; readonly holds: number               // «14/20»: quanti ce ne sono e quanti ce ne stanno
-  readonly missing: boolean                                    // il «!»: il prodotto del cartellino non ha più un pezzo su nessuno dei suoi ripiani (SQ-156)
+  readonly missing: boolean                                    // il «!»: il prodotto del cartellino non ha più un pezzo su nessuno dei suoi ripiani (SQ-156); una cassa guarda solo le sue buste (ME-112)
   readonly can: Can<'restock' | 'assign' | 'free' | 'takeBack'>   // parlano del cartellino; free: toglierlo (SC-59, SC-61)
 }

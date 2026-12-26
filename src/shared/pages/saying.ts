@@ -12,6 +12,7 @@ export interface Sayings {
   readonly 'parcel.toBuild': { readonly left: Time }           // «Da montare: 15 minuti.»
   // un arredo che espone
   readonly 'product.missing': { readonly product: CatalogId }  // «Burro: nessun pezzo in sala.»: il primo ripiano con un prodotto finito (SQ-156)
+  readonly 'bags.missing': NoData                              // una cassa senza buste, anche se quella accanto le ha (ME-112)
   readonly 'shelves.free': NoData                              // nessun ripiano ha un cartellino
   readonly 'nothing.missing': NoData                           // «Non manca niente.»
   // un arredo da deposito: la merce che arriva ci sta ancora, o no (ME-36)
