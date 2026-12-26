@@ -165,7 +165,7 @@ test('CL-86: la vista sa chi passa i pezzi e quanti sono, chi paga, e quanto val
   until(state, () => sales(state).length > 0)
   const frame = takeFrame(state), deeds = readSegments(frame).filter(({ action }) => action === ACTION.scan || action === ACTION.pay)
   assert.deepEqual(deeds.map(({ action, furniture, units }) => [action, furniture, units]), [[ACTION.scan, slotOf, 5], [ACTION.pay, slotOf, 0]])
-  assert.deepEqual(frame.changes.filter(({ is }) => is === 'receipt'), [{ is: 'receipt', at: state.now, checkout: slotOf, total: 800 }])
+  assert.deepEqual(frame.changes.filter(({ is }) => is === 'receipt'), [{ is: 'receipt', at: sales(state)[0].at, checkout: slotOf, total: 800 }])
 })
 
 test('PA-119: salvata a metà di uno scontrino, la partita riparte e finisce uguale', () => {

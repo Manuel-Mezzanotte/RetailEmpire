@@ -5,6 +5,7 @@ import type { CatalogId } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
 import { cartOf } from './pages/cart'
+import { whyNotOpen } from './pages/opening'
 import { emptied, saleOf, whyNotMove } from './pages/sale'
 import { OWNER, isCheckout, isRack, named, type FakeShop, type Piece } from './shop'
 import { Stores } from './stores'
@@ -20,6 +21,11 @@ export function answer(shop: FakeShop, command: Command): Reply {
   switch (command.do) {
     case 'time.pause':
       shop.paused = command.on
+      return DONE
+    case 'shop.open': return openShop(shop)
+    case 'shop.close':
+      if (!shop.isOpen) return no({ code: 'impossible' })
+      shop.setOpen(false)
       return DONE
     case 'furniture.buy': return { ok: true, made: shop.buy(command.model, command.place, command.cost) }
     case 'furniture.move': return move(shop, command)
@@ -49,6 +55,13 @@ export function answer(shop: FakeShop, command: Command): Reply {
     // gli altri si accettano e basta: arrivano con il loro giro
     default: return DONE
   }
+}
+
+function openShop(shop: FakeShop): Reply {
+  const why = whyNotOpen(shop)
+  if (why) return no(why)
+  shop.setOpen(true)
+  return DONE
 }
 
 /** L'effetto è subito, e la merce va con lui (CO-65, CO-66). Dove si può posare qui non si guarda: lo dicono le regole vere. */

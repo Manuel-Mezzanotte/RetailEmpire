@@ -7,7 +7,7 @@ import { parts } from '@/text'
 import { useTexts } from '../language'
 import { Icon } from './icon'
 
-interface TextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete' | 'autoFocus' | 'inputMode' | 'maxLength' | 'name' | 'onBlur'> {
+interface TextFieldProps extends Pick<ComponentProps<'input'>, 'autoComplete' | 'autoFocus' | 'inputMode' | 'maxLength' | 'name' | 'onBlur' | 'placeholder'> {
   readonly label: string
   readonly value: string
   readonly onChange: (value: string) => void
@@ -36,7 +36,7 @@ export function TextField({ label, value, onChange, problem, hint, secret = fals
           autoCapitalize="none"
           aria-invalid={!!problem}
           aria-describedby={problem || hint ? `${id}-problem` : undefined}
-          className={cn('h-10 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground aria-invalid:border-urgent', secret && 'pr-11')}
+          className={cn('h-10 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground aria-invalid:border-urgent', secret && 'pr-11')}
         />
         {secret && (
           <button

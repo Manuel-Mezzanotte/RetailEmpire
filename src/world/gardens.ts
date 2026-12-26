@@ -1,6 +1,8 @@
 // Che cosa c'è intorno all'isolato, e dove (docs/progetto/9-aspetto.md, AS-68): di fronte, oltre la strada, qualche casa con il giardino e un
-// praticello con gli alberi in fiore; sugli altri lati, più in là dei terreni, un bosco rado. È uguale in ogni partita. Calcolo puro.
+// praticello con gli alberi in fiore; sugli altri lati, più in là dei terreni, un bosco rado; sui terreni da comprare qualche albero qua e là.
+// È uguale in ogni partita. Calcolo puro.
 import { COLUMNS, ROWS } from '../shared/basics'
+import type { Area } from './grid'
 
 /** La strada comincia dove finisce il marciapiede pubblico: è larga così, e continua di tanto oltre i due capi dell'isolato (CO-10). */
 export const STREET = 9, BEYOND = 20
@@ -96,6 +98,42 @@ function wood(side: number, from: number, to: number, at: (along: number, out: n
   }).flat())
 }
 
+/** Sul prato dei terreni da comprare: un posto ogni tanti metri, di quanto al massimo si sposta da lì, e quanto resta lontano dai bordi. */
+const SPARSE = 11, LOOSE = 8, EDGE = 5
+/** Fin dove arriva una chioma, in metri. */
+const CROWN = 2.6
+/** A meno di tanti metri dal lotto non c'è niente. */
+export const APART = 6
+/** Quanto due terreni, o una cosa e un terreno, sono lontani, in metri. */
+export const gap = (a: Area, b: Area): number => Math.hypot(Math.max(0, b.minX - a.maxX, a.minX - b.maxX), Math.max(0, b.minZ - a.maxZ, a.minZ - b.maxZ))
+/** Sta su un terreno dell'isolato? Se ne va quando lo si compra (CO-126). */
+export const onBlock = ({ x, z }: Outside): boolean => x > 0 && x < COLUMNS && z > 0 && z < ROWS
+
+/** I più vicini al negozio sono messi a mano: sono i primi che si vedono, dietro e di fianco, appena si sposta o si gira la vista. */
+const CLOSEST: readonly Outside[] = [
+  thing('tree_round', 'linden', 48.6, 56.4, 0.86, 0.5), thing('bush', 'shrub', 51.6, 57.8, 0.95, 1), thing('tree_tall', 'birch', 54.4, 54.4, 0.84, 2),
+  thing('tree_pine', 'fir', 65.8, 55.6, 0.82, 0.2), thing('tree_round', 'maple', 70.8, 56.8, 0.80, 3), thing('bush', 'shrub', 73.8, 58.4, 1.05, 2.4),
+  thing('tree_round', 'birch', 81.8, 64.6, 0.84, 4), thing('bush', 'shrub', 80.4, 68.2, 0.9, 0.4), thing('tree_tall', 'maple', 38.2, 64.8, 0.86, 1), thing('bush', 'shrub', 39.8, 68.4, 1, 2),
+]
+/** Quelli che gli altri devono lasciare liberi: i terreni accanto al lotto, e la striscia subito dietro. */
+const TAKEN: Area = { minX: 36, maxX: 84, minZ: 52, maxZ: 84 }
+
+/** Qualche albero, da solo o con un cespuglio accanto: quasi metà dei posti resta prato. */
+function meadow(): Outside[] {
+  const list = [...CLOSEST]
+  for (let z = EDGE, row = 0; z < ROWS - EDGE; z += SPARSE, row++) for (let x = EDGE, col = 0; x < COLUMNS - EDGE; x += SPARSE, col++) {
+    const seed = 5000 + row * 100 + col, turn = chance(seed, 6) * Math.PI * 2, [piece, look] = KINDS[Math.floor(chance(seed, 1) * KINDS.length)]
+    const at = { x: x + chance(seed, 2) * LOOSE, z: z + chance(seed, 3) * LOOSE }
+    const here = { minX: at.x - CROWN, maxX: at.x + CROWN, minZ: at.z - CROWN, maxZ: at.z + CROWN }
+    if (chance(seed, 4) < 0.45 || gap(here, TAKEN) <= 0) continue
+    list.push(thing(piece, look, at.x, at.z, 0.7 + chance(seed, 5) * 0.4, turn))
+    // il cespuglio sta dalla parte opposta al negozio
+    const away = Math.sign(at.x - 60) || 1
+    if (chance(seed, 7) < 0.4) list.push(thing('bush', 'shrub', at.x + away * (1.6 + chance(seed, 8)), at.z - 1 + 2 * chance(seed, 9), 0.8 + chance(seed, 10) * 0.4, turn))
+  }
+  return list
+}
+
 /** Tutto ciò che sta intorno, e ciò che nei giardini è lastricato. */
 export function around(): { readonly things: readonly Outside[]; readonly paving: readonly Paving[]; readonly pits: readonly { readonly x: number; readonly z: number }[] } {
   const plots = PLOTS.map(plot), behind = GARDENS + DEEP
@@ -113,7 +151,7 @@ export function around(): { readonly things: readonly Outside[]; readonly paving
       thing('tree_round', 'cherry', 83.2, 100.8, 0.66, 2.6), thing('tree_tall', 'maple', 97.6, 102.8, 0.78), thing('tree_pine', 'fir', 102.4, 101.8, 0.80, 0.3),
       thing('tree_round', 'plum', 116.8, 101.4, 0.70, 5), thing('tree_round', 'linden', 123.4, 101.8, 0.80, 0.9), thing('tree_tall', 'birch', 137.2, 103.0, 0.80),
       ...wood(1, -30, COLUMNS + 30, (along, out) => ({ x: along, z: behind + out - 3 })), ...wood(2, -28, COLUMNS + 28, (along, out) => ({ x: along, z: -out })),
-      ...wood(3, 3, 78, (along, out) => ({ x: -out, z: along })), ...wood(4, 3, 78, (along, out) => ({ x: COLUMNS + out, z: along })),
+      ...wood(3, 3, 78, (along, out) => ({ x: -out, z: along })), ...wood(4, 3, 78, (along, out) => ({ x: COLUMNS + out, z: along })), ...meadow(),
     ],
     paving: plots.flatMap(({ paving }) => paving),
     pits: STREET_TREES.map((x) => ({ x: Math.floor(x), z: ACROSS + 1 })),
