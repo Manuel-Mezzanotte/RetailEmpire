@@ -67,6 +67,24 @@ test('SC-41: accanto alla sagoma si legge solo il prezzo con la spunta, oppure p
   }, 'rules=real&game=full-plan')
 })
 
+test('SC-41: il motivo si legge tutto anche al bordo della finestra, quando la sagoma ne è già uscita', async () => {
+  await inShop(async (page) => {
+    await take(page, 'Gondola doppia piccola')
+    for (const [x, y] of [[1270, 200], [1250, 300], [1220, 300], [1270, 640], [5, 300], [600, 60]] as const) {
+      await page.mouse.move(x - 5, y - 5)
+      await page.mouse.move(x, y)
+      await beside(page).getByText('Questo terreno non è tuo').waitFor()
+      const { x: left, y: top, width, height } = await where(beside(page))
+      assert.ok(left >= 8 && top >= 8 && left + width <= 1272 && top + height <= 712, JSON.stringify({ x, y, left, top, right: left + width, bottom: top + height }))
+    }
+    // finché può sta di fianco alla sagoma: se a destra non c'è posto, a sinistra del suo angolo
+    await point(page, 23, 6)
+    await beside(page).getByText('Va in sala').waitFor()
+    const { x, width } = await where(beside(page)), corner = cell(24, 6).x + 21
+    assert.ok(Math.abs(corner - 18 - x - width) < 3, JSON.stringify({ corner, right: x + width }))
+  }, NEW)
+})
+
 test('SC-42: un clic compra un arredo solo, e poi la mano è vuota; nemmeno un doppio clic ne compra due', async () => {
   await inShop(async (page) => {
     await take(page, 'Cassa compatta')
