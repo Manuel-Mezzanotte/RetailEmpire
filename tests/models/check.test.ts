@@ -284,6 +284,14 @@ test('M23: chi si usa solo da davanti ha il dietro sul filo della casella, dove 
   assert.equal(after(back(0.02), { ...row, accesso_clienti: 'due-lati', accesso_addetti: 'due-lati' }).includes('M23'), false)
 })
 
+test('M23: anche i fianchi stanno sul filo, così fra due arredi vicini non si vede il muro', () => {
+  const side = (sign: number, by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 0; i < shape.position.length; i += 3) if (shape.position[i] * sign > 0.4) shape.position[i] -= sign * by }
+  assert.deepEqual(after(side(1, 0.002)), [])
+  for (const sign of [-1, 1]) assert.deepEqual(after(side(sign, 0.013)).filter((rule) => rule === 'M23'), ['M23'])
+  // una cassa si usa da due parti: sta da sola, e può essere più stretta
+  assert.equal(after(side(1, 0.013), { ...row, accesso_clienti: 'fronte', accesso_addetti: 'retro' }).includes('M23'), false)
+})
+
 test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomparti, e la conta una volta', () => {
   const square = (high: number) => [0, high, 0, 1, high, 0, 1, high, 1, 0, high, 1]
   const pairs = (first: number, second: number) => fightsIn([{ at: [...square(first), ...square(second)], index: [0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6], name: 'due quadrati', about: (v) => (v < 4 ? 'sotto' : 'sopra') }])
