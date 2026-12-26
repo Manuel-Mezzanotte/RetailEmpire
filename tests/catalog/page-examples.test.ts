@@ -4,14 +4,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getFurniture, getGoods, getProduct } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
-import type { Can, PageBase, PageRequest } from '@/shared/pages'
+import type { Can } from '@/shared/pages'
 import type { ShelfCard } from '@/shared/pages/furniture'
-import { EXAMPLES, FakeShop, PAGES, readPage } from '@/stand-in/rules'
+import { FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
 import { format, sayCard, sayNotice } from '@/text'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-const { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner } = EXAMPLES
+const { order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner } = PAGES
 /** Lo spazio che non va a capo si legge come uno normale. */
 const plain = (text: string): string => text.replaceAll('\u00a0', ' ')
 const euros = (cents: number): string => plain(format.it.fullMoney(cents))
@@ -20,15 +20,12 @@ const holds = (space: number, id: CatalogId): number => Math.floor(space / getGo
 const crates = (id: CatalogId, units: number): number => Math.ceil(units / getGoods(id).crate)
 const hidden = { code: 'impossible' }
 
-test('formati.md, 6: con l’esempio acceso anche una pagina che non segue ancora il negozio finto risponde; senza, lo dice', () => {
-  const shop = new FakeShop(GAME), names = Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]
-  assert.deepEqual(names, ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner'])
-  for (const page of names) {
-    const request: PageRequest = { page }
-    assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, request, which)), [EXAMPLES[page].full, EXAMPLES[page].empty])
-    for (const example of [EXAMPLES[page].full, EXAMPLES[page].empty] as readonly PageBase[]) assert.equal(example.page, page)
-    assert.throws(() => readPage(shop, request), /non c’è ancora/)
-    assert.ok(!(page in PAGES), `${page} è in un elenco solo`)
+test('formati.md, 6: con l’esempio acceso ogni pagina della merce e del lavoro dà il suo, pieno o vuoto', () => {
+  const shop = new FakeShop(GAME)
+  for (const page of ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck', 'owner'] as const) {
+    const { full, empty } = PAGES[page] as Examples
+    assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
+    assert.deepEqual([full.page, empty.page], [page, page])
   }
 })
 

@@ -1,10 +1,12 @@
 // Chi si muove nel negozio finto: cinque clienti, il proprietario, il camion. Ogni `yield` aspetta. I tempi sono quelli dei capitoli.
-import { START_PLAN, STEP, WALK_CELL, getGoods, minutes } from '../../catalog'
+import { STEP, WALK_CELL, getGoods, minutes } from '../../catalog'
 import { cellCenter, lot } from '../../shared/basics'
 import type { Slot, Time } from '../../shared/basics'
 import { ACTION, TRUCK } from '../../shared/frame'
+import type { Goods } from '../../shared/pages'
 import { OWNER, same, type FakeShop, type Script } from './shop'
 import { LISTS, PROFILES } from './stock'
+import { doJob, emptiest, firstTrip, ownIdea, type Job } from './work'
 
 /** Dove chi viene a piedi compare e sparisce (regole.md, 9). */
 const STREET = lot(14, 18)
@@ -26,15 +28,17 @@ function* shopping(shop: FakeShop, who: Slot, list: (typeof LISTS)[number], pace
   for (const [product, wanted] of list) {
     // il primo ripiano che ne ha; se sono tutti vuoti ci va lo stesso, e lì scopre che manca (CL-59)
     const all = shop.onSale(who).filter((shelf) => shelf.product === product), at = all.find(({ units }) => units > 0) ?? all[0]
-    if (!at) continue
-    yield* shop.walk(who, at.spot.stand, pace)
-    const left = shop.piece(at.slot).look.shelves[at.shelf - 1].units, units = Math.min(wanted, left), what = { furniture: at.slot, shelf: at.shelf, units }
+    if (!at || !(yield* shop.walk(who, at.spot.stand, pace))) continue
+    // intanto l'arredo può essere stato venduto, spostato o assegnato a un altro prodotto
+    const there = shop.recheck(at, who)
+    if (there?.product !== product) continue
+    const units = Math.min(wanted, there.units), what = { furniture: at.slot, shelf: at.shelf, units }
     if (!units) {
       yield shop.show(who, ACTION.miss, minutes(1), at.spot.look, what)
       continue
     }
     yield shop.show(who, ACTION.take, minutes((at.swing ? 3 : 1.5) + (units - 1) * 0.25), at.spot.look, what)   // CL-61
-    const got = shop.moveUnits(at, -units, who)
+    const got = shop.recheck(at, who) ? shop.moveUnits(at, product, -units, who) : 0
     goods.push(...Array.from({ length: got }, () => product))
     if (got) shop.hold(who, { what: 'units', products: goods.slice(0, 12), fill: 1 })
   }
@@ -48,86 +52,90 @@ function* queue(shop: FakeShop, who: Slot, pace: Time): Script {
   shop.joinLine(who)
   while (shop.line.includes(who)) {
     const { stand, look } = shop.lineSpots[Math.min(shop.line.indexOf(who), shop.lineSpots.length - 1)], { cell, doing } = shop.person(who)
-    if (!same(cell, stand)) yield* shop.walk(who, stand, pace)
-    else {
-      // quando tocca a lui il gesto lo fa vedere chi serve; fino ad allora aspetta, un minuto alla volta
-      if (doing.end <= shop.now) shop.show(who, ACTION.wait, minutes(1), look, { furniture: shop.checkout })
-      yield STEP
-    }
+    if (!same(cell, stand) && (yield* shop.walk(who, stand, pace))) continue
+    // quando tocca a lui il gesto lo fa vedere chi serve; fino ad allora aspetta, un minuto alla volta
+    if (doing.end <= shop.now) shop.show(who, ACTION.wait, minutes(1), look, { furniture: shop.checkout })
+    yield STEP
   }
 }
 
-/** Il proprietario: prima ciò che gli dice il giocatore, poi ciò che ha in mano, poi la cassa; appena può svuota lo scarico. */
+/** Il proprietario. Chi non trova niente da fare riguarda fra un attimo. */
 export function* owner(shop: FakeShop): Script {
-  const { station } = shop, me = shop.person(OWNER), called = (): boolean => shop.order !== null
   for (;;) {
-    const client = shop.line.length ? shop.person(shop.line[0]) : null, there = same(me.cell, station.stand)
-    if (shop.order) {
-      const to = shop.order
-      shop.order = null
-      shop.serving = false
-      // arrivato, resta lì dieci secondi veri; poi torna da sé ai suoi lavori
-      if (yield* shop.walk(OWNER, to, WALK_CELL, called)) for (let waited = 0; waited < minutes(10) && !shop.order; waited += STEP) yield STEP
-    } else if (me.goods.length) yield* stock(shop, called)
-    else if (there && client && same(client.cell, shop.lineSpots[0].stand) && client.doing.action === ACTION.wait) yield* serve(shop, client.who)
-    else if (shop.line.length < 2 && shop.dock.some((crate) => crate !== null)) yield* fetchCrate(shop, called)
-    else if (!there) {
-      shop.serving = true
-      if (yield* shop.walk(OWNER, station.stand, WALK_CELL, called)) shop.show(OWNER, ACTION.idle, 0, station.look, { furniture: shop.checkout })
-    } else yield STEP
+    const since = shop.now
+    yield* oneThing(shop)
+    if (shop.now === since) yield STEP
   }
+}
+/** Prima ciò che gli chiede il giocatore; poi chi aspetta alla cassa; poi, finché il negozio va da sé, lo scarico. */
+function* oneThing(shop: FakeShop): Script {
+  if (shop.asked) return yield* work(shop, shop.asked)
+  const me = shop.person(OWNER), { station, line, byHand } = shop, client = line.length ? shop.person(line[0]) : null, isThere = same(me.cell, station.stand)
+  const isWaiting = client !== null && same(client.cell, shop.lineSpots[0].stand) && client.doing.action === ACTION.wait
+  if (isThere && isWaiting && shop.bags > 0 && (byHand || !me.goods.length)) return yield* serve(shop, client.who)
+  const idea = byHand ? null : ownIdea(shop)
+  if (idea) return yield* work(shop, idea, 1)
+  if (isThere || (byHand && !client)) return
+  if (yield* shop.walk(OWNER, station.stand, WALK_CELL, () => shop.asked !== null)) shop.show(OWNER, ACTION.idle, 0, station.look, { furniture: shop.checkout })
+}
+function* work(shop: FakeShop, job: Job, trips = Infinity): Script {
+  const me = shop.person(OWNER)
+  Object.assign(shop, { asked: null, job, trip: firstTrip(shop, job), away: true })
+  yield* doJob(shop, job, trips)
+  // un altro lavoro prende il suo posto (PA-32)
+  if (shop.asked) return
+  Object.assign(shop, { job: null, trip: null })
+  // un gesto lasciato a metà smette subito
+  if (me.doing.end > shop.now) shop.show(OWNER, ACTION.idle, 0, me.doing.to)
+  // dove lo manda un clic resta dieci secondi veri, poi torna da sé alla cassa
+  if (job.kind === 'go') for (let left = minutes(10); left > 0 && !shop.asked; left -= STEP) yield STEP
+  shop.away = false
 }
 
 /** Uno scontrino: un quarto di minuto a pezzo, poi un minuto per pagare (CL-86). Cominciato, si finisce sempre (PA-33). */
 function* serve(shop: FakeShop, client: Slot): Script {
   const units = shop.person(client).goods.length, scanning = minutes(units * 0.25), paying = minutes(1), [{ look }] = shop.lineSpots
-  shop.serving = true
   shop.show(OWNER, ACTION.scan, scanning + paying, shop.station.look, { furniture: shop.checkout, units })
   yield shop.show(client, ACTION.wait, scanning, look, { furniture: shop.checkout })
   yield shop.show(client, ACTION.pay, paying, look, { furniture: shop.checkout })
   shop.cash(client)
 }
 
-/** Prende il primo collo dello scarico: chi li ha portati ha già scelto ciò che manca. */
-function* fetchCrate(shop: FakeShop, called: () => boolean): Script {
-  const place = shop.dock.findIndex((crate) => crate !== null), at = START_PLAN.crates[place]
-  shop.serving = false
-  // i colli sono in due file: a quella a nord si arriva da nord, all'altra da sud
-  if (!(yield* shop.walk(OWNER, { ...at, row: at.row + (place < 3 ? -1 : 1) }, WALK_CELL, called))) return
-  yield shop.show(OWNER, ACTION.crate, minutes(1), cellCenter(at))
-  const crate = shop.dock[place]
-  if (!crate) return
-  shop.setDock(place, null, OWNER)
-  shop.hold(OWNER, { what: 'crate', products: [crate.product], fill: 3 })
-  shop.person(OWNER).goods = Array.from({ length: crate.units }, () => crate.product)
-}
-/** Riempie un ripiano alla volta con il collo che ha in mano. Ciò che alla fine non ci sta sparisce: qui il magazzino è solo da vedere. */
-function* stock(shop: FakeShop, called: () => boolean): Script {
-  const me = shop.person(OWNER), [product] = me.goods, at = shop.onSale(OWNER).find((shelf) => shelf.product === product && shelf.units < shelf.holds)
-  if (!at) {
-    me.goods = []
-    return shop.hold(OWNER, null)
-  }
-  if (!(yield* shop.walk(OWNER, at.spot.stand, WALK_CELL, called))) return
-  const units = Math.min(me.goods.length, at.holds - shop.piece(at.slot).look.shelves[at.shelf - 1].units)
-  const lasts = minutes(Math.ceil((units * getGoods(product).size) / 500) + 0.5 + (at.swing ? 1.5 : 0))        // ME-63
-  yield shop.show(OWNER, ACTION.stock, lasts, at.spot.look, { furniture: at.slot, shelf: at.shelf, units })
-  shop.moveUnits(at, units, OWNER)
-  me.goods = me.goods.slice(units)
-  if (!me.goods.length) shop.hold(OWNER, null)
-}
-
-/** Un camion ogni due minuti veri: entra in 6 secondi, sta fermo 10, esce in 6 (formati.md, 4). Porta un collo di ogni prodotto finito. */
+/** Quanto ci mette il camion a entrare, quanto sta fermo, e ogni quanto viene da sé (formati.md, 4). */
+const DRIVE = minutes(6), STAY = minutes(10), EVERY = minutes(120)
+/** Il camion: porta gli ordini all'ora scritta. Finché il negozio va da sé viene anche ogni due minuti veri, con ciò che è finito. */
 export function* truck(shop: FakeShop): Script {
   const bay = { x: 70, z: cellCenter(lot(22, 10)).z }, street = { x: bay.x, z: 92 }
-  for (yield minutes(20); ; yield minutes(98)) {
-    yield shop.drive(minutes(6), street, bay)
-    for (const [place, crate] of shop.dock.entries()) {
-      const next = shop.ended().find((product) => !shop.dock.some((other) => other?.product === product))
-      if (!crate && next) shop.setDock(place, { product: next, units: getGoods(next).crate })
+  for (let own = shop.now + minutes(20); ;) {
+    const isOwn = !shop.byHand && own <= shop.now, soon = shop.deliveries.filter(({ arrives }) => arrives <= shop.now + DRIVE)
+    if (!isOwn && !soon.length) {
+      yield STEP
+      continue
     }
-    yield shop.drive(minutes(10), bay, bay)
-    yield shop.drive(minutes(6), bay, street)
+    const gifts = isOwn ? giftsFor(shop) : []
+    if (isOwn) own += EVERY
+    shop.cargo = [...soon, ...(gifts.length ? [{ order: 0, arrives: shop.now + DRIVE, goods: gifts, waits: false }] : [])]
+    yield* meanwhile(shop, shop.drive(DRIVE, street, bay))
+    if (gifts.length) shop.setDock(shop.dock.map((crate) => crate ?? gifts.shift() ?? null))
+    // ciò che non trova posto resta a bordo, e il camion aspetta (ME-35)
+    do yield* meanwhile(shop, shop.drive(STAY, bay, bay))
+    while (shop.deliveries.some(({ waits }) => waits))
+    yield* meanwhile(shop, shop.drive(DRIVE, bay, street))
+    shop.cargo = null
     shop.leave(TRUCK)
   }
+}
+/** Aspetta, e intanto fa scendere ciò che è arrivato: la consegna è puntuale anche se il camion sta ancora girando (ME-34). */
+function* meanwhile(shop: FakeShop, lasts: Time): Script {
+  for (let left = lasts; ; left -= STEP) {
+    if (shop.deliveries.some(({ arrives }) => arrives <= shop.now)) shop.unload()
+    if (left <= 0) return
+    yield STEP
+  }
+}
+/** Un collo di ogni prodotto finito, se allo scarico c'è posto; se non è finito niente, uno di quello che sta finendo. */
+function giftsFor(shop: FakeShop): Goods[] {
+  const isHere = (product: string): boolean => shop.dock.some((crate) => crate?.product === product), ended = shop.ended().filter((product) => !isHere(product))
+  const least = emptiest(shop.onSale(OWNER).filter(({ label, units, holds }) => label !== null && units < holds && !isHere(label)))?.label
+  return (ended.length || !least ? ended : [least]).slice(0, shop.dock.filter((crate) => !crate).length).map((product) => ({ product, units: getGoods(product).crate }))
 }
