@@ -1,5 +1,6 @@
 // Partite di merce a caso guardate dal tablet: a ogni sguardo tutte le pagine e gli avvisi dicono ciò che c'è scritto nel quaderno, e ogni
-// pulsante spento il motivo vero (tablet-by-hand.ts). Un motivo che non capita mai non è provato: qui capitano tutti quelli della merce.
+// pulsante spento il motivo vero (tablet-by-hand.ts). Sono i numeri di SC-59…62, SC-77…81, SC-84 e SC-131: come si vedono lo prova chi le
+// disegna. Un motivo che non capita mai non è provato: qui capitano tutti quelli della merce.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Reason } from '../../src/shared/reasons'
@@ -30,7 +31,7 @@ const NOTICES = [
 /** Le righe della domanda di «Vendi» (CO-71, CO-75). */
 const SALES = ['dove va la merce', 'chi resta senza un ripiano', 'è l’unico: checkout', 'è l’unico: shelf']
 
-test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-70, CO-71, CO-72, CO-75, CO-80, SC-59, SC-60, SC-61, SC-62, SC-77…81, SC-84, SC-125, SC-131: a ogni sguardo il tablet dice i pezzi, i soldi, gli avvisi e i motivi del quaderno', (t) => {
+test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-70, CO-71, CO-72, CO-75, CO-80, SC-125: a ogni sguardo il tablet dice i pezzi, i soldi, gli avvisi e i motivi del quaderno', (t) => {
   const seen = new Map<string, number>()
   const told = (button: string, why: Reason | null): void => {
     const what = `${button}: ${why === null ? 'acceso' : why.code}${why?.code === 'restock.nothing' && why.arrives !== undefined ? ', in arrivo' : ''}`

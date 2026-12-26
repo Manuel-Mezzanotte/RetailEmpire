@@ -13,7 +13,7 @@ import { cellFrom, cellNumber, lot, type CatalogId, type Facing, type Id } from 
 import type { Command, OrderLine, OwnerWork } from '../../src/shared/commands'
 import type { Reason, Reply } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, type Cell, type Spot } from './by-hand'
-import type { Part } from './by-hand-goods'
+import { dayOf, type Part } from './by-hand-goods'
 import { Workbook, told } from './by-hand-work'
 import { buyFrom } from './errands'
 import { clock, newShop } from './shop'
@@ -251,11 +251,20 @@ export class TwoGames {
   /** Alla fine: tutti i controlli, e la partita chiusa e riaperta tante volte è identica a quella mai chiusa, anche andando avanti. */
   end(): void {
     assert.deepEqual(check(this.state), [], this.where())
-    const rows = this.state.money.rows.map(({ at, kind, about, amount, profit, after, lines }, index) => ({ at, kind, about: this.ledger.at(index)?.about === null ? null : about, amount, profit, after, lines }))
-    assert.deepEqual(rows, this.ledger, `${this.where()}\nil registro non dice ciò che si è pagato`)
+    this.accounts()
     this.reopen()
     this.pass(600_000, () => 600_000)
     assert.equal(fingerprint(this.state), fingerprint(this.open), `${this.where()}\nla partita riaperta non è più quella che è rimasta aperta`)
+  }
+
+  /** SO-29, SO-34: riga per riga gli ultimi sette giorni e oggi; di ogni giorno il totale di ogni voce, e quanto è costato il trasporto. */
+  private accounts(): void {
+    const { state: { now, money }, ledger } = this, recent = ledger.filter(({ at }) => dayOf(at) >= dayOf(now) - 7), says = `${this.where()}\nil registro non dice ciò che si è pagato`
+    assert.deepEqual(money.rows.map(({ at, kind, about, amount, profit, after, lines }, index) => ({ at, kind, about: recent.at(index)?.about === null ? null : about, amount, profit, after, lines })), recent, says)
+    assert.deepEqual(money.days.map(({ day, kinds, profit }) => [day, kinds.map(({ kind, amount }) => `${kind} ${amount}`).sort(), profit]), money.days.map((_, index) => {
+      const rows = ledger.filter(({ at }) => dayOf(at) === index + 1), kinds = [...new Set(rows.map(({ kind }) => kind))]
+      return [index + 1, kinds.map((kind) => `${kind} ${rows.reduce((total, row) => total + (row.kind === kind ? row.amount : 0), 0)}`).sort(), { income: 0, goods: 0, bags: 0, transport: rows.reduce((total, row) => total + row.profit, 0) }]
+    }), says)
   }
 
   // ------------------------------------------------------------ sono uguali?
@@ -267,7 +276,7 @@ export class TwoGames {
     if (book.hands.length > 0) this.count('in mano')
     if (book.deliveries.some(({ here }) => here)) this.count('sul camion')
   }
-  /** I pezzi non nascono e non spariscono, contati dallo stato nudo: quelli pagati sono in viaggio, nel retro, in mano, sui ripiani o dai clienti. I soldi, dalle righe del registro. */
+  /** I pezzi non nascono e non spariscono, contati dallo stato nudo: quelli pagati sono in viaggio, nel retro, in mano, sui ripiani o dai clienti. I soldi, dai conti dei giorni. */
   private conserved(): void {
     const { state: { deliveries, dock, furniture, people, money }, book } = this, all: Record<CatalogId, number> = {}
     const add = ({ product, units }: { readonly product: CatalogId | null; readonly units: number }): void => { if (product !== null && units !== 0) all[product] = (all[product] ?? 0) + units }
@@ -275,6 +284,6 @@ export class TwoGames {
     for (const spot of dock) if (spot) add(spot)
     for (const { shelves } of furniture) shelves.forEach(add)
     assert.deepEqual(all, { ...book.bought }, `${this.where()}\nquesti pezzi non sono quelli che si sono pagati`)
-    assert.equal(money.rows.reduce((total, { amount }) => total + amount, money.start), money.balance, `${this.where()}\nle righe del registro non portano al saldo`)
+    assert.equal(money.days.flatMap(({ kinds }) => kinds).reduce((total, { amount }) => total + amount, money.start), money.balance, `${this.where()}\ni conti dei giorni non portano al saldo`)
   }
 }

@@ -131,6 +131,22 @@ test('ME-36: di due consegne nello stesso minuto entra prima quella dell’ordin
   }
 })
 
+test('ME-08, ME-20, ME-21: il latte resta allo scarico dieci giorni senza perdere niente, e poi sta nello stesso ripiano di quello di oggi', () => {
+  const game = new TwoGames('dieci giorni')
+  game.order([{ product: 'fresh-milk', crates: 1 }])
+  game.pass(10 * 1_440_000, () => 360_000)
+  assert.equal(dock(game), '24 fresh-milk, -, -, -, -, -')
+  const fridge = put(game, 'fridge-single-door', [2, 4, 1], ...Array.from({ length: 5 }, () => ({ product: 'fresh-milk', units: 0 })))
+  assert.equal(game.order([{ product: 'fresh-milk', crates: 1 }]), null)
+  game.pass(120_000, () => 60_000)
+  checkTablet(game, [{ product: 'fresh-milk', crates: 1 }], { id: fridge, shelves: [1] })
+  // cinque ripiani da 8 bottiglie: le 24 di dieci giorni fa riempiono i primi tre, poi 16 di quelle di oggi. Le altre 8 restano al loro posto
+  game.work({ kind: 'restock', furniture: fridge, shelves: [1, 2, 3, 4, 5] })
+  game.finish()
+  assert.deepEqual([inside(game, fridge), dock(game)], ['8 fresh-milk, 8 fresh-milk, 8 fresh-milk, 8 fresh-milk, 8 fresh-milk', '-, 8 fresh-milk, -, -, -, -'])
+  game.end()
+})
+
 test('ME-26, SO-34, SC-131: di due consegne a cavallo della mezzanotte ognuna è del suo giorno, e il trasporto è di quando si paga', () => {
   const game = new TwoGames('mezzanotte'), until = (minutes: number): void => { game.pass(minutes * 1_000 - game.book.now, () => 60_000) }
   put(game, 'storage-rack-small', [16, 2, 2])

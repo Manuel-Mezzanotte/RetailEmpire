@@ -22,7 +22,7 @@ import type { TruckPage } from '../../src/shared/pages/truck'
 import type { Remedy } from '../../src/shared/notices'
 import type { Reason } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, fitsIn, named, type Written } from './by-hand'
-import { isDock, settle, sum } from './by-hand-goods'
+import { dayOf, isDock, settle, sum } from './by-hand-goods'
 import type { Workbook } from './by-hand-work'
 import type { TwoGames } from './two-games'
 
@@ -139,7 +139,8 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     ...book.pieces.filter(({ id }) => book.fresh.has(id)).map((piece) => ({
       code: 'furniture.ready', about: piece.id, data: { furniture: named(piece), then: isRack(piece) ? 'store' : piece.model === CHECKOUT ? 'serve' : 'product' }, goTo: { furniture: piece.id }, level: 'info',
     })),
-    ...[...book.arrived.values()].map((data) => ({ code: 'delivery.arrived', about: null, data, goTo: { page: { page: 'stockroom' } }, level: 'info' })),
+    // dopo sette giorni una consegna non è più una notizia, nemmeno se nessuno l'ha letta (SC-130)
+    ...[...book.arrived].filter(([day]) => day >= dayOf(now) - 7).map(([, data]) => ({ code: 'delivery.arrived', about: null, data, goTo: { page: { page: 'stockroom' } }, level: 'info' })),
   ]
   const key = (one: { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object }): string => `${one.code} ${one.about} ${JSON.stringify(one.data)}`
   const inOrder = <One extends Parameters<typeof key>[0]>(all: readonly One[]): readonly One[] => [...all].sort((a, b) => (key(a) < key(b) ? -1 : 1))

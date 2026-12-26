@@ -8,7 +8,7 @@ import { GoodsGame } from './goods-game'
 
 const GAMES = 1_000, MOVES = 40
 
-test('ME-06, ME-07, ME-33, ME-35, ME-36, ME-40, ME-46, ME-50, ME-51, ME-54, ME-56…58, ME-63, ME-65, ME-66: mille partite di merce a caso sono quelle del quaderno, pezzo per pezzo', (context) => {
+test('ME-01, ME-02, ME-06, ME-07, ME-33, ME-35, ME-36, ME-40, ME-46, ME-50, ME-51, ME-54, ME-56, ME-57, ME-58, ME-63, ME-65, ME-66: mille partite di merce a caso sono quelle del quaderno, pezzo per pezzo', (context) => {
   const all: Record<string, number> = {}
   for (let seed = 1; seed <= GAMES; seed++) {
     const game = new GoodsGame(seed, { customers: true, late: seed % 4 === 0 })
