@@ -41,7 +41,7 @@ test('TECNICA 11: è la pianta di full-plan, con i muri, il marciapiede e i post
   // CO-E7: 26 arredi, con lo scaffale 002 al posto dell'ortofrutta 037, che è della fase 2
   assert.deepEqual(Object.fromEntries(count), {
     'checkout-compact': 2, 'wall-shelf-small': 13, 'fridge-double-door': 2, 'gondola-small': 2, 'wall-shelf-large': 2, 'storage-rack-small': 5,
-    sidewalk: 38, 'parking-space': 4,
+    sidewalk: 38 + 10, 'parking-space': 4, // il marciapiede davanti all'edificio, e il vialetto
   })
   const at = (model: string, number: number) => furniture.find(({ now }) => now.model === model && now.number === number)?.now.place
   assert.deepEqual(at('fridge-double-door', 1), { ...lot(8, 2), facing: 2 })
