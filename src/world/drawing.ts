@@ -188,16 +188,16 @@ export class Drawing implements Painter {
     else if (now.language !== before.language) this.things.prints.draw(now.language)
   }
 
-  draw(seconds: number): boolean {
+  draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
     const { level, light, ground, furniture, parcels, building, front, goods, cast, inHand } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
-    cast?.update(seconds, this.near)
+    cast?.update(lived, this.near)
     if (inHand.update(scene, view.floor)) light.stale = true
     if (furniture.update(this.near, view.floor)) light.stale = true
-    if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds, calm: this.now.calm })) light.stale = true
+    if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
     if (goods.update(this.near)) light.stale = true
     const moving = building.update(view.turn, scene.wallsUp, seconds)
     if (front.update((side) => building.highAt(side))) light.stale = true

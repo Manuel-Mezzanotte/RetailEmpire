@@ -236,6 +236,11 @@ export class Cast {
   private act(one: Person, seconds: number, near: boolean): void {
     const { motion } = this.play, { acting, time } = this, { row, look } = one, action = motion.action(row)
     look.height = Math.max(0.001, Math.min(1, (time - one.since) / APPEARS, (one.until - time) / APPEARS))
+    if (motion.placed[row]) {
+      motion.placed[row] = 0
+      acting.forget(row)
+      this.feet.forget(row)
+    }
     if (one.gesture && one.gesture.start !== motion.start(row)) this.end(one, one.gesture)
     if (one.waits !== null && time > one.waits) this.giveBack(one)
     one.gesture ??= this.begin(one)

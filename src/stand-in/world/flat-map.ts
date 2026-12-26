@@ -153,7 +153,7 @@ export class FlatMap implements Painter {
     this.drawHand(scene)
     this.drawReceipts(scene, seconds)
     this.drawStatus(scene)
-    return false
+    return this.receipts.length > 0
   }
 
   /** Da qui si disegna in metri di pavimento. */

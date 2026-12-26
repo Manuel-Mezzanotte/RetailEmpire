@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { COLUMNS, cellNumber, lot } from '@/shared/basics'
 import type { Change } from '@/shared/frame'
+import { ACTION } from '@/shared/frame'
 import type { Held } from '@/shared/world'
 import { snapshot as rulesSnapshot } from '../../src/rules'
 import { checkPlacement } from '../../src/rules/placement'
@@ -10,7 +11,7 @@ import { cellAt } from '../../src/world/grid'
 import { circleAt } from '../../src/world/stage'
 import { newShop } from '../rules/shop'
 import { openPage } from './page'
-import { blockOf, frame, furniture, snapshot, startStructure } from './shop'
+import { blockOf, frame, furniture, segment, snapshot, startStructure } from './shop'
 
 const FRIDGE: Held = { model: 'fridge-double-door' }
 /** Il centro di una casella del lotto, in metri. */
@@ -135,6 +136,43 @@ test('PA-46: a gioco fermo si ridisegna solo quando cambia qualcosa', async () =
   page.world.select({ furniture: 1 })
   page.frames(10)
   assert.equal(page.painter.drawn, before + 1)
+})
+
+test('PA-46: in pausa la gente resta dov’è anche se il negozio si ridisegna, per esempio passando sopra un arredo', async () => {
+  const page = await shop({
+    paused: false, people: [{ who: 1, person: { id: 101, kind: 'customer', look: 1, wardrobe: 1, companions: 0 }, holds: null, face: 'calm', hurry: false }],
+    ...blockOf([segment(1, { action: ACTION.walk, fromX: 55, fromZ: 70, toX: 60, toZ: 70, start: 0, end: 2 })]),
+  })
+  // le regole arrivano a un secondo e si fermano; la vista ci arriva un attimo dopo, con la persona ancora un po' indietro
+  page.world.frame(frame(2, 481_000, [], [], { paused: true }))
+  page.frames(90)
+  const motion = page.painter.scene?.play.motion ?? assert.fail(), body = (): number[] => [motion.x[0], motion.z[0], motion.yaw[0], motion.step[0]]
+  const before = body(), { drawn, lived } = page.painter
+  assert.ok(before[0] > 56 && before[0] < 57.5 && lived > 0.5, `è a ${before[0]}, dopo ${lived} secondi`)
+  for (let i = 0; i < 30; i++) { page.world.select({ cell: lot(2 + (i % 4), 3) }); page.frames(1) }
+  assert.equal(page.painter.drawn, drawn + 30)
+  assert.deepEqual([body(), page.painter.lived], [before, lived])
+})
+
+test('SC-38, formati 11: ciò che in pausa sparisce da solo si cancella davvero, senza aspettare che si muova il mouse', async () => {
+  const page = await shop()
+  page.pointAt(...middle(9, 4))
+  page.rightClick()
+  page.frames(10)
+  assert.deepEqual(page.painter.seen, { mark: true, ghosts: 0 })
+  page.frames(60)
+  assert.deepEqual(page.painter.seen, { mark: false, ghosts: 0 }, 'il cerchio del clic destro resta per terra')
+  // una sagoma con il sì delle regole, ma la cosa vera non arriva: dopo tre secondi non serve più
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(5, 5))
+  page.click()
+  page.world.answer({ ok: true, made: 50 })
+  page.world.hold(null)
+  page.leave()
+  page.frames(170)
+  assert.equal(page.painter.seen.ghosts, 1)
+  page.frames(20)
+  assert.equal(page.painter.seen.ghosts, 0, 'la sagoma resta per sempre')
 })
 
 // ------------------------------------------------------------ comprare
