@@ -1,4 +1,4 @@
-// Gli esempi delle pagine dell'apertura e dei soldi (docs/tecnica/formati.md, 6): i numeri tornano con i documenti, con il catalogo e fra
+// Gli esempi delle pagine della cassa, dell'apertura e dei soldi (docs/tecnica/formati.md, 6): i numeri tornano con i documenti, con il catalogo e fra
 // loro. I nomi delle prove non hanno codici di regole: le pagine vere, che le riempiono allo stesso modo, sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -9,19 +9,31 @@ import { format, sayCard, sayReason } from '@/text'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-const { opening, skipped, prices, account, ledger, level } = EXAMPLES
+const { checkout, opening, skipped, prices, account, ledger, level } = EXAMPLES
 const { hour, clock, fullMoney } = format.it
 /** Lo spazio che non va a capo si legge come uno normale. */
 const euros = (cents: number): string => fullMoney(cents).replaceAll('\u00a0', ' ')
 const dayOf = (at: number): number => Math.floor(at / DAY) + 1
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0)
 
-test('formati.md, 6: con l’esempio acceso ogni pagina dell’apertura e dei soldi dà il suo, pieno o vuoto', () => {
+test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura e dei soldi dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
-  for (const page of ['opening', 'skipped', 'prices', 'account', 'ledger', 'level'] as const) {
+  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level'] as const) {
     const { full, empty } = EXAMPLES[page]
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])
+  }
+})
+
+test('formati.md, 6: la scheda della cassa ha le buste, la fila e che cosa si può fare', () => {
+  const { space, price } = getFurniture(checkout.full.model), said = [checkout.full, checkout.empty].map(({ says }) => sayCard(says, 'it'))
+  assert.deepEqual(said, ['Non serve nessuno: 3 clienti aspettano.', 'Qui mancano le buste di carta.'])
+  for (const { shelves: [bags, ...others], waiting, waited, paid, resale, can } of [checkout.full, checkout.empty]) {
+    assert.deepEqual([others.length, bags.product, bags.label, bags.holds, bags.missing], [0, 'paper-bags', 'paper-bags', Math.floor(space / getGoods('paper-bags').size), bags.units === 0])
+    assert.deepEqual([paid, resale], [price, (price * 3) / 10])
+    // chi aspetta ha un'attesa, e finché c'è una fila la cassa resta dov'è (CO-68)
+    assert.equal(waited !== null && waited >= MINUTE && waited % MINUTE === 0, waiting > 0)
+    assert.deepEqual([can.move, can.sell].map((why) => why?.code), waiting > 0 ? ['use.queue', 'use.queue'] : [undefined, undefined])
   }
 })
 

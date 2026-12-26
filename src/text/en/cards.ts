@@ -107,6 +107,7 @@ export const cards: typeof italian = {
       'parcel.toBuild': ({ left }) => `To assemble: ${duration(left)}.`,
       'product.missing': ({ product }) => `${nameOf(product).en}: none on the sales floor.`,
       'bags.missing': 'There are no paper bags here.',
+      'checkout.unserved': ({ waiting }) => `Nobody is serving: ${plural(waiting, '1 customer is waiting', `${count(waiting)} customers are waiting`)}.`,
       'shelves.free': 'No product yet: choose what goes here.',
       'nothing.missing': 'All good.',
       'modules.room': 'There’s still room here.',

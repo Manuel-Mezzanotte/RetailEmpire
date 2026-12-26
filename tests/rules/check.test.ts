@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, check, type State } from '../../src/rules'
+import { goToCheckout } from '../../src/rules/checkout/line'
 import { moveUnits } from '../../src/rules/goods/move'
+import { openNow } from '../../src/rules/hours/opening'
 import { pay } from '../../src/rules/money/pay'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
@@ -11,6 +13,8 @@ import { whyNotPlay } from '../../src/rules/possible'
 import { newId, type LedgerRow, type NoticeState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { COLUMNS, ROWS, cellNumber, type Facing, type Place } from '../../src/shared/basics'
+import { customerAt } from './errands'
+import { E, put } from './placing'
 import { line, receipt } from './sales'
 import { at, go, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
@@ -236,6 +240,44 @@ test('un controllo su ciò che si disegna si accorge di un simbolo, di un colore
     Object.assign(owner, { look: 1 })
     setWake(state, 'person', enter(state, { kind: 'customer', look: 99, wardrobe: 1, cell: cellNumber(at(5, 5)), facing: 0 }), state.now + 5_000)
   })
+})
+
+test('un controllo sul negozio si accorge di un orario che non può esistere, e di chi non aprirebbe o non chiuderebbe più', () => {
+  /** Lo stesso negozio, aperto a mano alle 07:00 con una cassa pronta e delle buste. */
+  const hours = (what: string, rules: readonly string[], spoil: (shop: State['shop'], state: State) => void): void => breaks(what, rules, ({ state }) => {
+    const till = put(state, ['checkout-compact', 9, 9, E])
+    toShelf(state, till, 1, 'paper-bags', 5)
+    openNow(state)
+    spoil(state.shop, state)
+  })
+  hours('aperto a mano, fuori dall’orario', [], () => {})
+  hours('una fascia che finisce prima di cominciare', ['PA-58'], (shop) => { shop.week[0] = [{ from: 600, to: 480 }] })
+  hours('una settimana di sei giorni', ['PA-58'], (shop) => { shop.week.pop() })
+  hours('una sveglia che non c’è', ['PA-61'], (shop) => { shop.wake = null })
+  hours('una sveglia un’ora dopo', ['PA-61', 'ricavato'], (shop) => { shop.wake! += 60_000 })
+  hours('aperto da un’ora che deve ancora venire', ['PA-67'], (shop, state) => { shop.since = state.now + 1 })
+  hours('aperto, ma nessuno lo ha mai aperto', ['PA-61', 'PA-60'], (shop) => { shop.started = false })
+  hours('in chiusura, e dentro non c’è nessuno', ['PA-61', 'PA-67'], (shop) => { shop.state = 'closing' })
+  hours('aspetta una cassa, ma è aperto', ['PA-64'], (shop) => { shop.waiting = true })
+  hours('aperto fuori dall’orario, e non lo ha deciso nessuno', ['PA-66'], (shop) => { shop.byHand = false })
+})
+
+test('un controllo sulle file si accorge di una cassa o di un cliente che non ci sono, e di chi aspetta fuori posto', () => {
+  const lines = (what: string, rules: readonly string[], spoil: (line: State['lines'][number], state: State) => void): void => breaks(what, rules, ({ state }) => {
+    put(state, ['checkout-compact', 9, 9, E])
+    for (const col of [10, 11, 3]) goToCheckout(state, customerAt(state, col, 9))
+    pass(state, 1)
+    spoil(state.lines[0], state)
+  })
+  lines('due in fila, e uno per strada', [], ({ people, coming }) => { assert.deepEqual([people.length, coming.length], [2, 1]) })
+  lines('una cassa che non c’è', ['CL-140'], (line, state) => { state.lines.push({ checkout: state.nextId - 1, people: [], coming: [line.coming.pop()!] }) })
+  lines('una fila vuota', ['CL-140', 'CL-90'], (line, state) => { state.lines.push({ ...line, checkout: 999, people: [], coming: [] }) })
+  lines('due file scambiate di posto', ['CL-90', 'CL-140'], (line, state) => { state.lines.unshift({ checkout: 999, people: [], coming: [line.coming.pop()!] }) })
+  lines('uno in fila due volte', ['CL-90'], ({ people, coming }) => { coming.push(people[0].who) })
+  lines('uno che non è nel lotto', ['CL-90'], ({ coming }) => { coming.push(999) })
+  lines('il proprietario in fila', ['CL-90'], ({ coming }, state) => { coming.push(state.people[0].id) })
+  lines('in fila da un’ora che deve ancora venire', ['CL-90'], ({ people }, state) => { people[0] = { ...people[0], since: state.now + 1 } })
+  lines('fermo al posto di un altro, e nessuno lo sveglia', ['CL-90'], ({ people }) => { people.reverse() })
 })
 
 test('un controllo sulle vie si accorge di ciò che la posa non avrebbe permesso (CO-47, CO-51)', () => {

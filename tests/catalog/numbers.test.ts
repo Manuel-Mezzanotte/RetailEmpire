@@ -38,6 +38,10 @@ test('i numeri di PA-58 e PA-59: al massimo tre fasce al giorno, all’ora o all
   assert.deepEqual(catalog.FIRST_HOURS, { from: 8 * 60, to: 20 * 60 })
 })
 
+test('regole.md, 9: una fila ha quattro caselle dritte dopo la prima, e ventidue al massimo; sta a quattro caselle dalle porte, e se è piena si aspetta da tre passi', () => {
+  assert.deepEqual([catalog.LINE_STRAIGHT, catalog.LINE_LONGEST, catalog.LINE_FROM_DOOR, catalog.LINE_JOINS_FROM], [4, 22, 4, 3])
+})
+
 test('i numeri di SO-08: x è 7 volte ciò che il prezzo ha in più di 1,17 volte il consigliato', () => {
   assert.deepEqual(catalog.ACCEPTANCE, { steep: 7, half: 1170 })
 })

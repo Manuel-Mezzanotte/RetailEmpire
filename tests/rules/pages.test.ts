@@ -7,6 +7,7 @@ import { applyDev } from '../../src/rules/commands/dev'
 import { moveUnits } from '../../src/rules/goods/move'
 import { transportFor } from '../../src/rules/goods/transport'
 import { openNow } from '../../src/rules/hours/opening'
+import { gaveUp } from '../../src/rules/money/days'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { getById } from '../../src/rules/state'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
@@ -30,7 +31,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped', 'prices', 'account', 'ledger', 'level']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['checkout', 'skipped', 'prices']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -57,6 +58,19 @@ function fieldsOf(value: unknown, path = ''): string[] {
 const still = <Page extends PageBase>(page: Page | null): unknown => ({ ...page, at: 0, id: 0 })
 const withoutCan = (shelves: readonly ShelfCard[]): unknown => shelves.map(({ can, ...shelf }) => ({ ...shelf, buttons: Object.keys(can).sort() }))
 
+/** Il decimo giorno: di ognuno uno scontrino, e uno che non ha trovato il riso sul suo ripiano. */
+function laterShop(): State {
+  const state = newShop()
+  must(state, assign(owned(state, ['wall-shelf-small', 11, 2, S]), [1], 'rice'))
+  for (let day = 1; day < 10; day++) {
+    receipt(state, [line('rice', 1)])
+    gaveUp(state, { cause: 'missing', product: 'rice' })
+    advance(state, state.now + 1_440_000)
+  }
+  receipt(state, [line('rice', 1)])
+  return state
+}
+
 test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   const state = shopWithBalance(1_000_000), ghost = buy(state, 'fridge-single-door', 8, 2)
   const fridge = owned(state, ['fridge-double-door', 4, 2, S]), rack = owned(state, ['storage-rack-small', 15, 2, S])
@@ -71,6 +85,8 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toDock(state, 1, 'fresh-milk', 24)
   advance(state, onTheWay(state, 60, [['penne', 24], ['fresh-milk', 24]]).arrives - 1_000)
   const cart = [{ product: 'penne', crates: 1 }]
+  // il conto di ieri, e un registro con dei giorni di cui resta solo il totale
+  const later = laterShop(), money: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [['account', read(later, 'account', 9)], ['ledger', read(later, 'ledger')], ['level', read(later, 'level')]]
   const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
@@ -79,9 +95,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
-  assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
+  assert.deepEqual([...[...real, ...money].map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
-  for (const [aspect, page] of real) {
+  for (const [aspect, page] of [...real, ...money]) {
     // gli avvisi non sono appena nati: la riga sotto la campana è vuota, come nell'esempio senza avvisi
     const fake = aspect === 'bar' ? { ...FAKE.bar.full, bell: { ...FAKE.bar.full.bell, fresh: [] } } : FAKE[aspect].full
     // un preventivo con l'avviso, e la vendita dell'ultimo scaffale, hanno un testo dove di solito c'è `null`
@@ -89,7 +105,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1').replace(/^skips\[\].*/, 'skips')))]
     assert.deepEqual(fields(page), fields(fake), aspect)
     assert.equal(page!.page, fake.page)
-    assert.equal(page!.at, state.now)
+    assert.equal(page!.at, (real.some(([one]) => one === aspect) ? state : later).now)
   }
 })
 

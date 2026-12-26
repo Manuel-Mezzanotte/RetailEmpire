@@ -8,6 +8,7 @@ import { assign } from './assign'
 import { bar } from './bar'
 import { build, everyPiece, quote } from './build'
 import { cart } from './cart'
+import { checkout } from './checkout'
 import { customer } from './customer'
 import { dock } from './dock'
 import { furniture, modules } from './furniture'
@@ -43,7 +44,7 @@ export const PAGES = {
   bar, build, quote, furniture, modules, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer,
 } as const satisfies Readonly<Record<string, FakePage>>
 /** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. */
-export const EXAMPLES = { opening, skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
+export const EXAMPLES = { checkout, opening, skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
