@@ -17,17 +17,18 @@ import type { FurniturePage, ShelfCard, ThingPage } from '../../src/shared/pages
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
+import type { SalePage } from '../../src/shared/pages/sale'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, W, put, type Piece } from './placing'
-import { assign, inHand, label, restock, restockProduct, standAt, work } from './errands'
+import { assign, inHand, label, restock, restockProduct, standAt, takeBack, work } from './errands'
 import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
-import { onTheWay, toDock, toHand, toShelf } from './stock'
+import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['sale', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['opening', 'skipped', 'prices', 'account', 'ledger', 'level']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -73,15 +74,15 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
     ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
     ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')], ['notices', read(state, 'notices')],
-    ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')],
+    ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [aspect, page] of real) {
     // gli avvisi non sono appena nati: la riga sotto la campana è vuota, come nell'esempio senza avvisi
     const fake = aspect === 'bar' ? { ...FAKE.bar.full, bell: { ...FAKE.bar.full.bell, fresh: [] } } : FAKE[aspect].full
-    // un preventivo con l'avviso ha un testo dove di solito c'è `null`
-    const fields = (one: unknown) => fieldsOf(one).map((field) => field.replace(/^quote\.short: .*/, 'quote.short'))
+    // un preventivo con l'avviso, e la vendita dell'ultimo scaffale, hanno un testo dove di solito c'è `null`
+    const fields = (one: unknown) => fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1'))
     assert.deepEqual(fields(page), fields(fake), aspect)
     assert.equal(page!.page, fake.page)
     assert.equal(page!.at, state.now)
@@ -280,8 +281,9 @@ test('la scheda del proprietario: che cosa fa, che cosa ha in mano, e «Fermati�
   assert.deepEqual([card().says.code, state.tasks], ['owner.idle', []])
 })
 
-test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pezzo (SC-56, SQ-156)', () => {
-  const state = newShop(), fridge = owned(state, ['fridge-double-door', 4, 2, S]), piece = getById(state.furniture, fridge, 'l’arredo')
+/** Il frigo disegnato in SC-60, con la sua merce. */
+function drawnFridge(state: State): Id {
+  const fridge = owned(state, ['fridge-double-door', 4, 2, S]), piece = getById(state.furniture, fridge, 'l’arredo')
   const goods: readonly (readonly [CatalogId, number])[] = [
     ['fresh-milk', 8], ['fresh-milk', 8], ['fresh-milk', 8], ['fresh-milk', 3], ['fresh-milk', 0], ['yogurt', 14], ['yogurt', 20], ['butter', 0], ['mozzarella', 6], ['cream', 20],
   ]
@@ -289,6 +291,10 @@ test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pez
     if (units > 0) toShelf(state, fridge, index + 1, product, units)
     piece.shelves[index].label = product
   })
+  return fridge
+}
+test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pezzo (SC-56, SQ-156)', () => {
+  const state = newShop(), fridge = drawnFridge(state)
   // senza un deposito al freddo tutta questa merce non troverebbe posto, e «Vendi» sarebbe spento
   assert.deepEqual(read<ThingPage>(state, 'furniture', fridge)!.can.sell, { code: 'sell.noRoom', units: 4 })
   owned(state, ['cold-storage-rack', 15, 2, S])
@@ -441,4 +447,76 @@ test('la scheda del proprietario con della merce in mano: «Rimetti a posto» c�
   for (const [col, row, facing] of [[13, 9, W], [12, 10, N], [13, 11, W], [12, 11, N]] as const) put(state, ['wall-shelf-small', col, row, facing])
   standAt(state, 13, 10)
   assert.deepEqual(card(), [{ code: 'owner.idle' }, { stop: no, putBack: { code: 'walk.noWay' } }])
+})
+
+const saleOf = (state: State, id: Id): SalePage => read<SalePage>(state, 'sale', id)!
+const sell = (furniture: Id, value: number) => ({ do: 'furniture.sell', furniture, value }) as const
+
+test('CO-71: la conferma di «Vendi» dice quanto torna, dove va la merce e quali prodotti restano senza un ripiano; e poi va proprio così (SC-62)', () => {
+  const state = newShop(), fridge = drawnFridge(state), cold = owned(state, ['cold-storage-rack', 15, 2, S])
+  const page = saleOf(state, fridge)
+  assert.deepEqual(still(page), still(FAKE.sale.full))
+  // con un altro frigo per il burro, e per i suoi moduli: il burro il ripiano ce l'ha ancora; lo yogurt, che ha solo un modulo, no
+  const other = owned(state, ['fridge-single-door', 8, 2, S])
+  must(state, assign(other, [3], 'butter'))
+  must(state, assign(cold, [2], 'yogurt'))
+  assert.deepEqual([saleOf(state, fridge).withoutShelf, saleOf(state, fridge).last], [['fresh-milk', 'yogurt', 'mozzarella', 'cream'], null])
+  must(state, sell(fridge, page.value))
+  assert.deepEqual([onShelves(state, cold), atDock(state).slice(0, 3)], [[['fresh-milk', 27], ['yogurt', 34]], [['mozzarella', 6], ['cream', 16], ['cream', 4]]])
+  assert.deepEqual([state.money.balance, read(state, 'sale', fridge)], [150_000 + 37_500, null])
+  // «Il 30%: 45 €»: uno scaffale vuoto, e in sala ce ne sono altri
+  owned(state, ['wall-shelf-small', 2, 6, S])
+  assert.deepEqual(still(saleOf(state, owned(state, ['wall-shelf-small', 3, 6, S]))), still(FAKE.sale.empty))
+})
+
+test('chi resta senza un posto: un prodotto una volta sola, anche se il cartellino non c’è più; in un modulo libero invece non ci stava di diritto (CO-71)', () => {
+  const state = newShop(), gondola = owned(state, ['gondola-small', 5, 5, S]), rack = owned(state, ['storage-rack-small', 15, 2, S]), till = owned(state, ['checkout-compact', 9, 9, E])
+  const lost = (id: Id): unknown => saleOf(state, id).withoutShelf
+  toShelf(state, gondola, 1, 'rice', 4)
+  toShelf(state, gondola, 2, 'rice', 4)
+  assert.deepEqual(lost(gondola), ['rice'])
+  must(state, assign(gondola, [1], null))
+  must(state, assign(gondola, [2], 'penne'))
+  assert.deepEqual(lost(gondola), ['rice', 'penne'], 'il riso del primo ripiano si sta ancora vendendo')
+  toShelf(state, rack, 1, 'flour', 12)
+  must(state, assign(rack, [2], 'paper-bags'))
+  assert.deepEqual([lost(rack), lost(till)], [['paper-bags'], []], 'le buste perdono il loro modulo; quelle di una cassa stanno anche nelle altre')
+  must(state, assign(owned(state, ['storage-rack-small', 17, 2, S]), [1], 'paper-bags'))
+  assert.deepEqual(lost(rack), [])
+})
+
+test('quanto torna: il 30%, la metà per ciò che sta sul piazzale, e niente se c’era dall’inizio (CO-35, CO-70, SC-62)', () => {
+  const state = newShop(), parking = state.furniture.find(({ model }) => model === 'parking-space')!, back = (id: Id) => { const { value, percent, can } = saleOf(state, id); return [value, percent, can.sell] }
+  assert.deepEqual([back(owned(state, ['wall-shelf-small', 5, 5, S])), back(parking.id)], [[4_500, 30, null], [0, 0, { code: 'impossible' }]])
+  parking.paid = getFurniture('parking-space').price
+  assert.deepEqual(back(parking.id).slice(0, 2), [25_000, 50])
+})
+
+test('se non c’è posto per tutto «Vendi» è spento, e si legge dove va ciò che ci sta; i pezzi che qualcuno ha già in mano non si contano (CO-72, CO-73)', () => {
+  const state = newShop(), fridge = owned(state, ['fridge-single-door', 5, 2, S])
+  for (const shelf of [1, 2, 3, 4]) toShelf(state, fridge, shelf, 'fresh-milk', 8)
+  for (const crate of [0, 1, 2, 3, 4]) toDock(state, crate, 'rice', 1)
+  const says = () => { const { goods, can } = saleOf(state, fridge); return [goods, can.sell] }
+  assert.deepEqual(says(), [[{ product: 'fresh-milk', stockroom: 0, dock: 24 }], { code: 'sell.noRoom', units: 8 }])
+  toDock(state, 5, 'rice', 1)
+  assert.deepEqual(says(), [[], { code: 'sell.noRoom', units: 32 }])
+  owned(state, ['cold-storage-rack', 15, 2, S])
+  assert.deepEqual(says(), [[{ product: 'fresh-milk', stockroom: 32, dock: 0 }], null])
+  standAt(state, 5, 3)
+  must(state, takeBack(fridge, 1, 2, 3, 4))
+  while (inHand(state).length === 0) pass(state, 0.1)
+  assert.deepEqual(says(), [[{ product: 'fresh-milk', stockroom: 8, dock: 0 }], null], 'il proprietario ne ha in mano un collo')
+})
+
+test('CO-75: se è l’unica cassa pronta, o l’unico arredo pronto che espone, la conferma lo dice; e si può vendere lo stesso', () => {
+  const state = newShop(), last = (...ids: readonly Id[]) => ids.map((id) => saleOf(state, id).last)
+  // non contano quelli in viaggio o da montare, né un deposito, né una cassa per uno scaffale
+  const others = [put(state, ['checkout-compact', 9, 6, E], 'parcel'), put(state, ['wall-shelf-small', 6, 2, S], 'ghost'), owned(state, ['storage-rack-small', 15, 2, S])]
+  assert.deepEqual(last(...others), [null, null, null])
+  const till = owned(state, ['checkout-compact', 9, 9, E]), shelf = owned(state, ['wall-shelf-small', 5, 2, S])
+  assert.deepEqual(last(till, shelf, ...others), ['checkout', 'shelf', null, null, null])
+  const second = [owned(state, ['checkout-compact', 9, 3, E]), owned(state, ['fridge-single-door', 2, 2, S])]
+  assert.deepEqual(last(till, shelf, ...second), [null, null, null, null])
+  for (const id of [...second, till, shelf]) must(state, sell(id, saleOf(state, id).value))
+  assert.ok([till, shelf].every((id) => state.furniture.every((piece) => piece.id !== id)))
 })
