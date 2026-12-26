@@ -176,7 +176,7 @@ export class BusyShop {
     const lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(GOODS_NOW).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
     if (upTo(3) === 0) return void apply(state, { do: 'goods.order', lines, cost: billOf(lines).total })
     // il camion, se ha appena finito, deve fare in tempo ad andarsene e a tornare: nel gioco ha sempre almeno due ore
-    onTheWay(state, 18 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
+    onTheWay(state, 33 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
   }
   /**
    * Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare: un cliente compra, o il proprietario sposta

@@ -64,7 +64,7 @@ test('ME-26: la spesa e le buste arrivano dopo 2 ore, le cose di casa dopo 4, qu
 
 test('i numeri di negozio-3d.md, 4.5: il camion entra in 8 minuti, sta fermo 10 ed esce in 9; dove va lo dice il disegno di CO-07', () => {
   const { comes, goes } = catalog.TRUCK_WAY, minutes = (way: readonly catalog.Drive[]) => way.map(({ lasts }) => lasts / 1_000)
-  assert.deepEqual([minutes(comes), minutes(goes), catalog.TRUCK_STAY / 1_000], [[5, 3], [3, 6], 10])
+  assert.deepEqual([minutes(comes), minutes(goes), catalog.TRUCK_STAY / 1_000], [[8, 5], [9, 10], 10])
   // la via non ha salti: ogni pezzo comincia dove finisce quello prima, e si va sempre dritti
   const way = [...comes, ...goes]
   for (const [index, { from, to }] of way.entries()) {

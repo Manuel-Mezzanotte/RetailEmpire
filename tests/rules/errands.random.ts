@@ -133,7 +133,7 @@ class Afternoon {
   private deliver(): void {
     if (this.state.deliveries.length > 1) return
     const labels = this.shelves().flatMap(({ label }) => (label === null ? [] : [label])), product = this.upTo(3) > 0 ? this.one(labels) : this.one(goods)
-    onTheWay(this.state, 18 + this.upTo(10), [[product, (1 + this.upTo(3)) * PRODUCTS[product].crate]])
+    onTheWay(this.state, 33 + this.upTo(10), [[product, (1 + this.upTo(3)) * PRODUCTS[product].crate]])
     this.count('consegna')
   }
   /** Un cliente compra, anche dal ripiano che il proprietario sta riempiendo o svuotando (ME-51, ME-64). */
