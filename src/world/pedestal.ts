@@ -1,12 +1,14 @@
 // Il piedistallo delle miniature (docs/tecnica/negozio-3d.md, 4.6; AS-41): una cosa sola, su fondo trasparente, con gli stessi materiali e la
-// stessa luce del negozio. Si guarda sempre dalla stessa parte, e tutta la famiglia dalla stessa distanza: così si vede chi è più grande.
+// stessa luce del negozio. Si guarda sempre dalla stessa parte. Una famiglia di arredi dalla stessa distanza, così si vede chi è più grande;
+// una confezione da dove riempie il riquadro, perché di lei conta quale è.
 import type { Material, Texture } from 'three'
-import { Box3, CanvasTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3 } from 'three'
+import { Box3, CanvasTexture, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3 } from 'three'
 import { BUILT_PHASE, FURNITURE, getFurniture } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { Company } from './furniture'
 import { GLASS_LAST, colorOf, meshOf } from './furniture'
-import type { Area } from './grid'
+import { sizeOf, stretch } from './goods'
+import type { Layers } from './layers'
 import { Light } from './light'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
@@ -15,14 +17,21 @@ import type { Form, Model } from './model'
 import { Palette } from './palette'
 import type { Level } from './quality'
 import { reflectIn } from './renderer'
+import { SERIES, Series } from './series'
 
 /** Quanto è larga, alta e profonda una cosa, in metri. */
 interface Size { readonly width: number; readonly height: number; readonly depth: number }
 
 /** Da dove si guarda: di quanto a destra del fronte e di quanto dall'alto, in radianti; quanto è aperto l'occhio, in gradi. */
 const SIDE = 0.52, UP = 0.42, FIELD = 20
-/** Quanta parte dell'immagine resta vuota intorno al più grande della famiglia. */
+/** Quanta parte dell'immagine resta vuota intorno al più grande della famiglia, o a una confezione. */
 const AIR = 0.08
+/** Una confezione si guarda un po' più da davanti: su una bottiglia o un vasetto il nome gira intorno, e di lato se ne perderebbe un pezzo. */
+const PACK_SIDE = 0.3
+/** Quanto sfuma l'ombra per terra, in metri: quella di un arredo e quella di una confezione. */
+const SOFT = 0.22, PACK_SOFT = 0.12
+/** Quante volte ci si avvicina a una confezione finché riempie il riquadro: ogni volta l'errore si divide per dieci. */
+const CLOSER = 4
 
 /** Da quanto lontano si vede tutta una cosa di quella misura. */
 export function distanceFor({ width, height, depth }: Size): number {
@@ -55,21 +64,29 @@ export class Pedestal {
   private readonly shadow: Material
   private readonly smudge = new Smudge()
   private meshes: Mesh[] = []
+  /** Una confezione si disegna come sui ripiani, con il materiale della merce. */
+  private readonly packs = new Group()
+  private readonly paper: Material
+  private readonly paperShadow: Material
+  private pack: Series | null = null
 
-  constructor(level: Level, reflections: Texture) {
+  /** `sheet`: dove si stampa la confezione che si sta mostrando. Uno strato solo, che si riscrive ogni volta. */
+  constructor(level: Level, reflections: Texture, private readonly sheet: Layers) {
     this.wardrobe = new Wardrobe(level, this.palette)
     this.light = new Light(level)
     this.opaque = this.wardrobe.opaque(STILL)
     this.glass = this.wardrobe.glass(STILL)
     this.shadow = this.wardrobe.shadow(STILL)
+    this.paper = this.wardrobe.opaque(SERIES, sheet.texture)
+    this.paperShadow = this.wardrobe.shadow(SERIES)
     reflectIn(this.scene, reflections)
-    this.scene.add(this.light.group, this.smudge.mesh)
+    this.scene.add(this.light.group, this.smudge.mesh, this.packs)
   }
 
-  /** Mette un modello al posto di quello di prima, con le ante chiuse, e ci porta davanti l'occhio. */
+  /** Mette un arredo al posto di ciò che c'era, con le ante chiuse, e ci porta davanti l'occhio. */
   show({ zones, near }: Model, company: Company, distance: number): void {
     this.clear()
-    const colors = this.palette.add(zones, (zone) => colorOf(zone, company)), { least, most } = boxOf(near)
+    const colors = this.palette.add(zones, (zone) => colorOf(zone, company)), points = pointsOf(near, 1, 1, 1)
     this.palette.remove(colors)
     for (const kind of ['opaque', 'glass'] as const) {
       const shape = near[kind], merged = shape && merge([{ shape, x: 0, y: 0, z: 0, turn: 0, colors, thing: 0 }])
@@ -83,65 +100,109 @@ export class Pedestal {
       this.scene.add(mesh)
       this.meshes.push(mesh)
     }
-    const area = { minX: least[0], maxX: most[0], minZ: least[2], maxZ: most[2] }, [x, y, z] = least.map((from, side) => (from + most[side]) / 2)
-    this.light.cover(area, 0.3)
-    this.smudge.under(area)
-    const { eye } = this, away = distance * Math.cos(UP)
-    eye.position.set(x + Math.sin(SIDE) * away, y + Math.sin(UP) * distance, z + Math.cos(SIDE) * away)
+    const { min, max } = new Box3().setFromPoints(points)
+    this.stand(points, [new Vector3(min.x, 0, min.z), new Vector3(max.x, 0, min.z), new Vector3(max.x, 0, max.z), new Vector3(min.x, 0, max.z)], SOFT)
+    this.aim(points, distance, SIDE)
+  }
+  /**
+   * Una confezione, con la stampa che le fa `print`. Il suo lato più lungo diventa un metro: così ombre e distanze sono quelle degli arredi.
+   * *Perché riempie il riquadro:* qui conta riconoscerla, non quanto è grande (AS-41).
+   */
+  showPack({ zones, near, far }: Model, product: CatalogId, { main, second }: Company, print: (pen: CanvasRenderingContext2D) => void): void {
+    this.clear()
+    const larger = 1 / Math.max(...sizeOf(product)), [width, depth, height] = stretch(product).map((fits) => fits * larger)
+    this.sheet.one(0, print)
+    const colors = this.palette.add(zones, ({ start }) => (start === 'main' ? main : start === 'second' ? second : start)), points = pointsOf(near, width, height, depth)
+    this.palette.remove(colors)
+    this.pack = new Series(this.packs, near, far, this.paper, this.paperShadow)
+    this.pack.add({ x: 0, y: 0, z: 0, turn: 0, width, height, depth, colors, label: 0 })
+    this.pack.done()
+    this.pack.show(true)
+    this.stand(points, footOf(points), PACK_SOFT)
+    // la confezione lascia un po' di vuoto intorno; la sua ombra può arrivare fino al bordo, perché lì non si vede già più
+    const shade = footOf(points, PACK_SOFT)
+    let distance = distanceFor({ width: 1, height: 1, depth: 1 })
+    for (let i = 0; i < CLOSER; i++) {
+      const { min, max } = this.aim(points, distance, PACK_SIDE), ends = shade.map((point) => point.clone().project(this.eye))
+      distance *= Math.max(Math.max(max.x - min.x, max.y - min.y) / 2 / (1 - AIR), ...ends.map(({ x, y }) => Math.max(Math.abs(x), Math.abs(y))))
+    }
+    this.aim(points, distance, PACK_SIDE)
+  }
+
+  /** Mette la sua ombra sotto una cosa, che tocca terra lungo `foot`, e il sole intorno a lei. */
+  private stand(points: Vector3[], foot: Vector3[], soft: number): void {
+    const { min, max } = new Box3().setFromPoints(points)
+    this.light.cover({ minX: min.x, maxX: max.x, minZ: min.z, maxZ: max.z }, 0.3)
+    this.smudge.under(foot, soft)
+  }
+  /** L'occhio a quella distanza dal centro, `side` a destra del fronte. Dà dove cadeva la cosa nel riquadro, che va da −1 a 1, prima di metterla in mezzo. */
+  private aim(points: Vector3[], distance: number, side: number): Box3 {
+    const { eye } = this, away = distance * Math.cos(UP), { x, y, z } = new Box3().setFromPoints(points).getCenter(new Vector3())
+    eye.position.set(x + Math.sin(side) * away, y + Math.sin(UP) * distance, z + Math.cos(side) * away)
     eye.lookAt(x, y, z)
     eye.clearViewOffset()
     eye.updateMatrixWorld()
     // da vicino la parte davanti sembra più grande, e il disegno verrebbe basso: si sposta il riquadro, non l'occhio, finché sta in mezzo. Si
     // guardano i punti del modello, non gli spigoli della sua scatola: una cassa in alto ha solo il cartello, e resterebbe bassa lo stesso
-    const drawn = new Box3(), point = new Vector3()
-    for (const shape of [near.opaque, near.glass]) for (let i = 0; i < (shape?.at.length ?? 0); i += 3) drawn.expandByPoint(point.fromArray(shape?.at ?? [], i).project(eye))
+    const drawn = new Box3().setFromPoints(points.map((point) => point.clone().project(eye)))
     eye.setViewOffset(1, 1, (drawn.min.x + drawn.max.x) / 4, -(drawn.min.y + drawn.max.y) / 4, 1, 1)
+    return drawn
   }
   private clear(): void {
     for (const mesh of this.meshes) { this.scene.remove(mesh); mesh.geometry.dispose() }
     this.meshes = []
+    this.pack?.dispose()
+    this.pack = null
   }
   dispose(): void {
     this.clear()
-    for (const thing of [this.light, this.smudge, this.wardrobe, this.palette]) thing.dispose()
+    for (const thing of [this.light, this.smudge, this.sheet, this.wardrobe, this.palette]) thing.dispose()
   }
 }
 
-/** I due angoli opposti della scatola che contiene una forma. */
-function boxOf({ opaque, glass }: Form): { readonly least: readonly number[]; readonly most: readonly number[] } {
-  const least = [Infinity, Infinity, Infinity], most = [-Infinity, -Infinity, -Infinity]
-  for (const shape of [opaque, glass]) shape?.at.forEach((value, i) => {
-    least[i % 3] = Math.min(least[i % 3], value)
-    most[i % 3] = Math.max(most[i % 3], value)
-  })
-  return { least, most }
+/** Tutti i punti di una forma, ingrandita così nelle tre misure. */
+function pointsOf({ opaque, glass }: Form, width: number, height: number, depth: number): Vector3[] {
+  const size = new Vector3(width, height, depth)
+  return [opaque, glass].flatMap((shape) => (shape ? Array.from({ length: shape.at.length / 3 }, (_, i) => new Vector3().fromArray(shape.at, i * 3).multiply(size)) : []))
 }
 
-/** Quanto sfuma l'ombra per terra, in metri, quanto è scura, e quanti punti ha per metro. */
-const SOFT = 0.22, DARK = 0.42, FINE = 64
+/** Ciò che sta più in basso di così tocca terra, in metri; e in quante direzioni si cerca il punto più lontano. */
+const LOW = 0.04, WAYS = 24
+/** Il contorno di ciò che tocca terra, visto dall'alto e allargato di `more` metri. *Perché non tutta la cosa:* un vasetto è largo sopra e stretto sotto. */
+function footOf(points: readonly Vector3[], more = 0): Vector3[] {
+  const low = points.filter(({ y }) => y < LOW).map(({ x, z }) => new Vector3(x, 0, z))
+  const ways = Array.from({ length: WAYS }, (_, i) => new Vector3(Math.cos((i / WAYS) * Math.PI * 2), 0, Math.sin((i / WAYS) * Math.PI * 2)))
+  return ways.map((way) => low.reduce((far, point) => (point.dot(way) > far.dot(way) ? point : far)).clone().addScaledVector(way, more))
+}
+
+/** Quanto è scura l'ombra per terra, e quanti punti ha per metro. */
+const DARK = 0.42, FINE = 64
 
 /** L'ombra dove una cosa tocca terra: senza, sembra sospesa. */
 class Smudge {
   readonly mesh = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }))
   private readonly canvas = document.createElement('canvas')
 
-  under({ minX, maxX, minZ, maxZ }: Area): void {
-    const { mesh, canvas } = this, wide = maxX - minX + SOFT * 2, deep = maxZ - minZ + SOFT * 2, pen = canvas.getContext('2d')
+  /** `foot`: il contorno di ciò che tocca terra. `soft`: quanto sfuma, in metri. */
+  under(foot: Vector3[], soft: number): void {
+    const { min, max } = new Box3().setFromPoints(foot), { mesh, canvas } = this, wide = max.x - min.x + soft * 2, deep = max.z - min.z + soft * 2, pen = canvas.getContext('2d')
     canvas.width = Math.round(wide * FINE)
     canvas.height = Math.round(deep * FINE)
     if (pen) {
       // si disegna fuori dalla tela, e dentro cade solo l'ombra
       pen.shadowColor = `rgb(16 53 54 / ${DARK})`
-      pen.shadowBlur = SOFT * FINE
+      pen.shadowBlur = soft * FINE
       pen.shadowOffsetX = canvas.width * 2
-      pen.fillRect(SOFT * FINE - canvas.width * 2, SOFT * FINE, canvas.width - SOFT * FINE * 2, canvas.height - SOFT * FINE * 2)
+      pen.beginPath()
+      for (const { x, z } of foot) pen.lineTo((x - min.x + soft) * FINE - canvas.width * 2, (z - min.z + soft) * FINE)
+      pen.fill()
     }
     mesh.material.map?.dispose()
     mesh.material.map = new CanvasTexture(canvas)
     mesh.material.map.colorSpace = SRGBColorSpace
     mesh.material.needsUpdate = true
     mesh.scale.set(wide, 1, deep)
-    mesh.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
+    mesh.position.set((min.x + max.x) / 2, 0, (min.z + max.z) / 2)
   }
   dispose(): void { this.mesh.material.map?.dispose(); this.mesh.material.dispose(); this.mesh.geometry.dispose() }
 }

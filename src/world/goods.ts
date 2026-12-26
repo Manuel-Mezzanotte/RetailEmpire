@@ -19,7 +19,7 @@ import { drawn, shelve } from './shelving'
 /** I colori di un prodotto, e i suoi strati nelle due serie di etichette. */
 export interface ProductLook { readonly main: string; readonly second: string; readonly layer: number }
 /** Le buste delle casse (ME-111) hanno il disco del colore principale dell'azienda, come quelle di chi ha comprato. Il loro collo no. */
-export function inShop(look: ProductLook, product: CatalogId, crate: boolean, { main }: Company): ProductLook {
+export function inShop<Look extends Company>(look: Look, product: CatalogId, crate: boolean, { main }: Company): Look {
   return !crate && SUPPLIES.some(({ id }) => id === product) ? { ...look, second: main } : look
 }
 
@@ -185,7 +185,7 @@ export class Goods {
 
 export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
 /** Di quanto la forma si adatta alle misure vere di un prodotto, senza ingrandirla. */
-function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
+export function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {
   const real = sizeOf(product), [width, depth, height] = getShape(getGoods(product).shape).measures
   return [real[0] / (width / 1000), real[1] / (depth / 1000), real[2] / (height / 1000)]
 }
