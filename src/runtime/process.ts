@@ -4,7 +4,7 @@ import { DAY, MINUTE, STEP } from '../catalog'
 import { CannotOpen, advance, apply, checkAccounts, createGame, pack, pageOf, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
 import type { Time } from '../shared/basics'
 import type { Command } from '../shared/commands'
-import type { FromRules, PageState, ToRules } from '../shared/envelopes'
+import type { FromRules, GameCopy, PageState, ToRules } from '../shared/envelopes'
 import type { PageBase, PageRequest } from '../shared/pages'
 
 /** Una mossa del giornale: che cosa ha fatto il giocatore, e quando (docs/tecnica/regole.md, 11). */
@@ -120,7 +120,14 @@ export class RulesProcess {
         this.watched.delete(message.key)
         return
       case 'resync': return this.parts.post({ kind: 'snapshot', snapshot: this.everything(this.opened()) }, [])
-      case 'save': return this.save(this.opened(), message.n, message.page)
+      case 'save': {
+        const copy = this.copy(this.opened(), message.page)
+        return this.parts.post({ kind: 'saved', n: message.n, ...copy }, [copy.bytes.buffer])
+      }
+      case 'saveTo': {
+        const copy = this.copy(this.opened(), message.page)
+        return message.to.postMessage(copy, [copy.bytes.buffer])
+      }
       case 'spare':
         if (message.segments.byteLength >= BLOCK && this.spares.length < SPARES) this.spares.push(message.segments)
     }
@@ -194,11 +201,10 @@ export class RulesProcess {
     this.parts.post({ kind: 'page', key, page }, [])
   }
 
-  private save(state: State, n: number, page: PageState | null): void {
+  private copy(state: State, page: PageState | null): GameCopy {
     const { build } = this.parts, file: GameFile = { ...pack(state), build, page }
-    const bytes = new TextEncoder().encode(JSON.stringify(file))
     this.moves = []                                                 // con questa copia le mosse di prima non servono più
-    this.parts.post({ kind: 'saved', n, bytes, summary: { ...summaryOf(state), build } }, [bytes.buffer])
+    return { bytes: new TextEncoder().encode(JSON.stringify(file)), summary: { ...summaryOf(state), build } }
   }
 
   private checkAll(state: State): void {

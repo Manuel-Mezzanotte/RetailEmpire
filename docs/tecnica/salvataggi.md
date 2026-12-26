@@ -313,7 +313,8 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 | Prima di caricare lo slot 2 o 3, se si sta giocando | 1 | PA-96. Chi vuole conservarla in un altro slot aspetta che arrivi (PA-118) |
 | Appena aperta la copia dello slot 2 o 3 | 1 | PA-96. Quella negli slot manuali resta com'è. *Perché subito:* anche chiudendo il browser un attimo dopo, «Continua» riapre la partita da lì (PA-E11) |
 | Con «Salva qui» | 1, 2 o 3 | PA-90, PA-91. Non fa aspettare: la copia nasce qui e parte da sola, e intanto si gioca (SC-221) |
-| Ogni volta che la pagina si nasconde o si chiude, se è cambiato qualcosa | 1 | PA-88. Chiudendo la scheda di colpo il browser può non lasciare il tempo di finire ❓: allora si perde ciò che è venuto dopo l'ultima copia (PA-101) |
+| Ogni volta che la pagina si nasconde, se è cambiato qualcosa | 1 | PA-88 |
+| Quando si chiude o si ricarica la pagina, se è cambiato qualcosa | 1 | PA-88. La copia finisce mentre il browser chiede se uscire: qui sotto |
 
 - **Prima si scrive nel browser, poi si spedisce**, una copia per volta per ogni slot.
 - **Mentre si gioca** si spediscono solo l'ultima copia di questa partita per lo slot 1 e quelle che questa finestra ha fatto a mano. Una copia dello slot 1 rimasta da un'altra partita aspetta il menu.
@@ -323,8 +324,17 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 - **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
 - Durante il salto si aspetta la fine.
 - **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
-- **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta, o se il sito non la prenderebbe, la copia parte senza.
+- **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta vale quella di prima; se il sito non la prenderebbe, la copia parte senza.
 - **Una partita nuova, o la copia dello slot 2 o 3, ha bisogno del sito**, a meno che qui aspetti già una copia per lo slot 1: solo lui sa che cosa c'è lì. Senza risposta non cambia niente (SC-12).
+
+**Chiudere la pagina** (SC-153, PA-101). Se c'è qualcosa che il sito non ha ancora, la pagina lo dice al browser, ed è lui a chiedere se si vuole davvero uscire. 📖 [MDN, beforeunload](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)
+
+- **La copia non passa dalla pagina.** Il processo delle regole la dà dritta a quello dei salvataggi, su un canale (`saveTo` e `copyFrom`). *Perché:* mentre il browser chiede la pagina è ferma, i due processi no; e appena si conferma muoiono tutti.
+- **La pagina si trattiene 0,3 secondi** prima di lasciar chiedere al browser. *Perché:* c'è chi conferma in un attimo, e il browser può anche non chiedere niente. *Perché non di più:* una pagina che non risponde il browser la chiude da solo, e senza chiedere.
+
+- **Intanto il tempo della partita è fermo** (PA-46): chi legge la domanda non guarda il negozio. Chi resta riprende da lì.
+- **L'immagine è l'ultima che c'era**, al massimo di due minuti prima: per farne una nuova servirebbe la pagina.
+- **Se il browser o il computer si fermano di colpo** nessuno può chiedere niente, e resta la copia di prima: si perdono al massimo due minuti (PA-101).
 
 **Quando si apre il gioco** (PA-120, 121), dopo l'accesso e prima del menu:
 

@@ -679,6 +679,7 @@ export type ToRules =
   | { kind: 'visible'; on: boolean }                                                    // PA-46: no se si cambia scheda o applicazione
   | { kind: 'resync' }                                                                  // la vista vuole lo stato completo
   | { kind: 'save'; n: number; page: PageState | null }                                 // null: il negozio non si è ancora visto. Riaprendola si vede tutto il negozio
+  | { kind: 'saveTo'; to: CopyPort; page: PageState | null }                            // la copia va dritta ai salvataggi: la pagina si sta chiudendo (SC-153)
   | { kind: 'spare'; segments: ArrayBuffer }                                            // un blocco vuoto da riempire di nuovo
 
 export type FromRules =
@@ -688,10 +689,15 @@ export type FromRules =
   | { kind: 'reply'; n: number; reply: Reply }
   | { kind: 'page'; key: string; page: PageBase | null }                                // null: la cosa non c'è più
   | { kind: 'skipping'; now: Time; until: Time }                                        // SC-137
-  | { kind: 'saved'; n: number; bytes: Uint8Array<ArrayBuffer>; summary: SlotSummary }  // da mandare al processo dei salvataggi
+  | { kind: 'saved'; n: number } & GameCopy                                             // da mandare al processo dei salvataggi
   | { kind: 'stopped'; code: string; step: number; message: string                      // le regole si sono rotte
       moves: readonly { at: Time; command: Command }[] }                                // le mosse dall'ultima copia: con quella rifanno l'errore (TECNICA.md, 8)
   | { kind: 'checkFailed'; code: string; day: number }                                  // a mezzanotte un conto non torna: la regola, come 'ME-02', e il giorno che si è chiuso (regole.md, 12)
+
+/** Una copia della partita: il testo del file, mai compresso, e ciò che si legge sul suo slot. */
+export interface GameCopy { readonly bytes: Uint8Array<ArrayBuffer>; readonly summary: SlotSummary }
+/** Il capo di un canale che finisce nel processo dei salvataggi: nel browser è una `MessagePort`. */
+export interface CopyPort { postMessage(copy: GameCopy, give: ArrayBuffer[]): void }
 
 export interface NewGame { readonly shop: string; readonly symbol: number; readonly main: Tint; readonly second: Tint
   readonly avatar: 0 | 1; readonly difficulty: 'easy' | 'normal' | 'hard'; readonly seed: number; readonly game: string }
@@ -703,6 +709,7 @@ export interface PageState { readonly camera: { x: number; z: number; floor: num
 - **`saved` e `bytes` sono il testo della partita, mai compresso.** A comprimerlo e ad aprirlo pensa solo il processo dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - **Una partita si può salvare senza la vista** (`page: null`). Riaprendola si guarda dall'inquadratura iniziale, «Tutto il negozio», come una nuova. *Perché:* la prima copia si fa appena si entra (PA-30), e il negozio può non aver ancora disegnato il primo fotogramma.
 - **La pagina sa subito se c'è qualcosa da salvare**, senza chiederlo: `changes()`, in `src/runtime/client.ts`, conta i comandi accettati e i messaggi in cui il tempo va avanti. Se è lo stesso numero di quando ha chiesto l'ultima copia, non è cambiato niente. *Perché:* quando si chiude la pagina il browser vuole una risposta in quell'istante (SC-153). Se una copia nasce davvero lo decide poi il processo dei salvataggi, che confronta il testo ([salvataggi.md](salvataggi.md), 2).
+- **`saveTo` fa la stessa copia di `save`, ma la dà a una porta** che finisce nel processo dei salvataggi: la pagina non la vede passare e non riceve risposta. Serve solo quando la pagina si chiude ([salvataggi.md](salvataggi.md), 5). *Perché:* mentre il browser chiede se uscire la pagina è ferma, i due processi no.
 - Il seme e il codice della partita li sceglie la pagina, con `crypto`: le regole non sanno inventare numeri a caso.
 - **Il `code` di `stopped` è una parola nostra**, mai il nome di una classe di errore. Dice che cosa si stava facendo: `time` se passava il tempo, altrimenti il `kind` della busta a cui si rispondeva. `process` vuol dire che si è rotto il processo stesso. In sviluppo, se è un controllo che non torna, è il codice della sua regola, come `SO-29`. *Perché:* arriva fino alle segnalazioni del sito, senza il testo dell'errore.
 - **`checkFailed` non ferma niente**, a differenza di `stopped`: il conto della merce o quello dei soldi non torna, e la partita va avanti ([regole.md](regole.md), 12). La pagina ci aggiunge la versione del gioco e lo manda al sito.
