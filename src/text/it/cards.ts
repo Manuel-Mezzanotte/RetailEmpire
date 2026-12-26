@@ -16,7 +16,7 @@ export const cards = {
     },
     words: {
       // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
-      building: 'Te ne stai già occupando.',
+      building: 'Lo stai già montando.',
       bringing: 'Ci stai già portando la merce.',
       shelf: ({ shelf }: { shelf: number }) => `Ripiano ${count(shelf)}`,
       module: ({ shelf }: { shelf: number }) => `Modulo ${count(shelf)}`,

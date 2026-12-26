@@ -7,8 +7,8 @@ import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
 import type { World, WorldEvent } from '@/shared/world'
 
-/** Le sezioni del tablet (SC-71). Una compare quando dentro c'è qualcosa da usare (SC-15). */
-export type Section = 'build'
+/** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
+export type Section = 'build' | 'settings'
 
 /** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
 export type Open = Readonly<
@@ -189,6 +189,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     },
 
     hear(event) {
+      // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
+      if (state.open.is === 'tablet' && (event.is === 'pick' || event.is === 'walkTo')) return
       switch (event.is) {
         case 'over':
           pointed = event.about && { is: 'thing', about: event.about, shelf: event.thing && 'furniture' in event.thing ? event.thing.shelf ?? null : null, at: event }
