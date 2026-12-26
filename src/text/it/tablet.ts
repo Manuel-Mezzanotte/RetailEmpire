@@ -20,6 +20,8 @@ const crateCount = (crates: number): string => plural(crates, '1 collo', `${coun
 const LACKING: Readonly<Record<string, string>> = { shelving: 'uno scaffale', refrigeration: 'un frigo', checkouts: 'una cassa' }
 
 export const tablet = {
+  // quando nel retro non c'è più posto (SC-162): in «Magazzino», e nella scheda dello scarico
+  buttons: { addRack: 'Aggiungi uno scaffale' },
   words: {
     // una ricerca che non trova niente, fra gli arredi o fra i prodotti (SC-11)
     nothing: 'Non c’è niente con questo nome.',
@@ -58,6 +60,8 @@ export const tablet = {
       accept: 'Tieni solo questi',
       // il pulsante di una pagina vuota (SC-11)
       goOrder: 'Ordina merce',
+      // nella pagina di un prodotto: tutti i suoi ripiani, con un clic (ME-53)
+      restockAll: 'Rifornisci tutti',
     },
     info: {
       crateCost: 'Il prezzo è quello di tutto il collo, non di un pezzo.',
@@ -115,6 +119,20 @@ export const tablet = {
       inStockroom: 'In magazzino',
       atDock: 'Allo scarico',
       coming: 'In viaggio',
+      // la pagina di un prodotto (SC-84); per le buste di carta, le casse al posto dei ripiani
+      where: 'Dov’è la merce',
+      arriving: ({ units, arrives, now }: { units: number; arrives: Time; now: Time }) =>
+        arrives > now ? `${plural(units, '1 arriva', `${count(units)} arrivano`)} ${when(arrives, now)}` : plural(units, '1 aspetta posto sul camion', `${count(units)} aspettano posto sul camion`),
+      displayed: 'Esposti',
+      atCheckouts: 'Alle casse',
+      carried: 'In mano',
+      withCustomers: 'Con i clienti',
+      soldToday: 'Venduti oggi',
+      shelves: 'I suoi ripiani',
+      checkouts: 'Le casse',
+      noShelf: 'Non ha un ripiano in sala.',
+      noCheckout: 'Non c’è ancora una cassa.',
+      oldShelf: 'non si rifornisce più',
     },
   },
 } satisfies Topic

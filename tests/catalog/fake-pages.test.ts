@@ -241,6 +241,9 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
     ...(['owner.restock', 'owner.takeBack', 'owner.putBack', 'owner.store'] as const).map((code) => ({ code, product: 'butter' })),
     { code: 'dock.holding', crates: 2 }, { code: 'dock.full' }, { code: 'dock.crates', crates: 5 }, { code: 'dock.empty' },
     { code: 'truck.brings', crates: 3 }, { code: 'truck.holding', crates: 2 },
+    // sono le frasi di SC-134, PA-63 e PA-64; il giorno 8 è un lunedì
+    { code: 'shop.openUntil', at: 20 * HOUR, today: true }, { code: 'shop.openAlways' }, { code: 'shop.closedUntil', closing: false, at: 7 * DAY + 8 * HOUR, today: false },
+    { code: 'shop.closedAlways', closing: false }, { code: 'shop.notYetOpened' }, { code: 'shop.cannotOpen', closing: false, why: { code: 'open.noCheckout' } },
   ]
   const [, table] = readFileSync('docs/tecnica/formati.md', 'utf8').split('| Codice di `says` | Dati | La frase |\n|---|---|---|\n')
   const rows = table.split('\n\n')[0].split('\n').map((row) => row.split(' | '))
@@ -253,4 +256,21 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
   assert.equal(say({ code: 'dock.crates', crates: 1 }, 'it'), 'Qui c’è 1 collo.')
   assert.equal(say({ code: 'dock.holding', crates: 1 }, 'it'), '1 collo è rimasto sul camion: fai posto e scende da solo.')
   assert.equal(say({ code: 'truck.brings', crates: 1 }, 'en'), 'It’s bringing 1 crate.')
+})
+
+test('formati.md, 6: fino a quando il negozio resta com’è, oggi o un altro giorno, anche a mezzanotte e mentre chiude', () => {
+  const both = (says: Saying): string[] => [sayCard(says, 'it'), sayCard(says, 'en')]
+  // il giorno 6 è un sabato: le sue 24:00 e le 00:00 della domenica sono lo stesso istante
+  const midnight = 6 * DAY
+  assert.deepEqual([both({ code: 'shop.openUntil', at: midnight, today: true }), both({ code: 'shop.openUntil', at: midnight, today: false })], [
+    ['Aperto fino a mezzanotte.', 'Open until midnight.'], ['Aperto fino alla mezzanotte di sabato.', 'Open until midnight on Saturday.'],
+  ])
+  assert.deepEqual(both({ code: 'shop.closedUntil', closing: false, at: midnight, today: false }), ['Chiuso. Riapre domenica alle 00:00.', 'Closed. Reopens Sunday at 00:00.'])
+  assert.deepEqual(both({ code: 'shop.openUntil', at: midnight + 30 * MINUTE, today: false }), ['Aperto fino a domenica alle 00:30.', 'Open until Sunday at 00:30.'])
+  assert.deepEqual(both({ code: 'shop.openUntil', at: 20 * HOUR, today: true }), ['Aperto fino alle 20:00.', 'Open until 20:00.'])
+  assert.deepEqual(both({ code: 'shop.closedUntil', closing: true, at: 15 * HOUR, today: true }), ['In chiusura. Riapre alle 15:00.', 'Closing. Reopens at 15:00.'])
+  assert.deepEqual(both({ code: 'shop.closedAlways', closing: true }), ['In chiusura. Poi resta chiuso finché non premi “Apri ora”.', 'Closing. Then it stays closed until you press “Open now”.'])
+  assert.deepEqual(both({ code: 'shop.cannotOpen', closing: true, why: { code: 'open.noBags', then: 'restock' } }), [
+    'In chiusura. Per aprire servono le buste di carta: sono nel retro, rifornisci.', 'Closing. To open, you need paper bags: they’re in the back room, restock.',
+  ])
 })

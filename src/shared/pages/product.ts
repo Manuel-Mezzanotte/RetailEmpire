@@ -1,6 +1,7 @@
-// La scheda di un prodotto (SC-84), con `of` = il suo codice. Il prezzo si aggiunge nel giro 3.
+// La scheda di un prodotto (SC-84), con `of` = il suo codice.
 import type { CatalogId, Named, Time } from '../basics'
 import type { Can, PageBase } from '../pages'
+import type { PriceTag } from './prices'
 
 export interface ProductPage extends PageBase {
   readonly page: 'product'
@@ -11,6 +12,7 @@ export interface ProductPage extends PageBase {
   readonly soldToday: number | null                            // null per un materiale, che non si vende
   readonly carried: number; readonly withCustomers: number     // si leggono solo se ce ne sono (ME-10)
   readonly shelves: readonly ProductShelf[]                    // i suoi ripiani in sala, e per le buste le casse; se non ce n'è nessuno, «Non ha un ripiano in sala»
+  readonly price: PriceTag | null                              // null per un materiale
   readonly can: Can<'restock'>                                 // «Rifornisci tutti» (ME-53); senza un ripiano non c'è
 }
 export interface Coming { readonly units: number; readonly arrives: Time }

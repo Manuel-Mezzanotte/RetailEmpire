@@ -278,8 +278,7 @@ def main():
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, job.name + '.glb')
         export(path, **how)
-        if job.name == 'vehicles':                                  # gli altri al prossimo rifacimento di tutti
-            shorten(path)
+        shorten(path)
         if BLEND:
             bpy.ops.wm.save_as_mainfile(filepath=path.replace('.glb', '.blend'))
         key = f'{job.folder}/{job.name}' if job.folder else job.name

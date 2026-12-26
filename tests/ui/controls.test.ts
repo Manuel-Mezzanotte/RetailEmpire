@@ -9,6 +9,7 @@ import type { Quote } from '@/shared/pages/build'
 import type { Reason, Reply } from '@/shared/reasons'
 import type { World, WorldEvent } from '@/shared/world'
 import { createControls, type Beside } from '@/ui/game/controls'
+import { createMemory } from '@/ui/memory'
 
 const settled = (): Promise<void> => new Promise((done) => setImmediate(done))
 const TAKEN: Reason = { code: 'place.taken', by: { id: 2, model: 'checkout-compact', number: 1 } }
@@ -36,11 +37,11 @@ function start(t: TestContext) {
   } as unknown as RulesClient
   // ciò che si chiede al negozio, scritto: `hold {"model":"…"}`
   const world = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void drawn.push([what, ...given.map((one) => JSON.stringify(one))].join(' ')) }) as World
-  const controls = createControls(rules, world, (error) => broken.push(error)), atOnce = drawn.splice(0)
+  const memory = createMemory(), controls = createControls(rules, world, memory, (error) => broken.push(error)), atOnce = drawn.splice(0)
   controls.follow((x, y) => at.push([x, y]))
   const beside = (): Beside | null => controls.now().beside
   return {
-    controls, atOnce, sent, broken, beside, wait: (ms: number) => t.mock.timers.tick(ms), open: () => controls.now().open,
+    controls, memory, atOnce, sent, broken, beside, back: () => controls.now().back, wait: (ms: number) => t.mock.timers.tick(ms), open: () => controls.now().open,
     pages: () => [...pages.keys()].map(({ page, of }) => `${page} ${of}`),
     /** Dov'è la scritta. */
     where: () => at.at(-1),
@@ -120,6 +121,55 @@ test('SC-36: un clic apre anche la scheda dello scarico, del camion e del propri
   }
   pick({ cell: FAR })
   assert.deepEqual([open(), drawn()], [{ is: 'nothing' }, ['select null']])
+})
+
+test('SC-04: da una pagina si va a vedere una cosa nel negozio; «‹» riapre il tablet nello stesso punto, e la vista resta dov’è', (t) => {
+  const { controls, memory, open, back, drawn } = start(t)
+  controls.openTablet('products')
+  memory.keep('products', { group: 'dept-chilled', first: 8 })
+  const { products } = memory.now()
+  controls.go({ to: 'card', of: 7, shelf: 3 }, 'Banco frigo')
+  assert.deepEqual([open(), back(), drawn()], [{ is: 'card', of: 7, shelf: 3 }, 'Banco frigo', ['select {"furniture":7}', 'flyTo {"furniture":7}']])
+  // intanto il tablet si è mosso: tornando si ritrova com'era quando lo si è lasciato
+  memory.keep('products', { page: 'stockroom', group: null, first: 0 })
+  controls.back()
+  assert.deepEqual([open(), back(), memory.now().products, drawn()], [{ is: 'tablet', section: 'products' }, null, products, ['select null']])
+  controls.back()
+  assert.equal(open().is, 'tablet', 'non c’era più niente a cui tornare')
+})
+
+test('SC-04: di salto in salto la strada si rifà all’indietro, un passo alla volta, e il carrello non torna com’era', (t) => {
+  const { controls, memory, open, back, pick } = start(t), at = (): unknown => [open(), memory.now().products.page, memory.now().build.category]
+  pick({ furniture: 7, shelf: 2 })
+  controls.go({ to: 'products', at: { page: { of: 'spaghetti' } } }, 'Scaffale 1')
+  assert.deepEqual([at(), back()], [[{ is: 'tablet', section: 'products' }, { of: 'spaghetti' }, 'all'], 'Scaffale 1'])
+  memory.keep('cart', { lines: [{ product: 'spaghetti', crates: 1 }] })
+  controls.go({ to: 'products', at: { page: 'cart' } }, 'Spaghetti')
+  controls.go({ to: 'build', at: { category: 'stockroom' } }, 'Carrello')
+  assert.deepEqual([at(), back()], [[{ is: 'tablet', section: 'build' }, 'cart', 'stockroom'], 'Carrello'])
+  controls.back()
+  assert.deepEqual([at(), back()], [[{ is: 'tablet', section: 'products' }, 'cart', 'stockroom'], 'Spaghetti'])
+  controls.back()
+  assert.deepEqual([at(), back()], [[{ is: 'tablet', section: 'products' }, { of: 'spaghetti' }, 'stockroom'], 'Scaffale 1'])
+  assert.deepEqual(memory.now().cart.lines, [{ product: 'spaghetti', crates: 1 }])
+  controls.back()
+  assert.deepEqual([open(), back()], [{ is: 'card', of: 7, shelf: 2 }, null])
+})
+
+test('SC-04: chi apre qualcosa da sé comincia una strada nuova', (t) => {
+  const { controls, back, pick } = start(t)
+  const ways: readonly (() => unknown)[] = [
+    () => controls.openTablet('build'), () => controls.close(), () => controls.take('checkout-compact', 60_000), () => controls.move({ id: 7, model: 'checkout-compact', number: 1 }),
+    () => controls.go({ to: 'products', at: { page: 'stockroom' } }, null),
+    // un clic nel negozio, con la scheda aperta da un salto
+    () => { controls.go({ to: 'card', of: 7 }, 'Magazzino'); pick({ furniture: 8 }) }, () => { controls.go({ to: 'card', of: 7 }, 'Magazzino'); pick({ cell: FAR }) },
+  ]
+  for (const [index, alone] of ways.entries()) {
+    controls.go({ to: 'products', at: { page: 'cart' } }, 'Dispensa')
+    assert.equal(back(), 'Dispensa')
+    alone()
+    assert.equal(back(), null, `strada ${index}`)
+  }
 })
 
 test('SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {

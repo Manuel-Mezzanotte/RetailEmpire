@@ -16,6 +16,7 @@ export const parts: typeof italian = {
     showIt: 'Show it in the store',
     previousPage: 'Previous page',
     nextPage: 'Next page',
+    backTo: ({ page }) => `Back to: ${page}`,
     pageBroken: 'This page has stopped working.',
     noAnswer: 'I can’t connect. Try again in a moment.',
     smallWindow: 'This window is too small to play in.',

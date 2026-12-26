@@ -56,7 +56,12 @@ function outside(state: State, product: CatalogId, at: 'supplier' | 'sold'): Goo
   return {
     units: () => Number.MAX_SAFE_INTEGER,
     room: () => Number.MAX_SAFE_INTEGER,
-    add: (units) => { if (at === 'supplier') countOf(state, product).bought -= units; else countOf(state, product).sold += units },
+    add: (units) => {
+      const count = countOf(state, product)
+      if (at === 'supplier') { count.bought -= units; return }
+      count.sold += units
+      count.today += units
+    },
     show: NO_SHOW,
   }
 }
@@ -65,7 +70,7 @@ function countOf(state: State, product: CatalogId): GoodsCount {
   const { goods } = state.history
   const at = goods.findIndex((count) => count.product >= product)
   if (at >= 0 && goods[at].product === product) return goods[at]
-  const count = { product, bought: 0, sold: 0 }
+  const count = { product, bought: 0, sold: 0, today: 0 }
   goods.splice(at < 0 ? goods.length : at, 0, count)
   return count
 }

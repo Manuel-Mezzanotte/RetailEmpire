@@ -10,7 +10,7 @@ const TODAY: Time = 33 * DAY
 const page = 'notices', at = TODAY + hours(11) + minutes(24)
 
 /** Ancora aperto e da leggere, se non si dice altro. `data` ha i campi di quel codice. */
-const noticeOf = <Code extends NoticeCode>(
+export const noticeOf = <Code extends NoticeCode>(
   code: Code, { data, ...rest }: Omit<Notice, 'code' | 'data' | 'until' | 'read'> & { readonly data: NoticeData[Code] } & Partial<Pick<Notice, 'until' | 'read'>>,
 ): Notice => ({ code, until: null, read: false, ...rest, data: { ...data } })
 
@@ -32,7 +32,7 @@ export const notices: FakePage<NoticesPage> = {
       noticeOf('delivery.arrived', {
         id: 5_102, level: 'info', about: null, data: { crates: 14, stockroom: 12, dock: 2 }, since: TODAY + hours(10) + minutes(40), goTo: { page: { page: 'stockroom' } },
       }),
-      noticeOf('day.closed', { id: 5_071, level: 'info', about: null, data: { day: 33, profit: 4_320 }, since: 32 * DAY + hours(20), goTo: { page: { page: 'account' } } }),
+      noticeOf('day.closed', { id: 5_071, level: 'info', about: null, data: { day: 33, profit: 4_320 }, since: TODAY, goTo: { page: { page: 'account', of: 33 } } }),
     ],
   },
   empty: { page, at, notices: [] },

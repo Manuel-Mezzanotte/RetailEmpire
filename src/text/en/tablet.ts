@@ -17,6 +17,7 @@ const crateCount = (crates: number): string => plural(crates, '1 crate', `${coun
 const LACKING: Readonly<Record<string, string>> = { shelving: 'a shelving unit', refrigeration: 'a fridge', checkouts: 'a checkout' }
 
 export const tablet: typeof italian = {
+  buttons: { addRack: 'Add a rack' },
   words: {
     nothing: 'Nothing here has that name.',
   },
@@ -49,6 +50,7 @@ export const tablet: typeof italian = {
       pay: ({ total }) => `Pay ${fullMoney(total)}`,
       accept: 'Keep only these',
       goOrder: 'Order goods',
+      restockAll: 'Restock all',
     },
     info: {
       crateCost: 'The price is for the whole crate, not for one item.',
@@ -99,6 +101,19 @@ export const tablet: typeof italian = {
       inStockroom: 'In the stockroom',
       atDock: 'At the loading dock',
       coming: 'On its way',
+      where: 'Where the goods are',
+      arriving: ({ units, arrives, now }) =>
+        arrives > now ? `${plural(units, '1 arrives', `${count(units)} arrive`)} ${when(arrives, now)}` : plural(units, '1 is waiting for room on the truck', `${count(units)} are waiting for room on the truck`),
+      displayed: 'On the shelves',
+      atCheckouts: 'At the checkouts',
+      carried: 'In hand',
+      withCustomers: 'With customers',
+      soldToday: 'Sold today',
+      shelves: 'Its shelves',
+      checkouts: 'The checkouts',
+      noShelf: 'It has no shelf on the sales floor.',
+      noCheckout: 'There’s no checkout yet.',
+      oldShelf: 'no longer restocked',
     },
   },
 }

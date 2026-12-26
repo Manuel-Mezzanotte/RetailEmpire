@@ -1,6 +1,5 @@
 'use client'
 
-import { UserRound } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { getFurniture, PAPER_BAGS } from '@/catalog'
 import type { Cents, Id } from '@/shared/basics'
@@ -15,8 +14,8 @@ import { useControls, useLastPage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { Choices } from '../parts/choice'
-import { Icon } from '../parts/icon'
 import { AssignList } from './assign-list'
+import { OnIt } from './button-row'
 import { Frame, useGone } from './frame'
 import { isRack } from './layout'
 import { Room } from './room'
@@ -77,7 +76,8 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         {page.page === 'assign' && from && <AssignList page={page} from={from} onDone={back} />}
         {page.page === 'furniture' && (
           <div className="flex flex-col gap-3">
-            <Now page={page} />
+            {/* prima di tutto che cosa succede (SC-56) */}
+            <p className="font-semibold"><Room sentences={couldSay(page).map((says) => sayCard(says, language))}>{sayCard(page.says, language)}</Room></p>
             {page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, byKeyboard: false })} />}
           </div>
         )}
@@ -101,30 +101,14 @@ function Parcel({ page }: { readonly page: ParcelPage }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="font-semibold">{sayCard(page.says, language)}</p>
-      {/* è alta come il pulsante di cui prende il posto: premendolo la scheda non si muove */}
-      {page.coming && <p className="flex items-center gap-2 border border-transparent py-1.5"><span className="text-primary"><Icon of={UserRound} /></span>{words.building}</p>}
+      {page.coming && <OnIt>{words.building}</OnIt>}
       <CommandButton main command={{ do: 'owner.work', work: { kind: 'build', furniture: page.id } }} can={page.can.build}>{buttons.build}</CommandButton>
       <Paid>{page.paid}</Paid>
     </div>
   )
 }
 
-/** Prima di tutto che cosa succede (SC-56), poi chi se ne occupa (SC-57). Cambiano da sole, e il loro posto c'è sempre. */
-function Now({ page }: { readonly page: FurniturePage }) {
-  const { words } = useTexts(cards).thing, language = useLanguage()
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="font-semibold"><Room sentences={couldSay(page).map((says) => sayCard(says, language))}>{sayCard(page.says, language)}</Room></p>
-      {page.shelves.some(({ can }) => can.restock?.code !== 'impossible') && (
-        <p className="flex gap-2">
-          <span className={page.coming ? 'mt-0.75 text-primary' : 'invisible'}><Icon of={UserRound} /></span>
-          <Room sentences={[words.bringing]}>{page.coming && words.bringing}</Room>
-        </p>
-      )}
-    </div>
-  )
-}
-/** Ciò che la prima riga può dire finché nessuno cambia un cartellino. */
+/** Ciò che la prima riga può dire finché nessuno cambia un cartellino: il suo posto c'è sempre, e la scheda non si muove. */
 function couldSay({ model, shelves }: FurniturePage): readonly Saying[] {
   if (isRack(model)) return [{ code: 'modules.room' }, { code: 'modules.full' }]
   const labels = [...new Set(shelves.flatMap(({ label }) => label ?? []))]

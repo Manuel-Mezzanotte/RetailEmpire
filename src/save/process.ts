@@ -1,5 +1,6 @@
 // Il processo dei salvataggi: comprime, conserva nel browser, spedisce e riapre (docs/tecnica/salvataggi.md, 4 e 5). Qui non c'è niente del
 // browser: memoria, rete e orologio li riceve. Così in Node si provano anche ventimila storie a caso.
+import type { GameCopy } from '../shared/envelopes'
 import { packSave, pictureType, SAVE_LIMITS, type SaveAnswer, type SaveHeader, type SiteRefusal, type SlotNumber, type StoredSave, type Uuid } from '../shared/saves'
 import type { Files } from './file'
 import type { Asking, ByHand, Chosen, FreshCopy, FromSaves, Kept, Opening, Question, Questions, Room, SavesState, ShownCopy, SlotsView, ToSaves } from './messages'
@@ -135,12 +136,9 @@ export class SavesProcess {
       case 'begin': return this.begin(question.game, question.room, stop)
       case 'open': return this.reopen(question, stop)
       case 'choose': return this.choose(question)
-      case 'copy': {
-        // comprimere dura: la copia fatta dopo non deve arrivare prima
-        const mine = this.copying.then(() => this.copy(question.play, question.copy, question.byHand))
-        this.copying = settled(mine)
-        return mine
-      }
+      case 'copy': return this.copyInTurn(question.play, question.copy, question.byHand)
+      // finché non arriva non fa aspettare le altre: se le regole si fermano, non arriva mai
+      case 'copyFrom': return arrived(question.from).then((copy) => this.copyInTurn(question.play, { ...copy, picture: question.picture }, null))
     }
   }
 
@@ -316,6 +314,12 @@ export class SavesProcess {
 
   // ---------------------------------------------------------------- salvare
 
+  /** Comprimere dura: la copia fatta dopo non deve arrivare prima. */
+  private copyInTurn(play: number, copy: FreshCopy, byHand: ByHand | null): Promise<Kept> {
+    const mine = this.copying.then(() => this.copy(play, copy, byHand))
+    this.copying = settled(mine)
+    return mine
+  }
   private async copy(play: number, { bytes, summary, picture: seen }: FreshCopy, byHand: ByHand | null): Promise<Kept> {
     const { files, player, uuid, window, now } = this.parts, game = this.games.get(play), slot = byHand?.slot ?? 1, picture = this.fit(seen)
     if (!game) return 'left'
@@ -550,6 +554,14 @@ export class SavesProcess {
 
 /** Quando un lavoro è finito, comunque sia andato: com'è andato lo guarda chi l'ha chiesto. */
 const settled = (work: Promise<unknown>): Promise<unknown> => Promise.allSettled([work])
+
+/** La copia che arriva da un canale. Ne arriva una sola, e il canale si chiude. */
+const arrived = (from: MessagePort): Promise<GameCopy> => new Promise((done) => {
+  from.onmessage = ({ data }: MessageEvent<GameCopy>) => {
+    from.close()
+    done(data)
+  }
+})
 
 /** Aspetta una risposta, finché chi l'ha chiesta non si stanca. */
 function orStop<Result>(stop: AbortSignal, work: Promise<Result>): Promise<Result> {
