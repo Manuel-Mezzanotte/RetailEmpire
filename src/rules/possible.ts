@@ -1,0 +1,247 @@
+// Una partita che può andare avanti (docs/tecnica/salvataggi.md, 3). Un file fatto bene può raccontarne una che non può esistere: due cose
+// con lo stesso id, una sagoma che non aspetta niente, un arredo fuori dalla griglia. Aprendola il gioco si fermerebbe, subito o dopo ore;
+// salvandola prenderebbe il posto di una buona. Per questo si guarda sia prima di aprire sia prima di salvare (PA-119).
+//
+// Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
+import { AVATARS, FLOORS, LOTS, START_TIME, STEP_ASIDE, SYMBOLS, WALK_CELL, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
+import { cellFrom, type Edge, type Id } from '../shared/basics'
+import { TINTS } from '../shared/tints'
+import { isInPlace, waitsAt } from './checkout/line'
+import { lineSpots } from './checkout/spots'
+import { homesOf } from './goods/reserved'
+import { capacityOf, contentsOf, keyOf } from './goods/stay'
+import { nextTurn } from './hours/opening'
+import { isWeek } from './hours/week'
+import { closedWays, trialOf, withoutSpace } from './placement/ways'
+import { FLOOR_CELLS, cellsAcross, edgesFrom, onGrid } from './plan/cells'
+import { isCheckout } from './plan/kinds'
+import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
+import { waitingFor } from './plan/waiting'
+import { findById, type State } from './state'
+import { isGoing } from './tasks/job'
+import { nextFor, tripFor } from './tasks/jobs'
+import { isDoing, taskOf } from './tasks/tasks'
+import { dayOf, startOf } from './time/clock'
+import { gather } from './time/wakes'
+import { snapshot } from './view/snapshot'
+import { walkersOf } from './walk/walk'
+
+/** Ciò che non torna: quale regola, che cosa, con quali numeri. */
+export interface Problem { readonly rule: string; readonly says: string }
+export type Check = (state: State) => Iterable<Problem>
+
+/** Perché quella partita non può andare avanti; `null` se può. L'ordine conta: ogni controllo si fida di quelli prima. */
+export function whyNotPlay(state: State): Problem | null {
+  for (const one of POSSIBLE) for (const problem of one(state)) return problem
+  // una rete per ciò a cui nessun controllo ha pensato: se la vista non la sa raccontare si ferma qui, invece che dopo
+  snapshot(state)
+  return null
+}
+
+/** Ogni id è unico, in ordine e minore del contatore. */
+function* idsUnique(state: State): Iterable<Problem> {
+  const seen = new Set<number>()
+  for (const [name, things] of [['arredi', state.furniture], ['consegne', state.deliveries], ['persone', state.people], ['incarichi', state.tasks], ['avvisi', state.notices]] as const) {
+    let last = 0
+    for (const { id } of things) {
+      if (id <= last || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
+      seen.add(id)
+      last = id
+    }
+  }
+}
+
+/** Il proprietario c'è, ed è uno (PA-31). */
+function* ownerIsHere({ people }: State): Iterable<Problem> {
+  const many = people.filter(({ kind }) => kind === 'owner').length
+  if (many !== 1) yield { rule: 'PA-31', says: `i proprietari sono ${many}` }
+}
+
+/** L'ora può esistere (PA-28), e il conto aperto e la mezzanotte che si aspetta sono quelli di oggi (PA-50). */
+function* timeRuns({ now, midnight, money: { days } }: State): Iterable<Problem> {
+  const today = dayOf(now), open = days.length > 0 ? days[days.length - 1].day : null
+  if (now < START_TIME) yield { rule: 'PA-28', says: `sono le ${now}, e la prima partita comincia alle ${START_TIME}` }
+  if (midnight.wake !== startOf(today + 1)) yield { rule: 'PA-50', says: `è il giorno ${today}, e la mezzanotte che si aspetta è a ${midnight.wake}` }
+  if (open !== today) yield { rule: 'PA-50', says: `è il giorno ${today}, e il conto aperto è del giorno ${open}` }
+}
+
+/** L'orario può esistere (PA-58), e il negozio sa quando apre o quando chiude (PA-61): se no resterebbe così per sempre. */
+function* shopTurns(state: State): Iterable<Problem> {
+  const { state: stage, week, wake } = state.shop
+  if (!isWeek(week)) yield { rule: 'PA-58', says: `l'orario è ${JSON.stringify(week)}` }
+  else if (wake !== nextTurn(state)) yield { rule: 'PA-61', says: `il negozio è «${stage}», la sua sveglia è a ${wake} e la prossima fascia a ${nextTurn(state)}` }
+}
+
+const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
+/**
+ * Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
+ * ne ha: lo ferma la consegna. Nessuna è nel passato (regole.md, 2), né così lontana che un passo o un pacco non finirebbero mai.
+ */
+function* wakesRing(state: State): Iterable<Problem> {
+  for (const person of state.people) {
+    const { id, kind, since, wake, from, goal, gesture } = person
+    const still = kind === 'owner' && from === null && goal === null && gesture === null && !taskOf(state, person)
+    const waits = from === null && goal === null && waitsAt(state, person) !== null
+    if (still !== (wake === null) && !waits) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
+    if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'sveglie', says: `${kind} ${id} è a metà di un passo da ${since}, e lo finisce a ${wake}` }
+  }
+  for (const { id, model, wake, state: stage } of state.furniture) {
+    if ((stage === 'ghost') !== (wake !== null)) yield { rule: 'sveglie', says: `${model} ${id} è ${stage}, e ${wake === null ? 'non aspetta niente' : 'aspetta un pacco'}` }
+    if (wake !== null && wake > state.now + waitingFor(model).delivery) yield { rule: 'CO-56', says: `${model} ${id} arriva a ${wake}, e adesso è ${state.now}` }
+  }
+  const { doing, wake } = state.truck
+  if (doing === 'coming' && wake !== null) yield { rule: 'sveglie', says: `il camion sta arrivando, e ha una sveglia a ${wake}` }
+  for (const { at, bell, order } of gather(state).pending()) {
+    if (at < state.now) yield { rule: 'sveglie', says: `${bell} ${order} doveva suonare a ${at}, adesso è ${state.now}` }
+    if (order >= state.nextOrder) yield { rule: 'sveglie', says: `${bell} ha il numero ${order}, e il contatore è a ${state.nextOrder}` }
+  }
+}
+
+const CELLS = FLOORS * FLOOR_CELLS
+const isCell = (cell: number): boolean => cell >= 0 && cell < CELLS
+/** Caselle scritte a tratti: la prima e quante, tutte nella griglia. *Perché prima di contarle:* un tratto lungo un miliardo finirebbe la memoria. */
+const areRuns = (runs: readonly number[]): boolean =>
+  runs.length > 0 && runs.length % 2 === 0 && runs.every((value, at) => (at % 2 === 0 ? isCell(value) : value > 0 && isCell(runs[at - 1] + value - 1)))
+const isEdge = (edge: Edge, width = 1): boolean => edgesFrom(edge, width).every((one) => cellsAcross(one).some(isCell))
+
+/** L'edificio sta nella griglia: su questi numeri si costruisce la pianta. */
+function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, floorTints, wallTints }, dock }: State): Iterable<Problem> {
+  for (const lot of lots) if (LOTS[lot] === undefined) yield { rule: 'CO-14', says: `il terreno ${lot} non c'è` }
+  for (const [index, { cells }] of rooms.entries()) if (!areRuns(cells)) yield { rule: 'CO-07', says: `la stanza ${index + 1} non sta nella griglia` }
+  for (const { edge, piece } of pieces) if (!isEdge(edge, getStructure(piece).width ?? 1)) yield { rule: 'CO-29', says: `${piece} in (${edge.col}, ${edge.row}), piano ${edge.floor}, non sta nella griglia` }
+  if (crates.length !== dock.length || !crates.every(isCell)) yield { rule: 'ME-43', says: `i posti dello scarico sono ${dock.length}, nelle caselle ${crates.join(', ')}` }
+  if (!areRuns(truckWay)) yield { rule: 'CO-87', says: 'la via del camion non sta nella griglia' }
+  if (!floorTints.every(({ cell }) => isCell(cell)) || !wallTints.every(({ edge }) => isEdge(edge))) yield { rule: 'CO-39', says: 'una tinta è fuori dalla griglia' }
+}
+
+/** Il simbolo, i colori e gli avatar sono fra quelli che ci sono (PA-20, PA-21, PA-23): se no si fermerebbe chi li disegna. */
+function* looksExist({ shop: { symbol, main, second }, people, plan: { floorTints, wallTints } }: State): Iterable<Problem> {
+  if (symbol < 0 || symbol >= SYMBOLS) yield { rule: 'PA-20', says: `il simbolo ${symbol} non c'è` }
+  for (const tint of [main, second, ...floorTints.map((spot) => spot.tint), ...wallTints.flatMap(({ tints }) => tints)]) {
+    if (tint !== null && TINTS[tint] === undefined) yield { rule: 'PA-21', says: `il colore ${tint} non c'è` }
+  }
+  for (const { id, kind, look } of people) if (look < 0 || (kind === 'owner' && look >= AVATARS)) yield { rule: 'PA-23', says: `${kind} ${id}: l'aspetto ${look} non c'è` }
+}
+
+/** Ogni arredo sta tutto nella griglia, in un piano che c'è (CO-03), e in negozio si può entrare (CO-32). */
+function* furnitureFits(state: State): Iterable<Problem> {
+  const plan = planOf(state)
+  if (!plan.doors.some(({ entrance }) => entrance)) yield { rule: 'CO-32', says: 'non c’è nessun ingresso' }
+  for (const { id, model, place } of state.furniture) {
+    const { at, width, depth } = areaOf(model, place)
+    if (!onGrid(at) || !onGrid({ ...at, col: at.col + width - 1, row: at.row + depth - 1 }) || !hasFloor(plan, at.floor)) {
+      yield { rule: 'CO-03', says: `${model} ${id} è in (${at.col}, ${at.row}), piano ${at.floor}, fuori dalla griglia` }
+    }
+  }
+}
+
+/**
+ * Davanti a ogni arredo c'è spazio, e tutte le vie sono aperte: la posa non lascia fare altro (CO-47, CO-51). *Perché ferma:* chi resta
+ * chiuso non saprebbe dove spostarsi (CO-50).
+ */
+function* waysOpen(state: State): Iterable<Problem> {
+  const trial = trialOf(planOf(state)), lacking = withoutSpace(trial), { furniture, entrance, dock } = closedWays(trial)
+  for (const { piece: { id, model }, side } of lacking) yield { rule: 'CO-47', says: `${model} ${id} non ha spazio, ${side}` }
+  for (const { id, model } of furniture.filter((piece) => !lacking.some((other) => other.piece === piece))) yield { rule: 'CO-51', says: `a ${model} ${id} non arriva chi deve` }
+  if (entrance) yield { rule: 'CO-51', says: 'dalla strada non si arriva a tutti gli ingressi' }
+  if (dock) yield { rule: 'CO-51', says: 'dallo scarico non si arriva al retro' }
+}
+
+/** Nessuna persona dentro un arredo o un muro, e nemmeno dove non può andare (CL-78, CO-12). */
+function* peopleStand(state: State): Iterable<Problem> {
+  const plan = planOf(state)
+  for (const person of state.people) {
+    const { id, kind, cell, from, goal } = person, { col, row, floor } = cellFrom(cell)
+    if (!canStand(plan, cell, walkersOf(person))) yield { rule: 'CL-78', says: `${kind} ${id} è in (${col}, ${row}), piano ${floor}, dove non può stare` }
+    if (![from, goal].every((one) => one === null || isCell(one))) yield { rule: 'CL-78', says: `${kind} ${id} viene da ${from} e va a ${goal}, e una non è una casella` }
+  }
+}
+
+/** Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno (ME-15, ME-43), né merce o un cartellino che lì non possono stare (ME-16…18). */
+function* goodsFit(state: State): Iterable<Problem> {
+  for (const { id, model, shelves } of state.furniture) for (const [index, { label, product, units }] of shelves.entries()) {
+    const entry = getFurniture(model), where = `${model} ${id}, ripiano ${index + 1}`
+    if ((product === null) !== (units === 0) || units < 0) yield { rule: 'ME-15', says: `${where}: ${units} pezzi di ${product}` }
+    else if (product !== null && units > holds(entry, getGoods(product))) yield { rule: 'ME-15', says: `${where}: ${units} × ${product}, ce ne stanno ${holds(entry, getGoods(product))}` }
+    for (const goods of new Set([label, product])) {
+      const why = goods === null ? null : misfit(entry, getGoods(goods))
+      if (why) yield { rule: 'ME-16', says: `${where}: ${goods} lì non può stare, ${why.code}` }
+    }
+  }
+  for (const [index, spot] of state.dock.entries()) if (spot && (spot.units < 1 || spot.units > getGoods(spot.product).crate)) {
+    yield { rule: 'ME-43', says: `scarico, posto ${index + 1}: ${spot.units} × ${spot.product}, un collo ne ha ${getGoods(spot.product).crate}` }
+  }
+}
+
+/** Nessuno tiene in mano zero pezzi: chi li ha posati tutti passa di nuovo da un ingresso (CO-12). E una consegna scesa tutta non c'è più. */
+function* nothingEmpty({ people, deliveries }: State): Iterable<Problem> {
+  for (const { id, goods } of [...people, ...deliveries]) for (const { product, units } of goods) {
+    if (units < 1) yield { rule: 'ME-01', says: `${id} ha ${units} × ${product}` }
+  }
+  for (const { id, wake, goods } of deliveries) if (wake === null && goods.length === 0) yield { rule: 'ME-01', says: `la consegna ${id} è scesa tutta, ed è ancora lì` }
+}
+
+/** Chi lavora sa da dove ha preso ciò che ha in mano, e lì il posto c'è ancora (ME-07). Un cliente non lo rimette a posto. */
+function* handsHold(state: State): Iterable<Problem> {
+  for (const person of state.people) {
+    const { id, kind } = person
+    for (const { product, home } of person.goods) if ((home === null) !== (kind === 'customer')) {
+      yield { rule: 'ME-07', says: `${kind} ${id} ha ${product}, ${home ? `da rimettere in ${home.at} ${keyOf(home)}` : 'e non sa da dove viene'}` }
+    }
+    for (const { place, product, units } of homesOf(person).values()) {
+      const there = contentsOf(state, place), where = `${place.at} ${keyOf(place)}`
+      if (!there || (there.product ?? product) !== product || there.units + units > capacityOf(state, place, product)) {
+        yield { rule: 'ME-07', says: `${kind} ${id} ha ${units} × ${product} di ${where}, dove ${there ? `ci sono ${there.units} × ${there.product}` : 'non c’è più niente'}` }
+      }
+    }
+  }
+}
+
+/**
+ * Ogni incarico è di una persona che c'è, e ognuna ne ha uno solo (PA-32). Chi fa un gesto fa quello che il suo incarico chiede adesso
+ * (CO-64): finendone un altro la merce non ci sarebbe, o non ci starebbe. Del montaggio già fatto ce l'ha solo un pacco (CO-62).
+ */
+function* workGoesOn(state: State): Iterable<Problem> {
+  for (const task of state.tasks) {
+    const { id, who } = task, person = findById(state.people, who)
+    if (!person || taskOf(state, person) !== task) yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }
+  }
+  for (const person of state.people) if (person.gesture) {
+    const { id, kind, from, since, wake, gesture } = person, task = taskOf(state, person)
+    const next = task && tripFor(state, person, task) === task.trip ? nextFor(state, person, task) : null
+    if (from !== null || next === null || isGoing(next) || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
+    else if (wake !== since + next.lasts) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind} da ${since}, dura ${next.lasts}, e finisce a ${wake}` }
+  }
+  for (const { id, model, state: stage, built } of state.furniture) {
+    if (built < 0 || (built > 0 && (stage !== 'parcel' || built >= waitingFor(model).building))) yield { rule: 'CO-62', says: `${model} ${id} è ${stage}, con ${built} di montaggio già fatto` }
+  }
+}
+
+/**
+ * Una fila è di una cassa pronta, e di clienti che ci sono, ognuno in una fila sola (CL-90, CL-143). Chi aspetta senza una sveglia è al suo
+ * posto. Due file non hanno mai una casella in comune (CL-91).
+ */
+function* linesHold(state: State): Iterable<Problem> {
+  const seen = new Set<Id>()
+  if (state.lines.some(({ checkout }, index) => index > 0 && state.lines[index - 1].checkout >= checkout)) yield { rule: 'CL-90', says: 'le file non sono in ordine di cassa' }
+  for (const { checkout, people, coming } of state.lines) {
+    const piece = findById(state.furniture, checkout)
+    if (!piece || piece.state !== 'ready' || !isCheckout(piece.model)) yield { rule: 'CL-140', says: `una fila è di ${checkout}, che non è una cassa pronta` }
+    if (people.length + coming.length === 0) yield { rule: 'CL-90', says: `la fila di ${checkout} è vuota, e c'è ancora` }
+    for (const who of [...people.map(({ who }) => who), ...coming]) {
+      if (seen.has(who) || findById(state.people, who)?.kind !== 'customer') yield { rule: 'CL-90', says: `${who} è in fila a ${checkout}, ma non c'è, o è già in un'altra fila` }
+      seen.add(who)
+    }
+    for (const { who, since } of people) if (since > state.now) yield { rule: 'CL-90', says: `${who} è in fila da ${since}, e adesso è ${state.now}` }
+  }
+  for (const person of state.people) if (person.kind === 'customer' && person.wake === null && !isInPlace(state, person)) {
+    yield { rule: 'CL-90', says: `${person.id} aspetta in fila, ma non è al suo posto, e nessuno lo sveglia` }
+  }
+  const cells = [...lineSpots(planOf(state)).values()].flat()
+  if (new Set(cells).size !== cells.length) yield { rule: 'CL-91', says: 'due file usano la stessa casella' }
+}
+
+export const POSSIBLE: readonly Check[] = [
+  idsUnique, ownerIsHere, timeRuns, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
+  workGoesOn, linesHold,
+]

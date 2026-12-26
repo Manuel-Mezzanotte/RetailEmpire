@@ -115,7 +115,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `plan` | Terreni, stanze, piani; ogni pezzo di struttura e quanto è costato (CO-35); le tinte di pavimenti e muri |
 | `furniture` | Posto, stato, ripiani, soglie, quanto è costato; di un pacco, quanto è già montato, in minuti di chi lavora al 100% (CO-62) |
 | `deliveries`, `dock`, `truck` | Le consegne: di quale ordine, quando arrivano, che cosa resta da scaricare. I sei posti dello scarico. Che cosa sta facendo il camion, da quando, e che cosa ha portato |
-| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora ci sono anche il gesto che sta facendo (sezione 10) e, di ogni pezzo che ha in mano, da dove l'ha preso (ME-07) |
+| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora ci sono anche il gesto che sta facendo (sezione 10) e, di ogni pezzo che ha in mano, da dove l'ha preso (ME-07). Di un cliente c'è la sua visita: la lista e com'è andata finora, ciò che ha preso e a che prezzo, il ripiano a cui va e il posto che ha prenotato lì davanti (CL-143) |
 | `lines` | Di ogni cassa con qualcuno in fila, o che ci sta andando: chi aspetta, dal primo e da quando, e chi è ancora per strada (CL-90, CL-143). In che casella sta ognuno si ricava dalla pianta (sezione 9) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
 | `groups` | Il ricordo di ogni gruppo già venuto |
@@ -559,27 +559,35 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 `check(state)` li rifà tutti. Nelle prove gira dopo ogni comando e a ogni minuto di gioco; in sviluppo a ogni minuto. Il primo che non torna ferma tutto e dice regola, cosa e numeri.
 
+**Quelli segnati ⛔ si rifanno anche nel gioco online**, prima di aprire una partita e prima di salvarla ([salvataggi.md](salvataggi.md), 3): stanno in `possible.ts`. Sono ciò senza cui una partita si fermerebbe, o non si aggiusterebbe più da sé. Gli altri stanno in `check.ts`.
+
 | Che cosa deve essere vero | Regola |
 |---|---|
 | Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
 | I pezzi usciti oggi non sono più di quelli usciti da sempre | ME-09 |
-| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
-| Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
+| ⛔ Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
+| ⛔ Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
 | Ogni consegna arriva al suo minuto. Ciò che aspetta sul camion adesso non ci starebbe da nessuna parte, e il camion è dove deve essere | ME-34, ME-35 |
 | Il livello va da 1 a 300. Gli XP non sono mai sotto zero, e non bastano mai per un altro livello. I punti non sono più dei premi ricevuti | SV-01, SV-06, SV-08 |
 | Saldo = capitale iniziale + tutti i movimenti. Uno scontrino e un ordine valgono i loro pezzi; il conto di ogni giorno = somma delle sue righe | SO-17, SO-29, SO-34 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
-| Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
-| Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta al suo posto in fila; e nessuna sveglia è nel passato | sezione 2 |
-| Il negozio sa quando apre o chiude. In chiusura c'è ancora qualcuno dentro. Se aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-58, PA-60, PA-61, PA-64, PA-66, PA-67 |
+| ⛔ Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
+| ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta al suo posto in fila, e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono quando devono | sezione 2, CO-56, CO-64 |
+| ⛔ Il proprietario c'è, ed è uno; il conto aperto e la mezzanotte che si aspetta sono quelli di oggi, e nessuna partita è prima delle 07:00 del giorno 1 | PA-28, PA-31, PA-50 |
+| ⛔ Stanze, muri, tinte, colli, via del camion e arredi stanno nella griglia, in un piano che c'è; e in negozio si può entrare | CO-03, CO-07, CO-14, CO-29, CO-32, CO-39, CO-87, ME-43 |
+| ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
-| Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
-| Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |
-| Ogni incarico è di una persona che c'è, e che ne ha uno solo, e si può ancora fare, con un viaggio che va ancora bene. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, PA-38, CO-64, ME-66 |
-| Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
-| Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare e per quelli in mano. Di ogni pezzo in mano a chi lavora si sa da dove viene | ME-06, ME-07, ME-13 |
+| ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
+| ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, CO-64 |
+| Ogni incarico si può ancora fare, con un viaggio che va ancora bene | PA-38, ME-66 |
+| ⛔ Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
+| ⛔ Di ogni pezzo in mano a chi lavora si sa da dove viene, e lì il posto c'è ancora | ME-07 |
+| Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare | ME-06, ME-07, ME-13 |
+| ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
+| In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
+| ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
-| Ogni id è unico e minore del contatore | – |
+| ⛔ Ogni id è unico e minore del contatore | – |
 | Lo stato si scrive, si rilegge e dà la stessa impronta | PA-94 |
 
 **Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte (`checkAccounts`). Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.

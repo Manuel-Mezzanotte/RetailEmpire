@@ -131,14 +131,40 @@ export interface PersonState extends Awake {
   goal: number | null
   /** Che cosa sta facendo da fermo, da `since` fino alla sua sveglia; `null` se cammina, o se non fa niente. */
   gesture: Gesture | null
-  /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente. */
+  /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente finché non ha pagato. */
   readonly goods: Carried[]
+  /** Com'è la sua visita, se è un cliente; `null` per chi lavora. */
+  readonly visit: VisitState | null
 }
 /**
  * Pezzi che una persona ha con sé. `home`: da dove li ha presi chi lavora, perché finché li ha in mano quel posto resta occupato (ME-07);
  * se vengono da due posti sono due voci. Un cliente non li rimette a posto: per lui è `null`.
  */
 export interface Carried extends Stack { readonly home: Stay | null }
+
+/**
+ * La visita di un cliente (CL-143). `group` e `day` decidono tutta la sua sorte (CL-14): nella fase 1 i gruppi non ci sono, e fa le loro veci
+ * il numero del cliente, che ogni giorno riparte da 0 (CL-12). Chi è in fila, e a quale cassa, sta con le casse.
+ */
+export interface VisitState {
+  readonly group: number
+  readonly day: number
+  /** Che cosa è venuto a cercare, com'è uscito a sorte (CL-39): se non prende niente la causa è quella dell'articolo più in alto (CL-97). */
+  readonly list: ArticleState[]
+  /** Ciò che ha preso, nell'ordine in cui l'ha preso, al prezzo che ha visto (CL-64). Resta scritto anche dopo che ha pagato, con i pezzi già usciti dal conto. */
+  readonly taken: Line[]
+  /** Il ripiano a cui sta andando, o davanti a cui sta; `null` se adesso non ne cerca nessuno. */
+  aim: AimState | null
+  /** Se ne sta andando: ha pagato, oppure esce senza niente. */
+  leaving: boolean
+}
+/**
+ * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
+ * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149).
+ */
+export interface ArticleState { readonly product: CatalogId; readonly units: number; went: 'taken' | 'missing' | 'price' | 'without' | null }
+/** `since`: da quando va a quel ripiano. `place`: la casella lì davanti che ha prenotato (CL-60); `null` finché non ne ha una. */
+export interface AimState { readonly furniture: Id; readonly shelf: number; readonly since: Time; place: number | null }
 
 /** Un gesto: ciò che chi lavora fa da fermo, davanti alla cosa su cui lavora (regole.md, 10). */
 export type Gesture = Building | Handling

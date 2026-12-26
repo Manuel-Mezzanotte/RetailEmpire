@@ -39,7 +39,7 @@ export function reservesOf(state: State, apart: Id | null = null, leaving: Id | 
   return all
 }
 /** I posti che restano occupati finché una persona ha in mano ciò che ha preso (ME-07). */
-function homesOf({ goods }: PersonState): Reserves {
+export function homesOf({ goods }: PersonState): Reserves {
   const homes = new Map<string, Reserved>()
   for (const { product, units, home } of goods) if (home !== null) {
     const known = homes.get(keyOf(home))
