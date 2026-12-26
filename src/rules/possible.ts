@@ -210,8 +210,8 @@ function* workGoesOn(state: State): Iterable<Problem> {
     const { id, who } = task, person = findById(state.people, who)
     if (!person || taskOf(state, person) !== task) { yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }; continue }
     // chi serve e aspetta non ha una sveglia: con un cliente davanti resterebbe fermo per sempre
-    const next = person.wake === null ? nextFor(state, person, task) : null
-    if (person.wake === null && !(next && isWaiting(next))) yield { rule: 'PA-34', says: `${who} è fermo, e il suo incarico ${id} gli chiede di fare qualcosa` }
+    const waits = person.wake === null && person.gesture === null, next = waits ? nextFor(state, person, task) : null
+    if (waits && !(next && isWaiting(next))) yield { rule: 'PA-34', says: `${who} è fermo, e il suo incarico ${id} gli chiede di fare qualcosa` }
   }
   for (const person of state.people) if (person.gesture && !person.visit) {
     const { id, kind, from, since, wake, gesture } = person, task = taskOf(state, person)

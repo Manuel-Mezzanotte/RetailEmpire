@@ -28,7 +28,7 @@ export interface Sayings {
   readonly 'owner.takeBack': { readonly product: CatalogId }
   readonly 'owner.putBack': { readonly product: CatalogId }
   readonly 'owner.store': { readonly product: CatalogId }
-  readonly 'owner.serve': { readonly furniture: Named }        // «Stai servendo: Cassa compatta 1.»
+  readonly 'owner.serve': { readonly furniture: Named }        // «Stai servendo: Cassa 1.»
   // lo scarico: il primo che vale
   readonly 'dock.holding': { readonly crates: number }         // i colli rimasti sul camion (ME-35)
   readonly 'dock.full': NoData
