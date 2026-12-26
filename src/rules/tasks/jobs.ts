@@ -4,7 +4,9 @@ import type { Reason } from '../../shared/reasons'
 import type { PersonState, State, TaskState, Trip } from '../state'
 import { build } from './build'
 import type { Job, Next } from './job'
+import { putBack } from './put-back'
 import { restock, restockProduct } from './restock'
+import { store } from './store'
 
 /** `null` se non c'è. Non è una tabella: i lavori muovono la merce, la merce chiama gli incarichi, e una tabella nascerebbe prima di loro. */
 function findJob({ kind }: OwnerWork): Job | null {
@@ -12,6 +14,8 @@ function findJob({ kind }: OwnerWork): Job | null {
     case 'build': return build
     case 'restock': return restock
     case 'restockProduct': return restockProduct
+    case 'putBack': return putBack
+    case 'store': return store
     default: return null
   }
 }

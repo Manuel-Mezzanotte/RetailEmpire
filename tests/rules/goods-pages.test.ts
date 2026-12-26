@@ -21,6 +21,7 @@ import type { OrdersPage } from '../../src/shared/pages/orders'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
+import { work } from './errands'
 import { E, S, put } from './placing'
 import { at, must, newShop, pass } from './shop'
 import { atDock, onTheWay, toDock, toHand, toShelf } from './stock'
@@ -197,15 +198,13 @@ test('ME-37: «Magazzino» mostra tutto ciò che c’è nel retro, un prodotto p
 
 test('la scheda dello scarico: i sei posti uno per uno, quanto posto resta in magazzino, e prima di tutto ciò che è rimasto sul camion (SC-59)', () => {
   const state = newShop(), page = () => read<DockPage>(state, { page: 'dock' })
-  /** Il pulsante arriva con «Porta in magazzino», e con lui la riga di chi la sta portando. */
-  const known = ({ says, crates, room }: DockPage): unknown => ({ says, crates, room })
-  assert.deepEqual(known(page()), known(FAKE.dock.empty))
+  assert.deepEqual(still(page()), still(FAKE.dock.empty))
   const rack = put(state, ['storage-rack-small', 15, 2, S])
   toShelf(state, rack, 1, 'spaghetti', 100)
   toShelf(state, rack, 2, 'rice', 50)
   const goods = [['fresh-milk', 24], ['fresh-milk', 6], ['rice', 10], ['penne', 24], ['flour', 7]] as const
   goods.forEach(([product, units], crate) => { toDock(state, crate, product, units) })
-  assert.deepEqual(known(page()), known(FAKE.dock.full))
+  assert.deepEqual(still(page()), still(FAKE.dock.full))
   toDock(state, 5, 'salt', 20)
   assert.deepEqual(page().says, { code: 'dock.full' })
   // in magazzino restano cinquanta posti; quindici li prende già il riso che arriva (ME-33)
@@ -214,6 +213,15 @@ test('la scheda dello scarico: i sei posti uno per uno, quanto posto resta in ma
   // e di altri 65 ne entrano 35: gli altri trenta restano a bordo
   advance(state, onTheWay(state, 40, [['rice', 65]]).arrives)
   assert.deepEqual([page().says, page().room.free], [{ code: 'dock.holding', crates: 3 }, 0])
+  // penne, latte, farina, sale e riso: per tutto ciò che è qui non c'è posto (ME-102)
+  assert.deepEqual([page().coming, page().can], [false, { store: { code: 'takeBack.noRoom', units: 24 + 6 + 10 + 24 + 7 + 20 } }])
+  // con un altro scaffale sì; mentre il proprietario ci pensa, al posto del pulsante c'è la riga che lo dice (SC-57)
+  put(state, ['storage-rack-small', 17, 2, S])
+  must(state, work({ kind: 'store' }))
+  assert.deepEqual([page().coming, page().can], [true, { store: { code: 'impossible' } }])
+  while (page().coming) pass(state, 1)
+  assert.deepEqual(page().crates.map((spot) => spot?.product ?? null), ['fresh-milk', 'fresh-milk', null, null, 'flour', 'salt'])
+  assert.deepEqual(page().can, { store: { code: 'takeBack.noRoom', units: 24 + 6 + 7 + 20 } })
 })
 
 test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e quando se n’è andato non c’è più (SC-59, ME-35)', () => {

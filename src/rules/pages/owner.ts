@@ -6,17 +6,18 @@ import { samePlace } from '../goods/stay'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
 import { getById, type PersonState, type State, type TaskState, type Trip } from '../state'
+import { whyNotWork } from '../tasks/jobs'
 import { taskOf } from '../tasks/tasks'
 import { HIDDEN } from './parts'
 
 export function owner(state: State): OwnerPage {
   const person = ownerOf(state), task = taskOf(state, person), isBusy = task !== undefined || person.goal !== null
+  const canPutBack = person.goods.length > 0 && task?.work.kind !== 'putBack'
   return {
     page: 'owner', at: state.now,
     says: task ? about(state, person, task) : { code: isBusy ? 'owner.going' : 'owner.idle' },
     holds: [...new Set(person.goods.map(({ product }) => product))].map((product) => ({ product, units: unitsOf(person.goods, product) })),
-    // «Rimetti a posto» compare con il suo lavoro
-    can: { stop: isBusy ? null : HIDDEN, putBack: HIDDEN },
+    can: { stop: isBusy ? null : HIDDEN, putBack: canPutBack ? whyNotWork(state, person, { kind: 'putBack' }) : HIDDEN },
   }
 }
 
@@ -26,7 +27,10 @@ function about(state: State, person: PersonState, { work, trip }: TaskState): Sa
   return aboutTrip(person, trip)
 }
 /** Conta il viaggio, non il lavoro: per rifornire un ripiano a volte bisogna prima liberarlo (ME-50), o rimettere a posto ciò che si ha in mano (ME-65). */
-function aboutTrip({ goods }: PersonState, { product, put: [{ place }] }: Trip): Saying {
+function aboutTrip({ goods }: PersonState, { product, take, put: [{ place }] }: Trip): Saying {
   if (goods.some(({ home }) => samePlace(home, place))) return { code: 'owner.putBack', product }
-  return { code: place.at === 'onShelf' ? 'owner.restock' : 'owner.takeBack', product }
+  if (place.at === 'onShelf') return { code: 'owner.restock', product }
+  // nel retro ci va ciò che viene da un ripiano, o dallo scarico
+  const from = take.length > 0 ? take[0].place : goods[0].home
+  return { code: from?.at === 'atDock' ? 'owner.store' : 'owner.takeBack', product }
 }

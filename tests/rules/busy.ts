@@ -84,11 +84,13 @@ export class BusyShop {
     const { state, upTo } = this
     // chi ha un lavoro quasi sempre lo si lascia finire: un montaggio dura decine di minuti, e così qualcuno arriva in fondo
     if (taskOf(state, ownerOf(state)) && upTo(20) > 0) return
-    const what = upTo(14)
+    const what = upTo(16)
     if (what === 0) apply(state, { do: 'owner.stop' })
     else if (what === 1) apply(state, { do: 'time.pause', on: upTo(2) === 0 })
     else if (what < 4) this.buildOne()
     else if (what < 11) this.restock()
+    else if (what < 13) apply(state, { do: 'owner.work', work: { kind: 'store' } })
+    else if (what === 13) apply(state, { do: 'owner.work', work: { kind: 'putBack' } })
     // una casella qualsiasi, anche occupata, irraggiungibile o fuori dal lotto
     else apply(state, go(upTo(30) - 2, upTo(28) - 2))
   }
