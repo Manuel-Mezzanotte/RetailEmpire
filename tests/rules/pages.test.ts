@@ -17,12 +17,12 @@ import type { ParcelPage } from '../../src/shared/pages/parcel'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, put, type Piece } from './placing'
 import { go, must, newShop, pass } from './shop'
-import { toDock, toHand, toShelf } from './stock'
+import { onTheWay, toDock, toHand, toShelf } from './stock'
 
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['order', 'cart', 'orders', 'stockroom', 'product', 'assign', 'sale', 'notices', 'dock', 'truck']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['product', 'assign', 'sale', 'notices']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -56,10 +56,16 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(state, rack, 1, 'rice', 1)
   getById(state.furniture, rack, 'l’arredo').shelves[0].label = 'rice'
   toHand(state, 'spaghetti', 20)
+  toDock(state, 0, 'flour', 12)
+  // alla merce del carrello non manca niente, come in quello d'esempio
+  owned(state, ['wall-shelf-small', 11, 2, S])
+  advance(state, onTheWay(state, 60, [['penne', 24]]).arrives - 1_000)
+  const cart = [{ product: 'penne', crates: 1 }]
   const real: readonly (readonly [keyof typeof FAKE, PageBase | null])[] = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
-    ['owner', read(state, 'owner')],
+    ['owner', read(state, 'owner')], ['order', read(state, 'order')], ['cart', readPage(state, { page: 'cart', cart })], ['orders', read(state, 'orders')],
+    ['stockroom', read(state, 'stockroom')], ['dock', read(state, 'dock')], ['truck', read(state, 'truck')],
   ]
   assert.deepEqual([...real.map(([aspect]) => aspect), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
@@ -138,7 +144,7 @@ test('SO-13 e SO-E8: dopo il settimo scaffale restano 450 €, che non bastano p
   assert.deepEqual(short, [[135_000, null], [120_000, null], [105_000, null], [90_000, null], [75_000, null], [60_000, null], [45_000, 'checkout']])
 })
 
-test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la merce: serve il collo meno caro con il trasporto', () => {
+test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la merce: serve il collo meno caro con il trasporto; e poi le buste', () => {
   // fra i venti prodotti aperti il collo meno caro, più 2 € di trasporto: contato a mano sul catalogo
   const crates = ['butter', 'couscous', 'cream', 'eggs', 'flour', 'fresh-milk', 'fresh-pasta', 'lactose-free-milk', 'mozzarella', 'olive-oil', 'penne', 'polenta', 'pudding', 'rice', 'ricotta', 'salt', 'spaghetti', 'sugar', 'vinegar', 'yogurt']
     .map((id) => { const { crate, cost } = getProduct(id); return crate * cost + 200 })
@@ -154,8 +160,10 @@ test('SO-13: con una cassa già pagata, anche se è in viaggio, si guarda la mer
     const till = (state: State) => { put(state, ['checkout-compact', 9, 9, E], stage) }
     assert.deepEqual([short(shelf + least, till), short(shelf + least - 1, till)], [null, 'goods'], stage)
   }
+  // della merce ce n'è, anche un pezzo solo e anche allo scarico: restano le buste, 5 € un collo più 2 € di trasporto (dec. 66)
   const stocked = (state: State) => { put(state, ['checkout-compact', 9, 9, E]); toDock(state, 0, 'rice', 1) }
-  assert.equal(short(shelf, stocked), null, 'della merce ce n’è: anche un pezzo solo, anche allo scarico')
+  assert.deepEqual([short(shelf + 700, stocked), short(shelf + 699, stocked)], [null, 'bags'])
+  assert.equal(short(shelf, (state) => { stocked(state); toDock(state, 1, 'paper-bags', 1) }), null, 'c’è tutto')
   assert.equal(short(shelf, (state) => { toShelf(state, put(state, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 100) }), 'goods', 'le buste non si vendono: di merce non ce n’è')
   assert.equal(short(shelf), 'checkout', 'senza cassa vale prima la sua riga')
   // comprando la prima cassa, la cassa c'è
