@@ -7,8 +7,8 @@ import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
 import type { World, WorldEvent } from '@/shared/world'
 
-/** Le sezioni del tablet (SC-71). Una compare quando dentro c'è qualcosa da usare (SC-15). */
-export type Section = 'build'
+/** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
+export type Section = 'build' | 'settings'
 
 /** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
 export type Open = Readonly<

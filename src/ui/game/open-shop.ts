@@ -2,6 +2,7 @@
 // quando se ne va.
 import { connectRules, RulesGone, type GameToOpen, type Opened, type OpenWire, type RulesClient } from '@/runtime/client'
 import type { PerMille } from '@/shared/basics'
+import type { PageState } from '@/shared/envelopes'
 import type { Snapshot } from '@/shared/snapshot'
 import type { Studio, World, WorldEvent } from '@/shared/world'
 import { createMemory, type Memory } from '../memory'
@@ -20,11 +21,13 @@ export interface OpenShop {
   readonly studio: Studio
   /** Il simbolo, che si rivede nell'angolo del tablet (AS-48), e i due colori, che servono alle miniature. */
   readonly company: Pick<Snapshot['shop'], 'symbol' | 'main' | 'second'>
+  /** Com'è la vista adesso, per chi salva: l'ultima che il negozio ha detto, o quella con cui la partita si è aperta. `null` se è nuova e non si è mai mossa. */
+  page(): PageState | null
 }
 /** A che punto è: per chi mostra il caricamento (SC-25), e per chi mostra gli avvisi (SC-26). */
 export type GameStatus = Readonly<
   | { is: 'loading'; doing: 'download' | 'prepare'; done: PerMille }              // «Scarico i modelli», poi «Preparo il negozio»
-  | { is: 'open' }                                                                // il negozio si vede, in pausa (PA-48)
+  | { is: 'open'; shop: OpenShop }                                                // il negozio si vede, in pausa (PA-48); da qui si può salvare
   | { is: 'cannotOpen'; why: Extract<Opened, { kind: 'cannotOpen' }>['why'] }     // PA-119: lo slot resta com'è
   | { is: 'stopped'; message: string }                                            // le regole o il disegno non vanno più avanti
 >
@@ -53,7 +56,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
   canvas.className = 'block size-full'
   place.append(canvas)
   let turnOff = (): void => {}
-  let shown = false, blind: ReturnType<typeof setTimeout> | null = null
+  let shown = false, blind: ReturnType<typeof setTimeout> | null = null, seen: PageState | null = null
   /** Chiusa da chi gioca, o ferma da sola: da lì in poi non cambia più niente, nemmeno se intanto finisce di aprirsi. */
   let over: 'closed' | 'stopped' | null = null
 
@@ -109,6 +112,9 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
           if (shown) controls.pause(true)
           return wait()
         case 'back': return see()
+        case 'camera':
+          seen = { camera: event.camera }
+          return
         default: return controls.hear(event)
       }
     })
@@ -124,11 +130,13 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     world.settings(settings)
     const answer = await rules.open(game)
     if (answer.kind === 'cannotOpen') return say({ is: 'cannotOpen', why: answer.why })
+    seen = answer.page
     await world.open(answer.snapshot, answer.page?.camera ?? null)
     if (over) return
     shown = true
-    opened({ rules, world, controls, studio, memory: createMemory(), company: answer.snapshot.shop })
-    say({ is: 'open' })
+    const shop: OpenShop = { rules, world, controls, studio, memory: createMemory(), company: answer.snapshot.shop, page: () => seen }
+    opened(shop)
+    say({ is: 'open', shop })
   }
   open().catch(stop)
 

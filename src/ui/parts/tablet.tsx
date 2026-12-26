@@ -15,7 +15,9 @@ interface TabletProps<Section extends string> {
   /** Il simbolo del negozio, nell'angolo (AS-48). */
   readonly symbol: number
   readonly sections: readonly { readonly id: Section; readonly name: string; readonly icon: LucideIcon }[]
+  /** La sezione aperta e come si chiama. Le impostazioni non stanno fra le sezioni in cima: lì allora nessuna è accesa. */
   readonly open: Section
+  readonly name: string
   readonly onSection: (section: Section) => void
   readonly bar: BarPage | null
   readonly onPause: (on: boolean) => void
@@ -29,7 +31,7 @@ interface TabletProps<Section extends string> {
  * (AS-27). Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie del testo e lascia il mouse
  * oltre il bordo non ha chiesto di chiudere.
  */
-export function Tablet<Section extends string>({ symbol, sections, open, onSection, bar, onPause, onClose, children }: TabletProps<Section>) {
+export function Tablet<Section extends string>({ symbol, sections, open, name, onSection, bar, onPause, onClose, children }: TabletProps<Section>) {
   const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
   useOwnFocus(box)
   return (
@@ -42,7 +44,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, onSecti
       <section
         ref={box}
         role="dialog"
-        aria-label={sections.find(({ id }) => id === open)?.name}
+        aria-label={name}
         tabIndex={-1}
         className="flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:var(--color-bar-balance)] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
       >

@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play, Settings } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Cents } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
@@ -14,13 +14,19 @@ interface PauseProps {
   readonly onPause: (on: boolean) => void
 }
 
+interface TopBarProps extends Pick<PauseProps, 'onPause'> {
+  readonly bar: BarPage
+  /** L'ingranaggio: c'è solo se c'è che cosa aprire (SC-15). */
+  readonly onSettings?: () => void
+}
+
 /**
- * La barra in alto: livello, punti sviluppo, saldo, ora, stato, pausa, sempre in quest'ordine (SC-29). Le voci si leggono; per ora si preme
- * solo la pausa. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
+ * La barra in alto: livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, sempre in quest'ordine (SC-29). Le voci si leggono; per
+ * ora si premono solo gli ultimi due. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
  */
-export function TopBar({ bar, onPause }: { readonly bar: BarPage } & Pick<PauseProps, 'onPause'>) {
+export function TopBar({ bar, onPause, onSettings }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
-  const { words } = useTexts(bars).top, row = useFitting()
+  const { top: { words }, sections } = useTexts(bars), row = useFitting()
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
   const time = words.time({ minute, day }), date = words.day({ day }), which = year > 1 ? words.year({ year }) : null
   return (
@@ -43,7 +49,10 @@ export function TopBar({ bar, onPause }: { readonly bar: BarPage } & Pick<PauseP
       </div>
       <div className="flex items-center justify-end gap-4">
         <span className="font-semibold">{words[state]}</span>
-        <PauseButton paused={paused} onPause={onPause} />
+        <span className="flex items-center gap-1">
+          <PauseButton paused={paused} onPause={onPause} />
+          {onSettings && <IconButton icon={Settings} label={sections.buttons.settings} onClick={onSettings} className="hover:bg-white/15" />}
+        </span>
       </div>
     </header>
   )

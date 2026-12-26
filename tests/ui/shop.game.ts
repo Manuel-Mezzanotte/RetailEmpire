@@ -169,6 +169,32 @@ test('SC-03: si chiude con la ✕, con Esc e con un clic sul negozio vuoto, e di
   })
 })
 
+test('SC-29: l’ingranaggio sta dopo la pausa e apre il tablet sulla pagina di chi ha aperto la partita; senza quella pagina non c’è (SC-15)', async () => {
+  const gear = (page: Page): Locator => page.getByRole('button', { name: 'Impostazioni' }), settings = (page: Page): Locator => page.getByRole('dialog', { name: 'Impostazioni' })
+  await inShop(async (page) => {
+    const pause = await where(button(page, 'Fai ripartire')), { x, y, width, height } = await where(gear(page))
+    assert.deepEqual([y, height, width], [pause.y, pause.height, pause.width])
+    assert.ok(x >= pause.x + pause.width && x + width <= 1280, JSON.stringify({ pause, x, width }))
+    await gear(page).click()
+    await settings(page).getByText('Qui sta la pagina «Partita».').waitFor()
+    // le sezioni ci sono ancora, e nessuna è quella aperta: da qui si va dritti a «Costruisci»
+    const sections = settings(page).getByRole('navigation').first()
+    assert.deepEqual([await sections.getByRole('button').allInnerTexts(), await sections.locator('[aria-current]').count()], [['Costruisci'], 0])
+    await sections.getByRole('button', { name: 'Costruisci' }).click()
+    await tablet(page).waitFor()
+    assert.equal(await settings(page).count(), 0)
+    await page.keyboard.press('Escape')
+    await gear(page).click()
+    await settings(page).waitFor()
+    await page.keyboard.press('Escape')
+    await settings(page).waitFor({ state: 'detached' })
+  }, 'settings=yes')
+  await inShop(async (page) => {
+    await button(page, 'Fai ripartire').waitFor()
+    assert.equal(await gear(page).count(), 0)
+  })
+})
+
 test('SC-03: un clic chiude il tablet solo se comincia e finisce fuori, con il tablet già aperto', async () => {
   await inShop(async (page) => {
     const stays = async (what: string): Promise<void> => {

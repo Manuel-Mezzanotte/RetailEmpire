@@ -11,7 +11,7 @@ const capital = (word: string): string => word.charAt(0).toUpperCase() + word.sl
 export const bars = {
   /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
   sections: {
-    buttons: { build: 'Costruisci' },
+    buttons: { build: 'Costruisci', settings: 'Impostazioni' },
   },
   top: {
     buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },
