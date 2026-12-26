@@ -11,6 +11,8 @@ import { notices } from './notices'
 import { order } from './order'
 import { orders } from './orders'
 import { owner } from './owner'
+import { product } from './product'
+import { sale } from './sale'
 import { stockroom } from './stockroom'
 import { truck } from './truck'
 
@@ -19,7 +21,7 @@ export type Page = (state: State, request: PageRequest) => PageBase | null
 /** Le pagine costruite. Di una cosa che ha un id si chiede sempre `furniture`: quale scheda è lo dice la risposta. */
 const PAGES: ReadonlyMap<string, Page> = new Map<string, Page>([
   ['assign', assign], ['bar', bar], ['build', build], ['cart', cart], ['dock', dock], ['furniture', furniture], ['notices', notices], ['order', order], ['orders', orders], ['owner', owner],
-  ['stockroom', stockroom], ['truck', truck],
+  ['product', product], ['sale', sale], ['stockroom', stockroom], ['truck', truck],
 ])
 
 export function readPage(state: State, request: PageRequest): PageBase | null {

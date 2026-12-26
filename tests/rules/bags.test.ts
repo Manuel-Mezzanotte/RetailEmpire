@@ -51,7 +51,7 @@ test('le buste fanno la strada di ogni merce, dallo scarico alla mano alla cassa
   toShelf(state, checkout, 1, BAGS, 500)
   toDock(state, 0, BAGS, 100)
   sound(state)
-  assert.deepEqual([onShelves(state, checkout), atDock(state)[0], state.history.goods], [[[BAGS, 500]], [BAGS, 100], [{ product: BAGS, bought: 600, sold: 0 }]])
+  assert.deepEqual([onShelves(state, checkout), atDock(state)[0], state.history.goods], [[[BAGS, 500]], [BAGS, 100], [{ product: BAGS, bought: 600, sold: 0, today: 0 }]])
   assert.throws(() => toDock(state, 0, BAGS, 1), /paper-bags/)
   assert.throws(() => toShelf(newShop(), 0, 1, BAGS, 1), /l’arredo/)
   const full = newShop(), one = till(full)

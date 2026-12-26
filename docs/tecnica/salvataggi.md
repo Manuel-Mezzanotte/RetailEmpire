@@ -25,7 +25,7 @@ Tutto lo stato di [regole.md](regole.md), 3, tranne ciò che si ricava. In più 
 | Chi è rimasto a casa perché non vendi niente che gli serve | 7 giorni: quanti gruppi, e quanti cercavano ogni prodotto | CL-37, 145 | 4 kB |
 | Gli incarichi finiti e, dalla fase 5, le scelte di chi decide | 7 giorni | SV-88, 89 | 167 kB |
 | I movimenti del denaro, riga per riga | 7 giorni 💡. Gli incassi sono già nelle visite. Poi resta il totale di ogni voce, giorno per giorno | SO-29 | 4 kB |
-| Le vendite di ogni prodotto, le buste di carta uscite e, dalla fase 3, il personale di ogni reparto | 56 giorni, uno per uno; poi una riga a settimana. Dalla fase 4 anche piano per piano | SO-36…46, 77 | 218 kB i giorni, 215 le settimane |
+| Le vendite di ogni prodotto, le buste di carta uscite e, dalla fase 3, il personale di ogni reparto | 56 giorni, uno per uno; poi una riga a settimana. Nella fase 1 solo i pezzi di oggi e quelli di sempre (ME-02, ME-09). Dalla fase 4 anche piano per piano | SO-36…46, 77 | 218 kB i giorni, 215 le settimane |
 | Quante volte un prodotto è finito e quanto è sceso il suo ripiano, dalla fase 5 | 7 giorni 💡 | SV-45, 65 | 4 kB |
 | Le ore del negozio | 28 giorni: gente, fila e voci del conto; dalla fase 5 anche i clienti previsti | SO-38, 77; SC-142; SV-97, 98 | 15 kB |
 | Le ore di un solo piano, reparto o prodotto | 7 giorni. Si ricavano dalle visite: qui si scrive solo il personale di ogni reparto, dalla fase 3 | SO-38, 39, 46, 77 | 7 kB |

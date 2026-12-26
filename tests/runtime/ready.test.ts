@@ -62,7 +62,7 @@ test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 
   assert.deepEqual(furniture.slice(-4).map(({ model }) => model), ['checkout-compact', 'wall-shelf-small', 'wall-shelf-small', 'fridge-double-door'])
   assert.deepEqual(furniture.at(-1)?.shelves.map(({ units }) => units), [8, 8, 8, 0, 0, 0, 0, 0, 0, 0])
   assert.deepEqual(furniture.at(-4)?.shelves, [{ label: 'paper-bags', product: 'paper-bags', units: 100 }])
-  assert.deepEqual(history.goods, [{ product: 'fresh-milk', bought: 24, sold: 0 }, { product: 'paper-bags', bought: 100, sold: 0 }])
+  assert.deepEqual(history.goods, [{ product: 'fresh-milk', bought: 24, sold: 0, today: 0 }, { product: 'paper-bags', bought: 100, sold: 0, today: 0 }])
   assert.equal(growth.families.length, 1, 'i clienti chiedono solo il latte e chi sta con lui')
 })
 

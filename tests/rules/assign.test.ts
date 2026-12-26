@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getFurniture, getProduct, misfit } from '../../src/catalog'
-import { apply, fingerprint, readPage, type State } from '../../src/rules'
+import { advance, apply, fingerprint, readPage, takeFrame, type State } from '../../src/rules'
 import { moveUnits } from '../../src/rules/goods/move'
 import { isAsked } from '../../src/rules/growth/open'
 import { enter } from '../../src/rules/people/people'
@@ -65,6 +65,10 @@ test('ME-47: a un ripiano, a una porta o a tutto l’arredo; il cartellino cambi
   assert.deepEqual(labels(state, fridge), [null, 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', 'yogurt', null], '«Nessun prodotto»')
   viewer.next()
   viewer.same()
+  // ridare a un ripiano lo stesso cartellino non è una novità
+  must(state, assign(fridge, [2, 10], 'yogurt'))
+  must(state, assign(fridge, [2], 'yogurt'))
+  assert.deepEqual(takeFrame(state).changes.map((change) => change.is === 'shelf' && change.shelf), [10])
 })
 
 test('ME-13: un ripiano e un modulo tengono un prodotto solo, e due varianti sono due prodotti', () => {
@@ -337,6 +341,26 @@ test('la pagina «Assegna prodotto»: in cima ciò che il negozio ha già e che 
   assert.deepEqual(pageOf(state, fridge, 12, 3, 0, 1).shelves, [1, 3])
   must(state, { do: 'furniture.sell', furniture: fridge, value: 0 })
   assert.equal(pageOf(state, fridge, 1), null)
+})
+
+test('la pagina «Assegna prodotto»: conta anche ciò che sta arrivando, e finché non è sceso dal camion (SC-61, ME-35)', () => {
+  const state = shopWith([FRIDGE, 4, 2, S], [COLD, 15, 2, S]), [fridge, cold] = latest(state, 2)
+  const top = (piece: Id, shelf: number) => pageOf(state, piece, shelf).choices.filter(({ waiting, arriving }) => waiting + arriving > 0).map(({ product, waiting, arriving }) => [product, waiting, arriving])
+  must(state, assign(fridge, [1], 'fresh-milk'))
+  toDock(state, 0, 'fresh-pasta', 12)
+  const { arrives } = onTheWay(state, 60, [['fresh-pasta', 12], ['fresh-milk', 24]])
+  onTheWay(state, 90, [['ricotta', 60], ['fresh-pasta', 12]])
+  assert.deepEqual(top(fridge, 8), [['ricotta', 0, 60], ['fresh-pasta', 12, 24]], 'nell’ordine del catalogo; il latte un ripiano ce l’ha')
+  assert.deepEqual(top(cold, 1), [['fresh-milk', 0, 24], ['ricotta', 0, 60], ['fresh-pasta', 12, 24]], 'per un modulo conta chi non ha un modulo suo')
+  assert.deepEqual(pageOf(state, fridge, 8).choices.map(({ product }) => product).slice(2), CHILLED.filter((product) => !['ricotta', 'fresh-pasta'].includes(product)))
+  // tutto pieno: ciò che resta a bordo è ancora in arrivo, e ciò che è sceso il negozio ce l'ha
+  toShelf(state, cold, 1, 'yogurt', 200)
+  toShelf(state, cold, 2, 'butter', 250)
+  for (const crate of [1, 2, 3, 4]) toDock(state, crate, 'mozzarella', 12)
+  advance(state, arrives + 1_000)
+  assert.deepEqual(top(fridge, 8).filter(([product]) => product === 'fresh-pasta'), [['fresh-pasta', 24, 12]])
+  advance(state, arrives + 31_000)
+  assert.deepEqual([state.truck.doing, top(fridge, 8).filter(([product]) => product === 'ricotta')], ['here', [['ricotta', 0, 60]]])
 })
 
 test('un prodotto che ha un ripiano in sala apre la sua famiglia ai clienti; un modulo e un cartellino tolto no (CL-38)', () => {
