@@ -66,7 +66,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 - **I nomi si scrivono una volta, in cima al file,** nell'elenco `names`: prodotti, arredi e ogni altra parola di una tabella. L'asterisco in fondo a una colonna dice che i suoi numeri sono posti in quell'elenco. *Perché un segno, e non un elenco di quali colonne:* chi aggiunge una colonna di nomi non se ne deve ricordare. Per questo nello stato non può esserci una chiave `n`, né una che finisce con `*`: `columns()` si ferma con un errore.
 - **`totals` serve a chi riapre:** i pezzi di merce, il saldo, gli XP e il contatore degli id devono tornare (sezione 3).
 - **Un numero che il file non sa scrivere ferma il salvataggio.** `NaN`, un infinito o mezzo centesimo tornerebbero `null` o diversi. `pack()` si ferma e dice in quale voce; le regole si fermano con lui ([TECNICA.md](../TECNICA.md), 8), e resta la copia di prima. ✅
-- **`page` non è della partita:** le regole lo conservano e basta. Se manca o è rovinato la partita si apre lo stesso, e si guarda dal posto di partenza.
+- **`page` non è della partita:** le regole lo conservano e basta. Se è `null`, manca o è rovinato la partita si apre lo stesso, e si guarda tutto il negozio.
 
 **Come si fa una copia**
 

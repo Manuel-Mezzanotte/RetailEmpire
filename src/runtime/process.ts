@@ -10,7 +10,7 @@ import type { PageBase, PageRequest } from '../shared/pages'
 /** Una mossa del giornale: che cosa ha fatto il giocatore, e quando (docs/tecnica/regole.md, 11). */
 export interface Move { readonly at: Time; readonly command: Command }
 /** Il file di una partita: ciò che scrivono le regole, più la versione del gioco e ciò che è della pagina (docs/tecnica/salvataggi.md, 2). */
-export interface GameFile extends SavedGame { readonly build: string; readonly page: PageState }
+export interface GameFile extends SavedGame { readonly build: string; readonly page: PageState | null }
 
 export interface ProcessParts {
   readonly post: (message: FromRules, give: ArrayBuffer[]) => void
@@ -194,7 +194,7 @@ export class RulesProcess {
     this.parts.post({ kind: 'page', key, page }, [])
   }
 
-  private save(state: State, n: number, page: PageState): void {
+  private save(state: State, n: number, page: PageState | null): void {
     const { build } = this.parts, file: GameFile = { ...pack(state), build, page }
     const bytes = new TextEncoder().encode(JSON.stringify(file))
     this.moves = []                                                 // con questa copia le mosse di prima non servono più
