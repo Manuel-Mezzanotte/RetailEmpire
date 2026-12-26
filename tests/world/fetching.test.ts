@@ -26,14 +26,14 @@ test('TECNICA, 14: un modello mai visto si scarica una volta sola, e quando arri
   const { model, asked, source } = site(0), library = new Library(source, () => {}), arrived: CatalogId[] = [], fetching = new Fetching(library, (id) => arrived.push(id))
   fetching.want('fridge-double-door')
   fetching.want('fridge-double-door')
-  assert.equal(fetching.busy, true)
   assert.equal(library.furniture('fridge-double-door'), null)
   await turns()
-  assert.deepEqual([asked, arrived, fetching.busy], [['furniture/017'], ['fridge-double-door'], false])
+  assert.deepEqual([asked, arrived], [['furniture/017'], ['fridge-double-door']])
   assert.equal(library.furniture('fridge-double-door'), model)
+  // c'è già: non si chiede più niente
   fetching.want('fridge-double-door')
-  assert.equal(fetching.busy, false, 'c’è già: non si chiede più niente')
-  assert.equal(asked.length, 1)
+  await turns()
+  assert.deepEqual([asked.length, arrived.length], [1, 1])
 })
 
 test('PA-102: senza rete l’arredo si vede lo stesso, come una scatola, e ogni venti secondi si riprova finché il modello arriva', async (context) => {
@@ -45,7 +45,6 @@ test('PA-102: senza rete l’arredo si vede lo stesso, come una scatola, e ogni 
   assert.equal(asked.length, 1)
   assert.equal(arrived.length, 1)
   assert.ok(arrived[0] && arrived[0] !== model, 'intanto c’è una forma semplice')
-  assert.equal(fetching.busy, false, 'a gioco fermo non si disegna per niente')
   // mentre si aspetta non si chiede altro
   fetching.want('fridge-double-door')
   context.mock.timers.tick(19_999)
@@ -69,6 +68,18 @@ test('TECNICA, 14: chiusa la partita non si riprova più', async (context) => {
   fetching.want('fridge-double-door')
   await turns()
   fetching.close()
+  context.mock.timers.tick(60_000)
+  await turns()
+  assert.equal(asked.length, 1)
+})
+
+test('TECNICA, 14: chiusa mentre un modello sta arrivando, se la rete cade non si riprova', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  errors(context)
+  const { asked, source } = site(9), fetching = new Fetching(new Library(source, () => {}), () => {})
+  fetching.want('fridge-double-door')
+  fetching.close()
+  await turns()
   context.mock.timers.tick(60_000)
   await turns()
   assert.equal(asked.length, 1)

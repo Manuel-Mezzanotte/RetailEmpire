@@ -46,8 +46,10 @@ export interface Scene {
 /** Chi disegna: il mondo vero, o la mappa piatta. */
 export interface Painter {
   readonly camera: Camera
-  /** Prepara una partita. Finisce quando si può giocare. */
-  open(scene: Scene, progress: (doing: 'download' | 'prepare', done: PerMille) => void): Promise<void>
+  /** Scarica ciò che serve a disegnare una partita. `progress`: quanto ne è arrivato. */
+  load(scene: Scene, progress: (done: PerMille) => void): Promise<void>
+  /** Prepara la partita appena scaricata: da qui in poi si disegna. */
+  build(scene: Scene): void
   /** Un cambiamento è appena entrato nella copia del negozio. */
   changed(change: Change): void
   /** La finestra, in punti della pagina. */
@@ -94,8 +96,8 @@ class Stage implements World, Gestures {
   private told = { heldAt: '', asked: false }
   private dirty = true
   private last = 0
+  /** Il prossimo fotogramma, già chiesto al browser; 0 finché il negozio non è pronto. */
   private request = 0
-  private closed = false
   private readonly unlisten: () => void
   private readonly watcher: ResizeObserver
 
@@ -124,9 +126,16 @@ class Stage implements World, Gestures {
     this.camera.setLot(landOf(all.structure.lots))
     if (camera) this.camera.place(camera)
     else if (first) this.camera.fly(this.wholeShop(scene, 0), true, 0)
-    await this.painter.open(scene, (doing, done) => this.tell({ is: 'loading', doing, done }))
+    const says = (doing: 'download' | 'prepare', done: PerMille): void => { if (this.scene === scene) this.tell({ is: 'loading', doing, done }) }
+    says('download', 0)
+    await this.painter.load(scene, (done) => says('download', done))
+    // mentre si scaricava, il negozio può essere stato chiuso
+    if (this.scene !== scene) return
+    says('prepare', 0)
+    this.painter.build(scene)
+    says('prepare', 1000)
     this.dirty = true
-    if (!first || this.closed) return
+    if (this.request) return
     this.last = performance.now()
     this.request = requestAnimationFrame(this.next)
   }
@@ -139,7 +148,6 @@ class Stage implements World, Gestures {
   }
 
   close(): void {
-    this.closed = true
     cancelAnimationFrame(this.request)
     this.unlisten()
     this.watcher.disconnect()
@@ -212,7 +220,7 @@ class Stage implements World, Gestures {
 
   // ------------------------------------------------------------ il giro dei fotogrammi
   private readonly next = (now: number): void => {
-    if (this.closed || !this.scene) return
+    if (!this.scene) return
     this.request = requestAnimationFrame(this.next)
     const seconds = Math.min(LONGEST_FRAME, Math.max(0, (now - this.last) / 1000))
     this.last = now

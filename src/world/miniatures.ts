@@ -30,6 +30,8 @@ export function createAddressBook(make: (what: Portrait, how: PortraitStyle) => 
     try {
       return await open(await make(asked.what, asked.how))
     } catch (error) {
+      // chiuso lo studio nessuno aspetta più una risposta: non è un guasto
+      if (closed) return new Promise(() => {})
       if (newest.get(thing) === asked) newest.delete(thing)
       throw error
     } finally {
