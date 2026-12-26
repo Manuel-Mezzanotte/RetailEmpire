@@ -2,7 +2,7 @@
 // (docs/tecnica/formati.md, 5). La copia del negozio è quella vera, di src/world: così la prova tiene d'accordo le due parti.
 import assert from 'node:assert/strict'
 import { snapshot, takeFrame, type State } from '../../src/rules'
-import { cellNumber, type Cell, type Slot } from '../../src/shared/basics'
+import { cellNumber, type Cell, type Id, type Slot } from '../../src/shared/basics'
 import { ACTION, TRUCK, readSegments, type Change, type Frame, type Segment } from '../../src/shared/frame'
 import { ShopCopy } from '../../src/world/shop-copy'
 
@@ -66,6 +66,13 @@ export class Viewer {
     if (person.person.kind !== 'owner' || tract.action !== ACTION.walk) return
     // la strada disegnata si accorcia man mano che il proprietario la fa
     this.shop.path = this.shop.path.slice(this.shop.path.indexOf(cellNumber(cellAhead(tract))) + 1)
+  }
+
+  /** L'icona sopra un arredo, con il ripiano di cui parla; `null` se non ne ha. */
+  iconOf(furniture: Id): readonly [icon: string, shelf: number | undefined] | null {
+    const shown = this.shop.furnitureById(furniture)
+    assert.ok(shown, `la vista non conosce l'arredo ${furniture}`)
+    return shown.icon && [shown.icon, shown.shelf]
   }
 
   /** Vede ciò che vedrebbe chi aprisse il negozio adesso. */

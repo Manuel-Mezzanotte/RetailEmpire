@@ -1,12 +1,14 @@
 // La forma di una partita (docs/tecnica/salvataggi.md, 3): le voci di state.ts, una per una. Chi ne aggiunge una là non può
 // dimenticarla qui, perché il progetto non si compila più.
 import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
+import type { Named } from '../../shared/basics'
 import type { PageState } from '../../shared/envelopes'
 import type {
   Awake, Building, Carried, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling, HistoryState, KindTotal, LedgerRow,
-  MoneyState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, WallTint,
+  MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, RoomState, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip,
+  TruckState, WallTint,
 } from '../state'
-import { either, list, maybe, measure, named, object, oneOf, pair, such, text, whole, type Shape } from './shape'
+import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
 
 const awake = { wake: maybe(whole), order: whole }
@@ -30,6 +32,24 @@ const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
   facing, heading: maybe(facing), goal: maybe(whole), goods: list(object<Carried>({ product, units: whole, home: maybe(stay) })),
   gesture: maybe(either(object<Building>({ kind: oneOf('build'), furniture: whole }), object<Handling>({ kind: oneOf('take', 'put'), product, parts }))),
+})
+
+type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
+const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
+/** Il rimedio ha un'ora solo se la merce sta arrivando. */
+const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
+const notice = byCode<NoticeState>({
+  'checkout.bags': object<Of<'checkout.bags'>>({
+    ...told, code: oneOf('checkout.bags'), about: whole, data: either(object({ furniture: thing, units: whole, ...remedy }), object({ furniture: thing, units: whole, ...arriving })),
+  }),
+  'shop.nothingToSell': object<Of<'shop.nothingToSell'>>({ ...told, code: oneOf('shop.nothingToSell'), about: none, data: object({}) }),
+  'product.missing': object<Of<'product.missing'>>({ ...told, code: oneOf('product.missing'), about: product, data: either(object(remedy), object(arriving)) }),
+  'stockroom.full': object<Of<'stockroom.full'>>({ ...told, code: oneOf('stockroom.full'), about: none, data: object({ crates: whole }) }),
+  'truck.holding': object<Of<'truck.holding'>>({ ...told, code: oneOf('truck.holding'), about: none, data: object({ crates: whole }) }),
+  'parcel.arrived': object<Of<'parcel.arrived'>>({ ...told, code: oneOf('parcel.arrived'), about: whole, data: object({ furniture: thing }) }),
+  'furniture.ready': object<Of<'furniture.ready'>>({ ...told, code: oneOf('furniture.ready'), about: whole, data: object({ furniture: thing }) }),
+  'delivery.arrived': object<Of<'delivery.arrived'>>({ ...told, code: oneOf('delivery.arrived'), about: none, data: object({ crates: whole, stockroom: whole, dock: whole }) }),
+  'day.closed': object<Of<'day.closed'>>({ ...told, code: oneOf('day.closed'), about: none, data: object({ day: whole, profit: whole }) }),
 })
 
 export const GAME: Shape<State> = object<State>({
@@ -59,6 +79,7 @@ export const GAME: Shape<State> = object<State>({
     days: list(object<DayAccount>({ day: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole, profit: whole })) })),
   }),
   growth: object<GrowthState>({ xp: whole, level: whole, points: whole, families: list(object<GrowthState['families'][number]>({ node, since: whole })) }),
+  notices: list(notice),
   history: object<HistoryState>({ goods: list(object<GoodsCount>({ product, bought: whole, sold: whole })) }),
 })
 

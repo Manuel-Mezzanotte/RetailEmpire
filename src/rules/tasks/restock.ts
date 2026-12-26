@@ -3,15 +3,14 @@ import { getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id, Time } from '../../shared/basics'
 import type { OwnerWork } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
+import { homeless, toBack } from '../goods/back'
 import { whereIs } from '../goods/count'
-import { boardAfterArrivals } from '../goods/incoming'
 import { unitsOf } from '../goods/move'
 import { share, sumOf } from '../goods/parts'
 import { reservesOf, roomFor, type Reserves } from '../goods/reserved'
 import { byNeed, isOld, isOpen, labelledFor, labelledIn, sourcesOf, type Labelled, type Start } from '../goods/shelves'
 import { isIn, samePlace } from '../goods/stay'
 import { isStorage } from '../goods/storage'
-import { settle } from '../goods/stow'
 import { named } from '../plan/names'
 import { findById, getById, type Part, type PersonState, type Stack, type State, type Stay, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
@@ -109,11 +108,6 @@ function oldGoods({ goods }: PersonState, shelf: Labelled): Stack | null {
   if (shelf.product === null || !isOld(shelf)) return inHand
   return { product: shelf.product, units: shelf.units + (inHand?.units ?? 0) }
 }
-/** Dove si riportano dei pezzi: in magazzino, poi allo scarico (ME-51), nel posto che resta contando la merce in viaggio come già arrivata (ME-33). */
-const toBack = (state: State, person: PersonState, { product, units }: Stack): readonly Part[] =>
-  settle(boardAfterArrivals(state, person.id), [{ product, units, from: { at: 'carried', person: person.id } }]).moves.map(({ to, units: some }) => ({ place: to, units: some }))
-/** Quanti di quei pezzi non troverebbero posto. */
-const homeless = (state: State, person: PersonState, goods: Stack | null): number => (goods ? goods.units - sumOf(toBack(state, person, goods)) : 0)
 
 /**
  * Dove può andare ciò che ha già in mano. Se il lavoro è nuovo: nei ripiani scelti, quelli di quel prodotto; nel retro, se è la merce

@@ -1,7 +1,7 @@
 // Lo stato di una partita (docs/tecnica/regole.md, 3): un oggetto solo, fatto di numeri interi, testi, vero o falso, `null`, elenchi e
 // oggetti. Tutto ciò che c'è qui si salva, e tutto ciò che serve a continuare la partita è qui. Gli elenchi sono in ordine di id.
 // Ciò che si ricava, e ciò che serve solo alla vista, sta in beside.ts.
-import type { CatalogId, Cents, Edge, Facing, Id, Place, Time, Tint } from '../shared/basics'
+import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } from '../shared/basics'
 import type { OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from './money/kinds'
@@ -33,6 +33,7 @@ export interface State {
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
   readonly money: MoneyState
   readonly growth: GrowthState
+  notices: NoticeState[]                 // quelli aperti, e quelli finiti negli ultimi sette giorni (SC-130)
   readonly history: HistoryState
 }
 
@@ -169,6 +170,29 @@ export interface GrowthState {
   /** Le famiglie di prodotti che hanno avuto un ripiano in sala, e da quale giorno (CL-38). Una famiglia è il nodo che la apre. */
   readonly families: { readonly node: CatalogId; readonly since: number }[]
 }
+
+/** Come si rimedia a una merce che manca: il primo che vale (SC-131). Se la sta già portando qualcuno, per ora è il proprietario. */
+export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
+/** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
+export interface NoticeFacts {
+  readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & RemedyState }
+  readonly 'shop.nothingToSell': { readonly about: null; data: Readonly<Record<never, never>> }
+  readonly 'product.missing': { readonly about: CatalogId; data: RemedyState }
+  readonly 'stockroom.full': { readonly about: null; data: { readonly crates: number } }
+  readonly 'truck.holding': { readonly about: null; data: { readonly crates: number } }
+  readonly 'parcel.arrived': { readonly about: Id; data: { readonly furniture: Named } }
+  readonly 'furniture.ready': { readonly about: Id; data: { readonly furniture: Named } }
+  readonly 'delivery.arrived': { readonly about: null; data: { readonly crates: number; readonly stockroom: number; readonly dock: number } }
+  readonly 'day.closed': { readonly about: null; data: { readonly day: number; readonly profit: Cents } }
+}
+export type NoticeCode = keyof NoticeFacts
+/**
+ * Un avviso (regole.md, 10). Quanto è grave, dove porta un clic e che cosa fare con un arredo pronto si ricavano. `since`: da quando è così,
+ * cioè da quando è nato o è tornato da leggere. `until`: da quando non c'è più niente da fare; `null` se c'è ancora.
+ */
+export type NoticeState = {
+  [Code in NoticeCode]: { readonly id: Id; readonly code: Code; since: Time; until: Time | null; read: boolean } & NoticeFacts[Code]
+}[NoticeCode]
 
 export interface HistoryState {
   /** Di ogni prodotto quanti pezzi sono stati comprati e quanti sono usciti dal conto (ME-02), in ordine di prodotto. */
