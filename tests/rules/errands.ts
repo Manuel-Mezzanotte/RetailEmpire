@@ -5,7 +5,7 @@ import { beside } from '../../src/rules/beside'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { getById, type Part, type PersonState } from '../../src/rules/state'
-import { labelsChanged } from '../../src/rules/tasks/tasks'
+import { checkTrips } from '../../src/rules/tasks/tasks'
 import { shelfLook } from '../../src/rules/view/looks'
 import { tell } from '../../src/rules/view/news'
 import { cellNumber, type CatalogId, type Id } from '../../src/shared/basics'
@@ -24,7 +24,7 @@ export function relabel(state: State, furniture: Id, shelf: number, product: Cat
   const spot = getById(state.furniture, furniture, 'l’arredo').shelves[shelf - 1]
   spot.label = product
   tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture), shelf, ...shelfLook(spot) })
-  labelsChanged(state)
+  checkTrips(state)
 }
 /** Il proprietario comincia da qui. */
 export const standAt = (state: State, col: number, row: number): void => { ownerOf(state).cell = cellNumber(at(col, row)) }

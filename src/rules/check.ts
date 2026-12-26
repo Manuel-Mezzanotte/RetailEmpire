@@ -87,15 +87,16 @@ function* truckGoesOn(state: State): Iterable<Problem> {
 }
 
 /**
- * Ciò che è riservato c'è: i pezzi sono lì, il posto basta, ed è per un prodotto solo (ME-06, ME-07). Chi lavora sa da dove ha preso ciò che
- * ha in mano; un cliente non lo rimette a posto.
+ * Ciò che è riservato c'è: i pezzi sono lì, il posto basta, ed è per un prodotto solo (ME-06, ME-07). Quelli da togliere da un ripiano in
+ * sala possono essere di meno: finché nessuno li prende si vendono (ME-51). Chi lavora sa da dove ha preso ciò che ha in mano; un cliente
+ * non lo rimette a posto.
  */
 function* promisesKept(state: State): Iterable<Problem> {
   const reserves = reservesOf(state)
   for (const { place, product, units, room } of reserves.values()) {
     const there = contentsOf(state, place), most = capacityOf(state, place, product), where = `${place.at} ${keyOf(place)}`
     if (!there || (there.product ?? product) !== product) yield { rule: 'ME-06', says: `${where}: è riservato a ${product}, e c'è ${there ? there.product : 'più niente'}` }
-    else if (units > there.units) yield { rule: 'ME-06', says: `${where}: ${units} × ${product} sono riservati, e ce ne sono ${there.units}` }
+    else if (units > there.units && place.at !== 'onShelf') yield { rule: 'ME-06', says: `${where}: ${units} × ${product} sono riservati, e ce ne sono ${there.units}` }
     else if (there.units + room > most) yield { rule: 'ME-07', says: `${where}: ${there.units} × ${product}, più ${room} che arrivano; ce ne stanno ${most}` }
   }
   for (const { id, kind, goods } of state.people) {
