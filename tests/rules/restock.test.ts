@@ -808,7 +808,7 @@ test('salvando a metà di un rifornimento e riaprendo si continua uguale (PA-94,
   for (const every of [1, 7, 50]) assert.equal(fingerprint(play(every)), never, `riaperta ogni ${every} passi`)
 })
 
-test('alla vista: alza un collo, sistema un ripiano, toglie la merce vecchia; di ogni gesto quale ripiano e quanti pezzi (ME-51, ME-63)', () => {
+test('alla vista: prende e posa un collo, sistema un ripiano, toglie la merce vecchia; di ogni gesto quale posto e quanti pezzi (ME-51, ME-63)', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 17, 2, S]), [fridge, cold] = state.furniture.slice(-2).map(({ id }) => id), names = new Map([[NONE, 'niente']])
   for (const [id, name] of [[fridge, 'frigo'], [cold, 'cella']] as const) names.set(beside(state).furniture.of(id), name)
   toShelf(state, fridge, 1, 'butter', 10)
@@ -822,14 +822,14 @@ test('alla vista: alza un collo, sistema un ripiano, toglie la merce vecchia; di
   const said: unknown[] = []
   while (state.tasks.length > 0) {
     advance(state, state.now + 100)
-    for (const { action, furniture, shelf, units, start, end } of readSegments(takeFrame(state))) {
-      if (action !== ACTION.walk && action !== ACTION.idle) said.push([action === ACTION.crate ? 'collo' : 'sistema', names.get(furniture), shelf, units, Math.round((end - start) * 1_000)])
+    for (const { action, puts, furniture, shelf, units, start, end } of readSegments(takeFrame(state))) {
+      if (action !== ACTION.walk && action !== ACTION.idle) said.push([action !== ACTION.crate ? 'sistema' : puts ? 'posa' : 'prende', names.get(furniture), shelf, units, Math.round((end - start) * 1_000)])
     }
   }
   assert.deepEqual(said, [
-    ['collo', 'frigo', 2, 7, 4_000],           // i due ripiani, dietro due ante: un minuto più uno e mezzo per ognuna. Si dice il primo
-    ['collo', 'cella', 1, 17, 1_000],
-    ['collo', 'niente', 0, 17, 1_000],         // due posti dello scarico, un collo solo
+    ['prende', 'frigo', 2, 7, 4_000],          // i due ripiani, dietro due ante: un minuto più uno e mezzo per ognuna. Si dice il primo
+    ['posa', 'cella', 1, 17, 1_000],
+    ['prende', 'niente', 1, 5, 1_000],         // due posti dello scarico, il primo e il quarto, e un collo solo: si dice il primo
     ['sistema', 'frigo', 2, 17, 4_000],        // mezzo minuto, due per 8,5 di ingombro, uno e mezzo per l'anta
   ])
 })
