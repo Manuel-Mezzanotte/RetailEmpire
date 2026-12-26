@@ -12,7 +12,7 @@ import { Furniture, companyOf } from './furniture'
 import type { Loose } from './goods'
 import { Goods } from './goods'
 import { cellAt, edgeNear, fromGround, landOf, onGrid } from './grid'
-import { Ground } from './ground'
+import { Ground, isPavement } from './ground'
 import { InHand } from './in-hand'
 import { loadFonts } from './labels'
 import { Light } from './light'
@@ -108,13 +108,16 @@ export class Drawing implements Painter {
     this.draw(0)
   }
   private showFloor({ play }: Scene, { ground, building, light, inHand }: Things): void {
-    ground.show(play.shop.structure, this.camera.view.floor)
+    this.pave(play, ground)
     building.show(play.shop.structure, this.camera.view.floor)
     inHand.again()
     this.floor = this.camera.view.floor
     light.stale = true
   }
   private floor = 0
+  private pave({ shop }: Scene['play'], ground: Ground): void {
+    ground.show(shop.structure, this.camera.view.floor, [...shop.furniture.values()].flatMap(({ now }) => (isPavement(now.model) ? [now.place] : [])))
+  }
   /** Un arredo com'è adesso, con la merce che ha sopra. */
   private put({ play }: Scene, { furniture, goods, stock }: Things, slot: Slot): void {
     const now = play.shop.furniture.get(slot)?.now ?? null, before = furniture.get(slot)
@@ -136,8 +139,10 @@ export class Drawing implements Painter {
     const { scene, things } = this
     if (!scene || !things) return
     if (change.is === 'furniture') {
-      if (change.now) this.fetching.want(change.now.model)
-      this.put(scene, things, change.slot)
+      const { slot, now } = change, before = things.furniture.get(slot)?.look
+      if (now) this.fetching.want(now.model)
+      this.put(scene, things, slot)
+      if ([before, now].some((look) => look && isPavement(look.model))) this.pave(scene.play, things.ground)
     } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf)
     else if (change.is === 'dock') this.fillDock(scene, things)
     else if (change.is === 'colors') {

@@ -12,6 +12,7 @@ import { tightened } from './fitting'
 import { Ghosts } from './ghosts'
 import type { Extent, Standing } from './grid'
 import { ahead, cellAt, onGrid, standing } from './grid'
+import { isPavement } from './ground'
 import type { Recipe, Wardrobe } from './materials'
 import type { Merged, Placed } from './merge'
 import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, geometryOf, merge, tileOf } from './merge'
@@ -133,6 +134,8 @@ export class Furniture {
       return
     }
     if (flat) this.raised.set(cellNumber(look.place), getFurniture(look.model).height / 1000) // larghi una casella: gli altri pezzi piatti sono alti zero
+    // il marciapiede lo disegna il terreno: qui resta solo per chi ci clicca, o ce l'ha in mano
+    if (isPavement(look.model)) return
     for (const detail of DETAILS) {
       const tile = kept.tiles[detail], here = this.inside[detail].get(tile)
       if (here) here.add(kept)
