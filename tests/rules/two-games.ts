@@ -50,7 +50,8 @@ function seen(state: State): Record<string, unknown> {
     deliveries: state.deliveries.map(({ orderId, arrives, wake, goods }) => ({ order: orderId, arrives, here: wake === null, goods: goods.map(({ product, units }) => `${units} ${product}`) })),
     owner: cellIn(owner.cell).join(','), from: owner.from === null ? null : cellIn(owner.from).join(','), until: owner.wake,
     hands: owner.goods.map(({ product, units, home }) => `${units} ${product} da ${home ? whereIs(home) : 'niente'}`),
-    gesture: gesture && (gesture.kind === 'build' ? `build ${gesture.furniture}` : `${gesture.kind} ${gesture.product} ${list(gesture.parts)}`),
+    // chi serve o fa la spesa ha altri gesti: nel quaderno non ci sono, e qui si vedrebbe subito la differenza
+    gesture: gesture && (gesture.kind === 'build' ? `build ${gesture.furniture}` : 'parts' in gesture ? `${gesture.kind} ${gesture.product} ${list(gesture.parts)}` : gesture.kind),
     work: task ? told(task.work) : null,
     trip: task?.trip ? `${task.trip.product}: ${list(task.trip.take)} -> ${list(task.trip.put)}` : null,
     toFill: task?.toFill.map(whereIs) ?? [],

@@ -18,7 +18,7 @@ function halfway(): { readonly walking: State; readonly taking: State; readonly 
   return { walking, taking: game.state, parcel }
 }
 
-test('salvataggi, 3 e PA-119: se in un aggiornamento un passo, un gesto, una consegna o un montaggio diventano più svelti, le partite di prima si aprono ancora', { todo: 'prova-giro-2-a, 1: non si aprono più' }, () => {
+test('salvataggi, 3 e PA-119: se in un aggiornamento un passo, un gesto, una consegna o un montaggio diventano più svelti, le partite di prima si aprono ancora', () => {
   const { walking, taking, parcel } = halfway(), refused: string[] = []
   // com'era scritta da un gioco in cui quella cosa durava di più: tutto il resto è uguale
   for (const [what, slower] of Object.entries<(old: State) => void>({
