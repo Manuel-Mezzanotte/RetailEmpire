@@ -27,6 +27,7 @@ function start(t: TestContext) {
   let hear: (message: FromRules) => void = () => assert.fail('le regole non sono collegate'), tellPage: (event: WorldEvent) => void = () => assert.fail('il mondo non c’è')
   let ready: { done(): void; fail(error: Error): void } | null = null
   const world = {
+    covered: () => drawn.push('covered'),
     settings: ({ quality, language }: { quality: string; language: string }) => drawn.push(`settings ${quality} ${language}`),
     open: (all: Snapshot, camera: unknown) => {
       drawn.push(`open ${all.step} ${camera ? 'con la vista' : 'senza vista'}`)
@@ -62,7 +63,8 @@ test('la porta del negozio: chiede la partita, la fa vedere dal punto in cui era
   shop.world({ is: 'loading', doing: 'prepare', done: 900 })
   assert.equal(shop.on.opened, 0, 'aperta prima di vedersi')
   await shop.drawnAll()
-  assert.deepEqual(shop.drawn, ['settings medium it', 'open 0 con la vista'])
+  // quanto coprono le barre lo sa prima di aprire: la prima inquadratura ne tiene conto
+  assert.deepEqual(shop.drawn, ['covered', 'settings medium it', 'open 0 con la vista'])
   assert.deepEqual(shop.said, ['loading download 0', 'loading download 400', 'loading prepare 900', 'open'])
   assert.equal(shop.on.opened, 1)
 })
@@ -74,7 +76,7 @@ test('la porta del negozio: a partita aperta gira al mondo ciò che dicono le re
   shop.rules({ kind: 'frame', frame: { step: 1 } } as unknown as FromRules)
   // dopo un salto o un messaggio perso arriva tutto da capo: la vista resta dov'è
   shop.rules({ kind: 'snapshot', snapshot: LATER } as unknown as FromRules)
-  assert.deepEqual(shop.drawn.slice(2), ['frame', 'open 9 senza vista'])
+  assert.deepEqual(shop.drawn.slice(3), ['frame', 'open 9 senza vista'])
   const segments = new ArrayBuffer(8)
   shop.world({ is: 'spare', segments })
   shop.world({ is: 'resync' })
@@ -136,5 +138,5 @@ test('la porta del negozio: una partita che non si apre dice perché, e non arri
   shop.rules({ kind: 'cannotOpen', why: 'newer' })
   await settled()
   assert.deepEqual(shop.said, ['loading download 0', 'cannotOpen: newer'])
-  assert.deepEqual(shop.drawn, ['settings medium it'])
+  assert.deepEqual(shop.drawn, ['covered', 'settings medium it'])
 })

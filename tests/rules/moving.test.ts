@@ -93,6 +93,7 @@ test('CO-70 e CO-E1: vendendo torna il 30% del prezzo pagato, al centesimo; un p
   const back = (model: string, paid = getFurniture(model).price) => resaleOf({ ...newShop().furniture[0], model, paid })
   assert.deepEqual(['checkout-compact', 'fridge-single-door', 'wall-shelf-large', 'parking-space'].map((model) => back(model)), [18_000, 30_000, 11_400, 25_000])
   assert.equal(backFor(6_000), 3_000)
+  assert.equal(backFor(4_501), 2_251, 'mezzo centesimo diventa uno (SO-01)')
   // al centesimo più vicino, e del prezzo pagato: non di quello del catalogo
   assert.deepEqual([1, 5, 15_001, 0].map((paid) => back('wall-shelf-small', paid)), [0, 2, 4_500, 0])
   const state = newShop(), till = owned(state, ['checkout-compact', 9, 9, E])
