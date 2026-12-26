@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Edge } from '../../src/shared/basics'
 import { Camera } from '../../src/world/camera'
 import { edgeKey } from '../../src/world/grid'
-import { wallUnder } from '../../src/world/picking'
+import { intoBox, intoModel, intoShape, wallUnder } from '../../src/world/picking'
 import { WallMap } from '../../src/world/walls'
 import { startStructure } from './shop'
 import { HIGH, dice, wallBoxes } from './walls-by-hand'
@@ -69,4 +69,35 @@ test('negozio-3d, 6.2: dove non c’è un muro davanti si resta sul pavimento, e
 test('negozio-3d, 6.2: un muro si prende anche guardandolo dritto, senza spostarsi di lato', () => {
   assert.deepEqual(wallUnder({ eye: { x: 55.5, y: 20, z: 95 }, ground: { x: 55.5, z: 76 } }, 0, up(3.2))?.edge, { col: 56, row: 78, floor: 0, side: 'north' })
   assert.deepEqual(wallUnder({ eye: { x: 30, y: 20, z: 70.5 }, ground: { x: 50, z: 70.5 } }, 0, up(3.2))?.edge, { col: 50, row: 71, floor: 0, side: 'west' })
+})
+
+test('negozio-3d, 6.2: una scatola si incontra davanti all’occhio e prima del pavimento; chi ci sta già dentro la incontra subito', () => {
+  // si guarda in giù e verso nord: due metri di discesa in quattro di cammino
+  const gaze = { eye: { x: 0, y: 2, z: 4 }, ground: { x: 0, z: 0 } }, box = (minZ: number, maxZ: number, minY = 0, maxY = 5) => ({ minX: -1, maxX: 1, minY, maxY, minZ, maxZ })
+  assert.equal(intoBox(gaze, box(1, 2)), 0.5)
+  assert.equal(intoBox(gaze, box(3, 5)), 0, 'l’occhio ci sta dentro')
+  assert.equal(intoBox(gaze, box(5, 6)), null, 'sta dietro l’occhio')
+  assert.equal(intoBox(gaze, box(-3, -1)), null, 'sta oltre il punto guardato')
+  assert.deepEqual([intoBox(gaze, box(1, 2, 0, 0.4)), intoBox(gaze, box(1, 2, 0, 0.75)), intoBox(gaze, box(1, 2, 1.1))], [null, 0.625, null], 'troppo bassa, bassa, sospesa')
+  assert.equal(intoBox(gaze, { ...box(1, 2), minX: 0.1 }), null, 'sta di lato')
+})
+
+test('negozio-3d, 6.2: di un modello si incontra la faccia più vicina, da qualunque lato la si guardi, anche se è solo di vetro', () => {
+  const gaze = { eye: { x: 0, y: 2, z: 4 }, ground: { x: 0, z: 0 } }
+  /** Due lastre in piedi, a un metro e a tre dall'occhio, con le facce girate come capita. */
+  const panes = (...at: readonly { z: number; turned: boolean }[]) => ({
+    at: Float32Array.from(at.flatMap(({ z }) => [-1, 0, z, 1, 0, z, 1, 3, z, -1, 3, z])),
+    index: Uint16Array.from(at.flatMap(({ turned }, i) => (turned ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]).map((corner) => corner + i * 4))),
+  })
+  for (const turned of [false, true]) {
+    const both = panes({ z: 1, turned }, { z: 3, turned: !turned })
+    assert.equal(intoShape(gaze, both), 0.25)
+    assert.equal(intoShape(gaze, { ...both, index: both.index.toReversed() }), 0.25)
+  }
+  // a destra della lastra, sopra, e oltre il punto guardato non c'è niente
+  const one = panes({ z: 1, turned: false })
+  assert.deepEqual([{ x: 5, z: 0 }, { x: 0, z: 2 }].map((ground) => intoShape({ ...gaze, ground }, one)), [Infinity, Infinity])
+  assert.equal(intoShape({ eye: { x: 0, y: 14, z: 4 }, ground: { x: 0, z: 0 } }, one), Infinity)
+  const glass = { near: { opaque: null, glass: one }, boards: [] } as unknown as Parameters<typeof intoModel>[1]
+  assert.deepEqual(intoModel(gaze, glass), { part: 0.75, shelf: null })
 })

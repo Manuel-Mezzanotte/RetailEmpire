@@ -141,6 +141,9 @@ for (const [model, name, top] of [['wall-shelf-small', 'uno scaffale', [0, 1.95,
       const side = Math.max(...Array.from(modelOf(shop, 0).near.opaque?.at ?? []).filter((_, i) => i % 3 === 0))
       assert.deepEqual(shop.at(...pointOf(shop, 0, [facing === 1 ? -side : side, 1, -0.3])), { furniture: 40 })
       assert.deepEqual(shop.at(...pointOf(shop, 0, top)), { furniture: 40 })
+      // da dietro si vede solo lo schienale
+      shop.look(6, 4, 13, facing === 1 ? 270 : 180)
+      for (const { x, y, clear } of boards) assert.deepEqual(shop.at(...pointOf(shop, 0, [x, y + clear / 2, -0.5])), { furniture: 40 })
     }
   })
 }
@@ -152,6 +155,11 @@ test('SC-36: un clic in cima all’arredo davanti prende quello, non quello diet
   assert.deepEqual(shop.at(x, top - 0.02, front), { furniture: 1 })
   assert.deepEqual(shop.at(x, 0.8, front + 0.48), { furniture: 1 })
   assert.deepEqual(shop.at(x, top - 0.02, behind), { furniture: 2 })
+  // con la vista più vicina l'occhio sta sopra l'arredo: se ne vede la cima in basso, e si prende anche quella
+  shop.camera.place({ x, z: front - 2.7, distance: 4, turn: 0, floor: 0 })
+  assert.ok(shop.camera.eye().z < front + 0.5 && shop.camera.toScreen(x, top - 0.02, front - 0.3).y < 800, 'la prova non guarda da sopra l’arredo')
+  assert.deepEqual(shop.at(x, top - 0.02, front - 0.3), { furniture: 1 })
+  shop.look(6, 7, 20)
   // fra le due si vede il pavimento
   assert.deepEqual(shop.at(x - 0.5, 0, front - 2.3), { cell: { col: 53, row: Math.floor(front - 2.3) + 1, floor: 0 } })
 })
@@ -210,7 +218,9 @@ test('negozio-3d, 6.2: lo scarico si prende dai suoi colli e dalle sue caselle; 
   const shop = shopOf([piece(6, 'parking-space', 1, [2, 14, 2]), piece(7, 'sidewalk', 1, [6, 13, 2])], { dock })
   shop.look(18, 9)
   const [cell] = shop.structure.dockCells
-  // il collo è alto 36 centimetri: spunta sopra la casella dietro
+  // il collo è alto 36 centimetri: copre un po' della casella dietro; dove non c'è un collo, no
+  const north = shop.structure.dockCells.filter(({ row }) => row === cell.row), [, empty] = north
+  assert.deepEqual([cell, empty].map(({ col, row }) => shop.at(col - 0.5, 0, row - 1.1)), [{ dock: true }, { cell: { ...empty, row: empty.row - 1 } }])
   assert.deepEqual(shop.at(cell.col - 0.5, 0.3, cell.row - 0.5), { dock: true })
   assert.deepEqual(shop.at(cell.col + 1.2, 0, cell.row - 0.3), { dock: true })
   shop.look(4, 14)
@@ -227,6 +237,14 @@ test('negozio-3d, 6.4: di un pacco si prendono le scatole che si vedono, non l�
   assert.ok('cell' in (boxed.at(...top) ?? {}))
   assert.deepEqual([open.at(...top), coming.at(...top)], [{ furniture: 8 }, { furniture: 8 }])
   assert.deepEqual(boxed.at(lot(6, 6).col - 0.5, 0.3, lot(6, 6).row - 0.06), { furniture: 8 })
+  // uno largo due caselle arriva in due scatole, e in mezzo si vede il pavimento
+  const two = shopOf([piece(9, 'wall-shelf-large', 1, [6, 6, 2], { state: 'parcel' })], {}, { closed: true }), between = lot(6, 6).col, middle = lot(6, 6).row - 0.5
+  two.look(6, 6, 13)
+  assert.deepEqual([-0.5, 0, 0.5].map((away) => Object.keys(two.at(between + away, 0.02, middle) ?? {})), [['furniture'], ['cell'], ['furniture']])
+  // in un angolo fra due muri interni la scatola si stringe: da mezza larghezza di 45 centimetri a 41
+  const inCorner = piece(9, 'wall-shelf-small', 1, [14, 7, 2], { state: 'parcel' }), corner = shopOf([inCorner], {}, { closed: true }), [spot] = boxSpots(inCorner, (edge) => corner.furniture.wallAt(edge))
+  corner.look(14, 7, 8)
+  assert.deepEqual([0.39, 0.43].map((away) => Object.keys(corner.at(spot.x + away, 0.05, spot.z + 0.3) ?? {})), [['furniture'], ['cell']])
   // un ripiano comincia a esserci quando è montato
   const { boards: [{ x, y, z, depth, clear }] } = modelOf(open, 0), shelf = pointOf(open, 0, [x, y + clear / 3, z + depth / 2])
   assert.deepEqual([open.at(...shelf), coming.at(...shelf)], [{ furniture: 8 }, { furniture: 8 }])
@@ -242,8 +260,9 @@ test('SC-38: un clic destro su uno scaffale in fondo, contro il muro, manda alla
   // il muro in fondo è alto: si va davanti a lui, dalla parte da cui lo si guarda
   shop.look(7, 6, 28)
   assert.deepEqual(shop.walk(lot(5, 2).col - 0.5, 2.5, back), lot(5, 2))
-  // un muro tagliato non ferma: si va dove si vede il pavimento
-  assert.deepEqual(shop.walk(lot(5, 11).col - 0.5, 0, lot(5, 11).row - 0.9), lot(5, 11))
+  // un muro tagliato non ferma: si va dove si vede il pavimento, e anche cliccando il muro si resta dentro
+  for (const inside of [0.9, 0.3]) assert.deepEqual(shop.walk(lot(5, 11).col - 0.5, 0, lot(5, 11).row - inside), lot(5, 11))
+  assert.ok('wall' in (shop.at(lot(5, 11).col - 0.5, 0, lot(5, 11).row - 0.3) ?? {}))
 })
 
 test('SC-38: chi cammina non ferma un clic destro, e fuori dal terreno non si va', () => {
@@ -251,6 +270,8 @@ test('SC-38: chi cammina non ferma un clic destro, e fuori dal terreno non si va
   shop.look(7, 6)
   assert.deepEqual(shop.at(shop.x, 0.05, shop.z), { person: 900 })
   assert.deepEqual(shop.walk(shop.x, 0, shop.z), lot(7, 6))
+  // dietro di lui, dove il suo corpo copre il pavimento
+  assert.deepEqual([shop.at(shop.x, 0, shop.z - 1), shop.walk(shop.x, 0, shop.z - 1)], [{ person: 900 }, lot(7, 5)])
   shop.camera.place({ x: 60, z: 90, distance: 28, turn: 0, floor: 0 })
   assert.deepEqual([shop.walk(60, 0, 95), shop.at(60, 0, 95)], [null, null])
 })

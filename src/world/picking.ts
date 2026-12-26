@@ -57,11 +57,11 @@ export function gazeAt(at: Pick<Spot, 'x' | 'z' | 'turn'>, { eye, ground }: Gaze
   return { eye: { x: from.x / wide, y: eye.y, z: from.z / wide }, ground: { x: to.x / wide, z: to.z / wide } }
 }
 
-/** Dove lo sguardo entra in una scatola; `null` se non la tocca. */
+/** Dove lo sguardo entra in una scatola: 0 se l'occhio ci sta già dentro, `null` se non la tocca. */
 export function intoBox({ eye, ground }: Gaze, { minX, maxX, minY, maxY, minZ, maxZ }: Box): number | null {
   const [left, right] = spanOf(eye.x, ground.x - eye.x, minX, maxX), [top, bottom] = spanOf(eye.y, -eye.y, minY, maxY), [near, far] = spanOf(eye.z, ground.z - eye.z, minZ, maxZ)
-  const part = Math.max(left, top, near)
-  return part >= 0 && part <= Math.min(right, bottom, far, 1) ? part : null
+  const part = Math.max(0, left, top, near)
+  return part <= Math.min(right, bottom, far) ? part : null
 }
 
 /** Dove lo sguardo incontra la prima faccia di una forma, da qualunque lato la guardi. `Infinity`: non ne incontra. */
@@ -75,7 +75,7 @@ export function intoShape({ eye, ground }: Gaze, { at, index }: Pick<Shape, 'at'
     const pX = wayY * twoZ - wayZ * twoY, pY = wayZ * twoX - wayX * twoZ, pZ = wayX * twoY - wayY * twoX, flat = oneX * pX + oneY * pY + oneZ * pZ
     if (!flat) continue
     const sX = eye.x - at[a], sY = eye.y - at[a + 1], sZ = eye.z - at[a + 2], u = (sX * pX + sY * pY + sZ * pZ) / flat
-    if (u < 0 || u > 1) continue
+    if (u < 0) continue
     const qX = sY * oneZ - sZ * oneY, qY = sZ * oneX - sX * oneZ, qZ = sX * oneY - sY * oneX, v = (wayX * qX + wayY * qY + wayZ * qZ) / flat
     if (v < 0 || u + v > 1) continue
     const part = (twoX * qX + twoY * qY + twoZ * qZ) / flat
