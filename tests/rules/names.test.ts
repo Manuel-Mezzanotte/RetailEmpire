@@ -17,7 +17,7 @@ test('CO-123: il numero è il più piccolo libero fra gli arredi con lo stesso n
   planChanged(state)
   assert.deepEqual([first, third].map(numberOf), [1, 3])
   // nei messaggi quello in mano ha già il numero che prenderebbe
-  assert.deepEqual(why(state, ['wall-shelf-small', 8, 2, N]), { code: 'place.noFront', furniture: { id: 0, model: 'wall-shelf-small', number: 2 }, others: 0 })
+  assert.deepEqual(why(state, ['wall-shelf-small', 8, 2, N]), { code: 'place.noFront', furniture: { id: 0, model: 'wall-shelf-small', number: 2 }, side: 'front', others: 0 })
   assert.deepEqual([put(state, ['wall-shelf-small', 5, 2, S]), put(state, ['wall-shelf-small', 6, 2, S])].map(numberOf), [2, 4])
   // spostato, tiene il suo
   const moved = state.furniture.find(({ id }) => id === third)

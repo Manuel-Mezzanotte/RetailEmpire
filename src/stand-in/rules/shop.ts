@@ -89,7 +89,7 @@ export class FakeShop {
   constructor(readonly game: NewGame) {
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
     // ciò che nel lotto c'è già (CO-09): il marciapiede e i quattro posti auto
-    const yard = [...cellsIn(START_PLAN.sidewalk).map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]
+    const yard = [...[...cellsIn(START_PLAN.sidewalk), ...cellsIn(START_PLAN.path)].map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]
     yard.forEach(({ model, cell }, i) => this.put(YARD_SLOT + i, model, { ...cell, facing: 2 }))
 
     const solid = FULL_PLAN.flatMap((_, slot) => { const { place, model } = this.piece(slot).look; return cellsOf(place, getFurniture(model)) })

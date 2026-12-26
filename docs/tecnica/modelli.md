@@ -456,6 +456,8 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **I freschi e gli oggetti** (111 prodotti) non hanno etichetta: su una mela o su un divano non c'è scritto niente. Hanno zone di colore, come gli arredi. Il nome si legge sul cartellino, sul collo e nella scheda. 💡
 
+**Il mazzetto di buste** (AS-149) è una pila di buste stese, con una fascetta bianca. 💡 Carta, manici e disco sono quelli della busta che il cliente porta via (AS-90): così, anche da lontano, si capisce che cosa manca a una cassa. Il disco è la zona `disc`, e parte dal secondo colore del prodotto: il gioco gli dà il colore principale dell'azienda, come fa con la busta. La forma riempie 32 × 20 × 3 cm, quindi dieci mazzetti stanno uno sull'altro senza buchi.
+
 **I pittogrammi** (AS-34) sono di un solo colore e si riconoscono anche a 16 pixel. Li disegna questa officina, in `labels.json` (sezione 2). Il gioco li mette su etichette, cartellini e cartelli, il tablet nelle liste.
 
 **Quale va su quale prodotto lo dice il nome:** si cerca quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14, per tutto il catalogo circa 176, più i 24 dei reparti. ✅ contati

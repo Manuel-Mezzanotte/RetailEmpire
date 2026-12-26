@@ -15,6 +15,8 @@ function lively(): State {
   advance(state, state.now + 1_300)
   return state
 }
+/** L'id dello scaffale comprato. */
+const SHELF = lively().furniture.at(-1)!.id
 const send = (state: State, command: unknown): Reply => apply(state, command as Command)
 /** La mossa si rifiuta, con un motivo, e non cambia niente: né adesso, né da lì a un'ora. */
 function refused(command: unknown, why?: string): void {
@@ -36,13 +38,13 @@ test('regole, 11: una mossa con un numero assurdo si rifiuta e non cambia niente
     if (!Number.isInteger(odd)) for (const field of ['col', 'row', 'floor']) refused({ do: 'owner.go', to: { ...lot(3, 6), [field]: odd } })
     for (const field of ['col', 'row', 'floor', 'facing']) {
       refused({ do: 'furniture.buy', model: 'wall-shelf-small', place: { ...PLACE, [field]: odd }, cost: 15_000 })
-      refused({ do: 'furniture.move', furniture: 53, place: { ...PLACE, [field]: odd } })
+      refused({ do: 'furniture.move', furniture: SHELF, place: { ...PLACE, [field]: odd } })
     }
     refused({ do: 'furniture.buy', model: 'wall-shelf-small', place: PLACE, cost: odd })
     refused({ do: 'furniture.buy', model: odd, place: PLACE, cost: 15_000 })
     refused({ do: 'furniture.move', furniture: odd, place: PLACE })
     refused({ do: 'furniture.sell', furniture: odd, value: 4_500 })
-    refused({ do: 'furniture.sell', furniture: 53, value: odd })
+    refused({ do: 'furniture.sell', furniture: SHELF, value: odd })
   }
 })
 
@@ -57,21 +59,51 @@ test('regole, 11: un clic lontanissimo non rovina niente', () => {
 
 test('regole, 11: una mossa che non esiste si rifiuta come impossibile', () => {
   for (const name of ['owner.fly', '', 'time', 'furniture', undefined, null, 7]) refused({ do: name }, 'impossible')
+  for (const nothing of [undefined, null, 'owner.stop', 7, []]) refused(nothing, 'impossible')
 })
-test('regole, 11: nemmeno il nome di una funzione di JavaScript è una mossa', { todo: 'prova-basi-b, 5: si rompe, e la partita si ferma' }, () => {
+test('regole, 11: nemmeno il nome di una funzione di JavaScript è una mossa', () => {
   for (const name of ['toString', 'constructor', 'valueOf', 'hasOwnProperty', '__proto__']) refused({ do: name }, 'impossible')
+  for (const kind of ['toString', '__proto__', '', undefined]) refused({ do: 'owner.work', work: { kind, furniture: SHELF } }, 'impossible')
 })
-test('regole, 11: una mossa a cui manca un pezzo si rifiuta come impossibile', { todo: 'prova-basi-b, 5: si rompe, e la partita si ferma' }, () => {
-  for (const missing of [undefined, null]) {
-    refused({ do: 'owner.go', to: missing }, 'impossible')
-    refused({ do: 'furniture.buy', model: 'wall-shelf-small', place: missing, cost: 15_000 }, 'impossible')
-    refused({ do: 'furniture.move', furniture: 53, place: missing }, 'impossible')
+/** Una mossa buona per ognuna di quelle costruite: chi ne aggiunge una la mette qui. */
+const GOOD: { readonly [Name in Command['do']]?: Extract<Command, { do: Name }> } = {
+  'time.pause': { do: 'time.pause', on: true },
+  'furniture.buy': { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(7, 9), facing: 2 }, cost: 15_000 },
+  'furniture.move': { do: 'furniture.move', furniture: SHELF, place: { ...lot(7, 9), facing: 2 } },
+  'furniture.sell': { do: 'furniture.sell', furniture: SHELF, value: 4_500 },
+  'owner.go': { do: 'owner.go', to: lot(3, 6) },
+  'owner.stop': { do: 'owner.stop' },
+  'owner.work': { do: 'owner.work', work: { kind: 'build', furniture: SHELF } },
+}
+test('regole, 11: una mossa a cui manca un pezzo, o con un pezzo di un altro tipo, si rifiuta come impossibile', () => {
+  let pieces = 0
+  for (const command of Object.values(GOOD)) {
+    for (const [name, value] of Object.entries(command)) {
+      if (name === 'do') continue
+      pieces += 1
+      for (const missing of [undefined, null, 'x', {}, []]) refused({ ...command, [name]: missing }, 'impossible')
+      refused(Object.fromEntries(Object.entries(command).filter(([key]) => key !== name)), 'impossible')
+      if (typeof value !== 'object') continue
+      for (const inner of Object.keys(value)) refused({ ...command, [name]: { ...value, [inner]: undefined } }, 'impossible')
+    }
+  }
+  assert.equal(pieces, 10)
+})
+test('regole, 11: un pezzo in più in una mossa non conta, e nella partita non entra', () => {
+  for (const command of Object.values(GOOD)) {
+    const more = Object.fromEntries(Object.entries(command).map(([name, value]) => [name, typeof value === 'object' ? { ...value, more: 1 } : value]))
+    const [state, same] = [lively(), lively()]
+    // il pacco arriva dopo un'ora: prima non si vende e non si monta
+    for (const shop of [state, same]) if (!['furniture.buy', 'furniture.move'].includes(command.do)) advance(shop, shop.now + 60_000)
+    assert.deepEqual([send(same, command).ok, send(state, { ...more, more: 1 }).ok], [true, true], command.do)
+    assert.equal(fingerprint(state), fingerprint(same), command.do)
+    assert.deepEqual(check(state), [])
   }
 })
-test('PA-43: la pausa si mette o si toglie, altro non c’è', { todo: 'prova-basi-b, 5: un valore qualsiasi si accetta, e toglie o mette la pausa' }, () => {
+test('PA-43: la pausa si mette o si toglie, altro non c’è', () => {
   for (const on of [undefined, null, 'no', 1, {}]) refused({ do: 'time.pause', on }, 'impossible')
 })
-test('regole, 1: dopo una mossa accettata la partita si può sempre salvare', { todo: 'prova-basi-b, 5: un −0 nel posto si accetta, e poi l’impronta non si calcola più' }, () => {
+test('regole, 1: dopo una mossa accettata la partita si può sempre salvare', () => {
   const state = lively()
   const reply = send(state, { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(7, 9), floor: -0, facing: 2 }, cost: 15_000 })
   if (reply.ok) assert.doesNotThrow(() => fingerprint(state))
