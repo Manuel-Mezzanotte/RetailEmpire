@@ -14,7 +14,7 @@ export interface Sayings {
   readonly 'product.missing': { readonly product: CatalogId }  // «Burro: nessun pezzo in sala.»: il primo ripiano con un prodotto finito (SQ-156)
   readonly 'bags.missing': NoData                              // una cassa senza buste, anche se quella accanto le ha (ME-112)
   readonly 'shelves.free': NoData                              // nessun ripiano ha un cartellino
-  readonly 'nothing.missing': NoData                           // «Non manca niente.»
+  readonly 'nothing.missing': NoData                           // «Tutto a posto.»
   // un arredo da deposito: la merce che arriva ci sta ancora, o no (ME-36)
   readonly 'modules.room': NoData
   readonly 'modules.full': NoData

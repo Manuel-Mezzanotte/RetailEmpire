@@ -85,6 +85,10 @@ class people:
                   ([(-122, 38, 0.012), (-136, 54, 0.036), (-143, 76, 0.033), (-144, 102, 0.010)], (0.020, 0.050, 0.054, 0.018), (0.012, 0.024, 0.024, 0.010))]
     # la busta della spesa: larga, profonda e alta; quanto pende sotto il palmo e quanto sta in fuori; i soffietti; il disco (raggio, quota)
     bag = dict(wide=0.32, deep=0.17, high=0.30, strap=0.10, out=0.070, fold=0.026, disc=(0.095, 0.145))
+    # la chiave di chi monta: dal palmo al centro della testa; quanto spunta dietro la mano e fin dove va la gomma; il manico (largo, spesso);
+    # la testa (raggio, quanto è larga la bocca, quanto scende sotto il centro). E dov'è il bullone che stringe
+    wrench = dict(reach=0.222, behind=0.068, grip=0.085, bar=(0.042, 0.025), head=(0.058, 0.042, 0.010))
+    bolt = (-0.030, -0.600, 0.830)
     # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
     load, grasp = (-0.390, 0.690), (0.130, 0.020)
     lunge, reach, rest, pull = 0.33, 0.31, 0.840, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia

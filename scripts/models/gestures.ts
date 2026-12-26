@@ -12,6 +12,8 @@ const SWINGING = ['walk', 'run']
 const DOOR = 0.65
 /** Quanto si può sbagliare, in metri: l'altezza del palmo al contatto, una posa che deve tornare uguale, un piede che scivola, uno che entra nel pavimento. */
 const REACH = 0.02, SAME = 0.01, SLIDE = 0.02, UNDER = 0.01
+/** Chi alza un collo. Al contatto la sua base sta tanto così sotto i palmi, e il suo centro tanto così davanti alla persona: è ciò che si aspetta il gioco (src/world/cast.ts). */
+const TWO_HANDS = /^lift_/, GRIP = 0.12, SPOT = 0.7
 
 /** Dov'è qualcosa e com'è girato. */
 interface Place { at: Vec3; turn: Quat }
@@ -56,9 +58,14 @@ export function posed(model: Model, take?: Take, second = 0): (bone: string) => 
 }
 
 /** Un punto della forma di partenza, portato da un osso. */
-function follower(model: Model, bone: string, point: Vec3): (pose: (bone: string) => Place) => Vec3 {
+export function follower(model: Model, bone: string, point: Vec3): (pose: (bone: string) => Place) => Vec3 {
   const rest = posed(model)(bone), own = turned(undo(rest), [point[0] - rest.at[0], point[1] - rest.at[1], point[2] - rest.at[2]])
   return (pose) => inside(pose(bone), own)
+}
+
+/** Dov'è un palmo in un punto di un gesto, da 0 a 1. `side`: 0 il sinistro, 1 il destro. */
+export function palmAt(model: Model, take: Take, part: number, side: 0 | 1): Vec3 {
+  return follower(model, side ? 'hand_r' : 'hand_l', model.palms?.[side] ?? [0, 0, 0])(posed(model, take, part * take.seconds))
 }
 
 /** I punti della suola: quelli della scarpa che toccano terra nella forma di partenza. */
@@ -88,6 +95,17 @@ export function checkTake(model: Model, take: Take, motion: Motion): Problem[] {
   if (motion.touch !== undefined && motion.height !== undefined) {
     const high = palms[1](at(motion.touch))[1]
     want(Math.abs(high - motion.height) <= REACH, `al contatto il palmo sta a ${high.toFixed(3)} metri, motions.json dice ${motion.height}`)
+  }
+  if (TWO_HANDS.test(take.name) && motion.touch !== undefined && motion.height !== undefined) {
+    const pose = at(motion.touch), left = palms[0](pose)[1], box = pose('prop').at, holds = model.takes.find(({ name }) => name === 'carry_idle')
+    want(Math.abs(left - motion.height) <= REACH, `al contatto il palmo sinistro sta a ${left.toFixed(3)} metri, motions.json dice ${motion.height}`)
+    want(apart(box, [0, motion.height - GRIP, SPOT]) <= REACH, `al contatto il collo sta a ${box.map((x) => x.toFixed(3)).join(', ')}: dovrebbe stare a 0, ${(motion.height - GRIP).toFixed(2)}, ${SPOT}`)
+    // si comincia e si finisce come chi sta fermo con un collo in braccio: così lo stesso gesto serve a prendere e a posare
+    const still = holds && posed(model, holds), points = [...palms, (pose: (bone: string) => Place): Vec3 => pose('prop').at]
+    for (const part of [0, 1]) {
+      const off = still ? Math.max(...points.map((point) => apart(point(at(part)), point(still)))) : Infinity
+      want(off <= SAME, `${part ? 'finisce' : 'comincia'} a ${(off * 100).toFixed(1)} cm da carry_idle`)
+    }
   }
   if (motion.door) {
     const [starts, open, leaves, shut] = motion.door

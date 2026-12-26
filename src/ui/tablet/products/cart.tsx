@@ -45,7 +45,8 @@ export function Cart({ back }: { readonly back: string }) {
               onKeep={put}
               onPaid={() => {
                 put([])
-                leave()
+                // si vede che cosa si è appena ordinato, e quando arriva
+                keep({ page: 'sent' })
               }}
             />
           )}

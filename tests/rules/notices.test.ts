@@ -16,7 +16,7 @@ import type { Change } from '../../src/shared/frame'
 import type { Notice } from '../../src/shared/notices'
 import type { BarPage } from '../../src/shared/pages/bar'
 import type { NoticesPage } from '../../src/shared/pages/notices'
-import { assign, restock } from './errands'
+import { assign, restock, work } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
@@ -256,6 +256,14 @@ test('il magazzino è pieno solo se manca il posto, non lo scaffale: conta i col
   // un collo che qualcuno sta andando a prendere non è rimasto lì: del latte e delle penne nessuno si occupa
   must(state, restock(rice, 1))
   assert.deepEqual(full(), says(2))
+  // se il collo sta andando nell'ultimo posto libero, il magazzino non sembra pieno proprio mentre lo si riempie
+  const last = newShop(), only = put(last, ['storage-rack-small', 15, 2, S])
+  toShelf(last, only, 1, 'salt', 125)
+  toShelf(last, only, 2, 'rice', 90)
+  toDock(last, 0, 'rice', 10)
+  must(last, work({ kind: 'store' }))
+  for (let minute = 0; minute < 10; minute++) { pass(last, 1); assert.deepEqual(open(last), []) }
+  assert.deepEqual([last.tasks, last.dock[0], shelf(last, only, 2).units], [[], null, 100])
 })
 
 test('ciò che non trova posto resta sul camion, e si dice; quando scende l’avviso si chiude e il conto del giorno torna, senza rifarsi leggere (ME-35, SC-131)', () => {
