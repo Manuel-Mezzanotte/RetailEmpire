@@ -54,6 +54,19 @@ test('M12: negli scaffali del magazzino sta in piedi il collo più alto, e per l
   assert.deepEqual(spoiled((model) => { model.points.push({ ...point(model, 'staff_1'), name: 'take_1' }) }), ['M14 i posti take sono 1, dovrebbero essere 0'])
 })
 
+test('M12 e M14: nel 118 un modulo sta sopra l’altro, nel 124 uno accanto all’altro, e ognuno ha la sua casella', () => {
+  const plan = (code: string) => {
+    const { points } = readGlb(readFileSync(path.join(ROOT, `public/models/furniture/${code}.glb`)))
+    const boards = [1, 2].map((shelf) => points.filter((p) => p.name.startsWith(`board_${shelf}_`)).map((p) => p.at))
+    return { side: boards.map(([[x]]) => Math.sign(Math.round(x * 100)) + 0), many: boards.map((at) => at.length), lowest: boards.map((at) => Math.min(...at.map(([, y]) => y))), from: points.filter((p) => p.name.startsWith('staff_')).map((p) => p.data.boards) }
+  }
+  const small = plan('118'), cold = plan('124')
+  assert.deepEqual([small.side, small.many, small.from], [[0, 0], [2, 2], [[1, 2]]])
+  assert.ok(small.lowest[0] > small.lowest[1] + 0.8)                                 // il modulo 1 è quello in alto
+  assert.deepEqual([cold.side, cold.many, cold.from], [[-1, 1], [3, 3], [[1], [2]]])
+  assert.equal(cold.lowest[0], cold.lowest[1])
+})
+
 test('sulle assi di una gondola un prodotto profondo 36 cm sta a grandezza vera', () => {
   const boards = readGlb(readFileSync(path.join(ROOT, 'public/models/furniture/005.glb'))).points.filter((p) => p.name.startsWith('board_'))
   assert.equal(boards.length, 8)
