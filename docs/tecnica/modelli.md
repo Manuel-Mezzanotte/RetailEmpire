@@ -503,7 +503,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **Quale va su quale prodotto lo dice il nome**, e lo cerca `pictogramOf` in `src/shared/symbols/pictograms.ts`, uguale per gioco e tablet: si prende quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14, per tutto il catalogo circa 176, più i 24 dei reparti. ✅ contati
 
-**Due colori.** Il principale lo dice il catalogo; il secondo, per tappo e coperchio, lo decide il foglio (`second`). Dove un foglio non c'è lo calcola il gioco dal codice del prodotto, sempre uguale. La riga colorata del cartellino resta il principale. ✅ Nel catalogo di oggi non ci sono due prodotti dello stesso reparto con la stessa forma e lo stesso colore.
+**Due colori.** Il principale lo dice il catalogo; il secondo, per tappo e coperchio, lo decide il foglio (`second`). Dove un foglio non c'è lo calcola il gioco dal codice del prodotto, sempre uguale. La riga colorata del cartellino resta il principale; se è quasi bianco, è il secondo (AS-37). ✅ Nel catalogo di oggi non ci sono due prodotti dello stesso reparto con la stessa forma e lo stesso colore.
 
 **Le misure.** Ogni prodotto ha la sua grandezza vera, scritta nel catalogo: quella della forma, oppure una sua (la parola `misure` nella colonna `dati`, CA-27). Il gioco adatta la forma in larghezza, profondità e altezza, poi ingrandisce tutto da 1 a 2 volte (guida 20): di quanto, lo decide in base ai pezzi che devono stare sul ripiano. Così la melanzana è la stessa forma di altri ortaggi lunghi, più grossa.
 
@@ -752,6 +752,7 @@ Le regole dicono: «la persona 12 prende dal ripiano 3, dall'istante A all'istan
 | Il cliente prende il primo pezzo (CL-61) | 1,5 | `take_…` | Intero, naturale |
 | Lo stesso, dietro un'anta che gira (CL-61) | 3 | `door_…` | Intero, naturale |
 | Ogni altro pezzo uguale (CL-61) | 0,25 in più | gli stessi | Lo stesso gesto, un po' più lento |
+| Passare la spesa in cassa (CL-86) | 0,25 a pezzo, e almeno 1,2 | `scan` | Di continuo: il primo è intero, poi la mano torna sul lettore ogni 1,2 secondi. Un bip a ogni tocco, anche per più pezzi (AS-119) |
 | Dalla fase 2, prendere cestino o carrello entrando (CL-61). Nella 1 non ci sono: si entra senza fermarsi | 1 | `take_…` | Come il primo pezzo, con la mano sul manico 💡 |
 | Pagare (CL-86) | 1 | `pay` | Intero, naturale |
 | Pagare con il ripiano per imbustare (CL-77) | 0,5 | `pay` | Si ferma a 0,50, naturale |

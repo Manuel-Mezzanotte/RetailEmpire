@@ -56,7 +56,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     const read = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     assert.deepEqual(read, [
       'Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Tutto', 'Porta sinistra', 'Porta destra', ...FRIDGE,
-      'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'Assegna prodotto', 'È già tutto pieno', 'Pagato 1.250 €',
+      'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'È già tutto pieno', 'Assegna prodotto', 'Pagato 1.250 €',
     ])
     const [name, find, says, shelves, restock, paid] = await Promise.all([
       card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByText('Burro: nessun pezzo in sala.'), card(page).getByRole('list'), button(page, 'Rifornisci'), card(page).getByText('Pagato'),
@@ -129,8 +129,12 @@ test('SC-57: la riga dopo dice chi se ne occupa: per ora solo tu, sia per un pac
     assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 2', 3, 2), ['Scaffale a parete piccolo 2', 'Da montare: 15 minuti.', 'Monta', 'Pagato 150 €'])
   }, FIRST)
   await inShop(async (page) => {
-    const [name, says, coming, first] = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
-    assert.deepEqual([name, says, coming, first], ['Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Ci stai già portando la merce.', 'Tutto'])
+    await openCard(page, 'Frigorifero a due porte 1', 8, 2)
+    // lo stesso vale per la merce, qualunque ripiano si scelga: nella scheda il lavoro è uno solo
+    for (const choose of [shelf(page, 3), button(page, 'Tutto')]) {
+      await choose.click()
+      assert.deepEqual((await lines(card(page).locator('footer'))).slice(1), ['Ci stai già portando la merce.', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €'])
+    }
   }, 'show=full')
 })
 
@@ -204,18 +208,22 @@ test('SC-60: i ripiani sono disegnati al loro posto: una colonna sotto ogni port
 
 test('SC-60: si sceglie un ripiano, una porta intera o «Tutto», e sotto si legge che cosa si è scelto e che cosa si può fare; un clic nel negozio vale più di prima', async () => {
   await inShop(async (page) => {
-    await openCard(page, 'Frigorifero a due porte 1', 8, 2)
-    for (const [name, wanted, restock] of [
-      ['Porta destra', 'Porta destra', true], ['Tutto', 'Tutti i ripiani', true], ['Porta sinistra', 'Porta sinistra', true],
-    ] as const) {
-      await button(page, name).click()
-      assert.deepEqual([await pressed(page).allInnerTexts(), await about(page), await button(page, 'Rifornisci').isEnabled()], [[name], wanted, restock], name)
+    // davanti è pieno e dietro no: il motivo è scritto sotto il pulsante solo quando serve (SC-10)
+    await openCard(page, 'Gondola doppia piccola 1', 4, 5)
+    for (const [choose, wanted, can] of [[shelf(page, 1), 'Spaghetti, davanti', false], [shelf(page, 2), 'Penne, dietro', true], [button(page, 'Tutto'), 'Tutti i ripiani', true]] as const) {
+      await choose.click()
+      assert.deepEqual([await about(page), await button(page, 'Rifornisci').isEnabled(), await card(page).getByText('È già tutto pieno').count()], [wanted, can, can ? 0 : 1])
     }
-    for (const [number, wanted, restock] of [[8, 'Burro, terzo ripiano a destra', true], [3, 'Latte fresco, terzo ripiano a sinistra', false], [10, 'Panna, quinto ripiano a destra', false]] as const) {
+  }, FULL)
+  await inShop(async (page) => {
+    await openCard(page, 'Frigorifero a due porte 1', 8, 2)
+    for (const [name, wanted] of [['Porta destra', 'Porta destra'], ['Tutto', 'Tutti i ripiani'], ['Porta sinistra', 'Porta sinistra']] as const) {
+      await button(page, name).click()
+      assert.deepEqual([await pressed(page).allInnerTexts(), await about(page)], [[name], wanted], name)
+    }
+    for (const [number, wanted] of [[8, 'Burro, terzo ripiano a destra'], [3, 'Latte fresco, terzo ripiano a sinistra'], [10, 'Panna, quinto ripiano a destra']] as const) {
       await shelf(page, number).click()
-      assert.deepEqual([await pressed(page).count(), await about(page), await button(page, 'Rifornisci').isEnabled()], [1, wanted, restock], String(number))
-      // acceso o spento, il motivo è scritto lì sotto solo se serve (SC-10)
-      assert.equal(await card(page).getByText('È già tutto pieno').count(), restock ? 0 : 1)
+      assert.deepEqual([await pressed(page).count(), await about(page)], [1, wanted], String(number))
     }
     // cliccando nel negozio lo stesso ripiano di prima, la scheda torna su quello
     const [, , , ...rest] = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
@@ -227,17 +235,20 @@ test('SC-60: «Rifornisci», o Invio, manda il proprietario: chi se ne occupa si
   await inShop(async (page) => {
     await openCard(page, 'Gondola doppia piccola 1', 4, 5)
     assert.equal(await about(page), 'Penne, dietro')
-    const before = await whereStill(card(page)), pressing = await where(button(page, 'Rifornisci')), coming = card(page).getByText('Ci stai già portando la merce.')
+    const before = await whereStill(card(page)), pressing = await where(button(page, 'Rifornisci')), next = await where(button(page, 'Assegna prodotto')), coming = card(page).getByText('Ci stai già portando la merce.')
     await page.keyboard.press('Enter')
     await coming.waitFor()
-    assert.deepEqual([await whereStill(card(page)), await where(button(page, 'Rifornisci'))], [before, pressing])
+    // la riga prende il posto del pulsante, ed è alta come lui (SC-57)
+    const { y, height } = await where(coming)
+    assert.deepEqual([await button(page, 'Rifornisci').count(), y, height], [0, pressing.y, pressing.height])
+    assert.deepEqual([await whereStill(card(page)), await where(button(page, 'Assegna prodotto'))], [before, next])
     await page.keyboard.press('Space')
     // le penne sono in fondo al magazzino: a piedi sono una dozzina di minuti di gioco, cioè di secondi
     await shelf(page, 2).getByText('35/35').waitFor({ timeout: 40_000 })
     await card(page).getByText('È già tutto pieno').waitFor()
     await coming.waitFor({ state: 'detached' })
     assert.equal(await button(page, 'Rifornisci').isEnabled(), false)
-    assert.deepEqual([await whereStill(card(page)), await where(button(page, 'Rifornisci'))], [before, pressing], 'la scheda si è mossa da sola')
+    assert.deepEqual([await whereStill(card(page)), await where(button(page, 'Rifornisci')), await where(button(page, 'Assegna prodotto'))], [before, pressing, next], 'la scheda si è mossa da sola')
   }, FULL)
 })
 

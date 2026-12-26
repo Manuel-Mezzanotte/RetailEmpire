@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 import { setImmediate as breathe } from 'node:timers/promises'
 import { RulesGone, type GameCopy } from '@/runtime/client'
-import type { ByHand, FreshCopy, Kept } from '@/save/client'
+import type { ByHand, FreshCopy, Kept, SavesClient } from '@/save/client'
 import type { PageState } from '@/shared/envelopes'
 import { keepSaving, type Keeper } from '@/ui/game-page/keeper'
 
@@ -11,7 +11,7 @@ const PICTURE = Uint8Array.of(0xff, 0xd8, 0xff), VIEW = { camera: { zoom: 3 } } 
 
 const before = { document: globalThis.document }
 let opened: Keeper | null = null
-beforeEach(() => { Object.assign(globalThis, { document: Object.assign(new EventTarget(), { hidden: false }) }) })
+beforeEach(() => { Object.assign(globalThis, { document: Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }) }) })
 afterEach(() => {
   opened?.end()
   Object.assign(globalThis, before)
@@ -22,13 +22,25 @@ function start(t: TestContext, { first = false, picture = () => Promise.resolve(
   t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 0 })
   // il conto dei due minuti non dipende dall'ora del computer: qui i due orologi vanno insieme
   t.mock.method(performance, 'now', () => Date.now())
-  const reported = t.mock.method(console, 'error', () => {}), copies: { at: number; play: number; changes: number; page: PageState | null; picture: FreshCopy['picture']; byHand?: ByHand }[] = []
-  const game = { changes: 0, answer: 'kept' as Kept, gone: null as Error | null, page: VIEW as PageState | null }
+  const reported = t.mock.method(console, 'error', () => {}), copies: { at: number; play: number; changes: number; page: PageState | null; picture: FreshCopy['picture']; byHand?: ByHand; direct?: true }[] = []
+  const game = { changes: 0, answer: 'kept' as Kept, gone: null as Error | null, page: VIEW as PageState | null, running: true }
+  /** Le due domande della copia che va dritta, e quante erano già partite ogni volta che la pagina si è trattenuta. */
+  const straight = { asked: 0, held: [] as number[] }
+  const copyOf = (page: PageState | null): GameCopy => ({ bytes: new Uint8Array(), summary: { balance: game.changes, page } } as unknown as GameCopy)
+  const take: SavesClient['copy'] = (play, { summary, picture }, byHand) => {
+    copies.push({ at: Date.now() / 1_000, play, changes: summary.balance, page: Reflect.get(summary, 'page') as PageState | null, picture, ...(byHand && { byHand }) })
+    return Promise.resolve(game.answer)
+  }
   const keeper = keepSaving({
-    copy: (play, { summary, picture }, byHand) => {
-      copies.push({ at: Date.now() / 1_000, play, changes: summary.balance, page: Reflect.get(summary, 'page') as PageState | null, picture, ...(byHand && { byHand }) })
-      return Promise.resolve(game.answer)
-    },
+    copy: take,
+    copyFrom: (play, from, picture) => new Promise((done) => {
+      straight.asked++
+      from.onmessage = ({ data }: MessageEvent<GameCopy>) => {
+        from.close()
+        done(take(play, { ...data, picture }))
+        Object.assign(copies.at(-1) ?? {}, { direct: true })
+      }
+    }),
   }, {
     play: 7, first,
     shop: {
@@ -36,13 +48,18 @@ function start(t: TestContext, { first = false, picture = () => Promise.resolve(
       world: { picture },
       rules: {
         changes: () => game.changes,
-        save: (page) => (game.gone ? Promise.reject(game.gone) : Promise.resolve({ bytes: new Uint8Array(), summary: { balance: game.changes, page } } as unknown as GameCopy)),
+        save: (page) => (game.gone ? Promise.reject(game.gone) : Promise.resolve(copyOf(page))),
+        saveTo: (to, page) => {
+          straight.asked++
+          to.postMessage(copyOf(page))
+        },
+        visible: (on) => { game.running = on },
       },
     },
-  })
+  }, () => { straight.held.push(straight.asked) })
   opened = keeper
   return {
-    game, keeper, copies, reported: () => reported.mock.calls.map(({ arguments: [error] }) => String(error)),
+    game, keeper, copies, straight, reported: () => reported.mock.calls.map(({ arguments: [error] }) => String(error)),
     /** Passano dei secondi, uno alla volta. */
     async pass(seconds: number, each: () => void = () => {}) {
       for (let second = 0; second < seconds; second++) {
@@ -146,20 +163,85 @@ test('PA-88: ciò che cambia mentre la copia nasce resta da salvare', async (t) 
   assert.equal(keeper.behind, false)
 })
 
-test('l’immagine non ferma mai un salvataggio: se dopo mezzo secondo non è arrivata, la copia parte senza', async (t) => {
-  const { game, copies, show, pass } = start(t, { picture: () => new Promise(() => {}) })
+test('l’immagine non ferma mai un salvataggio: se dopo mezzo secondo non è arrivata vale quella di prima, o nessuna', async (t) => {
+  let picture: () => Promise<typeof PICTURE | null> = () => new Promise(() => {})
+  const { game, copies, show, pass } = start(t, { picture: () => picture() }), save = async (): Promise<unknown> => {
+    game.changes += 1
+    await show(true)
+    await show(false)
+    await pass(1)
+    return copies.at(-1)?.picture
+  }
+  assert.equal(await save(), null)
+  picture = () => Promise.resolve(PICTURE)
+  assert.equal(await save(), PICTURE)
+  picture = () => new Promise(() => {})
+  assert.equal(await save(), PICTURE)
+  picture = () => Promise.resolve(null)
+  assert.equal(await save(), PICTURE)
+  assert.equal(copies.length, 4)
+})
+test('se l’immagine si rompe la copia parte lo stesso, e il guasto si segnala', async (t) => {
+  let broken = true
+  const { game, copies, show, reported } = start(t, { picture: () => (broken ? Promise.reject(new Error('la scheda grafica non risponde')) : Promise.resolve(PICTURE)) })
+  await breathe()
+  broken = false
+  assert.deepEqual(reported(), ['Error: la scheda grafica non risponde'])
+  broken = true
+  game.changes = 1
+  await show(false)
+  assert.deepEqual(copies.map(({ picture }) => picture), [null])
+  assert.equal(reported().length, 2)
+})
+
+test('SC-153: chiudendo la pagina, se è cambiato qualcosa si chiede, e intanto la copia va dritta da un processo all’altro, con l’ultima immagine', async (t) => {
+  let picture = PICTURE
+  const { game, keeper, copies, straight, pass } = start(t, { picture: () => Promise.resolve(picture) })
+  await breathe()
+  assert.equal(keeper.closing(), false, 'non è cambiato niente')
+  assert.deepEqual([game.running, straight.held], [true, []])
+  game.changes = 4
+  // presa adesso arriverebbe tardi: vale quella di quando la partita si è aperta
+  picture = Uint8Array.of(1)
+  assert.equal(keeper.closing(), true)
+  // la pagina si trattiene un attimo, a copia già chiesta: il browser può anche non chiedere niente
+  assert.deepEqual(straight.held, [2])
+  // PA-46: mentre il browser chiede il tempo è fermo
+  assert.equal(game.running, false)
+  for (let i = 0; i < 5; i++) await breathe()
+  assert.deepEqual(copies, [{ at: 0, play: 7, changes: 4, page: VIEW, picture: PICTURE, direct: true }])
+  // il giocatore è rimasto: il negozio riprende, e ciò che è già al sicuro non si salva due volte
+  await pass(1)
+  assert.equal(game.running, true)
+  assert.deepEqual([keeper.behind, keeper.closing()], [false, false])
+  game.changes = 5
+  assert.equal(keeper.closing(), true)
+})
+test('SC-153: una partita nuova che non ha ancora la sua copia non si chiude senza chiedere', (t) => {
+  const { keeper } = start(t, { first: true })
+  assert.equal(keeper.closing(), true)
+})
+test('SC-153, PA-46: se chi resta guarda un’altra finestra il negozio non riprende', async (t) => {
+  const { game, keeper, pass } = start(t)
+  game.changes = 1
+  assert.equal(keeper.closing(), true)
+  Object.assign(document, { hasFocus: () => false })
+  await pass(1)
+  assert.equal(game.running, false)
+})
+test('una copia rimasta ad aspettare la sua immagine non passa sopra a quella fatta chiudendo la pagina', async (t) => {
+  let arrive: () => void = () => {}
+  const { game, keeper, copies, show, pass } = start(t, { picture: () => new Promise((done) => { arrive = () => done(PICTURE) }) })
   game.changes = 1
   await show(false)
   assert.deepEqual(copies, [])
-  await pass(1)
-  assert.deepEqual(copies.map(({ picture }) => picture), [null])
-})
-test('se l’immagine si rompe la copia parte senza, e il guasto si segnala', async (t) => {
-  const { game, copies, show, reported } = start(t, { picture: () => Promise.reject(new Error('la scheda grafica non risponde')) })
-  game.changes = 1
-  await show(false)
-  assert.deepEqual(copies.map(({ picture }) => picture), [null])
-  assert.deepEqual(reported(), ['Error: la scheda grafica non risponde'])
+  game.changes = 2
+  assert.equal(keeper.closing(), true)
+  for (let i = 0; i < 5; i++) await breathe()
+  arrive()
+  await pass(2)
+  assert.deepEqual(copies.map(({ changes, direct }) => [changes, direct]), [[2, true]])
+  assert.equal(keeper.behind, false)
 })
 
 test('PA-91: una copia fatta a mano per lo slot 2 non conta come quella dello slot 1', async (t) => {

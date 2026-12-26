@@ -39,7 +39,7 @@ import type { Painter, Scene, Settings } from './stage'
 import { circleAt } from './stage'
 import { Stock } from './stock'
 import { Surroundings } from './surroundings'
-import { Tags } from './tags'
+import { Tags, sayings } from './tags'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
 interface Things {
@@ -92,11 +92,12 @@ export class Drawing implements Painter {
     const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }, arrives) => {
       const kept = furniture.get(slot)
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model), arrives)
-    })
+      tags.shelf(slot, shelf)
+    }), tags = new Tags(renderer.gl, wardrobe, prints, furniture, company, sayings(shop, stock, () => this.now.language))
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags: new Tags(renderer.gl, wardrobe, furniture, company), marks: new Marks(), signs: new Signs(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null),
     }
@@ -157,7 +158,8 @@ export class Drawing implements Painter {
       things.furniture.repaint()
       things.goods.repaint()
       this.showFloor(scene, things)
-    } else if (change.is === 'structure') {
+    } else if (change.is === 'price') things.tags.again()
+    else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
       this.lands = landsOf(change.structure.lots)
       this.showFloor(scene, things)
@@ -187,7 +189,10 @@ export class Drawing implements Painter {
     this.now = now
     if (!this.scene || !this.things) return
     if (now.quality !== before.quality) this.build(this.scene)
-    else if (now.language !== before.language) this.things.prints.draw(now.language)
+    else if (now.language !== before.language) {
+      this.things.prints.draw(now.language)
+      this.things.tags.again()
+    }
   }
 
   draw(seconds: number, lived = seconds): boolean {

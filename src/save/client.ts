@@ -1,14 +1,10 @@
 // La porta del processo dei salvataggi, dalla parte della pagina: dei salvataggi la pagina usa solo questa. Le copie si fanno, si conservano
 // e si spediscono là; qui si chiede, e si sente com'è andata (docs/tecnica/salvataggi.md, 5).
 import type { SlotNumber, Uuid } from '../shared/saves'
-import { after } from './clock'
-import { files } from './file'
-import { MemoryDisk } from './memory-disk'
 import type { ByHand, Choice, Chosen, FreshCopy, FromSaves, Kept, Opening, Question, Questions, Room, SlotsView, ToSaves } from './messages'
-import { SavesProcess } from './process'
+import type { SavesProcess } from './process'
 import { report } from './report'
 import type { Bytes } from './rows'
-import { createSiteLink } from './site'
 
 export type { Asking, ByHand, Choice, FreshCopy, Kept, Opening, Room, SavesState, ShownCopy, SlotsView } from './messages'
 
@@ -27,6 +23,11 @@ export interface SavesClient {
   open(slot: SlotNumber, save: Uuid, room: Room | null, stop?: AbortSignal): Promise<Opening>
   /** Una copia della partita `play`: per lo slot 1, o fatta a mano. La risposta arriva quando la copia è al sicuro qui: il sito non si aspetta (SC-221). */
   copy(play: number, copy: FreshCopy, byHand?: ByHand): Promise<Kept>
+  /**
+   * Una copia per lo slot 1, quando la pagina si chiude: arriva da questo capo di un canale, e all'altro ci sono le regole. Mentre il browser
+   * chiede se uscire la pagina è ferma, e i due processi no (docs/tecnica/salvataggi.md, 5).
+   */
+  copyFrom(play: number, from: MessagePort, picture: FreshCopy['picture']): Promise<Kept>
   /** La scelta fra una copia che non può partire e ciò che il sito ha al suo posto. */
   choose(save: Uuid, saw: Uuid | null, choice: Choice): Promise<Chosen>
   /** Quella partita non è più aperta. Le sue copie partono lo stesso. */
@@ -38,7 +39,7 @@ export interface SavesClient {
 
 /** Il filo, visto dalla pagina. `give` sono i blocchi che passano di mano senza essere copiati. */
 export interface SavesWire {
-  post(message: ToSaves, give: ArrayBuffer[]): void
+  post(message: ToSaves, give: Transferable[]): void
   close(): void
 }
 /** Chi risponde in fondo al filo. `broken`: non può più rispondere. */
@@ -72,9 +73,9 @@ export function createSavesClient(player: string, tell: (news: SavesNews) => voi
     // da qui in poi non si salva più niente, e chi gioca lo deve sapere (PA-104)
     tell({ kind: 'state', state: { word: 'unsynced', savedAt: null, failing: true } })
   })
-  function post(message: ToSaves, give: ArrayBuffer[] = []): void { if (!gone) wire.post(message, give) }
+  function post(message: ToSaves, give: Transferable[] = []): void { if (!gone) wire.post(message, give) }
 
-  function ask<Kind extends keyof Questions>(kind: Kind, question: Questions[Kind]['ask'], stop?: AbortSignal, give?: ArrayBuffer[]): Promise<Questions[Kind]['reply']> {
+  function ask<Kind extends keyof Questions>(kind: Kind, question: Questions[Kind]['ask'], stop?: AbortSignal, give?: Transferable[]): Promise<Questions[Kind]['reply']> {
     if (gone) return Promise.reject(gone)
     stop?.throwIfAborted()
     const n = ++last
@@ -96,6 +97,7 @@ export function createSavesClient(player: string, tell: (news: SavesNews) => voi
     begin: (game, room, stop) => ask('begin', { game, room }, stop),
     open: (slot, save, room, stop) => ask('open', { slot, save, room }, stop),
     copy: (play, copy, byHand) => ask('copy', { play, copy, byHand: byHand ?? null }, undefined, [copy.bytes.buffer]),
+    copyFrom: (play, from, picture) => ask('copyFrom', { play, from, picture }, undefined, [from]),
     choose: (save, saw, choice) => ask('choose', { save, saw, choice }),
     leave: (play) => post({ kind: 'leave', play }),
     send: () => post({ kind: 'send' }),
@@ -126,20 +128,20 @@ const savesProcess: OpenSaves = (hear, broken) => {
   }
 }
 
-/** Lo stesso lavoro dentro la pagina, con una memoria che finisce con lei: per le pagine di sviluppo, che gli danno la `fetch` del server finto. */
-export const inPage = (send: typeof fetch): OpenSaves => (hear) => {
-  const window = crypto.randomUUID()
-  let work: SavesProcess | null = null
+/** Lo stesso lavoro dentro la pagina: per le pagine di sviluppo, che gli danno la `fetch` del server finto. */
+export const inPage = (send: typeof fetch): OpenSaves => (hear, broken) => {
+  let work: Promise<SavesProcess> | null = null
   return {
     post(message) {
-      if (message.kind !== 'start') return work?.hear(message)
-      const { player } = message
-      work = new SavesProcess({
-        player, window, files, report, disk: new MemoryDisk(), site: createSiteLink(player, send, report),
-        windows: () => Promise.resolve(new Set([window])), now: Date.now, after, uuid: () => crypto.randomUUID(), post: hear,
-      })
+      if (message.kind === 'start') {
+        work = import('./in-page').then(({ startInPage }) => startInPage(message.player, send, hear))
+        work.catch((error: unknown) => {
+          report(error)
+          broken('il motore dei salvataggi non parte')
+        })
+      } else work?.then((ready) => ready.hear(message)).catch(report)
     },
-    close: () => work?.end(),
+    close() { work?.then((ready) => ready.end()).catch(report) },
   }
 }
 

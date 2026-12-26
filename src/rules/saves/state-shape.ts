@@ -80,7 +80,7 @@ export const GAME: Shape<State> = object<State>({
   }),
   growth: object<GrowthState>({ xp: whole, level: whole, points: whole, families: list(object<GrowthState['families'][number]>({ node, since: whole })) }),
   notices: list(notice),
-  history: object<HistoryState>({ goods: list(object<GoodsCount>({ product, bought: whole, sold: whole })) }),
+  history: object<HistoryState>({ goods: list(object<GoodsCount>({ product, bought: whole, sold: whole, today: whole })) }),
 })
 
 /** Ciò che si salva con la partita ma non è della partita (AS-59). */
