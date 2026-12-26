@@ -11,6 +11,7 @@ import type { Model } from './model'
 import type { Palette } from './palette'
 import type { Copy } from './series'
 import { SERIES, Series } from './series'
+import type { Box } from './shaper'
 import type { Shelving } from './shelving'
 import { drawn, shelve } from './shelving'
 
@@ -89,6 +90,28 @@ export class Goods {
     if (!layout.count) return null
     const [x, y, z, turn] = layout.spots.subarray(i * 4, i * 4 + 4), cos = Math.cos(at.turn), sin = Math.sin(at.turn)
     return { x: at.x + x * cos + z * sin, y, z: at.z - x * sin + z * cos, turn: at.turn + turn, scale: layout.scale }
+  }
+
+  /** Quanti pezzi si vedono su ogni ripiano di un arredo: finché è uguale, la sua merce occupa lo stesso spazio. */
+  shownOn(slot: Slot, shelves: number): string {
+    return Array.from({ length: shelves }, (_, i) => this.shelves.get(`${slot}:${i + 1}`)).map((shelf) => (shelf ? `${shelf.product} ${drawn(shelf.units, shelf.capacity, shelf.layout.count)}` : '')).join()
+  }
+  /** Lo spazio che occupa la merce di un arredo, asse per asse, nelle misure dell'arredo: per il suo contorno (6.3). */
+  volumesOn(slot: Slot, { boards }: Model): Box[] {
+    return boards.flatMap((board) => {
+      const kept = this.shelves.get(`${slot}:${board.shelf}`)
+      if (!kept) return []
+      const { layout: { spots, scale, count }, product, units, capacity } = kept, [width, depth, height] = sizeOf(product).map((size) => size * scale)
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, top = 0
+      for (let i = 0; i < drawn(units, capacity, count); i++) {
+        const [x, y, z] = spots.subarray(i * 4, i * 4 + 3)
+        // su quest'asse, e non su quella sopra o sull'altro lato della gondola
+        if (Math.abs(x - board.x) > board.width / 2 || Math.abs(z - board.z) > board.depth / 2 || y < board.y - 0.001 || y > board.y + board.clear) continue
+        minX = Math.min(minX, x - width / 2); maxX = Math.max(maxX, x + width / 2); minZ = Math.min(minZ, z - depth / 2); maxZ = Math.max(maxZ, z + depth / 2)
+        top = Math.max(top, y - board.y + height)
+      }
+      return top ? [{ at: [(minX + maxX) / 2, board.y, (minZ + maxZ) / 2], size: [maxX - minX, top, maxZ - minZ], zone: 0, skip: ['bottom'] } as const] : []
+    })
   }
 
   /** Un pezzo o un collo che si muove. Resta finché non si chiama `drop`. */
