@@ -40,7 +40,7 @@ export function snapshot(more: Partial<Snapshot> = {}): Snapshot {
   return {
     step: 1, now: 480_000, pace: 1, paused: false, balance: 1_200_000,
     shop: { name: 'Prova', symbol: 0, main: 24, second: 25, sign: 'structure-store-sign', state: 'open' },
-    structure: startStructure(), furniture: [], prices: {}, dock: [null, null, null, null, null, null], people: [], path: new Uint16Array(), ...blockOf([]), ...more,
+    structure: startStructure(), furniture: [], prices: {}, dock: [null, null, null, null, null, null], cargo: [], people: [], path: new Uint16Array(), ...blockOf([]), ...more,
   }
 }
 

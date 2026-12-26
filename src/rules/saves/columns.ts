@@ -67,15 +67,15 @@ export function rows({ names, state }: Folded): unknown {
     const keys = Object.keys(value).sort(byName)
     const count = value[COUNT]
     if (typeof count !== 'number') return Object.fromEntries(keys.map((key) => [key, open(value[key])]))
+    // le colonne si aprono e si contano prima di fare le righe: un numero sbagliato può dire che sono miliardi
+    const columns = keys.filter((key) => key !== COUNT).map((key) => {
+      const cells = open(value[key]), named = key.endsWith(NAMED)
+      if (!Array.isArray(cells) || cells.length !== count) throw new Error(`salvataggi: la colonna «${key}» non ha ${count} righe`)
+      return { name: named ? key.slice(0, -1) : key, cells: named ? cells.map((cell: unknown) => (typeof cell === 'number' ? nameAt(names, cell) : cell)) : cells as unknown[] }
+    })
+    if (columns.length === 0) throw new Error('salvataggi: una tabella non ha nessuna colonna')
     const table = Array.from({ length: count }, (): Record<string, unknown> => ({}))
-    for (const key of keys) {
-      if (key === COUNT) continue
-      const column = open(value[key])
-      if (!Array.isArray(column) || column.length !== count) throw new Error(`salvataggi: la colonna «${key}» non ha ${count} righe`)
-      const named = key.endsWith(NAMED)
-      const name = named ? key.slice(0, -1) : key
-      column.forEach((cell: unknown, row) => { table[row][name] = named && typeof cell === 'number' ? nameAt(names, cell) : cell })
-    }
+    for (const { name, cells } of columns) cells.forEach((cell, row) => { table[row][name] = cell })
     return table
   }
   return open(state)

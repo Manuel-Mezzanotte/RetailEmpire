@@ -32,6 +32,12 @@ test('i numeri di PA-49 e PA-51: sette giorni la settimana, quattro stagioni da 
   assert.deepEqual(catalog.SEASONS, ['spring', 'summer', 'autumn', 'winter'])
 })
 
+test('i numeri di PA-58 e PA-59: al massimo tre fasce al giorno, all’ora o alla mezz’ora; si propone dalle 08:00 alle 20:00', () => {
+  assert.equal(catalog.MOST_OPENINGS, 3)
+  assert.equal(catalog.HOURS_EVERY, 30)
+  assert.deepEqual(catalog.FIRST_HOURS, { from: 8 * 60, to: 20 * 60 })
+})
+
 test('i numeri di SO-08: x è 7 volte ciò che il prezzo ha in più di 1,17 volte il consigliato', () => {
   assert.deepEqual(catalog.ACCEPTANCE, { steep: 7, half: 1170 })
 })
@@ -62,7 +68,7 @@ test('ME-26: la spesa e le buste arrivano dopo 2 ore, le cose di casa dopo 4, qu
   assert.deepEqual(catalog.SUPPLIES.map(({ id }) => id), [catalog.PAPER_BAGS])
 })
 
-test('i numeri di negozio-3d.md, 4.5: il camion entra in 8 minuti, sta fermo 10 ed esce in 9; dove va lo dice il disegno di CO-07', () => {
+test('i numeri di negozio-3d.md, 4.5: il camion entra in 13 minuti, sta fermo 10 ed esce in 19; dove va lo dice il disegno di CO-07', () => {
   const { comes, goes } = catalog.TRUCK_WAY, minutes = (way: readonly catalog.Drive[]) => way.map(({ lasts }) => lasts / 1_000)
   assert.deepEqual([minutes(comes), minutes(goes), catalog.TRUCK_STAY / 1_000], [[8, 5], [9, 10], 10])
   // la via non ha salti: ogni pezzo comincia dove finisce quello prima, e si va sempre dritti

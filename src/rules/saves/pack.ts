@@ -3,6 +3,7 @@ import type { Cents, Id } from '../../shared/basics'
 import type { FromRules, PageState } from '../../shared/envelopes'
 import type { SlotSummary } from '../../shared/slots'
 import { countUnits } from '../goods/count'
+import { whyNotPlay } from '../possible'
 import type { State } from '../state'
 import { columns, rows, type Folded } from './columns'
 import { GAME, PAGE } from './state-shape'
@@ -30,28 +31,40 @@ export const totalsOf = (state: State): Totals =>
 
 export const pack = (state: State): SavedGame => ({ format: FORMAT, game: state.game, totals: totalsOf(state), ...columns(state) })
 
-/**
- * Riapre una partita. Se è di un formato vecchio la converte; se le manca qualcosa, o qualcosa non torna, non la apre e dice perché.
- * *Perché si guarda ogni voce:* una partita a cui ne manca una si aprirebbe zitta, e poi si salverebbe sopra quella buona.
- */
+/** Riapre una partita (PA-119). Se non può andare avanti non la apre: si fermerebbe dopo, e nel frattempo si salverebbe sopra quella buona. */
 export function unpack(saved: SavedGame): State {
-  const { format } = saved
+  return orCannotOpen(saved, () => {
+    const state = rebuild(saved), problem = whyNotPlay(state)
+    if (problem) throw new Error(`${problem.rule}: ${problem.says}`)
+    return state
+  })
+}
+/** La partita com'è scritta nel file, senza guardare se può andare avanti: lo guarda già chi controlla. */
+export const reread = (saved: SavedGame): State => orCannotOpen(saved, () => rebuild(saved))
+
+/**
+ * Se il file è di un formato vecchio lo converte; poi guarda che ci sia tutto, e che i totali tornino. *Perché si guarda ogni voce:* una
+ * partita a cui ne manca una si aprirebbe zitta, e poi si salverebbe sopra quella buona.
+ */
+function rebuild(saved: SavedGame): State {
+  const now = CONVERSIONS.slice(saved.format - 1).reduce((old, convert) => convert(old), saved)
+  const opened = rows(now), wrong = GAME(opened)
+  if (wrong !== null) throw new Error(`stato${wrong}`)
+  const state = opened as State
+  if (state.game !== saved.game) throw new Error(`è la partita «${state.game}» invece di «${saved.game}»`)
+  const totals = totalsOf(state)
+  for (const key of ['units', 'balance', 'xp', 'nextId'] as const) {
+    if (totals[key] !== saved.totals[key]) throw new Error(`${key} era ${saved.totals[key]}, riaprendo è ${totals[key]}`)
+  }
+  return state
+}
+function orCannotOpen({ format }: SavedGame, open: () => State): State {
   if (!Number.isSafeInteger(format) || format < 1) throw new CannotOpen('broken', `salvataggi: il formato è ${format}`)
   if (format > FORMAT) throw new CannotOpen('newer', `salvataggi: il formato è ${format}, qui si arriva a ${FORMAT}`)
-  const why = format < FORMAT ? 'convert' : 'broken'
   try {
-    const now = CONVERSIONS.slice(format - 1).reduce((old, convert) => convert(old), saved)
-    const opened = rows(now), wrong = GAME(opened)
-    if (wrong !== null) throw new Error(`stato${wrong}`)
-    const state = opened as State
-    if (state.game !== saved.game) throw new Error(`è la partita «${state.game}» invece di «${saved.game}»`)
-    const totals = totalsOf(state)
-    for (const key of ['units', 'balance', 'xp', 'nextId'] as const) {
-      if (totals[key] !== saved.totals[key]) throw new Error(`${key} era ${saved.totals[key]}, riaprendo è ${totals[key]}`)
-    }
-    return state
+    return open()
   } catch (cause) {
-    throw new CannotOpen(why, `salvataggi: la partita non torna (${String(cause)})`, { cause })
+    throw new CannotOpen(format < FORMAT ? 'convert' : 'broken', `salvataggi: la partita non torna (${String(cause)})`, { cause })
   }
 }
 

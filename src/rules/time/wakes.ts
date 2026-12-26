@@ -2,11 +2,12 @@
 // eseguono in ordine di istante; a pari istante, in ordine di numero.
 import type { Time } from '../../shared/basics'
 import { beside } from '../beside'
-import type { Awake, DeliveryState, FurnitureState, PersonState, State, TruckState } from '../state'
+import type { Awake, DeliveryState, FurnitureState, PersonState, ShopState, State, TruckState, VisitsState } from '../state'
 
 /** Che cosa si sveglia. Che cosa fa quando suona lo dice la tabella di advance.ts. */
 export interface Rung {
-  readonly midnight: Awake; readonly furniture: FurnitureState; readonly person: PersonState; readonly delivery: DeliveryState; readonly truck: TruckState
+  readonly midnight: Awake; readonly shop: ShopState; readonly furniture: FurnitureState; readonly person: PersonState; readonly delivery: DeliveryState
+  readonly truck: TruckState; readonly visits: VisitsState
 }
 export type Bell = keyof Rung
 export type Wake<B extends Bell = Bell> = { readonly [K in B]: { readonly at: Time; readonly order: number; readonly bell: K; readonly thing: Rung[K] } }[B]
@@ -76,6 +77,8 @@ export function gather(state: State): WakeQueue {
   const queue = new WakeQueue()
   const add = <B extends Bell>(bell: B, thing: Rung[B]): void => { if (thing.wake !== null) queue.push(wakeFor(bell, thing, thing.wake)) }
   add('midnight', state.midnight)
+  add('shop', state.shop)
+  add('visits', state.visits)
   for (const furniture of state.furniture) add('furniture', furniture)
   for (const person of state.people) add('person', person)
   for (const delivery of state.deliveries) add('delivery', delivery)

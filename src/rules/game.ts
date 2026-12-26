@@ -1,5 +1,5 @@
 // Una partita nuova (PA-18…28).
-import { START_BALANCE, START_PLACE, START_PLAN, START_TIME } from '../catalog'
+import { FIRST_HOURS, START_BALANCE, START_PLACE, START_PLAN, START_TIME, WARDROBE, WEEK_DAYS } from '../catalog'
 import { cellFrom, cellNumber, type CatalogId, type Facing, type Place } from '../shared/basics'
 import type { NewGame } from '../shared/envelopes'
 import { newAccount } from './money/days'
@@ -11,17 +11,19 @@ import type { State } from './state'
 import { dayOf } from './time/clock'
 import { waitForMidnight } from './time/midnight'
 
-/** L'edizione del guardaroba con cui nasce chi nasce adesso (AS-82). */
-const WARDROBE = 1
-
 export function createGame({ shop, symbol, main, second, avatar, difficulty, seed, game }: NewGame): State {
   const plan = startingPlan()
   const state: State = {
     game, seed, now: START_TIME, nextId: 1, nextOrder: 1,
     midnight: { wake: null, order: 0 },
-    shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', difficulty, state: 'closed' },
+    shop: {
+      name: shop, symbol, main, second, sign: 'structure-store-sign', difficulty, state: 'closed',
+      // chiuso da sempre: chi sarebbe venuto prima delle 07:00 conta per CL-17 (regole.md, 2)
+      since: 0, week: Array.from({ length: WEEK_DAYS }, () => [{ ...FIRST_HOURS }]), started: false, byHand: false, waiting: false, wake: null, order: 0,
+    },
     plan, furniture: [], deliveries: [], dock: plan.crates.map(() => null),
     truck: { doing: 'away', since: START_TIME, brought: [], wake: null, order: 0 }, people: [], tasks: [],
+    visits: { photo: null, late: [], inside: [], wake: null, order: 0 }, lines: [],
     money: { start: START_BALANCE, balance: START_BALANCE, rows: [], days: [newAccount(dayOf(START_TIME))] },
     growth: { xp: 0, level: 1, points: 0, families: [] },
     notices: [],

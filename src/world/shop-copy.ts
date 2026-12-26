@@ -28,6 +28,7 @@ export class ShopCopy {
   readonly furniture = new Map<Slot, ShownFurniture>()
   readonly prices = new Map<CatalogId, Cents>()
   dock: readonly (DockCrate | null)[]
+  cargo: readonly DockCrate[]
   readonly people = new Map<Slot, ShownPerson>()
   /** La strada del proprietario, con i numeri delle caselle; vuota se è fermo (AS-88). */
   path: Uint16Array
@@ -44,6 +45,7 @@ export class ShopCopy {
     for (const { slot, now, icon, shelf } of all.furniture) this.furniture.set(slot, { slot, now, icon, shelf })
     for (const product of Object.keys(all.prices)) this.prices.set(product, all.prices[product])
     this.dock = all.dock
+    this.cargo = all.cargo
     for (const { who, person, holds, face, hurry } of all.people) this.people.set(who, { who, person, holds, face, hurry })
     this.path = all.path
   }
@@ -93,6 +95,9 @@ export class ShopCopy {
       }
       case 'dock':
         this.dock = change.crates
+        return true
+      case 'cargo':
+        this.cargo = change.crates
         return true
       case 'icon': {
         const shown = this.furniture.get(change.furniture)

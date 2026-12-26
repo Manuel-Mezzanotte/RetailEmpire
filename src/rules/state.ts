@@ -2,7 +2,7 @@
 // oggetti. Tutto ciò che c'è qui si salva, e tutto ciò che serve a continuare la partita è qui. Gli elenchi sono in ordine di id.
 // Ciò che si ricava, e ciò che serve solo alla vista, sta in beside.ts.
 import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } from '../shared/basics'
-import type { OwnerWork } from '../shared/commands'
+import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
 import type { Cause } from '../shared/pages/account'
@@ -32,13 +32,16 @@ export interface State {
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
+  readonly visits: VisitsState           // chi deve ancora arrivare (regole.md, 10)
+  readonly lines: LineState[]            // le file delle casse, in ordine di cassa
   readonly money: MoneyState
   readonly growth: GrowthState
   notices: NoticeState[]                 // quelli aperti, e quelli finiti negli ultimi sette giorni (SC-130)
   readonly history: HistoryState
 }
 
-export interface ShopState {
+/** La sua sveglia è il prossimo inizio, o la prossima fine, di una fascia: non ce l'ha prima del primo «Apri ora» (PA-60), né se non ce n'è più (PA-63). */
+export interface ShopState extends Awake {
   readonly name: string
   readonly symbol: number
   main: Tint
@@ -46,6 +49,16 @@ export interface ShopState {
   sign: CatalogId
   readonly difficulty: NewGame['difficulty']
   state: 'open' | 'closing' | 'closed'
+  /** Da quando è aperto, o da quando ha smesso di esserlo: mentre si svuota non cambia (CL-17). */
+  since: Time
+  /** L'orario: sette giorni dal lunedì, ognuno con le sue fasce (PA-57). */
+  week: Opening[][]
+  /** Se c'è già stato il primo «Apri ora»: da lì l'orario vale (PA-60). */
+  started: boolean
+  /** È così perché lo ha deciso il giocatore. Dura fino all'inizio o alla fine di fascia che lo cambia, e un orario nuovo non lo tocca (PA-66). */
+  byHand: boolean
+  /** Una fascia è cominciata, ma non c'era una cassa pronta con le buste: apre appena c'è (PA-64, PA-127). */
+  waiting: boolean
 }
 
 export type RoomUse = 'sales' | 'back' | 'dock'
@@ -119,8 +132,10 @@ export interface PersonState extends Awake {
   goal: number | null
   /** Che cosa sta facendo da fermo, da `since` fino alla sua sveglia; `null` se cammina, o se non fa niente. */
   gesture: Gesture | null
-  /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente. */
+  /** La merce che ha con sé: in mano a chi lavora, o la spesa di un cliente finché non ha pagato. */
   readonly goods: Carried[]
+  /** Com'è la sua visita, se è un cliente; `null` per chi lavora. */
+  readonly visit: VisitState | null
 }
 /**
  * Pezzi che una persona ha con sé. `home`: da dove li ha presi chi lavora, perché finché li ha in mano quel posto resta occupato (ME-07);
@@ -128,11 +143,56 @@ export interface PersonState extends Awake {
  */
 export interface Carried extends Stack { readonly home: Stay | null }
 
-/** Un gesto: ciò che chi lavora fa da fermo, davanti alla cosa su cui lavora (regole.md, 10). */
-export type Gesture = Building | Handling
+/**
+ * La visita di un cliente (CL-143). `group` e `day` decidono tutta la sua sorte (CL-14): nella fase 1 i gruppi non ci sono, e fa le loro veci
+ * il numero del cliente, che ogni giorno riparte da 0 (CL-12). Chi è in fila, e a quale cassa, sta con le casse.
+ */
+export interface VisitState {
+  readonly group: number
+  readonly day: number
+  /** Che cosa è venuto a cercare, com'è uscito a sorte (CL-39): se non prende niente la causa è quella dell'articolo più in alto (CL-97). */
+  readonly list: ArticleState[]
+  /** Ciò che ha preso, nell'ordine in cui l'ha preso, al prezzo che ha visto (CL-64). Resta scritto anche dopo che ha pagato, con i pezzi già usciti dal conto. */
+  readonly taken: Line[]
+  /** Il ripiano a cui sta andando, o davanti a cui sta; `null` se adesso non ne cerca nessuno. */
+  aim: AimState | null
+  /** Se ne sta andando: ha pagato, oppure esce senza niente. */
+  leaving: boolean
+}
+/**
+ * Un articolo della lista, e com'è andata: `null` se lo deve ancora cercare; `taken` l'ha preso; `missing` manca (CL-59); `price` costa troppo
+ * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149).
+ */
+export interface ArticleState { readonly product: CatalogId; readonly units: number; went: 'taken' | 'missing' | 'price' | 'without' | null }
+/** Per quale articolo. `since`: da quando va a quel ripiano. `place`: la casella lì davanti che ha prenotato (CL-60); `null` finché non ne ha una. */
+export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId; readonly since: Time; place: number | null }
+
+/** Chi deve ancora arrivare. Chi vorrebbe venire non è scritto qui, perché lo ridà il seme (CL-14): c'è solo ciò che dopo non si potrebbe più sapere. */
+export interface VisitsState extends Awake {
+  /** La sveglia è l'arrivo del prossimo cliente: `null` a negozio non aperto, e se per oggi non viene più nessuno. */
+  photo: PhotoState | null
+  /** Chi voleva venire nella mezz'ora prima dell'apertura, e quando arriva (CL-17). */
+  late: LateState[]
+  /** I numeri di chi a mezzanotte era ancora nel lotto: oggi non si sorteggiano (CL-13). */
+  inside: number[]
+}
+/** La fotografia del giorno (CL-39): i prodotti che i clienti chiedono, e quelli che avevano un ripiano in sala alla prima apertura. */
+export interface PhotoState { readonly asked: readonly CatalogId[]; readonly shown: readonly CatalogId[] }
+export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
+
+/** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
+export type Gesture = Building | Handling | Picking | Missing | Waiting
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
+/** Un cliente prende dei pezzi da un ripiano in sala. `price`: quello esposto quando allunga la mano, che è quanto pagherà (CL-64). */
+export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly place: OnShelf }
+/** Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha. */
+export interface Missing { readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly place: OnShelf | null }
+/** Un cliente aspetta che si liberi un posto davanti al ripiano (CL-60). */
+export interface Waiting { readonly kind: 'wait'; readonly place: OnShelf }
+/** Un ripiano in sala. */
+export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
 /** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
 export interface TaskState {
@@ -152,6 +212,17 @@ export interface TaskState {
  * pezzi di `take` e il posto di `put`. Ciò che è già fatto si toglie, quindi i pezzi di `put` sono quelli in mano più quelli di `take`.
  */
 export interface Trip { readonly product: CatalogId; readonly take: readonly Part[]; readonly put: readonly Part[] }
+
+/** La fila di una cassa: c'è finché qualcuno ci aspetta o ci sta andando (CL-90, CL-143). Dove sta ognuno si ricava dalla pianta (checkout/spots.ts). */
+export interface LineState {
+  readonly checkout: Id
+  /** Chi aspetta, dal primo: chi paga è qui finché non ha finito. */
+  readonly people: InLine[]
+  /** Chi ci sta andando, da chi è partito prima. */
+  readonly coming: Id[]
+}
+/** `since`: da quando è in fila. */
+export interface InLine { readonly who: Id; readonly since: Time }
 
 export interface MoneyState {
   start: Cents                           // il capitale iniziale
