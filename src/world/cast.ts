@@ -32,7 +32,7 @@ import { PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
 import type { Passer } from './passing'
-import { BESIDE, MOST as ASIDE_MOST, makeRoom, stepAside } from './passing'
+import { BESIDE, MOST as ASIDE_MOST, SOON, makeRoom, stepAside } from './passing'
 import type { Level } from './quality'
 import type { Stock } from './stock'
 
@@ -408,10 +408,11 @@ export class Cast {
       passer.z = z
       passer.busy = gesture !== null
     }
-    makeRoom(all, ({ x, z }, toX, toZ) => {
-      const cell = cellAt(x, z, 0)
-      return onGrid(cell) && exits.squad[cellNumber(cell)] & (1 << sideOf(toX, toZ)) ? ASIDE_MOST : BESIDE
-    })
+    // si guarda anche dove si sarà fra poco: altrimenti chi si scosta prima di uno spigolo ci finisce contro
+    makeRoom(all, ({ x, z, speedX, speedZ }, toX, toZ) => [0, SOON].every((after) => {
+      const cell = cellAt(x + speedX * after, z + speedZ * after, 0)
+      return onGrid(cell) && exits.squad[cellNumber(cell)] & (1 << sideOf(toX, toZ))
+    }) ? ASIDE_MOST : BESIDE)
     for (const passer of all) stepAside(passer, seconds)
   }
   /** Dove si vede il corpo: spostato verso ciò che sta prendendo, e un attimo dopo di nuovo al suo posto. */

@@ -167,6 +167,31 @@ test('formati, 4: un posto liberato passa a un altro nel messaggio dopo, e i tra
   assert.equal(Array.from({ length: view.motion.rows }, (_, i) => view.motion.isUsed(i)).filter(Boolean).length, 1)
 })
 
+test('negozio-3d, 7.6: parte dal marciapiede solo chi arriva camminando dall’ultima fila; chi compare altrove, o cammina dopo, parte da dove dicono le regole', () => {
+  const enters: Change = { at: 480_100, is: 'enter', who: 4, person: person(104) }
+  const walks = (z: number) => segment(4, { action: ACTION.walk, fromX: 61.5, fromZ: z, toX: 61.5, toZ: z - 1, end: 0.4 })
+  /** Il punto più a sud in cui lo si vede. */
+  const farthest = (...messages: Parameters<typeof play>[2][number][]): number => {
+    const view = new Playback(snapshot())
+    let most = 0
+    ;[...messages, ...quiet(6)].forEach(([segments, changes], i) => {
+      view.receive(frame(view.step + 1, 480_000 + (i + 1) * 100, segments, changes))
+      for (let j = 0; j < 6; j++) {
+        view.tick(1 / 60, () => {})
+        const row = view.rows.get(4)
+        if (row !== undefined) most = Math.max(most, view.motion.z[row])
+      }
+    })
+    return most
+  }
+  const early = farthest([[walks(83.5)], [enters]])
+  assert.ok(early > 84.4 && early <= 84.5, `parte da ${early.toFixed(2)}`)
+  // fino a quando non è partito lo si vede nel suo punto, e il primo fotogramma può già essere un pelo più avanti
+  const close = (seen: number, right: number): void => { assert.ok(right - seen >= 0 && right - seen < 0.01, `parte da ${seen.toFixed(2)} e non da ${right}`) }
+  close(farthest([[walks(75.5)], [enters]]), 75.5)
+  close(farthest([[segment(4, { fromX: 61.5, fromZ: 83.5, toX: 61.5, toZ: 83.5 })], [enters]], [[walks(83.5)], []]), 83.5)
+})
+
 test('negozio-3d, 4.5: il camion che parte ha ancora un tratto nel messaggio in cui esce, e non ricompare', () => {
   const view = new Playback(snapshot())
   play(view, 480_000, [[[segment(TRUCK, { action: ACTION.drive, fromX: 70, fromZ: 75, toX: 70, toZ: 90, end: 0.5 })], []], ...quiet(4)])

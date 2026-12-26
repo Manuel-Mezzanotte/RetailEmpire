@@ -7,6 +7,8 @@ const STARTS = 1.15, FULL = 0.45
 const HALF = 0.27, AIR = 0.06
 /** Quanto ci si scosta al massimo; e verso un arredo o un muro, che comincia mezzo metro più in là. */
 export const MOST = 0.35, BESIDE = 0.2
+/** Quanto prima si guarda se lì c'è ancora posto, in secondi: basta per tornare indietro in tempo. */
+export const SOON = 0.3
 /** Chi si muove meno di così rispetto all'altro ci cammina insieme, o aspetta come lui. */
 const TOGETHER = 0.5
 /** Di fronte per davvero: l'altro non è più a destra o a sinistra di così. */
@@ -47,7 +49,10 @@ export function makeRoom(all: readonly Passer[], room: (one: Passer, x: number, 
     one.toX += x1 * first; one.toZ += z1 * first
     other.toX -= x1 * second; other.toZ -= z1 * second
   }
+  // chi ha più persone dalla stessa parte non si scosta comunque più di quanto c'è posto
   for (const one of all) {
+    if (one.toX) one.toX = Math.sign(one.toX) * Math.min(Math.abs(one.toX), room(one, Math.sign(one.toX), 0))
+    if (one.toZ) one.toZ = Math.sign(one.toZ) * Math.min(Math.abs(one.toZ), room(one, 0, Math.sign(one.toZ)))
     const far = Math.hypot(one.toX, one.toZ)
     if (far > MOST) { one.toX *= MOST / far; one.toZ *= MOST / far }
   }

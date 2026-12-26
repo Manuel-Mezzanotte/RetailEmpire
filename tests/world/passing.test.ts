@@ -4,7 +4,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Passer } from '../../src/world/passing'
 import { makeRoom, stepAside } from '../../src/world/passing'
+import { getFurniture } from '../../src/catalog'
+import { cellNumber } from '../../src/shared/basics'
+import { ACTION } from '../../src/shared/frame'
 import { RealShop } from '../../src/stand-in/world'
+import { cellAt, onGrid } from '../../src/world/grid'
 import { runningShop } from './running'
 
 const FRAME = 1 / 60
@@ -31,6 +35,17 @@ test('AS-145: due che si vengono incontro si scostano metà per uno, ognuno alla
   assert.ok(least > 0.55, `si avvicinano a ${least.toFixed(2)} metri`)
   assert.ok(first > 0.27 && second < -0.27 && Math.abs(first + second) < 0.001, `si scostano di ${first.toFixed(2)} e ${second.toFixed(2)}`)
   assert.ok(fastest < 1.81, `di lato vanno a ${fastest.toFixed(1)} metri al secondo`)
+  // da est a ovest succede la stessa cosa
+  assert.ok(Math.abs(meet(passer(2, 0, -2.5, 0), passer(-2, 0, 2.5, 0)).least - least) < 0.001)
+})
+
+test('AS-145: chi ha due persone dalla stessa parte si scosta quanto basta per una: mai più di 35 centimetri', () => {
+  const still = passer(0, 0, 0, 0), far = (): number => Math.hypot(still.toX, still.toZ)
+  makeRoom([still, passer(-0.1, 0.2, 0, -2.5, true), passer(-0.15, -0.2, 0, -2.5, true)], () => 0.35)
+  assert.ok(far() > 0.349 && far() < 0.351, `si scosta di ${far().toFixed(2)}`)
+  // nemmeno se uno lo spinge a est e l'altro a nord
+  makeRoom([still, passer(-0.1, 0.1, 0, -2.5, true), passer(-0.1, 0.1, 2.5, 0, true)], () => 0.35)
+  assert.ok(still.toX > 0.2 && still.toZ < -0.2 && far() > 0.349 && far() < 0.351, `si scosta di ${far().toFixed(2)}, ${still.toX.toFixed(2)} a est`)
 })
 
 test('AS-145: chi ha già l’altro da una parte si scosta dall’altra, e solo di quanto manca', () => {
@@ -43,6 +58,7 @@ test('AS-145: chi ha già l’altro da una parte si scosta dall’altra, e solo 
 test('AS-145: chi prende o paga non si sposta, e fa tutto l’altro; verso un muro ci si scosta meno, e il resto lo fa chi ha posto', () => {
   const busy = meet(passer(0, 2, 0, -2.5), passer(0.25, 0, 0, 0, true))
   assert.equal(busy.aside[1], 0)
+  assert.equal(meet(passer(0.25, 0, 0, 0, true), passer(0, 2, 0, -2.5)).aside[0], 0)
   assert.ok(busy.aside[0] < -0.32 && busy.aside[0] >= -0.35 && busy.least > 0.55, `si scosta di ${busy.aside[0].toFixed(2)}`)
   const wall = passer(0, 2, 0, -2.5), near = meet(wall, passer(0, 0, 0, 0), (who) => (who === wall ? 0.2 : 0.35))
   assert.ok(near.aside[0] > 0.18 && near.aside[0] <= 0.2 && near.aside[1] < -0.32, `si scostano di ${near.aside.map((x) => x.toFixed(2)).join(' e ')}`)
@@ -72,4 +88,30 @@ test('AS-145: chi entra in negozio passa in mezzo alla fila e nessuno attraversa
   assert.ok(crossed >= 8, `le strade di ${crossed} coppie passano dallo stesso punto`)
   assert.ok(least > 0.45, `due si avvicinano a ${least.toFixed(2)} metri`)
   assert.ok(east < 61.001, `una testa arriva a ${east.toFixed(2)}`)
+})
+
+test('AS-145: in due minuti di negozio pieno chi prende non si lascia spostare da chi passa, e nessuno finisce contro un arredo o un muro', async () => {
+  const shop = await runningShop(), { play: { motion, plan, shop: { furniture } }, cast } = shop, still = new Map<number, number>()
+  let taking = 0, beside = 0
+  shop.run(120, () => {
+    for (const { row } of cast.standing) {
+      const x = motion.asideX(row), z = motion.asideZ(row), action = motion.action(row), one = furniture.get(motion.furniture(row))
+      // da quanti fotogrammi fa la stessa cosa: il gesto di prima lo lascia spostato ancora per un momento
+      const busy = action !== ACTION.walk && action !== ACTION.wait && action !== ACTION.idle, since = busy === (still.get(row) ?? 0) < 0 ? (still.get(row) ?? 0) + (busy ? -1 : 1) : busy ? -1 : 1
+      still.set(row, since)
+      if (action === ACTION.take && since < -30 && one && getFurniture(one.now.model).category !== 'refrigeration') {
+        taking++
+        assert.ok(Math.hypot(x, z) < 0.14, `chi prende si sposta di ${Math.hypot(x, z).toFixed(2)} metri`)
+      }
+      const cell = cellAt(motion.x[row] - x, motion.z[row] - z, 0)
+      if (since < 60 || !onGrid(cell)) continue
+      // verso nord, est, sud, ovest: dove non si passa c'è un arredo o un muro
+      ;[-z, x, z, -x].forEach((far, side) => {
+        if (plan.exits.squad[cellNumber(cell)] & (1 << side)) return
+        beside = Math.max(beside, far)
+      })
+    }
+  })
+  assert.ok(taking > 200, `solo ${taking} fotogrammi di chi prende`)
+  assert.ok(beside > 0.1 && beside < 0.205, `verso un arredo ci si scosta di ${beside.toFixed(2)} metri`)
 })
