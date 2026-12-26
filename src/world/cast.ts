@@ -160,7 +160,7 @@ export class Cast {
   // ------------------------------------------------------------ i cambiamenti
   changed(change: Change): void {
     if (change.is === 'enter') this.enter(change.who, this.time)
-    else if (change.is === 'leave') for (const one of this.all.values()) { if (one.who === change.who && one.until === Infinity) one.until = this.time + APPEARS }
+    else if (change.is === 'leave') for (const one of this.all.values()) { if (one.who === change.who && one.until === Infinity) one.until = this.play.goneAt(one.row) }
     else if (change.is === 'mood') { const one = this.find(change.who); if (one) one.look.face = faceOf(one.items, change.face) }
     else if (change.is === 'hands') { const one = this.find(change.who); if (one) this.hold(one) }
     else if (change.is === 'shelf' || change.is === 'dock') { const one = this.find(change.by); if (one) this.counted(one) }

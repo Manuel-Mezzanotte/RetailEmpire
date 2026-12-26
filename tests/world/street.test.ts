@@ -1,0 +1,41 @@
+// Chi arriva e chi se ne va a piedi (docs/tecnica/negozio-3d.md, 7.6), con i clienti e le regole veri: il negozio pronto con il frigo, aperto
+// subito. In tre minuti ne arrivano una decina, e due tornano a casa senza latte.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { RealShop } from '../../src/stand-in/world'
+import { runningShop } from './running'
+
+/** Il lotto finisce qui, a sud: più in là c'è il marciapiede. */
+const EDGE = 84
+
+test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul marciapiede, crescendo e rimpicciolendosi, e non salta mai', async () => {
+  const shop = await runningShop(0, new RealShop('first-fridge', [[0, { do: 'shop.open' }]])), { motion, rows, shop: play } = shop.play, owner = rows.get(play.owner()?.who ?? -1)
+  const seen = new Map<number, { x: number; z: number; size: number; least: number; since: number }>(), came: number[] = [], went: number[] = []
+  let now = 0
+  shop.run(172, () => {
+    now += 1 / 60
+    const standing = shop.cast.standing.filter(({ row }) => row !== owner)
+    for (const { row, size } of standing) {
+      const x = motion.x[row], z = motion.z[row], one = seen.get(row)
+      if (!one) {
+        // compare un metro fuori dal lotto, piccolissimo e già girato verso il negozio
+        assert.ok(z > EDGE + 0.45 && z <= EDGE + 0.5 && size < 0.1, `compare a ${z.toFixed(2)}, già grande ${size.toFixed(2)}`)
+        assert.ok(Math.abs(Math.abs(motion.yaw[row]) - Math.PI) < 0.01, 'non guarda il negozio')
+        came.push(row)
+      } else {
+        const step = Math.hypot(x - one.x, z - one.z)
+        assert.ok(step < 0.0465, `in un fotogramma fa ${step.toFixed(3)} metri`)
+        assert.ok(z > EDGE - 0.05 || size > 0.99, `dentro il lotto è grande ${size.toFixed(2)}`)
+      }
+      seen.set(row, { x, z, size, least: Math.min(one?.least ?? Infinity, z), since: one?.since ?? now })
+    }
+    for (const [row, one] of seen) if (!standing.some((other) => other.row === row)) {
+      assert.ok(one.least < 70, 'se n’è andato senza entrare')
+      assert.ok(one.z > EDGE + 0.2 && one.size < 0.1, `sparisce a ${one.z.toFixed(2)}, ancora grande ${one.size.toFixed(2)}`)
+      went.push(row)
+      seen.delete(row)
+    }
+  })
+  assert.ok(came.length >= 8 && went.length === 2, `${came.length} arrivati, ${went.length} andati via`)
+  assert.equal(motion.lost, 0)
+})
