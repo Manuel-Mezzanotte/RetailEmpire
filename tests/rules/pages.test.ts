@@ -16,6 +16,7 @@ import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, put, type Piece } from './placing'
+import { inHand, label, relabel, restock, restockProduct } from './errands'
 import { go, must, newShop, pass } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
 
@@ -265,11 +266,17 @@ test('la scheda del frigo disegnato in SC-60, con la merce contata pezzo per pez
   owned(state, ['cold-storage-rack', 15, 2, S])
   const page = read<FurniturePage>(state, 'furniture', fridge)!, { shelves, ...rest } = FAKE.furniture.full
   assert.deepEqual(withoutCan(page.shelves), withoutCan(shelves))
-  // chi ci sta portando la merce si saprà nel giro 2
   assert.deepEqual(still({ ...page, shelves: [] }), still({ ...rest, coming: false, shelves: [] }))
-  // il burro allo scarico non conta; un pezzo da un'altra parte in sala sì
+  // con del latte e del burro allo scarico, che non contano come esposti, i pulsanti «Rifornisci» sono quelli dell'esempio
+  toDock(state, 4, 'fresh-milk', 24)
   toDock(state, 5, 'butter', 3)
-  assert.deepEqual(read<FurniturePage>(state, 'furniture', fridge)!.says, { code: 'product.missing', product: 'butter' })
+  const { says, shelves: now } = read<FurniturePage>(state, 'furniture', fridge)!
+  assert.deepEqual([says, now.map(({ can }) => can.restock)], [{ code: 'product.missing', product: 'butter' }, shelves.map(({ can }) => can.restock)])
+  // mentre il proprietario porta il burro c'è la riga che lo dice, e la scheda è quella disegnata
+  must(state, restock(fridge, 8))
+  assert.deepEqual(still({ ...read<FurniturePage>(state, 'furniture', fridge)!, shelves: [] }), still({ ...rest, shelves: [] }))
+  must(state, { do: 'owner.stop' })
+  // un pezzo di burro da un'altra parte in sala conta
   toShelf(state, owned(state, ['fridge-single-door', 8, 2, S]), 1, 'butter', 1)
   assert.deepEqual(read<FurniturePage>(state, 'furniture', fridge)!.says, { code: 'nothing.missing' })
 })
@@ -318,4 +325,63 @@ test('una scheda di una cosa che non c’è più risponde `null`; una pagina che
   assert.equal(read(state, 'furniture', shelf), null)
   assert.equal(read(state, 'furniture'), null)
   assert.throws(() => read(state, 'nessuna'), /«nessuna» non c'è/)
+})
+
+test('SC-57: «Ci stai già portando la merce»: solo se il lavoro comprende un ripiano di quel prodotto, e la merce c’è', () => {
+  const state = newShop(), [one, two, till, other] = ([['fridge-double-door', 4, 2, S], ['fridge-single-door', 8, 2, S], ['checkout-compact', 9, 9, E], ['checkout-compact', 9, 6, E]] as const).map((piece) => owned(state, piece))
+  const coming = () => [one, two, till, other].map((id) => read<FurniturePage>(state, 'furniture', id)!.coming)
+  label(state, one, 'fresh-milk', 'yogurt')
+  label(state, two, 'fresh-milk', 'butter')
+  toDock(state, 0, 'fresh-milk', 24)
+  toDock(state, 1, 'paper-bags', 100)
+  toDock(state, 2, 'yogurt', 1)
+  assert.deepEqual(coming(), [false, false, false, false])
+  // il latte va solo nel primo frigo, anche se il secondo ha un ripiano di latte
+  must(state, restock(one, 1))
+  assert.deepEqual(coming(), [true, false, false, false])
+  must(state, restockProduct('fresh-milk'))
+  assert.deepEqual(coming(), [true, true, false, false])
+  // le buste di una cassa non sono quelle dell'altra (ME-112)
+  must(state, restock(other, 1))
+  assert.deepEqual(coming(), [false, false, false, true])
+  // di tutto il secondo frigo il burro non c'è; se il latte è rimasto in mano a chi si è fermato, non lo sta portando nessuno
+  must(state, restock(two, 1, 2))
+  pass(state, 6)
+  assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, true, false, false]])
+  relabel(state, two, 1, 'butter')
+  assert.deepEqual(coming(), [false, false, false, false], 'il burro non c’è: il latte torna allo scarico')
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, false, false, false]])
+})
+
+test('la scheda del proprietario che rifornisce dice che cosa sta portando adesso, e dove: sul ripiano, in magazzino, o al suo posto (SC-59)', () => {
+  const state = newShop(), fridge = owned(state, ['fridge-double-door', 4, 2, S]), rice = owned(state, ['wall-shelf-small', 8, 2, S])
+  owned(state, ['cold-storage-rack', 17, 2, S])
+  toShelf(state, fridge, 1, 'butter', 10)
+  label(state, fridge, 'yogurt')
+  label(state, rice, 'rice')
+  toDock(state, 0, 'yogurt', 20)
+  toDock(state, 1, 'rice', 10)
+  const card = () => { const { says, holds, can } = read<OwnerPage>(state, 'owner')!; return [says.code, 'product' in says ? says.product : null, holds, can.stop] }
+  const until = (isSo: () => boolean): void => { while (!isSo()) pass(state, 0.1) }
+  must(state, restock(fridge, 1))
+  // prima toglie il burro di prima (ME-50), e poi porta lo yogurt
+  assert.deepEqual(card(), ['owner.takeBack', 'butter', [], null])
+  until(() => inHand(state).length > 0)
+  assert.deepEqual(card(), ['owner.takeBack', 'butter', [{ product: 'butter', units: 10 }], null])
+  until(() => inHand(state).length === 0)
+  assert.deepEqual(card(), ['owner.restock', 'yogurt', [], null])
+  until(() => inHand(state).length > 0)
+  assert.deepEqual(card(), ['owner.restock', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
+  // con lo yogurt in mano gli si chiede il riso: prima lo rimette dov'era (ME-65)
+  must(state, restock(rice, 1))
+  assert.deepEqual(card(), ['owner.putBack', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
+  until(() => inHand(state).length === 0)
+  assert.deepEqual(card(), ['owner.restock', 'rice', [], null])
+  // ciò che ha preso da due posti è un mucchio solo
+  must(state, { do: 'owner.stop' })
+  toDock(state, 2, 'rice', 3)
+  must(state, restock(rice, 1))
+  until(() => inHand(state).length > 0)
+  assert.deepEqual([inHand(state).length, card()[2]], [2, [{ product: 'rice', units: 10 }]])
 })
