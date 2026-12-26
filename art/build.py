@@ -1,4 +1,5 @@
-"""Costruisce i modelli: legge il catalogo, chiama la famiglia giusta, scrive i .glb e index.json.
+"""Costruisce i modelli: legge il catalogo, chiama la famiglia giusta, scrive i .glb e index.json. Insieme alle confezioni scrive anche
+ciò che c'è stampato sopra, in src/shared/symbols/packs.json; `-- packs` rifà solo quello.
 
 Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--blend]
 
@@ -30,7 +31,7 @@ def options(argv):
 import bpy  # noqa: E402
 import kit  # noqa: E402
 
-OUT = os.path.join(ROOT, 'public/models')
+OUT, SHEETS = os.path.join(ROOT, 'public/models'), os.path.join(ROOT, 'src/shared/symbols/packs.json')
 
 
 # ---------------------------------------------------------------- il catalogo
@@ -95,9 +96,8 @@ def jobs():
             out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
     packages, crates = importlib.import_module('shapes.packages'), importlib.import_module('shapes.crate')
     for row in table('forme'):
-        if row['id'] in packages.READY and int(row['fase']) <= PHASE:
-            build = getattr(packages, row['id'].removeprefix('shape-').replace('-', '_'))
-            out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
+        if int(row['fase']) <= PHASE:
+            out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=package(packages, row['id']), item=Shape(row): build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
     out.append(Job('', 'building', 'building', building))
@@ -105,6 +105,11 @@ def jobs():
     if WHAT == 'plate':                 # la targa di prova: si fa solo se la si chiede per nome, e non va in git
         out.append(Job('style-test', 'plate', 'plate', thing('plate', importlib.import_module('store_sign').plate)))
     return [job for job in out if job.wanted()]
+
+
+def package(packages, shape):
+    """La funzione che fa questa forma: ha il suo stesso nome."""
+    return getattr(packages, shape.removeprefix('shape-').replace('-', '_'))
 
 
 def thing(name, build):
@@ -193,12 +198,32 @@ def write_index(done, whole):
         f.write(f'{{\n  "blender": "{BLENDER}",\n  "files": {body(files)},\n  "products": {body(dict(sorted(old["products"].items())))}\n}}\n')
 
 
+def write_sheets():
+    """Che cosa è stampato sulle confezioni della fase. Il foglio di un prodotto dev'essere grande quanto vuole la sua forma, se no la stampa si stira."""
+    packages, packs, page = (importlib.import_module(name) for name in ('shapes.packages', 'prints.packs', 'prints.page'))
+    pages, shapes, wanted = packs.pages(), {row['id']: Shape(row) for row in table('forme')}, {}
+    for row in table('prodotti'):
+        if int(row['fase']) <= PHASE:
+            m = kit.Model(row['forma'], 0)
+            package(packages, row['forma'])(m, shapes[row['forma']])
+            wanted[row['id']] = m.sheet
+    wrong = [f'{name}: non è un prodotto di questa fase' for name in pages if name not in wanted]
+    wrong += [f'{name}: la sua forma vuole un foglio di {size[0]} × {size[1]} mm, ' + (f'questo è {pages[name].wide} × {pages[name].tall}' if name in pages else 'e non c\'è')
+              for name, size in wanted.items() if name not in pages or (pages[name].wide, pages[name].tall) != size]
+    if wrong:
+        sys.exit('Fogli delle confezioni, art/prints/packs.py:\n  ' + '\n  '.join(wrong))
+    page.save(SHEETS, packs.parts(), pages)
+    print(f'· packs: {len(pages)} fogli, {os.path.getsize(SHEETS) / 1024:.0f} kB', flush=True)
+
+
 def main():
     if bpy.app.version_string.split()[0] != BLENDER:
         sys.exit(f'Serve Blender {BLENDER}, questo è {bpy.app.version_string}: i file verrebbero diversi')
-    todo = jobs()
-    if not todo:
+    todo, sheets = jobs(), WHAT in (None, 'shapes', 'packages', 'packs')
+    if not todo and not sheets:
         sys.exit(f'Niente da fare per {WHAT or "tutto"} {WHICH or ""}'.rstrip())
+    if sheets:
+        write_sheets()
     done = {}
     for job in todo:
         kit.clear()
