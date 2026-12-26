@@ -1,5 +1,5 @@
 // Dove finisce la merce che entra in magazzino, e quella che resta allo scarico (ME-40, ME-43). Guarda e basta: a muoverla è chi lo chiede.
-import { getFurniture, getProduct, holds, misfit } from '../../catalog'
+import { getFurniture, getGoods, holds, misfit } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import type { FurnitureState, Stack, State } from '../state'
 import type { Move, Where } from './move'
@@ -59,7 +59,7 @@ const modules = (state: State, leaving: Id | null): readonly Spot[] =>
   state.furniture.filter(({ id, model, state: stage }) => id !== leaving && stage === 'ready' && isStorage(getFurniture(model))).flatMap(modulesOf)
 function modulesOf({ id, model, shelves }: FurnitureState): readonly Spot[] {
   const entry = getFurniture(model)
-  const space = (product: CatalogId): number => (misfit(entry, getProduct(product)) ? 0 : holds(entry, getProduct(product)))
+  const space = (product: CatalogId): number => (misfit(entry, getGoods(product)) ? 0 : holds(entry, getGoods(product)))
   return fillOrder(entry).map((shelf) => {
     const { label, product, units } = shelves[shelf - 1]
     return { to: { at: 'inStockroom', furniture: id, shelf }, stockroom: true, label, product, units, space }
@@ -67,5 +67,5 @@ function modulesOf({ id, model, shelves }: FurnitureState): readonly Spot[] {
 }
 /** I sei posti dello scarico: i pezzi sfusi dello stesso prodotto si riuniscono, al massimo quelli di un collo (ME-43). */
 const dockSpots = ({ dock }: State): readonly Spot[] => dock.map((spot, crate) => ({
-  to: { at: 'atDock', crate }, stockroom: false, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, space: (product) => getProduct(product).crate,
+  to: { at: 'atDock', crate }, stockroom: false, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, space: (product) => getGoods(product).crate,
 }))

@@ -77,3 +77,4 @@ shape-helmet;Casco;Helmet;22;30;18;oggetto;1;0;4;001-010,013-015,100;proposta;
 shape-paint-bucket;Latta con manico;Paint bucket;20;20;22;oggetto;1;0;4;001-010,013-015,103;proposta;
 shape-flower-pot;Vaso da fiori;Flower pot;25;25;22;oggetto;1;0;4;001-010,013-015,103;proposta;
 shape-watering-can;Annaffiatoio;Watering can;40;18;30;oggetto;1;0;4;001-010,013-015,101,103;proposta;
+shape-bag-bundle;Mazzetto di buste;Bundle of bags;32;20;3;oggetto;0;0;1;108-113;proposta;Cinquanta buste piegate: su una cassa piena se ne vedono dieci (AS-149).

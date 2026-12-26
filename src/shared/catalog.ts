@@ -6,7 +6,8 @@ export type Phase = 1 | 2 | 3 | 4 | 5
 export type Keeps = 'normal' | 'cold' | 'frozen'
 export type Sides = 'none' | 'front' | 'back' | 'both' | 'all'                       // nessuno, fronte, retro, due-lati, tutti
 export type Measures = readonly [width: number, depth: number, height: number]       // millimetri
-export interface Entry { readonly id: CatalogId; readonly name: Names; readonly phase: Phase }
+/** `line` è la sua riga nel CSV, come la conta un editor. Serve solo a mostrare un elenco nell'ordine in cui è scritto (SC-77). */
+export interface Entry { readonly id: CatalogId; readonly name: Names; readonly phase: Phase; readonly line: number }
 /** Ciò che si compra. `node` e `ring` dicono che cosa lo apre; 'start' è la partenza. */
 export interface ForSale extends Entry { readonly price: Cents; readonly node: CatalogId | 'start'; readonly ring: number }
 
@@ -41,11 +42,16 @@ export interface FurnitureData {
   readonly decorOnly?: true                                                          // scena (CA-19)
 }
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn' | 'all'
-/** prodotti.csv */
-export interface ProductModel extends ForSale {
-  readonly department: CatalogId; readonly label: Names                              // la scritta sulla confezione
+/** Ciò che arriva in colli e si posa su un ripiano, che si venda o no. */
+export interface Goods extends Entry {
+  readonly label: Names                                                              // la scritta sulla confezione, o sul collo
   readonly shape: CatalogId; readonly color: string; readonly keeps: Keeps
   readonly size: Size; readonly crate: number; readonly cost: Cents                  // ingombro di un pezzo; pezzi in un collo
+  readonly node: CatalogId | 'start'; readonly ring: number
+}
+/** prodotti.csv */
+export interface ProductModel extends Goods, ForSale {
+  readonly department: CatalogId
   readonly demand: 'high' | 'medium' | 'low'
   readonly carried: 'hand' | 'basket' | 'cart' | 'bulky'                             // mano, cestino, carrello, ingombrante
   readonly variant: boolean; readonly stage: number
@@ -57,6 +63,10 @@ export interface ProductData {
   readonly impulse?: true                                                            // impulso: si compra anche senza averlo in lista
   readonly measures?: Measures                                                       // misure: quelle vere, se non sono quelle della forma
 }
+/** materiali.csv: ciò che il negozio usa e non vende (CA-42). Non ha un prezzo, e non sta in un reparto. */
+export interface SupplyModel extends Goods { readonly department: null }
+/** Un prodotto o un materiale. Quale dei due è lo dice `department`. */
+export type GoodsModel = ProductModel | SupplyModel
 /** forme.csv. Le misure valgono per i prodotti che non hanno le loro (CA-27). */
 export interface ShapeModel extends Entry {
   readonly measures: Measures; readonly group: 'pack' | 'fresh' | 'object'           // confezione, fresco, oggetto

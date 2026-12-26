@@ -4,8 +4,8 @@ import { furnished, type Furnished } from './furnished'
 import type { ReadyGame } from './replay'
 
 const PLAN: readonly Furnished[] = [
-  ['checkout-compact', 9, 9, 1],
-  ['checkout-compact', 9, 7, 1],
+  ['checkout-compact', 9, 9, 1, ['paper-bags', 500]],
+  ['checkout-compact', 9, 7, 1, ['paper-bags', 500]],
   ['wall-shelf-small', 2, 2, 2, ['couscous', 24]],
   ['wall-shelf-small', 3, 2, 2, ['flour', 26]],
   ['wall-shelf-small', 4, 2, 2, ['olive-oil', 14]],

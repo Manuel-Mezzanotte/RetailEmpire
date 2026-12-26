@@ -1,5 +1,5 @@
 // La pianta piena di CO-E7, ferma: serve a guardare e a misurare il disegno finché non ci sono le regole e le partite pronte.
-import { PRODUCTS, START_PLAN, fits, getFurniture, getProduct, holds } from '../../catalog'
+import { PRODUCTS, START_PLAN, fits, getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Cell, Edge, Facing } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber, lot } from '../../shared/basics'
 import type { FurnitureLook, StructureLook } from '../../shared/frame'
@@ -8,7 +8,7 @@ import type { Snapshot } from '../../shared/snapshot'
 type Places = readonly (readonly [col: number, row: number])[]
 /** Gli arredi nell'ordine dell'esempio. La 037 arriva nella fase 2: al suo posto stanno altre due gondole. */
 const PLAN: readonly { readonly model: CatalogId; readonly at: Places; readonly facing: Facing; readonly goods?: readonly CatalogId[] }[] = [
-  { model: 'checkout-compact', at: [[9, 9], [9, 7]], facing: 1 },
+  { model: 'checkout-compact', at: [[9, 9], [9, 7]], facing: 1, goods: ['paper-bags'] },
   { model: 'wall-shelf-small', at: [[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2]], facing: 2, goods: ['spaghetti'] },
   { model: 'fridge-double-door', at: [[8, 2], [10, 2]], facing: 2, goods: ['fresh-milk', 'yogurt'] },
   { model: 'wall-shelf-small', at: [[2, 4], [2, 5], [2, 6], [2, 7], [2, 8], [2, 9], [2, 10]], facing: 1 },
@@ -59,7 +59,7 @@ function full(model: CatalogId, goods: readonly CatalogId[], from: number): Furn
   if (!known.keeps || !goods.length) return []
   return Array.from({ length: known.shelves }, (_, i) => {
     const product = goods[(from + i) % goods.length]
-    return { product, units: holds(known, getProduct(product)) }
+    return { product, units: holds(known, getGoods(product)) }
   })
 }
 

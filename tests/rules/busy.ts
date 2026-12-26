@@ -1,7 +1,7 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, TREE_NODES, getFurniture, getProduct, holds } from '../../src/catalog'
+import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods, getProduct, holds } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
@@ -20,7 +20,8 @@ import { sendTo } from '../../src/rules/walk/walk'
 import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
 import { at, go } from './shop'
 
-const SOLD_NOW = PRODUCTS.filter(({ phase }) => phase === 1)
+/** Ciò che si compra adesso: i prodotti, e le buste delle casse. */
+const GOODS_NOW = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase === 1)
 const MODELS = ['wall-shelf-small', 'wall-shelf-small', 'fridge-single-door', 'storage-rack-small', 'checkout-compact'] as const
 
 export class BusyShop {
@@ -128,7 +129,7 @@ export class BusyShop {
   private sources(): { where: Where; product: CatalogId; units: number }[] {
     const { orders, dock, furniture, people } = this.state
     return [
-      { where: { at: 'supplier' }, product: this.one(SOLD_NOW).id, units: 24 },
+      { where: { at: 'supplier' }, product: this.one(GOODS_NOW).id, units: 24 },
       ...orders.flatMap(({ id, goods }) => goods.map((stack) => ({ where: { at: 'inTransit', order: id } as const, ...stack }))),
       ...dock.flatMap((spot, crate) => (spot ? [{ where: { at: 'atDock', crate } as const, ...spot }] : [])),
       ...furniture.flatMap(({ id, model, shelves }) => shelves.flatMap(({ product, units }, index) =>
@@ -137,7 +138,7 @@ export class BusyShop {
     ]
   }
   private targets(from: Where, product: CatalogId): { where: Where; room: number }[] {
-    const { orders, dock, furniture, people } = this.state, { crate } = getProduct(product)
+    const { orders, dock, furniture, people } = this.state, goods = getGoods(product), { crate } = goods
     const all: { where: Where; room: number }[] = [
       ...orders.map(({ id }) => ({ where: { at: 'inTransit', order: id } as const, room: 99 })),
       ...dock.map((spot, index) => ({ where: { at: 'atDock', crate: index } as const, room: spot === null ? crate : spot.product === product ? crate - spot.units : 0 })),
@@ -145,10 +146,10 @@ export class BusyShop {
         const entry = getFurniture(model)
         return {
           where: { at: isStorage(entry) ? 'inStockroom' : 'onShelf', furniture: id, shelf: index + 1 } as const,
-          room: held === null || held === product ? holds(entry, getProduct(product)) - units : 0,
+          room: fits(entry, goods) && (held === null || held === product) ? holds(entry, goods) - units : 0,
         }
       })),
-      ...people.map(({ id, kind }) => (kind === 'customer' ? { where: { at: 'withCustomer', person: id } as const, room: 3 } : { where: { at: 'carried', person: id } as const, room: 40 })),
+      ...people.map(({ id, kind }) => (kind === 'customer' ? { where: { at: 'withCustomer', person: id } as const, room: goods.department === null ? 0 : 3 } : { where: { at: 'carried', person: id } as const, room: 40 })),
     ]
     const same = (to: Where) => JSON.stringify(to) === JSON.stringify(from)
     return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at) && !same(where))

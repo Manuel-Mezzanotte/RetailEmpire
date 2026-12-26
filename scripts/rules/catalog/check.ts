@@ -3,10 +3,10 @@ import { LINE, type AnyRow, type FileName } from './csv'
 import type { Problem } from './problems'
 import type { Documents, View } from './view'
 
-export const GROUPS = ['Formato', 'Arredi', 'Capienze', 'Prodotti', 'Ruoli', 'Struttura', 'Albero', 'Fasi', 'Documento'] as const
+export const GROUPS = ['Formato', 'Arredi', 'Capienze', 'Prodotti', 'Materiali', 'Ruoli', 'Struttura', 'Albero', 'Fasi', 'Documento'] as const
 
 interface Said { readonly group: (typeof GROUPS)[number]; readonly says: string }
-/** Guarda solo i sette file. */
+/** Guarda solo gli otto file. */
 export interface FileCheck extends Said { readonly find: (view: View) => Iterable<Problem> }
 /** Guarda anche la guida, i capitoli o CATALOGO.md. Dentro Docker non ci sono, e il controllo si salta (docs/TECNICA.md, 4). */
 export interface DocumentCheck extends Said { readonly compare: (view: View, documents: Documents, all: readonly Check[]) => Iterable<Problem> }

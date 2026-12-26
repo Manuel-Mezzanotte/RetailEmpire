@@ -25,7 +25,8 @@ test('uno stato completo, più mille messaggi, è lo stato completo di quel mome
   viewer.same()
   assert.ok(viewer.heaviest < 4_096, `il messaggio più pesante è di ${viewer.heaviest} byte`)
   const { people, furniture, history } = busy.state
-  assert.ok(people.length > 5 && furniture.length > 70 && history.goods.length > 10, `${people.length} persone, ${furniture.length} arredi, ${history.goods.length} prodotti`)
+  // all'inizio ci sono già i 42 pezzi del piazzale
+  assert.ok(people.length > 5 && furniture.length > 60 && history.goods.length > 10, `${people.length} persone, ${furniture.length} arredi, ${history.goods.length} prodotti`)
 })
 
 test('i messaggi si possono anche unire: ciò che conta è che non se ne perda nessuno', () => {
