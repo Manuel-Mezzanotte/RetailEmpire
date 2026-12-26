@@ -1,6 +1,8 @@
 // Persone, merce e arredi come li vede la vista (docs/tecnica/formati.md, 4).
+import { WHOLE } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { FurnitureLook, Holding, PersonLook } from '../../shared/frame'
+import { waitingFor } from '../plan/waiting'
 import type { FurnitureState, PersonState, ShelfState } from '../state'
 
 export const personLook = ({ id, kind, look, wardrobe }: PersonState): PersonLook => ({ id, kind, look, wardrobe, companions: 0 })
@@ -21,6 +23,13 @@ export function shelfLook({ label, product, units }: ShelfState): { product: Cat
   return label === product ? { product, units } : { product, units, label }
 }
 
-/** Una sagoma dice anche quando arriva: il conto alla rovescia lo fa la vista (CO-57). */
-export const furnitureLook = ({ id, model, number, place, state, shelves, wake }: FurnitureState): FurnitureLook =>
-  ({ id, model, number, place, state, ...(state === 'ghost' && wake !== null ? { arrives: wake } : {}), shelves: shelves.map(shelfLook) })
+/**
+ * Una sagoma dice anche quando arriva: il conto alla rovescia lo fa la vista (CO-57). Un pacco dice quanto era già montato quando
+ * qualcuno ha cominciato, o si è fermato: mentre lo si monta la vista lo fa crescere da sola, fino alla fine del gesto.
+ */
+export const furnitureLook = ({ id, model, number, place, state, built, shelves, wake }: FurnitureState): FurnitureLook => ({
+  id, model, number, place, state,
+  ...(state === 'ghost' && wake !== null ? { arrives: wake } : {}),
+  ...(state === 'parcel' ? { built: Math.floor((built * WHOLE) / waitingFor(model).building) } : {}),
+  shelves: shelves.map(shelfLook),
+})

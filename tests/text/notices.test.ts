@@ -10,15 +10,27 @@ const lines = (notice: Spoken, language: 'it' | 'en' = 'it'): string => {
   return asInChapters(`${first} / ${second}`)
 }
 
+/** Ciò che si può leggere in una casella: ognuna delle frasi fra «», o la casella intera. */
+const readable = (cell: string): readonly string[] => (cell.includes('«') ? quotes(cell) : [cell])
+
 test('le parole degli avvisi: le due righe sono quelle della tabella del capitolo 8, tutte quelle della fase 1', () => {
-  const chapter = rowsOf('SC-131').filter((row) => row.at(-1) === '1').flatMap(([, what, todo]) =>
-    (todo.includes('«') ? quotes(todo) : [todo]).map((second) => `${what} / ${second}`))
+  const rows = rowsOf('SC-131')
+  const chapter = rows.flatMap(([, what, todo, , , phase], at) => {
+    if (phase !== '1') return []
+    // le buste, quando è urgente: prima che cosa è fermo, poi che cosa fare
+    const seconds = todo.endsWith('; poi la frase giusta della riga qui sotto')
+      ? readable(todo).flatMap((stops) => readable(rows[at + 1][2]).map((remedy) => `${stops} ${remedy}`))
+      : readable(todo)
+    return readable(what).flatMap((first) => seconds.map((second) => `${first} / ${second}`))
+  })
   assert.deepEqual(new Set(spoken(notices).map((notice) => lines(notice))), new Set(chapter))
 })
 
 test('le parole degli avvisi: una cosa sola, o tutte dalla stessa parte', () => {
   assert.deepEqual(spoken(moreNotices).map((notice) => lines(notice)), [
     'Cassa 1: non serve nessuno / 1 cliente aspetta: servi tu.',
+    'Cassa 1: resta 1 busta / Ordina un collo di buste.',
+    'Cassa 1: senza buste / 1 cliente aspetta. Nel retro ci sono le buste: rifornisci.',
     'Il magazzino è pieno / 1 collo è rimasto allo scarico.',
     '1 collo è rimasto sul camion / Fai posto e scende da solo.',
     'Oggi è arrivato 1 collo / È in magazzino.',
@@ -31,6 +43,8 @@ test('le parole degli avvisi: una cosa sola, o tutte dalla stessa parte', () => 
   ])
   assert.deepEqual(spoken(moreNotices).map((notice) => lines(notice, 'en')), [
     'Checkout 1: nobody is serving / 1 customer is waiting: serve them yourself.',
+    'Checkout 1: 1 bag left / Order a crate of bags.',
+    'Checkout 1: out of bags / 1 customer is waiting. There are bags in the back room: restock.',
     "The stockroom is full / 1 crate is still at the loading dock.",
     '1 crate is still on the truck / Make room and it comes off by itself.',
     "1 crate arrived today / It's in the stockroom.",

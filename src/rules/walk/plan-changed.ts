@@ -5,14 +5,16 @@ import { beside } from '../beside'
 import { planOf, roomUse, type Plan, type Walkers } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import type { PersonState, State } from '../state'
+import { leaveGesture } from '../tasks/gestures'
+import { taskOf, thinkAgain } from '../tasks/tasks'
 import { setWake } from '../time/wakes'
 import { show } from '../view/news'
 import { nearestCells } from './nearest'
 import { tellRoad, walkersOf } from './walk'
 
 /**
- * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50); poi chi cammina guarda la
- * pianta nuova al prossimo passo (CO-53), e la strada disegnata cambia subito.
+ * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50); poi chi ha un incarico rifà
+ * i conti, e chi cammina e basta guarda la pianta nuova al prossimo passo (CO-53). La strada disegnata cambia subito.
  */
 export function planChanged(state: State): void {
   const own = beside(state), before = own.plan
@@ -23,7 +25,10 @@ export function planChanged(state: State): void {
     ways.set(walkers, canLeave)
     if (!canLeave(person.cell)) stepAside(state, person, before ?? planOf(state), canLeave)
   }
-  for (const person of state.people) if (person.goal !== null) tellRoad(state, person)
+  for (const person of state.people) {
+    if (taskOf(state, person)) thinkAgain(state, person)
+    else if (person.goal !== null) tellRoad(state, person)
+  }
 }
 
 type CanLeave = (cell: number) => boolean
@@ -43,6 +48,7 @@ function stepAside(state: State, person: PersonState, before: Plan, canLeave: Ca
   const plan = planOf(state), { cell } = person, inside = isInside(before, cell)
   const free = nearestCells(cellFrom(cell), (other) => canLeave(other) && isInside(plan, other) === inside)
   if (free.length === 0) throw new Error(`pianta: per ${person.kind} ${person.id} non c'è nessuna casella da cui uscire`)
+  leaveGesture(state, person)
   // a metà di un passo parte ancora da dove stava
   person.from ??= cell
   person.cell = free[0]

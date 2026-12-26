@@ -43,6 +43,18 @@ export const pair = <Item>(item: Shape<Item>): Shape<[Item, Item]> => {
   return (value) => items(value) ?? ((value as readonly Item[]).length === 2 ? null : ' non sono due')
 }
 
+/** Una cosa che ha più forme: quale sia lo dice la sua voce `kind`. Ce ne vuole una per ogni parola, altrimenti il progetto non si compila. */
+export function byKind<T extends { readonly kind: string }>(
+  parts: { readonly [Kind in T['kind']]: Shape<Extract<T, { readonly kind: Kind }>> },
+): Shape<T> {
+  const shapes = Object.entries(parts as Readonly<Record<string, Shape<unknown>>>).sort(([a], [b]) => byName(a, b))
+  return (value) => {
+    if (!isPlain(value)) return ' non è un oggetto'
+    const found = shapes.find(([kind]) => kind === value.kind)
+    return found ? found[1](value) : `.kind non è fra ${shapes.map(([kind]) => kind).join(', ')}`
+  }
+}
+
 /** Per la forma non conta se le regole possono cambiare un elenco. Una coppia resta una coppia. */
 type Loose<T> = T extends readonly (infer Row)[] ? (number extends T['length'] ? Row[] : T) : T
 /**

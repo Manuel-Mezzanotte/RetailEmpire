@@ -29,7 +29,7 @@ test('SC-02: il tablet sta al centro e lascia vedere il negozio intorno; la sche
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     const tall = await whereStill(card(page))
     assert.deepEqual([tall.x, tall.y, tall.width], [small.x, small.y, small.width])
-    assert.ok(tall.height > small.height * 3 && tall.y + tall.height < 720, JSON.stringify({ small, tall }))
+    assert.ok(tall.height > small.height * 2 && tall.y + tall.height < 720, JSON.stringify({ small, tall }))
     await page.keyboard.press('1')
     const { x, y, width, height } = await whereStill(tablet(page))
     // il 91% della finestra in larghezza e il 92% in altezza: 1165 × 662
@@ -52,10 +52,14 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     ].map(where))
     assert.ok(Math.abs(name.y + name.height / 2 - find.y - find.height / 2) < 2 && find.x > name.x, 'il mirino non è sulla riga del nome')
     assert.ok(name.y + name.height <= says.y && says.y + says.height <= shelves.y && shelves.y + shelves.height <= paid.y, JSON.stringify({ name, says, shelves, paid }))
-    // una cassa non ha ripiani: quell'elenco non c'è, nemmeno vuoto
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Non manca niente.', 'Pagato 600 €'])
-    assert.equal(await card(page).getByRole('list').count(), 0)
+    // una cassa ha un ripiano solo, quello delle sue buste (ME-112)
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Non manca niente.', 'Buste di carta', '500/500', 'Pagato 600 €'])
   }, FULL)
+  // un pacco da montare non ha ancora ripiani: quell'elenco non c'è, nemmeno vuoto
+  await inShop(async (page) => {
+    await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
+    assert.equal(await card(page).getByRole('list').count(), 0)
+  }, FIRST)
 })
 
 test('SC-55: ogni arredo ha il suo numero, e si legge uguale nella scheda, accanto al puntatore e nei rifiuti', async () => {

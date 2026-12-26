@@ -45,18 +45,20 @@ const BIG: Readonly<Record<string, number>> = {
   others: 1_499, crates: 1_500, stockroom: 1_494, dock: 6, units: 9_999, customers: 9_999, waiting: 9_999, day: 3,
   missing: 123_456_789, now: 123_456_789, profit: -123_456_789, max: 1_099_099,
 }
-/** Dove l'avviso può parlare solo di certi arredi: una cassa, uno scaffale del retro, un espositore. */
+/** Dove l'avviso può parlare solo di certi arredi: una cassa, uno scaffale del retro, un espositore, una cassa con le sue buste. */
 const ONLY: Readonly<Record<string, (model: FurnitureModel) => boolean>> = {
   serve: (model) => model.stationOf === 'role-cashier',
   store: (model) => model.category === 'stockroom' && model.keeps !== null,
   product: (model) => model.category !== 'stockroom' && model.keeps !== null,
+  bags: (model) => model.category === 'checkouts' && model.shelves > 0,
 }
 const longestOf = (entries: readonly Entry[], language: Language): CatalogId =>
   entries.reduce((best, entry) => (entry.name[language].length > best.name[language].length ? entry : best)).id
 
 /** Gli stessi dati con i nomi e i numeri più lunghi: SC-181 vale «con il nome più lungo che può capitare». */
 function stretched(data: object, language: Language): object {
-  const then = 'then' in data ? String(data.then) : ''
+  // le buste sono sempre di una cassa (ME-112)
+  const then = 'furniture' in data && 'units' in data ? 'bags' : 'then' in data ? String(data.then) : ''
   const models = FURNITURE.filter(ONLY[then] ?? (() => true))
   // di uno scaffale del retro con il nome lungo ce ne possono essere due cifre; di tutto il resto fino a 1.500 (CO-109)
   const number = then === 'store' ? 99 : 1_500

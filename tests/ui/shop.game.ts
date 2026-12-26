@@ -347,14 +347,14 @@ test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; 
     await said.waitFor({ state: 'detached' })
     // una scheda rotta tiene il mirino e la ✕, e il negozio sotto risponde ancora
     await point(page, 9, 9)
-    await page.getByText('Cassa 1', { exact: true }).last().waitFor()
+    await page.getByText(/^Cassa 1( · |$)/).last().waitFor()
     await page.mouse.click(cell(9, 9).x, cell(9, 9).y)
     await said.waitFor()
     assert.equal(await page.getByRole('region', { name: 'Questa pagina si è fermata.' }).getByRole('button').count(), 3)
     await page.keyboard.press('Escape')
     await said.waitFor({ state: 'detached' })
     await point(page, 9, 7)
-    await page.getByText('Cassa 2', { exact: true }).last().waitFor()
+    await page.getByText(/^Cassa 2( · |$)/).last().waitFor()
   }, 'show=broken')
 })
 
