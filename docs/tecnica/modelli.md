@@ -317,7 +317,7 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 
 **Come si dividono i ripiani.** 💡 Prima si conta quante assi ci stanno una sopra l'altra, con la `luce` del catalogo e nello spazio di M12. Poi, lato per lato, vale la prima di queste strade che ci sta:
 
-1. **Una colonna per casella**, se i ripiani si dividono in parti uguali fra le caselle di larghezza. Così è il frigo 017.
+1. **Una colonna per casella**, se i ripiani si dividono in parti uguali fra le caselle di larghezza. Così è il frigo 017. Il 016, a una porta, è la sua metà sinistra: stessi ripiani, stessa cerniera e stessa anta, quindi il gesto è lo stesso `door_left_…`. ✅
 2. **Uno sopra l'altro**, ognuno largo quanto l'arredo. Così è lo scaffale 015.
 3. **Uno accanto all'altro**, larghi uguali e su meno livelli. Così sono i pannelli a ganci e gli stender.
 
