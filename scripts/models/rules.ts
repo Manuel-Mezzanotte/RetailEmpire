@@ -36,6 +36,9 @@ export function shapeLimit(row: Row): Limit {
   return { near: 180, far: 60, packed: 4 * 1024 }
 }
 
+/** Di quanto può spostarsi un punto in una persona molto robusta: il gioco tiene questi numeri in un byte ciascuno, da −10 a +10 cm. */
+const STOUTEST = 0.1
+
 // ------------------------------------------------------------------------------------------- ciò che vale per ogni file
 export function checkFile(model: Model, name: string, allowed: RegExp): Problem[] {
   const found: Problem[] = []
@@ -68,6 +71,7 @@ export function checkPair(model: Model, near: Shape | undefined, far: Shape | un
     want(triangles(shape) <= most, 'M15', `${name}: ${triangles(shape)} triangoli, il limite è ${most}`)
     want(shape.largest <= 65535, 'M17', `${name}: una parte ha ${shape.largest} vertici, il limite è 65.535`)
     want([...shape.position, ...shape.normal, ...shape.data].every(Number.isFinite), 'M17', `${name}: ci sono numeri non validi, o manca _DATA`)
+    want(!shape.stout || (shape.stout.length === shape.position.length && shape.stout.every((x) => Math.abs(x) <= STOUTEST)), 'M17', `${name}: chi è molto robusto si allarga di più di ${centimetres(STOUTEST)} in un punto, o qualche punto non sa di quanto`)
     let crooked = 0
     for (let i = 0; i < shape.normal.length; i += 3) if (Math.abs(Math.hypot(shape.normal[i], shape.normal[i + 1], shape.normal[i + 2]) - 1) > 0.02) crooked++
     want(crooked === 0, 'M17', `${name}: ${crooked} normali non sono lunghe 1`)
@@ -203,16 +207,19 @@ export function outermost(shape: Shape, from: Vec3, way: Vec3): number {
 
 /** Quanto i capelli devono stare sopra la testa, e quanto vicino al loro bordo non si guarda: lì finiscono sulla pelle. */
 const HAIR_ABOVE = 0.002, HAIRLINE = 4
+/** La punta del mento: più in basso i capelli lunghi scendono sulle spalle, e seguono anche il petto. */
+const CHIN = 1.11
 /**
- * M24: la testa resta sotto i capelli. Tutti e due seguono solo l'osso della testa, e per questo vale in ogni posa. Dal centro della testa si
+ * M24: la testa resta sotto i capelli. Fin sotto il mento tutti e due seguono solo l'osso della testa, e per questo vale in ogni posa. Dal centro della testa si
  * guarda verso ogni vertice, metà lato e centro di faccia dell'una e degli altri: la pelle non deve mai essere più in fuori.
  */
 export function checkHair(body: Shape, hair: Shape): Problem[] {
-  const loose = hair.bones?.filter((bone) => bone !== 'head').length ?? 0
+  const loose = hair.bones?.filter((bone, i) => bone !== 'head' && hair.position[i * 3 + 1] > CHIN).length ?? 0
   if (loose) return [{ rule: 'M24', text: `${loose} punti dei capelli non seguono solo la testa: quando si gira, la pelle spunta` }]
-  const parts = islands(body).map((group) => only(body, group))
-  const head = parts.reduce((best, part) => (bounds(part).high[1] > bounds(best).high[1] ? part : best))
-  const { low, high } = bounds(head)
+  // la testa è il pezzo del corpo che arriva più in alto: misure sue, senza le mani
+  const size = (group: readonly number[]) => bounds({ ...body, position: Float32Array.from(group.flatMap((t) => [0, 1, 2].flatMap((k) => corner(body, body.index[t * 3 + k])))) })
+  const top = islands(body).reduce((best, group) => (size(group).high[1] > size(best).high[1] ? group : best))
+  const head = only(body, top), { low, high } = size(top)
   const middle = low.map((x, k) => (x + high[k]) / 2) as unknown as Vec3
   const toward = (p: Vec3): Vec3 => { const d = minus(p, middle), long = Math.hypot(...d); return [d[0] / long, d[1] / long, d[2] / long] }
   const ways: Vec3[] = []

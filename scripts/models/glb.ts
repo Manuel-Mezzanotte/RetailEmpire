@@ -17,6 +17,8 @@ export interface Shape {
   largest: number
   /** Nelle persone, l'osso che ogni vertice segue; se ne segue due, i loro nomi con un `+`. */
   bones?: string[]
+  /** Nelle persone, di quanto si sposta ogni vertice in chi è molto robusto: tre numeri, in metri. */
+  stout?: Float32Array
 }
 export interface Point { name: string; at: Vec3; data: Record<string, unknown> }
 /** Un osso: chi lo tiene, e dov'è rispetto a lui nella forma di partenza. */
@@ -92,7 +94,7 @@ export function readGlb(file: Uint8Array): Model {
   }
 
   const shape = (mesh: number, joints?: readonly string[]): Shape => {
-    const bones: string[] = []
+    const bones: string[] = [], stout: number[] = []
     const all = { position: [] as number[], normal: [] as number[], data: [] as number[], uv: [] as number[], index: [] as number[], glass: [] as number[] }
     let largest = 0
     let hasUv = false
@@ -107,6 +109,7 @@ export function readGlb(file: Uint8Array): Model {
       for (const x of values(part.attributes.NORMAL).list) all.normal.push(x)
       for (const x of part.attributes._DATA === undefined ? new Array<number>(position.count * 4).fill(Number.NaN) : values(part.attributes._DATA).list) all.data.push(x)
       for (const x of uv ? uv.list : new Array<number>(position.count * 2).fill(0)) all.uv.push(x)
+      for (const x of part.attributes._STOUT === undefined ? [] : values(part.attributes._STOUT).list) stout.push(x)
       for (const x of index.list) all.index.push(before + x)
       const glass = gltf.materials?.[part.material ?? -1]?.name === 'glass' ? 1 : 0
       if (joints && part.attributes.JOINTS_0 !== undefined) {
@@ -117,7 +120,8 @@ export function readGlb(file: Uint8Array): Model {
     }
     return {
       position: Float32Array.from(all.position), normal: Float32Array.from(all.normal), data: Float32Array.from(all.data),
-      uv: hasUv ? Float32Array.from(all.uv) : null, index: Uint32Array.from(all.index), glass: Uint8Array.from(all.glass), largest, ...(bones.length ? { bones } : {}),
+      uv: hasUv ? Float32Array.from(all.uv) : null, index: Uint32Array.from(all.index), glass: Uint8Array.from(all.glass), largest,
+      ...(bones.length ? { bones } : {}), ...(stout.length ? { stout: Float32Array.from(stout) } : {}),
     }
   }
 

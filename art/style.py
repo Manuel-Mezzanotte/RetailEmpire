@@ -83,6 +83,13 @@ class people:
     locks_back = [([(130, 38, 0.012), (143, 54, 0.037), (152, 74, 0.035), (156, 100, 0.012)], (0.020, 0.052, 0.056, 0.018), (0.012, 0.024, 0.024, 0.010)),
                   ([(-170, 32, 0.014), (-176, 52, 0.040), (-179, 78, 0.037), (-176, 110, 0.010)], (0.022, 0.056, 0.060, 0.020), (0.012, 0.026, 0.026, 0.010)),
                   ([(-122, 38, 0.012), (-136, 54, 0.036), (-143, 76, 0.033), (-144, 102, 0.010)], (0.020, 0.050, 0.054, 0.018), (0.012, 0.024, 0.024, 0.010))]
+    # la corporatura: di quanto si allarga una persona molto robusta. Il busto a ogni quota, davanti, di lato e dietro; braccia e gambe dall'attacco
+    # (0) al polso o alla caviglia (1), quanto più grosse e quanto più in fuori; le guance
+    girth = dict(torso=([(0.32, 0.022), (0.50, 0.032), (0.58, 0.050), (0.66, 0.060), (0.76, 0.052), (0.86, 0.030), (0.95, 0.012), (1.06, 0.004)],
+                        [(0.32, 0.022), (0.50, 0.036), (0.58, 0.040), (0.66, 0.038), (0.76, 0.032), (0.86, 0.022), (0.95, 0.012), (1.06, 0.004)],
+                        [(0.32, 0.022), (0.50, 0.034), (0.58, 0.032), (0.66, 0.024), (0.76, 0.020), (0.86, 0.018), (0.95, 0.010), (1.06, 0.004)]),
+                 arm=([(0, 0.014), (0.3, 0.017), (0.5, 0.015), (0.8, 0.008), (1, 0.0)], [(0, 0.010), (0.35, 0.020), (0.7, 0.012), (1, 0.0)]),
+                 leg=([(0, 0.030), (0.25, 0.026), (0.5, 0.014), (0.7, 0.006), (1, 0.0)], [(0, 0.008), (0.5, 0.004), (0.7, 0.002), (1, 0.0)]), cheeks=0.012)
     # la busta della spesa: larga, profonda e alta; quanto pende sotto il palmo e quanto sta in fuori; i soffietti; il disco (raggio, quota)
     bag = dict(wide=0.32, deep=0.17, high=0.30, strap=0.10, out=0.070, fold=0.026, disc=(0.095, 0.145))
     # la chiave di chi monta: dal palmo al centro della testa; quanto spunta dietro la mano e fin dove va la gomma; il manico (largo, spesso);

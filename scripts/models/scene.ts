@@ -13,7 +13,10 @@ const TURNED = 25
 const OWNER = { clip: 'idle', skin: '#eec5a3', hair: '#5a3a26', face: ['owner', 'calm'] }
 const COLORS: Readonly<Record<string, readonly string[]>> = {
   hair: ['#6f4a30'], top: ['#2f4a75', '#22385b', '#f4f5f2'], pants: ['#5b7fa8', '#8fb0d0'], shoes: ['#f4f5f2', '#cfd6d8', '#f4f5f2'],
+  hat: ['#2f6fa8', '#1f4f7d', '#f4e3bd'], glasses: ['#3a3f45'], bag: ['#d3ad78', '#008577', '#8f7048'], wrench: ['#c6ced3', '#ff9433'],
 }
+/** I pezzi del proprietario, come nel guardaroba. Cappello, occhiali, busta e chiave si vedono solo a chiederli. */
+export const OWN: readonly string[] = ['body', 'hair_quiff', 'top_hoodie', 'pants_jeans', 'shoes_low']
 
 interface Copy { readonly turn: number; readonly [word: string]: unknown }
 export interface Placed extends Copy { readonly at: readonly [x: number, y: number] }
@@ -31,14 +34,11 @@ export const choices = ({ files }: ModelIndex): string[] => Object.entries(files
 export const chosen = (index: ModelIndex, words: readonly string[]): string | undefined =>
   choices(index).find((choice) => words.includes(choice.split(' ').at(-1) as string))
 
-/** I vestiti addosso: di ogni posto il primo che c'è, o quello chiesto per nome. */
+/** I vestiti addosso: quelli del proprietario, e i pezzi chiesti per nome al posto dei suoi. */
 function outfit(pieces: readonly string[], words: readonly string[]): Record<string, readonly string[]> {
-  const worn = new Map<string, string>()
-  for (const piece of pieces) {
-    const [place] = piece.split('_')
-    if (!worn.has(place) || words.includes(piece)) worn.set(place, piece)
-  }
-  return Object.fromEntries([...worn].map(([place, piece]) => [piece, COLORS[place] ?? []]))
+  const place = (piece: string) => piece.split('_')[0], asked = pieces.filter((piece) => words.includes(piece))
+  const worn = [...OWN.filter((own) => !asked.some((piece) => place(piece) === place(own))), ...asked]
+  return Object.fromEntries(worn.map((piece) => [piece, COLORS[place(piece)] ?? []]))
 }
 
 export function sceneOf(choice: string, model: Model, words: readonly string[] = []): Scene {

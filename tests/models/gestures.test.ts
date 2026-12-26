@@ -48,9 +48,12 @@ test('M25: durata, contatto, parte che si ripete e piedi sono quelli scritti in 
   assert.deepEqual(gesture('take_low', { motion: { touch: 0.2 } }), ['al contatto'])
   assert.deepEqual(gesture('door_left_mid', { motion: { repeat: [0.3, 0.722] } }), ['la posa'])
   assert.deepEqual(gesture('take_mid', { motion: { seconds: 1.5 } }).at(0), 'dura')
-  assert.deepEqual(gesture('idle', { take: raised('hips', -0.02) }), ['pavimento', 'pavimento'])
+  // i piedi si guardano uno per volta, con ogni paio di scarpe
+  const everyFoot = (text: string) => [...people.shapes.keys()].filter((name) => /^shoes_.*_near$/.test(name)).flatMap(() => [text, text])
+  assert.ok(everyFoot('').length >= 6)
+  assert.deepEqual(gesture('idle', { take: raised('hips', -0.02) }), everyFoot('pavimento'))
   // un ciclo del passo fa un metro e mezzo: con una strada diversa i piedi scivolano
-  assert.deepEqual(gesture('walk', { motion: { stride: 1.2 } }), ['scivola', 'scivola'])
+  assert.deepEqual(gesture('walk', { motion: { stride: 1.2 } }), everyFoot('scivola'))
   assert.deepEqual(checkMotions(people, {}).length, people.takes.length)
 })
 

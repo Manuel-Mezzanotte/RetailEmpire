@@ -8,6 +8,7 @@ import { ROOT } from '../../scripts/models/catalog'
 import { readGlb, type Model } from '../../scripts/models/glb'
 import { choices, chosen, sceneOf, type Placed, type Scene, type View } from '../../scripts/models/scene'
 import type { ModelIndex } from '../../src/shared/models'
+import wardrobe from '../../src/shared/wardrobe.json'
 
 const index = JSON.parse(readFileSync(path.join(ROOT, 'public/models/index.json'), 'utf8')) as ModelIndex
 const open = (choice: string): Model => readGlb(readFileSync(path.join(ROOT, `public/models/${choice.startsWith('building') ? 'building' : choice.replace(' ', '/')}.glb`)))
@@ -68,10 +69,11 @@ test('guardare un modello: basta l’ultima parola, e un nome che non c’è non
   for (const words of [[], ['furniture'], ['building'], ['999']]) assert.equal(chosen(index, words), undefined)
 })
 
-test('guardare le persone: si vede il primo pezzo di ogni posto, o quello chiesto per nome', () => {
-  const model = open('people'), hair = model.shapes.get('hair_quiff_near') as NonNullable<ReturnType<Model['shapes']['get']>>
-  for (const lod of ['near', 'far']) model.shapes.set(`hair_bun_${lod}`, hair)
-  const wear = (...words: string[]) => Object.keys(all(sceneOf('people', model, words))[0].wear as object).filter((piece) => piece.startsWith('hair'))
-  assert.deepEqual(wear('people'), ['hair_quiff'])
-  assert.deepEqual(wear('people', 'hair_bun'), ['hair_bun'])
+test('guardare le persone: si vede il proprietario con i suoi vestiti, o con il pezzo chiesto per nome', () => {
+  const model = open('people'), wear = (...words: string[]) => Object.keys(all(sceneOf('people', model, words))[0].wear as object).sort()
+  // gli stessi pezzi del guardaroba, e nient'altro: cappello, occhiali e busta non li ha chiunque
+  const his = wardrobe.items.filter(({ id }) => wardrobe.outfits['owner-1'].includes(id)).map(({ shape }) => shape)
+  assert.deepEqual(wear('people'), ['body', ...his.filter((shape) => shape.includes('_'))].sort())
+  assert.deepEqual(wear('people', 'hair_bun'), ['body', 'hair_bun', 'pants_jeans', 'shoes_low', 'top_hoodie'])
+  assert.deepEqual(wear('people', 'hat_cap', 'bag'), ['bag', 'body', 'hair_quiff', 'hat_cap', 'pants_jeans', 'shoes_low', 'top_hoodie'])
 })
