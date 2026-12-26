@@ -3,7 +3,7 @@
 **Fermi dal pomeriggio del 26 dicembre 2026**, per scelta di Manuel: si riparte quando lo dice lui. Questa pagina la aggiorna chi unisce, a ogni unione.
 
 - **Il gioco in vetrina** è quello della sedicesima unione, `87388a5`. È acceso su http://localhost:3060 ed è rimasto quello apposta, perché Manuel ci può giocare.
-- **Il ramo `first-store`** è avanti di un'unione, la diciassettesima: aggiunge i salvataggi più robusti, due ritocchi nel negozio 3D e le pagine dei conti, che per ora stanno solo in una pagina di prova. Alla ripresa si riparte da lì.
+- **Il ramo `first-store`** è avanti di un'unione, la diciassettesima: aggiunge i salvataggi più robusti, due ritocchi nel negozio 3D e le pagine dei conti, che per ora stanno solo in una pagina di prova. Passano `verify`, le partite a caso e, nel browser, il percorso intero e i pezzi toccati. Alla ripresa si riparte da lì.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -29,7 +29,7 @@
 ## Che cosa manca
 
 - **Giro 2:** «Portami lì» (SC-161); in «Magazzino», passare dai prodotti agli scaffali con i loro moduli (SC-81).
-- **Giro 3, i conti:** «Prezzi», «Registro» e «Conto» (SC-82, SC-86, SC-89) sono disegnati in `/dev/finance`, con le regole finte. Manca il loro posto nel tablet vero, e le regole non sanno ancora cambiare un prezzo (`price.set`, SO-03…05).
+- **Giro 3, i conti:** «Prezzi», «Registro» e «Conto» (SC-82, SC-86, SC-89) sono disegnati in `/dev/finance`, con le regole finte. Manca il loro posto nel tablet vero. Le regole per cambiare un prezzo (`price.set`, SO-03…05) sono a metà, nel ramo `first-store-prices`.
 - **Giro 3, il resto:** scegliere gli orari (SC-135); saltare alla prossima apertura (PA-76…85); come si vede un livello nuovo (AS-106); aperto o chiuso sulla porta (AS-49); i suoni; le tre proposte per il logo (AS-133).
 - **Giro 4:** cambiare i pezzi di muro, «Dipingi», le prove con 400 persone, i conflitti fra due computer, il manuale, il resto delle impostazioni.
 
@@ -47,6 +47,8 @@
 
 - **«Paga» e poi subito Esc:** se il tablet si chiude prima che arrivi la risposta, si riapre da solo su «Ordini inviati». Si paga una volta sola. Con il Mac libero capita solo entro un centesimo di secondo, con il Mac carico più facilmente. È in `src/ui/tablet/products/cart.tsx`, dopo il pagamento.
 - **Le partite salvate con una versione di prima possono non aprirsi**, se da allora è cambiato lo stato. Il gioco lo dice e la copia non si perde, ma il formato è rimasto il numero 1. Finché la fase è in costruzione va bene così; prima di andare online ogni cambio vuole il suo numero e la sua conversione (`src/rules/saves/pack.ts`). I minuti e i prezzi del catalogo invece si possono cambiare: dalla diciassettesima le partite di prima si aprono lo stesso.
+  - Le partite giocate nella vetrina di adesso si aprono con la diciassettesima: controllato con le regole sole, 1.728 salvataggi in momenti diversi della giornata.
+  - **Con i prezzi non si apriranno più:** `first-store-prices` aggiunge una voce allo stato (`money.prices`). Se Manuel ha una partita da tenere, prima di unirlo si scrive la conversione.
 - **«Magazzino» è lento con cento scaffali:** circa 300 ms invece di 20, perché per ogni modulo rifà il conto delle consegne in viaggio (ME-33). È segnato `todo` in `tests/rules/pages.limits.ts`.
 - **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola.
 - **Non provati dopo la diciassettesima unione:** `npm run test:game` intero, solo i pezzi toccati, e `npm run verify:image`. Mai provati: l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
@@ -54,6 +56,6 @@
 ## Per riprendere
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Tutto il lavoro finito dei sottoagenti è dentro `first-store`. Per sapere se un ramo ha qualcosa in più: `git log --no-merges first-store..<ramo>`.
+2. Tutto il lavoro finito è dentro `first-store`. Resta fuori un ramo solo, lasciato a metà: `first-store-prices` (`7c6f617`, su GitHub), le regole dei prezzi. È indietro di qualche unione, e va in conflitto in quattro file: `src/rules/check.ts`, `src/rules/game.ts`, `src/rules/saves/state-shape.ts` e `tests/rules/pages.test.ts`. Per sapere se un altro ramo ha qualcosa in più: `git log --no-merges first-store..<ramo>`.
 3. La vetrina nuova, con `npm run showcase`, quando Manuel non sta giocando su quella accesa.
 4. Il lavoro ricomincia dalle cose piccole del giro 2 e da ciò che manca al giro 3. Dopo ogni unione: `npm run verify`, le prove nel browser dei pezzi toccati, la vetrina nuova e questa pagina.
