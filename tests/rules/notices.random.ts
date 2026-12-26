@@ -29,10 +29,10 @@ function finished(state: State): CatalogId[] {
   const shelves = displays(state).flatMap((piece) => piece.shelves)
   return [...new Set(shelves.flatMap(({ label }) => (label !== null && !shelves.some(({ product, units }) => product === label && units > 0) ? [label] : [])))]
 }
-/** Se il proprietario sta rifornendo un ripiano con quel cartellino; per le buste, solo quello di quella cassa. */
+/** Se al proprietario resta da riempire un ripiano con quel cartellino (ME-54); per le buste, solo quello di quella cassa. */
 function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: Id | null): boolean {
-  return tasks.some(({ work }) => furniture.some(({ id, state, model, shelves }) => state === 'ready' && model !== RACK && (checkout === null || id === checkout)
-    && shelves.some(({ label }, index) => label === product && (work.kind === 'restock' ? work.furniture === id && work.shelves.includes(index + 1) : work.kind === 'restockProduct' && work.product === product))))
+  return tasks.some(({ work, toFill }) => (work.kind !== 'restockProduct' || work.product === product) && furniture.some(({ id, shelves }) => (checkout === null || id === checkout)
+    && shelves.some(({ label }, index) => label === product && toFill.some((place) => keyOf(place) === keyOf({ at: 'onShelf', furniture: id, shelf: index + 1 })))))
 }
 /** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala, e se ci sta già andando lui lo dice; se no la prima consegna che lo porta, o il camion. */
 function remedy(state: State, product: CatalogId, checkout: Id | null = null): object {

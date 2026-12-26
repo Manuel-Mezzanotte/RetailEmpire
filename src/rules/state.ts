@@ -140,6 +140,11 @@ export interface TaskState {
   readonly who: Id
   /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente. */
   trip: Trip | null
+  /**
+   * Di «Rifornisci»: i ripiani che restano da riempire, dal primo (ME-57). Sono quelli a cui mancava qualcosa quando è nato; uno arrivato in
+   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto.
+   */
+  toFill: readonly Stay[]
 }
 /**
  * Un viaggio con la merce: da dove prenderla e dove portarla, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i
