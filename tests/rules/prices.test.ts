@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { PRODUCTS, getProduct } from '../../src/catalog'
 import { advance } from '../../src/rules'
 import { REACH, accepts, mostFor } from '../../src/rules/money/accept'
+import { STREAM, pick, textId } from '../../src/shared/dice'
 import { margin } from '../../src/shared/money'
 import { must, newShop } from './shop'
 
@@ -32,10 +33,19 @@ test('SO-06: ogni cliente ha il suo prezzo massimo per ogni articolo, e niente d
   must(state, { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 })
   advance(state, 2 * 1_440_000)
   assert.deepEqual(all(), first)
-  // dipende da chi è, dal giorno, dall'articolo e dalla partita
-  const part = (seed: number, group: number, day: number, product: string) => mostFor(newShop({ seed }), { group, day }, product) / getProduct(product).price
-  const answers = [part(1, 0, 1, 'rice'), part(2, 0, 1, 'rice'), part(1, 1, 1, 'rice'), part(1, 0, 2, 'rice'), part(1, 0, 1, 'sugar')]
+  // dipende da chi è, dal giorno, dall'articolo e dalla partita: spaghetti e budino costano uguale
+  const most = (seed: number, group: number, day: number, product: string) => mostFor(newShop({ seed }), { group, day }, product)
+  const answers = [most(1, 0, 1, 'spaghetti'), most(2, 0, 1, 'spaghetti'), most(1, 1, 1, 'spaghetti'), most(1, 0, 2, 'spaghetti'), most(1, 0, 1, 'pudding')]
   assert.equal(new Set(answers).size, answers.length, answers.join(' '))
+})
+
+test('regole.md, 4: il prezzo massimo viene dal tiro 29, con gruppo, giorno e prodotto; un centesimo in più non lo paga (SO-06)', () => {
+  const state = newShop({ seed: 7311 })
+  for (let group = 0; group < 130; group++) for (const { id, price } of PRODUCTS.filter(({ phase }) => phase === 1)) {
+    const reach = REACH[pick(1_000, 7311, STREAM.maxPrice, group, 5, textId(id))], most = mostFor(state, { group, day: 5 }, id)
+    assert.ok(most * 1_000 <= price * reach && (most + 1) * 1_000 > price * reach, `${id}: ${most} centesimi, con ${reach} millesimi di ${price}`)
+    assert.deepEqual([accepts(state, { group, day: 5 }, id, most), accepts(state, { group, day: 5 }, id, most + 1)], [true, false])
+  }
 })
 
 test('chi compra davvero si divide come la tabella: diecimila clienti, a ogni prezzo (SO-07)', () => {
