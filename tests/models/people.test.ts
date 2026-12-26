@@ -111,3 +111,34 @@ test('modelli, 8.2: chi è robusto si allarga, e la pelle resta sotto i vestiti'
     assert.ok(stout.high[2] - thin.high[2] > 0.03 && stout.high[2] - thin.high[2] < 0.1, `${top}: la pancia`)
   }
 })
+
+/** Un cliente visto da lontano: che cosa ha in testa, di che colore è la sua maglia, e pelle, capelli e viso. */
+const customers = Object.entries(wardrobe.outfits).filter(([name]) => name.startsWith('customer-')).map(([name, ids]) => {
+  const worn = new Map(ids.map((id) => wardrobe.items.find((item) => item.id === id) ?? assert.fail(`${name}: manca la voce ${id}`)).map((item) => [item.part, item]))
+  const color = (part: string): string => worn.get(part)?.colors[0] ?? assert.fail(`${name} non ha ${part}`)
+  return { name, head: (worn.get('hat') ?? worn.get('hair'))?.shape, top: color('top'), skin: color('skin'), hair: color('hair'), face: worn.get('face')?.shape }
+})
+/** Quanto sono lontani due colori, da 0 a 441. Il giallo e l'arancio dei primi cinque, che si distinguono bene, stanno a 60; un blu jeans e un ottanio a 45. */
+const SIMILAR = 55
+const between = (a: string, b: string): number => Math.hypot(...[1, 3, 5].map((i) => Number.parseInt(a.slice(i, i + 2), 16) - Number.parseInt(b.slice(i, i + 2), 16)))
+
+test('AS-81: venti clienti; due di fila non hanno mai la stessa testa né una maglia di colore simile, e nessuno è uguale a un altro', () => {
+  assert.equal(customers.length, 20)
+  for (const [i, one] of customers.entries()) {
+    const next = customers[(i + 1) % 20]
+    assert.notEqual(one.head, next.head, `${one.name} e ${next.name} hanno la stessa testa`)
+    assert.ok(between(one.top, next.top) > SIMILAR, `${one.name} e ${next.name} hanno la maglia quasi uguale: ${one.top} e ${next.top}`)
+    for (const other of customers.slice(i + 1)) assert.ok(one.head !== other.head || between(one.top, other.top) > SIMILAR, `${one.name} e ${other.name} da lontano sono la stessa persona`)
+  }
+  // i cinque fatti apposta sono diversi in tutto
+  const first = customers.slice(0, 5)
+  assert.equal(new Set(first.map(({ head }) => head)).size, 5)
+  assert.ok(first.every((one, i) => first.slice(i + 1).every((other) => between(one.top, other.top) > SIMILAR)))
+})
+
+test('AS-79: fra i venti clienti ci sono tutti gli otto toni di pelle e gli otto di capelli, e gli anziani li hanno grigi o bianchi', () => {
+  assert.equal(new Set(customers.map(({ skin }) => skin)).size, 8)
+  assert.equal(new Set(customers.map(({ hair }) => hair)).size, 8)
+  const elders = customers.filter(({ face }) => face === 'elder')
+  assert.ok(elders.length >= 2 && elders.every(({ hair }) => ['#a7a5a0', '#d3d7da'].includes(hair)))
+})

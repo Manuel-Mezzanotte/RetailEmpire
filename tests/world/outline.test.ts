@@ -100,7 +100,9 @@ test('AS-101: una persona ha il contorno di tutto ciò che indossa, e la forma l
     assert.equal(one?.kind, 'people')
     // corpo, capelli, maglia, pantaloni e scarpe: cinque pezzi, uno dopo l'altro, tutti della stessa persona
     const pieces = cast.group.children.filter((mesh) => ((mesh as Mesh).geometry as InstancedBufferGeometry).instanceCount > 0 && mesh.name) as Mesh[]
-    const its = new Set(pieces.filter(({ geometry: { attributes } }) => Array.from({ length: 512 }, (_, i) => attributes.aWho.array[i]).slice(0, 9).includes(row ?? -1)).map(({ name }) => name))
+    // di ogni pezzo contano solo i posti occupati: in quelli vuoti resta scritto 0, che è anche il numero di una persona
+    const worn = ({ geometry }: Mesh): number[] => Array.from({ length: (geometry as InstancedBufferGeometry).instanceCount }, (_, i) => geometry.attributes.aWho.array[i])
+    const its = new Set(pieces.filter((mesh) => worn(mesh).includes(row ?? -1)).map(({ name }) => name))
     assert.ok(its.size >= 5, `solo ${its.size} pezzi`)
     const count = [...its].reduce((sum, name) => sum + (pieces.filter((mesh) => mesh.name === name)[near ? 0 : 1].geometry.attributes.position.count), 0)
     assert.equal(geometry.attributes.position.count, count)
