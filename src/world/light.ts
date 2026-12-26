@@ -5,7 +5,7 @@ import type { Level } from './quality'
 
 const SUN = '#fff3df', SUN_POWER = 2
 /** Da dove arriva il sole. */
-const FROM = new Vector3(-18, 42, 24).normalize()
+export const SUN_FROM = new Vector3(-18, 42, 24).normalize()
 const SKY = '#ffffff', GROUND = '#cfc6b8'
 /** Senza i riflessi della stanza la luce del cielo dev'essere più forte, altrimenti Media e Bassa vengono scure. */
 const SKY_POWER = { reflections: 1.15, plain: 2.1 }
@@ -31,7 +31,7 @@ export class Light {
   /** La mappa delle ombre copre questo terreno e un po' intorno, niente di più: più è piccolo, più le ombre sono precise. */
   cover(area: Area, around = AROUND): void {
     const { sun } = this, { camera } = sun.shadow, middle = new Vector3((area.minX + area.maxX) / 2, 0, (area.minZ + area.maxZ) / 2)
-    const view = new Matrix4().lookAt(FROM, new Vector3(), new Vector3(0, 1, 0)).transpose(), corner = new Vector3()
+    const view = new Matrix4().lookAt(SUN_FROM, new Vector3(), new Vector3(0, 1, 0)).transpose(), corner = new Vector3()
     let left = 0, right = 0, bottom = 0, top = 0, back = 0, front = 0
     for (let i = 0; i < 8; i++) {
       corner.set(i & 1 ? area.maxX + around : area.minX - around, i & 2 ? TALLEST : 0, i & 4 ? area.maxZ + around : area.minZ - around).sub(middle).applyMatrix4(view)
@@ -39,7 +39,7 @@ export class Light {
       back = Math.min(back, corner.z); front = Math.max(front, corner.z)
     }
     sun.target.position.copy(middle)
-    sun.position.copy(middle).addScaledVector(FROM, front + 5)
+    sun.position.copy(middle).addScaledVector(SUN_FROM, front + 5)
     Object.assign(camera, { left, right, bottom, top, near: 1, far: front - back + 10 })
     camera.updateProjectionMatrix()
     this.stale = true

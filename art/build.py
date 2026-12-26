@@ -107,6 +107,7 @@ def jobs():
     out.append(Job('', 'building', 'building', building))
     out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))
     out.append(Job('', 'sign', 'sign', lambda: many('sign', *importlib.import_module('store_sign').sign())))
+    out.append(Job('', 'outdoor', 'outdoor', lambda: many('outdoor', importlib.import_module('outdoor').outdoor(kit.Model), {})))
     return [job for job in out if job.wanted()]
 
 

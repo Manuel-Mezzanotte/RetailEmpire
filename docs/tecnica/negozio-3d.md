@@ -100,6 +100,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
   network.ts                quanto si aspetta la rete quando tace
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
+  gardens, surroundings              che cosa c'è intorno all'isolato, e dove; alberi e case che si nascondono, e la loro ombra
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
   prints, pack-sheet, labels, product-colors     che cosa è stampato su confezioni e colli
@@ -113,7 +114,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
   shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
   report.ts                 dove va a finire un errore
-  da fare: passing (7.7), signals (icone, incassi), outdoor (camion, auto, alberi, stagioni)
+  da fare: passing (7.7), signals (icone, incassi), il camion e le auto, le stagioni
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
 src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
 tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
@@ -302,7 +303,9 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 ### 5.1 L'edificio aperto dall'alto
 
 - **Il tetto è nascosto** mentre si gioca. Si vede nel menu iniziale e quando il giocatore sceglie di guardare da fuori; in quel caso l'interno non si disegna. 💡
-- **Niente copre la sala** (AS-55). Alberi, lampioni e pensiline fra la telecamera e l'interno aperto non si disegnano; la loro ombra resta. È lo stesso conto della pioggia (5.5), fatto una volta per ogni oggetto. 💡 ❓
+- **Niente copre la sala** (AS-55). Alberi, case e siepi fra la telecamera e un terreno comprato non si disegnano; la loro ombra resta. A ogni fotogramma si fa un conto solo per cosa, come se l'occhio fosse una luce: la sua ombra tocca un terreno comprato? Si nasconde anche ciò che copre il punto guardato, e ciò che si guarderebbe da dentro. ✅
+  - Sparisce e torna in un quarto di secondo, a puntini, e torna solo quando è fuori di un metro: sul confine non va e viene. 💡
+  - Lampioni e pensiline, dalla fase 2, seguiranno lo stesso conto. ❓
 - **I muri stanno sulla linea fra due caselle** (CO-05). Quali pezzi esistono, e da che altezza comincia il vetro, è in CO-127; spessore, altezza e angoli sono in [modelli.md](modelli.md), 2 e 3.1. Quelli esterni il gioco li mette 8 cm più in fuori: la faccia interna sta sulla linea, e dentro non tolgono spazio a nessuno. ✅
 - **I pilastrini** chiudono solo gli angoli che sporgono, uno per angolo, alto come il più alto dei suoi due lati. ✅ *Perché uno:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio. In un angolo che rientra due muri esterni si incrociano da soli.
 - **Sono fusi come gli arredi**, un piano alla volta: una forma opaca e una di vetro. Ogni vertice sa da che parte dell'edificio sta (nord, est, sud, ovest o dentro) e che tinta ha. Cambiando un pezzo si rifà tutto il piano: 0,7 ms con mille pezzi. ✅ La tinta è del bordo, non del pezzo: una vetrata messa al posto di un muro la tiene (CO-128).
@@ -319,8 +322,12 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
+- **Intorno all'isolato** (AS-68) ci sono, sempre uguali, un marciapiede come il nostro oltre la strada, con i suoi alberi, sette case con il giardino e un praticello di fronte al passaggio del camion; sugli altri tre lati un bosco rado. Il posto di ogni cosa è scritto a mano in `gardens.ts`. 💡 Sono fusi in quadri di 48 metri, senza ombre vere. ✅ Misurato: da 1 a 4 chiamate in più, al massimo 40.000 triangoli.
+  - **La loro ombra è un disegno solo**, fatto all'apertura: le forme da lontano schiacciate a terra lungo il sole. Lo stende il terreno, che lì spegne la luce del sole: stesso tono delle ombre vere, e nessuna chiamata in più. *Perché:* le ombre vere arrivano solo intorno al lotto (5.3), e devono restare anche quando l'albero sparisce. ✅ C'è anche nella qualità Bassa: senza, gli alberi sembrano sospesi.
+  - **L'erba** ha due toni a chiazze larghe. Ciuffi e fiori si vedono solo da vicino: dalla distanza normale sembrerebbero granelli. 💡
+  - **Se `outdoor.glb` non c'è**, intorno resta solo il prato e si gioca lo stesso.
 - **La strada e il suo marciapiede** (CO-10) corrono lungo tutto il lato sud dell'isolato, e si disegnano ancora per 20 metri oltre i due capi. Il marciapiede è largo due metri, righe 85 e 86. La strada comincia dalla riga 87, e lì si posano gli attraversamenti (CO-88). 💡 *Perché due metri:* dalla fase 3 un ladro se ne va di lì, e chi lo insegue deve potergli arrivare accanto (SQ-141). Il capo più lontano è sempre ad almeno 60 metri dalla porta.
-- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅
+- **Il marciapiede di chi gioca è lo stesso pavimento** di quello pubblico: anche lui è a raso, e lo disegna il terreno, non un arredo ([modelli.md](modelli.md), 3.1). Il cordolo c'è solo dove il marciapiede finisce: verso l'asfalto, il prato e la strada. *Perché:* due lastre una sull'altra sfarfallano, e fra le due si vedeva la riga. ✅ Ce n'è uno più sottile, 12 cm, anche dove l'asfalto del piazzale tocca il prato. 💡
 - **Quando arriva una struttura nuova** ([formati.md](formati.md), 4) la vista la confronta con quella di prima e rifà solo ciò che è cambiato: muri, tinte, strisce di luce o terreno. 💡
 
 ### 5.2 Più piani
