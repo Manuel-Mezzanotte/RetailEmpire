@@ -31,10 +31,18 @@ export async function whereStill(thing: Locator): Promise<Awaited<ReturnType<typ
   return assert.fail(`non sta mai ferma: ${thing}`)
 }
 
+/** Cambia la finestra, e aspetta che la pagina se ne sia accorta: il disegno dopo è già quello nuovo. */
+export async function resize(page: Page, size: { readonly width: number; readonly height: number }): Promise<void> {
+  await page.setViewportSize(size)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
 /** SC-171: le scritte più basse di 14 che si vedono adesso, e i pulsanti più bassi o più stretti di 32. */
 export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [...document.body.querySelectorAll('*')].flatMap((node) => {
   // il segnaposto di Next in sviluppo sta in una sua ombra, e qui non si conta
-  const box = node.getBoundingClientRect(), style = getComputedStyle(node)
+  // un pulsante può essere cliccabile su tutto il suo riquadro: allora conta quello
+  const whole = node.tagName === 'BUTTON' && getComputedStyle(node, '::after').position === 'absolute' ? (node as HTMLElement).offsetParent : null
+  const box = (whole ?? node).getBoundingClientRect(), style = getComputedStyle(node)
   if (!box.width || !box.height || style.visibility === 'hidden') return []
   const said = `${node.tagName} «${(node.textContent ?? '').slice(0, 30)}»`
   return [
@@ -45,7 +53,8 @@ export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [
 
 /**
  * SC-183: ciò che si taglia o esce dal suo riquadro quando ogni frase cresce di un terzo, come passando da una lingua all'altra. Cresce con
- * parole sue, e poi torna com'era. `which`: dove guardare; `around`: il riquadro da cui niente deve uscire.
+ * parole sue, e poi torna com'era. `which`: dove guardare; `around`: il riquadro da cui niente deve uscire. Ciò che scorre può andare più
+ * giù di quel che si vede (SC-172), mai di lato.
  */
 export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3, dt, dd, li', around = 'section, [role=dialog], [role=alertdialog] > div'): Promise<string[]> => page.evaluate(([which, around]) => {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
@@ -56,11 +65,52 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
     text.nodeValue = `${now} ${now.slice(0, Math.ceil(now.length / 3))}`
   }
   const wrong = [...document.body.querySelectorAll(which)].flatMap((node) => {
+    let scroller = node.parentElement
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
     const box = node.getBoundingClientRect(), out = node.closest(around)?.getBoundingClientRect()
     if (!box.width || getComputedStyle(node).visibility === 'hidden') return []
-    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && box.bottom <= out.bottom + 0.5)
+    const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 0.5))
     return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
   })
   for (const [text, before] of kept) text.nodeValue = before
   return wrong
 }, [which, around] as const)
+
+/** Quanto si legge una scritta sul suo fondo, da 1 a 21: il conto dei siti accessibili (WCAG 2.2, 1.4.3). */
+export function contrast(one: readonly number[], other: readonly number[]): number {
+  const light = (rgb: readonly number[]): number => {
+    const [red, green, blue] = rgb.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  }
+  const [low, high] = [light(one), light(other)].sort((a, b) => a - b)
+  return (high + 0.05) / (low + 0.05)
+}
+
+/**
+ * Le scritte che si leggono male: meno di 4,5 a 1 sul loro fondo. Il fondo si dipinge davvero, uno strato sopra l'altro. Dietro al vetro delle
+ * barre c'è il negozio, che può essere di ogni colore: si prova con il bianco e con il nero.
+ */
+export async function hardToRead(page: Page): Promise<string[]> {
+  const written = await page.evaluate(() => {
+    const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+    if (!paint) throw new Error('qui non si può dipingere')
+    return [...document.querySelectorAll('.on-bar, .on-bar *, section *, [role=dialog] *, [role=alertdialog] *')].flatMap((node) => {
+      const box = node.getBoundingClientRect(), style = getComputedStyle(node), text = [...node.childNodes].filter((inside) => inside.nodeType === 3).map((inside) => inside.nodeValue).join('').trim()
+      if (!text || !box.width || !box.height || style.visibility === 'hidden' || node.closest('[inert]')) return []
+      const layers: string[] = []
+      for (let at: Element | null = node; at; at = at.matches('.on-bar') ? null : at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor)
+      return ['#fff', '#000'].map((behind) => {
+        for (const layer of [behind, ...layers]) {
+          paint.fillStyle = layer
+          paint.fillRect(0, 0, 1, 1)
+        }
+        const under = [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3)
+        paint.fillStyle = style.color
+        paint.fillRect(0, 0, 1, 1)
+        return { text: text.slice(0, 40), under, color: [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3) }
+      })
+    })
+  })
+  assert.ok(written.length > 0, 'non si legge niente')
+  return written.flatMap(({ text, under, color }) => contrast(color, under) < 4.5 ? [`«${text}»: rgb(${color}) su rgb(${under})`] : [])
+}
