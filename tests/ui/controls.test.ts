@@ -68,14 +68,35 @@ test('SC-03: aprire un riquadro chiude quello di prima, e il negozio lascia ciò
   assert.deepEqual(open(), { is: 'nothing' })
   controls.openTablet('build')
   assert.deepEqual(open(), { is: 'tablet', section: 'build' })
-  pick({ furniture: 7, shelf: 3 })
-  assert.deepEqual([open(), drawn()], [{ is: 'card', of: 7, shelf: 3 }, ['select {"furniture":7}']])
   controls.take('checkout-compact', 60_000)
-  assert.deepEqual([open().is, drawn(), pages()], ['placing', ['select null', 'hold {"model":"checkout-compact"}'], ['build checkout-compact']])
+  assert.deepEqual([open().is, drawn(), pages()], ['placing', ['hold {"model":"checkout-compact"}'], ['build checkout-compact']])
+  pick({ furniture: 7, shelf: 3 })
+  assert.deepEqual([open(), drawn(), pages()], [{ is: 'card', of: 7, shelf: 3 }, ['hold null', 'select {"furniture":7}'], []])
   pick({ furniture: 8 })
-  assert.deepEqual([open(), drawn(), pages()], [{ is: 'card', of: 8, shelf: null }, ['hold null', 'select {"furniture":8}'], []])
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: 8, shelf: null }, ['select {"furniture":8}']])
+  controls.take('checkout-compact', 60_000)
+  assert.deepEqual([open().is, drawn()], ['placing', ['select null', 'hold {"model":"checkout-compact"}']])
+  controls.openTablet('build')
+  assert.deepEqual([open().is, drawn()], ['tablet', ['hold null']])
+  controls.close()
+  pick({ furniture: 8 })
+  drawn()
   controls.openTablet('build')
   assert.deepEqual([open().is, drawn()], ['tablet', ['select null']])
+})
+
+test('SC-03: con il tablet aperto un clic sul negozio è cominciato prima che si aprisse: non lo chiude, e non fa niente', (t) => {
+  const { controls, open, pick, walk, sent, drawn } = start(t)
+  controls.openTablet('build')
+  pick({ cell: FAR })
+  pick({ furniture: 7 })
+  walk()
+  assert.deepEqual([open(), sent, drawn()], [{ is: 'tablet', section: 'build' }, [], []])
+  // chiuso il tablet valgono di nuovo
+  controls.close()
+  walk()
+  pick({ furniture: 7 })
+  assert.deepEqual([open().is, sent.length], ['card', 1])
 })
 
 test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (t) => {
@@ -242,6 +263,7 @@ test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e b
     await refused()
     act()
     assert.equal(beside(), null, String(act))
+    controls.close()
   }
   await reply({ ok: true })
   // e i quattro secondi del rifiuto di prima non accorciano quello dopo

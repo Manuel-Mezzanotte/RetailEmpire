@@ -18,17 +18,25 @@ export async function tabTo(page: Page, name: string): Promise<void> {
   assert.fail(`con Tab non si arriva a «${name}»`)
 }
 
+/** Aspetta che i caratteri siano arrivati: con un altro carattere un pulsante è largo diverso, e quando arriva quello giusto si sposta. */
+export const lettered = (page: Page): Promise<unknown> => page.evaluate(() => document.fonts.ready.then(() => null))
+
 /** Dove sta una cosa nella finestra. */
 export const where = async (thing: Locator) => await thing.boundingBox() ?? assert.fail(`non si vede: ${thing}`)
-/** Dove si ferma una cosa che compare muovendosi, come il tablet. */
+/**
+ * Dove si ferma una cosa che compare muovendosi, come il tablet. Si aspetta la fine del movimento vero, suo o di ciò che la contiene, e non un
+ * tempo: con il computer occupato una cosa può restare ferma un attimo prima ancora di cominciare a muoversi.
+ */
 export async function whereStill(thing: Locator): Promise<Awaited<ReturnType<typeof where>>> {
-  for (let before = await where(thing), times = 0; times < 40; times++) {
-    await thing.page().waitForTimeout(50)
-    const now = await where(thing)
-    if (JSON.stringify(now) === JSON.stringify(before)) return now
-    before = now
-  }
-  return assert.fail(`non sta mai ferma: ${thing}`)
+  await thing.evaluate(async (node) => {
+    for (;;) {
+      const moving: Animation[] = []
+      for (let at: Element | null = node; at; at = at.parentElement) moving.push(...at.getAnimations())
+      if (moving.length === 0) return
+      await Promise.allSettled(moving.map((motion) => motion.finished))
+    }
+  })
+  return where(thing)
 }
 
 /** Cambia la finestra, e aspetta che la pagina se ne sia accorta: il disegno dopo è già quello nuovo. */
