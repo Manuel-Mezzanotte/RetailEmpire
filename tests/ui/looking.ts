@@ -44,10 +44,13 @@ export const settled = (page: Page): Promise<unknown> => page.evaluate(async () 
   await Promise.allSettled(document.getAnimations().filter((motion) => motion.effect?.getComputedTiming().endTime !== Infinity).map((motion) => motion.finished))
 })
 
-/** Cambia la finestra, e aspetta che la pagina se ne sia accorta: il disegno dopo è già quello nuovo. */
+/** Aspetta che la pagina si sia ridisegnata: ciò che le è appena successo si vede già. */
+export const redrawn = (page: Page): Promise<unknown> => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+
+/** Cambia la finestra, e aspetta che la pagina se ne sia accorta. */
 export async function resize(page: Page, size: { readonly width: number; readonly height: number }): Promise<void> {
   await page.setViewportSize(size)
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await redrawn(page)
 }
 
 /** SC-171: le scritte più basse di 14 che si vedono adesso, e i pulsanti più bassi o più stretti di 32. */

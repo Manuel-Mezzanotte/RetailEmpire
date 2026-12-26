@@ -1,17 +1,20 @@
 // Le pagine del tablet: Costruisci, Prodotti, la scheda di un prodotto, Finanze.
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
-import type { CatalogId, Cents, Time } from '../../shared/basics'
+import type { CatalogId, Cents, Size, Time } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
-const { count, fullMoney, money, hour, weekday } = format.it
+const { count, fullMoney, money, hour, weekday, duration, percent } = format.it
 const DAY = 1_440_000
-/** L'ora di un arrivo; se non è oggi, anche il giorno: «alle 10:40», «martedì alle 01:20». */
-const when = (at: Time, now: Time): string => {
+/** Il giorno di un arrivo, se non è oggi: «martedì». */
+const otherDay = (at: Time, now: Time): string | null => {
   const [then, today] = [at, now].map((time) => Math.floor(time / DAY) + 1)
-  return `${then === today ? '' : `${weekday(then)} `}alle ${hour(at)}`
+  return then === today ? null : weekday(then)
 }
+/** L'ora di un arrivo, dentro una frase: «alle 10:40», «martedì alle 01:20». */
+const when = (at: Time, now: Time): string => [otherDay(at, now), `alle ${hour(at)}`].filter(Boolean).join(' ')
+const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const crateCount = (crates: number): string => plural(crates, '1 collo', `${count(crates)} colli`)
 /** Che cosa manca in sala per un prodotto, dalla categoria del catalogo (ME-24). */
 const LACKING: Readonly<Record<string, string>> = { shelving: 'uno scaffale', refrigeration: 'un frigo', checkouts: 'una cassa' }
@@ -42,6 +45,10 @@ export const tablet = {
   },
   products: {
     buttons: {
+      // le pagine, sotto i nomi delle sezioni (SC-70); «Ordini inviati» sta sotto i reparti (SC-77)
+      order: 'Ordina',
+      stockroom: 'Magazzino',
+      sent: 'Ordini inviati',
       add: '+1 collo',
       // nel carrello, ai lati di quanti colli sono
       less: '−1',
@@ -54,8 +61,10 @@ export const tablet = {
     },
     info: {
       crateCost: 'Il prezzo è quello di tutto il collo, non di un pezzo.',
+      room: 'La merce in viaggio conta come già arrivata.',
     },
     words: {
+      pages: 'Pagine',
       groups: 'Reparti',
       supplies: 'Materiali',
       search: 'Cerca un prodotto',
@@ -87,6 +96,25 @@ export const tablet = {
       shortCheckout: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per una cassa`,
       shortGoods: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per la prima merce`,
       shortBags: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per le buste`,
+      // gli ordini inviati (SC-79)
+      noOrders: 'Nessun ordine in viaggio.',
+      goodsComing: 'Che cosa arriva',
+      arrival: 'Arriva',
+      left: 'Quanto manca',
+      arrivesAt: ({ at, now }: { at: Time; now: Time }) => {
+        const day = otherDay(at, now)
+        return day ? `${capital(day)} ${hour(at)}` : hour(at)
+      },
+      timeLeft: ({ left }: { left: Time }) => (left === 0 ? 'Aspetta posto sul camion' : duration(left)),
+      // il magazzino (SC-80)
+      noGoods: 'Qui vedrai la merce che non è in sala.',
+      room: 'Posto libero',
+      roomLeft: ({ free, space }: { free: Size; space: Size }) => `Posto libero: ${percent(Math.floor((free * 100) / space) * 10)}`,
+      noRacks: 'Nel retro non c’è ancora uno scaffale: la merce resta allo scarico.',
+      product: 'Prodotto',
+      inStockroom: 'In magazzino',
+      atDock: 'Allo scarico',
+      coming: 'In viaggio',
     },
   },
 } satisfies Topic

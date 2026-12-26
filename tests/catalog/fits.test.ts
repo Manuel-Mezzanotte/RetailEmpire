@@ -39,7 +39,6 @@ test('CA-12: dove non si tiene merce non ci sta niente', () => {
   assert.deepEqual(why('self-checkout-desk', 'paper-bags'), { code: 'impossible' })
 })
 
-// ME-111 e ME-112 non stanno nei nomi: finiscono quando le buste si ordinano e si portano, nel giro 2, e `rules:missing` le crederebbe già costruite.
 test('CA-42: in sala le buste di carta stanno solo nelle casse, e nelle casse non sta altro', () => {
   assert.deepEqual(homes('paper-bags', false), ['108', '109', '110', '111', '112', '113'])
   assert.deepEqual(why('wall-shelf-small', 'paper-bags'), { code: 'impossible' })

@@ -59,7 +59,7 @@ export function shelfCards(state: State, piece: FurnitureState): readonly ShelfC
         // che cosa ci può stare, e perché il resto no, lo dice la pagina che si apre (SC-61). A una cassa non si dà un prodotto (ME-112)
         assign: checkout ? HIDDEN : null,
         free: label === null ? HIDDEN : whyNotAssign(state, piece, [number], null),
-        takeBack: HIDDEN,                          // compare con il suo lavoro
+        takeBack: whyNotWork(state, ownerOf(state), { kind: 'takeBack', furniture: piece.id, shelves: [number] }),
       },
     }
   })

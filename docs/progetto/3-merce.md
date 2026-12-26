@@ -157,7 +157,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-45 · Senza magazzino.** Finché non c'è un arredo da deposito, tutta la merce resta allo scarico e da lì si porta in sala. `fase 1 · guida 54`
 
-**ME-46 · 💡 Dallo scarico non si muove da sola.** Se dopo la consegna si libera posto in magazzino, i colli restano allo scarico finché una persona non li porta dentro con «Porta in magazzino». *Perché: uno scarico pieno è un problema che si deve vedere.* `fase 1 · guida 54, 67 e 79`
+**ME-46 · 💡 Dallo scarico non si muove da sola.** Se dopo la consegna si libera posto in magazzino, i colli restano allo scarico finché una persona non li porta dentro con «Porta in magazzino». Li porta tutti, uno per viaggio (ME-58): comincia dal primo posto dello scarico, e smette quando non entra più niente. *Perché: uno scarico pieno è un problema che si deve vedere.* `fase 1 · guida 54, 67 e 79`
 
 ---
 
@@ -181,7 +181,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-53 · 💡 Un ripiano, un arredo o un prodotto.** «Rifornisci» riempie quello che si è scelto: un ripiano solo, tutti i ripiani di un arredo, oppure tutti quelli di un prodotto. `fase 1 · guida 24`
 
-**ME-54 · Fin dove si riempie.** Fino in cima, o finché c'è merce. Se non basta un viaggio se ne fa un altro, e prima di ripartire si ricontrolla quanto manca. `fase 1 · guida 24, 55 e 92`
+**ME-54 · Fin dove si riempie.** Fino in cima, o finché c'è merce. Se non basta un viaggio se ne fa un altro, e prima di ripartire si ricontrolla quanto manca. 💡 In un ordine ogni ripiano si riempie **una volta sola**: arrivato in cima è finito, anche se poi un cliente ne prende. Quanto manca si ricontrolla solo per quello che si sta riempiendo. I ripiani di un ordine sono quelli a cui mancava qualcosa quando lo si è dato: uno già pieno, o assegnato dopo, non ne fa parte. *Perché: con i clienti che comprano un «Rifornisci» non finirebbe mai, e finché non lo automatizzi lo fai a mano.* `fase 1 · guida 24, 55 e 92`
 
 **ME-55 · Un obiettivo più basso.** Con il nodo «Soglia di scorta» il giocatore può fermare il rifornimento a un numero di pezzi scelto per ogni prodotto (cap. 7). Se nei ripiani di quel prodotto non ci stanno tanti pezzi, un avviso lo dice. Quando un ripiano chiede merce alla squadra è scritto nel cap. 6. `fase 3 · guida 24`
 
@@ -211,7 +211,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-64 · 💡 Intanto si vende.** Mentre una persona sistema un ripiano, i clienti possono prendere i pezzi che ci sono già. `fase 1 · guida 105`
 
-**ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua e il rifornimento si riprende con un altro «Rifornisci». Se gli si chiede di portare un altro prodotto, prima rimette quella dove l'ha presa. Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92`
+**ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua e il rifornimento si riprende con un altro «Rifornisci». Se gli si chiede di portare un altro prodotto, prima rimette quella dove l'ha presa; con «Rimetti a posto» fa solo quello, e poi si ferma. Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92`
 
 **ME-66 · 💡 Se intanto il ripiano è cambiato.** Se all'arrivo, o mentre la persona sta sistemando, il ripiano è stato venduto o ha un altro prodotto, il gesto si ferma senza spostare niente (ME-04) e la merce va negli altri ripiani di quel prodotto che hanno posto. Se non ce ne sono torna da dove è partita. Se il ripiano è stato solo spostato, la persona lo raggiunge nel posto nuovo e ricomincia il gesto. `fase 1 · guida 24 e 92`
 
@@ -221,7 +221,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-111 · Le buste le compra il negozio.** Alle casse servono le buste di carta, e il cliente non le paga. Sono un materiale (CA-42), non un prodotto: non hanno un prezzo, nessuno le cerca e non contano fra i prodotti. Per il resto sono merce come le altre: si ordinano a colli interi, arrivano, aspettano allo scarico o in un modulo, e si portano alle casse con «Rifornisci». *Perché come la merce: chi sa riempire uno scaffale sa già fare anche questo.* `fase 1 · dec. 66`
 
-**ME-112 · Una cassa ne tiene 500.** Ogni cassa, con il cassiere o automatica, ha un ripiano solo per loro; l'isola da quattro casse (113) ne ha quattro, da 500 l'uno. È già assegnato: non gli si dà un prodotto e non si libera, e in sala le buste non stanno in nessun altro arredo. Ogni cassa usa e conta solo le sue, anche per dire che il ripiano è vuoto (SQ-156) o che chiede merce (SQ-107). Se al suo posto c'è già chi serve, il collo si posa da una casella accanto e la cassa non si ferma. *Perché un posto già loro: non c'è niente da scegliere, solo da ricordarsi di riempirlo.* `fase 1 · dec. 66`
+**ME-112 · Una cassa ne tiene 500.** Ogni cassa, con il cassiere o automatica, ha un ripiano solo per loro; l'isola da quattro casse (113) ne ha quattro, da 500 l'uno. È già assegnato: non gli si dà un prodotto e non si libera, e in sala le buste non stanno in nessun altro arredo. Ogni cassa usa e conta solo le sue, anche per dire che il ripiano è vuoto (SQ-156) o che chiede merce (SQ-107). Dalla fase 3, se al suo posto c'è già chi serve, il collo si posa da una casella accanto e la cassa non si ferma. *Perché un posto già loro: non c'è niente da scegliere, solo da ricordarsi di riempirlo.* `fase 1 · dec. 66`
 
 ---
 

@@ -191,6 +191,25 @@ test('TECNICA 8: se la scheda grafica si ferma mentre si apre non c’è niente 
   assert.equal(closed.said.at(-1), 'open')
 })
 
+// SC-25 è di Account: qui c'è solo ciò che la sua schermata ha bisogno di sentire
+test('la porta del negozio: se il codice del negozio 3D non arriva, dopo dieci secondi si smette di aspettare e lo si dice', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const said: string[] = [], reported = t.mock.method(console, 'error', () => {}), nobody = () => assert.fail('il negozio non c’è: non si apre niente')
+  Object.assign(window, { stop: () => said.push('le richieste senza risposta si lasciano perdere') })
+  openShop({ ready: 'first-day' }, {
+    place: { append: () => {} } as unknown as HTMLElement, settings: { quality: 'medium', language: 'it', calm: false },
+    tell: (status) => said.push('message' in status ? `${status.is}: ${status.message}` : status.is), opened: nobody, openWire: nobody,
+  })
+  // qui il codice arriva davvero, ma dopo: il tempo della prova passa tutto prima che il file sia letto
+  t.mock.timers.tick(10_000)
+  await settled()
+  assert.deepEqual([said, reported.mock.callCount()], [['loading', 'le richieste senza risposta si lasciano perdere', 'stopped: il sito non ha risposto in 10 secondi'], 1])
+  // arrivato in ritardo, non apre più niente
+  await import('@/world')
+  await settled()
+  assert.equal(said.length, 3)
+})
+
 test('la porta del negozio: chiusa a ogni passo dell’apertura spegne tutto, e da lì in poi non dice più niente', async (t) => {
   const steps: Readonly<Record<string, (shop: ReturnType<typeof start>) => Promise<void>>> = {
     'prima che le regole rispondano': async () => {},
