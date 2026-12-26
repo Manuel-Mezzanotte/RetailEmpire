@@ -77,8 +77,8 @@ def gondola(m, item):
 
 
 def plinth(m, w, middle, deep):
-    """Largo quanto l'asse più bassa, e alto fino a dove comincia il suo fianco: sotto lo smusso si vedrebbe il pavimento."""
-    high = S.plinth + 0.01 + (0 if m.lod else S.soft)
+    """Largo quanto l'asse più bassa, e alto fino a lei: in mezzo si vedrebbe il pavimento."""
+    high = S.plinth + 0.01
     m.box((0, middle, high / 2), (w, deep, high), 'foot', ch=S.soft, skip=('-z', '+z'))
 
 
