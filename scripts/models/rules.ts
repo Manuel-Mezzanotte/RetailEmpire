@@ -18,10 +18,12 @@ const starts = { building: /^(wall|outside|band|trim|frame|#[0-9a-f]{6})$/, othe
 const round = (x: number) => Math.round(x * 1000) / 1000
 const centimetres = (x: number) => `${Math.round(x * 1000) / 10} cm`
 
+/** Ciò che è dipinto o steso sull'asfalto del piazzale, senza spessore: strisce, corsie, marciapiede. */
+const isPainted = (row: Row): boolean => row.posa === 'piazzale' && Number(row.alto) === 0
 /** I limiti della tabella 3.3. */
 export function furnitureLimit(row: Row): Limit {
   const cells = Number(row.largo) * Math.max(1, Number(row.profondo))
-  if (row.posa === 'a-terra') return { near: 300, far: 60, packed: 6 * 1024 }
+  if (row.posa === 'a-terra' || isPainted(row)) return { near: 300, far: 60, packed: 6 * 1024 }
   if (cells <= 1) return { near: 2400, far: 300, packed: 28 * 1024 }
   if (cells <= 2) return { near: 3000, far: 400, packed: 28 * 1024 }
   return { near: 4500, far: 600, packed: 28 * 1024 }
@@ -338,7 +340,7 @@ export function places(row: Row, access: string): Place[] {
 
 export function checkFurniture(model: Model, row: Row, paints: PaintNames | null): Problem[] {
   const limit = furnitureLimit(row)
-  const found = [...checkFile(model, row.codice, names.furniture), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, row.posa !== 'a-terra'), ...unusedZones(model)]
+  const found = [...checkFile(model, row.codice, names.furniture), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, row.posa !== 'a-terra' && !isPainted(row)), ...unusedZones(model)]
   const want = (ok: boolean, rule: string, text: string) => { if (!ok) found.push({ rule, text }) }
   const [width, depth, height] = [Number(row.largo), Number(row.profondo), Number(row.alto)]
   want(model.cells?.[0] === width && model.cells?.[1] === depth, 'M4', `le caselle scritte nel file sono ${model.cells?.join(' × ')}, nel catalogo ${width} × ${depth}`)
@@ -349,6 +351,7 @@ export function checkFurniture(model: Model, row: Row, paints: PaintNames | null
   want(Math.abs(high[1] - low[1] - height) <= 0.05, 'M1', `è alto ${round(high[1] - low[1])} m, nel catalogo ${height}`)
   if (row.posa === 'soffitto') want(Math.abs(high[1]) <= 3 * MM, 'M2', `non tocca il soffitto: il punto più alto è a ${round(high[1])} m`)
   else if (row.posa === 'parete') want(Math.abs(low[2]) <= 3 * MM, 'M2', `non tocca il muro: il dietro è a ${round(low[2])} m`)
+  else if (isPainted(row)) want(low[1] >= 2 * MM && high[1] <= 8 * MM, 'M2', `sta fra ${round(low[1] * 1000)} e ${round(high[1] * 1000)} mm sopra il terreno, dev'essere fra 2 e 8: più in basso sfarfalla, più in alto copre i segni del gioco`)
   else want(Math.abs(low[1]) <= 3 * MM, 'M2', `non appoggia: il punto più basso è a ${round(low[1])} m`)
   want(Math.max(-low[0], high[0]) <= width / 2 + MM, 'M4', `esce di lato dalle sue caselle: ${round(Math.max(-low[0], high[0]))} m su ${width / 2}`)
   // la faccia di un muro esterno sta sulla linea fra le caselle: chi si usa solo da davanti arriva lì, e la tocca
