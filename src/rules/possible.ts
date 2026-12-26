@@ -3,14 +3,13 @@
 // salvandola prenderebbe il posto di una buona. Per questo si guarda sia prima di aprire sia prima di salvare (PA-119).
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
-import { AVATARS, FLOORS, LOTS, PAYING, START_TIME, STEP_ASIDE, SYMBOLS, WALK_CELL, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
+import { AVATARS, DAY, FLOORS, LOTS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
 import { cellFrom, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
-import { cashierOf, scanningOf } from './checkout/serve'
+import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
-import { nextArrival } from './customers/arrivals'
-import { goesOnHere, isShopping, shoppingLasts } from './customers/shopping'
+import { goesOnHere, isShopping } from './customers/shopping'
 import { homesOf, pickedFrom } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { nextTurn } from './hours/opening'
@@ -19,7 +18,6 @@ import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { FLOOR_CELLS, cellsAcross, edgesFrom, onGrid } from './plan/cells'
 import { isCheckout } from './plan/kinds'
 import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
-import { waitingFor } from './plan/waiting'
 import { findById, type State } from './state'
 import { isWaiting } from './tasks/job'
 import { nextFor, tripFor } from './tasks/jobs'
@@ -75,10 +73,11 @@ function* shopTurns(state: State): Iterable<Problem> {
   else if (wake !== nextTurn(state)) yield { rule: 'PA-61', says: `il negozio è «${stage}», la sua sveglia è a ${wake} e la prossima fascia a ${nextTurn(state)}` }
 }
 
-const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
 /**
  * Ogni persona ha una sveglia, tranne il proprietario quando è fermo, chi serve e non ha nessuno davanti, e chi aspetta in fila; ogni sagoma ne ha una, gli altri arredi no. Il camion mentre arriva non
- * ne ha: lo ferma la consegna. Nessuna è nel passato (regole.md, 2), né così lontana che un passo o un pacco non finirebbero mai.
+ * ne ha: lo ferma la consegna. Nessuna è nel passato (regole.md, 2), né più lontana di un giorno per chi è a metà di qualcosa, se no un
+ * passo o un pacco non finirebbero mai. Quanto dura davvero lo guarda check.ts: i minuti di oggi possono non essere quelli di quando si è
+ * salvato (salvataggi.md, 3).
  */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const person of state.people) {
@@ -86,11 +85,11 @@ function* wakesRing(state: State): Iterable<Problem> {
     const task = taskOf(state, person), still = kind === 'owner' && from === null && goal === null && gesture === null && !task
     const waits = from === null && goal === null && (waitsAt(state, person) !== null || (gesture === null && task?.work.kind === 'serve'))
     if (still !== (wake === null) && !waits) yield { rule: 'sveglie', says: `${kind} ${id} ${still ? 'è fermo, e ha una sveglia' : 'non ha una sveglia'}` }
-    if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'sveglie', says: `${kind} ${id} è a metà di un passo da ${since}, e lo finisce a ${wake}` }
+    if ((from !== null || gesture) && wake !== null && wake > since + DAY) yield { rule: 'sveglie', says: `${kind} ${id} è a metà di qualcosa da ${since}, e finisce a ${wake}: più di un giorno dopo` }
   }
   for (const { id, model, wake, state: stage } of state.furniture) {
     if ((stage === 'ghost') !== (wake !== null)) yield { rule: 'sveglie', says: `${model} ${id} è ${stage}, e ${wake === null ? 'non aspetta niente' : 'aspetta un pacco'}` }
-    if (wake !== null && wake > state.now + waitingFor(model).delivery) yield { rule: 'CO-56', says: `${model} ${id} arriva a ${wake}, e adesso è ${state.now}` }
+    if (wake !== null && wake > state.now + DAY) yield { rule: 'CO-56', says: `${model} ${id} arriva a ${wake}, fra più di un giorno: adesso è ${state.now}` }
   }
   const { doing, wake } = state.truck
   if (doing === 'coming' && wake !== null) yield { rule: 'sveglie', says: `il camion sta arrivando, e ha una sveglia a ${wake}` }
@@ -214,29 +213,25 @@ function* workGoesOn(state: State): Iterable<Problem> {
     if (waits && !(next && isWaiting(next))) yield { rule: 'PA-34', says: `${who} è fermo, e il suo incarico ${id} gli chiede di fare qualcosa` }
   }
   for (const person of state.people) if (person.gesture && !person.visit) {
-    const { id, kind, from, since, wake, gesture } = person, task = taskOf(state, person)
+    const { id, kind, from, gesture } = person, task = taskOf(state, person)
     if (isShopping(gesture)) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind}, come un cliente` }
     if (gesture.kind === 'scan') {
       const customer = findById(state.people, gesture.customer), first = state.lines.find(({ checkout }) => checkout === gesture.checkout)?.people[0]
       if (from !== null || !customer || first?.who !== customer.id || !isInPlace(state, customer)) yield { rule: 'PA-33', says: `${id} fa lo scontrino di ${gesture.customer}, che non è davanti alla cassa ${gesture.checkout}` }
-      else if (wake !== since + scanningOf(customer) + PAYING) yield { rule: 'CL-86', says: `${id} fa uno scontrino da ${since}, e finisce a ${wake}` }
       continue
     }
     const next = task && tripFor(state, person, task) === task.trip ? nextFor(state, person, task) : null
     if (from !== null || next === null || !('lasts' in next) || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
-    else if (wake !== since + next.lasts) yield { rule: 'CO-64', says: `${kind} ${id} fa ${gesture.kind} da ${since}, dura ${next.lasts}, e finisce a ${wake}` }
   }
   for (const { id, model, state: stage, built } of state.furniture) {
-    if (built < 0 || (built > 0 && (stage !== 'parcel' || built >= waitingFor(model).building))) yield { rule: 'CO-62', says: `${model} ${id} è ${stage}, con ${built} di montaggio già fatto` }
+    if (built < 0 || (built > 0 && stage !== 'parcel')) yield { rule: 'CO-62', says: `${model} ${id} è ${stage}, con ${built} di montaggio già fatto` }
   }
 }
 
-/** Il prossimo cliente arriva quando dice il seme, e solo a negozio aperto (CL-13, CL-17, PA-68). Nessuno viene due volte (CL-14). */
+/** Il prossimo cliente arriva entro un giorno, e solo a negozio aperto (PA-68). Nessuno viene due volte (CL-14). */
 function* visitorsCome(state: State): Iterable<Problem> {
   const { visits: { wake }, shop, now, people } = state, seen = new Set<string>()
-  // se tocca a qualcuno proprio adesso, può essere già entrato o no
-  const next = shop.state === 'open' ? [nextArrival(state, now), nextArrival(state, now + 1)] : [null]
-  if (!next.includes(wake)) yield { rule: 'CL-13', says: `il negozio è «${shop.state}», il prossimo cliente è a ${wake}, e doveva essere a ${next[0]}` }
+  if (wake !== null && (shop.state !== 'open' || wake > now + DAY)) yield { rule: 'CL-13', says: `il negozio è «${shop.state}», adesso è ${now}, e il prossimo cliente è a ${wake}` }
   for (const { id, visit } of people) if (visit) {
     const who = `${visit.group} del giorno ${visit.day}`
     if (visit.day > dayOf(now) || seen.has(who)) yield { rule: 'CL-14', says: `${id} è il cliente ${who}, che ${seen.has(who) ? 'c’è già' : 'deve ancora venire'}` }
@@ -251,7 +246,7 @@ function* visitorsCome(state: State): Iterable<Problem> {
 function* shoppingGoesOn(state: State): Iterable<Problem> {
   const places = new Set<number>()
   for (const person of state.people) if (person.visit) {
-    const { id, gesture, from, since, wake, visit: { list, aim, leaving } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
+    const { id, gesture, from, wake, visit: { list, aim, leaving } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
     if (aim && !isWanted(aim.product)) yield { rule: 'CL-58', says: `${id} va a prendere ${aim.product}, che non gli serve più` }
     if (aim && aim.place !== null) {
       if (places.has(aim.place)) yield { rule: 'CL-60', says: `${id} ha prenotato la casella ${aim.place}, che è di un altro` }
@@ -260,14 +255,14 @@ function* shoppingGoesOn(state: State): Iterable<Problem> {
     if (!gesture) continue
     if (gesture.kind === 'pay') {
       const cashier = cashierOf(state, person)
-      if (!cashier || from !== null || since !== cashier.since + scanningOf(person) || wake !== cashier.wake) yield { rule: 'CL-86', says: `${id} paga da ${since} a ${wake}, e chi lo serve ${cashier ? `finisce a ${cashier.wake}` : 'non c’è'}` }
+      if (!cashier || from !== null || wake !== cashier.wake) yield { rule: 'CL-86', says: `${id} finisce di pagare a ${wake}, e chi lo serve ${cashier ? `a ${cashier.wake}` : 'non c’è'}` }
       continue
     }
     if (!isShopping(gesture)) { yield { rule: 'CL-58', says: `il cliente ${id} fa ${gesture.kind}` }; continue }
-    const { place } = gesture, lasts = place && !contentsOf(state, place) ? null : shoppingLasts(state, gesture)
-    if (from !== null || leaving || lasts === null || (gesture.kind !== 'wait' && !(isWanted(gesture.product) && goesOnHere(state, person, gesture)))) {
+    const { place } = gesture
+    if (from !== null || leaving || (place && !contentsOf(state, place)) || (gesture.kind !== 'wait' && !(isWanted(gesture.product) && goesOnHere(state, person, gesture)))) {
       yield { rule: 'CL-58', says: `${id} fa ancora ${gesture.kind}, e non dovrebbe` }
-    } else if (wake === null || (gesture.kind === 'wait' ? wake > since + lasts : wake !== since + lasts)) yield { rule: 'CL-61', says: `${id} fa ${gesture.kind} da ${since}, dura ${lasts}, e finisce a ${wake}` }
+    } else if (wake === null) yield { rule: 'CL-61', says: `${id} fa ${gesture.kind}, e non finisce mai` }
     if (gesture.kind !== 'pick') continue
     const there = contentsOf(state, gesture.place)
     if (there?.product !== gesture.product || gesture.units < 1 || pickedFrom(state, gesture.place) > there.units) yield { rule: 'ME-05', says: `${id} prende ${gesture.units} × ${gesture.product}, e lì ci sono ${there?.units} × ${there?.product}` }

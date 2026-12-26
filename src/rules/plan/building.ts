@@ -7,12 +7,12 @@ import { furnitureLook } from '../view/looks'
 import { tell } from '../view/news'
 import { waitingFor } from './waiting'
 
-/** Quanto ne mancava quando qualcuno ha cominciato, o si è fermato. */
-export const toBuild = ({ model, built }: FurnitureState): Time => waitingFor(model).building - built
+/** Quanto ne mancava quando qualcuno ha cominciato, o si è fermato. Mai meno di niente: se un aggiornamento ha accorciato i minuti può essere già finito. */
+export const toBuild = ({ model, built }: FurnitureState): Time => Math.max(0, waitingFor(model).building - built)
 /** Quanto ne manca in questo istante: conta anche ciò che sta facendo chi lo monta adesso. */
 export function leftToBuild({ people, now }: State, furniture: FurnitureState): Time {
   const builder = people.find(({ gesture }) => gesture?.kind === 'build' && gesture.furniture === furniture.id)
-  return toBuild(furniture) - (builder ? now - builder.since : 0)
+  return Math.max(0, toBuild(furniture) - (builder ? now - builder.since : 0))
 }
 
 /** Chi lo montava smette prima della fine: il lavoro fatto resta, e chi riprende parte da lì (CO-62). */

@@ -566,6 +566,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 **Quelli segnati ⛔ si rifanno anche nel gioco online**, prima di aprire una partita e prima di salvarla ([salvataggi.md](salvataggi.md), 3): stanno in `possible.ts`. Sono ciò senza cui una partita si fermerebbe, o non si aggiusterebbe più da sé. Gli altri stanno in `check.ts`.
 
+**Un controllo ⛔ non rifà mai un conto con un numero del catalogo** che si può cambiare quando si vuole: un prezzo, dei minuti, quanta gente viene. *Perché:* chi ha salvato prima di un aggiornamento ha un passo, un gesto, un pacco in viaggio o un cliente in arrivo contati con i numeri di allora, e la sua partita deve aprirsi ([salvataggi.md](salvataggi.md), 3). Di una sveglia si guarda che non sia nel passato né più lontana di un giorno. Quanto dura davvero lo guarda `check.ts`.
+
 | Che cosa deve essere vero | Regola |
 |---|---|
 | Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
@@ -577,7 +579,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Saldo = capitale iniziale + tutti i movimenti. Uno scontrino e un ordine valgono i loro pezzi; il conto di ogni giorno = somma delle sue righe | SO-17, SO-29, SO-34 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
 | ⛔ Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
-| ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta al suo posto in fila, e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono quando devono | sezione 2, CO-56, CO-64 |
+| ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo e chi aspetta al suo posto in fila, e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono entro un giorno | sezione 2, CO-56 |
+| Un passo, un gesto e un pacco durano quanto dice il gioco di adesso, e il prossimo cliente arriva quando dice il seme | PA-37, CO-56, CO-62, CO-64, CL-13, CL-17, CL-61, CL-86 |
 | ⛔ Il proprietario c'è, ed è uno; il conto aperto e la mezzanotte che si aspetta sono quelli di oggi, e nessuna partita è prima delle 07:00 del giorno 1 | PA-28, PA-31, PA-50 |
 | ⛔ Stanze, muri, tinte, colli, via del camion e arredi stanno nella griglia, in un piano che c'è; e in negozio si può entrare | CO-03, CO-07, CO-14, CO-29, CO-32, CO-39, CO-87, ME-43 |
 | ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
@@ -585,12 +588,12 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
 | ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, CO-64 |
 | Ogni incarico si può ancora fare, con un viaggio che va ancora bene | PA-38, ME-66 |
-| ⛔ Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
+| ⛔ Del montaggio già fatto ce l'ha solo un pacco | CO-62 |
 | ⛔ Di ogni pezzo in mano a chi lavora si sa da dove viene, e lì il posto c'è ancora | ME-07 |
 | Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare | ME-06, ME-07, ME-13 |
 | ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
 | In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
-| ⛔ Il prossimo cliente arriva quando dice il seme, e solo a negozio aperto. Nessuno viene due volte | CL-13, CL-14, CL-17, PA-68 |
+| ⛔ Il prossimo cliente arriva entro un giorno, e solo a negozio aperto. Nessuno viene due volte | CL-14, PA-68 |
 | ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. Un posto davanti a un ripiano è di uno solo | CL-58, CL-60, CL-61, ME-05 |
 | ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
