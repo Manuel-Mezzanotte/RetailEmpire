@@ -3,7 +3,7 @@ import { getFurniture, getGoods, holds, misfit } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import type { FurnitureState, Stack, State } from '../state'
 import type { Move, Where } from './move'
-import { fillOrder, isStorage } from './storage'
+import { fillOrder, racksOf } from './storage'
 
 /** Dei pezzi da sistemare, e dove sono adesso. */
 export interface Load extends Stack { readonly from: Where }
@@ -63,7 +63,7 @@ const roomIn = ({ product: held, units, space }: Spot, product: CatalogId): numb
 
 /** I moduli pronti, dall'arredo comprato prima. */
 const modules = (state: State, leaving: Id | null): readonly Spot[] =>
-  state.furniture.filter(({ id, model, state: stage }) => id !== leaving && stage === 'ready' && isStorage(getFurniture(model))).flatMap(modulesOf)
+  racksOf(state).filter(({ id }) => id !== leaving).flatMap(modulesOf)
 function modulesOf({ id, model, shelves }: FurnitureState): readonly Spot[] {
   const entry = getFurniture(model)
   const space = (product: CatalogId): number => (misfit(entry, getGoods(product)) ? 0 : holds(entry, getGoods(product)))

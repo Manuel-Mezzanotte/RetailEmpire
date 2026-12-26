@@ -6,6 +6,7 @@ import { TRUCK } from '../../shared/frame'
 import type { DeliveryState, Stack, State, TruckState } from '../state'
 import { setWake } from '../time/wakes'
 import { showTruck, tell } from '../view/news'
+import { cratesOf } from './count'
 
 const lasting = (way: readonly Drive[]): Time => way.reduce((sum, { lasts }) => sum + lasts, 0)
 export const COMES = lasting(TRUCK_WAY.comes), GOES = lasting(TRUCK_WAY.goes)
@@ -32,12 +33,27 @@ export function awaitNext(state: State): void {
 export function bring(state: State, goods: readonly Stack[]): void {
   const { truck } = state
   if (truck.doing !== 'here') turnTo(state, 'here')
+  pile(truck.brought, goods)
+}
+/** Aggiunge dei pezzi a un elenco che ha un prodotto per riga. */
+function pile(onto: Stack[], goods: readonly Stack[]): void {
   for (const { product, units } of goods) {
-    const same = truck.brought.find((stack) => stack.product === product)
+    const same = onto.find((stack) => stack.product === product)
     if (same) same.units += units
-    else truck.brought.push({ product, units })
+    else onto.push({ product, units })
   }
 }
+
+/** Che cosa consegna, un prodotto per riga: ciò che aspettano allo scarico, finché è per strada; poi ciò che ha portato. `null` se è via. */
+export function cargoOf({ truck: { doing, since, brought }, deliveries }: State): readonly Stack[] | null {
+  if (doing === 'away') return null
+  if (doing !== 'coming') return brought
+  const goods: Stack[] = []
+  for (const delivery of deliveries) if (delivery.arrives === since + COMES) pile(goods, delivery.goods)
+  return goods
+}
+/** I colli rimasti a bordo, perché non c'è posto (ME-35). */
+export const cratesAboard = ({ deliveries }: State): number => deliveries.filter(isAboard).reduce((sum, { goods }) => sum + cratesOf(goods), 0)
 /** Dopo aver scaricato: se è vuoto resta ancora un momento, altrimenti aspetta che si liberi un posto. */
 export function rest(state: State): void {
   const { truck } = state
