@@ -201,10 +201,15 @@ export class RulesProcess {
     this.parts.post({ kind: 'page', key, page }, [])
   }
 
+  /**
+   * Ciò che si salva si riapre subito, come farebbe chi continua la partita: se non si riapre non si manda, e le regole si fermano. *Perché:*
+   * una partita rovinata non deve mai prendere il posto di una buona (docs/tecnica/salvataggi.md, 2).
+   */
   private copy(state: State, page: PageState | null): GameCopy {
-    const { build } = this.parts, file: GameFile = { ...pack(state), build, page }
+    const { build } = this.parts, file: GameFile = { ...pack(state), build, page }, bytes = new TextEncoder().encode(JSON.stringify(file))
+    unpack(readFile(bytes))
     this.moves = []                                                 // con questa copia le mosse di prima non servono più
-    return { bytes: new TextEncoder().encode(JSON.stringify(file)), summary: { ...summaryOf(state), build } }
+    return { bytes, summary: { ...summaryOf(state), build } }
   }
 
   private checkAll(state: State): void {

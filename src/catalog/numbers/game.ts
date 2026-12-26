@@ -10,6 +10,9 @@ import { hours, minutes } from './time'
  */
 export const BUILT_PHASE: Phase = 1                                     // SV-21
 
+/** Fra quanti simboli si sceglie il logo, e fra quanti avatar: si contano da 0 (formati.md, 1). */
+export const SYMBOLS = 12                                               // PA-20
+export const AVATARS = 2                                                // PA-23
 export const START_BALANCE: Cents = 150_000                             // PA-27: 1.500 €
 export const START_TIME = hours(7)                                      // PA-28: le 07:00 del giorno 1
 export const START_PLACE: Place = { ...lot(11, 11), facing: 0 }         // PA-28: appena dentro l'ingresso, verso nord

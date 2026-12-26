@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { serialize } from 'node:v8'
-import { advance, pack, snapshot, takeFrame, type State } from '../../src/rules'
+import { advance, pack, snapshot, takeFrame, unpack, type SavedGame, type State } from '../../src/rules'
 import { addFurniture } from '../../src/rules/plan/furniture'
+import { cellNumber } from '../../src/shared/basics'
 import { SEGMENT_BYTES } from '../../src/shared/frame'
 import { BusyShop } from './busy'
 import { at, newShop } from './shop'
@@ -78,4 +79,25 @@ test('TECNICA 10: preparare un salvataggio e uno stato completo', (context) => {
     const save = (whole: State): string => JSON.stringify(pack(whole))
     return { 'preparare il salvataggio, ms': lasts(() => save(state)), 'lo stato completo, ms': lasts(() => snapshot(state)) }
   }), { 'preparare il salvataggio, ms': [0.7, 80], 'lo stato completo, ms': [0.12, 20] })
+})
+
+/** Il retro allungato verso nord, con 108 scaffali pieni a due a due intorno a nove corridoi: nel lotto di partenza non ci starebbero. */
+function longBack(seed: number): State {
+  const state = newShop({ seed }), { rooms, pieces } = state.plan, [first, last] = [at(14, 2), at(20, 2)]
+  state.plan.pieces = pieces.filter(({ edge: { col, row, side } }) => side !== 'north' || row !== first.row || col < first.col || col > last.col)
+  rooms[1].cells.unshift(...Array.from({ length: 27 }, (_, row) => [cellNumber(at(14, row - 25)), 7]).flat())
+  for (let aisle = 0; aisle > -27; aisle -= 3) for (const [row, facing] of [[aisle + 1, 0], [aisle - 1, 2]] as const) for (let col = 15; col <= 20; col++) {
+    const { shelves } = addFurniture(state, { model: 'storage-rack-small', place: { ...at(col, row), facing }, paid: 26_000, state: 'ready' })
+    shelves.forEach((shelf, index) => Object.assign(shelf, { label: 'penne', product: 'penne', units: 90 + index }))
+  }
+  return state
+}
+test('TECNICA 10: riaprire ciò che si salva, prima di mandarlo, con cento scaffali pieni e 400 clienti', (context) => {
+  within(context, best((seed) => {
+    const state = longBack(seed)
+    new BusyShop(state, seed, CUSTOMERS).fill(CUSTOMERS)
+    const text = JSON.stringify(pack(state)), open = (): State => unpack(JSON.parse(text) as SavedGame)
+    open()
+    return { 'riaprirlo, ms': lasts(open) }
+  }), { 'riaprirlo, ms': [2.2, 20] })
 })
