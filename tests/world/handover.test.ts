@@ -395,7 +395,7 @@ test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai den
 })
 
 test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse con la mano, e all’altezza del pezzo', async () => {
-  const shop = await runningShop(), model = await people(), bodies = bodiesOf(shop.cast, model), { motion, rows, shop: play } = shop.play, touched = new Set<string>(), sizes: number[] = [], before = new Map<string, number>()
+  const shop = await runningShop(), model = await people(), bodies = bodiesOf(shop.cast, model), { motion, rows, shop: play } = shop.play, touched = new Set<string>(), sizes: number[] = [], sides: number[] = [], before = new Map<string, number>()
   // nella fase 1 sono tutti alti uguali: qui uno sì e uno no è alto il 92%, e gli altri il 106%
   const everyone = (shop.cast as unknown as { readonly all: ReadonlyMap<number, { tall: number }> }).all, sizeOfRow = (row: number): number => (row % 2 ? 0.92 : 1.06)
   shop.run(100, () => {
@@ -411,13 +411,15 @@ test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse co
       // il primo pezzo: la mano è proprio lì. Gli altri li toglie tenendola sul ripiano
       const product = play.furniture.get(slot)?.now.shelves[shelf - 1].product, size = sizeOfRow(row)
       if (!product) continue
-      const [, palm] = bodies.palms(row), { out, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row), size)
+      const [, palm] = bodies.palms(row), { out, side, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row), size), aside = Math.hypot(motion.asideX(row), motion.asideZ(row))
       sizes.push(size)
+      if (aside < 0.129) sides.push(side)
       assert.ok(Math.abs(out) < 0.012, `alto ${size}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
       assert.ok(Math.abs(high) < 0.02, `alto ${size}: la mano è ${high.toFixed(3)} metri troppo in alto`)
+      assert.ok(side < 0.004 || aside > 0.129, `alto ${size}: al pezzo mancano ${side.toFixed(3)} metri di lato`)
     }
   })
-  assert.ok(sizes.length > 20 && new Set(sizes).size === 2, `${sizes.length} prese, da ${Math.min(...sizes)} a ${Math.max(...sizes)}`)
+  assert.ok(sizes.length > 20 && new Set(sizes).size === 2 && sides.length > 3, `${sizes.length} prese, da ${Math.min(...sizes)} a ${Math.max(...sizes)}; ${sides.length} proprio davanti al pezzo`)
 })
 
 test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si vede ciò che dicono le regole', async () => {
