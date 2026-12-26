@@ -20,23 +20,28 @@ export function assign(state: State, { of, shelves = [] }: PageRequest): AssignP
   const choices: Suitable[] = [], unfit: Unfit[] = []
   for (const { id: product } of ALL_GOODS) if (canBuy(state, product)) {
     const why = whyNotAssign(state, piece, chosen, product)
-    if (why === null) choices.push({ product, waiting: waiting(product), holds: chosen.length * holds(model, getGoods(product)) })
+    if (why === null) choices.push({ product, ...waiting(product), holds: chosen.length * holds(model, getGoods(product)) })
     // le buste in sala stanno solo alle casse, che non si assegnano: di loro qui non si parla, nemmeno in fondo (ME-112)
     else if (why.code !== 'impossible') unfit.push({ product, why })
   }
   return {
     page: 'assign', at: state.now, ...named(piece), shelves: chosen, label: others.length === 0 ? label ?? null : null,
-    choices: [...choices.filter((one) => one.waiting > 0), ...choices.filter((one) => one.waiting === 0)], unfit,
+    choices: [...choices.filter(isWaiting), ...choices.filter((one) => !isWaiting(one))], unfit,
     can: { free: label || others.length > 0 ? whyNotAssign(state, piece, chosen, null) : HIDDEN },
   }
 }
 
-/** I pezzi che il negozio ha già di un prodotto senza un ripiano in sala; per un modulo, di uno senza un modulo suo. */
-function waitingFor(state: State, piece: FurnitureState): (product: CatalogId) => number {
+type Waiting = Pick<Suitable, 'waiting' | 'arriving'>
+const isWaiting = ({ waiting, arriving }: Waiting): boolean => waiting + arriving > 0
+/**
+ * I pezzi di un prodotto senza un ripiano in sala; per un modulo, di uno senza un modulo suo: quelli che il negozio ha già, e quelli ancora in
+ * viaggio.
+ */
+function waitingFor(state: State, piece: FurnitureState): (product: CatalogId) => Waiting {
   const isRack = ({ model }: FurnitureState): boolean => isStorage(getFurniture(model)), where = whereIs(state)
   const placed = new Set(state.furniture.filter((other) => isRack(other) === isRack(piece)).flatMap(({ shelves }) => shelves.map(({ label }) => label)))
   return (product) => {
-    const { atDock, inStockroom, carried } = where(product)
-    return placed.has(product) ? 0 : atDock + inStockroom + carried
+    const { atDock, inStockroom, carried, inTransit } = where(product)
+    return placed.has(product) ? { waiting: 0, arriving: 0 } : { waiting: atDock + inStockroom + carried, arriving: inTransit }
   }
 }

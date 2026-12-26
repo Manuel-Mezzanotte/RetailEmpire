@@ -275,7 +275,8 @@ test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivan
   assert.deepEqual(page().shelves.map(({ furniture: { id } }) => id), [fridge, fridge, fridge])
   // di un prodotto mai comprato si apre lo stesso: da qui lo si ordina
   assert.deepEqual(still(productPage(state, 'polenta')), still(FAKE.product.empty))
-  for (const nothing of ['nessuno', 'fridge-double-door', fridge, undefined]) assert.equal(readPage(state, { page: 'product', of: nothing }), null)
+  // `apples` arrivano con la fase 2: finché non si possono comprare non hanno una scheda
+  for (const nothing of ['nessuno', 'fridge-double-door', 'apples', fridge, undefined]) assert.equal(readPage(state, { page: 'product', of: nothing }), null)
 })
 
 test('ME-09: «venduti oggi» sono quelli del giorno, e a mezzanotte si ricomincia da zero (PA-50)', () => {

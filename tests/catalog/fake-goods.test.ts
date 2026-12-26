@@ -213,13 +213,16 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
 test('TECNICA 11: in «Assegna prodotto» in cima c’è ciò che aspetta un ripiano; il resto dice perché non ci sta', () => {
   const shop = newShop(), page = (slot: Slot, ...shelves: number[]): AssignPage => ask<AssignPage>(shop, 'assign', { of: idAt(shop, slot), shelves })
   const shelf = page(SPAGHETTI, 1)
-  assert.deepEqual([shelf.label, shelf.can.free, shelf.choices.length, shelf.unfit.length, shelf.choices[0]], ['spaghetti', null, 10, 10, { product: 'spaghetti', waiting: 0, holds: 30 }])
+  assert.deepEqual([shelf.label, shelf.can.free, shelf.choices.length, shelf.unfit.length, shelf.choices[0]], ['spaghetti', null, 10, 10, { product: 'spaghetti', waiting: 0, arriving: 0, holds: 30 }])
   assert.deepEqual(shelf.unfit[0], { product: 'fresh-milk', why: { code: 'shelf.needs', keeps: 'cold' } })
   // due porte del frigo insieme tengono il doppio, e se hanno cartellini diversi non se ne mostra nessuno
   assert.deepEqual([page(FRIDGE, 5, 6).label, page(FRIDGE, 1, 2).label, page(FRIDGE, 1, 2).choices.find(({ product }) => product === 'fresh-milk')?.holds], [null, 'fresh-milk', 16])
   // tolti i cartellini del sale, quello del retro aspetta un ripiano, e va in cima
   does(shop, { do: 'shelf.assign', furniture: idAt(shop, 10), shelves: [1], product: 'vinegar' })
-  assert.deepEqual(page(SPAGHETTI, 1).choices[0], { product: 'salt', waiting: 60, holds: 37 })
+  assert.deepEqual(page(SPAGHETTI, 1).choices[0], { product: 'salt', waiting: 60, arriving: 0, holds: 37 })
+  // ordinandone ancora si legge anche ciò che sta arrivando; di riso no, che un ripiano ce l'ha
+  order(shop, [{ product: 'salt', crates: 1 }, { product: 'rice', crates: 1 }])
+  assert.deepEqual(page(SPAGHETTI, 1).choices.filter(({ waiting, arriving }) => waiting + arriving > 0), [{ product: 'salt', waiting: 60, arriving: 20, holds: 37 }])
   // un modulo guarda i moduli: di riso, farina, zucchero e gli altri ce n'è già uno; un cartellino nuovo gli va bene
   const free = page(FREE_RACK, 1)
   assert.deepEqual([free.label, free.can.free, free.choices.every(({ waiting }) => waiting === 0)], [null, HIDDEN, true])
