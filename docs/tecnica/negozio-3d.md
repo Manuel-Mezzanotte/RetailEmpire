@@ -108,7 +108,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   marks, signs              i segni a terra; le scritte sopra gli arredi
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
-  shop-sign                 l'insegna del negozio
+  shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
   report.ts                 dove va a finire un errore
   da fare: passing (7.7), le scatole di persone e arredi in picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
@@ -220,10 +220,12 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **Le altre scritte** (cartelli di reparto, targa, targhetta «Aperto») sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
 
-**L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in mezzo ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 42 cm, e fa 4.000 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44). Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
+**L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in un terzo di ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 39 cm, e fa 4.700 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44), in una chiamata sola, e per «Nuova partita». Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
 
-- **Finché `sign.glb` non c'è**, simbolo e nome sono una figura piatta ripetuta in 14 strati, uno davanti all'altro, più scuri dietro: sembrano solidi e fanno ombra sul pannello. ✅ Le misure restano le stesse: pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. Il file avrà le lettere solide, e dove manca un segno resta la figura a strati. 💡
-- **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+- **Le misure:** pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. ✅ Il pannello si allarga allontanando i suoi due capi, così gli angoli restano tondi ([modelli.md](modelli.md), 3.2).
+- **Quanto si avvicinano due lettere**, come «AV», nel modello non è scritto: il gioco lo chiede al browser, che ha lo stesso carattere. ✅
+- **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Un nome vero di 24 caratteri ha maiuscole fra 34 e 37 cm. ✅ Ventiquattro «Æ», il peggio che si possa scrivere, restano larghe metà. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+- **Se `sign.glb` non arriva**, la facciata resta senza insegna e il gioco va avanti. Una lettera che manca, invece, non può capitare: lo controlla `npm run models:check` (M28).
 
 ### 4.4 Persone
 
@@ -307,7 +309,10 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - mentre si ha in mano un pezzo di muro, o si dipingono le pareti. Si riabbassano con Esc;
   - con il pulsante «Muri» (SC-34), finché non lo si preme di nuovo. Così si può giocare guardando attraverso le vetrate.
 - **La facciata alta costa quasi niente.** ✅ Misurata con 400 persone, 300 arredi e i vetri davanti alle corsie: 0,2 ms in più in Alta; in Media e Bassa la differenza è troppo piccola per misurarla. Se si alzano anche dei muri interni di vetro, un altro decimo. Il vero prezzo è ciò che non si vede: alla distanza normale un muro pieno nasconde quasi tre caselle dietro di sé.
-- Porte, vetrate e insegna si abbassano con il muro in cui stanno. L'insegna resta appoggiata in cima, leggibile. 💡
+- Porte e vetrate si abbassano con il muro in cui stanno.
+- **L'insegna scende con il suo muro e intanto scivola di lato**, finché la porta è libera (AS-44). Con il muro basso gli sta davanti, tutta sotto il taglio, e si legge da lontano come prima. ✅ *Perché lì:* ferma sopra la porta, la gente le passerebbe attraverso. Appoggiata in cima al muro basso, come si pensava prima, copriva una fila di caselle della sala (AS-55): provate tutte e due.
+  - Va nel primo tratto di muro senza porte, dalla parte dove resta più grande; se è uguale, dalla più vicina. Da una porta si tiene a 25 cm. Se nemmeno rimpicciolita a un terzo ci sta, con i muri bassi non si vede. 💡
+  - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
 - **La strada e il suo marciapiede** (CO-10) corrono lungo tutto il lato sud dell'isolato, e si disegnano ancora per 20 metri oltre i due capi. Il marciapiede è largo due metri, righe 85 e 86. La strada comincia dalla riga 87, e lì si posano gli attraversamenti (CO-88). 💡 *Perché due metri:* dalla fase 3 un ladro se ne va di lì, e chi lo insegue deve potergli arrivare accanto (SQ-141). Il capo più lontano è sempre ad almeno 60 metri dalla porta.
