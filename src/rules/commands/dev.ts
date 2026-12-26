@@ -1,7 +1,7 @@
 // Le mosse che il giocatore non ha (docs/TECNICA.md, 12): portano in un attimo una partita pronta al punto che si vuole guardare. Passano
 // dagli stessi controlli di quelle vere, e i conti tornano. Le conosce solo chi rifà una partita pronta, nelle pagine di sviluppo; se
 // finissero nel gioco online la costruzione si fermerebbe, per la parola che sta nei loro errori (docs/TECNICA.md, 11).
-import { getFurniture, getProduct, misfit } from '../../catalog'
+import { getFurniture, getGoods, misfit } from '../../catalog'
 import type { CatalogId, Cents, Id, Place } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
@@ -48,7 +48,7 @@ function furnish(state: State, { model, place, goods = [] }: Extract<DevCommand,
   const entry = getFurniture(model)
   if (goods.length > entry.shelves) throw new Error(`STAND_IN: ${model} non ha ${goods.length} ripiani`)
   const why = checkPlacement(planOf(state), { model }, place, state.money.balance)
-    ?? goods.reduce<Reason | null>((found, { product }) => found ?? misfit(entry, getProduct(product)), null)
+    ?? goods.reduce<Reason | null>((found, { product }) => found ?? misfit(entry, getGoods(product)), null)
   if (why) return { ok: false, why }
   const furniture = addFurniture(state, { model, place, paid: entry.price, state: 'ready' })
   pay(state, { kind: 'furniture', amount: 0 - entry.price, about: model })
@@ -58,11 +58,12 @@ function furnish(state: State, { model, place, goods = [] }: Extract<DevCommand,
 
 /** La strada della merce vera, tutta in un istante: pagata, consegnata, portata (ME-03). In magazzino entra da sola (ME-36). */
 function fill(state: State, furniture: FurnitureState, shelf: number, { product, units }: DevGoods): void {
-  const { crate, cost, node } = getProduct(product), order = { id: newId(state), goods: [] }, owner = ownerOf(state).id
+  const { crate, cost, node, department } = getGoods(product), order = { id: newId(state), goods: [] }, owner = ownerOf(state).id
   state.orders.push(order)
   if (!isStorage(getFurniture(furniture.model))) {
     furniture.shelves[shelf - 1].label = product
-    openFamily(state, node)
+    // un materiale non lo chiede nessun cliente: le buste non aprono la famiglia di chi si vende dalla partenza
+    if (department !== null) openFamily(state, node)
     tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture.id), shelf, ...shelfLook(furniture.shelves[shelf - 1]) })
   }
   for (let left = units; left > 0; left -= crate) carry(state, { product, units: Math.min(left, crate) }, order.id, owner, furniture, shelf)

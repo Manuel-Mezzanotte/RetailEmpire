@@ -47,7 +47,7 @@ Quando una regola non è scritta, si sceglie la soluzione che le rispetta.
 | Documento | Che cosa c'è |
 |---|---|
 | [DECISIONI.md](DECISIONI.md) | Le scelte fatte, chi le ha fatte e perché. Vince su tutti gli altri |
-| [CATALOGO.md](CATALOGO.md), con i sette file di `catalogo/` | Arredi, prodotti, reparti, ruoli, nodi dell'albero, pezzi dell'edificio e forme delle confezioni, con prezzi e misure |
+| [CATALOGO.md](CATALOGO.md), con gli otto file di `catalogo/` | Arredi, prodotti, materiali del negozio, reparti, ruoli, nodi dell'albero, pezzi dell'edificio e forme delle confezioni, con prezzi e misure |
 | [TECNICA.md](TECNICA.md) | Come è costruito il gioco: parti, versioni, cartelle, prove, messa online |
 | [tecnica/formati.md](tecnica/formati.md) | I formati con cui le quattro officine si parlano |
 | [tecnica/regole.md](tecnica/regole.md) | Il motore del negozio: tempo, caso, soldi, merce, folla, incarichi |

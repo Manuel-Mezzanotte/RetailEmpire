@@ -5,8 +5,8 @@ import path from 'node:path'
 import type { Catalog } from './transform'
 
 const TYPES: Readonly<Record<keyof Catalog, string>> = {
-  FURNITURE: 'FurnitureModel', PRODUCTS: 'ProductModel', SHAPES: 'ShapeModel', DEPARTMENTS: 'DepartmentModel', STRUCTURE: 'StructurePiece',
-  TREE_NODES: 'TreeNodeModel', ROLES: 'RoleModel',
+  FURNITURE: 'FurnitureModel', PRODUCTS: 'ProductModel', SUPPLIES: 'SupplyModel', SHAPES: 'ShapeModel', DEPARTMENTS: 'DepartmentModel',
+  STRUCTURE: 'StructurePiece', TREE_NODES: 'TreeNodeModel', ROLES: 'RoleModel',
 }
 
 /** Otto lettere e cifre calcolate dal contenuto: se cambia anche una virgola, cambiano. */

@@ -8,7 +8,7 @@ import { anyRows, codes, FILE_NAMES, type FileName } from '../../scripts/rules/c
 import { show } from '../../scripts/rules/catalog/problems'
 import { View } from '../../scripts/rules/catalog/view'
 import {
-  DEPARTMENTS, fits, FURNITURE, getDepartment, getFurniture, getProduct, getStructure, PRODUCTS, ROLES, SHAPES, STRUCTURE, TREE_NODES,
+  DEPARTMENTS, fits, FURNITURE, getDepartment, getFurniture, getProduct, getStructure, PRODUCTS, ROLES, SHAPES, STRUCTURE, SUPPLIES, TREE_NODES,
 } from '../../src/catalog'
 import type { FurnitureModel, ProductModel } from '../../src/shared/catalog'
 import { REAL } from './broken'
@@ -36,7 +36,9 @@ test('CA-04: di ogni numero si sa da dove viene, e di ciò che ha chiesto Manuel
   const rows = FILE_NAMES.flatMap((file) => anyRows(REAL.files, file))
   assert.deepEqual([...new Set(rows.map(({ fonte }) => fonte))].sort(), ['guida', 'manuel', 'misto', 'proposta'])
   const asked = rows.filter(({ fonte }) => fonte === 'manuel')
-  assert.deepEqual(asked.map(({ id }) => id), ['beer', 'red-wine', 'white-wine', 'sparkling-wine', 'structure-wall-with-window', 'structure-wall-with-large-window'])
+  assert.deepEqual(asked.map(({ id }) => id), [
+    'beer', 'red-wine', 'white-wine', 'sparkling-wine', 'paper-bags', 'structure-wall-with-window', 'structure-wall-with-large-window',
+  ])
   for (const { id, note } of asked) assert.match(note, /^Chiesto da Manuel il \d+ \w+ 20\d\d \(decisione \d+\)\.$/, id)
 })
 
@@ -46,7 +48,9 @@ test('CA-05: ciò che sta nel lotto di partenza è della fase 1 anche se si comp
     assert.notEqual(piece.node, 'start', piece.id)
   }
   const phases = new Map([...DEPARTMENTS, ...SHAPES].map(({ id, phase }) => [id, phase]))
-  for (const { id, phase, department, shape } of PRODUCTS) for (const other of [department, shape]) assert.ok(phases.get(other)! <= phase, `${id} è della fase ${phase}, ${other} dopo`)
+  for (const { id, phase, department, shape } of [...PRODUCTS, ...SUPPLIES]) for (const other of [department, shape]) {
+    if (other !== null) assert.ok(phases.get(other)! <= phase, `${id} è della fase ${phase}, ${other} dopo`)
+  }
 })
 
 test('CA-07: larghezza e profondità in caselle, guardando il fronte; l’altezza è quella dell’oggetto, non da terra', () => {
@@ -76,7 +80,7 @@ test('CA-08: quanti arredi stanno in ognuno degli otto modi', () => {
   assert.equal(FURNITURE.length, 266)
 })
 
-test('CA-10: chi espone merce ha un lato per i clienti e uno per la squadra; chi sta in deposito solo quello per la squadra', () => {
+test('CA-10: chi espone merce ha un lato per i clienti e uno per la squadra, e così ogni cassa; chi sta in deposito solo quello per la squadra', () => {
   for (const { code, keeps, category, customers, staff } of FURNITURE) {
     if (keeps === null) continue
     assert.notEqual(staff, 'none', code)
@@ -92,6 +96,7 @@ test('CA-11: quanti prodotti diversi e quanto spazio per ognuno; chi ha due lati
   assert.deepEqual(shelvesOf('002'), [1, 80_00])
   assert.deepEqual(shelvesOf('017'), [10, 10_00])
   assert.deepEqual(shelvesOf('118'), [2, 100_00])
+  assert.deepEqual([shelvesOf('108'), shelvesOf('113')], [[1, 50_00], [4, 50_00]], 'alle casse, solo per le buste')
   for (const { code, keeps, shelves, space, customers } of FURNITURE) {
     assert.equal(shelves > 0, keeps !== null, code)
     assert.equal(space > 0, keeps !== null, code)
@@ -140,6 +145,7 @@ test('CA-22: un collo occupa al massimo 30 di spazio, e gli ingombranti viaggian
     if (carried === 'bulky') assert.equal(crate, 1, id)
     else assert.ok(crate >= 1 && size * crate <= 30_00, `${id}: ${crate} × ${size / 100}`)
   }
+  for (const { id, size, crate } of SUPPLIES) assert.ok(crate >= 1 && size * crate <= 30_00, `${id}: ${crate} × ${size / 100}`)
   assert.equal(coded('001').space, 30_00)
   assert.equal(PRODUCTS.filter(({ carried }) => carried === 'bulky').length, 18)
 })
@@ -197,7 +203,16 @@ test('CA-29: 24 reparti nelle quattro tappe della guida, con dieci prodotti cias
   assert.deepEqual(getDepartment('dept-deli').suggested.map((id) => getFurniture(id).code).sort(), ['052', '053', '054'])
 })
 
-test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, 91 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
-  assert.deepEqual([FURNITURE, PRODUCTS, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 91, 11, 152, 34])
+test('CA-42: un materiale non ha niente di ciò che serve a vendere, e chi scorre i prodotti non lo trova', () => {
+  assert.deepEqual(SUPPLIES.map(({ id }) => id), ['paper-bags'])
+  for (const supply of SUPPLIES) {
+    assert.equal(supply.department, null)
+    for (const word of ['price', 'demand', 'carried', 'variant', 'stage', 'data']) assert.ok(!(word in supply), `${supply.id} ha «${word}»`)
+    assert.ok(!PRODUCTS.some(({ id, shape }) => id === supply.id || shape === supply.shape), supply.id)
+  }
+})
+
+test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, un materiale, 92 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
+  assert.deepEqual([FURNITURE, PRODUCTS, SUPPLIES, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 1, 92, 11, 152, 34])
   assert.equal(PRODUCTS.filter(({ variant }) => variant).length, 45)
 })

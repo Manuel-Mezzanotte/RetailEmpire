@@ -18,7 +18,7 @@ const AT_CHECKOUTS = ['role-cashier', 'role-self-checkout-attendant']
 /** Se una cosa aperta serve a qualcosa, con ciò che si ha. */
 function works(view: View, thing: string, have: Have): boolean {
   const any = (things: Iterable<string>): boolean => [...things].some(have)
-  if (view.products.has(thing)) return any(view.shownOn(thing))
+  if (view.products.has(thing) || view.supplies.has(thing)) return any(view.shownOn(thing))
   const role = view.roles.get(thing), piece = view.furniture.get(thing)
   if (role) return any(codes(role.postazione))
   if (NEED_A_FLOOR.includes(thing)) return have(SECOND_FLOOR)

@@ -47,6 +47,22 @@ test('M2: il modello tocca il suo piano, con 3 mm di tolleranza', () => {
   assert.deepEqual(after(lift(0.004)), ['M2'])
 })
 
+test('M2 e M15: ciò che è dipinto sul piazzale sta fra 2 e 8 millimetri sopra il terreno, e pesa come una cosa piatta', () => {
+  const parking = table('arredi').find((r) => r.codice === '260') as Row, painted = readFileSync(path.join(ROOT, 'public/models/furniture/260.glb'))
+  const paint = (spoil: (model: Model) => void, of: Row = parking): string[] => {
+    const model = readGlb(painted)
+    spoil(model)
+    return [...new Set(checkFurniture(model, of, PAINTS).map((problem) => problem.rule))].sort()
+  }
+  const at = (y: number) => (model: Model) => both(model, (shape) => { for (let i = 1; i < shape.position.length; i += 3) shape.position[i] = y })
+  assert.deepEqual([0.0015, 0.0025, 0.0075, 0.0085].map((y) => paint(at(y))), [['M2'], [], [], ['M2']])
+  // con lo spessore di un marciapiede non è più dipinto: deve appoggiare e avere le ombre
+  assert.deepEqual(paint(at(0.005), { ...parking, alto: '0.1' }), ['M1', 'M10', 'M2'])
+  const heavy = (triangles: number) => (model: Model) => { const shape = near(model); shape.index = Uint32Array.from({ length: triangles * 3 }, (_, i) => shape.index[i % 3]); shape.glass = new Uint8Array(triangles) }
+  assert.equal(paint(heavy(300)).includes('M15'), false)
+  assert.equal(paint(heavy(301)).includes('M15'), true)
+})
+
 test('M3 e M14: i posti dei clienti stanno davanti, al centro delle caselle, uno per casella', () => {
   assert.deepEqual(after((model) => { point(model, 'take_1').at = [0, 0, -1] }), ['M3'])
   assert.deepEqual(after((model) => { point(model, 'staff_1').at = [0.3, 0, 1] }), ['M14'])

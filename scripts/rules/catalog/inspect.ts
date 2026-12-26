@@ -14,6 +14,7 @@ export interface Report {
   readonly passed: number
   /** I controlli che vogliono la guida, i capitoli o CATALOGO.md: dentro Docker non ci sono. */
   readonly skipped: number
+  /** Gli elenchi del gioco. Si fanno solo se qualcuno li chiede: da un file che non si legge non ne esce niente. */
   readonly catalog: Catalog
 }
 
@@ -25,7 +26,7 @@ export function inspect(files: Files, paint: PaintNames, documents?: Documents):
   const view = new View(files, paint, documents), failures: Failure[] = []
   let passed = 0, skipped = 0
   const [columns, ...rest] = CHECKS, isFormat = rest.filter(({ group }) => group === 'Formato'), others = rest.filter(({ group }) => group !== 'Formato')
-  const report = (complete: boolean): Report => ({ failures, complete, passed, skipped, catalog: view.game().catalog })
+  const report = (complete: boolean): Report => ({ failures, complete, passed, skipped, get catalog() { return view.game().catalog } })
 
   for (const stage of [[columns], isFormat, 'transform', others] as const) {
     if (stage === 'transform') {

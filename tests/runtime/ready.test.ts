@@ -49,6 +49,7 @@ test('la partita pronta «full-plan»: i 26 arredi di CO-E7, tutti verdi, pronti
     'storage-rack-small 16,2 2', 'storage-rack-small 17,2 2', 'storage-rack-small 18,2 2', 'storage-rack-small 19,2 2', 'storage-rack-small 20,2 2',
   ])
   assert.ok(bought.every(({ state }) => state === 'ready'))
+  assert.deepEqual(bought.slice(0, 2).map(({ shelves }) => shelves), [1, 2].map(() => [{ label: 'paper-bags', product: 'paper-bags', units: 500 }]), 'due casse piene di buste')
   // costano 8.410 €, e ogni arredo in sala ha un prodotto su ogni ripiano; un deposito è vuoto, per la merce che arriva
   assert.equal(bought.reduce((sum, { paid }) => sum + paid, 0), 841_000)
   assert.ok(bought.slice(2, 21).every(({ shelves }) => shelves.every(({ label }) => label !== null)))
@@ -56,11 +57,13 @@ test('la partita pronta «full-plan»: i 26 arredi di CO-E7, tutti verdi, pronti
   assert.deepEqual([orders.length, dock.filter((spot) => spot !== null).length, money.balance > 1_000_000], [0, 0, true])
 })
 
-test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 bottiglie di latte nel frigo (CA-E9)', () => {
-  const { furniture, history } = openReady('first-fridge')
+test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 bottiglie di latte nel frigo, e cento buste alla cassa (CA-E9)', () => {
+  const { furniture, history, growth } = openReady('first-fridge')
   assert.deepEqual(furniture.slice(-4).map(({ model }) => model), ['checkout-compact', 'wall-shelf-small', 'wall-shelf-small', 'fridge-double-door'])
   assert.deepEqual(furniture.at(-1)?.shelves.map(({ units }) => units), [8, 8, 8, 0, 0, 0, 0, 0, 0, 0])
-  assert.deepEqual(history.goods, [{ product: 'fresh-milk', bought: 24, sold: 0 }])
+  assert.deepEqual(furniture.at(-4)?.shelves, [{ label: 'paper-bags', product: 'paper-bags', units: 100 }])
+  assert.deepEqual(history.goods, [{ product: 'fresh-milk', bought: 24, sold: 0 }, { product: 'paper-bags', bought: 100, sold: 0 }])
+  assert.equal(growth.families.length, 1, 'i clienti chiedono solo il latte e chi sta con lui')
 })
 
 test('una mossa che non si può più fare dice quale, invece di dare un’altra partita', () => {

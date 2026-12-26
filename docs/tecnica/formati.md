@@ -520,7 +520,8 @@ export type Phase = 1 | 2 | 3 | 4 | 5
 export type Keeps = 'normal' | 'cold' | 'frozen'
 export type Sides = 'none' | 'front' | 'back' | 'both' | 'all'                       // nessuno, fronte, retro, due-lati, tutti
 export type Measures = readonly [width: number, depth: number, height: number]       // millimetri
-export interface Entry { readonly id: CatalogId; readonly name: Names; readonly phase: Phase }
+/** `line` è la sua riga nel CSV, come la conta un editor. Serve solo a mostrare un elenco nell'ordine in cui è scritto (SC-77). */
+export interface Entry { readonly id: CatalogId; readonly name: Names; readonly phase: Phase; readonly line: number }
 /** Ciò che si compra. `node` e `ring` dicono che cosa lo apre; 'start' è la partenza. */
 export interface ForSale extends Entry { readonly price: Cents; readonly node: CatalogId | 'start'; readonly ring: number }
 
@@ -537,16 +538,25 @@ export interface FurnitureModel extends ForSale {
   readonly paintable: readonly string[]; readonly kit: CatalogId                     // i nomi inglesi di src/shared/paint-names.json
   readonly data: FurnitureData
 }
-/** prodotti.csv */
-export interface ProductModel extends ForSale {
-  readonly department: CatalogId; readonly label: Names                              // la scritta sulla confezione
+/** Ciò che arriva in colli e si posa su un ripiano, che si venda o no. */
+export interface Goods extends Entry {
+  readonly label: Names                                                              // la scritta sulla confezione, o sul collo
   readonly shape: CatalogId; readonly color: string; readonly keeps: Keeps
   readonly size: Size; readonly crate: number; readonly cost: Cents                  // ingombro di un pezzo; pezzi in un collo
+  readonly node: CatalogId | 'start'; readonly ring: number
+}
+/** prodotti.csv */
+export interface ProductModel extends Goods, ForSale {
+  readonly department: CatalogId
   readonly demand: 'high' | 'medium' | 'low'
   readonly carried: 'hand' | 'basket' | 'cart' | 'bulky'                             // mano, cestino, carrello, ingombrante
   readonly variant: boolean; readonly stage: number
   readonly data: ProductData
 }
+/** materiali.csv: ciò che il negozio usa e non vende (CA-42). Non ha un prezzo, e non sta in un reparto. */
+export interface SupplyModel extends Goods { readonly department: null }
+/** Un prodotto o un materiale. Quale dei due è lo dice `department`. */
+export type GoodsModel = ProductModel | SupplyModel
 /** forme.csv. Le misure valgono per i prodotti che non hanno le loro (CA-27). */
 export interface ShapeModel extends Entry {
   readonly measures: Measures; readonly group: 'pack' | 'fresh' | 'object'           // confezione, fresco, oggetto
@@ -588,7 +598,7 @@ Il frigo 017, com'è nel CSV e com'è nel gioco:
   category: 'refrigeration', width: 2, depth: 1, height: 2000, stands: 'floor', customers: 'front', staff: 'front',
   keeps: 'cold', shelves: 10, space: 1000, appeal: 2, price: 125000, buildMinutes: 40,
   node: 'node-double-fridge', ring: 1, stationOf: null, needsStaff: false,
-  paintable: ['frame', 'handles', 'panels', 'bands'], kit: 'kit-door-cooler', phase: 1,
+  paintable: ['frame', 'handles', 'panels', 'bands'], kit: 'kit-door-cooler', phase: 1, line: 18,
   data: { clearance: 300, swingDoors: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } }
 ```
 
@@ -600,8 +610,18 @@ Il latte fresco:
 { id: 'fresh-milk', department: 'dept-chilled', name: { it: 'Latte fresco', en: 'Fresh milk' },
   label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-milk-bottle', color: 'blue', keeps: 'cold',
   size: 125, crate: 24, cost: 60, price: 160, demand: 'high', carried: 'hand',
-  node: 'node-dairy', ring: 1, variant: false, stage: 2, phase: 1,
+  node: 'node-dairy', ring: 1, variant: false, stage: 2, phase: 1, line: 84,
   data: { similar: 'fresh-milk' } }
+```
+
+Le buste di carta, che non si vendono:
+
+`paper-bags;Buste di carta;Paper bags;BUSTE DI CARTA;PAPER BAGS;shape-bag-bundle;beige;normale;0.1;100;0.05;partenza;1;1;manuel;…`
+
+```ts
+{ id: 'paper-bags', department: null, name: { it: 'Buste di carta', en: 'Paper bags' },
+  label: { it: 'BUSTE DI CARTA', en: 'PAPER BAGS' }, shape: 'shape-bag-bundle', color: 'beige', keeps: 'normal',
+  size: 10, crate: 100, cost: 5, node: 'start', ring: 1, phase: 1, line: 2 }
 ```
 
 Un pezzo di muro:
@@ -610,12 +630,14 @@ Un pezzo di muro:
 
 ```ts
 { id: 'structure-wall-with-large-window', name: { it: 'Muro con finestra grande', en: 'Wall with large window' },
-  paidBy: ['edge'], width: 2, depth: 0, price: 9000, node: 'start', ring: 1, phase: 1, data: {} }
+  paidBy: ['edge'], width: 2, depth: 0, price: 9000, node: 'start', ring: 1, phase: 1, line: 4, data: {} }
 ```
 
 - **Tutto intero:** denaro in centesimi, ingombro e spazio in centesimi, misure in millimetri. *Perché:* 0,1 più 0,2 in un computer non fa 0,3, e un ripiano perderebbe un pezzo.
 - **Quanti ce ne stanno** è una divisione fra interi: 1000 ÷ 125 = 8 bottiglie per ripiano (CA-E3).
-- **Se un prodotto può stare in un arredo** lo dice una funzione sola, `fits(model, product)`: forma, temperatura, altezza, almeno un pezzo (CA-12, CA-13). La usano le regole, il tablet e i controlli del catalogo. Il latte è alto 255 mm e la `luce` del 017 è 300: ci sta.
+- **Se una merce può stare in un arredo** lo dice una funzione sola, `fits(model, goods)`: forma, temperatura, altezza, almeno un pezzo (CA-12, CA-13); nelle casse solo i materiali, e in sala un materiale solo lì (ME-112). La usano le regole, il tablet e i controlli del catalogo. Il latte è alto 255 mm e la `luce` del 017 è 300: ci sta.
+- **Chi ordina, porta o posa un collo chiede `getGoods(id)`**, che trova un prodotto o un materiale; chi vende `getProduct(id)`, che per un materiale si ferma. Lo stesso per gli elenchi: `PRODUCTS` e `SUPPLIES` sono due. *Perché:* così le buste non finiscono in una lista della spesa, in un prezzo o in una classifica per una dimenticanza.
+- **Gli elenchi sono in ordine di `id`.** Una pagina che ne mostra uno lo passa ad `asWritten`, che lo rimette nell'ordine del CSV grazie a `line`: così «Ordina» mostra i reparti, e in ogni reparto i prodotti (SC-77). *Perché:* nei CSV le cose simili stanno vicine, e l'ordine è lo stesso nelle due lingue.
 
 **Gli elenchi fissi.** I nomi sono nello stesso ordine dei file.
 

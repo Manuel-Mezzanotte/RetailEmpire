@@ -1,5 +1,5 @@
 // Chi si muove nel negozio finto: cinque clienti, il proprietario, il camion. Ogni `yield` aspetta. I tempi sono quelli dei capitoli.
-import { START_PLAN, STEP, WALK_CELL, getProduct, minutes } from '../../catalog'
+import { START_PLAN, STEP, WALK_CELL, getGoods, minutes } from '../../catalog'
 import { cellCenter, lot } from '../../shared/basics'
 import type { Slot, Time } from '../../shared/basics'
 import { ACTION, TRUCK } from '../../shared/frame'
@@ -110,7 +110,7 @@ function* stock(shop: FakeShop, called: () => boolean): Script {
   }
   if (!(yield* shop.walk(OWNER, at.spot.stand, WALK_CELL, called))) return
   const units = Math.min(me.goods.length, at.holds - shop.piece(at.slot).look.shelves[at.shelf - 1].units)
-  const lasts = minutes(Math.ceil((units * getProduct(product).size) / 500) + 0.5 + (at.swing ? 1.5 : 0))        // ME-63
+  const lasts = minutes(Math.ceil((units * getGoods(product).size) / 500) + 0.5 + (at.swing ? 1.5 : 0))        // ME-63
   yield shop.show(OWNER, ACTION.stock, lasts, at.spot.look, { furniture: at.slot, shelf: at.shelf, units })
   shop.moveUnits(at, units, OWNER)
   me.goods = me.goods.slice(units)
@@ -124,7 +124,7 @@ export function* truck(shop: FakeShop): Script {
     yield shop.drive(minutes(6), street, bay)
     for (const [place, crate] of shop.dock.entries()) {
       const next = shop.ended().find((product) => !shop.dock.some((other) => other?.product === product))
-      if (!crate && next) shop.setDock(place, { product: next, units: getProduct(next).crate })
+      if (!crate && next) shop.setDock(place, { product: next, units: getGoods(next).crate })
     }
     yield shop.drive(minutes(10), bay, bay)
     yield shop.drive(minutes(6), bay, street)

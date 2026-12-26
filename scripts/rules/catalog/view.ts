@@ -1,7 +1,6 @@
-// Ciò che si ricava dai sette file e serve ai controlli: quale prodotto sta in quale arredo, che cosa apre ogni anello, quali nodi
+// Ciò che si ricava dagli otto file e serve ai controlli: quale merce sta in quale arredo, che cosa apre ogni anello, quali nodi
 // servono prima. Un conto si fa la prima volta che un controllo lo chiede.
 import { misfitOf } from '../../../src/catalog/fits'
-import type { FurnitureModel, ProductModel } from '../../../src/shared/catalog'
 import type { PaintNames } from '../../../src/shared/models'
 import { codes, decimals, list, words, type Files, type Row } from './csv'
 import { readGuide, type Guide } from './guide'
@@ -60,6 +59,8 @@ export function together(...groups: Iterable<readonly [string, number]>[]): Want
 export class View {
   readonly furniture: ReadonlyMap<string, Row<'arredi'>>
   readonly products: ReadonlyMap<string, Row<'prodotti'>>
+  /** Ciò che il negozio usa e non vende (CA-42). */
+  readonly supplies: ReadonlyMap<string, Row<'materiali'>>
   readonly departments: ReadonlyMap<string, Row<'reparti'>>
   readonly shapes: ReadonlyMap<string, Row<'forme'>>
   readonly roles: ReadonlyMap<string, Row<'ruoli'>>
@@ -72,6 +73,7 @@ export class View {
   constructor(readonly files: Files, private readonly paint: PaintNames, readonly documents?: Documents) {
     this.furniture = new Map(files.arredi.rows.map((row) => [row.codice, row]))
     this.products = byId(files.prodotti.rows)
+    this.supplies = byId(files.materiali.rows)
     this.departments = byId(files.reparti.rows)
     this.shapes = byId(files.forme.rows)
     this.roles = byId(files.ruoli.rows)
@@ -89,6 +91,8 @@ export class View {
   /** Un arredo che ci deve essere. */
   piece(code: string): Row<'arredi'> { return need(this.furniture.get(code), `l’arredo ${code}`) }
   product(id: string): Row<'prodotti'> { return need(this.products.get(id), `il prodotto ${id}`) }
+  /** Un prodotto o un materiale. */
+  goods(id: string): Row<'materiali'> { return this.supplies.get(id) ?? this.product(id) }
 
   private readonly read = new WeakMap<object, ReadonlyMap<string, string>>()
   /** La colonna `dati`, parola per parola. */
@@ -106,32 +110,33 @@ export class View {
 
   // ---------------------------------------------------------------- la merce negli arredi
   readonly inStockroom = (row: Row<'arredi'>): boolean => row.categoria === 'Magazzino e logistica' && row.spazio !== ''
-  /** Gli arredi di sala che tengono merce, e quelli da deposito. */
-  readonly onSale = once(() => [...this.furniture.values()].filter((row) => row.spazio !== '' && !this.inStockroom(row)))
+  /** Una cassa ha un ripiano, ma solo per i materiali (ME-112). */
+  readonly isCheckout = (row: Row<'arredi'>): boolean => row.categoria === 'Casse e pagamenti' && row.spazio !== ''
+  /** Gli arredi di sala che espongono merce, le casse e quelli da deposito. */
+  readonly onSale = once(() => [...this.furniture.values()].filter((row) => row.spazio !== '' && !this.inStockroom(row) && !this.isCheckout(row)))
+  readonly checkouts = once(() => [...this.furniture.values()].filter(this.isCheckout))
   readonly stockroom = once(() => [...this.furniture.values()].filter(this.inStockroom))
   /** Quanti pezzi stanno in un ripiano (ME-15). */
-  capacity(piece: Row<'arredi'>, product: Row<'prodotti'>): number {
-    return piece.spazio === '' ? 0 : Math.floor(hundredths(piece.spazio) / hundredths(product.ingombro))
+  capacity(piece: Row<'arredi'>, goods: Row<'materiali'>): number {
+    return piece.spazio === '' ? 0 : Math.floor(hundredths(piece.spazio) / hundredths(goods.ingombro))
   }
 
   private readonly fitting = once(() => {
-    const { FURNITURE, PRODUCTS, SHAPES } = this.game().catalog, shapes = new Map(SHAPES.map((shape) => [shape.id, shape]))
+    const { FURNITURE, PRODUCTS, SUPPLIES, SHAPES } = this.game().catalog, shapes = new Map(SHAPES.map((shape) => [shape.id, shape]))
     const shownOn = new Map<string, Set<string>>(), keptIn = new Map<string, Set<string>>(), shows = new Map<string, Set<string>>(FURNITURE.map(({ code }) => [code, new Set()]))
-    for (const product of PRODUCTS) {
-      const shape = shapes.get(product.shape)
-      const fits = (model: FurnitureModel, one: ProductModel): boolean => shape !== undefined && misfitOf(model, one, shape) === null
-      const holders = FURNITURE.filter((model) => model.keeps !== null && fits(model, product))
-      shownOn.set(product.id, new Set(holders.filter(({ category }) => category !== 'stockroom').map(({ code }) => code)))
-      keptIn.set(product.id, new Set(holders.filter(({ category }) => category === 'stockroom').map(({ code }) => code)))
-      for (const { code } of holders) shows.get(code)?.add(product.id)
+    for (const goods of [...PRODUCTS, ...SUPPLIES]) {
+      const shape = shapes.get(goods.shape), holders = FURNITURE.filter((model) => shape !== undefined && misfitOf(model, goods, shape) === null)
+      shownOn.set(goods.id, new Set(holders.filter(({ category }) => category !== 'stockroom').map(({ code }) => code)))
+      keptIn.set(goods.id, new Set(holders.filter(({ category }) => category === 'stockroom').map(({ code }) => code)))
+      for (const { code } of holders) shows.get(code)?.add(goods.id)
     }
     return { shownOn, keptIn, shows }
   })
-  /** I codici degli arredi di sala dove un prodotto si può esporre (CA-12). */
-  shownOn(product: string): ReadonlySet<string> { return need(this.fitting().shownOn.get(product), `il prodotto ${product}`) }
+  /** I codici degli arredi di sala dove un prodotto si può esporre (CA-12), o un materiale tenere (ME-112). */
+  shownOn(id: string): ReadonlySet<string> { return need(this.fitting().shownOn.get(id), `il prodotto o il materiale ${id}`) }
   /** Quelli da deposito dove si può conservare (CA-13). */
-  keptIn(product: string): ReadonlySet<string> { return need(this.fitting().keptIn.get(product), `il prodotto ${product}`) }
-  /** Tutti i prodotti che un arredo può tenere. */
+  keptIn(id: string): ReadonlySet<string> { return need(this.fitting().keptIn.get(id), `il prodotto o il materiale ${id}`) }
+  /** Tutti i prodotti e i materiali che un arredo può tenere. */
   holds(code: string): ReadonlySet<string> { return need(this.fitting().shows.get(code), `l’arredo ${code}`) }
 
   // ---------------------------------------------------------------- l'albero
@@ -171,7 +176,7 @@ export class View {
   readonly atStart = once((): ReadonlySet<string> => new Set([
     ...[...this.structure.values()].filter(({ nodo }) => nodo === 'partenza').map(({ id }) => id),
     ...[...this.furniture.values()].filter(({ nodo }) => nodo === 'partenza').map(({ codice }) => codice),
-    ...[...this.products.values()].filter(({ nodo }) => nodo === 'partenza').map(({ id }) => id),
+    ...[...this.products.values(), ...this.supplies.values()].filter(({ nodo }) => nodo === 'partenza').map(({ id }) => id),
   ]))
   /** Tutto ciò che si può comprare avendo questi nodi. */
   available(nodes: Wanted): ReadonlySet<string> {

@@ -1,5 +1,5 @@
 // «Assegna prodotto» (SC-61).
-import { DAY, getFurniture, getProduct, hours, misfit } from '../../../catalog'
+import { DAY, getFurniture, getGoods, hours, misfit } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
 import type { AssignPage } from '../../../shared/pages/assign'
 import { holdsOf } from '../shop'
@@ -10,7 +10,8 @@ const page = 'assign', at = 2 * DAY + hours(10)
 
 /** Che cosa ci può stare e che cosa no. `waiting`: i pezzi di ogni prodotto che aspetta un ripiano; quei prodotti vanno in cima. */
 function sorted(id: CatalogId, shelves: readonly number[], waiting: Readonly<Record<CatalogId, number>> = {}): Pick<AssignPage, 'shelves' | 'choices' | 'unfit'> {
-  const model = getFurniture(id), all = FOR_ORDER.map((product) => ({ product, why: misfit(model, getProduct(product)) }))
+  // le buste in sala stanno solo alle casse, che non si assegnano: di loro qui non si parla, nemmeno in fondo (ME-112)
+  const model = getFurniture(id), all = FOR_ORDER.map((product) => ({ product, why: misfit(model, getGoods(product)) })).filter(({ why }) => why?.code !== 'impossible')
   const choices = all.filter(({ why }) => why === null).map(({ product }) => ({ product, waiting: waiting[product] ?? 0, holds: shelves.length * holdsOf(model, product) }))
   return {
     shelves, choices: [...choices.filter((one) => one.waiting > 0), ...choices.filter((one) => one.waiting === 0)],
