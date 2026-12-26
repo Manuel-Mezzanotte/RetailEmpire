@@ -1,10 +1,20 @@
 // Gli stessi testi di ../it/cards.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
+import type { Time } from '../../shared/basics'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import type { cards as italian, ShelfPlace } from '../it/cards'
 import { furnitureName } from '../names'
+import { sayReason } from '../reasons'
 
-const { money, count, duration } = format.en
+const { money, count, duration, hour, weekday } = format.en
+interface Change { readonly at: Time; readonly today: boolean }
+const opens = ({ at, today }: Change): string => `${today ? '' : `${weekday(dayOf(at))} `}at ${hour(at)}`
+function closes({ at, today }: Change): string {
+  if (dayOf(at) === dayOf(at - 1)) return today ? hour(at) : `${weekday(dayOf(at))} at ${hour(at)}`
+  return today ? 'midnight' : `midnight on ${weekday(dayOf(at - 1))}`
+}
+const closed = (closing: boolean): string => (closing ? 'Closing' : 'Closed')
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
 const SIDES = { left: 'on the left', right: 'on the right', front: 'at the front', back: 'at the back' }
@@ -25,7 +35,7 @@ export const cards: typeof italian = {
     },
     words: {
       building: 'You’re already assembling it.',
-      bringing: 'You’re already bringing the goods here.',
+      bringing: 'You’re already restocking it.',
       paid: ({ paid }) => `You paid ${money(paid)}`,
     },
   },
@@ -92,6 +102,12 @@ export const cards: typeof italian = {
       'dock.empty': 'There’s nothing here.',
       'truck.brings': ({ crates }) => `It’s bringing ${plural(crates, '1 crate', `${count(crates)} crates`)}.`,
       'truck.holding': ({ crates }) => plural(crates, '1 crate is still on board: there’s no room.', `${count(crates)} crates are still on board: there’s no room.`),
+      'shop.openUntil': (change) => `Open until ${closes(change)}.`,
+      'shop.openAlways': 'Open until you press “Close now”.',
+      'shop.closedUntil': ({ closing, ...change }) => `${closed(closing)}. Reopens ${opens(change)}.`,
+      'shop.closedAlways': ({ closing }) => (closing ? 'Closing. Then it stays closed until you press “Open now”.' : 'Closed until you press “Open now”.'),
+      'shop.notYetOpened': 'Closed. The first time, you open it yourself.',
+      'shop.cannotOpen': ({ closing, why }) => `${closed(closing)}. ${sayReason(why, 'en')}`,
     },
   },
 }

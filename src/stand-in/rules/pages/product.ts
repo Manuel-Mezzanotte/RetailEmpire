@@ -6,6 +6,7 @@ import { whereIs } from '../stores'
 import { whyNotRestock } from '../work'
 import type { FakePage } from './index'
 import { FOR_ORDER } from './order'
+import { tagOf } from './prices'
 
 const page = 'product', at = 2 * DAY + hours(10)
 const NOTHING = { dock: 0, stockroom: 0, displayed: 0, soldToday: 0, carried: 0, withCustomers: 0 } as const
@@ -19,10 +20,11 @@ export const product: FakePage<ProductPage> = {
       { furniture: FRIDGE, shelf: 1, units: 8, holds: 8, assigned: true }, { furniture: FRIDGE, shelf: 2, units: 2, holds: 8, assigned: true },
       { furniture: FRIDGE, shelf: 3, units: 0, holds: 8, assigned: true },
     ],
+    price: { cost: 60, advised: 160, price: 160 },
     can: { restock: null },
   },
   /** Un prodotto che il negozio non ha mai comprato. */
-  empty: { page, at, product: 'polenta', ...NOTHING, coming: [], shelves: [], can: { restock: { code: 'impossible' } } },
+  empty: { page, at, product: 'polenta', ...NOTHING, coming: [], shelves: [], price: { cost: 110, advised: 230, price: 230 }, can: { restock: { code: 'impossible' } } },
 
   read(shop, { of }) {
     const id = FOR_ORDER.find((one) => one === of)
@@ -36,6 +38,7 @@ export const product: FakePage<ProductPage> = {
         const piece = shop.piece(slot)
         return { furniture: named(piece), shelf, units: held === id ? units : 0, holds: holdsOf(getFurniture(piece.look.model), id), assigned: label === id }
       }),
+      price: tagOf(id),
       can: { restock: whyNotRestock(shop, its) },
     }
   },

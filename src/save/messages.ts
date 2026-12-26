@@ -80,6 +80,8 @@ export interface Questions {
   begin: { ask: { readonly game: Uuid; readonly room: Room | null }; reply: Opening }
   open: { ask: { readonly slot: SlotNumber; readonly save: Uuid; readonly room: Room | null }; reply: Opening }
   copy: { ask: { readonly play: number; readonly copy: FreshCopy; readonly byHand: ByHand | null }; reply: Kept }
+  /** Una copia per lo slot 1 che arriva dritta dal processo delle regole, da `from` (docs/tecnica/salvataggi.md, 5). */
+  copyFrom: { ask: { readonly play: number; readonly from: MessagePort; readonly picture: Bytes | null }; reply: Kept }
   /** `saw`: la copia del sito che la domanda ha mostrato. */
   choose: { ask: { readonly save: Uuid; readonly saw: Uuid | null; readonly choice: Choice }; reply: Chosen }
 }

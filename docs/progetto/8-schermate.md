@@ -428,7 +428,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che il negozio ha già e che non è su nessun ripiano, poi gli altri prodotti adatti a quel posto, con quanti pezzi ce ne stanno. Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
+**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che non è su nessun ripiano, fra quella che il negozio ha già e quella in viaggio, con quanti pezzi: «Ne hai già 60, altri 24 in arrivo» 💡. Poi gli altri prodotti adatti a quel posto. Di ognuno si legge quanti pezzi ce ne stanno. Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «La metà: 250 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 46`
 
@@ -559,7 +559,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». Una ⓘ ricorda che il prezzo è del collo intero. La riga del carrello, in fondo, c'è anche quando è vuoto: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse. `fase 1 · guida 10`
+**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo, con una ⓘ che ricorda che è del collo intero, e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». La riga del carrello, in fondo, c'è anche quando è vuoto. *Perché: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse.* `fase 1 · guida 10`
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 

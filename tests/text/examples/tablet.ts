@@ -34,6 +34,8 @@ export const tablet: Examples<typeof texts.it> = {
       line: [{ product: 'spaghetti', crates: 2 }, { product: 'penne', crates: 1 }],
       arrivesAt: [{ at: 640_000, now: 520_000 }, { at: 1_520_000, now: 1_400_000 }],
       timeLeft: [{ left: 100_000 }, { left: 0 }],
+      // lo stesso giorno, il giorno dopo, e già sul camion senza che ci sia posto
+      arriving: [{ units: 24, arrives: 640_000, now: 520_000 }, { units: 1, arrives: 1_520_000, now: 1_400_000 }, { units: 12, arrives: 520_000, now: 520_000 }, { units: 1, arrives: 500_000, now: 520_000 }],
       roomLeft: [{ free: 5_000, space: 20_000 }, { free: 0, space: 20_000 }, { free: 66_600, space: 100_000 }],
     },
   },

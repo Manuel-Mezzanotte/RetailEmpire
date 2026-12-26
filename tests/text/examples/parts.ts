@@ -3,5 +3,5 @@ import type { parts as texts } from '@/text'
 import type { Examples } from '../check'
 
 export const parts: Examples<typeof texts.it> = {
-  words: { explain: [{ about: 'Attrattiva' }] },
+  words: { explain: [{ about: 'Attrattiva' }], backTo: [{ page: 'Magazzino' }] },
 }

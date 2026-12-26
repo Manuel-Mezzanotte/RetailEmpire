@@ -39,6 +39,9 @@ export interface NoticeData {
 export type NoticeCode = keyof NoticeData
 export type NoticeLevel = 'urgent' | 'warning' | 'info'   // !!, !, i
 
+/** Dove porta un clic su un avviso, o «Portami lì»: la scheda di un arredo, una casella, una pagina del tablet (SC-127, SC-128). */
+export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly page?: PageRequest; readonly action?: 'reload' }
+
 export interface Notice {
   readonly id: Id
   readonly code: NoticeCode                       // uno di quelli qui sopra: 'product.missing'
@@ -47,5 +50,5 @@ export interface Notice {
   readonly data: Readonly<Record<string, number | string | Named>>
   readonly since: Time; readonly until: Time | null   // null: il problema c'è ancora
   readonly read: boolean
-  readonly goTo: { readonly furniture?: Id; readonly cell?: Cell; readonly page?: PageRequest; readonly action?: 'reload' }   // SC-127, SC-128
+  readonly goTo: GoTo
 }

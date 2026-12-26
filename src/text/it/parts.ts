@@ -18,6 +18,8 @@ export const parts = {
     showIt: 'Porta la vista qui',
     previousPage: 'Pagina prima',
     nextPage: 'Pagina dopo',
+    // il «‹» di SC-04: sullo schermo si legge solo il nome della pagina
+    backTo: ({ page }: { page: string }) => `Indietro: ${page}`,
     // SC-193
     pageBroken: 'Questa pagina si è fermata.',
     // SC-12

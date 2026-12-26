@@ -32,6 +32,10 @@ test('i numeri di PA-49 e PA-51: sette giorni la settimana, quattro stagioni da 
   assert.deepEqual(catalog.SEASONS, ['spring', 'summer', 'autumn', 'winter'])
 })
 
+test('i numeri di SO-08: x è 7 volte ciò che il prezzo ha in più di 1,17 volte il consigliato', () => {
+  assert.deepEqual(catalog.ACCEPTANCE, { steep: 7, half: 1170 })
+})
+
 test('i numeri di SO-29: il registro si legge riga per riga per sette giorni', () => {
   assert.equal(catalog.LEDGER_DAYS, 7)
 })

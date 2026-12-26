@@ -5,12 +5,12 @@ import { test } from 'node:test'
 import type { Texture, Vector3, WebGLRenderer } from 'three'
 import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../../src/catalog'
 import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
-import symbols from '../../src/shared/symbols/shop.json'
+import pictograms from '../../src/shared/symbols/labels.json'
 import { crateFor, shapeKey } from '../../src/world/goods'
 import { labelSize } from '../../src/world/labels'
 import { Library } from '../../src/world/models'
 import { colorsOf } from '../../src/world/product-colors'
-import { Prints, SHAPES_SOLD } from '../../src/world/prints'
+import { Prints, SHAPES_SOLD, pictogramOf } from '../../src/world/prints'
 import { LEVELS } from '../../src/world/quality'
 import { diskModels } from './disk'
 import type { Mark } from './pen'
@@ -39,11 +39,25 @@ function workshop(sheets: PackSheets) {
 const paints = (marks: readonly Mark[]): Set<string> => new Set(marks.map(({ paint }) => paint))
 
 test('AS-32: chi ha il suo foglio lo porta sulla confezione, chi non ce l’ha porta l’etichetta semplice; sui colli è sempre semplice', () => {
-  const { prints, on, words } = workshop(SHEETS), basket = (marks: readonly Mark[]): boolean => marks.some(({ what }) => what === symbols.basket)
+  const { prints, on, words } = workshop(SHEETS), pictogram = (product: string) => (marks: readonly Mark[]): boolean => marks.some(({ what }) => what === pictogramOf(product))
   prints.draw('it')
   assert.deepEqual(on('pack', 'flour').map(({ do: what, what: drawn }) => [what, drawn]), [['fill', 'M0 0H100V200Z'], ['text', 'FARINA']])
-  assert.deepEqual([on('crate', 'flour'), on('pack', 'rice'), on('crate', 'rice')].map(basket), [true, true, true])
+  assert.ok(pictogram('flour')(on('crate', 'flour')))
+  assert.deepEqual([on('pack', 'rice'), on('crate', 'rice')].map(pictogram('rice')), [true, true])
   assert.deepEqual([words('crate', 'flour'), words('pack', 'rice'), words('crate', 'rice')], [['FARINA'], ['RISO'], ['RISO']])
+})
+
+test('modelli, 7: i prodotti simili hanno lo stesso pittogramma, sull’etichetta del collo e sul cartellino; è quello con il loro nome, o con quello del gruppo', () => {
+  const { prints, on } = workshop(SHEETS), group = { spaghetti: ['spaghetti', 'penne', 'fresh-pasta'], 'fresh-milk': ['fresh-milk', 'lactose-free-milk'], yogurt: ['yogurt', 'pudding'] }
+  prints.draw('it')
+  for (const [name, products] of Object.entries(group)) for (const product of products) {
+    const drawn = pictograms[name as keyof typeof group]
+    assert.equal(pictogramOf(product), drawn, product)
+    assert.ok(on('crate', product).some(({ what }) => what === drawn), `sul collo: ${product}`)
+    // il cartellino lo prende da lì: stesso strato
+    assert.equal(prints.tag(product).symbol.layer, prints.look(product).layer)
+  }
+  assert.notEqual(pictograms.spaghetti, pictograms.yogurt)
 })
 
 test('negozio-3d, 4.3: l’etichetta semplice ha le proporzioni di dove va, la confezione o il collo: così la scritta non si stira', () => {
