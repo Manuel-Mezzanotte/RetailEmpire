@@ -24,7 +24,8 @@ import { at, clock, newShop } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 
 const GAMES = 400, MOVES = 40
-const ids = Object.keys(PRODUCTS)
+/** Pochi prodotti, così capita spesso che due posti ne abbiano uno uguale, e che qualcosa arrivi mentre lui lavora. */
+const ids = ['rice', 'vinegar', 'salt', 'fresh-milk', 'yogurt', 'butter', 'paper-bags']
 
 /** Un modulo o un posto dello scarico, copiato dal negozio. */
 interface Slot { readonly place: Stay; readonly dock: boolean; readonly label: CatalogId | null; readonly most: (product: CatalogId) => number; product: CatalogId | null; units: number }

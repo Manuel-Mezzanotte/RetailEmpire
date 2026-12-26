@@ -246,6 +246,25 @@ test('ME-50, ME-51, ME-65: la merce vecchia che ha già in mano conta insieme a 
   game.end()
 })
 
+test('ME-07, ME-65: i pezzi presi da due posti tornano ognuno nel suo, anche se si comincia dal secondo', () => {
+  const game = new TwoGames('due posti')
+  const rack = put(game, 'storage-rack-small', [16, 2, 2], { product: 'spaghetti', units: 95 }, { product: 'sugar', units: 100 }), wall = put(game, 'wall-shelf-small', [2, 4, 1], { product: 'spaghetti', units: 0 })
+  game.order([{ product: 'spaghetti', crates: 1 }])
+  game.pass(120_000, () => 60_000)
+  // 5 pezzi del collo sono entrati nel modulo, che adesso è pieno, e 15 sono allo scarico. Prende quelli, e poi 5 dal modulo
+  game.work({ kind: 'restock', furniture: wall, shelves: [1] })
+  while (game.book.hands.length < 2) game.pass(500, () => 100)
+  const homes = (): string => game.book.hands.map(({ units, home }) => `${units} da ${home}`).join(', ')
+  assert.equal(homes(), `15 da d0, 5 da ${rack}.1`)
+  // è davanti al modulo: rimette lì i suoi 5, e gli altri 15 sono ancora quelli dello scarico
+  game.work({ kind: 'putBack' })
+  while (game.book.hands.length === 2) game.pass(500, () => 100)
+  assert.equal(homes(), '15 da d0')
+  game.finish()
+  assert.deepEqual([inside(game, rack), dock(game)], ['100 spaghetti, 100 sugar', '15 spaghetti, -, -, -, -, -'])
+  game.end()
+})
+
 test('ME-54: in un ordine ogni ripiano si riempie una volta sola; quello che si sta riempiendo si ricontrolla, quello finito no', () => {
   const game = new TwoGames('una volta sola')
   put(game, 'storage-rack-small', [16, 2, 2], { product: 'rice', units: 100 }, { product: 'sugar', units: 100 })
