@@ -547,7 +547,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 **Quanto dura lo decidono le regole, la vista si adatta.** Ogni movimento dichiara la sua durata naturale, quante volte si può fare e dove può fermarsi. La tabella con tutte le durate delle regole è in [modelli.md](modelli.md), 8.6.
 
-- **Quanti gesti.** La vista prova con uno, due, tre… e tiene il numero con cui la velocità resta più vicina a quella naturale. Per sistemare un ripiano in 5,5 secondi la persona fa quattro prese da 1,4. **Mai sopra 1,15 volte** (AS-96): se il tempo non basta per un gesto in più ne fa uno in meno, e aspetta. 💡
+- **Quanti gesti.** Quanti ce ne stanno a passo naturale, e mai più dei pezzi. All'ultimo può mancare la coda, come qui sotto: così i 2,5 secondi di dieci pacchi sono due prese e non una lenta, e un ripiano in 5,5 secondi ne vuole quattro da 1,4. Chi ha aperto un'anta la richiude sempre. **Mai sopra 1,15 volte** (AS-96): se il tempo non basta per un gesto in più ne fa uno in meno, e aspetta. 💡
 - **Se il tempo è poco si taglia la coda.** Capita solo ai dipendenti più svelti (SQ-24), che fanno in un secondo un gesto da 1,5. Finisce a 0,80 e il resto si perde nel primo passo: così va a 1,1 volte la sua velocità, non a 1,4.
 - **Pagare si fa una volta sola.** Se il cassiere è lento, il cliente aspetta fermo e paga alla fine, con un gesto solo.
 - **Dietro un'anta che gira, un lavoro lungo ripete solo la parte centrale**, quella che il gesto dichiara in `repeat`: da 0,36 a 0,722. L'anta si apre una volta, resta aperta e si chiude alla fine. ✅ In quei due istanti la posa è la stessa. Vale anche per più ripiani di fila dietro la stessa anta. 💡
@@ -558,6 +558,8 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 - **Le regole lo contano** a gesto finito (ME-04), e il cambio di quantità dice chi l'ha fatto.
 - **La vista lo anticipa** al contatto, nell'istante `touch` che ogni gesto dichiara ([modelli.md](modelli.md), 8.5). Il cliente toglie il suo pezzo, e gli altri uguali uno ogni quarto di secondo; chi rifornisce fa comparire una parte dei pezzi a ogni presa. Sul ripiano si vede il numero delle regole, più o meno questi anticipi. 💡 *Perché:* altrimenti la mano tornerebbe indietro vuota, e il pezzo sparirebbe mezzo secondo dopo.
+- **A ogni presa di chi rifornisce si vede passare un pezzo** ✅, per tutti quelli di quella presa. Esce dal collo a terra, piccolo la metà, e in un quarto di secondo è nella mano; davanti a un'anta in 0,4, perché il collo sta più in là. Poi segue la mano, e nell'ultimo decimo e mezzo va al suo posto: ci arriva quando la mano tocca, insieme agli altri. Chi riporta in magazzino fa il contrario: dal ripiano alla mano, e da lì nel collo. *Perché:* sul ripiano i pacchi comparivano dal niente, con la mano vuota.
+- **Fra la mano e il collo il pezzo fa un arco, e gira intorno a chi lavora.** Conta dove si vede il corpo, non la casella: davanti a un'anta fa mezzo metro di lato, e il pezzo gli passava in mezzo. ✅ Una prova lo segue in ogni fotogramma, su cinque arredi e con le regole vere.
 - **Quando arriva il numero nuovo**, o il gesto si interrompe, gli anticipi di quella persona si cancellano. Così un pezzo non si conta mai due volte.
 
 **Un collo passa di mano allo stesso modo** ✅, allo scarico e nei moduli del magazzino:

@@ -12,6 +12,7 @@ import type { Order } from '../../src/stand-in/world'
 import { RealShop } from '../../src/stand-in/world'
 import type { PeopleModel, Point } from '../../src/world/model'
 import { turnBetween } from '../../src/world/motion'
+import type { Loose } from '../../src/world/goods'
 import { restock, standAt, takeBack, work } from '../rules/errands'
 import type { Piece } from '../rules/placing'
 import { S, shopWith } from '../rules/placing'
@@ -303,15 +304,64 @@ test('ME-52, AS-99: «Rifornisci» dal retro: prende il collo dal modulo quando 
   assert.ok(ended > 8 && last?.[1] === 0, 'sparisce da terra, non fra le braccia')
 })
 
+test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e arriva sul ripiano; «Riporta in magazzino» fa il contrario', async () => {
+  const [, rack] = DRY, [, cold] = COLD, twin: Piece = ['fridge-double-door', 6, 2, S]
+  // quante prese: due in 2,5 secondi, tre in 4,5, una se i pezzi stanno in una mano; dietro un'anta un secondo e mezzo in più
+  const cases: readonly { readonly name: string; readonly pieces: readonly Piece[]; readonly shelf: number; readonly stand: readonly [col: number, row: number]; readonly product: CatalogId; readonly units: number; readonly back?: true; readonly shown: readonly number[] }[] = [
+    { name: 'dieci pacchi di riso', pieces: DRY, shelf: 1, stand: [2, 3], product: 'rice', units: 10, shown: [6, 11] },
+    { name: 'venti pacchi di penne', pieces: DRY, shelf: 1, stand: [2, 3], product: 'penne', units: 20, shown: [8, 14, 21] },
+    { name: 'due pacchi', pieces: DRY, shelf: 1, stand: [2, 3], product: 'penne', units: 2, shown: [3] },
+    { name: 'su una gondola', pieces: [['gondola-small', 6, 5, S], rack], shelf: 1, stand: [6, 6], product: 'rice', units: 10, shown: [6, 11] },
+    { name: 'in alto nel frigo', pieces: COLD, shelf: 1, stand: [2, 3], product: 'fresh-milk', units: 6, shown: [4, 7] },
+    { name: 'in basso nel frigo', pieces: COLD, shelf: 5, stand: [2, 3], product: 'fresh-milk', units: 6, shown: [4, 7] },
+    { name: 'dietro l’anta di destra', pieces: [twin, cold], shelf: 8, stand: [7, 3], product: 'fresh-milk', units: 6, shown: [4, 7] },
+    { name: 'riporta il riso', pieces: DRY, shelf: 1, stand: [2, 3], product: 'rice', units: 10, back: true, shown: [0] },
+    { name: 'riporta il latte', pieces: COLD, shelf: 3, stand: [2, 3], product: 'fresh-milk', units: 6, back: true, shown: [0] },
+    { name: 'riporta da destra', pieces: [twin, cold], shelf: 8, stand: [7, 3], product: 'fresh-milk', units: 6, back: true, shown: [0] },
+  ]
+  for (const { name, pieces, shelf, stand, product, units, back, shown } of cases) {
+    const state = shopWith(...pieces), its = inStore(state)
+    toShelf(state, its, shelf, product, back ? units : 1)
+    if (!back) toHand(state, product, units)
+    standAt(state, ...stand)
+    const shop = await working(state, [ASKED, back ? takeBack(its, shelf) : restock(its, shelf)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === its)?.slot ?? NONE
+    const seen: number[] = [], spot = (): Point => { const at = shop.goods.spotOf(slot, shelf, Math.max(1, shop.seen(slot, shelf))); assert.ok(at); return [at.x, at.y, at.z] }
+    let left = shop.seen(slot, shelf), its1: Loose | null = null, before: Point | null = null, from = spot(), flown = 0
+    shop.run(5, () => {
+      const what = `${name}, dopo ${shop.since().toFixed(2)} secondi`, now = [...shop.loose].filter(({ crate }) => !crate), [one = null] = now, box = shop.held()[0], units = shop.seen(slot, shelf)
+      assert.ok(now.length <= 1, `${what}: si vedono ${now.length} pezzi per aria`)
+      // sparisce dov'è arrivato: sul ripiano, proprio quando il numero cambia; o nel collo
+      if (its1 && before && one !== its1) assert.ok(back ? box && far(before, [box.x, box.y, box.z]) < 0.25 : units !== left && far(before, spot()) < 0.06, `${what}: è sparito a mezz’aria`)
+      if (units !== left) { seen.push(units); if (!back) assert.ok(its1, `${what}: compaiono pezzi, e in mano non aveva niente`) }
+      if (one) {
+        const at: Point = [one.x, one.y, one.z], [x, z] = shop.cast.groundOf(shop.row)
+        if (one !== its1) {
+          flown++
+          assert.ok(back ? far(at, from) < 0.06 : box && far(at, [box.x, box.y, box.z]) < 0.12, `${what}: non parte da dove stava`)
+        } else if (before) assert.ok(far(before, at) < 0.14, `${what}: salta di ${far(before, at).toFixed(2)} metri`)
+        assert.ok(Math.hypot(at[0] - x, at[2] - z) > 0.18, `${what}: passa attraverso chi lavora`)
+        before = at
+      }
+      its1 = one
+      left = units
+      if (units) from = spot()
+    })
+    assert.deepEqual([seen, flown], [shown, shown.length], name)
+    assert.equal(its1, null, name)
+  }
+})
+
 test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si vede ciò che dicono le regole', async () => {
   const stop: Command = { do: 'owner.stop' }, stops: number[] = []
-  const jobs: readonly (readonly [name: string, pieces: readonly Piece[], start: (state: State) => Command, lasts: number])[] = [
+  const jobs: readonly (readonly [name: string, pieces: readonly Piece[], start: (state: State) => Command, lasts: number, action?: number])[] = [
     ['allo scarico', DRY, (state) => { toDock(state, 3, 'rice', 10); standAt(state, 16, 10); return work({ kind: 'store' }) }, 1],
     ['rimettendo a posto', DRY, (state) => { toHand(state, 'rice', 10); standAt(state, 16, 9); return work({ kind: 'putBack' }) }, 1],
     ['a un ripiano', DRY, (state) => { toShelf(state, inStore(state), 1, 'penne', 20); standAt(state, 2, 3); return takeBack(inStore(state), 1) }, 1],
     ['davanti al frigo', COLD, (state) => { toShelf(state, inStore(state), 3, 'fresh-milk', 6); standAt(state, 2, 3); return takeBack(inStore(state), 3) }, 2.5],
+    ['rifornendo', DRY, (state) => { toShelf(state, inStore(state), 1, 'rice', 1); toHand(state, 'rice', 10); standAt(state, 2, 3); return restock(inStore(state), 1) }, 2.5, ACTION.stock],
+    ['rifornendo il frigo', COLD, (state) => { toShelf(state, inStore(state), 3, 'fresh-milk', 1); toHand(state, 'fresh-milk', 6); standAt(state, 2, 3); return restock(inStore(state), 3) }, 4, ACTION.stock],
   ]
-  for (const [name, pieces, start, lasts] of jobs) for (let after = 0.3; after < lasts + 0.1; after += 0.1) {
+  for (const [name, pieces, start, lasts, action = ACTION.crate] of jobs) for (let after = 0.3; after < lasts + 0.1; after += 0.1) {
     const state = shopWith(...pieces), command = start(state), shop = await working(state, [ASKED, command], [ASKED + after, stop])
     const { motion, row, play } = shop
     let done = 0, stopped = 0, before: readonly [x: number, z: number] | null = null
@@ -321,7 +371,7 @@ test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si ve
       // i trenta centimetri del passo avanti li rifà indietro, non sparisce da lì
       if (before) assert.ok(Math.hypot(at[0] - before[0], at[1] - before[1]) < 0.06, `${what()}: salta`)
       before = at
-      if (motion.action(row) === ACTION.crate) { done = shop.since(); return }
+      if (motion.action(row) === action) { done = shop.since(); return }
       if (!done) return
       // da subito, non dopo un po'
       const { dock, furniture } = play.shop
