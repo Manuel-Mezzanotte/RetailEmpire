@@ -15,7 +15,7 @@ import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { ACTION, NONE, readSegments } from '../../src/shared/frame'
-import { helper, inHand, label, relabel, restock, restockProduct, standAt, story, whole, work } from './errands'
+import { assign, helper, inHand, label, restock, restockProduct, standAt, story, whole, work } from './errands'
 import { E, N, S, W, put, shopWith, type Piece } from './placing'
 import { at, go, inLot, must, newShop, order, pass, sound } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toShelf } from './stock'
@@ -471,7 +471,7 @@ test('ME-66: se il ripiano ha un altro prodotto la merce va in un altro di quel 
     must(state, restock(shelf, 1))
     return { state, shelf, other }
   }
-  const change = (state: State, furniture: Id): void => { relabel(state, furniture, 1, 'rice') }
+  const change = (state: State, furniture: Id): void => { must(state, assign(furniture, [1], 'rice')) }
   // mentre cammina, e mentre sta sistemando: il gesto si ferma senza spostare niente (ME-04)
   for (const minutes of [4, 12]) {
     const { state, shelf, other } = setUp('penne')
@@ -621,7 +621,7 @@ function busyAfternoon(): { readonly state: State; readonly steps: readonly (rea
   const act = (command: Command) => (now: State): void => { must(now, command) }
   return { state, steps: [
     [0, act(restockProduct('fresh-milk'))], [160, act({ do: 'owner.stop' })], [190, act(restock(two, 1, 2))], [430, act({ do: 'furniture.move', furniture: two, place: { ...at(8, 6), facing: N } })],
-    [600, act(restock(large, 1))], [700, act({ do: 'furniture.sell', furniture: rack, value: 0 })], [820, (now) => { relabel(now, large, 1, 'rice') }],
+    [600, act(restock(large, 1))], [700, act({ do: 'furniture.sell', furniture: rack, value: 0 })], [820, (now) => { must(now, assign(large, [1], 'rice')) }],
     [900, act(restock(one, 1, 2, 3, 4, 5, 6))], [1_100, act(go(3, 5))], [1_130, act(restock(one, 6, 3))],
   ] }
 }
