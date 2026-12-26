@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Texture, Vector3, WebGLRenderer } from 'three'
-import { BUILT_PHASE, PRODUCTS } from '../../src/catalog'
+import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../../src/catalog'
 import type { PackSheets } from '../../src/shared/symbols/pack-sheets'
 import symbols from '../../src/shared/symbols/shop.json'
 import { crateFor, shapeKey } from '../../src/world/goods'
@@ -16,7 +16,8 @@ import { diskModels } from './disk'
 import type { Mark } from './pen'
 import { pen } from './pen'
 
-const SOLD = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE)
+/** I prodotti e le buste delle casse, che viaggiano in colli e stanno su un ripiano come loro (ME-111). */
+const GOODS = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase <= BUILT_PHASE)
 /** Solo la farina ha il suo foglio, e il suo secondo colore non è quello che le darebbe il gioco. */
 const SHEETS: PackSheets = { parts: {}, packs: { flour: { size: [100, 200], second: '#123456', steps: [['fill', 'main', 'M0 0H100V200Z'], ['name', 'second', 0, 0, 100, 10, 'left', 'normal']] } } }
 const library = new Library(diskModels(), () => {})
@@ -72,10 +73,10 @@ test('SC-185: su ogni confezione e su ogni collo c’è il nome del prodotto nel
   // con i fogli veri, e senza nemmeno uno
   for (const sheets of [library.sheets, { parts: {}, packs: {} }]) {
     const { prints, words } = workshop(sheets)
-    assert.equal(new Set(SOLD.map(({ id }) => prints.look(id).layer)).size, SOLD.length)
+    assert.equal(new Set(GOODS.map(({ id }) => prints.look(id).layer)).size, GOODS.length)
     for (const language of ['it', 'en'] as const) {
       prints.draw(language)
-      for (const { id, label } of SOLD) {
+      for (const { id, label } of GOODS) {
         const pack = words('pack', id)
         // sull'etichetta semplice un nome lungo va a capo; sul foglio ci sono anche altre scritte
         assert.ok(id in sheets.packs ? pack.includes(label[language]) : pack.join(' ') === label[language], `${id}: sulla confezione c’è ${pack.join(', ')}`)

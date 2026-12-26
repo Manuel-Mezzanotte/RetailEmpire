@@ -1,7 +1,7 @@
 // Ciò che è stampato su tutta la merce (docs/tecnica/negozio-3d.md, 4.3): uno strato per prodotto, in due texture, le confezioni e i colli.
 // Si disegna quando parte la partita, quando cambia la lingua e quando la scheda grafica riparte.
 import type { WebGLRenderer } from 'three'
-import { BUILT_PHASE, PRODUCTS } from '../catalog'
+import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
 import shop from '../shared/symbols/shop.json'
@@ -14,8 +14,8 @@ import { colorsOf } from './product-colors'
 import type { Level } from './quality'
 import type { Settings } from './stage'
 
-/** Ciò che si può vedere su un ripiano o in un collo, delle fasi già costruite. Ognuno ha il suo strato. */
-const GOODS = PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE)
+/** Ciò che si può vedere su un ripiano o in un collo, delle fasi già costruite: i prodotti, e le buste delle casse (ME-111). Ognuno ha il suo strato. */
+const GOODS = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase <= BUILT_PHASE)
 const LAYER = new Map(GOODS.map(({ id }, layer) => [id, layer]))
 /** Lato delle etichette dei colli, in punti: sempre uguale. */
 const ON_CRATES = 128
