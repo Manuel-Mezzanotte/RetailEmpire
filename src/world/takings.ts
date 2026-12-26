@@ -34,13 +34,15 @@ export class Takings {
     return this.shown.length > 0
   }
 
-  signs(standing: (slot: Slot) => Pick<StandingFurniture, 'at' | 'look'> | null | undefined, { floor, distance, language, calm, toScreen, scale }: Seen): Sign[] {
+  signs(standing: (slot: Slot) => Pick<StandingFurniture, 'at' | 'look'> | null, { floor, distance, language, calm, toScreen, scale }: Seen): Sign[] {
     if (distance > FAR) return []
     return this.shown.flatMap(({ checkout, total, age }) => {
       const one = standing(checkout)
       if (!one || one.look.place.floor !== floor) return []
-      const { at, look: { model } } = one, { depth, height } = getFurniture(model), { x, y } = toScreen(at.x, height / 1000, at.z)
-      // sta appena sopra la cassa. Se lì dietro c'è la testa di chi serve o di chi paga, comincia sopra di lei
+      const { at, look } = one, { width, depth, height } = getFurniture(look.model), { x } = toScreen(at.x, height / 1000, at.z)
+      // sta appena sopra la cassa, anche sopra lo spigolo più lontano: lì c'è lo schermo
+      const corners = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dz]) => toGround(at, (dx * width) / 2, (dz * depth) / 2)), y = Math.min(...corners.map((corner) => toScreen(corner.x, height / 1000, corner.z).y))
+      // se dietro c'è la testa di chi serve o di chi paga, comincia sopra di lei
       const over = [1, -1].map((side) => {
         const spot = toGround(at, 0, side * (depth / 2 + AWAY)), head = toScreen(spot.x, HEAD, spot.z)
         return Math.max(0, y - head.y) * Math.min(1, Math.max(0, 1 - (Math.abs(head.x - x) - CARD - HALF * scale) / (SLOPE * scale)))

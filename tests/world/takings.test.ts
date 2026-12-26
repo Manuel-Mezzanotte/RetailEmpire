@@ -2,13 +2,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Camera } from '../../src/world/camera'
+import { Library } from '../../src/world/models'
 import { layOut } from '../../src/world/signs'
 import type { Seen } from '../../src/world/takings'
 import { Takings } from '../../src/world/takings'
+import { diskModels } from './disk'
 import { furniture } from './shop'
 
 const TILL = 5
+const library = new Library(diskModels(), (key) => { assert.fail(`manca ${key}`) })
+await library.want({ furniture: ['checkout-compact'] })
+const points = library.furniture('checkout-compact')?.near.opaque?.at
+assert.ok(points)
 const checkout = { look: furniture(TILL, 'checkout-compact', 1, [5, 5, 2]), at: { x: 60, z: 74, turn: 0, width: 1, depth: 1 } }
+/** Il punto della cassa che sullo schermo si vede più in alto, con il suo cartello e il suo schermo. */
+const topOf = ({ toScreen }: Pick<Seen, 'toScreen'>): number => { let top = Infinity; for (let i = 0; i < points.length; i += 3) top = Math.min(top, toScreen(60 + points[i], points[i + 1], 74 + points[i + 2]).y); return top }
 const standing = (slot: number) => (slot === TILL ? checkout : null)
 /** La telecamera sulla cassa, da vicino o da lontano, girata di tanti gradi. */
 function seen(distance: number, degrees = 0, more: Partial<Seen> = {}): Seen & { readonly toScreen: (x: number, y: number, z: number) => { x: number; y: number } } {
@@ -66,14 +74,14 @@ test('AS-83, AS-102: il numero non copre chi paga né chi serve, da qualunque pa
   const width = 66
   let before = 0
   for (const distance of [6, 13, 20, 28]) for (let degrees = 0; degrees < 360; degrees += 5) {
-    const from = seen(distance, degrees), [card] = layOut(paid(160).signs(standing, from), () => width), bottom = card.top + 24, cash = from.toScreen(60, 1.2, 74).y
+    const from = seen(distance, degrees), [card] = layOut(paid(160).signs(standing, from), () => width), bottom = card.top + 24, cash = topOf(from)
     // stanno a un metro dal mezzo della cassa, uno davanti e uno dietro; una testa è larga 54 centimetri, e va da 1,15 a 1,7 metri
     for (const z of [75, 73]) {
       const top = from.toScreen(60, 1.7, z), chin = from.toScreen(60, 1.15, z), apart = Math.abs(top.x - (card.left + width / 2)) - width / 2 - 0.27 * from.scale
       assert.ok(apart > 0 || bottom < top.y || card.top > chin.y, `a ${distance} metri, girati di ${degrees} gradi, copre una testa`)
     }
-    // da qualunque parte si guardi non sta mai lontano: al massimo all'altezza della testa di chi c'è dietro
-    assert.ok(cash - bottom > 3 && cash - bottom < 1.35 * from.scale + 5, `a ${distance} metri, girati di ${degrees} gradi, sta ${(cash - bottom).toFixed(0)} punti sopra la cassa`)
+    // non copre nemmeno la cassa, e non ne sta mai lontano: al massimo all'altezza della testa di chi c'è dietro
+    assert.ok(cash - bottom > 2 && cash - bottom < 1.1 * from.scale + 5, `a ${distance} metri, girati di ${degrees} gradi, sta ${(cash - bottom).toFixed(0)} punti sopra la cassa`)
     // e girando la vista non salta
     assert.ok(degrees === 0 || Math.abs(cash - bottom - before) < 0.45 * from.scale + 1, `a ${distance} metri, fra ${degrees - 5} e ${degrees} gradi, salta di ${Math.abs(cash - bottom - before).toFixed(0)} punti`)
     before = cash - bottom
