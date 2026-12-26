@@ -15,6 +15,8 @@ export interface Choices {
   /** Guarda le due partite ogni tanti millesimi di minuto, invece che ogni tanto. */
   readonly every?: number
   readonly customers?: boolean
+  /** Con pochi soldi: ogni tanto non bastano. */
+  readonly poor?: boolean
 }
 
 export class GoodsGame extends TwoGames {
@@ -25,8 +27,9 @@ export class GoodsGame extends TwoGames {
 
   constructor(seed: number, private readonly choices: Choices = {}) {
     const upTo = dice(seed)
-    super(`seme ${seed}`, seed, 1_000_000 + upTo(40) * 100_000)
+    super(`seme ${seed}`, seed, choices.poor ? upTo(20) * 25_000 : 1_000_000 + upTo(40) * 100_000)
     this.upTo = upTo
+    this.roll = dice(seed + 77)
     this.works = choices.works ?? WORKS
     this.isCrammed = upTo(3) === 0
     // si comincia già con qualche arredo. Una volta su due il magazzino arriva dopo la merce, che quindi è rimasta allo scarico
@@ -36,6 +39,19 @@ export class GoodsGame extends TwoGames {
   }
 
   private one<T>(all: readonly T[]): T { return all[this.upTo(all.length)] }
+
+  // ------------------------------------------------------------ ciò che si guarda sul tablet: un dado a parte, così le mosse restano le stesse
+
+  readonly roll: (n: number) => number
+  /** Un carrello qualunque: da uno a quattro prodotti. */
+  basket(): readonly OrderLine[] {
+    return [...new Set(Array.from({ length: 1 + this.roll(4) }, () => products[this.roll(products.length)]))].map((product) => ({ product, crates: 1 + this.roll(6) }))
+  }
+  /** Un arredo, e uno dei suoi ripiani o tutti: quelli per cui si preme «Assegna prodotto». */
+  choice(): { readonly id: Id; readonly shelves: readonly number[] } | null {
+    const { pieces } = this.book, piece = pieces.at(this.roll(Math.max(1, pieces.length)))
+    return piece ? { id: piece.id, shelves: this.roll(2) === 0 ? piece.shelves.map((_, index) => index + 1) : [1 + this.roll(piece.shelves.length)] } : null
+  }
 
   play(moves: number): void {
     for (let move = 0; move < moves; move++) {
@@ -67,13 +83,14 @@ export class GoodsGame extends TwoGames {
   }
   /** Due volte su tre un lavoro che si può fare, come chi preme solo i pulsanti accesi; se no uno qualunque. */
   private job(): void {
-    const { book } = this, kind = this.one(this.works), labels = [...new Set(book.pieces.flatMap(({ model, shelves }) => (MODELS[model].room === 'S' ? shelves.flatMap(({ label }) => label ?? []) : [])))]
-    const possible = (work: OwnerWork | null): readonly OwnerWork[] => (work && book.whyNotWork(work) === null ? [work] : [])
+    const { book } = this, labels = [...new Set(book.pieces.flatMap(({ model, shelves }) => (MODELS[model].room === 'S' ? shelves.flatMap(({ label }) => label ?? []) : [])))]
+    const all = (kind: OwnerWork['kind']): readonly OwnerWork[] =>
+      (kind === 'restockProduct' ? labels.map((product) => ({ kind, product })) : [undefined, ...book.pieces].flatMap((piece) => this.some(kind, piece) ?? []))
     if (this.upTo(3) > 0) {
-      const lit = kind === 'restockProduct' ? labels.flatMap((product) => possible({ kind, product })) : kind === 'store' || kind === 'putBack' ? possible({ kind }) : book.pieces.flatMap((piece) => possible(this.some(kind, piece)))
-      if (lit.length > 0) { this.work(this.one(lit)); return }
+      const lit = [...new Set(this.works)].map((kind) => all(kind).filter((work) => book.whyNotWork(work) === null)).filter((some) => some.length > 0)
+      if (lit.length > 0) { this.work(this.one(this.one(lit))); return }
     }
-    const pieces = book.pieces.filter(({ model, stage }) => (kind === 'build' ? stage !== 'ready' : MODELS[model].room === 'S'))
+    const kind = this.one(this.works), pieces = book.pieces.filter(({ model, stage }) => (kind === 'build' ? stage !== 'ready' : MODELS[model].room === 'S'))
     const work = kind === 'restockProduct' ? { kind, product: this.one(labels.length > 0 && this.upTo(12) > 0 ? labels : products) } as const
       : this.some(kind, pieces.length > 0 && this.upTo(15) > 0 ? this.one(pieces) : book.pieces.at(0))
     if (work) this.work(work)

@@ -44,11 +44,14 @@ export class Workbook extends Storebook {
   from: Cell | null = null
   /** Quando finisce il passo o il gesto. */
   until: number | null = null
-  private since = 0
+  /** Quando ha cominciato il gesto. */
+  since = 0
   private heading: Facing | null = null
   /** Un ordine nuovo mentre cammina: finito il passo si riparte come da fermi. */
   private afresh = false
   private goal: Cell | null = null
+  /** Se ha un lavoro, o sta andando dove si è cliccato: allora c'è «Fermati». */
+  get isBusy(): boolean { return this.job !== null || (this.goal !== null && (this.from !== null || !has([this.goal], this.owner))) }
   /** Il montaggio già fatto di ogni pacco (CO-62). */
   readonly built = new Map<Id, number>()
   private map: Roads | null = null
@@ -301,10 +304,11 @@ export class Workbook extends Storebook {
     }
     return null
   }
-  /** Quanti pezzi di un ripiano non troverebbero posto nel retro. */
+  /** Dei pezzi vecchi di un ripiano, quelli che ha ancora e quelli che gli sono già stati presi e sono in mano, quanti non troverebbero posto nel retro. */
   private outside(where: Where): number {
-    const { product, units } = this.there(where)
-    return product === null ? 0 : settle(this.after(), product, units).left
+    const { label } = this.shelf(where), held = this.hands.filter(({ home, product }) => home === where && product !== label), there = this.there(where)
+    const old = [...held, ...(there.product === null || there.product === label ? [] : [{ product: there.product, units: there.units }])]
+    return old.length === 0 ? 0 : settle(this.after(), old[0].product, sum(old)).left
   }
   /** ME-51: un collo, dai ripiani scelti al retro. Ciò che non trova posto resta dov'è. */
   private bring(shelves: readonly Where[]): Trip | null {
@@ -386,9 +390,9 @@ export class Workbook extends Storebook {
         const list = this.toFill(work)
         if (list.length === 0) return { code: 'restock.full' }
         // la merce c'è: ma se su un ripiano ci sono ancora pezzi vecchi, prima devono avere dove andare (ME-50, ME-51)
-        const product = (where: Where): CatalogId => this.shelf(where).label ?? '', old = (where: Where): boolean => ![null, product(where)].includes(this.there(where).product)
+        const product = (where: Where): CatalogId => this.shelf(where).label ?? ''
         const ready = list.filter((where) => this.sources(product(where)).length > 0 || this.hands.some((held) => held.product === product(where)))
-        const stuck = ready.filter((where) => old(where) && this.outside(where) > 0)
+        const stuck = ready.filter((where) => this.outside(where) > 0)
         if (ready.length > stuck.length) return null
         if (stuck.length > 0) return { code: 'takeBack.noRoom', units: this.outside(stuck[0]) }
         // ciò che è fermo sul camion è già arrivato: un'ora da scrivere non ce l'ha più

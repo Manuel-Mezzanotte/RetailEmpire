@@ -103,7 +103,7 @@ export class TwoGames {
   }
 
   readonly count = (what: string): void => { this.tally[what] = (this.tally[what] ?? 0) + 1 }
-  private where(): string { return `${this.name}, ${clock(this.state.now)}\n${this.diary.slice(-14).join('\n')}` }
+  where(): string { return `${this.name}, ${clock(this.state.now)}\n${this.diary.slice(-14).join('\n')}` }
   private note(what: string): void { this.diary.push(`${this.state.now / 1_000}: ${what}`) }
   /** Lo fanno la partita che si riapre e quella che resta aperta, con la stessa risposta. */
   private each(act: (state: State) => Reply): Reply {

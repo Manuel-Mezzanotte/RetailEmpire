@@ -98,7 +98,7 @@ export class Storebook extends Notebook {
     return this.deliveries.map(({ goods }) => goods.reduce((left, { product, units }) => left + settle(board, product, units).left, 0))
   }
   /** Il retro come sarà quando tutto è arrivato: per il resto il posto libero è questo (ME-33). */
-  protected after(without?: Written): Board { const board = this.board(without); this.arrivals(board); return board }
+  after(without?: Written): Board { const board = this.board(without); this.arrivals(board); return board }
   /** ME-33: l'ora della prima consegna che, se il retro fosse così, resterebbe senza un posto che adesso ha. */
   private neededAt(board: Board): number | null {
     const now = this.arrivals(this.board()), then = this.arrivals(board)

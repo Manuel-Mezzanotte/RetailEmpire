@@ -1,0 +1,41 @@
+// Partite di merce a caso guardate dal tablet: a ogni sguardo tutte le pagine dicono ciò che c'è scritto nel quaderno, e di ogni pulsante
+// spento il motivo vero (tablet-by-hand.ts). Un motivo che non capita mai è un motivo non provato: qui capitano tutti quelli della merce.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Reason } from '../../src/shared/reasons'
+import { GoodsGame } from './goods-game'
+import { checkTablet } from './tablet-by-hand'
+
+const GAMES = 400, MOVES = 40
+
+/** Quante volte, almeno, un pulsante spento ha letto quel motivo: quelli di ME-102 e CO-80 che nella fase 1 possono capitare. */
+const REASONS: Readonly<Record<string, readonly string[]>> = {
+  Paga: ['order.noRoom', 'money.short'],
+  Rifornisci: ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'takeBack.noRoom', 'impossible'],
+  'Rifornisci tutti': ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'takeBack.noRoom', 'impossible'],
+  'Assegna prodotto': ['shelf.wrongShape', 'shelf.needs', 'shelf.only', 'shelf.neededAt', 'impossible'],
+  Libera: ['shelf.neededAt', 'impossible'],
+  'Riporta in magazzino': ['takeBack.nothing', 'takeBack.noRoom', 'impossible'],
+  'Porta in magazzino': ['store.nothing', 'takeBack.noRoom', 'impossible'],
+  'Rimetti a posto': ['impossible'],
+  Fermati: ['impossible'],
+  Monta: ['impossible'],
+  Vendi: ['sell.noRoom', 'sell.neededAt'],
+}
+
+test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-80, SC-59, SC-60, SC-61, SC-77…81, SC-84: a ogni sguardo il tablet dice i pezzi, i soldi e i motivi del quaderno', (t) => {
+  const seen = new Map<string, number>()
+  const told = (button: string, why: Reason | null): void => {
+    const what = `${button}: ${why === null ? 'acceso' : why.code}${why?.code === 'restock.nothing' && why.arrives !== undefined ? ', in arrivo' : ''}`
+    seen.set(what, (seen.get(what) ?? 0) + 1)
+  }
+  for (let seed = 1; seed <= GAMES; seed++) {
+    const game = new GoodsGame(seed, { customers: true, poor: seed % 3 === 0 })
+    for (let move = 0; move < MOVES; move++) {
+      game.play(1)
+      if (game.roll(3) === 0) checkTablet(game, game.basket(), game.choice(), told)
+    }
+  }
+  t.diagnostic(JSON.stringify(Object.fromEntries([...seen].sort())))
+  for (const [button, codes] of Object.entries(REASONS)) for (const code of codes) assert.ok((seen.get(`${button}: ${code}`) ?? 0) >= 5, `«${button}» non ha mai letto ${code}`)
+})
