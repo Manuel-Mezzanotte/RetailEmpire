@@ -23,6 +23,7 @@ export function createGame({ shop, symbol, main, second, avatar, difficulty, see
     truck: { doing: 'away', since: START_TIME, brought: [], wake: null, order: 0 }, people: [], tasks: [],
     money: { start: START_BALANCE, balance: START_BALANCE, rows: [], days: [{ day: dayOf(START_TIME), kinds: [] }] },
     growth: { xp: 0, level: 1, points: 0, families: [] },
+    notices: [],
     history: { goods: [] },
   }
   waitForMidnight(state)

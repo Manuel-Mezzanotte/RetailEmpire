@@ -810,8 +810,8 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1 |
 | ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se nel negozio e in viaggio non ce n'è, la scheda delle buste | ME-112, CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
-| ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo ripiano | PA-65, CL-22 | 1 |
-| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se non ce n'è in tutto il negozio, la scheda del prodotto | SQ-156, SO-44 | 1 |
+| ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
+| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se nel negozio e in viaggio non ce n'è, la scheda del prodotto | SQ-156, SO-44 | 1 |
 | ! | Il magazzino è pieno | 3 colli sono rimasti allo scarico. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
 | ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
@@ -839,6 +839,8 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che si aggiorna. «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
 
 L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno.
+
+«Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo.
 
 «Il magazzino è pieno» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio.
 

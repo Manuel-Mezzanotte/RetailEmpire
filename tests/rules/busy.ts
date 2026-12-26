@@ -3,6 +3,7 @@
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
 import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods, getProduct, holds } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
+import { beside } from '../../src/rules/beside'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
 import { unloadWaiting } from '../../src/rules/goods/deliveries'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
@@ -11,12 +12,13 @@ import { allowed } from '../../src/rules/goods/passages'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
 import { pay } from '../../src/rules/money/pay'
+import { watch } from '../../src/rules/notices/watch'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
 import { checkPlacement } from '../../src/rules/placement'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
-import type { PersonState } from '../../src/rules/state'
+import { getById, type PersonState } from '../../src/rules/state'
 import { taskOf, thinkAgain } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
@@ -58,8 +60,10 @@ export class BusyShop {
     if (upTo(40) === 0 && state.deliveries.length < 3) this.order()
     if (upTo(25) === 0) this.money()
     if (upTo(200) === 0) openFamily(state, TREE_NODES[upTo(TREE_NODES.length)].id)
-    // nel gioco ciò che si muove qui succede quando suona una sveglia, e dopo si riprova a scaricare il camion
+    if (upTo(60) === 0 && state.notices.length > 0) apply(state, { do: 'notice.read', notices: [this.one(state.notices).id] })
+    // nel gioco ciò che si muove qui succede quando suona una sveglia: dopo si riprova a scaricare il camion, e si guarda che cosa non va
     unloadWaiting(state)
+    if (beside(state).watchNow) watch(state)
   }
 
   /** Fa entrare subito altri clienti, finché non sono `customers`. */
@@ -116,7 +120,7 @@ export class BusyShop {
       if (checkPlacement(planOf(this.state), { model }, place, Infinity)) continue
       if (this.upTo(3) === 0) return void apply(this.state, { do: 'furniture.buy', model, place, cost: getFurniture(model).price })
       addFurniture(this.state, { model, place, paid: this.upTo(50_000), state: this.one(['ghost', 'parcel', 'ready', 'ready'] as const) })
-      return
+      return watch(this.state)      // come dopo ogni comando
     }
   }
   /** Un arredo qualsiasi si sposta o si vende, con quello che ha dentro: spesso non si può, e allora non succede niente. */
@@ -138,7 +142,8 @@ export class BusyShop {
     const { state, upTo } = this
     const lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(GOODS_NOW).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
     if (upTo(3) === 0) return void apply(state, { do: 'goods.order', lines, cost: billOf(lines).total })
-    onTheWay(state, 9 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
+    // il camion, se ha appena finito, deve fare in tempo ad andarsene e a tornare: nel gioco ha sempre almeno due ore
+    onTheWay(state, 18 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
   }
   /** Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare. */
   private carry(): void {
@@ -147,6 +152,8 @@ export class BusyShop {
     const from = this.one(sources), targets = this.targets(from.where, from.product)
     if (targets.length === 0) return
     const to = this.one(targets), owner = ownerOf(state)
+    // in sala ogni ripiano ha il cartellino di ciò che tiene: quando si svuota, quel prodotto è finito (SC-131)
+    if (to.where.at === 'onShelf') getById(state.furniture, to.where.furniture, 'l’arredo').shelves[to.where.shelf - 1].label = from.product
     moveUnits(state, { product: from.product, units: 1 + upTo(Math.min(from.units, to.room)), from: from.where, to: to.where, by: owner.id })
     // nel gioco la merce gli arriva in mano solo alla fine di un suo gesto; qui di colpo, e con lei cambiano le porte da cui passa (CO-12)
     if (taskOf(state, owner)) thinkAgain(state, owner)

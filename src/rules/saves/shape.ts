@@ -19,6 +19,8 @@ const simple = <T>(fits: (value: unknown) => boolean, what: string): Shape<T> =>
 export const text: Shape<string> = simple((value) => typeof value === 'string', 'un testo')
 /** Uno che si salva e torna uguale: nemmeno −0. */
 export const whole: Shape<number> = simple((value) => typeof value === 'number' && unwritable(value) === null, 'un numero intero')
+/** Una voce che per quella cosa è sempre vuota. */
+export const none: Shape<null> = simple((value) => value === null, 'vuoto')
 export const flag: Shape<boolean> = simple((value) => typeof value === 'boolean', 'vero o falso')
 /** Un numero qualsiasi. Nello stato non ce ne sono: serve a ciò che è della pagina. */
 export const measure: Shape<number> = simple(Number.isFinite, 'un numero')
@@ -50,14 +52,16 @@ export const pair = <Item>(item: Shape<Item>): Shape<[Item, Item]> => {
 }
 
 /** Una cosa che ha più forme: quale sia lo dice la sua voce `kind`. Ce ne vuole una per ogni parola, altrimenti il progetto non si compila. */
-export function byKind<T extends { readonly kind: string }>(
-  parts: { readonly [Kind in T['kind']]: Shape<Extract<T, { readonly kind: Kind }>> },
-): Shape<T> {
+export const byKind = <T extends { readonly kind: string }>(parts: { readonly [Kind in T['kind']]: Shape<Extract<T, { readonly kind: Kind }>> }): Shape<T> => byWord('kind', parts)
+/** Lo stesso, quando la voce che lo dice è `code`. */
+export const byCode = <T extends { readonly code: string }>(parts: { readonly [Code in T['code']]: Shape<Extract<T, { readonly code: Code }>> }): Shape<T> => byWord('code', parts)
+
+function byWord<T>(key: string, parts: object): Shape<T> {
   const shapes = Object.entries(parts as Readonly<Record<string, Shape<unknown>>>).sort(([a], [b]) => byName(a, b))
   return (value, loose) => {
     if (!isPlain(value)) return ' non è un oggetto'
-    const found = shapes.find(([kind]) => kind === value.kind)
-    return found ? found[1](value, loose) : `.kind non è fra ${shapes.map(([kind]) => kind).join(', ')}`
+    const found = shapes.find(([word]) => word === value[key])
+    return found ? found[1](value, loose) : `.${key} non è fra ${shapes.map(([word]) => word).join(', ')}`
   }
 }
 

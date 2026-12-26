@@ -121,7 +121,12 @@ function shelf(state: State, product: CatalogId, furniture: FurnitureState, wher
   return {
     units: () => (spot.product === product ? spot.units : 0),
     room: () => (spot.units > 0 && spot.product !== product ? 0 : holds(model, getGoods(product)) - spot.units),
-    add: (units) => { spot.units += units; spot.product = spot.units === 0 ? null : product },
+    add: (units) => {
+      // un ripiano che si svuota, o che ha di nuovo merce, si vede subito (AS-103)
+      if (where.at === 'onShelf' && (spot.units === 0 || spot.units + units === 0)) beside(state).watchNow = true
+      spot.units += units
+      spot.product = spot.units === 0 ? null : product
+    },
     show: (by) => {
       const side = beside(state)
       tell(state, {

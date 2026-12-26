@@ -155,7 +155,7 @@ function fullGame(): State {
 }
 type Holder = Record<string, unknown>
 /** Ogni voce di un valore, con ciò che la contiene. `kind` è uguale per tutte le righe di un elenco: `.people[].goal`. */
-function* entriesOf(value: unknown, kind = ''): Iterable<{ readonly kind: string; readonly holder: Holder; readonly key: string }> {
+function* entriesOf(value: unknown, kind = ''): Generator<{ readonly kind: string; readonly holder: Holder; readonly key: string }> {
   if (typeof value !== 'object' || value === null) return
   for (const key of Object.keys(value)) {
     const inside = kind + (Array.isArray(value) ? '[]' : `.${key}`)
@@ -167,17 +167,20 @@ const typeOf = (value: unknown): string => (value === null ? 'niente' : Array.is
 const SAMPLES: readonly unknown[] = [5, 'una parola', true, null, [], {}]
 
 test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una di un altro tipo, non si apre (PA-119)', () => {
-  const state = fullGame(), good = file(state)
-  assert.equal(why(good), 'aperta')
-  /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
-  const seen = new Map<string, Set<string>>(), ordered = newShop()
+  const ordered = newShop(), waiting = newShop()
   onTheWay(ordered, 60, [['rice', 10]])
-  for (const game of [newShop(), ordered, state]) for (const { kind, holder, key } of entriesOf(game)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
+  // allo scarico ci stanno sei colli: il settimo aspetta sul camion
+  advance(waiting, onTheWay(waiting, 30, [['rice', 70]]).arrives)
+  const games = [fullGame(), newShop(), ordered, waiting].map((state) => ({ state, good: file(state) }))
+  for (const { good } of games) assert.equal(why(good), 'aperta')
+  /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
+  const seen = new Map<string, Set<string>>()
+  for (const { state } of games) for (const { kind, holder, key } of entriesOf(state)) seen.set(kind, (seen.get(kind) ?? new Set()).add(typeOf(holder[key])))
   assert.ok(seen.size > 100, `voci: ${seen.size}`)
   const opened: string[] = []
-  /** Rovina la prima voce di quel nome, in una copia, e prova ad aprirla. */
+  /** Rovina la prima voce di quel nome, in una copia della prima partita che ce l'ha, e prova ad aprirla. */
   const tryWith = (kind: string, what: string, spoil: (holder: Holder, key: string) => void): void => {
-    const copy = structuredClone(state)
+    const { state, good } = games.find((game) => entriesOf(game.state).some((entry) => entry.kind === kind))!, copy = structuredClone(state)
     for (const entry of entriesOf(copy)) if (entry.kind === kind) { spoil(entry.holder, entry.key); break }
     try {
       unpack({ ...good, ...columns(copy) })

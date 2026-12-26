@@ -34,6 +34,7 @@ const plain = ({ col, row, floor, facing }: Place): Place => ({ col, row, floor,
 export function arrive(state: State, furniture: FurnitureState): void {
   furniture.state = 'parcel'
   changed(state, furniture)
+  beside(state).watchNow = true
 }
 
 /** Va in un altro posto, da subito, con tutto ciò che ha: la merce, i cartellini, il tempo che manca se è in viaggio (CO-60, 64, 65, 66). */

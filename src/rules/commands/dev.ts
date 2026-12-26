@@ -11,6 +11,7 @@ import { moveUnits } from '../goods/move'
 import { isStorage } from '../goods/storage'
 import { openFamily } from '../growth/open'
 import { pay } from '../money/pay'
+import { watch } from '../notices/watch'
 import { ownerOf } from '../people/owner'
 import { checkPlacement } from '../placement'
 import { addFurniture } from '../plan/furniture'
@@ -55,6 +56,7 @@ function furnish(state: State, { model, place, goods = [] }: Extract<DevCommand,
   pay(state, { kind: 'furniture', amount: 0 - entry.price, about: model })
   goods.forEach((stack, index) => { fill(state, furniture, index + 1, stack) })
   unloadWaiting(state)
+  watch(state)
   return { ok: true, made: furniture.id }
 }
 

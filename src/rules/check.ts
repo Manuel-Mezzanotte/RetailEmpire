@@ -7,6 +7,7 @@ import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
 import { stow } from './goods/stow'
 import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
+import { isEvent, isOpen, keyOf } from './notices/notices'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
@@ -150,6 +151,18 @@ function* tasksGoOn(state: State): Iterable<Problem> {
   }
 }
 
+/** Di uno stesso problema c'è un avviso aperto solo, e nessuno finisce prima di cominciare o nel futuro (SC-125). */
+function* noticesClose({ notices, now }: State): Iterable<Problem> {
+  const open = new Set<string>()
+  for (const notice of notices) {
+    const { id, since, until } = notice, name = `l'avviso ${id}, ${keyOf(notice)}`
+    if (since > (until ?? now) || (until ?? now) > now) yield { rule: 'SC-125', says: `${name}: da ${since} a ${until}, e adesso è ${now}` }
+    if (!isOpen(notice) || isEvent(notice)) continue
+    if (open.has(keyOf(notice))) yield { rule: 'SC-125', says: `${name}: ce n'è già un altro aperto` }
+    open.add(keyOf(notice))
+  }
+}
+
 /** Ogni persona ha una sveglia, tranne il proprietario quando è fermo; ogni sagoma ne ha una, gli altri arredi no; nessuna è nel passato (regole.md, 2). */
 function* wakesRing(state: State): Iterable<Problem> {
   for (const person of state.people) {
@@ -190,7 +203,7 @@ function* derivedAgain(state: State): Iterable<Problem> {
 /** Ogni id è unico, in ordine e minore del contatore. */
 function* idsUnique(state: State): Iterable<Problem> {
   const seen = new Set<number>()
-  for (const [name, things] of [['arredi', state.furniture], ['consegne', state.deliveries], ['persone', state.people], ['incarichi', state.tasks]] as const) {
+  for (const [name, things] of [['arredi', state.furniture], ['consegne', state.deliveries], ['persone', state.people], ['incarichi', state.tasks], ['avvisi', state.notices]] as const) {
     let last = 0
     for (const { id } of things) {
       if (id <= last || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
@@ -211,4 +224,4 @@ function* savesAgain(state: State): Iterable<Problem> {
   }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, nothingEmpty, truckGoesOn, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, nothingEmpty, truckGoesOn, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, noticesClose, wakesRing, derivedAgain, idsUnique, savesAgain]
