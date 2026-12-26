@@ -45,6 +45,7 @@ test('AS-79: i capelli seguono la testa quando si gira o si china, e la pelle no
     const go = moving(model, wear)
     for (const i of verticesOf(wear)) {
       if (wear.data[i * 4 + 3] === 255) marked++
+      if (pointOf(wear, i)[1] < 1.11) continue                          // sotto il mento i capelli lunghi scendono sulle spalle: lì seguono anche il petto (M24)
       for (const line of lines) {
         const rest = pointOf(wear, i), head = carriedBy(model, 'head', rest, line)
         assert.ok(far(go(i, line), head) < 0.001, `${name}: un punto è a ${(far(go(i, line), head) * 100).toFixed(1)} cm da dove lo porta la testa`)

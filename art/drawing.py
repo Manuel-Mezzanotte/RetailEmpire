@@ -81,6 +81,11 @@ def rgb(color):
     return np.array([int(color.lstrip('#')[k:k + 2], 16) / 255 for k in (0, 2, 4)], 'f')
 
 
+def solid(color):
+    """Quanto copre un colore: con otto cifre le ultime due dicono quanto lascia vedere sotto, come nel canvas."""
+    return int(color[7:9], 16) / 255 if len(color) == 9 else 1.0
+
+
 class Sheet:
     """Un'immagine su cui si dipinge un tracciato alla volta. Righe dall'alto in basso, colori come si vedono."""
 
@@ -99,8 +104,7 @@ class Sheet:
         """`within`: la copertura di un altro tracciato, grande come l'immagine, fuori dalla quale non si dipinge."""
         x, y, a = mask(loops, self.wide, self.tall)
         spot = (slice(y, y + a.shape[0]), slice(x, x + a.shape[1]))
-        if within is not None:
-            a = a * within[spot]
+        a = a * solid(color) if within is None else a * solid(color) * within[spot]
         whole = a + self.cover[spot] * (1 - a)
         self.color[spot] += (rgb(color) - self.color[spot]) * np.where(whole > 0, a / np.maximum(whole, 1e-6), 0)[..., None]
         self.cover[spot] = whole

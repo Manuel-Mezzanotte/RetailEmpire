@@ -80,6 +80,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     const body = key.startsWith('hair_') ? model.shapes.get(`body_${key.endsWith('_far') ? 'far' : 'near'}`) : undefined
     if (body) found.push(...checkHair(body, hair).map(({ rule, text }) => ({ rule, text: `${key}: ${text}` })))
   }
+  if (name === 'people') for (const [key, { stout }] of model.shapes) if (!stout) found.push({ rule: 'M17', text: `${key}: manca _STOUT, di quanto si allarga in una persona robusta` })
   if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   if (name === 'sign') found.push(...checkSign(model))
   if (name === 'vehicles') found.push(...checkVehicles(model))
