@@ -15,12 +15,13 @@ import { Info } from '../../parts/info'
 import { SearchField } from '../../parts/search-field'
 import { Box, Grid, GridPager, useGridPage } from '../grid'
 import { isSearch, sounds } from '../search'
+import { groupName } from './groups'
 import { useCart } from './use-cart'
 
 /** I prodotti di un reparto, o quelli che si cercano: allora si guarda fra tutti. Sotto, il carrello. */
 export function ProductGrid({ items, group }: { readonly items: readonly OrderItem[]; readonly group: string | undefined }) {
   const { memory } = useShop(), [{ search, first }, keep] = useMemory(memory, 'products'), language = useLanguage(), { products: { words, info }, words: { nothing } } = useTexts(tablet), cart = useCart()
-  const found = items.filter(isSearch(search) ? ({ product }) => sounds(search, nameOf(product)[language]) : (item) => item.group === group), grid = useGridPage(found.length, first)
+  const found = items.filter(isSearch(search) ? (item) => sounds(search, nameOf(item.product)[language], groupName(item.group, language)) : (item) => item.group === group), grid = useGridPage(found.length, first)
   return (
     <div className="flex h-full flex-col gap-between p-around">
       <header className="flex shrink-0 items-center gap-2">
