@@ -9,7 +9,6 @@ import { Camera } from './camera'
 import { Cast } from './cast'
 import { Fetching } from './fetching'
 import { Furniture, companyOf } from './furniture'
-import type { Loose } from './goods'
 import { Goods, inShop } from './goods'
 import type { Area } from './grid'
 import { edgeNear, landOf, landsOf } from './grid'
@@ -35,6 +34,7 @@ import { Renderer } from './renderer'
 import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
 import { Signs, countdowns, minutesLeft } from './signs'
+import { slotPicture } from './slot-picture'
 import type { Painter, Scene, Settings } from './stage'
 import { circleAt } from './stage'
 import { Stock } from './stock'
@@ -63,8 +63,6 @@ export class Drawing implements Painter {
   private scene: Scene | null = null
   private things: Things | null = null
   private near = true
-  /** I colli dello scarico, uno per posto. */
-  private readonly dock: Loose[] = []
 
   constructor(canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, models: ModelSource) {
     this.renderer = new Renderer(canvas, this.camera, LEVELS[this.now.quality], (event) => {
@@ -91,9 +89,9 @@ export class Drawing implements Painter {
     const company = (): ReturnType<typeof companyOf> => companyOf(shop), shapeOf = (key: string): ReturnType<Library['shape']> => library.shape(key)
     const furniture = new Furniture(library, palette, wardrobe, company), prints = new Prints(renderer.gl, level, shapeOf, library.sheets)
     const goods = new Goods(shapeOf, palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company()), level.always)
-    const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
+    const stock = new Stock((slot, shelf) => shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }, arrives) => {
       const kept = furniture.get(slot)
-      if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model).space)
+      if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model), arrives)
     })
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock)
@@ -142,15 +140,7 @@ export class Drawing implements Painter {
     if (before && furniture.get(slot)?.at !== before.at) goods.remove(slot)
     now?.shelves.forEach((_, i) => stock.refresh(slot, i + 1))
   }
-  private fillDock({ play }: Scene, { goods, light }: Things): void {
-    for (const crate of this.dock.splice(0)) goods.drop(crate)
-    const { dock, structure } = play.shop
-    dock.forEach((crate, i) => {
-      const cell = structure.dockCells[i] as (typeof structure.dockCells)[number] | undefined
-      if (crate && cell) this.dock.push(goods.carry({ product: crate.product, crate: true, x: cell.col - 0.5, y: 0, z: cell.row - 0.5, turn: 0, scale: 1 }))
-    })
-    light.stale = true
-  }
+  private fillDock({ play: { shop: { dock, structure } } }: Scene, { goods }: Things, arrives = false): void { goods.dock(dock, structure.dockCells, arrives) }
 
   changed(change: Change): void {
     const { scene, things } = this
@@ -160,8 +150,9 @@ export class Drawing implements Painter {
       if (now) this.fetching.want(now.model)
       this.put(scene, things, slot)
       if ([before, now].some((look) => look && isPavement(look.model))) this.pave(scene.play, things.ground)
-    } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf)
-    else if (change.is === 'dock') this.fillDock(scene, things)
+      // ciò che nessuno ha portato con le sue mani arriva dal camion (AS-101)
+    } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf, change.by === undefined)
+    else if (change.is === 'dock') this.fillDock(scene, things, change.by === undefined)
     else if (change.is === 'colors') {
       things.furniture.repaint()
       things.goods.repaint()
@@ -209,7 +200,7 @@ export class Drawing implements Painter {
     if (inHand.update(scene, view.floor)) light.stale = true
     if (furniture.update(this.near, view.floor)) light.stale = true
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
-    if (goods.update(this.near)) light.stale = true
+    if (goods.update(this.near, lived, this.now.calm)) light.stale = true
     tags.update(view.floor)
     const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = building.update(view.turn, scene.wallsUp, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true
@@ -274,9 +265,10 @@ export class Drawing implements Painter {
   }
 
   async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
+    // con la scheda grafica ferma si fotograferebbe una tela vuota
+    if (!this.things || this.renderer.stopped) return null
     this.draw(0)
-    const picture = await new Promise<Blob | null>((done) => this.renderer.picture.toBlob(done, 'image/webp', 0.6))
-    return picture && new Uint8Array(await picture.arrayBuffer())
+    return slotPicture(this.renderer.picture)
   }
 
   private dispose(): void {
@@ -285,7 +277,6 @@ export class Drawing implements Painter {
     for (const part of partsOf(things)) this.renderer.scene.remove(part)
     const { cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, outline, wardrobe, palette } = things
     for (const thing of [outline, cast, light, around, ground, building, front, furniture, parcels, goods, tags, prints, marks, inHand, signs, wardrobe, palette]) thing?.dispose()
-    this.dock.length = 0
     this.things = null
   }
   close(): void {

@@ -8,6 +8,7 @@ import { bars } from '@/text'
 import { BrokenCard, CardOf } from '../cards/card-of'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
+import { CameFrom } from '../parts/back'
 import { BarButton } from '../parts/bar'
 import { BottomBar } from '../parts/bottom-bar'
 import { PageGuard } from '../parts/page-guard'
@@ -27,7 +28,7 @@ const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }, { id: 'products', key
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
 export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly gamePage?: ReactNode }) {
-  const { controls } = shop, now = useControls(shop), { open, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
+  const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on)
   useShopKeys(shop, now, bar)
   return (
@@ -48,16 +49,18 @@ export function ShopView({ shop, gamePage }: { readonly shop: OpenShop; readonly
           )}
         </div>
       </div>
-      {open.is === 'card' && <CardPlace key={open.of} open={open} />}
-      {open.is === 'tablet' && (
-        <Tablet
-          symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
-          sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-          onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={open.section === 'products' && <ProductTabs />}
-        >
-          <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, settings: gamePage }[open.section]}</PageGuard>
-        </Tablet>
-      )}
+      <CameFrom value={back === null ? null : { name: back, go: () => controls.back() }}>
+        {open.is === 'card' && <CardPlace key={open.of} open={open} />}
+        {open.is === 'tablet' && (
+          <Tablet
+            symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
+            sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
+            onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={open.section === 'products' && <ProductTabs />}
+          >
+            <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, settings: gamePage }[open.section]}</PageGuard>
+          </Tablet>
+        )}
+      </CameFrom>
       {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
       {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
     </ShopContext>
