@@ -18,8 +18,6 @@ export class Landing {
     this.starts.delete(place)
     this.due = this.due.filter((one) => one.place !== place)
   }
-  /** Ne manca ancora qualcuno. */
-  get busy(): boolean { return this.due.length + this.starts.size > 0 }
 
   /** Un fotogramma. `places`: dove è cambiato qualcosa; `settled`: un collo ha finito di crescere. `calm`: ci sono già tutti (AS-107). */
   tick(seconds: number, calm: boolean): { readonly places: readonly string[]; readonly settled: boolean } {

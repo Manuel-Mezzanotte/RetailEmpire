@@ -20,7 +20,7 @@ export function pen(letter = 72) {
     scale: (x: number, y: number) => { now = { ...now, at: times(now.at, [x, 0, 0, y, 0, 0]) } },
     rotate: (turn: number) => { now = { ...now, at: times(now.at, [Math.cos(turn), Math.sin(turn), -Math.sin(turn), Math.cos(turn), 0, 0]) } },
     clip: ({ path }: { path: string }) => { now = { ...now, inside: [...now.inside, path] } },
-    beginPath: () => { path = '' }, moveTo: () => {}, arc: (x: number, y: number, radius: number) => { path += `${path && ' '}${x},${y},${radius}` },
+    beginPath: () => { path = '' }, moveTo: () => {}, lineTo: () => {}, arc: (x: number, y: number, radius: number) => { path += `${path && ' '}${x},${y},${radius}` },
     fill: (one?: { path: string }) => { add(one ? 'fill' : 'dots', now.fillStyle, one?.path ?? path) },
     stroke: ({ path }: { path: string }) => { add('stroke', now.strokeStyle, `${now.lineWidth} ${path}`) },
     clearRect: () => {}, fillRect: (...area: number[]) => { add('rect', now.fillStyle, area.join(' ')) },

@@ -70,6 +70,33 @@ test('negozio-3d, 7.6: un tratto «subito» vuota la fila e parte da dove si è,
   assert.ok(Math.hypot(motion.x[row] - 3, motion.z[row] - 2.5) < 0.01)
 })
 
+test('CO-124: in pausa chi viene spostato da una posa si vede già arrivato, e quando il gioco riparte non torna indietro', () => {
+  const motion = new Motion(), row = motion.add(), other = motion.add()
+  for (const one of [row, other]) motion.push(one, walk(0, 0, 0, 4, 0), 0, 0)
+  run(motion, 0, 0.8)
+  const aside = { ...walk(0, 2, 3, 2, 0), end: 0.33, atOnce: true }
+  motion.push(row, aside, 0.8, 0.8, true)
+  assert.deepEqual([motion.x[row], motion.z[row], motion.yaw[row], motion.speed[row], motion.action(row)], [3, 2, Math.PI / 2, 0, ACTION.idle])
+  assert.deepEqual([motion.placed[row], motion.placed[other]], [1, 0])
+  // il gioco riparte: sta lì finché le regole non gli danno altro da fare, poi va dove dicono
+  motion.push(row, { ...walk(3, 2, 3, 6, 0.33) }, 0.8, 0.8)
+  run(motion, 0.8, 1.1, () => { assert.deepEqual([motion.x[row], motion.z[row]], [3, 2]) })
+  run(motion, 1.1, 4)
+  assert.ok(Math.hypot(motion.x[row] - 3, motion.z[row] - 6) < 0.01)
+  // chi in pausa smette subito ciò che faceva resta dov'è, e non va nel punto che guarda
+  const stopped = motion.add()
+  motion.push(stopped, segment(1, { fromX: 7, fromZ: 7, toX: 7, toZ: 8 }), 0, 0)
+  motion.push(stopped, segment(1, { atOnce: true, fromX: 7, fromZ: 7, toX: 7, toZ: 6 }), 0, 0, true)
+  assert.deepEqual([motion.x[stopped], motion.z[stopped], motion.placed[stopped]], [7, 7, 0])
+  // un tratto normale in pausa aspetta; e a gioco acceso chi viene spostato ci va a piedi, senza saltare
+  const waiting = motion.add(), moving = motion.add()
+  for (const [one, paused] of [[waiting, true], [moving, false]] as const) {
+    motion.push(one, segment(1, { fromX: 0, fromZ: 2, toX: 0, toZ: 3 }), 0, 0)
+    motion.push(one, { ...aside, atOnce: !paused }, 0, 0, paused)
+    assert.deepEqual([motion.x[one], motion.placed[one]], [0, 0])
+  }
+})
+
 test('negozio-3d, 7.3: di quattro tratti in attesa non se ne perde nessuno; il quinto spinge avanti la fila e si conta', () => {
   const motion = new Motion(), row = motion.add()
   for (let i = 0; i < 5; i++) motion.push(row, walk(0, i, 0, i + 1, i * 0.4), 0, 0)

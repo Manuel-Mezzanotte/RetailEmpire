@@ -15,7 +15,8 @@ export function EntryPage({ player, slow }: EntryPageProps) {
 
 /** La mappa piatta, ma il caricamento fa tutti i suoi passi, con il tempo di guardarli. */
 function createSlowWorld(...[canvas, tell]: Parameters<typeof createWorld>): World {
-  const world = createWorld(canvas, tell), open = world.open.bind(world)
+  // i passi li racconta questa pagina: quelli veri, dopo, riporterebbero la barra all'inizio
+  const world = createWorld(canvas, (event) => { if (event.is !== 'loading') tell(event) }), open = world.open.bind(world)
   return Object.assign(world, {
     async open(...shop: Parameters<World['open']>): Promise<void> {
       for (const doing of ['download', 'prepare'] as const) {

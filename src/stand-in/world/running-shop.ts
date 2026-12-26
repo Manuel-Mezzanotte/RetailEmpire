@@ -44,6 +44,8 @@ export async function runShop(world: World, camera: Parameters<World['open']>[1]
   return {
     hear(event) {
       if (event.is === 'walkTo') shop.apply({ do: 'owner.go', to: event.cell })
+      // nel gioco è la pagina ad aprire una scheda: qui basta vedere che cosa resta scelto
+      if (event.is === 'pick') world.select('cell' in event.thing || 'wall' in event.thing ? null : event.thing)
       if (event.is !== 'resync') return
       shop.takeFrame()
       world.open({ step, pace: 1, ...shop.snapshot() }, null).catch(report)

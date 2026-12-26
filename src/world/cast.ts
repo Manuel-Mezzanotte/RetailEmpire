@@ -18,6 +18,7 @@ import { companyOf } from './furniture'
 import type { Goods } from './goods'
 import { sizeInHand, sizeOf } from './goods'
 import { Layers } from './layers'
+import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
 import type { PeopleModel } from './model'
 import { Palette } from './palette'
@@ -90,6 +91,9 @@ export class Cast {
     for (const who of play.rows.keys()) this.enter(who, -Infinity)
   }
   get group(): Group { return this.people.group }
+  /** Come una persona si mette al suo posto, e la sua forma intera: per il contorno (6.3). */
+  get recipe(): Recipe { return this.people.recipe }
+  figure(row: number, near: boolean): ReturnType<People['figure']> { return this.people.figure(row, near) }
   /** Chi si vede adesso: la sua riga e quanto è cresciuto. */
   get standing(): readonly { readonly row: number; readonly size: number }[] { return [...this.all.values()].map(({ row, look }) => ({ row, size: look.height })) }
 
@@ -232,6 +236,11 @@ export class Cast {
   private act(one: Person, seconds: number, near: boolean): void {
     const { motion } = this.play, { acting, time } = this, { row, look } = one, action = motion.action(row)
     look.height = Math.max(0.001, Math.min(1, (time - one.since) / APPEARS, (one.until - time) / APPEARS))
+    if (motion.placed[row]) {
+      motion.placed[row] = 0
+      acting.forget(row)
+      this.feet.forget(row)
+    }
     if (one.gesture && one.gesture.start !== motion.start(row)) this.end(one, one.gesture)
     if (one.waits !== null && time > one.waits) this.giveBack(one)
     one.gesture ??= this.begin(one)

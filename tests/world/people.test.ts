@@ -2,10 +2,13 @@
 // che riceve. I pezzi sono quelli di public/models/people.glb.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ACTION } from '../../src/shared/frame'
 import { plainBag } from '../../src/world/bag'
 import type { PeopleModel, Wear } from '../../src/world/model'
 import { jointsOf, withHangers } from '../../src/world/people'
 import { diskModels } from './disk'
+import { runningShop } from './running'
+import { blockOf, segment } from './shop'
 
 type At = readonly [number, number, number]
 async function people(): Promise<PeopleModel> {
@@ -76,4 +79,24 @@ test('negozio-3d, 4.4: pende solo ciò che segue una mano, dalla parte giusta', 
   assert.deepEqual([0, 4, 8, 12].map((i) => joints[i]), [of('head'), bones.length, bones.length + 1, of('hand_r')])
   // chi pende non sente più l'avambraccio; gli altri come prima
   assert.deepEqual([0, 4, 8, 12].map((i) => joints[i + 2]), [255, 255, 255, 128])
+})
+
+test('CO-124: chi in pausa viene spostato da una posa sta già in piedi nella casella nuova, con i piedi sotto di sé', async () => {
+  const shop = await runningShop(20), { play, cast } = shop, { motion } = play, table = cast.recipe.uniforms.uWho.value as { image: { data: Float32Array } }
+  shop.run(1)
+  // il gioco si ferma, e la vista finisce di mostrare ciò che le regole avevano già deciso
+  const says = (...segments: Parameters<typeof blockOf>[0]): void => { assert.ok(play.receive({ step: play.step + 1, pace: 1, now: Math.round(play.clock.rules * 1000), paused: true, changes: [], ...blockOf(segments) })) }
+  says()
+  for (let i = 0; i < 30; i++) { play.tick(1 / 60); cast.update(1 / 60, true) }
+  assert.ok(play.clock.still)
+  const [who, row] = [...play.rows].find(([, one]) => motion.action(one) === ACTION.walk) ?? assert.fail('non cammina nessuno'), from = { x: motion.x[row], z: motion.z[row] }
+  // com'è disegnato: dove sta, quanto conta la posa di adesso, e di quanto le gambe si allungano verso i piedi
+  const drawn = (): { x: number; z: number; pose: number; weight: number; legs: number } => { const [x, , z, , , pose, weight, , , , , , ...legs] = table.image.data.subarray(row * 16, row * 16 + 16); return { x, z, pose, weight, legs: Math.max(...legs.map(Math.abs)) } }
+  says(segment(who, { action: ACTION.walk, atOnce: true, fromX: from.x, fromZ: from.z, toX: from.x + 2, toZ: from.z, end: 0.33 }))
+  play.tick(0)
+  cast.update(0, true)
+  const { idle } = (await people()).clips, { x, z, pose, weight, legs } = drawn()
+  assert.ok(Math.hypot(x - from.x - 2, z - from.z) < 1e-4, `è a ${x - from.x} metri da dov’era`)
+  assert.ok(pose >= idle.first && pose <= idle.last && weight === 1, `la posa ${pose} non è quella di chi sta fermo`)
+  assert.ok(legs < 0.01, `un piede è rimasto a ${legs.toFixed(2)} metri`)
 })

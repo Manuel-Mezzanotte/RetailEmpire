@@ -148,6 +148,18 @@ test('modelli, 7: i due moduli del 118 stanno uno sopra l’altro, quelli del 12
   assert.ok(left.every(({ x }) => x < 0) && right.every(({ x }) => x > 0) && new Set(left.map(({ y }) => y)).size === 3, '124')
 })
 
+test('negozio-3d, 6.3: il contorno di uno scaffale del magazzino gira intorno ai suoi colli', () => {
+  const { goods, put } = trial(), model = modelOf('storage-rack-small')
+  put('storage-rack-small', 1, 'rice', 85)
+  // nove colli piccoli: sei sul piano alto, tre su quello sotto
+  const [above, below, ...others] = goods.volumesOn(1, model)
+  assert.equal(others.length, 0)
+  assert.ok(near(above.at[1], 1.5985) && near(below.at[1], 1.109) && near(above.size[1], 0.24) && near(below.size[1], 0.24))
+  // due colli da 38 centimetri si dividono 90 centimetri: i loro mezzi distano 45
+  assert.ok(near(above.size[0], 0.83) && near(above.size[2], 0.28 * 3 + 0.02 * 2) && near(below.size[2], 0.28 * 2 + 0.02))
+  assert.equal(goods.shownOn(1, 2), 'rice 9,')
+})
+
 test('AS-38 e ME-43: allo scarico c’è un collo per posto, a terra in mezzo alla sua casella; se lo si porta via resta il posto vuoto', () => {
   const { goods, seen } = trial(), cells = [17, 18, 19].map((col) => ({ col, row: 9, floor: 0 })), rice: DockCrate = { product: 'rice', units: 3 }, milk: DockCrate = { product: 'fresh-milk', units: 24 }
   goods.dock([rice, null, milk], cells)
@@ -202,7 +214,9 @@ test('AS-101: i colli di una consegna compaiono uno dopo l’altro, nei moduli e
   assert.deepEqual(stages(sizes(), 7), [2, 1, 4])
   goods.update(true, 0.15)
   assert.deepEqual(stages(sizes(), 7), [2, 2, 3])
-  assert.ok(goods.busy, 'si continua a disegnare anche a gioco fermo')
+  // a gioco fermo restano dove sono
+  goods.update(true, 0)
+  assert.deepEqual(stages(sizes(), 7), [2, 2, 3])
   // prima il modulo, poi lo scarico: è l'ordine in cui lo dicono le regole
   assert.ok(seen().every(({ z }) => z < 10))
   let whole = 2, shadows = 0
@@ -215,7 +229,6 @@ test('AS-101: i colli di una consegna compaiono uno dopo l’altro, nei moduli e
   assert.equal(whole, 7)
   // le ombre si rifanno quando un collo ha finito di crescere, non a ogni fotogramma
   assert.equal(shadows, 5)
-  assert.equal(goods.busy, false)
   assert.equal(goods.update(true, 1), false)
 })
 
@@ -230,7 +243,8 @@ test('AS-101: anche trenta colli insieme ci mettono un secondo e mezzo, e nessun
   }
   assert.ok(sizes()[29] < 1)
   landing.tick(0.02, false)
-  assert.deepEqual([sizes().every((size) => size === 1), landing.busy], [true, false])
+  assert.ok(sizes().every((size) => size === 1))
+  assert.deepEqual(landing.tick(0.02, false), { places: [], settled: false })
   // quelli che c'erano già non si sono mossi
   assert.equal(landing.sizeOf('b', 0), 1)
 })
@@ -242,7 +256,8 @@ test('AS-101 e AS-107: ciò che posa una persona è lì subito, e con «riduci m
   assert.deepEqual(stages(seen().map(({ scale }) => scale), 3), [3, 0, 0])
   put('storage-rack-small', 1, 'rice', 60, true)
   assert.ok(goods.update(true, 0.01, true))
-  assert.deepEqual([stages(seen().map(({ scale }) => scale), 6), goods.busy], [[6, 0, 0], false])
+  assert.deepEqual(stages(seen().map(({ scale }) => scale), 6), [6, 0, 0])
+  assert.equal(goods.update(true, 0.01), false)
 })
 
 test('AS-101: se mentre scendono qualcuno ne porta via uno, o il modulo cambia prodotto, non resta niente a metà', () => {
@@ -254,11 +269,11 @@ test('AS-101: se mentre scendono qualcuno ne porta via uno, o il modulo cambia p
   assert.equal(seen().length, 1)
   put('storage-rack-small', 1, 'spaghetti', 20)
   goods.update(true, 0.01)
-  assert.deepEqual([seen().map(({ scale }) => scale), goods.busy], [[1], false])
+  assert.deepEqual(seen().map(({ scale }) => scale), [1])
   put('storage-rack-small', 1, 'spaghetti', 40, true)
   goods.remove(1)
   goods.update(true, 0.01)
-  assert.deepEqual([seen(), goods.busy], [[], false])
+  assert.deepEqual([seen(), goods.update(true, 0.01)], [[], false])
 })
 
 test('la forma dei colli c’è per ogni arredo da deposito che esiste già', () => {
