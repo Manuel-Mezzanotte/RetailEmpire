@@ -201,8 +201,8 @@ test('decisione 65: in tre minuti di negozio nessuna mano fa uno scatto, e nessu
     for (const [who, row] of rows) {
       const action = motion.action(row), doing = Object.entries(ACTION).find(([, number]) => number === action)?.[0]
       if (action === ACTION.drive) continue
-      // il cliente più svelto fa 3 metri al secondo (CL-05)
-      assert.ok(motion.speed[row] < 3.1, `${who}, ${doing}: va a ${motion.speed[row].toFixed(1)} metri al secondo`)
+      // il cliente più svelto fa 3 metri al secondo (CL-05), e appena arrivato dalla strada un decimo in più (negozio-3d, 7.6)
+      assert.ok(motion.speed[row] < 3.35, `${who}, ${doing}: va a ${motion.speed[row].toFixed(1)} metri al secondo`)
       // viste da lui: di quanto si è mosso e girato non c'entra
       const cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
       const hands = bodies.palms(row).map(([x, y, z]) => { const dx = x - motion.x[row], dz = z - motion.z[row]; return [dx * cos - dz * sin, y, dx * sin + dz * cos] })

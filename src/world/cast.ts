@@ -31,6 +31,8 @@ import type { Look, Outfit } from './people'
 import { PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
+import type { Passer } from './passing'
+import { BESIDE, MOST as ASIDE_MOST, makeRoom, stepAside } from './passing'
 import type { Level } from './quality'
 import type { Stock } from './stock'
 
@@ -101,6 +103,8 @@ interface Person {
   gesture: Gesture | null
   /** Di quanto era ancora spostato quando un gesto si è interrotto: ci torna piano. */
   aside: Shift
+  /** Dove lo porta la sua strada, e di quanto si scosta per chi gli passa accanto (7.7). */
+  readonly passer: Passer
   /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
   waits: number | null
   readonly carried: Carried
@@ -174,7 +178,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, waits: null, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0 }, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
@@ -353,9 +357,10 @@ export class Cast {
   update(seconds: number, near: boolean): void {
     const { time } = this
     for (const one of this.all.values()) {
-      if (time >= one.until) { this.leave(one); continue }
-      this.act(one, seconds, near)
+      if (time >= one.until) this.leave(one)
     }
+    if (seconds > 0) this.meet(seconds)
+    for (const one of this.all.values()) this.act(one, seconds, near)
     this.doors.update(seconds, (slot, part, much) => this.furniture.open(slot, part, much))
     this.people.update(this.play.motion, this.acting, this.feet)
     this.people.show(near)
@@ -369,6 +374,7 @@ export class Cast {
     if (motion.placed[row]) {
       motion.placed[row] = 0
       one.aside = STILL
+      one.passer.asideX = one.passer.asideZ = 0
       acting.forget(row)
       this.feet.forget(row)
     }
@@ -391,12 +397,29 @@ export class Cast {
     if (near) this.feet.update(row, motion, acting, look.height, walks ? motionOf('walk')?.footDown ?? null : null, seconds)
     else this.feet.forget(row)
   }
+  /** Chi si passa accanto si scosta (7.7). La velocità è quella della strada, senza gli spostamenti che si vedono e basta. */
+  private meet(seconds: number): void {
+    const { motion, plan } = this.play, all = Array.from(this.all.values(), ({ passer }) => passer), { exits } = plan
+    for (const { row, passer, gesture } of this.all.values()) {
+      const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row)
+      passer.speedX = (x - passer.x) / seconds
+      passer.speedZ = (z - passer.z) / seconds
+      passer.x = x
+      passer.z = z
+      passer.busy = gesture !== null
+    }
+    makeRoom(all, ({ x, z }, toX, toZ) => {
+      const cell = cellAt(x, z, 0)
+      return onGrid(cell) && exits.squad[cellNumber(cell)] & (1 << sideOf(toX, toZ)) ? ASIDE_MOST : BESIDE
+    })
+    for (const passer of all) stepAside(passer, seconds)
+  }
   /** Dove si vede il corpo: spostato verso ciò che sta prendendo, e un attimo dopo di nuovo al suo posto. */
   private shift(one: Person, seconds: number): void {
     const { motion } = this.play, { row, gesture } = one, left = Math.exp(-seconds / STEPS_BACK)
     one.aside = { x: one.aside.x * left, z: one.aside.z * left }
     const { now, rest } = gesture?.shifts.length ? shiftAt(this.passed(row, gesture), gesture.motion, gesture.times, gesture.shifts) : { now: STILL, rest: STILL }
-    motion.lean(row, one.aside.x + now.x, one.aside.z + now.z, rest.x, rest.z)
+    motion.lean(row, one.aside.x + now.x + one.passer.asideX, one.aside.z + now.z + one.passer.asideZ, rest.x + one.passer.toX, rest.z + one.passer.toZ)
     motion.look(row, gesture?.yaw ?? null)
   }
   /** Da quanto dura un gesto, in secondi. */

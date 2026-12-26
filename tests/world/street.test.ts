@@ -16,7 +16,8 @@ test('negozio-3d, 7.6: chi arriva e chi se ne va a piedi compare e sparisce sul 
     now += 1 / 60
     const standing = shop.cast.standing.filter(({ row }) => row !== owner)
     for (const { row, size } of standing) {
-      const x = motion.x[row], z = motion.z[row], one = seen.get(row)
+      // la strada che fa, senza contare di quanto si scosta per chi gli passa accanto (7.7)
+      const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row), one = seen.get(row)
       if (!one) {
         // compare un metro fuori dal lotto, piccolissimo e già girato verso il negozio
         assert.ok(z > EDGE + 0.45 && z <= EDGE + 0.5 && size < 0.1, `compare a ${z.toFixed(2)}, già grande ${size.toFixed(2)}`)

@@ -628,6 +628,8 @@ Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 s
 5. **Chi prende o paga non si sposta mai:** fa tutto l'altro.
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
+**Costruiti finora i punti 1, 2, 3 e 5**, in `passing.ts`. Finché il petto non gira conta la testa, che è larga 54 cm: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il petto e la testa che girano, il carrello, e due persone alle due ante dello stesso frigo.
+
 | Aria fra i due busti, nel momento peggiore ✅ | Prima | Con questa regola |
 |---|---|---|
 | Due che si incrociano | −27 cm | 15 cm |
