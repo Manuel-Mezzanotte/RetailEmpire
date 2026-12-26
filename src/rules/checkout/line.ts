@@ -168,5 +168,8 @@ function wakeAll(state: State, ids: readonly Id[]): void {
     if (person.from === null && person.gesture === null) setWake(state, 'person', person, state.now)
   }
 }
-const tellLine = (state: State, { checkout, people }: LineState): void =>
+/** Quanti sono in fila è cambiato. Se non li serve nessuno si vede subito (SC-131). */
+function tellLine(state: State, { checkout, people }: LineState): void {
   tell(state, { is: 'line', at: state.now, checkout: beside(state).furniture.of(checkout), people: people.length })
+  beside(state).watchNow = true
+}

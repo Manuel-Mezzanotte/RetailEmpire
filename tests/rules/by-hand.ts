@@ -128,6 +128,10 @@ export class Notebook {
     if (lacking.length > 0) return { code: 'place.noFront', furniture: named(lacking[0]), side: shut(lacking[0]).includes(0) ? 'front' : 'back', others: lacking.length - 1 }
     const cut = after.filter(cutOff(full))
     if (cut.length > 0) return { code: 'place.closesWay', to: named(cut[0]), others: cut.length - 1 }                                     // 10
+    // 10 bis: due casse davanti alla stessa casella (CL-91). Una cassa compatta ne ha una sola davanti
+    const front = ({ spot: [col, row, facing] }: Piece): string => name(beside([col, row], facing))
+    const facing = model === CHECKOUT ? after.find((other) => other !== piece && other.model === CHECKOUT && front(other) === front(piece)) : undefined
+    if (facing) return { code: 'place.linesMeet', furniture: named(facing) }
     return !before && price > this.balance ? { code: 'money.short', missing: price - this.balance } : null                               // 14
   }
 

@@ -274,6 +274,7 @@ export interface GrowthState {
 export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
 /** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
 export interface NoticeFacts {
+  readonly 'checkout.unserved': { readonly about: Id; data: { readonly furniture: Named; readonly waiting: number } }
   readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & RemedyState }
   readonly 'shop.nothingToSell': { readonly about: null; data: Readonly<Record<never, never>> }
   readonly 'product.missing': { readonly about: CatalogId; data: RemedyState }

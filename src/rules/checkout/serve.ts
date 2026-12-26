@@ -14,11 +14,11 @@ import { isCheckout } from '../plan/kinds'
 import { named } from '../plan/names'
 import { planOf } from '../plan/plan'
 import { arrivalFrom, roadsTo } from '../plan/roads'
-import { findById, getById, type FurnitureState, type PersonState, type Scanning, type State } from '../state'
+import { findById, getById, type FurnitureState, type InLine, type PersonState, type Scanning, type State } from '../state'
 import { job } from '../tasks/job'
 import { tell } from '../view/news'
 import { walkersOf } from '../walk/walk'
-import { isInPlace, leaveLine } from './line'
+import { isInPlace, isServed, leaveLine } from './line'
 
 export const serve = job<'serve'>({
   check(state, person, { station }) {
@@ -56,6 +56,12 @@ function nextToPay(state: State, piece: FurnitureState): PersonState | null {
 
 /** Quanto ci vuole a passare la sua spesa: un tanto a pezzo, ma mai meno di un minimo (CL-86). Poi paga. */
 export const scanningOf = (customer: PersonState): Time => Math.max(SCAN.least, SCAN.each * sumOf(basketOf(customer)))
+/** Il primo della fila a cui non stanno ancora passando la spesa. */
+export const nextAt = (state: State, checkout: Id): InLine | undefined =>
+  state.lines.find((line) => line.checkout === checkout)?.people.find(({ who }) => !state.people.some(({ gesture }) => gesture?.kind === 'scan' && gesture.customer === who))
+/** C'è chi aspetta, e nessuno serve lì o ci sta andando. Senza buste non conta: anche con qualcuno al suo posto non servirebbe nessuno (CL-160). */
+export const isUnserved = (state: State, piece: FurnitureState): boolean =>
+  piece.state === 'ready' && isCheckout(piece.model) && bagsIn(piece) > 0 && !isServed(state, piece) && nextAt(state, piece.id) !== undefined
 /** Chi sta passando la sua spesa; `undefined` se non tocca ancora a lui. */
 export const cashierOf = (state: State, { id }: PersonState): PersonState | undefined => state.people.find(({ gesture }) => gesture?.kind === 'scan' && gesture.customer === id)
 

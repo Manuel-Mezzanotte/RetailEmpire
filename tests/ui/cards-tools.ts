@@ -11,6 +11,8 @@ export const FIRST = 'rules=real&game=first-furniture'
 export const FRIDGE = 'rules=real&game=first-fridge'
 /** Alle 09:30: una cassa ancora senza buste, e allo scarico un collo di riso e uno di buste. Nel retro c'è posto per tutti e due. */
 export const BAGS = 'rules=real&game=first-bags'
+/** Alle 08:34: il negozio è aperto, tre clienti in fila e nessuno alla cassa, che ha 100 buste; altre 100 sono nel retro. */
+export const LINE = 'rules=real&game=first-line'
 /** Alle 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. */
 export const DELIVERY = 'rules=real&game=first-delivery'
 

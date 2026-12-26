@@ -17,6 +17,8 @@ const pressed = (page: Page): Locator => card(page).locator('button[aria-pressed
 const about = async (page: Page): Promise<string> => (await lines(card(page).locator('footer')))[0]
 /** In fondo alla scheda di ogni arredo. */
 const LAST = ['Sposta', 'Vendi']
+/** Ciò che si legge di una cassa finché non è venuto nessuno (SC-59). */
+const NOBODY = ['In fila', '0', 'Il primo aspetta da', '—', 'Scontrini di oggi', '0']
 /** I dieci ripiani del frigo pieno. */
 const SHELVES = [
   'Latte fresco', '8/8', 'Latte fresco', '8/8', 'Latte fresco', '8/8', 'Latte fresco', '3/8', 'Latte fresco', '0/8',
@@ -32,7 +34,7 @@ test('SC-02: il tablet sta al centro e lascia vedere il negozio intorno; la sche
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     const tall = await whereStill(card(page))
     assert.deepEqual([tall.x, tall.y, tall.width], [small.x, small.y, small.width])
-    assert.ok(tall.height > small.height + 200 && tall.y + tall.height < 720, JSON.stringify({ small, tall }))
+    assert.ok(tall.height > small.height + 150 && tall.y + tall.height < 720, JSON.stringify({ small, tall }))
     await page.keyboard.press('1')
     const { x, y, width, height } = await whereStill(tablet(page))
     // il 91% della finestra in larghezza e il 92% in altezza: 1165 × 662
@@ -61,7 +63,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     }
     assert.deepEqual(await sides(), [0, 12, 12])
     // una cassa ha un ripiano solo, quello delle sue buste (ME-112): non c'è niente da scegliere, e un altro prodotto non glielo si dà
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', 'Buste', '500 su 500', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €', ...LAST])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Tutto a posto.', ...NOBODY, 'Buste', '500 su 500', 'Servi', 'Rifornisci', 'È già tutto pieno', 'Pagato 600 €', ...LAST])
     assert.deepEqual(await sides(), [0, 12, 12])
   }, FULL)
   // un pacco da montare non ha ancora ripiani: quell'elenco non c'è, nemmeno vuoto
@@ -304,7 +306,7 @@ test('SC-59: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e
 test('ME-112 e SC-59: una cassa dice quante buste ha, «Buste: 100 su 500»; il nome porta a dove si ordinano, «Rifornisci» gliele fa portare, e se nel retro non ce ne sono è spento e lo dice', async () => {
   await inShop(async (page) => {
     assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), [
-      'Cassa 1', 'Tutto a posto.', 'Buste', '100 su 500', 'Rifornisci', 'Buste di carta: non c’è niente da portare', 'Pagato 600 €', ...LAST,
+      'Cassa 1', 'Tutto a posto.', ...NOBODY, 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Buste di carta: non c’è niente da portare', 'Pagato 600 €', ...LAST,
     ])
     // un ripiano già loro: non gli si dà un prodotto, non si libera e non si svuota
     for (const name of ['Assegna prodotto', 'Riporta in magazzino', 'Libera']) assert.equal(await button(page, name).count(), 0)
@@ -317,7 +319,7 @@ test('ME-112 e SC-59: una cassa dice quante buste ha, «Buste: 100 su 500»; il 
     await card(page).getByText('100 su 500').waitFor()
   }, FRIDGE)
   await inShop(async (page) => {
-    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Qui mancano le buste di carta.', 'Buste', '0 su 500', 'Rifornisci', 'Pagato 600 €', ...LAST])
+    assert.deepEqual(await openCard(page, 'Cassa 1', 9, 9), ['Cassa 1', 'Qui mancano le buste di carta.', ...NOBODY, 'Buste', '0 su 500', 'Servi', 'Rifornisci', 'Pagato 600 €', ...LAST])
     const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Vendi'))], before = await all(), pressing = await where(button(page, 'Rifornisci'))
     await page.keyboard.press('Enter')
     const coming = card(page).getByText('Ci stai già portando le buste.')
@@ -326,7 +328,7 @@ test('ME-112 e SC-59: una cassa dice quante buste ha, «Buste: 100 su 500»; il 
     await page.keyboard.press('Space')
     await coming.waitFor({ state: 'detached', timeout: 30_000 })
     // un collo solo, da cento
-    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Tutto a posto.', 'Buste', '100 su 500', 'Rifornisci', 'Buste di carta: non c’è niente da portare', 'Pagato 600 €', ...LAST])
+    assert.deepEqual(await lines(card(page)), ['Cassa 1', 'Tutto a posto.', ...NOBODY, 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Buste di carta: non c’è niente da portare', 'Pagato 600 €', ...LAST])
     assert.deepEqual([await all(), await where(button(page, 'Rifornisci'))], [before, pressing], 'la scheda si è mossa da sola')
   }, BAGS)
 })

@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { getFurniture, PAPER_BAGS } from '@/catalog'
+import { getFurniture } from '@/catalog'
 import type { Id } from '@/shared/basics'
 import type { AssignPage } from '@/shared/pages/assign'
 import type { DockPage } from '@/shared/pages/dock'
@@ -21,7 +21,7 @@ import { OnIt } from './button-row'
 import { CheckoutActions } from './checkout-actions'
 import { CheckoutFacts } from './checkout-facts'
 import { Frame, useGone } from './frame'
-import { isCheckout, isRack } from './layout'
+import { isRack } from './layout'
 import { MoveOrSell } from './move-or-sell'
 import { SaleChoices, SaleQuestion } from './sale-question'
 import { Says } from './says'
@@ -120,7 +120,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
           <div className="flex flex-col gap-3">
             {/* prima di tutto che cosa succede (SC-56) */}
             <Says could={couldSay(page)}>{page.says}</Says>
-            {isCheckout(page.model) ? <CheckoutFacts page={page} /> : page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, focus: null })} />}
+            {page.shelves.length > 0 && <Shelves model={getFurniture(page.model)} shelves={page.shelves} chosen={wanted(page)} onChoose={(shelves) => keep({ ...doing, shelves, focus: null })} />}
           </div>
         )}
       </div>
@@ -146,5 +146,5 @@ function Build({ page: { id, coming, can } }: { readonly page: ParcelPage }) {
 function couldSay({ model, shelves }: FurniturePage): readonly Saying[] {
   if (isRack(model)) return [{ code: 'modules.room' }, { code: 'modules.full' }]
   const labels = [...new Set(shelves.flatMap(({ label }) => label ?? []))]
-  return labels.length ? [{ code: 'nothing.missing' }, ...labels.map((product): Saying => (product === PAPER_BAGS ? { code: 'bags.missing' } : { code: 'product.missing', product }))] : [{ code: 'shelves.free' }]
+  return labels.length ? [{ code: 'nothing.missing' }, ...labels.map((product): Saying => ({ code: 'product.missing', product }))] : [{ code: 'shelves.free' }]
 }

@@ -116,16 +116,17 @@ def skirt(lod):
     top, low = rows[0][0], rows[-1][0]
 
     def follow(q):
-        """In cima segue il bacino; più scende, più segue le gambe: ognuna dalla sua parte, e in mezzo tutte e due."""
-        down = float(ease(0.560, 0.430, q[2]) if q[2] > 0.430 else 1)
-        if down < 0.98:
-            return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', down * float(ease(0.0, 0.10, abs(q[0]))))
-        return blend('thigh_r', 'thigh_l', ease(-0.16, 0.16, q[0]))
+        """In cima segue il bacino. Più scende, più segue la gamba dalla sua parte: davanti quasi del tutto, così a chi si china si posa sulle
+        cosce; di lato e dietro meno della metà, e fra le due gambe ancora meno, perché lì la stoffa pende."""
+        ahead = -q[1] / math.hypot(q[0], q[1])                          # 1 davanti, 0 di lato, −1 dietro
+        share = 0.45 + (0.43 if ahead > 0 else 0.12) * ahead
+        share *= 0.62 + 0.38 * float(ease(0.0, 0.07, abs(q[0])))
+        return blend('hips', 'thigh_l' if q[0] > 0 else 'thigh_r', share * float(ease(0.600, 0.420, q[2])))
     rings = []
     for z, w, d in rows:
         fold = 0.0 if lod else 0.050 * (top - z) / (top - low)          # le pieghe: una colonna sì e una no
         rings.append(np.array([(w * math.cos(a) * (1 + fold * (-1) ** k), d * math.sin(a) * (1 + fold * (-1) ** k), z) for k, a in enumerate(2 * math.pi * k / n for k in range(n))]))
     rings.append(np.array([(q[0] * 0.90, q[1] * 0.90, low + 0.010) for q in rings[-1]]))
     p.loft(rings, 'first', follow, core=lambda m: (0, 0, m.z), smooth=50 if lod else 32)
-    bare_legs(p, lod, 0.400)
+    bare_legs(p, lod, 0.385)
     return p
