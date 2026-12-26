@@ -1,0 +1,16 @@
+// I dati con cui si provano le frasi di src/text/it/saves.ts: almeno un esempio per ogni frase con dei dati, se no il controllo dei tipi si ferma.
+import type { saves as texts } from '@/text'
+import type { Examples } from '../check'
+
+/** Via Roma, giorno 34, sabato 15:00, 30.120 € (PA-97). */
+const VIA_ROMA = { shop: 'Via Roma', now: 48_420_000, balance: 3_012_000 }
+/** Giorno 12, venerdì 07:30 (PA-97). */
+const FRIDAY = { now: 16_290_000 }
+
+export const saves: Examples<typeof texts.it> = {
+  menu: { words: { last: [VIA_ROMA] } },
+  room: {
+    words: { game: [VIA_ROMA], back: [FRIDAY], lost: [{ ...VIA_ROMA, name: '' }, { ...VIA_ROMA, name: 'Prima del nuovo piano' }] },
+    buttons: { keepIn: [{ slot: 2 }, { slot: 3 }], goBack: [FRIDAY] },
+  },
+}

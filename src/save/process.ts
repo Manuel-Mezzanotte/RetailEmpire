@@ -1,6 +1,6 @@
 // Il processo dei salvataggi: comprime, conserva nel browser, spedisce e riapre (docs/tecnica/salvataggi.md, 4 e 5). Qui non c'è niente del
 // browser: memoria, rete e orologio li riceve. Così in Node si provano anche ventimila storie a caso.
-import { packSave, type SaveAnswer, type SaveHeader, type SiteRefusal, type SlotNumber, type StoredSave, type Uuid } from '../shared/saves'
+import { packSave, pictureType, SAVE_LIMITS, type SaveAnswer, type SaveHeader, type SiteRefusal, type SlotNumber, type StoredSave, type Uuid } from '../shared/saves'
 import type { Files } from './file'
 import type { Asking, ByHand, Chosen, FreshCopy, FromSaves, Kept, Opening, Question, Questions, Room, SavesState, ShownCopy, SlotsView, ToSaves } from './messages'
 import { added, changed, confirmed, newest, removed, waitingFor, type Bytes, type Row } from './rows'
@@ -316,8 +316,8 @@ export class SavesProcess {
 
   // ---------------------------------------------------------------- salvare
 
-  private async copy(play: number, { bytes, summary, picture }: FreshCopy, byHand: ByHand | null): Promise<Kept> {
-    const { files, player, uuid, window, now } = this.parts, game = this.games.get(play), slot = byHand?.slot ?? 1
+  private async copy(play: number, { bytes, summary, picture: seen }: FreshCopy, byHand: ByHand | null): Promise<Kept> {
+    const { files, player, uuid, window, now } = this.parts, game = this.games.get(play), slot = byHand?.slot ?? 1, picture = this.fit(seen)
     if (!game) return 'left'
     const print = await files.print(bytes)
     // non è cambiato niente: la copia di prima vale ancora
@@ -344,6 +344,12 @@ export class SavesProcess {
     if (kept) this.setLast(file)
     this.go()
     return kept ? 'kept' : 'changed'
+  }
+  /** Un'immagine non ferma mai un salvataggio: se il sito non la prenderebbe, la copia parte senza (salvataggi.md, 2). */
+  private fit(picture: Bytes | null): Bytes | null {
+    if (!picture || (picture.length <= SAVE_LIMITS.picture && pictureType(picture))) return picture
+    this.parts.report(new Error(`salvataggi: il sito non prenderebbe questa immagine, di ${picture.length} byte`))
+    return null
   }
   private async pack(text: Bytes): Promise<Bytes> {
     this.unfit = true

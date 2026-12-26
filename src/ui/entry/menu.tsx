@@ -1,7 +1,12 @@
 'use client'
 
 import type { Player } from '@/shared/account'
-import { entry, parts } from '@/text'
+import type { Uuid } from '@/shared/saves'
+import { entry, parts, saves as texts } from '@/text'
+import { copyIn } from '../game-page/copies'
+import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
+import { BeforeOpening, OpeningProblem } from '../game-page/room-questions'
+import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
 import { Problem } from '../parts/problem'
@@ -10,20 +15,66 @@ import { signOut } from './requests'
 
 interface MenuProps {
   readonly player: Player
+  /** Null finché non si sa che cosa c'è negli slot. */
+  readonly saves: Saves | null
+  /** Le copie che il gioco non è riuscito ad aprire, e perché. */
+  readonly shut: ReadonlyMap<Uuid, WhyShut>
+  readonly onReady: (opened: OpenedGame) => void
+  readonly onShut: (save: Uuid, why: WhyShut) => void
   readonly onNewGame: () => void
   readonly onLeave: () => void
 }
 
 /** Il menu (SC-21, PA-14). Una voce compare quando arriva ciò che apre (SC-15). */
-export function Menu({ player, onNewGame, onLeave }: MenuProps) {
-  const { newGame } = useTexts(entry).menu.buttons, { buttons } = useTexts(entry).account, { noAnswer } = useTexts(parts).words, site = useSite()
+export function Menu({ saves, ...rest }: MenuProps) {
+  return saves ? <Entries saves={saves} {...rest} /> : <Looking />
+}
+
+/** Di solito dura un attimo, e allora non si scrive niente. */
+function Looking() {
+  const { looking } = useTexts(texts).menu.buttons
+  return <p role="status" className="text-lg transition-opacity delay-300 duration-200 starting:opacity-0">{looking}</p>
+}
+
+function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLeave }: MenuProps & { readonly saves: Saves }) {
+  const { newGame } = useTexts(entry).menu.buttons, { signOut: out, signingOut } = useTexts(entry).account.buttons, { noAnswer } = useTexts(parts).words
+  const { menu, load } = useTexts(texts), { view } = saves, opening = useOpening(saves, onReady, onShut), leaving = useSite()
+  const slot = view?.last ?? null, last = slot && copyIn(view, slot), why = last && shut.get(last.save), ready = !!last && !why
+  if (opening.question) return <BeforeOpening {...opening} view={view} question={opening.question} />
+
   // se in un'altra scheda è entrato un altro, qui si trova il suo menu
-  const leave = () => site.ask(signOut(player), (answer) => (answer === 'out' ? onLeave() : location.reload()))
+  const leave = (): void => leaving.ask(signOut(player), (answer) => (answer === 'out' ? onLeave() : location.reload()))
   return (
     <nav className="flex flex-col gap-2">
-      <Button size="large" onClick={onNewGame} className="w-full">{newGame}</Button>
-      {site.silent && <Problem>{noAnswer}</Problem>}
-      <Button tone="quiet" doing={site.waiting ? buttons.signingOut : null} onClick={leave} className="w-full">{buttons.signOut}</Button>
+      {view
+        ? (
+          <div className="mb-2 flex flex-col gap-1">
+            <OpeningProblem problem={opening.problem} />
+            <Button
+              size="large" className="w-full" doing={opening.slot ? load.buttons.opening : null}
+              why={why ? load.refusals[why] : last ? null : menu.refusals.none} onClick={() => { if (slot) opening.load(slot) }}
+            >
+              {menu.buttons.continue}
+            </Button>
+            {/* che cosa si riapre (SC-21) */}
+            {last && <p className="text-sm text-muted-foreground">{menu.words.last(last.summary)}</p>}
+          </div>
+        )
+        : <Unknown {...saves} />}
+      <Button size="large" tone={ready ? 'quiet' : 'main'} onClick={onNewGame} className="w-full">{newGame}</Button>
+      {leaving.silent && <Problem>{noAnswer}</Problem>}
+      <Button tone="quiet" doing={leaving.waiting ? signingOut : null} onClick={leave} className="w-full">{out}</Button>
     </nav>
+  )
+}
+
+/** Il sito non dice che cosa c'è negli slot. Appena lo dice, il menu è quello di sempre. */
+function Unknown({ client }: Saves) {
+  const site = useSite(), { words, buttons } = useTexts(parts), { looking } = useTexts(texts).menu.buttons
+  return (
+    <div className="mb-2 flex flex-col items-start gap-3">
+      <Problem>{words.noAnswer}</Problem>
+      <Button tone="quiet" doing={site.waiting ? looking : null} onClick={() => site.ask((stop) => client.look(stop), () => {})}>{buttons.retry}</Button>
+    </div>
   )
 }

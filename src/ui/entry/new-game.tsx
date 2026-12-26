@@ -3,18 +3,25 @@
 import { cn } from 'cn'
 import { Check, ChevronLeft, Minus } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import type { NewGame } from '@/shared/envelopes'
+import type { Room } from '@/save/client'
 import { shopNameProblem, shownOnSign, tidyShopName } from '@/shared/shop-name'
 import symbols from '@/shared/symbols/shop.json'
 import { COMPANY_TINTS, type CompanyTint, DARK_INK, TINTS } from '@/shared/tints'
 import type { Studio } from '@/shared/world'
-import { entry } from '@/text'
+import { entry, parts, saves as texts } from '@/text'
+import { lostBy, stillHolds } from '../game-page/copies'
+import type { OpenedGame } from '../game-page/opening'
+import { BeforeNewGame } from '../game-page/room-questions'
+import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
 import { BareButton, Button } from '../parts/button'
 import { Icon } from '../parts/icon'
+import { Problem } from '../parts/problem'
 import { ShopSymbol } from '../parts/shop-symbol'
 import { TextField } from '../parts/text-field'
+import { useSite } from '../site'
 import { BACKGROUND } from './backdrop'
+import { Frame } from './frame'
 import { PickOne } from './pick-one'
 import { SignPreview } from './sign-preview'
 
@@ -25,14 +32,19 @@ const MOST = 5
 const GROW = '[--grow:clamp(1px,min(1px+(100vw-1152px)/1280,1px+(100vh-620px)/766),1.6px)]'
 
 interface NewGameProps {
-  readonly onCreate: (game: NewGame) => void
+  readonly saves: Saves
+  readonly onReady: (opened: OpenedGame) => void
   readonly onLeave: () => void
   readonly createStudio?: () => Studio
 }
 
-/** «Nuova partita» (SC-22): a sinistra le scelte, a destra l'insegna. È già tutto scelto, tranne il nome. */
-export function NewGamePage({ onCreate, onLeave, createStudio }: NewGameProps) {
-  const { words, buttons, refusals } = useTexts(entry).newGame, why = useId()
+/**
+ * «Nuova partita» (SC-22): a sinistra le scelte, a destra l'insegna. È già tutto scelto, tranne il nome. Se nello slot 1 c'è una partita, prima
+ * si chiede che cosa farne (SC-23): succede tutto con «Crea partita». Se intanto gli slot cambiano la domanda si rifà, e ciò che si è scelto resta.
+ */
+export function NewGamePage({ saves: { client, view }, onReady, onLeave, createStudio }: NewGameProps) {
+  const { words, buttons, refusals } = useTexts(entry).newGame, { noAnswer } = useTexts(parts).words, { notKept } = useTexts(texts).room.refusals, why = useId()
+  const site = useSite(), [room, setRoom] = useState<Room | null>(null), [refused, setRefused] = useState(false)
   const [typed, setTyped] = useState(''), [symbol, setSymbol] = useState(SYMBOLS.indexOf('apple')), [avatar, setAvatar] = useState<0 | 1>(1)
   const [main, setMain] = useState<CompanyTint>(24), [second, setSecond] = useState<CompanyTint>(25)
 
@@ -40,10 +52,19 @@ export function NewGamePage({ onCreate, onLeave, createStudio }: NewGameProps) {
   const shop = tidyShopName(typed), wrong = shopNameProblem(shop), unfinished = wrong === 'empty' || wrong === 'short'
   const reason = wrong && (typeof wrong === 'object' ? refusals.notOnSign({ signs: wrong.strange.slice(0, MOST).join(' ') }) : refusals.nameMalformed)
 
+  const there = lostBy(view, null)
+  if (there && !(room && stillHolds(view, room))) return <Frame><BeforeNewGame view={view} there={there} onAnswer={setRoom} onCancel={onLeave} /></Frame>
+
   function create(): void {
-    const [seed] = crypto.getRandomValues(new Uint32Array(1))
+    const [seed] = crypto.getRandomValues(new Uint32Array(1)), game = crypto.randomUUID()
     // PA-24: la difficoltà si sceglie dalla fase 2
-    onCreate({ shop, symbol, main, second, avatar, difficulty: 'normal', seed, game: crypto.randomUUID() })
+    const start = { shop, symbol, main, second, avatar, difficulty: 'normal', seed, game } as const
+    setRefused(false)
+    site.ask((stop) => client.begin(game, there && room, stop), (opening) => {
+      if (opening.is === 'ready') onReady({ play: opening.play, game: { start }, from: null, first: true })
+      // PA-118: non è cambiato niente
+      else setRefused(opening.is === 'notKept')
+    })
   }
 
   return (
@@ -83,10 +104,10 @@ export function NewGamePage({ onCreate, onLeave, createStudio }: NewGameProps) {
           <div className="min-w-0 flex-1"><SignPreview front={shownOnSign(shop)} symbol={symbol} main={main} second={second} avatar={avatar} createStudio={createStudio} /></div>
         </div>
         <footer className="flex items-center justify-end gap-4">
-          <p className="text-sm text-muted-foreground">{words.forGood}</p>
+          {site.silent || refused ? <Problem>{room?.keepIn ? notKept : noAnswer}</Problem> : <p className="text-sm text-muted-foreground">{words.forGood}</p>}
           {/* il motivo si legge accanto al nome (PA-19): qui lo sente chi usa un lettore di schermo */}
           <span id={why} className="sr-only">{reason}</span>
-          <BareButton submit tone="final" size="large" off={!!wrong} reason={wrong ? why : undefined}>{buttons.create}</BareButton>
+          <BareButton submit tone="final" size="large" off={!!wrong} reason={wrong ? why : undefined} doing={site.waiting ? buttons.creating : null}>{buttons.create}</BareButton>
         </footer>
       </form>
     </main>

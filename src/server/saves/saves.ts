@@ -1,11 +1,11 @@
 // Le partite di chi è dentro: ciò che il sito fa con gli slot (docs/tecnica/salvataggi.md, 4). Una partita non la apre mai: tiene file
 // chiusi, controlla di chi sono, e quale copia sostituiscono.
-import { SAVE_HEADER, type SaveAnswer, type SlotNumber, type SlotsAnswer, type Uuid } from '@/shared/saves'
+import { pictureType, SAVE_HEADER, type SaveAnswer, type SlotNumber, type SlotsAnswer, type Uuid } from '@/shared/saves'
 import type { Accounts } from '../account/accounts'
 import type { Database } from '../db/create'
 import { json, readBody, readJson, Refused } from '../http'
 import { createBudget, createHeavy } from './limits'
-import { COPY, ENVELOPE, openEnvelope, pictureType, slotNumber } from './shapes'
+import { COPY, ENVELOPE, openEnvelope, slotNumber } from './shapes'
 import { type Change, copySlot, lock, readSlots, setAside, type Slot, type Slots, writeSlot } from './slots'
 
 type Bytes = Uint8Array<ArrayBuffer>

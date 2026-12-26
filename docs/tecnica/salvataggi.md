@@ -320,8 +320,11 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 - **Salvando a mano su uno slot dove una copia aspetta ancora**, la conferma di PA-93 mostra quella: è lei che si perde, non quella del sito.
 - **Chiudendo la pagina non si riesce a spedire una partita:** dopo la chiusura il browser lascia partire al massimo 64 kB. 📖 [MDN, RequestInit](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit). La copia resta lì e parte la volta dopo.
 - **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104. Ciò che non è stato scritto o tolto si rifà con la copia dopo.
-- **Dopo un errore delle regole non si salva più**, né qui né sul sito.
+- **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
 - Durante il salto si aspetta la fine.
+- **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
+- **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta, o se il sito non la prenderebbe, la copia parte senza.
+- **Una partita nuova, o la copia dello slot 2 o 3, ha bisogno del sito**, a meno che qui aspetti già una copia per lo slot 1: solo lui sa che cosa c'è lì. Senza risposta non cambia niente (SC-12).
 
 **Quando si apre il gioco** (PA-120, 121), dopo l'accesso e prima del menu:
 

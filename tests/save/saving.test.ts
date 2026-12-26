@@ -214,6 +214,20 @@ test('i salvataggi: a mano si salva in uno slot con il suo nome e la sua immagin
   assert.equal(tab.view.last, 1)
 })
 
+test('i salvataggi: un’immagine che il sito non prenderebbe non ferma la copia, che parte senza', async (t) => {
+  const bench = new Bench(t), tab = bench.open()
+  await tab.saves.look()
+  const play = await bench.begin(tab, 1), heavy = (weight: number): typeof PICTURE => { const picture = new Uint8Array(weight); picture.set(PICTURE); return picture }
+  // 40 kB ci stanno; un byte di più, o un PNG, no
+  const cases: [picture: typeof PICTURE, taken: boolean][] = [[heavy(40_960), true], [heavy(40_961), false], [Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 1), false]]
+  for (const [i, [picture, taken]] of cases.entries()) {
+    assert.equal(await tab.saves.copy(play, copyAt(i + 2, { picture })), 'kept')
+    await bench.saved(tab)
+    assert.deepEqual([bench.onSite(1), tab.view.slots[0]?.picture], [i + 2, taken])
+  }
+  assert.deepEqual(bench.reports, [40_961, 5].map((weight) => `Error: salvataggi: il sito non prenderebbe questa immagine, di ${weight} byte`))
+})
+
 test('i salvataggi: a mano si sostituisce solo la copia che la conferma ha mostrato', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   bench.other.saves(2)
