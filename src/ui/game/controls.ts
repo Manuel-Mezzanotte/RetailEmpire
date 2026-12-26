@@ -89,6 +89,8 @@ export interface Controls {
    * motivo si legge sopra di lui (SC-39). `heard`: che cosa fare quando rispondono; `done` è falso se hanno rifiutato.
    */
   give(command: Command, button: Point, heard?: (done: boolean) => void): void
+  /** Un clic su ciò che sta sopra il negozio, in quel punto. Se è il primo di un doppio clic e lì intanto è rimasto il negozio, il secondo non vale. */
+  clicked(at: Point): void
   /** Ciò che il negozio dice del mouse. */
   hear(event: WorldEvent): void
   /** Si chiude la partita. */
@@ -99,8 +101,8 @@ export interface Controls {
 const BARS = { top: 44, bottom: 56, left: 0 }
 /** Quanto resta un rifiuto nel negozio, in millesimi di secondo veri (SC-39). */
 const REFUSAL = 4_000
-/** Entro quanto due clic sono uno doppio, in millesimi di secondo veri. */
-const DOUBLE = 400
+/** Quando due clic sono uno doppio: in millesimi di secondo veri, e in punti. Come per «Compra», dove li conta il negozio 3D. */
+const DOUBLE = { within: 500, near: 10 }
 
 export interface Point { readonly x: number; readonly y: number }
 
@@ -114,8 +116,8 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
   let way: readonly Step[] = []
   // gli avvisi che la finestrella ha fatto vedere
   const seen = new Set<Id>()
-  // finché c'è, un clic nel negozio può essere il secondo di un doppio clic su un nome o su un avviso che adesso non c'è più
-  let still: ReturnType<typeof setTimeout> | null = null
+  // l'ultimo clic sull'interfaccia. Finché c'è, uno nel negozio lì vicino può essere il secondo di un doppio clic
+  let clicked: { readonly at: Point; readonly forget: ReturnType<typeof setTimeout> } | null = null
   const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number, covered: number) => void>()
   // ciò che si potrebbe leggere accanto al puntatore: si vede il primo che c'è, in quest'ordine
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
@@ -191,15 +193,9 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     memory.point('notices').top = 0
     show({ is: 'notices', week: false })
   }
-  /** Ciò che si è cliccato sparisce, e il prossimo clic svelto non è per il negozio che c'era sotto. */
-  function onlyFirst(): void {
-    if (still) clearTimeout(still)
-    still = setTimeout(() => { still = null }, DOUBLE)
-  }
   function go(goal: Goal, from: string | null): void {
     const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
     if (goal.to === 'card') {
-      onlyFirst()
       show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
       world.flyTo(thingOf(goal.of))
     } else {
@@ -237,10 +233,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       if (state.open.is === 'notices') show({ is: 'nothing' })
       else openNotices()
     },
-    openNotices() {
-      onlyFirst()
-      openNotices()
-    },
+    openNotices,
     showWeek(on) { set({ open: { is: 'notices', week: on } }) },
     saw(notice) { seen.add(notice) },
     goToNotice({ id, goTo }, from) {
@@ -298,10 +291,14 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
         heard?.(reply.ok)
       }).catch(report)
     },
+    clicked(at) {
+      if (clicked) clearTimeout(clicked.forget)
+      clicked = { at, forget: setTimeout(() => { clicked = null }, DOUBLE.within) }
+    },
 
     hear(event) {
       // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
-      if (event.is === 'pick' && (state.open.is === 'tablet' || still)) return
+      if (event.is === 'pick' && (state.open.is === 'tablet' || (clicked && Math.hypot(event.x - clicked.at.x, event.y - clicked.at.y) <= DOUBLE.near))) return
       if (event.is === 'walkTo' && state.open.is === 'tablet') return
       switch (event.is) {
         case 'over':
@@ -326,7 +323,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     },
     end() {
       if (forget) clearTimeout(forget)
-      if (still) clearTimeout(still)
+      if (clicked) clearTimeout(clicked.forget)
       quoted?.stop()
       watchers.clear()
       followers.clear()
