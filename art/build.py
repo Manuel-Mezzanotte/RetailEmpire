@@ -78,6 +78,8 @@ class Shape:
 
 # ---------------------------------------------------------------- che cosa c'è da fare
 class Job:
+    """Un file da fare. `make` è `None` se nessuno l'ha ancora disegnato."""
+
     def __init__(self, folder, family, name, make):
         self.folder, self.family, self.name, self.make = folder, family, name, make
 
@@ -89,15 +91,16 @@ def jobs():
     out = []
     for row in table('arredi'):
         family = row['kit'].removeprefix('kit-').replace('-', '_')
-        if int(row['fase']) > PHASE or not os.path.exists(os.path.join(HERE, 'furniture', family + '.py')):
+        if int(row['fase']) > PHASE:
             continue
-        module = importlib.import_module('furniture.' + family)
-        if row['codice'] in getattr(module, 'READY', [row['codice']]):
-            out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row))))
+        module = importlib.import_module('furniture.' + family) if os.path.exists(os.path.join(HERE, 'furniture', family + '.py')) else None
+        ready = module and row['codice'] in getattr(module, 'READY', [row['codice']])
+        out.append(Job('furniture', family, row['codice'], fixture(getattr(module, family), Fixture(row)) if ready else None))
     packages, crates = importlib.import_module('shapes.packages'), importlib.import_module('shapes.crate')
     for row in table('forme'):
         if int(row['fase']) <= PHASE:
-            out.append(Job('shapes', 'packages', row['id'], thing(row['id'], lambda m, build=package(packages, row['id']), item=Shape(row): build(m, item))))
+            build = package(packages, row['id'])
+            out.append(Job('shapes', 'packages', row['id'], build and thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
     out.append(Job('', 'building', 'building', building))
@@ -108,8 +111,8 @@ def jobs():
 
 
 def package(packages, shape):
-    """La funzione che fa questa forma: ha il suo stesso nome."""
-    return getattr(packages, shape.removeprefix('shape-').replace('-', '_'))
+    """La funzione che fa questa forma: ha il suo stesso nome. `None` se non c'è ancora."""
+    return getattr(packages, shape.removeprefix('shape-').replace('-', '_'), None)
 
 
 def thing(name, build):
@@ -203,11 +206,12 @@ def write_sheets():
     packages, packs, page = (importlib.import_module(name) for name in ('shapes.packages', 'prints.packs', 'prints.page'))
     pages, shapes, wanted = packs.pages(), {row['id']: Shape(row) for row in table('forme')}, {}
     for row in table('prodotti'):
-        if int(row['fase']) <= PHASE:
+        build = package(packages, row['forma'])
+        if int(row['fase']) <= PHASE and build:
             m = kit.Model(row['forma'], 0)
-            package(packages, row['forma'])(m, shapes[row['forma']])
+            build(m, shapes[row['forma']])
             wanted[row['id']] = m.sheet
-    wrong = [f'{name}: non è un prodotto di questa fase' for name in pages if name not in wanted]
+    wrong = [f'{name}: non è un prodotto di questa fase, o la sua forma non c\'è ancora' for name in pages if name not in wanted]
     wrong += [f'{name}: la sua forma vuole un foglio di {size[0]} × {size[1]} mm, ' + (f'questo è {pages[name].wide} × {pages[name].tall}' if name in pages else 'e non c\'è')
               for name, size in wanted.items() if name not in pages or (pages[name].wide, pages[name].tall) != size]
     if wrong:
@@ -219,7 +223,10 @@ def write_sheets():
 def main():
     if bpy.app.version_string.split()[0] != BLENDER:
         sys.exit(f'Serve Blender {BLENDER}, questo è {bpy.app.version_string}: i file verrebbero diversi')
-    todo, sheets = jobs(), WHAT in (None, 'shapes', 'packages', 'packs')
+    asked = jobs()
+    todo, later, sheets = [job for job in asked if job.make], [job for job in asked if not job.make], WHAT in (None, 'shapes', 'packages', 'packs')
+    if later:
+        print('· ancora da disegnare: ' + ', '.join(f'{job.folder}/{job.name}' for job in later), flush=True)
     if not todo and not sheets:
         sys.exit(f'Niente da fare per {WHAT or "tutto"} {WHICH or ""}'.rstrip())
     if sheets:
