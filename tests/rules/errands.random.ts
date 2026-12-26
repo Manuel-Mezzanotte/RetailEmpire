@@ -21,7 +21,8 @@ import { at, clock, go, newShop } from './shop'
 import { onTheWay } from './stock'
 
 const GAMES = 30, MOVES = 120, NEVER = 1_000_000_000
-const goods = Object.keys(PRODUCTS)
+/** Pochi prodotti, così capita spesso che due posti ne abbiano uno uguale. */
+const goods = ['rice', 'vinegar', 'salt', 'fresh-milk', 'yogurt', 'butter', 'paper-bags']
 const START = [
   ['wall-shelf-small', 2, 2, S], ['wall-shelf-large', 4, 2, S], ['fridge-double-door', 7, 2, S], ['fridge-single-door', 10, 2, S], ['gondola-small', 4, 6, S], ['checkout-compact', 9, 9, E],
   ['checkout-compact', 9, 7, W], ['storage-rack-small', 15, 2, S], ['storage-rack-small', 16, 2, S], ['cold-storage-rack', 18, 2, S],
