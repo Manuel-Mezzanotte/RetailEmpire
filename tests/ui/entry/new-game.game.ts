@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { graphicsCards, startCounting, whatRuns } from '../what-runs'
 import { button, inMenu, writeSignIn } from './entry-page'
-import { chosen, create, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
+import { chosen, create, imagesKept, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
 
 const RULE = 'Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.'
 const FOR_GOOD = 'Nome, simbolo e avatar poi non si cambiano.'
@@ -249,4 +250,25 @@ test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usc
     await button(page, 'Accedi').click()
     await inMenu(page).waitFor()
   }, undefined, /401/)
+})
+
+test('SC-22: andando e tornando da «Nuova partita» non resta occupata nessuna scheda grafica, né un’immagine in memoria', async () => {
+  await withNewGame(async (page) => {
+    await startCounting(page)
+    await inMenu(page).waitFor()
+    const before = await whatRuns(page)
+    assert.equal(before.graphics, 0)
+    for (let times = 1; times <= 2; times++) {
+      await button(page, 'Nuova partita').click()
+      await nameField(page).pressSequentially('Roma')
+      // qui l'insegna è quella vera, e la disegna la scheda grafica
+      await signImage(page).and(page.locator('[src]')).waitFor()
+      assert.equal((await graphicsCards(page)).held, 1)
+      await button(page, 'Menu').click()
+      await inMenu(page).waitFor()
+      assert.equal((await graphicsCards(page)).held, 0, `tornando al menu per la ${times}ª volta la scheda grafica è ancora occupata`)
+    }
+    assert.deepEqual(await whatRuns(page), before)
+    assert.equal(await imagesKept(page), 0)
+  }, '/')
 })
