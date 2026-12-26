@@ -3,21 +3,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { DELIVERY, openCard } from './cards-tools'
 import { cutWhenLonger, hardToRead, resize, settled, tooSmall, where, whereStill } from './looking'
-import { button, inShop, lines, point, tablet } from './shop-page'
+import { button, inShop, lines, tablet } from './shop-page'
 import { card, SMALLEST, USUAL } from './states'
 
-const DELIVERY = 'rules=real&game=first-delivery'
 const spots = (page: Page): Locator => card(page).getByRole('listitem')
 
-/** Clicca una casella, e aspetta la scheda che si apre. */
-async function open(page: Page, name: string, col: number, row: number): Promise<string[]> {
-  const { x, y } = await point(page, col, row)
-  await page.mouse.click(x, y)
-  await page.getByRole('region', { name, exact: true }).waitFor()
-  return lines(card(page))
-}
-const openDock = (page: Page, english = false): Promise<string[]> => open(page, english ? 'Loading dock' : 'Scarico', 18, 9)
+const openDock = (page: Page, english = false): Promise<string[]> => openCard(page, english ? 'Loading dock' : 'Scarico', 18, 9)
 /**
  * Chiude la scheda, porta la vista altrove, e aspetta che si fermi: il negozio è un disegno, quindi si confrontano due fotografie. In pausa lì
  * non si muove altro.
@@ -116,7 +109,7 @@ test('SC-59: del camion si legge che cosa porta; quando se ne va la sua scheda s
     await page.keyboard.press('Space')
     await page.waitForTimeout(1_500)
     await page.keyboard.press('Space')
-    assert.deepEqual(await open(page, 'Camion', 22, 10), ['Camion', 'Porta 2 colli.', 'Penne', '1 collo', '24 pezzi', 'Farina', '1 collo', '12 pezzi'])
+    assert.deepEqual(await openCard(page, 'Camion', 22, 10), ['Camion', 'Porta 2 colli.', 'Penne', '1 collo', '24 pezzi', 'Farina', '1 collo', '12 pezzi'])
     await resize(page, SMALLEST)
     assert.deepEqual([await tooSmall(page), await cutWhenLonger(page), await hardToRead(page)], [[], [], []])
     const place = await card(page).evaluateHandle((one) => one.parentElement)

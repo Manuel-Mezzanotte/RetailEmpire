@@ -2,8 +2,7 @@
 
 import { cn } from 'cn'
 import type { DockPage, DockSpot } from '@/shared/pages/dock'
-import type { Reason } from '@/shared/reasons'
-import { cards, format } from '@/text'
+import { cards, format, type SpokenReason } from '@/text'
 import { AddRack } from '../game/add-rack'
 import { CommandButton } from '../game/command-button'
 import { Miniature } from '../game/miniature'
@@ -15,7 +14,7 @@ import { Frame, useCardPage } from './frame'
 import { Says } from './says'
 
 /** Perché «Porta in magazzino» potrebbe spegnersi: lo scarico si svuota, o ciò che resta non ha un posto. I pezzi qui sono solo una lunghezza. */
-const COULD_NOT_STORE: readonly Reason[] = [{ code: 'store.nothing' }, { code: 'takeBack.noRoom', units: 999 }]
+const COULD_NOT_STORE: readonly SpokenReason[] = [{ code: 'store.nothing' }, { code: 'takeBack.noRoom', units: 999 }]
 
 /** La scheda dello scarico (SC-59): i suoi posti, uno per uno, quanto ne resta in magazzino, e che cosa si può fare. */
 export function DockCard() {

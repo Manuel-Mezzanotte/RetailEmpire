@@ -5,7 +5,7 @@ import type { CatalogId } from '@/shared/basics'
 import type { Command, OwnerWork } from '@/shared/commands'
 import type { FurniturePage } from '@/shared/pages/furniture'
 import type { Reason } from '@/shared/reasons'
-import { cards } from '@/text'
+import { cards, type SpokenReason } from '@/text'
 import { CommandButton } from '../game/command-button'
 import { useKeys } from '../keys'
 import { useTexts } from '../language'
@@ -40,7 +40,8 @@ export function ShelfActions({ page, chosen, onAssign, takesFocus }: ShelfAction
   const assigning = !isMissing(assign) && <span ref={place} className="inline-flex"><Button size="small" tone={isAssignMain ? 'main' : 'quiet'} className={NARROW} onClick={onAssign}>{buttons.assign}</Button></span>
   return (
     <div className="flex flex-col gap-1.5">
-      {page.shelves.length > 1 && <div className="font-semibold"><Linked product={shelves.length === 1 ? shelves[0].product : null}>{name}</Linked></div>}
+      {/* in una scheda stretta la scritta è più piccola: così sta quasi sempre su una riga */}
+      {page.shelves.length > 1 && <div className="font-semibold max-xl:text-sm"><Linked product={shelves.length === 1 ? shelves[0].product : null}>{name}</Linked></div>}
       {isRack(page.model) ? (
         <ButtonRow why={free} could={[{ code: 'shelf.neededAt', at: 0 }]}>
           {(reason) => (
@@ -69,5 +70,5 @@ export function ShelfActions({ page, chosen, onAssign, takesFocus }: ShelfAction
 }
 
 /** Perché «Rifornisci» potrebbe spegnersi, senza che chi gioca tocchi niente: i ripiani si riempiono, la merce nel retro finisce, dell'altra è in viaggio. */
-const couldNotRestock = (labels: readonly CatalogId[]): readonly Reason[] =>
-  [{ code: 'restock.full' }, ...labels.flatMap((product): Reason[] => [{ code: 'restock.nothing', product }, { code: 'restock.nothing', product, arrives: 0 }])]
+const couldNotRestock = (labels: readonly CatalogId[]): readonly SpokenReason[] =>
+  [{ code: 'restock.full' }, ...labels.flatMap((product): SpokenReason[] => [{ code: 'restock.nothing', product }, { code: 'restock.nothing', product, arrives: 0 }])]

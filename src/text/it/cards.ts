@@ -32,6 +32,8 @@ export const cards = {
       assign: 'Assegna prodotto',
       takeBack: 'Riporta in magazzino',
       free: 'Libera',
+      move: 'Sposta',
+      sell: 'Vendi',
     },
     words: {
       // chi se ne occupa: per ora può essere solo il proprietario (SC-57)
@@ -76,6 +78,24 @@ export const cards = {
       waiting: ({ units, arriving }: { units: number; arriving: number }) =>
         !units ? `${count(arriving)} in arrivo` : `Ne hai già ${count(units)}${arriving ? `, ${plural(arriving, 'un altro', `altri ${count(arriving)}`)} in arrivo` : ''}`,
       unfit: 'Non adatti qui',
+    },
+  },
+  /** La domanda di «Vendi», che prende il posto della scheda (SC-62). */
+  sale: {
+    buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${money(value)}` },
+    words: {
+      question: 'Vendere questo arredo?',
+      share: ({ percent, value }: { percent: number; value: Cents }) => `${percent === 50 ? 'La metà' : `Il ${count(percent)}%`}: ${money(value)}`,
+      nothing: 'Non torna niente: c’era già.',
+      // CO-75
+      lastCheckout: 'È la tua unica cassa: senza, non puoi vendere niente.',
+      lastShelf: 'È il tuo unico arredo con i prodotti: senza, non puoi vendere niente.',
+      // dove vanno i pezzi, e i prodotti che non hanno più un posto loro (CO-71)
+      goods: 'La merce',
+      toStockroom: ({ units }: { units: number }) => `${count(units)} in magazzino`,
+      toDock: ({ units }: { units: number }) => `${count(units)} allo scarico`,
+      withoutShelf: 'resta senza un ripiano',
+      withoutModule: 'resta senza un modulo',
     },
   },
   /** Ciò che nel negozio è uno solo, e non ha un numero (SC-59): `name` è il nome in cima alla scheda. */

@@ -22,6 +22,8 @@ export const cards: typeof italian = {
       assign: 'Assign product',
       takeBack: 'Take back to stockroom',
       free: 'Free up',
+      move: 'Move',
+      sell: 'Sell',
     },
     words: {
       building: 'You’re already assembling it.',
@@ -57,6 +59,21 @@ export const cards: typeof italian = {
       holds: 'Room for',
       waiting: ({ units, arriving }) => (!units ? `${count(arriving)} on the way` : `You have ${count(units)}${arriving ? `, ${count(arriving)} more on the way` : ''}`),
       unfit: 'Not suitable here',
+    },
+  },
+  sale: {
+    buttons: { sellFor: ({ value }) => `Sell for ${money(value)}` },
+    words: {
+      question: 'Sell this item?',
+      share: ({ percent, value }) => `${percent === 50 ? 'Half' : `${count(percent)}%`} of the price: ${money(value)}`,
+      nothing: 'You get nothing back: it was already here.',
+      lastCheckout: 'It’s your only checkout: without it, you can’t sell anything.',
+      lastShelf: 'It’s the only place your products are on display: without it, you can’t sell anything.',
+      goods: 'Goods',
+      toStockroom: ({ units }) => `${count(units)} to the stockroom`,
+      toDock: ({ units }) => `${count(units)} to the loading dock`,
+      withoutShelf: 'left without a shelf',
+      withoutModule: 'left without a module',
     },
   },
   dock: {
