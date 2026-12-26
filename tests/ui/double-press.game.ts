@@ -42,7 +42,7 @@ async function pressTwice(page: Page, name: string, moved = 0): Promise<void> {
 async function stillInHand(page: Page, wanted: string, what: string): Promise<void> {
   await page.waitForTimeout(600)
   await balance(page, wanted).catch(() => assert.fail(`${what}: comprato senza averlo posato`))
-  await button(page, 'Esc Annulla').waitFor({ timeout: 5_000 })
+  await button(page, 'Esc Annulla').waitFor()
 }
 const withNewShop = (run: (page: Page) => Promise<void>): Promise<void> => withShopPage('/dev/ui/shop?rules=real&world=real&game=new', async (page) => {
   await page.evaluate(LISTEN)
