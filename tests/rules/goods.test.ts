@@ -50,7 +50,7 @@ test('ME-E4: 48 bottiglie comprate sono 24 in viaggio, 8 in magazzino, 10 nel fr
   sound(state)
   move(6, basket, sold)
   assert.deepEqual(whereIs(state), { inTransit: 24, inStockroom: 8, onShelf: 10 })
-  assert.deepEqual(state.history.goods, [{ product: MILK, bought: 48, sold: 6 }])
+  assert.deepEqual(state.history.goods, [{ product: MILK, bought: 48, sold: 6, today: 6 }])
   assert.equal(countUnits(state), 42)
   sound(state)
 })
@@ -62,7 +62,7 @@ test('ME-E11: una bottiglia venduta su ventiquattro: 23 restano, 1 è uscita', (
   for (const n of [1, 2, 3]) { move(8, dock(5), hands); move(8, hands, shelf(n)) }
   move(1, shelf(1), basket)
   move(1, basket, sold)
-  assert.deepEqual([whereIs(state), state.history.goods], [{ onShelf: 23 }, [{ product: MILK, bought: 24, sold: 1 }]])
+  assert.deepEqual([whereIs(state), state.history.goods], [{ onShelf: 23 }, [{ product: MILK, bought: 24, sold: 1, today: 1 }]])
   assert.deepEqual(state.dock, [null, null, null, null, null, null], 'il posto dello scarico è di nuovo vuoto')
   sound(state)
 })

@@ -34,10 +34,11 @@ export const checkAccounts = (state: State): Problem[] => [goodsAdd, moneyAdds].
 function* goodsAdd(state: State): Iterable<Problem> {
   const held = new Map<CatalogId, number>()
   for (const { product, units } of everyStack(state)) held.set(product, (held.get(product) ?? 0) + units)
-  for (const { product, bought, sold } of state.history.goods) {
+  for (const { product, bought, sold, today } of state.history.goods) {
     const now = held.get(product) ?? 0
     held.delete(product)
     if (bought !== now + sold) yield { rule: 'ME-02', says: `${product}: comprati ${bought}, nei sette posti ${now}, usciti ${sold}` }
+    if (today < 0 || today > sold) yield { rule: 'ME-09', says: `${product}: usciti oggi ${today}, da sempre ${sold}` }
   }
   if (held.size > 0) yield { rule: 'ME-02', says: `${[...held.keys()].sort((a, b) => (a < b ? -1 : 1)).join(', ')}: ci sono, ma nessuno li ha comprati` }
 }
