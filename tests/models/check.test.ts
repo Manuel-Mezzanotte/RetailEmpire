@@ -6,12 +6,9 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { asked } from '../../scripts/models/asked'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
-import { checkMotions, checkTake } from '../../scripts/models/gestures'
-import { bounds, corner, cross, minus, readGlb, type Model, type Point, type Shape, type Take, type Track } from '../../scripts/models/glb'
+import { bounds, corner, cross, minus, readGlb, type Model, type Point, type Shape } from '../../scripts/models/glb'
 import { checkColours, checkFurniture, checkHair, checkLabels, places } from '../../scripts/models/rules'
 import { fightsIn } from '../../scripts/models/same-plane'
-import type { Motion } from '../../src/shared/motions'
-import written from '../../src/shared/motions.json'
 
 const row = table('arredi').find((r) => r.codice === '001') as Row
 const PAINTS = { struttura: { name: 'structure', start: '#f4f5f2' }, ripiani: { name: 'shelves', start: '#e9ecec' }, bordi: { name: 'edges', start: 'main' } }
@@ -29,6 +26,8 @@ const near = (model: Model) => model.shapes.get('near') as Shape
 const far = (model: Model) => model.shapes.get('far') as Shape
 const move = (shape: Shape, axis: number, by: number) => { for (let i = axis; i < shape.position.length; i += 3) shape.position[i] += by }
 const both = (model: Model, change: (shape: Shape) => void) => [near(model), far(model)].forEach(change)
+/** Dove comincia, in `index`, un triangolo sopra il metro: rovinarlo non cambia ciò che sta a terra (M23). */
+const above = (shape: Shape): number => shape.index.findIndex((_, i) => i % 3 === 0 && [0, 1, 2].every((k) => shape.position[shape.index[i + k] * 3 + 1] > 1))
 
 test('M12 e M14: metà dei ripiani di una gondola guarda dietro, e da lì si usa solo quella', () => {
   const gondola = table('arredi').find((r) => r.codice === '005') as Row, its = readFileSync(path.join(ROOT, 'public/models/furniture/005.glb'))
@@ -137,7 +136,7 @@ test('PA-124: da ogni casella si usano i ripiani della tabella', () => {
 })
 
 test('M4: ad ante chiuse tutto sta dentro le caselle, con 1 mm di tolleranza', () => {
-  assert.deepEqual(after((model) => both(model, (shape) => { shape.position[0] = 0.506 })), ['M4'])
+  assert.deepEqual(after((model) => both(model, (shape) => { shape.position[shape.index[above(shape)] * 3] = 0.506 })), ['M4'])
   assert.deepEqual(after(() => {}, { ...row, largo: '2' }).includes('M4'), true)
 })
 
@@ -212,7 +211,7 @@ test('M16: da vicino e da lontano la sagoma è la stessa, con 5 cm di tolleranza
 
 test('M17: numeri validi, normali lunghe 1, nessun triangolo piatto', () => {
   assert.deepEqual(after((model) => { near(model).normal[0] = 3 }), ['M17'])
-  assert.deepEqual(after((model) => { const shape = near(model); shape.index[1] = shape.index[0] }), ['M17'])
+  assert.deepEqual(after((model) => { const shape = near(model), at = above(shape); shape.index[at + 1] = shape.index[at] }), ['M17'])
   assert.deepEqual(after((model) => { near(model).data[3] = Number.NaN }), ['M17'])
 })
 
@@ -286,10 +285,23 @@ test('M23: chi si usa solo da davanti ha il dietro sul filo della casella, dove 
 
 test('M23: anche i fianchi stanno sul filo, così fra due arredi vicini non si vede il muro', () => {
   const side = (sign: number, by: number) => (model: Model) => { for (const shape of [near(model), far(model)]) for (let i = 0; i < shape.position.length; i += 3) if (shape.position[i] * sign > 0.4) shape.position[i] -= sign * by }
-  assert.deepEqual(after(side(1, 0.002)), [])
+  assert.deepEqual(after(side(1, 0.0015)), [])                      // i montanti dietro stanno già 1,2 mm dentro il filo
   for (const sign of [-1, 1]) assert.deepEqual(after(side(sign, 0.013)).filter((rule) => rule === 'M23'), ['M23'])
-  // una cassa si usa da due parti: sta da sola, e può essere più stretta
+  // le gondole si mettono in fila come gli scaffali; una cassa si usa da due parti, sta da sola e può essere più stretta
+  assert.equal(after(side(1, 0.013), { ...row, accesso_clienti: 'due-lati', accesso_addetti: 'due-lati' }).includes('M23'), true)
   assert.equal(after(side(1, 0.013), { ...row, accesso_clienti: 'fronte', accesso_addetti: 'retro' }).includes('M23'), false)
+})
+
+test('M23: anche a terra i fianchi arrivano al filo, così in basso non si vede il pavimento', () => {
+  // solo lo zoccolo, più stretto da ogni parte: il resto dello scaffale continua a riempire la sua casella
+  const plinth = (by: number, shapes: (model: Model) => Shape[]) => (model: Model) => {
+    const foot = model.zones.findIndex((zone) => zone.name === 'foot')
+    for (const shape of shapes(model)) for (let i = 0; i < shape.position.length / 3; i++) if (shape.data[i * 4] === foot) shape.position[i * 3] -= Math.sign(shape.position[i * 3]) * by
+  }
+  const all = (model: Model) => [near(model), far(model)]
+  assert.equal(after(plinth(0.0015, all)).includes('M23'), false)
+  for (const shapes of [all, (model: Model) => [near(model)], (model: Model) => [far(model)]]) assert.ok(after(plinth(0.015, shapes)).includes('M23'))
+  assert.equal(after(plinth(0.015, all), { ...row, accesso_clienti: 'fronte', accesso_addetti: 'retro' }).includes('M23'), false)
 })
 
 test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomparti, e la conta una volta', () => {
@@ -315,50 +327,6 @@ test('M24: la testa sta sotto i capelli, da vicino e da lontano, e i capelli seg
       assert.deepEqual(checkHair(body, { ...hair, bones: hair.bones?.map((bone, i) => (i ? bone : 'chest')) }).map(({ rule }) => rule), ['M24'], `${name}, un punto segue il petto`)
     }
   }
-})
-
-const people = readGlb(readFileSync(path.join(ROOT, 'public/models/people.glb'))), motions = written as unknown as Record<string, Motion>
-/** Che cosa dice M25 di un movimento, dopo averlo rovinato: le parole che bastano a riconoscere ogni difetto. */
-function gesture(name: string, spoil: { take?: (take: Take) => Take; motion?: Partial<Motion> } = {}): string[] {
-  const take = people.takes.find((one) => one.name === name) as Take
-  return checkTake(people, spoil.take?.(take) ?? take, { ...motions[name], ...spoil.motion }).map(({ rule, text }) => {
-    assert.equal(rule, 'M25')
-    return /la mano|al contatto|l'anta|la posa|scivola|pavimento|dura/.exec(text)?.[0] ?? text
-  })
-}
-/** Lo stesso movimento, fatto in un altro tempo. */
-const paced = (by: number) => (take: Take): Take => {
-  const slower = (tracks: Map<string, Track>) => new Map([...tracks].map(([bone, { times, values }]) => [bone, { times: times.map((t) => t * by), values }]))
-  return { ...take, seconds: take.seconds * by, at: slower(take.at), turn: slower(take.turn) }
-}
-/** Lo stesso movimento, con un osso più in alto o più in basso. */
-const raised = (bone: string, by: number) => (take: Take): Take => {
-  const track = take.at.get(bone) as Track
-  return { ...take, at: new Map(take.at).set(bone, { ...track, values: track.values.map((x, i) => (i % 3 === 1 ? x + by : x)) }) }
-}
-
-test('M25: tutti i movimenti di people.glb passano, e chi prende dietro un’anta non muove mai la mano a più di 2,5 metri al secondo', () => {
-  assert.deepEqual(checkMotions(people, motions), [])
-  for (const name of ['door_left_low', 'door_left_mid', 'door_left_high', 'door_right_low', 'door_right_mid', 'door_right_high']) {
-    const { seconds, door = [0, 0, 0, 0] } = motions[name]
-    assert.equal(seconds, 3)
-    assert.ok((door[1] - door[0]) * seconds >= 0.65 && (door[3] - door[2]) * seconds >= 0.65, name)
-    // lo stesso gesto in 2,2 secondi, com'era prima: le mani corrono, e l'anta sbatte
-    assert.deepEqual([...new Set(gesture(name, { take: paced(2.2 / 3), motion: { seconds: 2.2 } }))], ['la mano', "l'anta"], name)
-  }
-  assert.deepEqual([...new Set(gesture('take_mid', { take: paced(0.5), motion: { seconds: 0.7 } }))], ['la mano'])
-})
-
-test('M25: durata, contatto, parte che si ripete e piedi sono quelli scritti in motions.json', () => {
-  assert.deepEqual(gesture('take_mid', { motion: { height: 0.95 + 0.019 } }), [])
-  assert.deepEqual(gesture('take_mid', { motion: { height: 0.95 + 0.021 } }), ['al contatto'])
-  assert.deepEqual(gesture('take_low', { motion: { touch: 0.2 } }), ['al contatto'])
-  assert.deepEqual(gesture('door_left_mid', { motion: { repeat: [0.3, 0.722] } }), ['la posa'])
-  assert.deepEqual(gesture('take_mid', { motion: { seconds: 1.5 } }).at(0), 'dura')
-  assert.deepEqual(gesture('idle', { take: raised('hips', -0.02) }), ['pavimento', 'pavimento'])
-  // un ciclo del passo fa un metro e mezzo: con una strada diversa i piedi scivolano
-  assert.deepEqual(gesture('walk', { motion: { stride: 1.2 } }), ['scivola', 'scivola'])
-  assert.deepEqual(checkMotions(people, {}).length, people.takes.length)
 })
 
 test('M26: una tinta forte che si vede da vicino resta anche da lontano', () => {

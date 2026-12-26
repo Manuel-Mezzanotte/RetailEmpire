@@ -18,6 +18,7 @@ import { triangles, type Model, type Vec3 } from './glb'
 import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
 import { checkSheets, printed } from './sheets'
 import { checkSign, LEANING } from './sign'
+import { checkVehicles } from './vehicles'
 
 const question = asked(process.argv.slice(2), Math.max(...['arredi', 'forme', 'prodotti'].flatMap((name) => table(name).map((row) => Number(row.fase)))))
 if (typeof question === 'string') {
@@ -36,13 +37,12 @@ const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate
 /** I pezzi dei file che ne contengono tanti: triangoli da vicino e da lontano (tabella 3.3). */
 const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
-  [/^stairs$/, 1500, 200], [/^bag$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
-  [/^(panel_|disc$|badge$)/, 500, 500],
+  [/^stairs$/, 1500, 200], [/^(bag|wrench)$/, 600, 300], [/^(escalator|double-escalator|elevator)$/, 4500, 600], [/^(char|accent|symbol)_/, 700, 700],
+  [/^(panel_|disc$|badge$)/, 500, 500], [/^truck$/, 3500, 500],
   [/^tree_/, 900, 350], [/^house_/, 800, 180], [/^(bush|hedge)$/, 200, 90],
 ]
-
-/** Quanto possono pesare i file che contengono tanti pezzi, in kB (tabella 3.3). */
-const WEIGHTS: Record<string, number> = { people: 800, sign: 110, outdoor: 60 }
+/** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB. Gli altri, 200. */
+const WEIGHTS: Readonly<Record<string, number>> = { people: 800, sign: 110, outdoor: 60, vehicles: 24 }
 
 /** Compresso con brotli, come lo riceve il giocatore. Prima si prova in fretta: di solito basta a dire che sta sotto il limite. */
 function packed(file: Buffer, limit: number): number {
@@ -82,6 +82,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   }
   if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   if (name === 'sign') found.push(...checkSign(model))
+  if (name === 'vehicles') found.push(...checkVehicles(model))
   return [...found, ...weight((WEIGHTS[name] ?? 200) * 1024)]
 }
 
@@ -123,6 +124,8 @@ let missing: string[] = []
 if (phase !== null) {
   const inside = models.get('building')?.model.names ?? []
   missing = [...wanted(phase).filter((key) => !files.includes(key)), ...(inside.length ? buildingPieces(phase).filter((piece) => !inside.includes(`${piece}_near`)).map((piece) => `building: ${piece}`) : [])]
+  const takes = new Set(models.get('people')?.model.takes.map(({ name: take }) => take))
+  if (takes.size) missing.push(...Object.entries(motions as unknown as Record<string, Motion>).filter(([name, { phase: from }]) => from <= phase && !takes.has(name)).map(([name]) => `people: ${name}`))
   missing.push(...printed(phase).filter(({ id }) => !Object.hasOwn(packs.packs, id)).map(({ id }) => `packs.json: ${id}`))
   console.log(missing.length ? `Mancano ancora ${missing.length} modelli della fase ${phase}: ${missing.join(', ')}` : `Ci sono tutti i modelli della fase ${phase}.`)
 }
