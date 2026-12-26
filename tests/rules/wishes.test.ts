@@ -2,7 +2,8 @@
 // nessuno entra davvero: questi conti non sono ancora attaccati al gioco.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listOf, neededBy, weightOf, wishesOf, type Photo } from '../../src/rules/customers/wishes'
+import { listOf, neededBy, weightOf, wishesOf } from '../../src/rules/customers/wishes'
+import type { PhotoState } from '../../src/rules/state'
 
 const HOUR = 60_000, DAY = 24 * HOUR
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
@@ -73,7 +74,7 @@ test('ogni prodotto serve con una probabilità su cento di 2,5 volte il suo peso
 })
 
 test('metà delle liste ha un articolo e metà due, nove su dieci fra ciò che ha un ripiano in sala (CL-40)', () => {
-  const photo: Photo = { asked: [...CHILLED, ...PANTRY], shown: ['fresh-milk', 'spaghetti', 'olive-oil'] }
+  const photo: PhotoState = { asked: [...CHILLED, ...PANTRY], shown: ['fresh-milk', 'spaghetti', 'olive-oil'] }
   let lists = 0, double = 0, items = 0, shown = 0
   for (const day of range(50)) for (const group of range(150)) {
     const list = listOf(11, { group, day: day + 1 }, photo)
@@ -92,14 +93,14 @@ test('metà delle liste ha un articolo e metà due, nove su dieci fra ciò che h
   // nove volte su dieci fra i tre esposti, più le volte in cui fra tutti esce proprio uno di quelli
   assert.ok((shown * 100) / items > 90 && (shown * 100) / items < 94, `${(shown * 100) / items}`)
   // ogni posto ha il suo tiro: capita anche che il primo articolo sia esposto e il secondo no, qualche volta su cento
-  const cold: Photo = { asked: [...CHILLED, ...PANTRY], shown: CHILLED }
+  const cold: PhotoState = { asked: [...CHILLED, ...PANTRY], shown: CHILLED }
   const mixed = often(50, 150, (seed, visit) => { const [one, two] = listOf(seed, visit, cold); return CHILLED.includes(one) && PANTRY.includes(two) })
   assert.ok(mixed > 1.5 && mixed < 3.5, `${mixed}`)
 })
 
 test('chi non troverebbe niente di ciò che gli serve resta a casa (CL-40)', () => {
   // in sala c'è solo l'olio, che serve 45 volte su cento: gli altri non partono, anche se gli serve la pasta
-  const photo: Photo = { asked: PANTRY, shown: ['olive-oil'] }
+  const photo: PhotoState = { asked: PANTRY, shown: ['olive-oil'] }
   near(often(60, 200, (seed, visit) => listOf(seed, visit, photo).length > 0), 45, 1.3, 'chi parte')
   assert.ok(often(20, 100, (seed, visit) => listOf(seed, visit, photo).length === 0 && neededBy(seed, visit, PANTRY).length > 0) > 50)
 })

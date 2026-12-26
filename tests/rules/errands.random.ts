@@ -238,7 +238,7 @@ class Afternoon {
   }
   /** Quanto dura un gesto (ME-63). Tutti i ripiani di questi due frigoriferi stanno dietro un'anta che gira. */
   private lasts(gesture: Gesture, time: number): void {
-    if (gesture.kind === 'build') return
+    if (gesture.kind !== 'take' && gesture.kind !== 'put') return
     const { kind, product, parts } = gesture, units = sum(parts), { size, crate } = PRODUCTS[product]
     const doors = parts.filter(({ place }) => place.at === 'onShelf' && this.state.furniture.find(({ id }) => id === place.furniture)!.model.startsWith('fridge')).length * 1.5
     const minutes = kind === 'put' && parts[0].place.at === 'onShelf' ? 0.5 + Math.ceil(Math.round(units * size * 100) / 500) : Math.ceil(units / crate)

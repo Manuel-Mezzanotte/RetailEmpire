@@ -66,7 +66,7 @@ test('formati.md, 4: di ciò che un cliente ha con sé la vista riceve al massim
 })
 
 test('una visita si salva intera: lista, prezzi visti, ripiano a cui va, posto prenotato (CL-143)', () => {
-  const state = newShop(), aim = { furniture: state.furniture[0].id, shelf: 1, since: state.now, place: cellNumber(at(9, 8)) }
+  const state = newShop(), aim = { furniture: state.furniture[0].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(9, 8)) }
   const customer = come(state, { group: 41, list: [wants('taken'), wants(null, 'salt')], taken: [line('rice', 1, 270)], aim })
   customer.goods.push({ product: 'rice', units: 1, home: null })
   Object.assign(customer, { wake: state.now + 1_000, order: state.nextOrder++ })

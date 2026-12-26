@@ -6,12 +6,11 @@ import {
 import type { CatalogId, Time } from '../../shared/basics'
 import { STREAM, pick, roll, textId } from '../../shared/dice'
 import type { Visit } from '../money/accept'
+import type { PhotoState } from '../state'
 import { startOf, weekdayOf } from '../time/clock'
 
 /** Una visita possibile: chi, e a che minuto vorrebbe arrivare. */
 export interface Wish { readonly group: number; readonly at: Time }
-/** Ciò che quel giorno il negozio ha da dire a chi abita intorno (CL-39): i prodotti che i clienti chiedono, e quelli con un ripiano in sala. */
-export interface Photo { readonly asked: readonly CatalogId[]; readonly shown: readonly CatalogId[] }
 
 /** Chi vorrebbe venire in un giorno, dal primo che arriva; a pari istante, dal numero più basso. Si numerano da 0 ogni giorno (CL-12). */
 export function wishesOf(seed: number, day: number): readonly Wish[] {
@@ -51,7 +50,7 @@ export function neededBy(seed: number, { group, day }: Visit, asked: readonly Ca
  * La lista della spesa (CL-39, CL-40), dal primo articolo. Vuota se resta a casa: quel giorno non gli serve niente, o niente di ciò che gli
  * serve ha un ripiano in sala. Se un ripiano non ce l'ha nessuno, sono tutti alla pari: verrà a vedere, e non troverà niente.
  */
-export function listOf(seed: number, visit: Visit, { asked, shown }: Photo): readonly CatalogId[] {
+export function listOf(seed: number, visit: Visit, { asked, shown }: PhotoState): readonly CatalogId[] {
   const needed = neededBy(seed, visit, asked)
   const there = shown.length === 0 ? needed : needed.filter((product) => shown.includes(product))
   const list: CatalogId[] = []

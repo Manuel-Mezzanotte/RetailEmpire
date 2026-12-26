@@ -2,7 +2,7 @@
 // riserve sono scritte sull'incarico e sui pezzi in mano: qui si sommano ogni volta, così non ne resta mai una dimenticata.
 import type { CatalogId, Id } from '../../shared/basics'
 import type { PersonState, State, Stay } from '../state'
-import { capacityOf, contentsOf, isIn, isMeantFor, keyOf } from './stay'
+import { capacityOf, contentsOf, isIn, isMeantFor, keyOf, samePlace } from './stay'
 
 /** Quanto di un posto è promesso: `units` pezzi a chi li va a prendere, `room` posti a quelli che arriveranno o torneranno. */
 export interface Reserved { readonly place: Stay; readonly product: CatalogId; units: number; room: number }
@@ -38,6 +38,10 @@ export function reservesOf(state: State, apart: Id | null = null, leaving: Id | 
   }
   return all
 }
+/** Quanti pezzi di un ripiano in sala stanno già passando a un cliente: sono suoi, anche se non li ha ancora in mano (ME-05, ME-64). */
+export const pickedFrom = (state: State, place: Stay): number =>
+  state.people.reduce((sum, { gesture }) => (gesture?.kind === 'pick' && samePlace(gesture.place, place) ? sum + gesture.units : sum), 0)
+
 /** I posti che restano occupati finché una persona ha in mano ciò che ha preso (ME-07). */
 export function homesOf({ goods }: PersonState): Reserves {
   const homes = new Map<string, Reserved>()
@@ -58,5 +62,5 @@ export function roomFor(state: State, place: Stay, product: CatalogId, reserves:
 /** Quanti pezzi di un prodotto si possono ancora prendere da un posto. */
 export function unitsFree(state: State, place: Stay, product: CatalogId, reserves: Reserves): number {
   const there = contentsOf(state, place)
-  return there?.product === product ? there.units - (reserves.get(keyOf(place))?.units ?? 0) : 0
+  return there?.product === product ? there.units - (reserves.get(keyOf(place))?.units ?? 0) - pickedFrom(state, place) : 0
 }

@@ -4,7 +4,8 @@ import { MINUTE } from '../../catalog'
 import type { Time } from '../../shared/basics'
 import { beside } from '../beside'
 import { isAtCheckout, wakeInLine } from '../checkout/line'
-import { customerWakes } from '../customers/visit'
+import { visitorsArrive } from '../customers/arrivals'
+import { customerWakes } from '../customers/wake'
 import { deliver, unloadWaiting } from '../goods/deliveries'
 import { driveOn } from '../goods/truck'
 import { goOn, turn } from '../hours/opening'
@@ -17,7 +18,7 @@ import { wakesOf, type Bell, type Rung, type Wake } from './wakes'
 
 /** Che cosa succede quando suona una sveglia. */
 const RING: { readonly [B in Bell]: (state: State, thing: Rung[B]) => void } = {
-  midnight, shop: turn, furniture: arrive, person: wakePerson, delivery: deliver, truck: driveOn,
+  midnight, shop: turn, visits: visitorsArrive, furniture: arrive, person: wakePerson, delivery: deliver, truck: driveOn,
 }
 /** Chi va alla cassa, o ci aspetta, segue la sua fila; ogni altro cliente la sua visita, e chi lavora il suo incarico. */
 function wakePerson(state: State, person: PersonState): void {

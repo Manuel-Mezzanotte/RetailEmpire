@@ -5,6 +5,7 @@ import { cellCenter, cellFrom } from '../../shared/basics'
 import { ACTION, NONE, NO_SHELF, TRUCK, type Segment } from '../../shared/frame'
 import { beside } from '../beside'
 import { waitsAt } from '../checkout/line'
+import { isShopping, type Shopping } from '../customers/shopping'
 import { SIDES } from '../plan/cells'
 import type { Gesture, PersonState, State } from '../state'
 import type { Tract } from './news'
@@ -35,9 +36,18 @@ export function tractOf(state: State, person: PersonState, atOnce = false): Trac
 function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Partial<Segment> {
   const slotOf = (id: number): number => beside(state).furniture.of(id)
   if (gesture.kind === 'build') return { action: ACTION.build, furniture: slotOf(gesture.furniture) }
+  if (isShopping(gesture)) return shoppingDeed(gesture, slotOf)
   const [{ place, units }] = gesture.parts, puts = gesture.kind === 'put'
   if (place.at === 'atDock') return { action: ACTION.crate, shelf: place.crate + 1, units, puts }
   return { action: puts && place.at === 'onShelf' ? ACTION.stock : ACTION.crate, furniture: slotOf(place.furniture), shelf: place.shelf, units, puts }
+}
+
+/** Un cliente prende, si accorge che manca o che costa troppo, o aspetta un posto. Chi ne fa a meno guarda e basta: non scuote la testa (CL-149). */
+function shoppingDeed(gesture: Shopping, slotOf: (id: number) => number): Pick<Segment, 'action'> & Partial<Segment> {
+  const { place } = gesture, there = place ? { furniture: slotOf(place.furniture), shelf: place.shelf } : {}
+  if (gesture.kind === 'pick') return { action: ACTION.take, units: gesture.units, ...there }
+  if (gesture.kind === 'wait') return { action: ACTION.wait, ...there }
+  return { action: gesture.went === 'without' ? ACTION.idle : ACTION.miss, ...there }
 }
 
 /**

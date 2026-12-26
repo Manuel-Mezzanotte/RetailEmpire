@@ -1,5 +1,6 @@
 // Dove sta la merce di un arredo, in magazzino o esposta, e in che ordine si riempiono i suoi moduli.
 import { getFurniture } from '../../catalog'
+import type { CatalogId } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { FurnitureState, State } from '../state'
 
@@ -27,3 +28,5 @@ export function fillOrder({ shelves, width }: FurnitureModel): readonly number[]
   const columns = shelves % width === 0 ? width : 1, high = shelves / columns
   return Array.from({ length: shelves }, (_, turn) => (turn % columns) * high + high - Math.floor(turn / columns))
 }
+/** Se quel ripiano è dietro un'anta a battente, che va aperta e richiusa ogni volta (CL-61, ME-63). */
+export const isBehindDoor = (model: CatalogId, shelf: number): boolean => getFurniture(model).data.swingDoors?.includes(shelf) ?? false
