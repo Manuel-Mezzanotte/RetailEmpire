@@ -1,6 +1,6 @@
 // Il nome del negozio (PA-19). «Nuova partita» lo guarda mentre lo si scrive; nella partita entra già a posto, e non cambia più (PA-26).
 
-const LENGTH = { min: 2, max: 20 }
+const LENGTH = { min: 2, max: 24 }
 /** I caratteri già pronti per l'insegna, spazio compreso. */
 const READY = /^[A-Za-zÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿß0-9 '&.-]$/
 /** Quelli che da soli non fanno un nome. */
