@@ -113,18 +113,24 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   }
 })
 
-test('SC-03: di un doppio clic su un nome o su un avviso vale solo il primo: il secondo cade sul negozio, e non chiude ciò che si è appena aperto', (t) => {
-  const { controls, open, pick, wait } = start(t)
-  for (const jump of [() => controls.go({ to: 'card', of: 7 }, 'Burro'), () => controls.goToNotice({ id: 4, goTo: { furniture: 7 } }, null), () => controls.openNotices()]) {
-    jump()
-    const opened = open()
-    wait(399)
-    pick({ cell: FAR })
+test('SC-03: il secondo clic di un doppio clic cade sul negozio che c’era sotto, e lì non sceglie e non chiude niente; altrove, o dopo mezzo secondo, è un altro clic', (t) => {
+  const { controls, open, hear, wait } = start(t), at = { x: 640, y: 200 }
+  const pick = (thing: Extract<WorldEvent, { is: 'pick' }>['thing'], x = at.x, y = at.y): void => hear({ is: 'pick', thing, x, y })
+  // un nome apre una scheda, la ✕ la chiude: in tutti e due i casi lì è rimasto il negozio
+  for (const press of [() => controls.go({ to: 'card', of: 7 }, 'Burro'), () => controls.close()]) {
+    press()
+    controls.clicked(at)
+    const after = open()
+    wait(499)
     pick({ furniture: 8 })
-    assert.deepEqual(open(), opened)
+    pick({ cell: FAR }, at.x + 6, at.y - 8)
+    assert.deepEqual(open(), after)
     wait(1)
-    pick({ cell: FAR })
-    assert.deepEqual(open(), { is: 'nothing' })
+    pick({ furniture: 8 })
+    assert.deepEqual(open(), { is: 'card', of: 8, shelf: null })
+    controls.clicked(at)
+    pick({ furniture: 9 }, at.x + 11, at.y)
+    assert.deepEqual(open(), { is: 'card', of: 9, shelf: null })
   }
 })
 
