@@ -16,11 +16,12 @@ const COLORS = [
 ] as const
 
 /** La barra in alto con i numeri di un primo giorno, con quelli di un negozio avviato, e con i più lunghi che possono capitare. */
-const bar = (numbers: Omit<BarPage, 'page' | 'at' | 'bell'>): BarPage => ({ page: 'bar', at: numbers.minute, bell: { unread: 0, worst: null, fresh: [] }, ...numbers })
+const bar = ({ unread, worst, ...numbers }: Omit<BarPage, 'page' | 'at' | 'bell'> & Pick<BarPage['bell'], 'unread' | 'worst'>): BarPage =>
+  ({ page: 'bar', at: numbers.minute, bell: { unread, worst, fresh: [] }, ...numbers })
 const BARS = {
-  first: bar({ minute: 420_000, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0 }),
-  usual: bar({ minute: 684_000 + 33 * 1_440_000, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000, level: 12, xp: 1_450, xpNeeded: 2_000, points: 4 }),
-  longest: bar({ minute: 1_439_000 + 359 * 1_440_000, day: 360, year: 12, paused: true, state: 'closing', balance: -123_456_789, level: 100, xp: 1_234_567, xpNeeded: 2_345_678, points: 48 }),
+  first: bar({ minute: 420_000, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, unread: 0, worst: null }),
+  usual: bar({ minute: 684_000 + 33 * 1_440_000, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000, level: 12, xp: 1_450, xpNeeded: 2_000, points: 4, unread: 3, worst: 'urgent' }),
+  longest: bar({ minute: 1_439_000 + 359 * 1_440_000, day: 360, year: 12, paused: true, state: 'closing', balance: -123_456_789, level: 100, xp: 1_234_567, xpNeeded: 2_345_678, points: 48, unread: 128, worst: 'urgent' }),
 }
 
 function Section({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }) {
@@ -56,7 +57,7 @@ export function PartsPage() {
   return (
     <main className="h-full overflow-y-auto">
       {(['first', 'usual', 'longest'] as const).map((which) => (
-        <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onPause={press} onSettings={press} /></div>
+        <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onBell={press} onPause={press} onSettings={press} /></div>
       ))}
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
         <header className="flex items-center justify-between">

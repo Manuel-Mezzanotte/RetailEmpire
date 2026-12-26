@@ -89,9 +89,9 @@ test('AS-139: sulle barre scure i segni sono più chiari, e in ogni schermata og
 })
 
 test('AS-138: le icone hanno tutte lo stesso tratto, un colore e gli angoli tondi; senza il nome accanto ci sono solo quelle che si riconoscono da sole', async () => {
-  // campana, ingranaggio, «?» e nuvola arrivano con ciò che aprono; le due frecce delle pagine sono quelle disegnate in «Prodotti» (SC-72), e
+  // la campana è sola quando non c'è niente da leggere; ingranaggio, «?» e nuvola arrivano con ciò che aprono; le due frecce delle pagine sono quelle disegnate in «Prodotti» (SC-72), e
   // la ⓘ è quella di SC-08
-  const alone = new Set(['Metti in pausa', 'Fai ripartire', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo']), met = new Set<string>()
+  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo']), met = new Set<string>()
   await inEveryState(async (page, state) => {
     const { icons, others, bare } = await page.evaluate(() => ({
       icons: [...document.querySelectorAll('svg.lucide')].flatMap((node) => {

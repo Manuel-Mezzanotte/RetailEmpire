@@ -509,7 +509,7 @@ Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", 
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
-**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128).
+**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128). Il loro `id` sta sotto lo zero, perché le regole danno solo numeri da 1 in su, e non si mandano mai con `notice.read`. I primi due portano alle impostazioni, che sono una pagina di chi apre la partita e non delle regole: `{ page: { page: 'settings' } }`.
 
 ---
 
