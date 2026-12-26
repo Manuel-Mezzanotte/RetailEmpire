@@ -111,11 +111,12 @@ test('con «−» si arriva a un centesimo e non sotto: lì un altro clic non ch
   })
 })
 
-test('un prezzo rifiutato torna com’era, e il motivo si legge lì sopra', async () => {
+test('un prezzo rifiutato torna com’era, e il motivo si legge lì sopra; ciò che intanto si scrive in un’altra riga resta', async () => {
   await inPrices(async (page) => {
     await field(page, 'Riso').fill('99')
-    await page.keyboard.press('Enter')
+    await field(page, 'Farina').fill('2')
     await page.getByText('Il prezzo va da 0,01 € a 16 €', { exact: true }).waitFor()
     assert.equal(plain(await field(page, 'Riso').inputValue()), '2,70 €')
+    assert.equal(await field(page, 'Farina').inputValue(), '2')
   }, '&refuse=yes')
 })

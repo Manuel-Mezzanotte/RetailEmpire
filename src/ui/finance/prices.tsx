@@ -41,7 +41,8 @@ export function Prices() {
       return
     }
     setDraft({ product: item.product, written: fullMoney(price), sent: price })
-    controls.give({ do: 'price.set', product: item.product, price }, place, (done) => { if (!done) setDraft(null) })
+    // rifiutato, torna quello di prima; ciò che intanto si scrive in un'altra riga resta
+    controls.give({ do: 'price.set', product: item.product, price }, place, (done) => { if (!done) setDraft((now) => (now?.product === item.product && now.sent === price ? null : now)) })
   }
   // si ordina con i prezzi che valgono: mentre si scrive le righe stanno ferme
   const columns: readonly Column<PriceItem>[] = [
