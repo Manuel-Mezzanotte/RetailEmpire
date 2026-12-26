@@ -3,6 +3,7 @@
 import type { CatalogId, Id } from '../../shared/basics'
 import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
+import { isUnserved } from '../checkout/serve'
 import { holdsBags } from '../plan/kinds'
 import type { FurnitureState, State } from '../state'
 import { tell } from '../view/news'
@@ -22,6 +23,7 @@ export function iconsOf(state: State, finished = finishedOf(state)): ReadonlyMap
   for (const piece of state.furniture) {
     if (isParcel(piece)) icons.set(piece.id, { icon: 'build' })
     else if (hasNoBags(piece)) icons.set(piece.id, { icon: 'empty', shelf: piece.shelves.findIndex(({ units }) => units === 0) + 1 })
+    else if (isUnserved(state, piece)) icons.set(piece.id, { icon: 'unserved' })
   }
   return icons
 }

@@ -56,6 +56,7 @@ const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
 const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
 const notice = byCode<NoticeState>({
+  'checkout.unserved': object<Of<'checkout.unserved'>>({ ...told, code: oneOf('checkout.unserved'), about: whole, data: object({ furniture: thing, waiting: whole }) }),
   'checkout.bags': object<Of<'checkout.bags'>>({
     ...told, code: oneOf('checkout.bags'), about: whole, data: either(object({ furniture: thing, units: whole, ...remedy }), object({ furniture: thing, units: whole, ...arriving })),
   }),

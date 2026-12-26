@@ -9,7 +9,7 @@ import { displaysOf } from './troubles'
 
 const LEVELS: readonly NoticeLevel[] = ['urgent', 'warning', 'info']
 const LEVEL: { readonly [Code in NoticeCode]: NoticeLevel } = {
-  'checkout.bags': 'warning', 'shop.nothingToSell': 'warning', 'product.missing': 'warning', 'stockroom.full': 'warning', 'truck.holding': 'warning',
+  'checkout.unserved': 'warning', 'checkout.bags': 'warning', 'shop.nothingToSell': 'warning', 'product.missing': 'warning', 'stockroom.full': 'warning', 'truck.holding': 'warning',
   'parcel.arrived': 'info', 'furniture.ready': 'info', 'delivery.arrived': 'info', 'day.closed': 'info',
 }
 
@@ -42,7 +42,7 @@ function wayTo(state: State, notice: NoticeState): GoTo {
       return first ? { furniture: first.id } : { page: { page: 'build' } }
     }
     case 'stockroom.full': case 'truck.holding': return toDock(state)
-    case 'parcel.arrived': case 'furniture.ready': return toPiece(state, notice.about)
+    case 'checkout.unserved': case 'parcel.arrived': case 'furniture.ready': return toPiece(state, notice.about)
     case 'delivery.arrived': return { page: { page: 'stockroom' } }
     case 'day.closed': return { page: { page: 'account', of: notice.data.day } }
   }

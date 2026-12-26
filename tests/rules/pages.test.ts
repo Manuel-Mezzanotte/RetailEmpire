@@ -145,13 +145,19 @@ test('la campana di SC-28 e la sua finestrella: alle 11:24 del giorno 34 manca i
   must(state, { do: 'notice.read', notices: lately().filter(({ data }) => data.day !== 33).map(({ id }) => id) })
   advance(state, onTheWay(state, 40, [['rice', 140]]).arrives)
   must(state, { do: 'notice.read', notices: lately().filter(({ code }) => code === 'stockroom.full').map(({ id }) => id) })
+  // tre clienti arrivano alla cassa, e nessuno li serve
+  const till = owned(state, ['checkout-compact', 9, 9, E])
+  toShelf(state, till, 1, 'paper-bags', 100)
+  advance(state, clock(11, 21))
+  for (const col of [10, 11, 12]) goToCheckout(state, customerAt(state, col, 9))
   advance(state, clock(11, 23))
+  must(state, { do: 'notice.read', notices: lately().filter(({ code }) => code === 'checkout.unserved').map(({ id }) => id) })
   toDock(state, 2, 'fresh-milk', 24)
   moveUnits(state, { product: 'fresh-milk', units: 1, from: { at: 'onShelf', furniture: fridge, shelf: 1 }, to: { at: 'carried', person: state.people[0].id } })
   advance(state, clock(11, 24))
-  // chi aspetta alla cassa arriva con il giro 3
-  const expected = FAKE.notices.full.notices.filter(({ code }) => code !== 'checkout.unserved')
-    .map((one) => ({ ...one, id: 0, goTo: one.goTo.furniture === undefined ? one.goTo : { furniture: fridge } }))
+  // il frigo e la cassa di quella disegnata, qui, hanno un altro id
+  const ids = new Map<unknown, Id>([[1_042, fridge], [1_007, till]])
+  const expected = FAKE.notices.full.notices.map((one) => ({ ...(JSON.parse(JSON.stringify(one), (_, value: unknown) => ids.get(value) ?? value) as Notice), id: 0 }))
   assert.deepEqual(lately().map((one) => ({ ...one, id: 0 })), expected)
   const { bell } = read<BarPage>(state, 'bar')!
   assert.deepEqual({ ...bell, fresh: bell.fresh.map((one) => ({ ...one, id: 0 })) }, { ...FAKE.bar.full.bell, fresh: [expected[0]] })
