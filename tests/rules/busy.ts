@@ -9,7 +9,7 @@ import { unloadWaiting } from '../../src/rules/goods/deliveries'
 import { moveUnits, unitsOf, type Where } from '../../src/rules/goods/move'
 import { billOf } from '../../src/rules/goods/order'
 import { allowed } from '../../src/rules/goods/passages'
-import { reservesOf, roomFor, unitsFree, type Reserves } from '../../src/rules/goods/reserved'
+import { pickedFrom, reservesOf, roomFor, unitsFree, type Reserves } from '../../src/rules/goods/reserved'
 import { contentsOf } from '../../src/rules/goods/stay'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
@@ -55,7 +55,8 @@ export class BusyShop {
   /** Ciò che succede fra un passo e l'altro. */
   act(): void {
     const { state, upTo } = this
-    for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
+    // chi ha una visita vera fa da sé
+    for (const person of state.people.slice()) if (person.kind === 'customer' && person.visit === null && person.wake === null) this.decide(person)
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
     if (upTo(30) === 0 && state.furniture.length < 80) this.build()
@@ -180,7 +181,8 @@ export class BusyShop {
   }
   /**
    * Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare: un cliente compra, o il proprietario sposta
-   * qualcosa senza camminare. Ciò che è promesso a un viaggio non si tocca (ME-06, ME-07); da un ripiano in sala però si compra (ME-51).
+   * qualcosa senza camminare. Ciò che è promesso a un viaggio non si tocca (ME-06, ME-07), e nemmeno ciò che un cliente vero sta prendendo; da un
+   * ripiano in sala però si compra (ME-51).
    */
   private carry(): void {
     const { state, upTo } = this, reserves = reservesOf(state), sources = this.sources(reserves)
@@ -206,7 +208,7 @@ export class BusyShop {
     return [
       ...this.places().flatMap((where) => {
         const there = contentsOf(state, where)
-        return there?.product ? [{ where, product: there.product, units: where.at === 'onShelf' ? there.units : unitsFree(state, where, there.product, reserves) }] : []
+        return there?.product ? [{ where, product: there.product, units: where.at === 'onShelf' ? there.units - pickedFrom(state, where) : unitsFree(state, where, there.product, reserves) }] : []
       }),
       ...(idle?.goods.map(({ product, units }) => ({ where: { at: 'carried', person: idle.id } as const, product, units })) ?? []),
     ].filter(({ units }) => units > 0)
@@ -215,7 +217,7 @@ export class BusyShop {
     const { state, idle } = this, { crate, department } = getGoods(product)
     const all: { where: Where; room: number }[] = [
       ...this.places().map((where) => ({ where, room: roomFor(state, where, product, reserves) })),
-      ...state.people.filter(({ kind }) => kind === 'customer').map(({ id }) => ({ where: { at: 'withCustomer', person: id } as const, room: department === null ? 0 : 12 })),
+      ...state.people.filter(({ kind, visit }) => kind === 'customer' && visit === null).map(({ id }) => ({ where: { at: 'withCustomer', person: id } as const, room: department === null ? 0 : 12 })),
       // a mano, un collo di un prodotto solo (ME-58)
       ...(idle?.goods.every((stack) => stack.product === product) ? [{ where: { at: 'carried', person: idle.id } as const, room: crate - unitsOf(idle.goods, product) }] : []),
     ]

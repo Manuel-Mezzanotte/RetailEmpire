@@ -3,8 +3,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { State } from '../../src/rules'
-import { isAtCheckout } from '../../src/rules/checkout/line'
+import { isAtCheckout, waitsAt } from '../../src/rules/checkout/line'
+import { lineSpots } from '../../src/rules/checkout/spots'
 import { openNow } from '../../src/rules/hours/opening'
+import { finishBuilding } from '../../src/rules/plan/building'
+import { planOf } from '../../src/rules/plan/plan'
 import { getById, type FurnitureState, type PersonState } from '../../src/rules/state'
 import { openReady } from '../../src/ready'
 import type { CatalogId, Id } from '../../src/shared/basics'
@@ -132,6 +135,15 @@ test('ME-05: l’ultimo pezzo è di chi arriva per primo al ripiano, e per l’a
   pass(state, 15)
   assert.deepEqual([tookIn(near), wentOf(near), tookIn(far), wentOf(far)], [['rice'], ['rice taken'], [], ['rice missing']])
   assert.deepEqual([unitsOn(state, rice), state.money.days[0].causes], [0, [{ cause: 'missing', product: 'rice', customers: 1 }]])
+})
+
+test('una cassa appena montata si usa subito, anche se le file erano già state cercate (CL-90)', () => {
+  const { state } = sala([4, 'rice', 5]), near = put(state, ['checkout-compact', 5, 6, E], 'parcel')
+  assert.equal(lineSpots(planOf(state)).has(near), false)
+  finishBuilding(state, getById(state.furniture, near, 'la cassa'))
+  const one = shopper(state, ['rice'], [4, 3])
+  pass(state, 8)
+  assert.equal(waitsAt(state, one), near)
 })
 
 test('CL-138: se il ripiano cambia posto lo raggiunge di là; se si vende va a un altro con lo stesso prodotto', () => {
