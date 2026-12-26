@@ -118,7 +118,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         default: return controls.hear(event)
       }
     })
-    const controls = createControls(rules, world, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
+    const memory = createMemory(), controls = createControls(rules, world, memory, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
     turnOff = () => {
       see()
       free()
@@ -134,7 +134,7 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
     await world.open(answer.snapshot, answer.page?.camera ?? null)
     if (over) return
     shown = true
-    const shop: OpenShop = { rules, world, controls, studio, memory: createMemory(), company: answer.snapshot.shop, page: () => seen }
+    const shop: OpenShop = { rules, world, controls, studio, memory, company: answer.snapshot.shop, page: () => seen }
     opened(shop)
     say({ is: 'open', shop })
   }

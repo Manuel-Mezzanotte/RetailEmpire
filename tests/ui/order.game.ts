@@ -79,7 +79,7 @@ test('SC-77: «+1 collo» lo mette nel carrello, che sotto dice quanti colli e q
     const read = await footer.evaluate(async (row: HTMLElement) => {
       const all: string[] = [], watcher = new MutationObserver(() => { all.push(row.innerText) })
       watcher.observe(row, { childList: true, characterData: true, subtree: true })
-      row.closest('[role=dialog]')?.querySelector<HTMLElement>('li:nth-of-type(5) button')?.click()
+      row.closest('[role=dialog]')?.querySelector<HTMLElement>('li:nth-of-type(5) span > button')?.click()
       await new Promise((done) => { setTimeout(done, 400) })
       watcher.disconnect()
       return all.map((text) => text.replaceAll('\u00a0', ' ').replace(/\n+/, ' | '))
@@ -130,7 +130,7 @@ test('SC-78, ME-28: «Guarda e paga» mette al posto dei riquadri i colli, che s
     await tablet(page).getByRole('button', { name: 'Paga 63,00 €' }).waitFor()
     assert.deepEqual(await Promise.all((await rows.all()).map(lines)), [['Spaghetti', '60 pezzi', '−1', '3 colli', '+1', '60,00 €']])
     // si torna al reparto, e il carrello è ancora quello
-    await tablet(page).getByRole('button', { name: 'Dispensa' }).last().click()
+    await button(page, 'Indietro: Dispensa').click()
     await tablet(page).getByText('Carrello: 3 colli · 60,00 €').waitFor()
     await review(page)
     // appena cambiato un collo sul pulsante c'è ancora la cifra di prima: un clic in quell'istante non paga niente (SC-07)
