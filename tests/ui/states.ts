@@ -1,13 +1,13 @@
 // La schermata del negozio in ognuno dei suoi stati, per le prove che valgono ovunque: le misure, i nomi, i colori, le icone.
 import type { Locator, Page } from 'playwright-core'
-import { resize, whereStill } from './looking'
+import { resize, settled, whereStill } from './looking'
 import { button, inShop, point } from './shop-page'
 
 export const SMALLEST = { width: 1152, height: 620 }, USUAL = { width: 1280, height: 720 }
 export const notice = (page: Page): Locator => page.getByRole('alertdialog', { name: 'Risoluzione troppo bassa per giocare.' })
 export const card = (page: Page): Locator => page.locator('section[aria-labelledby]')
 /** Il tablet in una lingua o nell'altra. */
-export const anyTablet = (page: Page): Locator => page.getByRole('dialog', { name: /^(Costruisci|Build)$/ })
+export const anyTablet = (page: Page): Locator => page.getByRole('dialog', { name: /^(Costruisci|Build|Prodotti|Products)$/ })
 
 /** Un frigorifero a due porte: ha la scheda più lunga. */
 export async function openFridge(page: Page): Promise<void> {
@@ -18,17 +18,27 @@ export async function openFridge(page: Page): Promise<void> {
 }
 
 /** Tutto ciò che si può vedere adesso, uno stato alla volta, nella finestra più piccola. Si comincia da quella solita, a negozio chiuso. */
-export async function inEveryState(look: (page: Page, state: string) => Promise<void>, english = false): Promise<void> {
+export async function inEveryState(lookAt: (page: Page, state: string) => Promise<void>, english = false): Promise<void> {
+  const look = async (page: Page, state: string): Promise<void> => {
+    await settled(page)
+    await lookAt(page, state)
+  }
   const speak = async (page: Page): Promise<void> => {
     if (!english) return
     await page.mouse.move(4, USUAL.height / 2)
     await button(page, 'English').click()
     await page.mouse.move(600, 300)
   }
-  const openTablet = async (page: Page): Promise<void> => {
-    await page.keyboard.press('1')
+  const openTablet = async (page: Page, key = '1'): Promise<void> => {
+    await page.keyboard.press(key)
     await anyTablet(page).getByRole('listitem').nth(7).waitFor()
     await whereStill(anyTablet(page))
+  }
+  /** Mette nel carrello un collo dei primi prodotti che si vedono, e lo apre. */
+  const fillCart = async (page: Page, products: number): Promise<void> => {
+    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').nth(at).getByRole('button').click()
+    await button(page, /^(Guarda e paga|Review and pay)$/).click()
+    await button(page, /^(Paga|Pay) /).waitFor()
   }
   const openItem = async (page: Page): Promise<void> => {
     await anyTablet(page).getByRole('listitem').nth(6).getByRole('button').first().click()
@@ -50,6 +60,10 @@ export async function inEveryState(look: (page: Page, state: string) => Promise<
     await page.mouse.move(600, 300)
     await page.locator('.pointer-events-none.absolute.w-max').waitFor()
     await look(page, 'la posa')
+    await openTablet(page, '2')
+    await look(page, 'i prodotti')
+    await fillCart(page, 3)
+    await look(page, 'il carrello')
     await resize(page, { width: 1100, height: 600 })
     await notice(page).or(page.getByRole('alertdialog')).waitFor()
     await look(page, 'l’avviso della finestra piccola')
@@ -69,5 +83,10 @@ export async function inEveryState(look: (page: Page, state: string) => Promise<
     await look(page, 'gli arredi, senza soldi')
     await openItem(page)
     await look(page, 'la pagina di un arredo, senza soldi')
+    // di posto ci sono sei colli, e otto prodotti non ci stanno: si legge anche l'ordine più piccolo
+    await openTablet(page, '2')
+    await fillCart(page, 8)
+    await button(page, /^(Tieni solo questi|Keep only these)$/).waitFor()
+    await look(page, 'il carrello che non si può pagare')
   }, 'rules=real&game=first-furniture')
 }

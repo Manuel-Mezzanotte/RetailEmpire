@@ -20,8 +20,8 @@ function inLines(crates: readonly CatalogId[]): OrderLine[] {
   return [...new Set(crates)].map((product) => ({ product, crates: crates.filter((one) => one === product).length }))
 }
 
-/** Gli arredi che espongono, come sono scritti nel catalogo: il primo adatto dice che cosa manca (ME-24). */
-const TO_DISPLAY = FURNITURE.filter(({ phase, category, keeps }) => phase <= BUILT_PHASE && keeps !== null && category !== 'stockroom' && category !== 'checkouts')
+/** Gli arredi che stanno in sala, come sono scritti nel catalogo: il primo adatto dice che cosa manca (ME-24). Per le buste è una cassa. */
+const TO_DISPLAY = FURNITURE.filter(({ phase, category, keeps }) => phase <= BUILT_PHASE && keeps !== null && category !== 'stockroom')
   .toSorted((a, b) => Number(a.code) - Number(b.code))
 function lackingIn(shop: FakeShop, products: readonly CatalogId[]): Lacking[] {
   const models = [...new Set([...shop.pieces.values()].map(({ look }) => look.model))].filter((model) => !isRack(model)).map(getFurniture)
@@ -31,7 +31,12 @@ function lackingIn(shop: FakeShop, products: readonly CatalogId[]): Lacking[] {
   })
 }
 
-export function cartOf(shop: FakeShop, cart: readonly OrderLine[]): CartPage {
+/** Se è un ordine: dei colli interi, ogni prodotto in una riga sola. Un carrello vuoto non chiede niente, ma si può guardare. */
+const isOrder = (lines: readonly OrderLine[]): boolean =>
+  lines.every(({ crates }) => Number.isInteger(crates) && crates > 0) && new Set(lines.map(({ product }) => product)).size === lines.length
+
+export function cartOf(shop: FakeShop, cart: readonly OrderLine[]): CartPage | null {
+  if (!isOrder(cart)) return null
   const crates = cart.flatMap(({ product, crates: many }) => Array.from({ length: many }, () => product)), lines = inLines(crates).map((line) => lineOf(line.product, line.crates))
   // un collo alla volta, nell'ordine in cui sono entrati: chi non trova posto si salta, e si prova con quello dopo (ME-32)
   const stores = Stores.later(shop)
@@ -49,7 +54,7 @@ export function cartOf(shop: FakeShop, cart: readonly OrderLine[]): CartPage {
   return {
     page, at: shop.now, lines, crates: crates.length, units: lines.reduce((sum, { units }) => sum + units, 0), goods, transport, total, after: missing > 0 ? null : -missing,
     arrivals: crates.length ? [{ at: shop.nextArrival, crates: crates.length }] : [], stockroom, dock: fitting.length - stockroom, smaller: isAll ? null : inLines(fitting),
-    lacking: lackingIn(shop, lines.map(({ product }) => product)), withoutBags: !bags && !crates.includes(PAPER_BAGS), short: null, can: { pay },
+    lacking: lackingIn(shop, lines.map(({ product }) => product)), withoutBags: crates.length > 0 && !bags && !crates.includes(PAPER_BAGS), short: null, can: { pay },
   }
 }
 
