@@ -61,7 +61,7 @@ class Fixture:
         data = words(row['dati'])
         self.code, self.id, self.kit, self.stands = row['codice'], row['id'], row['kit'], row['posa']
         self.width, self.depth, self.height = int(row['largo']), int(row['profondo']), float(row['alto'])
-        self.customers, self.staff = row['accesso_clienti'], row['accesso_addetti']
+        self.customers, self.staff, self.climate = row['accesso_clienti'], row['accesso_addetti'], row['ambiente']
         self.shelves = int(row['ripiani'] or 0)
         self.clear = float(data['luce']) / 100 if 'luce' in data else None
         self.swing = numbers(data.get('ante-girevoli'))

@@ -98,5 +98,6 @@ export function plainBuilding(): Pack {
       ['window', piece(outer.pane(0.3, 2.6, 1))], ['wall-with-window', piece(outer.pane(1, 2.4, 1))], ['wall-with-large-window', piece(outer.pane(0.6, 2.4, 2))],
       ['partition', piece(one(inner.wall(0, high)))], ['partition-corner', piece(one(inner.corner))], ['interior-door', piece(inner.opening(1, 2.1))],
     ]),
+    notes: new Map(),
   }
 }

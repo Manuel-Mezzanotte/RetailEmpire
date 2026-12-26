@@ -6,7 +6,6 @@ import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { balance, button, close, open, tablet, withShopPage } from './shop-page'
 
-const OPEN = 'prova-giro-1-a, 5: il secondo clic compra l’arredo lì sotto, prima che si sia vista la sagoma'
 const SHELF = 'Scaffale a parete piccolo'
 
 /** Segna dove e quando si preme il mouse. È un testo e non una funzione: vedi ./what-runs.ts. */
@@ -43,7 +42,7 @@ async function pressTwice(page: Page, name: string, moved = 0): Promise<void> {
 async function stillInHand(page: Page, wanted: string, what: string): Promise<void> {
   await page.waitForTimeout(600)
   await balance(page, wanted).catch(() => assert.fail(`${what}: comprato senza averlo posato`))
-  await page.getByText('Annulla', { exact: true }).waitFor()
+  await button(page, 'Esc Annulla').waitFor()
 }
 const withNewShop = (run: (page: Page) => Promise<void>): Promise<void> => withShopPage('/dev/ui/shop?rules=real&world=real&game=new', async (page) => {
   await page.evaluate(LISTEN)
@@ -52,7 +51,7 @@ const withNewShop = (run: (page: Page) => Promise<void>): Promise<void> => withS
   await run(page)
 })
 
-test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dopo mezzo secondo, anche a mano ferma, un clic lo compra', { todo: OPEN }, async () => {
+test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dopo mezzo secondo, anche a mano ferma, un clic lo compra', async () => {
   for (const [name, left] of [[SHELF, '1.350 €'], ['Scaffale a parete grande', '1.120 €']] as const) await withNewShop(async (page) => {
     await pressTwice(page, name)
     await stillInHand(page, '1.500 €', name)
@@ -61,7 +60,7 @@ test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dop
     await balance(page, left)
   })
 })
-test('CO-42: una mano che trema fra i due clic non compra, e chi porta l’arredo sul negozio e clicca subito sì', { todo: OPEN }, async () => {
+test('CO-42: una mano che trema fra i due clic non compra, e chi porta l’arredo sul negozio e clicca subito sì', async () => {
   await withNewShop(async (page) => {
     await pressTwice(page, SHELF, 6)
     await stillInHand(page, '1.500 €', 'spostandosi di 6 punti')

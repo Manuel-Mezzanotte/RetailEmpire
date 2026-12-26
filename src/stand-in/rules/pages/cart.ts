@@ -1,17 +1,59 @@
-// Il carrello, prima di pagare (SC-78).
-import { getGoods, hours, minutes } from '../../../catalog'
+// Il carrello, prima di pagare (SC-78). Il conto di ME-28 è uno solo: lo legge la pagina, e lo rifà il comando `goods.order`.
+import { BUILT_PHASE, FURNITURE, PAPER_BAGS, TRANSPORT, getFurniture, getGoods, hours, minutes, misfit } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
-import type { CartLine, CartPage } from '../../../shared/pages/cart'
-import type { Examples } from './index'
+import type { OrderLine } from '../../../shared/commands'
+import type { CartLine, CartPage, Lacking } from '../../../shared/pages/cart'
+import type { Reason } from '../../../shared/reasons'
+import { isRack, type FakeShop } from '../shop'
+import { Stores, whereIs } from '../stores'
+import type { FakePage } from './index'
 
-const NOW = { page: 'cart', at: hours(8) + minutes(40), smaller: null, lacking: [], withoutBags: false, short: null } as const
+const page = 'cart'
+const NOW = { page, at: hours(8) + minutes(40), smaller: null, lacking: [], withoutBags: false, short: null } as const
 
 function lineOf(product: CatalogId, crates: number): CartLine {
   const { crate, cost } = getGoods(product), units = crates * crate
   return { product, crates, units, cost: units * cost }
 }
+/** Un prodotto per riga, nell'ordine in cui è entrato. */
+function inLines(crates: readonly CatalogId[]): OrderLine[] {
+  return [...new Set(crates)].map((product) => ({ product, crates: crates.filter((one) => one === product).length }))
+}
 
-export const cart: Examples<CartPage> = {
+/** Gli arredi che espongono, come sono scritti nel catalogo: il primo adatto dice che cosa manca (ME-24). */
+const TO_DISPLAY = FURNITURE.filter(({ phase, category, keeps }) => phase <= BUILT_PHASE && keeps !== null && category !== 'stockroom' && category !== 'checkouts')
+  .toSorted((a, b) => Number(a.code) - Number(b.code))
+function lackingIn(shop: FakeShop, products: readonly CatalogId[]): Lacking[] {
+  const models = [...new Set([...shop.pieces.values()].map(({ look }) => look.model))].filter((model) => !isRack(model)).map(getFurniture)
+  return products.flatMap((product) => {
+    const goods = getGoods(product), fitting = TO_DISPLAY.find((model) => misfit(model, goods) === null)
+    return !fitting || models.some((model) => misfit(model, goods) === null) ? [] : [{ product, category: fitting.category }]
+  })
+}
+
+export function cartOf(shop: FakeShop, cart: readonly OrderLine[]): CartPage {
+  const crates = cart.flatMap(({ product, crates: many }) => Array.from({ length: many }, () => product)), lines = inLines(crates).map((line) => lineOf(line.product, line.crates))
+  // un collo alla volta, nell'ordine in cui sono entrati: chi non trova posto si salta, e si prova con quello dopo (ME-32)
+  const stores = Stores.later(shop)
+  let stockroom = 0
+  const fitting = crates.filter((product) => {
+    const { left, dock } = stores.put(product, getGoods(product).crate)
+    // uno diviso conta allo scarico: è lì che poi lo si vede
+    if (!dock && !left) stockroom++
+    return left === 0
+  })
+  const goods = lines.reduce((sum, { cost }) => sum + cost, 0), transport = crates.length ? TRANSPORT.order + crates.length * TRANSPORT.crate : 0, total = goods + transport
+  const missing = total - shop.balance, isAll = fitting.length === crates.length, bags = Object.values(whereIs(shop, PAPER_BAGS)).some((units) => units > 0)
+  const pay: Reason | null = !crates.length ? { code: 'impossible' }
+    : !isAll ? { code: 'order.noRoom', crates: crates.length - fitting.length, fits: fitting.length } : missing > 0 ? { code: 'money.short', missing } : null
+  return {
+    page, at: shop.now, lines, crates: crates.length, units: lines.reduce((sum, { units }) => sum + units, 0), goods, transport, total, after: missing > 0 ? null : -missing,
+    arrivals: crates.length ? [{ at: shop.nextArrival, crates: crates.length }] : [], stockroom, dock: fitting.length - stockroom, smaller: isAll ? null : inLines(fitting),
+    lacking: lackingIn(shop, lines.map(({ product }) => product)), withoutBags: !bags && !crates.includes(PAPER_BAGS), short: null, can: { pay },
+  }
+}
+
+export const cart: FakePage<CartPage> = {
   /** «Carrello: 2 colli · 32,00 €» in SC-77 e «Paga 34,50 €» in SC-78. Senza un magazzino restano tutti e due allo scarico; di buste non ce n'è (SC-201). */
   full: {
     ...NOW, withoutBags: true, lines: [lineOf('spaghetti', 1), lineOf('penne', 1)], crates: 2, units: 44, goods: 3_200, transport: 250, total: 3_450, after: 57_790,
@@ -22,4 +64,5 @@ export const cart: Examples<CartPage> = {
     ...NOW, lines: [], crates: 0, units: 0, goods: 0, transport: 0, total: 0, after: 61_240,
     arrivals: [], stockroom: 0, dock: 0, can: { pay: { code: 'impossible' } },
   },
+  read: (shop, { cart: lines = [] }) => cartOf(shop, lines),
 }
