@@ -7,7 +7,7 @@ import { RandomGame } from './random-game'
 
 const GAMES = 1_000, MOVES = 40
 
-test('CO-54, CO-56, CO-65, CO-70, CO-72, CO-124: mille partite a caso danno le stesse risposte del quaderno, e i soldi tornano al centesimo', (context) => {
+test('CO-54, CO-56, CO-65, CO-70, CO-72, CO-124, ME-102: mille partite a caso danno le stesse risposte del quaderno, e i soldi tornano al centesimo', (context) => {
   const all: Record<string, number> = {}
   for (let seed = 1; seed <= GAMES; seed++) {
     const game = new RandomGame(seed)
@@ -24,5 +24,6 @@ test('CO-54, CO-56, CO-65, CO-70, CO-72, CO-124: mille partite a caso danno le s
   context.diagnostic(JSON.stringify(all))
   // è successo di tutto: ogni risposta che nella fase 1 si può leggere, tante volte
   for (const what of ['compra', 'sposta', 'vendi', 'mette', 'venduto pieno', 'arrivi', 'riaperta', 'place.notYours', 'place.wrongRoom', 'place.taken', 'place.doorBlocked',
-    'place.noFront', 'place.closesWay', 'money.short', 'cost.changed', 'sell.onTheWay', 'sell.noRoom', 'gone', 'impossible']) assert.ok(all[what] > 50, `${what}: ${all[what]}`)
+    'place.noFront', 'place.closesWay', 'money.short', 'cost.changed', 'sell.onTheWay', 'sell.noRoom', 'gone', 'impossible', 'assegna', 'notReady', 'shelf.wrongShape',
+    'shelf.needs', 'shelf.only']) assert.ok(all[what] > 50, `${what}: ${all[what]}`)
 })

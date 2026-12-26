@@ -363,8 +363,10 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Una lettera o un simbolo dell'insegna | 700 | – | – |
 | Pannello, tondo o targhetta dell'insegna 💡 | 500 | – | – |
 | `sign.glb` intero | – | – | 110 kB |
-| Albero 💡 | 900 | 150 | 8 kB |
-| Casa attorno al lotto 💡 | 600 | 120 | 6 kB |
+| Albero 💡 | 900 | 350 | – |
+| Casa attorno al lotto 💡 | 800 | 180 | – |
+| Cespuglio; due metri di siepe 💡 | 200 | 90 | – |
+| `outdoor.glb` intero 💡 | – | – | 60 kB |
 | Automobile 💡 | 2.500 | 400 | 16 kB |
 | Camion ✅ | 3.500 | 500 | 24 kB |
 | Bicicletta, moto 💡 | 800 | 150 | 8 kB |
@@ -376,6 +378,8 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 
 I limiti senza 💡 vengono dai modelli di prova, con un po' di margine: il frigo a tre porte ha 3.896 triangoli e pesa 24,5 kB, lo scaffale da una casella 1.018 e 7 kB, la bottiglia 162 e 3,1 kB, il carrello 556, la lettera più complicata 651. Il camion ne ha 3.442 e pesa 21,2 kB: all'inizio il limite era di 20, ma ha anche l'interno, le quattro ruote e le due porte. ✅
 
+*Perché alberi e case hanno tanti triangoli da lontano:* dalla distanza normale, con la qualità Media, si vedono quasi solo le forme da lontano. Con 150 triangoli una chioma sembrava un sasso. Sono fusi a pezzi grandi, e quelli in vista pesano poco: 40.000 triangoli al massimo ([negozio-3d.md](negozio-3d.md), 5.1). ✅
+
 ### 3.4 Che cosa porta ogni vertice
 
 Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e normale, ogni vertice ha quattro numeri nell'attributo `_DATA`:
@@ -386,7 +390,8 @@ Il `.glb` è un file normale: si apre con qualunque programma. Oltre a posto e n
 4. uno **di riserva**, che cambia significato secondo il pezzo. Dove non serve è 0. Chi lo legge guarda prima che pezzo è:
    - **nei capelli** dice quanto si schiacciano sotto un cappello: 0 niente, 1 del tutto;
    - **in ciò che segue una mano** (l'osso è `hand_l` o `hand_r`) 1 vuol dire «pende»: il gioco lo sposta con il palmo e non lo gira, così la busta resta dritta ([negozio-3d.md](negozio-3d.md), 4.4);
-   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto.
+   - **in un pezzo di muro** dice che cosa succede quando il muro si abbassa, qui sotto;
+   - **sul tetto di una casa** dice quanto si è scesi dal colmo: i metri di falda più 0,4, divisi per 8. 0 vuol dire che lì non ci sono tegole. Le file di tegole le disegna il gioco: così sono nitide a ogni distanza e non costano triangoli.
 
    *Perché scriverlo:* il gioco aveva preso per «pende» anche i capelli. Quando la testa si girava, la loro cima restava ferma e spuntava la pelle. ✅
 
@@ -523,7 +528,7 @@ Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle bus
 
 **Il collo** è una scatola di cartone in tre misure, con l'etichetta del prodotto su due lati. Quale, lo dice l'ingombro di tutto il collo: piccola fino a 10, media fino a 20, grande oltre. 💡 Nel catalogo di oggi sono 110, 113 e 48 prodotti; gli altri 18 sono ingombranti e hanno una scatola loro. ✅ contati
 
-**In un modulo del magazzino si vedono tutti i colli**, uno per uno. 💡 Lo scaffale 118 ha quattro piani, due per modulo; su ognuno ci sono almeno due colli affiancati, e altri dietro. Un collo è grande come in mano a chi lo porta. Se così non ci stanno tutti, si rimpiccioliscono insieme. Si riempie prima il piano più alto, dal davanti. *Perché:* il gioco si guarda dall'alto, e uno scaffale pieno deve sembrare pieno. ✅ Contati su un modulo del 118: i colli sono da 1 a 34; con 140 prodotti su 283 restano a grandezza vera, con gli altri scendono al massimo a tre quarti.
+**In un modulo del magazzino si vedono tutti i colli**, uno per uno. 💡 Lo scaffale 118 ha quattro piani, due per modulo; su ognuno ci sono almeno due colli affiancati, e altri dietro. Un collo è grande come in mano a chi lo porta. Se così non ci stanno tutti, si rimpiccioliscono insieme. Si riempie prima il piano più alto, dal davanti. *Perché:* il gioco si guarda dall'alto, e uno scaffale pieno deve sembrare pieno. ✅ Contati nel gioco su un modulo del 118, con i 225 prodotti che ci vanno: i colli sono da 1 a 34; con 115 restano a grandezza vera, con gli altri scendono al massimo a tre quarti. Nel 124 restano a grandezza vera con 27 prodotti su 37.
 
 **Lo scaffale refrigerato** (124) è della stessa famiglia: gli stessi montanti e gli stessi piani, tre per modulo, fra tre pannelli isolanti. In alto, dietro, c'è la cassa del freddo, con due ventole e un fiocco di neve su una faccia inclinata verso chi guarda. 💡 *Perché:* nel retro i colori dell'azienda non ci sono (AS-19), quindi che è freddo lo deve dire la forma. ✅ Si riconosce anche a 28 metri, e la cassa non copre i colli: arriva solo a metà della profondità.
 

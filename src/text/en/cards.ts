@@ -6,19 +6,51 @@ import { furnitureName } from '../names'
 
 const { money, count, duration } = format.en
 
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
+const SIDES = { left: 'on the left', right: 'on the right', front: 'at the front', back: 'at the back' }
+
 export const cards: typeof italian = {
   thing: {
     buttons: {
       build: 'Assemble',
+      restock: 'Restock',
+      assign: 'Assign product',
+      takeBack: 'Take back to stockroom',
     },
     words: {
       building: 'You’re already assembling it.',
       bringing: 'You’re already bringing the goods here.',
-      shelf: ({ shelf }) => `Shelf ${count(shelf)}`,
-      module: ({ shelf }) => `Module ${count(shelf)}`,
+      paid: ({ paid }) => `You paid ${money(paid)}`,
+    },
+  },
+  shelves: {
+    buttons: {
+      all: 'All',
+      leftDoor: 'Left door',
+      rightDoor: 'Right door',
+    },
+    words: {
+      front: 'Front',
+      back: 'Back',
+      door: ({ door }) => `Door ${count(door)}`,
+      allShelves: 'All shelves',
+      allModules: 'All modules',
       noProduct: 'No product',
       finished: 'None left on the sales floor',
-      paid: ({ paid }) => `You paid ${money(paid)}`,
+      then: ({ product }) => `then ${nameOf(product).en}`,
+      thenNothing: 'then nothing',
+      chosen: ({ product, isModule, row, side, door }) => {
+        const thing = isModule ? 'module' : 'shelf', where = side ? SIDES[side] : ''
+        const place = row ? `${NTH[row - 1]} ${thing} ${where}` : side === 'front' || side === 'back' ? where : `${thing} ${where}`
+        return [product ? nameOf(product).en : 'No product', place.trim(), door ? `door ${count(door)}` : ''].filter(Boolean).join(', ')
+      },
+    },
+  },
+  assign: {
+    words: {
+      holds: 'Room for',
+      waiting: ({ units }) => `You already have ${count(units)}`,
+      unfit: 'Not suitable here',
     },
   },
   says: {

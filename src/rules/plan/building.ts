@@ -1,6 +1,7 @@
 // Montare un pacco (CO-61, CO-62): quanto ne manca, e quando è pronto. I minuti sono di chi lavora al 100%, come il proprietario (PA-36).
 import type { Time } from '../../shared/basics'
 import { beside } from '../beside'
+import { furnitureReady } from '../notices/events'
 import type { FurnitureState, State } from '../state'
 import { furnitureLook } from '../view/looks'
 import { tell } from '../view/news'
@@ -24,7 +25,9 @@ export function finishBuilding(state: State, furniture: FurnitureState): void {
   furniture.state = 'ready'
   furniture.built = 0
   beside(state).roomFreed = true
+  beside(state).watchNow = true
   tellLook(state, furniture)
+  furnitureReady(state, furniture)
 }
 const tellLook = (state: State, furniture: FurnitureState): void =>
   tell(state, { is: 'furniture', at: state.now, slot: beside(state).furniture.of(furniture.id), now: furnitureLook(furniture) })

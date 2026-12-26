@@ -56,8 +56,8 @@ export class RandomGame {
       else if (turn < 60) this.move()
       else if (turn < 74) this.sell()
       else if (turn < 82) this.wait()
-      else if (turn < 90) this.stocked()
-      else if (turn < 93) this.assign()
+      else if (turn < 88) this.stocked()
+      else if (turn < 93) for (let times = 0; times < 4; times++) this.assign()
       else if (turn < 97) this.walk()
       else this.reopen()
       this.same(move)
@@ -137,15 +137,14 @@ export class RandomGame {
       piece.shelves[index] = { label: MODELS[model].room === 'S' ? product : null, product: units > 0 ? product : null, units }
     })
   }
-  /** Un modulo del magazzino si assegna a un prodotto, o torna libero (ME-38, ME-39, ME-42). Il comando arriva nel giro 2: qui si scrive e basta. */
+  /** Dei ripiani, o dei moduli, si danno a un prodotto, o si toglie il cartellino (ME-38, ME-47). Quasi sempre l'arredo è pronto; spesso il prodotto lì non ci può stare. */
   private assign(): void {
-    const racks = this.book.pieces.filter(({ model, stage }) => stage === 'ready' && MODELS[model].room === 'R')
-    if (racks.length === 0) return
-    const { id, model, shelves } = this.one(racks), index = this.upTo(shelves.length)
-    const label = this.upTo(3) === 0 ? null : this.one(goods.filter((product) => fitsIn(model, product) > 0))
-    shelves[index].label = label
-    this.state.furniture.find((piece) => piece.id === id)!.shelves[index].label = label
-    this.count('assegna')
+    const { state, book } = this, ready = book.pieces.filter(({ stage }) => stage === 'ready')
+    if (book.pieces.length === 0) return
+    const { id, model, shelves } = this.one(ready.length > 0 && this.upTo(8) > 0 ? ready : book.pieces), some = [1 + this.upTo(shelves.length), 1 + this.upTo(shelves.length)]
+    const fitting = goods.filter((product) => fitsIn(model, product) > 0), product = this.upTo(4) === 0 ? null : this.one(this.upTo(2) > 0 && fitting.length > 0 ? fitting : goods)
+    const reply = apply(state, { do: 'shelf.assign', furniture: id, shelves: some, product })
+    if (this.expect(reply, book.whyNotAssign(id, product), `assegna ${product} a ${model} ${id}, ${some.join(' ')}`)) for (const shelf of some) shelves[shelf - 1].label = product
   }
 
   private wait(): void {

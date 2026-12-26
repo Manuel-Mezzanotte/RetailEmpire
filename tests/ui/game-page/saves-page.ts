@@ -1,0 +1,59 @@
+// Le partite salvate, per le prove nel browser: che cosa tiene il sito vero, e che cosa ci mette un altro computer dello stesso giocatore.
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import type { APIResponse, Page } from 'playwright-core'
+import { packSave, PLAYER_HEADER, type SlotNumber, type SlotsAnswer, type StoredSave, type Uuid } from '../../../src/shared/saves'
+import type { SlotSummary } from '../../../src/shared/slots'
+import { button } from '../entry/entry-page'
+import { create, inShop, nameField } from '../entry/new-game-page'
+
+declare const window: { readonly __said: readonly { readonly kind: string; readonly player?: string }[] }
+
+/** Una domanda al sito, con l'accesso di chi è nella pagina ma senza passare da lei. */
+async function ask(page: Page, line: string, body?: Uint8Array): Promise<APIResponse> {
+  const [method, address] = line.split(' '), player = await page.evaluate(() => window.__said.find(({ kind }) => kind === 'start')?.player ?? '')
+  const answer = await page.context().request.fetch(address, {
+    method, data: body && Buffer.from(body), headers: { [PLAYER_HEADER]: player, origin: new URL(page.url()).origin, ...(body && { 'content-type': 'application/octet-stream' }) },
+  })
+  assert.equal(answer.status(), 200, `${line}: ${await answer.text()}`)
+  return answer
+}
+export const slotsOf = async (page: Page): Promise<SlotsAnswer['slots']> => ((await (await ask(page, 'GET /api/saves')).json()) as SlotsAnswer).slots
+/** Nome, negozio e saldo di ogni slot: ciò che basta a riconoscere una partita. */
+export const shopsOf = async (page: Page): Promise<(string | null)[]> => (await slotsOf(page)).map((copy) => copy && [copy.name, copy.summary.shop].filter(Boolean).join(': '))
+
+/** Un altro computer salva in uno slot la partita che c'è nello slot 1. Si può cambiare ciò che si legge di lei, o darle un file tutto suo. */
+export async function saveElsewhere(page: Page, slot: SlotNumber, { name = null, file, ...summary }: Partial<SlotSummary> & { readonly name?: string | null; readonly file?: Uint8Array<ArrayBuffer> } = {}): Promise<Uuid> {
+  const slots = await slotsOf(page), [first] = slots, there = slots[slot - 1], save = randomUUID()
+  assert.ok(first, 'nello slot 1 non c’è una partita da cui partire')
+  const game = file ?? new Uint8Array(await (await ask(page, 'GET /api/saves/1')).body())
+  await ask(page, `PUT /api/saves/${slot}`, packSave({ save, after: there?.save ?? null, base: null, kept: null, game: randomUUID(), window: randomUUID(), name, summary: { ...first.summary, ...summary } }, null, game))
+  return save
+}
+
+/** La pagina si nasconde, come cambiando scheda, o torna in vista. */
+export const show = (page: Page, on: boolean): Promise<unknown> => page.evaluate(`(() => {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: ${!on} })
+  document.dispatchEvent(new Event('visibilitychange'))
+})()`)
+/** La prossima copia che il sito conferma. Si chiede prima di ciò che la fa nascere. */
+export const nextSave = (page: Page, slot: SlotNumber = 1): Promise<unknown> => page.waitForResponse((answer) => answer.request().method() === 'PUT' && answer.url().endsWith(`/api/saves/${slot}`) && answer.ok())
+
+/** Scrive il nome, crea la partita, entra nel negozio, e aspetta che la prima copia sia sul sito. */
+export async function createGame(page: Page, name: string): Promise<StoredSave> {
+  await nameField(page).fill(name)
+  const saved = nextSave(page)
+  await create(page).click()
+  await inShop(page)
+  await saved
+  const [first] = await slotsOf(page)
+  assert.ok(first, 'la partita nuova non è sul sito')
+  return first
+}
+/** Ricarica la pagina e aspetta il menu. */
+export async function backToMenu(page: Page): Promise<void> {
+  await page.reload()
+  await button(page, 'Nuova partita').waitFor()
+}
+/** Che cosa si legge sotto «Continua». */
+export const underContinue = (page: Page): Promise<string> => page.getByRole('navigation').getByText(/, giorno [\d.]+, \S+ \d\d:\d\d$/).innerText()

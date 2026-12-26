@@ -39,6 +39,11 @@ export async function whereStill(thing: Locator): Promise<Awaited<ReturnType<typ
   return where(thing)
 }
 
+/** Aspetta che si fermi tutto ciò che si muove o cambia colore: un pulsante appena scelto ha per un attimo un colore che non è né l'uno né l'altro. */
+export const settled = (page: Page): Promise<unknown> => page.evaluate(async () => {
+  await Promise.allSettled(document.getAnimations().filter((motion) => motion.effect?.getComputedTiming().endTime !== Infinity).map((motion) => motion.finished))
+})
+
 /** Cambia la finestra, e aspetta che la pagina se ne sia accorta: il disegno dopo è già quello nuovo. */
 export async function resize(page: Page, size: { readonly width: number; readonly height: number }): Promise<void> {
   await page.setViewportSize(size)

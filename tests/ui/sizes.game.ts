@@ -194,6 +194,7 @@ test('SC-172: se non ci sta in altezza scorre il contenuto: titolo, ✕ e pulsan
     await resize(page, USUAL)
     await openFridge(page)
     await resize(page, SMALLEST)
-    await scrolls(card(page), card(page).getByRole('list'), [card(page).getByRole('heading'), button(page, 'Chiudi')])
+    // i ripiani sono al loro posto, in colonne: si allunga il disegno intero
+    await scrolls(card(page), card(page).getByRole('list').locator('..'), [card(page).getByRole('heading'), button(page, 'Chiudi'), button(page, 'Rifornisci')])
   })
 })

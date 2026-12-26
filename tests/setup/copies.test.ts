@@ -15,8 +15,8 @@ test('TECNICA 17: le porte sono quelle della tabella, e nessuna si ripete', () =
   const written = Object.fromEntries(rows.map((row) => [row[2] ?? 'main', { dev: Number(row[3]), start: Number(row[4]), database: Number(row[5]) }]))
   assert.deepEqual(COPIES, written)
   const ports = Object.values(COPIES).flatMap(({ dev, start, database }) => [dev, start, database])
-  assert.equal(ports.length, 33)
-  assert.equal(new Set(ports).size, 33)
+  assert.equal(ports.length, 36)
+  assert.equal(new Set(ports).size, 36)
 })
 
 test('TECNICA 17: la copia si riconosce dalla cartella, e una senza porte si ferma', () => {

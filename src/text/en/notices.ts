@@ -13,6 +13,7 @@ function whatToDo(missing: Facts['product.missing']): string {
   switch (missing.then) {
     case 'coming': return missing.who === undefined ? 'You’re already bringing some.' : `${missing.who} is bringing some.`
     case 'restock': return 'There’s some in the back room: restock it.'
+    case 'aboard': return 'It’s still on the truck: make room and it comes off.'
     case 'arrives': return `Arrives at ${hour(missing.at)}.`
     case 'order': return 'Order more crates.'
   }
@@ -22,6 +23,7 @@ function whichBags(bags: Facts['checkout.bags']): string {
   switch (bags.then) {
     case 'coming': return bags.who === undefined ? 'You’re already bringing the bags.' : `${bags.who} is bringing the bags.`
     case 'restock': return 'There are bags in the back room: restock.'
+    case 'aboard': return 'The bags are on the truck: make room.'
     case 'arrives': return `New bags arrive at ${hour(bags.at)}.`
     case 'order': return 'Order a crate of bags.'
   }
@@ -36,9 +38,12 @@ function whatStops(bags: Facts['checkout.bags']): string {
 }
 
 function whereTheyAre({ crates, stockroom, dock }: Facts['delivery.arrived']): string {
-  if (dock === 0 && stockroom === crates) return plural(crates, 'It’s in the stockroom.', 'They’re all in the stockroom.')
-  if (stockroom === 0 && dock === crates) return plural(crates, 'It’s at the loading dock.', 'They’re all at the loading dock.')
-  return `${plural(stockroom, '1 is', `${count(stockroom)} are`)} in the stockroom, ${count(dock)} at the loading dock.`
+  const aboard = crates - stockroom - dock
+  if (stockroom === crates) return plural(crates, 'It’s in the stockroom.', 'They’re all in the stockroom.')
+  if (dock === crates) return plural(crates, 'It’s at the loading dock.', 'They’re all at the loading dock.')
+  if (aboard === crates) return plural(crates, 'It’s still on the truck.', 'They’re still on the truck.')
+  const [first, ...others] = ([[stockroom, 'in the stockroom'], [dock, 'at the loading dock'], [aboard, 'on the truck']] as const).filter(([some]) => some > 0)
+  return `${[`${plural(first[0], '1 is', `${count(first[0])} are`)} ${first[1]}`, ...others.map(([some, where]) => `${count(some)} ${where}`)].join(', ')}.`
 }
 
 export const notices: NoticeTexts = {
@@ -71,7 +76,7 @@ export const notices: NoticeTexts = {
     }[then]),
   }),
   'delivery.arrived': (delivery) => ({
-    first: plural(delivery.crates, '1 crate arrived today', `${count(delivery.crates)} crates arrived today`),
+    first: plural(delivery.crates, '1 crate arrived', `${count(delivery.crates)} crates arrived`),
     second: whereTheyAre(delivery),
   }),
   'day.closed': ({ day, profit }) => ({ first: `${weekday(day)}’s statement is ready`, second: `Profit ${money(profit)}.` }),

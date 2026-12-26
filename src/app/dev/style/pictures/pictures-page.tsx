@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BUILT_PHASE, FURNITURE, asWritten } from '@/catalog'
+import { BUILT_PHASE, FURNITURE, PRODUCTS, SUPPLIES, asWritten } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import symbols from '@/shared/symbols/shop.json'
 import { TINTS } from '@/shared/tints'
@@ -11,16 +11,20 @@ import { createStudio } from '@/world'
 /** I sei colori aziendali (PA-21). */
 const COMPANY = [24, 25, 26, 27, 28, 29]
 /** Gli arredi di «Costruisci», nell'ordine del catalogo: quelli di una famiglia stanno vicini, e si confrontano le misure. */
-const BUILT = asWritten(FURNITURE.filter(({ phase, stands }) => phase <= BUILT_PHASE && stands !== 'yard')), ALL = asWritten(FURNITURE)
+const BUILT = asWritten(FURNITURE.filter(({ phase, stands }) => phase <= BUILT_PHASE && stands !== 'yard'))
+/** Ciò che si compra in «Ordina»: i prodotti, reparto per reparto, e i materiali. */
+const SOLD = [...asWritten(PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE)), ...SUPPLIES.filter(({ phase }) => phase <= BUILT_PHASE)]
+const TILES = [...BUILT, ...SOLD], ALL = [...asWritten(FURNITURE), ...asWritten(PRODUCTS), ...SUPPLIES]
+type Language = Parameters<Studio['draw']>[1]['language']
 
 /** Da dove si parte: ciò che c'è scritto nell'indirizzo. */
 export interface Start { readonly name: string; readonly symbol: number; readonly main: number; readonly second: number; readonly all: boolean }
 
 interface Drawn { readonly address: string; readonly took: number }
 
-/** L'insegna cambia a ogni lettera, come in «Nuova partita»; sotto, le miniature degli arredi come in «Costruisci», e quella grande di uno. */
+/** L'insegna cambia a ogni lettera, come in «Nuova partita»; sotto, le miniature di «Costruisci» e di «Ordina», e quella grande di una. */
 export function PicturesPage({ start }: { readonly start: Start }) {
-  const studio = useRef<Studio | null>(null), shown = start.all ? ALL : BUILT
+  const studio = useRef<Studio | null>(null), shown = start.all ? ALL : TILES, [language, setLanguage] = useState<Language>('it')
   const [name, setName] = useState(start.name), [symbol, setSymbol] = useState(start.symbol), [main, setMain] = useState(start.main), [second, setSecond] = useState(start.second)
   const [sign, setSign] = useState<Drawn>({ address: '', took: 0 }), [tiles, setTiles] = useState<ReadonlyMap<CatalogId, Drawn>>(new Map())
   const [open, setOpen] = useState<CatalogId>(BUILT[0].id), [large, setLarge] = useState<Drawn>({ address: '', took: 0 })
@@ -32,22 +36,22 @@ export function PicturesPage({ start }: { readonly start: Start }) {
   useEffect(() => {
     let here = true
     const asked = performance.now()
-    studio.current?.draw({ front: name, symbol, avatar: 0 }, { language: 'it', main, second }).then((address) => { if (here) setSign({ address, took: Math.round(performance.now() - asked) }) }).catch(report)
+    studio.current?.draw({ front: name, symbol, avatar: 0 }, { language, main, second }).then((address) => { if (here) setSign({ address, took: Math.round(performance.now() - asked) }) }).catch(report)
     return () => { here = false }
-  }, [name, symbol, main, second])
+  }, [name, symbol, language, main, second])
 
   useEffect(() => {
     let here = true
     const asked = performance.now()
-    for (const { id } of shown) studio.current?.draw({ model: id }, { language: 'it', main, second }).then((address) => { if (here) setTiles((before) => new Map(before).set(id, { address, took: Math.round(performance.now() - asked) })) }).catch(report)
+    for (const { id } of shown) studio.current?.draw({ model: id }, { language, main, second }).then((address) => { if (here) setTiles((before) => new Map(before).set(id, { address, took: Math.round(performance.now() - asked) })) }).catch(report)
     return () => { here = false }
-  }, [shown, main, second])
+  }, [shown, language, main, second])
   useEffect(() => {
     let here = true
     const asked = performance.now()
-    studio.current?.draw({ model: open }, { language: 'it', main, second, large: true }).then((address) => { if (here) setLarge({ address, took: Math.round(performance.now() - asked) }) }).catch(report)
+    studio.current?.draw({ model: open }, { language, main, second, large: true }).then((address) => { if (here) setLarge({ address, took: Math.round(performance.now() - asked) }) }).catch(report)
     return () => { here = false }
-  }, [open, main, second])
+  }, [open, language, main, second])
 
   const choose = (label: string, value: number, set: (value: number) => void, options: readonly (readonly [number, string])[]) => (
     <label>{label} <select value={value} onChange={(event) => set(Number(event.target.value))}>{options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>
@@ -60,6 +64,7 @@ export function PicturesPage({ start }: { readonly start: Start }) {
         {choose('Simbolo', symbol, setSymbol, Object.keys(symbols).map((key, i) => [i, key]))}
         {choose('Principale', main, setMain, tints)}
         {choose('Secondario', second, setSecond, tints)}
+        <button onClick={() => setLanguage(language === 'it' ? 'en' : 'it')}>{language === 'it' ? 'Italiano' : 'English'}</button>
         <output>{sign.address ? `pronto · ${sign.took} ms` : 'disegno…'}</output>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- l'indirizzo è dello studio, non del sito */}
