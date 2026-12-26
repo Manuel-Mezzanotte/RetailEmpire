@@ -184,7 +184,9 @@ class Model:
         """Scatola con gli spigoli smussati, con gli stessi 24 vertici di una scatola a spigolo vivo.
 
         c centro, s misure, ch smusso, cuts tagli in più sui tre assi (coordinate del modello, servono alle ombre),
-        skip facce che non si vedono mai ('-z' sotto), detail se da lontano sparisce."""
+        skip facce che non si vedono mai ('-z' sotto), detail se da lontano sparisce.
+
+        Sotto non c'è mai smusso: la telecamera lo vedrebbe quasi di taglio, un filo scuro e tratteggiato lungo il bordo di ogni asse."""
         if self.lod and detail:
             return
         ch = style.fixtures.bevel if ch is None else ch
@@ -194,12 +196,13 @@ class Model:
             ch, cuts = 0.0, ((), (), ())
         h = [q / 2 for q in s]
         ch = min(ch, *(q * 0.98 for q in h))
+        bare = {*skip, '-z'}
         lines = []
         for a in range(3):
             inner = sorted(x - c[a] for x in cuts[a] if abs(x - c[a]) < h[a] - ch - 1e-4)
-            # dove una faccia manca non c'è smusso: il fianco arriva fino in fondo, altrimenti la base resta sollevata
-            lo = -h[a] if '-' + AXES[a] in skip else -(h[a] - ch)
-            hi = h[a] if '+' + AXES[a] in skip else h[a] - ch
+            # dove non c'è smusso il fianco arriva fino in fondo, altrimenti la base resta sollevata
+            lo = -h[a] if '-' + AXES[a] in bare else -(h[a] - ch)
+            hi = h[a] if '+' + AXES[a] in bare else h[a] - ch
             lines.append([lo] + inner + [hi])
         verts, norms, faces, at = [], [], [], {}
 
@@ -209,13 +212,15 @@ class Model:
             norms.append(tuple(n))
 
         side = lambda a, sg: ('-' if sg < 0 else '+') + AXES[a]
+        whole = lambda a: [-h[a]] + lines[a][1:-1] + [h[a]]          # la faccia di sotto è larga quanto tutta la scatola: da lì non passa luce
         for a in range(3):
             u, w = (a + 1) % 3, (a + 2) % 3
             for sg in (-1, 1):
                 nm = [0, 0, 0]
                 nm[a] = sg
-                for i, pu in enumerate(lines[u]):
-                    for j, pw in enumerate(lines[w]):
+                over, across = (whole(u), whole(w)) if side(a, sg) == '-z' else (lines[u], lines[w])
+                for i, pu in enumerate(over):
+                    for j, pw in enumerate(across):
                         p = [0, 0, 0]
                         p[a], p[u], p[w] = sg * h[a], pu, pw
                         put((a, sg, i, j), p, nm)
@@ -233,7 +238,7 @@ class Model:
                 u, w = (a + 1) % 3, (a + 2) % 3
                 for su in (-1, 1):
                     for sw in (-1, 1):
-                        if side(u, su) in skip or side(w, sw) in skip:
+                        if side(u, su) in bare or side(w, sw) in bare:
                             continue
                         iu, iw = end(u, su), end(w, sw)
                         if soft:
@@ -254,7 +259,7 @@ class Model:
             for sx in (-1, 1):                                      # gli otto angoli
                 for sy in (-1, 1):
                     for sz in (-1, 1):
-                        if any(side(a, t) in skip for a, t in enumerate((sx, sy, sz))):
+                        if any(side(a, t) in bare for a, t in enumerate((sx, sy, sz))):
                             continue
                         ix, iy, iz = end(0, sx), end(1, sy), end(2, sz)
                         X, Y, Z = at[0, sx, iy, iz], at[1, sy, iz, ix], at[2, sz, ix, iy]
@@ -274,7 +279,7 @@ class Model:
         """Una sagoma tirata lungo un asse, con i due bordi smussati.
 
         outline: punti nel piano degli altri due assi, in ordine alfabetico ('z' vuole (x, y); 'y' (x, z); 'x' (y, z)).
-        skip: 'lo' e 'hi', le due basi che non servono."""
+        skip: 'lo' e 'hi', le due basi che non servono. Sotto non c'è mai smusso, come nella scatola."""
         if self.lod and detail:
             return
         ch = style.fixtures.soft if ch is None else ch
@@ -284,6 +289,7 @@ class Model:
         u, w = [k for k in range(3) if k != a]
         right = (a, u, w) in ((0, 1, 2), (2, 0, 1))                 # u × w guarda verso +a?
         ch = min(ch, (hi - lo) * 0.49)
+        sharp = {'lo'} if axis == 'z' else set()
         verts, norms, faces = [], [], []
 
         def put(p2, at_a, n2, na):
@@ -317,7 +323,7 @@ class Model:
             if any((inset[(i + 1) % m][0] - inset[i][0]) * -edge[i][1] + (inset[(i + 1) % m][1] - inset[i][1]) * edge[i][0] <= 1e-6 for i in range(m)):
                 inset = _narrowed(pts, ch)
             inset = [snap(p) for p in inset]
-            z0, z1 = lo + (0 if 'lo' in skip else ch), hi - (0 if 'hi' in skip else ch)
+            z0, z1 = lo + (0 if 'lo' in skip or 'lo' in sharp else ch), hi - (0 if 'hi' in skip else ch)
             ring = {}
             for i in range(m):
                 mid, _, soft = bend[i]
@@ -333,12 +339,13 @@ class Model:
             for name, at_a, na, e in (('lo', lo, -1, 0), ('hi', hi, 1, 1)):
                 if name in skip:
                     continue
-                rim = inset if ch else pts
+                cut = ch and name not in sharp
+                rim = inset if cut else pts
                 cap = []
                 for i, p in enumerate(rim):                         # due punti finiti nello stesso posto sono un punto solo
                     cap.append(cap[-1] if i and p == rim[i - 1] else cap[0] if i == m - 1 and p == rim[0] else put(p, at_a, (0, 0), na))
                 caps[name].append([q for i, q in enumerate(cap) if q != cap[i - 1]])
-                if ch:
+                if cut:
                     for i in range(m):
                         j = (i + 1) % m
                         q = [get(i, 'out', e), get(j, 'in', e), cap[j]] + ([cap[i]] if cap[i] != cap[j] else [])

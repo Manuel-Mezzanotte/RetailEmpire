@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { check, createGame, fingerprint } from '../../src/rules'
+import { check, createGame, fingerprint, readPage } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
 import { cellNumber, lot } from '../../src/shared/basics'
 import { go, START } from './node-rules'
@@ -64,6 +64,17 @@ test('la partita pronta «first-fridge» è il negozio di prova della guida: 24 
   assert.deepEqual(furniture.at(-4)?.shelves, [{ label: 'paper-bags', product: 'paper-bags', units: 100 }])
   assert.deepEqual(history.goods, [{ product: 'fresh-milk', bought: 24, sold: 0, today: 0, billed: 0 }, { product: 'paper-bags', bought: 100, sold: 0, today: 0, billed: 0 }])
   assert.equal(growth.families.length, 1, 'i clienti chiedono solo il latte e chi sta con lui')
+})
+
+test('la partita pronta «first-delivery»: quattro colli allo scarico che si possono portare dentro, tranne il latte, e un camion che sta entrando', () => {
+  const state = openReady('first-delivery'), { now, dock, truck, deliveries, furniture, people: [owner] } = state
+  assert.equal(now, 660_000)
+  assert.deepEqual(dock.map((crate) => crate && [crate.product, crate.units]), [['spaghetti', 20], ['spaghetti', 20], ['rice', 10], ['fresh-milk', 24], null, null])
+  assert.deepEqual([truck.doing, deliveries.map(({ goods, wake }) => [goods, wake])], ['coming', [[[{ product: 'penne', units: 24 }, { product: 'flour', units: 12 }], 661_000]]], 'arriva fra un minuto')
+  assert.deepEqual(furniture.slice(-3).map(({ model, shelves }) => [model, shelves.every(({ units }) => units === 0)]), Array.from({ length: 3 }, () => ['storage-rack-small', true]))
+  const page = readPage(state, { page: 'dock' })
+  assert.deepEqual(page && 'can' in page && page.can, { store: null })
+  assert.deepEqual([owner.goods, owner.cell], [[], cellNumber(lot(16, 8))], 'il proprietario è lì accanto, con le mani vuote')
 })
 
 test('una mossa che non si può più fare dice quale, invece di dare un’altra partita', () => {

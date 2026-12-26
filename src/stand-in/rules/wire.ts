@@ -119,10 +119,12 @@ export function createFakeRules(bags?: number): FakeRules {
           return
         case 'resync':
           return say({ kind: 'snapshot', snapshot: everything(opened()) })
-        case 'save': {
+        case 'save':
+        case 'saveTo': {
           const now = opened(), { shop: name, symbol, main, second } = start
           const copy: Copy = { madeBy: MADE_BY, start, moves, now: now.now, page: message.page }, bytes = new TextEncoder().encode(JSON.stringify(copy))
-          return say({ kind: 'saved', n: message.n, bytes, summary: { shop: name, symbol, main, second, now: now.now, balance: now.balance, level: 1, format: 1, build: MADE_BY } })
+          const made = { bytes, summary: { shop: name, symbol, main, second, now: now.now, balance: now.balance, level: 1, format: 1, build: MADE_BY } }
+          return message.kind === 'save' ? say({ kind: 'saved', n: message.n, ...made }) : message.to.postMessage(made, [bytes.buffer])
         }
         case 'spare':
           spares.push(message.segments)
