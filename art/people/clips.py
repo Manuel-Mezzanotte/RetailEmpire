@@ -244,7 +244,7 @@ def onto(p, k, to, how, u):
 
 
 def back_arm(p, s, k):
-    """La mano che non prende va indietro: può avere già qualcosa, e così non tocca né il ripiano né l'anta."""
+    """La mano che non prende va indietro, come quando ci si allunga davvero: così non tocca né il ripiano né l'anta."""
     p.hang(s, forward=1.5 - 30 * k, bend=16 + 10 * k, out=9 + 3 * k)
 
 
@@ -344,8 +344,111 @@ def behind_door(t, level, hinge=1):
     return p
 
 
-CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle}
+# ---------------------------------------------------------------- un collo, con due mani
+# Come in REACH. Davanti a uno scaffale del magazzino c'è meno posto: le assi arrivano a 52 cm da chi ci sta davanti. Quindi si va avanti di 20 cm
+# e non di 33, e le braccia fanno il resto. rear: dove va il secondo piede, se si muove; hand: dove guardano le dita quando toccano la scatola.
+LIFT = {'low': dict(ahead=0.200, lean=15, down=0.315, nod=-7, front=-0.05, rear=0.0, up=0.0, long=1.22, hand=(0, -0.75, -0.65)),
+        'mid': dict(ahead=0.200, lean=4, down=0.012, nod=7, front=-0.06, rear=None, up=0.0, long=1.22, hand=(0, -1, -0.25)),
+        'high': dict(ahead=0.190, lean=-1, down=-0.060, nod=-12, front=-0.02, rear=0.04, up=0.045, long=1.22, hand=(0, -1, 0.30))}
+# Il centro della scatola quando tocca il ripiano; e, ai suoi fianchi, i palmi: metà larghezza, quanto più vicini del centro, quanto sopra la base.
+SPOT, SIDE = 0.70, Vector((0.225, 0.10, 0.12))
+
+
+def lift(t, level):
+    """Prende o posa un collo. Comincia e finisce come chi ce l'ha fra le braccia: così vale in tutti e due i versi."""
+    m = MOTIONS[f'lift_{level}']
+    how, touch, still = LIFT[level], m['touch'], 0.040
+    there, back = (0.02, touch - 0.01), (touch + still, 0.93)
+    F, r = Vector((0, -how['ahead'], 0)), glide(0.0, touch, t, 0.30) - glide(touch + still, 1.0, t, 0.30)
+    near = lambda t: glide(*there, t) - glide(*back, t)
+    body = lambda t: go(t, (*there, F), (*back, O))
+    first = F + Vector((-0.01, how['front'], 0))
+    steps = {'r': ((0.05, 0.36, first), (0.60, 0.91, O)), 'l': ()}
+    if how['rear'] is not None:                                       # per accucciarsi servono tutti e due
+        steps = {'r': ((0.03, 0.24, first), (0.72, 0.93, O)), 'l': ((0.20, 0.41, F + Vector((0.01, how['rear'], 0))), (0.54, 0.75, O))}
+    k = near(t)
+    p = walk_on(t, body, steps, lambda t: tall(near(t), how, 0.006), lean=1 + how['lean'] * k, nod=-1 + how['nod'] * k)
+    # le mani partono da sotto la scatola e arrivano ai suoi fianchi. Vanno prima avanti e poi su o giù: così lei non passa dentro il viso né le ginocchia
+    turned, forth = math.radians(90) * smooth(0.15, 0.95, r), 1 - (1 - r) ** 1.4
+    start, end = HELD, Vector((SIDE.x, SIDE.y - SPOT, m['height']))
+    at = Vector((start.x + (end.x - start.x) * smooth(0, 1, r), start.y + (end.y - start.y) * forth, start.z + (end.z - start.z) * r))
+    for s, x in SIDES:
+        p.touch(s, (x * at.x, at.y, at.z), Vector((0.75 * x, 0.55, -0.6)).lerp(Vector((1.1 * x, 0.35, -0.45)), r), Vector((-0.10 * x, -1, 0.10)).lerp(Vector(how['hand']), r),
+                (-x * math.sin(turned), 0, math.cos(turned)), up=how['up'] * r, long=1 + (how['long'] - 1) * smooth(0, 0.6, r))
+    under = HELD - REST['prop'] - LOW
+    p['prop'] = Matrix.Translation(Vector((0, at.y, at.z)) - Vector((0, *under.lerp(SIDE, r)[1:])) - REST['prop'])
+    return p
+
+
+# Chi porta un collo tiene le braccia tese e non arriva proprio sotto il suo centro: qui dove sta davvero il palmo sinistro, quando il gesto comincia.
+LOW = Vector((0, 0, -0.004))
+HELD = stand(down=0.006, lean=1, nod=-1)
+hold(HELD, LOW)
+HELD = HELD.palm('l')
+
+
+# ---------------------------------------------------------------- montare, passare la spesa, pagare, scuotere la testa
+def turning(p, s, at, thumb, elbow):
+    """Una mano chiusa su un manico: il palmo in `at`, il pollice verso `thumb`, le dita in avanti."""
+    way, thumb = Vector((0, -1, 0)), Vector(thumb)
+    p.touch(s, at, elbow, way, thumb.cross(way) * (1 if s == 'r' else -1), long=1.15)
+
+
+def build(t):
+    """Stringe un bullone con la chiave: due colpi in giù per ogni ciclo, e l'altra mano tiene fermo il pezzo."""
+    u = (t * 2) % 1.0
+    push = smooth(0.06, 0.46, u) - smooth(0.58, 0.98, u)               # 0 con la chiave in alto, 1 in basso
+    sway = math.sin(TAU * t)
+    feet = {'r': (REST['foot_r'] + Vector((-0.01, -0.24, 0)), 0.0), 'l': (REST['foot_l'] + Vector((0.02, -0.04, 0)), 0.0)}
+    p = stand(Vector((-0.02 + 0.008 * sway, -0.17 - 0.012 * push, 0)), feet, down=0.030 + 0.026 * push, lean=8 + 6 * push, yaw=9 - 10 * push, roll=-2.5 * push, nod=9 + 2 * push, look=-3)
+    angle = math.radians(-40 + 74 * push)                              # il manico sta a destra del bullone, e scende
+    thumb = Vector((math.cos(angle), 0, math.sin(angle)))
+    turning(p, 'r', Vector(S.bolt) - thumb * S.wrench['reach'], thumb, (-0.9, 0.35, -0.5))
+    p.touch('l', (0.185, S.bolt[1] + 0.03, S.bolt[2] + 0.115 - 0.010 * push), (0.8, 0.4, -0.6), (-0.15, -0.35, 1), (0, -1, -0.2), long=1.15)
+    return p
+
+
+def scan(t):
+    """Fa passare un prodotto sul lettore dei codici: la destra lo prende dalla parte del cliente e lo porta sul vetro, la sinistra lo mette via."""
+    glass = smooth(0.06, MOTIONS['scan']['touch'], t) - smooth(0.56, 0.98, t)       # 0 dov'è la spesa, 1 sul vetro
+    helps = smooth(0.40, 0.62, t) - smooth(0.66, 0.98, t)
+    feet = {'r': (REST['foot_r'] + Vector((-0.01, -0.25, 0)), 0.0), 'l': (REST['foot_l'] + Vector((0.01, -0.10, 0)), 0.0)}
+    p = stand(Vector((-0.030 + 0.045 * glass, -0.215 + 0.015 * glass, 0)), feet, down=0.012, lean=11 - 3 * glass, yaw=20 - 22 * glass, roll=-1.5 + 3 * glass, nod=10, look=-20 + 22 * glass)
+    over = 0.05 * math.sin(math.pi * smooth(0.56, 0.98, t))            # torna indietro passando un po' più in alto
+    right = Vector((-0.250, -0.700, 0.860)).lerp(Vector((0.030, -0.690, 0.835)), glass) + Vector((0, 0, over))
+    left = Vector((0.235, -0.545, 0.850)).lerp(Vector((0.120, -0.640, 0.860)), helps)
+    p.touch('r', right, (-0.9, 0.4, -0.4), (0.15 + 0.2 * glass, -1, -0.20), (0.75, 0, -0.65), long=1.2)
+    p.touch('l', left, (0.9, 0.4, -0.4), (-0.35, -1, -0.15), (-0.75, 0, -0.65), long=1.2)
+    return p
+
+
+def pay(t):
+    """Appoggia la carta sul lettore, arrivandoci da sopra, e la mano torna al fianco."""
+    m = MOTIONS['pay']
+    touch, still = m['touch'], 0.070
+    k = glide(0.0, touch, t, 0.22) - glide(touch + still, 1.0, t, 0.22)
+    feet = {'r': (REST['foot_r'], 0.0), 'l': (REST['foot_l'], 0.0)}
+    p = stand(Vector((-0.010 * k, -0.095 * k, 0)), feet, down=0.006 + 0.004 * k, lean=1 + 11 * k, yaw=18 * k, nod=-1 + 8 * k, look=-14 * k)
+    p.hang('r', forward=1.5, bend=16, out=9)
+    side, reader = p.palm('r'), Vector((-0.12, -0.56, m['height']))
+    lead(p, 'r', side.lerp(reader, k) + Vector((0, 0, 0.060 * math.sin(math.pi * k))), smooth(0.0, 0.8, k), (0.05, -1, -0.45), (0, 0.35, -1), (-0.7, 0.5, -0.5))
+    p.hang('l', forward=1.5 - 5 * k, bend=16, out=9)
+    return p
+
+
+def shake(t):
+    """Guarda, e scuote la testa: allarga un po' le mani, perché si capisca anche dall'alto."""
+    k = smooth(0.0, 0.28, t) - smooth(0.72, 1.0, t)
+    turn = 27 * math.sin(TAU * 2.0 * (t - 0.14) / 0.72) if 0.14 < t < 0.86 else 0.0
+    p = stand(down=0.006 + 0.004 * k, lean=1 - 2 * k, nod=-1 + 7 * k, look=turn * k, yaw=-0.10 * turn * k, tilt=0.05 * turn * k)
+    for s, _ in SIDES:
+        p.hang(s, forward=1.5 + 10 * k, bend=16 + 34 * k, out=9 + 17 * k, twist=-35 * k)
+    return p
+
+
+CLIPS = {'idle': idle, 'walk': walk, 'carry': carry, 'carry_idle': carry_idle, 'build': build, 'scan': scan, 'pay': pay, 'shake': shake}
 for level in REACH:
     CLIPS[f'take_{level}'] = lambda t, level=level: take(t, level)
+    CLIPS[f'lift_{level}'] = lambda t, level=level: lift(t, level)
     for way, hinge in (('left', 1), ('right', -1)):
         CLIPS[f'door_{way}_{level}'] = lambda t, level=level, hinge=hinge: behind_door(t, level, hinge)

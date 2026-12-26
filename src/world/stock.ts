@@ -9,8 +9,8 @@ export interface ShelfNow { readonly product: CatalogId | null; readonly units: 
 export class Stock {
   private readonly early = new Map<Slot, Early>()
 
-  /** `rules`: che cosa dicono le regole di un ripiano. `show`: mostra quel ripiano così. */
-  constructor(private readonly rules: (slot: Slot, shelf: number) => ShelfNow | null, private readonly show: (slot: Slot, shelf: number, now: ShelfNow) => void) {}
+  /** `rules`: che cosa dicono le regole di un ripiano. `show`: mostra quel ripiano così; `arrives`: ciò che c'è in più l'ha portato il camion. */
+  constructor(private readonly rules: (slot: Slot, shelf: number) => ShelfNow | null, private readonly show: (slot: Slot, shelf: number, now: ShelfNow, arrives: boolean) => void) {}
 
   /** Quanti pezzi ha mosso in tutto, in questo gesto, la persona `who`. */
   move(who: Slot, slot: Slot, shelf: number, product: CatalogId, pieces: number): void {
@@ -40,8 +40,8 @@ export class Stock {
     }
     return { product, units: Math.max(0, units) }
   }
-  refresh(slot: Slot, shelf: number): void {
+  refresh(slot: Slot, shelf: number, arrives = false): void {
     const now = this.now(slot, shelf)
-    if (now) this.show(slot, shelf, now)
+    if (now) this.show(slot, shelf, now, arrives)
   }
 }

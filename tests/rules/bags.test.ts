@@ -1,5 +1,4 @@
-// Le buste di carta: viaggiano come un prodotto, e non lo sono (cap. 3, ME-111 e ME-112). I nomi delle prove non hanno questi due codici
-// finché le buste non si ordinano e non si portano con «Rifornisci»: succede nel giro 2.
+// Le buste di carta: viaggiano come un prodotto, e non lo sono (cap. 3, ME-111 e ME-112).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CannotOpen, fingerprint, pack, readPage, snapshot, unpack, type SavedGame, type State } from '../../src/rules'
@@ -7,13 +6,31 @@ import { applyDev } from '../../src/rules/commands/dev'
 import { getById } from '../../src/rules/state'
 import { lot, type Id } from '../../src/shared/basics'
 import type { FurniturePage } from '../../src/shared/pages/furniture'
+import { assign, restock, whole, work } from './errands'
 import { E, N, S, put } from './placing'
-import { must, newShop, pass, sound } from './shop'
+import { must, newShop, order, pass, sound } from './shop'
 import { atDock, onShelves, toDock, toShelf } from './stock'
 
 const BAGS = 'paper-bags'
 const till = (state: State, row = 9): Id => put(state, ['checkout-compact', 9, row, E])
 const shelvesOf = (state: State, id: Id) => getById(state.furniture, id, 'l’arredo').shelves
+
+test('ME-111 e ME-112: le buste si ordinano a colli, aspettano allo scarico o in magazzino, e si portano alla cassa, che tiene solo quelle', () => {
+  const state = newShop(), checkout = till(state), other = till(state, 6), shelf = put(state, ['wall-shelf-small', 4, 2, S]), start = state.money.balance
+  // sei colli da cento, a cinque centesimi la busta, più il trasporto
+  const cost = 6 * (100 * 5 + 50) + 150
+  must(state, { do: 'goods.order', lines: [{ product: BAGS, crates: 6 }], cost })
+  pass(state, 120)
+  assert.deepEqual([start - state.money.balance, atDock(state)], [cost, Array.from({ length: 6 }, () => [BAGS, 100])])
+  const rack = put(state, ['storage-rack-small', 15, 2, S])
+  whole(state, work({ kind: 'store' }))
+  assert.deepEqual([atDock(state).every((spot) => spot === null), onShelves(state, rack)], [true, [null, [BAGS, 600]]])
+  // una cassa ne tiene cinquecento, e quelle dell'altra non contano
+  whole(state, restock(checkout, 1))
+  assert.deepEqual([onShelves(state, checkout), onShelves(state, other), onShelves(state, rack)], [[[BAGS, 500]], [null], [null, [BAGS, 100]]])
+  const no = { ok: false, why: { code: 'impossible' } }
+  assert.deepEqual([assign(checkout, [1], 'rice'), assign(checkout, [1], null), assign(shelf, [1], BAGS)].map((command) => order(state, command)), [no, no, no])
+})
 
 test('il ripiano di una cassa nasce vuoto e già delle buste, una volta per cassa; quello degli altri arredi non è di nessuno', () => {
   const born = (model: string) => { const state = newShop(); return shelvesOf(state, put(state, [model, 5, 5, S])) }

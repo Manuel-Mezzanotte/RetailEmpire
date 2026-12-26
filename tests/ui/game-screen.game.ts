@@ -48,6 +48,27 @@ test('la schermata del negozio: aperta e chiusa dieci volte di fila, non lascia 
   }
 })
 
+test('la schermata del negozio: se il sito non manda il codice del negozio 3D, dopo dieci secondi ci si ferma; riaprendola lo si chiede di nuovo', async () => {
+  await withPage('/dev/ui/shop?world=real', async (page) => {
+    const start = page.getByRole('button', { name: 'Apri il negozio' }), code = '**/_next/static/**'
+    await start.waitFor()
+    await page.clock.install()
+    // da qui in poi il sito tace: le richieste partono, e nessuno risponde
+    let silent = true
+    await page.route(code, async (route) => { if (!silent) await route.continue() })
+    const asked = page.waitForRequest(code)
+    await start.click()
+    await asked
+    await page.clock.fastForward(9_000)
+    assert.equal(await status(page).innerText(), 'scarico 0')
+    await page.clock.fastForward(2_000)
+    await status(page).getByText('si è fermata: il sito non ha risposto in 10 secondi').waitFor()
+    silent = false
+    await close(page)
+    await open(page)
+  }, /il sito non ha risposto in 10 secondi/)
+})
+
 test('la schermata del negozio: anche con il negozio 3D vero, ogni volta che si chiude la scheda grafica torna libera', async () => {
   await withPage('/dev/ui/shop?world=real', async (page) => {
     await startCounting(page)
