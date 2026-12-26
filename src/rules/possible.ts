@@ -234,7 +234,7 @@ function* linesHold(state: State): Iterable<Problem> {
     }
     for (const { who, since } of people) if (since > state.now) yield { rule: 'CL-90', says: `${who} è in fila da ${since}, e adesso è ${state.now}` }
   }
-  for (const person of state.people) if (person.kind === 'customer' && person.wake === null && !isInPlace(state, person)) {
+  for (const person of state.people) if (waitsAt(state, person) !== null && person.wake === null && !isInPlace(state, person)) {
     yield { rule: 'CL-90', says: `${person.id} aspetta in fila, ma non è al suo posto, e nessuno lo sveglia` }
   }
   const cells = [...lineSpots(planOf(state)).values()].flat()
