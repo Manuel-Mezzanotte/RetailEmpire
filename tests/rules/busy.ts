@@ -160,11 +160,16 @@ export class BusyShop {
       return watch(this.state)      // come dopo ogni comando
     }
   }
-  /** Un cantiere: si compra, si sposta e si vende molto più spesso, e un pacco che nessuno sta montando è pronto. Dice se ne ha finito uno. */
+  /** Un cantiere: arrivano pacchi, si sposta e si vende di continuo, e un pacco che nessuno sta montando è pronto. Dice se ne ha finito uno. */
   works(): boolean {
     const { state, upTo } = this
-    if (upTo(3) === 0 && state.furniture.length < 60) this.build()
-    if (upTo(3) === 0) this.rearrange()
+    for (let tries = 0; tries < 6 && state.furniture.length < 90; tries++) {
+      const model = this.one(MODELS), place = { ...cellFrom(this.free('customers')), facing: upTo(4) as Facing }
+      if (checkPlacement(planOf(state), { model }, place, Infinity)) continue
+      addFurniture(state, { model, place, paid: 0, state: 'parcel' })
+      break
+    }
+    if (upTo(2) === 0) this.rearrange()
     const parcels = state.furniture.filter(({ id, state: stage }) => stage === 'parcel' && !state.tasks.some(({ work }) => work.kind === 'build' && work.furniture === id))
     if (parcels.length === 0 || upTo(2) === 0) return false
     finishBuilding(state, this.one(parcels))

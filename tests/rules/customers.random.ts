@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PRODUCTS } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, unpack, type State } from '../../src/rules'
-import { isAtCheckout, waitsAt } from '../../src/rules/checkout/line'
+import { goToCheckout, isAtCheckout, waitsAt } from '../../src/rules/checkout/line'
 import { lineSpots } from '../../src/rules/checkout/spots'
 import { openFamily } from '../../src/rules/growth/open'
 import { closeNow, openNow, whyNotOpen } from '../../src/rules/hours/opening'
@@ -63,16 +63,17 @@ class CrowdedShop {
     else if (whyNotOpen(state) === null) openNow(state)
     this.count(state.shop.state)
   }
-  /** Oltre a chi viene da solo ce n'è altri, già in giro per il negozio, con una lista qualsiasi: anche doppia, o di ciò che non c'è. */
-  private arrive(): void {
+  /** Oltre a chi viene da solo ce n'è altri, già in giro per il negozio, con una lista qualsiasi: anche doppia, o di ciò che non c'è. `done`: la spesa l'ha già fatta. */
+  arrive(done = false): void {
     const { state } = this
-    if (state.shop.state !== 'open') return
+    if (state.shop.state !== 'open' && !done) return
     const list = Array.from({ length: 1 + this.upTo(3) }, () => SOLD_NOW[this.upTo(SOLD_NOW.length)])
     const person = come(state, { group: this.group++, list: [...new Set(list)].map((product) => ({ product, units: 1 + this.upTo(2), went: null })) })
     // dove si può stare, e da dove si può uscire: in un buco chiuso fra gli arredi un cliente vero non ci arriva
     const plan = planOf(state), wayIn = roadsTo(plan, plan.doors.filter(({ entrance }) => entrance).flatMap(({ cells }) => cells), 'customers')
     do person.cell = cellNumber(at(1 + this.upTo(24), 1 + this.upTo(20))); while (!canStand(plan, person.cell, 'customers') || stepsFrom(wayIn, person.cell) === null)
-    setWake(state, 'person', person, state.now)
+    if (done) goToCheckout(state, person)
+    else setWake(state, 'person', person, state.now)
   }
   /** Il proprietario va a una cassa qualsiasi, e ci resta fino a un'ora: chi è in fila da un'altra parte cambia cassa. */
   private serve(): void {
@@ -137,11 +138,12 @@ test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a me
 
 test('con la fila piena e nessuno che serve si compra, si monta, si sposta e si vende, e la partita si chiude e si riapre a ogni passo (CL-90, CL-143)', () => {
   let ready = 0, moved = 0, longest = 0
-  for (let game = FIRST; game < LAST; game++) {
+  for (let game = FIRST * 3; game < LAST * 3; game++) {
     const shop = crowdedShop(200 + game)
-    for (let step = 0; step < 1_500; step++) shop.step(false)
+    for (let more = 0; more < 12; more++) shop.arrive(true)
+    for (let step = 0; step < 150; step++) shop.step(false)
     let { state, busy: { seed } } = shop
-    for (let step = 0; step < 400; step++) {
+    for (let step = 0; step < 120; step++) {
       state = unpack(JSON.parse(JSON.stringify(pack(state))))
       const busy = new BusyShop(state, seed, 0), before = spotsTaken(state)
       busy.leaveBags = true
@@ -152,7 +154,7 @@ test('con la fila piena e nessuno che serve si compra, si monta, si sposta e si 
       longest = Math.max(longest, ...state.lines.map(({ people }) => people.length))
     }
   }
-  if (LAST - FIRST >= 8) assert.ok(ready > 200 && moved > 20 && longest > 5, JSON.stringify({ ready, moved, longest }))
+  if (LAST - FIRST >= 8) assert.ok(ready > 300 && moved > 20 && longest > 10, JSON.stringify({ ready, moved, longest }))
 })
 /** Le caselle di chi è in fila adesso, cassa per cassa. */
 const spotsTaken = (state: State): string => JSON.stringify(state.lines.map(({ checkout, people }) => lineSpots(planOf(state)).get(checkout)?.slice(0, people.length)))
