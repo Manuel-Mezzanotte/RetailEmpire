@@ -421,6 +421,7 @@ Quando cambiano lo dice il calendario (PA-51, PA-55), e come va l'anno giorno pe
 Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si prende la prima cosa che incontra, fra persone, ripiani, arredi, muri e colli. Se non ne incontra, ciò che sta per terra. È un calcolo puro. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
 
 - Risponde con ciò che serve al gioco: «arredo 12, ripiano 3», «persona 45, piano 1». Alla pagina manda gli id, non i posti dei messaggi, che si riusano.
+- **Si prende, e si accende, solo ciò che cliccato apre qualcosa** (SC-35). Marciapiedi, corsie e posti auto avranno una scheda dalla fase 2 (SC-59): fino ad allora sono pavimento. ✅ *Perché:* passando il mouse davanti al negozio sarebbe un lampeggiare continuo di nomi inutili.
 - Le icone sopra gli arredi si provano prima di tutto il resto: stanno davanti, e un clic porta alla cosa da sistemare (AS-103).
 - **Con un pezzo di muro in mano** il raggio prende il primo muro che incontra, alto com'è in quel momento e con il suo spessore vero; se non ne incontra, il bordo più vicino sul pavimento. ✅ *Perché lo spessore:* un muro esterno sporge tutto verso fuori, e vicino a un incrocio si prenderebbe il pezzo accanto. Un pezzo largo più di un bordo si centra lì.
 - **Di un arredo conta la forma vera,** faccia per faccia: prima si guarda la scatola delle sue caselle, che costa poco e ferma quasi tutti. *Perché non basta la scatola:* un clic in cima alla gondola davanti apriva la scheda di quella dietro. ✅
