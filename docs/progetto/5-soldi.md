@@ -483,7 +483,7 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 
 240 − 100 di spese comuni − 40 di merce persa = 100 € di utile.
 
-**SO-E6 · Chi rende quanto (guida 52).** Cassiere: 240 pezzi in 2 ore = 120 all'ora, cioè 30 clienti da 4 pezzi a una cassa compatta. Scaffalista: 18 ripiani in 3 ore attive = 6 all'ora. Pulizie: 8 macchie in 40 minuti = 5 minuti l'una. Guardia: 2 interventi, 35 € recuperati.
+**SO-E6 · Chi rende quanto (guida 52).** Cassiere: 240 pezzi in 2 ore = 120 all'ora, cioè 24 clienti da 5 pezzi: a una cassa compatta sono 54 minuti su 60 (CL-86). Scaffalista: 18 ripiani in 3 ore attive = 6 all'ora. Pulizie: 8 macchie in 40 minuti = 5 minuti l'una. Guardia: 2 interventi, 35 € recuperati.
 
 **SO-E7 · I primi 1.500 € (guida 58, corretta).** Uno scaffale piccolo tiene 30 pezzi di un prodotto solo. I 400 € di merce della guida non entrano nemmeno nei sei posti dello scarico: sei colli di riso costano 120 €. Questa spesa invece si può fare.
 
