@@ -1,6 +1,6 @@
 // I dati con cui si provano gli avvisi: gli stessi degli esempi di SC-131. Un codice nuovo senza il suo esempio non passa il controllo dei tipi.
 import type { Named } from '@/shared/basics'
-import type { Notice, NoticeCode, NoticeData } from '@/shared/notices'
+import type { Notice, NoticeCode, NoticeData, Remedy, Stops } from '@/shared/notices'
 
 type Example<C extends NoticeCode> = { readonly about: Notice['about']; readonly data: NoticeData[C] }
 type Examples = { readonly [C in NoticeCode]: readonly Example<C>[] }
@@ -8,19 +8,18 @@ type Examples = { readonly [C in NoticeCode]: readonly Example<C>[] }
 const named = (model: string, number: number): Named => ({ id: 1_000 + number, model, number })
 const shelf = named('wall-shelf-small', 2), rack = named('storage-rack-small', 1), second = named('checkout-compact', 2)
 const of = <D>(about: Notice['about'], data: D) => ({ about, data })
+const first = named('checkout-compact', 1)
+/** Tutti i modi di rimediare, per un prodotto e per le buste. */
+const remedies: readonly Remedy[] = [{ then: 'coming' }, { then: 'coming', who: 'Luca' }, { then: 'restock' }, { then: 'arrives', at: 10 * 60_000 + 40_000 }, { then: 'order' }]
+const bagsLeft: readonly (Stops & { readonly units: number })[] = [{ units: 40 }, { units: 0 }, { units: 0, stops: 'customers', waiting: 3 }, { units: 0, stops: 'opening' }]
 
 /** Con questi dati le due righe italiane sono, parola per parola, quelle del capitolo 8. */
 export const notices: Examples = {
   'save.failing': [of(null, {})],
-  'checkout.unserved': [of(1_001, { furniture: named('checkout-compact', 1), waiting: 3 })],
+  'checkout.unserved': [of(first.id, { furniture: first, waiting: 3 })],
+  'checkout.bags': bagsLeft.flatMap((left) => remedies.map((remedy) => of(first.id, { furniture: first, ...left, ...remedy }))),
   'shop.nothingToSell': [of(null, {})],
-  'product.missing': [
-    of('fresh-milk', { then: 'coming' as const }),
-    of('fresh-milk', { then: 'coming' as const, who: 'Luca' }),
-    of('fresh-milk', { then: 'restock' as const }),
-    of('fresh-milk', { then: 'arrives' as const, at: 10 * 60_000 + 40_000 }),
-    of('fresh-milk', { then: 'order' as const }),
-  ],
+  'product.missing': remedies.map((remedy) => of('fresh-milk', remedy)),
   'stockroom.full': [of(null, { crates: 3 })],
   'truck.holding': [of(null, { crates: 2 })],
   'parcel.arrived': [of(shelf.id, { furniture: shelf })],
@@ -38,7 +37,8 @@ export const notices: Examples = {
 
 /** Altri casi, che i capitoli non scrivono: uno solo invece di tanti, tutto da una parte, un conto sotto zero. */
 export const moreNotices: Partial<Examples> = {
-  'checkout.unserved': [of(1_001, { furniture: named('checkout-compact', 1), waiting: 1 })],
+  'checkout.unserved': [of(first.id, { furniture: first, waiting: 1 })],
+  'checkout.bags': [of(first.id, { furniture: first, units: 1, then: 'order' }), of(first.id, { furniture: first, units: 0, stops: 'customers', waiting: 1, then: 'restock' })],
   'stockroom.full': [of(null, { crates: 1 })],
   'truck.holding': [of(null, { crates: 1 })],
   'delivery.arrived': [

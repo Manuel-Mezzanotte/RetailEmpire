@@ -807,8 +807,8 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | !! | Marta potrebbe andarsene | Chiede turni di mattina. | Scheda di Marta | SQ-85 | 3 |
 | !! | Non c'è più un cassiere | Servi tu, o chiama un collega. | La cassa | SQ-101 | 3 |
 | !! | Allarme a un varco | Un ladro se ne va con la merce: fermalo. | Il ladro | SQ-140 | 3 |
-| !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1, giro 2 |
-| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se nel negozio e in viaggio non ce n'è, la scheda delle buste | ME-112, CL-160 | 1, giro 2 |
+| !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1 |
+| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se nel negozio e in viaggio non ce n'è, la scheda delle buste | ME-112, CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo ripiano | PA-65, CL-22 | 1 |
 | ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se non ce n'è in tutto il negozio, la scheda del prodotto | SQ-156, SO-44 | 1 |

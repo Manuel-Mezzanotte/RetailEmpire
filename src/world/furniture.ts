@@ -4,14 +4,14 @@ import { Group, Mesh } from 'three'
 import type { InstancedBufferGeometry, Material } from 'three'
 import { getFurniture } from '../catalog'
 import type { Edge, Slot, Tint } from '../shared/basics'
-import { cellNumber } from '../shared/basics'
 import type { FurnitureLook, StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
 import { tightened } from './fitting'
 import { Ghosts } from './ghosts'
 import type { Extent, Standing } from './grid'
-import { ahead, cellAt, onGrid, standing } from './grid'
+import { ahead, standing } from './grid'
+import { isPavement } from './ground'
 import type { Recipe, Wardrobe } from './materials'
 import type { Merged, Placed } from './merge'
 import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, geometryOf, merge, tileOf } from './merge'
@@ -29,6 +29,8 @@ interface Kept {
   /** Com'è fatto, già stretto fra i muri che ha intorno. */
   readonly model: Model
   readonly tight: Tight
+  /** Il modello da cui viene: se nella libreria adesso ce n'è un altro, questa è ancora la scatola di chi gioca senza rete. */
+  readonly from: Model
   /** Le sue righe nella tabella dei colori e in quella degli arredi. */
   readonly colors: number
   readonly thing: number
@@ -84,8 +86,6 @@ export class Furniture {
   private readonly shadow: Material
   /** I colori di ciò che sta piatto per terra: una riga per modello, non una per pezzo. */
   private readonly flat = new Map<string, number>()
-  /** Quanto è alto, in metri, ciò che sta piatto per terra e ci si cammina sopra: i marciapiedi. Casella per casella. */
-  private readonly raised = new Map<number, number>()
   private near = true
   /** Ciò che è pagato e ancora in viaggio: una sagoma tenue, fuori dai quadri (6.4). */
   readonly coming: Ghosts
@@ -107,7 +107,7 @@ export class Furniture {
   /** Mette un arredo com'è adesso; `null`, lo toglie. Se il suo modello deve ancora arrivare non fa niente: lo si rimette quando arriva. */
   put(slot: Slot, look: FurnitureLook | null): void {
     const before = this.kept.get(slot), tight = look && this.tightAt(look), travels = look?.state === 'ghost'
-    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.travelling.has(before) === travels) {
+    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.travelling.has(before) === travels && before.from === this.library.furniture(look.model)) {
       // è cambiato altro: i ripiani, la coda, il colore
       const painted = before.look.paint !== look.paint
       before.look = look
@@ -130,7 +130,8 @@ export class Furniture {
       this.comingOn = null
       return
     }
-    if (flat) this.raised.set(cellNumber(look.place), getFurniture(look.model).height / 1000) // larghi una casella: gli altri pezzi piatti sono alti zero
+    // il marciapiede lo disegna il terreno: qui resta solo per chi ci clicca, o ce l'ha in mano
+    if (isPavement(look.model)) return
     for (const detail of DETAILS) {
       const tile = kept.tiles[detail], here = this.inside[detail].get(tile)
       if (here) here.add(kept)
@@ -139,13 +140,13 @@ export class Furniture {
     }
   }
   /** Com'è fatto un arredo in quel posto, stretto fra i muri che ha intorno, e dove sta. `null` finché il suo modello non è arrivato. */
-  fitted({ model: id, place }: Pick<FurnitureLook, 'model' | 'place'>): Pick<Kept, 'at' | 'model' | 'tight'> | null {
-    const its = this.library.furniture(id)
-    if (!its) return null
+  fitted({ model: id, place }: Pick<FurnitureLook, 'model' | 'place'>): Pick<Kept, 'at' | 'model' | 'tight' | 'from'> | null {
+    const from = this.library.furniture(id)
+    if (!from) return null
     const extent = getFurniture(id), tight = this.tightAt({ model: id, place }), at = standing(place, extent), front = ahead(place.facing)
-    if (extent.depth) return { at, model: this.fit(its, extent, tight), tight }
+    if (extent.depth) return { at, model: this.fit(from, extent, tight), tight, from }
     // una cosa appesa non si stringe: viene avanti con il muro
-    return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: its, tight }
+    return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: from, tight, from }
   }
   /** Il muro di un bordo; `null` se lì non ce n'è uno. */
   wallAt(edge: Edge): Here | null { return this.walls.at(edge) }
@@ -168,19 +169,12 @@ export class Furniture {
       this.stale[detail].add(kept.tiles[detail])
     }
     if (kept.thing !== this.plain) this.things.remove(kept.thing)
-    else this.raised.delete(cellNumber(kept.look.place))
     if (this.flat.get(kept.look.model) !== kept.colors) this.palette.remove(kept.colors)
   }
   private flatRow(id: string, model: Model): number {
     const row = this.flat.get(id) ?? this.palette.add(model.zones, (zone) => colorOf(zone, this.company()))
     this.flat.set(id, row)
     return row
-  }
-
-  /** Quanto è alto da terra ciò su cui si cammina, in quel punto. */
-  groundAt(x: number, z: number, floor: number): number {
-    const cell = cellAt(x, z, floor)
-    return onGrid(cell) ? this.raised.get(cellNumber(cell)) ?? 0 : 0
   }
 
   /** I colori del negozio sono cambiati: si riscrive solo la tabella (AS-23). */
@@ -268,13 +262,8 @@ const sameTight = (a: Tight, b: Tight | null): boolean => a.left === b?.left && 
 const samePlace = (a: FurnitureLook, b: FurnitureLook): boolean => a.id === b.id && a.model === b.model
   && a.place.col === b.place.col && a.place.row === b.place.row && a.place.floor === b.place.floor && a.place.facing === b.place.facing
 
-/** Alto al massimo così, in millimetri: ci si cammina sopra, e l'ombra non si vede. */
-const FLAT = 100
-/** Ciò che sta piatto sul piazzale: posti auto, corsie, marciapiedi. */
-export function isFlat(id: string): boolean {
-  const { height, stands } = getFurniture(id)
-  return stands === 'yard' && height <= FLAT
-}
+/** Ciò che sta piatto sul piazzale: posti auto, corsie, marciapiedi. Ci si cammina sopra, e non fa ombra. */
+export const isFlat = (id: string): boolean => getFurniture(id).stands === 'yard'
 
 /** Una forma fusa, pronta da disegnare. */
 export function meshOf(merged: Merged, material: Material): Mesh {

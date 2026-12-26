@@ -1,12 +1,14 @@
 // Le regole finte (docs/TECNICA.md, 11). I nomi delle prove non hanno codici di regole: quelle vere sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getFurniture, getGoods } from '@/catalog'
+import { FURNITURE, getFurniture, getGoods } from '@/catalog'
 import { createClient } from '@/runtime/client'
 import { cellNumber, lot } from '@/shared/basics'
 import type { Cell, Slot } from '@/shared/basics'
 import type { PageState } from '@/shared/envelopes'
 import { ACTION, SEGMENT_BYTES, TRUCK, readSegments, type Change, type Frame, type Segment } from '@/shared/frame'
+import type { BarPage } from '@/shared/pages/bar'
+import type { BuildPage } from '@/shared/pages/build'
 import type { FurniturePage } from '@/shared/pages/furniture'
 import { FakeShop, PAGES, createFakeRules, readPage } from '@/stand-in/rules'
 import { Playback } from '../../src/world/playback'
@@ -39,7 +41,7 @@ test('TECNICA 11: è la pianta di full-plan, con i muri, il marciapiede e i post
   // CO-E7: 26 arredi, con lo scaffale 002 al posto dell'ortofrutta 037, che è della fase 2
   assert.deepEqual(Object.fromEntries(count), {
     'checkout-compact': 2, 'wall-shelf-small': 13, 'fridge-double-door': 2, 'gondola-small': 2, 'wall-shelf-large': 2, 'storage-rack-small': 5,
-    sidewalk: 38, 'parking-space': 4,
+    sidewalk: 38 + 10, 'parking-space': 4, // il marciapiede davanti all'edificio, e il vialetto
   })
   const at = (model: string, number: number) => furniture.find(({ now }) => now.model === model && now.number === number)?.now.place
   assert.deepEqual(at('fridge-double-door', 1), { ...lot(8, 2), facing: 2 })
@@ -318,6 +320,25 @@ test('TECNICA 11: ogni pagina ha un esempio pieno e uno vuoto; da viva segue il 
   rules.show(null)
   await wait(5000)
   assert.equal(pages.length, count)
+})
+
+test('TECNICA 11: «Costruisci» si può vedere com’è alla fine, con tutto il catalogo, e ogni pagina si può chiedere rotta: la barra no', async (t) => {
+  const { rules, client, ask, wait } = await connect(t)
+  await ask(client.open({ start: GAME }), 10)
+  const builds: (BuildPage | null)[] = [], bars: (BarPage | null)[] = [], now = () => builds.at(-1)?.items ?? []
+  client.watch<BuildPage>({ page: 'build' }, (page) => builds.push(page))
+  client.watch<BarPage>({ page: 'bar' }, (page) => bars.push(page))
+  await wait(200)
+  assert.equal(now().length, 8)
+  rules.show('later')
+  await wait(200)
+  assert.deepEqual(now().map(({ model }) => model), FURNITURE.toSorted((a, b) => Number(a.code) - Number(b.code)).map(({ id }) => id))
+  // con 2.450 € quanto manca è vero anche qui
+  assert.deepEqual(now().map(({ price, can }) => can.buy?.code === 'money.short' ? can.buy.missing : price > 245_000 ? 'manca' : 0), now().map(({ price }) => Math.max(0, price - 245_000)))
+  rules.show('broken')
+  await wait(200)
+  assert.deepEqual(now(), [{}])
+  assert.equal(bars.length, 1)
 })
 
 test('TECNICA 11: l’esempio pieno della scheda di un arredo è il frigo disegnato in SC-60', () => {

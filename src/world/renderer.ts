@@ -1,6 +1,6 @@
 // Il disegno sulla scheda grafica (docs/tecnica/negozio-3d.md, 2 e 8): crea il contesto, segue la finestra e la telecamera, avvisa se la
 // scheda si ferma e quando torna.
-import { Camera as Eye, Color, NeutralToneMapping, PCFShadowMap, PMREMGenerator, Scene, WebGLRenderer } from 'three'
+import { Camera as Eye, Color, NeutralToneMapping, PCFShadowMap, PMREMGenerator, Scene, Vector3, WebGLRenderer } from 'three'
 import type { Texture } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import type { WorldEvent } from '../shared/world'
@@ -52,7 +52,8 @@ export class Renderer {
     this.gl = startCard(canvas, false)
     this.scene.background = new Color(SKY)
     this.scene.matrixWorldAutoUpdate = true
-    this.eye.matrixAutoUpdate = false
+    // le sue matrici le scrive solo `lookThrough`
+    this.eye.matrixWorldAutoUpdate = false
     canvas.addEventListener('webglcontextlost', this.onLost)
     canvas.addEventListener('webglcontextrestored', this.onBack)
     this.setLevel(level)
@@ -114,20 +115,20 @@ export class Renderer {
     this.canvas.removeEventListener('webglcontextrestored', this.onBack)
     this.reflections?.dispose()
     this.gl.dispose()
+    // Senza, la scheda grafica resta occupata finché il browser non fa pulizia. Se la tela è ancora nella pagina può servire a un altro
+    // negozio: una scheda fermata apposta non riparte da sola.
+    if (!this.canvas.isConnected) this.gl.forceContextLoss()
   }
 }
 
+const from = new Vector3(), to = new Vector3(), UP = new Vector3(0, 1, 0)
 /** La prospettiva di `camera`, scritta nelle matrici di three.js. */
 export function lookThrough(eye: Eye, camera: Camera, width: number, height: number): void {
   const { x, y, z } = camera.eye(), { distance } = camera.view
   const near = Math.min(2, Math.max(0.3, distance * NEAREST)), far = distance + FARTHEST, up = HALF_FIELD * near, right = (up * width) / height
-  eye.position.set(x, y, z)
-  eye.up.set(0, 1, 0)
-  eye.lookAt(camera.view.x, 0, camera.view.z)
-  eye.updateMatrix()
-  eye.matrixWorld.copy(eye.matrix)
+  // non con `eye.lookAt`: guarderebbe dal posto del fotogramma prima
+  eye.matrixWorld.lookAt(from.set(x, y, z), to.set(camera.view.x, 0, camera.view.z), UP).setPosition(from)
   eye.matrixWorldInverse.copy(eye.matrixWorld).invert()
-  eye.matrixWorldNeedsUpdate = false
   eye.projectionMatrix.makePerspective(-right, right, up, -up, near, far)
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert()
 }

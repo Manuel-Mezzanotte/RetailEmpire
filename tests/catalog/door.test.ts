@@ -17,10 +17,10 @@ test('CA-01: il frigo 017 nel gioco è come lo descrivono i formati', () => {
 test('CA-01: il latte fresco nel gioco è come lo descrivono i formati', () => {
   assert.deepEqual(catalog.getProduct('fresh-milk'), {
     id: 'fresh-milk', department: 'dept-chilled', name: { it: 'Latte fresco', en: 'Fresh milk' },
-    label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-bottle', color: 'blue', keeps: 'cold',
+    label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-milk-bottle', color: 'blue', keeps: 'cold',
     size: 125, crate: 24, cost: 60, price: 160, demand: 'high', carried: 'hand',
     node: 'node-dairy', ring: 1, variant: false, stage: 2, phase: 1, line: 84,
-    data: { similar: 'fresh-milk', measures: [76, 76, 255] },
+    data: { similar: 'fresh-milk' },
   })
 })
 
@@ -55,7 +55,7 @@ test('CA-06: le parole della colonna dati arrivano nel gioco con il loro nome', 
 
 test('gli elenchi sono in ordine di id, e nessuno manca', () => {
   const lists = {
-    FURNITURE: 266, PRODUCTS: 289, SUPPLIES: 1, SHAPES: 79, DEPARTMENTS: 24, STRUCTURE: 34, TREE_NODES: 152, ROLES: 11,
+    FURNITURE: 266, PRODUCTS: 289, SUPPLIES: 1, SHAPES: 92, DEPARTMENTS: 24, STRUCTURE: 34, TREE_NODES: 152, ROLES: 11,
   } as const
   for (const [name, count] of Object.entries(lists)) {
     const ids = catalog[name as keyof typeof lists].map((entry) => entry.id)

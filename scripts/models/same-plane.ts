@@ -27,7 +27,8 @@ export function fightsIn(solids: readonly Solid[], { close = 0.0004, alike = tru
     const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], size = Math.hypot(...cross)
     if (size < 1e-9) continue
     const normal = cross.map((value) => value / size), d = normal[0] * p[0][0] + normal[1] * p[0][1] + normal[2] * p[0][2]
-    const biggest = normal.map(Math.abs).reduce((best, value, k, all) => (value > all[best] ? k : best), 0), flat = p.map((point) => point.filter((_, k) => k !== biggest) as unknown as Point)
+    // l'asse da cui le si guarda è lo stesso per tutte quelle di uno scomparto: su una faccia a 45 gradi lo deciderebbe un soffio
+    const biggest = turnedBy(normal).map(Math.abs).reduce((best, value, k, all) => (value > all[best] ? k : best), 0), flat = p.map((point) => point.filter((_, k) => k !== biggest) as unknown as Point)
     const xs = flat.map(([x]) => x), ys = flat.map(([, y]) => y)
     const face: Face = { solid, corners, normal, d, biggest, flat, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys), about: `${solid.name} ${[...new Set(corners.map(solid.about))].sort().join('/')}` }
     // chi sta vicino al bordo di uno scomparto va anche in quello accanto
@@ -55,7 +56,8 @@ export function fightsIn(solids: readonly Solid[], { close = 0.0004, alike = tru
 }
 
 const turnOf = (a: Point, b: Point, c: Point): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-const keyOf = (normal: readonly number[], d: number): string => `${normal.map((value) => Math.round(value * 200) || 0).join()} ${Math.round(d / 0.01) || 0}`
+const turnedBy = (normal: readonly number[]): number[] => normal.map((value) => Math.sign(value) * Math.round(Math.abs(value) * 200) || 0)
+const keyOf = (normal: readonly number[], d: number): string => `${turnedBy(normal).join()} ${Math.round(d / 0.01) || 0}`
 /** Un punto sta dentro un triangolo. */
 function holds([a, b, c]: readonly Point[], p: Point): boolean {
   const sides = [turnOf(a, b, p), turnOf(b, c, p), turnOf(c, a, p)]

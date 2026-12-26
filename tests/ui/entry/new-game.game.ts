@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { button, inMenu } from './entry-page'
-import { chosen, create, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
+import { graphicsCards, startCounting, whatRuns } from '../what-runs'
+import { button, inMenu, writeSignIn } from './entry-page'
+import { chosen, create, imagesKept, inShop, nameField, namesOf, option, options, signImage, signShows, startOf, withNewGame, type Choice } from './new-game-page'
 
-const RULE = 'Usa da 2 a 20 caratteri, con almeno una lettera o una cifra.'
+const RULE = 'Usa da 2 a 24 caratteri, con almeno una lettera o una cifra.'
 const FOR_GOOD = 'Nome, simbolo e avatar poi non si cambiano.'
 const SYMBOLS = ['Cestino', 'Carrello', 'Mela', 'Carota', 'Pane', 'Bottiglia', 'Foglia', 'Sole', 'Stella', 'Casetta', 'Corona', 'Spunta']
 const COLORS = [['Verde', '#008577'], ['Arancio', '#ff9433'], ['Blu', '#225787'], ['Lampone', '#a73d63'], ['Viola', '#6b599b'], ['Verde scuro', '#103536']] as const
@@ -67,8 +68,8 @@ test('PA-19: accanto al nome si legge perché «Crea partita» è spento; chi no
       ['   ', quiet(RULE)],
       ['a', quiet(RULE)],
       ['Via Roma', null],
-      ['x'.repeat(20), null],
-      ['x'.repeat(21), wrong(RULE)],
+      ['x'.repeat(24), null],
+      ['x'.repeat(25), wrong(RULE)],
       ['...', wrong(RULE)],
       ['Roma @ casa', wrong('Sull’insegna non si può scrivere: @')],
       ['Roma! #1 @Roma@ #2!', wrong('Sull’insegna non si può scrivere: ! # @')],
@@ -84,6 +85,9 @@ test('PA-19: accanto al nome si legge perché «Crea partita» è spento; chi no
       assert.equal(reason, message?.text ?? '', `«${typed}»: il motivo del pulsante`)
       assert.equal(await nameField(page).getAttribute('aria-invalid'), String(message?.sign ?? false), `«${typed}»`)
     }
+    // intanto l'insegna mostra ciò che può: qui senza la chiocciola, con i due spazi che aveva attorno
+    await nameField(page).fill('Roma @ casa')
+    await signShows(page, '>Roma  casa<')
   })
 })
 
@@ -117,7 +121,10 @@ test('SC-22, SC-172: nella finestra più piccola si vede tutto senza scorrere, i
       await page.reload()
       await button(page, language === 'it' ? 'Nuova partita' : 'New game').click()
       const input = page.getByLabel(name, { exact: true })
-      await input.fill('x'.repeat(21))
+      // il nome più lungo, con le lettere più larghe, si legge tutto; con una di più c'è anche il motivo
+      await input.fill('W'.repeat(24))
+      assert.ok(await input.evaluate((node) => node.scrollWidth <= node.clientWidth), `${language}: il nome non ci sta`)
+      await input.fill('W'.repeat(25))
       const box = await page.locator('form').evaluate((form) => [...form.querySelectorAll('*')].filter((node) => node.scrollHeight > node.clientHeight + 1 && getComputedStyle(node).overflowY === 'auto').length)
       assert.equal(box, 0, `${language}: qualcosa scorre`)
       const { y, height } = await where(page.getByRole('radiogroup', { name: 'Avatar' })), below = await where(button(page, last))
@@ -200,7 +207,7 @@ test('SC-165, SC-167: tutto si sceglie anche con la tastiera, e Invio crea la pa
       assert.equal(await focused(page), then)
     }
     // ciò che si è scelto con Tab ha un bordo ben visibile
-    assert.match(await option(page, 'Avatar', 'Femminile').locator('span').evaluate((node) => getComputedStyle(node).outline), /3px/)
+    assert.match(await option(page, 'Avatar', 'Femminile').locator('span').evaluate((node) => getComputedStyle(node).outline), /solid 3px/)
     await page.keyboard.press('Tab')
     assert.equal(await focused(page), 'Crea partita')
     await page.keyboard.press('Shift+Tab')
@@ -227,8 +234,8 @@ test('SC-22: finché la nuova insegna non è pronta resta quella di prima, e una
   })
 })
 
-test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usciti, tornando qui si rivede l’accesso', async () => {
-  await withNewGame(async (page) => {
+test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usciti, tornando qui si rivede l’accesso, e poi il menu', async () => {
+  await withNewGame(async (page, { username, password }) => {
     await button(page, 'Menu').click()
     await inMenu(page).waitFor()
     await button(page, 'Nuova partita').click()
@@ -242,5 +249,29 @@ test('SC-22: «Menu» riporta al menu; se intanto da un’altra scheda si è usc
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await button(page, 'Accedi').waitFor()
     assert.equal(await nameField(page).count(), 0)
+    await writeSignIn(page, username, password)
+    await button(page, 'Accedi').click()
+    await inMenu(page).waitFor()
   }, undefined, /401/)
+})
+
+test('SC-22: andando e tornando da «Nuova partita» non resta occupata nessuna scheda grafica, né un’immagine in memoria', async () => {
+  await withNewGame(async (page) => {
+    await startCounting(page)
+    await inMenu(page).waitFor()
+    const before = await whatRuns(page)
+    assert.equal(before.graphics, 0)
+    for (let times = 1; times <= 2; times++) {
+      await button(page, 'Nuova partita').click()
+      await nameField(page).pressSequentially('Roma')
+      // qui l'insegna è quella vera, e la disegna la scheda grafica
+      await signImage(page).and(page.locator('[src]')).waitFor()
+      assert.equal((await graphicsCards(page)).held, 1)
+      await button(page, 'Menu').click()
+      await inMenu(page).waitFor()
+      assert.equal((await graphicsCards(page)).held, 0, `tornando al menu per la ${times}ª volta la scheda grafica è ancora occupata`)
+    }
+    assert.deepEqual(await whatRuns(page), before)
+    assert.equal(await imagesKept(page), 0)
+  }, '/')
 })

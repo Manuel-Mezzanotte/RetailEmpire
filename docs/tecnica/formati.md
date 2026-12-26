@@ -455,6 +455,7 @@ export interface ShelfCard {
 | `parcel.onTheWay` | `left` | «Arriva tra 2 ore» (CO-57) |
 | `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
 | `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
+| `bags.missing` | – | Una cassa senza buste, anche se quella accanto le ha: «Qui mancano le buste di carta.» 💡 |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
 | `nothing.missing` | – | «Non manca niente.» |
 | `modules.room`, `modules.full` | – | Arredo da deposito: «Qui c’è ancora posto.», «Qui è tutto pieno.» 💡 |
@@ -604,14 +605,14 @@ Il frigo 017, com'è nel CSV e com'è nel gioco:
 
 Il latte fresco:
 
-`fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk misure=7.6x7.6x25.5;…`
+`fresh-milk;dept-chilled;Latte fresco;Fresh milk;LATTE;MILK;shape-milk-bottle;blu;freddo;1.25;24;0.60;1.60;alta;mano;node-dairy;1;no;2;1;guida;simili=fresh-milk;…`
 
 ```ts
 { id: 'fresh-milk', department: 'dept-chilled', name: { it: 'Latte fresco', en: 'Fresh milk' },
-  label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-bottle', color: 'blue', keeps: 'cold',
+  label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-milk-bottle', color: 'blue', keeps: 'cold',
   size: 125, crate: 24, cost: 60, price: 160, demand: 'high', carried: 'hand',
   node: 'node-dairy', ring: 1, variant: false, stage: 2, phase: 1, line: 84,
-  data: { similar: 'fresh-milk', measures: [76, 76, 255] } }
+  data: { similar: 'fresh-milk' } }
 ```
 
 Le buste di carta, che non si vendono:

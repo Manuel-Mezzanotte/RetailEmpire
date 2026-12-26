@@ -73,13 +73,13 @@ export class InHand {
   }
 
   /** Il rettangolo che un arredo occupa, e la freccia davanti al suo fronte. */
-  mark(marks: Marks, groundAt: (x: number, z: number) => number): void {
+  mark(marks: Marks): void {
     for (const { what, at, look } of this.shown) {
       if (!('model' in what) || !('facing' in at) || look === 'coming') continue
-      const { x, z, turn, width, depth } = standing(at, getFurniture(what.model)), ground = groundAt(x, z)
-      marks.add({ shape: 'spot', x, z, ground, width, length: depth, alpha: 1, tint: look })
+      const { x, z, turn, width, depth } = standing(at, getFurniture(what.model))
+      marks.add({ shape: 'spot', x, z, width, length: depth, alpha: 1, tint: look })
       const front = (at.facing % 2 ? width : depth) / 2 + ARROW.away + ARROW.length / 2
-      marks.add({ shape: 'arrow', x: x + Math.sin(turn) * front, z: z + Math.cos(turn) * front, turn, ground, width: ARROW.width, length: ARROW.length, alpha: 1, tint: look })
+      marks.add({ shape: 'arrow', x: x + Math.sin(turn) * front, z: z + Math.cos(turn) * front, turn, width: ARROW.width, length: ARROW.length, alpha: 1, tint: look })
     }
   }
   dispose(): void { this.ghosts.dispose() }

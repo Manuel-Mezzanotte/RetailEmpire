@@ -5,6 +5,8 @@ uguale al davanti e si legge. Le misure sono in millimetri, come sul foglio; `v`
 """
 import math
 
+from mathutils import Vector
+
 MM = 0.001
 
 
@@ -94,3 +96,58 @@ def slab(m, x0, x1, y0, y1, z0, z1, sheet, box, zone='label', side='body'):
     for i, n in enumerate(((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))):
         a, b = p[i], p[(i + 1) % 4]
         m.add([(*a, z0 * MM), (*b, z0 * MM), (*b, z1 * MM), (*a, z1 * MM)], [n] * 4, [[0, 1, 2, 3]], side)
+
+
+def skin(m, faces, zone='label', sheet=None, hard=40, inside=None):
+    """Facce qualsiasi, in millimetri: ogni angolo è (x, y, z) e, se è stampato, (x, y) sul foglio. Le normali si calcolano da sole: due
+    facce che si piegano di meno di `hard` gradi hanno il bordo morbido. `inside`: un punto dentro la forma, così ogni faccia guarda in fuori."""
+    todo, around = [], {}
+    spot = lambda c: tuple(round(v, 3) for v in c[:3])
+    for f in faces:
+        f = [c for i, c in enumerate(f) if spot(c) != spot(f[i - 1])]       # due punti insieme: la faccia ha un lato in meno
+        p = [Vector(c[:3]) for c in f]
+        n = sum(((p[i] - p[0]).cross(p[i + 1] - p[0]) for i in range(1, len(p) - 1)), Vector())
+        if n.length < 1e-3:
+            continue
+        if inside is not None and n.dot(sum(p, Vector()) / len(p) - Vector(inside)) < 0:
+            f, n = f[::-1], -n
+        todo.append((f, n))
+        for c in f:
+            around.setdefault(spot(c), []).append(n)
+    limit, at, verts, norms, uvs, out = math.cos(math.radians(hard)), {}, [], [], [], []
+    for f, n in todo:
+        face, way = [], n.normalized()
+        for c in f:
+            soft = sum((o for o in around[spot(c)] if o.normalized().dot(way) > limit), Vector()).normalized()
+            key = (spot(c), *(round(v, 3) for v in (*soft, *c[3:])))
+            if key not in at:
+                at[key] = len(verts)
+                verts.append(tuple(v * MM for v in c[:3]))
+                norms.append(tuple(soft))
+                uvs.append((c[3] / sheet[0], 1 - c[4] / sheet[1]) if sheet else None)
+            face.append(at[key])
+        out.append(face)
+    m.add(verts, norms, out, zone, uvs=uvs)
+
+
+def band(m, rings, sheet, seg=12, zone='label', hard=45):
+    """Una fascia stampata attorno a una forma tonda, che si ripete due volte: si legge davanti e dietro. rings: (raggio, z, y sul foglio), dal basso."""
+    wide, tall = sheet
+    lean = [math.atan2(r0 - r1, z1 - z0) for (r0, z0, _), (r1, z1, _) in zip(rings, rings[1:])]
+    for k, ((r0, z0, y0), (r1, z1, y1)) in enumerate(zip(rings, rings[1:])):
+        verts, norms, uvs = [], [], []
+        for i in range(seg + 1):
+            a = 2 * math.pi * i / seg - math.pi                             # il centro del foglio cade davanti
+            for r, z, y, near in ((r0, z0, y0, k - 1), (r1, z1, y1, k + 1)):
+                up = lean[k] if not 0 <= near < len(lean) or abs(lean[near] - lean[k]) > math.radians(hard) else (lean[k] + lean[near]) / 2
+                verts.append((r * math.cos(a) * MM, r * math.sin(a) * MM, z * MM))
+                norms.append((math.cos(a) * math.cos(up), math.sin(a) * math.cos(up), math.sin(up)))
+                uvs.append((2 * i / seg, 1 - y / tall))
+        m.add(verts, norms, [[2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1] for i in range(seg)], zone, uvs=uvs)
+
+
+def disc(m, r, z, sheet, centre, seg=12, zone='label'):
+    """Un coperchio tondo stampato: sul foglio è un cerchio grande uguale, con il centro in `centre`. Si legge stando davanti."""
+    points = [(math.cos(2 * math.pi * i / seg), math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+    m.add([(r * x * MM, r * y * MM, z * MM) for x, y in points], [(0, 0, 1)] * seg, [list(range(seg))], zone,
+          uvs=[((centre[0] + r * x) / sheet[0], 1 - (centre[1] - r * y) / sheet[1]) for x, y in points])

@@ -40,6 +40,26 @@ test('negozio-3d, 7.2: dopo un blocco del browser si salta a 0,2 secondi dalle r
   assert.equal(clock.time, 3.8)
 })
 
+test('negozio-3d, 7.2: fino a un secondo e mezzo di ritardo si accelera, al massimo di un quarto; oltre si salta', () => {
+  /** Quanta strada fa la vista in un decimo di secondo, se le regole sono avanti di `lag` secondi. */
+  const covered = (lag: number): number => {
+    const clock = new ViewClock()
+    clock.start(0, 1, false)
+    clock.message(lag * 1000, 1, false)
+    clock.tick(0.1)
+    return Math.round(clock.time * 10_000) / 10_000
+  }
+  assert.deepEqual([0.2, 0.4, 0.6, 0.7, 1.4].map(covered), [0.1, 0.11, 0.12, 0.125, 0.125])
+  assert.equal(covered(1.6), 1.4)
+  // con poco da parte si rallenta: a un decimo dalle regole va al 95%
+  const clock = new ViewClock()
+  clock.start(0, 1, false)
+  clock.message(200, 1, false)
+  clock.tick(0.1)
+  clock.tick(0.1)
+  assert.ok(Math.abs(clock.time - 0.195) < 1e-9, `${clock.time}`)
+})
+
 test('PA-43: in pausa la vista raggiunge le regole e si ferma lì, senza superarle', () => {
   const clock = new ViewClock()
   clock.start(0, 1, false)

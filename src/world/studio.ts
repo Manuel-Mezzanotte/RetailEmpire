@@ -53,6 +53,7 @@ const FORMAT = 'image/webp', FINE = 0.9
 /** Il cavalletto: la tela, la scheda grafica e le scene. Nasce con la prima domanda, e se la scheda si ferma rinasce alla prossima. */
 class Easel {
   private card: Card | null = null
+  private closed = false
   private readonly library: Library
   constructor(models: ModelSource) { this.library = new Library(models, () => {}) }
 
@@ -65,12 +66,18 @@ class Easel {
     return this.ready().blank(company, large ? 'large' : 'tile')
   }
   private ready(): Card {
-    if (this.card?.lost) this.close()
+    // mentre si scaricava, la pagina può essersi chiusa: una scheda grafica occupata adesso non la libererebbe più nessuno
+    if (this.closed) throw new Error('lo studio è chiuso')
+    if (this.card?.lost) this.free()
     return this.card ??= new Card()
   }
-  close(): void {
+  private free(): void {
     this.card?.dispose()
     this.card = null
+  }
+  close(): void {
+    this.closed = true
+    this.free()
   }
 }
 
@@ -110,6 +117,8 @@ class Card {
     this.entrance?.dispose()
     this.reflections.dispose()
     this.gl.dispose()
+    // senza, la scheda grafica resta occupata finché il browser non fa pulizia
+    this.gl.forceContextLoss()
   }
 }
 

@@ -2,32 +2,34 @@
 import assert from 'node:assert/strict'
 import type { Locator, Page } from 'playwright-core'
 import type { NewGame } from '../../../src/shared/envelopes'
-import { somebody } from '../../server/somebody'
+import { somebody, type Person } from '../../server/somebody'
 import { withPage } from '../../setup/browser'
 import { button, field, signUp } from './entry-page'
 
 export const CHOICES = ['Simbolo', 'Principale', 'Secondario', 'Avatar'] as const
 export type Choice = (typeof CHOICES)[number]
 
-/** Prima che la pagina parta, si mette fra lei e il browser: tiene da parte ciò che si dice alle regole, e le immagini che si fa da sola. */
+/** Prima che la pagina parta, si mette fra lei e il browser: tiene da parte ciò che si dice alle regole, e le immagini che si fa da sola finché non le libera. */
 const LISTEN = `(() => {
-  const post = Worker.prototype.postMessage, name = URL.createObjectURL
+  const post = Worker.prototype.postMessage, name = URL.createObjectURL, free = URL.revokeObjectURL
   window.__toRules = []
   window.__images = new Map()
   Worker.prototype.postMessage = function (said, ...rest) { window.__toRules.push(said); return post.call(this, said, ...rest) }
   URL.createObjectURL = (image) => { const address = name.call(URL, image); window.__images.set(address, image); return address }
+  URL.revokeObjectURL = (address) => { window.__images.delete(address); free.call(URL, address) }
 })()`
 declare const window: { readonly __toRules: readonly { readonly kind: string; readonly start?: NewGame }[]; readonly __images: ReadonlyMap<string, Blob> }
 
 /** Si registra e va in «Nuova partita». In `/dev/entry` le miniature sono finte e il negozio è la mappa piatta; le regole sono quelle vere. */
-export async function withNewGame(run: (page: Page) => Promise<void>, address = '/dev/entry', expected?: RegExp): Promise<void> {
+export async function withNewGame(run: (page: Page, person: Person) => Promise<void>, address = '/dev/entry', expected?: RegExp): Promise<void> {
   await withPage(address, async (page) => {
+    const person = somebody()
     await page.addInitScript(LISTEN)
     await page.reload()
-    await signUp(page, somebody())
+    await signUp(page, person)
     await button(page, 'Nuova partita').click()
     await nameField(page).waitFor()
-    await run(page)
+    await run(page, person)
   }, expected)
 }
 
@@ -51,6 +53,8 @@ export async function chosen(page: Page): Promise<Record<string, string | null>>
 export const signImage = (page: Page): Locator => page.getByRole('img', { name: 'L’insegna del tuo negozio' })
 /** L'insegna disegnata adesso: è quella finta, quindi il nome e i colori ci sono scritti dentro. */
 export const sign = (page: Page): Promise<string> => signImage(page).evaluate((image) => window.__images.get((image as HTMLImageElement).src)?.text() ?? '')
+/** Quante immagini la pagina tiene in memoria. */
+export const imagesKept = (page: Page): Promise<number> => page.evaluate(() => window.__images.size)
 /** Aspetta che sull'insegna ci sia tutto questo. */
 export async function signShows(page: Page, ...what: readonly string[]): Promise<void> {
   let now = ''

@@ -306,7 +306,7 @@ Si costruiscono una volta sola, in `src/ui/parts/`, con Base UI e Tailwind come 
 
 ### Le lingue
 
-- `src/text/it/` e `src/text/en/` hanno gli stessi file e le stesse voci. Se ne manca una il gioco non si costruisce.
+- `src/text/it/` e `src/text/en/` hanno gli stessi file e le stesse voci. Se ne manca una il gioco non si costruisce; se manca nel manuale, che è un elenco, si ferma `npm test`.
 - **Regole e server non scrivono mai frasi.** Mandano un codice con i suoi dati, `{ code: 'money.short', missing: 12000 }`, e il testo diventa «Ti mancano 120 €» o «You need €120 more». *Perché:* così la lingua si cambia anche a partita aperta (SC-185), e un salvataggio non contiene parole di una lingua sola.
 - I nomi di arredi e prodotti vengono dal CSV. A che cosa serve un arredo no: la frase sta in `src/text/it/furniture.ts` e `src/text/en/furniture.ts`, una per ogni arredo che si può comprare. Una prova si ferma se ne manca una (SC-222).
 - Importi, ore e percentuali si scrivono solo con `src/text/format.ts` (SC-186). Singolare e plurale con una funzione sola: all'italiano e all'inglese bastano due forme.
@@ -578,7 +578,7 @@ Dove è scritto «da AI Giants» si copia il file da `~/Desktop/MiniPCProgram/AI
 **8. I testi.**
 - `src/text/it`, `src/text/en`, `format.ts` e la prova delle voci. Dentro ci sono le frasi di tutti i motivi e di tutti gli avvisi di [formati.md](tecnica/formati.md), 3 e 7, in italiano e in inglese.
 - Un file per argomento, anche se ancora vuoto: motivi, avvisi, ciò che viene prima di giocare (`entry.ts`), barre, tablet, schede, arredi, manuale. *Perché:* nel primo giro ci scrivono in due, e così nessuno tocca il file dell'altro né l'indice.
-- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più. Se manca una riga inglese del manuale, invece, si ferma `npm test`.
+- *Fatto quando:* togliendo una voce inglese il gioco non si costruisce più; se la si toglie dal manuale, voce intera o una sua riga, si ferma `npm test`.
 
 **9. Le controfigure** della sezione 11, tutte e cinque.
 - *Fatto quando:* con le regole finte la mappa piatta mostra cinque clienti che girano, un frigo che si svuota e un rifiuto con il suo motivo.

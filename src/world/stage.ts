@@ -46,8 +46,10 @@ export interface Scene {
 /** Chi disegna: il mondo vero, o la mappa piatta. */
 export interface Painter {
   readonly camera: Camera
-  /** Prepara una partita. Finisce quando si può giocare. */
-  open(scene: Scene, progress: (doing: 'download' | 'prepare', done: PerMille) => void): Promise<void>
+  /** Scarica ciò che serve a disegnare una partita. `progress`: quanto ne è arrivato. */
+  load(scene: Scene, progress: (done: PerMille) => void): Promise<void>
+  /** Prepara la partita appena scaricata: da qui in poi si disegna. */
+  build(scene: Scene): void
   /** Un cambiamento è appena entrato nella copia del negozio. */
   changed(change: Change): void
   /** La finestra, in punti della pagina. */
@@ -94,8 +96,8 @@ class Stage implements World, Gestures {
   private told = { heldAt: '', asked: false }
   private dirty = true
   private last = 0
+  /** Il prossimo fotogramma, già chiesto al browser; 0 finché il negozio non è pronto. */
   private request = 0
-  private closed = false
   private readonly unlisten: () => void
   private readonly watcher: ResizeObserver
 
@@ -124,9 +126,16 @@ class Stage implements World, Gestures {
     this.camera.setLot(landOf(all.structure.lots))
     if (camera) this.camera.place(camera)
     else if (first) this.camera.fly(this.wholeShop(scene, 0), true, 0)
-    await this.painter.open(scene, (doing, done) => this.tell({ is: 'loading', doing, done }))
+    const says = (doing: 'download' | 'prepare', done: PerMille): void => { if (this.scene === scene) this.tell({ is: 'loading', doing, done }) }
+    says('download', 0)
+    await this.painter.load(scene, (done) => says('download', done))
+    // mentre si scaricava, il negozio può essere stato chiuso
+    if (this.scene !== scene) return
+    says('prepare', 0)
+    this.painter.build(scene)
+    says('prepare', 1000)
     this.dirty = true
-    if (!first || this.closed) return
+    if (this.request) return
     this.last = performance.now()
     this.request = requestAnimationFrame(this.next)
   }
@@ -139,7 +148,6 @@ class Stage implements World, Gestures {
   }
 
   close(): void {
-    this.closed = true
     cancelAnimationFrame(this.request)
     this.unlisten()
     this.watcher.disconnect()
@@ -212,7 +220,7 @@ class Stage implements World, Gestures {
 
   // ------------------------------------------------------------ il giro dei fotogrammi
   private readonly next = (now: number): void => {
-    if (this.closed || !this.scene) return
+    if (!this.scene) return
     this.request = requestAnimationFrame(this.next)
     const seconds = Math.min(LONGEST_FRAME, Math.max(0, (now - this.last) / 1000))
     this.last = now
@@ -241,8 +249,8 @@ class Stage implements World, Gestures {
     if (scene.mark && (scene.mark.left -= seconds) <= 0) scene.mark = null
     const moved = this.camera.tick(seconds)
     if (moved === 'stopped') this.tell({ is: 'camera', camera: this.camera.saved() })
-    // con la vista che si muove o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
-    if (this.pointerMoved || moved !== 'still' || !still) this.lookUnder(scene)
+    // con la vista che si muove, un muro che scende o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
+    if (this.pointerMoved || this.dirty || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
     this.dirty = this.painter.draw(seconds)
   }
@@ -264,7 +272,8 @@ class Stage implements World, Gestures {
     }
   }
 
-  private lookWithHand(scene: Scene, moved: boolean): void {
+  /** `again`: il posto va giudicato di nuovo, anche se è lo stesso. */
+  private lookWithHand(scene: Scene, again: boolean): void {
     const { hand } = scene, { what } = hand
     if (scene.over) {
       scene.over = null
@@ -279,16 +288,17 @@ class Stage implements World, Gestures {
       return
     }
     if ('dropper' in what) return
-    if (moved) hand.point(this.targetOf(what))
+    // la sagoma sta sempre sotto il puntatore, anche quando a muoversi è la vista: si compra solo dove si vede verde
+    const moved = hand.point(this.targetOf(what))
     if (!hand.at) {
       if (this.told.heldAt) {
         this.told.heldAt = ''
+        this.dirty = true
         this.tell({ is: 'held', x: 0, y: 0, what, at: null, why: null })
       }
-      this.dirty = true
       return
     }
-    if (moved) hand.judged(judge(scene.play, what, hand.at))
+    if (moved || again) hand.judged(judge(scene.play, what, hand.at))
     const point = this.ghostPoint(what, hand.at), { why, replaces, after } = hand.verdict
     // si avvisa quando cambia il posto, il motivo, o il punto dello schermo in cui scriverlo
     const now = JSON.stringify([hand.at, why, replaces, after, Math.round(point.x), Math.round(point.y)])
