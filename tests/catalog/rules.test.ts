@@ -197,7 +197,7 @@ test('CA-29: 24 reparti nelle quattro tappe della guida, con dieci prodotti cias
   assert.deepEqual(getDepartment('dept-deli').suggested.map((id) => getFurniture(id).code).sort(), ['052', '053', '054'])
 })
 
-test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, 78 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
-  assert.deepEqual([FURNITURE, PRODUCTS, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 78, 11, 152, 34])
+test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, 91 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
+  assert.deepEqual([FURNITURE, PRODUCTS, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 91, 11, 152, 34])
   assert.equal(PRODUCTS.filter(({ variant }) => variant).length, 45)
 })

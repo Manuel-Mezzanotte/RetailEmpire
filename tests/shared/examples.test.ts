@@ -49,10 +49,10 @@ test('formati, 8: il frigorifero 017, com’è nel gioco', () => {
 test('formati, 8: il latte fresco, com’è nel gioco', () => {
   const milk = {
     id: 'fresh-milk', department: 'dept-chilled', name: { it: 'Latte fresco', en: 'Fresh milk' },
-    label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-bottle', color: 'blue', keeps: 'cold',
+    label: { it: 'LATTE', en: 'MILK' }, shape: 'shape-milk-bottle', color: 'blue', keeps: 'cold',
     size: 125, crate: 24, cost: 60, price: 160, demand: 'high', carried: 'hand',
     node: 'node-dairy', ring: 1, variant: false, stage: 2, phase: 1,
-    data: { similar: 'fresh-milk', measures: [76, 76, 255] },
+    data: { similar: 'fresh-milk' },
   } as const satisfies ProductModel
   assert.deepEqual(objectExample("{ id: 'fresh-milk'"), milk)
 })
