@@ -35,7 +35,7 @@ export const cards: typeof italian = {
     },
     words: {
       building: 'You’re already assembling it.',
-      bringing: 'You’re already bringing the goods here.',
+      bringing: 'You’re already restocking it.',
       paid: ({ paid }) => `You paid ${money(paid)}`,
     },
   },
