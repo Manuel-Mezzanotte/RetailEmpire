@@ -27,7 +27,7 @@ test('le parole dei rifiuti: muri, spostamenti e vendite usano le frasi del capi
 
 test('le parole dei rifiuti: per la merce si legge la tabella del capitolo 3, tutta quella della fase 1', () => {
   const chapter = rowsOf('ME-102').filter((row) => row.at(-1) === '1').flatMap((row) => quotes(row[2]))
-  const mine = startsWith('order.', 'shelf.', 'restock.', 'takeBack.noRoom').map(said)
+  const mine = startsWith('order.', 'shelf.', 'restock.', 'rack.', 'takeBack.noRoom').map(said)
   assert.deepEqual(new Set([...mine, 'Ti mancano 5,90 €']), new Set(chapter))
 })
 

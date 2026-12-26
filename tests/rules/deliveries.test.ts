@@ -16,6 +16,7 @@ import { ACTION, TRUCK, readSegments } from '../../src/shared/frame'
 import { put, S, shopWith, type Piece } from './placing'
 import { go, must, newShop, pass, sound } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toShelf } from './stock'
+import { Viewer } from './viewer'
 
 type Goods = readonly [product: CatalogId, crates: number]
 /** Ordina, e dà l'ora di arrivo. */
@@ -185,7 +186,7 @@ test('ME-41: un collo si divide fra due moduli, e fra magazzino e scarico', () =
 test('ME-43: allo scarico un posto tiene un prodotto solo, al massimo un collo: trenta bottiglie di latte sono 24 e 6', () => {
   const state = newShop()
   toDock(state, 0, 'rice', 1)
-  advance(state, onTheWay(state, 10, [['fresh-milk', 30]]).arrives)
+  advance(state, onTheWay(state, 20, [['fresh-milk', 30]]).arrives)
   assert.deepEqual(atDock(state), [['rice', 1], ['fresh-milk', 24], ['fresh-milk', 6], null, null, null])
   advance(state, onTheWay(state, 10, [['fresh-milk', 20]]).arrives)
   assert.deepEqual(atDock(state).slice(1, 4), [['fresh-milk', 24], ['fresh-milk', 24], ['fresh-milk', 2]], 'i pezzi sfusi si riuniscono')
@@ -270,17 +271,17 @@ const goes = (start: string, corner: string, end: string): string[] => [
 test('il camion parte in tempo, sta allo scarico dieci minuti e se ne va', () => {
   const state = newShop()
   buy(state, ['rice', 1])
-  assert.deepEqual(seen(state, 600_000), [...comes('08:52', '08:57', '09:00'), ...goes('09:10', '09:13', '09:19')])
-  assert.deepEqual(state.truck, { doing: 'away', since: 559_000, brought: [], wake: null, order: state.truck.order })
+  assert.deepEqual(seen(state, 600_000), [...comes('08:47', '08:55', '09:00'), ...goes('09:10', '09:19', '09:29')])
+  assert.deepEqual(state.truck, { doing: 'away', since: 569_000, brought: [], wake: null, order: state.truck.order })
 })
 
 test('di un viaggio i pezzi di strada si mandano insieme, quando parte: alla svolta non si ferma', () => {
   const state = newShop()
   buy(state, ['rice', 1])
-  advance(state, 532_000 - 1)
+  advance(state, 527_000 - 1)
   takeFrame(state)
-  advance(state, 532_000)
-  assert.deepEqual(readSegments(takeFrame(state)).map(({ who, start, end }) => [who, start, end]), [[TRUCK, 0, 5], [TRUCK, 5, 8]])
+  advance(state, 527_000)
+  assert.deepEqual(readSegments(takeFrame(state)).map(({ who, start, end }) => [who, start, end]), [[TRUCK, 0, 8], [TRUCK, 8, 13]])
 })
 
 test('il camion è uno solo: se la prossima consegna è troppo vicina per andare e tornare, l’aspetta allo scarico', () => {
@@ -291,26 +292,79 @@ test('il camion è uno solo: se la prossima consegna è troppo vicina per andare
     buy(state, ['salt', 1])
     return seen(state, 700_000)
   }
-  // il primo arriva alle 09:00 e avrebbe finito alle 09:10. Per uscire e rientrare ci vogliono 9 minuti e 8
-  assert.deepEqual(second(27), [...comes('08:52', '08:57', '09:00'), ...goes('09:37', '09:40', '09:46')], 'alle 09:27 non farebbe in tempo')
-  assert.deepEqual(second(28), [...comes('08:52', '08:57', '09:00'), ...goes('09:10', '09:13', '09:19'), ...comes('09:20', '09:25', '09:28'), ...goes('09:38', '09:41', '09:47')])
+  // il primo arriva alle 09:00 e avrebbe finito alle 09:10. Per uscire e rientrare ci vogliono 19 minuti e 13
+  assert.deepEqual(second(42), [...comes('08:47', '08:55', '09:00'), ...goes('09:52', '10:01', '10:11')], 'alle 09:42 non farebbe in tempo')
+  assert.deepEqual(second(43), [...comes('08:47', '08:55', '09:00'), ...goes('09:10', '09:19', '09:29'), ...comes('09:30', '09:38', '09:43'), ...goes('09:53', '10:02', '10:12')])
   // se arriva mentre è lì, i dieci minuti ricominciano
-  assert.deepEqual(second(5), [...comes('08:52', '08:57', '09:00'), ...goes('09:15', '09:18', '09:24')])
+  assert.deepEqual(second(5), [...comes('08:47', '08:55', '09:00'), ...goes('09:15', '09:24', '09:34')])
   // e ciò che ha portato si somma, un prodotto per riga: è quello che dice la sua scheda
   const state = newShop()
-  onTheWay(state, 10, [['rice', 10], ['salt', 20]])
-  advance(state, onTheWay(state, 12, [['rice', 20]]).arrives)
+  onTheWay(state, 20, [['rice', 10], ['salt', 20]])
+  advance(state, onTheWay(state, 22, [['rice', 20]]).arrives)
   assert.deepEqual(state.truck.brought, [{ product: 'rice', units: 30 }, { product: 'salt', units: 20 }])
 })
 
+/** Che cosa c'è a bordo, ogni volta che la vista ne sa qualcosa, fino a un certo minuto. Ogni volta deve sapere ciò che saprebbe chi arrivasse allora. */
+function cargo(state: State, viewer: Viewer, until: number): (readonly [clock: string, ...crates: (readonly [CatalogId, number])[]])[] {
+  const told: (readonly [string, ...(readonly [CatalogId, number])[]])[] = []
+  while (state.now < until) {
+    advance(state, state.now + 100)
+    for (const change of viewer.next().changes) {
+      if (change.is === 'cargo') told.push([new Date(change.at * 60).toISOString().slice(11, 16), ...change.crates.map(({ product, units }) => [product, units] as const)])
+    }
+    viewer.same()
+  }
+  return told
+}
+
+test('la vista sa quali colli ci sono sul camion: quando parte per venire qui, e dopo ogni scarico, finché scende l’ultimo (ME-35)', () => {
+  const fits = newShop(), penne = ['penne', 24] as const, rice = ['rice', 10] as const, salt = ['salt', 20] as const
+  onTheWay(fits, 60, [['rice', 20], ['salt', 20]])
+  // due ordini nello stesso minuto sono un viaggio solo, e scendono uno dopo l'altro; quello di stasera non è su questo camion
+  onTheWay(fits, 60, [['penne', 24]])
+  onTheWay(fits, 600, [['flour', 12]])
+  assert.deepEqual(cargo(fits, new Viewer(fits), 540_000), [['07:47', rice, rice, salt, penne], ['08:00', penne], ['08:00', penne], ['08:00']])
+
+  // con due posti liberi allo scarico scendono due colli; il terzo e il sale restano a bordo finché un posto non si libera
+  const state = shopWith(['wall-shelf-large', 2, 2, S]), shelf = state.furniture.at(-1)!.id
+  label(state, shelf, 'penne')
+  for (const crate of [0, 1, 2, 3]) toDock(state, crate, 'penne', 24)
+  onTheWay(state, 60, [['rice', 30], ['salt', 20]])
+  const viewer = new Viewer(state)
+  assert.deepEqual(cargo(state, viewer, 500_000), [['07:47', rice, rice, rice, salt], ['08:00', rice, salt]])
+  // come nel gioco, i pezzi si muovono mentre il proprietario cammina
+  const free = (crate: number, col: number): void => {
+    must(state, go(col, 4))
+    const hands = { at: 'carried', person: ownerOf(state).id } as const
+    moveUnits(state, { product: 'penne', units: 24, from: { at: 'atDock', crate }, to: hands })
+    moveUnits(state, { product: 'penne', units: 24, from: hands, to: { at: 'onShelf', furniture: shelf, shelf: 1 } })
+  }
+  assert.deepEqual(cargo(state, viewer, 510_000), [], 'finché non cambia niente non se ne parla')
+  free(0, 3)
+  assert.deepEqual(cargo(state, viewer, 520_000).map(([, ...crates]) => crates), [[salt]])
+  free(1, 6)
+  assert.deepEqual(cargo(state, viewer, 560_000).map(([, ...crates]) => crates), [[]])
+
+  // nel freddo entrano solo i pezzi per cui c'è posto: di un prodotto scende per primo il collo già cominciato
+  const cold = shopWith(['cold-storage-rack', 16, 2, S]), id = cold.furniture.at(-1)!.id, most = holds(getFurniture('cold-storage-rack'), getProduct('fresh-milk'))
+  toShelf(cold, id, 1, 'fresh-milk', most - 10)
+  toShelf(cold, id, 2, 'fresh-milk', most)
+  for (const crate of [0, 1, 2, 3, 4, 5]) toDock(cold, crate, 'penne', 24)
+  onTheWay(cold, 60, [['fresh-milk', 48]])
+  assert.deepEqual(cargo(cold, new Viewer(cold), 500_000), [['07:47', ['fresh-milk', 24], ['fresh-milk', 24]], ['08:00', ['fresh-milk', 14], ['fresh-milk', 24]]])
+})
+
 test('la merce non aspetta mai il camion: se una consegna suona mentre lui è altrove, è già allo scarico (ME-34)', () => {
-  for (const [minutes, doing] of [[3, 'coming'], [16, 'leaving']] as const) {
-    const state = newShop(), first = onTheWay(state, 10, [['rice', 10]]).arrives
-    advance(state, first - 10_000 + minutes * 1_000 + (doing === 'leaving' ? 5_000 : 0))
+  for (const [minutes, doing] of [[-12, 'coming'], [11, 'leaving']] as const) {
+    const state = newShop(), first = onTheWay(state, 20, [['rice', 10]]).arrives
+    advance(state, first + minutes * 1_000)
     assert.equal(state.truck.doing, doing)
     // nel gioco non capita: fra l'ordine e l'arrivo ci sono almeno due ore
-    advance(state, onTheWay(state, 1, [['salt', 20]]).arrives)
+    const { arrives } = onTheWay(state, 1, [['salt', 20]]), viewer = new Viewer(state)
+    advance(state, arrives)
     sound(state)
+    viewer.next()
+    viewer.same()
     assert.deepEqual([state.truck.doing, state.truck.brought.at(-1)], ['here', { product: 'salt', units: 20 }])
     pass(state, 60)
     assert.deepEqual([state.truck.doing, atDock(state).slice(0, 2).map((spot) => spot?.[0]).sort()], ['away', ['rice', 'salt']])

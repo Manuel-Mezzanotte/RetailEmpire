@@ -3,6 +3,8 @@ import type { Cents, PerMille } from '../../shared/basics'
 
 /** Quante parti fa un intero: un'energia del 75% è 750, e una quota di un importo si divide per questo. */
 export const WHOLE: PerMille = 1_000                                    // SO-01
+/** Un centesimo di tutto, in millesimi. */
+export const PERCENT: PerMille = 10
 
 /** Per quanti giorni il registro si legge riga per riga. Dopo resta il totale di ogni voce. */
 export const LEDGER_DAYS = 7                                            // SO-29

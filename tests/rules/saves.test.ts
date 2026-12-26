@@ -142,7 +142,7 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
 function fullGame(seed = 7): State {
   const busy = new BusyShop(newShop(), seed), { state } = busy
   for (let i = 0; i < 2_000; i++) busy.step()
-  pay(state, { kind: 'goods', amount: -100, transport: 100, about: state.furniture[0].id })
+  pay(state, { kind: 'goods', about: state.furniture[0].id, lines: [], transport: 100 })
   state.plan.lots.push(1)
   state.plan.floorTints.push({ cell: cellNumber(at(3, 3)), tint: 5 })
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
