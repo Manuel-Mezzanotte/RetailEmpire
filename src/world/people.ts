@@ -54,6 +54,23 @@ export function jointsOf(wear: Pick<Wear, 'bones' | 'data'>, bones: readonly str
   return joints
 }
 
+/** Delle righe di pose, con quanto conta ognuna. */
+export type Lines = readonly (readonly [line: number, weight: number])[]
+/**
+ * Il punto del pavimento sotto il corpo in ogni posa, x e z: a metà fra il bacino e le due suole. *Perché:* una presa fa un passo avanti, e
+ * davanti a un'anta se ne fa uno indietro; se la macchia restasse al centro della casella, la persona sembrerebbe staccata da terra.
+ */
+export function underThe({ bones, poses, soles }: Pick<PeopleModel, 'bones' | 'poses' | 'soles'>): Float32Array {
+  const step = bones.length * 12, out = new Float32Array((poses.length / step) * 2), hips = bones.indexOf('hips') * 12, feet = [bones.indexOf('foot_l') * 12, bones.indexOf('foot_r') * 12]
+  const spot = (at: number, [x, y, z]: Point): number => poses[at] * x + poses[at + 1] * y + poses[at + 2] * z + poses[at + 3]
+  for (let i = 0; i < out.length; i++) {
+    // di una riga della tabella serve la prima fila, che è la x, e la terza, che è la z
+    const line = (i >> 1) * step + (i % 2) * 8
+    out[i] = spot(line + hips, [0, 0, 0]) / 2 + spot(line + feet[0], soles[0]) / 4 + spot(line + feet[1], soles[1]) / 4
+  }
+  return out
+}
+
 export interface Outfit {
   /** I pezzi, con la forma che hanno nel file e i loro colori. Il corpo c'è sempre. */
   readonly wears: readonly { readonly part: Part; readonly shape: string; readonly colors: readonly string[] }[]
@@ -119,6 +136,8 @@ export class People {
   private readonly dressed = new Map<number, { readonly outfit: Outfit; readonly look: Look; readonly colors: number }>()
   private readonly material: Material
   private readonly shadow: Material
+  /** Per ogni posa, il punto del pavimento sotto il corpo: x e z. */
+  private readonly under: Float32Array
   /** Come una persona si mette al suo posto: serve anche a chi la disegna fuori dalle serie. */
   readonly recipe: Recipe
   private stale = false
@@ -131,6 +150,7 @@ export class People {
     this.recipe = recipeFor(this.poses, this.who)
     this.material = wardrobe.opaque(this.recipe, faces.texture)
     this.shadow = wardrobe.shadow(this.recipe)
+    this.under = underThe(model)
   }
 
   /** Una persona che entra, nella riga che ha nel movimento. */
@@ -223,14 +243,45 @@ export class People {
     }
   }
 
+  /** Dove sta adesso sul pavimento: ci stanno la sua macchia e il suo anello, e lì la si clicca. */
+  ground(row: number, motion: Motion, acting: Acting): readonly [x: number, z: number] {
+    const { under } = this, height = this.heightOf(row), cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
+    let x = 0, z = 0
+    for (const [line, weight] of [[acting.now[row], acting.weight[row]], [acting.before[row], 1 - acting.weight[row]]]) {
+      if (weight <= 0) continue
+      const whole = Math.floor(line), part = line - whole, next = part ? whole + 1 : whole
+      x += weight * (under[whole * 2] + (under[next * 2] - under[whole * 2]) * part)
+      z += weight * (under[whole * 2 + 1] + (under[next * 2 + 1] - under[whole * 2 + 1]) * part)
+    }
+    return [motion.x[row] + height * (x * cos + z * sin), motion.z[row] + height * (z * cos - x * sin)]
+  }
+
   /** Il palmo, adesso: 0 il sinistro, 1 il destro. */
   palm(row: number, side: 0 | 1, motion: Motion, acting: Acting): Point { return this.pointOn(row, side ? 'hand_r' : 'hand_l', this.model.palms[side], motion, acting) }
   /** Il centro della base di ciò che si porta con due mani. */
   prop(row: number, motion: Motion, acting: Acting): Point { return this.pointOn(row, 'prop', this.model.prop, motion, acting) }
+  /** Quanta strada fa la mano che ne fa di più, da una posa all'altra. */
+  between(from: number, to: number): number {
+    const way = (side: 0 | 1): number => {
+      const bone = side ? 'hand_r' : 'hand_l', [x, y, z] = this.posed(bone, this.model.palms[side], [[from, 1]]), [toX, toY, toZ] = this.posed(bone, this.model.palms[side], [[to, 1]])
+      return Math.hypot(toX - x, toY - y, toZ - z)
+    }
+    return Math.max(way(0), way(1))
+  }
+  /**
+   * Dove arrivano le mani di chi guarda a sud, rispetto a dove sta: il palmo destro, o ciò che porta con due mani. Le righe delle pose con
+   * il loro peso: serve a sapere prima di un gesto dove bisogna mettersi.
+   */
+  reach(hands: 'palm' | 'prop', lines: Lines): Point { return hands === 'palm' ? this.posed('hand_r', this.model.palms[1], lines) : this.posed('prop', this.model.prop, lines) }
   /** Dove si trova adesso un punto attaccato a un osso. */
   private pointOn(row: number, bone: string, point: Point, motion: Motion, acting: Acting): Point {
-    const { poses, bones } = this.model, joint = bones.indexOf(bone), out = [0, 0, 0], step = bones.length * 12
-    const add = (line: number, weight: number): void => {
+    const height = this.heightOf(row), cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
+    const [x, y, z] = this.posed(bone, point, [[acting.now[row], acting.weight[row]], [acting.before[row], 1 - acting.weight[row]]]).map((value) => value * height)
+    return [motion.x[row] + x * cos + z * sin, y, motion.z[row] - x * sin + z * cos]
+  }
+  private posed(bone: string, point: Point, lines: Lines): Point {
+    const { poses, bones } = this.model, joint = bones.indexOf(bone), out: [number, number, number] = [0, 0, 0], step = bones.length * 12
+    for (const [line, weight] of lines) {
       const whole = Math.floor(line), part = line - whole
       for (const [at, share] of [[whole, weight * (1 - part)], [whole + 1, weight * part]] as const) {
         if (share <= 0) continue
@@ -238,11 +289,7 @@ export class People {
         for (let k = 0; k < 3; k++) out[k] += share * (poses[from + k * 4] * point[0] + poses[from + k * 4 + 1] * point[1] + poses[from + k * 4 + 2] * point[2] + poses[from + k * 4 + 3])
       }
     }
-    add(acting.now[row], acting.weight[row])
-    add(acting.before[row], 1 - acting.weight[row])
-    const height = this.heightOf(row), cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
-    const [x, y, z] = out.map((value) => value * height)
-    return [motion.x[row] + x * cos + z * sin, y, motion.z[row] - x * sin + z * cos]
+    return out
   }
 
   dispose(): void {

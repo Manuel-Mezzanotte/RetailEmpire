@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { WorldEvent } from '@/shared/world'
-import type { RunningShop } from '@/stand-in/world'
-import { runShop } from '@/stand-in/world'
+import type { Order, RunningShop } from '@/stand-in/world'
+import { RealShop, runShop } from '@/stand-in/world'
 import { createWorld, siteModels } from '@/world'
 
 const QUALITIES = ['high', 'medium', 'low'] as const
@@ -12,7 +12,8 @@ const QUALITIES = ['high', 'medium', 'low'] as const
  * Il negozio vero in 3D, con le regole finte: cinque clienti, il proprietario, lo scarico. Nell'indirizzo si possono scrivere `quality`,
  * `language`, `walls=high`, `from` (da quanti secondi è aperto) e la vista: `x`, `z`, `distance`, `turn`. Con `hold` si ha in mano un arredo o un
  * pezzo di muro, scritto con il suo nome nel catalogo: R lo gira. Con `late` i modelli che servono dopo l'apertura arrivano solo quando si
- * preme M. La barra spaziatrice ferma il tempo, L cambia lingua.
+ * preme M. La barra spaziatrice ferma il tempo, L cambia lingua; con `still` si parte fermi. Con `game` c'è una partita pronta con le regole
+ * vere, e `do` è l'elenco dei suoi ordini: `[[0,{"do":"owner.work",…}]]`, ognuno dopo tanti secondi.
  */
 export function StylePage() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -44,9 +45,11 @@ export function StylePage() {
     world.view({ floor: 0, walls: asked.get('walls') === 'high' ? 'high' : 'low', from: 'inside', grid: asked.has('grid') })
     const held = asked.get('hold')
     const camera = asked.has('x') ? { x: number('x', 57), z: number('z', 72), distance: number('distance', 24), turn: number('turn', 0.3), floor: 0 } : null
-    runShop(world, camera, number('from', 0), problem).then((running) => {
+    const game = asked.get('game'), orders = JSON.parse(asked.get('do') ?? '[]') as Order[]
+    runShop(world, camera, number('from', 0), problem, game ? new RealShop(game, orders) : undefined).then((running) => {
       if (closed) { running.close(); return }
       shop = running
+      if (asked.has('still')) shop.pause(true)
       if (held) world.hold(held.startsWith('structure-') ? { piece: held } : { model: held })
       setSays(missing.size ? `pronto · mancano ${[...missing].join(', ')}` : 'pronto')
     }).catch(problem)

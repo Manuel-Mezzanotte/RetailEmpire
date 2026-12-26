@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { useKeys } from '../keys'
 
 /** Quanto scorre un tasto: una riga, o quasi tutto ciò che si vede, così resta una riga da cui riprendere a leggere. */
@@ -21,15 +21,7 @@ interface ScrollerProps {
  * la tastiera (SC-166): dopo un clic non è più da nessuna parte, e il browser non saprebbe che cosa far scorrere.
  */
 export function Scroller({ children, className, point }: ScrollerProps) {
-  const box = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const { current } = box
-    if (!current || !point) return
-    current.scrollTop = point.top
-    const follow = (): void => { point.top = current.scrollTop }
-    current.addEventListener('scroll', follow, { passive: true })
-    return () => current.removeEventListener('scroll', follow)
-  }, [point])
+  const box = usePoint(point)
   useKeys('panel', ({ key }) => {
     const { current } = box
     if (!current) return false
@@ -40,4 +32,18 @@ export function Scroller({ children, className, point }: ScrollerProps) {
   })
   // il margine negativo lascia posto al bordo di ciò che si sceglie con Tab: se no il riquadro lo taglierebbe
   return <div ref={box} className={cn('-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1', className)}>{children}</div>
+}
+
+/** Per un riquadro che scorre: lo riporta dov'era, e da lì in poi lo segue. */
+export function usePoint(point?: Point): RefObject<HTMLDivElement | null> {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const { current } = box
+    if (!current || !point) return
+    current.scrollTop = point.top
+    const follow = (): void => { point.top = current.scrollTop }
+    current.addEventListener('scroll', follow, { passive: true })
+    return () => current.removeEventListener('scroll', follow)
+  }, [point])
+  return box
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import type { GameToOpen, OpenWire } from '@/runtime/client'
+import type { Notice } from '@/shared/notices'
 import type { Studio } from '@/shared/world'
 import { useLanguage } from '../language'
 import { SmallWindowNotice } from '../parts/full-screen-notice'
@@ -19,13 +20,18 @@ interface GameScreenProps {
   readonly onStatus: (status: GameStatus) => void
   /** La pagina «Partita»: chi apre la partita sa salvarla e uscirne. L'ingranaggio la apre nel tablet; se manca non c'è nemmeno lui (SC-15). */
   readonly gamePage?: ReactNode
+  /**
+   * Gli avvisi che aggiunge chi apre la partita, e non le regole: «La partita non si salva» (PA-104). Passano sotto la campana davanti agli
+   * altri. L'`id` sta sotto lo zero, e uno che ricomincia ha un `since` nuovo: così si legge un'altra volta.
+   */
+  readonly notices?: readonly Notice[]
   readonly createWorld?: CreateWorld
   readonly createStudio?: () => Studio
   readonly openWire?: OpenWire
 }
 
 /** La schermata del negozio: compare e apre la partita, se ne va e la chiude. Sopra il negozio ci sono barre, tablet e schede. */
-export function GameScreen({ game, onStatus, gamePage, createWorld, createStudio, openWire }: GameScreenProps) {
+export function GameScreen({ game, onStatus, gamePage, notices, createWorld, createStudio, openWire }: GameScreenProps) {
   const screen = useRef<HTMLDivElement>(null), place = useRef<HTMLDivElement>(null), [shop, setShop] = useState<OpenShop | null>(null), language = useLanguage()
   // si parte da «Media» (AS-135)
   const settings = () => ({ quality: 'medium', language, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches } as const)
@@ -49,7 +55,7 @@ export function GameScreen({ game, onStatus, gamePage, createWorld, createStudio
   return (
     <div ref={screen} className="fixed inset-0 overflow-hidden select-none">
       <div ref={place} className="absolute inset-0" />
-      {shop && <ShopView shop={shop} gamePage={gamePage} />}
+      {shop && <ShopView shop={shop} gamePage={gamePage} notices={notices} />}
       <InBrowser><SmallWindowNotice /></InBrowser>
     </div>
   )

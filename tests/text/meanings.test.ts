@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Reasons } from '@/shared/reasons'
-import { bars, cards, entry, furniture, manual, parts, sayNotice, sayReason, tablet, type SpokenReason } from '@/text'
+import { bars, bell, cards, entry, furniture, manual, parts, sayNotice, sayReason, tablet, type SpokenReason } from '@/text'
 import type { Topic } from '@/text/sentences'
 import { asInChapters, quotes, quotesOf, rowsOf } from './chapters'
 import { moreNotices, notices, spoken as spokenNotices } from './examples/notices'
@@ -93,7 +93,7 @@ test('nessuna scritta è vuota, in nessuna delle due lingue', () => {
     if (typeof text === 'object' && text !== null) for (const [name, inside] of Object.entries(text as Topic)) look(`${where}.${name}`, inside)
   }
   for (const language of ['it', 'en'] as const) {
-    for (const [name, topic] of Object.entries({ bars, cards, entry, furniture, manual, parts, tablet })) look(`${name}.${language}`, topic[language])
+    for (const [name, topic] of Object.entries({ bars, bell, cards, entry, furniture, manual, parts, tablet })) look(`${name}.${language}`, topic[language])
     for (const list of [reasons, moreReasons]) for (const reason of spoken(list)) look(`${reason.code}.${language}`, sayReason(reason, language))
     for (const list of [notices, moreNotices]) for (const notice of spokenNotices(list)) look(`${notice.code}.${language}`, sayNotice(notice, language))
   }

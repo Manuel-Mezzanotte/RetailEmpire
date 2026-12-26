@@ -119,7 +119,7 @@ export class Feet {
     if (state[foot] !== STEPPING) {
       // dove deve stare: nella posa verso cui si va, con il corpo già arrivato e girato, al massimo di un quarto di giro alla volta
       const yaw = motion.yaw[row], turn = Math.max(-MOST_TURN, Math.min(MOST_TURN, turnBetween(yaw, motion.restYaw(row))))
-      const x = this.across(row, acting, side, height, 1, motion.restX(row), yaw + turn), z = this.along(row, acting, side, height, 1, motion.restZ(row), yaw + turn)
+      const x = this.across(row, acting, side, height, 1, motion.standX(row), yaw + turn), z = this.along(row, acting, side, height, 1, motion.standZ(row), yaw + turn)
       const off = Math.hypot(memory[at] - x, memory[at + 1] - z), flying = state[foot] === FREE
       // uno alla volta: l'altro intanto regge il corpo. Chi è per aria si posa comunque
       if (!flying && (off <= OFF || state[foot ^ 1] !== DOWN)) return

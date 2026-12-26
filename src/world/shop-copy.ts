@@ -2,6 +2,7 @@
 // Calcolo puro. Ciò che arriva non si modifica mai: qui dentro si cambia solo la nostra copia.
 import type { CatalogId, Cell, Cents, Slot, Tint } from '../shared/basics'
 import { cellNumber } from '../shared/basics'
+import { NONE } from '../shared/frame'
 import type { Change, DockCrate, FurnitureLook, Holding, PersonLook, StructureLook } from '../shared/frame'
 import type { Snapshot } from '../shared/snapshot'
 import { onGrid } from './grid'
@@ -11,6 +12,9 @@ export type Face = Snapshot['people'][number]['face']
 
 export interface ShownFurniture { readonly slot: Slot; now: FurnitureLook; icon: Icon; shelf: number | undefined }
 export interface ShownPerson { readonly who: Slot; readonly person: PersonLook; holds: Holding | null; face: Face; hurry: boolean }
+
+/** Un posto dello scarico senza collo. */
+const EMPTY = { product: null, units: 0 }
 
 export class ShopCopy {
   readonly name: string
@@ -130,6 +134,12 @@ export class ShopCopy {
     }
   }
 
+  /** Che cosa c'è su un ripiano, da 1. Come nei tratti, l'arredo `NONE` è lo scarico, e i ripiani sono i suoi posti. `null`: non c'è quel ripiano. */
+  shelf(slot: Slot, shelf: number): { readonly product: CatalogId | null; readonly units: number } | null {
+    if (slot !== NONE) return this.furniture.get(slot)?.now.shelves[shelf - 1] ?? null
+    const crate = this.dock[shelf - 1]
+    return crate === undefined ? null : crate ?? EMPTY
+  }
   /** La stanza di una casella: 0 fuori. */
   roomAt(cell: Cell): number { return onGrid(cell) ? this.structure.rooms[cell.floor]?.[cellNumber({ ...cell, floor: 0 })] ?? 0 : 0 }
   /** L'arredo con questo id. Alla pagina si parla con gli id, mai con i posti dei messaggi, che si riusano. */

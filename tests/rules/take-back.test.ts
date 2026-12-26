@@ -318,7 +318,7 @@ test('nella scheda «Riporta in magazzino» c’è su ogni ripiano in sala, spen
   story(state)
 })
 
-test('alla vista: toglie il collo dal ripiano, e lo posa nel retro; di ogni gesto quale ripiano e quanti pezzi (ME-51, ME-63)', () => {
+test('alla vista: prende il collo dal ripiano, e lo posa nel retro; di ogni gesto quale ripiano e quanti pezzi (ME-51, ME-63)', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 17, 2, S]), [fridge, cold] = lastIds(state, 2), { furniture: places } = beside(state)
   toShelf(state, fridge, 3, 'butter', 20)
   standAt(state, 4, 3)
@@ -327,11 +327,11 @@ test('alla vista: toglie il collo dal ripiano, e lo posa nel retro; di ogni gest
   const said: unknown[] = []
   while (state.tasks.length > 0) {
     advance(state, state.now + 100)
-    for (const { action, furniture, shelf, units, start, end } of readSegments(takeFrame(state))) {
-      if (action !== ACTION.walk && action !== ACTION.idle) said.push([action, furniture, shelf, units, Math.round((end - start) * 1_000)])
+    for (const { action, puts, furniture, shelf, units, start, end } of readSegments(takeFrame(state))) {
+      if (action !== ACTION.walk && action !== ACTION.idle) said.push([action, puts ? 'posa' : 'prende', furniture, shelf, units, Math.round((end - start) * 1_000)])
     }
   }
-  assert.deepEqual(said, [[ACTION.crate, places.of(fridge), 3, 20, 2_500], [ACTION.crate, places.of(cold), 1, 20, 1_000]])
+  assert.deepEqual(said, [[ACTION.crate, 'prende', places.of(fridge), 3, 20, 2_500], [ACTION.crate, 'posa', places.of(cold), 1, 20, 1_000]])
 })
 
 /** Mezz'ora di merce che torna indietro, fermandosi e cambiando idea. */

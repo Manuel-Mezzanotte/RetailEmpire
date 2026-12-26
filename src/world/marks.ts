@@ -1,10 +1,10 @@
-// I segni per terra, tutti in una chiamata: la macchia d'ombra sotto le persone, l'anello e la strada del proprietario (AS-88), il
+// I segni per terra, tutti in una chiamata: la macchia d'ombra sotto le persone e sotto il camion, l'anello e la strada del proprietario (AS-88), il
 // cerchietto di dove lo si è mandato (SC-38), il rettangolo e la freccia sotto una sagoma (AS-101). Ogni segno è un rettangolo piatto, e lo
 // shader ci disegna dentro la sua forma.
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import { GHOST_COLORS } from './ghosts'
 
-const SHAPES = { blob: 0, ring: 1, dash: 2, circle: 3, spot: 4, arrow: 5 } as const
+const SHAPES = { blob: 0, ring: 1, dash: 2, circle: 3, spot: 4, arrow: 5, shade: 6 } as const
 const TINTED = { owner: 0, yes: 1, no: 2, coming: 3 } as const
 export interface Mark {
   readonly shape: keyof typeof SHAPES
@@ -36,7 +36,10 @@ void main() {
   vec3 tint = uTints[vTint];
   float away = length(vAt / vSize), soft = fwidth(away);
   if (vShape == ${SHAPES.blob}) { float dark = 1.0 - smoothstep(0.15, 1.0, away); gl_FragColor = vec4(0.03, 0.05, 0.06, dark * vAlpha); }
-  else if (vShape == ${SHAPES.dash}) {
+  else if (vShape == ${SHAPES.shade}) {
+    /* scura fino a mezzo metro dal bordo, poi sfuma, con gli angoli tondi */
+    float dark = 1.0 - smoothstep(0.0, 1.0, length(max(abs(vAt) - vSize + 0.5, 0.0)) / 0.5); gl_FragColor = vec4(0.03, 0.05, 0.06, dark * vAlpha);
+  } else if (vShape == ${SHAPES.dash}) {
     vec2 out2 = abs(vAt) - vSize + 0.03; float edge = max(out2.x, out2.y), thin = fwidth(edge);
     gl_FragColor = vec4(mix(tint, uEdge, smoothstep(-thin, thin, edge + 0.004)), (1.0 - smoothstep(0.03 - thin, 0.03, edge)) * vAlpha);
   } else if (vShape == ${SHAPES.spot}) {
