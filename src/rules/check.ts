@@ -5,6 +5,8 @@ import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
+import { reservesOf } from './goods/reserved'
+import { capacityOf, contentsOf, keyOf } from './goods/stay'
 import { stow } from './goods/stow'
 import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
@@ -14,7 +16,7 @@ import { waitingFor } from './plan/waiting'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, unpack } from './saves/pack'
 import { findById, type State } from './state'
-import { nextFor } from './tasks/jobs'
+import { nextFor, tripFor } from './tasks/jobs'
 import { isDoing, taskOf } from './tasks/tasks'
 import { gather } from './time/wakes'
 import { walkersOf } from './walk/walk'
@@ -84,6 +86,28 @@ function* truckGoesOn(state: State): Iterable<Problem> {
   }
 }
 
+/**
+ * Ciò che è riservato c'è: i pezzi sono lì, il posto basta, ed è per un prodotto solo (ME-06, ME-07). Chi lavora sa da dove ha preso ciò che
+ * ha in mano; un cliente non lo rimette a posto.
+ */
+function* promisesKept(state: State): Iterable<Problem> {
+  const reserves = reservesOf(state)
+  for (const { place, product, units, room } of reserves.values()) {
+    const there = contentsOf(state, place), most = capacityOf(state, place, product), where = `${place.at} ${keyOf(place)}`
+    if (!there || (there.product ?? product) !== product) yield { rule: 'ME-06', says: `${where}: è riservato a ${product}, e c'è ${there ? there.product : 'più niente'}` }
+    else if (units > there.units) yield { rule: 'ME-06', says: `${where}: ${units} × ${product} sono riservati, e ce ne sono ${there.units}` }
+    else if (there.units + room > most) yield { rule: 'ME-07', says: `${where}: ${there.units} × ${product}, più ${room} che arrivano; ce ne stanno ${most}` }
+  }
+  for (const { id, kind, goods } of state.people) {
+    const trip = state.tasks.find(({ who }) => who === id)?.trip, promised = [...goods.map(({ product, home }) => ({ product, place: home })), ...(trip ? [...trip.take, ...trip.put].map(({ place }) => ({ product: trip.product, place })) : [])]
+    for (const { product, place } of promised) {
+      if ((place === null) !== (kind === 'customer')) yield { rule: 'ME-07', says: `${kind} ${id} ha ${product}, ${place ? `da rimettere in ${place.at} ${keyOf(place)}` : 'e non sa da dove viene'}` }
+      const other = place && reserves.get(keyOf(place))?.product
+      if (other && other !== product) yield { rule: 'ME-13', says: `${place.at} ${keyOf(place)}: è riservato a ${other} e a ${product}` }
+    }
+  }
+}
+
 /** Gli XP crescono soltanto, il livello parte da 1 e i punti si spendono finché ce ne sono (SV-01, SV-05). */
 function* growthAdds({ growth: { xp, level, points } }: State): Iterable<Problem> {
   if (xp < 0 || level < 1 || points < 0) yield { rule: 'SV-01', says: `livello ${level}, con ${xp} XP e ${points} punti` }
@@ -139,10 +163,11 @@ function* tasksGoOn(state: State): Iterable<Problem> {
   for (const task of state.tasks) {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person || taskOf(state, person) !== task) yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }
-    else if (nextFor(state, person, work) === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+    else if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
+    else if (nextFor(state, person, task) === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
   }
   for (const person of state.people) if (person.gesture) {
-    const { id, kind, from, gesture } = person, task = taskOf(state, person), next = task ? nextFor(state, person, task.work) : null
+    const { id, kind, from, gesture } = person, task = taskOf(state, person), next = task ? nextFor(state, person, task) : null
     if (from !== null || next === null || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
   }
   for (const { id, model, state: stage, built } of state.furniture) {
@@ -211,4 +236,6 @@ function* savesAgain(state: State): Iterable<Problem> {
   }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, nothingEmpty, truckGoesOn, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [
+  goodsAdd, goodsFit, nothingEmpty, truckGoesOn, promisesKept, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain,
+]

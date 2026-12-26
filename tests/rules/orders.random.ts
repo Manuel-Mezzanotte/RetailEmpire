@@ -1,16 +1,17 @@
 // Ordini a caso. Ogni conto delle regole si confronta con lo stesso fatto nel modo più semplice e più lento: un pezzo alla volta, e un
-// collo alla volta rifacendo tutto da capo (ME-30…32, ME-36, ME-40). E ciò che si è pagato, quando arriva, trova sempre posto.
+// collo alla volta rifacendo tutto da capo (ME-30…32, ME-36, ME-40). Il carrello lo dice prima (ME-28), il comando fa lo stesso, e ciò che
+// si è pagato, quando arriva, trova sempre posto.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, apply, check, type State } from '../../src/rules'
+import { advance, apply, check, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { boardAfterArrivals, neededAt } from '../../src/rules/goods/incoming'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
-import { planOrder } from '../../src/rules/goods/order'
 import { boardOf, type Board } from '../../src/rules/goods/stow'
 import { ownerOf } from '../../src/rules/people/owner'
 import type { CatalogId } from '../../src/shared/basics'
 import type { OrderLine } from '../../src/shared/commands'
+import type { CartPage } from '../../src/shared/pages/cart'
 import { MODELS, PRODUCTS, fitsIn } from './by-hand'
 import { put, S } from './placing'
 import { clock, newShop } from './shop'
@@ -26,16 +27,16 @@ const slotsOf = ({ furniture, dock }: State): Slot[] => [
   }))),
   ...dock.map((spot) => ({ dock: true, label: null, most: (product: CatalogId) => PRODUCTS[product].crate, product: spot?.product ?? null, units: spot?.units ?? 0 })),
 ]
-/** Un pezzo che entra sceglie il suo posto, guardandoli tutti da capo (ME-40). Dice se l'ha trovato. */
-function enter(slots: readonly Slot[], product: CatalogId): boolean {
+/** Un pezzo che entra sceglie il suo posto, guardandoli tutti da capo (ME-40). Se non c'è, `null`. */
+function enter(slots: readonly Slot[], product: CatalogId): Slot | null {
   const open = slots.filter((slot) => (slot.product === null || slot.product === product) && slot.units < slot.most(product))
   const racks = open.filter(({ dock }) => !dock), dock = open.filter((slot) => slot.dock)
   const spot = racks.find(({ label }) => label === product) ?? racks.find((one) => one.label === null && one.product === product)
     ?? racks.find((one) => one.label === null && one.product === null) ?? dock.find((one) => one.product === product) ?? dock[0]
-  if (!spot) return false
+  if (!spot) return null
   spot.product = product
   spot.units++
-  return true
+  return spot
 }
 type Pile = readonly [product: CatalogId, units: number]
 /** Quanti pezzi restano fuori, un prodotto dopo l'altro. */
@@ -56,6 +57,19 @@ function proposal(state: State, lines: readonly OrderLine[]): OrderLine[] {
   }
   return kept
 }
+/** Quanti colli di un ordine che ci sta finiranno in magazzino e quanti allo scarico: chi ha anche un pezzo solo fuori conta lì (ME-41). */
+function placesOf(state: State, lines: readonly OrderLine[]): [stockroom: number, dock: number] {
+  const slots = slotsOf(state)
+  outside(slots, coming(state))
+  let all = 0, dock = 0
+  for (const { product, crates } of lines) {
+    let units = 0
+    for (let unit = 0; unit < crates * PRODUCTS[product].crate; unit++) if (enter(slots, product)?.dock) units++
+    dock += Math.ceil(units / PRODUCTS[product].crate)
+    all += crates
+  }
+  return [all - dock, dock]
+}
 const seenBy = (board: readonly Pick<Slot, 'product' | 'units'>[]) => board.map(({ product, units }) => (units === 0 ? null : [product, units]))
 
 test('ordini a caso: il preventivo è quello fatto un collo alla volta, la merce finisce dove dice ME-40, e ciò che si è pagato trova sempre posto', (context) => {
@@ -72,11 +86,13 @@ test('ordini a caso: il preventivo è quello fatto un collo alla volta, la merce
 
     const buy = (move: number): void => {
       const lines = [...new Set(Array.from({ length: 1 + upTo(4) }, () => one(ids)))].map((product) => ({ product, crates: 1 + upTo(upTo(3) === 0 ? 30 : 4) }))
-      const plan = planOrder(state, lines), byHand = proposal(state, lines), sum = (some: readonly OrderLine[]): number => some.reduce((all, { crates }) => all + crates, 0)
-      assert.deepEqual(plan.fits, byHand, where(move))
+      const byHand = proposal(state, lines), sum = (some: readonly OrderLine[]): number => some.reduce((all, { crates }) => all + crates, 0), over = sum(lines) - sum(byHand)
       const cost = lines.reduce((total, { product, crates }) => total + crates * (PRODUCTS[product].crate * PRODUCTS[product].cost + 50), 150)
-      const reply = apply(state, { do: 'goods.order', lines, cost }), over = sum(lines) - sum(byHand)
-      if (over > 0) assert.deepEqual(reply, { ok: false, why: { code: 'order.noRoom', crates: over, fits: sum(byHand) } }, where(move))
+      const page = readPage(state, { page: 'cart', cart: lines }) as CartPage, noRoom = over > 0 ? { code: 'order.noRoom', crates: over, fits: sum(byHand) } : null
+      assert.deepEqual([page.can.pay, page.smaller, page.total, page.after], [noRoom, noRoom && byHand, cost, state.money.balance - cost], where(move))
+      assert.deepEqual([page.stockroom, page.dock], placesOf(state, byHand), where(move))
+      const reply = apply(state, { do: 'goods.order', lines, cost })
+      if (over > 0) assert.deepEqual(reply, { ok: false, why: noRoom }, where(move))
       else assert.ok(reply.ok, `${where(move)}: ${JSON.stringify(reply)}`)
       count(over > 0 ? 'non ci sta' : 'ordine')
       if (over === 0 || byHand.length === 0) return

@@ -9,6 +9,7 @@ import type { ModelIndex, Zone } from '../shared/models'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
 import type { Board, Clip, Door, Form, Model, ModelSource, Pack, PeopleModel, Point, Shape, Stand, Wear } from './model'
 import { EMPTY } from './model'
+import { bytesOf, fromNetwork } from './network'
 import { loadSheets } from './pack-sheet'
 import { plainBuilding, plainFurniture, plainShape } from './plain'
 
@@ -23,25 +24,30 @@ const TRIES = 3, WAIT = 400
  */
 export function siteModels(list: ModelIndex = index as unknown as ModelIndex, addressOf = (key: string, hash: string): string => `/models/${hash}/${key}.glb`): ModelSource {
   const asked = new Map<string, Promise<unknown>>()
+  /** `null`: il sito non ce l'ha, e si fa senza. Se risponde con un errore, o la rete non va, chi aspetta lo viene a sapere e può riprovare. */
   const download = async (key: string): Promise<ArrayBuffer | null> => {
     if (!Object.hasOwn(list.files, key)) return null
     const address = addressOf(key, list.files[key].hash)
-    for (let tried = 1; ; tried++) {
-      const file = await fetch(address).catch((error: unknown) => {
-        if (tried === TRIES) throw error
-        return null
-      })
-      if (file?.ok) return file.arrayBuffer()
-      if (file?.status === 404 || tried === TRIES) return null
-      await new Promise((wake) => setTimeout(wake, WAIT * tried))
-    }
+    return fromNetwork(async (signal) => {
+      for (let tried = 1; ; tried++) {
+        try {
+          const file = await fetch(address, { signal })
+          if (file.status === 404) return null
+          if (file.ok) return await bytesOf(file)
+          throw new Error(`il sito ha risposto ${file.status} a ${address}`)
+        } catch (error) {
+          if (tried === TRIES || signal.aborted) throw error
+        }
+        await new Promise((wake) => setTimeout(wake, WAIT * tried))
+      }
+    })
   }
   /** Ogni file si scarica e si legge una volta sola. */
   const once = <Kind>(key: string, read: (file: ArrayBuffer) => Promise<Kind>): Promise<Kind | null> => {
     const before = asked.get(key) as Promise<Kind | null> | undefined
     if (before) return before
     const model = download(key).then((file) => file && read(file)).catch((error: unknown) => {
-      // quando la rete torna si deve poter riprovare
+      // quando la rete o il sito tornano si deve poter riprovare
       asked.delete(key)
       throw error
     })
@@ -94,7 +100,7 @@ export class Library {
       if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(id, plainFurniture(id))) })
     }
     for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key))) })
-    if (sheets && !this.printed) waiting.push(async () => { this.printed = await loadSheets() })
+    if (sheets && !this.printed) waiting.push(async () => { this.printed = await fromNetwork(loadSheets) })
     if (building && !this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
     if (sign && !this.letters) waiting.push(async () => { this.letters = (await this.source.pack('sign')) ?? this.instead('sign', null) })
     if (people && !this.persons) waiting.push(async () => { this.persons = (await this.source.people()) ?? this.instead('people', null) })
@@ -131,6 +137,10 @@ export async function readModel(file: ArrayBuffer): Promise<Model> {
     near: formOf(points.get('near')), far: formOf(points.get('far')),
     boards,
     prices: numbered('price').map(({ number, node }) => ({ shelf: number, ...placeOf(node), back: boards.some(({ shelf, back }) => shelf === number && back) })),
+    panels: numbered('text').map(({ node }) => {
+      const { size: [width, height], turn = 0, show } = node.userData as { size: readonly [number, number]; turn?: number; show?: string }
+      return { ...placeOf(node), width, height, turn: (turn * Math.PI) / 180, show }
+    }),
     doors: numbered('pivot').map(({ node }) => {
       const { kind, amount } = node.userData as Pick<Door, 'kind' | 'amount'>
       return { kind, amount, ...placeOf(node), boards: listOf(node) }

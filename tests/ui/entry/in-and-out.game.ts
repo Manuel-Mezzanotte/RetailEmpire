@@ -112,30 +112,34 @@ test('SC-25: se il negozio 3D non si è scaricato per colpa della rete, tornata 
   }, /ERR_INTERNET_DISCONNECTED|ChunkLoadError|Failed to fetch/)
 })
 
-test('SC-25: se i modelli smettono di rispondere il caricamento non resta lì per sempre: dopo un minuto si può riprovare o tornare al menu',
-  { todo: 'prova-giro-1-a, 2: resta «Scarico i modelli», senza pulsanti' }, async () => {
-    await withNewGame(async (page) => {
-      // la rete non cade: accetta la domanda e non risponde mai, come un Wi-Fi che si pianta
-      await page.route('**/models/**', () => {})
-      await nameField(page).fill('Via Roma')
-      await page.clock.install()
-      await create(page).click()
-      await page.getByText('Scarico i modelli', { exact: true }).waitFor()
-      for (let seconds = 0; seconds < 60; seconds += 5) await page.clock.runFor(5_000)
-      for (const name of ['Riprova', 'Torna al menu']) await button(page, name).waitFor({ timeout: 2_000 })
-    }, '/')
-  })
+test('SC-25: se i modelli smettono di rispondere il caricamento non resta lì per sempre: dopo dieci secondi si può tornare al menu, o riprovare', async () => {
+  await withNewGame(async (page) => {
+    // la rete non cade: accetta la domanda e non risponde mai, come un Wi-Fi che si pianta
+    await page.route('**/models/**', () => {})
+    await nameField(page).fill('Via Roma')
+    await page.clock.install()
+    // il tempo si fa passare solo quando i modelli sono stati chiesti
+    const asked = page.waitForRequest('**/people.glb')
+    await create(page).click()
+    await page.getByText('Scarico i modelli', { exact: true }).waitFor()
+    await asked
+    await page.clock.runFor(10_000)
+    await button(page, 'Torna al menu').waitFor({ timeout: 2_000 })
+    await page.unroute('**/models/**')
+    await button(page, 'Riprova').click()
+    await inShop(page)
+  }, '/', /dalla rete non arriva più niente/)
+})
 
-test('SC-25: se il sito risponde ai modelli con un errore, il caricamento si ferma e propone «Riprova» come senza rete',
-  { todo: 'prova-giro-1-a, 1: si apre lo stesso, con i pezzi di riserva e senza il proprietario, fino a quando non si ricarica' }, async () => {
-    await withNewGame(async (page) => {
-      // è ciò che risponde Cloudflare mentre il mini PC si riavvia
-      await page.route('**/models/**', (route) => route.fulfill({ status: 502, body: 'Bad gateway' }))
-      await nameField(page).fill('Via Roma')
-      await create(page).click()
-      await problem(page).getByText('Non riesco a scaricare i modelli.', { exact: true }).waitFor({ timeout: 10_000 })
-      await page.unroute('**/models/**')
-      await button(page, 'Riprova').click()
-      await inShop(page)
-    }, '/', /502/)
-  })
+test('SC-25: se il sito risponde ai modelli con un errore, il caricamento si ferma e propone «Riprova» come senza rete', async () => {
+  await withNewGame(async (page) => {
+    // è ciò che risponde Cloudflare mentre il mini PC si riavvia
+    await page.route('**/models/**', (route) => route.fulfill({ status: 502, body: 'Bad gateway' }))
+    await nameField(page).fill('Via Roma')
+    await create(page).click()
+    await problem(page).getByText('Non riesco a scaricare i modelli.', { exact: true }).waitFor({ timeout: 10_000 })
+    await page.unroute('**/models/**')
+    await button(page, 'Riprova').click()
+    await inShop(page)
+  }, '/', /502/)
+})

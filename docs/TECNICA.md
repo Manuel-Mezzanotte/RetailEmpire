@@ -338,7 +338,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 3. Se la sessione vale ancora si va avanti, altrimenti accesso o registrazione.
 4. Si guarda se in questo browser c'è una copia che il sito non ha, e la si manda ([salvataggi.md](tecnica/salvataggi.md), 5).
 5. Menu, con la partita ferma.
-6. «Scarico i modelli»: solo quelli che servono a quella partita. Se manca la rete si ferma e propone «Riprova» (SC-25): il salvataggio non viene toccato. Se un modello è il sito a non averlo, si apre lo stesso con una scatola al suo posto. Il perché è in [negozio-3d.md](tecnica/negozio-3d.md), 4.1.
+6. «Scarico i modelli»: solo quelli che servono a quella partita. Se manca la rete, se il sito risponde con un errore o se per dieci secondi non arriva niente, si ferma e propone «Riprova» (SC-25): il salvataggio non viene toccato. Se un modello è il sito a non averlo (404), si apre lo stesso con una scatola al suo posto. Il perché è in [negozio-3d.md](tecnica/negozio-3d.md), 4.1.
 7. «Preparo il negozio»: si apre la partita. Prima pianta e arredi, poi merce, poi persone; per ultimi strade, file e prenotazioni, che si ricavano. Intanto si disegna una volta tutto ciò che servirà, per non avere scatti dopo.
 8. Il negozio compare, in pausa (PA-48).
 

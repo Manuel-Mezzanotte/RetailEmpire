@@ -93,10 +93,11 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   stage.ts                  ciò che fa la porta: fotogrammi, mouse, mano, avvisi; uguale per la mappa piatta
   playback, clock, shop-copy, motion       dai messaggi delle regole a ciò che si vede adesso
   camera, mouse, grid, hand, placing, things       la vista, le caselle, che cosa c'è in mano e se il posto va bene
-  picking.ts                che cosa c'è sotto il puntatore
+  picking, pointing         dove uno sguardo incontra scatole, muri e modelli; che cosa c'è sotto il puntatore, e dove si manda il proprietario
   drawing.ts                il negozio in 3D: mette insieme i pezzi che seguono
   renderer, quality, light, materials, palette, series, merge, layers      gli attrezzi del disegno
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
+  network.ts                quanto si aspetta la rete quando tace
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
@@ -106,11 +107,12 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
+  tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
   shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
   report.ts                 dove va a finire un errore
-  da fare: passing (7.7), le scatole di persone e arredi in picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
+  da fare: passing (7.7), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
 src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
 tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
@@ -123,7 +125,7 @@ tests/world/                prove senza browser; `running.ts` fa andare il negoz
 
 - **Fa da sé** i fotogrammi, il mouse sul negozio e la grandezza della finestra. I tasti no: li ascolta la pagina, che gli dice di girare la sagoma (`turn`) o di quanto spostare la vista (`steer`).
 - **Legge i tratti dentro `frame` e restituisce subito il blocco**, con l'avviso `spare`. *Perché:* le regole lo riempiono di nuovo, e il browser non deve crearne e buttarne dieci al secondo.
-- **`open` finisce quando si può giocare:** modelli scaricati, negozio pronto e ogni materiale già disegnato una volta (sezione 11). Intanto `loading` fa avanzare la barra (SC-25).
+- **`open` finisce quando si può giocare:** modelli scaricati, negozio pronto e ogni materiale già disegnato una volta (sezione 11). Intanto `loading` fa avanzare la barra (SC-25). Fra «Preparo il negozio» e la preparazione passano due fotogrammi. *Perché:* la preparazione tiene ferma la pagina, e resterebbe scritto «Scarico i modelli» fino alla fine. ✅
 - **Non svuota mai la mano da solo**, e dopo un clic che compra aspetta `answer` (6.3).
 - **`close` libera tutto:** forme, texture, ascolti e la scheda grafica, che altrimenti resta occupata finché il browser non fa pulizia. Aprendo dieci partite di fila la memoria torna ogni volta libera. ✅
 
@@ -149,8 +151,9 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 - **Fuori dai quadri** si disegnano soltanto la sagoma in posa, ciò che non è ancora pronto (6.4), il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
 - **Gli attrezzi con le ruote** (130, 131 e 132) stanno nei quadri quando sono fermi. Quando qualcuno li usa si nascondono lì e si disegnano davanti a lui, con i colli sopra. 💡
 - **I quadri di tutti i piani restano in memoria.** Cambiare piano li accende e li spegne. Il massimo è 1.500 arredi in tutto (CO-109): 81 MB. ✅
-- **Se manca un modello**, cioè il sito non ce l'ha, compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
-- **Se manca la rete** dipende da quando. All'apertura ci si ferma e si propone «Riprova» (SC-25; [TECNICA](../TECNICA.md), 7). *Perché:* mancherebbero tutti insieme, e si aprirebbe un negozio di sole scatole, senza muri e senza persone. A partita aperta si continua (PA-102): l'arredo appena comprato è una scatola grigia, ogni 20 secondi si riprova, e il modello ne prende il posto appena arriva, anche in pausa. ✅
+- **Se manca un modello**, cioè il sito risponde che non ce l'ha (404), compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
+- **Se manca la rete, o il sito risponde con un errore,** si prova tre volte, poi dipende da quando. All'apertura ci si ferma e si propone «Riprova» (SC-25; [TECNICA](../TECNICA.md), 7). *Perché:* mancherebbero tutti insieme, e si aprirebbe un negozio di sole scatole, senza muri e senza persone. Succede davvero: mentre il sito si aggiorna, per qualche secondo risponde 502 o 503. ✅ A partita aperta si continua (PA-102): l'arredo appena comprato è una scatola grigia, ogni 20 secondi si riprova, e il modello ne prende il posto appena arriva, anche in pausa. ✅
+- **Se la rete non cade ma tace,** dopo dieci secondi in cui non arriva niente si smette di aspettare, come in SC-12 (`network.ts`). Si contano i pezzi di file e non i file interi: con una rete lentissima si aspetta quanto serve. Le domande rimaste aperte si chiudono davvero, altrimenti il browser non lascerebbe il posto a quelle di chi riprova. ✅
 
 **I colori** stanno in una texture: una riga per arredo e una per prodotto, una colonna per zona. Una seconda texture, uguale, dice quanto ogni zona è opaca, metallica o luminosa. Tutte e due si riempiono con ciò che il modello dichiara in `zones` ([modelli.md](modelli.md), 3.2); dove c'è scritto `main` o `second` va il colore aziendale. «Dipingi» riscrive la riga di quell'arredo (`addUpdateRange`) e non rifà nient'altro. L'anteprima fa la stessa cosa e non disturba le regole: a loro arriva un comando solo, con «Applica» (SC-51). «Annulla» rimette i numeri di prima. Se cambiano i colori aziendali si riscrivono solo le parti che li usano ancora (AS-23). 1.500 arredi e 289 prodotti stanno nelle 2.048 righe che WebGL 2 garantisce. Ciò che è piatto per terra, come i posti auto, non conta fra i 1.500 (CO-109): ogni modello usa una riga sola, e un pezzo ne prende una sua soltanto se lo si dipinge. 💡 Non si crea mai un materiale nuovo per un colore. 💡
 
@@ -175,7 +178,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - L'elenco da disegnare contiene solo i quadri in vista. Si rifà al massimo una volta per fotogramma, quando cambiano la vista o le quantità: 0,04 ms per 20.000 pezzi. ✅ Si rimanda alla scheda solo la parte cambiata.
 - **Merce e cartellino possono essere di due prodotti diversi:** succede quando si cambia prodotto a un ripiano pieno (ME-50). Il messaggio li porta tutti e due, `product` e `label`.
 - **Un ripiano vuoto resta del suo prodotto** (ME-49). Il cartellino ha una riga del colore del prodotto e il suo pittogramma: così si vede che cosa manca. 💡
-- **Le buste di una cassa** (AS-149) sono il suo ripiano 1, ma non seguono i punti da 1 a 5: sono una pila sola, in mezzo alla loro asse e ingrandita finché ci sta, al massimo due volte. La forma è già un mazzetto: se ne disegnano dieci quando il ripiano è pieno, poi `drawn(units, 500, 10)`, e la pila cala dall'alto. Non hanno cartellino. 💡
+- **Le buste di una cassa** (AS-149) sono il suo ripiano 1, ma non seguono i punti da 1 a 5: sono una pila sola, in mezzo alla loro asse e ingrandita finché ci sta, al massimo due volte. La forma è già un mazzetto: se ne disegnano dieci quando il ripiano è pieno, poi `drawn(units, 500, 10)`, e la pila cala dall'alto. Non hanno cartellino. 💡 Il disco sul mazzetto ha il colore principale dell'azienda, come quello della busta di chi ha comprato. ✅
 - **In magazzino e allo scarico si vedono colli, non pezzi:** una scatola per ogni collo o parte di collo. Allo scarico i posti sono sei (ME-43), e dove stanno lo dice la struttura (`dockCells`). La scatola di un ingombrante sta sdraiata (ME-19) e, dove il posto è piccolo, si rimpicciolisce. 💡
 - **In mano:** la posizione del palmo si calcola in JavaScript dalla stessa tabella dei movimenti, 0,02 ms per 100 persone. ✅ Il pezzo è una copia in più della sua serie e resta diritto. Chi rifornisce a mani nude porta un collo. Carrello di rifornimento, transpallet e carrello per ingombranti mostrano i colli che hanno sopra: al massimo 4, 12 e 2 (ME-58, SV-102, ME-96). Il mucchio non supera mai un metro e mezzo: ciò che non ci sta non si disegna. 💡
 - **Ciò che un cliente compra non resta in mano** (AS-89, decisione 64). Al contatto il pezzo lascia il ripiano e in 0,18 secondi raggiunge la mano; la segue per 0,22 e in altri 0,20 si rimpicciolisce e sparisce. Se il gesto finisce prima fa tutto più in fretta: chi si gira e riparte ha già la mano vuota. Chi prende più pezzi uguali ne toglie uno ogni quarto di secondo. ✅ Da lì sono nel suo inventario, che si legge cliccandolo: `holds` con `units` arriva, ma non si disegna. *Perché:* da lontano un pezzo in mano è di pochi punti, da vicino sembra sbagliato.
@@ -210,13 +213,13 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 
 **Parole, importi e durate li scrive `src/text`** (SC-186), come nel tablet: «13,00 €» o «€13.00», «2 ore» o «2 hours», «Aperto» o «Open». La vista non traduce, non compone frasi e non mette mai insieme cifre e segno. 💡
 
-**I cartellini del prezzo** sono una serie sola: 2.500 costano una chiamata, e un tempo troppo piccolo per misurarlo. ✅ Ogni copia porta il testo già scritto, al massimo 12 caratteri. Sono cifre, `,` `.` `€` `+` `−` e lo spazio: bastano 5 bit l'uno, quindi due numeri interi a cartellino. Lo shader li prende da una striscia di caratteri. *Perché il testo e non il prezzo:* l'inglese mette il segno davanti e scambia virgola e punto, e così lo shader non deve sapere in che lingua si gioca. ✅ Il prezzo più lungo possibile, 10.990,00 € (SO-04), ne ha 11.
+**I cartellini del prezzo** sono una serie sola: 2.500 costano una chiamata, e un tempo troppo piccolo per misurarlo. ✅ Ogni copia porta il testo già scritto, al massimo 12 caratteri. Sono cifre, `,` `.` `€` `+` `−` e lo spazio: bastano 5 bit l'uno, quindi due numeri interi a cartellino. Lo shader li prende da una texture che ha uno strato per segno. *Perché il testo e non il prezzo:* l'inglese mette il segno davanti e scambia virgola e punto, e così lo shader non deve sapere in che lingua si gioca. ✅ Il prezzo più lungo possibile, 10.990,00 € (SO-04), ne ha 11.
 
 - **Cambiare un prezzo** vuol dire scrivere due numeri. Cambiare lingua li riscrive tutti in meno di 1 ms. ✅
 - **Si leggono** a 5 metri, appena a 13; più in là resta un cartellino bianco. ✅
 - **La riga del colore del prodotto porta anche il nome** (AS-36, AS-37), dalla fase 2. Viene dall'etichetta del collo: nessuna texture in più. È alta 3,4 cm, su un cartellino largo 17. 💡 *Perché:* su una mela o su un divano il nome non c'è scritto. ✅ In Full HD i nomi corti si leggono a 6 metri, i più lunghi a 4 o 5; su uno schermo Retina a 8. ❓ con Archivo, fase 2
-- **Con lo stesso sistema** si fanno i numeri di casse e corsie e gli incassi. 💡
-- **Un filo grigio accanto alle cifre** ha due cause, viste nella prova: il carattere vicino nella striscia, e serve un margine intorno a ognuno; la misura della sfumatura (`dFdx`) calcolata dentro un `if`, e va fuori. ✅
+- **Con lo stesso sistema** si fanno i numeri di casse e corsie e gli incassi. 💡 **Quello di una cassa** (CO-123) c'è già: sta nei quattro riquadri `text_…` del suo cartello ([modelli.md](modelli.md), 3.2), grande quanto ci sta. È bianco o scuro secondo la faccia che ha dietro, anche se è dipinta (AS-21). ✅
+- **Un filo grigio accanto alle cifre** ha due cause, viste nella prova: il segno vicino nella stessa immagine, e per questo ognuno ha il suo strato; la misura della sfumatura (`dFdx`) calcolata dentro un `if`, e va fuori. ✅
 
 **Le altre scritte** (cartelli di reparto, targa, targhetta «Aperto») sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
 
@@ -407,12 +410,15 @@ Quando cambiano lo dice il calendario (PA-51, PA-55), e come va l'anno giorno pe
 
 ### 6.2 Selezione
 
-Un raggio parte dal puntatore e cerca la scatola più vicina: persona, ripiano, arredo, muro, pavimento. È un calcolo puro, 0,007 ms. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
+Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si prende la prima cosa che incontra, fra persone, ripiani, arredi, muri e colli. Se non ne incontra, ciò che sta per terra. È un calcolo puro. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
 
 - Risponde con ciò che serve al gioco: «arredo 12, ripiano 3», «persona 45, piano 1». Alla pagina manda gli id, non i posti dei messaggi, che si riusano.
 - Le icone sopra gli arredi si provano prima di tutto il resto: stanno davanti, e un clic porta alla cosa da sistemare (AS-103).
 - **Con un pezzo di muro in mano** il raggio prende il primo muro che incontra, alto com'è in quel momento e con il suo spessore vero; se non ne incontra, il bordo più vicino sul pavimento. ✅ *Perché lo spessore:* un muro esterno sporge tutto verso fuori, e vicino a un incrocio si prenderebbe il pezzo accanto. Un pezzo largo più di un bordo si centra lì.
-- Ciò che è nascosto non ferma il raggio: la parte di un muro sopra il taglio, i piani di sopra, le lampade piatte. La parte bassa di un muro invece si può cliccare: apre la sua scheda (SC-45).
+- **Di un arredo conta la forma vera,** faccia per faccia: prima si guarda la scatola delle sue caselle, che costa poco e ferma quasi tutti. *Perché non basta la scatola:* un clic in cima alla gondola davanti apriva la scheda di quella dietro. ✅
+- **Un ripiano è il suo spazio intero,** dall'asse a quella sopra: si prende anche se è vuoto o dietro il vetro di un frigo, e il bordo con il cartellino è suo. Un fianco, la cima o lo schienale sono l'arredo, senza un ripiano. Di un arredo che non è ancora montato si prendono le scatole, o la sagoma, e mai un ripiano. ✅
+- **Con il clic destro** si cerca la casella in cui andare (SC-38): quella dell'arredo più vicina al punto cliccato, o quella davanti a un muro alto. Le persone non contano, e un muro tagliato lascia passare: chi clicca il muretto davanti intende dentro, non il marciapiede. Se la casella è occupata il cerchio si sposta in quella in cui le regole lo fanno arrivare. ✅
+- Ciò che è nascosto non ferma il raggio: la parte di un muro sopra il taglio, i piani di sopra, le lampade piatte. La parte bassa di un muro invece si può cliccare: apre la sua scheda (SC-45). Finché quella scheda non c'è (giro 4), un muro non si accende.
 - Una persona è una scatola larga 64 cm, più del corpo: così si clicca facilmente. Una spesa a terra (CL-103, fase 2) ne ha una di almeno mezzo metro per lato, anche se è solo una busta. Una macchia (SQ-125, fase 3) si clicca su tutta la sua casella. 💡
 - Si calcola al massimo una volta per fotogramma.
 

@@ -7,6 +7,7 @@ import { snapshot as rulesSnapshot } from '../../src/rules'
 import { checkPlacement } from '../../src/rules/placement'
 import { planOf } from '../../src/rules/plan/plan'
 import { cellAt } from '../../src/world/grid'
+import { circleAt } from '../../src/world/stage'
 import { newShop } from '../rules/shop'
 import { openPage } from './page'
 import { blockOf, frame, furniture, snapshot, startStructure } from './shop'
@@ -47,6 +48,40 @@ test('TECNICA, 7: se la rete manca mentre si scarica, riprovando si apre la stes
   await page.open(snapshot())
   page.frames(2)
   assert.ok(page.painter.scene && page.painter.drawn)
+})
+
+test('SC-25: «Preparo il negozio» si legge prima che la preparazione tenga ferma la pagina', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  /** Una partita che si sta aprendo: i fotogrammi li fa passare la prova. */
+  function opening() {
+    const page = openPage(), said = (): string[] => page.told('loading').map(({ doing, done }) => `${doing} ${done}`)
+    let built = 0
+    page.painter.build = (scene) => { page.painter.scene = scene; built++ }
+    page.world.open(snapshot(), null).catch(assert.fail)
+    const turns = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+    const pass = async (frames: number, milliseconds: number): Promise<[last: string, built: number]> => {
+      await turns()
+      page.frames(frames)
+      context.mock.timers.tick(milliseconds)
+      await turns()
+      return [said().at(-1) ?? '', built]
+    }
+    return { page, pass }
+  }
+  // nel primo fotogramma la pagina cambia la frase, nel secondo la si vede
+  const seen = opening()
+  assert.deepEqual([await seen.pass(0, 0), await seen.pass(1, 1), await seen.pass(1, 1)], [['prepare 0', 0], ['prepare 0', 0], ['prepare 1000', 1]])
+  // il negozio si vede già: quando le regole lo rimandano intero non si aspetta
+  seen.page.world.open(snapshot(), null).catch(assert.fail)
+  assert.deepEqual(await seen.pass(0, 0), ['prepare 1000', 2])
+  // a pagina nascosta i fotogrammi non arrivano, e si prepara lo stesso
+  const hidden = opening()
+  assert.deepEqual([await hidden.pass(0, 199), await hidden.pass(0, 1)], [['prepare 0', 0], ['prepare 1000', 1]])
+  // chiuso proprio in quel momento, non si prepara più
+  const closed = opening()
+  await closed.pass(1, 0)
+  closed.page.world.close()
+  assert.deepEqual(await closed.pass(1, 500), ['prepare 0', 0])
 })
 
 test('negozio-3d, 7.2: se il browser si blocca per cinque secondi, il fotogramma dopo vale al massimo un decimo di secondo', async () => {
@@ -262,7 +297,8 @@ test('CO-40: con il mouse fermo la sagoma segue la vista, e si compra solo dove 
     assert.deepEqual(shown(), under())
     assert.notDeepEqual(shown(), before, 'la vista non si è mossa abbastanza')
   }
-  assert.notDeepEqual(shown(), start)
+  // 0 rimette la prima inquadratura (SC-165), e con lei la sagoma dov'era
+  assert.deepEqual(shown(), start)
   page.click()
   assert.deepEqual(page.told('place').map(({ at: place }) => place), [shown()])
 })
@@ -449,6 +485,57 @@ test('SC-38: un clic destro breve manda il proprietario in quella casella; uno l
   page.down(2); page.move(30, 0); page.up()
   assert.equal(page.told('walkTo').length, 1)
   assert.notEqual(page.painter.camera.saved().turn, turn, 'il tasto destro trascinato gira la vista')
+})
+
+test('SC-38: dove si è cliccato c’è un arredo: il cerchio si sposta dove il proprietario arriva davvero', async () => {
+  const page = await shop({ furniture: [shelf()] }), cell = (): unknown => page.painter.scene?.mark?.cell
+  page.pointAt(...middle(5, 5))
+  page.rightClick()
+  assert.deepEqual([page.told('walkTo')[0].cell, cell()], [lot(5, 5), lot(5, 5)])
+  page.world.frame(frame(2, 480_000, [], [{ at: 480_000, is: 'path', cells: Uint16Array.of(cellNumber(lot(5, 8)), cellNumber(lot(5, 7)), cellNumber(lot(5, 6))) }]))
+  page.frames(2)
+  assert.deepEqual(cell(), lot(5, 6))
+  // una strada vuota, di chi era già lì, non lo sposta; e quando è finito una strada nuova non lo fa tornare
+  page.world.frame(frame(3, 480_000, [], [{ at: 480_000, is: 'path', cells: new Uint16Array() }]))
+  page.frames(2)
+  assert.deepEqual(cell(), lot(5, 6))
+  page.frames(60)
+  page.world.frame(frame(4, 480_000, [], [{ at: 480_000, is: 'path', cells: Uint16Array.of(cellNumber(lot(9, 9))) }]))
+  page.frames(2)
+  assert.equal(cell(), undefined)
+})
+
+test('AS-101: il cerchio dove si manda il proprietario si stringe sempre, e svanisce solo alla fine', () => {
+  const shown = Array.from({ length: 10 }, (_, i) => circleAt(0.9 - i * 0.1))
+  for (let i = 1; i < shown.length; i++) assert.ok(shown[i].size < shown[i - 1].size && shown[i].alpha <= shown[i - 1].alpha, `dopo ${i} decimi: ${JSON.stringify(shown[i])}`)
+  // sta fra la casella intera e un punto, e per la prima metà si vede tutto
+  assert.ok(shown[0].size > 1 && shown[9].size < 0.5 && shown[4].alpha === 1 && shown[9].alpha < 0.01, JSON.stringify(shown))
+})
+
+test('SC-165: «Tutto il negozio» rimette la prima inquadratura, anche se la vista è girata, spostata e più vicina (AS-50)', async () => {
+  const page = await shop(), { camera } = page.painter, first = camera.saved(), still = { right: 0, ahead: 0, turn: 0, closer: 0 }
+  assert.equal(first.turn, 0, 'l’ingresso è a sud, verso chi gioca')
+  for (const turn of [1, -1]) {
+    page.world.steer({ right: 1, ahead: 0.5, turn, closer: 1 })
+    page.frames(90)
+    page.world.steer(still)
+    page.frames(60)
+    assert.ok(Math.abs(camera.saved().turn) > 1 && camera.saved().distance < first.distance - 5)
+    page.world.flyTo('all')
+    page.frames(120)
+    const last = page.told('camera').at(-1)?.camera ?? assert.fail('la vista non si è fermata')
+    for (const name of ['x', 'z', 'distance', 'turn'] as const) assert.ok(Math.abs(last[name] - first[name]) < 0.01, `${name}: ${last[name]}, all’inizio ${first[name]}`)
+  }
+})
+
+test('SC-35: il pavimento e i muri non si accendono; un clic su di loro si dice lo stesso, perché chiude la scheda', async () => {
+  const page = await shop(), wall = { wall: { ...lot(5, 2), side: 'north' }, side: 1 } as const
+  page.painter.thingAt = () => wall
+  page.pointAt(...middle(5, 2))
+  page.frames(2)
+  assert.deepEqual([page.told('over'), page.painter.scene?.over], [[], null])
+  page.click()
+  assert.deepEqual(page.told('pick').map(({ thing }) => thing), [wall])
 })
 
 test('SC-38: con una cosa in mano il clic destro non manda il proprietario', async () => {

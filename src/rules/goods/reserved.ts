@@ -1,0 +1,63 @@
+// Ciò che è già promesso (ME-06, ME-07): i pezzi che qualcuno sta andando a prendere, e il posto per quelli che porterà o che ha in mano. Le
+// riserve sono scritte sull'incarico e sui pezzi in mano: qui si sommano ogni volta, così non ne resta mai una dimenticata.
+import type { CatalogId, Id } from '../../shared/basics'
+import type { PersonState, State, Stay } from '../state'
+import { capacityOf, contentsOf, isIn, isMeantFor, keyOf } from './stay'
+
+/** Quanto di un posto è promesso: `units` pezzi a chi li va a prendere, `room` posti a quelli che arriveranno o torneranno. */
+export interface Reserved { readonly place: Stay; readonly product: CatalogId; units: number; room: number }
+/** Dal nome del posto, `keyOf`. */
+export type Reserves = ReadonlyMap<string, Reserved>
+
+/**
+ * Le riserve di tutti, posto per posto.
+ *
+ * `apart`: chi sta decidendo un viaggio nuovo. Quello di adesso non conta più, e un ripiano in sala che ha appena svuotato lo può riempire
+ * lui. Nel retro invece i pezzi che ha in mano possono ancora tornare, e quel posto resta occupato (ME-07).
+ *
+ * `leaving`: l'arredo che si sta vendendo. Chi ha in mano della merce partita da lì le cerca un posto nuovo, e quello in cui la stava
+ * portando non è più suo.
+ */
+export function reservesOf(state: State, apart: Id | null = null, leaving: Id | null = null): Reserves {
+  const all = new Map<string, Reserved>()
+  const at = (place: Stay, product: CatalogId): Reserved => {
+    const key = keyOf(place), known = all.get(key)
+    if (known) return known
+    const fresh = { place, product, units: 0, room: 0 }
+    all.set(key, fresh)
+    return fresh
+  }
+  for (const person of state.people) {
+    if (person.kind === 'customer') continue
+    const isAsking = person.id === apart, homes = homesOf(person), trip = isAsking ? null : state.tasks.find(({ who }) => who === person.id)?.trip
+    for (const { place, product, units } of homes.values()) if (!isAsking || place.at !== 'onShelf') at(place, product).room += units
+    if (!trip) continue
+    const { product, take, put } = trip, isMoving = leaving !== null && person.goods.some(({ home }) => isIn(home, leaving))
+    for (const { place, units } of take) at(place, product).units += units
+    // ciò che torna da dove è partito è già contato: sono gli stessi pezzi che tengono il posto
+    if (!isMoving) for (const { place, units } of put) at(place, product).room += Math.max(0, units - (homes.get(keyOf(place))?.units ?? 0))
+  }
+  return all
+}
+/** I posti che restano occupati finché una persona ha in mano ciò che ha preso (ME-07). */
+function homesOf({ goods }: PersonState): Reserves {
+  const homes = new Map<string, Reserved>()
+  for (const { product, units, home } of goods) if (home !== null) {
+    const known = homes.get(keyOf(home))
+    if (known) known.units += units
+    else homes.set(keyOf(home), { place: home, product, units, room: 0 })
+  }
+  return homes
+}
+
+/** Quanti pezzi di un prodotto può ancora prendere un posto, senza toccare ciò che è promesso ad altri. Tiene un prodotto solo (ME-13). */
+export function roomFor(state: State, place: Stay, product: CatalogId, reserves: Reserves): number {
+  const there = contentsOf(state, place), reserved = reserves.get(keyOf(place)), held = there?.product ?? reserved?.product ?? product
+  if (there === null || held !== product || !isMeantFor(place, there.label, product)) return 0
+  return capacityOf(state, place, product) - there.units - (reserved?.room ?? 0)
+}
+/** Quanti pezzi di un prodotto si possono ancora prendere da un posto. */
+export function unitsFree(state: State, place: Stay, product: CatalogId, reserves: Reserves): number {
+  const there = contentsOf(state, place)
+  return there?.product === product ? there.units - (reserves.get(keyOf(place))?.units ?? 0) : 0
+}
