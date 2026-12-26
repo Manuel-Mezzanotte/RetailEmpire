@@ -45,6 +45,9 @@ test('regole, 11: una mossa con un numero assurdo si rifiuta e non cambia niente
     refused({ do: 'furniture.move', furniture: odd, place: PLACE })
     refused({ do: 'furniture.sell', furniture: odd, value: 4_500 })
     refused({ do: 'furniture.sell', furniture: SHELF, value: odd })
+    refused({ do: 'goods.order', lines: odd, cost: 2_200 })
+    refused({ do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: odd })
+    for (const field of ['product', 'crates']) refused({ do: 'goods.order', lines: [{ product: 'rice', crates: 1, [field]: odd }], cost: 2_200 })
   }
 })
 
@@ -71,6 +74,7 @@ const GOOD: { readonly [Name in Command['do']]?: Extract<Command, { do: Name }> 
   'furniture.buy': { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(7, 9), facing: 2 }, cost: 15_000 },
   'furniture.move': { do: 'furniture.move', furniture: SHELF, place: { ...lot(7, 9), facing: 2 } },
   'furniture.sell': { do: 'furniture.sell', furniture: SHELF, value: 4_500 },
+  'goods.order': { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 },
   'owner.go': { do: 'owner.go', to: lot(3, 6) },
   'owner.stop': { do: 'owner.stop' },
   'owner.work': { do: 'owner.work', work: { kind: 'build', furniture: SHELF } },
@@ -87,11 +91,12 @@ test('regole, 11: una mossa a cui manca un pezzo, o con un pezzo di un altro tip
       for (const inner of Object.keys(value)) refused({ ...command, [name]: { ...value, [inner]: undefined } }, 'impossible')
     }
   }
-  assert.equal(pieces, 10)
+  assert.equal(pieces, 12)
 })
 test('regole, 11: un pezzo in più in una mossa non conta, e nella partita non entra', () => {
   for (const command of Object.values(GOOD)) {
-    const more = Object.fromEntries(Object.entries(command).map(([name, value]) => [name, typeof value === 'object' ? { ...value, more: 1 } : value]))
+    const wider = (value: unknown): unknown => (Array.isArray(value) ? value.map(wider) : typeof value === 'object' ? { ...value, more: 1 } : value)
+    const more = Object.fromEntries(Object.entries(command).map(([name, value]) => [name, wider(value)]))
     const [state, same] = [lively(), lively()]
     // il pacco arriva dopo un'ora: prima non si vende e non si monta
     for (const shop of [state, same]) if (!['furniture.buy', 'furniture.move'].includes(command.do)) advance(shop, shop.now + 60_000)

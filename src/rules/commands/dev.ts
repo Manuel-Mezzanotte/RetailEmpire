@@ -6,6 +6,7 @@ import type { CatalogId, Cents, Id, Place } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
 import { beside } from '../beside'
+import { addDelivery, unloadWaiting } from '../goods/deliveries'
 import { moveUnits } from '../goods/move'
 import { isStorage } from '../goods/storage'
 import { openFamily } from '../growth/open'
@@ -14,7 +15,7 @@ import { ownerOf } from '../people/owner'
 import { checkPlacement } from '../placement'
 import { addFurniture } from '../plan/furniture'
 import { planOf } from '../plan/plan'
-import { newId, type FurnitureState, type State } from '../state'
+import type { FurnitureState, State } from '../state'
 import { shelfLook } from '../view/looks'
 import { tell } from '../view/news'
 import { apply } from './apply'
@@ -53,25 +54,25 @@ function furnish(state: State, { model, place, goods = [] }: Extract<DevCommand,
   const furniture = addFurniture(state, { model, place, paid: entry.price, state: 'ready' })
   pay(state, { kind: 'furniture', amount: 0 - entry.price, about: model })
   goods.forEach((stack, index) => { fill(state, furniture, index + 1, stack) })
+  unloadWaiting(state)
   return { ok: true, made: furniture.id }
 }
 
 /** La strada della merce vera, tutta in un istante: pagata, consegnata, portata (ME-03). In magazzino entra da sola (ME-36). */
 function fill(state: State, furniture: FurnitureState, shelf: number, { product, units }: DevGoods): void {
-  const { crate, cost, node, department } = getGoods(product), order = { id: newId(state), goods: [] }, owner = ownerOf(state).id
-  state.orders.push(order)
+  const { crate, cost, node, department } = getGoods(product), delivery = addDelivery(state, state.nextId).id, owner = ownerOf(state).id
   if (!isStorage(getFurniture(furniture.model))) {
     furniture.shelves[shelf - 1].label = product
     // un materiale non lo chiede nessun cliente: le buste non aprono la famiglia di chi si vende dalla partenza
     if (department !== null) openFamily(state, node)
     tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture.id), shelf, ...shelfLook(furniture.shelves[shelf - 1]) })
   }
-  for (let left = units; left > 0; left -= crate) carry(state, { product, units: Math.min(left, crate) }, order.id, owner, furniture, shelf)
-  if (units > 0) pay(state, { kind: 'goods', amount: 0 - cost * units, transport: 0, about: order.id })
-  state.orders.pop()
+  for (let left = units; left > 0; left -= crate) carry(state, { product, units: Math.min(left, crate) }, delivery, owner, furniture, shelf)
+  if (units > 0) pay(state, { kind: 'goods', amount: 0 - cost * units, transport: 0, about: delivery })
+  state.deliveries.pop()
 }
-function carry(state: State, stack: DevGoods, order: Id, person: Id, furniture: FurnitureState, shelf: number): void {
-  const inTransit = { at: 'inTransit', order } as const, spot = { furniture: furniture.id, shelf }
+function carry(state: State, stack: DevGoods, delivery: Id, person: Id, furniture: FurnitureState, shelf: number): void {
+  const inTransit = { at: 'inTransit', delivery } as const, spot = { furniture: furniture.id, shelf }
   moveUnits(state, { ...stack, from: { at: 'supplier' }, to: inTransit })
   if (isStorage(getFurniture(furniture.model))) return moveUnits(state, { ...stack, from: inTransit, to: { at: 'inStockroom', ...spot } })
   const crate = state.dock.indexOf(null)

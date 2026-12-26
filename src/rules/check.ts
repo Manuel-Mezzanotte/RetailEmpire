@@ -3,7 +3,10 @@
 import { LEDGER_DAYS, getFurniture, getGoods, holds, misfit } from '../catalog'
 import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
+import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
+import { stow } from './goods/stow'
+import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { buildPlan, canStand } from './plan/plan'
 import { structureOf } from './plan/structure'
@@ -52,10 +55,32 @@ function* goodsFit(state: State): Iterable<Problem> {
   }
 }
 
-/** Nessuno tiene in mano zero pezzi: chi li ha posati tutti passa di nuovo da un ingresso (CO-12). Lo stesso vale per un ordine. */
-function* nothingEmpty({ people, orders }: State): Iterable<Problem> {
-  for (const { id, goods } of [...people, ...orders]) for (const { product, units } of goods) {
+/** Nessuno tiene in mano zero pezzi: chi li ha posati tutti passa di nuovo da un ingresso (CO-12). E una consegna scesa tutta non c'è più. */
+function* nothingEmpty({ people, deliveries }: State): Iterable<Problem> {
+  for (const { id, goods } of [...people, ...deliveries]) for (const { product, units } of goods) {
     if (units < 1) yield { rule: 'ME-01', says: `${id} ha ${units} × ${product}` }
+  }
+  for (const { id, wake, goods } of deliveries) if (wake === null && goods.length === 0) yield { rule: 'ME-01', says: `la consegna ${id} è scesa tutta, ed è ancora lì` }
+}
+
+/**
+ * Ogni consegna arriva al suo minuto (ME-34). Il camion parte in tempo per la prima, e se ne va solo quando è vuoto; ciò che è rimasto a
+ * bordo adesso non troverebbe posto da nessuna parte (ME-35).
+ */
+function* truckGoesOn(state: State): Iterable<Problem> {
+  const { now, truck: { doing, since, wake, brought } } = state, next = nextArrival(state), waiting = inOrder(state).filter(isAboard)
+  for (const { id, arrives, wake: rings } of state.deliveries) {
+    if (rings === null ? arrives > now : arrives !== rings) yield { rule: 'ME-34', says: `la consegna ${id} arriva a ${arrives}, e la sua sveglia è ${rings}` }
+  }
+  for (const delivery of waiting) if (stow(state, loadsOf(delivery)).moves.length > 0) yield { rule: 'ME-35', says: `la consegna ${delivery.id} aspetta sul camion, ma un posto c'è` }
+  const isRight = {
+    away: wake === (next === null ? null : next - COMES) && brought.length === 0,
+    coming: wake === null && next === since + COMES,
+    here: waiting.length > 0 ? wake === null : wake !== null || (next !== null && next <= now + GOES + COMES),
+    leaving: wake === since + GOES,
+  }[doing]
+  if (!isRight || (waiting.length > 0 && doing !== 'here')) {
+    yield { rule: 'ME-35', says: `il camion è «${doing}» da ${since}, con la sveglia a ${wake}; la prossima consegna è a ${next}, e ${waiting.length} aspettano a bordo` }
   }
 }
 
@@ -165,7 +190,7 @@ function* derivedAgain(state: State): Iterable<Problem> {
 /** Ogni id è unico, in ordine e minore del contatore. */
 function* idsUnique(state: State): Iterable<Problem> {
   const seen = new Set<number>()
-  for (const [name, things] of [['arredi', state.furniture], ['ordini', state.orders], ['persone', state.people], ['incarichi', state.tasks]] as const) {
+  for (const [name, things] of [['arredi', state.furniture], ['consegne', state.deliveries], ['persone', state.people], ['incarichi', state.tasks]] as const) {
     let last = 0
     for (const { id } of things) {
       if (id <= last || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
@@ -186,4 +211,4 @@ function* savesAgain(state: State): Iterable<Problem> {
   }
 }
 
-const CHECKS: readonly Check[] = [goodsAdd, goodsFit, nothingEmpty, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]
+const CHECKS: readonly Check[] = [goodsAdd, goodsFit, nothingEmpty, truckGoesOn, growthAdds, moneyAdds, peopleStand, waysOpen, tasksGoOn, wakesRing, derivedAgain, idsUnique, savesAgain]
