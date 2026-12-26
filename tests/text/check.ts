@@ -16,7 +16,7 @@ const MESSAGES: readonly Group[] = ['first', 'second', 'refusals']
 type Text = string | ((data: never) => string)
 const LANGUAGES = ['it', 'en'] as const
 /** Le parole che nelle due lingue si scrivono davvero uguali. Chi ne aggiunge una la scrive qui. */
-const SAME: readonly string[] = ['Email', 'Password', 'Avatar', 'Menu']
+const SAME: readonly string[] = ['Email', 'Password', 'Avatar', 'Menu', '−1', '+1']
 
 const say = (text: Text, data: object): string => (typeof text === 'string' ? text : text(data as never))
 
@@ -42,7 +42,7 @@ const usedBy = (text: Text, data: object): readonly string[] => Object.entries(d
 
 /** I numeri più lunghi che possono capitare in una frase. */
 const BIG: Readonly<Record<string, number>> = {
-  others: 1_499, crates: 1_500, stockroom: 1_494, dock: 6, units: 9_999, customers: 9_999, waiting: 9_999, day: 3,
+  others: 1_499, crates: 2_500, stockroom: 1_494, dock: 6, units: 9_999, customers: 9_999, waiting: 9_999, day: 3,
   missing: 123_456_789, now: 123_456_789, profit: -123_456_789, max: 1_099_099,
 }
 /** Dove l'avviso può parlare solo di certi arredi: una cassa, uno scaffale del retro, un espositore, una cassa con le sue buste. */

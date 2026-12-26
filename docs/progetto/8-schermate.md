@@ -53,6 +53,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 | Avvisi | «Tutto a posto.» | – | 1 |
 | Una ricerca | «Non c'è niente con questo nome.» | – | 1 |
 | Scheda, un ripiano | «Nessun prodotto» | «Assegna prodotto» | 1 |
+| Prodotti › Carrello | «Il carrello è vuoto.» | «Ordina merce» | 1 |
 | Prodotti › Ordini inviati | «Nessun ordine in viaggio.» | «Ordina merce» | 1 |
 | Prodotti › Magazzino | «Qui vedrai la merce che non è in sala.» | «Ordina merce» | 1 |
 | Finanze › Registro | «Nessun movimento.» | – | 1 |
@@ -544,21 +545,21 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 │ (mela)   Costruisci   [Prodotti]   Finanze                              612,40 €   Lunedì 08:40  [II]      ✕   │
 │          [Ordina]   Magazzino   Prezzi                                                                         │
 ├──────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ [Dispensa]       │ [ Cerca un prodotto            ]                                                        (i) │
+│ [Dispensa]       │ [ Cerca un prodotto            ]                                           ‹  1 / 2  ›  (i) │
 │ Banco frigo      │                                                                                             │
-│                  │ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ │
+│ Materiali        │ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ ┌────────────────────┐ │
 │                  │ │ (immagine)         │ │ (immagine)         │ │ (immagine)         │ │ (immagine)         │ │
 │                  │ │ Spaghetti          │ │ Penne              │ │ Riso               │ │ Farina             │ │
 │                  │ │ 20 pz, ne hai 12   │ │ 24 pz, ne hai 0    │ │ 10 pz, ne hai 4 +10│ │ 12 pz, ne hai 0    │ │
 │                  │ │ 20,00 € [+1 collo] │ │ 12,00 € [+1 collo] │ │ 20,00 € [+1 collo] │ │ 6,60 €  [+1 collo] │ │
 │                  │ └────────────────────┘ └────────────────────┘ └────────────────────┘ └────────────────────┘ │
-│                  │ (seconda fila) Zucchero, Sale, Olio d’oliva, Aceto                              ‹  1 / 2  › │
+│                  │ (seconda fila) Zucchero, Sale, Olio d’oliva, Aceto                                          │
 │                  │                                                                                             │
 │ Ordini inviati 1 │ Carrello: 2 colli · 32,00 €                                               [ Guarda e paga ] │
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello. Una ⓘ ricorda che il prezzo è del collo intero. `fase 1 · guida 10`
+**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». Una ⓘ ricorda che il prezzo è del collo intero. La riga del carrello, in fondo, c'è anche quando è vuoto: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse. `fase 1 · guida 10`
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 
@@ -778,7 +779,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 │ !   Cassa 2: 6 persone in fila                          fase 2 │
 │     Apri un'altra cassa o chiama un collega.             18:07 │
 │                                                                │
-│ i   Oggi sono arrivati 14 colli                                │
+│ i   Sono arrivati 14 colli                                     │
 │     12 sono in magazzino, 2 allo scarico.                18:02 │
 │                                                                │
 │                                           Mostra: da sistemare │
@@ -808,10 +809,10 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | !! | Non c'è più un cassiere | Servi tu, o chiama un collega. | La cassa | SQ-101 | 3 |
 | !! | Allarme a un varco | Un ladro se ne va con la merce: fermalo. | Il ladro | SQ-140 | 3 |
 | !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1 |
-| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se nel negozio e in viaggio non ce n'è, la scheda delle buste | ME-112, CL-160 | 1 |
+| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste sono sul camion: fai posto.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se le buste sono ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la loro scheda | ME-112, CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
-| ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo ripiano | PA-65, CL-22 | 1 |
-| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se non ce n'è in tutto il negozio, la scheda del prodotto | SQ-156, SO-44 | 1 |
+| ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
+| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto | SQ-156, SO-44 | 1 |
 | ! | Il magazzino è pieno | 3 colli sono rimasti allo scarico. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
 | ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
@@ -828,7 +829,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | ! | Un problema passa a te | Latte fresco: l'ordine supera tutti i limiti. | La cosa stessa | SV-75 | 5 |
 | i | È arrivato un pacco | Scaffale a parete piccolo 2: da montare. | Il pacco | CO-58 | 1 |
 | i | Un arredo è pronto | Una di queste tre: «Scaffale a parete piccolo 2: scegli il prodotto.» «Cassa 2: da qui puoi servire i clienti.» «Scaffale industriale piccolo 1: la merce che arriva può andare qui.» Dalla fase 2, per gli altri arredi, solo il nome: «Parete verde 1.» | L'arredo | CO-63 | 1 |
-| i | Oggi sono arrivati 14 colli | 12 sono in magazzino, 2 allo scarico. | Magazzino | ME-36, ME-41 | 1 |
+| i | Sono arrivati 14 colli | «12 sono in magazzino, 2 allo scarico.»; se per loro non c'è ancora posto, «Sono ancora sul camion.» | Magazzino | ME-35, ME-36, ME-41 | 1 |
 | i | Il computer fa fatica | Con la qualità Bassa il negozio scorre meglio. | Impostazioni › Gioco | SC-154 | 1 |
 | i | Il gioco è stato aggiornato | Ricarica quando vuoi: la partita si salva prima. | «Ricarica» | SC-128 | 1 |
 | i | Il conto di sabato è pronto | Utile 43,20 €. | Conto; dalla fase 2 Riepilogo | SO-34, CL-136 | 1 |
@@ -840,7 +841,9 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno.
 
-«Il magazzino è pieno» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio.
+«Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo.
+
+«Il magazzino è pieno» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio. I colli che qualcuno sta già andando a prendere non contano 💡.
 
 **SC-132 · 💡 L'avviso e l'icona sono la stessa cosa.** Se un problema ha un'icona sul suo arredo (AS-103), avviso e icona compaiono e spariscono insieme. Fanno eccezione la fila, perché il numero sopra la cassa si vede subito e l'avviso arriva quando dura (SV-80), e le buste, perché l'avviso arriva prima che finiscano. `fase 1 · guida 7`
 

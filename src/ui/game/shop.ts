@@ -23,9 +23,17 @@ export function useShop(): ShownShop {
 export const useControls = ({ controls }: Pick<OpenShop, 'controls'>): Now => useSyncExternalStore(controls.watch, controls.now, controls.now)
 
 /** Una pagina delle regole, tenuta aperta finché chi la chiede è sullo schermo. `undefined`: non è ancora arrivata; `null`: quella cosa non c'è più. */
-export function usePage<Page extends PageBase>({ rules }: Pick<OpenShop, 'rules'>, request: PageRequest): Page | null | undefined {
+export function usePage<Page extends PageBase>(shop: Pick<OpenShop, 'rules'>, request: PageRequest): Page | null | undefined {
+  const { page, isNew } = useLastPage<Page>(shop, request)
+  // la risposta alla domanda di prima non è più quella giusta
+  return isNew ? page : undefined
+}
+/**
+ * Come `usePage`, per una domanda che cambia sotto le dita, come un carrello: finché non arriva la risposta nuova si tiene quella di prima, e
+ * ciò che si legge non lampeggia. `isNew`: è già la risposta alla domanda di adesso.
+ */
+export function useLastPage<Page extends PageBase>({ rules }: Pick<OpenShop, 'rules'>, request: PageRequest): { readonly page: Page | null | undefined; readonly isNew: boolean } {
   const question = JSON.stringify(request), [answer, setAnswer] = useState<{ readonly question: string; readonly page: Page | null } | null>(null)
   useEffect(() => rules.watch<Page>(JSON.parse(question) as PageRequest, (page) => setAnswer({ question, page })).stop, [rules, question])
-  // la risposta alla domanda di prima non è più quella giusta
-  return answer?.question === question ? answer.page : undefined
+  return { page: answer?.page, isNew: answer?.question === question }
 }

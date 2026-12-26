@@ -337,6 +337,7 @@ export interface StructureLook {
 - **`built` c'è in ogni pacco, anche quando è 0, e non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
 - **Il cartellino quasi sempre è quello dei pezzi**, e allora `label` non c'è. C'è in due casi, finché sul ripiano restano pezzi: un codice, se il giocatore ha già scelto un altro prodotto (ME-50), quindi `product` è il vecchio e `label` il nuovo; `null`, se l'ha tolto (ME-49), quindi i pezzi restano e il cartellino sparisce subito (AS-37). Lo porta anche il cambiamento `shelf`.
 - **Le buste di carta viaggiano come un prodotto** (ME-111): sul ripiano di una cassa, allo scarico, in mano. Dove c'è `product` ci può essere il loro id, e quanto è alta la pila lo dice `units` di quel ripiano (AS-149). Il cartellino nasce con la cassa e non cambia mai: `label` non c'è. Se finiscono `icon` è `empty`, come per ogni ripiano vuoto.
+- **`icon` parte solo quando cambia** (SC-132). Quella di un arredo venduto se ne va con lui: non arriva un messaggio per toglierla.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
 - **`products` serve tre volte:** dice che cosa c'è nell'inventario di un cliente (SC-65), che non si vede in mano (AS-89); quali pezzi si posano sulla cassa, anche dopo aver riaperto la partita; e, dalla fase 4, se dalla busta di chi ha pagato spunta una baguette (AS-90). Nella fase 1 cestini e carrelli non ci sono (CL-61): va tutto nell'inventario, con `what: 'units'`.
 - **Il guardaroba ha un'edizione** 💡. Aggiungere un capo cambierebbe i vestiti di tutti, e Elena deve tornare con i suoi (AS-82). Un gruppo che ha già un'edizione sceglie solo fra i capi di quella; i capi nuovi si aggiungono sempre in fondo. Da `look` ai vestiti ci arriva una funzione sola, `dress` ([modelli.md](modelli.md), 8.3).
@@ -421,10 +422,10 @@ export interface ShelfCard {
 | `skipped` | Il riepilogo dopo un salto (SC-137, PA-83) |
 
 - **`bar` ha `minute`,** l'inizio del minuto che si legge nell'orologio. *Perché:* una pagina in cui cambia solo `at` non si rimanda; così la barra torna una volta al minuto di gioco, e non quattro volte al secondo.
-- **`bar.bell` è la campana:** quanti avvisi sono da leggere (`unread`), il livello del più grave ancora da sistemare (`worst`), letto o no, e `fresh`, quelli `urgent` e `warning` nati, o tornati da leggere, negli ultimi 5 minuti di gioco. La pagina mostra ognuno una volta sola, per 5 secondi veri (SC-129): lo riconosce da `id` e `level`. *Perché 5 minuti:* chi riapre la partita non rivede passare gli avvisi di prima.
+- **`bar.bell` è la campana:** quanti avvisi sono da leggere (`unread`), il livello del più grave ancora da sistemare (`worst`), letto o no, e `fresh`, quelli `urgent` e `warning` ancora da leggere, nati o tornati da leggere negli ultimi 5 minuti di gioco. I cinque minuti finiscono insieme a un minuto dell'orologio, così la barra cambia una volta sola. La pagina mostra ognuno una volta sola, per 5 secondi veri (SC-129): lo riconosce da `id` e `level`. *Perché 5 minuti:* chi riapre la partita non rivede passare gli avvisi di prima.
 - **Per una cosa che ha un id si chiede sempre `furniture`.** La risposta dice in `page` quale scheda è: `parcel` finché è pagata ma non pronta, cioè sagoma in viaggio o pacco; poi `furniture` o, dal giro 3, `checkout`. Cambia da sola, per esempio quando il pacco è montato. Se la cosa non c'è più arriva `null`, e la scheda si chiude (SC-37).
 - **Senza `of`, `build` è l'elenco:** `items`, con prezzo e `can.buy`. Con `of` = una voce del catalogo arriva solo `quote`, il suo preventivo, e `items` è vuoto. Serve alla pagina dell'arredo (SC-75).
-- **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo uno e dopo due (con Maiusc), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` e `afterTwo` sono `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
+- **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo il prossimo clic (con Maiusc o senza, CO-42), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` è `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
 - **La scheda di un muro** (SC-59) ha il pezzo, quanto è largo, le stanze ai due lati, quanto torna togliendolo e `can` per «Cambia pezzo», «Sposta» e «Demolisci». Nella fase 1 si possono solo sui muri esterni: gli altri si dipingono e basta. «Tutta la stanza», in «Dipingi», c'è già (CO-115).
 - **La scheda `owner`** dice che cosa fa e che cosa ha in mano (SC-59). «Fermati» c'è finché ha un incarico, quindi anche mentre serve senza clienti; «Rimetti a posto» se ha in mano della merce (ME-65). Se no sono `impossible`.
 - **La scheda `customer`**, nella fase 1, dice solo il suo inventario (SC-65, SC-59): di ogni prodotto quanti pezzi ha preso e quanto costano, e la spesa fin lì. È una pagina e non un pezzo del messaggio alla vista: *perché* serve solo a chi ha cliccato, e dalla fase 3 per un ladro deve dire che non ha preso niente (AS-95). Lo decidono le regole, così la pagina non lo sa.
@@ -483,7 +484,8 @@ export interface Notice {
   readonly level: NoticeLevel                     // 'urgent' | 'warning' | 'info': !!, !, i
   readonly about: Id | CatalogId | null           // la cosa: codice + cosa = un avviso solo (SC-125)
   readonly data: Readonly<Record<string, number | string | Named>>
-  readonly since: Time; readonly until: Time | null   // null: il problema c'è ancora
+  readonly since: Time                            // da quando; se torna entro un'ora è ancora quella di prima (SC-125)
+  readonly until: Time | null                     // null: il problema c'è ancora
   readonly read: boolean
   readonly goTo: { furniture?: Id; cell?: Cell; page?: PageRequest; action?: 'reload' }   // SC-127, SC-128
 }
@@ -494,16 +496,16 @@ export interface Notice {
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
 | `checkout.bags` | `warning`; dal giro 3 `urgent`, se per questo qualcuno aspetta o non si può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
-| `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
+| `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `aboard`, è arrivata ma aspetta sul camion che si faccia posto (ME-35); `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |
 | `parcel.arrived` | `info` | `furniture` |
 | `furniture.ready` | `info` | `furniture`; `then`: `product`, c'è da scegliere un prodotto; `serve`, è una cassa; `store`, è uno scaffale del retro. Dalla fase 2, per gli altri arredi, manca |
-| `delivery.arrived` | `info` | `crates`, `stockroom`, `dock`: quanti colli sono arrivati in tutto il giorno, quanti sono entrati in magazzino e quanti sono rimasti allo scarico |
+| `delivery.arrived` | `info` | `crates`, `stockroom`, `dock`: quanti colli sono arrivati in tutto il giorno, quanti sono entrati in magazzino e quanti sono rimasti allo scarico. Se la somma non torna, gli altri sono ancora sul camion. `since` è l'ora dell'ultima consegna |
 | `day.closed` | `info` | `day`, `profit` |
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
-**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡.
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
@@ -676,7 +678,7 @@ export type ToRules =
   | { kind: 'watch'; key: string; page: PageRequest } | { kind: 'unwatch'; key: string }
   | { kind: 'visible'; on: boolean }                                                    // PA-46: no se si cambia scheda o applicazione
   | { kind: 'resync' }                                                                  // la vista vuole lo stato completo
-  | { kind: 'save'; n: number; page: PageState }
+  | { kind: 'save'; n: number; page: PageState | null }                                 // null: il negozio non si è ancora visto. Riaprendola si vede tutto il negozio
   | { kind: 'spare'; segments: ArrayBuffer }                                            // un blocco vuoto da riempire di nuovo
 
 export type FromRules =
@@ -699,6 +701,8 @@ export interface PageState { readonly camera: { x: number; z: number; floor: num
 
 - **Ogni comando ha un numero `n`** e una risposta con lo stesso numero. Si applicano nell'ordine in cui arrivano.
 - **`saved` e `bytes` sono il testo della partita, mai compresso.** A comprimerlo e ad aprirlo pensa solo il processo dei salvataggi ([salvataggi.md](salvataggi.md), 2).
+- **Una partita si può salvare senza la vista** (`page: null`). Riaprendola si guarda dall'inquadratura iniziale, «Tutto il negozio», come una nuova. *Perché:* la prima copia si fa appena si entra (PA-30), e il negozio può non aver ancora disegnato il primo fotogramma.
+- **La pagina sa subito se c'è qualcosa da salvare**, senza chiederlo: `changes()`, in `src/runtime/client.ts`, conta i comandi accettati e i messaggi in cui il tempo va avanti. Se è lo stesso numero di quando ha chiesto l'ultima copia, non è cambiato niente. *Perché:* quando si chiude la pagina il browser vuole una risposta in quell'istante (SC-153). Se una copia nasce davvero lo decide poi il processo dei salvataggi, che confronta il testo ([salvataggi.md](salvataggi.md), 2).
 - Il seme e il codice della partita li sceglie la pagina, con `crypto`: le regole non sanno inventare numeri a caso.
 - **Il `code` di `stopped` è una parola nostra**, mai il nome di una classe di errore. Dice che cosa si stava facendo: `time` se passava il tempo, altrimenti il `kind` della busta a cui si rispondeva. `process` vuol dire che si è rotto il processo stesso. In sviluppo, se è un controllo che non torna, è il codice della sua regola, come `SO-29`. *Perché:* arriva fino alle segnalazioni del sito, senza il testo dell'errore.
 - **`checkFailed` non ferma niente**, a differenza di `stopped`: il conto della merce o quello dei soldi non torna, e la partita va avanti ([regole.md](regole.md), 12). La pagina ci aggiunge la versione del gioco e lo manda al sito.

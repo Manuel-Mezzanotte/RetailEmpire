@@ -1,18 +1,35 @@
 'use client'
 
 import { cn } from 'cn'
-import { useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useKeys } from '../keys'
 
 /** Quanto scorre un tasto: una riga, o quasi tutto ciò che si vede, così resta una riga da cui riprendere a leggere. */
 const LINE = 48, MOST = 0.9
 
+/** Fin dove si è scesi in un elenco. Chi lo tiene da parte ritrova l'elenco dov'era (SC-14). */
+export interface Point { top: number }
+
+interface ScrollerProps {
+  readonly children: ReactNode
+  readonly className?: string
+  readonly point?: Point
+}
+
 /**
  * Ciò che nel tablet scorre, mentre titolo, ✕ e pulsanti in fondo restano fermi (SC-172). Le frecce e Pag su e giù lo muovono dovunque sia
  * la tastiera (SC-166): dopo un clic non è più da nessuna parte, e il browser non saprebbe che cosa far scorrere.
  */
-export function Scroller({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
+export function Scroller({ children, className, point }: ScrollerProps) {
   const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const { current } = box
+    if (!current || !point) return
+    current.scrollTop = point.top
+    const follow = (): void => { point.top = current.scrollTop }
+    current.addEventListener('scroll', follow, { passive: true })
+    return () => current.removeEventListener('scroll', follow)
+  }, [point])
   useKeys('panel', ({ key }) => {
     const { current } = box
     if (!current) return false

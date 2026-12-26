@@ -41,7 +41,7 @@ const PIECES: [RegExp, near: number, far: number][] = [
   [/^(panel_|disc$|badge$)/, 500, 500], [/^truck$/, 3500, 500],
   [/^tree_/, 900, 350], [/^house_/, 800, 180], [/^(bush|hedge)$/, 200, 90],
 ]
-/** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB. Gli altri, 200. */
+/** Quanto pesa al massimo, da scaricare, un file con tanti pezzi: in kB (tabella 3.3). Gli altri, 200. */
 const WEIGHTS: Readonly<Record<string, number>> = { people: 800, sign: 110, outdoor: 60, vehicles: 24 }
 
 /** Compresso con brotli, come lo riceve il giocatore. Prima si prova in fretta: di solito basta a dire che sta sotto il limite. */

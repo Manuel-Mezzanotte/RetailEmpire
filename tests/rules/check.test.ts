@@ -7,7 +7,7 @@ import { pay } from '../../src/rules/money/pay'
 import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
-import { newId } from '../../src/rules/state'
+import { newId, type NoticeState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, type Facing } from '../../src/shared/basics'
 import { at, go, newShop, order, pass, sound } from './shop'
@@ -182,6 +182,20 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
   sound(state)
 })
 
+test('un controllo sugli avvisi si accorge di due aperti per lo stesso problema, e di uno che finisce prima di cominciare', () => {
+  /** Un avviso scritto a mano: manca la pasta, da cinque minuti. */
+  const add = (state: State, more: Partial<NoticeState> = {}): void => {
+    state.notices.push({ id: newId(state), code: 'product.missing', about: 'penne', data: { then: 'order' }, since: state.now - 5_000, until: null, read: false, ...more } as NoticeState)
+  }
+  breaks('due aperti per la pasta', ['SC-125'], ({ state }) => { add(state); add(state) })
+  breaks('uno aperto e uno finito', [], ({ state }) => { add(state, { until: state.now }); add(state) })
+  breaks('due prodotti', [], ({ state }) => { add(state); add(state, { about: 'rice' } as Partial<NoticeState>) })
+  breaks('due giorni chiusi sono due notizie', [], ({ state }) => { for (const day of [1, 2]) add(state, { code: 'day.closed', about: null, data: { day, profit: 0 } } as Partial<NoticeState>) })
+  breaks('uno che nascerà fra un attimo', ['SC-125'], ({ state }) => { add(state, { since: state.now + 1 }) })
+  breaks('uno che finirà fra un attimo', ['SC-125'], ({ state }) => { add(state, { until: state.now + 1 }) })
+  breaks('uno finito prima di cominciare', ['SC-125'], ({ state }) => { add(state, { until: state.now - 5_001 }) })
+})
+
 /** Un collo di penne allo scarico, uno scaffale vuoto e uno di riso, e il proprietario che porta le penne: `minutes` dopo il clic. */
 function stockingShop(minutes: number) {
   const state = newShop(), [penne, rice] = [2, 5].map((col) => addFurniture(state, { model: 'wall-shelf-small', place: { ...at(col, 2), facing: 2 }, paid: 0, state: 'ready' }))
@@ -233,6 +247,9 @@ test('un controllo su ciò che si ricava si accorge di chi cambia lo stato senza
 
 test('un controllo sugli id si accorge dei doppioni e del disordine', () => {
   breaks('due con lo stesso id', ['id'], ({ state }) => { Object.assign(state.deliveries[0], { id: state.people[0].id }) })
+  breaks('un avviso con l’id di una persona', ['id'], ({ state }) => {
+    state.notices.push({ id: state.people[0].id, code: 'day.closed', about: null, data: { day: 1, profit: 0 }, since: state.now, until: null, read: false })
+  })
   breaks('un elenco in disordine', ['id'], ({ state }) => { state.furniture.reverse() })
   breaks('un id che il contatore deve ancora dare', ['id'], ({ state }) => { Object.assign(state.deliveries[0], { id: state.nextId }) })
 })

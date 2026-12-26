@@ -17,7 +17,7 @@ const PLACE = { col: 3, row: 4, floor: 0, facing: 2 } as const
 const FAR = { col: 9, row: 9, floor: 0 } as const
 /** Il preventivo di una cassa da 600 € con 1.500 € in tasca (SC-E1). */
 const QUOTE: Quote = {
-  model: 'checkout-compact', price: 60_000, can: { buy: null }, after: 90_000, afterTwo: 30_000, delivery: 120_000, building: 15_000, goes: 'sales', short: null,
+  model: 'checkout-compact', price: 60_000, can: { buy: null }, after: 90_000, delivery: 120_000, building: 15_000, goes: 'sales', short: null,
 }
 
 function start(t: TestContext) {
@@ -131,12 +131,47 @@ test('SC-42: con Maiusc ne resta in mano un altro uguale, e il suo preventivo co
   place(true)
   await reply({ ok: true })
   assert.deepEqual([open().is, drawn()], ['placing', ['answer {"ok":true}']])
-  quote({ ...QUOTE, after: 30_000, afterTwo: null })
+  quote({ ...QUOTE, after: 30_000 })
   const now = open()
   assert.ok(now.is === 'placing' && now.quote?.after === 30_000)
   place()
   await reply({ ok: true })
   assert.deepEqual([open().is, sent.length], ['nothing', 2])
+})
+
+// il codice di SC-43 arriva con il pulsante «Sposta» della scheda
+test('spostando: in mano c’è l’arredo che c’è già, un clic lo posa gratis e la mano resta vuota, anche con Maiusc', async (t) => {
+  const { controls, open, sent, reply, held, why, place, pick, drawn, pages } = start(t), what = { id: 7, model: 'checkout-compact', number: 2 }
+  pick({ furniture: 7 })
+  drawn()
+  // non costa niente: non c'è un preventivo da chiedere
+  controls.move(what)
+  assert.deepEqual([open(), drawn(), pages()], [{ is: 'moving', what }, ['select null', 'hold {"model":"checkout-compact","moving":7}'], []])
+  held(TAKEN)
+  assert.equal(why(), 'place.taken')
+  held(null)
+  assert.equal(why(), 'va bene')
+  // rifiutato all'ultimo istante, resta in mano
+  place(true)
+  await reply({ ok: false, why: NO_WAY })
+  assert.deepEqual([open().is, drawn()], ['moving', ['answer {"ok":false,"why":{"code":"walk.noWay"}}']])
+  place(true)
+  await reply({ ok: true })
+  assert.deepEqual([open().is, drawn(), why()], ['nothing', ['answer {"ok":true}', 'hold null'], null])
+  const command = { do: 'furniture.move', furniture: 7, place: PLACE }
+  assert.deepEqual(sent, [command, command])
+})
+
+test('spostando: con Esc non parte nessun comando; una risposta che arriva tardi non toglie di mano ciò che si è preso dopo', async (t) => {
+  const { controls, open, sent, reply, place, drawn } = start(t), what = { id: 7, model: 'checkout-compact', number: 2 }, other = { id: 9, model: 'fridge-double-door', number: 1 }
+  controls.move(what)
+  assert.deepEqual([controls.close(), open().is, sent], [true, 'nothing', []])
+  controls.move(what)
+  place()
+  controls.move(other)
+  drawn()
+  await reply({ ok: true })
+  assert.deepEqual([open(), drawn()], [{ is: 'moving', what: other }, ['answer {"ok":true}']])
 })
 
 test('con Esc la sagoma sparisce, e non si paga niente', (t) => {
@@ -247,6 +282,16 @@ test('SC-39: il rifiuto di un pulsante si legge sopra di lui, e quello nel negoz
   assert.deepEqual([above(), where()], [true, [950, 180]])
   controls.give(build, { x: 950, y: 180 })
   assert.equal(beside(), null)
+})
+
+test('chi preme un pulsante sa quando le regole hanno risposto, e se hanno detto di sì', async (t) => {
+  const { controls, sent, reply } = start(t), heard: boolean[] = [], order: Command = { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 }
+  for (const answer of [{ ok: true }, { ok: false, why: NO_WAY }] as const) {
+    controls.give(order, { x: 950, y: 180 }, (done) => heard.push(done))
+    assert.equal(heard.length, sent.length - 1, 'lo sa prima che rispondano')
+    await reply(answer)
+  }
+  assert.deepEqual([sent, heard], [[order, order], [true, false]])
 })
 
 test('SC-39: se si fa altro il rifiuto se ne va subito; se si muove il mouse e basta, resta', async (t) => {

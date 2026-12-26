@@ -3,6 +3,7 @@ import { PRODUCTS } from '../../catalog'
 import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
 import { canBuy } from '../growth/open'
+import { NO_ICON, iconsOf } from '../notices/icons'
 import { ownerOf } from '../people/owner'
 import { structureOf } from '../plan/structure'
 import type { State } from '../state'
@@ -14,14 +15,16 @@ import { tractOf, truckTracts } from './tracts'
 /** Tutto, com'è adesso. Guarda e basta: le novità che aspettano `takeFrame` restano lì. */
 export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
   const { shop, now } = state
-  const { paused, people, furniture } = beside(state)
+  const side = beside(state), { paused, people, furniture } = side
+  // quelle che la vista conosce già: se sono cambiate adesso, glielo dice il prossimo messaggio
+  const icons = (side.icons ??= iconsOf(state))
   const tracts = [...state.people.map((person) => tractOf(state, person)), ...truckTracts(state)]
   return {
     now, paused,
     shop: { name: shop.name, symbol: shop.symbol, main: shop.main, second: shop.second, sign: shop.sign, state: shop.state },
     balance: state.money.balance,
     structure: structureOf(state),
-    furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece), icon: null })),
+    furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece), ...(icons.get(piece.id) ?? NO_ICON) })),
     // finché nessuno ne cambia uno, i prezzi sono quelli consigliati (SO-02)
     prices: Object.fromEntries(PRODUCTS.filter((product) => canBuy(state, product.id)).map((product) => [product.id, product.price])),
     dock: state.dock.map((spot) => spot && { ...spot }),

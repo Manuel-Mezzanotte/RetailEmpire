@@ -53,7 +53,7 @@ export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME))
   const stock = new Stock((slot, shelf) => play.shop.furniture.get(slot)?.now.shelves[shelf - 1] ?? null, (slot, shelf, { product, units }) => {
     const kept = furniture.get(slot)
     shown.set(`${slot}:${shelf}`, units)
-    if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model).space)
+    if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model))
   })
   furniture.between(play.shop.structure)
   for (const { slot, now } of looks) { furniture.put(slot, now); now.shelves.forEach((_, i) => stock.refresh(slot, i + 1)) }

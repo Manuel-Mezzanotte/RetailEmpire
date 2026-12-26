@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
-import { button, inMenu, problem } from './entry-page'
+import { button, inMenu, problem, process, processes } from './entry-page'
 import { create, inShop, nameField, signImage, startOf, withNewGame } from './new-game-page'
 
 /**
@@ -39,10 +39,10 @@ async function start(page: Page): Promise<void> {
   await nameField(page).fill('Via Roma')
   await create(page).click()
 }
-/** Non è rimasto acceso niente: né una tela né il processo delle regole. */
+/** Della partita non è rimasto acceso niente: né una tela né il processo delle regole. I salvataggi restano, finché si è dentro. */
 async function nothingLeft(page: Page): Promise<void> {
   await inMenu(page).waitFor()
-  assert.deepEqual({ canvases: await page.locator('canvas').count(), workers: page.workers().length }, { canvases: 0, workers: 0 })
+  assert.deepEqual({ canvases: await page.locator('canvas').count(), processes: await processes(page) }, { canvases: 0, processes: ['saves'] })
 }
 
 test('PA-18, SC-25: con «Crea partita» si leggono «Scarico i modelli» e «Preparo il negozio», con una barra, e poi si vede il negozio 3D', async () => {
@@ -112,6 +112,7 @@ test('PA-18: due partite con le stesse scelte non sono la stessa: seme e codice 
       games.push(await startOf(page))
       await page.reload()
       await button(page, 'Nuova partita').click()
+      await button(page, 'Sostituiscila').click()
     }
     const [{ seed, game, ...choices }, other] = games
     assert.ok(seed !== other.seed && game !== other.game)
@@ -172,16 +173,15 @@ test('SC-25: se il negozio non si prepara lo dice, con gli stessi due pulsanti',
 test('se il negozio si ferma mentre si gioca lo dice, e si può ricominciare o tornare al menu', async () => {
   await withNewGame(async (page) => {
     const breakRules = async () => {
-      const [rules] = page.workers()
-      await rules.evaluate(() => { setTimeout(() => { throw new Error('rotto apposta dalla prova') }) })
+      await (await process(page, 'rules')).evaluate(() => { setTimeout(() => { throw new Error('rotto apposta dalla prova') }) })
       await page.getByRole('alertdialog', { name: 'Il negozio si è fermato.' }).waitFor()
     }
     await start(page)
     await inShop(page)
     await breakRules()
     await button(page, 'Riprova').click()
+    await page.getByRole('alertdialog').waitFor({ state: 'detached' })
     await inShop(page)
-    assert.equal(await page.getByRole('alertdialog').count(), 0)
     await breakRules()
     await button(page, 'Torna al menu').click()
     await nothingLeft(page)

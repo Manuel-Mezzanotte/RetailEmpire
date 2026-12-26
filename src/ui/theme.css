@@ -71,6 +71,10 @@
   --spacing-tablet-height: clamp(595px, max(595px + (100vh - 620px) * 67 / 100, 662px + (100vh - 720px) * 310 / 360), 972px);
   --spacing-categories: clamp(180px, min(180px + (100vw - 1152px) * 10 / 128, 190px + (100vw - 1280px) * 40 / 640), 230px);
   --spacing-miniature: clamp(80px, min(80px + (100vh - 620px) * 20 / 100, 100px + (100vh - 720px) * 30 / 360), 130px);
+  /* lo spazio intorno alla pagina del tablet, e quello fra una riga e l'altra: nella finestra più bassa sono più stretti, così le due file
+     di riquadri ci stanno intere */
+  --spacing-around: clamp(12px, 12px + (100vh - 620px) * 4 / 100, 16px);
+  --spacing-between: clamp(8px, 8px + (100vh - 620px) * 4 / 100, 12px);
 }
 
 @layer base {

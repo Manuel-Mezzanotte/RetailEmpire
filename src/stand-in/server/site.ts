@@ -47,8 +47,8 @@ export class Site {
   put(number: SlotNumber, header: SaveHeader, picture: Bytes | null, file: Bytes): SaveAnswer | SiteRefusal {
     const { save, after, base, kept, game, window, name, summary } = header, slot = this.memory.slots[number]
     if (summary.format > this.format) return { code: 'INVALID_INPUT' }
-    if (this.diskFull) return { code: 'DISK_FULL' }
     if (slot.past.includes(save)) return done(slot)
+    if (this.diskFull) return { code: 'DISK_FULL' }
     if (number === 1 && this.elsewhere(window)) return this.playingElsewhere()
     if (saveIn(slot) !== after) return this.newer(number, after, game)
     // il sito è tornato alla copia della notte, e quella conservata non c'è più: l'unica rimasta è questa
@@ -58,8 +58,8 @@ export class Site {
 
   copy({ save, from, to, saw, window }: CopyRequest): SaveAnswer | SiteRefusal {
     const source = this.memory.slots[from], target = this.memory.slots[to]
-    if (this.diskFull) return { code: 'DISK_FULL' }
     if (target.past.includes(save)) return done(target)
+    if (this.diskFull) return { code: 'DISK_FULL' }
     if (to === 1 && this.elsewhere(window)) return this.playingElsewhere()
     if (!source.copy || saveIn(source) !== saw.from) return this.newer(from, saw.from)
     if (saveIn(target) !== saw.to) return this.newer(to, saw.to)
