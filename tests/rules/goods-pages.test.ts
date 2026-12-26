@@ -24,6 +24,7 @@ import type { TruckPage } from '../../src/shared/pages/truck'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { assign, buyFrom, label as assignFirst, restockProduct, work } from './errands'
 import { E, S, put } from './placing'
+import { payAll } from './sales'
 import { at, must, newShop, order, pass } from './shop'
 import { atDock, onTheWay, toDock, toHand, toShelf } from './stock'
 
@@ -254,11 +255,6 @@ test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e qu
   assert.deepEqual(still(read(held, { page: 'truck' })), still(FAKE.truck.full), 'finché non c’è posto resta lì')
 })
 
-/** Un cliente paga ciò che ha con sé: dal giro 3 succede alla cassa (CL-92). */
-function payAll(state: State): void {
-  const { id, goods } = state.people.find(({ kind }) => kind === 'customer')!
-  for (const { product, units } of [...goods]) moveUnits(state, { product, units, from: { at: 'withCustomer', person: id }, to: { at: 'sold' } })
-}
 const productPage = (state: State, of: CatalogId): ProductPage => read<ProductPage>(state, { page: 'product', of })
 
 test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivano quelli in viaggio: le 48 bottiglie di ME-E4 (SC-84)', () => {

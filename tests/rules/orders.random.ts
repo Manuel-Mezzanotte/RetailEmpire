@@ -19,6 +19,7 @@ import type { CartPage } from '../../src/shared/pages/cart'
 import { MODELS, PRODUCTS, fitsIn } from './by-hand'
 import { standAt } from './errands'
 import { put, S } from './placing'
+import { payAll } from './sales'
 import { at, clock, newShop } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 
@@ -159,8 +160,9 @@ test('ordini a caso: il preventivo è quello fatto un collo alla volta, la merce
         for (const { product, units } of ownerOf(shop).goods.slice()) {
           const { id, model } = shop.furniture.find((piece) => MODELS[piece.model]?.fill.length === 0 && fitsIn(piece.model, product) > 0)!
           for (let left = units; left > 0; left -= fitsIn(model, product)) {
-            const path: readonly Where[] = [{ at: 'carried', person: ownerOf(shop).id }, { at: 'onShelf', furniture: id, shelf: 1 }, { at: 'withCustomer', person: customer.id }, { at: 'sold' }]
+            const path: readonly Where[] = [{ at: 'carried', person: ownerOf(shop).id }, { at: 'onShelf', furniture: id, shelf: 1 }, { at: 'withCustomer', person: customer.id }]
             for (const [step, to] of path.slice(1).entries()) moveUnits(shop, { product, units: Math.min(left, fitsIn(model, product)), from: path[step], to })
+            payAll(shop, getById(shop.people, customer.id, 'il cliente'))
           }
         }
       }

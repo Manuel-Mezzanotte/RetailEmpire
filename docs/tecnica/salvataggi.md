@@ -24,7 +24,7 @@ Tutto lo stato di [regole.md](regole.md), 3, tranne ciò che si ricava. In più 
 | I voti | Gli ultimi 100, ognuno con il gruppo, l'ora e la riga di CL-114 che ha pesato di più; e quanti ne sono arrivati in tutto, per ogni voto. *Perché non bastano le visite:* con 30 gruppi al giorno, in sette giorni i voti sono una trentina | CL-119, 121, 123 | 1 kB |
 | Chi è rimasto a casa perché non vendi niente che gli serve | 7 giorni: quanti gruppi, e quanti cercavano ogni prodotto | CL-37, 145 | 4 kB |
 | Gli incarichi finiti e, dalla fase 5, le scelte di chi decide | 7 giorni | SV-88, 89 | 167 kB |
-| I movimenti del denaro, riga per riga | 7 giorni 💡. Gli incassi sono già nelle visite. Poi resta il totale di ogni voce, giorno per giorno | SO-29 | 4 kB |
+| I movimenti del denaro, riga per riga | 7 giorni 💡. Dalla fase 2 gli incassi sono nelle visite; nella fase 1 ogni scontrino è qui, con i suoi pezzi, e con 130 clienti al giorno fanno 17 kB. Poi resta il totale di ogni voce, giorno per giorno | SO-29 | 4 kB |
 | Le vendite di ogni prodotto, le buste di carta uscite e, dalla fase 3, il personale di ogni reparto | 56 giorni, uno per uno; poi una riga a settimana. Nella fase 1 solo i pezzi di oggi e quelli di sempre (ME-02, ME-09). Dalla fase 4 anche piano per piano | SO-36…46, 77 | 218 kB i giorni, 215 le settimane |
 | Quante volte un prodotto è finito e quanto è sceso il suo ripiano, dalla fase 5 | 7 giorni 💡 | SV-45, 65 | 4 kB |
 | Le ore del negozio | 28 giorni: gente, fila e voci del conto; dalla fase 5 anche i clienti previsti | SO-38, 77; SC-142; SV-97, 98 | 15 kB |

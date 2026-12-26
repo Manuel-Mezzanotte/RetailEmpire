@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, snapshot, takeFrame } from '../../src/rules'
-import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { dayOf, seasonOf, startOf, weekdayOf, yearOf } from '../../src/rules/time/clock'
+import { line, receipt } from './sales'
 import { inLot, newShop, sound } from './shop'
 
 const WEEK = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
@@ -20,7 +20,7 @@ test('PA-50: un giorno va dalle 00:00 alle 24:00, e ogni cosa conta nel giorno i
   assert.deepEqual([0, DAY - 1, DAY, 2 * DAY - 1, 2 * DAY].map(dayOf), [1, 1, 2, 2, 3])
   assert.deepEqual([1, 2, 57].map(startOf), [0, DAY, 56 * DAY])
   const state = newShop()
-  const sell = (amount: number) => pay(state, { kind: 'sale', amount, cost: 0, about: null })
+  const sell = (price: number) => receipt(state, [line('rice', 1, price)])
   advance(state, DAY - 1)
   sell(100)
   advance(state, DAY)

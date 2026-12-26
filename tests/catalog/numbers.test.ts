@@ -168,6 +168,13 @@ test('i numeri di SO-01 e SV-21: un intero sono mille parti, e nella fase 1 si c
   assert.ok(phases.has(1) && phases.size > 1, 'se il catalogo avesse una fase sola, BUILT_PHASE non servirebbe')
 })
 
+test('i numeri di SV-01, SV-05 e SV-06: gli XP di uno scontrino e di ogni livello, e i punti dei premi', () => {
+  assert.deepEqual(catalog.XP_FROM, { receipt: 2 })
+  assert.equal(catalog.LAST_LEVEL, 300)
+  assert.deepEqual(catalog.LEVEL_XP, { first: 130, steepUntil: 12, steep: 170, gentle: 10 })
+  assert.deepEqual(catalog.LEVEL_POINTS.map(({ every, points }) => [every, points]), [[25, 5], [10, 3], [5, 2], [1, 1]])
+})
+
 test('i nomi di CO-123: chi ha un nome corto sta nel catalogo, e casse, casse automatiche e carrello sono quelli del capitolo', () => {
   const short = Object.keys(catalog.SHORT_NAMES).map((id) => [catalog.getFurniture(id).code, catalog.SHORT_NAMES[id]?.it, catalog.SHORT_NAMES[id]?.en])
   assert.deepEqual(short, [
