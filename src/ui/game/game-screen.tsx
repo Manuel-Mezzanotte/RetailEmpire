@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import type { GameToOpen, OpenWire } from '@/runtime/client'
 import type { Studio } from '@/shared/world'
 import { useLanguage } from '../language'
@@ -17,13 +17,15 @@ interface GameScreenProps {
   readonly game: GameToOpen
   /** A che punto è. Chi la apre ci mette sopra il caricamento, finché non arriva `open`. */
   readonly onStatus: (status: GameStatus) => void
+  /** La pagina «Partita»: chi apre la partita sa salvarla e uscirne. L'ingranaggio la apre nel tablet; se manca non c'è nemmeno lui (SC-15). */
+  readonly gamePage?: ReactNode
   readonly createWorld?: CreateWorld
   readonly createStudio?: () => Studio
   readonly openWire?: OpenWire
 }
 
 /** La schermata del negozio: compare e apre la partita, se ne va e la chiude. Sopra il negozio ci sono barre, tablet e schede. */
-export function GameScreen({ game, onStatus, createWorld, createStudio, openWire }: GameScreenProps) {
+export function GameScreen({ game, onStatus, gamePage, createWorld, createStudio, openWire }: GameScreenProps) {
   const screen = useRef<HTMLDivElement>(null), place = useRef<HTMLDivElement>(null), [shop, setShop] = useState<OpenShop | null>(null), language = useLanguage()
   // si parte da «Media» (AS-135)
   const settings = () => ({ quality: 'medium', language, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches } as const)
@@ -47,7 +49,7 @@ export function GameScreen({ game, onStatus, createWorld, createStudio, openWire
   return (
     <div ref={screen} className="fixed inset-0 overflow-hidden select-none">
       <div ref={place} className="absolute inset-0" />
-      {shop && <ShopView shop={shop} />}
+      {shop && <ShopView shop={shop} gamePage={gamePage} />}
       <InBrowser><SmallWindowNotice /></InBrowser>
     </div>
   )

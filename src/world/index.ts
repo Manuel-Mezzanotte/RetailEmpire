@@ -12,13 +12,13 @@ export function createWorld(canvas: HTMLCanvasElement, tell: (event: WorldEvent)
 }
 
 export { Camera } from './camera'
-export { cellsOf, edgeLine, edgeNear, fromGround, landsOf, standing } from './grid'
+export { cellAt, cellsOf, edgeLine, edgeNear, fromGround, landsOf, onGrid, standing } from './grid'
 export { createAddressBook } from './miniatures'
 export type { Form, Model, ModelSource, Shape } from './model'
 export { siteModels } from './models'
 export type { Box } from './shaper'
 export { shapeOf } from './shaper'
 export type { Painter, Scene } from './stage'
-export { MARK, createStage } from './stage'
+export { circleAt, createStage } from './stage'
 export { createStudio } from './studio'
 export { UNPAINTED, pieceAt } from './things'

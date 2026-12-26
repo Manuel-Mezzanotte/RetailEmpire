@@ -25,6 +25,8 @@ export interface Recipe {
   readonly after?: string
   /** Ciò che il vertice passa al punto, dichiarato in tutti e due. */
   readonly passes?: string
+  /** Nel punto, prima della luce, per chi ha un disegno suo e non un'etichetta: può cambiare `diffuseColor`. */
+  readonly drawn?: string
   /** Nel punto, dopo la luce: può cambiare `outgoingLight` e `diffuseColor.a`. */
   readonly last?: string
 }
@@ -57,6 +59,9 @@ export class Wardrobe {
 
   opaque(recipe: Recipe, labels: Texture | null = null): Material { return this.lit(recipe, false, labels) }
   glass(recipe: Recipe): Material { return this.lit(recipe, true, null) }
+
+  /** Ciò che è scritto su una faccia: dove non c'è niente si vede quella. */
+  written(recipe: Recipe): Material { return this.dress(this.level.shiny ? new MeshStandardMaterial({ transparent: true }) : new MeshLambertMaterial({ transparent: true }), recipe, recipe.name) }
 
   /** Una sagoma: la stessa forma disegnata due volte, prima solo quanto è lontana e poi il colore. Così le sue parti interne non si vedono (6.3). */
   ghost(recipe: Recipe): { readonly depth: Material; readonly color: Material } {
@@ -108,7 +113,7 @@ export class Wardrobe {
           varying vec3 vPaint; varying vec4 vFinish; varying float vShade; ${passes}
           ${written ? 'varying vec3 vLabel; uniform mediump sampler2DArray uLabels;' : ''}`)
         .replace('#include <color_fragment>', `diffuseColor.rgb = vPaint;
-          ${written ? DRAWN : ''}`)
+          ${recipe.drawn ?? (written ? DRAWN : '')}`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.r;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.g;')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vFinish.b;')

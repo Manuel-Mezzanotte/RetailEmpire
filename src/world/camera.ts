@@ -70,7 +70,7 @@ export class Camera {
   private readonly wanted = { x: 60, z: 76, distance: NORMAL_DISTANCE, turn: 0 }
   private readonly keys = { right: 0, ahead: 0, turn: 0, closer: 0 }
   /** `thing`: la cosa a cui si vola. Se intanto si apre una scheda, il volo finisce un po' più in là. */
-  private flight: { fromX: number; fromZ: number; fromDistance: number; toX: number; toZ: number; toDistance: number; floor: number; done: number; thing: Spot | null } | null = null
+  private flight: { fromX: number; fromZ: number; fromDistance: number; fromTurn: number; toX: number; toZ: number; toDistance: number; toTurn: number; floor: number; done: number; thing: Spot | null } | null = null
   /** Il punto del pavimento preso con il mouse: trascinando resta sotto il puntatore. */
   private held: { x: number; z: number } | null = null
   private lot: Area = { minX: 0, maxX: 120, minZ: 0, maxZ: 84 }
@@ -198,18 +198,19 @@ export class Camera {
     this.fly(this.facing(spot, this.within(thing.distance ?? wanted.distance)), calm, thing.floor)
     if (this.flight) this.flight.thing = spot
   }
-  /** Il volo fino a una vista già scelta con `framing`, come quella che prende tutto il negozio. */
-  fly(to: Omit<Pose, 'turn'>, calm: boolean, floor = this.view.floor): void {
+  /** Il volo fino a una vista già scelta con `framing`, come quella che prende tutto il negozio. Se deve girare, gira dalla parte più corta. */
+  fly(to: Omit<Pose, 'turn'> & Partial<Pick<Pose, 'turn'>>, calm: boolean, floor = this.view.floor): void {
+    const { turn = this.wanted.turn } = to, nearest = turn + ROUND * Math.round((this.view.turn - turn) / ROUND)
     this.held = null
-    this.wanted.x = to.x; this.wanted.z = to.z; this.wanted.distance = to.distance
+    this.wanted.x = to.x; this.wanted.z = to.z; this.wanted.distance = to.distance; this.wanted.turn = nearest
     if (calm) {
       this.view.floor = floor
       this.jump()
       return
     }
     this.flight = {
-      fromX: this.view.x, fromZ: this.view.z, fromDistance: this.view.distance,
-      toX: to.x, toZ: to.z, toDistance: to.distance, floor, done: 0, thing: null,
+      fromX: this.view.x, fromZ: this.view.z, fromDistance: this.view.distance, fromTurn: this.view.turn,
+      toX: to.x, toZ: to.z, toDistance: to.distance, toTurn: nearest, floor, done: 0, thing: null,
     }
   }
   /** Un volo in corso cambia arrivo: ci va nello stesso momento, senza scatti. */
@@ -385,6 +386,7 @@ export class Camera {
     this.view.x = flight.fromX + (flight.toX - flight.fromX) * part
     this.view.z = flight.fromZ + (flight.toZ - flight.fromZ) * part
     this.view.distance = flight.fromDistance + (flight.toDistance - flight.fromDistance) * part
+    this.view.turn = flight.fromTurn + (flight.toTurn - flight.fromTurn) * part
     if (flight.done >= 1) this.flight = null
   }
 }

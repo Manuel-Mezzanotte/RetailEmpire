@@ -103,21 +103,23 @@ test('SC-42: un clic compra un arredo solo, e poi la mano è vuota; nemmeno un d
   }, NEW)
 })
 
-test('SC-42: tenendo Maiusc ne resta in mano un altro uguale, e la barra dice quanto costa il prossimo', async () => {
+test('SC-42: tenendo Maiusc ne resta in mano un altro uguale, e la barra dice quanto resta dopo il prossimo clic', async () => {
   await inShop(async (page) => {
     await take(page, 'Cassa compatta')
     await point(page, 9, 9)
     await beside(page).getByText('600 €').waitFor()
     const cost = placing(page).locator('p').nth(1), read = async () => (await lines(cost))[0]
     await page.keyboard.down('Shift')
-    assert.equal(await read(), 'Ne compri un altro: 600 €, restano 300 €')
+    assert.equal(await read(), 'Ne compri un altro: 600 €, restano 900 €')
     await page.keyboard.up('Shift')
     assert.equal(await read(), '600 €, restano 900 €')
     await page.keyboard.down('Shift')
     await page.mouse.click(cell(9, 9).x, cell(9, 9).y)
-    await cost.getByText('600 €, restano 300 €').waitFor()
+    // comprato uno, il conto è quello del secondo: il numero di prima è diventato il saldo
+    await cost.getByText('Ne compri un altro: 600 €, restano 300 €').waitFor()
     await balance(page, '900 €')
     await page.keyboard.up('Shift')
+    assert.equal(await read(), '600 €, restano 300 €')
     // senza Maiusc è l'ultimo
     await point(page, 9, 5)
     await beside(page).getByText('600 €').waitFor()
@@ -151,6 +153,12 @@ test('SC-39: un rifiuto si legge dove si è cliccato, e dopo quattro secondi ver
     await refusal.waitFor({ state: 'detached' })
     const stayed = Date.now() - since
     assert.ok(stayed > 3_500 && stayed < 5_000, `è rimasto ${stayed} ms`)
+    // se intanto si è aperto il tablet non ci finisce sopra: la risposta arriva un decimo di secondo dopo il clic
+    await page.mouse.click(x, y, { button: 'right' })
+    await page.keyboard.press('1')
+    await tablet(page).waitFor()
+    await page.waitForTimeout(500)
+    assert.equal(await refusal.count(), 0)
   })
 })
 

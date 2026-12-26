@@ -16,5 +16,5 @@ export interface Quote extends BuildItem {
   readonly afterTwo: Cents | null                              // …e dopo due: con Maiusc ne resta in mano un altro (CO-42)
   readonly delivery: Time; readonly building: Time             // «Arriva tra 1 ora, poi 15 minuti di montaggio»; tutti e due 0 se è pronto appena pagato (CO-20)
   readonly goes: Exclude<Reasons['place.wrongRoom']['needs'], 'dockClear'>   // dove va (CO-45), con la stessa frase del rifiuto: «Va in sala»
-  readonly short: 'checkout' | 'goods' | null                  // per che cosa dopo non basterebbero i soldi: la prima riga che vale di SO-13
+  readonly short: 'checkout' | 'goods' | 'bags' | null         // per che cosa dopo non basterebbero i soldi: la prima riga che vale di SO-13
 }

@@ -11,7 +11,7 @@ const capital = (word: string): string => word.charAt(0).toUpperCase() + word.sl
 export const bars = {
   /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
   sections: {
-    buttons: { build: 'Costruisci' },
+    buttons: { build: 'Costruisci', settings: 'Impostazioni' },
   },
   top: {
     buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },
@@ -43,6 +43,7 @@ export const bars = {
       // SO-13: dopo questa spesa non basterebbero i soldi per…
       shortCheckout: 'Dopo non bastano per una cassa',
       shortGoods: 'Dopo non bastano per la prima merce',
+      shortBags: 'Dopo non bastano per le buste',
     },
   },
   /** La riga accanto al puntatore, dopo il nome (SC-35). */

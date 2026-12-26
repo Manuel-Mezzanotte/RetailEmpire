@@ -10,6 +10,7 @@ import { Fetching } from '../../src/world/fetching'
 import { Furniture } from '../../src/world/furniture'
 import { Wardrobe } from '../../src/world/materials'
 import { Library, readModel, siteModels } from '../../src/world/models'
+import { bytesOf, fromNetwork } from '../../src/world/network'
 import { Palette } from '../../src/world/palette'
 import { plainFurniture } from '../../src/world/plain'
 import { LEVELS } from '../../src/world/quality'
@@ -19,12 +20,15 @@ import { furniture } from './shop'
 const KEY = 'furniture/001'
 const list = { blender: '', products: {}, files: { [KEY]: { hash: 'abcd1234' } } } as unknown as ModelIndex
 const turns = async (): Promise<void> => { for (let i = 0; i < 20; i++) await Promise.resolve() }
+/** Come `turns`, ma lascia passare anche i pezzi di una risposta. */
+const settle = async (): Promise<void> => { for (let i = 0; i < 5; i++) await new Promise((wake) => setImmediate(wake)) }
 
-/** Il sito risponde in quest'ordine, poi sempre come l'ultima volta. `down`: la rete non c'è. */
-function site(context: TestContext, ...answers: readonly (number | 'down')[]): string[] {
+/** Il sito risponde in quest'ordine, poi sempre come l'ultima volta. `down`: la rete non c'è. `silent`: non risponde mai. */
+function site(context: TestContext, ...answers: readonly (number | 'down' | 'silent')[]): string[] {
   const asked: string[] = []
-  context.mock.method(globalThis, 'fetch', (address: string) => {
+  context.mock.method(globalThis, 'fetch', (address: string, { signal }: { signal: AbortSignal }) => {
     const answer = answers[Math.min(asked.push(address), answers.length) - 1]
+    if (answer === 'silent') return new Promise((_, fail) => { signal.addEventListener('abort', () => fail(signal.reason as Error)) })
     return answer === 'down' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(new Response(null, { status: answer }))
   })
   return asked
@@ -33,7 +37,7 @@ function site(context: TestContext, ...answers: readonly (number | 'down')[]): s
 async function outcome(context: TestContext, asking: Promise<unknown>): Promise<unknown> {
   let end: unknown = 'aspetta ancora'
   asking.then((model) => { end = model }, (error: unknown) => { end = String(error) })
-  for (let i = 0; i < 10; i++) { await turns(); context.mock.timers.tick(5_000) }
+  for (let i = 0; i < 100; i++) { await turns(); context.mock.timers.tick(200) }
   await turns()
   return end
 }
@@ -45,11 +49,70 @@ test('TECNICA, 14: il modello si chiede con la sua impronta, e se il sito non ce
   assert.deepEqual(asked, ['/models/abcd1234/furniture/001.glb'])
 })
 
-test('TECNICA, 8: se il sito inciampa si prova tre volte, poi si fa senza', async (context) => {
+test('SC-25: se il sito inciampa si prova tre volte, poi ci si ferma: una scatola si mette solo al posto di un modello che non c’è', async (context) => {
   context.mock.timers.enable({ apis: ['setTimeout'] })
-  const asked = site(context, 503)
+  // mentre il sito si aggiorna la strada verso il mini PC risponde così
+  for (const status of [500, 502, 503, 530]) {
+    const asked = site(context, status, status, status, 404), source = siteModels(list)
+    assert.match(String(await outcome(context, source.load(KEY))), new RegExp(`il sito ha risposto ${status} a /models/abcd1234/furniture/001.glb`))
+    assert.equal(asked.length, 3)
+    // «Riprova» lo chiede di nuovo
+    assert.equal(await outcome(context, source.load(KEY)), null)
+    assert.equal(asked.length, 4)
+  }
+  // se si riprende prima, nessuno se ne accorge
+  const asked = site(context, 503, 502, 404)
   assert.equal(await outcome(context, siteModels(list).load(KEY)), null)
   assert.equal(asked.length, 3)
+})
+
+/** Una risposta che arriva un pezzo alla volta, quando lo dice la prova. */
+function slowAnswer(): { readonly answer: Response; readonly send: (piece: number) => void; readonly end: () => void } {
+  let pipe: ReadableStreamDefaultController<Uint8Array> | undefined
+  const answer = new Response(new ReadableStream<Uint8Array>({ start(control) { pipe = control } }))
+  return { answer, send: (piece) => pipe?.enqueue(Uint8Array.of(piece)), end: () => pipe?.close() }
+}
+
+test('SC-25: se dalla rete non arriva niente per dieci secondi si smette di aspettare, senza insistere, e la domanda si chiude davvero (SC-12)', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const asked = site(context, 'silent', 'silent', 404), other = { ...list, files: { ...list.files, 'furniture/002': { hash: 'ef567890' } } } as unknown as ModelIndex, source = siteModels(other)
+  const ends = [KEY, 'furniture/002'].map((key) => source.load(key).then(() => 'arrivato', (error: unknown) => String(error))), over: string[] = []
+  for (const end of ends) end.then((how) => over.push(how)).catch(assert.fail)
+  await turns()
+  context.mock.timers.tick(9_999)
+  await turns()
+  assert.deepEqual([asked.length, over], [2, []])
+  context.mock.timers.tick(1)
+  await turns()
+  assert.deepEqual(over, ['Error: dalla rete non arriva più niente', 'Error: dalla rete non arriva più niente'])
+  // la risposta di prima non arriva più a nessuno: a chi riprova serve il suo posto
+  const { mock: { calls } } = globalThis.fetch as unknown as { mock: { calls: { arguments: [string, { signal: AbortSignal }] }[] } }
+  assert.ok(calls.every(({ arguments: [, { signal }] }) => signal.aborted))
+  context.mock.timers.tick(60_000)
+  await turns()
+  assert.equal(asked.length, 2)
+  assert.equal(await outcome(context, source.load(KEY)), null)
+})
+
+test('SC-25: finché arriva qualcosa si aspetta, anche se la rete è lentissima; e vale per tutti quelli che aspettano', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const slow = slowAnswer(), late = slowAnswer(), order = [slow, late]
+  context.mock.method(globalThis, 'fetch', () => Promise.resolve(order.shift()?.answer))
+  const files = [0, 1].map(() => fromNetwork(async (signal) => [...new Uint8Array(await bytesOf(await fetch('/x', { signal })))])), end: unknown[] = []
+  files.forEach((file, i) => { file.then((all) => { end[i] = all }, (error: unknown) => { end[i] = String(error) }) })
+  const pass = async (seconds: number): Promise<void> => { await settle(); context.mock.timers.tick(seconds * 1000); await settle() }
+  await settle()
+  // un pezzo ogni nove secondi, per più di un minuto: il secondo file intanto è in coda
+  for (let i = 0; i < 8; i++) { slow.send(i); await pass(9) }
+  assert.deepEqual(end, [])
+  slow.end()
+  await settle()
+  assert.deepEqual(end, [[0, 1, 2, 3, 4, 5, 6, 7]])
+  // da quando arriva l'ultima cosa si ricomincia a contare
+  await pass(9.9)
+  assert.equal(end.length, 1)
+  await pass(0.2)
+  assert.deepEqual(end[1], 'Error: dalla rete non arriva più niente')
 })
 
 test('TECNICA, 8: caduta la rete, un modello si può chiedere di nuovo (PA-102)', async (context) => {

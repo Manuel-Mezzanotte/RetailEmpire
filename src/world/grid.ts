@@ -87,7 +87,7 @@ export function toGround(at: Standing, x: number, z: number): { x: number; z: nu
   return { x: at.x + x * cos + z * sin, z: at.z - x * sin + z * cos }
 }
 /** Il contrario: un punto del terreno, detto nelle misure della cosa. */
-export function fromGround(at: Standing, x: number, z: number): { x: number; z: number } {
+export function fromGround(at: Pick<Standing, 'x' | 'z' | 'turn'>, x: number, z: number): { x: number; z: number } {
   const cos = Math.cos(at.turn), sin = Math.sin(at.turn), dx = x - at.x, dz = z - at.z
   return { x: dx * cos - dz * sin, z: dx * sin + dz * cos }
 }
