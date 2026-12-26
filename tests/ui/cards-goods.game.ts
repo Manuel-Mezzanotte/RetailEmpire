@@ -28,6 +28,14 @@ async function look(page: Page, key: 'p' | '0'): Promise<void> {
   }
   assert.fail('la vista non si ferma')
 }
+/**
+ * Preme Spazio appena nella scheda si legge una cosa. Lo fa la pagina, e non la prova: con il computer occupato la prova arriva un secondo dopo, e
+ * il proprietario è già in fondo al negozio, dove la vista non lo può più mettere in mezzo.
+ */
+const pauseAt = (page: Page, words: string): Promise<void> => page.evaluate(async (awaited) => {
+  while (!document.querySelector('section[aria-labelledby]')?.textContent?.replaceAll('\u00a0', ' ').includes(awaited)) await new Promise((done) => requestAnimationFrame(done))
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))
+}, words)
 /** Porta la vista sul proprietario, che così sta in mezzo, e lo clicca. */
 async function openOwner(page: Page, english = false): Promise<string[]> {
   await look(page, 'p')
@@ -103,6 +111,15 @@ test('ME-46: anche la scheda di uno scaffale del retro dice quanti colli aspetta
       'Allo scarico: 1 collo', 'Porta in magazzino', 'Latte fresco: serve uno scaffale refrigerato', 'Pagato 260 €', 'Sposta', 'Vendi',
     ])
     assert.deepEqual([await store.isEnabled(), await where(store), await all()], [false, pressing, before], 'la scheda si è mossa da sola')
+    // «Riso, primo modulo»: il pulsante è largo almeno 32 e la parola meno, ma la virgola le resta attaccata (SC-13, SC-171)
+    await resize(page, SMALLEST)
+    const gap = await card(page).locator('footer').getByRole('button', { name: 'Riso', exact: true }).evaluate((name) => {
+      const word = document.createRange(), sign = document.createRange()
+      word.selectNodeContents(name)
+      sign.selectNode(name.nextSibling ?? name)
+      return sign.getBoundingClientRect().left - word.getBoundingClientRect().right
+    })
+    assert.ok(Math.abs(gap) < 1, `fra il nome e la virgola ci sono ${gap} px`)
   }, DELIVERY)
   // qui c'è posto per tutto: lo scarico si svuota mentre la si guarda, il pulsante si spegne e lo dice, e niente si sposta
   await inShop(async (page) => {
@@ -173,8 +190,7 @@ test('SC-59 e ME-65: di sé si legge che cosa si sta facendo e che cosa si ha in
     await openDock(page)
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
-    await card(page).getByText('Qui ci sono 3 colli.').waitFor({ timeout: 10_000 })
-    await page.keyboard.press('Space')
+    await pauseAt(page, 'Qui ci sono 3 colli.')
     assert.deepEqual(await openOwner(page), ['Tu', 'Stai portando in magazzino: Spaghetti.', 'In mano', 'Spaghetti', '20 pezzi', 'Fermati', 'Rimetti a posto'])
     const stop = await whereStill(button(page, 'Fermati')), putBack = await where(button(page, 'Rimetti a posto'))
     // di un clic doppio vale il primo: «Rimetti a posto» non arriva mai sotto il puntatore
