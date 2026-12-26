@@ -6,7 +6,7 @@ import { DataTexture, Group, LinearFilter, RedFormat } from 'three'
 import type { Zone } from '../shared/models'
 import { meshOf } from './furniture'
 import type { Outside } from './gardens'
-import { APART, LOOKS, around, gap, onBlock } from './gardens'
+import { LOOKS, around, goesWith } from './gardens'
 import type { Area } from './grid'
 import { SUN_FROM } from './light'
 import type { Recipe, Wardrobe } from './materials'
@@ -161,8 +161,8 @@ export class Surroundings {
   readonly shaded: Area = DRAWN
   private readonly boxes: Box[] = []
   private readonly dark: { readonly shape: Shape; readonly x: number; readonly z: number; readonly turn: number }[] = []
-  /** Sta su un terreno da comprare; quel terreno è stato comprato, o ne è troppo vicino. */
-  private readonly loose: boolean[] = []
+  private readonly drawn: Outside[] = []
+  /** Stava su un terreno che è stato comprato, o troppo vicino. */
   private readonly cleared: boolean[] = []
   private readonly hidden: boolean[] = []
   private readonly gone = { value: new Float32Array(MOST) }
@@ -184,7 +184,7 @@ export class Surroundings {
       tile.far.push({ shape: distant, ...place })
       this.dark.push({ shape: distant, x, z, turn })
       this.boxes.push(boxOf(distant, outside))
-      this.loose.push(onBlock(outside))
+      this.drawn.push(outside)
       this.cleared.push(false)
       this.hidden.push(false)
     }
@@ -202,9 +202,9 @@ export class Surroundings {
     return [mesh]
   }
 
-  /** I terreni comprati: ciò che ci sta sopra, o a meno di `APART` metri, se ne va con la sua ombra. Capita di rado: l'ombra si rifà tutta. */
+  /** I terreni comprati: ciò che ci sta sopra, o troppo vicino, se ne va con la sua ombra. Capita di rado: l'ombra si rifà tutta. */
   bought(lands: readonly Area[]): void {
-    const { boxes, loose, cleared, dark, shade } = this, now = boxes.map((box, i) => loose[i] && lands.some((land) => gap(box, land) < APART))
+    const { boxes, drawn, cleared, dark, shade } = this, now = boxes.map((box, i) => lands.some((land) => goesWith(land, drawn[i], box)))
     if (now.every((gone, i) => gone === cleared[i])) return
     cleared.splice(0, cleared.length, ...now)
     ;(shade.image.data as Uint8Array).set(shadeOf(dark.filter((_, i) => !now[i]), DRAWN).cells)
