@@ -141,8 +141,8 @@ def card_reader(m, hand):
     since = len(m.v)
     m.box((x, y, z - 0.014), (0.086, 0.150, 0.030), 'dark', ch=0.008)
     plate(m, (x, y + 0.036, z + 0.0035), (0.062, 0.044), 'screen')
-    plate(m, (x, y - 0.024, z + 0.0035), (0.062, 0.046), 'steel', detail=True)
-    plate(m, (x, y - 0.056, z + 0.0035), (0.062, 0.014), 'button', detail=True)
+    plate(m, (x, y - 0.025, z + 0.0035), (0.062, 0.048), 'steel', detail=True)
+    plate(m, (x, y - 0.056, z + 0.0035), (0.062, 0.014), 'button', detail=True)      # attaccato alla tastiera: una riga di 2 mm sfarfallerebbe
     m.tilt(since, (x, y, z - 0.014), lean=36)
     m.hook('pay_1', hand)
 

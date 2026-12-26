@@ -9,16 +9,16 @@ import { button, field, signUp } from './entry-page'
 export const CHOICES = ['Simbolo', 'Principale', 'Secondario', 'Avatar'] as const
 export type Choice = (typeof CHOICES)[number]
 
-/** Prima che la pagina parta, si mette fra lei e il browser: tiene da parte ciò che si dice alle regole, e le immagini che si fa da sola finché non le libera. */
+/** Prima che la pagina parta, si mette fra lei e il browser: tiene da parte ciò che si dice ai processi, e le immagini che si fa da sola finché non le libera. */
 const LISTEN = `(() => {
   const post = Worker.prototype.postMessage, name = URL.createObjectURL, free = URL.revokeObjectURL
-  window.__toRules = []
+  window.__said = []
   window.__images = new Map()
-  Worker.prototype.postMessage = function (said, ...rest) { window.__toRules.push(said); return post.call(this, said, ...rest) }
+  Worker.prototype.postMessage = function (said, ...rest) { window.__said.push(said); return post.call(this, said, ...rest) }
   URL.createObjectURL = (image) => { const address = name.call(URL, image); window.__images.set(address, image); return address }
   URL.revokeObjectURL = (address) => { window.__images.delete(address); free.call(URL, address) }
 })()`
-declare const window: { readonly __toRules: readonly { readonly kind: string; readonly start?: NewGame }[]; readonly __images: ReadonlyMap<string, Blob> }
+declare const window: { readonly __said: readonly { readonly kind: string; readonly start?: NewGame }[]; readonly __images: ReadonlyMap<string, Blob> }
 
 /** Si registra e va in «Nuova partita». In `/dev/entry` le miniature sono finte e il negozio è la mappa piatta; le regole sono quelle vere. */
 export async function withNewGame(run: (page: Page, person: Person) => Promise<void>, address = '/dev/entry', expected?: RegExp): Promise<void> {
@@ -68,7 +68,8 @@ export async function signShows(page: Page, ...what: readonly string[]): Promise
 
 /** Con quali scelte è partita la partita: ciò che la pagina ha detto alle regole. Nel sito di sviluppo React apre tutto due volte: è la stessa partita. */
 export async function startOf(page: Page): Promise<NewGame> {
-  const [start, ...others] = await page.evaluate(() => window.__toRules.filter(({ kind }) => kind === 'open').map(({ start }) => start))
+  // anche ai salvataggi si dice `open`, ma senza `start`
+  const [start, ...others] = await page.evaluate(() => window.__said.filter((said) => said.kind === 'open' && 'start' in said).map(({ start }) => start))
   assert.ok(start, 'non è partita nessuna partita')
   for (const other of others) assert.deepEqual(other, start, 'è partita più di una partita')
   return start

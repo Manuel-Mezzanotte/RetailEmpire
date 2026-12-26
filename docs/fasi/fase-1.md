@@ -32,7 +32,7 @@ La stessa divisione, un giro alla volta. Fra due codici uniti da «…» ci sono
 | 1 | Regole | 42 | PA-27, 28, 40, 41, 47…52; CO-01…06, 13, 20, 26, 29, 36, 44…56, 58, 59, 123…125; SO-13…15 |
 | 1 | Modelli | 5 | AS-43, 46, 47, 148; CA-41 |
 | 1 | Negozio 3D | 29 | PA-22; CO-19, 40…43, 57; SC-35, 36, 164; AS-16…22, 42, 44, 45, 50…55, 60, 68, 70 |
-| 1 | Account e server | 28 | PA-01…10, 14, 18…21, 23, 26; SC-12, 17, 18, 20, 22, 25, 168, 184, 189, 190, 211 |
+| 1 | Account e server | 27 | PA-01…10, 18…21, 23, 26; SC-12, 17, 18, 20, 22, 25, 168, 184, 189, 190, 211 |
 | 1 | Barre e tablet | 53 | PA-45; SO-65; SC-01…03, 08…10, 14, 15, 28…30, 32, 39…42, 54…56, 70…75, 165…167, 169…173, 180…183, 185…187, 193, 194, 207, 222; AS-27…30, 48, 138, 139 |
 | 2 | Regole | 88 | PA-31, 32, 36, 38, 94, 95, 124; CO-60…75; ME-01…04, 06…63, 65…104, 111, 112; SQ-156 |
 | 2 | Modelli | 7 | AS-24, 34, 35, 38; CA-25…27 |
@@ -45,7 +45,7 @@ La stessa divisione, un giro alla volta. Fra due codici uniti da «…» ci sono
 | 3 | Sito e tablet | 19 | PA-102, 120, 121; SC-19, 31, 82…89, 131…137, 160, 188; AS-106 |
 | 4 | Regole | 12 | CO-30…35, 38, 80…113, 127, 128; SO-79 |
 | 4 | Negozio 3D | 27 | CO-21, 22, 114…120; AS-23, 26, 56, 107…119, 135…137, 142 |
-| 4 | Sito e tablet | 34 | PA-11, 12, 98, 105…108, 110, 122, 125; SC-16, 21, 26, 27, 34, 44…52, 59, 64, 128, 150, 154…159, 175, 179, 192, 215; AS-134 |
+| 4 | Sito e tablet | 35 | PA-11, 12, 14, 98, 105…108, 110, 122, 125; SC-16, 21, 26, 27, 34, 44…52, 59, 64, 128, 150, 154…159, 175, 179, 192, 215; AS-134 |
 
 ### Quelle che cominciano prima
 
@@ -58,7 +58,7 @@ Una regola sta nel compito del giro in cui finisce. Queste vanno anche in quello
 | Basi | Basi | SO-17, SO-29 | `pay`, che muove il saldo e scrive la riga del registro | 3 |
 | Apertura del giro 1 | Chi apre | CO-80 | Il controllo dei pezzi di muro, `checkWall` | 4 |
 | 1 | Account e server | SC-26 | Gli avvisi del telefono, del browser senza 3D e della finestra piccola | 4 |
-| 1 | Account e server | SC-21, AS-134 | Il menu, con il nome del gioco scritto e uno sfondo semplice | 4 |
+| 1 | Account e server | PA-14, SC-21, AS-134 | Il menu, con le voci che aprono già qualcosa, il nome del gioco scritto e uno sfondo semplice | 4 |
 | 1 | Barre e tablet | SC-27 | Con la finestra piccola, la partita ferma dietro l'avviso | 4 |
 | 1 | Barre e tablet | SC-34 | «Muri», «Tu», «Tutto il negozio» | 4 |
 | 1 | Barre e tablet | SC-59 | Le schede di sagoma, pacco e arredo pronto. Poi ogni giro aggiunge le sue | 4 |

@@ -9,6 +9,7 @@ GREY, DARK = '#c3cbcc', '#39464b'
 POST, DECK, BEAM = S.post, 0.028, 0.060         # i montanti, il piano, la trave che lo regge. Fra due montanti stanno due colli medi
 CRATE = 0.40                                    # quanto resta libero sopra un piano: il collo più alto è di 38 cm
 LOW, HIGH = 0.13, 1.60                          # il primo piano e l'ultimo
+WITHIN = 0.0012                                 # quanto pannelli e piani stanno dentro il filo dei montanti: due facce mai sullo stesso piano
 
 
 def warehouse_rack(m, item):
@@ -21,10 +22,10 @@ def warehouse_rack(m, item):
 
 
 def open_rack(m, item):
-    w, h = item.width - 0.002, item.height
+    w, h = item.width, item.height
     levels = board_levels(CRATE, DECK + BEAM, LOW, HIGH, h)
     front, rear = -item.depth / 2 + 0.001, item.depth / 2 - 0.001
-    uprights = [(w - 0.006 - POST) * (c / item.width - 0.5) for c in range(item.width + 1)]
+    uprights = [(w - POST) * (c / item.width - 0.5) for c in range(item.width + 1)]      # due scaffali vicini si toccano: in mezzo non si vede niente (AS-148)
     frames(m, uprights, front, rear, h, levels)
     bays = [(x0 + POST / 2, x1 - POST / 2) for x0, x1 in zip(uprights, uprights[1:])]
     for x0, x1 in bays:
@@ -41,18 +42,18 @@ def cooled(m, item):
     m.define_zone('inside', '#d3e8f1', rough=0.6, glow=0.16)
     m.define_zone('dark', '#2b363a', rough=0.7)
     m.define_zone('ice', '#1f86c8', rough=0.5)
-    w, h, panel = item.width - 0.002, item.height, 0.042
+    w, h, panel = item.width, item.height, 0.042
     front, rear = -item.depth / 2 + 0.001, item.depth / 2 - 0.001
     low, lip, slope = 1.70, 1.745, (-0.075, 0.170)              # la cassa: dove comincia, da dove sale la faccia inclinata, e fra quali profondità
     levels = board_levels(CRATE, DECK + BEAM, LOW, HIGH, low)
-    uprights = [(w - 0.006 - POST) * (c / item.width - 0.5) for c in range(item.width + 1)]
+    uprights = [(w - POST) * (c / item.width - 0.5) for c in range(item.width + 1)]
     tall, wall = 1.66, rear - panel                             # i montanti davanti; dove comincia il pannello dietro
 
     # Tre pannelli. I due fianchi scendono verso il davanti: da sopra e di lato si vede che cosa c'è sui piani.
     for s in (-1, 1):
         x0, x1 = sorted((s * w / 2, s * (w / 2 - panel)))
-        m.prism([(front + 0.04, 0.03), (rear, 0.03), (rear, h - 0.012), (slope[1] + 0.01, h - 0.012), (slope[0] - 0.012, lip + 0.02), (front + 0.04, tall - 0.03)], 'x', x0, x1, 'shell', ch=S.soft)
-        m.box((s * (w / 2 - panel - 0.001), (front + 0.05 + wall) / 2, (LOW + tall - 0.05) / 2), (0.006, wall - front - 0.05, tall - 0.05 - LOW), 'inside', ch=0,
+        m.prism([(front + 0.0515, 0.03), (rear, 0.03), (rear, h - 0.012), (slope[1] + 0.01, h - 0.012), (slope[0] - 0.012, lip + 0.02), (front + 0.0515, tall - 0.03)], 'x', x0, x1, 'shell', ch=S.soft)      # comincia dietro il montante: sono tutti e due sul filo
+        m.box((s * (w / 2 - panel + 0.0015), (front + 0.044 + wall) / 2, (LOW + tall - 0.05) / 2), (0.006, wall - front - 0.044, tall - 0.05 - LOW), 'inside', ch=0,
               cuts=((), (-0.2, 0.2), edges(levels)), skip=(('-x', '+x')[s > 0], '-y', '+y', '-z', '+z'))
     m.box((0, rear - panel / 2 - 0.0015, h / 2), (w - 0.02, panel - 0.003, h - 0.06), 'shell', ch=0, skip=('-x', '+x', '-y', '-z', '+z'))
     m.box((0, wall - 0.003, (LOW + low) / 2), (w - 2 * panel, 0.006, low - LOW + 0.01), 'inside', ch=0, cuts=((-w / 4, 0, w / 4), (), edges(levels)), skip=('-x', '+x', '+y', '-z', '+z'))
@@ -60,9 +61,10 @@ def cooled(m, item):
     # Davanti tre montanti, e i piani come negli altri scaffali.
     for x in uprights:
         m.box((x, front + 0.006 + POST / 2, tall / 2), (POST, POST, tall), 'structure', skip=('-z',), cuts=((), (), [z for q in levels for z in (q - DECK - BEAM - 0.02, q + 0.02)]))
-    m.box((0, (front + rear) / 2 + 0.03, 0.03), (w - 0.05, rear - front - 0.10, 0.06), 'structure', ch=S.soft, skip=('-z', '+z'))
+    base = 0.03 + (0 if m.lod else S.soft)                      # fino a dove comincia il fianco dei pannelli: tutti e due sul filo
+    m.box((0, (front + rear) / 2 + 0.03, base / 2), (w, rear - front - 0.10, base), 'structure', ch=S.soft, skip=('-z', '+z'))
     for q in levels:
-        deck(m, [(x0 + POST / 2, x1 - POST / 2) for x0, x1 in zip(uprights, uprights[1:])], front, wall + 0.032, q)
+        deck(m, [(x0 + POST / 2, x1 - POST / 2) for x0, x1 in zip(uprights, uprights[1:])], front, wall + 0.032, q, within=0.02)      # qui finisce dentro i pannelli
     boards(m, item, levels, front, wall + 0.032)
 
     # La cassa del freddo, da un fianco all'altro.
@@ -81,7 +83,7 @@ def fan(m, c, r):
     sides = 10 if m.lod else 20
     rim = [math.tau * (k + 0.5) / sides for k in range(sides)]
     m.add([(x + (r - 0.022) * math.cos(a), y + (r - 0.022) * math.sin(a), z + 0.004) for a in rim], [(0, 0, 1)] * sides, [list(range(sides))], 'dark')
-    blades, reach = 5, r - 0.030
+    blades, reach = 5, r - 0.045
     for k in range(blades):
         turn = math.tau * k / blades
         p = [(q * math.cos(turn + math.radians(a)), q * math.sin(turn + math.radians(a))) for q, a in ((0.02, -30), (reach, -2), (reach, 42), (0.02, 30))]
@@ -120,7 +122,7 @@ def frames(m, uprights, front, rear, h, levels):
     for x in uprights:
         for y in at:
             m.box((x, y, h / 2), (POST, POST, h), 'structure', skip=('-z',), cuts=((), (), [z for q in levels for z in (q - DECK - BEAM - 0.02, q + 0.02)]))
-            m.box((x + (0.009 if x < 0 else -0.009 if x > 0 else 0), y + (0.009 if y < 0 else -0.009), 0.006), (POST + 0.024, POST + 0.024, 0.012), 'steel', ch=0.003, skip=('-z',), detail=True)
+            m.box((x + (0.0132 if x < 0 else -0.0132 if x > 0 else 0), y + (0.009 if y < 0 else -0.009), 0.006), (POST + 0.024, POST + 0.024, 0.012), 'steel', ch=0.003, skip=('-z',), detail=True)
         y0, y1 = at[0] + POST / 2 - 0.004, at[1] - POST / 2 + 0.004
         rungs = [0.22, (levels[0] + levels[-1]) / 2 - 0.06, levels[0] - 0.12]
         for z in rungs:
@@ -146,11 +148,11 @@ def back_cross(m, x0, x1, rear, levels):
         m.prism([(a[0] - 0.004, a[1] - rise), (b[0] + 0.004, b[1] - rise), (b[0] + 0.004, b[1] + rise), (a[0] - 0.004, a[1] + rise)], 'y', y - 0.006, y + 0.006, 'steel', ch=0.003)
 
 
-def deck(m, bays, front, rear, q):
+def deck(m, bays, front, rear, q, within=WITHIN):
     """Un piano: la lamiera chiara, tutta in un pezzo, e fra due montanti le due travi che la reggono, con i loro attacchi."""
-    y0, y1, x0, x1 = front + 0.010, rear - 0.034, bays[0][0], bays[-1][1]
-    # la lamiera passa anche fra i montanti, 4 mm dentro il loro filo: se no il sole entra dalle fessure e lascia puntini chiari
-    m.box(((x0 + x1) / 2, (y0 + y1) / 2, q - DECK / 2), (x1 - x0 + 2 * POST - 0.008, y1 - y0, DECK), 'shelves', ch=S.soft,
+    y0, y1, x0, x1 = front + 0.0125, rear - 0.034, bays[0][0], bays[-1][1]
+    # la lamiera passa anche fra i montanti, 1 mm dentro il loro filo: se no il sole entra dalle fessure e lascia puntini chiari
+    m.box(((x0 + x1) / 2, (y0 + y1) / 2, q - DECK / 2), (x1 - x0 + 2 * (POST - within), y1 - y0, DECK), 'shelves', ch=S.soft,
           cuts=([x for a, b in bays for x in (a + 0.10, (a + b) / 2, b - 0.10)], (y0 + 0.12, 0, y1 - 0.12), ()))
     for a, b in bays:
         for y in (y0 + 0.024, y1 - 0.024):

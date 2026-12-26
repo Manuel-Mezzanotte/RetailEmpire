@@ -5,7 +5,7 @@ import type { Page } from 'playwright-core'
 import { somebody } from '../../server/somebody'
 import { withPage } from '../../setup/browser'
 import { graphicsCards, startCounting, whatRuns } from '../what-runs'
-import { button, inMenu, problem, signUp } from './entry-page'
+import { button, inMenu, problem, processes, signUp } from './entry-page'
 import { create, inShop, nameField, signShows, startOf, withNewGame } from './new-game-page'
 
 /** Si va in «Nuova partita» e si torna subito al menu. */
@@ -63,7 +63,7 @@ test('PA-18: comunque si prema due volte in fretta, parte una partita sola', asy
       await press(page)
       await inShop(page).catch((cause: unknown) => { throw new Error(how, { cause }) })
       assert.equal((await startOf(page)).shop, 'Via Roma', how)
-      assert.deepEqual({ canvases: await page.locator('canvas').count(), workers: page.workers().length }, { canvases: 1, workers: 1 }, how)
+      assert.deepEqual({ canvases: await page.locator('canvas').count(), processes: await processes(page) }, { canvases: 1, processes: ['rules', 'saves'] }, how)
     })
   }
 })
@@ -100,13 +100,14 @@ test('SC-25: ricaricando la pagina a metà del caricamento si ritrova il menu, e
 test('SC-25: se il negozio 3D non si è scaricato per colpa della rete, tornata la rete «Riprova» lo scarica', async () => {
   await withPage('/', async (page) => {
     await signUp(page, somebody())
-    // cade nel menu: né il programma del negozio 3D né i modelli sono ancora arrivati
-    await page.context().setOffline(true)
+    // cade nel menu: né il programma del negozio 3D né i modelli sono ancora arrivati. Il sito invece risponde: senza, la partita non nasce
+    const files = /\/(_next\/static|models)\//
+    await page.route(files, (route) => route.abort('internetdisconnected'))
     await button(page, 'Nuova partita').click()
     await nameField(page).fill('Via Roma')
     await create(page).click()
     await problem(page).getByText('Non riesco a scaricare i modelli.', { exact: true }).waitFor()
-    await page.context().setOffline(false)
+    await page.unroute(files)
     await button(page, 'Riprova').click()
     await inShop(page)
   }, /ERR_INTERNET_DISCONNECTED|ChunkLoadError|Failed to fetch/)
