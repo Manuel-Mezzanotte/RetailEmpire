@@ -33,7 +33,7 @@ test('M27: i fogli di oggi vanno tutti bene, e ogni confezione della fase 1 ha i
 test('M27: un foglio che non si può disegnare si ferma prima di arrivare al gioco', () => {
   assert.deepEqual(after(plus(['fill', 'terzo', 'M0 0H10V10Z'])), ['flour: il colore «terzo» non c\'è'])
   assert.deepEqual(after(plus(['line', '#FFF', 1, 'M0 0H10'])), ['flour: il colore «#FFF» non c\'è'])
-  for (const path of ['', 'L0 0', 'M0 0A5 5 0 0 1 9 9', 'M0 0C1 1 2 2 3', 'M0 0l5 5', 'M0 0H', 'M0 0ZZ5', 'M0 0H1e3']) assert.equal(after(plus(['fill', 'main', path])).length, 1, path)
+  for (const path of ['', 'L0 0', 'M0 0A5 5 0 0 1 9 9', 'M0 0C1 1 2 2 3', 'M0 0l5 5', 'M0 0H', 'M0 0ZZ5', 'M0 0H1e3', 'M0 0H5%']) assert.equal(after(plus(['fill', 'main', path])).length, 1, path)
   for (const path of ['M0 0H10V-10L5 5Q1 1 2 2C1 1 2 2 3 3Z', 'M.5-.5L-3-4 5 6Z', 'M1,2H3']) assert.deepEqual(after(plus(['fill', 'main', path])), [], path)
   assert.deepEqual(after(plus(['dots', 'main', 1, [3, 4, 5]])), ['flour: a un tondino manca una misura'])
   assert.deepEqual(after(plus(['use', 'pippo', 0, 0, 1, 0, {}])), ['flour: il disegno «pippo» non c\'è in parts'])
@@ -65,7 +65,7 @@ test('M27: sulla sua forma il foglio non si stira più di una volta e mezza da u
   const [wide, high] = sheets.packs.flour.size
   assert.deepEqual(after({ size: [wide * 1.2, high] }), [])
   assert.equal(after({ size: [wide * 2, high] }).filter((text) => text.includes('si stira')).length, 2)       // da vicino e da lontano
-  assert.equal(after({ size: [high * 1.3, wide * 1.3] }).filter((text) => text.includes('si stira')).length, 2)
+  assert.equal(after({ size: [wide, high * 2] }).filter((text) => text.includes('si stira')).length, 2)
 })
 
 test('M27: un foglio senza il suo prodotto non serve a niente', () => {

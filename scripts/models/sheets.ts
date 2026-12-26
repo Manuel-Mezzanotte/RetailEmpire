@@ -65,9 +65,9 @@ function stepsWrong(steps: readonly Step[], known: ReadonlySet<Paint>, parts: Pa
 /** Un tracciato di soli comandi che il gioco e Blender conoscono, ognuno con i suoi numeri. */
 function drawable(path: string): boolean {
   const pieces = path.match(/[A-Za-z][^A-Za-z]*/g) ?? []
-  return path.startsWith('M') && pieces.join('') === path && pieces.every((piece) => {
+  return path.startsWith('M') && pieces.every((piece) => {
     const count = piece.slice(1).match(/-?(?:\d+\.?\d*|\.\d+)/g)?.length ?? 0, each = NUMBERS[piece[0]]
-    return each !== undefined && !/[^-\d., ]/.test(piece.slice(1)) && (each === 0 ? count === 0 : count > 0 && count % each === 0)
+    return !/[^-\d., ]/.test(piece.slice(1)) && (each === 0 ? count === 0 : count > 0 && count % each === 0)
   })
 }
 

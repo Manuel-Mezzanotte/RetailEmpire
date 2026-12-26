@@ -1,5 +1,5 @@
-// Le regole M1-M26 di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun
-// file e non si stampa niente. M25 è in gestures.ts; M13 in tests/models, perché le serve il catalogo del gioco; M19 e M20 non si vedono da un file.
+// Le regole di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun file e non si
+// stampa niente. M25 è in gestures.ts, M27 in sheets.ts; M13 non c'è ancora; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'

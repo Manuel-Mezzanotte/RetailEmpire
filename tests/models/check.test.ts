@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { asked } from '../../scripts/models/asked'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
 import { checkMotions, checkTake } from '../../scripts/models/gestures'
-import { bounds, readGlb, type Model, type Point, type Shape, type Take, type Track } from '../../scripts/models/glb'
+import { bounds, corner, cross, minus, readGlb, type Model, type Point, type Shape, type Take, type Track } from '../../scripts/models/glb'
 import { checkColours, checkFurniture, checkHair, checkLabels, places } from '../../scripts/models/rules'
 import { fightsIn } from '../../scripts/models/same-plane'
 import type { Motion } from '../../src/shared/motions'
@@ -154,8 +154,11 @@ test('M18: ciò che è scritto su una confezione si legge dritto, davanti, sopra
   // si cambiano le coordinate delle facce scelte da `where`, e si guarda che cosa dice la regola
   const label = (form: string, where: (normal: readonly number[]) => boolean, turned: (u: number, v: number) => readonly [number, number]) => {
     const model = readGlb(readFileSync(path.join(ROOT, `public/models/shapes/${form}.glb`))), shape = apart(near(model)), zone = model.zones.findIndex(({ name }) => name === 'label')
-    const uv = shape.uv as Float32Array, good = (i: number) => shape.data[i * 4] === zone && where([...shape.normal.subarray(i * 3, i * 3 + 3)])
-    const chosen = [...shape.index].filter((i) => [0, 1, 2].every((k) => good(i - (i % 3) + k)))
+    const uv = shape.uv as Float32Array, chosen = [...shape.index].filter((i) => {
+      // da che parte guarda la faccia, non i suoi angoli: quelli sono sfumati verso le facce accanto
+      const [a, b, c] = [0, 1, 2].map((k) => corner(shape, i - (i % 3) + k)), out = cross(minus(b, a), minus(c, a)), length = Math.hypot(...out)
+      return shape.data[i * 4] === zone && where(out.map((x) => x / length))
+    })
     assert.ok(chosen.length, form)
     for (const i of chosen) [uv[i * 2], uv[i * 2 + 1]] = turned(uv[i * 2], uv[i * 2 + 1])
     model.shapes.set('near', shape)
@@ -194,8 +197,8 @@ test('M22: due facce che guardano dalla stessa parte non stanno mai una sull’a
 })
 
 test('M22: su una faccia girata di 45 gradi due triangoli accostati non sono uno sull’altro', () => {
-  // i due triangoli di un pannello quasi verticale, che guarda fra il davanti e il fianco: i loro due piani differiscono di un soffio
-  const panel = [35.5, 7.2, 33.6, 48.5, 7.2, 20.6, 50, 50.4, 20, 35, 50.4, 35].map((x) => x / 1000)
+  // i due triangoli di un pannello quasi verticale: uno guarda un soffio più in avanti, l'altro un soffio più di lato
+  const panel = [35.5, 7.2, 33.6, 48.5, 7.2, 20.61, 50, 50.4, 20, 35, 50.4, 35.01].map((x) => x / 1000)
   const found = (at: number[], index: number[]) => fightsIn([{ at, index, name: 'pannello', about: (v) => String(v) }]).length
   assert.equal(found(panel, [0, 1, 2, 0, 2, 3]), 0)
   assert.equal(found([...panel, ...panel.map((x, i) => (i % 3 === 1 ? x : x + 0.0001))], [0, 1, 2, 4, 5, 6]), 1)

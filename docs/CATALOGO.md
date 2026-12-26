@@ -209,7 +209,7 @@ In tutto i nomi sono 41: ante, base, bordi, carta, cartello numerato, cassette, 
 
 **CA-24 · 💡 Prezzi e margini.** Del prezzo consigliato, pagata la merce, resta fra il 30% e il 60%: di più sulle cose piccole, di meno su quelle costose. Fanno eccezione, perché la guida scrive sia il costo sia il prezzo, spaghetti (28,6%), latte fresco (62,5%) e pomodori (78,3%). Quanto deve lasciare in media ogni reparto è in SO-12. `fase 1 · guida 10, 57 · dec. 38`
 
-**CA-25 · Che cosa c'è scritto.** Sulla confezione c'è solo il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 18`
+**CA-25 · Che cosa c'è scritto.** Sulla confezione ci sono una marca inventata da noi (AS-32) e il nome del prodotto, in maiuscolo, al massimo 14 caratteri, nella lingua del gioco. 178 voci su 289 hanno la scritta sulla confezione. Le altre 111, freschi e oggetti, non ne hanno: il nome si legge sul cartellino del ripiano. `fase 1 · guida 103 · dec. 18`
 
 **CA-26 · Forma e colore.** 91 forme bastano per 289 voci: 40 confezioni, 16 freschi, 35 oggetti. Nello stesso reparto due prodotti non hanno mai la stessa forma e lo stesso colore. Lo stesso vale fra due reparti che si aprono con lo stesso nodo o che hanno un arredo consigliato in comune. `colore` è uno dei venti nomi di AS-24. *Perché: dalla corsia si riconosce la forma, da vicino il colore e il nome.* `fase 1 · guida 101, 103`
 
