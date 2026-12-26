@@ -28,7 +28,6 @@ export function reservesOf(state: State, apart: Id | null = null, leaving: Id | 
     return fresh
   }
   for (const person of state.people) {
-    if (person.kind === 'customer') continue
     const isAsking = person.id === apart, homes = homesOf(person), trip = isAsking ? null : state.tasks.find(({ who }) => who === person.id)?.trip
     for (const { place, product, units } of homes.values()) if (!isAsking || place.at !== 'onShelf') at(place, product).room += units
     if (!trip) continue

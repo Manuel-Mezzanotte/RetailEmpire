@@ -15,7 +15,6 @@ export function setLabel(state: State, furniture: FurnitureState, shelf: number,
   spot.label = product
   tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture.id), shelf, ...shelfLook(spot) })
   if (product === null || isStorage(getFurniture(furniture.model))) return
-  // i clienti chiedono una famiglia da quando ha avuto un ripiano in sala (CL-38); i materiali del negozio non li chiede nessuno
-  const { node, department } = getGoods(product)
-  if (department !== null) openFamily(state, node)
+  // i clienti chiedono una famiglia da quando ha avuto un ripiano in sala (CL-38); le buste non ne hanno uno che si possa assegnare (ME-112)
+  openFamily(state, getGoods(product).node)
 }

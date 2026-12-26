@@ -230,6 +230,14 @@ test('un controllo su ciò che è riservato si accorge di chi usa i pezzi o il p
     count(state, 'rice', 1)
   })
   breaks('lo stesso posto promesso a due prodotti, un pezzo di troppo', CARRYING, ['ME-07', 'ME-13'], ({ state, owner }) => { owner.goods.push({ product: 'rice', units: 1, home: { at: 'atDock', crate: 0 } }); count(state, 'rice', 1) })
+  breaks('lo porta in un arredo che non è pronto', CARRYING, ['ME-06', 'ME-66'], ({ state }) => { state.furniture.at(-2)!.state = 'parcel' })
+  breaks('del latte in un ripiano normale: di posto per lui non ce n’è', CARRYING, ['ME-07', 'ME-66'], ({ state, owner, task }) => {
+    owner.goods.splice(0, 1, { ...owner.goods[0], product: 'fresh-milk' })
+    task.trip = { ...task.trip!, product: 'fresh-milk' }
+    count(state, 'penne', -24)
+    toDock(state, 3, 'fresh-milk', 24)
+    state.dock[3] = null
+  })
   breaks('il cartellino è cambiato, e nessuno gliel’ha detto', CARRYING, ['ME-66'], ({ penne }) => { penne.label = 'rice' })
   breaks('ne ha in mano meno di quanti ne deve posare', CARRYING, ['ME-66'], ({ state, owner }) => { owner.goods[0].units--; count(state, 'penne', -1) })
   breaks('un viaggio che non porta niente da nessuna parte', GOING, ['ME-66'], ({ task }) => { task.trip = null })
