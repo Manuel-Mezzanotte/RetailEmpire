@@ -439,7 +439,7 @@ export interface ShelfCard {
 | `cart` | `cart`, i colli | Il conto di ME-28. `total` è il `cost` di `goods.order`. Se non ci sta tutto, `can.pay` è `order.noRoom` e `smaller` è l'ordine da proporre: un clic lo mette al posto del carrello (ME-32). `short` dice per che cosa dopo non basterebbero i soldi: `checkout`, `goods` o `bags`, il primo che vale di SO-13, come in `quote`. In `lacking` un prodotto non c'è più appena si è pagato un arredo adatto, anche se deve ancora arrivare. Un carrello che non è un ordine, con un prodotto ripetuto o chiuso, non ha una pagina: `null` |
 | `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
-| `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. «Rifornisci tutti» manda `restockProduct` |
+| `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. In `coming` una consegna la cui ora è già passata aspetta sul camion (ME-35). «Rifornisci tutti» manda `restockProduct`. `null` se `of` non è una merce che si può comprare |
 | `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. Ciò che non va ha il suo motivo, in fondo (SC-61) |
 | `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |

@@ -40,6 +40,8 @@ test('un controllo sulla merce si accorge di ogni pezzo sparito, raddoppiato o f
   breaks('una bottiglia in più su un ripiano', ['ME-02'], ({ shelf }) => { shelf.shelves[0].units++ })
   breaks('una bottiglia in meno in un collo', ['ME-02'], ({ state }) => { state.dock[0]!.units-- })
   breaks('una vendita contata due volte', ['ME-02'], ({ state }) => { state.history.goods[0].sold++ })
+  breaks('venduti oggi più di quanti ne sono mai usciti', ['ME-09'], ({ state }) => { state.history.goods[0].today++ })
+  breaks('venduti oggi sotto zero', ['ME-09'], ({ state }) => { state.history.goods[0].today-- })
   breaks('pezzi che nessuno ha comprato', ['ME-02'], ({ line }) => { line.push({ product: 'butter', units: 1 }) })
   breaks('un ripiano troppo pieno: ci stanno 8 bottiglie', ['ME-15'], ({ state, shelf }) => { shelf.shelves[0].units = 9; state.dock[1]!.units -= 3 })
   breaks('un ripiano senza prodotto, con dei pezzi', ['ME-02', 'ME-15'], ({ shelf }) => { shelf.shelves[0].product = null })

@@ -203,7 +203,8 @@ export interface HistoryState {
   /** Di ogni prodotto quanti pezzi sono stati comprati e quanti sono usciti dal conto (ME-02), in ordine di prodotto. */
   readonly goods: GoodsCount[]
 }
-export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number }
+/** `today`: quanti di quelli usciti sono di oggi (ME-09). */
+export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number; today: number }
 
 /** L'id di una cosa nuova. Cresce sempre, e non si riusa mai. */
 export const newId = (state: State): Id => state.nextId++

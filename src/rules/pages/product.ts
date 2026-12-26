@@ -1,0 +1,41 @@
+// La scheda di un prodotto, o delle buste di carta (SC-84): dov'è la sua merce (ME-09, ME-10), e i suoi ripiani in sala.
+import { getFurniture, holds } from '../../catalog'
+import type { GoodsModel } from '../../shared/catalog'
+import type { PageRequest } from '../../shared/pages'
+import type { Coming, ProductPage, ProductShelf } from '../../shared/pages/product'
+import { inOrder } from '../goods/arrivals'
+import { whereIs } from '../goods/count'
+import { isStorage } from '../goods/storage'
+import { canBuy } from '../growth/open'
+import { ownerOf } from '../people/owner'
+import { named } from '../plan/names'
+import type { State } from '../state'
+import { whyNotWork } from '../tasks/jobs'
+import { ALL_GOODS } from './order'
+
+export function product(state: State, { of }: PageRequest): ProductPage | null {
+  const goods = ALL_GOODS.find(({ id }) => id === of)
+  if (!goods || !canBuy(state, goods.id)) return null
+  const { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(state)(id)
+  const soldToday = state.history.goods.find((count) => count.product === id)?.today ?? 0
+  return {
+    page: 'product', at: state.now, product: id,
+    coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf, soldToday: department === null ? null : soldToday,
+    carried, withCustomers: withCustomer, shelves: shelvesOf(state, goods),
+    can: { restock: whyNotWork(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
+  }
+}
+
+/** Consegna per consegna, dalla prima. Ciò che è rimasto sul camion è ancora in viaggio (ME-35): la sua ora è già passata. */
+const comingOf = (state: State, { id }: GoodsModel): readonly Coming[] =>
+  inOrder(state).flatMap(({ arrives, goods }) => goods.filter((stack) => stack.product === id).map(({ units }) => ({ units, arrives })))
+
+/** Quelli con il suo cartellino, e quelli in cui restano dei suoi pezzi anche se il cartellino è di un altro, o non c'è più (ME-49, ME-50). */
+const shelvesOf = ({ furniture }: State, goods: GoodsModel): readonly ProductShelf[] => furniture.flatMap((piece) => {
+  const model = getFurniture(piece.model)
+  if (piece.state !== 'ready' || isStorage(model)) return []
+  return piece.shelves.flatMap(({ label, product: held, units }, index) => {
+    const assigned = label === goods.id, isIts = held === goods.id
+    return assigned || isIts ? [{ furniture: named(piece), shelf: index + 1, units: isIts ? units : 0, holds: holds(model, goods), assigned }] : []
+  })
+})
