@@ -120,7 +120,8 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null)
   useKeys('panel', ({ key }) => key === 'Escape' && controls.close())
   useKeys('shop', ({ key, repeat }) => {
     const name = key.toLowerCase(), action = {
-      ' ': () => { if (bar) controls.pause(!bar.paused) },
+      // una partita si apre sempre ferma (PA-48): se la barra non è ancora arrivata, Spazio la fa partire
+      ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(open.is === 'placing' ? { r: () => controls.turn() } : {}),
