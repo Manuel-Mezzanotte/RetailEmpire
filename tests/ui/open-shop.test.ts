@@ -110,6 +110,7 @@ test('la porta del negozio: se le regole si fermano mentre si apre, o il disegno
   await world.drawnAll()
   assert.deepEqual(world.said, ['loading download 0', 'stopped: manca un modello'])
   assert.equal(world.on.opened, 0)
+  assert.deepEqual(world.reported(), [], 'il negozio 3D l’ha già segnalato lui')
 })
 
 test('TECNICA 8: se la scheda grafica si ferma il negozio va in pausa, e quando torna ci resta: riparte solo se lo decide chi gioca', async (t) => {
@@ -154,12 +155,13 @@ test('TECNICA 8: se la scheda grafica si ferma mentre si apre non c’è niente 
   t.mock.timers.tick(10_000)
   assert.equal(hidden.said.at(-1), 'stopped: la scheda grafica si è fermata e non è tornata')
 
-  // chi chiude mentre si aspetta non sente più niente
+  // chi chiude mentre si aspetta non sente più niente, e il conto dei dieci secondi si ferma
   const closed = start(t)
   await closed.answer()
   await closed.drawnAll()
   closed.world({ is: 'lost' })
   closed.close()
+  Object.defineProperty(document, 'hidden', { get: () => assert.fail('chiusa la partita, i dieci secondi vanno ancora avanti') })
   t.mock.timers.tick(60_000)
   assert.equal(closed.said.at(-1), 'open')
 })
