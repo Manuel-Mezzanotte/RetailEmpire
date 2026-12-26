@@ -27,6 +27,13 @@ interface Frame { readonly at: number; readonly words: string; readonly seen: nu
 declare const window: { readonly __loading: readonly Frame[] }
 /** Ogni fotogramma con quello prima. */
 const pairs = (frames: readonly Frame[]): (readonly [before: Frame, now: Frame])[] => frames.slice(1).map((now, i) => [frames[i], now])
+/** La barra va solo avanti, mai più di quanto si è fatto. Passando da una frase all'altra ricomincia di colpo, senza accorciarsi sotto gli occhi. */
+function goesForward(frames: readonly Frame[]): void {
+  for (const [before, now] of pairs(frames)) {
+    if (now.words === before.words) assert.ok(now.done >= before.done && now.wide >= before.wide, 'la barra torna indietro')
+    assert.ok(now.wide <= now.done / 1_000 + 0.01, 'la barra è più avanti di quanto si è fatto')
+  }
+}
 
 async function start(page: Page): Promise<void> {
   await nameField(page).fill('Via Roma')
@@ -56,11 +63,7 @@ test('PA-18, SC-25: con «Crea partita» si leggono «Scarico i modelli» e «Pr
     assert.deepEqual([...new Set(frames.map(({ words }) => words))], ['Scarico i modelli', 'Preparo il negozio'])
     const download = frames.filter(({ words }) => words === 'Scarico i modelli')
     assert.ok(new Set(download.map(({ done }) => done)).size >= 4, 'la barra non segue i modelli che arrivano')
-    for (const [before, now] of pairs(frames)) {
-      // passando da una frase all'altra ricomincia di colpo, senza accorciarsi sotto gli occhi
-      if (now.words === before.words) assert.ok(now.done >= before.done && now.wide >= before.wide, 'la barra torna indietro')
-      assert.ok(now.wide <= now.done / 1_000 + 0.01, 'la barra è più avanti di quanto si è fatto')
-    }
+    goesForward(frames)
     assert.ok(Math.max(...download.map(({ wide }) => wide)) > 0.5, 'la barra non si allunga')
     // le parole compaiono solo se c'è da aspettare
     const seen = frames.find(({ seen }) => seen > 0.02)
@@ -71,6 +74,21 @@ test('PA-18, SC-25: con «Crea partita» si leggono «Scarico i modelli» e «Pr
     await page.getByRole('progressbar', { includeHidden: true }).waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => document.elementFromPoint(640, 360)?.tagName), 'CANVAS')
   }, '/')
+})
+
+test('SC-25: prima «Scarico i modelli» e poi «Preparo il negozio», e ogni volta la barra ricomincia da capo', async () => {
+  await withNewGame(async (page) => {
+    await page.evaluate(WATCH)
+    await start(page)
+    await inShop(page)
+    const frames = (await page.evaluate(() => window.__loading)).filter(({ open }) => !open)
+    goesForward(frames)
+    for (const text of ['Scarico i modelli', 'Preparo il negozio']) {
+      const these = frames.filter(({ words }) => words === text)
+      assert.ok(these.some(({ seen }) => seen === 1), `«${text}» non si legge`)
+      assert.ok(Math.min(...these.map(({ wide }) => wide)) < 0.05 && Math.max(...these.map(({ wide }) => wide)) > 0.95, `con «${text}» la barra non va da un capo all'altro`)
+    }
+  }, '/dev/entry?slow')
 })
 
 test('SC-25: se non c’è niente da aspettare le parole non passano di corsa: aperto il negozio non ne compaiono più', async () => {

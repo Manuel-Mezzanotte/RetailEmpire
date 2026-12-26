@@ -41,7 +41,6 @@ export function NewGamePage({ onCreate, onLeave, createStudio }: NewGameProps) {
   const reason = wrong && (typeof wrong === 'object' ? refusals.notOnSign({ signs: wrong.strange.slice(0, MOST).join(' ') }) : refusals.nameMalformed)
 
   function create(): void {
-    if (wrong) return
     const [seed] = crypto.getRandomValues(new Uint32Array(1))
     // PA-24: la difficoltà si sceglie dalla fase 2
     onCreate({ shop, symbol, main, second, avatar, difficulty: 'normal', seed, game: crypto.randomUUID() })
@@ -52,9 +51,8 @@ export function NewGamePage({ onCreate, onLeave, createStudio }: NewGameProps) {
       {/* Invio preme «Crea partita» (SC-165) */}
       <form noValidate onSubmit={(event) => { event.preventDefault(); create() }} className={cn('mx-auto flex h-full max-h-[1080px] max-w-[1920px] flex-col gap-4 px-[clamp(32px,32px+(100vw-1280px)*.1,96px)] pt-4 pb-6', GROW)}>
         <Button tone="quiet" icon={ChevronLeft} onClick={onLeave} className="self-start">{buttons.toMenu}</Button>
-        <div className="flex min-h-0 flex-1 items-center">
-        <div className="flex max-h-full w-full gap-[clamp(36px,36px+(100vw-1280px)*.044,64px)]">
-          <section className="flex w-[clamp(430px,min(430px+(100vw-1152px)*50/128,480px+(100vw-1280px)*80/640),560px)] shrink-0 flex-col gap-[calc(16*var(--grow))]">
+        <div className="my-auto flex min-h-0 gap-[clamp(36px,36px+(100vw-1280px)*.044,64px)]">
+          <section className="flex w-[min(430px+(100vw-1152px)*50/128,480px+(100vw-1280px)*80/640,560px)] shrink-0 flex-col gap-[calc(16*var(--grow))]">
             <h1 className="text-[calc(30*var(--grow))] leading-tight font-semibold">{words.title}</h1>
             <div className="-mx-2 flex min-h-0 flex-1 flex-col justify-between gap-[calc(16*var(--grow))] overflow-y-auto px-2 pb-1">
               <TextField label={words.name} value={typed} onChange={setTyped} maxLength={60} autoFocus autoComplete="off" problem={unfinished ? null : reason} hint={reason} />
@@ -83,7 +81,6 @@ export function NewGamePage({ onCreate, onLeave, createStudio }: NewGameProps) {
             </div>
           </section>
           <div className="min-w-0 flex-1"><SignPreview front={shownOnSign(shop)} symbol={symbol} main={main} second={second} avatar={avatar} createStudio={createStudio} /></div>
-        </div>
         </div>
         <footer className="flex items-center justify-end gap-4">
           <p className="text-sm text-muted-foreground">{words.forGood}</p>
