@@ -56,7 +56,7 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
     const read = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     assert.deepEqual(read, [
       'Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Tutto', 'Porta sinistra', 'Porta destra', ...FRIDGE,
-      'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'È già tutto pieno', 'Assegna prodotto', 'Pagato 1.250 €',
+      'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'È già tutto pieno', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €',
     ])
     const [name, find, says, shelves, restock, paid] = await Promise.all([
       card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByText('Burro: nessun pezzo in sala.'), card(page).getByRole('list'), button(page, 'Rifornisci'), card(page).getByText('Pagato'),
@@ -282,7 +282,7 @@ test('SC-59: di un arredo da deposito si leggono i moduli, con prodotto, pezzi e
   }, 'show=empty')
 })
 
-test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima ciò che il negozio ha già e non è su un ripiano, poi il resto con quanti pezzi ci stanno, in fondo ciò che lì non va e perché', async () => {
+test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima ciò che il negozio ha già o che arriva e non è su un ripiano, poi il resto con quanti pezzi ci stanno, in fondo ciò che lì non va e perché', async () => {
   await inShop(async (page) => {
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     await shelf(page, 8).click()
@@ -294,7 +294,10 @@ test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima 
     assert.deepEqual([await card(page).count(), await page.getByRole('dialog').count(), after.x, after.y, after.width], [1, 0, before.x, before.y, before.width])
     assert.equal(await card(page).getByText('0/25').count(), 0)
     const read = await lines(card(page))
-    assert.deepEqual(read.slice(0, 9), ['Frigorifero a due porte 1', 'Assegna prodotto', 'Burro, terzo ripiano a destra', 'Ce ne stanno', 'Pasta fresca', 'Ne hai già 12', '12', 'Latte fresco', '8'])
+    assert.deepEqual(read.slice(0, 12), [
+      'Frigorifero a due porte 1', 'Assegna prodotto', 'Burro, terzo ripiano a destra', 'Ce ne stanno',
+      'Ricotta', '12 in arrivo', '16', 'Pasta fresca', 'Ne hai già 12, altri 12 in arrivo', '12', 'Latte fresco', '8',
+    ])
     assert.deepEqual(read.slice(-3), ['Nessun prodotto', 'Non adatti qui', 'Annulla'])
     // quello che c'è adesso è segnato
     assert.deepEqual((await card(page).locator('button[aria-current]').allInnerTexts()).map((text) => text.split('\n')[0]), ['Burro'])
@@ -308,7 +311,7 @@ test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima 
   // senza un cartellino non c'è niente da togliere
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    assert.deepEqual((await lines(card(page).locator('footer'))), ['Assegna prodotto', 'Pagato 150 €'])
+    assert.deepEqual((await lines(card(page).locator('footer'))), ['Assegna prodotto', 'Riporta in magazzino', 'Qui non c’è niente da riportare', 'Pagato 150 €'])
     // da rifornire non c'è niente: Invio è di «Assegna prodotto»
     await page.keyboard.press('Enter')
     await list(page).waitFor()

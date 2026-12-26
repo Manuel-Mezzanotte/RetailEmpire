@@ -83,7 +83,10 @@ test('SC-57 e SC-59: «Porta in magazzino», o Invio, manda il proprietario; i c
 })
 
 test('SC-162: «Aggiungi uno scaffale» apre Costruisci già su «Magazzino», qualunque cosa si guardasse prima; se nel retro non ce n’è ancora uno lo fa anche Invio', async () => {
-  const category = (page: Page): Promise<string[]> => tablet(page).getByRole('navigation', { name: 'Categorie' }).locator('[aria-pressed="true"], [aria-current]').allInnerTexts()
+  const category = async (page: Page): Promise<string[]> => {
+    await tablet(page).getByRole('listitem').first().waitFor()
+    return tablet(page).getByRole('navigation', { name: 'Categorie' }).locator('[aria-current]').allInnerTexts()
+  }
   await inShop(async (page) => {
     await page.keyboard.press('1')
     await tablet(page).getByRole('searchbox').fill('cassa')
@@ -94,6 +97,9 @@ test('SC-162: «Aggiungi uno scaffale» apre Costruisci già su «Magazzino», q
     await button(page, 'Aggiungi uno scaffale').click()
     await tablet(page).waitFor()
     assert.deepEqual([await category(page), await tablet(page).getByRole('searchbox').inputValue(), await card(page).count()], [['Magazzino'], '', 0])
+    // con il «‹» si torna alla scheda (SC-04)
+    await button(page, 'Indietro: Scarico').click()
+    assert.equal((await lines(card(page)))[0], 'Scarico')
   }, 'show=full')
   await inShop(async (page) => {
     const read = await openDock(page)

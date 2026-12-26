@@ -14,7 +14,7 @@ export function RoomLeft({ room: { free, space } }: { readonly room: SpaceLeft }
       <span aria-hidden className="h-2 w-56 min-w-8 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${100 - (free * 100) / space}%` }} /></span>
       {/* se lo spazio è poco si stringe la barra, e il testo resta su una riga */}
       <p className="shrink-0 font-semibold">{words.roomLeft({ free, space })}</p>
-      <Info about={words.room}>{info.room}</Info>
+      <span className="flex shrink-0"><Info about={words.room}>{info.room}</Info></span>
     </div>
   )
 }

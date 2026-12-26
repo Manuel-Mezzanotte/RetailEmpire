@@ -55,7 +55,7 @@ export const cards: typeof italian = {
   assign: {
     words: {
       holds: 'Room for',
-      waiting: ({ units }) => `You already have ${count(units)}`,
+      waiting: ({ units, arriving }) => (!units ? `${count(arriving)} on the way` : `You have ${count(units)}${arriving ? `, ${count(arriving)} more on the way` : ''}`),
       unfit: 'Not suitable here',
     },
   },

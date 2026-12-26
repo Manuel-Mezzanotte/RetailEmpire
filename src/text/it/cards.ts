@@ -72,7 +72,9 @@ export const cards = {
   assign: {
     words: {
       holds: 'Ce ne stanno',
-      waiting: ({ units }: { units: number }) => `Ne hai già ${count(units)}`,
+      // i pezzi senza un ripiano: quelli che il negozio ha già, e quelli in viaggio
+      waiting: ({ units, arriving }: { units: number; arriving: number }) =>
+        !units ? `${count(arriving)} in arrivo` : `Ne hai già ${count(units)}${arriving ? `, ${plural(arriving, 'un altro', `altri ${count(arriving)}`)} in arrivo` : ''}`,
       unfit: 'Non adatti qui',
     },
   },
