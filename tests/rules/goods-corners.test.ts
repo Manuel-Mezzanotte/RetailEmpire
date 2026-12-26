@@ -131,6 +131,27 @@ test('ME-36: di due consegne nello stesso minuto entra prima quella dell’ordin
   }
 })
 
+test('ME-26, SO-34, SC-131: di due consegne a cavallo della mezzanotte ognuna è del suo giorno, e il trasporto è di quando si paga', () => {
+  const game = new TwoGames('mezzanotte'), until = (minutes: number): void => { game.pass(minutes * 1_000 - game.book.now, () => 60_000) }
+  put(game, 'storage-rack-small', [16, 2, 2])
+  until(21 * 60 + 59)
+  game.order([{ product: 'rice', crates: 2 }])
+  until(22 * 60)
+  game.order([{ product: 'sugar', crates: 7 }, { product: 'fresh-milk', crates: 5 }])
+  until(24 * 60)
+  game.look()
+  checkTablet(game, [{ product: 'rice', crates: 1 }])
+  const { notices } = readPage(game.state, { page: 'notices' }) as NoticesPage
+  assert.deepEqual(notices.filter(({ code }) => code !== 'product.missing').map(({ code, since, data }) => [code, since / 60_000, data]), [
+    // alle 24:00 in punto arrivano 84 pacchi di zucchero, che entrano nel modulo libero, e cinque colli di latte, che vanno allo scarico
+    ['delivery.arrived', 24, { crates: 12, stockroom: 7, dock: 5 }],
+    // il primo giorno si sono pagati due trasporti: 1,50 € e due volte 0,50 €; 1,50 € e dodici volte 0,50 €
+    ['day.closed', 24, { day: 1, profit: -1_000 }],
+    ['delivery.arrived', 1_439 / 60, { crates: 2, stockroom: 2, dock: 0 }],
+  ])
+  game.end()
+})
+
 test('ME-41, ME-42, ME-56, ME-58: un collo che entra a metà conta allo scarico, e si riunisce in mano al proprietario', () => {
   const game = new TwoGames('un collo a metà')
   const rack = put(game, 'storage-rack-small', [16, 2, 2], { product: 'spaghetti', units: 95 }, { product: 'sugar', units: 100 }), wall = put(game, 'wall-shelf-small', [2, 4, 1], { product: 'spaghetti', units: 0 })
@@ -183,6 +204,29 @@ test('ME-51: di ciò che si riporta indietro va via solo quello che trova posto,
   game.finish()
   assert.deepEqual([inside(game, wall), dock(game).split(', ')[5]], ['15 rice', '10 rice'])
   assert.deepEqual(game.work({ kind: 'takeBack', furniture: wall, shelves: [1] }), { code: 'takeBack.noRoom', units: 15 })
+  game.end()
+})
+
+test('ME-50, ME-51, ME-65: la merce vecchia che ha già in mano conta insieme a quella rimasta sul ripiano', () => {
+  const game = new TwoGames('le mani piene di merce vecchia')
+  game.order([{ product: 'fresh-milk', crates: 4 }, { product: 'rice', crates: 1 }])
+  game.pass(120_000, () => 60_000)
+  const wall = put(game, 'wall-shelf-small', [2, 4, 1], { product: 'spaghetti', units: 30 }), fill = { kind: 'restock', furniture: wall, shelves: [1] } as const
+  game.label(wall, [1], 'rice')
+  // allo scarico resta un posto solo, da 20 spaghetti: dei 30 vecchi dieci non trovano posto, e il riso non si può portare
+  assert.deepEqual(game.work(fill), { code: 'takeBack.noRoom', units: 10 })
+  assert.equal(game.work({ kind: 'takeBack', furniture: wall, shelves: [1] }), null)
+  while (game.book.hands.length === 0) game.pass(1_000)
+  assert.deepEqual([inside(game, wall), game.book.hands.map(({ units }) => units)], ['10 spaghetti', [20]])
+  // con 20 già in mano il conto è lo stesso, e lui continua il lavoro di prima
+  assert.deepEqual(game.work(fill), { code: 'takeBack.noRoom', units: 10 })
+  game.finish()
+  assert.deepEqual([inside(game, wall), dock(game)], ['10 spaghetti', '24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 10 rice, 20 spaghetti'])
+  // un cliente compra gli ultimi dieci: adesso il ripiano è vuoto, e il riso ci va
+  game.customer(wall, 1, 10)
+  assert.equal(game.work(fill), null)
+  game.finish()
+  assert.equal(inside(game, wall), '10 rice')
   game.end()
 })
 

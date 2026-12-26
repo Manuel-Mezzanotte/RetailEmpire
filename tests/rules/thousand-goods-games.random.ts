@@ -1,6 +1,7 @@
 // Mille partite a caso con la merce: ordini, consegne, cartellini, tutti i lavori del proprietario interrotti a metà, clienti che comprano,
 // arredi presi, spostati e venduti intanto. Le stesse mosse le rifà il quaderno scritto a mano dai capitoli (by-hand-work.ts). Ogni partita
-// si chiude e si riapre una decina di volte, dove capita, e alla fine è identica a quella rimasta sempre aperta.
+// si chiude e si riapre una decina di volte, dove capita, e alla fine è identica a quella rimasta sempre aperta. Una su quattro passa la
+// mezzanotte.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { GoodsGame } from './goods-game'
@@ -10,7 +11,7 @@ const GAMES = 1_000, MOVES = 40
 test('ME-06, ME-07, ME-33, ME-35, ME-36, ME-40, ME-46, ME-50, ME-51, ME-54, ME-56…58, ME-63, ME-65, ME-66: mille partite di merce a caso sono quelle del quaderno, pezzo per pezzo', (context) => {
   const all: Record<string, number> = {}
   for (let seed = 1; seed <= GAMES; seed++) {
-    const game = new GoodsGame(seed, { customers: true })
+    const game = new GoodsGame(seed, { customers: true, late: seed % 4 === 0 })
     game.play(MOVES)
     game.end()
     for (const [what, times] of Object.entries(game.tally)) all[what] = (all[what] ?? 0) + times

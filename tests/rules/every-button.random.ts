@@ -37,7 +37,7 @@ test('ME-09, ME-10, ME-28, ME-32, ME-41, ME-102, CO-70, CO-71, CO-72, CO-75, CO-
     seen.set(what, (seen.get(what) ?? 0) + 1)
   }
   for (let seed = 1; seed <= GAMES; seed++) {
-    const game = new GoodsGame(seed, { customers: true, poor: seed % 3 === 0 })
+    const game = new GoodsGame(seed, { customers: true, poor: seed % 3 === 0, late: seed % 4 === 0 })
     for (let move = 0; move < MOVES; move++) {
       game.play(1)
       if (game.roll(3) > 0) continue

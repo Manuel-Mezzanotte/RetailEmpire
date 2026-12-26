@@ -17,6 +17,8 @@ export interface Choices {
   readonly customers?: boolean
   /** Con pochi soldi: ogni tanto non bastano. */
   readonly poor?: boolean
+  /** Si comincia a giocare alle 22:30: a mezzanotte c'è merce in viaggio, in mano e sul camion. */
+  readonly late?: boolean
 }
 
 export class GoodsGame extends TwoGames {
@@ -36,6 +38,7 @@ export class GoodsGame extends TwoGames {
     for (let some = 2 + upTo(5); some > 0; some--) this.stocked(this.one(models.filter((model) => MODELS[model].room === 'S')))
     if (upTo(2) === 0) { this.goods(); this.pass(120_000, () => 20_000) }
     for (let some = upTo(4); some > 0; some--) this.stocked(this.one(RACKS))
+    if (choices.late) this.pass(22 * 60_000 + 30_000 - this.book.now, () => 60_000)
   }
 
   private one<T>(all: readonly T[]): T { return all[this.upTo(all.length)] }
