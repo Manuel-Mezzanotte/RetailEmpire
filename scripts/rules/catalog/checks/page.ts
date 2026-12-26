@@ -55,7 +55,7 @@ export const page: readonly Check[] = [{
   compare: (view, documents, all): Problem[] => differences(documents.page, view, all).map(({ problem }) => problem),
 }, {
   group: 'Documento',
-  says: 'CATALOGO.md non ha buchi nella numerazione, rimandi a regole che non esistono o collegamenti rotti. Spiega ogni colonna dei sette file e ogni parola dei dati in più, e dice dove è finita ogni pagina della guida.',
+  says: 'CATALOGO.md non ha buchi nella numerazione, rimandi a regole che non esistono o collegamenti rotti. Spiega ogni colonna degli otto file e ogni parola dei dati in più, e dice dove è finita ogni pagina della guida.',
   * compare(view, documents) {
     const lines = documents.page.split('\n'), defined = lines.flatMap((text, i) => /^\*\*(CA-E?\d+) · /.exec(text)?.slice(1).map((code) => ({ code, line: i + 1 })) ?? [])
     for (const kind of [/^CA-(\d+)$/, /^CA-E(\d+)$/]) {

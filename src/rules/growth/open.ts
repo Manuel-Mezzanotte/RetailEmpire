@@ -1,11 +1,11 @@
 // Che cosa è aperto: due domande diverse (docs/tecnica/regole.md, 10). Finché non c'è l'albero rispondono così; dalla fase 3 lo dice lui.
-import { BUILT_PHASE, FURNITURE, NOT_SOLD_YET, PRODUCTS, STRUCTURE } from '../../catalog'
+import { BUILT_PHASE, FURNITURE, NOT_SOLD_YET, PRODUCTS, STRUCTURE, SUPPLIES } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
-import type { ForSale } from '../../shared/catalog'
+import type { Entry } from '../../shared/catalog'
 import type { State } from '../state'
 import { dayOf } from '../time/clock'
 
-const FOR_SALE = new Map<CatalogId, ForSale>([...FURNITURE, ...PRODUCTS, ...STRUCTURE].map((entry) => [entry.id, entry]))
+const FOR_SALE = new Map<CatalogId, Entry>([...FURNITURE, ...PRODUCTS, ...SUPPLIES, ...STRUCTURE].map((entry) => [entry.id, entry]))
 
 /**
  * Se una voce si può comprare: tutto ciò che è già costruito (SV-21), tranne ciò che c'è nel lotto ma si compra dalla fase dopo.

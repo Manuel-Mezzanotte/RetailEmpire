@@ -1,7 +1,7 @@
 // L'avviso prima di un acquisto (SO-13): non lo vieta. Le scadenze fino a lunedì, terza riga, arrivano con la fase 2.
-import { FURNITURE, PRODUCTS } from '../../catalog'
+import { FURNITURE, PRODUCTS, getGoods } from '../../catalog'
 import type { CatalogId, Cents } from '../../shared/basics'
-import { countUnits } from '../goods/count'
+import { everyStack } from '../goods/count'
 import { transportFor } from '../goods/transport'
 import { canBuy } from '../growth/open'
 import { isCheckout } from '../plan/kinds'
@@ -14,6 +14,8 @@ export function shortAfter(state: State, buying: CatalogId, after: Cents): 'chec
   // una cassa già pagata, anche se è ancora in viaggio, c'è
   const hasCheckout = isCheckout(buying) || state.furniture.some(({ model }) => isCheckout(model))
   if (!hasCheckout && after < cheapest(FURNITURE.filter(({ id }) => isCheckout(id) && canBuy(state, id)).map(({ price }) => price))) return 'checkout'
+  // «merce» è ciò che si vende: le buste di carta non bastano ad averne
+  const hasGoods = everyStack(state).some(({ product }) => getGoods(product).department !== null)
   const crates = PRODUCTS.filter(({ id }) => canBuy(state, id)).map(({ crate, cost }) => crate * cost + transportFor(1))
-  return countUnits(state) === 0 && after < cheapest(crates) ? 'goods' : null
+  return !hasGoods && after < cheapest(crates) ? 'goods' : null
 }

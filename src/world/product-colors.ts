@@ -1,6 +1,6 @@
 // I due colori di ogni prodotto (AS-24, AS-33): il primo lo dice il catalogo; il secondo, per tappo e fascia, si ricava dal codice del
 // prodotto, sempre uguale (docs/tecnica/modelli.md, 7).
-import { getProduct } from '../catalog'
+import { getGoods } from '../catalog'
 import type { CatalogId } from '../shared/basics'
 import { textId } from '../shared/dice'
 
@@ -21,6 +21,6 @@ const COMPANIONS: Readonly<Record<ColorName, readonly [ColorName, ColorName, Col
 }
 
 export function colorsOf(product: CatalogId): { readonly main: string; readonly second: string } {
-  const name = getProduct(product).color as ColorName, companions = COMPANIONS[name]
+  const name = getGoods(product).color as ColorName, companions = COMPANIONS[name]
   return { main: PRODUCT_COLORS[name], second: PRODUCT_COLORS[companions[(textId(product) >>> 0) % companions.length]] }
 }

@@ -1,20 +1,17 @@
 // «Ordina» (SC-77).
-import { getProduct, hours, minutes } from '../../../catalog'
+import { BUILT_PHASE, PAPER_BAGS, PRODUCTS, asWritten, getGoods, hours, minutes } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
 import type { OrderItem, OrderPage } from '../../../shared/pages/order'
 import type { Examples } from './index'
 
-/** Ciò che si ordina nella fase 1, nell'ordine dei file del catalogo, come nello schizzo di SC-77. */
-export const FOR_ORDER: readonly CatalogId[] = [
-  'spaghetti', 'penne', 'rice', 'flour', 'sugar', 'salt', 'olive-oil', 'vinegar', 'polenta', 'couscous',
-  'fresh-milk', 'lactose-free-milk', 'yogurt', 'butter', 'cream', 'mozzarella', 'ricotta', 'eggs', 'pudding', 'fresh-pasta',
-]
+/** Ciò che si ordina adesso, com'è scritto nel catalogo: lo schizzo di SC-77. I materiali, in fondo (ME-111). */
+export const FOR_ORDER: readonly CatalogId[] = [...asWritten(PRODUCTS).filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => id), PAPER_BAGS]
 const page = 'order'
 
 /** `inShop`: di ogni prodotto quanti ce ne sono, e quanti ne arrivano. */
 const itemsOf = (inShop: Readonly<Record<CatalogId, readonly [have: number, coming: number]>>): OrderItem[] => FOR_ORDER.map((product) => {
-  const { department, crate, cost } = getProduct(product), [have, coming] = inShop[product] ?? [0, 0]
-  return { product, group: department, crate, cost: crate * cost, have, coming }
+  const { department, crate, cost } = getGoods(product), [have, coming] = inShop[product] ?? [0, 0]
+  return { product, group: department ?? 'supplies', crate, cost: crate * cost, have, coming }
 })
 
 export const order: Examples<OrderPage> = {

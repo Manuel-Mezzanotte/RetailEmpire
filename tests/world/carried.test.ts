@@ -1,12 +1,14 @@
 // Ciò che una persona ha con sé (decisione 64; docs/progetto/9-aspetto.md, AS-89 e AS-90): la merce di un cliente non si vede in mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { PRODUCTS } from '../../src/catalog'
 import type { CatalogId } from '../../src/shared/basics'
 import { ACTION } from '../../src/shared/frame'
 import { BAG } from '../../src/world/bag'
 import type { Hands } from '../../src/world/carried'
 import { Carried } from '../../src/world/carried'
 import type { Loose } from '../../src/world/goods'
+import { crateFor, sizeOf } from '../../src/world/goods'
 import { diskModels } from './disk'
 import { runningShop } from './running'
 
@@ -53,6 +55,16 @@ test('decisione 64: ciò che un cliente ha preso non si disegna, nemmeno riapren
   carried.hold({ what: 'bag', products: [RICE, FLOUR], fill: 1 }, 1)
   assert.equal(at(1).length, 0)
   assert.equal(carried.bag, true, 'dopo la cassa c’è la busta')
+})
+
+test('negozio-3d, 4.2: le buste hanno le misure del loro mazzetto, e il loro collo è la scatola piccola', () => {
+  assert.deepEqual([sizeOf('paper-bags'), crateFor('paper-bags')], [[0.32, 0.2, 0.03], 'crate-small'])
+  // la scatola la sceglie l'ingombro del collo intero
+  assert.deepEqual([crateFor('spaghetti'), crateFor('penne')], ['crate-medium', 'crate-large'])
+  // un prodotto con misure sue tiene quelle, non quelle della sua forma
+  const own = PRODUCTS.filter(({ data }) => data.measures)
+  assert.ok(own.length > 50)
+  for (const { id, data } of own) assert.deepEqual(sizeOf(id), data.measures?.map((millimetres) => millimetres / 1000), id)
 })
 
 test('negozio-3d, 7.6: se il gesto si interrompe il pezzo è di nuovo sul ripiano, e nella mano non c’è', () => {

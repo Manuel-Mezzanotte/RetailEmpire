@@ -15,7 +15,7 @@ const TEST_SHOP: Readonly<Record<string, readonly string[]>> = {
 
 /** In quale fase si costruisce una cosa aperta da un anello. Se non esiste, lo dice già il controllo dell'albero. */
 function phaseOf(view: View, thing: string): number | undefined {
-  const row = view.furniture.get(thing) ?? view.roles.get(thing) ?? view.products.get(thing) ?? view.structure.get(thing)
+  const row = view.furniture.get(thing) ?? view.roles.get(thing) ?? view.products.get(thing) ?? view.supplies.get(thing) ?? view.structure.get(thing)
   return row && Number(row.fase)
 }
 

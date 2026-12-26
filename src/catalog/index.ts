@@ -1,15 +1,18 @@
 // La porta del catalogo: le voci dei CSV e i numeri dei capitoli (docs/TECNICA.md, 4).
 import type { CatalogId } from '../shared/basics'
-import type { Entry, FurnitureModel, Names, ProductModel } from '../shared/catalog'
+import type { Entry, FurnitureModel, GoodsModel, Measures, Names } from '../shared/catalog'
 import type { Reason } from '../shared/reasons'
-import { misfitOf } from './fits'
-import { DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, TREE_NODES } from './generated/catalog'
+import { measuresOf as measuresWith, misfitOf } from './fits'
+import { DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, SUPPLIES, TREE_NODES } from './generated/catalog'
 
 export { holds } from './fits'
 /** Gli elenchi, sempre in ordine di `id`: chi li scorre trova lo stesso ordine in ogni browser e dopo ogni ritocco dei CSV. */
-export { CATALOG_FINGERPRINT, DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, TREE_NODES } from './generated/catalog'
+export { CATALOG_FINGERPRINT, DEPARTMENTS, FURNITURE, PRODUCTS, ROLES, SHAPES, STRUCTURE, SUPPLIES, TREE_NODES } from './generated/catalog'
+/** Lo stesso elenco com'è scritto nel CSV, per una pagina che lo mostra: le cose simili stanno vicine, nelle due lingue (SC-77). */
+export const asWritten = <E extends Entry>(entries: readonly E[]): E[] => entries.toSorted((a, b) => a.line - b.line)
 export * from './numbers/building'
 export * from './numbers/game'
+export * from './numbers/goods'
 export * from './numbers/growth'
 export * from './numbers/limits'
 export * from './numbers/money'
@@ -27,17 +30,21 @@ function finder<E extends Entry>(what: string, entries: readonly E[]): (id: Cata
 }
 export const getFurniture = /* @__PURE__ */ finder('un arredo', FURNITURE)
 export const getProduct = /* @__PURE__ */ finder('un prodotto', PRODUCTS)
+/** Un prodotto o un materiale: per chi ordina, porta o posa un collo, che in questo sono uguali (ME-111). */
+export const getGoods = /* @__PURE__ */ finder<GoodsModel>('un prodotto, o di un materiale', [...PRODUCTS, ...SUPPLIES])
 export const getShape = /* @__PURE__ */ finder('una forma', SHAPES)
 export const getDepartment = /* @__PURE__ */ finder('un reparto', DEPARTMENTS)
 export const getStructure = /* @__PURE__ */ finder('un pezzo di struttura, o di un terreno', STRUCTURE)
 export const getTreeNode = /* @__PURE__ */ finder('un nodo dell’albero', TREE_NODES)
 export const getRole = /* @__PURE__ */ finder('un ruolo', ROLES)
 
-const getNamed = /* @__PURE__ */ finder<Entry>('una voce', [...FURNITURE, ...PRODUCTS, ...STRUCTURE, ...SHAPES, ...DEPARTMENTS])
-/** Il nome nelle due lingue di un arredo, un prodotto, un pezzo di struttura, una forma o un reparto. */
+const getNamed = /* @__PURE__ */ finder<Entry>('una voce', [...FURNITURE, ...PRODUCTS, ...SUPPLIES, ...STRUCTURE, ...SHAPES, ...DEPARTMENTS])
+/** Il nome nelle due lingue di un arredo, un prodotto, un materiale, un pezzo di struttura, una forma o un reparto. */
 export const nameOf = (id: CatalogId): Names => getNamed(id).name
 
-/** Perché un prodotto non può stare in un arredo: il primo motivo, nell'ordine di ME-102. Se ci può stare, `null`. */
-export const misfit = (model: FurnitureModel, product: ProductModel): Reason | null => misfitOf(model, product, getShape(product.shape))
-/** Se un prodotto può stare in un arredo: in sala CA-12, in magazzino CA-13. */
-export const fits = (model: FurnitureModel, product: ProductModel): boolean => misfit(model, product) === null
+/** Quanto è grande davvero un pezzo, in millimetri (CA-27). */
+export const measuresOf = (goods: GoodsModel): Measures => measuresWith(goods, getShape(goods.shape))
+/** Perché un prodotto o un materiale non può stare in un arredo: il primo motivo, nell'ordine di ME-102. Se ci può stare, `null`. */
+export const misfit = (model: FurnitureModel, goods: GoodsModel): Reason | null => misfitOf(model, goods, getShape(goods.shape))
+/** Se ci può stare: in sala CA-12, in magazzino CA-13. */
+export const fits = (model: FurnitureModel, goods: GoodsModel): boolean => misfit(model, goods) === null

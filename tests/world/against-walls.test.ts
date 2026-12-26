@@ -6,7 +6,7 @@ import type { Mesh } from 'three'
 import type { Edge, Facing } from '../../src/shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../src/shared/basics'
 import type { FurnitureLook, StructureLook } from '../../src/shared/frame'
-import { getFurniture, getProduct, getStructure } from '../../src/catalog'
+import { getFurniture, getGoods, getStructure } from '../../src/catalog'
 import { fullPlan, startStructure } from '../../src/stand-in/world'
 import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Furniture } from '../../src/world/furniture'
@@ -23,7 +23,7 @@ interface Box { x0: number; x1: number; z0: number; z1: number }
 const OUTSIDE = 0.16, BETWEEN = 0.08, MILLIMETRE = 0.001
 
 const library = new Library(diskModels(), () => {}), plan = fullPlan()
-await library.want({ furniture: plan.furniture.map(({ now }) => now.model), shapes: plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getProduct(product).shape}`] : []))), building: true })
+await library.want({ furniture: plan.furniture.map(({ now }) => now.model), shapes: plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getGoods(product).shape}`] : []))), building: true })
 
 /** Dove deve stare ogni muro: bordo per bordo, contando le stanze ai suoi lati. */
 function wallsOf({ edges, rooms, uses }: StructureLook): { box: Box; edge: Edge; width: number }[] {
@@ -136,7 +136,7 @@ test('decisione 65: in ogni angolo, di fuori o di dentro, l’arredo e la merce 
     // di ogni stanza, i quattro angoli; in ognuno, di schiena a un muro e poi all'altro
     for (const west of [50, 56]) for (const north of [70, 76]) for (const facing of [0, 1, 2, 3] as Facing[]) for (const end of [0, 6 - width]) {
       const place = facing === 2 ? { col: west + end, row: north } : facing === 0 ? { col: west + end, row: north + 5 } : facing === 1 ? { col: west, row: north + end } : { col: west + 5, row: north + end }
-      looks.push({ id: 1, model, number: 1, state: 'ready', place: { ...place, floor: 0, facing }, shelves: Array.from({ length: shelves }, () => ({ product: goods, units: Math.floor(space / getProduct(goods).size) })) })
+      looks.push({ id: 1, model, number: 1, state: 'ready', place: { ...place, floor: 0, facing }, shelves: Array.from({ length: shelves }, () => ({ product: goods, units: Math.floor(space / getGoods(goods).size) })) })
     }
   }
   assert.equal(looks.length, 64)
@@ -150,7 +150,7 @@ test('modelli.md, 2: accanto a un muro di dentro il davanti resta dov’era, e l
     const { shelves, space, width } = getFurniture(model), product = plan.furniture.find(({ now }) => now.model === model && now.shelves.length)?.now.shelves[0].product ?? null
     assert.ok(product)
     // con le spalle al divisorio a nord della terza stanza, e il fianco contro quello a est
-    const look: FurnitureLook = { id: 1, model, number: 1, state: 'ready', place: { col: 56 - width, row: 76, floor: 0, facing: 2 }, shelves: Array.from({ length: shelves }, () => ({ product, units: Math.floor(space / getProduct(product).size) })) }
+    const look: FurnitureLook = { id: 1, model, number: 1, state: 'ready', place: { col: 56 - width, row: 76, floor: 0, facing: 2 }, shelves: Array.from({ length: shelves }, () => ({ product, units: Math.floor(space / getGoods(product).size) })) }
     const before = free(look), after = tight(look)
     assert.ok(Math.abs(before.body.z1 - after.body.z1) < MILLIMETRE, 'il davanti non si muove')
     // il muro a nord sta a cavallo della riga z 75, quello a est della colonna x 55: ognuno entra di 4 cm

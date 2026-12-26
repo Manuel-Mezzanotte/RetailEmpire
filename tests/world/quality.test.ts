@@ -1,7 +1,7 @@
 // Le tre qualità e le scritte delle etichette, con i numeri riscritti a mano da docs/tecnica/negozio-3d.md, 4.3 e 8.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { BUILT_PHASE, PRODUCTS } from '../../src/catalog'
+import { BUILT_PHASE, PRODUCTS, SUPPLIES } from '../../src/catalog'
 import { NORMAL_DISTANCE } from '../../src/world/camera'
 import type { Area } from '../../src/world/grid'
 import type { Label } from '../../src/world/labels'
@@ -53,7 +53,7 @@ function contrast(...colors: readonly [string, string]): number {
 }
 test('negozio-3d, 4.3: su ogni etichetta il nome è bianco o scuro, quello che si legge meglio, con un contrasto di almeno 4,5 (AS-21)', () => {
   assert.deepEqual([inkOn('#ffffff'), inkOn('#000000')], ['#103536', '#ffffff'])
-  for (const { id, phase } of PRODUCTS) {
+  for (const { id, phase } of [...PRODUCTS, ...SUPPLIES]) {
     if (phase > BUILT_PHASE) continue
     const { main } = colorsOf(id), ink = inkOn(main), other = ink === '#ffffff' ? '#103536' : '#ffffff'
     assert.ok(contrast(main, ink) >= contrast(main, other), `${id}: su ${main} si legge meglio ${other}`)
