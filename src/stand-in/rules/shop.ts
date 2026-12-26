@@ -1,6 +1,6 @@
 // Il negozio finto: che cosa c'è, che ora è, e le novità per la vista. Chi ci si muove sta in people.ts. Ha le stesse funzioni della
 // porta delle regole vere (docs/tecnica/regole.md, 1), così chi lo usa cambia poco quando arrivano.
-import { DAY, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
+import { DAY, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
 import type { CatalogId, Cell, Cents, Id, Place, Slot, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
@@ -51,7 +51,7 @@ export const DELIVERY = minutes(30)
 
 const nameFor = (model: CatalogId): string => (SHORT_NAMES[model] ?? nameOf(model)).it
 /** Quanti pezzi stanno su un ripiano. */
-export const holdsOf = (model: FurnitureModel, product: CatalogId): number => holds(model, getProduct(product))
+export const holdsOf = (model: FurnitureModel, product: CatalogId): number => holds(model, getGoods(product))
 
 export class FakeShop {
   now: Time = 2 * DAY + hours(10)
@@ -237,11 +237,11 @@ export class FakeShop {
     this.tell({ is: 'mood', who, face, hurry: false })
   }
 
-  /** I ripiani della sala che hanno un prodotto, nell'ordine in cui si sono comprati gli arredi. */
+  /** I ripiani della sala che hanno un prodotto, nell'ordine in cui si sono comprati gli arredi. Le buste di una cassa non si vendono. */
   onSale(who: Slot): ShelfPlace[] {
     return [...this.pieces.values()].filter(({ look }) => look.state === 'ready').flatMap(({ slot, look }) => {
       const model = getFurniture(look.model)
-      return model.customers === 'none' ? [] : look.shelves.flatMap(({ product, units }, i) => (product === null ? [] : [{
+      return model.customers === 'none' || model.category === 'checkouts' ? [] : look.shelves.flatMap(({ product, units }, i) => (product === null ? [] : [{
         slot, shelf: i + 1, product, units, holds: holdsOf(model, product), spot: shelfSpot(look.place, model, i + 1, who), swing: model.data.swingDoors?.includes(i + 1) ?? false,
       }]))
     })
@@ -288,7 +288,9 @@ export class FakeShop {
     const taken = new Set([...this.pieces.values()].filter(({ look }) => nameFor(look.model) === nameFor(model)).map(({ look }) => look.number))
     let number = 1
     while (taken.has(number)) number++
-    const shelves = Array.from({ length: getFurniture(model).shelves }, (_, i) => SHELVES[slot]?.[i] ?? { product: null, units: 0 })
+    // il ripiano di una cassa nasce già delle buste (ME-112)
+    const { shelves: count, category } = getFurniture(model), product = category === 'checkouts' ? PAPER_BAGS : null
+    const shelves = Array.from({ length: count }, (_, i) => SHELVES[slot]?.[i] ?? { product, units: 0 })
     const look: FurnitureLook = { id: this.nextId++, model, number, place, state: 'ready', shelves, ...more }
     this.pieces.set(slot, { slot, look, icon: null, shelf: 0 })
     return look

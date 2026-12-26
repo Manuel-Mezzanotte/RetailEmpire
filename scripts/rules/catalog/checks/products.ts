@@ -1,4 +1,4 @@
-// I controlli su quanto tiene un arredo e sui prodotti.
+// I controlli su quanto tiene un arredo, sui prodotti e sui materiali.
 import { at, sum, tally, type Check } from '../check'
 import { codes, type Row } from '../csv'
 import { canStand, holds, shelfOf } from '../geometry'
@@ -40,6 +40,9 @@ const CARRIED_FROM_GUIDE: Readonly<Record<string, string>> = {
 const BULKY: Readonly<Record<string, number>> = { 'dept-electronics': 1, 'dept-appliances': 4, 'dept-furniture': 12, 'dept-sports': 1 }
 const DEMAND: Readonly<Record<string, number>> = { alta: 3, media: 2, bassa: 1 }
 
+/** Le buste di carta, le casse che le tengono e quante ce ne stanno (decisione 66). */
+const BAGS = 'paper-bags', CHECKOUTS = '108-113', IN_ONE_CHECKOUT = 500
+
 /** Il mezzo più piccolo che basta per un pezzo (CA-23). L'ingombro è in centesimi. */
 const carriedBy = (size: number): string => (size <= 350 ? 'mano' : size <= 800 ? 'cestino' : size < 2000 ? 'carrello' : 'ingombrante')
 /** Ogni coppia di cose diverse di un elenco. */
@@ -47,6 +50,10 @@ const pairs = <T>(things: readonly T[]): [T, T][] => things.flatMap((one, i) => 
 /** Se due elenchi hanno qualcosa in comune. */
 const share = (a: string, b: string): boolean => codes(a).some((one) => codes(b).includes(one))
 
+/** Ogni prodotto e ogni materiale, con il suo file. */
+const everyGoods = (view: View): (readonly [file: 'prodotti' | 'materiali', row: Row<'materiali'>])[] => [
+  ...[...view.products.values()].map((row) => ['prodotti', row] as const), ...[...view.supplies.values()].map((row) => ['materiali', row] as const),
+]
 /** I primi di un elenco lungo. */
 const some = (ids: readonly string[]): string => ids.slice(0, 5).join(', ') + (ids.length > 5 ? ` e altri ${ids.length - 5}` : '')
 const wrongProduct = (view: View, id: string, column: keyof Product & string, ok: boolean, text: string): Problem[] => (ok ? [] : [at('prodotti', view.product(id), column, text)])
@@ -150,12 +157,12 @@ export const products: readonly Check[] = [{
   },
 }, {
   group: 'Prodotti',
-  says: 'Etichette in maiuscolo, al massimo 14 caratteri.',
+  says: 'Etichette in maiuscolo, al massimo 14 caratteri, anche quelle dei materiali.',
   * find(view) {
-    for (const product of view.products.values()) for (const column of ['etichetta_it', 'etichetta_en'] as const) {
-      const label = product[column]
-      if ([...label].length > 14) yield at('prodotti', product, column, `«${label}» ha ${[...label].length} caratteri`)
-      if (label !== label.toUpperCase()) yield at('prodotti', product, column, `«${label}» va in maiuscolo`)
+    for (const [file, row] of everyGoods(view)) for (const column of ['etichetta_it', 'etichetta_en'] as const) {
+      const label = row[column]
+      if ([...label].length > 14) yield at(file, row, column, `«${label}» ha ${[...label].length} caratteri`)
+      if (label !== label.toUpperCase()) yield at(file, row, column, `«${label}» va in maiuscolo`)
     }
   },
 }, {
@@ -171,11 +178,11 @@ export const products: readonly Check[] = [{
   },
 }, {
   group: 'Prodotti',
-  says: 'Il colore di ogni prodotto è uno dei venti nomi del cap. 9.',
+  says: 'Il colore di ogni prodotto e di ogni materiale è uno dei venti nomi del cap. 9.',
   * compare(view) {
     const table = view.chapterTable(9, 'I colori della merce').flat().join(' '), colors = new Set([...table.matchAll(/([a-z][a-z ]*[a-z])\**\s`#/g)].map(([, name]) => name))
     if (colors.size !== 20) yield { text: `nel cap. 9 leggo ${colors.size} colori della merce invece di 20` }
-    for (const product of view.products.values()) if (!colors.has(product.colore)) yield at('prodotti', product, 'colore', `«${product.colore}» non è fra i colori del cap. 9`)
+    for (const [file, row] of everyGoods(view)) if (!colors.has(row.colore)) yield at(file, row, 'colore', `«${row.colore}» non è fra i colori del cap. 9`)
   },
 }, {
   group: 'Prodotti',
@@ -311,22 +318,48 @@ export const products: readonly Check[] = [{
   },
 }, {
   group: 'Prodotti',
-  says: 'Ogni forma ha almeno un prodotto, e quanti prodotti e quale prima fase coincidono. Ogni arredo che espone merce ha almeno un prodotto adatto nella sua fase o prima.',
+  says: 'Ogni forma ha almeno un prodotto o un materiale, e quanti prodotti e quale prima fase coincidono. Quella di un materiale sta solo nelle casse, le altre mai. Ogni arredo che espone merce ha almeno un prodotto adatto nella sua fase o prima.',
   * find(view) {
-    const all = [...view.products.values()]
-    for (const product of all) if (!view.shapes.has(product.forma)) yield at('prodotti', product, 'forma', `«${product.forma}» non è in forme.csv`)
+    for (const [file, row] of everyGoods(view)) if (!view.shapes.has(row.forma)) yield at(file, row, 'forma', `«${row.forma}» non è in forme.csv`)
     for (const shape of view.shapes.values()) {
-      const using = all.filter((product) => product.forma === shape.id), first = String(Math.min(...using.map(phaseOf)))
-      if (using.length === 0) yield at('forme', shape, 'id', `nessun prodotto usa ${shape.id}`)
-      else if (shape.fase !== first) yield at('forme', shape, 'fase', `${shape.fase}: il primo prodotto che la usa è della fase ${first}`)
-      if (Number(shape.prodotti) !== using.length) yield at('forme', shape, 'prodotti', `${shape.prodotti}: in prodotti.csv sono ${using.length}`)
-      const variants = using.filter((product) => product.variante === 'sì').length
+      const inside = [...view.products.values()].filter((product) => product.forma === shape.id), supplies = [...view.supplies.values()].filter((supply) => supply.forma === shape.id)
+      const using = [...inside, ...supplies], first = String(Math.min(...using.map(phaseOf)))
+      if (using.length === 0) yield at('forme', shape, 'id', `nessun prodotto e nessun materiale usa ${shape.id}`)
+      else if (shape.fase !== first) yield at('forme', shape, 'fase', `${shape.fase}: la prima cosa che la usa è della fase ${first}`)
+      if (Number(shape.prodotti) !== inside.length) yield at('forme', shape, 'prodotti', `${shape.prodotti}: in prodotti.csv sono ${inside.length}`)
+      const variants = inside.filter((product) => product.variante === 'sì').length
       if (Number(shape.varianti) !== variants) yield at('forme', shape, 'varianti', `${shape.varianti}: in prodotti.csv sono ${variants}`)
-      const wrong = codes(shape.arredi_adatti).filter((code) => !view.onSale().some((piece) => piece.codice === code))
-      if (wrong.length) yield at('forme', shape, 'arredi_adatti', `${wrong.join(', ')} non espone merce`)
+      const right = supplies.length ? view.checkouts() : view.onSale(), wrong = codes(shape.arredi_adatti).filter((code) => !right.some((piece) => piece.codice === code))
+      if (wrong.length) yield at('forme', shape, 'arredi_adatti', `${wrong.join(', ')} ${supplies.length ? 'non è una cassa' : 'non espone merce'}`)
     }
     for (const piece of view.onSale()) {
       if (![...view.holds(piece.codice)].some((id) => phaseOf(view.product(id)) <= phaseOf(piece))) yield at('arredi', piece, 'fase', `nella fase ${piece.fase} il ${piece.codice} «${piece.nome_it}» non ha niente da esporre`)
+    }
+  },
+}]
+
+export const supplies: readonly Check[] = [{
+  group: 'Materiali',
+  says: 'Ogni cassa, con il cassiere o automatica, ha un ripiano che tiene 500 buste di carta, cinque colli; l’isola da quattro ne ha uno per cassa. Nessun altro arredo delle casse tiene qualcosa.',
+  * find(view) {
+    const bags = need(view.supplies.get(BAGS), `il materiale ${BAGS}`)
+    for (const code of codes(CHECKOUTS)) {
+      const piece = view.piece(code), units = view.capacity(piece, bags), shelves = view.data(piece).get('terminali') ?? '1'
+      if (!view.shownOn(BAGS).has(code)) yield at('arredi', piece, 'ripiani', `nel ${code} le buste di carta non ci stanno`)
+      else if (piece.ripiani !== shelves) yield at('arredi', piece, 'ripiani', `${piece.ripiani}: al ${code} ne servono ${shelves}, uno per ogni cassa`)
+      else if (units !== IN_ONE_CHECKOUT) yield at('arredi', piece, 'spazio', `un ripiano del ${code} tiene ${units} buste di carta: devono essere ${IN_ONE_CHECKOUT}`)
+    }
+    for (const piece of view.checkouts()) if (!codes(CHECKOUTS).includes(piece.codice)) yield at('arredi', piece, 'spazio', `il ${piece.codice} «${piece.nome_it}» non è una cassa: non tiene niente`)
+    if (5 * Number(bags.pezzi_collo) !== IN_ONE_CHECKOUT) yield at('materiali', bags, 'pezzi_collo', `${bags.pezzi_collo}: ${IN_ONE_CHECKOUT} buste sono cinque colli`)
+  },
+}, {
+  group: 'Materiali',
+  says: 'Ogni materiale si può conservare in un arredo da deposito della sua fase o di una prima, e un suo collo occupa al massimo 30 di spazio.',
+  * find(view) {
+    for (const supply of view.supplies.values()) {
+      if (![...view.keptIn(supply.id)].some((code) => phaseOf(view.piece(code)) <= phaseOf(supply))) yield at('materiali', supply, 'fase', `nella fase ${supply.fase} ${supply.id} non si può conservare da nessuna parte`)
+      const crate = hundredths(supply.ingombro) * Number(supply.pezzi_collo)
+      if (crate > 3000) yield at('materiali', supply, 'pezzi_collo', `un collo da ${supply.pezzi_collo} occupa ${crate / 100}: al massimo 30`)
     }
   },
 }]

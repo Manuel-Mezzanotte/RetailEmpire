@@ -1,7 +1,7 @@
 // Il negozio finto che va da solo, con le persone, la merce e i gesti veri ma senza schermo: per provare ciò che si vede a ogni fotogramma.
 import type { WebGLRenderer } from 'three'
 import type { Mesh } from 'three'
-import { STEP, getFurniture, getProduct } from '../../src/catalog'
+import { STEP, getFurniture, getGoods } from '../../src/catalog'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { Change } from '../../src/shared/frame'
 import { FakeShop } from '../../src/stand-in/rules'
@@ -35,7 +35,7 @@ export async function runningShop(from = 0) {
   rules.takeFrame()
   const play = new Playback({ step: 0, pace: 1, ...rules.snapshot() }), library = new Library(diskModels(), nothing)
   const looks = [...play.shop.furniture.values()], shelved = looks.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [product] : [])))
-  await library.want({ furniture: looks.map(({ now }) => now.model), shapes: shelved.map((product) => `shapes/${getProduct(product).shape}`), building: true, people: true })
+  await library.want({ furniture: looks.map(({ now }) => now.model), shapes: shelved.map((product) => `shapes/${getGoods(product).shape}`), building: true, people: true })
   if (!library.people) throw new Error('manca public/models/people.glb')
 
   const level = LEVELS.high, palette = new Palette(), wardrobe = new Wardrobe(level, palette), labels = { texture: null } as unknown as Layers

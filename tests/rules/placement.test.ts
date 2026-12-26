@@ -29,11 +29,12 @@ test('CO-E3: davanti all’ingresso uno scaffale è rosso, due colonne più a ov
   assert.equal(why(newShop(), ['wall-shelf-small', 10, 11, N]), null)
 })
 
-test('CO-E4: undici scaffali nella riga 6 sono verdi, il dodicesimo chiude la strada a tutti e dodici', () => {
+test('CO-E4: undici scaffali nella riga 6 sono verdi, il dodicesimo chiude la strada a tutti e dodici, e alla cassa', () => {
   const state = newShop()
-  buy(state, ['checkout-compact', 9, 9, E])
-  const [first] = shelfRow(6, 2, 12, S).map((piece) => buy(state, piece))
-  assert.deepEqual(why(state, ['wall-shelf-small', 13, 6, S]), closesWay({ id: first, model: 'wall-shelf-small', number: 1 }, 11))
+  const till = buy(state, ['checkout-compact', 9, 9, E])
+  for (const piece of shelfRow(6, 2, 12, S)) buy(state, piece)
+  // alla cassa si portano le buste (ME-112): anche lei deve restare raggiungibile dal retro
+  assert.deepEqual(why(state, ['wall-shelf-small', 13, 6, S]), closesWay({ id: till, model: 'checkout-compact', number: 1 }, 12))
 })
 
 test('CO-E5: la gondola si usa da due lati, e contro il muro nord è rossa; una riga più in basso è verde', () => {

@@ -61,7 +61,7 @@ export const entry: typeof italian = {
       create: 'Create game',
     },
     refusals: {
-      nameMalformed: 'Use 2 to 20 characters, with at least one letter or number.',
+      nameMalformed: 'Use 2 to 24 characters, with at least one letter or number.',
       notOnSign: ({ signs }) => `The sign can’t show: ${signs}`,
     },
   },

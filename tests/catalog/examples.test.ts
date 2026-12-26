@@ -1,12 +1,12 @@
 // Gli esempi in fondo a docs/CATALOGO.md, con i numeri della guida riscritti a mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fits, FURNITURE, getProduct, TREE_NODES } from '../../src/catalog'
+import { fits, FURNITURE, getGoods, getProduct, TREE_NODES } from '../../src/catalog'
 import type { FurnitureModel } from '../../src/shared/catalog'
 
 const coded = (code: string): FurnitureModel => FURNITURE.find((model) => model.code === code) ?? assert.fail(`il ${code} non c’è`)
 /** Quanti pezzi stanno in un ripiano, o in un modulo: lo spazio diviso l'ingombro, senza i decimali (ME-15). */
-const pieces = (model: FurnitureModel, product: string): number => (fits(model, getProduct(product)) ? Math.floor(model.space / getProduct(product).size) : 0)
+const pieces = (model: FurnitureModel, goods: string): number => (fits(model, getGoods(goods)) ? Math.floor(model.space / getGoods(goods).size) : 0)
 
 test('CA-E1: due scaffali piccoli o uno grande', () => {
   const [small, large] = [coded('001'), coded('002')], { price, cost } = getProduct('spaghetti')
@@ -74,4 +74,10 @@ test('CA-E9: il negozio di prova si costruisce tutto nella fase 1', () => {
     assert.equal(getProduct(id).phase, 1, id)
     assert.ok(pieces(coded(code), id) > 0, `${id} non sta nel ${code}`)
   }
+})
+
+test('CA-E10: le buste di una cassa', () => {
+  const checkout = coded('108'), { size, crate, cost } = getGoods('paper-bags'), full = pieces(checkout, 'paper-bags')
+  assert.deepEqual([checkout.space, size, full, crate, full / crate], [50_00, 10, 500, 100, 5])
+  assert.deepEqual([crate * cost, cost], [5_00, 5])
 })

@@ -1,6 +1,6 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro.
-import { LEDGER_DAYS, getFurniture, getProduct, holds } from '../catalog'
+import { LEDGER_DAYS, getFurniture, getGoods, holds } from '../catalog'
 import { cellFrom, type CatalogId } from '../shared/basics'
 import { beside } from './beside'
 import { everyStack } from './goods/count'
@@ -35,12 +35,12 @@ function* goodsAdd(state: State): Iterable<Problem> {
 function* goodsFit(state: State): Iterable<Problem> {
   for (const { id, model, shelves } of state.furniture) for (const [index, { product, units }] of shelves.entries()) {
     if ((product === null) !== (units === 0) || units < 0) yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} pezzi di ${product}` }
-    else if (product !== null && units > holds(getFurniture(model), getProduct(product))) {
-      yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} × ${product}, ce ne stanno ${holds(getFurniture(model), getProduct(product))}` }
+    else if (product !== null && units > holds(getFurniture(model), getGoods(product))) {
+      yield { rule: 'ME-15', says: `${model} ${id}, ripiano ${index + 1}: ${units} × ${product}, ce ne stanno ${holds(getFurniture(model), getGoods(product))}` }
     }
   }
-  for (const [index, spot] of state.dock.entries()) if (spot && (spot.units < 1 || spot.units > getProduct(spot.product).crate)) {
-    yield { rule: 'ME-43', says: `scarico, posto ${index + 1}: ${spot.units} × ${spot.product}, un collo ne ha ${getProduct(spot.product).crate}` }
+  for (const [index, spot] of state.dock.entries()) if (spot && (spot.units < 1 || spot.units > getGoods(spot.product).crate)) {
+    yield { rule: 'ME-43', says: `scarico, posto ${index + 1}: ${spot.units} × ${spot.product}, un collo ne ha ${getGoods(spot.product).crate}` }
   }
 }
 

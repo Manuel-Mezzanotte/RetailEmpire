@@ -191,6 +191,15 @@ test('formati.md, 6: «Rifornisci» e «Libera» guardano il cartellino, non i p
   assert.deepEqual(card({ product: null, units: 0 }), { product: null, label: null, units: 0, restock: hidden, free: hidden, takeBack: { code: 'takeBack.nothing' } })
 })
 
+test('formati.md, 6: il ripiano di una cassa è uno come gli altri, ma ha acceso solo «Rifornisci»', () => {
+  const shop = new FakeShop(GAME), hidden = { code: 'impossible' }, card = () => ask<FurniturePage>(shop, 'furniture', shop.piece(0).look.id)!
+  const { can, ...rest } = card().shelves[0]
+  assert.deepEqual([card().says, rest], [{ code: 'nothing.missing' }, { product: 'paper-bags', label: 'paper-bags', units: 340, holds: 500, missing: false }])
+  assert.deepEqual(can, { restock: { code: 'restock.nothing', product: 'paper-bags' }, assign: hidden, free: hidden, takeBack: hidden })
+  shop.dock[0] = { product: 'paper-bags', units: 100 }
+  assert.equal(card().shelves[0].can.restock, null)
+})
+
 test('formati.md, 6: gli esempi tornano con il catalogo: quanto ci sta, quanto torna, e un motivo solo quando non si può', () => {
   for (const [name, { full, empty }] of Object.entries(PAGES)) for (const page of [full, empty] as readonly PageBase[]) {
     if (page.page !== 'furniture' && page.page !== 'parcel') continue

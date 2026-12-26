@@ -1,11 +1,11 @@
 // La scheda dello scarico (SC-59).
-import { DAY, getProduct, hours } from '../../../catalog'
+import { DAY, getGoods, hours } from '../../../catalog'
 import type { CatalogId } from '../../../shared/basics'
 import type { DockPage, DockSpot } from '../../../shared/pages/dock'
 import type { Examples } from './index'
 
 const page = 'dock', at = 2 * DAY + hours(10)
-const spotOf = (product: CatalogId, units: number): DockSpot => ({ product, units, holds: getProduct(product).crate })
+const spotOf = (product: CatalogId, units: number): DockSpot => ({ product, units, holds: getGoods(product).crate })
 
 export const dock: Examples<DockPage> = {
   /** Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie (ME-43). */

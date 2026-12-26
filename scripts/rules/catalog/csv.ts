@@ -1,4 +1,4 @@
-// I sette file di docs/catalogo/, letti riga per riga (CA-01). Ogni riga ricorda il suo numero: serve a dire dove sta un errore.
+// Gli otto file di docs/catalogo/, letti riga per riga (CA-01). Ogni riga ricorda il suo numero: serve a dire dove sta un errore.
 
 /** Le colonne di ogni file, nel loro ordine. Che cosa vogliono dire è in CATALOGO.md. */
 export const COLUMNS = {
@@ -9,6 +9,10 @@ export const COLUMNS = {
   prodotti: [
     'id', 'reparto', 'nome_it', 'nome_en', 'etichetta_it', 'etichetta_en', 'forma', 'colore', 'ambiente', 'ingombro', 'pezzi_collo', 'costo', 'prezzo',
     'richiesta', 'trasporto', 'nodo', 'anello', 'variante', 'tappa', 'fase', 'fonte', 'dati', 'note',
+  ],
+  materiali: [
+    'id', 'nome_it', 'nome_en', 'etichetta_it', 'etichetta_en', 'forma', 'colore', 'ambiente', 'ingombro', 'pezzi_collo', 'costo', 'nodo', 'anello', 'fase',
+    'fonte', 'note',
   ],
   reparti: ['id', 'nome_it', 'nome_en', 'tappa', 'fase', 'ambiente', 'arredo_consigliato', 'nodi', 'prodotti', 'varianti', 'fonte', 'note'],
   forme: ['id', 'nome_it', 'nome_en', 'larga_cm', 'profonda_cm', 'alta_cm', 'gruppo', 'prodotti', 'varianti', 'fase', 'arredi_adatti', 'fonte', 'note'],
@@ -23,8 +27,8 @@ export const COLUMNS = {
 export type FileName = keyof typeof COLUMNS
 export type Column<F extends FileName> = (typeof COLUMNS)[F][number]
 
-/** I sette file, nell'ordine in cui li elenca CATALOGO.md. */
-export const FILE_NAMES: readonly FileName[] = ['arredi', 'prodotti', 'reparti', 'forme', 'ruoli', 'nodi', 'struttura']
+/** Gli otto file, nell'ordine in cui li elenca CATALOGO.md. */
+export const FILE_NAMES: readonly FileName[] = ['arredi', 'prodotti', 'materiali', 'reparti', 'forme', 'ruoli', 'nodi', 'struttura']
 
 /** Il numero della riga come lo conta un editor: la 1 è quella dei nomi delle colonne. */
 export const LINE: unique symbol = Symbol('line')
@@ -62,8 +66,8 @@ export const anyRows = (files: Files, file: FileName): readonly AnyRow[] => file
 /** `text(file)` ridà il testo di quel file. */
 export function readFiles(text: (file: FileName) => string): Files {
   return {
-    arredi: readTable(text('arredi')), prodotti: readTable(text('prodotti')), reparti: readTable(text('reparti')), forme: readTable(text('forme')),
-    ruoli: readTable(text('ruoli')), nodi: readTable(text('nodi')), struttura: readTable(text('struttura')),
+    arredi: readTable(text('arredi')), prodotti: readTable(text('prodotti')), materiali: readTable(text('materiali')), reparti: readTable(text('reparti')),
+    forme: readTable(text('forme')), ruoli: readTable(text('ruoli')), nodi: readTable(text('nodi')), struttura: readTable(text('struttura')),
   }
 }
 

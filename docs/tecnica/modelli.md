@@ -66,7 +66,7 @@ public/models/            i file pronti
 tests/models/             il controllo, in Node: non gli serve Blender
 ```
 
-**Quanto lavoro c'è.** 169 modelli da disegnare: 78 kit, da cui escono 266 arredi, e 91 forme, da cui escono 289 prodotti. In più i pezzi dell'edificio e 178 fogli, uno per ogni confezione (sezione 7). Nella fase 1 bastano dieci arredi, che escono da cinque kit, diciotto forme con venti fogli, e la prima riga della tabella qui sotto. Quanti ne servono dopo, e che cosa si modella oltre agli arredi, è in [CATALOGO.md](../CATALOGO.md), da «Quanto c'è da costruire» in poi.
+**Quanto lavoro c'è.** 170 modelli da disegnare: 78 kit, da cui escono 266 arredi, e 92 forme, da cui escono 289 prodotti e le buste di carta. In più i pezzi dell'edificio e 178 fogli, uno per ogni confezione (sezione 7). Nella fase 1 bastano dieci arredi, che escono da cinque kit, diciannove forme con venti fogli, e la prima riga della tabella qui sotto. Quanti ne servono dopo, e che cosa si modella oltre agli arredi, è in [CATALOGO.md](../CATALOGO.md), da «Quanto c'è da costruire» in poi.
 
 **I pezzi dell'edificio** (`struttura.csv`):
 
@@ -310,6 +310,8 @@ Se ci stanno più assi che ripiani, ogni ripiano ne ha più di una, tutte uguali
 
 Dove la `luce` non c'è valgono le prime due strade. Tavoli e cassette hanno un piano solo, o a gradoni: lì «sopra» vuol dire più in fondo. Sulla pedana 104 ogni ripiano è un quarto del piano.
 
+**Il ripiano di una cassa è delle sue buste** (ME-112). 💡 È un'asse sola, `board_1_1`, dalla parte degli addetti: larga almeno 32 cm e profonda 20, con 30 cm liberi sopra, quanto la pila intera di AS-149. L'isola (113) ne ha quattro, una per cassa. Valgono M12 e M14, con due differenze: non c'è il cartellino, e nei posti dei clienti `boards` è vuoto, perché da lì non si prende niente.
+
 **Da quale casella si usa ogni ripiano** lo dice PA-124: sempre una davanti a cui il ripiano sta davvero. ✅ calcolato: così la mano ci arriva sempre. Dove un ripiano è più stretto di una casella la persona si ferma un po' di lato, al massimo di 42 cm ([negozio-3d.md](negozio-3d.md), 7.5).
 
 ### 3.3 Triangoli e peso
@@ -403,7 +405,7 @@ La forma da lontano si ottiene dallo stesso programma: spariscono i pezzi segnat
 
 ## 7. La merce
 
-Il catalogo ha 91 forme per 289 prodotti: 40 confezioni, 16 freschi, 35 oggetti. Una forma serve a più prodotti: la bottiglia del latte è la stessa per il latte senza lattosio.
+Il catalogo ha 92 forme: 40 confezioni, 16 freschi, 36 oggetti. Una è delle buste di carta, le altre 91 bastano a 289 prodotti. Una forma serve a più prodotti: la bottiglia del latte è la stessa per il latte senza lattosio.
 
 **Le confezioni** (178 prodotti) sembrano quelle vere (AS-32, decisione 63). Ognuna è fatta di due cose:
 
@@ -456,7 +458,7 @@ Il catalogo ha 91 forme per 289 prodotti: 40 confezioni, 16 freschi, 35 oggetti.
 
 **I pittogrammi** (AS-34) sono di un solo colore e si riconoscono anche a 16 pixel. Li disegna questa officina, in `labels.json` (sezione 2). Il gioco li mette su etichette, cartellini e cartelli, il tablet nelle liste.
 
-**Quale va su quale prodotto lo dice il nome:** si cerca quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Per la fase 1 ne bastano 13, per tutto il catalogo circa 175, più i 24 dei reparti. ✅ contati
+**Quale va su quale prodotto lo dice il nome:** si cerca quello con l'`id` del prodotto; se non c'è, quello del suo gruppo di simili (`simili` nel catalogo); se manca anche quello, quello del reparto. 💡 Così spaghetti, penne e pasta fresca ne hanno uno solo, e ogni vino ha il suo. Le buste di carta non hanno un reparto, quindi ne hanno uno loro. Per la fase 1 ne bastano 14, per tutto il catalogo circa 176, più i 24 dei reparti. ✅ contati
 
 **Due colori.** Il principale lo dice il catalogo; il secondo, per tappo e coperchio, lo decide il foglio (`second`). Dove un foglio non c'è lo calcola il gioco dal codice del prodotto, sempre uguale. La riga colorata del cartellino resta il principale. ✅ Nel catalogo di oggi non ci sono due prodotti dello stesso reparto con la stessa forma e lo stesso colore.
 

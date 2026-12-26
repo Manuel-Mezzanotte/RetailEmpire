@@ -10,10 +10,10 @@ import { BROKEN, changed, REAL } from './broken'
 const foundBy = (check: Check, { files, paint, documents }: typeof REAL): string[] =>
   (run(check, new View(files, paint, documents)) ?? [{ text: `saltato: ${check.says}` }]).map(show)
 
-test('il catalogo vero passa tutti i 59 controlli', () => {
+test('il catalogo vero passa tutti i 61 controlli', () => {
   const view = new View(REAL.files, REAL.paint, REAL.documents)
   assert.deepEqual(CHECKS.flatMap((check) => (run(check, view) ?? [{ text: `saltato: ${check.says}` }]).map(show)), [])
-  assert.equal(CHECKS.length, 59)
+  assert.equal(CHECKS.length, 61)
 })
 
 for (const check of CHECKS) {
@@ -30,5 +30,5 @@ for (const check of CHECKS) {
 
 test('ogni catalogo rotto è di un controllo che c’è', () => {
   for (const start of Object.keys(BROKEN)) assert.equal(CHECKS.filter((check) => check.says.startsWith(start)).length, 1, start)
-  assert.equal(Object.values(BROKEN).flat().length, 195)
+  assert.equal(Object.values(BROKEN).flat().length, 218)
 })
