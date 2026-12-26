@@ -4,10 +4,13 @@ import { test } from 'node:test'
 import { getProduct } from '../../src/catalog'
 import type { Motion } from '../../src/shared/motions'
 import { ACTION } from '../../src/shared/frame'
-import { doorAt, gesturePoint, motionOf, takenAt, timesIn, touchesBy } from '../../src/world/acting'
+import type { Shift } from '../../src/world/acting'
+import { Acting, STILL, doorAt, gesturePoint, graspAt, motionOf, shiftAt, takenAt, timesIn, touchAt, touchesBy } from '../../src/world/acting'
 import { Doors } from '../../src/world/doors'
 import type { ShelfNow } from '../../src/world/stock'
 import { Stock } from '../../src/world/stock'
+import { bodiesOf } from './bodies'
+import { diskModels } from './disk'
 import { runningShop } from './running'
 
 const FRAME = 1 / 60
@@ -115,6 +118,94 @@ test('CL-61, ME-63: nel negozio che va da solo ogni gesto ha il tempo che gli se
   assert.ok(seen.size > 25 && behind > 3, `solo ${seen.size} gesti, ${behind} dietro un’anta`)
   const fastest = Math.max(...seen.values())
   assert.ok(fastest <= 1.15, `a un gesto servirebbe andare a ${fastest.toFixed(2)} volte il naturale`)
+})
+
+test('AS-99: il corpo è dove serve quando le mani toccano, ci va e torna senza scatti, e davanti a un’anta aspetta che sia aperta', () => {
+  const there: Shift = { x: 0.3, z: 0 }, higher: Shift = { x: 0, z: 0.2 }, behind = motionOf('door_left_mid'), lift = motionOf('lift_low')
+  assert.ok(behind && lift)
+  for (const [name, motion, seconds, shifts] of [['un collo', lift, 1, [there]], ['due prese', TAKE, 2.8, [there, higher]], ['dietro un’anta', behind, 4.1, [there, higher]], ['tagliata', TAKE, 1.12, [there]]] as const) {
+    const times = timesIn(seconds, motion), at = (passed: number): Shift => shiftAt(passed, motion, times, shifts).now
+    assert.equal(times.count, shifts.length, name)
+    shifts.forEach((shift, grasp) => {
+      const touch = touchAt(grasp, motion, times)
+      assert.equal(graspAt(touch, motion, times), grasp)
+      assert.ok(Math.hypot(at(touch).x - shift.x, at(touch).z - shift.z) < 1e-9, `${name}: alla presa ${grasp + 1} non è arrivato`)
+    })
+    assert.deepEqual([at(0), at(seconds)], [STILL, STILL], `${name}: comincia e finisce al suo posto`)
+    let fastest = 0
+    for (let time = 0; time < seconds; time += FRAME) fastest = Math.max(fastest, Math.hypot(at(time + FRAME).x - at(time).x, at(time + FRAME).z - at(time).z) / FRAME)
+    // trenta centimetri in mezzo secondo: un passo tranquillo
+    assert.ok(fastest < 1.3, `${name}: si sposta a ${fastest.toFixed(2)} metri al secondo`)
+    // l'anta gli passerebbe addosso: finché si apre, e quando comincia a chiudersi, sta al suo posto
+    if (!motion.door) continue
+    const open = Array.from({ length: Math.ceil(seconds / FRAME) }, (_, i) => doorAt(gesturePoint(i * FRAME, motion, times), motion)), opened = open.findIndex((much) => much > 0.999), closes = open.findLastIndex((much) => much > 0.999)
+    assert.ok(opened > 30 && closes > opened)
+    open.forEach((_, i) => { if (i < opened || i > closes) assert.ok(Math.hypot(at(i * FRAME).x, at(i * FRAME).z) < 0.005, `${name}: a ${(i * FRAME).toFixed(2)} secondi è avanti, con l’anta che si muove`) })
+  }
+  // chi compra più pezzi resta lì finché ha tolto l'ultimo
+  const times = timesIn(2.15, TAKE, 0.75)
+  for (const piece of [1, 2, 3, 4]) assert.deepEqual(shiftAt(takenAt(piece, TAKE, times), TAKE, times, [there]).now, there)
+})
+
+test('AS-99: da un movimento all’altro la posa non salta mai, nemmeno ricominciando lo stesso o cambiando idea a metà', () => {
+  // una mano sola, che in ogni riga sta in un punto: ferma a 0; avanti e indietro; una presa bassa e una alta, fino a 1 metro e a 1,5
+  const clips = { idle: { first: 0, last: 1, seconds: 3 }, scan: { first: 2, last: 12, seconds: 1.2 }, take_mid: { first: 13, last: 23, seconds: 1.4 }, take_high: { first: 24, last: 34, seconds: 1.4 } }
+  const wave = (i: number): number => Math.sin((Math.PI * i) / 10), hand = [0, 0, ...Array.from({ length: 11 }, (_, i) => 0.6 + 0.2 * wave(i)), ...Array.from({ length: 11 }, (_, i) => wave(i)), ...Array.from({ length: 11 }, (_, i) => 1.5 * wave(i))]
+  const lineAt = (line: number): number => hand[Math.floor(line)] * (1 - (line % 1)) + (line % 1 ? hand[Math.ceil(line)] * (line % 1) : 0), acting = new Acting(clips, (from, to) => Math.abs(lineAt(to) - lineAt(from)))
+  const shown = (): number => lineAt(acting.now[0]) * acting.weight[0] + lineAt(acting.before[0]) * (1 - acting.weight[0])
+  let before = 0, worst = 0, where = ''
+  const go = (what: string, seconds: number, play: (time: number) => void): void => {
+    for (let time = 0; time < seconds; time += FRAME) {
+      play(time)
+      const now = shown(), speed = Math.abs(now - before) / FRAME
+      if (speed > worst) { worst = speed; where = `${what}, dopo ${time.toFixed(2)} secondi` }
+      before = now
+    }
+  }
+  const scan = (time: number): void => acting.play(0, 'scan', (time / 1.2) % 1, FRAME), idle = (): void => acting.play(0, 'idle', 0, FRAME)
+  const reach = (time: number): void => acting.play(0, 'take_mid', time / 1.4, FRAME, 'take_high', 0.5)
+  go('fermo', 0.5, idle)
+  go('comincia a passare la spesa', 0.7, scan)
+  // un altro cliente: lo stesso movimento da capo, con la mano a metà strada
+  acting.again(0)
+  go('ricomincia', 0.5, scan)
+  go('smette', 0.05, idle)
+  go('cambia idea a metà del passaggio', 0.6, scan)
+  go('di nuovo fermo', 0.5, idle)
+  // fra due altezze, e interrotto proprio quando la mano tocca
+  go('prende', 0.7, reach)
+  assert.ok(Math.abs(shown() - 1.25) < 0.05, `la mano è a ${shown().toFixed(2)}, a metà fra le due altezze`)
+  go('interrotto', 0.6, idle)
+  assert.ok(Math.abs(shown()) < 1e-6)
+  // da sola la presa più alta va a 3,4 metri al secondo; con uno scatto ne farebbe quindici
+  assert.ok(worst < 5, `${where} la mano fa ${worst.toFixed(1)} metri al secondo`)
+})
+
+test('decisione 65: in tre minuti di negozio nessuna mano fa uno scatto, e nessuno cammina più svelto del suo passo', async () => {
+  const shop = await runningShop(), model = await diskModels().people()
+  assert.ok(model)
+  const bodies = bodiesOf(shop.cast, model), { motion, rows } = shop.play, before = new Map<number, readonly (readonly number[])[]>()
+  let watched = 0
+  shop.run(180, () => {
+    for (const [who, row] of rows) {
+      const action = motion.action(row), doing = Object.entries(ACTION).find(([, number]) => number === action)?.[0]
+      if (action === ACTION.drive) continue
+      // il cliente più svelto fa 3 metri al secondo (CL-05)
+      assert.ok(motion.speed[row] < 3.1, `${who}, ${doing}: va a ${motion.speed[row].toFixed(1)} metri al secondo`)
+      // viste da lui: di quanto si è mosso e girato non c'entra
+      const cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
+      const hands = bodies.palms(row).map(([x, y, z]) => { const dx = x - motion.x[row], dz = z - motion.z[row]; return [dx * cos - dz * sin, y, dx * sin + dz * cos] })
+      before.get(row)?.forEach((old, side) => {
+        const speed = Math.hypot(...hands[side].map((value, k) => value - old[k])) / FRAME
+        // camminando le braccia vanno avanti e indietro a 3,7; il resto è di chi comincia un gesto mentre fa l'ultimo passo
+        assert.ok(speed < 5, `${who}, ${doing}: una mano va a ${speed.toFixed(1)} metri al secondo`)
+        watched++
+      })
+      before.set(row, hands)
+    }
+    for (const row of before.keys()) if (!motion.isUsed(row)) before.delete(row)
+  })
+  assert.ok(watched > 50_000, `guardate solo ${watched} mani`)
 })
 
 test('negozio-3d, 7.5: un’anta usata da due vale l’apertura più grande, e da sola si chiude piano', () => {

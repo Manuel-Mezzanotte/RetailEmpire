@@ -44,8 +44,11 @@ const GRIP = 0.12, GRIP_SHARE = 0.45
 const PLAIN: Entry = { seconds: 1.4, phase: 1, times: 'many', touch: 0.45, canStopAt: 0.8 }
 /** L'altezza di una presa, se non si sa dov'è il pezzo. */
 const USUAL_HEIGHT = 0.95
-/** Quanto si può spostare il corpo per arrivare a un collo, in metri; e in quanto torna al suo posto chi si è interrotto, in secondi. */
-const STEPS_IN = 0.3, STEPS_BACK = 0.1
+/**
+ * Quanto si può spostare il corpo per arrivare a un collo, in metri: di lato e allo scarico un passo; verso uno scaffale poco, perché mentre
+ * si alza un collo la testa e il petto arrivano già al bordo delle assi. E in quanto torna al suo posto chi si è interrotto, in secondi.
+ */
+const STEP_ASIDE = 0.3, STEP_IN = 0.06, STEPS_BACK = 0.1
 /** Il collo a terra: quanto sta lontano da chi lavora, e un filo più indietro di lui se gli sta di fianco. In metri. */
 const BESIDE = 0.52, BEHIND = 0.12
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
@@ -63,8 +66,8 @@ interface Gesture {
   readonly motion: Entry; readonly times: Timing
   /** Il movimento di ogni presa, e di quanto si sposta il corpo per arrivarci. */
   readonly moves: readonly Move[]; readonly shifts: readonly Shift[]
-  /** Da che parte si gira, se non è quella che dice il tratto. */
-  readonly yaw: number | null
+  /** Da che parte si gira, già mentre fa l'ultimo passo: le mani non devono toccare una cosa mentre gira ancora. */
+  readonly yaw: number
   /** Dove sta il collo mentre le mani fanno altro; `null`: fra le braccia. */
   readonly floor: Spot | null
   /** L'anta che apre: 0, nessuna. */
@@ -110,7 +113,7 @@ export class Cast {
     this.wardrobe = new Wardrobe(level, this.palette)
     this.faces = new Layers(gl, FACE, FACE_LAYERS)
     this.people = new People(model, this.wardrobe, this.palette, this.faces, level.always)
-    this.acting = new Acting(model.clips)
+    this.acting = new Acting(model.clips, (from, to) => this.people.between(from, to))
     this.feet = new Feet(model)
     drawFaces(this.faces)
     // chi c'è già all'apertura non cresce: è lì
@@ -227,25 +230,31 @@ export class Cast {
     const spots = Array.from({ length: times.count }, (_, i) => this.goods.spotOf(slot, shelf, Math.max(1, puts ? here + share(units, times, i + 1) : here - share(units, times, i))))
     const moves = spots.map((spot): Move => reachAt(spot) ?? { name: null, other: null, share: 0 }), [spot] = spots
     // allo scarico si guarda il collo: gli altri cinque non sono davanti
-    const yaw = slot === NONE && spot ? Math.atan2(spot.x - motion.restX(row), spot.z - motion.restZ(row)) : null, facing = yaw ?? motion.restYaw(row)
-    const shifts = crates ? spots.map((to, i) => (to ? this.shiftTo(one, to, facing, moves[i], its.touch ?? 1) : STILL)) : []
-    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: crates ? null : this.floorBy(one, facing), door, gone: 0, let: 0 }
+    const yaw = slot === NONE && spot ? Math.atan2(spot.x - motion.restX(row), spot.z - motion.restZ(row)) : motion.restYaw(row)
+    const shifts = crates ? spots.map((to, i) => (to ? this.shiftTo(one, to, yaw, moves[i], its.touch ?? 1, slot === NONE ? STEP_ASIDE : STEP_IN) : STILL)) : []
+    return { start, end, action, slot, shelf, units, product, puts, crates, motion: its, times, moves, shifts, yaw, floor: crates ? null : this.floorBy(one, yaw), door, gone: 0, let: 0 }
+  }
+  /** Chi riporta della merce in magazzino la mette in un collo, che apre lì accanto. */
+  private unpack({ carried }: Person, { action, puts, product, floor, start }: Gesture): void {
+    if (action === ACTION.crate && !puts && product && floor) carried.open(product, floor, start)
   }
   /** Un movimento che si fa sul posto, senza prendere niente. */
   private plain(one: Person, wanted: string): Gesture {
-    const { motion } = this.play, { row } = one, name = this.acting.knows(wanted) ? wanted : null, its = (name ? motionOf(name) : null) ?? PLAIN, start = motion.start(row), end = motion.end(row)
+    const { motion } = this.play, { row } = one, name = this.acting.knows(wanted) ? wanted : null, its = (name ? motionOf(name) : null) ?? PLAIN, start = motion.start(row), end = motion.end(row), yaw = motion.restYaw(row)
     return {
       start, end, action: motion.action(row), slot: motion.furniture(row), shelf: 0, units: 0, product: null, puts: false, crates: false, motion: its, times: timesIn(end - start, its),
-      moves: [{ name, other: null, share: 0 }], shifts: [], yaw: null, floor: this.floorBy(one, motion.restYaw(row)), door: 0, gone: 0, let: 0,
+      moves: [{ name, other: null, share: 0 }], shifts: [], yaw, floor: this.floorBy(one, yaw), door: 0, gone: 0, let: 0,
     }
   }
-  /** Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento. */
-  private shiftTo({ row }: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number): Shift {
+  /** Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento. `most`: al massimo, in avanti. */
+  private shiftTo({ row }: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number, most: number): Shift {
     if (!name) return STILL
     const { motion } = this.play, lines = other ? [[this.acting.line(name, touch), 1 - much], [this.acting.line(other, touch), much]] as const : [[this.acting.line(name, touch), 1]] as const
-    const [x, , z] = this.people.reach('prop', lines), cos = Math.cos(yaw), sin = Math.sin(yaw)
-    const dx = to.x - motion.restX(row) - x * cos - z * sin, dz = to.z - motion.restZ(row) + x * sin - z * cos, far = Math.hypot(dx, dz), part = far > STEPS_IN ? STEPS_IN / far : 1
-    return { x: dx * part, z: dz * part }
+    const [x, , z] = this.people.reach('prop', lines), cos = Math.cos(yaw), sin = Math.sin(yaw), dx = to.x - motion.restX(row), dz = to.z - motion.restZ(row)
+    // quanto manca alle mani, visto da lui: di lato e in avanti
+    const side = dx * cos - dz * sin - x, ahead = dx * sin + dz * cos - z, far = Math.hypot(side, ahead), part = far > STEP_ASIDE ? STEP_ASIDE / far : 1
+    const across = side * part, along = Math.min(most, ahead * part)
+    return { x: across * cos + along * sin, z: along * cos - across * sin }
   }
   /** Un gesto è finito, o si è interrotto. */
   private end(one: Person, { end, action }: Gesture): void {
@@ -316,6 +325,7 @@ export class Cast {
     if (!one.gesture) {
       one.gesture = this.begin(one)
       if (one.gesture?.action === ACTION.build) this.dress(one)
+      if (one.gesture) { acting.again(row); this.unpack(one, one.gesture) }
     }
     const { gesture } = one, moves = action === ACTION.walk || action === ACTION.run, walks = moves || (!gesture && motion.speed[row] > WALKS)
     this.shift(one, seconds)

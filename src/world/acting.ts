@@ -7,8 +7,8 @@ import type { Clip } from './model'
 
 const MOTIONS = motions as unknown as Readonly<Record<string, Entry>>
 
-/** In quanto si passa da un movimento all'altro, in secondi. */
-const BLEND = 0.16
+/** In quanto si passa da un movimento all'altro, in secondi; e al massimo, se le mani hanno tanta strada: non vanno mai più svelte di così, in metri al secondo. */
+const BLEND = 0.16, LONGEST = 0.32, HAND = 2.2
 /** Più piano di così sembra al rallentatore: piuttosto si finisce prima e si aspetta. Più svelto non si va mai (decisione 65). */
 const SLOWEST = 0.8, QUICKEST = 1.15
 /** Un gesto ci sta anche se gli manca così poco, in parti del suo tempo. */
@@ -118,7 +118,10 @@ export function shiftAt(passed: number, motion: Entry, { count, until, speed, ho
   return natural < since ? { now: at, rest: at } : { now: between(at, STILL, (natural - since) / (ends - since)), rest: STILL }
 }
 
-/** Le due pose di ogni persona, mescolate: quella che esce resta ferma, quella che entra parte. Finito il passaggio, la prima serve a prendere all'altezza giusta. */
+/**
+ * Le due pose di ogni persona, mescolate: quella che esce resta ferma, quella che entra parte. Finito il passaggio, la prima serve a prendere
+ * all'altezza giusta. La posa non salta mai, nemmeno se si cambia idea a metà.
+ */
 export class Acting {
   /** Le due pose: il numero intero è la riga, la parte dopo la virgola quanto manca alla prossima. */
   before = new Float32Array(0)
@@ -127,9 +130,11 @@ export class Acting {
   weight = new Float32Array(0)
   /** A che punto è il passaggio dal movimento di prima. */
   private blend = new Float32Array(0)
+  private lasts = new Float32Array(0)
   private names: (string | null)[] = []
 
-  constructor(private readonly clips: Readonly<Record<string, Clip>>) {}
+  /** `apart`: quanto è lontana la mano fra due pose, in metri. */
+  constructor(private readonly clips: Readonly<Record<string, Clip>>, private readonly apart: (from: number, to: number) => number = () => 0) {}
 
   /** Se un movimento c'è davvero nel file. */
   readonly knows = (name: string): boolean => Object.hasOwn(this.clips, name)
@@ -145,25 +150,37 @@ export class Acting {
   /** `point`: a che punto è il movimento, da 0 a 1. `other` e `share`: lo stesso gesto a un'altra altezza, e quanto conta. */
   play(row: number, name: string, point: number, seconds: number, other: string | null = null, share = 0): void {
     if (row >= this.names.length) this.grow(row + 1)
-    const last = this.names[row]
-    if (last === null) this.blend[row] = 1
+    const last = this.names[row], line = this.line(name, point)
+    // il passaggio va da 0 a 1; da 1 a 2 entra piano l'altra altezza
+    if (last === null) this.blend[row] = 2
     else if (last !== name) {
+      // se le pose sono già due non c'è posto per una terza: prima si torna alla più vicina delle due
+      if (this.weight[row] < 0.5) {
+        const nearer = this.before[row]
+        this.before[row] = this.now[row]
+        this.now[row] = nearer
+        this.weight[row] = 1 - this.weight[row]
+      }
+      this.weight[row] = Math.min(1, this.weight[row] + seconds / BLEND)
+      if (this.weight[row] < 1) return
       this.before[row] = this.now[row]
       this.blend[row] = 0
-    } else this.blend[row] = Math.min(1, this.blend[row] + seconds / BLEND)
+      this.lasts[row] = Math.min(LONGEST, Math.max(BLEND, this.apart(this.now[row], line) / HAND))
+    } else this.blend[row] = Math.min(2, this.blend[row] + seconds / this.lasts[row])
     this.names[row] = name
-    this.now[row] = this.line(name, point)
-    this.weight[row] = this.blend[row]
-    if (this.blend[row] < 1 || !other) return
-    this.before[row] = this.line(other, point)
-    this.weight[row] = 1 - share
+    this.now[row] = line
+    const blend = this.blend[row]
+    if (blend >= 1 && other) this.before[row] = this.line(other, point)
+    this.weight[row] = blend < 1 ? blend : 1 - (other ? share * (blend - 1) : 0)
   }
+  /** Ricomincia da capo, anche se il movimento è lo stesso: ci si arriva come a uno nuovo. */
+  again(row: number): void { if (row < this.names.length && this.names[row] !== null) this.names[row] = '' }
   /** Chi entra non deve partire dalla posa di chi aveva la riga prima di lui. */
   forget(row: number): void { if (row < this.names.length) this.names[row] = null }
 
   private grow(rows: number): void {
     const size = Math.max(32, rows * 2), bigger = (old: Float32Array): Float32Array<ArrayBuffer> => { const next = new Float32Array(size); next.set(old); return next }
-    this.before = bigger(this.before); this.now = bigger(this.now); this.weight = bigger(this.weight); this.blend = bigger(this.blend)
+    this.before = bigger(this.before); this.now = bigger(this.now); this.weight = bigger(this.weight); this.blend = bigger(this.blend); this.lasts = bigger(this.lasts)
     while (this.names.length < size) this.names.push(null)
   }
 }

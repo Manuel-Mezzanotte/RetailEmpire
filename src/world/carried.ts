@@ -9,11 +9,13 @@ import { turnBetween } from './motion'
 
 /** Un pezzo appena preso raggiunge la mano, la segue e sparisce: quanto dura ogni parte, in secondi. Con meno tempo fa tutto più in fretta. */
 const REACHES = 0.18, FOLLOWS = 0.22, VANISHES = 0.2
-/** Il collo passa in tanto dalle braccia a terra, e viceversa; e fra le braccia e il suo posto, quando le mani lo toccano. In secondi. */
+/** Il collo passa in tanto dalle braccia a terra, e viceversa, o ci compare; e fra le braccia e il suo posto, quando le mani lo toccano. In secondi. */
 const PASSES = 0.25
 export const HANDS_OVER = 0.12
 /** Se il suo posto è lontano ci mette di più: non va mai più svelto di così, in metri al secondo. Strada facendo si alza un po'. */
 const FASTEST = 5, ARC = 0.2
+/** Fra le braccia si raddrizza con calma, in tanti secondi. */
+const TURNS = 0.4
 
 export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number }
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
@@ -33,6 +35,8 @@ export class Carried {
   /** I colli che vanno a un posto, e quando ci arrivano spariscono: lì si vede quello del ripiano. */
   private passing: readonly Crate[] = []
   private taken: readonly Taken[] = []
+  /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
+  private laid: { readonly at: Spot; readonly by: number } | null = null
   private paid = false
 
   constructor(private readonly goods: Pick<Goods, 'carry' | 'drop'>) {}
@@ -49,25 +53,32 @@ export class Carried {
     const product = holds?.what === 'crate' ? holds.products?.[0] : undefined
     this.paid = holds?.what === 'bag'
     if (this.crate?.loose.product === product) return
-    if (this.crate) this.goods.drop(this.crate.loose)
-    this.crate = product ? { loose: this.loose(product, true), where: 'arms', from: 'arms', since: time, lasts: 0, round: false } : null
+    // a terra è rimasto vuoto: si rimpicciolisce e sparisce
+    if (this.crate && !product && this.crate.where !== 'arms') this.passing = [...this.passing, { ...this.crate, from: this.crate.where, where: { ...this.crate.where, scale: 0 }, since: time, lasts: PASSES }]
+    else if (this.crate) this.goods.drop(this.crate.loose)
+    const back = this.laid && time < this.laid.by + PASSES * 4 ? this.laid.at : null
+    this.crate = product ? { loose: this.loose(product, true), where: 'arms', from: back ?? 'arms', since: time, lasts: back ? PASSES : 0, round: false } : null
+    this.laid = null
   }
   /** Sposta il collo, se ne ha uno: a terra, o di nuovo fra le braccia. */
   put(where: Where, time: number): void {
     if (this.crate && (this.crate.where === 'arms') !== (where === 'arms')) this.crate = { ...this.crate, where, from: this.crate.where, since: time, lasts: PASSES }
   }
-  /** Le mani hanno toccato un collo che stava lì, all'istante `since`: da adesso ce l'ha lui. Ne aveva già uno: quello nuovo ci va sopra. */
-  lift(product: CatalogId, from: Spot, since: number, hands: Hands, to: Where = 'arms'): void {
-    const arms = hands.crate(), one: Crate = {
-      loose: this.loose(product, true), where: to, from, since, lasts: passing(from, to === 'arms' ? arms : to), round: Math.abs(turnBetween(arms.turn, from.turn)) > Math.PI / 2,
-    }
+  /** Le mani hanno toccato un collo che stava lì, all'istante `since`: da adesso ce l'ha lui. Ne aveva già uno: quello nuovo ci finisce dentro. */
+  lift(product: CatalogId, from: Spot, since: number, hands: Hands): void {
+    const arms = hands.crate(), one: Crate = { loose: this.loose(product, true), where: 'arms', from, since, lasts: passing(from, arms), round: Math.abs(turnBetween(arms.turn, from.turn)) > Math.PI / 2 }
     if (this.crate) this.passing = [...this.passing, one]
     else this.crate = one
+  }
+  /** Apre un collo vuoto lì a terra, per metterci ciò che toglie da un ripiano: cresce in un attimo. Se ne ha già uno usa quello. */
+  open(product: CatalogId, at: Spot, since: number): void {
+    this.crate ??= { loose: this.loose(product, true), where: at, from: { ...at, scale: 0 }, since, lasts: PASSES, round: false }
   }
   /** Le mani lasciano un collo in quel posto, dove arriva all'istante `by`. `all`: era l'ultimo, e fra le braccia non resta niente. */
   lay(product: CatalogId, to: Spot, by: number, all: boolean, hands: Hands): void {
     const lasts = passing(hands.crate(), to), same = all && this.crate?.loose.product === product ? this.crate : null
     this.passing = [...this.passing, { loose: same?.loose ?? this.loose(product, true), where: to, from: same?.where ?? 'arms', since: by - lasts, lasts, round: same?.round ?? false }]
+    this.laid = { at: to, by }
     if (same) this.crate = null
   }
   /** La mano ha toccato un pezzo che stava lì, all'istante `since`. Il gesto finisce a `by`: il pezzo sparisce prima che la persona riparta. */
@@ -81,6 +92,7 @@ export class Carried {
     for (const { loose } of [...this.taken, ...this.passing]) this.goods.drop(loose)
     this.taken = []
     this.passing = []
+    this.laid = null
     this.hold(holds, time)
   }
 
@@ -88,7 +100,7 @@ export class Carried {
   update(time: number, hands: Hands): void {
     if (this.crate) place(this.crate, time, hands)
     if (this.passing.length) this.passing = this.passing.filter((one) => {
-      if (time >= one.since + one.lasts) { this.goods.drop(one.loose); return false }
+      if (time > one.since + one.lasts - 1e-6) { this.goods.drop(one.loose); return false }
       place(one, time, hands)
       return true
     })
@@ -104,7 +116,11 @@ export class Carried {
     })
   }
   /** La persona non c'è più. */
-  drop(): void { this.giveBack(null, 0) }
+  drop(): void {
+    this.giveBack(null, 0)
+    for (const { loose } of this.passing) this.goods.drop(loose)
+    this.passing = []
+  }
 
   private loose(product: CatalogId, crate: boolean): Loose { return this.goods.carry({ product, crate, x: 0, y: 0, z: 0, turn: 0, scale: 0 }) }
 }
@@ -117,10 +133,11 @@ function move(loose: Loose, from: Spot, to: Spot, part: number): void {
 /** Un collo adesso: fermo dove sta, o mentre ci va. */
 function place({ loose, where, from, since, lasts, round }: Crate, time: number, hands: Hands): void {
   const arms = hands.crate(), held: Spot = round ? { ...arms, turn: arms.turn + Math.PI } : arms, at = (one: Where): Spot => (one === 'arms' ? held : one)
-  const to = at(where), part = lasts > 0 ? Math.min(1, Math.max(0, (time - since) / lasts)) : 1, start = part < 1 ? at(from) : to
+  const after = (long: number): number => (lasts > 0 ? Math.min(1, Math.max(0, (time - since) / long)) : 1), part = after(lasts), turned = after(where === 'arms' ? Math.max(lasts, TURNS) : lasts)
+  const to = at(where), start = turned < 1 ? at(from) : to
   move(loose, start, to, part)
   loose.y += ARC * Math.hypot(to.x - start.x, to.z - start.z) * Math.sin(Math.PI * part)
   // mezzo giro non si vede: si prende la strada più corta fra le due
   const turn = turnBetween(start.turn, to.turn), short = Math.abs(turn) > Math.PI / 2 ? turn - Math.sign(turn) * Math.PI : turn
-  loose.turn = part < 1 ? start.turn + short * part : to.turn
+  loose.turn = turned < 1 ? start.turn + short * turned : to.turn
 }

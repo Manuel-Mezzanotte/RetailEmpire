@@ -1,0 +1,265 @@
+// Chi lavora con la merce, dall'inizio alla fine e con le regole vere: ciò che ha in mano, da dove lo prende e dove lo mette (docs/tecnica/
+// negozio-3d.md, 7.5). Le regole dicono i pezzi e i minuti; che il collo passi di mano quando le mani lo toccano lo fa la vista.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { getFurniture, getGoods } from '../../src/catalog'
+import type { State } from '../../src/rules'
+import { lot } from '../../src/shared/basics'
+import type { CatalogId, Id } from '../../src/shared/basics'
+import type { Command } from '../../src/shared/commands'
+import { ACTION, NONE } from '../../src/shared/frame'
+import type { Order } from '../../src/stand-in/world'
+import { RealShop } from '../../src/stand-in/world'
+import type { PeopleModel, Point } from '../../src/world/model'
+import { restock, standAt, takeBack, work } from '../rules/errands'
+import type { Piece } from '../rules/placing'
+import { S, shopWith } from '../rules/placing'
+import { atDock, onShelves, toDock, toHand, toShelf } from '../rules/stock'
+import { bodiesOf } from './bodies'
+import { diskModels } from './disk'
+import { runningShop } from './running'
+
+const FRAME = 1 / 60
+/** Le mani toccano un collo a 0,45 del gesto, che dura un secondo (modelli.md, 8.5). */
+const TOUCH = 0.45
+/** Il lavoro si chiede dopo due decimi di secondo, a negozio già aperto. */
+const ASKED = 0.2
+/** In sala uno scaffale nell'angolo di due muri, o un frigo; nel retro il suo scaffale. */
+const DRY: readonly Piece[] = [['wall-shelf-small', 2, 2, S], ['storage-rack-small', 16, 2, S]], COLD: readonly Piece[] = [['fridge-single-door', 2, 2, S], ['cold-storage-rack', 16, 2, S]]
+/** L'arredo comprato per ultimo è quello del retro, quello prima sta in sala. */
+const inStore = ({ furniture }: State): Id => furniture[furniture.length - 2].id, inBack = ({ furniture }: State): Id => furniture[furniture.length - 1].id
+
+const people = async (): Promise<PeopleModel> => { const model = await diskModels().people(); assert.ok(model, 'manca public/models/people.glb'); return model }
+const far = (a: Point, b: Point): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+/** Il negozio in moto, e ciò che si vede del proprietario. */
+async function working(state: State, ...orders: readonly Order[]) {
+  const shop = await runningShop(0, new RealShop(state, orders)), { play, goods, seen, loose } = shop, { motion, clock } = play, owner = play.shop.owner()
+  const row = owner && play.rows.get(owner.who), opened = clock.time
+  assert.ok(row !== undefined && row !== null)
+  const slotOf = (model: CatalogId): number => [...play.shop.furniture.values()].find(({ now }) => now.model === model)?.slot ?? NONE
+  return {
+    ...shop, row, motion, slotOf,
+    /** Da quanti secondi è aperto il negozio, e da quanti il proprietario fa ciò che sta facendo. */
+    time: (): number => clock.time - opened,
+    since: (): number => clock.time - motion.start(row),
+    /** Ogni collo che si vede: allo scarico, nei moduli, fra le braccia o a terra. */
+    crates(): readonly Point[] {
+      const out: Point[] = [], add = (slot: number, shelf: number, nth: number): void => { const at = goods.spotOf(slot, shelf, nth); if (at) out.push([at.x, at.y, at.z]) }
+      play.shop.dock.forEach((_, i) => { if (seen(NONE, i + 1)) add(NONE, i + 1, 1) })
+      for (const { slot, now } of play.shop.furniture.values()) if (getFurniture(now.model).category === 'stockroom') now.shelves.forEach(({ product }, i) => {
+        // in un modulo vuoto il primo collo si vede prima che le regole lo contino: il prodotto è quello che ha in mano
+        const units = seen(slot, i + 1), what = product ?? play.shop.owner()?.holds?.products?.[0]
+        if (units && what) for (let nth = units; nth > 0; nth -= getGoods(what).crate) add(slot, i + 1, nth)
+      })
+      for (const { crate, scale, x, y, z } of loose) if (crate && scale > 0.01) out.push([x, y, z])
+      return out
+    },
+    /** Fra le braccia o a terra lì accanto. */
+    held: () => [...loose].filter(({ crate, scale }) => crate && scale > 0.01),
+  }
+}
+type Working = Awaited<ReturnType<typeof working>>
+
+/** Segue tutto un lavoro: il collo è sempre uno, non sparisce, non si raddoppia e non salta. `each` guarda ogni fotogramma. */
+function follow(shop: Working, seconds: number, each: () => void = () => {}): void {
+  let before: Point | null = null
+  shop.run(seconds, () => {
+    const now = shop.crates(), at = `a ${shop.time().toFixed(2)} secondi`
+    each()
+    if (!before && !now.length) return
+    assert.equal(now.length, 1, `${at} si vedono ${now.length} colli`)
+    // camminando si fanno 4 centimetri a fotogramma; il collo, che sta davanti a chi si gira, dieci
+    if (before) assert.ok(far(before, now[0]) < 0.1, `${at} il collo salta di ${far(before, now[0]).toFixed(2)} metri`)
+    before = now[0]
+  })
+  assert.ok(before, 'non si è visto nessun collo')
+}
+/** Ogni volta che cambiano i pezzi in quel posto: dopo quanto dall'inizio del gesto, dov'erano le mani, e la distanza del collo da lì. */
+function touchesAt(shop: Working, model: PeopleModel, slot: number, shelf: number): { readonly look: () => void; readonly touches: readonly { readonly after: number; readonly units: number; readonly side: number; readonly crate: Point; readonly palms: readonly Point[] }[] } {
+  const bodies = bodiesOf(shop.cast, model), touches: { after: number; units: number; side: number; crate: Point; palms: readonly Point[] }[] = []
+  let units = shop.seen(slot, shelf)
+  return {
+    touches,
+    look() {
+      const now = shop.seen(slot, shelf)
+      if (now === units) return
+      units = now
+      const [crate] = shop.crates(), hands = bodies.point(shop.row, 'prop', model.prop)
+      touches.push({ after: shop.since(), units, side: Math.hypot(crate[0] - hands[0], crate[2] - hands[2]), crate, palms: bodies.palms(shop.row) })
+    },
+  }
+}
+
+test('ME-46, AS-99: «Porta in magazzino»: il collo lascia lo scarico quando le mani lo toccano, e il modulo lo riceve nello stesso modo', async () => {
+  const state = shopWith(...DRY), model = await people()
+  toDock(state, 3, 'rice', 10)
+  standAt(state, 16, 10)
+  const shop = await working(state, [ASKED, work({ kind: 'store' })]), dock = touchesAt(shop, model, NONE, 4), rack = touchesAt(shop, model, shop.slotOf('storage-rack-small'), 2)
+  let furthest = 0
+  follow(shop, 6, () => {
+    dock.look()
+    rack.look()
+    const { row, motion } = shop, aside = Math.hypot(motion.asideX(row), motion.asideZ(row))
+    furthest = Math.max(furthest, aside)
+    // mentre cammina è di nuovo sulla sua strada
+    if (motion.action(row) === ACTION.walk && shop.since() > 0.4) assert.ok(aside < 0.005, `cammina spostato di ${aside.toFixed(3)} metri`)
+  })
+  // le regole: dal quarto posto dello scarico al secondo modulo, che è quello più basso
+  assert.deepEqual([atDock(state), onShelves(state, inBack(state))], [Array(6).fill(null), [null, ['rice', 10]]])
+
+  const [[taken], [laid]] = [dock.touches, rack.touches]
+  assert.deepEqual([dock.touches.length, taken.units, rack.touches.length, laid.units], [1, 0, 1, 10], 'cambia di mano una volta sola')
+  for (const { after } of [taken, laid]) assert.ok(after >= TOUCH - 1e-6 && after < TOUCH + 1.5 * FRAME, `passa di mano dopo ${after.toFixed(3)} secondi`)
+  // allo scarico il collo è a un metro e le mani arrivano a 70 centimetri: gli altri 30 li fa con un passo
+  assert.ok(furthest > 0.28 && furthest <= 0.3001, `il passo più lungo è di ${furthest.toFixed(3)} metri`)
+  assert.ok(taken.side < 0.02, `le mani sono a ${taken.side.toFixed(3)} metri dal collo`)
+  // e lo tengono per i fianchi, dalle due parti: alto 28 centimetri, è a terra
+  for (const [, y] of taken.palms) assert.ok(y > 0.1 && y < 0.32, `una mano è a ${y.toFixed(2)} metri da terra`)
+  const [left, right] = taken.palms, apart = Math.hypot(left[0] - right[0], left[2] - right[2]), middle = Math.hypot((left[0] + right[0]) / 2 - taken.crate[0], (left[2] + right[2]) / 2 - taken.crate[2])
+  assert.ok(apart > 0.38 && apart < 0.55 && middle < 0.15, `mani larghe ${apart.toFixed(2)} metri, a ${middle.toFixed(2)} dal centro del collo`)
+})
+
+test('ME-65, AS-99: «Rimetti a posto»: il collo arriva a terra allo scarico, dove stava, quando le mani lo lasciano', async () => {
+  const state = shopWith(...DRY), model = await people()
+  toHand(state, 'rice', 10)
+  standAt(state, 16, 4)
+  const shop = await working(state, [ASKED, work({ kind: 'putBack' })]), dock = touchesAt(shop, model, NONE, 1)
+  follow(shop, 4, dock.look)
+  assert.deepEqual(atDock(state), [['rice', 10], null, null, null, null, null])
+  const [laid] = dock.touches
+  assert.deepEqual([dock.touches.length, laid.units], [1, 10])
+  assert.ok(laid.after >= TOUCH - 1e-6 && laid.after < TOUCH + 1.5 * FRAME, `lo lascia dopo ${laid.after.toFixed(3)} secondi`)
+  assert.ok(laid.side < 0.02, `le mani sono a ${laid.side.toFixed(3)} metri dal collo`)
+  assert.equal(laid.crate[1], 0, 'è a terra, non a mezz’aria')
+})
+
+/** «Riporta in magazzino» da un ripiano: apre un collo accanto a sé, ci mette i pezzi e lo porta nel retro. */
+async function backFrom(pieces: readonly Piece[], shelf: number, product: CatalogId, units: number, seconds: number) {
+  const state = shopWith(...pieces)
+  toShelf(state, inStore(state), shelf, product, units)
+  standAt(state, 2, 3)
+  const shop = await working(state, [ASKED, takeBack(inStore(state), shelf)]), slot = shop.slotOf(pieces[0][0]), changes: { readonly after: number; readonly left: number; readonly flying: boolean }[] = [], doors: number[] = []
+  let left = units, floor: Point | null = null
+  const open = shop.furniture.open.bind(shop.furniture)
+  shop.furniture.open = (its, part, much) => { if (its === slot) doors.push(much); open(its, part, much) }
+  follow(shop, seconds, () => {
+    if (shop.motion.action(shop.row) !== ACTION.crate || shop.motion.furniture(shop.row) !== slot) return
+    // il collo si apre per terra e non si muove più finché ha finito: né con il corpo, né con le braccia
+    const [crate] = shop.held()
+    assert.ok(crate && crate.y === 0, `dopo ${shop.since().toFixed(2)} secondi il collo non è a terra`)
+    floor ??= [crate.x, crate.y, crate.z]
+    assert.deepEqual([crate.x, crate.y, crate.z], floor)
+    const now = shop.seen(slot, shelf)
+    if (now === left) return
+    left = now
+    changes.push({ after: shop.since(), left, flying: [...shop.loose].some(({ crate: whole }) => !whole) })
+  })
+  assert.deepEqual([onShelves(state, inStore(state))[shelf - 1], onShelves(state, inBack(state)).filter(Boolean)], [null, [[product, units]]])
+  assert.ok(floor)
+  return { shop, changes, doors, floor: floor as Point }
+}
+
+test('ME-51, AS-99: «Riporta in magazzino»: apre un collo accanto a sé, ci mette i pezzi quando la mano tocca, e se lo porta via', async () => {
+  const { changes, floor, shop } = await backFrom(DRY, 1, 'penne', 20, 8)
+  // un minuto e mezzo basta per una presa sola, a passo appena più svelto: tocca a 0,48 di 1,4 secondi
+  assert.deepEqual(changes.map(({ left, flying }) => [left, flying]), [[0, true]], 'spariscono tutti insieme, e uno si vede in mano')
+  assert.ok(changes[0].after > 0.55 && changes[0].after < 0.7, `la mano tocca dopo ${changes[0].after.toFixed(2)} secondi`)
+  // a sinistra c'è il muro della sala: lo apre a destra, sulla casella accanto alla sua
+  const { col, row } = lot(3, 3)
+  assert.ok(Math.abs(floor[0] - (col - 0.5)) < 0.5 && Math.abs(floor[2] - (row - 0.5)) < 0.5, `a terra in ${floor.map((value) => value.toFixed(2)).join(', ')}`)
+  assert.equal(shop.held().length, 0)
+})
+
+test('AS-89, AS-99: il collo a terra sta dove c’è posto: a sinistra di chi lavora, se no a destra, se no dietro; mai in un muro o in un arredo', async () => {
+  const [, rack] = DRY, places: readonly (readonly [name: string, pieces: readonly Piece[], col: number, row: number])[] = [
+    ['in mezzo alla parete', [['wall-shelf-small', 6, 2, S], rack], 5, 3],
+    ['nell’angolo', DRY, 3, 3],
+    ['con un muro da una parte e un arredo dall’altra', [['wall-shelf-small', 3, 3, S], ...DRY], 2, 4],
+  ]
+  for (const [name, pieces, col, row] of places) {
+    const state = shopWith(...pieces), front = state.furniture[state.furniture.length - 2]
+    toShelf(state, front.id, 1, 'penne', 20)
+    standAt(state, name === 'in mezzo alla parete' ? 6 : 2, 3)
+    const shop = await working(state, [ASKED, takeBack(front.id, 1)]), cell = lot(col, row)
+    shop.run(1)
+    const [crate] = shop.held()
+    assert.ok(crate && crate.y === 0, `${name}: il collo non è a terra`)
+    // la scatola più grande è 52 per 38: sta tutta nella sua casella o a cavallo di quella di chi lavora
+    assert.ok(Math.abs(crate.x - (cell.col - 0.5)) < 0.5 && Math.abs(crate.z - (cell.row - 0.5)) < 0.5, `${name}: è in ${crate.x.toFixed(2)}, ${crate.z.toFixed(2)}`)
+  }
+})
+
+test('ME-51, ME-63: dietro un’anta: la apre, prende, la richiude; e i pezzi spariscono solo ad anta aperta', async () => {
+  const { changes, doors } = await backFrom(COLD, 3, 'fresh-milk', 6, 10)
+  assert.equal(changes.at(-1)?.left, 0)
+  assert.ok(changes.length >= 1)
+  // il gesto dura tre secondi e ce ne sono due e mezzo: perde la coda, e fino a lì va con calma. Tocca a 0,525
+  assert.ok(changes[0].after > 1.5 && changes[0].after < 1.85, `la mano tocca dopo ${changes[0].after.toFixed(2)} secondi`)
+  const wide = doors.indexOf(1)
+  assert.ok(wide > 0 && doors[0] < 0.2 && doors[doors.length - 1] === 0, 'si apre piano, tutta, e alla fine è chiusa')
+  assert.ok(wide * FRAME < changes[0].after, 'è già aperta quando la mano tocca')
+})
+
+test('ME-52, AS-99: «Rifornisci» dal retro: prende il collo dal modulo quando le mani lo toccano, lo posa a terra, e vuoto sparisce lì', async () => {
+  const state = shopWith(...DRY), model = await people()
+  toShelf(state, inBack(state), 1, 'rice', 10)
+  toShelf(state, inStore(state), 1, 'rice', 1)
+  standAt(state, 16, 4)
+  const shop = await working(state, [ASKED, restock(inStore(state), 1)]), rack = touchesAt(shop, model, shop.slotOf('storage-rack-small'), 1)
+  let ended = 0, last: Point | null = null
+  shop.run(11, () => {
+    rack.look()
+    const all = shop.crates()
+    assert.ok(all.length <= 1, `a ${shop.time().toFixed(2)} secondi si vedono ${all.length} colli`)
+    if (all.length) last = all[0]
+    else ended ||= shop.time()
+  })
+  const [taken] = rack.touches
+  assert.deepEqual([rack.touches.length, taken.units, onShelves(state, inStore(state))[0]], [1, 0, ['rice', 11]])
+  assert.ok(taken.after >= TOUCH - 1e-6 && taken.after < TOUCH + 1.5 * FRAME, `lo prende dopo ${taken.after.toFixed(3)} secondi`)
+  // da un ripiano ci si avvicina poco: il petto toccherebbe le assi. Gli ultimi centimetri li fa il collo
+  assert.ok(taken.side < 0.2, `le mani sono a ${taken.side.toFixed(3)} metri dal collo`)
+  assert.ok(ended > 8 && last?.[1] === 0, 'sparisce da terra, non fra le braccia')
+})
+
+test('AS-99: fermato in qualunque istante, non resta niente a mezz’aria: si vede ciò che dicono le regole', async () => {
+  const stop: Command = { do: 'owner.stop' }, stops: number[] = []
+  const jobs: readonly (readonly [name: string, pieces: readonly Piece[], start: (state: State) => Command, lasts: number])[] = [
+    ['allo scarico', DRY, (state) => { toDock(state, 3, 'rice', 10); standAt(state, 16, 10); return work({ kind: 'store' }) }, 1],
+    ['rimettendo a posto', DRY, (state) => { toHand(state, 'rice', 10); standAt(state, 16, 9); return work({ kind: 'putBack' }) }, 1],
+    ['a un ripiano', DRY, (state) => { toShelf(state, inStore(state), 1, 'penne', 20); standAt(state, 2, 3); return takeBack(inStore(state), 1) }, 1],
+    ['davanti al frigo', COLD, (state) => { toShelf(state, inStore(state), 3, 'fresh-milk', 6); standAt(state, 2, 3); return takeBack(inStore(state), 3) }, 2.5],
+  ]
+  for (const [name, pieces, start, lasts] of jobs) for (let after = 0.3; after < lasts + 0.1; after += 0.1) {
+    const state = shopWith(...pieces), command = start(state), shop = await working(state, [ASKED, command], [ASKED + after, stop])
+    let done = 0
+    shop.run(ASKED + after + 0.9, () => { if (shop.motion.action(shop.row) === ACTION.crate) done = shop.since() })
+    const what = `${name}, fermato dopo ${done.toFixed(2)} secondi`
+    stops.push(done / lasts)
+    assert.equal(shop.motion.action(shop.row), ACTION.idle, what)
+    const now = shop.play.shop, holds = now.owner()?.holds, held = shop.held()
+    now.dock.forEach((crate, i) => assert.equal(shop.seen(NONE, i + 1), crate?.units ?? 0, `${what}: il posto ${i + 1} dello scarico`))
+    for (const { slot, now: { model, shelves } } of now.furniture.values()) shelves.forEach(({ units }, i) => assert.equal(shop.seen(slot, i + 1), units, `${what}: il ripiano ${i + 1} di ${model}`))
+    assert.equal(shop.loose.size, holds ? 1 : 0, `${what}: si muovono ancora ${shop.loose.size} cose`)
+    // ciò che ha ancora lo tiene fra le braccia, davanti a sé
+    for (const { x, y, z, scale } of held) assert.ok(scale === 1 && y > 0.6 && y < 0.8 && Math.hypot(x - shop.motion.x[shop.row], z - shop.motion.z[shop.row]) < 0.5, `${what}: il collo è rimasto in ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`)
+    assert.ok(Math.hypot(shop.motion.asideX(shop.row), shop.motion.asideZ(shop.row)) < 0.005, `${what}: è rimasto spostato`)
+  }
+  assert.ok(Math.min(...stops) < 0.2 && Math.max(...stops) > 0.8, 'prima e dopo che le mani hanno toccato')
+})
+
+test('AS-89: la chiave si vede in mano solo mentre monta', async () => {
+  const shop = await runningShop(0, new RealShop('first-furniture')), { play } = shop, parcel = [...play.shop.furniture.values()].find(({ now }) => now.state === 'parcel')
+  assert.ok(parcel, 'nella partita pronta non c’è più niente da montare')
+  const again = await runningShop(0, new RealShop('first-furniture', [[ASKED, work({ kind: 'build', furniture: parcel.now.id })]])), owner = again.play.shop.owner(), row = owner && again.play.rows.get(owner.who)
+  assert.ok(row !== undefined && row !== null)
+  let builds = 0, walks = 0
+  again.run(24, () => {
+    const { motion } = again.play, build = motion.action(row) === ACTION.build
+    if (build) builds++
+    else walks++
+    assert.equal(again.wearing('wrench'), build ? 1 : 0, `a ${(motion.start(row)).toFixed(2)}, ${build ? 'monta senza chiave' : 'ha ancora la chiave'}`)
+  })
+  assert.ok(builds > 600 && walks > 60, `ha montato per ${builds} fotogrammi, e fatto altro per ${walks}`)
+})

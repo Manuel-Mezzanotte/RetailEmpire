@@ -46,7 +46,7 @@ export class Motion {
   private roadX = new Float64Array(0)
   private roadZ = new Float64Array(0)
   private off = new Float64Array(0)
-  /** Da che parte guarda finché sta ferma, se non è quella che dice il suo tratto; altrimenti non è un numero. */
+  /** Che cosa guarda mentre lo fa, se si sa; altrimenti non è un numero. */
   private looks = new Float64Array(0)
   // la fila dei tratti di ogni riga: un anello di PLACES posti, `head` è quello in corso
   private head = new Uint8Array(0)
@@ -91,7 +91,8 @@ export class Motion {
    */
   push(row: number, segment: Segment, now: number, shown: number, paused = false): void {
     const first = this.length[row] === 0
-    if (segment.atOnce) this.length[row] = 0
+    // «subito» per le regole è adesso, e ciò che si vede è due decimi indietro: fin lì continua ciò che faceva, e poi non aspetta altro
+    if (segment.atOnce) this.length[row] = paused ? 0 : this.begunBy(row, now + segment.start)
     if (this.length[row] === PLACES) {
       // troppo indietro: si salta il più vecchio
       this.head[row] = (this.head[row] + 1) % PLACES
@@ -130,7 +131,7 @@ export class Motion {
   /** Di quanto la si vede adesso fuori dalla sua strada. */
   asideX(row: number): number { return this.off[row * 4] }
   asideZ(row: number): number { return this.off[row * 4 + 1] }
-  /** Finché sta ferma si gira da quella parte, e non da quella che dice il suo tratto. `null`: come dice il tratto. */
+  /** Si gira subito da quella parte, e non da quella che dice il suo tratto. `null`: come dice il tratto, e solo quando si è fermata. */
   look(row: number, yaw: number | null): void { this.looks[row] = yaw ?? NaN }
   private show(row: number): void {
     this.x[row] = this.roadX[row] + this.off[row * 4]
@@ -166,7 +167,8 @@ export class Motion {
       const way = Math.hypot(dx, dz)
       if (seconds > 0) this.speed[row] = way / seconds
       if (this.speed[row] > STANDING_SPEED || !moves(this.action(row))) {
-        const wanted = this.speed[row] > STANDING_SPEED ? Math.atan2(dx, dz) : this.restYaw(row)
+        // chi sa già che cosa deve guardare si gira durante l'ultimo passo, e non dopo
+        const wanted = this.speed[row] > STANDING_SPEED && Number.isNaN(this.looks[row]) ? Math.atan2(dx, dz) : this.restYaw(row)
         const most = TURN * seconds
         this.yaw[row] += Math.max(-most, Math.min(most, turnBetween(this.yaw[row], wanted)))
       }
@@ -174,6 +176,13 @@ export class Motion {
       this.way[row] = way / (STRIDE * this.height[row])
       this.step[row] = (this.step[row] + this.way[row]) % 1
     }
+  }
+
+  /** Quanti dei suoi tratti cominciano prima di allora. */
+  private begunBy(row: number, time: number): number {
+    let begun = 0
+    while (begun < this.length[row] && this.times[(row * PLACES + ((this.head[row] + begun) % PLACES)) * 2] < time) begun++
+    return begun
   }
 
   // ------------------------------------------------------------ il tratto in corso

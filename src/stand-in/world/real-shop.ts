@@ -30,8 +30,9 @@ export class RealShop implements AnyShop {
   private readonly opened: Time
   private stopped = true
 
-  constructor(ready: string, orders: readonly Order[] = []) {
-    this.state = openReady(ready)
+  /** `from`: il nome di una partita pronta, o una partita già cominciata. */
+  constructor(from: string | State, orders: readonly Order[] = []) {
+    this.state = typeof from === 'string' ? openReady(from) : from
     this.orders = [...orders].sort(([a], [b]) => a - b)
     this.opened = this.state.now
   }

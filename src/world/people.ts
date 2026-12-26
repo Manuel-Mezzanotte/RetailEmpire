@@ -260,6 +260,14 @@ export class People {
   palm(row: number, side: 0 | 1, motion: Motion, acting: Acting): Point { return this.pointOn(row, side ? 'hand_r' : 'hand_l', this.model.palms[side], motion, acting) }
   /** Il centro della base di ciò che si porta con due mani. */
   prop(row: number, motion: Motion, acting: Acting): Point { return this.pointOn(row, 'prop', this.model.prop, motion, acting) }
+  /** Quanta strada fa la mano che ne fa di più, da una posa all'altra. */
+  between(from: number, to: number): number {
+    const way = (side: 0 | 1): number => {
+      const bone = side ? 'hand_r' : 'hand_l', [x, y, z] = this.posed(bone, this.model.palms[side], [[from, 1]]), [toX, toY, toZ] = this.posed(bone, this.model.palms[side], [[to, 1]])
+      return Math.hypot(toX - x, toY - y, toZ - z)
+    }
+    return Math.max(way(0), way(1))
+  }
   /**
    * Dove arrivano le mani di chi guarda a sud, rispetto a dove sta: il palmo destro, o ciò che porta con due mani. Le righe delle pose con
    * il loro peso: serve a sapere prima di un gesto dove bisogna mettersi.

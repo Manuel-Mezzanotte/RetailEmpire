@@ -63,11 +63,33 @@ test('negozio-3d, 7.6: un tratto «subito» vuota la fila e parte da dove si è,
   run(motion, 0, 1)
   const before = motion.z[row]
   motion.push(row, { ...walk(0, 2.5, 3, 2.5, 1), atOnce: true }, 0, 1)
-  assert.equal(motion.waiting(row), 0)
   motion.update(1 + FRAME, FRAME)
+  assert.equal(motion.waiting(row), 0)
   assert.ok(Math.abs(motion.z[row] - before) < 0.05, 'ha fatto un salto')
   run(motion, 1 + FRAME, 3)
   assert.ok(Math.hypot(motion.x[row] - 3, motion.z[row] - 2.5) < 0.01)
+})
+
+test('AS-99: ciò che si vede è due decimi indietro: chi cambia idea camminando arriva fin dove era, e non fa uno scatto per recuperare', () => {
+  for (const [name, next] of [['torna indietro', walk(0, 2.5, 0, 0, 1)], ['si ferma', segment(1, { fromX: 0, fromZ: 2.5, toX: 1, toZ: 2.5, start: 1, end: 1 })]] as const) {
+    const motion = new Motion(), row = motion.add()
+    motion.push(row, walk(0, 0, 0, 4, 0), 0, 0)
+    motion.push(row, walk(0, 4, 0, 8, 1.6), 0, 0)
+    run(motion, 0, 0.8)
+    // le regole hanno deciso all'istante 1, e il messaggio arriva quando si sta ancora mostrando 0,8
+    motion.push(row, { ...next, atOnce: true }, 0, 0.8)
+    let fastest = 0, furthest = 0
+    run(motion, 0.8, 2.4, () => { fastest = Math.max(fastest, motion.speed[row]); furthest = Math.max(furthest, motion.z[row]) })
+    assert.ok(fastest < 2.6, `${name}: va a ${fastest.toFixed(1)} metri al secondo`)
+    assert.ok(furthest > 2.2 && furthest <= 2.5, `${name}: arriva a ${furthest.toFixed(2)}, e il tratto dopo è buttato`)
+    assert.ok(Math.abs(motion.z[row] - (name === 'si ferma' ? 2.5 : 0)) < 0.01)
+  }
+  // in pausa il tempo non passa: chi cambia idea lo fa subito
+  const motion = new Motion(), row = motion.add()
+  motion.push(row, walk(0, 0, 0, 4, 0), 0, 0)
+  run(motion, 0, 0.8)
+  motion.push(row, segment(1, { atOnce: true, action: ACTION.build, fromX: 0, fromZ: 2.5, toX: 1, toZ: 2.5, start: 1, end: 3 }), 0, 0.8, true)
+  assert.equal(motion.action(row), ACTION.build)
 })
 
 test('CO-124: in pausa chi viene spostato da una posa si vede già arrivato, e quando il gioco riparte non torna indietro', () => {

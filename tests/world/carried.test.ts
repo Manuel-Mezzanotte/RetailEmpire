@@ -97,6 +97,68 @@ test('AS-89: chi rifornisce ha il collo fra le braccia, lo appoggia a terra ment
   assert.equal(at(5).length, 0)
 })
 
+test('AS-99: il collo che le mani hanno toccato parte da dov’era, arriva fra le braccia senza saltare e si raddrizza con calma', () => {
+  const quarter = Math.PI / 2, { carried, at } = person()
+  // a terra, 40 centimetri più in là e un metro più in basso, girato di un quarto
+  carried.lift(RICE, { x: 4.6, y: 0, z: 0, turn: quarter, scale: 1 }, 3, HANDS)
+  assert.equal(carried.loaded, true)
+  assert.deepEqual(at(3).map(({ x, y, z, turn, scale }) => [x, y, z, turn, scale]), [[4.6, 0, 0, quarter, 1]])
+  let before = 0, turned = quarter
+  for (let time = 3; time < 3.6; time += FRAME) {
+    const [{ x, y, turn }] = at(time)
+    // 1,08 metri a 5 al secondo, e un po' di arco
+    assert.ok(y - before < 0.12 && x >= 4.6 && x <= 5, `dopo ${(time - 3).toFixed(2)} secondi`)
+    assert.ok(turned - turn < 0.07 && turn <= turned, 'non gira di scatto')
+    before = y
+    turned = turn
+  }
+  assert.deepEqual(at(3.5).map(({ x, y, turn }) => [x, y, turn]), [[5, 1, 0]])
+  // quello di uno scaffale è girato dall'altra parte: davanti e dietro sono uguali, e non fa mezzo giro
+  const other = person()
+  other.carried.lift(RICE, { x: 4.6, y: 1, z: 0, turn: Math.PI, scale: 1 }, 0, HANDS)
+  for (const time of [0, 0.1, 0.3, 2]) assert.ok(Math.abs(other.at(time)[0].turn - Math.PI) < 1e-9)
+})
+
+test('AS-99: il collo che si posa arriva al suo posto proprio quando le mani lo lasciano, e da lì si vede quello del ripiano', () => {
+  const { carried, at } = person()
+  carried.hold({ what: 'crate', products: [RICE], fill: 0 }, 0)
+  const [mine] = at(0)
+  // sei decimi di metro a 5 al secondo: parte 0,12 secondi prima
+  carried.lay(RICE, spot(5.6), 1, true, HANDS)
+  assert.equal(carried.loaded, false)
+  assert.deepEqual(at(0.87).map((one) => [one === mine, one.x]), [[true, 5]], 'è lo stesso collo')
+  assert.ok(at(0.94)[0].x > 5.2 && at(0.94)[0].x < 5.4)
+  assert.equal(at(0.99).length, 1)
+  assert.equal(at(1).length, 0)
+  // le regole dicono che gliene resta: lo riprende da lì, non gli compare in braccio
+  carried.hold(null, 1)
+  assert.equal(at(1).length, 0)
+  carried.lay(RICE, spot(5.6), 3, true, HANDS)
+  at(3)
+  carried.hold({ what: 'crate', products: [RICE], fill: 0 }, 3.1)
+  assert.deepEqual([at(3.1)[0].x, at(3.35)[0].x], [5.6, 5])
+  // se ne ha da posare un altro, intanto quello che tiene resta fra le braccia
+  carried.lay(RICE, spot(5.6), 5, false, HANDS)
+  assert.deepEqual([carried.loaded, at(4.95).length, at(5).length], [true, 2, 1])
+})
+
+test('ME-51: il collo in cui si mette la merce di un ripiano si apre lì a terra; vuoto, si rimpicciolisce dove sta', () => {
+  const { carried, at } = person()
+  carried.open(RICE, FLOOR, 2)
+  assert.deepEqual(at(2).map(({ x, scale }) => [x, scale]), [[6, 0]])
+  assert.ok(at(2.1)[0].scale > 0.3 && at(2.1)[0].scale < 0.5)
+  const [open] = at(2.25)
+  assert.deepEqual([open.x, open.scale, carried.loaded], [6, 1, false])
+  // le regole lo contano quando ha finito di riempirlo: è sempre quello
+  carried.hold({ what: 'crate', products: [RICE], fill: 0 }, 3.5)
+  assert.ok(at(3.5).length === 1 && at(3.5)[0] === open)
+  // chi rifornisce lo svuota: sparisce da terra, senza tornare in braccio
+  carried.hold(null, 4)
+  assert.deepEqual(at(4).map(({ x, scale }) => [x, scale]), [[6, 1]])
+  assert.deepEqual(at(4.125).map(({ x, scale }) => [x, scale.toFixed(1)]), [[6, '0.5']])
+  assert.equal(at(4.25).length, 0)
+})
+
 test('decisione 64, AS-90: in un minuto e mezzo di negozio nessuno tiene merce in mano, e ha la busta solo chi ha pagato', async () => {
   const shop = await runningShop(), { motion, rows } = shop.play, age = new Map<Loose, number>()
   let taken = 0, flown = 0, bags = 0, floor = 0
