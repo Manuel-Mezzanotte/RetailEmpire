@@ -13,12 +13,13 @@ import { ownerGo } from './owner-go'
 import { ownerStop } from './owner-stop'
 import { ownerWork } from './owner-work'
 import type { CommandName, CommandOf, Rule } from './rule'
+import { shelfAssign } from './shelf-assign'
 import { timePause } from './time-pause'
 
 /** Le mosse costruite. Le altre di formati.md, 2 arrivano con i loro giri. */
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
-  'goods.order': goodsOrder, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
+  'goods.order': goodsOrder, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork,
 }
 /** `null` se una mossa così non c'è, o se è fatta male: è un difetto di chi la manda, non delle regole. */
 function ruleFor<Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | null {

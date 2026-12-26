@@ -1,13 +1,12 @@
 // La scheda di un arredo. Finché non è pronto è quella del pacco: quale delle due sia lo dice `page` (docs/tecnica/formati.md, 6).
 import { PAPER_BAGS, getFurniture, getGoods, holds } from '../../catalog'
-import type { CatalogId, Id } from '../../shared/basics'
-import type { FurnitureModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
 import type { FurniturePage, ShelfCard, ThingPage } from '../../shared/pages/furniture'
 import type { ParcelPage } from '../../shared/pages/parcel'
 import type { Saying } from '../../shared/pages/saying'
 import { whyNotMove } from '../commands/furniture-move'
 import { resaleOf, whyNotSell } from '../commands/furniture-sell'
+import { whyNotAssign } from '../commands/shelf-assign'
 import { onDisplay } from '../goods/count'
 import { isStorage } from '../goods/storage'
 import { ownerOf } from '../people/owner'
@@ -50,19 +49,20 @@ export function shelfCards(state: State, piece: FurnitureState): readonly ShelfC
   const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model), checkout = holdsBags(piece.model)
   /** Di un prodotto conta tutta la sala (SQ-156); di buste una cassa conta solo le sue (ME-112). */
   const isMissing = ({ label, units }: ShelfState): boolean => !stockroom && label !== null && (checkout ? units === 0 : !displayed.has(label))
-  return piece.shelves.map((shelf, index) => cardOf(state, piece.id, model, index + 1, shelf, isMissing(shelf)))
-}
-
-/** Il prodotto di un ripiano vuoto è quello del cartellino. Gli altri pulsanti compaiono con i loro lavori. */
-function cardOf(state: State, id: Id, model: FurnitureModel, number: number, { label, product: held, units }: ShelfState, missing: boolean): ShelfCard {
-  const product: CatalogId | null = held ?? label
-  return {
-    product, label, units, holds: product === null ? 0 : holds(model, getGoods(product)), missing,
-    can: {
-      restock: whyNotWork(state, ownerOf(state), { kind: 'restock', furniture: id, shelves: [number] }),
-      assign: HIDDEN, free: HIDDEN, takeBack: HIDDEN,
-    },
-  }
+  return piece.shelves.map((shelf, index) => {
+    // il prodotto di un ripiano vuoto è quello del cartellino
+    const number = index + 1, { label, units } = shelf, product = shelf.product ?? label
+    return {
+      product, label, units, holds: product === null ? 0 : holds(model, getGoods(product)), missing: isMissing(shelf),
+      can: {
+        restock: whyNotWork(state, ownerOf(state), { kind: 'restock', furniture: piece.id, shelves: [number] }),
+        // che cosa ci può stare, e perché il resto no, lo dice la pagina che si apre (SC-61). A una cassa non si dà un prodotto (ME-112)
+        assign: checkout ? HIDDEN : null,
+        free: label === null ? HIDDEN : whyNotAssign(state, piece, [number], null),
+        takeBack: HIDDEN,                          // compare con il suo lavoro
+      },
+    }
+  })
 }
 
 /** SC-56: una frase sola, e comincia dal problema. */

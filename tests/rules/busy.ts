@@ -23,7 +23,6 @@ import { checkTrips, taskOf } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
 import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
-import { relabel } from './errands'
 import { at, go } from './shop'
 import { onTheWay } from './stock'
 
@@ -104,13 +103,14 @@ export class BusyShop {
     const some = furniture.shelves.map((_, index) => index + 1).filter(() => upTo(3) > 0)
     apply(state, { do: 'owner.work', work: { kind: 'restock', furniture: furniture.id, shelves: upTo(20) === 0 ? [...some, 99] : some } })
   }
-  /** Un cartellino cambia, di un ripiano o di un modulo. Di solito è di un prodotto che c'è già, così c'è qualcosa da portare. */
+  /** Un ripiano o un modulo cambia prodotto. Di solito è uno che c'è già, così c'è qualcosa da portare; ogni tanto uno che lì non va. */
   private assign(): void {
-    const { state, upTo } = this, able = state.furniture.filter(({ model, state: stage, shelves }) => stage === 'ready' && shelves.length > 0 && model !== 'checkout-compact')
+    const { state, upTo } = this, able = state.furniture.filter(({ state: stage, shelves }) => stage === 'ready' && shelves.length > 0)
     if (able.length === 0) return
-    const { id, model, shelves } = this.one(able), known = this.sources(reservesOf(state)).map(({ product }) => product)
-    const goods = (upTo(4) > 0 ? known : PRODUCTS.filter(({ phase }) => phase === 1).map((product) => product.id)).filter((product) => fits(getFurniture(model), getGoods(product)))
-    relabel(state, id, 1 + upTo(shelves.length), goods.length === 0 || upTo(8) === 0 ? null : this.one(goods))
+    const { id, model, shelves } = this.one(able), known = this.sources(reservesOf(state)).map(({ product }) => product), all = GOODS_NOW.map((goods) => goods.id)
+    const goods = (upTo(4) > 0 ? known : all).filter((product) => upTo(20) === 0 || fits(getFurniture(model), getGoods(product)))
+    const some = shelves.map((_, index) => index + 1).filter(() => upTo(3) === 0)
+    apply(state, { do: 'shelf.assign', furniture: id, shelves: some, product: goods.length === 0 || upTo(8) === 0 ? null : this.one(goods) })
   }
   private arrive(): void {
     const customer = enter(this.state, { kind: 'customer', look: this.upTo(1_000_000), wardrobe: 1, cell: this.free('customers'), facing: this.upTo(4) as Facing })

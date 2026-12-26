@@ -5,19 +5,16 @@ import { getFurniture, getGoods, misfit } from '../../catalog'
 import type { CatalogId, Cents, Id, Place } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
-import { beside } from '../beside'
 import { addDelivery, unloadWaiting } from '../goods/deliveries'
+import { setLabel } from '../goods/labels'
 import { moveUnits } from '../goods/move'
 import { isStorage } from '../goods/storage'
-import { openFamily } from '../growth/open'
 import { pay } from '../money/pay'
 import { ownerOf } from '../people/owner'
 import { checkPlacement } from '../placement'
 import { addFurniture } from '../plan/furniture'
 import { planOf } from '../plan/plan'
 import type { FurnitureState, State } from '../state'
-import { shelfLook } from '../view/looks'
-import { tell } from '../view/news'
 import { apply } from './apply'
 
 export type DevCommand = Readonly<
@@ -60,13 +57,8 @@ function furnish(state: State, { model, place, goods = [] }: Extract<DevCommand,
 
 /** La strada della merce vera, tutta in un istante: pagata, consegnata, portata (ME-03). In magazzino entra da sola (ME-36). */
 function fill(state: State, furniture: FurnitureState, shelf: number, { product, units }: DevGoods): void {
-  const { crate, cost, node, department } = getGoods(product), delivery = addDelivery(state, state.nextId).id, owner = ownerOf(state).id
-  if (!isStorage(getFurniture(furniture.model))) {
-    furniture.shelves[shelf - 1].label = product
-    // un materiale non lo chiede nessun cliente: le buste non aprono la famiglia di chi si vende dalla partenza
-    if (department !== null) openFamily(state, node)
-    tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture.id), shelf, ...shelfLook(furniture.shelves[shelf - 1]) })
-  }
+  const { crate, cost } = getGoods(product), delivery = addDelivery(state, state.nextId).id, owner = ownerOf(state).id
+  if (!isStorage(getFurniture(furniture.model))) setLabel(state, furniture, shelf, product)
   for (let left = units; left > 0; left -= crate) carry(state, { product, units: Math.min(left, crate) }, delivery, owner, furniture, shelf)
   if (units > 0) pay(state, { kind: 'goods', amount: 0 - cost * units, transport: 0, about: delivery })
   state.deliveries.pop()
