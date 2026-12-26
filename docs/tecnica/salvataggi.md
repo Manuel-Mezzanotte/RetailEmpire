@@ -70,7 +70,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **Come si fa una copia**
 
-1. Le regole scrivono il testo e lo consegnano come blocco di byte, senza ricopiarlo. Con 5 MB di testo stanno ferme 35-41 ms. ✅
+1. Le regole scrivono il testo, **lo riaprono subito** come farebbe chi continua la partita (sezione 3), e lo consegnano come blocco di byte, senza ricopiarlo. Se non si riapre non lo mandano: si fermano, e resta la copia di prima. *Perché:* una partita rovinata non deve mai prendere il posto di una buona. Nella fase 1, con cento scaffali e 400 clienti, scriverlo e riaprirlo le tiene ferme 4 ms. Cresce con la storia che c'è dentro: con 60.000 righe di registro, 1,9 MB di testo, 40 ms a scrivere e 37 a riaprire ✅; con le partite grandi delle fasi dopo si misura di nuovo ❓.
 2. Il **processo dei salvataggi** comprime: 113-126 ms, mentre il gioco va avanti. ✅
 3. **La riapre**, e confronta il testo con quello di prima, byte per byte. Costa circa 20 ms. *Perché:* un file rovinato non deve prendere il posto di uno buono.
 4. La scrive nel browser (1-2 ms ✅), poi la spedisce.
@@ -95,6 +95,8 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
 - **Dopo la conversione i `totals` devono essere quelli del file.** Se non tornano, o se qualcosa manca, la partita non si apre, lo slot resta com'era e si legge il messaggio di PA-119.
 - **Di una partita riaperta si guarda ogni voce.** Deve averle tutte, ognuna del suo tipo, e nessuna in più. I nomi devono esserci nel catalogo, e un arredo deve avere tanti ripiani quanti il suo modello. *Perché:* una partita a cui manca una voce si aprirebbe zitta, andrebbe avanti e si salverebbe sopra quella buona. Finché `format` resta 1 capita davvero: basta aprire la partita di ieri con il gioco di oggi. ✅
+- **Poi si guarda che possa andare avanti** (`src/rules/possible.ts`). Un file fatto bene può raccontare una partita che non può esistere: due cose con lo stesso id, nessun proprietario, un'ora che non c'è, una sagoma che non aspetta niente, un arredo fuori dalla griglia o che chiude una via, un ripiano con più pezzi di quanti ce ne stanno, un gesto che nessun incarico chiede, un colore che non esiste. Prima di dire sì si costruiscono pianta, sveglie e vista. *Perché:* aprendola il gioco si fermerebbe, subito o dopo ore, e «Riprova» la riaprirebbe all'infinito. Ciò che non ferma niente non basta a rifiutarla: un conto che non torna lo si dice a mezzanotte ([regole.md](regole.md), 12). ✅ Cambiando a caso 44.000 lettere e voci di partite vere, una per volta, o non si aprono o vanno avanti e si salvano.
+- **Una tabella si conta prima di costruirla.** Le righe che dice di avere devono essere quante sono le sue colonne: se no un numero sbagliato può chiederne miliardi, e finisce la memoria. ✅
 - **Le voci non sono un elenco da ricordare.** La forma di una partita, in `src/rules/saves/state-shape.ts`, è legata al tipo dello stato: se ne manca una il progetto non si compila.
 - **Un gioco vecchio non apre un file più nuovo.** Succede in una scheda rimasta aperta durante un aggiornamento: «Questa partita è stata salvata con una versione più nuova. Ricarica la pagina.» 💡
 

@@ -551,25 +551,32 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 `check(state)` li rifà tutti. Nelle prove gira dopo ogni comando e a ogni minuto di gioco; in sviluppo a ogni minuto. Il primo che non torna ferma tutto e dice regola, cosa e numeri.
 
+**Quelli segnati ⛔ si rifanno anche nel gioco online**, prima di aprire una partita e prima di salvarla ([salvataggi.md](salvataggi.md), 3): stanno in `possible.ts`. Sono ciò senza cui una partita si fermerebbe, o non si aggiusterebbe più da sé. Gli altri stanno in `check.ts`.
+
 | Che cosa deve essere vero | Regola |
 |---|---|
 | Per ogni prodotto, e per le buste di carta: comprati = nei sette posti + usciti | ME-02 |
 | I pezzi usciti oggi non sono più di quelli usciti da sempre | ME-09 |
-| Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
-| Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
+| ⛔ Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
+| ⛔ Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
 | Ogni consegna arriva al suo minuto. Ciò che aspetta sul camion adesso non ci starebbe da nessuna parte, e il camion è dove deve essere | ME-34, ME-35 |
 | Gli XP e i punti non sono mai sotto zero, il livello non è mai sotto 1 | SV-01 |
 | Saldo = capitale iniziale + tutti i movimenti; il conto di ogni giorno = somma delle sue righe | cap. 5 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
-| Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
-| Ogni persona ha una sveglia, tranne il proprietario quando è fermo; e nessuna sveglia è nel passato | sezione 2 |
+| ⛔ Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella | CL-78 |
+| ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo, e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono quando devono | sezione 2, CO-56, CO-64 |
+| ⛔ Il proprietario c'è, ed è uno; il conto aperto e la mezzanotte che si aspetta sono quelli di oggi, e nessuna partita è prima delle 07:00 del giorno 1 | PA-28, PA-31, PA-50 |
+| ⛔ Stanze, muri, tinte, colli, via del camion e arredi stanno nella griglia, in un piano che c'è; e in negozio si può entrare | CO-03, CO-07, CO-14, CO-29, CO-32, CO-39, CO-87, ME-43 |
+| ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
-| Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
-| Ogni incarico è di una persona che c'è, e che ne ha uno solo, e si può ancora fare, con un viaggio che va ancora bene. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, PA-38, CO-64, ME-66 |
-| Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
-| Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare e per quelli in mano. Di ogni pezzo in mano a chi lavora si sa da dove viene | ME-06, ME-07, ME-13 |
+| ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
+| ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, CO-64 |
+| Ogni incarico si può ancora fare, con un viaggio che va ancora bene | PA-38, ME-66 |
+| ⛔ Del montaggio già fatto ce l'ha solo un pacco, e meno di quanto ne serve in tutto | CO-62 |
+| ⛔ Di ogni pezzo in mano a chi lavora si sa da dove viene, e lì il posto c'è ancora | ME-07 |
+| Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare | ME-06, ME-07, ME-13 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
-| Ogni id è unico e minore del contatore | – |
+| ⛔ Ogni id è unico e minore del contatore | – |
 | Lo stato si scrive, si rilegge e dà la stessa impronta | PA-94 |
 
 **Nel gioco online** il conto della merce e quello dei soldi si rifanno a mezzanotte (`checkAccounts`). Se non tornano la partita va avanti, e al sito arrivano il codice del controllo, la versione e il giorno: mai la partita.
