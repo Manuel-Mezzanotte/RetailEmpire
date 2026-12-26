@@ -1,7 +1,7 @@
 'use client'
 
 import { UserRound } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { getFurniture, PAPER_BAGS } from '@/catalog'
 import type { Cents, Id } from '@/shared/basics'
 import type { AssignPage } from '@/shared/pages/assign'
@@ -14,11 +14,10 @@ import type { Open } from '../game/controls'
 import { useControls, useLastPage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
-import { Button } from '../parts/button'
-import { Card } from '../parts/card'
 import { Choices } from '../parts/choice'
 import { Icon } from '../parts/icon'
 import { AssignList } from './assign-list'
+import { Frame, useGone } from './frame'
 import { isRack } from './layout'
 import { Room } from './room'
 import { ShelfActions } from './shelf-actions'
@@ -38,7 +37,7 @@ interface Doing {
 
 /** La scheda di un arredo: finché è in viaggio la sagoma, poi il pacco da montare, poi l'arredo pronto (SC-59). Cambia da sola. */
 export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: number | null }) {
-  const shop = useShop(), { controls } = shop, { open } = useControls(shop), language = useLanguage(), { cancel } = useTexts(parts).buttons
+  const shop = useShop(), { open } = useControls(shop), language = useLanguage(), { cancel } = useTexts(parts).buttons
   const [kept, keep] = useState<Doing | null>(null), doing = kept?.open === open ? kept : { open, shelves: shelf === null ? null : [shelf], isAssigning: false, byKeyboard: false }
   // la scheda da cui si è aperto l'elenco: dice di che cosa si parla
   const [from, setFrom] = useState<FurniturePage | null>(null), wanted = ({ shelves }: FurniturePage): readonly number[] => doing.shelves ?? shelves.map((_, index) => index + 1)
@@ -54,8 +53,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     back()
     return true
   })
-  // la cosa non c'è più: la sua scheda si chiude (SC-37)
-  useEffect(() => { if (page === null) controls.close() }, [page, controls])
+  useGone(page)
   if (!page) return null
 
   const assign = (card: FurniturePage): void => {
@@ -65,8 +63,8 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     keep({ ...doing, isAssigning: true, byKeyboard: document.activeElement instanceof HTMLButtonElement })
   }
   return (
-    <Card
-      name={furnitureName(page, language)} onFind={() => controls.flyTo({ furniture: of })} onClose={() => controls.close()}
+    <Frame
+      of={of} name={furnitureName(page, language)}
       bottom={page.page !== 'parcel' && (
         <div className="flex flex-col gap-1.5" onClickCapture={onlyFirst}>
           {page.page === 'assign' && <Choices other={{ text: cancel, onClick: back }} />}
@@ -85,7 +83,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         )}
         {page.page === 'parcel' && <Parcel page={page} />}
       </div>
-    </Card>
+    </Frame>
   )
 }
 
@@ -136,14 +134,4 @@ function couldSay({ model, shelves }: FurniturePage): readonly Saying[] {
 /** I numeri: in fondo, dopo i pulsanti (SC-54). */
 function Paid({ children: paid }: { readonly children: Cents }) {
   return <p className="text-sm text-muted-foreground">{useTexts(cards).thing.words.paid({ paid })}</p>
-}
-
-/** Al posto di una scheda che si è rotta (SC-193): si chiude come le altre, e si può riprovare. */
-export function BrokenCard({ of, onRetry }: { readonly of: Id; readonly onRetry: () => void }) {
-  const { controls } = useShop(), { words, buttons } = useTexts(parts)
-  return (
-    <Card name={words.pageBroken} onFind={() => controls.flyTo({ furniture: of })} onClose={() => controls.close()}>
-      <Button onClick={onRetry}>{buttons.retry}</Button>
-    </Card>
-  )
 }

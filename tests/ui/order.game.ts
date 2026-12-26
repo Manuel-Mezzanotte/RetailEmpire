@@ -24,7 +24,8 @@ const review = (page: Page): Promise<void> => tablet(page).getByRole('button', {
 
 test('SC-77: a sinistra i reparti e in fondo «Materiali»; un riquadro dice i pezzi del collo, quanti ne hai già, quanti stanno arrivando e quanto costa il collo intero', async () => {
   await inOrder(async (page) => {
-    assert.deepEqual(await tablet(page).getByRole('navigation', { name: 'Reparti' }).getByRole('button').allInnerTexts(), ['Dispensa', 'Banco frigo', 'Materiali'])
+    // in fondo, staccati, gli ordini già inviati: quanti sono si legge prima di aprirli
+    assert.deepEqual(await lines(tablet(page).getByRole('navigation', { name: 'Reparti' })), ['Dispensa', 'Banco frigo', 'Materiali', 'Ordini inviati', '1'])
     assert.deepEqual(await shown(page), ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Olio d’oliva', 'Aceto'])
     // gli stessi numeri del disegno di SC-77
     const wanted = { Spaghetti: ['20 pz, ne hai 12', '20,00 €'], Penne: ['24 pz, ne hai 0', '12,00 €'], Riso: ['10 pz, ne hai 4 +10', '20,00 €'], Farina: ['12 pz, ne hai 0', '6,60 €'] }, drawn = new Set<string | null>()
@@ -147,6 +148,9 @@ test('SC-78, ME-28: «Guarda e paga» mette al posto dei riquadri i colli, che s
     // un doppio clic paga una volta sola
     await pay.dblclick()
     await balance(page, '2.366,50 €')
+    // al posto del carrello c'è ciò che si è appena ordinato; e tornando al reparto il carrello è vuoto
+    await tablet(page).getByRole('table', { name: 'Ordini inviati' }).getByText('Spaghetti · 4 colli').waitFor()
+    await choose(page, 'Dispensa')
     await tablet(page).getByText('Il carrello è vuoto.').waitFor()
     assert.equal((await lines(box(page, 'Spaghetti')))[1], '20 pz, ne hai 152 +80')
     await page.waitForTimeout(400)
@@ -197,7 +201,7 @@ test('SC-39, SC-78: se all’ultimo istante le regole dicono di no, il motivo si
     await button(page, 'Accetta').click()
     await pay.click()
     await balance(page, '2.436 €')
-    await tablet(page).getByText('Il carrello è vuoto.').waitFor()
+    await tablet(page).getByRole('table', { name: 'Ordini inviati' }).getByText('Penne · 1 collo').waitFor()
   }, 'refuse=yes')
 })
 

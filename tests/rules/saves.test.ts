@@ -10,9 +10,10 @@ import { enter } from '../../src/rules/people/people'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
-import { put } from './placing'
-import { at, go, inLot, newShop, pass, sound } from './shop'
-import { onTheWay } from './stock'
+import { label } from './errands'
+import { put, S, shopWith } from './placing'
+import { at, go, inLot, must, newShop, pass, sound } from './shop'
+import { onTheWay, toDock, toShelf } from './stock'
 
 /** Il file scritto e riletto: passa da un testo vero, come farà il processo dei salvataggi. */
 const file = (state: State): SavedGame => JSON.parse(JSON.stringify(pack(state)))
@@ -138,8 +139,8 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
 })
 
 /** Una partita in cui c'è di tutto: di ogni elenco almeno una riga, e ogni voce che può essere `null` una volta lo è e una volta no. */
-function fullGame(): State {
-  const busy = new BusyShop(newShop(), 7), { state } = busy
+function fullGame(seed = 7): State {
+  const busy = new BusyShop(newShop(), seed), { state } = busy
   for (let i = 0; i < 2_000; i++) busy.step()
   pay(state, { kind: 'goods', amount: -100, transport: 100, about: state.furniture[0].id })
   state.plan.lots.push(1)
@@ -150,10 +151,27 @@ function fullGame(): State {
   // un pacco che deve ancora arrivare, e il proprietario a metà di un montaggio
   put(state, ['wall-shelf-small', 2, 2, 2], 'ghost')
   const [col, row] = inLot(ownerOf(state).cell)
-  apply(state, { do: 'owner.work', work: { kind: 'build', furniture: put(state, ['wall-shelf-small', col, row, 2], 'parcel') } })
+  const { ok } = apply(state, { do: 'owner.work', work: { kind: 'build', furniture: put(state, ['wall-shelf-small', col, row, 2], 'parcel') } })
   advance(state, state.now + 1_000)
-  assert.ok(ownerOf(state).gesture, 'sta montando')
-  return state
+  // il caso può averlo lasciato dove un pacco gli chiude la strada: allora si prova con un'altra partita
+  return ok && ownerOf(state).gesture ? state : fullGame(seed + 1)
+}
+/** Un rifornimento, dal clic in poi: le penne sono un po' allo scarico e un po' in magazzino, e poi c'è il riso. */
+function stocking(): readonly State[] {
+  const state = shopWith(['wall-shelf-large', 2, 2, S], ['wall-shelf-small', 5, 2, S], ['storage-rack-small', 16, 2, S]), [large, small, rack] = state.furniture.slice(-3).map(({ id }) => id)
+  label(state, large, 'penne')
+  label(state, small, 'penne')
+  toDock(state, 0, 'penne', 5)
+  toShelf(state, rack, 1, 'penne', 40)
+  must(state, { do: 'owner.work', work: { kind: 'restockProduct', product: 'penne' } })
+  const seen: State[] = [], owner = ownerOf(state)
+  let doing: unknown = null
+  while (state.tasks.length > 0 && seen.length < 4) {
+    if (owner.gesture !== doing || seen.length === 0) seen.push(structuredClone(state))
+    doing = owner.gesture
+    advance(state, state.now + 100)
+  }
+  return seen
 }
 type Holder = Record<string, unknown>
 /** Ogni voce di un valore, con ciò che la contiene. `kind` è uguale per tutte le righe di un elenco: `.people[].goal`. */
@@ -173,7 +191,8 @@ test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una
   onTheWay(ordered, 60, [['rice', 10]])
   // allo scarico ci stanno sei colli: il settimo aspetta sul camion
   advance(waiting, onTheWay(waiting, 30, [['rice', 70]]).arrives)
-  const games = [fullGame(), newShop(), ordered, waiting].map((state) => ({ state, good: file(state) }))
+  // le più piccole per prime: si rovina la prima che ha quella voce
+  const games = [newShop(), ordered, waiting, ...stocking(), fullGame()].map((state) => ({ state, good: file(state) }))
   for (const { good } of games) assert.equal(why(good), 'aperta')
   /** Di ogni voce, quali tipi ha in una partita vera. Nessun elenco scritto a mano: una voce nuova dello stato entra qui da sola. */
   const seen = new Map<string, Set<string>>()

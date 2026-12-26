@@ -7,6 +7,7 @@ import { applyDev } from '../../src/rules/commands/dev'
 import { ACTION, TRUCK, readSegments } from '../../src/shared/frame'
 import { ownerOf } from '../../src/rules/people/owner'
 import { BusyShop } from './busy'
+import { S, put } from './placing'
 import { clock, newShop } from './shop'
 
 const STEPS = 1_000
@@ -14,10 +15,11 @@ const STEPS = 1_000
 const sound = (state: State, seed: number, step: number): void => assert.deepEqual(check(state), [], `seme ${seed}, passo ${step}, ${clock(state.now)}`)
 const reopen = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))))
 
-/** Si comincia alle 23:10, con i soldi per comprare: a metà della prova passa la mezzanotte. */
+/** Si comincia alle 23:10, con i soldi per comprare e uno scaffale nel retro: a metà della prova passa la mezzanotte. */
 function busyShop(seed: number): BusyShop {
   const state = newShop({ seed })
   applyDev(state, { do: 'dev.money', more: 5_000_000 })
+  put(state, ['storage-rack-small', 15, 2, S])
   advance(state, (23 * 60 + 10) * 1_000)
   return new BusyShop(state, seed)
 }
@@ -25,9 +27,10 @@ function busyShop(seed: number): BusyShop {
 /**
  * Ciò che è raro: in una partita sola può non capitare, in sei sì. `left`: ha smesso un lavoro a metà, o una posa l'ha spostato. `aboard` sono
  * i passi in cui qualcosa aspetta sul camion, `gone` le volte che se n'è andato. `lifted` e `stocked` sono i gesti cominciati di chi
- * rifornisce, `held` i passi in cui si è fermato con la merce in mano.
+ * rifornisce, `held` i passi in cui si è fermato con la merce in mano. `stored` e `returned`: quelli in cui ne posa mentre porta in
+ * magazzino, e mentre rimette a posto.
  */
-const rare = { parcels: 0, left: 0, begun: 0, built: 0, aboard: 0, gone: 0, lifted: 0, stocked: 0, held: 0 }
+const rare = { parcels: 0, left: 0, begun: 0, built: 0, aboard: 0, gone: 0, lifted: 0, stocked: 0, held: 0, stored: 0, returned: 0 }
 
 for (let seed = 1; seed <= 6; seed++) {
   test(`una partita a caso, seme ${seed}: i conti tornano a ogni passo, viene sempre uguale, e riaperta continua uguale`, () => {
@@ -45,6 +48,9 @@ for (let seed = 1; seed <= 6; seed++) {
       rare.stocked += tracts.filter(({ action }) => action === ACTION.stock).length
       if (busy.state.tasks.length === 0 && ownerOf(busy.state).goods.length > 0) rare.held++
       if (busy.state.deliveries.some(({ wake }) => wake === null)) rare.aboard++
+      const kind = ownerOf(busy.state).gesture?.kind === 'put' && busy.state.tasks[0].work.kind
+      if (kind === 'store') rare.stored++
+      if (kind === 'putBack') rare.returned++
       for (const change of message.changes) {
         if (change.is === 'leave' && change.who === TRUCK) rare.gone++
         if (change.is !== 'furniture') continue
@@ -64,6 +70,6 @@ for (let seed = 1; seed <= 6; seed++) {
 test('in sei partite a caso arrivano dei pacchi, si comincia a montarli, si smette a metà e si finisce; e il camion aspetta un posto, e se ne va', () => {
   assert.ok(rare.parcels > 10 && rare.left > 10 && rare.begun > 5 && rare.built > 1 && rare.aboard > 100 && rare.gone > 0, `è successo poco: ${JSON.stringify(rare)}`)
 })
-test('in sei partite a caso si va a prendere la merce, si sistema sui ripiani, e ci si ferma con qualcosa in mano', () => {
-  assert.ok(rare.lifted > 10 && rare.stocked > 5 && rare.held > 50, `è successo poco: ${JSON.stringify(rare)}`)
+test('in sei partite a caso si va a prendere la merce, si sistema sui ripiani, si porta in magazzino, e ciò che resta in mano si rimette a posto', () => {
+  assert.ok(rare.lifted > 10 && rare.stocked > 5 && rare.held > 50 && rare.stored > 20 && rare.returned > 5, `è successo poco: ${JSON.stringify(rare)}`)
 })

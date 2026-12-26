@@ -20,8 +20,8 @@ import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ParcelPage } from '../../src/shared/pages/parcel'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
-import { E, N, S, put, type Piece } from './placing'
-import { assign, inHand, label, restock, restockProduct } from './errands'
+import { E, N, S, W, put, type Piece } from './placing'
+import { assign, inHand, label, restock, restockProduct, standAt, work } from './errands'
 import { go, must, newShop, pass } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
 
@@ -420,4 +420,33 @@ test('la scheda del proprietario che rifornisce dice che cosa sta portando adess
   must(state, restock(rice, 1))
   until(() => inHand(state).length > 0)
   assert.deepEqual([inHand(state).length, card()[2]], [2, [{ product: 'rice', units: 10 }]])
+})
+
+test('la scheda del proprietario con della merce in mano: «Rimetti a posto» c’è finché non la sta già riportando, e se non ci arriva dice perché (SC-59, ME-65)', () => {
+  const state = newShop(), shelf = owned(state, ['wall-shelf-small', 2, 2, S]), no = { code: 'impossible' }
+  owned(state, ['storage-rack-small', 15, 2, S])
+  label(state, shelf, 'rice')
+  toDock(state, 0, 'rice', 10)
+  const card = () => { const { says, can } = read<OwnerPage>(state, 'owner')!; return [says, can] }
+  const until = (isSo: () => boolean): void => { while (!isSo()) pass(state, 0.1) }
+  must(state, restock(shelf, 1))
+  assert.deepEqual(card(), [{ code: 'owner.restock', product: 'rice' }, { stop: null, putBack: no }], 'non ha ancora niente in mano')
+  until(() => inHand(state).length > 0)
+  assert.deepEqual(card(), [{ code: 'owner.restock', product: 'rice' }, { stop: null, putBack: null }])
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual(card(), [{ code: 'owner.idle' }, { stop: no, putBack: null }])
+  must(state, work({ kind: 'putBack' }))
+  assert.deepEqual(card(), [{ code: 'owner.putBack', product: 'rice' }, { stop: null, putBack: no }])
+  until(() => inHand(state).length === 0)
+  assert.deepEqual(card(), [{ code: 'owner.idle' }, { stop: no, putBack: no }])
+  // «Porta in magazzino» si legge così anche mentre va a prendere il collo
+  must(state, work({ kind: 'store' }))
+  assert.deepEqual(card(), [{ code: 'owner.store', product: 'rice' }, { stop: null, putBack: no }])
+  until(() => inHand(state).length > 0)
+  assert.deepEqual(card(), [{ code: 'owner.store', product: 'rice' }, { stop: null, putBack: null }])
+  // chiuso in un angolo fra quattro scaffali, allo scarico non ci torna (PA-38)
+  must(state, { do: 'owner.stop' })
+  for (const [col, row, facing] of [[13, 9, W], [12, 10, N], [13, 11, W], [12, 11, N]] as const) put(state, ['wall-shelf-small', col, row, facing])
+  standAt(state, 13, 10)
+  assert.deepEqual(card(), [{ code: 'owner.idle' }, { stop: no, putBack: { code: 'walk.noWay' } }])
 })

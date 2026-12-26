@@ -2,7 +2,7 @@
 import type { Facing, Time } from '../../shared/basics'
 import type { OwnerWork } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
-import type { Gesture, PersonState, State, Trip } from '../state'
+import type { Gesture, PersonState, State, Stay, Trip } from '../state'
 
 export type WorkKind = OwnerWork['kind']
 export type WorkOf<Kind extends WorkKind> = Extract<OwnerWork, { readonly kind: Kind }>
@@ -16,11 +16,13 @@ export const isGoing = (next: Exclude<Next, null>): next is { readonly go: numbe
 export interface Job<Work = OwnerWork> {
   /** Perché non si può cominciare; `null` se si può. È la stessa funzione che spegne il suo pulsante (SC-10, SC-58). */
   check(state: State, person: PersonState, work: Work): Reason | null
+  /** I ripiani che riempirà, dal primo: si decidono quando l'incarico nasce (ME-54). Nessuno, se non ne riempie. */
+  toFill(state: State, person: PersonState, work: Work): readonly Stay[]
   /**
    * Il viaggio da fare adesso: `now`, quello in corso, se va ancora bene, altrimenti uno nuovo. `null` se non resta niente da portare, e
-   * sempre per un lavoro in cui non si porta niente. Guarda e basta.
+   * sempre per un lavoro in cui non si porta niente. `toFill`: i ripiani che gli restano. Guarda e basta.
    */
-  trip(state: State, person: PersonState, work: Work, now: Trip | null): Trip | null
+  trip(state: State, person: PersonState, work: Work, now: Trip | null, toFill: readonly Stay[]): Trip | null
   /** Che cosa farebbe dalla casella in cui sta, o in cui sta entrando. Guarda e basta: se la pianta cambia si chiede di nuovo. */
   next(state: State, person: PersonState, work: Work, trip: Trip | null): Next
   /** Un lavoro arriva da un comando: nella partita entra solo ciò che è suo. */

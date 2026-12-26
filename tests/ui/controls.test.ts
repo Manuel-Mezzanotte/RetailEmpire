@@ -104,12 +104,22 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   assert.equal(controls.close(), false, 'non c’era niente da chiudere')
   controls.openTablet('build')
   assert.deepEqual([controls.close(), open().is], [true, 'nothing'])
-  // per ora ha una scheda solo un arredo: il pavimento, il proprietario e un cliente valgono come il negozio vuoto
-  for (const thing of [{ cell: FAR }, { owner: true }, { person: 3 }] as const) {
+  // ciò che non ha una scheda vale come il negozio vuoto: il pavimento, e per ora un muro, un cliente e l'insegna
+  for (const thing of [{ cell: FAR }, { wall: { col: 3, row: 4, floor: 0, side: 'north' }, side: 0 }, { person: 3 }, { sign: true }] as const) {
     pick({ furniture: 7 })
     pick(thing)
     assert.equal(open().is, 'nothing', JSON.stringify(thing))
   }
+})
+
+test('SC-36: un clic apre anche la scheda dello scarico, del camion e del proprietario, e nel negozio resta scelto quello', (t) => {
+  const { open, pick, drawn } = start(t)
+  for (const [of, thing] of [['dock', { dock: true }], ['truck', { truck: true }], ['owner', { owner: true }]] as const) {
+    pick(thing)
+    assert.deepEqual([open(), drawn()], [{ is: 'card', of, shelf: null }, [`select ${JSON.stringify(thing)}`]])
+  }
+  pick({ cell: FAR })
+  assert.deepEqual([open(), drawn()], [{ is: 'nothing' }, ['select null']])
 })
 
 test('SC-42: un clic compra l’arredo al prezzo che si legge, una volta sola, e poi in mano non resta niente', async (t) => {

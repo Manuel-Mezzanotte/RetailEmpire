@@ -1,0 +1,19 @@
+'use client'
+
+import type { SpaceLeft } from '@/shared/pages/stockroom'
+import { tablet } from '@/text'
+import { useTexts } from '../language'
+import { Info } from './info'
+
+/** Quanto posto resta negli scaffali del retro: in «Magazzino» (SC-80) e nella scheda dello scarico (SC-59). Nella barra, la parte piena è la merce. */
+export function RoomLeft({ room: { free, space } }: { readonly room: SpaceLeft }) {
+  const { info, words } = useTexts(tablet).products
+  if (space === 0) return <p className="flex min-h-9 shrink-0 items-center">{words.noRacks}</p>
+  return (
+    <div className="flex min-h-9 shrink-0 items-center gap-3">
+      <span aria-hidden className="h-2 max-w-56 min-w-8 flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${100 - (free * 100) / space}%` }} /></span>
+      <p className="font-semibold">{words.roomLeft({ free, space })}</p>
+      <Info about={words.room}>{info.room}</Info>
+    </div>
+  )
+}

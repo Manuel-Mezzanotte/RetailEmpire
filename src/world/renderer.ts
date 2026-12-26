@@ -109,6 +109,7 @@ export class Renderer {
 
   /** Quello che la tela mostra adesso, disegnato di nuovo: chi la copia deve farlo subito, prima che il browser la svuoti. */
   get picture(): HTMLCanvasElement { return this.canvas }
+  get stopped(): boolean { return this.gl.getContext().isContextLost() }
 
   dispose(): void {
     this.canvas.removeEventListener('webglcontextlost', this.onLost)
