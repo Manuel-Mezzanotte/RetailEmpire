@@ -21,7 +21,13 @@ class TestPainter implements Painter {
   scene: Scene | null = null
   drawn = 0
   closed = false
-  open(scene: Scene): Promise<void> { this.scene = scene; return Promise.resolve() }
+  /** Quando arrivano i modelli: di solito subito. */
+  models: Promise<void> = Promise.resolve()
+  async load(_: Scene, progress: (done: number) => void): Promise<void> {
+    await this.models
+    progress(1000)
+  }
+  build(scene: Scene): void { this.scene = scene }
   changed(): void { /* niente da rifare */ }
   resize(): void { /* la tela è finta */ }
   settings(): void { /* idem */ }
@@ -52,9 +58,9 @@ export function openPage() {
     addEventListener: (name: string, listener: Listener) => { listeners.set(name, listener) },
     removeEventListener: (name: string) => { listeners.delete(name) },
   }
-  let waiting: ((now: number) => void) | null = null, now = 0
+  let waiting: ((now: number) => void) | null = null, now = 0, watched = false
   Object.assign(globalThis, {
-    ResizeObserver: class { observe(): void { /* la tela non cambia misura */ } disconnect(): void { /* idem */ } },
+    ResizeObserver: class { observe(): void { watched = true } disconnect(): void { watched = false } },
     requestAnimationFrame: (next: (now: number) => void) => { waiting = next; return 1 },
     cancelAnimationFrame: () => { waiting = null },
   })
@@ -69,7 +75,9 @@ export function openPage() {
     })
   }
   const page = {
-    world, events, painter, listeners,
+    world, events, painter,
+    /** Che cosa sta ancora ascoltando: i gesti del mouse, la misura della tela, il prossimo fotogramma. */
+    get awake(): string[] { return [...listeners.keys(), ...(watched ? ['resize'] : []), ...(waiting ? ['frame'] : [])] },
     async open(all: Snapshot): Promise<void> {
       await world.open(all, null)
       now = performance.now()
@@ -85,6 +93,8 @@ export function openPage() {
         next?.(now)
       }
     },
+    /** Il browser si blocca, o la pagina resta nascosta. */
+    freeze(seconds: number): void { now += seconds * 1000 },
     /** Il mouse va su un punto del pavimento, in metri. */
     pointAt(x: number, z: number): void {
       Object.assign(mouse, painter.camera.toScreen(x, 0, z))

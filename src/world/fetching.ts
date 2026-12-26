@@ -10,18 +10,17 @@ const AGAIN = 20_000
 export class Fetching {
   private readonly asked = new Set<CatalogId>()
   private readonly later = new Map<CatalogId, ReturnType<typeof setTimeout>>()
+  private closed = false
 
   /** `arrived`: di questo arredo adesso c'è qualcosa da disegnare, o c'è di meglio. */
   constructor(private readonly library: Library, private readonly arrived: (id: CatalogId) => void) {}
-
-  /** Qualcosa sta arrivando: intanto si continua a disegnare, anche a gioco fermo. */
-  get busy(): boolean { return this.asked.size > 0 }
 
   want(id: CatalogId): void {
     if (this.asked.has(id) || this.later.has(id) || this.library.has(id)) return
     this.asked.add(id)
     this.library.want({ furniture: [id] }).catch((error: unknown) => {
       report(error)
+      if (this.closed) return
       this.library.lend(id)
       this.later.set(id, setTimeout(() => {
         this.later.delete(id)
@@ -31,7 +30,7 @@ export class Fetching {
   }
 
   close(): void {
+    this.closed = true
     for (const timer of this.later.values()) clearTimeout(timer)
-    this.later.clear()
   }
 }

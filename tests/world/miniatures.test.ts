@@ -107,3 +107,25 @@ test('formati, 11: cambiando lingua o colore l’immagine si rifà; chiudendo lo
   assert.equal(alive.size, 0, 'nemmeno quella che si stava ancora disegnando')
   assert.equal(drawing.length, 6, 'chi aspettava non si disegna più')
 })
+
+test('formati, 11: chiuso lo studio non resta nessuna immagine in memoria, nemmeno quella che si stava disegnando', SOON, async () => {
+  const { book, alive, drawn } = studio()
+  const shelf = book.draw({ model: 'wall-shelf-small' }, HOW)
+  await drawn()
+  assert.ok(alive.has(await shelf))
+  const late = book.draw(front('Merc'), HOW)
+  book.close()
+  assert.equal(alive.size, 0)
+  await drawn()
+  await late
+  assert.equal(alive.size, 0)
+})
+
+test('formati, 11: se lo studio si chiude mentre disegna, ciò che non riesce non è un errore, e non si disegna altro', SOON, async () => {
+  const { book, drawing, settle } = studio(), told: string[] = []
+  for (const name of ['wall-shelf-small', 'wall-shelf-large', 'gondola-small']) book.draw({ model: name }, HOW).then(() => told.push(name), (error: unknown) => told.push(String(error)))
+  book.close()
+  for (const { fail } of drawing) fail()
+  await settle()
+  assert.deepEqual([told, drawing.length], [[], 2])
+})

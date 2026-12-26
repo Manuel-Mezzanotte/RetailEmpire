@@ -1,4 +1,4 @@
-// Le tabelle e le frasi di docs/CATALOGO.md che si ricavano dai sette file. Si confrontano cella per cella, e si possono riscrivere con
+// Le tabelle e le frasi di docs/CATALOGO.md che si ricavano dagli otto file. Si confrontano cella per cella, e si possono riscrivere con
 // `npm run catalog -- --page`. Le parole scritte a mano, come il significato di una colonna, restano come sono.
 import { GROUPS, tally, type Check } from './check'
 import { anyRows, codes, FILE_NAMES, list, words, type FileName, type Row } from './csv'
@@ -163,9 +163,10 @@ function tablesOf(view: View): PageTable[] {
     head: 'Ruolo | Tipo | Postazione | Lo apre | Fase | Divisa di partenza',
     rows: () => [...view.roles.values()].map((role) => [role.nome_it, role.tipo === 'lavora' ? 'Lavora' : 'Decide', ranges(codes(role.postazione)), opener(role.nodo), role.fase, role.divisa]),
   }, {
-    head: 'Fase | Arredi | Prodotti | Varianti | Ruoli | Nodi | Struttura, insegne e terreni | Forme nuove | Famiglie di modelli nuove (`kit`)',
+    head: 'Fase | Arredi | Prodotti | Varianti | Materiali | Ruoli | Nodi | Struttura, insegne e terreni | Forme nuove | Famiglie di modelli nuove (`kit`)',
     rows: () => {
-      const counted = [furniture, view.basic, view.variants, [...view.roles.values()], nodes, [...view.structure.values()], shapes, [...kits.values()].map((pieces) => ({ fase: firstPhase(pieces) }))]
+      const newKits = [...kits.values()].map((pieces) => ({ fase: firstPhase(pieces) }))
+      const counted = [furniture, view.basic, view.variants, [...view.supplies.values()], [...view.roles.values()], nodes, [...view.structure.values()], shapes, newKits]
       const columns = counted.map(byPhase)
       return [...PHASES.map((phase, i) => [phase, ...columns.map((column) => column[i])]), totals('Totale', counted.map((rows) => rows.length))]
     },
@@ -221,7 +222,7 @@ const marginOf = (product: Row<'prodotti'>): number => 1 - hundredths(product.co
 
 // ---------------------------------------------------------------- le frasi
 function sentencesOf(view: View, checks: readonly Check[]): Sentence[] {
-  const furniture = [...view.furniture.values()], all = [...view.products.values()], shapes = [...view.shapes.values()], kits = kitsOf(view)
+  const furniture = [...view.furniture.values()], all = [...view.products.values()], supplies = [...view.supplies.values()], shapes = [...view.shapes.values()], kits = kitsOf(view)
   const title = (code: string): string => `${small(view.piece(code).nome_it)} (${code})`, price = (id: string): number => hundredths(view.product(id).prezzo), euro = (code: string): number => Number(view.piece(code).prezzo)
   const count = <T>(things: readonly T[], right: (thing: T) => boolean): number => things.filter(right).length, group = (name: string): number => count(shapes, (shape) => shape.gruppo === name)
   const inStore = (climate: string): string => ranges(view.stockroom().filter((piece) => piece.ambiente === climate).map((piece) => piece.codice))
@@ -235,10 +236,11 @@ function sentencesOf(view: View, checks: readonly Check[]): Sentence[] {
 
   const pasta = view.product('spaghetti'), milk = view.product('fresh-milk'), fridge = view.piece('017'), rack = view.piece('118'), inShelf = view.capacity(fridge, milk), forMilk = Math.floor(24 / inShelf)
   const [small1, large1] = [view.piece('001'), view.piece('002')], extra = euro('002') - 2 * euro('001'), gain = price('spaghetti') - hundredths(pasta.costo), inRack = Number(rack.ripiani) * view.capacity(rack, pasta)
+  const bags = view.goods('paper-bags'), checkout = view.piece('108'), inCheckout = view.capacity(checkout, bags)
   const elena = price('fresh-milk') + price('coffee') + price('cookies') + price('cereal'), marco = 2 * price('fresh-milk') + 3 * price('spaghetti') + price('tomatoes') + price('cookies') + price('chocolate')
 
   return [
-    say`voce per voce: ${furniture.length} arredi, ${view.basic.length} prodotti e ${view.variants.length} varianti, ${view.roles.size} ruoli, ${view.nodes.size} nodi dell'albero.`,
+    say`voce per voce: ${furniture.length} arredi, ${view.basic.length} prodotti e ${view.variants.length} varianti, ${supplies.length === 1 ? 'un materiale' : `${supplies.length} materiali`}, ${view.roles.size} ruoli, ${view.nodes.size} nodi dell'albero.`,
     say`| I ${view.basic.length} prodotti e le ${view.variants.length} varianti: etichetta`,
     say`il frigo per bevande (021) ha \`${view.piece('021').dati}\`. Elenchi`,
     say`per temperatura. Normale: ${inStore('normale')}. Freddo: ${inStore('freddo')}. Gelo: ${inStore('gelo')}.`,
@@ -249,13 +251,13 @@ function sentencesOf(view: View, checks: readonly Check[]): Sentence[] {
     say`In tutto i nomi sono ${parts.length}: ${parts.join(', ')}.`,
     say`la guida scrive sia il costo sia il prezzo, ${joined(odd.map((product) => `${small(product.nome_it)} (${percent(marginOf(product))})`))}. Quanto deve lasciare`,
     say`nella lingua del gioco. ${labelled} voci su ${all.length} hanno la scritta sulla confezione. Le altre ${all.length - labelled}, freschi`,
-    say`· Forma e colore.** ${shapes.length} forme bastano per ${all.length} voci: ${group('confezione')} confezioni, ${group('fresco')} freschi, ${group('oggetto')} oggetti. Nello`,
+    say`· Forma e colore.** ${shapes.length} forme bastano per ${all.length + supplies.length} voci: ${group('confezione')} confezioni, ${group('fresco')} freschi, ${group('oggetto')} oggetti. Nello`,
     say`Le hanno ${sized.length} prodotti su ${all.length}. In ${stretched.size} di questi cambiano anche le proporzioni, non solo la grandezza: per esempio ${joined(ODD_SHAPES.filter((id) => stretched.has(id)).map((id) => small(view.product(id).nome_it)))}. \`fase`,
     say`\n${wanted('alta')} prodotti hanno richiesta alta, ${wanted('media')} media, ${wanted('bassa')} bassa. ${similar.length} hanno almeno un simile, in ${new Set(similar).size} gruppi. ${count(all, (product) => view.data(product).has('impulso'))} si comprano d'impulso.`,
-    say`si possono comprare gli arredi ${joined(free.map((piece) => title(piece.codice)))}; i dieci prodotti della Dispensa; della struttura ${joined(freeStructure.map((row) => small(row.nome_it)))}. *Perché`,
+    say`si possono comprare gli arredi ${joined(free.map((piece) => title(piece.codice)))}; i dieci prodotti della Dispensa; dei materiali ${joined(supplies.filter((supply) => supply.nodo === 'partenza').map((supply) => small(supply.nome_it)))}; della struttura ${joined(freeStructure.map((row) => small(row.nome_it)))}. *Perché`,
     say`Gli ultimi ${last} arredi sono gli uffici di chi decide`,
     say`Alla fine della fase 4 nel gioco ci sono quindi ${furniture.length - last} arredi su ${furniture.length}.`,
-    say`il lavoro vero non sono ${furniture.length} arredi e ${all.length} prodotti, ma ${kits.size} famiglie e ${shapes.length} forme.`,
+    say`il lavoro vero non sono ${furniture.length} arredi e ${all.length + supplies.length} fra prodotti e materiali, ma ${kits.size} famiglie e ${shapes.length} forme.`,
     say`\n${kits.size} famiglie per ${furniture.length} arredi: ${kits.size - single.length} ne contengono più di uno, ${single.length} sono pezzi unici.`,
     say`Altri ${single.length} arredi sono pezzi unici, uno per famiglia: ${single.map(title).join(', ')}.\n`,
 
@@ -265,6 +267,7 @@ function sentencesOf(view: View, checks: readonly Check[]): Sentence[] {
     say`Un pezzo solo: ${CARRIED.map((id) => `${small(view.product(id).nome_it)} → ${view.product(id).trasporto}`).join(', ')}.\n`,
     say`Elena: latte ${money(price('fresh-milk'))}, caffè ${money(price('coffee'))}, biscotti ${money(price('cookies'))} e cereali ${money(price('cereal'))} fanno ${money(elena)} €. Marco: due bottiglie di latte, tre pacchi di pasta da ${money(price('spaghetti'))}, pomodori ${money(price('tomatoes'))}, biscotti e cioccolato ${money(price('chocolate'))} fanno ${money(marco)} €.`,
     say`Un posto auto standard (260) costa ${thousands(euro('260'))} €. Con la colonnina (265, ${thousands(euro('265'))} €) diventa il «posto con ricarica» da ${thousands(euro('260') + euro('265'))} €.`,
+    say`Una cassa compatta (108) ha un ripiano da ${checkout.spazio}, e una busta di carta ne occupa ${decimal(hundredths(bags.ingombro))}: ce ne stanno ${inCheckout}, cioè ${inCheckout / Number(bags.pezzi_collo)} colli da ${bags.pezzi_collo}. Un collo costa ${money(Number(bags.pezzi_collo) * hundredths(bags.costo))} €, una busta ${money(hundredths(bags.costo))} €.`,
     say`si ferma se qualcosa non torna. Sono ${checks.length} controlli.`,
   ]
 }

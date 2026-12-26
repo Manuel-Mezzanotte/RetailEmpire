@@ -111,7 +111,8 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   da fare: passing (7.7), le scatole di persone e arredi in picking (6.2), signals (icone, contorni, incassi), outdoor (camion, auto, alberi, stagioni)
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
 src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
-tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri
+tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
+                            `/dev/style` in un browser, con le fotografie di `pictures.ts`
 ```
 
 **I calcoli stanno separati dal disegno.** Posti sui ripiani, movimento, selezione e divisione in quadri sono funzioni che non conoscono né three.js né il browser. Così si provano in Node in un attimo, come in AI Giants.
@@ -122,14 +123,14 @@ tests/world/                prove senza browser; `running.ts` fa andare il negoz
 - **Legge i tratti dentro `frame` e restituisce subito il blocco**, con l'avviso `spare`. *Perché:* le regole lo riempiono di nuovo, e il browser non deve crearne e buttarne dieci al secondo.
 - **`open` finisce quando si può giocare:** modelli scaricati, negozio pronto e ogni materiale già disegnato una volta (sezione 11). Intanto `loading` fa avanzare la barra (SC-25).
 - **Non svuota mai la mano da solo**, e dopo un clic che compra aspetta `answer` (6.3).
-- **`close` libera tutto:** forme, texture, ascolti. Aprendo dieci partite di fila la memoria non deve crescere. ❓
+- **`close` libera tutto:** forme, texture, ascolti e la scheda grafica, che altrimenti resta occupata finché il browser non fa pulizia. Aprendo dieci partite di fila la memoria torna ogni volta libera. ✅
 
 ### La pagina `/dev/style`
 
 La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le persone B e i mobili A. La pagina è rimasta ed è il modo più svelto di guardare il negozio: tutto è vero, solo le regole sono quelle finte. ✅
 
-- **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, il clic destro manda il proprietario in una casella.
-- **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena.
+- **Cinque clienti, il proprietario, lo scarico e il camion** vanno da soli. La barra spaziatrice ferma il tempo, L cambia lingua, il clic destro manda il proprietario in una casella.
+- **Nell'indirizzo si sceglie che cosa guardare:** `quality`, `language`, `walls=high`, `grid`, da quanti secondi il negozio è aperto (`from`) e la vista (`x`, `z`, `distance`, `turn`). Lo stesso indirizzo fa vedere sempre la stessa scena. Con `hold` si ha in mano un arredo o un pezzo di muro, scritto con il suo nome nel catalogo; con `late` i modelli che servono dopo l'apertura arrivano solo quando si preme M.
 - **`/dev/style/pictures` mostra le miniature** (4.6): l'insegna cambia mentre si scrive il nome, e accanto c'è quanto ci ha messo.
 
 ---
@@ -146,7 +147,8 @@ La sosta sullo stile (AS-11) è finita il 25 dicembre: Manuel ha scelto le perso
 - **Fuori dai quadri** si disegnano soltanto la sagoma in posa, l'arredo in montaggio, il contorno e le miniature. Un arredo che si sta spostando resta nel suo quadro finché il giocatore non conferma, perché il negozio continua a usarlo (CO-67).
 - **Gli attrezzi con le ruote** (130, 131 e 132) stanno nei quadri quando sono fermi. Quando qualcuno li usa si nascondono lì e si disegnano davanti a lui, con i colli sopra. 💡
 - **I quadri di tutti i piani restano in memoria.** Cambiare piano li accende e li spegne. Il massimo è 1.500 arredi in tutto (CO-109): 81 MB. ✅
-- **Se manca un modello** compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
+- **Se manca un modello**, cioè il sito non ce l'ha, compare una scatola grigia grande quanto l'ingombro, con il codice scritto sopra. Il gioco non si ferma. A ogni consegna `npm run models:check` elenca i modelli che mancano, e basta; a fine fase, con `-- --phase 1 --all`, si ferma se ne manca uno ([modelli.md](modelli.md), 2).
+- **Se manca la rete** dipende da quando. All'apertura ci si ferma e si propone «Riprova» (SC-25; [TECNICA](../TECNICA.md), 7). *Perché:* mancherebbero tutti insieme, e si aprirebbe un negozio di sole scatole, senza muri e senza persone. A partita aperta si continua (PA-102): l'arredo appena comprato è una scatola grigia, ogni 20 secondi si riprova, e il modello ne prende il posto appena arriva, anche in pausa. ✅
 
 **I colori** stanno in una texture: una riga per arredo e una per prodotto, una colonna per zona. Una seconda texture, uguale, dice quanto ogni zona è opaca, metallica o luminosa. Tutte e due si riempiono con ciò che il modello dichiara in `zones` ([modelli.md](modelli.md), 3.2); dove c'è scritto `main` o `second` va il colore aziendale. «Dipingi» riscrive la riga di quell'arredo (`addUpdateRange`) e non rifà nient'altro. L'anteprima fa la stessa cosa e non disturba le regole: a loro arriva un comando solo, con «Applica» (SC-51). «Annulla» rimette i numeri di prima. Se cambiano i colori aziendali si riscrivono solo le parti che li usano ancora (AS-23). 1.500 arredi e 289 prodotti stanno nelle 2.048 righe che WebGL 2 garantisce. Ciò che è piatto per terra, come i posti auto, non conta fra i 1.500 (CO-109): ogni modello usa una riga sola, e un pezzo ne prende una sua soltanto se lo si dipinge. 💡 Non si crea mai un materiale nuovo per un colore. 💡
 
@@ -193,10 +195,10 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 | Da scaricare | niente | niente |
 | Le stesse come immagini, in due lingue | 1,5 MB | 2,7 MB |
 
-- **Le etichette sono due, in due texture.** 💡 Quella della confezione ce l'hanno 178 prodotti: gli altri sono freschi e oggetti. Quella del collo ce l'hanno tutti e 289. *Perché non la stessa:* la prima ha le proporzioni della confezione, e su una scatola verrebbe stirata. Per i righelli è sei volte più alta che larga, per gli spaghetti sei volte più larga che alta. ✅ calcolato
+- **Le etichette sono due, in due texture.** 💡 Quella della confezione ce l'hanno 178 prodotti: gli altri sono freschi e oggetti. Quella del collo ce l'hanno tutti e 289, e le buste di carta delle casse. *Perché non la stessa:* la prima ha le proporzioni della confezione, e su una scatola verrebbe stirata. Per i righelli è sei volte più alta che larga, per gli spaghetti sei volte più larga che alta. ✅ calcolato
 - **Quanto pesano.** Le confezioni hanno 256 punti in Alta e 128 nelle altre qualità, i colli sempre 128: in tutto 83 MB in Alta, 39 in Media e Bassa. ✅ calcolato, dentro i limiti della sezione 9.
-- **Quanti strati servono.** WebGL 2 ne garantisce 256. I prodotti sono 244 fino alla fase 4 e 289 nella 5: dove gli strati sono solo 256, i colli si dividono in due texture. 💡 Tutti i Firefox osservati ne hanno almeno 512. 📖 [web3dsurvey](https://web3dsurvey.com/webgl2/parameters/MAX_ARRAY_TEXTURE_LAYERS)
-- **Da vicino si leggono.** I 356 nomi delle confezioni e i 578 dei colli, in italiano e in inglese, ci stanno tutti. In Full HD un vasetto si legge fino a circa 5 metri, una bottiglia fino a 7, una scatola grande fino a 20; su uno schermo Retina il doppio. ✅
+- **Quanti strati servono.** WebGL 2 ne garantisce 256. I colli sono 245 fino alla fase 4 e 290 nella 5: dove gli strati sono solo 256, si dividono in due texture. 💡 Tutti i Firefox osservati ne hanno almeno 512. 📖 [web3dsurvey](https://web3dsurvey.com/webgl2/parameters/MAX_ARRAY_TEXTURE_LAYERS)
+- **Da vicino si leggono.** I 356 nomi delle confezioni e i 580 dei colli, in italiano e in inglese, ci stanno tutti. In Full HD un vasetto si legge fino a circa 5 metri, una bottiglia fino a 7, una scatola grande fino a 20; su uno schermo Retina il doppio. ✅
 - **Da lontano restano pulite.** Alla distanza normale il nome non si legge, ma forma, colore e pittogramma bastano a distinguere. Le copie rimpicciolite (`mipmap`) riducono lo sfarfallio di 2-3 volte. ✅
 - L'etichetta si disegna con le proporzioni vere di quel prodotto, altrimenti la scritta si stira. Se è più di due volte e mezzo più alta che larga, come su un righello, il nome va in verticale. 💡
 - Prima di disegnare si aspetta che il carattere del gioco sia caricato, altrimenti il browser ne usa un altro.
@@ -457,7 +459,7 @@ tick(dt: number) {                              // dt: secondi dall'ultimo fotog
     if (lag < 0.2) return
     waiting = false
   }
-  const rate = pace * clamp(1 + (lag - 0.2) * 0.5, 0.85, 1.25)
+  const rate = pace * Math.min(1.25, 1 + (lag - 0.2) * 0.5)
   t = Math.min(rules, t + dt * (paused ? Math.max(1, rate) : rate))    // in pausa raggiunge le regole e si ferma
 }                                               // quando il gioco riparte, waiting torna vero
 ```
@@ -533,7 +535,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 | Qualcuno va in bagno (CL-158, fase 4) | Cestino e carrello restano fuori, il primo a terra accanto alla porta, il secondo dov'è. Non hanno il contorno, perché non sono abbandonati. La porta, che è un'anta come le altre (4.1), si apre; lui entra al suo passo fino a `stand_1` e la porta si chiude. Finché è dentro non si disegna, non si clicca e nessuno si scosta per lui: un clic lì sceglie il bagno. Uscendo fa il contrario, sempre dentro il tempo della regola. 💡 ❓ |
 | Si carica una partita salvata a metà di un gesto | Le regole mandano il tratto in corso con i suoi tempi. Il gesto riprende dal punto giusto, ma il gioco parte in pausa (PA-48). |
 | Si cambia qualità | Si rifanno etichette, ombre e materiali. La partita non se ne accorge. |
-| La scheda grafica si ferma e riparte | Il mondo avvisa (`lost`, poi `back`) e la pagina mette in pausa. three.js ricarica da solo modelli e tabelle; etichette, scritte, riflessi e ombre li rifacciamo noi, altrimenti le etichette restano nere. ✅ Rifatti, l'immagine è identica. |
+| La scheda grafica si ferma e riparte | Il mondo avvisa (`lost`, poi `back`) e la pagina mette in pausa. three.js ricarica da solo modelli e tabelle; etichette, scritte, riflessi e ombre li rifacciamo noi, altrimenti le etichette restano nere. ✅ Rifatti, l'immagine è identica, anche se il gioco è in pausa. |
 
 ### 7.7 Incrociarsi senza attraversarsi
 
@@ -610,7 +612,7 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 | 400 | 12 (6,7) | 8 (3,5) | 5 (2,0) | 260 (133) | 6 M (3,0) | 3,5 M (1,6) |
 | Isolato | 14 (8,1) | 9 (5,7) | 6 (3,5) | 280 (135) | 7 M (3,7) | 4 M (2,3) |
 
-I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 92 forme della merce insieme (78 del catalogo, 14 su misura).
+I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 93 forme della merce insieme (79 del catalogo, 14 su misura).
 
 La guida (pag. 117) mette i 200 clienti su due piani. Qui stanno tutti su un piano solo: è il caso più pesante, perché si disegna solo il piano scelto.
 

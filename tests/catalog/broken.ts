@@ -9,7 +9,7 @@ import type { Documents } from '../../scripts/rules/catalog/view'
 export const REAL = readSources(path.resolve(import.meta.dirname, '../..')) as Sources & { readonly documents: Documents }
 assert.ok(REAL.documents, 'per queste prove ci vogliono la guida, i capitoli e CATALOGO.md')
 
-/** Il testo dei sette file e di CATALOGO.md, da cambiare. */
+/** Il testo degli otto file e di CATALOGO.md, da cambiare. */
 interface Texts { readonly files: Record<FileName, string>; page: string }
 export type Change = (texts: Texts) => void
 type Cell = string | ((old: string) => string)
@@ -51,7 +51,7 @@ const dearer = (price: string): string => (Number(price) * 1.6).toFixed(2)
 
 type Case = readonly [name: string, ...changes: Change[]]
 export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
-  'I sette file hanno': [
+  'Gli otto file hanno': [
     ['intestazione', inText('nodi', 'richiede', 'requisiti')],
     ['una colonna in meno in una riga', inText('ruoli', ';lavora;108-111;', ';lavora;')],
     ['parentesi quadre', set('arredi', '001', { note: '[posa=pavimento]' })],
@@ -62,11 +62,13 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['nome vuoto', set('arredi', '001', { nome_en: '' })],
     ['struttura: muro senza misura', set('struttura', 'structure-low-wall', { largo: '' })],
     ['spazio senza ripiani', set('arredi', '070', { spazio: '10' })],
+    ['un materiale senza ambiente', set('materiali', 'paper-bags', { ambiente: '' })],
   ],
   'Gli id sono': [
     ['id maiuscolo', set('prodotti', 'rice', { id: 'Rice' })],
     ['id ripetuto fra due file', set('arredi', '280', { id: 'rice' })],
     ['id con il prefisso di un altro', set('arredi', '280', { id: 'node-bin' })],
+    ['un materiale con l’id di un prodotto', set('materiali', 'paper-bags', { id: 'rice' })],
     ['struttura: id senza prefisso', set('struttura', 'structure-low-wall', { id: 'low-wall' })],
   ],
   'Nessun nome ripetuto': [
@@ -75,6 +77,8 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
   ],
   'I numeri sono numeri': [
     ['un solo decimale', set('prodotti', 'rice', { costo: '2.0' })],
+    ['un materiale con un solo decimale', set('materiali', 'paper-bags', { costo: '0.1' })],
+    ['un collo da niente', set('materiali', 'paper-bags', { pezzi_collo: '0' })],
     ['attrattiva con la virgola', set('arredi', '004', { attrattiva: '1.5' })],
     ['fonte sconosciuta', set('arredi', '004', { fonte: 'boh' })],
     ['Manuel senza data', set('prodotti', 'beer', { note: '' })],
@@ -150,6 +154,8 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
   'Chi espone merce ha un lato': [
     ['scaffale senza lato clienti', set('arredi', '004', { accesso_clienti: 'nessuno' })],
     ['deposito con lato clienti', set('arredi', '119', { accesso_clienti: 'fronte' })],
+    ['cassa senza lato clienti', set('arredi', '108', { accesso_clienti: 'nessuno' })],
+    ['cassa che nessuno può rifornire', set('arredi', '112', { accesso_addetti: 'nessuno' })],
   ],
   'Ogni arredo che espone merce dice': [
     ['senza luce', set('arredi', '004', { dati: '' })],
@@ -190,13 +196,15 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
   ],
   'Etichette in maiuscolo': [
     ['etichetta di 15 caratteri', set('prodotti', 'rice', { etichetta_it: 'RISO BIANCHISSI' })],
+    ['un materiale in minuscolo', set('materiali', 'paper-bags', { etichetta_en: 'Paper bags' })],
   ],
   'Due prodotti con la stessa': [
     ['taglieri come il cioccolato', set('prodotti', 'cutting-boards', { colore: 'marrone' })],
-    ['due uguali nello stesso reparto', set('prodotti', 'penne', { forma: 'shape-long-box', colore: 'blu' })],
+    ['due uguali nello stesso reparto', set('prodotti', 'penne', { forma: 'shape-pasta-pack', colore: 'blu' })],
   ],
   'Il colore di ogni prodotto': [
     ['colore che non c’è', set('prodotti', 'rice', { colore: 'fucsia' })],
+    ['un materiale di un colore che non c’è', set('materiali', 'paper-bags', { colore: 'avana' })],
   ],
   'Chi non è grande': [
     ['misure fuori scala', set('prodotti', 'tablets', { dati: (data) => data.replace(/misure=\S+/, 'misure=90x1x90') })],
@@ -237,6 +245,23 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['conteggio di una forma', set('forme', 'shape-box', { prodotti: '11' })],
     ['una forma senza prodotti', set('forme', 'shape-cheese-wedge', { prodotti: '0', varianti: '0' }), ...['parmesan', 'pecorino', 'gorgonzola', 'aged-cheese'].map((id) => set('prodotti', id, { forma: 'shape-tub' }))],
     ['arredo che non espone niente', set('forme', 'shape-bananas', { arredi_adatti: '036-040,043' })],
+    ['un prodotto alla cassa', set('forme', 'shape-bananas', { arredi_adatti: '036-040,108' })],
+    ['le buste su uno scaffale', set('forme', 'shape-bag-bundle', { arredi_adatti: '001,108-113' })],
+    ['le buste contate fra i prodotti', set('forme', 'shape-bag-bundle', { prodotti: '1' })],
+    ['le buste in fase 2', set('forme', 'shape-bag-bundle', { fase: '2' })],
+  ],
+  'Ogni cassa, con il cassiere': [
+    ['una cassa da 600 buste', set('arredi', '108', { spazio: '60' })],
+    ['una cassa che non tiene niente', set('arredi', '109', { ambiente: '', ripiani: '', spazio: '' })],
+    ['una cassa fredda', set('arredi', '110', { ambiente: 'freddo' })],
+    ['una cassa dove le buste non entrano', set('forme', 'shape-bag-bundle', { arredi_adatti: '108-110,112,113' })],
+    ['un’isola con un ripiano solo', set('arredi', '113', { ripiani: '1' })],
+    ['le buste alla postazione di assistenza', set('arredi', '114', { ambiente: 'normale', ripiani: '1', spazio: '50' })],
+    ['un collo da 200', set('materiali', 'paper-bags', { pezzi_collo: '200' })],
+  ],
+  'Ogni materiale si può': [
+    ['un collo troppo grande', set('materiali', 'paper-bags', { pezzi_collo: '400' })],
+    ['un materiale da tenere al gelo', set('materiali', 'paper-bags', { ambiente: 'gelo' })],
   ],
   '11 ruoli': [
     ['postazione mancante', set('ruoli', 'role-cashier', { postazione: '108-110' })],
@@ -297,6 +322,7 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['struttura: anello sbagliato', set('struttura', 'structure-low-wall', { anello: '3' })],
     ['struttura: nodo sbagliato', set('struttura', 'structure-column', { nodo: 'node-stairs' })],
     ['prodotto che l’anello non elenca', set('prodotti', 'jeans', { nodo: 'node-shirts' })],
+    ['materiale che nessun anello apre', set('materiali', 'paper-bags', { nodo: 'node-cashier' })],
     ['anello senza testo', set('nodi', 'node-director', { testo_3: '' })],
   ],
   'Nessun anello è vuoto': [
@@ -355,10 +381,11 @@ export const BROKEN: Readonly<Record<string, readonly Case[]>> = {
     ['un prezzo cambiato nel file', set('arredi', '177', { prezzo: '490' })],
   ],
   'CATALOGO.md non ha buchi': [
-    ['numerazione con un buco', inPage('**CA-20 · ', '**CA-42 · ')],
+    ['numerazione con un buco', inPage('**CA-20 · ', '**CA-43 · ')],
     ['collegamento rotto', inPage('(tecnica/modelli.md)', '(tecnica/modello.md)')],
     ['colonna della struttura non spiegata', inPage('| `misura`, `largo`, `profondo` |', '| misura |')],
     ['colonna non spiegata', inPage('| `mansioni` |', '| mansioni |')],
+    ['colonna dei materiali non spiegata', inPage('`pezzi_collo`, `costo`, `nodo`', 'pezzi_collo, `costo`, `nodo`')],
     ['parola non spiegata', inPage('| `impulso` |', '| impulso |')],
   ],
   'Le pagine della guida': [

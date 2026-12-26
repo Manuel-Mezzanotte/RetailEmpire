@@ -6,13 +6,21 @@ import { useTexts } from '../language'
 import { report } from '../report'
 import { Button } from './button'
 
+interface PageGuardProps {
+  readonly children: ReactNode
+  /** Che cosa si vede quando si rompe, se la frase da sola non basta: una scheda ha la sua cornice. */
+  readonly instead?: (retry: () => void) => ReactNode
+}
+
 /** Una pagina che si rompe non ferma le altre, né il negozio: al suo posto si legge che si è fermata, e si può riprovare (SC-193). */
-export class PageGuard extends Component<{ readonly children: ReactNode }, { readonly broken: boolean }> {
+export class PageGuard extends Component<PageGuardProps, { readonly broken: boolean }> {
   override state = { broken: false }
   static getDerivedStateFromError(): { broken: boolean } { return { broken: true } }
   override componentDidCatch(error: unknown): void { report(error) }
   override render(): ReactNode {
-    return this.state.broken ? <Broken onRetry={() => this.setState({ broken: false })} /> : this.props.children
+    const { children, instead } = this.props, retry = (): void => this.setState({ broken: false })
+    if (!this.state.broken) return children
+    return instead ? instead(retry) : <Broken onRetry={retry} />
   }
 }
 

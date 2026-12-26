@@ -1,6 +1,6 @@
 // La mappa piatta (docs/TECNICA.md, 11): il negozio visto dall'alto a quadretti. Ha la stessa porta del mondo vero, così regole e
 // tablet si guardano senza aspettare il 3D. È uno strumento di chi costruisce: conta che si leggano nomi e numeri, non che sia bella.
-import { getFurniture, getProduct, getStructure, holds } from '../../catalog'
+import { getFurniture, getGoods, getStructure, holds } from '../../catalog'
 import type { Cell, Edge, Place, Tint } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
 import type { PaintSpot } from '../../shared/commands'
@@ -53,10 +53,11 @@ export class FlatMap implements Painter {
     canvas.dataset.madeBy = 'STAND_IN flat map'
   }
 
-  open(scene: Scene): Promise<void> {
+  /** Si disegna tutto al momento: non c'è niente da scaricare. */
+  load(): Promise<void> { return Promise.resolve() }
+  build(scene: Scene): void {
     this.scene = scene
     this.receipts = []
-    return Promise.resolve()
   }
   changed(change: Change): void { if (change.is === 'receipt') this.receipts.push({ checkout: change.checkout, total: change.total, left: RECEIPT }) }
   settings(): void {}
@@ -220,7 +221,7 @@ export class FlatMap implements Painter {
       ink.lineWidth = 2 * this.point
       ink.strokeRect(cell.col - 0.92, cell.row - 0.92, 0.84, 0.84)
       if (!crate) return
-      const product = getProduct(crate.product)
+      const product = getGoods(crate.product)
       ink.fillStyle = '#c99a62'
       ink.fillRect(cell.col - 0.85, cell.row - 0.85, 0.7, 0.7)
       ink.fillStyle = colorOf(product.color)
@@ -292,7 +293,7 @@ export class FlatMap implements Painter {
     const wide = (half.x * 2 - 0.12) / columns, deep = (half.z * 2 - 0.12) / rows
     now.shelves.forEach((shelf, i) => {
       const x = -half.x + 0.06 + (i % columns) * wide, z = -half.z + 0.06 + Math.floor(i / columns) * deep
-      const product = shelf.product ? getProduct(shelf.product) : undefined
+      const product = shelf.product ? getGoods(shelf.product) : undefined
       const full = Math.max(1, product ? holds(model, product) : shelf.units)
       const part = Math.min(1, shelf.units / full)
       ink.fillStyle = 'rgba(255, 255, 255, .55)'
@@ -511,7 +512,7 @@ export class FlatMap implements Painter {
     ]
     if (over && 'furniture' in over) {
       const shown = shop.furnitureById(over.furniture), shelf = over.shelf ? shown?.now.shelves[over.shelf - 1] : undefined
-      if (shown) lines.push(furnitureName(shown.now, settings.language) + (shelf ? ` · ripiano ${over.shelf}: ${shelf.product ? `${getProduct(shelf.product).name.it} ${shelf.units}` : 'libero'}` : ''))
+      if (shown) lines.push(furnitureName(shown.now, settings.language) + (shelf ? ` · ripiano ${over.shelf}: ${shelf.product ? `${getGoods(shelf.product).name.it} ${shelf.units}` : 'libero'}` : ''))
     }
     this.onScreen()
     ink.font = `12px ${FONT}`

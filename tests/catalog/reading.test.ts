@@ -29,9 +29,23 @@ test('l’impronta del catalogo cambia se cambia anche un prezzo solo, e torna q
 })
 
 // Excel e Numbers salvano così, se non si sta attenti: chi apre il file deve leggere che cosa fare, non un errore di JavaScript.
-test('TECNICA 4: un CSV salvato con la firma UTF-8 o con le virgole dice quale file e quale riga', { todo: 'prova-basi-b, 6: il comando si rompe con un TypeError' }, () => {
-  for (const spoil of [(text: string) => `\uFEFF${text}`, (text: string) => text.replaceAll(';', ',')]) {
-    const { files, paint, documents } = changed((texts) => { texts.files.prodotti = spoil(texts.files.prodotti) })
-    assert.match(explain(inspect(files, paint, documents)), /prodotti\.csv, riga 1/)
+test('TECNICA 4: un CSV salvato con un foglio di calcolo dice quale file, quale riga e che cosa non va, una volta sola', () => {
+  const quoted = (text: string): string => text.split('\n').map((line) => line && line.split(';').map((cell) => `"${cell}"`).join(';')).join('\n')
+  const ways: readonly (readonly [spoil: (text: string) => string, ...says: string[]])[] = [
+    [(text) => `\uFEFF${text}`, 'riga 1: il file comincia con la firma UTF-8: va salvato in UTF-8 semplice, senza'],
+    [(text) => text.replaceAll(';', ','), 'riga 1: le celle sono separate da una virgola: ci vuole il punto e virgola'],
+    [(text) => text.replaceAll(';', '\t'), 'riga 1: le celle sono separate da una tabulazione: ci vuole il punto e virgola'],
+    [quoted, 'riga 1: le celle sono fra virgolette: vanno tolte'],
+    [(text) => text.replaceAll('\n', '\r\n'), 'riga 1: gli a capo non sono quelli di Mac e Linux'],
+    // scritto nella codifica di Windows e letto in UTF-8: la prima lettera accentata è nella nota degli spaghetti
+    [(text) => text.replace(/\P{ASCII}/gu, '\uFFFD'), 'riga 2: c’è una lettera che non si legge: il file va salvato in UTF-8'],
+    [(text) => `\uFEFF${quoted(text).replaceAll(';', ',').replaceAll('\n', '\r\n')}`,
+      'riga 1: il file comincia con la firma UTF-8: va salvato in UTF-8 semplice, senza', 'riga 1: gli a capo non sono quelli di Mac e Linux',
+      'riga 1: le celle sono separate da una virgola: ci vuole il punto e virgola', 'riga 1: le celle sono fra virgolette: vanno tolte'],
+  ]
+  for (const [spoil, ...says] of ways) {
+    const { files, paint, documents } = changed((texts) => { texts.files.prodotti = spoil(texts.files.prodotti) }), report = inspect(files, paint, documents)
+    assert.equal(report.complete, false)
+    assert.deepEqual(explain(report).split('\n').filter((line) => line.startsWith('- ')), says.map((one) => `- prodotti.csv, ${one}`))
   }
 })

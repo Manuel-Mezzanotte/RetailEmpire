@@ -94,8 +94,8 @@ function beats(view: View, a: Piece, count: number, b: Piece): boolean {
     const kept = view.holds(b.codice), byA = view.holds(a.codice)
     for (const id of kept) {
       if (!byA.has(id) && !view.inStockroom(b)) return false
-      const product = view.product(id)
-      pairs.push([count * Number(a.ripiani) * view.capacity(a, product), Number(b.ripiani) * view.capacity(b, product)])
+      const goods = view.goods(id)
+      pairs.push([count * Number(a.ripiani) * view.capacity(a, goods), Number(b.ripiani) * view.capacity(b, goods)])
     }
     pairs.push([count * Number(a.ripiani), Number(b.ripiani)])
   } else for (const word of ['cestini', 'carrelli', 'raggio', 'posti']) {
@@ -108,7 +108,8 @@ function beats(view: View, a: Piece, count: number, b: Piece): boolean {
 function sameJob(view: View, a: Piece, b: Piece): boolean {
   if (a === b || view.data(a).has('scena') || a.ambiente !== b.ambiente || a.postazione_di !== b.postazione_di || a.serve_addetto !== b.serve_addetto) return false
   if ((a.spazio === '') !== (b.spazio === '') || view.inStockroom(a) !== view.inStockroom(b)) return false
-  if (b.spazio !== '') return true
+  // una cassa non si sceglie per le sue buste
+  if (b.spazio !== '' && !view.isCheckout(a) && !view.isCheckout(b)) return true
   // fra gli altri si guarda solo chi è della stessa famiglia, e nessuno dei due ha una regola sua
   return a.kit === b.kit && a.posa === b.posa && !SAYS_WHERE.test(a.note + b.note) && view.data(a).get('stagione') === view.data(b).get('stagione')
 }
@@ -237,7 +238,7 @@ export const furniture: readonly Check[] = [{
   },
 }, {
   group: 'Arredi',
-  says: 'Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi tiene merce, e fra gli altri nella stessa famiglia di modelli.',
+  says: 'Nessun arredo perde su tutto contro uno che si apre con lui o prima, nemmeno contro più pezzi di quello, affiancati: prezzo, posto, attrattiva e capienza prodotto per prodotto. Vale fra chi espone o conserva merce, e fra gli altri nella stessa famiglia di modelli.',
   * find(view) {
     const all = [...view.furniture.values()]
     for (const loser of all) {
@@ -271,11 +272,11 @@ export const furniture: readonly Check[] = [{
   },
 }, {
   group: 'Arredi',
-  says: 'Chi espone merce ha un lato per i clienti e uno per gli addetti. I depositi ne hanno solo uno per gli addetti.',
+  says: 'Chi espone merce ha un lato per i clienti e uno per gli addetti, e così ogni cassa. I depositi ne hanno solo uno per gli addetti.',
   * find(view) {
-    for (const piece of [...view.onSale(), ...view.stockroom()]) {
+    for (const piece of [...view.onSale(), ...view.checkouts(), ...view.stockroom()]) {
       if (piece.accesso_addetti === 'nessuno') yield at('arredi', piece, 'accesso_addetti', '«nessuno»: chi rifornisce non ci arriva')
-      if ((piece.accesso_clienti === 'nessuno') !== view.inStockroom(piece)) yield at('arredi', piece, 'accesso_clienti', `«${piece.accesso_clienti}»: i clienti arrivano a chi espone merce, e non ai depositi`)
+      if ((piece.accesso_clienti === 'nessuno') !== view.inStockroom(piece)) yield at('arredi', piece, 'accesso_clienti', `«${piece.accesso_clienti}»: i clienti arrivano alle casse e a chi espone merce, e non ai depositi`)
     }
   },
 }, {

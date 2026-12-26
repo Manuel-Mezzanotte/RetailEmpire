@@ -1,12 +1,14 @@
 // Le regole finte (docs/TECNICA.md, 11). I nomi delle prove non hanno codici di regole: quelle vere sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getFurniture, getProduct } from '@/catalog'
+import { FURNITURE, getFurniture, getGoods } from '@/catalog'
 import { createClient } from '@/runtime/client'
 import { cellNumber, lot } from '@/shared/basics'
 import type { Cell, Slot } from '@/shared/basics'
 import type { PageState } from '@/shared/envelopes'
 import { ACTION, SEGMENT_BYTES, TRUCK, readSegments, type Change, type Frame, type Segment } from '@/shared/frame'
+import type { BarPage } from '@/shared/pages/bar'
+import type { BuildPage } from '@/shared/pages/build'
 import type { FurniturePage } from '@/shared/pages/furniture'
 import { FakeShop, PAGES, createFakeRules, readPage } from '@/stand-in/rules'
 import { Playback } from '../../src/world/playback'
@@ -51,7 +53,7 @@ test('TECNICA 11: ogni ripiano tiene ciò che ci sta, e ogni prodotto può starc
   for (const { look } of new FakeShop(GAME).pieces.values()) {
     const { space, shelves } = getFurniture(look.model)
     assert.equal(look.shelves.length, shelves)
-    for (const { product, units } of look.shelves) if (product) assert.ok(units * getProduct(product).size <= space, `${look.model} ${look.number}: ${units} ${product}`)
+    for (const { product, units } of look.shelves) if (product) assert.ok(units * getGoods(product).size <= space, `${look.model} ${look.number}: ${units} ${product}`)
   }
 })
 
@@ -71,6 +73,21 @@ test('TECNICA 11: cinque clienti girano per il negozio, uno dopo l’altro, senz
     assert.ok((cells.get(who)?.size ?? 0) >= 40, `il cliente ${who} ha visto solo ${cells.get(who)?.size} caselle`)
   }
   assert.ok(paid >= 60, `solo ${paid} scontrini in dieci minuti veri`)
+})
+
+test('TECNICA 11: ogni cassa ha le sue buste, e una comprata adesso il loro cartellino; i clienti non le mettono nella spesa e il camion non le porta', () => {
+  const shop = new FakeShop(GAME), tills = (from: FakeShop) => from.snapshot().furniture.filter(({ now }) => now.model === 'checkout-compact').map(({ now }) => now.shelves)
+  assert.deepEqual(tills(shop), [[{ product: 'paper-bags', units: 340 }], [{ product: 'paper-bags', units: 500 }]])
+  // anche se in nessuna cassa ce n'è più una: non sono un prodotto finito
+  for (const slot of [0, 1]) shop.piece(slot).look = { ...shop.piece(slot).look, shelves: [{ product: 'paper-bags', units: 0 }] }
+  run(shop, 400, ({ changes }) => {
+    for (const change of changes) {
+      if (change.is === 'hands') assert.ok(!change.holds?.products?.includes('paper-bags'), 'qualcuno ha in mano delle buste')
+      if (change.is === 'dock') assert.ok(change.crates.every((crate) => crate?.product !== 'paper-bags'), 'il camion ha portato delle buste')
+    }
+  })
+  shop.apply({ do: 'furniture.buy', model: 'checkout-compact', place: { ...lot(12, 5), facing: 1 }, cost: 60_000 })
+  assert.deepEqual(tills(shop).at(-1), [{ product: 'paper-bags', units: 0 }])
 })
 
 test('TECNICA 11: il frigo si svuota del tutto, lo dice con l’icona, e poi si riempie di nuovo', () => {
@@ -303,6 +320,25 @@ test('TECNICA 11: ogni pagina ha un esempio pieno e uno vuoto; da viva segue il 
   rules.show(null)
   await wait(5000)
   assert.equal(pages.length, count)
+})
+
+test('TECNICA 11: «Costruisci» si può vedere com’è alla fine, con tutto il catalogo, e ogni pagina si può chiedere rotta: la barra no', async (t) => {
+  const { rules, client, ask, wait } = await connect(t)
+  await ask(client.open({ start: GAME }), 10)
+  const builds: (BuildPage | null)[] = [], bars: (BarPage | null)[] = [], now = () => builds.at(-1)?.items ?? []
+  client.watch<BuildPage>({ page: 'build' }, (page) => builds.push(page))
+  client.watch<BarPage>({ page: 'bar' }, (page) => bars.push(page))
+  await wait(200)
+  assert.equal(now().length, 8)
+  rules.show('later')
+  await wait(200)
+  assert.deepEqual(now().map(({ model }) => model), FURNITURE.toSorted((a, b) => Number(a.code) - Number(b.code)).map(({ id }) => id))
+  // con 2.450 € quanto manca è vero anche qui
+  assert.deepEqual(now().map(({ price, can }) => can.buy?.code === 'money.short' ? can.buy.missing : price > 245_000 ? 'manca' : 0), now().map(({ price }) => Math.max(0, price - 245_000)))
+  rules.show('broken')
+  await wait(200)
+  assert.deepEqual(now(), [{}])
+  assert.equal(bars.length, 1)
 })
 
 test('TECNICA 11: l’esempio pieno della scheda di un arredo è il frigo disegnato in SC-60', () => {

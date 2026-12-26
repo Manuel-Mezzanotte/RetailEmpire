@@ -6,10 +6,10 @@ import { withPage } from '../setup/browser'
 import { chosen, cutWhenLonger, tabTo, tooSmall, where } from './looking'
 
 /** La pagina dei pezzi, quando ha finito di comparire: prima non c'è niente da scegliere con Tab. */
-const withParts = (run: (page: Page) => Promise<void>): Promise<void> => withPage('/dev/ui', async (page) => {
+const withParts = (run: (page: Page) => Promise<void>, expected?: RegExp): Promise<void> => withPage('/dev/ui', async (page) => {
   await page.getByRole('heading', { name: 'I pezzi dell’interfaccia' }).waitFor()
   await run(page)
-})
+}, expected)
 const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: true })
 /** Mette il cursore in mezzo a ciò che è scritto: sul Mac il tasto Home non lo sposta. */
 const caretAt = (field: Locator, at: number): Promise<void> => field.evaluate((node, place) => {
@@ -103,12 +103,13 @@ test('i pezzi comuni: l’occhio fa vedere la password, e chi stava scrivendo re
   })
 })
 
-test('i pezzi comuni: la ⓘ si legge passandoci sopra o con un clic, ed Esc la chiude', async () => {
+test('SC-08: la spiegazione non è in vista: si legge passando sulla ⓘ o con un clic, in due frasi al massimo, con il collegamento al manuale', async () => {
   await withParts(async (page) => {
     const info = button(page, 'Che cosa vuol dire: Attrattiva'), text = page.getByText(/^Quanta gente ha voglia di entrare/)
     assert.equal(await text.count(), 0)
     await info.hover()
     await text.waitFor()
+    assert.ok((await text.innerText()).split(/(?<=\.)\s/).length <= 2, 'sono più di due frasi')
     // dal segno al testo si passa senza che si chiuda: dentro c'è il collegamento al manuale
     await button(page, 'Leggi nel manuale').hover()
     await page.waitForTimeout(400)
@@ -291,6 +292,21 @@ test('i pezzi comuni: mentre uno dei due pulsanti aspetta il sito, non si preme 
       assert.equal(await presses(page), before + 1, `dopo «${pressed}» ha risposto anche altro`)
     }
   })
+})
+
+test('SC-193: una pagina che si è rotta una volta sola con «Riprova» torna, e intorno a lei niente è cambiato', async () => {
+  await withParts(async (page) => {
+    const said = page.getByText('Questa pagina si è fermata.')
+    await page.getByLabel('Una nota').fill('resta qui')
+    await button(page, 'Rompi la pagina').click()
+    await said.waitFor()
+    assert.equal(await page.getByLabel('Una nota').inputValue(), 'resta qui')
+    await button(page, 'Sposta').click()
+    assert.equal(await presses(page), 1)
+    await button(page, 'Riprova').click()
+    await button(page, 'Rompi la pagina').waitFor()
+    assert.equal(await said.count(), 0)
+  }, /questa pagina si è rotta apposta/)
 })
 
 test('la finestra: a 1151 × 620 compare l’avviso, a 1152 × 620 si gioca, e sotto non si è perso niente', async () => {

@@ -29,6 +29,8 @@ interface Kept {
   /** Com'è fatto, già stretto fra i muri che ha intorno. */
   readonly model: Model
   readonly tight: Tight
+  /** Il modello da cui viene: se nella libreria adesso ce n'è un altro, questa è ancora la scatola di chi gioca senza rete. */
+  readonly from: Model
   /** Le sue righe nella tabella dei colori e in quella degli arredi. */
   readonly colors: number
   readonly thing: number
@@ -107,7 +109,7 @@ export class Furniture {
   /** Mette un arredo com'è adesso; `null`, lo toglie. Se il suo modello deve ancora arrivare non fa niente: lo si rimette quando arriva. */
   put(slot: Slot, look: FurnitureLook | null): void {
     const before = this.kept.get(slot), tight = look && this.tightAt(look), travels = look?.state === 'ghost'
-    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.travelling.has(before) === travels) {
+    if (before && look && samePlace(before.look, look) && sameTight(before.tight, tight) && this.travelling.has(before) === travels && before.from === this.library.furniture(look.model)) {
       // è cambiato altro: i ripiani, la coda, il colore
       const painted = before.look.paint !== look.paint
       before.look = look
@@ -139,13 +141,13 @@ export class Furniture {
     }
   }
   /** Com'è fatto un arredo in quel posto, stretto fra i muri che ha intorno, e dove sta. `null` finché il suo modello non è arrivato. */
-  fitted({ model: id, place }: Pick<FurnitureLook, 'model' | 'place'>): Pick<Kept, 'at' | 'model' | 'tight'> | null {
-    const its = this.library.furniture(id)
-    if (!its) return null
+  fitted({ model: id, place }: Pick<FurnitureLook, 'model' | 'place'>): Pick<Kept, 'at' | 'model' | 'tight' | 'from'> | null {
+    const from = this.library.furniture(id)
+    if (!from) return null
     const extent = getFurniture(id), tight = this.tightAt({ model: id, place }), at = standing(place, extent), front = ahead(place.facing)
-    if (extent.depth) return { at, model: this.fit(its, extent, tight), tight }
+    if (extent.depth) return { at, model: this.fit(from, extent, tight), tight, from }
     // una cosa appesa non si stringe: viene avanti con il muro
-    return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: its, tight }
+    return { at: { ...at, x: at.x + front.x * (tight.back ?? 0), z: at.z + front.z * (tight.back ?? 0) }, model: from, tight, from }
   }
   /** Il muro di un bordo; `null` se lì non ce n'è uno. */
   wallAt(edge: Edge): Here | null { return this.walls.at(edge) }

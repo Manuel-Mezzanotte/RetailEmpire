@@ -75,7 +75,7 @@ const LATE_PAGES = `(() => {
   }
 })()`
 
-test('PA-45, SC-30: Spazio vale appena si vede il negozio, anche se la barra in alto non è ancora arrivata', { todo: 'prova-giro-1-a, Spazio: finché la barra in alto non arriva non fa niente' }, async () => {
+test('PA-45, SC-30: Spazio vale appena si vede il negozio, anche se la barra in alto non è ancora arrivata', async () => {
   await withPage('/dev/ui/shop?rules=real&game=new', async (page) => {
     await page.addInitScript(LATE_PAGES)
     await page.reload()

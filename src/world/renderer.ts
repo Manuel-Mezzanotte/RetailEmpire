@@ -114,6 +114,9 @@ export class Renderer {
     this.canvas.removeEventListener('webglcontextrestored', this.onBack)
     this.reflections?.dispose()
     this.gl.dispose()
+    // Senza, la scheda grafica resta occupata finché il browser non fa pulizia. Se la tela è ancora nella pagina può servire a un altro
+    // negozio: una scheda fermata apposta non riparte da sola.
+    if (!this.canvas.isConnected) this.gl.forceContextLoss()
   }
 }
 

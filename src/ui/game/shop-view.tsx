@@ -5,7 +5,7 @@ import { BrickWall, Hammer, Maximize, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars } from '@/text'
-import { ThingCard } from '../cards/thing-card'
+import { BrokenCard, ThingCard } from '../cards/thing-card'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { BarButton } from '../parts/bar'
@@ -94,7 +94,9 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
   }, [controls])
   return (
     <div className="pointer-events-none absolute top-14 right-3 bottom-3">
-      <div ref={place} className="flex max-h-full *:pointer-events-auto"><ThingCard of={of} shelf={shelf} /></div>
+      <div ref={place} className="flex max-h-full *:pointer-events-auto">
+        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><ThingCard of={of} shelf={shelf} /></PageGuard>
+      </div>
     </div>
   )
 }
@@ -118,7 +120,8 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null)
   useKeys('panel', ({ key }) => key === 'Escape' && controls.close())
   useKeys('shop', ({ key, repeat }) => {
     const name = key.toLowerCase(), action = {
-      ' ': () => { if (bar) controls.pause(!bar.paused) },
+      // una partita si apre sempre ferma (PA-48): se la barra non è ancora arrivata, Spazio la fa partire
+      ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(open.is === 'placing' ? { r: () => controls.turn() } : {}),
