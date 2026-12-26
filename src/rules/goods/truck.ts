@@ -1,12 +1,13 @@
 // Il camion delle consegne (ME-34, ME-35; docs/tecnica/negozio-3d.md, 4.5): parte in tempo, resta allo scarico finché ha qualcosa a bordo,
 // e se ne va. È sempre uno solo. Non decide niente: la merce arriva con la sua sveglia, qualunque cosa faccia lui.
-import { TRUCK_STAY, TRUCK_WAY, type Drive } from '../../catalog'
+import { TRUCK_STAY, TRUCK_WAY, getGoods, type Drive } from '../../catalog'
 import type { Time } from '../../shared/basics'
-import { TRUCK } from '../../shared/frame'
+import { TRUCK, type DockCrate } from '../../shared/frame'
 import type { DeliveryState, Stack, State, TruckState } from '../state'
 import { setWake } from '../time/wakes'
 import { showTruck, tell } from '../view/news'
-import { cratesOf } from './count'
+import { inOrder } from './arrivals'
+import { cratesFor, cratesOf } from './count'
 
 const lasting = (way: readonly Drive[]): Time => way.reduce((sum, { lasts }) => sum + lasts, 0)
 export const COMES = lasting(TRUCK_WAY.comes), GOES = lasting(TRUCK_WAY.goes)
@@ -31,9 +32,11 @@ export function awaitNext(state: State): void {
 
 /** Porta una consegna: è già allo scarico, o ci arriva in questo istante. */
 export function bring(state: State, goods: readonly Stack[]): void {
-  const { truck } = state
+  const { truck } = state, isOnTheRoad = truck.doing === 'coming'
   if (truck.doing !== 'here') turnTo(state, 'here')
   pile(truck.brought, goods)
+  // chi l'ha visto partire sa già che cosa ha a bordo
+  if (!isOnTheRoad) showCargo(state)
 }
 /** Aggiunge dei pezzi a un elenco che ha un prodotto per riga. */
 function pile(onto: Stack[], goods: readonly Stack[]): void {
@@ -52,7 +55,17 @@ export function cargoOf({ truck: { doing, since, brought }, deliveries }: State)
   for (const delivery of deliveries) if (delivery.arrives === since + COMES) pile(goods, delivery.goods)
   return goods
 }
-/** I colli rimasti a bordo, perché non c'è posto (ME-35). */
+/** I colli a bordo adesso, nell'ordine in cui scendono (ME-36); di un prodotto, per primo quello già cominciato. */
+export function aboard(state: State): readonly DockCrate[] {
+  const { now, truck: { doing, since } } = state, here = doing === 'coming' ? since + COMES : now
+  return inOrder(state).filter(({ arrives }) => arrives <= here).flatMap(({ goods }) => goods.flatMap(({ product, units }) => {
+    const { crate } = getGoods(product), crates = cratesFor(product, units)
+    return Array.from({ length: crates }, (_, index): DockCrate => ({ product, units: index === 0 ? units - (crates - 1) * crate : crate }))
+  }))
+}
+/** Lo dice alla vista: quando il camion parte per venire qui, e ogni volta che a bordo cambia qualcosa. */
+export function showCargo(state: State): void { tell(state, { is: 'cargo', at: state.now, crates: aboard(state) }) }
+/** Quanti colli sono rimasti a bordo, perché non c'è posto (ME-35). */
 export const cratesAboard = ({ deliveries }: State): number => deliveries.filter(isAboard).reduce((sum, { goods }) => sum + cratesOf(goods), 0)
 /** Dopo aver scaricato: se è vuoto resta ancora un momento, altrimenti aspetta che si liberi un posto. */
 export function rest(state: State): void {
@@ -65,7 +78,9 @@ export function rest(state: State): void {
 export function driveOn(state: State, truck: TruckState): void {
   const next = nextArrival(state)
   switch (truck.doing) {
-    case 'away': return turnTo(state, 'coming')
+    case 'away':
+      turnTo(state, 'coming')
+      return showCargo(state)
     case 'here':
       // se la prossima è così vicina che non farebbe in tempo a tornare, l'aspetta qui
       if (next !== null && next <= state.now + GOES + COMES) return

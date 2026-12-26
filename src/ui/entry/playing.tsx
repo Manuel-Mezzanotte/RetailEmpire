@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from 'cn'
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from 'react'
 import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { GameScreen } from '../game/game-screen'
@@ -46,6 +46,15 @@ function Attempt({ opened, saves, onLeave, onShut, onAgain, ...standIns }: Playi
     const mine = keeper.current = keepSaving(client, { play, shop, first })
     return () => mine.end()
   }, [client, play, shop, first, stopped])
+
+  // SC-153: se c'è qualcosa che il sito non ha ancora, è il browser a chiedere se si vuole davvero uscire
+  const unsaved = useEffectEvent((): boolean => keeper.current?.closing() || saves.state.word !== 'saved')
+  useEffect(() => {
+    if (!open || stopped) return
+    const ask = (event: BeforeUnloadEvent): void => { if (unsaved()) event.preventDefault() }
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [open, stopped])
 
   function hear(status: GameStatus): void {
     switch (status.is) {

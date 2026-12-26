@@ -71,20 +71,20 @@ def door_cooler(m, item):
             m.hook(f'board_{k * rows + row + 1}_1', (cx, (y0 + y1) / 2, q), size=[round(lane - 0.07, 4), round(y1 - y0 - 0.02, 4), round(step - S.thin - 0.002, 4)])
             m.hook(f'price_{k * rows + row + 1}', (cx, y0 - 0.004, q - 0.015))
 
-    # Le ante: ognuna gira sulla sua cerniera, la prima a sinistra e la seguente a destra. Chiuse, entrano di 3 mm nella scocca e una
+    # Le ante: ognuna gira sulla sua cerniera, la prima a sinistra e la seguente a destra. Chiuse, entrano di 5 mm nella scocca e una
     # nell'altra: una fessura di pochi millimetri, con dietro la luce, muovendo la vista diventa una riga di puntini.
-    z0, z1, over = foot + 0.012, h - band - 0.004, 0.003
+    z0, z1, over = foot + 0.012, h - band - 0.004, 0.005
     for k in range(doors):
         left = k % 2 == 0
         x0, x1 = -inside / 2 + lane * k - over, -inside / 2 + lane * (k + 1) + over
         less = 0 if left else 0.0015                            # quella di destra sta un filo più in dentro: due facce mai sullo stesso piano
         cx, cz, dw, dh, y = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0 - 2 * less, front + S.leaf / 2 - 0.003 + less
-        m.begin_part(f'pivot_{k + 1}', (x0 + 0.019 if left else x1 - 0.019, front + S.leaf / 2 - 0.004, 0), amount=-95 if left else 95, boards=range(k * rows + 1, (k + 1) * rows + 1))
+        m.begin_part(f'pivot_{k + 1}', (x0 + over + 0.016 if left else x1 - over - 0.016, front + S.leaf / 2 - 0.004, 0), amount=-95 if left else 95, boards=range(k * rows + 1, (k + 1) * rows + 1))
         for s in (-1, 1):
             m.box((cx + s * (dw - S.frame) / 2, y, cz), (S.frame, S.leaf, dh), 'frame', ch=S.soft + 0.003)
-            m.box((cx, y, cz + s * (dh - S.frame) / 2), (dw - 2 * S.frame + (0 if m.lod else 0.012), S.leaf - 0.004, S.frame), 'frame', ch=S.soft, skip=('-x', '+x'))
+            m.box((cx, y, cz + s * (dh - S.frame - 0.003) / 2), (dw - 2 * S.frame + (0 if m.lod else 0.012), S.leaf - 0.004, S.frame), 'frame', ch=S.soft, skip=('-x', '+x'))
         m.pane((cx, y, cz), dw - 2 * S.frame + 0.006, dh - 2 * S.frame + 0.006, 'glass')
-        gx = x1 - 0.007 - S.frame / 2 if left else x0 + 0.007 + S.frame / 2         # la maniglia sta dalla parte che si apre
+        gx = x1 - over - 0.004 - S.frame / 2 if left else x0 + over + 0.004 + S.frame / 2         # la maniglia sta dalla parte che si apre
         out, mid, half = -item.depth / 2 + S.grip + 0.002, 1.10, 0.27
         m.tube([(gx, y, mid - half), (gx, out + 0.022, mid - half), (gx, out, mid - half + 0.026),
                 (gx, out, mid + half - 0.026), (gx, out + 0.022, mid + half), (gx, y, mid + half)], S.grip, 'handles', seg=8, caps=False)

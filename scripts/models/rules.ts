@@ -293,8 +293,9 @@ export function checkLabels(model: Model): Problem[] {
   const found: Problem[] = []
   for (const [name, shape] of model.shapes) {
     let mirrored = 0
-    let crooked = 0
     let blank = 0
+    let all = 0
+    let crooked = 0
     for (let t = 0; t < shape.glass.length; t++) {
       const at = [0, 1, 2].map((k) => shape.index[t * 3 + k])
       if (shape.data[at[0] * 4] !== zone) continue
@@ -309,11 +310,13 @@ export function checkLabels(model: Model): Problem[] {
       const face = cross(e1, e2)
       // guardando la faccia da davanti, destra × basso va verso l'interno: se no, il testo è a specchio
       if (dot(cross(right, down), face) >= 0) mirrored++
-      if (!upright(face, down)) crooked++
+      all += Math.hypot(...face)
+      if (!upright(face, down)) crooked += Math.hypot(...face)
     }
     if (blank) found.push({ rule: 'M18', text: `${name}: ${blank} triangoli dell'etichetta sono senza coordinate` })
     if (mirrored) found.push({ rule: 'M18', text: `${name}: l'etichetta è a specchio` })
-    if (crooked) found.push({ rule: 'M18', text: `${name}: l'etichetta è capovolta` })
+    // una scheggia sullo spigolo di dietro non porta scritte: conta solo se è un pezzo di etichetta
+    if (crooked > all / 100) found.push({ rule: 'M18', text: `${name}: l'etichetta è capovolta` })
   }
   return found
 }

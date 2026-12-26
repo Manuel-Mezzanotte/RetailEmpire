@@ -4,7 +4,8 @@
 import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } from '../shared/basics'
 import type { OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
-import type { MoneyKind } from './money/kinds'
+import type { MoneyKind } from '../shared/money'
+import type { Cause } from '../shared/pages/account'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -158,15 +159,33 @@ export interface MoneyState {
   rows: LedgerRow[]                      // il registro, riga per riga (SO-29)
   readonly days: DayAccount[]            // un conto al giorno, per sempre; l'ultimo è quello aperto
 }
-/** Un movimento. `profit` è quanto pesa sull'utile, che non è il saldo (SO-16, SO-17). */
+/**
+ * Un movimento. `profit` è quanto pesa sull'utile, che non è il saldo (SO-16, SO-17). `lines`: che cosa c'è sullo scontrino, o nell'ordine; per
+ * gli altri movimenti è vuoto.
+ */
 export interface LedgerRow {
   readonly day: number; readonly at: Time; readonly kind: MoneyKind
   readonly amount: Cents; readonly profit: Cents; readonly after: Cents
   readonly about: Id | CatalogId | null
+  readonly lines: readonly Line[]
 }
-/** Il conto di un giorno: di ogni voce che si è mossa, quanto in tutto. */
-export interface DayAccount { readonly day: number; readonly kinds: KindTotal[] }
-export interface KindTotal { readonly kind: MoneyKind; amount: Cents; profit: Cents }
+/** Dei pezzi di un prodotto, e quanto l'uno. Su uno scontrino ci sono anche le buste, a 0: il cliente non le paga. */
+export interface Line { readonly product: CatalogId; readonly units: number; readonly price: Cents }
+/** Un giorno: quanto si è mosso di ogni voce del registro, il conto di SO-34, e com'è andata con i clienti. */
+export interface DayAccount {
+  readonly day: number
+  readonly kinds: KindTotal[]
+  /** Quanto pesa sull'utile ogni riga del conto: ciò che toglie è sotto zero. */
+  readonly profit: { income: Cents; goods: Cents; bags: Cents; transport: Cents }
+  /** Quanti hanno pagato. */
+  receipts: number
+  /** Quanti hanno rinunciato, per ogni causa e prodotto (CL-97). */
+  readonly causes: CauseTotal[]
+  /** Quanti sono usciti senza niente perché si chiudeva (CL-134). */
+  closing: number
+}
+export interface KindTotal { readonly kind: MoneyKind; amount: Cents }
+export interface CauseTotal extends Pick<Cause, 'cause' | 'product'> { customers: number }
 
 export interface GrowthState {
   xp: number
@@ -203,8 +222,8 @@ export interface HistoryState {
   /** Di ogni prodotto quanti pezzi sono stati comprati e quanti sono usciti dal conto (ME-02), in ordine di prodotto. */
   readonly goods: GoodsCount[]
 }
-/** `today`: quanti di quelli usciti sono di oggi (ME-09). */
-export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number; today: number }
+/** `today`: quanti di quelli usciti sono di oggi (ME-09). `billed`: quanti sono su uno scontrino, cioè tutti quelli usciti (SO-34, CL-159). */
+export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number; today: number; billed: number }
 
 /** L'id di una cosa nuova. Cresce sempre, e non si riusa mai. */
 export const newId = (state: State): Id => state.nextId++

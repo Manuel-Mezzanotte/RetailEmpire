@@ -11,6 +11,8 @@ const CHECKOUT = named('checkout-compact', 1)
 const IN_HAND: Named = { id: 0, model: 'fridge-double-door', number: 3 }
 /** Le 14:00 del giorno 34: un istante conta i minuti dal giorno 1, non dalla mezzanotte. */
 const TWO_PM = 33 * 1_440_000 + 14 * 60_000
+/** Le 10:40 dello stesso giorno. */
+const BAGS_ARRIVE = 33 * 1_440_000 + 10 * 60_000 + 40 * 1_000
 
 const PLACES = ['sales', 'back', 'backGround', 'outside', 'inside', 'dockWall', 'dockClear'] as const
 const SUPPORTS = [
@@ -60,12 +62,14 @@ export const reasons: Examples = {
   'shelf.tooTall': [{}],
   'restock.full': [{}],
   'restock.nothing': [{ product: 'fresh-milk' }, { product: 'fresh-milk', arrives: TWO_PM }],
+  'rack.needed': [{ product: 'fresh-milk', keeps: 'cold' }, { product: 'penne', keeps: 'normal' }],
   'takeBack.noRoom': [{ units: 20 }],
   'takeBack.nothing': [{}],
   'store.nothing': [{}],
   'putBack.nothing': [{}],
   'walk.noWay': [{}],
   'open.noCheckout': [{}],
+  'open.noBags': [{ then: 'coming' }, { then: 'coming', who: 'Luca' }, { then: 'restock' }, { then: 'aboard' }, { then: 'arrives', at: BAGS_ARRIVE }, { then: 'order' }],
   'skip.open': [{}],
   'skip.noOpening': [{}],
   'skip.always': [{}],

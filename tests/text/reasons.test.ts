@@ -9,6 +9,10 @@ import { reasons, spoken } from './examples/reasons'
 const said = (reason: SpokenReason): string => asInChapters(sayReason(reason, 'it'))
 const startsWith = (...starts: readonly string[]) => spoken(reasons).filter(({ code }) => starts.some((start) => code.startsWith(start)))
 
+/** «… Luca le sta portando.»: con i puntini il capitolo non ripete l'inizio, che è quello della frase prima fino ai due punti. */
+const wholeQuotesOf = (rule: string): readonly string[] =>
+  quotesOf(rule).map((quote, at, all) => (quote.startsWith('…') ? quote.replace('…', all[at - 1].slice(0, all[at - 1].indexOf(':') + 1)) : quote))
+
 /** Queste frasi non sono in nessun capitolo: le ho scritte io, e le deve approvare il direttore. */
 const NOT_IN_CHAPTERS = ['cost.changed', 'gone', 'notReady', 'takeBack.nothing', 'store.nothing', 'putBack.nothing', 'skip.passed', 'price.range']
 
@@ -23,19 +27,20 @@ test('le parole dei rifiuti: muri, spostamenti e vendite usano le frasi del capi
 
 test('le parole dei rifiuti: per la merce si legge la tabella del capitolo 3, tutta quella della fase 1', () => {
   const chapter = rowsOf('ME-102').filter((row) => row.at(-1) === '1').flatMap((row) => quotes(row[2]))
-  const mine = startsWith('order.', 'shelf.', 'restock.', 'takeBack.noRoom').map(said)
+  const mine = startsWith('order.', 'shelf.', 'restock.', 'rack.', 'takeBack.noRoom').map(said)
   assert.deepEqual(new Set([...mine, 'Ti mancano 5,90 €']), new Set(chapter))
 })
 
 test('le parole dei rifiuti: strada, apertura e salto sono quelle del capitolo 1', () => {
   assert.deepEqual(startsWith('walk.').map(said), quotesOf('PA-38'))
-  assert.deepEqual(startsWith('open.').map(said), quotesOf('PA-64'))
+  assert.deepEqual(startsWith('open.noCheckout').map(said), quotesOf('PA-64'))
+  assert.deepEqual(startsWith('open.noBags').map(said), wholeQuotesOf('PA-127'))
   const skip = startsWith('skip.').filter(({ code }) => code !== 'skip.passed').map(said)
   assert.deepEqual(new Set(skip), new Set(quotesOf('PA-85')))
 })
 
 test('le parole dei rifiuti: ogni frase è in un capitolo, tranne quelle scritte qui', () => {
-  const chapters = new Set(['CO-54', 'CO-80', 'ME-102', 'PA-38', 'PA-64', 'PA-85'].flatMap((rule) => quotesOf(rule)))
+  const chapters = new Set(['CO-54', 'CO-80', 'ME-102', 'PA-38', 'PA-64', 'PA-85', 'PA-127'].flatMap(wholeQuotesOf))
   const missing = spoken(reasons).filter((reason) => !chapters.has(said(reason))).map(({ code }) => code)
   assert.deepEqual([...new Set(missing)].sort(), [...NOT_IN_CHAPTERS].sort())
 })

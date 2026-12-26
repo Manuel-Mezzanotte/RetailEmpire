@@ -24,7 +24,7 @@ Tutto lo stato di [regole.md](regole.md), 3, tranne ciò che si ricava. In più 
 | I voti | Gli ultimi 100, ognuno con il gruppo, l'ora e la riga di CL-114 che ha pesato di più; e quanti ne sono arrivati in tutto, per ogni voto. *Perché non bastano le visite:* con 30 gruppi al giorno, in sette giorni i voti sono una trentina | CL-119, 121, 123 | 1 kB |
 | Chi è rimasto a casa perché non vendi niente che gli serve | 7 giorni: quanti gruppi, e quanti cercavano ogni prodotto | CL-37, 145 | 4 kB |
 | Gli incarichi finiti e, dalla fase 5, le scelte di chi decide | 7 giorni | SV-88, 89 | 167 kB |
-| I movimenti del denaro, riga per riga | 7 giorni 💡. Gli incassi sono già nelle visite. Poi resta il totale di ogni voce, giorno per giorno | SO-29 | 4 kB |
+| I movimenti del denaro, riga per riga | 7 giorni 💡. Dalla fase 2 gli incassi sono nelle visite; nella fase 1 ogni scontrino è qui, con i suoi pezzi, e con 130 clienti al giorno fanno 17 kB. Poi resta il totale di ogni voce, giorno per giorno | SO-29 | 4 kB |
 | Le vendite di ogni prodotto, le buste di carta uscite e, dalla fase 3, il personale di ogni reparto | 56 giorni, uno per uno; poi una riga a settimana. Nella fase 1 solo i pezzi di oggi e quelli di sempre (ME-02, ME-09). Dalla fase 4 anche piano per piano | SO-36…46, 77 | 218 kB i giorni, 215 le settimane |
 | Quante volte un prodotto è finito e quanto è sceso il suo ripiano, dalla fase 5 | 7 giorni 💡 | SV-45, 65 | 4 kB |
 | Le ore del negozio | 28 giorni: gente, fila e voci del conto; dalla fase 5 anche i clienti previsti | SO-38, 77; SC-142; SV-97, 98 | 15 kB |
@@ -313,7 +313,8 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 | Prima di caricare lo slot 2 o 3, se si sta giocando | 1 | PA-96. Chi vuole conservarla in un altro slot aspetta che arrivi (PA-118) |
 | Appena aperta la copia dello slot 2 o 3 | 1 | PA-96. Quella negli slot manuali resta com'è. *Perché subito:* anche chiudendo il browser un attimo dopo, «Continua» riapre la partita da lì (PA-E11) |
 | Con «Salva qui» | 1, 2 o 3 | PA-90, PA-91. Non fa aspettare: la copia nasce qui e parte da sola, e intanto si gioca (SC-221) |
-| Ogni volta che la pagina si nasconde o si chiude, se è cambiato qualcosa | 1 | PA-88. Chiudendo la scheda di colpo il browser può non lasciare il tempo di finire ❓: allora si perde ciò che è venuto dopo l'ultima copia (PA-101) |
+| Ogni volta che la pagina si nasconde, se è cambiato qualcosa | 1 | PA-88 |
+| Quando si chiude o si ricarica la pagina, se è cambiato qualcosa | 1 | PA-88. La copia finisce mentre il browser chiede se uscire: qui sotto |
 
 - **Prima si scrive nel browser, poi si spedisce**, una copia per volta per ogni slot.
 - **Mentre si gioca** si spediscono solo l'ultima copia di questa partita per lo slot 1 e quelle che questa finestra ha fatto a mano. Una copia dello slot 1 rimasta da un'altra partita aspetta il menu.
@@ -323,8 +324,27 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 - **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
 - Durante il salto si aspetta la fine.
 - **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
-- **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta, o se il sito non la prenderebbe, la copia parte senza.
+- **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta vale quella di prima; se il sito non la prenderebbe, la copia parte senza.
 - **Una partita nuova, o la copia dello slot 2 o 3, ha bisogno del sito**, a meno che qui aspetti già una copia per lo slot 1: solo lui sa che cosa c'è lì. Senza risposta non cambia niente (SC-12).
+
+**Chiudere la pagina** (SC-153, PA-101). Se c'è qualcosa che il sito non ha ancora, la pagina lo dice al browser, ed è lui a chiedere se si vuole davvero uscire. 📖 [MDN, beforeunload](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)
+
+- **La copia non passa dalla pagina.** Il processo delle regole la dà dritta a quello dei salvataggi, su un canale (`saveTo` e `copyFrom`). *Perché:* mentre il browser chiede la pagina è ferma, i due processi no; e appena si conferma muoiono tutti.
+- **La pagina si trattiene 0,3 secondi** prima di lasciar chiedere al browser, se c'è qualcosa da salvare. *Perché:* c'è chi conferma in un attimo, e il browser può anche non chiedere niente. Con la partita più grande una copia ci mette circa 0,2 secondi (sezione 2). *Perché non di più:* una pagina che non risponde entro un secondo Chromium la chiude da solo, e senza chiedere. 📖 [Chromium, 1968933002](https://codereview.chromium.org/1968933002)
+- **Intanto il tempo della partita è fermo** (PA-46): chi legge la domanda non guarda il negozio. Chi resta riprende da lì.
+- **L'immagine è l'ultima che c'era**, al massimo di due minuti prima: per farne una nuova servirebbe la pagina.
+- **Se il browser o il computer si fermano di colpo** nessuno può chiedere niente, e resta la copia di prima: si perdono al massimo due minuti (PA-101).
+
+✅ Misurato in Chromium sul gioco costruito: si gioca, si esce, si riapre, e si guarda se manca qualcosa. Ogni caso dodici volte: quattro ricaricando, quattro andando a un altro indirizzo, quattro chiudendo la scheda.
+
+| La partita, non compressa | Chi gioca conferma | Copie perse senza trattenersi | Trattenendosi |
+|---|---|---|---|
+| appena cominciata | all'istante | 0 | 0 |
+| 2 MB | all'istante | 12 | 0 |
+| 5 MB, la più grande che riusciamo a immaginare | all'istante | 12 | 0 |
+| ognuna delle tre | dopo 0,7 secondi | 0 | 0 |
+
+*Perché non basta chiedere la copia come le altre volte:* passando dalla pagina, che mentre il browser chiede è ferma, se ne perdevano 12 su 12.
 
 **Quando si apre il gioco** (PA-120, 121), dopo l'accesso e prima del menu:
 

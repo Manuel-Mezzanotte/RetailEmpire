@@ -11,3 +11,6 @@ export const LEDGER_DAYS = 7                                            // SO-29
 
 /** Quanto costa il trasporto di un ordine: una parte fissa, e una per ogni collo. */
 export const TRANSPORT: { readonly order: Cents; readonly crate: Cents } = { order: 150, crate: 50 }   // ME-25
+
+/** Quanti clienti accettano un prezzo: metà arriva fino a `half` millesimi del consigliato; più `steep` è alto, più in fretta gli altri rinunciano. */
+export const ACCEPTANCE = { steep: 7, half: 1_170 } as const            // SO-08

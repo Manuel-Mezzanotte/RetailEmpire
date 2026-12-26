@@ -313,6 +313,20 @@ test('M22: chi cerca le facce una sull’altra non se ne perde una fra due scomp
   assert.equal(area(pairs(0.1, 0.1005)), 0)
 })
 
+test('M22: i numeri arrotondati dei file non nascondono due facce inclinate una sull’altra, e non ne inventano', () => {
+  // un pannello inclinato di 43 gradi, a due metri dal centro del modello, e sopra un adesivo piccolo staccato di `by`; i numeri sono al quarto di millimetro
+  const lean = (43 * Math.PI) / 180, short = (x: number) => Math.round(x * 4096) / 4096
+  const plate = (left: number, low: number, wide: number, tall: number, by: number) => [[0, 0], [wide, 0], [wide, tall], [0, tall]].flatMap(([u, v]) => [left + u, 1.9 + (low + v) * Math.sin(lean) + by * Math.cos(lean), 0.3 - (low + v) * Math.cos(lean) + by * Math.sin(lean)].map(short))
+  const found = (...plates: number[][]) => fightsIn([{ at: plates.flat(), index: plates.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)), name: 'pannello', about: (v) => `pezzo ${Math.floor(v / 4)}` }], { close: 0.001 }).length
+  for (const left of [-0.9731, -0.4137, 0.1113, 0.6171]) {
+    const panel = plate(left - 0.2, -0.1, 0.6, 0.3, 0), sticker = (by: number) => plate(left, 0.0313, 0.031, 0.017, by)
+    assert.ok(found(panel, sticker(0)) > 0, `${left}: l'adesivo sul pannello`)
+    assert.equal(found(panel, sticker(0.0018)), 0, `${left}: staccato di quasi due millimetri`)
+    // due pannelli accostati: l'arrotondamento può farli entrare uno nell'altro di un filo
+    assert.equal(found(panel, plate(left + 0.3998, -0.1, 0.2, 0.3, 0), plate(left - 0.2, 0.1998, 0.6, 0.1, 0)), 0, `${left}: accostati`)
+  }
+})
+
 test('M24: la testa sta sotto i capelli, da vicino e da lontano, e i capelli seguono solo lei', () => {
   const people = () => readGlb(readFileSync(path.join(ROOT, 'public/models/people.glb')))
   for (const detail of ['near', 'far']) {

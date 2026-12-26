@@ -184,11 +184,12 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `shelf.tooBig`, `shelf.tooTall` | – | ME-102 |
 | `restock.full` | – | ME-102 |
 | `restock.nothing` | `product`, `arrives` se è in viaggio | ME-102 |
+| `rack.needed` | `product`; `keeps`: che scaffale gli serve nel retro, `normal`, `cold` o `frozen` | ME-102 |
 | `takeBack.noRoom` | `units` | ME-102 |
 | `takeBack.nothing`, `store.nothing`, `putBack.nothing` | – | Il ripiano, lo scarico o le mani sono vuoti 💡 |
 | `walk.noWay` | – | PA-38 |
 | `open.noCheckout` | – | PA-64 |
-| `open.noBags`, dal giro 3 | `then`, come in `product.missing` (sezione 7) | PA-127 |
+| `open.noBags` | `then`, come in `product.missing` (sezione 7) | PA-127 |
 | `skip.open`, `skip.noOpening`, `skip.always` | – | PA-85 |
 | `skip.passed` | – | L'ora del salto è già passata (PA-78) 💡 |
 | `skip.closing` | `customers` | PA-85 |
@@ -266,7 +267,7 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano e i pezzi. Allo scarico l'arredo non c'è, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello; allo scarico, tutti |
 | Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
-| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 5 secondi sulla strada e 3 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 3 e 6. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
+| Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 8 secondi sulla strada e 5 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 9 e 10. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
 
@@ -281,6 +282,7 @@ export type Change = { readonly at: Time } & (
   | { is: 'furniture'; slot: Slot; now: FurnitureLook | null }                      // posato, girato, montato; null: venduto
   | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId | null; by?: Slot }
   | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico
+  | { is: 'cargo'; crates: readonly DockCrate[] }                                   // i colli a bordo del camion, nell'ordine in cui scendono (ME-35)
   | { is: 'icon'; furniture: Slot; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }   // AS-103; il ripiano, se manca la merce
   | { is: 'line'; checkout: Slot; people: number }                                  // «Cassa 1 · 3 in fila» (SC-35)
   | { is: 'balance'; now: Cents }                                                   // serve alla sagoma: verde solo se i soldi bastano (CO-54, 14)
@@ -337,6 +339,7 @@ export interface StructureLook {
 - **`built` c'è in ogni pacco, anche quando è 0, e non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
 - **Il cartellino quasi sempre è quello dei pezzi**, e allora `label` non c'è. C'è in due casi, finché sul ripiano restano pezzi: un codice, se il giocatore ha già scelto un altro prodotto (ME-50), quindi `product` è il vecchio e `label` il nuovo; `null`, se l'ha tolto (ME-49), quindi i pezzi restano e il cartellino sparisce subito (AS-37). Lo porta anche il cambiamento `shelf`.
 - **Le buste di carta viaggiano come un prodotto** (ME-111): sul ripiano di una cassa, allo scarico, in mano. Dove c'è `product` ci può essere il loro id, e quanto è alta la pila lo dice `units` di quel ripiano (AS-149). Il cartellino nasce con la cassa e non cambia mai: `label` non c'è. Se finiscono `icon` è `empty`, come per ogni ripiano vuoto.
+- **`cargo` parte quando il camion parte per venire qui, e ogni volta che da bordo è sceso qualcosa.** Dice sempre tutto ciò che resta: nessun collo, cassone vuoto. *Perché:* da fermo il camion ha le porte aperte e dentro si vede. Se allo scarico non c'è posto la merce è ancora lì, e un cassone vuoto direbbe che è sparita. 💡
 - **`icon` parte solo quando cambia** (SC-132). Quella di un arredo venduto se ne va con lui: non arriva un messaggio per toglierla.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
 - **`products` serve tre volte:** dice che cosa c'è nell'inventario di un cliente (SC-65), che non si vede in mano (AS-89); quali pezzi si posano sulla cassa, anche dopo aver riaperto la partita; e, dalla fase 4, se dalla busta di chi ha pagato spunta una baguette (AS-90). Nella fase 1 cestini e carrelli non ci sono (CL-61): va tutto nell'inventario, con `what: 'units'`.
@@ -358,6 +361,7 @@ export interface Snapshot {
   readonly furniture: readonly { slot: Slot; now: FurnitureLook; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }[]
   readonly prices: Readonly<Record<CatalogId, Cents>>
   readonly dock: readonly (DockCrate | null)[]
+  readonly cargo: readonly DockCrate[]   // i colli a bordo del camion, come in `Change`; nessuno se è via o ha già scaricato tutto
   readonly people: readonly { who: Slot; person: PersonLook; holds: Holding | null; face: 'happy' | 'calm' | 'upset'; hurry: boolean }[]
   readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
   readonly count: number            // quanti tratti: valgono i primi `count`, come in Frame
@@ -375,7 +379,7 @@ export interface Snapshot {
 // src/shared/pages.ts
 export interface PageRequest {
   readonly page: string
-  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, o il bordo per un pezzo di muro
+  readonly of?: Id | CatalogId | Edge      // di quale cosa si parla: il suo id, una voce del catalogo, il bordo per un pezzo di muro, il giorno per un conto
   readonly show?: string                   // ciò che si è scelto in «Mostra» (SC-89), o la parte di una pagina che si vuole
   readonly shelves?: readonly number[]     // i ripiani scelti in una scheda, da 1: li vuole `assign`
   readonly cart?: readonly OrderLine[]     // i colli del carrello, nell'ordine in cui sono stati aggiunti (ME-32)
@@ -445,6 +449,18 @@ export interface ShelfCard {
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
 | `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57) |
 
+**Le pagine dell'apertura e dei soldi** arrivano nel giro 3.
+
+| Pagina | Si chiede con | Da sapere |
+|---|---|---|
+| `opening` | – | La finestrella che scende dallo stato (SC-133). `week` è quello di `shop.hours`: per cambiare un giorno si rimandano tutti e sette. Di «Apri ora» e «Chiudi ora» uno è sempre `impossible`. Se non si può saltare `skips` è vuoto, e il motivo di `can.skip` si legge al suo posto (PA-85) |
+| `skipped` | – | L'ultimo salto da quando si è aperta la partita, se no `null`. Non si salva 💡: *perché* appena si riprende a giocare non serve più. Mentre il tempo corre ci sono invece i messaggi `skipping` (sezione 9) |
+| `level` | – | La finestrella di SC-29. In `sources` c'è solo ciò che dà esperienza nella fase in cui si gioca |
+| `prices` | – | L'elenco intero, reparto dopo reparto, come `order`. Non ha `can`: «Torna al consigliato» c'è se `price` è diverso da `advised`, e una cifra che non va la rifiuta `price.set` (SO-04). Il margine lo calcola la pagina con `margin(price, cost)`, da `src/shared/money.ts`, perché deve cambiare mentre si scrive |
+| `account` | `of`, il giorno; senza, oggi | Le righe di SO-34 arrivano già con il segno: ciò che toglie è sotto zero. `without` è la somma di `causes` e di `closing`. In `causes` c'è una voce per ogni motivo e prodotto, e `goTo` è il suo «Portami lì» (CL-98) |
+| `ledger` | `show`, il reparto; senza, tutto | Riga per riga oggi e i sette giorni prima, poi un totale per voce e per giorno (SO-29). Con un reparto scelto ci sono solo gli scontrini e gli ordini in cui c'è qualcosa di suo, e `amount` è la sua parte; `after` è sempre il saldo dopo tutto il movimento 💡. Il trasporto non si divide, e `days` è vuoto: *perché* dei giorni vecchi si tiene solo il totale di ogni voce |
+
+- **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
 - **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
 - **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
 - **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «nessun pezzo in sala» sarebbe falso, se le ha la cassa accanto.
@@ -469,8 +485,16 @@ export interface ShelfCard {
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |
 | `dock.empty` | – | «Qui non c’è niente.» 💡 |
 | `truck.brings`, `truck.holding` | `crates` | «Porta 3 colli.», «2 colli sono rimasti a bordo: non c’è posto.» 💡 |
+| `shop.openUntil` | `at`; `today`, se succede oggi | «Aperto fino alle 20:00.» |
+| `shop.openAlways` | – | «Aperto finché non premi “Chiudi ora”.» |
+| `shop.closedUntil` | `at`, `today`; `closing`, se dentro c'è ancora qualcuno | «Chiuso. Riapre lunedì alle 08:00.» |
+| `shop.closedAlways` | `closing` | «Chiuso finché non premi “Apri ora”.» |
+| `shop.notYetOpened` | – | «Chiuso. La prima volta si apre a mano.» |
+| `shop.cannotOpen` | `closing`; `why`, il motivo: `open.noCheckout` o `open.noBags` | «Chiuso. Per aprire serve una cassa pronta.» |
 
 `left` è a minuti interi, per eccesso: un minuto cominciato conta intero. *Perché:* come `minute`, la scheda torna una volta al minuto.
+
+**I codici `shop.…` sono la riga dello stato** (SC-134), in cima ad «Apertura». Con `today` falso si legge anche il giorno: «Aperto fino a lunedì alle 20:00.» Le 24:00 sono del giorno che finisce, «Aperto fino a mezzanotte.»; le 00:00 di quello che comincia, «Riapre domenica alle 00:00.» 💡. Con `closing` si legge «In chiusura» al posto di «Chiuso» 💡.
 
 ---
 
@@ -487,8 +511,10 @@ export interface Notice {
   readonly since: Time                            // da quando; se torna entro un'ora è ancora quella di prima (SC-125)
   readonly until: Time | null                     // null: il problema c'è ancora
   readonly read: boolean
-  readonly goTo: { furniture?: Id; cell?: Cell; page?: PageRequest; action?: 'reload' }   // SC-127, SC-128
+  readonly goTo: GoTo
 }
+/** Dove porta un clic su un avviso, o «Portami lì»: la scheda di un arredo, una casella, una pagina del tablet (SC-127, SC-128). */
+export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly page?: PageRequest; readonly action?: 'reload' }
 ```
 
 | Codice, fase 1 | Livello | Dati |
@@ -505,7 +531,7 @@ export interface Notice {
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
-**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. `day.closed` apre il conto di quel giorno. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
@@ -679,6 +705,7 @@ export type ToRules =
   | { kind: 'visible'; on: boolean }                                                    // PA-46: no se si cambia scheda o applicazione
   | { kind: 'resync' }                                                                  // la vista vuole lo stato completo
   | { kind: 'save'; n: number; page: PageState | null }                                 // null: il negozio non si è ancora visto. Riaprendola si vede tutto il negozio
+  | { kind: 'saveTo'; to: CopyPort; page: PageState | null }                            // la copia va dritta ai salvataggi: la pagina si sta chiudendo (SC-153)
   | { kind: 'spare'; segments: ArrayBuffer }                                            // un blocco vuoto da riempire di nuovo
 
 export type FromRules =
@@ -688,10 +715,15 @@ export type FromRules =
   | { kind: 'reply'; n: number; reply: Reply }
   | { kind: 'page'; key: string; page: PageBase | null }                                // null: la cosa non c'è più
   | { kind: 'skipping'; now: Time; until: Time }                                        // SC-137
-  | { kind: 'saved'; n: number; bytes: Uint8Array<ArrayBuffer>; summary: SlotSummary }  // da mandare al processo dei salvataggi
+  | { kind: 'saved'; n: number } & GameCopy                                             // da mandare al processo dei salvataggi
   | { kind: 'stopped'; code: string; step: number; message: string                      // le regole si sono rotte
       moves: readonly { at: Time; command: Command }[] }                                // le mosse dall'ultima copia: con quella rifanno l'errore (TECNICA.md, 8)
   | { kind: 'checkFailed'; code: string; day: number }                                  // a mezzanotte un conto non torna: la regola, come 'ME-02', e il giorno che si è chiuso (regole.md, 12)
+
+/** Una copia della partita: il testo del file, mai compresso, e ciò che si legge sul suo slot. */
+export interface GameCopy { readonly bytes: Uint8Array<ArrayBuffer>; readonly summary: SlotSummary }
+/** Il capo di un canale che finisce nel processo dei salvataggi: nel browser è una `MessagePort`. */
+export interface CopyPort { postMessage(copy: GameCopy, give: readonly object[]): void }
 
 export interface NewGame { readonly shop: string; readonly symbol: number; readonly main: Tint; readonly second: Tint
   readonly avatar: 0 | 1; readonly difficulty: 'easy' | 'normal' | 'hard'; readonly seed: number; readonly game: string }
@@ -703,6 +735,7 @@ export interface PageState { readonly camera: { x: number; z: number; floor: num
 - **`saved` e `bytes` sono il testo della partita, mai compresso.** A comprimerlo e ad aprirlo pensa solo il processo dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - **Una partita si può salvare senza la vista** (`page: null`). Riaprendola si guarda dall'inquadratura iniziale, «Tutto il negozio», come una nuova. *Perché:* la prima copia si fa appena si entra (PA-30), e il negozio può non aver ancora disegnato il primo fotogramma.
 - **La pagina sa subito se c'è qualcosa da salvare**, senza chiederlo: `changes()`, in `src/runtime/client.ts`, conta i comandi accettati e i messaggi in cui il tempo va avanti. Se è lo stesso numero di quando ha chiesto l'ultima copia, non è cambiato niente. *Perché:* quando si chiude la pagina il browser vuole una risposta in quell'istante (SC-153). Se una copia nasce davvero lo decide poi il processo dei salvataggi, che confronta il testo ([salvataggi.md](salvataggi.md), 2).
+- **`saveTo` fa la stessa copia di `save`, ma la dà a una porta** che finisce nel processo dei salvataggi: la pagina non la vede passare e non riceve risposta. Serve solo quando la pagina si chiude ([salvataggi.md](salvataggi.md), 5). *Perché:* mentre il browser chiede se uscire la pagina è ferma, i due processi no.
 - Il seme e il codice della partita li sceglie la pagina, con `crypto`: le regole non sanno inventare numeri a caso.
 - **Il `code` di `stopped` è una parola nostra**, mai il nome di una classe di errore. Dice che cosa si stava facendo: `time` se passava il tempo, altrimenti il `kind` della busta a cui si rispondeva. `process` vuol dire che si è rotto il processo stesso. In sviluppo, se è un controllo che non torna, è il codice della sua regola, come `SO-29`. *Perché:* arriva fino alle segnalazioni del sito, senza il testo dell'errore.
 - **`checkFailed` non ferma niente**, a differenza di `stopped`: il conto della merce o quello dei soldi non torna, e la partita va avanti ([regole.md](regole.md), 12). La pagina ci aggiunge la versione del gioco e lo manda al sito.

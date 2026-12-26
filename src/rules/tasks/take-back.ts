@@ -1,6 +1,6 @@
 // «Riporta in magazzino» (ME-51): i pezzi di uno o più ripiani in sala tornano nel retro, un collo per viaggio. Il cartellino resta (ME-49).
 import { getFurniture, getGoods } from '../../catalog'
-import { toBack } from '../goods/back'
+import { toBack, whyNoRoom } from '../goods/back'
 import { share, sumOf } from '../goods/parts'
 import { reservesOf } from '../goods/reserved'
 import { filledIn, type Filled } from '../goods/shelves'
@@ -23,10 +23,11 @@ export const takeBack = errand<'takeBack'>({
     // un modulo è già nel retro, e le buste di una cassa sono sue (ME-112)
     const isShelf = !isStorage(getFurniture(furniture.model)) && !holdsBags(furniture.model)
     if (!isShelf || work.shelves.length === 0 || work.shelves.some((shelf) => !furniture.shelves[shelf - 1])) return { code: 'impossible' }
-    const its = person.goods.filter(isFrom(work)), units = sumOf(filled(state, person, work)) + sumOf(its)
-    if (units === 0) return { code: 'takeBack.nothing' }
+    const its = person.goods.filter(isFrom(work)), all = [...its, ...filled(state, person, work)]
+    if (all.length === 0) return { code: 'takeBack.nothing' }
     // ciò che non ci sta resta sul ripiano: per rifiutare non deve starci niente
-    return inBack(state, person, its).length > 0 || nextTrip(state, person, work) ? null : { code: 'takeBack.noRoom', units }
+    if (inBack(state, person, its).length > 0 || nextTrip(state, person, work)) return null
+    return whyNoRoom(state, all.map(({ product }) => product), sumOf(all))
   },
   plan: nextTrip,
   // ciò che ha già in mano è da riportare solo se viene da uno di quei ripiani; il resto prima torna da dove è partito (ME-65)

@@ -1,6 +1,7 @@
 // La risposta a un comando, e i motivi di un rifiuto (docs/tecnica/formati.md, 3). Fase 1.
 import type { CatalogId, Cents, Id, Named, Time } from './basics'
 import type { Keeps } from './catalog'
+import type { Remedy } from './notices'
 
 /** `made` è l'id della cosa nata: l'arredo comprato, l'ordine inviato. Un comando rifiutato non ha cambiato niente (ME-102). */
 export type Reply = Readonly<{ ok: true; made?: Id } | { ok: false; why: Reason }>
@@ -59,6 +60,8 @@ export interface Reasons {
   readonly 'shelf.tooTall': NoData
   readonly 'restock.full': NoData
   readonly 'restock.nothing': { readonly product: CatalogId; readonly arrives?: Time }   // `arrives` se è in viaggio
+  /** Nel retro non c'è uno scaffale pronto fatto per quel prodotto: `keeps` dice quale serve. Viene prima di `takeBack.noRoom`. */
+  readonly 'rack.needed': { readonly product: CatalogId; readonly keeps: Keeps }
   readonly 'takeBack.noRoom': { readonly units: number }
   readonly 'takeBack.nothing': NoData
   readonly 'store.nothing': NoData
@@ -66,6 +69,7 @@ export interface Reasons {
   // strada, apertura e salto
   readonly 'walk.noWay': NoData                                                // PA-38
   readonly 'open.noCheckout': NoData                                           // PA-64
+  readonly 'open.noBags': Remedy                                               // PA-127: come si fa ad averne in una cassa
   readonly 'skip.open': NoData                                                 // PA-85, come le quattro qui sotto
   readonly 'skip.noOpening': NoData
   readonly 'skip.always': NoData

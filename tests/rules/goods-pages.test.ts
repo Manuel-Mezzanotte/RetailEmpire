@@ -24,6 +24,7 @@ import type { TruckPage } from '../../src/shared/pages/truck'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { assign, buyFrom, label as assignFirst, restockProduct, work } from './errands'
 import { E, S, put } from './placing'
+import { payAll } from './sales'
 import { at, must, newShop, order, pass } from './shop'
 import { atDock, onTheWay, toDock, toHand, toShelf } from './stock'
 
@@ -214,31 +215,38 @@ test('la scheda dello scarico: i sei posti uno per uno, quanto posto resta in ma
   // e di altri 65 ne entrano 35: gli altri trenta restano a bordo
   advance(state, onTheWay(state, 40, [['rice', 65]]).arrives)
   assert.deepEqual([page().says, page().room.free], [{ code: 'dock.holding', crates: 3 }, 0])
-  // penne, latte, farina, sale e riso: per tutto ciò che è qui non c'è posto (ME-102)
-  assert.deepEqual([page().coming, page().can], [false, { store: { code: 'takeBack.noRoom', units: 24 + 6 + 10 + 24 + 7 + 20 } }])
+  // di ciò che è qui non entra niente: penne, farina, sale e riso non hanno più posto, e il latte non ha nemmeno uno scaffale per lui (ME-102)
+  const needsCold = { code: 'rack.needed', product: 'fresh-milk', keeps: 'cold' }
+  assert.deepEqual([page().coming, page().can], [false, { store: needsCold }])
   // con un altro scaffale sì; mentre il proprietario ci pensa, al posto del pulsante c'è la riga che lo dice (SC-57)
   put(state, ['storage-rack-small', 17, 2, S])
   must(state, work({ kind: 'store' }))
   assert.deepEqual([page().coming, page().can], [true, { store: { code: 'impossible' } }])
   while (page().coming) pass(state, 1)
   assert.deepEqual(page().crates.map((spot) => spot?.product ?? null), ['fresh-milk', 'fresh-milk', null, null, 'flour', 'salt'])
-  assert.deepEqual(page().can, { store: { code: 'takeBack.noRoom', units: 24 + 6 + 7 + 20 } })
+  assert.deepEqual(page().can, { store: needsCold })
+  // con quello giusto il latte entra, e per ciò che resta manca solo il posto
+  put(state, ['cold-storage-rack', 15, 5, S])
+  assert.deepEqual(page().can, { store: null })
+  must(state, work({ kind: 'store' }))
+  while (page().coming) pass(state, 1)
+  assert.deepEqual(page().can, { store: { code: 'takeBack.noRoom', units: 7 + 20 } })
 })
 
 test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e quando se n’è andato non c’è più (SC-59, ME-35)', () => {
   const state = newShop(), page = () => readPage(state, { page: 'truck' }) as TruckPage | null
   assert.equal(page(), null, 'è via')
   const { arrives } = onTheWay(state, 60, [['penne', 24]])
-  onTheWay(state, 90, [['rice', 10]])
-  advance(state, arrives - 8_100)
+  onTheWay(state, 110, [['rice', 10]])
+  advance(state, arrives - 13_100)
   assert.equal(page(), null, 'non è ancora partito')
-  advance(state, arrives - 8_000)
+  advance(state, arrives - 13_000)
   assert.deepEqual(still(page()), still(FAKE.truck.empty), 'sta arrivando: porta solo la consegna di quel viaggio')
   advance(state, arrives + 1_000)
   assert.deepEqual(still(page()), still(FAKE.truck.empty), 'l’ha appena portata')
-  advance(state, arrives + 18_900)
+  advance(state, arrives + 28_900)
   assert.equal(page()!.says.code, 'truck.brings', 'se ne sta andando')
-  advance(state, arrives + 19_000)
+  advance(state, arrives + 29_000)
   assert.equal(page(), null)
   // due ordini nello stesso minuto sono un viaggio solo, con un prodotto per riga
   const together = newShop(), both = () => read<TruckPage>(together, { page: 'truck' })
@@ -254,11 +262,6 @@ test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e qu
   assert.deepEqual(still(read(held, { page: 'truck' })), still(FAKE.truck.full), 'finché non c’è posto resta lì')
 })
 
-/** Un cliente paga ciò che ha con sé: dal giro 3 succede alla cassa (CL-92). */
-function payAll(state: State): void {
-  const { id, goods } = state.people.find(({ kind }) => kind === 'customer')!
-  for (const { product, units } of [...goods]) moveUnits(state, { product, units, from: { at: 'withCustomer', person: id }, to: { at: 'sold' } })
-}
 const productPage = (state: State, of: CatalogId): ProductPage => read<ProductPage>(state, { page: 'product', of })
 
 test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivano quelli in viaggio: le 48 bottiglie di ME-E4 (SC-84)', () => {

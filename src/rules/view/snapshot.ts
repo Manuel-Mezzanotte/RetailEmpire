@@ -2,6 +2,7 @@
 import { PRODUCTS } from '../../catalog'
 import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
+import { aboard } from '../goods/truck'
 import { canBuy } from '../growth/open'
 import { NO_ICON, iconsOf } from '../notices/icons'
 import { ownerOf } from '../people/owner'
@@ -28,6 +29,7 @@ export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
     // finché nessuno ne cambia uno, i prezzi sono quelli consigliati (SO-02)
     prices: Object.fromEntries(PRODUCTS.filter((product) => canBuy(state, product.id)).map((product) => [product.id, product.price])),
     dock: state.dock.map((spot) => spot && { ...spot }),
+    cargo: aboard(state),
     people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(person), holds: holdingOf(person), face: 'calm', hurry: false })),
     segments: writeTracts(tracts, now), count: tracts.length,
     path: Uint16Array.from(roadLeft(state, ownerOf(state))),

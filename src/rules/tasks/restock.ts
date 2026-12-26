@@ -2,7 +2,7 @@
 import { getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id, Time } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
-import { homeless, toBack } from '../goods/back'
+import { homeless, toBack, whyNoRoom } from '../goods/back'
 import { whereIs } from '../goods/count'
 import { unitsOf } from '../goods/move'
 import { share, sumOf } from '../goods/parts'
@@ -68,8 +68,11 @@ function whyNotFill(state: State, person: PersonState, shelves: readonly Labelle
   if (open.length === 0) return { code: 'restock.full' }
   const able = open.filter(({ label }) => unitsOf(person.goods, label) > 0 || sourcesOf(state, label, reserves, from).length > 0)
   if (able.length === 0) return { code: 'restock.nothing', product: open[0].label, ...arrivalOf(state, open[0].label) }
-  const stuck = able.map((shelf) => homeless(state, person, oldGoods(person, shelf)))
-  return stuck.every((units) => units > 0) ? { code: 'takeBack.noRoom', units: stuck[0] } : null
+  const stuck = able.flatMap((shelf) => {
+    const old = oldGoods(person, shelf), units = homeless(state, person, old)
+    return old && units > 0 ? [{ product: old.product, units }] : []
+  })
+  return stuck.length === able.length ? whyNoRoom(state, stuck.map(({ product }) => product), stuck[0].units) : null
 }
 /** L'ora in cui arriva, se è in viaggio. Ciò che è fermo sul camion è già arrivato, e un'ora non ce l'ha più. */
 function arrivalOf({ deliveries }: State, product: CatalogId): { readonly arrives?: Time } {
