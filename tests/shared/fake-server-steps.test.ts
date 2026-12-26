@@ -1,4 +1,4 @@
-// L'ordine dei passi di docs/tecnica/salvataggi.md, 4, nel server finto: tre casi che fake-server.test.ts non prova. Chi scrive i
+// L'ordine dei passi di docs/tecnica/salvataggi.md, 4, nel server finto: i casi che fake-server.test.ts non prova. Chi scrive i
 // salvataggi si fida di lui: se qui un passo cambia posto, il gioco lo scopre solo con il sito vero.
 // Come lì, i codici delle regole non stanno nei nomi: questo è uno strumento.
 import assert from 'node:assert/strict'
@@ -26,6 +26,18 @@ test('il server finto: una copia già arrivata lo è anche se intanto si gioca a
   other.plays()
   assert.deepEqual(await put(server, 1, 1), first)
   assert.equal((await put(server, 1, 2, { after: code(1) })).status, 409, 'una copia nuova invece no')
+})
+
+test('il server finto: a disco pieno chi ha perso la conferma la riceve, e tutto il resto aspetta', async () => {
+  const server = createFakeServer(), copy = { save: code(2), from: 1, to: 3, saw: { from: code(1), to: null }, window: WINDOW }
+  const [first, copied] = [await put(server, 1, 1), await ask(server, 'POST /api/saves/copy', copy)]
+  assert.deepEqual([first.status, copied.status], [200, 200])
+  server.site.diskFull = true
+  assert.deepEqual([await put(server, 1, 1), await ask(server, 'POST /api/saves/copy', copy)], [first, copied])
+  // anche se intanto gioca un'altra finestra: prima si dice che non c'è posto
+  createOtherComputer(server.site).plays()
+  const full = { status: 503, body: { error: { code: 'DISK_FULL' } } }
+  assert.deepEqual([await put(server, 1, 3, { after: code(1) }), await ask(server, 'POST /api/saves/copy', { ...copy, save: code(4) })], [full, full])
 })
 
 test('il server finto: con lo slot 1 vuoto non c’è niente da proteggere, e la partita conservata non si cerca', async () => {

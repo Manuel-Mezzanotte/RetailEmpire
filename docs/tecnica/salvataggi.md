@@ -149,10 +149,11 @@ Nella testata della busta:
 Il sito guarda la testata: se il `format` è più alto del suo risponde `400`. Poi prende il lucchetto dell'account, così una richiesta alla volta, e in una transazione sola:
 
 1. **Conosce già `save`?** Non scrive: risponde che è arrivata, e quale codice c'è adesso nello slot. Ogni slot ricorda gli ultimi cento codici accettati o eliminati.
-2. **Slot 1, e sta giocando un'altra finestra?** `PLAYING_ELSEWHERE`.
-3. **Nello slot c'è `after`?** Se no, `NEWER_COPY`, con il codice e il riassunto di ciò che c'è, e con `knew`: vero se lo slot ricorda `after`, **o quella partita**. Ogni slot ricorda le ultime venti partite passate di lì. *Perché anche la partita:* cento codici sono poco più di tre ore di gioco. Riaprendo un portatile rimasto chiuso più a lungo, una partita eliminata altrove tornerebbe da sola. ✅
-4. **C'è `kept`?** Se nello slot 1 c'è una partita, e nessuno dei tre slot conosce quel codice, `NEWER_COPY`: si vedono le due copie. *Perché:* il mini PC è tornato alla copia della notte, e la partita conservata non c'è più. L'unica rimasta è quella nello slot 1. ✅
-5. Scrive partita, immagine, riassunto, codice e data; la revisione cresce di uno.
+2. **Il disco è quasi pieno?** `DISK_FULL` (sezione 10). *Perché non prima:* una copia già arrivata non occupa altro spazio. Chi ne ha perso la conferma deve riceverla anche a disco pieno, o leggerebbe «Da sincronizzare» accanto a una partita al sicuro.
+3. **Slot 1, e sta giocando un'altra finestra?** `PLAYING_ELSEWHERE`.
+4. **Nello slot c'è `after`?** Se no, `NEWER_COPY`, con il codice e il riassunto di ciò che c'è, e con `knew`: vero se lo slot ricorda `after`, **o quella partita**. Ogni slot ricorda le ultime venti partite passate di lì. *Perché anche la partita:* cento codici sono poco più di tre ore di gioco. Riaprendo un portatile rimasto chiuso più a lungo, una partita eliminata altrove tornerebbe da sola. ✅
+5. **C'è `kept`?** Se nello slot 1 c'è una partita, e nessuno dei tre slot conosce quel codice, `NEWER_COPY`: si vedono le due copie. *Perché:* il mini PC è tornato alla copia della notte, e la partita conservata non c'è più. L'unica rimasta è quella nello slot 1. ✅
+6. Scrive partita, immagine, riassunto, codice e data; la revisione cresce di uno.
 
 **Copiare uno slot** segue gli stessi passi: il browser sceglie il codice della copia nuova e dice quale ha visto in tutti e due gli slot. Se la risposta si perde, richiede con lo stesso codice. Lo fa il database da solo (`INSERT … SELECT`): il file non torna nel browser. Il `base` della copia nuova è il codice di quella copiata.
 
