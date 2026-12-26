@@ -1,5 +1,5 @@
 // La scheda di un arredo. Finché non è pronto è quella del pacco: quale delle due sia lo dice `page` (docs/tecnica/formati.md, 6).
-import { MINUTE, getFurniture, getGoods, holds } from '../../catalog'
+import { MINUTE, PAPER_BAGS, getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Time } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
@@ -38,10 +38,10 @@ function parcelPage(state: State, piece: FurnitureState): ParcelPage {
 }
 
 function readyPage(state: State, piece: FurnitureState): FurniturePage {
-  const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model)
-  // in una cassa contano solo le sue buste, non quelle della cassa accanto (ME-112): che mancano lo dirà `bags.missing`, nel giro 2
-  const shows = !stockroom && !holdsBags(piece.model)
-  const shelves = piece.shelves.map((shelf) => cardOf(model, shelf, shows && shelf.label !== null && !displayed.has(shelf.label)))
+  const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model), checkout = holdsBags(piece.model)
+  /** Di un prodotto conta tutta la sala (SQ-156); di buste una cassa conta solo le sue (ME-112). */
+  const isMissing = ({ label, units }: ShelfState): boolean => !stockroom && label !== null && (checkout ? units === 0 : !displayed.has(label))
+  const shelves = piece.shelves.map((shelf) => cardOf(model, shelf, isMissing(shelf)))
   return { page: 'furniture', ...common(state, piece), says: stockroom ? aboutModules(shelves) : aboutShelves(shelves), shelves, can: cans(state, piece) }
 }
 
@@ -57,7 +57,7 @@ function cardOf(model: FurnitureModel, { label, product: held, units }: ShelfSta
 /** SC-56: una frase sola, e comincia dal problema. */
 function aboutShelves(shelves: readonly ShelfCard[]): Saying {
   const missing = shelves.find((shelf) => shelf.missing)?.label
-  if (missing) return { code: 'product.missing', product: missing }
+  if (missing) return missing === PAPER_BAGS ? { code: 'bags.missing' } : { code: 'product.missing', product: missing }
   return { code: shelves.length > 0 && shelves.every(({ label }) => label === null) ? 'shelves.free' : 'nothing.missing' }
 }
 const aboutModules = (shelves: readonly ShelfCard[]): Saying =>

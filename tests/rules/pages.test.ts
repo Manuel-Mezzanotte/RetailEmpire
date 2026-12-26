@@ -239,7 +239,7 @@ test('«Vendi» e «Sposta» dicono lo stesso motivo del comando; ciò che c’�
   const state = newShop(), till = owned(state, ['checkout-compact', 9, 9, E])
   state.shop.state = 'open'
   const { can, says } = read<ThingPage>(state, 'furniture', till)!
-  assert.deepEqual([can, says], [{ move: null, sell: { code: 'sell.lastCheckout' } }, { code: 'nothing.missing' }])
+  assert.deepEqual([can, says], [{ move: null, sell: { code: 'sell.lastCheckout' } }, { code: 'bags.missing' }])
   const parking = state.furniture.find(({ model }) => model === 'parking-space')!
   assert.deepEqual(read<ThingPage>(state, 'furniture', parking.id)!.can, { move: { code: 'impossible' }, sell: { code: 'impossible' } })
 })

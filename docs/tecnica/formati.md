@@ -455,6 +455,7 @@ export interface ShelfCard {
 | `parcel.onTheWay` | `left` | «Arriva tra 2 ore» (CO-57) |
 | `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
 | `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
+| `bags.missing` | – | Una cassa senza buste, anche se quella accanto le ha: «Qui mancano le buste di carta.» 💡 |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |
 | `nothing.missing` | – | «Non manca niente.» |
 | `modules.room`, `modules.full` | – | Arredo da deposito: «Qui c’è ancora posto.», «Qui è tutto pieno.» 💡 |
