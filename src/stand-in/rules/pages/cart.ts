@@ -37,8 +37,9 @@ export function cartOf(shop: FakeShop, cart: readonly OrderLine[]): CartPage {
   const stores = Stores.later(shop)
   let stockroom = 0
   const fitting = crates.filter((product) => {
-    const { left, stockroom: inside } = stores.put(product, getGoods(product).crate)
-    if (inside && !left) stockroom++
+    const { left, dock } = stores.put(product, getGoods(product).crate)
+    // uno diviso conta allo scarico: è lì che poi lo si vede
+    if (!dock && !left) stockroom++
     return left === 0
   })
   const goods = lines.reduce((sum, { cost }) => sum + cost, 0), transport = crates.length ? TRANSPORT.order + crates.length * TRANSPORT.crate : 0, total = goods + transport

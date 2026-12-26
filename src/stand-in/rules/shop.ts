@@ -96,7 +96,8 @@ export class FakeShop {
   away = false
   /**
    * Da quando il giocatore ordina della merce o dà un lavoro, nessuno fa più niente da solo: né il camion né il proprietario. Fino ad allora
-   * il negozio va avanti da sé, così si può guardare. Alla cassa invece si torna sempre: «Servi» arriva nel giro 3.
+   * il negozio va avanti da sé, così si può guardare. Alla cassa invece torna sempre, se qualcuno aspetta: solo qui, finché con il giro 3 non
+   * arriva «Servi». Nel gioco vero non succede mai: dopo un lavoro resta dov'è (PA-34), e un ritorno da solo Manuel l'ha escluso.
    */
   byHand = false
   /** Le consegne pagate e non ancora scese, dalla prima. */
@@ -361,16 +362,19 @@ export class FakeShop {
     this.deliveries = [...this.deliveries, { order, arrives, goods, waits: false }].toSorted((a, b) => a.arrives - b.arrives)
     return order
   }
-  /** Scende ciò che è arrivato e trova posto, un prodotto dopo l'altro (ME-36). Il resto aspetta sul camion (ME-35). Un collo diviso conta in magazzino, come nel carrello. */
+  /**
+   * Scende ciò che è arrivato e trova posto, un prodotto dopo l'altro (ME-36). Il resto aspetta sul camion (ME-35). Un collo diviso fra un
+   * modulo e lo scarico conta allo scarico, come nel carrello: così il numero è quello dei colli che poi si vedono lì.
+   */
   unload(): void {
     const stores = Stores.of(this), down = { crates: 0, stockroom: 0, dock: 0 }
     this.deliveries = this.deliveries.flatMap((delivery) => {
       if (delivery.arrives > this.now) return [delivery]
       const goods = delivery.goods.flatMap(({ product, units }) => {
-        const { stockroom, left } = stores.put(product, units), crates = cratesOf(product, units - left), inside = cratesOf(product, stockroom)
+        const { dock, left } = stores.put(product, units), crates = cratesOf(product, units - left), outside = cratesOf(product, dock)
         down.crates += crates
-        down.stockroom += inside
-        down.dock += crates - inside
+        down.stockroom += crates - outside
+        down.dock += outside
         return left ? [{ product, units: left }] : []
       })
       return goods.length ? [{ ...delivery, goods, waits: true }] : []

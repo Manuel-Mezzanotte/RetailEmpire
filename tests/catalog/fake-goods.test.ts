@@ -137,13 +137,13 @@ test('TECNICA 11: il camion arriva con l’ordine, puntuale; la merce scende da 
   assert.ok(Math.abs(shop.now - arrives - 16 * MINUTE) <= 100)
 })
 
-test('TECNICA 11: ogni ordine arriva alla sua ora; un collo diviso fra un modulo e lo scarico conta in magazzino', () => {
+test('TECNICA 11: ogni ordine arriva alla sua ora; un collo diviso fra un modulo e lo scarico conta allo scarico', () => {
   const shop = newShop(), sent = (): number[] => ask<OrdersPage>(shop, 'orders').deliveries.map(({ order: id }) => id)
   // nel modulo degli spaghetti ce ne stanno ancora trenta, e altri moduli liberi non ce ne sono
   shop.setShelf({ slot: SPAGHETTI_MODULE, shelf: 1 }, { product: 'spaghetti', units: 70 })
   for (const [slot, shelf] of [[24, 2], [25, 1], [25, 2]] as const) shop.setShelf({ slot, shelf }, { product: 'couscous', units: 1 })
   const { stockroom, dock } = cart(shop, [{ product: 'spaghetti', crates: 3 }])
-  assert.deepEqual([stockroom, dock], [2, 1])
+  assert.deepEqual([stockroom, dock], [1, 2])
   const first = order(shop, [{ product: 'spaghetti', crates: 3 }])
   run(shop, 5)
   const second = order(shop, [{ product: 'butter', crates: 1 }])
@@ -151,7 +151,7 @@ test('TECNICA 11: ogni ordine arriva alla sua ora; un collo diviso fra un modulo
   run(shop, 26)
   assert.deepEqual(sent(), [second])
   assert.deepEqual(shop.dock.slice(0, 3), [{ product: 'spaghetti', units: 20 }, { product: 'spaghetti', units: 10 }, null])
-  assert.deepEqual(noticeOf(shop, 'delivery.arrived')?.data, { crates: 3, stockroom: 2, dock: 1 })
+  assert.deepEqual(noticeOf(shop, 'delivery.arrived')?.data, { crates: 3, stockroom: 1, dock: 2 })
   run(shop, 5)
   assert.deepEqual([sent(), shop.dock[2]], [[], { product: 'butter', units: 20 }])
 })

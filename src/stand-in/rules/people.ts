@@ -67,7 +67,7 @@ export function* owner(shop: FakeShop): Script {
     if (shop.now === since) yield STEP
   }
 }
-/** Prima ciò che gli chiede il giocatore; poi chi aspetta alla cassa; poi, finché il negozio va da sé, lo scarico. */
+/** Prima ciò che gli chiede il giocatore; poi chi aspetta alla cassa, ma solo nelle regole finte (PA-34); poi, finché il negozio va da sé, lo scarico. */
 function* oneThing(shop: FakeShop): Script {
   if (shop.asked) return yield* work(shop, shop.asked)
   const me = shop.person(OWNER), { station, line, byHand } = shop, client = line.length ? shop.person(line[0]) : null, isThere = same(me.cell, station.stand)
