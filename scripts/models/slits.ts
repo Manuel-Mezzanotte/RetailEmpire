@@ -8,6 +8,8 @@ export interface Slit { between: string; long: number; wide: number; at: Vec3 }
 interface Tile { at: readonly Vec3[]; lab: Vec3; who: string }
 
 const PIXEL = 0.002, THIN = 0.0085, LONG = 0.06
+/** Meno profondo di così è un gradino e non una fessura: un'anta sporge dalla scocca di 3 mm. */
+const DEEP = 0.004
 /** Sotto, i due colori si somigliano: una riga di puntini non si nota. */
 const CONTRAST = 18
 /** Da dove si guarda: quanto è girata la vista e quanto è inclinata dalla verticale, in gradi. Sono i due estremi del gioco, da vicino. */
@@ -66,13 +68,13 @@ export function slitsIn(model: Model, shape: string, width: number, depth: numbe
         if (near > depths[y * wide + x]) { depths[y * wide + x] = near; who[y * wide + x] = id }
       }
     })
-    // lungo ogni riga e ogni colonna: si scende di almeno 3 mm, e si risale prima di `THIN`
+    // lungo ogni riga e ogni colonna: si scende di almeno `DEEP`, e si risale prima di `THIN`
     const most = Math.round(THIN / PIXEL), runs = new Map<string, { points: number; slit: Slit }>()
     for (const [step, length, lines] of [[1, wide, tall], [wide, tall, wide]]) for (let line = 0; line < lines; line++) {
       const from = step === 1 ? line * wide : line
       for (let i = 1; i < length; i++) {
         const edge = from + (i - 1) * step
-        if (who[edge] < 0 || depths[edge] - depths[edge + step] < 0.003) continue
+        if (who[edge] < 0 || depths[edge] - depths[edge + step] < DEEP) continue
         let j = i
         while (j < length && j - i <= most && depths[from + j * step] < depths[edge] - 0.002) j++
         const other = from + j * step

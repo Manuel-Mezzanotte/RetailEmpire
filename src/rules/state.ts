@@ -4,7 +4,7 @@
 import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } from '../shared/basics'
 import type { OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
-import type { MoneyKind } from './money/kinds'
+import type { MoneyKind } from '../shared/money'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -203,7 +203,8 @@ export interface HistoryState {
   /** Di ogni prodotto quanti pezzi sono stati comprati e quanti sono usciti dal conto (ME-02), in ordine di prodotto. */
   readonly goods: GoodsCount[]
 }
-export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number }
+/** `today`: quanti di quelli usciti sono di oggi (ME-09). */
+export interface GoodsCount { readonly product: CatalogId; bought: number; sold: number; today: number }
 
 /** L'id di una cosa nuova. Cresce sempre, e non si riusa mai. */
 export const newId = (state: State): Id => state.nextId++

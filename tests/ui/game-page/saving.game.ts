@@ -108,21 +108,32 @@ test('SC-23, PA-29, PA-109: con una partita nello slot 1 «Nuova partita» prima
     await createGame(page, 'Via Milano')
     assert.deepEqual(await shopsOf(page), ['Via Milano', 'Via Roma', null])
 
-    // lo slot 2 adesso è pieno: accanto si legge che cosa si perde. Invio va al 3
+    // lo slot 2 adesso è pieno: accanto si legge che cosa si perde, e Invio va al 3
+    const lost = (shop: string) => `Si perde ${shop}, giorno 1, lunedì 07:00, 1.500 €.`
     await backToMenu(page)
     assert.equal(await underContinue(page), 'Via Milano, giorno 1, lunedì 07:00')
     await button(page, 'Nuova partita').click()
-    assert.deepEqual(await answers(asks), ['Conservala nello slot 2\nSi perde Via Roma, giorno 1, lunedì 07:00, 1.500 €.', 'Conservala nello slot 3', 'Sostituiscila', 'Annulla'])
-    await button(page, /^Conservala nello slot 2/).click()
+    assert.deepEqual(await answers(asks), [`Conservala nello slot 2\n${lost('Via Roma')}`, 'Conservala nello slot 3', 'Sostituiscila', 'Annulla'])
+    await page.keyboard.press('Enter')
     await createGame(page, 'Via Torino')
-    assert.deepEqual(await shopsOf(page), ['Via Torino', 'Via Milano', null])
+    assert.deepEqual(await shopsOf(page), ['Via Torino', 'Via Roma', 'Via Milano'])
+
+    // sono pieni tutti e due: Invio non sceglie quale partita si perde
+    await backToMenu(page)
+    await button(page, 'Nuova partita').click()
+    assert.deepEqual(await answers(asks), [`Conservala nello slot 2\n${lost('Via Roma')}`, `Conservala nello slot 3\n${lost('Via Milano')}`, 'Sostituiscila', 'Annulla'])
+    await page.keyboard.press('Enter')
+    await asks.waitFor()
+    await button(page, /^Conservala nello slot 2/).click()
+    await createGame(page, 'Via Napoli')
+    assert.deepEqual(await shopsOf(page), ['Via Napoli', 'Via Torino', 'Via Milano'])
 
     // «Sostituiscila» non conserva niente
     await backToMenu(page)
     await button(page, 'Nuova partita').click()
     await button(page, 'Sostituiscila').click()
-    await createGame(page, 'Via Napoli')
-    assert.deepEqual(await shopsOf(page), ['Via Napoli', 'Via Milano', null])
+    await createGame(page, 'Via Bari')
+    assert.deepEqual(await shopsOf(page), ['Via Bari', 'Via Torino', 'Via Milano'])
   })
 })
 

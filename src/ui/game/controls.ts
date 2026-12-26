@@ -6,6 +6,7 @@ import type { Command } from '@/shared/commands'
 import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
 import type { Thing, World, WorldEvent } from '@/shared/world'
+import type { Memory, Remembered } from '../memory'
 
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
 export type Section = 'build' | 'products' | 'settings'
@@ -21,6 +22,11 @@ export type Open = Readonly<
   | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo da comprare, in mano; il preventivo cambia con il saldo
   | { is: 'moving'; what: Named }                                   // uno da spostare: è gratis (CO-65)
 >
+/** Dove porta un salto (SC-04): a una cosa nel negozio, che si va a vedere e apre la sua scheda, o a una pagina del tablet, già nel punto giusto. */
+export type Goal = Readonly<
+  | { to: 'card'; of: Subject; shelf?: number }
+  | { [Name in 'build' | 'products']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products']
+>
 /** Che cosa si legge nel negozio accanto al puntatore, o accanto alla sagoma. */
 export type Beside = Readonly<
   | { is: 'thing'; about: About; shelf: number | null }             // SC-35
@@ -31,6 +37,8 @@ export type About = NonNullable<Extract<WorldEvent, { is: 'over' }>['about']>
 
 export interface Now {
   readonly open: Open
+  /** Come si chiama la pagina da cui si è saltati qui: «‹ Magazzino» (SC-04). `null` se ci si è arrivati da sé. */
+  readonly back: string | null
   readonly beside: Beside | null
   readonly wallsUp: boolean
   readonly grid: boolean
@@ -44,6 +52,10 @@ export interface Controls {
   follow(move: (x: number, y: number, covered: number) => void): () => void
 
   openTablet(section: Section): void
+  /** Salta altrove. `from`: il nome della pagina che si lascia, a cui poi si può tornare; `null` se ci si va da sé, e la strada fatta non conta più. */
+  go(goal: Goal, from: string | null): void
+  /** «‹»: un passo indietro, nello stesso punto in cui si era. La vista resta dov'è. */
+  back(): void
   /** «Compra»: il tablet si abbassa e la sagoma segue il puntatore (CO-40). `price` è quello che si è letto. */
   take(model: CatalogId, price: Cents): void
   /** «Sposta» (SC-43). Finché non si clicca, la cosa resta dov'è: con Esc non cambia niente (CO-67). */
@@ -76,9 +88,14 @@ const REFUSAL = 4_000
 
 export interface Point { readonly x: number; readonly y: number }
 
-/** `report`: a chi dire che qualcosa si è rotto. */
-export function createControls(rules: RulesClient, world: World, report: (error: unknown) => void): Controls {
-  let state: Now = { open: { is: 'nothing' }, beside: null, wallsUp: false, grid: false }
+/** Una pagina da cui si è saltati altrove: com'era, per ritrovarla uguale. */
+interface Step { readonly name: string; readonly open: Open; readonly kept: Remembered }
+
+/** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
+export function createControls(rules: RulesClient, world: World, memory: Memory, report: (error: unknown) => void): Controls {
+  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false }
+  // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
+  let way: readonly Step[] = []
   const watchers = new Set<() => void>(), followers = new Set<(x: number, y: number, covered: number) => void>()
   // ciò che si potrebbe leggere accanto al puntatore: si vede il primo che c'è, in quest'ordine
   let refused: (Extract<Beside, { is: 'refusal' }> & { readonly at: Point }) | null = null
@@ -130,8 +147,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     write()
   }
 
-  /** Apre una cosa, e quella di prima si chiude da sé. */
-  function show(open: Open): void {
+  /** Apre una cosa, e quella di prima si chiude da sé. `along`: la strada fatta per arrivarci. */
+  function show(open: Open, along: readonly Step[] = []): void {
     const before = state.open
     settle()
     if (isInHand(before)) {
@@ -143,7 +160,8 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     }
     if (open.is === 'card') world.select(thingOf(open.of))
     else if (before.is === 'card') world.select(null)
-    set({ open })
+    way = along
+    set({ open, back: way.at(-1)?.name ?? null })
     write()
   }
 
@@ -172,6 +190,23 @@ export function createControls(rules: RulesClient, world: World, report: (error:
     },
 
     openTablet(section) { show({ is: 'tablet', section }) },
+    go(goal, from) {
+      const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
+      if (goal.to === 'card') {
+        show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
+        world.flyTo(thingOf(goal.of))
+      } else {
+        memory.keep(goal.to, goal.at)
+        show({ is: 'tablet', section: goal.to }, along)
+      }
+    },
+    back() {
+      const last = way.at(-1)
+      if (!last) return
+      const { open, kept } = last
+      if (open.is === 'tablet' && open.section !== 'settings') memory.keep(open.section, kept[open.section])
+      show(open, way.slice(0, -1))
+    },
     take(model, price) {
       show({ is: 'placing', model, price, quote: null })
       quoted = rules.watch<BuildPage>({ page: 'build', of: model }, (page) => {

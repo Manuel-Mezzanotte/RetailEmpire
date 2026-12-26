@@ -240,7 +240,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-43 · Come è fatta.** È un pannello bianco con il simbolo e il nome in rilievo, e sotto una striscia del colore secondario. Il simbolo è bianco dentro un tondo del colore principale. `fase 1 · guida 4`
 
-**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro. Se il muro finisce prima si sposta di lato quanto basta. Due ingressi così vicini che le loro insegne si toccherebbero ne hanno una sola, in mezzo. Se l'ingresso si sposta (CO-33) l'insegna va con lui. Quando il muro si abbassa (AS-54) scende con lui e si sposta accanto alla porta: si legge ancora, lascia passare la gente e non copre niente della sala. `fase 1 · guida 4`
+**AS-44 · 💡 Dove sta.** Sopra ogni ingresso, al centro; se il muro finisce prima si sposta di lato quanto basta. Due ingressi così vicini che le loro insegne si toccherebbero ne hanno una sola, in mezzo. Se l'ingresso si sposta (CO-33) l'insegna va con lui. Quando il muro si abbassa (AS-54) scende con lui e si sposta accanto alla porta: si legge ancora, lascia passare la gente e non copre niente della sala. `fase 1 · guida 4`
 
 **AS-45 · 💡 Un nome lungo ci sta.** Il pannello si allarga con il nome, fino a 6 metri; poi le lettere si stringono. Con 24 caratteri, il massimo (PA-19), le maiuscole sono ancora alte almeno 30 cm. Su un muro più corto si rimpicciolisce tutta insieme. `fase 1 · guida 4`
 
@@ -574,7 +574,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
 | Porta | Entra qualcuno | Un campanellino, non a ogni persona | 1 |
 | Passi | Qualcuno cammina vicino | Suole morbide | 1 |
-| Lettore di codici | Ogni pezzo passato in cassa | Un bip corto e basso | 1 |
+| Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
 | Incasso | Un cliente ha pagato | Il cassetto e una moneta: il suono più bello del gioco | 1 |
 | Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |
 | Chiusura | È uscito l'ultimo cliente | Tre note che scendono | 1 |
@@ -588,7 +588,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Giorno fuori | La vista è alta, o fuori dal negozio | Uccelli radi, traffico lontano | 2 |
 | Notte fuori | Lo stesso, dopo il tramonto | Quasi silenzio | 2 |
 | Porta automatica | Si apre e si chiude | Un fruscio che scorre | 3 |
-| Cassa automatica | Un pezzo passato; un acquisto fermo | Un bip diverso; due note che chiamano | 3 |
+| Cassa automatica | A ogni gesto di chi passa la spesa; un acquisto fermo | Un bip diverso; due note che chiamano | 3 |
 | Scopa e mocio | Qualcuno pulisce | Setole, acqua strizzata | 3 |
 | Carrello di rifornimento | Passa vicino | Ruote più pesanti | 3 |
 | Allarme | Scatta un varco | Due toni alternati, per tre secondi, poi basta | 3 |

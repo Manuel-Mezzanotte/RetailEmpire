@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { connectRules, createClient, RulesGone, type OpenWire, type RulesNews } from '../../src/runtime/client'
+import { connectRules, createClient, RulesGone, type GameCopy, type OpenWire, type RulesNews } from '../../src/runtime/client'
 import type { FromRules, ToRules } from '../../src/shared/envelopes'
 import type { PageBase } from '../../src/shared/pages'
 import { go, nodeRules, PAGE, pause, SEVEN, START } from './node-rules'
 
 /** Un filo tenuto in mano dalla prova: si vede che cosa manda la pagina e si risponde a mano. */
 function handWire() {
-  const posted: { message: ToRules; give: ArrayBuffer[] }[] = []
+  const posted: { message: ToRules; give: Transferable[] }[] = []
   let hear: (message: FromRules) => void = () => {}, broken: (message: string) => void = () => {}, closed = 0
   const openWire: OpenWire = (listen, fail) => {
     hear = listen
@@ -51,6 +51,23 @@ test('PA-30: una partita appena nata si salva anche se il negozio non si è anco
   const again = createClient(() => {}, nodeRules().openWire), reopened = await again.open({ saved: copy.bytes })
   assert.ok(reopened.kind === 'opened')
   assert.deepEqual([reopened.snapshot.now, reopened.snapshot.shop.name, reopened.page], [SEVEN, 'Da Marta', null])
+})
+
+test('chiudendo la pagina la copia va dritta a chi ha l’altro capo del canale, e la pagina non la vede passare', async () => {
+  const node = nodeRules(), client = createClient(() => {}, node.openWire), { port1, port2 } = new MessageChannel()
+  await client.open({ start: START })
+  await client.send(pause(false))
+  node.rules.run(5, 1)
+  node.take()
+  const given = new Promise<GameCopy>((done) => { port2.onmessage = ({ data }: MessageEvent<GameCopy>) => done(data) })
+  client.saveTo(port1, PAGE)
+  const copy = await given
+  port2.close()
+  assert.deepEqual(node.take(), [])
+  assert.deepEqual([copy.summary.shop, copy.summary.now, copy.summary.build], ['Da Marta', SEVEN + 500, 'prova'])
+  const reopened = await createClient(() => {}, nodeRules().openWire).open({ saved: copy.bytes })
+  assert.ok(reopened.kind === 'opened')
+  assert.deepEqual([reopened.snapshot.now, reopened.page], [SEVEN + 500, PAGE])
 })
 
 test('quante volte la partita è cambiata: cresce con un comando accettato e finché il tempo va avanti, e con nient’altro', async () => {

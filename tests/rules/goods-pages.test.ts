@@ -1,5 +1,5 @@
-// Le pagine della merce (docs/tecnica/formati.md, 6): «Ordina», il carrello, gli ordini inviati, il magazzino, la scheda dello scarico e
-// quella del camion. Nella situazione degli esempi finti devono dire le stesse cose.
+// Le pagine della merce (docs/tecnica/formati.md, 6): «Ordina», il carrello, gli ordini inviati, il magazzino, le schede di un prodotto,
+// dello scarico e del camion. Nella situazione degli esempi finti devono dire le stesse cose.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getFurniture } from '../../src/catalog'
@@ -18,12 +18,13 @@ import type { DockPage } from '../../src/shared/pages/dock'
 import type { ShelfCard } from '../../src/shared/pages/furniture'
 import type { OrderPage } from '../../src/shared/pages/order'
 import type { OrdersPage } from '../../src/shared/pages/orders'
+import type { ProductPage } from '../../src/shared/pages/product'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
-import { work } from './errands'
+import { assign, buyFrom, label as assignFirst, restockProduct, work } from './errands'
 import { E, S, put } from './placing'
-import { at, must, newShop, pass } from './shop'
+import { at, must, newShop, order, pass } from './shop'
 import { atDock, onTheWay, toDock, toHand, toShelf } from './stock'
 
 const FAKE = { ...PAGES, ...EXAMPLES }
@@ -253,6 +254,131 @@ test('la scheda del camion: che cosa consegna, che cosa è rimasto a bordo, e qu
   assert.deepEqual(still(read(held, { page: 'truck' })), still(FAKE.truck.full), 'finché non c’è posto resta lì')
 })
 
+/** Un cliente paga ciò che ha con sé: dal giro 3 succede alla cassa (CL-92). */
+function payAll(state: State): void {
+  const { id, goods } = state.people.find(({ kind }) => kind === 'customer')!
+  for (const { product, units } of [...goods]) moveUnits(state, { product, units, from: { at: 'withCustomer', person: id }, to: { at: 'sold' } })
+}
+const productPage = (state: State, of: CatalogId): ProductPage => read<ProductPage>(state, { page: 'product', of })
+
+test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivano quelli in viaggio: le 48 bottiglie di ME-E4 (SC-84)', () => {
+  const state = newShop(), page = () => productPage(state, 'fresh-milk')
+  pass(state, 3 * 60)
+  const fridge = put(state, ['fridge-double-door', 4, 2, S]), rack = put(state, ['cold-storage-rack', 15, 2, S])
+  toShelf(state, rack, 2, 'fresh-milk', 8)
+  toShelf(state, fridge, 1, 'fresh-milk', 8)
+  toShelf(state, fridge, 2, 'fresh-milk', 8)
+  label(state, fridge, 3, 'fresh-milk')
+  buyFrom(state, fridge, 2, 'fresh-milk', 6)
+  onTheWay(state, 40, [['fresh-milk', 24], ['butter', 20]])
+  // finché non ha pagato le ha con sé: si leggono anche quelle (ME-10)
+  assert.deepEqual([page().withCustomers, page().soldToday, page().displayed], [6, 0, 10])
+  payAll(state)
+  /** L'esempio è del giorno 3, e il suo frigo ha un altro codice. */
+  const alike = (one: ProductPage): unknown => ({
+    ...one, at: 0, coming: one.coming.map(({ units, arrives }) => ({ units, arrives: arrives - one.at })), shelves: one.shelves.map((shelf) => ({ ...shelf, furniture: { ...shelf.furniture, id: 0 } })),
+  })
+  assert.deepEqual(alike(page()), alike(FAKE.product.full))
+  assert.deepEqual(page().shelves.map(({ furniture: { id } }) => id), [fridge, fridge, fridge])
+  // di un prodotto mai comprato si apre lo stesso: da qui lo si ordina
+  assert.deepEqual(still(productPage(state, 'polenta')), still(FAKE.product.empty))
+  // `apples` arrivano con la fase 2: finché non si possono comprare non hanno una scheda
+  for (const nothing of ['nessuno', 'fridge-double-door', 'apples', fridge, undefined]) assert.equal(readPage(state, { page: 'product', of: nothing }), null)
+})
+
+test('ME-09: «venduti oggi» sono quelli del giorno, e a mezzanotte si ricomincia da zero (PA-50)', () => {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 4, 2, S]), sold = () => [productPage(state, 'rice').soldToday, state.history.goods.find(({ product }) => product === 'rice')!.sold]
+  const buy = (units: number): void => { buyFrom(state, shelf, 1, 'rice', units); payAll(state) }
+  toShelf(state, shelf, 1, 'rice', 30)
+  buy(2)
+  pass(state, 60)
+  buy(3)
+  assert.deepEqual(sold(), [5, 5])
+  pass(state, 16 * 60 - 1)
+  assert.deepEqual([state.now, ...sold()], [1_439_000, 5, 5], 'le 23:59')
+  buy(1)
+  assert.deepEqual(sold(), [6, 6])
+  pass(state, 1)
+  assert.deepEqual(sold(), [0, 6], 'le 00:00 sono già il giorno dopo')
+  buy(4)
+  pass(state, 24 * 60 - 1)
+  assert.deepEqual(sold(), [4, 10])
+  pass(state, 1)
+  assert.deepEqual(sold(), [0, 10])
+})
+
+test('ME-10: si contano anche i pezzi in mano e quelli con i clienti; una consegna ferma sul camion è ancora in viaggio (ME-35)', () => {
+  const state = newShop(), page = () => productPage(state, 'rice'), shelf = put(state, ['wall-shelf-small', 4, 2, S])
+  toShelf(state, shelf, 1, 'rice', 12)
+  buyFrom(state, shelf, 1, 'rice', 2)
+  toHand(state, 'rice', 7)
+  const places = () => { const { dock, stockroom, displayed, carried, withCustomers } = page(); return [dock, stockroom, displayed, carried, withCustomers] }
+  assert.deepEqual([...places(), page().coming], [0, 0, 10, 7, 2, []])
+  // cinque posti dello scarico sono pieni: del primo ordine scende un collo e due restano a bordo, il secondo è ancora per strada
+  for (const crate of [0, 1, 2, 3, 4]) toDock(state, crate, 'salt', 20)
+  const late = onTheWay(state, 200, [['rice', 10], ['penne', 24]]).arrives, soon = onTheWay(state, 60, [['flour', 12], ['rice', 30]]).arrives
+  assert.deepEqual(page().coming, [{ units: 30, arrives: soon }, { units: 10, arrives: late }], 'dalla prima che arriva')
+  advance(state, soon + 5_000)
+  const aboard = state.deliveries.find(({ arrives }) => arrives === soon)!.goods.find(({ product }) => product === 'rice')!.units
+  assert.ok(aboard > 0 && page().at > soon)
+  assert.deepEqual([page().coming, page().dock], [[{ units: aboard, arrives: soon }, { units: 10, arrives: late }], 30 - aboard])
+})
+
+test('la scheda di un prodotto ha i suoi ripiani in sala: anche quelli in cui resta solo la merce, o solo il cartellino (SC-84, ME-49, ME-50)', () => {
+  const state = newShop(), page = (of: CatalogId = 'rice') => productPage(state, of)
+  const seen = (of?: CatalogId) => page(of).shelves.map(({ furniture: { id, model, number }, shelf, units, holds, assigned }) => [id, model, number, shelf, units, holds, assigned])
+  assert.deepEqual([seen(), page().can.restock], [[], { code: 'impossible' }], 'senza un ripiano il pulsante non c’è')
+  const gondola = put(state, ['gondola-small', 5, 6, S]), small = put(state, ['wall-shelf-small', 4, 2, S]), other = put(state, ['wall-shelf-small', 5, 2, S])
+  put(state, ['wall-shelf-small', 7, 2, S])
+  // i moduli del magazzino non sono ripiani in sala, e un arredo da montare non ne ha ancora
+  const rack = put(state, ['storage-rack-small', 15, 2, S])
+  assignFirst(state, rack, 'rice')
+  put(state, ['wall-shelf-large', 8, 2, S], 'parcel')
+  assignFirst(state, gondola, 'penne', 'rice')
+  toShelf(state, small, 1, 'rice', 30)
+  toShelf(state, other, 1, 'rice', 4)
+  assert.deepEqual(seen(), [[gondola, 'gondola-small', 1, 2, 0, 35, true], [small, 'wall-shelf-small', 1, 1, 30, 30, true], [other, 'wall-shelf-small', 2, 1, 4, 30, true]])
+  // il cartellino passa agli spaghetti: i pezzi di riso si vendono ancora, ma non se ne portano altri
+  must(state, assign(other, [1], 'spaghetti'))
+  must(state, assign(small, [1], null))
+  assert.deepEqual(seen().slice(1), [[small, 'wall-shelf-small', 1, 1, 30, 30, false], [other, 'wall-shelf-small', 2, 1, 4, 30, false]])
+  assert.deepEqual(seen('spaghetti'), [[other, 'wall-shelf-small', 2, 1, 0, 30, true]], 'di suoi non ce n’è ancora nessuno')
+  assert.equal(page().displayed, 34)
+  assert.deepEqual(seen('salt'), [])
+})
+
+test('ME-53: «Rifornisci tutti» della scheda risponde come il comando (SC-10)', () => {
+  const state = newShop(), can = (of: CatalogId) => productPage(state, of).can.restock, first = put(state, ['wall-shelf-small', 4, 2, S])
+  assignFirst(state, first, 'rice')
+  const same = (of: CatalogId, why: unknown): void => {
+    assert.deepEqual(can(of), why, of)
+    const copy = structuredClone(state), reply = order(copy, restockProduct(of))
+    assert.deepEqual(reply.ok ? null : reply.why, why, `il comando, di ${of}`)
+  }
+  same('rice', { code: 'restock.nothing', product: 'rice' })
+  same('penne', { code: 'impossible' })
+  const { arrives } = onTheWay(state, 60, [['rice', 10]])
+  same('rice', { code: 'restock.nothing', product: 'rice', arrives })
+  toDock(state, 0, 'rice', 10)
+  same('rice', null)
+  toShelf(state, first, 1, 'rice', 30)
+  same('rice', { code: 'restock.full' })
+})
+
+test('ME-111: anche le buste di carta hanno la loro scheda, con le casse al posto dei ripiani e senza venduti (SC-84, ME-112)', () => {
+  const state = newShop(), page = () => productPage(state, 'paper-bags')
+  const till = put(state, ['checkout-compact', 9, 9, E]), second = put(state, ['checkout-compact', 9, 7, E])
+  put(state, ['checkout-compact', 9, 5, E], 'parcel')
+  toShelf(state, second, 1, 'paper-bags', 480)
+  toShelf(state, put(state, ['storage-rack-small', 15, 2, S]), 1, 'paper-bags', 200)
+  const named = (id: Id, number: number) => ({ id, model: 'checkout-compact', number })
+  assert.deepEqual(page().shelves, [
+    { furniture: named(till, 1), shelf: 1, units: 0, holds: 500, assigned: true }, { furniture: named(second, 2), shelf: 1, units: 480, holds: 500, assigned: true },
+  ])
+  const { soldToday, displayed, stockroom, can } = page()
+  assert.deepEqual([soldToday, displayed, stockroom, can.restock], [null, 480, 200, null])
+})
+
 test('una pagina guarda e basta: aprirle tutte non cambia niente', () => {
   const state = newShop()
   put(state, ['storage-rack-small', 15, 2, S])
@@ -261,6 +387,7 @@ test('una pagina guarda e basta: aprirle tutte non cambia niente', () => {
   advance(state, onTheWay(state, 30, [['rice', 100], ['flour', 120]]).arrives - 3_000)
   const before = structuredClone(state)
   for (const page of ['order', 'orders', 'stockroom', 'dock', 'truck']) read(state, { page })
+  productPage(state, 'rice')
   cartOf(state, ['rice', 40], ['flour', 3])
   assert.deepEqual(state, before)
 })

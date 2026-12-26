@@ -4,6 +4,7 @@ import { LocateFixed, X } from 'lucide-react'
 import { useId, type ReactNode, type Ref } from 'react'
 import { parts } from '@/text'
 import { useTexts } from '../language'
+import { Back, PageName } from './back'
 import { IconButton } from './button'
 
 interface CardProps {
@@ -18,7 +19,10 @@ interface CardProps {
   readonly bottom?: ReactNode
 }
 
-/** La scheda di ciò che si è scelto: è il tablet, tenuto piccolo da una parte (SC-02). Alta quanto serve; se non basta, scorre. */
+/**
+ * La scheda di ciò che si è scelto: è il tablet, tenuto piccolo da una parte (SC-02). Alta quanto serve; se non basta, scorre. Se ci si è
+ * arrivati da un'altra pagina, sopra il nome c'è il «‹» che ci riporta (SC-04).
+ */
 export function Card({ ref, name, onFind, onClose, children, bottom }: CardProps) {
   const { close, showIt } = useTexts(parts).words, id = useId()
   return (
@@ -27,14 +31,17 @@ export function Card({ ref, name, onFind, onClose, children, bottom }: CardProps
       aria-labelledby={id}
       className="flex max-h-full w-card flex-col overflow-hidden rounded-3xl bg-frame p-1.5 pt-0 text-white shadow-2xl [--color-ring:var(--color-bar-balance)] transition-[translate,opacity] duration-200 ease-out starting:translate-x-6 starting:opacity-0 motion-reduce:transition-none"
     >
+      <Back className="mt-1 -mb-1 self-start rounded-xl text-white/90 hover:bg-white/15" />
       <header className="flex items-center gap-1 py-1 pl-3">
         <h2 id={id} className="mr-auto py-1 font-semibold text-balance">{name}</h2>
         <IconButton icon={LocateFixed} label={showIt} onClick={onFind} className="shrink-0 hover:bg-white/15" />
         <IconButton icon={X} label={close} onClick={onClose} className="shrink-0 hover:bg-white/15" />
       </header>
       <div className="flex min-h-0 flex-col rounded-[1.125rem] bg-background text-foreground [--color-ring:var(--color-primary)]">
-        <div className="min-h-0 overflow-y-auto overscroll-contain p-3">{children}</div>
-        {bottom && <footer className="shrink-0 border-t border-border p-3">{bottom}</footer>}
+        <PageName value={name}>
+          <div className="min-h-0 overflow-y-auto overscroll-contain p-3">{children}</div>
+          {bottom && <footer className="shrink-0 border-t border-border p-3">{bottom}</footer>}
+        </PageName>
       </div>
     </section>
   )

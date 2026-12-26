@@ -1,57 +1,57 @@
 'use client'
 
-import { ChevronLeft, TriangleAlert, Truck, Warehouse } from 'lucide-react'
+import { TriangleAlert, Truck, Warehouse } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { nameOf } from '@/catalog'
 import type { OrderLine } from '@/shared/commands'
 import type { CartLine, CartPage } from '@/shared/pages/cart'
 import { format, tablet } from '@/text'
 import { CommandButton } from '../../game/command-button'
 import { Miniature } from '../../game/miniature'
+import { ProductName } from '../../game/names'
 import { useShop } from '../../game/shop'
 import { useLanguage, useTexts } from '../../language'
 import { useMemory } from '../../memory'
+import { Back } from '../../parts/back'
 import { Button } from '../../parts/button'
 import { Empty } from '../../parts/empty'
 import { Icon } from '../../parts/icon'
 import { Scroller } from '../../parts/scroller'
+import { Crates } from './crates'
 import { useCart } from './use-cart'
 import { warningsOf } from './warnings'
 
-/** Il carrello (SC-78): i colli, che si possono ancora cambiare, e il conto con «Paga 34,50 €». `back`: il reparto da cui si veniva. */
-export function Cart({ back }: { readonly back: string }) {
-  const { memory } = useShop(), [, keep] = useMemory(memory, 'products'), { buttons, words } = useTexts(tablet).products, { lines, put, change, bill, isNew } = useCart()
-  const leave = (): void => keep({ page: 'order' })
-  if (!lines.length) return <Empty action={{ text: buttons.goOrder, onClick: leave }}>{words.emptyCart}</Empty>
+/** Il carrello (SC-78): i colli, che si possono ancora cambiare, e il conto con «Paga 34,50 €». `list`: il reparto che sta sotto, dove si torna se non si viene da altrove. */
+export function Cart({ list }: { readonly list: string }) {
+  const { controls, memory } = useShop(), [, keep] = useMemory(memory, 'products'), { buttons, words } = useTexts(tablet).products, { lines, put, change, bill, isNew } = useCart()
   return (
     <div className="flex h-full flex-col gap-between p-around">
       <header className="flex shrink-0 items-center gap-3">
-        <button type="button" onClick={leave} className="flex min-h-9 cursor-pointer items-center gap-1 rounded-lg pr-3 pl-1 font-semibold text-primary transition-colors hover:bg-accent">
-          <Icon of={ChevronLeft} />{back}
-        </button>
+        <Back home={{ name: list, go: () => keep({ page: 'order' }) }} />
         <h2 className="text-lg font-semibold">{words.cart}</h2>
       </header>
-      <div className="flex min-h-0 flex-1 gap-4">
-        <Scroller>
-          <ul className="flex flex-col gap-2">
-            {lines.map((line) => <Line key={line.product} line={line} cost={bill?.lines.find(({ product }) => product === line.product)} onChange={(by) => change(line.product, by)} />)}
-          </ul>
-        </Scroller>
-        <div className="flex w-88 shrink-0 flex-col rounded-2xl border border-border bg-card p-4">
-          {bill && bill.crates > 0 && (
-            <Bill
-              bill={bill}
-              isNew={isNew}
-              onKeep={put}
-              onPaid={() => {
-                put([])
-                // si vede che cosa si è appena ordinato, e quando arriva
-                keep({ page: 'sent' })
-              }}
-            />
-          )}
+      {lines.length === 0 ? <Empty action={{ text: buttons.goOrder, onClick: () => controls.go({ to: 'products', at: { page: 'order' } }, null) }}>{words.emptyCart}</Empty> : (
+        <div className="flex min-h-0 flex-1 gap-4">
+          <Scroller>
+            <ul className="flex flex-col gap-2">
+              {lines.map((line) => <Line key={line.product} line={line} cost={bill?.lines.find(({ product }) => product === line.product)} onChange={(by) => change(line.product, by)} />)}
+            </ul>
+          </Scroller>
+          <div className="flex w-88 shrink-0 flex-col rounded-2xl border border-border bg-card p-4">
+            {bill && bill.crates > 0 && (
+              <Bill
+                bill={bill}
+                isNew={isNew}
+                onKeep={put}
+                onPaid={() => {
+                  put([])
+                  // si vede che cosa si è appena ordinato, e quando arriva. Indietro non c'è più un carrello a cui tornare
+                  controls.go({ to: 'products', at: { page: 'sent' } }, null)
+                }}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
@@ -63,7 +63,7 @@ function Line({ line: { product, crates }, cost, onChange }: { readonly line: Or
     <li className="flex items-center gap-3 rounded-2xl border border-border bg-card py-2 pr-4 pl-2">
       <Miniature model={product} className="size-12 shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{nameOf(product)[language]}</p>
+        <div className="font-semibold"><ProductName product={product} /></div>
         <p className="text-sm text-muted-foreground">{cost && words.units(cost)}</p>
       </div>
       <div className="flex items-center gap-1">
@@ -104,7 +104,7 @@ function Bill({ bill, isNew, onKeep, onPaid }: BillProps) {
             <h3 className="font-semibold">{words.fits}</h3>
             {/* il pulsante sta sopra l'elenco: con tanti prodotti finirebbe sotto, dove non si vede */}
             <Button size="small" tone="quiet" onClick={() => onKeep(smaller)}>{buttons.accept}</Button>
-            <ul>{smaller.map((line) => <li key={line.product}>{words.line(line)}</li>)}</ul>
+            <ul>{smaller.map((line) => <li key={line.product}><Crates {...line} /></li>)}</ul>
           </section>
         )}
         {warnings.length > 0 && <ul className="flex flex-col gap-2">{warnings.map((text) => <Note key={text} icon={TriangleAlert} tone="text-warning">{text}</Note>)}</ul>}
