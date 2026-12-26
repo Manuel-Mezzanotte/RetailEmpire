@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import type { Notice } from '@/shared/notices'
 import { bell } from '@/text'
 import { goalOf } from '@/ui/notices/goal'
+import { readHere, withOwn } from '@/ui/notices/own'
 
 /** Le 11:24 del giorno 34, che è un sabato. */
 const MINUTE = 1_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, now = 33 * DAY + 11 * HOUR + 24 * MINUTE
@@ -32,4 +33,16 @@ test('SC-124, SC-130: l’ora di un avviso; di un altro giorno anche quale, e di
     solved({ since: 32 * DAY + 23 * HOUR, until: 33 * DAY + 5 * MINUTE, now }),
   ], ['10:00–10:20', 'lunedì 09:00–10:00', 'venerdì 23:00 – sabato 00:05'])
   assert.deepEqual([bell.en.words.when({ since: now - DAY, now }), bell.en.words.when({ since: now - 7 * DAY, now })], ['Friday 11:24', 'day 27, 11:24'])
+})
+
+test('SC-124: un avviso che aggiunge la pagina è fra quelli da leggere finché non si legge, e il più grave finché dura; se finisce e ricomincia è di nuovo da leggere', () => {
+  const failing: Notice = { id: -1, code: 'save.failing', level: 'urgent', about: null, data: {}, since: 500, until: null, read: false, goTo: { page: { page: 'settings' } } }
+  const rules = { unread: 2, worst: 'warning', fresh: [] } as const, count = (own: readonly Notice[], read = {}): unknown[] => {
+    const { unread, worst } = withOwn(rules, readHere(own, read))
+    return [unread, worst]
+  }
+  assert.deepEqual([count([]), count([failing]), count([failing], { [-1]: 500 }), count([{ ...failing, since: 900 }], { [-1]: 500 })], [[2, 'warning'], [3, 'urgent'], [2, 'urgent'], [3, 'urgent']])
+  // uno che informa e basta non copre un problema
+  assert.deepEqual(count([{ ...failing, level: 'info' }]), [3, 'warning'])
+  assert.deepEqual(withOwn({ unread: 0, worst: null, fresh: [] }, []), { unread: 0, worst: null, fresh: [] })
 })
