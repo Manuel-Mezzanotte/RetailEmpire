@@ -110,6 +110,8 @@ PA-122;4;Sito e tablet;
 PA-124;2;Regole;
 PA-125;4;Sito e tablet;
 PA-127;3;Regole;Sito e tablet
+PA-128;3;Regole;Sito e tablet
+PA-129;3;Regole;
 CO-01;1;Regole;
 CO-02;1;Regole;
 CO-03;1;Regole;
@@ -450,6 +452,7 @@ SC-211;1;Account e server;
 SC-215;4;Sito e tablet;
 SC-221;2;Account e server;
 SC-222;1;Barre e tablet;
+SC-231;3;Sito e tablet;Regole
 AS-01;sosta;Modelli;
 AS-02;sosta;Modelli;
 AS-03;sosta;Modelli;

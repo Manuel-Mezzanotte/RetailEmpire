@@ -211,7 +211,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-64 · 💡 Intanto si vende.** Mentre una persona sistema un ripiano, i clienti possono prendere i pezzi che ci sono già. `fase 1 · guida 105`
 
-**ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua e il rifornimento si riprende con un altro «Rifornisci». Se gli si chiede di portare un altro prodotto, prima rimette quella dove l'ha presa; con «Rimetti a posto» fa solo quello, e poi si ferma. Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92`
+**ME-65 · 💡 Se il proprietario viene interrotto.** La merce resta in mano sua. Se il rifornimento è ancora in lista riprende quando tocca a lui (PA-33); se no serve un altro «Rifornisci». Se il lavoro dopo si fa sul posto, come montare o servire, appoggia il collo accanto a sé e alla fine lo riprende. Se invece chiede di portare altra merce, prima rimette quella dove l'ha presa, e il rifornimento interrotto la riprenderà. Con «Rimetti a posto» fa solo quello, poi passa al prossimo della lista (PA-128). *Perché: così non resta mai fermo ad aspettare un clic, e la merce non si perde.* Un dipendente invece finisce sempre il carico (cap. 6). `fase 1 · guida 5 e 92, dec. 75`
 
 **ME-66 · 💡 Se intanto il ripiano è cambiato.** Se all'arrivo, o mentre la persona sta sistemando, il ripiano è stato venduto o ha un altro prodotto, il gesto si ferma senza spostare niente (ME-04) e la merce va negli altri ripiani di quel prodotto che hanno posto. Se non ce ne sono torna da dove è partita. Se il ripiano è stato solo spostato, la persona lo raggiunge nel posto nuovo e ricomincia il gesto. `fase 1 · guida 24 e 92`
 
