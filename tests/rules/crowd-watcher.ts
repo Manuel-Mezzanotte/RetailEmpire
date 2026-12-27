@@ -35,7 +35,8 @@ export class CrowdWatcher {
   private photo: { readonly asked: ReadonlySet<CatalogId>; readonly shown: ReadonlySet<CatalogId> } | null = null
   /** Da quando il negozio non è più aperto (CL-17). */
   private closedSince: number
-  private tally: Tally = newTally()
+  /** Il conto di oggi (SO-34), un cliente alla volta. */
+  tally: Tally = newTally()
   private earned = 0
   private readonly start: { readonly xp: number }
   /** Un comando ha appena cambiato qualcosa: chi era a metà di un gesto ci può ripensare. */
@@ -363,6 +364,12 @@ export class CrowdWatcher {
         if (!was) this.rightTill(person, till, tills)
       }
       this.served(till, first)
+      // CL-90 e CL-160: chi aspetta fermo a una cassa chiusa va a quella che apre; resta solo chi sta già pagando
+      if (!this.isOpen(till, state) && tills.some((other) => this.isOpen(other, state))) {
+        const paying = state.people.flatMap(({ gesture }) => (gesture?.kind === 'scan' ? [gesture.customer] : []))
+        this.right(queue.every(({ id, from, wake }) => paying.includes(id) || from !== null || wake !== null), 'aspetta a una cassa chiusa, e ce n’è una aperta', people)
+        this.count('lascia una cassa chiusa')
+      }
     }
     const scans = old.people.filter(({ gesture }) => gesture?.kind === 'scan')
     for (const cashier of scans) this.scanned(cashier)
