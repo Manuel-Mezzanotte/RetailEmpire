@@ -1,12 +1,13 @@
 'use client'
 
 import { cn } from 'cn'
-import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound } from 'lucide-react'
+import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound, Wallet } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars, bell } from '@/text'
 import { BrokenCard, CardOf } from '../cards/card-of'
+import { FinanceSection, FinanceTabs } from '../finance/section'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { Arriving } from '../notices/arriving'
@@ -30,7 +31,9 @@ import { PlacingBar } from './placing-bar'
 import { ShopContext, useControls, usePage, useShop } from './shop'
 
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni non sono fra queste: si aprono dall'ingranaggio. */
-const SECTIONS = [{ id: 'build', key: '1', icon: Hammer }, { id: 'products', key: '2', icon: ShoppingBasket }] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
+const SECTIONS = [
+  { id: 'build', key: '1', icon: Hammer }, { id: 'products', key: '2', icon: ShoppingBasket }, { id: 'finance', key: '5', icon: Wallet },
+] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
 const NONE: readonly Notice[] = []
 /** Dentro il tablet, che sta nel mezzo della finestra: dal suo angolo in alto a destra, la prima riga è alta 48. */
@@ -75,14 +78,14 @@ export function ShopView({ shop, gamePage, notices: given = NONE }: ShopViewProp
           </div>
         </div>
         <CameFrom value={back === null ? null : { name: back, go: () => controls.back() }}>
-          {open.is === 'card' && <CardPlace key={open.of} open={open} />}
+          {open.is === 'card' && <CardPlace key={typeof open.of === 'object' ? `person ${open.of.person}` : open.of} open={open} />}
           {open.is === 'tablet' && (
             <Tablet
               symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={open.section === 'products' && <ProductTabs />}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null }[open.section]}
             >
-              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, settings: gamePage }[open.section]}</PageGuard>
+              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: gamePage }[open.section]}</PageGuard>
             </Tablet>
           )}
         </CameFrom>
