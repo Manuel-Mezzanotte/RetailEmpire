@@ -43,6 +43,13 @@ test('CO-127: un muro ferma la luce', () => {
   assert.deepEqual(added(rebuilt({ edge: facade(4), piece: NAME.window }, { edge: { ...lot(4, 10), side: 'north' }, piece: NAME.partition })), ['4 10', '4 11'])
 })
 
+test('CO-127: ogni piano ha la sua luce', () => {
+  const { rooms, ...rest } = startStructure(), upstairs: Edge = { ...facade(4), floor: 1 }
+  const both = { ...rest, rooms: [rooms[0], rooms[0]], edges: [...rest.edges, { edge: upstairs, piece: NAME.window, opens: false, back: 0 }] }
+  assert.deepEqual(cells(both), [...DOOR].sort())
+  assert.deepEqual(litCells(both, 1).map(({ col, row }) => `${col - 48} ${row - 66}`).sort(), ['4 10', '4 11', '4 9'])
+})
+
 test('negozio-3d, 5.3: la striscia sfuma dove intorno è buio, non contro un muro né contro il vetro, e fra due vetrate accanto non c’è una riga', () => {
   const lit = litCells(rebuilt({ edge: facade(4), piece: NAME.window }, { edge: facade(5), piece: NAME.window }), 0)
   const near = (col: number, x: number, z: number, row = 11): number => { const { fades } = lit.find((one) => one.col === col + 48 && one.row === row + 66) ?? assert.fail(); return lightAt(fades, x, z) }
