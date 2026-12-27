@@ -9,10 +9,10 @@ import { share, sumOf } from '../goods/parts'
 import { pickedFrom, reservesOf, roomFor } from '../goods/reserved'
 import { capacityOf, contentsOf, samePlace } from '../goods/stay'
 import { isBehindDoor } from '../goods/storage'
-import { cellsByDock, cellsForShelf, facingDock, facingTo } from '../plan/access'
+import { cellsBySpot, cellsForShelf, facingDock, facingTo } from '../plan/access'
 import { planOf, type Walkers } from '../plan/plan'
 import { arrivalFrom, roadsTo } from '../plan/roads'
-import { findById, getById, type Carried, type Handling, type Part, type PersonState, type State, type Stay, type TaskState, type Trip } from '../state'
+import { findById, getById, type Carried, type Gesture, type Handling, type Part, type PersonState, type State, type Stay, type TaskState, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
 import type { Next } from './job'
 
@@ -49,10 +49,10 @@ export const homesOf = (goods: readonly Carried[]): readonly Part[] => goods.fla
 
 // ---------------------------------------------------------------- un gesto dopo l'altro
 
-/** Le caselle da cui si arriva a un posto: per un ripiano o un modulo PA-124, allo scarico ME-104. */
+/** Le caselle da cui si arriva a un posto: per un ripiano o un modulo PA-124, per un collo allo scarico ME-104. */
 function cellsFor(state: State, place: Stay, walkers: Walkers): readonly number[] {
   const plan = planOf(state), furniture = place.at === 'atDock' ? null : findById(state.furniture, place.furniture)
-  return place.at === 'atDock' ? cellsByDock(plan) : furniture ? cellsForShelf(plan, furniture, place.shelf, walkers) : []
+  return place.at === 'atDock' ? cellsBySpot(plan, place.crate) : furniture ? cellsForShelf(plan, furniture, place.shelf, walkers) : []
 }
 
 /**
@@ -70,6 +70,8 @@ export function nextOnTrip(state: State, person: PersonState, { product, take, p
   return { gesture, facing: first.place.at === 'atDock' ? facingDock(planOf(state), cell) : facingTo(getById(state.furniture, first.place.furniture, 'l’arredo'), cell), lasts: lastsFor(state, gesture) }
 }
 
+/** Se sta prendendo o posando della merce. */
+export const isHandling = (gesture: Gesture): gesture is Handling => gesture.kind === 'take' || gesture.kind === 'put'
 /** ME-63. */
 function lastsFor(state: State, { kind, product, parts }: Handling): Time {
   const { crate, shelf, each, bulk, swingDoor } = CARRY_TIMES, units = sumOf(parts)

@@ -25,7 +25,8 @@ import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
 import { findById, type DayAccount, type Gesture, type LedgerRow, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
-import { taskOf } from './tasks/tasks'
+import { isDoing, taskOf } from './tasks/tasks'
+import { isHandling } from './tasks/trips'
 import { gather } from './time/wakes'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
@@ -134,7 +135,11 @@ function* tripsGoOn(state: State): Iterable<Problem> {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person) continue
     if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
-    else if (nextFor(state, person, task) === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+    else {
+      const next = nextFor(state, person, task), { gesture, cell } = person
+      if (next === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+      else if (gesture && isHandling(gesture) && !isDoing(person, next)) yield { rule: 'ME-104', says: `${person.kind} ${who} fa «${gesture.kind}» dalla casella ${cell}, e da lì non è quello che gli tocca` }
+    }
   }
 }
 

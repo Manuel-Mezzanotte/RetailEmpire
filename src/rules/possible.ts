@@ -11,17 +11,19 @@ import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
 import { goesOnHere, isShopping } from './customers/shopping'
 import { homesOf, pickedFrom } from './goods/reserved'
-import { capacityOf, contentsOf, keyOf } from './goods/stay'
+import { capacityOf, contentsOf, keyOf, samePlace } from './goods/stay'
 import { nextTurn } from './hours/opening'
 import { isWeek } from './hours/week'
 import { closedWays, trialOf, withoutSpace } from './placement/ways'
 import { FLOOR_CELLS, cellsAcross, edgesFrom, onGrid } from './plan/cells'
 import { isCheckout } from './plan/kinds'
 import { areaOf, canStand, hasFloor, planOf } from './plan/plan'
-import { findById, type State } from './state'
+import { canonical } from './saves/canonical'
+import { findById, type Handling, type State, type Trip } from './state'
 import { isWaiting } from './tasks/job'
 import { nextFor, tripFor } from './tasks/jobs'
 import { isDoing, taskOf } from './tasks/tasks'
+import { isHandling } from './tasks/trips'
 import { dayOf, startOf } from './time/clock'
 import { gather } from './time/wakes'
 import { snapshot } from './view/snapshot'
@@ -202,7 +204,8 @@ function* handsHold(state: State): Iterable<Problem> {
 /**
  * Ogni incarico è di una persona che c'è, e ognuna ne ha uno solo (PA-32). Chi fa un gesto fa quello che il suo incarico chiede adesso
  * (CO-64): finendone un altro la merce non ci sarebbe, o non ci starebbe. Uno scontrino cominciato va avanti anche se l'incarico è un altro
- * (PA-33). Del montaggio già fatto ce l'ha solo un pacco (CO-62).
+ * (PA-33). Del montaggio già fatto ce l'ha solo un pacco (CO-62). Di chi prende o posa conta che cosa, non da quale casella: finisce lo stesso,
+ * e chi ha salvato prima di un aggiornamento può averlo cominciato da dove allora si poteva (ME-104). Da dove si fa lo guarda `check.ts`.
  */
 function* workGoesOn(state: State): Iterable<Problem> {
   for (const task of state.tasks) {
@@ -220,12 +223,18 @@ function* workGoesOn(state: State): Iterable<Problem> {
       if (from !== null || !customer || first?.who !== customer.id || !isInPlace(state, customer)) yield { rule: 'PA-33', says: `${id} fa lo scontrino di ${gesture.customer}, che non è davanti alla cassa ${gesture.checkout}` }
       continue
     }
-    const next = task && tripFor(state, person, task) === task.trip ? nextFor(state, person, task) : null
-    if (from !== null || next === null || !('lasts' in next) || !isDoing(person, next)) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
+    const fits = task && tripFor(state, person, task) === task.trip, next = fits && nextFor(state, person, task)
+    if (from !== null || !fits || !(isHandling(gesture) ? isOnTrip(task.trip, gesture) : next && isDoing(person, next))) yield { rule: 'CO-64', says: `${kind} ${id} fa ancora ${gesture.kind}, e non dovrebbe` }
   }
   for (const { id, model, state: stage, built } of state.furniture) {
     if (built < 0 || (built > 0 && stage !== 'parcel')) yield { rule: 'CO-62', says: `${model} ${id} è ${stage}, con ${built} di montaggio già fatto` }
   }
+}
+
+/** Se è una parte di ciò che resta da fare di quel viaggio: prima si prende tutto, poi si posa. */
+function isOnTrip(trip: Trip | null, { kind, product, parts }: Handling): boolean {
+  if (trip?.product !== product || kind !== (trip.take.length > 0 ? 'take' : 'put')) return false
+  return parts.length > 0 && canonical(trip[kind].filter(({ place }) => parts.some((part) => samePlace(part.place, place)))) === canonical(parts)
 }
 
 /** Il prossimo cliente arriva entro un giorno, e solo a negozio aperto (PA-68). Nessuno viene due volte (CL-14). */

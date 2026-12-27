@@ -178,7 +178,7 @@ export class Workbook extends Storebook {
     return { does: { kind, product: trip.product, parts } }
   }
   private before(where: Where): readonly Cell[] {
-    return isDock(where) ? this.roads().besideCrates() : this.roads().before(this.pieceOf(where), Number(where.split('.')[1]))
+    return isDock(where) ? this.roads().besideCrate(Number(where.slice(1))) : this.roads().before(this.pieceOf(where), Number(where.split('.')[1]))
   }
   private pieceOf(where: Where): Written { return this.get(Number(where.split('.')[0])) }
   private onSale(where: Where): boolean { return !isDock(where) && MODELS[this.pieceOf(where).model].room === 'S' }
