@@ -8,6 +8,7 @@ import { whyNotMove } from '../commands/furniture-move'
 import { resaleOf, whyNotSell } from '../commands/furniture-sell'
 import { whyNotAssign } from '../commands/shelf-assign'
 import { onDisplay } from '../goods/count'
+import { ifLabelled } from '../goods/incoming'
 import { isStorage } from '../goods/storage'
 import { ownerOf } from '../people/owner'
 import { leftToBuild } from '../plan/building'
@@ -48,8 +49,8 @@ function readyPage(state: State, piece: FurnitureState): FurniturePage {
   return { page: 'furniture', ...common(state, piece), says, coming: isComing(state, piece), shelves, can: cans(state, piece) }
 }
 
-/** I ripiani di un arredo pronto, o i suoi moduli: nella sua scheda, e in «Magazzino» (SC-81). */
-export function shelfCards(state: State, piece: FurnitureState): readonly ShelfCard[] {
+/** I ripiani di un arredo pronto, o i suoi moduli: nella sua scheda, e in «Magazzino» (SC-81), che chiede tutti gli arredi con un `neededAt` solo. */
+export function shelfCards(state: State, piece: FurnitureState, neededAt = ifLabelled(state)): readonly ShelfCard[] {
   const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model), checkout = holdsBags(piece.model)
   /** Di un prodotto conta tutta la sala (SQ-156); di buste una cassa conta solo le sue (ME-112). */
   const isMissing = ({ label, units }: ShelfState): boolean => !stockroom && label !== null && (checkout ? units === 0 : !displayed.has(label))
@@ -62,7 +63,7 @@ export function shelfCards(state: State, piece: FurnitureState): readonly ShelfC
         restock: whyNotWork(state, ownerOf(state), { kind: 'restock', furniture: piece.id, shelves: [number] }),
         // che cosa ci può stare, e perché il resto no, lo dice la pagina che si apre (SC-61). A una cassa non si dà un prodotto (ME-112)
         assign: checkout ? HIDDEN : null,
-        free: label === null ? HIDDEN : whyNotAssign(state, piece, [number], null),
+        free: label === null ? HIDDEN : whyNotAssign(state, piece, [number], null, neededAt),
         takeBack: whyNotWork(state, ownerOf(state), { kind: 'takeBack', furniture: piece.id, shelves: [number] }),
       },
     }
