@@ -19,12 +19,12 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 
 /** `finished`: i prodotti finiti, che servono anche alle icone. */
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
-  const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
+  const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state), missing = [...finished].map((product) => ({ product, then: remedy(product) }))
   return [
     ...state.furniture.filter((piece) => isUnserved(state, piece)).map((piece): Fact => ({ code: 'checkout.unserved', about: piece.id, data: { furniture: named(piece), waiting: peopleAt(state, piece.id) } })),
     ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...bagsFor(state, piece, remedy(PAPER_BAGS, piece.id)) } })),
-    ...(hasNothingToSell(state) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
-    ...[...finished].map((product): Fact => ({ code: 'product.missing', about: product, data: remedy(product) })),
+    ...(hasNothingToSell(state) && !missing.some(({ then }) => isComing(then)) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
+    ...missing.map(({ product, then }): Fact => ({ code: 'product.missing', about: product, data: then })),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded } } as const] : []),
     ...(aboard > 0 ? [{ code: 'truck.holding', about: null, data: { crates: aboard } } as const] : []),
     ...state.furniture.filter(isParcel).map((piece): Fact => ({ code: 'parcel.arrived', about: piece.id, data: { furniture: named(piece) } })),
@@ -79,6 +79,8 @@ function stopsOf(state: State, piece: FurnitureState): StopsState {
   return state.shop.state !== 'open' && !hasBags(state) ? { stops: 'opening' } : {}
 }
 
+/** La merce ha già un prodotto assegnato e sta arrivando, o qualcuno la sta portando: da assegnare e da portare non c'è niente. */
+const isComing = ({ then }: RemedyState): boolean => then === 'coming' || then === 'aboard' || then === 'arrives'
 /** Finché è chiuso e non c'è nemmeno un ripiano lo sa già chi gioca: non c'è ancora un negozio. */
 function hasNothingToSell(state: State): boolean {
   const displays = displaysOf(state)
