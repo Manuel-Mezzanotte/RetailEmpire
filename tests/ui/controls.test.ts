@@ -116,7 +116,7 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
 test('lo stato del negozio apre la sua finestrella e la chiude; con lei aperta un clic sul negozio vuoto, Esc o un’altra finestrella la chiudono', (t) => {
   const { controls, open, pick } = start(t)
   controls.toggleOpening()
-  assert.deepEqual(open(), { is: 'opening' })
+  assert.deepEqual(open(), { is: 'opening', show: 'now' })
   controls.toggleOpening()
   assert.deepEqual(open(), { is: 'nothing' })
   for (const [leave, then] of [[() => controls.close(), 'nothing'], [() => pick({ cell: FAR }), 'nothing'], [() => controls.toggleNotices(), 'notices'], [() => controls.openTablet('build'), 'tablet']] as const) {
@@ -124,6 +124,29 @@ test('lo stato del negozio apre la sua finestrella e la chiude; con lei aperta u
     leave()
     assert.equal(open().is, then)
   }
+})
+
+test('SC-137: mentre il tempo corre c’è solo la sua finestrella, e non si apre né si comanda niente; arrivati, lì si legge il riepilogo', (t) => {
+  const { controls, memory, sent, open, pick, hear, wait } = start(t), now = (): unknown => controls.now().skipping
+  // chi l'ha chiusa appena premuto «Salta» la ritrova
+  controls.skipping(1_000, 9_000)
+  assert.deepEqual([open(), now()], [{ is: 'opening', show: 'now' }, { from: 1_000, now: 1_000, until: 9_000 }])
+  controls.skipping(4_000, 9_000)
+  for (const gesture of [
+    () => controls.close(), () => controls.toggleOpening(), () => controls.toggleNotices(), () => controls.openTablet('build'), () => pick({ furniture: 7 }), () => controls.take('checkout-compact', 60_000),
+    () => controls.go({ to: 'products', at: { page: 'cart' } }, null), () => hear({ is: 'walkTo', cell: FAR, x: 1, y: 1 }),
+  ]) gesture()
+  assert.deepEqual([open(), now(), sent, controls.now().beside], [{ is: 'opening', show: 'now' }, { from: 1_000, now: 4_000, until: 9_000 }, [], null])
+  assert.equal(memory.now().products.page, 'order', 'il tablet, chiuso, ha cambiato pagina')
+  controls.skipped()
+  assert.deepEqual([open(), now()], [{ is: 'opening', show: 'skipped' }, null])
+  // da qui si torna a fare tutto, e lo stato chiude anche il riepilogo
+  controls.toggleOpening()
+  assert.equal(open().is, 'nothing')
+  // uno stato completo che arriva da solo, senza un salto, non apre niente
+  controls.skipped()
+  assert.equal(open().is, 'nothing')
+  wait(1_000)
 })
 
 test('SC-03: il secondo clic di un doppio clic cade sul negozio che c’era sotto, e lì non sceglie e non chiude niente; altrove, o dopo mezzo secondo, è un altro clic', (t) => {
