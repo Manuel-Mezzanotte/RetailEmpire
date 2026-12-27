@@ -18,10 +18,11 @@ import { listenToMouse } from './mouse'
 import type { Part } from './painting'
 import { cellFacing, firstOf, roomIn, tintAt } from './painting'
 import type { EdgeSeen } from './picking'
-import { judge } from './placing'
+import { byWall, judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
-import { aboutOf, boxOf, pieceAt, sameThing, whereIs } from './things'
+import type { About } from './things'
+import { aboutOf, boxOf, pieceAt, sameAbout, sameThing, whereIs } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
 export type Look = Parameters<World['view']>[0]
@@ -65,6 +66,8 @@ export interface Painter {
   walkAt(x: number, y: number): Cell | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
   edgeAt(x: number, y: number): EdgeSeen | null
+  /** Il muro che si vede lì, se se ne vede uno. */
+  wallAt(x: number, y: number): EdgeSeen | null
   /**
    * `lived`: quanto ne è passato nel negozio, cioè niente se il gioco è fermo. `true`: qualcosa si muove ancora per conto suo, come un muro che
    * scende, e serve un altro fotogramma.
@@ -84,6 +87,7 @@ export function circleAt(left: number): { readonly size: number; readonly alpha:
 }
 /** Un fotogramma non può valere di più, in secondi: dopo una pausa del browser non si recupera tutto insieme. */
 const LONGEST_FRAME = 0.1
+const SIXTIETH = 1 / 60
 /** Quanto ci si avvicina volando verso una cosa: abbastanza per riconoscerla, senza perdere ciò che ha intorno. */
 const FLY_DISTANCE = 16
 /**
@@ -95,12 +99,20 @@ const UNSEEN = { points: 10, time: 500 }
 const BRUSH_STEP = 0.4
 /** Quanto può tardare ciò che le regole hanno accettato, in secondi: come per una sagoma. */
 const LONGEST_WAIT = 3
+/** Ciò che si può volere contro un muro: sta sul pavimento di una stanza, o appeso. Sul piazzale i muri non contano. */
+const BY_WALLS: readonly string[] = ['floor', 'wall']
 
-export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): World {
+/** Il negozio, con in più ciò che serve a chi lo misura (`gauge.ts`). */
+export interface Staged extends World {
+  /** Tanti fotogrammi uno dietro l'altro, un sessantesimo di secondo l'uno, senza aspettare lo schermo. `each` è chiamata prima di ognuno. */
+  run(frames: number, each: (frame: number) => void): void
+}
+
+export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): Staged {
   return new Stage(canvas, tell, painter)
 }
 
-class Stage implements World, Gestures {
+class Stage implements Staged, Gestures {
   private readonly camera: Camera
   private readonly hand = new Hand()
   private scene: Scene | null = null
@@ -122,6 +134,8 @@ class Stage implements World, Gestures {
   private keeping = 0
   /** Ciò che si è appena detto alla pagina, per non ripeterlo. */
   private told = { heldAt: '', asked: false }
+  /** Ciò che si è detto della cosa sotto il mouse. */
+  private about: About = null
   private dirty = true
   private last = 0
   /** Il prossimo fotogramma, già chiesto al browser; 0 finché il negozio non è pronto. */
@@ -284,6 +298,18 @@ class Stage implements World, Gestures {
     }
   }
 
+  run(frames: number, each: (frame: number) => void): void {
+    const { scene } = this
+    if (!scene || !this.request) throw new Error('il negozio non è ancora aperto')
+    for (let frame = 0; frame < frames; frame++) {
+      each(frame)
+      this.dirty = true
+      this.advance(scene, SIXTIETH)
+    }
+    // il prossimo fotogramma dello schermo non deve recuperare quelli fatti qui
+    this.last = performance.now()
+  }
+
   private advance(scene: Scene, seconds: number): void {
     const { play, hand } = scene
     // A gioco fermo va avanti solo ciò che fa chi gioca: la vista, i muri, il segno per terra. *Perché:* in pausa si ridisegna ogni tanto, per
@@ -327,10 +353,13 @@ class Stage implements World, Gestures {
     if (scene.hand.what) this.lookWithHand(scene, moved)
     else {
       const thing = this.pointer && !this.pressed ? lightsUp(this.painter.thingAt(this.pointer.x, this.pointer.y)) : null
-      const changed = !sameThing(thing, scene.over)
+      const changed = !sameThing(thing, scene.over), about = aboutOf(scene.play, thing)
+      // con il mouse fermo può cambiare ciò che se ne dice, per esempio quanti pezzi restano
+      const news = changed || !sameAbout(about, this.about)
       scene.over = thing
+      this.about = about
       if (changed) this.dirty = true
-      if (this.pointer && (changed || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about: aboutOf(scene.play, thing) })
+      if (this.pointer && (news || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about })
       else if (changed) this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
     }
   }
@@ -338,6 +367,7 @@ class Stage implements World, Gestures {
   /** `again`: il posto va giudicato di nuovo, anche se è lo stesso. */
   private lookWithHand(scene: Scene, again: boolean): void {
     const { hand } = scene, { what } = hand
+    this.about = null
     if (scene.over) {
       scene.over = null
       this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
@@ -354,7 +384,7 @@ class Stage implements World, Gestures {
       return
     }
     // la sagoma sta sempre sotto il puntatore, anche quando a muoversi è la vista: si compra solo dove si vede verde
-    const moved = hand.point(this.targetOf(what))
+    const moved = this.aim(scene, what)
     if (!hand.at) {
       if (this.told.heldAt) {
         this.told.heldAt = ''
@@ -373,6 +403,13 @@ class Stage implements World, Gestures {
     this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, why, ...(replaces && { replaces }), ...(after !== undefined && { after }) })
   }
 
+  /** Porta la sagoma dove indica il puntatore. `true` se si è mossa. */
+  private aim({ play, hand }: Scene, what: Held): boolean {
+    const wall = 'model' in what && this.pointer && BY_WALLS.includes(getFurniture(what.model).stands) ? this.painter.wallAt(this.pointer.x, this.pointer.y) : null
+    if (!wall || !('model' in what)) return hand.point(this.targetOf(what))
+    const { at, against } = byWall(play, what, wall, hand)
+    return hand.point(at, against)
+  }
   private targetOf(what: Held): Cell | Edge | null {
     if (!this.pointer) return null
     if ('piece' in what) {

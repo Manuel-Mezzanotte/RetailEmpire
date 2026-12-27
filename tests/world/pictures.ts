@@ -25,6 +25,29 @@ export const colorsAt = (page: Page, picture: Buffer, points: readonly (readonly
   return points.map(([x, y]) => [...data.slice((y * bitmap.width + x) * 4, (y * bitmap.width + x) * 4 + 3)])
 }, { image: picture.toString('base64'), points })
 
+/** Una macchia di un colore solo, in punti della fotografia: il riquadro che la contiene. */
+export interface Blob { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
+/** Le macchie di questo colore, a meno di `near` per canale, larghe e alte almeno tanto; dall'alto in basso. */
+export const blobsOf = (page: Page, picture: Buffer, color: readonly [red: number, green: number, blue: number], near: number, least: { readonly width: number; readonly height: number }): Promise<Blob[]> => page.evaluate(async ({ image, color, near, least }) => {
+  const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(image), (letter) => letter.charCodeAt(0))])), { width, height } = bitmap, pen = new OffscreenCanvas(width, height).getContext('2d')
+  pen?.drawImage(bitmap, 0, 0)
+  const data = pen?.getImageData(0, 0, width, height).data ?? new Uint8ClampedArray(), seen = new Uint8Array(width * height), found = []
+  for (let i = 0; i < seen.length; i++) if (Math.max(Math.abs(data[i * 4] - color[0]), Math.abs(data[i * 4 + 1] - color[1]), Math.abs(data[i * 4 + 2] - color[2])) > near) seen[i] = 1
+  for (let start = 0; start < seen.length; start++) {
+    if (seen[start]) continue
+    const next = [start]
+    let left = width, right = 0, top = height, bottom = 0
+    seen[start] = 1
+    for (let at = next.pop(); at !== undefined; at = next.pop()) {
+      const x = at % width, y = (at - x) / width
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y)
+      for (const to of [x ? at - 1 : -1, x < width - 1 ? at + 1 : -1, at - width, at + width]) if (to >= 0 && to < seen.length && !seen[to]) { seen[to] = 1; next.push(to) }
+    }
+    if (right - left + 1 >= least.width && bottom - top + 1 >= least.height) found.push({ left, top, width: right - left + 1, height: bottom - top + 1 })
+  }
+  return found
+}, { image: picture.toString('base64'), color, near, least })
+
 /** Fotografa la pagina finché è come dice `right`, al massimo per venti secondi: con il Mac carico un fotogramma può tardare. */
 export async function photo(page: Page, wanted: string, right: (now: Buffer) => Promise<boolean>): Promise<Buffer> {
   const end = Date.now() + 20_000

@@ -110,5 +110,8 @@ export function aboutOf(play: Playback, thing: Thing | null): About {
   return null
 }
 
+/** Se di una cosa si direbbe lo stesso. Un arredo che cambia arriva come un oggetto nuovo: finché è lo stesso non serve guardarci dentro. */
+export const sameAbout = (a: About, b: About): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
+
 /** In `floorTints`, una casella mai dipinta. */
 export const UNPAINTED = 255

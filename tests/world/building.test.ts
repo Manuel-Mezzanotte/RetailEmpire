@@ -4,13 +4,13 @@ import { test } from 'node:test'
 import type { Mesh } from 'three'
 import type { Edge } from '../../src/shared/basics'
 import { Building, BUILDING_COLORS, heightsFrom, highestOf } from '../../src/world/building'
-import { startStructure } from '../../src/stand-in/world'
 import { Wardrobe } from '../../src/world/materials'
 import { Palette } from '../../src/world/palette'
 import { plainBuilding } from '../../src/world/plain'
 import { LEVELS } from '../../src/world/quality'
 import type { Arrival, Face } from '../../src/world/walls'
 import { postAt, wallSpot } from '../../src/world/walls'
+import { startStructure } from './shop'
 
 const NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3, INNER = 4
 const face = (wall: string): Face => ({ wall, band: wall, trim: wall })

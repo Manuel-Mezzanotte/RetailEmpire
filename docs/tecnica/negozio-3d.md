@@ -115,15 +115,19 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   room                      le caselle da lasciare libere davanti a ciò che si ha in mano
   painting                  che cosa colora un colpo di pennello, e di che tinta è una parte; lo usa anche il comando
   brushwork, contour        l'edificio con le tinte che si provano; la riga intorno a ciò che cambierà
+  icons, icon-cards, above, takings       le icone sopra gli arredi e come sono disegnate; come ci si scosta da teste e scritte; l'incasso accanto alla cassa
+  passing, gates            chi si scosta da chi, e verso chi si gira; quando si aprono le porte dell'edificio
   tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
   shop-sign, state-plate    l'insegna del negozio; la targhetta «Aperto»
   shop-front                dove stanno sulla facciata, con i muri alti e con i muri bassi
+  gauge                     il contatore della scena di carico: fa andare il negozio senza aspettare lo schermo (10)
   report.ts                 dove va a finire un errore
-  da fare: passing (7.7), signals (icone, incassi), le auto, le stagioni
+  da fare: le auto, le stagioni
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
-src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
+src/stand-in/world/         la mappa piatta, il negozio finto che va da solo, le partite pronte con le regole vere
+scripts/world/              `limits`, il comando `world:limits`; `judge`, che cosa supera un limite
 tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
                             `/dev/style` in un browser, con le fotografie di `pictures.ts`
 ```
@@ -259,6 +263,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
 - **Ciò che pende da una mano resta dritto** ✅, come la busta (AS-90). Lo scheletro che riceve la scheda grafica ha due ossa in più, una per mano: vanno dove va il palmo e non girano. Quando si legge il file ci si attaccano i vertici che seguono `hand_l` o `hand_r` e hanno il quarto numero di `_DATA` a 1. Il pezzo si modella appeso, dritto, sotto il palmo della forma di partenza. *Perché:* attaccata alla mano come un guanto, la busta si inclinava di 50 gradi a ogni passo. Varrà anche per il cestino e per il secchio.
+- **Il simbolo del negozio sulla busta** (AS-48) è uno strato in più dopo quelli dei visi, e lo stesso shader lo stende sul disco: nessuna chiamata in più. Bianco sul colore principale, come sull'insegna. ✅
 - **Il quarto numero, nelle persone, vuol dire due cose** ✅, e a distinguerle è l'osso. In ciò che segue una mano: pende. Nei capelli: quanto si schiacciano sotto un cappello ([modelli.md](modelli.md), 3.4). *Perché scriverlo:* letto come «pende» anche nei capelli, la loro cima restava ferma mentre la testa si girava, e la pelle spuntava.
 
 ### 4.5 Camion, automobili, segnali, ciò che resta a terra
@@ -279,7 +284,9 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Segni a terra** (AS-88, AS-101): l'anello azzurro del proprietario, la linea tratteggiata fino alla sua meta, il cerchio che si stringe dove si è cliccato, la freccia del fronte. Sono lastre sottili appoggiate al pavimento: non fanno ombra e non ne ricevono. 💡
 - **Le caselle che vede una telecamera, o uno specchio** (AS-101, fase 3), sono appena più chiare a terra, mentre la si posa e mentre è scelta. Quali sono lo dice `seenFrom` ([regole.md](regole.md), 7), sulla copia della pianta (6.3). Quanto lontano vede, `reach`, glielo dà la pagina con `hold` o con `select`, perché dipende dai nodi aperti. Il conto si rifà quando la sagoma cambia casella o verso, e quando cambia la pianta; dice anche quanti arredi con merce si vedrebbero, e il mondo lo manda con `held` (SC-40). Si disegnano come la mappa dei percorsi (5.2): una texture con un punto per casella. Su un pavimento già chiaro la luce in più non si vede (5.3), quindi si scurisce appena il resto del piano. 💡 ❓ fase 3
 - **Un varco in allarme** (fase 3) ha una luce mattone che pulsa piano (AS-101), al massimo una volta al secondo (AS-108). È accesa finché il suo `FurnitureLook` ha `alarm` ([formati.md](formati.md), 12), cioè finché il ladro non è preso o sparito. È la zona di luce del modello: per farla pulsare cambia un numero solo, nella tabella dei colori (4.1). Con «riduci movimento» resta accesa e ferma (AS-107). Il suono parte con la luce, una volta sola (AS-119). **L'icona** invece può non esserci: compare sopra il varco solo insieme all'avviso, cioè quando nessuna guardia ha riconosciuto il ladro, e insieme spariscono (AS-103, SC-132). 💡
-- **L'incasso**, «+13,00 €», è un cartoncino come le scritte qui sopra (`takings.ts`): compare appena sopra la cassa, senza coprirne lo schermo, sale piano di 20 punti e in un secondo e mezzo svanisce. Oltre i 28 metri non si disegna (AS-102). ✅ **Non copre chi è alla cassa:** se dietro c'è la testa di chi serve o di chi paga, comincia sopra di lei; girando la vista ci passa un po' alla volta. Una cassa ne mostra uno solo, quello dell'ultimo scontrino. Con «riduci movimento» compare e basta (AS-107). *Perché non le cifre dei cartellini:* quelle sono grandi quanto l'arredo, e dalla distanza normale non si leggerebbero.
+- **Le icone** (AS-103) sono un disegno pieno in un riquadro di 36 punti con la punta in giù (`icons.ts` dice quali e dove, `icon-cards.ts` le disegna, in una chiamata sola). Giallo ciò che manca, azzurro ciò che è da montare: gli stessi colori dei segni «!» e «i» degli avvisi (SC-131). La punta sta sulla cima dell'arredo, di una cassa sul suo schermo, di un pacco sulle sue scatole. Di due icone una sull'altra sta davanti quella più vicina a chi guarda. Una scritta che ne coprirebbe una le sta sopra. Mentre qualcuno monta un pacco c'è solo il tempo che manca (AS-101), senza la chiave. ✅
+- **Icone e incassi non stanno mai sopra una testa** (AS-83, `above.ts`). Se dietro l'arredo c'è qualcuno fermo il cartoncino scivola di lato, il meno possibile, e la punta dell'icona si piega verso il suo arredo; dove di lato non c'è posto, per esempio fra chi serve e chi paga visti da lontano, si sale. Chi passa non lo muove, e quando lo spazio è libero aspetta otto decimi prima di tornare: così non balla. I due posti di una cassa contano sempre, anche vuoti. ✅ *Perché di lato:* appena sopra una testa un cartoncino sembra di quella persona.
+- **L'incasso**, «+13,00 €», è un cartoncino come le scritte qui sopra (`takings.ts`): compare accanto allo schermo della cassa, senza coprirlo, sale piano di 20 punti e in un secondo e mezzo svanisce. Oltre i 28 metri non si disegna (AS-102). ✅ Una cassa ne mostra uno solo, quello dell'ultimo scontrino. Con «riduci movimento» compare e basta (AS-107). *Perché non le cifre dei cartellini:* quelle sono grandi quanto l'arredo, e dalla distanza normale non si leggerebbero.
 - **Macchie sul pavimento** (fase 3), in tre livelli (SQ-122): una serie. Mentre si pulisce, la macchia si restringe (AS-105).
 - **Una spesa lasciata a terra** (CL-101, fase 2) è una busta senza simbolo, se il cliente non aveva né cestino né carrello; altrimenti è quello che aveva, con il suo mucchio e, dalla fase 4, con la scatola di un ingombrante. A terra ci arriva in un quarto di secondo, mentre il cliente se ne va. Finché è lì ha il contorno sottile (AS-101): è in serie, quindi sono due chiamate in più per tipo. 💡
 - **Ci si passa accanto**, anche in una corsia larga una casella (CL-102). Per questo la vista la mette sul bordo della sua casella, contro l'arredo o il muro più vicino, e il carrello per il verso della corsia. Chi passa si scosta come in 7.7, lei no. ✅ calcolato: accanto a un carrello, largo 58 cm, una persona di profilo passa a filo; un altro carrello lo tocca per qualche centimetro. ❓ fase 2
@@ -343,6 +350,11 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - con il pulsante «Muri» (SC-34), finché non lo si preme di nuovo. Così si può giocare guardando attraverso le vetrate.
 - **La facciata alta costa quasi niente.** ✅ Misurata con 400 persone, 300 arredi e i vetri davanti alle corsie: 0,2 ms in più in Alta; in Media e Bassa la differenza è troppo piccola per misurarla. Se si alzano anche dei muri interni di vetro, un altro decimo. Il vero prezzo è ciò che non si vede: alla distanza normale un muro pieno nasconde quasi tre caselle dietro di sé.
 - Porte e vetrate si abbassano con il muro in cui stanno.
+- **Le porte si aprono da sole**, un'anta alla volta: solo quella davanti a cui qualcuno passa davvero. ✅ Non è una regola del gioco: la vista guarda la strada di chi cammina, che conosce per due caselle, e comincia ad aprire quando gli manca un metro e mezzo. Si aprono in mezzo secondo e si richiudono in otto decimi.
+  - **Dal lato opposto a chi arriva**, così l'anta non gli viene addosso. Se di là c'è qualcuno fermo si apre verso chi arriva, un po' prima. 💡
+  - **Resta aperta finché qualcuno sta nel posto in cui gira**, e se la strada di chi è entrato passa proprio lì va avanti fino a toccare il muro. ✅ *Perché:* chi svolta subito dopo la porta passava attraverso l'anta.
+  - Ne basta un numero per anta, e le ante restano fuse nell'edificio: nessuna chiamata in più. L'ombra gira con loro. ✅
+  - Misurato con il negozio pieno, in 15 minuti di gioco e 86 passaggi: un corpo tocca un'anta cinque volte, di spalla e per pochi centimetri. ✅
 - **L'insegna scende con il suo muro e intanto scivola di lato**, finché la porta è libera (AS-44). Con il muro basso gli sta davanti, tutta sotto il taglio, e si legge da lontano come prima. ✅ *Perché lì:* ferma sopra la porta, la gente le passerebbe attraverso. Appoggiata in cima al muro basso, come si pensava prima, copriva una fila di caselle della sala (AS-55): provate tutte e due.
   - Va nel primo tratto di muro senza porte, dalla parte dove resta più grande; se è uguale, dalla più vicina. Da una porta si tiene a 25 cm. Se nemmeno rimpicciolita a un terzo ci sta, con i muri bassi non si vede. 💡
   - La targhetta (AS-49) va con lei e si rimpicciolisce con lei: sta dalla parte della porta, a 15 cm dal pannello. Con il muro alto invece pende dall'insegna, in mezzo alla porta, sempre intera; il suo davanti è a filo di quello del pannello, che altrimenti dall'alto le coprirebbe il bordo. Sotto si passa: restano più di due metri. ✅
@@ -376,13 +388,15 @@ I valori delle immagini di prova, da cui partire: ✅
 | Riflessi d'ambiente | `RoomEnvironment`, forza 0,30, solo in Alta |
 | Colori finali | `NeutralToneMapping` |
 | Vetro | opacità 0,22, un solo passaggio (`forceSinglePass`) |
-| Ombre | `PCFShadowMap`, `radius` 2, `bias` −0,0005, `normalBias` 0,02 |
+| Ombre | `PCFShadowMap`, `radius` 2, `bias` 5 mm, `normalBias` 0,02 |
 
 La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bassa vengono più scure di Alta. ✅
 
 **Nella fase 1 è sempre giorno** e il sole sta fermo (AS-60). Dalla fase 2 gira piano (AS-62) e non scende mai sotto i 34 gradi: così un'ombra è lunga al massimo una volta e mezza l'oggetto.
 
 **La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅
+
+**Il `bias` si dice in metri**, e il gioco lo divide per la profondità della mappa. ✅ *Perché:* tre.js lo vuole come parte della profondità, e la nostra cresce con i terreni comprati. Con −0,0005 fisso erano da 3 a 6 cm: ai piedi di ogni cosa restava una riga di luce, e sembrava sollevata da terra.
 
 **Copre tutto il lotto.** Con l'isolato intero sono 132 × 112 metri: in Alta un punto d'ombra è 3 cm, e i bordi restano morbidi e puliti. ✅ Se in Media sembrano grossi, la mappa si stringe su ciò che si vede e si sposta di un punto intero alla volta, così non trema: in AI Giants funziona già (`shadow-fit.ts`). Chi va via lungo il marciapiede ne esce: gli resta la macchia sotto i piedi. 💡
 
@@ -449,7 +463,7 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
 
 - Risponde con ciò che serve al gioco: «arredo 12, ripiano 3», «persona 45, piano 1». Alla pagina manda gli id, non i posti dei messaggi, che si riusano.
 - **Si prende, e si accende, solo ciò che cliccato apre qualcosa** (SC-35). Marciapiedi, corsie e posti auto avranno una scheda dalla fase 2 (SC-59): fino ad allora sono pavimento. ✅ *Perché:* passando il mouse davanti al negozio sarebbe un lampeggiare continuo di nomi inutili.
-- Le icone sopra gli arredi si provano prima di tutto il resto: stanno davanti, e un clic porta alla cosa da sistemare (AS-103).
+- Le icone sopra gli arredi si provano prima di tutto il resto: stanno davanti, e un clic porta alla cosa da sistemare (AS-103). Anche il clic destro: ci si va davanti. ✅
 - **Con un pezzo di muro in mano** il raggio prende il primo muro che incontra, alto com'è in quel momento e con il suo spessore vero; se non ne incontra, il bordo più vicino sul pavimento. ✅ *Perché lo spessore:* un muro esterno sporge tutto verso fuori, e vicino a un incrocio si prenderebbe il pezzo accanto. Un pezzo largo più di un bordo si centra lì.
 - **Di un arredo conta la forma vera,** faccia per faccia: prima si guarda la scatola delle sue caselle, che costa poco e ferma quasi tutti. *Perché non basta la scatola:* un clic in cima alla gondola davanti apriva la scheda di quella dietro. ✅
 - **Un ripiano è il suo spazio intero,** dall'asse a quella sopra: si prende anche se è vuoto o dietro il vetro di un frigo, e il bordo con il cartellino è suo. Un fianco, la cima o lo schienale sono l'arredo, senza un ripiano. Di un arredo che non è ancora montato si prendono le scatole, o la sagoma, e mai un ripiano. ✅
@@ -469,6 +483,7 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
   - **Se il posto non va per colpa di un altro arredo**, è rossa anche la casella che gli si toglierebbe, solo quella e solo per quel motivo (`place.noFront`). Lo stesso per due casse che avrebbero davanti la stessa casella (`place.linesMeet`, CL-91): è rossa quella contesa. *Perché:* con due casse vicine il nome nella frase non basta. Se la casella persa sta tutta sotto la sagoma, però, si vede soltanto un rosso più pieno. ✅
 - **Se il posto è valido lo decidono le regole**, con le stesse funzioni che usa il Worker: `checkPlacement` per gli arredi e `checkWall` per i pezzi di muro ([regole.md](regole.md), 7). Il mondo le chiama quando il puntatore cambia casella, quando la cosa gira e quando cambiano la pianta o il saldo. Il primo motivo che riceve (CO-54, CO-80) lo manda alla pagina, con il punto dello schermo in cui scriverlo (SC-41). 💡
 - **Si compra sempre e solo dove si vede verde** (CO-40). La sagoma resta sotto il puntatore anche a mouse fermo, quando a muoversi è la vista: con i tasti, durante un volo, se cambia la finestra. Ogni casella nuova si giudica subito. *Perché:* il clic guarda sotto il puntatore, e la sagoma rimasta indietro mostrava un altro posto. ✅
+- **Chi punta un muro lo vuole lì davanti** (CO-40, `placing.ts`): vale la casella accanto a quel muro, dalla parte da cui si guarda, e chi ha le spalle gliele dà da solo, coi muri alti e bassi. Se da quella parte non può stare mai, perché è fuori o in un'altra stanza, va dall'altra: di un muro abbassato si vede proprio la faccia di fuori. In un angolo un arredo largo si sposta quanto basta per starci. Con R lo si gira lo stesso, e resta così finché il muro guarda da quella parte. Una gondola o una cassa, a cui ci si affaccia da due parti, tiene il suo verso. ✅ *Perché:* il punto del pavimento dietro il muro è fuori, e la sagoma era sempre rossa.
 - **E solo dopo averlo visto** (CO-42): per i primi 10 punti, o per mezzo secondo vero, un clic non posa ciò che si è appena preso. Si conta da dov'era il puntatore in quel momento, anche se stava sul tablet: per questo il mondo lo segue in tutta la pagina. Vale quando si preme, non quando si lascia. ✅
 - **La copia della pianta sta nel mondo:** nasce dallo stato completo (`planFrom`) e segue i messaggi (`applyToPlan`). Alle funzioni si passano anche il saldo, altrimenti la sagoma sarebbe verde senza i soldi, e ciò che si sta spostando, che non deve intralciare sé stesso (CO-65).
 - **Un clic, un pezzo** (CO-22, SC-42). Dopo il clic un arredo lascia la mano vuota, a meno di tenere premuto Maiusc (CO-42). Restano in mano da soli, girati allo stesso modo e fino a Esc, i pezzi di muro, le porzioni di edificio, i rivestimenti e tutto ciò che sta piatto sul piazzale. Niente si costruisce trascinando: si trascina solo il pennello delle tinte (CO-115).
@@ -642,7 +657,9 @@ Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 s
 5. **Chi prende o paga non si sposta mai:** fa tutto l'altro.
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
-**Costruiti finora i punti 1, 2, 3 e 5**, in `passing.ts`. Finché il petto non gira conta la testa, che è larga 54 cm: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il petto e la testa che girano, il carrello, e due persone alle due ante dello stesso frigo.
+**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il carrello, e due persone alle due ante dello stesso frigo.
+
+**Il petto e la testa girano nello shader**, intorno alla verticale del corpo: sono due numeri in più a persona. Ogni vertice sa quanto segue il petto (le braccia del tutto, la vita a metà, le gambe niente) o se è della testa. *Perché:* le pose restano quelle del file, e la busta o la chiave seguono la mano da sole. ✅ La testa accompagna di 12 gradi; chi è fermo guarda fino a 60 gradi di lato, e chi gli passa dietro le spalle non lo fa voltare. Chi ha un collo in braccio tiene dritto il petto. 💡
 
 | Aria fra i due busti, nel momento peggiore ✅ | Prima | Con questa regola |
 |---|---|---|
@@ -724,8 +741,8 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 ### Come si controllano a ogni unione
 
-1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io.
-2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo.
+1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io. **Fino al giro 4 la scena è una sola:** `full-plan` con le regole vere, portato avanti finché dentro ci sono 50 clienti, con i limiti della riga «50» ([fase-1.md](../fasi/fase-1.md), 3).
+2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo. Le misure dell'ultima unione stanno in `scripts/world/last-limits.json`: le scrive chi unisce, con `npm run world:limits -- --keep`.
 3. **Tempi dei calcoli puri** (movimento, farsi spazio, posti sui ripiani, selezione, quadri): `npm run test:limits`, in Node. Come in AI Giants: il migliore di tre giri, limite a cinque volte il tempo di questo Mac, uno alla volta. Si misura con `lasts`, di `tests/rules/timing.ts`, che conta il tempo di processore e non l'orologio.
 4. **Peso dei file:** `npm run models:check`.
 5. **A fine fase**, la scena di carico in Helium.

@@ -10,7 +10,7 @@ import { ACTION, NONE, TRUCK } from '../shared/frame'
 import type { Motion as Entry } from '../shared/motions'
 import type { Reach, Shift, Timing } from './acting'
 import { Acting, EACH_PIECE, STILL, doorAt, freeAt, gesturePoint, graspAt, motionOf, movementFor, reachFor, shiftAt, takenAt, timesIn, touchAt, touchesBy } from './acting'
-import { BAG, bagColors, plainBag } from './bag'
+import { BAG, bagColors, drawSymbol } from './bag'
 import type { Hands, Spot } from './carried'
 import { Carried, passing } from './carried'
 import type { Items } from './clothes'
@@ -133,14 +133,14 @@ export class Cast {
   private readonly doors = new Doors()
   private readonly all = new Map<number, Person>()
 
-  constructor(gl: WebGLRenderer, level: Level, people: PeopleModel, private readonly play: Playback, private readonly furniture: Furniture, private readonly goods: Goods, private readonly stock: Stock) {
-    const model = people.pieces.has(BAG) ? people : { ...people, pieces: new Map([...people.pieces, [BAG, plainBag(people)]]) }
+  constructor(gl: WebGLRenderer, level: Level, model: PeopleModel, private readonly play: Playback, private readonly furniture: Furniture, private readonly goods: Goods, private readonly stock: Stock) {
     this.wardrobe = new Wardrobe(level, this.palette)
-    this.faces = new Layers(gl, FACE, FACE_LAYERS)
-    this.people = new People(model, this.wardrobe, this.palette, this.faces, level.always)
+    this.faces = new Layers(gl, FACE, FACE_LAYERS + 2)
+    this.people = new People(model, this.wardrobe, this.palette, this.faces, level.always, FACE_LAYERS)
     this.acting = new Acting(model.clips, (from, to) => this.people.between(from, to))
     this.feet = new Feet(model)
     drawFaces(this.faces)
+    drawSymbol(this.faces, FACE_LAYERS, FACE, play.shop.symbol)
     // chi c'è già all'apertura non cresce: è lì
     for (const who of play.rows.keys()) this.enter(who, -Infinity)
   }
@@ -178,11 +178,12 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0 }, waits: null, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0 }, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
     this.feet.forget(row)
+    this.people.twist(row, 0, 0)
     this.hold(one)
   }
   private leave(one: Person): void {
@@ -374,7 +375,7 @@ export class Cast {
     if (motion.placed[row]) {
       motion.placed[row] = 0
       one.aside = STILL
-      one.passer.asideX = one.passer.asideZ = 0
+      one.passer.asideX = one.passer.asideZ = one.passer.chest = one.passer.head = 0
       acting.forget(row)
       this.feet.forget(row)
     }
@@ -400,13 +401,15 @@ export class Cast {
   /** Chi si passa accanto si scosta (7.7). La velocità è quella della strada, senza gli spostamenti che si vedono e basta. */
   private meet(seconds: number): void {
     const { motion, plan } = this.play, all = Array.from(this.all.values(), ({ passer }) => passer), { exits } = plan
-    for (const { row, passer, gesture } of this.all.values()) {
+    for (const { row, passer, gesture, carried } of this.all.values()) {
       const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row)
       passer.speedX = (x - passer.x) / seconds
       passer.speedZ = (z - passer.z) / seconds
       passer.x = x
       passer.z = z
       passer.busy = gesture !== null
+      passer.yaw = motion.yaw[row]
+      passer.laden = carried.loaded
     }
     // si guarda anche dove si sarà fra poco: altrimenti chi si scosta prima di uno spigolo ci finisce contro
     makeRoom(all, ({ x, z, speedX, speedZ }, toX, toZ) => [0, SOON].every((after) => {
@@ -414,6 +417,7 @@ export class Cast {
       return onGrid(cell) && exits.squad[cellNumber(cell)] & (1 << sideOf(toX, toZ))
     }) ? ASIDE_MOST : BESIDE)
     for (const passer of all) stepAside(passer, seconds)
+    for (const { row, passer } of this.all.values()) this.people.twist(row, passer.chest, passer.head)
   }
   /** Dove si vede il corpo: spostato verso ciò che sta prendendo, e un attimo dopo di nuovo al suo posto. */
   private shift(one: Person, seconds: number): void {

@@ -2,6 +2,7 @@
 // caselle accanto: lì un arredo si stringe di quei centimetri, con le assi, le ante e i posti. E le teste dei muri si tirano appena
 // indietro, perché due facce sullo stesso piano sfarfallano. Calcolo puro.
 import type { Extent } from './grid'
+import { merge } from './merge'
 import type { Board, Form, Model, Shape } from './model'
 import type { Tight } from './walls'
 
@@ -59,6 +60,16 @@ export function corner(form: Form, half: number, inside: boolean): Form {
     return size < half / 2 ? value : Math.sign(value) * (inside || size > half + TUCK ? size - TUCK : half)
   }
   return both(form, fit, fit)
+}
+
+/** Più forme in una, ognuna spostata di lato e girata intorno alla verticale: una porta con le sue ante. Una sola resta com'è. */
+export function joined(parts: readonly { readonly form: Form; readonly x: number; readonly turn: number }[]): Form {
+  if (parts.length === 1) return parts[0].form
+  const one = (kind: keyof Form): Shape | null => {
+    const merged = merge(parts.flatMap(({ form, x, turn }) => { const shape = form[kind]; return shape ? [{ shape, x, y: 0, z: 0, turn, colors: 0, thing: 0 }] : [] }))
+    return merged && { at: merged.at, normals: merged.normals, data: merged.data, label: null, index: Uint16Array.from(merged.index) }
+  }
+  return { opaque: one('opaque'), glass: one('glass') }
 }
 
 /** Le due parti di una forma con le x e le z cambiate. `normalX`: quanto la faccia guarda di lato, fino a 127. */

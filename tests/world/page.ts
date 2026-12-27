@@ -48,6 +48,9 @@ class TestPainter implements Painter {
     const ground = this.camera.ground(x, y)
     return ground && edgeNear(ground.x, ground.z, 0)
   }
+  /** Il muro sotto il puntatore: guardando dritto in giù non se ne vede nessuno, e lo decide la prova. */
+  wall: { edge: Edge; side: 0 | 1 } | null = null
+  wallAt(): { edge: Edge; side: 0 | 1 } | null { return this.wall }
   /** Ciò che si vedeva l'ultima volta che ha disegnato, e quanto tempo è passato fin qui nel negozio, in secondi. */
   seen = { mark: false, ghosts: 0 }
   lived = 0

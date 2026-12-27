@@ -13,6 +13,8 @@ const SKY_POWER = { reflections: 1.15, plain: 2.1 }
 const AROUND = 6, TALLEST = 3.6
 /** Più in là di così dal terreno l'ombra di un camion non cade mai dove le ombre si vedono. */
 const REACHES = 25
+/** Di quanto si arretra l'ombra perché le facce al sole non si facciano righe da sole, in metri: di più, ai piedi delle cose resta una striscia chiara. */
+const BIAS = 0.005
 
 export class Light {
   readonly group = new Group()
@@ -26,7 +28,6 @@ export class Light {
     sun.castShadow = level.shadow > 0
     sun.shadow.mapSize.set(level.shadow || 1, level.shadow || 1)
     sun.shadow.radius = 2
-    sun.shadow.bias = -0.0005
     sun.shadow.normalBias = 0.02
     this.group.add(new HemisphereLight(SKY, GROUND, level.reflections ? SKY_POWER.reflections : SKY_POWER.plain), sun, sun.target)
   }
@@ -45,6 +46,8 @@ export class Light {
     sun.target.position.copy(middle)
     sun.position.copy(middle).addScaledVector(SUN_FROM, front + 5)
     Object.assign(camera, { left, right, bottom, top, near: 1, far: front - back + 10 })
+    // three.js lo vuole come parte di quanto è profonda la mappa: così resta uguale con ogni terreno
+    sun.shadow.bias = -BIAS / (camera.far - camera.near)
     camera.updateProjectionMatrix()
     this.stale = true
   }

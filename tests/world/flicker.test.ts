@@ -6,7 +6,7 @@ import type { InstancedBufferGeometry, Mesh, Object3D } from 'three'
 import { Camera as Eye, Vector3 } from 'three'
 import type { Solid } from '../../scripts/models/same-plane'
 import { fightsIn, summary } from '../../scripts/models/same-plane'
-import { fullPlan, startStructure } from '../../src/stand-in/world'
+import { stillShop } from '../../src/stand-in/world'
 import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Camera } from '../../src/world/camera'
 import { Furniture } from '../../src/world/furniture'
@@ -16,8 +16,9 @@ import { Palette, ZONES } from '../../src/world/palette'
 import { LEVELS } from '../../src/world/quality'
 import { lookThrough } from '../../src/world/renderer'
 import { diskModels } from './disk'
+import { startStructure } from './shop'
 
-const plan = fullPlan(), library = new Library(diskModels(), () => {})
+const plan = stillShop('full-plan'), library = new Library(diskModels(), () => {})
 await library.want({ furniture: plan.furniture.map(({ now }) => now.model), building: true })
 
 /** Le forme che si vedono, con il colore vero di ogni vertice al posto del nome: due facce uguali possono stare insieme. In cima ai muri c'è il taglio, di un colore solo. */
