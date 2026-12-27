@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getFurniture } from '@/catalog'
 import type { Id } from '@/shared/basics'
 import type { AssignPage } from '@/shared/pages/assign'
@@ -21,7 +21,7 @@ import { OnIt } from './button-row'
 import { CheckoutActions } from './checkout-actions'
 import { CheckoutFacts } from './checkout-facts'
 import { Frame, useGone } from './frame'
-import { isRack } from './layout'
+import { chosenBy, isRack } from './layout'
 import { MoveOrSell } from './move-or-sell'
 import { SaleChoices, SaleQuestion } from './sale-question'
 import { Says } from './says'
@@ -57,6 +57,9 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
   const { page: last } = useLastPage<ThingPage | AssignPage | SalePage>(shop, step === 'sale' ? { page: 'sale', of } : step && from?.page === 'furniture' ? { page: 'assign', of, shelves: wanted(from) } : { page: 'furniture', of })
   // si chiedono insieme: la scheda di uno scaffale del retro compare già con ciò che aspetta allo scarico (ME-46), e non cresce un attimo dopo
   const dock = usePage<DockPage>(shop, { page: 'dock' }), page = last?.page === 'furniture' && isRack(last.model) && dock === undefined ? undefined : last
+  // che cosa è scelto si decide una volta, appena si sa che cosa c'è sul ripiano cliccato: mentre lo si riempie la scelta non cambia da sola
+  if (kept?.open !== open && shelf !== null && page?.page === 'furniture') setKept({ ...doing, shelves: chosenBy(shelf, page.shelves) })
+  useEffect(() => { if (kept) left.set(kept.open, kept) }, [kept])
   // com'era il riquadro prima dell'ultimo passo: quanto era alto, e a che punto scorreva
   const box = useRef<HTMLDivElement>(null), before = useRef<{ readonly open: Open; readonly tall: number; readonly scrolled: number } | null>(null), isCard = page?.page === 'furniture' || page?.page === 'checkout' || page?.page === 'parcel'
   useLayoutEffect(() => {
@@ -65,7 +68,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     if (isCard) {
       // tornando si ritrova il punto dov'era (SC-05); la prima volta, se in una finestra bassa i ripiani scorrono, quello che si è cliccato si vede subito
       if (was) inside.parentElement.scrollTop = was.scrolled
-      else inside.querySelector('li:has([aria-pressed="true"])')?.scrollIntoView({ block: 'nearest' })
+      else inside.querySelector('li:has([aria-pressed="true"]), li:has([data-in])')?.scrollIntoView({ block: 'nearest' })
       return
     }
     // l'elenco e la domanda si leggono dall'inizio, in un riquadro mai più basso di prima: il secondo clic di un doppio clic non cade sul negozio

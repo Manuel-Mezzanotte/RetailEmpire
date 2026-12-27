@@ -399,7 +399,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Colonna | Che si può togliere quando si vuole: il piano sta su lo stesso (CO-39) | – | 4 |
 | Diffusore | Il brano che suona | Brano, volume (AS-122) | 4 |
 
-**SC-60 · I ripiani sono disegnati al loro posto.** Un frigo a due porte mostra due colonne da cinque, come nel negozio. In ogni ripiano ci sono prodotto, pezzi e quanti ce ne stanno; un «!» segna i prodotti finiti, quelli senza più un pezzo su nessuno dei loro ripiani (SQ-156). Di una gondola ci sono tutti e due i lati, anche quello che la telecamera non vede. Si sceglie un ripiano, una porta intera o «Tutto», e sotto compaiono i suoi pulsanti. `fase 1 · guida 24`
+**SC-60 · I ripiani sono disegnati al loro posto.** Un frigo a due porte mostra due colonne da cinque, come nel negozio. In ogni ripiano ci sono prodotto, pezzi e quanti ce ne stanno; un «!» segna i prodotti finiti, quelli senza più un pezzo su nessuno dei loro ripiani (SQ-156). Di una gondola ci sono tutti e due i lati, anche quello che la telecamera non vede. Si sceglie un ripiano, una porta intera o «Tutto», e sotto compaiono i suoi pulsanti. Se si apre la scheda cliccando un ripiano, o la scatola vuota, di un prodotto finito, sono già scelti tutti i suoi ripiani in quell'arredo: si legge «Latte fresco, 5 ripiani» (SC-E2). `fase 1 · guida 24`
 
 ```
 ┌────────────────────────────────────────────────┐

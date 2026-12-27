@@ -40,7 +40,7 @@ export function ShelfActions(props: ShelfActionsProps) {
   return (
     <div className="flex flex-col gap-1.5">
       {/* in una scheda stretta la scritta è più piccola: così sta quasi sempre su una riga */}
-      {page.shelves.length > 1 && <div className="font-semibold max-xl:text-sm"><Linked product={shelves.length === 1 ? shelves[0].product : null}>{name}</Linked></div>}
+      {page.shelves.length > 1 && <div className="font-semibold max-xl:text-sm"><Linked product={shelves.length === 1 ? shelves[0].product : shelves[0].label}>{name}</Linked></div>}
       {isRack(page.model) ? <Modules key={page.id} {...props} shelves={shelves} /> : <OnShow {...props} shelves={shelves} />}
     </div>
   )
