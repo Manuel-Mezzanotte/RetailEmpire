@@ -13,7 +13,7 @@ const noRoomFor = (units: number): string => `No room for ${plural(units, '1 ite
 function whereBags(bags: Remedy): string {
   switch (bags.then) {
     case 'coming': return bags.who === undefined ? 'you’re already bringing them' : `${bags.who} is bringing them`
-    case 'restock': return 'they’re in the back room, restock'
+    case 'restock': return 'they’re in the back room, restock the checkout'
     case 'aboard': return 'they’re on the truck, make room'
     case 'arrives': return `they arrive at ${hour(bags.at)}`
     case 'order': return 'order a crate'

@@ -235,7 +235,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 | Dove sono le buste | Che cosa si legge |
 |---|---|
 | Qualcuno le sta portando a una cassa | «Per aprire servono le buste di carta: le stai già portando.»; dalla fase 3 anche «… Luca le sta portando.» |
-| Allo scarico o in magazzino | «Per aprire servono le buste di carta: sono nel retro, rifornisci.» |
+| Allo scarico o in magazzino | «Per aprire servono le buste di carta: sono nel retro, rifornisci la cassa.» |
 | Ancora sul camion, perché allo scarico non c'è posto (ME-35) | «Per aprire servono le buste di carta: sono sul camion, fai posto.» 💡 |
 | In viaggio | «Per aprire servono le buste di carta: arrivano alle 10:40.» |
 | Da nessuna parte | «Per aprire servono le buste di carta: ordinane un collo.» |

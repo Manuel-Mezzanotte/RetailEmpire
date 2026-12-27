@@ -14,7 +14,7 @@ const noRoomFor = (units: number): string => `Non c’è posto per ${plural(unit
 function whereBags(bags: Remedy): string {
   switch (bags.then) {
     case 'coming': return bags.who === undefined ? 'le stai già portando' : `${bags.who} le sta portando`
-    case 'restock': return 'sono nel retro, rifornisci'
+    case 'restock': return 'sono nel retro, rifornisci la cassa'
     case 'aboard': return 'sono sul camion, fai posto'
     case 'arrives': return `arrivano alle ${hour(bags.at)}`
     case 'order': return 'ordinane un collo'

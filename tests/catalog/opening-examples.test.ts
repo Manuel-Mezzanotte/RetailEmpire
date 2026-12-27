@@ -130,7 +130,7 @@ test('formati.md, 6: il livello è quello della barra, e ciò che manca sono 275
 
 test('formati.md, 3: senza buste si dice perché non si apre, e come si fa', () => {
   const say = (then: 'coming' | 'restock' | 'aboard' | 'order') => [sayReason({ code: 'open.noBags', then }, 'it'), sayReason({ code: 'open.noBags', then }, 'en')]
-  assert.deepEqual(say('restock'), ['Per aprire servono le buste di carta: sono nel retro, rifornisci.', 'To open, you need paper bags: they’re in the back room, restock.'])
+  assert.deepEqual(say('restock'), ['Per aprire servono le buste di carta: sono nel retro, rifornisci la cassa.', 'To open, you need paper bags: they’re in the back room, restock the checkout.'])
   assert.deepEqual(say('order'), ['Per aprire servono le buste di carta: ordinane un collo.', 'To open, you need paper bags: order a crate.'])
   assert.equal(sayReason({ code: 'open.noBags', then: 'arrives', at: 10 * HOUR + 40 * MINUTE }, 'it'), 'Per aprire servono le buste di carta: arrivano alle 10:40.')
 })
