@@ -2,7 +2,7 @@
 
 import { Menu } from '@base-ui/react/menu'
 import { ChevronDown } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { nameOf } from '@/catalog'
 import type { CatalogId, Cents, Time } from '@/shared/basics'
 import type { MoneyKind } from '@/shared/money'
@@ -11,10 +11,11 @@ import { dayOf } from '@/shared/slots'
 import { finance, format } from '@/text'
 import { useLastPage, useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
+import { useMemory } from '../memory'
 import { Back, PageName } from '../parts/back'
 import { Empty } from '../parts/empty'
 import { Icon } from '../parts/icon'
-import { Table, type Column, type Sorting } from '../parts/table'
+import { Table, type Column } from '../parts/table'
 import { groupName } from '../tablet/products/groups'
 
 interface LedgerProps {
@@ -42,7 +43,7 @@ const linesOf = ({ rows, days }: LedgerPage): Line[] => [
 /** «Registro» (SC-89): ogni movimento del saldo, dal più recente. Dei giorni più vecchi di sette resta il totale di ogni voce (SO-29). */
 export function Ledger({ show, onShow }: LedgerProps) {
   const shop = useShop(), { page } = useLastPage<LedgerPage>(shop, show === null ? { page: 'ledger' } : { page: 'ledger', show }), language = useLanguage()
-  const { words, ledger } = useTexts(finance), [sorting, sort] = useState<Sorting | null>(null), { fullMoney, hour } = format[language]
+  const { words, ledger } = useTexts(finance), [{ ledger: sorting }, sort] = useMemory(shop.memory, 'tables'), { fullMoney, hour } = format[language]
   if (!page) return null
   const lines = linesOf(page)
   const nameIt = ({ kind, thing, at }: Line): string => (at === null ? ledger.totals.words[kind] : [ledger.moves.words[kind], thing && nameOf(thing)[language]].filter(Boolean).join(' · '))
@@ -63,7 +64,7 @@ export function Ledger({ show, onShow }: LedgerProps) {
           {(page.choices.length > 0 || show !== null) && <Show choices={page.choices} show={show} onShow={onShow} />}
         </header>
         {lines.length > 0
-          ? <Table label={ledger.words.title} columns={columns} rows={lines} idOf={({ id }) => id} sorting={sorting} onSort={sort} point={shop.memory.point('ledger')} />
+          ? <Table label={ledger.words.title} columns={columns} rows={lines} idOf={({ id }) => id} sorting={sorting} onSort={(next) => sort({ ledger: next })} point={shop.memory.point('ledger')} />
           : <Empty>{ledger.words.nothing}</Empty>}
       </div>
     </PageName>

@@ -11,6 +11,7 @@ const customerCount = (customers: number): string => plural(customers, '1 client
 
 export const finance = {
   words: {
+    pages: 'Pagine',
     day: ({ day }: { day: number }) => `${capital(weekday(day))} · giorno ${count(day)}`,
   },
   account: {

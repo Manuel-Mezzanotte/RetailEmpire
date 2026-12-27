@@ -440,6 +440,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-65 · Il cliente.** In cima c'è il suo inventario: che cosa ha preso, quanti pezzi e quanto spende finora. È la prima parte che arriva, già nella fase 1. `fase 2 · guida 39 e 44 · dec. 64`
 
+- Nella fase 1 il nome in cima è «Cliente». Di ogni prodotto ci sono i pezzi e quanto costano insieme, nell'ordine in cui li ha presi; in fondo «Spesa finora». A mani vuote si legge «Non ha preso niente.», anche di chi ruba (decisione 64). Uscito il cliente, la scheda si chiude.
 - Poi le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130).
 - Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48).
 - L'acquisto d'impulso sta in fondo, con «in più» (CL-56).
@@ -530,7 +531,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Esterni | Esterni e parcheggi, con un riquadro per ogni pezzo di corsia; terreni e progetti (SC-47, SC-48) | 2 |
 | Strutture | I pezzi di muro esterno, l'ingresso e «Dipingi». Dalla fase 2 porzioni di edificio, divisori e porte, insegna, «Stanze», «Demolisci». Dalla 4 piani, scale, ascensori, tetti, rivestimenti e facciate (CA-39) | 1 |
 
-**SC-74 · Il riquadro di un arredo.** Mostra immagine, nome, misure e, sulla stessa riga, prezzo e «Compra». Se i soldi non bastano, al posto di «Compra» si legge quanto manca e, dalla fase 2, fra quanti giorni basteranno (SO-65, SO-68); il prezzo resta in vista, e la riga diventa doppia. `fase 1 · guida 8`
+**SC-74 · Il riquadro di un arredo.** Mostra immagine, nome, misure, quanti prodotti tiene («un prodotto», «fino a 10 prodotti»: uno per ripiano, ME-13) e, sulla stessa riga, prezzo e «Compra». Se i soldi non bastano, al posto di «Compra» si legge quanto manca e, dalla fase 2, fra quanti giorni basteranno (SO-65, SO-68); il prezzo resta in vista, e la riga diventa doppia. `fase 1 · guida 8`
 
 **SC-75 · 💡 Prima di comprarlo.** Cliccando il riquadro si apre la sua pagina: a che cosa serve in una frase (SC-222), quanto contiene, dove va (CO-45), consegna e montaggio. Dalla fase 2 anche i punti che dà, «Ambiente: +3» (CL-34), utenze e scontrini che servono (SO-66, SO-67) e, per la fila di carrelli, le sue due misure con il loro prezzo (CA-17). In fondo c'è «Compra». `fase 1 · guida 8 e 23`
 

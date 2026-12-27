@@ -7,7 +7,7 @@ import { filledIn, type Filled } from '../goods/shelves'
 import { isStorage } from '../goods/storage'
 import { holdsBags } from '../plan/kinds'
 import { named } from '../plan/names'
-import { findById, type Carried, type Part, type PersonState, type State, type Trip } from '../state'
+import { findById, type Carried, type Part, type PersonState, type State, type Stay, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
 import { errand } from './errand'
 import type { WorkOf } from './job'
@@ -23,7 +23,8 @@ export const takeBack = errand<'takeBack'>({
     // un modulo è già nel retro, e le buste di una cassa sono sue (ME-112)
     const isShelf = !isStorage(getFurniture(furniture.model)) && !holdsBags(furniture.model)
     if (!isShelf || work.shelves.length === 0 || work.shelves.some((shelf) => !furniture.shelves[shelf - 1])) return { code: 'impossible' }
-    const its = person.goods.filter(isFrom(work)), all = [...its, ...filled(state, person, work)]
+    // dal primo dei ripiani scelti, ovunque sia chi lo fa: così ciò che si legge non cambia mentre lui cammina (ME-102)
+    const its = person.goods.filter(isFrom(work)), all = [...its.map((stack) => ({ ...stack, place: stack.home })), ...filled(state, person, work)].sort((a, b) => shelfOf(a.place) - shelfOf(b.place))
     if (all.length === 0) return { code: 'takeBack.nothing' }
     // ciò che non ci sta resta sul ripiano: per rifiutare non deve starci niente
     if (inBack(state, person, its).length > 0 || nextTrip(state, person, work)) return null
@@ -38,6 +39,7 @@ export const takeBack = errand<'takeBack'>({
   own: ({ furniture, shelves }) => ({ kind: 'takeBack', furniture, shelves: [...new Set(shelves)].sort((a, b) => a - b) }),
 })
 
+const shelfOf = (place: Stay | null): number => (place?.at === 'onShelf' ? place.shelf : 0)
 const isFrom = ({ furniture, shelves }: Work) => ({ home }: Carried): boolean => home?.at === 'onShelf' && home.furniture === furniture && shelves.includes(home.shelf)
 /** Dove possono andare, nel retro, dei pezzi che ha in mano: sono tutti dello stesso prodotto (ME-58). */
 const inBack = (state: State, person: PersonState, goods: readonly Carried[]): readonly Part[] =>

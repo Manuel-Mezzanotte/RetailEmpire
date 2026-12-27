@@ -4,6 +4,7 @@ import { parts } from '@/text'
 import type { Subject } from '../game/controls'
 import { useTexts } from '../language'
 import { Button } from '../parts/button'
+import { CustomerCard } from './customer-card'
 import { DockCard } from './dock-card'
 import { Frame } from './frame'
 import { OwnerCard } from './owner-card'
@@ -12,6 +13,7 @@ import { TruckCard } from './truck-card'
 
 /** La scheda di ciò che si è scelto nel negozio (SC-59). `shelf`: il ripiano su cui si è cliccato. */
 export function CardOf({ of, shelf }: { readonly of: Subject; readonly shelf: number | null }) {
+  if (typeof of === 'object') return <CustomerCard of={of.person} />
   switch (of) {
     case 'dock': return <DockCard />
     case 'truck': return <TruckCard />

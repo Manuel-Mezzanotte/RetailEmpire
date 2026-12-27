@@ -28,10 +28,17 @@ export interface Remembered {
     readonly search: string
     readonly first: number
   }
+  readonly finance: {
+    readonly page: 'account' | 'ledger'
+    /** Il giorno del conto che si guarda (SC-86). `null` è oggi: passata la mezzanotte si vede già il giorno nuovo. */
+    readonly day: number | null
+    /** Il reparto che si guarda nel registro, o `supplies` (SC-89). `null` è tutto. */
+    readonly show: string | null
+  }
   /** Ciò che si sta per ordinare: un prodotto per riga, nell'ordine in cui è entrato (ME-32). Resta anche a tablet chiuso, finché non si paga. */
   readonly cart: { readonly lines: readonly OrderLine[] }
   /** La colonna scelta in ogni tabella (SC-72). */
-  readonly tables: { readonly sent: Sorting | null; readonly stockroom: Sorting | null }
+  readonly tables: Readonly<Record<'sent' | 'stockroom' | 'ledger' | 'prices', Sorting | null>>
 }
 
 export interface Memory {
@@ -46,8 +53,9 @@ export function createMemory(): Memory {
   let now: Remembered = {
     build: { category: 'all', search: '', first: 0, of: null },
     products: { page: 'order', group: null, search: '', first: 0 },
+    finance: { page: 'account', day: null, show: null },
     cart: { lines: [] },
-    tables: { sent: null, stockroom: null },
+    tables: { sent: null, stockroom: null, ledger: null, prices: null },
   }
   const watchers = new Set<() => void>(), points = new Map<string, Point>()
   return {
