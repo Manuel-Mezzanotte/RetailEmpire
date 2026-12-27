@@ -34,7 +34,7 @@
 - **Giro 3, il resto:** scegliere gli orari (SC-135), saltare alla prossima apertura (PA-76…85) e quanto valgono le vendite perse, pronti nei rami; come si vede un livello nuovo (AS-106); i suoni, cominciati; le tre proposte per il logo (AS-133).
 - **Giro 4:** cambiare i pezzi di muro, «Dipingi», le prove con 400 persone, i conflitti fra due computer, il manuale, il resto delle impostazioni.
 
-**Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 139, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 114 esempi dei capitoli.
+**Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 139, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 113 esempi dei capitoli.
 
 ## Come si guarda
 
