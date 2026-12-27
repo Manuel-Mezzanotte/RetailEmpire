@@ -123,7 +123,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-31 · 💡 Come si controlla.** Si fa finta che la merce in viaggio e quella dell'ordine siano già arrivate, una consegna dopo l'altra, ogni pezzo al suo posto (ME-40). Ciò che si potrebbe vendere nel frattempo non conta. `fase 1 · guida 54`
 
-**ME-32 · Se non ci sta, un ordine più piccolo.** Il tablet guarda i colli uno alla volta, nell'ordine in cui sono stati aggiunti, e toglie quelli che non trovano posto. Propone quello che resta: decide il giocatore. `fase 1 · guida 54`
+**ME-32 · Se non ci sta, un ordine più piccolo.** Il tablet guarda i colli uno alla volta, nell'ordine in cui sono stati aggiunti, e toglie quelli che non trovano posto. Se di buste di carta non ce n'è da nessuna parte, un loro collo si toglie per ultimo 💡. Propone quello che resta: decide il giocatore. *Perché le buste: senza, il negozio non apre (PA-127), e il carrello subito dopo le chiederebbe di nuovo.* `fase 1 · guida 54`
 
 **ME-33 · 💡 Il posto della merce in viaggio è già occupato.** Per tutto il resto, il posto libero in magazzino e allo scarico è quello che resterebbe se la merce in viaggio fosse già arrivata. Non si può vendere un arredo, o cambiare prodotto a un modulo, se la merce in viaggio resterebbe senza posto. `fase 1 · guida 10 e 54`
 
@@ -181,7 +181,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-53 · 💡 Un ripiano, un arredo o un prodotto.** «Rifornisci» riempie quello che si è scelto: un ripiano solo, tutti i ripiani di un arredo, oppure tutti quelli di un prodotto. `fase 1 · guida 24`
 
-**ME-54 · Fin dove si riempie.** Fino in cima, o finché c'è merce. Se non basta un viaggio se ne fa un altro, e prima di ripartire si ricontrolla quanto manca. 💡 In un ordine ogni ripiano si riempie **una volta sola**: arrivato in cima è finito, anche se poi un cliente ne prende. Quanto manca si ricontrolla solo per quello che si sta riempiendo. I ripiani di un ordine sono quelli a cui mancava qualcosa quando lo si è dato: uno già pieno, o assegnato dopo, non ne fa parte. *Perché: con i clienti che comprano un «Rifornisci» non finirebbe mai, e finché non lo automatizzi lo fai a mano.* `fase 1 · guida 24, 55 e 92`
+**ME-54 · Fin dove si riempie.** Fino in cima, o finché c'è merce. Se non basta un viaggio se ne fa un altro, e prima di ripartire si ricontrolla quanto manca. 💡 In un ordine ogni ripiano si riempie **una volta sola**: arrivato in cima è finito, anche se poi un cliente ne prende. Quanto manca si ricontrolla solo per quello che si sta riempiendo. I ripiani di un ordine sono quelli a cui mancava qualcosa quando lo si è dato: uno già pieno, o assegnato dopo, non ne fa parte. Se a uno di questi ripiani si cambia prodotto mentre si lavora, resta dell'ordine e si riempie con quello nuovo. Si salta se era già arrivato in cima, o se l'ordine era per un prodotto solo (ME-53). *Perché: con i clienti che comprano un «Rifornisci» non finirebbe mai, e finché non lo automatizzi lo fai a mano.* `fase 1 · guida 24, 55 e 92`
 
 **ME-55 · Un obiettivo più basso.** Con il nodo «Soglia di scorta» il giocatore può fermare il rifornimento a un numero di pezzi scelto per ogni prodotto (cap. 7). Se nei ripiani di quel prodotto non ci stanno tanti pezzi, un avviso lo dice. Quando un ripiano chiede merce alla squadra è scritto nel cap. 6. `fase 3 · guida 24`
 
@@ -292,9 +292,9 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Assegnare a un ripiano | Il pezzo è troppo alto (ME-103) | «Qui l'altezza non basta» | 1 |
 | Cambiare prodotto a un modulo | Serve alla merce in viaggio (ME-33) | «Serve per la consegna delle 14:00» | 1 |
 | «Rifornisci» | I ripiani sono già pieni | «È già tutto pieno» | 1 |
-| «Rifornisci» | Non c'è merce | «Latte fresco: non c'è niente da portare»; se è in viaggio, «Latte fresco: in arrivo alle 14:00» | 1 |
-| «Porta in magazzino», «Riporta in magazzino» | Nel retro nessuno scaffale montato è fatto per quel prodotto (ME-19) | «Latte fresco: serve uno scaffale refrigerato», «Penne: serve uno scaffale da magazzino» | 1 |
-| «Porta in magazzino», «Riporta in magazzino» | Non c'è posto | «Non c'è posto per 20 pezzi» | 1 |
+| «Rifornisci» | Non c'è merce | «Latte fresco: non c'è niente da portare»; se è in viaggio, «Latte fresco: in arrivo alle 14:00»; se aspetta sul camion (ME-35), «Latte fresco: la merce è ancora sul camion, fai posto e scende» | 1 |
+| «Porta in magazzino», «Riporta in magazzino»; «Rifornisci», se sul ripiano c'è merce vecchia da togliere (ME-50) | Nel retro nessuno scaffale montato è fatto per quel prodotto (ME-19) | «Latte fresco: serve uno scaffale refrigerato», «Penne: serve uno scaffale da magazzino» | 1 |
+| «Porta in magazzino», «Riporta in magazzino»; «Rifornisci», se sul ripiano c'è merce vecchia da togliere (ME-50) | Non c'è posto | «Non c'è posto per 20 pezzi» | 1 |
 | Liquidare | Tutti i pezzi sono già riservati per un lavoro (ME-06) | «Questi pezzi servono già» | 2 |
 
 ---

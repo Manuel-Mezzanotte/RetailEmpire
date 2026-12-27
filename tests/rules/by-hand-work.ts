@@ -385,7 +385,8 @@ export class Workbook extends Storebook {
         const shelves = [...new Set(work.shelves.map((shelf) => `${work.furniture}.${shelf}`))], held = this.hands.filter(({ home }) => shelves.includes(home))
         const units = sum(shelves.map((where) => this.there(where))) + sum(held)
         if (units === 0) return { code: 'takeBack.nothing' }
-        const goods = [...held.map(({ product }) => product), ...this.nearest(shelves).flatMap((where) => this.there(where).product ?? [])]
+        // si parla del primo dei ripiani scelti, ovunque sia lui; e di un ripiano, prima di ciò che ne ha già in mano
+        const goods = shelves.toSorted(byShelf).flatMap((where) => [...held.filter(({ home }) => home === where).map(({ product }) => product), ...[this.there(where).product ?? []].flat()])
         return goods.some((product) => settle(this.after(), product, 1).parts.length > 0) ? null : this.noRoom(goods, units)
       }
       case 'restock': case 'restockProduct': {
@@ -399,9 +400,9 @@ export class Workbook extends Storebook {
         const stuck = ready.filter((where) => this.outside(where) > 0)
         if (ready.length > stuck.length) return null
         if (stuck.length > 0) return this.noRoom(stuck.map((where) => this.old(where)[0].product), this.outside(stuck[0]))
-        // ciò che è fermo sul camion è già arrivato: un'ora da scrivere non ce l'ha più
-        const arrives = this.deliveries.find(({ here, goods }) => !here && goods.some((one) => one.product === product(list[0])))?.arrives
-        return { code: 'restock.nothing', product: product(list[0]), ...(arrives === undefined ? {} : { arrives }) }
+        // come nell'avviso: la prima consegna che ne porta aspetta sul camion, o ha un'ora (ME-35, SC-131)
+        const next = this.deliveries.find(({ goods }) => goods.some((one) => one.product === product(list[0])))
+        return next?.here ? { code: 'restock.aboard', product: product(list[0]) } : { code: 'restock.nothing', product: product(list[0]), ...(next ? { arrives: next.arrives } : {}) }
       }
       case 'serve': return { code: 'impossible' }
     }

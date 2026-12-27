@@ -60,11 +60,13 @@ export class Session {
     }
   }
 
-  /** Un comando, con la sua risposta. */
+  /** Un comando, con la sua risposta. Un salto si fa subito tutto: finché non è arrivato non si potrebbe scrivere altro. */
   send(command: Command): void {
     const reply = this.game.apply(command)
     this.write(reply.ok ? `fatto${reply.made === undefined ? '' : `: #${reply.made}`}` : reply.why.code === 'impossible' ? 'no: impossible, un comando che il tablet non manderebbe mai' : `no: ${sayReason(reply.why, 'it')}`)
     this.tell(this.game.news().flatMap((change) => this.teller.say(change) ?? []))
+    const until = this.game.skipping()
+    if (until !== null) this.pass(until)
   }
 
   /** Il tempo passa un minuto alla volta, e ogni dieci si rifanno i conti che devono sempre tornare. */

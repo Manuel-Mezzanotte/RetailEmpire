@@ -2,7 +2,7 @@
 // le buste, l'orologio e le regole.
 import { check, readPage, type State } from '../rules'
 import type { FromRules, ToRules } from '../shared/envelopes'
-import { Loop } from './loop'
+import { inPieces, Loop } from './loop'
 import { RulesProcess } from './process'
 import { report } from './report'
 
@@ -25,8 +25,14 @@ const loop = new Loop((steps, pace) => {
   loop.run(rules.running)
 })
 here.onmessage = ({ data }) => {
+  const wasSkipping = rules.skipping
   rules.hear(data)
   loop.run(rules.running)
+  if (rules.skipping && !wasSkipping) inPieces((enough) => {
+    rules.skip(enough)
+    loop.run(rules.running)
+    return rules.skipping
+  })
 }
 
 /** Le partite pronte: le accende solo il processo delle pagine di sviluppo, che è un altro file. Online non ci sono (docs/TECNICA.md, 12). */

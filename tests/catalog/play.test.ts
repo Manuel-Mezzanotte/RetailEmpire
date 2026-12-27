@@ -7,7 +7,7 @@ import { fakeGame, realGame, type Played } from '../../scripts/rules/play/game'
 import { Session } from '../../scripts/rules/play/session'
 import { NotClear, readCommand } from '../../scripts/rules/play/words'
 import { openReady } from '../../src/ready'
-import { advance, createGame, pack, unpack, type SavedGame } from '../../src/rules'
+import { advance, createGame, FORMAT, pack, unpack, type SavedGame } from '../../src/rules'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { GameCase } from '../../src/shared/game-case'
 
@@ -85,6 +85,11 @@ test('TECNICA 8: un caso si rifà dalle sue mosse, da una partita nuova o dall�
   assert.match(replayed({ saved: JSON.stringify(pack(state)), start: null, moves: [], now: 490_000, message: 'prova' }), /giorno 1, lunedì, 08:00[^]*Nessun errore fino a giorno 1, lunedì, 08:11/)
 })
 
+test('TECNICA 8: un caso con un salto a metà si rifà fino in fondo, e le mosse dopo restano ai loro istanti', () => {
+  const night = { at: 420_000, command: { do: 'time.skip', before: 30 } } as const, found = { saved: null, start: START, now: 460_000, message: 'prova' }
+  assert.match(replayed({ ...found, moves: [night, { ...walk, at: 450_000 }] }), /"time\.skip"[^]*\nfatto\n[^]*07:30\ngiorno 1, lunedì, 07:30\n> \{"do":"owner\.go"[^]*\nfatto\n[^]*Nessun errore fino a giorno 1, lunedì, 07:41/)
+})
+
 test('TECNICA 8: se l’errore c’è ancora, rifare il caso si ferma lì, con l’ora prima dell’errore', () => {
   const found: GameCase = { saved: null, start: START, moves: [walk], now: 440_000, message: 'prova' }, read: string[] = []
   const breaks = (): Played => {
@@ -99,7 +104,7 @@ test('TECNICA 8: se l’errore c’è ancora, rifare il caso si ferma lì, con l
 
 test('TECNICA 12: le partite congelate si riaprono con i loro conti e vanno avanti di un giorno', () => {
   const games = frozenGames()
-  assert.ok(games.some(({ file }) => file === 'first-day.format-1.json'))
+  assert.ok(games.some(({ file }) => file === `first-day.format-${FORMAT}.json`))
   for (const { text } of games) {
     const saved = JSON.parse(text) as SavedGame, state = unpack(saved)
     assert.deepEqual(pack(state).totals, saved.totals)

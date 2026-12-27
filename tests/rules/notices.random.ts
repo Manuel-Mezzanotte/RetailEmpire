@@ -84,9 +84,21 @@ const cratesIn = (loads: State['deliveries']): number => loads.reduce((all, { go
 type Trouble = readonly [code: Notice['code'], about: Notice['about'], data: object]
 function troubles(state: State): Trouble[] {
   const named = ({ id, model, number }: State['furniture'][number]) => ({ id, model, number }), shown = displays(state), full = stuck(state), held = cratesIn(aboard(state))
+  const tills = ready(state).filter(({ model }) => model === CHECKOUT), closed = state.shop.state !== 'open' && tills.every(({ shelves }) => shelves[0].units === 0)
+  /** Senza buste: chi aspetta lì, se c'è; se no il negozio, che senza una busta non apre. */
+  const stops = ({ id, shelves }: State['furniture'][number]): object => {
+    const waiting = shelves[0].units > 0 ? 0 : state.lines.find(({ checkout }) => checkout === id)?.people.length ?? 0
+    return waiting > 0 ? { stops: 'customers', waiting } : closed ? { stops: 'opening' } : {}
+  }
+  /** Dove servire intanto, se qui le buste sono finite: alla cassa che ne ha di più, se nessuno serve già a una che ne ha. */
+  const stocked = tills.filter(({ shelves }) => shelves[0].units > 0).sort((a, b) => b.shelves[0].units - a.shelves[0].units || a.id - b.id), served = state.tasks.some(({ work }) => work.kind === 'serve' && stocked.some(({ id }) => id === work.station))
+  const bagsFor = (piece: State['furniture'][number]): object => {
+    const how = remedy(state, BAGS, piece.id)
+    return 'then' in how && how.then === 'order' && piece.shelves[0].units === 0 && state.shop.state !== 'closed' && stocked.length > 0 && !served ? { then: 'serve', other: named(stocked[0]) } : { ...how, ...stops(piece) }
+  }
   return [
-    ...ready(state).filter(({ model, shelves }) => model === CHECKOUT && shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...remedy(state, BAGS, piece.id) }]),
-    ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') ? [['shop.nothingToSell', null, {}] as const] : []),
+    ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...bagsFor(piece) }]),
+    ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') && finished(state).every((product) => ['restock', 'order'].includes(String(Object(remedy(state, product)).then))) ? [['shop.nothingToSell', null, {}] as const] : []),
     ...finished(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
     ...(held > 0 ? [['truck.holding', null, { crates: held }] as const] : []),
@@ -124,7 +136,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       if (state.now % 1_000 === 0) {
         const open = list(state).filter(({ code }) => !EVENTS.includes(code)).map(({ code, about, data }) => [code, about, data] as const)
         assert.deepEqual(open.toSorted(byName), troubles(state).toSorted(byName), where)
-        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`); if (data.then === 'aboard') count('ancora sul camion') }
+        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`); if (data.then === 'aboard') count('ancora sul camion'); if (data.then === 'serve') count('servi all’altra') }
         if (state.dock.some((_, crate) => promised(state, { at: 'atDock', crate }).going > 0)) count('colli promessi')
       }
       busy.act()
@@ -158,7 +170,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
     count('arredi montati', all.filter(({ code }) => code === 'furniture.ready').length)
   }
   context.diagnostic(JSON.stringify(seen))
-  for (const what of ['checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
+  for (const what of ['servi all’altra', 'checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
     'product.missing, ci sta già andando', 'checkout.bags, ci sta già andando', 'colli promessi', 'ancora sul camion']) {
     assert.ok(seen[what] > 10, `«${what}» è successo troppo poco: ${JSON.stringify(seen)}`)
   }

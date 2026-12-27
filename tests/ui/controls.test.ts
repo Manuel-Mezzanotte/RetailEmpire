@@ -105,12 +105,23 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   assert.equal(controls.close(), false, 'non c’era niente da chiudere')
   controls.openTablet('build')
   assert.deepEqual([controls.close(), open().is], [true, 'nothing'])
-  // ciò che non ha una scheda vale come il negozio vuoto: il pavimento, e per ora un muro, un cliente e l'insegna
-  for (const thing of [{ cell: FAR }, { wall: { col: 3, row: 4, floor: 0, side: 'north' }, side: 0 }, { person: 3 }, { sign: true }] as const) {
+  // ciò che non ha una scheda vale come il negozio vuoto: il pavimento, e per ora un muro e l'insegna
+  for (const thing of [{ cell: FAR }, { wall: { col: 3, row: 4, floor: 0, side: 'north' }, side: 0 }, { sign: true }] as const) {
     pick({ furniture: 7 })
     pick(thing)
     assert.equal(open().is, 'nothing', JSON.stringify(thing))
   }
+})
+
+test('SC-36, SC-65: cliccando un cliente si apre la sua scheda; un arredo con lo stesso numero è un’altra cosa', (t) => {
+  const { controls, open, pick, drawn } = start(t)
+  pick({ person: 7 })
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: { person: 7 }, shelf: null }, ['select {"person":7}']])
+  pick({ furniture: 7 })
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: 7, shelf: null }, ['select {"furniture":7}']])
+  // da un'altra pagina la vista ci va (SC-04)
+  controls.go({ to: 'card', of: { person: 7 } }, null)
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: { person: 7 }, shelf: null }, ['select {"person":7}', 'flyTo {"person":7}']])
 })
 
 test('lo stato del negozio apre la sua finestrella e la chiude; con lei aperta un clic sul negozio vuoto, Esc o un’altra finestrella la chiudono', (t) => {

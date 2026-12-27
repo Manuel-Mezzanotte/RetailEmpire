@@ -164,7 +164,7 @@ test('SC-58: con un clic su «Monta», o con Invio, parte il proprietario; se lo
   }, FIRST)
 })
 
-test('cliccando un ripiano la scheda si apre su quello: è lo stesso che si legge accanto al puntatore', async () => {
+test('SC-36: cliccando un ripiano la scheda si apre su quello: è lo stesso che si legge accanto al puntatore', async () => {
   await inShop(async (page) => {
     // il frigorifero 1 sta alle caselle 8 e 9, e la mappa ne disegna i ripiani in due file da cinque, una per porta
     const left = cell(8, 2).x - 21, top = cell(8, 2).y - 21

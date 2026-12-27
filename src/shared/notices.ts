@@ -13,14 +13,16 @@ export type Remedy =
   | { readonly then: 'arrives'; readonly at: Time }
   | { readonly then: 'order' }
 
-/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (PA-127). C'è solo se l'avviso è urgente, dal giro 3. */
+/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (PA-127). C'è solo se l'avviso è urgente. */
 export type Stops = { readonly stops?: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
+/** Prima di ordinare delle buste si può servire a una cassa che ne ha ancora, `other`: chi aspettava ci va da solo, e non è fermo niente (CL-160). */
+export type BagsRemedy = (Remedy & Stops) | { readonly then: 'serve'; readonly other: Named }
 
 /** Ogni codice con i suoi dati: ciò che c'è in `data` di quell'avviso. */
 export interface NoticeData {
   readonly 'checkout.unserved': { readonly furniture: Named; readonly waiting: number }
   /** `units`: le buste che restano in quella cassa (ME-112). */
-  readonly 'checkout.bags': { readonly furniture: Named; readonly units: number } & Remedy & Stops
+  readonly 'checkout.bags': { readonly furniture: Named; readonly units: number } & BagsRemedy
   readonly 'shop.nothingToSell': Readonly<Record<never, never>>
   readonly 'product.missing': Remedy
   readonly 'stockroom.full': { readonly crates: number }

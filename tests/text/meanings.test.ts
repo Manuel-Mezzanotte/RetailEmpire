@@ -49,7 +49,7 @@ test('le parole dei rifiuti: la merce, l’apertura e il salto dicono ognuno la 
   const goods = rowsOf('ME-102').filter((row) => row.at(-1) === '1').flatMap((row) => quotes(row[2]))
   assert.deepEqual([
     ...saidBy('order.noRoom'), said({ code: 'money.short', missing: 590 }),
-    ...saidBy('shelf.wrongShape', 'shelf.needs', 'shelf.only', 'shelf.tooBig', 'shelf.tooTall', 'shelf.neededAt', 'restock.full', 'restock.nothing', 'rack.needed', 'takeBack.noRoom'),
+    ...saidBy('shelf.wrongShape', 'shelf.needs', 'shelf.only', 'shelf.tooBig', 'shelf.tooTall', 'shelf.neededAt', 'restock.full', 'restock.nothing', 'restock.aboard', 'rack.needed', 'takeBack.noRoom'),
   ], goods)
   assert.deepEqual(saidBy('skip.open', 'skip.closing', 'skip.noOpening', 'skip.always'), rowsOf('PA-85').flatMap((row) => quotes(row[1])))
 })
@@ -78,6 +78,8 @@ test('le parole dei rifiuti: in inglese due frasi quasi uguali non si sono scamb
     [english('rack.needed', { product: 'fresh-milk', keeps: 'frozen' }), /freezer$/],
     [english('restock.nothing', { product: 'fresh-milk' }), /nothing to bring/],
     [english('restock.nothing', { product: 'fresh-milk', arrives: at }), /arriving at 14:00/],
+    [english('restock.aboard', { product: 'fresh-milk' }), /still on the truck/],
+    [english('open.nothing', {}), /a checkout and paper bags/],
     [english('place.closesWay', { to: 'entrance', others: 0 }), /entrance/],
     [english('place.closesWay', { to: 'dock', others: 0 }), /loading dock/],
     [english('wall.needsOuter', {}), /exterior wall$/],

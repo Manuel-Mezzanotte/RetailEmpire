@@ -458,7 +458,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-90 · Se alle casse non c'è nessuno.** Il cliente si mette in fila alla cassa più vicina e aspetta. Se intanto qualcuno ne apre un'altra, va a quella. Nella fase 1 sceglie sempre la cassa aperta più vicina, senza contare la fila. `fase 1 · guida 5, 43`
 
-**CL-160 · Senza buste la cassa è ferma.** Chi sta già pagando finisce; poi, se di buste non ne resta nemmeno una, non comincia nessuno, neanche chi ha solo un ingombrante. Per gli altri è una cassa chiusa: chi è in fila va a un'altra (CL-89) o aspetta (CL-90), chi arriva non la sceglie (CL-84). Appena arriva una busta riparte da sola, se c'è chi serve. `fase 1 · dec. 66`
+**CL-160 · Senza buste la cassa è ferma.** Chi sta già pagando finisce; poi, se di buste non ne resta nemmeno una, non comincia nessuno, neanche chi ha solo un ingombrante. Per gli altri è una cassa chiusa: chi è in fila va a un'altra (CL-89) o aspetta (CL-90), chi arriva non la sceglie (CL-84). Se non è aperta nessuna cassa, vanno tutti a una che ha ancora le buste. Appena arriva una busta riparte da sola, se c'è chi serve. `fase 1 · dec. 66`
 
 **CL-91 · 💡 La fila occupa spazio.** Ogni gruppo in fila occupa una casella, due con il carrello, e due file non usano mai la stessa. La fila comincia alla cassa e si allunga verso la sala: se arriva in una corsia, chi deve passare trova quelle caselle occupate. Chi arriva e la trova più lunga delle sue caselle ne fa parte lo stesso: aspetta dov'è e cede il passo come chi è in fila, finché non c'è un posto per lui. `fase 2 · guida 42, 43`
 

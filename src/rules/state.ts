@@ -231,9 +231,11 @@ export interface InLine { readonly who: Id; readonly since: Time }
 export interface MoneyState {
   start: Cents                           // il capitale iniziale
   balance: Cents
+  readonly prices: PriceState[]          // solo quelli diversi dal consigliato (SO-03)
   rows: LedgerRow[]                      // il registro, riga per riga (SO-29)
   readonly days: DayAccount[]            // un conto al giorno, per sempre; l'ultimo è quello aperto
 }
+export interface PriceState { readonly product: CatalogId; readonly price: Cents }
 /**
  * Un movimento. `profit` è quanto pesa sull'utile, che non è il saldo (SO-16, SO-17). `lines`: che cosa c'è sullo scontrino, o nell'ordine; per
  * gli altri movimenti è vuoto.
@@ -272,10 +274,14 @@ export interface GrowthState {
 
 /** Come si rimedia a una merce che manca: il primo che vale (SC-131). Se la sta già portando qualcuno, per ora è il proprietario. */
 export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
+/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (SC-131). Allora l'avviso è urgente. */
+export type StopsState = Readonly<Record<never, never>> | { readonly stops: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
+/** Le buste di una cassa. Prima di ordinarne si può servire a un'altra che ne ha: chi aspettava ci va da solo, e non è fermo niente (CL-160). */
+export type BagsRemedyState = (RemedyState & StopsState) | { readonly then: 'serve'; readonly other: Named }
 /** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
 export interface NoticeFacts {
   readonly 'checkout.unserved': { readonly about: Id; data: { readonly furniture: Named; readonly waiting: number } }
-  readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & RemedyState }
+  readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & BagsRemedyState }
   readonly 'shop.nothingToSell': { readonly about: null; data: Readonly<Record<never, never>> }
   readonly 'product.missing': { readonly about: CatalogId; data: RemedyState }
   readonly 'stockroom.full': { readonly about: null; data: { readonly crates: number } }

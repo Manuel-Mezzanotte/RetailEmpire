@@ -7,7 +7,7 @@ import type { PageState } from '../../shared/envelopes'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
   HistoryState, InLine, KindTotal, LateState, LedgerRow, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, Paying, PersonState, PhotoState, Picking,
-  PieceState, PlanState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
+  PieceState, PlanState, PriceState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -55,10 +55,15 @@ type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
 const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
 const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
+/** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. Se si può servire a un'altra non è ferma. */
+const bags = { furniture: thing, units: whole }, serving = { then: oneOf('serve'), other: thing }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
 const notice = byCode<NoticeState>({
   'checkout.unserved': object<Of<'checkout.unserved'>>({ ...told, code: oneOf('checkout.unserved'), about: whole, data: object({ furniture: thing, waiting: whole }) }),
   'checkout.bags': object<Of<'checkout.bags'>>({
-    ...told, code: oneOf('checkout.bags'), about: whole, data: either(object({ furniture: thing, units: whole, ...remedy }), object({ furniture: thing, units: whole, ...arriving })),
+    ...told, code: oneOf('checkout.bags'), about: whole, data: either(
+      either(either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })), object({ ...bags, ...serving })),
+      either(either(object({ ...bags, ...remedy, ...opening }), object({ ...bags, ...arriving, ...opening })), either(object({ ...bags, ...remedy, ...customers }), object({ ...bags, ...arriving, ...customers }))),
+    ),
   }),
   'shop.nothingToSell': object<Of<'shop.nothingToSell'>>({ ...told, code: oneOf('shop.nothingToSell'), about: none, data: object({}) }),
   'product.missing': object<Of<'product.missing'>>({ ...told, code: oneOf('product.missing'), about: product, data: either(object(remedy), object(arriving)) }),
@@ -97,7 +102,7 @@ export const GAME: Shape<State> = object<State>({
   }),
   lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
-    start: whole, balance: whole,
+    start: whole, balance: whole, prices: list(object<PriceState>({ product, price: whole })),
     rows: list(object<LedgerRow>({
       day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)),
       lines,

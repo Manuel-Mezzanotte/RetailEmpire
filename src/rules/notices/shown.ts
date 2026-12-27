@@ -3,21 +3,17 @@ import { FRESH_NOTICE, MINUTE, PAPER_BAGS } from '../../catalog'
 import { cellFrom, type CatalogId, type Cell, type Id } from '../../shared/basics'
 import type { GoTo, Notice, NoticeLevel } from '../../shared/notices'
 import type { Bell } from '../../shared/pages/bar'
-import type { NoticeCode, NoticeState, RemedyState, State } from '../state'
-import { isOpen, nextStep } from './notices'
+import type { NoticeState, RemedyState, State } from '../state'
+import { isOpen, levelOf, nextStep } from './notices'
 import { displaysOf } from './troubles'
 
 const LEVELS: readonly NoticeLevel[] = ['urgent', 'warning', 'info']
-const LEVEL: { readonly [Code in NoticeCode]: NoticeLevel } = {
-  'checkout.unserved': 'warning', 'checkout.bags': 'warning', 'shop.nothingToSell': 'warning', 'product.missing': 'warning', 'stockroom.full': 'warning', 'truck.holding': 'warning',
-  'parcel.arrived': 'info', 'furniture.ready': 'info', 'delivery.arrived': 'info', 'day.closed': 'info',
-}
 
 /** Quelli da sistemare o da leggere; con `week` anche quelli finiti negli ultimi sette giorni. I più gravi per primi, poi i più recenti (SC-124). */
 export const noticesOf = (state: State, week = false): readonly Notice[] => state.notices.filter((notice) => week || isOpen(notice))
   .map((notice) => shown(state, notice))
   .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || b.since - a.since || b.id - a.id)
-const shown = (state: State, notice: NoticeState): Notice => ({ ...notice, level: LEVEL[notice.code], data: dataOf(notice), goTo: wayTo(state, notice) })
+const shown = (state: State, notice: NoticeState): Notice => ({ ...notice, level: levelOf(notice), data: dataOf(notice), goTo: wayTo(state, notice) })
 function dataOf(notice: NoticeState): Notice['data'] {
   const then = notice.code === 'furniture.ready' ? nextStep(notice.data.furniture.model) : undefined
   return then ? { ...notice.data, then } : notice.data
@@ -35,7 +31,7 @@ export function bellOf(state: State): Bell {
 /** Dove porta un clic. Uno finito può non portare più da nessuna parte, se l'arredo non c'è più. */
 function wayTo(state: State, notice: NoticeState): GoTo {
   switch (notice.code) {
-    case 'checkout.bags': return whereToGet(state, notice.data, PAPER_BAGS) ?? toPiece(state, notice.about)
+    case 'checkout.bags': return notice.data.then === 'serve' ? toPiece(state, notice.data.other.id) : whereToGet(state, notice.data, PAPER_BAGS) ?? toPiece(state, notice.about)
     case 'product.missing': return whereToGet(state, notice.data, notice.about) ?? toMissing(state, notice.about)
     case 'shop.nothingToSell': {
       const [first] = displaysOf(state)

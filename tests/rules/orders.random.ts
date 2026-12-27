@@ -63,15 +63,20 @@ function outside(slots: readonly Slot[], piles: readonly Pile[]): number {
 /** Ciò che è in viaggio, dal primo che arriva; a pari minuto, dall'ordine più vecchio. */
 const coming = ({ deliveries }: State): Pile[] =>
   deliveries.toSorted((a, b) => a.arrives - b.arrives || a.id - b.id).flatMap(({ goods }) => goods.map(({ product, units }) => [product, units] as const))
-/** ME-32: un collo alla volta, nell'ordine del carrello. Nella fase 1 ci mettono tutti due ore: un ordine nuovo arriva sempre per ultimo. */
+/** ME-32: un collo alla volta, nell'ordine del carrello; se di buste non ce n'è, un loro collo prima di tutti. Nella fase 1 ci mettono tutti due ore: un ordine nuovo arriva sempre per ultimo. */
 function proposal(state: State, lines: readonly OrderLine[]): OrderLine[] {
-  let kept: OrderLine[] = []
-  for (const { product, crates } of lines) for (let crate = 1; crate <= crates; crate++) {
-    const more = [...kept.filter((line) => line.product !== product), { product, crates: (kept.find((line) => line.product === product)?.crates ?? 0) + 1 }]
-    if (outside(slotsOf(state), [...coming(state), ...more.map((line) => [line.product, line.crates * PRODUCTS[line.product].crate] as const)]) === 0) kept = more
+  const crates = lines.flatMap((line) => Array.from({ length: line.crates }, () => line.product)), first = hasBags(state) ? -1 : crates.indexOf('paper-bags')
+  let kept: CatalogId[] = []
+  for (const product of first < 0 ? crates : ['paper-bags', ...crates.toSpliced(first, 1)]) {
+    // si contano sempre nell'ordine del carrello, com'è quello che poi si paga
+    const more = [...kept, product].sort((a, b) => crates.indexOf(a) - crates.indexOf(b))
+    if (outside(slotsOf(state), [...coming(state), ...more.map((one) => [one, PRODUCTS[one].crate] as const)]) === 0) kept = more
   }
-  return kept
+  return lines.map(({ product }) => ({ product, crates: kept.filter((one) => one === product).length })).filter((line) => line.crates > 0)
 }
+/** Se da qualche parte c'è una busta: in viaggio, allo scarico, su un ripiano o in mano a qualcuno. */
+const hasBags = ({ deliveries, dock, furniture, people }: State): boolean =>
+  [...deliveries.flatMap(({ goods }) => goods), ...dock, ...furniture.flatMap(({ shelves }) => shelves), ...people.flatMap(({ goods }) => goods)].some((stack) => stack?.product === 'paper-bags')
 /** Quanti colli di un ordine che ci sta finiranno in magazzino e quanti allo scarico: chi ha anche un pezzo solo fuori conta lì (ME-41). */
 function placesOf(state: State, lines: readonly OrderLine[]): [stockroom: number, dock: number] {
   const slots = slotsOf(state)
