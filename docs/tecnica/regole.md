@@ -454,6 +454,12 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 **La spesa si decide da capo a ogni sveglia** (`customers/shopping.ts`), da dove il cliente sta e da ciò che gli resta della lista: a quale ripiano va, e se è davanti che cosa fa. Resta scritto solo a quale ripiano sta andando e da quando, perché chi ci va da più tempo passa prima (CL-60). 💡 *Perché:* un ripiano che si svuota, si sposta o si vende (CL-138) non è un caso a parte. **I pezzi che uno sta prendendo sono già suoi** (ME-05), ma passano a lui alla fine del gesto: nessun altro, cliente o viaggio di chi lavora, ci conta più. Chi aspetta un posto lo sveglia chi ne lascia uno, e ogni minuto ci riprova da solo.
 
+**Chi esce senza comprare** si conta nel conto del giorno, per causa e prodotto (`customers/cause.ts`): quanti sono, quanto valevano le loro liste ai prezzi di quel momento (CL-55), e la fotografia dell'ultimo (CL-99), una sola per causa. 💡 *Perché una:* a dire che cosa non va basta la più recente, e in un giorno storto sarebbero più di cento. L'elenco delle visite arriva nella fase 2.
+
+- **La fotografia si fa quando si accorge dell'articolo,** alla fine del gesto, non quando esce. 💡 *Perché:* intanto può camminare fino a un altro ripiano, e quello di prima lo riempiono. Resta nella sua visita finché non si sa se ha comprato qualcosa: allora si butta. Se poi gli manca un articolo più in alto nella lista, che è quello che conta (CL-97), se ne fa un'altra.
+- **I pezzi in magazzino e quelli allo scarico sono due numeri.** 💡 *Perché:* nei primi giorni la merce sta quasi tutta allo scarico, e «in magazzino: 0» farebbe pensare che bisognava ordinarla.
+- **Dopo sette giorni le fotografie si tolgono,** con le righe del registro (SO-29). Quanti erano e quanto valevano restano. 💡 *Perché:* una partita di anni non deve pesare di più a ogni salvataggio.
+
 ### Gli incarichi
 
 Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro, scritto come nel comando ([formati.md](formati.md), 2). `trip` è il viaggio in corso, se porta merce: da dove prenderla e dove portarla, cioè ciò che ha riservato (ME-06). `toFill` sono i ripiani che restano a un «Rifornisci» (ME-54). Dalla fase 3 si aggiunge chi l'ha chiesto e quando. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
@@ -602,6 +608,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare | ME-06, ME-07, ME-13 |
 | ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
 | In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
+| Di ogni causa c'è una riga sola al giorno, con almeno un cliente, e ogni lista valeva almeno un centesimo. Una fotografia non viene dal futuro, non ha più di sette giorni, e dice un prezzo più alto di quanto il cliente avrebbe pagato; chi è in negozio ne ha una solo se qualcosa non l'ha preso, ed è di quella causa | CL-55, CL-97, CL-99 |
 | ⛔ Il prossimo cliente arriva entro un giorno, e solo a negozio aperto. Nessuno viene due volte | CL-14, PA-68 |
 | ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. Un posto davanti a un ripiano è di uno solo | CL-58, CL-60, CL-61, ME-05 |
 | ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |

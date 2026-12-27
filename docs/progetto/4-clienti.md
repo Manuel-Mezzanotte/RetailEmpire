@@ -506,11 +506,11 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente di ciò che cercava». Nella fase 1, dove quella causa non c'è ancora, è «Prodotto mancante».
 
-**CL-99 · 💡 La fotografia del momento.** Quando un gruppo rinuncia, la visita conserva com'era il negozio in quel minuto. Nella fase 1 le cause si leggono sotto il conto del giorno (cap. 8). *Perché: dieci minuti dopo il frigo è di nuovo pieno e la causa non si vedrebbe più.* `fase 1 · guida 37, 44, 49`
+**CL-99 · 💡 La fotografia del momento.** Quando un gruppo rinuncia, la visita conserva com'era il negozio nel minuto in cui si è accorto di ciò che non andava. Nella fase 1 le cause si leggono sotto il conto del giorno (cap. 8): per ognuna quanti clienti, quanto valeva la vendita persa e la fotografia dell'ultimo, che resta per sette giorni come il registro (SO-29). *Perché: dieci minuti dopo il frigo è di nuovo pieno e la causa non si vedrebbe più.* `fase 1 · guida 37, 44, 49`
 
 | Se è andato via per | Che cosa si conserva |
 |---|---|
-| Un prodotto | Il ripiano, i pezzi in magazzino, chi doveva riempirlo e che cosa stava facendo |
+| Un prodotto | Il ripiano, i pezzi in magazzino e quelli allo scarico, chi doveva riempirlo e che cosa stava facendo |
 | Un prezzo | Il prezzo e quanto avrebbe pagato |
 | Una fila | Chi era in fila, le casse aperte, chi serviva e quante buste aveva ogni cassa |
 | Un posto auto | I posti occupati, le auto in attesa e dove erano ferme |

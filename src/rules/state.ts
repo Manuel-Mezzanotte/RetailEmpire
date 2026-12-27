@@ -5,7 +5,7 @@ import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } fro
 import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
-import type { Cause } from '../shared/pages/account'
+import type { CauseMoment, PriceMoment, ShelfMoment } from '../shared/pages/account'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -156,6 +156,8 @@ export interface VisitState {
   readonly taken: Line[]
   /** Il ripiano a cui sta andando, o davanti a cui sta; `null` se adesso non ne cerca nessuno. */
   aim: AimState | null
+  /** Com'era il negozio quando si è accorto di ciò che finora, se poi non compra niente, è la causa (CL-97, CL-99); `null` se non gli è mancato niente. */
+  moment: Moment | null
   /** Se ne sta andando: ha pagato, oppure esce senza niente. */
   leaving: boolean
 }
@@ -191,8 +193,13 @@ export interface Scanning { readonly kind: 'scan'; readonly checkout: Id; readon
 export interface Paying { readonly kind: 'pay'; readonly checkout: Id }
 /** Un cliente prende dei pezzi da un ripiano in sala. `price`: quello esposto quando allunga la mano, che è quanto pagherà (CL-64). */
 export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly place: OnShelf }
-/** Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha. */
-export interface Missing { readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly place: OnShelf | null }
+/**
+ * Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha.
+ * `price`: quello che ha visto; `null` se manca.
+ */
+export interface Missing {
+  readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly price: Cents | null; readonly place: OnShelf | null
+}
 /** Un cliente aspetta che si liberi un posto davanti al ripiano (CL-60). */
 export interface Waiting { readonly kind: 'wait'; readonly place: OnShelf }
 /** Un ripiano in sala. */
@@ -262,7 +269,10 @@ export interface DayAccount {
   closing: number
 }
 export interface KindTotal { readonly kind: MoneyKind; amount: Cents }
-export interface CauseTotal extends Pick<Cause, 'cause' | 'product'> { customers: number }
+/** `lost`: quanto valevano le loro liste, tutte insieme (CL-55); `null` se di qualcuno non si sa, perché è uscito prima che si contasse. La fotografia è quella dell'ultimo, e dopo sette giorni si toglie (CL-99). */
+export type CauseTotal = { readonly product: CatalogId; readonly customers: number; readonly lost: Cents | null } & CauseMoment
+/** La fotografia del momento (CL-99). Quella del giorno, in `PhotoState`, è un'altra cosa. */
+export type Moment = ShelfMoment | PriceMoment
 
 export interface GrowthState {
   xp: number
