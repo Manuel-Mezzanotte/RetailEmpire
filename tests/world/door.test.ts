@@ -725,7 +725,7 @@ test('CO-115: chi prova a dipingere per terra fuori, o allo scarico, legge il pe
   assert.equal(whys().length, 2)
 })
 
-test('CO-119, formati 11: dopo «Applica» le tinte provate restano finché non arriva l’edificio dipinto; dopo un no si continua a provare', async () => {
+test('CO-119: dopo «Applica» le tinte provate restano finché non arriva l’edificio dipinto; dopo un no si continua a provare', async () => {
   const page = await shop(), scene = page.painter.scene ?? assert.fail(), trying = { spots: [{ floor: lot(5, 5) }], tint: 12 }, structure = startStructure()
   page.world.preview(trying)
   page.world.answer({ ok: false, why: { code: 'impossible' } })
