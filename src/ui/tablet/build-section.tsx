@@ -12,7 +12,7 @@ import { Miniature } from '../game/miniature'
 import { usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
-import { useMemory, type BuildCategory } from '../memory'
+import { BUILD_CATEGORIES, useMemory, type BuildCategory } from '../memory'
 import { Back, PageName, usePageName, type WayBack } from '../parts/back'
 import { Button, leaveAfterClick } from '../parts/button'
 import { enterPresses } from '../parts/choice'
@@ -23,9 +23,6 @@ import { SearchField } from '../parts/search-field'
 import { Categories, CategoryButton } from './categories'
 import { Box, Grid, GridPager, useGridPage } from './grid'
 import { isSearch, sounds } from './search'
-
-/** Le categorie con dentro qualcosa, dall'alto (SC-73): una compare quando contiene qualcosa. */
-const CATEGORIES: readonly Exclude<BuildCategory, 'all'>[] = ['shelving', 'refrigeration', 'checkouts', 'stockroom']
 
 /** «Costruisci»: a sinistra le categorie, a destra gli arredi in riquadri, a pagine. Cliccandone uno si apre la sua pagina (SC-75). */
 export function BuildSection() {
@@ -39,12 +36,13 @@ export function BuildSection() {
 function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
   const { controls, memory } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
   const items = page?.items ?? [], isIn = (id: BuildCategory) => ({ model }: BuildItem): boolean => id === 'all' || getFurniture(model).category === id
-  const listOf = (item: BuildItem): string => words[CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
+  const listOf = (item: BuildItem): string => words[BUILD_CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
   const found = items.filter(isSearch(search) ? (item) => sounds(search, nameOf(item.model)[language], listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
     <div className="flex h-full">
       <Categories label={words.categories}>
-        {(['all', ...CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
+        {/* una categoria compare quando contiene qualcosa (SC-73) */}
+        {(['all', ...BUILD_CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
           <CategoryButton key={id} chosen={!isSearch(search) && category === id} onClick={() => keep({ category: id, search: '', first: 0 })}>{words[id]}</CategoryButton>
         ))}
       </Categories>

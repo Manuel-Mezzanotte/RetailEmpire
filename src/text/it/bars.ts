@@ -15,7 +15,7 @@ const isFar = (at: Time, now: Time): boolean => at - now >= DAY
 export const bars = {
   /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
   sections: {
-    buttons: { build: 'Costruisci', products: 'Prodotti', finance: 'Finanze', settings: 'Impostazioni' },
+    buttons: { build: 'Costruisci', products: 'Prodotti', finance: 'Finanze', settings: 'Impostazioni', manual: 'Manuale' },
   },
   top: {
     buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },

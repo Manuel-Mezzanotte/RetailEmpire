@@ -8,11 +8,12 @@ import type { BuildPage, Quote } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
 import type { Thing, World, WorldEvent } from '@/shared/world'
 import type { Memory, Remembered } from '../memory'
+import { entryFor } from '../manual/where'
 import { goalOf } from '../notices/goal'
 import type { ReadHere } from '../notices/own'
 
-/** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
-export type Section = 'build' | 'products' | 'finance' | 'settings'
+/** Le sezioni del tablet (SC-71); le impostazioni, che si aprono dall'ingranaggio, e il manuale, dal «?». Una compare quando dentro c'è qualcosa da usare (SC-15). */
+export type Section = 'build' | 'products' | 'finance' | 'settings' | 'manual'
 
 /** Di che cosa è una scheda (SC-59): di un arredo, che si dice con il suo numero, di un cliente, o di ciò che nel negozio è uno solo. */
 export type Subject = Id | { readonly person: Id } | 'dock' | 'truck' | 'owner'
@@ -31,7 +32,9 @@ export type Open = Readonly<
 export type Goal = Readonly<
   | { to: 'card'; of: Subject; shelf?: number }
   | { to: 'settings' }
-  | { [Name in 'build' | 'products' | 'finance']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products' | 'finance']
+  | { to: 'opening' }
+  | { to: 'shop' }                                                  // il negozio, tutto: ciò che si cerca è lì da cliccare
+  | { [Name in 'build' | 'products' | 'finance' | 'manual']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products' | 'finance' | 'manual']
 >
 /** Che cosa si legge nel negozio accanto al puntatore, o accanto alla sagoma. */
 export type Beside = Readonly<
@@ -64,6 +67,8 @@ export interface Controls {
   follow(move: (x: number, y: number, covered: number) => void): () => void
 
   openTablet(section: Section): void
+  /** Il «?», e il tasto H: apre il manuale sulla voce di ciò che si ha davanti, o dov'era rimasto (SC-157). `from`: come in `go`. */
+  openManual(from: string | null): void
   /** La campana, e il tasto N: apre la finestrella degli avvisi, dall'inizio, o la chiude (SC-124). */
   toggleNotices(): void
   /** Lo stato del negozio, nella barra in alto: apre «Apertura», o la chiude (SC-133). */
@@ -216,6 +221,11 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     if (goal.to === 'card') {
       show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
       world.flyTo(thingOf(goal.of))
+    } else if (goal.to === 'shop') {
+      show({ is: 'nothing' })
+      world.flyTo('all')
+    } else if (goal.to === 'opening') {
+      show({ is: 'opening', show: 'now' }, along)
     } else {
       if (goal.to !== 'settings') memory.keep(goal.to, goal.at)
       show({ is: 'tablet', section: goal.to }, along)
@@ -247,6 +257,10 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     },
 
     openTablet(section) { show({ is: 'tablet', section }) },
+    openManual(from) {
+      // chi lo sta già leggendo resta dov'è
+      if (state.open.is !== 'tablet' || state.open.section !== 'manual') go({ to: 'manual', at: entryFor(state.open, memory.now()) }, from)
+    },
     toggleNotices() {
       if (state.open.is === 'notices') show({ is: 'nothing' })
       else openNotices()

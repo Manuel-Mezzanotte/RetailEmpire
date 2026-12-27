@@ -2,13 +2,15 @@
 
 // Che cosa ricorda il tablet, sezione per sezione, finché la partita resta aperta (SC-14). Non è della partita: non si salva.
 import { useSyncExternalStore } from 'react'
-import type { CatalogId } from '@/shared/basics'
+import type { CatalogId, Id } from '@/shared/basics'
 import type { OrderLine } from '@/shared/commands'
 import type { Point } from './parts/scroller'
 import type { Sorting } from './parts/table'
 
 /** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto». */
-export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom'
+export type BuildCategory = 'all' | (typeof BUILD_CATEGORIES)[number]
+/** Quelle con un nome, dall'alto. */
+export const BUILD_CATEGORIES = ['shelving', 'refrigeration', 'checkouts', 'stockroom'] as const
 /** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `of`: quella di un prodotto (SC-84). */
 export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | 'prices' | { readonly of: CatalogId }
 
@@ -37,6 +39,13 @@ export interface Remembered {
     /** Il reparto che si guarda nel registro, o `supplies` (SC-89). `null` è tutto. */
     readonly show: string | null
   }
+  readonly manual: {
+    /** La voce che si legge. La prima volta è «Primi passi» (SC-157). */
+    readonly entry: string
+    readonly search: string
+    /** L'arredo di cui si aveva davanti la scheda: quale voce gli va bene si sa quando arriva la sua pagina. */
+    readonly of: Id | null
+  }
   /** Ciò che si sta per ordinare: un prodotto per riga, nell'ordine in cui è entrato (ME-32). Resta anche a tablet chiuso, finché non si paga. */
   readonly cart: { readonly lines: readonly OrderLine[] }
   /** La colonna scelta in ogni tabella (SC-72). */
@@ -56,6 +65,7 @@ export function createMemory(): Memory {
     build: { category: 'all', search: '', first: 0, of: null },
     products: { page: 'order', group: null, search: '', first: 0, price: null },
     finance: { page: 'account', day: null, show: null },
+    manual: { entry: 'first-steps', search: '', of: null },
     cart: { lines: [] },
     tables: { sent: null, stockroom: null, ledger: null, prices: null },
   }

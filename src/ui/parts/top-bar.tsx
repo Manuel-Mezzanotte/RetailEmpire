@@ -1,11 +1,11 @@
 'use client'
 
 import { cn } from 'cn'
-import { Bell, ChevronDown, Pause, Play, Settings } from 'lucide-react'
+import { Bell, ChevronDown, CircleHelp, Pause, Play, Settings } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import type { Cents } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
-import { bars, bell as bellTexts, format } from '@/text'
+import { bars, bell as bellTexts, finance, format } from '@/text'
 import { useLanguage, useTexts } from '../language'
 import { Sign } from '../notices/sign'
 import { IconButton, leaveAfterClick, onlyFirst } from './button'
@@ -22,6 +22,8 @@ interface TopBarProps extends Pick<PauseProps, 'onPause'> {
   readonly onBell: () => void
   /** Se la finestrella degli avvisi è aperta. */
   readonly bellOpen?: boolean
+  /** Il saldo apre il conto del giorno. */
+  readonly onBalance: () => void
   /** Lo stato del negozio apre «Apertura» (SC-133). */
   readonly onState: () => void
   readonly stateOpen?: boolean
@@ -29,13 +31,15 @@ interface TopBarProps extends Pick<PauseProps, 'onPause'> {
   readonly cloud?: ReactNode
   /** L'ingranaggio: c'è solo se c'è che cosa aprire (SC-15). */
   readonly onSettings?: () => void
+  /** Il «?» apre il manuale: c'è sempre (PA-110). */
+  readonly onManual: () => void
 }
 
 /**
- * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, sempre in quest'ordine (SC-29). Le voci si
- * leggono; per ora si premono solo la prima e le ultime tre. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
+ * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, «?», sempre in quest'ordine (SC-29). Le voci si
+ * leggono; per ora si premono la campana, il saldo e le ultime quattro. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
  */
-export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = false, onPause, cloud, onSettings }: TopBarProps) {
+export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stateOpen = false, onPause, cloud, onSettings, onManual }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
   const { top: { words, info }, sections } = useTexts(bars), row = useFitting()
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
@@ -55,7 +59,7 @@ export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = fal
             <Info onBar about={words.pointsAre}>{info.points}</Info>
           </span>
         )}
-        <Balance balance={balance} />
+        <BalanceButton balance={balance} onClick={onBalance} />
       </div>
       <div className="flex items-center gap-3" title={which ? `${time} · ${date}, ${which}` : undefined}>
         <span>
@@ -70,6 +74,7 @@ export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = fal
           <PauseButton paused={paused} onPause={onPause} />
           {cloud}
           {onSettings && <IconButton icon={Settings} label={sections.buttons.settings} onClick={onSettings} className="hover:bg-white/15" />}
+          <IconButton icon={CircleHelp} label={sections.buttons.manual} onClick={onManual} className="hover:bg-white/15" />
         </span>
       </div>
     </header>
@@ -123,6 +128,23 @@ function StateButton({ children, isOpen, onClick }: { readonly children: string;
 /** Il saldo, uguale nella barra e in cima al tablet. Sotto zero accanto al colore c'è il segno meno (AS-30). */
 export function Balance({ balance }: { readonly balance: Cents }) {
   return <span className={cn('text-lg font-semibold', balance < 0 ? 'text-bar-urgent' : 'text-bar-balance')}>{format[useLanguage()].money(balance)}</span>
+}
+
+/** Nella barra il saldo si clicca (SC-29). Il bordo in più non lo sposta: sta dov'era. */
+function BalanceButton({ balance, onClick }: { readonly balance: Cents; readonly onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      title={useTexts(finance).account.words.title}
+      className="-mx-2 flex min-h-9 cursor-pointer items-center rounded-xl px-2 transition-colors hover:bg-black/25"
+      onClick={(event) => {
+        leaveAfterClick(event)
+        onClick()
+      }}
+    >
+      <Balance balance={balance} />
+    </button>
+  )
 }
 
 /** Due barrette; un triangolo se è fermo (SC-29). */
