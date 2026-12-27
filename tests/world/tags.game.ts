@@ -5,8 +5,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { Camera } from '../../src/world/camera'
+import { fontOf } from '../../src/world/labels'
 import { withPage } from '../setup/browser'
-import { colorsAt, stillShop } from './pictures'
+import { colorsAt, photo, still, stillShop } from './pictures'
 
 /** La finestra di `withPage`. */
 const SIZE = { width: 1280, height: 720 }
@@ -60,15 +61,18 @@ const TAG = { width: 0.17, height: 0.075, lean: 0.35 }, FRIDGE = { x: 56, z: 67.
 /** Quanti punti si guardano in un cartellino: uno ogni mezzo centimetro. */
 const ACROSS = 34, DOWN = 15
 
-/** Un rettangolo di un cartellino raddrizzato, dall'alto in basso e da sinistra a destra; `left`: quanto comincia a sinistra del prezzo. */
-async function sheet(page: Page, picture: Buffer, view: Parameters<Camera['place']>[0], { x, board }: { readonly x: number; readonly board: number }, left = 0): Promise<number[][][]> {
+/**
+ * Un rettangolo di un cartellino raddrizzato, dall'alto in basso e da sinistra a destra; `left`: quanto comincia a sinistra del prezzo. Quello del
+ * ripiano più basso è quasi sdraiato davanti alla soglia: il suo bordo di sopra sta a 18 centimetri da terra, e guarda in su di 1,38 radianti.
+ */
+async function sheet(page: Page, picture: Buffer, view: Parameters<Camera['place']>[0], { x, board, lean = TAG.lean }: { readonly x: number; readonly board: number; readonly lean?: number }, left = 0): Promise<number[][][]> {
   const camera = new Camera()
   camera.resize(SIZE.width, SIZE.height)
   camera.place(view)
   const points = Array.from({ length: ACROSS * DOWN }, (_, i) => {
     const across = ((i % ACROSS) + 0.5) * 0.005 - TAG.width / 2 - left, down = (Math.floor(i / ACROSS) + 0.5) * 0.005
     // il bordo dell'asse sta 31,4 centimetri davanti al centro del frigo, e il cartellino mezzo centimetro più in là
-    const { x: h, y: v } = camera.toScreen(FRIDGE.x + x + across, board + 0.01 - down * Math.cos(TAG.lean), FRIDGE.z + 0.319 + down * Math.sin(TAG.lean))
+    const { x: h, y: v } = camera.toScreen(FRIDGE.x + x + across, board + 0.01 - down * Math.cos(lean), FRIDGE.z + 0.319 + down * Math.sin(lean))
     return [Math.round(h), Math.round(v)]
   })
   const colors = await colorsAt(page, picture, points)
@@ -107,5 +111,39 @@ test('AS-37: da vicino un cartellino è bianco, con le cifre scure e in basso un
     assert.ok(part(beside, 0, 4, yellow) > 0.2 && part(beside, 0, 4, isDark) > 0.1, `nel disco non c’è un disegno ${seen}`)
     const nothing = await sheet(page, picture, view, { x: -0.468, board: 1.168 }, TAG.width)
     assert.equal(part(nothing, 0, 11, yellow), 0)
+  })
+})
+
+/** Le colonne e le righe di un cartellino in cui c'è dell'inchiostro, sopra la riga colorata: da dove a dove, e quante macchie una accanto all'altra. */
+function inkOn(rows: readonly (readonly number[][])[]): { readonly wide: number; readonly high: number; readonly spots: number } {
+  const paper = rows.slice(1, 12), across = Array.from({ length: ACROSS }, (_, col) => paper.some((row) => isDark(row[col]))), down = paper.map((row) => row.some(isDark))
+  const long = (inked: readonly boolean[]): number => inked.lastIndexOf(true) - inked.indexOf(true) + 1
+  return { wide: long(across), high: long(down), spots: across.filter((dark, col) => dark && !across[col - 1]).length }
+}
+
+test('SO-02, AS-37: un prezzo cambiato si vede su ogni ripiano di quel prodotto, anche su quello vuoto dentro il frigo; i cartellini degli altri restano uguali punto per punto', async () => {
+  // il primo frigo di `full-plan`: dietro l'anta di sinistra cinque ripiani di latte, l'ultimo vuoto; dietro l'altra yogurt, yogurt, burro finito, mozzarella e panna
+  const view = { x: 56, z: 67, distance: 4, turn: 0 }, boards = [1.5005, 1.168, 0.8355, 0.503], lowest = { board: 0.17, lean: 1.38 }
+  const milk = [...boards.map((board) => ({ x: -0.468, board })), { x: -0.468, ...lowest }], others = [...boards.map((board) => ({ x: 0.468, board })), { x: 0.468, ...lowest }]
+  await withPage(`/dev/style?game=full-plan&quality=medium&${Object.entries(view).map(([name, value]) => `${name}=${value}`).join('&')}&do=${encodeURIComponent(JSON.stringify([[2, { do: 'price.set', product: 'fresh-milk', price: 1600 }]]))}&still`, async (page) => {
+    await page.locator('output').filter({ hasText: 'pronto' }).waitFor({ state: 'attached', timeout: 60_000 })
+    const all = async (picture: Buffer, which: typeof milk) => { const sheets = []; for (const one of which) sheets.push(await sheet(page, picture, view, one)); return sheets }
+    const first = await still(page), before = { milk: await all(first, milk), others: await all(first, others) }
+    for (const rows of before.milk) assert.ok(inkOn(rows).wide < 26, `«1,60 €» è troppo largo: ${drawn(rows)}`)
+    await page.keyboard.press('Space')
+    const changed = await photo(page, 'il prezzo del latte non cambia', async (now) => inkOn(await sheet(page, now, view, milk[0])).wide >= 27), after = { milk: await all(changed, milk), others: await all(changed, others) }
+    // «16,00 €» ha una cifra in più: riempie il cartellino da un lato all'altro, ed è un po' più basso
+    for (const rows of after.milk) { const { wide, high, spots } = inkOn(rows); assert.ok(wide >= 27 && high >= 5 && spots >= 5, `un cartellino del latte non dice «16,00 €»: ${drawn(rows)}`) }
+    assert.deepEqual(after.others.map(drawn), before.others.map(drawn))
+  })
+})
+
+test('AS-37: un prezzo lungo si rimpicciolisce ma si legge: le cifre di «129,90 €» sono alte almeno due centimetri e mezzo, metà di quelle di «1,60 €»', async () => {
+  await withPage('/dev/style?still', async (page) => {
+    await page.locator('output').filter({ hasText: 'pronto' }).waitFor({ state: 'attached', timeout: 60_000 })
+    const long = await page.evaluate(({ font, texts }) => { const pen = new OffscreenCanvas(1, 1).getContext('2d'); if (!pen) throw new Error('niente canvas'); pen.font = font; return texts.map((text) => pen.measureText(text).width / 1000) }, { font: fontOf(1000), texts: ['1,60\u00a0€', '129,90\u00a0€'] })
+    // il posto del testo: 17 centimetri per 6,2, meno un decimo in larghezza e un sesto in altezza; una maiuscola è alta 0,686 volte il carattere
+    const [usual, longest] = long.map((one) => Math.min(0.0521, (0.153 / one) * 0.686))
+    assert.ok(longest >= 0.025 && longest >= usual / 2, `${usual} e ${longest} metri`)
   })
 })

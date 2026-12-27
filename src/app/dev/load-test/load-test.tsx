@@ -13,7 +13,7 @@ const comma = (value: number, digits: number): string => value.toLocaleString('i
 /**
  * La scena di carico (docs/tecnica/negozio-3d.md, 10): il negozio pieno di CO-E7. «Misura tutto» lo fa andare con cinquanta clienti e scrive
  * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
- * `distance`, `turn`. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
+ * `distance`, `turn`; e `now`, il minuto di gioco a cui la partita è arrivata. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
  */
 export function LoadTest() {
   const canvas = useRef<HTMLCanvasElement>(null), start = useRef<(() => void) | null>(null)
@@ -32,7 +32,8 @@ export function LoadTest() {
     const at = (name: string, usual: number): number => Number(asked.get(name) ?? usual)
     const view = asked.has('x') ? { x: at('x', 60), z: at('z', 76), distance: at('distance', 28), turn: at('turn', 0), floor: 0 } : null
     const problem = (error: unknown): void => { setSays(String(error)); throw error }
-    world.open(stillShop('full-plan'), view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
+    const shop = stillShop('full-plan')
+    world.open({ ...shop, now: asked.has('now') ? at('now', 0) * 1000 : shop.now }, view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
     start.current = () => {
       setMeasures(null)
       const shop = fullShop()
