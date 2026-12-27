@@ -30,7 +30,7 @@ const never = new Set((wardrobe.never as { shapes: string[] }[]).map(({ shapes }
 const UNDER: Vec3 = [0, 1.39, 0], SHRINKS = 0.2
 const under = (hair: Shape): Shape => ({ ...hair, position: hair.position.map((x, i) => x + (UNDER[i % 3] - x) * SHRINKS * hair.data[(i - (i % 3)) / 3 * 4 + 3]) })
 
-test('modelli, 8.2: ogni punto di una persona segue al massimo due ossa', () => {
+test('M17: ogni punto di una persona segue al massimo due ossa', () => {
   let two = 0
   for (const [name, { bones }] of people.shapes) for (const bone of bones ?? assert.fail(`${name} non segue nessun osso`)) {
     const many = bone.split('+').length
@@ -40,7 +40,7 @@ test('modelli, 8.2: ogni punto di una persona segue al massimo due ossa', () => 
   assert.ok(two > 100, 'nessun gomito si piega')
 })
 
-test('modelli, 8.3: capelli, cappelli e visiere non coprono gli occhi, di fronte e di lato a 45 gradi', () => {
+test('AS-80: capelli, cappelli e visiere non coprono gli occhi, di fronte e di lato a 45 gradi', () => {
   const covered = (cover: Shape, detail: string): boolean => [-1, 1].some((side) => [[0, 0], [0.012, 0], [-0.012, 0], [0, 0.014], [0, -0.014]].some(([x, y]) => {
     const eye: Vec3 = [side * 0.083 + x, 1.33 + y, 0], out = outermost(shape('body', detail), eye, [0, 0, 1])
     return [-45, 0, 45].some((turn) => outermost(cover, [eye[0], eye[1], out + 0.002], [Math.sin((turn * Math.PI) / 180), 0, Math.cos((turn * Math.PI) / 180)]) > 0)
@@ -54,7 +54,7 @@ test('modelli, 8.3: capelli, cappelli e visiere non coprono gli occhi, di fronte
   }
 })
 
-test('modelli, 8.3: sotto un cappello non spuntano né la testa né i capelli, per ogni coppia che il guardaroba ammette', () => {
+test('M24: sotto un cappello non spuntano né la testa né i capelli, per ogni coppia che il guardaroba ammette', () => {
   const middle: Vec3 = [0, 1.39, 0]
   /** Di quanto i capelli stretti escono dal cappello, dove il cappello c'è: il punto peggiore. Proprio sul bordo non conta: lì cominciano a vedersi. */
   const out = (hair: Shape, hat: Shape): number => Math.max(...Array.from({ length: hair.position.length / 3 }, (_, i) => {
@@ -71,7 +71,7 @@ test('modelli, 8.3: sotto un cappello non spuntano né la testa né i capelli, p
   }
 })
 
-test('modelli, 3.3: ogni vestito completo sta nei limiti dei triangoli, da vicino e da lontano', () => {
+test('M15: ogni vestito completo sta nei limiti dei triangoli, da vicino e da lontano', () => {
   const items = new Map(wardrobe.items.map((item) => [item.id, item]))
   for (const [who, ids] of Object.entries(wardrobe.outfits)) for (const [detail, most, more] of [['near', 2600, 350], ['far', 900, 140]] as const) {
     const worn = ['body', ...ids.map((id) => items.get(id)?.shape ?? assert.fail(`${who}: ${id} non c'è`)).filter((name) => people.shapes.has(`${name}_${detail}`))]
@@ -108,7 +108,7 @@ test('AS-80: su tutti gli otto toni di pelle gli occhi hanno del bianco intorno 
   }
 })
 
-test('modelli, 8.2: chi è robusto si allarga, e la pelle resta sotto i vestiti', () => {
+test('M17: chi è robusto si allarga, e la pelle resta sotto i vestiti', () => {
   const wide = (piece: string, much: number): Shape => { const one = shape(piece, 'near'); assert.ok(one.stout, `${piece} non sa allargarsi`); return { ...one, position: one.position.map((x, i) => x + (one.stout as Float32Array)[i] * much) } }
   for (const top of pieces('top')) {
     const [thin, stout] = [wide(top, 0), wide(top, 1)].map((one) => bounds(one))
@@ -159,7 +159,7 @@ function wearing(outfit: readonly string[], gesture: string, part: number): Shap
 test('M32: il sole non passa attraverso nessun vestito del guardaroba, fermi, in cammino e chinati', () => {
   assert.ok(new Vector3(...SUN).normalize().distanceTo(SUN_FROM) < 1e-6, 'il sole del gioco si è spostato')
   for (const [name, outfit] of Object.entries(wardrobe.outfits)) for (const [gesture, part] of [['idle', 0.25], ['walk', 0], ['take_low', 0.5]] as const) {
-    const through = sunThrough(wearing(outfit, gesture, part), 4)
+    const through = sunThrough(wearing(outfit, gesture, part), { turns: 4 }).part
     assert.ok(through < 0.002, `${name}, ${gesture}: ${(through * 100).toFixed(2)} punti su 100 della sua ombra sono chiari`)
   }
 })
