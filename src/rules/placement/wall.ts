@@ -14,8 +14,8 @@ import { closes, doorBlocked, trialOf } from './ways'
 export interface WallInHand { readonly piece: CatalogId; readonly moving?: Edge }
 
 const FULL_WALL: CatalogId = 'structure-wall', CANOPY: CatalogId = 'entrance-canopy'
-/** I pezzi che vanno su un muro esterno (CO-127). */
-const OUTER: readonly CatalogId[] = [
+/** I pezzi che vanno su un muro esterno, nell'ordine di CO-127. */
+export const OUTER: readonly CatalogId[] = [
   FULL_WALL, 'structure-wall-with-window', 'structure-wall-with-large-window', 'structure-window', 'structure-door', 'structure-automatic-door',
 ]
 
@@ -42,6 +42,9 @@ export function checkRemoval(plan: Plan, edge: Edge): Reason | null {
   const work = removalWork(plan, edge)
   return 'code' in work ? work : hangsOn(plan, work.covers) ?? whyNotAfter(plan, work)
 }
+/** Perché un pezzo non si può cambiare con un altro, o non si può spostare, qualunque sia il posto: è ciò che spegne i pulsanti della sua scheda. */
+export function checkChange(plan: Plan, old: WallPiece): Reason | null { return OUTER.includes(old.piece) ? hangsOn(plan, [old]) : { code: 'impossible' } }
+export function checkMoving(plan: Plan, old: WallPiece): Reason | null { return old.piece === FULL_WALL ? { code: 'impossible' } : checkChange(plan, old) }
 /** Prima si toglie ciò che è appeso a uno di questi pezzi, e la pensilina sopra il suo ingresso (CO-31). Nella fase 1 non ce n'è ancora. */
 function hangsOn({ furniture }: Plan, pieces: readonly WallPiece[]): Reason | null {
   const walls = new Set(pieces.flatMap(edgesOf).map(edgeNumber))

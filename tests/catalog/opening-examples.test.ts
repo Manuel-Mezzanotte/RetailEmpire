@@ -2,27 +2,47 @@
 // loro. I nomi delle prove non hanno codici di regole: le pagine vere, che le riempiono allo stesso modo, sono ancora da costruire.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getFurniture, getGoods, getProduct } from '@/catalog'
+import { SYMBOLS, getFurniture, getGoods, getProduct, getStructure } from '@/catalog'
 import { margin } from '@/shared/money'
+import { COMPANY_TINTS } from '@/shared/tints'
 import { EXAMPLES, FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
 import { format, sayCard, sayReason } from '@/text'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-const { skipped, prices, account, ledger, level } = EXAMPLES, { checkout, opening } = PAGES
+const { skipped, prices, account, ledger, level, wall, sign } = EXAMPLES, { checkout, opening } = PAGES
 const { hour, clock, fullMoney } = format.it
 /** Lo spazio che non va a capo si legge come uno normale. */
 const euros = (cents: number): string => fullMoney(cents).replaceAll('\u00a0', ' ')
 const dayOf = (at: number): number => Math.floor(at / DAY) + 1
 const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) => all + one, 0)
 
-test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura e dei soldi dà il suo, pieno o vuoto', () => {
+test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura, dei soldi e dell’edificio dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
-  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level'] as const) {
+  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level', 'wall', 'sign'] as const) {
     const { full, empty }: Examples = page === 'checkout' ? checkout : page === 'opening' ? opening : EXAMPLES[page]
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])
   }
+})
+
+test('formati.md, 6: la scheda di una vetrata comprata ne rende la metà, quella dell’unico ingresso dice perché non si toglie', () => {
+  for (const { piece, width, back, can } of [wall.full, wall.empty]) {
+    assert.equal(width, getStructure(piece).width)
+    assert.deepEqual([can.change, can.move], [null, null])
+    assert.ok(back === 0 || back * 2 === getStructure(piece).price)
+  }
+  const why = wall.empty.can.remove
+  assert.ok(why && why.code !== 'impossible')
+  assert.deepEqual([wall.full.can.remove, sayReason(why, 'it')], [null, 'Serve almeno un ingresso'])
+})
+
+test('formati.md, 6: l’insegna ha due colori aziendali diversi, e un nome da 24 o da 2 caratteri', () => {
+  for (const { main, second, symbol } of [sign.full, sign.empty]) {
+    assert.ok(main !== second && [main, second].every((tint) => (COMPANY_TINTS as readonly number[]).includes(tint)))
+    assert.ok(symbol >= 0 && symbol < SYMBOLS)
+  }
+  assert.deepEqual([sign.full.name.length, sign.empty.name.length], [24, 2])
 })
 
 test('formati.md, 6: la scheda della cassa ha le buste, la fila e che cosa si può fare', () => {
