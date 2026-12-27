@@ -280,11 +280,16 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
       assert.equal(places.reduce((sum, { units }) => sum + units, 0), unitsOf(owner.goods, owner.goods[0].product), where())
       count(held === 0 ? 'in mano, da un modulo' : inside.length === first.size && held < unitsOf(owner.goods, owner.goods[0].product) ? 'in mano, da tutti e due' : 'in mano, dallo scarico')
     }
-    let known: Trip | null = null, before = JSON.stringify(state.deliveries)
+    let known = null as Trip | null, before = JSON.stringify(state.deliveries)
     while (state.tasks.length > 0) {
       const [{ trip }] = state.tasks, hasLanded = JSON.stringify(state.deliveries) !== before
       if (hasLanded) count('intanto è arrivato qualcosa')
-      if (trip && trip.take.length > 0 && trip !== known) {
+      // presa la merce da un posto si va al prossimo, che ha un'altra casella accanto (ME-104): il viaggio è lo stesso, meno ciò che è già in mano
+      if (trip && known && trip !== known && trip.take.length > 0 && known.product === trip.product && owner.goods.length > 0) {
+        const { goods } = owner, inHand = ({ place }: Part): boolean => goods.some(({ home }) => JSON.stringify(home) === JSON.stringify(place))
+        if (!hasLanded) assert.deepEqual(trip, { ...known, take: known.take.filter((part) => !inHand(part)) }, where())
+        count('a metà fra due posti')
+      } else if (trip && trip.take.length > 0 && trip !== known) {
         // se è successo nello stesso istante il viaggio era già deciso
         if (!hasLanded) assert.deepEqual(trip, firstCrate(state), where())
         count(trip.put.length > 1 ? 'diviso fra due moduli' : 'viaggio')
@@ -299,7 +304,7 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
     assert.ok(outside(slotsOf(state), coming(state)) <= lost, `${where()}: qualcosa in viaggio ha perso il suo posto`)
   }
   context.diagnostic(JSON.stringify(all))
-  for (const what of ['comincia', 'store.nothing', 'takeBack.noRoom', 'rack.needed', 'viaggio', 'diviso fra due moduli', 'preso da due posti', 'intanto è arrivato qualcosa', 'in mano, da un modulo', 'in mano, dallo scarico', 'in mano, da tutti e due']) {
+  for (const what of ['comincia', 'store.nothing', 'takeBack.noRoom', 'rack.needed', 'viaggio', 'diviso fra due moduli', 'preso da due posti', 'a metà fra due posti', 'intanto è arrivato qualcosa', 'in mano, da un modulo', 'in mano, dallo scarico', 'in mano, da tutti e due']) {
     assert.ok(all[what] >= 5, `${what}: ${all[what]}`)
   }
 })

@@ -10,7 +10,11 @@ import { BusyShop } from './busy'
 import { S, put } from './placing'
 import { clock, newShop } from './shop'
 
-const STEPS = 1_000
+/**
+ * Quante partite. Chi porta in magazzino posa solo in una su tre: allo scarico si gira intorno ai colli fino a quello giusto (ME-104), i viaggi
+ * sono più lunghi e se ne lasciano di più a metà. In sei partite capitava una volta sola.
+ */
+const STEPS = 1_000, GAMES = 10
 /** Se qualcosa non torna, dice con quale seme e a quale passo: con quelli succede di nuovo. */
 const sound = (state: State, seed: number, step: number): void => assert.deepEqual(check(state), [], `seme ${seed}, passo ${step}, ${clock(state.now)}`)
 const reopen = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))))
@@ -25,14 +29,14 @@ function busyShop(seed: number): BusyShop {
 }
 
 /**
- * Ciò che è raro: in una partita sola può non capitare, in sei sì. `left`: ha smesso un lavoro a metà, o una posa l'ha spostato. `aboard` sono
+ * Ciò che è raro: in una partita sola può non capitare, in dieci sì. `left`: ha smesso un lavoro a metà, o una posa l'ha spostato. `aboard` sono
  * i passi in cui qualcosa aspetta sul camion, `gone` le volte che se n'è andato. `lifted` e `stocked` sono i gesti cominciati di chi
  * rifornisce, `held` i passi in cui si è fermato con la merce in mano. `stored` e `returned`: quelli in cui ne posa mentre porta in
  * magazzino, e mentre rimette a posto.
  */
 const rare = { parcels: 0, left: 0, begun: 0, built: 0, aboard: 0, gone: 0, lifted: 0, stocked: 0, held: 0, stored: 0, returned: 0 }
 
-for (let seed = 1; seed <= 6; seed++) {
+for (let seed = 1; seed <= GAMES; seed++) {
   test(`una partita a caso, seme ${seed}: i conti tornano a ogni passo, viene sempre uguale, e riaperta continua uguale`, () => {
     const busy = busyShop(seed), twin = busyShop(seed)
     const parcels = new Set<number>()
@@ -67,9 +71,9 @@ for (let seed = 1; seed <= 6; seed++) {
     assert.ok(happened.days === 2 && happened.furniture > 65 && happened.people > 15 && happened.products > 3 && happened.payments > 20, `è successo poco: ${JSON.stringify(happened)}`)
   })
 }
-test('in sei partite a caso arrivano dei pacchi, si comincia a montarli, si smette a metà e si finisce; e il camion aspetta un posto, e se ne va', () => {
+test('in dieci partite a caso arrivano dei pacchi, si comincia a montarli, si smette a metà e si finisce; e il camion aspetta un posto, e se ne va', () => {
   assert.ok(rare.parcels > 10 && rare.left > 10 && rare.begun > 5 && rare.built > 1 && rare.aboard > 100 && rare.gone > 0, `è successo poco: ${JSON.stringify(rare)}`)
 })
-test('in sei partite a caso si va a prendere la merce, si sistema sui ripiani, si porta in magazzino, e ciò che resta in mano si rimette a posto', () => {
+test('in dieci partite a caso si va a prendere la merce, si sistema sui ripiani, si porta in magazzino, e ciò che resta in mano si rimette a posto', () => {
   assert.ok(rare.lifted > 10 && rare.stocked > 5 && rare.held > 50 && rare.stored > 20 && rare.returned > 5, `è successo poco: ${JSON.stringify(rare)}`)
 })
