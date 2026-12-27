@@ -1,7 +1,7 @@
 // Che cosa non va adesso (SC-131): una funzione per codice. Guarda e basta: chi confronta le risposte con gli avvisi aperti è notices.ts.
 import { FEW_BAGS, PAPER_BAGS, fits, getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
-import { peopleAt } from '../checkout/line'
+import { isServed, peopleAt } from '../checkout/line'
 import { isUnserved } from '../checkout/serve'
 import { nextWith } from '../goods/arrivals'
 import { onDisplay, whereIs } from '../goods/count'
@@ -11,7 +11,7 @@ import { boardOf, settle } from '../goods/stow'
 import { cratesAboard, isAboard } from '../goods/truck'
 import { holdsBags, isDisplay } from '../plan/kinds'
 import { named } from '../plan/names'
-import type { FurnitureState, NoticeCode, NoticeFacts, RemedyState, State, StopsState } from '../state'
+import type { BagsRemedyState, FurnitureState, NoticeCode, NoticeFacts, RemedyState, State, StopsState } from '../state'
 import { isBringing } from '../tasks/restock'
 
 /** Ciò che un avviso dice, e di che cosa: codice e cosa fanno un avviso solo (SC-125). */
@@ -22,7 +22,7 @@ export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): read
   const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
   return [
     ...state.furniture.filter((piece) => isUnserved(state, piece)).map((piece): Fact => ({ code: 'checkout.unserved', about: piece.id, data: { furniture: named(piece), waiting: peopleAt(state, piece.id) } })),
-    ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id), ...stopsOf(state, piece) } })),
+    ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...bagsFor(state, piece, remedy(PAPER_BAGS, piece.id)) } })),
     ...(hasNothingToSell(state) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
     ...[...finished].map((product): Fact => ({ code: 'product.missing', about: product, data: remedy(product) })),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded } } as const] : []),
@@ -60,6 +60,17 @@ export const hasBags = (state: State): boolean => checkoutsOf(state).some((piece
 /** Le buste di una cassa. In un'isola, quelle del posto che ne ha di meno. */
 export const bagsIn = ({ shelves }: FurnitureState): number => Math.min(...shelves.map(({ units }) => units))
 
+/**
+ * Se a una cassa senza buste resta solo da ordinarle, intanto si può servire a un'altra: quella che ne ha di più, a parità la prima comprata.
+ * Non se il negozio è chiuso, perché non c'è nessuno da servire, e non se a una che le ha si serve già: allora è proprio ora di ordinare.
+ */
+function bagsFor(state: State, piece: FurnitureState, remedy: RemedyState): BagsRemedyState {
+  const others = checkoutsOf(state).filter((one) => bagsIn(one) > 0)
+  if (remedy.then !== 'order' || bagsIn(piece) > 0 || state.shop.state === 'closed' || others.length === 0 || others.some((one) => isServed(state, one))) {
+    return { ...remedy, ...stopsOf(state, piece) }
+  }
+  return { then: 'serve', other: named(others.reduce((best, one) => (bagsIn(one) > bagsIn(best) ? one : best))) }
+}
 /** Se di buste non ne ha più, chi aspetta lì; se no il negozio, che senza una busta in nessuna cassa non apre (CL-160, PA-127). */
 function stopsOf(state: State, piece: FurnitureState): StopsState {
   if (bagsIn(piece) > 0) return {}

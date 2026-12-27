@@ -175,6 +175,39 @@ test('CL-160: se nessuno serve da nessuna parte, una cassa con le buste viene pr
   sound(state)
 })
 
+test('SC-131 e CL-160: finite le buste di una cassa, se un’altra ne ha l’avviso manda a servire lì; servita quella, o a negozio chiuso, dice di ordinarle', () => {
+  const { state, fridge, till } = shop(1), other = put(state, ['checkout-compact', 9, 4, E]), third = put(state, ['checkout-compact', 5, 9, E])
+  toShelf(state, other, 1, PAPER_BAGS, 61)
+  toShelf(state, third, 1, PAPER_BAGS, 60)
+  const its = () => (readPage(state, { page: 'notices' }) as NoticesPage).notices.find(({ code, about }) => code === 'checkout.bags' && about === till)!
+  const ordering = ['order', undefined, 'Ordina un collo di buste.', { page: { page: 'product', of: PAPER_BAGS } }]
+  const says = (): unknown => { const { then, other: where } = its().data; return [then, where, sayNotice(its(), 'it').second, its().goTo] }
+  openNow(state)
+  pass(state, 1)
+  assert.deepEqual(says(), ordering, 'finché una busta c’è si serve ancora qui')
+  shopper(state, fridge)
+  serve(state, till)
+  until(state, () => sales(state).length === 1)
+  must(state, { do: 'owner.stop' })
+  const two = ['serve', { id: other, model: 'checkout-compact', number: 2 }, 'Servi dove ci sono ancora buste: Cassa 2.', { furniture: other }]
+  assert.deepEqual(says(), two)
+  assert.equal(sayNotice(its(), 'en').second, 'Serve where there are still bags: Checkout 2.')
+  sound(state)
+  serve(state, other)
+  assert.deepEqual(says(), ordering, 'lì ci sta già andando: adesso c’è da ordinare')
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual(says(), two)
+  must(state, { do: 'shop.close' })
+  assert.deepEqual([state.shop.state, says()], ['closing', two], 'chi è ancora dentro si può servire')
+  until(state, () => state.shop.state === 'closed')
+  pass(state, 1)
+  assert.deepEqual(says(), ordering, 'a negozio chiuso non c’è nessuno da servire')
+  // se stanno già arrivando si legge quando
+  openNow(state)
+  must(state, { do: 'goods.order', lines: [{ product: PAPER_BAGS, crates: 1 }], cost: 700 })
+  assert.equal(its().data.then, 'arrives')
+})
+
 test('CL-160: fra due casse senza buste si resta alla più vicina; appena un collo arriva all’altra ci si va, anche se non ci serve nessuno', () => {
   const { state, fridge, till } = shop(0), other = put(state, ['checkout-compact', 9, 4, E]), customer = shopper(state, fridge)
   pass(state, 15)
