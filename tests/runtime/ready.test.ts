@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { check, createGame, fingerprint, readPage } from '../../src/rules'
+import { advance, check, createGame, fingerprint, pack, readPage, unpack } from '../../src/rules'
 import { openReady, READY, replay } from '../../src/ready'
 import { cellNumber, lot } from '../../src/shared/basics'
+import type { AccountPage } from '../../src/shared/pages/account'
 import type { CheckoutPage } from '../../src/shared/pages/checkout'
+import type { LedgerPage } from '../../src/shared/pages/ledger'
 import { go, START } from './node-rules'
+
+const DAY = 1_440_000
 
 test('ogni partita pronta si rifà fino in fondo, con i conti che tornano, e viene sempre uguale', () => {
   assert.equal(new Set(READY.map(({ name }) => name)).size, READY.length, 'due hanno lo stesso nome')
@@ -95,6 +99,20 @@ test('la partita pronta «first-delivery»: quattro colli allo scarico che si po
   const page = readPage(state, { page: 'dock' })
   assert.deepEqual(page && 'can' in page && page.can, { store: null })
   assert.deepEqual([owner.goods, owner.cell], [[], cellNumber(lot(16, 8))], 'il proprietario è lì accanto, con le mani vuote')
+})
+
+test('la partita pronta «tenth-day»: dieci giorni di conti, i primi due con i soli totali; salvata e riaperta è la stessa, e va avanti uguale', () => {
+  const state = openReady('tenth-day'), again = unpack(pack(state))
+  assert.equal(state.now, 9 * DAY + 630_000, 'le 10:30 del decimo giorno')
+  const account = readPage(state, { page: 'account' }), ledger = readPage(state, { page: 'ledger' })
+  assert.ok(account?.page === 'account' && ledger?.page === 'ledger')
+  const { today, previous, next, receipts, without } = account as AccountPage, { rows, days, choices } = ledger as LedgerPage
+  assert.deepEqual([today, previous, next, receipts > 0, without > 0], [true, 9, null, true, true])
+  assert.deepEqual([days.map(({ day }) => day), choices], [[2, 1], ['dept-pantry', 'dept-chilled']])
+  assert.deepEqual([...new Set(rows.map(({ kind }) => kind))].sort(), ['furniture', 'goods', 'resale', 'sale'])
+  assert.equal(fingerprint(again), fingerprint(state))
+  for (const one of [state, again]) advance(one, one.now + 60_000)
+  assert.equal(fingerprint(again), fingerprint(state), 'un’ora dopo')
 })
 
 test('una mossa che non si può più fare dice quale, invece di dare un’altra partita', () => {
