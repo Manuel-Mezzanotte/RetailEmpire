@@ -12,10 +12,14 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import { BusyShop } from './busy'
+import { E, put } from './placing'
 import { clock, newShop } from './shop'
+import { toShelf } from './stock'
 import { Viewer } from './viewer'
 
 const GAMES = 12, STEPS = 4_000
+/** In più, delle partite che cominciano con due casse e le buste in una sola: nelle altre ci si arriva di rado, e con i tempi di oggi quasi mai. */
+const TWO_CHECKOUTS = 2
 const DAY = 1_440_000, HOUR = 60_000
 /** Gli arredi che `BusyShop` compra. Sul piazzale ce ne sono altri: non c'entrano mai. */
 const DISPLAYS = ['wall-shelf-small', 'fridge-single-door'], RACK = 'storage-rack-small', CHECKOUT = 'checkout-compact', BAGS = 'paper-bags'
@@ -122,8 +126,13 @@ const list = (state: State, show?: string): readonly Notice[] => (readPage(state
 
 test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello stesso istante, e la storia di ognuno torna', (context) => {
   const seen: Record<string, number> = {}, count = (what: string, times = 1): void => { seen[what] = (seen[what] ?? 0) + times }
-  for (let seed = 1; seed <= GAMES; seed++) {
+  for (let seed = 1; seed <= GAMES + TWO_CHECKOUTS; seed++) {
     const state = newShop({ seed }), busy = new BusyShop(state, seed)
+    if (seed > GAMES) {
+      const [, full] = [put(state, [CHECKOUT, 9, 9, E]), put(state, [CHECKOUT, 9, 4, E])]
+      toShelf(state, full, 1, BAGS, 100)
+      busy.leaveBags = busy.noMoreBags = true
+    }
     applyDev(state, { do: 'dev.money', more: 5_000_000 })
     advance(state, (20 * 60 + 30) * 1_000)
     const viewer = new Viewer(state)
