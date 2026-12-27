@@ -129,7 +129,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-34 · 💡 La consegna è puntuale.** Arriva al minuto scritto nel conto alla rovescia, anche di notte, a negozio chiuso e durante il salto alla prossima apertura. Il camion si vede arrivare, ma il traffico nel piazzale non la ritarda mai. `fase 1 · guida 53 e 54`
 
-**ME-35 · 💡 Se all'arrivo manca il posto.** Succede di rado, quando intanto la merce in magazzino è cambiata e i pezzi si sistemano in un altro modo. La parte che non ci sta resta sul camion, conta ancora come «in viaggio» ed entra da sola appena si libera un posto. Al collo di buste di ME-113 non succede. `fase 1 · guida 54`
+**ME-35 · 💡 Se all'arrivo manca il posto.** Succede di rado, quando intanto la merce in magazzino è cambiata e i pezzi si sistemano in un altro modo. La parte che non ci sta resta sul camion, conta ancora come «in viaggio» ed entra da sola appena si libera un posto. Alle ultime buste non succede: se di buste non ce n'è altre da nessuna parte, un collo che è sul camion scende sempre, nel posto in più di ME-43 💡. `fase 1 · guida 54 · dec. 70`
 
 ---
 
@@ -149,7 +149,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-42 · 💡 Cambiare prodotto a un modulo pieno.** Si può fare subito. La merce vecchia resta lì finché serve; quella nuova entra quando il modulo è vuoto. `fase 1 · guida 55`
 
-**ME-43 · 💡 I posti dello scarico.** Lo scarico ha sei posti. Ogni posto tiene un prodotto solo, al massimo i pezzi di un collo; i pezzi sfusi dello stesso prodotto si riuniscono. Il collo di buste di ME-113 ci sta anche quando sono tutti occupati. Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie. *Perché: sei è il numero della guida. Lo scarico non deve sostituire un magazzino.* `fase 1 · guida 54`
+**ME-43 · 💡 I posti dello scarico.** Lo scarico ha sei posti. Ogni posto tiene un prodotto solo, al massimo i pezzi di un collo; i pezzi sfusi dello stesso prodotto si riuniscono. Per il collo di buste di ME-113 c'è un settimo posto, per terra accanto agli altri sei: si vede solo quando serve, e sparisce quando il collo è vuoto 💡. Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie. *Perché: sei è il numero della guida. Lo scarico non deve sostituire un magazzino.* `fase 1 · guida 54`
 
 **ME-104 · 💡 Dove ci si ferma allo scarico.** I sei posti sono un blocco di 3 × 2 caselle in cui non si cammina (CO-07). Un collo si prende e si posa solo dalla casella accanto al suo posto; se ce ne sono due, dalla più vicina per chi arriva. Chi ne vuole da più posti fa una fermata per ognuno. *Perché: dall'altra parte del blocco il collo arriverebbe in mano volando.* `fase 1 · guida 54`
 
@@ -223,7 +223,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-112 · Una cassa ne tiene 500.** Ogni cassa, con il cassiere o automatica, ha un ripiano solo per loro; l'isola da quattro casse (113) ne ha quattro, da 500 l'uno. È già assegnato: non gli si dà un prodotto e non si libera, e in sala le buste non stanno in nessun altro arredo. Ogni cassa usa e conta solo le sue, anche per dire che il ripiano è vuoto (SQ-156) o che chiede merce (SQ-107). Dalla fase 3, se al suo posto c'è già chi serve, il collo si posa da una casella accanto e la cassa non si ferma. *Perché un posto già loro: non c'è niente da scegliere, solo da ricordarsi di riempirlo.* `fase 1 · dec. 66`
 
-**ME-113 · Un collo di buste si può sempre ordinare.** Vale quando di buste non ce n'è da nessuna parte: né in una cassa, né in magazzino, né allo scarico, né in mano a qualcuno, né in viaggio. Allora un ordine con un collo di buste e nient'altro 💡 si conferma sempre. Se i soldi non bastano il saldo va sotto zero, trasporto compreso; se allo scarico non c'è posto, per lui ce n'è uno lo stesso, e all'arrivo scende dal camion. Appena è ordinato, le buste sono in viaggio e tornano le regole di sempre: per questo è uno solo. *Perché: con le buste finite, gente in fila e meno di 7 €, oppure lo scarico pieno, la partita restava bloccata per sempre. Perché nient'altro: insieme alle buste passerebbe a debito anche il resto.* `fase 1 · dec. 70`
+**ME-113 · Un collo di buste si può sempre ordinare.** Vale quando di buste non ce n'è da nessuna parte: né in una cassa, né in magazzino, né allo scarico, né in mano a qualcuno, né in viaggio. Allora un ordine con un collo di buste e nient'altro 💡 si conferma sempre. Se i soldi non bastano il saldo va sotto zero, trasporto compreso; se allo scarico non c'è posto, all'arrivo va nel settimo posto di ME-43. Appena è ordinato, le buste sono in viaggio e tornano le regole di sempre: per questo è uno solo. *Perché: con le buste finite, gente in fila e meno di 7 €, oppure lo scarico pieno, la partita restava bloccata per sempre. Perché nient'altro: insieme alle buste passerebbe a debito anche il resto.* `fase 1 · dec. 70`
 
 ---
 

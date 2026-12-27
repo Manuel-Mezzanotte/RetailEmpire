@@ -65,7 +65,7 @@
    - `first-store-scene`, le pareti dipinte: aspetta il commit che scioglie i conflitti.
    - Nella ventiduesima: i muri in «Costruisci», in `first-store-core` da 2748036 in poi. A metà, da non unire: `first-store-account-net` e `first-store-world-pending`.
 3. **Deciso e da costruire** (decisioni 70-74). I documenti lo dicono già, il codice non ancora:
-   - **Il collo di buste che si ordina sempre**, e l'avviso che non manda a un ordine rifiutato (ME-113, SO-14, CL-160, SC-131): T1, nella copia `rules`. Prima il direttore dice dove si vede il collo quando i sei posti dello scarico sono pieni.
+   - **Il collo di buste che si ordina sempre**, e l'avviso che non manda a un ordine rifiutato (ME-113, SO-14, CL-160, SC-131): T1, nella copia `rules`. Quando i sei posti dello scarico sono pieni il collo va in un settimo posto, accanto agli altri (ME-43): lo disegna Negozio 3D. Se cambia lo stato salvato, serve la sua conversione.
    - **Due pezzi uguali e liste da uno a tre articoli** (CL-12): Cuore, con i conti di W2 in `.bozze/fase-1/rapporti/primo-giorno.md`. Poi si rifà la simulazione: i numeri di CL-12, di SO-71 e la tabella di SO-07.
    - **«Venduti negli ultimi sette giorni»** (SC-84): Cuore per il dato, Barre per la pagina.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.
