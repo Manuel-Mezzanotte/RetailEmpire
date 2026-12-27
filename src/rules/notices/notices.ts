@@ -2,7 +2,7 @@
 // invece una cosa successa: li apre chi la fa succedere (events.ts), e il confronto non li tocca.
 import { NOTICE_DAYS, SAME_NOTICE, getFurniture } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
-import type { NoticeData } from '../../shared/notices'
+import type { NoticeData, NoticeLevel } from '../../shared/notices'
 import { isStorage } from '../goods/storage'
 import { isCheckout, isDisplay } from '../plan/kinds'
 import { newId, type NoticeCode, type NoticeState, type State } from '../state'
@@ -12,6 +12,12 @@ import type { Fact } from './troubles'
 const EVENTS: readonly NoticeCode[] = ['day.closed', 'delivery.arrived', 'furniture.ready']
 export const isEvent = ({ code }: NoticeState): boolean => EVENTS.includes(code)
 export const isOpen = ({ until }: NoticeState): boolean => until === null
+const LEVEL: { readonly [Code in NoticeCode]: NoticeLevel } = {
+  'checkout.unserved': 'warning', 'checkout.bags': 'warning', 'shop.nothingToSell': 'warning', 'product.missing': 'warning', 'stockroom.full': 'warning', 'truck.holding': 'warning',
+  'parcel.arrived': 'info', 'furniture.ready': 'info', 'delivery.arrived': 'info', 'day.closed': 'info',
+}
+/** Quanto è grave (SC-131). Una cassa senza buste è urgente se per questo qualcosa è fermo. */
+export const levelOf = ({ code, data }: Pick<NoticeState, 'code' | 'data'>): NoticeLevel => ('stops' in data ? 'urgent' : LEVEL[code])
 /** Che cosa si fa con un arredo appena montato (SC-131); niente, se basta averlo. */
 export function nextStep(model: CatalogId): NoticeData['furniture.ready']['then'] {
   if (isCheckout(model)) return 'serve'
@@ -27,12 +33,16 @@ export function open(state: State, fact: Fact): void {
   state.notices.push({ id: newId(state), ...fact, since: state.now, until: null, read: false } as NoticeState)
 }
 
-/** Un problema, un avviso (SC-125): se cambia si aggiorna, se passa si chiude, se torna presto si riapre lo stesso. */
+/** Un problema, un avviso (SC-125): se cambia si aggiorna, se passa si chiude, se torna presto si riapre lo stesso. Se cambia livello torna da leggere (SC-126). */
 export function compare(state: State, troubles: readonly Fact[]): void {
   const { now, notices } = state, last = new Map(notices.map((notice) => [subjectOf(notice), notice])), still = new Set(troubles.map(subjectOf))
   for (const trouble of troubles) {
     const same = last.get(subjectOf(trouble))
     if (same && (same.until === null || now - same.until <= SAME_NOTICE)) {
+      if (levelOf(trouble) !== levelOf(same)) {
+        same.since = now
+        same.read = false
+      }
       same.data = trouble.data
       same.until = null
     } else open(state, trouble)

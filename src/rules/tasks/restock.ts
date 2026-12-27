@@ -1,7 +1,8 @@
 // «Rifornisci»: dei ripiani di un arredo, o tutti quelli di un prodotto (ME-52, ME-53). Si va a prendere un collo, e lo si sistema (ME-58).
 import { getFurniture, getGoods } from '../../catalog'
-import type { CatalogId, Id, Time } from '../../shared/basics'
+import type { CatalogId, Id } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
+import { nextWith } from '../goods/arrivals'
 import { homeless, toBack, whyNoRoom } from '../goods/back'
 import { whereIs } from '../goods/count'
 import { unitsOf } from '../goods/move'
@@ -10,6 +11,7 @@ import { reservesOf, roomFor, type Reserves } from '../goods/reserved'
 import { byNeed, isOld, isOpen, labelledFor, labelledIn, sourcesOf, type Labelled, type Start } from '../goods/shelves'
 import { isIn, samePlace } from '../goods/stay'
 import { isStorage } from '../goods/storage'
+import { isAboard } from '../goods/truck'
 import { named } from '../plan/names'
 import { findById, getById, type Part, type PersonState, type Stack, type State, type Stay, type TaskState, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
@@ -67,17 +69,18 @@ function whyNotFill(state: State, person: PersonState, shelves: readonly Labelle
   const reserves = reservesOf(state, person.id), from = startOf(person), open = inNeed(state, person, shelves, reserves)
   if (open.length === 0) return { code: 'restock.full' }
   const able = open.filter(({ label }) => unitsOf(person.goods, label) > 0 || sourcesOf(state, label, reserves, from).length > 0)
-  if (able.length === 0) return { code: 'restock.nothing', product: open[0].label, ...arrivalOf(state, open[0].label) }
+  if (able.length === 0) return whyNothing(state, open[0].label)
   const stuck = able.flatMap((shelf) => {
     const old = oldGoods(person, shelf), units = homeless(state, person, old)
     return old && units > 0 ? [{ product: old.product, units }] : []
   })
   return stuck.length === able.length ? whyNoRoom(state, stuck.map(({ product }) => product), stuck[0].units) : null
 }
-/** L'ora in cui arriva, se è in viaggio. Ciò che è fermo sul camion è già arrivato, e un'ora non ce l'ha più. */
-function arrivalOf({ deliveries }: State, product: CatalogId): { readonly arrives?: Time } {
-  const times = deliveries.filter(({ wake, goods }) => wake !== null && goods.some((stack) => stack.product === product)).map(({ arrives }) => arrives)
-  return times.length > 0 ? { arrives: Math.min(...times) } : {}
+/** Nel retro non ce n'è: come nell'avviso (SC-131), la prima consegna che ne porta dice se aspetta sul camion, o a che ora arriva. */
+function whyNothing(state: State, product: CatalogId): Reason {
+  const next = nextWith(state, product)
+  if (!next) return { code: 'restock.nothing', product }
+  return isAboard(next) ? { code: 'restock.aboard', product } : { code: 'restock.nothing', product, arrives: next.arrives }
 }
 
 /**

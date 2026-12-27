@@ -1,11 +1,12 @@
 // «Apertura» (SC-133).
-import { DAY, hours, minutes } from '../../../catalog'
+import { DAY, PAPER_BAGS, hours, minutes } from '../../../catalog'
 import type { OpeningPage, SkipChoice } from '../../../shared/pages/opening'
 import type { Saying } from '../../../shared/pages/saying'
 import type { Reason } from '../../../shared/reasons'
 import { dayOf } from '../../../shared/slots'
 import { ALL_DAY, WEEK, nextClosing, nextOpening } from '../hours'
 import { isCheckout, type FakeShop } from '../shop'
+import { inBack } from '../stores'
 import type { FakePage } from './index'
 
 const page = 'opening', NOT_NOW = { code: 'impossible' } as const
@@ -26,7 +27,9 @@ function saysOf({ now, week, state }: FakeShop): Saying {
 /** Perché «Apri ora» non si può premere. */
 export function whyNotOpen(shop: FakeShop): Reason | null {
   if (shop.isOpen) return NOT_NOW
-  return [...shop.pieces.values()].some(({ look }) => isCheckout(look.model) && look.state === 'ready') ? null : { code: 'open.noCheckout' }
+  if ([...shop.pieces.values()].some(({ look }) => isCheckout(look.model) && look.state === 'ready')) return null
+  const isComing = shop.deliveries.some(({ goods }) => goods.some(({ product }) => product === PAPER_BAGS))
+  return { code: isComing || inBack(shop, PAPER_BAGS) > 0 ? 'open.noCheckout' : 'open.nothing' }
 }
 function whyNotSkip(shop: FakeShop, opens: number | null): Reason | null {
   const { state, customers } = shop
@@ -45,7 +48,7 @@ export const opening: FakePage<OpeningPage> = {
   },
   /** Il primo minuto di una partita: manca ancora tutto, e «1 ora prima» è già passata. */
   empty: {
-    page, at: hours(7), says: { code: 'shop.notYetOpened' }, week: WEEK, can: { open: { code: 'open.noCheckout' }, close: NOT_NOW, skip: null },
+    page, at: hours(7), says: { code: 'shop.notYetOpened' }, week: WEEK, can: { open: { code: 'open.nothing' }, close: NOT_NOW, skip: null },
     skips: skipsTo(hours(8), hours(7), { crates: 0, parcels: 0, toBuild: 0 }),
   },
 

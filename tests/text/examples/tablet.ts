@@ -6,6 +6,7 @@ export const tablet: Examples<typeof texts.it> = {
   build: {
     words: {
       items: [{ items: 8 }, { items: 1 }],
+      products: [{ products: 1 }, { products: 10 }],
       shelf: [{ product: 'fresh-milk', units: 30 }],
       shelves: [{ shelves: 5, product: 'fresh-milk', units: 8 }],
       modules: [{ shelves: 2, product: 'fresh-milk', units: 80 }],

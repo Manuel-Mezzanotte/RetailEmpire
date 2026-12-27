@@ -272,6 +272,6 @@ test('formati.md, 6: fino a quando il negozio resta com’è, oggi o un altro gi
   assert.deepEqual(both({ code: 'shop.closedUntil', closing: true, at: 15 * HOUR, today: true }), ['In chiusura. Riapre alle 15:00.', 'Closing. Reopens at 15:00.'])
   assert.deepEqual(both({ code: 'shop.closedAlways', closing: true }), ['In chiusura. Poi resta chiuso finché non premi “Apri ora”.', 'Closing. Then it stays closed until you press “Open now”.'])
   assert.deepEqual(both({ code: 'shop.cannotOpen', closing: true, why: { code: 'open.noBags', then: 'restock' } }), [
-    'In chiusura. Per aprire servono le buste di carta: sono nel retro, rifornisci.', 'Closing. To open, you need paper bags: they’re in the back room, restock.',
+    'In chiusura. Per aprire servono le buste di carta: sono nel retro, rifornisci la cassa.', 'Closing. To open, you need paper bags: they’re in the back room, restock the checkout.',
   ])
 })
