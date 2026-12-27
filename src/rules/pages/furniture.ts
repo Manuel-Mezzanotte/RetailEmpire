@@ -13,11 +13,12 @@ import { isStorage } from '../goods/storage'
 import { ownerOf } from '../people/owner'
 import { leftToBuild } from '../plan/building'
 import { holdsBags, isCheckout } from '../plan/kinds'
-import type { FurnitureState, ShelfState, State } from '../state'
+import { getById, type FurnitureState, type ShelfState, type State } from '../state'
 import { whyNotWork } from '../tasks/jobs'
 import { isBringing } from '../tasks/restock'
 import { checkoutPage } from './checkout'
 import { HIDDEN, wholeMinutes } from './parts'
+import { asSeen } from './seen'
 
 export function furniture(state: State, { of }: PageRequest): ThingPage | null {
   const piece = state.furniture.find(({ id }) => id === of)
@@ -49,12 +50,15 @@ function readyPage(state: State, piece: FurnitureState): FurniturePage {
   return { page: 'furniture', ...common(state, piece), says, coming: isComing(state, piece), shelves, can: cans(state, piece) }
 }
 
-/** I ripiani di un arredo pronto, o i suoi moduli: nella sua scheda, e in «Magazzino» (SC-81), che chiede tutti gli arredi con un `neededAt` solo. */
+/**
+ * I ripiani di un arredo pronto, o i suoi moduli: nella sua scheda, e in «Magazzino» (SC-81), che chiede tutti gli arredi con un `neededAt`
+ * solo. I pezzi sono quelli che si vedono: mentre qualcuno sistema un ripiano arrivano uno dopo l'altro.
+ */
 export function shelfCards(state: State, piece: FurnitureState, neededAt = ifLabelled(state)): readonly ShelfCard[] {
-  const model = getFurniture(piece.model), displayed = onDisplay(state), stockroom = isStorage(model), checkout = holdsBags(piece.model)
+  const seen = asSeen(state), model = getFurniture(piece.model), displayed = onDisplay(seen), stockroom = isStorage(model), checkout = holdsBags(piece.model)
   /** Di un prodotto conta tutta la sala (SQ-156); di buste una cassa conta solo le sue (ME-112). */
   const isMissing = ({ label, units }: ShelfState): boolean => !stockroom && label !== null && (checkout ? units === 0 : !displayed.has(label))
-  return piece.shelves.map((shelf, index) => {
+  return getById(seen.furniture, piece.id, 'l’arredo').shelves.map((shelf, index) => {
     // il prodotto di un ripiano vuoto è quello del cartellino
     const number = index + 1, { label, units } = shelf, product = shelf.product ?? label
     return {

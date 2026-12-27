@@ -416,6 +416,7 @@ export interface ShelfCard {
 }
 ```
 
+- **I pezzi delle schede sono quelli che si vedono** 💡 (ME-04). Mentre una persona sistema un ripiano della sala, o lo svuota, `units` e `missing` in `shelves`, `displayed`, `carried` e `shelves` in `product`, e `holds` in `owner` contano anche i pezzi già passati in quel gesto: tanti quanti ne tocca al tempo trascorso, interi. Se il gesto si interrompe tornano quelli di prima. I colli di un modulo si muovono interi, a gesto finito. `can`, gli avvisi e ogni altra pagina guardano i pezzi delle regole. Lo fa `src/rules/pages/seen.ts`, senza toccare lo stato.
 - **`can` c'è in ogni pagina con dei pulsanti.** Sta accanto alla cosa a cui si riferisce: due ripiani dello stesso scaffale, uno pieno e uno vuoto, danno due risposte diverse. Con più ripiani scelti il pulsante si accende se va bene almeno uno.
 - **Con `impossible` il pulsante non c'è proprio** (SC-54): «Rifornisci» su un modulo del magazzino, «Monta» su una sagoma in viaggio, o su un pacco di cui il proprietario si sta già occupando: allora `coming` è vero, e al posto del pulsante c'è la riga che lo dice (SC-57). Con ogni altro motivo si vede, spento, con la sua frase. *Perché:* quali pulsanti ha una cosa lo sanno le regole, e la scheda non rifà il conto.
 - **`free` toglie il cartellino.** Su un modulo del magazzino è il pulsante «Libera» (SC-59); su un ripiano in sala è «Nessun prodotto», dentro «Assegna prodotto» (SC-61).
