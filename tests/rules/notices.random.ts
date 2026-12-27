@@ -84,8 +84,14 @@ const cratesIn = (loads: State['deliveries']): number => loads.reduce((all, { go
 type Trouble = readonly [code: Notice['code'], about: Notice['about'], data: object]
 function troubles(state: State): Trouble[] {
   const named = ({ id, model, number }: State['furniture'][number]) => ({ id, model, number }), shown = displays(state), full = stuck(state), held = cratesIn(aboard(state))
+  const tills = ready(state).filter(({ model }) => model === CHECKOUT), closed = state.shop.state !== 'open' && tills.every(({ shelves }) => shelves[0].units === 0)
+  /** Senza buste: chi aspetta lì, se c'è; se no il negozio, che senza una busta non apre. */
+  const stops = ({ id, shelves }: State['furniture'][number]): object => {
+    const waiting = shelves[0].units > 0 ? 0 : state.lines.find(({ checkout }) => checkout === id)?.people.length ?? 0
+    return waiting > 0 ? { stops: 'customers', waiting } : closed ? { stops: 'opening' } : {}
+  }
   return [
-    ...ready(state).filter(({ model, shelves }) => model === CHECKOUT && shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...remedy(state, BAGS, piece.id) }]),
+    ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...remedy(state, BAGS, piece.id), ...stops(piece) }]),
     ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') ? [['shop.nothingToSell', null, {}] as const] : []),
     ...finished(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
