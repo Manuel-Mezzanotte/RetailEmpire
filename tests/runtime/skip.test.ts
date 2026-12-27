@@ -122,7 +122,7 @@ test('regole.md, 11: un lavoro lungo va a pezzi di circa 50 millesimi di secondo
     let steps = 0
     do { now += 20; steps++; left-- } while (left > 0 && !enough())
     pieces.push(steps)
-    void Promise.resolve().then(() => between.push(`dopo ${pieces.length}`))
+    queueMicrotask(() => { between.push(`dopo ${pieces.length}`) })
     return left > 0
   }, () => now)
   assert.deepEqual(pieces, [], 'comincia dopo che si è risposto')

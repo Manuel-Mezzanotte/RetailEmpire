@@ -71,9 +71,10 @@ function laterShop(): State {
   receipt(state, [line('rice', 1)])
   return state
 }
-/** La mattina dopo un salto: la sera prima è arrivato di tutto, e il proprietario ha montato uno scaffale. L'ultimo avviso è quello di mezzanotte. */
+/** La mattina dopo un salto: la sera prima è arrivato di tutto, e il proprietario ha montato uno scaffale. In sala qualcosa c'è già, così il primo avviso è quello di mezzanotte. */
 function nightShop(): State {
   const state = newShop(), shelf = put(state, ['wall-shelf-small', 11, 2, S], 'parcel')
+  toShelf(state, owned(state, ['wall-shelf-small', 8, 2, S]), 1, 'salt', 1)
   advance(state, 21 * 60_000)
   put(state, ['fridge-single-door', 4, 2, S], 'ghost')
   onTheWay(state, 60, [['rice', 10], ['fresh-milk', 24]])
