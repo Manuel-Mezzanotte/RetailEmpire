@@ -4,12 +4,12 @@
 import { DAY, MINUTE, PAPER_BAGS, PRODUCTS, SHORT_NAMES, START_PLAN, TRUCK_STOP, getFurniture, getGoods, getProduct, holds, hours, minutes, nameOf } from '../../catalog'
 import type { Drive } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
-import type { CatalogId, Cell, Cents, Id, Named, Place, Slot, Time } from '../../shared/basics'
+import type { CatalogId, Cell, Cents, Id, Named, Place, Slot, Time, Tint } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { Command } from '../../shared/commands'
 import type { NewGame } from '../../shared/envelopes'
 import { ACTION, NONE, NO_SHELF, SEGMENT_BYTES, TRUCK, writeSegment } from '../../shared/frame'
-import type { Action, Change, DockCrate, Frame, FurnitureLook, Holding, PersonLook } from '../../shared/frame'
+import type { Action, Change, DockCrate, Frame, FurnitureLook, Holding, PersonLook, StructureLook } from '../../shared/frame'
 import type { Goods } from '../../shared/pages'
 import type { Reply } from '../../shared/reasons'
 import type { Snapshot } from '../../shared/snapshot'
@@ -122,7 +122,9 @@ export class FakeShop {
   /** I colli che ha a bordo adesso, nell'ordine in cui scendono. */
   aboard: readonly DockCrate[] = []
 
-  private readonly structure = structureLook()
+  /** L'edificio e i due colori: chi gioca li cambia. */
+  structure = structureLook()
+  private colors: { readonly main: Tint; readonly second: Tint }
   private roads: Roads
   /** Quanti pezzi si sono venduti, e in che giorno. */
   private sold: { readonly day: number; readonly units: Map<CatalogId, number> } = { day: 0, units: new Map() }
@@ -137,6 +139,7 @@ export class FakeShop {
   private changes: Change[] = []
 
   constructor(readonly game: FakeGame) {
+    this.colors = { main: game.main, second: game.second }
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
     if (game.bags !== undefined) this.setShelf({ slot: this.checkout, shelf: 1 }, { product: PAPER_BAGS, units: game.bags })
     // ciò che nel lotto c'è già (CO-09): il marciapiede e i quattro posti auto
@@ -197,7 +200,7 @@ export class FakeShop {
   get still(): boolean { return this.paused || !this.visible }
 
   snapshot(): Omit<Snapshot, 'step' | 'pace'> {
-    const { shop, symbol, main, second } = this.game, people = [...this.people.values()]
+    const { shop, symbol } = this.game, { main, second } = this.colors, people = [...this.people.values()]
     return {
       now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], cargo: this.aboard, path: this.path,
       shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: this.state },
@@ -459,6 +462,15 @@ export class FakeShop {
 
   // ---------------------------------------------------------------- dentro
 
+  /** Un muro o una tinta è cambiata: la struttura si manda sempre intera. */
+  rebuild(structure: StructureLook): void {
+    this.structure = structure
+    this.tell({ is: 'structure', structure })
+  }
+  recolor(main: Tint, second: Tint): void {
+    this.colors = { main, second }
+    this.tell({ is: 'colors', main, second })
+  }
   private tell(change: Untimed<Change>): void { this.changes.push({ at: this.now, ...change }) }
   private start(script: Script): void { this.alarms.push({ at: this.now, turn: this.nextTurn++, script }) }
   private atCheckout(back: boolean): Spot {

@@ -1,9 +1,11 @@
 // Che cosa fa ogni comando nel negozio finto. I conti che il giocatore ha letto, il carrello e la vendita, sono quelli delle loro pagine:
 // così la pagina e il comando non dicono mai due cose diverse.
 import { getFurniture, getGoods, misfit } from '../../catalog'
+import { checkWall, planFrom, wallWork } from '../../rules/placement'
 import type { CatalogId } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
+import { paintWith } from '../../world/painting'
 import { cartOf } from './pages/cart'
 import { whyNotOpen } from './pages/opening'
 import { emptied, saleOf, whyNotMove } from './pages/sale'
@@ -49,6 +51,15 @@ export function answer(shop: FakeShop, command: Command): Reply {
     case 'owner.stop':
       shop.ask({ kind: 'stop' })
       return DONE
+    case 'paint': {
+      const { structure, changed } = paintWith(shop.structure, command.spots, command.tint)
+      if (changed.length) shop.rebuild(structure)
+      return DONE
+    }
+    case 'wall.put': return putWall(shop, command)
+    case 'shop.colors':
+      shop.recolor(command.main, command.second)
+      return DONE
     case 'notice.read':
       shop.bell.read(shop, command.notices)
       return DONE
@@ -83,6 +94,16 @@ function sell(shop: FakeShop, { furniture, value }: Of<'furniture.sell'>): Reply
   shop.change(piece, null)
   shop.store(stores)
   shop.earn(now)
+  return DONE
+}
+
+/** Che cosa copre e quanto torna lo dicono le regole vere (CO-128). */
+function putWall(shop: FakeShop, { piece, at }: Of<'wall.put'>): Reply {
+  const plan = planFrom(shop.snapshot()), why = checkWall(plan, { piece }, at, shop.balance), work = wallWork(plan, { piece }, at)
+  if (why) return no(why)
+  if ('code' in work) return no(work)
+  shop.earn(work.back - work.price)
+  shop.rebuild({ ...shop.structure, edges: work.edges })
   return DONE
 }
 
