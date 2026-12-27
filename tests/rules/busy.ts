@@ -32,7 +32,7 @@ import { at, go } from './shop'
 import { onTheWay } from './stock'
 
 /** Ciò che si compra adesso: i prodotti, e le buste delle casse. */
-const GOODS_NOW = [...PRODUCTS, ...SUPPLIES].filter(({ phase }) => phase === 1)
+const PRODUCTS_NOW = PRODUCTS.filter(({ phase }) => phase === 1), GOODS_NOW = [...PRODUCTS_NOW, ...SUPPLIES.filter(({ phase }) => phase === 1)]
 const MODELS = ['wall-shelf-small', 'wall-shelf-small', 'fridge-single-door', 'storage-rack-small', 'checkout-compact'] as const
 
 export class BusyShop {
@@ -43,6 +43,8 @@ export class BusyShop {
   constructor(readonly state: State, public seed: number, private readonly crowd = 12, private readonly rest = 4_000) {}
   /** Se è vero nessuno porta via le buste dalle casse: escono solo con gli scontrini. */
   leaveBags = false
+  /** Se è vero di buste non se ne ordinano: quelle che ci sono restano le sole. */
+  noMoreBags = false
 
   /** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
   private readonly upTo = (n: number): number => {
@@ -192,7 +194,7 @@ export class BusyShop {
   /** Un ordine vero, che a volte si rifiuta; oppure una consegna che arriva presto, anche se poi non ci sta: qualcosa resta sul camion. */
   private order(): void {
     const { state, upTo } = this
-    const lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(GOODS_NOW).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
+    const goods = this.noMoreBags ? PRODUCTS_NOW : GOODS_NOW, lines = Array.from({ length: 1 + upTo(2) }, () => ({ product: this.one(goods).id, crates: 1 + upTo(upTo(9) === 0 ? 9 : 2) }))
     if (upTo(3) === 0) return void apply(state, { do: 'goods.order', lines, cost: billOf(lines).total })
     // il camion, se ha appena finito, deve fare in tempo ad andarsene e a tornare: nel gioco ha sempre almeno due ore
     onTheWay(state, 33 + upTo(30), lines.map(({ product, crates }) => [product, crates * getGoods(product).crate]))
