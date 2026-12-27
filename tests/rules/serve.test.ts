@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { PAPER_BAGS } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
 import { goToCheckout, isInPlace, waitsAt } from '../../src/rules/checkout/line'
+import { resaleOf } from '../../src/rules/commands/furniture-sell'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { openNow } from '../../src/rules/hours/opening'
 import { pay } from '../../src/rules/money/pay'
@@ -456,3 +457,21 @@ test('CL-160: in chiusura con la gente in fila, senza buste e senza i soldi per 
   assert.deepEqual([state.lines, bagsAt(state, till)], [[], 97])
   sound(state)
 })
+
+/** Le mosse che potrebbero sbloccarlo: se una riesce, o se il negozio ha chiuso, una via d'uscita c'è. */
+const waysOut = (state: State): readonly string[] => [
+  BAGS, { do: 'shop.open' } as const, ...state.furniture.map((piece) => ({ do: 'furniture.sell', furniture: piece.id, value: resaleOf(piece) }) as const),
+].flatMap((command) => (order(unpack(pack(state)), command).ok ? [command.do] : []))
+
+for (const [name, block] of [
+  ['non c’è altro da vendere', (state, fridge) => { must(state, { do: 'furniture.sell', furniture: fridge, value: 30_000 }); pay(state, { kind: 'works', amount: -30_000, about: null }) }],
+  ['lo scarico è pieno', (state) => { for (let crate = 0; crate < state.dock.length; crate++) toDock(state, crate, 'rice', 10) }],
+] as const satisfies readonly (readonly [string, (state: State, fridge: Id) => void])[]) {
+  test(`CL-160: in chiusura con la gente in fila, senza buste e senza soldi, si esce anche se ${name}`, () => {
+    const { state, fridge } = stranded()
+    block(state, fridge)
+    pass(state, 60)
+    sound(state)
+    assert.ok(state.shop.state === 'closed' || waysOut(state).length > 0, 'il negozio resta in chiusura, e nessuna mossa si può fare')
+  })
+}
