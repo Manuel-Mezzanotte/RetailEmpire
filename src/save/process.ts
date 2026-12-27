@@ -81,8 +81,11 @@ export class SavesProcess {
   private diskFull = false
   /** L'ultima copia non si è potuta nemmeno preparare. */
   private unfit = false
-  /** Le copie che non partono più da sole: nel loro slot c'è altro, oppure il sito non può prenderle per un difetto nostro. */
-  private readonly held = new Map<Uuid, { readonly there: StoredSave | null } | 'refused'>()
+  /**
+   * Le copie che non partono più da sole: nel loro slot c'è altro, oppure il sito non può prenderle per un difetto nostro. `again`: si riprova
+   * una volta, e intanto la domanda resta.
+   */
+  private readonly held = new Map<Uuid, { readonly there: StoredSave | null; readonly again?: true } | 'refused'>()
   private savedAt: string | null = null
 
   private saidSlots = ''
@@ -152,8 +155,10 @@ export class SavesProcess {
     const listed = await this.list(stop)
     await this.refresh()
     if (!listed && this.shelf.rows.every((row) => !this.isFree(row)) && !this.slots) throw new Silent('il sito non risponde')
+    // il sito ha riconosciuto l'account: solo adesso si toglie ciò che nessuno viene più a riprendere (PA-121)
+    if (listed) this.parts.disk.enter(this.parts.player, this.parts.now(), this.windows).catch(this.parts.report)
     // si riprova anche con le copie che avevano fatto una domanda: intanto può essere passata
-    for (const [save, why] of this.held) if (why !== 'refused') this.held.delete(save)
+    for (const [save, why] of this.held) if (why !== 'refused') this.held.set(save, { ...why, again: true })
     this.go()
     return this.view()
   }
@@ -186,13 +191,13 @@ export class SavesProcess {
       const row = this.waiting(slot, rows)
       return row ? shownRow(row) : this.onSite(slot)
     }
-    const free = this.shelf.rows.filter((row) => this.isFree(row))
+    const free = this.shelf.rows.filter((row) => this.isFree(row)).toSorted((a, b) => a.at - b.at)
     const latest = SLOTS.reduce<SlotNumber | null>((last, slot) => ((this.onSite(slot)?.savedAt ?? '') > (last ? this.onSite(last)?.savedAt ?? '' : '') ? slot : last), null)
     const asking = free.flatMap((row): readonly Asking[] => {
       const why = this.held.get(row.save), others = removed(this.shelf.rows, row.save)
-      return why && why !== 'refused' ? [{ slot: row.slot, copy: shownRow(row), there: why.there, lost: { 2: shown(2, others), 3: shown(3, others) } }] : []
+      return why && why !== 'refused' ? [{ slot: row.slot, copy: shownRow(row), madeAt: new Date(row.at).toISOString(), there: why.there, lost: { 2: shown(2, others), 3: shown(3, others) } }] : []
     })
-    return { slots: [shown(1), shown(2), shown(3)], last: newest(free)?.slot ?? latest, known: this.slots !== null, asking }
+    return { slots: [shown(1), shown(2), shown(3)], last: newest(free)?.slot ?? latest, known: this.slots !== null, waiting: free.map(shownRow), asking }
   }
 
   // ---------------------------------------------------------------- aprire
@@ -442,7 +447,12 @@ export class SavesProcess {
     const games = [...this.games.values()]
     return this.shelf.rows.filter((row) => this.isFree(row) && (games.length === 0 || (row.window === this.parts.window && (row.byHand || games.some((game) => game.row === row.save)))))
   }
-  private next(): Row | undefined { return this.mine().filter(({ save }) => !this.held.has(save)).reduce<Row | undefined>((first, row) => (first && first.at <= row.at ? first : row), undefined) }
+  private next(): Row | undefined { return this.mine().filter(({ save }) => this.goes(save)).reduce<Row | undefined>((first, row) => (first && first.at <= row.at ? first : row), undefined) }
+
+  private goes(save: Uuid): boolean {
+    const why = this.held.get(save)
+    return why === undefined || (why !== 'refused' && why.again === true)
+  }
 
   private send(save: Uuid): Promise<Sent> {
     const flight = this.flights.get(save) ?? this.deliver(save).finally(() => { this.flights.delete(save) })
@@ -517,6 +527,7 @@ export class SavesProcess {
       return 'asks'
     }
     // è una delle sue, arrivata senza che qui si sapesse; oppure lo slot è vuoto, e il sito questa partita non l'ha mai vista
+    this.held.delete(target.save)
     await this.shelf.change((rows) => (now ? confirmed(rows, now.save) : changed(rows, target.save, { after: null })))
     return 'again'
   }

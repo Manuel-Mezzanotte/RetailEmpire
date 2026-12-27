@@ -6,7 +6,7 @@ import { copyIn, factsOf, lostBy, stillHolds } from '@/ui/game-page/copies'
 import { VIA_ROMA } from '@/stand-in/server'
 
 const copy = (save: string, base: string | null = null, name: string | null = null): ShownCopy => ({ save, base, name, summary: VIA_ROMA, savedAt: null, picture: false })
-const view = (...slots: SlotsView['slots']): SlotsView => ({ slots, last: null, known: true, asking: [] })
+const view = (...slots: SlotsView['slots']): SlotsView => ({ slots, last: null, known: true, waiting: [], asking: [] })
 
 test('PA-97: aprendo lo slot 2 o 3 si perde la partita dello slot 1, tranne quando è vuoto o contiene ancora la copia fatta subito prima di quella che si apre', () => {
   const there = copy('a', 'z')

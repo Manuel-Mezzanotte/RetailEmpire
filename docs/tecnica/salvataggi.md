@@ -286,7 +286,7 @@ const REFUSAL_STATUS = {
 - **La busta si scrive e si legge solo con `packSave` e `readSave`.** `readSave` si ferma se la busta non è intera o ha qualcosa in più. I campi della testata li controlla chi la riceve.
 - **Il `format` che il sito confronta** è quello dentro `summary`.
 - **`ACCOUNT_CHANGED` non dice quale account serve:** lo sa già la pagina, che è stata aperta per quello.
-- **Chi chiede la partita o l'immagine di una copia che lì non c'è più** riceve `NOT_FOUND`. *Perché:* fra l'elenco e il clic un altro computer può averla eliminata o sostituita.
+- **Chi chiede la partita o l'immagine di una copia che lì non c'è più** riceve `NOT_FOUND`. *Perché:* fra l'elenco e il clic un altro computer può averla eliminata o sostituita. **Il gioco allora rilegge i tre slot** e dice «Questa copia non c'è più.» accanto a ciò che c'è adesso; non apre niente al suo posto. *Perché:* chi ha scelto una copia non deve trovarsi in un'altra senza saperlo. Per un'immagine non si dice niente: lo slot resta senza.
 - **Senza `X-Player` il sito risponde `INVALID_INPUT`**, tranne che per l'immagine. *Perché:* un `<img>` non può mandare intestazioni. Nelle altre richieste, se manca, è un difetto nostro e si deve vedere subito.
 - **Eliminare uno slot che un altro computer ha già svuotato** va bene lo stesso: la risposta è «fatto», e lo slot ricorda i codici mostrati. *Perché:* il giocatore ha già detto di sì, e una copia mostrata che è ancora in viaggio non deve tornare.
 
@@ -299,6 +299,8 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 *Perché non una riga per slot:* per trenta secondi possono scrivere in due (PA-107), e una non deve coprire la copia dell'altra. ✅ Con una riga per slot si perdeva una copia in quasi nove storie a caso su dieci.
 
 **Oltre a quelle che aspettano, ogni finestra tiene la sua ultima copia**, fatta o aperta, anche dopo che è arrivata: sta in un terzo archivio, una per finestra, e quella di una finestra chiusa si toglie. Serve solo a rifare un errore ([TECNICA.md](../TECNICA.md), 8): non si spedisce e non si mostra mai. *Perché anche quella scaricata dal sito:* finché non se ne fa una nuova, è l'unico punto da cui rifare le mosse.
+
+**Un quarto archivio dice quando ogni account è entrato l'ultima volta** in questo browser: serve solo a togliere le copie dopo 90 giorni (PA-121). È arrivato con la versione 2 dell'archivio; ciò che la versione 1 aveva scritto resta com'era, e di chi ha copie ma nessun accesso segnato i 90 giorni si contano da quando qualcuno entra.
 
 **È un ponte, non un archivio.** Il browser può cancellare ciò che un sito ha scritto quando il disco è pieno, e Safari anche dopo sette giorni in cui non si tocca quel sito. 📖 [WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/). Alla prima copia la pagina chiede di non farlo, con `navigator.storage.persist()`: il browser può dire di no. 📖 [MDN, persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)
 

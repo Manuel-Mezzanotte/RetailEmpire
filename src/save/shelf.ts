@@ -22,6 +22,8 @@ export interface Disk {
   file(save: Uuid): Promise<CopyFile | null>
   /** Mette da parte l'ultima copia di una finestra, e toglie quelle delle finestre chiuse. */
   setLast(last: Last, open: ReadonlySet<Uuid>): Promise<void>
+  /** Segna che un account è entrato adesso, e toglie le copie di quelli che non rientrano da troppo tempo (`entered`, in ./rows.ts). */
+  enter(player: string, now: number, open: ReadonlySet<Uuid>): Promise<void>
 }
 export interface ShelfParts {
   readonly disk: Disk
