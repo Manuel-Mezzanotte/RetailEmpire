@@ -16,6 +16,7 @@ export const cards: Examples<typeof texts.it> = {
     words: {
       door: [{ door: 2 }],
       then: [{ product: 'yogurt' }],
+      several: [{ product: 'fresh-milk', shelves: 5 }],
       place: [
         { isModule: false, row: 3, side: 'right', door: null }, { isModule: false, row: 3, side: null, door: null }, { isModule: false, row: 3, side: null, door: 2 },
         { isModule: false, row: null, side: 'back', door: null }, { isModule: true, row: 2, side: null, door: null }, { isModule: true, row: null, side: 'left', door: null },
