@@ -7,6 +7,7 @@ import { advance, apply, check, fingerprint, pack, readPage, snapshot, takeFrame
 import { goToCheckout, isInPlace, waitsAt } from '../../src/rules/checkout/line'
 import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { openNow } from '../../src/rules/hours/opening'
+import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { getById, type PersonState, type Scanning } from '../../src/rules/state'
 import { taskOf } from '../../src/rules/tasks/tasks'
@@ -19,7 +20,7 @@ import type { NoticesPage } from '../../src/shared/pages/notices'
 import { sayNotice } from '../../src/text'
 import { restock } from './errands'
 import { E, S, put } from './placing'
-import { go, inLot, must, newShop, pass, sound } from './shop'
+import { go, inLot, must, newShop, order, pass, sound } from './shop'
 import { atDock, toDock, toHand, toShelf } from './stock'
 import { come } from './visits'
 
@@ -48,8 +49,8 @@ const milkOf = (state: State, fridge: Id): number => getById(state.furniture, fr
 const bagsAt = (state: State, till: Id): number => getById(state.furniture, till, 'la cassa').shelves[0].units
 const sales = (state: State) => state.money.rows.filter(({ kind }) => kind === 'sale')
 /** Un passo alla volta, finché succede. */
-function until(state: State, happens: () => boolean): void {
-  for (let steps = 0; !happens(); steps++) { assert.ok(steps < 600, 'non succede mai'); pass(state, 0.1) }
+function until(state: State, happens: () => boolean, most = 600): void {
+  for (let steps = 0; !happens(); steps++) { assert.ok(steps < most, 'non succede mai'); pass(state, 0.1) }
 }
 
 test('CL-92: un cliente compra una bottiglia di latte delle 24: ne restano 23, entra 1,60 €, uno scontrino solo, una busta in meno, 2 XP', () => {
@@ -426,4 +427,32 @@ test('PA-119: salvata a metà di uno scontrino, la partita riparte e finisce ugu
     pass(played, 20)
     assert.deepEqual([sales(again).length, fingerprint(again)], [2, fingerprint(played)])
   }
+})
+
+/** Tre in fila, nemmeno una busta, tre euro, e si chiude. Un collo di buste ne costa sette. */
+function stranded(): ReturnType<typeof shop> {
+  const its = shop(0), { state, fridge } = its
+  getById(state.furniture, fridge, 'il frigo').paid = 100_000
+  openNow(state)
+  for (let i = 0; i < 3; i++) shopper(state, fridge)
+  pay(state, { kind: 'works', amount: 300 - state.money.balance, about: null })
+  pass(state, 30)
+  must(state, { do: 'shop.close' })
+  return its
+}
+const BAGS = { do: 'goods.order', lines: [{ product: PAPER_BAGS, crates: 1 }], cost: 700 } as const
+
+test('CL-160: in chiusura con la gente in fila, senza buste e senza i soldi per ordinarle, si vende un altro arredo: arrivano le buste e pagano tutti', () => {
+  const { state, fridge, till } = stranded()
+  assert.deepEqual([state.shop.state, order(state, BAGS)], ['closing', { ok: false, why: { code: 'money.short', missing: 400 } }])
+  assert.deepEqual(order(state, { do: 'furniture.sell', furniture: till, value: 0 }), { ok: false, why: { code: 'use.queue' } })
+  must(state, { do: 'furniture.sell', furniture: fridge, value: 30_000 })
+  must(state, BAGS)
+  until(state, () => state.dock.some((spot) => spot?.product === PAPER_BAGS), 3_000)
+  must(state, restock(till, 1))
+  until(state, () => bagsAt(state, till) > 0)
+  serve(state, till)
+  until(state, () => sales(state).length === 3)
+  assert.deepEqual([state.lines, bagsAt(state, till)], [[], 97])
+  sound(state)
 })
