@@ -341,7 +341,19 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-59 · Quale ripiano.** Va al ripiano più vicino che ha il suo prodotto e che si può raggiungere; se sono tutti vuoti va al più vicino lo stesso, e lì scopre che manca. Un prodotto senza ripiano lo cerca per ultimo: presi tutti gli altri, si accorge che manca lì dove si trova. Scoprire che un prodotto manca, o che costa troppo, dura un minuto (un secondo vero). `fase 1 · guida 37, 105`
 
-**CL-60 · Un posto davanti al ripiano.** Quando è a tre caselle il cliente prenota un posto libero, cioè una casella da cui si arriva al ripiano (PA-124): in un frigo a due porte ce n'è uno davanti a ogni anta. Lo lascia appena ha preso l'ultimo pezzo, o se il prodotto finisce (ME-05) e deve cercare un altro ripiano. Se sono tutti presi aspetta accanto: un posto che si libera, o che qualcuno ha prenotato ma non ancora raggiunto, tocca a chi va a quel ripiano da più tempo. `fase 1 · guida 105`
+**CL-60 · Due posti davanti al ripiano.** In ogni casella da cui si arriva al ripiano (PA-124) stanno due clienti, fianco a fianco: uno a sinistra e uno a destra. In un frigo a due porte sono due davanti a ogni anta. Quando è a tre caselle il cliente prenota un posto libero. Lo lascia appena ha preso l'ultimo pezzo, o se il prodotto finisce (ME-05) e deve cercare un altro ripiano. Se sono tutti presi aspetta di lato (CL-162): un posto che si libera, o che qualcuno ha prenotato ma non ancora raggiunto, tocca a chi va a quel ripiano da più tempo. *Perché due: uno per volta formava una colonna in mezzo alla corsia.* `fase 1 · guida 105 · dec. 77`
+
+- 💡 **Quale posto.** Prima una casella vuota, poi una con un cliente solo; fra due uguali la più vicina. Il lato è quello da cui arriva; se arriva dritto è il destro; se è preso, l'altro.
+- 💡 **Chi è solo sta in mezzo**, e si sposta sul suo lato quando arriva un altro. Se è brutto da vedere, ognuno prende subito il suo lato: lo decide la prova in 3D.
+
+**CL-162 · 💡 Chi aspetta sta di lato.** Chi non trova posto non resta in mezzo alla corsia, dietro chi prende: si mette accanto, lungo lo stesso arredo, a tre caselle al massimo. Se lì non c'è posto va contro un altro arredo o un muro; se non c'è nemmeno quello, aspetta dov'è. Non si mette mai dove qualcuno ha un posto o già aspetta, in fila a una cassa, dietro una cassa (CL-161) o proprio davanti a una porta. *Perché: così in mezzo si passa ancora.* `fase 1 · dec. 77`
+
+**CL-161 · I clienti girano intorno alla cassa.** Le caselle da cui la squadra usa una cassa (CO-46) un cliente le evita: ci passa solo se non c'è nessun'altra strada, per lunga che sia. Non è un divieto: le vie di CO-51 e CO-52 restano quelle, e nessuno resta bloccato. Proprietario e squadra passano dove vogliono. *Perché: dietro la cassa c'è chi serve, e in un negozio vero lì non si passa.* `fase 1 · dec. 76`
+
+- 💡 **Vale anche se alla cassa non c'è nessuno.** *Perché: se no la strada cambierebbe di continuo.*
+- 💡 **Solo per le casse montate,** non per le sagome e i pacchi.
+- 💡 **Se è lì che deve andare, ci va:** quando una di quelle caselle è anche il posto davanti a un ripiano, o in fila a un'altra cassa.
+- 💡 **Le casse automatiche non contano** (112 e 113, fase 3): dietro non ci lavora nessuno, e l'isola si usa da tutti i lati. Conta invece la postazione di chi le segue (114).
 
 **CL-61 · 💡 Quanto ci mette.** Nella fase 1 cestini e carrelli non ci sono ancora: si entra e basta, senza fermarsi, e ciò che si compra va nell'inventario del cliente (AS-89). `fase 1 · guida 38, 47 · dec. 64`
 
@@ -405,7 +417,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 ## Le corsie
 
-**CL-78 · 💡 Una persona per casella.** Due persone, clienti o squadra, non stanno nella stessa casella, e chi spinge un carrello ne occupa due: il carrello sta davanti, ma se davanti non c'è posto segue la persona. Di un gruppo conta solo chi guida la spesa: gli altri gli stanno vicino e si fanno da parte. Nella fase 1 le persone si attraversano. `fase 2 · guida 42`
+**CL-78 · 💡 Una persona per casella.** Due persone, clienti o squadra, non stanno nella stessa casella. C'è un'eccezione sola: i due posti davanti a un ripiano (CL-60). Chi ha un carrello, o sistema un ripiano con il suo collo accanto, quel posto lo tiene tutto per sé: aspetta che chi c'è abbia finito, e intanto non lo prende nessun altro. Chi spinge un carrello ne occupa due: il carrello sta davanti, ma se davanti non c'è posto segue la persona. Di un gruppo conta solo chi guida la spesa: gli altri gli stanno vicino e si fanno da parte. Nella fase 1 le persone si attraversano, e chi rifornisce non prenota niente. `fase 2 · guida 42 · dec. 77`
 
 **CL-79 · Quanto è larga la corsia.** Tutte le larghezze sono permesse. `fase 2 · guida 42`
 
@@ -861,4 +873,4 @@ Dalle pagine di altri capitoli: 4 in CL-94; 5 in CL-90; 12 in CL-132, CL-143; 17
 
 Banchi con un addetto, camerini, vetrine chiuse, consulente, banco informazioni e punto ritiro, che la guida ha alle pagine 17, 21, 25, 32, 38, 40, 46, 67 e 74, non ci sono: lo dicono le decisioni 35, 52, 55 e 56.
 
-Da una decisione, senza una pagina: CL-159, CL-160.
+Da una decisione, senza una pagina: CL-159, CL-160, CL-161, CL-162.

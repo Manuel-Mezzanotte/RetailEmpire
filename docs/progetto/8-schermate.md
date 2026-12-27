@@ -1477,7 +1477,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | CL-12 a CL-21, CL-146, CL-157 | Chi parte da casa, quando e perché: il risultato sono gli arrivi, nel riepilogo della sera. |
 | CL-38 a CL-46, CL-144, CL-156 | Come nasce una lista: nella scheda del cliente si legge la lista già scritta. |
 | CL-58 a CL-61, CL-147 | Come gira fra gli scaffali si vede succedere nel negozio. |
-| CL-78 a CL-81, CL-152, CL-153 | Come ci si passa in corsia si vede succedere nel negozio; quanto deve essere larga lo dice il manuale. |
+| CL-78 a CL-81, CL-152, CL-153, CL-161, CL-162 | Come ci si passa in corsia, e intorno alla cassa, si vede succedere nel negozio; quanto deve essere larga lo dice il manuale. |
 | CL-93 | I resi non ci sono. |
 | CL-124, CL-125 | Che cosa si ricorda un cliente non ha un numero in vista: si vede da quante volte torna. |
 | CL-138 a CL-143 | Come se la cava un cliente quando qualcosa cambia si vede succedere nel negozio. |

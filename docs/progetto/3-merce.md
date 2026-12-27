@@ -53,7 +53,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-04 · 💡 Il momento del passaggio.** È la fine del gesto: i pezzi diventano «in mano» quando la persona ha finito di prenderli in quel punto, ed «esposti» quando ha finito di sistemare quel ripiano. Un gesto lasciato a metà non sposta niente e si ricomincia. `fase 1 · guida 105`
 
-**ME-05 · L'ultimo pezzo.** Un pezzo passa al cliente una volta sola, nel momento in cui lo prende. Se due clienti vogliono l'ultimo, è di chi arriva prima al ripiano. L'altro si comporta come se il prodotto mancasse (cap. 4). `fase 1 · guida 105`
+**ME-05 · L'ultimo pezzo.** Un pezzo passa al cliente una volta sola, nel momento in cui lo prende. Se due clienti vogliono l'ultimo, è di chi comincia prima a prenderlo, anche quando sono fianco a fianco (CL-60). L'altro si comporta come se il prodotto mancasse (cap. 4). `fase 1 · guida 105 · dec. 77`
 
 **ME-06 · 💡 Riservare prima di partire.** Quando una persona parte per un carico, i pezzi da prendere in magazzino o allo scarico e il posto dove andranno sono già riservati: nessun altro può usarli. Se l'arredo da cui vanno presi viene venduto, i pezzi si spostano con gli altri (CO-72), restano riservati e la persona va a prenderli dove sono finiti. *Perché: così due persone non partono per la stessa merce.* `fase 1 · guida 41 e 92`
 

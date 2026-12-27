@@ -135,11 +135,11 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 **PA-115 · 💡 Come si cammina.** Da una casella si passa a una delle quattro accanto: nord, est, sud, ovest. Mai in diagonale, nemmeno fra due arredi che si toccano solo con lo spigolo. Vale per tutti; il disegno arrotonda le curve, i tempi no. `fase 1 · guida 42 e 105`
 
-**PA-116 · 💡 Quale strada si prende.** Quella con meno caselle; a parità quella con meno curve (come si era girati prima di partire non conta). Se sono ancora pari, nel primo punto in cui si dividono vince la direzione che viene prima in quest'ordine: nord, est, sud, ovest. Lo stesso confronto sceglie fra due posti ugualmente vicini; come si cambia piano lo dicono CO-104 e CL-76, come si passa fra le altre persone CL-80 e CL-81. *Perché: la stessa partita deve dare sempre lo stesso risultato (PA-42).* `fase 1 · guida 94 e 105`
+**PA-116 · 💡 Quale strada si prende.** Quella con meno caselle; a parità quella con meno curve (come si era girati prima di partire non conta). Se sono ancora pari, nel primo punto in cui si dividono vince la direzione che viene prima in quest'ordine: nord, est, sud, ovest. Lo stesso confronto sceglie fra due posti ugualmente vicini; come si cambia piano lo dicono CO-104 e CL-76, come si passa fra le altre persone CL-80 e CL-81. I clienti, prima di tutto, girano intorno alle casse (CL-161). *Perché: la stessa partita deve dare sempre lo stesso risultato (PA-42).* `fase 1 · guida 94 e 105, dec. 76`
 
 **PA-117 · 💡 Dove ci si ferma.** Per usare un arredo si va sulla casella più vicina fra quelle davanti ai suoi lati di accesso (CO-46); per un suo ripiano contano solo quelle davanti a quel ripiano (PA-124). Per montarlo si va sulla più vicina fra tutte quelle accanto, senza muri in mezzo. Dove si ferma un cliente lo dice CL-60. `fase 1 · guida 18 e 105`
 
-**PA-124 · 💡 Davanti a un ripiano.** Chi sta davanti a un arredo arriva solo ai ripiani della sua casella, dal più alto al più basso: quali sono lo dice la tabella. Chi ne deve usare due di caselle diverse va davanti al primo, finisce, e cammina fino al secondo (PA-115). Vale per ripiani e moduli, per chi lavora e per i clienti (CL-60). `fase 1 · guida 24 e 105`
+**PA-124 · 💡 Davanti a un ripiano.** Chi sta davanti a un arredo arriva solo ai ripiani della sua casella, dal più alto al più basso: quali sono lo dice la tabella. Chi ne deve usare due di caselle diverse va davanti al primo, finisce, e cammina fino al secondo (PA-115). Vale per ripiani e moduli, per chi lavora e per i clienti, che in una casella possono essere due (CL-60). `fase 1 · guida 24 e 105`
 
 | I ripiani di un lato dell'arredo | Da dove si usa ognuno |
 |---|---|

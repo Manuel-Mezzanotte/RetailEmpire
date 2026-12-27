@@ -272,7 +272,7 @@ CL-51;3;Regole;
 CL-55;3;Regole;
 CL-58;3;Regole;
 CL-59;3;Regole;
-CL-60;3;Regole;
+CL-60;3;Regole;Negozio 3D
 CL-61;3;Regole;
 CL-62;3;Regole;
 CL-64;3;Regole;
@@ -292,6 +292,8 @@ CL-144;3;Regole;
 CL-149;3;Regole;
 CL-159;3;Regole;
 CL-160;3;Regole;Sito e tablet
+CL-161;3;Regole;
+CL-162;3;Regole;
 SO-01;basi;Basi;
 SO-02;3;Regole;Sito e tablet
 SO-03;3;Regole;Sito e tablet
