@@ -241,7 +241,8 @@ test('CL-160: se nessuno serve da nessuna parte, una cassa con le buste viene pr
 })
 
 test('SC-131 e CL-160: finite le buste di una cassa, se un’altra ne ha l’avviso manda a servire lì; servita quella, o a negozio chiuso, dice di ordinarle', () => {
-  const { state, fridge, till } = shop(1), other = put(state, ['checkout-compact', 9, 4, E]), third = put(state, ['checkout-compact', 5, 9, E])
+  // fra due che ne hanno, quella che ne ha di più: qui l'ultima comprata
+  const { state, fridge, till } = shop(1), third = put(state, ['checkout-compact', 5, 9, E]), other = put(state, ['checkout-compact', 9, 4, E])
   toShelf(state, other, 1, PAPER_BAGS, 61)
   toShelf(state, third, 1, PAPER_BAGS, 60)
   const its = () => (readPage(state, { page: 'notices' }) as NoticesPage).notices.find(({ code, about }) => code === 'checkout.bags' && about === till)!
@@ -254,9 +255,9 @@ test('SC-131 e CL-160: finite le buste di una cassa, se un’altra ne ha l’avv
   serve(state, till)
   until(state, () => sales(state).length === 1)
   must(state, { do: 'owner.stop' })
-  const two = ['serve', { id: other, model: 'checkout-compact', number: 2 }, 'Servi dove ci sono ancora buste: Cassa 2.', { furniture: other }]
+  const two = ['serve', { id: other, model: 'checkout-compact', number: 3 }, 'Servi dove ci sono ancora buste: Cassa 3.', { furniture: other }]
   assert.deepEqual(says(), two)
-  assert.equal(sayNotice(its(), 'en').second, 'Serve where there are still bags: Checkout 2.')
+  assert.equal(sayNotice(its(), 'en').second, 'Serve where there are still bags: Checkout 3.')
   sound(state)
   serve(state, other)
   assert.deepEqual(says(), ordering, 'lì ci sta già andando: adesso c’è da ordinare')

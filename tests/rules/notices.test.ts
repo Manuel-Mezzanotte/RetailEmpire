@@ -213,6 +213,13 @@ test('SC-131: «Non c’è niente in vendita» tace se di un prodotto assegnato 
   assert.deepEqual(says(), one('coming'))
   pass(state, 30)
   assert.deepEqual(open(state).filter(({ code }) => code !== 'delivery.arrived'), [])
+  // arrivata ma ancora sul camion: l'avviso di quel prodotto dice già di fare posto
+  const full = newShop()
+  emptyShelf(full, 'rice')
+  for (let crate = 0; crate < 6; crate++) toDock(full, crate, 'penne', 24)
+  const { arrives } = onTheWay(full, 30, [['rice', 10]])
+  advance(full, arrives)
+  assert.deepEqual(open(full).filter(({ code }) => code === 'product.missing' || code === 'shop.nothingToSell').map(({ code, data }) => [code, data.then]), one('aboard'))
   // la merce in viaggio di un prodotto che in sala non ha un ripiano non conta: c'è da assegnarlo
   const other = newShop()
   put(other, ['wall-shelf-small', 4, 2, S])
