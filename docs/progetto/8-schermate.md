@@ -560,11 +560,11 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo, con una ⓘ che ricorda che è del collo intero, e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». La riga del carrello, in fondo, c'è anche quando è vuoto. *Perché: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse.* `fase 1 · guida 10`
+**SC-77 · Ordina.** I reparti stanno a sinistra; sotto l'ultimo c'è «Materiali», con le buste di carta (ME-111). Ogni riquadro mostra prodotto, pezzi del collo, quanti il negozio ne ha già, ovunque siano, e quanti stanno arrivando: «ne hai 12 +20». Sotto ci sono il costo del collo, con una ⓘ che ricorda che è del collo intero, e «+1 collo», che lo mette nel carrello; sull'immagine si legge quanti ce ne sono già dentro, «2 colli». La riga del carrello, in fondo, c'è anche quando è vuoto. *Perché: se comparisse con il primo collo, «+1 collo» scapperebbe da sotto il mouse.* A quanto si vende un pezzo qui non c'è scritto: il prezzo giusto lo scopre chi gioca. `fase 1 · guida 10 · dec. 73`
 
 **SC-209 · 💡 I sacchetti.** Frutta e verdura sfuse si contano a sacchetti: in Ordina si legge «20 sacchetti, ne hai 12 +20» al posto di «20 pz», e nella scheda del prodotto il prezzo è «al sacchetto» (CA-22). `fase 2 · guida 10 e 54`
 
-**SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. Pagato, al posto del carrello si vedono gli ordini inviati (SC-79): si legge subito quando arriva. `fase 1 · guida 10`
+**SC-78 · Il carrello.** «Guarda e paga» mette al posto della griglia l'elenco dei colli, che si possono ancora cambiare, e le voci di ME-28. Il pulsante dice la cifra: «Paga 34,50 €». Se non c'è posto per tutto, sotto compare l'ordine più piccolo di ME-32, da accettare con un clic. Pagato, al posto del carrello si vedono gli ordini inviati (SC-79): si legge subito quando arriva. Il collo di buste di ME-113 si paga anche se i soldi non bastano: il saldo dopo l'ordine si legge sotto zero. `fase 1 · guida 10 · dec. 70`
 
 **SC-201 · 💡 Che cosa manca, prima di pagare.** Sotto le voci di ME-28 si legge se manca l'arredo adatto, «Latte fresco: manca un frigo» (ME-24); se di buste di carta non ce n'è da nessuna parte, nemmeno in quest'ordine, «Buste di carta: senza non si può aprire» (PA-127); e se dopo mancheranno i soldi, «Dopo restano 80 €: non bastano per una cassa» (SO-13). Si può pagare lo stesso. `fase 1 · guida 35 e 58`
 
@@ -580,11 +580,12 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-82 · Prezzi.** Una riga per prodotto: costo, consigliato, prezzo, margine di un pezzo. Il prezzo si scrive lì e il margine cambia mentre si scrive. «Torna al consigliato» compare solo se è diverso. `fase 1 · guida 57`
 
-**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome. Le voci stanno in quest'ordine. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. `fase 1 · guida 51, 53 e 55`
+**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome. Le voci stanno in quest'ordine. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. *Perché le vendite di sette giorni: da lì chi gioca si accorge da solo che un prezzo è troppo alto.* `fase 1 · guida 51, 53 e 55 · dec. 74`
 
 | Che cosa si legge | Che cosa si può fare | Fase |
 |---|---|---|
 | Dov'è la merce: ME-09, ME-10 | Ordina | 1 |
+| Sotto «Venduti oggi», «Venduti negli ultimi sette giorni» 💡: solo il numero, nessun consiglio. Sono gli ultimi sette giorni finiti, senza oggi; all'inizio della partita, quelli che ci sono | – | 1 |
 | I suoi ripiani, con pezzi e posto; ognuno apre il suo arredo. Se non ne ha, «Non ha un ripiano in sala» (CL-98) | Rifornisci tutti (ME-53) | 1 |
 | Prezzo, costo, consigliato, margine | Cambia il prezzo | 1 |
 | Minimo e massimo in magazzino, o «Nessun modulo» (SC-224); giorni di scorta | Cambia i due numeri, Assegna un modulo | 2 |
@@ -842,6 +843,8 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che si aggiorna. «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
 
 L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno. «Servi dove ci sono ancora buste» viene prima di «Ordina un collo di buste», se il negozio non è chiuso e nessuno serve già a una cassa che le ha 💡. *Perché:* un collo arriva dopo due ore, e chi aspetta si può servire subito. Se lì si serve già, quello che resta da fare è ordinarle.
+
+«Ordina un collo di buste.» si legge solo se l'ordine passerebbe. Quando di buste non ce n'è da nessuna parte passa sempre (ME-113). Se invece ce n'è ancora, per esempio nella cassa accanto, può mancare il posto o possono mancare i soldi: allora l'avviso dice quello, prima il posto 💡. «Fai posto allo scarico, poi ordina un collo di buste.» porta allo scarico; «Per un collo di buste ti mancano 3 €.» porta alla loro scheda. *Perché:* un avviso non deve mandare a un ordine che verrebbe rifiutato.
 
 «Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo. Non c'è nemmeno quando di un prodotto già assegnato la merce è in viaggio, o qualcuno la sta portando 💡. *Perché:* è un lavoro già fatto, e quando arriva lo dice l'avviso di quel prodotto.
 
@@ -1264,7 +1267,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | ME-102, ME-103 | Scheda di un arredo; Prodotti › Ordina |
 | ME-105, ME-106 | Prodotti › Magazzino; Scheda del prodotto; Manuale |
 | ME-110 | Negozio |
-| ME-111, ME-112 | Prodotti › Ordina; Prodotti › Magazzino; Scheda della cassa; Avvisi |
+| ME-111 a ME-113 | Prodotti › Ordina; Prodotti › Magazzino; Scheda della cassa; Avvisi |
 
 **4. I clienti**
 
@@ -1460,7 +1463,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | CL-93 | I resi non ci sono. |
 | CL-124, CL-125 | Che cosa si ricorda un cliente non ha un numero in vista: si vede da quante volte torna. |
 | CL-138 a CL-143 | Come se la cava un cliente quando qualcosa cambia si vede succedere nel negozio. |
-| SO-06 a SO-09 | Quanti accettano un prezzo non è scritto: se ne vede l'effetto nei clienti persi (SO-41). |
+| SO-06 a SO-09 | Quanti accettano un prezzo non si mostra mai (SO-07): se ne vede l'effetto nei pezzi venduti (SC-84) e nei clienti persi (SO-41). |
 | SO-11, SO-12 | Sono misure per tarare il gioco e il catalogo. |
 | SO-64 | Sono le fasce da cui è nato il catalogo: si legge il prezzo di ogni arredo. |
 | SO-71 a SO-76, SO-78 a SO-85, SV-10 a SV-12 | Sono misure per tarare il gioco. |

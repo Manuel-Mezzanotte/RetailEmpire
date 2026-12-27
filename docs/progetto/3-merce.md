@@ -119,17 +119,17 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-29 · Si paga una volta sola.** Alla conferma si pagano insieme merce e trasporto. L'ordine pagato è definitivo: non si cambia, non si annulla e i soldi non tornano. `fase 1 · guida 10, 19, 53 e 97`
 
-**ME-30 · Ci deve stare tutto.** Un ordine si conferma solo se ogni pezzo avrà un posto in magazzino o allo scarico, contando anche la merce già in viaggio. `fase 1 · guida 10 e 54`
+**ME-30 · Ci deve stare tutto.** Un ordine si conferma solo se ogni pezzo avrà un posto in magazzino o allo scarico, contando anche la merce già in viaggio. Fa eccezione il collo di buste di ME-113. `fase 1 · guida 10 e 54`
 
 **ME-31 · 💡 Come si controlla.** Si fa finta che la merce in viaggio e quella dell'ordine siano già arrivate, una consegna dopo l'altra, ogni pezzo al suo posto (ME-40). Ciò che si potrebbe vendere nel frattempo non conta. `fase 1 · guida 54`
 
-**ME-32 · Se non ci sta, un ordine più piccolo.** Il tablet guarda i colli uno alla volta, nell'ordine in cui sono stati aggiunti, e toglie quelli che non trovano posto. Se di buste di carta non ce n'è da nessuna parte, un loro collo si toglie per ultimo 💡. Propone quello che resta: decide il giocatore. *Perché le buste: senza, il negozio non apre (PA-127), e il carrello subito dopo le chiederebbe di nuovo.* `fase 1 · guida 54`
+**ME-32 · Se non ci sta, un ordine più piccolo.** Il tablet guarda i colli uno alla volta, nell'ordine in cui sono stati aggiunti, e toglie quelli che non trovano posto. Il collo di buste di ME-113 non si toglie mai. Propone quello che resta: decide il giocatore. *Perché le buste: senza, il negozio non apre (PA-127), e il carrello subito dopo le chiederebbe di nuovo.* `fase 1 · guida 54 · dec. 70`
 
 **ME-33 · 💡 Il posto della merce in viaggio è già occupato.** Per tutto il resto, il posto libero in magazzino e allo scarico è quello che resterebbe se la merce in viaggio fosse già arrivata. Non si può vendere un arredo, o cambiare prodotto a un modulo, se la merce in viaggio resterebbe senza posto. `fase 1 · guida 10 e 54`
 
 **ME-34 · 💡 La consegna è puntuale.** Arriva al minuto scritto nel conto alla rovescia, anche di notte, a negozio chiuso e durante il salto alla prossima apertura. Il camion si vede arrivare, ma il traffico nel piazzale non la ritarda mai. `fase 1 · guida 53 e 54`
 
-**ME-35 · 💡 Se all'arrivo manca il posto.** Succede di rado, quando intanto la merce in magazzino è cambiata e i pezzi si sistemano in un altro modo. La parte che non ci sta resta sul camion, conta ancora come «in viaggio» ed entra da sola appena si libera un posto. `fase 1 · guida 54`
+**ME-35 · 💡 Se all'arrivo manca il posto.** Succede di rado, quando intanto la merce in magazzino è cambiata e i pezzi si sistemano in un altro modo. La parte che non ci sta resta sul camion, conta ancora come «in viaggio» ed entra da sola appena si libera un posto. Al collo di buste di ME-113 non succede. `fase 1 · guida 54`
 
 ---
 
@@ -149,7 +149,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-42 · 💡 Cambiare prodotto a un modulo pieno.** Si può fare subito. La merce vecchia resta lì finché serve; quella nuova entra quando il modulo è vuoto. `fase 1 · guida 55`
 
-**ME-43 · 💡 I posti dello scarico.** Lo scarico ha sei posti. Ogni posto tiene un prodotto solo, al massimo i pezzi di un collo; i pezzi sfusi dello stesso prodotto si riuniscono. Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie. *Perché: sei è il numero della guida. Lo scarico non deve sostituire un magazzino.* `fase 1 · guida 54`
+**ME-43 · 💡 I posti dello scarico.** Lo scarico ha sei posti. Ogni posto tiene un prodotto solo, al massimo i pezzi di un collo; i pezzi sfusi dello stesso prodotto si riuniscono. Il collo di buste di ME-113 ci sta anche quando sono tutti occupati. Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie. *Perché: sei è il numero della guida. Lo scarico non deve sostituire un magazzino.* `fase 1 · guida 54`
 
 **ME-104 · 💡 Dove ci si ferma allo scarico.** I sei posti sono un blocco di 3 × 2 caselle in cui non si cammina (CO-07). Un collo si prende e si posa solo dalla casella accanto al suo posto; se ce ne sono due, dalla più vicina per chi arriva. Chi ne vuole da più posti fa una fermata per ognuno. *Perché: dall'altra parte del blocco il collo arriverebbe in mano volando.* `fase 1 · guida 54`
 
@@ -223,6 +223,8 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-112 · Una cassa ne tiene 500.** Ogni cassa, con il cassiere o automatica, ha un ripiano solo per loro; l'isola da quattro casse (113) ne ha quattro, da 500 l'uno. È già assegnato: non gli si dà un prodotto e non si libera, e in sala le buste non stanno in nessun altro arredo. Ogni cassa usa e conta solo le sue, anche per dire che il ripiano è vuoto (SQ-156) o che chiede merce (SQ-107). Dalla fase 3, se al suo posto c'è già chi serve, il collo si posa da una casella accanto e la cassa non si ferma. *Perché un posto già loro: non c'è niente da scegliere, solo da ricordarsi di riempirlo.* `fase 1 · dec. 66`
 
+**ME-113 · Un collo di buste si può sempre ordinare.** Vale quando di buste non ce n'è da nessuna parte: né in una cassa, né in magazzino, né allo scarico, né in mano a qualcuno, né in viaggio. Allora un ordine con un collo di buste e nient'altro 💡 si conferma sempre. Se i soldi non bastano il saldo va sotto zero, trasporto compreso; se allo scarico non c'è posto, per lui ce n'è uno lo stesso, e all'arrivo scende dal camion. Appena è ordinato, le buste sono in viaggio e tornano le regole di sempre: per questo è uno solo. *Perché: con le buste finite, gente in fila e meno di 7 €, oppure lo scarico pieno, la partita restava bloccata per sempre. Perché nient'altro: insieme alle buste passerebbe a debito anche il resto.* `fase 1 · dec. 70`
+
 ---
 
 ## Il minimo e il massimo del magazzino
@@ -283,8 +285,8 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 | Che cosa si fa | Quando | Che cosa si legge | Fase |
 |---|---|---|---|
 | Ordinare, assegnare | Il prodotto non è ancora aperto | «Si apre con il nodo Latticini» | 3 |
-| Ordinare | Non ci sta tutto (ME-30) | «Non c'è posto per 3 colli» e l'ordine più piccolo proposto | 1 |
-| Ordinare | I soldi non bastano (cap. 5) | «Ti mancano 5,90 €» | 1 |
+| Ordinare | Non ci sta tutto (ME-30), e non è il collo di ME-113 | «Non c'è posto per 3 colli» e l'ordine più piccolo proposto | 1 |
+| Ordinare | I soldi non bastano (SO-14), e non è il collo di ME-113 | «Ti mancano 5,90 €» | 1 |
 | Assegnare a un ripiano | L'arredo non è adatto alla forma | «Qui non si può mettere: Mele» | 1 |
 | Assegnare | Serve il freddo, o il gelo | «Serve un arredo freddo», «Serve un arredo di gelo» | 1 |
 | Assegnare a un arredo o a un modulo freddo, o di gelo | Il prodotto non ne ha bisogno e lì non può stare (ME-18) | «Qui vanno solo prodotti freddi», «Qui vanno solo surgelati» | 1 |
@@ -407,4 +409,4 @@ La somma è sempre 3. Se dal magazzino al ripiano ci sono 20 caselle, dopo 14 mi
 | 56 | ME-51, ME-97–ME-101 | La rivendita degli arredi: CO-70. I pezzi prenotati per un ritiro: dec. 52 |
 | Altre | ME-16, ME-17, ME-18, ME-20 (35), ME-87, ME-88, ME-96 (40), ME-25 (65), ME-10 (79), ME-58–ME-62 (93), ME-04, ME-05 (105) | Le liste dei prodotti (35 e 36): catalogo. Il campione, la prenotazione e il punto ritiro (40): dec. 52. Il recupero delle spese abbandonate (41): cap. 4. I furti e il riepilogo della sera (79): cap. 6 |
 
-Da una decisione, senza una pagina: ME-111, ME-112.
+Da una decisione, senza una pagina: ME-111, ME-112, ME-113.
