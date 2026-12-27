@@ -41,7 +41,7 @@ export function Shelves({ model, shelves, chosen = [], onChoose }: ShelvesProps)
 /** Le colonne di un lato, una accanto all'altra. Con tre o più porte se ne vede una alla volta, scelta in cima con il suo numero (SC-198). */
 function Columns({ model, columns, shelves, chosen = [], onChoose }: ShelvesProps & { readonly columns: Side }) {
   const { buttons, words } = useTexts(cards).shelves, [last, setLast] = useState(0)
-  const many = columns.length > 2, inside = columns.findIndex((column) => chosen.length <= column.length && chosen.some((shelf) => column.includes(shelf)))
+  const many = columns.length > 2, inside = columns.findIndex((column) => chosen.length < shelves.length && chosen.some((shelf) => column.includes(shelf)))
   const at = inside < 0 ? last : inside, shown = many ? [columns[at]] : columns, head = { chosen, onChoose }
   return (
     <>
@@ -124,6 +124,7 @@ function Shelf({ card: { product, label, units, holds, missing }, isModule, isNa
   const after = !product ? null : label !== null && label !== product ? words.then({ product: label }) : isModule ? (label ? words.assigned : words.free) : label ? null : words.thenNothing
   return (
     <div
+      data-in={isIn || undefined}
       className={cn(
         'relative flex min-h-10 items-center gap-2 py-1 text-sm/tight transition-colors', isNarrow ? 'pr-1.5 pl-2.5' : 'pr-2.5 pl-3',
         isChosen ? 'bg-primary text-primary-foreground [--color-ring:var(--color-primary-foreground)]' : isIn ? 'bg-accent' : onChoose && 'hover:bg-accent',

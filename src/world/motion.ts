@@ -237,6 +237,8 @@ export class Motion {
   private current(row: number): number { return row * PLACES + this.head[row] }
   /** L'ultimo arrivato. */
   private last(row: number): number { return row * PLACES + ((this.head[row] + this.length[row] - 1) % PLACES) }
+  /** Non sta andando da nessuna parte: aspetta, o fa un gesto. */
+  still(row: number): boolean { return this.speed[row] <= STANDING_SPEED }
   /** Che cosa sta facendo: un numero di `ACTION`. Fermo, se non è ancora arrivato nessun tratto. */
   action(row: number): number { return this.length[row] ? this.kind[this.current(row)] : ACTION.idle }
   /** L'arredo che usa, o `NONE`. */

@@ -5,25 +5,30 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { measuresNow, type Measures } from '../../scripts/rules/play/frozen'
-import { advance, check, FORMAT, pack, unpack, type SavedGame } from '../../src/rules'
+import { STEP } from '../../src/catalog'
+import { advance, check, FORMAT, pack, unpack, type SavedGame, type State } from '../../src/rules'
 
-const FOLDER = path.resolve(import.meta.dirname, '../saves'), HOUR = 60_000
+const FOLDER = path.resolve(import.meta.dirname, '../saves'), MINUTE = 1_000, HOUR = 60 * MINUTE
 const read = <T>(file: string): T => JSON.parse(readFileSync(path.join(FOLDER, file), 'utf8')) as T
 const kept = readdirSync(FOLDER).map((file) => ({ file, name: file.split('.')[0], format: Number(/\.format-(\d+)\.json$/.exec(file)?.[1]) }))
+/** Come fa il gioco a ogni salvataggio: ciò che si scrive si riapre subito, con i controlli ⛔. */
+const saveAndOpen = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))) as SavedGame)
 const games = kept.filter(({ name }) => name !== 'catalog'), measures = kept.filter(({ name }) => name === 'catalog')
 
-test('salvataggi, 3 e PA-119: ogni partita messa da parte si apre con i suoi conti, va avanti di un giorno e si salva di nuovo', () => {
+test('salvataggi, 3 e PA-119: ogni partita messa da parte si apre con i suoi conti, si salva a ogni passo, va avanti di un giorno e si salva di nuovo', () => {
   for (const { file, format } of games) {
     const saved = read<SavedGame>(file)
     assert.equal(saved.format, format, `${file}: il numero nel nome non è quello dentro`)
     const state = unpack(saved)
     assert.deepEqual(pack(state).totals, saved.totals, file)
-    assert.deepEqual(check(state), [], file)
+    // un gesto già cominciato è come lo si faceva allora, e finisce così (ME-104). Il gioco però salva in qualunque istante: qui i controlli
+    // che si rifanno a ogni salvataggio, a ogni passo del primo minuto; quelli completi, che girano solo in sviluppo, dopo un'ora
+    for (const start = state.now; state.now < start + MINUTE; advance(state, state.now + STEP)) assert.equal(saveAndOpen(state).now, state.now, `${file}, a ${state.now - start}`)
     for (const start = state.now; state.now < start + 24 * HOUR;) {
       advance(state, state.now + HOUR)
       assert.deepEqual(check(state), [], `${file}, dopo ${(state.now - start) / HOUR} ore`)
     }
-    assert.equal(unpack(JSON.parse(JSON.stringify(pack(state))) as SavedGame).now, state.now, file)
+    assert.equal(saveAndOpen(state).now, state.now, file)
   }
 })
 

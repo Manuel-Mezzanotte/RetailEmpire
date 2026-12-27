@@ -3,12 +3,13 @@
 import { Menu } from '@base-ui/react/menu'
 import { ChevronDown } from 'lucide-react'
 import { useRef } from 'react'
-import { nameOf } from '@/catalog'
+import { FURNITURE, nameOf } from '@/catalog'
 import type { CatalogId, Cents, Time } from '@/shared/basics'
 import type { MoneyKind } from '@/shared/money'
 import type { LedgerPage } from '@/shared/pages/ledger'
 import { dayOf } from '@/shared/slots'
 import { finance, format } from '@/text'
+import { ModelName } from '../game/names'
 import { useLastPage, useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
 import { useMemory } from '../memory'
@@ -40,6 +41,8 @@ const linesOf = ({ rows, days }: LedgerPage): Line[] => [
   ...days.flatMap(({ day, totals }) => totals.map(({ kind, amount }): Line => ({ id: `${day} ${kind}`, day, at: null, kind, thing: null, amount, after: null }))),
 ]
 
+const isFurniture = (thing: CatalogId | null): thing is CatalogId => thing !== null && FURNITURE.some(({ id }) => id === thing)
+
 /** «Registro» (SC-89): ogni movimento del saldo, dal più recente. Dei giorni più vecchi di sette resta il totale di ogni voce (SO-29). */
 export function Ledger({ show, onShow }: LedgerProps) {
   const shop = useShop(), { page } = useLastPage<LedgerPage>(shop, show === null ? { page: 'ledger' } : { page: 'ledger', show }), language = useLanguage()
@@ -51,7 +54,8 @@ export function Ledger({ show, onShow }: LedgerProps) {
   const columns: readonly Column<Line>[] = [
     { id: 'day', title: ledger.words.day, order: ({ day }) => String(day).padStart(6, '0'), cell: ({ day }) => words.day({ day }) },
     { id: 'hour', title: ledger.words.hour, order: ({ at }) => (at === null ? '' : hour(at)), cell: ({ at }) => (at === null ? <span className="text-muted-foreground">{ledger.words.wholeDay}</span> : hour(at)) },
-    { id: 'what', title: ledger.words.what, order: nameIt, cell: nameIt },
+    // il nome di un arredo porta alla sua pagina in «Costruisci» (SC-13); un pezzo di muro lì non ce l'ha, e resta scritto e basta
+    { id: 'what', title: ledger.words.what, order: nameIt, cell: (line) => (isFurniture(line.thing) ? <>{ledger.moves.words[line.kind]} · <ModelName model={line.thing} /></> : nameIt(line)) },
     { id: 'amount', title: ledger.words.amount, order: ({ amount }) => amount, cell: ({ amount }) => fullMoney(amount) },
     { id: 'after', title: ledger.words.after, order: ({ after }) => after ?? -Infinity, cell: ({ after }) => after !== null && <span className="font-normal">{fullMoney(after)}</span> },
   ]

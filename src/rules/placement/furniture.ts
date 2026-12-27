@@ -1,8 +1,9 @@
 // Se un arredo, o un pezzo del piazzale, può stare lì: i controlli di CO-54, nell'ordine, e ci si ferma al primo che non va
 // (docs/tecnica/regole.md, 7). Guardano e basta.
 import { LOTS, getFurniture, type Area } from '../../catalog'
-import { COLUMNS, ROWS, cellNumber, type CatalogId, type Cents, type Id, type Place } from '../../shared/basics'
+import { COLUMNS, ROWS, cellFrom, cellNumber, type CatalogId, type Cell, type Cents, type Id, type Place } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
+import { cellsToKeep } from '../plan/access'
 import { FACINGS, areaCells, cellBeside, edgeNumber, edgeOf } from '../plan/cells'
 import { named, nextNumber } from '../plan/names'
 import { areaOf, blocks, footprint, type Placed, type Plan } from '../plan/plan'
@@ -39,12 +40,28 @@ export function checkPlacement(plan: Plan, { model, moving }: InHand, place: Pla
 
 /** Le righe 7, 9, 10 e 10 bis, con l'arredo già lì. */
 function inPlace(plan: Plan, piece: Placed, before: Placed | null): Reason | null {
+  const furniture = before ? plan.furniture.map((other) => (other === before ? piece : other)) : [...plan.furniture, piece]
+  const trial: Trial = { ...plan, furniture, stand: standWith(plan, piece, before) }
+  return doorBlocked(trial) ?? closes(trial) ?? linesMeet(trial, piece)
+}
+/** Dove si può stare con l'arredo già lì: contano anche le sagome (CO-49), e se si sposta le caselle di adesso tornano libere (CO-65). */
+function standWith(plan: Plan, { model, place }: Pick<Placed, 'model' | 'place'>, before: Placed | null): Uint8Array {
   const stand = plan.solid.slice()
   if (before) for (const cell of footprint(before.model, before.place)) stand[cell] = plan.ground[cell]
-  if (blocks(piece.model)) for (const cell of footprint(piece.model, piece.place)) stand[cell] = 0
-  const furniture = before ? plan.furniture.map((other) => (other === before ? piece : other)) : [...plan.furniture, piece]
-  const trial: Trial = { ...plan, furniture, stand }
-  return doorBlocked(trial) ?? closes(trial) ?? linesMeet(trial, piece)
+  if (blocks(model)) for (const cell of footprint(model, place)) stand[cell] = 0
+  return stand
+}
+
+/** Una casella da lasciare libera, e se lo è. */
+export interface KeptCell { readonly cell: Cell; readonly free: boolean }
+/**
+ * Le caselle da lasciare libere davanti a ciò che si ha in mano (CO-47), se finisse lì: si dipingono a terra intorno alla sagoma. Guarda solo
+ * lo spazio suo: gli altri motivi di CO-54 li dice `checkPlacement`. Vuoto se si usa senza avvicinarsi, o se il posto è fuori dai propri terreni.
+ */
+export function spaceFor(plan: Plan, { model, moving }: InHand, place: Place): readonly KeptCell[] {
+  if (!isPlace(place) || !isMine(plan, areaOf(model, place))) return []
+  const before = moving === undefined ? null : findById(plan.furniture, moving) ?? null
+  return cellsToKeep({ ...plan, stand: standWith(plan, { model, place }, before) }, { model, place }).map(({ cell, free }) => ({ cell: cellFrom(cell), free }))
 }
 
 /** L'ultimo controllo: i soldi. Ciò che è gratis si fa anche con il saldo sotto zero. */

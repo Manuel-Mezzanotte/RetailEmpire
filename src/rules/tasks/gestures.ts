@@ -5,7 +5,7 @@ import { findById, getById, type PersonState, type State, type TaskState } from 
 import { setWake } from '../time/wakes'
 import { show } from '../view/news'
 import type { Doing } from './job'
-import { handOver } from './trips'
+import { handOver, isHandling } from './trips'
 
 /** Comincia adesso; quando suona la sveglia è finito. Di uno scontrino se ne accorge anche il cliente, che poi paga. */
 export function begin(state: State, person: PersonState, { gesture, facing, lasts }: Doing): void {
@@ -38,6 +38,6 @@ export function finishGesture(state: State, person: PersonState, task: TaskState
   if (gesture.kind === 'scan') { closeReceipt(state, person, gesture); return }
   person.gesture = null
   if (gesture.kind === 'build') finishBuilding(state, getById(state.furniture, gesture.furniture, 'il pacco'))
-  else if (task && (gesture.kind === 'take' || gesture.kind === 'put')) handOver(state, person, task, gesture)
+  else if (task && isHandling(gesture)) handOver(state, person, task, gesture)
   else throw new Error(`incarichi: ${person.id} ha finito «${gesture.kind}», che non è un lavoro`)
 }

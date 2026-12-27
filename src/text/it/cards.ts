@@ -76,6 +76,8 @@ export const cards = {
       freeModule: 'Libero',
       // «terzo ripiano a destra»; niente, se l'arredo ne ha uno solo
       place: placeOf,
+      // tutti i ripiani di un prodotto finito (SC-E2)
+      several: ({ product, shelves }: { product: CatalogId | null; shelves: number }) => `${product ? `${nameOf(product).it}, ` : ''}${count(shelves)} ripiani`,
       // «Burro, terzo ripiano a destra»
       chosen: ({ product, ...place }: ShelfPlace & { product: CatalogId | null }) => [product ? nameOf(product).it : place.isModule ? 'Libero' : 'Nessun prodotto', placeOf(place)].filter(Boolean).join(', '),
     },

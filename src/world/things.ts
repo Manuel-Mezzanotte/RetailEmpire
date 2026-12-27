@@ -111,6 +111,9 @@ export function aboutOf(play: Playback, thing: Thing | null): About {
   return null
 }
 
+/** Se di una cosa si direbbe lo stesso. Un arredo che cambia arriva come un oggetto nuovo: finché è lo stesso non serve guardarci dentro. */
+export const sameAbout = (a: About, b: About): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
+
 /** La tinta di ciò che si indica con il contagocce: `null` è il colore di partenza. */
 export function tintOf(play: Playback, thing: Thing | null): Tint | null | undefined {
   const { floorTints, wallTints } = play.shop.structure

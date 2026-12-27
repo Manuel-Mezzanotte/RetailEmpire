@@ -635,6 +635,31 @@ test('SC-35: ciò che c’è sotto il mouse si dice una volta per fotogramma, co
   assert.equal(page.told('over')[1].thing, null)
 })
 
+test('SC-35: con il mouse fermo su un arredo l’etichetta si aggiorna quando cambia un numero, e se non cambia niente non si ripete', async () => {
+  const page = await shop({ furniture: [{ ...shelf(), now: furniture(7, 'wall-shelf-small', 1, [5, 5, 2], { shelves: [{ product: 'pasta-penne', units: 0 }] }) }], paused: false })
+  let step = 1
+  const tell = (...changes: Change[]): void => { page.world.frame(frame(++step, 480_000, [], changes)); page.frames(3) }
+  const units = (): (number | null)[] => page.told('over').map(({ about }) => (about && 'shelves' in about ? about.shelves[0].units : null))
+  page.pointAt(...middle(5, 5))
+  page.frames(3)
+  tell({ at: 480_000, is: 'shelf', furniture: 7, shelf: 1, product: 'pasta-penne', units: 12 })
+  assert.deepEqual(units(), [0, 12])
+  const [first, last] = page.told('over')
+  assert.deepEqual([last.x, last.y, last.thing], [first.x, first.y, { furniture: 7 }])
+  // cambia un'altra cosa: di questa non c'è niente di nuovo da dire
+  tell({ at: 480_000, is: 'price', product: 'riso-carnaroli', price: 199 })
+  assert.deepEqual(units(), [0, 12])
+  // il mouse va sullo scarico, e intanto lì arriva un collo
+  page.painter.thingAt = () => ({ dock: true })
+  page.frames(3)
+  const crates = (): unknown[] => page.told('over').slice(2).map(({ about }) => about)
+  assert.deepEqual(crates(), [{ crates: 0 }])
+  tell({ at: 480_000, is: 'price', product: 'riso-carnaroli', price: 189 })
+  assert.deepEqual(crates(), [{ crates: 0 }], 'lo ripete a ogni fotogramma')
+  tell({ at: 480_000, is: 'dock', crates: [{ product: 'pasta-penne', units: 12 }, null, null, null, null, null] })
+  assert.deepEqual(crates(), [{ crates: 0 }, { crates: 1 }])
+})
+
 test('SC-164: a tela chiusa nessuno ascolta più: né il mouse, né la misura della finestra, né i fotogrammi', async () => {
   const page = await shop()
   assert.deepEqual(['pointerdown', 'wheel', 'resize', 'frame'].filter((name) => !page.awake.includes(name)), [])
