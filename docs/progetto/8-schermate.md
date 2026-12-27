@@ -440,6 +440,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-65 · Il cliente.** In cima c'è il suo inventario: che cosa ha preso, quanti pezzi e quanto spende finora. È la prima parte che arriva, già nella fase 1. `fase 2 · guida 39 e 44 · dec. 64`
 
+- Nella fase 1 il nome in cima è «Cliente». Di ogni prodotto ci sono i pezzi e quanto costano insieme, nell'ordine in cui li ha presi; in fondo «Spesa finora». A mani vuote si legge «Non ha preso niente.», anche di chi ruba (decisione 64). Uscito il cliente, la scheda si chiude.
 - Poi le voci di CL-129: prima che cosa sta facendo, poi soddisfazione e pazienza, i soldi, la lista, gli ultimi pensieri (CL-130).
 - Nella lista ogni articolo dice quanti pezzi ne vuole e se è «essenziale» (CL-47, CL-48).
 - L'acquisto d'impulso sta in fondo, con «in più» (CL-56).

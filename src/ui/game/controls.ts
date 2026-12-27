@@ -14,8 +14,8 @@ import type { ReadHere } from '../notices/own'
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
 export type Section = 'build' | 'products' | 'finance' | 'settings'
 
-/** Di che cosa è una scheda (SC-59): di un arredo, che si dice con il suo numero, o di ciò che nel negozio è uno solo. */
-export type Subject = Id | 'dock' | 'truck' | 'owner'
+/** Di che cosa è una scheda (SC-59): di un arredo, che si dice con il suo numero, di un cliente, o di ciò che nel negozio è uno solo. */
+export type Subject = Id | { readonly person: Id } | 'dock' | 'truck' | 'owner'
 
 /** Che cosa è aperto. È uno solo, quindi due riquadri insieme non si possono scrivere (SC-03). */
 export type Open = Readonly<
@@ -342,11 +342,12 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
 }
 
 /** Ciò di cui è una scheda, come lo chiama il negozio 3D. */
-export const thingOf = (of: Subject): Thing => (typeof of === 'number' ? { furniture: of } : ONLY_ONES[of])
-const ONLY_ONES = { dock: { dock: true }, truck: { truck: true }, owner: { owner: true } } as const satisfies Record<Exclude<Subject, Id>, Thing>
+export const thingOf = (of: Subject): Thing => (typeof of === 'number' ? { furniture: of } : typeof of === 'object' ? of : ONLY_ONES[of])
+const ONLY_ONES = { dock: { dock: true }, truck: { truck: true }, owner: { owner: true } } as const satisfies Record<Extract<Subject, string>, Thing>
 /** Di che cosa è la scheda che si apre cliccando lì; `null` se quella cosa non ne ha una. */
 function subjectOf(thing: Thing): Subject | null {
   if ('furniture' in thing) return thing.furniture
+  if ('person' in thing) return { person: thing.person }
   return 'dock' in thing ? 'dock' : 'truck' in thing ? 'truck' : 'owner' in thing ? 'owner' : null
 }
 
