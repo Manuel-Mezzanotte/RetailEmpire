@@ -33,6 +33,7 @@ import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
+import { Room } from './room'
 import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
 import { StatePlate } from './state-plate'
@@ -237,11 +238,13 @@ export class Drawing implements Painter {
   }
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
-  private mark({ play, mark }: Scene, { marks, cast, truck, level, inHand }: Things): void {
+  private readonly room = new Room()
+  private mark({ play, mark, hand }: Scene, { marks, cast, truck, level, inHand }: Things): void {
     const { motion, shop } = play
     marks.clear()
     truck.mark(marks, level.shadow ? TRUCK_DARK.withShadow : TRUCK_DARK.alone)
     inHand.mark(marks)
+    this.room.mark(marks, hand, play.plan)
     for (const { size, x, z } of cast?.standing ?? []) marks.add({ shape: 'blob', x, z, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {

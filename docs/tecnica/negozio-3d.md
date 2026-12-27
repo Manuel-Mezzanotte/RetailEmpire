@@ -112,6 +112,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
+  room                      le caselle da lasciare libere davanti a ciò che si ha in mano
   tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
@@ -461,6 +462,9 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
 - **La sagoma è il modello vero**, disegnato due volte: prima solo la profondità, poi il colore. Così non si vedono le parti interne. ✅ Verde `#2fb463` o rosso `#f0453a`, mescolati al 72% con i colori veri, opacità 0,62.
 - **La parte nascosta da altro si vede lo stesso**, tutta di quel colore e al 30%. ✅ *Perché:* una sagoma rossa può finire intera dentro ciò che c'è già, e non si capirebbe dove sta.
 - Sotto ci sono il rettangolo dell'ingombro, la griglia da un metro e una freccia: indica il fronte o, in una corsia, da che parte vanno le auto (AS-101). Il colore non è mai l'unico segnale: ci sono anche la spunta o il motivo, scritto (CO-41).
+- **Le caselle da lasciare libere** (CO-47, SC-41) sono quadrati di 90 cm con gli angoli tondi, uno per casella: verde chiarissimo se va bene, rosso `#f0453a` se no. Quali sono lo dice `spaceFor` ([regole.md](regole.md), 7), una volta per ogni giudizio del posto e non a ogni fotogramma. Una casella di là da un muro si dipinge anche lei, rossa: dice che da quella parte c'è il muro. ✅
+  - **Una rossa si vede anche attraverso ciò che la copre.** *Perché:* di solito a coprirla è proprio l'arredo che la occupa, e a terra ne spuntava solo un filo. Sono gli stessi segni a terra disegnati una seconda volta, solo dove c'è qualcosa davanti: una chiamata in più, e solo mentre ce n'è una rossa. ✅
+  - Se il posto non va perché toglie lo spazio a un altro arredo, le caselle di quello in mano restano chiare: rossa è la sagoma, e quale arredo è lo dice il motivo scritto. 💡
 - **Se il posto è valido lo decidono le regole**, con le stesse funzioni che usa il Worker: `checkPlacement` per gli arredi e `checkWall` per i pezzi di muro ([regole.md](regole.md), 7). Il mondo le chiama quando il puntatore cambia casella, quando la cosa gira e quando cambiano la pianta o il saldo. Il primo motivo che riceve (CO-54, CO-80) lo manda alla pagina, con il punto dello schermo in cui scriverlo (SC-41). 💡
 - **Si compra sempre e solo dove si vede verde** (CO-40). La sagoma resta sotto il puntatore anche a mouse fermo, quando a muoversi è la vista: con i tasti, durante un volo, se cambia la finestra. Ogni casella nuova si giudica subito. *Perché:* il clic guarda sotto il puntatore, e la sagoma rimasta indietro mostrava un altro posto. ✅
 - **E solo dopo averlo visto** (CO-42): per i primi 10 punti, o per mezzo secondo vero, un clic non posa ciò che si è appena preso. Si conta da dov'era il puntatore in quel momento, anche se stava sul tablet: per questo il mondo lo segue in tutta la pagina. Vale quando si preme, non quando si lascia. ✅

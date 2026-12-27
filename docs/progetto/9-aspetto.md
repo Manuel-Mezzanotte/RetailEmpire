@@ -493,7 +493,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Si passa su una cosa con il mouse | Un contorno sottile e chiaro, con un filo scuro `#103536` fuori: così si vede su ogni pavimento | 1 |
 | La si sceglie | Lo stesso contorno, più spesso, finché resta scelta | 1 |
 | Si manda il proprietario in un punto | Un cerchio azzurro che si stringe a terra | 1 |
-| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto | 1 |
+| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto. Le caselle da lasciare libere (CO-47) si schiariscono, e quella che non va diventa rossa (SC-41) | 1 |
 | Un arredo è in viaggio | La sagoma tenue, con quanto manca (CO-57) | 1 |
 | Qualcuno monta | L'arredo cresce dal basso; sopra, i minuti che mancano | 1 |
 | Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro: in magazzino quelli che ci stanno (ME-36), a terra gli altri | 1 |
