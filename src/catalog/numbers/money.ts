@@ -6,6 +6,9 @@ export const WHOLE: PerMille = 1_000                                    // SO-01
 /** Un centesimo di tutto, in millesimi. */
 export const PERCENT: PerMille = 10
 
+/** Da quanto a quanto può andare un prezzo: almeno tanti centesimi, e al massimo tante volte il consigliato. */
+export const PRICE_RANGE: { readonly least: Cents; readonly times: number } = { least: 1, times: 10 }   // SO-04
+
 /** Per quanti giorni il registro si legge riga per riga. Dopo resta il totale di ogni voce. */
 export const LEDGER_DAYS = 7                                            // SO-29
 

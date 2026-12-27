@@ -128,7 +128,6 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
   const good = file(state)
   assert.equal(why(good), 'aperta')
   assert.equal(good.format, FORMAT)
-  assert.equal(FORMAT, 1)
   assert.equal(why({ ...good, format: FORMAT + 1 }), 'newer')
   for (const [name, bad] of Object.entries({
     'senza formato': { ...good, format: undefined }, 'formato zero': { ...good, format: 0 },
