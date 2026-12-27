@@ -131,6 +131,14 @@ export const cards: typeof italian = {
       nothing: 'Nothing',
     },
   },
+  customer: {
+    words: {
+      name: 'Customer',
+      inventory: 'Inventory',
+      nothing: 'Hasn’t taken anything.',
+      total: 'Total so far',
+    },
+  },
   goods: {
     words: { units: ({ units }) => plural(units, '1 item', `${count(units)} items`) },
   },

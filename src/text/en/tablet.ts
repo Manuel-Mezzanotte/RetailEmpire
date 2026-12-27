@@ -32,6 +32,7 @@ export const tablet: typeof italian = {
       categories: 'Categories',
       search: 'Search for a piece of furniture',
       items: ({ items }) => plural(items, '1 item', `${count(items)} items`),
+      products: ({ products }) => plural(products, 'one product', `up to ${count(products)} products`),
       shelf: ({ product, units }) => `1 shelf · ${nameOf(product).en} ${count(units)}`,
       shelves: ({ shelves, product, units }) => `${count(shelves)} shelves · ${nameOf(product).en} ${count(units)} each`,
       modules: ({ shelves, product, units }) => `${count(shelves)} modules · ${nameOf(product).en} ${count(units)} each`,
