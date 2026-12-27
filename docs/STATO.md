@@ -3,7 +3,7 @@
 **In pausa dalla sera del 27 dicembre 2026**, per scelta di Manuel: si riprende quando lo dice lui. Questa pagina la aggiorna chi unisce, a ogni unione.
 
 - **La vetrina** è la ventesima unione, `b482034`, su http://localhost:3060: Manuel ci gioca. Passano `verify`, le partite a caso e 302 prove nel browser su 303: quella che cade è fra i difetti aperti. Le partite salvate con le due vetrine di prima si aprono.
-- **Il ramo `first-store`** in più ha solo documenti: questa pagina e le decisioni 70-74, prese il 27 dicembre.
+- **Il ramo `first-store`** in più ha solo documenti: questa pagina e le decisioni 70-75, prese il 27 dicembre.
 - **L'immagine Docker** (`npm run verify:image`) l'ultima volta è passata sulla diciottesima, `f0c0421`.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
@@ -34,7 +34,7 @@
 - **Giro 3, il resto:** scegliere gli orari (SC-135), saltare alla prossima apertura (PA-76…85) e quanto valgono le vendite perse, pronti nei rami; come si vede un livello nuovo (AS-106); i suoni, cominciati; le tre proposte per il logo (AS-133).
 - **Giro 4:** cambiare i pezzi di muro, «Dipingi», le prove con 400 persone, i conflitti fra due computer, il manuale, il resto delle impostazioni.
 
-**Le regole senza prova.** Su 573, `npm run rules:missing -- --phase 1` ne elenca 134, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 114 esempi dei capitoli.
+**Le regole senza prova.** Su 576, `npm run rules:missing -- --phase 1` ne elenca 137, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 114 esempi dei capitoli.
 
 ## Come si guarda
 
@@ -64,9 +64,10 @@
    - `first-store-cards` (fa9707f), le schede; `first-store-world` (d94380a), il muro puntato e le porte.
    - `first-store-scene`, le pareti dipinte: aspetta il commit che scioglie i conflitti.
    - Nella ventiduesima: i muri in «Costruisci», in `first-store-core` da 2748036 in poi. A metà, da non unire: `first-store-account-net` e `first-store-world-pending`.
-3. **Deciso e da costruire** (decisioni 70-74). I documenti lo dicono già, il codice non ancora:
+3. **Deciso e da costruire** (decisioni 70-75). I documenti lo dicono già, il codice non ancora:
    - **Il collo di buste che si ordina sempre**, e l'avviso che non manda a un ordine rifiutato (ME-113, SO-14, CL-160, SC-131): T1, nella copia `rules`. Quando i sei posti dello scarico sono pieni il collo va in un settimo posto, accanto agli altri (ME-43): lo disegna Negozio 3D. Se cambia lo stato salvato, serve la sua conversione.
    - **Due pezzi uguali e liste da uno a tre articoli** (CL-12): Cuore, con i conti di W2 in `.bozze/fase-1/rapporti/primo-giorno.md`. Poi si rifà la simulazione: i numeri di CL-12, di SO-71 e la tabella di SO-07.
    - **«Venduti negli ultimi sette giorni»** (SC-84): Cuore per il dato, Barre per la pagina.
+   - **La lista dei lavori del proprietario** (decisione 75: PA-32, PA-33, PA-34, PA-128, PA-129, ME-65, SC-231). Cuore: le regole, i due comandi, la pagina `tasks` e, se serve, la conversione dello stato ([regole.md](tecnica/regole.md), 10; [formati.md](tecnica/formati.md), 6). Barre: la lista sullo schermo, con i segni dei lavori, e i pulsanti «In lista». Modelli non ha niente da fare: le figurine sono le miniature che ci sono già. Cambia la prova «PA-32: un incarico nuovo prende il posto di quello in corso», in `tests/rules/build.test.ts`, e il quaderno `tests/rules/by-hand-work.ts`.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.
 4. Dopo ogni unione: `npm run verify`, `npm run test:random` (trova ciò che `verify` non vede), le prove nel browser dei pezzi toccati, la vetrina nuova e questa pagina.
