@@ -470,7 +470,7 @@ Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro,
 
 - **Uno scontrino è un gesto solo di chi serve**, `scan`: passa i pezzi e aspetta che il cliente paghi (CL-86). Comincia quando il primo della fila è davanti alla cassa e c'è almeno una busta. *Perché uno solo:* a metà non deve esserci niente da interrompere (PA-33), e alla fine tutto cambia insieme (CL-92). Se intanto arriva un altro ordine, il gesto resta com'è e l'incarico è già quello nuovo.
 - **Il cliente ha il suo**, `pay`, dal momento in cui i pezzi sono passati: serve alla vista. Finisce nello stesso istante.
-- **Chi serve e non ha nessuno davanti non ha una sveglia.** Lo sveglia il primo che arriva alla prima casella. Quando qualcuno comincia a servire, o arrivano delle buste, si svegliano quelli in fila: chi aspetta a una cassa chiusa può cambiare (CL-90, CL-160).
+- **Chi serve e non ha nessuno davanti non ha una sveglia.** Lo sveglia il primo che arriva alla prima casella. Quando qualcuno comincia a servire, o arrivano delle buste, si svegliano quelli in fila; dopo l'ultima busta li sveglia lo scontrino che finisce: chi aspetta va a una cassa che viene prima della sua. Prima vengono quelle aperte, poi quelle con le buste, poi quelle senza (CL-90, CL-160).
 
 ### I turni (fase 3)
 

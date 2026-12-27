@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PAPER_BAGS } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
-import { goToCheckout, isInPlace } from '../../src/rules/checkout/line'
+import { goToCheckout, isInPlace, waitsAt } from '../../src/rules/checkout/line'
 import { moveUnits } from '../../src/rules/goods/move'
 import { openNow } from '../../src/rules/hours/opening'
 import { ownerOf } from '../../src/rules/people/owner'
@@ -151,6 +151,39 @@ test('CL-90: chi aspetta a una cassa chiusa va a quella in cui si comincia a ser
   serve(state, other)
   until(state, () => sales(state).length === 1)
   assert.deepEqual([bagsAt(state, till), bagsAt(state, other)], [100, 4])
+})
+
+test('CL-160: se nessuno serve da nessuna parte, una cassa con le buste viene prima di una senza, per chi arriva e per chi è già in fila', () => {
+  const { state, fridge, till } = shop(1), other = put(state, ['checkout-compact', 9, 4, E]), owner = ownerOf(state)
+  toShelf(state, other, 1, PAPER_BAGS, 5)
+  const waiting = (): Id[][] => [till, other].map((id) => state.lines.find(({ checkout }) => checkout === id)?.people.map(({ who }) => who) ?? [])
+  // tutti e tre alla prima, dove si serve; l'unica busta è per il primo
+  const [first, second, third] = [shopper(state, fridge), shopper(state, fridge), shopper(state, fridge)]
+  serve(state, till)
+  until(state, () => waiting()[0].length === 3)
+  assert.deepEqual(waiting(), [[first.id, second.id, third.id], []])
+  until(state, () => sales(state).length === 1)
+  assert.equal(bagsAt(state, till), 0)
+  pass(state, 15)
+  assert.deepEqual([waiting(), inLot(owner.cell)], [[[], [second.id, third.id]], [8, 9]], 'chi serviva resta dov’è, finché non glielo si dice')
+  // e chi arriva adesso non sceglie quella senza, anche se è più vicina
+  const fourth = shopper(state, fridge)
+  pass(state, 15)
+  assert.deepEqual(waiting(), [[], [second.id, third.id, fourth.id]])
+  serve(state, other)
+  until(state, () => sales(state).length === 4)
+  sound(state)
+})
+
+test('CL-160: fra due casse senza buste si resta alla più vicina; appena un collo arriva all’altra ci si va, anche se non ci serve nessuno', () => {
+  const { state, fridge, till } = shop(0), other = put(state, ['checkout-compact', 9, 4, E]), customer = shopper(state, fridge)
+  pass(state, 15)
+  assert.equal(waitsAt(state, customer), till)
+  toDock(state, 0, PAPER_BAGS, 100)
+  must(state, restock(other, 1))
+  until(state, () => bagsAt(state, other) > 0)
+  pass(state, 15)
+  assert.equal(waitsAt(state, customer), other)
 })
 
 test('PA-31: «Servi» si rifiuta con il suo motivo se la cassa non c’è, non è pronta o non è una cassa', () => {
