@@ -7,7 +7,7 @@ import type { OpeningPage } from '../../src/shared/pages/opening'
 import type { SkippedPage } from '../../src/shared/pages/skipped'
 import { GoodsGame } from './goods-game'
 
-const GAMES = 20, MOVES = 60
+const GAMES = 60, MOVES = 60
 const copyOf = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))))
 const parcels = (state: State): number => state.furniture.filter(({ state: stage }) => stage === 'parcel').length
 
@@ -38,5 +38,5 @@ test('PA-79, PA-80, PA-82, PA-83: da un momento qualsiasi il salto dà la partit
     }
   }
   context.diagnostic(JSON.stringify(seen))
-  for (const [what, times] of Object.entries(seen)) assert.ok(times >= 15, `${what}: ${times}`)
+  for (const [what, times] of Object.entries(seen)) assert.ok(times >= 50, `${what}: ${times}`)
 })
