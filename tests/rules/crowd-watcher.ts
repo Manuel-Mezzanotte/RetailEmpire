@@ -45,7 +45,8 @@ export class CrowdWatcher {
   private readonly hours: { week: State['shop']['week']; started: boolean; open: boolean; byHand: boolean; waiting: boolean }
 
   /** Si comincia da un negozio senza clienti, appena nato o appena preparato, prima del primo scontrino. */
-  constructor(readonly state: State, private readonly about = '') {
+  /** `forgives`: lascia passare chi arriva e sceglie una cassa senza buste quando non ce n'è una servita (prova-giro-3-giornata-b.md, 1). Corretto quello, si toglie. */
+  constructor(readonly state: State, private readonly about = '', private readonly forgives = true) {
     assert.equal(state.people.filter(({ kind }) => kind === 'customer').length, 0)
     this.start = { xp: state.growth.xp }
     this.from = state.now
@@ -375,19 +376,20 @@ export class CrowdWatcher {
     const added = state.money.rows.length - old.rows, sales = scans.filter(({ wake }) => this.isNow(wake)).length
     if (Math.floor(state.now / DAY) === Math.floor(old.now / DAY)) this.right(state.money.rows.slice(state.money.rows.length - Math.max(0, added)).filter(({ kind }) => kind === 'sale').length === sales, 'scontrini e righe del registro non tornano', added, sales)
   }
-  /** CL-90, CL-160: la più vicina fra quelle in cui qualcuno serve, o ci sta andando, e ci sono le buste; se no la più vicina. */
+  /** CL-90, CL-160: la più vicina fra quelle in cui qualcuno serve, o ci sta andando, e ci sono le buste; se no fra quelle con le buste; se no la più vicina. */
   private rightTill(person: PersonState, chosen: FurnitureState, tills: readonly FurnitureState[]): void {
     const from = inLot(person.from !== null && this.isNow(person.since) ? person.from : person.cell)
     const right = [this.state, this.old].some((when) => {
-      const ways = tills.map((till) => ({ till, open: this.isOpen(till, when), steps: this.roads.steps(from, [this.frontOf(till)], 'customer') })), open = ways.filter((way) => way.open), among = open.length > 0 ? open : ways
+      const ways = tills.map((till) => ({ till, open: this.isOpen(till, when), bags: this.bagsIn(till, when) > 0, steps: this.roads.steps(from, [this.frontOf(till)], 'customer') }))
+      const among = [ways.filter((way) => way.open), this.forgives ? [] : ways.filter((way) => way.bags), ways].find((some) => some.length > 0)!
       return among.some(({ till, steps }) => till.id === chosen.id && steps === Math.min(...among.map((way) => way.steps)))
     })
     this.right(right, 'va a un’altra cassa', from, chosen.id)
     this.count(tills.length > 1 ? 'sceglie fra più casse' : 'va alla cassa')
   }
+  private bagsIn(till: FurnitureState, when: Copy | State): number { return when.furniture.find(({ id }) => id === till.id)?.shelves[0].units ?? 0 }
   private isOpen(till: FurnitureState, when: Copy | State): boolean {
-    const then = when.furniture.find(({ id }) => id === till.id)
-    return (then?.shelves[0].units ?? 0) > 0 && when.tasks.some(({ work }) => work.kind === 'serve' && work.station === till.id)
+    return this.bagsIn(till, when) > 0 && when.tasks.some(({ work }) => work.kind === 'serve' && work.station === till.id)
   }
   /** PA-34: se c'è chi serve, delle buste, e il primo è al suo posto, lo si sta servendo. */
   private served(till: FurnitureState, first: PersonState | undefined): void {

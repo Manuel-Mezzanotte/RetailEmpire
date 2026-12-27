@@ -2,7 +2,7 @@
 // aperta anche di notte. Le botteghe a caso, dove il giocatore ci mette le mani, sono in crowds.random.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, apply, check } from '../../src/rules'
+import { advance, apply, check, type State } from '../../src/rules'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { CrowdWatcher } from './crowd-watcher'
@@ -12,7 +12,9 @@ import { dice } from './random-game'
 /** Una bottega già montata, il suo osservatore, e come si danno i comandi. */
 function shop(seed: number, ...pieces: readonly Piece[]) {
   const { state, ids } = furnishedShop(seed, ...pieces)
-  const watcher = new CrowdWatcher(state)
+  return watched(state, ids, new CrowdWatcher(state))
+}
+function watched(state: State, ids: readonly Id[], watcher: CrowdWatcher) {
   const give = (command: Command): void => {
     const reply = apply(state, command)
     assert.ok(reply.ok, `${command.do}: ${JSON.stringify(reply)}`)
@@ -110,4 +112,11 @@ test('ME-05, CL-59 e CL-60: con un pezzo solo per ripiano e la gente di mezz’o
     missed += watcher.seen.get('manca, davanti') ?? 0
   }
   assert.ok(missed >= 50, `${missed} arrivati tardi`)
+})
+
+test('CL-160: di due casse dove non serve nessuno, chi arriva non sceglie quella senza buste', { todo: 'prova-giro-3-giornata-b.md, 1' }, () => {
+  const { state, ids } = furnishedShop(97, ...FULL, ['checkout-compact', 9, 9, 1, ['paper-bags', 0]], ['checkout-compact', 12, 6, 0, ['paper-bags', 200]]), { watcher, give } = watched(state, ids, new CrowdWatcher(state, 'due casse', false))
+  give({ do: 'shop.open' })
+  watcher.pass(5 * 60)
+  assert.deepEqual(state.lines.map(({ checkout }) => checkout), [ids[5]])
 })
