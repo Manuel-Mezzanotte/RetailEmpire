@@ -13,7 +13,8 @@ import { setWake } from '../../src/rules/time/wakes'
 import type { Id } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import type { CheckoutPage } from '../../src/shared/pages/checkout'
-import { restock } from './errands'
+import type { OwnerPage } from '../../src/shared/pages/owner'
+import { label, restock } from './errands'
 import { E, S, put } from './placing'
 import { go, inLot, must, newShop, pass, sound } from './shop'
 import { toDock, toShelf } from './stock'
@@ -74,6 +75,31 @@ test('CL-86: passare la spesa dura 0,25 minuti a pezzo, almeno 1,2; poi il clien
     assert.deepEqual([customer.gesture, customer.since - owner.since, customer.wake], [{ kind: 'pay', checkout: till }, scanning, owner.wake], `${units} pezzi`)
     until(state, () => customer.gesture === null)
     assert.equal(sales(state).length, 1)
+  }
+})
+
+test('PA-33, SC-59: a metà di uno scontrino, qualunque cosa gli si chieda, la scheda del proprietario dice che lo finisce; poi dice quello che fa', () => {
+  const orders: readonly (readonly [string, (state: State, shelf: Id) => void, unknown, unknown])[] = [
+    ['si ferma', (state) => must(state, { do: 'owner.stop' }), { code: 'impossible' }, { code: 'owner.idle' }],
+    ['va da un’altra parte', (state) => must(state, go(3, 9)), null, { code: 'owner.going' }],
+    ['va a rifornire', (state, shelf) => must(state, restock(shelf, 1)), null, { code: 'owner.restock', product: 'rice' }],
+  ]
+  for (const [what, give, stop, then] of orders) {
+    const { state, fridge, till } = shop(), owner = ownerOf(state), shelf = put(state, ['wall-shelf-small', 5, 2, S]), card = () => readPage(state, { page: 'owner' }) as OwnerPage
+    const { model, number } = getById(state.furniture, till, 'la cassa'), here = { id: till, model, number }
+    label(state, shelf, 'rice')
+    toDock(state, 0, 'rice', 10)
+    shopper(state, fridge)
+    serve(state, till)
+    until(state, () => owner.gesture !== null)
+    assert.deepEqual(card().says, { code: 'owner.serve', furniture: here })
+    give(state, shelf)
+    until(state, () => {
+      if (sales(state).length > 0) return true
+      assert.deepEqual([card().says, card().can.stop], [{ code: 'owner.finishing', furniture: here }, stop], what)
+      return false
+    })
+    assert.deepEqual(card().says, then, what)
   }
 })
 

@@ -484,6 +484,7 @@ export interface ShelfCard {
 | `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |
 | `owner.restock`, `owner.takeBack`, `owner.putBack`, `owner.store` | `product`: quello di questo viaggio | «Stai rifornendo: Burro.», «Stai riportando indietro: Burro.», «Stai rimettendo a posto: Burro.», «Stai portando in magazzino: Burro.» 💡 |
 | `owner.serve` | `furniture`: la cassa | «Stai servendo: Cassa 1.» Anche mentre ci va, e senza nessuno in fila (PA-34) 💡 |
+| `owner.finishing` | `furniture`: la cassa | «Stai finendo lo scontrino: Cassa 1.» Gli si è detto di fermarsi, o di fare altro, a metà di uno scontrino: prima lo finisce (PA-33) 💡 |
 | `dock.holding` | `crates`: quelli rimasti sul camion | Lo scarico, il primo che vale: «2 colli sono rimasti sul camion: fai posto e scendono da soli.» |
 | `dock.full` | – | «Lo scarico è pieno.» 💡 |
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |

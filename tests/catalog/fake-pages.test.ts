@@ -239,7 +239,7 @@ test('formati.md, 6: le frasi della prima riga sono quelle della tabella, una pe
     { code: 'bags.missing' }, { code: 'checkout.unserved', waiting: 3 }, { code: 'shelves.free' }, { code: 'nothing.missing' }, { code: 'modules.room' }, { code: 'modules.full' },
     { code: 'owner.idle' }, { code: 'owner.going' }, { code: 'owner.build', furniture: { id: 71, model: 'wall-shelf-small', number: 2 } },
     ...(['owner.restock', 'owner.takeBack', 'owner.putBack', 'owner.store'] as const).map((code) => ({ code, product: 'butter' })),
-    { code: 'owner.serve', furniture: { id: 60, model: 'checkout-compact', number: 1 } },
+    ...(['owner.serve', 'owner.finishing'] as const).map((code) => ({ code, furniture: { id: 60, model: 'checkout-compact', number: 1 } })),
     { code: 'dock.holding', crates: 2 }, { code: 'dock.full' }, { code: 'dock.crates', crates: 5 }, { code: 'dock.empty' },
     { code: 'truck.brings', crates: 3 }, { code: 'truck.holding', crates: 2 },
     // sono le frasi di SC-134, PA-63 e PA-64; il giorno 8 è un lunedì

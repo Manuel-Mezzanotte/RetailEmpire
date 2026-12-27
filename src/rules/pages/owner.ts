@@ -11,11 +11,13 @@ import { taskOf } from '../tasks/tasks'
 import { HIDDEN } from './parts'
 
 export function owner(state: State): OwnerPage {
-  const person = ownerOf(state), task = taskOf(state, person), isBusy = task !== undefined || person.goal !== null
+  const person = ownerOf(state), task = taskOf(state, person), isBusy = task !== undefined || person.goal !== null, { gesture } = person
+  // cominciato uno scontrino lo finisce sempre, anche se gli si è già detto di fermarsi o di fare altro (PA-33): finché dura si legge quello
+  const finishing = gesture?.kind === 'scan' && task?.work.kind !== 'serve' ? named(getById(state.furniture, gesture.checkout, 'la cassa')) : null
   const canPutBack = person.goods.length > 0 && task?.work.kind !== 'putBack'
   return {
     page: 'owner', at: state.now,
-    says: task ? about(state, person, task) : { code: isBusy ? 'owner.going' : 'owner.idle' },
+    says: finishing ? { code: 'owner.finishing', furniture: finishing } : task ? about(state, person, task) : { code: isBusy ? 'owner.going' : 'owner.idle' },
     holds: [...new Set(person.goods.map(({ product }) => product))].map((product) => ({ product, units: unitsOf(person.goods, product) })),
     can: { stop: isBusy ? null : HIDDEN, putBack: canPutBack ? whyNotWork(state, person, { kind: 'putBack' }) : HIDDEN },
   }

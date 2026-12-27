@@ -78,6 +78,25 @@ test('SC-59, SC-57 e SC-165: con la fila e nessuno alla cassa Invio preme «Serv
   }, LINE)
 })
 
+test('PA-33, SC-59: con «Fermati» a metà di uno scontrino si legge che lo si sta finendo; appena i soldi sono entrati, che non si fa niente', async () => {
+  await inShop(async (page) => {
+    await openCheckout(page)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    await card(page).getByText('Ci sei tu.', { exact: true }).waitFor({ timeout: 30_000 })
+    // il primo della fila è davanti alla cassa: lo scontrino comincia subito, e dura più di due secondi
+    await openCard(page, 'Tu', 8, 9)
+    const read = async (): Promise<string> => (await lines(card(page)))[1], money = page.locator('header').first().getByText('1.158,70 €', { exact: true })
+    assert.equal(await read(), 'Stai servendo: Cassa 1.')
+    await button(page, 'Fermati').click()
+    await card(page).getByText('Stai finendo lo scontrino: Cassa 1.', { exact: true }).waitFor()
+    // smettere ha già smesso: il pulsante non c'è più
+    assert.deepEqual([await button(page, 'Fermati').count(), await money.count()], [0, 0])
+    await card(page).getByText('Non stai facendo niente.', { exact: true }).waitFor({ timeout: 30_000 })
+    assert.equal(await money.count(), 1)
+  }, LINE)
+})
+
 test('SC-171 e SC-183: nella scheda di una cassa niente è troppo piccolo, si legge male o si taglia, nella finestra più piccola e nelle due lingue', async () => {
   for (const english of [false, true]) await inShop(async (page) => {
     if (english) {
