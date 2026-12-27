@@ -16,6 +16,16 @@ const FOOD = Object.keys(PRODUCTS).filter((product) => product !== BAGS), SHELVE
 const RACKS = ['storage-rack-small', 'cold-storage-rack']
 /** Lo stato salvato e riaperto, com'è quando torna dal sito. */
 export const reopened = (state: State): State => unpack(JSON.parse(JSON.stringify(pack(state))) as ReturnType<typeof pack>)
+/** Una bottega già montata, con la merce sui ripiani, chiusa e alle 07:00; i codici sono nell'ordine dei pezzi. Le caselle si contano dal lotto. */
+export type Piece = readonly [model: CatalogId, col: number, row: number, facing: Facing, ...goods: readonly (readonly [product: CatalogId, units: number])[]]
+export function furnishedShop(seed: number, ...pieces: readonly Piece[]): { readonly state: State; readonly ids: readonly Id[] } {
+  const state = newShop({ seed, shop: 'Bottega di prova' })
+  applyDev(state, { do: 'dev.money', more: 3_000_000 })
+  return { state, ids: pieces.map(([model, col, row, facing, ...goods]) => {
+    const reply = applyDev(state, { do: 'dev.furniture', model, place: { ...lot(col, row), facing }, goods: goods.map(([product, units]) => ({ product, units })) })
+    return reply.ok && reply.made !== undefined ? reply.made : assert.fail(`${model}: ${JSON.stringify(reply)}`)
+  }) }
+}
 const written = (state: State): string => JSON.stringify(pack(state))
 
 export class Crowd {

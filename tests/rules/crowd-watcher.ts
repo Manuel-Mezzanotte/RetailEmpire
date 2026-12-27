@@ -167,7 +167,7 @@ export class CrowdWatcher {
       // chi in quello stesso istante aveva appena finito l'elenco se ne stava già andando per conto suo
       if (visit.list.every(({ went }) => went !== null) && before.visit!.list.some(({ went }) => went === null)) continue
       const was = person.from !== null && this.isNow(person.since) ? person.from : person.cell
-      if (person.goods.length > 0) this.right(this.lineOf(person) !== undefined, 'si chiude, ha già qualcosa e non va a pagare', person)
+      if (person.goods.length > 0) { this.right(this.lineOf(person) !== undefined, 'si chiude, ha già qualcosa e non va a pagare', person); this.count('va a pagare: si chiude') }
       else {
         this.right(visit.leaving, 'si chiude, non ha niente e non se ne va', person)
         if (letter(inLot(was)) === 'S') { this.tally.closing++; this.count('mandato via') } else this.count('era ancora fuori')

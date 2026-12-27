@@ -2,23 +2,16 @@
 // aperta anche di notte. Le botteghe a caso, dove il giocatore ci mette le mani, sono in crowds.random.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, apply, check, type State } from '../../src/rules'
-import { applyDev } from '../../src/rules/commands/dev'
-import type { CatalogId, Facing, Id } from '../../src/shared/basics'
+import { advance, apply, check } from '../../src/rules'
+import type { Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { CrowdWatcher } from './crowd-watcher'
-import { reopened } from './crowds'
-import { at, newShop } from './shop'
+import { furnishedShop, reopened, type Piece } from './crowds'
+import { dice } from './random-game'
 
-type Goods = readonly [product: CatalogId, units: number]
 /** Una bottega già montata, il suo osservatore, e come si danno i comandi. */
-function shop(seed: number, ...pieces: readonly (readonly [model: CatalogId, col: number, row: number, facing: Facing, ...goods: Goods[]])[]) {
-  const state: State = newShop({ seed })
-  applyDev(state, { do: 'dev.money', more: 3_000_000 })
-  const ids = pieces.map(([model, col, row, facing, ...goods]): Id => {
-    const reply = applyDev(state, { do: 'dev.furniture', model, place: { ...at(col, row), facing }, goods: goods.map(([product, units]) => ({ product, units })) })
-    return reply.ok && reply.made !== undefined ? reply.made : assert.fail(`${model}: ${JSON.stringify(reply)}`)
-  })
+function shop(seed: number, ...pieces: readonly Piece[]) {
+  const { state, ids } = furnishedShop(seed, ...pieces)
   const watcher = new CrowdWatcher(state)
   const give = (command: Command): void => {
     const reply = apply(state, command)
@@ -30,7 +23,7 @@ function shop(seed: number, ...pieces: readonly (readonly [model: CatalogId, col
 const FULL = [
   ['wall-shelf-large', 2, 4, 1, ['spaghetti', 60]], ['wall-shelf-small', 2, 8, 1, ['rice', 5]], ['gondola-small', 6, 5, 0, ['sugar', 30], ['flour', 30]],
   ['fridge-double-door', 9, 2, 2, ['fresh-milk', 8], ['yogurt', 20], ['eggs', 8], ['mozzarella', 20], ['butter', 0]],
-] as const
+] as const satisfies readonly Piece[]
 
 test('CL-12, CL-15, CL-16, CL-17, CL-39, CL-40, CL-43, CL-51, CL-58, CL-59, CL-60, CL-61, CL-86, CL-92, CL-97, CL-134, CL-149, CL-159, SO-17 e SV-01: una giornata intera, dal mattino alla chiusura, un cliente alla volta', () => {
   const { state, ids, watcher, give, serve } = shop(41, ...FULL, ['checkout-compact', 9, 9, 1, ['paper-bags', 60]])
@@ -75,4 +68,29 @@ test('CL-143 e SV-01: salvata e riaperta a ogni sveglia di due ore piene, la par
     assert.deepEqual(copy, reopened(state), `riaperta mezzo minuto prima delle ${state.now}`)
   }
   assert.deepEqual([...doing].sort(), ['cammina', 'fermo', 'miss', 'pay', 'pick', 'wait'])
+})
+
+test('CL-17, CL-134, PA-66, PA-67, PA-69 e PA-70: aperta e chiusa a mano tutto il giorno, anche con la gente dentro: chi ha già qualcosa va a pagare, gli altri se ne vanno, e chi ha trovato chiuso ritenta una volta sola', () => {
+  const { state, ids, watcher, give, serve } = shop(41, ...FULL, ['gondola-small', 4, 8, 0, ['penne', 24], ['salt', 30]], ['checkout-compact', 9, 9, 1, ['paper-bags', 400]]), upTo = dice(12)
+  serve(ids[5])
+  while (state.now < 20 * 60 * 1_000) {
+    if (state.shop.state !== 'open') give({ do: 'shop.open' })
+    watcher.pass(4 + upTo(22))
+    if (state.shop.state === 'open') give({ do: 'shop.close' })
+    watcher.pass(upTo(3) === 0 ? 0.5 + upTo(3) : 5 + upTo(40))
+  }
+  assert.deepEqual(check(state), [])
+  for (const [what, least] of [['chiude', 20], ['riapre a metà', 4], ['arriva, rimandato', 15], ['mandato via', 5], ['va a pagare: si chiude', 5]] as const) assert.ok((watcher.seen.get(what) ?? 0) >= least, `${what}: ${watcher.seen.get(what)}`)
+})
+
+test('CL-13: chi a mezzanotte è ancora dentro, in fila a una cassa dove non serve nessuno, in quel giorno non arriva un’altra volta', () => {
+  const { state, ids, watcher, give, serve } = shop(23, ...FULL, ['checkout-compact', 9, 9, 1, ['paper-bags', 400]])
+  give({ do: 'shop.hours', week: Array.from({ length: 7 }, () => [{ from: 0, to: 1_440 }]) })
+  give({ do: 'shop.open' })
+  watcher.pass(17 * 60)
+  const inside = state.people.flatMap(({ visit }) => (visit ? [visit.group] : []))
+  assert.ok(inside.length >= 40, `${inside.length} dentro`)
+  serve(ids[4])
+  watcher.pass(24 * 60)
+  assert.deepEqual([check(state), state.people.filter(({ visit }) => visit?.day === 1).length], [[], 0])
 })
