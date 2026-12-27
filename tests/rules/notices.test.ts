@@ -1,5 +1,5 @@
 // Gli avvisi (docs/tecnica/regole.md, 10): quando nascono, cambiano, si chiudono e si riaprono; dove portano; le icone, che vanno con loro.
-// I codici stanno in fondo ai nomi: in vista gli avvisi li mette il tablet, e quelle regole sono finite quando lo sono tutte e due le parti.
+// Che cosa se ne vede sul tablet lo prova tests/ui/notices.game.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, fingerprint, pack, readPage, takeFrame, unpack, type State } from '../../src/rules'
@@ -55,7 +55,7 @@ function emptyShelf(state: State, product: CatalogId, col = 4): Id {
   return furniture
 }
 
-test('un prodotto finito è un avviso solo, e dice sempre il rimedio di adesso: ordina, arriva alle, rifornisci (SC-131, SC-125)', () => {
+test('SC-131 e SC-125: un prodotto finito è un avviso solo, e dice sempre il rimedio di adesso: ordina, arriva alle, rifornisci', () => {
   const state = newShop(), furniture = emptyShelf(state, 'rice')
   pass(state, 1)
   const { id, ...first } = last(state, 'product.missing')
@@ -78,7 +78,7 @@ test('un prodotto finito è un avviso solo, e dice sempre il rimedio di adesso: 
   assert.deepEqual(all(state, 'product.missing').map((one) => [one.id, one.since, one.until]), [[id, 421_000, state.now]])
 })
 
-test('se la merce la sta già portando il proprietario si legge quello, per le buste solo sulla cassa dove va; fermandolo torna «rifornisci» (SC-57, SC-131)', () => {
+test('SC-57 e SC-131: se la merce la sta già portando il proprietario si legge quello, per le buste solo sulla cassa dove va; fermandolo torna «rifornisci»', () => {
   const state = newShop(), rice = emptyShelf(state, 'rice'), one = put(state, ['checkout-compact', 9, 9, E]), two = put(state, ['checkout-compact', 5, 9, E])
   /** Il rimedio di ogni avviso, in ordine: le due casse e il riso. */
   const remedies = (): unknown => [one, two, 'rice'].map((which) => { const notice = open(state).find((candidate) => candidate.about === which); return notice && [notice.data.then, notice.goTo.furniture] })
@@ -101,7 +101,7 @@ test('se la merce la sta già portando il proprietario si legge quello, per le b
   assert.deepEqual([remedies(), last(state, 'product.missing').until !== null], [[['restock', one], ['restock', two], undefined], true])
 })
 
-test('ciò che è arrivato ma aspetta sul camion non ha più un’ora: si legge di fare posto, e il clic porta allo scarico (ME-35, SC-131)', () => {
+test('ME-35 e SC-131: ciò che è arrivato ma aspetta sul camion non ha più un’ora: si legge di fare posto, e il clic porta allo scarico', () => {
   const state = newShop(), rice = emptyShelf(state, 'rice'), checkout = put(state, ['checkout-compact', 9, 9, E]), others = [emptyShelf(state, 'penne', 6), emptyShelf(state, 'penne', 8)]
   const dock = { cell: lot(18, 9), page: { page: 'dock' } }, says = (which: Notice['about']): unknown => { const { data, goTo } = open(state).find((one) => one.about === which)!; return [data.then, data.at, goTo] }
   for (let crate = 0; crate < 6; crate++) toDock(state, crate, 'penne', 24)
@@ -117,7 +117,7 @@ test('ciò che è arrivato ma aspetta sul camion non ha più un’ora: si legge 
   assert.ok(later.arrives > state.now)
 })
 
-test('se un prodotto ha due ripiani conta tutta la sala: finché su uno ce n’è, niente avviso (SQ-156, SC-131)', () => {
+test('SQ-156 e SC-131: se un prodotto ha due ripiani conta tutta la sala: finché su uno ce n’è, niente avviso', () => {
   const state = newShop(), empty = emptyShelf(state, 'rice'), full = put(state, ['wall-shelf-small', 6, 2, S])
   toShelf(state, full, 1, 'rice', 5)
   pass(state, 1)
@@ -132,7 +132,7 @@ test('se un prodotto ha due ripiani conta tutta la sala: finché su uno ce n’�
   assert.deepEqual(open(state).filter(({ code }) => code === 'product.missing').map((one) => one.about), ['salt'])
 })
 
-test('se un problema torna entro un’ora si riapre lo stesso avviso, dopo ne nasce un altro (SC-125)', () => {
+test('SC-125: se un problema torna entro un’ora si riapre lo stesso avviso, dopo ne nasce un altro', () => {
   const state = newShop(), furniture = emptyShelf(state, 'rice')
   toHand(state, 'rice', 10)
   pass(state, 1)
@@ -155,7 +155,7 @@ test('se un problema torna entro un’ora si riapre lo stesso avviso, dopo ne na
   assert.deepEqual(all(state, 'product.missing').map(({ since, until: over, read: seen }) => [since, over, seen]), [[state.now, null, false], [first.since, again, true]])
 })
 
-test('ciò che cambia un’icona si vede nell’istante in cui succede, non al minuto dopo (SC-132)', () => {
+test('SC-132: ciò che cambia un’icona si vede nell’istante in cui succede, non al minuto dopo', () => {
   const state = newShop(), furniture = emptyShelf(state, 'rice'), customer = enter(state, { kind: 'customer', look: 0, wardrobe: 1, cell: cellNumber(at(8, 8)), facing: 0 })
   toShelf(state, furniture, 1, 'rice', 3)
   setWake(state, 'person', customer, 421_250)
@@ -175,7 +175,7 @@ test('ciò che cambia un’icona si vede nell’istante in cui succede, non al m
   assert.deepEqual(looks(), [[], null])
 })
 
-test('ogni cassa avverte per le sue buste, da 50 in giù; senza più buste da nessuna parte porta a ordinarle (ME-112, SC-131)', () => {
+test('ME-112 e SC-131: ogni cassa avverte per le sue buste, da 50 in giù; senza più buste da nessuna parte porta a ordinarle', () => {
   const state = newShop(), one = put(state, ['checkout-compact', 9, 9, E]), two = put(state, ['checkout-compact', 5, 9, E])
   const bags = (): unknown[] => open(state).filter(({ code }) => code === 'checkout.bags').map(({ about: which, level, data, goTo }) => [which, level, data, goTo]).sort()
   const named = (id: Id): unknown => { const { model, number } = getById(state.furniture, id, 'l’arredo'); return { id, model, number } }
@@ -245,7 +245,7 @@ test('SC-131, PA-127 e SC-126: chiuso, e nessuna cassa pronta ha una busta: per 
   assert.deepEqual(bags().map(([which, level, stops]) => [which, level, stops]), [[one, 'urgent', 'opening'], [two, 'urgent', 'opening']], 'appena chiude, non al minuto dopo')
 })
 
-test('non c’è niente in vendita: solo se c’è un ripiano da riempire, o se è aperto; le buste di una cassa non si vendono (PA-65, SC-131)', () => {
+test('PA-65 e SC-131: non c’è niente in vendita: solo se c’è un ripiano da riempire, o se è aperto; le buste di una cassa non si vendono', () => {
   const state = newShop(), checkout = put(state, ['checkout-compact', 9, 9, E]), rack = put(state, ['storage-rack-small', 15, 2, S])
   toShelf(state, checkout, 1, 'paper-bags', 100)
   toShelf(state, rack, 1, 'rice', 20)
@@ -265,7 +265,7 @@ test('non c’è niente in vendita: solo se c’è un ripiano da riempire, o se 
   assert.deepEqual(open(state), [])
 })
 
-test('il magazzino è pieno solo se manca il posto, non lo scaffale: conta i colli che lì starebbero (SC-131, ME-36)', () => {
+test('SC-131 e ME-36: il magazzino è pieno solo se manca il posto, non lo scaffale: conta i colli che lì starebbero', () => {
   const state = newShop(), full = (): unknown => open(state).filter(({ code }) => code === 'stockroom.full').map(({ level, about: which, data, goTo }) => [level, which, data, goTo])
   const says = (crates: number): unknown => [['warning', null, { crates }, { cell: lot(18, 9), page: { page: 'dock' } }]]
   toDock(state, 0, 'rice', 10)
@@ -314,7 +314,7 @@ test('il magazzino è pieno solo se manca il posto, non lo scaffale: conta i col
   assert.deepEqual([last.tasks, last.dock[0], shelf(last, only, 2).units], [[], null, 100])
 })
 
-test('ciò che non trova posto resta sul camion, e si dice; quando scende l’avviso si chiude e il conto del giorno torna, senza rifarsi leggere (ME-35, SC-131)', () => {
+test('ME-35 e SC-131: ciò che non trova posto resta sul camion, e si dice; quando scende l’avviso si chiude e il conto del giorno torna, senza rifarsi leggere', () => {
   const state = newShop(), { arrives } = onTheWay(state, 30, [['rice', 75]])
   advance(state, arrives)
   sound(state)
@@ -340,7 +340,7 @@ test('ciò che non trova posto resta sul camion, e si dice; quando scende l’av
   assert.deepEqual([all(state, 'delivery.arrived').length, last(state, 'delivery.arrived')], [1, { ...day, read: true, until: arrives, data: { crates: 8, stockroom: 0, dock: 8 } }])
 })
 
-test('le consegne di un giorno sono un avviso solo, che torna da leggere con l’ora dell’ultima; un collo diviso conta allo scarico (ME-41, SC-131)', () => {
+test('ME-41 e SC-131: le consegne di un giorno sono un avviso solo, che torna da leggere con l’ora dell’ultima; un collo diviso conta allo scarico', () => {
   const state = newShop(), rack = put(state, ['storage-rack-small', 15, 2, S])
   // posto per venticinque pezzi di riso: due colli e mezzo
   toShelf(state, rack, 1, 'rice', 75)
@@ -357,7 +357,7 @@ test('le consegne di un giorno sono un avviso solo, che torna da leggere con l�
   assert.deepEqual(all(state, 'delivery.arrived').map(({ data, since }) => [data, since]), [[{ crates: 1, stockroom: 0, dock: 1 }, later.arrives], [{ crates: 5, stockroom: 2, dock: 3 }, second.arrives]])
 })
 
-test('un pacco arrivato si chiude nell’istante in cui è montato, e nasce quello dell’arredo pronto; letto non basta, finché non ha un prodotto (CO-58, CO-63, SC-126)', () => {
+test('CO-58, CO-63 e SC-126: un pacco arrivato si chiude nell’istante in cui è montato, e nasce quello dell’arredo pronto; letto non basta, finché non ha un prodotto', () => {
   const state = newShop(), icons = (): unknown[] => takeFrame(state).changes.filter((change) => change.is === 'icon').map((change) => { const { icon, at: when } = change as Extract<Change, { is: 'icon' }>; return [icon, when] })
   // comprato a metà di un minuto, arriva a metà di un minuto
   advance(state, 421_234)
@@ -388,7 +388,7 @@ test('un pacco arrivato si chiude nell’istante in cui è montato, e nasce quel
   assert.deepEqual(open(state).filter(({ code }) => code === 'furniture.ready'), [])
 })
 
-test('una cassa montata dice che da lì si serve, uno scaffale del retro che riceve la merce: letti, sono finiti; venduti, anche (SC-126, SC-131)', () => {
+test('SC-126 e SC-131: una cassa montata dice che da lì si serve, uno scaffale del retro che riceve la merce: letti, sono finiti; venduti, anche', () => {
   for (const [model, then, col, row] of [['checkout-compact', 'serve', 9, 9], ['storage-rack-small', 'store', 15, 2]] as const) {
     const state = newShop(), id = put(state, [model, col, row, S], 'parcel')
     must(state, { do: 'owner.work', work: { kind: 'build', furniture: id } })
@@ -409,7 +409,7 @@ test('una cassa montata dice che da lì si serve, uno scaffale del retro che ric
   assert.equal(all(state, 'furniture.ready').length, 1)
 })
 
-test('a mezzanotte il conto del giorno è un avviso, con l’utile di quel giorno; letto, è finito (SO-34, SC-126)', () => {
+test('SO-34 e SC-126: a mezzanotte il conto del giorno è un avviso, con l’utile di quel giorno; letto, è finito', () => {
   const state = newShop()
   buyGoods(state, ['rice', 2], ['salt', 1])
   advance(state, DAY - 1)
@@ -424,7 +424,7 @@ test('a mezzanotte il conto del giorno è un avviso, con l’utile di quel giorn
   assert.deepEqual(all(state, 'day.closed').map(({ data, until }) => [data, until]), [[{ day: 2, profit: 0 }, null], [{ day: 1, profit: -300 }, DAY]])
 })
 
-test('quelli finiti, e quelli che nessuno ha letto, si ritrovano per sette giorni; un problema che c’è ancora resta (SC-130)', () => {
+test('SC-130: quelli finiti, e quelli che nessuno ha letto, si ritrovano per sette giorni; un problema che c’è ancora resta', () => {
   const state = newShop(), furniture = emptyShelf(state, 'rice')
   emptyShelf(state, 'salt', 6)
   pass(state, 1)
@@ -444,7 +444,7 @@ test('quelli finiti, e quelli che nessuno ha letto, si ritrovano per sette giorn
   assert.equal(last(state, 'product.missing').since, 421_000)
 })
 
-test('la finestrella va dal più grave, poi dal più recente; «sette giorni» mostra anche quelli finiti (SC-124)', () => {
+test('SC-124: la finestrella va dal più grave, poi dal più recente; «sette giorni» mostra anche quelli finiti', () => {
   const state = newShop(), rice = emptyShelf(state, 'rice')
   put(state, ['storage-rack-small', 15, 2, S], 'parcel')
   pass(state, 1)
@@ -460,7 +460,7 @@ test('la finestrella va dal più grave, poi dal più recente; «sette giorni» m
   assert.deepEqual((readPage(state, { page: 'notices', show: 'mese' }) as NoticesPage).notices, open(state))
 })
 
-test('la campana conta quelli da leggere, ha il colore del più grave ancora aperto, e per cinque minuti dice i nuovi (SC-124, SC-129)', () => {
+test('SC-124 e SC-129: la campana conta quelli da leggere, ha il colore del più grave ancora aperto, e per cinque minuti dice i nuovi', () => {
   const state = newShop(), look = (): unknown => { const { unread, worst, fresh } = bell(state); return [unread, worst, fresh.map((one) => one.about)] }
   assert.deepEqual(look(), [0, null, []])
   put(state, ['storage-rack-small', 15, 2, S], 'parcel')
@@ -499,7 +499,7 @@ test('la campana conta quelli da leggere, ha il colore del più grave ancora ape
   assert.deepEqual(look(), [1, 'warning', []])
 })
 
-test('leggere un avviso che non c’è più, o due volte, non rompe niente; una mossa scritta male si rifiuta (SC-126)', () => {
+test('SC-126: leggere un avviso che non c’è più, o due volte, non rompe niente; una mossa scritta male si rifiuta', () => {
   const state = newShop()
   advance(state, DAY)
   const { id } = last(state, 'day.closed')
@@ -543,7 +543,7 @@ test('di colpo, un decimo alla volta o a salti qualsiasi gli avvisi sono gli ste
   assert.equal(fingerprint(steps), fingerprint(leap))
 })
 
-test('l’icona e l’avviso compaiono e spariscono insieme: scatola vuota sul ripiano finito e sulla cassa senza buste, chiave sul pacco (AS-103, SC-132)', () => {
+test('SC-132: l’icona e l’avviso compaiono e spariscono insieme: scatola vuota sul ripiano finito e sulla cassa senza buste, chiave sul pacco (di AS-103 qui c’è solo quale icona)', () => {
   const state = newShop(), fridge = put(state, ['fridge-single-door', 5, 2, S]), checkout = put(state, ['checkout-compact', 9, 9, E]), other = put(state, ['fridge-single-door', 8, 2, S])
   /** L'icona di ognuno, tranne ciò che sta sul piazzale: c'era già. */
   const icons = (): unknown => state.furniture.filter(({ model }) => !isYard(model)).map(({ id }) => viewer.iconOf(id))

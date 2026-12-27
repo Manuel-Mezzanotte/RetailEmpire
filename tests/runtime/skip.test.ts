@@ -17,7 +17,7 @@ const minutes = (many: number) => { let left = many; return () => --left <= 0 }
 /** Di ogni busta, che cos'è e l'ora che porta. */
 const told = (messages: readonly FromRules[]): unknown[] => messages.map((message) => (message.kind === 'skipping' ? [message.kind, (message.now - SEVEN) / 1_000, (message.until - SEVEN) / 1_000] : message.kind === 'page' ? [message.kind, message.key] : message.kind))
 
-test('SC-137 e regole.md, 11: la mossa risponde subito, poi a ogni pezzo si legge a che ora si è, e alla fine arrivano lo stato completo e le pagine', () => {
+test('SC-137: la mossa risponde subito, poi a ogni pezzo si legge a che ora si è, e alla fine arrivano lo stato completo e le pagine', () => {
   const { rules, say, take, state } = openedRules()
   say({ kind: 'watch', key: 'riepilogo', page: { page: 'skipped' } })
   say({ kind: 'command', n: 1, command: go(2, 3) })
