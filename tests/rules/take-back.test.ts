@@ -300,6 +300,19 @@ test('perché non si può riportare in magazzino: il primo motivo che vale, e il
   assert.deepEqual(apply(closed, takeBack(far, 1)), refused({ code: 'walk.noWay' }))
 })
 
+test('ME-102: di più ripiani il motivo parla sempre del primo, ovunque sia il proprietario, e qualunque sia l’ordine in cui li si sceglie', () => {
+  // un ripiano di riso e uno di zucchero, nessuno scaffale nel retro e lo scarico pieno: i due prodotti stanno sui due lati di una gondola
+  const state = shopWith(['gondola-small', 6, 5, S]), [gondola] = lastIds(state, 1), { length } = getById(state.furniture, gondola, 'la gondola').shelves
+  toShelf(state, gondola, 1, 'rice', 10)
+  toShelf(state, gondola, length, 'sugar', 10)
+  for (let crate = 0; crate < 6; crate++) toDock(state, crate, 'penne', 24)
+  const needs = refused({ code: 'rack.needed', product: 'rice', keeps: 'normal' }), all = Array.from({ length }, (_, index) => index + 1)
+  for (const [col, row] of [[6, 4], [6, 7], [2, 2], [13, 11]] as const) {
+    standAt(state, col, row)
+    for (const shelves of [all, all.toReversed()]) assert.deepEqual(order(state, takeBack(gondola, ...shelves)), needs, `da ${col}, ${row}`)
+  }
+})
+
 test('nella scheda «Riporta in magazzino» c’è su ogni ripiano in sala, spento se è vuoto; e quella del proprietario dice che cosa riporta (SC-59, SC-60)', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 17, 2, S], ['checkout-compact', 8, 8, S]), [fridge, cold, checkout] = lastIds(state, 3)
   const buttons = (of: Id) => (readPage(state, { page: 'furniture', of }) as FurniturePage).shelves.map(({ can }) => can.takeBack)

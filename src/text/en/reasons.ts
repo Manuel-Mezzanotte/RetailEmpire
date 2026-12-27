@@ -99,6 +99,7 @@ export const reasons: ReasonTexts = {
   'restock.full': 'Everything is already full',
   'restock.nothing': ({ product, arrives }) =>
     `${nameOf(product).en}: ${arrives === undefined ? 'nothing to bring' : `arriving at ${hour(arrives)}`}`,
+  'restock.aboard': ({ product }) => `${nameOf(product).en}: still on the truck, make room and it comes off`,
   'rack.needed': ({ product, keeps }) => `${nameOf(product).en}: it needs a ${{ normal: 'storage rack', cold: 'refrigerated rack', frozen: 'walk-in freezer' }[keeps]}`,
   'takeBack.noRoom': ({ units }) => noRoomFor(units),
   'takeBack.nothing': 'There’s nothing to take back here',
@@ -107,6 +108,7 @@ export const reasons: ReasonTexts = {
 
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'You can’t get there from here.',
+  'open.nothing': 'To open, you need a checkout and paper bags.',
   'open.noCheckout': 'To open, you need a checkout that’s ready.',
   'open.noBags': (bags) => `To open, you need paper bags: ${whereBags(bags)}.`,
   'skip.open': 'Close the store first.',

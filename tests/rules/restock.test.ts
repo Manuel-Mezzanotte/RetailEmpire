@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getFurniture, getProduct, holds } from '../../src/catalog'
-import { advance, apply, check, fingerprint, pack, takeFrame, unpack, type State } from '../../src/rules'
+import { advance, apply, check, fingerprint, pack, readPage, takeFrame, unpack, type State } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
 import { ownerOf } from '../../src/rules/people/owner'
 import { leave } from '../../src/rules/people/people'
@@ -17,6 +17,8 @@ import { giveTask } from '../../src/rules/tasks/tasks'
 import { cellNumber, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { ACTION, NONE, readSegments } from '../../src/shared/frame'
+import type { NoticesPage } from '../../src/shared/pages/notices'
+import { sayReason } from '../../src/text'
 import { assign, buyFrom, helper, inHand, label, restock, restockProduct, standAt, story, takeBack, whole, work } from './errands'
 import { E, N, S, W, put, shopWith, type Piece } from './placing'
 import { at, go, inLot, must, newShop, order, pass, sound } from './shop'
@@ -790,12 +792,17 @@ test('perché non si può rifornire: il primo motivo della tabella di ME-102, e 
   assert.deepEqual([state.tasks, ownerOf(state).goal], [[], null])
 })
 
-test('una consegna rimasta a bordo non ha più un’ora: il motivo non la dice', () => {
+test('ME-102 e ME-35: se è rimasta tutta sul camion il motivo dice di fare posto, come l’avviso; anche se dell’altra arriva dopo', () => {
   const { state, shelf } = pantry('penne')
   for (const crate of [0, 1, 2, 3, 4, 5]) toDock(state, crate, 'rice', 10)
   advance(state, onTheWay(state, 30, [['penne', 24]]).arrives)
   assert.equal(state.truck.doing, 'here')
-  assert.deepEqual(order(state, restock(shelf, 1)), { ok: false, why: { code: 'restock.nothing', product: 'penne' } })
+  const aboard = { ok: false, why: { code: 'restock.aboard', product: 'penne' } }
+  assert.deepEqual([order(state, restock(shelf, 1)), order(state, restockProduct('penne'))], [aboard, aboard])
+  onTheWay(state, 30, [['penne', 24]])
+  assert.deepEqual(order(state, restock(shelf, 1)), aboard)
+  assert.deepEqual((readPage(state, { page: 'notices' }) as NoticesPage).notices.find(({ code }) => code === 'product.missing')?.data, { then: 'aboard' })
+  assert.equal(sayReason({ code: 'restock.aboard', product: 'penne' }, 'it'), 'Penne: la merce è ancora sul camion, fai posto e scende')
 })
 
 test('se allo scarico, o al ripiano, non si arriva, non parte; se la strada si chiude smette (PA-38)', () => {

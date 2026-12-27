@@ -93,6 +93,11 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **Un numero per ogni unione.** Se in una unione arrivano due rami che cambiano lo stato, i loro cambiamenti stanno nella stessa conversione. *Perché:* conta ciò che è arrivato nella vetrina, dove qualcuno può aver salvato; ciò che sta solo in un ramo non l'ha salvato nessuno.
 
+| Formato | Che cosa è cambiato | Dove si converte |
+|---|---|---|
+| 1 | Il primo messo da parte: lo stato della diciottesima unione, `f0c0421` | – |
+| 2 | I prezzi scelti dal giocatore, `money.prices` (SO-05). In una partita del formato 1 non ce n'è nessuno, perché non si potevano cambiare | `from-1-to-2-prices.ts` |
+
 - **Si converte nel browser, quando si apre.** Una conversione per passo, in `src/rules/saves/`: `from-2-to-3.ts`, `from-3-to-4.ts`. Una partita vecchia le attraversa tutte in fila. Al sito arriva convertita con il primo salvataggio.
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Lavora sullo stato già aperto, con le righe al loro posto, e non sulle tabelle per colonne della sezione 2. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
 - **Dopo la conversione i `totals` devono essere quelli del file.** Se non tornano, o se qualcosa manca, la partita non si apre, lo slot resta com'era e si legge il messaggio di PA-119.

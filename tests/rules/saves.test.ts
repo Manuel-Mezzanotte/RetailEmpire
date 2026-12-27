@@ -128,7 +128,6 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
   const good = file(state)
   assert.equal(why(good), 'aperta')
   assert.equal(good.format, FORMAT)
-  assert.equal(FORMAT, 1)
   assert.equal(why({ ...good, format: FORMAT + 1 }), 'newer')
   for (const [name, bad] of Object.entries({
     'senza formato': { ...good, format: undefined }, 'formato zero': { ...good, format: 0 },
@@ -227,7 +226,8 @@ test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una
     if (!kind.endsWith('[]')) tryWith(kind, 'manca', (holder, key) => { delete holder[key] })
     for (const sample of SAMPLES) if (!types.has(typeOf(sample))) tryWith(kind, `è ${JSON.stringify(sample)}`, (holder, key) => { holder[key] = sample })
   }
-  assert.deepEqual(opened, [])
+  // chi non dice che cosa è fermo non è urgente: così sono gli avvisi salvati prima che lo si scrivesse, e al primo sguardo si aggiornano
+  assert.deepEqual(opened, ['.notices[].data.stops: manca'])
 })
 
 test('salvataggi, 3: con una voce di troppo, una parola che non esiste o un arredo che non è più nel catalogo la partita non si apre (PA-119)', () => {
