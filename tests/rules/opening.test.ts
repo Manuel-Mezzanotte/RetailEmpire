@@ -8,6 +8,7 @@ import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
 import type { Opening } from '../../src/shared/commands'
 import type { OpeningPage } from '../../src/shared/pages/opening'
+import { sayReason } from '../../src/text'
 import { customerAt, restock } from './errands'
 import { E, put } from './placing'
 import { at, must, newShop, order, pass, sound } from './shop'
@@ -49,7 +50,7 @@ test('PA-59 e PA-60: si propone dalle 08:00 alle 20:00 tutti i giorni, ma finch�
   assert.deepEqual([state.shop.state, turns(state), page(state).says], ['closed', [], { code: 'shop.notYetOpened' }])
   // un «Apri ora» rifiutato non è il primo riuscito
   const bare = newShop()
-  assert.deepEqual(order(bare, OPEN), { ok: false, why: { code: 'open.noCheckout' } })
+  assert.deepEqual(order(bare, OPEN), { ok: false, why: { code: 'open.nothing' } })
   put(bare, ['checkout-compact', 9, 9, E])
   until(bare, 2, '12:00')
   assert.equal(bare.shop.state, 'closed')
@@ -238,6 +239,23 @@ test('PA-127: serve almeno una busta in una cassa pronta, e si legge la prima fr
   pass(state, 30)
   assert.equal(why(), null)
   assert.equal(state.shop.state, 'open')
+})
+
+test('PA-127 e PA-64: se mancano la cassa e le buste si legge subito, in una frase sola; appena le buste ci sono, o arrivano, manca solo la cassa', () => {
+  const why = (state: State) => { const reply = order(state, OPEN); return reply.ok ? null : reply.why }
+  const state = newShop()
+  assert.deepEqual([why(state), page(state).can.open], [{ code: 'open.nothing' }, { code: 'open.nothing' }])
+  assert.deepEqual([sayReason({ code: 'open.nothing' }, 'it'), sayReason({ code: 'open.nothing' }, 'en')], ['Per aprire servono una cassa e le buste di carta.', 'To open, you need a checkout and paper bags.'])
+  // una cassa comprata, ma non ancora montata, non cambia niente: le buste mancano ancora
+  const till = put(state, ['checkout-compact', 9, 9, E], 'parcel')
+  assert.deepEqual(why(state), { code: 'open.nothing' })
+  onTheWay(state, 20, [[BAGS, 100]])
+  assert.deepEqual(why(state), { code: 'open.noCheckout' }, 'in viaggio')
+  pass(state, 21)
+  assert.deepEqual(why(state), { code: 'open.noCheckout' }, 'allo scarico')
+  must(state, { do: 'owner.work', work: { kind: 'build', furniture: till } })
+  pass(state, 60)
+  assert.deepEqual(why(state), { code: 'open.noBags', then: 'restock' })
 })
 
 test('PA-65: scaffali vuoti e nessuno alla cassa non impediscono di aprire: c’è solo un avviso', () => {

@@ -185,10 +185,12 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `shelf.tooBig`, `shelf.tooTall` | – | ME-102 |
 | `restock.full` | – | ME-102 |
 | `restock.nothing` | `product`, `arrives` se è in viaggio | ME-102 |
+| `restock.aboard` | `product` | ME-102: è arrivata, ma aspetta sul camion che si faccia posto (ME-35) |
 | `rack.needed` | `product`; `keeps`: che scaffale gli serve nel retro, `normal`, `cold` o `frozen` | ME-102 |
 | `takeBack.noRoom` | `units` | ME-102 |
 | `takeBack.nothing`, `store.nothing`, `putBack.nothing` | – | Il ripiano, lo scarico o le mani sono vuoti 💡 |
 | `walk.noWay` | – | PA-38 |
+| `open.nothing` | – | PA-127: mancano la cassa e le buste |
 | `open.noCheckout` | – | PA-64 |
 | `open.noBags` | `then`, come in `product.missing` (sezione 7) | PA-127 |
 | `skip.open`, `skip.noOpening`, `skip.always` | – | PA-85 |
@@ -495,7 +497,7 @@ export interface ShelfCard {
 | `shop.closedUntil` | `at`, `today`; `closing`, se dentro c'è ancora qualcuno | «Chiuso. Riapre lunedì alle 08:00.» |
 | `shop.closedAlways` | `closing` | «Chiuso finché non premi “Apri ora”.» |
 | `shop.notYetOpened` | – | «Chiuso. La prima volta si apre a mano.» |
-| `shop.cannotOpen` | `closing`; `why`, il motivo: `open.noCheckout` o `open.noBags` | «Chiuso. Per aprire serve una cassa pronta.» |
+| `shop.cannotOpen` | `closing`; `why`, il motivo: `open.nothing`, `open.noCheckout` o `open.noBags` | «Chiuso. Per aprire serve una cassa pronta.» |
 
 `left` è a minuti interi, per eccesso: un minuto cominciato conta intero. *Perché:* come `minute`, la scheda torna una volta al minuto.
 
@@ -525,7 +527,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | Codice, fase 1 | Livello | Dati |
 |---|---|---|
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
-| `checkout.bags` | `warning`; dal giro 3 `urgent`, se per questo qualcuno aspetta o non si può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
+| `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
 | `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `aboard`, è arrivata ma aspetta sul camion che si faccia posto (ME-35); `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |

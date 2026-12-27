@@ -10,7 +10,7 @@ import { readHere, withOwn } from '@/ui/notices/own'
 /** Le 11:24 del giorno 34, che è un sabato. */
 const MINUTE = 1_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, now = 33 * DAY + 11 * HOUR + 24 * MINUTE
 
-test('SC-127: un avviso porta alla scheda di un arredo o dello scarico, alla pagina di un prodotto, al magazzino, a Costruisci o alle impostazioni', () => {
+test('SC-127: un avviso porta alla scheda di un arredo o dello scarico, alla pagina di un prodotto, al magazzino, al conto di un giorno, a Costruisci o alle impostazioni', () => {
   const ways: readonly (readonly [Notice['goTo'], unknown])[] = [
     [{ furniture: 7 }, { to: 'card', of: 7 }],
     [{ cell: { col: 60, row: 70, floor: 0 }, page: { page: 'dock' } }, { to: 'card', of: 'dock' }],
@@ -19,8 +19,10 @@ test('SC-127: un avviso porta alla scheda di un arredo o dello scarico, alla pag
     // Costruisci si apre sull'elenco intero, non sulla pagina di un arredo o su una ricerca rimasta lì
     [{ page: { page: 'build' } }, { to: 'build', at: { category: 'all', search: '', first: 0, of: null } }],
     [{ page: { page: 'settings' } }, { to: 'settings' }],
+    // senza un giorno, il conto è quello di oggi
+    [{ page: { page: 'account', of: 33 } }, { to: 'finance', at: { page: 'account', day: 33 } }], [{ page: { page: 'account' } }, { to: 'finance', at: { page: 'account', day: null } }],
     // un arredo che non c'è più, e una pagina che arriva più avanti
-    [{}, null], [{ page: { page: 'account', of: 33 } }, null],
+    [{}, null], [{ page: { page: 'marketing' } }, null],
   ]
   for (const [goTo, goal] of ways) assert.deepEqual(goalOf(goTo), goal, JSON.stringify(goTo))
 })

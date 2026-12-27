@@ -7,7 +7,7 @@ const { money, count, outOf, hour, weekday, duration } = format.en
 
 export const bars: typeof italian = {
   sections: {
-    buttons: { build: 'Build', products: 'Products', settings: 'Settings' },
+    buttons: { build: 'Build', products: 'Products', finance: 'Finance', settings: 'Settings' },
   },
   top: {
     buttons: { pause: 'Pause', resume: 'Resume' },

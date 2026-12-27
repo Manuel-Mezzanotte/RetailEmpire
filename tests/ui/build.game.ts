@@ -108,12 +108,12 @@ test('SC-72: gli arredi stanno in riquadri, a pagine: «1 / 34»; alle due estre
   }, 'show=later')
 })
 
-test('SC-74: in un riquadro si leggono immagine, nome, misure e, sulla stessa riga, prezzo e «Compra»', async () => {
+test('SC-74: in un riquadro si leggono immagine, nome, misure, quanti prodotti tiene e, sulla stessa riga, prezzo e «Compra»', async () => {
   await inTablet(async (page) => {
     const wanted: Readonly<Record<string, readonly [size: string, price: string]>> = {
-      'Scaffale a parete piccolo': ['1 × 1', '150 €'], 'Scaffale a parete grande': ['2 × 1', '380 €'], 'Gondola doppia piccola': ['2 × 1', '350 €'],
-      'Frigorifero a una porta': ['1 × 1', '1.000 €'], 'Frigorifero a due porte': ['2 × 1', '1.250 €'], 'Cassa compatta': ['1 × 1', '600 €'],
-      'Scaffale industriale piccolo': ['1 × 1', '260 €'], 'Scaffale refrigerato': ['2 × 1', '900 €'],
+      'Scaffale a parete piccolo': ['1 × 1 · un prodotto', '150 €'], 'Scaffale a parete grande': ['2 × 1 · un prodotto', '380 €'], 'Gondola doppia piccola': ['2 × 1 · fino a 2 prodotti', '350 €'],
+      'Frigorifero a una porta': ['1 × 1 · fino a 5 prodotti', '1.000 €'], 'Frigorifero a due porte': ['2 × 1 · fino a 10 prodotti', '1.250 €'], 'Cassa compatta': ['1 × 1', '600 €'],
+      'Scaffale industriale piccolo': ['1 × 1 · fino a 2 prodotti', '260 €'], 'Scaffale refrigerato': ['2 × 1 · fino a 2 prodotti', '900 €'],
     }
     for (const [name, [size, price]] of Object.entries(wanted)) {
       const one = box(page, name)
@@ -134,7 +134,7 @@ test('SC-74, SC-10, SO-65: se i soldi non bastano, al posto di «Compra» si leg
     await page.mouse.click(650, 260)
     await button(page, 'Costruisci').click()
     await box(page, 'Frigorifero a due porte').getByText('Ti mancano 50 €').waitFor()
-    assert.deepEqual(await lines(box(page, 'Frigorifero a due porte')), ['Frigorifero a due porte', '2 × 1', '1.250 €', 'Ti mancano 50 €'])
+    assert.deepEqual(await lines(box(page, 'Frigorifero a due porte')), ['Frigorifero a due porte', '2 × 1 · fino a 10 prodotti', '1.250 €', 'Ti mancano 50 €'])
     assert.equal(await box(page, 'Frigorifero a una porta').getByRole('button', { name: 'Compra' }).count(), 1)
     // anche nella sua pagina il prezzo c'è e «Compra» no; Invio non lo compra
     await box(page, 'Frigorifero a due porte').getByRole('button').click()

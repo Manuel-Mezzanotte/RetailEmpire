@@ -9,7 +9,10 @@ import { checkTablet } from './tablet-by-hand'
 
 const GAMES = 400, MOVES = 40
 
-/** Quante volte, almeno, un pulsante spento ha letto quel motivo: quelli di ME-102 e CO-80 che nella fase 1 possono capitare. */
+/**
+ * Quante volte, almeno, un pulsante spento ha letto quel motivo: quelli di ME-102 e CO-80 che nella fase 1 possono capitare. Quello della merce
+ * rimasta sul camion qui è troppo raro: è in goods-corners.test.ts.
+ */
 const REASONS: Readonly<Record<string, readonly string[]>> = {
   Paga: ['order.noRoom', 'money.short'],
   Rifornisci: ['restock.full', 'restock.nothing', 'restock.nothing, in arrivo', 'rack.needed', 'takeBack.noRoom', 'impossible'],
@@ -26,6 +29,7 @@ const REASONS: Readonly<Record<string, readonly string[]>> = {
 /** Gli avvisi della merce, con i loro rimedi (SC-131). Quello di ciò che aspetta sul camion è in goods-corners.test.ts. */
 const NOTICES = [
   ...['checkout.bags', 'product.missing'].flatMap((code) => ['coming', 'restock', 'arrives', 'order'].map((then) => `${code} ${then}`)),
+  ...['coming', 'restock', 'arrives', 'order'].map((then) => `checkout.bags ${then}, urgente`),
   'stockroom.full', 'truck.holding', 'delivery.arrived', 'parcel.arrived', 'shop.nothingToSell', 'furniture.ready product', 'furniture.ready serve', 'furniture.ready store',
 ]
 /** Le righe della domanda di «Vendi» (CO-71, CO-75). */

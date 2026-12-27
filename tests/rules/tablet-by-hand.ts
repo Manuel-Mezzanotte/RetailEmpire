@@ -135,9 +135,14 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const modules = book.board().filter((slot) => !isDock(slot.where)), fetched = (spot: number): number => sum((book.job?.trip?.take ?? []).filter((part) => part.where === `d${spot}`))
   const crowded = book.dock.filter((spot, index) => spot !== null && book.pieces.some((piece) => isRack(piece) && piece.stage === 'ready' && fitsIn(piece.model, spot.product) > 0)
     && spot.units > fetched(index) && settle(modules, spot.product, spot.units - fetched(index)).left > 0).length
+  // il negozio qui è sempre chiuso: se nessuna cassa ha una busta, per quello non può aprire (PA-127)
+  const tills = show.filter(({ model }) => model === CHECKOUT), noBags = tills.every(({ shelves }) => shelves[0].units === 0)
   const aboardCrates = waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0)
   const troubles: readonly { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object; readonly goTo: object; readonly level?: string }[] = [
-    ...show.filter(({ model, shelves }) => model === CHECKOUT && shelves[0].units <= 50).map((piece) => { const how = remedy(BAGS, piece.id); return { code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo: waysOut(how, BAGS) ?? { furniture: piece.id } } }),
+    ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece) => {
+      const how = remedy(BAGS, piece.id), data = { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo = waysOut(how, BAGS) ?? { furniture: piece.id }
+      return noBags ? { code: 'checkout.bags', about: piece.id, data: { ...data, stops: 'opening' }, goTo, level: 'urgent' } : { code: 'checkout.bags', about: piece.id, data, goTo }
+    }),
     ...(displays.length > 0 && displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) ? [{ code: 'shop.nothingToSell', about: null, data: {}, goTo: { furniture: displays[0].id } }] : []),
     ...finished.map((product) => { const how = remedy(product); return { code: 'product.missing', about: product, data: how, goTo: waysOut(how, product) ?? { furniture: displays.find(({ shelves }) => shelves.some(({ label }) => label === product))!.id } } }),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded }, goTo: DOCK }] : []),
@@ -153,9 +158,11 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const inOrder = <One extends Parameters<typeof key>[0]>(all: readonly One[]): readonly One[] => [...all].sort((a, b) => (key(a) < key(b) ? -1 : 1))
   const open = read<NoticesPage>({ page: 'notices' }).notices, listed = open.filter(({ code }) => code !== 'day.closed')
   same('notices', inOrder(listed.map(({ code, about, data, goTo, level }) => ({ code, about, data, goTo: 'cell' in goTo ? DOCK : goTo, level }))), inOrder(troubles.map((one) => ({ ...one, data: { ...one.data }, level: one.level ?? 'warning' }))))
-  for (const { code, data } of troubles) told(`avviso ${code}${'then' in data ? ` ${String(data.then)}` : ''}`, null)
+  for (const { code, data, level } of troubles) told(`avviso ${code}${'then' in data ? ` ${String(data.then)}` : ''}${level === 'urgent' ? ', urgente' : ''}`, null)
   const { bell } = read<BarPage>({ page: 'bar' })
-  same('bar', [bell.unread, bell.worst], [open.length, open.length === 0 ? null : troubles.some(({ level }) => level === undefined) ? 'warning' : 'info'])
+  // senza un livello scritto è un «!»
+  const worst = troubles.some(({ level }) => level === 'urgent') ? 'urgent' : troubles.some(({ level }) => level === undefined) ? 'warning' : 'info'
+  same('bar', [bell.unread, bell.worst], [open.length, open.length === 0 ? null : worst])
 
   // ------------------------------------------------------------ le schede
 

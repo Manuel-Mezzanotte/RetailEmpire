@@ -121,9 +121,9 @@ const couldNeedRack = (products: readonly (CatalogId | null)[]): readonly Spoken
 
 /**
  * Perché «Rifornisci» potrebbe spegnersi, senza che chi gioca tocchi niente: i ripiani si riempiono, la merce nel retro finisce, dell'altra è in
- * viaggio; e quella di prima, se il cartellino è cambiato, non ha dove tornare.
+ * viaggio o aspetta sul camion; e quella di prima, se il cartellino è cambiato, non ha dove tornare.
  */
 const couldNotRestock = (shelves: readonly ShelfCard[]): readonly SpokenReason[] => [
   { code: 'restock.full' }, ...couldNeedRack(shelves.flatMap(({ product, label }) => (label && product !== label ? [product] : []))),
-  ...[...new Set(shelves.flatMap(({ label }) => label ?? []))].flatMap((product): SpokenReason[] => [{ code: 'restock.nothing', product }, { code: 'restock.nothing', product, arrives: 0 }]),
+  ...[...new Set(shelves.flatMap(({ label }) => label ?? []))].flatMap((product): SpokenReason[] => [{ code: 'restock.nothing', product }, { code: 'restock.nothing', product, arrives: 0 }, { code: 'restock.aboard', product }]),
 ]

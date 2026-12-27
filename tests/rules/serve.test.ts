@@ -6,6 +6,7 @@ import { PAPER_BAGS } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
 import { goToCheckout, isInPlace } from '../../src/rules/checkout/line'
 import { moveUnits } from '../../src/rules/goods/move'
+import { openNow } from '../../src/rules/hours/opening'
 import { ownerOf } from '../../src/rules/people/owner'
 import { getById, type PersonState, type Scanning } from '../../src/rules/state'
 import { taskOf } from '../../src/rules/tasks/tasks'
@@ -13,7 +14,9 @@ import { setWake } from '../../src/rules/time/wakes'
 import type { Id } from '../../src/shared/basics'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import type { CheckoutPage } from '../../src/shared/pages/checkout'
+import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { OwnerPage } from '../../src/shared/pages/owner'
+import { sayNotice } from '../../src/text'
 import { label, restock } from './errands'
 import { E, S, put } from './placing'
 import { go, inLot, must, newShop, pass, sound } from './shop'
@@ -259,6 +262,34 @@ test('SC-131 e SC-132: appena un cliente aspetta e nessuno serve si apre l’avv
   shopper(empty.state, empty.fridge)
   pass(empty.state, 15)
   assert.deepEqual(empty.state.notices.filter(({ until }) => until === null).map(({ code }) => code), ['checkout.bags'])
+})
+
+test('SC-131 e SC-126: finite le buste con la gente in fila l’avviso diventa urgente, dice quanti aspettano e torna da leggere; portate le buste si chiude', () => {
+  const { state, fridge, till } = shop(1), about = { id: till, model: 'checkout-compact', number: 1 }
+  const open = () => (readPage(state, { page: 'notices' }) as NoticesPage).notices.filter(({ code }) => code === 'checkout.bags').map(({ level, data, since, read }) => ({ level, data, since, read }))
+  openNow(state)
+  pass(state, 1)
+  const [few] = open()
+  assert.deepEqual(few, { level: 'warning', data: { furniture: about, units: 1, then: 'order' }, since: state.now, read: false })
+  must(state, { do: 'notice.read', notices: state.notices.map(({ id }) => id) })
+  for (let person = 0; person < 3; person++) shopper(state, fridge)
+  serve(state, till)
+  until(state, () => sales(state).length === 1)
+  const { now } = state
+  pass(state, 0.1)
+  assert.deepEqual(open(), [{ level: 'urgent', data: { furniture: about, units: 0, then: 'order', stops: 'customers', waiting: state.lines[0].people.length }, since: now, read: false }], 'subito, e da leggere un’altra volta')
+  until(state, () => state.lines[0].people.length === 2)
+  pass(state, 1)
+  assert.deepEqual(open().map(({ data, since }) => [sayNotice({ code: 'checkout.bags', about: till, data } as never, 'it'), since]),
+    [[{ first: 'Cassa 1: senza buste', second: '2 clienti aspettano. Ordina un collo di buste.' }, now]], 'quanti sono cambia, ma è sempre lo stesso avviso')
+  must(state, { do: 'notice.read', notices: state.notices.map(({ id }) => id) })
+  assert.deepEqual([open()[0].read, open()[0].level], [true, 'urgent'])
+  toDock(state, 0, PAPER_BAGS, 100)
+  must(state, restock(till, 1))
+  assert.deepEqual(open()[0].data, { furniture: about, units: 0, then: 'coming', stops: 'customers', waiting: 2 }, 'finché non arrivano sono fermi lo stesso')
+  until(state, () => bagsAt(state, till) === 100)
+  pass(state, 0.1)
+  assert.deepEqual(open(), [])
 })
 
 test('un controllo sulla cassa si accorge di uno scontrino che non va, di chi paga da solo, e di chi serve e non si accorge di un cliente', () => {
