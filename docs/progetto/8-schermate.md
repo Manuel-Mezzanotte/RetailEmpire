@@ -598,7 +598,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 ### Finanze
 
-**SC-86 · Conto.** È il conto di un giorno, con le righe di SO-34, e si gira con ‹ e ›. Quello di oggi porta scritto «finora». Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». `fase 1 · guida 51 e 52`
+**SC-86 · Conto.** È il conto di un giorno, con le righe di SO-34, e si gira con ‹ e ›. Quello di oggi porta scritto «finora». Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52`
 
 **SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). In cima ci sono le tre voci cresciute di più (SO-31), in fondo le tasse messe da parte (SO-35). Ogni riga apre il posto di SO-30; «Merce persa» apre i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti (SC-143). Da un giorno passato si apre anche il suo riepilogo. `fase 2 · guida 51 e 61`
 
