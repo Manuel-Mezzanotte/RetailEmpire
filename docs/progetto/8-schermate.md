@@ -938,7 +938,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-214 · 💡 Le cause più pesanti, e il resto in una riga.** Nel riepilogo si leggono al massimo quattro cause di chi è uscito senza comprare; le altre stanno insieme, «Altre 3», e aprono Rinunce. Una riga a parte dice quanti articoli sono mancati a chi ha comprato altro, e quanto valevano (CL-135): apre Vendite, dal prodotto con più casi persi (SO-42). *Perché: le cause di CL-98 sono tante, e il riepilogo è una pagina sola.* `fase 2 · guida 49`
 
-**SC-142 · Le ore.** Una colonna per ora, alta quanti sono gli arrivi. Cliccandola si leggono i quattro numeri di CL-83 e quante persone c'erano insieme, «Nel punto più pieno: 64 persone» (CL-137): è il numero che conta per la tappa (SV-125). Dalla fase 5 anche i clienti previsti (SV-98). `fase 2 · guida 42, 45 e 95`
+**SC-142 · Le ore.** Una colonna per ora, alta quanti sono gli arrivi. Cliccandola si leggono i tre numeri di CL-83 e quante persone c'erano insieme, «Nel punto più pieno: 64 persone» (CL-137): è il numero che conta per la tappa (SV-125). Dalla fase 5 anche i clienti previsti (SV-98). `fase 2 · guida 42, 45 e 95`
 
 **SC-205 · 💡 I riepiloghi vecchi.** Si riaprono tutti, con meno dentro. Dopo sette giorni le cause restano con i loro numeri, senza visite da aprire (CL-132); dopo 28 giorni sparisce anche «Ora per ora». `fase 2 · guida 12 e 49`
 
@@ -1304,7 +1304,6 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | CL-70 | Scheda di cestini e carrelli |
 | CL-71, CL-76 | Scheda di un cliente; Negozio |
 | CL-77 | Scheda di un arredo |
-| CL-82 | Scheda di un cliente |
 | CL-83 | Riepilogo della sera; Mappa dei percorsi |
 | CL-84 a CL-91 | Scheda della cassa; Negozio |
 | CL-92 | Negozio; Scheda della cassa |
@@ -1477,7 +1476,7 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | CL-12 a CL-21, CL-146, CL-157 | Chi parte da casa, quando e perché: il risultato sono gli arrivi, nel riepilogo della sera. |
 | CL-38 a CL-46, CL-144, CL-156 | Come nasce una lista: nella scheda del cliente si legge la lista già scritta. |
 | CL-58 a CL-61, CL-147 | Come gira fra gli scaffali si vede succedere nel negozio. |
-| CL-78 a CL-81, CL-152, CL-153, CL-161, CL-162 | Come ci si passa in corsia, e intorno alla cassa, si vede succedere nel negozio; quanto deve essere larga lo dice il manuale. |
+| CL-78, CL-79, CL-161 | Come si passa in corsia, e intorno alla cassa, si vede succedere nel negozio; quanto deve essere larga una corsia lo dice il manuale. |
 | CL-93 | I resi non ci sono. |
 | CL-124, CL-125 | Che cosa si ricorda un cliente non ha un numero in vista: si vede da quante volte torna. |
 | CL-138 a CL-143 | Come se la cava un cliente quando qualcosa cambia si vede succedere nel negozio. |

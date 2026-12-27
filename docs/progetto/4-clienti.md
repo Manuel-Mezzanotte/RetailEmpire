@@ -64,7 +64,7 @@ Quanto un cliente è disposto a pagare è nel cap. 5. Pulizia, furti e dipendent
 |---|---|
 | Studente | I punti dei prezzi valgono il doppio nella soddisfazione (CL-114) |
 | Lavoratore | I punti della fila valgono il doppio nella soddisfazione |
-| Famiglia | Restare bloccati in corsia toglie il doppio di soddisfazione |
+| Famiglia | Da decidere prima della fase 2: era il doppio dei punti persi restando bloccati in corsia, che non succede più ([DECISIONI.md](../DECISIONI.md), «Ancora aperte») |
 | Cliente anziano | Camminare consuma il doppio della pazienza (CL-95) |
 | Alto potere di spesa | I punti della pulizia valgono il doppio nella soddisfazione |
 | Visitatore occasionale | Vicino all'ingresso compra d'impulso il doppio (CL-57) |
@@ -208,7 +208,7 @@ Quanto un cliente è disposto a pagare è nel cap. 5. Pulizia, furti e dipendent
 |---|---|---|---|
 | Pulizia | fino a 4 | Indice di pulizia (SQ-129) ÷ 25 | 3 |
 | Arredi, luci e piante | fino a 3 | 3 × √(punti di attrattiva degli arredi ÷ caselle di sala), mai più di 3. I punti sono nel catalogo | 2 |
-| Spazio | 1 | Meno di una visita su dieci è rimasta bloccata in corsia (CL-82) | 2 |
+| Spazio | 1 | Per ora sempre: in corsia non si resta più bloccati (CL-78). Si decide prima della fase 2, con le corsie strette ([DECISIONI.md](../DECISIONI.md), «Ancora aperte») | 2 |
 | Sicurezza | fino a 1 | La quota di ore di apertura con una guardia al lavoro | 3 |
 | Bagni | 1 | C'è un bagno per i clienti | 4 |
 
@@ -341,12 +341,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-59 · Quale ripiano.** Va al ripiano più vicino che ha il suo prodotto e che si può raggiungere; se sono tutti vuoti va al più vicino lo stesso, e lì scopre che manca. Un prodotto senza ripiano lo cerca per ultimo: presi tutti gli altri, si accorge che manca lì dove si trova. Scoprire che un prodotto manca, o che costa troppo, dura un minuto (un secondo vero). `fase 1 · guida 37, 105`
 
-**CL-60 · Due posti davanti al ripiano.** In ogni casella da cui si arriva al ripiano (PA-124) stanno due clienti, fianco a fianco: uno a sinistra e uno a destra. In un frigo a due porte sono due davanti a ogni anta. Quando è a tre caselle il cliente prenota un posto libero. Lo lascia appena ha preso l'ultimo pezzo, o se il prodotto finisce (ME-05) e deve cercare un altro ripiano. Se sono tutti presi aspetta di lato (CL-162): un posto che si libera, o che qualcuno ha prenotato ma non ancora raggiunto, tocca a chi va a quel ripiano da più tempo. *Perché due: uno per volta formava una colonna in mezzo alla corsia.* `fase 1 · guida 105 · dec. 77`
-
-- 💡 **Quale posto.** Prima una casella vuota, poi una con un cliente solo; fra due uguali la più vicina. Il lato è quello da cui arriva; se arriva dritto è il destro; se è preso, l'altro.
-- 💡 **Chi è solo sta in mezzo**, e si sposta sul suo lato quando arriva un altro. Se è brutto da vedere, ognuno prende subito il suo lato: lo decide la prova in 3D.
-
-**CL-162 · 💡 Chi aspetta sta di lato.** Chi non trova posto non resta in mezzo alla corsia, dietro chi prende: si mette accanto, lungo lo stesso arredo, a tre caselle al massimo. Se lì non c'è posto va contro un altro arredo o un muro; se non c'è nemmeno quello, aspetta dov'è. Non si mette mai dove qualcuno ha un posto o già aspetta, in fila a una cassa, dietro una cassa (CL-161) o proprio davanti a una porta. *Perché: così in mezzo si passa ancora.* `fase 1 · dec. 77`
+**CL-60 · Davanti al ripiano c'è posto per tutti.** Il cliente va alla casella davanti al ripiano (PA-124), la più vicina se sono più d'una, e prende. Se lì c'è già qualcuno non cambia niente: nessuno prenota un posto e nessuno aspetta. L'ultimo pezzo è di chi comincia prima (ME-05). *Perché: con un posto a testa nasceva una colonna in mezzo alla corsia, e in un negozio grande la coda non finirebbe mai.* `fase 1 · guida 105 · dec. 77`
 
 **CL-161 · I clienti girano intorno alla cassa.** Le caselle da cui la squadra usa una cassa (CO-46) un cliente le evita: ci passa solo se non c'è nessun'altra strada, per lunga che sia. Non è un divieto: le vie di CO-51 e CO-52 restano quelle, e nessuno resta bloccato. Proprietario e squadra passano dove vogliono. *Perché: dietro la cassa c'è chi serve, e in un negozio vero lì non si passa.* `fase 1 · dec. 76`
 
@@ -417,32 +412,11 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 ## Le corsie
 
-**CL-78 · 💡 Una persona per casella.** Due persone, clienti o squadra, non stanno nella stessa casella. C'è un'eccezione sola: i due posti davanti a un ripiano (CL-60). Chi ha un carrello, o sistema un ripiano con il suo collo accanto, quel posto lo tiene tutto per sé: aspetta che chi c'è abbia finito, e intanto non lo prende nessun altro. Chi spinge un carrello ne occupa due: il carrello sta davanti, ma se davanti non c'è posto segue la persona. Di un gruppo conta solo chi guida la spesa: gli altri gli stanno vicino e si fanno da parte. Nella fase 1 le persone si attraversano, e chi rifornisce non prenota niente. `fase 2 · guida 42 · dec. 77`
+**CL-78 · Le persone si attraversano.** Clienti e squadra, sempre: nessuno blocca nessuno, nessuno cede il passo, nessuno cerca un'altra strada perché davanti c'è gente. Dalla fase 2 è così anche con un carrello. Di un gruppo conta solo chi guida la spesa: gli altri gli stanno vicino. Come si disegna chi si incrocia lo dice AS-145. *Perché: un punto stretto fermerebbe il negozio intero, e una folla incastrata non fa capire che cosa sistemare. Le misure sono in [TECNICA.md](../TECNICA.md), 15.* `fase 1 · guida 42 · dec. 77`
 
-**CL-79 · Quanto è larga la corsia.** Tutte le larghezze sono permesse. `fase 2 · guida 42`
+**CL-79 · Quanto è larga la corsia.** Tutte le larghezze sono permesse, e una casella basta a tutti, anche a chi spinge un carrello: la larghezza non cambia quanto ci si mette a passare (CL-78). `fase 2 · guida 42 · dec. 77`
 
-| Spazio libero | Che cosa succede |
-|---|---|
-| 1 casella | Si passa uno alla volta: ci si ferma spesso |
-| 2 caselle | Due persone si incrociano, anche con il carrello. Se una è ferma al ripiano, le altre passano una alla volta. Basta in una sala piccola |
-| 3 caselle | Ci si incrocia anche accanto a qualcuno fermo al ripiano. Serve dal Supermercato in poi |
-| 4 o più | Per ingressi, incroci e zone affollate |
-
-**CL-80 · 💡 Chi cede il passo.** L'ordine è uno solo per tutti: passa chi sta più in alto nella tabella. L'altro si scosta di una casella, di lato se può, altrimenti all'indietro; se lì trova qualcuno, si scosta anche quello. Due che si incrociano si mettono di profilo, e chi cede il passo si sposta senza voltarsi. *Perché: con due ordini diversi Anna cede a Bruno, Bruno a Carla e Carla ad Anna, e nessuno si muove più.* `fase 2 · guida 42`
-
-| | Chi | Fra due così passa |
-|---|---|---|
-| 1 | Chi va a una meta: un ripiano, la fine di una fila, un lavoro, l'uscita | Chi ci va da più tempo; a parità chi ha il carrello, poi chi è entrato prima |
-| 2 | Chi è in fila | Chi è più vicino a pagare |
-| 3 | Chi aspetta un posto davanti a un ripiano | Come nella prima riga |
-
-**CL-152 · 💡 Chi si scosta e chi no.** Chi è in fila e chi aspetta davanti a un ripiano cedono sempre a chi cammina, e poi tornano al loro posto. Chi prende un prodotto o paga non si sposta mai. Se a chiudere il passaggio è solo il carrello di chi è fermo, il carrello si toglie per un momento. `fase 2 · guida 42`
-
-**CL-81 · 💡 Se non si passa.** Chi cammina e in 3 minuti (3 secondi veri) non si è avvicinato alla sua meta cerca un'altra strada, poi di nuovo ogni 3. Se dopo 8 minuti (8 secondi veri) è ancora lì attraversa chi ha davanti, al suo passo normale, fino alla prima casella libera; se non ce n'è una si scambia di posto con lui, ma solo se l'altro ha meno precedenza (CL-80). Vale anche per il proprietario e per la squadra. *Perché: nessuno resta bloccato per sempre, e due persone non si scambiano di posto all'infinito.* `fase 2 · guida 42`
-
-**CL-82 · 💡 Chi resta fermo se ne ricorda.** Chi per 5 minuti di fila (5 secondi veri) non riesce ad avvicinarsi alla sua meta perde 5 punti di soddisfazione, una volta sola per visita. `fase 2 · guida 42, 44`
-
-**CL-83 · Se allargare è servito.** Per ogni ora si leggono quattro numeri: durata media di una visita, minuti in cui clienti e squadra sono rimasti fermi in corsia (CL-95), posti auto liberati, incasso per casella di sala. `fase 2 · guida 42`
+**CL-83 · Se allargare è servito.** Per ogni ora si leggono tre numeri: durata media di una visita, posti auto liberati, incasso per casella di sala. `fase 2 · guida 42`
 
 ---
 
@@ -472,9 +446,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-160 · Senza buste la cassa è ferma.** Chi sta già pagando finisce; poi, se di buste non ne resta nemmeno una, non comincia nessuno, neanche chi ha solo un ingombrante. Per gli altri è una cassa chiusa: chi è in fila va a un'altra (CL-89) o aspetta (CL-90), chi arriva non la sceglie (CL-84). Se non è aperta nessuna cassa, vanno tutti a una che ha ancora le buste. Appena arriva una busta riparte da sola, se c'è chi serve. Se non ce n'è da nessuna parte, un collo si può ordinare anche senza soldi e con lo scarico pieno (ME-113): così la partita non resta mai bloccata. `fase 1 · dec. 66, 70`
 
-**CL-91 · 💡 La fila occupa spazio.** Ogni gruppo in fila occupa una casella, due con il carrello, e due file non usano mai la stessa. La fila comincia alla cassa e si allunga verso la sala: se arriva in una corsia, chi deve passare trova quelle caselle occupate. Chi arriva e la trova più lunga delle sue caselle ne fa parte lo stesso: aspetta dov'è e cede il passo come chi è in fila, finché non c'è un posto per lui. `fase 2 · guida 42, 43`
-
-**CL-153 · 💡 Chi attraversa la fila.** Chi va a lavorare alla cassa e chi ha appena pagato passano attraverso la fila, senza aspettare. *Perché: altrimenti in un passaggio stretto la fila chiuderebbe la strada a chi la può sciogliere.* `fase 2 · guida 42, 43`
+**CL-91 · 💡 La fila occupa spazio.** Ogni gruppo in fila ha la sua casella, due con il carrello, e due file non usano mai la stessa. La fila comincia alla cassa, si allunga verso la sala e dove trova un muro gira: resta sempre dentro. Chi passa la attraversa: chi è in fila non si sposta e non lascia varchi (CL-78). Chi arriva e la trova più lunga delle sue caselle ne fa parte lo stesso: aspetta dov'è, finché non c'è un posto per lui. `fase 2 · guida 42, 43 · dec. 77`
 
 **CL-92 · Il pagamento.** Quando finisce succede tutto insieme, una volta sola: i soldi entrano nel saldo, nasce lo scontrino, arrivano gli XP (SV-01) e la merce esce dal negozio, con le sue buste (CL-159). `fase 1 · guida 41, 43, 105, 112`
 
@@ -488,12 +460,11 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 
 **CL-94 · 💡 La pazienza si conta in minuti.** Ogni visita comincia con quelli del profilo (CL-05), moltiplicati per la difficoltà (PA-25). *Perché: la chiamata di un collega alla cassa parte dopo 15 minuti di fila (SV-80), e chi aspetta deve poterne vedere l'effetto.* `fase 2 · guida 4, 37, 38 · dec. 14`
 
-**CL-95 · 💡 Che cosa la consuma.** Mentre il cliente paga, la pazienza non cala. `fase 2 · guida 38, 39, 42, 43`
+**CL-95 · 💡 Che cosa la consuma.** Mentre il cliente paga, la pazienza non cala. `fase 2 · guida 38, 39, 43`
 
 | Che cosa succede | Minuti di pazienza |
 |---|---|
 | Aspettare: fila, carrello, posto auto, ascensore | 1 ogni minuto |
-| Non riuscire ad avvicinarsi alla meta, o aspettare un posto davanti a un ripiano | 1 ogni minuto, dopo il primo |
 | Un articolo che manca, o lasciato per il prezzo | 3; niente nel caso di CL-149 |
 | Camminare | 1 ogni 40 caselle; ogni 20 per il cliente anziano |
 
@@ -513,7 +484,7 @@ Di Bevande e di Forno e dolci se ne prende il doppio: l'acqua si compra a confez
 | Dentro | Buste finite | La pazienza è finita soprattutto in fila, mentre mancavano le buste (CL-160) | La cassa, con quante buste ha adesso | 2 |
 | Dentro | Attesa alla cassa | La pazienza è finita soprattutto in fila | Le casse a quell'ora, e chi c'era | 2 |
 | Dentro | Niente carrelli o cestini | Un essenziale non si può portare, o la pazienza è finita soprattutto aspettando un carrello | La postazione vuota | 2 |
-| Dentro | Passaggio bloccato | La pazienza è finita soprattutto fermi in corsia o davanti a un ascensore; oppure un articolo non si può raggiungere (CL-141) | Il punto in cui il gruppo era fermo; dalla fase 4 anche la mappa dei percorsi (SV-99) | 2 |
+| Dentro | Passaggio bloccato | La pazienza è finita soprattutto davanti a un ascensore; oppure un articolo non si può raggiungere (CL-141) | Il punto in cui il gruppo era fermo; dalla fase 4 anche la mappa dei percorsi (SV-99) | 2 |
 | Dentro | Strada troppo lunga | La pazienza è finita soprattutto camminando | Il suo percorso, sulla pianta | 2 |
 
 Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente di ciò che cercava». Nella fase 1, dove quella causa non c'è ancora, è «Prodotto mancante».
@@ -578,7 +549,6 @@ Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente
 | Fila alla cassa: fino a 5 minuti, 15, 30, oltre | +5, 0, −8, −16 |
 | Indice di pulizia: da 80, da 50, da 25, sotto | +5, 0, −8, −15 |
 | Prezzi della sua spesa: almeno il 5% sotto i consigliati, o almeno il 10% sopra | +5 o −5 |
-| Bloccato in corsia (CL-82) | −5 |
 | Servito da una persona sotto il 50% di umore (SQ-83) | −5 |
 | Ogni giro a vuoto nel parcheggio | −10 |
 | Ha rinunciato dentro, o fuori | −15 o −25 |
@@ -647,7 +617,6 @@ Se nessun articolo della lista ha un ripiano in sala la causa è sempre «Niente
 | Ha lasciato un articolo che al prezzo consigliato avrebbe preso | «Qui costa troppo.» |
 | Dopo tre articoli, con l'indice di pulizia da 80 in su (fase 3) | «Qui è tutto pulito.» |
 | Passa accanto a una macchia (fase 3) | «Che sporco.» |
-| È rimasto bloccato in corsia | «Si passa a fatica tra i carrelli.» |
 | Non ha trovato un articolo | «Non trovo il latte.» |
 | Nessun articolo della lista ha un ripiano in sala | «Qui non c'è niente che mi serve.» |
 | È in fila da 15 minuti | «Questa fila non finisce più.» |
@@ -747,16 +716,6 @@ Lista completa 14,00 €: 8 pezzi, 5 prodotti, un cestino, 36,00 € che avanzan
 | 1 televisore e 2 pacchi di biscotti | Liberi | Carrello |
 
 **CL-E5 · Una busta nei freschi (guida 41).** Un cliente senza cestino lascia 1 latte e 1 yogurt. Una busta, 2 pezzi ancora del negozio ma non in vendita, una rinuncia, 0 €, 0 XP. Si sceglie la busta e si preme «Recupera prodotti»: il proprietario la raccoglie e i pezzi tornano da soli. Se il ripiano dello yogurt è pieno, il latte torna nel frigo e lo yogurt va in magazzino. Se sono pieni anche magazzino e scarico, lo yogurt resta a terra, non in vendita, e torna da solo appena si libera un posto.
-
-**CL-E6 · Quanto larghe le corsie (guida 42).** Tre negozi interi, di sabato, con tutte le corsie della stessa larghezza, aperte ai due capi. È quanto dura in più una visita, rispetto a quando nessuno si ostacola. Sono ammessi 15 punti di scarto, 50 con corsie da una casella.
-
-| Corsie larghe | 1 casella | 2 caselle | 3 caselle | 4 caselle |
-|---|---|---|---|---|
-| Minimarket, 200 gruppi | +60% | +10% | +10% | +15% |
-| Supermercato, 470 gruppi | +280% | +70% | +30% | +30% |
-| Ipermercato, 750 gruppi | +255% | +75% | +50% | +45% |
-
-La prova si fa senza la pazienza: nel gioco chi non ce la fa più se ne va prima. Con corsie da due caselle in su il negozio è vuoto entro sei ore dalla chiusura, sette nell'Ipermercato. Con corsie da una, o senza uscita, si svuota sempre, ma nell'Ipermercato possono volerci diciassette ore.
 
 **CL-E7 · Tre casse a confronto (guida 43).** Un cliente con 2 prodotti, senza cestino. Cassa A, un carrello pieno: 1 minuto per arrivarci + 7 = 8. Cassa B, tre spese piccole: 2 + 2 = 4. Automatica C con l'assistente: 4 + 1 = 5. Sceglie B.
 
@@ -858,9 +817,9 @@ Se il secondo avesse avuto 23 pezzi avrebbe voluto tre buste: prende l'unica rim
 | 39 | CL-06, CL-47–CL-54, CL-56–CL-58, CL-95, CL-149, CL-E3 | «Cambiare marca o formato» è diventato «un prodotto simile»: di ogni prodotto ce n'è uno solo (decisione 63) |
 | 40 | CL-65–CL-71, CL-98, CL-102, CL-E4 | Le capienze di portacestini e carrelli: catalogo. Nella guida chi vuole un extra troppo grande può anche cercare un cestino o un carrello: qui ci rinuncia (CL-69) |
 | 41 | CL-92, CL-93, CL-96, CL-101–CL-104, CL-E5 | Nella guida i pezzi tornano sugli scaffali d'origine: qui vanno su tutti i ripiani del loro prodotto che hanno posto (CL-104) |
-| 42 | CL-78–CL-83, CL-91, CL-95, CL-98, CL-138, CL-141, CL-152, CL-153, CL-E6 | Vie che non si possono chiudere: CO-51. Per provare una corsia più larga si salva e, se va male, si torna indietro: PA-E11 |
-| 43 | CL-84–CL-92, CL-95, CL-96, CL-140, CL-142, CL-153, CL-E7, CL-E8 | Il ritmo dei cassieri: cap. 6 |
-| 44 | CL-10, CL-11, CL-49, CL-62, CL-82, CL-99, CL-114, CL-129–CL-131, CL-154, CL-E10 | Com'è disposta la scheda: cap. 8 |
+| 42 | CL-78, CL-79, CL-83, CL-91, CL-98, CL-138, CL-141 | Nella guida una corsia stretta rallenta e c'è chi cede il passo: qui le persone si attraversano (decisione 77). Vie che non si possono chiudere: CO-51. Per provare una corsia più larga si salva e, se va male, si torna indietro: PA-E11 |
+| 43 | CL-84–CL-92, CL-95, CL-96, CL-140, CL-142, CL-E7, CL-E8 | Il ritmo dei cassieri: cap. 6 |
+| 44 | CL-10, CL-11, CL-49, CL-62, CL-99, CL-114, CL-129–CL-131, CL-154, CL-E10 | Com'è disposta la scheda: cap. 8 |
 | 45 | CL-01, CL-03, CL-05, CL-08, CL-12, CL-13, CL-15–CL-20, CL-23–CL-25, CL-41, CL-42, CL-111, CL-124, CL-137, CL-144–CL-146, CL-156, CL-157, CL-E13, CL-E14 | Il passaparola sono le stelle: CL-31. I passanti sono i visitatori occasionali dei Vicini (CL-08): hanno un nome e un ricordo come gli altri. Le persone insieme sono «valori da provare»: nei primi due negozi noi ne vediamo di più, perché con meno clienti le prime settimane sarebbero solo attesa (SO-72) |
 | 46 | CL-03, CL-18, CL-19, CL-27–CL-37, CL-50, CL-51, CL-100, CL-113, CL-124, CL-154, CL-158, CL-E11 | |
 | 47 | CL-01, CL-32, CL-35, CL-61, CL-100, CL-105–CL-110, CL-113, CL-E15 | Corsie e raccordi: da CO-82 a CO-85 |
@@ -873,4 +832,4 @@ Dalle pagine di altri capitoli: 4 in CL-94; 5 in CL-90; 12 in CL-132, CL-143; 17
 
 Banchi con un addetto, camerini, vetrine chiuse, consulente, banco informazioni e punto ritiro, che la guida ha alle pagine 17, 21, 25, 32, 38, 40, 46, 67 e 74, non ci sono: lo dicono le decisioni 35, 52, 55 e 56.
 
-Da una decisione, senza una pagina: CL-159, CL-160, CL-161, CL-162.
+Da una decisione, senza una pagina: CL-159, CL-160, CL-161.
