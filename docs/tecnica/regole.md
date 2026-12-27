@@ -115,7 +115,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `plan` | Terreni, stanze, piani; ogni pezzo di struttura e quanto è costato (CO-35); le tinte di pavimenti e muri |
 | `furniture` | Posto, stato, ripiani, soglie, quanto è costato; di un pacco, quanto è già montato, in minuti di chi lavora al 100% (CO-62) |
 | `deliveries`, `dock`, `truck` | Le consegne: di quale ordine, quando arrivano, che cosa resta da scaricare. I sei posti dello scarico. Che cosa sta facendo il camion, da quando, e che cosa ha portato |
-| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora ci sono anche il gesto che sta facendo (sezione 10) e, di ogni pezzo che ha in mano, da dove l'ha preso (ME-07). Di un cliente c'è la sua visita: la lista e com'è andata finora, ciò che ha preso e a che prezzo, il ripiano a cui va e il posto che ha prenotato lì davanti (CL-143) |
+| `people` | Tutti quelli che sono nel lotto adesso: proprietario, clienti, dipendenti. Dalla fase 3 anche chi è sul marciapiede lì davanti: un ladro, e chi lo insegue. Che cosa si salva di chi cammina è nella sezione 9; di chi lavora ci sono anche il gesto che sta facendo (sezione 10) e, di ogni pezzo che ha in mano, da dove l'ha preso (ME-07). Di un cliente c'è la sua visita: la lista e com'è andata finora, ciò che ha preso e a che prezzo, il ripiano a cui va (CL-143) |
 | `visits` | Chi deve ancora arrivare. La sua sveglia è l'arrivo del prossimo, solo a negozio aperto. `photo`, la fotografia del giorno (CL-39): i prodotti che i clienti chiedono, e quelli che avevano un ripiano in sala alla prima apertura. `late`, chi ha trovato chiuso e viene nella prima mezz'ora, a che minuto (CL-17). `inside`, i numeri di chi a mezzanotte era ancora nel lotto (CL-13). Chi vorrebbe venire, e con che lista, non si salva: lo ridà il seme (CL-14) |
 | `lines` | Di ogni cassa con qualcuno in fila, o che ci sta andando: chi aspetta, dal primo e da quando, e chi è ancora per strada (CL-90, CL-143). In che casella sta ognuno si ricava dalla pianta (sezione 9) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
@@ -132,16 +132,14 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | Si ricava | Da |
 |---|---|
 | La coda delle sveglie | `wake` e `order` di ogni cosa |
-| Quali caselle sono occupate, prenotate, attese | Posto, meta e attesa di ogni persona |
-| Le mappe delle strade | La pianta (sezione 8). **Non** la strada nuova di chi è bloccato: quella è nello stato (sezione 9) |
+| Le mappe delle strade, e le caselle delle file | La pianta (sezioni 8 e 9) |
 | Quanta merce c'è di ogni prodotto, e dove | Ripiani, scarico, persone, spese a terra |
 | Le icone sopra gli arredi | Ripiani, cartellini, pacchi (sezione 10) |
 | Zona e profilo di un gruppo del quartiere; nome, aspetto e carattere | Il suo numero; il seme (sezione 4) |
 
-**Quattro regole**
+**Tre regole**
 - **Mai** `Infinity`, `NaN`, `−0` o `undefined`. Un file JSON non li sa scrivere, e tornano diversi. `canonical()`, che scrive lo stato per l'impronta, si ferma e dice dove sono; `pack()` fa lo stesso, e quella partita non si salva. ✅ Nel prototipo un `Infinity` diventava `null` dopo un salvataggio.
 - **Gli elenchi sono in ordine di id.** Mai scorrere una `Map`, un `Set` **o un oggetto con chiavi di testo**, come i prezzi o le scorte per prodotto: dopo aver riaperto la partita l'ordine è un altro. ✅ In una prova la giornata cambiava 12 volte su 12. Per cercare vanno bene. Per scorrere i prodotti si usa l'elenco del catalogo, in ordine di `id`. Il controllo dei confini rifiuta `for…in`, e `Object.keys`, `values` ed `entries` senza un `sort` accanto.
-- **Chi aspetta una casella** si ritrova ordinato per precedenza, non per ordine di arrivo in un elenco: così l'ordine è lo stesso dopo una riapertura.
 - **Il posto (`Slot`) di una persona** è il primo libero più basso. Non è il suo id. Lo stesso vale per gli arredi. I posti stanno accanto allo stato e non si salvano: riaprendo si ridanno in ordine di id. **Un posto lasciato non si ridà nello stesso messaggio**, dal messaggio dopo sì. *Perché:* i tratti dicono solo il posto. Se nello stesso messaggio uno esce e un altro entra al suo posto, la vista non sa di chi sono.
 
 ---
@@ -317,9 +315,8 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 - **I clienti girano intorno alle casse** (CL-161): *da costruire*. Vale solo per la mappa dei clienti. Prima conta quante caselle da evitare si attraversano, poi PA-116 com'è. *Perché non un numero di passi in più:* con una penalità di 20, a chi ne deve fare 21 converrebbe ancora passare dietro la cassa.
   - *Come si fa.* Allargandosi dalla meta, una casella da evitare si mette da parte. Quando il resto è finito si riparte da quelle, dalla più vicina alla meta: ogni casella si guarda ancora una volta sola, quindi il tempo non cambia ❓ da misurare. La meta non si mette mai da parte.
   - *Una casella può mandare solo* in una che ha un passo in meno **e** non ha più caselle da evitare davanti. *Perché:* contando solo i passi, accanto a una cassa la strada taglierebbe di lì lo stesso. Il secondo numero serve solo durante il calcolo: la mappa resta di 4 byte a casella.
-  - *I passi scritti restano quelli veri della strada.* Li usano «il più vicino» (CL-58, CL-59) e le tre caselle di CL-60.
+  - *I passi scritti restano quelli veri della strada.* Li usa «il più vicino» (CL-58, CL-59).
   - *Le caselle da evitare sono della pianta:* si ricavano con lei, e di nuovo quando si finisce di montare una cassa. Non si salvano, e non dipendono da chi c'è: stessa partita, stesso risultato (PA-42).
-  - *Dalla fase 2* chi cerca un'altra strada (sezione 9) le tiene per ultime allo stesso modo, e per aggirare qualcuno non ci entra.
 - **Il posto davanti a un arredo** è la più vicina fra le caselle dei suoi lati di accesso (PA-117). A parità decide lo stesso ordine delle strade.
 - **Un ripiano si usa dalla sua casella** (PA-124). Se in quel lato i ripiani sono almeno quante le caselle, il ripiano `n` sta davanti alla casella `ceil((2n − 1) × caselle ÷ (2 × ripiani del lato))`, contando da sinistra per chi guarda quel lato. Se sono di meno vanno bene tutte le caselle davanti; se l'arredo si usa da ogni lato, tutte quelle accanto. Con la merce su due lati si conta lato per lato. ✅ Provato con un programma: dà 5 e 5 ripiani nel frigo 017, 3 e 2 nella vetrina 023, 3, 2 e 3 nel murale 041. Chi rifornisce i ripiani 5 e 6 del 017 finisce quindi il primo, fa un passo e usa il secondo.
 - **Un clic destro su una casella occupata** (SC-38) porta alla libera più vicina, contata in righe più colonne come in CO-124; a parità a quella con la strada più corta. Deve essere nella stessa stanza, o fuori se il clic era fuori. 💡 *Perché:* dietro uno scaffale a parete c'è il piazzale. La strada e i terreni non comprati contano come «fuori».
@@ -343,86 +340,39 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 
 ## 9. Camminare insieme
 
-**Da dove si arriva.** Chi viene a piedi compare e sparisce sull'ultima riga del lotto, dove dice CO-51; se quella casella è occupata, sulla più vicina libera. Nel lotto di partenza è in fondo al vialetto, `lot(14, 18)`. Il passo fra il marciapiede e il lotto lo aggiunge la vista. Un ladro uscito dal negozio (fase 3) lì non sparisce: prosegue sul marciapiede verso il capo dell'isolato più lontano (CO-10), fino a 60 caselle di strada dalla porta, ma mai prima di aver lasciato il lotto (SQ-141).
+**Da dove si arriva.** Chi viene a piedi compare e sparisce sull'ultima riga del lotto, dove dice CO-51, anche se lì c'è già qualcuno. Nel lotto di partenza è in fondo al vialetto, `lot(14, 18)`. Il passo fra il marciapiede e il lotto lo aggiunge la vista. Un ladro uscito dal negozio (fase 3) lì non sparisce: prosegue sul marciapiede verso il capo dell'isolato più lontano (CO-10), fino a 60 caselle di strada dalla porta, ma mai prima di aver lasciato il lotto (SQ-141).
 
-**Nella fase 1 le persone si attraversano** (CL-78): basta seguire la mappa. La fila sta già nelle caselle di CL-91, e i posti davanti ai ripiani si prenotano già (CL-60), calcolati come qui sotto. Però nessuno occupa la sua casella: chi passa gli va attraverso. *Perché le caselle servono già:* con la sola mappa starebbero tutti nello stesso punto, uno dentro l'altro.
+**Le persone si attraversano, in tutte le fasi** (CL-78, decisione 77). Quando la sveglia suona, chi cammina va nella casella che gli indica la mappa della sua meta. Non guarda chi c'è, non aspetta e non cerca un'altra strada. Di un gruppo le regole muovono solo chi guida la spesa: gli altri li mette la vista ([negozio-3d.md](negozio-3d.md), 4.4).
 
-**Dalla fase 2 ognuno occupa la sua casella**, e chi spinge un carrello ne occupa due. Di un gruppo la occupa solo chi guida la spesa: gli altri li mette la vista ([negozio-3d.md](negozio-3d.md), 4.4). Quello che segue è l'algoritmo provato, anche con corsie larghe una casella e senza uscita: il negozio si svuota sempre, e in una casella non ci sono mai due persone ✅ (numeri in [TECNICA.md](../TECNICA.md), 15).
-
-### Un passo
-
-Quando la sveglia suona e la persona deve camminare, si prova in quest'ordine. La prima cosa che riesce è il suo passo.
-
-1. **La casella indicata dalla mappa**, se è libera.
-2. **Un'altra casella accanto** che sia più vicina alla meta.
-3. **Aggirare**, se chi è davanti è fermo o viene incontro: a destra, poi a sinistra, purché dopo si possa andare avanti.
-4. **«Permesso»**: chi è davanti si scosta, se è fermo e ha meno precedenza: di lato se può, se no indietro. Se dietro ha qualcuno, si scosta anche quello, fino a dodici persone di fila. Chi si è scostato poi torna al suo posto.
-5. **Aspettare.** Ci si iscrive alla casella e la sveglia suona appena si libera; in ogni caso si riprova dopo mezzo minuto (mezzo secondo vero).
-
-**Quando si parte** si occupa subito la casella d'arrivo e si libera quella lasciata. Il disegno mostra il passo in mezzo.
-
-**Chi ha finito un passo lascia provare prima chi aspetta la sua casella**, se ha più precedenza di lui. *Perché:* due che si spostano di continuo non lascerebbero mai passare il terzo. ✅ È successo.
-
-### Chi passa per primo
-
-Un ordine solo, uguale per tutti e in ogni incontro. *Perché uno solo:* con due criteri diversi A cede a B, B a C e C ad A, e nessuno si muove più. ✅ È successo.
-
-1. **Chi sta andando a una meta:** un ripiano, la coda di una fila, un lavoro, l'uscita. Fra due passa chi ci va da più tempo; a parità chi ha il carrello, poi chi è entrato prima (CL-80).
-2. **Chi è in fila.** Fra due, chi è più vicino a pagare; a parità la cassa con il numero più basso.
-3. **Chi aspetta un posto davanti a un ripiano.** Fra due, come al punto 1.
-
-Chi sta al punto 2 o 3 cede quindi sempre a chi cammina, e poi torna al suo posto (CL-152). Chi prende un prodotto o paga non si sposta mai.
-
-**Dalla fase 3 prima di tutti passa chi insegue un ladro;** fra due, chi è partito prima. 💡 *Perché:* i secondi di SQ-E17 valgono solo se nessuno gli sbarra la strada.
-
-Chi aspetta davanti a un ripiano e viene spinto a più di tre caselle torna al punto 1 finché non è di nuovo lì vicino. *Perché:* altrimenti cederebbe a tutti anche da lontano. ✅
-
-*Perché la fila ha un ordine suo:* senza, chi arrivava alla sua casella cedeva subito a chi gli stava dietro, e i due si scambiavano per sempre. ✅ È successo.
-
-### Nessuno resta bloccato
-
-Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'attesa segna da quando ci si è avvicinati alla meta più di quanto si fosse mai fatto. Non lo azzerano né un passo avanti e uno indietro, né la fila che si sposta.
-
-- **Dopo 3 minuti, e poi ogni 3,** si cerca un'altra strada, che eviti chi è fermo e sia lunga al massimo 40 caselle in più.
-- **Dopo 8 minuti** si passa attraverso chi è davanti, al passo di sempre, fino alla prima casella libera da cui manca meno strada. In mezzo non ci si ferma mai: due persone non stanno mai sulla stessa casella. Se una casella libera non c'è, ci si scambia di posto con chi è davanti, **ma solo se ha meno precedenza**. *Perché:* senza, i due si scambiano all'infinito. ✅ È successo in una corsia da una casella.
-- Poi si continua a passare finché non si fanno tre passi liberi di fila.
-
-**La garanzia:** chi ha la precedenza più alta di tutti avanza sempre; quando è arrivato tocca al secondo.
-
-**Che cosa si salva di chi cammina.** La strada nuova, casella per casella: dipende da dov'era ferma la gente in quell'istante, quindi dopo non si può più ricavare. Si butta quando ci si avvicina più di quanto si fosse mai fatto, o se la casella dopo è occupata. Con lei si salvano da quando si va a quella meta, quanto e quando ci si è avvicinati di più, quando si cercherà un'altra strada, quanti passi liberi mancano e il posto a cui tornare. ✅ Con tutto questo 300 riaperture danno la stessa partita; ricavando la strada, cambiava 11 volte su 12.
+*Perché:* avevamo provato una casella a testa, con le precedenze, i posti prenotati e chi si scosta. Non si bloccava, ma con tanta gente un passaggio stretto rallentava il negozio intero: le misure sono in [TECNICA.md](../TECNICA.md), 15. Così spariscono anche le cose da salvare per chi era bloccato. **Di chi cammina si salvano** dov'è, da dove viene, dove va e quando finisce il passo.
 
 ### Ripiani, casse, carrelli
 
-- **Davanti a un ripiano ci sono due posti per casella** (CL-60): *da costruire*, oggi ce n'è uno. Una prenotazione è una casella e un lato, sinistro o destro per chi guarda l'arredo; il lato lo dice l'ultimo passo della strada. La casella è piena con due, qualunque ripiano vogliano. Chi guarda i pezzi conta già quelli che un altro sta prendendo (ME-05).
-- **Dalla fase 2 è l'unica casella con due persone** (CL-78). Per chi ci ha prenotato un posto è libera finché ce n'è uno dentro solo; per tutti gli altri è occupata già con uno. Chi ha un carrello, e chi rifornisce, prenotano tutti e due i lati insieme. *Perché insieme, e da tre caselle:* aspettando prima l'uno e poi l'altro, con i clienti che arrivano non toccherebbe mai a loro.
-- **Il posto davanti al ripiano si prenota a tre caselle di distanza** (CL-60) e si libera appena preso l'ultimo pezzo, o se lì il prodotto finisce. ✅ Prenotandolo da lontano la visita si allunga: il posto resta vuoto mentre qualcuno ci sta andando.
-- **Chi aspetta va di lato** (CL-162): *da costruire*; oggi si ferma dov'è, sulla strada, e da lì nasce la colonna. Le caselle buone sono quelle fino a tre passi da un posto di quel ripiano, dove un cliente può stare, tranne quelle che CL-162 esclude e quelle in linea dietro un posto. Si prende la prima che c'è: nella stessa fila dei posti, lungo l'arredo; poi con un arredo o un muro accanto. Fra due uguali la più vicina, e poi PA-116. Dove vanno gli altri lo dice già la loro meta: niente di nuovo da salvare. Ogni minuto, quando si riprova, si guarda se va ancora bene.
-- **Se i posti sono tutti prenotati** si aspetta così. Chi va a quel ripiano da più tempo prende la prenotazione di chi non è ancora arrivato, e l'altro torna ad aspettare lì vicino. *Perché:* chi aspetta cede sempre, quindi il primo bloccava il secondo e il secondo non lasciava mai il posto. ✅ È successo. **Un posto che si libera** va, fra chi lo aspetta, a chi ci va da più tempo. 💡 Chi ha preso un articolo e trova il prossimo dalla stessa casella non la lascia. *Perché:* dovrebbe aspettare proprio lì che finisse chi, dalla fase 2, non può entrarci.
-- **Le file non si toccano mai:** ogni casella è della fila di una cassa sola. Per questo due casse non possono avere davanti la stessa casella: lo rifiuta la posa (CO-54). Si calcolano insieme quando cambia la pianta, e quando si finisce di montare un arredo: contano solo quelli pronti. Ogni volta chi è in fila riguarda dove deve stare, anche se nessuno serve. Prima quattro caselle dritte per ognuna, dopo quella di chi paga; poi si allungano a turno, fino a 22. In una corsia, cioè davanti a un arredo che espone, vanno solo se non c'è altro posto; a meno di quattro caselle da una porta solo se non c'è nemmeno quello; proprio davanti a una porta mai. 💡 *Perché anche vicino alle porte:* nel negozio di partenza una fila, da lì lontana, avrebbe avuto cinque caselle, e gli altri sarebbero stati uno dentro l'altro. ✅ Con due file sulla stessa casella ci si blocca a vicenda.
-- **Si entra in fila arrivando alla sua ultima casella.** Chi la trova più lunga delle sue caselle ne fa parte lo stesso, da quando è a tre caselle: aspetta dov'è e cede come chi è in fila, finché non c'è un posto per lui. *Perché:* finché ci «stava andando» passava davanti a tutta la fila, e la chiudeva. ✅ È successo.
-- **Chi ha pagato e chi va a lavorare alla cassa** attraversano la fila senza aspettare (CL-153).
-- **Il carrello sta davanti se c'è posto**, altrimenti segue, sulla casella appena lasciata; in fila segue sempre. Se per un momento non ci sta da nessuna parte non occupa niente, e torna appena può. *Perché:* in fondo a una corsia da due caselle girare il carrello davanti a sé sarebbe impossibile.
-- **Se davanti c'è solo il carrello di un altro**, e il suo padrone è fermo, prende o paga, quel carrello si toglie per un momento, qualunque sia la precedenza. *Perché:* chi prende o paga non si sposta, e il suo carrello chiuderebbe una corsia stretta.
-- **Chi è in bagno non occupa nessuna casella** (CL-158, fase 4), e nemmeno il cestino o il carrello che ha lasciato fuori. Se è libero si guarda arrivando: chi lo trova occupato riprende la spesa. Per uscire si prenota la casella davanti, come un posto a un ripiano. 💡
-- **Alla porta** si entra dal lato destro e si esce dal sinistro. Chi la trova occupata aspetta fuori, in ordine di arrivo. I cestini stanno lontano dalla porta.
+- **Davanti a un ripiano prendono tutti insieme** (CL-60). La meta è la casella davanti al ripiano, la più vicina se sono più d'una; chi ci arriva prende, chiunque ci sia. Chi guarda i pezzi conta già quelli che un altro sta prendendo (ME-05).
+- ***Da costruire:* il codice prenota ancora un posto**, a tre caselle di distanza, e chi non lo trova aspetta (`customers/shopping.ts`). Si toglie tutto: la prenotazione, l'attesa e chi passa prima. Nello stato `place` sparisce, quindi serve la conversione ([formati.md](formati.md), 4).
+- **Solo la fila dà un posto a testa** (`checkout/spots.ts`). **Due file non si toccano mai:** ogni casella è della fila di una cassa sola. Per questo due casse non possono avere davanti la stessa casella: lo rifiuta la posa (CO-54). Si calcolano insieme quando cambia la pianta, e quando si finisce di montare un arredo: contano solo quelli pronti. Ogni volta chi è in fila riguarda dove deve stare, anche se nessuno serve. Prima quattro caselle dritte per ognuna, dopo quella di chi paga; poi si allungano a turno, fino a 22, e dove c'è un muro girano. In una corsia, cioè davanti a un arredo che espone, vanno solo se non c'è altro posto; a meno di quattro caselle da una porta solo se non c'è nemmeno quello; proprio davanti a una porta mai. 💡 *Perché anche vicino alle porte:* nel negozio di partenza una fila, da lì lontana, avrebbe avuto cinque caselle, e gli altri sarebbero stati uno dentro l'altro.
+- **Si entra in fila arrivando alla sua ultima casella.** Chi la trova più lunga delle sue caselle ne fa parte lo stesso, da quando è a tre caselle: aspetta dov'è, finché non c'è un posto per lui.
+- **Chi passa attraversa la fila** (CL-91): chi è in fila resta sulla sua casella.
+- **Il carrello** (fase 2) sta davanti a chi lo spinge. Se davanti c'è un arredo o un muro segue, sulla casella appena lasciata; in fila segue sempre. Le altre persone non contano. *Perché:* in fondo a una corsia girare il carrello davanti a sé sarebbe impossibile.
+- **Chi è in bagno** (CL-158, fase 4) non sta su nessuna casella, e nemmeno il cestino o il carrello che ha lasciato fuori. Se è libero si guarda arrivando: chi lo trova occupato riprende la spesa. 💡
+- **I cestini** stanno lontano dalla porta.
 
 ### Raggiungere un ladro (fase 3)
 
-**Una funzione sola, `intercept`, dice dove e a che minuto lo si raggiunge, oppure niente.** La strada che gli resta è già decisa, quindi di ogni sua casella si sa quando ci passa. Una mappa che parte da chi insegue dice quanto ci mette lui, a 5 caselle al minuto (SQ-141, PA-37), dall'istante in cui finisce il gesto che sta facendo (PA-33). Vale la prima casella in cui arriva prima del ladro, o insieme. Chi insegue però si ferma su quella accanto: due persone non stanno mai sulla stessa. ✅ Provato con un programma: ridà la tabella di SQ-E17 e il minuto 14 di SQ-E23.
+**Una funzione sola, `intercept`, dice dove e a che minuto lo si raggiunge, oppure niente.** La strada che gli resta è già decisa, quindi di ogni sua casella si sa quando ci passa. Una mappa che parte da chi insegue dice quanto ci mette lui, a 5 caselle al minuto (SQ-141, PA-37), dall'istante in cui finisce il gesto che sta facendo (PA-33). Vale la prima casella in cui arriva prima del ladro, o insieme. Chi insegue però si ferma su quella accanto. 💡 *Perché:* sulla stessa si vedrebbero uno dentro l'altro. ✅ Provato con un programma: ridà la tabella di SQ-E17 e il minuto 14 di SQ-E23.
 
 - **La usano in tre:** il pulsante «Fermalo», che senza una risposta è spento (SQ-141), il proprietario e la guardia (SQ-144).
-- **Si rifà quando uno dei due perde un passo** per colpa di altri, e quando cambia la pianta (CO-53). Se non ci si arriva più, la corsa finisce lì.
+- **Si rifà quando cambia la pianta** (CO-53): le altre persone non fanno perdere un passo a nessuno. Se non ci si arriva più, la corsa finisce lì.
 - **Possono inseguirlo in due**, il proprietario e una guardia sola (quale, sezione 4). Appena uno comincia a fermarlo la corsa dell'altro finisce: la guardia torna alla sua porta, il proprietario passa al prossimo della sua lista, o resta dov'è.
 - **Fermarlo dura un minuto.** Poi la merce torna al suo posto, con la funzione di una spesa raccolta (sezione 6). Il ladro va avanti per la sua strada a mani vuote e sparisce dove sarebbe sparito comunque.
 
-### La prova della folla
+### La prova del sabato pieno (fase 2)
 
-**Che cosa controlla**, su tre piante e tre semi, senza la pazienza (CL-E6):
+Su tre piante e tre semi, con corsie da una casella e senza uscita comprese:
 
-- con corsie da 2, 3 e 4 caselle, aperte ai due capi, il negozio è vuoto entro sei ore di gioco dalla chiusura, sette nell'Ipermercato;
-- con corsie da una casella, o senza uscita, si svuota sempre, in quanto tempo ci vuole;
-- nessuna casella ha due persone, tranne quelle davanti a un ripiano, dove sono al massimo due (CL-60). *Le prove di prima avevano un posto solo:* si rifanno con due, e con loro la tabella di CL-E6;
-- nell'Ipermercato le corsie più larghe fanno perdere meno tempo per colpa degli altri, nell'ordine 2, 3, 4 caselle; nel Supermercato da 2 a 3. È la durata della visita, meno quella della stessa giornata con le persone che si attraversano. *Perché non la durata e basta:* con corsie larghe il negozio è più grande, e si cammina di più. Nel Minimarket, e fra 3 e 4 caselle nel Supermercato, la differenza è troppo piccola per dire qualcosa.
+- la strada di ognuno dura quanto le sue caselle, da solo o in mezzo a 400 persone;
+- nessuno sta fermo senza un motivo: un gesto, la fila, un carrello da aspettare, il bagno;
+- dopo la chiusura il negozio si svuota sempre.
 
 ---
 
@@ -461,7 +411,7 @@ Vale per tutti, anche per il proprietario e la squadra (CL-81). L'orologio dell'
 
 **La sveglia di una persona** la segue chi la riguarda: di chi lavora il suo incarico, di un cliente la sua visita (`customers/wake.ts`), di chi va alla cassa la sua fila. Un cliente che se ne va cerca a ogni passo la casella della strada più vicina e, finito l'ultimo passo, sparisce (CO-51). 💡 *Perché a ogni passo:* se intanto la pianta cambia può essere un'altra (CO-53).
 
-**La spesa si decide da capo a ogni sveglia** (`customers/shopping.ts`), da dove il cliente sta e da ciò che gli resta della lista: a quale ripiano va, e se è davanti che cosa fa. Resta scritto solo a quale ripiano sta andando e da quando, perché chi ci va da più tempo passa prima (CL-60). 💡 *Perché:* un ripiano che si svuota, si sposta o si vende (CL-138) non è un caso a parte. **I pezzi che uno sta prendendo sono già suoi** (ME-05), ma passano a lui alla fine del gesto: nessun altro, cliente o viaggio di chi lavora, ci conta più. Chi aspetta un posto lo sveglia chi ne lascia uno, e ogni minuto ci riprova da solo.
+**La spesa si decide da capo a ogni sveglia** (`customers/shopping.ts`), da dove il cliente sta e da ciò che gli resta della lista: a quale ripiano va, e se è davanti che cosa fa. Resta scritto solo a quale ripiano sta andando. 💡 *Perché:* un ripiano che si svuota, si sposta o si vende (CL-138) non è un caso a parte. **I pezzi che uno sta prendendo sono già suoi** (ME-05), ma passano a lui alla fine del gesto: nessun altro, cliente o viaggio di chi lavora, ci conta più. Chi arriva quando gli altri stanno già prendendo tutto ciò che c'è cerca un altro ripiano, e se non c'è l'articolo manca.
 
 ### Gli incarichi
 
@@ -598,7 +548,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Il livello va da 1 a 300. Gli XP non sono mai sotto zero, e non bastano mai per un altro livello. I punti non sono più dei premi ricevuti | SV-01, SV-06, SV-08 |
 | Saldo = capitale iniziale + tutti i movimenti. Uno scontrino e un ordine valgono i loro pezzi; il conto di ogni giorno = somma delle sue righe | SO-17, SO-29, SO-34 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
-| ⛔ Nessuna persona dentro un arredo o un muro; dalla fase 2, mai due sulla stessa casella, tranne i due posti davanti a un ripiano | CL-60, CL-78 |
+| ⛔ Nessuna persona dentro un arredo o un muro. Quante stanno sulla stessa casella non conta | CL-78 |
 | ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo, chi serve e non ha ancora nessuno davanti, e chi aspetta al suo posto in fila; e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono entro un giorno | sezione 2, CO-56 |
 | Un passo, un gesto e un pacco durano quanto dice il gioco di adesso, e il prossimo cliente arriva quando dice il seme | PA-37, CO-56, CO-62, CO-64, CL-13, CL-17, CL-61, CL-86 |
 | ⛔ Il proprietario c'è, ed è uno; il conto aperto e la mezzanotte che si aspetta sono quelli di oggi, e nessuna partita è prima delle 07:00 del giorno 1 | PA-28, PA-31, PA-50 |
@@ -616,7 +566,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
 | In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
 | ⛔ Il prossimo cliente arriva entro un giorno, e solo a negozio aperto. Nessuno viene due volte | CL-14, PA-68 |
-| ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. Un posto davanti a un ripiano è di uno solo; con i due lati, *da costruire*, al massimo due per casella, mai sullo stesso lato | CL-58, CL-60, CL-61, ME-05 |
+| ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. Il controllo «un posto davanti a un ripiano è di uno solo» c'è ancora nel codice: se ne va con la prenotazione (sezione 9) | CL-58, CL-60, CL-61, ME-05 |
 | ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |
 | Dalla fase 3, la persona e la postazione di ogni turno da fare esistono | CO-77 |
 | ⛔ Ogni id è unico e minore del contatore | – |
@@ -643,13 +593,9 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 | Errore | Che cosa succede | Che cosa fare |
 |---|---|---|
-| Azzerare l'orologio dell'attesa quando la fila avanza | ✅ Persone ferme per ore: ogni passetto ricominciava da capo | Contare da quando ci si è avvicinati più di quanto si fosse mai fatto |
-| Perdere il posto fra chi aspetta una casella a ogni nuovo tentativo | ✅ Chi riprova più spesso finisce sempre in coda | Ordinare per precedenza, non per arrivo |
 | Un `Infinity` come «nessun limite» | ✅ Dopo un salvataggio diventa `null` | Un campo che può essere `null`, o un numero vero |
 | Salvare qualcosa che si ricava | Due copie della stessa cosa che un giorno dicono numeri diversi | La tabella della sezione 3 |
 | Fidarsi dell'ordine di una `Map` o delle chiavi di un oggetto | ✅ Partita diversa dopo averla riaperta | Elenchi in ordine di id |
-| Ricavare di nuovo la strada di chi era bloccato | ✅ Come sopra | Salvarla, casella per casella |
-| Scambiarsi di posto con chi ha più precedenza, o in fila cedere a chi sta dietro | ✅ Due persone si scambiano per sempre | L'ordine della sezione 9, uno solo per tutti |
+| Una casella per persona, con chi cede il passo e chi aspetta | ✅ Persone ferme per ore, e un negozio che non si svuota ([TECNICA.md](../TECNICA.md), 15) | Le persone si attraversano (sezione 9) |
 | Muovere la merce all'inizio del gesto | Il pezzo sparisce se il gesto si interrompe | Solo a fine gesto |
 | Prendere il numero della prova dal catalogo | La prova passa anche con la cifra sbagliata | Riscrivere a mano il numero del capitolo |
-| Provare con un negozio comodo | ✅ La folla scorreva nel Supermercato e si bloccava nel Minimarket, o con corsie da una casella | Ogni prova di folla su tre piante e tre semi, anche con corsie strette e senza uscita |

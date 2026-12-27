@@ -235,7 +235,7 @@ export interface Frame {
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
 
-- **Il lato davanti a un ripiano** (CL-60) è *da costruire*: nel byte 3, più 128 vuol dire a destra; senza, a sinistra. Vale solo per i clienti, nei tratti con un arredo. Se nella casella sono in due lo vede la vista. Anche lo stato salvato cambia, perché una prenotazione ha un lato: serve la conversione ([salvataggi.md](salvataggi.md), 3), che a chi ha già un posto dà il sinistro. Le strade intorno alle casse e chi aspetta di lato invece non cambiano nessun formato.
+- **Il posto prenotato davanti a un ripiano sparisce** (decisione 77, CL-60): *da costruire*. Nello stato salvato è `place`, dentro `aim`; lì accanto `since` serviva solo a dire chi passa prima. Serve la conversione ([salvataggi.md](salvataggi.md), 3): chi aspettava riparte, e che cosa farne lo decide Cuore. Nei tratti non cambia niente: `wait` resta per chi è in fila, e davanti a un ripiano non si manda più. Le strade intorno alle casse e chi si disegna sparso (AS-145) non cambiano nessun formato.
 - **In ogni numero il byte più basso viene per primo**, come nella busta dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - **Quanti tratti sono validi lo dice `count`, mai la lunghezza del blocco.** *Perché:* il blocco si riusa ([negozio-3d.md](negozio-3d.md), 7), e dopo i tratti nuovi ci sono ancora quelli vecchi, che sembrano buoni.
 - **Si scrivono e si leggono solo con le funzioni di `frame.ts`:** `writeSegment`, `readSegment`, e `readSegments` per tutti quelli di un messaggio. `SEGMENT_BYTES` è 32. *Perché:* se regole e vista contassero i byte ognuna per conto suo, uno sbaglio si vedrebbe solo come gente che cammina nei muri. `writeSegment` si ferma con un errore se un numero non entra nel suo posto.
@@ -261,16 +261,14 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 - Di un gruppo si manda solo chi guida la spesa. Quanti sono con lui è scritto in `PersonLook`.
 - Il camion non ha un `enter`: compare con il suo primo tratto e sparisce con `leave`.
 
-**Sette casi in cui la vista ha bisogno di sapere di più**
+**Cinque casi in cui la vista ha bisogno di sapere di più**
 
 | Che cosa succede | Che cosa si manda |
 |---|---|
-| Chi si scosta e poi torna (CL-80) | In tutti e due i `walk` l'arredo e il ripiano che sta aspettando: così resta girato verso di loro |
 | Chi non trova o rifiuta un prodotto che non avrebbe comunque comprato (CL-149, AS-97) | `idle` con l'arredo e il ripiano, non `miss`: guarda e riparte. *Perché:* se scuotesse la testa, chi gioca cercherebbe un errore che non c'è |
-| Chi passa oltre (CL-81) | `walk` al suo passo, un tratto per ogni pezzo dritto di strada |
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano, i pezzi e se li posa. Allo scarico l'arredo non c'è, il ripiano è il posto del collo, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello. *Perché se posa o prende:* chi ha già un collo in mano, davanti a un modulo con lo stesso prodotto, può fare tutte e due le cose, e la mano deve sapere che cosa muovere quando tocca. *Perché il posto:* i colli sono sei, e deve chinarsi su quello giusto |
-| Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
+| Il carrello (fase 2) | Se sta davanti o dietro, a ogni tratto ([regole.md](regole.md), 9) |
 | Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 8 secondi sulla strada e 5 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 9 e 10. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
@@ -994,7 +992,6 @@ I casi difficili, seguiti dalle regole fino a ciò che si vede. L'ultima colonna
 
 | Che cosa succede | Come passa | Si aggiunge |
 |---|---|---|
-| Ci si scosta in corsia (CL-80) | Tre tratti: `walk` di lato, `walk` di chi passa, `walk` di ritorno | Niente |
 | Cambio alla cassa (SQ-56) | Chi smonta: `scan` fino all'ultimo scontrino, poi `walk`. Chi arriva: `walk`, `scan`. La cassa non ha mai l'icona | Comandi dei turni |
 | Si sposta un frigo pieno (CO-65, 66) | Comando `furniture.move`. Un `furniture` con il posto nuovo e gli stessi ripiani. Chi lo stava usando riceve un tratto «subito» verso il posto nuovo | Niente |
 | L'insegna più grande (SC-199, fase 2) | Un cambiamento dice quale c'è adesso | `{ is: 'sign'; model: CatalogId }`, un comando |
