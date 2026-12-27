@@ -47,6 +47,7 @@ export const reasons: Examples = {
   'wall.closesBuilding': [{}],
   'wall.lastEntrance': [{}],
   'wall.same': [{ piece: 'structure-window' }],
+  'paint.outdoors': [{}],
   'use.busy': [{}],
   'use.queue': [{}],
   'sell.onTheWay': [{}],
