@@ -50,7 +50,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 | Dove | Frase | Pulsante | Fase |
 |---|---|---|---|
-| Avvisi | «Tutto a posto.» | – | 1 |
+| Avvisi | «Nessun avviso.» | – | 1 |
 | Una ricerca | «Non c'è niente con questo nome.» | – | 1 |
 | Scheda, un ripiano | «Nessun prodotto» | «Assegna prodotto» | 1 |
 | Prodotti › Carrello | «Il carrello è vuoto.» | «Ordina merce» | 1 |
@@ -286,13 +286,13 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Scaffale a parete piccolo · 1 × 1       150 €, restano 750 €        [R Ruota]  [G Griglia]     │
-│ Arriva tra 1 ora, poi 15 minuti di montaggio                        [Esc Annulla]              │
+│ Arriva tra 1 ora, poi 15 minuti di montaggio               [Maiusc Un altro]  [Esc Annulla]    │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **SC-41 · Accanto alla sagoma.** Si legge solo il prezzo con la spunta, oppure il motivo del rifiuto (CO-54). Per un posto auto, sotto il prezzo c'è anche che cosa manca (SC-213). `fase 1 · guida 9`
 
-**SC-42 · 💡 Un clic, un arredo.** Un clic compra un arredo e basta: la mano resta vuota. Tenendo Maiusc ne resta in mano un altro uguale, e nella barra si legge «Ne compri un altro: 600 €, restano 300 €». Muri, porzioni di edificio, rivestimenti e tutti i pezzi del piazzale restano invece in mano fino a Esc (CO-22). *Perché: com'era nel primo Retail Tycoon. Una seconda cassa comprata per sbaglio non si può annullare (CO-59).* `fase 1 · guida 9 · dec. 39`
+**SC-42 · 💡 Un clic, un arredo.** Un clic compra un arredo e basta: la mano resta vuota. Tenendo Maiusc, scritto nella barra fra gli altri tasti, ne resta in mano un altro uguale, e si legge «Ne compri un altro: 600 €, restano 300 €». Muri, porzioni di edificio, rivestimenti e tutti i pezzi del piazzale restano invece in mano fino a Esc (CO-22). *Perché: com'era nel primo Retail Tycoon. Una seconda cassa comprata per sbaglio non si può annullare (CO-59).* `fase 1 · guida 9 · dec. 39`
 
 **SC-43 · Spostare.** «Sposta» usa la stessa barra, con scritto «Gratis». Vale per gli arredi, le sagome in viaggio, i pacchi e i pezzi di muro: nella fase 1 solo quelli esterni, gli altri dalla fase scritta in CO-33. Dalla fase 2 anche per lo scarico. Se così una sala e un retro diventano una stanza sola, prima del clic nella barra si sceglie che cosa sarà (CO-27). `fase 1 · guida 9 e 18`
 

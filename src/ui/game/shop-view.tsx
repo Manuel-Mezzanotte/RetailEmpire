@@ -26,6 +26,7 @@ import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
 import { isInHand, type Now, type Open, type Section } from './controls'
 import { useOneClick } from './one-click'
+import { NewLevel, useNewLevel } from './new-level'
 import type { OpenShop } from './open-shop'
 import { PlacingBar } from './placing-bar'
 import { ShopContext, useControls, usePage, useShop } from './shop'
@@ -51,6 +52,7 @@ interface ShopViewProps {
 export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
+  const reached = useNewLevel(bar)
   useShopKeys(shop, now, bar)
   return (
     <ShopContext value={{ ...shop, bar }}>
@@ -68,6 +70,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
             </div>
           )}
           {bar && <Begin paused={bar.paused} />}
+          {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
           <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', isInHand(open) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
@@ -84,7 +87,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
             <Tablet
               symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null }[open.section]}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null }[open.section]}
             >
               <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: gamePage }[open.section]}</PageGuard>
             </Tablet>

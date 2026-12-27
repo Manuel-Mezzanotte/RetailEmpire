@@ -10,6 +10,7 @@ import { useLanguage, useTexts } from '../language'
 import { Sign } from '../notices/sign'
 import { IconButton, leaveAfterClick, onlyFirst } from './button'
 import { Icon } from './icon'
+import { Info } from './info'
 
 interface PauseProps {
   readonly paused: boolean
@@ -36,7 +37,7 @@ interface TopBarProps extends Pick<PauseProps, 'onPause'> {
  */
 export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = false, onPause, cloud, onSettings }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
-  const { top: { words }, sections } = useTexts(bars), row = useFitting()
+  const { top: { words, info }, sections } = useTexts(bars), row = useFitting()
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
   const time = words.time({ minute, day }), date = words.day({ day }), which = year > 1 ? words.year({ year }) : null
   return (
@@ -48,7 +49,12 @@ export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = fal
           {xpNeeded !== null && <LevelBar xp={xp} needed={xpNeeded} />}
           {gained && <span className="text-sm group-data-[without~=xp]/bar:hidden">{gained}</span>}
         </span>
-        {points > 0 && <span className="font-semibold text-points">{words.points({ points })}</span>}
+        {points > 0 && (
+          <span className="-mr-3 flex items-center gap-0.5 font-semibold text-points">
+            {words.points({ points })}
+            <Info onBar about={words.pointsAre}>{info.points}</Info>
+          </span>
+        )}
         <Balance balance={balance} />
       </div>
       <div className="flex items-center gap-3" title={which ? `${time} · ${date}, ${which}` : undefined}>

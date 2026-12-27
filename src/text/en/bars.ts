@@ -11,10 +11,16 @@ export const bars: typeof italian = {
   },
   top: {
     buttons: { pause: 'Pause', resume: 'Resume' },
+    info: {
+      points: 'You get some at every level, and save them up for the development tree.',
+    },
     words: {
       level: ({ level }) => `Level ${count(level)}`,
       xp: ({ xp, needed }) => `${outOf(xp, needed)} XP`,
       points: ({ points }) => `${count(points)} DP`,
+      pointsAre: 'Development points',
+      reached: ({ level }) => `Level ${count(level)}`,
+      received: ({ points }) => plural(points, '+1 development point', `+${count(points)} development points`),
       time: ({ minute, day }) => `${weekday(day)} ${hour(minute)}`,
       day: ({ day }) => `day ${count(day)}`,
       year: ({ year }) => `year ${count(year)}`,
@@ -62,6 +68,8 @@ export const bars: typeof italian = {
   placing: {
     buttons: { turn: 'Turn', grid: 'Grid' },
     words: {
+      shift: 'Shift',
+      more: 'One more',
       price: ({ price, after }) => `${money(price)}, ${money(after)} left`,
       another: ({ price, after }) => `Buying another: ${money(price)}, ${money(after)} left`,
       arrives: ({ delivery, building }) => `Arrives in ${duration(delivery)}, then ${duration(building)} to assemble`,

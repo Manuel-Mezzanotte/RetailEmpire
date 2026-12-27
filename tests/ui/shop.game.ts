@@ -80,6 +80,48 @@ test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e al
   }, 'show=empty')
 })
 
+test('SC-29: accanto ai punti sviluppo una ⓘ dice che cosa sono; senza punti non c’è nemmeno lei', async () => {
+  const info = (page: Page): Locator => button(page, 'Che cosa vuol dire: Punti sviluppo')
+  await inShop(async (page) => {
+    const points = await where(top(page).getByText('4 PS')), sign = await where(info(page)), balance = await where(top(page).getByText('36.480 €'))
+    assert.ok(sign.x >= points.x + 30 && sign.x + sign.width <= balance.x, JSON.stringify({ points, sign, balance }))
+    await info(page).click()
+    await page.getByText('Ne arrivano a ogni livello, e si mettono da parte per l’albero dello sviluppo.', { exact: true }).waitFor()
+  }, 'show=full')
+  await inShop(async (page) => { assert.equal(await info(page).count(), 0) }, 'show=empty')
+})
+
+test('AS-106: un livello nuovo si legge per quattro secondi sotto la barra, con i punti ricevuti, e con il tablet aperto nella sua testata; il gioco non si ferma', async () => {
+  // manca uno scontrino al livello 13. Il 12, che è il primo ricevuto, non si annuncia
+  await inShop(async (page) => {
+    const news = page.getByRole('status').filter({ hasText: 'Livello' })
+    await page.waitForTimeout(500)
+    assert.equal(await news.count(), 0)
+    await page.keyboard.press('Space')
+    await news.waitFor({ timeout: 60_000 })
+    const from = Date.now(), time = await words(top(page).getByText(/ · giorno /))
+    assert.deepEqual(await words(news), ['Livello 13', '+1 punto sviluppo'])
+    await page.waitForTimeout(300)
+    const { x, y, width } = await where(news)
+    assert.ok(y >= 44 && y < 70 && Math.abs(x + width / 2 - 640) < 1, JSON.stringify({ x, y, width }))
+    // ci si clicca attraverso
+    assert.equal(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [x + width / 2, y + 10] as const), 'CANVAS')
+    // aprendo il tablet si legge ancora, nella sua testata
+    await page.keyboard.press('1')
+    await tablet(page).getByText('Livello 13').waitFor()
+    assert.deepEqual(await words(news), ['Livello 13', '+1 punto sviluppo'])
+    await page.waitForTimeout(300)
+    const [inside, head] = [await where(news), await where(tablet(page).locator('header').first())]
+    assert.ok(inside.y >= head.y && inside.y + inside.height <= head.y + head.height && inside.x + inside.width <= head.x + head.width, JSON.stringify({ inside, head }))
+    await news.waitFor({ state: 'detached' })
+    const lasted = Date.now() - from
+    assert.ok(lasted > 3_000 && lasted < 6_000, `è durata ${lasted}`)
+    await page.keyboard.press('Escape')
+    assert.notDeepEqual(await words(top(page).getByText(/ · giorno /)), time, 'il tempo si è fermato')
+    await top(page).getByText('5 PS').waitFor()
+  }, 'xp=1998')
+})
+
 test('SC-30: in pausa lo si legge accanto all’ora e un filo chiaro corre intorno al negozio; «Premi Spazio» si legge solo finché il tempo non è mai partito', async () => {
   await inShop(async (page) => {
     const begin = page.getByText('Premi Spazio per cominciare', { exact: true }), thread = page.locator('.border-white\\/80')
@@ -126,7 +168,7 @@ test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i 
     const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => node.getAttribute('aria-label') ?? node.textContent ?? ''))
     const screen = page.locator('.fixed.inset-0').first()
     // niente voci grigie, niente «presto»: il «?» arriva con il manuale, e l'ingranaggio c'è solo se ha che cosa aprire
-    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Aperto', 'Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti', 'Finanze'])
+    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Che cosa vuol dire: Punti sviluppo', 'Aperto', 'Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti', 'Finanze'])
     assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
     await build(page).click()
     const sections = await names(tablet(page).getByRole('navigation').first())
@@ -371,7 +413,8 @@ test('SC-167: dopo un clic nessun pulsante resta scelto, e con Tab si arriva a t
     }
     // Invio preme quello scelto; nel tablet si va avanti con Tab fra le sue cose, e quelle sotto non si raggiungono
     await page.keyboard.press('Enter')
-    await tablet(page).waitFor()
+    // con gli arredi: arrivano un attimo dopo la cornice, e a Mac carico i 60 Tab finirebbero prima
+    await tablet(page).getByRole('listitem').nth(7).waitFor()
     const met = new Set<string>()
     for (let presses = 0; presses < 60; presses++) {
       await page.keyboard.press('Tab')

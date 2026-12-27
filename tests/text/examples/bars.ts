@@ -11,6 +11,8 @@ export const bars: Examples<typeof texts.it> = {
       level: [{ level: 12 }],
       xp: [{ xp: 1_450, needed: 2_000 }],
       points: [{ points: 4 }],
+      reached: [{ level: 2 }],
+      received: [{ points: 1 }, { points: 2 }],
       time: [{ minute, day: 34 }],
       day: [{ day: 34 }],
       year: [{ year: 2 }],

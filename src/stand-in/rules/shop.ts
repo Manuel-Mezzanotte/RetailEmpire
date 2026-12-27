@@ -79,8 +79,12 @@ export const labelOf = ({ product, label = product }: FurnitureShelf): CatalogId
 const shelfLook = (label: CatalogId | null, product: CatalogId | null, units: number): FurnitureShelf =>
   units === 0 ? { product: label, units: 0 } : label === product ? { product, units } : { product, units, label }
 
-/** Le scelte del modulo iniziale e, per chi vuole vedere come una cassa le finisce, quante buste restano nella prima. */
-export interface FakeGame extends NewGame { readonly bags?: number }
+/** L'esperienza della barra disegnata in SC-28. */
+export const XP = 1_450
+/** Da dove si comincia, per vedere in fretta ciò che succede di rado: quante buste restano nella prima cassa, e quanta esperienza si ha già (il livello dopo è a 2.000). */
+export interface Beginning { readonly bags?: number; readonly xp?: number }
+/** Le scelte del modulo iniziale, e da dove si comincia. */
+export interface FakeGame extends NewGame, Beginning {}
 
 export class FakeShop {
   now: Time = 2 * DAY + hours(10)
@@ -95,6 +99,8 @@ export class FakeShop {
   skip: Skip | null = null
   skipped: Skipped | null = null
   isOpen = true
+  /** L'esperienza con cui si è cominciato. */
+  readonly xp: number
   /** Quanti scontrini da quando si è aperto: ognuno dà un po' di esperienza (SV-01). */
   receipts = 0
   readonly pieces = new Map<Slot, Piece>()
@@ -142,6 +148,7 @@ export class FakeShop {
 
   constructor(readonly game: FakeGame) {
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
+    this.xp = game.xp ?? XP
     if (game.bags !== undefined) this.setShelf({ slot: this.checkout, shelf: 1 }, { product: PAPER_BAGS, units: game.bags })
     // ciò che nel lotto c'è già (CO-09): il marciapiede e i quattro posti auto
     const yard = [...[...cellsIn(START_PLAN.sidewalk), ...cellsIn(START_PLAN.path)].map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]

@@ -15,10 +15,18 @@ export const bars = {
   },
   top: {
     buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },
+    info: {
+      // fino alla fase 3, quando ci sarà dove spenderli (SC-29)
+      points: 'Ne arrivano a ogni livello, e si mettono da parte per l’albero dello sviluppo.',
+    },
     words: {
       level: ({ level }: { level: number }) => `Liv. ${count(level)}`,
       xp: ({ xp, needed }: { xp: number; needed: number }) => `${outOf(xp, needed)} XP`,
       points: ({ points }: { points: number }) => `${count(points)} PS`,
+      pointsAre: 'Punti sviluppo',
+      // un livello nuovo (AS-106): il numero, e sotto i punti ricevuti
+      reached: ({ level }: { level: number }) => `Livello ${count(level)}`,
+      received: ({ points }: { points: number }) => plural(points, '+1 punto sviluppo', `+${count(points)} punti sviluppo`),
       // «Sabato 11:24», poi « · giorno 34», poi «, anno 2»: se non c'è posto si toglie l'ultimo pezzo (SC-194)
       time: ({ minute, day }: { minute: Time; day: number }) => `${capital(weekday(day))} ${hour(minute)}`,
       day: ({ day }: { day: number }) => `giorno ${count(day)}`,
@@ -73,6 +81,9 @@ export const bars = {
   placing: {
     buttons: { turn: 'Ruota', grid: 'Griglia' },
     words: {
+      // SC-42: il tasto da tenere premuto, e che cosa fa
+      shift: 'Maiusc',
+      more: 'Un altro',
       price: ({ price, after }: { price: Cents; after: Cents }) => `${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       another: ({ price, after }: { price: Cents; after: Cents }) => `Ne compri un altro: ${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva tra ${duration(delivery)}, poi ${duration(building)} di montaggio`,
