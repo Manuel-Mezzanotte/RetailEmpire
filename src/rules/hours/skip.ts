@@ -55,7 +55,7 @@ export function skipsOf(state: State): readonly SkipChoice[] {
     return [{ before, at, passed: false, crates: cratesOf(goods), parcels: parcels.length, toBuild: parcels.length + leftToBuildBy(state, at) }]
   })
 }
-/** Ciò che arriva entro quell'ora, compresa: la merce, un prodotto per riga, e gli arredi. Ciò che aspetta sul camion è già arrivato. */
+/** Ciò che arriva entro quell'ora, compresa: la merce, un prodotto per riga, e gli arredi. Ha una sveglia solo ciò che è in viaggio: ciò che aspetta sul camion è già arrivato. */
 function comingBy({ deliveries, furniture }: State, at: Time): { readonly goods: readonly Stack[]; readonly parcels: readonly FurnitureState[] } {
   const isDue = ({ wake }: { readonly wake: Time | null }): boolean => wake !== null && wake <= at, goods: Stack[] = []
   for (const { product, units } of deliveries.filter(isDue).flatMap((delivery) => delivery.goods)) {
@@ -63,7 +63,7 @@ function comingBy({ deliveries, furniture }: State, at: Time): { readonly goods:
     if (same) same.units += units
     else goods.push({ product, units })
   }
-  return { goods, parcels: furniture.filter((piece) => piece.state === 'ghost' && isDue(piece)) }
+  return { goods, parcels: furniture.filter(isDue) }
 }
 /** I pacchi già qui che a quell'ora sono ancora da montare: tutti, meno quello del proprietario se fa in tempo a finirlo (PA-81). */
 function leftToBuildBy(state: State, at: Time): number {
