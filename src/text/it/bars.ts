@@ -5,7 +5,7 @@ import type { CatalogId, Cents, Time } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
-const { money, count, outOf, hour, weekday, duration } = format.it
+const { money, count, outOf, hour, clock, weekday, duration } = format.it
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 
 export const bars = {
@@ -32,7 +32,40 @@ export const bars = {
   },
   /** La finestrella dello stato del negozio (SC-133). La sua prima riga è una frase delle schede, `sayCard`. */
   opening: {
-    buttons: { open: 'Apri ora', close: 'Chiudi ora' },
+    buttons: {
+      open: 'Apri ora',
+      close: 'Chiudi ora',
+      // un giorno (SC-135): chiuso, con le sue fasce, sempre aperto
+      closed: 'Chiuso',
+      slots: 'A orario',
+      always: '24 ore',
+      addSlot: 'Aggiungi una fascia',
+      copy: 'Copia su tutti',
+      // il salto (SC-136); senza un'ora, quando non si può
+      skip: ({ at }: { at: Time }) => `Salta alle ${hour(at)}`,
+      cannotSkip: 'Salta',
+    },
+    words: {
+      hours: 'Orari',
+      day: ({ day }: { day: number }) => capital(weekday(day)),
+      closed: 'chiuso',
+      always: '24 ore',
+      slot: ({ from, to }: { from: number; to: number }) => `${clock(from)}–${clock(to)}`,
+      // le due ore di una fascia, e il pulsante che la toglie
+      from: 'Dalle',
+      to: 'alle',
+      remove: ({ from, to }: { from: number; to: number }) => `Togli la fascia ${clock(from)}–${clock(to)}`,
+      skipTo: 'Salta a',
+      // che cosa succede intanto (PA-82)
+      arriving: ({ crates, parcels }: { crates: number; parcels: number }) =>
+        `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
+      toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
+      // mentre il tempo corre, e dopo (SC-137)
+      until: ({ at }: { at: Time }) => `Fino alle ${hour(at)}`,
+      arrived: 'Arrivato',
+      built: 'Montato',
+      nothing: 'Intanto non è successo niente.',
+    },
   },
   view: {
     buttons: { walls: 'Muri', owner: 'Tu', all: 'Tutto il negozio' },

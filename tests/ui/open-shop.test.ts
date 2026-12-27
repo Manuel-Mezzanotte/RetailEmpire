@@ -111,6 +111,18 @@ test('la porta del negozio: a partita aperta gira al mondo ciò che dicono le re
   assert.equal(shop.said.at(-1), 'stopped: la scheda grafica non risponde')
 })
 
+test('SC-137: di un salto le regole dicono a che ora è arrivato; poi arriva il negozio intero, e si legge il riepilogo', async (t) => {
+  const shop = start(t)
+  await shop.answer()
+  await shop.drawnAll()
+  const { controls } = shop.shop()
+  shop.drawn.length = 0
+  shop.rules({ kind: 'skipping', now: 5, until: 9 })
+  assert.deepEqual([controls.now().skipping, shop.drawn], [{ from: 5, now: 5, until: 9 }, []])
+  shop.rules({ kind: 'snapshot', snapshot: LATER })
+  assert.deepEqual([controls.now().skipping, controls.now().open, shop.drawn.includes('open 9 senza vista')], [null, { is: 'opening', show: 'skipped' }, true])
+})
+
 test('la porta del negozio: se le regole si fermano a partita aperta lo dice una volta sola, con la causa vera', async (t) => {
   const shop = start(t)
   await shop.answer()
