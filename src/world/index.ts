@@ -1,5 +1,5 @@
-// La porta del negozio 3D (docs/tecnica/formati.md, 11). Le altre cartelle usano solo `createWorld` e `createStudio`; il resto serve
-// alla mappa piatta e alle scatole, che stanno in `src/stand-in/world` e leggono la partita nello stesso modo.
+// La porta del negozio 3D (docs/tecnica/formati.md, 11). Le altre cartelle usano solo `createWorld` e `createStudio`; il resto serve alla mappa
+// piatta e alle scatole, che stanno in `src/stand-in/world` e leggono la partita nello stesso modo, e `Gauge` alla scena di carico.
 import type { World, WorldEvent } from '../shared/world'
 import { Drawing } from './drawing'
 import type { ModelSource } from './model'
@@ -12,6 +12,7 @@ export function createWorld(canvas: HTMLCanvasElement, tell: (event: WorldEvent)
 }
 
 export { Camera } from './camera'
+export { Gauge, type Block } from './gauge'
 export { cellAt, cellsOf, edgeLine, edgeNear, fromGround, landsOf, onGrid, standing } from './grid'
 export { createAddressBook } from './miniatures'
 export type { Form, Model, ModelSource, Shape } from './model'

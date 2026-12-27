@@ -83,6 +83,7 @@ export function circleAt(left: number): { readonly size: number; readonly alpha:
 }
 /** Un fotogramma non può valere di più, in secondi: dopo una pausa del browser non si recupera tutto insieme. */
 const LONGEST_FRAME = 0.1
+const SIXTIETH = 1 / 60
 /** Quanto ci si avvicina volando verso una cosa: abbastanza per riconoscerla, senza perdere ciò che ha intorno. */
 const FLY_DISTANCE = 16
 /**
@@ -95,11 +96,17 @@ const BRUSH_STEP = 0.4
 /** Ciò che si può volere contro un muro: sta sul pavimento di una stanza, o appeso. Sul piazzale i muri non contano. */
 const BY_WALLS: readonly string[] = ['floor', 'wall']
 
-export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): World {
+/** Il negozio, con in più ciò che serve a chi lo misura (`gauge.ts`). */
+export interface Staged extends World {
+  /** Tanti fotogrammi uno dietro l'altro, un sessantesimo di secondo l'uno, senza aspettare lo schermo. `each` è chiamata prima di ognuno. */
+  run(frames: number, each: (frame: number) => void): void
+}
+
+export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): Staged {
   return new Stage(canvas, tell, painter)
 }
 
-class Stage implements World, Gestures {
+class Stage implements Staged, Gestures {
   private readonly camera: Camera
   private readonly hand = new Hand()
   private scene: Scene | null = null
@@ -271,6 +278,18 @@ class Stage implements World, Gestures {
       report(error)
       this.tell({ is: 'broken', message: inWords(error) })
     }
+  }
+
+  run(frames: number, each: (frame: number) => void): void {
+    const { scene } = this
+    if (!scene || !this.request) throw new Error('il negozio non è ancora aperto')
+    for (let frame = 0; frame < frames; frame++) {
+      each(frame)
+      this.dirty = true
+      this.advance(scene, SIXTIETH)
+    }
+    // il prossimo fotogramma dello schermo non deve recuperare quelli fatti qui
+    this.last = performance.now()
   }
 
   private advance(scene: Scene, seconds: number): void {

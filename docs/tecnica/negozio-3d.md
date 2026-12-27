@@ -112,14 +112,18 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
+  icons, icon-cards, above, takings       le icone sopra gli arredi e come sono disegnate; come ci si scosta da teste e scritte; l'incasso accanto alla cassa
+  passing, gates            chi si scosta da chi, e verso chi si gira; quando si aprono le porte dell'edificio
   tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
   shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
+  gauge                     il contatore della scena di carico: fa andare il negozio senza aspettare lo schermo (10)
   report.ts                 dove va a finire un errore
-  da fare: passing (7.7), signals (icone, incassi), le auto, le stagioni
+  da fare: le auto, le stagioni
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
-src/stand-in/world/         la mappa piatta, la pianta piena, il negozio finto che va da solo
+src/stand-in/world/         la mappa piatta, il negozio finto che va da solo, le partite pronte con le regole vere
+scripts/world/              `limits`, il comando `world:limits`; `judge`, che cosa supera un limite
 tests/world/                prove senza browser; `running.ts` fa andare il negozio finto con persone, merce e gesti veri. I file `*.game.ts` guardano
                             `/dev/style` in un browser, con le fotografie di `pictures.ts`
 ```
@@ -725,8 +729,8 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 ### Come si controllano a ogni unione
 
-1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io.
-2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo.
+1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io. **Fino al giro 4 la scena è una sola:** `full-plan` con le regole vere, portato avanti finché dentro ci sono 50 clienti, con i limiti della riga «50» ([fase-1.md](../fasi/fase-1.md), 3).
+2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo. Le misure dell'ultima unione stanno in `scripts/world/last-limits.json`: le scrive chi unisce, con `npm run world:limits -- --keep`.
 3. **Tempi dei calcoli puri** (movimento, farsi spazio, posti sui ripiani, selezione, quadri): `npm run test:limits`, in Node. Come in AI Giants: il migliore di tre giri, limite a cinque volte il tempo di questo Mac, uno alla volta. Si misura con `lasts`, di `tests/rules/timing.ts`, che conta il tempo di processore e non l'orologio.
 4. **Peso dei file:** `npm run models:check`.
 5. **A fine fase**, la scena di carico in Helium.

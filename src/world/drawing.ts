@@ -284,8 +284,11 @@ export class Drawing implements Painter {
     return changing || rising
   }
 
-  /** Quanto è costato l'ultimo fotogramma, per le prove di carico. */
+  /** Quanto è costato l'ultimo fotogramma, ombre comprese; su che scheda, e quanti punti ha la tela. Per la scena di carico (10). */
   get cost(): { calls: number; triangles: number } { return { calls: this.renderer.gl.info.render.calls, triangles: this.renderer.gl.info.render.triangles } }
+  get screen(): { readonly card: string; readonly width: number; readonly height: number } { return { card: this.renderer.card, width: this.renderer.picture.width, height: this.renderer.picture.height } }
+  /** Aspetta che la scheda grafica abbia finito tutto ciò che le si è chiesto. */
+  wait(): void { this.renderer.wait() }
 
   /** Lo sguardo che passa da un punto dello schermo, fino al pavimento. */
   private gazeAt(x: number, y: number): Gaze | null {
