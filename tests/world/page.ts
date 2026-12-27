@@ -15,9 +15,9 @@ const LEFT = 40, TOP = 30
 type Listener = (event: Record<string, unknown>) => void
 interface Pointer { x: number; y: number; button: number }
 
-/** Chi disegna: guarda dritto in giù, come la mappa piatta, e conta quante volte glielo chiedono. */
+/** Chi disegna: di solito guarda dritto in giù, come la mappa piatta, e conta quante volte glielo chiedono. */
 class TestPainter implements Painter {
-  readonly camera = new Camera(() => 0)
+  constructor(readonly camera: Camera) {}
   scene: Scene | null = null
   drawn = 0
   closed = false
@@ -64,7 +64,7 @@ class TestPainter implements Painter {
   close(): void { this.closed = true }
 }
 
-export function openPage() {
+export function openPage(camera = new Camera(() => 0)) {
   const listeners = new Map<string, Listener>(), everywhere = new Map<string, Listener>()
   const listening = (to: Map<string, Listener>) => ({
     addEventListener: (name: string, listener: Listener) => { to.set(name, listener) },
@@ -83,7 +83,7 @@ export function openPage() {
   })
   // l'orologio della pagina va avanti solo con i fotogrammi: è lo stesso degli eventi del mouse
   performance.now = () => now
-  const events: WorldEvent[] = [], painter = new TestPainter()
+  const events: WorldEvent[] = [], painter = new TestPainter(camera)
   const world = createStage(canvas as unknown as HTMLCanvasElement, (event) => events.push(event), painter)
 
   const mouse: Pointer = { x: 0, y: 0, button: 0 }

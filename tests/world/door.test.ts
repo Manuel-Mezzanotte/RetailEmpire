@@ -7,6 +7,7 @@ import type { Held } from '@/shared/world'
 import { snapshot as rulesSnapshot } from '../../src/rules'
 import { checkPlacement } from '../../src/rules/placement'
 import { planOf } from '../../src/rules/plan/plan'
+import { Camera } from '../../src/world/camera'
 import { cellAt } from '../../src/world/grid'
 import { circleAt } from '../../src/world/stage'
 import { newShop } from '../rules/shop'
@@ -635,6 +636,57 @@ test('AS-101: il cerchio dove si manda il proprietario si stringe sempre, e svan
   for (let i = 1; i < shown.length; i++) assert.ok(shown[i].size < shown[i - 1].size && shown[i].alpha <= shown[i - 1].alpha, `dopo ${i} decimi: ${JSON.stringify(shown[i])}`)
   // sta fra la casella intera e un punto, e per la prima metà si vede tutto
   assert.ok(shown[0].size > 1 && shown[9].size < 0.5 && shown[4].alpha === 1 && shown[9].alpha < 0.01, JSON.stringify(shown))
+})
+
+test('AS-50: la prima inquadratura prende tutto il negozio, muri compresi, dall’alto in diagonale con l’ingresso verso chi gioca e una prospettiva leggera', async () => {
+  for (const [width, height] of [[1200, 800], [1920, 1080], [2560, 1080], [1024, 768]]) {
+    const page = openPage(new Camera()), { camera } = page.painter
+    page.resize(width, height)
+    await page.open(snapshot({ paused: true }))
+    page.frames(120)
+    const { minX, maxX, minZ, maxZ } = { minX: 49, maxX: 68, minZ: 67, maxZ: 77 }, names = `${width} × ${height}`
+    const seen: number[] = []
+    for (const x of [minX, maxX]) for (const z of [minZ, maxZ]) {
+      // i muri in fondo sono interi, quelli davanti tagliati a 90 centimetri (AS-54)
+      const foot = camera.toScreen(x, 0, z), top = camera.toScreen(x, z === minZ ? 3.2 : 0.9, z)
+      for (const at of [foot, top]) { assert.ok(at.x > 0 && at.x < width && at.y > 0 && at.y < height, `${names}: l’angolo ${x}, ${z} sta a ${at.x.toFixed(0)}, ${at.y.toFixed(0)}`); seen.push(at.x / width, at.y / height) }
+    }
+    // riempie lo schermo in un verso o nell'altro: non è un puntino in mezzo a un prato
+    const spread = (axis: number): number => { const all = seen.filter((_, i) => i % 2 === axis); return Math.max(...all) - Math.min(...all) }
+    assert.ok(Math.max(spread(0), spread(1)) > 0.65, `${names}: riempie ${spread(0).toFixed(2)} e ${spread(1).toFixed(2)}`)
+    const door = camera.toScreen(59, 0, 77), middle = camera.toScreen(58.5, 0, 72)
+    assert.ok(door.y > middle.y + height * 0.1 && camera.saved().turn === 0, `${names}: l’ingresso sta a ${door.y.toFixed(0)}, il mezzo del negozio a ${middle.y.toFixed(0)}`)
+    // la prospettiva è leggera: un metro davanti all'ingresso è lungo poco più di uno in fondo
+    const metre = (z: number): number => camera.toScreen(59, 0, z).x - camera.toScreen(58, 0, z).x, deep = metre(maxZ) / metre(minZ)
+    assert.ok(deep > 1.05 && deep < 1.35, `${names}: davanti le cose sono ${deep.toFixed(2)} volte più grandi che in fondo`)
+    // la diagonale: né dritto in giù né di fronte
+    const eye = camera.eye(), slope = Math.atan2(eye.y, Math.hypot(eye.x - camera.view.x, eye.z - camera.view.z)) * 57.3
+    assert.ok(slope > 40 && slope < 60, `${names}: si guarda da ${slope.toFixed(0)} gradi`)
+  }
+})
+
+test('AS-50: non si scende mai a camminare nel negozio: avvicinandosi più che si può, l’occhio resta sopra le teste', async () => {
+  const page = openPage(new Camera()), { camera } = page.painter
+  await page.open(snapshot({ paused: true }))
+  page.world.steer({ right: 0, ahead: 0.3, turn: 0.2, closer: 1 })
+  let lowest = Infinity
+  page.frames(600, () => { lowest = Math.min(lowest, camera.eye().y) })
+  assert.ok(camera.view.distance < 4.1, `${camera.view.distance}`)
+  assert.ok(lowest > 2.2, `scende a ${lowest.toFixed(2)} metri`)
+})
+
+test('CO-19: si costruisce in pausa, a negozio chiuso e con i clienti dentro: la sagoma è verde e il clic compra', async () => {
+  const customer = { who: 5, person: { id: 105, kind: 'customer' as const, look: 1, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }
+  const inside = { people: [customer], ...blockOf([segment(5, { fromX: middle(9, 9)[0], fromZ: middle(9, 9)[1], toX: middle(9, 9)[0], toZ: middle(9, 9)[1] })]) }, { shop: open } = snapshot()
+  for (const [name, more] of [['in pausa', { paused: true }], ['aperto, con un cliente', { paused: false, ...inside }], ['chiuso', { paused: false, shop: { ...open, state: 'closed' as const } }], ['chiuso e in pausa', { paused: true, shop: { ...open, state: 'closed' as const } }]] as const) {
+    const page = await shop(more)
+    page.world.hold({ model: 'wall-shelf-small' })
+    page.freeze(1)
+    page.pointAt(...middle(6, 6))
+    page.frames(2)
+    page.click()
+    assert.deepEqual([page.told('place').length, page.told('sound').filter(({ name: noise }) => noise === 'denied').length], [1, 0], name)
+  }
 })
 
 test('SC-165: «Tutto il negozio» rimette la prima inquadratura, anche se la vista è girata, spostata e più vicina (AS-50)', async () => {
