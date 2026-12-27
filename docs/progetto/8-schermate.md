@@ -290,7 +290,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-41 · Accanto alla sagoma.** Si legge solo il prezzo con la spunta, oppure il motivo del rifiuto (CO-54). Per un posto auto, sotto il prezzo c'è anche che cosa manca (SC-213). `fase 1 · guida 9`
+**SC-41 · Accanto alla sagoma.** Si legge solo il prezzo con la spunta, oppure il motivo del rifiuto (CO-54). A terra, intanto, si schiariscono le caselle da lasciare libere davanti ai lati da cui l'arredo si usa (CO-47), e quella che non va diventa rossa: per una cassa compatta sono una davanti e una dietro. Spariscono appena lo si posa. *Perché:* così si vede prima di cliccare dove serve posto; dal solo motivo si capiva dopo. Per un posto auto, sotto il prezzo c'è anche che cosa manca (SC-213). `fase 1 · guida 9`
 
 **SC-42 · 💡 Un clic, un arredo.** Un clic compra un arredo e basta: la mano resta vuota. Tenendo Maiusc ne resta in mano un altro uguale, e nella barra si legge «Ne compri un altro: 600 €, restano 300 €». Muri, porzioni di edificio, rivestimenti e tutti i pezzi del piazzale restano invece in mano fino a Esc (CO-22). *Perché: com'era nel primo Retail Tycoon. Una seconda cassa comprata per sbaglio non si può annullare (CO-59).* `fase 1 · guida 9 · dec. 39`
 

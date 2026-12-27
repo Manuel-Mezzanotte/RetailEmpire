@@ -14,12 +14,15 @@ import type { SignPlace } from '../../src/world/shop-front'
 import { ShopFront, signPlaces, spotAt } from '../../src/world/shop-front'
 import type { SignSpot } from '../../src/world/shop-sign'
 import { ShopSign, buildSign } from '../../src/world/shop-sign'
+import { StatePlate, buildPlate } from '../../src/world/state-plate'
 import type { SideNumber } from '../../src/world/walls'
 import { diskModels } from './disk'
 import { startStructure } from './shop'
 
 // le misure riscritte a mano: un muro è alto 3,2 m, abbassato 0,9, e spesso 16 cm tutti verso fuori; l'insegna è alta 80 cm e spessa 10
 const HIGH = 3.2, LOW = 0.9, THICK = 0.16, SIGN = { high: 0.8, thick: 0.1 }
+// la targhetta (AS-49): larga 1,6 m, alta 35 cm, spessa 6. Con il muro abbassato ci sono 15 cm fra lei e l'insegna: insieme prendono 1,75 m in più
+const PLATE = { wide: 1.6, high: 0.352, thick: 0.06 }, APART = 0.15, MORE = 1.75
 const NORTH = 0, EAST = 1, SOUTH = 2, WEST = 3
 
 /** Un edificio disegnato riga per riga: `s` sala, `r` retro, `d` scarico, `.` fuori. Ogni lettera è una casella, dalla (11, 21). Intorno alle stanze ci sono muri; le porte si mettono dopo. */
@@ -107,7 +110,7 @@ test('AS-44: da qualunque lato guardi l’ingresso, l’insegna sta davanti al m
     for (const spot of [place.raised, place.lowered]) {
       const { back, front } = reach(spot, side, 2, line), ahead = onGround({ x: 0, z: 0, turn: spot.turn }, 0, 1)
       assert.ok(near(ahead.x, out[0]) && near(ahead.z, out[1]), `lato ${side}: guarda verso ${ahead.x} ${ahead.z}`)
-      assert.ok(back > THICK && back < THICK + 0.01 && near(front - back, SIGN.thick), `lato ${side}: da ${back} a ${front}`)
+      assert.ok(back > THICK && back < THICK + 0.01 && near(front - back, SIGN.thick * spot.size), `lato ${side}: da ${back} a ${front}`)
     }
   }
 })
@@ -134,7 +137,7 @@ test('AS-44: dove l’edificio gira, l’insegna non entra nel muro accanto', ()
 
 test('AS-54, AS-55: con il muro abbassato l’insegna libera ogni porta e non copre niente della sala', () => {
   const plan = ['ssssssssssssssssssss', 'ssssssssssssssssssss']
-  for (const [doors, wide, line] of [[[[13, 23, 'north']], 3, 22], [[[13, 23, 'north'], [21, 23, 'north']], 6, 22], [[[20, 21, 'north'], [24, 21, 'north']], 2, 20]] as const) {
+  for (const [doors, wide, line] of [[[[13, 23, 'north']], 3, 22], [[[13, 23, 'north'], [21, 23, 'north']], 3.7, 22], [[[20, 21, 'north'], [24, 21, 'north']], 2, 20]] as const) {
     for (const { side, lowered } of signPlaces(building(plan, doors), 0, wide)) {
       const { from, to } = reach(lowered, side, wide, line)
       const top = lowered.y + SIGN.high * lowered.size
@@ -148,20 +151,20 @@ test('AS-54, AS-55: con il muro abbassato l’insegna libera ogni porta e non co
 
 test('AS-54: con il muro abbassato si sposta il meno possibile, dalla parte dove ci sta intera', () => {
   const lowered = (col: number, wide: number, long = 12): SignSpot => one(signPlaces(building(['s'.repeat(long), 's'.repeat(long)], [[col, 23, 'north']]), 0, wide)).lowered
-  // il muro va da 10 a 22: con la porta a destra va a sinistra, con la porta a sinistra va a destra
-  assert.ok(near(lowered(19, 4).x, 18 - 0.25 - 2) && near(lowered(12, 4).x, 13 + 0.25 + 2), `${lowered(19, 4).x} ${lowered(12, 4).x}`)
+  // il muro va da 10 a 22: con la porta a destra va a sinistra, con la porta a sinistra va a destra. Fra lei e la porta sta la targhetta
+  assert.ok(near(lowered(19, 4).x, 18 - 0.25 - MORE - 2) && near(lowered(12, 4).x, 13 + 0.25 + MORE + 2), `${lowered(19, 4).x} ${lowered(12, 4).x}`)
   // la porta è più vicina a sinistra, ma lì non ci starebbe: quattro metri da una parte, sei dall'altra
-  assert.ok(near(lowered(15, 5).x, 16 + 0.25 + 2.5) && lowered(15, 5).size === 1, JSON.stringify(lowered(15, 5)))
+  assert.ok(near(lowered(15, 3.5).x, 16 + 0.25 + MORE + 1.75) && lowered(15, 3.5).size === 1, JSON.stringify(lowered(15, 3.5)))
   // con altre porte di mezzo i due lati non sono più uguali: vince il tratto vicino
   const among = (cols: readonly number[], wide: number): number[] => signPlaces(building(['s'.repeat(24), 's'.repeat(24)], cols.map((col) => [col, 23, 'north'] as const)), 0, wide).map(({ lowered: { x } }) => x)
-  assert.deepEqual(among([17, 21], 3), [16 - 0.25 - 1.5, 22 + 0.25 + 1.5])
-  assert.deepEqual(among([15, 18], 2), [14 - 0.25 - 1, 19 + 0.25 + 1])
-  assert.deepEqual(among([19, 27], 3), [18 - 0.25 - 1.5, 26 - 0.25 - 1.5])
+  assert.deepEqual(among([17, 21], 3), [16 - 0.25 - MORE - 1.5, 22 + 0.25 + MORE + 1.5])
+  assert.deepEqual(among([15, 19], 2), [14 - 0.25 - MORE - 1, 20 + 0.25 + MORE + 1])
+  assert.deepEqual(among([19, 27], 3), [18 - 0.25 - MORE - 1.5, 26 - 0.25 - MORE - 1.5])
   // e non scavalca un tratto dove ci sta un po' più piccola per andare a stare intera oltre un'altra porta
   const [close] = signPlaces(building(['s'.repeat(20), 's'.repeat(20)], [[13, 23, 'north'], [21, 23, 'north']]), 0, 6)
-  assert.ok(near(close.lowered.x, 17) && near(close.lowered.size, 5.5 / 6), JSON.stringify(close.lowered))
+  assert.ok(near(close.lowered.x, 17 + (MORE / 2) * (5.5 / (6 + MORE))) && near(close.lowered.size, 5.5 / (6 + MORE)), JSON.stringify(close.lowered))
   // se non ci sta da nessuna parte, prende il tratto più lungo e si stringe; se è troppo corto non c'è
-  assert.ok(near(lowered(13, 6, 8).size, (4 - 0.25) / 6) && near(lowered(13, 6, 8).x, 14.25 + (4 - 0.25) / 2), JSON.stringify(lowered(13, 6, 8)))
+  assert.ok(near(lowered(13, 6, 8).size, 3.75 / (6 + MORE)) && near(lowered(13, 6, 8).x, 18 - 3 * (3.75 / (6 + MORE))), JSON.stringify(lowered(13, 6, 8)))
   assert.equal(lowered(12, 6, 4).size, 0)
 })
 
@@ -179,25 +182,59 @@ test('AS-54: mentre il muro sale o scende l’insegna va da un posto all’altro
   }
 })
 
+test('AS-49: con il muro alto la targhetta pende dall’insegna, in mezzo alla porta, e la gente ci passa sotto', () => {
+  // in mezzo al suo muro, spinta di lato dove il muro finisce, e più piccola su un muro corto
+  for (const [structure, wide, door, line] of [[startStructure(), 3, 59, 77], [startStructure(), 6, 59, 77], [building(['ssss', 'ssss'], [[12, 23, 'north']]), 6, 12, 22]] as const) {
+    const { raised: sign, plate: { raised } } = one(signPlaces(structure, 0, wide)), top = raised.y + PLATE.high / 2
+    same(raised.x, door, 'in mezzo alla porta')
+    same(raised.size, 1, 'sempre intera')
+    same(top, sign.y, 'attaccata sotto l’insegna')
+    assert.ok(raised.y - PLATE.high / 2 > 2, 'due metri di passaggio')
+    // il suo davanti è a filo di quello dell'insegna intera: 10 cm e un filo d'aria fuori dal muro; dietro non tocca la cornice, che esce di 2
+    same(raised.z + PLATE.thick / 2 - line, THICK + 0.004 + SIGN.thick, 'il davanti')
+    assert.ok(raised.z - PLATE.thick / 2 - line > THICK + 0.02)
+  }
+  // due porte con un'insegna sola: la targhetta è una, in mezzo a loro
+  same(one(signPlaces(building(['s'.repeat(24), 's'.repeat(24)], [[15, 23, 'north'], [18, 23, 'north']]), 0, 4)).plate.raised.x, 16.5, 'in mezzo alle due')
+})
+
+test('AS-49, AS-54: con il muro abbassato la targhetta sta fra la porta e l’insegna, e non copre né loro né la sala', () => {
+  const plan = Array.from({ length: 12 }, () => 'ssssssssssss')
+  for (const [side, door, line, middle] of [[NORTH, [14, 21, 'north'], 20, 14], [NORTH, [20, 21, 'north'], 20, 20], [EAST, [23, 24, 'west'], 22, 24], [EAST, [23, 30, 'west'], 22, 30], [SOUTH, [14, 33, 'north'], 32, 14], [SOUTH, [20, 33, 'north'], 32, 20], [WEST, [11, 24, 'west'], 10, 24], [WEST, [11, 30, 'west'], 10, 30]] as const) {
+    // la seconda insegna non ci sta intera: si rimpiccioliscono tutte e due insieme
+    for (const wide of [3, 6]) {
+      const { lowered, plate } = one(signPlaces(building(plan, [door]), 0, wide)), sign = reach(lowered, side, wide, line), at = reach(plate.lowered, side, PLATE.wide, line), what = `lato ${side}, porta a ${middle}, larga ${wide}`
+      assert.equal(plate.lowered.size, lowered.size)
+      const [fromDoor, fromSign] = at.from > middle ? [at.from - middle, sign.from - at.to] : [middle - at.to, at.from - sign.to]
+      same(fromDoor, 1 + 0.25, `${what}: dalla porta`)
+      same(fromSign, APART * lowered.size, `${what}: dall’insegna`)
+      assert.ok(plate.lowered.y - PLATE.high / 2 > 0.2 && plate.lowered.y + PLATE.high / 2 < LOW, what)
+      same((at.back + at.front) / 2 - (PLATE.thick * plate.lowered.size) / 2, THICK + 0.004, `${what}: dal muro`)
+    }
+  }
+})
+
 const library = new Library(diskModels(), () => {})
 await library.want({ building: true, sign: true })
 
 test('AS-54: si ridisegna solo quando un muro si muove, o quando cambia il negozio', () => {
-  const palette = new Palette(), front = new ShopFront(new ShopSign(library.sign, palette, new Wardrobe(LEVELS.high, palette), () => 0)), company = { main: '#00836b', second: '#f08019' }
+  const palette = new Palette(), dressed = new Wardrobe(LEVELS.high, palette), front = new ShopFront(new ShopSign(library.sign, palette, dressed, () => 0), new StatePlate(library.sign, palette, dressed, () => 0)), company = { main: '#00836b', second: '#f08019' }
   let high = HIGH
-  const update = (): boolean => front.update(() => high), copies = (): number => ((front.group.children[0] as Mesh).geometry as unknown as { instanceCount: number }).instanceCount
+  const update = (): boolean => front.update(() => high), copies = (): number[] => front.group.children.map(({ children: [mesh] }) => ((mesh as Mesh).geometry as unknown as { instanceCount: number }).instanceCount)
   front.show({ name: 'Via Roma', symbol: 0, structure: startStructure() }, company, 0)
-  assert.deepEqual([update(), update(), copies()], [true, false, 1])
+  front.say({ state: 'open' }, 'it')
+  // l'insegna, e la sua targhetta
+  assert.deepEqual([update(), update(), copies()], [true, false, [1, 1]])
   high = 2
   assert.deepEqual([update(), update()], [true, false])
   // un altro piano: lì l'insegna non c'è, e quella di prima sparisce
   front.show({ name: 'Via Roma', symbol: 0, structure: startStructure() }, company, 1)
-  assert.deepEqual([update(), update(), copies()], [true, false, 0])
+  assert.deepEqual([update(), update(), copies()], [true, false, [0, 0]])
   // senza `sign.glb` non c'è niente da vedere, e nessuno si ferma
-  const bare = new ShopFront(new ShopSign(null, palette, new Wardrobe(LEVELS.high, palette), () => 0))
+  const bare = new ShopFront(new ShopSign(null, palette, dressed, () => 0), new StatePlate(null, palette, dressed, () => 0))
   bare.show({ name: 'Via Roma', symbol: 0, structure: startStructure() }, company, 0)
   bare.update(() => HIGH)
-  assert.equal(bare.group.children.length, 0)
+  assert.deepEqual(bare.group.children.map(({ children }) => children.length), [0, 0])
 })
 
 test('AS-23: se cambiano i colori dell’azienda cambia subito anche l’insegna', () => {
@@ -211,7 +248,7 @@ test('AS-23: se cambiano i colori dell’azienda cambia subito anche l’insegna
   assert.equal(sign.group.children[0], mesh, 'la forma è sempre quella: cambiano solo due colori')
 })
 
-test('negozio-3d, 11: l’insegna e il suo muro non hanno facce di colori diversi sullo stesso piano, né in alto né in basso', () => {
+test('negozio-3d, 11: l’insegna, la targhetta e il loro muro non hanno facce di colori diversi sullo stesso piano, né in alto né in basso', () => {
   const pack = library.sign ?? assert.fail('manca sign.glb'), palette = new Palette(), walls = new Building(library.building, palette, new Wardrobe(LEVELS.high, palette), () => ({ ...BUILDING_COLORS, band: '#00836b', trim: '#f08019' }))
   walls.show(startStructure(), 0)
   const paint = palette.colors.image.data as Uint8Array
@@ -220,9 +257,13 @@ test('negozio-3d, 11: l’insegna e il suo muro non hanno facce di colori divers
     return { at: position.array, index: index.array, name: 'muro', about: (v: number) => { if (position.getY(v) > HIGH - 0.002) return 'taglio'; const at = (rows.getX(v) * ZONES + data.getX(v)) * 4; return `#${Buffer.from(paint.subarray(at, at + 3)).toString('hex')}` } }
   })
   const { shape, wide } = buildSign(pack, "Mercato di Sant'Anna", 0, () => 0), place: SignPlace = one(signPlaces(startStructure(), 0, wide))
-  for (const spot of [place.raised, place.lowered]) {
-    const at = shape.at.slice()
-    for (let i = 0; i < at.length; i += 3) { const { x, z } = onGround(spot, shape.at[i], shape.at[i + 2]); at.set([x, shape.at[i + 1] + spot.y, z], i) }
-    assert.deepEqual(summary(fightsIn([...solids, { at, index: shape.index, name: 'insegna', about: (v: number) => pack.zones[shape.data[v * 4]].name }])), [])
+  const plate = buildPlate(pack, 'In chiusura', () => 0)
+  for (const which of ['raised', 'lowered'] as const) {
+    const placed = ([['insegna', shape, place[which], 1], ['targhetta', plate, place.plate[which], PLATE.wide]] as const).map(([name, { at: from, index, data }, spot, grown]) => {
+      const at = from.slice()
+      for (let i = 0; i < at.length; i += 3) { const { x, z } = onGround(spot, from[i] * grown, from[i + 2]); at.set([x, from[i + 1] * grown + spot.y, z], i) }
+      return { at, index, name, about: (v: number) => pack.zones[data[v * 4]].name }
+    })
+    assert.deepEqual(summary(fightsIn([...solids, ...placed])), [])
   }
 })
