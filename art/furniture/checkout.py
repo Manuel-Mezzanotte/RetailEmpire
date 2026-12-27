@@ -56,15 +56,15 @@ def body(m):
     seg = 2 if m.lod else 5
     y0, y1, wide, low, high = -0.485, 0.435, 0.960, 0.105, TOP - S.board - 0.008
     apron = lambda out: [(x, y + (y0 - 0.24) / 2) for x, y in kit.rounded(wide + 2 * out, -0.24 - y0 + 2 * out, (0.10 + out, 0.10 + out, 0, 0), seg)]
-    m.prism(apron(0), 'z', low, high - 0.004, 'front', ch=S.bevel, skip=('lo',))
+    m.prism(apron(0), 'z', low, high - 0.004, 'front', ch=S.bevel)     # chiuso anche sotto: lo zoccolo è più stretto, e di lato ci passerebbe il sole (M32)
     for out, z0, z1, zone in ((0.006, 0.575, 0.610, 'counter'), (0.010, 0.205, 0.255, 'foot')):    # la riga chiara e il paracolpi, dove urtano i carrelli
         m.prism(apron(out), 'z', z0, z1, zone, ch=0.003, skip=('lo', 'hi') if m.lod else ('lo',))
 
     side, inside = 0.040, wide / 2 - 0.007 - 0.040
     for s in (-1, 1):
-        m.box((s * (inside + side / 2), (-0.262 + y1) / 2, (low + high) / 2), (side, y1 + 0.262, high - low), 'shell', ch=S.soft, skip=('+z', '-z', '-y'))
+        m.box((s * (inside + side / 2), (-0.262 + y1) / 2, (low + high) / 2 + 0.001), (side, y1 + 0.262, high - low - 0.002), 'shell', ch=S.soft, skip=('+z', '-y'))
     m.box((0, 0.155, (low + high) / 2), (2 * inside, 0.03, high - low), 'shell', ch=0, skip=('-x', '+x', '-y', '-z', '+z'), cuts=((-0.3, 0.3), (), (0.25, 0.45, 0.6)))
-    m.box((0, 0.295, low + 0.010), (2 * inside, 0.255, 0.020), 'shell', ch=0.004, skip=('-x', '+x', '-y', '-z'))
+    m.box((0, 0.295, low + 0.010), (2 * inside, 0.255, 0.020), 'shell', ch=0.004, skip=('-x', '+x', '-y'))
     # sotto lo schermo la cassettiera: da dietro si capisce che è un posto di lavoro
     x = inside - 0.155
     m.box((x, 0.275, 0.560), (0.300, 0.270, 0.310), 'shell', ch=0, skip=('+x', '-y', '+z', '-z'))
@@ -73,7 +73,7 @@ def body(m):
         m.box((x, 0.429, z + tall / 2 - 0.036), (0.120, 0.014, 0.026), 'dark', ch=0.004, skip=('-y',), detail=True)
 
     m.prism([(x, y - 0.030) for x, y in kit.rounded(0.880, 0.830, (0.07, 0.07, 0.01, 0.01), seg)], 'z', 0, low + 0.002, 'foot', ch=0, skip=('lo', 'hi'))
-    m.prism([(x, y - 0.0175) for x, y in kit.rounded(0.984, 0.955, (0.112, 0.112, 0.030, 0.030), seg)], 'z', high, TOP, 'counter', ch=S.bevel, skip=('lo',) if m.lod else ())
+    m.prism([(x, y - 0.0175) for x, y in kit.rounded(0.984, 0.955, (0.112, 0.112, 0.030, 0.030), seg)], 'z', high, TOP, 'counter', ch=S.bevel)
 
 
 def goods(m, at, size):
@@ -153,7 +153,7 @@ def number_sign(m, at, top):
     size = 0.215
     m.tube([(x, y, TOP - 0.002), (x, y, top - size + 0.012)], 0.016, 'steel', seg=8, caps=False)
     m.lathe((x, y, TOP), [(0.050, -0.001), (0.050, 0.008), (0.042, 0.013)], 'steel', seg=14, caps=(False, True), detail=True)
-    m.box((x, y, top - size / 2), (size, size, size), 'numberSign', ch=0.014, skip=('-z',) if m.lod else ())
+    m.box((x, y, top - size / 2), (size, size, size), 'numberSign', ch=0.014)
     out = size / 2 + 0.002
     for k, (dx, dy) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
         m.hook(f'text_{k + 1}', (x + dx * out, y + dy * out, top - size / 2), size=[0.18, 0.16], show='number', turn=k * 90)

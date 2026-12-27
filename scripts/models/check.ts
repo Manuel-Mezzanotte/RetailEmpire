@@ -16,7 +16,7 @@ import { openFolder } from './folder'
 import { checkMotions } from './gestures'
 import { triangles, type Model, type Vec3 } from './glb'
 import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
-import { checkSun } from './sun'
+import { checkShade, checkSun } from './sun'
 import { checkSheets, printed } from './sheets'
 import { checkSign, LEANING } from './sign'
 import { checkVehicles } from './vehicles'
@@ -51,6 +51,13 @@ function packed(file: Buffer, limit: number): number {
   return quick <= limit ? quick : brotliCompressSync(file).length
 }
 
+/** M32 per ogni forma di un file. Alberi e case no: la loro ombra è un disegno, fatto con tutta la sagoma (negozio-3d.md, 5.1). */
+function checkShades(name: string, model: Model): Problem[] {
+  if (name === 'people') return checkSun(model)
+  if (name === 'outdoor') return []
+  return [...model.shapes].flatMap(([key, shape]) => checkShade(key, shape, { leaning: name === 'sign' && LEANING.test(key), panes: name === 'building' }))
+}
+
 function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   const [where, name] = key.includes('/') ? key.split('/') : ['', key]
   const weight = (limit: number): Problem[] => {
@@ -59,7 +66,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
   }
   if (where === 'furniture') {
     const row = furniture.get(name)
-    return row ? [...checkFurniture(model, row, paints), ...weight(furnitureLimit(row).packed)] : [{ rule: 'M5', text: 'questo codice non è in arredi.csv' }]
+    return row ? [...checkFurniture(model, row, paints), ...checkShades(name, model), ...weight(furnitureLimit(row).packed)] : [{ rule: 'M5', text: 'questo codice non è in arredi.csv' }]
   }
   if (where === 'shapes') {
     const [form, product] = name.split('--')
@@ -68,7 +75,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     const size = CRATES[name] ?? (row && ([row.larga_cm, row.alta_cm, row.profonda_cm].map((x) => Number(x) / 100) as unknown as Vec3))
     if (!size) return [{ rule: 'M5', text: 'questa forma non è in forme.csv' }]
     const limit = row ? shapeLimit(row) : name === 'parcel' ? { near: 400, far: 80, packed: 6 * 1024 } : { near: 180, far: 60, packed: 4 * 1024 }
-    return [...checkShape(model, name, own ? [own[0] / 100, own[2] / 100, own[1] / 100] : size, limit), ...weight(limit.packed)]
+    return [...checkShape(model, name, own ? [own[0] / 100, own[2] / 100, own[1] / 100] : size, limit), ...checkShades(name, model), ...weight(limit.packed)]
   }
   // i file con tanti pezzi
   const found = [...checkFile(model, name, /^[a-z0-9_-]+$/), ...unusedZones(model), ...checkLabels(model)]
@@ -82,7 +89,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     if (body) found.push(...checkHair(body, hair).map(({ rule, text }) => ({ rule, text: `${key}: ${text}` })))
   }
   if (name === 'people') for (const [key, { stout }] of model.shapes) if (!stout) found.push({ rule: 'M17', text: `${key}: manca _STOUT, di quanto si allarga in una persona robusta` })
-  if (name === 'people') found.push(...checkSun(model))
+  found.push(...checkShades(name, model))
   if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   if (name === 'sign') found.push(...checkSign(model))
   if (name === 'vehicles') found.push(...checkVehicles(model))
