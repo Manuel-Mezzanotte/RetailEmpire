@@ -162,7 +162,16 @@ export const cards = {
       nothing: 'Niente',
     },
   },
-  /** Un prodotto in una riga: ciò che porta il camion, e ciò che si ha in mano. */
+  /** Un cliente (SC-65): nella fase 1 solo ciò che ha con sé. Vale anche dopo la cassa, e per chi esce a mani vuote. */
+  customer: {
+    words: {
+      name: 'Cliente',
+      inventory: 'Inventario',
+      nothing: 'Non ha preso niente.',
+      total: 'Spesa finora',
+    },
+  },
+  /** Un prodotto in una riga: ciò che porta il camion, ciò che si ha in mano, e ciò che ha preso un cliente. */
   goods: {
     words: { units: ({ units }: { units: number }) => plural(units, '1 pezzo', `${count(units)} pezzi`) },
   },

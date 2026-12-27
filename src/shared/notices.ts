@@ -13,7 +13,7 @@ export type Remedy =
   | { readonly then: 'arrives'; readonly at: Time }
   | { readonly then: 'order' }
 
-/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (PA-127). C'è solo se l'avviso è urgente, dal giro 3. */
+/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (PA-127). C'è solo se l'avviso è urgente. */
 export type Stops = { readonly stops?: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
 
 /** Ogni codice con i suoi dati: ciò che c'è in `data` di quell'avviso. */

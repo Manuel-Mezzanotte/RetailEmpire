@@ -14,7 +14,7 @@ const noRoomFor = (units: number): string => `Non c’è posto per ${plural(unit
 function whereBags(bags: Remedy): string {
   switch (bags.then) {
     case 'coming': return bags.who === undefined ? 'le stai già portando' : `${bags.who} le sta portando`
-    case 'restock': return 'sono nel retro, rifornisci'
+    case 'restock': return 'sono nel retro, rifornisci la cassa'
     case 'aboard': return 'sono sul camion, fai posto'
     case 'arrives': return `arrivano alle ${hour(bags.at)}`
     case 'order': return 'ordinane un collo'
@@ -100,6 +100,7 @@ export const reasons: ReasonTexts = {
   'restock.full': 'È già tutto pieno',
   'restock.nothing': ({ product, arrives }) =>
     `${nameOf(product).it}: ${arrives === undefined ? 'non c’è niente da portare' : `in arrivo alle ${hour(arrives)}`}`,
+  'restock.aboard': ({ product }) => `${nameOf(product).it}: la merce è ancora sul camion, fai posto e scende`,
   'rack.needed': ({ product, keeps }) => `${nameOf(product).it}: serve ${{ normal: 'uno scaffale da magazzino', cold: 'uno scaffale refrigerato', frozen: 'una cella di congelamento' }[keeps]}`,
   'takeBack.noRoom': ({ units }) => noRoomFor(units),
   'takeBack.nothing': 'Qui non c’è niente da riportare',
@@ -108,6 +109,7 @@ export const reasons: ReasonTexts = {
 
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'Da qui non si arriva.',
+  'open.nothing': 'Per aprire servono una cassa e le buste di carta.',
   'open.noCheckout': 'Per aprire serve una cassa pronta.',
   'open.noBags': (bags) => `Per aprire servono le buste di carta: ${whereBags(bags)}.`,
   'skip.open': 'Prima chiudi il negozio.',

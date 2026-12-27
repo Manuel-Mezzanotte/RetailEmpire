@@ -37,3 +37,5 @@ export const loadsOf = ({ id, goods }: DeliveryState): readonly Load[] => goods.
 
 /** Le consegne, dalla prima che arriva; nello stesso istante, dall'ordine più vecchio (ME-36). Quelle ferme sul camion sono già arrivate. */
 export const inOrder = ({ deliveries }: State): readonly DeliveryState[] => deliveries.toSorted((a, b) => a.arrives - b.arrives || a.id - b.id)
+/** La prima che porta quel prodotto. */
+export const nextWith = (state: State, product: CatalogId): DeliveryState | undefined => inOrder(state).find(({ goods }) => goods.some((stack) => stack.product === product))
