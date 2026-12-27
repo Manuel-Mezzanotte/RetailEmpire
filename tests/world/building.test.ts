@@ -59,13 +59,22 @@ test('modelli.md, 2: un pilastrino chiude solo gli angoli che sporgono, ed è un
   assert.deepEqual(round(postAt([arrives(1, NORTH), arrives(2, WEST)])), { piece: 'wall-corner', x: -0.08, z: -0.08, sides: (1 << NORTH) | (1 << WEST), along: face('prima 1'), across: face('prima 2') })
   // quello in basso a destra: le facce a sud e a est
   assert.deepEqual(round(postAt([arrives(3, SOUTH), arrives(0, EAST)])), { piece: 'wall-corner', x: 0.08, z: 0.08, sides: (1 << SOUTH) | (1 << EAST), along: face('dopo 3'), across: face('dopo 0') })
-  // un angolo che rientra: i due muri si incrociano da soli, anche se lì finisce un divisorio
+  // un angolo che rientra: i due muri si incrociano da soli
   assert.equal(postAt([arrives(1, SOUTH), arrives(2, EAST)]), null)
-  assert.equal(postAt([arrives(3, NORTH), arrives(0, WEST), arrives(2, INNER)]), null)
   // fra due stanze il pilastrino è quello sottile, in mezzo all'incrocio
   assert.deepEqual(round(postAt([arrives(1, INNER), arrives(2, INNER)])), { piece: 'partition-corner', x: 0, z: 0, sides: 1 << INNER, along: face('prima 1'), across: face('prima 2') })
   // dritto, a T, a croce, o un divisorio che finisce: niente
   for (const none of [[arrives(1, NORTH), arrives(3, NORTH)], [arrives(1, NORTH), arrives(3, NORTH), arrives(2, INNER)], [arrives(0, INNER), arrives(1, INNER), arrives(2, INNER)], [arrives(0, INNER)], []]) assert.equal(postAt(none), null)
+})
+
+test('negozio-3d, 5.1: dove un divisorio finisce contro un muro esterno che prosegue dritto, la sua testa ha il colore della stanza in cui sporge', () => {
+  const head = (arrivals: Parameters<typeof postAt>[0]) => { const post = postAt(arrivals); return post && [post.piece, Math.round(post.x * 1000), Math.round(post.z * 1000), post.sides, post.along.wall, post.across.wall] }
+  // il divisorio va a sud, il muro esterno continua a nord e cresce verso ovest: la metà che si vede è quella a est, e il pilastrino esce di 3 millimetri
+  assert.deepEqual(head([arrives(3, NORTH), arrives(0, WEST), arrives(2, INNER)]), ['partition-corner', 0, 37, 1 << INNER, 'dopo 2', 'dopo 2'])
+  // la pianta di partenza: il divisorio viene da nord, il lato est della sala continua a sud e cresce verso est
+  assert.deepEqual(head([arrives(0, INNER), arrives(1, SOUTH), arrives(2, EAST)]), ['partition-corner', 0, -37, 1 << INNER, 'prima 0', 'prima 0'])
+  // sdraiato: il divisorio va a est, il muro esterno continua a ovest e cresce verso sud
+  assert.deepEqual(head([arrives(1, INNER), arrives(2, WEST), arrives(3, SOUTH)]), ['partition-corner', 37, 0, 1 << INNER, 'prima 1', 'prima 1'])
 })
 
 test('negozio-3d, 5.1: un pilastrino è alto come il più alto dei muri che ci arrivano: da un muro alto non spunta il taglio di uno basso', () => {
