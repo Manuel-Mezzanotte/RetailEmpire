@@ -15,10 +15,7 @@ import { useMemory } from '../memory'
 import { Back, PageName } from '../parts/back'
 import { Button, IconButton } from '../parts/button'
 import { Table, type Column } from '../parts/table'
-import { centsOf } from './written'
-
-/** Di quanto cambiano il prezzo «−» e «+». */
-const STEP: Cents = 10
+import { centsOf, less, more } from './written'
 
 /** Il prezzo che si sta scrivendo, uno alla volta. `sent`: quello già mandato alle regole, finché la pagina non lo riporta. */
 interface Draft { readonly product: CatalogId; readonly written: string; readonly sent: Cents | null }
@@ -92,7 +89,7 @@ function PriceField({ product, price, written, onWrite, onGive }: PriceFieldProp
   const give = (wanted: Cents): void => { if (box.current) onGive(wanted, box.current.getBoundingClientRect()) }
   return (
     <span className="inline-flex items-center gap-1">
-      <IconButton icon={Minus} label={words.less({ product })} onClick={() => give(Math.max(1, price - STEP))} />
+      <IconButton icon={Minus} label={words.less({ product })} onClick={() => give(less(price))} />
       <input
         ref={box}
         aria-label={words.priceOf({ product })}
@@ -119,7 +116,7 @@ function PriceField({ product, price, written, onWrite, onGive }: PriceFieldProp
         }}
         className="h-9 w-24 rounded-lg border border-input bg-card px-2 text-right font-semibold tabular-nums"
       />
-      <IconButton icon={Plus} label={words.more({ product })} onClick={() => give(price + STEP)} />
+      <IconButton icon={Plus} label={words.more({ product })} onClick={() => give(more(price))} />
     </span>
   )
 }
