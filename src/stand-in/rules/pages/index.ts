@@ -43,7 +43,7 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
 export const PAGES = {
   bar, build, quote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer, opening,
 } as const satisfies Readonly<Record<string, FakePage>>
-/** Quelle che hanno già gli esempi, ma non seguono ancora il negozio finto: quando una impara a farlo, con `read`, passa in `PAGES`. */
+/** Quelle che hanno solo gli esempi, e rispondono sempre con quello pieno: non seguono il negozio finto. Quando una impara a farlo, con `read`, passa in `PAGES`. */
 export const EXAMPLES = { skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
@@ -64,6 +64,7 @@ export function readPage(shop: FakeShop, request: PageRequest, show: Show | null
   if (show === 'broken' && aspect !== 'bar') return { page: request.page, at: shop.now, items: [{}] } as PageBase
   if (show === 'later' && aspect === 'build') return everyPiece(shop)
   if (show === 'later' && aspect === 'order') return everyProduct(shop)
+  if (!page && examples) return examples.full
   if (!page) throw new Error(`${MADE_BY}: la pagina «${request.page}» non c’è ancora, si aggiunge in src/stand-in/rules/pages`)
   return page.read(shop, request)
 }

@@ -64,7 +64,7 @@ function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
 
 /** Il riquadro di un arredo (SC-74). Cliccandolo si apre la sua pagina; «Compra» invece lo mette subito in mano (CO-40). */
 function ItemBox({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: () => void }) {
-  const { controls } = useShop(), language = useLanguage(), { width, depth } = getFurniture(item.model), { money, measures } = format[language]
+  const { controls } = useShop(), language = useLanguage(), { width, depth, category, shelves } = getFurniture(item.model), { money, measures } = format[language], { words } = useTexts(tablet).build
   return (
     <Box
       picture={<Miniature model={item.model} />}
@@ -81,7 +81,8 @@ function ItemBox({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: 
       >
         {nameOf(item.model)[language]}
       </button>
-      <p className="text-sm text-muted-foreground">{measures(width, depth)}</p>
+      {/* quanti prodotti tiene, prima di comprarlo: uno per ripiano (ME-13). Sul ripiano di una cassa ci sono solo le buste */}
+      <p className="text-sm text-muted-foreground">{measures(width, depth)}{shelves > 0 && category !== 'checkouts' && ` · ${words.products({ products: shelves })}`}</p>
     </Box>
   )
 }

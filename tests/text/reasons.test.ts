@@ -34,7 +34,7 @@ test('le parole dei rifiuti: per la merce si legge la tabella del capitolo 3, tu
 test('le parole dei rifiuti: strada, apertura e salto sono quelle del capitolo 1', () => {
   assert.deepEqual(startsWith('walk.').map(said), quotesOf('PA-38'))
   assert.deepEqual(startsWith('open.noCheckout').map(said), quotesOf('PA-64'))
-  assert.deepEqual(startsWith('open.noBags').map(said), wholeQuotesOf('PA-127'))
+  assert.deepEqual(startsWith('open.nothing', 'open.noBags').map(said), wholeQuotesOf('PA-127'))
   const skip = startsWith('skip.').filter(({ code }) => code !== 'skip.passed').map(said)
   assert.deepEqual(new Set(skip), new Set(quotesOf('PA-85')))
 })

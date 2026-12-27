@@ -161,6 +161,33 @@ test('SC-78, ME-28: «Guarda e paga» mette al posto dei riquadri i colli, che s
   })
 })
 
+test('SC-78: pagato, si passa agli ordini inviati solo se il carrello è ancora davanti: chiuso il tablet resta chiuso, e in un’altra pagina si resta lì', async () => {
+  await inOrder(async (page) => {
+    // le regole finte rispondono dopo un ottavo di secondo: intanto si è già fatto altro
+    const payAnd = (then: string): Promise<void> => page.evaluate((next) => {
+      for (const name of ['Paga', next]) [...document.querySelectorAll('button')].find((node) => (node.ariaLabel ?? node.textContent)?.startsWith(name))?.click()
+    }, then)
+    await add(page, 'Penne')
+    await review(page)
+    await tablet(page).getByRole('button', { name: 'Paga 14,00 €' }).waitFor()
+    await payAnd('Chiudi')
+    await balance(page, '2.436 €')
+    await page.waitForTimeout(400)
+    assert.equal(await tablet(page).count(), 0, 'il tablet si è riaperto da solo')
+    // il carrello pagato è vuoto lo stesso
+    await page.keyboard.press('2')
+    await tablet(page).getByText('Il carrello è vuoto.').waitFor()
+    await tablet(page).getByRole('button', { name: 'Ordina merce' }).click()
+    await add(page, 'Penne')
+    await review(page)
+    await tablet(page).getByRole('button', { name: 'Paga 14,00 €' }).waitFor()
+    await payAnd('Magazzino')
+    await balance(page, '2.422 €')
+    await page.waitForTimeout(400)
+    assert.deepEqual([await tablet(page).getByRole('table', { name: 'Ordini inviati' }).count(), await button(page, 'Magazzino').getAttribute('aria-current')], [0, 'page'])
+  })
+})
+
 test('SC-78, ME-32: se non c’è posto per tutto non si paga, e sotto il conto c’è l’ordine più piccolo che ci sta: si accetta con un clic', async () => {
   // un negozio appena aperto: di posto ci sono solo i sei colli dello scarico
   await inOrder(async (page) => {
