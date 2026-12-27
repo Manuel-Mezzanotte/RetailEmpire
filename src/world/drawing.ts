@@ -111,7 +111,7 @@ export class Drawing implements Painter {
       tags.shelf(slot, shelf)
     }), tags = new Tags(renderer.gl, wardrobe, prints, furniture, company, sayings(shop, stock, () => this.now.language))
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
-    const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock), truck = new Truck(library.vehicles, palette, wardrobe)
+    const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock, (name, at) => scene.noises.hear(name, at)), truck = new Truck(library.vehicles, palette, wardrobe)
     const things: Things = {
       level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl), icons: new IconCards(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),

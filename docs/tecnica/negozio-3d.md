@@ -610,7 +610,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
 - **L'altezza della persona conta:** chi è alto il 92% ha il braccio più corto. La vista calcola la presa con la sua altezza, e il corpo va avanti di ciò che manca, al massimo 6 cm. ✅
 
-**I suoni partono da qui.** La vista avvisa a ogni contatto, passo, anta e scontrino, e dice quanto è vicino al centro di ciò che si guarda e da che parte (AS-111). Se si sente, e con che volume, lo decide chi li riproduce ([TECNICA.md](../TECNICA.md), 6).
+**I suoni partono da qui:** a ogni contatto la vista manda un avviso (7.8).
 
 ### 7.6 I casi scomodi
 
@@ -665,6 +665,29 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 **Chi si scosta di una casella e poi torna** (CL-80, fase 2). Con il passo normale si girava di spalle e sembrava andarsene. ✅ Invece le gambe vanno verso la casella libera, all'indietro se è dietro di lui, mentre petto e testa restano verso ciò che aspetta. Per tornare fa lo stesso. ✅ Così si capisce che sta solo facendo passare. Che cosa aspetta è scritto nei suoi due tratti ([formati.md](formati.md), 4).
 
 **Chi passa oltre dopo otto minuti** (CL-81, fase 2). Cammina al suo passo e non si ferma mai in mezzo. Ognuno di quelli che incontra gli fa spazio come qui sopra, uno dopo l'altro. Si vede uno che chiede permesso e passa, non un fantasma. ✅ con due persone, ❓ con una fila lunga.
+
+### 7.8 Che cosa si potrebbe sentire
+
+La vista avvisa a ogni passo, contatto, anta e scontrino (`sound`), e dice quanto è vicino al centro di ciò che si guarda, da 0 a 1000, e da che parte (AS-111). Se si sente, e con che volume, lo decide chi li riproduce ([TECNICA.md](../TECNICA.md), 6). Costruito in `noises.ts`. ✅
+
+| Suono (AS-119) | La vista lo manda |
+|---|---|
+| `steps` | Quando un piede tocca terra: a 0,08 e 0,58 del passo |
+| `shelf` | A ogni pezzo che un cliente toglie; a ogni presa di chi rifornisce |
+| `crate` | Quando le mani toccano un collo, e quando lo si appoggia a terra o lo si riprende |
+| `coolerDoor` | Quando un'anta chiusa comincia ad aprirsi |
+| `scanner` | A ogni tocco della mano sul lettore, ogni 1,2 secondi, quanti che siano i pezzi (CL-86) |
+| `build` | Quando la chiave arriva in fondo: a 0,23 e 0,73 del movimento |
+| `sale`, `ready` | Quando compare «+13,00 €»; quando il pacco diventa un arredo |
+| `entranceDoor` | Quando un cliente mette piede dentro, e non più di una volta ogni sei secondi veri 💡 |
+| `truck` | Quando si ferma allo scarico e apre le porte, e quando riparte |
+| `place`, `denied` | Quando le regole accettano un arredo; con un clic su una sagoma rossa, o quando le regole rispondono di no |
+| `construction` | Quando cambia un pezzo di muro. Dipingere non fa rumore |
+| `shopOpen`, `shopClose` | Quando il negozio apre, e quando è uscito l'ultimo cliente: si sentono in mezzo, da ovunque si guardi |
+
+- **`button`, `tablet`, `warning`, `urgent` e `levelUp` li manda la pagina**, che è l'unica a conoscerli. Il brusio non è un avviso: chi lo riproduce lo regola con `ears`, che dice due volte al secondo a che distanza è la telecamera e quanti clienti si vedono sullo schermo, anche in pausa.
+- **I sei suoni da vicino** (`steps`, `shelf`, `crate`, `coolerDoor`, `scanner`, `build`) non partono nemmeno se ciò che li fa è fuori dallo schermo, su un altro piano, o se si guarda dalla distanza normale in su. *Perché:* non si sentirebbero (AS-111), e con quattrocento persone sarebbero più di mille avvisi al secondo. Gli altri partono sempre; fuori dallo schermo la loro vicinanza è 0. 💡
+- **In pausa nessuno fa rumore**, perché nessuno si muove. Dopo un salto del browser, o quando arriva uno stato completo, ciò che è successo intanto non si sente: vale solo ciò che ha meno di un secondo.
 
 ---
 
