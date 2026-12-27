@@ -272,10 +272,12 @@ export interface GrowthState {
 
 /** Come si rimedia a una merce che manca: il primo che vale (SC-131). Se la sta già portando qualcuno, per ora è il proprietario. */
 export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
+/** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (SC-131). Allora l'avviso è urgente. */
+export type StopsState = Readonly<Record<never, never>> | { readonly stops: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
 /** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
 export interface NoticeFacts {
   readonly 'checkout.unserved': { readonly about: Id; data: { readonly furniture: Named; readonly waiting: number } }
-  readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & RemedyState }
+  readonly 'checkout.bags': { readonly about: Id; data: { readonly furniture: Named; readonly units: number } & RemedyState & StopsState }
   readonly 'shop.nothingToSell': { readonly about: null; data: Readonly<Record<never, never>> }
   readonly 'product.missing': { readonly about: CatalogId; data: RemedyState }
   readonly 'stockroom.full': { readonly about: null; data: { readonly crates: number } }

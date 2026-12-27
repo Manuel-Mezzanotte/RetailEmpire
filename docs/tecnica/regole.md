@@ -486,7 +486,7 @@ Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro,
 
 ### Gli avvisi
 
-Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte insieme, e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso, con l'ora di prima; se era già stato letto resta letto (SC-125).
+Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte insieme, e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso, con l'ora di prima; se era già stato letto resta letto (SC-125). Se invece cambia livello torna da leggere, con l'ora di adesso (SC-126).
 
 *Perché non accendere un avviso quando succede il guaio:* bisognerebbe ricordarsi di spegnerlo in ogni punto in cui il guaio può finire, e prima o poi uno resta acceso.
 
@@ -518,7 +518,7 @@ Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si po
 
 - **`product.missing` dice `coming`** quando a un incarico già dato resta da riempire un ripiano di quel prodotto (ME-54), e la merce c'è: in mano a chi lo fa o nel retro. *Perché la seconda condizione:* «Rifornisci» su un arredo intero comprende anche i ripiani per cui non c'è niente da portare, e lì serve «Ordina altri colli». Se la merce è rimasta in mano al proprietario interrotto (ME-65) dice `restock`: basta ripremere «Rifornisci».
 - **`checkout.unserved` si apre appena un cliente aspetta**, se nessuno serve quella cassa e nessuno ci sta andando: con «Servi» il proprietario, dalla fase 3 anche chi ha lì il suo turno o ci è stato chiamato. L'icona sulla cassa fa lo stesso (SC-132).
-- **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
+- **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Se è senza buste c'è anche `stops`, e l'avviso è urgente: `customers` se lì c'è una fila, con quanti sono; altrimenti `opening`, se il negozio non è aperto e nessuna cassa pronta ha una busta (PA-127). Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
 - **`stockroom.full`** conta solo i pezzi che nessuno sta andando a prendere, e un posto promesso (ME-06, ME-07) vale come pieno. *Perché:* appena parte «Porta in magazzino» l'ultimo posto libero è già di quel collo; contandolo ancora allo scarico, il magazzino sembrerebbe pieno proprio mentre lo si svuota.
 
 ---
