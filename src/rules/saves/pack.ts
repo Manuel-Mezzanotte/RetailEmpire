@@ -6,6 +6,7 @@ import { countUnits } from '../goods/count'
 import { whyNotPlay } from '../possible'
 import type { State } from '../state'
 import { columns, rows, type Folded } from './columns'
+import type { Plain } from './plain'
 import { GAME, PAGE } from './state-shape'
 
 /** Ciò che deve tornare riaprendo il file, e dopo ogni conversione. */
@@ -14,10 +15,10 @@ export interface Totals { readonly units: number; readonly balance: Cents; reado
 export interface SavedGame extends Folded { readonly format: number; readonly game: string; readonly totals: Totals }
 
 /**
- * Le conversioni, una per passo: la prima porta il formato 1 al 2, e così via. Ognuna riceve il file vecchio e dà il nuovo, senza guardare
- * il catalogo di oggi. Il formato 1 è quello del 27 dicembre 2026.
+ * Le conversioni, una per passo: la prima porta il formato 1 al 2, e così via. Ognuna riceve lo stato vecchio, già aperto, e dà il nuovo,
+ * senza guardare il catalogo di oggi. Prima di aggiungerne una si lancia `npm run saves:freeze`.
  */
-const CONVERSIONS: readonly ((old: SavedGame) => SavedGame)[] = []
+const CONVERSIONS: readonly ((old: Plain) => Plain)[] = []
 /** Cresce di uno ogni volta che cambia la forma dello stato. */
 export const FORMAT = CONVERSIONS.length + 1
 
@@ -47,8 +48,7 @@ export const reread = (saved: SavedGame): State => orCannotOpen(saved, () => reb
  * partita a cui ne manca una si aprirebbe zitta, e poi si salverebbe sopra quella buona.
  */
 function rebuild(saved: SavedGame): State {
-  const now = CONVERSIONS.slice(saved.format - 1).reduce((old, convert) => convert(old), saved)
-  const opened = rows(now), wrong = GAME(opened)
+  const opened = CONVERSIONS.slice(saved.format - 1).reduce<unknown>((old, convert) => convert(old as Plain), rows(saved)), wrong = GAME(opened)
   if (wrong !== null) throw new Error(`stato${wrong}`)
   const state = opened as State
   if (state.game !== saved.game) throw new Error(`è la partita «${state.game}» invece di «${saved.game}»`)

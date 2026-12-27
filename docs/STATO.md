@@ -1,9 +1,9 @@
 # A che punto siamo
 
-**Fermi dal pomeriggio del 26 dicembre 2026**, per scelta di Manuel: si riparte quando lo dice lui. Questa pagina la aggiorna chi unisce, a ogni unione.
+**Ripresi il 27 dicembre 2026 alle 16:34**, con il via di Manuel, dopo la pausa del 26. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina e il ramo `first-store` sono lo stesso commit:** la diciottesima unione. È accesa su http://localhost:3060, e Manuel ci può giocare.
-- **Che cosa è provato:** passano `verify`, le partite a caso e, nel browser, il percorso intero e i pezzi toccati.
+- **La vetrina** è la diciottesima unione, `f0c0421`, su http://localhost:3060: Manuel ci gioca. Su quel commit passano `verify`, `npm run test:game` intero (286 prove), le partite a caso e `npm run verify:image`.
+- **Il ramo `first-store`** in più ha solo documenti e la base delle conversioni dei salvataggi: il gioco è lo stesso.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -33,7 +33,7 @@
 - **Giro 3, il resto:** scegliere gli orari (SC-135); saltare alla prossima apertura (PA-76…85); come si vede un livello nuovo (AS-106); aperto o chiuso sulla porta (AS-49); i suoni; le tre proposte per il logo (AS-133).
 - **Giro 4:** cambiare i pezzi di muro, «Dipingi», le prove con 400 persone, i conflitti fra due computer, il manuale, il resto delle impostazioni.
 
-**Le regole senza prova.** Su 572, `npm run rules:missing -- --phase 1` ne elenca 144, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e 14 di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Alla ripresa, dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 115 esempi dei capitoli.
+**Le regole senza prova.** Su 572, `npm run rules:missing -- --phase 1` ne elenca 144, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e 14 di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 115 esempi dei capitoli.
 
 ## Come si guarda
 
@@ -46,15 +46,14 @@
 ## Difetti aperti
 
 - **«Paga» e poi subito Esc:** se il tablet si chiude prima che arrivi la risposta, si riapre da solo su «Ordini inviati». Si paga una volta sola. Con il Mac libero capita solo entro un centesimo di secondo, con il Mac carico più facilmente. È in `src/ui/tablet/products/cart.tsx`, dopo il pagamento.
-- **Le partite salvate prima della sedicesima non si aprono più:** nello stato adesso c'è la fila alle casse (`lines`), e in quelle manca. Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde, ma il formato è rimasto il numero 1. Finché la fase è in costruzione va bene così; prima di andare online ogni cambio vuole il suo numero e la sua conversione (`src/rules/saves/pack.ts`). I minuti e i prezzi del catalogo invece si possono cambiare: le partite di prima si aprono lo stesso.
-  - Quelle fatte con la sedicesima si aprono con la vetrina di adesso: controllato nel browser con un account di prova, e con le regole sole su 1.728 salvataggi in momenti diversi della giornata.
-  - **Con i prezzi non si apriranno più:** `first-store-prices` aggiunge una voce allo stato (`money.prices`). Se Manuel ha una partita da tenere, prima di unirlo si scrive la conversione.
+- **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
+  - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Le partite della diciottesima sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
 - **«Magazzino» è lento con cento scaffali:** circa 300 ms invece di 20, perché per ogni modulo rifà il conto delle consegne in viaggio (ME-33). È segnato `todo` in `tests/rules/pages.limits.ts`.
 - **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola.
-- **Non provati dopo la diciottesima unione:** `npm run test:game` intero, solo i pezzi toccati, e `npm run verify:image`. Mai provati: l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
+- **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
 ## Per riprendere
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Tutto il lavoro finito è dentro `first-store`. Resta fuori un ramo solo, lasciato a metà: `first-store-prices` (`7c6f617`, su GitHub), le regole dei prezzi. È indietro di qualche unione, e va in conflitto in quattro file: `src/rules/check.ts`, `src/rules/game.ts`, `src/rules/saves/state-shape.ts` e `tests/rules/pages.test.ts`. Per sapere se un altro ramo ha qualcosa in più: `git log --no-merges first-store..<ramo>`.
+2. Tutto il lavoro finito è dentro `first-store`. Resta fuori un ramo solo, `first-store-prices`: le regole dei prezzi, riprese il 27 dicembre. Aggiunge `money.prices` allo stato, e porta la prima conversione, dal formato 1 al 2. Per sapere se un altro ramo ha qualcosa in più: `git log --no-merges first-store..<ramo>`.
 3. Il lavoro ricomincia dalle cose piccole del giro 2 e da ciò che manca al giro 3. Dopo ogni unione: `npm run verify`, le prove nel browser dei pezzi toccati, la vetrina nuova e questa pagina.

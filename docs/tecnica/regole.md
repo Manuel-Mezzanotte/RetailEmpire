@@ -592,7 +592,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
-| ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, CO-64 |
+| ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi monta fa quello che il suo incarico chiede adesso; chi prende o posa, una parte del suo viaggio | PA-32, CO-64 |
+| Chi prende o posa della merce sta dove quel posto si usa. *Non è ⛔:* da un'altra casella il gesto finisce lo stesso, e chi ha salvato prima del 27 dicembre 2026 può averne uno così | ME-104, PA-124 |
 | ⛔ Uno scontrino cominciato è del primo della fila, e dura quanto deve, anche se chi serve ha già un altro incarico. Chi paga finisce insieme a chi lo serve | PA-33, CL-86 |
 | Ogni incarico si può ancora fare, con un viaggio che va ancora bene | PA-38, ME-66 |
 | ⛔ Del montaggio già fatto ce l'ha solo un pacco | CO-62 |
