@@ -16,7 +16,7 @@ Le regole per chiunque tocchi questo progetto. Ogni sottoagente le legge prima d
 
 Circa quattro autori insieme. Un dubbio va sempre al direttore, mai deciso in silenzio. Con Manuel parla solo il direttore.
 
-Tutti lavorano al livello di ragionamento più alto. Per i pezzi semplici e ripetitivi il direttore può usare quello subito sotto.
+**Il ragionamento.** Tutti lavorano con Opus 5.6 e impegno **extra** (`xhigh`), non più al massimo (`max`). Per i lavori facili e ripetitivi va bene **alto** (`high`), ma solo se il risultato resta buono. 👤 Scelta di Manuel del 27 dicembre 2026. *Perché: si consuma meno, e il lavoro deve restare fatto bene.*
 
 ---
 
