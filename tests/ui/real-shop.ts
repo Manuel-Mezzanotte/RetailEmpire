@@ -135,10 +135,11 @@ export class Twins {
   async card(piece: FurnitureState, english = false): Promise<{ readonly beside: string; readonly read: string[] }> {
     const title = titleOf(piece, english), { place } = piece, col = place.col - lot(0, 0).col, row = place.row - lot(0, 0).row, { width, depth } = getFurniture(piece.model), aside = place.facing % 2 === 1
     const spots = Array.from({ length: width * depth }, (_, index): [number, number] => (aside ? [Math.floor(index / width), index % width] : [index % width, Math.floor(index / width)]))
-    return this.click(title, spots.flatMap(([x, y]) => [1.4, 0.9, 0.5, 0.2].map((up) => seenAt(this.page, col + x, row + y, up))), title)
+    // al centro di ogni casella e, se lì davanti c'è qualcuno, un po' di fianco
+    return this.click(title, [0, 0.3, -0.3].flatMap((beside) => spots.flatMap(([x, y]) => [1.4, 0.9, 0.5, 0.2].map((up) => seenAt(this.page, col + x + beside, row + y, up)))), title)
   }
-  /** Clicca il primo di quei punti sotto cui si legge quel nome, e aspetta la sua scheda. */
-  async click(name: string, points: readonly { readonly x: number; readonly y: number }[], title: string): Promise<{ readonly beside: string; readonly read: string[] }> {
+  /** Clicca il primo di quei punti sotto cui si legge quel nome, e aspetta la sua scheda. `null`: ciò che accanto al puntatore non dice niente. */
+  async click(name: string | null, points: readonly { readonly x: number; readonly y: number }[], title: string): Promise<{ readonly beside: string; readonly read: string[] }> {
     const { page } = this, label = page.locator('.pointer-events-none.absolute.w-max')
     await this.nothingOpen()
     for (let tries = 0; tries < 3; tries++) for (const { x, y } of points) {
@@ -146,13 +147,13 @@ export class Twins {
       await page.mouse.move(x, y)
       await page.waitForTimeout(100)
       const beside = (await label.allInnerTexts()).join().replaceAll('\u00a0', ' ')
-      if (beside !== name && !beside.startsWith(`${name} · `)) continue
+      if (beside !== (name ?? '') && !beside.startsWith(`${name} · `)) continue
       await page.mouse.click(x, y)
       await page.getByRole('region', { name: title, exact: true }).waitFor()
       await page.waitForTimeout(150)
       return { beside, read: await lines(card(page)) }
     }
-    return assert.fail(`${name} non si trova sotto il puntatore`)
+    return assert.fail(`${title} non si trova sotto il puntatore`)
   }
   /** La scheda di sé stessi: sopra le persone non c'è mai scritto niente (AS-83). */
   async owner(english = false): Promise<string[]> {

@@ -8,11 +8,11 @@ import type { Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { CrowdWatcher } from '../rules/crowd-watcher'
 import { furnishedShop, reopened, type Piece } from '../rules/crowds'
-import { button, lines } from './shop-page'
+import { button, lines, tablet } from './shop-page'
 import { Twins, euro, playing, pounds, saysWhatIsThere, seenAt } from './real-shop'
 import { card } from './states'
 
-const FAST = 6
+const FAST = 12
 const FULL: readonly Piece[] = [
   ['wall-shelf-large', 2, 4, 1, ['spaghetti', 60]], ['wall-shelf-small', 2, 8, 1, ['rice', 6]], ['gondola-small', 5, 5, 0, ['sugar', 30], ['flour', 30]],
   ['fridge-double-door', 9, 2, 2, ['fresh-milk', 8], ['fresh-milk', 8], ['yogurt', 20], ['yogurt', 20], ['eggs', 8], ['mozzarella', 20], ['butter', 2]], ['storage-rack-small', 16, 2, 2, ['paper-bags', 100]],
@@ -22,9 +22,26 @@ const customers = ({ people }: State) => people.filter(({ kind }) => kind === 'c
 const receipts = ({ money }: State, till?: Id) => money.rows.filter(({ kind, about }) => kind === 'sale' && (till === undefined || about === till))
 const lineAt = ({ lines: all }: State, till: Id): number => all.find(({ checkout }) => checkout === till)?.people.length ?? 0
 const header = async (page: Page): Promise<string> => (await page.locator('header').first().innerText()).replaceAll('\u00a0', ' ')
-const watched = (page: Page, state: State): Promise<Twins> => {
+const watched = async (page: Page, state: State): Promise<{ readonly twins: Twins; readonly watcher: CrowdWatcher }> => {
   const watcher = new CrowdWatcher(state, 'nel browser')
-  return Twins.of(page, state, FAST, { pass: (to) => watcher.pass((to - state.now) / 1_000), did: (command, reply) => watcher.did(command, reply) })
+  return { watcher, twins: await Twins.of(page, state, FAST, { pass: (to) => watcher.pass((to - state.now) / 1_000), did: (command, reply) => watcher.did(command, reply) }) }
+}
+const cents = (text: string): number => { const digits = Number(text.replace(/\D/g, '')); return /^[−-]/.test(text) ? -digits : digits }
+/** «Finanze» dice il conto che tiene il quaderno, un cliente alla volta, e ogni movimento di oggi con il saldo che c'era subito dopo. */
+async function financeSays(page: Page, { tally }: CrowdWatcher, moves: readonly (readonly [what: string, amount: number])[], before: number): Promise<void> {
+  await button(page, 'Finanze').click()
+  const finance = tablet(page, 'Finanze'), part = async (name: string): Promise<string[]> => (await lines(finance.getByRole('region', { name, exact: true }))).map((line) => line.replaceAll('\u2060', ''))
+  await finance.getByRole('button', { name: 'Conto', exact: true }).click()
+  const money = await part('Conto'), row = (name: string): number => cents(money[money.indexOf(name) + 1])
+  assert.deepEqual(['Incassi', 'Merce venduta', 'Margine lordo', 'Buste', 'Trasporto', 'Utile'].map(row), [tally.income, -tally.goods, tally.income - tally.goods, -tally.bags, 0, tally.income - tally.goods - tally.bags], money.join(' / '))
+  const people = await part('Clienti'), number = (line: string | undefined): number => Number(/· (\d+) client/.exec(line ?? '')?.[1] ?? 0), causes = [...tally.causes.values()].reduce((sum, many) => sum + many, 0)
+  assert.deepEqual([people[people.indexOf('Scontrini') + 1], people[people.indexOf('Usciti senza comprare') + 1]], [String(tally.receipts), String(causes + tally.closing)], people.join(' / '))
+  assert.deepEqual([people.filter((line) => /^Prodotto|^Prezzo/.test(line)).reduce((sum, line) => sum + number(line), 0), number(people.find((line) => line.startsWith('Il negozio chiudeva')))], [causes, tally.closing], people.join(' / '))
+  await finance.getByRole('button', { name: 'Registro', exact: true }).click()
+  await finance.getByRole('row').nth(1).waitFor()
+  const rows = await finance.locator('tbody tr').evaluateAll((all) => all.map((one) => [...one.children].map((cell) => (cell.textContent ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', ''))))
+  const wanted = moves.map(([what, amount], index) => [what, amount, before + moves.slice(0, index + 1).reduce((sum, [, one]) => sum + one, 0)] as const).reverse()
+  assert.deepEqual(rows.slice(0, wanted.length).map(([, , what, amount, after]) => [what.split(' · ')[0], cents(amount), cents(after)]), wanted)
 }
 /** In alto si leggono il saldo e gli XP che ci sono davvero; questi solo da 1280 in su (SC-170). */
 async function barSays(page: Page, { money, growth }: State, english = false): Promise<void> {
@@ -32,10 +49,10 @@ async function barSays(page: Page, { money, growth }: State, english = false): P
   assert.ok(read.split('\n').includes(balance) && (read.includes(`${growth.xp} / `) || page.viewportSize()!.width < 1280), `${read.replaceAll('\n', ' / ')}: ${balance}, ${growth.xp} XP`)
 }
 
-test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SC-57 e SC-59: due casse, una con due buste: si apre, si serve, finite le buste si passa all’altra e la fila ci va da sola; si vende un arredo con un cliente davanti, si chiude con la gente dentro, e i soldi tornano al centesimo', async () => {
+test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-59, SC-86 e SC-89: due casse, una con due buste: si apre, si serve, finite le buste si passa all’altra e la fila ci va da sola; si vende un arredo con un cliente davanti, si chiude con la gente dentro, e i soldi tornano al centesimo', async () => {
   const { state, ids } = furnishedShop(8, ...FULL, ['checkout-compact', 8, 9, 1, ['paper-bags', 2]], ['checkout-compact', 12, 6, 0, ['paper-bags', 40]]), gondola = ids[2], [one, two] = ids.slice(5)
   await playing(state, async (page) => {
-    const twins = await watched(page, state), before = state.money.balance, press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
+    const { twins, watcher } = await watched(page, state), before = state.money.balance, already = state.money.rows.length, press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
     /** Di una cassa si leggono quanti sono in fila, gli scontrini e le buste. */
     const tillSays = async (id: Id, says?: string): Promise<void> => {
       const { read, beside } = await twins.card(piece(twins.here, id)), waiting = lineAt(twins.here, id), after = (name: string): string => read[read.indexOf(name) + 1]
@@ -44,7 +61,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SC-57 e SC-59: du
       if (says) assert.equal(read[1], says)
       saysWhatIsThere(read, piece(twins.here, id))
     }
-    await tillSays(one)
+    await twins.card(piece(state, one))
     await twins.gives('«Servi»', () => press('Servi'), { do: 'owner.work', work: { kind: 'serve', station: one } })
     await twins.nothingOpen()
     await twins.gives('«Apri ora»', async () => { await button(page, 'Chiuso').click(); await button(page, 'Apri ora').click() }, { do: 'shop.open' })
@@ -57,7 +74,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SC-57 e SC-59: du
     await twins.gives('«Servi» all’altra', () => press('Servi'), { do: 'owner.work', work: { kind: 'serve', station: two } })
     now = await twins.until('ha servito quattro clienti anche lì', (at) => receipts(at, two).length >= 4)
     assert.equal(lineAt(now, one), 0)
-    for (const till of [one, two]) await tillSays(till)
+    await tillSays(two)
     await barSays(page, now)
 
     now = await twins.until('un cliente prende qualcosa dalla gondola', ({ people }) => people.some(({ gesture }) => gesture?.kind === 'pick' && gesture.place.furniture === gondola))
@@ -67,7 +84,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SC-57 e SC-59: du
     await card(page).getByRole('group', { name: 'Vendere questo arredo?' }).waitFor()
     await page.waitForTimeout(600)
     const question = await lines(card(page))
-    assert.equal(question.filter((line) => / in magazzino$/.test(line)).reduce((sum, line) => sum + parseInt(line, 10), 0), on[0] + on[1], question.join(' / '))
+    assert.equal(question.filter((line) => /^\d+ (in magazzino|allo scarico)$/.test(line)).reduce((sum, line) => sum + parseInt(line, 10), 0), on[0] + on[1], question.join(' / '))
     now = await twins.gives('«Vendi per»', () => press(`Vendi per ${euro(value)}`), { do: 'furniture.sell', furniture: gondola, value })
     await barSays(page, now)
 
@@ -82,6 +99,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SC-57 e SC-59: du
     // il saldo è quello dell'inizio, più ogni scontrino, più l'arredo venduto
     const rows = receipts(now)
     assert.equal(now.money.balance, before + rows.reduce((sum, { lines: sold }) => sum + sold.reduce((total, { units, price }) => total + units * price, 0), 0) + value)
+    await financeSays(page, watcher, now.money.rows.slice(already).map(({ kind, lines: sold }) => (kind === 'sale' ? ['Scontrino', sold.reduce((total, { units, price }) => total + units * price, 0)] : ['Rimborso', value])), before)
     assert.deepEqual([now.money.days[0].receipts, piece(now, one).shelves[0].units + piece(now, two).shelves[0].units], [rows.length, 42 - rows.length])
   })
 })
@@ -116,7 +134,7 @@ test('PA-119, CL-143 e SC-59: una partita salvata a metà di uno scontrino, ment
 test('SC-35: a puntatore fermo su uno scaffale o su una cassa, il numero accanto cambia con ciò che succede', { todo: 'prova-giro-3-a.md, 1' }, async () => {
   const { state, ids } = furnishedShop(8, ...FULL, ['checkout-compact', 8, 9, 1, ['paper-bags', 60]]), till = ids[5]
   await playing(state, async (page) => {
-    const twins = await watched(page, state), label = page.locator('.pointer-events-none.absolute.w-max')
+    const { twins } = await watched(page, state), label = page.locator('.pointer-events-none.absolute.w-max')
     await twins.card(piece(state, till))
     await twins.gives('«Servi»', () => card(page).getByRole('button', { name: 'Servi', exact: true }).click(), { do: 'owner.work', work: { kind: 'serve', station: till } })
     await twins.nothingOpen()

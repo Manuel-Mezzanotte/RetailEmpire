@@ -11,7 +11,7 @@ import { button, lines, tablet } from './shop-page'
 import { Twins, euro, playing, pounds, saysWhatIsThere, seenAt } from './real-shop'
 import { card } from './states'
 
-const FAST = 6
+const FAST = 12
 const piece = (state: State, id: Id) => state.furniture.find((one) => one.id === id) ?? assert.fail(`l’arredo ${id} non c’è`)
 const owner = (state: State) => state.people.find(({ kind }) => kind === 'owner') ?? assert.fail()
 const working = (state: State): boolean => state.tasks.some(({ who }) => who === owner(state).id)
@@ -92,7 +92,8 @@ test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più picc
     await press('Tutto')
     await twins.gives('«Riporta in magazzino», di nuovo', () => press('Riporta in magazzino'), { do: 'owner.work', work: { kind: 'takeBack', furniture: gondola, shelves: [1, 2] } })
     now = await still('vuota la gondola')
-    assert.deepEqual([piece(now, gondola).shelves.map(({ units }) => units), piece(now, rack).shelves.filter(({ units }) => units > 0).map(({ product, units }) => `${product} ${units}`).sort()], [[0, 0], ['flour 24', 'spaghetti 9', 'sugar 10']])
+    // i moduli sono due: gli spaghetti ne tengono uno, il primo prodotto che torna prende l'altro, e il secondo va allo scarico vicino al latte
+    assert.deepEqual([piece(now, gondola).shelves.map(({ units }) => units), piece(now, rack).shelves.map(({ product, units }) => `${product} ${units}`), crates(now).filter(Boolean).sort()], [[0, 0], ['spaghetti 9', 'flour 24'], ['fresh-milk 24', 'sugar 10']])
     for (const id of [gondola, rack]) saysWhatIsThere((await twins.card(piece(now, id))).read, piece(now, id))
   })
 })
@@ -133,7 +134,7 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
 
     now = await twins.until('il camion è fermo, e non scende più niente', (at) => at.truck.doing === 'here' && at.dock.every(Boolean) && aboard(at) === 80)
     assert.deepEqual([crates(now), goods(now)], [[...Array.from({ length: 4 }, () => 'fresh-milk 24'), 'rice 10', 'rice 10'], all])
-    const truck = async (): Promise<string[]> => (await twins.click('Truck', [[22, 9], [22, 10], [22, 8], [23, 9]].flatMap(([col, row]) => [1.6, 1].map((up) => seenAt(page, col, row, up))), 'Truck')).read
+    const truck = async (): Promise<string[]> => (await twins.click(null, [seenAt(page, 22, 10, 1.6)], 'Truck')).read
     const dock = async (): Promise<string[]> => (await twins.click('Loading dock', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Loading dock')).read
     assert.deepEqual((await truck()).slice(0, 2), ['Truck', '8 crates are still on board: there’s no room.'])
     assert.match((await dock())[1], /^8 crates are still on the truck: /)
