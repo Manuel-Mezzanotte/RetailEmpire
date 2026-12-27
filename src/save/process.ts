@@ -216,7 +216,8 @@ export class SavesProcess {
       if (!row) await this.list(stop)
       return this.changed()
     }
-    const savedAt = slot === 1 && !row ? this.onSite(1)?.savedAt ?? null : null
+    // l'ultimo salvataggio confermato di questa partita: lei stessa, o quella da cui era andata avanti senza la rete
+    const there = this.onSite(slot), savedAt = slot === 1 && there?.save === (row ? row.after : save) ? there?.savedAt ?? null : null
     let text: Bytes, game: Uuid
     try {
       text = await this.parts.files.open(found.file)

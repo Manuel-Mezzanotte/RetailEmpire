@@ -11,7 +11,7 @@ declare const window: { readonly __said: readonly { readonly kind: string; reado
 
 /** Una domanda al sito, con l'accesso di chi è nella pagina ma senza passare da lei. */
 async function ask(page: Page, line: string, body?: Uint8Array): Promise<APIResponse> {
-  const [method, address] = line.split(' '), player = await page.evaluate(() => window.__said.find(({ kind }) => kind === 'start')?.player ?? '')
+  const [method, address] = line.split(' '), player = await page.evaluate(() => window.__said.findLast(({ kind }) => kind === 'start')?.player ?? '')
   const answer = await page.context().request.fetch(address, {
     method, data: body && Buffer.from(body), headers: { [PLAYER_HEADER]: player, origin: new URL(page.url()).origin, ...(body && { 'content-type': 'application/octet-stream' }) },
   })

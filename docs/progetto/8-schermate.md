@@ -207,6 +207,8 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 Con la partita aperta altrove, «Annulla» riporta al menu. Lo stesso fa «Lasciala perdere», se è la partita che si sta giocando.
 
+Fra due copie diverse, su quella arrivata più in là si legge «Più avanti», e di ognuna quando è stata salvata, con la data vera. Sotto quella del browser si legge in quale slot va se la si conserva, e che se no si perde; con gli slot 2 e 3 pieni si sceglie subito dopo (PA-109), e lì «Annulla» riporta alle due copie. Chiudere la pagina non sceglie: la volta dopo la domanda è ancora quella.
+
 **SC-27 · 💡 Sotto resta la partita.** Con l'accesso scaduto, o la finestra troppo piccola, la partita è ancora aperta dietro l'avviso, in pausa. Tolta la causa si riprende dallo stesso istante. `fase 1 · guida 6 e 113`
 
 **SC-192 · 💡 Uscire senza la password.** Nell'avviso dell'accesso scaduto, sotto «Torna all'accesso» si legge «La copia resta in questo browser e parte quando rientri.» Se in un'altra scheda è entrato un altro account si legge «Questa partita è dell'account luca-89: entra con quello.», e con un altro non si riapre (PA-125). *Perché: una password dimenticata non si recupera (PA-10), e senza quel pulsante si potrebbe solo chiudere la pagina.* `fase 1 · guida 113`

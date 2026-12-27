@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Locator, Page, Route } from 'playwright-core'
 import type { SlotNumber } from '../../../src/shared/saves'
 import { somebody } from '../../server/somebody'
-import { button, inMenu, signUp, writeSignIn } from '../entry/entry-page'
+import { button, inMenu, process, signUp, writeSignIn } from '../entry/entry-page'
 import { inShop, withNewGame } from '../entry/new-game-page'
 import { answers, createGame, hour, plain, play, question, realDate, saveElsewhere, shopsOf, show, slot, slotsOf, stop, underContinue } from './saves-page'
 
@@ -106,7 +106,6 @@ test('SC-19, PA-120: se una non riesce ci sono «Riprova» e «Vai al menu»: re
     await inMenu(page).waitFor()
     assert.equal(await underContinue(page), `Via Roma, giorno 1, lunedì ${now}`)
     await button(page, 'Continua').click()
-    await inShop(page).catch(() => {})
     await page.getByText(`Lunedì ${now}`, { exact: true }).waitFor()
 
     // tornata la rete «Riprova» la manda, e si apre il menu
@@ -348,4 +347,27 @@ test('PA-102, PA-121: una copia scritta dalla versione di prima, quando il brows
     assert.equal(await underContinue(page), `Via Roma, giorno 1, lunedì ${now}`)
     assert.equal(Math.floor(((await slotsOf(page))[0]?.summary.now ?? 0) / 1_000) % 60, Number(now.slice(-2)))
   }, '/dev/entry', NO_NETWORK)
+})
+
+test('SC-31, PA-102, PA-103: finché una copia è da sincronizzare, accanto all’ingranaggio c’è una nuvola sbarrata; sopra si legge l’ora dell’ultimo salvataggio confermato', async () => {
+  await withNewGame(async (page) => {
+    const { savedAt } = await createGame(page, 'Via Roma'), cloud = page.getByRole('img', { name: 'Da sincronizzare', exact: true })
+    assert.equal(await cloud.count(), 0)
+    await page.context().setOffline(true)
+    await play(page, /^Lunedì 07:0[1-9]$/)
+    await saveAlone(page)
+    await cloud.waitFor()
+    assert.equal(await cloud.getAttribute('title'), `Da sincronizzare\nUltimo salvataggio: ${realDate(savedAt)}`)
+    // subito a sinistra dell'ingranaggio, alla stessa altezza
+    const [mine, gear] = await Promise.all([cloud.boundingBox(), button(page, 'Impostazioni').boundingBox()])
+    assert.ok(mine && gear && gear.x - (mine.x + mine.width) >= 0 && gear.x - (mine.x + mine.width) <= 12 && Math.abs(gear.y - mine.y) < 1)
+    // la partita va avanti
+    const now = await hour(page)
+    await page.getByText(new RegExp(`^Lunedì 07:0(?!${now.slice(-1)})\\d$`)).first().waitFor()
+    // tornata la rete parte da sola, e la nuvola se ne va
+    await page.context().setOffline(false)
+    // il Chromium delle prove ai processi non lo dice
+    await (await process(page, 'saves')).evaluate('self.dispatchEvent(new Event("online"))')
+    await cloud.waitFor({ state: 'detached' })
+  }, '/dev/entry', /ERR_INTERNET_DISCONNECTED|Failed to fetch|il sito non/)
 })

@@ -7,6 +7,7 @@ import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { GameScreen } from '../game/game-screen'
 import type { GameStatus, OpenShop } from '../game/open-shop'
+import { Cloud } from '../game-page/cloud'
 import { useFailing } from '../game-page/failing'
 import { GamePage } from '../game-page/game-page'
 import { keepSaving, type Keeper } from '../game-page/keeper'
@@ -123,7 +124,7 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
   return (
     <>
       <GameScreen
-        game={opened.game} onStatus={hear} notices={notices} {...standIns}
+        game={opened.game} onStatus={hear} notices={notices} cloud={<Cloud {...saves.state} />} {...standIns}
         gamePage={<GamePage saves={saves} keeper={keeper} shut={shut} onShut={onShut} onReady={begin} onLeave={leave} />}
       />
       {/* sta sopra il negozio finché non è pronto, poi svanisce; finito di svanire, per il browser non c'è più */}

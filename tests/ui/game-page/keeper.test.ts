@@ -5,6 +5,7 @@ import { setImmediate as breathe } from 'node:timers/promises'
 import { RulesGone, type GameCopy } from '@/runtime/client'
 import type { ByHand, FreshCopy, Kept, SavesClient } from '@/save/client'
 import type { PageState } from '@/shared/envelopes'
+import type { Now, Skipping } from '@/ui/game/controls'
 import { keepSaving, type Keeper } from '@/ui/game-page/keeper'
 
 const PICTURE = Uint8Array.of(0xff, 0xd8, 0xff), VIEW = { camera: { zoom: 3 } } as unknown as PageState
@@ -23,6 +24,7 @@ function start(t: TestContext, { first = false, picture = () => Promise.resolve(
   // il conto dei due minuti non dipende dall'ora del computer: qui i due orologi vanno insieme
   t.mock.method(performance, 'now', () => Date.now())
   const reported = t.mock.method(console, 'error', () => {}), copies: { at: number; play: number; changes: number; page: PageState | null; picture: FreshCopy['picture']; byHand?: ByHand; direct?: true }[] = []
+  const watching = new Set<() => void>(), skip = { now: null as Skipping | null }
   const game = { changes: 0, answer: 'kept' as Kept, gone: null as Error | null, page: VIEW as PageState | null, running: true }
   /** Le due domande della copia che va dritta, e quante erano già partite ogni volta che la pagina si è trattenuta. */
   const straight = { asked: 0, held: [] as number[] }
@@ -45,6 +47,10 @@ function start(t: TestContext, { first = false, picture = () => Promise.resolve(
     play: 7, first,
     shop: {
       page: () => game.page,
+      controls: {
+        now: () => ({ skipping: skip.now } as Now),
+        watch: (tell) => { watching.add(tell); return () => watching.delete(tell) },
+      },
       world: { picture },
       rules: {
         changes: () => game.changes,
@@ -68,6 +74,13 @@ function start(t: TestContext, { first = false, picture = () => Promise.resolve(
         await breathe()
       }
     },
+    /** Il salto è a quest'ora; `null`: è arrivato. */
+    async skipTo(now: number | null) {
+      skip.now = now === null ? null : { from: 0, now, until: 800 }
+      for (const tell of watching) tell()
+      for (let i = 0; i < 5; i++) await breathe()
+    },
+    watchers: () => watching.size,
     /** La pagina si nasconde, o torna in vista. */
     async show(on: boolean) {
       Object.assign(document, { hidden: !on })
@@ -112,6 +125,23 @@ test('PA-88, PA-89: ogni due minuti veri da quando è cambiato qualcosa; finché
   // il tempo della partita corre: cambia sempre qualcosa
   await pass(360, () => { game.changes++ })
   assert.deepEqual(copies.slice(1).map(({ at }) => at), [840, 960, 1080])
+})
+
+test('i salvataggi: appena finito un salto parte una copia, con la partita già arrivata (PA-83); mentre dura no', async (t) => {
+  const { game, copies, keeper, skipTo, watchers } = start(t)
+  for (const now of [100, 400, 800]) {
+    game.changes += 50
+    await skipTo(now)
+  }
+  assert.deepEqual(copies, [])
+  await skipTo(null)
+  assert.deepEqual(copies.map(({ changes, page }) => [changes, page]), [[150, VIEW]])
+  // ciò che cambia dopo, senza un altro salto, aspetta i suoi due minuti
+  game.changes++
+  await skipTo(null)
+  assert.equal(copies.length, 1)
+  keeper.end()
+  assert.equal(watchers(), 0)
 })
 
 test('PA-89: a pagina nascosta il tempo non conta, e quando il computer dorme nemmeno; tornando si riprende da dov’era', async (t) => {
