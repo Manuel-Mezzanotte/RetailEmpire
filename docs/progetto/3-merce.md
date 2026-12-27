@@ -123,7 +123,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-31 · 💡 Come si controlla.** Si fa finta che la merce in viaggio e quella dell'ordine siano già arrivate, una consegna dopo l'altra, ogni pezzo al suo posto (ME-40). Ciò che si potrebbe vendere nel frattempo non conta. `fase 1 · guida 54`
 
-**ME-32 · Se non ci sta, un ordine più piccolo.** Il tablet guarda i colli uno alla volta, nell'ordine in cui sono stati aggiunti, e toglie quelli che non trovano posto. Propone quello che resta: decide il giocatore. `fase 1 · guida 54`
+**ME-32 · Se non ci sta, un ordine più piccolo.** Il tablet guarda i colli uno alla volta, nell'ordine in cui sono stati aggiunti, e toglie quelli che non trovano posto. Se di buste di carta non ce n'è da nessuna parte, un loro collo si toglie per ultimo 💡. Propone quello che resta: decide il giocatore. *Perché le buste: senza, il negozio non apre (PA-127), e il carrello subito dopo le chiederebbe di nuovo.* `fase 1 · guida 54`
 
 **ME-33 · 💡 Il posto della merce in viaggio è già occupato.** Per tutto il resto, il posto libero in magazzino e allo scarico è quello che resterebbe se la merce in viaggio fosse già arrivata. Non si può vendere un arredo, o cambiare prodotto a un modulo, se la merce in viaggio resterebbe senza posto. `fase 1 · guida 10 e 54`
 
