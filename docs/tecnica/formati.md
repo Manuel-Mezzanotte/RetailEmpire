@@ -235,6 +235,7 @@ export interface Frame {
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
 
+- **Il lato davanti a un ripiano** (CL-60) è *da costruire*: nel byte 3, più 128 vuol dire a destra; senza, a sinistra. Vale solo per i clienti, nei tratti con un arredo. Se nella casella sono in due lo vede la vista. Anche lo stato salvato cambia, perché una prenotazione ha un lato: serve la conversione ([salvataggi.md](salvataggi.md), 3), che a chi ha già un posto dà il sinistro. Le strade intorno alle casse e chi aspetta di lato invece non cambiano nessun formato.
 - **In ogni numero il byte più basso viene per primo**, come nella busta dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - **Quanti tratti sono validi lo dice `count`, mai la lunghezza del blocco.** *Perché:* il blocco si riusa ([negozio-3d.md](negozio-3d.md), 7), e dopo i tratti nuovi ci sono ancora quelli vecchi, che sembrano buoni.
 - **Si scrivono e si leggono solo con le funzioni di `frame.ts`:** `writeSegment`, `readSegment`, e `readSegments` per tutti quelli di un messaggio. `SEGMENT_BYTES` è 32. *Perché:* se regole e vista contassero i byte ognuna per conto suo, uno sbaglio si vedrebbe solo come gente che cammina nei muri. `writeSegment` si ferma con un errore se un numero non entra nel suo posto.

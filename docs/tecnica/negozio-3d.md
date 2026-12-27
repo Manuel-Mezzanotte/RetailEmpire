@@ -654,6 +654,15 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
+**Due davanti allo stesso ripiano** (CL-60): *da costruire*, 💡 ❓. Le regole dicono la casella e il lato, il punto esatto lo mette la vista.
+
+- **Prima si prova, e Manuel guarda un'immagine** (decisione 77): due persone davanti a uno scaffale, poi quattro in due caselle vicine, viste dalla distanza normale e da vicino.
+- **Quanto di lato.** Ognuno a 25 cm dal centro della casella, girato verso l'arredo. Chi è solo sta in mezzo, e si scosta quando l'altro entra nella casella; se è brutto, prende subito il suo lato.
+- **Con due caselle vicine piene non ci stanno in riga.** Fra una testa e l'altra ci sono 50 cm, e le teste sono larghe da 51 a 54, 55 con il cappello. Quindi chi è a destra sta più indietro: con 25 cm la distanza sale a 56. Così davanti e dietro si alternano, anche fra una casella e l'altra. Calcolato, non ancora visto.
+- **Le mani.** Ognuno prende un pezzo dalla sua metà del ripiano, se c'è. Da guardare: chi sta indietro ci arriva lo stesso, e il passo avanti non tocca l'altro.
+- **L'anta che gira è il caso difficile:** aprendosi passa dove sta uno dei due. Si prova anche con il frigo 017, non solo con uno scaffale.
+- **Chi rifornisce mentre un cliente prende** (fase 1) si scosta come qui sopra: nella fase 1 non prenota niente (CL-78).
+
 **Chi si scosta di una casella e poi torna** (CL-80, fase 2). Con il passo normale si girava di spalle e sembrava andarsene. ✅ Invece le gambe vanno verso la casella libera, all'indietro se è dietro di lui, mentre petto e testa restano verso ciò che aspetta. Per tornare fa lo stesso. ✅ Così si capisce che sta solo facendo passare. Che cosa aspetta è scritto nei suoi due tratti ([formati.md](formati.md), 4).
 
 **Chi passa oltre dopo otto minuti** (CL-81, fase 2). Cammina al suo passo e non si ferma mai in mezzo. Ognuno di quelli che incontra gli fa spazio come qui sopra, uno dopo l'altro. Si vede uno che chiede permesso e passa, non un fantasma. ✅ con due persone, ❓ con una fila lunga.
