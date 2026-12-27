@@ -170,8 +170,10 @@ if (pattern == ${PATTERN.rough} || pattern == ${PATTERN.passage} || (pattern == 
   paint = lawn ? mix(stone, paint, 0.5 + over) : mix(${linear(GROUND_COLORS.grass)}, mix(paint, stone, kerb.x) * (1.0 - 0.3 * kerb.y), 0.5 + over);
 }
 /* la striscia di luce delle finestre: tinge il pavimento, non aggiunge luce. Sulle piastrelle chiare, già quasi bianche, non si vedrebbe */
+#ifdef WINDOW_LIGHT
 float lit = max(0.0, texture(uLight, spot / vec2(${COLUMNS}.0, ${ROWS}.0)).r * 2.0 - 1.0);
 paint = mix(paint, ${linear(WINDOW_LIGHT.color)}, ${WINDOW_LIGHT.most} * lit);
+#endif
 /* l'ombra di alberi e case spegne il sole, come le ombre vere */
 float shade = texture(uShade, (spot - uShadeAt.xy) / uShadeAt.zw).r;
 if (known && pattern != ${PATTERN.grass}) paint = mix(paint, paint * 0.55, uGrid * grid);
@@ -192,12 +194,14 @@ export class Ground {
   private readonly material: Material
 
   /** `shade`: l'ombra di ciò che sta intorno, già disegnata, e il terreno che prende. Senza, niente ombre. */
-  constructor(level: Level, shade: { readonly texture: Texture; readonly area: Area } | null = null) {
+  constructor(private readonly level: Level, shade: { readonly texture: Texture; readonly area: Area } | null = null) {
     const { minX, maxX, minZ, maxZ } = shade?.area ?? { minX: 0, maxX: 1, minZ: 0, maxZ: 1 }
     this.cells.colorSpace = SRGBColorSpace
     this.cells.magFilter = this.cells.minFilter = LinearFilter
     this.none.needsUpdate = true
     const material = level.shiny ? new MeshStandardMaterial({ roughness: 0.6 }) : new MeshLambertMaterial()
+    // con la luce spenta lo shader non legge il suo disegno: non costa niente
+    if (level.windowLight) material.defines = { ...material.defines, WINDOW_LIGHT: '' }
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { uCells: { value: this.cells }, uGrid: this.grid, uShade: { value: shade?.texture ?? this.none }, uShadeAt: { value: [minX, minZ, maxX - minX, maxZ - minZ] }, uLight: { value: this.light.texture } } satisfies Record<string, IUniform>)
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
@@ -206,7 +210,7 @@ export class Ground {
         // solo le piastrelle sono un po' lucide
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor = pattern == ${PATTERN.tiles} ? roughness : 0.95;`)
         .replace('#include <aomap_fragment>', `
-          #if NUM_DIR_LIGHTS > 0
+          #if defined(WINDOW_LIGHT) && NUM_DIR_LIGHTS > 0
             vec3 sun = saturate(dot(normal, directionalLights[0].direction)) * directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb);
             reflectedLight.directDiffuse = max(reflectedLight.directDiffuse, sun * lit * ${WINDOW_LIGHT.through});
           #endif
@@ -222,7 +226,7 @@ export class Ground {
   show(structure: StructureLook, floor: number, paved?: Iterable<Cell>): void {
     this.cells.image.data?.set(groundCells(structure, floor, paved))
     this.cells.needsUpdate = true
-    this.light.show(structure, floor)
+    if (this.level.windowLight) this.light.show(structure, floor)
   }
   /** La griglia delle caselle: con il tasto G, o con una cosa in mano. */
   showGrid(on: boolean): void { this.grid.value = on ? 1 : 0 }

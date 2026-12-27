@@ -4,7 +4,10 @@ import { test } from 'node:test'
 import type { CatalogId, Edge } from '@/shared/basics'
 import { lot } from '@/shared/basics'
 import type { StructureLook } from '@/shared/frame'
+import type { Material } from 'three'
 import { edgeKey, edgesOf } from '../../src/world/grid'
+import { Ground } from '../../src/world/ground'
+import { LEVELS } from '../../src/world/quality'
 import { WindowLight, lightAt, litCells } from '../../src/world/window-light'
 import { startStructure } from './shop'
 
@@ -79,4 +82,9 @@ test('negozio-3d, 5.3: il disegno ha dieci punti per metro, è buio dove non arr
   assert.equal(drawn(), before + 1, 'una parete dipinta non cambia la luce')
   light.show(plain, 0)
   assert.equal(at(51.5, 76.5), 127)
+})
+
+test('negozio-3d, 8: la luce delle finestre si spegne per qualità, e da spenta il pavimento non la legge', () => {
+  const read = (windowLight: boolean): boolean => 'WINDOW_LIGHT' in ((new Ground({ ...LEVELS.medium, windowLight }).mesh.material as Material).defines ?? {})
+  assert.deepEqual([read(true), read(false)], [true, false])
 })

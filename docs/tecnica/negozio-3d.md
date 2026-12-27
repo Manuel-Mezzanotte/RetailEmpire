@@ -407,7 +407,7 @@ La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bass
 - **Va dritta, e si ferma al primo muro.** Sfuma in 40 cm di lato e in fondo, dove intorno è buio; contro il vetro, contro un muro e fra due vetrate accanto no. Si ridisegna solo quando cambia un pezzo di muro. 💡
 - **Di giorno si tinge il pavimento, non si aggiunge luce.** Il suo colore va a metà strada verso un giallo caldo, `#ffebad`. *Perché:* le piastrelle chiare sono già quasi bianche, e la luce aggiunta non si vedeva. Così si vede bene su piastrelle, legno e pavimento grigio. ✅
 - **I vetri fanno ombra come il muro.** Se lasciano passare il sole si vedono due disegni di luce uno sull'altro, uno dritto e uno storto. ✅
-- **La striscia schiarisce l'ombra del muro** in cui cade, dell'80%. ✅ *Perché:* il sole viene da sud, e davanti alla facciata la striscia sta per metà nell'ombra: lì, tinta e basta, sembrava una macchia sul pavimento. 💡
+- **La striscia schiarisce l'ombra del muro** in cui cade, dell'80%. ✅ *Perché:* il sole viene da sud, e davanti alla facciata la striscia sta per metà nell'ombra: lì, tinta e basta, sembrava una macchia sul pavimento. Approvato dal direttore il 27/12.
 
 ### 5.4 La notte (dalla fase 2)
 
@@ -691,6 +691,7 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 | Punti in tutto, al massimo 💡 | 8,3 milioni (4K) | 4,7 milioni | 2,1 milioni (Full HD) |
 | Ombre del sole | 4096 punti, a ogni fotogramma | 2048 punti, solo quando serve | nessuna: impronta sfumata sotto gli arredi |
 | Ombra delle persone | sagoma vera e macchia | macchia | macchia |
+| Luce delle finestre sul pavimento | sì | sì, da misurare con 400 persone ❓ | sì |
 | Materiali | con riflessi | senza riflessi | semplici (`MeshLambertMaterial`) |
 | Etichette | 256 punti | 128 | 128 |
 | Modelli da vicino fino a | 34 m | 24 m | 14 m |
@@ -756,7 +757,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 È una pagina di sviluppo, `/dev/load-test`, con lo stesso codice e gli stessi modelli del gioco. La scrive questa officina, in `src/app/dev/load-test/`. Come le altre pagine `/dev/…`, online non esiste ([TECNICA.md](../TECNICA.md), 12).
 
-**Nel quarto giro della fase 1 viene per prima.** Finestre, luce sul pavimento e tinte si fanno solo quando ha retto ([PIANO.md](../PIANO.md), decisione 47). Poi si rimisura con la facciata alta e una vetrata davanti alle corsie: nella prova il costo è quello della sezione 5.1.
+**Nel quarto giro della fase 1 viene per prima.** Finestre e tinte si fanno solo quando ha retto ([PIANO.md](../PIANO.md), decisione 47). La luce sul pavimento invece è già entrata. *Perché:* si spegne per qualità con un numero solo (`windowLight`, in `quality.ts`): se con quattrocento persone in Media pesa, lì si toglie e resta in Alta. Poi si rimisura con la facciata alta e una vetrata davanti alle corsie: nella prova il costo è quello della sezione 5.1.
 
 **Che cosa contiene.** Le cinque scene della sezione 9, più «Peggiore»: 600 persone e tutti i ripiani pieni. Finché mancano le regole per 400 clienti, nella fase 1 le persone seguono percorsi finti, preparati in un Worker e mandati nello stesso formato della sezione 7. Se mancano modelli, gli stessi si ripetono con altri nomi: per il disegno contano come tipi diversi. ✅ È il trucco della prova. Dalla fase 2 si aggiunge una partita salvata all'ora di punta, con le regole vere.
 
