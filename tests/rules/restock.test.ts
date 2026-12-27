@@ -9,6 +9,8 @@ import { leave } from '../../src/rules/people/people'
 import { byNeed, labelledIn } from '../../src/rules/goods/shelves'
 import { cellsForShelf } from '../../src/rules/plan/access'
 import { planOf } from '../../src/rules/plan/plan'
+import { whyNotPlay } from '../../src/rules/possible'
+import type { Handling, Part } from '../../src/rules/state'
 import { whyNotWork } from '../../src/rules/tasks/jobs'
 import { isBringing } from '../../src/rules/tasks/restock'
 import { giveTask } from '../../src/rules/tasks/tasks'
@@ -507,6 +509,23 @@ test('ME-104, PA-119: chi ha salvato quando un collo si prendeva anche da lontan
   assert.deepEqual(inHand(again).length, 2)
   assert.deepEqual(story(again).slice(-1).map((line) => line.split(' | ')[2]), ['fine'])
   assert.deepEqual(onShelves(again, shelf), [['penne', 24]])
+})
+
+test('ME-104, CO-64: di un gesto riaperto non conta da dove lo fa, ma deve essere una parte del suo viaggio', () => {
+  const { state, shelf } = pantry('penne', 5, 19), owner = ownerOf(state)
+  must(state, restock(shelf, 1))
+  const [first, second]: readonly Part[] = state.tasks[0].trip!.take
+  const why = (gesture: Partial<Handling>): string | undefined => {
+    owner.gesture = { kind: 'take', product: 'penne', parts: [first], ...gesture }
+    return whyNotPlay(state)?.rule
+  }
+  assert.deepEqual([first.units, second.units], [5, 19])
+  for (const parts of [[first], [second], [first, second]]) assert.equal(why({ parts }), undefined)
+  assert.equal(why({ parts: [] }), 'CO-64', 'non prende niente')
+  assert.equal(why({ parts: [{ ...first, units: 4 }] }), 'CO-64', 'meno pezzi di quelli del viaggio')
+  assert.equal(why({ parts: [first, { place: { at: 'atDock', crate: 4 }, units: 1 }] }), 'CO-64', 'un collo che non è del viaggio')
+  assert.equal(why({ product: 'rice' }), 'CO-64', 'un altro prodotto')
+  assert.equal(why({ kind: 'put', parts: state.tasks[0].trip!.put }), 'CO-64', 'posa ciò che non ha ancora preso')
 })
 
 test('un ripiano che ha ancora i pezzi di prima: li riporta in magazzino, e poi porta quelli nuovi (ME-50, ME-51)', () => {
