@@ -1,4 +1,4 @@
-// Dal formato 1 al 2, la parte di chi esce senza comprare: quanto valevano le liste (CL-55), e la fotografia del momento (CL-99). In una
+// Dal formato 2 al 3, chi esce senza comprare: quanto valevano le liste (CL-55), e la fotografia del momento (CL-99). In una
 // partita di prima non si sa né l'una né l'altra, e si scrive `null`. Non zero: un giorno pieno di rinunce sembrerebbe senza perdite.
 import type { Plain } from './plain'
 

@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { advance, readPage, type State } from '../../src/rules'
 import { mostFor } from '../../src/rules/money/accept'
 import { gaveUp } from '../../src/rules/money/days'
-import { withMoments } from '../../src/rules/saves/from-1-to-2-moments'
+import { withMoments } from '../../src/rules/saves/from-2-to-3-moments'
 import type { Plain } from '../../src/rules/saves/plain'
 import type { PersonState } from '../../src/rules/state'
 import type { CatalogId, Cents, Id } from '../../src/shared/basics'
@@ -184,7 +184,7 @@ test('CL-99: di ogni causa resta la fotografia dell’ultimo, per i sette giorni
   sound(state)
 })
 
-test('salvataggi, 3: in una partita del formato 1 non si sa quanto valevano le liste, e si resta senza saperlo finché quel giorno è di prima (CL-55, CL-99)', () => {
+test('salvataggi, 3: in una partita del formato 2 non si sa quanto valevano le liste, e si resta senza saperlo finché quel giorno è di prima (CL-55, CL-99)', () => {
   const { state } = sala([4, 'rice', 0]), miss = { kind: 'miss', product: 'rice', went: 'missing', place: null }
   const old = {
     money: { days: [{ day: 1, causes: [{ cause: 'missing', product: 'rice', customers: 3 }] }, { day: 2, causes: [] }], balance: 5 },
