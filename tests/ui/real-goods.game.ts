@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { State } from '../../src/rules'
+import { applyDev } from '../../src/rules/commands/dev'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
 import { furnishedShop } from '../rules/crowds'
 import { order, pass } from '../rules/shop'
@@ -23,17 +24,26 @@ function goods({ furniture, dock, deliveries, people }: State): Record<CatalogId
   for (const { product, units } of [...dock.filter((spot) => spot !== null), ...deliveries.flatMap((one) => one.goods), ...people.flatMap((one) => one.goods)]) add(product, units)
   return Object.fromEntries(Object.entries(all).filter(([, units]) => units > 0).sort())
 }
+const aboard = ({ deliveries, now }: State): number => deliveries.filter(({ arrives }) => arrives <= now).flatMap((one) => one.goods).reduce((sum, { units }) => sum + units, 0)
+/** Un ordine al prezzo giusto, già arrivato. */
+function buy(state: State, ...lines_: readonly (readonly [product: CatalogId, crates: number])[]): void {
+  const lines = lines_.map(([product, many]) => ({ product, crates: many })), quote = order(state, { do: 'goods.order', lines, cost: 0 })
+  assert.ok(!quote.ok && quote.why.code === 'cost.changed')
+  assert.ok(order(state, { do: 'goods.order', lines, cost: quote.why.now }).ok)
+  pass(state, 130)
+}
+/** Uno scaffale in più, già montato. */
+function put(state: State, model: CatalogId, col: number, row: number, ...stock: readonly (readonly [product: CatalogId, units: number])[]): Id {
+  const reply = applyDev(state, { do: 'dev.furniture', model, place: { ...lot(col, row), facing: 2 }, goods: stock.map(([product, units]) => ({ product, units })) })
+  return reply.ok && reply.made !== undefined ? reply.made : assert.fail(JSON.stringify(reply))
+}
 const crates = ({ dock }: State): readonly (string | null)[] => dock.map((spot) => spot && `${spot.product} ${spot.units}`)
 
 test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più piccola, dallo scarico al magazzino, dal magazzino allo scaffale e alla cassa, e indietro; fermandosi a metà la merce resta in mano, e non se ne perde un pezzo', async () => {
-  const { state, ids: [shelf, gondola, rack, till] } = furnishedShop(5,
-    ['wall-shelf-small', 2, 2, 2, ['spaghetti', 4]], ['gondola-small', 5, 5, 0, ['sugar', 10], ['flour', 24]], ['storage-rack-small', 16, 2, 2, ['spaghetti', 15]], ['checkout-compact', 9, 9, 1, ['paper-bags', 40]])
-  // tre colli: 20,00 € di spaghetti, il latte e le buste; arrivano dopo due ore, e scendono uno alla volta
-  const lines_ = [{ product: 'spaghetti', crates: 1 }, { product: 'fresh-milk', crates: 1 }, { product: 'paper-bags', crates: 1 }]
-  const quote = order(state, { do: 'goods.order', lines: lines_, cost: 0 })
-  assert.ok(!quote.ok && quote.why.code === 'cost.changed')
-  assert.ok(order(state, { do: 'goods.order', lines: lines_, cost: quote.why.now }).ok)
-  pass(state, 125)
+  const { state, ids: [shelf, gondola, till] } = furnishedShop(5, ['wall-shelf-small', 2, 2, 2, ['spaghetti', 4]], ['gondola-small', 5, 5, 0, ['sugar', 10], ['flour', 24]], ['checkout-compact', 9, 9, 1, ['paper-bags', 40]])
+  // tre colli che arrivano quando nel retro non c'è ancora uno scaffale, e restano allo scarico
+  buy(state, ['spaghetti', 1], ['fresh-milk', 1], ['paper-bags', 1])
+  const rack = put(state, 'storage-rack-small', 16, 2, ['spaghetti', 15])
   assert.deepEqual(crates(state).filter(Boolean).sort(), ['fresh-milk 24', 'paper-bags 100', 'spaghetti 20'])
   const all = goods(state)
   await playing(state, async (page) => {
@@ -87,50 +97,55 @@ test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più picc
   })
 })
 
-test('ME-24, ME-25, ME-32, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine più grande dello scarico dopo aver venduto lo scaffale del retro: due colli restano sul camion, si legge quanti, e scendono da soli appena c’è posto', async () => {
-  const { state, ids: [shelf, rack] } = furnishedShop(6, ['wall-shelf-small', 2, 2, 2, ['spaghetti', 0]], ['storage-rack-small', 16, 2, 2], ['checkout-compact', 9, 9, 1, ['paper-bags', 40]])
+test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci stava, ma prima che arrivi si svuota un modulo: otto colli restano sul camion, si legge quanti, e scendono da soli appena si libera un posto', async () => {
+  const { state, ids: [shelf] } = furnishedShop(6, ['wall-shelf-large', 2, 4, 1, ['rice', 0]], ['checkout-compact', 9, 9, 1, ['paper-bags', 40]])
+  // quattro posti dello scarico li prende il latte, che senza un modulo freddo lì resta
+  buy(state, ['fresh-milk', 4])
+  const rack = put(state, 'storage-rack-small', 16, 2, ['rice', 10], ['rice', 0]), all = { 'fresh-milk': 96, 'paper-bags': 40, penne: 120, rice: 110 }
   await playing(state, async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.mouse.move(4, 450)
     await button(page, 'English').click()
-    const twins = await Twins.of(page, state, FAST), press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
-    const before = state.money.balance
+    const twins = await Twins.of(page, state, FAST), press = (name: string) => card(page).getByRole('button', { name, exact: true }).click(), before = state.money.balance
     await button(page, 'Products').click()
-    const products = tablet(page, 'Products'), more = products.getByRole('listitem').filter({ has: page.getByText('Spaghetti', { exact: true }) }).getByRole('button', { name: '+1 crate' })
+    const products = tablet(page, 'Products')
     await products.getByRole('button', { name: 'Order', exact: true }).click()
-    for (let clicks = 0; clicks < 8; clicks++) await more.click()
+    for (const [name, crates_] of [['Penne', 5], ['Rice', 10]] as const) {
+      const more = products.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) }).getByRole('button', { name: '+1 crate' })
+      for (let clicks = 0; clicks < crates_; clicks++) await more.click()
+    }
     await products.getByRole('button', { name: 'Review and pay' }).click()
-    // otto colli da 20,00 €, e il trasporto: 1,50 € più 0,50 € a collo
-    const cost = 8 * 2_000 + 150 + 8 * 50, pay = products.getByRole('button', { name: /^Pay / })
+    // 5 × 12 € di penne, 10 × 20 € di riso, e il trasporto: 1,50 € e quindici volte 0,50 €
+    const cost = 6_000 + 20_000 + 150 + 750, pay = products.getByRole('button', { name: /^Pay / })
     assert.equal(await pay.innerText(), `Pay ${pounds(cost, true)}`)
-    let now = await twins.gives('«Pay»', () => pay.click(), { do: 'goods.order', lines: [{ product: 'spaghetti', crates: 8 }], cost })
-    assert.equal(now.money.balance, before - cost)
+    const cart = await lines(products)
+    assert.ok(cart.includes('13 to the stockroom, 2 to the loading dock'), cart.join(' / '))
+    let now = await twins.gives('«Pay»', () => pay.click(), { do: 'goods.order', lines: [{ product: 'penne', crates: 5 }, { product: 'rice', crates: 10 }], cost })
+    assert.deepEqual([now.money.balance, goods(now)], [before - cost, all])
     assert.ok((await page.locator('header').first().innerText()).includes(pounds(before - cost)), 'il saldo in alto')
 
-    const one = piece(now, rack), value = Math.floor(one.paid * 0.3)
-    saysWhatIsThere((await twins.card(one, true)).read, one, true)
-    await press('Sell')
-    await card(page).getByRole('group', { name: 'Sell this item?' }).waitFor()
-    await page.waitForTimeout(600)
-    now = await twins.gives('«Sell for»', () => card(page).getByRole('button', { name: `Sell for ${pounds(value)}` }).click(), { do: 'furniture.sell', furniture: rack, value })
-    assert.equal(now.money.balance, before - cost + value)
-
-    now = await twins.until('lo scarico è pieno, e due colli sono ancora sul camion', (at) => at.truck.doing === 'here' && at.dock.every(Boolean))
-    assert.deepEqual([crates(now), goods(now)], [Array.from({ length: 6 }, () => 'spaghetti 20'), { 'paper-bags': 40, spaghetti: 160 }])
-    const truck = async (): Promise<string[]> => (await twins.click('Truck', [[22, 9], [22, 10], [22, 8], [23, 9]].flatMap(([col, row]) => [1.6, 1].map((up) => seenAt(page, col, row, up))), 'Truck')).read
-    assert.deepEqual((await truck()).slice(0, 2), ['Truck', '2 crates are still on board: there’s no room.'])
-    const dock = async (): Promise<string[]> => (await twins.click('Loading dock', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Loading dock')).read
-    assert.ok((await dock()).includes('2 crates are still on the truck: make room and they come off by itself.') || (await dock()).some((line) => line.startsWith('2 crates are still on the truck')))
-
-    // 30 pacchi sullo scaffale: un collo e mezzo. Un posto si libera, e un altro collo scende da solo
+    // intanto il riso va in sala, e il suo modulo si libera
     await twins.card(piece(now, shelf), true)
-    await twins.gives('«Restock»', () => press('Restock'), { do: 'owner.work', work: { kind: 'restock', furniture: shelf, shelves: [1] } })
+    const restock = { do: 'owner.work', work: { kind: 'restock', furniture: shelf, shelves: [1] } } as const
+    await twins.gives('«Restock»', () => press('Restock'), restock)
+    now = await twins.until('i dieci pacchi sono in sala', done)
+    assert.deepEqual([piece(now, shelf).shelves[0].units, piece(now, rack).shelves.map(({ units }) => units).slice(0, 2)], [10, [0, 0]])
+
+    now = await twins.until('il camion è fermo, e non scende più niente', (at) => at.truck.doing === 'here' && at.dock.every(Boolean) && aboard(at) === 80)
+    assert.deepEqual([crates(now), goods(now)], [[...Array.from({ length: 4 }, () => 'fresh-milk 24'), 'rice 10', 'rice 10'], all])
+    const truck = async (): Promise<string[]> => (await twins.click('Truck', [[22, 9], [22, 10], [22, 8], [23, 9]].flatMap(([col, row]) => [1.6, 1].map((up) => seenAt(page, col, row, up))), 'Truck')).read
+    const dock = async (): Promise<string[]> => (await twins.click('Loading dock', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Loading dock')).read
+    assert.deepEqual((await truck()).slice(0, 2), ['Truck', '8 crates are still on board: there’s no room.'])
+    assert.match((await dock())[1], /^8 crates are still on the truck: /)
+
+    // ogni volta che un posto si libera ne scende un altro: lo scaffale arriva a 80, e sul camion ne resta uno
+    await twins.card(piece(now, shelf), true)
+    await twins.gives('«Restock», di nuovo', () => press('Restock'), restock)
     now = await twins.until('lo scaffale è pieno', done)
-    assert.deepEqual([piece(now, shelf).shelves[0].units, goods(now)], [30, { 'paper-bags': 40, spaghetti: 160 }])
-    const aboard = now.deliveries.flatMap((delivery) => delivery.goods).reduce((sum, { units }) => sum + units, 0)
-    assert.equal(aboard, 160 - 30 - now.dock.reduce((sum, spot) => sum + (spot?.units ?? 0), 0))
+    assert.deepEqual([piece(now, shelf).shelves[0].units, aboard(now), goods(now)], [80, 10, all])
     assert.equal((await truck())[1], '1 crate is still on board: there’s no room.')
-    saysWhatIsThere((await twins.card(piece(now, shelf), true)).read, piece(now, shelf), true)
+    assert.match((await dock())[1], /^1 crate is still on the truck: /)
+    for (const id of [shelf, rack]) saysWhatIsThere((await twins.card(piece(now, id), true)).read, piece(now, id), true)
   })
 })
 

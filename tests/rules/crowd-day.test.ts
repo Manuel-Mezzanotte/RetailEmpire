@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, apply, check } from '../../src/rules'
-import type { Id } from '../../src/shared/basics'
+import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { CrowdWatcher } from './crowd-watcher'
 import { furnishedShop, reopened, type Piece } from './crowds'
@@ -70,10 +70,13 @@ test('CL-143 e SV-01: salvata e riaperta a ogni sveglia di due ore piene, la par
   assert.deepEqual([...doing].sort(), ['cammina', 'fermo', 'miss', 'pay', 'pick', 'wait'])
 })
 
-test('CL-17, CL-134, PA-66, PA-67, PA-69 e PA-70: aperta e chiusa a mano tutto il giorno, anche con la gente dentro: chi ha già qualcosa va a pagare, gli altri se ne vanno, e chi ha trovato chiuso ritenta una volta sola', () => {
+test('CL-17, CL-39, CL-134, PA-66, PA-67, PA-69 e PA-70: aperta e chiusa a mano tutto il giorno, anche con la gente dentro: chi ha già qualcosa va a pagare, gli altri se ne vanno, e chi ha trovato chiuso ritenta una volta sola', () => {
   const { state, ids, watcher, give, serve } = shop(41, ...FULL, ['gondola-small', 4, 8, 0, ['penne', 24], ['salt', 30]], ['checkout-compact', 9, 9, 1, ['paper-bags', 400]]), upTo = dice(12)
   serve(ids[5])
+  // dalle 12 il ripiano del riso è del couscous, e poi della polenta: le liste di oggi restano quelle della prima apertura (CL-39)
+  const changes: [hour: number, product: CatalogId][] = [[12, 'couscous'], [15, 'polenta']]
   while (state.now < 20 * 60 * 1_000) {
+    if (changes.length > 0 && state.now >= changes[0][0] * 60_000) for (const [, product] of changes.splice(0, 1)) give({ do: 'shelf.assign', furniture: ids[1], shelves: [1], product })
     if (state.shop.state !== 'open') give({ do: 'shop.open' })
     watcher.pass(4 + upTo(22))
     if (state.shop.state === 'open') give({ do: 'shop.close' })
@@ -93,4 +96,18 @@ test('CL-13: chi a mezzanotte è ancora dentro, in fila a una cassa dove non ser
   serve(ids[4])
   watcher.pass(24 * 60)
   assert.deepEqual([check(state), state.people.filter(({ visit }) => visit?.day === 1).length], [[], 0])
+})
+
+test('ME-05, CL-59 e CL-60: con un pezzo solo per ripiano e la gente di mezz’ora tutta insieme, l’ultimo pezzo è di uno solo, e gli altri lo trovano finito', () => {
+  let missed = 0
+  for (let seed = 1; seed <= 12; seed++) {
+    const { state, watcher, give } = shop(seed, ['wall-shelf-large', 2, 4, 1, ['spaghetti', 1]], ['gondola-small', 6, 5, 0, ['sugar', 1], ['flour', 1]], ['fridge-single-door', 9, 2, 2, ['fresh-milk', 1]], ['checkout-compact', 9, 9, 1, ['paper-bags', 60]])
+    // chi voleva venire prima delle dieci arriva nella prima mezz'ora (CL-17)
+    watcher.pass(3 * 60)
+    give({ do: 'shop.open' })
+    watcher.pass(60)
+    assert.deepEqual([check(state), state.furniture.flatMap(({ shelves }) => shelves).filter(({ units }) => units < 0)], [[], []])
+    missed += watcher.seen.get('manca, davanti') ?? 0
+  }
+  assert.ok(missed > 60, `${missed} arrivati tardi`)
 })

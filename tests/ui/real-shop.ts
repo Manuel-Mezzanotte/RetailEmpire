@@ -65,7 +65,7 @@ export const pounds = (cents: number, always = false): string => `€${Math.floo
 /** Di un salvataggio, ciò che decidono le regole: la pagina ci aggiunge ciò che sta guardando e con quale gioco è scritto. */
 const rulesOf = ({ format, totals, names, state }: SavedGame & { readonly names?: unknown; readonly state?: unknown }): unknown => ({ format, totals, names, state })
 /** Il nome di un arredo nelle schede: di una cassa «Cassa 1». */
-export const titleOf = ({ model, number }: FurnitureState, english = false): string => `${getFurniture(model).category === 'checkout' ? (english ? 'Checkout' : 'Cassa') : nameOf(model)[english ? 'en' : 'it']} ${number}`
+export const titleOf = ({ model, number }: FurnitureState, english = false): string => `${getFurniture(model).category === 'checkouts' ? (english ? 'Checkout' : 'Cassa') : nameOf(model)[english ? 'en' : 'it']} ${number}`
 
 /**
  * La stessa partita due volte: nel browser, dove si clicca, e qui, con i comandi che ci si aspetta da ogni clic, scritti a mano. Da fermi devono
@@ -180,7 +180,7 @@ export function saysWhatIsThere(read: readonly string[], piece: FurnitureState, 
   const language = english ? 'en' : 'it', title = titleOf(piece, english), all = `${title}: ${read.join(' / ')}`, { category } = getFurniture(piece.model)
   assert.equal(read[0], title)
   assert.ok(read.includes(english ? `You paid ${pounds(piece.paid)}` : `Pagato ${euro(piece.paid)}`), all)
-  if (category === 'checkout') return assert.ok(read.includes(`${piece.shelves[0].units} ${english ? 'of' : 'su'} 500`), all)
+  if (category === 'checkouts') return assert.ok(read.includes(`${piece.shelves[0].units} ${english ? 'of' : 'su'} 500`), all)
   const shown = read.filter((line) => /^[\d.,]+\/[\d.,]+$/.test(line)).map((line) => Number(line.split('/')[0].replace(/[.,]/g, '')))
   const there = piece.shelves.filter(({ label, units }) => label !== null || units > 0)
   assert.deepEqual([...shown].sort((a, b) => a - b), there.map(({ units }) => units).sort((a, b) => a - b), all)
