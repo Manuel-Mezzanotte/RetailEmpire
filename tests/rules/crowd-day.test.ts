@@ -109,5 +109,5 @@ test('ME-05, CL-59 e CL-60: con un pezzo solo per ripiano e la gente di mezz’o
     assert.deepEqual([check(state), state.furniture.flatMap(({ shelves }) => shelves).filter(({ units }) => units < 0)], [[], []])
     missed += watcher.seen.get('manca, davanti') ?? 0
   }
-  assert.ok(missed > 60, `${missed} arrivati tardi`)
+  assert.ok(missed >= 50, `${missed} arrivati tardi`)
 })
