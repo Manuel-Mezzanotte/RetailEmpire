@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
+import { FORMAT } from '../../src/server/saves/shapes'
 import { ask, code, envelope, FILE, GAME, no, ok, PICTURE, type RealSite, sent, VIA_ROMA, WINDOW, withSite } from './real-site'
 
 /** Una pagina aperta: chi è, e come chiede. */
@@ -88,7 +89,7 @@ test('salvataggi, 4: di dieci copie arrivate insieme, tutte al posto della stess
 test('salvataggi, 3: quando arriva un formato più nuovo l’originale si mette da parte, uno per slot; uno più alto del suo il sito non lo prende', async () => {
   await withSite('format', async (site) => {
     const marta = await open(site), old = { ...VIA_ROMA, format: 0 }, kept = () => site.db.keptSave.findMany()
-    assert.deepEqual(await marta.ask('PUT /api/saves/1', envelope(1, { summary: { ...VIA_ROMA, format: 2 } })), no(400, { code: 'INVALID_INPUT' }))
+    assert.deepEqual(await marta.ask('PUT /api/saves/1', envelope(1, { summary: { ...VIA_ROMA, format: FORMAT + 1 } })), no(400, { code: 'INVALID_INPUT' }))
     await marta.ask('PUT /api/saves/1', envelope(1, { summary: old, base: code(7) }))
     await marta.ask('PUT /api/saves/1', envelope(2, { summary: old, after: code(1) }))
     assert.deepEqual(await kept(), [], 'con lo stesso formato non si tiene niente')
