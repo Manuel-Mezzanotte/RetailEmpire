@@ -6,6 +6,7 @@ import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
 import { nextArrival as nextVisitor } from './customers/arrivals'
+import { worstOf } from './customers/cause'
 import { isShopping, shoppingLasts } from './customers/shopping'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
@@ -24,9 +25,10 @@ import { waitingFor } from './plan/waiting'
 import { POSSIBLE, type Check, type Problem } from './possible'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
-import { findById, type DayAccount, type Gesture, type LedgerRow, type PersonState, type State } from './state'
+import { findById, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
-import { taskOf } from './tasks/tasks'
+import { isDoing, taskOf } from './tasks/tasks'
+import { isHandling } from './tasks/trips'
 import { gather } from './time/wakes'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
@@ -145,7 +147,11 @@ function* tripsGoOn(state: State): Iterable<Problem> {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person) continue
     if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
-    else if (nextFor(state, person, task) === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+    else {
+      const next = nextFor(state, person, task), { gesture, cell } = person
+      if (next === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+      else if (gesture && isHandling(gesture) && !isDoing(person, next)) yield { rule: 'ME-104', says: `${person.kind} ${who} fa «${gesture.kind}» dalla casella ${cell}, e da lì non è quello che gli tocca` }
+    }
   }
 }
 
@@ -180,6 +186,25 @@ function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | n
   if (gesture.kind === 'scan') { const customer = findById(state.people, gesture.customer); return customer ? scanningOf(customer) + PAYING : null }
   const task = taskOf(state, person), next = task && nextFor(state, person, task)
   return next && 'lasts' in next ? next.lasts : null
+}
+
+/**
+ * Di ogni causa c'è una riga sola al giorno, con almeno un cliente (CL-97), e quanto valeva la sua lista (CL-55). La fotografia non viene dal
+ * futuro, dopo sette giorni non c'è più, e dice un prezzo più alto di quanto avrebbe pagato; un cliente ne ha una solo se qualcosa non l'ha
+ * preso, ed è di quella causa (CL-99).
+ */
+function* causesHold({ now, money, people }: State): Iterable<Problem> {
+  const today = money.days.at(-1)?.day ?? 0, wrong = (moment: Moment): boolean => moment.at > now || ('most' in moment && moment.most >= moment.price)
+  for (const { day, causes } of money.days) for (const [index, { cause, product, customers, lost, moment }] of causes.entries()) {
+    const name = `giorno ${day}, ${cause} di ${product}`
+    if (customers < 1 || causes.findIndex((one) => one.cause === cause && one.product === product) !== index) yield { rule: 'CL-97', says: `${name}: è una riga di troppo, con ${customers} clienti` }
+    if (lost !== null && lost < customers) yield { rule: 'CL-55', says: `${name}: ${customers} liste valevano ${lost}` }
+    if (moment && (wrong(moment) || day < today - LEDGER_DAYS)) yield { rule: 'CL-99', says: `${name}: la fotografia non può essere ${JSON.stringify(moment)}` }
+  }
+  for (const { id, visit } of people) if (visit?.moment) {
+    const { moment } = visit, went = worstOf(visit)?.went
+    if (wrong(moment) || !went || (went === 'missing') !== ('owner' in moment)) yield { rule: 'CL-99', says: `il cliente ${id} ha una fotografia, ${JSON.stringify(moment)}, e la sua causa è ${went}` }
+  }
 }
 
 /**
@@ -240,5 +265,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
 ]

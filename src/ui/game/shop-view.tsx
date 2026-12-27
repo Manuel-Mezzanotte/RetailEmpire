@@ -79,7 +79,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           </div>
         </div>
         <CameFrom value={back === null ? null : { name: back, go: () => controls.back() }}>
-          {open.is === 'card' && <CardPlace key={open.of} open={open} />}
+          {open.is === 'card' && <CardPlace key={typeof open.of === 'object' ? `person ${open.of.person}` : open.of} open={open} />}
           {open.is === 'tablet' && (
             <Tablet
               symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}

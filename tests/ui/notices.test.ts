@@ -16,6 +16,8 @@ test('SC-127: un avviso porta alla scheda di un arredo o dello scarico, alla pag
     [{ cell: { col: 60, row: 70, floor: 0 }, page: { page: 'dock' } }, { to: 'card', of: 'dock' }],
     [{ page: { page: 'product', of: 'paper-bags' } }, { to: 'products', at: { page: { of: 'paper-bags' } } }],
     [{ page: { page: 'stockroom' } }, { to: 'products', at: { page: 'stockroom' } }],
+    // di «Prezzi» si apre la riga di quel prodotto (SC-161)
+    [{ page: { page: 'prices', of: 'rice' } }, { to: 'products', at: { page: 'prices', price: 'rice' } }],
     // Costruisci si apre sull'elenco intero, non sulla pagina di un arredo o su una ricerca rimasta lì
     [{ page: { page: 'build' } }, { to: 'build', at: { category: 'all', search: '', first: 0, of: null } }],
     [{ page: { page: 'settings' } }, { to: 'settings' }],

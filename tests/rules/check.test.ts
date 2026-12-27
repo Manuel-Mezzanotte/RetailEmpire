@@ -10,7 +10,7 @@ import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
 import { whyNotPlay } from '../../src/rules/possible'
-import { newId, type LedgerRow, type NoticeState } from '../../src/rules/state'
+import { newId, type CauseTotal, type LedgerRow, type NoticeState, type VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { COLUMNS, ROWS, cellNumber, type Facing, type Place } from '../../src/shared/basics'
 import { customerAt } from './errands'
@@ -18,6 +18,7 @@ import { E, put } from './placing'
 import { line, receipt } from './sales'
 import { at, go, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
+import { come } from './visits'
 
 /** Un negozio con un po' di tutto: un ripiano con 6 bottiglie, un collo da 24, un cliente, un incasso, il proprietario che cammina. */
 function smallShop() {
@@ -144,6 +145,31 @@ test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
   breaks('un ordine senza i suoi pezzi', ['SO-17'], ({ state }) => { spoil(state, { lines: [] }) })
   breaks('uno scontrino che non vale i suoi pezzi', ['SO-17'], ({ state }) => { receipt(state, [line('rice', 2)]); state.money.rows.splice(1, 1, { ...state.money.rows[1], lines: [line('rice', 1)] }) })
   breaks('un arredo che pesa sull’utile', ['SO-17'], ({ state }) => { pay(state, { kind: 'furniture', amount: -100, about: null }); state.money.rows.splice(1, 1, { ...state.money.rows[1], profit: -100 }) })
+})
+
+test('un controllo sulle cause si accorge di una contata due volte, di una lista che non valeva niente e di una fotografia che non può essere (CL-55, CL-97, CL-99)', () => {
+  const dear = { at: 1_000, price: 300, most: 299 }, photo = { at: 1_000, shelf: null, inStockroom: 0, atDock: 0, owner: { code: 'owner.idle' } } as const
+  const rice = { cause: 'price', product: 'rice', customers: 2, lost: 600, moment: dear } as const
+  const causes = (what: string, rules: readonly string[], ...rows: readonly CauseTotal[]): void => breaks(what, rules, ({ state }) => { state.money.days[0].causes.push(...rows) })
+  causes('niente: vanno bene', [], rice, { ...rice, product: 'salt', lost: null, moment: null }, { ...rice, cause: 'missing', moment: photo })
+  causes('la stessa due volte', ['CL-97'], rice, rice)
+  causes('nessun cliente', ['CL-97'], { ...rice, customers: 0 })
+  causes('due liste che valevano un centesimo', ['CL-55'], { ...rice, lost: 1 })
+  causes('un prezzo che avrebbe pagato', ['CL-99'], { ...rice, moment: { ...dear, most: 300 } })
+  causes('una fotografia di domani', ['CL-99'], { ...rice, cause: 'missing', moment: { ...photo, at: 430_000 } })
+  breaks('una fotografia di nove giorni fa', ['CL-99'], ({ state }) => {
+    advance(state, state.now + 8 * 1_440_000)
+    assert.deepEqual(found(state), [])
+    state.money.days[0].causes.push(rice)
+  })
+  const visiting = (what: string, rules: readonly string[], visit: Partial<VisitState>): void => breaks(what, rules, ({ state }) => { setWake(state, 'person', come(state, visit), state.now + 1_000) })
+  const went = (how: 'missing' | 'price' | 'without' | 'taken' | null): VisitState['list'] => [{ product: 'rice', units: 1, went: how }]
+  visiting('un prezzo troppo alto', [], { list: went('price'), moment: dear })
+  visiting('uno di cui ha fatto a meno', [], { list: went('without'), moment: dear })
+  visiting('un ripiano vuoto', [], { list: went('missing'), moment: photo })
+  visiting('la fotografia di chi non ha ancora guardato niente', ['CL-99'], { list: went(null), moment: dear })
+  visiting('quella di un prezzo, e gli mancava', ['CL-99'], { list: went('missing'), moment: dear })
+  visiting('quella di un ripiano, ed era il prezzo', ['CL-99'], { list: went('price'), moment: photo })
 })
 
 test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima no', () => {

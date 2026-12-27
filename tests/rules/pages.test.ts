@@ -62,10 +62,11 @@ const withoutCan = (shelves: readonly ShelfCard[]): unknown => shelves.map(({ ca
 /** Il decimo giorno: di ognuno uno scontrino, e uno che non ha trovato il riso sul suo ripiano. */
 function laterShop(): State {
   const state = newShop()
-  must(state, assign(owned(state, ['wall-shelf-small', 11, 2, S]), [1], 'rice'))
+  const shelf = owned(state, ['wall-shelf-small', 11, 2, S]), furniture = { id: shelf, model: 'wall-shelf-small', number: 1 }
+  must(state, assign(shelf, [1], 'rice'))
   for (let day = 1; day < 10; day++) {
     receipt(state, [line('rice', 1)])
-    gaveUp(state, { cause: 'missing', product: 'rice' })
+    gaveUp(state, { cause: 'missing', product: 'rice', lost: 300, moment: { at: state.now, shelf: { furniture, shelf: 1 }, inStockroom: 0, atDock: 0, owner: { code: 'owner.build', furniture } } })
     advance(state, state.now + 1_440_000)
   }
   receipt(state, [line('rice', 1)])
@@ -450,7 +451,7 @@ test('la scheda del proprietario che rifornisce dice che cosa sta portando adess
   must(state, { do: 'owner.stop' })
   toDock(state, 2, 'rice', 3)
   must(state, restock(rice, 1))
-  until(() => inHand(state).length > 0)
+  until(() => inHand(state).length > 1)
   assert.deepEqual([inHand(state).length, card()[2]], [2, [{ product: 'rice', units: 10 }]])
 })
 

@@ -154,3 +154,21 @@ test('ME-32: si propone ciò che resta togliendo i colli che non trovano posto, 
   assert.deepEqual(planOrder(state, cart(['flour', 9])).fits, cart(['flour', 5]))
   assert.deepEqual(atDock(state)[0], ['flour', 1], 'è solo un conto: non si è mosso niente')
 })
+
+test('ME-32: finché di buste non ce n’è da nessuna parte, un loro collo si toglie per ultimo; gli altri come sempre', () => {
+  const state = newShop(), fits = (...lines: readonly (readonly [string, number])[]) => planOrder(state, cart(...lines)).fits
+  // sei posti, e le buste aggiunte per ultime: prima se le portava via la pasta
+  assert.deepEqual(fits(['spaghetti', 6], ['paper-bags', 1]), cart(['spaghetti', 5], ['paper-bags', 1]))
+  assert.deepEqual(fits(['spaghetti', 3], ['penne', 9], ['paper-bags', 1]), cart(['spaghetti', 3], ['penne', 2], ['paper-bags', 1]))
+  // un collo basta per aprire: il secondo aspetta il suo turno, e se le buste sono le prime si tengono tutte
+  assert.deepEqual(fits(['spaghetti', 6], ['paper-bags', 2]), cart(['spaghetti', 5], ['paper-bags', 1]))
+  assert.deepEqual(fits(['spaghetti', 4], ['paper-bags', 4]), cart(['spaghetti', 4], ['paper-bags', 2]))
+  assert.deepEqual(fits(['paper-bags', 2], ['spaghetti', 6]), cart(['paper-bags', 2], ['spaghetti', 4]))
+  // l'ordine proposto si paga davvero, e dal momento che sono in viaggio le buste valgono come il resto
+  must(state, buying(['spaghetti', 1], ['paper-bags', 1]))
+  assert.deepEqual(fits(['penne', 4], ['paper-bags', 1]), cart(['penne', 4]))
+  // se non c'è posto nemmeno per loro, non c'è posto per niente
+  const full = newShop()
+  for (let crate = 0; crate < 6; crate++) toDock(full, crate, 'salt', 10)
+  assert.deepEqual(planOrder(full, cart(['penne', 1], ['paper-bags', 1])).fits, [])
+})

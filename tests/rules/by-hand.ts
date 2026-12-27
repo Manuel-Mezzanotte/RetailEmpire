@@ -286,8 +286,9 @@ function reach(from: readonly string[], who: Who, full: ReadonlySet<string>, on:
   }
   return found
 }
-/** Le caselle accanto al blocco dei colli (ME-104). */
-export const BESIDE_CRATES = ['17,8', '18,8', '19,8', '17,11', '18,11', '19,11', '16,9', '16,10', '20,9', '20,10']
+/** Le caselle accanto a ognuno dei sei posti dei colli: solo da lì si prende o si posa quello (ME-104). */
+export const BESIDE_CRATE = [['17,8', '16,9'], ['18,8'], ['19,8', '20,9'], ['17,11', '16,10'], ['18,11'], ['19,11', '20,10']]
+const BESIDE_CRATES = BESIDE_CRATE.flat()
 
 /** CO-51: se una delle vie verso questo arredo è chiusa, per i clienti, per la squadra o per la merce. */
 function cutOff(full: ReadonlySet<string>): (piece: Piece) => boolean {

@@ -35,7 +35,7 @@ test('SC-70: sotto le sezioni ci sono le pagine di quella aperta, e si vede qual
   await inProducts(async (page) => {
     const pages = tablet(page).getByRole('navigation', { name: 'Pagine' }), lit = async () => pages.locator('[aria-current]').allInnerTexts()
     await tablet(page).getByRole('listitem').first().waitFor()
-    assert.deepEqual([await pages.getByRole('button').allInnerTexts(), await lit()], [['Ordina', 'Magazzino'], ['Ordina']])
+    assert.deepEqual([await pages.getByRole('button').allInnerTexts(), await lit()], [['Ordina', 'Magazzino', 'Prezzi'], ['Ordina']])
     await goTo(page, 'Magazzino')
     await tablet(page).getByRole('table', { name: 'Magazzino' }).waitFor()
     assert.deepEqual(await lit(), ['Magazzino'])

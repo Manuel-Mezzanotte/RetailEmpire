@@ -17,18 +17,21 @@ OVER = 0.043
 
 
 # ---------------------------------------------------------------- cappelli
-def dome(p, scalp, line, lifts, seg, levels, zone='first', inside=0.016):
-    """La cuffia di un cappello: dal vertice al bordo, e lì gira verso il dentro. line: dove finisce, per ogni lato, in gradi dal vertice."""
+def dome(p, scalp, line, lifts, seg, levels, zone='first', inside=None):
+    """La cuffia di un cappello: dal vertice al bordo, e sotto è chiusa. line: dove finisce, per ogni lato, in gradi dal vertice. inside: a quanto
+    dalla pelle arriva il bordo, che gira verso il dentro; chi ha un risvolto non ne ha bisogno."""
     sides = [(360 * k / seg + 180) % 360 - 180 for k in range(seg)]
     ends = curve([a for a, _ in line], [b for _, b in line], np.abs(sides))
     points = [scalp(0, 0, lifts(0, 0))]
     for u in levels:
         points += [scalp(a, e * u, lifts(a, u)) for a, e in zip(sides, ends)]
-    points += [scalp(a, e - 1, inside) for a, e in zip(sides, ends)]
-    rows = len(levels) + 1
+    if inside is not None:
+        points += [scalp(a, e - 1, inside) for a, e in zip(sides, ends)]
+    rows = (len(points) - 1) // seg
     faces = [(0, 1 + k, 1 + (k + 1) % seg) for k in range(seg)]
     faces += [(1 + j * seg + k, 1 + (j + 1) * seg + k, 1 + (j + 1) * seg + (k + 1) % seg, 1 + j * seg + (k + 1) % seg) for j in range(rows - 1) for k in range(seg)]
     p.shell(points, faces, zone, HEAD, core=scalp.centre, smooth=70)
+    p.plug(points[-seg:], zone, HEAD)
     return sides, ends
 
 
@@ -38,7 +41,7 @@ def cap(lod):
     line = [(0, 47), (32, 51), (52, 64), (75, 70), (110, 80), (180, 90)]
     ends = lambda a: curve([q[0] for q in line], [q[1] for q in line], np.array([abs(a)]))[0]
     lifts = lambda a, u: OVER + 0.010 * float(ease(0.95, 0.45, u))              # la cima è più alta: è di tela rigida
-    dome(p, scalp, line, lifts, 10 if lod else 16, (0.5, 1.0) if lod else (0.30, 0.60, 0.86, 1.0))
+    dome(p, scalp, line, lifts, 10 if lod else 16, (0.5, 1.0) if lod else (0.30, 0.60, 0.86, 1.0), inside=0.016)
     # la visiera: parte dal bordo davanti e scende appena
     sides = (-60, -32, 0, 32, 60) if lod else (-60, -43, -22, 0, 22, 43, 60)
     root = [scalp(a, ends(a) - 3, OVER - (0.004 if abs(a) < 60 else 0.014)) for a in sides]          # ai due capi rientra nella cuffia
@@ -48,7 +51,8 @@ def cap(lod):
     points = np.array(root + tip + [q - down for q in tip] + [q - down for q in root])
     faces = [(j * n + k, j * n + k + 1, (j + 1) * n + k + 1, (j + 1) * n + k) for j in range(3) for k in range(n - 1)]
     faces += [(k, k + n, k + 2 * n, k + 3 * n) for k in (0, n - 1)]        # chiusa anche ai due capi
-    p.shell(points, faces, 'second', HEAD, core=lambda m: (m.x * 0.9, min(m.y + 0.03, -0.17), points[:, 2].mean() - 0.007), smooth=50)
+    middle = points.reshape(4, n, 3).mean(0)                # la visiera scende di lato: il suo dentro è la linea in mezzo, non una quota sola
+    p.shell(points, faces, 'second', HEAD, core=lambda m: middle[np.linalg.norm(middle - np.array(m), axis=1).argmin()], smooth=50)
     if not lod:                                             # il bottone in cima
         points, faces = egg(scalp(0, 0, OVER + 0.012), (0.017, 0.017, 0.010), 6, 3)
         p.shell(points, faces, 'second', HEAD, smooth=100)

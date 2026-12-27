@@ -1,7 +1,7 @@
 // La spesa di un cliente (CL-51, CL-58…61, CL-149): a quale ripiano va, quale posto prenota lì davanti, che cosa fa quando ci arriva. Si
 // decide da capo a ogni passo e alla fine di ogni gesto: così un ripiano che si svuota, o che cambia posto, non lo coglie mai di sorpresa.
 import { CUSTOMER_TIMES, PLACE_STEPS, PLACE_RETRY, getFurniture, getProduct } from '../../catalog'
-import type { CatalogId, Cents, Facing, Time } from '../../shared/basics'
+import type { CatalogId, Facing, Time } from '../../shared/basics'
 import { beside } from '../beside'
 import { goToCheckout, isAtCheckout } from '../checkout/line'
 import { moveUnits } from '../goods/move'
@@ -9,7 +9,7 @@ import { pickedFrom } from '../goods/reserved'
 import { closest, type Spot } from '../goods/shelves'
 import { isBehindDoor, isStorage } from '../goods/storage'
 import { accepts } from '../money/accept'
-import { gaveUp } from '../money/days'
+import { priceOf } from '../money/prices'
 import { cellsForShelf, facingTo } from '../plan/access'
 import { planOf, roomUse } from '../plan/plan'
 import { arrivalFrom, roadsTo, stepsFrom } from '../plan/roads'
@@ -21,6 +21,7 @@ import { setWake } from '../time/wakes'
 import { faceOf } from '../view/looks'
 import { tell } from '../view/news'
 import { stepOn } from '../walk/walk'
+import { giveUp, noteMiss } from './cause'
 import { goHome, visitOf } from './visit'
 
 /** Continua la spesa da dove sta: un passo, un gesto o, finito l'elenco, la cassa o l'uscita. */
@@ -132,15 +133,13 @@ export function leavePlace(state: State, person: PersonState): void {
 
 // ---------------------------------------------------------------- davanti al ripiano, e senza un ripiano
 
-/** Il prezzo esposto adesso. Finché non si può cambiare è quello consigliato. */
-const priceOf = (product: CatalogId): Cents => getProduct(product).price
-
 /** Prende, oppure si accorge che manca o che costa troppo (CL-51, CL-59, CL-149). */
 function deedAt(state: State, person: PersonState, aim: AimState): Doing {
   const visit = visitOf(person), { product, shelf } = aim, spot = spotOf(state, aim), wanted = visit.list.find((article) => article.product === product)
   if (!spot || !wanted) throw new Error(`clienti: ${person.id} non sa che cosa cercare davanti al ripiano ${shelf} di ${aim.furniture}`)
   const place = { at: 'onShelf', furniture: aim.furniture, shelf } as const, facing = facingTo(spot.furniture, person.cell)
-  const miss = (went: Missing['went']): Doing => doing(state, { kind: 'miss', product, went, place }, facing), left = leftFor(state, spot, product), price = priceOf(product)
+  const miss = (went: Missing['went']): Doing => doing(state, { kind: 'miss', product, went, price: went === 'missing' ? null : price, place }, facing)
+  const left = leftFor(state, spot, product), price = priceOf(state, product)
   if (left < 1) return miss('missing')
   // chi non lo prenderebbe nemmeno al prezzo consigliato ne fa a meno, e non è deluso
   if (!accepts(state, visit, product, price)) return miss(accepts(state, visit, product, getProduct(product).price) ? 'price' : 'without')
@@ -156,17 +155,13 @@ function seekNothing(state: State, person: PersonState): void {
     person.goal = arrivalFrom(roadsTo(plan, inside, 'customers'), person.cell, person.heading)
     if (stepOn(state, person)) return
   }
-  begin(state, person, doing(state, { kind: 'miss', product: article.product, went: 'missing', place: null }, person.facing))
+  begin(state, person, doing(state, { kind: 'miss', product: article.product, went: 'missing', price: null, place: null }, person.facing))
 }
-/**
- * Ha guardato tutta la lista. Con qualcosa da pagare va alla cassa. Senza niente se ne va, con una causa sola (CL-97): quella dell'articolo più
- * in alto che mancava, o che costava troppo; se ne ha fatto a meno di tutti, è il prezzo (CL-149).
- */
+/** Ha guardato tutta la lista. Con qualcosa da pagare va alla cassa. Senza niente se ne va, con una causa sola (CL-97). */
 function finishList(state: State, person: PersonState): void {
-  const { list, taken } = visitOf(person)
-  if (taken.length > 0) return goToCheckout(state, person)
-  const cause = list.find(({ went }) => went === 'missing' || went === 'price') ?? list.at(0)
-  if (cause) gaveUp(state, { cause: cause.went === 'missing' ? 'missing' : 'price', product: cause.product })
+  const visit = visitOf(person)
+  if (visit.taken.length > 0) return goToCheckout(state, person)
+  giveUp(state, visit)
   goHome(state, person)
 }
 
@@ -181,7 +176,7 @@ export function finishShopping(state: State, person: PersonState, gesture: Picki
     const { units, price, place } = gesture
     visit.taken.push({ product, units, price })
     moveUnits(state, { product, units, from: place, to: { at: 'withCustomer', person: person.id }, by: person.id })
-  }
+  } else noteMiss(state, visit, gesture)
   leavePlace(state, person)
   if (faceOf(person) !== face) tell(state, { is: 'mood', at: state.now, who: beside(state).people.of(person.id), face: faceOf(person), hurry: false })
   // sul ripiano c'è di nuovo posto: chi sta portando della merce ci pensa di nuovo

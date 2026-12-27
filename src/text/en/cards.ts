@@ -61,6 +61,7 @@ export const cards: typeof italian = {
       free: 'free',
       freeModule: 'Free',
       place: placeOf,
+      several: ({ product, shelves }) => `${product ? `${nameOf(product).en}, ` : ''}${count(shelves)} shelves`,
       chosen: ({ product, ...place }) => [product ? nameOf(product).en : place.isModule ? 'Free' : 'No product', placeOf(place)].filter(Boolean).join(', '),
     },
   },
@@ -129,6 +130,14 @@ export const cards: typeof italian = {
       name: 'You',
       holding: 'In your hands',
       nothing: 'Nothing',
+    },
+  },
+  customer: {
+    words: {
+      name: 'Customer',
+      inventory: 'Inventory',
+      nothing: 'Hasn’t taken anything.',
+      total: 'Total so far',
     },
   },
   goods: {

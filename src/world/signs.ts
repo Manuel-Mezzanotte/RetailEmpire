@@ -22,6 +22,8 @@ const BACK = '#0a3434', BACK_ALPHA = 0.87
 /** Misure in punti della pagina: il cartoncino, il carattere, quanto sta sopra il suo punto e quanto devono stare lontani due cartoncini. */
 const HIGH = 24, WIDEST = 300, SIDE = 9, LETTERS = 13, ROUND = 8, AWAY = 4, GAP = 3
 const LETTERING = `600 ${LETTERS}px "${FONT}"`
+/** Fin dove arriva una scritta sopra il suo punto. */
+export const HIGHEST = AWAY + HIGH
 /** Quante scritte diverse in tutto. */
 const COUNT = 40
 
@@ -42,11 +44,17 @@ export function minutesLeft(underWay: readonly UnderWay[], language: Language, t
   return underWay.map((one) => ({ ...over(one, toScreen), text: format[language].duration(least(one.left)) }))
 }
 
-/** Quali si vedono: `signs` comincia da quelle che contano di più, e chi ne coprirebbe una già messa non si vede. */
-export function layOut(signs: readonly Sign[], widthOf: (text: string) => number): Card[] {
+/** Un posto già preso sullo schermo, da un'icona. */
+export interface Taken { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number }
+/**
+ * Quali si vedono: `signs` comincia da quelle che contano di più, e chi ne coprirebbe una già messa non si vede. Chi coprirebbe un'icona le sta
+ * sopra: si leggono tutte e due.
+ */
+export function layOut(signs: readonly Sign[], widthOf: (text: string) => number, icons: readonly Taken[] = []): Card[] {
   const cards: Card[] = []
   for (const { text, x, y, alpha = 1 } of signs) {
-    const width = widthOf(text), left = x - width / 2, top = y - AWAY - HIGH
+    const width = widthOf(text), left = x - width / 2, usual = y - HIGHEST
+    const top = Math.min(usual, ...icons.filter((icon) => left < icon.right + GAP && icon.left < left + width + GAP && usual < icon.bottom + GAP && icon.top < usual + HIGH + GAP).map((icon) => icon.top - GAP - HIGH))
     if (!cards.some((other) => left < other.left + other.width + GAP && other.left < left + width + GAP && Math.abs(top - other.top) < HIGH + GAP)) cards.push({ text, left, top, width, alpha })
   }
   return cards
@@ -109,13 +117,13 @@ export class Signs {
   }
 
   /** Le scritte di questo fotogramma, da quella che conta di più. */
-  show(signs: readonly Sign[]): void {
+  show(signs: readonly Sign[], icons: readonly Taken[]): void {
     this.mesh.visible = signs.length > 0
     if (!signs.length) return
     const { uniforms } = this.material, density = this.gl.getPixelRatio()
     if (density !== this.density) this.resize(density)
     this.gl.getDrawingBufferSize(uniforms.uView.value as Vector2)
-    const cards = layOut(signs, (text) => this.widthOf(text)).slice(0, COUNT), wanted = new Set(cards.map(({ text }) => text))
+    const cards = layOut(signs, (text) => this.widthOf(text), icons).slice(0, COUNT), wanted = new Set(cards.map(({ text }) => text))
     cards.forEach(({ text, left, top, width, alpha }, i) => { this.cards.setXYZW(i, left, top, width, this.layerOf(text, wanted)); this.fades.setX(i, alpha) })
     this.geometry.instanceCount = cards.length
     this.cards.needsUpdate = this.fades.needsUpdate = true

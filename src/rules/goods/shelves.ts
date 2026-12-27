@@ -1,8 +1,8 @@
 // I ripiani in sala visti da chi li riempie, e i posti da cui si prende: quale viene prima (ME-56, ME-57). Si guarda e basta.
 import { getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
-import { cellsForShelf } from '../plan/access'
-import { planOf, type Walkers } from '../plan/plan'
+import { cellsBySpot, cellsForShelf } from '../plan/access'
+import { planOf, type Plan, type Walkers } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import type { FurnitureState, Part, State, Stay } from '../state'
 import { roomFor, unitsFree, type Reserves } from './reserved'
@@ -69,24 +69,27 @@ export const filledIn = (state: State, furniture: FurnitureState, only: readonly
  * Quante caselle a piedi fino a un ripiano, o a un modulo. Uno a cui non si arriva è il più lontano di tutti. La strada è lunga uguale nei
  * due versi: basta una mappa sola, quella che parte da chi chiede.
  */
-function stepsToShelf(state: State, furniture: FurnitureState, shelf: number, { cell, walkers }: Start): number {
-  const plan = planOf(state), map = roadsTo(plan, [cell], walkers)
-  return Math.min(Number.MAX_SAFE_INTEGER, ...cellsForShelf(plan, furniture, shelf, walkers).map((beside) => stepsFrom(map, beside) ?? Number.MAX_SAFE_INTEGER))
+function stepsToShelf(state: State, furniture: FurnitureState, shelf: number, from: Start): number {
+  return stepsTo(planOf(state), cellsForShelf(planOf(state), furniture, shelf, from.walkers), from)
+}
+function stepsTo(plan: Plan, cells: readonly number[], { cell, walkers }: Start): number {
+  const map = roadsTo(plan, [cell], walkers)
+  return Math.min(Number.MAX_SAFE_INTEGER, ...cells.map((beside) => stepsFrom(map, beside) ?? Number.MAX_SAFE_INTEGER))
 }
 
 /**
  * Da dove si prende un prodotto, e quanti pezzi se ne possono ancora prendere (ME-56). Prima lo scarico, poi il magazzino, dove vengono
- * prima i moduli che ora sono di un altro prodotto. In tutti e due si comincia dal posto con meno pezzi, a parità dal più vicino: ai sei
- * posti dello scarico si arriva dalla stessa casella, quindi fra loro conta il numero.
+ * prima i moduli che ora sono di un altro prodotto. In tutti e due si comincia dal posto con meno pezzi, a parità dal più vicino.
  */
 export function sourcesOf(state: State, product: CatalogId, reserves: Reserves, from: Start): readonly Part[] {
   const free = (place: Stay): Part => ({ place, units: unitsFree(state, place, product, reserves) }), hasSome = ({ units }: Part): boolean => units > 0
-  const dock = state.dock.map((_, crate) => free({ at: 'atDock', crate })).filter(hasSome).sort((a, b) => a.units - b.units)
+  const dock = state.dock.map((_, crate) => ({ part: free({ at: 'atDock', crate }), crate })).filter(({ part }) => hasSome(part))
+    .map(({ part, crate }) => ({ part, steps: stepsTo(planOf(state), cellsBySpot(planOf(state), crate), from) })).sort((a, b) => a.part.units - b.part.units || a.steps - b.steps)
   const modules = racksOf(state).flatMap((furniture) => furniture.shelves.map(({ label }, index) => ({ furniture, shelf: index + 1, isOthers: label !== null && label !== product })))
     .flatMap(({ furniture, shelf, isOthers }) => {
       const part = free({ at: 'inStockroom', furniture: furniture.id, shelf })
       return hasSome(part) ? [{ part, isOthers, steps: stepsToShelf(state, furniture, shelf, from) }] : []
     })
     .sort((a, b) => Number(b.isOthers) - Number(a.isOthers) || a.part.units - b.part.units || a.steps - b.steps)
-  return [...dock, ...modules.map(({ part }) => part)]
+  return [...dock, ...modules].map(({ part }) => part)
 }

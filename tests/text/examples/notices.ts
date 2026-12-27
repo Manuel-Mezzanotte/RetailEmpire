@@ -17,7 +17,10 @@ const bagsLeft: readonly (Stops & { readonly units: number })[] = [{ units: 40 }
 export const notices: Examples = {
   'save.failing': [of(null, {})],
   'checkout.unserved': [of(first.id, { furniture: first, waiting: 3 })],
-  'checkout.bags': bagsLeft.flatMap((left) => remedies.map((remedy) => of(first.id, { furniture: first, ...left, ...remedy }))),
+  'checkout.bags': [
+    ...bagsLeft.flatMap((left) => remedies.map((remedy) => of(first.id, { furniture: first, ...left, ...remedy }))),
+    of(first.id, { furniture: first, units: 0, then: 'serve' as const, other: second }),
+  ],
   'shop.nothingToSell': [of(null, {})],
   'product.missing': remedies.map((remedy) => of('fresh-milk', remedy)),
   'stockroom.full': [of(null, { crates: 3 })],

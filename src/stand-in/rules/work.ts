@@ -127,13 +127,13 @@ function nearest(shop: FakeShop, cells: readonly Cell[]): Cell | null {
   return first && first.steps < Infinity ? first.cell : null
 }
 
-/** Da dove si prende o si posa un collo: davanti a quel modulo, o accanto allo scarico (ME-104). `null` se l'arredo non c'è più. */
+/** Da dove si prende o si posa un collo: davanti a quel modulo, o accanto a quel posto dello scarico (ME-104). `null` se l'arredo non c'è più. */
 function spotOf(shop: FakeShop, where: Where): Spot | null {
   if ('slot' in where) {
     const piece = shop.pieces.get(where.slot)
     return piece ? shelfSpot(piece.look.place, getFurniture(piece.look.model), where.shelf, OWNER) : null
   }
-  const stand = nearest(shop, cellsAround(START_PLAN.crates))
+  const stand = nearest(shop, cellsAround([START_PLAN.crates[where.dock]]))
   return stand && { stand, look: cellCenter(START_PLAN.crates[where.dock]) }
 }
 /** Con il modulo, la mano arriva alla sua altezza; allo scarico il collo è a terra, in uno dei sei posti. */

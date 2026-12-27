@@ -29,6 +29,15 @@ export const isDoor = ({ data }: FurnitureModel, column: readonly number[]): boo
 /** Se sono gli stessi ripiani. */
 export const same = (one: readonly number[], other: readonly number[]): boolean => one.length === other.length && one.every((shelf) => other.includes(shelf))
 
+/**
+ * I ripiani già scelti quando se ne clicca uno nel negozio: lui solo. Se però il suo prodotto è finito in tutta la sala, tutti quelli di quel
+ * prodotto: chi clicca la scatola vuota lo rifornisce con un clic in più (SC-E2). Un clic sulla scatola arriva uguale a uno sul ripiano.
+ */
+export function chosenBy(shelf: number, shelves: readonly ShelfCard[]): readonly number[] {
+  const { label, missing } = shelves[shelf - 1]
+  return missing ? shelves.flatMap((one, index) => (one.missing && one.label === label ? [index + 1] : [])) : [shelf]
+}
+
 /** Il posto di un ripiano, per dirlo a parole: la riga dall'alto, se ce n'è più di una, e da che parte sta, se ce n'è più di una. */
 export interface Spot { readonly row: number | null; readonly side: 'left' | 'right' | 'front' | 'back' | null; readonly door: number | null }
 export function spotOf(model: FurnitureModel, shelf: number): Spot {

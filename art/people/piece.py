@@ -147,6 +147,12 @@ class Piece:
                 zones.append(zone if isinstance(zone, str) else zone[0 if j == 0 else -1])
         self.shell(np.array(points), faces, zones, weights, core=core, **more)
 
+    def plug(self, ring, zone, weights, up=(0, 0, 1)):
+        """Chiude il fondo di un orlo, di una manica, di un cappello. Nell'ombra il gioco disegna solo le facce girate dall'altra parte rispetto al
+        sole: dove un capo è aperto in basso la luce entra da davanti, esce da lì e lascia a terra un buco chiaro. `up`: da che parte sta il capo."""
+        ring = np.array(ring, float)
+        self.shell(ring, [tuple(range(len(ring)))], zone, weights, core=ring.mean(0) + np.array(up, float) * 0.1)
+
     def triangles(self):
         return sum(len(f) - 2 for f in self.faces)
 
