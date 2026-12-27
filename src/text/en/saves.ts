@@ -17,6 +17,31 @@ export const saves: typeof italian = {
     buttons: { continue: 'Continue', load: 'Load game', looking: 'Finding your games…' },
     refusals: { none: 'You have no games yet.' },
   },
+  late: {
+    words: {
+      missing: ({ now }) => `Your game from ${moment(now)}, isn’t on the site yet.`,
+      sending: 'Sending it now.',
+      which: ({ n, all }) => `${count(n)} of ${count(all)}`,
+      missingAll: ({ copies }) => `${count(copies)} saves aren’t on the site yet.`,
+      stays: 'The save stays in this browser and goes up when you sign back in.',
+      stayAll: 'The saves stay in this browser and go up when you sign back in.',
+    },
+    buttons: { toMenu: 'Go to menu' },
+  },
+  apart: {
+    words: {
+      differs: 'There is a different save on the site.',
+      erased: ({ slot }) => `Slot ${slot} was deleted, but this browser still has a save from it.`,
+      here: 'In this browser',
+      there: 'On the site',
+      ahead: 'Further ahead',
+      keptIn: ({ slot }) => `If you keep it, it goes in slot ${slot}. If not, you lose it.`,
+      lostIfNot: 'If you don’t keep it, you lose it.',
+      where: 'Where do you want to keep it?',
+      reopening: 'The game starts again from the save on the site.',
+    },
+    buttons: { useTheirs: 'Use the site’s', keep: 'Keep this save', putBack: 'Put it back', drop: 'Let it go' },
+  },
   slots: {
     words: {
       title: 'Load game',
