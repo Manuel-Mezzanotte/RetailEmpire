@@ -67,26 +67,26 @@ export class Gates {
   /** Da che parte dev'essere aperta, 0 se chiusa: quella opposta a chi arriva, se lì non dà addosso a nessuno. E se deve scostarsi del tutto. */
   private wanted({ gate: { x, z, half, hinge: [hingeX, hingeZ], long, into: [intoX, intoZ] }, much, wide }: Kept, walkers: Walkers, floor: number): { much: Side; wide: 0 | 1 } {
     const flat = intoX === 0, now: Side = much > 0 ? 1 : much < 0 ? -1 : 0
-    let nearest = EARLY, who = -1, from: Side = 0, crossed = false
-    /** Chi c'è dove l'anta gira, da ogni parte. */
-    const inside: [out: number[], into: number[]] = [[], []]
+    let nearest = EARLY, from: Side = 0, crossed = false
+    /** Quanti ce ne sono dove l'anta gira, verso fuori e verso dentro. */
+    const inside = [0, 0]
     for (let row = 0; row < walkers.rows; row++) {
       if (!walkers.isUsed(row) || walkers.floor(row) !== floor) continue
       const personX = walkers.x[row], personZ = walkers.z[row], away = (personX - x) * intoX + (personZ - z) * intoZ
       if (Math.abs(away) > EARLY || Math.abs(flat ? personX - x : personZ - z) > half + EARLY) continue
       if (Math.hypot(personX - hingeX, personZ - hingeZ) < long + BODY) {
         // chi sta proprio nel passaggio è da tutte e due le parti
-        if (away > -BODY) inside[1].push(row)
-        if (away < BODY) inside[0].push(row)
+        if (away > -BODY) inside[1]++
+        if (away < BODY) inside[0]++
       }
       const left = walkers.untilCrossing(row, x, z, half + BODY, flat)
-      if (left < nearest) { nearest = left; who = row; from = away > 0 ? 1 : -1 }
+      if (left < nearest) { nearest = left; from = away > 0 ? 1 : -1 }
       if (now && walkers.willCross(row, hingeX, hingeZ, hingeX + now * intoX * long, hingeZ + now * intoZ * long)) crossed = true
     }
     // finché c'è qualcuno dove è girata resta così: chiudendosi gli darebbe addosso. Chi gira subito dopo la porta la trova già scostata
-    if (now && inside[now > 0 ? 1 : 0].length) return { much: now, wide: crossed || wide ? 1 : 0 }
+    if (now && inside[now > 0 ? 1 : 0]) return { much: now, wide: crossed || wide ? 1 : 0 }
     if (!from) return { much: 0, wide: 0 }
-    const away: Side = from > 0 ? -1 : 1, open = Math.max(0, much * from), taken = inside[away > 0 ? 1 : 0].some((row) => row !== who) && !inside[from > 0 ? 1 : 0].length
+    const away: Side = from > 0 ? -1 : 1, open = Math.max(0, much * from), taken = inside[away > 0 ? 1 : 0] > 0 && !inside[from > 0 ? 1 : 0]
     // incontro a chi arriva solo se è già così, o se dall'altra parte c'è qualcuno; e solo se fa in tempo ad aprirsi tutta
     if (nearest > REACH + (1 - open) * MEANWHILE && (open || taken)) return { much: from, wide: 0 }
     return { much: nearest < BEFORE ? away : 0, wide: 0 }

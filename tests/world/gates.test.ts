@@ -91,6 +91,8 @@ test('negozio-3d, 5.1: se di là c’è qualcuno fermo gli si apre incontro, e p
   assert.equal(furthest(entering.map(({ left }) => left)), -1)
   const open = entering.findIndex(({ left }) => left === -1), reached = entering.findIndex(({ z }) => z < 20 + Math.sqrt((0.92 + 0.26) ** 2 - 0.42 ** 2))
   assert.ok(open > 0 && open <= reached, `aperta al fotogramma ${open}, raggiunta al ${reached}`)
+  // chi è già troppo vicino perché l'anta faccia in tempo a girargli davanti la vede aprirsi dall'altra parte
+  assert.equal(furthest(watch([[[9.5, 21.9], [9.5, 19.9]], owner]).map(({ left }) => left)), 1)
   // dall'altra anta si entra come sempre
   const beside = watch([IN, owner])
   assert.deepEqual([furthest(beside.map(({ left }) => left)), furthest(beside.map(({ right }) => right))], [0, 1])
@@ -106,6 +108,8 @@ test('negozio-3d, 5.1: con uno dietro l’altro resta aperta, e finché c’è q
   const seen = watch([[[10.5, 24], [10.5, 14]], [[10.5, 26], [10.5, 14]]]), from = seen.findIndex(({ right }) => right === 1), to = seen.findLastIndex(({ right }) => right === 1)
   assert.ok(from > 0 && seen.slice(from, to).every(({ right }) => right === 1) && (to - from) * FRAME > 1)
   assert.equal(watch([[[10.5, 24], [10.5, 19.3]]], 6).pop()?.right, 1)
+  // chi si è fermato proprio nel passaggio, da una parte o dall'altra del mezzo, se la troverebbe addosso
+  assert.deepEqual([20.15, 19.85].map((z, i) => watch([[IN, OUT][i], [[10.5, z], [10.5, z]]], 6).pop()?.right), [1, -1])
 })
 
 test('negozio-3d, 5.1: al piano di sopra non si apre per chi passa di sotto; e quando il muro si rifà resta aperta com’era', () => {
