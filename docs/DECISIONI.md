@@ -19,7 +19,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 1 | Non scade niente, nemmeno pane, salumi e pesce. Il pane avanzato resta in vendita il giorno dopo. | È una scelta voluta per la prima versione. Il freno agli acquisti sbagliati sono lo spazio e i soldi fermi. | cap. 3 | 👤 |
 | 2 | Un secondo vero è un minuto di gioco: la giornata dura 24 minuti veri. C'è **una sola velocità**, niente 2× e 3×. Si salta il tempo solo a negozio chiuso, fino alla prossima apertura. | Rallentare raddoppierebbe la partita; accelerare è stato proposto e scartato. | cap. 1 | 👤 |
 | 3 | I clienti chiedono solo prodotti delle famiglie già sbloccate. Se una famiglia è sbloccata ma il prodotto non c'è, restano delusi. | Chi ha aperto solo pane e bibite riceve richieste di pane e bibite. Aprire i latticini senza avere il frigo diventa un errore del giocatore. | cap. 4 | 👤 |
-| 4 | Nei primi giorni le liste hanno 1 o 2 articoli, scelti soprattutto fra quelli esposti. | All'inizio la dispensa ha già dieci prodotti aperti, ma uno scaffale piccolo ne tiene uno solo: senza questa regola quasi tutti uscirebbero delusi. | cap. 4 | 💡 |
+| 4 | Nei primi giorni le liste hanno 1 o 2 articoli, scelti soprattutto fra quelli esposti. Nella fase 1 la decisione 72 le allunga. | All'inizio la dispensa ha già dieci prodotti aperti, ma uno scaffale piccolo ne tiene uno solo: senza questa regola quasi tutti uscirebbero delusi. | cap. 4 | 💡 |
 | 5 | Esistono due contratti: **full-time, 40 ore a settimana**, e **part-time, 20 ore**. Niente ore su misura. Resta il massimo di 8 ore al giorno, pause comprese. | Con la paga fissa e nessun limite settimanale converrebbe far lavorare tutti 8 ore per 7 giorni. | cap. 6 | 👤 |
 | 6 | Il contratto **lo porta la persona**: ogni candidato si presenta già come part-time o full-time, con le sue preferenze. Assumendolo si accettano le sue condizioni. | Se serve altro si cerca un'altra persona: assumere diventa una scelta. | cap. 6 | 👤 |
 | 7 | Il part-time prende metà della paga settimanale del full-time con le stesse stelle. | Metà ore, metà paga: il giocatore lo capisce senza spiegazioni. | cap. 6 | 💡 |
@@ -99,6 +99,11 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 67 | **I clienti si accorgono di quanto è curato il negozio.** Piante, luci, fontane e, dalla fase 4, la musica alzano la soddisfazione, e quindi le stelle. Se non c'è niente di bello, o c'è silenzio, qualcuno lo scrive nella recensione. Conta per zone: trecento piante nello stesso angolo non abbelliscono il negozio, e qualche zona può restare senza. Vanno riscritte CL-114 prima della fase 2 e AS-127 («La musica non cambia i conti») prima della fase 4: i numeri si fissano allora, con le simulazioni. | Parole di Manuel: «più abbellimenti diamo, meglio sarà. Ovviamente non è che butto 300 piante e mi abbellisce tutto quanto». In Big Ambitions chi non sentiva musica o non vedeva decorazioni lasciava un commento negativo. | cap. 4 e 9, fasi 2 e 4 | 👤 |
 | 68 | **Il pezzo di muro si sceglie dalla barra in basso.** Mentre si costruisce ci sono le figurine dei pezzi con il loro prezzo (CO-127). Si costruisce sempre un pezzo per clic. | La facciata resta in vista e non si riapre il tablet. | cap. 8, fase 1, giro 4 | 👤 |
 | 69 | **Le cose messe per i clienti si usano.** Ogni tanto qualcuno si siede sulla panchina, beve alla fontanella, si guarda allo specchio. Non cambia nessun conto. | Il negozio sembra vivo. | cap. 9, fasi 3 e 4 | 👤 |
+| 70 | **Un collo di buste si può sempre ordinare.** Se di buste non ce n'è da nessuna parte e non ne stanno arrivando, se ne ordina uno anche senza i soldi, andando sotto zero, e per lui un posto allo scarico c'è sempre. Uno solo, e solo in quel caso. | Con le buste finite, gente in fila e meno di 7 €, oppure lo scarico pieno, la partita restava bloccata per sempre. | cap. 3, 4, 5 e 8 | 👤 |
+| 71 | **Metà delle volte un cliente prende due pezzi dello stesso articolo**, nella fase 1. | All'inizio si guadagnava quasi solo con l'olio: chi cominciava con spaghetti e penne faceva 17 € il primo giorno. | cap. 4 e 5 | 👤 |
+| 72 | **Con almeno quattro prodotti in vendita la lista va da uno a tre articoli**, nella fase 1. | Come la 71. In più, con liste sempre corte, un prodotto nuovo prendeva il posto dell'olio invece di aggiungersi: allargarsi non conveniva. | cap. 4 e 5 | 👤 |
+| 73 | **Il prezzo giusto lo scopre chi gioca.** In «Ordina» non c'è scritto a quanto si vende. «Consigliato» resta in «Prezzi» e nella pagina del prodotto. Quanti clienti accettano un prezzo non si mostra mai. La frase «avrebbe pagato fino a 2,80 €», nel «Conto», resta: parla di un cliente solo, già uscito. | Parole di Manuel: «L'utente deve cercare di adattarsi, cioè di capire da solo quanto potrebbe costare il prodotto». È una delle difficoltà del gioco. | cap. 5 e 8 | 👤 |
+| 74 | **Nella pagina del prodotto, sotto «Venduti oggi», c'è «Venduti negli ultimi sette giorni».** Solo il numero, nessun consiglio. | Manuel vuole accorgersi che un prezzo è troppo alto da quanti pezzi vende in una settimana. | cap. 8 | 💡 |
 
 ---
 
@@ -157,7 +162,9 @@ Non si ripropongono, se non lo chiede lui.
 - Installare Firefox, o altri browser, per le prove di ogni fase (decisione 60).
 - Il cartellino «Primi passi» sullo schermo.
 - Gli aiuti che tolgono un lavoro prima di averlo automatizzato (decisione 51): il proprietario che torna da solo alla cassa, i turni riempiti o rifatti con un pulsante, tutto ciò che manca ordinato con un gesto, il consiglio su che cosa comprare nel riepilogo della sera.
+- In «Ordina», sotto il costo del collo, a quanto si vende un pezzo (decisione 73).
 
 ## Ancora aperte
 
 - Le proposte 💡 di questo file e quelle segnate nei capitoli.
+- Prima della fase 2: la pagina del prodotto dirà quanti lo cercavano e per quanti «Costava troppo» (SO-41). Da quei due numeri si può ricavare quanti accettano un prezzo, che per la decisione 73 non si mostra.
