@@ -317,7 +317,7 @@ Sulla radice ci sono il codice, le caselle occupate e, in `zones`, le zone di co
 - **`disc`, `symbol_…`, `char_…`** hanno il dietro aperto a z = 0, e lì toccano ciò che li tiene: il pannello, o il tondo per il simbolo. Il tondo ha già la grandezza vera. Il simbolo sta in un quadrato di lato 1, al centro. Una lettera è alta 1 come una maiuscola: x comincia dove comincia il suo spazio, y dalla riga. Così basta ingrandirli.
 - **`wide`** dice quanto è larga una lettera con il suo spazio. Ce l'ha anche lo spazio vuoto, `char_0020`, che è un punto. Non conta la crenatura, cioè le coppie come «AV» che si avvicinano: il browser la sa, e il gioco può chiedergli i posti.
 - **Una lettera con l'accento non ha una forma sua:** è un punto che dice `base` (la lettera), `accent` (il pezzo dell'accento) e `at`, di quanto spostarlo. ✅ In Archivo gli accenti sono sempre gli stessi, e il file pesa 88 kB invece di 101. Fanno eccezione Ç, Æ, Ø, ß e le loro minuscole.
-- **`badge`** è la targhetta di AS-49, larga 1 m e alta 22 cm: una cornice scura e il fondo, `state`, che fa luce. `text_1` è il riquadro in cui il gioco scrive «Aperto», «In chiusura» o «Chiuso».
+- **`badge`** è la targhetta di AS-49, larga 1 m e alta 22 cm: una cornice scura e il fondo, `state`, che fa luce. `text_1` è il riquadro in cui il gioco mette «Aperto», «In chiusura» o «Chiuso», con le stesse lettere solide dell'insegna, e accende o spegne `state`.
 
 **Il camion** (`truck_near`, `truck_far`) è un pezzo solo, con quattro parti mobili come un arredo. 💡 È lungo 6,3 m, largo 2,1 (2,35 con gli specchi) e alto 2,8.
 

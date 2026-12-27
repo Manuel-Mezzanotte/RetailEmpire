@@ -35,6 +35,7 @@ import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
 import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
+import { StatePlate } from './state-plate'
 import { Signs, countdowns, minutesLeft } from './signs'
 import { slotPicture } from './slot-picture'
 import type { Painter, Scene, Settings } from './stage'
@@ -105,7 +106,7 @@ export class Drawing implements Painter {
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock), truck = new Truck(library.vehicles, palette, wardrobe)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe), new StatePlate(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null, truck.recipe),
     }
@@ -131,6 +132,7 @@ export class Drawing implements Painter {
     this.pave(play, ground)
     building.show(play.shop.structure, this.camera.view.floor)
     front.show(play.shop, companyOf(play.shop), this.camera.view.floor)
+    front.say(play.shop, this.now.language)
     inHand.again()
     tags.again()
     this.floor = this.camera.view.floor
@@ -169,6 +171,7 @@ export class Drawing implements Painter {
       things.goods.repaint()
       this.showFloor(scene, things)
     } else if (change.is === 'price') things.tags.again()
+    else if (change.is === 'shop') things.front.say(scene.play.shop, this.now.language)
     else if (change.is === 'receipt') this.takings.add(change.checkout, change.total)
     else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
@@ -204,6 +207,7 @@ export class Drawing implements Painter {
     else if (now.language !== before.language) {
       this.things.prints.draw(now.language)
       this.things.tags.again()
+      this.things.front.say(this.scene.play.shop, now.language)
     }
   }
 

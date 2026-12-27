@@ -115,7 +115,8 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
-  shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
+  shop-sign, state-plate    l'insegna del negozio; la targhetta «Aperto»
+  shop-front                dove stanno sulla facciata, con i muri alti e con i muri bassi
   report.ts                 dove va a finire un errore
   da fare: passing (7.7), signals (icone, incassi), le auto, le stagioni
 src/app/dev/                nostre sono tre pagine: `load-test/`, `style/` e `style/pictures/`
@@ -231,13 +232,14 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Con lo stesso sistema** si fanno i numeri di casse e corsie, nella stessa chiamata, e gli incassi. 💡 **Quello di una cassa** (CO-123) c'è già: sta nei quattro riquadri `text_…` del suo cartello ([modelli.md](modelli.md), 3.2), grande quanto ci sta. È bianco o scuro secondo la faccia che ha dietro, anche se è dipinta (AS-21). ✅
 - **Un filo grigio accanto alle cifre** ha due cause, viste nella prova: il segno vicino nella stessa immagine, e per questo ognuno ha il suo strato; la misura della sfumatura (`dFdx`) calcolata dentro un `if`, e va fuori. ✅
 
-**Le altre scritte** (cartelli di reparto, targa, targhetta «Aperto») sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
+**Le altre scritte** (cartelli di reparto, targa) sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
 
 **L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in un terzo di ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 39 cm, e fa 4.700 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44), in una chiamata sola, e per «Nuova partita». Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
 
 - **Le misure:** pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. ✅ Il pannello si allarga allontanando i suoi due capi, così gli angoli restano tondi ([modelli.md](modelli.md), 3.2).
 - **Quanto si avvicinano due lettere**, come «AV», nel modello non è scritto: il gioco lo chiede al browser, che ha lo stesso carattere. ✅
 - **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Un nome vero di 24 caratteri ha maiuscole fra 34 e 37 cm. ✅ Ventiquattro «Æ», il peggio che si possa scrivere, restano larghe metà. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+- **La targhetta «Aperto»** (AS-49) è fatta allo stesso modo: la cornice `badge` con le lettere solide dell'insegna, fuse in una forma. Si rifà solo quando cambia lo stato del negozio o la lingua. È grande 1,6 volte il modello, cioè 1,60 m per 35 cm, con le maiuscole di 18 cm: a 28 metri si legge ancora. ✅ Aperto è `#8fe3b5` e in chiusura `#ffc24d`, che fanno luce da soli per metà; chiuso è `#466569` e non ne fa. 💡 Costa una chiamata, e non fa ombra. *Perché non in una texture:* da lontano le lettere solide restano nitide come il nome, e non serve niente di nuovo.
 - **Se `sign.glb` non arriva**, la facciata resta senza insegna e il gioco va avanti. Una lettera che manca, invece, non può capitare: lo controlla `npm run models:check` (M28).
 
 ### 4.4 Persone
@@ -340,6 +342,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
 - Porte e vetrate si abbassano con il muro in cui stanno.
 - **L'insegna scende con il suo muro e intanto scivola di lato**, finché la porta è libera (AS-44). Con il muro basso gli sta davanti, tutta sotto il taglio, e si legge da lontano come prima. ✅ *Perché lì:* ferma sopra la porta, la gente le passerebbe attraverso. Appoggiata in cima al muro basso, come si pensava prima, copriva una fila di caselle della sala (AS-55): provate tutte e due.
   - Va nel primo tratto di muro senza porte, dalla parte dove resta più grande; se è uguale, dalla più vicina. Da una porta si tiene a 25 cm. Se nemmeno rimpicciolita a un terzo ci sta, con i muri bassi non si vede. 💡
+  - La targhetta (AS-49) va con lei e si rimpicciolisce con lei: sta dalla parte della porta, a 15 cm dal pannello. Con il muro alto invece pende dall'insegna, in mezzo alla porta, sempre intera; il suo davanti è a filo di quello del pannello, che altrimenti dall'alto le coprirebbe il bordo. Sotto si passa: restano più di due metri. ✅
   - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡

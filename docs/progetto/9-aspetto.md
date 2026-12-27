@@ -258,7 +258,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita, nell'angolo del tablet, sulle buste della spesa (AS-90). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8`
 
-**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). `fase 1 · guida 6 e 70`
+**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna, in mezzo alla porta, una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). Quando il muro si abbassa va con l'insegna, fra lei e la porta. Aperto è verde, in chiusura ambra; chiuso ha la luce spenta. La parola c'è sempre (AS-30), e dalla distanza normale si legge. *Perché spenta e non rossa:* un negozio chiuso di notte non è un problema, e nel gioco il mattone vuol dire urgente (AS-28). `fase 1 · guida 6 e 70`
 
 ---
 
