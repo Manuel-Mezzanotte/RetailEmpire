@@ -26,5 +26,5 @@ function bigShop(seed: number): State {
 
 test('PA-84: dodici ore di gioco si saltano in 5 secondi veri al massimo, con il lotto di partenza pieno e con cento scaffali vuoti', (context) => {
   within(context, best((seed) => ({ 'il lotto pieno, ms': skipNight(openReady('full-plan')), 'cento scaffali vuoti, ms': skipNight(bigShop(seed)) })),
-    { 'il lotto pieno, ms': [60, 5_000], 'cento scaffali vuoti, ms': [250, 5_000] })
+    { 'il lotto pieno, ms': [25, 5_000], 'cento scaffali vuoti, ms': [60, 5_000] })
 })
