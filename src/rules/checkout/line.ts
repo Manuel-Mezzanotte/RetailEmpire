@@ -70,7 +70,7 @@ export function leaveLine(state: State, person: PersonState): void {
   if (line.people.length === 0 && line.coming.length === 0) state.lines.splice(state.lines.indexOf(line), 1)
 }
 
-/** La pianta è cambiata, un arredo è pronto, o una cassa apre (CL-90, CL-160): chi andava a una cassa che non c'è più ne sceglie un'altra (CL-140), e gli altri riguardano dove devono stare. */
+/** La pianta è cambiata, un arredo è pronto, una cassa apre, o le arrivano le buste (CL-90, CL-160): chi andava a una cassa che non c'è più ne sceglie un'altra (CL-140), e gli altri riguardano dove devono stare. */
 export function lookAgain(state: State): void {
   for (const { checkout, coming } of state.lines.filter((line) => !findById(state.furniture, line.checkout))) {
     state.lines.splice(state.lines.findIndex((line) => line.checkout === checkout), 1)
@@ -94,25 +94,24 @@ export function isInPlace(state: State, person: PersonState): boolean {
 /** Aperta: qualcuno ci serve, o ci sta andando, e ha almeno una busta (CL-160). */
 export const isServed = (state: State, checkout: FurnitureState): boolean =>
   bagsIn(checkout) > 0 && state.tasks.some(({ work }) => work.kind === 'serve' && work.station === checkout.id)
+/** Quale cassa viene prima: 0 una aperta, 1 una che ha le buste ma nessuno che serve, 2 una che non ne ha più (CL-90, CL-160). */
+const rankOf = (state: State, checkout: FurnitureState): number => (bagsIn(checkout) === 0 ? 2 : isServed(state, checkout) ? 0 : 1)
 
-/**
- * Quella che sceglierebbe adesso, da dove sta: la più vicina fra quelle aperte, senza contare la fila; se non ce n'è nessuna, la più vicina
- * e basta (CL-90). A parità la prima comprata.
- */
+/** Quella che sceglierebbe adesso, da dove sta: la più vicina fra quelle che vengono prima, senza contare la fila (CL-90). A parità la prima comprata. */
 function chosenBy(state: State, person: PersonState): FurnitureState {
   const plan = planOf(state), spots = lineSpots(plan)
-  let best: { readonly piece: FurnitureState; readonly closed: number; readonly steps: number } | null = null
+  let best: { readonly piece: FurnitureState; readonly rank: number; readonly steps: number } | null = null
   for (const piece of state.furniture) {
     if (piece.state !== 'ready' || !isCheckout(piece.model)) continue
-    const steps = stepsFrom(roadsTo(plan, spots.get(piece.id)!.slice(0, 1), 'customers'), person.cell), closed = isServed(state, piece) ? 0 : 1
-    if (steps !== null && (!best || closed < best.closed || (closed === best.closed && steps < best.steps))) best = { piece, closed, steps }
+    const steps = stepsFrom(roadsTo(plan, spots.get(piece.id)!.slice(0, 1), 'customers'), person.cell), rank = rankOf(state, piece)
+    if (steps !== null && (!best || rank < best.rank || (rank === best.rank && steps < best.steps))) best = { piece, rank, steps }
   }
   if (!best) throw new Error(`fila: ${person.id} non arriva a nessuna cassa`)
   return best.piece
 }
-/** Chi è ancora in viaggio sceglie di nuovo a ogni passo. Chi è già in fila cambia solo se la sua cassa è chiusa e ce n'è una aperta (CL-90). */
+/** Chi è ancora in viaggio sceglie di nuovo a ogni passo. Chi è già in fila cambia solo per una cassa che viene prima della sua, mai per una più vicina (CL-90). */
 const mayChange = (state: State, line: LineState, person: PersonState, best: FurnitureState): boolean =>
-  !isWaiting(line, person) || (isServed(state, best) && !isServed(state, getById(state.furniture, line.checkout, 'la cassa')))
+  !isWaiting(line, person) || rankOf(state, best) < rankOf(state, getById(state.furniture, line.checkout, 'la cassa'))
 
 const lineOf = (state: State, { id }: PersonState): LineState | undefined => state.lines.find(({ people, coming }) => coming.includes(id) || people.some(({ who }) => who === id))
 const isWaiting = ({ people }: LineState, { id }: PersonState): boolean => people.some(({ who }) => who === id)

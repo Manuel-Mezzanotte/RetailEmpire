@@ -19,7 +19,8 @@ import type { EdgeSeen } from './picking'
 import { judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
-import { aboutOf, boxOf, sameThing, tintOf, whereIs } from './things'
+import type { About } from './things'
+import { aboutOf, boxOf, sameAbout, sameThing, tintOf, whereIs } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
 export type Look = Parameters<World['view']>[0]
@@ -114,6 +115,8 @@ class Stage implements World, Gestures {
   private spots: PaintSpot[] = []
   /** Ciò che si è appena detto alla pagina, per non ripeterlo. */
   private told = { heldAt: '', asked: false }
+  /** Ciò che si è detto della cosa sotto il mouse. */
+  private about: About = null
   private dirty = true
   private last = 0
   /** Il prossimo fotogramma, già chiesto al browser; 0 finché il negozio non è pronto. */
@@ -300,10 +303,13 @@ class Stage implements World, Gestures {
     if (scene.hand.what) this.lookWithHand(scene, moved)
     else {
       const thing = this.pointer && !this.pressed ? lightsUp(this.painter.thingAt(this.pointer.x, this.pointer.y)) : null
-      const changed = !sameThing(thing, scene.over)
+      const changed = !sameThing(thing, scene.over), about = aboutOf(scene.play, thing)
+      // con il mouse fermo può cambiare ciò che se ne dice, per esempio quanti pezzi restano
+      const news = changed || !sameAbout(about, this.about)
       scene.over = thing
+      this.about = about
       if (changed) this.dirty = true
-      if (this.pointer && (changed || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about: aboutOf(scene.play, thing) })
+      if (this.pointer && (news || (moved && thing))) this.say(this.pointer, { is: 'over', thing, about })
       else if (changed) this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
     }
   }
@@ -311,6 +317,7 @@ class Stage implements World, Gestures {
   /** `again`: il posto va giudicato di nuovo, anche se è lo stesso. */
   private lookWithHand(scene: Scene, again: boolean): void {
     const { hand } = scene, { what } = hand
+    this.about = null
     if (scene.over) {
       scene.over = null
       this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })

@@ -290,7 +290,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-41 · Accanto alla sagoma.** Si legge solo il prezzo con la spunta, oppure il motivo del rifiuto (CO-54). Per un posto auto, sotto il prezzo c'è anche che cosa manca (SC-213). `fase 1 · guida 9`
+**SC-41 · Accanto alla sagoma.** Si legge solo il prezzo con la spunta, oppure il motivo del rifiuto (CO-54). A terra, intanto, si schiariscono le caselle da lasciare libere davanti ai lati da cui l'arredo si usa (CO-47), e quella che non va diventa rossa: per una cassa compatta sono una davanti e una dietro. Spariscono appena lo si posa. *Perché:* così si vede prima di cliccare dove serve posto; dal solo motivo si capiva dopo. Per un posto auto, sotto il prezzo c'è anche che cosa manca (SC-213). `fase 1 · guida 9`
 
 **SC-42 · 💡 Un clic, un arredo.** Un clic compra un arredo e basta: la mano resta vuota. Tenendo Maiusc ne resta in mano un altro uguale, e nella barra si legge «Ne compri un altro: 600 €, restano 300 €». Muri, porzioni di edificio, rivestimenti e tutti i pezzi del piazzale restano invece in mano fino a Esc (CO-22). *Perché: com'era nel primo Retail Tycoon. Una seconda cassa comprata per sbaglio non si può annullare (CO-59).* `fase 1 · guida 9 · dec. 39`
 
@@ -399,7 +399,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Colonna | Che si può togliere quando si vuole: il piano sta su lo stesso (CO-39) | – | 4 |
 | Diffusore | Il brano che suona | Brano, volume (AS-122) | 4 |
 
-**SC-60 · I ripiani sono disegnati al loro posto.** Un frigo a due porte mostra due colonne da cinque, come nel negozio. In ogni ripiano ci sono prodotto, pezzi e quanti ce ne stanno; un «!» segna i prodotti finiti, quelli senza più un pezzo su nessuno dei loro ripiani (SQ-156). Di una gondola ci sono tutti e due i lati, anche quello che la telecamera non vede. Si sceglie un ripiano, una porta intera o «Tutto», e sotto compaiono i suoi pulsanti. `fase 1 · guida 24`
+**SC-60 · I ripiani sono disegnati al loro posto.** Un frigo a due porte mostra due colonne da cinque, come nel negozio. In ogni ripiano ci sono prodotto, pezzi e quanti ce ne stanno; un «!» segna i prodotti finiti, quelli senza più un pezzo su nessuno dei loro ripiani (SQ-156). Di una gondola ci sono tutti e due i lati, anche quello che la telecamera non vede. Si sceglie un ripiano, una porta intera o «Tutto», e sotto compaiono i suoi pulsanti. Se si apre la scheda cliccando un ripiano, o la scatola vuota, di un prodotto finito, sono già scelti tutti i suoi ripiani in quell'arredo: si legge «Latte fresco, 5 ripiani» (SC-E2). `fase 1 · guida 24`
 
 ```
 ┌────────────────────────────────────────────────┐
@@ -811,6 +811,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | !! | Allarme a un varco | Un ladro se ne va con la merce: fermalo. | Il ladro | SQ-140 | 3 |
 | !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1 |
 | ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste sono sul camion: fai posto.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se le buste sono ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la loro scheda | ME-112, CL-160 | 1 |
+| ! | Cassa 1: senza buste | Servi dove ci sono ancora buste: Cassa 2. | La Cassa 2 | CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
 | ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto | SQ-156, SO-44 | 1 |
@@ -840,9 +841,9 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esista. Fino alla fase 2 le parole «chiama un collega» non ci sono. «Non serve nessuno» arriva appena un cliente aspetta, se nessuno sta già andando a servirlo. Le consegne di un giorno stanno in una riga sola, che si aggiorna. «Un arredo è pronto» arriva solo per ciò che si monta (CO-20). «Non hanno trovato niente» arriva alla chiusura, se quel giorno sono stati almeno dieci gruppi. Se si ruba in più reparti l'avviso è uno solo, con quello messo peggio. Per le proposte di ordini, prezzi e assunzioni basta il numero su «Regole» (SC-33).
 
-L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno.
+L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno. «Servi dove ci sono ancora buste» viene prima di «Ordina un collo di buste», se il negozio non è chiuso e nessuno serve già a una cassa che le ha 💡. *Perché:* un collo arriva dopo due ore, e chi aspetta si può servire subito. Se lì si serve già, quello che resta da fare è ordinarle.
 
-«Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo.
+«Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo. Non c'è nemmeno quando di un prodotto già assegnato la merce è in viaggio, o qualcuno la sta portando 💡. *Perché:* è un lavoro già fatto, e quando arriva lo dice l'avviso di quel prodotto.
 
 «Il magazzino è pieno» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio. I colli che qualcuno sta già andando a prendere non contano 💡.
 

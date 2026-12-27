@@ -75,13 +75,13 @@ type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
 const told = { id: whole, since: whole, until: maybe(whole), read: flag }
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
 const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
-/** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. */
-const bags = { furniture: thing, units: whole }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
+/** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. Se si può servire a un'altra non è ferma. */
+const bags = { furniture: thing, units: whole }, serving = { then: oneOf('serve'), other: thing }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
 const notice = byCode<NoticeState>({
   'checkout.unserved': object<Of<'checkout.unserved'>>({ ...told, code: oneOf('checkout.unserved'), about: whole, data: object({ furniture: thing, waiting: whole }) }),
   'checkout.bags': object<Of<'checkout.bags'>>({
     ...told, code: oneOf('checkout.bags'), about: whole, data: either(
-      either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })),
+      either(either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })), object({ ...bags, ...serving })),
       either(either(object({ ...bags, ...remedy, ...opening }), object({ ...bags, ...arriving, ...opening })), either(object({ ...bags, ...remedy, ...customers }), object({ ...bags, ...arriving, ...customers }))),
     ),
   }),

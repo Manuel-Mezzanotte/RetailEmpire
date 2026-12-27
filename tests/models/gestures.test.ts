@@ -86,7 +86,7 @@ test('M19: alla cassa la mano di chi paga arriva sul lettore delle carte, e M29 
   assert.ok(apart(palmAt(people, takeOf('pay'), 1, 1), palmAt(people, takeOf('pay'), 0, 1)) < 0.01)
 })
 
-test('passare la spesa: la mano destra va sul lettore dei codici, e nessuna delle due entra nel banco', () => {
+test('M19: chi passa la spesa ha la mano destra sul lettore dei codici, e nessuna delle due entra nel banco', () => {
   const checkout = model('108'), staff = pointOf(checkout, 'staff_1'), near = checkout.shapes.get('near') as Shape, glass = checkout.zones.findIndex(({ name }) => name === 'pane')
   const corners = Array.from({ length: near.position.length / 3 }, (_, i) => i).filter((i) => near.data[i * 4] === glass).map((i) => corner(near, i))
   const [left, right, back, front] = [Math.min(...corners.map(([x]) => x)), Math.max(...corners.map(([x]) => x)), Math.min(...corners.map(([, , z]) => z)), Math.max(...corners.map(([, , z]) => z))]

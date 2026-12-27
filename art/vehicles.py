@@ -196,7 +196,11 @@ def cargo(m):
     middle = (front + rear) / 2
     for s in (-1, 1):
         lo, hi = sorted((s * (half - 0.004), s * (half + 0.006)))
-        m.box((s * (half + 0.001), middle - 0.035, 1.02), (0.012, rear - front - 0.16, 0.20), 'cab', ch=0.003, skip=(('+x', '-x')[s > 0],))
+        if m.lod:
+            flat = [(s * (half + 0.007), middle - 0.035 + a * (rear - front - 0.16) / 2, 1.02 + b * 0.10) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            m.add(flat, [(s, 0, 0)] * 4, [toward(flat, [0, 1, 2, 3], (s, 0, 0))], 'cab')
+        else:
+            m.box((s * (half + 0.001), middle - 0.035, 1.02), (0.012, rear - front - 0.16, 0.20), 'cab', ch=0.003, skip=(('+x', '-x')[s > 0],))
         parcel(m, lambda u, v, s=s: (s * (half + 0.006), middle + s * u * 1.06, 1.94 + v * 1.06), (s, 0, 0))
     parcel(m, lambda u, v: (-u * 1.34, middle - v * 1.34, high + 0.006), (0, 0, 1))            # dritto per chi guarda il camion da dietro, fermo allo scarico
 
@@ -217,15 +221,15 @@ def parcel(m, place, normal):
 
 def below(m):
     """Sotto il cassone: il telaio, le protezioni fra le ruote, il paraurti dietro con le luci."""
-    m.box((0, 0.02, 0.62), (1.20, 5.80, 0.36), 'dark', ch=0, skip=('-z', '+z'))
+    m.box((0, 0.02, 0.62), (1.20, 5.80, 0.36), 'dark', ch=0, skip=('+z',))         # chiuso sotto: fra le ruote ci passerebbe il sole (M32)
     m.box((0, -1.45, 1.28), (1.66, 0.14, 1.44), 'dark', ch=0, skip=('-z', '-y', '+y'))       # fra cabina e cassone non si vede la strada
     for s in (-1, 1):
         y0, y1 = AXLES[0] + 0.86, AXLES[1] - 0.52
         guard = [((y0 + y1) / 2 + y, 0.56 + z) for y, z in soft(m, y1 - y0, 0.44, (0.07, 0.07, 0, 0))]
         lo, hi = sorted((s * 0.60, s * 0.97))
         m.prism(guard, 'x', lo, hi, 'dark', ch=0.02, skip=(('hi', 'lo')[s > 0],))
-        m.box((s * 0.80, AXLES[1] + 0.52, 0.58), (0.38, 0.035, 0.40), 'dark', ch=0.01, skip=('-z',), detail=True)       # il paraspruzzi
-        m.box((s * 0.78, 3.105, 0.64), (0.30, 0.07, 0.13), 'stop', ch=0.02, skip=('-y',))
+        m.box((s * 0.80, AXLES[1] + 0.52, 0.58), (0.38, 0.035, 0.40), 'dark', ch=0.01, detail=True)       # il paraspruzzi
+        m.box((s * 0.78, 3.105, 0.64), (0.30, 0.07, 0.13), 'stop', ch=0.02, skip=('-y',) if m.lod else ())
     bar = [(3.00, 0.52), (3.12, 0.52), (3.12, 0.76), (3.00, 0.76)]
     bar = bar if m.lod else bent([(y, z, 0.04 if y > 3.05 else 0) for y, z in bar], 45)
     pillow(m, bar, 1.00, 0.035, 'dark', steps=2)
@@ -237,9 +241,11 @@ def wheel(m, s, y, wide):
     if m.lod:
         ring(m, side, y, [(r, out - wide), (r, out)], 8, 'tyre', s)
         disc(m, side(out), y, r, 8, 'tyre', s)
-        disc(m, side(out + 0.004), y, rim, 8, 'steel', s)
+        disc(m, side(out + 0.004), y, rim, 6, 'steel', s)
+        disc(m, side(out - wide), y, r, 8, 'tyre', -s)          # dietro è chiusa: di lato, da lì, ci passerebbe il sole (M32)
         return
     seg = 16
+    disc(m, side(out - wide), y, r, seg, 'tyre', -s)
     ring(m, side, y, [(r, out - wide), (r, out - 0.075), (r - 0.026, out - 0.016), (r - 0.075, out), (rim, out - 0.012)], seg, 'tyre', s)
     ring(m, side, y, [(rim, out - 0.012), (rim - 0.024, out - 0.008), (rim - 0.042, out - 0.055)], seg, 'steel', s)
     disc(m, side(out - 0.055), y, rim - 0.042, seg, 'steel', s)

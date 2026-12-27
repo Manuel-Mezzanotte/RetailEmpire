@@ -258,7 +258,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita, nell'angolo del tablet, sulle buste della spesa (AS-90). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8`
 
-**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). `fase 1 · guida 6 e 70`
+**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna, in mezzo alla porta, una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). Quando il muro si abbassa va con l'insegna, fra lei e la porta. Aperto è verde, in chiusura ambra; chiuso ha la luce spenta. La parola c'è sempre (AS-30), e dalla distanza normale si legge. *Perché spenta e non rossa:* un negozio chiuso di notte non è un problema, e nel gioco il mattone vuol dire urgente (AS-28). `fase 1 · guida 6 e 70`
 
 ---
 
@@ -493,7 +493,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Si passa su una cosa con il mouse | Un contorno sottile e chiaro, con un filo scuro `#103536` fuori: così si vede su ogni pavimento | 1 |
 | La si sceglie | Lo stesso contorno, più spesso, finché resta scelta | 1 |
 | Si manda il proprietario in un punto | Un cerchio azzurro che si stringe a terra | 1 |
-| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto | 1 |
+| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto. Le caselle da lasciare libere (CO-47) si schiariscono, e quella che non va diventa rossa (SC-41) | 1 |
 | Un arredo è in viaggio | La sagoma tenue, con quanto manca (CO-57) | 1 |
 | Qualcuno monta | L'arredo cresce dal basso; sopra, i minuti che mancano | 1 |
 | Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro: in magazzino quelli che ci stanno (ME-36), a terra gli altri | 1 |

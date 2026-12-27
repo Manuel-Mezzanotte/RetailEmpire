@@ -6,7 +6,7 @@ import { rowOf } from '@/rules/goods/storage'
 import type { ShelfCard } from '@/shared/pages/furniture'
 import type { Reason } from '@/shared/reasons'
 import { placeName } from '@/ui/cards/chosen-name'
-import { isDoor, sidesOf, spotOf, together } from '@/ui/cards/layout'
+import { chosenBy, isDoor, sidesOf, spotOf, together } from '@/ui/cards/layout'
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, index) => from + index)
 
@@ -69,6 +69,17 @@ test('SC-60: con più ripiani scelti il pulsante si accende se va bene almeno un
   // un ripiano senza cartellino non è una domanda (ME-49), ma se sono tutti così il pulsante non c'è
   assert.deepEqual(together([shelf(hidden), shelf(full)], 'restock'), full)
   assert.deepEqual(together([shelf(hidden), shelf(hidden)], 'restock'), hidden)
+})
+
+test('SC-E2: cliccando un ripiano di un prodotto finito si scelgono tutti quelli con quel cartellino, anche se sopra c’è ancora la merce di prima; se no quello solo', () => {
+  const [milk, butter, old, cream] = [
+    { product: 'fresh-milk', label: 'fresh-milk', units: 8 }, { product: 'butter', label: 'butter', units: 0, missing: true },
+    { product: 'fresh-milk', label: 'butter', units: 8, missing: true }, { product: 'cream', label: 'cream', units: 0, missing: true },
+  ].map((one) => ({ ...shelf(null), ...one }))
+  const shelves = [milk, butter, old, milk, butter, cream]
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((one) => chosenBy(one, shelves)), [[1], [2, 3, 5], [2, 3, 5], [4], [2, 3, 5], [6]])
+  // un ripiano vuoto di un prodotto che altrove c'è ancora non è finito (SQ-156)
+  assert.deepEqual(chosenBy(1, [{ ...milk, units: 0 }, milk]), [1])
 })
 
 test('SC-60: riportando indietro più ripiani, i pezzi che non hanno un posto si contano insieme', () => {
