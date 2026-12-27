@@ -122,6 +122,11 @@ test('SO-04, SC-39: il prezzo va da un centesimo a dieci volte il consigliato; f
     await page.getByText('Il prezzo va da 0,01 € a 30 €', { exact: true }).waitFor()
     // ciò che intanto si scrive in un'altra riga resta
     assert.deepEqual([await written(page, 'Riso'), await field(page, 'Farina').inputValue()], ['3,00 €', '2'])
+    // e chi conferma con Invio, restando lì, rilegge il prezzo che vale
+    await field(page, 'Farina').fill('13,01')
+    await page.keyboard.press('Enter')
+    await page.getByText('Il prezzo va da 0,01 € a 13 €', { exact: true }).waitFor()
+    assert.deepEqual((await read(page, 'Farina')).slice(1), ['1,30 €', '1,30 €', '0,75 €'])
     await field(page, 'Riso').fill('30')
     await page.keyboard.press('Enter')
     // da 90 centesimi, cinque alla volta, si arriva a uno e non sotto
