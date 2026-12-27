@@ -203,7 +203,9 @@ export class Building {
       if (!merged) continue
       const mesh = meshOf(merged, kind === 'glass' ? this.glass : this.opaque)
       if (kind === 'glass') mesh.renderOrder = GLASS_LAST
-      else { mesh.receiveShadow = true; castFrom(mesh, this.shadow, () => true) }
+      else mesh.receiveShadow = true
+      // i vetri fanno ombra come il muro: con il sole che passa si vedrebbero due luci, una dritta e una storta (5.3)
+      castFrom(mesh, this.shadow, () => true)
       this.group.add(mesh)
       this.meshes.push(mesh)
     }

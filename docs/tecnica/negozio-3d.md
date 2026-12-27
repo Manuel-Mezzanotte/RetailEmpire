@@ -100,6 +100,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
   network.ts                quanto si aspetta la rete quando tace
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
+  window-light                       la striscia di luce davanti ai vetri, vista dall'alto
   gardens, surroundings              che cosa c'è intorno all'isolato, e dove; alberi e case che si nascondono, e la loro ombra
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
@@ -402,9 +403,11 @@ La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bass
 
 **La luce dalle finestre** (CO-127). Davanti a ogni vetro di un muro esterno c'è una striscia chiara: di giorno dentro, sul pavimento (fase 1); di notte la stessa striscia fuori, sul terreno (fase 2). Quanto è lunga lo dice CO-127. È un disegno, non una luce vera: ✅
 
-- **Una texture vista dall'alto**, 10 punti per metro, con un numero solo: sopra la metà la striscia è dentro, sotto è fuori. Pavimento, terreno, arredi e persone la leggono secondo il posto in cui si trovano. Salendo si spegne: a un metro e mezzo da terra non c'è più.
+- **Una texture vista dall'alto**, 10 punti per metro, con un numero solo: sopra la metà la striscia è dentro, sotto è fuori. Pavimento, terreno, arredi e persone la leggono secondo il posto in cui si trovano. Salendo si spegne: a un metro e mezzo da terra non c'è più. Per ora la legge solo il pavimento. 💡
+- **Va dritta, e si ferma al primo muro.** Sfuma in 40 cm di lato e in fondo, dove intorno è buio; contro il vetro, contro un muro e fra due vetrate accanto no. Si ridisegna solo quando cambia un pezzo di muro. 💡
 - **Di giorno si tinge il pavimento, non si aggiunge luce.** Il suo colore va a metà strada verso un giallo caldo, `#ffebad`. *Perché:* le piastrelle chiare sono già quasi bianche, e la luce aggiunta non si vedeva. Così si vede bene su piastrelle, legno e pavimento grigio. ✅
 - **I vetri fanno ombra come il muro.** Se lasciano passare il sole si vedono due disegni di luce uno sull'altro, uno dritto e uno storto. ✅
+- **La striscia schiarisce l'ombra del muro** in cui cade, dell'80%. ✅ *Perché:* il sole viene da sud, e davanti alla facciata la striscia sta per metà nell'ombra: lì, tinta e basta, sembrava una macchia sul pavimento. 💡
 
 ### 5.4 La notte (dalla fase 2)
 

@@ -85,6 +85,15 @@ test('negozio-3d, 5.1: un pilastrino è alto come il più alto dei muri che ci a
   assert.deepEqual([NORTH, EAST, SOUTH, WEST, INNER].map((side) => heights[1 << side]), [3.2, 3.2, 0.9, 3.2, 0.9])
 })
 
+test('negozio-3d, 5.3: i vetri fanno ombra come il muro, sempre alti come il muro intero', () => {
+  const building = make(), start = startStructure()
+  // tutti i muri esterni diventano vetrate
+  building.show({ ...start, edges: start.edges.map((one) => (one.piece === 'structure-wall' ? { ...one, piece: 'structure-window' } : one)) }, 0)
+  const [walls, panes] = building.group.children as Mesh[]
+  assert.deepEqual([walls.castShadow, panes.castShadow], [true, true])
+  assert.equal(panes.customDepthMaterial, walls.customDepthMaterial)
+})
+
 test('CO-07: nella pianta di partenza ogni angolo che sporge ha il suo pilastrino, una volta sola', () => {
   const building = make()
   building.show(startStructure(), 0)

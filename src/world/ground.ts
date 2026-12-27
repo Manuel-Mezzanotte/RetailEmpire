@@ -12,9 +12,15 @@ import { inside, landsOf } from './grid'
 import { bytesOf } from './palette'
 import type { Level } from './quality'
 import { UNPAINTED } from './things'
+import { WindowLight } from './window-light'
 
 /** I colori di AS-16. L'erba è spenta: è lo sfondo (AS-68). */
 export const GROUND_COLORS = { grass: '#90a77c', asphalt: '#5b6467', pavement: '#cfcabf', street: '#4f585b', sales: '#cbd3d3', back: '#99a5a7', dock: '#8d999b' }
+/**
+ * Il giallo caldo della luce che entra dalle finestre, e quanta strada fa il pavimento verso quel colore (CO-127). `through`: quanto la striscia
+ * schiarisce l'ombra del muro; senza, nella metà in ombra sembrava una macchia.
+ */
+const WINDOW_LIGHT = { color: '#ffebad', most: 0.5, through: 0.8 }
 /** I disegni che lo shader sa fare. */
 const PATTERN = { plain: 0, tiles: 1, slabs: 2, rough: 3, grass: 4, place: 5, passage: 6, pavement: 7, street: 8 }
 type Pattern = keyof typeof PATTERN
@@ -61,7 +67,7 @@ export function groundCells(structure: StructureLook, floor: number, paved: Iter
 
 const HELPERS = /* glsl */ `
 varying vec3 vSpot;
-uniform sampler2D uCells; uniform float uGrid; uniform sampler2D uShade; uniform vec4 uShadeAt;
+uniform sampler2D uCells; uniform float uGrid; uniform sampler2D uShade; uniform vec4 uShadeAt; uniform sampler2D uLight;
 float dots(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float clouds(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(dots(i), dots(i + vec2(1.0, 0.0)), f.x), mix(dots(i + vec2(0.0, 1.0)), dots(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -163,6 +169,9 @@ if (pattern == ${PATTERN.rough} || pattern == ${PATTERN.passage} || (pattern == 
   vec2 kerb = kerbAt(far, 0.12, soft); vec3 stone = ${linear(GROUND_COLORS.pavement)} * 1.06 * (1.0 - 0.18 * tileLine);
   paint = lawn ? mix(stone, paint, 0.5 + over) : mix(${linear(GROUND_COLORS.grass)}, mix(paint, stone, kerb.x) * (1.0 - 0.3 * kerb.y), 0.5 + over);
 }
+/* la striscia di luce delle finestre: tinge il pavimento, non aggiunge luce. Sulle piastrelle chiare, già quasi bianche, non si vedrebbe */
+float lit = max(0.0, texture(uLight, spot / vec2(${COLUMNS}.0, ${ROWS}.0)).r * 2.0 - 1.0);
+paint = mix(paint, ${linear(WINDOW_LIGHT.color)}, ${WINDOW_LIGHT.most} * lit);
 /* l'ombra di alberi e case spegne il sole, come le ombre vere */
 float shade = texture(uShade, (spot - uShadeAt.xy) / uShadeAt.zw).r;
 if (known && pattern != ${PATTERN.grass}) paint = mix(paint, paint * 0.55, uGrid * grid);
@@ -179,6 +188,7 @@ export class Ground {
   private readonly grid = { value: 0 }
   /** Il disegno delle ombre di chi non ne ha: un punto solo, senza ombra. */
   private readonly none = new DataTexture(new Uint8Array(1), 1, 1, RedFormat)
+  private readonly light = new WindowLight()
   private readonly material: Material
 
   /** `shade`: l'ombra di ciò che sta intorno, già disegnata, e il terreno che prende. Senza, niente ombre. */
@@ -189,13 +199,18 @@ export class Ground {
     this.none.needsUpdate = true
     const material = level.shiny ? new MeshStandardMaterial({ roughness: 0.6 }) : new MeshLambertMaterial()
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { uCells: { value: this.cells }, uGrid: this.grid, uShade: { value: shade?.texture ?? this.none }, uShadeAt: { value: [minX, minZ, maxX - minX, maxZ - minZ] } } satisfies Record<string, IUniform>)
+      Object.assign(shader.uniforms, { uCells: { value: this.cells }, uGrid: this.grid, uShade: { value: shade?.texture ?? this.none }, uShadeAt: { value: [minX, minZ, maxX - minX, maxZ - minZ] }, uLight: { value: this.light.texture } } satisfies Record<string, IUniform>)
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSpot;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = (modelMatrix * vec4(position, 1.0)).xyz;')
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${HELPERS}`).replace('#include <color_fragment>', PAINT)
         // solo le piastrelle sono un po' lucide
         .replace('#include <roughnessmap_fragment>', `float roughnessFactor = pattern == ${PATTERN.tiles} ? roughness : 0.95;`)
-        .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= 1.0 - shade; reflectedLight.directSpecular *= 1.0 - shade;')
+        .replace('#include <aomap_fragment>', `
+          #if NUM_DIR_LIGHTS > 0
+            vec3 sun = saturate(dot(normal, directionalLights[0].direction)) * directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb);
+            reflectedLight.directDiffuse = max(reflectedLight.directDiffuse, sun * lit * ${WINDOW_LIGHT.through});
+          #endif
+          reflectedLight.directDiffuse *= 1.0 - shade; reflectedLight.directSpecular *= 1.0 - shade;`)
     }
     material.customProgramCacheKey = () => 'ground'
     this.material = material
@@ -207,6 +222,7 @@ export class Ground {
   show(structure: StructureLook, floor: number, paved?: Iterable<Cell>): void {
     this.cells.image.data?.set(groundCells(structure, floor, paved))
     this.cells.needsUpdate = true
+    this.light.show(structure, floor)
   }
   /** La griglia delle caselle: con il tasto G, o con una cosa in mano. */
   showGrid(on: boolean): void { this.grid.value = on ? 1 : 0 }
@@ -216,5 +232,6 @@ export class Ground {
     this.material.dispose()
     this.cells.dispose()
     this.none.dispose()
+    this.light.dispose()
   }
 }
