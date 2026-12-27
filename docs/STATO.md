@@ -2,8 +2,9 @@
 
 **Ripresi il 27 dicembre 2026 alle 16:34**, con il via di Manuel, dopo la pausa del 26. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la diciottesima unione, `f0c0421`, su http://localhost:3060: Manuel ci gioca. Su quel commit passano `verify`, `npm run test:game` intero (286 prove), le partite a caso e `npm run verify:image`.
-- **Il ramo `first-store`** in più ha solo documenti e la base delle conversioni dei salvataggi: il gioco è lo stesso.
+- **La vetrina** è la diciannovesima unione, `a87def2`, su http://localhost:3060: Manuel ci gioca. Passano `verify`, le partite a caso, il percorso intero e le prove nel browser dei pezzi toccati. Le partite salvate con la diciottesima si aprono.
+- **Il ramo `first-store`** in più ha solo questa pagina e una riga di documenti.
+- **L'ultima volta tutto intero:** `npm run test:game` (286 prove) e `npm run verify:image` sulla diciottesima, `f0c0421`.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -23,13 +24,14 @@
 - **Arredare.** Comprare un arredo, vederlo arrivare, montarlo, spostarlo, venderlo.
 - **La merce.** Dare un prodotto a ogni ripiano e a ogni modulo del magazzino, riempire il carrello, pagare, vedere il camion che arriva e scarica. Poi «Porta in magazzino», «Rifornisci», «Riporta in magazzino».
 - **Vendere.** Con una cassa montata e almeno una busta si preme «Apri ora», nella barra in alto. I clienti arrivano dal marciapiede, prendono ciò che serve e si mettono in fila. Con «Servi», nella scheda della cassa, pagano: salgono i soldi e l'esperienza, e scende una busta.
-- **Capire che cosa succede.** Gli avvisi con la campana; una scheda per ogni arredo, cliente, cassa, per lo scarico, per il camion e per il proprietario; una pagina per ogni prodotto; i cartellini del prezzo.
+- **Capire che cosa succede.** Gli avvisi con la campana; una scheda per ogni arredo, cassa, per lo scarico, per il camion e per il proprietario; quella di un cliente, con il suo inventario e quanto ha speso finora; una pagina per ogni prodotto; i cartellini del prezzo.
+- **I conti.** «Finanze», nella barra in basso: il conto di ogni giorno e il registro di ogni movimento.
 - **Non perdere niente.** La partita si salva da sola. Dalle impostazioni, in «Partita», si salva a mano negli slot 2 e 3, si ricarica e si esce.
 
 ## Che cosa manca
 
 - **Giro 2:** «Portami lì» (SC-161); in «Magazzino», passare dai prodotti agli scaffali con i loro moduli (SC-81).
-- **Giro 3, i conti:** «Prezzi», «Registro» e «Conto» (SC-82, SC-86, SC-89) sono disegnati nella pagina di prova `/dev/finance`, con le regole finte. Manca il loro posto nel tablet vero. Le regole per cambiare un prezzo (`price.set`, SO-03…05) sono a metà, nel ramo `first-store-prices`.
+- **Giro 3, i prezzi:** la pagina «Prezzi» (SC-82) è disegnata in `/dev/finance`, con le regole finte. Le regole per cambiare un prezzo (`price.set`, SO-03…05) sono nel ramo `first-store-prices`.
 - **Giro 3, il resto:** scegliere gli orari (SC-135); saltare alla prossima apertura (PA-76…85); come si vede un livello nuovo (AS-106); aperto o chiuso sulla porta (AS-49); i suoni; le tre proposte per il logo (AS-133).
 - **Giro 4:** cambiare i pezzi di muro, «Dipingi», le prove con 400 persone, i conflitti fra due computer, il manuale, il resto delle impostazioni.
 
@@ -45,7 +47,6 @@
 
 ## Difetti aperti
 
-- **«Paga» e poi subito Esc:** se il tablet si chiude prima che arrivi la risposta, si riapre da solo su «Ordini inviati». Si paga una volta sola. Con il Mac libero capita solo entro un centesimo di secondo, con il Mac carico più facilmente. È in `src/ui/tablet/products/cart.tsx`, dopo il pagamento.
 - **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
   - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Le partite della diciottesima sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
 - **«Magazzino» è lento con cento scaffali:** circa 300 ms invece di 20, perché per ogni modulo rifà il conto delle consegne in viaggio (ME-33). È segnato `todo` in `tests/rules/pages.limits.ts`.

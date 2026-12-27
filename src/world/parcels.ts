@@ -70,6 +70,8 @@ export function boxSpots({ model, place }: Pick<FurnitureLook, 'model' | 'place'
   })
 }
 
+const highest = ({ near: { opaque } }: Model): number => { let top = 0; for (let i = 1; opaque && i < opaque.at.length; i += 3) top = Math.max(top, opaque.at[i]); return top }
+
 /** Un arredo che non è ancora pronto, com'è disegnato adesso. */
 interface Piece {
   kept: Kept
@@ -101,6 +103,7 @@ export class Parcels {
   private readonly glass: Mesh
   private readonly boxes: Series
   private readonly cardboard: number
+  private readonly boxHigh: number
   /** Chi sta montando: dal posto dell'arredo alla sua riga nel movimento. */
   private readonly builders = new Map<Slot, number>()
   private floor = 0
@@ -116,6 +119,7 @@ export class Parcels {
     this.glass = this.empty(wardrobe.glass(recipes.glass))
     this.glass.renderOrder = GLASS_LAST
     this.cardboard = palette.add(box.zones, ({ start }) => start)
+    this.boxHigh = highest(box)
     this.boxes = new Series(this.group, box.near, box.far, wardrobe.opaque(SERIES), wardrobe.shadow(SERIES))
     this.group.add(this.sketches.group, this.solid, this.glass)
   }
@@ -124,6 +128,9 @@ export class Parcels {
     const piece = this.pieces.get(slot)
     return piece && piece.boxes > 0.5 ? { model: this.box, spots: piece.spots } : null
   }
+
+  /** Quanto sono alte le scatole di un arredo ancora chiuso, in metri; `undefined` se si vede la sua forma. */
+  highOf(slot: Slot): number | undefined { return this.boxesOf(slot) ? this.boxHigh : undefined }
 
   private empty(material: Material): Mesh {
     const mesh = new Mesh(new BufferGeometry(), material)

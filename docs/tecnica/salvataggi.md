@@ -89,7 +89,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **`format`** è un numero intero che cresce di uno ogni volta che cambia la forma dello stato. Non è la revisione dello slot, che cambia a ogni salvataggio (guida 111).
 
-**Dal 27 dicembre 2026 ogni cambiamento dello stato porta la sua conversione.** 💡 Le partite del formato 1, com'era nella diciottesima unione (`f0c0421`), sono le prime messe da parte da `saves:freeze`: da lì in poi una partita salvata si apre sempre. *Perché già adesso, e non alla fine della fase 1:* Manuel gioca nella vetrina, e le sue partite non si devono perdere. Quelle di prima della sedicesima unione hanno lo stesso numero 1, ma non la fila alle casse: non si aprono, e il gioco lo dice.
+**Dal 27 dicembre 2026 ogni cambiamento dello stato porta la sua conversione.** 💡 Le partite del formato 1, com'era nella diciottesima unione (`f0c0421`), sono le prime messe da parte da `saves:freeze`: da lì in poi una partita salvata si apre sempre. *Perché già adesso, e non alla fine della fase 1:* Manuel gioca nella vetrina, e le sue partite non si devono perdere. Quelle di prima della sedicesima unione hanno lo stesso numero 1, ma non la fila alle casse: non si aprono, e il gioco lo dice. La conversione non serve per una voce che può anche mancare, se le partite di prima si aprono così come sono: basta la prova che le riapre.
 
 **Un numero per ogni unione.** Se in una unione arrivano due rami che cambiano lo stato, i loro cambiamenti stanno nella stessa conversione. *Perché:* conta ciò che è arrivato nella vetrina, dove qualcuno può aver salvato; ciò che sta solo in un ramo non l'ha salvato nessuno.
 

@@ -3,6 +3,7 @@
 import { cn } from 'cn'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { Time } from '@/shared/basics'
 import type { AccountPage, AccountRow, Cause } from '@/shared/pages/account'
 import { dayOf } from '@/shared/slots'
 import { finance, format } from '@/text'
@@ -22,11 +23,14 @@ interface AccountProps {
   readonly onDay: (day: number | null) => void
 }
 
+/** Che cosa si ricorda del giorno scelto: tornati a quello di adesso si guarda «oggi», che dopo mezzanotte è già il giorno nuovo. */
+export const dayToKeep = (day: number | null, now: Time): number | null => (day === dayOf(now) ? null : day)
+
 /** «Conto» (SC-86): il giorno in cima, che si gira con ‹ e ›; a sinistra i soldi, a destra chi ha comprato, chi no e perché. */
 export function Account({ day, onDay }: AccountProps) {
   const { page } = useLastPage<AccountPage>(useShop(), day === null ? { page: 'account' } : { page: 'account', of: day }), { words: { day: name }, account: { words } } = useTexts(finance)
   if (!page) return null
-  const turn = (to: number | null): void => onDay(to === dayOf(page.at) ? null : to)
+  const turn = (to: number | null): void => onDay(dayToKeep(to, page.at))
   return (
     <PageName value={words.title}>
       <div className="flex h-full flex-col gap-between p-around">

@@ -278,6 +278,7 @@ Ogni uso ha il suo flusso, un numero che **non cambia e non si riusa**. Nel codi
 ```ts
 // src/rules/placement/index.ts — guardano e basta: non cambiano la partita
 checkPlacement(plan, item: { model: CatalogId; moving?: Id }, place, balance): Reason | null       // un arredo o un pezzo del piazzale: CO-54
+spaceFor(plan, item: { model: CatalogId; moving?: Id }, place): { cell: Cell; free: boolean }[]   // le caselle da lasciare libere davanti ai suoi lati, e quali lo sono: CO-47
 checkWall(plan, item: { piece: CatalogId; moving?: Edge }, edge, balance): Reason | null           // un pezzo di muro: CO-80
 wallWork(plan, item, edge): { covers: WallPiece[]; price: Cents; back: Cents; edges: WallPiece[] } | Reason   // che cosa copre, quanto costa, quanto torna: si legge prima del clic (CO-128)
 planFrom(all: Snapshot): PlanCopy             // la copia della pianta che tiene la vista
@@ -291,6 +292,7 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 - **Segue i 14 controlli di CO-54, nell'ordine**, e si ferma al primo che non va. L'ultimo sono i soldi: per questo vuole il saldo.
 - **Con `moving` si sposta** (CO-65): le caselle di quella cosa contano come libere, e i soldi non si guardano.
 - **Nei motivi, l'arredo che si ha in mano ha l'id 0** e il numero che prenderebbe (CO-123): non è ancora nato. Se il guaio riguarda più arredi lui viene per ultimo, perché è l'ultimo comprato.
+- **Lo spazio davanti si dipinge con `spaceFor`** (CO-47): dà ogni casella che serve libera ai clienti o alla squadra, e se lo è. Ha lo stesso conto del controllo 9, quindi se quello rifiuta l'arredo che si ha in mano ce n'è almeno una occupata. Di ciò che si usa da tutti i lati dà solo i lati liberi, o tutti e quattro se non ce n'è nessuno. 💡
 - **Le vie da non chiudere** (CO-51) si controllano spargendosi dalle entrate su tutte le caselle raggiungibili, come se l'arredo ci fosse già. ✅ Su un piano costa 0,04 ms, nel caso peggiore 0,5: si può rifare a ogni casella che il puntatore attraversa.
 - **Quale via si chiude, in quest'ordine:** gli arredi a cui qualcuno fra clienti, squadra e merce non arriva più, poi gli ingressi (`entrance`), poi il retro (`dock`). Un posto auto si nomina solo se dalla strada si arriva ancora agli ingressi: altrimenti il guaio è la strada. 💡
 - **Nella fase 1 si va e si torna per la stessa via:** se da un ingresso si arriva a un arredo, da lì si arriva anche a una cassa e all'uscita. Dalla fase 2 il ritorno va guardato a parte, per le corsie a senso unico delle auto. 💡
@@ -598,7 +600,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
-| ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi fa un gesto fa quello che il suo incarico chiede adesso | PA-32, CO-64 |
+| ⛔ Ogni incarico è di una persona che c'è, e che ne ha uno solo. Chi monta fa quello che il suo incarico chiede adesso; chi prende o posa, una parte del suo viaggio | PA-32, CO-64 |
+| Chi prende o posa della merce sta dove quel posto si usa. *Non è ⛔:* da un'altra casella il gesto finisce lo stesso, e chi ha salvato prima del 27 dicembre 2026 può averne uno così | ME-104, PA-124 |
 | ⛔ Uno scontrino cominciato è del primo della fila, e dura quanto deve, anche se chi serve ha già un altro incarico. Chi paga finisce insieme a chi lo serve | PA-33, CL-86 |
 | Ogni incarico si può ancora fare, con un viaggio che va ancora bene | PA-38, ME-66 |
 | ⛔ Del montaggio già fatto ce l'ha solo un pacco | CO-62 |

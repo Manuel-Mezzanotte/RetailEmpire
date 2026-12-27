@@ -252,6 +252,59 @@ test('SC-60: si sceglie un ripiano, una porta intera o «Tutto», e sotto si leg
   }, 'show=full')
 })
 
+test('SC-E2: cliccando un prodotto finito sono già scelti tutti i suoi ripiani: ordinarlo sono tre clic, rifornirlo due, e mentre si riempiono la scelta non cambia', async () => {
+  await inShop(async (page) => {
+    /** Clicca l'ottavo ripiano del frigo: il burro, l'unico prodotto finito. */
+    const openEmpty = (): Promise<string[]> => openCard(page, 'Frigorifero a due porte 1', 8.5, 2.25)
+    const both = async (): Promise<unknown[]> => [await about(page), await card(page).locator('[data-in]').evaluateAll((all) => all.map((one) => one.closest('li')?.value)), await pressed(page).count()]
+    await openEmpty()
+    // di ripiani ne ha uno solo: è quello
+    assert.deepEqual([await about(page), await pressed(page).count()], ['Burro, terzo ripiano a destra', 1])
+    await shelf(page, 5).click()
+    await button(page, 'Assegna prodotto').click()
+    await list(page).getByRole('button', { name: /^Burro/ }).click()
+    await list(page).waitFor({ state: 'detached' })
+    // scelto dalla scheda, un ripiano resta uno
+    assert.equal(await about(page), 'Burro, quinto ripiano a sinistra')
+    await page.keyboard.press('Escape')
+    await openEmpty()
+    assert.deepEqual(await both(), ['Burro, 2 ripiani', [5, 8], 0])
+    assert.equal(await button(page, 'Rifornisci').isEnabled(), false)
+    // il secondo clic apre il prodotto, il terzo lo mette nel carrello
+    await card(page).locator('footer').getByRole('button', { name: 'Burro', exact: true }).first().click()
+    await tablet(page, 'Prodotti').getByRole('region', { name: 'Dov’è la merce' }).getByRole('button', { name: 'Ordina' }).click()
+    await button(page, /^Paga /).waitFor()
+    await tablet(page, 'Prodotti').getByRole('navigation', { name: 'Pagine' }).getByRole('button', { name: 'Ordina' }).click()
+    await button(page, 'Guarda e paga').click()
+    await button(page, /^Paga /).click()
+    await tablet(page, 'Prodotti').getByRole('table').waitFor()
+    await page.keyboard.press('Escape')
+    await openEmpty()
+    await card(page).getByText('Burro: in arrivo alle 10:30').waitFor()
+    await page.clock.install()
+    await page.keyboard.press('Space')
+    /** Fa passare il tempo, due secondi alla volta, finché nella scheda non si legge una cosa. Il burro arriva dopo mezz'ora di gioco. */
+    const until = async (thing: Locator): Promise<void> => {
+      for (let looks = 0; looks < 80 && !await thing.count(); looks++) await page.clock.runFor(2_000)
+      assert.equal(await thing.count(), 1)
+    }
+    await until(card(page).locator('footer button:not([aria-disabled=true])', { hasText: 'Rifornisci' }))
+    await page.keyboard.press('Enter')
+    // i pezzi sono arrivati su un ripiano solo, e il burro non è più finito: sono scelti ancora tutti e due
+    await until(shelf(page, 5).getByText('20/25'))
+    assert.equal(await shelf(page, 8).getByRole('img', { name: 'Finito in tutta la sala' }).count(), 0)
+    assert.deepEqual(await both(), ['Burro, 2 ripiani', [5, 8], 0])
+    // andando alla pagina del burro e tornando, anche
+    await card(page).locator('footer').getByRole('button', { name: 'Burro', exact: true }).first().click()
+    await page.getByRole('button', { name: /^Indietro: / }).click()
+    await card(page).waitFor()
+    assert.deepEqual(await both(), ['Burro, 2 ripiani', [5, 8], 0])
+    // un altro clic nel negozio, adesso che il burro c'è, sceglie quel ripiano solo
+    await openEmpty()
+    assert.equal(await about(page), 'Burro, terzo ripiano a destra')
+  })
+})
+
 test('SC-60: «Rifornisci», o Invio, manda il proprietario: chi se ne occupa si legge subito, i pezzi arrivano, e la scheda non si muove sotto il puntatore', async () => {
   await inShop(async (page) => {
     await openCard(page, 'Gondola doppia piccola 1', 4, 5)

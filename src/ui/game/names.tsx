@@ -33,6 +33,16 @@ export function ThingName({ of, shelf, className }: ThingNameProps) {
   return <Name className={className} onClick={() => controls.go({ to: 'card', of: of.id, shelf }, from)}>{furnitureName(of, useLanguage())}</Name>
 }
 
+interface ModelNameProps {
+  readonly model: CatalogId
+  readonly className?: string
+}
+/** Il nome di un arredo del catalogo, dove non si parla di uno del negozio, come nel registro: si apre la sua pagina in «Costruisci» (SC-13, SC-75). */
+export function ModelName({ model, className }: ModelNameProps) {
+  const { controls } = useShop(), from = usePageName()
+  return <Name className={className} onClick={() => controls.go({ to: 'build', at: { of: model } }, from)}>{nameOf(model)[useLanguage()]}</Name>
+}
+
 interface NameProps {
   readonly children: string
   readonly className?: string

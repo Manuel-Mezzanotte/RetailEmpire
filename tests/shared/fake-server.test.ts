@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { setImmediate as breathe } from 'node:timers/promises'
 import { gunzipSync } from 'node:zlib'
+import { FORMAT } from '@/rules'
 import { packSave, type SaveHeader } from '@/shared/saves'
 import { createFakeServer, createOtherComputer, VIA_ROMA, type FakeServer } from '@/stand-in/server'
 
@@ -307,7 +308,7 @@ check('rifiuta ciò che rifiuterebbe quello vero', async () => {
   const GZIP = [0x1f, 0x8b], JPEG = [0xff, 0xd8, 0xff], WEBP = [...Buffer.from('RIFF\0\0\0\0WEBP')]
   const wrong: Record<string, Uint8Array> = {
     'non è una busta': Uint8Array.of(1, 2, 3),
-    'un formato più alto': envelope(1, { summary: { ...VIA_ROMA, format: 2 } }),
+    'un formato più alto': envelope(1, { summary: { ...VIA_ROMA, format: FORMAT + 1 } }),
     'un campo in più': envelope(1, { extra: 1 } as Header),
     'un campo in più nel riassunto': envelope(1, { summary: { ...VIA_ROMA, extra: 1 } as SaveHeader['summary'] }),
     'un campo che manca': envelope(1, { kept: undefined }),
