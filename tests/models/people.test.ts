@@ -4,11 +4,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
+import { Vector3 } from 'three'
 import { ROOT } from '../../scripts/models/catalog'
-import { bounds, corner, readGlb, type Shape, type Vec3 } from '../../scripts/models/glb'
+import { posed, worn } from '../../scripts/models/gestures'
+import { bounds, corner, cross, minus, readGlb, type Model, type Shape, type Vec3 } from '../../scripts/models/glb'
 import { checkHair, outermost } from '../../scripts/models/rules'
+import { checkSun, SUN, sunThrough } from '../../scripts/models/sun'
 import faces from '../../src/shared/symbols/faces.json'
 import wardrobe from '../../src/shared/wardrobe.json'
+import { SUN_FROM } from '../../src/world/light'
 
 const people = readGlb(readFileSync(path.join(ROOT, 'public/models/people.glb')))
 const DETAILS = ['near', 'far'] as const
@@ -141,4 +145,37 @@ test('AS-79: fra i venti clienti ci sono tutti gli otto toni di pelle e gli otto
   assert.equal(new Set(customers.map(({ hair }) => hair)).size, 8)
   const elders = customers.filter(({ face }) => face === 'elder')
   assert.ok(elders.length >= 2 && elders.every(({ hair }) => ['#a7a5a0', '#d3d7da'].includes(hair)))
+})
+
+/** Quanto si allarga ogni corporatura (modelli.md, 8.2). */
+const BUILDS: Readonly<Record<string, number>> = { slim: -0.3, medium: 0, sturdy: 0.5, heavy: 1 }
+/** Un vestito del guardaroba addosso a chi fa un gesto, a un certo punto da 0 a 1. */
+function wearing(outfit: readonly string[], gesture: string, part: number): Shape[] {
+  const items = outfit.map((id) => wardrobe.items.find((item) => item.id === id) ?? assert.fail(id)), take = people.takes.find(({ name }) => name === gesture) ?? assert.fail(gesture)
+  const pose = posed(people, take, part * take.seconds), stout = BUILDS[items.find(({ part: which }) => which === 'build')?.shape ?? 'medium']
+  return ['body', ...items.filter(({ part: which }) => !['skin', 'face', 'build'].includes(which)).map(({ shape: piece }) => piece)].map((piece) => worn(people, shape(piece, 'near'), pose, stout))
+}
+
+test('M32: il sole non passa attraverso nessun vestito del guardaroba, fermi, in cammino e chinati', () => {
+  assert.ok(new Vector3(...SUN).normalize().distanceTo(SUN_FROM) < 1e-6, 'il sole del gioco si è spostato')
+  for (const [name, outfit] of Object.entries(wardrobe.outfits)) for (const [gesture, part] of [['idle', 0.25], ['walk', 0], ['take_low', 0.5]] as const) {
+    const through = sunThrough(wearing(outfit, gesture, part), 4)
+    assert.ok(through < 0.002, `${name}, ${gesture}: ${(through * 100).toFixed(2)} punti su 100 della sua ombra sono chiari`)
+  }
+})
+
+test('M32: un orlo, una manica o un cappello aperto in basso si trova, e si sa quale', () => {
+  assert.deepEqual(checkSun(people), [])
+  /** Il pezzo senza le facce che guardano dritte in basso. */
+  const opened = (piece: string): Model => {
+    const near = shape(piece, 'near'), index: number[] = []
+    for (let t = 0; t < near.index.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => corner(near, near.index[t + k])), side = cross(minus(b, a), minus(c, a))
+      if (side[1] / Math.hypot(...side) > -0.6) index.push(...near.index.subarray(t, t + 3))
+    }
+    assert.ok(index.length < near.index.length, piece)
+    return { ...people, shapes: new Map([...people.shapes, [`${piece}_near`, { ...near, index: Uint32Array.from(index) }]]) }
+  }
+  for (const piece of ['pants_skirt', 'pants_shorts', 'pants_jeans', 'hat_cap', 'bag'])
+    assert.ok(checkSun(opened(piece)).some(({ rule, text }) => rule === 'M32' && text.startsWith(`${piece}_near: il sole ci passa attraverso`)), piece)
 })

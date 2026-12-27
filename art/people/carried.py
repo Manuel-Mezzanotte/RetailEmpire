@@ -43,7 +43,7 @@ def bag(lod):
     low, top = ring(q['high'], 0), ring(0, 1)
     n = len(top)
     walls = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    p.shell(low + top, walls + [tuple(range(n))], 'first', core=mid - Vector((0, 0, q['high'] / 2)), smooth=20, **how)
+    p.shell(low + top, walls + [tuple(range(n))[::-1]], 'first', core=mid - Vector((0, 0, q['high'] / 2)), smooth=20, **how)      # il fondo gira al contrario delle pareti: guarda in basso
 
     # dentro: il bordo di carta, le pareti e il fondo, in ombra
     out = lambda m: Vector((2 * m.x - mid.x, 2 * m.y - mid.y, m.z))   # un punto più in fuori: le facce guardano verso il mezzo

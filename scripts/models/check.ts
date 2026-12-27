@@ -16,6 +16,7 @@ import { openFolder } from './folder'
 import { checkMotions } from './gestures'
 import { triangles, type Model, type Vec3 } from './glb'
 import { checkFile, checkFurniture, checkHair, checkLabels, checkPair, checkShape, dressed, furnitureLimit, shapeLimit, unusedZones, type Problem } from './rules'
+import { checkSun } from './sun'
 import { checkSheets, printed } from './sheets'
 import { checkSign, LEANING } from './sign'
 import { checkVehicles } from './vehicles'
@@ -81,6 +82,7 @@ function checkOne(key: string, model: Model, file: Buffer): Problem[] {
     if (body) found.push(...checkHair(body, hair).map(({ rule, text }) => ({ rule, text: `${key}: ${text}` })))
   }
   if (name === 'people') for (const [key, { stout }] of model.shapes) if (!stout) found.push({ rule: 'M17', text: `${key}: manca _STOUT, di quanto si allarga in una persona robusta` })
+  if (name === 'people') found.push(...checkSun(model))
   if (name === 'people') found.push(...checkMotions(model, motions as unknown as Record<string, Motion>))
   if (name === 'sign') found.push(...checkSign(model))
   if (name === 'vehicles') found.push(...checkVehicles(model))

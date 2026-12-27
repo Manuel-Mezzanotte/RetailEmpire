@@ -17,6 +17,8 @@ export interface Shape {
   largest: number
   /** Nelle persone, l'osso che ogni vertice segue; se ne segue due, i loro nomi con un `+`. */
   bones?: string[]
+  /** Quanto conta il primo di quegli ossi, da 0 a 1: il resto è del secondo. */
+  shares?: Float32Array
   /** Nelle persone, di quanto si sposta ogni vertice in chi è molto robusto: tre numeri, in metri. */
   stout?: Float32Array
 }
@@ -94,7 +96,7 @@ export function readGlb(file: Uint8Array): Model {
   }
 
   const shape = (mesh: number, joints?: readonly string[]): Shape => {
-    const bones: string[] = [], stout: number[] = []
+    const bones: string[] = [], shares: number[] = [], stout: number[] = []
     const all = { position: [] as number[], normal: [] as number[], data: [] as number[], uv: [] as number[], index: [] as number[], glass: [] as number[] }
     let largest = 0
     let hasUv = false
@@ -114,14 +116,18 @@ export function readGlb(file: Uint8Array): Model {
       const glass = gltf.materials?.[part.material ?? -1]?.name === 'glass' ? 1 : 0
       if (joints && part.attributes.JOINTS_0 !== undefined) {
         const which = values(part.attributes.JOINTS_0).list, much = values(part.attributes.WEIGHTS_0).list
-        for (let i = 0; i < position.count; i++) bones.push([0, 1, 2, 3].filter((k) => much[i * 4 + k] > 0.002).map((k) => joints[which[i * 4 + k]]).join('+'))
+        for (let i = 0; i < position.count; i++) {
+          const kept = [0, 1, 2, 3].filter((k) => much[i * 4 + k] > 0.002)
+          bones.push(kept.map((k) => joints[which[i * 4 + k]]).join('+'))
+          shares.push(much[i * 4 + (kept[0] ?? 0)] / kept.reduce((sum, k) => sum + much[i * 4 + k], 0))
+        }
       }
       for (let i = 0; i < index.count; i += 3) all.glass.push(glass)
     }
     return {
       position: Float32Array.from(all.position), normal: Float32Array.from(all.normal), data: Float32Array.from(all.data),
       uv: hasUv ? Float32Array.from(all.uv) : null, index: Uint32Array.from(all.index), glass: Uint8Array.from(all.glass), largest,
-      ...(bones.length ? { bones } : {}), ...(stout.length ? { stout: Float32Array.from(stout) } : {}),
+      ...(bones.length ? { bones, shares: Float32Array.from(shares) } : {}), ...(stout.length ? { stout: Float32Array.from(stout) } : {}),
     }
   }
 

@@ -63,6 +63,21 @@ export function follower(model: Model, bone: string, point: Vec3): (pose: (bone:
   return (pose) => inside(pose(bone), own)
 }
 
+/** Un pezzo addosso a una persona, in una posa e con la sua corporatura: come lo disegna il gioco. `stout`: 0 media, 1 molto robusta. */
+export function worn(model: Model, shape: Shape, pose: (bone: string) => Place, stout = 0): Shape {
+  const rest = posed(model), { bones = [], shares, stout: wider } = shape
+  const position = shape.position.map((x, i) => x + (wider?.[i] ?? 0) * stout)
+  bones.forEach((names, i) => {
+    const point: Vec3 = [position[i * 3], position[i * 3 + 1], position[i * 3 + 2]], share = shares?.[i] ?? 1
+    const [a, b = a] = names.split('+').map((bone) => {
+      const start = rest(bone)
+      return inside(pose(bone), turned(undo(start), [point[0] - start.at[0], point[1] - start.at[1], point[2] - start.at[2]]))
+    })
+    for (const k of [0, 1, 2]) position[i * 3 + k] = a[k] * share + b[k] * (1 - share)
+  })
+  return { ...shape, position }
+}
+
 /** Dov'è un palmo in un punto di un gesto, da 0 a 1. `side`: 0 il sinistro, 1 il destro. */
 export function palmAt(model: Model, take: Take, part: number, side: 0 | 1): Vec3 {
   return follower(model, side ? 'hand_r' : 'hand_l', model.palms?.[side] ?? [0, 0, 0])(posed(model, take, part * take.seconds))

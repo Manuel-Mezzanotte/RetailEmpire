@@ -23,14 +23,14 @@ def leg_bones(s, q):
     return blend(f'thigh_{s}', 'hips', ease(hip - 0.10, hip + 0.05, q[2])) if abs(q[0]) > 0.02 else {'hips': 1.0}
 
 
-def trousers(p, lod, leg=S.leg, rows=None, end=None, turnup=None):
+def trousers(p, lod, leg=S.leg, rows=None, turnup=None):
     """Pantaloni: il bacino, poi una gamba per parte.
 
-    leg: i raggi a fianco, ginocchio e caviglia. rows: le quote degli anelli. end: dove finisce la stoffa, e quanto è largo l'orlo, che gira
-    verso il dentro. turnup: il risvolto, da una quota a un'altra, con il suo raggio: è del secondo colore, e appena più largo."""
+    leg: i raggi a fianco, ginocchio e caviglia. rows: le quote degli anelli; all'ultimo la stoffa finisce, e l'orlo è chiuso. turnup: il risvolto,
+    da una quota a un'altra, con il suo raggio: è del secondo colore, e appena più largo."""
     seat = Soft(0.03).stack(S.seat, 2.3)
     cols, high = (8, S.seat_rows[::2]) if lod else (12, S.seat_rows)      # anche da lontano arrivano in alto quanto serve sotto la maglia
-    points, bones, faces, zones, at = [], [], [], [], {}
+    points, bones, faces, zones, at, hems = [], [], [], [], {}, []
 
     def put(q, bone):
         points.append(np.array(q, float))
@@ -64,16 +64,16 @@ def trousers(p, lod, leg=S.leg, rows=None, end=None, turnup=None):
             ring = band(ring, [put(q, leg_bones(s, q)) for q in hits], 'first')
         if turnup:
             top, low, wide = turnup
-            for z, r in ((top, wide), (low, wide)) + (() if lod else ((low, wide - 0.022),)):
+            for z, r in ((top, wide), (low, wide)):
                 ring = band(ring, [put(leg_axis(s, z) + d * r, {f'shin_{s}': 1.0}) for d in way], 'second')
-        if end:
-            z, r = end
-            ring = band(ring, [put(q, leg_bones(s, q)) for q in (np.array(leg_axis(s, z) + d * r) for d in way)], 'first')
+        hems.append(ring)
 
     def inside(m):
         q = leg_axis('l' if m.x > 0 else 'r', m.z)
         return (0, 0, m.z) if m.z > S.crotch + 0.01 else (q.x, q.y, m.z)
     p.shell(np.array(points), faces, zones, bones, core=inside)
+    for ring in hems:
+        p.plug([points[i] for i in ring], 'second' if turnup else 'first', [bones[i] for i in ring])
 
 
 def jeans(lod):
@@ -86,7 +86,7 @@ def jeans(lod):
 def chinos(lod):
     """Pantaloni di cotone, dritti e senza risvolto, che si posano sulla scarpa."""
     p = Piece('pants_chinos', lod)
-    trousers(p, lod, (0.091, 0.080, 0.077), [0.410, 0.300, 0.116] if lod else [0.440, 0.390, 0.345, 0.300, 0.255, 0.205, 0.150, 0.112], end=(0.120, 0.058))
+    trousers(p, lod, (0.091, 0.080, 0.077), [0.410, 0.300, 0.116] if lod else [0.440, 0.390, 0.345, 0.300, 0.255, 0.205, 0.150, 0.112])
     return p
 
 
@@ -102,7 +102,7 @@ def bare_legs(p, lod, top):
 def shorts(lod):
     """Pantaloncini larghi fino al ginocchio."""
     p = Piece('pants_shorts', lod)
-    trousers(p, lod, (0.095, 0.098, 0.098), [0.410, 0.322] if lod else [0.440, 0.385, 0.322], end=(0.328, 0.062))
+    trousers(p, lod, (0.095, 0.098, 0.098), [0.410, 0.322] if lod else [0.440, 0.385, 0.322])
     bare_legs(p, lod, 0.350)
     return p
 
@@ -126,7 +126,7 @@ def skirt(lod):
     for z, w, d in rows:
         fold = 0.0 if lod else 0.050 * (top - z) / (top - low)          # le pieghe: una colonna sì e una no
         rings.append(np.array([(w * math.cos(a) * (1 + fold * (-1) ** k), d * math.sin(a) * (1 + fold * (-1) ** k), z) for k, a in enumerate(2 * math.pi * k / n for k in range(n))]))
-    rings.append(np.array([(q[0] * 0.90, q[1] * 0.90, low + 0.010) for q in rings[-1]]))
     p.loft(rings, 'first', follow, core=lambda m: (0, 0, m.z), smooth=50 if lod else 32)
+    p.plug(rings[-1], 'first', follow)
     bare_legs(p, lod, 0.385)
     return p
