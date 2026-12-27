@@ -20,5 +20,5 @@ export interface Cause {
   readonly cause: 'missing' | 'price'
   readonly product: CatalogId
   readonly customers: number
-  readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto, o la scheda del prodotto
+  readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto o la scheda del prodotto; per un prezzo la sua riga in «Prezzi» (SC-161)
 }
