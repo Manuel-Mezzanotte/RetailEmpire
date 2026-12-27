@@ -38,6 +38,8 @@ export const tablet = {
       categories: 'Categorie',
       search: 'Cerca un arredo',
       items: ({ items }: { items: number }) => plural(items, '1 articolo', `${count(items)} articoli`),
+      // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
+      products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
       // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»
       shelf: ({ product, units }: { product: CatalogId; units: number }) => `1 ripiano · ${nameOf(product).it} ${count(units)}`,
       shelves: ({ shelves, product, units }: { shelves: number; product: CatalogId; units: number }) => `${count(shelves)} ripiani · ${nameOf(product).it} ${count(units)} l’uno`,

@@ -1,7 +1,7 @@
 'use client'
 
 import { TriangleAlert, Truck, Warehouse } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { OrderLine } from '@/shared/commands'
 import type { CartLine, CartPage } from '@/shared/pages/cart'
 import { format, tablet } from '@/text'
@@ -22,9 +22,9 @@ import { warningsOf } from './warnings'
 
 /** Il carrello (SC-78): i colli, che si possono ancora cambiare, e il conto con «Paga 34,50 €». `list`: il reparto che sta sotto, dove si torna se non si viene da altrove. */
 export function Cart({ list }: { readonly list: string }) {
-  const { controls, memory } = useShop(), [, keep] = useMemory(memory, 'products'), { buttons, words } = useTexts(tablet).products, { lines, put, change, bill, isNew } = useCart()
+  const { controls, memory } = useShop(), [, keep] = useMemory(memory, 'products'), { buttons, words } = useTexts(tablet).products, { lines, put, change, bill, isNew } = useCart(), here = useRef<HTMLDivElement>(null)
   return (
-    <div className="flex h-full flex-col gap-between p-around">
+    <div ref={here} className="flex h-full flex-col gap-between p-around">
       <header className="flex shrink-0 items-center gap-3">
         <Back home={{ name: list, go: () => keep({ page: 'order' }) }} />
         <h2 className="text-lg font-semibold">{words.cart}</h2>
@@ -44,8 +44,9 @@ export function Cart({ list }: { readonly list: string }) {
                 onKeep={put}
                 onPaid={() => {
                   put([])
-                  // si vede che cosa si è appena ordinato, e quando arriva. Indietro non c'è più un carrello a cui tornare
-                  controls.go({ to: 'products', at: { page: 'sent' } }, null)
+                  // si vede che cosa si è appena ordinato, e quando arriva. Indietro non c'è più un carrello a cui tornare. Se intanto si è
+                  // chiuso il tablet, o si è andati altrove, si resta dove si è
+                  if (here.current) controls.go({ to: 'products', at: { page: 'sent' } }, null)
                 }}
               />
             )}

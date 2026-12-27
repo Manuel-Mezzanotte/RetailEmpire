@@ -12,7 +12,7 @@ import { goalOf } from '../notices/goal'
 import type { ReadHere } from '../notices/own'
 
 /** Le sezioni del tablet (SC-71), e le impostazioni, che si aprono dall'ingranaggio. Una compare quando dentro c'è qualcosa da usare (SC-15). */
-export type Section = 'build' | 'products' | 'settings'
+export type Section = 'build' | 'products' | 'finance' | 'settings'
 
 /** Di che cosa è una scheda (SC-59): di un arredo, che si dice con il suo numero, o di ciò che nel negozio è uno solo. */
 export type Subject = Id | 'dock' | 'truck' | 'owner'
@@ -31,7 +31,7 @@ export type Open = Readonly<
 export type Goal = Readonly<
   | { to: 'card'; of: Subject; shelf?: number }
   | { to: 'settings' }
-  | { [Name in 'build' | 'products']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products']
+  | { [Name in 'build' | 'products' | 'finance']: { to: Name; at: Partial<Remembered[Name]> } }['build' | 'products' | 'finance']
 >
 /** Che cosa si legge nel negozio accanto al puntatore, o accanto alla sagoma. */
 export type Beside = Readonly<
