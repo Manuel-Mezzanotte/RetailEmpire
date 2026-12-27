@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { getFurniture } from '@/catalog'
 import type { Id } from '@/shared/basics'
 import type { AssignPage } from '@/shared/pages/assign'
@@ -96,7 +96,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     <Frame
       of={of} name={furnitureName(page, language)}
       bottom={(
-        <div className="flex flex-col gap-1.5" onClickCapture={onlyFirst}>
+        <div className="flex flex-col gap-1.5">
           {page.page === 'assign' && <Choices other={{ text: cancel, onClick: back }} />}
           {page.page === 'sale' && <SaleChoices page={page} onCancel={back} />}
           {page.page === 'parcel' && <Build page={page} />}
@@ -106,7 +106,7 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
         </div>
       )}
     >
-      <div ref={box} onClickCapture={onlyFirst}>
+      <div ref={box}>
         {page.page === 'assign' && from?.page === 'furniture' && <AssignList page={page} from={from} onDone={back} />}
         {page.page === 'sale' && <SaleQuestion page={page} />}
         {page.page === 'parcel' && <Says>{page.says}</Says>}
@@ -126,14 +126,6 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
       </div>
     </Frame>
   )
-}
-
-/**
- * Di un doppio clic vale solo il primo: la scheda e ciò che ne prende il posto si danno il cambio sotto il puntatore, e il secondo premerebbe
- * ciò che è appena comparso. Un prodotto scelto per sbaglio varrebbe subito (SC-06).
- */
-function onlyFirst(event: MouseEvent): void {
-  if (event.detail > 1) event.stopPropagation()
 }
 
 /** «Monta», appena il pacco è arrivato; mentre lo si monta, chi lo fa (SC-57). */
