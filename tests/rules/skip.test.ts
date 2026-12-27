@@ -4,13 +4,14 @@ import { test } from 'node:test'
 import { advance, fingerprint, pack, readPage, skippingTo, takeFrame, unpack, type State } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
 import { leave } from '../../src/rules/people/people'
+import { getById } from '../../src/rules/state'
 import type { Opening } from '../../src/shared/commands'
 import type { OpeningPage, SkipChoice } from '../../src/shared/pages/opening'
 import type { SkippedPage } from '../../src/shared/pages/skipped'
-import { customerAt, standAt, work } from './errands'
-import { E, put } from './placing'
+import { customerAt, restock, standAt, work } from './errands'
+import { E, S, put } from './placing'
 import { must, newShop, order, pass, sound } from './shop'
-import { onTheWay, toShelf } from './stock'
+import { onTheWay, toDock, toShelf } from './stock'
 
 const OPEN = { do: 'shop.open' } as const, CLOSE = { do: 'shop.close' } as const
 const skip = (before: 0 | 30 | 60 | 180) => ({ do: 'time.skip', before }) as const
@@ -154,6 +155,25 @@ test('PA-79 e PA-80: dopo il salto il negozio è identico a come sarebbe aspetta
   // e da lì continua uguale
   for (const one of [state, waiting]) advance(one, at('mer', 12))
   assert.equal(fingerprint(state), fingerprint(waiting))
+})
+
+test('PA-80: nemmeno gli avvisi: ciò che la campana si accorge di dover dire al minuto dopo, saltando lo dice a quel minuto', () => {
+  const state = closedShop(), rack = put(state, ['storage-rack-small', 15, 2, S]), shelf = put(state, ['wall-shelf-small', 4, 2, S])
+  toShelf(state, rack, 1, 'rice', 5)
+  toShelf(state, rack, 2, 'salt', 125)
+  toShelf(state, shelf, 1, 'rice', 2)
+  toDock(state, 0, 'penne', 24)
+  must(state, restock(shelf, 1))
+  const full = (one: State) => one.notices.filter(({ code }) => code === 'stockroom.full').map(({ until }) => until)
+  // posati gli ultimi cinque pezzi di riso il loro modulo è libero, e la pasta ci starebbe: di questo la campana si accorge al minuto intero
+  while (getById(state.furniture, shelf, 'lo scaffale').shelves[0].units < 7) advance(state, state.now + 100)
+  assert.deepEqual([state.now % 1_000 > 0, full(state)], [true, [null]])
+  const waiting = unpackCopy(state), { now } = state, soon = now - (now % 1_000) + 1_000
+  must(state, skip(0))
+  land(state)
+  advance(waiting, state.now)
+  assert.equal(fingerprint(state), fingerprint(waiting))
+  assert.deepEqual(full(state), [soon])
 })
 
 test('PA-81: il proprietario finisce ciò che stava facendo e poi sta fermo; il pacco che nessuno gli ha chiesto di montare resta da montare', () => {
