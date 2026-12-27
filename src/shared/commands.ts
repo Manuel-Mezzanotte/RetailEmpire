@@ -45,4 +45,4 @@ export interface OrderLine { readonly product: CatalogId; readonly crates: numbe
 export type PaintSpot =
   | { readonly floor: Cell }                                                   // una casella di pavimento
   | { readonly wall: Edge; readonly side: 0 | 1 }                              // un lato di un muro: 0 quello a nord o a ovest
-  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella
+  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella; con 'walls' e una casella all'aperto, tutto l'esterno (CO-115)

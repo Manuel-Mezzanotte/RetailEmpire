@@ -33,6 +33,7 @@ test('le parole dei rifiuti: muri, spostamenti e vendite dicono ognuno la frase 
     [['wall.tooShort'], row('Mettere un pezzo largo più di un bordo', 'Il muro')],
     [['wall.same'], row('Mettere un pezzo di muro', "Ce n'è già uno uguale")],
     [['wall.lastEntrance'], row('Un lavoro qualunque', 'Non resterebbe')],
+    [['paint.outdoors'], row('Dipingere un pavimento', "È all'aperto")],
     [['use.busy', 'use.queue'], row('Spostare, vendere, demolire o coprire', 'È in uso')],
     [['sell.onTheWay'], row('Vendere', 'È ancora in viaggio')],
     [['sell.noRoom'], row('Vendere', 'Il contenuto')],
@@ -41,7 +42,7 @@ test('le parole dei rifiuti: muri, spostamenti e vendite dicono ognuno la frase 
     [['sell.holds'], row('Vendere', 'Sopra')],
   ]
   for (const [codes, sentences] of expected) assert.deepEqual(saidBy(...codes), sentences, codes.join(', '))
-  const mine = Object.keys(reasons).filter((code) => /^(wall|use|sell)\./.test(code))
+  const mine = Object.keys(reasons).filter((code) => /^(wall|paint|use|sell)\./.test(code))
   assert.deepEqual(expected.flatMap(([codes]) => codes).sort(), mine.sort())
 })
 

@@ -57,6 +57,7 @@ export declare function lot(col: number, row: number, floor?: number): Cell     
 ```ts
 // src/shared/tints.ts: i trenta colori, nell'ordine di Tint. Li scrivono le basi, da AS-26 e AS-17
 export declare const TINTS: readonly { readonly color: string; readonly ink: 'white' | 'dark' }[]   // '#008577' e 'white': il colore, e la scritta che ci si legge sopra (AS-21)
+export declare const START_TINTS: { sales: { floor: Tint; walls: Tint }; back: { floor: Tint; walls: Tint }; outside: Tint }   // con che tinte nasce ciò che nessuno ha dipinto (AS-16, AS-17): le copia il contagocce (CO-116)
 ```
 
 - **Le caselle sono sempre quelle dell'isolato**, non del lotto. *Perché:* comprando un terreno a ovest i numeri del lotto cambierebbero tutti, e con loro ogni salvataggio. Il lotto di partenza va dalla colonna 49 alla 72 e dalla riga 67 alla 84. Gli esempi dei capitoli contano dal lotto: `lot(12, 11)` li traduce, e dà (60, 77).
@@ -118,7 +119,7 @@ export interface OrderLine { readonly product: CatalogId; readonly crates: numbe
 export type PaintSpot =
   | { readonly floor: Cell }                                                   // una casella di pavimento
   | { readonly wall: Edge; readonly side: 0 | 1 }                              // un lato di un muro: 0 quello a nord o a ovest
-  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella
+  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella; con 'walls' e una casella all'aperto, tutto l'esterno (CO-115)
 ```
 
 - **Un comando è un'intenzione, non un risultato.** Non dice «togli 150 €», ma «compra questo scaffale, e io ho letto 150 €».
@@ -174,6 +175,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `impossible` | – | Ciò che il tablet non dovrebbe mai mandare: un ripiano che non esiste, un prodotto per il ripiano delle buste (ME-112), un ordine senza colli, orari che si accavallano 💡 |
 | `wall.needsOuter`, `wall.tooShort`, `wall.closesBuilding`, `wall.lastEntrance` | – | CO-80 |
 | `wall.same` | `piece` | CO-80 |
+| `paint.outdoors` | – | CO-80, CO-115 |
 | `use.busy`, `use.queue` | – | CO-80 |
 | `sell.onTheWay`, `sell.lastCheckout` | – | CO-80 |
 | `sell.noRoom` | `units` | CO-80 |
@@ -916,7 +918,7 @@ export type WorldEvent =
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
           replaces?: { piece: CatalogId; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
-      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint | null }
+      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     ))
 ```
 
@@ -926,7 +928,8 @@ export type WorldEvent =
 - **Dopo un sì il mondo tiene ciò che mostrava** finché non arriva il cambiamento vero, anche se la mano è già vuota. *Perché:* passa circa un decimo di secondo, e si rivedrebbe per un attimo com'era prima.
 - **I tasti li ascolta la pagina** (`src/ui/keys.ts`), il mouse sul negozio il mondo. *Perché:* solo la pagina sa se si sta scrivendo in una casella (SC-166).
 - **`flyTo` porta la cosa cercata in mezzo alla parte libera** dello schermo, che il mondo conosce da `covered`. *Perché:* al centro dello schermo finirebbe sotto la scheda. Da solo `covered` non sposta la vista: la fa scivolare solo se la scheda copre ciò che è scelto (AS-59).
-- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti (AS-54): `view` non serve.
+- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti, e con `preview({ remove })` (AS-54, AS-142): `view` non serve.
+- **Con il pennello `held` arriva solo per un no:** un clic su un pavimento che non si dipinge dà `at: null` e il motivo, `paint.outdoors`, una volta per clic. La pagina lo mostra lì accanto, come ogni altro rifiuto, e lo toglie da sola. *Perché non passandoci sopra:* girando la vista con il pennello in mano la frase comparirebbe di continuo. 💡
 - **`over` e `held` arrivano al massimo una volta per fotogramma.** La pagina scrive posto e parole direttamente nel riquadro, senza passare da React.
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.
 - **Gli indirizzi di `draw` sono dello studio:** la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Quando cambia l'insegna, un colore o la lingua, lo studio libera quello vecchio appena il nuovo è pronto; `close` li libera tutti. *Perché:* un'immagine non liberata resta in memoria, e in «Nuova partita» ne nasce una a ogni lettera del nome.

@@ -1,8 +1,7 @@
 // Le cose del negozio con cui si parla alla pagina (docs/tecnica/formati.md, 11): se sono la stessa, dove stanno, che cosa se ne dice.
 import { getFurniture, getStructure } from '../catalog'
-import type { Edge, Tint } from '../shared/basics'
+import type { Edge } from '../shared/basics'
 import { TRUCK } from '../shared/frame'
-import { cellNumber } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
 import type { Driving } from './driving'
 import { SIZE, drivingOf } from './driving'
@@ -109,17 +108,6 @@ export function aboutOf(play: Playback, thing: Thing | null): About {
   }
   if ('dock' in thing) return { crates: play.shop.dock.filter(Boolean).length }
   return null
-}
-
-/** La tinta di ciò che si indica con il contagocce: `null` è il colore di partenza. */
-export function tintOf(play: Playback, thing: Thing | null): Tint | null | undefined {
-  const { floorTints, wallTints } = play.shop.structure
-  if (thing && 'cell' in thing) {
-    const tint = floorTints[thing.cell.floor]?.[cellNumber({ ...thing.cell, floor: 0 })]
-    return tint === undefined || tint === UNPAINTED ? null : tint
-  }
-  if (thing && 'wall' in thing) return wallTints.find(({ edge }) => edgeKey(edge) === edgeKey(thing.wall))?.tints[thing.side] ?? null
-  return undefined
 }
 
 /** In `floorTints`, una casella mai dipinta. */
