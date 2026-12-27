@@ -327,18 +327,22 @@ test('M22: i numeri arrotondati dei file non nascondono due facce inclinate una 
   }
 })
 
-test('M24: la testa sta sotto i capelli, da vicino e da lontano, e i capelli seguono solo lei', () => {
+test('M24: la testa sta sotto i capelli, da vicino e da lontano, e fin sotto il mento i capelli seguono solo lei', () => {
   const people = () => readGlb(readFileSync(path.join(ROOT, 'public/models/people.glb')))
   for (const detail of ['near', 'far']) {
     const model = people(), body = model.shapes.get(`body_${detail}`) as Shape, cuts = [...model.shapes].filter(([name]) => name.startsWith('hair_') && name.endsWith(detail))
     assert.ok(cuts.length)
     for (const [name, hair] of cuts) {
       assert.deepEqual(checkHair(body, hair), [], name)
-      // una testa appena più grande, o i capelli tirati indietro: la pelle spunta
-      const middle = 1.39, wide = (by: number): Shape => ({ ...body, position: Float32Array.from(body.position, (x, i) => (i % 3 === 1 ? middle + (x - middle) * by : x * by)) })
+      // si guarda dal centro della testa: due mani più in basso non lo spostano
+      const low: Shape = { ...body, position: Float32Array.from(body.position, (x, i) => (i % 3 === 1 && x < 0.9 ? x - 3 : x)) }
+      assert.deepEqual(checkHair(low, hair), [], `${name}, mani in basso`)
+      // una testa appena più grande, o i capelli troppo stretti: la pelle spunta
+      const middle = 1.39, wide = (by: number, one = body): Shape => ({ ...one, position: Float32Array.from(one.position, (x, i) => (i % 3 === 1 ? middle + (x - middle) * by : x * by)) })
       assert.deepEqual(checkHair(wide(1.2), hair).map(({ rule }) => rule), ['M24'], `${name}, testa grande`)
-      assert.deepEqual(checkHair(body, { ...hair, position: Float32Array.from(hair.position, (x, i) => (i % 3 === 1 ? x - 0.05 : x)) }).map(({ rule }) => rule), ['M24'], `${name}, capelli bassi`)
-      assert.deepEqual(checkHair(body, { ...hair, bones: hair.bones?.map((bone, i) => (i ? bone : 'chest')) }).map(({ rule }) => rule), ['M24'], `${name}, un punto segue il petto`)
+      assert.deepEqual(checkHair(body, wide(0.85, hair)).map(({ rule }) => rule), ['M24'], `${name}, capelli stretti`)
+      const highest = hair.position.reduce((best, x, i) => (i % 3 === 1 && x > hair.position[best * 3 + 1] ? (i - 1) / 3 : best), 0)
+      assert.deepEqual(checkHair(body, { ...hair, bones: hair.bones?.map((bone, i) => (i === highest ? 'chest' : bone)) }).map(({ rule }) => rule), ['M24'], `${name}, la cima segue il petto`)
     }
   }
 })

@@ -34,7 +34,7 @@ export function bodiesOf(cast: Cast, model: PeopleModel) {
 
   /** Un punto detto posa per posa, portato nel negozio come fa la scheda grafica: due pose mescolate, poi altezza, verso e posto. */
   const placed = (row: number, at: (line: number) => Point): Point => {
-    const [x, , z, yaw, before, now, weight, , height] = table.image.data.subarray(row * 16, row * 16 + 16), out = [0, 0, 0]
+    const [x, , z, yaw, before, now, weight, , height] = table.image.data.subarray(row * 20, row * 20 + 16), out = [0, 0, 0]
     for (const [line, much] of [[now, weight], [before, 1 - weight]]) {
       const whole = Math.floor(line), part = line - whole
       for (const [one, some] of [[whole, 1 - part], [whole + 1, part]]) if (much * some > 0) at(one).forEach((value, k) => { out[k] += much * some * value * height })

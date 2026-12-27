@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, apply, CannotOpen, FORMAT, fingerprint, pack, snapshot, summaryOf, takeFrame, unpack, type SavedGame, type State } from '../../src/rules'
+import { advance, apply, CannotOpen, check, FORMAT, fingerprint, pack, snapshot, summaryOf, takeFrame, unpack, type SavedGame, type State } from '../../src/rules'
 import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
 import { byKind, either, list, maybe, object, oneOf, pair, such, text, whole, type Shape } from '../../src/rules/saves/shape'
@@ -14,7 +14,7 @@ import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { BusyShop } from './busy'
 import { label } from './errands'
-import { S, shopWith } from './placing'
+import { E, S, put, shopWith } from './placing'
 import { at, go, must, newShop, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
 
@@ -127,9 +127,8 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
   pay(state, { kind: 'furniture', amount: -3_000, about: 'wall-shelf-small' })
   const good = file(state)
   assert.equal(why(good), 'aperta')
-  assert.equal(good.format, 1)
-  assert.equal(FORMAT, 1)
-  assert.equal(why({ ...good, format: 2 }), 'newer')
+  assert.equal(good.format, FORMAT)
+  assert.equal(why({ ...good, format: FORMAT + 1 }), 'newer')
   for (const [name, bad] of Object.entries({
     'senza formato': { ...good, format: undefined }, 'formato zero': { ...good, format: 0 },
     'il saldo non torna': { ...good, totals: { ...good.totals, balance: 150_000 } },
@@ -156,8 +155,8 @@ function fullGame(): State {
   // due clienti, uno che ha prenotato un posto e uno che non cerca più niente; la spesa non torna da nessuna parte (ME-07 vale per chi lavora)
   const list: ArticleState[] = [{ product: 'rice', units: 1, went: 'taken' }, { product: 'salt', units: 1, went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
-    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, since: state.now, place: null }, leaving: false },
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: null }, leaving: false },
     { group: 5, day: 1, list: [], taken: [], aim: null, leaving: true },
   ]
   for (const visit of visits) {
@@ -227,7 +226,8 @@ test('salvataggi, 3: una partita a cui manca una voce qualsiasi, o che ne ha una
     if (!kind.endsWith('[]')) tryWith(kind, 'manca', (holder, key) => { delete holder[key] })
     for (const sample of SAMPLES) if (!types.has(typeOf(sample))) tryWith(kind, `è ${JSON.stringify(sample)}`, (holder, key) => { holder[key] = sample })
   }
-  assert.deepEqual(opened, [])
+  // chi non dice che cosa è fermo non è urgente: così sono gli avvisi salvati prima che lo si scrivesse, e al primo sguardo si aggiornano
+  assert.deepEqual(opened, ['.notices[].data.stops: manca'])
 })
 
 test('salvataggi, 3: con una voce di troppo, una parola che non esiste o un arredo che non è più nel catalogo la partita non si apre (PA-119)', () => {
@@ -246,6 +246,44 @@ test('salvataggi, 3: con una voce di troppo, una parola che non esiste o un arre
     'un incarico che non c’è': (copy) => { Object.assign(copy.tasks[0], { work: { kind: 'dance' } }) },
     'un incarico con i dati di un altro': (copy) => { Object.assign(copy.tasks[0], { work: { kind: 'restock', furniture: 54 } }) },
   })) assert.equal(with_(spoil), 'broken', what)
+})
+
+test('salvataggi, 3: chi ha salvato quando i minuti del gioco erano altri riapre la partita, e finisce ciò che aveva cominciato (PA-119)', () => {
+  /** Il proprietario va a montare uno scaffale, e un altro arredo è in viaggio: a metà di un passo, e a metà del montaggio. */
+  const shop = (building: boolean): { state: State; parcel: number; ghost: number } => {
+    const state = newShop(), parcel = put(state, ['wall-shelf-small', 5, 2, S], 'parcel')
+    const ghost = must(state, { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...at(8, 2), facing: S }, cost: 15_000 })
+    must(state, { do: 'owner.work', work: { kind: 'build', furniture: parcel } })
+    pass(state, building ? 8 : 1)
+    assert.equal(ownerOf(state).gesture !== null, building)
+    return { state, parcel, ghost }
+  }
+  const pieceOf = ({ furniture }: State, id: number) => furniture.find((piece) => piece.id === id)!
+  // com'era scritta da un gioco in cui quella cosa durava di più: tutto il resto è uguale
+  for (const [what, building, slower] of [
+    ['un passo durava un decimo di minuto di più', false, (state) => { ownerOf(state).wake! += 100 }],
+    ['montarlo durava dieci minuti di più', true, (state) => { ownerOf(state).wake! += 10_000 }],
+    ['montarlo durava di più, e ne aveva già fatto più di quanto basta oggi', false, (state, { parcel }) => { pieceOf(state, parcel).built = 16_000 }],
+    ['la consegna durava un’ora di più', false, (state, { ghost }) => { pieceOf(state, ghost).wake! += 60_000 }],
+  ] as readonly (readonly [string, boolean, (state: State, shop: { parcel: number; ghost: number }) => void])[]) {
+    const { state, ...rest } = shop(building)
+    slower(state, rest)
+    const again = reopen(state)
+    advance(again, again.now + 3 * 60_000)
+    assert.deepEqual([pieceOf(again, rest.parcel).state, pieceOf(again, rest.ghost).state, check(again)], ['ready', 'parcel', []], what)
+  }
+  // e a negozio aperto il prossimo cliente può arrivare in un minuto in cui oggi non arriverebbe nessuno
+  const open = shopWith(['wall-shelf-small', 5, 2, S])
+  toShelf(open, put(open, ['checkout-compact', 9, 9, E]), 1, 'paper-bags', 50)
+  openNow(open)
+  open.visits.wake! += 777
+  const again = reopen(open)
+  advance(again, 12 * 60_000)
+  assert.deepEqual([check(again), again.visits.order > 5], [[], true], 'e poi ne arrivano altri, ai loro minuti')
+  // più in là di un giorno invece non finirebbe mai: quella non si apre
+  const { state, ghost } = shop(false)
+  pieceOf(state, ghost).wake! += 1_440_000
+  assert.equal(why(file(state)), 'broken')
 })
 
 test('la forma dello stato non si può scrivere a metà: con una voce in meno, in più o diversa il progetto non si compila', () => {
@@ -305,7 +343,7 @@ test('una voce in più rovina un file ma non una mossa, a qualunque profondità 
 test('ciò che si legge su uno slot (PA-87)', () => {
   const state = newShop()
   pay(state, { kind: 'furniture', amount: -3_000, about: 'wall-shelf-small' })
-  assert.deepEqual(summaryOf(state), { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: 420_000, balance: 147_000, level: 1, format: 1 })
+  assert.deepEqual(summaryOf(state), { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: 420_000, balance: 147_000, level: 1, format: FORMAT })
 })
 
 test('una partita appena cominciata pesa poco: quasi tutto è marciapiede', () => {

@@ -1,8 +1,10 @@
 // La pianta è cambiata: una posa, l'arrivo di un pacco, uno spostamento, una vendita, un lavoro. Dipingere no (docs/tecnica/regole.md, 7).
+// Quella ricavata si butta solo da qui: le caselle delle file vengono da lei, e chi è in fila aspetta senza una sveglia. Va svegliato (CL-90).
 import { STEP_ASIDE } from '../../catalog'
 import { cellFrom } from '../../shared/basics'
 import { beside } from '../beside'
 import { lookAgain } from '../checkout/line'
+import { shopsAgain } from '../customers/shopping'
 import { planOf, roomUse, type Plan, type Walkers } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import type { PersonState, State } from '../state'
@@ -15,7 +17,8 @@ import { tellRoad, walkersOf } from './walk'
 
 /**
  * Quella ricavata si butta, e con lei le mappe delle strade. Chi è rimasto sotto o chiuso si sposta (CO-50); poi chi ha un incarico rifà
- * i conti, e chi cammina e basta guarda la pianta nuova al prossimo passo (CO-53). La strada disegnata cambia subito.
+ * i conti, un cliente guarda se il suo ripiano è ancora lì (CL-138), e chi cammina e basta guarda la pianta nuova al prossimo passo (CO-53).
+ * La strada disegnata cambia subito.
  */
 export function planChanged(state: State): void {
   const own = beside(state), before = own.plan
@@ -28,8 +31,18 @@ export function planChanged(state: State): void {
   }
   for (const person of state.people) {
     if (taskOf(state, person)) thinkAgain(state, person)
+    else if (person.visit) shopsAgain(state, person)
     else if (person.goal !== null) tellRoad(state, person)
   }
+  lookAgain(state)
+}
+
+/**
+ * Un arredo è pronto. Occupava già le sue caselle: si cammina come prima, e nessuno si sposta. Ma da adesso conta per le file, che possono
+ * passare da un'altra parte (CL-91), e chi è in fila riguarda dove deve stare.
+ */
+export function readyInPlan(state: State): void {
+  beside(state).plan = null
   lookAgain(state)
 }
 

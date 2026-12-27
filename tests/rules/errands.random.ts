@@ -21,7 +21,8 @@ import { at, clock, go, newShop } from './shop'
 import { onTheWay } from './stock'
 
 const GAMES = 30, MOVES = 120, NEVER = 1_000_000_000
-const goods = Object.keys(PRODUCTS)
+/** Pochi prodotti, così capita spesso che due posti ne abbiano uno uguale. */
+const goods = ['rice', 'vinegar', 'salt', 'fresh-milk', 'yogurt', 'butter', 'paper-bags']
 const START = [
   ['wall-shelf-small', 2, 2, S], ['wall-shelf-large', 4, 2, S], ['fridge-double-door', 7, 2, S], ['fridge-single-door', 10, 2, S], ['gondola-small', 4, 6, S], ['checkout-compact', 9, 9, E],
   ['checkout-compact', 9, 7, W], ['storage-rack-small', 15, 2, S], ['storage-rack-small', 16, 2, S], ['cold-storage-rack', 18, 2, S],
@@ -238,7 +239,7 @@ class Afternoon {
   }
   /** Quanto dura un gesto (ME-63). Tutti i ripiani di questi due frigoriferi stanno dietro un'anta che gira. */
   private lasts(gesture: Gesture, time: number): void {
-    if (gesture.kind === 'build') return
+    if (gesture.kind !== 'take' && gesture.kind !== 'put') return
     const { kind, product, parts } = gesture, units = sum(parts), { size, crate } = PRODUCTS[product]
     const doors = parts.filter(({ place }) => place.at === 'onShelf' && this.state.furniture.find(({ id }) => id === place.furniture)!.model.startsWith('fridge')).length * 1.5
     const minutes = kind === 'put' && parts[0].place.at === 'onShelf' ? 0.5 + Math.ceil(Math.round(units * size * 100) / 500) : Math.ceil(units / crate)

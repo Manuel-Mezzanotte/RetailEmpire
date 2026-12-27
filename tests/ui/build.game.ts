@@ -34,7 +34,7 @@ test('SC-70: in cima al tablet, da sinistra, il simbolo, le sezioni, il saldo, l
     assert.equal(await behind.count(), 1)
     assert.match(await behind.evaluate((node) => getComputedStyle(node).filter), /^blur\(\d/)
     // un clic sulla pausa che si intravede dietro non la preme: chiude il tablet, come ogni clic fuori
-    const { x, y, width, height } = await page.locator('header').first().getByRole('button').evaluate((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height } })
+    const { x, y, width, height } = await page.locator('header').first().getByRole('button', { name: 'Fai ripartire' }).evaluate((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return { x, y, width, height } })
     await page.mouse.click(x + width / 2, y + height / 2)
     await tablet(page).waitFor({ state: 'detached' })
     assert.equal(await button(page, 'Fai ripartire').count(), 1)
@@ -187,6 +187,9 @@ test('SC-09: niente filtri in vista: a sinistra le categorie, e in tutto il tabl
     // cercando si guarda fra tutti, da qualunque categoria; accenti e maiuscole non contano
     await search.fill('FRIGO')
     assert.deepEqual(await shown(page), ['Frigorifero a una porta', 'Frigorifero a due porte'])
+    // vale anche il nome di una categoria: uno scaffale del retro non dice «magazzino» nel suo
+    await search.fill('magazzino')
+    assert.deepEqual([(await shown(page)).length, (await shown(page))[0]], [2, 'Scaffale industriale piccolo'])
     await search.fill('xyz')
     await tablet(page).getByText('Non c’è niente con questo nome.').waitFor()
     assert.equal(await boxes(page).count(), 0)

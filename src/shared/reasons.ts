@@ -28,6 +28,8 @@ export interface Reasons {
   /** `side`: da che lato manca la fila libera; `around` se si usa da tutti i lati, e non ne resta nemmeno uno (CO-47). */
   readonly 'place.noFront': { readonly furniture: Named; readonly side: 'front' | 'back' | 'around'; readonly others: number }
   readonly 'place.closesWay': { readonly to: Named | 'entrance' | 'dock'; readonly others: number }
+  /** Una cassa con davanti la stessa casella di un'altra: le file comincerebbero tutte e due da lì (CL-91). `furniture`: l'altra. */
+  readonly 'place.linesMeet': { readonly furniture: Named }
   readonly 'place.truckBlocked': NoData
   readonly 'place.carBlocked': { readonly furniture: Named }
   readonly 'place.tooMany': { readonly max: number }
@@ -60,6 +62,7 @@ export interface Reasons {
   readonly 'shelf.tooTall': NoData
   readonly 'restock.full': NoData
   readonly 'restock.nothing': { readonly product: CatalogId; readonly arrives?: Time }   // `arrives` se è in viaggio
+  readonly 'restock.aboard': { readonly product: CatalogId }                   // è arrivata, ma aspetta sul camion che si liberi un posto (ME-35)
   /** Nel retro non c'è uno scaffale pronto fatto per quel prodotto: `keeps` dice quale serve. Viene prima di `takeBack.noRoom`. */
   readonly 'rack.needed': { readonly product: CatalogId; readonly keeps: Keeps }
   readonly 'takeBack.noRoom': { readonly units: number }
@@ -68,6 +71,7 @@ export interface Reasons {
   readonly 'putBack.nothing': NoData
   // strada, apertura e salto
   readonly 'walk.noWay': NoData                                                // PA-38
+  readonly 'open.nothing': NoData                                              // PA-127: mancano la cassa e le buste
   readonly 'open.noCheckout': NoData                                           // PA-64
   readonly 'open.noBags': Remedy                                               // PA-127: come si fa ad averne in una cassa
   readonly 'skip.open': NoData                                                 // PA-85, come le quattro qui sotto

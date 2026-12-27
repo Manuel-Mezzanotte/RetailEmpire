@@ -5,14 +5,15 @@ import { furnitureReady } from '../notices/events'
 import type { FurnitureState, State } from '../state'
 import { furnitureLook } from '../view/looks'
 import { tell } from '../view/news'
+import { readyInPlan } from '../walk/plan-changed'
 import { waitingFor } from './waiting'
 
-/** Quanto ne mancava quando qualcuno ha cominciato, o si è fermato. */
-export const toBuild = ({ model, built }: FurnitureState): Time => waitingFor(model).building - built
+/** Quanto ne mancava quando qualcuno ha cominciato, o si è fermato. Mai meno di niente: se un aggiornamento ha accorciato i minuti può essere già finito. */
+export const toBuild = ({ model, built }: FurnitureState): Time => Math.max(0, waitingFor(model).building - built)
 /** Quanto ne manca in questo istante: conta anche ciò che sta facendo chi lo monta adesso. */
 export function leftToBuild({ people, now }: State, furniture: FurnitureState): Time {
   const builder = people.find(({ gesture }) => gesture?.kind === 'build' && gesture.furniture === furniture.id)
-  return toBuild(furniture) - (builder ? now - builder.since : 0)
+  return Math.max(0, toBuild(furniture) - (builder ? now - builder.since : 0))
 }
 
 /** Chi lo montava smette prima della fine: il lavoro fatto resta, e chi riprende parte da lì (CO-62). */
@@ -20,12 +21,14 @@ export function keepBuilt(state: State, furniture: FurnitureState, done: Time): 
   furniture.built += done
   tellLook(state, furniture)
 }
-/** È montato, e da adesso si usa (CO-55). Occupava già le sue caselle: per la pianta non cambia niente. In magazzino, invece, c'è più posto. */
+/** È montato, e da adesso si usa (CO-55): in magazzino c'è più posto, e le file delle casse possono passare da un'altra parte. */
 export function finishBuilding(state: State, furniture: FurnitureState): void {
   furniture.state = 'ready'
   furniture.built = 0
-  beside(state).roomFreed = true
-  beside(state).watchNow = true
+  const own = beside(state)
+  own.roomFreed = true
+  own.watchNow = true
+  readyInPlan(state)
   tellLook(state, furniture)
   furnitureReady(state, furniture)
 }

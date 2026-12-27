@@ -1,7 +1,7 @@
 // Un negozio in cui succede di tutto, a caso ma sempre uguale per lo stesso seme: gente che entra, cammina ed esce, arredi che
 // arrivano, merce che passa di mano, soldi che si muovono, clic del giocatore. Finché le altre regole non ci sono, è il modo di
 // mettere alla prova tutto insieme ciò che sta sotto di loro.
-import { PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods } from '../../src/catalog'
+import { PAPER_BAGS, PRODUCTS, SUPPLIES, TREE_NODES, fits, getFurniture, getGoods } from '../../src/catalog'
 import { advance, apply, type State } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
 import { resaleOf } from '../../src/rules/commands/furniture-sell'
@@ -9,7 +9,7 @@ import { unloadWaiting } from '../../src/rules/goods/deliveries'
 import { moveUnits, unitsOf, type Where } from '../../src/rules/goods/move'
 import { billOf } from '../../src/rules/goods/order'
 import { allowed } from '../../src/rules/goods/passages'
-import { reservesOf, roomFor, unitsFree, type Reserves } from '../../src/rules/goods/reserved'
+import { pickedFrom, reservesOf, roomFor, unitsFree, type Reserves } from '../../src/rules/goods/reserved'
 import { contentsOf } from '../../src/rules/goods/stay'
 import { isStorage } from '../../src/rules/goods/storage'
 import { openFamily } from '../../src/rules/growth/open'
@@ -18,6 +18,7 @@ import { watch } from '../../src/rules/notices/watch'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter, leave } from '../../src/rules/people/people'
 import { checkPlacement } from '../../src/rules/placement'
+import { finishBuilding } from '../../src/rules/plan/building'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import type { PersonState, Stay } from '../../src/rules/state'
@@ -40,6 +41,8 @@ export class BusyShop {
    * `rest`: quanto dura al massimo una sosta.
    */
   constructor(readonly state: State, public seed: number, private readonly crowd = 12, private readonly rest = 4_000) {}
+  /** Se è vero nessuno porta via le buste dalle casse: escono solo con gli scontrini. */
+  leaveBags = false
 
   /** Un numero da 0 a n−1. Un generatore qualsiasi: quello del gioco serve alle regole. */
   private readonly upTo = (n: number): number => {
@@ -55,7 +58,8 @@ export class BusyShop {
   /** Ciò che succede fra un passo e l'altro. */
   act(): void {
     const { state, upTo } = this
-    for (const person of state.people.slice()) if (person.kind === 'customer' && person.wake === null) this.decide(person)
+    // chi ha una visita vera fa da sé
+    for (const person of state.people.slice()) if (person.kind === 'customer' && person.visit === null && person.wake === null) this.decide(person)
     if (upTo(12) === 0) this.click()
     if (upTo(20) === 0 && state.people.length <= this.crowd) this.arrive()
     if (upTo(30) === 0 && state.furniture.length < 80) this.build()
@@ -156,6 +160,21 @@ export class BusyShop {
       return watch(this.state)      // come dopo ogni comando
     }
   }
+  /** Un cantiere: arrivano pacchi, si sposta e si vende di continuo, e un pacco che nessuno sta montando è pronto. Dice se ne ha finito uno. */
+  works(): boolean {
+    const { state, upTo } = this
+    for (let tries = 0; tries < 6 && state.furniture.length < 90; tries++) {
+      const model = this.one(MODELS), place = { ...cellFrom(this.free('customers')), facing: upTo(4) as Facing }
+      if (checkPlacement(planOf(state), { model }, place, Infinity)) continue
+      addFurniture(state, { model, place, paid: 0, state: 'parcel' })
+      break
+    }
+    if (upTo(2) === 0) this.rearrange()
+    const parcels = state.furniture.filter(({ id, state: stage }) => stage === 'parcel' && !state.tasks.some(({ work }) => work.kind === 'build' && work.furniture === id))
+    if (parcels.length === 0 || upTo(2) === 0) return false
+    finishBuilding(state, this.one(parcels))
+    return true
+  }
   /** Un arredo qualsiasi si sposta o si vende, con quello che ha dentro: spesso non si può, e allora non succede niente. */
   private rearrange(): void {
     const { state, upTo } = this, furniture = this.one(state.furniture)
@@ -180,7 +199,8 @@ export class BusyShop {
   }
   /**
    * Dei pezzi passano da un posto a un altro, fra tutti i passaggi che adesso si possono fare: un cliente compra, o il proprietario sposta
-   * qualcosa senza camminare. Ciò che è promesso a un viaggio non si tocca (ME-06, ME-07); da un ripiano in sala però si compra (ME-51).
+   * qualcosa senza camminare. Ciò che è promesso a un viaggio non si tocca (ME-06, ME-07), e nemmeno ciò che un cliente vero sta prendendo; da un
+   * ripiano in sala però si compra (ME-51).
    */
   private carry(): void {
     const { state, upTo } = this, reserves = reservesOf(state), sources = this.sources(reserves)
@@ -206,7 +226,7 @@ export class BusyShop {
     return [
       ...this.places().flatMap((where) => {
         const there = contentsOf(state, where)
-        return there?.product ? [{ where, product: there.product, units: where.at === 'onShelf' ? there.units : unitsFree(state, where, there.product, reserves) }] : []
+        return there?.product && !(this.leaveBags && where.at === 'onShelf' && there.product === PAPER_BAGS) ? [{ where, product: there.product, units: where.at === 'onShelf' ? there.units - pickedFrom(state, where) : unitsFree(state, where, there.product, reserves) }] : []
       }),
       ...(idle?.goods.map(({ product, units }) => ({ where: { at: 'carried', person: idle.id } as const, product, units })) ?? []),
     ].filter(({ units }) => units > 0)
@@ -215,11 +235,11 @@ export class BusyShop {
     const { state, idle } = this, { crate, department } = getGoods(product)
     const all: { where: Where; room: number }[] = [
       ...this.places().map((where) => ({ where, room: roomFor(state, where, product, reserves) })),
-      ...state.people.filter(({ kind }) => kind === 'customer').map(({ id }) => ({ where: { at: 'withCustomer', person: id } as const, room: department === null ? 0 : 12 })),
+      ...state.people.filter(({ kind, visit }) => kind === 'customer' && visit === null).map(({ id }) => ({ where: { at: 'withCustomer', person: id } as const, room: department === null ? 0 : 12 })),
       // a mano, un collo di un prodotto solo (ME-58)
       ...(idle?.goods.every((stack) => stack.product === product) ? [{ where: { at: 'carried', person: idle.id } as const, room: crate - unitsOf(idle.goods, product) }] : []),
     ]
     const same = (to: Where) => JSON.stringify(to) === JSON.stringify(from)
-    return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at) && !same(where))
+    return all.filter(({ where, room }) => room > 0 && allowed(from.at, where.at, product) && !same(where))
   }
 }

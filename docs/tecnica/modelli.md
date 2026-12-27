@@ -44,8 +44,10 @@ art/                      ci scrive solo l'officina Modelli
   shapes/                 packages.py, produce.py, objects.py e crate.py (i colli, la scatola degli ingombranti, il pacco)
   prints/                 che cosa è stampato sulle confezioni: packs.py i fogli, marks.py le marche, pictures.py i disegni, page.py e pen.py
                           gli attrezzi, letters.py le scritte dei marchi
-  people/                 skeleton.py, body.py, wardrobe.py, uniforms.py, props.py, clips.py; sotto ci sono soft.py, le forme
-                          morbide, piece.py, un pezzo con le sue ossa, e assemble.py, che mette insieme people.glb
+  people/                 skeleton.py, body.py, clips.py, wardrobe.py (l'elenco dei capi), uniforms.py, props.py. I capi stanno in tops.py,
+                          bottoms.py, shoes.py, hair.py ed extras.py (cappelli e occhiali), i visi in faces.py. Sotto ci sono soft.py,
+                          le forme morbide, piece.py, un pezzo con le sue ossa, girth.py, la corporatura, e assemble.py, che mette
+                          insieme people.glb
   building.py             i pezzi dell'edificio, da `struttura.csv`: muri, finestre, vetrate, porte, colonne, scale, tetti
   store_sign.py           l'insegna: tre pannelli, targhetta, lettere e dodici simboli, tutti solidi
   outdoor.py              alberi, siepi, fiori, qualche casa semplice, segni delle feste; terreno e strada li disegna il gioco
@@ -119,6 +121,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | `npm run models` | Rifà tutto. Per il catalogo intero serve circa un minuto e mezzo. |
 | `npm run models -- door_cooler` | Rifà una famiglia. Al suo posto si può scrivere una cartella intera, come `furniture`. |
 | `npm run models -- packs` | Rifà solo `packs.json`, ciò che è stampato sulle confezioni: serve a chi ritocca un disegno. Si rifà anche con le forme. |
+| `npm run models -- faces` | Rifà solo `faces.json`, i visi. Si rifà anche con le persone. |
 | `npm run models -- door_cooler 017` | Rifà un modello solo. Con `--blend` salva anche un `.blend` da aprire e guardare, che non va in git. |
 | `npm run models:check` | Controlla i `.glb`, e che nel catalogo non ci siano codici doppi. Dei modelli che mancano stampa l'elenco e basta. Non usa Blender, quindi gira ovunque, anche in Docker. ✅ 21 modelli in meno di un secondo. |
 | `npm run models:check -- --phase 1` | Dice quali modelli mancano ancora in quella fase, senza fermarsi. Con `--all` in fondo si ferma se ne manca uno: è il controllo di fine fase, dentro `verify:image`. Una fase scritta male, o una parola che non conosce, lo ferma: «a posto» lo dice solo se ha capito la domanda. |
@@ -202,14 +205,14 @@ Il controllo stampa il codice della regola quando ferma un file.
 | M14 | I posti delle persone sono al centro delle caselle libere davanti ai lati di accesso, uno per ogni casella di larghezza. Ognuno dice quali ripiani si usano da lì; alle casse, da quelli dei clienti, nessuno. | Punti `take_…` e `staff_…` contro `accesso_clienti` e `accesso_addetti`; i loro `boards` contro PA-124 |
 | M15 | Triangoli e peso stanno sotto i limiti della tabella 3.3. | Conto |
 | M16 | Da vicino e da lontano la sagoma è la stessa, con 5 cm di tolleranza. | Misure esterne |
-| M17 | Numeri validi, normali lunghe 1, nessun triangolo piatto, al massimo 65.535 vertici per parte. | Lettura dei dati |
+| M17 | Numeri validi, normali lunghe 1, nessun triangolo piatto, al massimo 65.535 vertici per parte. Ogni punto di una persona sa di quanto si sposta in una molto robusta: al massimo 10 cm. | Lettura dei dati |
 | M18 | L'etichetta è dritta e mai a specchio, nemmeno dietro. | Coordinate dell'etichetta, per chi guarda ogni faccia da davanti a lei. Su una faccia che guarda in alto, chi guarda sta dalla parte del fronte. Una scheggia più piccola dell'1% dell'etichetta non conta |
 | M19 | La presa funziona da ogni ripiano: la mano arriva a meno di 1 cm dal pezzo davanti, e il corpo non entra mai per più di 1 cm nell'anta o nelle assi. Alla cassa arriva a meno di 5 cm dal lettore delle carte. | Il gesto intero, con una persona media e una molto robusta |
 | M20 | Rifatto, il file è identico. | Chi unisce rifà tutto a fine giro: git non deve vedere differenze |
 | M21 | Il modello è chiuso da ogni parte, dietro compreso. Solo sotto può restare aperto. Il bagno (192) ha anche il soffitto. | Raggi da otto direzioni della telecamera, sulla forma da lontano: meno di uno su dieci arriva sul rovescio di una faccia. Nel bagno, a porta chiusa, nessuno arriva su chi è dentro. Una persona si guarda vestita; una lettera o un simbolo dell'insegna solo da davanti, perché dietro ha il pannello |
 | M22 | Due facce che guardano dalla stessa parte non stanno mai una sull'altra sullo stesso piano, nemmeno in parte. Un pezzo più interno di un altro lo è di almeno 1,5 mm. | Ogni coppia di facce, da vicino e da lontano: entro 1 mm nel punto in cui si coprono, per più di 0,2 cm² e più di mezzo millimetro di larghezza |
 | M23 | Un arredo da pavimento che si usa solo da davanti ha il dietro sul filo delle sue caselle. Lui e le gondole, che si usano da due lati, ci hanno anche i fianchi, tutti interi e a terra. Tolleranza: 3 mm. | Misure esterne; per ciò che tocca terra, il taglio a 1 cm dal pavimento, a fette di 1 cm dal davanti al dietro |
-| M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano, e i capelli seguono solo l'osso della testa. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
+| M24 | La testa sta sotto i capelli che ha addosso, per ogni taglio, da vicino e da lontano. Fin sotto il mento i capelli seguono solo l'osso della testa; quelli lunghi, più in basso, anche il petto. | Dal centro della testa, raggi verso ogni vertice, metà lato e centro di faccia: la pelle resta almeno 2 mm più in dentro. Si salta solo il bordo, dove i capelli finiscono sulla pelle |
 | M25 | Alla sua durata naturale nessun gesto muove la mano a più di 2,5 metri al secondo, e un'anta impiega almeno 0,65 secondi ad aprirsi e altrettanti a chiudersi. Al contatto il palmo è all'altezza scritta in `motions.json`, con 2 cm di tolleranza. Per un collo lo sono tutti e due, il collo è fra loro, e il gesto comincia e finisce come `carry_idle`. Fanno eccezione `walk` e `run`: lì le braccia vanno con il passo. | Trenta pose al secondo, come nel gioco. Anche: la parte che si ripete comincia e finisce uguale, entro 1 cm; un piede a terra non scivola per più di 2 cm; nessuna scarpa scende sotto il pavimento per più di 1 cm |
 | M26 | Una tinta forte che si vede da vicino resta anche da lontano: `main`, `second`, i colori dei muri e ogni colore vivo. | Ciò che la telecamera vede da otto direzioni: una zona che da vicino copre almeno l'1% da lontano ne tiene almeno tre decimi |
 | M27 | Il foglio stampato su una confezione (sezione 7) è di un prodotto del catalogo, si può disegnare, ha il colore e il nome del prodotto, e nessuna scritta ne esce. Sulla sua forma non si stira più di una volta e mezza da un lato solo. | `packs.json`: colori, tracciati, disegni richiamati e riquadri delle scritte. Per lo stiramento, le coordinate dell'etichetta, da vicino e da lontano |
@@ -359,7 +362,8 @@ Negli scaffali del magazzino la `luce` la dà il collo più alto. Negli altri ar
 | Oggetto grande: lavatrice, divano, bicicletta 💡 | 1.500 | 200 | 12 kB |
 | Un pezzo di persona | 650 | 220 | – |
 | Oggetto che si porta: carrello, cestino, scopa | 600 | 300 | – |
-| Persona vestita, tutto compreso | 2.600 | 900 | – |
+| Persona vestita, senza cappello, occhiali e ciò che porta | 2.600 | 900 | – |
+| Cappello, o occhiali, in più 💡 | 350 | 140 | – |
 | `people.glb` intero | – | – | 800 kB |
 | Una lettera o un simbolo dell'insegna | 700 | – | – |
 | Pannello, tondo o targhetta dell'insegna 💡 | 500 | – | – |
@@ -636,15 +640,20 @@ Ogni voce è una riga di `src/shared/wardrobe.json`, con un codice fisso, come `
 - **Sulla radice**, oltre a `zones`, c'è `palms`: il centro del palmo sinistro e del destro, sei numeri, negli assi del gioco e a braccia aperte. Moltiplicato per la posa della mano dice dove sta ciò che la persona tiene. `prop` è invece il centro della base di ciò che si porta con due mani.
 - **Un movimento sposta le ossa, oltre a girarle, solo dove serve.** Sempre bacino e `prop`; nelle prese alte anche braccio, avambraccio e mano, che si allungano. Nel file ogni osso così ha la sua `translation`. ✅
 - **Un capo è chiuso anche dove non si vede**: la felpa sotto il cappuccio e all'orlo. *Perché:* il sole passava fra il collo e la stoffa, e nell'ombra a terra si vedevano puntini chiari. ✅
-- **La corporatura** arriva con i clienti, nel giro 2: tre numeri in più per vertice, `_STOUT`, cioè di quanto si sposta in una persona molto robusta. Dove mancano, valgono zero. 💡
+- **La corporatura** è `_STOUT`: tre numeri in più per vertice, in metri e negli assi del gioco, cioè di quanto si sposta in una persona molto robusta. Li scrive `girth.py` con una regola sola per la pelle e per ogni capo. *Perché una sola:* se ogni pezzo crescesse a modo suo, la pelle di un robusto bucherebbe la maglia. La pancia cresce fino a 6 cm, quasi tutta davanti; mani, piedi e testa quasi niente. ✅
+- **Le ombre di un capo si cuociono addosso a una persona sola**, con uno dei pezzi del proprietario per ogni altra parte. La testa, i cappelli e gli occhiali si cuociono senza capelli. *Perché:* con tutto il guardaroba addosso insieme era tutto scuro, e a un calvo restava in fronte l'ombra della frangia di un altro. ✅
 
-**I visi** stanno in `src/shared/symbols/faces.json`: per ogni viso tre umori, `happy`, `calm` e `upset`, come nei messaggi. Un umore è un elenco di tracciati da dipingere uno sull'altro, in un quadrato di 24 × 24. Ognuno ha il suo colore; `hair` è quello dei capelli, per le sopracciglia. 💡
+**I visi** stanno in `src/shared/symbols/faces.json`: per ogni viso tre umori, `happy`, `calm` e `upset`, come nei messaggi. Un umore è un elenco di tracciati da dipingere uno sull'altro, in un quadrato di 24 × 24. Ognuno ha il suo colore: otto cifre vuol dire che lascia vedere sotto. `hair` è quello dei capelli, per sopracciglia e barba.
+
+- **Sono cinque:** `owner`, il più semplice; `lashes`, con le ciglia; `freckles`, con le lentiggini; `beard`, con la barba; `elder`, con le rughe e le sopracciglia folte. Li disegna `faces.py`.
+- **Ciò che è `hair` si dipinge sempre sopra a tutto il resto**, perché il gioco lo tiene in uno strato a parte. La barba ha quindi un buco a forma di bocca, uno per umore: se no la coprirebbe. ✅
+- **La bocca chiusa è una linea scura più un labbro chiaro** (AS-80). *Perché tutti e due:* sulla pelle chiara si vede la linea, su quella scura il labbro. ✅
 
 ### 8.3 Gli abbinamenti vietati
 
-- **Chignon e cappello:** mai insieme.
-- **Altri capelli e cappello:** la parte alta si schiaccia da sola del 20%. ✅
-- **Niente davanti agli occhi:** capelli, cappelli e visiere non li coprono, visti di fronte e di lato a 45 gradi. Lo può controllare un programma, con un raggio verso ogni occhio. ❓
+- **Chignon, coda alta, ricci o ciuffo con un cappello:** mai insieme. Ne uscirebbero.
+- **Altri capelli e cappello:** ciò che il cappello copre si stringe da solo del 20%. Dal suo bordo in giù i capelli restano come sono: si vedono, e stringendosi farebbero spuntare la pelle. Una prova guarda ogni coppia ammessa: niente esce dal cappello. ✅
+- **Niente davanti agli occhi:** capelli, cappelli e visiere non li coprono, visti di fronte e di lato a 45 gradi. Lo guarda una prova, con cinque raggi per occhio. ✅
 - **Gonna, seduti o con il carrello:** si guarda a mano la prima volta. ❓
 
 Le coppie vietate stanno in `wardrobe.json`, forma con forma: «chignon e berretto», non una riga per ogni colore.

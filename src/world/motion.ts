@@ -13,6 +13,8 @@ const SMOOTH = 0.1
 const TURN = 9.5
 /** Sotto questa velocità, in metri al secondo, si guarda dove dice il tratto e non dove si sta andando. */
 const STANDING_SPEED = 0.25
+/** Quanto va più svelto chi è indietro, finché ha recuperato: un decimo in più (7.6). */
+const HURRY = 0.1
 /** Quanta strada fa un ciclo di passi di chi è alto il giusto, in metri. */
 export const STRIDE = 1.5
 
@@ -60,6 +62,8 @@ export class Motion {
   private from = new Float64Array(0)
   private to = new Float64Array(0)
   private times = new Float64Array(0)
+  /** Di quanti secondi si vede in ritardo su ciò che dicono i suoi tratti: chi è arrivato dalla strada, per i primi passi. */
+  private late = new Float64Array(0)
 
   /** Una riga libera, per chi entra. */
   add(height = 1): number {
@@ -73,6 +77,7 @@ export class Motion {
     this.way[row] = 0
     this.placed[row] = 0
     this.looks[row] = NaN
+    this.late[row] = 0
     this.off.fill(0, row * 4, row * 4 + 4)
     // un punto di partenza diverso per ognuno, altrimenti camminerebbero tutti a tempo
     this.step[row] = (row * 0.37) % 1
@@ -120,6 +125,45 @@ export class Motion {
   }
 
   /**
+   * È arrivato da lì: lo si vede partire da quel punto, e non da dove comincia il suo primo tratto a piedi. Quei passi lo mettono in ritardo,
+   * e lo recupera andando un po' più svelto (7.6). Si chiama appena arrivato quel tratto: ciò che c'era prima, fermo lì, non serve più.
+   */
+  comesFrom(row: number, x: number, z: number): void {
+    const next = this.last(row), startX = this.from[next * 2], startZ = this.from[next * 2 + 1], long = Math.hypot(this.to[next * 2] - startX, this.to[next * 2 + 1] - startZ)
+    if (long === 0) return
+    const start = this.times[next * 2], late = (Math.hypot(startX - x, startZ - z) * (this.times[next * 2 + 1] - start)) / long
+    this.head[row] = (next + PLACES - 1) % PLACES
+    this.length[row] = 2
+    this.walks(this.current(row), next, x, z, startX, startZ, start - late, start)
+    this.late[row] = late
+    this.roadX[row] = x
+    this.roadZ[row] = z
+    this.show(row)
+    this.yaw[row] = this.facing(row)
+  }
+  /** Finiti i suoi tratti prosegue fin lì, allo stesso passo. Dà quanti secondi ci mette da `time`; 0 se non stava camminando. */
+  goesOnTo(row: number, x: number, z: number, time: number): number {
+    if (!this.length[row] || this.length[row] === PLACES) return 0
+    const last = this.last(row), startX = this.to[last * 2], startZ = this.to[last * 2 + 1], long = Math.hypot(startX - this.from[last * 2], startZ - this.from[last * 2 + 1])
+    if (!moves(this.kind[last]) || long === 0) return 0
+    const end = this.times[last * 2 + 1], lasts = (Math.hypot(x - startX, z - startZ) * (end - this.times[last * 2])) / long
+    this.walks(row * PLACES + ((this.head[row] + this.length[row]) % PLACES), last, startX, startZ, x, z, end, end + lasts)
+    this.length[row]++
+    return Math.max(0, end + lasts - time)
+  }
+  /** Al posto `at` un tratto a piedi che le regole non mandano: si va da qui a lì, sul piano del tratto `like`. */
+  private walks(at: number, like: number, fromX: number, fromZ: number, toX: number, toZ: number, start: number, end: number): void {
+    this.kind[at] = ACTION.walk
+    this.floors[at] = this.floors[like]
+    this.shelves[at] = NO_SHELF
+    this.pieces[at] = this.lays[at] = 0
+    this.furnitures[at] = NONE
+    this.from[at * 2] = fromX; this.from[at * 2 + 1] = fromZ
+    this.to[at * 2] = toX; this.to[at * 2 + 1] = toZ
+    this.times[at * 2] = start; this.times[at * 2 + 1] = end
+  }
+
+  /**
    * La si vede un po' fuori dalla sua strada, di tanti metri verso est e verso sud: si allunga verso un ripiano, o si scosta. Passi, tempi e
    * caselle restano quelli della strada. `restX` e `restZ`: di quanto lo sarà quando avrà finito. Resta così finché non si dice altro.
    */
@@ -144,6 +188,7 @@ export class Motion {
     this.yaw[row] = this.facing(row)
     this.roadX[row] = this.from[at * 2] = x
     this.roadZ[row] = this.from[at * 2 + 1] = z
+    this.late[row] = 0
     this.lean(row, 0, 0)
     this.look(row, null)
     this.kind[at] = ACTION.idle
@@ -156,11 +201,14 @@ export class Motion {
     const near = 1 - Math.exp(-seconds / SMOOTH)
     for (let row = 0; row < this.used.length; row++) {
       if (!this.used[row] || !this.length[row]) continue
-      while (this.length[row] > 1 && this.times[(row * PLACES + ((this.head[row] + 1) % PLACES)) * 2] <= time) {
+      while (this.length[row] > 1 && this.times[(row * PLACES + ((this.head[row] + 1) % PLACES)) * 2] <= time - this.late[row]) {
         this.head[row] = (this.head[row] + 1) % PLACES
         this.length[row]--
+        // è arrivato: un gesto non aspetta chi era indietro
+        if (!moves(this.action(row))) this.late[row] = 0
       }
-      const dx = (this.targetX(row, time) - this.roadX[row]) * near, dz = (this.targetZ(row, time) - this.roadZ[row]) * near
+      const dx = (this.targetX(row, time - this.late[row]) - this.roadX[row]) * near, dz = (this.targetZ(row, time - this.late[row]) - this.roadZ[row]) * near
+      if (time - this.late[row] > this.start(row)) this.late[row] = Math.max(0, this.late[row] - seconds * HURRY)
       this.roadX[row] += dx
       this.roadZ[row] += dz
       this.show(row)
@@ -187,6 +235,8 @@ export class Motion {
 
   // ------------------------------------------------------------ il tratto in corso
   private current(row: number): number { return row * PLACES + this.head[row] }
+  /** L'ultimo arrivato. */
+  private last(row: number): number { return row * PLACES + ((this.head[row] + this.length[row] - 1) % PLACES) }
   /** Che cosa sta facendo: un numero di `ACTION`. Fermo, se non è ancora arrivato nessun tratto. */
   action(row: number): number { return this.length[row] ? this.kind[this.current(row)] : ACTION.idle }
   /** L'arredo che usa, o `NONE`. */
@@ -237,6 +287,7 @@ export class Motion {
     this.off = bigger(this.off, new Float64Array(rows * 4)); this.looks = bigger(this.looks, new Float64Array(rows))
     this.yaw = bigger(this.yaw, new Float64Array(rows)); this.speed = bigger(this.speed, new Float64Array(rows))
     this.step = bigger(this.step, new Float64Array(rows)); this.way = bigger(this.way, new Float64Array(rows)); this.height = bigger(this.height, new Float64Array(rows))
+    this.late = bigger(this.late, new Float64Array(rows))
     this.used = bigger(this.used, new Uint8Array(rows)); this.placed = bigger(this.placed, new Uint8Array(rows))
     this.head = bigger(this.head, new Uint8Array(rows)); this.length = bigger(this.length, new Uint8Array(rows))
     this.kind = bigger(this.kind, new Uint8Array(places)); this.floors = bigger(this.floors, new Uint8Array(places))

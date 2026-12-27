@@ -89,12 +89,19 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **`format`** è un numero intero che cresce di uno ogni volta che cambia la forma dello stato. Non è la revisione dello slot, che cambia a ogni salvataggio (guida 111).
 
-**Finché la fase 1 non è chiusa `format` resta 1**, anche se lo stato cambia. *Perché:* il gioco non è ancora uscito, e nessuno ha partite da conservare: una conversione per ogni prova sarebbe lavoro buttato. Le partite salvate durante la costruzione possono quindi non aprirsi più. **Da quando Manuel ha approvato la fase 1, ogni cambiamento porta la sua conversione**, e le partite di quel giorno sono le prime che `saves:freeze` mette da parte.
+**Dal 27 dicembre 2026 ogni cambiamento dello stato porta la sua conversione.** 💡 Le partite del formato 1, com'era nella diciottesima unione (`f0c0421`), sono le prime messe da parte da `saves:freeze`: da lì in poi una partita salvata si apre sempre. *Perché già adesso, e non alla fine della fase 1:* Manuel gioca nella vetrina, e le sue partite non si devono perdere. Quelle di prima della sedicesima unione hanno lo stesso numero 1, ma non la fila alle casse: non si aprono, e il gioco lo dice.
+
+**Un numero per ogni unione.** Se in una unione arrivano due rami che cambiano lo stato, i loro cambiamenti stanno nella stessa conversione. *Perché:* conta ciò che è arrivato nella vetrina, dove qualcuno può aver salvato; ciò che sta solo in un ramo non l'ha salvato nessuno.
+
+| Formato | Che cosa è cambiato | Dove si converte |
+|---|---|---|
+| 1 | Il primo messo da parte: lo stato della diciottesima unione, `f0c0421` | – |
+| 2 | I prezzi scelti dal giocatore, `money.prices` (SO-05). In una partita del formato 1 non ce n'è nessuno, perché non si potevano cambiare | `from-1-to-2-prices.ts` |
 
 - **Si converte nel browser, quando si apre.** Una conversione per passo, in `src/rules/saves/`: `from-2-to-3.ts`, `from-3-to-4.ts`. Una partita vecchia le attraversa tutte in fila. Al sito arriva convertita con il primo salvataggio.
-- **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
+- **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Lavora sullo stato già aperto, con le righe al loro posto, e non sulle tabelle per colonne della sezione 2. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
 - **Dopo la conversione i `totals` devono essere quelli del file.** Se non tornano, o se qualcosa manca, la partita non si apre, lo slot resta com'era e si legge il messaggio di PA-119.
-- **Di una partita riaperta si guarda ogni voce.** Deve averle tutte, ognuna del suo tipo, e nessuna in più. I nomi devono esserci nel catalogo, e un arredo deve avere tanti ripiani quanti il suo modello. *Perché:* una partita a cui manca una voce si aprirebbe zitta, andrebbe avanti e si salverebbe sopra quella buona. Finché `format` resta 1 capita davvero: basta aprire la partita di ieri con il gioco di oggi. ✅
+- **Di una partita riaperta si guarda ogni voce.** Deve averle tutte, ognuna del suo tipo, e nessuna in più. I nomi devono esserci nel catalogo, e un arredo deve avere tanti ripiani quanti il suo modello. *Perché:* una partita a cui manca una voce si aprirebbe zitta, andrebbe avanti e si salverebbe sopra quella buona. È così che ci si accorge di una conversione dimenticata. ✅
 - **Poi si guarda che possa andare avanti** (`src/rules/possible.ts`). Un file fatto bene può raccontare una partita che non può esistere: due cose con lo stesso id, nessun proprietario, un'ora che non c'è, una sagoma che non aspetta niente, un arredo fuori dalla griglia o che chiude una via, un ripiano con più pezzi di quanti ce ne stanno, un gesto che nessun incarico chiede, un colore che non esiste. Prima di dire sì si costruiscono pianta, sveglie e vista. *Perché:* aprendola il gioco si fermerebbe, subito o dopo ore, e «Riprova» la riaprirebbe all'infinito. Ciò che non ferma niente non basta a rifiutarla: un conto che non torna lo si dice a mezzanotte ([regole.md](regole.md), 12). ✅ Cambiando a caso 44.000 lettere e voci di partite vere, una per volta, o non si aprono o vanno avanti e si salvano.
 - **Una tabella si conta prima di costruirla.** Le righe che dice di avere devono essere quante sono le sue colonne: se no un numero sbagliato può chiederne miliardi, e finisce la memoria. ✅
 - **Le voci non sono un elenco da ricordare.** La forma di una partita, in `src/rules/saves/state-shape.ts`, è legata al tipo dello stato: se ne manca una il progetto non si compila.
@@ -106,7 +113,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **Tornare alla versione di prima del gioco** si può solo se il formato è lo stesso. Altrimenti non saprebbe aprire le partite salvate nel frattempo, e si corregge andando avanti. Per fermare i salvataggi intanto basta spegnere il sito: le copie aspettano nei browser.
 
-**Anche il catalogo può cambiare il formato.** Prezzi, minuti e attrattiva si cambiano quando si vuole. Misure, lati di accesso, posa, ripiani e spazio di un arredo già uscito no: in qualche partita c'è già, con la merce dentro. Serve una conversione che dica che cosa succede a quei pezzi. L'esempio della guida (pag. 116): dove c'era scritto «24 bottiglie nel frigo» ora servono i ripiani, 8 + 8 + 8. Una prova confronta il catalogo con quello dell'ultimo formato e si ferma se è cambiata una misura.
+**Anche il catalogo può cambiare il formato.** Prezzi, minuti e attrattiva si cambiano quando si vuole. Misure, lati di accesso, posa, ripiani e spazio di un arredo già uscito no: in qualche partita c'è già, con la merce dentro. **Lo stesso vale per un prodotto:** i pezzi di un collo, l'ingombro, la forma e se vuole il freddo non si cambiano. *Perché:* con il riso a 8 pezzi per collo invece di 10 non si apre più nessuna partita che ne ha un collo allo scarico (ME-43), e con un ingombro più grande nessuna che ha il ripiano pieno (ME-15). Serve una conversione che dica che cosa succede a quei pezzi. E ciò che è già uscito non si toglie dal catalogo. L'esempio della guida (pag. 116): dove c'era scritto «24 bottiglie nel frigo» ora servono i ripiani, 8 + 8 + 8. Una prova confronta il catalogo con quello dell'ultimo formato e si ferma se è cambiata una misura.
 
 **Le prove.** Prima di cambiare il formato, `npm run saves:freeze` scrive in `tests/saves/` tutte le partite pronte com'erano. Da lì in poi ogni prova le riapre, controlla i `totals` e le fa andare avanti di un giorno. Fra queste c'è sempre la «prova decisiva» della guida: un ordine pagato in viaggio e una busta a terra.
 
@@ -161,9 +168,9 @@ Il sito guarda la testata: se il `format` è più alto del suo risponde `400`. P
 
 **Copiare uno slot** segue gli stessi passi: il browser sceglie il codice della copia nuova e dice quale ha visto in tutti e due gli slot. Se la risposta si perde, richiede con lo stesso codice. Lo fa il database da solo (`INSERT … SELECT`): il file non torna nel browser. Il `base` della copia nuova è il codice di quella copiata.
 
-**Caricare lo slot 2 o 3** (PA-97). Il gioco non chiede niente solo se lo slot 1 è vuoto, o se c'è ancora la copia scritta nel `base` di quella che si carica. Se nel browser ne aspetta una per lo slot 1, conta quella. Mentre si gioca quindi chiede sempre: lo slot 1 ha appena ricevuto la partita di adesso. *Perché non si guarda la data:* una copia conservata, o arrivata in ritardo, ha la data di oggi anche se dentro è vecchia. ✅ Con la data si perdeva una partita in più di metà delle storie.
+**Caricare lo slot 2 o 3** (PA-97). Il gioco non chiede niente solo se lo slot 1 è vuoto, o se c'è ancora la copia scritta nel `base` di quella che si carica. Se nel browser ne aspetta una per lo slot 1, conta quella. Mentre si gioca si perde anche ciò che è cambiato dopo l'ultima copia, quindi chiede quasi sempre. *Perché non si guarda la data:* una copia conservata, o arrivata in ritardo, ha la data di oggi anche se dentro è vecchia. ✅ Con la data si perdeva una partita in più di metà delle storie.
 
-**Caricare lo slot 1 mentre si gioca** riapre la sua ultima copia, anche se aspetta ancora nel browser. Prima non se ne fa una nuova, e si chiede sempre: si perde ciò che è venuto dopo (PA-97).
+**Caricare lo slot 1 mentre si gioca** riapre la sua ultima copia, anche se aspetta ancora nel browser. Prima non se ne fa una nuova, e si chiede: si perde ciò che è venuto dopo (PA-97). Se non è cambiato niente si riapre e basta (SC-152).
 
 **Eliminare uno slot.** La conferma mostra la copia del sito e **tutte** quelle che aspettano in questo browser per quello slot, anche di un'altra scheda aperta (PA-98, SC-215). La richiesta porta:
 
@@ -311,7 +318,7 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 | Appena si entra in una partita nuova | 1 | PA-30 |
 | Ogni 2 minuti veri di gioco attivo | 1 | PA-88, PA-89 |
 | Appena finito un salto | 1 | PA-83 |
-| Con «Esci» | 1 | PA-99. È l'unico salvataggio che aspetta il sito (SC-221). Dopo 10 secondi senza risposta si può uscire lo stesso: la copia resta qui (PA-100) |
+| Con «Esci» | 1 | PA-99. È l'unico salvataggio che aspetta il sito (SC-221), e con lui aspetta anche le copie fatte a mano che non sono ancora arrivate. Appena un invio non riesce, e al massimo dopo 10 secondi, si può uscire lo stesso: la copia resta qui (PA-100). Uscendo lo stesso se ne fa un'ultima, con ciò che si è giocato dopo, e la si aspetta al massimo 3 secondi 💡: se il negozio si è bloccato non nascerebbe mai, e non si uscirebbe più |
 | Prima di caricare lo slot 2 o 3, se si sta giocando | 1 | PA-96. Chi vuole conservarla in un altro slot aspetta che arrivi (PA-118) |
 | Appena aperta la copia dello slot 2 o 3 | 1 | PA-96. Quella negli slot manuali resta com'è. *Perché subito:* anche chiudendo il browser un attimo dopo, «Continua» riapre la partita da lì (PA-E11) |
 | Con «Salva qui» | 1, 2 o 3 | PA-90, PA-91. Non fa aspettare: la copia nasce qui e parte da sola, e intanto si gioca (SC-221) |
@@ -325,6 +332,7 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 - **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104. Ciò che non è stato scritto o tolto si rifà con la copia dopo.
 - **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
 - Durante il salto si aspetta la fine.
+- **Finché si decide se tornare alla copia dello slot 1** non ne nascono altre da sole, né ogni due minuti né nascondendo la pagina 💡. *Perché:* ne prenderebbero il posto, e non ci sarebbe più niente a cui tornare. Chiudendo la pagina la copia si fa lo stesso: chi chiude non ha ancora scelto.
 - **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
 - **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta vale quella di prima; se il sito non la prenderebbe, la copia parte senza.
 - **Una partita nuova, o la copia dello slot 2 o 3, ha bisogno del sito**, a meno che qui aspetti già una copia per lo slot 1: solo lui sa che cosa c'è lì. Senza risposta non cambia niente (SC-12).
@@ -402,6 +410,7 @@ Si parte dal codice di AI Giants (`src/server/auth`, `account`, `http`), già co
 - Si contano in memoria, per nome scritto e per indirizzo. L'indirizzo è quello che dà Cloudflare (`CF-Connecting-IP`); per IPv6 si conta tutta la rete /64, perché chi ne ha una ha miliardi di indirizzi.
 - Un nome che non esiste si comporta come uno vero: stesso messaggio, stesso conto, stesso tempo. Il calcolo della password si fa comunque.
 - Un tentativo conta appena arriva, e si toglie se era giusto o se il sito non ha saputo rispondere. *Perché:* altrimenti cento tentativi mandati insieme passerebbero tutti prima della prima risposta.
+- Nel nome, un carattere che il database non sa scrivere diventa «�», come nei salvataggi (10): è un nome sbagliato come gli altri, e conta. *Perché:* altrimenti sembrerebbe un guasto del sito, e quei tentativi non finirebbero mai.
 - Il decimo sbagliato riceve ancora «non corretti»; dall'undicesimo si legge quanto manca. Chi prova durante l'attesa non la allunga, e finita quella si riparte da zero. «Di fila» vale per un giorno.
 - **Il browser in cui quell'account è già entrato ha un conto suo** (PA-08), con un cookie firmato, come in AI Giants. Vale finché non si sceglie «Esci dall'account». *Perché:* altrimenti chiunque conosca un nome utente può chiudere fuori il suo proprietario, sbagliando apposta ogni quarto d'ora.
 

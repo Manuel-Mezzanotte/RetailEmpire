@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getFurniture, getGoods, getProduct } from '@/catalog'
 import { margin } from '@/shared/money'
-import { EXAMPLES, FakeShop, PAGES, readPage } from '@/stand-in/rules'
+import { EXAMPLES, FakeShop, PAGES, readPage, type Examples } from '@/stand-in/rules'
 import { format, sayCard, sayReason } from '@/text'
 import { GAME } from './fake-wire'
 
 const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-const { checkout, opening, skipped, prices, account, ledger, level } = EXAMPLES
+const { skipped, prices, account, ledger, level } = EXAMPLES, { checkout, opening } = PAGES
 const { hour, clock, fullMoney } = format.it
 /** Lo spazio che non va a capo si legge come uno normale. */
 const euros = (cents: number): string => fullMoney(cents).replaceAll('\u00a0', ' ')
@@ -19,7 +19,7 @@ const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) =>
 test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura e dei soldi dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
   for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level'] as const) {
-    const { full, empty } = EXAMPLES[page]
+    const { full, empty }: Examples = page === 'checkout' ? checkout : page === 'opening' ? opening : EXAMPLES[page]
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])
   }
@@ -50,7 +50,7 @@ test('formati.md, 6: «Apertura» è la finestrella disegnata in SC-133', () => 
   // al primo minuto di una partita sono le 07:00: si può saltare solo a ciò che deve ancora venire (PA-78)
   assert.deepEqual(opening.empty.skips.map((one) => [one.before, hour(one.at), one.passed]), [[0, '08:00', false], [30, '07:30', false], [60, '07:00', true], [180, '05:00', true]])
   assert.equal(sayCard(opening.empty.says, 'it'), 'Chiuso. La prima volta si apre a mano.')
-  assert.equal(opening.empty.can.open?.code, 'open.noCheckout')
+  assert.equal(opening.empty.can.open?.code, 'open.nothing')
   assert.ok(opening.empty.week.every((day) => day.length === 1 && day[0].from === 8 * 60 && day[0].to === 20 * 60), 'PA-59')
 })
 

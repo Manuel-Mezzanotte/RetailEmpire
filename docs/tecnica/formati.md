@@ -164,6 +164,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `place.landingBlocked` | `furniture` | CO-54, 8 |
 | `place.noFront` | `furniture`; `side`: `front`, `back`, o `around` se si usa da tutti i lati; `others` | CO-54, 9 |
 | `place.closesWay` | `to`: l'arredo, `entrance` o `dock`; `others` | CO-54, 10 |
+| `place.linesMeet` | `furniture`: la cassa che ha già davanti quella casella | CO-54, 10 bis |
 | `place.truckBlocked`, `place.carBlocked` | –; `furniture` | CO-54, 11 e 12 |
 | `place.tooMany` | `max` | CO-54, 13 |
 | `money.short` | `missing` | CO-54, 14; ME-102; SO-14 |
@@ -184,10 +185,12 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `shelf.tooBig`, `shelf.tooTall` | – | ME-102 |
 | `restock.full` | – | ME-102 |
 | `restock.nothing` | `product`, `arrives` se è in viaggio | ME-102 |
+| `restock.aboard` | `product` | ME-102: è arrivata, ma aspetta sul camion che si faccia posto (ME-35) |
 | `rack.needed` | `product`; `keeps`: che scaffale gli serve nel retro, `normal`, `cold` o `frozen` | ME-102 |
 | `takeBack.noRoom` | `units` | ME-102 |
 | `takeBack.nothing`, `store.nothing`, `putBack.nothing` | – | Il ripiano, lo scarico o le mani sono vuoti 💡 |
 | `walk.noWay` | – | PA-38 |
+| `open.nothing` | – | PA-127: mancano la cassa e le buste |
 | `open.noCheckout` | – | PA-64 |
 | `open.noBags` | `then`, come in `product.missing` (sezione 7) | PA-127 |
 | `skip.open`, `skip.noOpening`, `skip.always` | – | PA-85 |
@@ -448,7 +451,7 @@ export interface ShelfCard {
 | `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. In cima ciò che non ha ancora un ripiano, o un modulo: `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio. Ciò che non va ha il suo motivo, in fondo (SC-61) |
 | `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
-| `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57) |
+| `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57). La chiede anche la scheda di uno scaffale del retro, che dice quanti colli aspettano lì (ME-46) |
 
 **Le pagine dell'apertura e dei soldi** arrivano nel giro 3.
 
@@ -482,6 +485,7 @@ export interface ShelfCard {
 | `owner.idle`, `owner.going` | – | «Non stai facendo niente.», «Stai andando dove hai cliccato.» 💡 |
 | `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |
 | `owner.restock`, `owner.takeBack`, `owner.putBack`, `owner.store` | `product`: quello di questo viaggio | «Stai rifornendo: Burro.», «Stai riportando indietro: Burro.», «Stai rimettendo a posto: Burro.», «Stai portando in magazzino: Burro.» 💡 |
+| `owner.serve` | `furniture`: la cassa | «Stai servendo: Cassa 1.» Anche mentre ci va, e senza nessuno in fila (PA-34) 💡 |
 | `dock.holding` | `crates`: quelli rimasti sul camion | Lo scarico, il primo che vale: «2 colli sono rimasti sul camion: fai posto e scendono da soli.» |
 | `dock.full` | – | «Lo scarico è pieno.» 💡 |
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |
@@ -492,7 +496,7 @@ export interface ShelfCard {
 | `shop.closedUntil` | `at`, `today`; `closing`, se dentro c'è ancora qualcuno | «Chiuso. Riapre lunedì alle 08:00.» |
 | `shop.closedAlways` | `closing` | «Chiuso finché non premi “Apri ora”.» |
 | `shop.notYetOpened` | – | «Chiuso. La prima volta si apre a mano.» |
-| `shop.cannotOpen` | `closing`; `why`, il motivo: `open.noCheckout` o `open.noBags` | «Chiuso. Per aprire serve una cassa pronta.» |
+| `shop.cannotOpen` | `closing`; `why`, il motivo: `open.nothing`, `open.noCheckout` o `open.noBags` | «Chiuso. Per aprire serve una cassa pronta.» |
 
 `left` è a minuti interi, per eccesso: un minuto cominciato conta intero. *Perché:* come `minute`, la scheda torna una volta al minuto.
 
@@ -522,7 +526,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | Codice, fase 1 | Livello | Dati |
 |---|---|---|
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
-| `checkout.bags` | `warning`; dal giro 3 `urgent`, se per questo qualcuno aspetta o non si può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
+| `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
 | `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `aboard`, è arrivata ma aspetta sul camion che si faccia posto (ME-35); `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |
@@ -537,7 +541,7 @@ Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", 
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
-**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128). Il loro `id` sta sotto lo zero, perché le regole danno solo numeri da 1 in su, e non si mandano mai con `notice.read`. I primi due portano alle impostazioni, che sono una pagina di chi apre la partita e non delle regole: `{ page: { page: 'settings' } }`.
+**Tre avvisi li aggiunge la pagina**, non le regole, e non finiscono nel salvataggio: `save.failing`, `urgent` (PA-104); `game.slow`, `info` (SC-154); `game.updated`, `info`, con il pulsante «Ricarica» (SC-128). Il loro `id` sta sotto lo zero, perché le regole danno solo numeri da 1 in su, e non si mandano mai con `notice.read`. Finché durano contano nella campana e stanno in cima alla sua finestrella: che sono letti lo ricorda la pagina. I primi due portano alle impostazioni, che sono una pagina di chi apre la partita e non delle regole: `{ page: { page: 'settings' } }`.
 
 ---
 

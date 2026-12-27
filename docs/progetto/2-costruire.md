@@ -109,7 +109,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-17 · Il prezzo è solo del suolo.** Comprende anche l'asfalto (CO-126); edificio, corsie, posti auto e luci si pagano a parte. Ogni terreno si può usare per il negozio, per il magazzino o per le auto. `fase 2 · guida 60, dec. 41`
 
-**CO-126 · Il piazzale si allarga da solo.** Un terreno è prato finché non lo si compra; appena pagato è già asfaltato e unito al piazzale, senza niente in mezzo. Posti auto, corsie, marciapiedi, lampioni e aiuole ce li mette il giocatore, dove vuole (CO-81). L'asfalto non si compra mai: c'è già anche nelle caselle libere del lotto di partenza (CO-07), e resta dove si toglie qualcosa, anche un pezzo di edificio. *Perché: il terreno è subito utile, e la forma del parcheggio resta una scelta.* `fase 2 · guida 60, dec. 41`
+**CO-126 · Il piazzale si allarga da solo.** Un terreno è prato finché non lo si compra; appena pagato è già asfaltato e unito al piazzale, senza niente in mezzo: spariscono anche gli alberi e i cespugli del prato, compresi quelli che si ritrovano troppo vicini (AS-68). Posti auto, corsie, marciapiedi, lampioni e aiuole ce li mette il giocatore, dove vuole (CO-81). L'asfalto non si compra mai: c'è già anche nelle caselle libere del lotto di partenza (CO-07), e resta dove si toglie qualcosa, anche un pezzo di edificio. *Perché: il terreno è subito utile, e la forma del parcheggio resta una scelta.* `fase 2 · guida 60, dec. 41`
 
 **CO-18 · 💡 Il terreno non si rivende.** *Perché: sopra ci sono edificio e corsie; toglierlo lascerebbe pezzi di negozio sul terreno di un altro.* `fase 2 · guida 60`
 
@@ -295,6 +295,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | 8 | Occupa lo spazio d'arrivo di una scala o di un ascensore | «Lascia libero l'arrivo: Scala fissa 1» |
 | 9 | A un arredo, questo o un altro, manca la fila libera (CO-47) | «Non resta spazio davanti: Cassa 1», «Non resta spazio dietro: Cassa 1», e per ciò che si usa da tutti i lati «Non resta spazio intorno: Stender circolare 1»; se è quello che si ha in mano, senza il nome: «Non resta spazio dietro». Se manca sia davanti sia dietro, si dice davanti |
 | 10 | Chiude una via di clienti, squadra o merce | «Chiude la strada verso: Cassa 1 e altri 3»; se è quello che si ha in mano, «Qui non ci si arriva»; se non c'è un arredo da nominare, «Chiude la strada verso l'ingresso» o «Chiude la strada verso lo scarico» |
+| 10 bis | Una cassa avrebbe davanti la stessa casella di un'altra: le due file comincerebbero dallo stesso punto (CL-91). Vale anche se si sposta o si ruota | «Qui la fila finirebbe contro un'altra: Cassa 1» |
 | 11 | Chiude la via del camion | «Il camion non arriva più allo scarico» |
 | 12 | Chiude la via di un posto auto già collegato | «Chiude la strada verso: Posto auto standard 5» |
 | 13 | Ci sono già 1.500 arredi (CO-109) | «Hai raggiunto il massimo di 1.500 arredi» |

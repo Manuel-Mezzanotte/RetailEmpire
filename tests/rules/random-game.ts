@@ -14,7 +14,7 @@ const YARD = 52
 const ids = Object.keys(MODELS), goods = Object.keys(PRODUCTS)
 
 /** Un generatore qualsiasi (mulberry32): quello del gioco serve alle regole. */
-function dice(seed: number): (n: number) => number {
+export function dice(seed: number): (n: number) => number {
   let at = seed >>> 0
   return (n) => {
     at = (at + 0x6d2b79f5) >>> 0

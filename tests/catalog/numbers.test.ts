@@ -40,6 +40,8 @@ test('i numeri di PA-58 e PA-59: al massimo tre fasce al giorno, all’ora o all
 
 test('regole.md, 9: una fila ha quattro caselle dritte dopo la prima, e ventidue al massimo; sta a quattro caselle dalle porte, e se è piena si aspetta da tre passi', () => {
   assert.deepEqual([catalog.LINE_STRAIGHT, catalog.LINE_LONGEST, catalog.LINE_FROM_DOOR, catalog.LINE_JOINS_FROM], [4, 22, 4, 3])
+  // CL-86: 0,25 minuti a pezzo, almeno 1,2, più 1 minuto per pagare. CL-159: una busta ogni dieci pezzi
+  assert.deepEqual([catalog.SCAN, catalog.PAYING, catalog.BAG_HOLDS], [{ each: 250, least: 1_200 }, 1_000, 10])
 })
 
 test('i numeri di SO-08: x è 7 volte ciò che il prezzo ha in più di 1,17 volte il consigliato', () => {

@@ -8,6 +8,8 @@ import type { Topic } from '../sentences'
 const { money, count, hour, clock, weekday } = format.it
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 const moment = (now: Time): string => `giorno ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`
+/** Un momento vero, nell'ora di chi legge. */
+const date = ({ year, month, day, minutes }: { year: number; month: number; day: number; minutes: number }): string => `${day} ${MONTHS[month]} ${year}, ${clock(minutes)}`
 
 export const saves = {
   /** Nel menu (PA-14, SC-21). */
@@ -28,12 +30,23 @@ export const saves = {
       // una copia a cui il giocatore non ha dato un nome si chiama con il suo momento (PA-92)
       unnamed: ({ now }: { now: Time }) => `Giorno ${count(dayOf(now))}, ${hour(now)}`,
       moment: ({ now }: { now: Time }) => `Giorno ${count(dayOf(now))}, ${weekday(dayOf(now))} ${hour(now)}`,
-      // quando si è salvata davvero, nell'ora di chi legge
-      date: ({ year, month, day, minutes }: { year: number; month: number; day: number; minutes: number }) => `${day} ${MONTHS[month]} ${year}, ${clock(minutes)}`,
-      // PA-103
-      unsynced: 'Da sincronizzare',
+      // quando si è salvata davvero
+      date: (at: Parameters<typeof date>[0]) => date(at),
     },
     buttons: { load: 'Carica' },
+  },
+  /** A che punto è la copia più nuova (PA-103). */
+  state: { words: { saved: 'Salvato', waiting: 'In attesa', unsynced: 'Da sincronizzare' } },
+  /** «Partita», nelle impostazioni (SC-151): si salva a mano (SC-152) e si esce (PA-99, PA-100). */
+  page: {
+    words: {
+      last: (at: Parameters<typeof date>[0]) => `Ultimo salvataggio: ${date(at)}`,
+      saveIn: ({ slot }: { slot: number }) => `Salva nello slot ${slot}`,
+      name: 'Nome',
+      // che cosa succede scegliendo «Esci lo stesso»
+      stays: 'Il sito non risponde. La partita resta in questo browser e parte la prossima volta.',
+    },
+    buttons: { saveHere: 'Salva qui', save: 'Salva', saving: 'Salvo la partita…', leave: 'Esci', leaveAnyway: 'Esci lo stesso' },
   },
   /** Riaprire una copia (PA-96), e perché non si può (PA-119, SC-191). */
   load: {

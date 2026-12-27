@@ -41,15 +41,15 @@ export function Tablet<Section extends string>({ symbol, sections, open, name, o
       className="absolute inset-0 grid place-items-center bg-black/20"
       onPointerDown={({ target, currentTarget }) => { outside.current = target === currentTarget }}
       onPointerUp={({ target, currentTarget }) => { outside.current &&= target === currentTarget }}
-      // il secondo di un doppio clic su «Costruisci» cade qui, perché sotto il puntatore intanto è comparso il tablet: non lo chiude
-      onClick={({ detail }) => { if (outside.current && detail < 2) onClose() }}
+      onClick={() => { if (outside.current) onClose() }}
     >
       <section
         ref={box}
         role="dialog"
         aria-label={name}
         tabIndex={-1}
-        className="flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:var(--color-bar-balance)] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
+        // un livello a parte: ciò che dentro sta davanti, come i titoli di una tabella che scorre, non copre l'avviso che gli passa sopra (SC-129)
+        className="isolate flex h-tablet-height w-tablet-width flex-col overflow-hidden rounded-3xl bg-frame p-2 pt-0 text-white shadow-2xl outline-none [--color-ring:var(--color-bar-balance)] transition-[translate,opacity] duration-200 ease-out starting:translate-y-10 starting:opacity-0 motion-reduce:transition-none"
       >
         <header className="flex h-12 shrink-0 items-center gap-5 pr-1 pl-3 whitespace-nowrap">
           <ShopSymbol symbol={symbol} />

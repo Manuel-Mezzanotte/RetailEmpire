@@ -1,4 +1,4 @@
-// La scheda di un arredo. Finché non è pronto è quella del pacco: quale delle due sia lo dice `page` (docs/tecnica/formati.md, 6).
+// La scheda di un arredo. Finché non è pronto è quella del pacco, e una cassa pronta ha la sua: quale sia lo dice `page` (docs/tecnica/formati.md, 6).
 import { PAPER_BAGS, getFurniture, getGoods, holds } from '../../catalog'
 import type { PageRequest } from '../../shared/pages'
 import type { FurniturePage, ShelfCard, ThingPage } from '../../shared/pages/furniture'
@@ -11,22 +11,27 @@ import { onDisplay } from '../goods/count'
 import { isStorage } from '../goods/storage'
 import { ownerOf } from '../people/owner'
 import { leftToBuild } from '../plan/building'
-import { holdsBags } from '../plan/kinds'
+import { holdsBags, isCheckout } from '../plan/kinds'
 import type { FurnitureState, ShelfState, State } from '../state'
 import { whyNotWork } from '../tasks/jobs'
 import { isBringing } from '../tasks/restock'
+import { checkoutPage } from './checkout'
 import { HIDDEN, wholeMinutes } from './parts'
 
 export function furniture(state: State, { of }: PageRequest): ThingPage | null {
   const piece = state.furniture.find(({ id }) => id === of)
   if (!piece) return null
-  return piece.state === 'ready' ? readyPage(state, piece) : parcelPage(state, piece)
+  if (piece.state !== 'ready') return parcelPage(state, piece)
+  return isCheckout(piece.model) ? checkoutPage(state, piece) : readyPage(state, piece)
 }
 
-/** Ciò che le due schede hanno uguale. */
-const common = (state: State, piece: FurnitureState) =>
+/** Ciò che le schede hanno uguale. */
+export const common = (state: State, piece: FurnitureState) =>
   ({ at: state.now, id: piece.id, model: piece.model, number: piece.number, paid: piece.paid, resale: resaleOf(piece) })
-const cans = (state: State, piece: FurnitureState) => ({ move: whyNotMove(state, piece), sell: whyNotSell(state, piece) })
+export const cans = (state: State, piece: FurnitureState) => ({ move: whyNotMove(state, piece), sell: whyNotSell(state, piece) })
+
+/** Il proprietario sta già portando qualcosa lì (SC-57). */
+export const isComing = (state: State, piece: FurnitureState): boolean => piece.shelves.some(({ label }) => label !== null && isBringing(state, label, piece.id))
 
 function parcelPage(state: State, piece: FurnitureState): ParcelPage {
   const says: Saying = piece.wake !== null
@@ -40,8 +45,7 @@ function parcelPage(state: State, piece: FurnitureState): ParcelPage {
 
 function readyPage(state: State, piece: FurnitureState): FurniturePage {
   const shelves = shelfCards(state, piece), says = isStorage(getFurniture(piece.model)) ? aboutModules(shelves) : aboutShelves(shelves)
-  const coming = piece.shelves.some(({ label }) => label !== null && isBringing(state, label, piece.id))      // SC-57
-  return { page: 'furniture', ...common(state, piece), says, coming, shelves, can: cans(state, piece) }
+  return { page: 'furniture', ...common(state, piece), says, coming: isComing(state, piece), shelves, can: cans(state, piece) }
 }
 
 /** I ripiani di un arredo pronto, o i suoi moduli: nella sua scheda, e in «Magazzino» (SC-81). */

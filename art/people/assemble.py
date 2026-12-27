@@ -6,12 +6,24 @@ from mathutils import Matrix, Vector
 from people import clips
 from people.body import body
 from people.carried import CARRIED
+from people.girth import widen
 from people.piece import ZONES, bake
 from people.skeleton import BONES, NAMES, REST, SIDES, palm
 from people.wardrobe import PIECES
 from style import people as S
 
 FPS = 30
+# Le ombre di un pezzo si cuociono addosso a una persona sola, con uno di questi per ogni altra parte: non con tutto il guardaroba insieme.
+WITH = {'body': 'body', 'hair': 'hair_quiff', 'top': 'top_hoodie', 'pants': 'pants_jeans', 'shoes': 'shoes_low'}
+# Sulla testa del corpo l'ombra dei capelli non c'è: ogni taglio ne farebbe una diversa, e a un calvo resterebbe quella di un altro.
+BARE = ('body', 'hat', 'glasses')
+
+
+def beside(piece, made):
+    """Ciò che una persona ha addosso insieme a questo pezzo, mentre se ne cuociono le ombre."""
+    part = piece.name.split('_')[0]
+    worn = [name for which, name in WITH.items() if which != part and not (which == 'hair' and part in BARE)]
+    return [q for q in made if q.name in worn]
 
 
 def open_pose():
@@ -44,7 +56,8 @@ def to_blender(piece, rig, name):
     me.normals_split_custom_set_from_vertices([Vector(n) for n in piece.n])
     rows = [[z, 0, round(s, 4), q] for z, s, q in zip(piece.zone, piece.shade, piece.spare)]
     me.attributes.new('_DATA', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.array(rows, 'f').ravel())
-    me.attributes.new('_STOUT', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.array(piece.stout, 'f').ravel())
+    # già negli assi del gioco: di questo numero il programma che scrive il file non sa che è uno spostamento
+    me.attributes.new('_STOUT', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.array([(x, z, -y) for x, y, z in piece.stout], 'f').ravel())
     layer, at = me.uv_layers.new(name='UVMap'), np.empty(len(me.loops), 'i')
     me.loops.foreach_get('vertex_index', at)
     layer.data.foreach_set('uv', np.array(piece.uv, 'f')[at].ravel())
@@ -92,7 +105,7 @@ def record(rig, name, seconds, pose_at):
 
 def people(phase):
     bpy.context.scene.render.fps = FPS
-    rig, sums, pose = skeleton(), [0, 0], open_pose()
+    rig, most, pose = skeleton(), [{}, {}], open_pose()
     points = []
     for lod, tag in enumerate(('near', 'far')):
         made, held = [make(lod) for make in (body, *PIECES)], [make(lod) for make in CARRIED]
@@ -100,10 +113,13 @@ def people(phase):
             if piece in held:
                 bake(piece, [], {b: Matrix.Identity(4) for b in NAMES})
             else:
-                bake(piece, [q for q in made if q is not piece], pose)
+                bake(piece, beside(piece, made), pose)
+            widen(piece)
             to_blender(piece, rig, f'{piece.name}_{tag}')
             points.append(f'{piece.name}_{tag}')
-            sums[lod] += piece.triangles() if piece in made else 0
+            part = piece.name.split('_')[0]
+            if piece in made:
+                most[lod][part] = max(most[lod].get(part, 0), piece.triangles())
             print(f'·   {piece.name}_{tag}: {piece.triangles()} triangoli')
     rig.animation_data_create()
     for name, info in clips.MOTIONS.items():
@@ -115,7 +131,8 @@ def people(phase):
     rig['zones'] = ZONES
     # il centro del palmo, da muovere con l'osso della mano: già negli assi del gioco
     rig['palms'] = [round(v, 4) for x in (1, -1) for v in (lambda q: (q.x, q.z, -q.y))(palm(x))]
-    entry = {'triangles': sums, 'zones': [z['name'] for z in ZONES], 'points': points}
+    # la persona più pesante che si può vestire: di ogni parte il pezzo più fitto
+    entry = {'triangles': [sum(parts.values()) for parts in most], 'zones': [z['name'] for z in ZONES], 'points': points}
     return entry, {'export_animations': True, 'export_animation_mode': 'ACTIONS', 'export_force_sampling': True, 'export_frame_step': 1,
                    'export_optimize_animation_size': False, 'export_skins': True, 'export_rest_position_armature': True,
                    'export_anim_single_armature': True, 'export_texcoords': True}

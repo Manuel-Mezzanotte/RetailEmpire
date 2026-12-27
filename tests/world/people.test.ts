@@ -45,6 +45,7 @@ test('AS-79: i capelli seguono la testa quando si gira o si china, e la pelle no
     const go = moving(model, wear)
     for (const i of verticesOf(wear)) {
       if (wear.data[i * 4 + 3] === 255) marked++
+      if (pointOf(wear, i)[1] < 1.11) continue                          // sotto il mento i capelli lunghi scendono sulle spalle: lì seguono anche il petto (M24)
       for (const line of lines) {
         const rest = pointOf(wear, i), head = carriedBy(model, 'head', rest, line)
         assert.ok(far(go(i, line), head) < 0.001, `${name}: un punto è a ${(far(go(i, line), head) * 100).toFixed(1)} cm da dove lo porta la testa`)
@@ -115,7 +116,7 @@ test('CO-124: chi in pausa viene spostato da una posa sta già in piedi nella ca
   assert.ok(play.clock.still)
   const [who, row] = [...play.rows].find(([, one]) => motion.action(one) === ACTION.walk) ?? assert.fail('non cammina nessuno'), from = { x: motion.x[row], z: motion.z[row] }
   // com'è disegnato: dove sta, quanto conta la posa di adesso, e di quanto le gambe si allungano verso i piedi
-  const drawn = (): { x: number; z: number; pose: number; weight: number; legs: number } => { const [x, , z, , , pose, weight, , , , , , ...legs] = table.image.data.subarray(row * 16, row * 16 + 16); return { x, z, pose, weight, legs: Math.max(...legs.map(Math.abs)) } }
+  const drawn = (): { x: number; z: number; pose: number; weight: number; legs: number } => { const [x, , z, , , pose, weight, , , , , , ...legs] = table.image.data.subarray(row * 20, row * 20 + 16); return { x, z, pose, weight, legs: Math.max(...legs.map(Math.abs)) } }
   says(segment(who, { action: ACTION.walk, atOnce: true, fromX: from.x, fromZ: from.z, toX: from.x + 2, toZ: from.z, end: 0.33 }))
   play.tick(0)
   cast.update(0, true)

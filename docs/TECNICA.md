@@ -487,7 +487,9 @@ Aprono il gioco in un momento preciso: `npm run dev`, poi `/dev/ready/first-frid
 | `first-day` | Lunedì, ore 07:00, negozio vuoto | 1 |
 | `first-furniture` | Lunedì, ore 08:58, con i 1.500 € dell'inizio: tre pacchi da montare e due sagome in viaggio. La cassa arriva dopo due minuti. Le mosse sono tutte del giocatore, senza comandi di sviluppo | 1 |
 | `first-fridge` | Il negozio di prova della guida (CA-E9): cassa con 100 buste, due scaffali, il frigo 017 con 24 bottiglie di latte | 1 |
+| `first-bags` | Lunedì, ore 09:30: una cassa ancora senza buste, e allo scarico un collo di buste e uno di riso. Nel retro uno scaffale vuoto, dove ci sta tutto | 1 |
 | `first-delivery` | Lunedì, ore 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. Il latte non ha posto, perché vuole un arredo freddo | 1 |
+| `first-line` | Lunedì, ore 08:34: il negozio è aperto, tre clienti in fila e nessuno alla cassa. Nella cassa 100 buste, altre 100 nel retro. È la partita del primo scontrino | 1 |
 | `full-plan` | I 26 arredi di CO-E7, pieni; nelle casse le buste. Nella fase 1 al posto dei due 037, che arrivano nella 2, ci sono due scaffali 002, rivolti anche loro a nord. Alla fine della fase anche una vetrata, una finestra e due pareti dipinte | 1 |
 | `saturday` | Un supermercato nel sabato pieno | 2 |
 | `night-shift` | Una squadra intera, con un turno che passa la mezzanotte | 3 |

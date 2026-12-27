@@ -160,3 +160,45 @@ test('negozio-3d, 7.3: chi entra compare già al posto giusto, girato dalla part
   assert.deepEqual([motion.x[row], motion.z[row]], [12, 20])
   assert.equal(motion.yaw[row], Math.PI / 2)
 })
+
+test('negozio-3d, 7.6: chi arriva parte un metro prima, sul marciapiede, e recupera in dieci metri andando un decimo più svelto', () => {
+  const motion = new Motion(), row = motion.add(), other = motion.add(), AHEAD = 0.23
+  // le regole lo mettono fermo sull'ultima riga, e nello stesso messaggio lo fanno partire verso nord; l'altro fa la stessa strada senza ritardo
+  for (const who of [row, other]) {
+    motion.push(who, segment(1, { action: ACTION.idle, fromX: 0, fromZ: 20, toX: 0, toZ: 19, start: 0, end: 0 }), 0, -AHEAD)
+    motion.push(who, walk(0, 20, 0, 19, 0), 0, -AHEAD)
+  }
+  motion.comesFrom(row, 0, 21)
+  assert.deepEqual([motion.x[row], motion.z[row], motion.yaw[row]], [0, 21, Math.PI])
+  let sent = 1, before = 21, fastest = 0, slowest = Infinity, waiting = 0, reached = Infinity
+  run(motion, -AHEAD, 6, (time) => {
+    // ogni passo arriva quando le regole cominciano il prossimo: per la vista, un quarto di secondo prima
+    if (sent < 16 && time >= sent * 0.4 - AHEAD) { for (const who of [row, other]) motion.push(who, walk(0, 20 - sent, 0, 19 - sent, sent * 0.4), 0, time); sent++ }
+    const speed = (before - motion.z[row]) / FRAME
+    before = motion.z[row]
+    if (time < 0) assert.equal(motion.z[row], 21, 'si è mosso prima del suo tratto')
+    fastest = Math.max(fastest, speed)
+    if (time > 1 && time < 5.8) slowest = Math.min(slowest, speed)
+    waiting = Math.max(waiting, motion.waiting(row))
+    if (motion.z[row] - motion.z[other] < 0.02) reached = Math.min(reached, time)
+  })
+  assert.ok(fastest < 2.5 * 1.1 + 0.01 && slowest > 2.49, `va da ${slowest.toFixed(2)} a ${fastest.toFixed(2)} metri al secondo`)
+  assert.ok(reached > 3.5 && reached < 4.1, `ha recuperato dopo ${reached.toFixed(1)} secondi`)
+  assert.ok(waiting <= 3 && motion.lost === 0, `aspettano ${waiting} tratti`)
+})
+
+test('negozio-3d, 7.6: se dopo i primi passi c’è subito un gesto, chi era indietro lo comincia insieme alle regole e non lo finisce dopo', () => {
+  const motion = new Motion(), row = motion.add()
+  motion.push(row, walk(0, 20, 0, 19, 0), 0, 0)
+  motion.comesFrom(row, 0, 21)
+  motion.push(row, walk(0, 19, 0, 18, 0.4), 0, 0)
+  motion.push(row, segment(1, { action: ACTION.take, fromX: 0, fromZ: 18, toX: 0, toZ: 17, start: 0.8, end: 2.3 }), 0, 0)
+  motion.push(row, walk(0, 18, 0, 19, 2.3), 0, 0)
+  let began = Infinity, ended = Infinity
+  run(motion, 0, 3, (time) => {
+    if (motion.action(row) === ACTION.take) began = Math.min(began, time)
+    else if (began < Infinity) ended = Math.min(ended, time)
+  })
+  assert.ok(began > 1 && began < 1.2, `comincia a ${began.toFixed(2)}`)
+  assert.ok(ended < 2.33, `finisce a ${ended.toFixed(2)}`)
+})

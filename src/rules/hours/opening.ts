@@ -2,8 +2,8 @@
 import { PAPER_BAGS } from '../../catalog'
 import type { Reason } from '../../shared/reasons'
 import { beside } from '../beside'
-import { bagsIn, remedyFor } from '../notices/troubles'
-import { holdsBags } from '../plan/kinds'
+import { closing, opened } from '../customers/arrivals'
+import { checkoutsOf, hasBags, remedyFor } from '../notices/troubles'
 import { planOf, roomUse } from '../plan/plan'
 import type { ShopState, State } from '../state'
 import { setWake } from '../time/wakes'
@@ -13,10 +13,12 @@ import { isWithin, nextEnd, nextStart, type Week } from './week'
 export type WhyNotOpen = Extract<Reason, { readonly code: `open.${string}` }>
 /** Perché non si può aprire, il primo motivo che vale; `null` se si può. Scaffali vuoti, o nessuno alla cassa, non c'entrano (PA-65). */
 export function whyNotOpen(state: State): WhyNotOpen | null {
-  const checkouts = state.furniture.filter((piece) => piece.state === 'ready' && holdsBags(piece.model))
-  if (checkouts.length === 0) return { code: 'open.noCheckout' }                                       // PA-64
-  // nessuna busta: qualunque cassa le riceva, si apre (PA-127)
-  return checkouts.some((piece) => bagsIn(piece) > 0) ? null : { code: 'open.noBags', ...remedyFor(state)(PAPER_BAGS) }
+  if (hasBags(state)) return null
+  const remedy = remedyFor(state)(PAPER_BAGS)
+  // qualunque cassa riceva le buste, si apre (PA-127)
+  if (checkoutsOf(state).length > 0) return { code: 'open.noBags', ...remedy }
+  // le buste che ci sono già, o che arrivano, non mancano: allora manca solo la cassa (PA-64)
+  return { code: remedy.then === 'order' ? 'open.nothing' : 'open.noCheckout' }
 }
 
 /** «Apri ora»: fino alla prossima fine di fascia (PA-62). La prima volta l'orario comincia a valere (PA-60). */
@@ -64,11 +66,12 @@ export function isSomeoneInside(state: State): boolean {
 
 /** Anche mentre chiude: chi stava andando alla cassa o all'uscita continua a farlo (PA-75). */
 function open(state: State, byHand: boolean): void {
-  const { shop } = state
+  const { shop } = state, closedSince = shop.since
   shop.waiting = false
   shop.byHand = byHand
   shop.since = state.now
   become(state, 'open')
+  opened(state, closedSince)
   awaitHours(state)
 }
 function close(state: State, byHand: boolean): void {
@@ -76,6 +79,7 @@ function close(state: State, byHand: boolean): void {
   shop.byHand = byHand
   shop.since = state.now
   become(state, isSomeoneInside(state) ? 'closing' : 'closed')
+  closing(state)
   awaitHours(state)
 }
 function become(state: State, now: ShopState['state']): void {

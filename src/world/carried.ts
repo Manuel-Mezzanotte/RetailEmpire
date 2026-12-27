@@ -1,7 +1,7 @@
 // Ciò che una persona ha con sé (AS-89, AS-90, decisione 64; docs/tecnica/negozio-3d.md, 4.2 e 7.5). Un pezzo appena preso lascia il
 // ripiano, segue la mano per un attimo e sparisce nell'inventario del cliente, che si legge cliccandolo. Il collo di chi rifornisce passa
-// fra le sue braccia quando le mani lo toccano, e resta lì, o a terra mentre fa altro. Chi ha pagato ha la busta. Calcolo puro: dove sono
-// le mani lo dice chi muove la persona.
+// fra le sue braccia quando le mani lo toccano, e resta lì, o a terra mentre fa altro; un pezzo ne esce, passa per la mano e arriva sul
+// ripiano, o il contrario. Chi ha pagato ha la busta. Calcolo puro: dove sono le mani lo dice chi muove la persona.
 import type { CatalogId } from '../shared/basics'
 import type { Holding } from '../shared/frame'
 import type { Goods, Loose } from './goods'
@@ -9,6 +9,8 @@ import { turnBetween } from './motion'
 
 /** Un pezzo appena preso raggiunge la mano, la segue e sparisce: quanto dura ogni parte, in secondi. Con meno tempo fa tutto più in fretta. */
 const REACHES = 0.18, FOLLOWS = 0.22, VANISHES = 0.2
+/** Se poi va nel collo, nella mano ci passa appena. In quanto va dalla mano al ripiano quando lo si posa. E quant'è piccolo dentro il collo. */
+const TO_CRATE = { reaches: 0.1, follows: 0.08 } as const, PLACES = 0.15, INSIDE = 0.5
 /**
  * In quanto un collo compare a terra, o vuoto ci sparisce; in quanto passa dalle braccia a terra, e viceversa, girando intorno a chi lo porta;
  * e in quanto passa fra le braccia e il suo posto, quando le mani lo toccano. In secondi.
@@ -23,12 +25,22 @@ const TURNS = 0.4
 export interface Spot { readonly x: number; readonly y: number; readonly z: number; readonly turn: number; readonly scale: number }
 /** Un collo sta fra le due braccia, che si muovono, o fermo in un posto. */
 export type Where = 'arms' | Spot
-/** Le mani di una persona, adesso: dove sta il collo fra le braccia, e dove un pezzo tenuto nella destra. E dove sta lei. */
-export interface Hands { crate(): Spot; piece(product: CatalogId): Spot; body(): readonly [x: number, z: number] }
+/**
+ * Le mani di una persona, adesso: dove sta il collo fra le braccia, e dove un pezzo tenuto nella destra. E lei: dove si è fermata, e dove si
+ * vede il corpo, che davanti a un'anta fa un passo di lato.
+ */
+export interface Hands { crate(): Spot; piece(product: CatalogId): Spot; stands(): readonly [x: number, z: number]; body(): readonly [x: number, z: number] }
 
 /** `round`: fra le braccia è girato dall'altra parte. Una scatola è uguale davanti e dietro: si tiene come la si trova, senza farla girare. */
 interface Crate { readonly loose: Loose; readonly where: Where; readonly from: Where; readonly since: number; readonly lasts: number; readonly round: boolean }
-interface Taken { readonly loose: Loose; readonly from: Spot; readonly since: number; readonly haste: number }
+/**
+ * Un pezzo che passa per la mano: da un posto sul ripiano, o dal collo; e poi in un altro posto, nel collo, o in nessuno, perché sparisce.
+ * `turn`: resta sempre girato come sul ripiano. Gli istanti: quando parte, da quando segue la mano, quando la lascia e quando arriva.
+ */
+interface Piece {
+  readonly loose: Loose; readonly from: Spot | 'crate'; readonly to: Spot | 'crate' | null; readonly turn: number
+  readonly since: number; readonly held: number; readonly leaves: number; readonly arrives: number
+}
 
 /** Quanto ci mette un collo a passare fra due posti fermi, o quasi. */
 export const passing = (from: Spot, to: Spot): number => Math.max(HANDS_OVER, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z) / FASTEST)
@@ -37,7 +49,7 @@ export class Carried {
   private crate: Crate | null = null
   /** I colli che vanno a un posto, e quando ci arrivano spariscono: lì si vede quello del ripiano. */
   private passing: readonly Crate[] = []
-  private taken: readonly Taken[] = []
+  private pieces: readonly Piece[] = []
   /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
   private laid: { readonly at: Spot; readonly by: number } | null = null
   private paid = false
@@ -84,16 +96,25 @@ export class Carried {
     this.laid = { at: to, by }
     if (same) this.crate = null
   }
-  /** La mano ha toccato un pezzo che stava lì, all'istante `since`. Il gesto finisce a `by`: il pezzo sparisce prima che la persona riparta. */
-  take(product: CatalogId, from: Spot, since: number, by: number): void {
+  /**
+   * La mano ha toccato un pezzo che stava lì, all'istante `since`. Il gesto finisce a `by`: il pezzo sparisce prima che la persona riparta.
+   * `stows`: invece di sparire vola nel collo, in tanti secondi.
+   */
+  take(product: CatalogId, from: Spot, since: number, by: number, stows?: number): void {
     if (by <= since) return
-    const haste = Math.max(1, (REACHES + FOLLOWS + VANISHES) / (by - since))
-    this.taken = [...this.taken, { loose: this.loose(product, false), from, since, haste }]
+    const { reaches, follows } = stows === undefined ? { reaches: REACHES, follows: FOLLOWS } : TO_CRATE, last = stows ?? VANISHES
+    const haste = Math.max(1, (reaches + follows + last) / (by - since)), held = since + reaches / haste, leaves = held + follows / haste
+    this.pieces = [...this.pieces, { loose: this.loose(product, false), from, to: stows === undefined ? null : 'crate', turn: from.turn, since, held, leaves, arrives: leaves + last / haste }]
+  }
+  /** Un pezzo esce dal collo all'istante `since`, è nella mano a `held`, e quando la mano tocca, a `by`, è già al suo posto sul ripiano. */
+  give(product: CatalogId, to: Spot, since: number, held: number, by: number): void {
+    const leaves = Math.max(by - PLACES, (since + by) / 2)
+    this.pieces = [...this.pieces, { loose: this.loose(product, false), from: 'crate', to, turn: to.turn, since, held: Math.min(held, leaves), leaves, arrives: by }]
   }
   /** Ciò che si stava muovendo non si vede più: il gesto si è interrotto, e ogni cosa è di nuovo dove dicono le regole. */
   giveBack(holds: Holding | null, time: number): void {
-    for (const { loose } of [...this.taken, ...this.passing]) this.goods.drop(loose)
-    this.taken = []
+    for (const { loose } of [...this.pieces, ...this.passing]) this.goods.drop(loose)
+    this.pieces = []
     this.passing = []
     this.laid = null
     this.hold(holds, time)
@@ -107,16 +128,22 @@ export class Carried {
       place(one, time, hands)
       return true
     })
-    if (!this.taken.length) return
-    this.taken = this.taken.filter(({ loose, from, since, haste }) => {
-      const passed = (time - since) * haste, left = 1 - Math.max(0, passed - REACHES - FOLLOWS) / VANISHES
-      if (left <= 0) { this.goods.drop(loose); return false }
-      const to = hands.piece(loose.product)
-      move(loose, from, to, Math.min(1, passed / REACHES))
-      loose.turn = to.turn
-      loose.scale *= left
+    if (this.pieces.length) this.pieces = this.pieces.filter((one) => {
+      if (time > one.arrives - 1e-6) { this.goods.drop(one.loose); return false }
+      this.pass(one, time, hands)
       return true
     })
+  }
+  /** Un pezzo adesso: verso la mano, nella mano, o dalla mano al suo posto. */
+  private pass({ loose, from, to, turn, since, held, leaves, arrives }: Piece, time: number, hands: Hands): void {
+    const hand = hands.piece(loose.product), out = time > leaves, other = out ? to : from, box = this.crate?.loose
+    // dentro il collo; se il collo non c'è più, si resta nella mano
+    const there: Spot = other === 'crate' ? (box ? { x: box.x, y: box.y, z: box.z, turn, scale: hand.scale * INSIDE } : hand) : other ?? { ...hand, scale: 0 }
+    const part = Math.max(0, Math.min(1, out ? (time - leaves) / (arrives - leaves) : (time - since) / Math.max(held - since, 1e-6)))
+    move(loose, out ? hand : there, out ? there : hand, part)
+    // fra il collo e la mano fa un arco, e gira intorno a chi lavora
+    if (other === 'crate' && part < 1) bend(loose, out ? hand : there, out ? there : hand, part, hands.body())
+    loose.turn = turn
   }
   /** La persona non c'è più. */
   drop(): void {
@@ -145,18 +172,20 @@ function around(from: Spot, to: Spot, part: number, [bodyX, bodyZ]: readonly [nu
   const out = (Math.max(0, keeps - far) / (far + 0.03)) * Math.sin((Math.PI / 2) * (part < near ? part / near : (1 - part) / (1 - near)))
   return [x * out, z * out]
 }
+/** Strada facendo una cosa si alza un po', e non passa attraverso chi la porta. */
+function bend(loose: Loose, from: Spot, to: Spot, part: number, body: readonly [number, number]): void {
+  const [x, z] = around(from, to, part, body)
+  loose.x += x
+  loose.z += z
+  loose.y += ARC * Math.hypot(to.x - from.x, to.z - from.z) * Math.sin(Math.PI * part)
+}
 /** Un collo adesso: fermo dove sta, o mentre ci va. */
 function place({ loose, where, from, since, lasts, round }: Crate, time: number, hands: Hands): void {
   const arms = hands.crate(), held: Spot = round ? { ...arms, turn: arms.turn + Math.PI } : arms, at = (one: Where): Spot => (one === 'arms' ? held : one)
   const after = (long: number): number => (lasts > 0 ? Math.min(1, Math.max(0, (time - since) / long)) : 1), part = after(lasts), turned = after(where === 'arms' ? Math.max(lasts, TURNS) : lasts)
   const to = at(where), start = turned < 1 ? at(from) : to
   move(loose, start, to, part)
-  if (part < 1) {
-    const [x, z] = around(start, to, part, hands.body())
-    loose.x += x
-    loose.z += z
-    loose.y += ARC * Math.hypot(to.x - start.x, to.z - start.z) * Math.sin(Math.PI * part)
-  }
+  if (part < 1) bend(loose, start, to, part, hands.stands())
   // mezzo giro non si vede: si prende la strada più corta fra le due
   const turn = turnBetween(start.turn, to.turn), short = Math.abs(turn) > Math.PI / 2 ? turn - Math.sign(turn) * Math.PI : turn
   loose.turn = turned < 1 ? start.turn + short * turned : to.turn

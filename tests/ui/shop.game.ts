@@ -126,7 +126,7 @@ test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i 
     const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => node.getAttribute('aria-label') ?? node.textContent ?? ''))
     const screen = page.locator('.fixed.inset-0').first()
     // niente voci grigie, niente «presto»: Finanze arriva con i soldi, il «?» con il manuale, e l'ingranaggio c'è solo se ha che cosa aprire
-    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti'])
+    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Aperto', 'Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti'])
     assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
     await build(page).click()
     const sections = await names(tablet(page).getByRole('navigation').first())

@@ -1,12 +1,14 @@
 // Le vie da non chiudere (CO-51, CO-52) e lo spazio davanti agli arredi (CO-47), sulla pianta come sarebbe dopo. Si parte dagli ingressi
 // e dallo scarico, e ci si allarga su tutte le caselle a cui si arriva: da capo, per ogni casella che la sagoma attraversa.
-import { BLOCK_ROWS, getFurniture } from '../../catalog'
-import { COLUMNS, cellNumber } from '../../shared/basics'
+import { getFurniture } from '../../catalog'
+import { cellNumber } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
-import { canUse, cellsAround, cellsByDock, closedSide, type ClosedSide } from '../plan/access'
+import { canUse, cellsAround, cellsByDock, cellsToUse, closedSide, type ClosedSide } from '../plan/access'
 import { FACINGS, NOWHERE, cellBeside } from '../plan/cells'
+import { isCheckout } from '../plan/kinds'
 import { named } from '../plan/names'
 import { canStand, noWall, roomUse, type Placed, type Plan, type Walkers } from '../plan/plan'
+import { LAST_ROW } from '../plan/street'
 
 /** La pianta come sarebbe dopo, con ogni arredo già al suo posto: in `stand` contano anche le sagome, e ciò che si ha in mano (CO-49). */
 export type Trial = Pick<Plan, 'structure' | 'furniture' | 'rooms' | 'doors' | 'stand' | 'passes'>
@@ -74,12 +76,19 @@ export function closes(trial: Trial): Reason | null {
   if (furniture.length > 0) return { code: 'place.closesWay', to: named(furniture[0]), others: furniture.length - 1 }
   return entrance ? { code: 'place.closesWay', to: 'entrance', others: 0 } : dock ? { code: 'place.closesWay', to: 'dock', others: 0 } : null
 }
+/**
+ * La riga 10 bis: una cassa, `piece`, che avrebbe davanti la stessa casella di un'altra. Le due file comincerebbero da lì, e una casella è
+ * di una fila sola (CL-91). Contano anche quelle che devono ancora arrivare.
+ */
+export function linesMeet(trial: Trial, piece: Placed): Reason | null {
+  if (!isCheckout(piece.model)) return null
+  const paysAt = (one: Placed): number | undefined => cellsToUse(trial, one, 'customers').at(0), here = paysAt(piece)
+  const other = trial.furniture.find((one) => one !== piece && isCheckout(one.model) && paysAt(one) === here)
+  return other ? { code: 'place.linesMeet', furniture: named(other) } : null
+}
 /** La riga 7: davanti e dietro ogni porta ci si deve poter stare (CO-48). */
 export const doorBlocked = (trial: Trial): Reason | null =>
   (trial.doors.some(({ cells }) => cells.some((cell) => !canStand(trial, cell, 'squad'))) ? { code: 'place.doorBlocked' } : null)
-
-/** L'ultima riga dell'isolato, quella lungo la strada: a piedi si arriva da lì. */
-const LAST_ROW = Array.from({ length: COLUMNS }, (_, i) => cellNumber({ col: 1, row: BLOCK_ROWS, floor: 0 }) + i)
 
 /** Le caselle a cui si arriva da queste, in quattro direzioni (CO-52), restando fuori dalle stanze, dentro, o senza limiti. */
 function reach(trial: Trial, from: readonly number[], walkers: Walkers, where: 'outdoors' | 'indoors' | 'everywhere'): Uint8Array {

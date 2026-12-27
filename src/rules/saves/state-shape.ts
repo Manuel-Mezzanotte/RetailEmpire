@@ -6,8 +6,8 @@ import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
-  HistoryState, InLine, KindTotal, LedgerRow, Line, LineState, MoneyState, NoticeCode, NoticeState, Part, PersonState, PieceState, PlanState, PriceState, RoomState, ShelfState,
-  ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, WallTint,
+  HistoryState, InLine, KindTotal, LateState, LedgerRow, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, Paying, PersonState, PhotoState, Picking,
+  PieceState, PlanState, PriceState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -18,6 +18,7 @@ const stay = either(
   object<Extract<Stay, { readonly at: 'atDock' }>>({ at: oneOf('atDock'), crate: whole }),
   object<Exclude<Stay, { readonly at: 'atDock' }>>({ at: oneOf('inStockroom', 'onShelf'), furniture: whole, shelf: whole }),
 )
+const onShelf = object<OnShelf>({ at: oneOf('onShelf'), furniture: whole, shelf: whole })
 const parts = list(object<Part>({ place: stay, units: whole }))
 const lines = list(object<Line>({ product, units: whole, price: whole }))
 const moneyKind = oneOf('sale', 'goods', 'furniture', 'works', 'land', 'resale')
@@ -33,12 +34,20 @@ const furniture = such(object<FurnitureState>({
 const visit = object<VisitState>({
   group: whole, day: whole, taken: lines, leaving: flag,
   list: list(object<ArticleState>({ product, units: whole, went: maybe(oneOf('taken', 'missing', 'price', 'without')) })),
-  aim: maybe(object<AimState>({ furniture: whole, shelf: whole, since: whole, place: maybe(whole) })),
+  aim: maybe(object<AimState>({ furniture: whole, shelf: whole, product, since: whole, place: maybe(whole) })),
 })
+const working = either(
+  object<Building>({ kind: oneOf('build'), furniture: whole }),
+  either(object<Handling>({ kind: oneOf('take', 'put'), product, parts }), object<Scanning>({ kind: oneOf('scan'), checkout: whole, customer: whole })),
+)
+const shopping = either(
+  object<Picking>({ kind: oneOf('pick'), product, units: whole, price: whole, place: onShelf }),
+  either(object<Missing>({ kind: oneOf('miss'), product, went: oneOf('missing', 'price', 'without'), place: maybe(onShelf) }), either(object<Waiting>({ kind: oneOf('wait'), place: onShelf }), object<Paying>({ kind: oneOf('pay'), checkout: whole }))),
+)
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
   facing, heading: maybe(facing), goal: maybe(whole), goods: list(object<Carried>({ product, units: whole, home: maybe(stay) })),
-  gesture: maybe(either(object<Building>({ kind: oneOf('build'), furniture: whole }), object<Handling>({ kind: oneOf('take', 'put'), product, parts }))),
+  gesture: maybe(either(working, shopping)),
   visit: maybe(visit),
 })
 
@@ -46,9 +55,15 @@ type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
 const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
 const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
+/** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. */
+const bags = { furniture: thing, units: whole }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
 const notice = byCode<NoticeState>({
+  'checkout.unserved': object<Of<'checkout.unserved'>>({ ...told, code: oneOf('checkout.unserved'), about: whole, data: object({ furniture: thing, waiting: whole }) }),
   'checkout.bags': object<Of<'checkout.bags'>>({
-    ...told, code: oneOf('checkout.bags'), about: whole, data: either(object({ furniture: thing, units: whole, ...remedy }), object({ furniture: thing, units: whole, ...arriving })),
+    ...told, code: oneOf('checkout.bags'), about: whole, data: either(
+      either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })),
+      either(either(object({ ...bags, ...remedy, ...opening }), object({ ...bags, ...arriving, ...opening })), either(object({ ...bags, ...remedy, ...customers }), object({ ...bags, ...arriving, ...customers }))),
+    ),
   }),
   'shop.nothingToSell': object<Of<'shop.nothingToSell'>>({ ...told, code: oneOf('shop.nothingToSell'), about: none, data: object({}) }),
   'product.missing': object<Of<'product.missing'>>({ ...told, code: oneOf('product.missing'), about: product, data: either(object(remedy), object(arriving)) }),
@@ -82,6 +97,9 @@ export const GAME: Shape<State> = object<State>({
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
   tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
+  visits: object<VisitsState>({
+    ...awake, photo: maybe(object<PhotoState>({ asked: list(product), shown: list(product) })), late: list(object<LateState>({ group: whole, day: whole, at: whole })), inside: list(whole),
+  }),
   lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
     start: whole, balance: whole, prices: list(object<PriceState>({ product, price: whole })),

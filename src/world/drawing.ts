@@ -7,6 +7,7 @@ import type { CatalogId, Cell, Edge, Slot } from '../shared/basics'
 import type { Thing, WorldEvent } from '../shared/world'
 import { Building, buildingIn } from './building'
 import { Camera } from './camera'
+import { Cargo } from './cargo'
 import { Cast } from './cast'
 import { Fetching } from './fetching'
 import { Furniture, companyOf } from './furniture'
@@ -41,13 +42,14 @@ import { circleAt } from './stage'
 import { Stock } from './stock'
 import { Surroundings } from './surroundings'
 import { Tags, sayings } from './tags'
+import { Takings } from './takings'
 import { Truck } from './truck'
 
 /** Tutto ciò che dipende dalla qualità: se la si cambia, si rifà da capo dalla copia del negozio. */
 interface Things {
   readonly level: Level; readonly wardrobe: Wardrobe; readonly palette: Palette
   readonly light: Light; readonly around: Surroundings; readonly ground: Ground; readonly building: Building; readonly front: ShopFront; readonly furniture: Furniture; readonly parcels: Parcels
-  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly truck: Truck; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
+  readonly prints: Prints; readonly goods: Goods; readonly stock: Stock; readonly tags: Tags; readonly truck: Truck; readonly cargo: Cargo; readonly marks: Marks; readonly inHand: InHand; readonly signs: Signs; readonly outline: Outline
   /** `null` finché il file delle persone non c'è. */
   readonly cast: Cast | null
 }
@@ -65,6 +67,8 @@ export class Drawing implements Painter {
   private scene: Scene | null = null
   private things: Things | null = null
   private near = true
+  /** Gli incassi che stanno salendo dalle casse. */
+  private readonly takings = new Takings()
 
   constructor(canvas: HTMLCanvasElement, private readonly tell: (event: WorldEvent) => void, models: ModelSource) {
     this.renderer = new Renderer(canvas, this.camera, LEVELS[this.now.quality], (event) => {
@@ -84,6 +88,7 @@ export class Drawing implements Painter {
   /** Anche quando cambia la qualità, o riparte la scheda grafica: si rifà tutto dalla copia del negozio. */
   build(scene: Scene): void {
     this.dispose()
+    this.takings.clear()
     this.scene = scene
     this.now = scene.settings
     const level = LEVELS[this.now.quality], palette = new Palette(), wardrobe = new Wardrobe(level, palette), { library, renderer } = this, { shop } = scene.play
@@ -100,7 +105,7 @@ export class Drawing implements Painter {
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock), truck = new Truck(library.vehicles, palette, wardrobe)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, marks: new Marks(), signs: new Signs(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null, truck.recipe),
     }
@@ -109,6 +114,7 @@ export class Drawing implements Painter {
     prints.draw(this.now.language)
     things.light.cover(landOf(shop.structure.lots))
     this.lands = landsOf(shop.structure.lots)
+    around.bought(this.lands)
     this.showFloor(scene, things)
     furniture.between(shop.structure)
     for (const slot of shop.furniture.keys()) this.put(scene, things, slot)
@@ -157,14 +163,17 @@ export class Drawing implements Painter {
       // ciò che nessuno ha portato con le sue mani arriva dal camion (AS-101)
     } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf, change.by === undefined)
     else if (change.is === 'dock') this.fillDock(scene, things, change.by === undefined)
+    else if (change.is === 'cargo') things.cargo.told(change.crates)
     else if (change.is === 'colors') {
       things.furniture.repaint()
       things.goods.repaint()
       this.showFloor(scene, things)
     } else if (change.is === 'price') things.tags.again()
+    else if (change.is === 'receipt') this.takings.add(change.checkout, change.total)
     else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
       this.lands = landsOf(change.structure.lots)
+      things.around.bought(this.lands)
       this.showFloor(scene, things)
       for (const slot of things.furniture.between(change.structure)) this.put(scene, things, slot)
       this.fillDock(scene, things)
@@ -201,24 +210,26 @@ export class Drawing implements Painter {
   draw(seconds: number, lived = seconds): boolean {
     const { scene, things } = this
     if (!scene || !things) return false
-    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cast, inHand } = things, { view } = this.camera
+    const { level, light, around, ground, furniture, parcels, building, front, goods, tags, truck, cargo, cast, inHand } = things, { view } = this.camera
     this.near = seesNear(level, view.distance, this.near)
     if (view.floor !== this.floor) this.showFloor(scene, things)
     cast?.update(lived, this.near)
     if (inHand.update(scene, view.floor)) light.stale = true
     if (furniture.update(this.near, view.floor)) light.stale = true
     if (parcels.update(scene.play, { floor: view.floor, near: this.near, seconds: lived, calm: this.now.calm })) light.stale = true
+    if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
+    cargo.update(truck)
     if (goods.update(this.near, lived, this.now.calm)) light.stale = true
     tags.update(view.floor)
-    if (truck.update(scene.play, this.near)) light.moved(truck.now?.x ?? 0, truck.now?.z ?? 0)
     const hiding = around.update(this.camera.eye(), view, this.lands, this.near, seconds), moving = building.update(view.turn, scene.wallsUp, seconds) || hiding
     if (front.update((side) => building.highAt(side))) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
     things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast, truck }, { floor: view.floor, near: this.near, ...this.size })
     this.mark(scene, things)
+    const rising = this.takings.update(seconds)
     this.sign(scene, things)
     this.renderer.draw(light.wantsShadow())
-    return moving
+    return moving || rising
   }
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
@@ -244,10 +255,13 @@ export class Drawing implements Painter {
     marks.done()
   }
 
-  /** Le scritte sopra gli arredi. Se due si coprono, si legge quella di ciò che si sta montando, poi quella di chi arriva prima. */
+  /** Le scritte sopra gli arredi. Se due si coprono, si legge quella di ciò che si sta montando, poi quella di chi arriva prima, poi l'incasso. */
   private sign({ play, settings: { language } }: Scene, { signs, furniture, parcels }: Things): void {
     const toScreen = (x: number, y: number, z: number): { x: number; y: number } => this.camera.toScreen(x, y, z)
-    signs.show([...minutesLeft(parcels.underWay, language, toScreen), ...countdowns(furniture.waiting.values(), this.floor, play.clock.time * 1000, language, toScreen)])
+    signs.show([
+      ...minutesLeft(parcels.underWay, language, toScreen), ...countdowns(furniture.waiting.values(), this.floor, play.clock.time * 1000, language, toScreen),
+      ...this.takings.signs((slot) => furniture.get(slot), { floor: this.floor, distance: this.camera.view.distance, language, calm: this.now.calm, toScreen, scale: this.camera.scale }),
+    ])
   }
 
   /** Quanto è costato l'ultimo fotogramma, per le prove di carico. */

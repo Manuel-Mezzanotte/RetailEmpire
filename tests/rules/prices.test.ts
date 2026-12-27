@@ -36,9 +36,9 @@ test('SO-04: da un centesimo a dieci volte il consigliato', () => {
   for (const price of [1, 1_600, 159]) { must(state, setPrice('fresh-milk', price)); sound(state); assert.equal(priceOf(state, 'fresh-milk'), price) }
   for (const price of [0, -1, 1_601]) assert.deepEqual(order(state, setPrice('fresh-milk', price)), range)
   // un prezzo è di qualcosa che si vende: le buste no (decisione 66), e nemmeno un arredo
-  assert.deepEqual(order(state, setPrice('paper-bags', 10)), { ok: false, why: { code: 'impossible' } })
-  assert.throws(() => order(state, setPrice('fridge-single-door', 10)))
-  assert.throws(() => order(state, setPrice('fresh-milk', 1.5)))
+  for (const [product, price] of [['paper-bags', 10], ['fridge-single-door', 10], ['fresh-milk', 1.5]] as const) {
+    assert.deepEqual(order(state, setPrice(product, price)), { ok: false, why: { code: 'impossible' } }, product)
+  }
   assert.deepEqual(state.money.prices, [{ product: 'fresh-milk', price: 159 }], 'chi è stato rifiutato non ha cambiato niente')
 })
 

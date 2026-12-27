@@ -3,7 +3,8 @@
 Blender --background --factory-startup --python art/preview.py -- scena.json cartella
 
 La scena è un JSON: `things` (file, piece, at, turn, open, colors, lod, stock), `walls` (at, turn, piece, high, colors), `people` (file, at,
-turn, clip, time, wear, skin, face, load), `views` (name, target, distance, turn), `floor`, `brand`. `piece` serve ai file con tanti pezzi: truck.
+turn, clip, time, wear, skin, hair, face, stout, load), `views` (name, target, distance, turn), `floor`, `brand`.
+`piece` serve ai file con tanti pezzi: truck. `stout` è la corporatura: 0 media, 1 molto robusta.
 `stock` dice il prodotto di ogni ripiano e quanti pezzi: {"1": ["spaghetti", 26]}. `load` è il prodotto del collo portato in mano.
 Luce, inclinazione e campo visivo sono quelli di docs/tecnica/negozio-3d.md, 5.3 e 6.1. Le immagini non vanno in git.
 """
@@ -297,6 +298,22 @@ def wall(piece, brand):
     return root
 
 
+# Sotto un cappello i capelli si stringono verso il centro della testa, ognuno quanto dice il suo quarto numero (negozio-3d.md, 4.4).
+UNDER_HAT, SHRINKS = Vector((0, 0, 1.39)), 0.2
+
+
+def shape_up(me, stout, hat):
+    """Corporatura e cappello, nella forma di partenza: come nel gioco, prima che le ossa la muovano."""
+    at = np.array([v.co for v in me.vertices], float).reshape(-1, 3)
+    if stout and '_STOUT' in me.attributes:                         # nel file è scritto negli assi del gioco
+        x, y, z = values(me.attributes['_STOUT'], 3).T
+        at += np.stack([x, -z, y], 1) * stout
+    if hat:
+        at += (np.array(UNDER_HAT) - at) * SHRINKS * values(me.attributes['_DATA'], 4)[:, 3:4]
+    me.vertices.foreach_set('co', at.astype('f').ravel())
+    me.update()
+
+
 def person(who, brand):
     """Una persona di people.glb: vestita, colorata, ferma in un istante di un movimento."""
     before, acts = set(bpy.data.objects), set(bpy.data.actions)
@@ -316,6 +333,10 @@ def person(who, brand):
     carried = (rig.matrix_world @ rig.pose.bones['prop'].matrix).translation.copy()
     x, y, z = rig['palms'][:3]
     hung = held['hand_l'] @ Vector((x, -z, y)) - Vector((x, -z, y))  # di quanto si è spostato il palmo: ciò che pende non si gira
+    hatted = any(piece.startswith('hat_') for piece in wear)
+    for o in new:
+        if o.type == 'MESH':
+            shape_up(o.data, who.get('stout', 0), hatted and o.name.startswith('hair_'))
     graph = bpy.context.evaluated_depsgraph_get()
     root = bpy.data.objects.new('person', None)
     bpy.context.scene.collection.objects.link(root)

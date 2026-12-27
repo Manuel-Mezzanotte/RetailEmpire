@@ -3,21 +3,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { BAGS, DELIVERY, FULL, list, openCard } from './cards-tools'
 import { cutWhenLonger, hardToRead, resize, settled, tooSmall, where, whereStill } from './looking'
-import { button, inShop, lines, point, tablet } from './shop-page'
+import { button, inShop, lines, tablet } from './shop-page'
 import { card, SMALLEST, USUAL } from './states'
 
-const DELIVERY = 'rules=real&game=first-delivery'
 const spots = (page: Page): Locator => card(page).getByRole('listitem')
 
-/** Clicca una casella, e aspetta la scheda che si apre. */
-async function open(page: Page, name: string, col: number, row: number): Promise<string[]> {
-  const { x, y } = await point(page, col, row)
-  await page.mouse.click(x, y)
-  await page.getByRole('region', { name, exact: true }).waitFor()
-  return lines(card(page))
-}
-const openDock = (page: Page, english = false): Promise<string[]> => open(page, english ? 'Loading dock' : 'Scarico', 18, 9)
+const openDock = (page: Page, english = false): Promise<string[]> => openCard(page, english ? 'Loading dock' : 'Scarico', 18, 9)
 /**
  * Chiude la scheda, porta la vista altrove, e aspetta che si fermi: il negozio è un disegno, quindi si confrontano due fotografie. In pausa lì
  * non si muove altro.
@@ -35,6 +28,14 @@ async function look(page: Page, key: 'p' | '0'): Promise<void> {
   }
   assert.fail('la vista non si ferma')
 }
+/**
+ * Preme Spazio appena nella scheda si legge una cosa. Lo fa la pagina, e non la prova: con il computer occupato la prova arriva un secondo dopo, e
+ * il proprietario è già in fondo al negozio, dove la vista non lo può più mettere in mezzo.
+ */
+const pauseAt = (page: Page, words: string): Promise<void> => page.evaluate(async (awaited) => {
+  while (!document.querySelector('section[aria-labelledby]')?.textContent?.replaceAll('\u00a0', ' ').includes(awaited)) await new Promise((done) => requestAnimationFrame(done))
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }))
+}, words)
 /** Porta la vista sul proprietario, che così sta in mezzo, e lo clicca. */
 async function openOwner(page: Page, english = false): Promise<string[]> {
   await look(page, 'p')
@@ -62,6 +63,8 @@ test('SC-59: dello scarico si leggono i sei posti, uno per uno e disposti come s
 test('SC-57 e SC-59: «Porta in magazzino», o Invio, manda il proprietario; i colli spariscono uno alla volta e la scheda non si muove; ciò che non ha un posto resta, e si legge perché', async () => {
   await inShop(async (page) => {
     await openDock(page)
+    // nella finestra più piccola un motivo lungo va su due righe: il suo posto resta anche quando non si può più leggere
+    await resize(page, SMALLEST)
     const all = async () => ({ card: await whereStill(card(page)), spots: await Promise.all((await spots(page).all()).map(where)), next: await where(button(page, 'Aggiungi uno scaffale')) })
     const before = await all(), pressing = await where(button(page, 'Porta in magazzino')), coming = card(page).getByText('La stai già portando dentro.')
     await page.keyboard.press('Enter')
@@ -77,9 +80,61 @@ test('SC-57 e SC-59: «Porta in magazzino», o Invio, manda il proprietario; i c
     await card(page).getByText('Qui c’è 1 collo.').waitFor()
     assert.deepEqual((await spots(page).allInnerTexts()).map((text) => text.split('\n')[0]), ['Libero', 'Libero', 'Libero', 'Latte fresco', 'Libero', 'Libero'])
     assert.equal(await button(page, 'Porta in magazzino').isEnabled(), false)
-    await card(page).getByText('Non c’è posto per 24 pezzi').waitFor()
+    assert.deepEqual((await lines(card(page))).slice(-3), ['Porta in magazzino', 'Latte fresco: serve uno scaffale refrigerato', 'Aggiungi uno scaffale'])
     assert.deepEqual([await all(), await where(button(page, 'Porta in magazzino'))], [before, pressing], 'la scheda si è mossa da sola')
   }, DELIVERY)
+})
+
+test('ME-46: anche la scheda di uno scaffale del retro dice quanti colli aspettano allo scarico e ha «Porta in magazzino»; dato un modulo a un prodotto che è lì, è il pulsante principale; la scheda non si muove', async () => {
+  await inShop(async (page) => {
+    const store = button(page, 'Porta in magazzino'), coming = card(page).getByText('La stai già portando dentro.'), colors = (): Promise<string[]> =>
+      Promise.all([button(page, 'Assegna prodotto'), store].map((one) => one.evaluate((node) => getComputedStyle(node).backgroundColor)))
+    assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(5), ['Libero, primo modulo', 'Assegna prodotto', 'Allo scarico: 4 colli', 'Porta in magazzino', 'Pagato 260 €', 'Sposta', 'Vendi'])
+    const [green, white] = await colors()
+    // finché il modulo è libero la prima cosa da fare è assegnarlo, e lo fa anche Invio
+    await page.keyboard.press('Enter')
+    await list(page).getByRole('button', { name: /^Riso/ }).click()
+    await list(page).waitFor({ state: 'detached' })
+    // il riso è lì fuori: adesso è quello il pulsante verde, e Invio lo manda a prendere
+    assert.deepEqual([await colors(), green === white], [[white, green], false])
+    const all = async () => [await whereStill(card(page)), ...await Promise.all([button(page, 'Assegna prodotto'), button(page, 'Sposta'), button(page, 'Vendi')].map(where))]
+    const before = await all(), pressing = await where(store)
+    await page.keyboard.press('Enter')
+    await coming.waitFor()
+    assert.deepEqual([await store.count(), (await where(coming)).y, await all()], [0, pressing.y, before])
+    await page.keyboard.press('Space')
+    await card(page).getByText('10/100').waitFor({ timeout: 30_000 })
+    await coming.waitFor({ state: 'detached', timeout: 30_000 })
+    // il riso è andato da solo nel suo modulo (ME-40); il latte vuole uno scaffale freddo, che non c'è
+    assert.deepEqual((await lines(card(page))).slice(3), [
+      'Riso', 'assegnato', '10/100', 'Penne', 'libero', '24/100', 'Riso, primo modulo', 'Assegna prodotto', 'Libera',
+      'Allo scarico: 1 collo', 'Porta in magazzino', 'Latte fresco: serve uno scaffale refrigerato', 'Pagato 260 €', 'Sposta', 'Vendi',
+    ])
+    assert.deepEqual([await store.isEnabled(), await where(store), await all()], [false, pressing, before], 'la scheda si è mossa da sola')
+    // «Riso, primo modulo»: il pulsante è largo almeno 32 e la parola meno, ma la virgola le resta attaccata (SC-13, SC-171)
+    await resize(page, SMALLEST)
+    const gap = await card(page).locator('footer').getByRole('button', { name: 'Riso', exact: true }).evaluate((name) => {
+      const word = document.createRange(), sign = document.createRange()
+      word.selectNodeContents(name)
+      sign.selectNode(name.nextSibling ?? name)
+      return sign.getBoundingClientRect().left - word.getBoundingClientRect().right
+    })
+    assert.ok(Math.abs(gap) < 1, `fra il nome e la virgola ci sono ${gap} px`)
+  }, DELIVERY)
+  // qui c'è posto per tutto: lo scarico si svuota mentre la si guarda, il pulsante si spegne e lo dice, e niente si sposta
+  await inShop(async (page) => {
+    assert.deepEqual((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).slice(6), ['Assegna prodotto', 'Allo scarico: 2 colli', 'Porta in magazzino', 'Pagato 260 €', 'Sposta', 'Vendi'])
+    const all = async () => [await whereStill(card(page)), ...await Promise.all([button(page, 'Porta in magazzino'), button(page, 'Sposta')].map(where))], before = await all()
+    await button(page, 'Porta in magazzino').click()
+    await page.keyboard.press('Space')
+    await card(page).getByText('Allo scarico non c’è niente').waitFor({ timeout: 30_000 })
+    assert.deepEqual((await lines(card(page))).slice(3), [
+      'Buste di carta', 'libero', '100/1.000', 'Riso', 'libero', '10/100', 'Buste di carta, primo modulo', 'Assegna prodotto', 'Porta in magazzino', 'Allo scarico non c’è niente', 'Pagato 260 €', 'Sposta', 'Vendi',
+    ])
+    assert.deepEqual(await all(), before, 'la scheda si è mossa da sola')
+  }, BAGS)
+  // con lo scarico vuoto non c'è niente da portare, e non si legge niente
+  await inShop(async (page) => assert.doesNotMatch((await openCard(page, 'Scaffale industriale piccolo 1', 16, 2)).join(), /scarico|Porta in magazzino/), FULL)
 })
 
 test('SC-162: «Aggiungi uno scaffale» apre Costruisci già su «Magazzino», qualunque cosa si guardasse prima; se nel retro non ce n’è ancora uno lo fa anche Invio', async () => {
@@ -116,7 +171,7 @@ test('SC-59: del camion si legge che cosa porta; quando se ne va la sua scheda s
     await page.keyboard.press('Space')
     await page.waitForTimeout(1_500)
     await page.keyboard.press('Space')
-    assert.deepEqual(await open(page, 'Camion', 22, 10), ['Camion', 'Porta 2 colli.', 'Penne', '1 collo', '24 pezzi', 'Farina', '1 collo', '12 pezzi'])
+    assert.deepEqual(await openCard(page, 'Camion', 22, 10), ['Camion', 'Porta 2 colli.', 'Penne', '1 collo', '24 pezzi', 'Farina', '1 collo', '12 pezzi'])
     await resize(page, SMALLEST)
     assert.deepEqual([await tooSmall(page), await cutWhenLonger(page), await hardToRead(page)], [[], [], []])
     const place = await card(page).evaluateHandle((one) => one.parentElement)
@@ -135,8 +190,7 @@ test('SC-59 e ME-65: di sé si legge che cosa si sta facendo e che cosa si ha in
     await openDock(page)
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
-    await card(page).getByText('Qui ci sono 3 colli.').waitFor({ timeout: 10_000 })
-    await page.keyboard.press('Space')
+    await pauseAt(page, 'Qui ci sono 3 colli.')
     assert.deepEqual(await openOwner(page), ['Tu', 'Stai portando in magazzino: Spaghetti.', 'In mano', 'Spaghetti', '20 pezzi', 'Fermati', 'Rimetti a posto'])
     const stop = await whereStill(button(page, 'Fermati')), putBack = await where(button(page, 'Rimetti a posto'))
     // di un clic doppio vale il primo: «Rimetti a posto» non arriva mai sotto il puntatore
@@ -169,4 +223,16 @@ test('SC-171 e SC-183: anche in queste schede niente è troppo piccolo, si legge
       await resize(page, USUAL)
     }
   }, 'show=full')
+  // lo scaffale del retro, con ciò che aspetta allo scarico (ME-46)
+  for (const english of [false, true]) await inShop(async (page) => {
+    if (english) {
+      await page.mouse.move(4, USUAL.height / 2)
+      await button(page, 'English').click()
+    }
+    const read = await openCard(page, english ? 'Small storage rack 1' : 'Scaffale industriale piccolo 1', 16, 2)
+    assert.ok(read.includes(english ? 'At the loading dock: 4 crates' : 'Allo scarico: 4 colli'), read.join())
+    await resize(page, SMALLEST)
+    await settled(page)
+    assert.deepEqual([await tooSmall(page), await cutWhenLonger(page), await hardToRead(page)], [[], [], []])
+  }, DELIVERY)
 })

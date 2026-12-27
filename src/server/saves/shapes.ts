@@ -2,23 +2,21 @@
 // ne guarda solo il peso e le prime lettere.
 import { z } from 'zod'
 import { BadSave, pictureType, readSave, SAVE_LIMITS, type CopyRequest, type OpenedSave, type SaveHeader, type SlotNumber } from '@/shared/saves'
-import type { SlotSummary } from '@/shared/slots'
+import { COPY_NAME, type SlotSummary } from '@/shared/slots'
+import { writable } from '../db/writable'
 import { Refused } from '../http'
 
 type Bytes = Uint8Array<ArrayBuffer>
 
 /** Il `format` più alto che questo sito accetta: quello delle regole (`FORMAT` in src/rules), che una prova confronta con questo. */
-export const FORMAT = 1
+export const FORMAT = 2
 /** Quanto pesa al massimo una busta: la testata, l'immagine, la partita, e gli otto byte con cui comincia. */
 export const ENVELOPE = 8 + SAVE_LIMITS.header + SAVE_LIMITS.picture + SAVE_LIMITS.file
 
 const uuid = z.string().regex(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
 const count = z.int().min(0)
-/**
- * Un testo da mostrare su uno slot. Il database non sa scrivere il carattere zero né mezzo carattere: si cambiano qui. *Perché non si
- * rifiutano:* per una lettera strana nel nome del negozio quella partita non si salverebbe più.
- */
-const text = (most: number) => z.string().min(1).max(most).transform((written) => written.toWellFormed().replaceAll('\0', '\ufffd'))
+/** Un testo da mostrare su uno slot. *Perché non se ne rifiuta uno che non si può scrivere:* per una lettera strana nel nome del negozio quella partita non si salverebbe più. */
+const text = (most: number) => z.string().min(1).max(most).transform(writable)
 
 const slot = z.union([z.literal(1), z.literal(2), z.literal(3)])
 const summary = z.strictObject({
@@ -26,7 +24,7 @@ const summary = z.strictObject({
 }) satisfies z.ZodType<SlotSummary, unknown>
 const header = z.strictObject({
   save: uuid, after: uuid.nullable(), base: uuid.nullable(), kept: uuid.nullable(), game: uuid, window: uuid,
-  name: text(30).nullable(),                                       // PA-92
+  name: text(COPY_NAME).nullable(),                                // PA-92
   summary, picture: count, file: count,
 }) satisfies z.ZodType<SaveHeader, unknown>
 export const COPY = z.strictObject({

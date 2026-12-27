@@ -1,5 +1,6 @@
 """Costruisce i modelli: legge il catalogo, chiama la famiglia giusta, scrive i .glb e index.json. Insieme alle confezioni scrive anche
-ciò che c'è stampato sopra, in src/shared/symbols/packs.json; `-- packs` rifà solo quello.
+ciò che c'è stampato sopra, in src/shared/symbols/packs.json; `-- packs` rifà solo quello. Insieme alle persone scrive i loro visi, in
+src/shared/symbols/faces.json; `-- faces` rifà solo quelli.
 
 Blender --background --factory-startup --python art/build.py -- [che cosa] [quale] [--blend]
 
@@ -32,7 +33,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 import kit  # noqa: E402
 
-OUT, SHEETS = os.path.join(ROOT, 'public/models'), os.path.join(ROOT, 'src/shared/symbols/packs.json')
+OUT, SHEETS, FACES = (os.path.join(ROOT, path) for path in ('public/models', 'src/shared/symbols/packs.json', 'src/shared/symbols/faces.json'))
 
 
 # ---------------------------------------------------------------- il catalogo
@@ -200,8 +201,8 @@ def export(path, texcoords=False, **more):
         export_active_vertex_color_when_no_material=False, export_apply=False, **more)
 
 
-# In quante parti si divide un metro, una normale e l'ombra cotta. L'occhio non se ne accorge, e il file da scaricare pesa fino a un quarto in meno.
-FINE = {'POSITION': 4096, 'NORMAL': 256, '_DATA': 128}
+# In quante parti si divide un metro, una normale, l'ombra cotta e lo spostamento di chi è robusto. L'occhio non se ne accorge, e il file da scaricare pesa fino a un quarto in meno.
+FINE = {'POSITION': 4096, 'NORMAL': 256, '_DATA': 128, '_STOUT': 1024}
 
 
 def shorten(path):
@@ -213,6 +214,8 @@ def shorten(path):
     for mesh in book['meshes']:
         for piece in mesh['primitives']:
             for name, parts in FINE.items():
+                if name not in piece['attributes']:         # solo le persone hanno una corporatura
+                    continue
                 it = book['accessors'][piece['attributes'][name]]
                 wide = {'VEC3': 3, 'VEC4': 4}[it['type']]
                 rows = np.frombuffer(data, '<f4', it['count'] * wide, book['bufferViews'][it['bufferView']].get('byteOffset', 0)).reshape(-1, wide)
@@ -263,13 +266,16 @@ def main():
     if bpy.app.version_string.split()[0] != BLENDER:
         sys.exit(f'Serve Blender {BLENDER}, questo è {bpy.app.version_string}: i file verrebbero diversi')
     asked = jobs()
-    todo, later, sheets = [job for job in asked if job.make], [job for job in asked if not job.make], WHAT in (None, 'shapes', 'packages', 'packs')
+    todo, later = [job for job in asked if job.make], [job for job in asked if not job.make]
+    sheets, faces = WHAT in (None, 'shapes', 'packages', 'packs'), WHAT in (None, 'people', 'faces')
     if later:
         print('· ancora da disegnare: ' + ', '.join(f'{job.folder}/{job.name}' for job in later), flush=True)
-    if not todo and not sheets:
+    if not todo and not sheets and not faces:
         sys.exit(f'Niente da fare per {WHAT or "tutto"} {WHICH or ""}'.rstrip())
     if sheets:
         write_sheets()
+    if faces:
+        print(f'· faces: {len(importlib.import_module("people.faces").save(FACES))} visi', flush=True)
     done = {}
     for job in todo:
         kit.clear()

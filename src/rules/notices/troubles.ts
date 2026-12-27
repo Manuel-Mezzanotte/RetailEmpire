@@ -1,7 +1,9 @@
 // Che cosa non va adesso (SC-131): una funzione per codice. Guarda e basta: chi confronta le risposte con gli avvisi aperti è notices.ts.
 import { FEW_BAGS, PAPER_BAGS, fits, getFurniture, getGoods } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
-import { inOrder } from '../goods/arrivals'
+import { peopleAt } from '../checkout/line'
+import { isUnserved } from '../checkout/serve'
+import { nextWith } from '../goods/arrivals'
 import { onDisplay, whereIs } from '../goods/count'
 import { reservesOf, unitsFree } from '../goods/reserved'
 import { racksOf } from '../goods/storage'
@@ -9,7 +11,7 @@ import { boardOf, settle } from '../goods/stow'
 import { cratesAboard, isAboard } from '../goods/truck'
 import { holdsBags, isDisplay } from '../plan/kinds'
 import { named } from '../plan/names'
-import type { FurnitureState, NoticeCode, NoticeFacts, RemedyState, State } from '../state'
+import type { FurnitureState, NoticeCode, NoticeFacts, RemedyState, State, StopsState } from '../state'
 import { isBringing } from '../tasks/restock'
 
 /** Ciò che un avviso dice, e di che cosa: codice e cosa fanno un avviso solo (SC-125). */
@@ -19,7 +21,8 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
   const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state)
   return [
-    ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id) } })),
+    ...state.furniture.filter((piece) => isUnserved(state, piece)).map((piece): Fact => ({ code: 'checkout.unserved', about: piece.id, data: { furniture: named(piece), waiting: peopleAt(state, piece.id) } })),
+    ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...remedy(PAPER_BAGS, piece.id), ...stopsOf(state, piece) } })),
     ...(hasNothingToSell(state) ? [{ code: 'shop.nothingToSell', about: null, data: {} } as const] : []),
     ...[...finished].map((product): Fact => ({ code: 'product.missing', about: product, data: remedy(product) })),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded } } as const] : []),
@@ -36,7 +39,7 @@ export function remedyFor(state: State): (product: CatalogId, furniture?: Id | n
   const where = whereIs(state)
   return (product, furniture = null) => {
     if (isBringing(state, product, furniture)) return { then: 'coming' }
-    const { atDock, inStockroom, carried } = where(product), next = inOrder(state).find(({ goods }) => goods.some((stack) => stack.product === product))
+    const { atDock, inStockroom, carried } = where(product), next = nextWith(state, product)
     if (atDock + inStockroom + carried > 0) return { then: 'restock' }
     if (!next) return { then: 'order' }
     return isAboard(next) ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
@@ -49,9 +52,21 @@ export const isParcel = ({ state }: FurnitureState): boolean => state === 'parce
 export const displaysOf = ({ furniture }: State): readonly FurnitureState[] => furniture.filter((piece) => isReady(piece) && isDisplay(piece.model))
 
 /** Le casse a cui restano poche buste: ognuna conta le sue (ME-112). */
-const fewBags = ({ furniture }: State): readonly FurnitureState[] => furniture.filter((piece) => isReady(piece) && holdsBags(piece.model) && bagsIn(piece) <= FEW_BAGS)
+const fewBags = (state: State): readonly FurnitureState[] => checkoutsOf(state).filter((piece) => bagsIn(piece) <= FEW_BAGS)
+/** Le casse pronte. */
+export const checkoutsOf = ({ furniture }: State): readonly FurnitureState[] => furniture.filter((piece) => isReady(piece) && holdsBags(piece.model))
+/** Se una cassa pronta ha almeno una busta: senza, il negozio non apre (PA-127). */
+export const hasBags = (state: State): boolean => checkoutsOf(state).some((piece) => bagsIn(piece) > 0)
 /** Le buste di una cassa. In un'isola, quelle del posto che ne ha di meno. */
 export const bagsIn = ({ shelves }: FurnitureState): number => Math.min(...shelves.map(({ units }) => units))
+
+/** Se di buste non ne ha più, chi aspetta lì; se no il negozio, che senza una busta in nessuna cassa non apre (CL-160, PA-127). */
+function stopsOf(state: State, piece: FurnitureState): StopsState {
+  if (bagsIn(piece) > 0) return {}
+  const waiting = peopleAt(state, piece.id)
+  if (waiting > 0) return { stops: 'customers', waiting }
+  return state.shop.state !== 'open' && !hasBags(state) ? { stops: 'opening' } : {}
+}
 
 /** Finché è chiuso e non c'è nemmeno un ripiano lo sa già chi gioca: non c'è ancora un negozio. */
 function hasNothingToSell(state: State): boolean {

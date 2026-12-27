@@ -68,13 +68,13 @@ class Piece:
     """Un pezzo, da vicino (lod 0) o da lontano (lod 1)."""
 
     def __init__(self, name, lod=0):
-        self.name, self.lod = name, lod
-        self.v, self.n, self.uv, self.zone, self.spare, self.stout, self.weights, self.faces = [], [], [], [], [], [], [], []
+        self.name, self.lod, self.hangs = name, lod, False           # hangs: la stoffa è un tubo solo attorno al corpo, e si allarga con lui (una gonna)
+        self.v, self.n, self.uv, self.zone, self.spare, self.weights, self.faces = [], [], [], [], [], [], []
 
-    def shell(self, points, faces, zone, weights, uv=None, spare=None, skin=None, core=None, smooth=62, stout=None):
-        """Aggiunge una maglia. Due facce vicine hanno il bordo morbido se si piegano di meno di `smooth` gradi.
+    def shell(self, points, faces, zone, weights, uv=None, spare=None, skin=None, core=None, smooth=62):
+        """Aggiunge una maglia. Due facce vicine hanno il bordo morbido se si piegano di meno di `smooth` gradi: uno per tutte, o uno per faccia.
 
-        zone: una per tutte, o una per faccia. weights, uv, spare, stout: funzioni del punto, o elenchi. uv vale dove si può disegnare:
+        zone: una per tutte, o una per faccia. weights, uv, spare: funzioni del punto, o elenchi. uv vale dove si può disegnare:
         sul viso, e sul disco della busta.
         Il verso delle facce lo decide `skin`, una forma morbida, oppure `core`: un punto che sta dentro, o una funzione
         che dal centro di una faccia dà il punto dentro più vicino. Con un punto solo si gira tutta la maglia, o niente."""
@@ -85,7 +85,8 @@ class Piece:
             q = [p[i] for i in f]
             flat.append(sum(((q[i] - q[0]).cross(q[i + 1] - q[0]) for i in range(1, len(q) - 1)), Vector()))
         keep = [i for i, n in enumerate(flat) if n.length > 1e-9]
-        faces, zones, flat = [list(faces[i]) for i in keep], [zones[i] for i in keep], [flat[i] for i in keep]
+        limits = [math.cos(math.radians(a)) for a in ([smooth] * len(faces) if isinstance(smooth, (int, float)) else smooth)]
+        faces, zones, flat, limits = [list(faces[i]) for i in keep], [zones[i] for i in keep], [flat[i] for i in keep], [limits[i] for i in keep]
         mid = [sum((p[i] for i in f), Vector()) / len(f) for f in faces]
         if skin is not None:
             out = [n.dot(Vector(s)) for n, s in zip(flat, skin.slope(np.array(mid)))]
@@ -98,7 +99,6 @@ class Piece:
         for i, o in enumerate(out):
             if o < 0:
                 faces[i], flat[i] = faces[i][::-1], -flat[i]
-        limit = math.cos(math.radians(smooth))
         unit = [n.normalized() for n in flat]
         touch = [[] for _ in p]
         for i, f in enumerate(faces):
@@ -110,7 +110,7 @@ class Piece:
         for i, f in enumerate(faces):
             face = []
             for v in f:
-                n = sum((unit[j] * a for j, a in touch[v] if unit[j].dot(unit[i]) > limit), Vector()).normalized()
+                n = sum((unit[j] * a for j, a in touch[v] if unit[j].dot(unit[i]) > max(limits[i], limits[j])), Vector()).normalized()
                 key = (v, zones[i], round(n.x, 3), round(n.y, 3), round(n.z, 3))
                 if key not in at:
                     at[key] = len(self.v)
@@ -119,7 +119,6 @@ class Piece:
                     self.zone.append(INDEX[zones[i]])
                     self.uv.append(tuple(value(uv, v, (0.0, 0.0))) if zones[i] in ('face', 'second') else (0.0, 0.0))
                     self.spare.append(float(value(spare, v, 0.0)))
-                    self.stout.append(tuple(value(stout, v, (0.0, 0.0, 0.0))))
                     self.weights.append(value(weights, v, None))
                 face.append(at[key])
             self.faces.append(face)

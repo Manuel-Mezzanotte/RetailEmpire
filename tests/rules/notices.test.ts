@@ -17,6 +17,7 @@ import type { Change } from '../../src/shared/frame'
 import type { Notice } from '../../src/shared/notices'
 import type { BarPage } from '../../src/shared/pages/bar'
 import type { NoticesPage } from '../../src/shared/pages/notices'
+import { sayNotice } from '../../src/text'
 import { assign, restock, work } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
@@ -196,6 +197,30 @@ test('ogni cassa avverte per le sue buste, da 50 in giù; senza più buste da ne
   assert.deepEqual(open(state).filter(({ code }) => code === 'checkout.bags').map((notice) => notice.about), [two])
   // e per la merce in vendita le buste non contano mai
   assert.deepEqual(all(state, 'shop.nothingToSell'), [])
+})
+
+test('SC-131, PA-127 e SC-126: chiuso, e nessuna cassa pronta ha una busta: per questo non si può aprire, ed è urgente; se una ne ha, o se è già aperto, no', () => {
+  const state = newShop(), one = put(state, ['checkout-compact', 9, 9, E]), two = put(state, ['checkout-compact', 5, 9, E])
+  const bags = () => open(state).filter(({ code }) => code === 'checkout.bags').sort((a, b) => Number(a.about) - Number(b.about)).map(({ about: which, level, data, since }) => [which, level, data.stops, since])
+  pass(state, 1)
+  const first = state.now
+  assert.deepEqual(bags(), [[one, 'urgent', 'opening', first], [two, 'urgent', 'opening', first]])
+  assert.deepEqual([sayNotice(last(state, 'checkout.bags', one), 'it').second, bell(state).worst], ['Il negozio non può aprire. Ordina un collo di buste.', 'urgent'])
+  assert.deepEqual(order(state, { do: 'shop.open' }), { ok: false, why: { code: 'open.noBags', then: 'order' } }, 'lo stesso motivo di «Apri ora»')
+  read(state, ...open(state))
+  // basta una busta in una: il negozio può aprire, e per l'altra cassa è solo un avviso. Il livello è cambiato, e torna da leggere
+  toShelf(state, one, 1, 'paper-bags', 1)
+  pass(state, 1)
+  const then = state.now
+  assert.deepEqual(bags(), [[one, 'warning', undefined, then], [two, 'warning', undefined, then]])
+  assert.deepEqual(open(state).filter(({ code }) => code === 'checkout.bags').map((notice) => notice.read), [false, false])
+  // finite tutte quando è già aperto, e senza nessuno in fila, non è fermo niente
+  openNow(state)
+  move(state, 'paper-bags', 1, onShelf(one), hand(state))
+  pass(state, 1)
+  assert.deepEqual(bags(), [[one, 'warning', undefined, then], [two, 'warning', undefined, then]])
+  must(state, { do: 'shop.close' })
+  assert.deepEqual(bags().map(([which, level, stops]) => [which, level, stops]), [[one, 'urgent', 'opening'], [two, 'urgent', 'opening']], 'appena chiude, non al minuto dopo')
 })
 
 test('non c’è niente in vendita: solo se c’è un ripiano da riempire, o se è aperto; le buste di una cassa non si vendono (PA-65, SC-131)', () => {

@@ -14,12 +14,23 @@ import type { Palette } from './palette'
 
 /** Quante persone al massimo: 400 clienti, i dipendenti e il proprietario (PA-39). */
 const MOST = 512
-/** Quattro punti a persona: posto e verso; le due pose; altezza, corporatura, faccia; di quanto spostare le suole. In fondo al secondo e al terzo, di quanto alzarle. */
-const COLUMNS = 4
-/** I colori di una persona: la pelle, poi tre per ogni parte. */
-const PARTS = ['hair', 'top', 'pants', 'shoes', 'more'] as const
+/**
+ * Cinque punti a persona: posto e verso; le due pose; altezza, corporatura, faccia; di quanto spostare le suole; se ha il cappello. In fondo
+ * al secondo e al terzo, di quanto alzare le suole.
+ */
+const COLUMNS = 5
+/** I colori di una persona: la pelle, poi tre per ogni parte. `more` è ciò che ha in mano. */
+export const PARTS = ['hair', 'top', 'pants', 'shoes', 'more', 'hat', 'glasses'] as const
 export type Part = (typeof PARTS)[number]
 const FIRST = 1, EACH = 3
+const columnOf = (part: Part | null): number => (part ? FIRST + PARTS.indexOf(part) * EACH : 0)
+/** Quanti colori ha una riga della tavolozza delle persone. */
+export const PERSON_COLORS = FIRST + PARTS.length * EACH
+/**
+ * Sotto un cappello la parte alta dei capelli si stringe di un quinto verso il centro della testa (docs/tecnica/modelli.md, 8.3), che è qui:
+ * negli assi del gioco, come nasce il modello. Quanto, punto per punto, lo dice il quarto numero di un capello.
+ */
+export const UNDER_HAT = { centre: [0, 1.39, 0], shrinks: 0.2 } as const
 /**
  * Il quarto numero di un vertice che pende da una mano (docs/tecnica/negozio-3d.md, 4.4). Vale solo per chi segue una mano: nei capelli lo
  * stesso numero dice quanto si schiacciano sotto un cappello.
@@ -81,6 +92,7 @@ export interface Look { height: number; stout: number; face: number }
 
 const POSE = /* glsl */ `
 attribute float aWho; attribute float aPart; attribute vec4 aBones; attribute vec4 aStout; attribute vec2 aFace;
+const vec3 HEAD = vec3(${UNDER_HAT.centre.map((value) => value.toFixed(3)).join(', ')});
 uniform highp sampler2D uPoses; uniform highp sampler2D uWho;
 vec4 r0, r1, r2;
 void bone(int line, int joint, float w) {
@@ -97,13 +109,18 @@ void pose(float at, float w) {
   if (part > 0.002) bones(int(whole) + 1, w * part);
 }`
 
+/** Sul viso, il disegno e poi le sopracciglia, che sono nello strato dopo e hanno il colore dei capelli. Fuori dall'`if` la sfumatura è giusta. */
+const FACE = /* glsl */ `
+vec4 drawn = texture(uLabels, vLabel); float brows = texture(uLabels, vec3(vLabel.xy, vLabel.z + 1.0)).a;
+if (vFinish.a > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - drawn.a) + drawn.rgb, vHair, brows);`
+
 /** La zona 0 è la pelle, la 1 il viso; le tre dopo sono i colori del pezzo. */
 function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
   return {
     name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
     start: /* glsl */ `
       int person = int(aWho + 0.5), zone = int(aData.x + 0.5); float row = aWho;
-      vec4 spot = texelFetch(uWho, ivec2(0, person), 0), moves = texelFetch(uWho, ivec2(1, person), 0), look = texelFetch(uWho, ivec2(2, person), 0), feet = texelFetch(uWho, ivec2(3, person), 0);
+      vec4 spot = texelFetch(uWho, ivec2(0, person), 0), moves = texelFetch(uWho, ivec2(1, person), 0), look = texelFetch(uWho, ivec2(2, person), 0), feet = texelFetch(uWho, ivec2(3, person), 0), worn = texelFetch(uWho, ivec2(4, person), 0);
       r0 = r1 = r2 = vec4(0.0);
       pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z);`,
     normal: /* glsl */ `
@@ -111,6 +128,7 @@ function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
       objectNormal.xz = turned(objectNormal.xz, spot.w);`,
     place: /* glsl */ `
       vec4 rest = vec4(position + aStout.xyz * ${STOUT.toFixed(2)} * look.y, 1.0);
+      if (int(aPart + 0.5) == ${columnOf('hair')}) rest.xyz = mix(rest.xyz, HEAD, ${UNDER_HAT.shrinks.toFixed(2)} * worn.x * aData.w / 255.0);
       transformed = vec3(dot(r0, rest), dot(r1, rest), dot(r2, rest)) * look.x;
       transformed.xz = turned(transformed.xz, spot.w);
       // il piede a terra resta dove si è posato, e la gamba lo segue
@@ -119,9 +137,10 @@ function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
       transformed.y += drag < 0.0 ? moves.w * -drag : look.w * drag;
       transformed += spot.xyz;`,
     column: `zone < 2 ? 0 : int(aPart + 0.5) + zone - 2`,
+    passes: 'varying vec3 vHair;',
     // solo sul viso c'è un disegno
-    after: 'vFinish.a = zone == 1 ? 1.0 : 0.0;',
-    label: 'vec3(aFace, look.z)',
+    after: `vFinish.a = zone == 1 ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, person), 0).rgb : vec3(0.0);`,
+    label: 'vec3(aFace, look.z)', drawn: FACE,
   }
 }
 
@@ -133,7 +152,7 @@ export class People {
   private readonly who: DataTexture
   private readonly poses: DataTexture
   private readonly series = new Map<string, Series>()
-  private readonly dressed = new Map<number, { readonly outfit: Outfit; readonly look: Look; readonly colors: number }>()
+  private readonly dressed = new Map<number, { readonly outfit: Outfit; readonly look: Look; readonly hat: number }>()
   private readonly material: Material
   private readonly shadow: Material
   /** Per ogni posa, il punto del pavimento sotto il corpo: x e z. */
@@ -156,11 +175,11 @@ export class People {
   /** Una persona che entra, nella riga che ha nel movimento. */
   dress(row: number, outfit: Outfit, look: Look): void {
     const rough = 0.7, colors: string[] = [outfit.skin]
-    for (const { part, colors: its } of outfit.wears) for (let k = 0; k < EACH; k++) colors[FIRST + PARTS.indexOf(part) * EACH + k] = its[Math.min(k, its.length - 1)] ?? outfit.skin
-    const zones: Zone[] = Array.from({ length: FIRST + PARTS.length * EACH }, (_, i) => ({ name: '', start: colors[i] ?? outfit.skin, rough: i ? rough : 0.55, metal: 0, glow: 0 }))
+    for (const { part, colors: its } of outfit.wears) for (let k = 0; k < EACH; k++) colors[columnOf(part) + k] = its[Math.min(k, its.length - 1)] ?? outfit.skin
+    const zones: Zone[] = Array.from({ length: PERSON_COLORS }, (_, i) => ({ name: '', start: colors[i] ?? outfit.skin, rough: i ? rough : 0.55, metal: 0, glow: 0 }))
     this.undress(row)
     this.palette.addAt(row, zones, ({ start }) => start)
-    this.dressed.set(row, { outfit, look, colors: row })
+    this.dressed.set(row, { outfit, look, hat: Number(outfit.wears.some(({ part }) => part === 'hat')) })
     this.stale = true
   }
   undress(row: number): void { if (this.dressed.delete(row)) this.stale = true }
@@ -172,13 +191,14 @@ export class People {
   /** Scrive dove sono tutti adesso. */
   update(motion: Motion, acting: Acting, feet: Feet): void {
     if (this.stale) this.share()
-    for (const [row, { look }] of this.dressed) {
+    for (const [row, { look, hat }] of this.dressed) {
       const at = row * COLUMNS * 4, { table } = this
       table[at] = motion.x[row]; table[at + 2] = motion.z[row]; table[at + 3] = motion.yaw[row]
       table[at + 4] = acting.before[row]; table[at + 5] = acting.now[row]; table[at + 6] = acting.weight[row]
       table[at + 7] = feet.lift[row * 2]
       table[at + 8] = look.height; table[at + 9] = look.stout; table[at + 10] = look.face; table[at + 11] = feet.lift[row * 2 + 1]
       for (let k = 0; k < 4; k++) table[at + 12 + k] = feet.shift[row * 4 + k]
+      table[at + 16] = hat
     }
     this.who.needsUpdate = true
   }
@@ -214,7 +234,7 @@ export class People {
     if (!piece) return null
     const who = new InstancedBufferAttribute(new Uint16Array(MOST), 1)
     who.setUsage(DynamicDrawUsage)
-    const column = part ? FIRST + PARTS.indexOf(part) * EACH : 0
+    const column = columnOf(part)
     const mesh = (wear: Wear): Mesh => {
       const made = new Mesh(geometryOf(wear, jointsOf(wear, this.model.bones), who, column), this.material)
       made.name = shape
@@ -239,7 +259,10 @@ export class People {
     const { outfit } = dressed, { pieces, bones } = this.model
     return {
       same: [outfit, row, near],
-      shape: () => together(['body', ...outfit.wears.map(({ shape }) => shape)].flatMap((shape) => pieces.get(shape)?.[near ? 'near' : 'far'] ?? []).map((wear) => ({ wear, joints: jointsOf(wear, bones) })), row),
+      shape: () => together([{ shape: 'body', part: null }, ...outfit.wears].flatMap(({ shape, part }) => {
+        const wear = pieces.get(shape)?.[near ? 'near' : 'far']
+        return wear ? [{ wear, joints: jointsOf(wear, bones), column: columnOf(part) }] : []
+      }), row),
     }
   }
 
@@ -314,12 +337,13 @@ function geometryOf(wear: Wear, joints: Uint8Array, who: InstancedBufferAttribut
   return geometry
 }
 /** I pezzi di una persona, uno dopo l'altro: solo ciò che dice dove sta ogni punto. */
-function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8Array }[], row: number): InstancedBufferGeometry {
+function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8Array; readonly column: number }[], row: number): InstancedBufferGeometry {
   const count = pieces.reduce((sum, { wear }) => sum + wear.at.length / 3, 0), geometry = new InstancedBufferGeometry()
-  const at = new Float32Array(count * 3), data = new Uint8Array(count * 4), bones = new Uint8Array(count * 4), stout = new Int8Array(count * 4), index: number[] = []
+  const at = new Float32Array(count * 3), data = new Uint8Array(count * 4), bones = new Uint8Array(count * 4), stout = new Int8Array(count * 4), parts = new Uint8Array(count), index: number[] = []
   let first = 0
-  for (const { wear, joints } of pieces) {
+  for (const { wear, joints, column } of pieces) {
     at.set(wear.at, first * 3); data.set(wear.data, first * 4); bones.set(joints, first * 4); stout.set(wear.stout, first * 4)
+    parts.fill(column, first, first + wear.at.length / 3)
     for (const corner of wear.index) index.push(first + corner)
     first += wear.at.length / 3
   }
@@ -327,6 +351,7 @@ function together(pieces: readonly { readonly wear: Wear; readonly joints: Uint8
   geometry.setAttribute('aData', new BufferAttribute(data, 4))
   geometry.setAttribute('aBones', new BufferAttribute(bones, 4))
   geometry.setAttribute('aStout', new BufferAttribute(stout, 4, true))
+  geometry.setAttribute('aPart', new BufferAttribute(parts, 1))
   geometry.setAttribute('aWho', new BufferAttribute(new Uint16Array(count).fill(row), 1))
   geometry.setIndex(index)
   return geometry

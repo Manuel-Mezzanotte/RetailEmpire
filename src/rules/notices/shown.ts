@@ -3,21 +3,17 @@ import { FRESH_NOTICE, MINUTE, PAPER_BAGS } from '../../catalog'
 import { cellFrom, type CatalogId, type Cell, type Id } from '../../shared/basics'
 import type { GoTo, Notice, NoticeLevel } from '../../shared/notices'
 import type { Bell } from '../../shared/pages/bar'
-import type { NoticeCode, NoticeState, RemedyState, State } from '../state'
-import { isOpen, nextStep } from './notices'
+import type { NoticeState, RemedyState, State } from '../state'
+import { isOpen, levelOf, nextStep } from './notices'
 import { displaysOf } from './troubles'
 
 const LEVELS: readonly NoticeLevel[] = ['urgent', 'warning', 'info']
-const LEVEL: { readonly [Code in NoticeCode]: NoticeLevel } = {
-  'checkout.bags': 'warning', 'shop.nothingToSell': 'warning', 'product.missing': 'warning', 'stockroom.full': 'warning', 'truck.holding': 'warning',
-  'parcel.arrived': 'info', 'furniture.ready': 'info', 'delivery.arrived': 'info', 'day.closed': 'info',
-}
 
 /** Quelli da sistemare o da leggere; con `week` anche quelli finiti negli ultimi sette giorni. I più gravi per primi, poi i più recenti (SC-124). */
 export const noticesOf = (state: State, week = false): readonly Notice[] => state.notices.filter((notice) => week || isOpen(notice))
   .map((notice) => shown(state, notice))
   .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || b.since - a.since || b.id - a.id)
-const shown = (state: State, notice: NoticeState): Notice => ({ ...notice, level: LEVEL[notice.code], data: dataOf(notice), goTo: wayTo(state, notice) })
+const shown = (state: State, notice: NoticeState): Notice => ({ ...notice, level: levelOf(notice), data: dataOf(notice), goTo: wayTo(state, notice) })
 function dataOf(notice: NoticeState): Notice['data'] {
   const then = notice.code === 'furniture.ready' ? nextStep(notice.data.furniture.model) : undefined
   return then ? { ...notice.data, then } : notice.data
@@ -42,7 +38,7 @@ function wayTo(state: State, notice: NoticeState): GoTo {
       return first ? { furniture: first.id } : { page: { page: 'build' } }
     }
     case 'stockroom.full': case 'truck.holding': return toDock(state)
-    case 'parcel.arrived': case 'furniture.ready': return toPiece(state, notice.about)
+    case 'checkout.unserved': case 'parcel.arrived': case 'furniture.ready': return toPiece(state, notice.about)
     case 'delivery.arrived': return { page: { page: 'stockroom' } }
     case 'day.closed': return { page: { page: 'account', of: notice.data.day } }
   }

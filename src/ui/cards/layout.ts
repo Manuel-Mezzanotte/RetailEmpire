@@ -8,6 +8,9 @@ import type { Reason } from '@/shared/reasons'
 /** Un arredo da deposito: i suoi ripiani si chiamano moduli (SC-187). */
 export const isRack = (model: CatalogId): boolean => getFurniture(model).category === 'stockroom'
 
+/** Una cassa: il suo ripiano è solo per le buste di carta (ME-112). */
+export const isCheckout = (model: CatalogId): boolean => getFurniture(model).category === 'checkouts'
+
 /** Un lato di un arredo: le sue colonne da sinistra a destra, guardandolo, e in ognuna i numeri dei ripiani dall'alto in basso (CA-11). */
 export type Side = readonly (readonly number[])[]
 

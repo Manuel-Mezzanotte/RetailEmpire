@@ -40,16 +40,36 @@ test('i salvataggi: senza rete la copia aspetta, riprova ogni 30 secondi, e «Sa
   assert.deepEqual(tab.words, ['saved', 'waiting', 'unsynced', 'saved'])
 })
 
-test('i salvataggi: con «Riprova» ciò che aspetta parte subito', async (t) => {
+test('i salvataggi: con «Riprova» ciò che aspetta parte subito, e si sa se è arrivato tutto', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   await tab.saves.look()
+  assert.equal(await tab.saves.send(), true, 'non aspettava niente')
   const back = bench.server.trouble({ on: 'PUT', down: true })
   await bench.begin(tab, 1)
   await bench.until('«Da sincronizzare»', () => tab.state.word === 'unsynced')
+  // un altro no si sa subito: non si aspetta il tentativo dopo
+  assert.deepEqual([await tab.saves.send(), bench.onSite(1), bench.waiting], [false, null, [1]])
   back()
-  tab.saves.send()
+  assert.deepEqual([await tab.saves.send(), bench.onSite(1), tab.state.word], [true, 1, 'saved'])
+})
+
+test('i salvataggi: chi vuole sapere se è arrivato tutto aspetta anche la copia fatta a mano; se si stanca, le copie arrivano lo stesso', async (t) => {
+  const bench = new Bench(t), tab = bench.open(), stop = new AbortController()
+  await tab.saves.look()
+  const play = await bench.begin(tab, 1)
   await bench.saved(tab)
-  assert.equal(bench.onSite(1), 1)
+  bench.server.trouble({ on: 'PUT', there: 4_000 })
+  assert.equal(await bench.byHand(tab, play, 2, { slot: 2 }), 'kept')
+  await tab.saves.copy(play, copyAt(3))
+  let heard: unknown = null
+  tab.saves.send().then((all) => { heard = all }, (error: unknown) => { heard = error })
+  const tired = assert.rejects(tab.saves.send(stop.signal), /stanco/)
+  await bench.pass(4)
+  assert.deepEqual([bench.inSlots, heard], [[1, 2, null], null])
+  stop.abort(new Error('stanco'))
+  await tired
+  await bench.pass(4)
+  assert.deepEqual([bench.inSlots, heard], [[3, 2, null], true])
 })
 
 test('i salvataggi: se il sito dice fra quanto riprovare, si aspetta quello', async (t) => {
