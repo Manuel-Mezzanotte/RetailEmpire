@@ -151,7 +151,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 **ME-43 · 💡 I posti dello scarico.** Lo scarico ha sei posti. Ogni posto tiene un prodotto solo, al massimo i pezzi di un collo; i pezzi sfusi dello stesso prodotto si riuniscono. Trenta bottiglie di latte occupano due posti, con 24 e 6 bottiglie. *Perché: sei è il numero della guida. Lo scarico non deve sostituire un magazzino.* `fase 1 · guida 54`
 
-**ME-104 · 💡 Dove ci si ferma allo scarico.** I sei posti sono un blocco di 3 × 2 caselle in cui non si cammina (CO-07). Un collo si prende e si posa da una casella accanto al blocco, la più vicina per chi arriva: da lì si arriva a tutti e sei. `fase 1 · guida 54`
+**ME-104 · 💡 Dove ci si ferma allo scarico.** I sei posti sono un blocco di 3 × 2 caselle in cui non si cammina (CO-07). Un collo si prende e si posa solo dalla casella accanto al suo posto; se ce ne sono due, dalla più vicina per chi arriva. Chi ne vuole da più posti fa una fermata per ognuno. *Perché: dall'altra parte del blocco il collo arriverebbe in mano volando.* `fase 1 · guida 54`
 
 **ME-44 · 💡 Altri posti per i colli.** Li aggiungono la baia di scarico (134), la postazione per etichettare (136) e il banco di smistamento (137): quanti, lo dice il catalogo. Valgono come posti dello scarico, si riempiono dopo i primi sei e la merce si prende davanti all'arredo. `fase 3 · guida 21, 31 e 86`
 
@@ -387,7 +387,7 @@ La squadra parte quando gli esposti sono 7 (SQ-107): i 20 del collo ci stanno tu
 
 La somma è sempre 3. Se dal magazzino al ripiano ci sono 20 caselle, dopo 14 minuti (14 secondi veri) la seconda lavatrice è esposta: 5 per prenderla, 8 di cammino, 1 per posarla.
 
-**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2), un collo di penne e uno di buste di carta. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30. Prende le penne dalla casella (16, 10), e alle 09:50 sono esposte; prende le buste dalla casella (17, 8), e alle 10:08 sono nella cassa. È già al suo posto: si preme «Servi» e si può aprire. Sono passati 3 minuti e 8 secondi veri.
+**ME-E15 · Il primo giorno, minuto per minuto.** Alle 07:00 si comprano una cassa compatta in (9, 9), uno scaffale piccolo in (2, 2), un collo di penne e uno di buste di carta. Il proprietario aspetta i due pacchi sul posto: lo scaffale in (2, 3), la cassa in (8, 9). Scaffale montato alle 08:15, cassa alle 09:30. Prende le penne dalla casella (16, 9), e alle 09:50 sono esposte; prende le buste dalla casella (18, 8), e alle 10:09 sono nella cassa. È già al suo posto: si preme «Servi» e si può aprire. Sono passati 3 minuti e 9 secondi veri.
 
 ---
 

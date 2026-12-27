@@ -578,7 +578,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Quando le mani lo toccano, sparisce da lì e lo ha chi lo prende.** Va fra le sue braccia in un ottavo di secondo, salendo un po' ad arco, e in 0,4 si raddrizza. Una scatola è uguale davanti e dietro: se è girata dall'altra parte la si tiene così, senza farle fare mezzo giro.
 - **Chi lo posa lo lascia un attimo prima**, così al contatto è già al suo posto. Se le regole dicono che gli resta della merce, riprende quel collo da lì.
 - **Il corpo va dove servono le mani.** Allo scarico si sta a un metro dal collo e le mani arrivano a 70 cm: gli altri 30 li fa il corpo, con un passo avanti prima del contatto e uno indietro dopo. Di più no: il resto lo fa il collo. Verso uno scaffale il passo è al massimo di 6 cm, perché testa e petto arrivano già al bordo delle assi.
-- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. ❓ I posti lontani dalla casella in cui ci si ferma (ME-104) sono anche a due metri e mezzo: da lì il collo arriva volando.
+- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. Ci si ferma sempre nella casella accanto a quel posto (ME-104), quindi il collo è sempre a un metro.
 - **Così se ne vede sempre uno solo**, e non sparisce né salta: una prova lo segue in ogni fotogramma di ogni lavoro, con le regole vere.
 
 **Il corpo e la mano:**

@@ -450,7 +450,7 @@ test('la scheda del proprietario che rifornisce dice che cosa sta portando adess
   must(state, { do: 'owner.stop' })
   toDock(state, 2, 'rice', 3)
   must(state, restock(rice, 1))
-  until(() => inHand(state).length > 0)
+  until(() => inHand(state).length > 1)
   assert.deepEqual([inHand(state).length, card()[2]], [2, [{ product: 'rice', units: 10 }]])
 })
 
