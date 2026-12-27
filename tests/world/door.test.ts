@@ -514,17 +514,24 @@ test('CO-40: con la sala che arriva al confine, di là dal muro il terreno non �
   assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(1, 5, 'west', 0)], undefined, { ...structure, edges }), [[1, 5, 1, null]])
 })
 
+test('CO-40: dove non ci sta in nessun modo resta davanti al punto indicato', async () => {
+  // della sala restano due colonne, la 5 e la 6: una fila di carrelli ne vuole sei
+  const structure = startStructure()
+  for (let row = 2; row <= 11; row++) for (let col = 2; col <= 13; col++) if (col !== 5 && col !== 6) structure.rooms[0][cellNumber(lot(col, row))] = 0
+  assert.deepEqual((await leaning({ model: 'cart-row-large' }, [wall(6, 2, 'north', 1)], undefined, structure))[0]?.slice(0, 3), [6, 2, 2])
+})
+
 test('CO-04, CO-40: con R lo si gira anche contro un muro, e resta così finché il muro guarda da quella parte', async () => {
   const north = [wall(5, 2, 'north', 1), wall(6, 2, 'north', 1)], [first, second, west, again] = await leaning({ model: 'wall-shelf-small' }, [...north, wall(2, 5, 'west', 1), north[0]], (page, i) => { if (i === 1) page.world.turn() })
   assert.deepEqual([first, second, west, again].map((at) => at?.[2]), [2, 3, 1, 2])
 })
 
 test('CO-40: una cosa nuova si gira da sola anche se quella di prima era stata girata con R', async () => {
-  const [, turned, other] = await leaning({ model: 'wall-shelf-small' }, [wall(5, 2, 'north', 1), wall(6, 2, 'north', 1), wall(5, 2, 'north', 1)], (page, i) => {
+  const [, turned, other] = await leaning({ model: 'wall-shelf-small' }, [wall(2, 5, 'west', 1), wall(2, 6, 'west', 1), wall(2, 5, 'west', 1)], (page, i) => {
     if (i === 1) page.world.turn()
     if (i === 2) page.world.hold({ model: 'fridge-single-door' })
   })
-  assert.deepEqual([turned?.[2], other?.[2]], [3, 2])
+  assert.deepEqual([turned?.[2], other?.[2]], [2, 1])
 })
 
 test('CO-40: chi ha due fronti, o nessuno, ci va davanti e resta girato com’era: gondola, cassa, pianta; tolto il muro si torna al pavimento', async () => {
