@@ -8,7 +8,7 @@ import { balance, button, cell, inShop, lines, point, tablet, take } from './sho
 /** Una partita nuova, con le regole vere: 1.500 €, e la sala vuota. */
 const NEW = 'rules=real&game=new'
 /** La barra della posa: quella che c'è finché si ha qualcosa in mano. */
-const placing = (page: Page): Locator => button(page, 'Esc Annulla').locator('..')
+const placing = (page: Page): Locator => button(page, 'Esc Annulla').locator('../..')
 /** La scritta accanto al puntatore. */
 const beside = (page: Page): Locator => page.locator('.pointer-events-none.absolute.w-max')
 const card = (page: Page, name: string): Locator => page.getByRole('region', { name, exact: true })
@@ -18,10 +18,10 @@ test('SC-40: in mano un arredo, la barra in basso diventa quella della posa: nom
     const usual = await where(button(page, 'Costruisci').locator('..'))
     await take(page, 'Cassa compatta')
     await placing(page).getByText('Arriva tra').waitFor()
-    assert.deepEqual(await lines(placing(page)), ['Cassa compatta · 1 × 1', '600 €, restano 900 €', 'Arriva tra 2 ore, poi 30 minuti di montaggio', 'R', 'Ruota', 'G', 'Griglia', 'Esc', 'Annulla'])
-    // sta dov'era l'altra, in fondo; è più larga, e non copre i comandi della vista
+    assert.deepEqual(await lines(placing(page)), ['Cassa compatta · 1 × 1', '600 €, restano 900 €', 'Arriva tra 2 ore, poi 30 minuti di montaggio', 'R', 'Ruota', 'G', 'Griglia', 'Maiusc', 'Un altro', 'Esc', 'Annulla'])
+    // sta in fondo come l'altra; ha due righe, è più larga, e non copre i comandi della vista
     const { x, y, width, height } = await where(placing(page)), view = await where(button(page, 'Muri').locator('..'))
-    assert.deepEqual([y, height], [usual.y, 56])
+    assert.deepEqual([usual.height, height, y + height], [56, 84, usual.y + 56])
     assert.ok(x > view.x + view.width && x + width < 1280, JSON.stringify({ x, width, view }))
     assert.equal(await button(page, 'Costruisci').count(), 0, 'la barra di prima c’è ancora')
     // la griglia si accende e si spegne, come si legge sul suo pulsante
@@ -109,8 +109,14 @@ test('SC-42: tenendo Maiusc ne resta in mano un altro uguale, e la barra dice qu
     await point(page, 9, 9)
     await beside(page).getByText('600 €').waitFor()
     const cost = placing(page).locator('p').nth(1), read = async () => (await lines(cost))[0]
+    // il tasto è scritto nella barra, e finché è giù si accende: se no, chi non lo sa fa tre clic per ogni scaffale uguale
+    const key = placing(page).getByText('Maiusc').locator('..'), look = () => key.evaluate((node) => getComputedStyle(node).color), quiet = await look(), wide = await where(placing(page))
     await page.keyboard.down('Shift')
     assert.equal(await read(), 'Ne compri un altro: 600 €, restano 900 €')
+    await page.waitForTimeout(300)
+    assert.notEqual(await look(), quiet)
+    // la barra non si allarga: i tasti restano sotto il puntatore
+    assert.deepEqual(await where(placing(page)), wide)
     await page.keyboard.up('Shift')
     assert.equal(await read(), '600 €, restano 900 €')
     await page.keyboard.down('Shift')

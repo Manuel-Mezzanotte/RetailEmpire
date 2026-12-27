@@ -30,7 +30,7 @@ const move = (axis: number, by: number) => (model: Model): void => each(model, (
 
 test('la scatolina passa tutte le regole', () => assert.deepEqual(box(() => {}), []))
 
-test('modelli, 3 (M1 e M2): una confezione è grande come nel catalogo, appoggiata e in mezzo', () => {
+test('M1 e M2: una confezione è grande come nel catalogo, appoggiata e in mezzo', () => {
   for (const axis of [0, 1, 2]) {
     const wrong = box(() => {}, SIZE.map((size, k) => (k === axis ? size + 0.01 : size)) as unknown as Vec3)
     assert.equal(wrong.length, 1)
@@ -41,7 +41,7 @@ test('modelli, 3 (M1 e M2): una confezione è grande come nel catalogo, appoggia
   assert.match(box(move(0, 0.005)).join('\n'), /^M2 non è centrata lungo x$/)
 })
 
-test('modelli, 3 (M18): l’etichetta è dritta, non è a specchio, e c’è', () => {
+test('M18: l’etichetta è dritta, non è a specchio, e c’è', () => {
   const relabel = (change: (u: number, v: number) => readonly [number, number]) => (model: Model): void => each(model, ({ uv }) => {
     if (uv) for (let i = 0; i < uv.length; i += 2) [uv[i], uv[i + 1]] = change(uv[i], uv[i + 1])
   })
@@ -51,7 +51,7 @@ test('modelli, 3 (M18): l’etichetta è dritta, non è a specchio, e c’è', (
   assert.match(wrong(() => [0.5, 0.5]).join('\n'), /^M18 far: \d+ triangoli dell'etichetta sono senza coordinate\nM18 near: \d+ triangoli/)
 })
 
-test('modelli, 3 (M4): ciò che è appeso sporge dal muro al massimo 25 centimetri', () => {
+test('M4: ciò che è appeso sporge dal muro al massimo 25 centimetri', () => {
   /** Lo scaffale schiacciato contro il muro, profondo così. */
   const hung = (deep: number): string[] => shelf('M4', (model) => {
     const { low, high } = bounds(model.shapes.get('near') as Shape)
@@ -61,7 +61,7 @@ test('modelli, 3 (M4): ciò che è appeso sporge dal muro al massimo 25 centimet
   assert.match(hung(0.26).join('\n'), /^sporge [^\n]* dal muro, il massimo è 25$/)
 })
 
-test('modelli, 3 (M11): al massimo quattro parti mobili', () => {
+test('M11: al massimo quattro parti mobili', () => {
   const doors = (count: number) => (model: Model): void => {
     for (let part = 1; part <= count; part++) {
       model.points.push({ name: `pivot_${part}`, at: [0, 0, 0], data: { kind: 'turn', amount: 95, boards: [1] } })
@@ -72,7 +72,7 @@ test('modelli, 3 (M11): al massimo quattro parti mobili', () => {
   assert.deepEqual(shelf('M11', doors(5)), ['ha 5 parti mobili, il massimo è 4'])
 })
 
-test('modelli, 3 (M12): il bordo davanti di un’asse sta fra 5 e 22 centimetri dentro il filo', () => {
+test('M12: il bordo davanti di un’asse sta fra 5 e 22 centimetri dentro il filo', () => {
   /** L'asse resta ferma dietro e finisce a questa distanza dal filo della casella. */
   const edgeAt = (inside: number) => (model: Model): void => {
     for (const board of model.points) {

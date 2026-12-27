@@ -55,7 +55,7 @@ test('SC-124: dalla campana scendono gli avvisi, i più gravi per primi e poi i 
     // senza avvisi resta la campana da sola, e la finestrella lo dice (SC-11)
     assert.deepEqual([await lines(bell(page)), await bell(page).getAttribute('title')], [[], 'Avvisi'])
     await bell(page).click()
-    await drop(page).getByText('Tutto a posto.').waitFor()
+    await drop(page).getByText('Nessun avviso.').waitFor()
   }, 'show=empty')
 })
 
@@ -77,7 +77,7 @@ test('SC-125: un problema è un avviso solo: se cambia cambia la sua riga; quand
     await page.clock.runFor(8_000)
     assert.deepEqual(await unserved('3 clienti aspettano: servi tu.'), [since])
     await page.clock.runFor(9_000)
-    await drop(page).getByText('Tutto a posto.').waitFor()
+    await drop(page).getByText('Nessun avviso.').waitFor()
     await button(page, 'Mostra: da sistemare').click()
     const [solved = '', ...more] = await unserved('3 clienti aspettano: servi tu.')
     assert.deepEqual([solved.slice(0, -1), more], [`${since}–10:4`, []])
@@ -266,6 +266,14 @@ test('SC-129: con il tablet aperto la riga sta davanti a tutto ciò che c’è d
       return one.contains(document.elementFromPoint(left, top))
     }, [x + width / 2, y + height / 2]), true)
   }, 'show=full&failing=yes')
+})
+
+test('SC-11: senza avvisi la finestrella dice solo che non ce ne sono: in un negozio vuoto «Tutto a posto» sarebbe falso', async () => {
+  await inShop(async (page) => {
+    await button(page, 'Avvisi').click()
+    await drop(page).waitFor()
+    assert.deepEqual(await lines(drop(page)), ['Avvisi', 'Nessun avviso.', 'Mostra: da sistemare'])
+  }, 'rules=real&game=new')
 })
 
 test('SC-124: un avviso che aggiunge la pagina conta nella campana finché dura, anche letto, e nella finestrella sta in cima', async () => {

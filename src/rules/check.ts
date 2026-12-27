@@ -16,6 +16,7 @@ import { COMES, GOES, isAboard, nextArrival } from './goods/truck'
 import { pointsFor, xpForNext } from './growth/levels'
 import { isSomeoneInside, whyNotOpen } from './hours/opening'
 import { isWithin } from './hours/week'
+import { isForSale, rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
 import { buildPlan } from './plan/plan'
 import { structureOf } from './plan/structure'
@@ -25,7 +26,8 @@ import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
 import { findById, type DayAccount, type Gesture, type LedgerRow, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
-import { taskOf } from './tasks/tasks'
+import { isDoing, taskOf } from './tasks/tasks'
+import { isHandling } from './tasks/trips'
 import { gather } from './time/wakes'
 
 export const check = (state: State): Problem[] => CHECKS.flatMap((one) => [...one(state)])
@@ -98,6 +100,16 @@ function* growthAdds({ growth: { xp, level, points } }: State): Iterable<Problem
   if (points < 0 || points > received) yield { rule: 'SV-06', says: `livello ${level}, con ${points} punti: fin lì se ne ricevono ${received}` }
 }
 
+/** Un prezzo cambiato è di un prodotto in vendita, sta fra un centesimo e dieci volte il consigliato, e non è il consigliato (SO-03, SO-04). */
+function* pricesHold(state: State): Iterable<Problem> {
+  const { prices } = state.money
+  for (const [index, { product, price }] of prices.entries()) {
+    if (!isForSale(state, product) || prices.findIndex((one) => one.product === product) !== index) yield { rule: 'SO-05', says: `${product} ha un prezzo di troppo` }
+    else if (price < rangeOf(product).min || price > rangeOf(product).max) yield { rule: 'SO-04', says: `${product} costa ${price}` }
+    else if (price === tagOf(state, product).advised) yield { rule: 'SO-03', says: `${product}: ${price} è il consigliato, e non si scrive` }
+  }
+}
+
 /** Saldo = capitale iniziale + tutti i movimenti; ogni riga dice i suoi pezzi, e il conto di un giorno è la somma delle sue (SO-16, SO-29). */
 function* moneyAdds({ money }: State): Iterable<Problem> {
   const all = money.days.flatMap((day) => day.kinds).reduce((sum, { amount }) => sum + amount, money.start)
@@ -134,7 +146,11 @@ function* tripsGoOn(state: State): Iterable<Problem> {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person) continue
     if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
-    else if (nextFor(state, person, task) === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+    else {
+      const next = nextFor(state, person, task), { gesture, cell } = person
+      if (next === null) yield { rule: 'PA-38', says: `${work.kind}: ${person.kind} ${who} non lo può più fare, e l'incarico ${id} è ancora lì` }
+      else if (gesture && isHandling(gesture) && !isDoing(person, next)) yield { rule: 'ME-104', says: `${person.kind} ${who} fa «${gesture.kind}» dalla casella ${cell}, e da lì non è quello che gli tocca` }
+    }
   }
 }
 
@@ -229,5 +245,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, moneyAdds, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
 ]

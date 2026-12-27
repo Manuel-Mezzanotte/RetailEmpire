@@ -143,7 +143,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
       const how = remedy(BAGS, piece.id), data = { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo = waysOut(how, BAGS) ?? { furniture: piece.id }
       return noBags ? { code: 'checkout.bags', about: piece.id, data: { ...data, stops: 'opening' }, goTo, level: 'urgent' } : { code: 'checkout.bags', about: piece.id, data, goTo }
     }),
-    ...(displays.length > 0 && displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) ? [{ code: 'shop.nothingToSell', about: null, data: {}, goTo: { furniture: displays[0].id } }] : []),
+    ...(displays.length > 0 && displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && finished.every((product) => ['restock', 'order'].includes(remedy(product).then)) ? [{ code: 'shop.nothingToSell', about: null, data: {}, goTo: { furniture: displays[0].id } }] : []),
     ...finished.map((product) => { const how = remedy(product); return { code: 'product.missing', about: product, data: how, goTo: waysOut(how, product) ?? { furniture: displays.find(({ shelves }) => shelves.some(({ label }) => label === product))!.id } } }),
     ...(crowded > 0 ? [{ code: 'stockroom.full', about: null, data: { crates: crowded }, goTo: DOCK }] : []),
     ...(aboardCrates > 0 ? [{ code: 'truck.holding', about: null, data: { crates: aboardCrates }, goTo: DOCK }] : []),

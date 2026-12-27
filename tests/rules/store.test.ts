@@ -43,8 +43,8 @@ test('ME-46: i colli restano allo scarico finché una persona non li porta dentr
   assert.deepEqual([atDock(state), onShelves(state, rack)], [crates, [null, null]], 'adesso il posto c’è, ma da soli non si muovono')
   // il latte vuole il freddo: si comincia dal riso. Le penne si prendono prima dal posto che ne ha meno, e così si libera (ME-56)
   assert.deepEqual(whole(state, STORE), [
-    '2.8 | 17,8 | take | d1 10', '6.6 | 15,3 | put | 1.2 10', '10.4 | 17,8 | take | d4 7 + d2 17', '14.2 | 15,3 | put | 1.1 24',
-    '18 | 17,8 | take | d2 7', '21.8 | 15,3 | put | 1.1 7', '25.6 | 17,8 | take | d5 10', '29.4 | 15,3 | put | 1.2 10', '30.4 | 15,3 | fine',
+    '3.2 | 18,8 | take | d1 10', '7.4 | 15,3 | put | 1.2 10', '12.8 | 18,11 | take | d4 7', '15.4 | 20,9 | take | d2 17', '20.8 | 15,3 | put | 1.1 24',
+    '25.4 | 19,8 | take | d2 7', '30 | 15,3 | put | 1.1 7', '35.8 | 19,11 | take | d5 10', '41.6 | 15,3 | put | 1.2 10', '42.6 | 15,3 | fine',
   ])
   assert.deepEqual([atDock(state), onShelves(state, rack)], [[['fresh-milk', 24], null, null, null, null, null], [['penne', 31], ['rice', 20]]])
   assert.deepEqual(order(state, STORE), { ok: false, why: NEEDS_COLD }, 'di posto ce n’è, ma non per il latte')
@@ -54,7 +54,7 @@ test('se c’è posto solo per una parte entra quella, dal collo con meno pezzi;
   const { state, ids: [rack] } = shop([['penne', 24], null, null, ['penne', 7]], [RACK, 15, 2, S])
   toShelf(state, rack, 1, 'spaghetti', 100)
   toShelf(state, rack, 2, 'penne', 90)
-  assert.deepEqual(gestures(whole(state, STORE)), ['take d3 7 + d0 3', 'put 1.2 10', 'fine'])
+  assert.deepEqual(gestures(whole(state, STORE)), ['take d3 7', 'take d0 3', 'put 1.2 10', 'fine'])
   assert.deepEqual(atDock(state).slice(0, 4), [['penne', 21], null, null, null])
   assert.deepEqual(order(state, STORE), { ok: false, why: { code: 'takeBack.noRoom', units: 21 } })
   // prima il modulo che ne ha già, poi quello vuoto (ME-40)

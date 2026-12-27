@@ -112,6 +112,8 @@ def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=l
     for (r, c), i in at.items():
         bones[i] = trunk_bones(points[i][2])
 
+    cuffs = []
+
     def band(last, ring, zone):
         for k in range(n):
             faces.append([last[k], last[(k + 1) % n], ring[(k + 1) % n], ring[k]])
@@ -144,19 +146,22 @@ def trunk(p, lod, torso=S.torso, rows=None, sleeve=S.sleeve, short=None, paint=l
         if short is None:
             # il polsino: più stretto della manica, che gli fa una piccola piega sopra
             end, fore = shoulder + way * (S.upper + S.fore), {f'fore_{s}': 1.0}
-            for t, r in [(0.004, S.cuff)] if lod else [(-0.040, S.cuff + 0.002), (0.004, S.cuff), (0.004, S.cuff - 0.012)]:
+            for t, r in [(0.004, S.cuff)] if lod else [(-0.040, S.cuff + 0.002), (0.004, S.cuff)]:
                 ring = add([np.array(end + way * t + (out * math.cos(a) + FRONT * math.sin(a)) * r) for a in turnc], lambda q: fore)
                 last = band(last, ring, cuff if t > -0.03 else arm(S.upper + S.fore))
                 fixed |= set(ring)
         else:
-            q = np.mean([points[i] for i in last], 0)       # la manica corta si chiude attorno al braccio
-            fixed |= set(band(last, add([q + (points[i] - q) * 0.62 - np.array(way) * 0.006 for i in last], follow), cuff))
             bare_arm(p, s, x, short)
+        if short is not None or not lod:                    # attorno al polso, o al braccio nudo, la manica è chiusa
+            cuffs.append((last, way))
     if ribs:
         fixed |= {i for (r, c), i in at.items() if r < low}
     free = [i for i in at.values() if i not in fixed]
     points = relax(np.array(points), faces, skin, free, turns=4 if not lod else 1)
     p.shell(points, faces, zones, [bones[i] for i in range(len(points))], skin=skin, smooth=[24 if ribs and k < body else 62 for k in range(len(faces))])
+
+    for ring, way in cuffs:
+        p.plug([points[i] for i in ring], cuff, [bones[i] for i in ring], up=-way)
 
     # la maglia è chiusa sopra, sotto il collo, e all'orlo: altrimenti il sole ci passerebbe dentro, e nell'ombra a terra si vedrebbero dei buchi
     for r, zone, inside in ((len(heights) - 1, 'first', (0, 0, 0)), (0, paint(heights[0], heights[1], False), (0, 0, 1))):
@@ -240,8 +245,10 @@ def jacket(lod):
 def vest(lod):
     """Un gilet imbottito sopra una maglia: le trapunte sono righe orizzontali che si gonfiano."""
     p = Piece('top_vest', lod)
-    puffy = [(0.500, 0.166, 0.142, 0.002), (0.545, 0.176, 0.152, 0.002), (0.580, 0.204, 0.178, 0.000), (0.625, 0.184, 0.164, -0.003), (0.665, 0.212, 0.196, -0.007), (0.710, 0.188, 0.180, -0.009),
-             (0.752, 0.206, 0.198, -0.010), (0.800, 0.172, 0.164, -0.005)] + [r for r in S.torso if r[0] > 0.9]
+    # Le trapunte si gonfiano davanti e dietro. Di lato il gilet è liscio e stretto: lì pende il braccio, che è di un altro colore, e se entrasse nelle
+    # trapunte se ne vedrebbe il bordo a zigzag.
+    puffy = [(0.500, 0.160, 0.142, 0.002), (0.545, 0.166, 0.152, 0.002), (0.580, 0.170, 0.178, 0.000), (0.625, 0.168, 0.164, -0.003), (0.665, 0.170, 0.196, -0.007), (0.710, 0.166, 0.180, -0.009),
+             (0.752, 0.164, 0.198, -0.010), (0.800, 0.158, 0.164, -0.005)] + [r for r in S.torso if r[0] > 0.9]
     rows = [0.545, 0.580, 0.665, 0.752, 'arm', 0.832, 0.956, 1.036] if lod else [0.545, 0.580, 0.625, 0.665, 0.710, 0.752, 'arm', 0.812, 0.888, 0.956, 1.036]
     skin = trunk(p, lod, puffy, rows, sleeve=(0.070, 0.066, 0.066), over=(0.056, 0.058, 0.061), arm=lambda k: 'first' if k < 0.10 and not lod else 'second', push=0.010, ribs=True)
     if not lod:

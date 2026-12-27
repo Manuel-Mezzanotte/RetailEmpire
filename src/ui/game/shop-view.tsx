@@ -26,6 +26,7 @@ import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
 import { isInHand, type Now, type Open, type Section } from './controls'
 import { useOneClick } from './one-click'
+import { NewLevel, useNewLevel } from './new-level'
 import type { OpenShop } from './open-shop'
 import { PlacingBar } from './placing-bar'
 import { ShopContext, useControls, usePage, useShop } from './shop'
@@ -44,29 +45,32 @@ interface ShopViewProps {
   // come in `GameScreen`
   readonly gamePage?: ReactNode
   readonly notices?: readonly Notice[]
+  readonly cloud?: ReactNode
 }
 
 /** Tutto ciò che sta sopra il negozio: le due barre, i comandi della vista, il tablet, la scheda, ciò che si legge accanto al puntatore. */
-export function ShopView({ shop, gamePage, notices: given = NONE }: ShopViewProps) {
+export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
-  const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
+  const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
+  const reached = useNewLevel(bar)
   useShopKeys(shop, now, bar)
   return (
     <ShopContext value={{ ...shop, bar }}>
       <div className="contents" onClickCapture={oneClick}>
-        {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70) */}
-        <div inert={tablet} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
+        {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70). Mentre il tempo corre non si usa niente (PA-84) */}
+        <div inert={tablet || !!skipping} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
           {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio, sotto la barra */}
           {bar?.paused && <div className="pointer-events-none! absolute inset-x-0 top-bar-top bottom-0 border-2 border-white/80" />}
           {bar && (
             <div className="absolute inset-x-0 top-0">
               <TopBar
                 bar={{ ...bar, bell: withOwn(bar.bell, own) }} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
-                onSettings={gamePage ? () => controls.openTablet('settings') : undefined}
+                cloud={cloud} onSettings={gamePage ? () => controls.openTablet('settings') : undefined}
               />
             </div>
           )}
           {bar && <Begin paused={bar.paused} />}
+          {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
           <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', isInHand(open) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
@@ -83,7 +87,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE }: ShopViewProp
             <Tablet
               symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null }[open.section]}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null }[open.section]}
             >
               <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: gamePage }[open.section]}</PageGuard>
             </Tablet>
@@ -96,7 +100,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE }: ShopViewProp
             <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
         )}
-        {open.is === 'opening' && <div className="pointer-events-none absolute top-14 right-3 bottom-18 flex flex-col items-end"><PageGuard><OpeningWindow /></PageGuard></div>}
+        {open.is === 'opening' && <div className="pointer-events-none absolute top-14 right-3 bottom-18 flex flex-col items-end"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
         {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
         {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
       </div>

@@ -3,11 +3,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { FURNITURE } from '../../src/catalog'
+import type { State } from '../../src/rules'
 import { cellsToUse } from '../../src/rules/plan/access'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import { roadsTo, stepsFrom } from '../../src/rules/plan/roads'
+import { spaceFor } from '../../src/rules/placement'
 import { roomFor } from '../../src/rules/placement/rooms'
-import { cellNumber, lot, type Named } from '../../src/shared/basics'
+import { cellNumber, lot, type Id, type Named } from '../../src/shared/basics'
 import type { Reason } from '../../src/shared/reasons'
 import { E, N, S, W, buy, put, shopWith, why, type Piece } from './placing'
 import { inLot, newShop } from './shop'
@@ -234,6 +236,59 @@ test('CO-47: davanti a ogni lato di accesso, per tutta la larghezza, ci si deve 
   // a più arredi insieme: il primo comprato e quanti altri. Quello in mano viene dopo tutti
   const row = newShop(), ids = shelfRow(5, 5, 7, S).map((piece) => put(row, piece))
   assert.deepEqual(why(row, ['wall-shelf-large', 6, 6, N]), noFront({ id: ids[1], model: 'wall-shelf-small', number: 2 }, 2))
+})
+
+test('CO-47: di ciò che si ha in mano si sa ogni casella da lasciare libera, e quali lo sono', () => {
+  // le caselle si contano dal lotto; con il «no» accanto quelle occupate, o di là da un muro
+  const spots = (state: State, [model, col, row, facing]: Piece, moving?: Id): string[] =>
+    spaceFor(planOf(state), moving === undefined ? { model } : { model, moving }, { ...lot(col, row), facing }).map(({ cell, free }) => `${inLot(cellNumber(cell)).join(',')}${free ? '' : ' no'}`)
+  const state = newShop()
+  assert.deepEqual(spots(state, ['wall-shelf-large', 5, 5, S]), ['5,6', '6,6'])
+  assert.deepEqual(spots(state, ['wall-shelf-large', 5, 5, W]), ['4,5', '4,6'])
+  // contro il muro nord: di là dal muro c'è il prato, e non serve
+  assert.deepEqual(spots(state, ['wall-shelf-large', 5, 2, N]), ['5,1 no', '6,1 no'])
+  // la cassa: davanti sta chi paga, dietro chi serve. Lo scaffale del retro lo usa solo la squadra, la gondola due lati
+  assert.deepEqual(spots(state, ['checkout-compact', 3, 5, E]), ['2,5', '4,5'])
+  assert.deepEqual(spots(state, ['checkout-compact', 2, 5, E]), ['1,5 no', '3,5'])
+  assert.deepEqual(spots(state, ['storage-rack-small', 16, 2, S]), ['16,3'])
+  assert.deepEqual(spots(state, ['gondola-small', 5, 5, N]), ['5,4', '6,4', '5,6', '6,6'])
+  // un ripiano per i clienti nel retro: la squadra ci arriva, loro no
+  assert.deepEqual(spots(state, ['wall-shelf-small', 16, 2, S]), ['16,3 no'])
+
+  // un arredo in mezzo ne occupa una: anche se è una sagoma che deve ancora arrivare (CO-49)
+  buy(state, ['wall-shelf-small', 6, 6, S])
+  assert.deepEqual(spots(state, ['wall-shelf-large', 5, 5, S]), ['5,6', '6,6 no'])
+  // se si sposta, le caselle di adesso non lo intralciano (CO-65); a uno nuovo sì
+  const till = put(state, ['checkout-compact', 9, 9, E])
+  assert.deepEqual(spots(state, ['checkout-compact', 10, 9, E], till), ['9,9', '11,9'])
+  assert.deepEqual(spots(state, ['checkout-compact', 10, 9, E]), ['9,9 no', '11,9'])
+
+  // da tutti i lati: ne basta uno, quindi contano solo i lati liberi. Se non ce n'è, si vedono tutti e quattro
+  const corner = shopWith(['wall-shelf-small', 2, 4, E])
+  assert.deepEqual(spots(corner, ['clothes-rail-round', 2, 2, S]), ['4,2', '4,3'])
+  put(corner, ['wall-shelf-small', 4, 2, E])
+  assert.deepEqual(spots(corner, ['clothes-rail-round', 2, 2, S]), ['2,1 no', '3,1 no', '1,2 no', '4,2 no', '1,3 no', '4,3', '2,4 no', '3,4'])
+
+  // un tappeto e una pianta si guardano e basta; fuori dal proprio terreno, e fuori dalla griglia, non c'è niente da dipingere
+  for (const model of ['entrance-rug', 'decorative-herb-pot']) assert.deepEqual(spots(state, [model, 5, 9, N]), [], model)
+  assert.deepEqual([spots(state, ['wall-shelf-large', 40, 5, S]), spots(state, ['wall-shelf-large', -60, 5, S]), spots(state, ['wall-shelf-large', 5.5, 5, S])], [[], [], []])
+})
+
+test('CO-47: le caselle da lasciare libere e il rifiuto dicono la stessa cosa, in ogni casella e in ogni verso di una sala arredata', () => {
+  const state = shopWith(...shelfRow(4, 4, 8, S), ['checkout-compact', 9, 9, E], ['gondola-small', 4, 7, N]), plan = planOf(state)
+  let red = 0
+  for (const model of ['wall-shelf-large', 'gondola-small', 'checkout-compact', 'clothes-rail-round']) {
+    for (let col = 2; col <= 13; col++) for (let row = 2; row <= 11; row++) for (const facing of [N, E, S, W] as const) {
+      const reason = why(state, [model, col, row, facing])
+      // prima di guardare lo spazio si guardano muri e porte; quello di un altro arredo non è il suo
+      if (reason && reason.code !== 'place.noFront') continue
+      const isFull = spaceFor(plan, { model }, { ...lot(col, row), facing }).some(({ free }) => !free), isIts = reason !== null && (reason.furniture.id === 0 || reason.others > 0)
+      if (isFull) red++
+      if (reason === null || reason.furniture.id === 0) assert.equal(isFull, reason !== null, `${model} in (${col}, ${row}), verso ${facing}`)
+      else if (isFull) assert.ok(isIts, `${model} in (${col}, ${row}), verso ${facing}`)
+    }
+  }
+  assert.ok(red > 100, `solo ${red}`)
 })
 
 test('un arredo che si usa da ogni lato ne vuole uno solo, libero per intero e raggiungibile (CO-47)', () => {

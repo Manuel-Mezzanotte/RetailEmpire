@@ -19,16 +19,19 @@ function sidesFor(model: CatalogId, walkers: Walkers): Sides {
   return walkers === 'customers' ? customers : staff
 }
 
-/**
- * La fila di caselle davanti a un lato, per tutta la sua larghezza: `null` dove non ci si può mettere, per un muro in mezzo o perché la
- * casella non è libera. Di una cosa appesa conta la casella sotto.
- */
-function rowBeside(plan: Floor, { model, place }: Standing, fromFront: number, walkers: Walkers): readonly (number | null)[] {
-  const own = footprint(model, place), free = (cell: number): number | null => (cell !== NOWHERE && canStand(plan, cell, walkers) ? cell : null)
-  if (getFurniture(model).stands === 'wall') return own.map(free)
+/** Una casella della fila davanti a un lato, e se ci si può mettere: non è occupata, e in mezzo non c'è un muro. `NOWHERE` è fuori dalla griglia. */
+interface Ahead { readonly cell: number; readonly free: boolean }
+/** La fila davanti a un lato, per tutta la sua larghezza (CO-47). Di una cosa appesa conta la casella sotto. */
+function rowAhead(plan: Floor, { model, place }: Standing, fromFront: number, walkers: Walkers): readonly Ahead[] {
+  const own = footprint(model, place), isFree = (cell: number): boolean => cell !== NOWHERE && canStand(plan, cell, walkers)
+  if (getFurniture(model).stands === 'wall') return own.map((cell) => ({ cell, free: isFree(cell) }))
   const side = sideAt(place, fromFront)
-  return own.filter((cell) => !own.includes(cellBeside(cell, side))).map((cell) => (noWall(plan, cell, side, walkers) ? free(cellBeside(cell, side)) : null))
+  return own.filter((cell) => !own.includes(cellBeside(cell, side)))
+    .map((cell) => ({ cell: cellBeside(cell, side), free: noWall(plan, cell, side, walkers) && isFree(cellBeside(cell, side)) }))
 }
+/** La stessa fila, con `null` dove non ci si può mettere. */
+const rowBeside = (plan: Floor, piece: Standing, fromFront: number, walkers: Walkers): readonly (number | null)[] =>
+  rowAhead(plan, piece, fromFront, walkers).map(({ cell, free }) => (free ? cell : null))
 
 /** Da che parte dà un suo lato, contato dal fronte. */
 const sideAt = ({ facing }: Place, fromFront: number): Facing => ((facing + fromFront) % FACINGS.length) as Facing
@@ -46,6 +49,21 @@ export function closedSide(plan: Floor, piece: Standing, walkers: Walkers, reach
   return closed === undefined ? null : closed === 0 ? 'front' : 'back'
 }
 export const canUse = (plan: Floor, piece: Standing, walkers: Walkers, reached: Uint8Array | null = null): boolean => closedSide(plan, piece, walkers, reached) === null
+
+/**
+ * Le caselle da lasciare libere davanti a un arredo, in ordine di numero: quelle di ogni lato da cui lo usano i clienti o la squadra. Una che
+ * serve a tutti e due è libera se lo è per tutti e due. A chi si usa da tutti i lati ne basta uno: se ce n'è uno libero contano solo quelli
+ * liberi, se no tutti e quattro.
+ */
+export function cellsToKeep(plan: Floor, piece: Standing): readonly Ahead[] {
+  const rows = (['customers', 'squad'] as const).flatMap((walkers) => {
+    const access = sidesFor(piece.model, walkers), sides = ACCESS[access].map((fromFront) => rowAhead(plan, piece, fromFront, walkers))
+    const open = access === 'all' ? sides.filter((row) => row.every(({ free }) => free)) : []
+    return (open.length > 0 ? open : sides).flat()
+  })
+  return [...new Set(rows.map(({ cell }) => cell))].filter((cell) => cell !== NOWHERE).sort((a, b) => a - b)
+    .map((cell) => ({ cell, free: rows.every((ahead) => ahead.cell !== cell || ahead.free) }))
+}
 
 /** Le caselle libere accanto a un arredo, dai lati dati. In ordine di numero, ognuna una volta. */
 const cellsBeside = (plan: Floor, piece: Standing, sides: readonly number[], walkers: Walkers): readonly number[] =>
@@ -69,12 +87,14 @@ export function cellsForShelf(plan: Floor, piece: Standing, shelf: number, walke
   return cell === null ? [] : [cell]
 }
 
-/** Le caselle accanto al blocco dei colli: da ognuna si arriva a tutti e sei i posti (ME-104). */
-export function cellsByDock(plan: Floor & Pick<Plan, 'structure'>): readonly number[] {
-  const crates = plan.structure.dockCells.map(cellNumber)
-  const cells = crates.flatMap((crate) => FACINGS.filter((side) => noWall(plan, crate, side, 'carriers')).map((side) => cellBeside(crate, side)))
-  return [...new Set(cells)].filter((cell) => cell !== NOWHERE && canStand(plan, cell, 'carriers')).sort((a, b) => a - b)
+/** Le caselle accanto a uno dei sei posti dei colli, da 0: solo da lì si prende o si posa quel collo (ME-104). */
+export function cellsBySpot(plan: Floor & Pick<Plan, 'structure'>, spot: number): readonly number[] {
+  const crate = cellNumber(plan.structure.dockCells[spot]), cells = FACINGS.filter((side) => noWall(plan, crate, side, 'carriers')).map((side) => cellBeside(crate, side))
+  return cells.filter((cell) => cell !== NOWHERE && canStand(plan, cell, 'carriers')).sort((a, b) => a - b)
 }
+/** Quelle accanto a un posto qualsiasi: tutto il giro intorno ai colli. */
+export const cellsByDock = (plan: Floor & Pick<Plan, 'structure'>): readonly number[] =>
+  [...new Set(plan.structure.dockCells.flatMap((_, spot) => cellsBySpot(plan, spot)))].sort((a, b) => a - b)
 /** Da che parte è girato chi lavora allo scarico da una di quelle caselle: verso il collo che ha accanto. */
 export function facingDock({ structure }: Pick<Plan, 'structure'>, cell: number): Facing {
   const crates = structure.dockCells.map(cellNumber), side = FACINGS.find((way) => crates.includes(cellBeside(cell, way)))

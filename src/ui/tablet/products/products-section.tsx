@@ -2,6 +2,7 @@
 
 import type { OrderPage } from '@/shared/pages/order'
 import { format, tablet } from '@/text'
+import { Prices } from '../../finance/prices'
 import { usePage, useShop } from '../../game/shop'
 import { useLanguage, useTexts } from '../../language'
 import { useMemory, type Remembered } from '../../memory'
@@ -20,6 +21,7 @@ import { Stockroom } from './stockroom'
 export function ProductsSection() {
   const [{ page }] = useMemory(useShop().memory, 'products')
   if (typeof page === 'object') return <PageGuard key={page.of}><ProductPage product={page.of} /></PageGuard>
+  if (page === 'prices') return <PageGuard key={page}><Prices /></PageGuard>
   return page === 'stockroom' ? <PageGuard key={page}><Stockroom /></PageGuard> : <Order page={page} />
 }
 

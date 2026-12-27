@@ -23,7 +23,7 @@ export const bell = {
     urgent: 'Urgente',
     warning: 'Attenzione',
     news: 'Informazione',
-    allGood: 'Tutto a posto.',
+    none: 'Nessun avviso.',
     others: ({ others }: { others: number }) => plural(others, 'e 1 altro', `e altri ${count(others)}`),
     when: ({ since, now }: { since: Time; now: Time }) => when(since, now),
     // «18:00–18:20» (SC-E4)

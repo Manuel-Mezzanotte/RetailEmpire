@@ -10,7 +10,7 @@ import type { Sorting } from './parts/table'
 /** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto». */
 export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom'
 /** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `of`: quella di un prodotto (SC-84). */
-export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | { readonly of: CatalogId }
+export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | 'prices' | { readonly of: CatalogId }
 
 export interface Remembered {
   readonly build: {
@@ -27,6 +27,8 @@ export interface Remembered {
     readonly group: string | null
     readonly search: string
     readonly first: number
+    /** La riga di «Prezzi» in cui si arriva con «Portami lì» (SC-161); `null` appena la si è scelta. */
+    readonly price: CatalogId | null
   }
   readonly finance: {
     readonly page: 'account' | 'ledger'
@@ -52,7 +54,7 @@ export interface Memory {
 export function createMemory(): Memory {
   let now: Remembered = {
     build: { category: 'all', search: '', first: 0, of: null },
-    products: { page: 'order', group: null, search: '', first: 0 },
+    products: { page: 'order', group: null, search: '', first: 0, price: null },
     finance: { page: 'account', day: null, show: null },
     cart: { lines: [] },
     tables: { sent: null, stockroom: null, ledger: null, prices: null },

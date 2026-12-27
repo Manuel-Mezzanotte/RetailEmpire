@@ -25,11 +25,13 @@ function whichBags(bags: Facts['checkout.bags']): string {
     case 'restock': return 'There are bags in the back room: restock.'
     case 'aboard': return 'The bags are on the truck: make room.'
     case 'arrives': return `New bags arrive at ${hour(bags.at)}.`
+    case 'serve': return `Serve where there are still bags: ${name(bags.other)}.`
     case 'order': return 'Order a crate of bags.'
   }
 }
 
 function whatStops(bags: Facts['checkout.bags']): string {
+  if (bags.then === 'serve') return ''
   switch (bags.stops) {
     case undefined: return ''
     case 'customers': return plural(bags.waiting, '1 customer is waiting. ', `${count(bags.waiting)} customers are waiting. `)

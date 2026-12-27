@@ -1,9 +1,11 @@
 // Gli stessi testi di ../it/bars.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import type { bars as italian } from '../it/bars'
 
-const { money, count, outOf, hour, weekday, duration } = format.en
+const { money, count, outOf, hour, clock, weekday, duration } = format.en
+const isFar = (at: number, now: number): boolean => at - now >= 1_440_000
 
 export const bars: typeof italian = {
   sections: {
@@ -11,10 +13,16 @@ export const bars: typeof italian = {
   },
   top: {
     buttons: { pause: 'Pause', resume: 'Resume' },
+    info: {
+      points: 'You get some at every level, and save them up for the development tree.',
+    },
     words: {
       level: ({ level }) => `Level ${count(level)}`,
       xp: ({ xp, needed }) => `${outOf(xp, needed)} XP`,
       points: ({ points }) => `${count(points)} DP`,
+      pointsAre: 'Development points',
+      reached: ({ level }) => `Level ${count(level)}`,
+      received: ({ points }) => plural(points, '+1 development point', `+${count(points)} development points`),
       time: ({ minute, day }) => `${weekday(day)} ${hour(minute)}`,
       day: ({ day }) => `day ${count(day)}`,
       year: ({ year }) => `year ${count(year)}`,
@@ -26,7 +34,35 @@ export const bars: typeof italian = {
     },
   },
   opening: {
-    buttons: { open: 'Open now', close: 'Close now' },
+    buttons: {
+      open: 'Open now',
+      close: 'Close now',
+      closed: 'Closed',
+      slots: 'Set hours',
+      always: '24 hours',
+      addSlot: 'Add a time slot',
+      copy: 'Copy to all days',
+      skip: ({ at, now }) => `Skip to ${isFar(at, now) ? `${weekday(dayOf(at))} ` : ''}${hour(at)}`,
+      cannotSkip: 'Skip',
+    },
+    words: {
+      hours: 'Opening hours',
+      day: ({ day }) => weekday(day),
+      closed: 'closed',
+      always: '24 hours',
+      slot: ({ from, to }) => `${clock(from)}–${clock(to)}`,
+      from: 'From',
+      to: 'to',
+      remove: ({ from, to }) => `Remove ${clock(from)}–${clock(to)}`,
+      skipTo: 'Skip to',
+      arriving: ({ crates, parcels }) =>
+        `Meanwhile, ${[crates > 0 && plural(crates, '1 crate', `${count(crates)} crates`), parcels > 0 && plural(parcels, '1 piece of furniture', `${count(parcels)} pieces of furniture`)].filter(Boolean).join(' and ')} ${plural(crates + parcels, 'arrives', 'arrive')}.`,
+      toBuild: ({ toBuild }) => plural(toBuild, '1 package is still to be assembled.', `${count(toBuild)} packages are still to be assembled.`),
+      until: ({ at, now }) => `Until ${isFar(at, now) ? `${weekday(dayOf(at))} ` : ''}${hour(at)}`,
+      arrived: 'Arrived',
+      built: 'Assembled',
+      nothing: 'Nothing happened in the meantime.',
+    },
   },
   view: {
     buttons: { walls: 'Walls', owner: 'You', all: 'Whole store' },
@@ -34,6 +70,8 @@ export const bars: typeof italian = {
   placing: {
     buttons: { turn: 'Turn', grid: 'Grid' },
     words: {
+      shift: 'Shift',
+      more: 'One more',
       price: ({ price, after }) => `${money(price)}, ${money(after)} left`,
       another: ({ price, after }) => `Buying another: ${money(price)}, ${money(after)} left`,
       arrives: ({ delivery, building }) => `Arrives in ${duration(delivery)}, then ${duration(building)} to assemble`,

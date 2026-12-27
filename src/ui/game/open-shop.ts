@@ -96,7 +96,8 @@ export function openShop(game: GameToOpen, { place, settings, tell, opened, crea
         case 'frame': return world.frame(news.frame)
         case 'snapshot':
           world.open(news.snapshot, null).catch(stop)
-          return
+          return controls.skipped()
+        case 'skipping': return controls.skipping(news.now, news.until)
         case 'stopped': return stop(news.message)
       }
     }, openWire)

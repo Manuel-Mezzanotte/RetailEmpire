@@ -267,6 +267,26 @@ test('SC-201: prima di pagare si legge che manca un frigo, che di buste non ce n
   }, 'rules=real&game=first-furniture')
 })
 
+test('SC-161: l’avviso «senza buste non si può aprire» porta alle buste, in «Materiali»; nel carrello le mette chi gioca, e con «‹» ci si torna', async () => {
+  await inOrder(async (page) => {
+    await add(page, 'Riso')
+    await review(page)
+    await button(page, 'Buste di carta: senza non si può aprire').click()
+    await tablet(page).getByRole('button', { name: 'Materiali' }).and(page.locator('[aria-current], [aria-pressed=true]')).waitFor()
+    await tablet(page).getByRole('listitem').filter({ hasText: 'Buste di carta' }).waitFor()
+    await button(page, 'Indietro: Carrello').click()
+    // non è entrato niente da solo
+    await tablet(page).getByRole('button', { name: /^Paga / }).waitFor()
+    assert.deepEqual([await button(page, '+1 collo: Buste di carta').count(), await button(page, '+1 collo: Riso').count()], [0, 1])
+    await button(page, 'Buste di carta: senza non si può aprire').click()
+    await add(page, 'Buste di carta')
+    await review(page)
+    await button(page, '+1 collo: Buste di carta').waitFor()
+    await page.waitForTimeout(300)
+    assert.equal(await tablet(page).getByText('senza non si può aprire').count(), 0)
+  }, 'rules=real&game=first-furniture')
+})
+
 test('SC-14: chiuso e riaperto, «Prodotti» è dov’era: il reparto, la pagina, il carrello', async () => {
   await inOrder(async (page) => {
     const again = async (): Promise<void> => {

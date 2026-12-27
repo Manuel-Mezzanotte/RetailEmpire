@@ -25,12 +25,14 @@ function whichBags(bags: Facts['checkout.bags']): string {
     case 'restock': return 'Nel retro ci sono le buste: rifornisci.'
     case 'aboard': return 'Le buste sono sul camion: fai posto.'
     case 'arrives': return `Le buste nuove arrivano alle ${hour(bags.at)}.`
+    case 'serve': return `Servi dove ci sono ancora buste: ${name(bags.other)}.`
     case 'order': return 'Ordina un collo di buste.'
   }
 }
 
 /** Quando è urgente, prima si legge che cosa è fermo. */
 function whatStops(bags: Facts['checkout.bags']): string {
+  if (bags.then === 'serve') return ''
   switch (bags.stops) {
     case undefined: return ''
     case 'customers': return plural(bags.waiting, '1 cliente aspetta. ', `${count(bags.waiting)} clienti aspettano. `)

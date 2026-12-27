@@ -17,6 +17,8 @@ interface BarButtonProps {
   readonly className?: string
 }
 
+const KEY = 'rounded-md px-1.5 font-sans text-sm leading-6'
+
 /** Un pulsante sul vetro scuro (AS-27): chiaro e quieto, perché la cosa più colorata è il negozio. Acceso diventa bianco. */
 export function BarButton({ children, onClick, icon, byKey, on, className }: BarButtonProps) {
   return (
@@ -30,8 +32,17 @@ export function BarButton({ children, onClick, icon, byKey, on, className }: Bar
       }}
     >
       {icon && <Icon of={icon} />}
-      {byKey && <kbd className="rounded-md bg-white/20 px-1.5 font-sans text-sm leading-6 group-aria-pressed/button:bg-foreground/15">{byKey}</kbd>}
+      {byKey && <kbd className={cn(KEY, 'bg-white/20 group-aria-pressed/button:bg-foreground/15')}>{byKey}</kbd>}
       {children}
     </button>
+  )
+}
+
+/** Un tasto che vale finché si tiene premuto: si legge come gli altri, e si accende quando è giù, ma non si clicca. */
+export function HeldKey({ byKey, isDown, children }: { readonly byKey: string; readonly isDown: boolean; readonly children: string }) {
+  return (
+    <p className={cn('flex min-h-9 items-center gap-2 rounded-xl px-3 font-semibold transition-colors', isDown && 'bg-white text-foreground')}>
+      <kbd className={cn(KEY, isDown ? 'bg-foreground/15' : 'bg-white/20')}>{byKey}</kbd>{children}
+    </p>
   )
 }

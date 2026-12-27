@@ -3,7 +3,7 @@
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { OrderLine } from '../../src/shared/commands'
 import type { Reason } from '../../src/shared/reasons'
-import { MODELS, Notebook, PRODUCTS, fitsIn, type Shelf, type Written } from './by-hand'
+import { BAGS, MODELS, Notebook, PRODUCTS, fitsIn, type Shelf, type Written } from './by-hand'
 
 /** Un posto in cui la merce sta ferma: `d0` è il primo dei sei dello scarico, `57.2` il secondo ripiano, o modulo, dell'arredo 57. */
 export type Where = string
@@ -119,8 +119,21 @@ export class Storebook extends Notebook {
   cost(lines: readonly OrderLine[]): number {
     return lines.reduce((total, { product, crates }) => total + crates * (PRODUCTS[product].crate * PRODUCTS[product].cost + 50), 150)
   }
-  /** ME-32: quanti colli di ogni riga ci stanno, uno alla volta nell'ordine in cui sono stati aggiunti. */
+  /**
+   * ME-32: quanti colli di ogni riga ci stanno, uno alla volta nell'ordine in cui sono stati aggiunti. Se di buste non se ne sono mai pagate,
+   * un loro collo viene prima di tutti: ogni prova rifà da capo tutto il carrello.
+   */
   fitting(lines: readonly OrderLine[]): readonly number[] {
+    const bags = BAGS in this.bought ? -1 : lines.findIndex(({ product }) => product === BAGS)
+    if (bags >= 0) {
+      const kept = lines.map(() => 0)
+      for (const its of [bags, ...lines.flatMap(({ crates }, index) => Array.from({ length: index === bags ? crates - 1 : crates }, () => index))]) {
+        const more = this.after()
+        kept[its]++
+        if (lines.some(({ product }, index) => settle(more, product, kept[index] * PRODUCTS[product].crate).left > 0)) kept[its]--
+      }
+      return kept
+    }
     let board = this.after()
     return lines.map(({ product, crates }) => {
       for (let fits = 0; ; fits++) {

@@ -2,11 +2,15 @@
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Time } from '../../shared/basics'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
-const { money, count, outOf, hour, weekday, duration } = format.it
+const { money, count, outOf, hour, clock, weekday, duration } = format.it
+const DAY = 1_440_000
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+/** Oltre un giorno intero l'ora da sola inganna: «alle 08:00» sembrerebbe domani. */
+const isFar = (at: Time, now: Time): boolean => at - now >= DAY
 
 export const bars = {
   /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
@@ -15,10 +19,18 @@ export const bars = {
   },
   top: {
     buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },
+    info: {
+      // fino alla fase 3, quando ci sarà dove spenderli (SC-29)
+      points: 'Ne arrivano a ogni livello, e si mettono da parte per l’albero dello sviluppo.',
+    },
     words: {
       level: ({ level }: { level: number }) => `Liv. ${count(level)}`,
       xp: ({ xp, needed }: { xp: number; needed: number }) => `${outOf(xp, needed)} XP`,
       points: ({ points }: { points: number }) => `${count(points)} PS`,
+      pointsAre: 'Punti sviluppo',
+      // un livello nuovo (AS-106): il numero, e sotto i punti ricevuti
+      reached: ({ level }: { level: number }) => `Livello ${count(level)}`,
+      received: ({ points }: { points: number }) => plural(points, '+1 punto sviluppo', `+${count(points)} punti sviluppo`),
       // «Sabato 11:24», poi « · giorno 34», poi «, anno 2»: se non c'è posto si toglie l'ultimo pezzo (SC-194)
       time: ({ minute, day }: { minute: Time; day: number }) => `${capital(weekday(day))} ${hour(minute)}`,
       day: ({ day }: { day: number }) => `giorno ${count(day)}`,
@@ -32,7 +44,40 @@ export const bars = {
   },
   /** La finestrella dello stato del negozio (SC-133). La sua prima riga è una frase delle schede, `sayCard`. */
   opening: {
-    buttons: { open: 'Apri ora', close: 'Chiudi ora' },
+    buttons: {
+      open: 'Apri ora',
+      close: 'Chiudi ora',
+      // un giorno (SC-135): chiuso, con le sue fasce, sempre aperto
+      closed: 'Chiuso',
+      slots: 'A orario',
+      always: '24 ore',
+      addSlot: 'Aggiungi una fascia',
+      copy: 'Copia su tutti',
+      // il salto (SC-136); senza un'ora, quando non si può
+      skip: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Salta a ${weekday(dayOf(at))} ${hour(at)}` : `Salta alle ${hour(at)}`),
+      cannotSkip: 'Salta',
+    },
+    words: {
+      hours: 'Orari',
+      day: ({ day }: { day: number }) => capital(weekday(day)),
+      closed: 'chiuso',
+      always: '24 ore',
+      slot: ({ from, to }: { from: number; to: number }) => `${clock(from)}–${clock(to)}`,
+      // le due ore di una fascia, e il pulsante che la toglie
+      from: 'Dalle',
+      to: 'alle',
+      remove: ({ from, to }: { from: number; to: number }) => `Togli la fascia ${clock(from)}–${clock(to)}`,
+      skipTo: 'Salta a',
+      // che cosa succede intanto (PA-82)
+      arriving: ({ crates, parcels }: { crates: number; parcels: number }) =>
+        `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
+      toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
+      // mentre il tempo corre, e dopo (SC-137)
+      until: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Fino a ${weekday(dayOf(at))} ${hour(at)}` : `Fino alle ${hour(at)}`),
+      arrived: 'Arrivato',
+      built: 'Montato',
+      nothing: 'Intanto non è successo niente.',
+    },
   },
   view: {
     buttons: { walls: 'Muri', owner: 'Tu', all: 'Tutto il negozio' },
@@ -40,6 +85,9 @@ export const bars = {
   placing: {
     buttons: { turn: 'Ruota', grid: 'Griglia' },
     words: {
+      // SC-42: il tasto da tenere premuto, e che cosa fa
+      shift: 'Maiusc',
+      more: 'Un altro',
       price: ({ price, after }: { price: Cents; after: Cents }) => `${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       another: ({ price, after }: { price: Cents; after: Cents }) => `Ne compri un altro: ${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva tra ${duration(delivery)}, poi ${duration(building)} di montaggio`,

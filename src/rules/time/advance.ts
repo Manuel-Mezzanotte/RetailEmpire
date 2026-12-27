@@ -9,6 +9,7 @@ import { customerWakes } from '../customers/wake'
 import { deliver, unloadWaiting } from '../goods/deliveries'
 import { driveOn } from '../goods/truck'
 import { goOn, turn } from '../hours/opening'
+import { landSkip } from '../hours/skip'
 import { watch } from '../notices/watch'
 import { arrive } from '../plan/furniture'
 import type { PersonState, State } from '../state'
@@ -36,7 +37,10 @@ export function advance(state: State, until: Time): void {
   while (state.now < until) {
     const minute = state.now - (state.now % MINUTE) + MINUTE
     ringUntil(state, Math.min(minute, until))
-    if (state.now === minute) watch(state)
+    if (state.now === minute) {
+      watch(state)
+      landSkip(state)
+    }
   }
 }
 /** Fa suonare tutte le sveglie fino a `until` compreso. */
