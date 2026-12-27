@@ -254,6 +254,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **I compagni di un gruppo (fase 2).** Le regole muovono solo chi guida la spesa (CL-78). Gli altri ripercorrono la sua strada mezzo secondo dopo, un po' di lato, e si fermano a un metro da lui. Così non attraversano mai un arredo. 💡 ❓
 - **La macchia d'ombra sotto i piedi segue il bacino**, non il punto della persona: nei gesti il corpo si sposta fino a 34 cm. ✅
 - **Ciò che pende da una mano resta dritto** ✅, come la busta (AS-90). Lo scheletro che riceve la scheda grafica ha due ossa in più, una per mano: vanno dove va il palmo e non girano. Quando si legge il file ci si attaccano i vertici che seguono `hand_l` o `hand_r` e hanno il quarto numero di `_DATA` a 1. Il pezzo si modella appeso, dritto, sotto il palmo della forma di partenza. *Perché:* attaccata alla mano come un guanto, la busta si inclinava di 50 gradi a ogni passo. Varrà anche per il cestino e per il secchio.
+- **Il simbolo del negozio sulla busta** (AS-48) è uno strato in più dopo quelli dei visi, e lo stesso shader lo stende sul disco: nessuna chiamata in più. Bianco sul colore principale, come sull'insegna. ✅
 - **Il quarto numero, nelle persone, vuol dire due cose** ✅, e a distinguerle è l'osso. In ciò che segue una mano: pende. Nei capelli: quanto si schiacciano sotto un cappello ([modelli.md](modelli.md), 3.4). *Perché scriverlo:* letto come «pende» anche nei capelli, la loro cima restava ferma mentre la testa si girava, e la pelle spuntava.
 
 ### 4.5 Camion, automobili, segnali, ciò che resta a terra
@@ -640,7 +641,9 @@ Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 s
 5. **Chi prende o paga non si sposta mai:** fa tutto l'altro.
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
-**Costruiti finora i punti 1, 2, 3 e 5**, in `passing.ts`. Finché il petto non gira conta la testa, che è larga 54 cm: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il petto e la testa che girano, il carrello, e due persone alle due ante dello stesso frigo.
+**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il carrello, e due persone alle due ante dello stesso frigo.
+
+**Il petto e la testa girano nello shader**, intorno alla verticale del corpo: sono due numeri in più a persona. Ogni vertice sa quanto segue il petto (le braccia del tutto, la vita a metà, le gambe niente) o se è della testa. *Perché:* le pose restano quelle del file, e la busta o la chiave seguono la mano da sole. ✅ La testa accompagna di 12 gradi; chi è fermo guarda fino a 60 gradi di lato, e chi gli passa dietro le spalle non lo fa voltare. Chi ha un collo in braccio tiene dritto il petto. 💡
 
 | Aria fra i due busti, nel momento peggiore ✅ | Prima | Con questa regola |
 |---|---|---|
