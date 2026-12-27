@@ -3,10 +3,9 @@
 import { getFurniture, getGoods, misfit } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
-import { neededAt } from '../goods/incoming'
+import { ifLabelled } from '../goods/incoming'
 import { setLabel } from '../goods/labels'
 import { isStorage } from '../goods/storage'
-import { boardOf, relabelled } from '../goods/stow'
 import { canBuy } from '../growth/open'
 import { holdsBags } from '../plan/kinds'
 import { named } from '../plan/names'
@@ -18,16 +17,17 @@ import { rule } from './rule'
 
 /**
  * Perché quei ripiani non possono essere di quel prodotto; `null` se possono. Con `goods` a `null` si parla di togliere il cartellino. I
- * motivi sono nell'ordine di ME-102. Quello di una cassa è delle sue buste, e non si tocca (ME-112).
+ * motivi sono nell'ordine di ME-102. Quello di una cassa è delle sue buste, e non si tocca (ME-112). `neededAt`: chi lo chiede più volte di
+ * fila ne passa uno solo.
  */
-export function whyNotAssign(state: State, furniture: FurnitureState, shelves: readonly number[], goods: CatalogId | null): Reason | null {
+export function whyNotAssign(state: State, furniture: FurnitureState, shelves: readonly number[], goods: CatalogId | null, neededAt = ifLabelled(state)): Reason | null {
   if (shelves.length === 0 || shelves.some((shelf) => !furniture.shelves[shelf - 1]) || holdsBags(furniture.model)) return { code: 'impossible' }
   if (furniture.state !== 'ready') return { code: 'notReady', furniture: named(furniture) }                  // CO-63
   if (goods !== null && !canBuy(state, goods)) return { code: 'impossible' }
   const model = getFurniture(furniture.model), why = goods === null ? null : misfit(model, getGoods(goods))
   if (why || !isStorage(model) || state.deliveries.length === 0) return why
   // della merce in viaggio può contare proprio su quel modulo (ME-33)
-  const at = neededAt(state, relabelled(boardOf(state), furniture.id, shelves, goods))
+  const at = neededAt(furniture.id, shelves, goods)
   return at === null ? null : { code: 'shelf.neededAt', at }
 }
 

@@ -444,6 +444,7 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Il salto di 12 ore (PA-84) | 5 s | meno di 1 |
 | Regole ferme mentre si prepara un salvataggio | 80 ms | 35–41, con 5 MB di testo |
 | Riaprire ciò che si salva, prima di mandarlo, con cento scaffali e 400 clienti | 20 ms | 2,2, con le regole vere |
+| Leggere una pagina del tablet, con cento scaffali in magazzino e dieci consegne in viaggio | 20 ms | «Magazzino» 10, con le regole vere; la scheda di un arredo 0,4 |
 | Comprimere un salvataggio, nel suo processo | 500 ms | 113–126, con 5 MB di testo |
 | Un messaggio alla vista | 4 kB | 1,6 di solito, 2,5 al massimo |
 | Ritardo fra un messaggio e il seguente, anche mentre si salva | 150 ms | 111 al massimo |
