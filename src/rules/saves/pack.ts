@@ -15,7 +15,7 @@ export interface SavedGame extends Folded { readonly format: number; readonly ga
 
 /**
  * Le conversioni, una per passo: la prima porta il formato 1 al 2, e così via. Ognuna riceve il file vecchio e dà il nuovo, senza guardare
- * il catalogo di oggi. Finché la fase 1 non è chiusa il formato resta 1, perché nessuno ha partite da conservare.
+ * il catalogo di oggi. Il formato 1 è quello del 27 dicembre 2026.
  */
 const CONVERSIONS: readonly ((old: SavedGame) => SavedGame)[] = []
 /** Cresce di uno ogni volta che cambia la forma dello stato. */
