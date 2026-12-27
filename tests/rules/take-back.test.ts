@@ -45,8 +45,8 @@ test('ME-51: prende i pezzi dal ripiano e li porta in magazzino; il cartellino r
 test('ME-51: se in magazzino non c’è posto va allo scarico; ciò che non sta da nessuna parte resta sul ripiano', () => {
   const { state, shelf } = shelfOf(30)
   for (const crate of [0, 1, 2, 3, 4]) toDock(state, crate, 'rice', 10)
-  // allo scarico si va dal retro, con la merce in mano (CO-12): sono 20 caselle, e nel posto libero ci sta un collo da 24
-  assert.deepEqual(whole(state, takeBack(shelf, 1)), ['0 | 2,3 | take | 1.1 24', '9 | 17,8 | put | d5 24', '10 | 17,8 | fine'])
+  // allo scarico si va dal retro, con la merce in mano (CO-12): il posto libero è il più lontano, a 25 caselle, e ci sta un collo da 24
+  assert.deepEqual(whole(state, takeBack(shelf, 1)), ['0 | 2,3 | take | 1.1 24', '11 | 19,11 | put | d5 24', '12 | 19,11 | fine'])
   assert.deepEqual([onShelves(state, shelf), atDock(state)[5]], [[['penne', 6]], ['penne', 24]])
   assert.deepEqual(order(state, takeBack(shelf, 1)), refused(NEEDS_RACK))
   // prima il magazzino: ciò che non entra nell'ultimo modulo va allo scarico, nello stesso viaggio

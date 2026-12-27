@@ -1,5 +1,5 @@
 // La scheda di un prodotto, o delle buste di carta (SC-84): dov'è la sua merce (ME-09, ME-10), e i suoi ripiani in sala.
-import { getFurniture, getProduct, holds } from '../../catalog'
+import { getFurniture, holds } from '../../catalog'
 import type { GoodsModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
 import type { Coming, ProductPage, ProductShelf } from '../../shared/pages/product'
@@ -7,30 +7,25 @@ import { inOrder } from '../goods/arrivals'
 import { whereIs } from '../goods/count'
 import { isStorage } from '../goods/storage'
 import { canBuy } from '../growth/open'
+import { tagOf } from '../money/prices'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
 import type { State } from '../state'
 import { whyNotWork } from '../tasks/jobs'
 import { ALL_GOODS } from './order'
+import { asSeen } from './seen'
 
 export function product(state: State, { of }: PageRequest): ProductPage | null {
   const goods = ALL_GOODS.find(({ id }) => id === of)
   if (!goods || !canBuy(state, goods.id)) return null
-  const { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(state)(id)
+  const seen = asSeen(state), { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(seen)(id)
   const soldToday = state.history.goods.find((count) => count.product === id)?.today ?? 0
   return {
     page: 'product', at: state.now, product: id,
     coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf, soldToday: department === null ? null : soldToday,
-    carried, withCustomers: withCustomer, shelves: shelvesOf(state, goods), price: tagOf(goods),
+    carried, withCustomers: withCustomer, shelves: shelvesOf(seen, goods), price: department === null ? null : tagOf(state, id),
     can: { restock: whyNotWork(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
   }
-}
-
-/** Quelli del catalogo; `null` per un materiale, che non si vende. */
-function tagOf({ id, department }: GoodsModel): ProductPage['price'] {
-  if (department === null) return null
-  const { cost, price } = getProduct(id)
-  return { cost, advised: price, price }
 }
 
 /** Consegna per consegna, dalla prima. Ciò che è rimasto sul camion è ancora in viaggio (ME-35): la sua ora è già passata. */

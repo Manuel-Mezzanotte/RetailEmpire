@@ -2,6 +2,7 @@
 // e disegno; le fughe e i granelli li fa lo shader, quindi restano nitidi a ogni distanza.
 import { DataTexture, LinearFilter, Mesh, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, RedFormat, SRGBColorSpace } from 'three'
 import type { IUniform, Material, Texture } from 'three'
+import { UNPAINTED } from '../rules/placement'
 import type { CatalogId, Cell } from '../shared/basics'
 import { COLUMNS, ROWS } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
@@ -11,7 +12,6 @@ import type { Area } from './grid'
 import { inside, landsOf } from './grid'
 import { bytesOf } from './palette'
 import type { Level } from './quality'
-import { UNPAINTED } from './things'
 import { WindowLight } from './window-light'
 
 /** I colori di AS-16. L'erba è spenta: è lo sfondo (AS-68). */

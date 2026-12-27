@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, fingerprint, takeFrame, type State } from '../../src/rules'
-import { gaveUp, sentAway } from '../../src/rules/money/days'
+import { sentAway } from '../../src/rules/money/days'
 import { pay } from '../../src/rules/money/pay'
 import { share } from '../../src/rules/numbers/share'
 import { line, receipt } from './sales'
 import { newShop, sound } from './shop'
+import { gone } from './visits'
 
 /** Il conto di oggi: quanto pesa ogni riga, e quanti hanno pagato. */
 const account = ({ money }: State) => { const { profit, receipts } = money.days.at(-1) ?? assert.fail('nessun conto'); return { ...profit, receipts } }
@@ -76,14 +77,14 @@ test('lo scontrino e l’ordine si ricordano i loro pezzi, e le buste sono sullo
 
 test('chi esce senza comprare si conta nel giorno in cui esce: per causa e prodotto, e a parte chi esce perché si chiude (CL-97, CL-134)', () => {
   const state = newShop(), day = (at: number) => { const { causes, closing } = state.money.days[at - 1]; return [causes.map(({ cause, product, customers }) => [cause, product, customers]), closing] }
-  gaveUp(state, { cause: 'missing', product: 'fresh-milk' })
-  gaveUp(state, { cause: 'price', product: 'fresh-milk' })
-  gaveUp(state, { cause: 'missing', product: 'fresh-milk' })
-  gaveUp(state, { cause: 'missing', product: 'eggs' })
+  gone(state, 'missing', 'fresh-milk')
+  gone(state, 'price', 'fresh-milk')
+  gone(state, 'missing', 'fresh-milk')
+  gone(state, 'missing', 'eggs')
   sentAway(state)
   sentAway(state)
   advance(state, 1_440_000)
-  gaveUp(state, { cause: 'missing', product: 'fresh-milk' })
+  gone(state, 'missing', 'fresh-milk')
   assert.deepEqual([day(1), day(2)], [[[['missing', 'fresh-milk', 2], ['price', 'fresh-milk', 1], ['missing', 'eggs', 1]], 2], [[['missing', 'fresh-milk', 1]], 0]])
   sound(state)
 })

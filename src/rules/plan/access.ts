@@ -87,12 +87,14 @@ export function cellsForShelf(plan: Floor, piece: Standing, shelf: number, walke
   return cell === null ? [] : [cell]
 }
 
-/** Le caselle accanto al blocco dei colli: da ognuna si arriva a tutti e sei i posti (ME-104). */
-export function cellsByDock(plan: Floor & Pick<Plan, 'structure'>): readonly number[] {
-  const crates = plan.structure.dockCells.map(cellNumber)
-  const cells = crates.flatMap((crate) => FACINGS.filter((side) => noWall(plan, crate, side, 'carriers')).map((side) => cellBeside(crate, side)))
-  return [...new Set(cells)].filter((cell) => cell !== NOWHERE && canStand(plan, cell, 'carriers')).sort((a, b) => a - b)
+/** Le caselle accanto a uno dei sei posti dei colli, da 0: solo da lì si prende o si posa quel collo (ME-104). */
+export function cellsBySpot(plan: Floor & Pick<Plan, 'structure'>, spot: number): readonly number[] {
+  const crate = cellNumber(plan.structure.dockCells[spot]), cells = FACINGS.filter((side) => noWall(plan, crate, side, 'carriers')).map((side) => cellBeside(crate, side))
+  return cells.filter((cell) => cell !== NOWHERE && canStand(plan, cell, 'carriers')).sort((a, b) => a - b)
 }
+/** Quelle accanto a un posto qualsiasi: tutto il giro intorno ai colli. */
+export const cellsByDock = (plan: Floor & Pick<Plan, 'structure'>): readonly number[] =>
+  [...new Set(plan.structure.dockCells.flatMap((_, spot) => cellsBySpot(plan, spot)))].sort((a, b) => a - b)
 /** Da che parte è girato chi lavora allo scarico da una di quelle caselle: verso il collo che ha accanto. */
 export function facingDock({ structure }: Pick<Plan, 'structure'>, cell: number): Facing {
   const crates = structure.dockCells.map(cellNumber), side = FACINGS.find((way) => crates.includes(cellBeside(cell, way)))

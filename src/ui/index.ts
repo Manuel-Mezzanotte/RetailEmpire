@@ -1,8 +1,6 @@
 // La porta dell'interfaccia: le pagine di src/app usano solo questa (docs/TECNICA.md, 3).
 export { EntryScreen } from './entry/entry-screen'
 export { PageNotFound } from './entry/page-not-found'
-export { Account } from './finance/account'
-export { Ledger } from './finance/ledger'
 export { Prices } from './finance/prices'
 export { GameScreen } from './game/game-screen'
 export type { GameStatus } from './game/open-shop'

@@ -1,6 +1,8 @@
 // La porta del negozio (docs/tecnica/formati.md, 11), uguale per il mondo vero e per la mappa piatta: il giro dei fotogrammi, il
 // mouse, la mano, gli avvisi alla pagina. Chi disegna sta dietro a `Painter`, e legge tutto da `Scene`.
 import { getFurniture, getStructure } from '../catalog'
+import type { Part } from '../rules/placement'
+import { cellFacing, firstOf, roomIn, tintAt } from '../rules/placement'
 import type { Cell, Edge, Facing, PerMille, Place } from '../shared/basics'
 import { COLUMNS, cellFrom } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
@@ -15,8 +17,6 @@ import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './g
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
-import type { Part } from './painting'
-import { cellFacing, firstOf, roomIn, tintAt } from './painting'
 import type { EdgeSeen } from './picking'
 import { byWall, judge } from './placing'
 import { Playback } from './playback'

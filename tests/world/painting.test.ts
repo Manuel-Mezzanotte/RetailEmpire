@@ -9,7 +9,7 @@ import type { StructureLook } from '@/shared/frame'
 import { START_TINTS, TINTS } from '@/shared/tints'
 import { BUILDING_COLORS } from '../../src/world/building'
 import { GROUND_COLORS } from '../../src/world/ground'
-import { firstOf, paintWith, partKey, partsOf, tintAt, type Part } from '../../src/world/painting'
+import { firstOf, paintWith, partKey, partsOf, tintAt, type Part } from '../../src/rules/placement'
 import { startStructure } from './shop'
 
 const HALL = lot(5, 5), BACK = lot(16, 4), DOCK = lot(16, 9), STREET = lot(5, 15)

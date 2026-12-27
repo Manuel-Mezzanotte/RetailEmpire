@@ -49,7 +49,7 @@ def against_wall(m, item):
         m.box((x, rear + BACK / 2 - 0.0015, (h - crown + 0.02) / 2), (S.post, BACK - 0.003, h - crown + 0.02), 'structure', skip=('-z', '+z'), cuts=((), (), levels))
     z0, z1 = S.plinth * 0.5, h - crown + 0.03
     m.box((0, rear + BACK / 2, (z0 + z1) / 2), (w - 2 * S.post + 0.01, BACK - 0.02, z1 - z0), 'back', ch=0,
-          cuts=(panel_cuts(w, joints), (), near(levels, step)), skip=('-x', '+x', '-z', '+z'))
+          cuts=(panel_cuts(w, joints), (), near(levels, step)), skip=('-x', '+x', '+z'))      # sotto è chiuso: non arriva a terra, e ci passerebbe il sole (M32)
 
     # Lo zoccolo sta un po' indietro: si vede che lo scaffale appoggia. Di lato no: fra due scaffali si vedrebbe il pavimento.
     plinth(m, w, (front + rear) / 2 + 0.03, rear - front - 0.04)

@@ -127,11 +127,11 @@ test('ME-46, AS-99: «Porta in magazzino»: il collo lascia lo scarico quando le
   assert.ok(apart > 0.38 && apart < 0.55 && middle < 0.15, `mani larghe ${apart.toFixed(2)} metri, a ${middle.toFixed(2)} dal centro del collo`)
 })
 
-test('ME-104, AS-99: da uno dei posti lontani si gira verso il suo collo, e fa un passo solo; il resto lo fa il collo', async () => {
+test('ME-104, AS-99: anche dal sesto posto si gira verso il suo collo, e fa un passo solo; il resto lo fa il collo', async () => {
   const state = shopWith(...DRY)
-  // il sesto posto è due caselle più in là; chi arriva si ferma nella casella accanto al blocco
+  // ci si ferma accanto a quel posto: qui viene da nord, e il collo ce l'ha a sinistra
   toDock(state, 5, 'rice', 10)
-  standAt(state, 16, 9)
+  standAt(state, 20, 10)
   const shop = await working(state, [ASKED, work({ kind: 'store' })]), { row, motion } = shop, [[x, , z]] = shop.crates()
   let furthest = 0, off = Infinity
   shop.run(1.6, () => {

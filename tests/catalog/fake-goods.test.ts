@@ -77,6 +77,8 @@ test('TECNICA 11: il carrello dice quanto manca, che cosa non si potrebbe esporr
   for (const slot of [0, 1]) shop.piece(slot).look = { ...shop.piece(slot).look, shelves: [{ product: 'paper-bags', units: 0 }] }
   const bags = [{ product: 'paper-bags', crates: 1 }]
   assert.deepEqual([cart(shop, lines).withoutBags, cart(shop, bags).withoutBags, cart(shop, []).withoutBags, cart(shop, bags).lacking], [true, false, false, []])
+  // se il posto non basta per tutto, un loro collo si toglie per ultimo (ME-32)
+  assert.deepEqual(cart(shop, [{ product: 'pudding', crates: 60 }, ...bags]).smaller?.at(-1), bags[0])
   // le buste stanno alla cassa: senza nemmeno una non saprebbero dove andare
   for (const slot of [0, 1]) shop.pieces.delete(slot)
   assert.deepEqual(cart(shop, bags).lacking, [{ product: 'paper-bags', category: 'checkouts' }])

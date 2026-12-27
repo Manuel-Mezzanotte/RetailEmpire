@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DAY, WALK_CELL } from '../../src/catalog'
-import { advance, pack, type SavedGame, type State } from '../../src/rules'
+import { advance, FORMAT, pack, type SavedGame, type State } from '../../src/rules'
 import { columns } from '../../src/rules/saves/columns'
 import { setWake } from '../../src/rules/time/wakes'
 import { stopWalking } from '../../src/rules/walk/walk'
@@ -28,11 +28,14 @@ const [early, late, full] = ((): [Loose, Loose, State] => {
   const before = fileOf(state), then = inFurniture()
   steps(300)
   while (!state.furniture.some((piece) => piece.state === 'ghost') || inFurniture() === 0 || inFurniture() === then) busy.step()
-  // i clienti non hanno ancora le loro regole: arrivati dove andavano resterebbero fermi per sempre. Qui aspettano tutti domani
+  // questi clienti li muove la prova, senza una visita: arrivati dove andavano resterebbero fermi per sempre. Qui stanno uscendo, e ripartono domani
   const customers = state.people.filter(({ kind }) => kind === 'customer')
   for (const customer of customers) stopWalking(state, customer)
   advance(state, state.now + WALK_CELL)
-  for (const customer of customers) setWake(state, 'person', customer, state.now + DAY)
+  for (const [group, customer] of customers.entries()) {
+    Object.assign(customer, { visit: { group, day: 1, list: [], taken: [], aim: null, moment: null, leaving: true } })
+    setWake(state, 'person', customer, state.now + DAY)
+  }
   return [before, fileOf(state), state]
 })()
 
@@ -97,7 +100,7 @@ test('PA-119: un file con dentro tutt’altro, o con chiavi che per JavaScript v
     'il saldo scritto due volte': text.replace(`"balance":${balance},"days"`, `"balance":${balance},"balance":${balance + 5},"days"`),
     'centomila elenchi uno dentro l’altro': text.replace('"state":{', `"state":{"deep":${'['.repeat(100_000)}${']'.repeat(100_000)},`),
   })) assert.equal(answerTo(file), 'cannotOpen broken', what)
-  assert.equal(answerTo({ ...late, format: 2 }), 'cannotOpen newer')
+  assert.equal(answerTo({ ...late, format: FORMAT + 1 }), 'cannotOpen newer')
 })
 
 test('PA-119: una partita che le regole non sanno aprire dice che non si apre, non che il gioco si è fermato', () => {

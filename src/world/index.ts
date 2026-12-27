@@ -1,5 +1,5 @@
 // La porta del negozio 3D (docs/tecnica/formati.md, 11). Le altre cartelle usano solo `createWorld` e `createStudio`; il resto serve alla mappa
-// piatta, alle scatole e alle regole finte, che stanno in `src/stand-in` e leggono la partita nello stesso modo, e `Gauge` alla scena di carico.
+// piatta e alle scatole, che stanno in `src/stand-in/world` e leggono la partita nello stesso modo, e `Gauge` alla scena di carico.
 import type { World, WorldEvent } from '../shared/world'
 import { Drawing } from './drawing'
 import type { ModelSource } from './model'
@@ -15,7 +15,6 @@ export { Camera } from './camera'
 export { Gauge, type Block } from './gauge'
 export { cellAt, cellsOf, edgeLine, edgeNear, fromGround, landsOf, onGrid, standing } from './grid'
 export { createAddressBook } from './miniatures'
-export { paintWith } from './painting'
 export type { Form, Model, ModelSource, Shape } from './model'
 export { siteModels } from './models'
 export type { Box } from './shaper'
@@ -24,4 +23,4 @@ export { slotPicture } from './slot-picture'
 export type { Painter, Scene } from './stage'
 export { circleAt, createStage } from './stage'
 export { createStudio } from './studio'
-export { UNPAINTED, pieceAt } from './things'
+export { pieceAt } from './things'

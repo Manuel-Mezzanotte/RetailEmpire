@@ -114,7 +114,6 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
   room                      le caselle da lasciare libere davanti a ciò che si ha in mano
-  painting                  che cosa colora un colpo di pennello, e di che tinta è una parte; lo usa anche il comando
   brushwork, contour        l'edificio con le tinte che si provano; la riga intorno a ciò che cambierà
   icons, icon-cards, above, takings       le icone sopra gli arredi e come sono disegnate; come ci si scosta da teste e scritte; l'incasso accanto alla cassa
   passing, gates            chi si scosta da chi, e verso chi si gira; quando si aprono le porte dell'edificio
@@ -601,6 +600,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **La vista lo anticipa** al contatto, nell'istante `touch` che ogni gesto dichiara ([modelli.md](modelli.md), 8.5). Il cliente toglie il suo pezzo, e gli altri uguali uno ogni quarto di secondo; chi rifornisce fa comparire una parte dei pezzi a ogni presa. Sul ripiano si vede il numero delle regole, più o meno questi anticipi. 💡 *Perché:* altrimenti la mano tornerebbe indietro vuota, e il pezzo sparirebbe mezzo secondo dopo.
 - **A ogni presa di chi rifornisce si vede passare un pezzo** ✅, per tutti quelli di quella presa. Esce dal collo a terra, piccolo la metà, e in un quarto di secondo è nella mano; davanti a un'anta in 0,4, perché il collo sta più in là. Poi segue la mano, e nell'ultimo decimo e mezzo va al suo posto: ci arriva quando la mano tocca, insieme agli altri. Chi riporta in magazzino fa il contrario: dal ripiano alla mano, e da lì nel collo. *Perché:* sul ripiano i pacchi comparivano dal niente, con la mano vuota.
 - **Fra la mano e il collo il pezzo fa un arco, e gira intorno a chi lavora.** Conta dove si vede il corpo, non la casella: davanti a un'anta fa mezzo metro di lato, e il pezzo gli passava in mezzo. ✅ Una prova lo segue in ogni fotogramma, su cinque arredi e con le regole vere.
+- **La scheda segue gli stessi pezzi**, ma li conta con il tempo trascorso e non con le prese: fra i due numeri può esserci una presa di differenza, per un attimo ([formati.md](formati.md), 6). 💡
 - **Quando arriva il numero nuovo**, o il gesto si interrompe, gli anticipi di quella persona si cancellano. Così un pezzo non si conta mai due volte.
 
 **Un collo passa di mano allo stesso modo** ✅, allo scarico e nei moduli del magazzino:
@@ -608,7 +608,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Quando le mani lo toccano, sparisce da lì e lo ha chi lo prende.** Va fra le sue braccia in un ottavo di secondo, salendo un po' ad arco, e in 0,4 si raddrizza. Una scatola è uguale davanti e dietro: se è girata dall'altra parte la si tiene così, senza farle fare mezzo giro.
 - **Chi lo posa lo lascia un attimo prima**, così al contatto è già al suo posto. Se le regole dicono che gli resta della merce, riprende quel collo da lì.
 - **Il corpo va dove servono le mani.** Allo scarico si sta a un metro dal collo e le mani arrivano a 70 cm: gli altri 30 li fa il corpo, con un passo avanti prima del contatto e uno indietro dopo. Di più no: il resto lo fa il collo. Verso uno scaffale il passo è al massimo di 6 cm, perché testa e petto arrivano già al bordo delle assi.
-- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. ❓ I posti lontani dalla casella in cui ci si ferma (ME-104) sono anche a due metri e mezzo: da lì il collo arriva volando.
+- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. Ci si ferma sempre nella casella accanto a quel posto (ME-104), quindi il collo è sempre a un metro.
 - **Così se ne vede sempre uno solo**, e non sparisce né salta: una prova lo segue in ogni fotogramma di ogni lavoro, con le regole vere.
 
 **Il corpo e la mano:**

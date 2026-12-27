@@ -4,11 +4,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
+import { Vector3 } from 'three'
 import { ROOT } from '../../scripts/models/catalog'
-import { bounds, corner, readGlb, type Shape, type Vec3 } from '../../scripts/models/glb'
+import { posed, worn } from '../../scripts/models/gestures'
+import { bounds, corner, cross, minus, readGlb, type Model, type Shape, type Vec3 } from '../../scripts/models/glb'
 import { checkHair, outermost } from '../../scripts/models/rules'
+import { checkSun, SUN, sunThrough } from '../../scripts/models/sun'
 import faces from '../../src/shared/symbols/faces.json'
 import wardrobe from '../../src/shared/wardrobe.json'
+import { SUN_FROM } from '../../src/world/light'
 
 const people = readGlb(readFileSync(path.join(ROOT, 'public/models/people.glb')))
 const DETAILS = ['near', 'far'] as const
@@ -26,7 +30,7 @@ const never = new Set((wardrobe.never as { shapes: string[] }[]).map(({ shapes }
 const UNDER: Vec3 = [0, 1.39, 0], SHRINKS = 0.2
 const under = (hair: Shape): Shape => ({ ...hair, position: hair.position.map((x, i) => x + (UNDER[i % 3] - x) * SHRINKS * hair.data[(i - (i % 3)) / 3 * 4 + 3]) })
 
-test('modelli, 8.2: ogni punto di una persona segue al massimo due ossa', () => {
+test('M17: ogni punto di una persona segue al massimo due ossa', () => {
   let two = 0
   for (const [name, { bones }] of people.shapes) for (const bone of bones ?? assert.fail(`${name} non segue nessun osso`)) {
     const many = bone.split('+').length
@@ -36,7 +40,7 @@ test('modelli, 8.2: ogni punto di una persona segue al massimo due ossa', () => 
   assert.ok(two > 100, 'nessun gomito si piega')
 })
 
-test('modelli, 8.3: capelli, cappelli e visiere non coprono gli occhi, di fronte e di lato a 45 gradi', () => {
+test('AS-80: capelli, cappelli e visiere non coprono gli occhi, di fronte e di lato a 45 gradi', () => {
   const covered = (cover: Shape, detail: string): boolean => [-1, 1].some((side) => [[0, 0], [0.012, 0], [-0.012, 0], [0, 0.014], [0, -0.014]].some(([x, y]) => {
     const eye: Vec3 = [side * 0.083 + x, 1.33 + y, 0], out = outermost(shape('body', detail), eye, [0, 0, 1])
     return [-45, 0, 45].some((turn) => outermost(cover, [eye[0], eye[1], out + 0.002], [Math.sin((turn * Math.PI) / 180), 0, Math.cos((turn * Math.PI) / 180)]) > 0)
@@ -50,7 +54,7 @@ test('modelli, 8.3: capelli, cappelli e visiere non coprono gli occhi, di fronte
   }
 })
 
-test('modelli, 8.3: sotto un cappello non spuntano né la testa né i capelli, per ogni coppia che il guardaroba ammette', () => {
+test('M24: sotto un cappello non spuntano né la testa né i capelli, per ogni coppia che il guardaroba ammette', () => {
   const middle: Vec3 = [0, 1.39, 0]
   /** Di quanto i capelli stretti escono dal cappello, dove il cappello c'è: il punto peggiore. Proprio sul bordo non conta: lì cominciano a vedersi. */
   const out = (hair: Shape, hat: Shape): number => Math.max(...Array.from({ length: hair.position.length / 3 }, (_, i) => {
@@ -67,7 +71,7 @@ test('modelli, 8.3: sotto un cappello non spuntano né la testa né i capelli, p
   }
 })
 
-test('modelli, 3.3: ogni vestito completo sta nei limiti dei triangoli, da vicino e da lontano', () => {
+test('M15: ogni vestito completo sta nei limiti dei triangoli, da vicino e da lontano', () => {
   const items = new Map(wardrobe.items.map((item) => [item.id, item]))
   for (const [who, ids] of Object.entries(wardrobe.outfits)) for (const [detail, most, more] of [['near', 2600, 350], ['far', 900, 140]] as const) {
     const worn = ['body', ...ids.map((id) => items.get(id)?.shape ?? assert.fail(`${who}: ${id} non c'è`)).filter((name) => people.shapes.has(`${name}_${detail}`))]
@@ -104,7 +108,7 @@ test('AS-80: su tutti gli otto toni di pelle gli occhi hanno del bianco intorno 
   }
 })
 
-test('modelli, 8.2: chi è robusto si allarga, e la pelle resta sotto i vestiti', () => {
+test('M17: chi è robusto si allarga, e la pelle resta sotto i vestiti', () => {
   const wide = (piece: string, much: number): Shape => { const one = shape(piece, 'near'); assert.ok(one.stout, `${piece} non sa allargarsi`); return { ...one, position: one.position.map((x, i) => x + (one.stout as Float32Array)[i] * much) } }
   for (const top of pieces('top')) {
     const [thin, stout] = [wide(top, 0), wide(top, 1)].map((one) => bounds(one))
@@ -141,4 +145,37 @@ test('AS-79: fra i venti clienti ci sono tutti gli otto toni di pelle e gli otto
   assert.equal(new Set(customers.map(({ hair }) => hair)).size, 8)
   const elders = customers.filter(({ face }) => face === 'elder')
   assert.ok(elders.length >= 2 && elders.every(({ hair }) => ['#a7a5a0', '#d3d7da'].includes(hair)))
+})
+
+/** Quanto si allarga ogni corporatura (modelli.md, 8.2). */
+const BUILDS: Readonly<Record<string, number>> = { slim: -0.3, medium: 0, sturdy: 0.5, heavy: 1 }
+/** Un vestito del guardaroba addosso a chi fa un gesto, a un certo punto da 0 a 1. */
+function wearing(outfit: readonly string[], gesture: string, part: number): Shape[] {
+  const items = outfit.map((id) => wardrobe.items.find((item) => item.id === id) ?? assert.fail(id)), take = people.takes.find(({ name }) => name === gesture) ?? assert.fail(gesture)
+  const pose = posed(people, take, part * take.seconds), stout = BUILDS[items.find(({ part: which }) => which === 'build')?.shape ?? 'medium']
+  return ['body', ...items.filter(({ part: which }) => !['skin', 'face', 'build'].includes(which)).map(({ shape: piece }) => piece)].map((piece) => worn(people, shape(piece, 'near'), pose, stout))
+}
+
+test('M32: il sole non passa attraverso nessun vestito del guardaroba, fermi, in cammino e chinati', () => {
+  assert.ok(new Vector3(...SUN).normalize().distanceTo(SUN_FROM) < 1e-6, 'il sole del gioco si è spostato')
+  for (const [name, outfit] of Object.entries(wardrobe.outfits)) for (const [gesture, part] of [['idle', 0.25], ['walk', 0], ['take_low', 0.5]] as const) {
+    const through = sunThrough(wearing(outfit, gesture, part), { turns: 4 }).part
+    assert.ok(through < 0.002, `${name}, ${gesture}: ${(through * 100).toFixed(2)} punti su 100 della sua ombra sono chiari`)
+  }
+})
+
+test('M32: un orlo, una manica o un cappello aperto in basso si trova, e si sa quale', () => {
+  assert.deepEqual(checkSun(people), [])
+  /** Il pezzo senza le facce che guardano dritte in basso. */
+  const opened = (piece: string): Model => {
+    const near = shape(piece, 'near'), index: number[] = []
+    for (let t = 0; t < near.index.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => corner(near, near.index[t + k])), side = cross(minus(b, a), minus(c, a))
+      if (side[1] / Math.hypot(...side) > -0.6) index.push(...near.index.subarray(t, t + 3))
+    }
+    assert.ok(index.length < near.index.length, piece)
+    return { ...people, shapes: new Map([...people.shapes, [`${piece}_near`, { ...near, index: Uint32Array.from(index) }]]) }
+  }
+  for (const piece of ['pants_skirt', 'pants_shorts', 'pants_jeans', 'hat_cap', 'bag'])
+    assert.ok(checkSun(opened(piece)).some(({ rule, text }) => rule === 'M32' && text.startsWith(`${piece}_near: il sole ci passa attraverso`)), piece)
 })

@@ -27,6 +27,9 @@ const MOMENTS: readonly Moment[] = [
   // un arredo montato a metà, e uno ancora in viaggio
   { name: 'building', from: 'first-furniture', order: (state) => [{ do: 'owner.work', work: { kind: 'build', furniture: pieceOf(state, 'parcel') } }],
     until: (state) => owner(state)?.gesture?.kind === 'build' && state.furniture.some(({ state: stage }) => stage === 'ghost') },
+  // due prezzi scelti dal giocatore, e il negozio che vende
+  { name: 'own-prices', from: 'first-line', order: () => [{ do: 'price.set', product: 'rice', price: 290 }, { do: 'price.set', product: 'fresh-milk', price: 175 }],
+    until: ({ people }) => people.some(({ gesture }) => gesture?.kind === 'pick') },
   // la notte dopo una giornata intera: il conto di ieri è chiuso
   { name: 'next-night', from: 'first-line', order: () => [], until: ({ now }) => now >= minutes(27 * 60) },
 ]

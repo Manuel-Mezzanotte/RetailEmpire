@@ -7,7 +7,7 @@ import { lot } from '@/shared/basics'
 import type { PaintSpot } from '@/shared/commands'
 import type { Patch } from '../../src/world/contour'
 import { Contour, LINE, contourOf } from '../../src/world/contour'
-import { partsOf } from '../../src/world/painting'
+import { partsOf } from '../../src/rules/placement'
 import { WallMap } from '../../src/world/walls'
 import { startStructure } from './shop'
 

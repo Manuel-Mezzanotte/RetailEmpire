@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cellNumber, lot, type CatalogId, type Facing } from '../../src/shared/basics'
-import { cellsToBuild, cellsToUse } from '../../src/rules/plan/access'
+import { cellsBySpot, cellsToBuild, cellsToUse } from '../../src/rules/plan/access'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { cellBeside } from '../../src/rules/plan/cells'
 import { buildPlan, canStand, noWall, planOf, type Placed, type Plan, type Walkers } from '../../src/rules/plan/plan'
 import { arrivalFrom, roadFrom, roadsTo, stepsFrom } from '../../src/rules/plan/roads'
 import { structureOf } from '../../src/rules/plan/structure'
 import type { State } from '../../src/rules'
+import { BESIDE_CRATE } from './by-hand'
 import { at, inLot, newShop } from './shop'
 
 const number = (col: number, row: number) => cellNumber(lot(col, row))
@@ -145,6 +146,18 @@ test('PA-117: di là da un muro non si monta e non si usa', () => {
   // in (13, 9), contro il muro est della sala: di là c'è lo scarico, dove si cammina
   const shelf = put(state, 'wall-shelf-small', 13, 9, 3)
   assert.deepEqual(cellsToBuild(planOf(state), shelf).map(inLot), [[13, 8], [12, 9], [13, 10]])
+})
+
+test('ME-104: un collo si prende da ognuna delle caselle che ha accanto, se ci si può stare e se in mezzo non c’è un muro', () => {
+  const state = newShop(), cells = (plan: Plan): string[][] => BESIDE_CRATE.map((_, spot) => cellsBySpot(plan, spot).map((cell) => inLot(cell).join()).sort())
+  assert.deepEqual(cells(planOf(state)), BESIDE_CRATE.map((all) => [...all].sort()))
+  // due scaffali da deposito a ovest dei colli
+  put(state, 'storage-rack-small', 16, 9, 3)
+  put(state, 'storage-rack-small', 16, 10, 3)
+  assert.deepEqual(cells(planOf(state)), [['17,8'], ['18,8'], ['19,8', '20,9'], ['17,11'], ['18,11'], ['19,11', '20,10']])
+  // un muro fra (18, 8) e il collo in (18, 9): da lì non lo si prende più
+  state.plan.pieces.push({ edge: { ...at(18, 9), side: 'north' }, piece: 'structure-wall', paid: 0 })
+  assert.deepEqual(cells(buildPlan(structureOf(state), state.furniture)), [['17,8'], [], ['19,8', '20,9'], ['17,11'], ['18,11'], ['19,11', '20,10']])
 })
 
 test('su una sagoma pagata si cammina, sul suo pacco no (CO-49)', () => {

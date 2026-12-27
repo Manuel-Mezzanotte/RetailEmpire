@@ -32,7 +32,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped', 'prices']
+const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped']
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -62,10 +62,11 @@ const withoutCan = (shelves: readonly ShelfCard[]): unknown => shelves.map(({ ca
 /** Il decimo giorno: di ognuno uno scontrino, e uno che non ha trovato il riso sul suo ripiano. */
 function laterShop(): State {
   const state = newShop()
-  must(state, assign(owned(state, ['wall-shelf-small', 11, 2, S]), [1], 'rice'))
+  const shelf = owned(state, ['wall-shelf-small', 11, 2, S]), furniture = { id: shelf, model: 'wall-shelf-small', number: 1 }
+  must(state, assign(shelf, [1], 'rice'))
   for (let day = 1; day < 10; day++) {
     receipt(state, [line('rice', 1)])
-    gaveUp(state, { cause: 'missing', product: 'rice' })
+    gaveUp(state, { cause: 'missing', product: 'rice', lost: 300, moment: { at: state.now, shelf: { furniture, shelf: 1 }, inStockroom: 0, atDock: 0, owner: { code: 'owner.build', furniture } } })
     advance(state, state.now + 1_440_000)
   }
   receipt(state, [line('rice', 1)])
@@ -88,7 +89,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   advance(state, onTheWay(state, 60, [['penne', 24], ['fresh-milk', 24]]).arrives - 1_000)
   const cart = [{ product: 'penne', crates: 1 }]
   // il conto di ieri, e un registro con dei giorni di cui resta solo il totale
-  const later = laterShop(), money: Compared = [['account', read(later, 'account', 9)], ['ledger', read(later, 'ledger')], ['level', read(later, 'level')]]
+  const later = laterShop(), money: Compared = [['account', read(later, 'account', 9)], ['ledger', read(later, 'ledger')], ['level', read(later, 'level')], ['prices', read(later, 'prices')]]
   // una cassa con la fila, e nessuno che serve
   const crowded = newShop(), till = owned(crowded, ['checkout-compact', 9, 9, E])
   toShelf(crowded, till, 1, 'paper-bags', 100)
@@ -450,7 +451,7 @@ test('la scheda del proprietario che rifornisce dice che cosa sta portando adess
   must(state, { do: 'owner.stop' })
   toDock(state, 2, 'rice', 3)
   must(state, restock(rice, 1))
-  until(() => inHand(state).length > 0)
+  until(() => inHand(state).length > 1)
   assert.deepEqual([inHand(state).length, card()[2]], [2, [{ product: 'rice', units: 10 }]])
 })
 

@@ -63,15 +63,20 @@ function outside(slots: readonly Slot[], piles: readonly Pile[]): number {
 /** Ciò che è in viaggio, dal primo che arriva; a pari minuto, dall'ordine più vecchio. */
 const coming = ({ deliveries }: State): Pile[] =>
   deliveries.toSorted((a, b) => a.arrives - b.arrives || a.id - b.id).flatMap(({ goods }) => goods.map(({ product, units }) => [product, units] as const))
-/** ME-32: un collo alla volta, nell'ordine del carrello. Nella fase 1 ci mettono tutti due ore: un ordine nuovo arriva sempre per ultimo. */
+/** ME-32: un collo alla volta, nell'ordine del carrello; se di buste non ce n'è, un loro collo prima di tutti. Nella fase 1 ci mettono tutti due ore: un ordine nuovo arriva sempre per ultimo. */
 function proposal(state: State, lines: readonly OrderLine[]): OrderLine[] {
-  let kept: OrderLine[] = []
-  for (const { product, crates } of lines) for (let crate = 1; crate <= crates; crate++) {
-    const more = [...kept.filter((line) => line.product !== product), { product, crates: (kept.find((line) => line.product === product)?.crates ?? 0) + 1 }]
-    if (outside(slotsOf(state), [...coming(state), ...more.map((line) => [line.product, line.crates * PRODUCTS[line.product].crate] as const)]) === 0) kept = more
+  const crates = lines.flatMap((line) => Array.from({ length: line.crates }, () => line.product)), first = hasBags(state) ? -1 : crates.indexOf('paper-bags')
+  let kept: CatalogId[] = []
+  for (const product of first < 0 ? crates : ['paper-bags', ...crates.toSpliced(first, 1)]) {
+    // si contano sempre nell'ordine del carrello, com'è quello che poi si paga
+    const more = [...kept, product].sort((a, b) => crates.indexOf(a) - crates.indexOf(b))
+    if (outside(slotsOf(state), [...coming(state), ...more.map((one) => [one, PRODUCTS[one].crate] as const)]) === 0) kept = more
   }
-  return kept
+  return lines.map(({ product }) => ({ product, crates: kept.filter((one) => one === product).length })).filter((line) => line.crates > 0)
 }
+/** Se da qualche parte c'è una busta: in viaggio, allo scarico, su un ripiano o in mano a qualcuno. */
+const hasBags = ({ deliveries, dock, furniture, people }: State): boolean =>
+  [...deliveries.flatMap(({ goods }) => goods), ...dock, ...furniture.flatMap(({ shelves }) => shelves), ...people.flatMap(({ goods }) => goods)].some((stack) => stack?.product === 'paper-bags')
 /** Quanti colli di un ordine che ci sta finiranno in magazzino e quanti allo scarico: chi ha anche un pezzo solo fuori conta lì (ME-41). */
 function placesOf(state: State, lines: readonly OrderLine[]): [stockroom: number, dock: number] {
   const slots = slotsOf(state)
@@ -275,11 +280,16 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
       assert.equal(places.reduce((sum, { units }) => sum + units, 0), unitsOf(owner.goods, owner.goods[0].product), where())
       count(held === 0 ? 'in mano, da un modulo' : inside.length === first.size && held < unitsOf(owner.goods, owner.goods[0].product) ? 'in mano, da tutti e due' : 'in mano, dallo scarico')
     }
-    let known: Trip | null = null, before = JSON.stringify(state.deliveries)
+    let known = null as Trip | null, before = JSON.stringify(state.deliveries)
     while (state.tasks.length > 0) {
       const [{ trip }] = state.tasks, hasLanded = JSON.stringify(state.deliveries) !== before
       if (hasLanded) count('intanto è arrivato qualcosa')
-      if (trip && trip.take.length > 0 && trip !== known) {
+      // presa la merce da un posto si va al prossimo, che ha un'altra casella accanto (ME-104): il viaggio è lo stesso, meno ciò che è già in mano
+      if (trip && known && trip !== known && trip.take.length > 0 && known.product === trip.product && owner.goods.length > 0) {
+        const { goods } = owner, inHand = ({ place }: Part): boolean => goods.some(({ home }) => JSON.stringify(home) === JSON.stringify(place))
+        if (!hasLanded) assert.deepEqual(trip, { ...known, take: known.take.filter((part) => !inHand(part)) }, where())
+        count('a metà fra due posti')
+      } else if (trip && trip.take.length > 0 && trip !== known) {
         // se è successo nello stesso istante il viaggio era già deciso
         if (!hasLanded) assert.deepEqual(trip, firstCrate(state), where())
         count(trip.put.length > 1 ? 'diviso fra due moduli' : 'viaggio')
@@ -294,7 +304,7 @@ test('a caso: «Porta in magazzino» sceglie collo e moduli come chi rifà i con
     assert.ok(outside(slotsOf(state), coming(state)) <= lost, `${where()}: qualcosa in viaggio ha perso il suo posto`)
   }
   context.diagnostic(JSON.stringify(all))
-  for (const what of ['comincia', 'store.nothing', 'takeBack.noRoom', 'rack.needed', 'viaggio', 'diviso fra due moduli', 'preso da due posti', 'intanto è arrivato qualcosa', 'in mano, da un modulo', 'in mano, dallo scarico', 'in mano, da tutti e due']) {
+  for (const what of ['comincia', 'store.nothing', 'takeBack.noRoom', 'rack.needed', 'viaggio', 'diviso fra due moduli', 'preso da due posti', 'a metà fra due posti', 'intanto è arrivato qualcosa', 'in mano, da un modulo', 'in mano, dallo scarico', 'in mano, da tutti e due']) {
     assert.ok(all[what] >= 5, `${what}: ${all[what]}`)
   }
 })

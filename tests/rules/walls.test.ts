@@ -124,7 +124,7 @@ test('CO-29: da un muro non si passa, qualunque pezzo sia: solo dalle porte', ()
 
 // ------------------------------------------------------------ i motivi di CO-80 per un pezzo di muro
 
-test('un pezzo da muro esterno va solo su un muro esterno (CO-80)', () => {
+test('CO-80: un pezzo da muro esterno va solo su un muro esterno', () => {
   const plan = start()
   for (const place of [[14, 2, 'west'], [14, 3, 'west'], [5, 5, 'north'], [21, 9, 'west'], [5, 16, 'north'], [1, 1, 'north'], [30, 40, 'west']] as const) {
     assert.deepEqual(why(plan, GLASS, place), { code: 'wall.needsOuter' }, String(place))
@@ -133,7 +133,7 @@ test('un pezzo da muro esterno va solo su un muro esterno (CO-80)', () => {
   for (const place of [[5, 2, 'north'], [2, 5, 'west'], [5, 12, 'north'], [21, 4, 'west'], [14, 9, 'west'], [19, 7, 'north'], [16, 2, 'north']] as const) assert.equal(why(plan, GLASS, place), null, String(place))
 })
 
-test('un pezzo largo due bordi vuole un muro che continua dritto, e una stanza sola dall’altra parte (CO-30, CO-80)', () => {
+test('CO-30 e CO-80: un pezzo largo due bordi vuole un muro che continua dritto, e una stanza sola dall’altra parte', () => {
   const plan = start(), short: Reason = { code: 'wall.tooShort' }
   // l'angolo della sala, l'angolo del retro, il confine fra sala e retro, il confine fra piazzale e scarico
   for (const place of [[13, 12, 'north'], [2, 11, 'west'], [20, 2, 'north'], [13, 2, 'north'], [21, 6, 'west'], [14, 11, 'west']] as const) assert.deepEqual(why(plan, LARGE, place), short, String(place))
@@ -141,7 +141,7 @@ test('un pezzo largo due bordi vuole un muro che continua dritto, e una stanza s
   for (const place of [[12, 2, 'north'], [2, 10, 'west'], [19, 2, 'north'], [14, 10, 'west']] as const) assert.equal(why(plan, LARGE, place), null, String(place))
 })
 
-test('dove ce n’è già uno uguale, anche solo in parte, si legge quale (CO-80)', () => {
+test('CO-80: dove ce n’è già uno uguale, anche solo in parte, si legge quale', () => {
   const plan = after(start(), LARGE, [4, 12, 'north'])
   for (const col of [3, 4, 5]) assert.deepEqual(why(plan, LARGE, [col, 12, 'north']), { code: 'wall.same', piece: LARGE }, `colonna ${col}`)
   assert.equal(why(plan, LARGE, [6, 12, 'north']), null)
@@ -149,7 +149,7 @@ test('dove ce n’è già uno uguale, anche solo in parte, si legge quale (CO-80
   assert.deepEqual(why(plan, DOOR, [12, 12, 'north']), { code: 'wall.same', piece: DOOR })
 })
 
-test('resta sempre almeno un ingresso: l’unico si può spostare, ma non cambiare con un pezzo da cui non si entra (CO-32)', () => {
+test('CO-32: resta sempre almeno un ingresso: l’unico si può spostare, ma non cambiare con un pezzo da cui non si entra', () => {
   const plan = start(), last: Reason = { code: 'wall.lastEntrance' }
   for (const [piece, place] of [[WALL, [11, 12, 'north']], [GLASS, [12, 12, 'north']], [SMALL, [11, 12, 'north']], [LARGE, [10, 12, 'north']]] as const) assert.deepEqual(why(plan, piece, place), last, `${piece} in (${place})`)
   // spostarlo sì, anche di un bordo solo; non sul retro, dove diventerebbe un portone, e nemmeno verso lo scarico
@@ -160,11 +160,16 @@ test('resta sempre almeno un ingresso: l’unico si può spostare, ma non cambia
   assert.equal(pieceAt(after(plan, DOOR, [3, 12, 'north'], ENTRANCE), [11, 12, 'north']), WALL, 'dove stava il muro si richiude')
 })
 
-test('una porta davanti o dietro a un arredo è ostruita, una finestra no (CO-48, CO-127)', () => {
+test('CO-48 e CO-127: davanti a una porta non può stare niente, davanti a ogni altro pezzo di muro qualunque arredo', () => {
   const plan = planOf(shopWith(['wall-shelf-small', 5, 11, N]))
   for (const col of [4, 5]) assert.deepEqual(why(plan, DOOR, [col, 12, 'north']), { code: 'place.doorBlocked' }, `colonna ${col}`)
   assert.equal(why(plan, DOOR, [6, 12, 'north']), null)
-  for (const piece of [GLASS, SMALL]) assert.equal(why(plan, piece, [5, 12, 'north']), null, piece)
+  for (const piece of [GLASS, SMALL, LARGE]) {
+    assert.equal(why(plan, piece, [5, 12, 'north']), null, piece)
+    // e quando c'è già lui, ci si mette davanti uno scaffale o un frigo, da dentro e di schiena
+    const open = after(start(), piece, [5, 12, 'north'])
+    for (const model of ['wall-shelf-small', 'wall-shelf-large', 'fridge-double-door']) assert.equal(checkPlacement(open, { model }, { ...lot(5, 11), facing: N }, RICH), null, `${model} davanti a ${piece}`)
+  }
   // anche se è ancora una sagoma (CO-49)
   const ghosts = newShop()
   put(ghosts, ['wall-shelf-small', 5, 11, N], 'ghost')
@@ -173,7 +178,7 @@ test('una porta davanti o dietro a un arredo è ostruita, una finestra no (CO-48
   assert.deepEqual(why(planOf(shopWith(['bollard', 5, 12, S])), DOOR, [5, 12, 'north']), { code: 'place.doorBlocked' })
 })
 
-test('tolto il portone, la merce non arriva più al retro; e se lì dentro serve a qualcuno, si legge a chi (CO-51)', () => {
+test('CO-51: tolto il portone, la merce non arriva più al retro; e se lì dentro serve a qualcuno, si legge a chi', () => {
   assert.deepEqual(why(start(), WALL, PORTONE), { code: 'place.closesWay', to: 'dock', others: 0 })
   const state = shopWith(['storage-rack-small', 19, 2, S], ['storage-rack-small', 20, 2, S], ['wall-shelf-small', 5, 5, S])
   const rack = state.furniture.find(({ model }) => model === 'storage-rack-small')
@@ -185,7 +190,7 @@ test('tolto il portone, la merce non arriva più al retro; e se lì dentro serve
   assert.deepEqual(why(walled, DOOR, [2, 5, 'west']), { code: 'place.closesWay', to: 'entrance', others: 0 })
 })
 
-test('con due ingressi, da ognuno si deve arrivare a tutto, e senza uscire dall’edificio (CO-51)', () => {
+test('CO-51: con due ingressi, da ognuno si deve arrivare a tutto, e senza uscire dall’edificio', () => {
   // la sala divisa in due da dieci scaffali: a ovest si entra dalla colonna 3, a est dall'ingresso di sempre
   for (const facing of [E, W] as const) {
     const state = shopWith(...Array.from({ length: 10 }, (_, i): Piece => ['wall-shelf-small', 7, 2 + i, facing]))
@@ -195,7 +200,7 @@ test('con due ingressi, da ognuno si deve arrivare a tutto, e senza uscire dall�
   }
 })
 
-test('la merce va dallo scarico al retro senza uscire: una porta sul piazzale non basta (CO-51)', () => {
+test('CO-51: la merce va dallo scarico al retro senza uscire: una porta sul piazzale non basta', () => {
   const plan = after(start(), DOOR, [18, 2, 'north'])
   assert.equal(plan.doors.filter(({ entrance }) => entrance).length, 1, 'un retro non ha ingressi')
   assert.deepEqual(why(plan, WALL, PORTONE), { code: 'place.closesWay', to: 'dock', others: 0 })
@@ -210,7 +215,7 @@ test('se si chiudono più vie insieme si legge prima l’arredo, poi l’ingress
   assert.deepEqual(why(closed, WALL, PORTONE), { code: 'place.closesWay', to: 'entrance', others: 0 })
 })
 
-test('i soldi: la metà del pezzo vecchio entra per prima, e basta avere la differenza (CO-128, SO-14)', () => {
+test('CO-128 e SO-14: i soldi: la metà del pezzo vecchio entra per prima, e basta avere la differenza', () => {
   const plan = start()
   assert.deepEqual(why(plan, DOOR, [3, 12, 'north'], 29_999), { code: 'money.short', missing: 1 })
   assert.equal(why(plan, DOOR, [3, 12, 'north'], 30_000), null)
@@ -221,7 +226,7 @@ test('i soldi: la metà del pezzo vecchio entra per prima, e basta avere la diff
   assert.equal(why(bought, WALL, [2, 12, 'north'], -90_000), null)
 })
 
-test('quattro finestre e un ripensamento: gli importi di CO-E15', () => {
+test('CO-E15: quattro finestre e un ripensamento, 360 € e poi 375 €', () => {
   let plan = start(), spent = 0
   const click = (piece: CatalogId, col: number): WallWork => {
     const done = work(plan, piece, [col, 12, 'north'])
@@ -238,7 +243,7 @@ test('quattro finestre e un ripensamento: gli importi di CO-E15', () => {
   assert.equal(spent, 37_500)
 })
 
-test('spostare un pezzo è gratis e lo porta com’è: si richiude il muro dov’era, e torna la metà di ciò che copre (CO-33)', () => {
+test('CO-33: spostare un pezzo è gratis e lo porta com’è: si richiude il muro dov’era, e torna la metà di ciò che copre', () => {
   const plan = after(after(start(), LARGE, [2, 12, 'north']), GLASS, [5, 12, 'north'])
   const { price, back, covers } = work(plan, GLASS, [2, 12, 'north'], [5, 12, 'north'])
   assert.deepEqual([price, back, covers.map(({ piece }) => piece)], [0, 4_500, [LARGE]])

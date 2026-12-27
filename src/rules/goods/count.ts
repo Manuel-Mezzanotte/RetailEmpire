@@ -1,5 +1,5 @@
 // Quanti pezzi ci sono di un prodotto, e dove (ME-01, ME-09). Si conta ogni volta: non si salva da nessuna parte.
-import { getFurniture, getGoods } from '../../catalog'
+import { PAPER_BAGS, getFurniture, getGoods } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Stack, State } from '../state'
 import { isStorage } from './storage'
@@ -31,6 +31,12 @@ export function whereIs(state: State): (product: CatalogId) => Readonly<Record<H
     found.set(product, places)
   }
   return (product) => found.get(product) ?? NOWHERE
+}
+
+/** Di buste di carta non ce n'è da nessuna parte, nemmeno in viaggio: senza, il negozio non può aprire (PA-127). */
+export function lacksBags(state: State): boolean {
+  for (const { product } of everyStack(state)) if (product === PAPER_BAGS) return false
+  return true
 }
 
 /** I prodotti che hanno almeno un pezzo su un ripiano in sala. */

@@ -4,7 +4,7 @@ import type { CatalogId } from '../../shared/basics'
 import type { PageRequest } from '../../shared/pages'
 import type { CartPage, Lacking } from '../../shared/pages/cart'
 import { shipmentsOf } from '../goods/arrivals'
-import { cratesOf, everyStack } from '../goods/count'
+import { cratesOf, lacksBags } from '../goods/count'
 import { billOf, costOf, cratesIn, isOrder, planOrder, whyNotPay } from '../goods/order'
 import { isStorage } from '../goods/storage'
 import { shortAfter } from '../money/advice'
@@ -22,7 +22,7 @@ export function cart(state: State, { cart: basket = [] }: PageRequest): CartPage
     arrivals: shipmentsOf(state.now, basket).map(({ arrives, loads }) => ({ at: arrives, crates: cratesOf(loads) })),
     stockroom: plan.stockroom, dock: plan.dock, smaller: plan.over > 0 ? plan.fits : null,
     lacking: products.flatMap((product) => lackingFor(state, product) ?? []),
-    withoutBags: !isEmpty && !products.includes(PAPER_BAGS) && !everyStack(state).some(({ product }) => product === PAPER_BAGS),
+    withoutBags: !isEmpty && !products.includes(PAPER_BAGS) && lacksBags(state),
     short: isEmpty || after === null ? null : shortAfter(state, { goods: products }, after),
     can: { pay: isEmpty ? HIDDEN : whyNotPay(state, plan, total) },
   }

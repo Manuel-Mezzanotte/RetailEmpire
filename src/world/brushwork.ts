@@ -1,11 +1,11 @@
 // «Dipingi», disegnato (docs/tecnica/negozio-3d.md, 6.3; CO-115, CO-119): l'edificio con le tinte che si stanno provando, una riga intorno a ciò
 // che cambierà, e una intorno a ciò che il pennello o il contagocce ha sotto adesso.
+import { paintWith, partKey, partsOf } from '../rules/placement'
 import type { Edge } from '../shared/basics'
 import type { PaintSpot } from '../shared/commands'
 import type { StructureLook } from '../shared/frame'
 import type { Preview } from '../shared/world'
 import { Contour, contourOf } from './contour'
-import { paintWith, partKey, partsOf } from './painting'
 import type { Scene } from './stage'
 import type { Here, SideNumber } from './walls'
 

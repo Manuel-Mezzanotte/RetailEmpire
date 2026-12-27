@@ -136,6 +136,27 @@ export class Workbook extends Storebook {
     this.hands = this.hands.filter((one) => one.units > 0)
   }
 
+  /**
+   * Un quaderno uguale, con i pezzi come si vedono: per i conti passano a gesto finito (ME-04), ma sul ripiano arrivano uno dopo l'altro, tutti
+   * distanti uguale. Vale per i ripiani della sala, anche quando si svuotano; i colli del retro si muovono interi.
+   */
+  seen(): Workbook {
+    const seen = this.copy(), { gesture, until } = seen
+    if (!gesture || gesture.kind === 'build' || until === null) return seen
+    const isPut = gesture.kind === 'put', parts = gesture.parts.filter(({ where }) => this.onSale(where)).map(({ where, units }) => ({ where, units: isPut ? units : Math.min(units, this.there(where).units) }))
+    const each = (until - this.since) / sum(parts)
+    let at = this.since
+    for (const { where, units } of parts) for (let piece = 0; piece < units; piece++) {
+      at += each
+      // un soffio, perché la somma di tanti pezzetti non cada un attimo dopo
+      if (at > this.now + 0.001) return seen
+      seen.change(where, gesture.product, isPut ? 1 : -1)
+      if (isPut) seen.release(1, where)
+      else seen.hands.push({ product: gesture.product, units: 1, home: where })
+    }
+    return seen
+  }
+
   // ------------------------------------------------------------ che cosa fare adesso
 
   private decide(): void {
@@ -178,7 +199,7 @@ export class Workbook extends Storebook {
     return { does: { kind, product: trip.product, parts } }
   }
   private before(where: Where): readonly Cell[] {
-    return isDock(where) ? this.roads().besideCrates() : this.roads().before(this.pieceOf(where), Number(where.split('.')[1]))
+    return isDock(where) ? this.roads().besideCrate(Number(where.slice(1))) : this.roads().before(this.pieceOf(where), Number(where.split('.')[1]))
   }
   private pieceOf(where: Where): Written { return this.get(Number(where.split('.')[0])) }
   private onSale(where: Where): boolean { return !isDock(where) && MODELS[this.pieceOf(where).model].room === 'S' }

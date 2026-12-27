@@ -1,7 +1,7 @@
 // Le strade del quaderno: PA-115, PA-116 e PA-124 rifatte da capo, senza guardare le mappe del gioco. Le caselle si contano dal lotto; le
 // ultime due righe sono il marciapiede pubblico, largo quanto l'isolato.
 import type { Facing } from '../../src/shared/basics'
-import { BESIDE_CRATES, MODELS, WALKS, beside, cellsOf, letter, passes, type Cell, type Who, type Written } from './by-hand'
+import { BESIDE_CRATE, MODELS, WALKS, beside, cellsOf, letter, passes, type Cell, type Who, type Written } from './by-hand'
 
 const WIDE = 120, SIZE = WIDE * 20, FIRST = 47
 const numberOf = ([col, row]: Cell): number => (row - 1) * WIDE + col + FIRST
@@ -77,8 +77,8 @@ export class Roads {
   }
 
   private readonly stands = (cell: Cell): boolean => letter(cell) !== '' && WALKS.squad.includes(letter(cell)) && !this.full.has(numberOf(cell))
-  /** ME-104: i sei posti dello scarico si usano da una qualunque delle caselle accanto al blocco. */
-  besideCrates(): readonly Cell[] { return BESIDE_CRATES.map((text) => text.split(',').map(Number) as [number, number]).filter(this.stands) }
+  /** ME-104: ognuno dei sei posti dello scarico, da 0, si usa solo dalle caselle che ha accanto. */
+  besideCrate(spot: number): readonly Cell[] { return BESIDE_CRATE[spot].map((text) => text.split(',').map(Number) as [number, number]).filter(this.stands) }
   /** PA-124: da dove la squadra usa un ripiano, o un modulo. */
   before({ model, spot }: Placed, shelf: number): readonly Cell[] {
     const { shelves, staff, wide } = MODELS[model], each = shelves / staff.length, number = ((shelf - 1) % each) + 1

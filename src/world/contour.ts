@@ -1,8 +1,8 @@
 // La riga intorno a ciò che si dipinge (docs/tecnica/negozio-3d.md, 6.3; CO-119): chiara, con un filo scuro ai lati, tutta intorno alla zona e non
 // intorno a ogni pezzo. Una chiamata sola, e solo mentre si dipinge.
 import { Color, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
+import type { Part } from '../rules/placement'
 import type { Cell, Edge } from '../shared/basics'
-import type { Part } from './painting'
 import { WALL } from './plain'
 import type { Here, SideNumber } from './walls'
 import { SIDES } from './walls'

@@ -1,6 +1,7 @@
 // La mappa piatta (docs/TECNICA.md, 11): il negozio visto dall'alto a quadretti. Ha la stessa porta del mondo vero, così regole e
 // tablet si guardano senza aspettare il 3D. È uno strumento di chi costruisce: conta che si leggano nomi e numeri, non che sia bella.
 import { getFurniture, getGoods, getStructure, holds } from '../../catalog'
+import { UNPAINTED } from '../../rules/placement'
 import type { Cell, Edge, Place, Tint } from '../../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../shared/basics'
 import type { PaintSpot } from '../../shared/commands'
@@ -12,7 +13,7 @@ import type { Thing } from '../../shared/world'
 import { format, furnitureName, sayCard, type Language } from '../../text'
 import type { Painter, Scene } from '../../world'
 import {
-  Camera, UNPAINTED, cellAt, cellsOf, circleAt, edgeLine, edgeNear, fromGround, landsOf, onGrid, pieceAt, slotPicture, standing,
+  Camera, cellAt, cellsOf, circleAt, edgeLine, edgeNear, fromGround, landsOf, onGrid, pieceAt, slotPicture, standing,
 } from '../../world'
 
 const GROUND = { grass: '#93a986', asphalt: '#6d777a', pavement: '#cfcabf', street: '#454d50', sales: '#dfe5e4', back: '#b6bfc0', dock: '#8a9496' }

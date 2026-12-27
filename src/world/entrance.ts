@@ -1,6 +1,7 @@
 // La facciata di «Nuova partita» (docs/progetto/8-schermate.md, SC-22; docs/tecnica/negozio-3d.md, 4.6): un muro con la porta e la sua insegna.
 import type { Texture } from 'three'
 import { CanvasTexture, PerspectiveCamera, SRGBColorSpace, Scene } from 'three'
+import { UNPAINTED } from '../rules/placement'
 import type { Edge } from '../shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
@@ -15,7 +16,6 @@ import { WALL } from './plain'
 import type { Level } from './quality'
 import { reflectIn } from './renderer'
 import { PANEL, ShopSign } from './shop-sign'
-import { UNPAINTED } from './things'
 
 /** Una porta in mezzo a un muro, sul marciapiede pubblico, in un isolato senza nient'altro. */
 const DOOR: Edge = { col: 60, row: ROWS - 1, floor: 0, side: 'north' }, WING = 8, DEEP = 8
