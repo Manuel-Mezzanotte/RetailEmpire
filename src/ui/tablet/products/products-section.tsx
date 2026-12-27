@@ -22,7 +22,7 @@ export function ProductsSection() {
   const [{ page }] = useMemory(useShop().memory, 'products')
   if (typeof page === 'object') return <PageGuard key={page.of}><ProductPage product={page.of} /></PageGuard>
   if (page === 'prices') return <PageGuard key={page}><Prices /></PageGuard>
-  return page === 'stockroom' ? <PageGuard key={page}><Stockroom /></PageGuard> : <Order page={page} />
+  return page === 'stockroom' || page === 'racks' ? <PageGuard key={page}><Stockroom inRacks={page === 'racks'} /></PageGuard> : <Order page={page} />
 }
 
 /** «Ordina» (SC-77): a sinistra i reparti e gli ordini inviati, a destra i prodotti in riquadri. «Guarda e paga» mette il carrello al loro posto (SC-78). */

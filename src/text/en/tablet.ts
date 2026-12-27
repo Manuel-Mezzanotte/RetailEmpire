@@ -52,6 +52,8 @@ export const tablet: typeof italian = {
       accept: 'Keep only these',
       goOrder: 'Order goods',
       restockAll: 'Restock all',
+      goods: 'Products',
+      racks: 'Racks',
     },
     info: {
       crateCost: 'The price is for the whole crate, not for one item.',
@@ -97,6 +99,7 @@ export const tablet: typeof italian = {
       noGoods: 'Goods that aren’t on the sales floor will be here.',
       room: 'Free space',
       roomLeft: ({ free, space }) => `Free space: ${percent(Math.floor((free * 100) / space) * 10)}`,
+      view: 'What’s shown',
       noRacks: 'There’s no rack in the back room yet: goods stay at the loading dock.',
       product: 'Product',
       inStockroom: 'In the stockroom',

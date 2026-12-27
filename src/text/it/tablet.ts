@@ -64,6 +64,9 @@ export const tablet = {
       goOrder: 'Ordina merce',
       // nella pagina di un prodotto: tutti i suoi ripiani, con un clic (ME-53)
       restockAll: 'Rifornisci tutti',
+      // in «Magazzino»: una riga per prodotto, o gli scaffali del retro (SC-81)
+      goods: 'Prodotti',
+      racks: 'Scaffali',
     },
     info: {
       crateCost: 'Il prezzo è quello di tutto il collo, non di un pezzo.',
@@ -116,6 +119,7 @@ export const tablet = {
       noGoods: 'Qui vedrai la merce che non è in sala.',
       room: 'Posto libero',
       roomLeft: ({ free, space }: { free: Size; space: Size }) => `Posto libero: ${percent(Math.floor((free * 100) / space) * 10)}`,
+      view: 'Che cosa si vede',
       noRacks: 'Nel retro non c’è ancora uno scaffale: la merce resta allo scarico.',
       product: 'Prodotto',
       inStockroom: 'In magazzino',

@@ -82,7 +82,15 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await button(page, /^(Magazzino|Stockroom)$/).click()
     await anyTablet(page).getByRole('cell').first().waitFor()
     await look(page, 'il magazzino')
-    // l'apertura: la settimana e il salto con una consegna in viaggio, un giorno, l'elenco delle ore, e il riepilogo
+    await button(page, /^(Scaffali|Racks)$/).click()
+    await button(page, /^(Assegna prodotto|Assign product)$/).waitFor()
+    await look(page, 'gli scaffali del retro')
+    await button(page, /^(Assegna prodotto|Assign product)$/).click()
+    await anyTablet(page).getByRole('group', { name: /^(Assegna prodotto|Assign product)$/ }).waitFor()
+    await look(page, 'un modulo da assegnare')
+    // l'apertura: la settimana e il salto con una consegna in viaggio, un giorno, l'elenco delle ore, e il riepilogo.
+    // Il primo Esc lascia il prodotto da scegliere, il secondo chiude il tablet
+    await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await button(page, /^(Aperto|Open)$/).click()
     await button(page, /^(Chiudi ora|Close now)$/).click()
