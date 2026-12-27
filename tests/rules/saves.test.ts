@@ -127,9 +127,9 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
   pay(state, { kind: 'furniture', amount: -3_000, about: 'wall-shelf-small' })
   const good = file(state)
   assert.equal(why(good), 'aperta')
-  assert.equal(good.format, 1)
+  assert.equal(good.format, FORMAT)
   assert.equal(FORMAT, 1)
-  assert.equal(why({ ...good, format: 2 }), 'newer')
+  assert.equal(why({ ...good, format: FORMAT + 1 }), 'newer')
   for (const [name, bad] of Object.entries({
     'senza formato': { ...good, format: undefined }, 'formato zero': { ...good, format: 0 },
     'il saldo non torna': { ...good, totals: { ...good.totals, balance: 150_000 } },
@@ -344,7 +344,7 @@ test('una voce in più rovina un file ma non una mossa, a qualunque profondità 
 test('ciò che si legge su uno slot (PA-87)', () => {
   const state = newShop()
   pay(state, { kind: 'furniture', amount: -3_000, about: 'wall-shelf-small' })
-  assert.deepEqual(summaryOf(state), { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: 420_000, balance: 147_000, level: 1, format: 1 })
+  assert.deepEqual(summaryOf(state), { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: 420_000, balance: 147_000, level: 1, format: FORMAT })
 })
 
 test('una partita appena cominciata pesa poco: quasi tutto è marciapiede', () => {
