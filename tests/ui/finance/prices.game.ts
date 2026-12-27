@@ -1,4 +1,4 @@
-// «Prezzi», in /dev/finance?page=prices: nel tablet vero, con l'esempio delle regole finte. I codici delle regole (SC-82, SC-188) entrano nei nomi
+// «Prezzi», in /dev/finance: nel tablet vero, con l'esempio delle regole finte. I codici delle regole (SC-82, SC-188) entrano nei nomi
 // quando la pagina si apre dal gioco e le regole vere cambiano il prezzo davvero.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -7,7 +7,7 @@ import { withPage } from '../../setup/browser'
 import { button, tablet as anySection } from '../shop-page'
 
 const tablet = (page: Page): Locator => anySection(page, 'Impostazioni')
-const inPrices = (run: (page: Page) => Promise<void>, how = ''): Promise<void> => withPage(`/dev/finance?page=prices${how}`, async (page) => {
+const inPrices = (run: (page: Page) => Promise<void>, how = ''): Promise<void> => withPage(`/dev/finance${how}`, async (page) => {
   await button(page, 'Impostazioni').click()
   await field(page, 'Riso').waitFor()
   await run(page)
@@ -85,7 +85,7 @@ test('Esc rimette il prezzo di prima e il tablet resta aperto; ciò che non è u
   })
 })
 
-test('con «−» e «+» vale subito, dieci centesimi alla volta anche se si preme in fretta, e «Torna al consigliato» rimette il suo', async () => {
+test('con «−» e «+» vale subito, un passo alla volta anche se si preme in fretta, e «Torna al consigliato» rimette il suo', async () => {
   await inPrices(async (page) => {
     const press = (what: string): Promise<void> => tablet(page).getByRole('button', { name: what, exact: true }).click()
     await press('Alza il prezzo: Riso')
@@ -105,8 +105,8 @@ test('con «−» e «+» vale subito, dieci centesimi alla volta anche se si pr
 
 test('con «−» si arriva a un centesimo e non sotto: lì un altro clic non chiede niente', async () => {
   await inPrices(async (page) => {
-    for (let press = 0; press < 5; press++) await tablet(page).getByRole('button', { name: 'Abbassa il prezzo: Sale', exact: true }).click()
-    assert.equal(await given(page), 'salt 25, salt 15, salt 5, salt 1')
+    for (let press = 0; press < 8; press++) await tablet(page).getByRole('button', { name: 'Abbassa il prezzo: Sale', exact: true }).click()
+    assert.equal(await given(page), 'salt 30, salt 25, salt 20, salt 15, salt 10, salt 5, salt 1')
     assert.equal(plain(await field(page, 'Sale').inputValue()), '0,01 €')
   })
 })
@@ -118,5 +118,5 @@ test('un prezzo rifiutato torna com’era, e il motivo si legge lì sopra; ciò 
     await page.getByText('Il prezzo va da 0,01 € a 16 €', { exact: true }).waitFor()
     assert.equal(plain(await field(page, 'Riso').inputValue()), '2,70 €')
     assert.equal(await field(page, 'Farina').inputValue(), '2')
-  }, '&refuse=yes')
+  }, '?refuse=yes')
 })

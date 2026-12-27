@@ -2,15 +2,14 @@ import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import { FinancePage } from './finance-page'
 
-export const metadata: Metadata = { title: 'Finanze' }
+export const metadata: Metadata = { title: 'Prezzi' }
 
 /**
- * `/dev/finance`: «Finanze» nel tablet vero, sopra la mappa piatta e le regole finte. Finché non ha il suo pulsante nella barra in basso si apre
- * dall'ingranaggio, al posto della pagina «Partita»: di suo il conto, con `?page=ledger` il registro, con `?page=prices` i prezzi, che nel gioco
- * stanno in «Prodotti». Ogni pagina ha l'esempio pieno; con `?show=empty` quello vuoto, e con `?refuse=yes` un prezzo cambiato è rifiutato.
+ * `/dev/finance`: «Prezzi» nel tablet vero, sopra la mappa piatta e le regole finte. Finché in «Prodotti» non ha la sua linguetta si apre
+ * dall'ingranaggio, al posto della pagina «Partita». Con `?refuse=yes` un prezzo cambiato è rifiutato. «Conto» e «Registro» sono già nel gioco.
  */
-export default async function Page({ searchParams }: { readonly searchParams: Promise<{ readonly show?: string; readonly page?: string; readonly refuse?: string }> }) {
+export default async function Page({ searchParams }: { readonly searchParams: Promise<{ readonly refuse?: string }> }) {
   await connection()
-  const { show, page, refuse } = await searchParams
-  return <FinancePage show={show === 'empty' ? 'empty' : 'full'} page={page === 'ledger' || page === 'prices' ? page : 'account'} refuse={refuse === 'yes'} />
+  const { refuse } = await searchParams
+  return <FinancePage refuse={refuse === 'yes'} />
 }
