@@ -106,7 +106,7 @@ Quando una decisione cambia, si corregge prima questo file, poi gli altri docume
 | 74 | **Nella pagina del prodotto, sotto «Venduti oggi», c'è «Venduti negli ultimi sette giorni».** Solo il numero, nessun consiglio. | Manuel vuole accorgersi che un prezzo è troppo alto da quanti pezzi vende in una settimana. | cap. 8 | 💡 |
 | 75 | **Il proprietario ha una lista di lavori.** Se è occupato, il lavoro che si clicca va in fondo, e finito uno passa da solo al prossimo. Vale per tutti gli incarichi. La lista si vede in basso solo quando c'è qualcosa in attesa: l'ordine si cambia, la ✕ toglie un lavoro, un clic lo fa subito. «Servi» non finisce mai da solo, e alla cassa non si torna mai da soli. Un clic destro sul pavimento lascia tutto e svuota la lista. | Giocando, Manuel ha cliccato «Monta» su un secondo pacco e il primo è rimasto a metà: vuole poter fare «monta, monta, monta». Non è un automatismo: ogni lavoro lo sceglie lui con un clic (decisione 51). Cambia ciò che diceva la guida, pag. 5. | cap. 1, 3, 6 e 8 | 👤 |
 | 76 | **I clienti non passano dietro la cassa.** Ci girano intorno: dietro ci passano solo se non c'è nessun'altra strada. | Giocando, Manuel ha visto un cliente passargli dietro mentre serviva, e il proprietario scostarsi. Contava solo la strada più corta. | cap. 1 e 4 | 👤 |
-| 77 | **Davanti a un ripiano si sta in due, fianco a fianco.** Prima di tenerla si prova in 3D, e Manuel guarda un'immagine. | Uno per volta formava una colonna in mezzo alla corsia. | cap. 1, 3 e 4 | 👤 |
+| 77 | **Le persone si attraversano, in tutto il gioco.** Clienti e squadra: nessuno blocca nessuno, nessuno cede il passo, nessuno cerca un'altra strada perché davanti c'è gente. Allo stesso scaffale prendono tutti insieme, senza posti da prenotare e senza attese. La fila alla cassa resta com'è: un posto a testa, gira dentro i muri, e chi passa la attraversa senza che nessuno si sposti. | Il gioco diventa enorme, e un punto stretto fermerebbe il negozio intero. Nelle nostre prove, con corsie da una casella, la visita durava il 280% in più nel Supermercato, e l'Ipermercato poteva metterci diciassette ore a svuotarsi ([TECNICA.md](TECNICA.md), 15). Una folla incastrata non fa capire al giocatore che cosa sistemare. Parole di Manuel: «non lo rendiamo troppo realistico, lo rendiamo un gioco più libero, più leggero». La sfida resta altrove: file alle casse, scaffali vuoti, prezzi, personale, parcheggio. | cap. 1, 2, 3, 4 e 9 | 👤 |
 
 ---
 
@@ -166,10 +166,12 @@ Non si ripropongono, se non lo chiede lui.
 - Il cartellino «Primi passi» sullo schermo.
 - Gli aiuti che tolgono un lavoro prima di averlo automatizzato (decisione 51): il proprietario che torna da solo alla cassa, i turni riempiti o rifatti con un pulsante, tutto ciò che manca ordinato con un gesto, il consiglio su che cosa comprare nel riepilogo della sera.
 - In «Ordina», sotto il costo del collo, a quanto si vende un pezzo (decisione 73).
-- Davanti a un ripiano, i clienti che si attraversano (decisione 77). *Perché no:* con tanta gente si vedrebbe un mucchio di corpi, e una corsia larga (guida, pag. 42) non servirebbe più.
-- Davanti a un ripiano, uno per volta con gli altri dietro, com'era prima della decisione 77.
+- Davanti a un ripiano, uno per casella, con gli altri che aspettano (decisione 77). *Perché no:* in mezzo alla corsia nasceva una colonna.
+- Davanti a un ripiano, due fianco a fianco, con gli altri che aspettano di lato. *Perché no:* con tanta gente la coda non finisce lo stesso.
+- Cedere il passo: scostarsi per far passare, aspettare che si liberi una casella, cercare un'altra strada perché davanti c'è gente. *Perché no:* basta un punto stretto per fermare tutto il negozio.
 
 ## Ancora aperte
 
 - Le proposte 💡 di questo file e quelle segnate nei capitoli.
+- 💡 Prima della fase 2, **da confermare con Manuel: le corsie strette tolgono un po' di soddisfazione.** *Perché:* dalla decisione 77 la larghezza delle corsie (guida, pag. 42) non conta più per il passaggio, e converrebbe sempre riempire tutto di scaffali. Non è ancora una regola: non si costruisce. Da questa risposta dipendono CL-79, la riga «Famiglia» di CL-07, «Spazio» in CL-34 e la voce del manuale sulle corsie (cap. 8).
 - Prima della fase 2: la pagina del prodotto dirà quanti lo cercavano e per quanti «Costava troppo» (SO-41). Da quei due numeri si può ricavare quanti accettano un prezzo, che per la decisione 73 non si mostra.
