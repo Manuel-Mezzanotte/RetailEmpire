@@ -81,6 +81,12 @@ export function cellsOf(place: Place, extent: Extent): Cell[] {
   return cells
 }
 
+/** La casella accanto a un muro: `side` 0 è quella a nord o a ovest. E da che parte guarda chi gli dà le spalle. */
+export function besideWall({ col, row, floor, side: way }: Edge, side: 0 | 1): { readonly cell: Cell; readonly away: Facing } {
+  if (way === 'north') return side ? { cell: { col, row, floor }, away: 2 } : { cell: { col, row: row - 1, floor }, away: 0 }
+  return side ? { cell: { col, row, floor }, away: 1 } : { cell: { col: col - 1, row, floor }, away: 3 }
+}
+
 /** Un punto detto nelle misure di una cosa, portato sul terreno: x cresce verso la destra di chi la guarda da davanti, z verso il fronte. */
 export function toGround(at: Pick<Standing, 'x' | 'z' | 'turn'>, x: number, z: number): { x: number; z: number } {
   const cos = Math.cos(at.turn), sin = Math.sin(at.turn)

@@ -208,7 +208,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 ## Posare un arredo
 
-**CO-40 · La sagoma.** Con «Compra» il tablet si abbassa e la sagoma semitrasparente dell'arredo segue il puntatore sul pavimento, nella stessa scena. Telecamera, zoom e griglia restano a disposizione. `fase 1 · guida 8 e 9`
+**CO-40 · La sagoma.** Con «Compra» il tablet si abbassa e la sagoma semitrasparente dell'arredo segue il puntatore sul pavimento, nella stessa scena. Telecamera, zoom e griglia restano a disposizione. Se si punta un muro, l'arredo va nella casella lì davanti e gli dà le spalle da solo. 💡 `fase 1 · guida 8 e 9`
 
 **CO-41 · Verde o rossa.** Se il posto va bene la sagoma è verde, con un segno di spunta. Se non va bene è rossa e si legge il motivo. Il controllo si rifà a ogni movimento e a ogni rotazione. `fase 1 · guida 9`
 

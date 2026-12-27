@@ -468,6 +468,86 @@ test('CO-04: con R la casella sotto il puntatore resta la stessa, e la cosa gira
     [[53, 71, 2], [53, 71, 3], [53, 71, 0], [53, 71, 1], [53, 71, 2]])
 })
 
+/** Il muro a nord o a ovest di una casella del lotto, visto da una delle sue parti: 1 da quella casella, 0 da quella di là. */
+const wall = (col: number, row: number, side: 'north' | 'west', from: 0 | 1) => ({ edge: { ...lot(col, row), side }, side: from })
+/** Dove va la sagoma puntando un muro dopo l'altro, e se lì va bene. La casella è contata dal lotto. */
+async function leaning(what: Held, walls: readonly ReturnType<typeof wall>[], each?: (page: Awaited<ReturnType<typeof shop>>, i: number) => void, structure = startStructure()) {
+  const page = await shop({ balance: 9_000_000, structure })
+  page.world.hold(what)
+  return walls.map((seen, i) => {
+    each?.(page, i)
+    page.painter.wall = seen
+    // il pavimento dietro il muro non conta: qui è fuori dal terreno
+    page.pointAt(48 + 0.5, 66 + 0.5 + i * 0.01)
+    page.frames(1)
+    const { at, why } = page.told('held')[page.told('held').length - 1]
+    return at && 'facing' in at ? [at.col - 48, at.row - 66, at.facing, why?.code ?? null] : null
+  })
+}
+
+test('CO-40: puntando un muro lo scaffale va nella casella lì davanti e gli dà le spalle, in ogni verso', async () => {
+  // la sala va dalla colonna 2 alla 13 e dalla riga 2 alla 11; dalla 14 comincia il magazzino
+  assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(5, 2, 'north', 1), wall(2, 5, 'west', 1), wall(14, 6, 'west', 0)]), [[5, 2, 2, null], [2, 5, 1, null], [13, 6, 3, null]])
+})
+
+test('CO-40: di un muro abbassato si vede la faccia di fuori, e lo scaffale va dentro lo stesso; uno da magazzino va in magazzino', async () => {
+  assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(5, 12, 'north', 1), wall(2, 5, 'west', 0)]), [[5, 11, 0, null], [2, 5, 1, null]])
+  assert.deepEqual(await leaning({ model: 'storage-rack-small' }, [wall(14, 6, 'west', 0), wall(14, 6, 'west', 1)]), [[14, 6, 1, null], [14, 6, 1, null]])
+  // dove non va bene né di qua né di là resta dalla parte di chi guarda, con il motivo
+  assert.deepEqual(await leaning({ model: 'storage-rack-small' }, [wall(5, 2, 'north', 1)]), [[5, 2, 2, 'place.wrongRoom']])
+})
+
+test('CO-40: ciò che si appende sta nella casella davanti al suo muro, girato verso la stanza', async () => {
+  assert.deepEqual((await leaning({ model: 'wall-clock' }, [wall(5, 2, 'north', 1), wall(5, 12, 'north', 0), wall(14, 6, 'west', 0), wall(2, 5, 'west', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [5, 11, 0], [13, 6, 3], [2, 5, 1]])
+})
+
+test('CO-40: in un angolo chi è largo due caselle si sposta quanto basta per starci; chi è profondo cresce verso la stanza', async () => {
+  assert.deepEqual(await leaning({ model: 'fridge-double-door' }, [wall(12, 2, 'north', 1), wall(13, 2, 'north', 1), wall(13, 12, 'north', 1), wall(2, 11, 'west', 1)]), [[12, 2, 2, null], [12, 2, 2, null], [12, 11, 0, 'place.doorBlocked'], [2, 10, 1, null]])
+  // una fila di carrelli è 6 × 2
+  assert.deepEqual((await leaning({ model: 'cart-row-large' }, [wall(5, 2, 'north', 1), wall(5, 12, 'north', 0), wall(14, 4, 'west', 0), wall(12, 2, 'north', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [5, 10, 0], [12, 4, 3], [8, 2, 2]])
+})
+
+test('CO-40: con la sala che arriva al confine, di là dal muro il terreno non è tuo, e lo scaffale va dentro', async () => {
+  const structure = startStructure()
+  for (let row = 2; row <= 11; row++) structure.rooms[0][cellNumber(lot(1, row))] = 1
+  const edges = structure.edges.map((one) => (one.edge.side === 'west' && one.edge.col === lot(2, 2).col ? { ...one, edge: { ...one.edge, col: one.edge.col - 1 } } : one))
+  assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(1, 5, 'west', 0)], undefined, { ...structure, edges }), [[1, 5, 1, null]])
+})
+
+test('CO-04, CO-40: con R lo si gira anche contro un muro, e resta così finché il muro guarda da quella parte', async () => {
+  const north = [wall(5, 2, 'north', 1), wall(6, 2, 'north', 1)], [first, second, west, again] = await leaning({ model: 'wall-shelf-small' }, [...north, wall(2, 5, 'west', 1), north[0]], (page, i) => { if (i === 1) page.world.turn() })
+  assert.deepEqual([first, second, west, again].map((at) => at?.[2]), [2, 3, 1, 2])
+})
+
+test('CO-40: una cosa nuova si gira da sola anche se quella di prima era stata girata con R', async () => {
+  const [, turned, other] = await leaning({ model: 'wall-shelf-small' }, [wall(5, 2, 'north', 1), wall(6, 2, 'north', 1), wall(5, 2, 'north', 1)], (page, i) => {
+    if (i === 1) page.world.turn()
+    if (i === 2) page.world.hold({ model: 'fridge-single-door' })
+  })
+  assert.deepEqual([turned?.[2], other?.[2]], [3, 2])
+})
+
+test('CO-40: chi ha due fronti, o nessuno, ci va davanti e resta girato com’era: gondola, cassa, pianta; tolto il muro si torna al pavimento', async () => {
+  for (const model of ['checkout-compact', 'potted-ficus']) assert.deepEqual((await leaning({ model }, [wall(5, 2, 'north', 1), wall(2, 5, 'west', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [2, 5, 2]], model)
+  assert.deepEqual((await leaning({ model: 'gondola-small' }, [wall(5, 3, 'north', 1), wall(2, 5, 'west', 1)])).map((at) => at?.slice(0, 3)), [[5, 3, 2], [2, 5, 2]])
+  const page = await shop()
+  page.world.hold({ model: 'wall-shelf-small' })
+  page.painter.wall = wall(2, 5, 'west', 1)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  page.painter.wall = null
+  page.pointAt(...middle(6, 5))
+  page.frames(1)
+  assert.deepEqual(page.told('held').map(({ at }) => at && 'facing' in at && [at.col - 48, at.row - 66, at.facing]), [[2, 5, 1], [6, 5, 1]])
+  // un posto auto sta sul piazzale: i muri non lo riguardano
+  page.world.hold({ model: 'parking-space' })
+  page.painter.wall = wall(2, 5, 'west', 1)
+  page.pointAt(...middle(6, 5))
+  page.frames(1)
+  const { at } = page.told('held')[page.told('held').length - 1]
+  assert.deepEqual(at && 'facing' in at && [at.col - 48, at.row - 66], [6, 5])
+})
+
 test('CO-22: la stessa cosa presa di nuovo resta girata come prima; una diversa ricomincia dal fronte verso chi gioca', async () => {
   const page = await shop(), facing = (): number | undefined => {
     const { at } = page.told('held')[page.told('held').length - 1]

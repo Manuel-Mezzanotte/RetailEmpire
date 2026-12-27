@@ -77,6 +77,9 @@ export class FlatMap implements Painter {
     return at && edgeNear(at.x, at.z, this.camera.view.floor)
   }
 
+  /** Dall'alto di un muro si vede solo la linea. */
+  wallAt(): null { return null }
+
   /** Dall'alto è la casella sotto il puntatore, anche se c'è sopra un arredo. */
   walkAt(x: number, y: number): Cell | null {
     const at = this.camera.ground(x, y), cell = at && cellAt(at.x, at.z, this.camera.view.floor)

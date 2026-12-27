@@ -16,7 +16,7 @@ import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
 import type { EdgeSeen } from './picking'
-import { judge } from './placing'
+import { byWall, judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
 import type { About } from './things'
@@ -62,6 +62,8 @@ export interface Painter {
   walkAt(x: number, y: number): Cell | null
   /** Il bordo di casella più vicino a un punto dello schermo, e da che lato lo si guarda. */
   edgeAt(x: number, y: number): EdgeSeen | null
+  /** Il muro che si vede lì, se se ne vede uno. */
+  wallAt(x: number, y: number): EdgeSeen | null
   /**
    * `lived`: quanto ne è passato nel negozio, cioè niente se il gioco è fermo. `true`: qualcosa si muove ancora per conto suo, come un muro che
    * scende, e serve un altro fotogramma.
@@ -90,6 +92,8 @@ const FLY_DISTANCE = 16
 const UNSEEN = { points: 10, time: 500 }
 /** Ogni quanti metri si guarda che cosa c'è sotto il pennello: così un gesto veloce non salta nessuna casella. */
 const BRUSH_STEP = 0.4
+/** Ciò che si può volere contro un muro: sta sul pavimento di una stanza, o appeso. Sul piazzale i muri non contano. */
+const BY_WALLS: readonly string[] = ['floor', 'wall']
 
 export function createStage(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void, painter: Painter): World {
   return new Stage(canvas, tell, painter)
@@ -332,7 +336,7 @@ class Stage implements World, Gestures {
     }
     if ('dropper' in what) return
     // la sagoma sta sempre sotto il puntatore, anche quando a muoversi è la vista: si compra solo dove si vede verde
-    const moved = hand.point(this.targetOf(what))
+    const moved = this.aim(scene, what)
     if (!hand.at) {
       if (this.told.heldAt) {
         this.told.heldAt = ''
@@ -351,6 +355,13 @@ class Stage implements World, Gestures {
     this.tell({ is: 'held', x: point.x, y: point.y, what, at: hand.at, why, ...(replaces && { replaces }), ...(after !== undefined && { after }) })
   }
 
+  /** Porta la sagoma dove indica il puntatore. `true` se si è mossa. */
+  private aim({ play, hand }: Scene, what: Held): boolean {
+    const wall = 'model' in what && this.pointer && BY_WALLS.includes(getFurniture(what.model).stands) ? this.painter.wallAt(this.pointer.x, this.pointer.y) : null
+    if (!wall || !('model' in what)) return hand.point(this.targetOf(what))
+    const { at, against } = byWall(play, what, wall, hand)
+    return hand.point(at, against)
+  }
   private targetOf(what: Held): Cell | Edge | null {
     if (!this.pointer) return null
     if ('piece' in what) {

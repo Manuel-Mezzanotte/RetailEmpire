@@ -306,10 +306,14 @@ export class Drawing implements Painter {
   }
   /** Prima i muri, che si vedono in piedi, e poi il pavimento (6.2). */
   edgeAt(x: number, y: number): EdgeSeen | null {
+    const gaze = this.gazeAt(x, y)
+    return gaze && (this.wallAt(x, y) ?? edgeNear(gaze.ground.x, gaze.ground.z, this.camera.view.floor))
+  }
+  wallAt(x: number, y: number): EdgeSeen | null {
     const gaze = this.gazeAt(x, y), { things, camera: { view: { floor } } } = this
     if (!gaze || !things) return null
     const wallAt = (edge: Edge): Standing | null => { const wall = things.furniture.wallAt(edge); return wall && { into: wall.into, high: things.building.highAt(wall.side) } }
-    return wallUnder(gaze, floor, wallAt) ?? edgeNear(gaze.ground.x, gaze.ground.z, floor)
+    return wallUnder(gaze, floor, wallAt)
   }
 
   async picture(): Promise<Uint8Array<ArrayBuffer> | null> {
