@@ -2,11 +2,15 @@
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Time } from '../../shared/basics'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import type { Topic } from '../sentences'
 
 const { money, count, outOf, hour, clock, weekday, duration } = format.it
+const DAY = 1_440_000
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+/** Oltre un giorno intero l'ora da sola inganna: «alle 08:00» sembrerebbe domani. */
+const isFar = (at: Time, now: Time): boolean => at - now >= DAY
 
 export const bars = {
   /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
@@ -50,7 +54,7 @@ export const bars = {
       addSlot: 'Aggiungi una fascia',
       copy: 'Copia su tutti',
       // il salto (SC-136); senza un'ora, quando non si può
-      skip: ({ at }: { at: Time }) => `Salta alle ${hour(at)}`,
+      skip: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Salta a ${weekday(dayOf(at))} ${hour(at)}` : `Salta alle ${hour(at)}`),
       cannotSkip: 'Salta',
     },
     words: {
@@ -69,7 +73,7 @@ export const bars = {
         `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
       toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
       // mentre il tempo corre, e dopo (SC-137)
-      until: ({ at }: { at: Time }) => `Fino alle ${hour(at)}`,
+      until: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Fino a ${weekday(dayOf(at))} ${hour(at)}` : `Fino alle ${hour(at)}`),
       arrived: 'Arrivato',
       built: 'Montato',
       nothing: 'Intanto non è successo niente.',

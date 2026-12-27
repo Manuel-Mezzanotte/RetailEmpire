@@ -19,14 +19,14 @@ export const bars: Examples<typeof texts.it> = {
     },
   },
   opening: {
-    buttons: { skip: [{ at: 480_000 }] },
+    buttons: { skip: [{ at: 1_920_000, now: 1_200_000 }, { at: 3_360_000, now: 660_000 }] },
     words: {
       day: [{ day: 3 }],
       slot: [{ from: 480, to: 780 }, { from: 900, to: 1_440 }],
       remove: [{ from: 480, to: 780 }],
       arriving: [{ crates: 2, parcels: 0 }, { crates: 1, parcels: 0 }, { crates: 0, parcels: 1 }, { crates: 2, parcels: 3 }],
       toBuild: [{ toBuild: 1 }, { toBuild: 3 }],
-      until: [{ at: 480_000 }],
+      until: [{ at: 1_920_000, now: 1_200_000 }, { at: 3_360_000, now: 660_000 }],
     },
   },
   placing: {

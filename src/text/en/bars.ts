@@ -1,9 +1,11 @@
 // Gli stessi testi di ../it/bars.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import type { bars as italian } from '../it/bars'
 
 const { money, count, outOf, hour, clock, weekday, duration } = format.en
+const isFar = (at: number, now: number): boolean => at - now >= 1_440_000
 
 export const bars: typeof italian = {
   sections: {
@@ -40,7 +42,7 @@ export const bars: typeof italian = {
       always: '24 hours',
       addSlot: 'Add a time slot',
       copy: 'Copy to all days',
-      skip: ({ at }) => `Skip to ${hour(at)}`,
+      skip: ({ at, now }) => `Skip to ${isFar(at, now) ? `${weekday(dayOf(at))} ` : ''}${hour(at)}`,
       cannotSkip: 'Skip',
     },
     words: {
@@ -56,7 +58,7 @@ export const bars: typeof italian = {
       arriving: ({ crates, parcels }) =>
         `Meanwhile, ${[crates > 0 && plural(crates, '1 crate', `${count(crates)} crates`), parcels > 0 && plural(parcels, '1 piece of furniture', `${count(parcels)} pieces of furniture`)].filter(Boolean).join(' and ')} ${plural(crates + parcels, 'arrives', 'arrive')}.`,
       toBuild: ({ toBuild }) => plural(toBuild, '1 package is still to be assembled.', `${count(toBuild)} packages are still to be assembled.`),
-      until: ({ at }) => `Until ${hour(at)}`,
+      until: ({ at, now }) => `Until ${isFar(at, now) ? `${weekday(dayOf(at))} ` : ''}${hour(at)}`,
       arrived: 'Arrived',
       built: 'Assembled',
       nothing: 'Nothing happened in the meantime.',

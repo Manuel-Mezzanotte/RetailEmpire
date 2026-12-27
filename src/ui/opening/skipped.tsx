@@ -17,11 +17,11 @@ const LOOK = 'pointer-events-auto w-drop starting:translate-x-0 starting:opacity
 
 /** Mentre il tempo corre (SC-137): il giorno e l'ora a cui è arrivato, e quanto manca. Non si ferma e non si chiude (PA-84). */
 export function Running({ skipping: { from, now, until } }: { readonly skipping: Skipping }) {
-  const { top, opening: { words } } = useTexts(bars), done = (now - from) / Math.max(1, until - from), reached = top.words.time({ minute: now, day: dayOf(now) })
+  const { top, opening: { words } } = useTexts(bars), done = (now - from) / Math.max(1, until - from), reached = top.words.time({ minute: now, day: dayOf(now) }), title = words.until({ at: until, now: from })
   return (
-    <Card name={words.until({ at: until })} className={LOOK}>
+    <Card name={title} className={LOOK}>
       <p className="py-2 text-center text-3xl font-semibold tabular-nums">{reached}</p>
-      <div role="progressbar" aria-label={words.until({ at: until })} aria-valuenow={Math.round(done * 100)} aria-valuetext={reached} className="h-2 overflow-hidden rounded-full bg-muted">
+      <div role="progressbar" aria-label={title} aria-valuenow={Math.round(done * 100)} aria-valuetext={reached} className="h-2 overflow-hidden rounded-full bg-muted">
         <div className="h-full origin-left rounded-full bg-primary transition-transform duration-100 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${done})` }} />
       </div>
     </Card>
