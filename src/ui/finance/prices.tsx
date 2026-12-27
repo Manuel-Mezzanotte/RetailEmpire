@@ -11,9 +11,10 @@ import { Miniature } from '../game/miniature'
 import { ProductName } from '../game/names'
 import { usePage, useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
+import { useMemory } from '../memory'
 import { Back, PageName } from '../parts/back'
 import { Button, IconButton } from '../parts/button'
-import { Table, type Column, type Sorting } from '../parts/table'
+import { Table, type Column } from '../parts/table'
 import { centsOf } from './written'
 
 /** Di quanto cambiano il prezzo «−» e «+». */
@@ -25,7 +26,7 @@ interface Draft { readonly product: CatalogId; readonly written: string; readonl
 /** «Prezzi» (SC-82): una riga per prodotto. Il prezzo si scrive lì, e il margine di un pezzo cambia mentre si scrive. */
 export function Prices() {
   const shop = useShop(), { controls, memory } = shop, page = usePage<PricesPage>(shop, { page: 'prices' }), language = useLanguage(), { buttons, words } = useTexts(finance).prices
-  const [draft, setDraft] = useState<Draft | null>(null), [sorting, sort] = useState<Sorting | null>(null), { fullMoney } = format[language]
+  const [draft, setDraft] = useState<Draft | null>(null), [{ prices: sorting }, sort] = useMemory(memory, 'tables'), { fullMoney } = format[language]
   if (!page) return null
   // le regole l'hanno preso, e la pagina lo dice: da qui in poi vale quello della pagina
   if (draft && draft.sent !== null && page.items.some(({ product, price }) => product === draft.product && price === draft.sent)) setDraft(null)
@@ -56,7 +57,7 @@ export function Prices() {
     <PageName value={words.title}>
       <div className="flex h-full flex-col gap-between p-around">
         <Back className="self-start" />
-        <Table label={words.title} columns={columns} rows={page.items} idOf={({ product }) => product} sorting={sorting} onSort={sort} point={memory.point('prices')} />
+        <Table label={words.title} columns={columns} rows={page.items} idOf={({ product }) => product} sorting={sorting} onSort={(next) => sort({ prices: next })} point={memory.point('prices')} />
       </div>
     </PageName>
   )
