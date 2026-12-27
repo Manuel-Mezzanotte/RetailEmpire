@@ -263,6 +263,41 @@ export class Motion {
   /** Dove la si vedrà quando si ferma: lì vanno i piedi. */
   standX(row: number): number { return this.restX(row) + this.off[row * 4 + 2] }
   standZ(row: number): number { return this.restZ(row) + this.off[row * 4 + 3] }
+  /**
+   * Quanta strada le manca prima di attraversare un passaggio, per quanto si sa dei suoi prossimi tratti: `x` e `z` sono il suo mezzo, `half`
+   * quanto è largo da ogni parte, `flat` se sta in un muro che va da ovest a est. `Infinity`: non ci passa.
+   */
+  untilCrossing(row: number, x: number, z: number, half: number, flat: boolean): number {
+    let far = 0, fromX = this.roadX[row], fromZ = this.roadZ[row]
+    for (let i = 0; i < this.length[row]; i++) {
+      const at = row * PLACES + ((this.head[row] + i) % PLACES), toX = this.to[at * 2], toZ = this.to[at * 2 + 1]
+      // lì si ferma a fare qualcosa: dopo si vedrà
+      if (!moves(this.kind[at])) return Infinity
+      const before = flat ? fromZ - z : fromX - x, after = flat ? toZ - z : toX - x, long = Math.hypot(toX - fromX, toZ - fromZ)
+      if (before * after < 0) {
+        const part = before / (before - after), side = flat ? fromX + (toX - fromX) * part - x : fromZ + (toZ - fromZ) * part - z
+        if (Math.abs(side) < half) return far + long * part
+      }
+      far += long
+      fromX = toX
+      fromZ = toZ
+    }
+    return Infinity
+  }
+  /** Se nei prossimi tratti, per quanto se ne sa, attraversa una riga da un punto a un altro. */
+  willCross(row: number, x1: number, z1: number, x2: number, z2: number): boolean {
+    let fromX = this.x[row], fromZ = this.z[row]
+    /** Da che parte della riga fra due punti sta un terzo. */
+    const side = (ax: number, az: number, bx: number, bz: number, x: number, z: number): number => (bx - ax) * (z - az) - (bz - az) * (x - ax)
+    for (let i = 0; i < this.length[row]; i++) {
+      const at = row * PLACES + ((this.head[row] + i) % PLACES), toX = this.to[at * 2], toZ = this.to[at * 2 + 1]
+      if (!moves(this.kind[at])) return false
+      if (side(x1, z1, x2, z2, fromX, fromZ) * side(x1, z1, x2, z2, toX, toZ) < 0 && side(fromX, fromZ, toX, toZ, x1, z1) * side(fromX, fromZ, toX, toZ, x2, z2) < 0) return true
+      fromX = toX
+      fromZ = toZ
+    }
+    return false
+  }
   /** Quanti tratti aspettano il loro turno. */
   waiting(row: number): number { return Math.max(0, this.length[row] - 1) }
 

@@ -340,6 +340,11 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - con il pulsante «Muri» (SC-34), finché non lo si preme di nuovo. Così si può giocare guardando attraverso le vetrate.
 - **La facciata alta costa quasi niente.** ✅ Misurata con 400 persone, 300 arredi e i vetri davanti alle corsie: 0,2 ms in più in Alta; in Media e Bassa la differenza è troppo piccola per misurarla. Se si alzano anche dei muri interni di vetro, un altro decimo. Il vero prezzo è ciò che non si vede: alla distanza normale un muro pieno nasconde quasi tre caselle dietro di sé.
 - Porte e vetrate si abbassano con il muro in cui stanno.
+- **Le porte si aprono da sole**, un'anta alla volta: solo quella davanti a cui qualcuno passa davvero. ✅ Non è una regola del gioco: la vista guarda la strada di chi cammina, che conosce per due caselle, e comincia ad aprire quando gli manca un metro e mezzo. Si aprono in mezzo secondo e si richiudono in otto decimi.
+  - **Dal lato opposto a chi arriva**, così l'anta non gli viene addosso. Se di là c'è qualcuno fermo si apre verso chi arriva, un po' prima. 💡
+  - **Resta aperta finché qualcuno sta nel posto in cui gira**, e se la strada di chi è entrato passa proprio lì va avanti fino a toccare il muro. ✅ *Perché:* chi svolta subito dopo la porta passava attraverso l'anta.
+  - Ne basta un numero per anta, e le ante restano fuse nell'edificio: nessuna chiamata in più. L'ombra gira con loro. ✅
+  - Misurato con il negozio pieno, in 15 minuti di gioco e 86 passaggi: un corpo tocca un'anta cinque volte, di spalla e per pochi centimetri. ✅
 - **L'insegna scende con il suo muro e intanto scivola di lato**, finché la porta è libera (AS-44). Con il muro basso gli sta davanti, tutta sotto il taglio, e si legge da lontano come prima. ✅ *Perché lì:* ferma sopra la porta, la gente le passerebbe attraverso. Appoggiata in cima al muro basso, come si pensava prima, copriva una fila di caselle della sala (AS-55): provate tutte e due.
   - Va nel primo tratto di muro senza porte, dalla parte dove resta più grande; se è uguale, dalla più vicina. Da una porta si tiene a 25 cm. Se nemmeno rimpicciolita a un terzo ci sta, con i muri bassi non si vede. 💡
   - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
@@ -372,13 +377,15 @@ I valori delle immagini di prova, da cui partire: ✅
 | Riflessi d'ambiente | `RoomEnvironment`, forza 0,30, solo in Alta |
 | Colori finali | `NeutralToneMapping` |
 | Vetro | opacità 0,22, un solo passaggio (`forceSinglePass`) |
-| Ombre | `PCFShadowMap`, `radius` 2, `bias` −0,0005, `normalBias` 0,02 |
+| Ombre | `PCFShadowMap`, `radius` 2, `bias` 5 mm, `normalBias` 0,02 |
 
 La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bassa vengono più scure di Alta. ✅
 
 **Nella fase 1 è sempre giorno** e il sole sta fermo (AS-60). Dalla fase 2 gira piano (AS-62) e non scende mai sotto i 34 gradi: così un'ombra è lunga al massimo una volta e mezza l'oggetto.
 
 **La mappa delle ombre contiene solo forme semplificate**, in quattro chiamate: gli arredi nella forma da lontano, la merce come scatole, una sagoma unica per tutte le persone, i carrelli. ✅ Nessuno nota la differenza, e il costo delle persone è 0,4 ms. ✅
+
+**Il `bias` si dice in metri**, e il gioco lo divide per la profondità della mappa. ✅ *Perché:* tre.js lo vuole come parte della profondità, e la nostra cresce con i terreni comprati. Con −0,0005 fisso erano da 3 a 6 cm: ai piedi di ogni cosa restava una riga di luce, e sembrava sollevata da terra.
 
 **Copre tutto il lotto.** Con l'isolato intero sono 132 × 112 metri: in Alta un punto d'ombra è 3 cm, e i bordi restano morbidi e puliti. ✅ Se in Media sembrano grossi, la mappa si stringe su ciò che si vede e si sposta di un punto intero alla volta, così non trema: in AI Giants funziona già (`shadow-fit.ts`). Chi va via lungo il marciapiede ne esce: gli resta la macchia sotto i piedi. 💡
 
