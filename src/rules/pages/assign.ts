@@ -26,13 +26,12 @@ export function assign(state: State, { of, shelves = [] }: PageRequest): AssignP
   }
   return {
     page: 'assign', at: state.now, ...named(piece), shelves: chosen, label: others.length === 0 ? label ?? null : null,
-    choices: [...choices.filter(isWaiting), ...choices.filter((one) => !isWaiting(one))], unfit,
+    choices, unfit,
     can: { free: label || others.length > 0 ? whyNotAssign(state, piece, chosen, null) : HIDDEN },
   }
 }
 
 type Waiting = Pick<Suitable, 'waiting' | 'arriving'>
-const isWaiting = ({ waiting, arriving }: Waiting): boolean => waiting + arriving > 0
 /**
  * I pezzi di un prodotto senza un ripiano in sala; per un modulo, di uno senza un modulo suo: quelli che il negozio ha già, e quelli ancora in
  * viaggio.

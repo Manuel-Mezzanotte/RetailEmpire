@@ -247,9 +247,8 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
       return { product, waiting: isPlaced ? 0 : dock + stockroom + carried, arriving: isPlaced ? 0 : coming, holds: some.shelves.length * fitsIn(piece.model, product) }
     })))
     same('assign', byName(page.unfit), byName(products.filter((product) => why(product) !== null && isSpoken(product)).map((product) => ({ product, why: why(product)! }))))
-    // in cima ciò che aspetta un posto
-    const first = page.choices.findIndex((one) => one.waiting + one.arriving === 0)
-    assert.ok(first < 0 || page.choices.slice(first).every((one) => one.waiting + one.arriving === 0), 'in cima ciò che non ha un ripiano')
+    // sempre nell'ordine del catalogo, anche se di qualcuno c'è già della merce (SC-61)
+    same('assign', page.choices.map(({ product }) => product), Object.keys(PRODUCTS).filter((product) => page.choices.some((one) => one.product === product)))
     for (const { why: reason } of page.unfit) told('Assegna prodotto', reason)
     buttons(page.can)
     const theirs = new Set(some.shelves.map((shelf) => piece.shelves[shelf - 1].label))

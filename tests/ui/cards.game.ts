@@ -386,7 +386,7 @@ test('ME-112 e SC-59: una cassa dice quante buste ha, «Buste: 100 su 500»; il 
   }, BAGS)
 })
 
-test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima ciò che il negozio ha già o che arriva e non è su un ripiano, poi il resto con quanti pezzi ci stanno, in fondo ciò che lì non va e perché', async () => {
+test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: i prodotti adatti con quanti pezzi ci stanno, sempre nello stesso ordine; quanti il negozio ne ha già, se non sono su un ripiano; in fondo ciò che lì non va e perché', async () => {
   await inShop(async (page) => {
     await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     await shelf(page, 8).click()
@@ -398,9 +398,10 @@ test('SC-61: «Assegna prodotto» apre un elenco al posto della scheda: in cima 
     assert.deepEqual([await card(page).count(), await page.getByRole('dialog').count(), after.x, after.y, after.width], [1, 0, before.x, before.y, before.width])
     assert.equal(await card(page).getByText('0/25').count(), 0)
     const read = await lines(card(page))
-    assert.deepEqual(read.slice(0, 12), [
+    assert.deepEqual(read.slice(0, -3), [
       'Frigorifero a due porte 1', 'Assegna prodotto', 'Burro, terzo ripiano a destra', 'Ce ne stanno',
-      'Ricotta', '12 in arrivo', '16', 'Pasta fresca', 'Ne hai già 12, altri 12 in arrivo', '12', 'Latte fresco', '8',
+      'Latte fresco', '8', 'Latte senza lattosio', '8', 'Yogurt', '20', 'Burro', '25', 'Panna', '20', 'Mozzarella', '20', 'Ricotta', '12 in arrivo', '16', 'Uova', '8', 'Budino', '20',
+      'Pasta fresca', 'Ne hai già 12, altri 12 in arrivo', '12',
     ])
     assert.deepEqual(read.slice(-3), ['Nessun prodotto', 'Non adatti qui', 'Annulla'])
     // quello che c'è adesso è segnato
@@ -449,6 +450,34 @@ test('SC-61: un prodotto scelto vale subito, senza conferma, e si torna alla sch
     const door = await Promise.all([6, 7, 8, 9, 10].map(async (number) => (await lines(shelf(page, number))).slice(0, -1).join(' ')))
     assert.deepEqual(door, ['Yogurt poi Uova', 'Yogurt poi Uova', 'Uova', 'Mozzarella poi Uova', 'Panna poi Uova'])
   }, FULL)
+})
+
+test('SC-61: l’elenco non si muove da uno scaffale all’altro: cliccando nello stesso punto si sceglie lo stesso prodotto, anche se intanto uno ha trovato un ripiano', async () => {
+  await inShop(async (page) => {
+    // allo scarico ci sono spaghetti, riso e latte: del riso il ripiano c'è già, del camion che arriva no
+    const names = async (): Promise<string[]> => (await list(page).getByRole('listitem').allInnerTexts()).map((text) => text.split('\n')[0])
+    const open = async (name: string, col: number): Promise<void> => {
+      await openCard(page, name, col, 2)
+      await button(page, 'Assegna prodotto').click()
+      await list(page).waitFor()
+    }
+    await open('Scaffale a parete piccolo 2', 3)
+    const before = await names(), penne = list(page).getByRole('button', { name: /^Penne/ }), { x, y } = await whereStill(penne), rows = async () => Promise.all((await list(page).getByRole('listitem').all()).map(where)), places = await rows()
+    assert.deepEqual(before.slice(0, 4), ['Spaghetti', 'Penne', 'Riso', 'Farina'])
+    // le penne stanno arrivando, e non hanno un ripiano
+    assert.match(await penne.innerText(), /in arrivo/)
+    await page.mouse.click(x + 10, y + 10)
+    await list(page).waitFor({ state: 'detached' })
+    assert.equal((await lines(shelf(page, 1)))[0], 'Penne')
+    await open('Scaffale a parete piccolo 1', 2)
+    assert.deepEqual([await names(), /in arrivo/.test(await penne.innerText())], [before, false])
+    // sotto il nome non si legge più niente, e nessuna riga si è spostata
+    await whereStill(penne)
+    assert.deepEqual(await rows(), places)
+    await page.mouse.click(x + 10, y + 10)
+    await list(page).waitFor({ state: 'detached' })
+    assert.match((await lines(shelf(page, 1))).join(' '), /^Spaghetti poi Penne/)
+  }, DELIVERY)
 })
 
 test('SC-61: con «Annulla» o con Esc si torna alla scheda com’era, e di un doppio clic su «Assegna prodotto» vale solo il primo', async () => {
