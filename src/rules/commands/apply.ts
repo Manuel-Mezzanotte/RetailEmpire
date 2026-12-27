@@ -11,6 +11,7 @@ import { furnitureBuy } from './furniture-buy'
 import { furnitureMove } from './furniture-move'
 import { furnitureSell } from './furniture-sell'
 import { goodsOrder } from './goods-order'
+import { priceSet } from './price-set'
 import { noticeRead } from './notice-read'
 import { ownerGo } from './owner-go'
 import { ownerStop } from './owner-stop'
@@ -25,7 +26,7 @@ import { timePause } from './time-pause'
 /** Le mosse costruite. Le altre di formati.md, 2 arrivano con i loro giri. */
 const RULES: { readonly [Name in CommandName]?: Rule<Name> } = {
   'time.pause': timePause, 'shop.open': shopOpen, 'shop.close': shopClose, 'shop.hours': shopHours, 'furniture.buy': furnitureBuy, 'furniture.move': furnitureMove, 'furniture.sell': furnitureSell,
-  'goods.order': goodsOrder, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork, 'notice.read': noticeRead,
+  'goods.order': goodsOrder, 'price.set': priceSet, 'shelf.assign': shelfAssign, 'owner.go': ownerGo, 'owner.stop': ownerStop, 'owner.work': ownerWork, 'notice.read': noticeRead,
 }
 /** `null` se una mossa così non c'è, o se è fatta male: è un difetto di chi la manda, non delle regole. */
 function ruleFor<Name extends CommandName>(command: CommandOf<Name>): Rule<Name> | null {

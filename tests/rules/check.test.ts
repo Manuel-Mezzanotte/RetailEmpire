@@ -111,6 +111,11 @@ test('un controllo sulle consegne si accorge di una fuori orario, di una dimenti
 })
 
 test('un controllo sullo sviluppo si accorge di XP e livelli che non esistono, di chi non è salito, e di un punto che non torna', () => {
+  breaks('un prezzo sotto un centesimo', ['SO-04'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 0 }) })
+  breaks('un prezzo più di dieci volte il consigliato', ['SO-04'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 3_001 }) })
+  breaks('il consigliato, scritto come se fosse una scelta', ['SO-03'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 300 }) })
+  breaks('due prezzi per un prodotto', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'rice', price: 290 }, { product: 'rice', price: 280 }) })
+  breaks('le buste con un prezzo', ['SO-05'], ({ state }) => { state.money.prices.push({ product: 'paper-bags', price: 5 }) })
   breaks('gli XP', ['SV-01'], ({ state }) => { state.growth.xp = -1 })
   breaks('il livello', ['SV-01'], ({ state }) => { state.growth.level = 0 })
   breaks('un livello dopo l’ultimo', ['SV-01'], ({ state }) => { Object.assign(state.growth, { level: 301, points: 420 }) })

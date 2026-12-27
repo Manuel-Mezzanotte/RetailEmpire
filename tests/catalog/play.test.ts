@@ -7,7 +7,7 @@ import { fakeGame, realGame, type Played } from '../../scripts/rules/play/game'
 import { Session } from '../../scripts/rules/play/session'
 import { NotClear, readCommand } from '../../scripts/rules/play/words'
 import { openReady } from '../../src/ready'
-import { advance, createGame, pack, unpack, type SavedGame } from '../../src/rules'
+import { advance, createGame, FORMAT, pack, unpack, type SavedGame } from '../../src/rules'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { GameCase } from '../../src/shared/game-case'
 
@@ -99,7 +99,7 @@ test('TECNICA 8: se l’errore c’è ancora, rifare il caso si ferma lì, con l
 
 test('TECNICA 12: le partite congelate si riaprono con i loro conti e vanno avanti di un giorno', () => {
   const games = frozenGames()
-  assert.ok(games.some(({ file }) => file === 'first-day.format-1.json'))
+  assert.ok(games.some(({ file }) => file === `first-day.format-${FORMAT}.json`))
   for (const { text } of games) {
     const saved = JSON.parse(text) as SavedGame, state = unpack(saved)
     assert.deepEqual(pack(state).totals, saved.totals)

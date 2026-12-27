@@ -120,7 +120,7 @@ Il lunedì alle 09:00 l'ordine è paghe, tasse, rate (SQ-89).
 | `lines` | Di ogni cassa con qualcuno in fila, o che ci sta andando: chi aspetta, dal primo e da quando, e chi è ancora per strada (CL-90, CL-143). In che casella sta ognuno si ricava dalla pianta (sezione 9) |
 | `ground` | Ciò che è a terra. Dalla fase 2 le spese abbandonate: dove, che cosa c'è dentro, da quando, e se sono già state raccolte e aspettano solo un posto (CL-101, 104). Dalla fase 3 anche la merce ripresa a un ladro, se non trova posto (SQ-183), e casella per casella i passaggi che sporcano (SQ-123, 124) e i minuti che mancano a una pulizia interrotta (SQ-126), contati al ritmo del 100%: quanto ci mette davvero dipende da chi la finisce (SQ-128) |
 | `groups` | Il ricordo di ogni gruppo già venuto |
-| `money` | Saldo; movimenti, con i pezzi di ogni scontrino e di ogni ordine; di ogni giorno il totale di ogni voce, le righe del suo conto (SO-34), quanti hanno pagato e quanti sono usciti senza comprare, causa per causa; il prestito |
+| `money` | Saldo; i prezzi diversi dal consigliato, uno per prodotto 💡; movimenti, con i pezzi di ogni scontrino e di ogni ordine; di ogni giorno il totale di ogni voce, le righe del suo conto (SO-34), quanti hanno pagato e quanti sono usciti senza comprare, causa per causa; il prestito |
 | `growth` | XP, livello, punti; i nodi, con il giorno in cui è stato preso ogni anello (CL-148); la tappa, e a che punto è la prossima (SV-125); le deleghe e, dalla fase 5, la proposta pronta di ognuna, con un segno dopo «Non adesso» (SV-36, SC-113); le famiglie che hanno avuto un ripiano in sala, e da quale giorno (CL-38) |
 | `staff`, `shifts`, `tasks` | Squadra, turni, incarichi: che cosa si salva è nella sezione 10 |
 | `security` | Dalla fase 3: a che punto sono i due conti dei ladri, e quanti punti aspettano ancora un ladro (sezione 4); il profilo dell'ultimo cliente entrato da solo (SQ-175), quanti clienti sono usciti da ogni porta negli ultimi sette giorni (SQ-144) |
@@ -486,7 +486,7 @@ Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro,
 
 ### Gli avvisi
 
-Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte insieme, e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso, con l'ora di prima; se era già stato letto resta letto (SC-125).
+Quasi ogni codice di avviso ha una funzione che dice **che cosa non va adesso**. Si rifanno tutte insieme, e si confrontano con gli avvisi aperti: nuovo, cambiato, finito. Se un problema torna entro un'ora si riapre lo stesso avviso, con l'ora di prima; se era già stato letto resta letto (SC-125). Se invece cambia livello torna da leggere, con l'ora di adesso (SC-126).
 
 *Perché non accendere un avviso quando succede il guaio:* bisognerebbe ricordarsi di spegnerlo in ogni punto in cui il guaio può finire, e prima o poi uno resta acceso.
 
@@ -518,7 +518,7 @@ Se nessuno li legge spariscono dopo sette giorni (SC-130). *Perché questi si po
 
 - **`product.missing` dice `coming`** quando a un incarico già dato resta da riempire un ripiano di quel prodotto (ME-54), e la merce c'è: in mano a chi lo fa o nel retro. *Perché la seconda condizione:* «Rifornisci» su un arredo intero comprende anche i ripiani per cui non c'è niente da portare, e lì serve «Ordina altri colli». Se la merce è rimasta in mano al proprietario interrotto (ME-65) dice `restock`: basta ripremere «Rifornisci».
 - **`checkout.unserved` si apre appena un cliente aspetta**, se nessuno serve quella cassa e nessuno ci sta andando: con «Servi» il proprietario, dalla fase 3 anche chi ha lì il suo turno o ci è stato chiamato. L'icona sulla cassa fa lo stesso (SC-132).
-- **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
+- **`checkout.bags`** ce n'è uno per cassa. Il suo `then` si sceglie come quello di `product.missing`, ma guarda solo chi sta portando le buste lì. Se è senza buste c'è anche `stops`, e l'avviso è urgente: `customers` se lì c'è una fila, con quanti sono; altrimenti `opening`, se il negozio non è aperto e nessuna cassa pronta ha una busta (PA-127). Finché una cassa è senza buste `checkout.unserved` per lei non si apre: anche con qualcuno al suo posto non servirebbe nessuno.
 - **`stockroom.full`** conta solo i pezzi che nessuno sta andando a prendere, e un posto promesso (ME-06, ME-07) vale come pieno. *Perché:* appena parte «Porta in magazzino» l'ultimo posto libero è già di quel collo; contandolo ancora allo scarico, il magazzino sembrerebbe pieno proprio mentre lo si svuota.
 
 ---
@@ -579,6 +579,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ Nessun ripiano, modulo o posto ha più pezzi di quanti ce ne stanno, né merce o un cartellino che lì non possono stare | ME-15, ME-16, ME-17, ME-18, ME-43, ME-103, ME-112 |
 | ⛔ Nessuno ha in mano zero pezzi, e nemmeno una consegna; di una scesa tutta non resta niente | ME-01 |
 | Ogni consegna arriva al suo minuto. Ciò che aspetta sul camion adesso non ci starebbe da nessuna parte, e il camion è dove deve essere | ME-34, ME-35 |
+| Un prezzo è di un prodotto in vendita, va da un centesimo a dieci volte il consigliato, ed è scritto una volta sola e solo se è diverso dal consigliato | SO-03, SO-04, SO-05 |
 | Il livello va da 1 a 300. Gli XP non sono mai sotto zero, e non bastano mai per un altro livello. I punti non sono più dei premi ricevuti | SV-01, SV-06, SV-08 |
 | Saldo = capitale iniziale + tutti i movimenti. Uno scontrino e un ordine valgono i loro pezzi; il conto di ogni giorno = somma delle sue righe | SO-17, SO-29, SO-34 |
 | Ogni pezzo venduto e ogni busta data hanno il loro scontrino, e ogni scontrino i suoi pezzi e le sue buste | SO-34, CL-159 |
