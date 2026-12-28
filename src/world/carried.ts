@@ -53,6 +53,8 @@ export class Carried {
   /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
   private laid: { readonly at: Spot; readonly by: number } | null = null
   private paid = false
+  /** Quanti pezzi si vedono nel collo quando è a terra, aperto. `null`: lo ha solo appoggiato, e resta chiuso. */
+  inside: number | null = null
   /** L'istante che si è appena disegnato. */
   private shown = 0
 
@@ -95,6 +97,7 @@ export class Carried {
   lay(product: CatalogId, to: Spot, by: number, all: boolean, hands: Hands): void {
     const lasts = passing(hands.crate(), to), same = all && this.crate?.loose.product === product ? this.crate : null
     this.passing = [...this.passing, { loose: same?.loose ?? this.loose(product, true), where: to, from: same?.where ?? 'arms', since: by - lasts, lasts, round: same?.round ?? false }]
+    if (same) same.loose.open = undefined
     this.laid = { at: to, by }
     if (same) this.crate = null
   }
@@ -126,7 +129,11 @@ export class Carried {
   update(time: number, hands: Hands): boolean {
     const { crate } = this, arrives = crate ? crate.since + crate.lasts : 0, moved = !!crate && crate.lasts === SETS_DOWN && this.shown < arrives && time >= arrives
     this.shown = time
-    if (crate) place(crate, time, hands)
+    if (crate) {
+      place(crate, time, hands)
+      // si apre quando tocca terra, e si richiude quando le mani lo riprendono. Quello che compare lì per terra nasce aperto
+      crate.loose.open = crate.where !== 'arms' && (crate.from !== 'arms' || time >= arrives) ? this.inside ?? undefined : undefined
+    }
     if (this.passing.length) this.passing = this.passing.filter((one) => {
       if (time > one.since + one.lasts - 1e-6) { this.goods.drop(one.loose); return false }
       place(one, time, hands)

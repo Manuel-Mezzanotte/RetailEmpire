@@ -40,6 +40,7 @@ export const bars: Examples<typeof texts.it> = {
       onShelf: [{ product: 'butter', units: 12, holds: 30 }],
       inLine: [{ line: 3 }],
       crates: [{ crates: 3 }, { crates: 1 }],
+      truck: [{ aboard: 0 }, { aboard: 1 }, { aboard: 14 }],
     },
   },
 }

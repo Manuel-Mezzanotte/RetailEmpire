@@ -68,7 +68,7 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
     const [x, z] = cast?.groundOf(row) ?? [motion.x[row], motion.z[row]]
     stand(x, z, PERSON, person.kind === 'owner' ? { owner: true } : { person: person.id })
   }
-  shop.structure.dockCells.forEach((cell, i) => { if (shop.dock[i] && cell.floor === floor) stand(cell.col - 0.5, cell.row - 0.5, CRATE, { dock: true }) })
+  shop.dockCells.forEach((cell, i) => { if (shop.dock[i] && cell.floor === floor) stand(cell.col - 0.5, cell.row - 0.5, CRATE, { dock: true }) })
   const into = truck.now && truck.model && floor === 0 ? intoModel(gazeAt(truck.now, gaze), truck.model) : null
   if (truck.now && into) nearer({ part: into.part, other: { truck: true }, cell: besideTruck(truck.now, ...pointAt(gaze, into.part)) })
   return first
@@ -85,7 +85,7 @@ export function thingUnder(gaze: Gaze, floor: number, around: Around): Thing | n
   const id = hit ? furniture.all.get(hit.furniture)?.look.id : undefined
   if (hit && id !== undefined) return hit.shelf === null ? { furniture: id } : { furniture: id, shelf: hit.shelf }
   const cell = cellAt(x, z, floor), here = (one: Cell): boolean => one.col === cell.col && one.row === cell.row && one.floor === floor
-  if (shop.structure.dockCells.some(here)) return { dock: true }
+  if (shop.dockCells.some(here)) return { dock: true }
   // davanti al piede di uno scaffale resta un pezzo della sua casella: è ancora lui. Marciapiedi e posti auto avranno una scheda dalla fase 2
   // (SC-59): fino ad allora un clic lì non aprirebbe niente, e sono solo pavimento (SC-35)
   for (const { look, at } of furniture.all.values()) {

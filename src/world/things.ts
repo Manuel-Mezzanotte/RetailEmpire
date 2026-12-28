@@ -55,7 +55,7 @@ export function whereIs(play: Playback, thing: Thing): { x: number; z: number; f
   }
   if ('cell' in thing) return { x: thing.cell.col - 0.5, z: thing.cell.row - 0.5, floor: thing.cell.floor }
   if ('dock' in thing) {
-    const cells = shop.structure.dockCells
+    const cells = shop.dockCells
     if (!cells.length) return null
     return { x: cells.reduce((sum, cell) => sum + cell.col - 0.5, 0) / cells.length, z: cells.reduce((sum, cell) => sum + cell.row - 0.5, 0) / cells.length, floor: 0 }
   }
@@ -73,7 +73,7 @@ export function boxOf(play: Playback, thing: Thing): { area: Area; top: number }
   const at = whereIs(play, thing)
   if (!at) return null
   if ('dock' in thing) {
-    const cells = play.shop.structure.dockCells, cols = cells.map(({ col }) => col), rows = cells.map(({ row }) => row)
+    const cells = play.shop.dockCells, cols = cells.map(({ col }) => col), rows = cells.map(({ row }) => row)
     return { area: { minX: Math.min(...cols) - 1, maxX: Math.max(...cols), minZ: Math.min(...rows) - 1, maxZ: Math.max(...rows) }, top: CRATE.maxY }
   }
   const look = 'furniture' in thing ? play.shop.furnitureById(thing.furniture)?.now : undefined, truck = 'truck' in thing ? truckOf(play) : null
@@ -107,6 +107,7 @@ export function aboutOf(play: Playback, thing: Thing | null): About {
     return piece && { piece: piece.piece }
   }
   if ('dock' in thing) return { crates: play.shop.dock.filter(Boolean).length }
+  if ('truck' in thing) return { aboard: play.shop.cargo.length }
   return null
 }
 

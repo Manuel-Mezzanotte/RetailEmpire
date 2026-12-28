@@ -94,6 +94,8 @@ export const bars = {
       onTheWay: 'in arrivo',
       toBuild: 'da montare',
       crates: ({ crates }: { crates: number }) => `Scarico · ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
+      // finito di scaricare resta solo il nome
+      truck: ({ aboard }: { aboard: number }) => (aboard ? `Camion · ${plural(aboard, '1 collo', `${count(aboard)} colli`)} a bordo` : 'Camion'),
     },
   },
 } satisfies Topic

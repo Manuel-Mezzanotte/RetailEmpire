@@ -57,6 +57,7 @@ function Refused({ why, language }: { readonly why: Reason; readonly language: L
 function pointed(about: About, shelf: number | null, language: Language): string {
   const { words } = bars[language].pointer
   if ('crates' in about) return words.crates(about)
+  if ('aboard' in about) return words.truck(about)
   if ('piece' in about) return nameOf(about.piece)[language]
   return [furnitureName(about, language), number(about, shelf, language)].filter(Boolean).join(' · ')
 }

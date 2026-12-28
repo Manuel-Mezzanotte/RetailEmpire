@@ -1,5 +1,5 @@
 // Le regole di docs/tecnica/modelli.md, 3: ognuna guarda i dati di un .glb e dice che cosa non va. Qui non si apre nessun file e non si
-// stampa niente. M25 è in gestures.ts, M27 in sheets.ts, M28 in sign.ts; M13 non c'è ancora; M19 e M20 non si vedono da un file.
+// stampa niente. M25 è in gestures.ts, M27 in sheets.ts, M28 in sign.ts; M13 è in tests/models/room.test.ts; M19 e M20 non si vedono da un file.
 import type { PaintNames } from '../../src/shared/models'
 import { words, type Row } from './catalog'
 import { bounds, corner, cross, dot, firstHit, minus, triangles, type Model, type Point, type Shape, type Vec3 } from './glb'
@@ -12,6 +12,7 @@ const MM = 0.001
 const names = {
   furniture: /^(near|far|board_\d+_\d+|price_\d+|take_\d+|staff_\d+|stand_\d+|seat_\d+|goods_\d+|pay_\d+|pivot_\d+|top_\d+|lamp_\d+|text_\d+|mark_(gaps|arrow|side))$/,
   shape: /^(near|far)$/,
+  open: /^(near|far|board_1_1)$/,             // un collo aperto dice dov'è il suo fondo
 }
 /** I colori di partenza dei muri hanno un nome: di che tinta sono lo sa il gioco, stanza per stanza (sezione 4). */
 const starts = { building: /^(wall|outside|band|trim|frame|#[0-9a-f]{6})$/, other: /^(main|second|#[0-9a-f]{6})$/ }
@@ -546,7 +547,7 @@ function checkCheckout(model: Model, row: Row): Problem[] {
 
 // ------------------------------------------------------------------------------------------- le confezioni
 export function checkShape(model: Model, name: string, size: Vec3, limit: Limit): Problem[] {
-  const found = [...checkFile(model, name, names.shape), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, false), ...unusedZones(model), ...checkLabels(model)]
+  const found = [...checkFile(model, name, name.endsWith('--open') ? names.open : names.shape), ...checkPair(model, model.shapes.get('near'), model.shapes.get('far'), limit, false), ...unusedZones(model), ...checkLabels(model)]
   const near = model.shapes.get('near')
   if (!near) return found
   const { low, high } = bounds(near)

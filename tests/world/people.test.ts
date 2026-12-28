@@ -100,8 +100,9 @@ test('AS-88: in ogni istante di ogni gesto il centro dell’ombra e dell’anell
     }
   })
   for (const action of [ACTION.idle, ACTION.walk, ACTION.take, ACTION.stock, ACTION.crate, ACTION.scan, ACTION.pay]) assert.ok((seen.get(action) ?? 0) > 50, `nessuno fa l’azione ${action}`)
-  // chi prende da uno scaffale fa un passo avanti dentro il movimento: rimasta in mezzo alla casella, l'ombra sarebbe a mezzo metro
-  assert.ok(furthest > 0.5, `nessuno si allontana dal centro della casella più di ${furthest.toFixed(2)} metri`)
+  // chi apre un frigo fa un passo indietro e uno di lato dentro il movimento: rimasta in mezzo alla casella, l'ombra sarebbe a quasi mezzo metro.
+  // Il numero è quello delle ante di adesso (modelli.md, 8): 47 centimetri nel punto più lontano
+  assert.ok(furthest > 0.4, `nessuno si allontana dal centro della casella più di ${furthest.toFixed(2)} metri`)
   // e in tutti i movimenti che ci sono, anche quelli che nel negozio finto non fa nessuno
   const under = underThe(model)
   for (const [name, { first, last }] of Object.entries(model.clips)) for (let line = first; line <= last; line++) {

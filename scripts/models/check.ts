@@ -34,7 +34,8 @@ const products = new Map(table('prodotti').map((row) => [row.id, row]))
 const paints = paintNames()
 
 /** Le tre scatole di cartone e il pacco: le loro misure non stanno in un CSV (modelli.md, 7). */
-const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate-medium': [0.44, 0.3, 0.33], 'crate-large': [0.52, 0.38, 0.38], parcel: [0.9, 0.8, 0.9] }
+const CRATES: Record<string, Vec3> = { 'crate-small': [0.38, 0.24, 0.28], 'crate-medium': [0.44, 0.3, 0.33], 'crate-large': [0.52, 0.38, 0.38], parcel: [0.9, 0.8, 0.9],
+  'crate-small--open': [0.51, 0.367, 0.427], 'crate-medium--open': [0.57, 0.455, 0.477], 'crate-large--open': [0.645, 0.561, 0.527] }     // con le falde alzate
 /** I pezzi dei file che ne contengono tanti: triangoli da vicino e da lontano (tabella 3.3). */
 const PIECES: [RegExp, near: number, far: number][] = [
   [/^wall-with-large-window$/, 400, 120], [/^(wall|partition|window|low-wall|glass-partition|facade)/, 200, 60], [/door$/, 200, 60], [/-leaf$/, 200, 30],
