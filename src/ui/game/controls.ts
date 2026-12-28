@@ -419,7 +419,11 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     flyTo: (where) => world.flyTo(where),
     steer: (how) => world.steer(how),
     covered: cover,
-    pause(on) { rules.send({ do: 'time.pause', on }).catch(report) },
+    pause(on) {
+      // il salto può essere già finito nelle regole e non ancora qui: un «riparti» premuto intanto varrebbe dopo (PA-84)
+      if (state.skipping) return
+      rules.send({ do: 'time.pause', on }).catch(report)
+    },
     give(command, button, heard) {
       settle()
       rules.send(command).then((reply) => {
