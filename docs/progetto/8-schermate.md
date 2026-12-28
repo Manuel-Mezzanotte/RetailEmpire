@@ -323,13 +323,13 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-45 · 💡 Demolire.** «Demolisci» è nella scheda di un pezzo di muro. Ciò che si toglierebbe diventa rosso, e accanto si legge quanto torna, «La metà: 30 €» (CO-35), o perché non si può (CO-80). Se c'era dall'inizio si legge «Non torna niente: c'era già.» `fase 1 · guida 16 · dec. 40 e 46`
+**SC-45 · 💡 Demolire.** «Demolisci» è nella scheda di un pezzo di muro. Ciò che si toglierebbe diventa rosso, e accanto si legge quanto torna, «Ti torna la metà: 30 €» (CO-35), o perché non si può (CO-80). Se c'era dall'inizio si legge «Non torna niente: c'era già.» `fase 1 · guida 16 · dec. 40 e 46`
 
 **SC-216 · 💡 Demolire da Costruisci.** Dalla fase 2 «Demolisci» è anche in Costruisci › Strutture, e ogni clic toglie una cosa sola, fino a Esc. Nella barra si sceglie «Un pezzo» oppure una porzione di edificio, 1 × 1, 3 × 3 o 6 × 6 (CO-34). Se così una sala e un retro diventano una stanza sola, lì si sceglie prima che cosa sarà (CO-27, CO-28); vale anche dalla scheda di un muro. `fase 2 · guida 16 · dec. 40`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Demolisci  [Un pezzo] [1 × 1] [3 × 3] [6 × 6]     La metà: 7,50 €       [G Griglia]            │
+│ Demolisci  [Un pezzo] [1 × 1] [3 × 3] [6 × 6] Ti torna la metà: 7,50 €  [G Griglia]            │
 │ Divisorio a tutta altezza. Diventa tutto: [ Sala ]  cambia              [Esc Basta]            │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -439,7 +439,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
-**SC-62 · Vendere.** La conferma mostra quanto si incassa, «Il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «La metà: 250 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 46`
+**SC-62 · Vendere.** La conferma mostra quanto si incassa, «Ti torna il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «La metà: 250 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 46`
 
 **SC-63 · 💡 Gli arredi di scena.** Al posto dei numeri c'è la frase del catalogo (CA-19). La stessa frase si legge prima di comprarli, in Costruisci. `fase 2 · dec. 37`
 

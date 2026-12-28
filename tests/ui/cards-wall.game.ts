@@ -52,7 +52,7 @@ test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e 
     for (const leave of [() => button(page, 'Annulla').click(), () => page.keyboard.press('Escape')]) {
       await button(page, 'Demolisci').click()
       await question(page).waitFor()
-      assert.deepEqual(await lines(card(page)), [WINDOW, 'Demolire questo pezzo?', 'La metà: 30 €', 'Annulla', 'Demolisci'])
+      assert.deepEqual(await lines(card(page)), [WINDOW, 'Demolire questo pezzo?', 'Ti torna la metà: 30 €', 'Annulla', 'Demolisci'])
       assert.equal(await wallColor(page, 4), RED, 'ciò che si toglierebbe è rosso')
       const now = await whereStill(card(page))
       assert.deepEqual([now.x, now.y, await card(page).count()], [x, y, 1])

@@ -40,7 +40,7 @@ test('SC-10, CO-32: «Demolisci» spento dice perché, accanto', () => {
 
 test('SC-45, CO-35: prima di demolire si legge quanto torna: la metà, o niente se il pezzo c’era già', () => {
   const ask = (page: WallPage): string[] => words(<RemovalQuestion page={page} />)
-  assert.deepEqual(ask(EXAMPLES.full), ['Demolire questo pezzo?', 'La metà: 30 €'])
+  assert.deepEqual(ask(EXAMPLES.full), ['Demolire questo pezzo?', 'Ti torna la metà: 30 €'])
   assert.deepEqual(ask(EXAMPLES.empty), ['Demolire questo pezzo?', 'Non torna niente: c’era già.'])
 })
 
