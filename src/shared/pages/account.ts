@@ -18,7 +18,7 @@ export interface AccountPage extends PageBase {
 export interface AccountRow { readonly row: 'income' | 'goods' | 'margin' | 'bags' | 'transport' | 'profit'; readonly amount: Cents }
 /** Un motivo (CL-98): `missing` è «Prodotto mancante», `price` «Prezzo troppo alto». */
 export type Cause = CauseCount & CauseMoment & {
-  readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto, o la scheda del prodotto
+  readonly goTo: GoTo                                          // «Portami lì»: il ripiano vuoto o la scheda del prodotto; per un prezzo la sua riga in «Prezzi» (SC-161)
 }
 interface CauseCount {
   readonly product: CatalogId

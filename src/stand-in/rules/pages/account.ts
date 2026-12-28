@@ -22,7 +22,7 @@ export const account: Examples<AccountPage> = {
           owner: { code: 'owner.serve', furniture: { id: 1_007, model: 'checkout-compact', number: 1 } },
         },
       },
-      { cause: 'price', product: 'rice', customers: 3, lost: 900, moment: { at: FRIDAY + hours(11) + minutes(5), price: 300, most: 280 }, goTo: { page: { page: 'product', of: 'rice' } } },
+      { cause: 'price', product: 'rice', customers: 3, lost: 900, moment: { at: FRIDAY + hours(11) + minutes(5), price: 300, most: 280 }, goTo: { page: { page: 'prices', of: 'rice' } } },
       // non ha un ripiano in sala: si apre la sua scheda (CL-98)
       {
         cause: 'missing', product: 'fresh-pasta', customers: 2, lost: 780, goTo: { page: { page: 'product', of: 'fresh-pasta' } },

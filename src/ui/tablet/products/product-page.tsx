@@ -6,6 +6,7 @@ import type { CatalogId } from '@/shared/basics'
 import type { ProductPage as Page, ProductShelf } from '@/shared/pages/product'
 import { format, tablet } from '@/text'
 import { placeName } from '../../cards/chosen-name'
+import { PriceTag } from '../../finance/price-tag'
 import { CommandButton } from '../../game/command-button'
 import { Miniature } from '../../game/miniature'
 import { ThingName } from '../../game/names'
@@ -36,7 +37,10 @@ export function ProductPage({ product }: { readonly product: CatalogId }) {
         <div className="flex min-h-0 flex-1 gap-between">
           <Miniature model={product} large className="w-1/4 shrink-0 rounded-2xl" />
           <Goods product={product} page={page ?? null} />
-          <Shelves product={product} page={page ?? null} />
+          <div className="flex min-w-0 flex-1 flex-col gap-between">
+            <Shelves product={product} page={page ?? null} />
+            {page?.price && <PriceTag product={product} tag={page.price} />}
+          </div>
         </div>
       </div>
     </PageName>
@@ -111,7 +115,7 @@ const isSupply = (product: CatalogId): boolean => getGoods(product).department =
 /** Un riquadro della pagina: il titolo, ciò che si legge, che scorre se non ci sta, e in fondo che cosa si può fare. */
 function Part({ title, children, foot }: { readonly title: string; readonly children: ReactNode; readonly foot: ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4">
+    <section aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4">
       <h3 className="mb-1 shrink-0 font-semibold">{title}</h3>
       <Scroller>{children}</Scroller>
       <footer className="mt-3 flex min-h-9 shrink-0 justify-end">{foot}</footer>
