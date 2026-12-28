@@ -27,7 +27,8 @@ export const tablet = {
     nothing: 'Non c’è niente con questo nome.',
   },
   build: {
-    buttons: { buy: 'Compra' },
+    // un pezzo di muro si prende in mano, e si paga mettendolo (SC-44)
+    buttons: { buy: 'Compra', place: 'Metti' },
     words: {
       // le categorie (SC-73)
       all: 'Tutto',
@@ -35,9 +36,12 @@ export const tablet = {
       refrigeration: 'Refrigerazione',
       checkouts: 'Casse',
       stockroom: 'Magazzino',
+      structures: 'Strutture',
       categories: 'Categorie',
       search: 'Cerca un arredo',
       items: ({ items }: { items: number }) => plural(items, '1 articolo', `${count(items)} articoli`),
+      // quanto è largo un pezzo di muro
+      cells: ({ cells }: { cells: number }) => plural(cells, '1 casella', `${count(cells)} caselle`),
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
       // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»

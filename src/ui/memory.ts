@@ -7,8 +7,8 @@ import type { OrderLine } from '@/shared/commands'
 import type { Point } from './parts/scroller'
 import type { Sorting } from './parts/table'
 
-/** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto». */
-export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom'
+/** Una categoria di Costruisci (SC-73), con il nome che ha nel catalogo; `all` è «Tutto», cioè tutti gli arredi, e `structures` i pezzi di muro. */
+export type BuildCategory = 'all' | 'shelving' | 'refrigeration' | 'checkouts' | 'stockroom' | 'structures'
 /** Una pagina di «Prodotti». `cart` e `sent` stanno dentro «Ordina», al posto dei riquadri (SC-78, SC-79); `racks` è «Magazzino», scaffale per scaffale (SC-81); `of`: quella di un prodotto (SC-84). */
 export type ProductsPage = 'order' | 'cart' | 'sent' | 'stockroom' | 'racks' | 'prices' | { readonly of: CatalogId }
 

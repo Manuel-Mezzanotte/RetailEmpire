@@ -85,6 +85,14 @@ export const bars: typeof italian = {
     },
   },
   /** La lista dei lavori del proprietario (SC-231). */
+  walls: {
+    buttons: { done: 'Done' },
+    words: {
+      label: 'Wall pieces',
+      instead: ({ piece, back }) => `Replaces: ${nameOf(piece).en}, ${back === 0 ? 'nothing back' : `you get ${money(back)} back`}`,
+      placed: ({ placed, spent }) => `${plural(placed, '1 piece', `${count(placed)} pieces`)} placed, ${money(spent)} spent`,
+    },
+  },
   tasks: {
     words: {
       list: 'Jobs in the list',

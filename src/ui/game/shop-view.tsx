@@ -31,6 +31,7 @@ import type { OpenShop } from './open-shop'
 import { PlacingBar } from './placing-bar'
 import { TaskList } from './task-list'
 import { ShopContext, useControls, usePage, useShop } from './shop'
+import { isWallInHand, WallsBar } from './walls-bar'
 
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni non sono fra queste: si aprono dall'ingranaggio. */
 const SECTIONS = [
@@ -74,9 +75,9 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
-          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', isInHand(open) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
+          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
             {!tablet && <TaskList />}
-            {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : (
+            {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
               <BottomBar>
                 {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
               </BottomBar>
