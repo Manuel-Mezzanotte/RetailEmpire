@@ -491,7 +491,11 @@ test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era ap
 
 test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; barre, tempo e negozio vanno avanti, e le altre cose si aprono', async () => {
   await inShop(async (page) => {
-    const said = page.getByText('Questa pagina si è fermata.'), time = page.locator('header').first().getByText(/^Mercoledì \d\d:\d\d$/)
+    const row = page.getByRole('alert').filter({ hasText: /^Questa pagina si è fermata\.\s*Riprova$/ }), said = tablet(page).getByText('Questa pagina si è fermata.'), broken = page.getByRole('region', { name: 'Questa pagina si è fermata.' }), time = page.locator('header').first().getByText(/^Mercoledì \d\d:\d\d$/)
+    // la lista dei lavori è sempre in vista: se si rompe lei, lo dice nella sua riga e il resto c'è tutto
+    await row.waitFor()
+    await button(page, 'Riprova').click()
+    await row.waitFor()
     await page.keyboard.press('Space')
     await page.keyboard.press('1')
     await said.waitFor()
@@ -508,10 +512,10 @@ test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; 
     await point(page, 9, 9)
     await page.getByText(/^Cassa 1( · |$)/).last().waitFor()
     await page.mouse.click(cell(9, 9).x, cell(9, 9).y)
-    await said.waitFor()
-    assert.equal(await page.getByRole('region', { name: 'Questa pagina si è fermata.' }).getByRole('button').count(), 3)
+    await broken.waitFor()
+    assert.equal(await broken.getByRole('button').count(), 3)
     await page.keyboard.press('Escape')
-    await said.waitFor({ state: 'detached' })
+    await broken.waitFor({ state: 'detached' })
     await point(page, 9, 7)
     await page.getByText(/^Cassa 2( · |$)/).last().waitFor()
   }, 'show=broken')
