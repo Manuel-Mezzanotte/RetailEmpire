@@ -12,11 +12,15 @@ import type { Parcels } from './parcels'
 import type { Gaze } from './picking'
 import { gazeAt, intoBox, intoModel, wallUnder } from './picking'
 import type { Playback } from './playback'
+import { PANEL } from './shop-sign'
+import type { ShopFront } from './shop-front'
 import type { Truck } from './truck'
 
 export interface Around {
   readonly play: Playback; readonly furniture: Pick<Furniture, 'all' | 'wallAt'>; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly building: Pick<Building, 'highAt'>
   readonly truck: Pick<Truck, 'now' | 'model'>
+  /** Le insegne del piano che si guarda. */
+  readonly front: { readonly sign: Pick<ShopFront['sign'], 'shape' | 'spots' | 'wide'> }
   /** Dove si vede il corpo di una persona, che durante un gesto non sta in mezzo alla sua casella. `null` finché il file delle persone non c'è. */
   readonly cast: Pick<Cast, 'groundOf'> | null
 }
@@ -34,7 +38,7 @@ const CUT = 2
 type Hit = Readonly<{ part: number } & ({ furniture: number; shelf: number | null } | { wall: Edge; side: 0 | 1 } | { other: Thing; cell: Cell })>
 
 /** La prima cosa in piedi. `walking`: per chi deve camminare lì. Le persone non contano, e un muro tagliato lascia vedere che cosa c'è dietro. */
-function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building, truck, cast }: Around, walking: boolean): Hit | null {
+function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furniture, parcels, building, truck, cast, front: { sign } }: Around, walking: boolean): Hit | null {
   let first: Hit | null = null
   const nearer = (hit: Hit): void => { if (!first || hit.part < first.part) first = hit }
 
@@ -69,6 +73,11 @@ function firstOf(gaze: Gaze, floor: number, { play: { shop, motion, rows }, furn
     stand(x, z, PERSON, person.kind === 'owner' ? { owner: true } : { person: person.id })
   }
   shop.dockCells.forEach((cell, i) => { if (shop.dock[i] && cell.floor === floor) stand(cell.col - 0.5, cell.row - 0.5, CRATE, { dock: true }) })
+  // l'insegna è appesa al muro: chi deve camminare lì va accanto al suo muro
+  if (!walking && sign.shape) for (const { x, y, z, turn, size } of sign.spots) {
+    const half = (sign.wide * size) / 2, thick = (PANEL.thick * size) / 2, part = intoBox(gazeAt({ x, z, turn }, gaze), { minX: -half, maxX: half, minY: y, maxY: y + PANEL.high * size, minZ: -thick, maxZ: thick })
+    if (size > 0 && part !== null) nearer({ part, other: { sign: true }, cell: cellAt(x, z, floor) })
+  }
   const into = truck.now && truck.model && floor === 0 ? intoModel(gazeAt(truck.now, gaze), truck.model) : null
   if (truck.now && into) nearer({ part: into.part, other: { truck: true }, cell: besideTruck(truck.now, ...pointAt(gaze, into.part)) })
   return first

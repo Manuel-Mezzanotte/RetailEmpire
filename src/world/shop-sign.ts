@@ -148,7 +148,9 @@ export class ShopSign {
   private series: Series | null = null
   /** La riga dei suoi colori. */
   private colors: number | null = null
-  private spots: readonly SignSpot[] = []
+  /** La sua forma intera, e dove se ne vede una copia: per cliccarla e per farle il contorno. */
+  shape: Shape | null = null
+  spots: readonly SignSpot[] = []
 
   /** Prima serve il carattere del gioco (`loadFonts`): è lui a dire quanto si avvicinano due lettere. */
   constructor(private readonly pack: Pack | null, private readonly palette: Palette, wardrobe: Wardrobe, private readonly kern = kerning()) {
@@ -165,6 +167,7 @@ export class ShopSign {
     const { shape, wide } = buildSign(pack, text, symbol, this.kern), form = { opaque: shape, glass: null }
     this.written = written
     this.wide = wide
+    this.shape = shape
     this.series?.dispose()
     this.series = new Series(group, form, form, material, shadow)
     this.stand(this.spots)

@@ -2,10 +2,10 @@
 // muro entra nelle caselle accanto. Calcolo puro.
 import { getStructure } from '../catalog'
 import type { Edge, Place } from '../shared/basics'
-import { COLUMNS, ROWS } from '../shared/basics'
+import { COLUMNS, ROWS, cellNumber } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Extent } from './grid'
-import { edgeKey, edgeLine, edgesOf, extentFacing } from './grid'
+import { edgeKey, edgeLine, edgesOf, extentFacing, onGrid } from './grid'
 import { WALL } from './plain'
 
 /** I lati dell'edificio, più i muri di dentro. */
@@ -23,6 +23,15 @@ export interface Face { readonly wall: string; readonly band: string; readonly t
 export interface WallSpot { readonly x: number; readonly z: number; readonly turn: number; readonly side: SideNumber; readonly faces: readonly [Face, Face] }
 /** Il numero della stanza di una casella, 0 all'aperto. */
 type RoomAt = (col: number, row: number) => number
+
+/** Una porta fra una sala e l'esterno (CO-13). Quella sullo scarico è un portone: l'insegna non ci va. */
+export function isEntrance({ rooms, uses }: Pick<StructureLook, 'rooms' | 'uses'>, edges: readonly Edge[]): boolean {
+  const found = new Set(edges.flatMap(({ col, row, floor, side }) => [{ col, row, floor }, side === 'north' ? { col, row: row - 1, floor } : { col: col - 1, row, floor }]).map((cell) => {
+    const room = onGrid(cell) ? rooms[cell.floor][cellNumber({ ...cell, floor: 0 })] : 0
+    return room ? uses[room - 1] : 'outside'
+  }))
+  return found.size === 2 && found.has('sales') && found.has('outside')
+}
 
 /** Le stanze di un piano. Lo scarico è all'aperto. */
 export function roomsOf({ rooms, uses }: Pick<StructureLook, 'rooms' | 'uses'>, floor: number): RoomAt {
