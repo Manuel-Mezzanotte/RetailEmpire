@@ -1,10 +1,19 @@
 // Se le misure del disegno stanno nei limiti (docs/tecnica/negozio-3d.md, 9). Conti puri.
 
-export interface Row { readonly quality: 'high' | 'medium' | 'low'; readonly view: string; readonly ms: number; readonly calls: number; readonly triangles: number; readonly width: number; readonly height: number; readonly memory: number }
+interface Rhythm { readonly fps: number; readonly longest: number; readonly slow: number }
+export interface Row { readonly rhythm?: Rhythm | null; readonly quality: 'high' | 'medium' | 'low'; readonly view: string; readonly ms: number; readonly calls: number; readonly triangles: number; readonly width: number; readonly height: number; readonly memory: number }
 export interface Measures { readonly card: string; readonly browser: string; readonly window: readonly [width: number, height: number]; readonly people: number; readonly script: number; readonly rows: readonly Row[] }
 
-/** I limiti della scena «50», che nei primi tre giri valgono per `full-plan` (docs/fasi/fase-1.md, 3). */
-const LIMITS = { high: { ms: 6, calls: 110, triangles: 800_000 }, medium: { ms: 4, calls: 110, triangles: 500_000 }, low: { ms: 3, calls: 110, triangles: 500_000 } } as const
+type Limits = Readonly<Record<Row['quality'], { readonly ms: number; readonly calls: number; readonly triangles: number }>>
+const limitsOf = ([high, medium, low]: readonly [number, number, number], calls: number, [most, others]: readonly [number, number]): Limits =>
+  ({ high: { ms: high, calls, triangles: most }, medium: { ms: medium, calls, triangles: others }, low: { ms: low, calls, triangles: others } })
+/** I limiti di ogni scena. `full` è `full-plan` con le regole vere, e vale come la scena «50» (docs/fasi/fase-1.md, 3). «Peggiore» un limite non ce l'ha. */
+const FIFTY = limitsOf([6, 4, 3], 110, [800_000, 500_000])
+export const LIMITS: Readonly<Record<string, Limits>> = {
+  full: FIFTY, 50: FIFTY, 100: limitsOf([7, 4.5, 3], 130, [1_500_000, 800_000]), 200: limitsOf([9, 6, 4], 180, [3_000_000, 1_600_000]), 400: limitsOf([12, 8, 5], 260, [6_000_000, 3_500_000]),
+}
+/** Al ritmo vero: mai sotto 60 al secondo, e nessun fotogramma oltre i 50 ms (docs/tecnica/negozio-3d.md, 10). Uno schermo a 60 ne dà a volte 59,9. */
+const SMOOTH = { fps: 59, longest: 50 }
 /** I punti disegnati con uno schermo Retina da 1920 × 1080: con meno, il tempo sembrerebbe più bello. */
 const POINTS = { high: [3840, 2160], medium: [2880, 1620], low: [1920, 1080] } as const
 /** Di quanto può peggiorare rispetto all'ultima unione prima che se ne cerchi il motivo. Sotto mezzo millesimo è rumore. */
@@ -13,13 +22,14 @@ const WORSE = 1.2, NOISE = 0.5
 export const nameOf = ({ quality, view }: Row): string => `${quality} ${view}`
 
 /** Ciò che supera un limite, o rende la misura senza valore: ferma l'unione. */
-export function broken({ card, rows }: Measures): string[] {
+export function broken({ card, rows }: Measures, limits: Limits | undefined = LIMITS.full): string[] {
   const said = /swiftshader|llvmpipe|software/i.test(card) ? [`non c'è una scheda grafica vera: ${card}`] : []
   if (rows.length !== 9) said.push(`le misure sono ${rows.length} invece di 9`)
   for (const row of rows) {
-    const limit = LIMITS[row.quality], [width, height] = POINTS[row.quality]
+    const limit = limits?.[row.quality], [width, height] = POINTS[row.quality]
     if (row.width !== width || row.height !== height) said.push(`${nameOf(row)}: ${row.width} × ${row.height} punti invece di ${width} × ${height}`)
-    for (const what of ['ms', 'calls', 'triangles'] as const) if (!(row[what] <= limit[what])) said.push(`${nameOf(row)}: ${what} ${Math.round(row[what] * 100) / 100}, il limite è ${limit[what]}`)
+    if (row.rhythm && !(row.rhythm.fps >= SMOOTH.fps && row.rhythm.longest <= SMOOTH.longest)) said.push(`${nameOf(row)}: ${Math.round(row.rhythm.fps)} fotogrammi al secondo, il più lungo ${Math.round(row.rhythm.longest)} ms`)
+    if (limit) for (const what of ['ms', 'calls', 'triangles'] as const) if (!(row[what] <= limit[what])) said.push(`${nameOf(row)}: ${what} ${Math.round(row[what] * 100) / 100}, il limite è ${limit[what]}`)
   }
   return said
 }
