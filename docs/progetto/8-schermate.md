@@ -313,21 +313,13 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-43 · Spostare.** «Sposta» usa la stessa barra, con scritto «Gratis». Vale per gli arredi, le sagome in viaggio, i pacchi e i pezzi di muro: nella fase 1 solo quelli esterni, gli altri dalla fase scritta in CO-33. Dalla fase 2 anche per lo scarico. Se così una sala e un retro diventano una stanza sola, prima del clic nella barra si sceglie che cosa sarà (CO-27). `fase 1 · guida 9 e 18`
 
-**SC-44 · Costruire un pezzo per clic.** Un pezzo di muro usa la stessa barra: costo, quanto torna di ciò che sostituisce, quanti se ne sono già messi e quanto si è speso. Cliccando un muro che c'è già lo si cambia (CO-128). Il pezzo si prende in mano anche con pochi soldi: se non bastano lo dice la sagoma, che conta anche ciò che torna (SO-14). Resta in mano fino a Esc. `fase 1 · guida 16 · dec. 40`
+**SC-44 · Costruire un pezzo per clic.** Un pezzo di muro usa la stessa barra: costo, quanto torna di ciò che sostituisce, quanti se ne sono già messi e quanto si è speso. A sinistra ci sono tutti i pezzi, con la figurina e il prezzo: si cambia da lì, senza riaprire il tablet, e il conto va avanti. Cliccando un muro che c'è già lo si cambia (CO-128). Il pezzo si prende in mano anche con pochi soldi: se non bastano lo dice la sagoma, che conta anche ciò che torna (SO-14). Resta in mano fino a Esc. In «Strutture» il suo pulsante dice «Metti» e non «Compra». *Perché: lì non si spende ancora niente, si paga cliccando sul muro.* `fase 1 · guida 16 · dec. 40 e 68`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Vetrata nel muro esterno                60 €, restano 640 €             [G Griglia]            │
-│ Al posto di: muro con finestra, tornano 15 €    Messe 3, spesi 180 €    [Esc Basta]            │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
-**SC-195 · 💡 Ingrandire l'edificio.** Nella barra si scelgono la misura della porzione (CO-23) e la stanza che cresce, oppure «Stanza nuova», in sala o nel retro (CO-24). `fase 2 · guida 16 · dec. 40`
-
-```
-┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Porzione [1 × 1] [3 × 3] [6 × 6]        225 €, restano 8.775 €          [G Griglia]            │
-│ Cresce: [ Sala ]  cambia                        Messe 2, spesi 450 €    [Esc Basta]            │
+│ [img]  [img] [img] [img] [img]    Vetrata nel muro esterno   60 €, restano 640 €    [G Griglia]│
+│ Gratis 30 €  90 €  60 €  300 €    Al posto di: Muro con finestra, tornano 15 €      [Esc Basta]│
+│                                   Messi 3 pezzi, spesi 180 €                                   │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 

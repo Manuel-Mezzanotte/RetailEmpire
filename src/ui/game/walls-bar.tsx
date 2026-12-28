@@ -38,9 +38,10 @@ export function WallsBar({ open, grid }: { readonly open: WallInHand; readonly g
   )
 }
 
+/** Il posto per cinque c'è anche prima che arrivino: la barra non si allarga sotto il mouse. */
 function Pieces({ chosen }: { readonly chosen: string }) {
   const { label } = useTexts(bars).walls.words, page = usePage<BuildPage>(useShop(), { page: 'build' })
-  return <ul aria-label={label} className="flex shrink-0 gap-1">{page?.walls.map((item) => <li key={item.piece}><Piece item={item} isChosen={item.piece === chosen} /></li>)}</ul>
+  return <ul aria-label={label} className="flex min-w-69 shrink-0 gap-1">{page?.walls.map((item) => <li key={item.piece}><Piece item={item} isChosen={item.piece === chosen} /></li>)}</ul>
 }
 
 /** Un pezzo si prende in mano anche con pochi soldi (SO-14): il prezzo lo dice già, in rosso, e perché non si può lo dice la sagoma. */
@@ -49,7 +50,7 @@ function Piece({ item: { piece, price, can }, isChosen }: { readonly item: WallI
   return (
     <button
       type="button" aria-pressed={isChosen} aria-label={`${nameOf(piece)[language]}, ${cost}`}
-      className="flex cursor-pointer select-none flex-col items-center rounded-xl px-1 pt-1 transition-colors hover:bg-white/15 aria-pressed:bg-white aria-pressed:text-foreground"
+      className="flex w-13 cursor-pointer select-none flex-col items-center rounded-xl px-1 pt-1 transition-colors hover:bg-white/15 aria-pressed:bg-white aria-pressed:text-foreground"
       onClick={(event) => {
         leaveAfterClick(event)
         controls.buildWall(piece, price)
