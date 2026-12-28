@@ -358,7 +358,7 @@ test('PA-104, SC-129, SC-04: mentre si fa altro il guaio passa sotto la campana,
     await tablet(page).getByRole('alert').getByText(FAILING, { exact: true }).waitFor()
     assert.equal(await line(page).count(), 0)
     // «‹» sta all'inizio della prima riga, e riporta dov'era
-    const back = button(page, 'Indietro: Prodotti'), [arrow, word] = await Promise.all([back, tablet(page).getByRole('status')].map((one) => one.boundingBox()))
+    const back = button(page, 'Indietro: Prodotti'), [arrow, word] = await Promise.all([back, tablet(page).getByRole('status').filter({ hasText: /./ })].map((one) => one.boundingBox()))
     assert.ok(arrow && word && arrow.x + arrow.width <= word.x && Math.abs(arrow.y + arrow.height / 2 - word.y - word.height / 2) < 4)
     await page.unroute('**/api/saves/1')
     await says(page, 'Salvato')
