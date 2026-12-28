@@ -15,8 +15,13 @@ export type Remedy =
 
 /** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (PA-127). C'è solo se l'avviso è urgente. */
 export type Stops = { readonly stops?: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
+/**
+ * Di buste ce n'è ancora in un'altra cassa, e un ordine adesso sarebbe rifiutato: `makeRoom` perché non c'è posto, `tooPoor` perché per un
+ * collo mancano `missing` centesimi. Quando non ce n'è più da nessuna parte `order` passa sempre (ME-113).
+ */
+export type NoOrder = { readonly then: 'makeRoom' } | { readonly then: 'tooPoor'; readonly missing: Cents }
 /** Prima di ordinare delle buste si può servire a una cassa che ne ha ancora, `other`: chi aspettava ci va da solo, e non è fermo niente (CL-160). */
-export type BagsRemedy = (Remedy & Stops) | { readonly then: 'serve'; readonly other: Named }
+export type BagsRemedy = ((Remedy | NoOrder) & Stops) | { readonly then: 'serve'; readonly other: Named }
 
 /** Ogni codice con i suoi dati: ciò che c'è in `data` di quell'avviso. */
 export interface NoticeData {

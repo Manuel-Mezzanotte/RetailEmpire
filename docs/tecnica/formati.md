@@ -232,7 +232,7 @@ export interface Frame {
 | 2 | L'azione; più 128 vuol dire «subito» (negozio-3d.md, 7.6) | 8 bit |
 | 3 | I primi 4 bit: il piano; per chi sale o scende, quello di partenza. Più 16: il carrello sta davanti. Più 32: sta dietro. Più 64: della merce che muove, la posa; senza, la prende | 8 bit |
 | 4-5 | Il posto dell'arredo che usa; 65 535 se nessuno | 16 bit |
-| 6 | Il ripiano, da 1; allo scarico, dove l'arredo non c'è, il posto del collo, da 1 a 6; 0 se nessuno | 8 bit |
+| 6 | Il ripiano, da 1; allo scarico, dove l'arredo non c'è, il posto del collo, da 1 a 6, o 7 per l'ultimo collo di buste (ME-113); 0 se nessuno | 8 bit |
 | 7 | Quanti pezzi passano di mano | 8 bit |
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
@@ -285,7 +285,7 @@ export type Change = { readonly at: Time } & (
   | { is: 'path'; cells: Uint16Array }                                              // la strada del proprietario (AS-88): i numeri delle caselle, per `cellFrom`
   | { is: 'furniture'; slot: Slot; now: FurnitureLook | null }                      // posato, girato, montato; null: venduto
   | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId | null; by?: Slot }
-  | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico
+  | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico; un settimo solo quando serve (ME-113, qui sotto)
   | { is: 'cargo'; crates: readonly DockCrate[] }                                   // i colli a bordo del camion, nell'ordine in cui scendono (ME-35)
   | { is: 'icon'; furniture: Slot; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }   // AS-103; il ripiano, se manca la merce
   | { is: 'line'; checkout: Slot; people: number }                                  // «Cassa 1 · 3 in fila» (SC-35)
@@ -330,7 +330,7 @@ export interface StructureLook {
   readonly floorTints: readonly Uint8Array[]                                        // un piano l'uno: la tinta di ogni casella; 255, il colore di partenza
   readonly wallTints: readonly { edge: Edge; tints: readonly [Tint | null, Tint | null] }[]   // solo i bordi dipinti; prima il lato a nord o a ovest
   readonly lots: readonly number[]                                                  // i terreni comprati (CO-14): 0 la partenza; 1 e 2 i piccoli, a ovest e a est; 3 e 4 i medi; 5 e 6 i grandi; 7 l'extra grande. I numeri li tiene LOTS, in src/catalog/numbers
-  readonly dockCells: readonly Cell[]                                               // i sei posti dei colli, nell'ordine di `dock`
+  readonly dockCells: readonly Cell[]                                               // i sei posti dei colli, nell'ordine di `dock`; il settimo, che c'è solo ogni tanto, è EXTRA_CRATE del catalogo (ME-113)
   readonly truckPath: readonly Cell[]                                               // dove non si posa niente perché passa il camion (CO-87)
 }
 ```
@@ -343,6 +343,7 @@ export interface StructureLook {
 - **`built` c'è in ogni pacco, anche quando è 0, e non cambia mentre si monta:** fra quando si comincia e quando ci si ferma la vista lo ricava dal tratto `build`. *Perché:* a ogni passo sarebbero dieci messaggi al secondo per una barra.
 - **Il cartellino quasi sempre è quello dei pezzi**, e allora `label` non c'è. C'è in due casi, finché sul ripiano restano pezzi: un codice, se il giocatore ha già scelto un altro prodotto (ME-50), quindi `product` è il vecchio e `label` il nuovo; `null`, se l'ha tolto (ME-49), quindi i pezzi restano e il cartellino sparisce subito (AS-37). Lo porta anche il cambiamento `shelf`.
 - **Le buste di carta viaggiano come un prodotto** (ME-111): sul ripiano di una cassa, allo scarico, in mano. Dove c'è `product` ci può essere il loro id, e quanto è alta la pila lo dice `units` di quel ripiano (AS-149). Il cartellino nasce con la cassa e non cambia mai: `label` non c'è. Se finiscono `icon` è `empty`, come per ogni ripiano vuoto.
+- **Il settimo posto dello scarico** (ME-43, ME-113) è solo del collo di buste che non aveva posto. `dock` è lungo sei, e sette solo mentre lì c'è il collo: quando torna lungo sei il collo non c'è più, e non c'è niente da disegnare, nemmeno il segno per terra. La sua casella non è in `dockCells`: è `EXTRA_CRATE`, di `src/catalog`, a terra nell'angolo accanto agli altri sei. Chi lo prende o lo rimette ha `shelf` 7 nel suo tratto. *Perché non una settima casella in `dockCells`:* chi disegna lì mette sei segni per terra, e su quelle caselle non si cammina; su questa sì.
 - **`cargo` parte quando il camion parte per venire qui, e ogni volta che da bordo è sceso qualcosa.** Dice sempre tutto ciò che resta: nessun collo, cassone vuoto. *Perché:* da fermo il camion ha le porte aperte e dentro si vede. Se allo scarico non c'è posto la merce è ancora lì, e un cassone vuoto direbbe che è sparita. 💡
 - **`icon` parte solo quando cambia** (SC-132). Quella di un arredo venduto se ne va con lui: non arriva un messaggio per toglierla.
 - **`by` dice chi ha cambiato la quantità:** la vista cancella l'anticipo di quella persona (negozio-3d.md, 7.5).
@@ -364,7 +365,7 @@ export interface Snapshot {
   readonly structure: StructureLook
   readonly furniture: readonly { slot: Slot; now: FurnitureLook; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }[]
   readonly prices: Readonly<Record<CatalogId, Cents>>
-  readonly dock: readonly (DockCrate | null)[]
+  readonly dock: readonly (DockCrate | null)[]                                      // sei posti; sette solo con l'ultimo collo di buste (ME-113)
   readonly cargo: readonly DockCrate[]   // i colli a bordo del camion, come in `Change`; nessuno se è via o ha già scaricato tutto
   readonly people: readonly { who: Slot; person: PersonLook; holds: Holding | null; face: 'happy' | 'calm' | 'upset'; hurry: boolean }[]
   readonly segments: ArrayBuffer    // il tratto in corso di ogni persona e, se c'è, del camion, con i suoi tempi
@@ -476,7 +477,8 @@ export interface ShelfCard {
 
 - **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
 - **I pezzi venduti negli ultimi sette giorni** (SC-84) sono *da costruire*: un campo in più di `product`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
-- **Il collo di buste che si ordina sempre** (ME-113) è *da costruire*: per quell'ordine `can.pay` non è mai `order.noRoom` né `money.short`, e il saldo dopo può essere sotto zero. Per l'avviso, `checkout.bags` avrà in `then` anche che cosa impedisce di ordinare, il posto o i soldi che mancano (SC-131).
+- **Il collo di buste che si ordina sempre** (ME-113): per quell'ordine `can.pay` non è mai `order.noRoom` né `money.short`, `dock` lo conta, e `after` è sotto zero se i soldi non bastano: lì non è `null`. `crates` di `dock` ha un settimo posto solo mentre lì c'è il collo.
+- **`skipped`** non ha `delivery.arrived` fra i suoi avvisi 💡: *perché* quell'avviso conta i colli di tutto il giorno, e accanto a quelli del salto sarebbe un altro numero.
 - **La lista dei lavori** (PA-128, SC-231) è *da costruire*:
   - *Comandi.* `owner.work` resta com'è: comincia, o va in fondo. Due nuovi: `owner.sort`, con `task` e `before`, l'incarico davanti a cui metterlo o `null` per il fondo; `owner.drop`, con `task`, per la ✕. «Fallo subito» è `owner.sort` davanti al primo. `owner.stop` e `owner.go` svuotano la lista.
   - *Motivi.* Due nuovi per i pulsanti degli incarichi: `work.listed`, «In lista», in inglese «Queued», e `work.full`, «La lista è piena», «The list is full». «In lista» prende il posto del nome sul pulsante.
@@ -545,7 +547,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | Codice, fase 1 | Livello | Dati |
 |---|---|---|
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
-| `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto, e prima di `order` anche `serve`: `other` è la cassa che ne ha ancora, e `stops` non c'è, perché chi aspettava ci va da solo (CL-160); se è urgente `stops`: `customers`, con `waiting`, o `opening` |
+| `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto, e prima di `order` anche `serve`: `other` è la cassa che ne ha ancora, e `stops` non c'è, perché chi aspettava ci va da solo (CL-160); al posto di `order`, quando l'ordine sarebbe rifiutato, `makeRoom` o `tooPoor`, con `missing`, i centesimi che mancano (SC-131); se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
 | `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `aboard`, è arrivata ma aspetta sul camion che si faccia posto (ME-35); `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |

@@ -1,5 +1,5 @@
 // L'unico posto che muove la merce (docs/tecnica/regole.md, 6).
-import { getFurniture, getGoods, holds } from '../../catalog'
+import { PAPER_BAGS, getFurniture, getGoods, holds } from '../../catalog'
 import type { CatalogId, Id } from '../../shared/basics'
 import { beside } from '../beside'
 import { getById, type Carried, type FurnitureState, type GoodsCount, type PersonState, type ShelfState, type Stack, type State, type Stay } from '../state'
@@ -8,6 +8,7 @@ import { tell } from '../view/news'
 import { tellRoad, walkersOf } from '../walk/walk'
 import { allowed } from './passages'
 import { isStorage } from './storage'
+import { closeExtra, crateLooks, openExtra } from './last-bags'
 import { samePlace, stayOf } from './stay'
 
 /** Dov'è un pezzo: fermo in un posto, con qualcuno, in viaggio, o a uno dei due capi. */
@@ -20,13 +21,15 @@ export function moveUnits(state: State, move: Move): void {
   const fail = (why: string): never => { throw new Error(`merce: ${units} × ${product} da ${from.at} a ${to.at}: ${why}`) }
   if (!Number.isSafeInteger(units) || units < 1) fail('quanti pezzi sono?')
   if (!allowed(from.at, to.at, product)) fail('ME-03 non lo permette')
+  if (to.at === 'atDock' && product === PAPER_BAGS) openExtra(state, to.crate)
   const source = placeOf(state, product, from, to), target = placeOf(state, product, to, from)
   if (source.units() < units) fail(`lì ce ne sono ${source.units()}`)
   if (target.room() < units) fail(`c'è posto per ${target.room()}`)
   source.add(0 - units)
   target.add(units)
-  // un pezzo in mano teneva occupato il posto da cui era partito (ME-07)
-  if (from.at === 'atDock' || from.at === 'inStockroom' || from.at === 'carried') beside(state).roomFreed = true
+  // un pezzo in mano teneva occupato il posto da cui era partito (ME-07). E l'ultima busta che esce fa scendere quelle ferme sul camion (ME-35)
+  if (from.at === 'atDock' || from.at === 'inStockroom' || from.at === 'carried' || product === PAPER_BAGS) beside(state).roomFreed = true
+  closeExtra(state)
   source.show(move.by)
   target.show(move.by)
 }
@@ -124,7 +127,7 @@ function putDown(goods: Carried[], product: CatalogId, units: number, to: Stay |
   }
 }
 
-/** Uno dei sei posti dello scarico: un prodotto solo, al massimo i pezzi di un collo (ME-43). */
+/** Uno dei posti dello scarico: un prodotto solo, al massimo i pezzi di un collo (ME-43). */
 function dockSpot(state: State, product: CatalogId, crate: number): GoodsPlace {
   const { dock } = state
   if (dock[crate] === undefined) throw new Error(`merce: lo scarico non ha il posto ${crate}`)
@@ -135,7 +138,7 @@ function dockSpot(state: State, product: CatalogId, crate: number): GoodsPlace {
     room: () => (others() ? 0 : getGoods(product).crate - units()),
     add: (more) => { const left = units() + more; dock[crate] = left === 0 ? null : { product, units: left } },
     show: (by) => tell(state, {
-      is: 'dock', at: state.now, crates: dock.map((spot) => spot && { ...spot }), ...(by === undefined ? {} : { by: beside(state).people.of(by) }),
+      is: 'dock', at: state.now, crates: crateLooks(state), ...(by === undefined ? {} : { by: beside(state).people.of(by) }),
     }),
   }
 }

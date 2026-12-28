@@ -1,6 +1,6 @@
 // I dati con cui si provano gli avvisi: gli stessi degli esempi di SC-131. Un codice nuovo senza il suo esempio non passa il controllo dei tipi.
 import type { Named } from '@/shared/basics'
-import type { Notice, NoticeCode, NoticeData, Remedy, Stops } from '@/shared/notices'
+import type { NoOrder, Notice, NoticeCode, NoticeData, Remedy, Stops } from '@/shared/notices'
 
 type Example<C extends NoticeCode> = { readonly about: Notice['about']; readonly data: NoticeData[C] }
 type Examples = { readonly [C in NoticeCode]: readonly Example<C>[] }
@@ -11,6 +11,8 @@ const of = <D>(about: Notice['about'], data: D) => ({ about, data })
 const first = named('checkout-compact', 1)
 /** Tutti i modi di rimediare, per un prodotto e per le buste. */
 const remedies: readonly Remedy[] = [{ then: 'coming' }, { then: 'coming', who: 'Luca' }, { then: 'restock' }, { then: 'aboard' }, { then: 'arrives', at: 10 * 60_000 + 40_000 }, { then: 'order' }]
+/** Per le buste, anche quando un ordine sarebbe rifiutato. */
+const noOrders: readonly NoOrder[] = [{ then: 'makeRoom' }, { then: 'tooPoor', missing: 300 }]
 const bagsLeft: readonly (Stops & { readonly units: number })[] = [{ units: 40 }, { units: 0 }, { units: 0, stops: 'customers', waiting: 3 }, { units: 0, stops: 'opening' }]
 
 /** Con questi dati le due righe italiane sono, parola per parola, quelle del capitolo 8. */
@@ -19,6 +21,7 @@ export const notices: Examples = {
   'checkout.unserved': [of(first.id, { furniture: first, waiting: 3 })],
   'checkout.bags': [
     ...bagsLeft.flatMap((left) => remedies.map((remedy) => of(first.id, { furniture: first, ...left, ...remedy }))),
+    ...bagsLeft.flatMap((left) => noOrders.map((why) => of(first.id, { furniture: first, ...left, ...why }))),
     of(first.id, { furniture: first, units: 0, then: 'serve' as const, other: second }),
   ],
   'shop.nothingToSell': [of(null, {})],

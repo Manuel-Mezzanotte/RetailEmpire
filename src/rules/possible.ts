@@ -3,13 +3,14 @@
 // salvandola prenderebbe il posto di una buona. Per questo si guarda sia prima di aprire sia prima di salvare (PA-119).
 //
 // Qui sta solo ciò che ferma una partita, o che non si aggiusta più da sé. Un conto che non torna no: la partita va avanti (regole.md, 12).
-import { AVATARS, DAY, FLOORS, LOTS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
+import { AVATARS, DAY, FLOORS, LOTS, PAPER_BAGS, START_TIME, SYMBOLS, getFurniture, getGoods, getStructure, holds, misfit } from '../catalog'
 import { cellFrom, type Edge, type Id } from '../shared/basics'
 import { TINTS } from '../shared/tints'
 import { isInPlace, waitsAt } from './checkout/line'
 import { cashierOf } from './checkout/serve'
 import { lineSpots } from './checkout/spots'
 import { goesOnHere, isShopping } from './customers/shopping'
+import { isHome } from './goods/last-bags'
 import { homesOf, pickedFrom } from './goods/reserved'
 import { capacityOf, contentsOf, keyOf, samePlace } from './goods/stay'
 import { nextTurn } from './hours/opening'
@@ -113,7 +114,8 @@ function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, floorTin
   for (const lot of lots) if (LOTS[lot] === undefined) yield { rule: 'CO-14', says: `il terreno ${lot} non c'è` }
   for (const [index, { cells }] of rooms.entries()) if (!areRuns(cells)) yield { rule: 'CO-07', says: `la stanza ${index + 1} non sta nella griglia` }
   for (const { edge, piece } of pieces) if (!isEdge(edge, getStructure(piece).width ?? 1)) yield { rule: 'CO-29', says: `${piece} in (${edge.col}, ${edge.row}), piano ${edge.floor}, non sta nella griglia` }
-  if (crates.length !== dock.length || !crates.every(isCell)) yield { rule: 'ME-43', says: `i posti dello scarico sono ${dock.length}, nelle caselle ${crates.join(', ')}` }
+  // uno in più ce n'è solo quando serve alle ultime buste (ME-113)
+  if ((dock.length !== crates.length && dock.length !== crates.length + 1) || !crates.every(isCell)) yield { rule: 'ME-43', says: `i posti dello scarico sono ${dock.length}, nelle caselle ${crates.join(', ')}` }
   if (!areRuns(truckWay)) yield { rule: 'CO-87', says: 'la via del camion non sta nella griglia' }
   if (!floorTints.every(({ cell }) => isCell(cell)) || !wallTints.every(({ edge }) => isEdge(edge))) yield { rule: 'CO-113', says: 'una tinta è fuori dalla griglia' }
 }
@@ -175,6 +177,8 @@ function* goodsFit(state: State): Iterable<Problem> {
   for (const [index, spot] of state.dock.entries()) if (spot && (spot.units < 1 || spot.units > getGoods(spot.product).crate)) {
     yield { rule: 'ME-43', says: `scarico, posto ${index + 1}: ${spot.units} × ${spot.product}, un collo ne ha ${getGoods(spot.product).crate}` }
   }
+  const extra = state.plan.crates.length, last = state.dock[extra]
+  if (last === null ? !isHome(state, extra) : last && last.product !== PAPER_BAGS) yield { rule: 'ME-43', says: `il posto in più dello scarico è di ${last?.product ?? 'nessuno'}, ed è solo per le buste` }
 }
 
 /** Nessuno tiene in mano zero pezzi: chi li ha posati tutti passa di nuovo da un ingresso (CO-12). E una consegna scesa tutta non c'è più. */

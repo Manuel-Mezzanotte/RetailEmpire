@@ -8,6 +8,7 @@ import { newId, type DeliveryState, type Stack, type State } from '../state'
 import { setWake } from '../time/wakes'
 import { inOrder, loadsOf, shipmentsOf } from './arrivals'
 import { cratesFor, cratesOf } from './count'
+import { bagsToLand } from './last-bags'
 import { moveUnits, type Move } from './move'
 import { stow } from './stow'
 import { awaitNext, bring, isAboard, rest, showCargo } from './truck'
@@ -37,10 +38,12 @@ export function deliver(state: State, delivery: DeliveryState): void {
   rest(state)
 }
 
-/** Fa scendere ciò che ci sta, e dice dove. Il resto conta ancora come «in viaggio», e aspetta sul camion (ME-35). */
+/** Fa scendere ciò che ci sta, e dice dove. Il resto conta ancora come «in viaggio», e aspetta sul camion; le ultime buste scendono sempre (ME-35). */
 function unload(state: State, delivery: DeliveryState): Unloaded {
-  const { goods } = delivery, before = goods.map((stack) => ({ ...stack })), { moves } = stow(state, loadsOf(delivery))
+  const { goods } = delivery, before = goods.map((stack) => ({ ...stack })), moves = [...stow(state, loadsOf(delivery)).moves]
   for (const move of moves) moveUnits(state, move)
+  const bags = bagsToLand(state, delivery)
+  if (bags) { moveUnits(state, bags); moves.push(bags) }
   if (goods.length === 0) state.deliveries.splice(state.deliveries.indexOf(delivery), 1)
   if (moves.length > 0) showCargo(state)
   return unloaded(before, moves, goods)

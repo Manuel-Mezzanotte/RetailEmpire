@@ -248,7 +248,7 @@ test('PA-83 e SC-137: il riepilogo dice che cosa è arrivato e che cosa è stato
     goods: [{ product: 'rice', units: 40, crates: 4 }, { product: 'fresh-milk', units: 24, crates: 1 }],
     parcels: [{ id: fridge, model: 'fridge-single-door', number: 1 }], built: [{ id: shelf, model: 'wall-shelf-large', number: 1 }],
   })
-  assert.deepEqual(notices.map(({ code }) => code).sort(), ['delivery.arrived', 'furniture.ready', 'parcel.arrived', 'shop.nothingToSell'])
+  assert.deepEqual(notices.map(({ code }) => code).sort(), ['furniture.ready', 'parcel.arrived', 'shop.nothingToSell'])
   // chi continua a giocare rilegge quel salto, com'era; ciò che è successo dopo non c'entra
   must(state, work({ kind: 'build', furniture: fridge }))
   pass(state, 200)
@@ -257,6 +257,19 @@ test('PA-83 e SC-137: il riepilogo dice che cosa è arrivato e che cosa è stato
   assert.deepEqual([later.built, later.to, later.at], [page.built, page.to, state.now])
   assert.ok(later.notices.every(({ since }) => since <= at('mar', 8)))
   assert.equal(skipped(unpackCopy(state)), null, 'non si salva: riaprendo la partita non c’è')
+})
+
+test('SC-137: il riepilogo dice solo i colli del salto: l’avviso delle consegne, che conta tutto il giorno, lì non c’è', () => {
+  const state = closedShop()
+  advance(state, at('mar', 1))
+  onTheWay(state, 60, [['rice', 40]])
+  advance(state, at('mar', 3))
+  onTheWay(state, 60, [['penne', 72]])
+  must(state, skip(0))
+  land(state)
+  const { goods, notices } = skipped(state)!
+  assert.deepEqual([goods, notices.some(({ code }) => code === 'delivery.arrived')], [[{ product: 'penne', units: 72, crates: 3 }], false])
+  assert.ok(state.notices.some(({ code, data }) => code === 'delivery.arrived' && 'crates' in data && data.crates === 7), 'nella campana c’è, con il totale del giorno')
 })
 
 test('PA-83: se il gioco era in pausa resta in pausa, e se correva corre ancora', () => {

@@ -5,13 +5,14 @@ import { isServed, peopleAt } from '../checkout/line'
 import { isUnserved } from '../checkout/serve'
 import { nextWith } from '../goods/arrivals'
 import { onDisplay, whereIs } from '../goods/count'
+import { billOf, planOrder, whyNotPay } from '../goods/order'
 import { reservesOf, unitsFree } from '../goods/reserved'
 import { racksOf } from '../goods/storage'
 import { boardOf, settle } from '../goods/stow'
 import { cratesAboard, isAboard } from '../goods/truck'
 import { holdsBags, isDisplay } from '../plan/kinds'
 import { named } from '../plan/names'
-import type { BagsRemedyState, FurnitureState, NoticeCode, NoticeFacts, RemedyState, State, StopsState } from '../state'
+import type { BagsRemedyState, FurnitureState, NoOrderState, NoticeCode, NoticeFacts, RemedyState, State, StopsState } from '../state'
 import { isBringing } from '../tasks/restock'
 
 /** Ciò che un avviso dice, e di che cosa: codice e cosa fanno un avviso solo (SC-125). */
@@ -67,9 +68,15 @@ export const bagsIn = ({ shelves }: FurnitureState): number => Math.min(...shelv
 function bagsFor(state: State, piece: FurnitureState, remedy: RemedyState): BagsRemedyState {
   const others = checkoutsOf(state).filter((one) => bagsIn(one) > 0)
   if (remedy.then !== 'order' || bagsIn(piece) > 0 || state.shop.state === 'closed' || others.length === 0 || others.some((one) => isServed(state, one))) {
-    return { ...remedy, ...stopsOf(state, piece) }
+    return { ...(remedy.then === 'order' ? orderable(state) : remedy), ...stopsOf(state, piece) }
   }
   return { then: 'serve', other: named(others.reduce((best, one) => (bagsIn(one) > bagsIn(best) ? one : best))) }
+}
+/** «Ordina un collo di buste» solo se l'ordine passerebbe: se no manca il posto, o mancano i soldi (SC-131). */
+function orderable(state: State): RemedyState | NoOrderState {
+  const crate = [{ product: PAPER_BAGS, crates: 1 }], why = whyNotPay(state, planOrder(state, crate), billOf(crate).total)
+  if (why?.code === 'order.noRoom') return { then: 'makeRoom' }
+  return why?.code === 'money.short' ? { then: 'tooPoor', missing: why.missing } : { then: 'order' }
 }
 /** Se di buste non ne ha più, chi aspetta lì; se no il negozio, che senza una busta in nessuna cassa non apre (CL-160, PA-127). */
 function stopsOf(state: State, piece: FurnitureState): StopsState {

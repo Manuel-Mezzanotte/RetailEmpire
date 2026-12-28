@@ -28,7 +28,7 @@ export interface State {
   readonly plan: PlanState
   readonly furniture: FurnitureState[]
   readonly deliveries: DeliveryState[]
-  readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`
+  readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`; un settimo solo finché serve (ME-113)
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
@@ -286,8 +286,10 @@ export interface GrowthState {
 export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
 /** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (SC-131). Allora l'avviso è urgente. */
 export type StopsState = Readonly<Record<never, never>> | { readonly stops: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
+/** Un ordine di buste che sarebbe rifiutato: manca il posto, o mancano dei soldi (SC-131). Succede solo se in un'altra cassa ce n'è ancora. */
+export type NoOrderState = { readonly then: 'makeRoom' } | { readonly then: 'tooPoor'; readonly missing: Cents }
 /** Le buste di una cassa. Prima di ordinarne si può servire a un'altra che ne ha: chi aspettava ci va da solo, e non è fermo niente (CL-160). */
-export type BagsRemedyState = (RemedyState & StopsState) | { readonly then: 'serve'; readonly other: Named }
+export type BagsRemedyState = (RemedyState & StopsState) | (NoOrderState & StopsState) | { readonly then: 'serve'; readonly other: Named }
 /** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
 export interface NoticeFacts {
   readonly 'checkout.unserved': { readonly about: Id; data: { readonly furniture: Named; readonly waiting: number } }
