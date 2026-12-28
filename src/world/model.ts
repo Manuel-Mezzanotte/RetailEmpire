@@ -57,6 +57,8 @@ export interface Model {
 }
 
 export const EMPTY: Form = { opaque: null, glass: null }
+/** Come finisce il nome di un collo aperto, che per il resto si chiama come quello chiuso. */
+export const OPEN = '--open'
 
 /** Un file con più pezzi, come `building.glb`: le zone sono uguali per tutti. */
 export interface Pack {

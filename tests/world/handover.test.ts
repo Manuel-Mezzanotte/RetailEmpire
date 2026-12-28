@@ -194,6 +194,8 @@ test('ME-51, AS-99: «Riporta in magazzino»: apre un collo accanto a sé, ci me
 
 /** Il collo più grande: 52 centimetri per 38, alto 38 (modelli.md, 7). Mezza persona, di fianco: 22. */
 const LARGE = { side: 0.26, ahead: 0.19, high: 0.38 }, HALF_BODY = 0.22
+/** Le falde alzate: dal bordo vanno in su e in fuori, fin qui. */
+const FLAPS = { high: 0.57, out: 0.076 }
 /** L'anta com'è adesso, vicino a terra: i suoi punti nel negozio, uno ogni pochi centimetri. */
 function leafOf(shop: Working, slot: number, part: number, much: number): readonly Point[] {
   const kept = shop.furniture.get(slot)
@@ -219,10 +221,11 @@ test('AS-89, AS-99: il collo a terra non tocca muri, arredi, l’anta che si apr
     { name: 'con un arredo alle spalle', pieces: [['wall-shelf-small', 6, 4, S], ['wall-shelf-small', 6, 2, S], rack], shelf: 1, stand: [6, 3], place: [0.52, 0.12] },
     { name: 'fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...DRY], shelf: 1, stand: [2, 3], place: [0, 0.52] },
     { name: 'davanti a una gondola, dove sta più indietro', pieces: [['gondola-small', 6, 5, S], rack], shelf: 1, stand: [6, 6], place: [0.4, 0.4], passing: true },
-    { name: 'con la cerniera a sinistra', pieces: [['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.52, 0.56], passing: true },
-    { name: 'con la cerniera a destra', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 8, stand: [7, 3], place: [0.52, 0.56], passing: true },
-    { name: 'con la cerniera contro il muro', pieces: COLD, shelf: 3, stand: [2, 3], place: [0.52, 0.68] },
-    { name: 'davanti a un’anta, fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...COLD], shelf: 3, stand: [2, 3], place: [0, 0.8] },
+    { name: 'con la cerniera a sinistra', pieces: [['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.48, 0.63], passing: true },
+    { name: 'con la cerniera a sinistra, e l’anta più lunga', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.48, 0.63], passing: true },
+    { name: 'con la cerniera a destra', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 8, stand: [7, 3], place: [0.48, 0.63], passing: true },
+    { name: 'con la cerniera contro il muro', pieces: COLD, shelf: 3, stand: [2, 3], place: [0.52, 0.84] },
+    { name: 'davanti a un’anta, fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...COLD], shelf: 3, stand: [2, 3], place: [0, 0.9] },
     { name: 'davanti a un’anta, con un arredo alle spalle', pieces: [['wall-shelf-small', 6, 4, S], ['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [1, 0] },
   ]
   for (const { name, pieces, shelf, stand, place: [right, back], passing } of cases) {
@@ -239,13 +242,17 @@ test('AS-89, AS-99: il collo a terra non tocca muri, arredi, l’anta che si apr
       // guarda a nord: la sua destra è a est, e dietro è a sud
       assert.deepEqual([crate.x - (col - 0.5), crate.z - (line - 0.5), crate.y].map((value) => Math.round(value * 1000) / 1000), [right, back, 0], `${name}: è in un altro posto`)
       if (looked++ % 3) return
-      const inside = ([x, , z]: Point): boolean => Math.abs(x - crate.x) < LARGE.side && Math.abs(z - crate.z) < LARGE.ahead, what = `${name}, dopo ${shop.since().toFixed(2)} secondi`
-      assert.ok(!bodies.below(row, LARGE.high).some(inside), `${what}: ci passa attraverso con le gambe`)
-      for (const [part, much] of leaves) { assert.ok(!leafOf(shop, slot, part, much).some(inside), `${what}: l’anta ci passa attraverso`); widest = Math.max(widest, much) }
+      const inside = ([x, y, z]: Point): boolean => {
+        const wide = Math.abs(x - crate.x), long = Math.abs(z - crate.z), out = y > LARGE.high ? ((y - LARGE.high) / (FLAPS.high - LARGE.high)) * FLAPS.out : 0
+        return (y > LARGE.high ? y < FLAPS.high && (wide > LARGE.side || long > LARGE.ahead) : true) && ((wide < LARGE.side + out && long < LARGE.ahead) || (wide < LARGE.side && long < LARGE.ahead + out))
+      }, what = `${name}, dopo ${shop.since().toFixed(2)} secondi`
+      assert.ok(!bodies.below(row, FLAPS.high).some(inside), `${what}: ci passa attraverso con le gambe`)
+      for (const [part, much] of leaves) { assert.ok(!leafOf(shop, slot, part, much).some(([x, , z]) => inside([x, 0, z]) || inside([x, FLAPS.high - 0.001, z])), `${what}: l’anta ci passa attraverso`); widest = Math.max(widest, much) }
     })
     assert.ok(looked > 30, `${name}: guardato per ${looked} fotogrammi`)
     assert.equal(widest, doored ? 1 : 0, `${name}: aperta fino a ${widest}`)
-    if (passing) assert.ok(Math.max(Math.abs(right) + LARGE.side, back + LARGE.ahead) <= 1 - HALF_BODY, `${name}: chi passa accanto ci inciampa`)
+    // dietro un'anta il collo deve stare oltre la sua punta: lì chi passa lo può sfiorare, di quattro centimetri al massimo
+    if (passing) assert.ok(Math.max(Math.abs(right) + LARGE.side, back + LARGE.ahead) <= 1 - HALF_BODY + (doored ? 0.04 : 0), `${name}: chi passa accanto ci inciampa`)
   }
 })
 
@@ -397,7 +404,7 @@ test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai den
 test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse con la mano, e all’altezza del pezzo', async () => {
   const shop = await runningShop(), model = await people(), bodies = bodiesOf(shop.cast, model), { motion, rows, shop: play } = shop.play, touched = new Set<string>(), sizes: number[] = [], sides: number[] = [], before = new Map<string, number>()
   // nella fase 1 sono tutti alti uguali: qui uno sì e uno no è alto il 92%, e gli altri il 106%
-  const everyone = (shop.cast as unknown as { readonly all: ReadonlyMap<number, { tall: number }> }).all, sizeOfRow = (row: number): number => (row % 2 ? 0.92 : 1.06)
+  const everyone = (shop.cast as unknown as { readonly all: ReadonlyMap<number, { tall: number; readonly passer: { readonly placeX: number; readonly placeZ: number } }> }).all, sizeOfRow = (row: number): number => (row % 2 ? 0.92 : 1.06)
   shop.run(100, () => {
     for (const [row, one] of everyone) one.tall = sizeOfRow(row)
     for (const row of rows.values()) {
@@ -412,6 +419,9 @@ test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse co
       const product = play.furniture.get(slot)?.now.shelves[shelf - 1].product, size = sizeOfRow(row)
       if (!product) continue
       const [, palm] = bodies.palms(row), { out, side, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row), size), aside = Math.hypot(motion.asideX(row), motion.asideZ(row))
+      // davanti c'era già un altro: sta un passo più in là, e l'ultimo pezzetto lo fa il pezzo. Dentro la merce non ci va mai
+      const { placeX, placeZ } = everyone.get(row)?.passer ?? assert.fail()
+      if (placeX || placeZ) { assert.ok(out > -0.012 && out < 0.12, `chi sta di lato ha la mano a ${out.toFixed(3)} metri dalla merce`); continue }
       sizes.push(size)
       if (aside < 0.129) sides.push(side)
       assert.ok(Math.abs(out) < 0.012, `alto ${size}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
