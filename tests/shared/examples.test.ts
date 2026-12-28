@@ -69,7 +69,7 @@ test('formati, 8: le buste di carta, come sono nel gioco', () => {
 test('formati, 8: il muro con finestra grande, com’è nel gioco', () => {
   const wall = {
     id: 'structure-wall-with-large-window', name: { it: 'Muro con finestra grande', en: 'Wall with large window' },
-    paidBy: ['edge'], width: 2, depth: 0, price: 9000, node: 'start', ring: 1, phase: 1, line: 4, data: {},
+    paidBy: ['edge'], width: 2, depth: 0, price: 20000, node: 'start', ring: 1, phase: 1, line: 4, data: {},
   } as const satisfies StructurePiece
   assert.deepEqual(objectExample("{ id: 'structure-wall-with-large-window'"), wall)
 })

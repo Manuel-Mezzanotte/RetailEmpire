@@ -17,7 +17,7 @@ Un prezzo o una misura si cambia nel suo file, mai qui, e con un editor di testo
 | `forme.csv` | 92 | Le forme 3D di prodotti e materiali, con le misure in centimetri e gli arredi adatti |
 | `ruoli.csv` | 11 | I mestieri: postazione, mansioni, divisa di partenza |
 | `nodi.csv` | 152 | L'albero di sviluppo: costi, requisiti e che cosa dà ogni anello |
-| `struttura.csv` | 34 | Muri, finestre, porte, piani, scale, tetti, insegne e terreni: misura, prezzo e nodo |
+| `struttura.csv` | 36 | Muri, finestre, porte, piani, scale, tetti, insegne e terreni: misura, prezzo e nodo |
 
 **CA-01 · Una voce, una riga.** La prima riga ha i nomi delle colonne. Le colonne sono separate da un punto e virgola, i decimali hanno il punto. Un elenco usa la virgola, senza spazi; un intervallo di codici il trattino: `108-111,129`. Una cella è vuota solo se lì non c'è niente da dire: una pianta non ha ripiani. `fase 1 · piano`
 
@@ -306,20 +306,22 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 ## Struttura, terreni e ruoli
 
-**CA-39 · La struttura ha un file suo.** Muri, porte, scale, tetti, insegne e terreni non sono arredi: stanno in `struttura.csv`. `misura` dice come si pagano: `casella`, una per una; `bordo`, un pezzo di muro lungo `largo` bordi; `pezzo`, tutto intero, grande `largo` × `profondo` caselle. Gli stessi prezzi si leggono in CO-38 e in CO-14: un controllo verifica che siano uguali. Le tre insegne cambiano solo l'aspetto, e quanto sono larghe dipende dal nome (AS-45). *Perché: sono una spesa piccola che si vede da lontano.* `fase 1 · guida 16, 17, 22, 59, 60 · dec. 40, 47`
+**CA-39 · La struttura ha un file suo.** Muri, porte, scale, tetti, insegne e terreni non sono arredi: stanno in `struttura.csv`. `misura` dice come si pagano: `casella`, una per una; `bordo`, un pezzo di muro lungo `largo` bordi; `pezzo`, tutto intero, grande `largo` × `profondo` caselle. Gli stessi prezzi si leggono in CO-38 e in CO-14: un controllo verifica che siano uguali. Le tre insegne cambiano solo l'aspetto, e quanto sono larghe dipende dal nome (AS-45). *Perché: sono una spesa piccola che si vede da lontano.* `fase 1 · guida 16, 17, 22, 59, 60 · dec. 40, 47, 79, 80`
 
 | Id | Nome | In inglese | Misura | Prezzo | Lo apre | Fase |
 |---|---|---|---|---|---|---|
 | `structure-wall` | Muro | Wall | 1 bordo | 0 € | dalla partenza | 1 |
-| `structure-wall-with-window` | Muro con finestra | Wall with window | 1 bordo | 30 € | dalla partenza | 1 |
-| `structure-wall-with-large-window` | Muro con finestra grande | Wall with large window | 2 bordi | 90 € | dalla partenza | 1 |
-| `structure-window` | Vetrata nel muro esterno | Storefront window | 1 bordo | 60 € | dalla partenza | 1 |
-| `structure-door` | Ingresso o portone | Entrance or loading door | 2 bordi | 300 € | dalla partenza | 1 |
+| `structure-wall-with-window` | Muro con finestra | Wall with window | 1 bordo | 80 € | dalla partenza | 1 |
+| `structure-wall-with-large-window` | Muro con finestra grande | Wall with large window | 2 bordi | 200 € | dalla partenza | 1 |
+| `structure-window` | Vetrata nel muro esterno | Storefront window | 1 bordo | 150 € | dalla partenza | 1 |
+| `structure-door` | Ingresso o portone | Entrance or loading door | 2 bordi | 400 € | dalla partenza | 1 |
 | `structure-automatic-door` | Porta automatica | Automatic door | 3 bordi | 1.200 € | «Porte automatiche» | 2 |
-| `structure-partition` | Divisorio a tutta altezza | Full-height partition | 1 bordo | 15 € | «Divisori», anello 1 | 1 |
-| `structure-low-wall` | Muretto | Low wall | 1 bordo | 10 € | «Divisori», anello 2 | 2 |
-| `structure-glass-partition` | Parete di vetro interna | Interior glass wall | 1 bordo | 35 € | «Divisori», anello 3 | 2 |
-| `structure-interior-door` | Porta interna | Interior door | 1 bordo | 80 € | «Porte interne» | 1 |
+| `structure-partition` | Divisorio a tutta altezza | Full-height partition | 1 bordo | 60 € | «Divisori», anello 1 | 1 |
+| `structure-low-wall` | Muretto | Low wall | 1 bordo | 40 € | «Divisori», anello 2 | 2 |
+| `structure-glass-partition` | Parete di vetro interna | Interior glass wall | 1 bordo | 120 € | «Divisori», anello 3 | 2 |
+| `structure-partition-with-window` | Divisorio con finestra | Partition with window | 1 bordo | 80 € | «Divisori», anello 3 | 2 |
+| `structure-interior-door` | Porta interna | Interior door | 1 bordo | 140 € | «Porte interne» | 1 |
+| `structure-interior-double-door` | Ingresso interno a due ante | Interior double door | 2 bordi | 300 € | «Porte interne» | 2 |
 | `structure-floor` | Pavimento | Floor | 1 casella | 25 € | dalla partenza | 1 |
 | `structure-second-floor` | Secondo livello | Second level | 1 casella | 40 € | «Secondo piano» | 4 |
 | `structure-third-floor` | Terzo livello | Third level | 1 casella | 40 € | «Piani superiori», anello 1 | 4 |
@@ -434,11 +436,11 @@ Le quantità esatte per fase. Forme e famiglie di modelli sono quelle nuove: le 
 | Fase | Arredi | Prodotti | Varianti | Materiali | Ruoli | Nodi | Struttura, insegne e terreni | Forme nuove | Famiglie di modelli nuove (`kit`) |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 10 | 20 | – | 1 | – | – | 10 | 19 | 5 |
-| 2 | 89 | 84 | – | – | – | – | 9 | 22 | 24 |
+| 2 | 89 | 84 | – | – | – | – | 11 | 22 | 24 |
 | 3 | 75 | 50 | – | – | 6 | 90 | – | 13 | 26 |
 | 4 | 84 | 90 | – | – | – | 50 | 15 | 38 | 23 |
 | 5 | 8 | – | 45 | – | 5 | 12 | – | – | – |
-| **Totale** | **266** | **244** | **45** | **1** | **11** | **152** | **34** | **92** | **78** |
+| **Totale** | **266** | **244** | **45** | **1** | **11** | **152** | **36** | **92** | **78** |
 
 Gli ultimi 8 arredi sono gli uffici di chi decide: arrivano nella fase 5 con i loro ruoli, perché prima non servirebbero a nessuno. Alla fine della fase 4 nel gioco ci sono quindi 258 arredi su 266.
 
@@ -560,7 +562,7 @@ Struttura, persone, automobili e oggetti in mano non sono nel conteggio (guida 2
 | Fase | Edificio e dintorni | Persone e ciò che portano | Segni nel negozio |
 |---|---|---|---|
 | 1 | Muri e angoli, muri con finestra piccola e grande, vetrate, ingressi e portoni, divisori, porte interne, pavimento, tetto piano; terreno, prato, alberi, qualche casa, strada, cielo; camion delle consegne; insegna della facciata con i dodici simboli, targhetta «Aperto» | I due avatar, cinque clienti riconoscibili; il collo in tre misure, la busta della spesa, la chiave per montare | La scatola del pacco da montare. Sagoma verde e rossa, segnali di errore, avanzamento del montaggio e cartellini dei prezzi li disegna il gioco, senza un modello |
-| 2 | Muretti, pareti di vetro, porte automatiche; insegna media e grande; automobili in quattro forme, moto, biciclette | Il guardaroba dei clienti, bambini compresi; zaini, borse e gli altri oggetti che distinguono i profili; cestino e carrello con dentro la spesa | Busta, cestino e carrello abbandonati |
+| 2 | Muretti, pareti di vetro, divisori con finestra, ingressi interni a due ante, porte automatiche; insegna media e grande; automobili in quattro forme, moto, biciclette | Il guardaroba dei clienti, bambini compresi; zaini, borse e gli altri oggetti che distinguono i profili; cestino e carrello con dentro la spesa | Busta, cestino e carrello abbandonati |
 | 3 | – | Le divise dei primi sei ruoli; scopa, secchio con mocio. I ladri sembrano clienti: niente modelli in più | Macchie in tre livelli, allarme |
 | 4 | Colonne, scale, scale mobili, ascensori, ringhiera dell'atrio, tetti a falde, con lucernari e di vetro, pannelli di facciata, rivestimenti; fiori, foglie, neve; i segni delle feste lungo la strada | Gli ingombranti sul carrello, nella loro scatola (AS-147); giacche d'inverno; cappelli e altri segni delle feste | – |
 | 5 | L'ipermercato che si vede dietro il menu | Le divise degli ultimi cinque ruoli, con la tavoletta | – |
