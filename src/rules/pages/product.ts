@@ -13,16 +13,17 @@ import { named } from '../plan/names'
 import type { State } from '../state'
 import { whyNotWork } from '../tasks/jobs'
 import { ALL_GOODS } from './order'
+import { asSeen } from './seen'
 
 export function product(state: State, { of }: PageRequest): ProductPage | null {
   const goods = ALL_GOODS.find(({ id }) => id === of)
   if (!goods || !canBuy(state, goods.id)) return null
-  const { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(state)(id)
+  const seen = asSeen(state), { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(seen)(id)
   const soldToday = state.history.goods.find((count) => count.product === id)?.today ?? 0
   return {
     page: 'product', at: state.now, product: id,
     coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf, soldToday: department === null ? null : soldToday,
-    carried, withCustomers: withCustomer, shelves: shelvesOf(state, goods), price: department === null ? null : tagOf(state, id),
+    carried, withCustomers: withCustomer, shelves: shelvesOf(seen, goods), price: department === null ? null : tagOf(state, id),
     can: { restock: whyNotWork(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
   }
 }

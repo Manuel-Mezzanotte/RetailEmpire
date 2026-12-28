@@ -107,6 +107,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(crowded, till, 1, 'paper-bags', 100)
   goToCheckout(crowded, customerAt(crowded, 10, 9))
   pass(crowded, 1)
+  const at = { ...lot(4, 12), side: 'north' } as const, bare = newShop()
+  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 6_000, value: 0 })
+  const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')]]
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
@@ -117,7 +120,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   ]
   // una notte saltata: è arrivata della merce e un frigo, e il proprietario ha montato uno scaffale
   const night = nightShop()
-  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
+  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
   assert.deepEqual([...all.flatMap(([, pages]) => pages.map(([aspect]) => aspect)), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [its, pages] of all) for (const [aspect, page] of pages) {

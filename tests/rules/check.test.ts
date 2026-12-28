@@ -12,6 +12,7 @@ import { planOf } from '../../src/rules/plan/plan'
 import { whyNotPlay } from '../../src/rules/possible'
 import { newId, type CauseTotal, type LedgerRow, type NoticeState, type VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
+import { planChanged } from '../../src/rules/walk/plan-changed'
 import { COLUMNS, ROWS, cellNumber, type Facing, type Place } from '../../src/shared/basics'
 import { customerAt } from './errands'
 import { E, put } from './placing'
@@ -225,8 +226,8 @@ test('un controllo sull’edificio si accorge di ciò che non sta nella griglia'
     ['un posto dello scarico in meno', 'ME-43', ({ crates }) => { crates.pop() }],
     ['un posto dello scarico fuori', 'ME-43', ({ crates }) => { crates[5] = FLOOR * 5 }],
     ['la via del camion fuori', 'CO-87', ({ truckWay }) => { truckWay[0] = -1 }],
-    ['una casella dipinta che non c’è', 'CO-39', ({ floorTints }) => { floorTints.push({ cell: -1, tint: 3 }) }],
-    ['un bordo dipinto che non c’è', 'CO-39', ({ wallTints }) => { wallTints.push({ edge: { col: 5, row: 0, floor: 0, side: 'west' }, tints: [3, null] }) }],
+    ['una casella dipinta che non c’è', 'CO-113', ({ floorTints }) => { floorTints.push({ cell: -1, tint: 3 }) }],
+    ['un bordo dipinto che non c’è', 'CO-113', ({ wallTints }) => { wallTints.push({ edge: { col: 5, row: 0, floor: 0, side: 'west' }, tints: [3, null] }) }],
   ] as const satisfies readonly (readonly [string, string, (plan: Plan) => void])[]) {
     const { state } = smallShop()
     spoil(state.plan)
@@ -238,6 +239,30 @@ test('un controllo sull’edificio si accorge di ciò che non sta nella griglia'
   state.plan.rooms.push({ use: 'back', cells: [FLOOR * 5 - 2, 2] })
   state.plan.pieces.push({ edge: { col: 121, row: 5, floor: 4, side: 'west' }, piece: 'structure-wall', paid: 0 })
   assert.equal(whyNotPlay(state), null)
+})
+
+test('un controllo sui muri si accorge di un buco, di due pezzi sullo stesso bordo, e di tinte su ciò che non c’è, diverse su un pezzo solo o fuori ordine', () => {
+  const wall = (col: number, row: number) => ({ ...at(col, row), side: 'north' as const }), floor = (col: number, row: number) => cellNumber(at(col, row))
+  type Plan = State['plan']
+  for (const [what, rule, spoil] of [
+    ['un muro che manca', 'CO-26', ({ pieces }) => { pieces.splice(pieces.findIndex(({ piece }) => piece === 'structure-wall'), 1) }],
+    ['un divisorio che manca', 'CO-26', ({ pieces }) => { pieces.splice(pieces.findIndex(({ piece }) => piece === 'structure-partition'), 1) }],
+    ['la porta sopra un muro', 'CO-128', ({ pieces }) => { pieces.find(({ piece, edge }) => piece === 'structure-wall' && edge.side === 'north' && edge.col === at(10, 12).col && edge.row === at(10, 12).row)!.piece = 'structure-wall-with-large-window' }],
+    ['il piazzale dipinto', 'CO-113', ({ floorTints }) => { floorTints.push({ cell: floor(5, 15), tint: 3 }) }],
+    ['lo scarico dipinto', 'CO-113', ({ floorTints }) => { floorTints.push({ cell: floor(16, 9), tint: 3 }) }],
+    ['un bordo dipinto senza muro', 'CO-113', ({ wallTints }) => { wallTints.push({ edge: wall(5, 5), tints: [3, null] }) }],
+    ['mezza porta dipinta', 'CO-115', ({ wallTints }) => { wallTints.push({ edge: wall(12, 12), tints: [3, null] }) }],
+    ['un bordo senza nessuna tinta', 'ricavato', ({ wallTints }) => { wallTints.push({ edge: wall(5, 12), tints: [null, null] }) }],
+    ['due caselle in disordine', 'ricavato', ({ floorTints }) => { floorTints.push({ cell: floor(6, 5), tint: 3 }, { cell: floor(5, 5), tint: 3 }) }],
+    ['due bordi in disordine', 'ricavato', ({ wallTints }) => { wallTints.push({ edge: wall(6, 12), tints: [3, null] }, { edge: wall(5, 12), tints: [3, null] }) }],
+    ['i muri in disordine', 'ricavato', ({ pieces }) => { pieces.reverse() }],
+  ] as const satisfies readonly (readonly [string, string, (plan: Plan) => void])[]) {
+    const { state } = smallShop()
+    spoil(state.plan)
+    planChanged(state)
+    // un divisorio manca a tutte e due le sue stanze
+    assert.deepEqual([...new Set(check(state).map((problem) => problem.rule))], [rule], what)
+  }
 })
 
 test('un controllo sugli arredi si accorge di uno fuori dalla griglia o in un piano che non c’è, e di un negozio senza ingressi (CO-32)', () => {
@@ -260,7 +285,7 @@ test('un controllo su ciò che si disegna si accorge di un simbolo, di un colore
   breaks('un simbolo sotto zero', ['PA-20'], ({ state }) => { Object.assign(state.shop, { symbol: -1 }) })
   breaks('il primo colore', ['PA-21'], ({ state }) => { state.shop.main = 30 })
   breaks('il secondo colore', ['PA-21'], ({ state }) => { state.shop.second = -1 })
-  breaks('la tinta di una casella', ['PA-21'], ({ state }) => { state.plan.floorTints.push({ cell: 5, tint: 30 }) })
+  breaks('la tinta di una casella', ['PA-21'], ({ state }) => { state.plan.floorTints.push({ cell: cellNumber(at(5, 5)), tint: 30 }) })
   breaks('la tinta di un muro', ['PA-21'], ({ state }) => { state.plan.wallTints.push({ edge: { ...at(3, 2), side: 'north' }, tints: [null, 30] }) })
   breaks('un terzo avatar', ['PA-23'], ({ owner }) => { Object.assign(owner, { look: 2 }) })
   breaks('un cliente con un vestito sotto zero', ['PA-23'], ({ state }) => {

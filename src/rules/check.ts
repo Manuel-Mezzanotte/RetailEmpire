@@ -1,7 +1,7 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS, PAYING, STEP_ASIDE, WALK_CELL } from '../catalog'
+import { LAST_LEVEL, LEDGER_DAYS, PAYING, STEP_ASIDE, WALK_CELL, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
@@ -19,7 +19,8 @@ import { isSomeoneInside, whyNotOpen } from './hours/opening'
 import { isWithin } from './hours/week'
 import { isForSale, rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
-import { buildPlan } from './plan/plan'
+import { FACINGS, cellBeside, edgeNumber, edgeOf, edgesFrom, fromRuns } from './plan/cells'
+import { buildPlan, planOf } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { waitingFor } from './plan/waiting'
 import { POSSIBLE, type Check, type Problem } from './possible'
@@ -232,6 +233,25 @@ function* noticesClose({ notices, now }: State): Iterable<Problem> {
   }
 }
 
+/**
+ * L'edificio è chiuso tutto intorno, e ogni bordo ha un pezzo solo (CO-26, CO-30, CO-128). Sono dipinti solo muri e pavimenti che ci sono, e un
+ * pezzo largo ha una tinta sola per lato (CO-115). Tutto si scrive in ordine di posto: se no lo stesso negozio avrebbe due impronte.
+ */
+function* buildingHolds(state: State): Iterable<Problem> {
+  const { rooms, pieces, floorTints, wallTints } = state.plan, plan = planOf(state), under = pieces.map(({ edge, piece }) => edgesFrom(edge, getStructure(piece).width ?? 1).map(edgeNumber))
+  const walls = under.flat(), indoors = new Set<number>()
+  if (new Set(walls).size !== walls.length) yield { rule: 'CO-128', says: 'due pezzi di muro sono sullo stesso bordo' }
+  for (const { use, cells } of rooms) if (use !== 'dock') for (const cell of fromRuns(cells)) {
+    indoors.add(cell)
+    if (FACINGS.some((side) => plan.rooms[cellBeside(cell, side)] !== plan.rooms[cell] && !plan.pieces.has(edgeNumber(edgeOf(cell, side))))) yield { rule: 'CO-26', says: `alla casella ${cell} manca un muro` }
+  }
+  const tints = new Map(wallTints.map(({ edge, tints }) => [edgeNumber(edge), tints])), sides = (edge: number): string => (tints.get(edge) ?? [null, null]).join()
+  if (floorTints.some(({ cell }) => !indoors.has(cell)) || ![...tints.keys()].every((edge) => plan.pieces.has(edge))) yield { rule: 'CO-113', says: 'è dipinto qualcosa che non c’è' }
+  if (under.some(([first, ...rest]) => rest.some((edge) => sides(edge) !== sides(first)))) yield { rule: 'CO-115', says: 'un pezzo largo ha due tinte dalla stessa parte' }
+  const inOrder = [under.map(([first]) => first), floorTints.map(({ cell }) => cell), wallTints.map(({ edge }) => edgeNumber(edge))].every((list) => list.every((one, at) => at === 0 || one > list[at - 1]))
+  if (!inOrder || wallTints.some((wall) => wall.tints[0] === null && wall.tints[1] === null)) yield { rule: 'ricavato', says: 'muri e tinte non sono in ordine di posto' }
+}
+
 /** Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso (regole.md, 3). */
 function* derivedAgain(state: State): Iterable<Problem> {
   const { plan, wakes, people, furniture } = beside(state)
@@ -265,5 +285,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]

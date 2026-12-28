@@ -45,6 +45,7 @@ export interface Reasons {
   readonly 'wall.closesBuilding': NoData
   readonly 'wall.lastEntrance': NoData
   readonly 'wall.same': { readonly piece: CatalogId }
+  readonly 'paint.outdoors': NoData                                             // CO-115: fuori si dipingono solo i muri
   readonly 'use.busy': NoData
   readonly 'use.queue': NoData
   readonly 'sell.onTheWay': NoData

@@ -1,10 +1,11 @@
-// Se un pezzo di muro può stare lì, e di che cosa prende il posto (CO-30, CO-32, CO-80, CO-128). Nella fase 1 sono i pezzi dei muri
-// esterni; quelli che stanno dentro, come divisori e porte interne, arrivano con la 2.
-import { getStructure } from '../../catalog'
+// Se un pezzo di muro può stare lì, e di che cosa prende il posto (CO-30, CO-32, CO-80, CO-128); e che cosa succede a toglierlo (CO-35).
+// Nella fase 1 sono i pezzi dei muri esterni; quelli che stanno dentro, come divisori e porte interne, arrivano con la 2.
+import { getFurniture, getStructure } from '../../catalog'
 import type { CatalogId, Cents, Edge } from '../../shared/basics'
 import type { Reason } from '../../shared/reasons'
-import { NOWHERE, cellsAcross, edgeNumber, edgesFrom } from '../plan/cells'
-import { buildPlan, roomUse, type Plan, type WallPiece } from '../plan/plan'
+import { NOWHERE, cellsAcross, edgeNumber, edgeOf, edgesFrom, opposite } from '../plan/cells'
+import { named } from '../plan/names'
+import { buildPlan, footprint, roomUse, type Placed, type Plan, type WallPiece } from '../plan/plan'
 import { backFor, isDoor } from '../plan/structure'
 import { tooPoor } from './furniture'
 import { closes, doorBlocked, trialOf } from './ways'
@@ -12,15 +13,15 @@ import { closes, doorBlocked, trialOf } from './ways'
 /** Il pezzo di muro che si ha in mano. Con `moving` si sposta quello che sta su quel bordo (CO-33). */
 export interface WallInHand { readonly piece: CatalogId; readonly moving?: Edge }
 
-const FULL_WALL: CatalogId = 'structure-wall'
-/** I pezzi che vanno su un muro esterno (CO-127). */
-const OUTER: readonly CatalogId[] = [
+const FULL_WALL: CatalogId = 'structure-wall', CANOPY: CatalogId = 'entrance-canopy'
+/** I pezzi che vanno su un muro esterno, nell'ordine di CO-127. */
+export const OUTER: readonly CatalogId[] = [
   FULL_WALL, 'structure-wall-with-window', 'structure-wall-with-large-window', 'structure-window', 'structure-door', 'structure-automatic-door',
 ]
 
-/** Che cosa succede mettendolo lì. Si legge prima del clic (CO-128). */
+/** Che cosa succede mettendolo lì, o togliendo quello che c'è. Si legge prima del clic (CO-128, SC-45). */
 export interface WallWork {
-  /** I pezzi di cui prende il posto, anche solo in parte. */
+  /** I pezzi di cui prende il posto, anche solo in parte; o quello che si toglie. */
   readonly covers: readonly WallPiece[]
   /** Che cosa si paga. Spostare è gratis (CO-33). */
   readonly price: Cents
@@ -33,9 +34,35 @@ export interface WallWork {
 export function checkWall(plan: Plan, item: WallInHand, edge: Edge, balance: Cents): Reason | null {
   const work = wallWork(plan, item, edge)
   if ('code' in work) return work
-  const trial = trialOf(buildPlan({ ...plan.structure, edges: work.edges }, plan.furniture))
+  const moved = item.moving && plan.pieces.get(edgeNumber(item.moving))
+  return hangsOn(plan, moved ? [...work.covers, moved] : work.covers) ?? whyNotAfter(plan, work) ?? tooPoor(work.price - work.back, balance)
+}
+/** «Demolisci» (SC-45): perché il pezzo che sta su quel bordo non si può togliere. Non si paga niente, quindi i soldi non contano. */
+export function checkRemoval(plan: Plan, edge: Edge): Reason | null {
+  const work = removalWork(plan, edge)
+  return 'code' in work ? work : hangsOn(plan, work.covers) ?? whyNotAfter(plan, work)
+}
+/** Perché un pezzo non si può cambiare con un altro, o non si può spostare, qualunque sia il posto: è ciò che spegne i pulsanti della sua scheda. */
+export function checkChange(plan: Plan, old: WallPiece): Reason | null { return OUTER.includes(old.piece) ? hangsOn(plan, [old]) : { code: 'impossible' } }
+export function checkMoving(plan: Plan, old: WallPiece): Reason | null { return old.piece === FULL_WALL ? { code: 'impossible' } : checkChange(plan, old) }
+/** Prima si toglie ciò che è appeso a uno di questi pezzi, e la pensilina sopra il suo ingresso (CO-31). Nella fase 1 non ce n'è ancora. */
+function hangsOn({ furniture }: Plan, pieces: readonly WallPiece[]): Reason | null {
+  const walls = new Set(pieces.flatMap(edgesOf).map(edgeNumber))
+  const doorways = new Set(pieces.filter(({ opens }) => opens).flatMap(edgesOf).flatMap(cellsAcross))
+  const hangs = ({ model, place }: Placed): boolean => {
+    const cells = footprint(model, place)
+    if (model === CANOPY) return cells.some((cell) => doorways.has(cell))
+    // sta nella sua casella, e il muro è dietro di lui (CO-44)
+    return getFurniture(model).stands === 'wall' && cells.some((cell) => walls.has(edgeNumber(edgeOf(cell, opposite(place.facing)))))
+  }
+  const first = furniture.find(hangs)
+  return first ? { code: 'sell.holds', furniture: named(first) } : null
+}
+/** A lavoro finito resta un ingresso (CO-32), le porte sono libere (CO-48), e ognuno arriva dove deve (CO-51). */
+function whyNotAfter(plan: Plan, { edges }: WallWork): Reason | null {
+  const trial = trialOf(buildPlan({ ...plan.structure, edges }, plan.furniture))
   if (!trial.doors.some(({ entrance }) => entrance)) return { code: 'wall.lastEntrance' }
-  return doorBlocked(trial) ?? closes(trial) ?? tooPoor(work.price - work.back, balance)
+  return doorBlocked(trial) ?? closes(trial)
 }
 
 export function wallWork(plan: Plan, { piece, moving }: WallInHand, edge: Edge): WallWork | Reason {
@@ -66,6 +93,17 @@ export function wallWork(plan: Plan, { piece, moving }: WallInHand, edge: Edge):
       { edge, piece, opens: isDoor(piece), back: moved?.back ?? backFor(price) },
     ],
   }
+}
+
+/** Il pezzo che sta su quel bordo se ne va, tutto intero: il muro si richiude da solo, gratis (CO-30), e torna la sua metà (CO-35). */
+export function removalWork(plan: Plan, edge: Edge): WallWork | Reason {
+  if (!isEdge(edge)) return { code: 'impossible' }
+  const old = plan.pieces.get(edgeNumber(edge))
+  if (!old) return { code: 'gone' }
+  if (old.piece === FULL_WALL) return { code: 'wall.closesBuilding' }
+  // un divisorio unisce due stanze, e una porta interna nella fase 1 non si può ricomprare
+  if (!OUTER.includes(old.piece)) return { code: 'impossible' }
+  return { covers: [old], price: 0, back: old.back, edges: [...plan.structure.edges.filter((other) => other !== old), ...edgesOf(old).map(fullWall)] }
 }
 
 /** I bordi che copre un pezzo. */
