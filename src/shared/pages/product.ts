@@ -10,6 +10,7 @@ export interface ProductPage extends PageBase {
   readonly coming: readonly Coming[]                           // in viaggio, una voce per consegna, dalla prima
   readonly dock: number; readonly stockroom: number; readonly displayed: number
   readonly soldToday: number | null                            // null per un materiale, che non si vende
+  readonly soldInWeek: number | null                           // negli ultimi sette giorni finiti, senza oggi; all'inizio in quelli che ci sono. null come sopra
   readonly carried: number; readonly withCustomers: number     // si leggono solo se ce ne sono (ME-10)
   readonly shelves: readonly ProductShelf[]                    // i suoi ripiani in sala, e per le buste le casse; se non ce n'è nessuno, «Non ha un ripiano in sala»
   readonly price: PriceTag | null                              // null per un materiale

@@ -13,6 +13,7 @@ export const STREAM = {
   needed: 24,         // di ogni prodotto che i clienti chiedono: oggi gli serve? (CL-144)
   listOrder: 25,      // di ogni prodotto che gli serve: in che ordine entra nella lista (CL-43)
   fromShelves: 26,    // di ogni posto della lista: si sceglie fra gli esposti o fra tutti (CL-40)
+  units: 27,          // di ogni articolo: quanti pezzi (CL-12)
   maxPrice: 29,       // di ogni articolo: il prezzo massimo (SO-06)
 } as const
 export type Stream = (typeof STREAM)[keyof typeof STREAM]

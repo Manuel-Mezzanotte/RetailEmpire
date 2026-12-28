@@ -220,7 +220,7 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
   const shop = newShop(), product = (of: string): ProductPage => ask<ProductPage>(shop, 'product', { of })
   const { shelves, ...spaghetti } = product('spaghetti')
   assert.deepEqual(spaghetti, {
-    page: 'product', at: shop.now, product: 'spaghetti', coming: [], dock: 0, stockroom: 60, displayed: 92, soldToday: 0, carried: 0, withCustomers: 0,
+    page: 'product', at: shop.now, product: 'spaghetti', coming: [], dock: 0, stockroom: 60, displayed: 92, soldToday: 0, soldInWeek: 0, carried: 0, withCustomers: 0,
     price: { cost: 100, advised: 140, price: 140 }, can: { restock: null },
   })
   assert.deepEqual(shelves.map(({ furniture: { model, number }, shelf, units, holds, assigned }) => [model, number, shelf, units, holds, assigned]), [
@@ -233,7 +233,7 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
   assert.deepEqual([product('polenta').can.restock, product('fresh-pasta').can.restock], [{ code: 'restock.nothing', product: 'polenta' }, { code: 'restock.nothing', product: 'fresh-pasta' }])
   // le buste non si vendono: non hanno un prezzo né un «oggi», e i loro ripiani sono le casse
   const bags = product('paper-bags')
-  assert.deepEqual([bags.price, bags.soldToday, bags.displayed, bags.shelves.map(({ furniture: { model, number }, units, holds }) => [model, number, units, holds])], [null, null, 840, [['checkout-compact', 1, 340, 500], ['checkout-compact', 2, 500, 500]]])
+  assert.deepEqual([bags.price, bags.soldInWeek, bags.soldToday, bags.displayed, bags.shelves.map(({ furniture: { model, number }, units, holds }) => [model, number, units, holds])], [null, null, null, 840, [['checkout-compact', 1, 340, 500], ['checkout-compact', 2, 500, 500]]])
   run(shop, 60)
   const { soldToday, withCustomers, displayed, carried, stockroom, dock } = product('fresh-milk')
   assert.ok((soldToday ?? 0) > 0)

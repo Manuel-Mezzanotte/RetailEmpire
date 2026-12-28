@@ -480,7 +480,7 @@ export interface ShelfCard {
 | `sign` | – | L'insegna (SC-64): nome e simbolo si leggono e basta, i colori sono due di `COMPANY_TINTS`, sempre diversi. Con «Annulla» la pagina rimanda i due che aveva trovato. È tutto gratis, quindi non ha `can` |
 
 - **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
-- **I pezzi venduti negli ultimi sette giorni** (SC-84) sono *da costruire*: un campo in più di `product`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
+- **I pezzi venduti negli ultimi sette giorni** (SC-84) sono `soldInWeek`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
 - **Il collo di buste che si ordina sempre** (ME-113): per quell'ordine `can.pay` non è mai `order.noRoom` né `money.short`, `dock` lo conta, e `after` è sotto zero se i soldi non bastano: lì non è `null`. `crates` di `dock` ha un settimo posto solo mentre lì c'è il collo.
 - **`skipped`** non ha `delivery.arrived` fra i suoi avvisi 💡: *perché* quell'avviso conta i colli di tutto il giorno, e accanto a quelli del salto sarebbe un altro numero.
 - **La lista dei lavori** (PA-128, SC-231):

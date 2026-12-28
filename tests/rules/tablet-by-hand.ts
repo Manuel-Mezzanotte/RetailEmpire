@@ -210,9 +210,9 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     const page = read<ProductPage>({ page: 'product', of: product }), { dock, stockroom, displayed, carried, withCustomers } = whereSeen(product)
     const shelves = seen.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready').flatMap((piece) => piece.shelves.flatMap(({ label, product: here, units }, index) =>
       (label === product || here === product ? [{ furniture: named(piece), shelf: index + 1, units: here === product ? units : 0, holds: fitsIn(piece.model, product), assigned: label === product }] : [])))
-    const { coming, soldToday, can, ...rest } = page
-    same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, page.shelves, can.restock], [
-      dock, stockroom, displayed, carried, withCustomers, book.deliveries.flatMap(({ arrives, goods }) => goods.flatMap((one) => (one.product === product ? [{ units: one.units, arrives }] : []))), product === BAGS ? null : 0, shelves,
+    const { coming, soldToday, soldInWeek, can, ...rest } = page
+    same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, soldInWeek, page.shelves, can.restock], [
+      dock, stockroom, displayed, carried, withCustomers, book.deliveries.flatMap(({ arrives, goods }) => goods.flatMap((one) => (one.product === product ? [{ units: one.units, arrives }] : []))), ...(product === BAGS ? [null, null] : [0, 0]), shelves,
       shelves.some(({ assigned }) => assigned) ? book.whyNotWork({ kind: 'restockProduct', product }) : HIDDEN,
     ])
     told('Rifornisci tutti', can.restock)

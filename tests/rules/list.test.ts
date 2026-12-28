@@ -3,14 +3,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, apply, fingerprint, pack, readPage, unpack, type State } from '../../src/rules'
+import { goToCheckout, isServed, waitsAt } from '../../src/rules/checkout/line'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
+import { getById } from '../../src/rules/state'
 import { giveTask } from '../../src/rules/tasks/tasks'
 import { cellNumber, type Id } from '../../src/shared/basics'
 import type { Command, OwnerWork } from '../../src/shared/commands'
+import type { DockPage } from '../../src/shared/pages/dock'
 import type { TasksPage } from '../../src/shared/pages/tasks'
 import type { Reply } from '../../src/shared/reasons'
-import { doNow, inHand, label, restock, standAt, takeBack, work } from './errands'
+import { customerAt, doNow, inHand, label, restock, standAt, takeBack, work } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
 import { atDock, onShelves, toDock, toShelf } from './stock'
@@ -110,6 +113,15 @@ test('PA-128: ne aspettano dieci al massimo, oltre a quello in corso; «Rimetti 
   while (state.tasks.length > 10) pass(state, 0.1)
   assert.deepEqual([atDock(state)[0], inHand(state)], [['penne', 24], []])
   must(state, build(parcels[10]))
+  // anche la merce che nessun lavoro porta più si rimette a posto con la lista piena: così sono dodici
+  must(state, drop(state, 0))
+  must(state, restock(shelf, 1))
+  must(state, move(state, state.tasks.length - 1, 0))
+  while (inHand(state).length === 0) pass(state, 0.1)
+  must(state, drop(state, 0))
+  for (let index = 0; state.tasks.length < 11; index++) must(state, build(put(state, [SHELF, 2 + index, 8, S], 'parcel')))
+  must(state, work({ kind: 'putBack' }))
+  assert.deepEqual([state.tasks.length, state.tasks[0].work.kind], [12, 'putBack'])
   sound(state)
 })
 
@@ -207,6 +219,25 @@ test('PA-129: un lavoro in attesa si guarda quando tocca a lui; se non si può p
   state.dock[0] = null
   while (says().startsWith('a')) advance(state, state.now + 100)
   assert.equal(says(), 'b')
+})
+
+test('PA-129, CL-90: chi aspetta non ha ancora cominciato: una cassa apre quando tocca a «Servi», e chi era in fila a quella chiusa ci va', () => {
+  const { state, a, one, two } = shop()
+  put(state, ['storage-rack-small', 16, 2, S])
+  const person = customerAt(state, 7, 9)
+  goToCheckout(state, person)
+  pass(state, 5)
+  assert.equal(waitsAt(state, person), two, 'la più vicina, perché non è aperta nessuna')
+  for (const its of [build(a), work({ kind: 'store' }), serve(one)]) must(state, its)
+  const page = (): DockPage => readPage(state, { page: 'dock' }) as DockPage, isOpen = (): boolean => isServed(state, getById(state.furniture, one, 'la cassa'))
+  assert.deepEqual([page().coming, page().can.store, isOpen()], [false, { code: 'work.listed' }, false])
+  while (state.tasks.length > 2) { assert.equal(waitsAt(state, person), two); pass(state, 0.1) }
+  assert.deepEqual([page().coming, page().can.store, isOpen()], [true, { code: 'impossible' }, false])
+  while (state.tasks.length > 1) { assert.equal(waitsAt(state, person), two); pass(state, 0.1) }
+  assert.equal(isOpen(), true)
+  // ci va subito, molto prima che il proprietario arrivi
+  pass(state, 0.1)
+  assert.deepEqual(state.lines.map(({ checkout }) => checkout), [one])
 })
 
 test('PA-129: un oggetto venduto porta via i lavori che lo aspettavano, e quello in corso; gli altri restano', () => {
