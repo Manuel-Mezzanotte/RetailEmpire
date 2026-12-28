@@ -195,3 +195,40 @@ test('i numeri di SC-E1: la cassa costa 600 € e arriva tra 2 ore, poi lo scaff
     }
   }, NEW)
 })
+
+test('SC-43: «Sposta» usa la stessa barra, con scritto «Gratis»: vale per ciò che è in viaggio, per un pacco e per un arredo montato; con Esc resta dov’era', async () => {
+  const open = async (page: Page, name: string, col: number, row: number): Promise<void> => {
+    const { x, y } = await point(page, col, row)
+    await page.mouse.click(x, y)
+    await card(page, name).waitFor()
+  }
+  const move = async (page: Page, name: string, from: readonly [number, number], to: readonly [number, number]): Promise<void> => {
+    await open(page, name, ...from)
+    await button(page, 'Sposta').click()
+    await placing(page).getByText('Gratis', { exact: true }).waitFor()
+    assert.equal(await card(page, name).count(), 0)
+    // è uno solo: Maiusc non c'è
+    assert.deepEqual((await lines(placing(page))).slice(1), ['Gratis', 'R', 'Ruota', 'G', 'Griglia', 'Esc', 'Annulla'])
+    const { x, y } = await point(page, ...to)
+    await page.mouse.move(x, y)
+    await page.mouse.click(x, y)
+    await placing(page).waitFor({ state: 'detached' })
+    await open(page, name, ...to)
+    await page.keyboard.press('Escape')
+  }
+  await inShop(async (page) => {
+    const before = await page.locator('header').first().getByText(/€$/).innerText()
+    await move(page, 'Cassa 1', [9, 9], [9, 6])
+    await move(page, 'Scaffale a parete piccolo 1', [2, 2], [7, 2])
+    await balance(page, before)
+    // con Esc non cambia niente (CO-67)
+    await open(page, 'Scaffale a parete piccolo 1', 7, 2)
+    await button(page, 'Sposta').click()
+    const { x, y } = await point(page, 5, 2)
+    await page.mouse.move(x, y)
+    await page.keyboard.press('Escape')
+    await placing(page).waitFor({ state: 'detached' })
+    await open(page, 'Scaffale a parete piccolo 1', 7, 2)
+  }, 'rules=real&game=first-furniture')
+  await inShop((page) => move(page, 'Scaffale a parete piccolo 1', [2, 2], [7, 2]), 'rules=real&game=first-delivery')
+})

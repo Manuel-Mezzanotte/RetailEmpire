@@ -65,7 +65,7 @@ test('SC-134: la riga dello stato dice sempre fino a quando vale, e cambia appen
   })
 })
 
-test('SC-135: cliccando un giorno si scelgono «Chiuso», le fasce o «24 ore», e «Copia su tutti» lo ripete; vale subito, anche con le regole vere', async () => {
+test('SC-135, SC-06: cliccando un giorno si scelgono «Chiuso», le fasce o «24 ore», e «Copia su tutti» lo ripete; vale subito, anche con le regole vere', async () => {
   for (const how of ['', 'rules=real&game=full-plan']) {
     await inShop(async (page) => {
       await page.mouse.move(640, 400)

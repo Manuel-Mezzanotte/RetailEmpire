@@ -103,3 +103,22 @@ test('SC-44: nella finestra più piccola la barra non copre i comandi della vist
     assert.ok(whole.x > view.x + view.width && whole.x + whole.width < 1152, JSON.stringify({ whole, view }))
   }, NEW)
 })
+
+test('i numeri di SC-E11: il primo giorno una vetrata da 60 € porta il saldo da 1.500 a 1.440 €, e demolendola ne tornano 30', async () => {
+  await inShop(async (page) => {
+    await balance(page, '1.500 €')
+    await take(page, 'Vetrata nel muro esterno')
+    const { x, y } = await front(page, 4)
+    await page.mouse.click(x, y)
+    await balance(page, '1.440 €')
+    // il pezzo è ancora in mano
+    assert.equal(await pieces(page).nth(3).getAttribute('aria-pressed'), 'true')
+    await page.keyboard.press('Escape')
+    await bar(page).waitFor({ state: 'detached' })
+    await page.mouse.click(x, y)
+    await button(page, 'Demolisci').click()
+    await page.getByText('Ti torna la metà: 30 €').waitFor()
+    await page.getByRole('region', { name: 'Vetrata nel muro esterno' }).getByRole('button', { name: 'Demolisci' }).click()
+    await balance(page, '1.470 €')
+  }, NEW)
+})
