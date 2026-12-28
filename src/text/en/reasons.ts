@@ -107,6 +107,10 @@ export const reasons: ReasonTexts = {
   'store.nothing': 'There’s nothing at the loading dock',
   'putBack.nothing': 'You’re not carrying anything',
 
+  // la lista dei lavori: PA-128
+  'work.listed': 'Queued',
+  'work.full': 'The list is full',
+
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'You can’t get there from here.',
   'open.nothing': 'To open, you need a checkout and paper bags.',

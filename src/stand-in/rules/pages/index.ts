@@ -26,6 +26,7 @@ import { sale } from './sale'
 import { sign } from './sign'
 import { skipped } from './skipped'
 import { stockroom } from './stockroom'
+import { tasks } from './tasks'
 import { truck } from './truck'
 import { wall } from './wall'
 
@@ -46,7 +47,7 @@ export const PAGES = {
   bar, build, quote, wallQuote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer, opening,
 } as const satisfies Readonly<Record<string, FakePage>>
 /** Quelle che hanno solo gli esempi, e rispondono sempre con quello pieno: non seguono il negozio finto. Quando una impara a farlo, con `read`, passa in `PAGES`. */
-export const EXAMPLES = { skipped, prices, account, ledger, level, wall, sign } as const satisfies Readonly<Record<string, Examples>>
+export const EXAMPLES = { skipped, prices, account, ledger, level, wall, sign, tasks } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {

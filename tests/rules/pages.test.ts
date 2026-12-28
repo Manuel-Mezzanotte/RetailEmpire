@@ -9,8 +9,9 @@ import { moveUnits } from '../../src/rules/goods/move'
 import { transportFor } from '../../src/rules/goods/transport'
 import { openNow } from '../../src/rules/hours/opening'
 import { gaveUp } from '../../src/rules/money/days'
+import { ownerOf } from '../../src/rules/people/owner'
 import { addFurniture } from '../../src/rules/plan/furniture'
-import { getById } from '../../src/rules/state'
+import { getById, newId } from '../../src/rules/state'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
 import type { PageBase, PageRequest } from '../../src/shared/pages'
@@ -106,7 +107,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
-  const all: readonly (readonly [State, Compared])[] = [[state, real], [later, money], [bare, building], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
+  const checkout = read(crowded, 'furniture', till), who = ownerOf(crowded).id
+  for (const work of [{ kind: 'serve', station: till }, { kind: 'restockProduct', product: 'rice' }] as const) crowded.tasks.push({ id: newId(crowded), work, who, trip: null, toFill: [] })
+  const all: readonly (readonly [State, Compared])[] = [[state, real], [later, money], [bare, building], [crowded, [['checkout', checkout], ['tasks', read(crowded, 'tasks')]]]]
   assert.deepEqual([...all.flatMap(([, pages]) => pages.map(([aspect]) => aspect)), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [its, pages] of all) for (const [aspect, page] of pages) {
