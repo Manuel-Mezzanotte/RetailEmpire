@@ -73,5 +73,5 @@ export type WorldEvent =
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
           replaces?: Readonly<{ piece: CatalogId; back: Cents }>; after?: Cents }   // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
-      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint | null }
+      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     >)

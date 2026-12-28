@@ -80,6 +80,7 @@ export const reasons: ReasonTexts = {
   'wall.closesBuilding': 'Exterior walls enclose the building',
   'wall.lastEntrance': 'You need at least one entrance',
   'wall.same': ({ piece }) => `Already here: ${nameOf(piece).en}`,
+  'paint.outdoors': 'Outside, only the walls can be painted',
   'use.busy': 'It’s in use: wait until it’s free',
   'use.queue': 'Finish serving the line first',
   'sell.onTheWay': 'It’s still on its way',

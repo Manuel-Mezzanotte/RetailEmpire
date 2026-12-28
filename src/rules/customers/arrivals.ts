@@ -6,6 +6,7 @@ import { STREAM, pick } from '../../shared/dice'
 import { goToCheckout, isAtCheckout } from '../checkout/line'
 import { isStorage } from '../goods/storage'
 import { canBuy, isAsked } from '../growth/open'
+import { priceOf } from '../money/prices'
 import { accepts, type Visit } from '../money/accept'
 import { sentAway } from '../money/days'
 import { enter } from '../people/people'
@@ -93,18 +94,18 @@ function photograph(state: State): PhotoState {
 const TO_THE_SHOP: Facing = 0
 
 /**
- * Esce di casa solo se gli serve qualcosa (CL-39, CL-40), e se ne prenderebbe almeno una ai prezzi di oggi o a quelli consigliati (CL-12),
- * che finché non si possono cambiare sono gli stessi. L'aspetto è a turno, non a sorte (AS-81). 💡 La fotografia di un giorno in cui nessuna
+ * Esce di casa solo se gli serve qualcosa (CL-39, CL-40), e se ne prenderebbe almeno una ai prezzi di oggi o a quelli consigliati (CL-12): chi
+ * trova tutto più caro viene, e se ne va per il prezzo. L'aspetto è a turno, non a sorte (AS-81). 💡 La fotografia di un giorno in cui nessuna
  * famiglia aveva ancora avuto un ripiano si rifà: chi assegna il primo scaffale a negozio aperto vede entrare qualcuno.
  */
 function setOff(state: State, visit: Visit): void {
   const { visits, seed } = state
   if (!visits.photo || visits.photo.asked.length === 0) visits.photo = photograph(state)
   const list = listOf(seed, visit, visits.photo)
-  if (!list.some((product) => accepts(state, visit, product, getProduct(product).price))) return
+  if (!list.some((product) => accepts(state, visit, product, Math.min(priceOf(state, product), getProduct(product).price)))) return
   const person = enter(state, {
     kind: 'customer', look: visit.group % LOOKS, wardrobe: WARDROBE, cell: wayInTo(planOf(state)), facing: TO_THE_SHOP,
-    visit: { ...visit, list: list.map((product) => ({ product, units: 1, went: null })), taken: [], aim: null, leaving: false },
+    visit: { ...visit, list: list.map((product) => ({ product, units: 1, went: null })), taken: [], aim: null, moment: null, leaving: false },
   })
   setWake(state, 'person', person, state.now)
 }

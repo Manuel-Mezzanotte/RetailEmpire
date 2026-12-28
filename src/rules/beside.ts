@@ -1,6 +1,7 @@
 // Ciò che sta accanto allo stato, e non dentro: ciò che si ricava, ciò che serve solo alla vista, e la pausa (docs/tecnica/regole.md, 1
 // e 3). Non si salva e non conta nell'impronta. Nasce da solo la prima volta che serve, anche per una partita appena riaperta.
 import type { Id } from '../shared/basics'
+import type { Skip } from './hours/skip'
 import type { Icon } from './notices/icons'
 import type { State } from './state'
 import type { Plan } from './plan/plan'
@@ -20,6 +21,8 @@ export interface Beside {
   watchNow: boolean
   /** Le icone sopra gli arredi che la vista conosce; `null` finché nessuno le ha chieste. */
   icons: ReadonlyMap<Id, Icon> | null
+  /** Il salto in corso, o l'ultimo da quando si è aperta la partita (PA-83). */
+  skip: Skip | null
   /** Le novità che aspettano `takeFrame`. */
   readonly news: News
   /** I posti di persone e arredi nei messaggi alla vista. */
@@ -32,7 +35,7 @@ const BESIDE = new WeakMap<State, Beside>()
 export function beside(state: State): Beside {
   let side = BESIDE.get(state)
   if (!side) {
-    side = { paused: true, plan: null, wakes: null, roomFreed: false, watchNow: false, icons: null, news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
+    side = { paused: true, plan: null, wakes: null, roomFreed: false, watchNow: false, icons: null, skip: null, news: { changes: [], tracts: [] }, people: new Slots(state.people), furniture: new Slots(state.furniture) }
     BESIDE.set(state, side)
   }
   return side

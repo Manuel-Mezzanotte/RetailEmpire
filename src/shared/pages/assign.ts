@@ -8,7 +8,7 @@ export interface AssignPage extends PageBase {
   readonly id: Id; readonly model: CatalogId; readonly number: number
   readonly shelves: readonly number[]                          // i ripiani di cui si parla, da 1
   readonly label: CatalogId | null                             // il cartellino di adesso, se lo hanno uguale tutti
-  readonly choices: readonly Suitable[]                        // ciò che ci può stare: in cima quello che aspetta un posto, o sta arrivando, poi il resto
+  readonly choices: readonly Suitable[]                        // ciò che ci può stare, sempre nell'ordine del catalogo: un clic vale subito, e l'elenco non si muove
   readonly unfit: readonly Unfit[]                             // «Non adatti qui», ognuno con il suo motivo (ME-102)
   readonly can: Can<'free'>                                    // «Nessun prodotto»: non c'è se nessuno dei ripiani scelti ha un cartellino
 }

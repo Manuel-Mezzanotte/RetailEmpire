@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { COLUMNS, cellNumber, lot } from '@/shared/basics'
+import { COLUMNS, cellNumber, lot, type Edge } from '@/shared/basics'
 import type { Change } from '@/shared/frame'
 import { ACTION } from '@/shared/frame'
 import type { Held } from '@/shared/world'
@@ -597,6 +597,16 @@ test('AS-54: i muri stanno su con un pezzo di muro o il pennello delle pareti in
   assert.equal(up(), true)
 })
 
+test('AS-142, SC-45: guardando che cosa si demolirebbe i muri stanno su, o il pezzo rosso si alzerebbe da un muro basso', async () => {
+  const page = await shop(), up = () => page.painter.scene?.wallsUp
+  page.world.preview({ spots: [{ floor: lot(5, 5) }], tint: 12 })
+  assert.equal(up(), false)
+  page.world.preview({ remove: { ...lot(5, 12), side: 'north' } })
+  assert.equal(up(), true)
+  page.world.preview(null)
+  assert.equal(up(), false)
+})
+
 // ------------------------------------------------------------ il mouse
 test('SC-38: un clic destro breve manda il proprietario in quella casella; uno lungo, o trascinato, no', async () => {
   const page = await shop()
@@ -831,12 +841,89 @@ test('CO-115: il pennello non esce dalle stanze; con «tutta la stanza» ne pren
   page.pointAt(...middle(5, 15))
   page.click()
   assert.equal(page.told('brush').length, 0)
+  page.world.hold({ brush: 'floor', whole: true })
+  // due caselle della stessa stanza sono la stessa stanza: ha un nome solo
+  for (const [col, row] of [[5, 5], [9, 9]]) { page.pointAt(...middle(col, row)); page.click() }
+  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [1, 2].map(() => ({ room: lot(2, 2), all: 'floor' })))
+})
+
+test('CO-115: con il pennello delle pareti conta il muro che si vede: da dentro è la sala, da fuori tutto l’esterno; senza muro niente', async () => {
+  const page = await shop(), spots = () => page.told('brush').flatMap((told) => told.spots), outside = { room: { col: 1, row: 1, floor: 0 }, all: 'walls' }
+  page.world.hold({ brush: 'walls', whole: false })
+  // il muro della facciata: z 77. Appena dentro, appena fuori, e in mezzo alla sala
+  for (const z of [76.9, 77.1, 71.95]) { page.pointAt(54.5, z); page.click() }
+  const edge = { ...lot(7, 12), side: 'north' }
+  assert.deepEqual(spots(), [{ wall: edge, side: 0 }, { wall: edge, side: 1 }])
   page.world.hold({ brush: 'walls', whole: true })
-  page.pointAt(...middle(5, 5))
+  for (const z of [76.9, 77.1, 71.95]) { page.pointAt(54.5, z); page.click() }
+  assert.deepEqual(spots().slice(2), [{ room: lot(2, 2), all: 'walls' }, outside])
+  // prima del clic si sa già che cosa si dipingerebbe: lo dice la riga intorno
+  page.pointAt(54.5, 77.1)
+  page.frames(1)
+  assert.deepEqual(page.painter.scene?.brush, outside)
+})
+
+test('CO-115: chi prova a dipingere per terra fuori, o allo scarico, legge il perché: una volta per clic, e non trascinando fin lì', async () => {
+  const page = await shop(), whys = () => page.told('held').map(({ why, at }) => [why?.code, at])
+  page.world.hold({ brush: 'floor', whole: false })
+  // passarci sopra non basta
+  page.pointAt(...middle(16, 9))
+  page.frames(2)
+  assert.deepEqual(whys(), [])
+  for (const [col, row] of [[16, 9], [5, 15]]) { page.pointAt(...middle(col, row)); page.click() }
+  page.frames(2)
+  assert.deepEqual(whys(), [['paint.outdoors', null], ['paint.outdoors', null]])
+  assert.equal(page.told('brush').length, 0)
+  // un gesto cominciato in sala che esce dalla porta dipinge ciò che può, e basta
+  page.pointAt(...middle(11, 10))
+  page.down()
+  page.pointAt(...middle(11, 14))
+  page.frames(1)
+  page.up()
+  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ floor: lot(11, 10) }, { floor: lot(11, 11) }])
+  assert.equal(whys().length, 2)
+  // con il pennello delle pareti in mezzo alla stanza non c'è niente da spiegare
+  page.world.hold({ brush: 'walls', whole: false })
+  page.pointAt(54.5, 71.95)
   page.click()
-  page.pointAt(...middle(5, 15))
+  assert.equal(whys().length, 2)
+})
+
+test('CO-119: dopo «Applica» le tinte provate restano finché non arriva l’edificio dipinto; dopo un no si continua a provare', async () => {
+  const page = await shop(), scene = page.painter.scene ?? assert.fail(), trying = { spots: [{ floor: lot(5, 5) }], tint: 12 }, structure = startStructure()
+  page.world.preview(trying)
+  page.world.answer({ ok: false, why: { code: 'impossible' } })
+  assert.deepEqual([scene.preview, scene.applied], [trying, false])
+  page.world.answer({ ok: true })
+  // la pagina ha finito, ma il negozio dipinto non è ancora arrivato: tornare al colore di prima sarebbe un lampo
+  page.world.preview(null)
+  page.frames(3)
+  assert.deepEqual([scene.preview, scene.applied], [trying, true])
+  page.world.frame(frame(2, 480_000, [], [{ is: 'structure', at: 480_000, structure }], { paused: true }))
+  page.frames(2)
+  assert.deepEqual([scene.preview, scene.applied], [null, false])
+  // se non arriva mai, dopo tre secondi si torna a ciò che c'è davvero
+  page.world.preview(trying)
+  page.world.answer({ ok: true })
+  page.frames(170)
+  assert.equal(scene.preview, trying)
+  page.frames(15)
+  assert.equal(scene.preview, null)
+  // annullare prima di «Applica» è subito
+  page.world.preview(trying)
+  page.world.preview(null)
+  assert.equal(scene.preview, null)
+})
+
+test('CO-119: il sì a un arredo comprato non è il sì alle tinte che si stanno provando', async () => {
+  const page = await shop(), scene = page.painter.scene ?? assert.fail()
+  page.world.preview({ spots: [{ floor: lot(5, 5) }], tint: 12 })
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(6, 6))
+  page.frames(40)
   page.click()
-  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ room: lot(5, 5), all: 'walls' }], 'fuori non c’è una stanza da dipingere')
+  page.world.answer({ ok: true, made: 9 })
+  assert.equal(scene.applied, false)
 })
 
 test('CO-115: a ovest della griglia non c’è niente da dipingere, nemmeno se dall’altra parte c’è una stanza', async () => {
@@ -849,13 +936,20 @@ test('CO-115: a ovest della griglia non c’è niente da dipingere, nemmeno se d
   assert.equal(page.told('brush').length, 0)
 })
 
-test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il colore di partenza', async () => {
-  const structure = startStructure()
+test('CO-116: il contagocce dice la tinta del pavimento e delle pareti, anche se nessuno le ha mai dipinte; fuori non c’è niente da copiare', async () => {
+  const structure = startStructure(), wall: Edge = { ...lot(5, 2), side: 'north' }
   structure.floorTints[0][cellNumber(lot(6, 6))] = 12
-  const page = await shop({ structure })
+  const page = await shop({ structure: { ...structure, wallTints: [{ edge: wall, tints: [null, 16] }] } }), tints = () => page.told('tint').map(({ tint }) => tint)
   page.world.hold({ dropper: true })
-  for (const col of [6, 7]) { page.pointAt(...middle(col, 6)); page.click() }
-  assert.deepEqual(page.told('tint').map(({ tint }) => tint), [12, null])
+  for (const [col, row] of [[6, 6], [7, 6], [16, 9], [5, 15]]) { page.pointAt(...middle(col, row)); page.click() }
+  // la sala nasce grigio chiaro, la tinta 3
+  assert.deepEqual(tints(), [12, 3])
+  for (const side of [1, 0] as const) { page.painter.thingAt = () => ({ wall, side }); page.click() }
+  assert.deepEqual(tints().slice(2), [16, 0])
+  // sopra un arredo non prende il pavimento che ci sta sotto
+  page.painter.thingAt = () => ({ furniture: 7 })
+  page.click()
+  assert.equal(tints().length, 4)
 })
 
 // ------------------------------------------------------------ la vista

@@ -1,19 +1,22 @@
 'use client'
 
 import { cn } from 'cn'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import type { Time } from '@/shared/basics'
 import type { AccountPage, AccountRow, Cause } from '@/shared/pages/account'
+import type { OwnerSaying } from '@/shared/pages/saying'
 import { dayOf } from '@/shared/slots'
-import { finance, format } from '@/text'
+import { finance, format, type Language } from '@/text'
+import { placeName } from '../cards/chosen-name'
 import { Miniature } from '../game/miniature'
 import { ProductName } from '../game/names'
 import { useLastPage, useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
 import { goalOf } from '../notices/goal'
 import { Back, PageName, usePageName } from '../parts/back'
-import { Button, IconButton } from '../parts/button'
+import { Button, IconButton, leaveAfterClick } from '../parts/button'
+import { Icon } from '../parts/icon'
 import { Info } from '../parts/info'
 import { Scroller } from '../parts/scroller'
 
@@ -45,7 +48,7 @@ export function Account({ day, onDay }: AccountProps) {
         </header>
         <div className="flex min-h-0 flex-1 gap-between">
           <Money rows={page.rows} />
-          <Customers page={page} />
+          <Customers key={page.day} page={page} />
         </div>
       </div>
     </PageName>
@@ -96,17 +99,56 @@ export function Customers({ page: { receipts, without, causes, closing } }: { re
     </Part>
   )
 }
-function Why({ cause: { cause, product, customers, goTo } }: { readonly cause: Cause }) {
-  const { controls } = useShop(), { buttons, words } = useTexts(finance).account, from = usePageName(), goal = goalOf(goTo)
+/** Un motivo in una riga. Cliccandolo si apre la fotografia dell'ultimo caso (CL-99), se c'è ancora. */
+function Why({ cause: one }: { readonly cause: Cause }) {
+  const { controls } = useShop(), { buttons, words } = useTexts(finance).account, from = usePageName(), [isOpen, setOpen] = useState(false)
+  const { cause, product, customers, lost, moment, goTo } = one, goal = goalOf(goTo), why = words[cause]({ customers, lost })
   return (
-    <li className="flex items-center gap-3 border-t border-border py-2">
+    <li className="flex items-start gap-3 border-t border-border py-2">
       <Miniature model={product} className="size-11 shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="font-semibold"><ProductName product={product} /></div>
-        <p className="text-sm text-muted-foreground">{words[cause]({ customers })}</p>
+        {/* il pulsante sta accanto al nome: sotto, la causa ha tutta la larghezza */}
+        <div className="flex items-center justify-between gap-3 font-semibold">
+          <ProductName product={product} />
+          {goal && <Button tone="quiet" size="small" onClick={() => controls.go(goal, from)}>{buttons.goThere}</Button>}
+        </div>
+        {moment === null ? <p className="text-sm text-muted-foreground">{why}</p> : (
+          <button
+            type="button" aria-expanded={isOpen}
+            className="-ml-1 flex min-h-8 cursor-pointer items-center gap-1 rounded-lg pr-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent"
+            onClick={(event) => {
+              leaveAfterClick(event)
+              setOpen(!isOpen)
+            }}
+          >
+            <Icon of={isOpen ? ChevronDown : ChevronRight} />{why}
+          </button>
+        )}
+        {isOpen && <Moment of={one} />}
       </div>
-      {goal && <Button tone="quiet" size="small" onClick={() => controls.go(goal, from)}>{buttons.goThere}</Button>}
     </li>
+  )
+}
+
+/** Che cosa stavi facendo, al passato. TypeScript non può legare da sé il codice ai suoi dati: li tiene insieme il tipo di `then`. */
+function sayOwner(then: OwnerSaying, language: Language): string {
+  const text = finance[language].moment.owner.words[then.code] as string | ((data: OwnerSaying) => string)
+  return typeof text === 'string' ? text : text(then)
+}
+/** Com'era il negozio quando se n'è accorto. Gli arredi sono solo nominati: da allora possono essere stati venduti, e dove si va lo dice «Portami lì». */
+function Moment({ of: one }: { readonly of: Cause }) {
+  const { words } = useTexts(finance).moment, language = useLanguage()
+  if (one.moment === null) return null
+  const said = one.cause === 'price' ? [words.price(one.moment)] : [
+    one.moment.shelf ? words.shelf({ furniture: one.moment.shelf.furniture, place: placeName(one.moment.shelf.furniture.model, one.moment.shelf.shelf, language) }) : words.noShelf,
+    words.goods(one.moment),
+    sayOwner(one.moment.owner, language),
+  ]
+  return (
+    <div className="mt-1 border-l-2 border-border pl-3 text-sm">
+      <p className="text-muted-foreground">{words.last(one.moment)}</p>
+      {said.map((sentence) => <p key={sentence}>{sentence}</p>)}
+    </div>
   )
 }
 

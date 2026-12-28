@@ -16,12 +16,14 @@ import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
 import { Noises, type Source } from './noises'
+import type { Part } from './painting'
+import { cellFacing, firstOf, roomIn, tintAt } from './painting'
 import type { EdgeSeen } from './picking'
 import { byWall, judge } from './placing'
 import { Playback } from './playback'
 import { inWords, report } from './report'
 import type { About } from './things'
-import { aboutOf, boxOf, sameAbout, sameThing, tintOf, whereIs } from './things'
+import { aboutOf, boxOf, pieceAt, sameAbout, sameThing, whereIs } from './things'
 
 export type Settings = Parameters<World['settings']>[0]
 export type Look = Parameters<World['view']>[0]
@@ -39,11 +41,13 @@ export interface Scene {
   over: Thing | null
   selected: Thing | null
   preview: Preview | null
+  /** Le regole hanno già detto di sì a ciò che si prova: resta così finché non arriva la cosa vera, ma non è più da scegliere. */
+  applied: boolean
   /** Dove si è mandato il proprietario: un cerchietto che dura `MARK` secondi (SC-38). */
   mark: { readonly cell: Cell; left: number } | null
-  /** La casella o il bordo che il pennello dipingerebbe. */
+  /** Che cosa dipingerebbe il pennello, o da che cosa prenderebbe il colore il contagocce. */
   brush: PaintSpot | null
-  /** I muri stanno su: per il pulsante, o da soli con un pezzo di muro o il pennello in mano (AS-54, AS-142). */
+  /** I muri stanno su: per il pulsante, o da soli con un pezzo di muro o il pennello in mano, e guardando che cosa si demolirebbe (AS-54, AS-142). */
   readonly wallsUp: boolean
 }
 
@@ -96,6 +100,8 @@ const FLY_DISTANCE = 16
 const UNSEEN = { points: 10, time: 500 }
 /** Ogni quanti metri si guarda che cosa c'è sotto il pennello: così un gesto veloce non salta nessuna casella. */
 const BRUSH_STEP = 0.4
+/** Quanto può tardare ciò che le regole hanno accettato, in secondi: come per una sagoma. */
+const LONGEST_WAIT = 3
 /** Ciò che si può volere contro un muro: sta sul pavimento di una stanza, o appeso. Sul piazzale i muri non contano. */
 const BY_WALLS: readonly string[] = ['floor', 'wall']
 
@@ -127,6 +133,8 @@ class Stage implements Staged, Gestures {
   private brushAt: { x: number; y: number } | null = null
   private readonly painted = new Set<string>()
   private spots: PaintSpot[] = []
+  /** Quanto può ancora aspettare ciò che le regole hanno accettato, in secondi. */
+  private keeping = 0
   /** Ciò che si è appena detto alla pagina, per non ripeterlo. */
   private told = { heldAt: '', asked: false }
   /** Ciò che si è detto della cosa sotto il mouse. */
@@ -152,11 +160,11 @@ class Stage implements Staged, Gestures {
     if (this.scene) { this.scene.play.open(all); this.scene.noises.open() }
     else {
       const { camera: view, hand } = this
-      const up = (): boolean => this.look.walls === 'high' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls')))
+      const up = (): boolean => this.look.walls === 'high' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls'))) || (!!this.scene?.preview && 'remove' in this.scene.preview)
       const play = new Playback(all)
       this.scene = {
         play, camera: view, hand, noises: new Noises(play, view, this.tell), settings: this.now, look: this.look,
-        over: null, selected: null, preview: null, mark: null, brush: null, get wallsUp() { return up() },
+        over: null, selected: null, preview: null, applied: false, mark: null, brush: null, get wallsUp() { return up() },
       }
     }
     const { scene } = this
@@ -251,11 +259,21 @@ class Stage implements Staged, Gestures {
     this.dirty = true
   }
   preview(what: Preview | null): void {
-    if (this.scene) this.scene.preview = what
+    const { scene } = this
+    // dopo «Applica» la pagina non prova più niente, ma le tinte vere arrivano un attimo dopo: fino ad allora restano queste
+    if (scene && !(scene.applied && !what)) {
+      scene.preview = what
+      scene.applied = false
+    }
     this.dirty = true
   }
+  /** Se la mano non aspettava niente, la risposta era per ciò che si prova: «Applica», o «Demolisci». */
   answer(reply: Reply): void {
     const { scene, hand: { asked } } = this
+    if (reply.ok && !asked && scene?.preview) {
+      scene.applied = true
+      this.keeping = LONGEST_WAIT
+    }
     this.hand.answer(reply)
     // i muri si sentono quando cambiano: chi li toglie lo fa dalla loro scheda
     if (scene && asked && (!reply.ok || 'model' in asked.what)) scene.noises.hear(reply.ok ? 'place' : 'denied', middleOf(asked.what, asked.at))
@@ -306,6 +324,7 @@ class Stage implements Staged, Gestures {
     const still = play.clock.still, lived = still ? 0 : seconds
     play.tick(lived, (change) => {
       hand.arrived(change)
+      if (change.is === 'structure' && scene.applied) this.applied(scene)
       if (change.is === 'structure') this.camera.setLot(landOf(change.structure.lots))
       // dove si è cliccato c'era un arredo: il segno va dove il proprietario arriva davvero (SC-38)
       if (change.is === 'path' && scene.mark && change.cells.length) scene.mark = { ...scene.mark, cell: cellFrom(change.cells[change.cells.length - 1]) }
@@ -318,6 +337,7 @@ class Stage implements Staged, Gestures {
     if (play.broken) this.resync()
     // ciò che sparisce da solo va cancellato, e in pausa nessun altro ridisegna
     if (hand.tick(seconds)) this.dirty = true
+    if (scene.applied && (this.keeping -= seconds) <= 0) this.applied(scene)
     if (scene.mark && (scene.mark.left -= seconds) <= 0) { scene.mark = null; this.dirty = true }
     const moved = this.camera.tick(seconds)
     scene.noises.tick(seconds)
@@ -326,6 +346,13 @@ class Stage implements Staged, Gestures {
     if (this.pointerMoved || this.dirty || moved !== 'still' || !still) this.lookUnder(scene)
     if (!this.dirty && still && moved === 'still' && !scene.mark && !hand.accepted.length) return
     this.dirty = this.painter.draw(seconds, lived)
+  }
+
+  /** La cosa vera è arrivata, o ha tardato troppo: ciò che si provava non serve più. */
+  private applied(scene: Scene): void {
+    scene.preview = null
+    scene.applied = false
+    this.dirty = true
   }
 
   /** Che cosa c'è sotto il puntatore: al massimo una volta per fotogramma. */
@@ -355,14 +382,16 @@ class Stage implements Staged, Gestures {
       this.tell({ is: 'over', x: 0, y: 0, thing: null, about: null })
     }
     if (!what) return
-    if ('brush' in what) {
-      const before = scene.brush && spotKey(scene.brush)
-      scene.brush = this.pointer ? this.spotAt(what, this.pointer.x, this.pointer.y) : null
-      if ((scene.brush && spotKey(scene.brush)) !== before) this.dirty = true
-      if (this.pressed === 'brush') this.stroke(what)
+    if ('brush' in what || 'dropper' in what) {
+      const { pointer } = this, spot = pointer && ('brush' in what ? this.spotAt(what, pointer.x, pointer.y) : this.dropperAt(pointer.x, pointer.y))
+      // lo stesso posto resta lo stesso oggetto: chi disegna guarda solo quello
+      if ((spot && spotKey(spot)) !== (scene.brush && spotKey(scene.brush))) {
+        scene.brush = spot
+        this.dirty = true
+      }
+      if (this.pressed === 'brush' && 'brush' in what) this.stroke(what)
       return
     }
-    if ('dropper' in what) return
     // la sagoma sta sempre sotto il puntatore, anche quando a muoversi è la vista: si compra solo dove si vede verde
     const moved = this.aim(scene, what)
     if (!hand.at) {
@@ -433,6 +462,8 @@ class Stage implements Staged, Gestures {
       this.brushAt = null
       // il primo punto si colora subito: al prossimo fotogramma il mouse può essere già lontano
       this.stroke(what)
+      // fuori un pavimento non si dipinge: chi ci prova legge il perché, una volta per clic. Trascinando fin lì, no: si capisce già
+      if (what.brush === 'floor' && !this.painted.size && this.camera.ground(at.x, at.y)) this.say(at, { is: 'held', what, at: null, why: { code: 'paint.outdoors' } })
       return
     }
     this.pressed = 'camera'
@@ -455,8 +486,8 @@ class Stage implements Staged, Gestures {
       return
     }
     if ('dropper' in hand.what) {
-      const near = this.painter.thingAt(at.x, at.y), tint = tintOf(scene.play, near)
-      if (tint !== undefined) this.say(at, { is: 'tint', tint })
+      const part = this.dropperAt(at.x, at.y)
+      if (part) this.say(at, { is: 'tint', tint: tintAt(scene.play.shop.structure, part) })
       return
     }
     if ('brush' in hand.what || this.unseen) return
@@ -507,13 +538,25 @@ class Stage implements Staged, Gestures {
     this.spots = []
   }
   private spotAt(what: Extract<Held, { brush: string }>, x: number, y: number): PaintSpot | null {
-    const { scene } = this, ground = this.camera.ground(x, y)
-    if (!scene || !ground) return null
-    const cell = cellAt(ground.x, ground.z, this.look.floor), indoors = scene.play.shop.roomAt(cell) !== 0
-    if (what.whole) return indoors ? { room: cell, all: what.brush } : null
-    if (what.brush === 'floor') return indoors ? { floor: cell } : null
+    const { scene } = this
+    if (!scene) return null
+    const { structure } = scene.play.shop
+    if (what.brush === 'floor') {
+      const ground = this.camera.ground(x, y), cell = ground && cellAt(ground.x, ground.z, this.look.floor)
+      if (!cell || !roomIn(structure, cell)) return null
+      return what.whole ? { room: firstOf(structure, cell), all: 'floor' } : { floor: cell }
+    }
     const near = this.painter.edgeAt(x, y)
-    return near && { wall: near.edge, side: near.side }
+    if (!near || !pieceAt(scene.play, near.edge)) return null
+    // la stanza di una parete è quella da cui la si vede
+    return what.whole ? { room: firstOf(structure, cellFacing(near.edge, near.side)), all: 'walls' } : { wall: near.edge, side: near.side }
+  }
+  /** La parete o la casella di cui il contagocce prenderebbe il colore: ciò che si vede lì, non ciò che ci sta dietro (CO-116). */
+  private dropperAt(x: number, y: number): Part | null {
+    const { scene } = this, thing = scene && this.painter.thingAt(x, y)
+    if (!thing) return null
+    if ('wall' in thing) return { wall: thing.wall, side: thing.side }
+    return 'cell' in thing && roomIn(scene.play.shop.structure, thing.cell) ? { floor: thing.cell } : null
   }
 
   // ------------------------------------------------------------ di suo

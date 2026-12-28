@@ -23,7 +23,7 @@ export type Open = Readonly<
   | { is: 'tablet'; section: Section }
   | { is: 'card'; of: Subject; shelf: number | null }               // la scheda di una cosa, già su un ripiano se si è cliccato quello (SC-36)
   | { is: 'notices'; week: boolean }                                // la finestrella della campana: gli avvisi da sistemare, o quelli di sette giorni (SC-124)
-  | { is: 'opening' }                                               // la finestrella dello stato: aprire, chiudere (SC-133)
+  | { is: 'opening'; show: 'now' | 'skipped' }                      // la finestrella dello stato: aprire, chiudere, gli orari, il salto (SC-133), o il riepilogo di uno appena fatto (SC-137)
   | { is: 'placing'; model: CatalogId; price: Cents; quote: Quote | null }   // un arredo da comprare, in mano; il preventivo cambia con il saldo
   | { is: 'moving'; what: Named }                                   // uno da spostare: è gratis (CO-65)
 >
@@ -39,6 +39,8 @@ export type Beside = Readonly<
   | { is: 'ghost'; why: Reason | null }                             // SC-41: il prezzo, o perché lì non si può
   | { is: 'refusal'; why: Reason; above: boolean }                  // SC-39: nel negozio accanto al puntatore, in un riquadro sopra il pulsante
 >
+/** Un salto, mentre il tempo corre: da quando è partito, a che ora è arrivato, fino a quando va (SC-137). */
+export interface Skipping { readonly from: Time; readonly now: Time; readonly until: Time }
 export type About = NonNullable<Extract<WorldEvent, { is: 'over' }>['about']>
 
 export interface Now {
@@ -48,6 +50,8 @@ export interface Now {
   readonly beside: Beside | null
   readonly wallsUp: boolean
   readonly grid: boolean
+  /** `null` se non si sta saltando. Finché dura si vede solo la sua finestrella, e nient'altro si apre o si comanda (PA-84). */
+  readonly skipping: Skipping | null
   /** Quali avvisi della pagina si sono già letti: alle regole non si dice, perché non li conoscono. */
   readonly readHere: ReadHere
 }
@@ -97,6 +101,10 @@ export interface Controls {
   give(command: Command, button: Point, heard?: (done: boolean) => void): void
   /** Un clic su ciò che sta sopra il negozio, in quel punto. Se è il primo di un doppio clic e lì intanto è rimasto il negozio, il secondo non vale. */
   clicked(at: Point): void
+  /** Il tempo corre verso la prossima apertura: a che ora è arrivato. */
+  skipping(now: Time, until: Time): void
+  /** C'è di nuovo il negozio intero: se si stava saltando si è arrivati, e si legge che cosa è successo intanto. */
+  skipped(): void
   /** Ciò che il negozio dice del mouse. */
   hear(event: WorldEvent): void
   /** Si chiude la partita. */
@@ -117,7 +125,7 @@ interface Step { readonly name: string; readonly open: Open; readonly kept: Reme
 
 /** `memory`: dov'è rimasto il tablet, sezione per sezione. `report`: a chi dire che qualcosa si è rotto. */
 export function createControls(rules: RulesClient, world: World, memory: Memory, report: (error: unknown) => void): Controls {
-  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false, readHere: {} }
+  let state: Now = { open: { is: 'nothing' }, back: null, beside: null, wallsUp: false, grid: false, skipping: null, readHere: {} }
   // le pagine da cui si è saltati, una dietro l'altra. Chi apre qualcosa da sé comincia una strada nuova
   let way: readonly Step[] = []
   // gli avvisi che la finestrella ha fatto vedere, ognuno con la sua ora
@@ -177,6 +185,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
 
   /** Apre una cosa, e quella di prima si chiude da sé. `along`: la strada fatta per arrivarci. */
   function show(open: Open, along: readonly Step[] = []): void {
+    if (state.skipping) return
     const before = state.open
     settle()
     if (isInHand(before)) {
@@ -202,6 +211,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     show({ is: 'notices', week: false })
   }
   function go(goal: Goal, from: string | null): void {
+    if (state.skipping) return
     const along = from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }]
     if (goal.to === 'card') {
       show({ is: 'card', of: goal.of, shelf: goal.shelf ?? null }, along)
@@ -241,7 +251,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       if (state.open.is === 'notices') show({ is: 'nothing' })
       else openNotices()
     },
-    toggleOpening() { show({ is: state.open.is === 'opening' ? 'nothing' : 'opening' }) },
+    toggleOpening() { show(state.open.is === 'opening' ? { is: 'nothing' } : { is: 'opening', show: 'now' }) },
     openNotices,
     showWeek(on) { set({ open: { is: 'notices', week: on } }) },
     saw({ id, since }) { seen.set(id, since) },
@@ -304,7 +314,19 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       clicked = { at, forget: setTimeout(() => { clicked = null }, DOUBLE.within) }
     },
 
+    skipping(now, until) {
+      // di solito è già aperta: il pulsante è lì
+      if (state.open.is !== 'opening') show({ is: 'opening', show: 'now' })
+      set({ skipping: { from: state.skipping?.from ?? now, now, until } })
+    },
+    skipped() {
+      if (!state.skipping) return
+      set({ skipping: null })
+      show({ is: 'opening', show: 'skipped' })
+    },
+
     hear(event) {
+      if (state.skipping && (event.is === 'pick' || event.is === 'walkTo')) return
       // sopra il negozio c'è il tablet: un clic che arriva adesso è cominciato prima che si aprisse, e non conta (SC-03)
       if (event.is === 'pick' && (state.open.is === 'tablet' || (clicked && Math.hypot(event.x - clicked.at.x, event.y - clicked.at.y) <= DOUBLE.near))) return
       if (event.is === 'walkTo' && state.open.is === 'tablet') return

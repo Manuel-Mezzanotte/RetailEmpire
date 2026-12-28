@@ -1,7 +1,9 @@
 // Un negozio finto che va da solo, attaccato alla vista senza processo delle regole: per guardare il disegno e per misurarlo.
 // Va avanti con i fotogrammi, quindi due volte dallo stesso istante si vedono le stesse cose.
 import { STEP } from '../../catalog'
+import type { Command } from '../../shared/commands'
 import type { NewGame } from '../../shared/envelopes'
+import type { Reply } from '../../shared/reasons'
 import type { World, WorldEvent } from '../../shared/world'
 import { FakeShop } from '../rules'
 import type { AnyShop } from './real-shop'
@@ -11,6 +13,8 @@ const GAME: NewGame = { shop: 'Bottega di prova', symbol: 0, main: 24, second: 2
 export interface RunningShop {
   /** Da dare a `createWorld` insieme al resto: le regole finte capiscono il clic destro. */
   hear(event: WorldEvent): void
+  /** Un ordine, come lo darebbe la pagina: la risposta arriva anche alla vista. */
+  apply(command: Command): Reply
   readonly paused: boolean
   pause(on: boolean): void
   close(): void
@@ -41,8 +45,16 @@ export async function runShop(world: World, camera: Parameters<World['open']>[1]
     shop.apply({ do: 'time.pause', on })
     world.frame({ step: ++step, pace: 1, ...shop.takeFrame() })
   }
+  const apply = (command: Command): Reply => {
+    const reply = shop.apply(command)
+    world.answer(reply)
+    return reply
+  }
   return {
+    apply,
     hear(event) {
+      // un pezzo di muro resta in mano: se ne mette un altro (CO-22)
+      if (event.is === 'place' && 'piece' in event.what && 'side' in event.at) apply({ do: 'wall.put', piece: event.what.piece, at: event.at, cost: 0, value: 0 })
       if (event.is === 'walkTo') shop.apply({ do: 'owner.go', to: event.cell })
       // nel gioco è la pagina ad aprire una scheda: qui basta vedere che cosa resta scelto
       if (event.is === 'pick') world.select('cell' in event.thing || 'wall' in event.thing ? null : event.thing)

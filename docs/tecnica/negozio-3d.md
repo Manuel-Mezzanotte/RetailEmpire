@@ -100,6 +100,7 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   models, model, fetching, shaper, plain       i .glb, anche a partita aperta, e le scatole al posto di ciò che manca
   network.ts                quanto si aspetta la rete quando tace
   ground, building, walls            pavimento e terreno, muri tagliati, dove sta ogni muro
+  window-light                       la striscia di luce davanti ai vetri, vista dall'alto
   gardens, surroundings              che cosa c'è intorno all'isolato, e dove; alberi e case che si nascondono, e la loro ombra
   furniture, fitting, doors          arredi fusi, come si stringono contro un muro, ante
   goods, shelving, stock             merce e colli, posti sui ripiani, quanti pezzi si vedono
@@ -112,9 +113,11 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   in-hand, ghosts           le sagome: quella in mano, e come si disegnano tutte
   parcels                   dall'ordine all'arredo pronto: sagoma, scatole, arredo che cresce
   marks, signs              i segni a terra; le scritte sopra gli arredi
+  room                      le caselle da lasciare libere davanti a ciò che si ha in mano
+  painting                  che cosa colora un colpo di pennello, e di che tinta è una parte; lo usa anche il comando
+  brushwork, contour        l'edificio con le tinte che si provano; la riga intorno a ciò che cambierà
   icons, icon-cards, above, takings       le icone sopra gli arredi e come sono disegnate; come ci si scosta da teste e scritte; l'incasso accanto alla cassa
   passing, gates            chi si scosta da chi, e verso chi si gira; quando si aprono le porte dell'edificio
-  room                      le caselle da lasciare libere davanti a ciò che si ha in mano
   tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
@@ -339,7 +342,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - Sparisce e torna in un quarto di secondo, a puntini, e torna solo quando è fuori di un metro: sul confine non va e viene. 💡
   - Lampioni e pensiline, dalla fase 2, seguiranno lo stesso conto. ❓
 - **I muri stanno sulla linea fra due caselle** (CO-05). Quali pezzi esistono, e da che altezza comincia il vetro, è in CO-127; spessore, altezza e angoli sono in [modelli.md](modelli.md), 2 e 3.1. Quelli esterni il gioco li mette 8 cm più in fuori: la faccia interna sta sulla linea, e dentro non tolgono spazio a nessuno. ✅
-- **I pilastrini** chiudono solo gli angoli che sporgono, uno per angolo, alto come il più alto dei suoi due lati. ✅ *Perché uno:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio. In un angolo che rientra due muri esterni si incrociano da soli.
+- **I pilastrini** chiudono solo gli angoli che sporgono, uno per angolo, alto come il più alto dei suoi due lati. ✅ *Perché uno:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio. In un angolo che rientra due muri esterni si incrociano da soli. Dove un divisorio finisce contro un muro esterno che prosegue dritto, un pilastrino sottile gli copre la testa, con il colore della stanza in cui sporge: senza, si vedeva un filo del colore della stanza accanto. ✅
 - **Sono fusi come gli arredi**, un piano alla volta: una forma opaca e una di vetro. Ogni vertice sa da che parte dell'edificio sta (nord, est, sud, ovest o dentro) e che tinta ha. Cambiando un pezzo si rifà tutto il piano: 0,7 ms con mille pezzi. ✅ La tinta è del bordo, non del pezzo: una vetrata messa al posto di un muro la tiene (CO-128).
 - **I muri esterni dalla parte della telecamera si abbassano** a 0,9 m, gli altri restano interi (AS-54). ✅ Se la telecamera gira, salgono e scendono in un quarto di secondo. 💡 Ogni lato dell'edificio ha un numero solo, l'altezza del taglio: lo shader schiaccia lì ciò che sta sopra. L'ombra resta sempre quella del muro intero. ✅
 - **Il bordo del taglio dice che cosa c'è sotto.** Di solito è scuro, e fa capire dov'è il muro. Dove c'è un vetro è azzurro chiaro. Non prende né luce né ombra. ✅ *Perché:* il vetro di una finestra comincia più in alto del taglio. Senza quel segno, sulla facciata, cioè dove si guarda sempre, le finestre non si vedrebbero mai.
@@ -401,9 +404,11 @@ La luce del cielo è più forte dove mancano i riflessi, altrimenti Media e Bass
 
 **La luce dalle finestre** (CO-127). Davanti a ogni vetro di un muro esterno c'è una striscia chiara: di giorno dentro, sul pavimento (fase 1); di notte la stessa striscia fuori, sul terreno (fase 2). Quanto è lunga lo dice CO-127. È un disegno, non una luce vera: ✅
 
-- **Una texture vista dall'alto**, 10 punti per metro, con un numero solo: sopra la metà la striscia è dentro, sotto è fuori. Pavimento, terreno, arredi e persone la leggono secondo il posto in cui si trovano. Salendo si spegne: a un metro e mezzo da terra non c'è più.
+- **Una texture vista dall'alto**, 10 punti per metro, con un numero solo: sopra la metà la striscia è dentro, sotto è fuori. Pavimento, terreno, arredi e persone la leggono secondo il posto in cui si trovano. Salendo si spegne: a un metro e mezzo da terra non c'è più. Per ora la legge solo il pavimento. 💡
+- **Va dritta, e si ferma al primo muro.** Sfuma in 40 cm di lato e in fondo, dove intorno è buio; contro il vetro, contro un muro e fra due vetrate accanto no. Si ridisegna solo quando cambia un pezzo di muro. 💡
 - **Di giorno si tinge il pavimento, non si aggiunge luce.** Il suo colore va a metà strada verso un giallo caldo, `#ffebad`. *Perché:* le piastrelle chiare sono già quasi bianche, e la luce aggiunta non si vedeva. Così si vede bene su piastrelle, legno e pavimento grigio. ✅
 - **I vetri fanno ombra come il muro.** Se lasciano passare il sole si vedono due disegni di luce uno sull'altro, uno dritto e uno storto. ✅
+- **La striscia schiarisce l'ombra del muro** in cui cade, dell'80%. ✅ *Perché:* il sole viene da sud, e davanti alla facciata la striscia sta per metà nell'ombra: lì, tinta e basta, sembrava una macchia sul pavimento. Approvato dal direttore il 27/12.
 
 ### 5.4 La notte (dalla fase 2)
 
@@ -479,16 +484,19 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
 - Sotto ci sono il rettangolo dell'ingombro, la griglia da un metro e una freccia: indica il fronte o, in una corsia, da che parte vanno le auto (AS-101). Il colore non è mai l'unico segnale: ci sono anche la spunta o il motivo, scritto (CO-41).
 - **Le caselle da lasciare libere** (CO-47, SC-41) sono quadrati di 90 cm con gli angoli tondi, uno per casella: verde chiarissimo se va bene, rosso `#f0453a` se no. Quali sono lo dice `spaceFor` ([regole.md](regole.md), 7), una volta per ogni giudizio del posto e non a ogni fotogramma. Una casella di là da un muro si dipinge anche lei, rossa: dice che da quella parte c'è il muro. ✅
   - **Una rossa si vede anche attraverso ciò che la copre.** *Perché:* di solito a coprirla è proprio l'arredo che la occupa, e a terra ne spuntava solo un filo. Sono gli stessi segni a terra disegnati una seconda volta, solo dove c'è qualcosa davanti: una chiamata in più, e solo mentre ce n'è una rossa. ✅
-  - Se il posto non va perché toglie lo spazio a un altro arredo, le caselle di quello in mano restano chiare: rossa è la sagoma, e quale arredo è lo dice il motivo scritto. 💡
+  - **Se il posto non va per colpa di un altro arredo**, è rossa anche la casella che gli si toglierebbe, solo quella e solo per quel motivo (`place.noFront`). Lo stesso per due casse che avrebbero davanti la stessa casella (`place.linesMeet`, CL-91): è rossa quella contesa. *Perché:* con due casse vicine il nome nella frase non basta. Se la casella persa sta tutta sotto la sagoma, però, si vede soltanto un rosso più pieno. ✅
 - **Se il posto è valido lo decidono le regole**, con le stesse funzioni che usa il Worker: `checkPlacement` per gli arredi e `checkWall` per i pezzi di muro ([regole.md](regole.md), 7). Il mondo le chiama quando il puntatore cambia casella, quando la cosa gira e quando cambiano la pianta o il saldo. Il primo motivo che riceve (CO-54, CO-80) lo manda alla pagina, con il punto dello schermo in cui scriverlo (SC-41). 💡
 - **Si compra sempre e solo dove si vede verde** (CO-40). La sagoma resta sotto il puntatore anche a mouse fermo, quando a muoversi è la vista: con i tasti, durante un volo, se cambia la finestra. Ogni casella nuova si giudica subito. *Perché:* il clic guarda sotto il puntatore, e la sagoma rimasta indietro mostrava un altro posto. ✅
 - **Chi punta un muro lo vuole lì davanti** (CO-40, `placing.ts`): vale la casella accanto a quel muro, dalla parte da cui si guarda, e chi ha le spalle gliele dà da solo, coi muri alti e bassi. Se da quella parte non può stare mai, perché è fuori o in un'altra stanza, va dall'altra: di un muro abbassato si vede proprio la faccia di fuori. In un angolo un arredo largo si sposta quanto basta per starci. Con R lo si gira lo stesso, e resta così finché il muro guarda da quella parte. Una gondola o una cassa, a cui ci si affaccia da due parti, tiene il suo verso. ✅ *Perché:* il punto del pavimento dietro il muro è fuori, e la sagoma era sempre rossa.
 - **E solo dopo averlo visto** (CO-42): per i primi 10 punti, o per mezzo secondo vero, un clic non posa ciò che si è appena preso. Si conta da dov'era il puntatore in quel momento, anche se stava sul tablet: per questo il mondo lo segue in tutta la pagina. Vale quando si preme, non quando si lascia. ✅
 - **La copia della pianta sta nel mondo:** nasce dallo stato completo (`planFrom`) e segue i messaggi (`applyToPlan`). Alle funzioni si passano anche il saldo, altrimenti la sagoma sarebbe verde senza i soldi, e ciò che si sta spostando, che non deve intralciare sé stesso (CO-65).
 - **Un clic, un pezzo** (CO-22, SC-42). Dopo il clic un arredo lascia la mano vuota, a meno di tenere premuto Maiusc (CO-42). Restano in mano da soli, girati allo stesso modo e fino a Esc, i pezzi di muro, le porzioni di edificio, i rivestimenti e tutto ciò che sta piatto sul piazzale. Niente si costruisce trascinando: si trascina solo il pennello delle tinte (CO-115).
+- **Dipingere si vede subito** (CO-115, CO-119). Il mondo rifà pavimenti e muri con le tinte che la pagina sta provando (`preview`), con la stessa funzione del comando, `paintWith`: così ciò che si vede è ciò che verrà. Dopo «Applica» le tinte provate restano finché non arriva l'edificio vero, al massimo tre secondi. ✅
+  - **Una riga chiara, con un filo scuro ai lati, gira intorno a tutta la zona** e non a ogni pezzo: è larga 12 cm, e almeno 5 punti dello schermo. Un'altra sta intorno a ciò che è sotto il pennello, che finché non è dipinto è anche un po' più chiaro. Una chiamata sola, e solo mentre si dipinge. ✅
+  - **La riga sta 3 cm davanti al muro e si ferma un dito sotto la cima.** *Perché:* così passa dentro l'insegna e gli scaffali a parete, e loro la coprono. Con la spinta verso chi guarda che si usa per i segni a terra, da lontano usciva dal pannello dell'insegna. ✅
 - **Le corsie sono arredi come gli altri** (CO-83, fase 2). I cinque pezzi, da 266 a 270, hanno ognuno la sua sagoma, con la freccia, e R li gira: quale mettere e dove lo sceglie il giocatore. Se il pezzo in mano si unirebbe a un altro, si vede già il tratto fra i due (4.7). Che cosa manca a un posto auto lo dicono le regole (CO-129). 💡
 - **Con «Sostituisci»** (SC-49, fase 2) la sagoma dell'arredo nuovo non segue il mouse: sta ferma al posto del vecchio. Il vecchio intanto esce dal suo quadro, con la merce che ha sopra; con Esc ci torna. 💡
-- **I muri sono fusi**, quindi un pezzo solo non si può colorare da sé. Quando si cambia (CO-128) o si demolisce (SC-45), quel pezzo si toglie dalla forma del piano. Al suo posto si disegna la sagoma: verde o rossa quella del pezzo nuovo, rossa quella del pezzo da demolire. Se il pezzo che c'era è più largo sparisce tutto, e torna quando la sagoma va altrove. ✅ Demolire è ancora da provare. 💡
+- **I muri sono fusi**, quindi un pezzo solo non si può colorare da sé. Quando si cambia (CO-128) o si demolisce (SC-45), quel pezzo si toglie dalla forma del piano. Al suo posto si disegna la sagoma: verde o rossa quella del pezzo nuovo, rossa quella del pezzo da demolire. Se il pezzo che c'era è più largo sparisce tutto, e torna quando la sagoma va altrove. ✅
 - **Alla conferma le regole ricontrollano**, perché un attimo dopo possono essere cambiati i soldi o un altro arredo. Finché non arriva la risposta un altro clic non conta: così un doppio clic compra una volta sola. Se è un no, la sagoma diventa rossa con il motivo e resta in mano. Se è un sì, resta disegnata finché non arriva la cosa vera, circa un decimo di secondo dopo: altrimenti sparirebbe e ricomparirebbe. 💡 Le persone non bloccano mai una posa: si spostano loro (CO-50), come dice la sezione 7.6.
 - **Il contorno** è chiaro, con fuori un filo scuro di un punto: è spesso 1,5 punti su ciò che il mouse indica e 3 su ciò che è scelto, a qualunque distanza e in ogni qualità (AS-101). Una chiamata segna dove sta l'oggetto (`stencil`); una seconda ne disegna 16 o 24 copie, spostate di poco sullo schermo in otto direzioni, e ne tiene solo ciò che esce dal segno. ✅ *Perché non un oggetto gonfiato:* agli spigoli vivi di uno scaffale la riga resta aperta; un guscio rovesciato, poi, lascia righe anche dentro. Se gli arredi sono tanti, come un reparto da dipingere (guida 26), prima si fondono in un blocco solo. 💡
 - **La riga sta un filo più avanti dell'oggetto**, tre volte il suo spessore: alla base la coprirebbe il pavimento. Chi passa davvero davanti la copre lo stesso. ✅
@@ -594,6 +602,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **La vista lo anticipa** al contatto, nell'istante `touch` che ogni gesto dichiara ([modelli.md](modelli.md), 8.5). Il cliente toglie il suo pezzo, e gli altri uguali uno ogni quarto di secondo; chi rifornisce fa comparire una parte dei pezzi a ogni presa. Sul ripiano si vede il numero delle regole, più o meno questi anticipi. 💡 *Perché:* altrimenti la mano tornerebbe indietro vuota, e il pezzo sparirebbe mezzo secondo dopo.
 - **A ogni presa di chi rifornisce si vede passare un pezzo** ✅, per tutti quelli di quella presa. Esce dal collo a terra, piccolo la metà, e in un quarto di secondo è nella mano; davanti a un'anta in 0,4, perché il collo sta più in là. Poi segue la mano, e nell'ultimo decimo e mezzo va al suo posto: ci arriva quando la mano tocca, insieme agli altri. Chi riporta in magazzino fa il contrario: dal ripiano alla mano, e da lì nel collo. *Perché:* sul ripiano i pacchi comparivano dal niente, con la mano vuota.
 - **Fra la mano e il collo il pezzo fa un arco, e gira intorno a chi lavora.** Conta dove si vede il corpo, non la casella: davanti a un'anta fa mezzo metro di lato, e il pezzo gli passava in mezzo. ✅ Una prova lo segue in ogni fotogramma, su cinque arredi e con le regole vere.
+- **La scheda segue gli stessi pezzi**, ma li conta con il tempo trascorso e non con le prese: fra i due numeri può esserci una presa di differenza, per un attimo ([formati.md](formati.md), 6). 💡
 - **Quando arriva il numero nuovo**, o il gesto si interrompe, gli anticipi di quella persona si cancellano. Così un pezzo non si conta mai due volte.
 
 **Un collo passa di mano allo stesso modo** ✅, allo scarico e nei moduli del magazzino:
@@ -718,6 +727,7 @@ La vista avvisa a ogni passo, contatto, anta e scontrino (`sound`), e dice quant
 | Punti in tutto, al massimo 💡 | 8,3 milioni (4K) | 4,7 milioni | 2,1 milioni (Full HD) |
 | Ombre del sole | 4096 punti, a ogni fotogramma | 2048 punti, solo quando serve | nessuna: impronta sfumata sotto gli arredi |
 | Ombra delle persone | sagoma vera e macchia | macchia | macchia |
+| Luce delle finestre sul pavimento | sì | sì, da misurare con 400 persone ❓ | sì |
 | Materiali | con riflessi | senza riflessi | semplici (`MeshLambertMaterial`) |
 | Etichette | 256 punti | 128 | 128 |
 | Modelli da vicino fino a | 34 m | 24 m | 14 m |
@@ -783,7 +793,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 È una pagina di sviluppo, `/dev/load-test`, con lo stesso codice e gli stessi modelli del gioco. La scrive questa officina, in `src/app/dev/load-test/`. Come le altre pagine `/dev/…`, online non esiste ([TECNICA.md](../TECNICA.md), 12).
 
-**Nel quarto giro della fase 1 viene per prima.** Finestre, luce sul pavimento e tinte si fanno solo quando ha retto ([PIANO.md](../PIANO.md), decisione 47). Poi si rimisura con la facciata alta e una vetrata davanti alle corsie: nella prova il costo è quello della sezione 5.1.
+**Nel quarto giro della fase 1 viene per prima.** Finestre e tinte si fanno solo quando ha retto ([PIANO.md](../PIANO.md), decisione 47). La luce sul pavimento invece è già entrata. *Perché:* si spegne per qualità con un numero solo (`windowLight`, in `quality.ts`): se con quattrocento persone in Media pesa, lì si toglie e resta in Alta. Poi si rimisura con la facciata alta e una vetrata davanti alle corsie: nella prova il costo è quello della sezione 5.1.
 
 **Che cosa contiene.** Le cinque scene della sezione 9, più «Peggiore»: 600 persone e tutti i ripiani pieni. Finché mancano le regole per 400 clienti, nella fase 1 le persone seguono percorsi finti, preparati in un Worker e mandati nello stesso formato della sezione 7. Se mancano modelli, gli stessi si ripetono con altri nomi: per il disegno contano come tipi diversi. ✅ È il trucco della prova. Dalla fase 2 si aggiunge una partita salvata all'ora di punta, con le regole vere.
 

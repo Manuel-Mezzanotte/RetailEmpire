@@ -441,9 +441,10 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Il primo passo dopo aver posato un arredo, con le strade da rifare | 40 ms | 9,7; il più lungo 15,6 |
 | Controllare le vie mentre la sagoma si muove | 4 ms | 0,04; il più lungo 0,5 |
 | Una giornata intera da ipermercato, circa 1.120 gruppi | 5 s | 1,2 |
-| Il salto di 12 ore (PA-84) | 5 s | meno di 1 |
+| Il salto di 12 ore (PA-84) | 5 s | meno di 1; con le regole vere 0,03 nel lotto di partenza pieno, 0,06 con cento scaffali vuoti |
 | Regole ferme mentre si prepara un salvataggio | 80 ms | 35–41, con 5 MB di testo |
 | Riaprire ciò che si salva, prima di mandarlo, con cento scaffali e 400 clienti | 20 ms | 2,2, con le regole vere |
+| Leggere una pagina del tablet, con cento scaffali in magazzino e dieci consegne in viaggio | 20 ms | «Magazzino» 10, con le regole vere; la scheda di un arredo 0,4 |
 | Comprimere un salvataggio, nel suo processo | 500 ms | 113–126, con 5 MB di testo |
 | Un messaggio alla vista | 4 kB | 1,6 di solito, 2,5 al massimo |
 | Ritardo fra un messaggio e il seguente, anche mentre si salva | 150 ms | 111 al massimo |

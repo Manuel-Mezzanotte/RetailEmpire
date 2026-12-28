@@ -32,7 +32,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped']
+const NOT_YET: readonly (keyof typeof FAKE)[] = []
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -62,13 +62,26 @@ const withoutCan = (shelves: readonly ShelfCard[]): unknown => shelves.map(({ ca
 /** Il decimo giorno: di ognuno uno scontrino, e uno che non ha trovato il riso sul suo ripiano. */
 function laterShop(): State {
   const state = newShop()
-  must(state, assign(owned(state, ['wall-shelf-small', 11, 2, S]), [1], 'rice'))
+  const shelf = owned(state, ['wall-shelf-small', 11, 2, S]), furniture = { id: shelf, model: 'wall-shelf-small', number: 1 }
+  must(state, assign(shelf, [1], 'rice'))
   for (let day = 1; day < 10; day++) {
     receipt(state, [line('rice', 1)])
-    gaveUp(state, { cause: 'missing', product: 'rice' })
+    gaveUp(state, { cause: 'missing', product: 'rice', lost: 300, moment: { at: state.now, shelf: { furniture, shelf: 1 }, inStockroom: 0, atDock: 0, owner: { code: 'owner.build', furniture } } })
     advance(state, state.now + 1_440_000)
   }
   receipt(state, [line('rice', 1)])
+  return state
+}
+/** La mattina dopo un salto: la sera prima è arrivato di tutto, e il proprietario ha montato uno scaffale. In sala qualcosa c'è già, così il primo avviso è quello di mezzanotte. */
+function nightShop(): State {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 11, 2, S], 'parcel')
+  toShelf(state, owned(state, ['wall-shelf-small', 8, 2, S]), 1, 'salt', 1)
+  advance(state, 21 * 60_000)
+  put(state, ['fridge-single-door', 4, 2, S], 'ghost')
+  onTheWay(state, 60, [['rice', 10], ['fresh-milk', 24]])
+  must(state, work({ kind: 'build', furniture: shelf }))
+  must(state, { do: 'time.skip', before: 0 })
+  advance(state, state.now + 11 * 60_000)
   return state
 }
 
@@ -94,6 +107,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(crowded, till, 1, 'paper-bags', 100)
   goToCheckout(crowded, customerAt(crowded, 10, 9))
   pass(crowded, 1)
+  const at = { ...lot(4, 12), side: 'north' } as const, bare = newShop()
+  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 6_000, value: 0 })
+  const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')]]
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
@@ -102,15 +118,16 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
-  const all: readonly (readonly [State, Compared])[] = [[state, real], [later, money], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
+  // una notte saltata: è arrivata della merce e un frigo, e il proprietario ha montato uno scaffale
+  const night = nightShop()
+  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
   assert.deepEqual([...all.flatMap(([, pages]) => pages.map(([aspect]) => aspect)), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [its, pages] of all) for (const [aspect, page] of pages) {
     // gli avvisi non sono appena nati: la riga sotto la campana è vuota, come nell'esempio senza avvisi
     const fake = aspect === 'bar' ? { ...FAKE.bar.full, bell: { ...FAKE.bar.full.bell, fresh: [] } } : FAKE[aspect].full
     // un preventivo con l'avviso, e la vendita dell'ultimo scaffale, hanno un testo dove di solito c'è `null`
-    // le ore a cui saltare arrivano con il salto
-    const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1').replace(/^skips\[\].*/, 'skips')))]
+    const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1')))]
     assert.deepEqual(fields(page), fields(fake), aspect)
     assert.equal(page!.page, fake.page)
     assert.equal(page!.at, its.now)

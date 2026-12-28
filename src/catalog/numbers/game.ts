@@ -28,6 +28,8 @@ export const MOST_OPENINGS = 3                                          // PA-58
 export const HOURS_EVERY = 30                                           // PA-58
 /** L'orario che propone una partita nuova, uguale tutti i giorni: in minuti dalle 00:00. */
 export const FIRST_HOURS: Opening = { from: 480, to: 1_200 }            // PA-59: dalle 08:00 alle 20:00
+/** Quanti minuti prima dell'apertura si può arrivare con un salto. */
+export const SKIPS = [0, 30, 60, 180] as const                          // PA-78
 export const SEASON_DAYS = 14                                           // PA-51
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const   // PA-51: la prima comincia il giorno 1
 export const YEAR_DAYS = SEASON_DAYS * SEASONS.length                   // PA-51: 56

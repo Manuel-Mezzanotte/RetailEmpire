@@ -1,7 +1,7 @@
 // Il processo delle regole: riceve le buste della pagina e risponde con le sue (docs/tecnica/formati.md, 9). Qui non c'è niente del
 // browser, nemmeno l'ora: quanti passi fare glielo dice chi lo fa andare (loop.ts). Così in Node si prova tutto, un passo alla volta.
 import { DAY, MINUTE, STEP } from '../catalog'
-import { CannotOpen, advance, apply, checkAccounts, createGame, pack, pageOf, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
+import { CannotOpen, advance, apply, checkAccounts, createGame, pack, pageOf, skippingTo, snapshot, summaryOf, takeFrame, unpack, type Problem, type SavedGame, type State } from '../rules'
 import type { Time } from '../shared/basics'
 import type { Command } from '../shared/commands'
 import type { FromRules, GameCopy, PageState, ToRules } from '../shared/envelopes'
@@ -53,11 +53,15 @@ export class RulesProcess {
   private readonly watched = new Map<string, Watch>()
   private pagesDue: Time = 0
   private readonly spares: ArrayBuffer[] = []
+  /** Le copie chieste mentre un salto corre: si fanno appena è arrivato. */
+  private readonly copies: Extract<ToRules, { kind: 'save' }>[] = []
 
   constructor(private readonly parts: ProcessParts) {}
 
   /** Se il tempo deve scorrere: una partita aperta, senza pausa, con la pagina davanti (PA-43, PA-46). */
-  get running(): boolean { return this.state !== null && !this.stopped && this.visible && !this.paused }
+  get running(): boolean { return this.state !== null && !this.stopped && this.visible && !this.paused && !this.skipping }
+  /** Se un salto è cominciato e non è ancora arrivato. Va avanti anche in pausa e con la pagina nascosta: non si ferma a metà (PA-84). */
+  get skipping(): boolean { return this.state !== null && !this.stopped && skippingTo(this.state) !== null }
 
   /** Una busta della pagina. Si risponde in ordine, prima di guardare la seguente. */
   hear(message: ToRules): void { this.guard(message.kind, () => this.answer(message)) }
@@ -65,22 +69,43 @@ export class RulesProcess {
   /** Il tempo passa: tanti passi, e un messaggio solo alla vista. */
   run(steps: number, pace: number): void {
     this.guard('time', () => {
-      const state = this.opened(), before = state.now
+      const state = this.opened()
       this.pace = pace
-      advance(state, before + steps * STEP)
-      if (Math.floor(state.now / MINUTE) > Math.floor(before / MINUTE)) this.checkAll(state)
-      const day = Math.floor(state.now / DAY)                       // il giorno che si è appena chiuso: il primo è l'1 (PA-50)
-      if (day > Math.floor(before / DAY)) this.checkDay(state, day)
+      this.advance(state, state.now + steps * STEP)
       this.sendFrame(state)
       if (state.now >= this.pagesDue) this.sendPages(state)
     })
   }
 
   /**
+   * Un pezzo di salto: un minuto dopo l'altro, finché `enough` non dice che il pezzo è finito. *Perché a pezzi:* fra l'uno e l'altro si dice a
+   * che ora si è arrivati (SC-137). Alla vista intanto non si manda niente: alla fine parte lo stato completo.
+   */
+  skip(enough: () => boolean): void {
+    this.guard('skip', () => {
+      const state = this.opened(), until = skippingTo(state)
+      if (until === null) return
+      do this.advance(state, Math.min(until, state.now + MINUTE)); while (this.skipping && !enough())
+      this.parts.post({ kind: 'skipping', now: state.now, until }, [])
+      if (this.skipping) return void takeFrame(state)               // le novità non le aspetta nessuno: tenerle farebbe solo crescere la memoria
+      this.parts.post({ kind: 'snapshot', snapshot: this.everything(state) }, [])
+      this.sendPages(state)
+      for (const { n, page } of this.copies.splice(0)) this.answer({ kind: 'save', n, page })
+    })
+  }
+  private advance(state: State, until: Time): void {
+    const before = state.now
+    advance(state, until)
+    if (Math.floor(state.now / MINUTE) > Math.floor(before / MINUTE)) this.checkAll(state)
+    const day = Math.floor(state.now / DAY)                         // il giorno che si è appena chiuso: il primo è l'1 (PA-50)
+    if (day > Math.floor(before / DAY)) this.checkDay(state, day)
+  }
+
+  /**
    * Un errore ferma le regole: da lì in poi non si salva più niente, perché lo stato potrebbe essere rovinato (docs/TECNICA.md, 8). Il
    * codice arriva fino alle segnalazioni del sito: è una parola nostra, che dice che cosa si stava facendo, mai il nome di una classe.
    */
-  private guard(doing: ToRules['kind'] | 'time', work: () => void): void {
+  private guard(doing: ToRules['kind'] | 'time' | 'skip', work: () => void): void {
     if (this.stopped) return
     try {
       work()
@@ -99,13 +124,15 @@ export class RulesProcess {
       case 'visible':
         if (message.on === this.visible) return
         this.visible = message.on
-        // la vista deve sapere subito che il negozio si è fermato, o che riparte
-        if (this.state) this.sendFrame(this.state)
+        // la vista deve sapere subito che il negozio si è fermato, o che riparte. Durante un salto glielo dirà lo stato completo
+        if (this.state && !this.skipping) this.sendFrame(this.state)
         return
       case 'command': {
         const state = this.opened(), at = state.now, reply = apply(state, message.command)
         if (reply.ok) this.moves.push({ at, command: message.command })
         this.parts.post({ kind: 'reply', n: message.n, reply }, [])
+        const until = skippingTo(state)
+        if (until !== null) return this.parts.post({ kind: 'skipping', now: state.now, until }, [])
         // anche in pausa ciò che cambia si vede subito (PA-44); un comando può essere la pausa stessa
         this.sendFrame(state)
         return this.sendPages(state)
@@ -121,6 +148,7 @@ export class RulesProcess {
         return
       case 'resync': return this.parts.post({ kind: 'snapshot', snapshot: this.everything(this.opened()) }, [])
       case 'save': {
+        if (this.skipping) return void this.copies.push(message)    // docs/tecnica/salvataggi.md, 5
         const copy = this.copy(this.opened(), message.page)
         return this.parts.post({ kind: 'saved', n: message.n, ...copy }, [copy.bytes.buffer])
       }

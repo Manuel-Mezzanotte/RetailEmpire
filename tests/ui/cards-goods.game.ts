@@ -189,7 +189,7 @@ test('SC-162: «Aggiungi uno scaffale» apre Costruisci già su «Magazzino», q
   }, 'show=empty')
 })
 
-test('SC-59: del camion si legge che cosa porta; quando se ne va la sua scheda si chiude da sola (SC-37)', async () => {
+test('SC-59 e SC-37: del camion si legge che cosa porta; quando se ne va la sua scheda si chiude da sola', async () => {
   await inShop(async (page) => {
     // entra in un minuto di gioco, cioè in un secondo: poi si ferma il tempo, e lui sta fermo lì
     await page.keyboard.press('Space')

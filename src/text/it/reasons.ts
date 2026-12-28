@@ -81,6 +81,7 @@ export const reasons: ReasonTexts = {
   'wall.closesBuilding': 'I muri esterni chiudono l’edificio',
   'wall.lastEntrance': 'Serve almeno un ingresso',
   'wall.same': ({ piece }) => `Qui c’è già: ${nameOf(piece).it}`,
+  'paint.outdoors': 'Fuori si dipingono solo i muri',
   'use.busy': 'È in uso: aspetta che si liberi',
   'use.queue': 'Prima finisci la fila',
   'sell.onTheWay': 'È ancora in viaggio',

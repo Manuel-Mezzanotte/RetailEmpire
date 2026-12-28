@@ -51,7 +51,7 @@ Come si compra la merce, quanta ne sta in ogni arredo, come arriva sui ripiani, 
 
 «Esposto, poi in magazzino» vuol dire: sui ripiani finché c'è posto, il resto in magazzino.
 
-**ME-04 · 💡 Il momento del passaggio.** È la fine del gesto: i pezzi diventano «in mano» quando la persona ha finito di prenderli in quel punto, ed «esposti» quando ha finito di sistemare quel ripiano. Un gesto lasciato a metà non sposta niente e si ricomincia. `fase 1 · guida 105`
+**ME-04 · 💡 Il momento del passaggio.** È la fine del gesto: i pezzi diventano «in mano» quando la persona ha finito di prenderli in quel punto, ed «esposti» quando ha finito di sistemare quel ripiano. Un gesto lasciato a metà non sposta niente e si ricomincia. Le schede intanto seguono ciò che si vede: mentre la persona sistema un ripiano, o lo svuota, i pezzi si contano uno dopo l'altro, sul ripiano e in mano sua. *Perché:* nel negozio i pacchi compaiono a ogni presa, e una scheda ferma a 0 che alla fine salta a 24 sembra rotta. Avvisi, clienti e pulsanti guardano sempre i pezzi veri. `fase 1 · guida 105`
 
 **ME-05 · L'ultimo pezzo.** Un pezzo passa al cliente una volta sola, nel momento in cui lo prende. Se due clienti vogliono l'ultimo, è di chi comincia prima a prenderlo: davanti allo stesso ripiano prendono tutti insieme (CL-60). L'altro si comporta come se il prodotto mancasse (cap. 4). `fase 1 · guida 105 · dec. 77`
 

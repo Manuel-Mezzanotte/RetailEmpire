@@ -279,6 +279,10 @@ checkPlacement(plan, item: { model: CatalogId; moving?: Id }, place, balance): R
 spaceFor(plan, item: { model: CatalogId; moving?: Id }, place): { cell: Cell; free: boolean }[]   // le caselle da lasciare libere davanti ai suoi lati, e quali lo sono: CO-47
 checkWall(plan, item: { piece: CatalogId; moving?: Edge }, edge, balance): Reason | null           // un pezzo di muro: CO-80
 wallWork(plan, item, edge): { covers: WallPiece[]; price: Cents; back: Cents; edges: WallPiece[] } | Reason   // che cosa copre, quanto costa, quanto torna: si legge prima del clic (CO-128)
+checkRemoval(plan, edge): Reason | null       // «Demolisci» (SC-45): perché il pezzo su quel bordo non si può togliere
+removalWork(plan, edge): { covers: [WallPiece]; price: 0; back: Cents; edges: WallPiece[] } | Reason   // lo stesso formato: che pezzo se ne va, e quanto torna
+checkPaint(structure, spots): Reason | null   // perché questi colpi non colorano niente (CO-115)
+paintWith(structure, spots, tint): { structure: StructureLook; changed: Part[] }   // l'edificio dopo aver dipinto, e le parti che cambiano; con lei `partsOf`, `tintAt` per il contagocce, `roomIn`, `firstOf`, `cellFacing`, `partKey`
 planFrom(all: Snapshot): PlanCopy             // la copia della pianta che tiene la vista
 applyToPlan(plan: PlanCopy, change: Change): void   // la aggiorna, un cambiamento alla volta
 yardOf(plan): Yard                            // corsie unite e posti collegati (sezione 8), dalla fase 2
@@ -295,6 +299,10 @@ Alla sagoma che si muove e al comando che conferma risponde **la stessa funzione
 - **Quale via si chiude, in quest'ordine:** gli arredi a cui qualcuno fra clienti, squadra e merce non arriva più, poi gli ingressi (`entrance`), poi il retro (`dock`). Un posto auto si nomina solo se dalla strada si arriva ancora agli ingressi: altrimenti il guaio è la strada. 💡
 - **Nella fase 1 si va e si torna per la stessa via:** se da un ingresso si arriva a un arredo, da lì si arriva anche a una cassa e all'uscita. Dalla fase 2 il ritorno va guardato a parte, per le corsie a senso unico delle auto. 💡
 - **Un pezzo di muro si controlla in quest'ordine:** è su un muro esterno, ci sta tutto dritto, lì non ce n'è già uno uguale, resta un ingresso; poi le righe 7, 9 e 10 di CO-54 sulla pianta come sarebbe dopo; per ultimi i soldi, e la metà di ciò che copre entra per prima (CO-128). Se si sposta, dove stava il muro si richiude prima di guardare. 💡
+- **Un lavoro sui muri è una cosa sola** (`plan/walls.ts`): `wall.put`, `wall.move` e `wall.remove` si controllano con queste funzioni, e il cambiamento è l'elenco `edges` che hanno già dato alla sagoma. Ciò che torna entra per primo, un pezzo per volta; poi si paga. Dei pezzi che restano non cambia quanto si erano pagati, un muro richiuso da solo è pagato 0 €. 💡
+- **Ciò che è appeso si toglie prima** (CO-31): il motivo è lo stesso di quando si vende un tavolo con sopra qualcosa, «Prima togli: …» (`sell.holds`). Nella fase 1 da appendere non si vende ancora niente. 💡
+- **Un muro nuovo tiene i colori di quello che copre** (CO-128), perché le tinte stanno sui bordi e non sui pezzi. Uno largo più di un bordo prende, per lato, quella del bordo in cui comincia: è già quella della sagoma. 💡
+- **Dipingere non cambia la pianta:** niente `planChanged`, nessuno rifà la strada. Alla vista arriva l'edificio intero, e solo se una tinta è cambiata davvero. 💡
 - **La vista tiene una sua copia della pianta:** nasce dallo stato completo con `planFrom` e segue i messaggi con `applyToPlan`. Fra il verde e il clic può cambiare qualcosa: per questo il comando ricontrolla.
 - **Che cosa vedono telecamere e specchi lo dice solo `seenFrom`** (dalla fase 3): le caselle della zona che nessuna parete nasconde, e gli arredi con merce che hanno lì almeno una casella da cui i clienti prendono (SQ-135). `reach` è il lato della zona, 5, 7, 13 o 19 caselle; `null` vuol dire tutto il piano (SQ-145). La usano la sagoma (SC-40, AS-101), la scheda (SC-59), il conto dei ladri e la guardia (SQ-134, SQ-184). *Perché una sola:* il numero letto mentre si posa deve essere quello che poi conta. 💡 Una casella si vede se la linea dritta fra i due centri non attraversa un muro, un divisorio, una porta o una parete di vetro. Un muretto non conta, perché telecamere e specchi stanno in alto. Se la linea passa da uno spigolo, basta che sia libera una delle due vie intorno.
 - **Chi resta sotto o chiuso si sposta dentro `planChanged`** (CO-50, CO-124), quindi a ogni posa, arrivo, spostamento, vendita o lavoro, senza che chi lo fa debba ricordarsene; dalla fase 2 anche le spese a terra. Poi tutti ricalcolano la strada (CO-53). Per le regole chi è spostato è già arrivato: la casella è quella nuova da subito, e per un terzo di secondo la sua sveglia è la fine del gesto. ⚠️ Prende quindi il posto di quella che aveva: chi stava facendo altro lì, per esempio prendere un prodotto, quando suona decide da capo.
@@ -413,6 +421,12 @@ Su tre piante e tre semi, con corsie da una casella e senza uscita comprese:
 
 **La spesa si decide da capo a ogni sveglia** (`customers/shopping.ts`), da dove il cliente sta e da ciò che gli resta della lista: a quale ripiano va, e se è davanti che cosa fa. Resta scritto solo a quale ripiano sta andando. 💡 *Perché:* un ripiano che si svuota, si sposta o si vende (CL-138) non è un caso a parte. **I pezzi che uno sta prendendo sono già suoi** (ME-05), ma passano a lui alla fine del gesto: nessun altro, cliente o viaggio di chi lavora, ci conta più. Chi arriva quando gli altri stanno già prendendo tutto ciò che c'è cerca un altro ripiano, e se non c'è l'articolo manca.
 
+**Chi esce senza comprare** si conta nel conto del giorno, per causa e prodotto (`customers/cause.ts`): quanti sono, quanto valevano le loro liste ai prezzi di quel momento (CL-55), e la fotografia dell'ultimo (CL-99), una sola per causa. 💡 *Perché una:* a dire che cosa non va basta la più recente, e in un giorno storto sarebbero più di cento. L'elenco delle visite arriva nella fase 2.
+
+- **La fotografia si fa quando si accorge dell'articolo,** alla fine del gesto, non quando esce. 💡 *Perché:* intanto può camminare fino a un altro ripiano, e quello di prima lo riempiono. Resta nella sua visita finché non si sa se ha comprato qualcosa: allora si butta. Se poi gli manca un articolo più in alto nella lista, che è quello che conta (CL-97), se ne fa un'altra.
+- **I pezzi in magazzino e quelli allo scarico sono due numeri.** 💡 *Perché:* nei primi giorni la merce sta quasi tutta allo scarico, e «in magazzino: 0» farebbe pensare che bisognava ordinarla.
+- **Dopo sette giorni le fotografie si tolgono,** con le righe del registro (SO-29). Quanti erano e quanto valevano restano. 💡 *Perché:* una partita di anni non deve pesare di più a ogni salvataggio.
+
 ### Gli incarichi
 
 Un incarico è una riga: `{ id, work, who, trip, toFill }`. `work` è il lavoro, scritto come nel comando ([formati.md](formati.md), 2). `trip` è il viaggio in corso, se porta merce: da dove prenderla e dove portarla, cioè ciò che ha riservato (ME-06). `toFill` sono i ripiani che restano a un «Rifornisci» (ME-54). Dalla fase 3 si aggiunge chi l'ha chiesto e quando. Nella fase 1 lo usa già il proprietario, con lo stesso motore dei dipendenti: *perché altrimenti nella fase 3 si riscriverebbe tutto*.
@@ -525,7 +539,14 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 ### Il salto (PA-76)
 
-È lo stesso `advance`, a pezzi di circa 50 millesimi di secondo vero, per poter dire a che ora si è arrivati (SC-137). Nessuna scorciatoia: ogni sveglia suona come sempre. Durante il salto non si accettano comandi e alla vista non si manda niente; alla fine parte lo stato completo. ✅ Nel prototipo una giornata intera da ipermercato, con i clienti, dura circa un secondo; con le regole vere forse da tre a cinque ❓.
+È lo stesso `advance`, a pezzi di circa 50 millesimi di secondo vero, per poter dire a che ora si è arrivati (SC-137). Nessuna scorciatoia: ogni sveglia suona come sempre. ✅ Nel prototipo una giornata intera da ipermercato, con i clienti, dura circa un secondo. Con le regole vere dodici ore del lotto di partenza pieno ne prendono 25 millesimi, con cento scaffali vuoti 60.
+
+- **`time.skip` non cambia lo stato.** Dice solo se si può e fino a che ora; il tempo lo porta avanti il processo, un minuto alla volta. *Perché:* la partita deve essere quella di chi ha aspettato (PA-80), e così ha anche la stessa impronta ✅. Fra le mosse da rifare resta scritta, ma chi le rifà va avanti da sé fino alla mossa dopo.
+- **Finché non è arrivato, ogni altra mossa è rifiutata** con `impossible`, anche la pausa (PA-84). Dove si trova il salto sta accanto allo stato, in `beside.ts`: non si salva. Chi chiude la pagina a metà la ritrova all'ora a cui era arrivata 💡.
+- **I controlli girano come sempre**, a ogni minuto nelle prove e in sviluppo, a mezzanotte online (sezione 12). Se uno ferma le regole il salto finisce lì.
+- **Che cosa arriva si sa già alla partenza** (PA-82): sono le consegne e gli arredi in viaggio con l'ora entro quella d'arrivo, compresa. Durante il salto non si ordina niente, quindi il riepilogo dice le stesse cose (PA-83). Ciò che aspetta sul camion è già arrivato, e non si conta.
+- **«Resta da montare» conta i pacchi già qui e quelli che arrivano.** Ne toglie uno solo: quello che il proprietario sta montando o va a montare, se fa in tempo. *Perché uno solo:* ha un incarico per volta, e poi sta fermo (PA-81).
+- **Che cosa è stato montato si guarda all'arrivo:** gli arredi pronti che alla partenza non lo erano.
 
 ---
 
@@ -552,7 +573,8 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | ⛔ Ogni persona ha una sveglia, tranne il proprietario quando è fermo, chi serve e non ha ancora nessuno davanti, e chi aspetta al suo posto in fila; e ogni sagoma ne ha una; nessuna sveglia è nel passato, e un passo, un gesto o un pacco finiscono entro un giorno | sezione 2, CO-56 |
 | Un passo, un gesto e un pacco durano quanto dice il gioco di adesso, e il prossimo cliente arriva quando dice il seme | PA-37, CO-56, CO-62, CO-64, CL-13, CL-17, CL-61, CL-86 |
 | ⛔ Il proprietario c'è, ed è uno; il conto aperto e la mezzanotte che si aspetta sono quelli di oggi, e nessuna partita è prima delle 07:00 del giorno 1 | PA-28, PA-31, PA-50 |
-| ⛔ Stanze, muri, tinte, colli, via del camion e arredi stanno nella griglia, in un piano che c'è; e in negozio si può entrare | CO-03, CO-07, CO-14, CO-29, CO-32, CO-39, CO-87, ME-43 |
+| ⛔ Stanze, muri, tinte, colli, via del camion e arredi stanno nella griglia, in un piano che c'è; e in negozio si può entrare | CO-03, CO-07, CO-14, CO-29, CO-32, CO-87, CO-113, ME-43 |
+| L'edificio è chiuso tutto intorno, su ogni bordo c'è un pezzo solo, ed è dipinto solo ciò che c'è, un pezzo largo in una tinta sola per lato. Muri e tinte sono in ordine di posto | CO-26, CO-30, CO-113, CO-115, CO-128 |
 | ⛔ Il simbolo, i colori e gli avatar sono fra quelli che ci sono | PA-20, PA-21, PA-23 |
 | Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso | sezione 3 |
 | ⛔ Davanti a ogni arredo c'è spazio, e tutte le vie di CO-51 sono aperte | CO-47, CO-51 |
@@ -565,6 +587,7 @@ export const furnitureBuy = rule<'furniture.buy'>({
 | Ciò che è riservato c'è davvero: i pezzi da prendere nel retro, e il posto per quelli da posare | ME-06, ME-07, ME-13 |
 | ⛔ L'orario può esistere, e il negozio sa quando apre o quando chiude | PA-58, PA-61 |
 | In chiusura c'è ancora qualcuno dentro. Se il negozio aspetta una cassa, la fascia è cominciata e una cassa pronta con le buste non c'è. Fuori dall'orario è aperto solo se lo ha voluto il giocatore | PA-60, PA-64, PA-66, PA-67 |
+| Di ogni causa c'è una riga sola al giorno, con almeno un cliente, e ogni lista valeva almeno un centesimo. Una fotografia non viene dal futuro, non ha più di sette giorni, e dice un prezzo più alto di quanto il cliente avrebbe pagato; chi è in negozio ne ha una solo se qualcosa non l'ha preso, ed è di quella causa | CL-55, CL-97, CL-99 |
 | ⛔ Il prossimo cliente arriva entro un giorno, e solo a negozio aperto. Nessuno viene due volte | CL-14, PA-68 |
 | ⛔ Un cliente può finire ciò che sta facendo: l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci sono. Il controllo «un posto davanti a un ripiano è di uno solo» c'è ancora nel codice: se ne va con la prenotazione (sezione 9) | CL-58, CL-60, CL-61, ME-05 |
 | ⛔ Una fila è di una cassa pronta e di clienti che ci sono, ognuno in una fila sola. Due file non hanno una casella in comune. Chi aspetta al suo posto non ha una sveglia: lo sveglia la fila | CL-90, CL-91, CL-140, CL-143 |

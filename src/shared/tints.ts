@@ -38,6 +38,9 @@ export const TINTS: readonly { readonly color: string; readonly ink: 'white' | '
   { color: '#103536', ink: 'white' }, // 29 verde scuro
 ]
 
+/** Le tinte di ciò che nessuno ha ancora dipinto (AS-16, AS-17), nell'ordine: pavimento e pareti della sala, delle stanze di servizio, e i muri di fuori. */
+export const START_TINTS = { sales: { floor: 3, walls: 1 }, back: { floor: 4, walls: 0 }, outside: 0 } as const
+
 /** Il colore della scritta scura (AS-21). */
 export const DARK_INK = '#103536'
 
