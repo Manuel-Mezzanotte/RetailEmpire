@@ -16,6 +16,7 @@ import type { Shape } from './model'
 import { bytesOf } from './palette'
 import type { Parcels } from './parcels'
 import type { Playback } from './playback'
+import type { ShopSign } from './shop-sign'
 import { shapeOf } from './shaper'
 import { sameThing } from './things'
 import type { Truck } from './truck'
@@ -119,15 +120,16 @@ type Kind = (typeof KINDS)[number]
 export interface Subject { readonly kind: Kind; readonly same: readonly unknown[]; readonly shape: () => InstancedBufferGeometry | null; readonly matrix?: Matrix4 }
 export interface Around {
   readonly play: Playback; readonly furniture: Furniture; readonly parcels: Pick<Parcels, 'boxesOf'>; readonly goods: Pick<Goods, 'shownOn' | 'volumesOn'>; readonly cast: Pick<Cast, 'figure'> | null; readonly truck: Pick<Truck, 'figure'>
+  readonly front: { readonly sign: Pick<ShopSign, 'shape' | 'spots'> }
 }
 
 /** Un rettangolo per terra, largo e profondo così. */
 const carpet = (width: number, depth: number): Shape => shapeOf([{ at: [0, 0, 0], size: [width, 0.01, depth], zone: 0, skip: ['bottom', 'left', 'right', 'front', 'back'] }])
-/** La stessa forma, stretta in pianta. */
-const narrower = (shape: Shape, wide: number): Shape => ({ ...shape, at: shape.at.map((value, i) => (i % 3 === 1 ? value : value * wide)) })
+/** La stessa forma, stretta in pianta; o più piccola in tutto. */
+const narrower = (shape: Shape, wide: number, tall = 1): Shape => ({ ...shape, at: shape.at.map((value, i) => value * (i % 3 === 1 ? tall : wide)) })
 
 /** Com'è fatta la cosa da contornare, adesso. `null` se non si vede: non c'è più, o sta su un altro piano. */
-export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast, truck }: Around, floor: number, near: boolean): Subject | null {
+export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast, truck, front: { sign } }: Around, floor: number, near: boolean): Subject | null {
   const { shop, motion, rows } = play
   const person = (who: number | undefined): Subject | null => {
     const row = who === undefined ? undefined : rows.get(who), figure = row === undefined || motion.floor(row) !== floor ? null : cast?.figure(row, near)
@@ -145,6 +147,11 @@ export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast,
   if ('dock' in thing) {
     const { dockCells } = shop, cell = carpet(1, 1)
     return things([dockCells, floor], () => dockCells.filter((one) => one.floor === floor).map(({ col, row }) => ({ shape: cell, x: col - 0.5, y: 0, z: row - 0.5, turn: 0, colors: 0, thing: plain })))
+  }
+  // tutte le insegne sono la stessa cosa: si cambiano insieme
+  if ('sign' in thing) {
+    const { shape, spots } = sign, seen = spots.filter(({ size }) => size > 0)
+    return shape && seen.length ? things([shape, spots], () => seen.map(({ x, y, z, turn, size }) => ({ shape: size === 1 ? shape : narrower(shape, size, size), x, y, z, turn, colors: 0, thing: plain }))) : null
   }
   if (!('furniture' in thing)) return null
   const slot = shop.furnitureById(thing.furniture)?.slot, kept = slot === undefined ? null : furniture.get(slot)
