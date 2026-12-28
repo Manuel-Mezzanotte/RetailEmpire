@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
+import { GAME_NAME } from '../../../src/shared/brand'
 import { somebody } from '../../server/somebody'
 import { withPage } from '../../setup/browser'
 import { button, signUp } from './entry-page'
@@ -24,7 +25,7 @@ const seen = (page: Page) => page.locator('h1').evaluate(async (title: HTMLEleme
 
 async function check(page: Page, where: string): Promise<void> {
   const it = await seen(page) ?? assert.fail(`${where}: accanto al nome non c’è il logo`)
-  assert.deepEqual([it.text, it.natural, it.alt], ['Retail Empire', 256, ''], where)
+  assert.deepEqual([it.text, it.natural, it.alt], [GAME_NAME, 256, ''], where)
   assert.ok(it.mark.right < it.name.left, `${where}: il logo non sta prima del nome`)
   assert.equal(it.room.height, it.bare, `${where}: il logo allarga la riga del nome`)
   assert.ok(it.name.right <= it.room.right && it.fits, `${where}: il nome esce dal suo posto`)

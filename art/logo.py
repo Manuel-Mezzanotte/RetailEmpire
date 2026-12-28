@@ -4,6 +4,7 @@ le altre due sono nella storia di questo file.
 Uso: Blender -b -P art/logo.py -- [CARTELLA]. Rifà tutti i file del logo al loro posto, o dentro un'altra cartella per guardarli."""
 import math
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -248,15 +249,17 @@ def glow(color=None, picture=None):
 
 
 def named(out, picture, ink, high=512):
-    """Il logo con il nome accanto (AS-131), per dove il nome non può essere una scritta vera. `ink` è il colore di «Retail»."""
+    """Il logo con il nome accanto (AS-131), per dove il nome non può essere una scritta vera. `ink` è il colore della prima parola."""
     sc = stage()
     flat = bpy.data.objects.new('logo', bpy.data.meshes.new('logo'))
     flat.data.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
     flat.data.uv_layers.new(name='uv').data.foreach_set('uv', [0, 0, 1, 0, 1, 1, 0, 1])
     flat.data.materials.append(glow(picture=picture))
     sc.collection.objects.link(flat)
+    with open(os.path.join(ROOT, 'src/shared/brand.ts'), encoding='utf-8') as f:
+        first, second = re.search(r"GAME_NAME = '(\w+) (\w+)'", f.read()).groups()     # il nome sta scritto lì e basta (decisione 21)
     font, x = bpy.data.fonts.load(os.path.join(ROOT, 'public/fonts/ArchivoCondensed-SemiBold.woff2')), 1.12
-    for word, color in (('Retail', ink), ('Empire', FINAL)):
+    for word, color in ((first, ink), (second, FINAL)):
         text = bpy.data.objects.new(word, bpy.data.curves.new(word, 'FONT'))
         text.data.body, text.data.font, text.data.size = word, font, 0.8
         text.data.materials.append(glow(color))
