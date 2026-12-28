@@ -24,6 +24,17 @@ export class PageGuard extends Component<PageGuardProps, { readonly broken: bool
   }
 }
 
+/** La stessa frase in una riga sola, per ciò che sta sopra una barra. */
+export function BrokenRow({ onRetry }: { readonly onRetry: () => void }) {
+  const { words, buttons } = useTexts(parts)
+  return (
+    <div role="alert" className="flex items-center gap-3 rounded-xl on-bar py-1 pr-1 pl-3 text-sm font-semibold">
+      <p>{words.pageBroken}</p>
+      <Button onClick={onRetry}>{buttons.retry}</Button>
+    </div>
+  )
+}
+
 function Broken({ onRetry }: { readonly onRetry: () => void }) {
   const { words, buttons } = useTexts(parts)
   return (
