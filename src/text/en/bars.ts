@@ -44,7 +44,7 @@ export const bars: typeof italian = {
       always: '24 hours',
       addSlot: 'Add a time slot',
       copy: 'Copy to all days',
-      skip: ({ at, now }) => `Skip to ${isFar(at, now) ? `${weekday(dayOf(at))} ` : ''}${hour(at)}`,
+      skip: ({ at, days }) => `Skip to ${days === 0 ? '' : `${days === 1 ? 'tomorrow' : weekday(dayOf(at))}, `}${hour(at)}`,
       cannotSkip: 'Skip',
     },
     words: {
@@ -60,6 +60,7 @@ export const bars: typeof italian = {
       arriving: ({ crates, parcels }) =>
         `Meanwhile, ${[crates > 0 && plural(crates, '1 crate', `${count(crates)} crates`), parcels > 0 && plural(parcels, '1 piece of furniture', `${count(parcels)} pieces of furniture`)].filter(Boolean).join(' and ')} ${plural(crates + parcels, 'arrives', 'arrive')}.`,
       toBuild: ({ toBuild }) => plural(toBuild, '1 package is still to be assembled.', `${count(toBuild)} packages are still to be assembled.`),
+      tasks: ({ tasks }) => plural(tasks, 'There’s 1 job on the list.', `There are ${count(tasks)} jobs on the list.`),
       until: ({ at, now }) => `Until ${isFar(at, now) ? `${weekday(dayOf(at))} ` : ''}${hour(at)}`,
       arrived: 'Arrived',
       built: 'Assembled',

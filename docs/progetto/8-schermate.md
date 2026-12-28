@@ -890,7 +890,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-135 · Gli orari.** Cliccando un giorno si scelgono «Chiuso», le fasce o «24 ore» (PA-57, PA-58). «Copia su tutti» lo ripete. Vale subito (PA-66). `fase 1 · guida 70`
 
-**SC-136 · Il salto.** Le quattro ore di PA-78; quelle passate sono spente. Sotto, che cosa succede intanto e quanti lavori sono in lista (PA-82). Se non si può saltare, al loro posto c'è il motivo (PA-85). `fase 1 · guida 14`
+**SC-136 · Il salto.** Le quattro ore di PA-78; quelle passate sono spente. Sotto, che cosa succede intanto e quanti lavori sono in lista (PA-82). Se non si può saltare, al loro posto c'è il motivo (PA-85). 💡 Se l'ora scelta non è di oggi il pulsante dice anche il giorno: «Salta a domani, 08:00», o «Salta a mercoledì, 08:00» se è più in là. `fase 1 · guida 14`
 
 **SC-137 · Durante e dopo il salto.** Mentre il tempo corre si leggono il giorno e l'ora a cui è arrivato, «Domenica 03:40» (PA-84). Poi la stessa finestrella mostra il riepilogo di PA-83 e gli avvisi nati nel frattempo, tranne quello delle consegne 💡. *Perché: conta i colli di tutto il giorno, e sotto «3 colli» si leggerebbe «Sono arrivati 7 colli».* `fase 1 · guida 14`
 

@@ -17,7 +17,7 @@ const NOTHING: Meanwhile = { crates: 0, parcels: 0, toBuild: 0 }
 const skipsTo = (opens: number, now: number, meanwhile: (at: number) => Meanwhile): SkipChoice[] =>
   ([0, 30, 60, 180] as const).map((before) => {
     const at = opens - minutes(before), passed = at <= now
-    return { before, at, passed, ...(passed ? NOTHING : meanwhile(at)) }
+    return { before, at, days: dayOf(at) - dayOf(now), passed, ...(passed ? NOTHING : meanwhile(at)) }
   })
 /** Ciò che è in viaggio e fino a quell'ora arriva; i pacchi restano da montare, perché durante il salto nessuno ne comincia uno (PA-81). */
 function until({ deliveries, pieces }: FakeShop, at: number): Meanwhile {
@@ -53,12 +53,12 @@ export const opening: FakePage<OpeningPage> = {
     page, at: 33 * DAY + hours(20) + minutes(30), says: { code: 'shop.closedUntil', closing: false, at: 35 * DAY + hours(8), today: false },
     week: [ALL_DAY, ALL_DAY, [{ from: 480, to: 780 }, { from: 900, to: 1_200 }], ALL_DAY, ALL_DAY, ALL_DAY, []],
     can: { open: null, close: NOT_NOW, skip: null },
-    skips: skipsTo(35 * DAY + hours(8), 33 * DAY + hours(20) + minutes(30), () => ({ crates: 2, parcels: 1, toBuild: 1 })),
+    skips: skipsTo(35 * DAY + hours(8), 33 * DAY + hours(20) + minutes(30), () => ({ crates: 2, parcels: 1, toBuild: 1 })), tasks: 3,
   },
   /** Il primo minuto di una partita: manca ancora tutto, e «1 ora prima» è già passata. */
   empty: {
     page, at: hours(7), says: { code: 'shop.notYetOpened' }, week: WEEK, can: { open: { code: 'open.nothing' }, close: NOT_NOW, skip: null },
-    skips: skipsTo(hours(8), hours(7), () => NOTHING),
+    skips: skipsTo(hours(8), hours(7), () => NOTHING), tasks: 0,
   },
 
   read(shop) {
@@ -66,6 +66,7 @@ export const opening: FakePage<OpeningPage> = {
     return {
       page, at: now, says: saysOf(shop), week, can: { open: whyNotOpen(shop), close: shop.isOpen ? null : NOT_NOW, skip },
       skips: skip || opens === null ? [] : skipsTo(opens, now, (at) => until(shop, at)),
+      tasks: shop.list.length,
     }
   },
 }

@@ -128,7 +128,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await look(page, 'le ore di una fascia')
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
-    await button(page, /^(Salta alle|Skip to) /).click()
+    await button(page, /^(Salta (?:a|alle)|Skip to) /).click()
     await card(page).getByRole('list').first().waitFor()
     await look(page, 'il riepilogo di un salto')
     await page.keyboard.press('Escape')

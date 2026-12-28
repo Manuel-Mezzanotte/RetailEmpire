@@ -4,16 +4,19 @@ import type { Saying } from '../../shared/pages/saying'
 import { shopClose } from '../commands/shop-close'
 import { shopOpen } from '../commands/shop-open'
 import { whyNotOpen } from '../hours/opening'
-import { skipsOf, whyNotSkip } from '../hours/skip'
+import { skipsOf } from '../hours/preview'
+import { whyNotSkip } from '../hours/skip'
 import { nextEnd, nextStart } from '../hours/week'
+import { ownerOf } from '../people/owner'
 import type { State } from '../state'
+import { tasksOf } from '../tasks/list'
 import { dayOf } from '../time/clock'
 
 export function opening(state: State): OpeningPage {
   return {
     page: 'opening', at: state.now, says: saysOf(state), week: state.shop.week,
     can: { open: shopOpen.check(state, { do: 'shop.open' }), close: shopClose.check(state, { do: 'shop.close' }), skip: whyNotSkip(state) },
-    skips: skipsOf(state),
+    skips: skipsOf(state), tasks: tasksOf(state, ownerOf(state)).length,
   }
 }
 

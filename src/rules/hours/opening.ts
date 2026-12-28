@@ -28,6 +28,13 @@ export function openNow(state: State): void {
 }
 /** «Chiudi ora»: fino al prossimo inizio di fascia (PA-62). */
 export function closeNow(state: State): void { close(state, true) }
+/** Chi salta mentre il negozio aspetta di aprire lo chiude fino al prossimo inizio di fascia, come con «Chiudi ora» (PA-76). Era già chiuso: non lo diventa adesso. */
+export function stopWaiting(state: State): void {
+  if (!state.shop.waiting) return
+  state.shop.waiting = false
+  state.shop.byHand = true
+  awaitHours(state)
+}
 
 /** Il nuovo orario vale subito. Ciò che è stato aperto o chiuso a mano resta com'è, e a sorpresa non apre (PA-66). */
 export function changeHours(state: State, week: Week): void {
@@ -87,6 +94,7 @@ function become(state: State, now: ShopState['state']): void {
   state.shop.state = now
   tell(state, { is: 'shop', at: state.now, state: now })
   beside(state).watchNow = true
+  beside(state).toBuild = null
 }
 
 /** Quando suonerà la prossima volta: aperto, o in attesa di una cassa, alla fine della fascia; se no al prossimo inizio. Prima del primo «Apri ora» mai. */

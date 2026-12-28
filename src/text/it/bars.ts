@@ -58,7 +58,8 @@ export const bars = {
       addSlot: 'Aggiungi una fascia',
       copy: 'Copia su tutti',
       // il salto (SC-136); senza un'ora, quando non si può
-      skip: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Salta a ${weekday(dayOf(at))} ${hour(at)}` : `Salta alle ${hour(at)}`),
+      // SC-136: il giorno si legge quando non è oggi; `days`, quanti giorni mancano
+      skip: ({ at, days }: { at: Time; days: number }) => (days === 0 ? `Salta alle ${hour(at)}` : `Salta a ${days === 1 ? 'domani' : weekday(dayOf(at))}, ${hour(at)}`),
       cannotSkip: 'Salta',
     },
     words: {
@@ -76,6 +77,7 @@ export const bars = {
       arriving: ({ crates, parcels }: { crates: number; parcels: number }) =>
         `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
       toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
+      tasks: ({ tasks }: { tasks: number }) => plural(tasks, 'C’è 1 lavoro in lista.', `Ci sono ${count(tasks)} lavori in lista.`),
       // mentre il tempo corre, e dopo (SC-137)
       until: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Fino a ${weekday(dayOf(at))} ${hour(at)}` : `Fino alle ${hour(at)}`),
       arrived: 'Arrivato',
