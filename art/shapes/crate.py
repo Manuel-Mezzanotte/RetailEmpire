@@ -1,15 +1,21 @@
-"""Il cartone: i colli, in tre misure e con l'etichetta del prodotto (AS-38), e la scatola in cui arriva un arredo (modelli.md, 7)."""
+"""Il cartone: i colli, in tre misure e con l'etichetta del prodotto (AS-38), chiusi e aperti, e la scatola in cui arriva un arredo (modelli.md, 7)."""
+import math
+
 from kit import rounded
 from style import fixtures as S
 
 SIZES = {'crate-small': (0.38, 0.28, 0.24), 'crate-medium': (0.44, 0.33, 0.30), 'crate-large': (0.52, 0.38, 0.38)}      # larga, profonda, alta
 
 
-def crate(m, w, d, h):
+def zones(m):
     m.define_zone('body', '#cf9f65', rough=0.8)
     m.define_zone('cap', 'second', rough=0.4)               # il nastro: ha il secondo colore del prodotto, come i tappi
     m.define_zone('hole', '#7d5730', rough=0.9)
     m.define_zone('label', 'main', rough=0.5)
+
+
+def crate(m, w, d, h):
+    zones(m)
     m.box((0, 0, h / 2), (w, d, h), 'body', ch=S.carton)
     tape, drop = S.tape, h * 0.24                           # il nastro chiude sopra e scende un poco sui due fianchi
     m.box((0, 0, h - 0.001), (w - 2 * S.carton, tape, 0.006), 'cap', ch=0.002, rounds=1, skip=('-z',))
@@ -21,12 +27,63 @@ def crate(m, w, d, h):
         n = (s * (z0 - z1), 0, x1 - x0)
         q = [(s * x0, -tape / 2, z0), (s * x1, -tape / 2, z1), (s * x1, tape / 2, z1), (s * x0, tape / 2, z0)]
         m.add(q, [n] * 4, [[0, 1, 2, 3] if s > 0 else [3, 2, 1, 0]], 'cap')
-        if not m.lod:                                       # il buco per le dita: una faccia scura sola, su cento scatole fa la differenza
+    marks(m, w, d, h)
+    m.stacks = True
+
+
+def marks(m, w, d, h):
+    """Il buco per le dita, una faccia scura sola che su cento scatole fa la differenza, e le due etichette. Uguali, aperto o chiuso."""
+    for s in (-1, 1):
+        if not m.lod:
             slot = [(s * (w / 2 + 0.0015), y, z + h * 0.52) for y, z in rounded(0.088, 0.030, 0.014, 2)]
             m.add(slot, [(s, 0, 0)] * len(slot), [list(range(len(slot)))[::s]], 'hole')
     for side, y in (('-y', -d / 2 - 0.0015), ('+y', d / 2 + 0.0015)):
         m.label_face((0, y, h * 0.5), w * 0.70, h * 0.66, 'label', side)
-    m.stacks = True
+
+
+def opened(m, w, d, h):
+    """Lo stesso collo, aperto e vuoto: i pezzi ce li mette il gioco. Le falde stanno quasi dritte, perché accanto può esserci un muro."""
+    zones(m)
+    thick, c = S.board, 0 if m.lod else S.carton
+    long = d / 2                                            # quanto è lunga una falda: chiuse, le due grandi si toccano in mezzo
+    x, y = w / 2 - thick, d / 2 - thick
+    m.box((0, 0, h / 2), (w, d, h), 'body', ch=S.carton, skip=('+z',))
+    # dentro: il fondo e i quattro fianchi, che guardano verso il mezzo
+    m.add([(-x, -y, thick), (x, -y, thick), (x, y, thick), (-x, y, thick)], [(0, 0, 1)] * 4, [(0, 1, 2, 3)], 'body')
+    for k, (turned, reach, half) in enumerate(((0, y, x), (1, x, y), (2, y, x), (3, x, y))):
+        def at(u, out, z, turned=turned):                   # u lungo il lato, out quanto si sta in fuori dal mezzo; si gira di un quarto per volta
+            return ((u, -out, z), (out, u, z), (-u, out, z), (-out, -u, z))[turned]
+
+        def face(points, way, zone='body'):
+            m.add([at(*p) for p in points], [at(*way)] * len(points), [tuple(range(len(points)))], zone)
+
+        face([(-half, reach, h), (half, reach, h), (half, reach, thick), (-half, reach, thick)], (0, -1, 0))
+        # la falda, una lastra che pende in fuori; ognuna un poco diversa, come succede aprendo una scatola
+        lean = math.asin(S.flaps / long) - math.radians((0, 3, 1, 4)[k])
+        side, tip = half + thick - c, (reach + thick + long * math.sin(lean), h + long * math.cos(lean))
+        out, up = math.cos(lean), -math.sin(lean)           # dove guarda la faccia di fuori
+        base, inner = (reach + thick, h), (tip[0] - thick * out, tip[1] - thick * up)
+        face([(-side, *base), (side, *base), (side, *tip), (-side, *tip)], (0, out, up))
+        face([(-side, *inner), (side, *inner), (side, reach, h), (-side, reach, h)], (0, -out, -up))
+        if turned % 2 == 0:                                 # il nastro, tagliato in due: ne resta mezzo lungo l'orlo delle due falde grandi
+            low, high = ((tip[0] + 0.002 * out - q * math.sin(lean), tip[1] + 0.002 * up - q * math.cos(lean)) for q in (S.tape / 2, 0.0))
+            face([(-side, *low), (side, *low), (side, *high), (-side, *high)], (0, out, up), 'cap')
+        else:                                               # e la coda che scendeva sul fianco
+            half_tape, on = S.tape / 2, reach + thick + 0.002
+            face([(-half_tape, on, h * 0.76), (half_tape, on, h * 0.76), (half_tape, on, h - 0.004), (-half_tape, on, h - 0.004)], (0, 1, 0), 'cap')
+        if m.lod:
+            continue
+        face([(-side, *tip), (side, *tip), (side, *inner), (-side, *inner)], (0, math.sin(lean), math.cos(lean)))
+        for s in (-1, 1):                                   # lo spessore della falda, ai due capi
+            edge = [(s * side, *base), (s * side, *tip), (s * side, *inner), (s * side, reach, h)]
+            face(edge if s < 0 else edge[::-1], (s, 0, 0))
+        # l'angolo: il bordo del cartone fra il fianco smussato e l'interno
+        inside, round_ = (half, reach), half + thick - c + c * math.sqrt(0.5)
+        rim = [(half + thick - c, reach), (half + thick - c, reach + thick), (round_, reach + thick - c + c * math.sqrt(0.5)), (half + thick, reach + thick - c), (half, reach + thick - c)]
+        for a, b in zip(rim, rim[1:]):
+            face([(*inside, h), (*a, h), (*b, h)], (0, 0, 1))
+    marks(m, w, d, h)
+    m.hook('board_1_1', (0, 0, thick), size=[2 * x, 2 * y, h - thick])     # il fondo: si riempie come un'asse
 
 
 PARCEL = (0.90, 0.90, 0.80)                             # larga, profonda, alta

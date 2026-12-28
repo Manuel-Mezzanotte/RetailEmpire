@@ -14,13 +14,13 @@ const measures = (changed: Row['quality'] = 'high', more: Partial<Row> = {}, all
   rows: (['high', 'medium', 'low'] as const).flatMap((quality) => VIEWS.map((view) => row(quality, view, quality === changed ? more : {}))), ...all,
 })
 
-test('negozio-3d, 9: al limite si passa, appena sopra no: 6, 4 e 3 millesimi, 110 chiamate, 800.000 e 500.000 triangoli', () => {
+test('negozio-3d, 9: al limite si passa, appena sopra no: 6, 4 e 3 millesimi, 130 chiamate, 800.000 e 500.000 triangoli', () => {
   assert.deepEqual(broken(measures()), [])
   for (const [quality, ms, triangles] of [['high', 6, 800_000], ['medium', 4, 500_000], ['low', 3, 500_000]] as const) {
-    assert.deepEqual(broken(measures(quality, { ms, triangles, calls: 110 })), [], quality)
+    assert.deepEqual(broken(measures(quality, { ms, triangles, calls: 130 })), [], quality)
     assert.equal(broken(measures(quality, { ms: ms + 0.01 })).length, 3, quality)
     assert.equal(broken(measures(quality, { triangles: triangles + 1 })).length, 3, quality)
-    assert.equal(broken(measures(quality, { calls: 111 })).length, 3, quality)
+    assert.equal(broken(measures(quality, { calls: 131 })).length, 3, quality)
   }
 })
 

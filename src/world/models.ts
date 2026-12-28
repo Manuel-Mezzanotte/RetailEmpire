@@ -8,7 +8,7 @@ import type { CatalogId } from '../shared/basics'
 import type { ModelIndex, Zone } from '../shared/models'
 import type { PackSheets } from '../shared/symbols/pack-sheets'
 import type { Board, Clip, Door, Form, Model, ModelSource, Pack, PeopleModel, Point, Shape, Stand, Wear } from './model'
-import { EMPTY } from './model'
+import { EMPTY, OPEN } from './model'
 import { bytesOf, fromNetwork } from './network'
 import { loadSheets } from './pack-sheet'
 import { plainBuilding, plainFurniture, plainShape } from './plain'
@@ -81,9 +81,9 @@ export class Library {
   has(id: CatalogId): boolean { return this.ready.has(furnitureKey(id)) }
   /** Una forma semplice, finché il suo modello non si riesce a scaricare. */
   lend(id: CatalogId): void { this.lent.set(id, this.lent.get(id) ?? plainFurniture(id)) }
-  /** La forma di una confezione o di un collo. Se non è ancora arrivata, quella di riserva. */
+  /** La forma di una confezione o di un collo. Se non è ancora arrivata, quella di riserva: di un collo aperto, il collo chiuso. */
   shape(key: string): Model {
-    const model = this.ready.get(key) ?? plainShape(key)
+    const model = this.ready.get(key) ?? (key.endsWith(OPEN) ? this.shape(key.slice(0, -OPEN.length)) : plainShape(key))
     this.ready.set(key, model)
     return model
   }
@@ -105,7 +105,7 @@ export class Library {
       const key = furnitureKey(id)
       if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(id, plainFurniture(id))) })
     }
-    for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key))) })
+    for (const key of new Set(shapes)) if (!this.ready.has(key)) waiting.push(async () => { this.ready.set(key, (await this.source.load(key)) ?? this.instead(key, plainShape(key.replace(OPEN, '')))) })
     if (sheets && !this.printed) waiting.push(async () => { this.printed = await fromNetwork(loadSheets) })
     if (building && !this.walls) waiting.push(async () => { this.walls = (await this.source.pack('building')) ?? this.instead('building', plainBuilding()) })
     if (sign && !this.letters) waiting.push(async () => { this.letters = (await this.source.pack('sign')) ?? this.instead('sign', null) })

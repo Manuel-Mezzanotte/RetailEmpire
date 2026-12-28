@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { stillShop } from '../../../stand-in/world'
 import { Gauge } from '../../../world'
 import { countCardMemory } from './card-memory'
-import { fullShop, measure, type Measures } from './measure'
+import { SCENES, borrowed, crowded, fullShop, measure, type Measures, type SceneName } from './measure'
 
 interface Picture { readonly address: string; readonly weight: number; readonly kind: string; readonly time: number }
 
@@ -12,7 +12,8 @@ const comma = (value: number, digits: number): string => value.toLocaleString('i
 
 /**
  * La scena di carico (docs/tecnica/negozio-3d.md, 10): il negozio pieno di CO-E7. «Misura tutto» lo fa andare con cinquanta clienti e scrive
- * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
+ * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Con `scene=400` c'è il negozio grande con la gente finta (`50`, `100`,
+ * `200`, `400`, `worst`). Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
  * `distance`, `turn`. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
  */
 export function LoadTest() {
@@ -23,20 +24,20 @@ export function LoadTest() {
   useEffect(() => {
     if (!canvas.current) return
     const memory = countCardMemory()
-    const asked = new URLSearchParams(window.location.search), quality = asked.get('quality')
+    const asked = new URLSearchParams(window.location.search), quality = asked.get('quality'), name = asked.get('scene') ?? 'full', scene: SceneName = Object.hasOwn(SCENES, name) ? (name as SceneName) : 'full'
     const gauge = new Gauge(canvas.current, (event) => {
       if (event.is === 'missing') setSays((before) => `${before} · manca ${event.model}`)
       if (event.is === 'broken') setSays(event.message)
-    }), { world } = gauge
+    }, scene === 'full' ? {} : { models: borrowed() }), { world } = gauge
     world.settings({ quality: quality === 'high' || quality === 'low' ? quality : 'medium', language: 'it', calm: false })
     const at = (name: string, usual: number): number => Number(asked.get(name) ?? usual)
     const view = asked.has('x') ? { x: at('x', 60), z: at('z', 76), distance: at('distance', 28), turn: at('turn', 0), floor: 0 } : null
     const problem = (error: unknown): void => { setSays(String(error)); throw error }
-    world.open(stillShop('full-plan'), view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
+    world.open(scene === 'full' ? stillShop('full-plan') : { step: 0, pace: 1, ...crowded(scene).snapshot() }, view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
     start.current = () => {
       setMeasures(null)
-      const shop = fullShop()
-      world.open({ step: 0, pace: 1, ...shop.snapshot() }, view).then(() => measure(gauge, shop, memory, setSays)).then((all) => { setMeasures(all); setSays('misurato') }).catch(problem)
+      const shop = scene === 'full' ? fullShop() : crowded(scene)
+      world.open({ step: 0, pace: 1, ...shop.snapshot() }, view).then(() => measure(gauge, shop, memory, setSays, scene !== 'full')).then((all) => { setMeasures(all); setSays('misurato') }).catch(problem)
     }
     const key = (event: KeyboardEvent): void => {
       if (event.code !== 'KeyP') return
@@ -82,11 +83,11 @@ function Table({ measures }: { readonly measures: Measures }) {
   return (
     <figure data-measures={JSON.stringify(measures)} style={{ position: 'fixed', left: 8, top: 8, margin: 0, padding: 8, background: '#ffffff', borderRadius: 6, font: '12px system-ui' }}>
       <table style={{ borderSpacing: '10px 2px' }}>
-        <thead><tr>{['Qualità', 'Vista', 'ms', 'Chiamate', 'Triangoli', 'Punti', 'Scheda'].map((title) => <th key={title} style={{ textAlign: 'left' }}>{title}</th>)}</tr></thead>
+        <thead><tr>{['Qualità', 'Vista', 'ms', 'Al secondo', 'Il più lungo', 'Oltre 20 ms', 'Chiamate', 'Triangoli', 'Punti', 'Scheda'].map((title) => <th key={title} style={{ textAlign: 'left' }}>{title}</th>)}</tr></thead>
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.quality} ${row.view}`}>
-              <td>{row.quality}</td><td>{row.view}</td><td>{comma(row.ms, 2)}</td><td>{row.calls}</td><td>{comma(row.triangles, 0)}</td><td>{row.width} × {row.height}</td><td>{comma(row.memory / MB, 0)} MB</td>
+              <td>{row.quality}</td><td>{row.view}</td><td>{comma(row.ms, 2)}</td><td>{row.rhythm && comma(row.rhythm.fps, 0)}</td><td>{row.rhythm && `${comma(row.rhythm.longest, 0)} ms`}</td><td>{row.rhythm?.slow}</td><td>{row.calls}</td><td>{comma(row.triangles, 0)}</td><td>{row.width} × {row.height}</td><td>{comma(row.memory / MB, 0)} MB</td>
             </tr>
           ))}
         </tbody>

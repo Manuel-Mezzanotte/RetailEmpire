@@ -275,7 +275,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 ## Il salto alla prossima apertura
 
-**PA-76 · Quando si può saltare.** Solo con il negozio Chiuso e con una prossima apertura in programma. `fase 1 · guida 14, dec. 2`
+**PA-76 · Quando si può saltare.** Solo con il negozio Chiuso e con una prossima apertura in programma. 💡 Se il negozio sta aspettando di aprire, perché mancano una cassa pronta o le buste (PA-64, PA-127), chi salta lo chiude fino a quell'apertura, come con «Chiudi ora» (PA-62). *Perché: se no aprirebbe a metà del salto, e resterebbe aperto per ore senza nessuno alla cassa.* `fase 1 · guida 14, dec. 2`
 
 **PA-77 · 💡 Qual è la prossima apertura.** È il prossimo inizio di fascia dell'orario, anche se è fra più giorni. Vale anche prima del primo «Apri ora»: il salto arriva a quell'ora, ma il negozio resta chiuso. `fase 1 · guida 14 e 70`
 
@@ -290,7 +290,7 @@ Nel frigo 017 i ripiani da 1 a 5 si usano davanti all'anta sinistra, da 6 a 10 d
 
 **PA-79 · Che cosa succede intanto.** Turni, paghe, costi, consegne e scadenze vanno avanti minuto per minuto. Le attività assegnate proseguono con il personale che c'è. `fase 1 · guida 14 e 69`
 
-**PA-80 · 💡 Come se si fosse aspettato.** Dopo il salto il negozio è identico a come sarebbe aspettando quelle ore senza toccare niente. `fase 1 · guida 14`
+**PA-80 · 💡 Come se si fosse aspettato.** Dopo il salto il negozio è identico a come sarebbe aspettando quelle ore senza toccare niente. Se aspettava di aprire è come se lo si fosse prima chiuso (PA-76): i lavori in lista vanno avanti lo stesso, ma non apre prima dell'ora d'arrivo. *Perché: durante il salto il giocatore non può rimediare a niente.* `fase 1 · guida 14`
 
 **PA-81 · Il proprietario non si inventa lavori.** Durante il salto fa i lavori che ha in lista, uno dopo l'altro, finché il tempo basta; poi sta fermo. Quelli che restano li continua dopo. Se sta servendo resta alla cassa, e gli altri aspettano (PA-128). Un pacco che nessuno ha l'incarico di montare resta da montare. `fase 1 · guida 14 · dec. 75`
 

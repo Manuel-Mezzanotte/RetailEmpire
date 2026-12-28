@@ -105,6 +105,7 @@ def jobs():
             out.append(Job('shapes', 'packages', row['id'], build and thing(row['id'], lambda m, build=build, item=Shape(row): build(m, item))))
     for name, size in crates.SIZES.items():
         out.append(Job('shapes', 'crate', name, thing(name, lambda m, size=size: crates.crate(m, *size))))
+        out.append(Job('shapes', 'crate', f'{name}--open', thing(f'{name}--open', lambda m, size=size: crates.opened(m, *size))))
     out.append(Job('shapes', 'crate', 'parcel', thing('parcel', crates.parcel)))
     out.append(Job('', 'building', 'building', building))
     out.append(Job('', 'people', 'people', lambda: importlib.import_module('people.assemble').people(PHASE)))

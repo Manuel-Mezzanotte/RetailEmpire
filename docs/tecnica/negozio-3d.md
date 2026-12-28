@@ -300,6 +300,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Tre misure:** 512 punti per lato nei riquadri, 768 nella pagina di un arredo, 1.536 × 1.024 per l'insegna. *Perché:* un riquadro arriva a 209 punti dello schermo, la pagina di un arredo a 384, l'insegna a un migliaio, e uno schermo Retina ne vuole il doppio.
 - **Tutta la famiglia si vede dalla stessa distanza** (AS-41), un po' di lato e dall'alto: quella che basta al più grande del kit fra gli arredi che nel gioco ci sono già. Il fondo è trasparente, con un'ombra morbida dove l'arredo tocca terra. ✅ *Perché solo quelli che ci sono già:* i più grandi delle fasi dopo rimpicciolirebbero quelli di adesso, e nessuno capirebbe perché.
 - **Una confezione invece riempie il suo riquadro**, grande o piccola che sia: di lei conta riconoscere quale è. ✅ È quella che sta sui ripiani, con le misure vere, il suo foglio (4.3) stampato quattro volte più fitto e il nome nella lingua di chi gioca; le buste delle casse hanno il disco del colore del negozio (AS-149). Si guarda un po' più da davanti degli arredi. *Perché:* su una bottiglia o un vasetto il nome gira intorno, e di lato se ne perdeva un pezzo. L'ombra è solo quella di ciò che tocca terra: un vasetto è largo sopra e stretto sotto.
+- **I pezzi di muro si guardano dalla sala**, con le tinte di partenza, la fascia e il filo nei colori del negozio e le ante chiuse. Tutti dalla stessa distanza: quelli da due caselle si vedono larghi il doppio. ✅ Si riconoscono anche a 56 punti, nella barra in basso. ✅ *Perché da dentro:* da fuori un muro è bianco, e su un fondo chiaro non si staccherebbe.
 - **Si fanno solo quelle chieste, due alla volta**, e poi restano in memoria finché non cambiano. Se mentre una si disegna la stessa cosa viene richiesta con un altro nome o un altro colore, le domande di mezzo si saltano: si disegna solo l'ultima. ✅
 - **Quando gli arredi saranno tanti la pagina chiederà solo quelli in vista.** 💡 Chiesti tutti e 266 insieme sono 3 secondi di lavoro e 3,3 MB; chi clicca «Casse» aspetterebbe gli altri, e il browser può tenere occupati fino a 380 MB per averli pronti. ✅ Nella fase 1 non serve.
 - **Una nuova insegna è pronta in 55 ms**, quasi tutti per scriverla in WebP; pesa 35 kB. ✅ Scrivendo anche 16 lettere al secondo si vede a ogni lettera. *Perché non in JPEG:* si scrive in 15 ms, ma il browser lo fa quando ha tempo, e dopo l'ultima lettera a volte aspettava mezzo secondo. ✅ Safari non sa scrivere WebP e dà un PNG: qui va bene, perché resta nella memoria del computer.
@@ -308,7 +309,7 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **La pagina non tiene da parte un indirizzo:** lo richiede ogni volta che mostra il riquadro. ✅ Un'immagine già a schermo non sparisce quando la si libera; un indirizzo liberato e rimesso più tardi, invece, dà un'immagine rotta.
 - Serve un secondo piccolo `WebGLRenderer`: disegnando in una texture del primo si perderebbe la correzione dei colori. ✅ Lo stesso mostra la persona che prova una divisa (SQ-115).
 
-**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. Gli arredi e i prodotti ci sono; se manca il modello c'è la scatola grigia con il suo codice, o la confezione più semplice con il suo nome. L'avatar accanto arriva nel giro 2. Di ciò che ancora non ha un'immagine, come un pezzo di muro, c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arriva quella vera, la pagina non cambia. ✅
+**Quando arrivano** (fase 1, [PIANO.md](../PIANO.md)). `createStudio` c'è dal giro 1, perché «Nuova partita» la usa già: dà l'insegna con il simbolo scelto, fatta come quella della facciata. Gli arredi, i prodotti e i pezzi di muro ci sono; se manca il modello c'è la scatola grigia con il suo codice, o la confezione più semplice con il suo nome. L'avatar accanto arriva nel giro 2. Di ciò che ancora non ha un'immagine, come un terreno, c'è un riquadro del colore del negozio, e lo dà sempre lo studio: così, quando arriva quella vera, la pagina non cambia. ✅
 
 **L'immagine di uno slot** (PA-87) è la vista com'è in quel momento, ritagliata al centro. Misure e peso massimo sono in [salvataggi.md](salvataggi.md), 4. La fa `slot-picture.ts`; la si guarda in `/dev/load-test`, con P.
 
@@ -609,7 +610,8 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Quando le mani lo toccano, sparisce da lì e lo ha chi lo prende.** Va fra le sue braccia in un ottavo di secondo, salendo un po' ad arco, e in 0,4 si raddrizza. Una scatola è uguale davanti e dietro: se è girata dall'altra parte la si tiene così, senza farle fare mezzo giro.
 - **Chi lo posa lo lascia un attimo prima**, così al contatto è già al suo posto. Se le regole dicono che gli resta della merce, riprende quel collo da lì.
 - **Il corpo va dove servono le mani.** Allo scarico si sta a un metro dal collo e le mani arrivano a 70 cm: gli altri 30 li fa il corpo, con un passo avanti prima del contatto e uno indietro dopo. Di più no: il resto lo fa il collo. Verso uno scaffale il passo è al massimo di 6 cm, perché testa e petto arrivano già al bordo delle assi.
-- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. Ci si ferma sempre nella casella accanto a quel posto (ME-104), quindi il collo è sempre a un metro.
+- **Il settimo posto** (ME-113) si vede solo finché `dock` è lungo sette: il collo di buste, il suo quadrato bianco per terra, e il clic. ✅ Quale casella è lo dice `ShopCopy.dockCells`: chi disegna legge da lì, mai da `structure`.
+- **Il tratto dice quale posto** ([formati.md](formati.md), 4), e chi prende si gira verso quello. Ci si ferma sempre nella casella accanto a quel posto (ME-104), quindi il collo è sempre a un metro.
 - **Così se ne vede sempre uno solo**, e non sparisce né salta: una prova lo segue in ogni fotogramma di ogni lavoro, con le regole vere.
 
 **Il corpo e la mano:**
@@ -621,6 +623,8 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - La mano prende il pezzo fra 5 e 12 cm dalla base. Dopo il contatto il pezzo la segue per un attimo, poi sparisce nell'inventario del cliente (4.2, AS-89); con cestino o carrello (fase 2) sparisce a fine gesto, e il mucchio cresce. Un ingombrante va subito sul carrello, nella sua scatola (4.2). 💡
 - **Un ladro prende come gli altri clienti** (AS-95, fase 3): stessi gesti, stesso passo. Ciò che ha preso non si vede, a meno che stia nel cestino o nel carrello, ed esce senza busta; cammina anche quando lo si insegue (SQ-182). Quando lo si prende (SQ-183) sta fermo, con `idle`: al contatto di `stop` la merce sparisce da lui; a gesto finito ricompare sui ripiani, o a terra se non c'è posto (4.5), e cestino o carrello tornano alla loro postazione. 💡
 - Chi rifornisce a mani nude appoggia il collo a terra accanto a sé, dove si incontrano quattro caselle: alla sua destra e un po' indietro, o a sinistra se lì c'è un muro o un arredo. *Perché lì:* chi cammina passa nel mezzo delle caselle, e non lo tocca mai. ✅ Davanti a un'anta che gira lo mette dalla parte della cerniera, dietro la punta dell'anta aperta: dall'altra parte fa il passo indietro. Se il posto manca ce ne sono altri quattro in fila, fino a proprio dietro di lui. ✅ Una prova guarda con i vertici veri che non lo tocchino né le gambe né l'anta. Da terra alle braccia ci passa in 0,35 secondi, girando intorno a chi lo porta. Quando è vuoto si rimpicciolisce e sparisce. Chi riporta in magazzino la merce di un ripiano (ME-51) apre un collo nello stesso posto, ci mette i pezzi e poi lo prende. ✅ Con un carrello il collo resta sul carrello. La scatola di un ingombrante non tocca mai terra: va dritta sul ripiano. 💡
+- **A terra il collo è aperto,** con le falde alzate, e dentro si vedono i pezzi. Si apre quando tocca terra e si richiude quando le mani lo riprendono. *Perché:* si capisce da dove esce il pezzo che ha in mano. ✅ Di quanti pezzi restano le regole non dicono niente: si vedono quelli di quel ripiano, che calano a ogni presa; chi riporta in magazzino lo vede riempirsi. Sta alzato di 12 mm, se no l'anello del proprietario si vedrebbe sul fondo.
+- **Dietro un'anta il collo sta più in là,** 48 cm di lato e 63 indietro: le falde non toccano né la punta dell'anta né le gambe di chi lavora. Chi passa nella corsia accanto può sfiorarlo di 4 cm. ✅
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
 - **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti o dietro lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
@@ -658,10 +662,15 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra i busti, metà per uno: al massimo 35 cm a testa, 28 verso un arredo o un muro ❓.
 3. **Da che parte.** Ognuno dalla parte in cui già si trova. Se vengono proprio di fronte, ognuno tiene la sua destra.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
-5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila oggi si scosta ancora: *da costruire* (decisione 77).
+5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
-**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Con chi è in fila fermo al suo posto si rimisura ❓. Mancano il carrello, due persone alle due ante dello stesso frigo, e chi è fermo davanti allo stesso ripiano.
+**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
+
+- **due che camminano** non si avvicinano mai a meno di 51 cm;
+- **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
+
+Manca il carrello.
 
 **Il petto e la testa girano nello shader**, intorno alla verticale del corpo: sono due numeri in più a persona. Ogni vertice sa quanto segue il petto (le braccia del tutto, la vita a metà, le gambe niente) o se è della testa. *Perché:* le pose restano quelle del file, e la busta o la chiave seguono la mano da sole. ✅ La testa accompagna di 12 gradi; chi è fermo guarda fino a 60 gradi di lato, e chi gli passa dietro le spalle non lo fa voltare. Chi ha un collo in braccio tiene dritto il petto. 💡
 
@@ -678,10 +687,11 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
-**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145): *da costruire*. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
+**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145), in `passing.ts`. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
 
 - **È solo disegno:** tempi, caselle e stato salvato non cambiano, e nel messaggio non si aggiunge niente.
-- **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro. ❓ Quanto lontano, e quanto ci si tocca quando sono in tanti, si vede costruendolo.
+- **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro: due di lato, uno dietro, due di lato ancora più indietro. Fra due teste ci sono almeno 50 cm; dal settimo in poi ci si tocca, ma due non stanno mai nello stesso punto. ✅
+- **Ognuno va dalla parte da cui arriva,** e ci va già durante l'ultimo passo: così non attraversa chi sta prendendo.
 - **Chi arriva non fa saltare chi c'è già:** ognuno tiene il suo punto finché non riparte.
 - **Chi è in fila non si sparge mai:** ha già la sua casella.
 
@@ -748,11 +758,22 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 
 | Scena | ms, Alta | ms, Media | ms, Bassa | Chiamate | Triangoli, Alta | Triangoli, altre |
 |---|---|---|---|---|---|---|
-| 50 | 6 (3,0) | 4 (1,6) | 3 (0,9) | 110 (47) | 0,8 M (0,3) | 0,5 M (0,1) |
+| 50 | 6 (3,0) | 4 (1,6) | 3 (0,9) | 130 (47) | 0,8 M (0,3) | 0,5 M (0,1) |
 | 100 | 7 (3,3) | 4,5 (1,9) | 3 (1,2) | 130 (57) | 1,5 M (0,7) | 0,8 M (0,3) |
 | 200 | 9 (4,8) | 6 (2,6) | 4 (1,6) | 180 (92) | 3 M (1,7) | 1,6 M (0,7) |
 | 400 | 12 (6,7) | 8 (3,5) | 5 (2,0) | 260 (133) | 6 M (3,0) | 3,5 M (1,6) |
 | Isolato | 14 (8,1) | 9 (5,7) | 6 (3,5) | 280 (135) | 7 M (3,7) | 4 M (2,3) |
+
+**Nel gioco vero**, il 28 dicembre 2026, con il gioco costruito e il Mac carico di altri lavori. Il punto peggiore di ogni qualità: ✅
+
+| Scena | ms: Alta, Media, Bassa | Chiamate: Alta, Media, Bassa | Triangoli: Alta, Media, Bassa | Memoria della scheda |
+|---|---|---|---|---|
+| `full-plan`, 56 clienti con le regole vere | 4,9 · 3,0 · 1,0 | 124 · 93 · 64 | 0,5 · 0,4 · 0,1 M | 160 · 59 · 25 MB |
+| 400, clienti finti | 6,8 · 4,1 · 3,6 | 238 · 172 · 122 | 3,7 · 2,6 · 0,7 M | 170 · 66 · 29 MB |
+
+- **Con 400 persone** si sta a 60 fotogrammi al secondo in tutte e tre le qualità, e il più lungo dura 33 ms. Il browser delle prove non va oltre 60. La luce delle finestre era accesa anche in Media: ci resta.
+- **Le chiamate della scena «50» erano 110,** pensate per 8 forme di merce. In `full-plan` ce n'è una ventina, e ogni forma costa una chiamata per sé e una per la sua ombra: il limite è salito a 130. Il tempo sta nel suo.
+- **Di riserva,** se in una fase dopo il tempo stringe: una scatola sola, uguale per tutte le confezioni, come loro *ombra*. Toglie circa 21 chiamate a `full-plan`. *Perché non adesso:* da vicino l'ombra potrebbe non somigliare alla confezione, e oggi non serve.
 
 I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 106 forme della merce insieme (92 del catalogo, 14 su misura).
 
@@ -772,7 +793,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 ### Come si controllano a ogni unione
 
-1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io. **Fino al giro 4 la scena è una sola:** `full-plan` con le regole vere, portato avanti finché dentro ci sono 50 clienti, con i limiti della riga «50» ([fase-1.md](../fasi/fase-1.md), 3).
+1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io. **A ogni unione la scena è una sola:** `full-plan` con le regole vere, portato avanti finché dentro ci sono 50 clienti, con i limiti della riga «50» ([fase-1.md](../fasi/fase-1.md), 3). Le altre si chiedono per nome, per esempio `npm run world:limits -- --scene 400`: ci mettono di più, e non entrano nelle misure tenute.
 2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo. Le misure dell'ultima unione stanno in `scripts/world/last-limits.json`: le scrive chi unisce, con `npm run world:limits -- --keep`.
 3. **Tempi dei calcoli puri** (movimento, farsi spazio, posti sui ripiani, selezione, quadri): `npm run test:limits`, in Node. Come in AI Giants: il migliore di tre giri, limite a cinque volte il tempo di questo Mac, uno alla volta. Si misura con `lasts`, di `tests/rules/timing.ts`, che conta il tempo di processore e non l'orologio.
 4. **Peso dei file:** `npm run models:check`.
@@ -787,6 +808,8 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 **Nel quarto giro della fase 1 viene per prima.** Finestre e tinte si fanno solo quando ha retto ([PIANO.md](../PIANO.md), decisione 47). La luce sul pavimento invece è già entrata. *Perché:* si spegne per qualità con un numero solo (`windowLight`, in `quality.ts`): se con quattrocento persone in Media pesa, lì si toglie e resta in Alta. Poi si rimisura con la facciata alta e una vetrata davanti alle corsie: nella prova il costo è quello della sezione 5.1.
 
 **Che cosa contiene.** Le cinque scene della sezione 9, più «Peggiore»: 600 persone e tutti i ripiani pieni. Finché mancano le regole per 400 clienti, nella fase 1 le persone seguono percorsi finti, preparati in un Worker e mandati nello stesso formato della sezione 7. Se mancano modelli, gli stessi si ripetono con altri nomi: per il disegno contano come tipi diversi. ✅ È il trucco della prova. Dalla fase 2 si aggiunge una partita salvata all'ora di punta, con le regole vere.
+
+**Com'è oggi.** Le scene si scelgono con `?scene=`: `50`, `100`, `200`, `400` e `worst`; senza, `full-plan` con le regole vere. Le persone finte le fa `Crowd`, in `src/stand-in/world/crowd.ts`: camminano, prendono, fanno la fila, pagano, e i ripiani si riforniscono. Costa così poco (870 tratti al secondo) che non ha un Worker suo. Gli arredi sono quelli che esistono nella fase 1; alle forme di merce che mancano ne presta una un altro prodotto, perciò molte confezioni sembrano burro. Mancano ancora «Isolato», il tablet aperto e il ritardo della vista.
 
 **Che cosa misura**, per ogni qualità e per le telecamere vicina, normale e lontana:
 
