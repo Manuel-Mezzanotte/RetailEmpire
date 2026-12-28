@@ -99,11 +99,11 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   assert.ok(rows.every(({ product }, index) => product !== BAGS || index === rows.length - 1), 'i materiali sono in fondo')
   same('stockroom', racks, book.pieces.filter((piece) => isRack(piece) && piece.stage === 'ready').map((piece) => ({ ...named(piece), shelves: piece.shelves.map((_, index) => card(piece, index)) })))
 
-  const dockPage = read<DockPage>({ page: 'dock' }), waiting = book.deliveries.filter(({ here }) => here).flatMap(({ goods }) => goods), full = book.dock.filter((spot) => spot !== null).length
+  const dockPage = read<DockPage>({ page: 'dock' }), waiting = book.deliveries.filter(({ here }) => here).flatMap(({ goods }) => goods), shown = book.dock.filter((spot, index) => index < 6 || spot !== null), full = shown.filter((spot) => spot !== null).length
   same('dock', { says: dockPage.says, coming: dockPage.coming, room: dockPage.room, crates: dockPage.crates, can: dockPage.can }, {
     says: waiting.length > 0 ? { code: 'dock.holding', crates: waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0) }
-      : full === book.dock.length ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
-    coming: working === 'store', room, crates: book.dock.map((spot) => spot && { product: spot.product, units: spot.units, holds: PRODUCTS[spot.product].crate }),
+      : full === shown.length ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
+    coming: working === 'store', room, crates: shown.map((spot) => spot && { product: spot.product, units: spot.units, holds: PRODUCTS[spot.product].crate }),
     // se la sta già portando, al posto del pulsante c'è la riga che lo dice (SC-57)
     can: { store: working === 'store' ? HIDDEN : book.whyNotWork({ kind: 'store' }) },
   })
