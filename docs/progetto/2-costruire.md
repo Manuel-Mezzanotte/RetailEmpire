@@ -409,6 +409,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Mettere un divisorio, un muretto o una parete di vetro | Dividerebbe in due stanze un pezzo largo più di un bordo | «Prima togli: Ingresso» |
 | Mettere un pezzo di muro | Ce n'è già uno uguale, anche solo in parte | «Qui c'è già: Vetrata nel muro esterno» |
 | Mettere un pezzo di muro dentro | Passa sotto un arredo | «Qui c'è già: Frigorifero a una porta 1» |
+| Dipingere un pavimento | È all'aperto, come lo scarico (CO-115) | «Fuori si dipingono solo i muri» |
 | Un lavoro qualunque, anche cambiare uso a una stanza | Non resterebbe nessun ingresso | «Serve almeno un ingresso» |
 | Cambiare uso a una stanza | Ci sono clienti dentro | «Ci sono clienti in questa stanza» |
 | Cambiare uso a una stanza | Un arredo non può starci | «Non può stare nel retro: Cassa 1» |
@@ -542,7 +543,11 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-115 · Pareti e pavimenti.** Si trascina il pennello su più pezzi di muro o su più caselle di pavimento, oppure si sceglie la stanza intera. È l'unico lavoro che si fa trascinando, e solo con le tinte. I rivestimenti si pagano, quindi non si trascinano: sui pavimenti si mettono a porzioni (CO-23), solo nella stanza in cui si clicca; sui muri un lato per clic. `fase 1 · guida 26, dec. 47`
 
-**CO-116 · Il contagocce.** Copia il colore di una parte e lo mette su un'altra: il verde di uno scaffale sulla vetrina dei salumi. Nella fase 1 vale fra pareti e pavimenti. `fase 1 · guida 26, dec. 47`
+- **«Tutta la stanza» indicando un muro da fuori è tutto l'esterno.** Prima del clic la riga lo contorna tutto, anche le pareti che si guardano di sbieco. *Perché: lato per lato bisognerebbe girare intorno al negozio, e un esterno a pezzi di tinte diverse non lo vuole nessuno.* 💡 Approvato dal direttore il 27/12.
+- **Fuori si dipingono solo i muri.** Il terreno no, e nemmeno lo scarico, che è all'aperto. Chi ci clicca legge il motivo (CO-80); trascinando fin lì, quelle caselle si saltano. *Perché: lo scarico ha le sue strisce, e colorarlo da solo lascerebbe una macchia in mezzo al piazzale.* 💡 Approvato dal direttore il 27/12.
+- **Un pezzo largo più di un bordo prende una tinta sola:** toccandone metà si colora tutto. 💡
+
+**CO-116 · Il contagocce.** Copia il colore di una parte e lo mette su un'altra: il verde di uno scaffale sulla vetrina dei salumi. Nella fase 1 vale fra pareti e pavimenti. Copia la tinta che si vede, anche di una parte mai dipinta: il grigio con cui nasce il pavimento, messo su una parete, resta quel grigio. `fase 1 · guida 26, dec. 47`
 
 **CO-117 · Un oggetto, una selezione, un reparto.** Si sceglie che cosa dipingere, poi il colore si applica a tutto insieme. `fase 4 · guida 26`
 

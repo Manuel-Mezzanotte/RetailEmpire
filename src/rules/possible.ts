@@ -115,7 +115,7 @@ function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, floorTin
   for (const { edge, piece } of pieces) if (!isEdge(edge, getStructure(piece).width ?? 1)) yield { rule: 'CO-29', says: `${piece} in (${edge.col}, ${edge.row}), piano ${edge.floor}, non sta nella griglia` }
   if (crates.length !== dock.length || !crates.every(isCell)) yield { rule: 'ME-43', says: `i posti dello scarico sono ${dock.length}, nelle caselle ${crates.join(', ')}` }
   if (!areRuns(truckWay)) yield { rule: 'CO-87', says: 'la via del camion non sta nella griglia' }
-  if (!floorTints.every(({ cell }) => isCell(cell)) || !wallTints.every(({ edge }) => isEdge(edge))) yield { rule: 'CO-39', says: 'una tinta è fuori dalla griglia' }
+  if (!floorTints.every(({ cell }) => isCell(cell)) || !wallTints.every(({ edge }) => isEdge(edge))) yield { rule: 'CO-113', says: 'una tinta è fuori dalla griglia' }
 }
 
 /** Il simbolo, i colori e gli avatar sono fra quelli che ci sono (PA-20, PA-21, PA-23): se no si fermerebbe chi li disegna. */

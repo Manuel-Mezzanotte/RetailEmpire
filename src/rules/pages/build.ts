@@ -1,13 +1,15 @@
-// «Costruisci»: l'elenco (SC-73, SC-74), e il preventivo di un arredo solo, per la sua pagina e per la barra della posa (SO-15, SC-75).
-import { FURNITURE } from '../../catalog'
+// «Costruisci»: l'elenco (SC-73, SC-74), con i pezzi di muro, che servono anche alla barra in basso (decisione 68); e il preventivo di un
+// arredo solo, per la sua pagina e per la barra della posa (SO-15, SC-75).
+import { FURNITURE, getStructure } from '../../catalog'
 import type { CatalogId, Cents } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
-import type { BuildItem, BuildPage, Quote } from '../../shared/pages/build'
+import type { BuildItem, BuildPage, Quote, WallItem, WallQuote } from '../../shared/pages/build'
 import { canBuy } from '../growth/open'
 import { shortAfter } from '../money/advice'
 import { tooPoor } from '../placement/furniture'
 import { roomFor } from '../placement/rooms'
+import { OUTER } from '../placement/wall'
 import { waitingFor } from '../plan/waiting'
 import type { State } from '../state'
 
@@ -16,15 +18,32 @@ const IN_ORDER: readonly FurnitureModel[] = [...FURNITURE].sort((a, b) => Number
 
 export function build(state: State, { of }: PageRequest): BuildPage | null {
   const page = 'build', at = state.now
-  if (of === undefined) return { page, at, quote: null, items: IN_ORDER.filter(({ id }) => canBuy(state, id)).map((model) => itemOf(model, state.money.balance)) }
+  if (of === undefined) {
+    const items = IN_ORDER.filter(({ id }) => canBuy(state, id)).map((model) => itemOf(model, state.money.balance))
+    return { page, at, items, walls: OUTER.filter((piece) => canBuy(state, piece)).map((piece) => wallItemOf(piece, state.money.balance)), quote: null, wall: null }
+  }
+  const piece = OUTER.find((id) => id === of)
+  if (piece && canBuy(state, piece)) return { page, at, items: [], walls: [], quote: null, wall: wallQuoteOf(state, piece) }
   const model = IN_ORDER.find(({ id }) => id === of)
-  return model && canBuy(state, model.id) ? { page, at, items: [], quote: quoteOf(state, model) } : null
+  return model && canBuy(state, model.id) ? { page, at, items: [], walls: [], quote: quoteOf(state, model), wall: null } : null
 }
 
 const itemOf = ({ id, price }: FurnitureModel, balance: Cents): BuildItem => ({ model: id, price, can: { buy: tooPoor(price, balance) } })
 
+/** I soldi che bastano sempre, qualunque muro si copra. Di uno pagato torna la metà, e prima del clic lo dice la sagoma (CO-128). */
+function wallItemOf(piece: CatalogId, balance: Cents): WallItem {
+  const { price } = getStructure(piece)
+  return { piece, price, can: { buy: tooPoor(price, balance) } }
+}
+function wallQuoteOf(state: State, piece: CatalogId): WallQuote {
+  const { balance } = state.money, item = wallItemOf(piece, balance), after = leftAfter(balance, item.price)
+  // un muro pieno non è un acquisto: è gratis, e non toglie i soldi a niente
+  return { ...item, after, short: after === null || item.price === 0 ? null : shortAfter(state, { goods: [] }, after) }
+}
+const leftAfter = (balance: Cents, price: Cents): Cents | null => (balance < price ? null : balance - price)
+
 function quoteOf(state: State, model: FurnitureModel): Quote {
-  const { balance } = state.money, { id, price } = model, after = balance < price ? null : balance - price
+  const { balance } = state.money, { id, price } = model, after = leftAfter(balance, price)
   return { ...itemOf(model, balance), after, ...waitingFor(id), goes: goesTo(id), short: after === null ? null : shortAfter(state, { furniture: id }, after) }
 }
 /** Prima di avere un posto conta il piano terra (CO-45). */

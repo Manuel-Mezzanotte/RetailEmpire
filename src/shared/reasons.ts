@@ -45,6 +45,7 @@ export interface Reasons {
   readonly 'wall.closesBuilding': NoData
   readonly 'wall.lastEntrance': NoData
   readonly 'wall.same': { readonly piece: CatalogId }
+  readonly 'paint.outdoors': NoData                                             // CO-115: fuori si dipingono solo i muri
   readonly 'use.busy': NoData
   readonly 'use.queue': NoData
   readonly 'sell.onTheWay': NoData
@@ -69,6 +70,9 @@ export interface Reasons {
   readonly 'takeBack.nothing': NoData
   readonly 'store.nothing': NoData
   readonly 'putBack.nothing': NoData
+  // la lista dei lavori: PA-128
+  readonly 'work.listed': NoData                                               // si scrive sul pulsante, al posto del suo nome (SC-58)
+  readonly 'work.full': NoData
   // strada, apertura e salto
   readonly 'walk.noWay': NoData                                                // PA-38
   readonly 'open.nothing': NoData                                              // PA-127: mancano la cassa e le buste

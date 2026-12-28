@@ -31,6 +31,7 @@ const whole = kind('3', (text) => (/^\d+$/.test(text) ? Number(text) : undefined
 const euros = kind('1,40', (text) => { const m = match(/^(\d+)(?:[.,](\d\d?))?€?$/, text); return m && Number(m[0]) * 100 + Number((m[1] ?? '').padEnd(2, '0')) })
 const numbers = kind<readonly number[]>('1,2,3', (text) => (/^\d+(,\d+)*$/.test(text) ? text.split(',').map(Number) : undefined))
 const thing = kind('5', (text) => { const m = match(/^#?(\d+)$/, text); return m && Number(m[0]) })
+const thingOrNone = kind<number | null>('5', (text) => { const m = match(/^#?(\d+)$/, text); return text === 'niente' ? null : m && Number(m[0]) })
 const things = kind<readonly number[]>('5,6', (text) => (/^\d+(,\d+)*$/.test(text) ? text.split(',').map(Number) : undefined))
 const cell = kind<Cell>('12,11', (text) => { const m = match(/^(\d+),(\d+)(?:,(\d))?$/, text); return m && cellFrom(m[0], m[1], m[2]) })
 const place = kind<Place>('12,11,nord', (text) => {
@@ -77,7 +78,7 @@ const COMMANDS: { readonly [Name in Exclude<Command['do'], 'owner.work'>]: Field
   'wall.put': { piece, at: edge, cost: euros, value: euros }, 'wall.move': { from: edge, to: edge }, 'wall.remove': { at: edge, value: euros },
   'paint': { spots: json('[{"floor":{"col":60,"row":77,"floor":0}}]'), tint },
   'goods.order': { lines, cost: euros }, 'shelf.assign': { furniture: thing, shelves: numbers, product: productOrNone }, 'price.set': { product, price: euros },
-  'owner.go': { to: cell }, 'owner.stop': {},
+  'owner.go': { to: cell }, 'owner.stop': {}, 'owner.sort': { task: thing, before: thingOrNone }, 'owner.drop': { task: thing },
   'notice.read': { notices: things },
 }
 

@@ -57,7 +57,8 @@ type Told = (button: string, why: Reason | null) => void
  * dice di ogni pulsante se era acceso, o perché no.
  */
 export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], some: { readonly id: Id; readonly shelves: readonly number[] } | null = null, told: Told = () => undefined): void {
-  const { state, book } = game, where = places(book, book.bought), read = <Page>(request: PageRequest): Page => readPage(state, request) as Page
+  // `seen` è come `book`, con i pezzi di chi sta sistemando un ripiano: le schede dicono quelli, gli avvisi e i motivi quelli dei conti
+  const { state, book } = game, seen = book.seen(), where = places(book, book.bought), whereSeen = places(seen, book.bought), read = <Page>(request: PageRequest): Page => readPage(state, request) as Page
   const same = (page: string, got: unknown, by: unknown): void => assert.deepEqual(got, by, `${game.where()}\nla pagina ${page} non dice ciò che c’è scritto nel quaderno`)
   const working = book.job?.work.kind, now = book.now
 
@@ -80,10 +81,10 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const space = book.pieces.filter((piece) => isRack(piece) && piece.stage === 'ready').reduce((total, { model }) => total + MODELS[model].space * MODELS[model].shelves * 100, 0), room = { free: space - used, space }
   /** SQ-156: finito vuol dire che non ne resta un pezzo su nessun ripiano; di una cassa contano solo le sue buste (ME-112). */
   const card = (piece: Written, index: number): ShelfCard => {
-    const { label, product, units } = piece.shelves[index], shelves = [index + 1], shown = product ?? label, rack = isRack(piece), till = piece.model === CHECKOUT
+    const { label, product, units } = seen.get(piece.id).shelves[index], shelves = [index + 1], shown = product ?? label, rack = isRack(piece), till = piece.model === CHECKOUT
     const work = (kind: 'restock' | 'takeBack'): Reason | null => book.whyNotWork({ kind, furniture: piece.id, shelves })
     return {
-      product: shown, label, units, holds: shown === null ? 0 : fitsIn(piece.model, shown), missing: !rack && label !== null && (till ? units === 0 : where(label).displayed === 0),
+      product: shown, label, units, holds: shown === null ? 0 : fitsIn(piece.model, shown), missing: !rack && label !== null && (till ? units === 0 : whereSeen(label).displayed === 0),
       can: {
         restock: rack || label === null ? HIDDEN : work('restock'), assign: till ? HIDDEN : null, free: till || label === null ? HIDDEN : book.whyNotLabel(piece.id, shelves, null),
         takeBack: rack || till ? HIDDEN : work('takeBack'),
@@ -200,14 +201,14 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     same(`furniture ${id}`, page.says, model === CHECKOUT ? (gone ? { code: 'bags.missing' } : { code: 'nothing.missing' })
       : gone ? { code: 'product.missing', product: gone.label } : shelves.every(({ label }) => label === null) ? { code: 'shelves.free' } : { code: 'nothing.missing' })
   }
-  const ownerPage = read<OwnerPage>({ page: 'owner' }), held = [...new Set(book.hands.map(({ product }) => product))]
+  const ownerPage = read<OwnerPage>({ page: 'owner' }), held = [...new Set(seen.hands.map(({ product }) => product))]
   same('owner', { holds: ownerPage.holds, can: ownerPage.can }, {
-    holds: held.map((product) => ({ product, units: where(product).carried })), can: { stop: book.isBusy ? null : HIDDEN, putBack: held.length > 0 && working !== 'putBack' ? null : HIDDEN },
+    holds: held.map((product) => ({ product, units: whereSeen(product).carried })), can: { stop: book.isBusy ? null : HIDDEN, putBack: book.hands.length > 0 && working !== 'putBack' ? null : HIDDEN },
   })
   buttons(ownerPage.can)
   for (const product of products) {
-    const page = read<ProductPage>({ page: 'product', of: product }), { dock, stockroom, displayed, carried, withCustomers } = where(product)
-    const shelves = book.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready').flatMap((piece) => piece.shelves.flatMap(({ label, product: here, units }, index) =>
+    const page = read<ProductPage>({ page: 'product', of: product }), { dock, stockroom, displayed, carried, withCustomers } = whereSeen(product)
+    const shelves = seen.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready').flatMap((piece) => piece.shelves.flatMap(({ label, product: here, units }, index) =>
       (label === product || here === product ? [{ furniture: named(piece), shelf: index + 1, units: here === product ? units : 0, holds: fitsIn(piece.model, product), assigned: label === product }] : [])))
     const { coming, soldToday, can, ...rest } = page
     same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, page.shelves, can.restock], [

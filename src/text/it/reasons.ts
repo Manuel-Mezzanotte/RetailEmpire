@@ -81,6 +81,7 @@ export const reasons: ReasonTexts = {
   'wall.closesBuilding': 'I muri esterni chiudono l’edificio',
   'wall.lastEntrance': 'Serve almeno un ingresso',
   'wall.same': ({ piece }) => `Qui c’è già: ${nameOf(piece).it}`,
+  'paint.outdoors': 'Fuori si dipingono solo i muri',
   'use.busy': 'È in uso: aspetta che si liberi',
   'use.queue': 'Prima finisci la fila',
   'sell.onTheWay': 'È ancora in viaggio',
@@ -106,6 +107,10 @@ export const reasons: ReasonTexts = {
   'takeBack.nothing': 'Qui non c’è niente da riportare',
   'store.nothing': 'Allo scarico non c’è niente',
   'putBack.nothing': 'Non hai niente in mano',
+
+  // la lista dei lavori: PA-128
+  'work.listed': 'In lista',
+  'work.full': 'La lista è piena',
 
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'Da qui non si arriva.',

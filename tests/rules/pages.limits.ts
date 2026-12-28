@@ -20,9 +20,8 @@ function wholesale(seed: number): State {
   for (let truck = 0; truck < 10; truck++) onTheWay(state, 60 + truck, GOODS.map((product) => [product, 5]))
   return state
 }
-const SLOW = '«Magazzino» chiede circa 300 ms invece di 20: per ogni modulo rifà da capo il conto delle consegne in viaggio (ME-33)'
 
-test('TECNICA 10: leggere una pagina con cento scaffali in magazzino e dieci consegne in viaggio', { todo: SLOW }, (context) => {
+test('TECNICA 10: leggere una pagina con cento scaffali in magazzino e dieci consegne in viaggio', (context) => {
   within(context, best((seed) => {
     const state = wholesale(seed), of = state.furniture.at(-1)!.id
     const reading = (page: PageRequest): number => { readPage(state, page); return lasts(() => readPage(state, page)) }
@@ -30,5 +29,5 @@ test('TECNICA 10: leggere una pagina con cento scaffali in magazzino e dieci con
       '«Magazzino», ms': reading({ page: 'stockroom' }), 'la scheda di uno scaffale, ms': reading({ page: 'furniture', of }),
       'la scelta del prodotto di un modulo, ms': reading({ page: 'assign', of, shelves: [1] }),
     }
-  }), { '«Magazzino», ms': [4, 20], 'la scheda di uno scaffale, ms': [4, 20], 'la scelta del prodotto di un modulo, ms': [4, 20] })
+  }), { '«Magazzino», ms': [10, 20], 'la scheda di uno scaffale, ms': [0.5, 20], 'la scelta del prodotto di un modulo, ms': [0.7, 20] })
 })
