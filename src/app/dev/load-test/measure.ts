@@ -16,8 +16,11 @@ const BLOCKS = 3, FRAMES = 100, WARM = 30
 /** Quanti clienti devono esserci, e dopo quanti secondi dall'apertura si rinuncia. */
 const PEOPLE = 50, PATIENCE = 1800
 
-/** Il ritmo vero: quanti secondi si guarda, e quanto può durare un fotogramma prima di contare come lungo, in millesimi. */
-const WATCH = 4, LONG = 20
+/**
+ * Il ritmo vero: quanti secondi si guarda, e quanto può durare un fotogramma prima di contare come lungo, in millesimi. Il primo secondo non
+ * conta: i blocchi hanno tenuto fermo il browser, e l'ora del suo primo fotogramma è ancora quella di prima.
+ */
+const WATCH = 4, SETTLES = 1, LONG = 20
 
 /** Le scene con la gente finta (docs/tecnica/negozio-3d.md, 9): `full` è quella di `full-plan`, con le regole vere. */
 export const SCENES = {
@@ -75,22 +78,22 @@ export async function measure(gauge: Gauge, shop: AnyShop, memory: () => number,
   }
   /** Al ritmo vero le novità arrivano dieci volte al secondo, come dal processo delle regole; anche queste sono già pronte. */
   const watch = async (): Promise<Rhythm> => {
-    const many = Math.ceil(((WATCH + 1) * 1000) / STEP), times: number[] = []
+    const lasts = SETTLES + WATCH, many = Math.ceil(((lasts + 1) * 1000) / STEP), times: number[] = []
     const news = Array.from({ length: many }, () => { shop.advance(shop.now + STEP); return { step: ++step, pace: 1, ...shop.takeFrame() } })
     await new Promise<void>((done) => {
       const beat = (now: number): void => {
         times.push(now)
         const since = now - times[0]
         while (news.length && since >= (many - news.length) * STEP) gauge.world.frame(news.splice(0, 1)[0])
-        if (since < WATCH * 1000) requestAnimationFrame(beat)
+        if (since < lasts * 1000) requestAnimationFrame(beat)
         else done()
       }
       requestAnimationFrame(beat)
     })
     // ciò che resta si consegna adesso: nei messaggi non deve mancare niente
     for (const left of news) gauge.world.frame(left)
-    const gaps = times.slice(1).map((time, i) => time - times[i])
-    return { fps: (gaps.length * 1000) / (times[times.length - 1] - times[0]), longest: Math.max(...gaps), slow: gaps.filter((gap) => gap > LONG).length }
+    const counted = times.filter((time) => time - times[0] >= SETTLES * 1000), gaps = counted.slice(1).map((time, i) => time - counted[i])
+    return { fps: (gaps.length * 1000) / (counted[counted.length - 1] - counted[0]), longest: Math.max(...gaps), slow: gaps.filter((gap) => gap > LONG).length }
   }
   const rows: Row[] = []
   for (const quality of QUALITIES) {
