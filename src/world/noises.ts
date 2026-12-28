@@ -18,8 +18,11 @@ export interface Source { readonly x: number; readonly z: number; readonly floor
 const CLOSE: ReadonlySet<SoundName> = new Set<SoundName>(['steps', 'shelf', 'crate', 'coolerDoor', 'scanner', 'build'])
 /** A che punto del passo tocca terra un piede, e poi l'altro (`walk` in `motions.json`). E a quanti metri al secondo si sta camminando. */
 const FEET = [0.08, 0.58], WALKS = 0.3
-/** Il campanello non suona a ogni persona: fra un colpo e l'altro passano almeno tanti secondi veri. */
-const BELL = 6
+/**
+ * Il campanello non suona a ogni persona: fra una volta e l'altra passano almeno tanti secondi veri. *Perché venti:* già nel primo negozio entra qualcuno ogni
+ * otto o dieci secondi, e più avanti uno al secondo. Così si sente al massimo tre volte al minuto: dice che arriva gente, e non diventa un ritornello (decisione 82).
+ */
+const BELL = 20
 /** Ogni quanti secondi veri si dice da dove si guarda, e quanti clienti si vedono. */
 const EARS = 0.5
 /** Dopo un salto del browser si vede tutto insieme ciò che è successo intanto: ciò che è più vecchio di così non si sente. */

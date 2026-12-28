@@ -52,10 +52,10 @@ test('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo 
 test('AS-110: con «Generale» a zero alle casse non arriva niente', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)
-    await listen(page, 'Porta', 'entranceDoor')
+    await listen(page, 'Porta A', 'entranceDoor')
     await page.getByRole('slider', { name: 'Generale' }).fill('0')
     await page.waitForTimeout(1_200)
-    await page.getByRole('button', { name: 'Porta', exact: true }).click()
+    await page.getByRole('button', { name: 'Porta A', exact: true }).click()
     await page.waitForTimeout(400)
     assert.ok(await loudest(page) < 0.0005, `alle casse arriva ${await loudest(page)}`)
   })
@@ -84,7 +84,7 @@ test('AS-112: il brusio si sente quando si vede gente, e senza nessuno tace', as
 
 /** Ogni pulsante e il suo suono. «Urgente» e «Livello nuovo» restano fuori: dopo «Attenzione» aspettano quattro secondi (AS-115). */
 const BUTTONS = {
-  Incasso: 'sale', Porta: 'entranceDoor', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
+  'Porta A': 'entranceDoor', 'Porta B': 'entranceDoor', 'Porta C': 'entranceDoor', Incasso: 'sale', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
   Posa: 'place', 'Non si può': 'denied', Cantiere: 'construction', Montaggio: 'build', Pronto: 'ready', Apertura: 'shopOpen', Chiusura: 'shopClose', Attenzione: 'warning',
 }
 test('ogni pulsante della pagina fa partire il suo suono', async () => {

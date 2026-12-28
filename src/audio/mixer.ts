@@ -28,7 +28,7 @@ export const WAYS: Readonly<Record<Exclude<SoundName, 'chatter'>, Way>> = {
   truck: { kind: 'outside', takes: 1, shake: 0.03 },
   crate: { kind: 'close', takes: 4, shake: 0.06 }, build: { kind: 'close', takes: 4, shake: 0.05 }, shelf: { kind: 'close', takes: 6, shake: 0.06 },
   coolerDoor: { kind: 'close', takes: 3, shake: 0.05 }, steps: { kind: 'close', takes: 8, shake: 0.07 }, scanner: { kind: 'close', takes: 3, shake: 0.012 },
-  ready: { kind: 'kept', takes: 3, shake: 0.02 }, entranceDoor: { kind: 'kept', takes: 4, shake: 0.012 }, sale: { kind: 'kept', takes: 5, shake: 0.008 },
+  ready: { kind: 'kept', takes: 3, shake: 0.02 }, entranceDoor: { kind: 'kept', takes: 4, shake: 0.004 }, sale: { kind: 'kept', takes: 5, shake: 0.008 },
   shopOpen: { kind: 'shop', takes: 1, shake: 0.004 }, shopClose: { kind: 'shop', takes: 1, shake: 0.004 },
   warning: { kind: 'notice', takes: 1, shake: 0.004 }, urgent: { kind: 'notice', takes: 1, shake: 0.004 }, levelUp: { kind: 'notice', takes: 1, shake: 0.004 },
 }

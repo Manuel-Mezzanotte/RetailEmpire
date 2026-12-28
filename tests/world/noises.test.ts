@@ -94,15 +94,15 @@ test('AS-119: chi cammina fa un passo ogni volta che un piede tocca terra: due o
 
 test('AS-119: il campanello suona quando entra un cliente, non a ogni persona e non per il proprietario o per chi esce', async () => {
   // l'ingresso è fra le colonne 11 e 12, sopra la riga 12
-  const out = middle(11, 14), inside = middle(11, 9), { run, heard } = await shop({ people: [shown(1, 'owner'), shown(2), shown(3), shown(4), shown(5)], ...blockOf([
-    walk(1, out, inside, 0, 2), walk(2, out, inside, 3, 5), walk(3, out, inside, 4, 6), walk(4, out, inside, 12, 14), walk(5, inside, out, 20, 22),
+  const out = middle(11, 14), inside = middle(11, 9), { run, heard } = await shop({ people: [shown(1, 'owner'), shown(2), shown(3), shown(4), shown(5), shown(6)], ...blockOf([
+    walk(1, out, inside, 0, 2), walk(2, out, inside, 3, 5), walk(3, out, inside, 4, 6), walk(4, out, inside, 22, 24), walk(6, out, inside, 25, 27), walk(5, inside, out, 30, 32),
   ]) })
   heard()
   const rings: number[] = []
-  for (let i = 1; i <= 240; i++) { run(0.1); if (heard().some(([name]) => name === 'entranceDoor')) rings.push(i / 10) }
-  // il secondo cliente entra un secondo dopo il primo, e la porta sta già suonando
+  for (let i = 1; i <= 340; i++) { run(0.1); if (heard().some(([name]) => name === 'entranceDoor')) rings.push(i / 10) }
+  // fra una volta e l'altra passano almeno venti secondi veri: chi entra prima non la fa suonare
   assert.equal(rings.length, 2, `ha suonato a ${rings.join(', ')} secondi`)
-  assert.ok(rings[0] > 4 && rings[0] < 4.6 && rings[1] > 13 && rings[1] < 13.6, `ha suonato a ${rings.join(', ')} secondi`)
+  assert.ok(rings[0] > 4 && rings[0] < 4.6 && rings[1] > 26 && rings[1] < 26.6, `ha suonato a ${rings.join(', ')} secondi`)
 })
 
 test('AS-119: si sentono l’incasso, l’arredo pronto, un muro che cambia, l’apertura e la chiusura; dipingere, aspettare la consegna e finire di servire no', async () => {

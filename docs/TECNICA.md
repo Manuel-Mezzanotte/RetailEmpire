@@ -345,7 +345,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 - **Un suono del negozio chiesto senza `near`** è la prova di un volume (SC-155): si sente sempre forte uguale, anche in pausa.
 - **Il browser vuole prima un gesto.** L'audio si accende al primo clic o tasto. Quello che è successo prima si salta, non si mette in coda. Solo il suono di quel primo clic aspetta di essere pronto, al massimo sei decimi di secondo. 📖 [MDN, Autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
 - **Quel primo clic deve cadere nel menu:** ✅ accendere il motore audio ha fermato la pagina una volta sola, per circa 0,2 secondi, nel Chromium delle prove.
-- **`/dev/sounds`** li fa ascoltare uno per uno, con «Un minuto di negozio». Che un suono sia bello lo dice solo chi lo ascolta: le prove misurano che cominci e finisca a zero, che non graffi, che non ronzi e quanto è forte.
+- **`/dev/sounds`** li fa ascoltare uno per uno, con «Un minuto di negozio». La porta ha tre proposte, finché Manuel non ne sceglie una: quella che si sente nel gioco sta in una riga sola, in `src/audio/door.ts`. Che un suono sia bello lo dice solo chi lo ascolta: le prove misurano che cominci e finisca a zero, che non graffi, che non ronzi e quanto è forte.
 - **La musica** arriva nella fase 4: sei brani in `public/music/`, scaricati a pezzi mentre suonano e solo se il volume non è a zero.
 
 ---

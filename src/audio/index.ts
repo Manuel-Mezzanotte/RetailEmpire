@@ -7,4 +7,5 @@ import { createSpeaker, type SoundsHow } from './speaker'
  * Il resto, cioè chi si sente, quanto e quando, lo decidono i suoni da soli. `how` serve solo a `/dev/sounds`.
  */
 export const createSounds = (how: SoundsHow = {}): Sounds => createSpeaker(how)
+export { DOOR, type Proposal } from './door'
 export { FIRST_VOLUMES } from './mixer'

@@ -3,17 +3,19 @@
 import { orders, paint, rateOf, type Order } from './cookbook'
 import type { Samples } from './synth'
 
+/** Che cosa gli si chiede: anche le tre proposte per la porta, o no. */
+export interface Wanted { readonly proposals: boolean }
 export interface Painted extends Order { readonly samples: Samples; readonly rate: number }
 /** Ciò che un processo separato ha del browser. TypeScript qui conosce solo la pagina, che si parla in un altro modo. */
 interface Here {
-  onmessage: (() => void) | null
+  onmessage: ((event: MessageEvent<Wanted>) => void) | null
   postMessage(message: Painted, give: ArrayBuffer[]): void
   close(): void
 }
 const here = self as unknown as Here
 
-here.onmessage = () => {
-  for (const order of orders()) {
+here.onmessage = ({ data }) => {
+  for (const order of orders(data.proposals)) {
     const samples = paint(order)
     here.postMessage({ ...order, samples, rate: rateOf(order.dish) }, [samples.buffer])
   }

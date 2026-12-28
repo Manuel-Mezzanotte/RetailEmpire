@@ -713,7 +713,7 @@ La vista avvisa a ogni passo, contatto, anta e scontrino (`sound`), e dice quant
 | `scanner` | A ogni tocco della mano sul lettore, ogni 1,2 secondi, quanti che siano i pezzi (CL-86) |
 | `build` | Quando la chiave arriva in fondo: a 0,23 e 0,73 del movimento |
 | `sale`, `ready` | Quando compare «+13,00 €»; quando il pacco diventa un arredo |
-| `entranceDoor` | Quando un cliente mette piede dentro, e non più di una volta ogni sei secondi veri 💡 |
+| `entranceDoor` | Quando un cliente mette piede dentro, e non più di una volta ogni venti secondi veri: con il primo negozio entra qualcuno ogni otto o dieci, più avanti uno al secondo 💡 |
 | `truck` | Quando si ferma allo scarico e apre le porte, e quando riparte |
 | `place`, `denied` | Quando le regole accettano un arredo; con un clic su una sagoma rossa, o quando le regole rispondono di no |
 | `construction` | Quando cambia un pezzo di muro. Dipingere non fa rumore |

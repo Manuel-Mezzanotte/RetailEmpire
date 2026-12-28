@@ -2,11 +2,14 @@
 // ogni suono → il suo gruppo (negozio, clic, avvisi) → generale → un freno → le casse. Negozio e clic passano anche per la stanza.
 import type { SoundName, Sounds } from '../shared/sounds'
 import type { Dish } from './cookbook'
+import type { Proposal } from './door'
 import { crowdOf, FIRST_VOLUMES, levels, Mixer, NORMAL, WAYS, type Hush, type Turn, type Voice, type Voiced } from './mixer'
-import type { Painted } from './painter'
+import type { Painted, Wanted } from './painter'
 import { report } from './report'
 
 export interface SoundsHow {
+  /** Quale proposta per la porta si ascolta: serve a `/dev/sounds`, finché Manuel non ne ha scelta una. */
+  readonly door?: () => Proposal
   /** Un suono è partito davvero. */
   readonly heard?: (name: SoundName) => void
 }
@@ -27,10 +30,10 @@ interface Wires {
   readonly crowd: Readonly<Record<'few' | 'many', GainNode>>
 }
 
-export function createSpeaker({ heard }: SoundsHow): Sounds {
+export function createSpeaker({ door, heard }: SoundsHow): Sounds {
   const buffers = new Map<string, AudioBuffer>(), sounding = new Map<number, { readonly source: AudioBufferSourceNode; readonly gain: GainNode }>()
-  const seconds = (): number => performance.now() / 1000
-  const mixer = new Mixer(Math.random, (name, take) => buffers.get(`${name} ${take}`)?.duration ?? null)
+  const dishOf = (name: string): string => (name === 'entranceDoor' && door ? `entranceDoor/${door()}` : name), seconds = (): number => performance.now() / 1000
+  const mixer = new Mixer(Math.random, (name, take) => buffers.get(`${dishOf(name)} ${take}`)?.duration ?? null)
   let wires: Wires | null = null, volumes = FIRST_VOLUMES, hush: Hush = 'none', timer: ReturnType<typeof setTimeout> | undefined
   let looks = { distance: NORMAL, customers: 0 }, asked: { readonly name: Voiced; readonly at: number } | null = null
 
@@ -81,11 +84,11 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
       report(new Error(`i suoni non si preparano: ${event.message}`))
       worker.terminate()
     }
-    worker.postMessage(null)
+    worker.postMessage({ proposals: door !== undefined } satisfies Wanted)
   }
   function store(dish: Dish, take: number, buffer: AudioBuffer): void {
     buffers.set(`${dish} ${take}`, buffer)
-    if (!asked || dish !== asked.name || take !== WAYS[asked.name].takes - 1) return
+    if (!asked || dish !== dishOf(asked.name) || take !== WAYS[asked.name].takes - 1) return
     if (seconds() - asked.at < PATIENCE) act(mixer.play(asked.name, undefined, 0, seconds()))
     asked = null
   }
@@ -99,7 +102,7 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
   }
 
   function start({ id, name, take, loud, speed, side, stays }: Voice): void {
-    const buffer = buffers.get(`${name} ${take}`)
+    const buffer = buffers.get(`${dishOf(name)} ${take}`)
     if (!wires || !buffer) return
     const { context, groups } = wires, source = new AudioBufferSourceNode(context, { buffer, playbackRate: speed }), gain = new GainNode(context, { gain: loud })
     source.connect(gain).connect(new StereoPannerNode(context, { pan: side * 0.7 })).connect(WAYS[name].kind === 'notice' ? groups.notices : stays ? groups.clicks : groups.shop)
@@ -139,7 +142,7 @@ export function createSpeaker({ heard }: SoundsHow): Sounds {
     play(name, near, side = 0) {
       // prima del primo clic il gioco è muto, e ciò che succede si salta (AS-117)
       if (!wires || name === 'chatter') return
-      if (near === undefined && !buffers.has(`${name} ${WAYS[name].takes - 1}`)) asked = { name, at: seconds() }
+      if (near === undefined && !buffers.has(`${dishOf(name)} ${WAYS[name].takes - 1}`)) asked = { name, at: seconds() }
       else act(mixer.play(name, near, side, seconds()))
       later()
     },

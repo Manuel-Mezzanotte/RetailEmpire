@@ -572,7 +572,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Cantiere | Si mette o si toglie un pezzo di muro; dalla fase 2 anche una porzione di edificio, o si compra un terreno | Due colpi, corti: se ne mettono dieci di fila | 1 |
 | Ripiano | Un pezzo si prende o si posa | Un tocco piccolo di vetro, cartone o plastica; dalla fase 4, per pane e dolci, di carta | 1 |
 | Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
-| Porta | Entra qualcuno | Un campanellino, non a ogni persona | 1 |
+| Porta | Entra qualcuno, al massimo una volta ogni 20 secondi veri | Il campanello elettronico di un negozietto aperto tutta la notte: poche note chiare e allegre, nostre (dec. 82) | 1 |
 | Passi | Qualcuno cammina vicino | Suole morbide | 1 |
 | Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
 | Incasso | Un cliente ha pagato | Un tocco di legno, il cassetto, e la moneta che canta due note che salgono: il suono più bello del gioco (dec. 82) | 1 |

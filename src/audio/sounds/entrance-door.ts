@@ -1,22 +1,36 @@
-import { about, finish, ring, silence, type Luck, type Mode, type Samples } from '../synth'
+import type { Proposal } from '../door'
+import { NOTE } from '../things'
+import { about, finish, ring, silence, type Luck, type Paint, type Samples } from '../synth'
 
-/** Le note di un campanellino d'ottone, contate dalla più bassa. Ognuna è doppia, appena scordata: è ciò che fa tremare il suono di una campana vera. */
-const NOTES = [
-  { times: 1, last: 0.95, loud: 1 }, { times: 2.02, last: 0.6, loud: 0.42 }, { times: 2.74, last: 0.42, loud: 0.3 }, { times: 4.15, last: 0.2, loud: 0.12 },
-] as const
-/** Il batacchio rimbalza: quando batte e quanto forte. */
-const HITS = [[0, 1], [0.118, 0.38], [0.262, 0.62], [0.437, 0.24]] as const
+/** Una nota di un campanello elettronico: quando, quale, in quanto si spegne e quanto è forte. */
+type Note = readonly [at: number, name: keyof typeof NOTE, last: number, loud: number]
 
-/** La porta: il campanellino appeso sopra, smosso da chi entra. */
-export function entranceDoor(luck: Luck): Samples {
-  const out = silence(1.55), base = about(luck, 1_568, 0.002)
-  for (const [at, loud] of HITS) {
-    // ogni colpo prende la campana in un punto diverso: le note alte non sono mai le stesse
-    const modes = NOTES.flatMap(({ times, last, loud: part }, i): Mode[] => {
-      const share = part * (i ? about(luck, 1, 0.35) : 1), hz = base * times
-      return [{ hz, last, loud: share * 0.62 }, { hz: hz * 1.0032, last: last * 0.9, loud: share * 0.38 }]
-    })
-    ring(out, at * about(luck, 1, 0.08), modes, { loud: loud * about(luck, 1, 0.12), soft: 0.0016 })
+/**
+ * Il campanello di un negozietto aperto tutta la notte: un altoparlante piccolo, sopra la porta, che suona poche note quando entri. Le parti di ogni
+ * nota sono multipli esatti, non come quelle di una campana di metallo: è ciò che lo fa sembrare elettronico. La seconda voce, appena più alta, lo scalda.
+ */
+const doorbell = (seconds: number, notes: readonly Note[]): Paint => (luck): Samples => {
+  // sempre la stessa melodia: da una volta all'altra cambiano appena il passo e la forza di ogni nota
+  const out = silence(seconds), pace = about(luck, 1, 0.02)
+  for (const [at, name, last, loud] of notes) {
+    const hz = NOTE[name]
+    ring(out, at * pace, [
+      { hz, last, loud: 0.6 }, { hz: hz * 1.0014, last: last * 0.95, loud: 0.28 }, { hz: hz * 2, last: last * 0.6, loud: 0.15 }, { hz: hz * 3, last: last * 0.42, loud: 0.15 },
+      { hz: hz * 5, last: last * 0.2, loud: 0.04 },
+    ], { loud: loud * about(luck, 1, 0.08), soft: 0.006 })
   }
   return finish(out, -23)
+}
+
+/**
+ * Tre melodie nostre. Non sono quelle di nessuna catena: niente din don di due note che scende di una terza, niente rintocchi di campanile, e nemmeno le
+ * altre note del gioco, così non si scambia la porta per un incasso o per l'apertura (decisione 82).
+ */
+export const DOORS: Readonly<Record<Proposal, (luck: Luck, take: number) => Samples>> = {
+  // A · Il din don con la risposta: due note larghe che scendono, e una terza piccola che risale
+  A: doorbell(1.75, [[0, 'a5', 0.8, 0.9], [0.25, 'e5', 0.95, 1], [0.56, 'g5', 0.85, 0.5]]),
+  // B · Il saltello: quattro note svelte, l'ultima è la più alta
+  B: doorbell(1.35, [[0, 'e5', 0.32, 0.8], [0.115, 'g5', 0.32, 0.8], [0.23, 'd5', 0.36, 0.85], [0.375, 'a5', 0.85, 1]]),
+  // C · La musichetta: cinque note che dondolano e si aprono sul do alto
+  C: doorbell(1.75, [[0, 'e5', 0.34, 0.9], [0.15, 'd5', 0.3, 0.75], [0.25, 'g5', 0.42, 0.95], [0.42, 'e5', 0.4, 0.75], [0.6, 'c6', 0.95, 0.9]]),
 }
