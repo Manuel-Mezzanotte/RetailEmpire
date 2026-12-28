@@ -60,3 +60,6 @@ export class RealShop implements AnyShop {
   }
   snapshot(): Omit<Snapshot, 'step' | 'pace'> { return snapshot(this.state) }
 }
+
+/** Una partita pronta così com'è appena si apre, ferma: ciò che serve a chi guarda un negozio e non lo fa andare avanti. */
+export const stillShop = (from: string): Snapshot => ({ step: 0, pace: 1, ...new RealShop(from).snapshot() })

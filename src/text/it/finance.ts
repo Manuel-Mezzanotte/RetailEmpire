@@ -69,6 +69,7 @@ export const finance = {
         'owner.putBack': ({ product }) => `Stavi rimettendo a posto: ${nameOf(product).it}.`,
         'owner.store': ({ product }) => `Stavi portando in magazzino: ${nameOf(product).it}.`,
         'owner.serve': ({ furniture }) => `Stavi servendo: ${furnitureName(furniture, 'it')}.`,
+        'owner.finishing': ({ furniture }) => `Stavi finendo lo scontrino: ${furnitureName(furniture, 'it')}.`,
       } satisfies OwnerThen as OwnerThen,
     },
   },

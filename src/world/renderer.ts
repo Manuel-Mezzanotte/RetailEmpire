@@ -53,7 +53,7 @@ export class Renderer {
   private resized = true
   private level: Level
   /** Il nome della scheda, chiesto finché risponde, e quante volte si è fermata: è ciò che serve per capire un guasto (docs/TECNICA.md, 8). */
-  private readonly card: string
+  readonly card: string
   private losses = 0
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly camera: Camera, level: Level, private readonly tell: (event: WorldEvent) => void) {
@@ -121,6 +121,11 @@ export class Renderer {
 
   /** Quello che la tela mostra adesso, disegnato di nuovo: chi la copia deve farlo subito, prima che il browser la svuoti. */
   get picture(): HTMLCanvasElement { return this.canvas }
+  /** Leggere un punto della tela costringe la scheda a finire: è l'unico modo sicuro di aspettarla. */
+  wait(): void {
+    const gl = this.gl.getContext()
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+  }
   get stopped(): boolean { return this.gl.getContext().isContextLost() }
 
   dispose(): void {

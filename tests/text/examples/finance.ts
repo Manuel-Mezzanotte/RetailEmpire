@@ -28,6 +28,7 @@ export const finance: Examples<typeof texts.it> = {
         'owner.putBack': [{ product: 'butter' }],
         'owner.store': [{ product: 'butter' }],
         'owner.serve': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
+        'owner.finishing': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
       },
     },
   },

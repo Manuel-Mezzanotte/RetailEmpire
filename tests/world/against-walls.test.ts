@@ -7,7 +7,7 @@ import type { Edge, Facing } from '../../src/shared/basics'
 import { COLUMNS, ROWS, cellNumber } from '../../src/shared/basics'
 import type { FurnitureLook, StructureLook } from '../../src/shared/frame'
 import { getFurniture, getGoods, getStructure } from '../../src/catalog'
-import { fullPlan, startStructure } from '../../src/stand-in/world'
+import { stillShop } from '../../src/stand-in/world'
 import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Furniture } from '../../src/world/furniture'
 import { Goods, sizeOf } from '../../src/world/goods'
@@ -17,12 +17,13 @@ import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
 import { LEVELS } from '../../src/world/quality'
 import { diskModels } from './disk'
+import { startStructure } from './shop'
 
 /** Un rettangolo visto dall'alto, in metri. */
 interface Box { x0: number; x1: number; z0: number; z1: number }
 const OUTSIDE = 0.16, BETWEEN = 0.08, MILLIMETRE = 0.001
 
-const library = new Library(diskModels(), () => {}), plan = fullPlan()
+const library = new Library(diskModels(), () => {}), plan = stillShop('full-plan')
 await library.want({ furniture: plan.furniture.map(({ now }) => now.model), shapes: plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getGoods(product).shape}`] : []))), building: true })
 
 /** Dove deve stare ogni muro: bordo per bordo, contando le stanze ai suoi lati. */

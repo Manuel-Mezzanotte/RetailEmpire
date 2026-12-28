@@ -68,9 +68,9 @@ const TABLE: Readonly<Record<string, Rights>> = {
     packages: [NODE],
   },
   'scripts/models': { folders: { shared: ANY }, packages: [NODE] },
-  // `app/site`: costruisce il gioco, lo accende per il tempo di una misura e lo spegne
+  // `app/site`: costruisce il gioco, lo accende per il tempo di una misura e lo spegne; `app/commands`: che cosa fa un comando se lo si ferma
   'scripts/world': {
-    folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'], 'scripts/app': ['site'] },
+    folders: { shared: ANY, catalog: INDEX, text: INDEX, rules: ['placement/index'], 'scripts/app': ['site', 'commands'] },
     packages: [NODE, THREE, /^playwright-core$/],
   },
   'scripts/app': { folders: { shared: ANY, server: ANY, generated: ANY }, packages: [NODE, ...DATA, /^playwright-core$/, /^dotenv(\/|$)/] },

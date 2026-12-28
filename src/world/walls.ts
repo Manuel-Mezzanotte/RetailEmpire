@@ -64,7 +64,7 @@ export interface Post { readonly piece: 'wall-corner' | 'partition-corner'; read
 /**
  * Il pilastrino di un incrocio: serve solo dove due muri girano e di fuori resta una tacca (modelli.md, 2). È uno solo, alto come il più alto
  * dei due. *Perché:* con uno per lato, il taglio di quello basso spuntava dal muro alto come un graffio. In un angolo che rientra due muri
- * esterni si incrociano, e non resta niente da chiudere.
+ * esterni si incrociano, e non resta niente da chiudere: tranne la testa di un muro di dentro che finisce lì.
  */
 export function postAt(arrivals: readonly Arrival[]): Post | null {
   const outer = arrivals.filter(({ side }) => side !== INNER), pair = outer.length ? outer : arrivals
@@ -75,9 +75,26 @@ export function postAt(arrivals: readonly Arrival[]): Post | null {
   if (!outer.length) return { piece: 'partition-corner', x: 0, z: 0, sides, along: first, across: second }
   const [x, z] = OUT[across.side as 0], [alongX, alongZ] = OUT[along.side as 0]
   // un angolo che rientra: ogni muro guarda verso dove se ne va l'altro
-  if (OUT[along.way][0] === x) return null
+  if (OUT[along.way][0] === x) return headAt(arrivals, [along, across])
   return { piece: 'wall-corner', x: (x + alongX) * AWAY, z: (z + alongZ) * AWAY, sides, along: first, across: second }
 }
+
+/**
+ * La testa di un muro di dentro che finisce dove un muro esterno prosegue dritto. Metà è coperta, metà sporge nella stanza di 4 cm: senza niente
+ * davanti si vedrebbe un filo del colore della stanza accanto. La copre un pilastrino del colore giusto, quasi tutto dentro il muro.
+ */
+function headAt(arrivals: readonly Arrival[], outer: readonly Arrival[]): Post | null {
+  for (const { way, side, faces } of arrivals) {
+    const on = side === INNER && outer.find((one) => one.way === (way + 2) % 4)
+    if (!on) continue
+    // la metà che sporge è dalla parte opposta a dove cresce il muro esterno
+    const face = faces[on.side === 0 || on.side === 3 ? 1 : 0], [x, z] = OUT[way], back = WALL.inner / 2 - HEAD_OUT
+    return { piece: 'partition-corner', x: x * back, z: z * back, sides: 1 << INNER, along: face, across: face }
+  }
+  return null
+}
+/** Quanto il pilastrino di una testa esce dal suo muro, in metri: quanto basta a non stare sullo stesso piano, anche se è un filo più stretto. */
+const HEAD_OUT = 0.003
 
 /** I muri che un arredo ha intorno, visti da chi lo guarda da davanti: di quanto entrano nelle sue caselle, in metri. `null`: lì non c'è un muro. */
 export interface Tight { readonly left: number | null; readonly right: number | null; readonly back: number | null }

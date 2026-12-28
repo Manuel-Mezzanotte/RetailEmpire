@@ -56,6 +56,7 @@ export const finance: typeof italian = {
         'owner.putBack': ({ product }) => `You were putting away: ${nameOf(product).en}.`,
         'owner.store': ({ product }) => `You were taking to the stockroom: ${nameOf(product).en}.`,
         'owner.serve': ({ furniture }) => `You were serving: ${furnitureName(furniture, 'en')}.`,
+        'owner.finishing': ({ furniture }) => `You were finishing the receipt: ${furnitureName(furniture, 'en')}.`,
       },
     },
   },
