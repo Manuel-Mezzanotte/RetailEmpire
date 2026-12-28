@@ -530,7 +530,19 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I suoni
 
-**AS-109 · Li crea il gioco, oppure sono liberi.** Quasi tutti sono calcolati dal gioco. Passi, tablet, cantiere, montaggio, «Pronto», anta e collo saranno suoni già fatti, solo con licenza CC0 o di dominio pubblico, che Manuel ascolta prima. Finché non li ha scelti restano quelli calcolati. `fase 1 · dec. 20 e 84`
+**AS-109 · Li crea il gioco, oppure sono liberi.** Quasi tutti sono calcolati dal gioco. Passi, tablet, cantiere, montaggio, «Pronto», anta e collo sono suoni già fatti, tutti con licenza CC0: Manuel li ha ascoltati e scelti. Finché i file non sono nel gioco restano quelli calcolati. `fase 1 · dec. 20, 84 e 88`
+
+| Suono | File | Autore | Pagina | Che cosa se ne fa |
+|---|---|---|---|---|
+| Passi | `Step 1, 2, 7, 8, 10, 11, 12.wav` | carrigsound | https://freesound.org/people/carrigsound/packs/2037/ | Sette varianti dello stesso passo; vanno ammorbidite e abbassate |
+| Tablet | `Picking up and Putting Down Object.wav` | mrh4hn | https://freesound.org/people/mrh4hn/sounds/426631/ | Dura 6,8 secondi: se ne tagliano il prendere, per aprire, e il posare, per chiudere |
+| Cantiere | `Wooden Tap` | AidanSounds | https://freesound.org/people/AidanSounds/sounds/704935/ | Un tocco solo sul legno |
+| Montaggio | `hammering 2.wav` | cognito perceptu | https://freesound.org/people/cognito%20perceptu/sounds/17012/ | Già corto, 1,6 secondi |
+| Pronto | `CupboardDoorLatchClick.wav` | chewiesmissus | https://freesound.org/people/chewiesmissus/sounds/213388/ | Mezzo secondo |
+| Anta del frigo | `Opening fridge door, grabbing stuff, closing fridge.` | Pfannkuchn | https://freesound.org/people/Pfannkuchn/sounds/342874/ | Dura 12,2 secondi: si tagliano solo l'aprirsi e il chiudersi, piano |
+| Collo | `equip-item-handle-cardboard-box.wav` | newagesoup | https://freesound.org/people/newagesoup/sounds/364736/ | Già corto, 1,5 secondi |
+
+La licenza è stata letta sulla pagina di ognuno il 28 dicembre 2026. **I file li scarica Manuel, a mano:** il sito chiede un account e non vuole programmi automatici, quindi nessun sottoagente apre quelle pagine. Il gioco non li scarica mai da lì: sono file suoi.
 
 **AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno nove volumi, da 0 a 100, perché ognuno possa spegnere solo ciò che gli dà fastidio (dec. 82). `fase 1 · guida 3 e 101`
 
@@ -733,5 +745,5 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 82 AS-110, AS-112, AS-119; 84 AS-109 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |
