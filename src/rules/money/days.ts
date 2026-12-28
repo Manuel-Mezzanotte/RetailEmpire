@@ -27,6 +27,10 @@ export function gaveUp(state: State, why: Renounced): void {
 /** Un cliente esce senza niente perché si chiude. Non è una rinuncia: si conta a parte (CL-134). */
 export function sentAway(state: State): void { openAccount(state).closing++ }
 
+/** Quanti pezzi se ne sono venduti nei giorni finiti che il registro tiene riga per riga: gli ultimi sette (SC-84, SO-29). */
+export const soldBefore = ({ money, now }: State, product: CatalogId): number => money.rows.reduce((all, { day, kind, lines }) => (
+  kind === 'sale' && day < dayOf(now) ? all + lines.reduce((sum, line) => sum + (line.product === product ? line.units : 0), 0) : all), 0)
+
 /** A mezzanotte: si chiude il conto del giorno, si apre quello nuovo, e si tolgono le righe troppo vecchie. Dà quello chiuso. */
 export function closeAccount(state: State): DayAccount {
   const { money } = state, closed = openAccount(state), today = dayOf(state.now)
