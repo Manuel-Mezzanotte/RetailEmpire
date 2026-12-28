@@ -345,15 +345,16 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 
 In ore vere, il giocatore normale compra il frigo dopo poco meno di due ore e assume dopo poco più di due. Ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €.
 
-Nella fase 1 le liste le fa CL-12, con i ritocchi delle decisioni 71 e 72. Con le regole vere, in dieci partite per giocatore, gli utili sono già vicini a quelli della tabella, con uno scarto dell'11% al massimo:
+Nella fase 1 le liste le fa CL-12, con i ritocchi delle decisioni 71 e 72. Con le regole vere, in venti partite per giocatore, gli utili sono già vicini a quelli della tabella, con uno scarto del 9% al massimo:
 
 | Fase 1 | Esperto | Normale | Tranquillo |
 |---|---|---|---|
-| Primo frigo | giorno 5 | giorno 6 | giorno 11 |
-| Utile al giorno, prima settimana | 214 € | 197 € | 127 € |
-| Utile al giorno, seconda settimana | 252 € | 250 € | 198 € |
+| Primo frigo | giorno 5 | giorno 6 | giorno 12 |
+| Utile del primo giorno | 139 € | 38 € | 23 € |
+| Utile al giorno, prima settimana | 210 € | 191 € | 120 € |
+| Utile al giorno, seconda settimana | 248 € | 242 € | 193 € |
 
-Il normale che comincia con spaghetti e penne, e mette l'olio per ultimo, guadagna 26 € il primo giorno, 81 € al giorno la prima settimana e 110 € la seconda. Sono misure fatte prima che un collo potesse chiedere fino a dieci minuti: le rifà la simulazione.
+Il normale che comincia con spaghetti e penne, e mette l'olio per ultimo, guadagna 25 € il primo giorno, 80 € al giorno la prima settimana e 108 € la seconda, e compra il frigo il giorno 12. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
 
 **SO-72 · 💡 Mai solo aspettare.** Finché resta un reparto da aprire, 98 sere su 100 c'è qualcosa di utile che si può comprare entro quattro giorni di gioco (un'ora vera), contando anche un prestito; nelle altre si aspetta al massimo sei giorni. Nelle prime due settimane basta un giorno, senza prestiti. «Utile» vuol dire che fa salire il guadagno di ogni giorno, o che fa posto a ciò che lo fa salire: un terreno, uno scaffale di magazzino. *Perché: la guida chiede di misurare quanto passa fra due decisioni utili.* `fase 5 · guida 66`
 

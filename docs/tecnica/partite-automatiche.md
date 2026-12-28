@@ -12,7 +12,7 @@ I codici a tre cifre, come 017, sono gli arredi di [arredi.csv](../catalogo/arre
 
 | Fase | Partita | Che cosa deve dire |
 |---|---|---|
-| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 il primo frigo arriva il giorno 5, 6 o 11, e gli utili sono quelli della tabella «Fase 1» sotto SO-71 ✅. Da rifare: da allora un collo può chiedere fino a dieci minuti |
+| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 il primo frigo arriva il giorno 5, 6 o 12, e gli utili sono quelli della tabella «Fase 1» sotto SO-71 ✅ |
 | 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finisce il giorno 19 per i primi due, il 24 per il tranquillo ✅ |
 | 2 | Gli stessi, con il prestito più grande appena si può chiedere | Il Negozietto non finisce prima del giorno 15 ✅ (SO-55) |
 | 2 | Un negozietto di quattro settimane, con tutti i prezzi più bassi o più alti, nelle tre difficoltà | SO-11, la colonna del Negozietto |
