@@ -209,7 +209,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   }
   const ownerPage = read<OwnerPage>({ page: 'owner' }), held = [...new Set(seen.hands.map(({ product }) => product))]
   same('owner', { holds: ownerPage.holds, can: ownerPage.can }, {
-    holds: held.map((product) => ({ product, units: whereSeen(product).carried })), can: { stop: book.isBusy ? null : HIDDEN, putBack: book.hands.length > 0 && working !== 'putBack' ? null : HIDDEN },
+    holds: held.map((product) => ({ product, units: whereSeen(product).carried })), can: { stop: book.isBusy ? null : HIDDEN, putBack: book.hands.length > 0 && working !== 'putBack' ? book.whyNotWork({ kind: 'putBack' }) : HIDDEN },
   })
   buttons(ownerPage.can)
   for (const product of products) {
