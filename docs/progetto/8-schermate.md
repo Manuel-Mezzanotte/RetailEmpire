@@ -820,7 +820,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | !! | Non c'è più un cassiere | Servi tu, o chiama un collega. | La cassa | SQ-101 | 3 |
 | !! | Allarme a un varco | Un ladro se ne va con la merce: fermalo. | Il ladro | SQ-140 | 3 |
 | !! | Cassa 1: senza buste | «3 clienti aspettano.» oppure, se per questo non si può aprire (PA-127), «Il negozio non può aprire.»; poi la frase giusta della riga qui sotto | Come qui sotto | CL-160, PA-127 | 1 |
-| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste sono sul camion: fai posto.»; «Le buste nuove arrivano alle 10:40.»; «Ordina un collo di buste.» | La cassa; se le buste sono ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la loro scheda | ME-112, CL-160 | 1 |
+| ! | «Cassa 1: restano 40 buste»; quando sono finite, «Cassa 1: senza buste» | La prima che vale: «Ci stai già portando le buste.» o, dalla fase 3, «Luca le sta portando.»; «Nel retro ci sono le buste: rifornisci.»; «Le buste sono sul camion: fai posto.»; «Le buste nuove arrivano alle 10:40.»; «Fai posto allo scarico, poi ordina un collo di buste.»; «Per un collo di buste ti mancano 3 €.»; «Ordina un collo di buste.» | La cassa; se le buste sono ancora sul camion, o per ordinarle manca il posto, lo scarico; se ci sono solo da ordinare, la loro scheda | ME-112, CL-160 | 1 |
 | ! | Cassa 1: senza buste | Servi dove ci sono ancora buste: Cassa 2. | La Cassa 2 | CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
@@ -853,7 +853,7 @@ La fila è lunga con gli stessi numeri di SV-80, anche prima che quel nodo esist
 
 L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè all'ultimo mazzetto della pila (AS-149). Diventa urgente quando non ce ne sono più e lì qualcuno aspetta, o quando per questo il negozio non può aprire. Finché a una cassa mancano le buste, «non serve nessuno» per lei non c'è: prima servono loro. In un'isola conta la cassa che ne ha di meno. «Servi dove ci sono ancora buste» viene prima di «Ordina un collo di buste», se il negozio non è chiuso e nessuno serve già a una cassa che le ha 💡. *Perché:* un collo arriva dopo due ore, e chi aspetta si può servire subito. Se lì si serve già, quello che resta da fare è ordinarle.
 
-«Ordina un collo di buste.» si legge solo se l'ordine passerebbe. Quando di buste non ce n'è da nessuna parte passa sempre (ME-113). Se invece ce n'è ancora, per esempio nella cassa accanto, può mancare il posto o possono mancare i soldi: allora l'avviso dice quello, prima il posto 💡. «Fai posto allo scarico, poi ordina un collo di buste.» porta allo scarico; «Per un collo di buste ti mancano 3 €.» porta alla loro scheda. *Perché:* un avviso non deve mandare a un ordine che verrebbe rifiutato.
+«Ordina un collo di buste.» si legge solo se l'ordine passerebbe. Quando di buste non ce n'è da nessuna parte passa sempre (ME-113). Se invece ce n'è ancora, per esempio nella cassa accanto, può mancare il posto o possono mancare i soldi: allora l'avviso dice quello, prima il posto 💡. «Fai posto allo scarico, poi ordina un collo di buste.» porta allo scarico; «Per un collo di buste ti mancano 3 €.» porta alla loro scheda. *Perché:* un avviso non deve mandare a un ordine che verrebbe rifiutato. Quando prima si legge che cosa è fermo, le due frasi si accorciano: «Fai posto allo scarico.» e «Per le buste ti mancano 3 €.» 💡. *Perché:* intere non starebbero nei 70 caratteri di SC-181.
 
 «Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo. Non c'è nemmeno quando di un prodotto già assegnato la merce è in viaggio, o qualcuno la sta portando 💡. *Perché:* è un lavoro già fatto, e quando arriva lo dice l'avviso di quel prodotto.
 
@@ -892,7 +892,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-136 · Il salto.** Le quattro ore di PA-78; quelle passate sono spente. Sotto, che cosa succede intanto e quanti lavori sono in lista (PA-82). Se non si può saltare, al loro posto c'è il motivo (PA-85). `fase 1 · guida 14`
 
-**SC-137 · Durante e dopo il salto.** Mentre il tempo corre si leggono il giorno e l'ora a cui è arrivato, «Domenica 03:40» (PA-84). Poi la stessa finestrella mostra il riepilogo di PA-83 e gli avvisi nati nel frattempo. `fase 1 · guida 14`
+**SC-137 · Durante e dopo il salto.** Mentre il tempo corre si leggono il giorno e l'ora a cui è arrivato, «Domenica 03:40» (PA-84). Poi la stessa finestrella mostra il riepilogo di PA-83 e gli avvisi nati nel frattempo, tranne quello delle consegne 💡. *Perché: conta i colli di tutto il giorno, e sotto «3 colli» si leggerebbe «Sono arrivati 7 colli».* `fase 1 · guida 14`
 
 ---
 

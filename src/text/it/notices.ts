@@ -26,6 +26,9 @@ function whichBags(bags: Facts['checkout.bags']): string {
     case 'aboard': return 'Le buste sono sul camion: fai posto.'
     case 'arrives': return `Le buste nuove arrivano alle ${hour(bags.at)}.`
     case 'serve': return `Servi dove ci sono ancora buste: ${name(bags.other)}.`
+    // dopo «che cosa è fermo» intere non ci starebbero (SC-181)
+    case 'makeRoom': return bags.stops === undefined ? 'Fai posto allo scarico, poi ordina un collo di buste.' : 'Fai posto allo scarico.'
+    case 'tooPoor': return `Per ${bags.stops === undefined ? 'un collo di buste' : 'le buste'} ti mancano ${money(bags.missing)}.`
     case 'order': return 'Ordina un collo di buste.'
   }
 }

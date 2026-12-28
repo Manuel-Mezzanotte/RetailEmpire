@@ -3,6 +3,7 @@ import { PRODUCTS } from '../../catalog'
 import type { Snapshot } from '../../shared/snapshot'
 import { beside } from '../beside'
 import { peopleAt } from '../checkout/line'
+import { crateLooks } from '../goods/last-bags'
 import { aboard } from '../goods/truck'
 import { isForSale, priceOf } from '../money/prices'
 import { NO_ICON, iconsOf } from '../notices/icons'
@@ -28,7 +29,7 @@ export function snapshot(state: State): Omit<Snapshot, 'step' | 'pace'> {
     structure: structureOf(state),
     furniture: state.furniture.map((piece) => ({ slot: furniture.of(piece.id), now: furnitureLook(piece, peopleAt(state, piece.id)), ...(icons.get(piece.id) ?? NO_ICON) })),
     prices: Object.fromEntries(PRODUCTS.filter(({ id }) => isForSale(state, id)).map(({ id }) => [id, priceOf(state, id)])),
-    dock: state.dock.map((spot) => spot && { ...spot }),
+    dock: crateLooks(state),
     cargo: aboard(state),
     people: state.people.map((person) => ({ who: people.of(person.id), person: personLook(person), holds: holdingOf(person), face: faceOf(person), hurry: false })),
     segments: writeTracts(tracts, now), count: tracts.length,

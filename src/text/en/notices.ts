@@ -26,6 +26,8 @@ function whichBags(bags: Facts['checkout.bags']): string {
     case 'aboard': return 'The bags are on the truck: make room.'
     case 'arrives': return `New bags arrive at ${hour(bags.at)}.`
     case 'serve': return `Serve where there are still bags: ${name(bags.other)}.`
+    case 'makeRoom': return bags.stops === undefined ? 'Make room at the loading dock, then order a crate of bags.' : 'Make room at the loading dock.'
+    case 'tooPoor': return `You’re ${money(bags.missing)} short for ${bags.stops === undefined ? 'a crate of bags' : 'bags'}.`
     case 'order': return 'Order a crate of bags.'
   }
 }

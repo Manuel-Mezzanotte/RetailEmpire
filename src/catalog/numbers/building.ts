@@ -56,6 +56,8 @@ export const START_PLAN = {                                             // CO-07
   readonly rooms: readonly (Area & { readonly use: 'sales' | 'back' | 'dock' })[]; readonly crates: readonly Cell[]; readonly sidewalk: Area
   readonly path: Area; readonly parking: readonly Area[]; readonly truckWay: Area; readonly openings: readonly Opening[]
 }
+/** Il settimo posto dello scarico, solo per l'ultimo collo di buste: per terra, nell'angolo accanto agli altri sei. */
+export const EXTRA_CRATE: Cell = lot(20, 11)                              // ME-43, ME-113
 
 /** Ciò che c'è già nel lotto e si compra solo dalla fase 2: posto auto, marciapiede, casella di edificio, divisorio, porta interna. */
 export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-23, CO-38, CO-81; SV-21
