@@ -13,13 +13,18 @@ const lines = (notice: Spoken, language: 'it' | 'en' = 'it'): string => {
 /** Ciò che si può leggere in una casella: ognuna delle frasi fra «», o la casella intera. */
 const readable = (cell: string): readonly string[] => (cell.includes('«') ? quotes(cell) : [cell])
 
+/** Dopo «che cosa è fermo» queste due non ci starebbero intere: il capitolo le accorcia, sotto la tabella. */
+const SHORTER: Readonly<Record<string, string>> = {
+  'Fai posto allo scarico, poi ordina un collo di buste.': 'Fai posto allo scarico.', 'Per un collo di buste ti mancano 3 €.': 'Per le buste ti mancano 3 €.',
+}
+
 test('le parole degli avvisi: le due righe sono quelle della tabella del capitolo 8, tutte quelle della fase 1', () => {
   const rows = rowsOf('SC-131')
   const chapter = rows.flatMap(([, what, todo, , , phase], at) => {
     if (phase !== '1') return []
     // le buste, quando è urgente: prima che cosa è fermo, poi che cosa fare
     const seconds = todo.endsWith('; poi la frase giusta della riga qui sotto')
-      ? readable(todo).flatMap((stops) => readable(rows[at + 1][2]).map((remedy) => `${stops} ${remedy}`))
+      ? readable(todo).flatMap((stops) => readable(rows[at + 1][2]).map((remedy) => `${stops} ${SHORTER[remedy] ?? remedy}`))
       : readable(todo)
     return readable(what).flatMap((first) => seconds.map((second) => `${first} / ${second}`))
   })

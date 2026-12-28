@@ -101,7 +101,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const dockPage = read<DockPage>({ page: 'dock' }), waiting = book.deliveries.filter(({ here }) => here).flatMap(({ goods }) => goods), full = book.dock.filter((spot) => spot !== null).length
   same('dock', { says: dockPage.says, coming: dockPage.coming, room: dockPage.room, crates: dockPage.crates, can: dockPage.can }, {
     says: waiting.length > 0 ? { code: 'dock.holding', crates: waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0) }
-      : full === 6 ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
+      : full === book.dock.length ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
     coming: working === 'store', room, crates: book.dock.map((spot) => spot && { product: spot.product, units: spot.units, holds: PRODUCTS[spot.product].crate }),
     // se la sta già portando, al posto del pulsante c'è la riga che lo dice (SC-57)
     can: { store: working === 'store' ? HIDDEN : book.whyNotWork({ kind: 'store' }) },
@@ -229,14 +229,14 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     }, 0)
     const smaller = all === crates ? null : cart.map(({ product }, index) => ({ product, crates: fits[index] })).filter((line) => line.crates > 0)
     same('cart', [page.crates, page.units, page.goods, page.transport, page.total, page.after, page.arrivals, page.stockroom, page.dock, page.smaller, page.can.pay], [
-      crates, cart.reduce((units, line) => units + line.crates * PRODUCTS[line.product].crate, 0), total - 150 - 50 * crates, 150 + 50 * crates, total, total > book.balance ? null : book.balance - total,
+      crates, cart.reduce((units, line) => units + line.crates * PRODUCTS[line.product].crate, 0), total - 150 - 50 * crates, 150 + 50 * crates, total, total > book.balance && !book.lastBags(cart) ? null : book.balance - total,
       [{ at: Math.floor((now + 120_000) / 1_000) * 1_000, crates }], all - toDock, toDock, smaller, book.whyNotOrder(cart, total),
     ])
     buttons(page.can)
     // ME-24: in sala non c'è, nemmeno ancora da montare, un arredo in cui sta. ME-111, SO-13: di buste, o di merce, non ce n'è da nessuna parte
     const ordered = cart.map(({ product }) => product), have = [...Object.keys(book.bought), ...ordered], after1 = book.balance - total
     const lacking = ordered.filter((product) => !book.pieces.some((piece) => !isRack(piece) && fitsIn(piece.model, product) > 0))
-    const short = total > book.balance ? null : !book.pieces.some(({ model }) => model === CHECKOUT) && after1 < 60_000 ? 'checkout'
+    const short = total > book.balance && !book.lastBags(cart) ? null : !book.pieces.some(({ model }) => model === CHECKOUT) && after1 < 60_000 ? 'checkout'
       : have.every((product) => product === BAGS) && after1 < 860 ? 'goods' : !have.includes(BAGS) && after1 < 700 ? 'bags' : null
     same('cart', [page.lacking, page.withoutBags, page.short], [
       lacking.map((product) => ({ product, category: product === BAGS ? 'checkouts' : PRODUCTS[product].keeps === 'cold' ? 'refrigeration' : 'shelving' })), !have.includes(BAGS), short,

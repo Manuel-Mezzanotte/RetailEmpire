@@ -70,7 +70,7 @@ export function nextOnTrip(state: State, person: PersonState, { product, take, p
   const isStocking = ({ place }: Part): boolean => kind === 'put' && place.at === 'onShelf'
   const here = isStocking(first) ? [first] : parts.filter((part) => !isStocking(part) && cellsFor(state, part.place, walkers).includes(cell))
   const gesture: Handling = { kind, product, parts: here }
-  return { gesture, facing: first.place.at === 'atDock' ? facingDock(planOf(state), cell) : facingTo(getById(state.furniture, first.place.furniture, 'l’arredo'), cell), lasts: lastsFor(state, gesture) }
+  return { gesture, facing: first.place.at === 'atDock' ? facingDock(planOf(state), cell, first.place.crate) : facingTo(getById(state.furniture, first.place.furniture, 'l’arredo'), cell), lasts: lastsFor(state, gesture) }
 }
 
 /** Se sta prendendo o posando della merce. */

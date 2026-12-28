@@ -225,10 +225,10 @@ test('PA-127: serve almeno una busta in una cassa pronta, e si legge la prima fr
   assert.deepEqual(why(), { code: 'open.noBags', then: 'order' })
   const delivery = onTheWay(state, 20, [[BAGS, 100]])
   assert.deepEqual(why(), { code: 'open.noBags', then: 'arrives', at: delivery.arrives })
-  // lo scarico è pieno: le buste restano sul camion
+  // con lo scarico pieno scendono lo stesso, se non ce n'è altre (ME-35); ma una cassa ancora non le ha
   for (let crate = 0; crate < 6; crate++) toDock(state, crate, 'rice', 10)
   pass(state, 21)
-  assert.deepEqual(why(), { code: 'open.noBags', then: 'aboard' })
+  assert.deepEqual(why(), { code: 'open.noBags', then: 'restock' })
   must(state, { do: 'furniture.buy', model: 'storage-rack-small', place: { ...at(15, 2), facing: 2 }, cost: 26_000 })
   pass(state, 61)
   must(state, { do: 'owner.work', work: { kind: 'build', furniture: state.furniture.at(-1)!.id } })
