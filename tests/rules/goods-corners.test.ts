@@ -8,7 +8,9 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { OrderLine } from '../../src/shared/commands'
 import type { CartPage } from '../../src/shared/pages/cart'
 import type { DockPage } from '../../src/shared/pages/dock'
+import type { FurniturePage } from '../../src/shared/pages/furniture'
 import type { NoticesPage } from '../../src/shared/pages/notices'
+import type { Reason } from '../../src/shared/reasons'
 import type { Spot } from './by-hand'
 import { checkTablet } from './tablet-by-hand'
 import { TwoGames, type Load } from './two-games'
@@ -130,6 +132,29 @@ test('ME-36: di due consegne nello stesso minuto entra prima quella dell’ordin
     assert.deepEqual([inside(game, rack), dock(game)], [`100 sugar, ${module}`, `${spot}, -, -, -, -, -`])
     game.end()
   }
+})
+
+test('ME-33, ME-102: un modulo assegnato non si libera, se ciò che arriva prima lo prenderebbe a ciò che arriva dopo', () => {
+  const game = new TwoGames('modulo che serve')
+  // quattro posti dello scarico li prende il latte, che senza un modulo freddo lì resta
+  game.order([{ product: 'fresh-milk', crates: 4 }])
+  game.pass(120_000, () => 60_000)
+  const rack = put(game, 'storage-rack-small', [16, 2, 2])
+  const free = (): Reason | null => (readPage(game.state, { page: 'furniture', of: rack }) as FurniturePage).shelves[1].can.free
+  assert.equal(game.label(rack, [2], 'rice'), null)
+  // 120 penne: 100 nel modulo libero e 20 al quinto posto dello scarico. Da solo quest’ordine lascia liberare il modulo del riso
+  assert.equal(game.order([{ product: 'penne', crates: 5 }]), null)
+  assert.equal(free(), null)
+  game.pass(30_000, () => 10_000)
+  // 30 pezzi di riso nel loro modulo. Liberandolo ci andrebbero le ultime 20 penne, che arrivano prima, e allo scarico c’è posto per 20 soli
+  assert.equal(game.order([{ product: 'rice', crates: 3 }]), null)
+  const [penne, rice] = game.book.deliveries, why = { code: 'shelf.neededAt', at: rice.arrives } as const
+  assert.ok(penne.arrives < rice.arrives, 'prima le penne')
+  assert.deepEqual([free(), game.label(rack, [2], null)], [why, why])
+  checkTablet(game, [], { id: rack, shelves: [2] })
+  // arrivate tutte e due, si libera
+  game.pass(rice.arrives - game.book.now, () => 10_000)
+  assert.deepEqual([inside(game, rack), free(), game.label(rack, [2], null)], ['100 penne, 30 rice', null, null])
 })
 
 test('ME-08, ME-20, ME-21: il latte resta allo scarico dieci giorni senza perdere niente, e poi sta nello stesso ripiano di quello di oggi', () => {
