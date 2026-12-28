@@ -19,18 +19,18 @@ const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) =>
 
 test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura, dei soldi e dell’edificio dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
-  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level', 'wall', 'sign'] as const) {
+  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level', 'wall', 'sign', 'tasks'] as const) {
     const { full, empty }: Examples = page === 'checkout' ? checkout : page === 'opening' ? opening : page === 'skipped' ? skipped : EXAMPLES[page]
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])
   }
 })
 
-test('formati.md, 6: la scheda di una vetrata comprata ne rende la metà, quella dell’unico ingresso dice perché non si toglie', () => {
+test('formati.md, 6: la scheda di una vetrata comprata ne rende l’80%, quella dell’unico ingresso dice perché non si toglie', () => {
   for (const { piece, width, back, can } of [wall.full, wall.empty]) {
     assert.equal(width, getStructure(piece).width)
     assert.deepEqual([can.change, can.move], [null, null])
-    assert.ok(back === 0 || back * 2 === getStructure(piece).price)
+    assert.ok(back === 0 || back * 5 === getStructure(piece).price * 4)
   }
   const why = wall.empty.can.remove
   assert.ok(why && why.code !== 'impossible')
@@ -66,7 +66,7 @@ test('formati.md, 6: «Apertura» è la finestrella disegnata in SC-133', () => 
   assert.deepEqual(can, { open: null, close: { code: 'impossible' }, skip: null })
   assert.deepEqual(skips.map((one) => [hour(one.at), one.passed, one.crates, one.parcels, one.toBuild]), ['08:00', '07:30', '07:00', '05:00'].map((when) => [when, false, 2, 1, 1]))
   // è sabato sera, giorno 34, e il lunedì dopo è il 36
-  assert.deepEqual([dayOf(at), ...skips.map((one) => dayOf(one.at))], [34, 36, 36, 36, 36])
+  assert.deepEqual([dayOf(at), ...skips.map((one) => dayOf(one.at)), ...skips.map(({ days }) => days)], [34, 36, 36, 36, 36, 2, 2, 2, 2])
   // al primo minuto di una partita sono le 07:00: si può saltare solo a ciò che deve ancora venire (PA-78)
   assert.deepEqual(opening.empty.skips.map((one) => [one.before, hour(one.at), one.passed]), [[0, '08:00', false], [30, '07:30', false], [60, '07:00', true], [180, '05:00', true]])
   assert.equal(sayCard(opening.empty.says, 'it'), 'Chiuso. La prima volta si apre a mano.')
@@ -79,7 +79,7 @@ test('formati.md, 6: il riepilogo è quello del salto di «Apertura»: ciò che 
   assert.deepEqual([from, to, at], [opening.full.at, toOpening.at, toOpening.at])
   for (const { product, units, crates } of goods) assert.equal(crates, Math.ceil(units / getProduct(product).crate))
   assert.deepEqual([sum(goods.map(({ crates }) => crates)), parcels.length], [toOpening.crates, toOpening.parcels])
-  assert.deepEqual(notices.find(({ code }) => code === 'delivery.arrived')?.data, { crates: toOpening.crates, stockroom: 2, dock: 0 })
+  assert.ok(!notices.some(({ code }) => code === 'delivery.arrived'), 'conta tutto il giorno: qui la merce arrivata è già in `goods` (SC-137)')
   // gli avvisi sono nati durante il salto, e i più recenti stanno in cima (SC-124)
   assert.ok(notices.every(({ since }, turn) => since > from && since <= to && (turn === 0 || since <= notices[turn - 1].since)))
   assert.deepEqual(notices.filter(({ code }) => code === 'day.closed').map(({ since, data }) => [since, data.day]), [[35 * DAY, 35], [34 * DAY, 34]])

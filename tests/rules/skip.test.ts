@@ -3,15 +3,16 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, fingerprint, pack, readPage, skippingTo, takeFrame, unpack, type State } from '../../src/rules'
 import { beside } from '../../src/rules/beside'
+import { stopWaiting } from '../../src/rules/hours/opening'
 import { leave } from '../../src/rules/people/people'
 import { getById } from '../../src/rules/state'
 import type { Opening } from '../../src/shared/commands'
 import type { OpeningPage, SkipChoice } from '../../src/shared/pages/opening'
 import type { SkippedPage } from '../../src/shared/pages/skipped'
-import { customerAt, restock, standAt, work } from './errands'
+import { assign, customerAt, restock, standAt, work } from './errands'
 import { E, S, put } from './placing'
 import { must, newShop, order, pass, sound } from './shop'
-import { onTheWay, toDock, toShelf } from './stock'
+import { atDock, onTheWay, toDock, toShelf } from './stock'
 
 const OPEN = { do: 'shop.open' } as const, CLOSE = { do: 'shop.close' } as const
 const skip = (before: 0 | 30 | 60 | 180) => ({ do: 'time.skip', before }) as const
@@ -157,6 +158,64 @@ test('PA-79 e PA-80: dopo il salto il negozio è identico a come sarebbe aspetta
   assert.equal(fingerprint(state), fingerprint(waiting))
 })
 
+/** Martedì alle 08:03: la cassa di ieri è venduta, le sue buste sono allo scarico, e quella nuova è così. Il negozio aspetta di aprire. */
+function lateMorning(stage: 'ready' | 'parcel'): { state: State; till: number } {
+  const state = closedShop()
+  advance(state, at('lun', 21))
+  must(state, { do: 'furniture.sell', furniture: state.furniture.find(({ model }) => model === 'checkout-compact')!.id, value: 0 })
+  const till = put(state, ['checkout-compact', 9, 9, E], stage)
+  advance(state, at('mar', 8, 3))
+  sound(state)
+  assert.deepEqual([state.shop.state, state.shop.waiting, atDock(state)[0]], ['closed', true, ['paper-bags', 100]])
+  return { state, till }
+}
+/** Salta, e a ogni minuto guarda che il negozio non abbia aperto. Rende la partita di chi lo avesse prima chiuso, e poi aspettato. */
+function skipShut(state: State, before: 0 | 60): State {
+  const waited = unpackCopy(state), to = opening(state).skips.find((one) => one.before === before)!.at
+  must(state, skip(before))
+  while (state.now < to) {
+    advance(state, Math.min(to, (Math.floor(state.now / 1_000) + 1) * 1_000))
+    if (state.now < to) assert.equal(state.shop.state, 'closed', when(state.now))
+  }
+  sound(state)
+  stopWaiting(waited)
+  advance(waited, to)
+  return waited
+}
+
+test('PA-76, PA-80 e PA-127: chi salta mentre il proprietario porta le buste chiude per oggi: le buste arrivano alla cassa, ma si apre solo all’ora d’arrivo', () => {
+  const { state, till } = lateMorning('ready')
+  must(state, restock(till, 1))
+  assert.deepEqual(opening(state).says, { code: 'shop.cannotOpen', closing: false, why: { code: 'open.noBags', then: 'coming' } })
+  assert.deepEqual(opening(state).skips.map(({ at: to, days }) => [when(to), days]), [['mer 08:00', 1], ['mer 07:30', 1], ['mer 07:00', 1], ['mer 05:00', 1]])
+  const early = unpackCopy(state), stays = unpackCopy(state)
+  // chi non salta apre appena le buste sono alla cassa, come prima
+  pass(stays, 60)
+  assert.equal(stays.shop.state, 'open')
+
+  assert.equal(fingerprint(skipShut(state, 0)), fingerprint(state))
+  assert.deepEqual([when(state.now), state.shop.state, getById(state.furniture, till, 'la cassa').shelves[0].units], ['mer 08:00', 'open', 100])
+  assert.equal(fingerprint(skipShut(early, 60)), fingerprint(early))
+  assert.deepEqual([when(early.now), opening(early).says], ['mer 07:00', { code: 'shop.closedUntil', closing: false, at: at('mer', 8), today: true }])
+})
+
+test('PA-76, PA-80 e PA-64: lo stesso se la cassa si sta montando: a quell’ora è pronta, e il negozio non ha aperto prima', () => {
+  const { state, till } = lateMorning('parcel')
+  must(state, work({ kind: 'build', furniture: till }))
+  assert.deepEqual([opening(state).says, opening(state).skips[0].toBuild], [{ code: 'shop.cannotOpen', closing: false, why: { code: 'open.noCheckout' } }, 0])
+  assert.equal(fingerprint(skipShut(state, 0)), fingerprint(state))
+  assert.deepEqual([stageOf(state, till), opening(state).says], ['ready', { code: 'shop.cannotOpen', closing: false, why: { code: 'open.noBags', then: 'restock' } }])
+})
+
+test('SC-136: di ogni ora si sa fra quanti giorni è, anche a cavallo della mezzanotte e dopo un giorno di chiusura', () => {
+  const state = closedShop(), days = (): (readonly [string, number])[] => opening(state).skips.map(({ at: to, days: far }) => [when(to), far])
+  must(state, { do: 'shop.hours', week: PAGE_70 })
+  advance(state, at('ven', 22, 30))
+  assert.deepEqual(days(), [['sab 00:00', 1], ['ven 23:30', 0], ['ven 23:00', 0], ['ven 21:00', 0]])
+  must(state, { do: 'shop.hours', week: [[band(8, 20)], ...Array.from({ length: 6 }, () => [])] })
+  assert.deepEqual(days()[0], ['lun 08:00', 3])
+})
+
 test('PA-80: nemmeno gli avvisi: ciò che la campana si accorge di dover dire al minuto dopo, saltando lo dice a quel minuto', () => {
   const state = closedShop(), rack = put(state, ['storage-rack-small', 15, 2, S]), shelf = put(state, ['wall-shelf-small', 4, 2, S])
   toShelf(state, rack, 1, 'rice', 5)
@@ -185,12 +244,59 @@ test('PA-81: il proprietario finisce ciò che stava facendo e poi sta fermo; il 
   assert.deepEqual([stage(shelf), stage(left), state.tasks, owner.wake, owner.gesture], ['ready', 'parcel', [], null, null])
 })
 
+/** Lunedì sera, chiuso: uno scaffale vuoto in sala, il riso in magazzino, e tre pacchi da montare. */
+function listedNight(): { state: State; shelf: number; packs: readonly number[] } {
+  const state = closedShop()
+  advance(state, at('lun', 21))
+  const rack = put(state, ['storage-rack-small', 15, 2, S]), shelf = put(state, ['wall-shelf-large', 4, 2, S])
+  toShelf(state, rack, 1, 'rice', 80)
+  must(state, assign(shelf, [1], 'rice'))
+  return { state, shelf, packs: [5, 7, 9].map((row) => put(state, ['wall-shelf-small', 2, row, E], 'parcel')) }
+}
+const stageOf = (state: State, id: number) => getById(state.furniture, id, 'l’arredo').state
+
+test('PA-81: durante il salto fa i lavori che ha in lista, uno dopo l’altro; un pacco che nessuno ha chiesto di montare resta da montare', () => {
+  const { state, shelf, packs } = listedNight()
+  for (const command of [work({ kind: 'build', furniture: packs[1] }), restock(shelf, 1), work({ kind: 'build', furniture: packs[0] })]) must(state, command)
+  assert.deepEqual([opening(state).tasks, opening(state).skips[0].toBuild], [3, 1])
+  must(state, skip(0))
+  land(state)
+  assert.deepEqual(packs.map((id) => stageOf(state, id)), ['ready', 'ready', 'parcel'])
+  assert.deepEqual([getById(state.furniture, shelf, 'lo scaffale').shelves[0].units > 0, state.tasks, opening(state).tasks], [true, [], 0])
+})
+
+test('PA-81: finché il tempo basta: ciò che resta della lista lo continua dopo il salto', () => {
+  const { state, packs } = listedNight()
+  advance(state, at('mar', 7, 20))
+  for (const furniture of packs) must(state, work({ kind: 'build', furniture }))
+  // ogni pacco vuole quindici minuti, più la strada: in quaranta minuti ne monta due
+  const { toBuild } = opening(state).skips[0]
+  assert.equal(toBuild, 1)
+  must(state, skip(0))
+  land(state)
+  assert.deepEqual([packs.map((id) => stageOf(state, id)), opening(state).tasks], [['ready', 'ready', 'parcel'], 1])
+  pass(state, 60)
+  assert.deepEqual(packs.map((id) => stageOf(state, id)), ['ready', 'ready', 'ready'])
+})
+
+test('PA-81 e PA-128: se sta servendo resta alla cassa, e il pacco in fondo alla lista aspetta', () => {
+  const { state, packs } = listedNight(), till = state.furniture.find(({ model }) => model === 'checkout-compact')!
+  must(state, work({ kind: 'build', furniture: packs[0] }))
+  must(state, work({ kind: 'serve', station: till.id }))
+  assert.deepEqual([opening(state).tasks, opening(state).skips[0].toBuild], [2, 2])
+  must(state, { do: 'owner.sort', task: state.tasks[1].id, before: state.tasks[0].id })
+  assert.deepEqual([opening(state).tasks, opening(state).skips[0].toBuild], [2, 3])
+  must(state, skip(0))
+  land(state)
+  assert.deepEqual([packs.map((id) => stageOf(state, id)), state.tasks.map((task) => task.work.kind)], [['parcel', 'parcel', 'parcel'], ['serve', 'build']])
+})
+
 test('PA-82: prima di saltare si legge quanti colli e quanti arredi arrivano entro quell’ora, e quanti pacchi resteranno da montare', () => {
   const state = closedShop()
   const shelf = put(state, ['wall-shelf-large', 2, 4, E], 'parcel')
   put(state, ['wall-shelf-small', 2, 8, E], 'parcel')
   advance(state, at('mar', 4, 0))
-  const row = (before: number): Omit<SkipChoice, 'before' | 'at'> => { const { crates, parcels, toBuild, passed } = opening(state).skips.find((one) => one.before === before)!; return { crates, parcels, toBuild, passed } }
+  const row = (before: number): Omit<SkipChoice, 'before' | 'at' | 'days'> => { const { crates, parcels, toBuild, passed } = opening(state).skips.find((one) => one.before === before)!; return { crates, parcels, toBuild, passed } }
   assert.deepEqual(row(0), { crates: 0, parcels: 0, toBuild: 2, passed: false })
   // alle 05:00 in punto tre colli di riso e uno di latte; alle 07:30 un altro di riso
   onTheWay(state, 60, [['rice', 30], ['fresh-milk', 24]])
@@ -248,7 +354,7 @@ test('PA-83 e SC-137: il riepilogo dice che cosa è arrivato e che cosa è stato
     goods: [{ product: 'rice', units: 40, crates: 4 }, { product: 'fresh-milk', units: 24, crates: 1 }],
     parcels: [{ id: fridge, model: 'fridge-single-door', number: 1 }], built: [{ id: shelf, model: 'wall-shelf-large', number: 1 }],
   })
-  assert.deepEqual(notices.map(({ code }) => code).sort(), ['delivery.arrived', 'furniture.ready', 'parcel.arrived', 'shop.nothingToSell'])
+  assert.deepEqual(notices.map(({ code }) => code).sort(), ['furniture.ready', 'parcel.arrived', 'shop.nothingToSell'])
   // chi continua a giocare rilegge quel salto, com'era; ciò che è successo dopo non c'entra
   must(state, work({ kind: 'build', furniture: fridge }))
   pass(state, 200)
@@ -257,6 +363,19 @@ test('PA-83 e SC-137: il riepilogo dice che cosa è arrivato e che cosa è stato
   assert.deepEqual([later.built, later.to, later.at], [page.built, page.to, state.now])
   assert.ok(later.notices.every(({ since }) => since <= at('mar', 8)))
   assert.equal(skipped(unpackCopy(state)), null, 'non si salva: riaprendo la partita non c’è')
+})
+
+test('SC-137: il riepilogo dice solo i colli del salto: l’avviso delle consegne, che conta tutto il giorno, lì non c’è', () => {
+  const state = closedShop()
+  advance(state, at('mar', 1))
+  onTheWay(state, 60, [['rice', 40]])
+  advance(state, at('mar', 3))
+  onTheWay(state, 60, [['penne', 72]])
+  must(state, skip(0))
+  land(state)
+  const { goods, notices } = skipped(state)!
+  assert.deepEqual([goods, notices.some(({ code }) => code === 'delivery.arrived')], [[{ product: 'penne', units: 72, crates: 3 }], false])
+  assert.ok(state.notices.some(({ code, data }) => code === 'delivery.arrived' && 'crates' in data && data.crates === 7), 'nella campana c’è, con il totale del giorno')
 })
 
 test('PA-83: se il gioco era in pausa resta in pausa, e se correva corre ancora', () => {

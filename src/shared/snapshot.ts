@@ -15,7 +15,7 @@ export interface Snapshot {
     readonly icon: 'unserved' | 'empty' | 'build' | null; readonly shelf?: number
   }[]
   readonly prices: Readonly<Record<CatalogId, Cents>>
-  readonly dock: readonly (DockCrate | null)[]
+  readonly dock: readonly (DockCrate | null)[]                 // sei posti; sette solo con l'ultimo collo di buste (ME-113)
   readonly cargo: readonly DockCrate[]   // i colli a bordo del camion, come in `Change`; nessuno se è via o ha già scaricato tutto
   readonly people: readonly {
     readonly who: Slot; readonly person: PersonLook; readonly holds: Holding | null

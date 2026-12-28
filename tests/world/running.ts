@@ -1,7 +1,7 @@
 // Il negozio finto che va da solo, con le persone, la merce e i gesti veri ma senza schermo: per provare ciò che si vede a ogni fotogramma.
 import type { WebGLRenderer } from 'three'
 import type { Mesh } from 'three'
-import { STEP, getFurniture, getGoods } from '../../src/catalog'
+import { STEP, getFurniture } from '../../src/catalog'
 import type { NewGame } from '../../src/shared/envelopes'
 import type { Change } from '../../src/shared/frame'
 import { NONE } from '../../src/shared/frame'
@@ -11,9 +11,10 @@ import type { AnyShop } from '../../src/stand-in/world'
 import { Cast } from '../../src/world/cast'
 import { Furniture, companyOf } from '../../src/world/furniture'
 import type { Loose } from '../../src/world/goods'
-import { Goods } from '../../src/world/goods'
+import { Goods, crateFor, shapeKey } from '../../src/world/goods'
 import type { Layers } from '../../src/world/layers'
 import { Wardrobe } from '../../src/world/materials'
+import { OPEN } from '../../src/world/model'
 import { Library } from '../../src/world/models'
 import type { Source } from '../../src/world/noises'
 import { Palette } from '../../src/world/palette'
@@ -42,7 +43,7 @@ export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME))
   rules.takeFrame()
   const play = new Playback({ step: 0, pace: 1, ...rules.snapshot() }), library = new Library(diskModels(), nothing)
   const looks = [...play.shop.furniture.values()], shelved = looks.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [product] : [])))
-  await library.want({ furniture: looks.map(({ now }) => now.model), shapes: shelved.map((product) => `shapes/${getGoods(product).shape}`), building: true, people: true })
+  await library.want({ furniture: looks.map(({ now }) => now.model), shapes: shelved.flatMap((product) => [shapeKey(product), `shapes/${crateFor(product)}${OPEN}`]), building: true, people: true })
   if (!library.people) throw new Error('manca public/models/people.glb')
 
   const level = LEVELS.high, palette = new Palette(), wardrobe = new Wardrobe(level, palette), labels = { texture: null } as unknown as Layers

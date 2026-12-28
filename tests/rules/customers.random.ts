@@ -22,19 +22,19 @@ import { E, S, put } from './placing'
 import { at, clock, inLot, newShop } from './shop'
 import { toShelf } from './stock'
 import { come } from './visits'
+import { COST, backOf } from './wall-prices'
 
 /** Quindici ore di gioco l'una. Per farne altre: `FIRST_GAME=8 LAST_GAME=24`. */
 const STEPS = 9_000, FIRST = Number(process.env['FIRST_GAME'] ?? 0), LAST = Number(process.env['LAST_GAME'] ?? 8)
 const HOUR = 60_000
-/** Chi non è in fila cambia qualcosa almeno una volta in tanto tempo: davanti a un ripiano ci sta uno per volta, tre minuti l'uno. */
-const LONGEST_STILL = 2 * HOUR
+/** Chi non è in fila cambia qualcosa almeno una volta in tanto tempo: il gesto più lungo è prendere da dietro un'anta, e nessuno aspetta nessuno (CL-60). */
+const LONGEST_STILL = 5_000
 /** Con venticinque persone dentro, e il proprietario che serve solo ogni tanto. */
 const LONGEST_CLOSING = 12 * HOUR
 const SOLD_NOW: readonly CatalogId[] = PRODUCTS.filter(({ phase }) => phase === 1).map(({ id }) => id)
 
 /** I pezzi dei muri esterni che si comprano adesso, ai prezzi di CO-38. */
-const WALL_PRICES: Readonly<Record<CatalogId, number>> = { 'structure-wall': 0, 'structure-wall-with-window': 3_000, 'structure-wall-with-large-window': 9_000, 'structure-window': 6_000, 'structure-door': 30_000 }
-const PIECES = Object.keys(WALL_PRICES)
+const PIECES = Object.keys(COST)
 
 class CrowdedShop {
   readonly busy: BusyShop
@@ -97,29 +97,29 @@ class CrowdedShop {
   }
   /**
    * Un lavoro sui muri, con la gente dentro, in fila e sulla porta: un pezzo si mette, si sposta o si demolisce, dove capita. Il quaderno rifà i
-   * conti da solo: ogni pezzo ha il suo prezzo, e quando se ne va ne torna la metà (CO-33, CO-35, CO-128).
+   * conti da solo: ogni pezzo ha il suo prezzo, e quando se ne va ne torna l'80% (CO-33, CO-35, CO-128).
    */
   private wall(): void {
     const { state, paid } = this, { balance } = state.money, on = (edge: Edge): string => `${edge.col} ${edge.row} ${edge.side}`
     const one = <T>(list: readonly T[]): T => list[this.upTo(list.length)], { pieces } = state.plan, doors = this.upTo(3) === 0
-    const old = one(pieces.filter(({ piece }) => piece in WALL_PRICES && piece !== 'structure-wall' && (!doors || piece === 'structure-door'))), full = one(pieces.filter(({ piece }) => piece === 'structure-wall'))
+    const old = one(pieces.filter(({ piece }) => piece in COST && piece !== 'structure-wall' && (!doors || piece === 'structure-door'))), full = one(pieces.filter(({ piece }) => piece === 'structure-wall'))
     /** Se ne va: quanto torna. */
-    const gone = (edge: Edge): number => { const back = Math.round((paid.get(on(edge)) ?? 0) / 2); paid.delete(on(edge)); return back }
+    const gone = (edge: Edge): number => { const back = backOf(paid.get(on(edge)) ?? 0); paid.delete(on(edge)); return back }
     const what = this.upTo(4), name = old.piece === 'structure-door' ? 'porta' : 'muro', price = paid.get(on(old.edge)) ?? 0
     if (what === 0) {
-      if (!apply(state, { do: 'wall.remove', at: old.edge, value: Math.round(price / 2) }).ok) return this.count('demolito, no')
+      if (!apply(state, { do: 'wall.remove', at: old.edge, value: backOf(price) }).ok) return this.count('demolito, no')
       assert.equal(state.money.balance, balance + gone(old.edge))
       return this.count('demolito')
     }
     const piece = what === 1 ? old.piece : one(PIECES), moving = what === 1 ? old.edge : undefined, to = what === 1 || this.upTo(4) > 0 ? full.edge : old.edge
     const work = wallWork(planOf(state), moving ? { piece, moving } : { piece }, to)
     if ('code' in work) return
-    const back = work.covers.filter(({ edge }) => on(edge) !== (moving && on(moving))).reduce((sum, { edge }) => sum + Math.round((paid.get(on(edge)) ?? 0) / 2), 0)
-    if (!apply(state, moving ? { do: 'wall.move', from: moving, to } : { do: 'wall.put', piece, at: to, cost: WALL_PRICES[piece], value: back }).ok) return this.count('muro, no')
+    const back = work.covers.filter(({ edge }) => on(edge) !== (moving && on(moving))).reduce((sum, { edge }) => sum + backOf(paid.get(on(edge)) ?? 0), 0)
+    if (!apply(state, moving ? { do: 'wall.move', from: moving, to } : { do: 'wall.put', piece, at: to, cost: COST[piece], value: back }).ok) return this.count('muro, no')
     if (moving) paid.delete(on(moving))
     for (const { edge } of work.covers) gone(edge)
-    paid.set(on(to), moving ? price : WALL_PRICES[piece])
-    assert.equal(state.money.balance, balance - (moving ? 0 : WALL_PRICES[piece]) + back)
+    paid.set(on(to), moving ? price : COST[piece])
+    assert.equal(state.money.balance, balance - (moving ? 0 : COST[piece]) + back)
     this.count(moving ? `${name} che si sposta` : piece === 'structure-door' ? 'porta nuova' : 'muro nuovo')
   }
   /** Una tinta su una casella, un lato di muro o una stanza intera: non costa niente e non ferma nessuno. */
@@ -195,7 +195,7 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', (c
   }
   context.diagnostic(JSON.stringify(Object.fromEntries(seen)))
   // è successo davvero di tutto: si guarda solo se le partite sono abbastanza
-  if (LAST - FIRST >= 8) for (const what of ['pick', 'missing', 'price', 'without', 'prezzo', 'wait', 'paga', 'esce', 'open', 'closing', 'closed', 'muro nuovo', 'porta nuova', 'porta che si sposta', 'muro che si sposta', 'demolito', 'dipinge', 'dipinge, no']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
+  if (LAST - FIRST >= 8) for (const what of ['pick', 'missing', 'price', 'without', 'prezzo', 'paga', 'esce', 'open', 'closing', 'closed', 'muro nuovo', 'porta nuova', 'porta che si sposta', 'muro che si sposta', 'demolito', 'dipinge', 'dipinge, no']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
 })
 
 test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a metà della spesa, va avanti uguale (CL-143)', () => {

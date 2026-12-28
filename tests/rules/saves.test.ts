@@ -166,8 +166,8 @@ function fullGame(): State {
   const { causes } = state.money.days[state.money.days.length - 1]
   causes[2] = { ...causes[2], lost: null }
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(5, 4)) }, moment: shelf, leaving: false },
-    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: null }, moment: noShelf, leaving: false },
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: shelf, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: noShelf, leaving: false },
     { group: 5, day: 1, list: [], taken: [], aim: null, moment: price, leaving: true },
     { group: 6, day: 1, list: [], taken: [], aim: null, moment: null, leaving: true },
   ]
@@ -186,6 +186,8 @@ function stocking(): readonly State[] {
   toDock(state, 0, 'penne', 5)
   toShelf(state, rack, 1, 'penne', 40)
   must(state, { do: 'owner.work', work: { kind: 'restockProduct', product: 'penne' } })
+  // e un altro che aspetta (PA-128)
+  must(state, { do: 'owner.work', work: { kind: 'store' } })
   const seen: State[] = [], owner = ownerOf(state)
   let doing: unknown = null
   while (state.tasks.length > 0 && seen.length < 4) {

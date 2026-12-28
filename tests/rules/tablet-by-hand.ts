@@ -19,7 +19,7 @@ import type { ProductPage } from '../../src/shared/pages/product'
 import type { SalePage } from '../../src/shared/pages/sale'
 import type { StockroomPage } from '../../src/shared/pages/stockroom'
 import type { TruckPage } from '../../src/shared/pages/truck'
-import type { Remedy } from '../../src/shared/notices'
+import type { NoOrder, Remedy } from '../../src/shared/notices'
 import type { Reason } from '../../src/shared/reasons'
 import { BAGS, CHECKOUT, MODELS, PRODUCTS, fitsIn, named, type Written } from './by-hand'
 import { dayOf, isDock, settle, sum } from './by-hand-goods'
@@ -44,7 +44,8 @@ function places(book: Workbook, bought: Readonly<Record<CatalogId, number>>) {
 
 /** Dove porta un avviso (SC-127): lo scarico, con la sua scheda; oppure la scheda del prodotto, se è da ordinare. */
 const DOCK = { page: { page: 'dock' } }
-const waysOut = ({ then }: Remedy, product: CatalogId): object | null => (then === 'order' ? { page: { page: 'product', of: product } } : then === 'aboard' ? DOCK : null)
+const waysOut = ({ then }: Remedy | NoOrder, product: CatalogId): object | null =>
+  (then === 'order' || then === 'tooPoor' ? { page: { page: 'product', of: product } } : then === 'aboard' || then === 'makeRoom' ? DOCK : null)
 const BUTTONS: Readonly<Record<string, string>> = {
   restock: 'Rifornisci', assign: 'Assegna prodotto', free: 'Libera', takeBack: 'Riporta in magazzino', store: 'Porta in magazzino', putBack: 'Rimetti a posto', stop: 'Fermati',
   build: 'Monta', move: 'Sposta', sell: 'Vendi', pay: 'Paga',
@@ -101,7 +102,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const dockPage = read<DockPage>({ page: 'dock' }), waiting = book.deliveries.filter(({ here }) => here).flatMap(({ goods }) => goods), full = book.dock.filter((spot) => spot !== null).length
   same('dock', { says: dockPage.says, coming: dockPage.coming, room: dockPage.room, crates: dockPage.crates, can: dockPage.can }, {
     says: waiting.length > 0 ? { code: 'dock.holding', crates: waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0) }
-      : full === 6 ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
+      : full === book.dock.length ? { code: 'dock.full' } : full > 0 ? { code: 'dock.crates', crates: full } : { code: 'dock.empty' },
     coming: working === 'store', room, crates: book.dock.map((spot) => spot && { product: spot.product, units: spot.units, holds: PRODUCTS[spot.product].crate }),
     // se la sta già portando, al posto del pulsante c'è la riga che lo dice (SC-57)
     can: { store: working === 'store' ? HIDDEN : book.whyNotWork({ kind: 'store' }) },
@@ -131,6 +132,11 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     if (dock + stockroom + carried > 0) return { then: isAsked ? 'coming' : 'restock' }
     return !next ? { then: 'order' } : next.here ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
   }
+  /** «Ordina» solo se passerebbe: se no manca il posto, poi i soldi (ME-113). */
+  const bagsOrder = (): Remedy | NoOrder => {
+    const why = book.whyNotOrder([{ product: BAGS, crates: 1 }], 700)
+    return why?.code === 'order.noRoom' ? { then: 'makeRoom' } : why?.code === 'money.short' ? { then: 'tooPoor', missing: why.missing } : { then: 'order' }
+  }
   const finished = [...new Set(displays.flatMap(({ shelves }) => shelves.flatMap(({ label }) => label ?? [])))].filter((product) => where(product).displayed === 0)
   /** Un collo allo scarico, meno ciò che sta già andando a prendere, che in un modulo potrebbe stare e che non ci entra più tutto. */
   const modules = book.board().filter((slot) => !isDock(slot.where)), fetched = (spot: number): number => sum((book.job?.trip?.take ?? []).filter((part) => part.where === `d${spot}`))
@@ -141,7 +147,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const aboardCrates = waiting.reduce((total, { product, units }) => total + cratesOf(product, units), 0)
   const troubles: readonly { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object; readonly goTo: object; readonly level?: string }[] = [
     ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece) => {
-      const how = remedy(BAGS, piece.id), data = { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo = waysOut(how, BAGS) ?? { furniture: piece.id }
+      const first = remedy(BAGS, piece.id), how = first.then === 'order' ? bagsOrder() : first, data = { furniture: named(piece), units: piece.shelves[0].units, ...how }, goTo = waysOut(how, BAGS) ?? { furniture: piece.id }
       return noBags ? { code: 'checkout.bags', about: piece.id, data: { ...data, stops: 'opening' }, goTo, level: 'urgent' } : { code: 'checkout.bags', about: piece.id, data, goTo }
     }),
     ...(displays.length > 0 && displays.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && finished.every((product) => ['restock', 'order'].includes(remedy(product).then)) ? [{ code: 'shop.nothingToSell', about: null, data: {}, goTo: { furniture: displays[0].id } }] : []),
@@ -210,9 +216,9 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     const page = read<ProductPage>({ page: 'product', of: product }), { dock, stockroom, displayed, carried, withCustomers } = whereSeen(product)
     const shelves = seen.pieces.filter((piece) => !isRack(piece) && piece.stage === 'ready').flatMap((piece) => piece.shelves.flatMap(({ label, product: here, units }, index) =>
       (label === product || here === product ? [{ furniture: named(piece), shelf: index + 1, units: here === product ? units : 0, holds: fitsIn(piece.model, product), assigned: label === product }] : [])))
-    const { coming, soldToday, can, ...rest } = page
-    same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, page.shelves, can.restock], [
-      dock, stockroom, displayed, carried, withCustomers, book.deliveries.flatMap(({ arrives, goods }) => goods.flatMap((one) => (one.product === product ? [{ units: one.units, arrives }] : []))), product === BAGS ? null : 0, shelves,
+    const { coming, soldToday, soldInWeek, can, ...rest } = page
+    same(`product ${product}`, [rest.dock, rest.stockroom, rest.displayed, rest.carried, rest.withCustomers, coming, soldToday, soldInWeek, page.shelves, can.restock], [
+      dock, stockroom, displayed, carried, withCustomers, book.deliveries.flatMap(({ arrives, goods }) => goods.flatMap((one) => (one.product === product ? [{ units: one.units, arrives }] : []))), ...(product === BAGS ? [null, null] : [0, 0]), shelves,
       shelves.some(({ assigned }) => assigned) ? book.whyNotWork({ kind: 'restockProduct', product }) : HIDDEN,
     ])
     told('Rifornisci tutti', can.restock)
@@ -222,21 +228,24 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
 
   if (cart.length > 0) {
     const page = read<CartPage>({ page: 'cart', cart }), fits = book.fitting(cart), total = book.cost(cart), crates = cart.reduce((all, line) => all + line.crates, 0), all = fits.reduce((sofar, one) => sofar + one, 0)
-    // un collo per volta: se una sua parte va allo scarico conta lì (ME-41)
+    // un collo per volta: se una sua parte va allo scarico conta lì (ME-41), e anche se non ha un posto: va nel settimo (ME-113)
     const after = book.after(), toDock = cart.reduce((count, { product }, index) => {
-      for (let crate = 0; crate < fits[index]; crate++) if (settle(after, product, PRODUCTS[product].crate).parts.some((part) => isDock(part.where))) count++
+      for (let crate = 0; crate < fits[index]; crate++) {
+        const { parts, left } = settle(after, product, PRODUCTS[product].crate)
+        if (left > 0 || parts.some((part) => isDock(part.where))) count++
+      }
       return count
     }, 0)
     const smaller = all === crates ? null : cart.map(({ product }, index) => ({ product, crates: fits[index] })).filter((line) => line.crates > 0)
     same('cart', [page.crates, page.units, page.goods, page.transport, page.total, page.after, page.arrivals, page.stockroom, page.dock, page.smaller, page.can.pay], [
-      crates, cart.reduce((units, line) => units + line.crates * PRODUCTS[line.product].crate, 0), total - 150 - 50 * crates, 150 + 50 * crates, total, total > book.balance ? null : book.balance - total,
+      crates, cart.reduce((units, line) => units + line.crates * PRODUCTS[line.product].crate, 0), total - 150 - 50 * crates, 150 + 50 * crates, total, total > book.balance && !book.lastBags(cart) ? null : book.balance - total,
       [{ at: Math.floor((now + 120_000) / 1_000) * 1_000, crates }], all - toDock, toDock, smaller, book.whyNotOrder(cart, total),
     ])
     buttons(page.can)
     // ME-24: in sala non c'è, nemmeno ancora da montare, un arredo in cui sta. ME-111, SO-13: di buste, o di merce, non ce n'è da nessuna parte
     const ordered = cart.map(({ product }) => product), have = [...Object.keys(book.bought), ...ordered], after1 = book.balance - total
     const lacking = ordered.filter((product) => !book.pieces.some((piece) => !isRack(piece) && fitsIn(piece.model, product) > 0))
-    const short = total > book.balance ? null : !book.pieces.some(({ model }) => model === CHECKOUT) && after1 < 60_000 ? 'checkout'
+    const short = total > book.balance && !book.lastBags(cart) ? null : !book.pieces.some(({ model }) => model === CHECKOUT) && after1 < 60_000 ? 'checkout'
       : have.every((product) => product === BAGS) && after1 < 860 ? 'goods' : !have.includes(BAGS) && after1 < 700 ? 'bags' : null
     same('cart', [page.lacking, page.withoutBags, page.short], [
       lacking.map((product) => ({ product, category: product === BAGS ? 'checkouts' : PRODUCTS[product].keeps === 'cold' ? 'refrigeration' : 'shelving' })), !have.includes(BAGS), short,

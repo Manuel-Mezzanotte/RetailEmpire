@@ -60,6 +60,7 @@ export const bars = {
       arriving: ({ crates, parcels }: { crates: number; parcels: number }) =>
         `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
       toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
+      tasks: ({ tasks }: { tasks: number }) => plural(tasks, 'C’è 1 lavoro in lista.', `Ci sono ${count(tasks)} lavori in lista.`),
       // mentre il tempo corre, e dopo (SC-137)
       until: ({ at }: { at: Time }) => `Fino alle ${hour(at)}`,
       arrived: 'Arrivato',
@@ -93,6 +94,8 @@ export const bars = {
       onTheWay: 'in arrivo',
       toBuild: 'da montare',
       crates: ({ crates }: { crates: number }) => `Scarico · ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
+      // finito di scaricare resta solo il nome
+      truck: ({ aboard }: { aboard: number }) => (aboard ? `Camion · ${plural(aboard, '1 collo', `${count(aboard)} colli`)} a bordo` : 'Camion'),
     },
   },
 } satisfies Topic

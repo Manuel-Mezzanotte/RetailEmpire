@@ -11,14 +11,16 @@ const GOODS = [
   'butter', 'couscous', 'cream', 'eggs', 'flour', 'fresh-milk', 'fresh-pasta', 'lactose-free-milk', 'mozzarella', 'olive-oil', 'penne', 'polenta', 'pudding', 'rice', 'ricotta', 'salt', 'spaghetti', 'sugar',
   'vinegar', 'yogurt', 'paper-bags',
 ]
+/** I cinque pezzi con cui si rifà la facciata. */
+const WALLS = ['wall', 'wall-with-window', 'wall-with-large-window', 'window', 'door']
 /** Gli otto arredi della fase 1. */
 const SOLD = ['wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'checkout-compact', 'storage-rack-small', 'cold-storage-rack']
 
 /**
  * Un'immagine letta punto per punto: quanto è grande, quanto è pieno il suo bordo, quanta parte è disegnata, e di questa quanta ha ogni tinta (0–359);
- * quanto del riquadro occupa il disegno per il lungo; e il colore medio di ogni quadratino di 16 punti, per confrontarne due.
+ * quanto del riquadro occupa il disegno per il lungo, e in larghezza; e il colore medio di ogni quadratino di 16 punti, per confrontarne due.
  */
-interface Look { readonly size: number; readonly border: number; readonly drawn: number; readonly hues: readonly number[]; readonly fills: number; readonly squares: readonly number[] }
+interface Look { readonly size: number; readonly border: number; readonly drawn: number; readonly hues: readonly number[]; readonly fills: number; readonly wide: number; readonly squares: readonly number[] }
 
 function look(page: Page, which: string): Promise<Look> {
   // qui dentro niente funzioni con un nome: nella pagina il loro nome non arriva
@@ -42,7 +44,7 @@ function look(page: Page, which: string): Promise<Look> {
       // i grigi una tinta non ce l'hanno
       if (wide > 60) hues[Math.floor(60 * (most === r ? (g - b) / wide + 6 : most === g ? 2 + (b - r) / wide : 4 + (r - g) / wide)) % 360]++
     }
-    return { size: width, border, drawn: drawn / (width * height), hues: hues.map((many) => many / drawn), fills: Math.max(right - left + 1, bottom - top + 1) / width, squares }
+    return { size: width, border, drawn: drawn / (width * height), hues: hues.map((many) => many / drawn), fills: Math.max(right - left + 1, bottom - top + 1) / width, wide: (right - left + 1) / width, squares }
   }, which)
 }
 /** Quanta parte del disegno ha la tinta di un colore, più chiara o più scura che sia. */
@@ -86,6 +88,24 @@ test('AS-41: in «Costruisci» ogni arredo ha la sua immagine, tutta intera su f
     await address(page, shelf, before)
     const then = await look(page, shelf)
     assert.ok(painted(then, green) < 0.002 && painted(then, other) > 0.02, `${painted(then, green)} ${painted(then, other)}`)
+  }))
+
+test('AS-41, AS-17: i pezzi di muro si vedono dalla sala, tutti alla stessa distanza: uno da due caselle è largo il doppio', () =>
+  withPage('/dev/style/pictures?main=24&second=25', async (page) => {
+    const seen = new Map<string, Look>(), green = TINTS[24].color, other = TINTS[27].color
+    for (const piece of WALLS) {
+      const which = `[data-model="structure-${piece}"]`
+      await address(page, which)
+      const its = await look(page, which)
+      seen.set(piece, its)
+      assert.ok(its.border < 3, `${piece} tocca il bordo del riquadro: ${its.border}`)
+      // la fascia ha il colore principale
+      assert.ok(painted(its, green) > 0.01 && painted(its, other) < 0.002, `${piece}: ${painted(its, green)} ${painted(its, other)}`)
+    }
+    const wide = (piece: string): number => seen.get(piece)?.wide ?? assert.fail(piece)
+    for (const piece of ['wall-with-large-window', 'door']) assert.ok(wide(piece) / wide('wall') > 1.6 && wide(piece) / wide('wall') < 2.1, `${piece}: ${wide(piece) / wide('wall')}`)
+    // sono cinque immagini diverse
+    for (const [i, one] of WALLS.entries()) for (const two of WALLS.slice(i + 1)) assert.ok(apart(seen.get(one) ?? assert.fail(), seen.get(two) ?? assert.fail()) > 3, `${one} e ${two}`)
   }))
 
 test('AS-41, AS-32: in «Ordina» ogni prodotto riempie il suo riquadro, con il nome nella lingua di chi gioca; le buste hanno il colore del negozio', () =>

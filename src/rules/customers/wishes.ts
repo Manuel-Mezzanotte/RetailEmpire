@@ -1,7 +1,7 @@
 // Che cosa vorrebbe chi abita intorno: quando verrebbe e che cosa gli serve (CL-12…16, CL-40…45, CL-144). Lo dicono solo il seme della
 // partita, il giorno e il numero del cliente. Rifare il conto dà sempre la stessa risposta (CL-14): per questo niente di ciò si salva.
 import {
-  ALWAYS_NEEDED, DEMAND, DEPARTMENT_WEIGHTS, FIRST_LIST, PEOPLE_A_DAY, VISIT_HOURS, WEEKDAYS, WEEKEND_FROM, WHOLE, getProduct,
+  ALWAYS_NEEDED, DEMAND, DEPARTMENT_WEIGHTS, FIRST_LIST, LONGER_LIST, MOST_UNITS, PEOPLE_A_DAY, VISIT_HOURS, WEEKDAYS, WEEKEND_FROM, WHOLE, getProduct,
 } from '../../catalog'
 import type { CatalogId, Time } from '../../shared/basics'
 import { STREAM, pick, roll, textId } from '../../shared/dice'
@@ -46,21 +46,23 @@ export function neededBy(seed: number, { group, day }: Visit, asked: readonly Ca
     .map(({ product }) => product)
 }
 
+/** Un articolo della lista: che cosa, e quanti pezzi. */
+export interface Article { readonly product: CatalogId; readonly units: number }
 /**
- * La lista della spesa (CL-39, CL-40), dal primo articolo. Vuota se resta a casa: quel giorno non gli serve niente, o niente di ciò che gli
+ * La lista della spesa (CL-39, CL-40), dal primo articolo, con i pezzi di ognuno (CL-12). Vuota se resta a casa: quel giorno non gli serve niente, o niente di ciò che gli
  * serve ha un ripiano in sala. Se un ripiano non ce l'ha nessuno, sono tutti alla pari: verrà a vedere, e non troverà niente.
  */
-export function listOf(seed: number, visit: Visit, { asked, shown }: PhotoState): readonly CatalogId[] {
+export function listOf(seed: number, visit: Visit, { asked, shown }: PhotoState): readonly Article[] {
   const needed = neededBy(seed, visit, asked)
   const there = shown.length === 0 ? needed : needed.filter((product) => shown.includes(product))
-  const list: CatalogId[] = []
-  if (there.length === 0) return list
-  const { group, day } = visit, items = 1 + pick(FIRST_LIST.items, seed, STREAM.items, group, day)
+  if (there.length === 0) return []
+  const { group, day } = visit, most = shown.length < LONGER_LIST.products ? FIRST_LIST.items : LONGER_LIST.items
+  const items = 1 + pick(most, seed, STREAM.items, group, day), list: CatalogId[] = []
   for (let place = 0; place < items; place++) {
     const among = pick(FIRST_LIST.outOf, seed, STREAM.fromShelves, group, day, place) < FIRST_LIST.fromShelves ? there : needed
     // finiti quelli, il posto resta vuoto
     const product = among.find((one) => !list.includes(one))
     if (product !== undefined) list.push(product)
   }
-  return list
+  return list.map((product) => ({ product, units: 1 + pick(MOST_UNITS, seed, STREAM.units, group, day, textId(product)) }))
 }

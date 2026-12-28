@@ -19,10 +19,10 @@ test('i numeri di PA-37: una casella al passo del proprietario dura 400 millesim
   assert.equal(catalog.WALK_CELL, 400)
 })
 
-test('i numeri di PA-27 e PA-28: si parte con 1.500 €, alle 07:00 del giorno 1, nella casella (11, 11), verso nord', () => {
+test('i numeri di PA-27 e PA-28: si parte con 1.500 €, alle 07:00 del giorno 1, nella casella (7, 8), verso nord', () => {
   assert.equal(catalog.START_BALANCE, 150000)
   assert.equal(catalog.START_TIME, 7 * 60 * 1000)
-  assert.deepEqual(catalog.START_PLACE, { col: 59, row: 77, floor: 0, facing: 0 })
+  assert.deepEqual(catalog.START_PLACE, { col: 55, row: 74, floor: 0, facing: 0 })
 })
 
 test('i numeri di PA-49 e PA-51: sette giorni la settimana, quattro stagioni da 14, 56 l’anno', () => {
@@ -114,6 +114,10 @@ function drawingOf(code: string): string[] {
 const inside = (cell: Cell, area: catalog.Area): boolean =>
   cell.col >= area.at.col && cell.col < area.at.col + area.width && cell.row >= area.at.row && cell.row < area.at.row + area.depth
 
+test('ME-43: il settimo posto è allo scarico, accanto agli altri sei e su una casella dove si cammina', () => {
+  assert.deepEqual(catalog.EXTRA_CRATE, lot(20, 11))
+  assert.match(drawingOf('CO-07').find((line) => line.startsWith('11 ')) ?? '', /\|x x x x x x x T T T T$/)
+})
 test('CO-07: la pianta di partenza è quella del disegno, casella per casella', () => {
   const plan = catalog.START_PLAN
   const signOf = (cell: Cell): string => {

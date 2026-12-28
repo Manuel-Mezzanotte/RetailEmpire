@@ -281,12 +281,38 @@ test('ME-09: la scheda di un prodotto dice dov’è ogni pezzo, e quando arrivan
   const alike = (one: ProductPage): unknown => ({
     ...one, at: 0, coming: one.coming.map(({ units, arrives }) => ({ units, arrives: arrives - one.at })), shelves: one.shelves.map((shelf) => ({ ...shelf, furniture: { ...shelf.furniture, id: 0 } })),
   })
-  assert.deepEqual(alike(page()), alike(FAKE.product.full))
+  // i pezzi dei giorni prima qui non ci sono: l’esempio comincia al terzo giorno
+  assert.deepEqual(alike(page()), alike({ ...FAKE.product.full, soldInWeek: 0 }))
   assert.deepEqual(page().shelves.map(({ furniture: { id } }) => id), [fridge, fridge, fridge])
   // di un prodotto mai comprato si apre lo stesso: da qui lo si ordina
   assert.deepEqual(still(productPage(state, 'polenta')), still(FAKE.product.empty))
   // `apples` arrivano con la fase 2: finché non si possono comprare non hanno una scheda
   for (const nothing of ['nessuno', 'fridge-double-door', 'apples', fridge, undefined]) assert.equal(readPage(state, { page: 'product', of: nothing }), null)
+})
+
+test('SC-84: «venduti negli ultimi sette giorni» sono quelli dei sette giorni finiti prima di oggi, all’inizio di quelli che ci sono', () => {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 4, 2, S]), second = put(state, ['wall-shelf-small', 8, 2, S])
+  const sold = () => [productPage(state, 'rice').soldToday, productPage(state, 'rice').soldInWeek]
+  toShelf(state, shelf, 1, 'rice', 30)
+  toShelf(state, second, 1, 'salt', 10)
+  const buy = (units: number): void => { buyFrom(state, shelf, 1, 'rice', units); payAll(state) }
+  buy(2)
+  buyFrom(state, second, 1, 'salt', 4)
+  payAll(state)
+  // un ordine è una riga del registro anche lui, con i suoi pezzi: ma quelli si comprano
+  must(state, { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 })
+  assert.deepEqual(sold(), [2, 0], 'oggi non è ancora finito')
+  const left = 24 * 60 - (state.now / 1_000)
+  pass(state, left)
+  assert.deepEqual(sold(), [0, 2])
+  buy(3)
+  buy(1)
+  assert.deepEqual(sold(), [4, 2])
+  // all'inizio del giorno 9 il primo ne è uscito, e del 10 anche il secondo
+  const seen: unknown[] = []
+  for (let day = 3; day <= 10; day++) { pass(state, 24 * 60 - (state.now % 1_440_000) / 1_000); seen.push([day, ...sold()]) }
+  assert.deepEqual(seen, [[3, 0, 6], [4, 0, 6], [5, 0, 6], [6, 0, 6], [7, 0, 6], [8, 0, 6], [9, 0, 4], [10, 0, 0]])
+  assert.equal(productPage(state, 'salt').soldInWeek, 0)
 })
 
 test('ME-09: «venduti oggi» sono quelli del giorno, e a mezzanotte si ricomincia da zero (PA-50)', () => {
@@ -378,8 +404,8 @@ test('ME-111: anche le buste di carta hanno la loro scheda, con le casse al post
   assert.deepEqual(page().shelves, [
     { furniture: named(till, 1), shelf: 1, units: 0, holds: 500, assigned: true }, { furniture: named(second, 2), shelf: 1, units: 480, holds: 500, assigned: true },
   ])
-  const { soldToday, displayed, stockroom, can } = page()
-  assert.deepEqual([soldToday, displayed, stockroom, can.restock], [null, 480, 200, null])
+  const { soldToday, soldInWeek, displayed, stockroom, can } = page()
+  assert.deepEqual([soldToday, soldInWeek, displayed, stockroom, can.restock], [null, null, 480, 200, null])
 })
 
 test('una pagina guarda e basta: aprirle tutte non cambia niente', () => {

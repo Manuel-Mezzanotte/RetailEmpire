@@ -56,6 +56,8 @@ export const START_PLAN = {                                             // CO-07
   readonly rooms: readonly (Area & { readonly use: 'sales' | 'back' | 'dock' })[]; readonly crates: readonly Cell[]; readonly sidewalk: Area
   readonly path: Area; readonly parking: readonly Area[]; readonly truckWay: Area; readonly openings: readonly Opening[]
 }
+/** Il settimo posto dello scarico, solo per l'ultimo collo di buste: per terra, nell'angolo accanto agli altri sei. */
+export const EXTRA_CRATE: Cell = lot(20, 11)                              // ME-43, ME-113
 
 /** Ciò che c'è già nel lotto e si compra solo dalla fase 2: posto auto, marciapiede, casella di edificio, divisorio, porta interna. */
 export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-23, CO-38, CO-81; SV-21
@@ -67,9 +69,9 @@ export const DELIVERY_TIMES: readonly { readonly from: Cents; readonly time: Tim
   { from: 1_500_000, time: hours(8) }, { from: 250_000, time: hours(4) }, { from: 50_000, time: hours(2) }, { from: 0, time: hours(1) },
 ]
 
-/** Quanto si recupera vendendo un arredo, in millesimi del prezzo pagato: di solito, e per ciò che sta sul piazzale. */
+/** Quanto si recupera vendendo un arredo, in millesimi del prezzo pagato: di solito, e per un pezzo di edificio o di piazzale. */
 export const RESALE = 300                                              // CO-70
-export const YARD_RESALE = 500                                         // CO-35
+export const BUILDING_RESALE = 800                                     // CO-35
 
 /** Quanto ci mette chi si sposta per fare posto a una posa: un terzo di secondo vero. Le regole lo contano già arrivato. */
 export const STEP_ASIDE: Time = minutes(1 / 3)                          // CO-124; formati.md, 4

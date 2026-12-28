@@ -17,9 +17,11 @@ export const AVATARS = 2                                                // PA-23
 export const WARDROBE = 1                                               // AS-82
 export const START_BALANCE: Cents = 150_000                             // PA-27: 1.500 €
 export const START_TIME = hours(7)                                      // PA-28: le 07:00 del giorno 1
-export const START_PLACE: Place = { ...lot(11, 11), facing: 0 }         // PA-28: appena dentro l'ingresso, verso nord
+export const START_PLACE: Place = { ...lot(7, 8), facing: 0 }           // PA-28: in mezzo alla sala, lontano dalla porta e dalla strada fino agli scaffali, verso nord
 /** Quanto ci mette il proprietario a fare una casella. */
 export const WALK_CELL = minutes(1 / 2.5)                               // PA-37: 2,5 caselle al minuto
+/** Quanti lavori aspettano al massimo nella lista del proprietario, oltre a quello in corso. */
+export const TASKS_WAITING = 10                                         // PA-128
 /** Il giorno 1 è lunedì, e lunedì è il primo della settimana. */
 export const WEEK_DAYS = 7                                              // PA-49
 /** Al giorno, le fasce in cui il negozio è aperto. */

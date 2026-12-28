@@ -28,7 +28,8 @@ import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
 import { findById, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
-import { isDoing, taskOf } from './tasks/tasks'
+import { taskOf, underway } from './tasks/list'
+import { isDoing } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
 import { gather } from './time/wakes'
 
@@ -144,7 +145,7 @@ const total = <Row>(rows: readonly Row[], read: (row: Row) => number): number =>
 
 /** Chi ha un incarico lo può ancora fare, con un viaggio che va ancora bene: se la pianta o il lavoro sono cambiati, qualcuno doveva dirglielo. */
 function* tripsGoOn(state: State): Iterable<Problem> {
-  for (const task of state.tasks) {
+  for (const task of underway(state)) {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person) continue
     if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }
@@ -167,7 +168,7 @@ function* timesRight(state: State): Iterable<Problem> {
     if (from !== null && wake !== null && wake > since + LONGEST_STEP) yield { rule: 'PA-37', says: says('un passo') }
     if (!gesture) continue
     const lasts = lastsNow(state, person, gesture)
-    if (lasts !== null && (gesture.kind === 'wait' ? wake === null || wake > since + lasts : wake !== since + lasts)) yield { rule: RULE_OF[gesture.kind] ?? 'CO-64', says: `${says(gesture.kind)}: dura ${lasts}` }
+    if (lasts !== null && wake !== since + lasts) yield { rule: RULE_OF[gesture.kind] ?? 'CO-64', says: `${says(gesture.kind)}: dura ${lasts}` }
   }
   for (const { id, model, wake, built } of state.furniture) {
     const { delivery, building } = waitingFor(model)
@@ -179,7 +180,7 @@ function* timesRight(state: State): Iterable<Problem> {
   if (shop.state === 'open' && ![nextVisitor(state, now), nextVisitor(state, now + 1)].includes(wake)) yield { rule: 'CL-13', says: `il prossimo cliente è a ${wake}, e doveva essere a ${nextVisitor(state, now)}` }
 }
 const LONGEST_STEP = Math.max(WALK_CELL, STEP_ASIDE)
-const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', wait: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
+const RULE_OF: Partial<Record<Gesture['kind'], string>> = { pick: 'CL-61', miss: 'CL-61', scan: 'CL-86', pay: 'CL-86' }
 /** Quanto durerebbe se cominciasse adesso; `null` se non lo si può dire, e allora se ne accorge un altro controllo. */
 function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | null {
   if (isShopping(gesture)) return gesture.place && !contentsOf(state, gesture.place) ? null : shoppingLasts(state, gesture)

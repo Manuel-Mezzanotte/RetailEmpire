@@ -420,7 +420,7 @@ test('CO-128: di un pezzo di muro si legge che cosa copre, quanto torna e quanto
   // un muro con finestra costa 30 euro
   let held = over('structure-wall-with-window', 51.5)
   assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-wall', back: 0 }, 37_000])
-  // una porta, larga due, costa 300 euro e copre un muro e la vetrata da 60: si nomina la vetrata, e ne torna la metà
+  // una porta, larga due, costa 300 euro e copre un muro e la vetrata da 60: si nomina la vetrata, e torna ciò che rende
   held = over('structure-door', 52.5)
   assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-window', back: 3_000 }, 13_000])
   // dove c'è già lo stesso pezzo non si fa niente

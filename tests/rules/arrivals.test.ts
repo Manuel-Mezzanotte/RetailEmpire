@@ -31,7 +31,7 @@ function comers(state: State, minutes: number): readonly number[] {
 }
 /** Chi verrebbe fra due istanti, e prenderebbe almeno un prodotto della sua lista ai prezzi consigliati, o con il latte a quest'altro. */
 const wanted = (state: State, from: number, to: number, milk = 160): readonly number[] => wishesOf(state.seed, 1)
-  .filter(({ group, at }) => at >= from && at < to && listOf(state.seed, { group, day: 1 }, state.visits.photo!).some((product) => accepts(state, { group, day: 1 }, product, { 'fresh-milk': milk, yogurt: 110, butter: 310, cream: 190, mozzarella: 350, ricotta: 240, eggs: 330, pudding: 140, 'fresh-pasta': 390, 'lactose-free-milk': 210 }[product]!)))
+  .filter(({ group, at }) => at >= from && at < to && listOf(state.seed, { group, day: 1 }, state.visits.photo!).some(({ product }) => accepts(state, { group, day: 1 }, product, { 'fresh-milk': milk, yogurt: 110, butter: 310, cream: 190, mozzarella: 350, ricotta: 240, eggs: 330, pudding: 140, 'fresh-pasta': 390, 'lactose-free-milk': 210 }[product]!)))
   .map(({ group }) => group)
 
 test('CL-12, CL-13: a negozio aperto entra chi vorrebbe venire a quell’ora, e a negozio chiuso nessuno esce di casa', () => {

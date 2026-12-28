@@ -7,6 +7,7 @@ import { FlatMap } from './flat-map'
 export function createWorld(canvas: HTMLCanvasElement, tell: (event: WorldEvent) => void): World {
   return createStage(canvas, tell, new FlatMap(canvas))
 }
+export { Crowd, type Size } from './crowd'
 export { createStudio } from './flat-studio'
 export { type AnyShop, type Order, RealShop, stillShop } from './real-shop'
 export { type RunningShop, runShop } from './running-shop'

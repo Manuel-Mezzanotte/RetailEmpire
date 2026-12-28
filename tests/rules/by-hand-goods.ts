@@ -5,6 +5,8 @@ import type { OrderLine } from '../../src/shared/commands'
 import type { Reason } from '../../src/shared/reasons'
 import { BAGS, MODELS, Notebook, PRODUCTS, fitsIn, type Shelf, type Written } from './by-hand'
 
+/** ME-43: quanti colli stanno allo scarico. Il settimo posto, `d6`, c'è solo quando serve alle buste (ME-113). */
+const SPOTS = 6
 /** Un posto in cui la merce sta ferma: `d0` è il primo dei sei dello scarico, `57.2` il secondo ripiano, o modulo, dell'arredo 57. */
 export type Where = string
 export interface Part { readonly where: Where; units: number }
@@ -87,7 +89,8 @@ export class Storebook extends Notebook {
     const racks = this.pieces.filter((piece) => piece !== without && piece.stage === 'ready')
     const board = [
       ...racks.flatMap(({ id, model, shelves }) => MODELS[model].fill.map((number): Slot => ({ where: `${id}.${number}`, ...shelves[number - 1], most: (product) => fitsIn(model, product) }))),
-      ...this.dock.map((spot, index): Slot => ({ where: `d${index}`, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, most: (product) => PRODUCTS[product].crate })),
+      // il settimo è solo del collo di buste che non aveva posto (ME-113)
+      ...this.dock.slice(0, SPOTS).map((spot, index): Slot => ({ where: `d${index}`, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, most: (product) => PRODUCTS[product].crate })),
     ]
     const homes = this.hands.map(({ home, ...rest }) => ({ where: home, ...rest })), isMoving = without !== undefined && homes.some(({ where }) => where.startsWith(`${without.id}.`))
     const at = (where: Where): number => sum(homes.filter((home) => home.where === where))
@@ -119,9 +122,11 @@ export class Storebook extends Notebook {
   cost(lines: readonly OrderLine[]): number {
     return lines.reduce((total, { product, crates }) => total + crates * (PRODUCTS[product].crate * PRODUCTS[product].cost + 50), 150)
   }
+  /** ME-113: se di buste non se ne sono mai pagate, un ordine di un loro collo e nient'altro. */
+  lastBags(lines: readonly OrderLine[]): boolean { return !(BAGS in this.bought) && lines.length === 1 && lines[0].product === BAGS && lines[0].crates === 1 }
   /**
    * ME-32: quanti colli di ogni riga ci stanno, uno alla volta nell'ordine in cui sono stati aggiunti. Se di buste non se ne sono mai pagate,
-   * un loro collo viene prima di tutti: ogni prova rifà da capo tutto il carrello.
+   * un loro collo viene prima di tutti, e non si toglie mai: ogni prova rifà da capo tutto il carrello.
    */
   fitting(lines: readonly OrderLine[]): readonly number[] {
     const bags = BAGS in this.bought ? -1 : lines.findIndex(({ product }) => product === BAGS)
@@ -130,7 +135,7 @@ export class Storebook extends Notebook {
       for (const its of [bags, ...lines.flatMap(({ crates }, index) => Array.from({ length: index === bags ? crates - 1 : crates }, () => index))]) {
         const more = this.after()
         kept[its]++
-        if (lines.some(({ product }, index) => settle(more, product, kept[index] * PRODUCTS[product].crate).left > 0)) kept[its]--
+        if (lines.some(({ product }, index) => settle(more, product, kept[index] * PRODUCTS[product].crate).left > 0) && !(its === bags && kept[its] === 1)) kept[its]--
       }
       return kept
     }
@@ -148,7 +153,7 @@ export class Storebook extends Notebook {
     if (lines.length === 0 || absurd) return { code: 'impossible' }
     const asked = lines.reduce((total, { crates }) => total + crates, 0), fits = this.fitting(lines).reduce((total, crates) => total + crates, 0), total = this.cost(lines)
     if (fits < asked) return { code: 'order.noRoom', crates: asked - fits, fits }
-    if (total > this.balance) return { code: 'money.short', missing: total - this.balance }
+    if (total > this.balance && !this.lastBags(lines)) return { code: 'money.short', missing: total - this.balance }
     return cost === total ? null : { code: 'cost.changed', now: total }
   }
   /** ME-26, ME-29: si paga subito, e ogni prodotto della fase 1 arriva due ore dopo, a un minuto intero. */
@@ -187,14 +192,30 @@ export class Storebook extends Notebook {
   }
   /** ME-35, ME-36: ciò che è arrivato entra da solo, un prodotto alla volta, prima l'ordine più vecchio. Ciò che non ci sta resta sul camion. */
   protected unload(): void {
+    this.clearExtra()
     for (const { arrives, here, goods } of this.deliveries) for (const some of here ? goods : []) {
-      const { parts, left } = settle(this.board(), some.product, some.units)
+      const { parts, left: out } = settle(this.board(), some.product, some.units)
       for (const { where, units } of parts) this.change(where, some.product, units)
+      const left = out - this.landBags(some.product, out, parts)
       this.countDown(arrives, some, parts)
       some.units = left
     }
     for (const delivery of this.deliveries) delivery.goods = delivery.goods.filter(({ units }) => units > 0)
     this.deliveries.splice(0, this.deliveries.length, ...this.deliveries.filter(({ goods }) => goods.length > 0))
+  }
+
+  /** ME-35: se in negozio di buste non ce n'è nemmeno una, un loro collo scende lo stesso, nel settimo posto. Dice quanti pezzi. */
+  private landBags(product: CatalogId, out: number, parts: Part[]): number {
+    const here = [...this.dock, ...this.pieces.flatMap(({ shelves }) => shelves), ...this.hands]
+    if (product !== BAGS || out === 0 || here.some((some) => some?.product === BAGS)) return 0
+    const units = out % PRODUCTS[BAGS].crate || PRODUCTS[BAGS].crate, where: Where = `d${SPOTS}`
+    this.dock.push({ product, units })
+    parts.push({ where, units })
+    return units
+  }
+  /** Il settimo posto sparisce quando è vuoto, e nessuno ha in mano delle buste prese da lì (ME-43, ME-07). */
+  protected clearExtra(): void {
+    if (this.dock[SPOTS] === null && !this.hands.some(({ home }) => home === `d${SPOTS}`)) this.dock.pop()
   }
 
   // ------------------------------------------------------------ cartellini (ME-38, ME-42, ME-47)

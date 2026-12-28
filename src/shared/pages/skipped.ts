@@ -10,5 +10,5 @@ export interface SkippedPage extends PageBase {
   readonly goods: readonly Crates[]                            // la merce arrivata, un prodotto per riga
   readonly parcels: readonly Named[]                           // gli arredi arrivati
   readonly built: readonly Named[]                             // quelli montati nel frattempo
-  readonly notices: readonly Notice[]                          // gli avvisi nati nel frattempo, nell'ordine della loro finestrella (SC-124)
+  readonly notices: readonly Notice[]                          // gli avvisi nati nel frattempo, nell'ordine della loro finestrella (SC-124); `delivery.arrived` no, perché conta tutto il giorno
 }

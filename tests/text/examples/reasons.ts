@@ -70,6 +70,8 @@ export const reasons: Examples = {
   'takeBack.nothing': [{}],
   'store.nothing': [{}],
   'putBack.nothing': [{}],
+  'work.listed': [{}],
+  'work.full': [{}],
   'walk.noWay': [{}],
   'open.nothing': [{}],
   'open.noCheckout': [{}],
