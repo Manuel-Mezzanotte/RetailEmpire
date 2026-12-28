@@ -36,7 +36,6 @@
 
 - **I suoni:** i primi quattro si ascoltano in `/dev/sounds`, con tre proposte per l'incasso. Nel gioco non ci sono ancora.
 - **Giro 4:** il resto delle impostazioni, le prove con 400 persone nel gioco vero (la scena di carico c'è), i conflitti fra due computer, le voci del manuale che mancano.
-- **La simulazione del primo giorno** va rifatta: è scritto sotto, in «Per riprendere».
 
 **Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 50, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 110 esempi dei capitoli.
 

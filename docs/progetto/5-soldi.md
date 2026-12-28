@@ -329,32 +329,22 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 
 **SO-78 · 💡 Di quanto possono sbagliare.** I numeri simulati non contano le buste di carta, che tolgono all'utile circa il 2%, o meno. Valgono con uno scarto: il 10% per i negozi di SO-75 e le ore di SO-74, il 30% per le prime settimane, la metà in più o in meno per le rinunce. Se una partita automatica esce da questi limiti si toccano le leve di SO-76. `fase 2 · guida 66`
 
-**SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. Il giorno è quello in cui ci è arrivata metà delle partite. *Perché: l'inizio decide se uno resta, quindi le prime ore devono essere svelte.* `fase 2 · guida 58, 66`
+**SO-71 · 💡 Le prime settimane.** Sono tre modi di giocare, tutti senza prestiti. L'esperto apre con tre scaffali, riordina quattro volte al giorno e tiene da parte poco; il normale apre con due; il tranquillo tiene sempre una riserva e compra una sera su due. I numeri vengono dalle regole vere, venti partite per giocatore, e il giorno è quello in cui ci è arrivata metà delle partite. *Perché così lenta: è voluto (decisione 83). Il primo frigo si deve guadagnare.* `fase 1 · guida 58, 66 · dec. 71, 72, 83`
 
 | | Esperto | Normale | Tranquillo |
 |---|---|---|---|
 | Secondo scaffale | prima di aprire | prima di aprire | prima di aprire |
 | Terzo scaffale | prima di aprire | giorno 1 | giorno 1 |
-| Portacestini | giorno 1 | giorno 1 | giorno 1 |
-| Primo frigo, 1.000 € | giorno 6 | giorno 7 | giorno 13 |
-| Scaffale di deposito | giorno 7 | giorno 8 | giorno 5 |
-| Primo dipendente, part-time (fase 3) | giorno 8 | giorno 9 | giorno 14 |
-| Utile al giorno, prima settimana | 204 € | 193 € | 132 € |
-| Utile al giorno, seconda settimana | 235 € | 232 € | 179 € |
-| Saldo più basso a fine giornata | 254 € | 288 € | 273 € |
+| Primo frigo, 1.000 € | giorno 11 | giorno 11 | giorno 17 |
+| Scaffale di deposito | giorno 12 | giorno 12 | giorno 4 |
+| Utile del primo giorno | 51 € | 38 € | 23 € |
+| Utile al giorno, prima settimana | 86 € | 83 € | 72 € |
+| Utile al giorno, seconda settimana | 122 € | 113 € | 100 € |
+| Utile al giorno, terza settimana | 195 € | 191 € | 127 € |
 
-In ore vere, il giocatore normale compra il frigo dopo poco meno di due ore e assume dopo poco più di due. Ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €.
+In ore vere, il giocatore normale compra il frigo dopo circa due ore e tre quarti. Quasi ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
 
-Nella fase 1 le liste le fa CL-12, con i ritocchi delle decisioni 71 e 72. Con le regole vere, in venti partite per giocatore, gli utili sono già vicini a quelli della tabella, con uno scarto del 9% al massimo:
-
-| Fase 1 | Esperto | Normale | Tranquillo |
-|---|---|---|---|
-| Primo frigo | giorno 5 | giorno 6 | giorno 11 |
-| Utile del primo giorno | 139 € | 38 € | 23 € |
-| Utile al giorno, prima settimana | 210 € | 191 € | 120 € |
-| Utile al giorno, seconda settimana | 248 € | 242 € | 193 € |
-
-Il normale che comincia con spaghetti e penne, e mette l'olio per ultimo, guadagna 25 € il primo giorno, 80 € al giorno la prima settimana e 108 € la seconda, e compra il frigo il giorno 12. La difficoltà non cambia questi numeri: conta dalla fase 2 (PA-24).
+**Da rimisurare.** Il portacestini, che arriva nella fase 2, e il primo dipendente, nella 3. Prima della decisione 83 il portacestini si comprava il giorno 1, e il dipendente arrivava il giorno 8, 9 o 14: adesso arriva più tardi.
 
 **SO-72 · 💡 Mai solo aspettare.** Finché resta un reparto da aprire, 98 sere su 100 c'è qualcosa di utile che si può comprare entro quattro giorni di gioco (un'ora vera), contando anche un prestito; nelle altre si aspetta al massimo sei giorni. Nelle prime due settimane basta un giorno, senza prestiti. «Utile» vuol dire che fa salire il guadagno di ogni giorno, o che fa posto a ciò che lo fa salire: un terreno, uno scaffale di magazzino. *Perché: la guida chiede di misurare quanto passa fra due decisioni utili.* `fase 5 · guida 66`
 
@@ -364,7 +354,7 @@ Il normale che comincia con spaghetti e penne, e mette l'olio per ultimo, guadag
 
 **SO-80 · 💡 Quando finisce una tappa, in questi conti.** Quando il negozio è diventato quello della sua colonna in SO-75; chi salta degli acquisti (SO-82) finisce la tappa con l'ultimo acquisto della sua riga. Per il Negozietto servono il primo frigo, il primo dipendente e venti prodotti; nella fase 2, al posto del primo dipendente, bastano 500 € in cassa per il primo stipendio (SV-125). Il nome che si legge sul tablet segue quella regola, e può cambiare prima o dopo. `fase 2 · guida 66, 90`
 
-**SO-74 · Quante ore.** La prima colonna è l'obiettivo della guida, le altre vengono da partite simulate nel Medio. Una giornata sono 15 minuti veri, 12 di apertura e 3 di preparazione: le notti si saltano e le pause non si contano. Il Negozietto si misura già nella fase 2; le altre tappe dalla fase 3, quando ci sono la squadra e le paghe. *Perché: la guida conta le ore «di gioco attivo». Chi mette in pausa per costruire con calma ci mette di più.* `fase 5 · guida 14, 66`
+**SO-74 · Quante ore.** La prima colonna è l'obiettivo della guida, le altre vengono da partite simulate nel Medio. Una giornata sono 15 minuti veri, 12 di apertura e 3 di preparazione: le notti si saltano e le pause non si contano. Il Negozietto si misura già nella fase 2, e durerà più di così: queste ore sono di prima della decisione 83, che sposta il primo frigo cinque o sei giorni più in là. Le altre tappe dalla fase 3, quando ci sono la squadra e le paghe. *Perché: la guida conta le ore «di gioco attivo». Chi mette in pausa per costruire con calma ci mette di più.* `fase 5 · guida 14, 66`
 
 | Tappa | Guida | Senza un acquisto inutile | Esperto | Normale | Tranquillo |
 |---|---|---|---|---|---|
@@ -430,7 +420,7 @@ Il primo gioca per arrivare presto al nome Direzione (SV-125): 280 persone insie
 | Arredi e merce per riempirli | – | catalogo | il 30% in più | 96 |
 | Utenze | 0,12 € e 1,20 € | SO-21 | il doppio | 94 |
 
-**SO-81 · 💡 Vince chi ha di tutto.** Fra le partite automatiche ce ne sono alcune con gli stessi soldi e negozi diversi, di ogni tipo il migliore. La prova riesce se il vario guadagna almeno il doppio di uno con una cosa sola o senza alimentari, un quarto più di uno piccolo e, rispetto a uno con soli alimentari, un decimo in più nella fase 3 e un quarto in più nella fase 4. Nella fase 3 si usano i prodotti delle fasi 1, 2 e 3; nella fase 4, con tutti i reparti, si rifà da capo. *Perché: quando il modo migliore di vincere è il più brutto, la voglia passa.* `fase 3 · guida 66 · dec. 44`
+**SO-81 · 💡 Vince chi ha di tutto.** Fra le partite automatiche ce ne sono alcune con gli stessi soldi e negozi diversi, di ogni tipo il migliore. La prova riesce se il vario guadagna almeno il doppio di uno con una cosa sola o senza alimentari, un quarto più di uno piccolo e, rispetto a uno con soli alimentari, un decimo in più nella fase 3 e un quarto in più nella fase 4. La riga dell'olio è di quando costava 8,90 € (decisione 83): il prodotto migliore da solo si cerca da capo nella fase 3. Nella fase 3 si usano i prodotti delle fasi 1, 2 e 3; nella fase 4, con tutti i reparti, si rifà da capo. *Perché: quando il modo migliore di vincere è il più brutto, la voglia passa.* `fase 3 · guida 66 · dec. 44`
 
 | Utile al giorno | Fase | Con circa 27.000 € | Con circa 140.000 € | Con circa 500.000 € |
 |---|---|---|---|---|

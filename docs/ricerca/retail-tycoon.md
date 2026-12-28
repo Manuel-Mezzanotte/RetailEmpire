@@ -365,7 +365,7 @@ Il primo confronto era di prima delle decisioni 46 e 47, e delle correzioni che 
 |---|---|---|
 | Rifare costa poco | Tornava il 30%, e non si poteva annullare | Torna l'80% per edificio e piazzale (decisione 81). Rimborso pieno e «Annulla» scartati |
 | Il vetro e i colori dal primo minuto | Arrivavano fra la fase 2 e la 4. La prima vetrata chiedeva 4 punti dell'albero, in gara con cassiere e scaffalista | Dalla prima ora, senza punti (decisione 47) |
-| Una partenza che corre | Il giocatore normale assumeva il giorno 16: circa quattro ore e mezza vere | Frigo il giorno 7 e primo dipendente il 9: poco più di due ore (SO-71) |
+| Una partenza che corre | Il giocatore normale assumeva il giorno 16: circa quattro ore e mezza vere | Frigo il giorno 11, dopo circa due ore e tre quarti (SO-71). Era il 7: Manuel vuole un inizio lento, come nei due giochi (decisione 83) |
 | Stare dentro il negozio | Vista solo dall'alto | Uguale, per scelta (decisione 48) |
 | Il ladro si ferma appena lo si scopre | Si doveva aspettare l'allarme | Si clicca quando esce senza pagare (decisione 54) |
 | Mostrare il negozio | Né una foto né una visita | Uguale, per scelta |
@@ -392,7 +392,7 @@ Il primo confronto era di prima delle decisioni 46 e 47, e delle correzioni che 
 
 ### Dove rischiamo di essere più complicati e meno divertenti
 
-1. **Ogni prova costa un po'.** Dieci vetrate sbagliate costano 1.500 € e ne tornano 1.200. I 300 persi sono poco più di un giorno di utile della seconda settimana (SO-71).
+1. **Ogni prova costa un po'.** Dieci vetrate sbagliate costano 1.500 € e ne tornano 1.200. I 300 persi sono quasi tre giorni di utile della seconda settimana (SO-71).
 2. **Troppi passaggi per uno scaffale.** Ordine, camion, pacco, montaggio. Nei due giochi un clic e c'è.
 3. **Il parcheggio ha sette pezzi e una via del camion.** Da loro una regola.
 4. **Assumere è un lavoro d'ufficio.** Candidati, contratto, preferenze, turni a quarti d'ora. Da loro un clic.
@@ -484,7 +484,7 @@ Una regola sola per tutti, come quella del bagno (CL-158): ogni tanto un gruppo 
 |---|---|---|---|
 | 1 | Togliere un lavoro rende tutto, più «Annulla» | Se rifare costa poco, si prova: è il cuore dei due giochi | Cambiata: torna l'80%, niente «Annulla» (decisioni 46 e 81) |
 | 2 | Vetro e colori dalla prima ora | È la differenza fra riempire una scatola e costruire il proprio negozio | Presa (decisione 47) |
-| 3 | Prime ore più svelte | Nei due giochi il primo aiutante arriva in mezz'ora | Presa (SO-71, SO-72, SO-79) |
+| 3 | Prime ore più svelte | Nei due giochi il primo aiutante arriva in mezz'ora | Presa a metà: c'è sempre qualcosa da comprare (SO-72, SO-79), ma l'inizio resta lento (SO-71, decisione 83) |
 | 4 | Il parcheggio mette in mano il pezzo che manca | Così si impara una regola sola | Scartata: che cosa manca lo dice la scheda (decisione 53) |
 | 5 | Il ladro si ferma appena lo si scopre | È la scena più raccontata dai giocatori | Cambiata: si ferma quando esce senza pagare (decisione 54) |
 | 6 | Fare due passi nel negozio | Nei due giochi si cammina fra i propri scaffali | Scartata (decisione 48) |
