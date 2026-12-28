@@ -24,12 +24,12 @@ async function part(page: Page, name: string): Promise<string[]> {
 }
 const isProduct = (page: Page, name: string): Promise<void> => tablet(page).getByRole('heading', { level: 2, name, exact: true }).waitFor()
 
-test('la pagina di un prodotto: dov’è la merce, con l’ora di ciò che arriva, e i suoi ripiani con i pezzi e il posto', async () => {
+test('SC-84: la pagina di un prodotto: dov’è la merce, con l’ora di ciò che arriva, quanti se ne sono venduti oggi e negli ultimi sette giorni, e i suoi ripiani con i pezzi e il posto', async () => {
   await inProducts(async (page) => {
     await choose(page, 'Banco frigo')
     await button(page, 'Latte fresco').click()
     await isProduct(page, 'Latte fresco')
-    assert.deepEqual(await part(page, 'Dov’è la merce'), ['Dov’è la merce', 'In viaggio', '24', '24 arrivano alle 10:40', 'Allo scarico', '0', 'In magazzino', '8', 'Esposti', '10', 'Venduti oggi', '6', 'Ordina'])
+    assert.deepEqual(await part(page, 'Dov’è la merce'), ['Dov’è la merce', 'In viaggio', '24', '24 arrivano alle 10:40', 'Allo scarico', '0', 'In magazzino', '8', 'Esposti', '10', 'Venduti oggi', '6', 'Venduti negli ultimi sette giorni', '31', 'Ordina'])
     assert.deepEqual(await part(page, 'I suoi ripiani'), [
       'I suoi ripiani', 'Frigorifero a due porte 1', 'primo ripiano a sinistra', '8/8', 'Frigorifero a due porte 1', 'secondo ripiano a sinistra', '2/8',
       'Frigorifero a due porte 1', 'terzo ripiano a sinistra', '0/8', 'Rifornisci tutti',

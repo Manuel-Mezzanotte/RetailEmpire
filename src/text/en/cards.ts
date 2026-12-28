@@ -1,6 +1,7 @@
 // Gli stessi testi di ../it/cards.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
 import type { Time } from '../../shared/basics'
+import type { Beyond } from '../../shared/pages/wall'
 import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import type { cards as italian, ShelfPlace } from '../it/cards'
@@ -23,6 +24,8 @@ function placeOf({ isModule, row, side, door }: ShelfPlace): string {
   const place = row ? `${NTH[row - 1]} ${thing} ${where}`.trim() : side === 'left' || side === 'right' ? `${thing} ${where}` : where
   return [place, door ? `door ${count(door)}` : ''].filter(Boolean).join(', ')
 }
+
+const BEYOND: Record<Beyond, string> = { sales: 'the sales floor', back: 'the stockroom', dock: 'the loading dock', outside: 'the outside' }
 
 export const cards: typeof italian = {
   thing: {
@@ -72,11 +75,22 @@ export const cards: typeof italian = {
       unfit: 'Not suitable here',
     },
   },
+  wall: {
+    buttons: { change: 'Change piece', paint: 'Paint', remove: 'Demolish' },
+    words: {
+      entrance: 'Entrance',
+      loading: 'Loading door',
+      width: ({ cells }) => `Width: ${plural(cells, '1 cell', `${count(cells)} cells`)}`,
+      between: ({ sides: [here, there] }) => (here === there ? `On both sides: ${BEYOND[here]}` : `Between ${BEYOND[here]} and ${BEYOND[there]}`),
+      question: 'Demolish this piece?',
+    },
+  },
+  sign: { words: { name: 'Store sign' } },
   sale: {
     buttons: { sellFor: ({ value }) => `Sell for ${money(value)}` },
     words: {
       question: 'Sell this item?',
-      share: ({ percent, value }) => `${percent === 50 ? 'Half' : `${count(percent)}%`} of the price: ${money(value)}`,
+      share: ({ percent, value }) => `You get ${percent === 50 ? 'half' : `${count(percent)}%`} back: ${money(value)}`,
       nothing: 'You get nothing back: it was already here.',
       lastCheckout: 'It’s your only checkout: without it, you can’t sell anything.',
       lastShelf: 'It’s the only place your products are on display: without it, you can’t sell anything.',

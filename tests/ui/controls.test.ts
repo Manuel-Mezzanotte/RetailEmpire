@@ -105,12 +105,18 @@ test('SC-03: si chiude con la ✕ o con Esc, e con un clic sul negozio vuoto', (
   assert.equal(controls.close(), false, 'non c’era niente da chiudere')
   controls.openTablet('build')
   assert.deepEqual([controls.close(), open().is], [true, 'nothing'])
-  // ciò che non ha una scheda vale come il negozio vuoto: il pavimento, e per ora un muro e l'insegna
-  for (const thing of [{ cell: FAR }, { wall: { col: 3, row: 4, floor: 0, side: 'north' }, side: 0 }, { sign: true }] as const) {
-    pick({ furniture: 7 })
-    pick(thing)
-    assert.equal(open().is, 'nothing', JSON.stringify(thing))
-  }
+  // ciò che non ha una scheda vale come il negozio vuoto: il pavimento
+  pick({ furniture: 7 })
+  pick({ cell: FAR })
+  assert.equal(open().is, 'nothing')
+})
+
+test('SC-59, SC-64: cliccando un muro si apre la sua scheda, dal lato cliccato, e cliccando l’insegna la sua; nel negozio sono scelti', (t) => {
+  const { open, pick, drawn } = start(t), wall = { wall: { col: 3, row: 4, floor: 0, side: 'north' }, side: 1 } as const
+  pick(wall)
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: wall, shelf: null }, ['select {"wall":{"col":3,"row":4,"floor":0,"side":"north"},"side":1}']])
+  pick({ sign: true })
+  assert.deepEqual([open(), drawn()], [{ is: 'card', of: 'sign', shelf: null }, ['select {"sign":true}']])
 })
 
 test('SC-36, SC-65: cliccando un cliente si apre la sua scheda; un arredo con lo stesso numero è un’altra cosa', (t) => {

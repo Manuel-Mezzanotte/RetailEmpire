@@ -117,6 +117,7 @@ export const tablet: typeof italian = {
       carried: 'In hand',
       withCustomers: 'With customers',
       soldToday: 'Sold today',
+      soldInWeek: 'Sold in the last seven days',
       shelves: 'Its shelves',
       checkouts: 'The checkouts',
       noShelf: 'It has no shelf on the sales floor.',

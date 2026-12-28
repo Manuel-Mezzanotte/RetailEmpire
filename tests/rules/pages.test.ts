@@ -522,7 +522,7 @@ test('CO-71: la conferma di «Vendi» dice quanto torna, dove va la merce e qual
   must(state, sell(fridge, page.value))
   assert.deepEqual([onShelves(state, cold), atDock(state).slice(0, 3)], [[['fresh-milk', 27], ['yogurt', 34]], [['mozzarella', 6], ['cream', 16], ['cream', 4]]])
   assert.deepEqual([state.money.balance, read(state, 'sale', fridge)], [150_000 + 37_500, null])
-  // «Il 30%: 45 €»: uno scaffale vuoto, e in sala ce ne sono altri
+  // «Ti torna il 30%: 45 €»: uno scaffale vuoto, e in sala ce ne sono altri
   owned(state, ['wall-shelf-small', 2, 6, S])
   assert.deepEqual(still(saleOf(state, owned(state, ['wall-shelf-small', 3, 6, S]))), still(FAKE.sale.empty))
 })

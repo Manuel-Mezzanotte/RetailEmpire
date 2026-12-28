@@ -141,6 +141,7 @@ export const tablet = {
       carried: 'In mano',
       withCustomers: 'Con i clienti',
       soldToday: 'Venduti oggi',
+      soldInWeek: 'Venduti negli ultimi sette giorni',
       shelves: 'I suoi ripiani',
       checkouts: 'Le casse',
       noShelf: 'Non ha un ripiano in sala.',

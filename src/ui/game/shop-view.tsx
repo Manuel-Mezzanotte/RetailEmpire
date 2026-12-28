@@ -88,7 +88,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
         </div>
         <CameFrom value={back === null ? null : { name: back, go: () => controls.back() }}>
           {open.is === 'card' && (
-            <CardPlace key={typeof open.of === 'object' ? `person ${open.of.person}` : open.of}>
+            <CardPlace key={typeof open.of === 'object' ? JSON.stringify(open.of) : open.of}>
               <PageGuard instead={(retry) => <BrokenCard of={open.of} onRetry={retry} />}><CardOf of={open.of} shelf={open.shelf} /></PageGuard>
             </CardPlace>
           )}
