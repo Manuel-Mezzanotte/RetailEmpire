@@ -78,6 +78,50 @@ test('SC-59, SC-57 e SC-165: con la fila e nessuno alla cassa Invio preme «Serv
   }, LINE)
 })
 
+test('SC-59: la prima riga di una cassa ha già il posto della frase più lunga: se mentre la si guarda resta senza nessuno, la scheda non si muove', async () => {
+  await inShop(async (page) => {
+    await openCheckout(page)
+    await page.keyboard.press('Enter')
+    await card(page).getByText('Ci stai andando.', { exact: true }).waitFor()
+    // riaprendola non ha ancora detto altro che «Tutto a posto.»; nella finestra più piccola la frase che arriva va su due righe
+    await page.keyboard.press('Escape')
+    await openCheckout(page)
+    await resize(page, SMALLEST)
+    const says = async (): Promise<string> => (await lines(card(page)))[1], all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Vendi'))], before = await all()
+    assert.equal(await says(), 'Tutto a posto.')
+    await button(page, 'Rifornisci').click()
+    await button(page, 'Servi').waitFor()
+    assert.match(await says(), /^Non serve nessuno: \d+ clienti aspettano\.$/)
+    assert.ok((await where(card(page).getByText('Non serve nessuno').last())).height > 40, 'la frase sta su una riga sola: qui non si prova niente')
+    assert.deepEqual(await all(), before)
+  }, LINE)
+})
+
+test('PA-33, SC-59: con «Fermati» a metà di uno scontrino si legge che lo si sta finendo, e la scheda non si muove; appena i soldi sono entrati, che non si fa niente', async () => {
+  // in inglese e nella finestra più piccola la frase va su due righe
+  await inShop(async (page) => {
+    await page.mouse.move(4, USUAL.height / 2)
+    await button(page, 'English').click()
+    await openCheckout(page, true)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    await card(page).getByText('You’re here.', { exact: true }).waitFor({ timeout: 30_000 })
+    // il primo della fila è davanti alla cassa: lo scontrino comincia subito, e dura più di due secondi
+    await openCard(page, 'You', 8, 9)
+    await page.setViewportSize(SMALLEST)
+    const hands = card(page).getByText('In your hands', { exact: true }), before = await whereStill(hands), money = page.locator('header').first().getByText('€1,158.70', { exact: true })
+    assert.equal((await lines(card(page)))[1], 'You’re serving: Checkout 1.')
+    await button(page, 'Stop').click()
+    const finishing = card(page).getByText('You’re finishing the receipt: Checkout 1.', { exact: true }).last()
+    await finishing.waitFor()
+    assert.ok((await where(finishing)).height > 40, 'la frase sta su una riga sola: qui non si prova niente')
+    // smettere ha già smesso: il pulsante non c'è più
+    assert.deepEqual([await where(hands), await button(page, 'Stop').count(), await money.count()], [before, 0, 0])
+    await card(page).getByText('You’re not doing anything.', { exact: true }).waitFor({ timeout: 30_000 })
+    assert.deepEqual([await where(hands), await money.count()], [before, 1])
+  }, LINE)
+})
+
 test('SC-171 e SC-183: nella scheda di una cassa niente è troppo piccolo, si legge male o si taglia, nella finestra più piccola e nelle due lingue', async () => {
   for (const english of [false, true]) await inShop(async (page) => {
     if (english) {

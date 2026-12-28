@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { InstancedBufferGeometry, Mesh } from 'three'
-import { planFrom } from '../../src/rules/placement'
+import { checkPlacement, planFrom } from '../../src/rules/placement'
 import type { Cell, Edge, Facing } from '../../src/shared/basics'
 import { lot } from '../../src/shared/basics'
 import type { FurnitureLook } from '../../src/shared/frame'
+import type { Reason } from '../../src/shared/reasons'
 import type { Held } from '../../src/shared/world'
 import { Hand } from '../../src/world/hand'
 import type { Mark } from '../../src/world/marks'
@@ -21,9 +22,15 @@ const CHECKOUT = { model: 'checkout-compact' }
 function floorOf(things: readonly FurnitureLook[] = []) {
   const plan = planFrom(snapshot({ furniture: things.map((now, slot) => ({ slot, now, icon: null })) })), hand = new Hand(), room = new Room()
   const marks = (over: Playback['plan'] = plan): Mark[] => { const list: Mark[] = []; room.mark({ add: (mark: Mark) => { list.push(mark) } } as unknown as Marks, hand, over); return list }
-  const point = (what: Held | null, at: Cell | Edge | null, facing: Facing = 2): void => { hand.hold(null, facing); hand.hold(what, facing); hand.point(at); hand.judged({ why: null }) }
+  const point = (what: Held | null, at: Cell | Edge | null, facing: Facing = 2, why: Reason | null = null): void => { hand.hold(null, facing); hand.hold(what, facing); hand.point(at); hand.judged({ why }) }
+  /** Con il motivo che danno le regole vere. */
+  const refused = (what: { model: string; moving?: number }, col: number, row: number, facing: Facing): readonly [string | undefined, string[]] => {
+    const why = checkPlacement(plan, what, { ...lot(col, row), facing }, 1_000_000)
+    point(what, lot(col, row), facing, why)
+    return [why?.code, marks().map(({ x, z, tint }) => `${x} ${z} ${tint}`).sort()]
+  }
   const painted = (what: Held, col: number, row: number, facing: Facing = 2): string[] => { point(what, lot(col, row), facing); return marks().map(({ x, z, tint }) => `${x} ${z} ${tint}`).sort() }
-  return { hand, marks, point, painted }
+  return { hand, marks, point, painted, refused }
 }
 
 test('CO-47, AS-101: con una cassa compatta in mano si schiariscono la casella davanti e quella dietro, e seguono la sagoma', () => {
@@ -45,6 +52,23 @@ test('CO-47, AS-101: la casella che non va diventa rossa, e le altre restano chi
   assert.deepEqual(floorOf().painted(CHECKOUT, 8, 11, 2), ['55.5 75.5 yes', '55.5 77.5 no'])
   // di una gondola larga due caselle va male solo metà di un lato
   assert.deepEqual(floorOf([furniture(1, 'wall-shelf-small', 1, [9, 5, 0])]).painted({ model: 'gondola-small' }, 8, 6, 2), ['55.5 70.5 yes', '55.5 72.5 yes', '56.5 70.5 no', '56.5 72.5 yes'])
+})
+
+test('CO-47, AS-101: se il posto toglie lo spazio a un altro arredo, la casella che perderebbe è rossa; con un altro motivo no', () => {
+  // la cassa 1 guarda a est: davanti ha la casella (6, 6), dietro la (4, 6)
+  const { refused } = floorOf([furniture(1, 'checkout-compact', 1, [5, 6, 1])])
+  assert.deepEqual(refused(CHECKOUT, 6, 6, 2), ['place.noFront', ['53.5 70.5 yes', '53.5 71.5 no', '53.5 72.5 yes']])
+  // una gondola larga due ne copre una sola: è rossa quella, non tutto il suo ingombro
+  assert.deepEqual(refused({ model: 'gondola-small' }, 6, 6, 2), ['place.noFront', ['53.5 70.5 yes', '53.5 71.5 no', '53.5 72.5 yes', '54.5 70.5 yes', '54.5 72.5 yes']])
+  // davanti alla cassa, ma senza toglierle niente
+  assert.deepEqual(refused(CHECKOUT, 8, 6, 2), [undefined, ['55.5 70.5 yes', '55.5 72.5 yes']])
+  // sopra la cassa: il motivo è un altro, e il suo spazio non c'entra
+  assert.deepEqual(refused(CHECKOUT, 5, 6, 1), ['place.taken', ['51.5 71.5 yes', '53.5 71.5 yes']])
+})
+
+test('CL-91, AS-101: di due casse che si guardano è rossa la casella in mezzo, dove le due file si incontrerebbero', () => {
+  const { refused } = floorOf([furniture(1, 'checkout-compact', 1, [5, 6, 1])])
+  assert.deepEqual(refused(CHECKOUT, 7, 6, 3), ['place.linesMeet', ['53.5 71.5 no', '55.5 71.5 yes']])
 })
 
 test('CO-65, AS-101: ciò che si sta spostando non fa diventare rosse le sue caselle', () => {

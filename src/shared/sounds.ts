@@ -8,6 +8,10 @@ export const SOUNDS = [
 ] as const
 export type SoundName = (typeof SOUNDS)[number]
 
+/**
+ * Gli avvisi `sound` li manda la vista (negozio-3d.md, 7.8), uno per ogni contatto, nel fotogramma in cui si vede; `near` è solo quanto è vicino al
+ * centro dello schermo, senza l'altezza della telecamera. `button`, `tablet`, `warning`, `urgent` e `levelUp` li manda la pagina, `chatter` nasce da `ears`.
+ */
 export interface Sounds {
   wake(): void                                                                     // al primo clic o tasto: prima il browser non fa sentire niente (AS-117)
   play(name: SoundName, near?: PerMille, side?: number): void                      // near e side solo per ciò che si vede nel negozio: sono quelli dell'avviso `sound`

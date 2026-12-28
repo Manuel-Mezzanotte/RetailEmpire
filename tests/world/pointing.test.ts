@@ -25,12 +25,12 @@ import type { Around } from '../../src/world/pointing'
 import { cellUnder, thingUnder } from '../../src/world/pointing'
 import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
-import { fullPlan } from '../../src/stand-in/world'
+import { stillShop } from '../../src/stand-in/world'
 import { diskModels } from './disk'
 import { furniture as piece, snapshot, startStructure } from './shop'
 import { dice, wallBoxes } from './walls-by-hand'
 
-const library = new Library(diskModels(), () => {}), plan = fullPlan()
+const library = new Library(diskModels(), () => {}), plan = stillShop('full-plan')
 await library.want({
   furniture: [...plan.furniture.map(({ now }) => now.model), 'parking-space', 'sidewalk', 'wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'storage-rack-small', 'cold-storage-rack', 'checkout-compact'], building: true, vehicles: true,
   shapes: [PARCEL, ...plan.furniture.flatMap(({ now }) => now.shelves.flatMap(({ product }) => (product ? [`shapes/${getGoods(product).shape}`] : [])))],

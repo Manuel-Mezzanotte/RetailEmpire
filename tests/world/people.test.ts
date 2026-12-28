@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ACTION } from '../../src/shared/frame'
-import { plainBag } from '../../src/world/bag'
 import type { PeopleModel, Wear } from '../../src/world/model'
 import { jointsOf, underThe, withHangers } from '../../src/world/people'
 import { bodiesOf } from './bodies'
@@ -30,6 +29,11 @@ function moving(model: PeopleModel, wear: Wear): (vertex: number, line: number) 
   }
 }
 const pointOf = ({ at }: Wear, i: number): At => [at[i * 3], at[i * 3 + 1], at[i * 3 + 2]]
+const bagOf = (model: PeopleModel): Wear => {
+  const bag = model.pieces.get('bag')
+  assert.ok(bag, 'in people.glb manca la busta')
+  return bag.near
+}
 /** Dove va un punto attaccato a un osso solo. */
 function carriedBy({ bones, poses }: PeopleModel, bone: string, [x, y, z]: At, line: number): At {
   const at = (line * bones.length + bones.indexOf(bone)) * 12
@@ -58,7 +62,7 @@ test('AS-79: i capelli seguono la testa quando si gira o si china, e la pelle no
 })
 
 test('AS-90: la busta va dove va il palmo sinistro, e resta dritta mentre il braccio si muove', async () => {
-  const model = await people(), { near } = plainBag(model), go = moving(model, near), { first, last } = model.clips.walk, [palm] = model.palms
+  const model = await people(), near = bagOf(model), go = moving(model, near), { first, last } = model.clips.walk, [palm] = model.palms
   let swung = 0
   for (let line = first; line <= last; line++) {
     const now = carriedBy(model, 'hand_l', palm, line)
@@ -124,4 +128,17 @@ test('CO-124: chi in pausa viene spostato da una posa sta già in piedi nella ca
   assert.ok(Math.hypot(x - from.x - 2, z - from.z) < 1e-4, `è a ${x - from.x} metri da dov’era`)
   assert.ok(pose >= idle.first && pose <= idle.last && weight === 1, `la posa ${pose} non è quella di chi sta fermo`)
   assert.ok(legs < 0.01, `un piede è rimasto a ${legs.toFixed(2)} metri`)
+})
+
+test('AS-145: quando il petto si gira le gambe restano dove sono, le braccia lo seguono e la testa può andare per conto suo', async () => {
+  const model = await people()
+  /** Il quarto numero, da −1 a 1: quanto un punto segue il petto; con il segno meno, è della testa. */
+  const seen = new Set<string>(), wanted: Readonly<Record<string, number>> = { hips: 0, thigh_l: 0, shin_r: 0, foot_l: 0, foot_r: 0, spine: 0.5, chest: 1, arm_l: 1, hand_l: 1, hand_r: 1, head: -1 }
+  for (const [name, { near, far: away }] of model.pieces) for (const wear of [near, away]) for (const i of verticesOf(wear)) {
+    const bone = model.bones[wear.bones[i * 4]]
+    if (wear.bones[i * 4 + 2] !== 255 || !(bone in wanted)) continue
+    seen.add(bone)
+    assert.ok(Math.abs(wear.stout[i * 4 + 3] / 127 - wanted[bone]) < 0.01, `${name}, ${bone}: ${wear.stout[i * 4 + 3] / 127}`)
+  }
+  for (const bone of ['foot_l', 'chest', 'hand_l', 'hand_r', 'head']) assert.ok(seen.has(bone), `nessun punto segue solo ${bone}`)
 })

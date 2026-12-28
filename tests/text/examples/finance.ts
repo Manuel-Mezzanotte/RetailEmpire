@@ -2,13 +2,34 @@
 import type { finance as texts } from '@/text'
 import type { Examples } from '../check'
 
+const fridge = { id: 42, model: 'fridge-double-door', number: 1 }
+
 export const finance: Examples<typeof texts.it> = {
   words: { day: [{ day: 34 }] },
   account: {
     words: {
-      missing: [{ customers: 5 }, { customers: 1 }],
-      price: [{ customers: 3 }, { customers: 1 }],
+      missing: [{ customers: 5, lost: 1_420 }, { customers: 1, lost: null }],
+      price: [{ customers: 3, lost: 900 }, { customers: 1, lost: null }],
       closing: [{ customers: 2 }, { customers: 1 }],
+    },
+  },
+  moment: {
+    words: {
+      last: [{ at: 47_572_000 }],
+      shelf: [{ furniture: fridge, place: 'terzo ripiano a destra' }, { furniture: fridge, place: '' }],
+      goods: [{ inStockroom: 24, atDock: 0 }, { inStockroom: 1, atDock: 12 }],
+      price: [{ price: 300, most: 280 }],
+    },
+    owner: {
+      words: {
+        'owner.build': [{ furniture: fridge }],
+        'owner.restock': [{ product: 'butter' }],
+        'owner.takeBack': [{ product: 'butter' }],
+        'owner.putBack': [{ product: 'butter' }],
+        'owner.store': [{ product: 'butter' }],
+        'owner.serve': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
+        'owner.finishing': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
+      },
     },
   },
   ledger: { buttons: { show: [{ what: 'Banco frigo' }] } },

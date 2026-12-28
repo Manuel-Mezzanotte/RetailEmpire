@@ -7,7 +7,6 @@ import { getFurniture } from '../../src/catalog'
 import type { CatalogId } from '../../src/shared/basics'
 import type { Zone } from '../../src/shared/models'
 import { COMPANY_TINTS, DARK_INK, TINTS } from '../../src/shared/tints'
-import { startStructure } from '../../src/stand-in/world'
 import { BUILDING_COLORS, Building, buildingIn } from '../../src/world/building'
 import { colorOf, companyOf } from '../../src/world/furniture'
 import { GROUND_COLORS } from '../../src/world/ground'
@@ -17,6 +16,7 @@ import { Library } from '../../src/world/models'
 import { Palette, bytesOf } from '../../src/world/palette'
 import { LEVELS } from '../../src/world/quality'
 import { diskModels } from './disk'
+import { startStructure } from './shop'
 
 /** Gli arredi della sala nella fase 1, e quelli del retro. */
 const SALES: readonly CatalogId[] = ['wall-shelf-small', 'wall-shelf-large', 'gondola-small', 'fridge-single-door', 'fridge-double-door', 'checkout-compact'], BACK: readonly CatalogId[] = ['storage-rack-small', 'cold-storage-rack']

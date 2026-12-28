@@ -250,17 +250,12 @@ function* visitorsCome(state: State): Iterable<Problem> {
 
 /**
  * Un cliente può finire ciò che sta facendo (CL-58…62): l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci
- * sono. Davanti a un ripiano un posto è di uno solo (CL-60). E chi paga ha qualcuno che lo serve (CL-86).
+ * sono. E chi paga ha qualcuno che lo serve (CL-86).
  */
 function* shoppingGoesOn(state: State): Iterable<Problem> {
-  const places = new Set<number>()
   for (const person of state.people) if (person.visit) {
     const { id, gesture, from, wake, visit: { list, aim, leaving } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
     if (aim && !isWanted(aim.product)) yield { rule: 'CL-58', says: `${id} va a prendere ${aim.product}, che non gli serve più` }
-    if (aim && aim.place !== null) {
-      if (places.has(aim.place)) yield { rule: 'CL-60', says: `${id} ha prenotato la casella ${aim.place}, che è di un altro` }
-      places.add(aim.place)
-    }
     if (!gesture) continue
     if (gesture.kind === 'pay') {
       const cashier = cashierOf(state, person)
@@ -269,7 +264,7 @@ function* shoppingGoesOn(state: State): Iterable<Problem> {
     }
     if (!isShopping(gesture)) { yield { rule: 'CL-58', says: `il cliente ${id} fa ${gesture.kind}` }; continue }
     const { place } = gesture
-    if (from !== null || leaving || (place && !contentsOf(state, place)) || (gesture.kind !== 'wait' && !(isWanted(gesture.product) && goesOnHere(state, person, gesture)))) {
+    if (from !== null || leaving || (place && !contentsOf(state, place)) || !isWanted(gesture.product) || !goesOnHere(state, person, gesture)) {
       yield { rule: 'CL-58', says: `${id} fa ancora ${gesture.kind}, e non dovrebbe` }
     } else if (wake === null) yield { rule: 'CL-61', says: `${id} fa ${gesture.kind}, e non finisce mai` }
     if (gesture.kind !== 'pick') continue

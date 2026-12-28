@@ -49,11 +49,10 @@ function deedOf(state: State, gesture: Gesture): Pick<Segment, 'action'> & Parti
   return { action: puts && place.at === 'onShelf' ? ACTION.stock : ACTION.crate, furniture: slotOf(place.furniture), shelf: place.shelf, units, puts }
 }
 
-/** Un cliente prende, si accorge che manca o che costa troppo, o aspetta un posto. Chi ne fa a meno guarda e basta: non scuote la testa (CL-149). */
+/** Un cliente prende, o si accorge che manca o che costa troppo. Chi ne fa a meno guarda e basta: non scuote la testa (CL-149). */
 function shoppingDeed(gesture: Shopping, slotOf: (id: number) => number): Pick<Segment, 'action'> & Partial<Segment> {
   const { place } = gesture, there = place ? { furniture: slotOf(place.furniture), shelf: place.shelf } : {}
   if (gesture.kind === 'pick') return { action: ACTION.take, units: gesture.units, ...there }
-  if (gesture.kind === 'wait') return { action: ACTION.wait, ...there }
   return { action: gesture.went === 'without' ? ACTION.idle : ACTION.miss, ...there }
 }
 
