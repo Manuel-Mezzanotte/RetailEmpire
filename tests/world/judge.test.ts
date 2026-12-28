@@ -20,7 +20,7 @@ test('negozio-3d, 9: al limite si passa, appena sopra no: 6, 4 e 3 millesimi, 13
     assert.deepEqual(broken(measures(quality, { ms, triangles, calls: 130 })), [], quality)
     assert.equal(broken(measures(quality, { ms: ms + 0.01 })).length, 3, quality)
     assert.equal(broken(measures(quality, { triangles: triangles + 1 })).length, 3, quality)
-    assert.equal(broken(measures(quality, { calls: 111 })).length, 3, quality)
+    assert.equal(broken(measures(quality, { calls: 131 })).length, 3, quality)
   }
 })
 
