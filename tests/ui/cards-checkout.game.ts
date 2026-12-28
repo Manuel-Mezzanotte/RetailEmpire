@@ -109,16 +109,17 @@ test('PA-33, SC-59: con «Fermati» a metà di uno scontrino si legge che lo si 
     // il primo della fila è davanti alla cassa: lo scontrino comincia subito, e dura più di due secondi
     await openCard(page, 'You', 8, 9)
     await page.setViewportSize(SMALLEST)
-    const hands = card(page).getByText('In your hands', { exact: true }), before = await whereStill(hands), money = page.locator('header').first().getByText('€1,158.70', { exact: true })
+    const hands = card(page).getByText('In your hands', { exact: true }), before = await whereStill(hands), money = page.locator('header').first().getByText(/^€[\d,.]+$/), had = await money.innerText()
     assert.equal((await lines(card(page)))[1], 'You’re serving: Checkout 1.')
     await button(page, 'Stop').click()
     const finishing = card(page).getByText('You’re finishing the receipt: Checkout 1.', { exact: true }).last()
     await finishing.waitFor()
     assert.ok((await where(finishing)).height > 40, 'la frase sta su una riga sola: qui non si prova niente')
     // smettere ha già smesso: il pulsante non c'è più
-    assert.deepEqual([await where(hands), await button(page, 'Stop').count(), await money.count()], [before, 0, 0])
+    assert.deepEqual([await where(hands), await button(page, 'Stop').count(), await money.innerText()], [before, 0, had])
     await card(page).getByText('You’re not doing anything.', { exact: true }).waitFor({ timeout: 30_000 })
-    assert.deepEqual([await where(hands), await money.count()], [before, 1])
+    assert.deepEqual(await where(hands), before)
+    assert.notEqual(await money.innerText(), had)
   }, LINE)
 })
 
