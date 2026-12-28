@@ -436,7 +436,7 @@ Una fila libera serve davanti a **ogni** lato da cui un arredo si usa (CO-47). L
 | Secondo gioco | Da 1 a 1,8 secondi |
 | Da noi, cassa compatta (CL-86) | Un quarto di secondo |
 
-Il gesto del cassiere dura 1,2 secondi, e la mano tocca il prodotto dopo 0,54 (`scan`, in `docs/tecnica/modelli.md`, 8.5 e 8.6). Nella fase 1 un cliente ha uno o due pezzi (CL-12, CL-40), che passano in un quarto o mezzo secondo: **la spesa è finita prima che la mano la tocchi**. Con i 14 pezzi di un ipermercato ne passano quasi cinque a ogni gesto, con quattro bip al secondo.
+Il gesto del cassiere dura 1,2 secondi, e la mano tocca il prodotto dopo 0,54 (`scan`, in `docs/tecnica/modelli.md`, 8.5 e 8.6). Nella fase 1 un cliente ha in media circa due pezzi (CL-12), che passano in mezzo secondo: **la spesa è finita prima che la mano la tocchi**. Con i 14 pezzi di un ipermercato ne passano quasi cinque a ogni gesto, con quattro bip al secondo.
 
 È la stessa cosa che Manuel ha notato agli scaffali (decisione 65), e la regola c'è già: nessun gesto va più svelto del suo tempo naturale (AS-96). Ma la tabella che controlla le durate una per una (`modelli.md`, 8.6) questa riga non ce l'ha.
 
