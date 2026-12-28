@@ -46,6 +46,8 @@ export function faceOf(items: Items, mood: Mood): number {
 }
 export function drawFaces(layers: Pick<Layers, 'draw'>): void {
   layers.draw((pen, layer, size) => {
+    // dopo i visi vengono altri disegni, che non sono suoi
+    if (layer >= FACE_LAYERS) return
     const [, moods] = FACES[Math.floor(layer / 2 / MOODS.length)], brows = layer % 2 === 1
     pen.setTransform(size / SQUARE, 0, 0, size / SQUARE, 0, 0)
     for (const { fill, path } of moods[MOODS[Math.floor(layer / 2) % MOODS.length]]) {

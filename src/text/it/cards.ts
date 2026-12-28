@@ -76,6 +76,8 @@ export const cards = {
       freeModule: 'Libero',
       // «terzo ripiano a destra»; niente, se l'arredo ne ha uno solo
       place: placeOf,
+      // tutti i ripiani di un prodotto finito (SC-E2)
+      several: ({ product, shelves }: { product: CatalogId | null; shelves: number }) => `${product ? `${nameOf(product).it}, ` : ''}${count(shelves)} ripiani`,
       // «Burro, terzo ripiano a destra»
       chosen: ({ product, ...place }: ShelfPlace & { product: CatalogId | null }) => [product ? nameOf(product).it : place.isModule ? 'Libero' : 'Nessun prodotto', placeOf(place)].filter(Boolean).join(', '),
     },
@@ -195,6 +197,7 @@ export const cards = {
       'owner.putBack': ({ product }) => `Stai rimettendo a posto: ${nameOf(product).it}.`,
       'owner.store': ({ product }) => `Stai portando in magazzino: ${nameOf(product).it}.`,
       'owner.serve': ({ furniture }) => `Stai servendo: ${furnitureName(furniture, 'it')}.`,
+      'owner.finishing': ({ furniture }) => `Stai finendo lo scontrino: ${furnitureName(furniture, 'it')}.`,
       'dock.holding': ({ crates }) =>
         plural(crates, '1 collo è rimasto sul camion: fai posto e scende da solo.', `${count(crates)} colli sono rimasti sul camion: fai posto e scendono da soli.`),
       'dock.full': 'Lo scarico è pieno.',

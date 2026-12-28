@@ -48,7 +48,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **Una regola che guarda indietro**, per esempio agli ultimi sette giorni, usa solo ciò che è in questa tabella. Se le serve altro, si aggiunge qui la riga, con quanto si tiene e quanto pesa.
 
-**Come si riapre** (guida 111): pianta, stanze e arredi; poi la merce; poi le persone. Per ultimo si ricava il resto: sveglie, caselle occupate, prenotazioni, strade.
+**Come si riapre** (guida 111): pianta, stanze e arredi; poi la merce; poi le persone. Per ultimo si ricava il resto: sveglie, strade, caselle delle file.
 
 ---
 
@@ -89,9 +89,15 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **`format`** è un numero intero che cresce di uno ogni volta che cambia la forma dello stato. Non è la revisione dello slot, che cambia a ogni salvataggio (guida 111).
 
-**Dal 27 dicembre 2026 ogni cambiamento dello stato porta la sua conversione.** 💡 Le partite del formato 1, com'era nella diciottesima unione (`f0c0421`), sono le prime messe da parte da `saves:freeze`: da lì in poi una partita salvata si apre sempre. *Perché già adesso, e non alla fine della fase 1:* Manuel gioca nella vetrina, e le sue partite non si devono perdere. Quelle di prima della sedicesima unione hanno lo stesso numero 1, ma non la fila alle casse: non si aprono, e il gioco lo dice.
+**Dal 27 dicembre 2026 ogni cambiamento dello stato porta la sua conversione.** 💡 Le partite del formato 1, com'era nella diciottesima unione (`f0c0421`), sono le prime messe da parte da `saves:freeze`: da lì in poi una partita salvata si apre sempre. *Perché già adesso, e non alla fine della fase 1:* Manuel gioca nella vetrina, e le sue partite non si devono perdere. Quelle di prima della sedicesima unione hanno lo stesso numero 1, ma non la fila alle casse: non si aprono, e il gioco lo dice. La conversione non serve per una voce che può anche mancare, se le partite di prima si aprono così come sono: basta la prova che le riapre.
 
 **Un numero per ogni unione.** Se in una unione arrivano due rami che cambiano lo stato, i loro cambiamenti stanno nella stessa conversione. *Perché:* conta ciò che è arrivato nella vetrina, dove qualcuno può aver salvato; ciò che sta solo in un ramo non l'ha salvato nessuno.
+
+| Formato | Che cosa è cambiato | Dove si converte |
+|---|---|---|
+| 1 | Il primo messo da parte: lo stato della diciottesima unione, `f0c0421` | – |
+| 2 | I prezzi scelti dal giocatore, `money.prices` (SO-05). In una partita del formato 1 non ce n'è nessuno, perché non si potevano cambiare | `from-1-to-2-prices.ts` |
+| 3 | Di chi esce senza comprare, quanto valeva la lista e la fotografia del momento: `lost` e `moment` in ogni causa di `money.days` (CL-55, CL-99), `moment` in una visita, e `price` nel gesto di chi si accorge di un prezzo. In una partita del formato 2 non si contavano, e sono tutti `null`. *Perché non zero:* un giorno pieno di rinunce sembrerebbe senza perdite. Se un altro esce lo stesso giorno per la stessa causa, `lost` resta `null`: la sua lista da sola sembrerebbe il totale | `from-2-to-3-moments.ts` |
 
 - **Si converte nel browser, quando si apre.** Una conversione per passo, in `src/rules/saves/`: `from-2-to-3.ts`, `from-3-to-4.ts`. Una partita vecchia le attraversa tutte in fila. Al sito arriva convertita con il primo salvataggio.
 - **Una conversione è una funzione che non guarda fuori:** riceve il vecchio, restituisce il nuovo. Lavora sullo stato già aperto, con le righe al loro posto, e non sulle tabelle per colonne della sezione 2. Non legge il catalogo di oggi né i numeri di oggi: quelli che le servono li ha scritti dentro. *Perché:* il catalogo cambierà ancora, e fra un anno la stessa conversione darebbe un altro risultato.
@@ -326,7 +332,7 @@ In IndexedDB, **una riga per copia**: di quale account, slot e finestra è, `aft
 - **Chiudendo la pagina non si riesce a spedire una partita:** dopo la chiusura il browser lascia partire al massimo 64 kB. 📖 [MDN, RequestInit](https://developer.mozilla.org/en-US/docs/Web/API/RequestInit). La copia resta lì e parte la volta dopo.
 - **Se il browser non riesce a scrivere** entro 5 secondi riprova una volta. Se non va, si spedisce lo stesso. Se non arriva nemmeno al sito, compare l'avviso di PA-104. Ciò che non è stato scritto o tolto si rifà con la copia dopo.
 - **Dopo un errore delle regole non si salva più**, né qui né sul sito. «Riprova» riapre l'ultima copia che questa partita ha fatto o aperto, non da capo.
-- Durante il salto si aspetta la fine.
+- **Durante il salto si aspetta la fine:** una copia chiesta intanto arriva con la partita già all'ora scelta. Chi chiude la pagina invece non aspetta, e salva la partita all'ora a cui è 💡. *Perché:* il browser non dà il tempo di finire, e quella è una partita come le altre.
 - **Finché si decide se tornare alla copia dello slot 1** non ne nascono altre da sole, né ogni due minuti né nascondendo la pagina 💡. *Perché:* ne prenderebbero il posto, e non ci sarebbe più niente a cui tornare. Chiudendo la pagina la copia si fa lo stesso: chi chiude non ha ancora scelto.
 - **«In primo piano» (PA-89) vuol dire che la pagina si vede**, anche accanto a un'altra finestra: è la stessa domanda della pausa di PA-46. *Perché:* lì il tempo della partita va avanti, e in due minuti si perderebbe di più.
 - **L'immagine dello slot non ferma mai una copia.** Se dopo mezzo secondo non è pronta vale quella di prima; se il sito non la prenderebbe, la copia parte senza.

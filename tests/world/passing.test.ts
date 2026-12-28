@@ -13,7 +13,7 @@ import { runningShop } from './running'
 
 const FRAME = 1 / 60
 /** Uno che cammina, o sta fermo: z cresce verso sud, x verso est. */
-const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, toX: 0, toZ: 0, asideX: 0, asideZ: 0 })
+const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0 })
 /** Un secondo e mezzo di strada. Dà quanto si sono avvicinati al massimo, e di quanto si era scostato ognuno in quel momento. */
 function meet(one: Passer, other: Passer, room: (who: Passer) => number = () => 0.35): { readonly least: number; readonly aside: readonly number[]; readonly fastest: number } {
   let least = Infinity, aside: number[] = [], fastest = 0
@@ -62,6 +62,49 @@ test('AS-145: chi prende o paga non si sposta, e fa tutto l’altro; verso un mu
   assert.ok(busy.aside[0] < -0.32 && busy.aside[0] >= -0.35 && busy.least > 0.55, `si scosta di ${busy.aside[0].toFixed(2)}`)
   const wall = passer(0, 2, 0, -2.5), near = meet(wall, passer(0, 0, 0, 0), (who) => (who === wall ? 0.2 : 0.35))
   assert.ok(near.aside[0] > 0.18 && near.aside[0] <= 0.2 && near.aside[1] < -0.32, `si scostano di ${near.aside.map((x) => x.toFixed(2)).join(' e ')}`)
+})
+
+/** Come si girano il petto e la testa di uno mentre un altro gli passa accanto: i due angoli più larghi, in gradi, e lo scatto più grande in un fotogramma. */
+function turning(one: Passer, other: Passer, seconds = 1.5): { readonly chest: number; readonly head: number; readonly jerk: number; readonly heads: readonly number[] } {
+  let chest = 0, head = 0, jerk = 0
+  const degrees = 180 / Math.PI, heads: number[] = []
+  for (let i = 0; i < seconds * 60; i++) {
+    for (const who of [one, other]) { who.x += who.speedX * FRAME; who.z += who.speedZ * FRAME }
+    makeRoom([one, other], () => 0.35)
+    const before = [one.chest, one.head]
+    for (const who of [one, other]) stepAside(who, FRAME)
+    jerk = Math.max(jerk, Math.abs(one.chest - before[0]) * degrees, Math.abs(one.head - before[1]) * degrees)
+    if (Math.abs(one.chest) > Math.abs(chest)) chest = one.chest
+    if (Math.abs(one.head) > Math.abs(head)) head = one.head
+    heads.push(one.head * degrees)
+  }
+  assert.ok(Math.abs(one.chest) < 0.03 && Math.abs(one.head) < 0.03, 'resta girato')
+  return { chest: chest * degrees, head: head * degrees, jerk, heads }
+}
+
+test('AS-145: chi si incrocia volta il petto verso l’altro, mai più di 40 gradi, e la testa accompagna appena', () => {
+  // uno va a sud e l'altro a nord: ognuno tiene la destra, e l'altro gli passa a sinistra, che per chi va a sud è l'est
+  const south = turning(passer(0, -2, 0, 2.5), passer(0, 2, 0, -2.5)), north = turning(passer(0, 2, 0, -2.5), passer(0, -2, 0, 2.5))
+  for (const { chest, head, jerk } of [south, north]) assert.ok(chest > 25 && chest <= 40 && head > 5 && head <= 12 && jerk < 6, JSON.stringify({ chest, head, jerk }))
+  // se l'altro è già dalla parte della sua destra, si gira di là
+  assert.ok(turning(passer(0, -2, 0, 2.5), passer(-0.3, 2, 0, -2.5)).chest < -25)
+  // chi passa nella casella accanto non fa girare nessuno
+  assert.equal(turning(passer(0, -2, 0, 2.5), passer(1, 2, 0, -2.5)).chest, 0)
+})
+
+test('AS-145: chi è fermo non gira il petto e guarda chi passa, prima da una parte e poi dall’altra; dietro le spalle non si volta', () => {
+  // guarda a sud, e gli passano davanti da ovest a est
+  const { chest, heads } = turning(passer(0, 0, 0, 0), passer(-2, 0.8, 2.5, 0), 2.5)
+  assert.equal(chest, 0)
+  assert.ok(Math.min(...heads) < -20 && Math.max(...heads) > 20 && heads.indexOf(Math.min(...heads)) < heads.indexOf(Math.max(...heads)), `${Math.min(...heads)} ${Math.max(...heads)}`)
+  assert.ok(heads.every((angle) => Math.abs(angle) <= 60))
+  assert.ok(Math.abs(turning(passer(0, 0, 0, 0), passer(0, -2, 0, 0.01)).head) < 1)
+})
+
+test('AS-145: chi prende o paga non si gira, e chi porta un collo tiene dritto il petto', () => {
+  assert.deepEqual([turning(passer(0, 0, 0, 0, true), passer(-2, 0.4, 2.5, 0), 2.5)].map(({ chest, head }) => [chest, head]), [[0, 0]])
+  const { chest, head } = turning({ ...passer(0, -2, 0, 2.5), laden: true }, passer(0, 2, 0, -2.5))
+  assert.ok(chest === 0 && head > 5)
 })
 
 test('negozio-3d, 7.7: due che vanno insieme, o aspettano vicini, non si scostano', () => {

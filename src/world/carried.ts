@@ -53,6 +53,8 @@ export class Carried {
   /** Dove ha appena posato un collo, e quando: se le regole dicono che ha ancora della merce, lo riprende da lì. */
   private laid: { readonly at: Spot; readonly by: number } | null = null
   private paid = false
+  /** L'istante che si è appena disegnato. */
+  private shown = 0
 
   constructor(private readonly goods: Pick<Goods, 'carry' | 'drop'>) {}
 
@@ -120,9 +122,11 @@ export class Carried {
     this.hold(holds, time)
   }
 
-  /** Mette ogni cosa al suo posto di adesso. */
-  update(time: number, hands: Hands): void {
-    if (this.crate) place(this.crate, time, hands)
+  /** Mette ogni cosa al suo posto di adesso. `true`: il collo che si stava appoggiando a terra ci è arrivato, o quello a terra è di nuovo in braccio. */
+  update(time: number, hands: Hands): boolean {
+    const { crate } = this, arrives = crate ? crate.since + crate.lasts : 0, moved = !!crate && crate.lasts === SETS_DOWN && this.shown < arrives && time >= arrives
+    this.shown = time
+    if (crate) place(crate, time, hands)
     if (this.passing.length) this.passing = this.passing.filter((one) => {
       if (time > one.since + one.lasts - 1e-6) { this.goods.drop(one.loose); return false }
       place(one, time, hands)
@@ -133,6 +137,7 @@ export class Carried {
       this.pass(one, time, hands)
       return true
     })
+    return moved
   }
   /** Un pezzo adesso: verso la mano, nella mano, o dalla mano al suo posto. */
   private pass({ loose, from, to, turn, since, held, leaves, arrives }: Piece, time: number, hands: Hands): void {

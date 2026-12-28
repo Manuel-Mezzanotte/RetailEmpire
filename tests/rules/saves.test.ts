@@ -5,6 +5,7 @@ import { canonical } from '../../src/rules/saves/canonical'
 import { columns, rows } from '../../src/rules/saves/columns'
 import { byKind, either, list, maybe, object, oneOf, pair, such, text, whole, type Shape } from '../../src/rules/saves/shape'
 import { openNow } from '../../src/rules/hours/opening'
+import { gaveUp } from '../../src/rules/money/days'
 import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
@@ -12,6 +13,7 @@ import type { ArticleState, VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
+import type { PriceMoment, ShelfMoment } from '../../src/shared/pages/account'
 import { BusyShop } from './busy'
 import { label } from './errands'
 import { E, S, put, shopWith } from './placing'
@@ -128,7 +130,6 @@ test('una partita rovinata, o di una versione più nuova, non si apre (PA-119)',
   const good = file(state)
   assert.equal(why(good), 'aperta')
   assert.equal(good.format, FORMAT)
-  assert.equal(FORMAT, 1)
   assert.equal(why({ ...good, format: FORMAT + 1 }), 'newer')
   for (const [name, bad] of Object.entries({
     'senza formato': { ...good, format: undefined }, 'formato zero': { ...good, format: 0 },
@@ -155,10 +156,20 @@ function fullGame(): State {
   state.plan.wallTints.push({ edge: { ...at(3, 1), side: 'north' }, tints: [null, 5] })
   // due clienti, uno che ha prenotato un posto e uno che non cerca più niente; la spesa non torna da nessuna parte (ME-07 vale per chi lavora)
   const list: ArticleState[] = [{ product: 'rice', units: 1, went: 'taken' }, { product: 'salt', units: 1, went: null }], taken = [{ product: 'rice', units: 1, price: 300 }]
+  // le fotografie: di un ripiano vuoto, di un prodotto che non ne ha uno, di un prezzo, o nessuna (CL-99)
+  const shelf: ShelfMoment = { at: 5_000, shelf: { furniture: { id: 60, model: 'wall-shelf-small', number: 2 }, shelf: 1 }, inStockroom: 3, atDock: 0, owner: { code: 'owner.restock', product: 'rice' } }
+  const price: PriceMoment = { at: 5_000, price: 300, most: 280 }
+  const noShelf: ShelfMoment = { ...shelf, shelf: null, owner: { code: 'owner.idle' } }
+  for (const [product, moment] of [['rice', shelf], ['salt', noShelf], ['sugar', null]] as const) gaveUp(state, { cause: 'missing', product, lost: 300, moment })
+  for (const [product, moment] of [['rice', price], ['salt', null]] as const) gaveUp(state, { cause: 'price', product, lost: 300, moment })
+  // e una di prima che si contasse quanto valeva
+  const { causes } = state.money.days[state.money.days.length - 1]
+  causes[2] = { ...causes[2], lost: null }
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(5, 4)) }, leaving: false },
-    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: null }, leaving: false },
-    { group: 5, day: 1, list: [], taken: [], aim: null, leaving: true },
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(5, 4)) }, moment: shelf, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: null }, moment: noShelf, leaving: false },
+    { group: 5, day: 1, list: [], taken: [], aim: null, moment: price, leaving: true },
+    { group: 6, day: 1, list: [], taken: [], aim: null, moment: null, leaving: true },
   ]
   for (const visit of visits) {
     const customer = enter(state, { kind: 'customer', look: 1, wardrobe: 1, cell: cellNumber(at(4, 4)), facing: 0, visit })

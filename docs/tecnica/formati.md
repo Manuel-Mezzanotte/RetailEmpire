@@ -57,6 +57,7 @@ export declare function lot(col: number, row: number, floor?: number): Cell     
 ```ts
 // src/shared/tints.ts: i trenta colori, nell'ordine di Tint. Li scrivono le basi, da AS-26 e AS-17
 export declare const TINTS: readonly { readonly color: string; readonly ink: 'white' | 'dark' }[]   // '#008577' e 'white': il colore, e la scritta che ci si legge sopra (AS-21)
+export declare const START_TINTS: { sales: { floor: Tint; walls: Tint }; back: { floor: Tint; walls: Tint }; outside: Tint }   // con che tinte nasce ciò che nessuno ha dipinto (AS-16, AS-17): le copia il contagocce (CO-116)
 ```
 
 - **Le caselle sono sempre quelle dell'isolato**, non del lotto. *Perché:* comprando un terreno a ovest i numeri del lotto cambierebbero tutti, e con loro ogni salvataggio. Il lotto di partenza va dalla colonna 49 alla 72 e dalla riga 67 alla 84. Gli esempi dei capitoli contano dal lotto: `lot(12, 11)` li traduce, e dà (60, 77).
@@ -118,7 +119,7 @@ export interface OrderLine { readonly product: CatalogId; readonly crates: numbe
 export type PaintSpot =
   | { readonly floor: Cell }                                                   // una casella di pavimento
   | { readonly wall: Edge; readonly side: 0 | 1 }                              // un lato di un muro: 0 quello a nord o a ovest
-  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella
+  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella; con 'walls' e una casella all'aperto, tutto l'esterno (CO-115)
 ```
 
 - **Un comando è un'intenzione, non un risultato.** Non dice «togli 150 €», ma «compra questo scaffale, e io ho letto 150 €».
@@ -174,6 +175,7 @@ export type Reason = { [C in keyof Reasons]: { code: C } & Reasons[C] }[keyof Re
 | `impossible` | – | Ciò che il tablet non dovrebbe mai mandare: un ripiano che non esiste, un prodotto per il ripiano delle buste (ME-112), un ordine senza colli, orari che si accavallano 💡 |
 | `wall.needsOuter`, `wall.tooShort`, `wall.closesBuilding`, `wall.lastEntrance` | – | CO-80 |
 | `wall.same` | `piece` | CO-80 |
+| `paint.outdoors` | – | CO-80, CO-115 |
 | `use.busy`, `use.queue` | – | CO-80 |
 | `sell.onTheWay`, `sell.lastCheckout` | – | CO-80 |
 | `sell.noRoom` | `units` | CO-80 |
@@ -235,6 +237,7 @@ export interface Frame {
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
 
+- **Il posto prenotato davanti a un ripiano sparisce** (decisione 77, CL-60): *da costruire*. Nello stato salvato è `place`, dentro `aim`; lì accanto `since` serviva solo a dire chi passa prima. Serve la conversione ([salvataggi.md](salvataggi.md), 3): chi aspettava riparte, e che cosa farne lo decide Cuore. Nei tratti non cambia niente: `wait` resta per chi è in fila, e davanti a un ripiano non si manda più. Le strade intorno alle casse e chi si disegna sparso (AS-145) non cambiano nessun formato.
 - **In ogni numero il byte più basso viene per primo**, come nella busta dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - **Quanti tratti sono validi lo dice `count`, mai la lunghezza del blocco.** *Perché:* il blocco si riusa ([negozio-3d.md](negozio-3d.md), 7), e dopo i tratti nuovi ci sono ancora quelli vecchi, che sembrano buoni.
 - **Si scrivono e si leggono solo con le funzioni di `frame.ts`:** `writeSegment`, `readSegment`, e `readSegments` per tutti quelli di un messaggio. `SEGMENT_BYTES` è 32. *Perché:* se regole e vista contassero i byte ognuna per conto suo, uno sbaglio si vedrebbe solo come gente che cammina nei muri. `writeSegment` si ferma con un errore se un numero non entra nel suo posto.
@@ -260,16 +263,14 @@ export const TRUCK: Slot = 65_000          // il camion è uno solo; le automobi
 - Di un gruppo si manda solo chi guida la spesa. Quanti sono con lui è scritto in `PersonLook`.
 - Il camion non ha un `enter`: compare con il suo primo tratto e sparisce con `leave`.
 
-**Sette casi in cui la vista ha bisogno di sapere di più**
+**Cinque casi in cui la vista ha bisogno di sapere di più**
 
 | Che cosa succede | Che cosa si manda |
 |---|---|
-| Chi si scosta e poi torna (CL-80) | In tutti e due i `walk` l'arredo e il ripiano che sta aspettando: così resta girato verso di loro |
 | Chi non trova o rifiuta un prodotto che non avrebbe comunque comprato (CL-149, AS-97) | `idle` con l'arredo e il ripiano, non `miss`: guarda e riparte. *Perché:* se scuotesse la testa, chi gioca cercherebbe un errore che non c'è |
-| Chi passa oltre (CL-81) | `walk` al suo passo, un tratto per ogni pezzo dritto di strada |
 | Chi viene spostato da una posa (CO-124) | Un `walk` «subito» di un terzo di secondo. Per le regole è già arrivato |
 | Chi alza o posa della merce nel retro, o la toglie da un ripiano della sala (ME-51, ME-63) | `crate`, con l'arredo, il ripiano, i pezzi e se li posa. Allo scarico l'arredo non c'è, il ripiano è il posto del collo, e chi lo fa guarda i colli. Dietro un'anta che gira, l'anta si apre anche per questo. Se in una fermata sola lavora su più posti, il tratto dice il primo e i pezzi di quello. *Perché se posa o prende:* chi ha già un collo in mano, davanti a un modulo con lo stesso prodotto, può fare tutte e due le cose, e la mano deve sapere che cosa muovere quando tocca. *Perché il posto:* i colli sono sei, e deve chinarsi su quello giusto |
-| Il carrello (CL-78) | Dove sta, a ogni tratto. Se per un momento non occupa nessuna casella non si aggiunge niente |
+| Il carrello (fase 2) | Se sta davanti o dietro, a ogni tratto ([regole.md](regole.md), 9) |
 | Il camion (ME-34) | Per arrivare due `drive`, mandati insieme: 8 secondi sulla strada e 5 nel piazzale, e finisce al minuto della consegna. Poi `idle`, che guarda a nord, per 10. Per uscire altri due `drive`, di 9 e 10. Se a bordo resta della merce (ME-35), o se sta per arrivare un'altra consegna, resta fermo lì |
 
 ### I cambiamenti
@@ -416,6 +417,7 @@ export interface ShelfCard {
 }
 ```
 
+- **I pezzi delle schede sono quelli che si vedono** 💡 (ME-04). Mentre una persona sistema un ripiano della sala, o lo svuota, `units` e `missing` in `shelves`, `displayed`, `carried` e `shelves` in `product`, e `holds` in `owner` contano anche i pezzi già passati in quel gesto: tanti quanti ne tocca al tempo trascorso, interi. Se il gesto si interrompe tornano quelli di prima. I colli di un modulo si muovono interi, a gesto finito. `can`, gli avvisi e ogni altra pagina guardano i pezzi delle regole. Lo fa `src/rules/pages/seen.ts`, senza toccare lo stato.
 - **`can` c'è in ogni pagina con dei pulsanti.** Sta accanto alla cosa a cui si riferisce: due ripiani dello stesso scaffale, uno pieno e uno vuoto, danno due risposte diverse. Con più ripiani scelti il pulsante si accende se va bene almeno uno.
 - **Con `impossible` il pulsante non c'è proprio** (SC-54): «Rifornisci» su un modulo del magazzino, «Monta» su una sagoma in viaggio, o su un pacco di cui il proprietario si sta già occupando: allora `coming` è vero, e al posto del pulsante c'è la riga che lo dice (SC-57). Con ogni altro motivo si vede, spento, con la sua frase. *Perché:* quali pulsanti ha una cosa lo sanno le regole, e la scheda non rifà il conto.
 - **`free` toglie il cartellino.** Su un modulo del magazzino è il pulsante «Libera» (SC-59); su un ripiano in sala è «Nessun prodotto», dentro «Assegna prodotto» (SC-61).
@@ -433,7 +435,6 @@ export interface ShelfCard {
 - **Per una cosa che ha un id si chiede sempre `furniture`.** La risposta dice in `page` quale scheda è: `parcel` finché è pagata ma non pronta, cioè sagoma in viaggio o pacco; poi `furniture` o, dal giro 3, `checkout`. Cambia da sola, per esempio quando il pacco è montato. Se la cosa non c'è più arriva `null`, e la scheda si chiude (SC-37).
 - **Senza `of`, `build` è l'elenco:** `items`, con prezzo e `can.buy`. Con `of` = una voce del catalogo arriva solo `quote`, il suo preventivo, e `items` è vuoto. Serve alla pagina dell'arredo (SC-75).
 - **Mentre si ha in mano qualcosa da comprare** la pagina tiene aperta `build`, con `of`. Da `quote` vengono i numeri della barra: prezzo, saldo dopo il prossimo clic (con Maiusc o senza, CO-42), consegna, montaggio e, se serve, l'avviso di SO-13 (SC-40, SC-42). `after` è `null` quando i soldi non bastano. *Perché:* quanto ci mette ad arrivare è una regola (CO-56), e la pagina non può usare le regole.
-- **La scheda di un muro** (SC-59) ha il pezzo, quanto è largo, le stanze ai due lati, quanto torna togliendolo e `can` per «Cambia pezzo», «Sposta» e «Demolisci». Nella fase 1 si possono solo sui muri esterni: gli altri si dipingono e basta. «Tutta la stanza», in «Dipingi», c'è già (CO-115).
 - **La scheda `owner`** dice che cosa fa e che cosa ha in mano (SC-59). «Fermati» c'è finché ha un incarico, quindi anche mentre serve senza clienti; «Rimetti a posto» se ha in mano della merce e non la sta già rimettendo a posto (ME-65). Se no sono `impossible`. `says` guarda il viaggio, non il lavoro: per rifornire un ripiano a volte prima lo si libera (`owner.takeBack`), o si rimette a posto ciò che si aveva in mano (`owner.putBack`).
 - **La scheda `checkout`** è quella di una cassa pronta (SC-59). Il suo ripiano è uno solo, quello delle buste. `waiting` conta tutta la fila, compreso chi paga, come «Cassa 1 · 3 in fila» (SC-35); `waited` è l'attesa del primo che non sta ancora pagando, a minuti interi, almeno uno. `says` è il primo che vale fra `bags.missing`, `checkout.unserved` e `nothing.missing`: *perché* senza buste non basta che qualcuno serva (CL-160). «Servi» non c'è se serve già qui o ci sta andando, e al suo posto si legge `serves` (SC-57).
 - **La scheda `customer`** si chiede con `of`, il suo id. Nella fase 1 dice solo il suo inventario (SC-65, SC-59): di ogni prodotto quanti pezzi ha preso e quanto costano, al prezzo che ha visto (CL-64), e la spesa fin lì. Resta anche dopo che ha pagato; quando esce dal lotto arriva `null`, e si chiude. È una pagina e non un pezzo del messaggio alla vista: *perché* serve solo a chi ha cliccato, e dalla fase 3 per un ladro deve dire che non ha preso niente (AS-95). Lo decidono le regole, così la pagina non lo sa.
@@ -448,7 +449,7 @@ export interface ShelfCard {
 | `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
 | `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. In `coming` una consegna la cui ora è già passata aspetta sul camion (ME-35). «Rifornisci tutti» manda `restockProduct`. `null` se `of` non è una merce che si può comprare |
-| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. In cima ciò che non ha ancora un ripiano, o un modulo: `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio. Ciò che non va ha il suo motivo, in fondo (SC-61) |
+| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. I prodotti sono sempre nell'ordine del catalogo. Di quelli che non hanno ancora un ripiano, o un modulo, `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio; degli altri sono 0. Ciò che non va ha il suo motivo, in fondo (SC-61) |
 | `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
 | `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57). La chiede anche la scheda di uno scaffale del retro, che dice quanti colli aspettano lì (ME-46) |
@@ -457,14 +458,31 @@ export interface ShelfCard {
 
 | Pagina | Si chiede con | Da sapere |
 |---|---|---|
-| `opening` | – | La finestrella che scende dallo stato (SC-133). `week` è quello di `shop.hours`: per cambiare un giorno si rimandano tutti e sette. Di «Apri ora» e «Chiudi ora» uno è sempre `impossible`. Se non si può saltare `skips` è vuoto, e il motivo di `can.skip` si legge al suo posto (PA-85) |
-| `skipped` | – | L'ultimo salto da quando si è aperta la partita, se no `null`. Non si salva 💡: *perché* appena si riprende a giocare non serve più. Mentre il tempo corre ci sono invece i messaggi `skipping` (sezione 9) |
+| `opening` | – | La finestrella che scende dallo stato (SC-133). `week` è quello di `shop.hours`: per cambiare un giorno si rimandano tutti e sette. Di «Apri ora» e «Chiudi ora» uno è sempre `impossible`. Se non si può saltare `skips` è vuoto, e il motivo di `can.skip` si legge al suo posto (PA-85). Se si può, le righe sono sempre quattro: una già passata è spenta, e i suoi numeri sono zero. `skip.passed` arriva solo come risposta al comando |
+| `skipped` | – | L'ultimo salto da quando si è aperta la partita, se no `null`. Non si salva 💡: *perché* appena si riprende a giocare non serve più. `notices` sono gli avvisi nati mentre il tempo correva e non ancora risolti, nell'ordine della campana. Mentre il tempo corre la pagina non cambia: ci sono i messaggi `skipping` (sezione 9) |
 | `level` | – | La finestrella di SC-29. In `sources` c'è solo ciò che dà esperienza nella fase in cui si gioca |
 | `prices` | – | L'elenco intero, reparto dopo reparto, come `order`. Non ha `can`: «Torna al consigliato» c'è se `price` è diverso da `advised`, e una cifra che non va la rifiuta `price.set` (SO-04). Il margine lo calcola la pagina con `margin(price, cost)`, da `src/shared/money.ts`, perché deve cambiare mentre si scrive |
-| `account` | `of`, il giorno; senza, oggi | Le righe di SO-34 arrivano già con il segno: ciò che toglie è sotto zero. `without` è la somma di `causes` e di `closing`. In `causes` c'è una voce per ogni motivo e prodotto, e `goTo` è il suo «Portami lì» (CL-98) |
+| `account` | `of`, il giorno; senza, oggi | Le righe di SO-34 arrivano già con il segno: ciò che toglie è sotto zero. `without` è la somma di `causes` e di `closing`. In `causes` c'è una voce per ogni motivo e prodotto, e `goTo` è il suo «Portami lì» (CL-98): il ripiano, la scheda del prodotto o, per un prezzo, `{ page: 'prices', of }`, cioè la sua riga in «Prezzi» (SC-161). `lost` è quanto valevano le loro liste, tutte insieme (CL-55); `null` se qualcuno di loro era uscito prima che si contasse, in una partita del formato 2 o di prima. `moment` è la fotografia dell'ultimo (CL-99), nel minuto `at`. Se il prodotto mancava dice il ripiano che ha guardato, `null` se in sala non ne ha uno, i pezzi in magazzino e allo scarico, e che cosa stava facendo il proprietario. Se costava troppo, il prezzo che ha visto e fino a quanto avrebbe pagato. Dopo sette giorni è `null`, come le righe del registro |
 | `ledger` | `show`, il reparto; senza, tutto | Riga per riga oggi e i sette giorni prima, poi un totale per voce e per giorno (SO-29). Con un reparto scelto ci sono solo gli scontrini e gli ordini in cui c'è qualcosa di suo, e `amount` è la sua parte; `after` è sempre il saldo dopo tutto il movimento 💡. Le buste date con la spesa non contano: valgono 0. Un giorno vecchio senza movimenti non c'è 💡. Il trasporto non si divide, e `days` è vuoto: *perché* dei giorni vecchi si tiene solo il totale di ogni voce |
 
+**Le pagine dell'edificio** arrivano nel giro 4. I comandi che mandano sono nella sezione 2, le sagome nella 11.
+
+| Pagina | Si chiede con | Da sapere |
+|---|---|---|
+| `build` | – | «Strutture» è `walls`: i pezzi di muro che si possono comprare, nell'ordine di CO-127, con il prezzo. È la stessa voce nei riquadri del tablet e nelle figurine della barra in basso (decisione 68). `can.buy` dice quanto manca, ma il pezzo si prende in mano lo stesso (SC-44): *perché* di ciò che copre torna la metà, e se basta lo sa solo la sagoma (SO-14). Un pezzo di muro non ha una pagina sua, come quella di un arredo (SC-75): il suo riquadro lo mette in mano 💡 |
+| `build` | `of`, un pezzo di muro | Finché lo si ha in mano arriva `wall`: prezzo, saldo dopo e, se serve, l'avviso di SO-13. Valgono finché la sagoma non è su un muro; lì che cosa copre, quanto torna e il saldo dopo li dà `held`, con `replaces` e `after`. Cambiando figurina cambia `of` |
+| `wall` | `of`, uno qualunque dei suoi bordi | La scheda di un pezzo di muro (SC-59). `back` è quanto torna, cioè il `value` di `wall.remove`: se è 0 si legge «Non torna niente: c'era già.» (SC-45). `can.remove` dice perché non si demolisce: è l'unico ingresso, qualcuno non arriverebbe più dove deve, un muro pieno chiude l'edificio. Se con `move` o `change` non c'è un motivo, dove si può mettere lo dice la sagoma. I pezzi che stanno dentro li hanno tutti e tre `impossible`: nella fase 1 si dipingono e basta. `null` se lì non c'è più un muro. Se il pezzo cambia la scheda resta, con quello nuovo |
+| `sign` | – | L'insegna (SC-64): nome e simbolo si leggono e basta, i colori sono due di `COMPANY_TINTS`, sempre diversi. Con «Annulla» la pagina rimanda i due che aveva trovato. È tutto gratis, quindi non ha `can` |
+
 - **`product` ha anche il prezzo** (SC-84): `price`, con costo, consigliato e prezzo di un pezzo; `null` per i materiali.
+- **I pezzi venduti negli ultimi sette giorni** (SC-84) sono *da costruire*: un campo in più di `product`, accanto a `soldToday`, `null` per i materiali. Non serve uno stato salvato nuovo: si sommano gli scontrini dei sette giorni finiti prima di oggi, che il registro tiene già riga per riga, con i loro pezzi (SO-29). Dalla fase 2 li danno le vendite giorno per giorno di SO-77.
+- **Il collo di buste che si ordina sempre** (ME-113) è *da costruire*: per quell'ordine `can.pay` non è mai `order.noRoom` né `money.short`, e il saldo dopo può essere sotto zero. Per l'avviso, `checkout.bags` avrà in `then` anche che cosa impedisce di ordinare, il posto o i soldi che mancano (SC-131).
+- **La lista dei lavori** (PA-128, SC-231) è *da costruire*:
+  - *Comandi.* `owner.work` resta com'è: comincia, o va in fondo. Due nuovi: `owner.sort`, con `task` e `before`, l'incarico davanti a cui metterlo o `null` per il fondo; `owner.drop`, con `task`, per la ✕. «Fallo subito» è `owner.sort` davanti al primo. `owner.stop` e `owner.go` svuotano la lista.
+  - *Motivi.* Due nuovi per i pulsanti degli incarichi: `work.listed`, «In lista», in inglese «Queued», e `work.full`, «La lista è piena», «The list is full». «In lista» prende il posto del nome sul pulsante.
+  - *Una pagina, `tasks`,* che lo schermo tiene aperta: di ogni incarico, nell'ordine, `id`, il lavoro e la miniatura da mostrare, un arredo o un prodotto. *Perché non dentro `bar`:* la barra torna ogni minuto, la lista solo quando cambia.
+  - *Prima del salto* la pagina di «Apertura» dice quanti lavori sono in lista (PA-82).
+  - *Lo stato salvato* tiene gli incarichi in attesa e il loro ordine. Se cambia forma serve la sua conversione ([salvataggi.md](salvataggi.md), 3).
 - **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
 - **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
 - **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «nessun pezzo in sala» sarebbe falso, se le ha la cassa accanto.
@@ -486,6 +504,7 @@ export interface ShelfCard {
 | `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |
 | `owner.restock`, `owner.takeBack`, `owner.putBack`, `owner.store` | `product`: quello di questo viaggio | «Stai rifornendo: Burro.», «Stai riportando indietro: Burro.», «Stai rimettendo a posto: Burro.», «Stai portando in magazzino: Burro.» 💡 |
 | `owner.serve` | `furniture`: la cassa | «Stai servendo: Cassa 1.» Anche mentre ci va, e senza nessuno in fila (PA-34) 💡 |
+| `owner.finishing` | `furniture`: la cassa | «Stai finendo lo scontrino: Cassa 1.» Gli si è detto di fermarsi, o di fare altro, a metà di uno scontrino: prima lo finisce (PA-33) 💡 |
 | `dock.holding` | `crates`: quelli rimasti sul camion | Lo scarico, il primo che vale: «2 colli sono rimasti sul camion: fai posto e scendono da soli.» |
 | `dock.full` | – | «Lo scarico è pieno.» 💡 |
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |
@@ -526,7 +545,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 | Codice, fase 1 | Livello | Dati |
 |---|---|---|
 | `checkout.unserved` | `warning` | `furniture`, `waiting` |
-| `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto; se è urgente `stops`: `customers`, con `waiting`, o `opening` |
+| `checkout.bags` | `warning`; `urgent` se di buste non ne ha più, e per questo lì qualcuno aspetta o il negozio non può aprire | `furniture`; `units`, le buste che restano; `then`, come qui sotto, e prima di `order` anche `serve`: `other` è la cassa che ne ha ancora, e `stops` non c'è, perché chi aspettava ci va da solo (CL-160); se è urgente `stops`: `customers`, con `waiting`, o `opening` |
 | `shop.nothingToSell` | `warning` | – |
 | `product.missing` | `warning` | `then`, il primo che vale: `coming`, la sta già portando il proprietario; `restock`; `aboard`, è arrivata ma aspetta sul camion che si faccia posto (ME-35); `arrives`, con `at`; `order`. Dalla fase 3, se la porta un altro, con `coming` c'è `who`: il suo nome |
 | `stockroom.full`, `truck.holding` | `warning` | `crates` |
@@ -537,7 +556,7 @@ export interface GoTo { readonly furniture?: Id; readonly cell?: Cell; readonly 
 
 Un esempio, del giorno 34 alle 11:24: `{ "id": 5120, "code": "product.missing", "level": "warning", "about": "fresh-milk", "data": { "then": "restock" }, "since": 48204000, "until": null, "read": false, "goTo": { "furniture": 1042 } }`
 
-**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto. `day.closed` apre il conto di quel giorno. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
+**Dove porta un clic** (SC-127): `furniture` apre la scheda di quell'arredo, `page` una pagina del tablet. Lo scarico ha tutte e due le cose, `{ cell, page: { page: 'dock' } }`: la telecamera va sulla casella e si apre la sua scheda 💡. Se c'è da ordinare qualcosa (`then: 'order'`) si apre la scheda del prodotto, dove c'è «Ordina» (SC-131); se la merce è ancora sul camion (`then: 'aboard'`) si va allo scarico, dove c'è da fare posto; con `then: 'serve'` si apre la scheda dell'altra cassa, dove c'è «Servi». `day.closed` apre il conto di quel giorno. Se quell'arredo intanto è stato venduto `goTo` è vuoto, e il clic non porta da nessuna parte.
 
 **Quando non c'è niente da sistemare, letto vuol dire anche risolto** (SC-126): vale per `day.closed`, `delivery.arrived` e `furniture.ready` senza un prodotto da scegliere. Lì `notice.read` scrive anche `until`. Quando nascono, e quando si chiudono da soli, è in [regole.md](regole.md), 10.
 
@@ -916,7 +935,7 @@ export type WorldEvent =
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
           replaces?: { piece: CatalogId; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
-      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint | null }
+      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     ))
 ```
 
@@ -926,8 +945,9 @@ export type WorldEvent =
 - **Dopo un sì il mondo tiene ciò che mostrava** finché non arriva il cambiamento vero, anche se la mano è già vuota. *Perché:* passa circa un decimo di secondo, e si rivedrebbe per un attimo com'era prima.
 - **I tasti li ascolta la pagina** (`src/ui/keys.ts`), il mouse sul negozio il mondo. *Perché:* solo la pagina sa se si sta scrivendo in una casella (SC-166).
 - **`flyTo` porta la cosa cercata in mezzo alla parte libera** dello schermo, che il mondo conosce da `covered`. *Perché:* al centro dello schermo finirebbe sotto la scheda. Da solo `covered` non sposta la vista: la fa scivolare solo se la scheda copre ciò che è scelto (AS-59).
-- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti (AS-54): `view` non serve.
-- **`over` e `held` arrivano al massimo una volta per fotogramma.** La pagina scrive posto e parole direttamente nel riquadro, senza passare da React.
+- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti, e con `preview({ remove })` (AS-54, AS-142): `view` non serve.
+- **Con il pennello `held` arriva solo per un no:** un clic su un pavimento che non si dipinge dà `at: null` e il motivo, `paint.outdoors`, una volta per clic. La pagina lo mostra lì accanto, come ogni altro rifiuto, e lo toglie da sola. *Perché non passandoci sopra:* girando la vista con il pennello in mano la frase comparirebbe di continuo. 💡
+- **`over` e `held` arrivano al massimo una volta per fotogramma.** `over` arriva di nuovo anche con il mouse fermo, se cambia ciò che se ne dice, per esempio quanti pezzi restano. La pagina scrive posto e parole direttamente nel riquadro, senza passare da React.
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.
 - **Gli indirizzi di `draw` sono dello studio:** la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Quando cambia l'insegna, un colore o la lingua, lo studio libera quello vecchio appena il nuovo è pronto; `close` li libera tutti. *Perché:* un'immagine non liberata resta in memoria, e in «Nuova partita» ne nasce una a ogni lettera del nome.
 - **La pagina richiede l'indirizzo allo studio ogni volta che mostra un riquadro**, e non se lo tiene da parte. *Perché:* uno già liberato e rimesso più tardi dà un'immagine rotta. ✅
@@ -962,7 +982,7 @@ Quanti suoni insieme, quanto cambiano ogni volta e quanto passa fra due avvisi (
 | Se è sì | `hold(null)`; un decimo di secondo dopo la sagoma pagata arriva con `frame` | `unwatch`; `frame` |
 | Se è no | La sagoma resta in mano, rossa, con il motivo | – |
 
-Con un pezzo di muro è uguale, con `wall.put`: `cost` è il prezzo del pezzo, `value` è `replaces.back`. «Messe 3, spesi 180 €» (SC-44) li conta la pagina: i sì ricevuti, e i loro `cost`. Con «Dipingi» ogni `brush` si aggiunge all'elenco della pagina, che chiama `preview`; «Applica» manda un `paint` solo.
+Con un pezzo di muro è uguale, con `wall.put`: `cost` è il prezzo del pezzo, `value` è `replaces.back`, 0 se non copre niente di pagato. «Messe 3, spesi 180 €» (SC-44) li conta la pagina: i sì ricevuti, e i loro `cost`. Con «Dipingi» ogni `brush` si aggiunge all'elenco della pagina, che chiama `preview`; «Applica» manda un `paint` solo.
 
 **Che cosa si aggiunge dopo**
 
@@ -985,7 +1005,6 @@ I casi difficili, seguiti dalle regole fino a ciò che si vede. L'ultima colonna
 
 | Che cosa succede | Come passa | Si aggiunge |
 |---|---|---|
-| Ci si scosta in corsia (CL-80) | Tre tratti: `walk` di lato, `walk` di chi passa, `walk` di ritorno | Niente |
 | Cambio alla cassa (SQ-56) | Chi smonta: `scan` fino all'ultimo scontrino, poi `walk`. Chi arriva: `walk`, `scan`. La cassa non ha mai l'icona | Comandi dei turni |
 | Si sposta un frigo pieno (CO-65, 66) | Comando `furniture.move`. Un `furniture` con il posto nuovo e gli stessi ripiani. Chi lo stava usando riceve un tratto «subito» verso il posto nuovo | Niente |
 | L'insegna più grande (SC-199, fase 2) | Un cambiamento dice quale c'è adesso | `{ is: 'sign'; model: CatalogId }`, un comando |

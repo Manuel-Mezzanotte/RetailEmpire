@@ -24,22 +24,35 @@ export class Hand {
   readonly accepted: { readonly ghost: Ghost; readonly made: Id | undefined; left: number }[] = []
 
   private facing: Facing = 2
+  /** Il muro a cui dà le spalle, detto da dove guarda chi gli sta contro; `null` se il puntatore non indica un muro. */
+  private against: Facing | null = null
   /** L'ultimo no delle regole, finché la sagoma non si muove. */
   private refused: Reason | null = null
 
   /** `facing`: da che parte guarda una cosa appena presa. Chi tiene in mano la stessa cosa la tiene girata come prima (CO-22). */
   hold(what: Held | null, facing: Facing): void {
     const same = what && this.what && 'model' in what && 'model' in this.what && what.model === this.what.model && what.moving === this.what.moving
-    if (!same) this.facing = facing
+    if (!same) { this.facing = facing; this.against = null }
     this.what = what
     this.at = null
     this.refused = null
     this.verdict = { why: null }
   }
 
-  /** Il puntatore indica un'altra casella, o un altro bordo. `true` se la sagoma si è mossa. */
-  point(target: Cell | Edge | null): boolean {
+  /**
+   * Da che parte guarderebbe contro un muro. Chi ha le spalle ci si gira da solo (CO-40); se poi lo si gira con R, resta come si vuole finché il
+   * muro guarda da quella parte.
+   */
+  facingBy(away: Facing, back: boolean): Facing { return back && away !== this.against ? away : this.facing }
+
+  /**
+   * Il puntatore indica un'altra casella, un altro bordo, o un muro: allora il posto è già tutto deciso, e `against` dice contro quale. `true` se
+   * la sagoma si è mossa.
+   */
+  point(target: Cell | Edge | Place | null, against: Facing | null = null): boolean {
     if (!this.what || this.asked) return false
+    this.against = against
+    if (target && 'facing' in target) this.facing = target.facing
     const at = !target ? null : 'side' in target ? target : { col: target.col, row: target.row, floor: target.floor, facing: this.facing }
     if (samePlace(at, this.at)) return false
     this.at = at

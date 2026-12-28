@@ -4,10 +4,12 @@ import { FURNITURE, STRUCTURE, TREE_NODES, getFurniture } from '../../catalog'
 import type { Named } from '../../shared/basics'
 import type { Opening } from '../../shared/commands'
 import type { PageState } from '../../shared/envelopes'
+import type { PriceMoment, ShelfMoment } from '../../shared/pages/account'
+import type { OwnerSaying } from '../../shared/pages/saying'
 import type {
   AimState, ArticleState, Awake, Building, Carried, CauseTotal, DayAccount, DeliveryState, FurnitureState, GoodsCount, GrowthState, Handling,
   HistoryState, InLine, KindTotal, LateState, LedgerRow, Line, LineState, Missing, MoneyState, NoticeCode, NoticeState, OnShelf, Part, Paying, PersonState, PhotoState, Picking,
-  PieceState, PlanState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
+  PieceState, PlanState, PriceState, RoomState, Scanning, ShelfState, ShopState, SpotTint, Stack, State, Stay, TaskState, Trip, TruckState, VisitState, VisitsState, Waiting, WallTint,
 } from '../state'
 import { byCode, either, flag, list, maybe, measure, named, none, object, oneOf, pair, such, text, whole, type Shape } from './shape'
 import { edge, facing, place, product, work } from './shared-shapes'
@@ -31,9 +33,28 @@ const furniture = such(object<FurnitureState>({
   // i ripiani di un modello possono cambiare nel catalogo: con un ripiano in meno la merce non saprebbe dove stare
 }), ({ model, shelves }) => (shelves.length === getFurniture(model).shelves ? null : `: i ripiani sono ${shelves.length}, ${model} ne ha ${getFurniture(model).shelves}`))
 
+const thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
+const shelfMoment = object<ShelfMoment>({
+  at: whole, shelf: maybe(object({ furniture: thing, shelf: whole })), inStockroom: whole, atDock: whole,
+  owner: byCode<OwnerSaying>({
+    'owner.idle': object({ code: oneOf('owner.idle') }), 'owner.going': object({ code: oneOf('owner.going') }),
+    'owner.build': object({ code: oneOf('owner.build'), furniture: thing }), 'owner.serve': object({ code: oneOf('owner.serve'), furniture: thing }),
+    'owner.finishing': object({ code: oneOf('owner.finishing'), furniture: thing }),
+    'owner.restock': object({ code: oneOf('owner.restock'), product }), 'owner.takeBack': object({ code: oneOf('owner.takeBack'), product }),
+    'owner.putBack': object({ code: oneOf('owner.putBack'), product }), 'owner.store': object({ code: oneOf('owner.store'), product }),
+  }),
+})
+const priceMoment = object<PriceMoment>({ at: whole, price: whole, most: whole })
+/** Ogni causa ha la sua fotografia (CL-99). */
+const cause = either(
+  object<Extract<CauseTotal, { readonly cause: 'missing' }>>({ cause: oneOf('missing'), product, customers: whole, lost: maybe(whole), moment: maybe(shelfMoment) }),
+  object<Extract<CauseTotal, { readonly cause: 'price' }>>({ cause: oneOf('price'), product, customers: whole, lost: maybe(whole), moment: maybe(priceMoment) }),
+)
+
 const visit = object<VisitState>({
   group: whole, day: whole, taken: lines, leaving: flag,
   list: list(object<ArticleState>({ product, units: whole, went: maybe(oneOf('taken', 'missing', 'price', 'without')) })),
+  moment: maybe(either(shelfMoment, priceMoment)),
   aim: maybe(object<AimState>({ furniture: whole, shelf: whole, product, since: whole, place: maybe(whole) })),
 })
 const working = either(
@@ -42,7 +63,7 @@ const working = either(
 )
 const shopping = either(
   object<Picking>({ kind: oneOf('pick'), product, units: whole, price: whole, place: onShelf }),
-  either(object<Missing>({ kind: oneOf('miss'), product, went: oneOf('missing', 'price', 'without'), place: maybe(onShelf) }), either(object<Waiting>({ kind: oneOf('wait'), place: onShelf }), object<Paying>({ kind: oneOf('pay'), checkout: whole }))),
+  either(object<Missing>({ kind: oneOf('miss'), product, went: oneOf('missing', 'price', 'without'), price: maybe(whole), place: maybe(onShelf) }), either(object<Waiting>({ kind: oneOf('wait'), place: onShelf }), object<Paying>({ kind: oneOf('pay'), checkout: whole }))),
 )
 const person = object<PersonState>({
   ...awake, id: whole, kind: oneOf('owner', 'customer', 'employee'), look: whole, wardrobe: whole, cell: whole, from: maybe(whole), since: whole,
@@ -52,16 +73,16 @@ const person = object<PersonState>({
 })
 
 type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
-const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
+const told = { id: whole, since: whole, until: maybe(whole), read: flag }
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
 const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
-/** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. */
-const bags = { furniture: thing, units: whole }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
+/** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. Se si può servire a un'altra non è ferma. */
+const bags = { furniture: thing, units: whole }, serving = { then: oneOf('serve'), other: thing }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
 const notice = byCode<NoticeState>({
   'checkout.unserved': object<Of<'checkout.unserved'>>({ ...told, code: oneOf('checkout.unserved'), about: whole, data: object({ furniture: thing, waiting: whole }) }),
   'checkout.bags': object<Of<'checkout.bags'>>({
     ...told, code: oneOf('checkout.bags'), about: whole, data: either(
-      either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })),
+      either(either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })), object({ ...bags, ...serving })),
       either(either(object({ ...bags, ...remedy, ...opening }), object({ ...bags, ...arriving, ...opening })), either(object({ ...bags, ...remedy, ...customers }), object({ ...bags, ...arriving, ...customers }))),
     ),
   }),
@@ -102,7 +123,7 @@ export const GAME: Shape<State> = object<State>({
   }),
   lines: list(object<LineState>({ checkout: whole, people: list(object<InLine>({ who: whole, since: whole })), coming: list(whole) })),
   money: object<MoneyState>({
-    start: whole, balance: whole,
+    start: whole, balance: whole, prices: list(object<PriceState>({ product, price: whole })),
     rows: list(object<LedgerRow>({
       day: whole, at: whole, kind: moneyKind, amount: whole, profit: whole, after: whole, about: maybe(either(whole, text)),
       lines,
@@ -110,7 +131,7 @@ export const GAME: Shape<State> = object<State>({
     days: list(object<DayAccount>({
       day: whole, kinds: list(object<KindTotal>({ kind: moneyKind, amount: whole })),
       profit: object<DayAccount['profit']>({ income: whole, goods: whole, bags: whole, transport: whole }),
-      receipts: whole, causes: list(object<CauseTotal>({ cause: oneOf('missing', 'price'), product, customers: whole })), closing: whole,
+      receipts: whole, causes: list(cause), closing: whole,
     })),
   }),
   growth: object<GrowthState>({ xp: whole, level: whole, points: whole, families: list(object<GrowthState['families'][number]>({ node, since: whole })) }),

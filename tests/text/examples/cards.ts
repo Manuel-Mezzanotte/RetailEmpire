@@ -16,6 +16,7 @@ export const cards: Examples<typeof texts.it> = {
     words: {
       door: [{ door: 2 }],
       then: [{ product: 'yogurt' }],
+      several: [{ product: 'fresh-milk', shelves: 5 }],
       place: [
         { isModule: false, row: 3, side: 'right', door: null }, { isModule: false, row: 3, side: null, door: null }, { isModule: false, row: 3, side: null, door: 2 },
         { isModule: false, row: null, side: 'back', door: null }, { isModule: true, row: 2, side: null, door: null }, { isModule: true, row: null, side: 'left', door: null },
@@ -69,6 +70,7 @@ export const cards: Examples<typeof texts.it> = {
       'owner.putBack': [{ product: 'butter' }],
       'owner.store': [{ product: 'butter' }],
       'owner.serve': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
+      'owner.finishing': [{ furniture: { id: 60, model: 'checkout-compact', number: 1 } }],
       'dock.holding': [{ crates: 1 }, { crates: 2 }],
       'dock.crates': [{ crates: 1 }, { crates: 5 }],
       'truck.brings': [{ crates: 1 }, { crates: 3 }],

@@ -12,10 +12,14 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import { BusyShop } from './busy'
+import { E, put } from './placing'
 import { clock, newShop } from './shop'
+import { toShelf } from './stock'
 import { Viewer } from './viewer'
 
 const GAMES = 12, STEPS = 4_000
+/** In più, delle partite che cominciano con due casse e le buste in una sola: nelle altre ci si arriva di rado, e con i tempi di oggi quasi mai. */
+const TWO_CHECKOUTS = 2
 const DAY = 1_440_000, HOUR = 60_000
 /** Gli arredi che `BusyShop` compra. Sul piazzale ce ne sono altri: non c'entrano mai. */
 const DISPLAYS = ['wall-shelf-small', 'fridge-single-door'], RACK = 'storage-rack-small', CHECKOUT = 'checkout-compact', BAGS = 'paper-bags'
@@ -90,9 +94,15 @@ function troubles(state: State): Trouble[] {
     const waiting = shelves[0].units > 0 ? 0 : state.lines.find(({ checkout }) => checkout === id)?.people.length ?? 0
     return waiting > 0 ? { stops: 'customers', waiting } : closed ? { stops: 'opening' } : {}
   }
+  /** Dove servire intanto, se qui le buste sono finite: alla cassa che ne ha di più, se nessuno serve già a una che ne ha. */
+  const stocked = tills.filter(({ shelves }) => shelves[0].units > 0).sort((a, b) => b.shelves[0].units - a.shelves[0].units || a.id - b.id), served = state.tasks.some(({ work }) => work.kind === 'serve' && stocked.some(({ id }) => id === work.station))
+  const bagsFor = (piece: State['furniture'][number]): object => {
+    const how = remedy(state, BAGS, piece.id)
+    return 'then' in how && how.then === 'order' && piece.shelves[0].units === 0 && state.shop.state !== 'closed' && stocked.length > 0 && !served ? { then: 'serve', other: named(stocked[0]) } : { ...how, ...stops(piece) }
+  }
   return [
-    ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...remedy(state, BAGS, piece.id), ...stops(piece) }]),
-    ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') ? [['shop.nothingToSell', null, {}] as const] : []),
+    ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...bagsFor(piece) }]),
+    ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') && finished(state).every((product) => ['restock', 'order'].includes(String(Object(remedy(state, product)).then))) ? [['shop.nothingToSell', null, {}] as const] : []),
     ...finished(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
     ...(held > 0 ? [['truck.holding', null, { crates: held }] as const] : []),
@@ -116,8 +126,13 @@ const list = (state: State, show?: string): readonly Notice[] => (readPage(state
 
 test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello stesso istante, e la storia di ognuno torna', (context) => {
   const seen: Record<string, number> = {}, count = (what: string, times = 1): void => { seen[what] = (seen[what] ?? 0) + times }
-  for (let seed = 1; seed <= GAMES; seed++) {
+  for (let seed = 1; seed <= GAMES + TWO_CHECKOUTS; seed++) {
     const state = newShop({ seed }), busy = new BusyShop(state, seed)
+    if (seed > GAMES) {
+      const [, full] = [put(state, [CHECKOUT, 9, 9, E]), put(state, [CHECKOUT, 9, 4, E])]
+      toShelf(state, full, 1, BAGS, 100)
+      busy.leaveBags = busy.noMoreBags = true
+    }
     applyDev(state, { do: 'dev.money', more: 5_000_000 })
     advance(state, (20 * 60 + 30) * 1_000)
     const viewer = new Viewer(state)
@@ -130,7 +145,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       if (state.now % 1_000 === 0) {
         const open = list(state).filter(({ code }) => !EVENTS.includes(code)).map(({ code, about, data }) => [code, about, data] as const)
         assert.deepEqual(open.toSorted(byName), troubles(state).toSorted(byName), where)
-        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`); if (data.then === 'aboard') count('ancora sul camion') }
+        for (const [code, , data] of open) { count(code); if (data.then === 'coming') count(`${code}, ci sta già andando`); if (data.then === 'aboard') count('ancora sul camion'); if (data.then === 'serve') count('servi all’altra') }
         if (state.dock.some((_, crate) => promised(state, { at: 'atDock', crate }).going > 0)) count('colli promessi')
       }
       busy.act()
@@ -164,7 +179,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
     count('arredi montati', all.filter(({ code }) => code === 'furniture.ready').length)
   }
   context.diagnostic(JSON.stringify(seen))
-  for (const what of ['checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
+  for (const what of ['servi all’altra', 'checkout.bags', 'shop.nothingToSell', 'product.missing', 'stockroom.full', 'truck.holding', 'parcel.arrived', 'icone', 'tornati dopo un’ora', 'colli in magazzino', 'colli allo scarico', 'arredi montati',
     'product.missing, ci sta già andando', 'checkout.bags, ci sta già andando', 'colli promessi', 'ancora sul camion']) {
     assert.ok(seen[what] > 10, `«${what}» è successo troppo poco: ${JSON.stringify(seen)}`)
   }

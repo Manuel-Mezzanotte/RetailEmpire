@@ -3,7 +3,7 @@ import { nameOf } from '../../catalog'
 import { format, plural } from '../format'
 import type { bars as italian } from '../it/bars'
 
-const { money, count, outOf, hour, weekday, duration } = format.en
+const { money, count, outOf, hour, clock, weekday, duration } = format.en
 
 export const bars: typeof italian = {
   sections: {
@@ -26,7 +26,35 @@ export const bars: typeof italian = {
     },
   },
   opening: {
-    buttons: { open: 'Open now', close: 'Close now' },
+    buttons: {
+      open: 'Open now',
+      close: 'Close now',
+      closed: 'Closed',
+      slots: 'Set hours',
+      always: '24 hours',
+      addSlot: 'Add a time slot',
+      copy: 'Copy to all days',
+      skip: ({ at }) => `Skip to ${hour(at)}`,
+      cannotSkip: 'Skip',
+    },
+    words: {
+      hours: 'Opening hours',
+      day: ({ day }) => weekday(day),
+      closed: 'closed',
+      always: '24 hours',
+      slot: ({ from, to }) => `${clock(from)}–${clock(to)}`,
+      from: 'From',
+      to: 'to',
+      remove: ({ from, to }) => `Remove ${clock(from)}–${clock(to)}`,
+      skipTo: 'Skip to',
+      arriving: ({ crates, parcels }) =>
+        `Meanwhile, ${[crates > 0 && plural(crates, '1 crate', `${count(crates)} crates`), parcels > 0 && plural(parcels, '1 piece of furniture', `${count(parcels)} pieces of furniture`)].filter(Boolean).join(' and ')} ${plural(crates + parcels, 'arrives', 'arrive')}.`,
+      toBuild: ({ toBuild }) => plural(toBuild, '1 package is still to be assembled.', `${count(toBuild)} packages are still to be assembled.`),
+      until: ({ at }) => `Until ${hour(at)}`,
+      arrived: 'Arrived',
+      built: 'Assembled',
+      nothing: 'Nothing happened in the meantime.',
+    },
   },
   view: {
     buttons: { walls: 'Walls', owner: 'You', all: 'Whole store' },

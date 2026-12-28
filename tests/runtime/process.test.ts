@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createGame, fingerprint, unpack, type State } from '../../src/rules'
+import { createGame, FORMAT, fingerprint, unpack, type State } from '../../src/rules'
 import { replay } from '../../src/ready'
 import type { GameFile } from '../../src/runtime/process'
 import type { ToRules } from '../../src/shared/envelopes'
@@ -114,9 +114,9 @@ test('ciò che si salva si riapre uguale e continua come se non si fosse mai chi
   say({ kind: 'save', n: 3, page: PAGE })
   const { n, bytes, summary } = only('saved')
   assert.equal(n, 3)
-  assert.deepEqual(summary, { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: SEVEN + 500, balance: 150_000, level: 1, format: 1, build: 'prova' })
+  assert.deepEqual(summary, { shop: 'Da Marta', symbol: 3, main: 24, second: 9, now: SEVEN + 500, balance: 150_000, level: 1, format: FORMAT, build: 'prova' })
   const { format, build, game, page } = fileOf(bytes)
-  assert.deepEqual({ format, build, game, page }, { format: 1, build: 'prova', game: 'prova-1', page: PAGE })
+  assert.deepEqual({ format, build, game, page }, { format: FORMAT, build: 'prova', game: 'prova-1', page: PAGE })
 
   const again = nodeRules()
   again.say(reopen(bytes))
@@ -136,10 +136,10 @@ test('una partita che non si apre resta com’è, dice perché, e dopo se ne pu�
   // un byte rovinato nel nome del negozio: il testo si leggerebbe ancora, ma non è più quello
   const spoiled = whole.slice()
   spoiled[good.indexOf('Da Marta')] = 255
-  assert.ok(good.includes('"format":1,') && good.includes('"balance":150000,'))
+  assert.ok(good.includes(`"format":${FORMAT},`) && good.includes('"balance":150000,'))
   for (const [why, bytes] of [
     ['broken', text('{ non è un file')], ['broken', new Uint8Array([255, 254, 123])], ['broken', text('null')], ['broken', text('{}')], ['broken', text(good.slice(0, 200))], ['broken', spoiled],
-    ['broken', text(good.replace('"balance":150000,', '"balance":150001,'))], ['newer', text(good.replace('"format":1,', '"format":2,'))],
+    ['broken', text(good.replace('"balance":150000,', '"balance":150001,'))], ['newer', text(good.replace(`"format":${FORMAT},`, `"format":${FORMAT + 1},`))],
   ] as const) {
     const { rules, say, only, errors } = nodeRules()
     say(reopen(bytes))

@@ -208,7 +208,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 ## Posare un arredo
 
-**CO-40 · La sagoma.** Con «Compra» il tablet si abbassa e la sagoma semitrasparente dell'arredo segue il puntatore sul pavimento, nella stessa scena. Telecamera, zoom e griglia restano a disposizione. `fase 1 · guida 8 e 9`
+**CO-40 · La sagoma.** Con «Compra» il tablet si abbassa e la sagoma semitrasparente dell'arredo segue il puntatore sul pavimento, nella stessa scena. Telecamera, zoom e griglia restano a disposizione. Se si punta un muro, l'arredo va nella casella lì davanti e gli dà le spalle da solo. 💡 `fase 1 · guida 8 e 9`
 
 **CO-41 · Verde o rossa.** Se il posto va bene la sagoma è verde, con un segno di spunta. Se non va bene è rossa e si legge il motivo. Il controllo si rifà a ogni movimento e a ogni rotazione. `fase 1 · guida 9`
 
@@ -262,7 +262,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-50 · 💡 Le persone non bloccano una posa.** Chi sta dove arriva un pacco, un arredo o una porzione di edificio, o dove sparisce il pavimento, si sposta sulla casella libera più vicina da cui può uscire. Si sposta anche chi, da dove si trova, non potrebbe più uscire; lo stesso vale per una spesa abbandonata. Succede a ogni posa, arrivo di un pacco, spostamento, vendita e lavoro sull'edificio. `fase 1 · guida 9`
 
-**CO-124 · 💡 Dove finisce chi viene spostato.** La distanza si conta in righe più colonne, anche attraverso arredi e muri; a parità vince la casella più a nord, poi quella più a ovest. Va bene solo una casella dello stesso piano dove quella persona può andare (CO-12), da cui c'è una via fino a un ingresso e, dalla fase 2, dove non c'è già qualcuno (CL-78); chi un attimo prima era nell'edificio resta dentro, chi era fuori resta fuori. Da lì la persona ricalcola la strada e continua (CO-53). `fase 1 · guida 9`
+**CO-124 · 💡 Dove finisce chi viene spostato.** La distanza si conta in righe più colonne, anche attraverso arredi e muri; a parità vince la casella più a nord, poi quella più a ovest. Va bene solo una casella dello stesso piano dove quella persona può andare (CO-12), e da cui c'è una via fino a un ingresso, anche se lì c'è già qualcuno (CL-78); chi un attimo prima era nell'edificio resta dentro, chi era fuori resta fuori. Da lì la persona ricalcola la strada e continua (CO-53). `fase 1 · guida 9`
 
 **CO-125 · 💡 Una casella chiusa è permessa.** Se le vie di CO-51 restano aperte, un gruppo di caselle può restare chiuso da tutte le parti. Nessuno ci va, non si sporca e non conta nella pulizia (SQ-129). `fase 1 · guida 42`
 
@@ -277,7 +277,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Auto | Dalla strada, ogni posto auto già collegato (CO-85), tranne quello che si sta spostando o vendendo; e ritorno | Corsie, secondo il senso (CO-83) |
 | Camion | Dalla strada, lo scarico | Asfalto largo almeno 4 caselle (CO-86) |
 
-**CO-52 · Basta una casella.** Una via per chi va a piedi è aperta se è larga almeno una casella, camminando in quattro direzioni (PA-115). Quanto si rallenta nei passaggi stretti lo dice il cap. 4. `fase 1 · guida 42`
+**CO-52 · Basta una casella.** Una via per chi va a piedi è aperta se è larga almeno una casella, camminando in quattro direzioni (PA-115). In un passaggio stretto non si rallenta: le persone si attraversano (CL-78). `fase 1 · guida 42 · dec. 77`
 
 **CO-53 · Chi cammina cambia strada.** Dopo ogni posa, arrivo di un pacco, spostamento, vendita o lavoro tutti ricalcolano subito il percorso. `fase 1 · guida 42`
 
@@ -409,6 +409,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Mettere un divisorio, un muretto o una parete di vetro | Dividerebbe in due stanze un pezzo largo più di un bordo | «Prima togli: Ingresso» |
 | Mettere un pezzo di muro | Ce n'è già uno uguale, anche solo in parte | «Qui c'è già: Vetrata nel muro esterno» |
 | Mettere un pezzo di muro dentro | Passa sotto un arredo | «Qui c'è già: Frigorifero a una porta 1» |
+| Dipingere un pavimento | È all'aperto, come lo scarico (CO-115) | «Fuori si dipingono solo i muri» |
 | Un lavoro qualunque, anche cambiare uso a una stanza | Non resterebbe nessun ingresso | «Serve almeno un ingresso» |
 | Cambiare uso a una stanza | Ci sono clienti dentro | «Ci sono clienti in questa stanza» |
 | Cambiare uso a una stanza | Un arredo non può starci | «Non può stare nel retro: Cassa 1» |
@@ -542,7 +543,11 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-115 · Pareti e pavimenti.** Si trascina il pennello su più pezzi di muro o su più caselle di pavimento, oppure si sceglie la stanza intera. È l'unico lavoro che si fa trascinando, e solo con le tinte. I rivestimenti si pagano, quindi non si trascinano: sui pavimenti si mettono a porzioni (CO-23), solo nella stanza in cui si clicca; sui muri un lato per clic. `fase 1 · guida 26, dec. 47`
 
-**CO-116 · Il contagocce.** Copia il colore di una parte e lo mette su un'altra: il verde di uno scaffale sulla vetrina dei salumi. Nella fase 1 vale fra pareti e pavimenti. `fase 1 · guida 26, dec. 47`
+- **«Tutta la stanza» indicando un muro da fuori è tutto l'esterno.** Prima del clic la riga lo contorna tutto, anche le pareti che si guardano di sbieco. *Perché: lato per lato bisognerebbe girare intorno al negozio, e un esterno a pezzi di tinte diverse non lo vuole nessuno.* 💡 Approvato dal direttore il 27/12.
+- **Fuori si dipingono solo i muri.** Il terreno no, e nemmeno lo scarico, che è all'aperto. Chi ci clicca legge il motivo (CO-80); trascinando fin lì, quelle caselle si saltano. *Perché: lo scarico ha le sue strisce, e colorarlo da solo lascerebbe una macchia in mezzo al piazzale.* 💡 Approvato dal direttore il 27/12.
+- **Un pezzo largo più di un bordo prende una tinta sola:** toccandone metà si colora tutto. 💡
+
+**CO-116 · Il contagocce.** Copia il colore di una parte e lo mette su un'altra: il verde di uno scaffale sulla vetrina dei salumi. Nella fase 1 vale fra pareti e pavimenti. Copia la tinta che si vede, anche di una parte mai dipinta: il grigio con cui nasce il pavimento, messo su una parete, resta quel grigio. `fase 1 · guida 26, dec. 47`
 
 **CO-117 · Un oggetto, una selezione, un reparto.** Si sceglie che cosa dipingere, poi il colore si applica a tutto insieme. `fase 4 · guida 26`
 
@@ -643,7 +648,7 @@ Tre posti auto in (4, 8), (4, 11) e (4, 14), con il davanti a ovest, sono colleg
 | 23 | CO-01, CO-02, CO-46 | Il confronto fra uno scaffale grande e due piccoli: ME-E2. L'attrattiva: cap. 4 |
 | 25 | CO-47, CO-78, CO-79, CO-134, CO-110, CO-111, CO-121, CO-122 | Quale modello conviene: è un consiglio, va nel manuale (cap. 8) |
 | 26 | CO-112–CO-121 | – |
-| 42 | CO-51–CO-53, CO-125 | Che cosa succede con 1, 2, 3 o 4 caselle, chi cede il passo e l'effetto sul parcheggio: cap. 4 |
+| 42 | CO-51–CO-53, CO-125 | Quanto conta la larghezza delle corsie, e l'effetto sul parcheggio: cap. 4 |
 | 60 | CO-14–CO-18, CO-126, CO-81–CO-93, CO-129 | I prezzi dei singoli pezzi: catalogo |
 | 118 | CO-22 | La costruzione in serie: resta fuori anche da qui (dec. 40) |
 | Altre | CO-123 (7 e 26), CO-82, CO-83, CO-86, CO-87 (47), CO-105 (54 e 55), CO-09 (58), CO-38 (59), CO-108, CO-107 (84), CO-91 (87), CO-77 (28 e 97) | – |

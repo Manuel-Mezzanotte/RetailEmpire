@@ -31,7 +31,7 @@ export function bellOf(state: State): Bell {
 /** Dove porta un clic. Uno finito può non portare più da nessuna parte, se l'arredo non c'è più. */
 function wayTo(state: State, notice: NoticeState): GoTo {
   switch (notice.code) {
-    case 'checkout.bags': return whereToGet(state, notice.data, PAPER_BAGS) ?? toPiece(state, notice.about)
+    case 'checkout.bags': return notice.data.then === 'serve' ? toPiece(state, notice.data.other.id) : whereToGet(state, notice.data, PAPER_BAGS) ?? toPiece(state, notice.about)
     case 'product.missing': return whereToGet(state, notice.data, notice.about) ?? toMissing(state, notice.about)
     case 'shop.nothingToSell': {
       const [first] = displaysOf(state)

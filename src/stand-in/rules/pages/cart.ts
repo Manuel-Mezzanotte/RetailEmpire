@@ -38,22 +38,24 @@ const isOrder = (lines: readonly OrderLine[]): boolean =>
 export function cartOf(shop: FakeShop, cart: readonly OrderLine[]): CartPage | null {
   if (!isOrder(cart)) return null
   const crates = cart.flatMap(({ product, crates: many }) => Array.from({ length: many }, () => product)), lines = inLines(crates).map((line) => lineOf(line.product, line.crates))
-  // un collo alla volta, nell'ordine in cui sono entrati: chi non trova posto si salta, e si prova con quello dopo (ME-32)
-  const stores = Stores.later(shop)
+  const bags = Object.values(whereIs(shop, PAPER_BAGS)).some((units) => units > 0), first = bags ? -1 : crates.indexOf(PAPER_BAGS)
+  // un collo alla volta, nell'ordine in cui sono entrati: chi non trova posto si salta, e si prova con quello dopo; se di buste non ce n'è,
+  // un loro collo viene prima di tutti (ME-32)
+  const stores = Stores.later(shop), turns = first < 0 ? crates : [PAPER_BAGS, ...crates.toSpliced(first, 1)]
   let stockroom = 0
-  const fitting = crates.filter((product) => {
+  const fitting = turns.filter((product) => {
     const { left, dock } = stores.put(product, getGoods(product).crate)
     // uno diviso conta allo scarico: è lì che poi lo si vede
     if (!dock && !left) stockroom++
     return left === 0
   })
   const goods = lines.reduce((sum, { cost }) => sum + cost, 0), transport = crates.length ? TRANSPORT.order + crates.length * TRANSPORT.crate : 0, total = goods + transport
-  const missing = total - shop.balance, isAll = fitting.length === crates.length, bags = Object.values(whereIs(shop, PAPER_BAGS)).some((units) => units > 0)
+  const missing = total - shop.balance, isAll = fitting.length === crates.length
   const pay: Reason | null = !crates.length ? { code: 'impossible' }
     : !isAll ? { code: 'order.noRoom', crates: crates.length - fitting.length, fits: fitting.length } : missing > 0 ? { code: 'money.short', missing } : null
   return {
     page, at: shop.now, lines, crates: crates.length, units: lines.reduce((sum, { units }) => sum + units, 0), goods, transport, total, after: missing > 0 ? null : -missing,
-    arrivals: crates.length ? [{ at: shop.nextArrival, crates: crates.length }] : [], stockroom, dock: fitting.length - stockroom, smaller: isAll ? null : inLines(fitting),
+    arrivals: crates.length ? [{ at: shop.nextArrival, crates: crates.length }] : [], stockroom, dock: fitting.length - stockroom, smaller: isAll ? null : inLines(lines.flatMap((line) => fitting.filter((product) => product === line.product))),
     lacking: lackingIn(shop, lines.map(({ product }) => product)), withoutBags: crates.length > 0 && !bags && !crates.includes(PAPER_BAGS), short: null, can: { pay },
   }
 }

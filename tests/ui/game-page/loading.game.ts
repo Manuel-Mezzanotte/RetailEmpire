@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Page } from 'playwright-core'
+import { FORMAT } from '@/rules'
 import { button, inMenu } from '../entry/entry-page'
 import { imagesKept, inShop, withNewGame } from '../entry/new-game-page'
 import { answers, backToMenu, createGame, fileIn, load, nextSave, question, read, realDate, saveElsewhere, slot, slotsOf } from './saves-page'
@@ -134,7 +135,7 @@ test('PA-119, SC-191: al posto di «Carica» si legge perché una copia non si a
 test('PA-119, PA-97: una partita di una versione che non si sa convertire non si apre nemmeno dopo aver risposto, e quella dello slot 1 resta dov’è', async () => {
   await withNewGame(async (page) => {
     const { save } = await createGame(page, 'Via Roma'), written = JSON.parse(gunzipSync(await fileIn(page, 1)).toString()) as { readonly format: number }
-    assert.equal(written.format, 1)
+    assert.equal(written.format, FORMAT)
     const old = await saveElsewhere(page, 2, { ...FRIDAY, format: 0, file: new Uint8Array(gzipSync(JSON.stringify({ ...written, format: 0 }))) })
     const broken = await saveElsewhere(page, 3, { ...FRIDAY, file: new Uint8Array(gzipSync('rotta')) })
     await backToMenu(page)

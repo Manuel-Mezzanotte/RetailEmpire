@@ -156,7 +156,7 @@ deploy/               la messa online, dalla fase 5
 | `src/rules` | Regole | `shared`, `catalog` |
 | `src/runtime`, `src/ready` | Regole | `rules`, `catalog`, `shared` |
 | `art`, `public/models`, `scripts/models` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
-| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa. `scripts/world` usa anche `scripts/app/site.ts`. *Perché:* `world:limits` misura il gioco costruito, e lì c'è già chi lo costruisce, lo accende e lo spegne |
+| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa. `scripts/world` usa anche `site.ts` e `commands.ts` di `scripts/app`. *Perché:* `world:limits` misura il gioco costruito, e lì c'è già chi lo costruisce, lo accende e lo spegne, anche se lo si ferma a metà |
 | `src/audio`, `public/music`, `public/menu` | Negozio 3D | `shared` |
 | `src/text`, `public/fonts`, `public/manual` | Sito e tablet | `shared`, `catalog` |
 | `src/save` | Sito e tablet | `shared` |
@@ -339,7 +339,7 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 4. Si guarda se in questo browser c'è una copia che il sito non ha, e la si manda ([salvataggi.md](tecnica/salvataggi.md), 5).
 5. Menu, con la partita ferma.
 6. «Scarico i modelli»: solo quelli che servono a quella partita. Se manca la rete, se il sito risponde con un errore o se per dieci secondi non arriva niente, si ferma e propone «Riprova» (SC-25): il salvataggio non viene toccato. Se un modello è il sito a non averlo (404), si apre lo stesso con una scatola al suo posto. Il perché è in [negozio-3d.md](tecnica/negozio-3d.md), 4.1.
-7. «Preparo il negozio»: si apre la partita. Prima pianta e arredi, poi merce, poi persone; per ultimi strade, file e prenotazioni, che si ricavano. Intanto si disegna una volta tutto ciò che servirà, per non avere scatti dopo.
+7. «Preparo il negozio»: si apre la partita. Prima pianta e arredi, poi merce, poi persone; per ultimi strade e file, che si ricavano. Intanto si disegna una volta tutto ciò che servirà, per non avere scatti dopo.
 8. Il negozio compare, in pausa (PA-48).
 
 ---
@@ -441,9 +441,10 @@ Tutti qui, tranne quelli del disegno e dei modelli, che sono in [negozio-3d.md](
 | Il primo passo dopo aver posato un arredo, con le strade da rifare | 40 ms | 9,7; il più lungo 15,6 |
 | Controllare le vie mentre la sagoma si muove | 4 ms | 0,04; il più lungo 0,5 |
 | Una giornata intera da ipermercato, circa 1.120 gruppi | 5 s | 1,2 |
-| Il salto di 12 ore (PA-84) | 5 s | meno di 1 |
+| Il salto di 12 ore (PA-84) | 5 s | meno di 1; con le regole vere 0,03 nel lotto di partenza pieno, 0,06 con cento scaffali vuoti |
 | Regole ferme mentre si prepara un salvataggio | 80 ms | 35–41, con 5 MB di testo |
 | Riaprire ciò che si salva, prima di mandarlo, con cento scaffali e 400 clienti | 20 ms | 2,2, con le regole vere |
+| Leggere una pagina del tablet, con cento scaffali in magazzino e dieci consegne in viaggio | 20 ms | «Magazzino» 10, con le regole vere; la scheda di un arredo 0,4 |
 | Comprimere un salvataggio, nel suo processo | 500 ms | 113–126, con 5 MB di testo |
 | Un messaggio alla vista | 4 kB | 1,6 di solito, 2,5 al massimo |
 | Ritardo fra un messaggio e il seguente, anche mentre si salva | 150 ms | 111 al massimo |
@@ -723,6 +724,8 @@ Un prototipo in JavaScript, che non fa parte del gioco: tre piani, scaffali, cas
 
 Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi, anche chi ha controllato questi documenti. Le tabelle sono quelle di dopo le sue correzioni.
 
+**In queste prove le persone si ostacolavano:** una per casella, con chi cede il passo. Dalla decisione 77 si attraversano. Un passo ha quindi meno da fare, e i tempi qui sotto dovrebbero solo scendere ❓.
+
 **Quanto dura un passo**, con in più 40 dipendenti che si muovono:
 
 | Clienti insieme | Tre piani da 60×40, 6 casse: media · 99 su 100 · il più lungo | Isolato intero, 120×84 su tre piani, 16 casse |
@@ -732,7 +735,7 @@ Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi
 | 200 | 0,05 · 0,21 · 1,1 ms | 0,10 · 0,70 · 3,7 ms |
 | 400 | 0,11 · 0,30 · 2,1 ms | 0,18 · 0,82 · 3,0 ms |
 
-- Mai due persone sulla stessa casella. Nel motore di Chrome e in quello di Safari i tempi cambiano di un decimo.
+- Nel motore di Chrome e in quello di Safari i tempi cambiano di un decimo.
 - **Una giornata da ipermercato**, circa 1.120 gruppi e fino a 250 insieme, si rigioca in 1,0-1,2 secondi. Una da negozietto in 1,6 millesimi.
 
 **Stesso inizio, stesse mosse, stessa partita**, su tre semi diversi. Danno la stessa impronta: due giornate rifatte; una salvata a metà e riaperta; una salvata e riaperta 149 volte; la stessa giornata in Node, nel motore di Chrome e in quello di Safari. Con due casse chiuse dalle 17 arrivano gli stessi gruppi, con le stesse liste, la stessa pazienza e gli stessi soldi, e il risultato cambia: è ciò che chiede CL-13.
@@ -750,9 +753,9 @@ Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi
 
 **Le strade.** Una mappa delle distanze di 2.400 caselle si calcola in 0,05 ms, e dà la stessa strada di una ricerca completa in 327 casi su 327. Tenerne in memoria al massimo mille costa 39 MB e un passo medio di 0,40 ms con 400 clienti sparsi nell'isolato. Con cento il passo sale a 7,9 ms, senza limite scende a 0,14 ma servono 92 MB.
 
-**La folla.** Circa duemila sabati pieni, con le piante e le visite dei capitoli 4 e 5, e quasi 800.000 gruppi: 1.088 con le prime liste della spesa, 960 con quelle di oggi, che sono più lunghe. **Nessuno è rimasto dentro, e mai due persone sulla stessa casella.** La tabella è quella di oggi, l'ha rifatta con lo stesso programma chi ha controllato il capitolo 4. Non conta la pazienza, né chi alla chiusura smette di cercare (CL-142): nel gioco vero si esce prima. «Senza ostacoli» è quanto durerebbe la visita se le persone si attraversassero.
+**La folla: perché le persone si attraversano** (decisione 77). Sono le misure di quando si ostacolavano. Circa duemila sabati pieni, con le piante e le visite dei capitoli 4 e 5, e quasi 800.000 gruppi: 1.088 con le prime liste della spesa, 960 con quelle di oggi, che sono più lunghe. Nessuno è rimasto dentro, ma in tanti casi ci voleva troppo. La tabella è quella di oggi, l'ha rifatta con lo stesso programma chi ha controllato il capitolo 4. Non conta la pazienza, né chi alla chiusura smette di cercare (CL-142): nel gioco vero si esce prima. «Senza ostacoli» è quanto dura la visita se le persone si attraversano, cioè nel gioco di adesso.
 
-| Negozio e larghezza delle corsie | Visita senza ostacoli | Visita vera | Vuoto, al più tardi, dopo la chiusura | Lo stesso, con corsie senza uscita |
+| Negozio e larghezza delle corsie | Visita senza ostacoli | Visita con gli ostacoli | Vuoto, al più tardi, dopo la chiusura | Lo stesso, con corsie senza uscita |
 |---|---|---|---|---|
 | Minimarket, 1 casella | 33 min | 53 min | 1,5 ore | 2,1 ore |
 | Minimarket, 2 · 3 · 4 | 32 · 32 · 32 | 35 · 35 · 36 | 1,0 · 1,0 · 0,9 | 1,1 · 0,9 · 0,9 |
@@ -761,10 +764,9 @@ Folla, salvataggi e «stessa partita» li ha rifatti da zero, con programmi suoi
 | Ipermercato, 1 casella | 96 | 343 | 11,0 | 16,7 |
 | Ipermercato, 2 · 3 · 4 | 100 · 97 · 97 | 173 · 147 · 142 | 6,4 · 4,7 · 5,7 | 9,3 · 6,8 · 5,5 |
 
-- Con corsie da una casella si passa sempre, ma piano: chi le costruisce se ne accorge dai suoi clienti.
+- **Con corsie da una casella** la visita durava il 280% in più nel Supermercato e il 255% nell'Ipermercato, che con corsie senza uscita poteva metterci quasi diciassette ore a svuotarsi. Anche con corsie da due durava il 70% in più nel primo, il 75% nel secondo.
 - Nella prova peggiore, con corsie da due caselle in su, il Supermercato si svuota dopo 5,5 ore e l'Ipermercato dopo 6,9. Con le prime liste bastavano circa due ore e quattro. Un secondo programma, scritto a parte, dice la stessa cosa.
-- **L'ordine delle precedenze non fa giri:** confrontate 78 persone in ogni situazione, a due a due e a tre a tre.
-- Con le regole scritte all'inizio nei capitoli, quattro ore dopo la chiusura c'erano ancora dentro fino a 316 gruppi. Che cosa è cambiato è in [regole.md](tecnica/regole.md), 9.
+- Con le regole scritte all'inizio nei capitoli, quattro ore dopo la chiusura c'erano ancora dentro fino a 316 gruppi. Per non bloccarli servivano cinque modi di fare un passo, un ordine delle precedenze e la strada di ognuno nel salvataggio.
 
 **I salvataggi non si perdono.** Storie a caso con due computer e fino a tre finestre: richieste e risposte che si perdono o arrivano minuti dopo, ore senza rete, schede chiuse di colpo, computer che si addormentano, «Esci», «Continua», caricamenti dal menu e mentre si gioca, slot eliminati, il sito tornato alla notte prima. 20.000 storie per riga, circa 1,4 milioni di invii ognuna. «Danno» vuol dire una copia sparita, o tornata, senza che il giocatore l'abbia scelto.
 
@@ -811,7 +813,7 @@ La guida descrive un gioco fatto con Godot. Qui conta che cosa deve succedere, n
 | 102 | Il frigo 017 si fa per primo e si prova salvando e riaprendo | Blender guidato da programmi, `.glb` | [modelli.md](tecnica/modelli.md) |
 | 103 | Un controllo segnala codici doppi, forme e miniature mancanti | – | 4; [modelli.md](tecnica/modelli.md), 7 |
 | 104 | Un gruppo ha sempre lo stesso aspetto | Si salvano solo il seme e l'edizione del guardaroba: l'aspetto si ricalcola | [regole.md](tecnica/regole.md), 4; [formati.md](tecnica/formati.md), 4 |
-| 105 | Il posto davanti al frigo si prenota, il pezzo passa di mano una volta sola | «Distribuire i calcoli nel tempo» non serve: un passo dura 0,2 ms su 100 ✅ | [regole.md](tecnica/regole.md), 6 e 9 |
+| 105 | Davanti al frigo prendono tutti insieme (decisione 77), il pezzo passa di mano una volta sola | «Distribuire i calcoli nel tempo» non serve: un passo dura 0,2 ms su 100 ✅ | [regole.md](tecnica/regole.md), 6 e 9 |
 | 106 | Una casella è un metro; una cosa per commit; di ogni versione si scrive com'è fatta | `tools/`, `game/`, `web/` diventano `art/`, `scripts/`, `src/` | 3 e 14 |
 | 107 | Lingua prima dell'accesso, controllo del browser prima dei modelli, scaricare e preparare sono due passi distinti, «Riprova» | – | 7 |
 | 108 | Ogni versione ha indirizzi nuovi; mai mescolare file di versioni diverse; si ricarica dopo aver salvato | L'impronta di ogni file al posto di una cartella `r42` | 14 |

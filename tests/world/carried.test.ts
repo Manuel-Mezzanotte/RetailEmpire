@@ -291,7 +291,7 @@ const before = new Map<string, number>()
 
 test('decisione 64: aprendo il negozio a metà di un gesto non riparte un pezzo già preso', async () => {
   // in questi due istanti uno solo sta prendendo qualcosa dal frigo, da più di due secondi
-  for (const from of [44.6, 112.4]) {
+  for (const from of [44.6, 112]) {
     const shop = await runningShop(from), { motion, rows, clock } = shop.play
     shop.run(FRAME * 2)
     const takers = [...rows.values()].filter((row) => motion.action(row) === ACTION.take).map((row) => clock.time - motion.start(row))
@@ -312,9 +312,9 @@ test('AS-89: chi se ne va porta con sé il collo: a terra non resta niente', asy
 })
 
 test('AS-90: la busta sta nella mano sinistra, e camminando non tocca mai terra', async () => {
-  const people = await diskModels().people(), { plainBag } = await import('../../src/world/bag'), { HANGS } = await import('../../src/world/people')
-  assert.ok(people)
-  const { near } = plainBag(people), { bones, poses, clips, palms: [palm] } = people, hand = bones.indexOf('hand_l')
+  const people = await diskModels().people(), { HANGS } = await import('../../src/world/people'), near = people?.pieces.get(BAG)?.near
+  assert.ok(people && near)
+  const { bones, poses, clips, palms: [palm] } = people, hand = bones.indexOf('hand_l')
   const ys = Array.from({ length: near.at.length / 3 }, (_, i) => near.at[i * 3 + 1])
   for (let i = 0; i < ys.length; i++) {
     assert.equal(near.data[i * 4 + 3], HANGS, 'ogni punto pende: segue il palmo senza girare')

@@ -1,25 +1,28 @@
-// La cassa (PA-33…35, CL-86, CL-92, CL-159, CL-160): il proprietario serve, un cliente dopo l'altro. I clienti li mette la prova, con la
+// La cassa (PA-33…35, CL-86, CL-92, CL-93, CL-159, CL-160): il proprietario serve, un cliente dopo l'altro. I clienti li mette la prova, con la
 // spesa già fatta e la merce presa davvero da un ripiano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { PAPER_BAGS } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, readPage, snapshot, takeFrame, unpack, type State } from '../../src/rules'
-import { goToCheckout, isInPlace } from '../../src/rules/checkout/line'
-import { moveUnits } from '../../src/rules/goods/move'
+import { goToCheckout, isInPlace, waitsAt } from '../../src/rules/checkout/line'
+import { moveUnits, type Where } from '../../src/rules/goods/move'
 import { openNow } from '../../src/rules/hours/opening'
+import { pay } from '../../src/rules/money/pay'
 import { ownerOf } from '../../src/rules/people/owner'
 import { getById, type PersonState, type Scanning } from '../../src/rules/state'
 import { taskOf } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import type { Id } from '../../src/shared/basics'
+import type { OwnerWork } from '../../src/shared/commands'
 import { ACTION, readSegments } from '../../src/shared/frame'
 import type { CheckoutPage } from '../../src/shared/pages/checkout'
 import type { NoticesPage } from '../../src/shared/pages/notices'
+import type { OwnerPage } from '../../src/shared/pages/owner'
 import { sayNotice } from '../../src/text'
-import { restock } from './errands'
+import { label, restock } from './errands'
 import { E, S, put } from './placing'
-import { go, inLot, must, newShop, pass, sound } from './shop'
-import { toDock, toShelf } from './stock'
+import { go, inLot, must, newShop, order, pass, sound } from './shop'
+import { atDock, toDock, toHand, toShelf } from './stock'
 import { come } from './visits'
 
 const MILK = 'fresh-milk'
@@ -47,8 +50,8 @@ const milkOf = (state: State, fridge: Id): number => getById(state.furniture, fr
 const bagsAt = (state: State, till: Id): number => getById(state.furniture, till, 'la cassa').shelves[0].units
 const sales = (state: State) => state.money.rows.filter(({ kind }) => kind === 'sale')
 /** Un passo alla volta, finché succede. */
-function until(state: State, happens: () => boolean): void {
-  for (let steps = 0; !happens(); steps++) { assert.ok(steps < 600, 'non succede mai'); pass(state, 0.1) }
+function until(state: State, happens: () => boolean, most = 600): void {
+  for (let steps = 0; !happens(); steps++) { assert.ok(steps < most, 'non succede mai'); pass(state, 0.1) }
 }
 
 test('CL-92: un cliente compra una bottiglia di latte delle 24: ne restano 23, entra 1,60 €, uno scontrino solo, una busta in meno, 2 XP', () => {
@@ -80,6 +83,31 @@ test('CL-86: passare la spesa dura 0,25 minuti a pezzo, almeno 1,2; poi il clien
   }
 })
 
+test('PA-33, SC-59: a metà di uno scontrino, qualunque cosa gli si chieda, la scheda del proprietario dice che lo finisce; poi dice quello che fa', () => {
+  const orders: readonly (readonly [string, (state: State, shelf: Id) => void, unknown, unknown])[] = [
+    ['si ferma', (state) => must(state, { do: 'owner.stop' }), { code: 'impossible' }, { code: 'owner.idle' }],
+    ['va da un’altra parte', (state) => must(state, go(3, 9)), null, { code: 'owner.going' }],
+    ['va a rifornire', (state, shelf) => must(state, restock(shelf, 1)), null, { code: 'owner.restock', product: 'rice' }],
+  ]
+  for (const [what, give, stop, then] of orders) {
+    const { state, fridge, till } = shop(), owner = ownerOf(state), shelf = put(state, ['wall-shelf-small', 5, 2, S]), card = () => readPage(state, { page: 'owner' }) as OwnerPage
+    const { model, number } = getById(state.furniture, till, 'la cassa'), here = { id: till, model, number }
+    label(state, shelf, 'rice')
+    toDock(state, 0, 'rice', 10)
+    shopper(state, fridge)
+    serve(state, till)
+    until(state, () => owner.gesture !== null)
+    assert.deepEqual(card().says, { code: 'owner.serve', furniture: here })
+    give(state, shelf)
+    until(state, () => {
+      if (sales(state).length > 0) return true
+      assert.deepEqual([card().says, card().can.stop], [{ code: 'owner.finishing', furniture: here }, stop], what)
+      return false
+    })
+    assert.deepEqual(card().says, then, what)
+  }
+})
+
 test('CL-159: una busta ogni dieci pezzi, per eccesso; se ne restano meno bastano quelle', () => {
   for (const [units, bags, left] of [[10, 100, 99], [11, 100, 98], [21, 3, 0], [21, 1, 0]] as const) {
     const { state, fridge, till } = shop(bags)
@@ -102,6 +130,70 @@ test('PA-34: serve un cliente dopo l’altro, e resta alla cassa anche a fila vu
   assert.deepEqual([inLot(owner.cell), taskOf(state, owner)?.work, state.people.length], [[8, 9], { kind: 'serve', station: till }, 1])
   shopper(state, fridge)
   until(state, () => sales(state).length === 4)
+})
+
+test('PA-35: il proprietario fa ogni lavoro da solo, il primo giorno come dopo un mese', () => {
+  for (const day of [1, 31]) {
+    const { state, fridge, till } = shop(20), owner = ownerOf(state)
+    advance(state, (day - 1) * 1_440_000 + 420_000)
+    const rack = put(state, ['cold-storage-rack', 15, 2, S]), box = put(state, ['wall-shelf-small', 6, 2, S], 'parcel'), full = (): number => milkOf(state, fridge)
+    const done = (what: string, work: OwnerWork, happened: () => boolean): void => {
+      must(state, { do: 'owner.work', work })
+      assert.deepEqual(state.tasks.map(({ who }) => who), [owner.id], `giorno ${day}, ${what}: lo fa lui`)
+      for (let minute = 0; !happened(); minute++) { assert.ok(minute < 60, `giorno ${day}: non finisce mai, ${what}`); pass(state, 1) }
+    }
+    // a ogni lavoro la sua prova: se ne nasce uno nuovo qui non torna più, e va aggiunto
+    const jobs: Record<OwnerWork['kind'], () => void> = {
+      build: () => done('monta', { kind: 'build', furniture: box }, () => getById(state.furniture, box, 'lo scaffale').state === 'ready'),
+      takeBack: () => done('riporta in magazzino', { kind: 'takeBack', furniture: fridge, shelves: [1] }, () => full() === 16 && owner.goods.length === 0),
+      restock: () => done('rifornisce', { kind: 'restock', furniture: fridge, shelves: [1] }, () => full() === 24),
+      restockProduct: () => {
+        toDock(state, 0, PAPER_BAGS, 100)
+        done('rifornisce tutti', { kind: 'restockProduct', product: PAPER_BAGS }, () => bagsAt(state, till) === 120)
+      },
+      store: () => {
+        toDock(state, 0, MILK, 12)
+        done('porta in magazzino', { kind: 'store' }, () => state.dock[0] === null && owner.goods.length === 0)
+      },
+      putBack: () => {
+        must(state, { do: 'owner.stop' })
+        toHand(state, MILK, 6)
+        done('rimette a posto', { kind: 'putBack' }, () => owner.goods.length === 0)
+      },
+      serve: () => {
+        shopper(state, fridge)
+        done('serve', { kind: 'serve', station: till }, () => sales(state).length === 1)
+      },
+    }
+    for (const kind of ['build', 'takeBack', 'restock', 'restockProduct', 'store', 'putBack', 'serve'] as const) jobs[kind]()
+    const stored = getById(state.furniture, rack, 'lo scaffale del magazzino').shelves.reduce((sum, { units }) => sum + units, 0)
+    assert.deepEqual([stored, atDock(state).filter((spot) => spot !== null)], [12, [[MILK, 6]]], 'il collo in magazzino, e ciò che aveva in mano dov’era prima')
+  }
+})
+
+test('CL-64: alla cassa paga il prezzo che ha visto, anche se intanto il giocatore l’ha cambiato', () => {
+  const { state, fridge, till } = shop(), { balance } = state.money
+  shopper(state, fridge, 2, 160)
+  must(state, { do: 'price.set', product: MILK, price: 250 })
+  shopper(state, fridge, 1, 250)
+  serve(state, till)
+  until(state, () => sales(state).length === 1)
+  must(state, { do: 'price.set', product: MILK, price: 90 })
+  until(state, () => sales(state).length === 2)
+  assert.deepEqual([sales(state).map(({ amount }) => amount), state.money.balance - balance], [[320, 250], 570])
+})
+
+test('CL-93: dopo il pagamento la spesa non torna più indietro, e i soldi restano: né un reso né un rimborso', () => {
+  const { state, fridge, till } = shop(), { balance } = state.money, customer = shopper(state, fridge, 3)
+  serve(state, till)
+  until(state, () => sales(state).length > 0)
+  assert.deepEqual([customer.goods, state.money.balance - balance], [[], 480])
+  // il cliente e il proprietario non possono riprenderla, e nessun posto può riaverla
+  const places: readonly Where[] = [{ at: 'withCustomer', person: customer.id }, { at: 'carried', person: ownerOf(state).id }, { at: 'onShelf', furniture: fridge, shelf: 1 }, { at: 'atDock', crate: 0 }, { at: 'supplier' }]
+  for (const to of places) assert.throws(() => moveUnits(state, { product: MILK, units: 1, from: { at: 'sold' }, to }), /ME-03/, to.at)
+  // e fino a mezzanotte, mentre esce, il saldo non scende mai
+  while (state.now < 1_440_000) { advance(state, state.now + 1_000); assert.equal(state.money.balance - balance, 480) }
+  assert.deepEqual([state.people.length, sales(state).length, milkOf(state, fridge)], [1, 1, 21])
 })
 
 test('PA-33: uno scontrino cominciato si finisce sempre, qualunque ordine arrivi; poi si fa quello nuovo, e chi è in fila aspetta', () => {
@@ -151,6 +243,73 @@ test('CL-90: chi aspetta a una cassa chiusa va a quella in cui si comincia a ser
   serve(state, other)
   until(state, () => sales(state).length === 1)
   assert.deepEqual([bagsAt(state, till), bagsAt(state, other)], [100, 4])
+})
+
+test('CL-160: se nessuno serve da nessuna parte, una cassa con le buste viene prima di una senza, per chi arriva e per chi è già in fila', () => {
+  const { state, fridge, till } = shop(1), other = put(state, ['checkout-compact', 9, 4, E]), owner = ownerOf(state)
+  toShelf(state, other, 1, PAPER_BAGS, 5)
+  const waiting = (): Id[][] => [till, other].map((id) => state.lines.find(({ checkout }) => checkout === id)?.people.map(({ who }) => who) ?? [])
+  // tutti e tre alla prima, dove si serve; l'unica busta è per il primo
+  const [first, second, third] = [shopper(state, fridge), shopper(state, fridge), shopper(state, fridge)]
+  serve(state, till)
+  until(state, () => waiting()[0].length === 3)
+  assert.deepEqual(waiting(), [[first.id, second.id, third.id], []])
+  until(state, () => sales(state).length === 1)
+  assert.equal(bagsAt(state, till), 0)
+  pass(state, 15)
+  assert.deepEqual([waiting(), inLot(owner.cell)], [[[], [second.id, third.id]], [8, 9]], 'chi serviva resta dov’è, finché non glielo si dice')
+  // e chi arriva adesso non sceglie quella senza, anche se è più vicina
+  const fourth = shopper(state, fridge)
+  pass(state, 15)
+  assert.deepEqual(waiting(), [[], [second.id, third.id, fourth.id]])
+  serve(state, other)
+  until(state, () => sales(state).length === 4)
+  sound(state)
+})
+
+test('SC-131 e CL-160: finite le buste di una cassa, se un’altra ne ha l’avviso manda a servire lì; servita quella, o a negozio chiuso, dice di ordinarle', () => {
+  // fra due che ne hanno, quella che ne ha di più: qui l'ultima comprata
+  const { state, fridge, till } = shop(1), third = put(state, ['checkout-compact', 5, 9, E]), other = put(state, ['checkout-compact', 9, 4, E])
+  toShelf(state, other, 1, PAPER_BAGS, 61)
+  toShelf(state, third, 1, PAPER_BAGS, 60)
+  const its = () => (readPage(state, { page: 'notices' }) as NoticesPage).notices.find(({ code, about }) => code === 'checkout.bags' && about === till)!
+  const ordering = ['order', undefined, 'Ordina un collo di buste.', { page: { page: 'product', of: PAPER_BAGS } }]
+  const says = (): unknown => { const { then, other: where } = its().data; return [then, where, sayNotice(its(), 'it').second, its().goTo] }
+  openNow(state)
+  pass(state, 1)
+  assert.deepEqual(says(), ordering, 'finché una busta c’è si serve ancora qui')
+  shopper(state, fridge)
+  serve(state, till)
+  until(state, () => sales(state).length === 1)
+  must(state, { do: 'owner.stop' })
+  const two = ['serve', { id: other, model: 'checkout-compact', number: 3 }, 'Servi dove ci sono ancora buste: Cassa 3.', { furniture: other }]
+  assert.deepEqual(says(), two)
+  assert.equal(sayNotice(its(), 'en').second, 'Serve where there are still bags: Checkout 3.')
+  sound(state)
+  serve(state, other)
+  assert.deepEqual(says(), ordering, 'lì ci sta già andando: adesso c’è da ordinare')
+  must(state, { do: 'owner.stop' })
+  assert.deepEqual(says(), two)
+  must(state, { do: 'shop.close' })
+  assert.deepEqual([state.shop.state, says()], ['closing', two], 'chi è ancora dentro si può servire')
+  until(state, () => state.shop.state === 'closed')
+  pass(state, 1)
+  assert.deepEqual(says(), ordering, 'a negozio chiuso non c’è nessuno da servire')
+  // se stanno già arrivando si legge quando
+  openNow(state)
+  must(state, { do: 'goods.order', lines: [{ product: PAPER_BAGS, crates: 1 }], cost: 700 })
+  assert.equal(its().data.then, 'arrives')
+})
+
+test('CL-160: fra due casse senza buste si resta alla più vicina; appena un collo arriva all’altra ci si va, anche se non ci serve nessuno', () => {
+  const { state, fridge, till } = shop(0), other = put(state, ['checkout-compact', 9, 4, E]), customer = shopper(state, fridge)
+  pass(state, 15)
+  assert.equal(waitsAt(state, customer), till)
+  toDock(state, 0, PAPER_BAGS, 100)
+  must(state, restock(other, 1))
+  until(state, () => bagsAt(state, other) > 0)
+  pass(state, 15)
+  assert.equal(waitsAt(state, customer), other)
 })
 
 test('PA-31: «Servi» si rifiuta con il suo motivo se la cassa non c’è, non è pronta o non è una cassa', () => {
@@ -294,4 +453,32 @@ test('PA-119: salvata a metà di uno scontrino, la partita riparte e finisce ugu
     pass(played, 20)
     assert.deepEqual([sales(again).length, fingerprint(again)], [2, fingerprint(played)])
   }
+})
+
+/** Tre in fila, nemmeno una busta, tre euro, e si chiude. Un collo di buste ne costa sette. */
+function stranded(): ReturnType<typeof shop> {
+  const its = shop(0), { state, fridge } = its
+  getById(state.furniture, fridge, 'il frigo').paid = 100_000
+  openNow(state)
+  for (let i = 0; i < 3; i++) shopper(state, fridge)
+  pay(state, { kind: 'works', amount: 300 - state.money.balance, about: null })
+  pass(state, 30)
+  must(state, { do: 'shop.close' })
+  return its
+}
+const BAGS = { do: 'goods.order', lines: [{ product: PAPER_BAGS, crates: 1 }], cost: 700 } as const
+
+test('CL-160: in chiusura con la gente in fila, senza buste e senza i soldi per ordinarle, si vende un altro arredo: arrivano le buste e pagano tutti', () => {
+  const { state, fridge, till } = stranded()
+  assert.deepEqual([state.shop.state, order(state, BAGS)], ['closing', { ok: false, why: { code: 'money.short', missing: 400 } }])
+  assert.deepEqual(order(state, { do: 'furniture.sell', furniture: till, value: 0 }), { ok: false, why: { code: 'use.queue' } })
+  must(state, { do: 'furniture.sell', furniture: fridge, value: 30_000 })
+  must(state, BAGS)
+  until(state, () => state.dock.some((spot) => spot?.product === PAPER_BAGS), 3_000)
+  must(state, restock(till, 1))
+  until(state, () => bagsAt(state, till) > 0)
+  serve(state, till)
+  until(state, () => sales(state).length === 3)
+  assert.deepEqual([state.lines, bagsAt(state, till)], [[], 97])
+  sound(state)
 })

@@ -2,7 +2,7 @@
 import { getFurniture, getGoods } from '../../catalog'
 import type { SpaceLeft, StockroomPage } from '../../shared/pages/stockroom'
 import { whereIs } from '../goods/count'
-import { boardAfterArrivals } from '../goods/incoming'
+import { boardAfterArrivals, ifLabelled } from '../goods/incoming'
 import { racksOf } from '../goods/storage'
 import { named } from '../plan/names'
 import type { State } from '../state'
@@ -10,7 +10,7 @@ import { shelfCards } from './furniture'
 import { ALL_GOODS } from './order'
 
 export function stockroom(state: State): StockroomPage {
-  const where = whereIs(state), racks = racksOf(state), assigned = new Set(racks.flatMap(({ shelves }) => shelves.map(({ label }) => label)))
+  const where = whereIs(state), racks = racksOf(state), neededAt = ifLabelled(state), assigned = new Set(racks.flatMap(({ shelves }) => shelves.map(({ label }) => label)))
   const goods = ALL_GOODS.map(({ id }) => {
     const { inStockroom, atDock, inTransit } = where(id)
     return { product: id, stockroom: inStockroom, dock: atDock, coming: inTransit }
@@ -18,7 +18,7 @@ export function stockroom(state: State): StockroomPage {
   return {
     page: 'stockroom', at: state.now, room: spaceLeft(state),
     goods: goods.filter(({ product, stockroom: inside, dock, coming }) => inside + dock + coming > 0 || assigned.has(product)),
-    racks: racks.map((rack) => ({ ...named(rack), shelves: shelfCards(state, rack) })),
+    racks: racks.map((rack) => ({ ...named(rack), shelves: shelfCards(state, rack, neededAt) })),
   }
 }
 

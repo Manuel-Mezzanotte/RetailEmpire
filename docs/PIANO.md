@@ -97,7 +97,7 @@ Il quartiere. Arrivano persone diverse, in auto e a piedi, con una lista vera. T
 | Giro | Regole | Modelli | Negozio 3D | Sito e tablet |
 |---|---|---|---|---|
 | **1. Chi entra** | Profili, liste, budget, alternative, gruppi; mani, cestini e carrelli; minimo e massimo del magazzino | Il guardaroba dei clienti; cestini e carrelli; scaffalature; conserve, colazione, snack, bevande | Folla composta a pezzi, gruppi che camminano insieme, carrelli | Scheda del cliente; magazzino e soglie |
-| **2. La corsia e la fila** | Ingorghi, scelta della cassa, pazienza, spesa abbandonata e recupero; terreni ed edificio che si ingrandiscono | Ortofrutta, frigoriferi e freezer, casse; frutta, verdura, surgelati, carne e pesce | File, soste, buste e carrelli lasciati; l'edificio che cresce | Avvisi completi con i tre livelli; dettaglio di ogni prodotto; terreni e porzioni |
+| **2. La corsia e la fila** | Scelta della cassa, pazienza, spesa abbandonata e recupero; terreni ed edificio che si ingrandiscono | Ortofrutta, frigoriferi e freezer, casse; frutta, verdura, surgelati, carne e pesce | File, soste, buste e carrelli lasciati; l'edificio che cresce | Avvisi completi con i tre livelli; dettaglio di ogni prodotto; terreni e porzioni |
 | **3. Il quartiere** | Affluenza, attrattiva, auto e parcheggio, recensioni, stelle, ritorni; il piazzale che si allarga | Automobili, piazzale, piante | Traffico nel piazzale, sera e notte | Stelle e recensioni, parcheggi, riepilogo della sera |
 | **4. I conti** | Prezzi e domanda di ogni profilo, spese, tasse, utile e saldo, rosso, prestiti, liquidazione, difficoltà; esperienza e tappe; partite automatiche di trenta giorni | Porta automatica, muretto, parete di vetro, insegna media e grande; ritocchi | Prestazioni con 200 clienti | Finanze e statistiche |
 
@@ -107,7 +107,7 @@ Edificio e terreni crescono nel secondo giro perché nei primi due arrivano 84 p
 - La visita di Elena funziona (guida 37 e 105): con il latte paga 13 €, senza latte esce, e dalla sua scheda si arriva al frigo vuoto.
 - In un sabato pieno i conti tornano (guida 49): arrivati = entrati + rinunce fuori; entrati = acquisti + uscite senza acquisti.
 - Gli esempi della guida sul prestito e su chi riparte dopo aver finito i soldi danno gli stessi numeri (SO-E13, SO-E14).
-- Dopo un sabato pieno il negozio si svuota da solo: nessuno resta bloccato in una corsia o davanti a una cassa.
+- Dopo un sabato pieno il negozio si svuota da solo: nessuno resta fermo davanti a uno scaffale o a una cassa.
 - Le partite automatiche dicono quanto dura il negozietto, a confronto con le 5-6 ore di SO-74 (4-7 nella guida): se escono dagli scarti di SO-78 si toccano le leve di SO-76. Il minimarket si misura nella fase 3: con circa 212 scontrini al giorno chiede sei persone a tempo pieno (SO-75).
 - Con 200 clienti il gioco resta a 60 fotogrammi al secondo o più nel browser di Manuel, e nessun fotogramma dura più di 50 millesimi (`tecnica/negozio-3d.md`, 10).
 

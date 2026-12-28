@@ -258,7 +258,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-48 · 💡 Dove si rivede il simbolo.** Nell'anteprima della nuova partita, nell'angolo del tablet, sulle buste della spesa (AS-90). Dalla fase 3 anche sul logo da parete (206) e sull'insegna stradale (282). `fase 1 · guida 4 e 8`
 
-**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). `fase 1 · guida 6 e 70`
+**AS-49 · 💡 Aperto o chiuso si legge sulla porta.** Sotto l'insegna, in mezzo alla porta, una targhetta luminosa dice «Aperto», «In chiusura» o «Chiuso» (PA-67). Quando il muro si abbassa va con l'insegna, fra lei e la porta. Aperto è verde, in chiusura ambra; chiuso ha la luce spenta. La parola c'è sempre (AS-30), e dalla distanza normale si legge. *Perché spenta e non rossa:* un negozio chiuso di notte non è un problema, e nel gioco il mattone vuol dire urgente (AS-28). `fase 1 · guida 6 e 70`
 
 ---
 
@@ -281,7 +281,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-54 · L'edificio aperto.** Mentre si gioca il tetto non si vede. I muri esterni verso la telecamera sono bassi, gli altri interi: girando la vista salgono e scendono da soli. I muri interni sono bassi. «Muri» (SC-34) li alza tutti, facciata compresa, finché non lo si preme di nuovo. *Perché: chi ha messo delle vetrate vuole giocare guardandoci attraverso.* `fase 1 · guida 16 e 101 · dec. 47`
 
-**AS-142 · 💡 Le finestre si vedono sempre.** Con in mano un pezzo di muro, o mentre si dipingono le pareti, tutti i muri tornano alti fino a Esc. In un muro abbassato il bordo del taglio è scuro, ma dove c'è un vetro è azzurro chiaro. *Perché: il vetro di una finestra comincia più in alto del taglio. Sulla facciata, cioè dove si guarda di più, non se ne vedrebbe niente.* `fase 1 · guida 16 · dec. 47`
+**AS-142 · 💡 Le finestre si vedono sempre.** Con in mano un pezzo di muro, o mentre si dipingono le pareti, tutti i muri tornano alti fino a Esc; anche mentre «Demolisci» fa vedere che cosa si toglierebbe (SC-45), fino alla risposta. In un muro abbassato il bordo del taglio è scuro, ma dove c'è un vetro è azzurro chiaro. *Perché: il vetro di una finestra comincia più in alto del taglio. Sulla facciata, cioè dove si guarda di più, non se ne vedrebbe niente.* `fase 1 · guida 16 · dec. 47`
 
 **AS-55 · 💡 Niente copre la sala.** Un albero, un lampione o una pensilina che sta fra la telecamera e la sala si nasconde. A terra resta la sua ombra. `fase 1 · guida 101`
 
@@ -476,7 +476,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-98 · 💡 Si vede chi si stufa.** Quando resta meno di un terzo della pazienza, chi aspetta guarda l'ora ogni pochi secondi. `fase 2 · guida 38`
 
-**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, nemmeno nella fase 1 (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Dalla fase 2 chi cede il passo si sposta senza voltarsi, guardando ancora ciò che aspettava (CL-80). *Perché: chi si gira di spalle sembra andarsene.* `fase 1 · guida 42`
+**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, anche se per le regole lo fanno (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Chi è in fila non si sposta. Chi è fermo davanti allo stesso ripiano si disegna un po' sparso. *Perché: se no dieci persone sembrerebbero una.* È solo aspetto: non cambiano né i tempi né le caselle. `fase 1 · guida 42 · dec. 77`
 
 **AS-99 · Ogni gesto si può interrompere.** Se si vende, si chiude o arriva un altro ordine, il movimento passa al successivo senza scatti. L'oggetto resta in mano o torna al suo posto: niente resta a mezz'aria. `fase 1 · guida 105`
 
@@ -493,7 +493,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Si passa su una cosa con il mouse | Un contorno sottile e chiaro, con un filo scuro `#103536` fuori: così si vede su ogni pavimento | 1 |
 | La si sceglie | Lo stesso contorno, più spesso, finché resta scelta | 1 |
 | Si manda il proprietario in un punto | Un cerchio azzurro che si stringe a terra | 1 |
-| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto | 1 |
+| Si posa un arredo | La sagoma verde o rossa, il rettangolo che occupa e il prezzo (CO-40, CO-41). Una freccia a terra indica il fronte; in una corsia, da che parte vanno le auto. Le caselle da lasciare libere (CO-47) si schiariscono, e quella che non va diventa rossa (SC-41) | 1 |
 | Un arredo è in viaggio | La sagoma tenue, con quanto manca (CO-57) | 1 |
 | Qualcuno monta | L'arredo cresce dal basso; sopra, i minuti che mancano | 1 |
 | Arriva una consegna | Il camion si ferma allo scarico e i colli compaiono uno dopo l'altro: in magazzino quelli che ci stanno (ME-36), a terra gli altri | 1 |

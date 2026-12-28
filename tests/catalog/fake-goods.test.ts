@@ -77,6 +77,8 @@ test('TECNICA 11: il carrello dice quanto manca, che cosa non si potrebbe esporr
   for (const slot of [0, 1]) shop.piece(slot).look = { ...shop.piece(slot).look, shelves: [{ product: 'paper-bags', units: 0 }] }
   const bags = [{ product: 'paper-bags', crates: 1 }]
   assert.deepEqual([cart(shop, lines).withoutBags, cart(shop, bags).withoutBags, cart(shop, []).withoutBags, cart(shop, bags).lacking], [true, false, false, []])
+  // se il posto non basta per tutto, un loro collo si toglie per ultimo (ME-32)
+  assert.deepEqual(cart(shop, [{ product: 'pudding', crates: 60 }, ...bags]).smaller?.at(-1), bags[0])
   // le buste stanno alla cassa: senza nemmeno una non saprebbero dove andare
   for (const slot of [0, 1]) shop.pieces.delete(slot)
   assert.deepEqual(cart(shop, bags).lacking, [{ product: 'paper-bags', category: 'checkouts' }])
@@ -239,16 +241,17 @@ test('TECNICA 11: la scheda di un prodotto dice dov’è ogni pezzo, e quanti se
   assert.equal(readPage(shop, { page: 'product', of: 'bananas' }), null)
 })
 
-test('TECNICA 11: in «Assegna prodotto» in cima c’è ciò che aspetta un ripiano; il resto dice perché non ci sta', () => {
+test('SC-61: in «Assegna prodotto» si legge quanta merce aspetta un ripiano, e l’ordine non cambia mai; il resto dice perché non ci sta', () => {
   const shop = newShop(), page = (slot: Slot, ...shelves: number[]): AssignPage => ask<AssignPage>(shop, 'assign', { of: idAt(shop, slot), shelves })
   const shelf = page(SPAGHETTI, 1)
   assert.deepEqual([shelf.label, shelf.can.free, shelf.choices.length, shelf.unfit.length, shelf.choices[0]], ['spaghetti', null, 10, 10, { product: 'spaghetti', waiting: 0, arriving: 0, holds: 30 }])
   assert.deepEqual(shelf.unfit[0], { product: 'fresh-milk', why: { code: 'shelf.needs', keeps: 'cold' } })
   // due porte del frigo insieme tengono il doppio, e se hanno cartellini diversi non se ne mostra nessuno
   assert.deepEqual([page(FRIDGE, 5, 6).label, page(FRIDGE, 1, 2).label, page(FRIDGE, 1, 2).choices.find(({ product }) => product === 'fresh-milk')?.holds], [null, 'fresh-milk', 16])
-  // tolti i cartellini del sale, quello del retro aspetta un ripiano, e va in cima
+  // tolti i cartellini del sale, quello del retro aspetta un ripiano, e resta al suo posto nell'elenco
+  const names = (): string[] => page(SPAGHETTI, 1).choices.map(({ product }) => product), before = names()
   does(shop, { do: 'shelf.assign', furniture: idAt(shop, 10), shelves: [1], product: 'vinegar' })
-  assert.deepEqual(page(SPAGHETTI, 1).choices[0], { product: 'salt', waiting: 60, arriving: 0, holds: 37 })
+  assert.deepEqual([page(SPAGHETTI, 1).choices.find(({ waiting }) => waiting > 0), names()], [{ product: 'salt', waiting: 60, arriving: 0, holds: 37 }, before])
   // ordinandone ancora si legge anche ciò che sta arrivando; di riso no, che un ripiano ce l'ha
   order(shop, [{ product: 'salt', crates: 1 }, { product: 'rice', crates: 1 }])
   assert.deepEqual(page(SPAGHETTI, 1).choices.filter(({ waiting, arriving }) => waiting + arriving > 0), [{ product: 'salt', waiting: 60, arriving: 20, holds: 37 }])

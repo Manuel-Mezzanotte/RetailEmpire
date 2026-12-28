@@ -63,13 +63,14 @@ function* queue(shop: FakeShop, who: Slot, pace: Time): Script {
   }
 }
 
-/** L'orario: apre all'inizio di ogni fascia e comincia a chiudere alla fine (PA-61). */
+/** L'orario: apre all'inizio di ogni fascia e comincia a chiudere alla fine (PA-61). Uno appena cambiato può far chiudere, ma non apre a sorpresa (PA-66). */
 export function* keeper(shop: FakeShop): Script {
-  for (let before = isInHours(shop.week, shop.now); ; ) {
+  for (let { week } = shop, before = isInHours(week, shop.now); ; ) {
     yield minutes(1)
     const now = isInHours(shop.week, shop.now)
-    if (now !== before) shop.setOpen(now)
+    if (now !== before && (!now || shop.week === week)) shop.setOpen(now)
     before = now
+    week = shop.week
   }
 }
 
@@ -120,7 +121,7 @@ const COMES = TRUCK_WAY.comes.reduce((sum, { lasts }) => sum + lasts, 0), FIRST 
 /** Il camion: porta gli ordini all'ora scritta. Finché il negozio va da sé viene anche ogni due minuti veri, con ciò che è finito. */
 export function* truck(shop: FakeShop): Script {
   for (let own = shop.now + FIRST; ;) {
-    const there = shop.now + COMES, isOwn = !shop.byHand && own <= there, soon = shop.deliveries.filter(({ arrives }) => arrives <= there)
+    const there = shop.now + COMES, isOwn = !shop.byHand && !shop.skip && own <= there, soon = shop.deliveries.filter(({ arrives }) => arrives <= there)
     if (!isOwn && !soon.length) {
       yield STEP
       continue

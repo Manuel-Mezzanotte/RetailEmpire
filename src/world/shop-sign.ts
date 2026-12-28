@@ -27,7 +27,8 @@ const RADIUS = 0.25, SYMBOL = RADIUS * 1.5, MARGIN = 0.15, GAP = 0.16, AIR = 0.0
 /** In mezzo allo spazio sopra la striscia stanno in fila il tondo e il nome. */
 const MIDDLE = (STRIP_TOP + PANEL.high) / 2
 /** Quanto il tondo esce dal pannello. Ogni pezzo entra di un filo in ciò che lo tiene: il suo dietro è aperto. */
-const DISC_OUT = 0.03, SUNK = 0.002
+const DISC_OUT = 0.03
+export const SUNK = 0.002
 
 /** Dove va ogni cosa: x dal mezzo del pannello, y dal suo bordo in basso. */
 export interface SignPlan {
@@ -55,7 +56,7 @@ export function planSign(ink: Ink): SignPlan {
 export type Kern = (before: string, after: string) => number
 /** La misura con cui si chiede: grande, così il browser non arrotonda. */
 const BIG = 200
-function kerning(): Kern {
+export function kerning(): Kern {
   const pen = document.createElement('canvas').getContext('2d')
   if (!pen) return () => 0
   pen.font = fontOf(BIG)
@@ -64,10 +65,10 @@ function kerning(): Kern {
 }
 
 /** Un pezzo e il suo posto. In larghezza si ingrandisce di `wide`, in altezza e in spessore di `tall`. */
-interface Part { readonly shape: Shape; readonly x: number; readonly y: number; readonly z: number; readonly wide: number; readonly tall: number }
+export interface Part { readonly shape: Shape; readonly x: number; readonly y: number; readonly z: number; readonly wide: number; readonly tall: number }
 /** Ciò che una lettera dice di sé (modelli.md, 3.2): con l'accento è fatta di altri due pezzi. */
 interface Letter { readonly wide: number; readonly base?: string; readonly accent?: string; readonly at?: readonly [number, number] }
-const shapeOf = ({ pieces }: Pack, name: string): Shape => {
+export const shapeOf = ({ pieces }: Pack, name: string): Shape => {
   const shape = pieces.get(name)?.near.opaque
   if (!shape) throw new Error(`in sign.glb manca «${name}»`)
   return shape
@@ -113,7 +114,8 @@ export function buildSign(pack: Pack, text: string, symbol: number, kern: Kern):
 /** Il pannello non si ingrandisce: si allontanano i suoi due capi, così gli angoli restano tondi. */
 const widened = (shape: Shape, by: number): Shape => ({ ...shape, at: shape.at.map((value, i) => (i % 3 ? value : value + (Math.sign(value) * by) / 2)) })
 
-function fuse(parts: readonly Part[]): Shape {
+/** Tanti pezzi in una forma sola. */
+export function fuse(parts: readonly Part[]): Shape {
   const vertices = parts.reduce((sum, { shape }) => sum + shape.at.length / 3, 0), corners = parts.reduce((sum, { shape }) => sum + shape.index.length, 0)
   const all = { at: new Float32Array(vertices * 3), normals: new Int8Array(vertices * 4), data: new Uint8Array(vertices * 4), label: null, index: new Uint16Array(corners) }
   let first = 0, corner = 0

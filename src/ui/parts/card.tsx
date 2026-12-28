@@ -15,7 +15,8 @@ interface CardProps {
   readonly name: string
   /** Il mirino: riporta la vista su quella cosa (SC-36). Una finestrella non lo ha: non è una cosa del negozio. */
   readonly onFind?: () => void
-  readonly onClose: () => void
+  /** Senza non c'è la ✕: ciò che si vede non si può chiudere, perché sta ancora succedendo. */
+  readonly onClose?: () => void
   readonly children: ReactNode
   /** I pulsanti in fondo: restano fermi mentre il resto scorre (SC-172). */
   readonly bottom?: ReactNode
@@ -43,7 +44,7 @@ export function Card({ ref, name, onFind, onClose, children, bottom, point, tabI
       <header className="flex items-center gap-1 py-1 pl-3">
         <h2 id={id} className="mr-auto py-1 font-semibold text-balance">{name}</h2>
         {onFind && <IconButton icon={LocateFixed} label={showIt} onClick={onFind} className="shrink-0 hover:bg-white/15" />}
-        <IconButton icon={X} label={close} onClick={onClose} className="shrink-0 hover:bg-white/15" />
+        {onClose && <IconButton icon={X} label={close} onClick={onClose} className="shrink-0 hover:bg-white/15" />}
       </header>
       <div className="flex min-h-0 flex-col rounded-[1.125rem] bg-background text-foreground [--color-ring:var(--color-primary)]">
         <PageName value={name}>

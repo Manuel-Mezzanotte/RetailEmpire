@@ -16,7 +16,7 @@ async function ask(page: Page): Promise<string[]> {
   return lines(card(page))
 }
 
-test('SC-62 e CO-71: «Vendi» chiede al posto della scheda: quanto torna, dove va la merce e chi resta senza un ripiano; il pulsante dice la cifra, e vendendo la scheda si chiude (SC-37)', async () => {
+test('SC-62, CO-71 e SC-37: «Vendi» chiede al posto della scheda: quanto torna, dove va la merce e chi resta senza un ripiano; il pulsante dice la cifra, e vendendo la scheda si chiude', async () => {
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
     const before = await whereStill(card(page))

@@ -1,5 +1,6 @@
-// Il controllo della posa: l'unica porta delle regole che anche il negozio 3D può usare (docs/tecnica/regole.md, 7).
+// Posare, cambiare un muro, dipingere: l'unica porta delle regole che anche il negozio 3D può usare (docs/tecnica/regole.md, 7).
 export { applyToPlan, planFrom, type PlanCopy } from './copy'
-export { checkPlacement, type InHand } from './furniture'
-export { checkWall, wallWork, type WallInHand, type WallWork } from './wall'
+export { checkPlacement, spaceFor, type InHand, type KeptCell } from './furniture'
+export { UNPAINTED, cellFacing, checkPaint, firstOf, paintWith, partKey, partsOf, roomIn, tintAt, type Painted, type Part } from './painting'
+export { checkRemoval, checkWall, removalWork, wallWork, type WallInHand, type WallWork } from './wall'
 export type { Plan } from '../plan/plan'

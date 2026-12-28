@@ -5,7 +5,7 @@ import { beside } from '../beside'
 import { closing, opened } from '../customers/arrivals'
 import { checkoutsOf, hasBags, remedyFor } from '../notices/troubles'
 import { planOf, roomUse } from '../plan/plan'
-import type { ShopState, State } from '../state'
+import type { PersonState, ShopState, State } from '../state'
 import { setWake } from '../time/wakes'
 import { tell } from '../view/news'
 import { isWithin, nextEnd, nextStart, type Week } from './week'
@@ -58,11 +58,12 @@ export function goOn(state: State): void {
   else if (shop.state === 'closing' && !isSomeoneInside(state)) become(state, 'closed')
 }
 
-/** Se fra le stanze c'è ancora un cliente. Si guardano le persone, non le visite (regole.md, 10). */
-export function isSomeoneInside(state: State): boolean {
+/** I clienti ancora fra le stanze. Si guardano le persone, non le visite (regole.md, 10). */
+export function peopleInside(state: State): readonly PersonState[] {
   const plan = planOf(state)
-  return state.people.some(({ kind, cell }) => kind === 'customer' && roomUse(plan, cell) !== 'outside')
+  return state.people.filter(({ kind, cell }) => kind === 'customer' && roomUse(plan, cell) !== 'outside')
 }
+export const isSomeoneInside = (state: State): boolean => peopleInside(state).length > 0
 
 /** Anche mentre chiude: chi stava andando alla cassa o all'uscita continua a farlo (PA-75). */
 function open(state: State, byHand: boolean): void {

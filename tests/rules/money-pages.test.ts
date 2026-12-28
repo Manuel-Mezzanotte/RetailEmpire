@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { advance, readPage, type State } from '../../src/rules'
-import { gaveUp, sentAway } from '../../src/rules/money/days'
+import { sentAway } from '../../src/rules/money/days'
 import { pay } from '../../src/rules/money/pay'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import type { AccountPage } from '../../src/shared/pages/account'
@@ -10,6 +10,7 @@ import type { LedgerPage } from '../../src/shared/pages/ledger'
 import { EXAMPLES } from '../../src/stand-in/rules/pages'
 import { line, receipt } from './sales'
 import { at, must, newShop, sound } from './shop'
+import { gone } from './visits'
 
 const DAY = 1_440_000, OPENING = 7 * 60_000
 const account = (state: State, day?: number): AccountPage | null => readPage(state, day === undefined ? { page: 'account' } : { page: 'account', of: day }) as AccountPage | null
@@ -43,20 +44,21 @@ test('formati.md, 6: il conto di un giorno ha le righe di SO-34 con il loro segn
   sound(state)
 })
 
-test('formati.md, 6: nel conto ogni causa è una riga, dalla più frequente, e «Portami lì» porta al ripiano o alla scheda del prodotto (CL-98)', () => {
+test('CL-98: nel conto ogni causa è una riga, dalla più frequente, e «Portami lì» porta al ripiano, alla scheda del prodotto o al suo prezzo (SC-161 la finisce il tablet)', () => {
   const state = newShop(), shelf = addFurniture(state, { model: 'wall-shelf-small', place: { ...at(4, 2), facing: 2 }, paid: 15_000, state: 'ready' }).id
   must(state, { do: 'shelf.assign', furniture: shelf, shelves: [1], product: 'rice' })
-  gaveUp(state, { cause: 'price', product: 'rice' })
-  for (const product of ['fresh-pasta', 'rice', 'fresh-pasta', 'rice', 'rice']) gaveUp(state, { cause: 'missing', product })
-  gaveUp(state, { cause: 'price', product: 'fresh-milk' })
+  gone(state, 'price', 'rice')
+  for (const product of ['fresh-pasta', 'rice', 'fresh-pasta', 'rice', 'rice']) gone(state, 'missing', product)
+  gone(state, 'price', 'fresh-milk')
   sentAway(state)
-  const { causes, closing, without, receipts } = account(state)!, card = (product: string) => ({ page: { page: 'product', of: product } })
+  const { causes, closing, without, receipts } = account(state)!, to = (page: string, of: string) => ({ page: { page, of } })
   assert.deepEqual(causes, [
-    { cause: 'missing', product: 'rice', customers: 3, goTo: { furniture: shelf } },
+    { cause: 'missing', product: 'rice', customers: 3, lost: 300, moment: null, goTo: { furniture: shelf } },
     // la pasta fresca non ha un ripiano in sala
-    { cause: 'missing', product: 'fresh-pasta', customers: 2, goTo: card('fresh-pasta') },
+    { cause: 'missing', product: 'fresh-pasta', customers: 2, lost: 200, moment: null, goTo: to('product', 'fresh-pasta') },
     // a parità, chi è successo prima
-    { cause: 'price', product: 'rice', customers: 1, goTo: card('rice') }, { cause: 'price', product: 'fresh-milk', customers: 1, goTo: card('fresh-milk') },
+    { cause: 'price', product: 'rice', customers: 1, lost: 100, moment: null, goTo: to('prices', 'rice') },
+    { cause: 'price', product: 'fresh-milk', customers: 1, lost: 100, moment: null, goTo: to('prices', 'fresh-milk') },
   ])
   assert.deepEqual([closing, without, receipts], [1, 8, 0], 'chi è uscito perché si chiudeva sta a parte, ma non ha comprato (CL-134)')
 })
