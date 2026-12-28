@@ -1,13 +1,17 @@
 // Che cosa fa ogni comando nel negozio finto. I conti che il giocatore ha letto, il carrello e la vendita, sono quelli delle loro pagine:
 // così la pagina e il comando non dicono mai due cose diverse.
-import { getFurniture, getGoods, misfit } from '../../catalog'
+import { getFurniture, getGoods, minutes, misfit } from '../../catalog'
+import { checkWall, planFrom, wallWork } from '../../rules/placement'
 import type { CatalogId } from '../../shared/basics'
 import type { Command } from '../../shared/commands'
 import type { Reason, Reply } from '../../shared/reasons'
+import { paintWith } from '../../world'
+import { nextOpening } from './hours'
 import { cartOf } from './pages/cart'
-import { whyNotOpen } from './pages/opening'
+import { whyNotOpen, whyNotSkip } from './pages/opening'
 import { emptied, saleOf, whyNotMove } from './pages/sale'
 import { OWNER, isCheckout, isRack, named, type FakeShop, type Piece } from './shop'
+import { beginSkip } from './skip'
 import { Stores } from './stores'
 import { whyNot } from './work'
 
@@ -27,6 +31,10 @@ export function answer(shop: FakeShop, command: Command): Reply {
       if (!shop.isOpen) return no({ code: 'impossible' })
       shop.setOpen(false)
       return DONE
+    case 'shop.hours':
+      shop.week = command.week
+      return DONE
+    case 'time.skip': return skip(shop, command)
     case 'furniture.buy': return { ok: true, made: shop.buy(command.model, command.place, command.cost) }
     case 'furniture.move': return move(shop, command)
     case 'furniture.sell': return sell(shop, command)
@@ -49,6 +57,15 @@ export function answer(shop: FakeShop, command: Command): Reply {
     case 'owner.stop':
       shop.ask({ kind: 'stop' })
       return DONE
+    case 'paint': {
+      const { structure, changed } = paintWith(shop.structure, command.spots, command.tint)
+      if (changed.length) shop.rebuild(structure)
+      return DONE
+    }
+    case 'wall.put': return putWall(shop, command)
+    case 'shop.colors':
+      shop.recolor(command.main, command.second)
+      return DONE
     case 'notice.read':
       shop.bell.read(shop, command.notices)
       return DONE
@@ -61,6 +78,16 @@ function openShop(shop: FakeShop): Reply {
   const why = whyNotOpen(shop)
   if (why) return no(why)
   shop.setOpen(true)
+  return DONE
+}
+
+/** Qui comincia e basta: il tempo lo fa correre `advance`, un pezzo alla volta. */
+function skip(shop: FakeShop, { before }: Of<'time.skip'>): Reply {
+  const opens = nextOpening(shop.week, shop.now), why = whyNotSkip(shop)
+  if (why || opens === null) return no(why ?? { code: 'skip.noOpening' })
+  const until = opens - minutes(before)
+  if (until <= shop.now) return no({ code: 'skip.passed' })
+  shop.skip = beginSkip(shop, until)
   return DONE
 }
 
@@ -83,6 +110,16 @@ function sell(shop: FakeShop, { furniture, value }: Of<'furniture.sell'>): Reply
   shop.change(piece, null)
   shop.store(stores)
   shop.earn(now)
+  return DONE
+}
+
+/** Che cosa copre e quanto torna lo dicono le regole vere (CO-128). */
+function putWall(shop: FakeShop, { piece, at }: Of<'wall.put'>): Reply {
+  const plan = planFrom(shop.snapshot()), why = checkWall(plan, { piece }, at, shop.balance), work = wallWork(plan, { piece }, at)
+  if (why) return no(why)
+  if ('code' in work) return no(work)
+  shop.earn(work.back - work.price)
+  shop.rebuild({ ...shop.structure, edges: work.edges })
   return DONE
 }
 

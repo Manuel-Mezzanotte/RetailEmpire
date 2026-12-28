@@ -35,8 +35,9 @@ function finished(state: State): CatalogId[] {
 }
 /** Se al proprietario resta da riempire un ripiano con quel cartellino (ME-54); per le buste, solo quello di quella cassa. */
 function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: Id | null): boolean {
-  return tasks.some(({ work, toFill }) => (work.kind !== 'restockProduct' || work.product === product) && furniture.some(({ id, shelves }) => (checkout === null || id === checkout)
-    && shelves.some(({ label }, index) => label === product && toFill.some((place) => keyOf(place) === keyOf({ at: 'onShelf', furniture: id, shelf: index + 1 })))))
+  // solo il lavoro in corso: di uno che aspetta non si occupa ancora nessuno (PA-129)
+  return tasks.slice(0, 1).some(({ work, toFill }) => (work.kind !== 'restockProduct' || work.product === product) && furniture.some(({ id, shelves }) => (checkout === null || id === checkout)
+    && shelves.some(({ label }, index) => label === product && toFill?.some((place) => keyOf(place) === keyOf({ at: 'onShelf', furniture: id, shelf: index + 1 })))))
 }
 /** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala, e se ci sta già andando lui lo dice; se no la prima consegna che lo porta, o il camion. */
 function remedy(state: State, product: CatalogId, checkout: Id | null = null): object {
@@ -95,7 +96,7 @@ function troubles(state: State): Trouble[] {
     return waiting > 0 ? { stops: 'customers', waiting } : closed ? { stops: 'opening' } : {}
   }
   /** Dove servire intanto, se qui le buste sono finite: alla cassa che ne ha di più, se nessuno serve già a una che ne ha. */
-  const stocked = tills.filter(({ shelves }) => shelves[0].units > 0).sort((a, b) => b.shelves[0].units - a.shelves[0].units || a.id - b.id), served = state.tasks.some(({ work }) => work.kind === 'serve' && stocked.some(({ id }) => id === work.station))
+  const stocked = tills.filter(({ shelves }) => shelves[0].units > 0).sort((a, b) => b.shelves[0].units - a.shelves[0].units || a.id - b.id), served = state.tasks.slice(0, 1).some(({ work }) => work.kind === 'serve' && stocked.some(({ id }) => id === work.station))
   const bagsFor = (piece: State['furniture'][number]): object => {
     const how = remedy(state, BAGS, piece.id)
     return 'then' in how && how.then === 'order' && piece.shelves[0].units === 0 && state.shop.state !== 'closed' && stocked.length > 0 && !served ? { then: 'serve', other: named(stocked[0]) } : { ...how, ...stops(piece) }

@@ -12,7 +12,7 @@ const cheapest = (prices: readonly Cents[]): Cents => prices.reduce((least, pric
 
 const oneCrate = ({ id: product }: { readonly id: CatalogId }): Cents => billOf([{ product, crates: 1 }]).total
 
-/** Ciò che si sta comprando: un arredo, o la merce di un ordine. */
+/** Ciò che si sta comprando: un arredo, o la merce di un ordine; nessuna, se è un pezzo di muro. */
 export type Buying = Readonly<{ furniture: CatalogId } | { goods: readonly CatalogId[] }>
 
 /** Per che cosa non basterebbero i soldi, comprando questo e restando con `after`: la prima riga che vale. */

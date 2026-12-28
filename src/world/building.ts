@@ -7,16 +7,21 @@ import type { CatalogId, Edge } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
-import { corner, withoutHeads } from './fitting'
+import { corner, joined, withoutHeads } from './fitting'
 import type { Company } from './furniture'
 import { castFrom, GLASS_LAST, meshOf } from './furniture'
+import type { Gate } from './gates'
+import { Gates } from './gates'
 import type { Figure, GhostLook } from './ghosts'
+import type { Standing } from './grid'
 import { edgeKey, edgeLine, edgesOf } from './grid'
 import type { Recipe, Wardrobe } from './materials'
 import type { Placed } from './merge'
 import { merge } from './merge'
-import type { Form, Pack } from './model'
+import type { Door, Form, Pack } from './model'
+import type { Motion } from './motion'
 import type { Palette } from './palette'
+import { ThingTable } from './palette'
 import { WALL } from './plain'
 import type { Arrival, Face, SideNumber } from './walls'
 import { INNER, OUT, SIDES, postAt, roomsOf, wallSpot } from './walls'
@@ -28,6 +33,7 @@ const TIME = 0.25
 const FACING = 0.12
 
 const NOTHING: ReadonlySet<string> = new Set()
+const NOWHERE: Standing = { x: 0, z: 0, turn: 0, width: 1, depth: 1 }
 /** Il nome di un pezzo in `building.glb`. */
 const nameOf = (piece: CatalogId): string => piece.replace('structure-', '')
 
@@ -49,6 +55,11 @@ const CUT = { wall: 'vec3(0.032, 0.063, 0.06)', glass: 'vec3(0.38, 0.66, 0.78)' 
 /** Il quarto numero di un vertice: sopra questo il taglio è azzurro; intorno a questo il vertice sparisce finché il muro è più basso di così, in metri (modelli.md, 3.4). */
 const OVER_GLASS = 127.5, OVER_OPENING = 102, STANDS = 2
 
+/** Quanti insieme di lati ci sono. Il secondo numero di riga di un vertice è il suo insieme di lati, più la riga della sua anta per questo. */
+const SETS = 1 << SIDES.length
+/** Un'anta gira intorno al suo cardine. */
+const TURN_LEAF = 'if (leaf > 0) transformed.xz = hinge.xy + turned(transformed.xz - hinge.xy, hinge.z);'
+
 /** Quanto deve essere alto ogni lato, visto da dove sta la telecamera: 0 a sud, un quarto di giro a est. */
 export function heightsFrom(turn: number, wallsUp: boolean): number[] {
   if (wallsUp) return SIDES.map(() => WALL.high)
@@ -65,21 +76,34 @@ export function highestOf(heights: readonly number[], into: number[]): number[] 
  * `trims`: le zone del filo in alto. Un muro tagliato non ce l'ha più: schiacciato sul taglio sporgerebbe, e si vedrebbe come un graffio.
  * Ciò che sta sopra un'apertura sparisce allo stesso modo: sarebbe una sbarra a mezz'aria.
  */
-const recipeFor = (heights: { value: number[] }, trims: readonly number[]): Recipe => ({
-  name: `building ${trims.join()}`, uniforms: { uHeights: heights },
-  head: `attribute vec2 aRows; uniform float uHeights[${heights.value.length}];`,
-  start: `float row = aRows.x, high = uHeights[int(aRows.y + 0.5)]; bool cut = position.y > high - 0.002;
+const recipeFor = (heights: { value: number[] }, trims: readonly number[], leaves: ThingTable): Recipe => ({
+  name: `building ${trims.join()}`, uniforms: { uHeights: heights, uLeaves: { value: leaves.texture } },
+  head: `attribute vec2 aRows; uniform float uHeights[${SETS}]; uniform highp sampler2D uLeaves;`,
+  start: `int stands = int(aRows.y + 0.5), leaf = stands / ${SETS}; float row = aRows.x, high = uHeights[stands - leaf * ${SETS}];
+    vec3 hinge = leaf > 0 ? texelFetch(uLeaves, ivec2(1, leaf), 0).xyz : vec3(0.0); bool cut = position.y > high - 0.002;
     bool gone = (high < ${STANDS.toFixed(1)} && abs(aData.w - ${OVER_OPENING}.0) < 10.0) || (high < ${(WALL.high - 0.01).toFixed(3)} && (${trims.map((zone) => `abs(aData.x - ${zone}.0) < 0.5`).join(' || ') || 'false'}));`,
-  normal: '',
-  place: 'if (gone) transformed.y = -1.0; else if (cut) transformed.y = high;',
+  normal: 'if (leaf > 0) objectNormal.xz = turned(objectNormal.xz, hinge.z);',
+  place: `if (gone) transformed.y = -1.0; else if (cut) transformed.y = high; ${TURN_LEAF}`,
   after: `if (cut && normal.y > 0.5) { vPaint = aData.w > ${OVER_GLASS} ? ${CUT.glass} : ${CUT.wall}; vShade = -1.0; }`,
 })
+
+/** Dove `building.glb` dice che vanno le ante di una porta (modelli.md, 3.2): che pezzo sono, e i loro cardini. */
+interface Leaves { readonly leaf: string; readonly hinges: readonly { readonly x: number; readonly closed: number; readonly open: number }[] }
+/** Un'anta al suo posto: la sua riga, come si apre, e quanto è spesso ciò che ha accanto: metà muro e metà anta, in metri. */
+interface Leaf { readonly row: number; readonly at: Standing; readonly door: Door; readonly clear: number }
+const RADIANS = Math.PI / 180
+/** Quanto sporge un'anta dal suo mezzo, maniglie comprese, più un filo d'aria. */
+const thickOf = (leaf: Form | undefined): number => { const at = leaf?.opaque?.at ?? []; let most = 0; for (let i = 2; i < at.length; i += 3) most = Math.max(most, Math.abs(at[i])); return most + 0.005 }
+/** Quanto è lunga un'anta dal suo cardine, in metri: la più larga. */
+const LEAF = 0.92
 
 /** Un pezzo di muro al suo posto: da che lato sta, le sue due facce, e la riga dei suoi colori. */
 interface Laid { readonly x: number; readonly z: number; readonly turn: number; readonly side: SideNumber; readonly faces: readonly [Face, Face]; readonly colors: number }
 
 export class Building {
   readonly group = new Group()
+  /** Come i muri si abbassano e le ante girano: lo leggono anche le ombre, e le prove. */
+  readonly recipe: Recipe
   /** Mette un pezzo sulla pianta che si vede adesso. */
   private lay: ((edge: Edge, piece: CatalogId) => Laid) | null = null
   /** Quanto è alto adesso ogni lato, e ogni insieme di lati: questi numeri li legge lo shader. */
@@ -91,13 +115,18 @@ export class Building {
   private meshes: Mesh[] = []
   private rows: number[] = []
   private readonly pieces: Pack['pieces']
+  /** Le porte, e le loro ante: la riga 0 è di ciò che non gira. */
+  private readonly gates = new Gates()
+  private readonly turns = new ThingTable()
+  private leaves: readonly Leaf[] = []
 
   constructor(private readonly pack: Pack, private readonly palette: Palette, wardrobe: Wardrobe, private readonly colors: () => BuildingColors) {
-    const recipe = recipeFor(this.heights, pack.zones.flatMap(({ name }, zone) => (name.endsWith('_trim') ? [zone] : [])))
+    const recipe = this.recipe = recipeFor(this.heights, pack.zones.flatMap(({ name }, zone) => (name.endsWith('_trim') ? [zone] : [])), this.turns)
+    this.turns.add(NOWHERE, [])
     this.opaque = wardrobe.opaque(recipe)
     this.glass = wardrobe.glass(recipe)
     // l'ombra resta sempre quella del muro intero
-    this.shadow = wardrobe.shadow({ ...recipe, name: 'whole building', place: '' })
+    this.shadow = wardrobe.shadow({ ...recipe, name: 'whole building', place: TURN_LEAF })
     const fit = (name: string, form: Form): Form => (name === 'wall-corner' ? corner(form, WALL.thick / 2, false) : name === 'partition-corner' ? corner(form, WALL.inner / 2, true) : withoutHeads(form))
     this.pieces = new Map([...pack.pieces].map(([name, { near, far }]) => [name, { near: fit(name, near), far: fit(name, far) }]))
   }
@@ -139,17 +168,32 @@ export class Building {
       if (piece) for (const kind of ['opaque', 'glass'] as const) { const shape = piece.near[kind]; if (shape) list[kind].push({ shape, x, y: 0, z, turn, colors: colorRow, thing: sides }) }
     }
     const crossings = new Map<string, { x: number; z: number; arrivals: Arrival[] }>()
+    const gates: Gate[] = [], leaves: Leaf[] = []
     for (const { edge, piece } of structure.edges) {
       if (edge.floor !== floor) continue
       const wide = getStructure(piece).width ?? 1, { x, z, turn, side, faces, colors: colorRow } = lay(edge, piece)
-      if (!hidden.size || !edgesOf(edge, wide).some((one) => hidden.has(edgeKey(one)))) put(nameOf(piece), x, z, turn, colorRow, 1 << side)
       const { x1, z1, x2, z2 } = edgeLine(edge, wide), along = edge.side === 'north'
+      if (!hidden.size || !edgesOf(edge, wide).some((one) => hidden.has(edgeKey(one)))) {
+        const name = nameOf(piece), has = this.leavesOf(name), thick = has ? thickOf(this.pieces.get(has.leaf)?.near) : 0, cos = Math.cos(turn), sin = Math.sin(turn)
+        put(name, x, z, turn, colorRow, 1 << side)
+        for (const { x: aside, closed, open } of has?.hinges ?? []) {
+          const at = { x, z, turn, width: 1, depth: 1 }, door: Door = { kind: 'turn', amount: open, x: aside, y: 0, z: 0, boards: [] }, row = this.turns.add(at, [door])
+          const hinge = [x + aside * cos, z - aside * sin] as const, half = wide / (has?.hinges.length ?? 1) / 2, middle = aside + (closed ? -half : half)
+          leaves.push({ row, at, door, clear: (side === INNER ? WALL.inner : WALL.thick) / 2 + thick })
+          put(has?.leaf ?? '', ...hinge, turn + closed * RADIANS, colorRow, (1 << side) + row * SETS)
+          // aperta verso l'interno va dalla parte opposta al fronte
+          gates.push({ key: `${edgeKey(edge)} ${aside}`, x: x + middle * cos, z: z - middle * sin, half, hinge, long: LEAF, into: along ? [0, -Math.sign(cos)] : [-Math.sign(sin), 0] })
+        }
+      }
       for (const [cornerX, cornerZ, way] of [[x1, z1, along ? 1 : 2], [x2, z2, along ? 3 : 0]] as const) {
         const key = `${cornerX} ${cornerZ}`, crossing = crossings.get(key) ?? { x: cornerX, z: cornerZ, arrivals: [] }
         crossing.arrivals.push({ way, side, faces })
         crossings.set(key, crossing)
       }
     }
+    this.leaves = leaves
+    this.gates.set(gates)
+    gates.forEach((_, index) => { this.turn(index) })
     for (const { x, z, arrivals } of crossings.values()) {
       const post = postAt(arrivals)
       if (post) put(post.piece, x + post.x, z + post.z, 0, row(post.along, post.across), post.sides)
@@ -159,15 +203,32 @@ export class Building {
       if (!merged) continue
       const mesh = meshOf(merged, kind === 'glass' ? this.glass : this.opaque)
       if (kind === 'glass') mesh.renderOrder = GLASS_LAST
-      else { mesh.receiveShadow = true; castFrom(mesh, this.shadow, () => true) }
+      else mesh.receiveShadow = true
+      // i vetri fanno ombra come il muro: con il sole che passa si vedrebbero due luci, una dritta e una storta (5.3)
+      castFrom(mesh, this.shadow, () => true)
       this.group.add(mesh)
       this.meshes.push(mesh)
     }
   }
 
-  /** Un pezzo di muro che non c'è ancora, nei colori che avrebbe lì. Vale fino al prossimo `show`. */
+  /** Le porte si aprono davanti a chi ci sta per passare. `true`: qualche anta si è mossa. */
+  pass(motion: Motion, floor: number, seconds: number): boolean {
+    let moved = false
+    this.gates.update(motion, floor, seconds, (index) => { this.turn(index); moved = true })
+    return moved
+  }
+  /** Mette un'anta com'è aperta adesso. */
+  private turn(index: number): void {
+    const { row, at, door, clear } = this.leaves[index], { much, wide } = this.gates.at(index)
+    // il cardine sta nel mezzo del muro: scostandosi l'anta ci scivola davanti, altrimenti ci finirebbe dentro. Girando di mezzo giro il doppio
+    this.turns.open(row, 1, at, { ...door, z: (-wide * clear) / 2 }, much)
+  }
+  private leavesOf(name: string): Leaves | null { const notes = this.pack.notes.get(name) as Partial<Leaves> | undefined; return notes?.leaf && notes.hinges ? { leaf: notes.leaf, hinges: notes.hinges } : null }
+
+  /** Un pezzo di muro che non c'è ancora, nei colori che avrebbe lì: una porta con le sue ante chiuse. Vale fino al prossimo `show`. */
   ghost(edge: Edge, piece: CatalogId, look: GhostLook): Figure | null {
-    const form = this.pieces.get(nameOf(piece))?.near, laid = this.lay?.(edge, piece)
+    const name = nameOf(piece), has = this.leavesOf(name), frame = this.pieces.get(name)?.near, leaf = this.pieces.get(has?.leaf ?? '')?.near
+    const form = frame && joined([{ form: frame, x: 0, turn: 0 }, ...(leaf && has ? has.hinges.map(({ x, closed }) => ({ form: leaf, x, turn: closed * RADIANS })) : [])]), laid = this.lay?.(edge, piece)
     return form && laid ? { form, x: laid.x, z: laid.z, turn: laid.turn, colors: laid.colors, look } : null
   }
 
@@ -189,8 +250,10 @@ export class Building {
   private clear(): void {
     for (const mesh of this.meshes) { this.group.remove(mesh); mesh.geometry.dispose() }
     for (const row of this.rows) this.palette.remove(row)
+    for (const { row } of this.leaves) this.turns.remove(row)
     this.meshes = []
+    this.leaves = []
     this.rows = []
   }
-  dispose(): void { this.clear() }
+  dispose(): void { this.clear(); this.turns.dispose() }
 }

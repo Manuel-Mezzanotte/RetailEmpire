@@ -23,7 +23,8 @@ import { canonical } from './saves/canonical'
 import { findById, type Handling, type State, type Trip } from './state'
 import { isWaiting } from './tasks/job'
 import { nextFor, tripFor } from './tasks/jobs'
-import { isDoing, taskOf } from './tasks/tasks'
+import { taskOf, tasksOf, underway } from './tasks/list'
+import { isDoing } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
 import { dayOf, startOf } from './time/clock'
 import { gather } from './time/wakes'
@@ -42,13 +43,13 @@ export function whyNotPlay(state: State): Problem | null {
   return null
 }
 
-/** Ogni id è unico, in ordine e minore del contatore. */
+/** Ogni id è unico, in ordine e minore del contatore. Gli incarichi stanno nell'ordine scelto dal giocatore (PA-128). */
 function* idsUnique(state: State): Iterable<Problem> {
   const seen = new Set<number>()
   for (const [name, things] of [['arredi', state.furniture], ['consegne', state.deliveries], ['persone', state.people], ['incarichi', state.tasks], ['avvisi', state.notices]] as const) {
     let last = 0
     for (const { id } of things) {
-      if (id <= last || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
+      if ((id <= last && things !== state.tasks) || id >= state.nextId || seen.has(id)) yield { rule: 'id', says: `${name}: ${id} dopo ${last}, e il contatore è a ${state.nextId}` }
       seen.add(id)
       last = id
     }
@@ -117,7 +118,7 @@ function* buildingFits({ plan: { lots, rooms, pieces, crates, truckWay, floorTin
   // uno in più ce n'è solo quando serve alle ultime buste (ME-113)
   if ((dock.length !== crates.length && dock.length !== crates.length + 1) || !crates.every(isCell)) yield { rule: 'ME-43', says: `i posti dello scarico sono ${dock.length}, nelle caselle ${crates.join(', ')}` }
   if (!areRuns(truckWay)) yield { rule: 'CO-87', says: 'la via del camion non sta nella griglia' }
-  if (!floorTints.every(({ cell }) => isCell(cell)) || !wallTints.every(({ edge }) => isEdge(edge))) yield { rule: 'CO-39', says: 'una tinta è fuori dalla griglia' }
+  if (!floorTints.every(({ cell }) => isCell(cell)) || !wallTints.every(({ edge }) => isEdge(edge))) yield { rule: 'CO-113', says: 'una tinta è fuori dalla griglia' }
 }
 
 /** Il simbolo, i colori e gli avatar sono fra quelli che ci sono (PA-20, PA-21, PA-23): se no si fermerebbe chi li disegna. */
@@ -206,15 +207,37 @@ function* handsHold(state: State): Iterable<Problem> {
 }
 
 /**
- * Ogni incarico è di una persona che c'è, e ognuna ne ha uno solo (PA-32). Chi fa un gesto fa quello che il suo incarico chiede adesso
+ * La lista di chi lavora (PA-128): mai due lavori uguali, un solo «Servi», che se aspetta è l'ultimo (PA-34). Uno che aspetta non tiene da
+ * parte niente, e il suo arredo c'è ancora (PA-129). La merce in mano è per un lavoro solo.
+ */
+function* listsHold(state: State): Iterable<Problem> {
+  for (const person of state.people) {
+    const list = tasksOf(state, person), wrong = (rule: string, what: string): Problem => ({ rule, says: `la lista di ${person.kind} ${person.id}: ${what}` })
+    if (new Set(list.map(({ work }) => canonical(work))).size < list.length) yield wrong('PA-128', 'lo stesso lavoro c’è due volte')
+    const serving = list.findIndex(({ work }) => work.kind === 'serve')
+    if (serving > 0 && serving < list.length - 1) yield wrong('PA-34', '«Servi» aspetta, e non è l’ultimo')
+    if (list.filter(({ work }) => work.kind === 'serve').length > 1) yield wrong('PA-34', 'c’è più di un «Servi»')
+    if (list.filter(({ carries }) => carries).length > (person.goods.length > 0 ? 1 : 0)) yield wrong('PA-128', 'più lavori dicono che la merce in mano è la loro, o non ce n’è')
+    for (const { id, work, trip } of list.slice(1)) {
+      if (trip) yield wrong('PA-129', `l'incarico ${id} aspetta, e tiene da parte della merce`)
+      const furniture = 'furniture' in work ? work.furniture : 'station' in work ? work.station : null
+      if (furniture !== null && !findById(state.furniture, furniture)) yield wrong('PA-129', `l'incarico ${id} parla dell'arredo ${furniture}, che non c'è più`)
+    }
+  }
+}
+
+/**
+ * Ogni incarico è di una persona che c'è, e ognuna ne ha uno solo in corso (PA-32). Chi fa un gesto fa quello che il suo incarico chiede adesso
  * (CO-64): finendone un altro la merce non ci sarebbe, o non ci starebbe. Uno scontrino cominciato va avanti anche se l'incarico è un altro
  * (PA-33). Del montaggio già fatto ce l'ha solo un pacco (CO-62). Di chi prende o posa conta che cosa, non da quale casella: finisce lo stesso,
  * e chi ha salvato prima di un aggiornamento può averlo cominciato da dove allora si poteva (ME-104). Da dove si fa lo guarda `check.ts`.
  */
 function* workGoesOn(state: State): Iterable<Problem> {
-  for (const task of state.tasks) {
-    const { id, who } = task, person = findById(state.people, who)
-    if (!person || taskOf(state, person) !== task) { yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che ${person ? 'ne ha un altro' : 'non c’è'}` }; continue }
+  for (const { id, who } of state.tasks) if (!findById(state.people, who)) yield { rule: 'PA-32', says: `l'incarico ${id} è di ${who}, che non c’è` }
+  for (const task of underway(state)) {
+    const { id, who, toFill } = task, person = findById(state.people, who)
+    if (!person) continue
+    if (toFill === null) yield { rule: 'PA-32', says: `l'incarico ${id} di ${who} è il primo della lista, e non è cominciato` }
     // chi serve e aspetta non ha una sveglia: con un cliente davanti resterebbe fermo per sempre
     const waits = person.wake === null && person.gesture === null, next = waits ? nextFor(state, person, task) : null
     if (waits && !(next && isWaiting(next))) yield { rule: 'PA-34', says: `${who} è fermo, e il suo incarico ${id} gli chiede di fare qualcosa` }
@@ -254,17 +277,12 @@ function* visitorsCome(state: State): Iterable<Problem> {
 
 /**
  * Un cliente può finire ciò che sta facendo (CL-58…62): l'articolo è sulla sua lista, ha davanti il ripiano, e i pezzi che sta prendendo ci
- * sono. Davanti a un ripiano un posto è di uno solo (CL-60). E chi paga ha qualcuno che lo serve (CL-86).
+ * sono. E chi paga ha qualcuno che lo serve (CL-86).
  */
 function* shoppingGoesOn(state: State): Iterable<Problem> {
-  const places = new Set<number>()
   for (const person of state.people) if (person.visit) {
     const { id, gesture, from, wake, visit: { list, aim, leaving } } = person, isWanted = (product: string): boolean => list.some((one) => one.product === product && one.went === null)
     if (aim && !isWanted(aim.product)) yield { rule: 'CL-58', says: `${id} va a prendere ${aim.product}, che non gli serve più` }
-    if (aim && aim.place !== null) {
-      if (places.has(aim.place)) yield { rule: 'CL-60', says: `${id} ha prenotato la casella ${aim.place}, che è di un altro` }
-      places.add(aim.place)
-    }
     if (!gesture) continue
     if (gesture.kind === 'pay') {
       const cashier = cashierOf(state, person)
@@ -273,7 +291,7 @@ function* shoppingGoesOn(state: State): Iterable<Problem> {
     }
     if (!isShopping(gesture)) { yield { rule: 'CL-58', says: `il cliente ${id} fa ${gesture.kind}` }; continue }
     const { place } = gesture
-    if (from !== null || leaving || (place && !contentsOf(state, place)) || (gesture.kind !== 'wait' && !(isWanted(gesture.product) && goesOnHere(state, person, gesture)))) {
+    if (from !== null || leaving || (place && !contentsOf(state, place)) || !isWanted(gesture.product) || !goesOnHere(state, person, gesture)) {
       yield { rule: 'CL-58', says: `${id} fa ancora ${gesture.kind}, e non dovrebbe` }
     } else if (wake === null) yield { rule: 'CL-61', says: `${id} fa ${gesture.kind}, e non finisce mai` }
     if (gesture.kind !== 'pick') continue
@@ -308,5 +326,5 @@ function* linesHold(state: State): Iterable<Problem> {
 
 export const POSSIBLE: readonly Check[] = [
   idsUnique, ownerIsHere, timeRuns, shopTurns, wakesRing, buildingFits, looksExist, furnitureFits, waysOpen, peopleStand, goodsFit, nothingEmpty, handsHold,
-  workGoesOn, visitorsCome, shoppingGoesOn, linesHold,
+  listsHold, workGoesOn, visitorsCome, shoppingGoesOn, linesHold,
 ]

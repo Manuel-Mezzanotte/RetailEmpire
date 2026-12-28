@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { COLUMNS, cellNumber, lot } from '@/shared/basics'
+import { COLUMNS, cellNumber, lot, type Edge } from '@/shared/basics'
 import type { Change } from '@/shared/frame'
 import { ACTION } from '@/shared/frame'
 import type { Held } from '@/shared/world'
 import { snapshot as rulesSnapshot } from '../../src/rules'
 import { checkPlacement } from '../../src/rules/placement'
 import { planOf } from '../../src/rules/plan/plan'
+import { Camera } from '../../src/world/camera'
 import { cellAt } from '../../src/world/grid'
 import { circleAt } from '../../src/world/stage'
 import { newShop } from '../rules/shop'
@@ -468,6 +469,93 @@ test('CO-04: con R la casella sotto il puntatore resta la stessa, e la cosa gira
     [[53, 71, 2], [53, 71, 3], [53, 71, 0], [53, 71, 1], [53, 71, 2]])
 })
 
+/** Il muro a nord o a ovest di una casella del lotto, visto da una delle sue parti: 1 da quella casella, 0 da quella di là. */
+const wall = (col: number, row: number, side: 'north' | 'west', from: 0 | 1) => ({ edge: { ...lot(col, row), side }, side: from })
+/** Dove va la sagoma puntando un muro dopo l'altro, e se lì va bene. La casella è contata dal lotto. */
+async function leaning(what: Held, walls: readonly ReturnType<typeof wall>[], each?: (page: Awaited<ReturnType<typeof shop>>, i: number) => void, structure = startStructure()) {
+  const page = await shop({ balance: 9_000_000, structure })
+  page.world.hold(what)
+  return walls.map((seen, i) => {
+    each?.(page, i)
+    page.painter.wall = seen
+    // il pavimento dietro il muro non conta: qui è fuori dal terreno
+    page.pointAt(48 + 0.5, 66 + 0.5 + i * 0.01)
+    page.frames(1)
+    const { at, why } = page.told('held')[page.told('held').length - 1]
+    return at && 'facing' in at ? [at.col - 48, at.row - 66, at.facing, why?.code ?? null] : null
+  })
+}
+
+test('CO-40: puntando un muro lo scaffale va nella casella lì davanti e gli dà le spalle, in ogni verso', async () => {
+  // la sala va dalla colonna 2 alla 13 e dalla riga 2 alla 11; dalla 14 comincia il magazzino
+  assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(5, 2, 'north', 1), wall(2, 5, 'west', 1), wall(14, 6, 'west', 0)]), [[5, 2, 2, null], [2, 5, 1, null], [13, 6, 3, null]])
+})
+
+test('CO-40: di un muro abbassato si vede la faccia di fuori, e lo scaffale va dentro lo stesso; uno da magazzino va in magazzino', async () => {
+  assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(5, 12, 'north', 1), wall(2, 5, 'west', 0)]), [[5, 11, 0, null], [2, 5, 1, null]])
+  assert.deepEqual(await leaning({ model: 'storage-rack-small' }, [wall(14, 6, 'west', 0), wall(14, 6, 'west', 1)]), [[14, 6, 1, null], [14, 6, 1, null]])
+  // dove non va bene né di qua né di là resta dalla parte di chi guarda, con il motivo
+  assert.deepEqual(await leaning({ model: 'storage-rack-small' }, [wall(5, 2, 'north', 1)]), [[5, 2, 2, 'place.wrongRoom']])
+})
+
+test('CO-40: ciò che si appende sta nella casella davanti al suo muro, girato verso la stanza', async () => {
+  assert.deepEqual((await leaning({ model: 'wall-clock' }, [wall(5, 2, 'north', 1), wall(5, 12, 'north', 0), wall(14, 6, 'west', 0), wall(2, 5, 'west', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [5, 11, 0], [13, 6, 3], [2, 5, 1]])
+})
+
+test('CO-40: in un angolo chi è largo due caselle si sposta quanto basta per starci; chi è profondo cresce verso la stanza', async () => {
+  assert.deepEqual(await leaning({ model: 'fridge-double-door' }, [wall(12, 2, 'north', 1), wall(13, 2, 'north', 1), wall(13, 12, 'north', 1), wall(2, 11, 'west', 1)]), [[12, 2, 2, null], [12, 2, 2, null], [12, 11, 0, 'place.doorBlocked'], [2, 10, 1, null]])
+  // una fila di carrelli è 6 × 2
+  assert.deepEqual((await leaning({ model: 'cart-row-large' }, [wall(5, 2, 'north', 1), wall(5, 12, 'north', 0), wall(14, 4, 'west', 0), wall(12, 2, 'north', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [5, 10, 0], [12, 4, 3], [8, 2, 2]])
+})
+
+test('CO-40: con la sala che arriva al confine, di là dal muro il terreno non è tuo, e lo scaffale va dentro', async () => {
+  const structure = startStructure()
+  for (let row = 2; row <= 11; row++) structure.rooms[0][cellNumber(lot(1, row))] = 1
+  const edges = structure.edges.map((one) => (one.edge.side === 'west' && one.edge.col === lot(2, 2).col ? { ...one, edge: { ...one.edge, col: one.edge.col - 1 } } : one))
+  assert.deepEqual(await leaning({ model: 'wall-shelf-small' }, [wall(1, 5, 'west', 0)], undefined, { ...structure, edges }), [[1, 5, 1, null]])
+})
+
+test('CO-40: dove non ci sta in nessun modo resta davanti al punto indicato', async () => {
+  // della sala restano due colonne, la 5 e la 6: una fila di carrelli ne vuole sei
+  const structure = startStructure()
+  for (let row = 2; row <= 11; row++) for (let col = 2; col <= 13; col++) if (col !== 5 && col !== 6) structure.rooms[0][cellNumber(lot(col, row))] = 0
+  assert.deepEqual((await leaning({ model: 'cart-row-large' }, [wall(6, 2, 'north', 1)], undefined, structure))[0]?.slice(0, 3), [6, 2, 2])
+})
+
+test('CO-04, CO-40: con R lo si gira anche contro un muro, e resta così finché il muro guarda da quella parte', async () => {
+  const north = [wall(5, 2, 'north', 1), wall(6, 2, 'north', 1)], [first, second, west, again] = await leaning({ model: 'wall-shelf-small' }, [...north, wall(2, 5, 'west', 1), north[0]], (page, i) => { if (i === 1) page.world.turn() })
+  assert.deepEqual([first, second, west, again].map((at) => at?.[2]), [2, 3, 1, 2])
+})
+
+test('CO-40: una cosa nuova si gira da sola anche se quella di prima era stata girata con R', async () => {
+  const [, turned, other] = await leaning({ model: 'wall-shelf-small' }, [wall(2, 5, 'west', 1), wall(2, 6, 'west', 1), wall(2, 5, 'west', 1)], (page, i) => {
+    if (i === 1) page.world.turn()
+    if (i === 2) page.world.hold({ model: 'fridge-single-door' })
+  })
+  assert.deepEqual([turned?.[2], other?.[2]], [2, 1])
+})
+
+test('CO-40: chi ha due fronti, o nessuno, ci va davanti e resta girato com’era: gondola, cassa, pianta; tolto il muro si torna al pavimento', async () => {
+  for (const model of ['checkout-compact', 'potted-ficus']) assert.deepEqual((await leaning({ model }, [wall(5, 2, 'north', 1), wall(2, 5, 'west', 1)])).map((at) => at?.slice(0, 3)), [[5, 2, 2], [2, 5, 2]], model)
+  assert.deepEqual((await leaning({ model: 'gondola-small' }, [wall(5, 3, 'north', 1), wall(2, 5, 'west', 1)])).map((at) => at?.slice(0, 3)), [[5, 3, 2], [2, 5, 2]])
+  const page = await shop()
+  page.world.hold({ model: 'wall-shelf-small' })
+  page.painter.wall = wall(2, 5, 'west', 1)
+  page.pointAt(...middle(5, 5))
+  page.frames(1)
+  page.painter.wall = null
+  page.pointAt(...middle(6, 5))
+  page.frames(1)
+  assert.deepEqual(page.told('held').map(({ at }) => at && 'facing' in at && [at.col - 48, at.row - 66, at.facing]), [[2, 5, 1], [6, 5, 1]])
+  // un posto auto sta sul piazzale: i muri non lo riguardano
+  page.world.hold({ model: 'parking-space' })
+  page.painter.wall = wall(2, 5, 'west', 1)
+  page.pointAt(...middle(6, 5))
+  page.frames(1)
+  const { at } = page.told('held')[page.told('held').length - 1]
+  assert.deepEqual(at && 'facing' in at && [at.col - 48, at.row - 66], [6, 5])
+})
+
 test('CO-22: la stessa cosa presa di nuovo resta girata come prima; una diversa ricomincia dal fronte verso chi gioca', async () => {
   const page = await shop(), facing = (): number | undefined => {
     const { at } = page.told('held')[page.told('held').length - 1]
@@ -509,6 +597,16 @@ test('AS-54: i muri stanno su con un pezzo di muro o il pennello delle pareti in
   assert.equal(up(), true)
 })
 
+test('AS-142, SC-45: guardando che cosa si demolirebbe i muri stanno su, o il pezzo rosso si alzerebbe da un muro basso', async () => {
+  const page = await shop(), up = () => page.painter.scene?.wallsUp
+  page.world.preview({ spots: [{ floor: lot(5, 5) }], tint: 12 })
+  assert.equal(up(), false)
+  page.world.preview({ remove: { ...lot(5, 12), side: 'north' } })
+  assert.equal(up(), true)
+  page.world.preview(null)
+  assert.equal(up(), false)
+})
+
 // ------------------------------------------------------------ il mouse
 test('SC-38: un clic destro breve manda il proprietario in quella casella; uno lungo, o trascinato, no', async () => {
   const page = await shop()
@@ -548,6 +646,57 @@ test('AS-101: il cerchio dove si manda il proprietario si stringe sempre, e svan
   for (let i = 1; i < shown.length; i++) assert.ok(shown[i].size < shown[i - 1].size && shown[i].alpha <= shown[i - 1].alpha, `dopo ${i} decimi: ${JSON.stringify(shown[i])}`)
   // sta fra la casella intera e un punto, e per la prima metà si vede tutto
   assert.ok(shown[0].size > 1 && shown[9].size < 0.5 && shown[4].alpha === 1 && shown[9].alpha < 0.01, JSON.stringify(shown))
+})
+
+test('AS-50: la prima inquadratura prende tutto il negozio, muri compresi, dall’alto in diagonale con l’ingresso verso chi gioca e una prospettiva leggera', async () => {
+  for (const [width, height] of [[1200, 800], [1920, 1080], [2560, 1080], [1024, 768]]) {
+    const page = openPage(new Camera()), { camera } = page.painter
+    page.resize(width, height)
+    await page.open(snapshot({ paused: true }))
+    page.frames(120)
+    const { minX, maxX, minZ, maxZ } = { minX: 49, maxX: 68, minZ: 67, maxZ: 77 }, names = `${width} × ${height}`
+    const seen: number[] = []
+    for (const x of [minX, maxX]) for (const z of [minZ, maxZ]) {
+      // i muri in fondo sono interi, quelli davanti tagliati a 90 centimetri (AS-54)
+      const foot = camera.toScreen(x, 0, z), top = camera.toScreen(x, z === minZ ? 3.2 : 0.9, z)
+      for (const at of [foot, top]) { assert.ok(at.x > 0 && at.x < width && at.y > 0 && at.y < height, `${names}: l’angolo ${x}, ${z} sta a ${at.x.toFixed(0)}, ${at.y.toFixed(0)}`); seen.push(at.x / width, at.y / height) }
+    }
+    // riempie lo schermo in un verso o nell'altro: non è un puntino in mezzo a un prato
+    const spread = (axis: number): number => { const all = seen.filter((_, i) => i % 2 === axis); return Math.max(...all) - Math.min(...all) }
+    assert.ok(Math.max(spread(0), spread(1)) > 0.65, `${names}: riempie ${spread(0).toFixed(2)} e ${spread(1).toFixed(2)}`)
+    const door = camera.toScreen(59, 0, 77), middle = camera.toScreen(58.5, 0, 72)
+    assert.ok(door.y > middle.y + height * 0.1 && camera.saved().turn === 0, `${names}: l’ingresso sta a ${door.y.toFixed(0)}, il mezzo del negozio a ${middle.y.toFixed(0)}`)
+    // la prospettiva è leggera: un metro davanti all'ingresso è lungo poco più di uno in fondo
+    const metre = (z: number): number => camera.toScreen(59, 0, z).x - camera.toScreen(58, 0, z).x, deep = metre(maxZ) / metre(minZ)
+    assert.ok(deep > 1.05 && deep < 1.35, `${names}: davanti le cose sono ${deep.toFixed(2)} volte più grandi che in fondo`)
+    // la diagonale: né dritto in giù né di fronte
+    const eye = camera.eye(), slope = Math.atan2(eye.y, Math.hypot(eye.x - camera.view.x, eye.z - camera.view.z)) * 57.3
+    assert.ok(slope > 40 && slope < 60, `${names}: si guarda da ${slope.toFixed(0)} gradi`)
+  }
+})
+
+test('AS-50: non si scende mai a camminare nel negozio: avvicinandosi più che si può, l’occhio resta sopra le teste', async () => {
+  const page = openPage(new Camera()), { camera } = page.painter
+  await page.open(snapshot({ paused: true }))
+  page.world.steer({ right: 0, ahead: 0.3, turn: 0.2, closer: 1 })
+  let lowest = Infinity
+  page.frames(600, () => { lowest = Math.min(lowest, camera.eye().y) })
+  assert.ok(camera.view.distance < 4.1, `${camera.view.distance}`)
+  assert.ok(lowest > 2.2, `scende a ${lowest.toFixed(2)} metri`)
+})
+
+test('CO-19: si costruisce in pausa, a negozio chiuso e con i clienti dentro: la sagoma è verde e il clic compra', async () => {
+  const customer = { who: 5, person: { id: 105, kind: 'customer' as const, look: 1, wardrobe: 1, companions: 0 }, holds: null, face: 'calm' as const, hurry: false }
+  const inside = { people: [customer], ...blockOf([segment(5, { fromX: middle(9, 9)[0], fromZ: middle(9, 9)[1], toX: middle(9, 9)[0], toZ: middle(9, 9)[1] })]) }, { shop: open } = snapshot()
+  for (const [name, more] of [['in pausa', { paused: true }], ['aperto, con un cliente', { paused: false, ...inside }], ['chiuso', { paused: false, shop: { ...open, state: 'closed' as const } }], ['chiuso e in pausa', { paused: true, shop: { ...open, state: 'closed' as const } }]] as const) {
+    const page = await shop(more)
+    page.world.hold({ model: 'wall-shelf-small' })
+    page.freeze(1)
+    page.pointAt(...middle(6, 6))
+    page.frames(2)
+    page.click()
+    assert.deepEqual([page.told('place').length, page.told('sound').filter(({ name: noise }) => noise === 'denied').length], [1, 0], name)
+  }
 })
 
 test('SC-165: «Tutto il negozio» rimette la prima inquadratura, anche se la vista è girata, spostata e più vicina (AS-50)', async () => {
@@ -692,12 +841,89 @@ test('CO-115: il pennello non esce dalle stanze; con «tutta la stanza» ne pren
   page.pointAt(...middle(5, 15))
   page.click()
   assert.equal(page.told('brush').length, 0)
+  page.world.hold({ brush: 'floor', whole: true })
+  // due caselle della stessa stanza sono la stessa stanza: ha un nome solo
+  for (const [col, row] of [[5, 5], [9, 9]]) { page.pointAt(...middle(col, row)); page.click() }
+  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [1, 2].map(() => ({ room: lot(2, 2), all: 'floor' })))
+})
+
+test('CO-115: con il pennello delle pareti conta il muro che si vede: da dentro è la sala, da fuori tutto l’esterno; senza muro niente', async () => {
+  const page = await shop(), spots = () => page.told('brush').flatMap((told) => told.spots), outside = { room: { col: 1, row: 1, floor: 0 }, all: 'walls' }
+  page.world.hold({ brush: 'walls', whole: false })
+  // il muro della facciata: z 77. Appena dentro, appena fuori, e in mezzo alla sala
+  for (const z of [76.9, 77.1, 71.95]) { page.pointAt(54.5, z); page.click() }
+  const edge = { ...lot(7, 12), side: 'north' }
+  assert.deepEqual(spots(), [{ wall: edge, side: 0 }, { wall: edge, side: 1 }])
   page.world.hold({ brush: 'walls', whole: true })
-  page.pointAt(...middle(5, 5))
+  for (const z of [76.9, 77.1, 71.95]) { page.pointAt(54.5, z); page.click() }
+  assert.deepEqual(spots().slice(2), [{ room: lot(2, 2), all: 'walls' }, outside])
+  // prima del clic si sa già che cosa si dipingerebbe: lo dice la riga intorno
+  page.pointAt(54.5, 77.1)
+  page.frames(1)
+  assert.deepEqual(page.painter.scene?.brush, outside)
+})
+
+test('CO-115: chi prova a dipingere per terra fuori, o allo scarico, legge il perché: una volta per clic, e non trascinando fin lì', async () => {
+  const page = await shop(), whys = () => page.told('held').map(({ why, at }) => [why?.code, at])
+  page.world.hold({ brush: 'floor', whole: false })
+  // passarci sopra non basta
+  page.pointAt(...middle(16, 9))
+  page.frames(2)
+  assert.deepEqual(whys(), [])
+  for (const [col, row] of [[16, 9], [5, 15]]) { page.pointAt(...middle(col, row)); page.click() }
+  page.frames(2)
+  assert.deepEqual(whys(), [['paint.outdoors', null], ['paint.outdoors', null]])
+  assert.equal(page.told('brush').length, 0)
+  // un gesto cominciato in sala che esce dalla porta dipinge ciò che può, e basta
+  page.pointAt(...middle(11, 10))
+  page.down()
+  page.pointAt(...middle(11, 14))
+  page.frames(1)
+  page.up()
+  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ floor: lot(11, 10) }, { floor: lot(11, 11) }])
+  assert.equal(whys().length, 2)
+  // con il pennello delle pareti in mezzo alla stanza non c'è niente da spiegare
+  page.world.hold({ brush: 'walls', whole: false })
+  page.pointAt(54.5, 71.95)
   page.click()
-  page.pointAt(...middle(5, 15))
+  assert.equal(whys().length, 2)
+})
+
+test('CO-119: dopo «Applica» le tinte provate restano finché non arriva l’edificio dipinto; dopo un no si continua a provare', async () => {
+  const page = await shop(), scene = page.painter.scene ?? assert.fail(), trying = { spots: [{ floor: lot(5, 5) }], tint: 12 }, structure = startStructure()
+  page.world.preview(trying)
+  page.world.answer({ ok: false, why: { code: 'impossible' } })
+  assert.deepEqual([scene.preview, scene.applied], [trying, false])
+  page.world.answer({ ok: true })
+  // la pagina ha finito, ma il negozio dipinto non è ancora arrivato: tornare al colore di prima sarebbe un lampo
+  page.world.preview(null)
+  page.frames(3)
+  assert.deepEqual([scene.preview, scene.applied], [trying, true])
+  page.world.frame(frame(2, 480_000, [], [{ is: 'structure', at: 480_000, structure }], { paused: true }))
+  page.frames(2)
+  assert.deepEqual([scene.preview, scene.applied], [null, false])
+  // se non arriva mai, dopo tre secondi si torna a ciò che c'è davvero
+  page.world.preview(trying)
+  page.world.answer({ ok: true })
+  page.frames(170)
+  assert.equal(scene.preview, trying)
+  page.frames(15)
+  assert.equal(scene.preview, null)
+  // annullare prima di «Applica» è subito
+  page.world.preview(trying)
+  page.world.preview(null)
+  assert.equal(scene.preview, null)
+})
+
+test('CO-119: il sì a un arredo comprato non è il sì alle tinte che si stanno provando', async () => {
+  const page = await shop(), scene = page.painter.scene ?? assert.fail()
+  page.world.preview({ spots: [{ floor: lot(5, 5) }], tint: 12 })
+  page.world.hold(FRIDGE)
+  page.pointAt(...middle(6, 6))
+  page.frames(40)
   page.click()
-  assert.deepEqual(page.told('brush').flatMap(({ spots }) => spots), [{ room: lot(5, 5), all: 'walls' }], 'fuori non c’è una stanza da dipingere')
+  page.world.answer({ ok: true, made: 9 })
+  assert.equal(scene.applied, false)
 })
 
 test('CO-115: a ovest della griglia non c’è niente da dipingere, nemmeno se dall’altra parte c’è una stanza', async () => {
@@ -710,13 +936,20 @@ test('CO-115: a ovest della griglia non c’è niente da dipingere, nemmeno se d
   assert.equal(page.told('brush').length, 0)
 })
 
-test('CO-116: il contagocce dice la tinta del pavimento, o che lì c’è il colore di partenza', async () => {
-  const structure = startStructure()
+test('CO-116: il contagocce dice la tinta del pavimento e delle pareti, anche se nessuno le ha mai dipinte; fuori non c’è niente da copiare', async () => {
+  const structure = startStructure(), wall: Edge = { ...lot(5, 2), side: 'north' }
   structure.floorTints[0][cellNumber(lot(6, 6))] = 12
-  const page = await shop({ structure })
+  const page = await shop({ structure: { ...structure, wallTints: [{ edge: wall, tints: [null, 16] }] } }), tints = () => page.told('tint').map(({ tint }) => tint)
   page.world.hold({ dropper: true })
-  for (const col of [6, 7]) { page.pointAt(...middle(col, 6)); page.click() }
-  assert.deepEqual(page.told('tint').map(({ tint }) => tint), [12, null])
+  for (const [col, row] of [[6, 6], [7, 6], [16, 9], [5, 15]]) { page.pointAt(...middle(col, row)); page.click() }
+  // la sala nasce grigio chiaro, la tinta 3
+  assert.deepEqual(tints(), [12, 3])
+  for (const side of [1, 0] as const) { page.painter.thingAt = () => ({ wall, side }); page.click() }
+  assert.deepEqual(tints().slice(2), [16, 0])
+  // sopra un arredo non prende il pavimento che ci sta sotto
+  page.painter.thingAt = () => ({ furniture: 7 })
+  page.click()
+  assert.equal(tints().length, 4)
 })
 
 // ------------------------------------------------------------ la vista

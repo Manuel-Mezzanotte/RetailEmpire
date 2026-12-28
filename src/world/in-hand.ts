@@ -13,6 +13,7 @@ import type { Marks } from './marks'
 import type { Wardrobe } from './materials'
 import type { Palette } from './palette'
 import type { Scene } from './stage'
+import { pieceAt } from './things'
 
 /** La freccia del fronte: quanto è larga, quanto è lunga e quanto sta staccata dall'arredo, in metri. */
 const ARROW = { width: 0.42, length: 0.5, away: 0.1 }
@@ -39,12 +40,14 @@ export class InHand {
   /** Sotto la sagoma è cambiato qualcosa, un muro o un colore: si rifà. */
   again(): void { this.drawn = null }
 
-  /** `true` se sono cambiati i muri: le ombre sono da rifare. */
-  update({ play: { shop }, hand }: Scene, floor: number): boolean {
-    const { what, at, verdict } = hand
+  /** `structure`: l'edificio come lo si vede, anche con le tinte che si provano. `true` se sono cambiati i muri: le ombre sono da rifare. */
+  update({ play, hand, preview }: Scene, floor: number, structure = play.shop.structure): boolean {
+    const { what, at, verdict } = hand, { shop } = play, going = preview && 'remove' in preview ? pieceAt(play, preview.remove) : null
     if (what && 'model' in what) this.need(what.model)
     const shown: Shown[] = hand.accepted.map(({ ghost }) => ({ ...ghost, look: 'yes' }))
     if (what && at) shown.push({ what, at, look: verdict.why ? 'no' : 'yes' })
+    // «Demolisci»: il pezzo che se ne andrebbe, tutto intero, è rosso (SC-45)
+    if (going) shown.push({ what: { piece: going.piece }, at: going.edge, look: 'no' })
     const now = JSON.stringify([shown, floor])
     if (now === this.drawn) return false
     this.drawn = now
@@ -53,7 +56,7 @@ export class InHand {
     // dove si sta mettendo un pezzo di muro, quello di prima sparisce: due facce nello stesso posto non si possono vedere insieme
     const walls = shown.flatMap(({ what: held, at: edge, look }) => ('piece' in held && 'side' in edge ? [{ piece: held.piece, edge, look }] : [])), reopen = walls.length > 0 || this.opened
     if (reopen) {
-      this.building.show(verdict.edges ? { ...shop.structure, edges: verdict.edges } : shop.structure, floor, new Set(walls.flatMap(({ piece, edge }) => edgesOf(edge, getStructure(piece).width).map(edgeKey))))
+      this.building.show(verdict.edges ? { ...structure, edges: verdict.edges } : structure, floor, new Set(walls.flatMap(({ piece, edge }) => edgesOf(edge, getStructure(piece).width).map(edgeKey))))
       this.opened = walls.length > 0
     }
 

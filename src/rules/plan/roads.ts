@@ -2,7 +2,9 @@
 // all'indietro: ogni casella sa quanti passi mancano e da che parte andare.
 import { ROAD_MAPS } from '../../catalog'
 import type { Facing } from '../../shared/basics'
+import { cellsToUse } from './access'
 import { FACINGS, FLOOR_CELLS, SIDES, cellBeside } from './cells'
+import { hasStaffBehind } from './kinds'
 import type { Plan, Walkers } from './plan'
 
 /** Il piano di una meta, visto da chi ci deve andare. Occupa 4 byte a casella. */
@@ -23,6 +25,21 @@ const TWO_BITS = SIDES.length - 1
 const queue = new Int32Array(FLOOR_CELLS)
 /** Di ogni casella e di ogni lato: quante curve restano uscendo di lì per la strada più corta. −1: di lì la strada si allunga. */
 const turns = new Int32Array(FLOOR_CELLS * SIDES.length)
+/** Le caselle da evitare messe da parte, dalla più vicina alla meta; e, di ogni casella, quante ne attraversa la sua strada, contando anche lei. */
+const aside = new Int32Array(FLOOR_CELLS), through = new Int32Array(FLOOR_CELLS)
+
+const KNOWN = new WeakMap<Plan, Uint8Array>()
+/**
+ * Dove un cliente non passa se può farne a meno (CL-161): le caselle da cui la squadra usa una cassa montata, che ci sia qualcuno o no.
+ * Le casse automatiche non contano: dietro non ci lavora nessuno.
+ */
+function behindCheckouts(plan: Plan): Uint8Array {
+  let cells = KNOWN.get(plan)
+  if (cells) return cells
+  KNOWN.set(plan, cells = new Uint8Array(plan.stand.length))
+  for (const piece of plan.furniture) if (piece.state === 'ready' && hasStaffBehind(piece.model)) for (const cell of cellsToUse(plan, piece, 'squad')) cells[cell] = 1
+  return cells
+}
 
 /**
  * La mappa per arrivare alla più vicina di queste caselle, tutte dello stesso piano. Fra due ugualmente vicine sceglie lo stesso
@@ -39,19 +56,30 @@ export function roadsTo(plan: Plan, goals: readonly number[], walkers: Walkers):
   return map
 }
 
+/**
+ * Per un cliente prima conta quante caselle da evitare si attraversano, poi quanti passi (CL-161, PA-116). Quelle si mettono da parte: quando
+ * il resto è finito si riparte da loro, la più vicina alla meta per prima. La meta non si mette mai da parte: se è lì che va, ci va.
+ */
 function spread(plan: Plan, goals: readonly number[], walkers: Walkers): RoadMap {
-  const exits = plan.exits[walkers]
+  const exits = plan.exits[walkers], shunned = walkers === 'customers' ? behindCheckouts(plan) : null
   const base = goals.length === 0 ? 0 : goals[0] - (goals[0] % FLOOR_CELLS)
   const reach = new Uint16Array(FLOOR_CELLS), ways = new Uint16Array(FLOOR_CELLS)
-  let tail = 0
-  for (const goal of goals) if (reach[goal - base] === 0) { reach[goal - base] = 1; queue[tail++] = goal - base }
-  for (let head = 0; head < tail; head++) {
-    const cell = queue[head]
-    if (reach[cell] > 1) ways[cell] = answers(cell, exits[base + cell], reach)
+  let head = 0, tail = 0, first = 0, last = 0, turn = 0
+  for (const goal of goals) if (reach[goal - base] === 0) { reach[goal - base] = 1; through[goal - base] = 0; queue[tail++] = goal - base }
+  while (head < tail || first < last) {
+    // `turn`: fin dove arrivano quelle messe da parte nel giro di prima, che adesso si guardano insieme alle altre
+    if (head === tail && first === turn) turn = last
+    const cell = first < turn && (head === tail || reach[aside[first]] <= reach[queue[head]]) ? aside[first++] : queue[head++]
+    if (reach[cell] > 1) ways[cell] = answers(cell, exits[base + cell], reach, through[cell] - (shunned ? shunned[base + cell] : 0))
     for (const side of FACINGS) {
       if ((exits[base + cell] & (1 << side)) === 0) continue
       const next = cellBeside(cell, side)
-      if (reach[next] === 0) { reach[next] = reach[cell] + 1; queue[tail++] = next }
+      if (reach[next] > 0) continue
+      const isShunned = shunned !== null && shunned[base + next] === 1
+      reach[next] = reach[cell] + 1
+      through[next] = through[cell] + (isShunned ? 1 : 0)
+      if (isShunned) aside[last++] = next
+      else queue[tail++] = next
     }
   }
   return { base, reach, ways }
@@ -59,14 +87,14 @@ function spread(plan: Plan, goals: readonly number[], walkers: Walkers): RoadMap
 
 /**
  * Le cinque risposte di una casella. Quando tocca a lei, quelle più vicine alla meta sono già pronte. Si tiene la strada con meno
- * curve e, a parità, la direzione che viene prima: nord, est, sud, ovest (PA-116).
+ * curve e, a parità, la direzione che viene prima: nord, est, sud, ovest (PA-116). `ahead`: quante caselle da evitare restano dopo di lei.
  */
-function answers(cell: number, exits: number, reach: Uint16Array): number {
+function answers(cell: number, exits: number, reach: Uint16Array, ahead: number): number {
   const own = cell * SIDES.length
   for (const side of FACINGS) {
     const next = cellBeside(cell, side)
     let fewest = -1
-    if ((exits & (1 << side)) !== 0 && reach[next] === reach[cell] - 1) {
+    if ((exits & (1 << side)) !== 0 && reach[next] === reach[cell] - 1 && through[next] === ahead) {
       if (reach[next] === 1) fewest = 0
       else for (const after of FACINGS) {
         const rest = turns[next * SIDES.length + after]

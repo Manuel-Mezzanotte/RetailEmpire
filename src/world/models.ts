@@ -287,12 +287,15 @@ const SOLE = 120
 /** Le ossa delle gambe, a sinistra e a destra: sono quelle che il piede fermo a terra si porta dietro. */
 const LEGS = [['thigh_l', 'shin_l', 'foot_l'], ['thigh_r', 'shin_r', 'foot_r']] as const
 
+/** Quanto ogni osso segue il petto, e la testa, quando si girano verso chi passa. */
+const WITH_CHEST: Readonly<Record<string, number>> = { spine: 0.5, chest: 1, arm_l: 1, fore_l: 1, hand_l: 1, arm_r: 1, fore_r: 1, hand_r: 1, prop: 1 }, WITH_HEAD: Readonly<Record<string, number>> = { head: 1 }
+
 /** `hip`: quanto è alta l'anca. Sotto, un punto segue il piede tanto di più quanto è in basso: niente all'anca, tutto alla suola. */
-function wearOf(skin: SkinnedMesh, names: readonly string[], hip: number): Wear {
+function wearOf(skin: SkinnedMesh, bones: readonly string[], hip: number): Wear {
   const { geometry } = skin, joints = geometry.getAttribute('skinIndex'), weights = geometry.getAttribute('skinWeight')
   const stout = geometry.getAttribute('_stout') as Numbers | undefined, { count } = joints
   const wear = { ...compact(geometry), bones: new Uint8Array(count * 4), stout: new Int8Array(count * 4) }
-  const legs = LEGS.map((side) => side.map((name) => names.indexOf(name)))
+  const legs = LEGS.map((side) => side.map((name) => bones.indexOf(name)))
   for (let i = 0; i < count; i++) {
     // due ossa a vertice, le più forti
     const pulls = [0, 1, 2, 3].map((k) => ({ bone: joints.getComponent(i, k), weight: weights.getComponent(i, k) })).sort((a, b) => b.weight - a.weight)
@@ -303,6 +306,9 @@ function wearOf(skin: SkinnedMesh, names: readonly string[], hip: number): Wear 
     // il quarto numero: 128 fermo, sotto la gamba sinistra, sopra la destra
     const side = legs.findIndex((leg) => leg.includes(first.bone)), low = Math.max(0, Math.min(1, 1 - wear.at[i * 3 + 1] / hip))
     wear.bones[i * 4 + 3] = 128 + (side < 0 ? 0 : Math.round(low * 127) * (side ? 1 : -1))
+    // ciò che segue il petto quando si gira da solo, e con il segno meno ciò che segue la testa, che al petto sta sopra (7.7)
+    const pull = (names: Readonly<Record<string, number>>): number => ((names[bones[first.bone]] ?? 0) * first.weight + (names[bones[second.bone]] ?? 0) * second.weight) / all, turns = pull(WITH_HEAD)
+    wear.stout[i * 4 + 3] = Math.round((turns ? -turns : pull(WITH_CHEST)) * 127)
     for (let k = 0; k < 3; k++) wear.stout[i * 4 + k] = stout ? Math.max(-127, Math.min(127, Math.round((stout.getComponent(i, k) / STOUT) * 127))) : 0
   }
   return wear

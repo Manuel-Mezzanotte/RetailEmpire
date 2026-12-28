@@ -5,7 +5,7 @@ import type { CatalogId, Cents, Edge, Facing, Id, Named, Place, Time, Tint } fro
 import type { Opening, OwnerWork } from '../shared/commands'
 import type { NewGame } from '../shared/envelopes'
 import type { MoneyKind } from '../shared/money'
-import type { Cause } from '../shared/pages/account'
+import type { CauseMoment, PriceMoment, ShelfMoment } from '../shared/pages/account'
 
 /** Chi può avere una sveglia. `wake` è l'istante, `order` il suo numero: se se ne mette una nuova, quella di prima non vale più. */
 export interface Awake { wake: Time | null; order: number }
@@ -156,6 +156,8 @@ export interface VisitState {
   readonly taken: Line[]
   /** Il ripiano a cui sta andando, o davanti a cui sta; `null` se adesso non ne cerca nessuno. */
   aim: AimState | null
+  /** Com'era il negozio quando si è accorto di ciò che finora, se poi non compra niente, è la causa (CL-97, CL-99); `null` se non gli è mancato niente. */
+  moment: Moment | null
   /** Se ne sta andando: ha pagato, oppure esce senza niente. */
   leaving: boolean
 }
@@ -164,8 +166,8 @@ export interface VisitState {
  * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149).
  */
 export interface ArticleState { readonly product: CatalogId; readonly units: number; went: 'taken' | 'missing' | 'price' | 'without' | null }
-/** Per quale articolo. `since`: da quando va a quel ripiano. `place`: la casella lì davanti che ha prenotato (CL-60); `null` finché non ne ha una. */
-export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId; readonly since: Time; place: number | null }
+/** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */
+export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId }
 
 /** Chi deve ancora arrivare. Chi vorrebbe venire non è scritto qui, perché lo ridà il seme (CL-14): c'è solo ciò che dopo non si potrebbe più sapere. */
 export interface VisitsState extends Awake {
@@ -181,7 +183,7 @@ export interface PhotoState { readonly asked: readonly CatalogId[]; readonly sho
 export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
 
 /** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
-export type Gesture = Building | Handling | Scanning | Picking | Missing | Waiting | Paying
+export type Gesture = Building | Handling | Scanning | Picking | Missing | Paying
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
@@ -191,25 +193,33 @@ export interface Scanning { readonly kind: 'scan'; readonly checkout: Id; readon
 export interface Paying { readonly kind: 'pay'; readonly checkout: Id }
 /** Un cliente prende dei pezzi da un ripiano in sala. `price`: quello esposto quando allunga la mano, che è quanto pagherà (CL-64). */
 export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; readonly units: number; readonly price: Cents; readonly place: OnShelf }
-/** Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha. */
-export interface Missing { readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly place: OnShelf | null }
-/** Un cliente aspetta che si liberi un posto davanti al ripiano (CL-60). */
-export interface Waiting { readonly kind: 'wait'; readonly place: OnShelf }
+/**
+ * Un cliente si accorge che un articolo manca, che costa troppo, o che ne fa a meno (CL-59, CL-149). `place`: `null` se un ripiano non ce l'ha.
+ * `price`: quello che ha visto; `null` se manca.
+ */
+export interface Missing {
+  readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly price: Cents | null; readonly place: OnShelf | null
+}
 /** Un ripiano in sala. */
 export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
-/** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
+/**
+ * Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Di una persona il primo è quello in corso (PA-32); gli altri
+ * aspettano, in quest'ordine (PA-128), e non tengono da parte niente (PA-129).
+ */
 export interface TaskState {
   readonly id: Id
   readonly work: OwnerWork
   readonly who: Id
-  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente. */
+  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente, e per uno che aspetta. */
   trip: Trip | null
   /**
    * Di «Rifornisci»: i ripiani che restano da riempire, dal primo (ME-57). Sono quelli a cui mancava qualcosa quando è nato; uno arrivato in
-   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto.
+   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto. `null`: non è ancora cominciato, e si decide allora.
    */
-  toFill: readonly Stay[]
+  toFill: readonly Stay[] | null
+  /** La merce che ha in mano chi lo fa è per questo lavoro, anche se intanto aspetta: «Rimetti a posto» lo toglie dalla lista (PA-128). */
+  carries: boolean
 }
 /**
  * Un viaggio con la merce: da dove prenderla e dove portarla, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i
@@ -262,7 +272,10 @@ export interface DayAccount {
   closing: number
 }
 export interface KindTotal { readonly kind: MoneyKind; amount: Cents }
-export interface CauseTotal extends Pick<Cause, 'cause' | 'product'> { customers: number }
+/** `lost`: quanto valevano le loro liste, tutte insieme (CL-55); `null` se di qualcuno non si sa, perché è uscito prima che si contasse. La fotografia è quella dell'ultimo, e dopo sette giorni si toglie (CL-99). */
+export type CauseTotal = { readonly product: CatalogId; readonly customers: number; readonly lost: Cents | null } & CauseMoment
+/** La fotografia del momento (CL-99). Quella del giorno, in `PhotoState`, è un'altra cosa. */
+export type Moment = ShelfMoment | PriceMoment
 
 export interface GrowthState {
   xp: number

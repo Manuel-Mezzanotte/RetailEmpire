@@ -6,7 +6,7 @@ import { MADE_BY, type FakeShop } from '../shop'
 import { account } from './account'
 import { assign } from './assign'
 import { bar } from './bar'
-import { build, everyPiece, quote } from './build'
+import { build, everyPiece, isWall, quote, wallQuote } from './build'
 import { cart } from './cart'
 import { checkout } from './checkout'
 import { customer } from './customer'
@@ -23,9 +23,12 @@ import { parcel } from './parcel'
 import { prices } from './prices'
 import { product } from './product'
 import { sale } from './sale'
+import { sign } from './sign'
 import { skipped } from './skipped'
 import { stockroom } from './stockroom'
+import { tasks } from './tasks'
 import { truck } from './truck'
+import { wall } from './wall'
 
 export type Example = 'full' | 'empty'
 /**
@@ -39,16 +42,16 @@ export interface FakePage<Page extends PageBase = PageBase> extends Examples<Pag
   read(shop: FakeShop, request: PageRequest): Page | null
 }
 
-/** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo; `modules` e `checkout` sono `furniture` di un arredo da deposito e di una cassa. */
+/** Una voce per ogni aspetto che una pagina può avere: `quote` è `build` con in mano un arredo, `wallQuote` con in mano un pezzo di muro; `modules` e `checkout` sono `furniture` di un arredo da deposito e di una cassa. */
 export const PAGES = {
-  bar, build, quote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer, opening,
+  bar, build, quote, wallQuote, furniture, modules, checkout, parcel, order, cart, orders, stockroom, product, assign, sale, notices, dock, truck, owner, customer, opening, skipped,
 } as const satisfies Readonly<Record<string, FakePage>>
 /** Quelle che hanno solo gli esempi, e rispondono sempre con quello pieno: non seguono il negozio finto. Quando una impara a farlo, con `read`, passa in `PAGES`. */
-export const EXAMPLES = { skipped, prices, account, ledger, level } as const satisfies Readonly<Record<string, Examples>>
+export const EXAMPLES = { prices, account, ledger, level, wall, sign, tasks } as const satisfies Readonly<Record<string, Examples>>
 
 /** Quale delle voci qui sopra risponde a una domanda. */
 function aspectOf(shop: FakeShop, { page, of }: PageRequest): string {
-  if (page === 'build') return of === undefined ? 'build' : 'quote'
+  if (page === 'build') return of === undefined ? 'build' : isWall(of) ? 'wallQuote' : 'quote'
   if (page !== 'furniture') return page
   const look = shop.byId(of)?.look
   if (!look) return 'furniture'

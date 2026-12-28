@@ -37,41 +37,50 @@ function withReserves(spot: Spot, reserves: Reserves): Spot {
   return reserved ? { ...spot, product: spot.product ?? reserved.product, units: spot.units + reserved.room } : spot
 }
 
-/** Lo stesso quadro, con un altro cartellino su dei moduli. */
+/** Una copia del quadro, con un altro cartellino su dei moduli. */
 export const relabelled = (board: Board, furniture: Id, shelves: readonly number[], label: CatalogId | null): Board =>
-  board.map((spot) => (spot.to.at === 'inStockroom' && spot.to.furniture === furniture && shelves.includes(spot.to.shelf) ? { ...spot, label } : spot))
+  board.map((spot) => ({ ...spot, label: spot.to.at === 'inStockroom' && spot.to.furniture === furniture && shelves.includes(spot.to.shelf) ? label : spot.label }))
 
 /** Riempie i posti con dei pezzi che entrano insieme. Un collo si divide fra più moduli, se serve (ME-41). */
-export function settle(board: Board, loads: readonly Load[]): Stowing {
-  const moves: Move<Stay>[] = []
-  let left = 0
-  // un prodotto alla volta, nell'ordine in cui si incontrano
-  for (const product of new Set(loads.map((load) => load.product))) {
-    const choice = TURNS.flatMap((fits) => board.filter((spot) => fits(spot, product)))
-    for (const load of loads.filter((one) => one.product === product)) {
-      let units = load.units
-      for (const spot of choice) {
-        const taken = Math.min(units, roomIn(spot, product))
-        if (taken <= 0) continue
-        moves.push({ product, units: taken, from: load.from, to: spot.to })
-        spot.product = product
-        spot.units += taken
-        units -= taken
-      }
-      left += units
-    }
+export const settle = (board: Board, loads: readonly Load[]): Stowing => settling(board)(loads)
+/**
+ * Lo stesso, per più carichi uno dopo l'altro sullo stesso quadro. I posti si dividono per cartellino una volta sola: con cento scaffali e
+ * dieci consegne cercarli da capo per ogni prodotto era quasi tutto il tempo di «Magazzino».
+ */
+export function settling(board: Board): (loads: readonly Load[]) => Stowing {
+  const labelled = new Map<CatalogId, Spot[]>(), free: Spot[] = [], dock: Spot[] = []
+  for (const spot of board) {
+    const { stockroom, label } = spot, own = stockroom && label !== null ? labelled.get(label) : stockroom ? free : dock
+    if (own) own.push(spot)
+    else if (label !== null) labelled.set(label, [spot])
   }
-  return { moves, left }
+  /** ME-40: prima i moduli assegnati a lui, poi quelli liberi che ne hanno già, poi quelli liberi e vuoti; alla fine lo scarico. */
+  const choiceFor = (product: CatalogId): readonly Spot[] =>
+    [...labelled.get(product) ?? [], ...[free, dock].flatMap((spots) => [...spots.filter((spot) => spot.product === product), ...spots.filter((spot) => spot.product === null)])]
+  return (loads) => {
+    const moves: Move<Stay>[] = []
+    let left = 0
+    // un prodotto alla volta, nell'ordine in cui si incontrano
+    for (const product of new Set(loads.map((load) => load.product))) {
+      const choice = choiceFor(product)
+      for (const load of loads) if (load.product === product) {
+        let units = load.units
+        for (const spot of choice) {
+          if (units === 0) break
+          const taken = Math.min(units, roomIn(spot, product))
+          if (taken <= 0) continue
+          moves.push({ product, units: taken, from: load.from, to: spot.to })
+          spot.product = product
+          spot.units += taken
+          units -= taken
+        }
+        left += units
+      }
+    }
+    return { moves, left }
+  }
 }
 
-/** ME-40: prima i moduli assegnati a lui, poi quelli liberi che ne hanno già, poi quelli liberi e vuoti; alla fine lo scarico. */
-const TURNS: readonly ((spot: Spot, product: CatalogId) => boolean)[] = [
-  ({ stockroom, label }, product) => stockroom && label === product,
-  ({ stockroom, label, product: held }, product) => stockroom && label === null && held === product,
-  ({ stockroom, label, product: held }) => stockroom && label === null && held === null,
-  ({ stockroom, product: held }, product) => !stockroom && held === product,
-  ({ stockroom, product: held }) => !stockroom && held === null,
-]
 /** In un modulo appena assegnato può esserci ancora la merce di prima: finché resta lì, di quella nuova non ne entra (ME-42). */
 const roomIn = ({ product: held, units, space }: Spot, product: CatalogId): number => (held !== null && held !== product ? 0 : space(product) - units)
 

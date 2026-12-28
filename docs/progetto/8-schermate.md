@@ -445,7 +445,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. In cima c'è la merce che non è su nessun ripiano, fra quella che il negozio ha già e quella in viaggio, con quanti pezzi: «Ne hai già 60, altri 24 in arrivo» 💡. Poi gli altri prodotti adatti a quel posto. Di ognuno si legge quanti pezzi ce ne stanno. Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
+**SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «La metà: 250 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 46`
 
@@ -616,7 +616,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 ### Finanze
 
-**SC-86 · Conto.** È il conto di un giorno, con le righe di SO-34, e si gira con ‹ e ›. Quello di oggi porta scritto «finora». Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». `fase 1 · guida 51 e 52`
+**SC-86 · Conto.** È il conto di un giorno, con le righe di SO-34, e si gira con ‹ e ›. Quello di oggi porta scritto «finora». Sotto ci sono gli scontrini e quanti sono usciti senza comprare, con le cause (CL-98) e «Portami lì». Ogni causa dice quanti clienti e quanto valeva la vendita persa (CL-55): «Prodotto mancante · 5 clienti · 14,20 € persi». Cliccandola si apre la fotografia dell'ultimo caso (CL-99); dopo sette giorni la fotografia non c'è più, e la riga non si apre. `fase 1 · guida 51 e 52`
 
 **SC-87 · Conto, dalla fase 2.** Si sceglie il periodo, giorno, settimana o stagione, e con che cosa confrontarlo (SO-36, SO-37). In cima ci sono le tre voci cresciute di più (SO-31), in fondo le tasse messe da parte (SO-35). Ogni riga apre il posto di SO-30; «Merce persa» apre i prodotti liquidati e, dalla fase 3, quelli rubati o non battuti (SC-143). Da un giorno passato si apre anche il suo riepilogo. `fase 2 · guida 51 e 61`
 

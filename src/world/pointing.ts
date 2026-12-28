@@ -7,7 +7,7 @@ import type { Building } from './building'
 import type { Cast } from './cast'
 import { besideTruck } from './driving'
 import type { Furniture } from './furniture'
-import { cellAt, cellsOf, onGrid } from './grid'
+import { besideWall, cellAt, cellsOf, onGrid } from './grid'
 import type { Parcels } from './parcels'
 import type { Gaze } from './picking'
 import { gazeAt, intoBox, intoModel, wallUnder } from './picking'
@@ -97,14 +97,10 @@ export function thingUnder(gaze: Gaze, floor: number, around: Around): Thing | n
 /** Dove mandare il proprietario con un clic destro (SC-38): la casella del pavimento, dell'arredo che si vede lì, o accanto al muro o al camion. */
 export function cellUnder(gaze: Gaze, floor: number, around: Around): Cell | null {
   const hit = firstOf(gaze, floor, around, true), { ground } = gaze
-  const cell = !hit ? cellAt(ground.x, ground.z, floor) : 'other' in hit ? hit.cell : 'wall' in hit ? besides(hit.wall, hit.side) : null
+  const cell = !hit ? cellAt(ground.x, ground.z, floor) : 'other' in hit ? hit.cell : 'wall' in hit ? besideWall(hit.wall, hit.side).cell : null
   if (cell) return onGrid(cell) ? cell : null
   const look = hit && 'furniture' in hit ? around.furniture.all.get(hit.furniture)?.look : undefined
   if (!hit || !look) return null
   const [x, z] = pointAt(gaze, hit.part), away = ({ col, row }: Cell): number => Math.hypot(col - 0.5 - x, row - 0.5 - z)
   return cellsOf(look.place, getFurniture(look.model)).reduce((best, one) => (away(one) < away(best) ? one : best))
-}
-/** La casella accanto a un muro, dalla parte di chi lo guarda. */
-function besides({ col, row, floor, side: way }: Edge, side: 0 | 1): Cell {
-  return side ? { col, row, floor } : way === 'north' ? { col, row: row - 1, floor } : { col: col - 1, row, floor }
 }

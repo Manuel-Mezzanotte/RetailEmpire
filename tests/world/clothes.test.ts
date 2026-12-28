@@ -9,6 +9,8 @@ import faces from '../../src/shared/symbols/faces.json'
 import wardrobe from '../../src/shared/wardrobe.json'
 import { Acting } from '../../src/world/acting'
 import type { Items, Mood } from '../../src/world/clothes'
+import symbols from '../../src/shared/symbols/shop.json'
+import { drawSymbol } from '../../src/world/bag'
 import { FACE_LAYERS, drawFaces, faceOf, outfitOf, stoutOf } from '../../src/world/clothes'
 import { Feet } from '../../src/world/feet'
 import type { Layers } from '../../src/world/layers'
@@ -40,7 +42,7 @@ async function crowd() {
   const model = await people(), any = model.pieces.get('top_hoodie')
   assert.ok(any)
   const full = { ...model, pieces: new Map([...model.pieces, ['hat_trial', any], ['glasses_trial', any]]) }, palette = new Palette(PERSON_COLORS), motion = new Motion(), feet = new Feet(full)
-  const all = new People(full, new Wardrobe(LEVELS.high, palette), palette, { texture: null } as unknown as Layers, false), acting = new Acting(full.clips)
+  const all = new People(full, new Wardrobe(LEVELS.high, palette), palette, { texture: null } as unknown as Layers, false, 0), acting = new Acting(full.clips)
   const table = (texture: DataTexture, row: number): ArrayLike<number> => { const { data, width } = texture.image; return (data as Uint8Array).subarray(row * width * 4, (row + 1) * width * 4) }
   return {
     all, model: full, palette,
@@ -147,6 +149,20 @@ test('AS-87: ogni viso ha un disegno per umore; le sopracciglia stanno a parte, 
     assert.ok(sheets[layer].length > 0 && sheets[layer + 1].length > 0, `${shape}, ${mood}`)
   }))
   assert.throws(() => faceOf([item('face', 'nessuno')], 'calm'), /nessuno/)
+})
+
+test('AS-90, AS-48: sul disco della busta c’è il simbolo del negozio, bianco e in mezzo, e i visi non toccano il suo strato', () => {
+  const real = globalThis.Path2D, drawn: unknown[] = []
+  let matrix: number[] = [], fill = ''
+  const pen = { set fillStyle(color: string) { fill = color }, setTransform: (...values: number[]) => { matrix = values }, fill: ({ path }: { path: string }) => { drawn.push([path, fill, matrix]) } } as unknown as CanvasRenderingContext2D
+  Object.assign(globalThis, { Path2D: class { constructor(readonly path: string) {} } })
+  try {
+    drawFaces({ draw(paint) { for (const layer of [FACE_LAYERS, FACE_LAYERS + 1]) paint(pen, layer, 256) } })
+    assert.deepEqual(drawn, [])
+    // il quarto simbolo di PA-20 è la carota: 24 punti di tracciato in tre quarti di 256
+    drawSymbol({ one(layer, paint) { assert.equal(layer, 90); paint(pen) } }, 90, 256, 3)
+  } finally { Object.assign(globalThis, { Path2D: real }) }
+  assert.deepEqual(drawn, [[symbols.carrot, '#f7f7f2', [8, 0, 0, 8, 32, 32]]])
 })
 
 test('AS-87: ognuno ha il viso e la corporatura delle sue voci, e quando le regole gli cambiano umore il viso cambia nello stesso momento', async () => {

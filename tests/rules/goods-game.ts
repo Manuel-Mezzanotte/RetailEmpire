@@ -84,8 +84,16 @@ export class GoodsGame extends TwoGames {
     const all = piece.shelves.map((_, index) => index + 1)
     return kind === 'restock' || kind === 'takeBack' ? { kind, furniture: piece.id, shelves: this.upTo(2) === 0 ? all : [this.one(all)] } : null
   }
+  /** La lista dei lavori: uno esce, o cambia posto; più spesso l'ultimo passa davanti a tutti, e quello in corso si interrompe. */
+  private shuffle(): void {
+    const { length } = this.book.jobs, one = this.upTo(length)
+    if (this.upTo(3) === 0) this.drop(one)
+    else if (this.upTo(3) > 0) this.sort(length - 1, 0)
+    else this.sort(one, this.upTo(4) === 0 ? null : this.upTo(length))
+  }
   /** Due volte su tre un lavoro che si può fare, come chi preme solo i pulsanti accesi; se no uno qualunque. */
   private job(): void {
+    if (this.book.jobs.length > this.upTo(6)) return this.shuffle()
     const { book } = this, labels = [...new Set(book.pieces.flatMap(({ model, shelves }) => (MODELS[model].room === 'S' ? shelves.flatMap(({ label }) => label ?? []) : [])))]
     const all = (kind: OwnerWork['kind']): readonly OwnerWork[] =>
       (kind === 'restockProduct' ? labels.map((product) => ({ kind, product })) : [undefined, ...book.pieces].flatMap((piece) => this.some(kind, piece) ?? []))

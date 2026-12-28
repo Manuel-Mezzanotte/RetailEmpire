@@ -23,8 +23,10 @@ export type Command = Readonly<
   | { do: 'price.set'; product: CatalogId; price: Cents }                      // SO-02
   // il proprietario
   | { do: 'owner.go'; to: Cell }                                               // PA-31; se è occupata, si va lì accanto (regole.md, 8)
-  | { do: 'owner.work'; work: OwnerWork }                                      // SC-58
-  | { do: 'owner.stop' }                                                       // «Fermati»
+  | { do: 'owner.work'; work: OwnerWork }                                      // SC-58: se è occupato va in fondo alla lista (PA-32)
+  | { do: 'owner.sort'; task: Id; before: Id | null }                          // PA-128: davanti a quell'incarico; null: in fondo
+  | { do: 'owner.drop'; task: Id }                                             // la ✕ (SC-231)
+  | { do: 'owner.stop' }                                                       // «Fermati»: svuota la lista
   // avvisi
   | { do: 'notice.read'; notices: readonly Id[] }                              // SC-126
 >
@@ -45,4 +47,4 @@ export interface OrderLine { readonly product: CatalogId; readonly crates: numbe
 export type PaintSpot =
   | { readonly floor: Cell }                                                   // una casella di pavimento
   | { readonly wall: Edge; readonly side: 0 | 1 }                              // un lato di un muro: 0 quello a nord o a ovest
-  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella
+  | { readonly room: Cell; readonly all: 'floor' | 'walls' }                   // tutta la stanza in cui sta questa casella; con 'walls' e una casella all'aperto, tutto l'esterno (CO-115)

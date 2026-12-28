@@ -9,8 +9,9 @@ import { moveUnits } from '../../src/rules/goods/move'
 import { transportFor } from '../../src/rules/goods/transport'
 import { openNow } from '../../src/rules/hours/opening'
 import { gaveUp } from '../../src/rules/money/days'
+import { ownerOf } from '../../src/rules/people/owner'
 import { addFurniture } from '../../src/rules/plan/furniture'
-import { getById } from '../../src/rules/state'
+import { getById, newId } from '../../src/rules/state'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
 import type { PageBase, PageRequest } from '../../src/shared/pages'
@@ -23,7 +24,7 @@ import type { ParcelPage } from '../../src/shared/pages/parcel'
 import type { SalePage } from '../../src/shared/pages/sale'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, W, put, type Piece } from './placing'
-import { assign, customerAt, inHand, label, restock, restockProduct, standAt, takeBack, work } from './errands'
+import { assign, customerAt, doNow, inHand, instead, label, restock, restockProduct, standAt, takeBack, work } from './errands'
 import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
@@ -62,10 +63,11 @@ const withoutCan = (shelves: readonly ShelfCard[]): unknown => shelves.map(({ ca
 /** Il decimo giorno: di ognuno uno scontrino, e uno che non ha trovato il riso sul suo ripiano. */
 function laterShop(): State {
   const state = newShop()
-  must(state, assign(owned(state, ['wall-shelf-small', 11, 2, S]), [1], 'rice'))
+  const shelf = owned(state, ['wall-shelf-small', 11, 2, S]), furniture = { id: shelf, model: 'wall-shelf-small', number: 1 }
+  must(state, assign(shelf, [1], 'rice'))
   for (let day = 1; day < 10; day++) {
     receipt(state, [line('rice', 1)])
-    gaveUp(state, { cause: 'missing', product: 'rice' })
+    gaveUp(state, { cause: 'missing', product: 'rice', lost: 300, moment: { at: state.now, shelf: { furniture, shelf: 1 }, inStockroom: 0, atDock: 0, owner: { code: 'owner.build', furniture } } })
     advance(state, state.now + 1_440_000)
   }
   receipt(state, [line('rice', 1)])
@@ -106,6 +108,9 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   toShelf(crowded, till, 1, 'paper-bags', 100)
   goToCheckout(crowded, customerAt(crowded, 10, 9))
   pass(crowded, 1)
+  const at = { ...lot(4, 12), side: 'north' } as const, bare = newShop()
+  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 6_000, value: 0 })
+  const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')]]
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
     ['parcel', read(state, 'furniture', ghost)], ['furniture', read(state, 'furniture', fridge)], ['modules', read(state, 'furniture', rack)],
@@ -114,9 +119,11 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
+  const checkout = read(crowded, 'furniture', till), who = ownerOf(crowded).id
+  for (const work of [{ kind: 'serve', station: till }, { kind: 'restockProduct', product: 'rice' }] as const) crowded.tasks.push({ id: newId(crowded), work, who, trip: null, toFill: [], carries: false })
   // una notte saltata: è arrivata della merce e un frigo, e il proprietario ha montato uno scaffale
   const night = nightShop()
-  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
+  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', checkout], ['tasks', read(crowded, 'tasks')]]]]
   assert.deepEqual([...all.flatMap(([, pages]) => pages.map(([aspect]) => aspect)), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [its, pages] of all) for (const [aspect, page] of pages) {
@@ -420,13 +427,16 @@ test('SC-57: «Ci stai già portando la merce»: solo se il lavoro comprende un 
   // il latte va solo nel primo frigo, anche se il secondo ha un ripiano di latte
   must(state, restock(one, 1))
   assert.deepEqual(coming(), [true, false, false, false])
-  must(state, restockProduct('fresh-milk'))
+  instead(state, restockProduct('fresh-milk'))
   assert.deepEqual(coming(), [true, true, false, false])
   // le buste di una cassa non sono quelle dell'altra (ME-112)
+  // finché aspetta non le sta portando nessuno (PA-129)
   must(state, restock(other, 1))
+  assert.deepEqual(coming(), [true, true, false, false])
+  doNow(state)
   assert.deepEqual(coming(), [false, false, false, true])
   // di tutto il secondo frigo il burro non c'è; se il latte è rimasto in mano a chi si è fermato, non lo sta portando nessuno
-  must(state, restock(two, 1, 2))
+  instead(state, restock(two, 1, 2))
   pass(state, 6)
   assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, true, false, false]])
   must(state, assign(two, [1], 'butter'))
@@ -456,6 +466,7 @@ test('la scheda del proprietario che rifornisce dice che cosa sta portando adess
   assert.deepEqual(card(), ['owner.restock', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
   // con lo yogurt in mano gli si chiede il riso: prima lo rimette dov'era (ME-65)
   must(state, restock(rice, 1))
+  doNow(state)
   assert.deepEqual(card(), ['owner.putBack', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
   until(() => inHand(state).length === 0)
   assert.deepEqual(card(), ['owner.restock', 'rice', [], null])

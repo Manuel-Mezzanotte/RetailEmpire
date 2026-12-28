@@ -10,14 +10,16 @@ import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
 import { whyNotPlay } from '../../src/rules/possible'
-import { newId, type LedgerRow, type NoticeState } from '../../src/rules/state'
+import { newId, type CauseTotal, type LedgerRow, type NoticeState, type TaskState, type VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
+import { planChanged } from '../../src/rules/walk/plan-changed'
 import { COLUMNS, ROWS, cellNumber, type Facing, type Place } from '../../src/shared/basics'
 import { customerAt } from './errands'
 import { E, put } from './placing'
 import { line, receipt } from './sales'
 import { at, go, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
+import { come } from './visits'
 
 /** Un negozio con un po' di tutto: un ripiano con 6 bottiglie, un collo da 24, un cliente, un incasso, il proprietario che cammina. */
 function smallShop() {
@@ -146,6 +148,31 @@ test('un controllo sui soldi si accorge di un centesimo che non torna', () => {
   breaks('un arredo che pesa sull’utile', ['SO-17'], ({ state }) => { pay(state, { kind: 'furniture', amount: -100, about: null }); state.money.rows.splice(1, 1, { ...state.money.rows[1], profit: -100 }) })
 })
 
+test('un controllo sulle cause si accorge di una contata due volte, di una lista che non valeva niente e di una fotografia che non può essere (CL-55, CL-97, CL-99)', () => {
+  const dear = { at: 1_000, price: 300, most: 299 }, photo = { at: 1_000, shelf: null, inStockroom: 0, atDock: 0, owner: { code: 'owner.idle' } } as const
+  const rice = { cause: 'price', product: 'rice', customers: 2, lost: 600, moment: dear } as const
+  const causes = (what: string, rules: readonly string[], ...rows: readonly CauseTotal[]): void => breaks(what, rules, ({ state }) => { state.money.days[0].causes.push(...rows) })
+  causes('niente: vanno bene', [], rice, { ...rice, product: 'salt', lost: null, moment: null }, { ...rice, cause: 'missing', moment: photo })
+  causes('la stessa due volte', ['CL-97'], rice, rice)
+  causes('nessun cliente', ['CL-97'], { ...rice, customers: 0 })
+  causes('due liste che valevano un centesimo', ['CL-55'], { ...rice, lost: 1 })
+  causes('un prezzo che avrebbe pagato', ['CL-99'], { ...rice, moment: { ...dear, most: 300 } })
+  causes('una fotografia di domani', ['CL-99'], { ...rice, cause: 'missing', moment: { ...photo, at: 430_000 } })
+  breaks('una fotografia di nove giorni fa', ['CL-99'], ({ state }) => {
+    advance(state, state.now + 8 * 1_440_000)
+    assert.deepEqual(found(state), [])
+    state.money.days[0].causes.push(rice)
+  })
+  const visiting = (what: string, rules: readonly string[], visit: Partial<VisitState>): void => breaks(what, rules, ({ state }) => { setWake(state, 'person', come(state, visit), state.now + 1_000) })
+  const went = (how: 'missing' | 'price' | 'without' | 'taken' | null): VisitState['list'] => [{ product: 'rice', units: 1, went: how }]
+  visiting('un prezzo troppo alto', [], { list: went('price'), moment: dear })
+  visiting('uno di cui ha fatto a meno', [], { list: went('without'), moment: dear })
+  visiting('un ripiano vuoto', [], { list: went('missing'), moment: photo })
+  visiting('la fotografia di chi non ha ancora guardato niente', ['CL-99'], { list: went(null), moment: dear })
+  visiting('quella di un prezzo, e gli mancava', ['CL-99'], { list: went('missing'), moment: dear })
+  visiting('quella di un ripiano, ed era il prezzo', ['CL-99'], { list: went('price'), moment: photo })
+})
+
 test('il conto del giorno si controlla anche per i sette giorni passati, che hanno ancora le righe; prima no', () => {
   const { state } = smallShop()
   for (let day = 2; day <= 12; day++) {
@@ -199,8 +226,8 @@ test('un controllo sull’edificio si accorge di ciò che non sta nella griglia'
     ['un posto dello scarico in meno', 'ME-43', ({ crates }) => { crates.pop() }],
     ['un posto dello scarico fuori', 'ME-43', ({ crates }) => { crates[5] = FLOOR * 5 }],
     ['la via del camion fuori', 'CO-87', ({ truckWay }) => { truckWay[0] = -1 }],
-    ['una casella dipinta che non c’è', 'CO-39', ({ floorTints }) => { floorTints.push({ cell: -1, tint: 3 }) }],
-    ['un bordo dipinto che non c’è', 'CO-39', ({ wallTints }) => { wallTints.push({ edge: { col: 5, row: 0, floor: 0, side: 'west' }, tints: [3, null] }) }],
+    ['una casella dipinta che non c’è', 'CO-113', ({ floorTints }) => { floorTints.push({ cell: -1, tint: 3 }) }],
+    ['un bordo dipinto che non c’è', 'CO-113', ({ wallTints }) => { wallTints.push({ edge: { col: 5, row: 0, floor: 0, side: 'west' }, tints: [3, null] }) }],
   ] as const satisfies readonly (readonly [string, string, (plan: Plan) => void])[]) {
     const { state } = smallShop()
     spoil(state.plan)
@@ -212,6 +239,30 @@ test('un controllo sull’edificio si accorge di ciò che non sta nella griglia'
   state.plan.rooms.push({ use: 'back', cells: [FLOOR * 5 - 2, 2] })
   state.plan.pieces.push({ edge: { col: 121, row: 5, floor: 4, side: 'west' }, piece: 'structure-wall', paid: 0 })
   assert.equal(whyNotPlay(state), null)
+})
+
+test('un controllo sui muri si accorge di un buco, di due pezzi sullo stesso bordo, e di tinte su ciò che non c’è, diverse su un pezzo solo o fuori ordine', () => {
+  const wall = (col: number, row: number) => ({ ...at(col, row), side: 'north' as const }), floor = (col: number, row: number) => cellNumber(at(col, row))
+  type Plan = State['plan']
+  for (const [what, rule, spoil] of [
+    ['un muro che manca', 'CO-26', ({ pieces }) => { pieces.splice(pieces.findIndex(({ piece }) => piece === 'structure-wall'), 1) }],
+    ['un divisorio che manca', 'CO-26', ({ pieces }) => { pieces.splice(pieces.findIndex(({ piece }) => piece === 'structure-partition'), 1) }],
+    ['la porta sopra un muro', 'CO-128', ({ pieces }) => { pieces.find(({ piece, edge }) => piece === 'structure-wall' && edge.side === 'north' && edge.col === at(10, 12).col && edge.row === at(10, 12).row)!.piece = 'structure-wall-with-large-window' }],
+    ['il piazzale dipinto', 'CO-113', ({ floorTints }) => { floorTints.push({ cell: floor(5, 15), tint: 3 }) }],
+    ['lo scarico dipinto', 'CO-113', ({ floorTints }) => { floorTints.push({ cell: floor(16, 9), tint: 3 }) }],
+    ['un bordo dipinto senza muro', 'CO-113', ({ wallTints }) => { wallTints.push({ edge: wall(5, 5), tints: [3, null] }) }],
+    ['mezza porta dipinta', 'CO-115', ({ wallTints }) => { wallTints.push({ edge: wall(12, 12), tints: [3, null] }) }],
+    ['un bordo senza nessuna tinta', 'ricavato', ({ wallTints }) => { wallTints.push({ edge: wall(5, 12), tints: [null, null] }) }],
+    ['due caselle in disordine', 'ricavato', ({ floorTints }) => { floorTints.push({ cell: floor(6, 5), tint: 3 }, { cell: floor(5, 5), tint: 3 }) }],
+    ['due bordi in disordine', 'ricavato', ({ wallTints }) => { wallTints.push({ edge: wall(6, 12), tints: [3, null] }, { edge: wall(5, 12), tints: [3, null] }) }],
+    ['i muri in disordine', 'ricavato', ({ pieces }) => { pieces.reverse() }],
+  ] as const satisfies readonly (readonly [string, string, (plan: Plan) => void])[]) {
+    const { state } = smallShop()
+    spoil(state.plan)
+    planChanged(state)
+    // un divisorio manca a tutte e due le sue stanze
+    assert.deepEqual([...new Set(check(state).map((problem) => problem.rule))], [rule], what)
+  }
 })
 
 test('un controllo sugli arredi si accorge di uno fuori dalla griglia o in un piano che non c’è, e di un negozio senza ingressi (CO-32)', () => {
@@ -234,7 +285,7 @@ test('un controllo su ciò che si disegna si accorge di un simbolo, di un colore
   breaks('un simbolo sotto zero', ['PA-20'], ({ state }) => { Object.assign(state.shop, { symbol: -1 }) })
   breaks('il primo colore', ['PA-21'], ({ state }) => { state.shop.main = 30 })
   breaks('il secondo colore', ['PA-21'], ({ state }) => { state.shop.second = -1 })
-  breaks('la tinta di una casella', ['PA-21'], ({ state }) => { state.plan.floorTints.push({ cell: 5, tint: 30 }) })
+  breaks('la tinta di una casella', ['PA-21'], ({ state }) => { state.plan.floorTints.push({ cell: cellNumber(at(5, 5)), tint: 30 }) })
   breaks('la tinta di un muro', ['PA-21'], ({ state }) => { state.plan.wallTints.push({ edge: { ...at(3, 2), side: 'north' }, tints: [null, 30] }) })
   breaks('un terzo avatar', ['PA-23'], ({ owner }) => { Object.assign(owner, { look: 2 }) })
   breaks('un cliente con un vestito sotto zero', ['PA-23'], ({ state }) => {
@@ -332,7 +383,15 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
     assert.deepEqual(found(shop.state), rules, what)
   }
   breaks('un incarico di chi non c’è', ['PA-32', 'CO-64'], ({ task }) => { Object.assign(task, { who: 999 }) })
-  breaks('due incarichi per uno solo', ['PA-32'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
+  breaks('lo stesso lavoro due volte', ['PA-128'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
+  breaks('il primo della lista non è cominciato', ['PA-32'], ({ task }) => { task.toFill = null })
+  const wait = (state: State, work: TaskState['work'], rest: Partial<TaskState> = {}): void => { state.tasks.push({ id: newId(state), work, who: state.tasks[0].who, trip: null, toFill: null, carries: false, ...rest }) }
+  breaks('uno che aspetta è a posto', [], ({ state }) => { wait(state, { kind: 'store' }) })
+  breaks('due «Servi»', ['PA-34'], ({ state, shelf }) => { wait(state, { kind: 'serve', station: shelf.id }); wait(state, { kind: 'serve', station: state.furniture[0].id }) })
+  breaks('un «Servi» che aspetta, e un altro dietro', ['PA-34'], ({ state, shelf }) => { wait(state, { kind: 'serve', station: shelf.id }); wait(state, { kind: 'store' }) })
+  breaks('uno che aspetta parla di un arredo che non c’è', ['PA-129'], ({ state }) => { wait(state, { kind: 'build', furniture: 999 }) })
+  breaks('uno che aspetta tiene da parte della merce', ['PA-129'], ({ state }) => { wait(state, { kind: 'store' }, { trip: { product: 'rice', take: [], put: [] } as never }) })
+  breaks('la merce in mano è di un lavoro, e in mano non c’è niente', ['PA-128'], ({ task }) => { task.carries = true })
   breaks('un incarico che non si può più fare: il pacco è già montato', ['CO-64', 'PA-38'], ({ parcel }) => { parcel.state = 'ready' })
   breaks('un gesto senza un incarico', ['CO-64'], ({ state }) => { state.tasks.pop() })
   breaks('un pacco girato e spostato di nascosto: lui lavora ancora dov’era', ['CO-64', 'ricavato'], ({ parcel }) => { parcel.place = { ...at(5, 9), facing: 2 } })
@@ -341,7 +400,7 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
   breaks('lavora girato dall’altra parte', ['CO-64'], ({ owner }) => { owner.facing = ((owner.facing + 2) % 4) as Facing })
   breaks('lavora senza una sveglia: non finirebbe mai', ['sveglie', 'CO-64'], ({ owner }) => { owner.wake = null })
   breaks('finirebbe un attimo dopo, con più lavoro fatto di quanto ne serve', ['CO-64'], ({ state, owner }) => { setWake(state, 'person', owner, owner.wake! + 1) })
-  breaks('due incarichi con lo stesso id', ['id', 'PA-32'], ({ state, task }) => { state.tasks.push({ ...task }) })
+  breaks('due incarichi con lo stesso id', ['id', 'PA-128'], ({ state, task }) => { state.tasks.push({ ...task }) })
   // il lavoro già fatto: su un pacco, e meno di quanto ce ne vuole in tutto (15 minuti)
   for (const [what, built, rules] of [['un montaggio già finito, su un pacco', 15_000, ['CO-62']], ['meno di niente', -1, ['CO-62']], ['quasi finito', 14_999, []], ['mai cominciato', 0, []]] as const) {
     breaks(what, rules, ({ state, parcel }) => { order(state, { do: 'owner.stop' }); parcel.built = built })

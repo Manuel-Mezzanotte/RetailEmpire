@@ -1,31 +1,43 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import type { World } from '../../../shared/world'
-import { fullPlan } from '../../../stand-in/world'
-import { createWorld } from '../../../world'
+import { stillShop } from '../../../stand-in/world'
+import { Gauge } from '../../../world'
+import { countCardMemory } from './card-memory'
+import { fullShop, measure, type Measures } from './measure'
 
 interface Picture { readonly address: string; readonly weight: number; readonly kind: string; readonly time: number }
 
+const MB = 1024 * 1024
+const comma = (value: number, digits: number): string => value.toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
 /**
- * Il negozio pieno di CO-E7, da guardare. Le misure le legge `npm run world:limits`. Nell'indirizzo si possono scrivere `quality` e la vista:
- * `x`, `z`, `distance`, `turn`. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
+ * La scena di carico (docs/tecnica/negozio-3d.md, 10): il negozio pieno di CO-E7. «Misura tutto» lo fa andare con cinquanta clienti e scrive
+ * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
+ * `distance`, `turn`. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
  */
 export function LoadTest() {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null), start = useRef<(() => void) | null>(null)
   const [says, setSays] = useState('carico…')
   const [picture, setPicture] = useState<Picture | null>(null)
+  const [measures, setMeasures] = useState<Measures | null>(null)
   useEffect(() => {
     if (!canvas.current) return
+    const memory = countCardMemory()
     const asked = new URLSearchParams(window.location.search), quality = asked.get('quality')
-    const world: World = createWorld(canvas.current, (event) => {
+    const gauge = new Gauge(canvas.current, (event) => {
       if (event.is === 'missing') setSays((before) => `${before} · manca ${event.model}`)
       if (event.is === 'broken') setSays(event.message)
-    })
+    }), { world } = gauge
     world.settings({ quality: quality === 'high' || quality === 'low' ? quality : 'medium', language: 'it', calm: false })
     const at = (name: string, usual: number): number => Number(asked.get(name) ?? usual)
     const view = asked.has('x') ? { x: at('x', 60), z: at('z', 76), distance: at('distance', 28), turn: at('turn', 0), floor: 0 } : null
     const problem = (error: unknown): void => { setSays(String(error)); throw error }
-    world.open(fullPlan(), view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
+    world.open(stillShop('full-plan'), view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
+    start.current = () => {
+      setMeasures(null)
+      const shop = fullShop()
+      world.open({ step: 0, pace: 1, ...shop.snapshot() }, view).then(() => measure(gauge, shop, memory, setSays)).then((all) => { setMeasures(all); setSays('misurato') }).catch(problem)
+    }
     const key = (event: KeyboardEvent): void => {
       if (event.code !== 'KeyP') return
       const since = performance.now()
@@ -49,7 +61,11 @@ export function LoadTest() {
   return (
     <>
       <canvas ref={canvas} style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', display: 'block' }} />
-      <output style={{ position: 'fixed', left: 8, bottom: 8, font: '12px system-ui', background: '#ffffffcc', padding: '4px 8px', borderRadius: 6 }}>{says}</output>
+      <div style={{ position: 'fixed', left: 8, bottom: 8, display: 'flex', gap: 8, font: '12px system-ui' }}>
+        <output style={{ background: '#ffffffcc', padding: '4px 8px', borderRadius: 6 }}>{says}</output>
+        <button type="button" disabled={says !== 'pronto' && says !== 'misurato'} onClick={() => start.current?.()} style={{ background: '#ffffff', padding: '4px 8px', borderRadius: 6 }}>Misura tutto</button>
+      </div>
+      {measures && <Table measures={measures} />}
       {picture && (
         <figure style={{ position: 'fixed', right: 8, bottom: 8, margin: 0, padding: 6, background: '#ffffff', borderRadius: 6, font: '12px system-ui' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- sta nella memoria del browser: non c'è niente da ottimizzare */}
@@ -58,5 +74,24 @@ export function LoadTest() {
         </figure>
       )}
     </>
+  )
+}
+
+function Table({ measures }: { readonly measures: Measures }) {
+  const { card, window: [width, height], people, script, rows } = measures
+  return (
+    <figure data-measures={JSON.stringify(measures)} style={{ position: 'fixed', left: 8, top: 8, margin: 0, padding: 8, background: '#ffffff', borderRadius: 6, font: '12px system-ui' }}>
+      <table style={{ borderSpacing: '10px 2px' }}>
+        <thead><tr>{['Qualità', 'Vista', 'ms', 'Chiamate', 'Triangoli', 'Punti', 'Scheda'].map((title) => <th key={title} style={{ textAlign: 'left' }}>{title}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={`${row.quality} ${row.view}`}>
+              <td>{row.quality}</td><td>{row.view}</td><td>{comma(row.ms, 2)}</td><td>{row.calls}</td><td>{comma(row.triangles, 0)}</td><td>{row.width} × {row.height}</td><td>{comma(row.memory / MB, 0)} MB</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <figcaption>{people} clienti · {width} × {height} · {card} · JavaScript {comma(script / MB, 0)} MB</figcaption>
+    </figure>
   )
 }

@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { Bell, ChevronDown, Pause, Play, Settings } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import type { Cents } from '@/shared/basics'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars, bell as bellTexts, format } from '@/text'
@@ -24,6 +24,8 @@ interface TopBarProps extends Pick<PauseProps, 'onPause'> {
   /** Lo stato del negozio apre «Apertura» (SC-133). */
   readonly onState: () => void
   readonly stateOpen?: boolean
+  /** La nuvola sbarrata, accanto all'ingranaggio: la dà chi salva la partita, quando una copia è da sincronizzare (SC-31). */
+  readonly cloud?: ReactNode
   /** L'ingranaggio: c'è solo se c'è che cosa aprire (SC-15). */
   readonly onSettings?: () => void
 }
@@ -32,7 +34,7 @@ interface TopBarProps extends Pick<PauseProps, 'onPause'> {
  * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, sempre in quest'ordine (SC-29). Le voci si
  * leggono; per ora si premono solo la prima e le ultime tre. L'ora sta nel mezzo, e non si sposta quando il saldo guadagna una cifra.
  */
-export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = false, onPause, onSettings }: TopBarProps) {
+export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = false, onPause, cloud, onSettings }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
   const { top: { words }, sections } = useTexts(bars), row = useFitting()
   const gained = xpNeeded === null ? null : words.xp({ xp, needed: xpNeeded })
@@ -60,6 +62,7 @@ export function TopBar({ bar, onBell, bellOpen = false, onState, stateOpen = fal
         <StateButton isOpen={stateOpen} onClick={onState}>{words[state]}</StateButton>
         <span className="flex items-center gap-1">
           <PauseButton paused={paused} onPause={onPause} />
+          {cloud}
           {onSettings && <IconButton icon={Settings} label={sections.buttons.settings} onClick={onSettings} className="hover:bg-white/15" />}
         </span>
       </div>

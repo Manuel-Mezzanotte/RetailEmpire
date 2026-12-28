@@ -1,13 +1,13 @@
 // Il riepilogo di un salto (SC-137).
 import { DAY, hours, minutes } from '../../../catalog'
 import type { SkippedPage } from '../../../shared/pages/skipped'
-import type { Examples } from './index'
+import type { FakePage } from './index'
 import { noticeOf } from './notices'
 
 const page = 'skipped', EVENING = 33 * DAY + hours(20)
 const FRIDGE = { id: 1_093, model: 'fridge-single-door', number: 2 } as const, SHELF = { id: 1_090, model: 'wall-shelf-small', number: 3 } as const
 
-export const skipped: Examples<SkippedPage> = {
+export const skipped: FakePage<SkippedPage> = {
   /** Il salto di `opening`: dal sabato sera al lunedì alle 08:00. Il frigo è arrivato, ma nessuno aveva l'incarico di montarlo. */
   full: {
     page, at: 35 * DAY + hours(8), from: EVENING + minutes(30), to: 35 * DAY + hours(8),
@@ -21,4 +21,5 @@ export const skipped: Examples<SkippedPage> = {
   },
   /** Una notte in cui non è successo niente. */
   empty: { page, at: hours(8), from: hours(7), to: hours(8), goods: [], parcels: [], built: [], notices: [] },
+  read: ({ now, skipped: last }) => last && { page, at: now, ...last },
 }

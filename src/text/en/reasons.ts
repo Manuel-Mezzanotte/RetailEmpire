@@ -80,6 +80,7 @@ export const reasons: ReasonTexts = {
   'wall.closesBuilding': 'Exterior walls enclose the building',
   'wall.lastEntrance': 'You need at least one entrance',
   'wall.same': ({ piece }) => `Already here: ${nameOf(piece).en}`,
+  'paint.outdoors': 'Outside, only the walls can be painted',
   'use.busy': 'It’s in use: wait until it’s free',
   'use.queue': 'Finish serving the line first',
   'sell.onTheWay': 'It’s still on its way',
@@ -105,6 +106,10 @@ export const reasons: ReasonTexts = {
   'takeBack.nothing': 'There’s nothing to take back here',
   'store.nothing': 'There’s nothing at the loading dock',
   'putBack.nothing': 'You’re not carrying anything',
+
+  // la lista dei lavori: PA-128
+  'work.listed': 'Queued',
+  'work.full': 'The list is full',
 
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'You can’t get there from here.',
