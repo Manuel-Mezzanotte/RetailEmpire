@@ -136,10 +136,11 @@ def loaded(small):
 
 def awning(x0, wide, y, z, stripes, out, drop, hem, thick):
     """La tenda: strisce arancio e crema, con l'orlo tondo."""
-    each, seg = wide / stripes, 14
+    each, seg = wide / stripes, 32
     for i in range(stripes):
         x, half = x0 + each * (i + 0.5), each / 2
-        edge = [(x - half * math.cos(math.pi * s / seg), y - out - 0.03, z - drop - hem - half * 0.8 * math.sin(math.pi * s / seg)) for s in range(seg + 1)]
+        falls = [hem + half * 0.8 * math.sin(math.pi * s / seg) for s in range(seg + 1)]
+        edge = [(x - half * math.cos(math.pi * s / seg), y - out - 0.1 * fall, z - drop - fall) for s, fall in enumerate(falls)]     # tutto su un piano
         verts = [(x - half, y, z), (x + half, y, z), (x + half, y - out, z - drop), (x - half, y - out, z - drop), *edge]
         ob = solid('awning', verts, [(0, 3, 2, 1), (3, *range(4, 4 + seg + 1), 2)], ORANGE if i % 2 == 0 else CREAM, 0)
         s = ob.modifiers.new('thick', 'SOLIDIFY')
