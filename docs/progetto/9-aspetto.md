@@ -476,7 +476,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-98 · 💡 Si vede chi si stufa.** Quando resta meno di un terzo della pazienza, chi aspetta guarda l'ora ogni pochi secondi. `fase 2 · guida 38`
 
-**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, nemmeno nella fase 1 (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Dalla fase 2 chi cede il passo si sposta senza voltarsi, guardando ancora ciò che aspettava (CL-80). *Perché: chi si gira di spalle sembra andarsene.* `fase 1 · guida 42`
+**AS-145 · 💡 Ci si lascia passare.** Due persone che si incrociano si scostano un poco e si mettono di profilo: così non sembrano attraversarsi, anche se per le regole lo fanno (CL-78). Con il carrello ci si scosta e basta, con le mani sul manico. Chi è in fila non si sposta. Chi è fermo davanti allo stesso ripiano si disegna un po' sparso. *Perché: se no dieci persone sembrerebbero una.* È solo aspetto: non cambiano né i tempi né le caselle. `fase 1 · guida 42 · dec. 77`
 
 **AS-99 · Ogni gesto si può interrompere.** Se si vende, si chiude o arriva un altro ordine, il movimento passa al successivo senza scatti. L'oggetto resta in mano o torna al suo posto: niente resta a mezz'aria. `fase 1 · guida 105`
 

@@ -48,7 +48,7 @@ I pesi sono quelli della partita più grande che riusciamo a immaginare, già co
 
 **Una regola che guarda indietro**, per esempio agli ultimi sette giorni, usa solo ciò che è in questa tabella. Se le serve altro, si aggiunge qui la riga, con quanto si tiene e quanto pesa.
 
-**Come si riapre** (guida 111): pianta, stanze e arredi; poi la merce; poi le persone. Per ultimo si ricava il resto: sveglie, caselle occupate, prenotazioni, strade.
+**Come si riapre** (guida 111): pianta, stanze e arredi; poi la merce; poi le persone. Per ultimo si ricava il resto: sveglie, strade, caselle delle file.
 
 ---
 
