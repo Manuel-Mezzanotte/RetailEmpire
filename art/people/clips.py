@@ -145,7 +145,7 @@ def carry(t):
 # ---------------------------------------------------------------- prendere
 AHEAD = 0.70                                                         # quanto è lontano ciò che si prende, dal posto della persona
 # L'anta sinistra del frigo 017, vista da chi le sta davanti: il perno, e dove sta la maniglia rispetto a lui. La destra è allo specchio.
-HINGE, HANDLE, SWING = Vector((0.419, -0.576, 0)), Vector((-0.889, 0.056, 0)), 95
+HINGE, HANDLE, SWING = Vector((0.419, -0.576, 0)), Vector((-0.875, 0.056, 0)), 95
 O = Vector()
 
 
@@ -216,9 +216,9 @@ def walk_on(t, body, steps, down, **trunk):
 # basso; down: quanto si scende sulle ginocchia (sotto zero: in punta di piedi); front, rear: dove si posano i due piedi, dal centro del corpo;
 # up, long: di quanto si alza la spalla e si allunga il braccio; rest: a che altezza la mano aspetta. In basso ci si accuccia invece di chinarsi:
 # la testa è grande, ed entrerebbe fra le assi. I piedi vanno tutti e due avanti: con uno indietro la gamba si piega dove non può. In alto, con i piedi a terra, si arriverebbe solo a 1,23.
-REACH = {'low': dict(ahead=0.28, lean=14, down=0.310, yaw=28, nod=-12, front=-0.09, rear=-0.05, up=0.0, long=1.0, rest=0.66),
+REACH = {'low': dict(ahead=0.28, lean=14, down=0.310, yaw=28, nod=-12, front=-0.09, rear=-0.05, up=0.0, long=1.0, rest=0.74),
          'mid': dict(ahead=S.lunge, lean=9, down=0.012, yaw=15, nod=3, front=-0.07, rear=0.20, up=0.0, long=1.0, rest=S.rest),
-         'high': dict(ahead=0.38, lean=0, down=-0.105, yaw=28, nod=-13, front=0.03, rear=0.06, up=0.060, long=1.25, rest=1.08)}
+         'high': dict(ahead=0.38, lean=0, down=-0.105, yaw=28, nod=-13, front=0.03, rear=0.06, up=0.060, long=1.25, rest=1.06)}
 
 
 def tall(k, how, still):
@@ -237,9 +237,9 @@ def lead(p, s, to, u, fingers, face, elbow, up=0.0, long=1.0):
             (hand @ -out).lerp(Vector(face).normalized(), u), up=up, long=long)
 
 
-def onto(p, k, to, how, u):
+def onto(p, k, to, how, u, elbow=(-0.55, 0.55, -0.7)):
     """La mano destra, che prende. k: quanto si è vicini al ripiano, da 0 a 1; u: quanto si è lontani dal fianco."""
-    lead(p, 'r', to, u, Vector((0.30, -1, 0.15)).lerp(Vector((0.08, -1, 0.05)), k), Vector((0.9, 0.2, 0.3)).lerp(Vector((1, 0, 0.1)), k), (-0.55, 0.55, -0.7),
+    lead(p, 'r', to, u, Vector((0.30, -1, 0.15)).lerp(Vector((0.08, -1, 0.05)), k), Vector((0.9, 0.2, 0.3)).lerp(Vector((1, 0, 0.1)), k), elbow,
          up=how['up'] * smooth(0.4, 1.0, k), long=how['long'])
 
 
@@ -274,7 +274,7 @@ def handle(t, door, hinge=1):
     """Dov'è la maniglia mentre l'anta si apre, e a che velocità va: segue i primi due istanti di `door`, partendo piano."""
     def at(t):
         q = HINGE + Matrix.Rotation(-math.radians(SWING * smooth(door[0], door[1], t)), 3, 'Z') @ HANDLE
-        return Vector((hinge * q.x, q.y, S.pull))
+        return Vector((hinge * q.x, q.y, S.pull[hinge < 0]))
     return at(t), (at(t + 0.001) - at(t - 0.001)) / 0.002
 
 
@@ -290,26 +290,27 @@ def behind_door(t, level, hinge=1):
     Allunga la mano dalla parte della maniglia, dà uno strappo e intanto si scansa all'indietro: l'anta gli passa davanti. Poi va avanti, prende
     con la destra, torna indietro e lascia che l'anta si chiuda da sola."""
     m = MOTIONS[f"door_{'left' if hinge > 0 else 'right'}_{level}"]
-    how, door, touch, (ready, done), still = REACH[level], m['door'], m['touch'], m['repeat'], 0.032
+    how, door, touch, (ready, done), still = REACH[level], m['door'], m['touch'], m['repeat'], 0.020
     N, B, F = (Vector((hinge * x, y, 0)) for x, y in (S.near, S.aside, (0, -how['ahead'])))
     let_go, clear, leaves, home = door[0] + S.tug, door[0] + 0.14, touch + still, (0.828, 0.996)     # lascia la maniglia; è già di lato; lascia il ripiano; torna al suo posto
-    body = lambda t: go(t, (0.0, door[0] - 0.012, N), (door[0] - 0.012, clear, B), (ready, touch, F), (leaves, done, B), (*home, O))
+    body = lambda t: go(t, (0.0, door[0] - 0.012, N), (door[0] - 0.012, clear, B), (ready, touch + (0.008 if level == 'low' else -0.022), F), (leaves, done, B), (*home, O))
     near = lambda t: glide(ready, touch, t) - glide(leaves, done, t)
     pull = smooth(0.0, door[0], t) * (1 - smooth(door[0], clear, t))
+    dodge = glide(door[0] - 0.012, clear, t) - glide(ready, touch, t) + glide(leaves, done, t) - glide(*home, t)      # quanto ci si scansa: anche con la schiena
     # i passi: davanti sta sempre il piede di fuori, che è il primo a tornare indietro
     out, inner = ('r', 'l') if hinge > 0 else ('l', 'r')
     front, rear = F + Vector((0.01 * hinge, how['front'], 0)), F + Vector((-0.01 * hinge, how['rear'], 0))
     steps = {out: ((0.030, 0.125, N + Vector((-0.03 * hinge, 0.07, 0))), (door[0] + 0.050, clear - 0.002, B), (ready + 0.055, touch - 0.015, front), (leaves, leaves + 0.110, B), (0.885, 0.985, O)),
              inner: ((door[0] + 0.004, door[0] + 0.090, B), (ready + 0.005, touch - (0.045 if level == 'high' else 0.067), rear), (leaves + (0.025 if level == 'high' else 0.055), done - 0.010, B), (0.838, 0.930, O))}
     k = near(t)
-    p = walk_on(t, body, steps, lambda t: tall(near(t), how, 0.010), lean=1 + 13 * pull + how['lean'] * k, yaw=hinge * 24 * pull + how['yaw'] * k,
-                look=-hinge * 14 * pull - 0.4 * how['yaw'] * k, nod=-1 + how['nod'] * k)
+    p = walk_on(t, body, steps, lambda t: tall(near(t), how, 0.010), lean=1 + 13 * pull - S.shy * dodge + how['lean'] * k, yaw=hinge * 24 * pull + how['yaw'] * k,
+                look=-hinge * 14 * pull - 0.4 * how['yaw'] * k, nod=-1 + 0.6 * S.shy * dodge + how['nod'] * k)
 
     # la destra: aspetta davanti al petto, va sul ripiano, torna
     p.hang('r', forward=1.5, bend=16, out=9)
-    side, wait = p.palm('r'), B + Vector((-0.04 if hinge > 0 else -0.16, -S.reach, how['rest']))
+    side, wait = p.palm('r'), B + Vector((*S.wait[hinge < 0], how['rest'])) + (Vector((-0.03, -0.025, 0)) if level == 'low' else O)
     shelf = Vector((-0.10, -AHEAD, m['height']))
-    lower = glide(done + 0.004, 0.975, t)                             # il pezzo è preso: la mano scende al fianco, come per metterlo via
+    lower = glide(done + 0.004, 0.975 if hinge > 0 else 0.84, t)                             # il pezzo è preso: la mano scende al fianco, come per metterlo via
     if hinge > 0:                                                     # apre con la destra
         grip, speed = handle(min(t, let_go), door)
         if t < let_go:
@@ -319,13 +320,14 @@ def behind_door(t, level, hinge=1):
             reach, to = 1.0, throw(t, let_go, ready, grip, away(speed, grip, 1), wait)
         far = smooth(0.0, 1.0, reach)
     else:
-        rise = glide(0.10, ready, t)
-        to, far = side.lerp(wait, rise), smooth(0.0, 1.0, rise)
+        rise, forth = glide(0.225, ready, t), glide(0.275, ready, t)      # prima sale vicino al corpo, poi va in avanti: intanto l'anta le è passata accanto
+        to, far = Vector((*side.lerp(wait, forth).xy, side.lerp(wait, rise).z)), smooth(0.0, 1.0, rise)
     if t > ready:
         to, far = wait.lerp(shelf, k), 1.0
     if t > done:
         to, far = wait.lerp(side, lower), 1 - smooth(0.0, 1.0, lower)
-    onto(p, k, to, how, far)
+    tight = 1 - smooth(let_go, ready, t) if hinge > 0 else 0          # chi tira tiene il gomito basso e vicino: di là c'è l'altra anta, e forse qualcuno che la apre
+    onto(p, k, to, how, far, Vector((-0.55, 0.55, -0.7)).lerp(Vector((S.tuck, 0.5, -0.85)), tight))
 
     if hinge > 0:
         back_arm(p, 'l', smooth(0.05, 0.25, t) * (1 - smooth(0.86, 0.99, t)))
@@ -335,8 +337,8 @@ def behind_door(t, level, hinge=1):
     rest = p.palm('l')
     grip, speed = handle(min(t, let_go), door, -1)
     if t < let_go:
-        reach = glide(0.0, door[0], t)
-        lead(p, 'l', rest.lerp(grip, reach), smooth(0.0, 1.0, reach), (-0.30, -1, 0.15), (-1, 0.25, 0), (0.55, 0.55, -0.7))
+        reach = glide(0.0, door[0], t, 0.21)
+        lead(p, 'l', rest.lerp(grip, reach), smooth(0.0, 1.0, reach), (-0.30, -1, 0.15), (-1, 0.25, 0), (-S.tuck, 0.5, -0.85))
     elif t < ready:
         lead(p, 'l', throw(t, let_go, ready, grip, away(speed, grip, -1), rest), 1 - smooth(let_go, ready, t), (-0.30, -1, 0.15), (-1, 0.25, 0), (0.55, 0.55, -0.7))
     else:

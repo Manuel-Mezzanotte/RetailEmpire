@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { ROOT, table, type Row } from '../../scripts/models/catalog'
-import { bounds, readGlb, type Model, type Shape, type Vec3 } from '../../scripts/models/glb'
+import { bounds, corner, readGlb, type Model, type Shape, type Vec3 } from '../../scripts/models/glb'
 import { checkFurniture, checkShape, shapeLimit } from '../../scripts/models/rules'
 
 const boxRow = table('forme').find(({ id }) => id === 'shape-small-box') as Row, shelfRow = table('arredi').find(({ codice }) => codice === '001') as Row
@@ -86,4 +86,23 @@ test('M12: il bordo davanti di un’asse sta fra 5 e 22 centimetri dentro il fil
   assert.deepEqual([wrong(0.22), wrong(0.051)], [[], []])
   assert.equal(wrong(0.23).length, 4)
   assert.equal(wrong(0.04).length, 4)
+})
+
+test('AS-38: un collo aperto è lo stesso collo, con le falde alzate e vuoto dentro', () => {
+  for (const [name, wide, high, deep] of [['small', 0.38, 0.24, 0.28], ['medium', 0.44, 0.3, 0.33], ['large', 0.52, 0.38, 0.38]] as const) {
+    const [shut, open] = ['', '--open'].map((state) => readGlb(readFileSync(path.join(ROOT, `public/models/shapes/crate-${name}${state}.glb`)))), floor = open.points.find((point) => point.name === 'board_1_1')
+    const label = (model: Model) => { const near = model.shapes.get('near') as Shape, zone = model.zones.findIndex((one) => one.name === 'label'); return Array.from({ length: near.position.length / 3 }, (_, i) => i).filter((i) => near.data[i * 4] === zone).map((i) => corner(near, i)) }
+    assert.deepEqual(label(open), label(shut), name)
+    assert.deepEqual(open.zones.map((zone) => zone.name), shut.zones.map((zone) => zone.name))
+    for (const detail of ['near', 'far']) {
+      const own = open.shapes.get(detail) as Shape, { low, high: top } = bounds(own)
+      // le falde: al massimo 8 centimetri per lato, perché accanto può esserci un muro
+      for (const [side, half] of [[top[0], wide / 2], [-low[0], wide / 2], [top[2], deep / 2], [-low[2], deep / 2]]) assert.ok(side > half + 0.04 && side <= half + 0.08, `${name} ${detail}: ${side - half}`)
+      // dall'alto, dentro la bocca, si vede solo il fondo
+      const mouth = Array.from({ length: own.index.length / 3 }, (_, t) => [0, 1, 2].map((k) => corner(own, own.index[t * 3 + k]))).filter((three) => three.every(([x, , z]) => Math.abs(x) < wide / 2 - 0.005 && Math.abs(z) < deep / 2 - 0.005))
+      assert.ok(mouth.length >= 2 && mouth.every((three) => three.every(([x, y, z]) => y < 0.01 || Math.abs(x) > wide / 2 - 0.01 || Math.abs(z) > deep / 2 - 0.01)), `${name} ${detail}`)
+    }
+    const [inside, across, free] = floor?.data.size as [number, number, number]
+    assert.ok(floor && floor.at[1] < 0.01 && Math.abs(floor.at[1] + free - high) < 0.001 && inside > wide - 0.02 && inside < wide && across > deep - 0.02 && across < deep, name)
+  }
 })

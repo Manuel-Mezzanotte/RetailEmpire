@@ -85,7 +85,7 @@ def door_cooler(m, item):
             m.box((cx, y, cz + s * (dh - S.frame - 0.003) / 2), (dw - 2 * S.frame + (0 if m.lod else 0.012), S.leaf - 0.004, S.frame), 'frame', ch=S.soft, skip=('-x', '+x'))
         m.pane((cx, y, cz), dw - 2 * S.frame + 0.006, dh - 2 * S.frame + 0.006, 'glass')
         gx = x1 - over - 0.004 - S.frame / 2 if left else x0 + over + 0.004 + S.frame / 2         # la maniglia sta dalla parte che si apre
-        out, mid, half = -item.depth / 2 + S.grip + 0.002, 1.10, 0.27
+        out, mid, half = -item.depth / 2 + S.grip + 0.002, 1.06, 0.31          # da 0,75 a 1,37: alle due ante si prende a due altezze (S.pull)
         m.tube([(gx, y, mid - half), (gx, out + 0.022, mid - half), (gx, out, mid - half + 0.026),
                 (gx, out, mid + half - 0.026), (gx, out + 0.022, mid + half), (gx, y, mid + half)], S.grip, 'handles', seg=8, caps=False)
         m.end_part()

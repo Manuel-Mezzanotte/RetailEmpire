@@ -24,6 +24,8 @@ class fixtures:
     pack = 0.004        # smusso di una confezione piatta
     carton = 0.010      # smusso di un collo di cartone
     tape = 0.050        # quanto è largo il nastro di un collo
+    board = 0.007       # quanto è spesso il cartone di un collo aperto
+    flaps = 0.074       # quanto sporge al massimo una falda aperta: accanto può esserci un muro
     # le forme tonde: (raggio, quota), in parti della mezza larghezza e dell'altezza
     bottle = {'base': [(0.90, 0), (1.0, 0.020)], 'label': (0.10, 0.62), 'neck': [(0.90, 0.71), (0.62, 0.80), (0.42, 0.87)],
               'cap': [(0.49, 0.866), (0.49, 0.980), (0.42, 1.0)]}
@@ -98,7 +100,9 @@ class people:
     bolt = (-0.030, -0.600, 0.830)
     # i movimenti: dove si tiene un collo (quanto davanti, quanto alto), dove stanno i palmi sotto di lui; la presa
     load, grasp = (-0.390, 0.690), (0.130, 0.020)
-    lunge, reach, rest, pull = 0.33, 0.31, 0.840, 0.960     # quanto ci si allunga, quanto davanti e quanto in alto si aspetta, dove si prende la maniglia
-    near, aside = (-0.18, -0.06), (-0.46, 0.35)             # dove ci si sporge per la maniglia, dove ci si mette mentre l'anta gira (la testa non la tocca)
-    tug, off = 0.050, 1.35                                  # per quanto la si tira, in parti del gesto; a che velocità la mano se ne stacca, in metri al secondo
+    lunge, rest = 0.33, 0.840                               # quanto ci si allunga; quanto in alto aspetta la mano che prende
+    wait = (-0.04, -0.37), (0.00, -0.345)                   # e dove, con l'anta a sinistra e a destra: a destra più vicina al corpo, perché l'anta le gira accanto
+    pull, tuck = (0.800, 1.075), 0.15                       # a che altezza si prende la maniglia, con l'anta a sinistra e a destra: le due mani e i due gomiti non si toccano
+    near, aside, shy = (-0.16, -0.06), (-0.155, 0.450), 8.0   # dove ci si sporge per la maniglia; dove ci si mette mentre l'anta gira, e di quanti gradi si tira indietro la schiena
+    tug, off = 0.060, 1.00                                  # per quanto la si tira, in parti del gesto; a che velocità la mano se ne stacca, in metri al secondo
     gait = dict(stance=0.30, lift=0.120, push=20, trail=24, lean=5, yaw=8, swing=32, elbow=24, down=0.030, bounce=0.022)
