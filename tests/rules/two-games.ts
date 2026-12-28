@@ -52,9 +52,9 @@ function seen(state: State): Record<string, unknown> {
     hands: owner.goods.map(({ product, units, home }) => `${units} ${product} da ${home ? whereIs(home) : 'niente'}`),
     // chi serve o fa la spesa ha altri gesti: nel quaderno non ci sono, e qui si vedrebbe subito la differenza
     gesture: gesture && (gesture.kind === 'build' ? `build ${gesture.furniture}` : 'parts' in gesture ? `${gesture.kind} ${gesture.product} ${list(gesture.parts)}` : gesture.kind),
-    work: task ? told(task.work) : null,
+    works: state.tasks.map(({ work }) => told(work)), holds: state.tasks.findIndex(({ carries }) => carries),
     trip: task?.trip ? `${task.trip.product}: ${list(task.trip.take)} -> ${list(task.trip.put)}` : null,
-    toFill: task?.toFill.map(whereIs) ?? [],
+    toFill: state.tasks.map(({ toFill }) => toFill?.map(whereIs) ?? []),
   }
 }
 /** La stessa cosa, letta dal quaderno. */
@@ -70,9 +70,9 @@ function read(book: Workbook): Record<string, unknown> {
     owner: book.owner.join(','), from: from && from.join(','), until: book.until,
     hands: book.hands.map(({ product, units, home }) => `${units} ${product} da ${home}`),
     gesture: gesture && (gesture.kind === 'build' ? `build ${gesture.id}` : `${gesture.kind} ${gesture.product} ${written(gesture.parts)}`),
-    work: job ? told(job.work) : null,
+    works: book.jobs.map(({ work }) => told(work)), holds: book.jobs.findIndex(({ holds }) => holds),
     trip: job?.trip ? `${job.trip.product}: ${written(job.trip.take)} -> ${written(job.trip.put)}` : null,
-    toFill: job?.list ?? [],
+    toFill: book.jobs.map(({ list: shelves }) => shelves),
   }
 }
 
@@ -146,6 +146,17 @@ export class TwoGames {
   go(to: Cell): Reason | null { return this.both(`cammina verso ${to.join(',')}`, { do: 'owner.go', to: lot(...to) }, this.book.whyNotGo(to), () => { this.book.go(to) }) }
   /** Una mossa che non fa niente: dopo ogni mossa si rifanno gli avvisi, senza aspettare il minuto (regole.md, 10). */
   look(): void { this.each((state) => apply(state, { do: 'notice.read', notices: [] })) }
+  /** Un lavoro della lista va davanti a un altro, o in fondo; si dice il posto, da 0. */
+  sort(which: number, before: number | null): void {
+    const { state: { tasks }, book } = this
+    this.both(`riordina: il ${which} davanti al ${before}`, { do: 'owner.sort', task: tasks[which].id, before: before === null ? null : tasks[before].id }, null, () => { book.sort(which, before) })
+  }
+  /** Un lavoro, e subito: passa davanti a tutti. */
+  workNow(work: OwnerWork): void {
+    assert.equal(this.work(work), null, this.where())
+    if (this.book.jobs.length > 1) this.sort(this.book.jobs.length - 1, 0)
+  }
+  drop(which: number): void { this.both(`toglie il ${which}`, { do: 'owner.drop', task: this.state.tasks[which].id }, null, () => { this.book.drop(which) }) }
   stop(): void { this.both('fermati', { do: 'owner.stop' }, null, () => { this.book.stop() }) }
 
   /** Dei colli; `cost` è il totale letto sul tablet, se non è quello giusto. */

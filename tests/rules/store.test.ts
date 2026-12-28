@@ -7,7 +7,7 @@ import { ownerOf } from '../../src/rules/people/owner'
 import { giveTask } from '../../src/rules/tasks/tasks'
 import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
-import { assign, helper, inHand, label, restock, standAt, story, whole, work } from './errands'
+import { assign, doNow, helper, inHand, label, restock, standAt, story, whole, work } from './errands'
 import { N, S, W, put, shopWith, type Piece } from './placing'
 import { must, newShop, order, pass, sound } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toShelf } from './stock'
@@ -96,6 +96,7 @@ test('ciò che ha già in mano: se viene dallo scarico lo porta dentro, se no pr
   label(state, shelf, 'penne')
   must(state, restock(shelf, 1))
   until(state, 24)
+  must(state, STOP)
   assert.deepEqual(gestures(whole(state, STORE)), ['put 2.2 24', 'fine'])
   // anche se allo scarico non c'è altro, e anche da fermo
   const { state: both, ids: [large, rack] } = shop([['penne', 5]], [SHELF, 2, 2, S], [RACK, 15, 2, S])
@@ -110,6 +111,7 @@ test('ciò che ha già in mano: se viene dallo scarico lo porta dentro, se no pr
   must(both, restock(large, 1))
   until(both, 24)
   toDock(both, 3, 'rice', 10)
+  must(both, STOP)
   assert.deepEqual([inHand(both), gestures(whole(both, STORE))], [['24 penne 2.1'], ['put 2.1 24', 'take d3 10', 'put 2.2 10', 'fine']])
   // e questi da un ripiano che stava liberando (ME-50): il retro non è il loro posto
   const { state: old, ids: [freed] } = shop([null, ['rice', 10], ['penne', 24]], [SHELF, 2, 2, S], [RACK, 15, 2, S])
@@ -117,12 +119,14 @@ test('ciò che ha già in mano: se viene dallo scarico lo porta dentro, se no pr
   label(old, freed, 'penne')
   must(old, restock(freed, 1))
   until(old, 6)
+  must(old, STOP)
   assert.deepEqual([inHand(old), gestures(whole(old, STORE)).slice(0, 2), onShelves(old, freed)], [['6 salt 1.1'], ['put 1.1 6', 'take d1 10'], [['salt', 6]]])
   // con un collo che non trova posto in mano, prima lo riposa e poi porta dentro gli altri
   const { state: cold, ids: [fridge] } = shop([['fresh-milk', 8], ['rice', 10]], ['fridge-single-door', 4, 2, S], [RACK, 15, 2, S])
   label(cold, fridge, 'fresh-milk')
   must(cold, restock(fridge, 1))
   until(cold, 8)
+  must(cold, STOP)
   assert.deepEqual(gestures(whole(cold, STORE)), ['put d0 8', 'take d1 10', 'put 2.2 10', 'fine'])
 })
 
@@ -140,6 +144,7 @@ test('ciò che un altro sta andando a prendere resta a lui; ciò che stava per p
   standAt(alone, 11, 9)
   must(alone, restock(bare, 1))
   pass(alone, 1)
+  must(alone, STOP)
   assert.deepEqual([inHand(alone), gestures(whole(alone, STORE))], [[], ['take d0 24', 'put 2.2 24', 'fine']])
 })
 
@@ -241,9 +246,10 @@ test('salvando a metà di tutti e due i lavori e riaprendo si continua uguale (P
     const { state: start, ids: [shelf] } = shop([['rice', 10], ['penne', 24], ['penne', 24]], [SHELF, 2, 2, S], [RACK, 15, 2, S])
     label(start, shelf, 'penne')
     let state = start
-    const acts: Readonly<Record<number, Command>> = { 0: STORE, 60: restock(shelf, 1), 150: PUT_BACK, 260: STORE }
-    for (let step = 0; step < 600; step++) {
+    const acts: Readonly<Record<number, Command>> = { 0: STORE, 60: restock(shelf, 1), 150: PUT_BACK, 260: restock(shelf, 1) }
+    for (let step = 0; step < 800; step++) {
       if (acts[step]) must(state, acts[step])
+      if (step === 60) doNow(state)
       advance(state, state.now + 100)
       if (stopEvery > 0 && step % stopEvery === 0) state = unpack(JSON.parse(JSON.stringify(pack(state))) as ReturnType<typeof pack>)
     }

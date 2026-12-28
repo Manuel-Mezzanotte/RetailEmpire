@@ -16,6 +16,7 @@ import { named } from '../plan/names'
 import { findById, getById, type Part, type PersonState, type Stack, type State, type Stay, type TaskState, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
 import { errand } from './errand'
+import { underway } from './list'
 
 export const restock = errand<'restock'>({
   check(state, person, { furniture: id, shelves }) {
@@ -40,11 +41,11 @@ export const restockProduct = errand<'restockProduct'>({
 })
 
 /**
- * Se qualcuno ci sta già pensando (SC-57): al suo incarico resta da riempire un ripiano di quel prodotto, e la merce c'è, in mano sua o nel
+ * Se qualcuno ci sta già pensando (SC-57): al suo incarico in corso resta da riempire un ripiano di quel prodotto, e la merce c'è, in mano sua o nel
  * retro. Con `furniture` conta solo chi la porta lì: una cassa guarda le sue buste e basta (ME-112).
  */
-export const isBringing = (state: State, product: CatalogId, furniture: Id | null = null): boolean => state.tasks.some((task) => {
-  if (!stillToFill(state, task).some(({ label, place }) => label === product && (furniture === null || isIn(place, furniture)))) return false
+export const isBringing = (state: State, product: CatalogId, furniture: Id | null = null): boolean => underway(state).some((task) => {
+  if (!stillToFill(state, { work: task.work, toFill: task.toFill ?? [] }).some(({ label, place }) => label === product && (furniture === null || isIn(place, furniture)))) return false
   const { atDock, inStockroom } = whereIs(state)(product)
   return atDock + inStockroom > 0 || unitsOf(getById(state.people, task.who, 'la persona').goods, product) > 0
 })
@@ -55,7 +56,7 @@ function chosen(state: State, { furniture: id, shelves }: { readonly furniture: 
   return furniture ? labelledIn(furniture, shelves) : []
 }
 /** Quelli che restano a un incarico, sempre nell'ordine con cui è nato. Uno venduto, o rimasto senza cartellino, si salta (ME-66). */
-const stillToFill = (state: State, { work, toFill }: Pick<TaskState, 'work' | 'toFill'>): readonly Labelled[] =>
+const stillToFill = (state: State, { work, toFill }: { readonly work: TaskState['work']; readonly toFill: readonly Stay[] }): readonly Labelled[] =>
   toFill.flatMap((place) => (place.at === 'atDock' ? [] : chosen(state, { furniture: place.furniture, shelves: [place.shelf] })))
     .filter(({ label }) => work.kind !== 'restockProduct' || label === work.product)
 const startOf = (person: PersonState): Start => ({ cell: person.cell, walkers: walkersOf(person) })

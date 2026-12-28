@@ -203,18 +203,23 @@ export interface Missing {
 /** Un ripiano in sala. */
 export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
-/** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
+/**
+ * Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Di una persona il primo è quello in corso (PA-32); gli altri
+ * aspettano, in quest'ordine (PA-128), e non tengono da parte niente (PA-129).
+ */
 export interface TaskState {
   readonly id: Id
   readonly work: OwnerWork
   readonly who: Id
-  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente. */
+  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente, e per uno che aspetta. */
   trip: Trip | null
   /**
    * Di «Rifornisci»: i ripiani che restano da riempire, dal primo (ME-57). Sono quelli a cui mancava qualcosa quando è nato; uno arrivato in
-   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto.
+   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto. `null`: non è ancora cominciato, e si decide allora.
    */
-  toFill: readonly Stay[]
+  toFill: readonly Stay[] | null
+  /** La merce che ha in mano chi lo fa è per questo lavoro, anche se intanto aspetta: «Rimetti a posto» lo toglie dalla lista (PA-128). */
+  carries: boolean
 }
 /**
  * Un viaggio con la merce: da dove prenderla e dove portarla, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i

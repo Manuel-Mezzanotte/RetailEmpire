@@ -117,7 +117,7 @@ export const GAME: Shape<State> = object<State>({
   dock: list(maybe(stack)),
   truck: object<TruckState>({ ...awake, doing: oneOf('away', 'coming', 'here', 'leaving'), since: whole, brought: list(stack) }),
   people: list(person),
-  tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: list(stay) })),
+  tasks: list(object<TaskState>({ id: whole, work, who: whole, trip: maybe(object<Trip>({ product, take: parts, put: parts })), toFill: maybe(list(stay)), carries: flag })),
   visits: object<VisitsState>({
     ...awake, photo: maybe(object<PhotoState>({ asked: list(product), shown: list(product) })), late: list(object<LateState>({ group: whole, day: whole, at: whole })), inside: list(whole),
   }),

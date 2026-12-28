@@ -18,7 +18,7 @@ import type { Notice } from '../../src/shared/notices'
 import type { BarPage } from '../../src/shared/pages/bar'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import { sayNotice } from '../../src/text'
-import { assign, restock, work } from './errands'
+import { assign, doNow, restock, work } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
@@ -86,7 +86,10 @@ test('SC-57 e SC-131: se la merce la sta già portando il proprietario si legge 
   toDock(state, 1, 'rice', 10)
   must(state, restock(two, 1))
   assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['restock', rice]])
+  // uno che aspetta non porta ancora niente (PA-129): conta quello in corso
   must(state, restock(rice, 1))
+  assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['restock', rice]])
+  doNow(state)
   assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
   // con la merce già in mano è lo stesso, e quando si ferma no
   while (ownerOf(state).goods.length === 0) advance(state, state.now + 100)

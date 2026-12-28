@@ -19,7 +19,7 @@ import type { Command } from '../../src/shared/commands'
 import { ACTION, NONE, readSegments } from '../../src/shared/frame'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import { sayReason } from '../../src/text'
-import { assign, buyFrom, helper, inHand, label, restock, restockProduct, standAt, story, takeBack, whole, work } from './errands'
+import { assign, buyFrom, doNow, helper, inHand, instead, label, restock, restockProduct, standAt, story, takeBack, whole, work } from './errands'
 import { E, N, S, W, put, shopWith, type Piece } from './placing'
 import { at, go, inLot, must, newShop, order, pass, sound } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toShelf } from './stock'
@@ -617,9 +617,13 @@ test('ME-65: se gli si chiede di portare un altro prodotto, prima rimette quello
   // prende i 5 allo scarico e 19 in magazzino, e poi si cambia idea
   pass(state, 6)
   assert.deepEqual(inHand(state), ['5 penne d3', '19 penne 3.1'])
-  const told = whole(state, restock(rice, 1)).map((line) => line.split(' | ').slice(2).join(' '))
-  assert.deepEqual(told, ['put 3.1 19', 'put d3 5', 'take d0 10', 'put 2.1 10', 'fine'], 'prima l’ultimo preso, che è il più vicino')
+  must(state, restock(rice, 1))
+  doNow(state)
+  const told = story(state, { until: () => state.tasks.length === 1 }).map((line) => line.split(' | ').slice(2).join(' '))
+  assert.deepEqual(told, ['put 3.1 19', 'put d3 5', 'take d0 10', 'put 2.1 10'], 'prima l’ultimo preso, che è il più vicino')
   assert.deepEqual([onShelves(state, rack)[0], atDock(state)[3], onShelves(state, penne)[0]], [['penne', 40], ['penne', 5], null])
+  // quello interrotto era ancora in lista: adesso la riprende
+  assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['take d3 5', 'take 3.1 19', 'put 1.1 24', 'take 3.1 6', 'put 1.1 6', 'fine'])
 })
 
 test('ME-65: con la merce in mano la porta nei ripiani scelti; ciò che non ci sta torna da dove l’ha presa, e poi si continua', () => {
@@ -630,7 +634,7 @@ test('ME-65: con la merce in mano la porta nei ripiani scelti; ciò che non ci s
   standAt(state, 16, 9)
   must(state, restock(empty, 1))
   pass(state, 3)
-  must(state, restock(nearlyFull, 1))
+  instead(state, restock(nearlyFull, 1))
   assert.deepEqual(story(state).map((line) => line.split(' | ').slice(2).join(' ')), ['put 2.1 10', 'put d0 14', 'fine'])
   assert.deepEqual([onShelves(state, empty), onShelves(state, nearlyFull), atDock(state)[0]], [[null], [['penne', 30]], ['penne', 14]])
 })
@@ -765,7 +769,7 @@ test('i ripiani di un incarico stanno in ordine e una volta sola, comunque li si
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 17, 2, S]), [fridge] = state.furniture.slice(-2).map(({ id }) => id)
   toShelf(state, fridge, 7, 'butter', 5)
   toDock(state, 0, 'butter', 20)
-  const works = [restock(fridge, 7, 2, 2, 1), takeBack(fridge, 7, 2, 2, 1)].map((command) => { must(state, command); return state.tasks[0].work })
+  const works = [restock(fridge, 7, 2, 2, 1), takeBack(fridge, 7, 2, 2, 1)].map((command) => { instead(state, command); return state.tasks[0].work })
   assert.deepEqual(works, ['restock', 'takeBack'].map((kind) => ({ kind, furniture: fridge, shelves: [1, 2, 7] })))
 })
 

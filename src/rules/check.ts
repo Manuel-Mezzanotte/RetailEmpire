@@ -28,7 +28,8 @@ import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
 import { findById, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
-import { isDoing, taskOf } from './tasks/tasks'
+import { taskOf, underway } from './tasks/list'
+import { isDoing } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
 import { gather } from './time/wakes'
 
@@ -144,7 +145,7 @@ const total = <Row>(rows: readonly Row[], read: (row: Row) => number): number =>
 
 /** Chi ha un incarico lo può ancora fare, con un viaggio che va ancora bene: se la pianta o il lavoro sono cambiati, qualcuno doveva dirglielo. */
 function* tripsGoOn(state: State): Iterable<Problem> {
-  for (const task of state.tasks) {
+  for (const task of underway(state)) {
     const { id, who, work } = task, person = findById(state.people, who)
     if (!person) continue
     if (tripFor(state, person, task) !== task.trip) yield { rule: 'ME-66', says: `${work.kind}: il viaggio di ${person.kind} ${who} non va più bene, e nessuno gliel'ha detto` }

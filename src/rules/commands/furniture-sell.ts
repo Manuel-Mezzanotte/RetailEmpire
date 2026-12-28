@@ -12,6 +12,7 @@ import { removeFurniture } from '../plan/furniture'
 import { isCheckout, isYard } from '../plan/kinds'
 import { whole } from '../saves/shape'
 import { findById, getById, type FurnitureState, type State } from '../state'
+import { forget } from '../tasks/tasks'
 import { rule } from './rule'
 
 /** Quale parte del prezzo pagato torna: il 30% (CO-70), la metà per ciò che sta sul piazzale (CO-35). */
@@ -48,6 +49,7 @@ export const furnitureSell = rule<'furniture.sell'>({
     for (const move of moves) if (move.from.at !== 'carried') moveUnits(state, move)
     follow(state, id, moves)
     pay(state, { kind: 'resale', amount: resaleOf(furniture), about: furniture.model })
+    forget(state, id)
     removeFurniture(state, furniture)
   },
 })

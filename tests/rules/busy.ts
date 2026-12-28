@@ -23,7 +23,8 @@ import { addFurniture } from '../../src/rules/plan/furniture'
 import { canStand, planOf, type Walkers } from '../../src/rules/plan/plan'
 import type { PersonState, Stay } from '../../src/rules/state'
 import { whyNotWork } from '../../src/rules/tasks/jobs'
-import { checkTrips, taskOf } from '../../src/rules/tasks/tasks'
+import { taskOf } from '../../src/rules/tasks/list'
+import { checkTrips } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { sendTo } from '../../src/rules/walk/walk'
 import { cellFrom, cellNumber, type CatalogId, type Facing } from '../../src/shared/basics'
@@ -90,6 +91,7 @@ export class BusyShop {
   }
   private click(): void {
     const { state, upTo } = this
+    if (state.tasks.length > 1 && upTo(3) === 0) return this.shuffle()
     // chi ha un lavoro quasi sempre lo si lascia finire: un montaggio dura decine di minuti, e così qualcuno arriva in fondo
     if (taskOf(state, ownerOf(state)) && upTo(20) > 0) return
     const what = upTo(20)
@@ -102,6 +104,11 @@ export class BusyShop {
     else if (what === 16) apply(state, { do: 'owner.work', work: { kind: 'putBack' } })
     // una casella qualsiasi, anche occupata, irraggiungibile o fuori dal lotto
     else apply(state, go(upTo(30) - 2, upTo(28) - 2))
+  }
+  /** Un lavoro della lista esce, o va davanti a un altro, o in fondo: il primo che cambia si interrompe (PA-128). */
+  private shuffle(): void {
+    const { state, upTo } = this, task = this.one(state.tasks).id
+    apply(state, upTo(3) === 0 ? { do: 'owner.drop', task } : { do: 'owner.sort', task, before: upTo(4) === 0 ? null : this.one(state.tasks).id })
   }
   /** «Monta», di solito su un pacco; ogni tanto su un arredo qualsiasi, e allora si rifiuta. */
   private buildOne(): void {

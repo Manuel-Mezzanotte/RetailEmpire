@@ -125,6 +125,7 @@ test('ME-06: il posto che ha già scelto è suo: ridargli lo stesso ordine a met
   for (const crate of [0, 1, 2, 3, 4]) toDock(state, crate, 'rice', 10)
   must(state, takeBack(shelf, 1))
   pass(state, 0.5)
+  must(state, { do: 'owner.stop' })
   assert.deepEqual(plain(whole(state, takeBack(shelf, 1))), ['take 1.1 24', 'put d5 24', 'fine'])
 })
 
@@ -205,6 +206,7 @@ test('ME-65: se gli si chiede altro, prima rimette i pezzi sul ripiano da cui li
   must(state, takeBack(shelf, 1))
   pass(state, 1.6)
   // finisce il secondo passo (0,2) e torna indietro (0,8); per sistemarli mezzo minuto, e uno ogni 5 pezzi (ME-63); poi 20 caselle fino allo scarico
+  must(state, { do: 'owner.stop' })
   const told = whole(state, restock(rice, 1))
   assert.deepEqual([plain(told), told.slice(0, 2).map((line) => line.split(' | ')[0])], [['put 1.1 20', 'take d0 10', 'put 2.1 10', 'fine'], ['1', '13.5']])
   assert.deepEqual([onShelves(state, shelf), onShelves(state, rice)], [[['penne', 20]], [['rice', 10]]])
@@ -215,6 +217,7 @@ test('ME-65: se gli si chiede altro, prima rimette i pezzi sul ripiano da cui li
   standAt(pair, 2, 3)
   must(pair, takeBack(penne, 1))
   pass(pair, 1.6)
+  must(pair, { do: 'owner.stop' })
   assert.deepEqual(plain(whole(pair, takeBack(salt, 1))), ['put 1.1 20', 'take 2.1 20', 'put 3.2 20', 'fine'])
   // in mano ha i pezzi di due ripiani, e se ne vuole svuotare uno solo: gli altri tornano dov'erano
   for (const wanted of [1, 2]) {
@@ -225,6 +228,7 @@ test('ME-65: se gli si chiede altro, prima rimette i pezzi sul ripiano da cui li
     must(two, takeBack(fridge, 1, 2))
     pass(two, 5)
     assert.deepEqual(inHand(two), ['10 butter 1.1', '7 butter 1.2'])
+    must(two, { do: 'owner.stop' })
     whole(two, takeBack(fridge, wanted))
     const kept = [['butter', 10], ['butter', 7]].map((held, index) => (index + 1 === wanted ? null : held))
     assert.deepEqual([onShelves(two, fridge).slice(0, 2), onShelves(two, cold)[0]], [kept, ['butter', wanted === 1 ? 10 : 7]], `solo il ripiano ${wanted}`)
@@ -326,6 +330,7 @@ test('nella scheda «Riporta in magazzino» c’è su ogni ripiano in sala, spen
   while (inHand(state).length === 0) pass(state, 0.1)
   toDock(state, 0, 'yogurt', 20)
   label(state, fridge, 'yogurt')
+  must(state, { do: 'owner.stop' })
   must(state, restock(fridge, 1))
   assert.deepEqual(says(), { code: 'owner.putBack', product: 'butter' })
   story(state)
