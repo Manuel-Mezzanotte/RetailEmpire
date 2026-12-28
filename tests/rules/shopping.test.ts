@@ -27,7 +27,7 @@ const wentOf = ({ visit }: PersonState): readonly string[] => visit!.list.map(({
 const tookIn = ({ visit }: PersonState): readonly CatalogId[] => visit!.taken.map(({ product }) => product)
 const doing = ({ gesture, from }: PersonState): string => (gesture ? gesture.kind : from !== null ? 'cammina' : 'fermo')
 
-test('chi entra va al frigorifero, prende il suo latte e va in fila (CL-E1, prima metà)', () => {
+test('CL-E1: la prima metà: chi entra va al frigorifero, prende il suo latte e va in fila', () => {
   const state = openReady('first-fridge'), balance = state.money.balance
   const fridge = state.furniture.find(({ model }) => model === 'fridge-double-door')!, milk = ({ shelves }: FurnitureState): number => shelves.reduce((sum, { units }) => sum + units, 0)
   assert.equal(milk(fridge), 24)
@@ -140,7 +140,7 @@ test('ME-05: l’ultimo pezzo è di chi arriva per primo al ripiano, e per l’a
   assert.deepEqual([all.map(tookIn), unitsOn(two.state, two.ids[0])], [[['rice'], ['rice'], []], 0])
 })
 
-test('una cassa appena montata si usa subito, anche se le file erano già state cercate (CL-90)', () => {
+test('CL-90: una cassa appena montata si usa subito, anche se le file erano già state cercate', () => {
   const { state } = sala([4, 'rice', 5]), near = put(state, ['checkout-compact', 5, 6, E], 'parcel')
   assert.equal(lineSpots(planOf(state)).has(near), false)
   finishBuilding(state, getById(state.furniture, near, 'la cassa'))

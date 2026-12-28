@@ -68,7 +68,7 @@ test('CL-14: lo stesso negozio, aperto due volte, fa la stessa giornata; e i sol
   assert.deepEqual([state.shop.state, state.people.length, state.lines], ['closed', 1, []])
 })
 
-test('chi sta pagando finisce, anche se intanto si posa un arredo o si chiude il negozio (CL-140, PA-69)', () => {
+test('CL-140, PA-69: chi sta pagando finisce, anche se intanto si posa un arredo o si chiude il negozio', () => {
   for (const change of [{ do: 'furniture.buy', model: 'wall-shelf-small', place: { ...at(5, 2), facing: S }, cost: 15_000 }, { do: 'shop.close' }] as const) {
     const state = opened()
     until(state, 'paga', () => state.people.some(({ gesture }) => gesture?.kind === 'pay'))

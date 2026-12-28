@@ -16,7 +16,7 @@ const seen = (state: State, { id }: PersonState): unknown[] => {
 }
 const wants = (went: VisitState['list'][number]['went'], product = 'rice'): VisitState['list'][number] => ({ product, units: 1, went })
 
-test('la scheda di un cliente dice che cosa ha preso e quanto spende, al prezzo che ha visto; quando esce non c’è più (SC-59, CL-64)', () => {
+test('SC-59, CL-64: la scheda di un cliente dice che cosa ha preso e quanto spende, al prezzo che ha visto; quando esce non c’è più', () => {
   const state = newShop(), customer = come(state)
   const page = (of: unknown = customer.id): unknown => readPage(state, { page: 'customer', of: of as number })
   assert.deepEqual(page(), { page: 'customer', at: state.now, id: customer.id, goods: [], total: 0 })
@@ -30,7 +30,7 @@ test('la scheda di un cliente dice che cosa ha preso e quanto spende, al prezzo 
   assert.equal(page(), null)
 })
 
-test('sorride chi ha trovato tutto, è scontento chi va via senza niente, gli altri sono calmi (AS-87, CL-149)', () => {
+test('AS-87, CL-149: sorride chi ha trovato tutto, è scontento chi va via senza niente, gli altri sono calmi', () => {
   const state = newShop(), taken = [line('rice', 1)]
   const faces = ([
     [{ list: [wants(null)] }, 'calm'],
@@ -47,7 +47,7 @@ test('sorride chi ha trovato tutto, è scontento chi va via senza niente, gli al
   for (const [visit, face] of faces) assert.equal(seen(state, come(state, visit))[1], face, JSON.stringify(visit))
 })
 
-test('la spesa sta nell’inventario, un pezzo per volta; chi ha pagato esce con la busta, e lì dentro c’è ancora tutto (AS-89, AS-90)', () => {
+test('AS-89, AS-90: la spesa sta nell’inventario, un pezzo per volta; chi ha pagato esce con la busta, e lì dentro c’è ancora tutto', () => {
   const state = newShop(), taken = [line('rice', 1), line('fresh-milk', 2)], customer = come(state, { taken })
   for (const { product, units } of taken) customer.goods.push({ product, units, home: null })
   assert.deepEqual(seen(state, customer)[0], { what: 'units', products: ['rice', 'fresh-milk', 'fresh-milk'], fill: 0 })
@@ -64,7 +64,7 @@ test('formati.md, 4: di ciò che un cliente ha con sé la vista riceve al massim
   assert.deepEqual(seen(state, customer)[0], { what: 'units', products: [...Array.from({ length: 11 }, () => 'rice'), 'salt'], fill: 0 })
 })
 
-test('una visita si salva intera: lista, prezzi visti, ripiano a cui va (CL-143)', () => {
+test('CL-143: una visita si salva intera: lista, prezzi visti, ripiano a cui va', () => {
   const state = newShop(), aim = { furniture: state.furniture[0].id, shelf: 1, product: 'salt' }
   const customer = come(state, { group: 41, list: [wants('taken'), wants(null, 'salt')], taken: [line('rice', 1, 270)], aim })
   customer.goods.push({ product: 'rice', units: 1, home: null })

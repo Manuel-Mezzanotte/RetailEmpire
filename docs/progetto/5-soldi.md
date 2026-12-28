@@ -357,7 +357,7 @@ Il normale che comincia con spaghetti e penne, e mette l'olio per ultimo, guadag
 
 **SO-72 · 💡 Mai solo aspettare.** Finché resta un reparto da aprire, 98 sere su 100 c'è qualcosa di utile che si può comprare entro quattro giorni di gioco (un'ora vera), contando anche un prestito; nelle altre si aspetta al massimo sei giorni. Nelle prime due settimane basta un giorno, senza prestiti. «Utile» vuol dire che fa salire il guadagno di ogni giorno, o che fa posto a ciò che lo fa salire: un terreno, uno scaffale di magazzino. *Perché: la guida chiede di misurare quanto passa fra due decisioni utili.* `fase 5 · guida 66`
 
-**SO-79 · 💡 Sempre qualcosa di piccolo.** Dal primo giorno c'è almeno una cosa che si vede in negozio, costa meno di 100 € e non chiede punti: un muro con finestra o una vetrata (CO-38). Cambiare colore a pareti e pavimenti è gratis (CO-112). *Perché: anche chi risparmia per il frigo deve poter fare qualcosa che si vede.* `fase 1 · guida 66 · dec. 47`
+**SO-79 · 💡 Sempre qualcosa di piccolo.** Dal primo giorno c'è almeno una cosa che si vede in negozio, costa meno di 100 € e non chiede punti: un muro con finestra, 80 € (CO-38). Cambiare colore a pareti e pavimenti è gratis (CO-112). *Perché: anche chi risparmia per il frigo deve poter fare qualcosa che si vede.* `fase 1 · guida 66 · dec. 47, 79`
 
 **SO-73 · 💡 Mai tutto subito.** Nel Medio fra due acquisti dell'elenco ([partite-automatiche.md](../tecnica/partite-automatiche.md), sezione 5) passano in media da 5 a 7 giorni di gioco. *Perché: se si può comprare ogni espansione appena la si vede, tenere aperti più reparti costa troppo poco.* `fase 5 · guida 66`
 

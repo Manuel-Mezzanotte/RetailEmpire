@@ -125,7 +125,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-22 · Un pezzo per clic.** Pezzi di muro, porzioni di edificio e di rivestimento (CO-23), rivestimenti di un lato di muro e tutto ciò che sta in modo «piazzale» (CO-44), come posti auto, corsie, curve, raccordi e marciapiedi, si comprano uno per clic, e il pezzo resta in mano, girato allo stesso modo, finché non si preme Esc o non si riapre il tablet. Niente si costruisce trascinando; anche per demolire un clic toglie un pezzo solo, un doppio clic non ne toglie due, e più pezzi insieme si comprano soltanto con un progetto del piazzale (CO-89). Nella fase 1 si lavora solo sui muri esterni: finestre, vetrate e ingressi ci sono dalla prima ora, senza punti; il resto arriva dalla fase 2 in poi. *Perché: è il gesto di Retail Tycoon: scelgo un pezzo, lo metto, vedo crescere il negozio.* `fase 1 · guida 16 e 118, dec. 39, 40, 47 e 53`
 
-**CO-23 · 💡 Ingrandire l'edificio.** Si compra una porzione per clic, da 1 × 1, 3 × 3 o 6 × 6 caselle, e si pagano solo le caselle che non sono ancora edificio. Al piano terra quelle nuove vanno su asfalto libero, oppure su marciapiede: quello coperto sparisce e rende la metà (CO-35). Posti auto, corsie, scarico e passaggio del camion vanno prima spostati o tolti. *Perché: con le 6 × 6 ogni terreno si riempie giusto (CO-14), con le 1 × 1 si finiscono gli angoli.* `fase 2 · guida 16, dec. 40 e 46`
+**CO-23 · 💡 Ingrandire l'edificio.** Si compra una porzione per clic, da 1 × 1, 3 × 3 o 6 × 6 caselle, e si pagano solo le caselle che non sono ancora edificio. Al piano terra quelle nuove vanno su asfalto libero, oppure su marciapiede: quello coperto sparisce e rende l'80% (CO-35). Posti auto, corsie, scarico e passaggio del camion vanno prima spostati o tolti. *Perché: con le 6 × 6 ogni terreno si riempie giusto (CO-14), con le 1 × 1 si finiscono gli angoli.* `fase 2 · guida 16, dec. 40 e 81`
 
 **CO-24 · 💡 Stanza più grande o stanza nuova.** Prima del clic si sceglie una stanza da allargare, oppure una stanza nuova, sala o retro, in cui si entra aprendo una porta. Finché non si preme Esc le caselle di ogni clic si aggiungono a quella stanza e devono fare un pezzo solo con lei; le prime di una stanza nuova devono toccare l'edificio con un lato. Il muro fra le caselle nuove e la loro stanza sparisce, gli altri restano: prima si tolgono porte, finestre, vetrate e cose appese da quello che sparisce, e finestre, vetrate, ingressi e portoni da un muro che finirebbe fra due stanze. `fase 2 · guida 16`
 
@@ -141,7 +141,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-30 · 💡 Porte, finestre e vetrate si aprono in un muro.** Prendono il posto dei pezzi di muro larghi quanto loro; una porta interna si mette anche dove il muro non c'è ancora. Un pezzo largo più di un bordo dà su una stanza sola. Quando si tolgono o si spostano il muro si richiude da solo, gratis: verso l'esterno torna pieno, dentro torna un divisorio. `fase 1 · guida 16, dec. 47`
 
-**CO-127 · 💡 I pezzi di muro.** Si sceglie fra quelli della tabella, ai prezzi di CO-38: cambia l'aspetto, non i conti (AS-67). Dove c'è vetro da fuori si vede dentro e passa la luce: di giorno fa una striscia chiara sul pavimento, di notte la stessa striscia esce. In piedi, davanti a ogni pezzo tranne le porte, può stare qualunque arredo, anche uno scaffale pieno contro una vetrata: da fuori se ne vede il retro. *Perché: cambiare un muro in vetrata non deve obbligare a spostare gli scaffali.* `fase 1 · guida 16, dec. 40 e 47`
+**CO-127 · 💡 I pezzi di muro.** Si sceglie fra quelli della tabella, ai prezzi di CO-38: cambia l'aspetto, non i conti (AS-67). Dove c'è vetro da fuori si vede dentro e passa la luce: di giorno fa una striscia chiara sul pavimento, di notte la stessa striscia esce. In piedi, davanti a ogni pezzo tranne le porte, può stare qualunque arredo, anche uno scaffale pieno contro una vetrata: da fuori se ne vede il retro. *Perché: cambiare un muro in vetrata non deve obbligare a spostare gli scaffali.* Con i pezzi che vanno dentro il negozio si divide in sezioni: si comprano dalla fase 2, insieme all'edificio che si ingrandisce. `fase 1 · guida 16, dec. 40, 47 e 80`
 
 | Pezzo | Dove va | Vetro | Quanto è lunga la striscia di luce | Che cosa ci si appende |
 |---|---|---|---|---|
@@ -152,40 +152,44 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Ingresso, porta automatica | Sul muro esterno | Tutta la porta | 2 caselle | Niente |
 | Portone: lo stesso pezzo dell'ingresso, messo su un retro; non conta come ingresso | Sul muro esterno di un retro | – | – | Niente |
 | Divisorio | Dentro, su ogni bordo | – | – | Tutto, tranne cornice (223) e striscia luminosa (254) |
+| Divisorio con finestra | Dentro, su ogni bordo | Da 1 metro da terra in su | – | Niente |
 | Muretto, parete di vetro, porta interna | Dentro, su ogni bordo | Solo la parete di vetro | – | Niente |
+| Ingresso interno a due ante: una porta interna larga il doppio; non conta come ingresso | Dentro, fra due stanze | – | – | Niente |
 
-**CO-128 · 💡 Cambiare un pezzo con un clic.** Con un pezzo in mano si clicca sul muro che c'è già: il nuovo prende subito il posto di quello che copre, con gli stessi colori. Torna la metà del vecchio (CO-35) ed entra per prima, quindi basta avere la differenza; tutti e due gli importi si leggono prima del clic. Se il vecchio era più largo, sui bordi che avanzano il muro si richiude (CO-30). `fase 1 · guida 16, dec. 40, 46 e 47`
+**CO-128 · 💡 Cambiare un pezzo con un clic.** Con un pezzo in mano si clicca sul muro che c'è già: il nuovo prende subito il posto di quello che copre, con gli stessi colori. Torna l'80% del vecchio (CO-35) ed entra per prima, quindi basta avere la differenza; tutti e due gli importi si leggono prima del clic. Se il vecchio era più largo, sui bordi che avanzano il muro si richiude (CO-30). `fase 1 · guida 16, dec. 40, 47 e 81`
 
 **CO-31 · 💡 Prima si toglie ciò che è appeso.** Un pezzo di muro o di tetto con qualcosa appeso non si toglie, non si sposta e non si cambia con un altro. Lo stesso vale per un ingresso con sopra la sua pensilina (278). `fase 1 · guida 16, dec. 47`
 
 **CO-32 · 💡 Almeno un ingresso.** Nessun lavoro può lasciare il negozio senza ingressi. L'unico si può spostare, ma non demolire, né cambiare con un pezzo da cui non si entra. `fase 1 · guida 16, dec. 47`
 
-**CO-33 · Spostare la struttura.** Ingressi, portoni, finestre e vetrate dei muri esterni si spostano gratis dalla fase 1; la porta automatica e i pezzi interni, cioè divisori, muretti, pareti di vetro e porte, dalla fase 2; le colonne dalla fase 4. Pavimento, tetto e muri esterni pieni non si spostano mai: seguono la forma dell'edificio. `fase 1 · guida 16, dec. 47`
+**CO-33 · Spostare la struttura.** Ingressi, portoni, finestre e vetrate dei muri esterni si spostano gratis dalla fase 1; la porta automatica e i pezzi interni, cioè divisori, anche con finestra, muretti, pareti di vetro, porte e ingressi interni, dalla fase 2; le colonne dalla fase 4. Pavimento, tetto e muri esterni pieni non si spostano mai: seguono la forma dell'edificio. `fase 1 · guida 16, dec. 47`
 
 **CO-34 · 💡 Rimpicciolire l'edificio.** Un clic toglie una porzione, delle misure di CO-23: spariscono le caselle di edificio che copre e i loro muri. Lì non devono esserci arredi, colonne, scale o un piano sopra, né porte, finestre, vetrate o cose appese su quei muri, e quello che resta deve essere un pezzo solo. Persone e spese abbandonate si spostano dentro ciò che resta (CO-50); le macchie spariscono con il pavimento. `fase 2 · guida 16`
 
-**CO-35 · Togliere rende la metà.** Togliendo un pezzo di edificio o di piazzale torna la metà di quanto si era pagato: vale per le voci di CO-38 e per ciò che sta in modo «piazzale» (CO-44), come posti auto, corsie e marciapiedi. Per ciò che c'era all'inizio della partita, e per i muri compresi nell'edificio o richiusi da soli, tornano 0 €. Tutti gli altri arredi si vendono, con la regola di CO-70. *Perché: cambiare idea si può, ma costa qualcosa.* `fase 1 · guida 16, dec. 46`
+**CO-35 · Togliere rende l'80%.** Togliendo un pezzo di edificio o di piazzale torna l'80% di quanto si era pagato, al centesimo: vale per le voci di CO-38 e per ciò che sta in modo «piazzale» (CO-44), come posti auto, corsie e marciapiedi. Per ciò che c'era all'inizio della partita, e per i muri compresi nell'edificio o richiusi da soli, tornano 0 €. Tutti gli altri arredi si vendono, con la regola di CO-70. 💡 Manuel lo ha deciso per i muri; che valga anche per il resto dell'edificio e per il piazzale è una nostra proposta: così la regola è una sola. *Perché: chi sbaglia deve poter rimediare spendendo poco.* `fase 1 · guida 16, dec. 46 e 81`
 
 **CO-36 · 💡 Lo scarico resta sgombro.** Dentro lo scarico non si posa niente, tranne le baie di scarico (134), appoggiate al muro del retro. `fase 1 · guida 54`
 
 **CO-37 · 💡 Spostare lo scarico.** Si sposta e si ruota gratis, tutto intero, con i colli e le baie che ha dentro. Sta all'aperto, con lo stesso lato lungo sempre contro un muro del retro che ha una porta, e il camion deve arrivarci. Ce n'è uno solo e non si vende. `fase 2 · guida 47 e 60`
 
-**CO-38 · 💡 Quanto costa la struttura.** I prezzi sono quelli di `struttura.csv` (CA-39): se uno cambia si scrive prima lì, poi qui, in CO-14 e in CO-99. Ciò che si paga a casella si compra a porzioni, pagando solo le caselle che cambiano (CO-23); ciò che si paga a bordo, o a lato di muro, un pezzo per clic. Quale nodo apre ogni voce, e in quale fase si costruisce, lo dice CA-39; divisori e porte interne nella fase 1 non si comprano, nella fase 2 sì e senza nodo (SV-21). `fase 1 · guida 16, 59 e 84, dec. 47`
+**CO-38 · 💡 Quanto costa la struttura.** I prezzi sono quelli di `struttura.csv` (CA-39): se uno cambia si scrive prima lì, poi qui, in CO-14 e in CO-99. Ciò che si paga a casella si compra a porzioni, pagando solo le caselle che cambiano (CO-23); ciò che si paga a bordo, o a lato di muro, un pezzo per clic. Quale nodo apre ogni voce, e in quale fase si costruisce, lo dice CA-39; divisori e porte interne nella fase 1 non si comprano, nella fase 2 sì e senza nodo (SV-21). *Perché questi prezzi: per un muro nuovo si deve risparmiare un po'.* `fase 1 · guida 16, 59 e 84, dec. 47, 79 e 80`
 
 | Che cosa | Prezzo | Nome in CA-39 |
 |---|---|---|
 | Casella di edificio al piano terra | 25 € | `structure-floor` |
 | Casella di edificio ai piani superiori | 40 € | `structure-second-floor`, `structure-third-floor`, `structure-fourth-floor`, `structure-fifth-floor` |
 | Muro esterno pieno, un bordo | 0 €: è compreso nella casella | `structure-wall` |
-| Muro con finestra, un bordo | 30 € | `structure-wall-with-window` |
-| Muro con finestra grande, due bordi | 90 € | `structure-wall-with-large-window` |
-| Vetrata nel muro esterno, un bordo | 60 € | `structure-window` |
-| Ingresso o portone, due bordi | 300 € | `structure-door` |
+| Muro con finestra, un bordo | 80 € | `structure-wall-with-window` |
+| Muro con finestra grande, due bordi | 200 € | `structure-wall-with-large-window` |
+| Vetrata nel muro esterno, un bordo | 150 € | `structure-window` |
+| Ingresso o portone, due bordi | 400 € | `structure-door` |
 | Porta automatica, tre bordi | 1.200 € | `structure-automatic-door` |
-| Divisorio a tutta altezza, un bordo | 15 € | `structure-partition` |
-| Muretto, un bordo | 10 € | `structure-low-wall` |
-| Parete di vetro interna, un bordo | 35 € | `structure-glass-partition` |
-| Porta interna, un bordo | 80 € | `structure-interior-door` |
+| Divisorio a tutta altezza, un bordo | 60 € | `structure-partition` |
+| Muretto, un bordo | 40 € | `structure-low-wall` |
+| Parete di vetro interna, un bordo | 120 € | `structure-glass-partition` |
+| Divisorio con finestra, un bordo | 80 € | `structure-partition-with-window` |
+| Porta interna, un bordo | 140 € | `structure-interior-door` |
+| Ingresso interno a due ante, due bordi | 300 € | `structure-interior-double-door` |
 | Rivestimento, una casella o un lato di muro | 5 € | `structure-finishes` |
 | Pannello di facciata, un bordo | 30 € | `structure-facade` |
 | Colonna | 100 € | `structure-column` |
@@ -360,7 +364,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 ## Vendere
 
-**CO-70 · Quanto si recupera.** Vendendo un arredo si incassa subito il 30% del prezzo pagato, al centesimo. Fa eccezione ciò che sta in modo «piazzale» (CO-44), come posti auto e corsie: lì vale CO-35. `fase 1 · guida 18, 19 e 65, dec. 46`
+**CO-70 · Quanto si recupera.** Vendendo un arredo si incassa subito il 30% del prezzo pagato, al centesimo. Fa eccezione ciò che sta in modo «piazzale» (CO-44), come posti auto e corsie: lì vale CO-35. `fase 1 · guida 18, 19 e 65, dec. 81`
 
 **CO-71 · Prima si vede che cosa succede.** Il tablet mostra l'importo, dove andrà la merce e quali prodotti, turni o postazioni perdono il loro posto. `fase 1 · guida 19 e 65`
 
@@ -406,7 +410,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Demolire un muro esterno pieno | Chiude l'edificio | «I muri esterni chiudono l'edificio» |
 | Mettere un pezzo da muro esterno | Lì non c'è un muro esterno | «Va su un muro esterno» |
 | Mettere un pezzo largo più di un bordo | Il muro non continua dritto abbastanza, o dall'altra parte cambia la stanza | «Qui il muro è troppo corto» |
-| Mettere un divisorio, un muretto o una parete di vetro | Dividerebbe in due stanze un pezzo largo più di un bordo | «Prima togli: Ingresso» |
+| Mettere un divisorio, anche con finestra, un muretto o una parete di vetro | Dividerebbe in due stanze un pezzo largo più di un bordo | «Prima togli: Ingresso» |
 | Mettere un pezzo di muro | Ce n'è già uno uguale, anche solo in parte | «Qui c'è già: Vetrata nel muro esterno» |
 | Mettere un pezzo di muro dentro | Passa sotto un arredo | «Qui c'è già: Frigorifero a una porta 1» |
 | Dipingere un pavimento | È all'aperto, come lo scarico (CO-115) | «Fuori si dipingono solo i muri» |
@@ -565,7 +569,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 ## Esempi che devono tornare
 
-**CO-E1 · Quanto si recupera (guida 18, 19 e 65).** Una cassa da 600 € rende 180 €; un frigo da 1.000 € rende 300 €; uno scaffale grande da 380 € rende 114 €, quindi se ne perdono 266. Un posto auto da 500 € e una vetrata da 60 € rendono la metà: 250 € e 30 €.
+**CO-E1 · Quanto si recupera (guida 18, 19 e 65).** Una cassa da 600 € rende 180 €; un frigo da 1.000 € rende 300 €; uno scaffale grande da 380 € rende 114 €, quindi se ne perdono 266. Un posto auto da 500 € e una vetrata da 150 € rendono l'80%: 400 € e 120 €.
 
 **CO-E2 · Il frigo con 24 bottiglie (guida 19).** Un frigo pagato 1.000 € contiene 24 bottiglie di latte.
 
@@ -608,7 +612,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-E12 · Ingrandire il retro.** Nel lotto di partenza le caselle libere accanto al retro (colonne 21–24, righe 2–6) sono 20: ingrandirlo costa 500 €. Con la porzione 3 × 3 bastano quattro clic: in (21, 2), (21, 4), (22, 2) e (22, 4). Le caselle nuove sono 9, 6, 3 e 2, quindi si pagano 225, 150, 75 e 50 €.
 
-**CO-E15 · Quattro finestre e un ripensamento.** Nel lotto di partenza, a ovest dell'ingresso, il muro sud della sala ha nove bordi pieni (colonne 2–10). Quattro clic con la finestra grande ne coprono otto, da 2 a 9: 360 €. Una vetrata sulla colonna 2 prende il posto della prima finestra: si pagano 60 €, ne tornano 45 e sulla colonna 3 il muro è di nuovo pieno. In tutto sono 375 €.
+**CO-E15 · Quattro finestre e un ripensamento.** Nel lotto di partenza, a ovest dell'ingresso, il muro sud della sala ha nove bordi pieni (colonne 2–10). Quattro clic con la finestra grande ne coprono otto, da 2 a 9: 800 €. Una vetrata sulla colonna 2 prende il posto della prima finestra: si pagano 150 €, ne tornano 160 e sulla colonna 3 il muro è di nuovo pieno. In tutto sono 790 €.
 
 **CO-E16 · Il camion sull'asfalto.** Nel lotto di partenza si toglie il passaggio iniziale: restano 48 caselle di asfalto e il camion arriva ancora allo scarico. Un lampione in (21, 18) è verde: il camion entra dalle caselle libere accanto, a ovest. In (22, 12) è rosso: «Il camion non arriva più allo scarico».
 
