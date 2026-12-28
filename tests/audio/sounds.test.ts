@@ -12,7 +12,7 @@ import { heard, hits, measure, spectrum } from './measure'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 /** Tutte le varianti di ogni suono, preparate una volta sola. Il brusio e la stanza si guardano a parte. */
-const all = orders(true).filter(({ dish }) => dish !== 'room' && !dish.startsWith('chatter/')).map((order) => ({ ...order, name: `${order.dish} ${order.take}`, samples: paint(order) }))
+const all = orders().filter(({ dish }) => dish !== 'room' && !dish.startsWith('chatter/')).map((order) => ({ ...order, name: `${order.dish} ${order.take}`, samples: paint(order) }))
 const first = (dish: Dish): Samples => all.find((sound) => sound.dish === dish)?.samples ?? assert.fail(dish)
 const near = (actual: number, wanted: number, by: number, what: string): void => assert.ok(Math.abs(actual - wanted) <= by, `${what}: ${actual}, e doveva essere ${wanted}`)
 
@@ -27,13 +27,11 @@ test('AS-109: ogni suono lo calcola il gioco, e non c’è nessuna registrazione
 })
 
 test('AS-119: i ventuno suoni ci sono tutti, ognuno con le sue varianti', () => {
-  const dishes = orders(false).map(({ dish }) => dish)
+  const dishes = orders().map(({ dish }) => dish)
   assert.deepEqual(SOUNDS.filter((name) => !dishes.some((dish) => dish.split('/')[0] === name)), [])
-  assert.deepEqual(dishes.filter((dish) => dish.startsWith('sale/')), [])
   for (const [name, { takes }] of Object.entries(WAYS)) assert.equal(dishes.filter((dish) => dish === name).length, takes, name)
-  // nessuno è la copia di un altro, varianti comprese; «sale» è la proposta A
-  const own = all.filter(({ dish }) => dish !== 'sale/A')
-  assert.equal(new Set(own.map(({ samples }) => samples.join())).size, own.length)
+  // nessuno è la copia di un altro, varianti comprese
+  assert.equal(new Set(all.map(({ samples }) => samples.join())).size, all.length)
 })
 
 test('ogni suono comincia e finisce a zero, non passa mai il massimo, non ha un fondo fermo ed è morbido', () => {
@@ -57,8 +55,6 @@ test('AS-110: i suoni sono bassi, e i più frequenti sono i più piano', () => {
   for (let i = 1; i < order.length; i++) assert.ok(of(order[i]) > of(order[i - 1]) + 1, `${order[i]} dev'essere più forte di ${order[i - 1]}`)
   // l’incasso è il più forte fra i suoni del negozio; «Urgente» si sente più di «Attenzione»
   assert.ok(of('urgent') > of('warning') + 1)
-  // le tre proposte partono alla pari: si sceglie il suono, non il volume
-  for (const dish of ['sale/A', 'sale/B', 'sale/C'] as const) near(of(dish), of('sale'), 0.7, dish)
 })
 
 test('AS-113: niente ronzii: ogni suono finisce, e gira in tondo solo il brusio', () => {
@@ -102,15 +98,16 @@ test('AS-119: «Non si può» e il cantiere sono due colpi, il montaggio pochi, 
     if (dish === 'denied' || dish === 'truck' || dish === 'crate') assert.ok(measure(samples).middle < 700, `${name}: ${measure(samples).middle} Hz`)
   }
 })
-test('AS-119: ogni incasso ha il cassetto e la moneta', () => {
-  for (const dish of ['sale/A', 'sale/B', 'sale/C'] as const) {
-    const found = hits(first(dish))
-    assert.ok(found.some(({ hz }) => hz < 250), `${dish}: manca il tonfo del cassetto`)
-    // dopo il tonfo si apre la fascia in cui suona la moneta: è almeno il 2% di ciò che si sente in quel momento
-    const thud = found.find(({ hz }) => hz < 250)?.at ?? 0, power = spectrum(first(dish), Math.round((thud + 0.08) * RATE), 8_192)
-    const coin = power.filter((_, i) => i * RATE / 8_192 > 2_950 && i * RATE / 8_192 < 3_600).reduce((sum, x) => sum + x, 0) / power.reduce((sum, x) => sum + x, 0)
-    assert.ok(coin > 0.02, `${dish}: la moneta è solo lo ${(100 * coin).toFixed(2)}%`)
-  }
+test('AS-119: l’incasso ha il cassetto e la moneta, e canta due note che salgono, sol e do', () => {
+  const found = hits(first('sale')), thud = found.find(({ hz }) => hz < 250) ?? assert.fail('manca il tonfo del cassetto')
+  const notes = found.filter(({ at }) => at > thud.at + 0.02).map(({ hz }) => hz)
+  assert.equal(notes.length, 2, `${notes}`)
+  near(notes[0], 784, 24, 'sol')
+  near(notes[1], 1_047, 24, 'do')
+  // dopo il tonfo si apre la fascia in cui suona la moneta: è almeno il 2% di ciò che si sente in quel momento
+  const power = spectrum(first('sale'), Math.round((thud.at + 0.08) * RATE), 8_192)
+  const coin = power.filter((_, i) => i * RATE / 8_192 > 2_950 && i * RATE / 8_192 < 3_600).reduce((sum, x) => sum + x, 0) / power.reduce((sum, x) => sum + x, 0)
+  assert.ok(coin > 0.02, `la moneta è solo lo ${(100 * coin).toFixed(2)}%`)
 })
 
 test('AS-112: la folla è un suono solo, che cresce con le persone in vista e non si sente ricominciare', () => {

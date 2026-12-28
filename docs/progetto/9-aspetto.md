@@ -575,7 +575,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Porta | Entra qualcuno | Un campanellino, non a ogni persona | 1 |
 | Passi | Qualcuno cammina vicino | Suole morbide | 1 |
 | Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
-| Incasso | Un cliente ha pagato | Il cassetto e una moneta: il suono più bello del gioco | 1 |
+| Incasso | Un cliente ha pagato | Un tocco di legno, il cassetto, e la moneta che canta due note che salgono: il suono più bello del gioco (dec. 82) | 1 |
 | Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |
 | Chiusura | È uscito l'ultimo cliente | Tre note che scendono | 1 |
 | Brusio | Ci sono clienti in vista | Voci senza parole | 1 |

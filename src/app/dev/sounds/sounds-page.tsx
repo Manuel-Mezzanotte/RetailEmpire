@@ -7,9 +7,9 @@ import type { SoundName } from '@/shared/sounds'
 import { Button } from '@/ui'
 import { MINUTE, PEOPLE } from './minute'
 
-/** I suoni di AS-119, con quando si sentono. «Incasso» sta in alto, con le sue tre proposte. */
-const LIST: readonly (readonly [Exclude<SoundName, 'sale' | 'chatter'>, string, string])[] = [
-  ['entranceDoor', 'Porta', 'Entra qualcuno'], ['steps', 'Passi', 'Qualcuno cammina vicino'], ['shelf', 'Ripiano', 'Un pezzo si prende o si posa: vetro, cartone, plastica'],
+/** I suoni di AS-119, con quando si sentono. */
+const LIST: readonly (readonly [Exclude<SoundName, 'chatter'>, string, string])[] = [
+  ['sale', 'Incasso', 'Un cliente ha pagato'], ['entranceDoor', 'Porta', 'Entra qualcuno'], ['steps', 'Passi', 'Qualcuno cammina vicino'], ['shelf', 'Ripiano', 'Un pezzo si prende o si posa: vetro, cartone, plastica'],
   ['coolerDoor', 'Anta', 'Si apre un frigo'], ['scanner', 'Lettore di codici', 'A ogni gesto di chi passa la spesa in cassa'], ['crate', 'Collo', 'Si solleva e si appoggia'],
   ['truck', 'Camion', 'Arriva e riparte'], ['button', 'Pulsante', 'Si preme qualcosa che cambia il negozio'], ['tablet', 'Tablet', 'Si apre e si chiude'],
   ['place', 'Posa', 'Un arredo è comprato e messo al suo posto'], ['denied', 'Non si può', 'Clic su una sagoma rossa'], ['construction', 'Cantiere', 'Si mette o si toglie un pezzo di muro'],
@@ -18,26 +18,14 @@ const LIST: readonly (readonly [Exclude<SoundName, 'sale' | 'chatter'>, string, 
 ]
 /** Quante persone si vedono, per ascoltare il brusio. */
 const CROWDS = [0, 5, 50, 400] as const
-const SALES = [
-  ['A', 'Il cassetto e la moneta', 'Legno, un tonfo, una moneta che rimbalza'], ['B', 'La cassa di una volta', 'La campanella che scatta con il cassetto'],
-  ['C', 'Le due note', 'Un tocco di legno e la moneta che canta sol e do'],
-] as const
 const VOLUMES = [['all', 'Generale'], ['shop', 'Negozio'], ['notices', 'Avvisi'], ['music', 'Musica']] as const
 /** Da dove si guarda, in metri: di quanto si sale dipende che cosa si sente (AS-111). */
 const VIEWS = [[8, 'Da vicino'], [20, 'Un poco più su'], [28, 'Distanza normale'], [70, 'Dall’alto']] as const
 
-type Sale = (typeof SALES)[number][0]
-
-/** I suoni veri del gioco, con in più quale proposta si ascolta e che cosa è partito. */
-function openSounds(heard: (name: SoundName) => void) {
-  let sale: Sale = 'A'
-  return { sounds: createSounds({ sale: () => sale, heard }), choose: (which: Sale) => { sale = which } }
-}
-
 export function SoundsPage() {
-  const [volumes, setVolumes] = useState(FIRST_VOLUMES), [sale, setSale] = useState<Sale>('A'), [distance, setDistance] = useState(8), [people, setPeople] = useState(0), [heard, setHeard] = useState<readonly SoundName[]>([])
+  const [volumes, setVolumes] = useState(FIRST_VOLUMES), [distance, setDistance] = useState(8), [people, setPeople] = useState(0), [heard, setHeard] = useState<readonly SoundName[]>([])
   const minute = useRef<ReturnType<typeof setTimeout>[]>([]), [running, setRunning] = useState(false)
-  const [{ sounds, choose }] = useState(() => openSounds((name) => setHeard((before) => [...before.slice(-7), name])))
+  const [sounds] = useState(() => createSounds({ heard: (name) => setHeard((before) => [...before.slice(-7), name]) }))
 
   useEffect(() => {
     // il primo clic, in qualunque punto della pagina, accende i suoni (AS-117)
@@ -69,11 +57,6 @@ export function SoundsPage() {
     minute.current.push(setTimeout(stop, 62_000 / quick))
     setRunning(true)
   }
-  const listen = (which: Sale) => {
-    choose(which)
-    setSale(which)
-    sounds.play('sale')
-  }
 
   return (
     <main className="h-full overflow-y-auto">
@@ -81,17 +64,7 @@ export function SoundsPage() {
         <h1 className="text-2xl font-semibold">I suoni</h1>
 
         <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm">
-          <h2 className="text-lg font-semibold">Incasso: quale ti piace di più?</h2>
-          {SALES.map(([which, name, what]) => (
-            <div key={which} className="flex items-center gap-4">
-              <Button icon={Play} tone={sale === which ? 'main' : 'quiet'} onClick={() => listen(which)}>{`Incasso ${which}`}</Button>
-              <p><span className="font-semibold">{name}</span> · {what}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm">
-          <h2 className="text-lg font-semibold">{`Un minuto di negozio, con l’incasso ${sale}`}</h2>
+          <h2 className="text-lg font-semibold">Un minuto di negozio</h2>
           <div className="flex flex-wrap items-center gap-2">
             {running ? <Button icon={Square} tone="final" onClick={stop}>Ferma</Button> : <Button icon={Play} tone="final" onClick={start}>Ascolta</Button>}
             {VIEWS.map(([metres, name]) => <Button key={metres} size="small" tone={distance === metres ? 'main' : 'quiet'} onClick={() => setDistance(metres)}>{name}</Button>)}

@@ -40,9 +40,9 @@ async function listen(page: Page, button: string, name: string): Promise<void> {
 test('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo si sentono', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)
-    await page.getByRole('button', { name: 'Incasso A' }).waitFor()
+    await page.getByRole('button', { name: 'Incasso', exact: true }).waitFor()
     assert.equal(await loudest(page), -1)
-    await listen(page, 'Incasso A', 'sale')
+    await listen(page, 'Incasso', 'sale')
     await page.waitForTimeout(300)
     const loud = await loudest(page)
     assert.ok(loud > 0.02 && loud < 0.5, `alle casse arriva ${loud}`)
@@ -84,7 +84,7 @@ test('AS-112: il brusio si sente quando si vede gente, e senza nessuno tace', as
 
 /** Ogni pulsante e il suo suono. «Urgente» e «Livello nuovo» restano fuori: dopo «Attenzione» aspettano quattro secondi (AS-115). */
 const BUTTONS = {
-  Porta: 'entranceDoor', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
+  Incasso: 'sale', Porta: 'entranceDoor', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
   Posa: 'place', 'Non si può': 'denied', Cantiere: 'construction', Montaggio: 'build', Pronto: 'ready', Apertura: 'shopOpen', Chiusura: 'shopClose', Attenzione: 'warning',
 }
 test('ogni pulsante della pagina fa partire il suo suono', async () => {
@@ -93,9 +93,8 @@ test('ogni pulsante della pagina fa partire il suo suono', async () => {
   })
 })
 
-test('il minuto di negozio si ascolta fino in fondo, e le tre proposte per l’incasso ci sono', async () => {
+test('il minuto di negozio si ascolta fino in fondo', async () => {
   await withPage('/dev/sounds?test', async (page) => {
-    for (const which of ['A', 'B', 'C']) await listen(page, `Incasso ${which}`, 'sale')
     await page.getByRole('button', { name: 'Ascolta', exact: true }).click()
     await page.getByRole('button', { name: 'Ferma', exact: true }).waitFor()
     await page.getByRole('button', { name: 'Ascolta', exact: true }).waitFor({ timeout: 10_000 })
