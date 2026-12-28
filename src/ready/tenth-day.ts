@@ -8,7 +8,9 @@ import type { Move, ReadyGame } from './replay'
 /** Un'ora di un giorno, contando i giorni da 1. */
 const on = (day: number, hour: number, command: Move['command']): Move => ({ at: START_TIME + minutes(((day - 1) * 24 + hour - 7) * 60), command })
 
-const MILK = getGoods('fresh-milk')
+const MILK = getGoods('fresh-milk'), EGGS = getGoods('eggs')
+/** Quanto costa un collo, con il suo trasporto. */
+const priceOf = ({ crate, cost }: typeof MILK): number => crate * cost + TRANSPORT.crate
 /** Il numero della cassa e dello scaffale delle penne: li danno le regole, uno dopo l'altro. */
 const CHECKOUT = 54, PENNE = 62
 
@@ -31,8 +33,11 @@ export const tenthDay: ReadyGame = {
     ]),
     on(1, 7, { do: 'shop.open' }),
     on(1, 7, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } }),
-    // il giorno prima si ordina del latte, che resta allo scarico; oggi si vende lo scaffale delle penne, vuoto, e se ne compra uno
-    on(9, 10, { do: 'goods.order', lines: [{ product: MILK.id, crates: 2 }], cost: 2 * (MILK.crate * MILK.cost + TRANSPORT.crate) + TRANSPORT.order }),
+    // il giorno prima si ordinano latte e uova: il latte resta allo scarico, le uova stamattina vanno nel frigo e si vendono. Poi si vende lo
+    // scaffale delle penne, vuoto, e se ne compra uno
+    on(9, 10, { do: 'goods.order', lines: [{ product: MILK.id, crates: 2 }, { product: EGGS.id, crates: 2 }], cost: 2 * (priceOf(MILK) + priceOf(EGGS)) + TRANSPORT.order }),
+    on(10, 6, { do: 'owner.work', work: { kind: 'restockProduct', product: EGGS.id } }),
+    on(10, 6, { do: 'owner.work', work: { kind: 'serve', station: CHECKOUT } }),
     on(10, 9, { do: 'furniture.sell', furniture: PENNE, value: 4_500 }),
     on(10, 10, { do: 'furniture.buy', model: 'gondola-small', place: { ...lot(6, 5), facing: 0 }, cost: getFurniture('gondola-small').price }),
     // non fa niente, perché sta già servendo: è solo l'ora in cui la partita comincia
