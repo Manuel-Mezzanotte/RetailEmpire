@@ -19,9 +19,12 @@ import { owner } from './owner'
 import { prices } from './prices'
 import { product } from './product'
 import { sale } from './sale'
+import { sign } from './sign'
 import { skipped } from './skipped'
 import { stockroom } from './stockroom'
+import { tasks } from './tasks'
 import { truck } from './truck'
+import { wall } from './wall'
 
 /** Una pagina, o `null` se la cosa di cui parla non c'è più. */
 export type Page = (state: State, request: PageRequest) => PageBase | null
@@ -29,7 +32,7 @@ export type Page = (state: State, request: PageRequest) => PageBase | null
 const PAGES: ReadonlyMap<string, Page> = new Map<string, Page>([
   ['account', account], ['assign', assign], ['bar', bar], ['build', build], ['cart', cart], ['customer', customer], ['dock', dock], ['furniture', furniture],
   ['ledger', ledger], ['level', level], ['notices', notices], ['opening', opening], ['order', order], ['orders', orders], ['owner', owner], ['prices', prices],
-  ['product', product], ['sale', sale], ['skipped', skipped], ['stockroom', stockroom], ['truck', truck],
+  ['product', product], ['sale', sale], ['sign', sign], ['skipped', skipped], ['stockroom', stockroom], ['tasks', tasks], ['truck', truck], ['wall', wall],
 ])
 
 export function readPage(state: State, request: PageRequest): PageBase | null {

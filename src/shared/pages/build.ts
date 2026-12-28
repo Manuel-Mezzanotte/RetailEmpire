@@ -7,9 +7,25 @@ import type { Reasons } from '../reasons'
 export interface BuildPage extends PageBase {
   readonly page: 'build'
   readonly items: readonly BuildItem[]                         // ciò che è aperto, nell'ordine del catalogo; con `of` è vuoto
-  readonly quote: Quote | null                                 // solo con `of`
+  readonly walls: readonly WallItem[]                          // «Strutture»: i pezzi di muro, nell'ordine di CO-127; con `of` è vuoto
+  readonly quote: Quote | null                                 // solo con `of`, se è un arredo
+  readonly wall: WallQuote | null                              // solo con `of`, se è un pezzo di muro
 }
 export interface BuildItem { readonly model: CatalogId; readonly price: Cents; readonly can: Can<'buy'> }
+/**
+ * Un pezzo di muro (CO-127): è la stessa voce nel riquadro del tablet e nella barra in basso, mentre si costruisce (decisione 68). Il nome
+ * lo dà `nameOf(piece)`, quanto è largo `getStructure(piece).width`.
+ */
+export interface WallItem {
+  readonly piece: CatalogId; readonly price: Cents
+  /** Perché i soldi non bastano. In mano si prende lo stesso: di ciò che copre torna la metà, e se basta lo sa solo la sagoma (SC-44, SO-14). */
+  readonly can: Can<'buy'>
+}
+/** Quello che si ha in mano: i numeri della barra finché la sagoma non è su un muro. Lì li dà lei, con ciò che torna: `held.replaces`, `held.after`. */
+export interface WallQuote extends WallItem {
+  readonly after: Cents | null                                 // il saldo dopo il prossimo clic, se non tornasse niente; null se i soldi non bastano
+  readonly short: Quote['short']                               // per che cosa dopo non basterebbero, con quel saldo (SO-13)
+}
 /** Il preventivo (SO-15). */
 export interface Quote extends BuildItem {
   readonly after: Cents | null                                 // il saldo dopo il prossimo clic, cioè dopo un acquisto solo, anche con Maiusc (CO-42); null se i soldi non bastano

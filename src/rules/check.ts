@@ -1,11 +1,12 @@
 // I controlli sempre accesi (docs/tecnica/regole.md, 12). Nelle prove girano dopo ogni comando e a ogni minuto di gioco, in sviluppo a
 // ogni minuto. Quelli che guardano regole non ancora costruite si aggiungono con loro. I primi stanno in possible.ts: sono ciò senza cui una
 // partita non può andare avanti, e online si guardano quando si apre e quando si salva.
-import { LAST_LEVEL, LEDGER_DAYS, PAYING, STEP_ASIDE, WALK_CELL } from '../catalog'
+import { LAST_LEVEL, LEDGER_DAYS, PAYING, STEP_ASIDE, WALK_CELL, getStructure } from '../catalog'
 import type { CatalogId, Time } from '../shared/basics'
 import { beside } from './beside'
 import { scanningOf } from './checkout/serve'
 import { nextArrival as nextVisitor } from './customers/arrivals'
+import { worstOf } from './customers/cause'
 import { isShopping, shoppingLasts } from './customers/shopping'
 import { inOrder, loadsOf } from './goods/arrivals'
 import { everyStack } from './goods/count'
@@ -18,13 +19,14 @@ import { isSomeoneInside, whyNotOpen } from './hours/opening'
 import { isWithin } from './hours/week'
 import { isForSale, rangeOf, tagOf } from './money/prices'
 import { isEvent, isOpen, subjectOf } from './notices/notices'
-import { buildPlan } from './plan/plan'
+import { FACINGS, cellBeside, edgeNumber, edgeOf, edgesFrom, fromRuns } from './plan/cells'
+import { buildPlan, planOf } from './plan/plan'
 import { structureOf } from './plan/structure'
 import { waitingFor } from './plan/waiting'
 import { POSSIBLE, type Check, type Problem } from './possible'
 import { fingerprint } from './saves/canonical'
 import { CannotOpen, pack, reread } from './saves/pack'
-import { findById, type DayAccount, type Gesture, type LedgerRow, type PersonState, type State } from './state'
+import { findById, type DayAccount, type Gesture, type LedgerRow, type Moment, type PersonState, type State } from './state'
 import { nextFor, tripFor } from './tasks/jobs'
 import { isDoing, taskOf } from './tasks/tasks'
 import { isHandling } from './tasks/trips'
@@ -188,6 +190,25 @@ function lastsNow(state: State, person: PersonState, gesture: Gesture): Time | n
 }
 
 /**
+ * Di ogni causa c'è una riga sola al giorno, con almeno un cliente (CL-97), e quanto valeva la sua lista (CL-55). La fotografia non viene dal
+ * futuro, dopo sette giorni non c'è più, e dice un prezzo più alto di quanto avrebbe pagato; un cliente ne ha una solo se qualcosa non l'ha
+ * preso, ed è di quella causa (CL-99).
+ */
+function* causesHold({ now, money, people }: State): Iterable<Problem> {
+  const today = money.days.at(-1)?.day ?? 0, wrong = (moment: Moment): boolean => moment.at > now || ('most' in moment && moment.most >= moment.price)
+  for (const { day, causes } of money.days) for (const [index, { cause, product, customers, lost, moment }] of causes.entries()) {
+    const name = `giorno ${day}, ${cause} di ${product}`
+    if (customers < 1 || causes.findIndex((one) => one.cause === cause && one.product === product) !== index) yield { rule: 'CL-97', says: `${name}: è una riga di troppo, con ${customers} clienti` }
+    if (lost !== null && lost < customers) yield { rule: 'CL-55', says: `${name}: ${customers} liste valevano ${lost}` }
+    if (moment && (wrong(moment) || day < today - LEDGER_DAYS)) yield { rule: 'CL-99', says: `${name}: la fotografia non può essere ${JSON.stringify(moment)}` }
+  }
+  for (const { id, visit } of people) if (visit?.moment) {
+    const { moment } = visit, went = worstOf(visit)?.went
+    if (wrong(moment) || !went || (went === 'missing') !== ('owner' in moment)) yield { rule: 'CL-99', says: `il cliente ${id} ha una fotografia, ${JSON.stringify(moment)}, e la sua causa è ${went}` }
+  }
+}
+
+/**
  * Il negozio non resta in chiusura quando è vuoto (PA-67), e non aspetta una cassa che c'è già (PA-64). Aperto fuori dall'orario ci resta
  * solo se lo ha voluto il giocatore (PA-66).
  */
@@ -210,6 +231,25 @@ function* noticesClose({ notices, now }: State): Iterable<Problem> {
     if (open.has(subjectOf(notice))) yield { rule: 'SC-125', says: `${name}: ce n'è già un altro aperto` }
     open.add(subjectOf(notice))
   }
+}
+
+/**
+ * L'edificio è chiuso tutto intorno, e ogni bordo ha un pezzo solo (CO-26, CO-30, CO-128). Sono dipinti solo muri e pavimenti che ci sono, e un
+ * pezzo largo ha una tinta sola per lato (CO-115). Tutto si scrive in ordine di posto: se no lo stesso negozio avrebbe due impronte.
+ */
+function* buildingHolds(state: State): Iterable<Problem> {
+  const { rooms, pieces, floorTints, wallTints } = state.plan, plan = planOf(state), under = pieces.map(({ edge, piece }) => edgesFrom(edge, getStructure(piece).width ?? 1).map(edgeNumber))
+  const walls = under.flat(), indoors = new Set<number>()
+  if (new Set(walls).size !== walls.length) yield { rule: 'CO-128', says: 'due pezzi di muro sono sullo stesso bordo' }
+  for (const { use, cells } of rooms) if (use !== 'dock') for (const cell of fromRuns(cells)) {
+    indoors.add(cell)
+    if (FACINGS.some((side) => plan.rooms[cellBeside(cell, side)] !== plan.rooms[cell] && !plan.pieces.has(edgeNumber(edgeOf(cell, side))))) yield { rule: 'CO-26', says: `alla casella ${cell} manca un muro` }
+  }
+  const tints = new Map(wallTints.map(({ edge, tints }) => [edgeNumber(edge), tints])), sides = (edge: number): string => (tints.get(edge) ?? [null, null]).join()
+  if (floorTints.some(({ cell }) => !indoors.has(cell)) || ![...tints.keys()].every((edge) => plan.pieces.has(edge))) yield { rule: 'CO-113', says: 'è dipinto qualcosa che non c’è' }
+  if (under.some(([first, ...rest]) => rest.some((edge) => sides(edge) !== sides(first)))) yield { rule: 'CO-115', says: 'un pezzo largo ha due tinte dalla stessa parte' }
+  const inOrder = [under.map(([first]) => first), floorTints.map(({ cell }) => cell), wallTints.map(({ edge }) => edgeNumber(edge))].every((list) => list.every((one, at) => at === 0 || one > list[at - 1]))
+  if (!inOrder || wallTints.some((wall) => wall.tints[0] === null && wall.tints[1] === null)) yield { rule: 'ricavato', says: 'muri e tinte non sono in ordine di posto' }
 }
 
 /** Ciò che è ricavato è uguale a ciò che si ricaverebbe adesso (regole.md, 3). */
@@ -245,5 +285,5 @@ function* savesAgain(state: State): Iterable<Problem> {
 }
 
 const CHECKS: readonly Check[] = [
-  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, tripsGoOn, timesRight, shopGoesOn, noticesClose, derivedAgain, savesAgain,
+  ...POSSIBLE, goodsAdd, truckGoesOn, promisesKept, growthAdds, pricesHold, moneyAdds, causesHold, tripsGoOn, timesRight, shopGoesOn, noticesClose, buildingHolds, derivedAgain, savesAgain,
 ]
