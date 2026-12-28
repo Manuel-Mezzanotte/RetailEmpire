@@ -40,6 +40,8 @@ export interface Passer {
   yaw: number; laden: boolean
   /** Dove si disegna, rispetto al mezzo della sua casella, chi è fermo a un ripiano con altri (AS-145). */
   placeX: number; placeZ: number
+  /** Quanto di quel posto si vede già, o ancora: ci va e ne torna piano, e chi gli passa accanto deve guardare dove lo si vede. */
+  stoodX: number; stoodZ: number
   /** Di quanto si deve scostare da lì: lo scrive `makeRoom`. E di quanto è fuori dalla sua strada, in tutto. */
   toX: number; toZ: number
   /** Di quanto si scosta di lato: il resto, fino a `toX` e `toZ`, è passo avanti o indietro. */
@@ -189,9 +191,13 @@ function face(one: Passer, other: Passer, near: number, side: number, x: number,
 
 /** Un fotogramma: ognuno va verso dove si deve scostare, senza scatti, e si gira. */
 export function stepAside(one: Passer, seconds: number): void {
-  const near = 1 - Math.exp(-seconds / TAKES), x = (one.toX + one.placeX - one.asideX) * near, z = (one.toZ + one.placeZ - one.asideZ) * near, far = Math.hypot(x, z), part = far > FASTEST * seconds ? (FASTEST * seconds) / far : 1
-  one.asideX += x * part
-  one.asideZ += z * part
+  const near = 1 - Math.exp(-seconds / TAKES)
+  const step = (x: number, z: number): At => { const far = Math.hypot(x, z) * near, part = far > FASTEST * seconds ? (near * FASTEST * seconds) / far : near; return [x * part, z * part] }
+  const [x, z] = step(one.toX + one.placeX - one.asideX, one.toZ + one.placeZ - one.asideZ), [stoodX, stoodZ] = step(one.placeX - one.stoodX, one.placeZ - one.stoodZ)
+  one.asideX += x
+  one.asideZ += z
+  one.stoodX += stoodX
+  one.stoodZ += stoodZ
   const turns = 1 - Math.exp(-seconds / TURNS)
   one.chest += (one.toChest - one.chest) * turns
   one.head += (one.toHead - one.head) * turns

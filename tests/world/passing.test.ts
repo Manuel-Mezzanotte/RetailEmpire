@@ -23,7 +23,7 @@ function scripted(shown: Snapshot): AnyShop {
   return { get now() { return now }, paused: false, hasNews: false, advance(until) { now = until }, takeFrame: () => ({ now, paused: false, changes: [], ...blockOf([]) }), snapshot: () => shown, apply: () => assert.fail('qui non si dà nessun ordine') }
 }
 /** Uno che cammina, o sta fermo: z cresce verso sud, x verso est. */
-const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, holds: false, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, sideX: 0, sideZ: 0, mates: new Map() })
+const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, holds: false, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() })
 /** Un secondo e mezzo di strada. Dà quanto si sono avvicinati al massimo, e di quanto si era scostato ognuno in quel momento. */
 function meet(one: Passer, other: Passer, room: (who: Passer) => number = () => 0.35): { readonly least: number; readonly aside: readonly number[]; readonly fastest: number } {
   let least = Infinity, aside: number[] = [], fastest = 0
@@ -195,8 +195,8 @@ test('AS-145, CL-78: chi è in fila resta al suo posto e guarda chi passa: si sc
 
 test('AS-145, CL-78: chi entra in negozio passa in mezzo alla fila: due che camminano restano a mezzo metro, e chi è in fila non si sposta di un dito', async () => {
   const shop = await runningShop(0, new RealShop('first-fridge', [[0, { do: 'shop.open' }]])), { motion } = shop.play
-  let walking = Infinity, through = Infinity, moved = 0, waited = 0, east = 0
-  const crossed = new Set<string>(), since = new Map<number, number>()
+  let walking = Infinity, leaving = Infinity, through = Infinity, moved = 0, waited = 0, east = 0
+  const crossed = new Set<string>(), since = new Map<number, number>(), walks = new Map<number, number>()
   shop.run(200, () => {
     const { standing } = shop.cast
     standing.forEach(({ row }, i) => {
@@ -205,10 +205,12 @@ test('AS-145, CL-78: chi entra in negozio passa in mezzo alla fila: due che camm
       const waits = motion.action(row) === ACTION.wait
       // nel primo mezzo secondo torna in mezzo: si era scostato camminando
       since.set(row, waits ? (since.get(row) ?? 0) + 1 : 0)
+      walks.set(row, motion.action(row) === ACTION.walk ? (walks.get(row) ?? 0) + 1 : 0)
       if ((since.get(row) ?? 0) > 30 && motion.still(row)) { waited++; moved = Math.max(moved, Math.hypot(motion.asideX(row), motion.asideZ(row))) }
       for (const { row: other } of standing.slice(i + 1)) {
         const far = Math.hypot(motion.x[row] - motion.x[other], motion.z[row] - motion.z[other]), road = Math.hypot(motion.x[row] - motion.asideX(row) - motion.x[other] + motion.asideX(other), motion.z[row] - motion.asideZ(row) - motion.z[other] + motion.asideZ(other))
-        if (motion.action(row) === ACTION.walk && motion.action(other) === ACTION.walk) walking = Math.min(walking, far)
+        // chi è appena ripartito da un ripiano era fermo mentre l'altro gli passava attraverso: ci mette un attimo a staccarsene
+        if (motion.action(row) === ACTION.walk && motion.action(other) === ACTION.walk) { if (Math.min(walks.get(row) ?? 0, walks.get(other) ?? 0) > 20) walking = Math.min(walking, far); else leaving = Math.min(leaving, far) }
         else if (waits || motion.action(other) === ACTION.wait) through = Math.min(through, far)
         if (road < 0.1) crossed.add(`${row} ${other}`)
       }
@@ -216,6 +218,7 @@ test('AS-145, CL-78: chi entra in negozio passa in mezzo alla fila: due che camm
   })
   assert.ok(crossed.size >= 8 && waited > 1000, `le strade di ${crossed.size} coppie passano dallo stesso punto, e in fila si sta per ${waited} fotogrammi`)
   assert.ok(walking > 0.49, `due che camminano si avvicinano a ${walking.toFixed(2)} metri`)
+  assert.ok(leaving > 0.3, `chi riparte da un ripiano sta a ${leaving.toFixed(2)} metri da chi gli passa accanto`)
   assert.ok(moved < 0.01, `chi è in fila si sposta di ${(moved * 100).toFixed(1)} centimetri`)
   assert.ok(through > 0.33, `chi passa si avvicina a ${through.toFixed(2)} metri da chi è in fila`)
   assert.ok(east < 61.001, `una testa arriva a ${east.toFixed(2)}`)

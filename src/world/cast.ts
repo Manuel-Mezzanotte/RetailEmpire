@@ -194,7 +194,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: false, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: false, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, stoodX: 0, stoodZ: 0, sideX: 0, sideZ: 0, mates: new Map() }, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
@@ -410,7 +410,7 @@ export class Cast {
     if (motion.placed[row]) {
       motion.placed[row] = 0
       one.aside = STILL
-      one.passer.asideX = one.passer.asideZ = one.passer.chest = one.passer.head = 0
+      one.passer.asideX = one.passer.asideZ = one.passer.stoodX = one.passer.stoodZ = one.passer.chest = one.passer.head = 0
       acting.forget(row)
       this.feet.forget(row)
     }
@@ -458,8 +458,8 @@ export class Cast {
       passer.speedZ = (z - one.pathZ) / seconds
       one.pathX = x
       one.pathZ = z
-      passer.x = x + passer.placeX
-      passer.z = z + passer.placeZ
+      passer.x = x + passer.stoodX
+      passer.z = z + passer.stoodZ
       passer.busy = gesture !== null
       passer.holds = one.settled || motion.action(row) === ACTION.wait
       passer.yaw = motion.yaw[row]
