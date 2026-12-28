@@ -5,11 +5,13 @@ import { test } from 'node:test'
 import type { Passer } from '../../src/world/passing'
 import { makeRoom, placeAmong, stepAside } from '../../src/world/passing'
 import { getFurniture } from '../../src/catalog'
+import { openReady } from '../../src/ready'
 import { cellNumber, lot } from '../../src/shared/basics'
 import { ACTION } from '../../src/shared/frame'
+import { dayOf } from '../../src/shared/slots'
 import type { Snapshot } from '../../src/shared/snapshot'
 import type { AnyShop } from '../../src/stand-in/world'
-import { RealShop } from '../../src/stand-in/world'
+import { Crowd, RealShop } from '../../src/stand-in/world'
 import { cellAt, onGrid } from '../../src/world/grid'
 import { runningShop } from './running'
 import { blockOf, furniture, segment, snapshot } from './shop'
@@ -21,7 +23,7 @@ function scripted(shown: Snapshot): AnyShop {
   return { get now() { return now }, paused: false, hasNews: false, advance(until) { now = until }, takeFrame: () => ({ now, paused: false, changes: [], ...blockOf([]) }), snapshot: () => shown, apply: () => assert.fail('qui non si dà nessun ordine') }
 }
 /** Uno che cammina, o sta fermo: z cresce verso sud, x verso est. */
-const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, holds: false, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0 })
+const passer = (x: number, z: number, speedX: number, speedZ: number, busy = false): Passer => ({ x, z, speedX, speedZ, busy, holds: false, yaw: Math.atan2(speedX, speedZ), laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0, sideX: 0, sideZ: 0, mates: new Map() })
 /** Un secondo e mezzo di strada. Dà quanto si sono avvicinati al massimo, e di quanto si era scostato ognuno in quel momento. */
 function meet(one: Passer, other: Passer, room: (who: Passer) => number = () => 0.35): { readonly least: number; readonly aside: readonly number[]; readonly fastest: number } {
   let least = Infinity, aside: number[] = [], fastest = 0
@@ -115,9 +117,72 @@ test('AS-145: chi prende o paga non si gira, e chi porta un collo tiene dritto i
   assert.ok(chest === 0 && head > 5)
 })
 
-test('negozio-3d, 7.7: due che vanno insieme, o aspettano vicini, non si scostano', () => {
+test('negozio-3d, 7.7: due che vanno insieme senza toccarsi, o aspettano vicini, non si scostano', () => {
   assert.equal(meet(passer(0, 2, 0, -2.5), passer(0.2, 2.9, 0, -2.5)).fastest, 0)
   assert.equal(meet(passer(0, 0, 0, 0), passer(0.4, 0, 0, 0)).fastest, 0)
+})
+
+/** Le coppie che per oltre mezzo secondo camminano dalla stessa parte con meno di 35 centimetri fra i centri: quali, e per quanto. */
+function fused(shop: Awaited<ReturnType<typeof runningShop>>, seconds: number): { readonly pairs: string[]; readonly walkers: number } {
+  const { play: { motion, rows, clock } } = shop, since = new Map<string, number>(), long = new Map<string, number>()
+  let walkers = 0
+  shop.run(seconds, () => {
+    const all = [...rows].filter(([, row]) => motion.action(row) === ACTION.walk)
+    walkers = Math.max(walkers, all.length)
+    all.forEach(([who, row], i) => {
+      for (const [other, its] of all.slice(i + 1)) {
+        const pair = `${who} e ${other}`
+        if (Math.hypot(motion.x[row] - motion.x[its], motion.z[row] - motion.z[its]) >= 0.35 || Math.cos(motion.yaw[row] - motion.yaw[its]) < 0.7) { since.delete(pair); continue }
+        const from = since.get(pair) ?? clock.time
+        since.set(pair, from)
+        if (clock.time - from > 0.5) long.set(pair, clock.time - from)
+      }
+    })
+  })
+  return { pairs: [...long].map(([pair, time]) => `${pair} per ${time.toFixed(1)} secondi`), walkers }
+}
+
+test('AS-145, CL-78: due che fanno la stessa strada nello stesso momento si affiancano, metà per uno e uno mezzo passo indietro, e non si scambiano di posto', () => {
+  // vanno a nord tutti e due: la destra è a est
+  const one = passer(0, 0, 0, -2.5), other = passer(0, 0, 0, -2.5), far = (): readonly [x: number, z: number] => [one.x + one.asideX - other.x - other.asideX, one.z + one.asideZ - other.z - other.asideZ]
+  const go = (seconds: number, room = 0.35, each = (): void => {}): void => {
+    for (let i = 0; i < seconds * 60; i++) {
+      for (const who of [one, other]) { who.x += who.speedX * FRAME; who.z += who.speedZ * FRAME }
+      makeRoom([one, other], (_, x, z) => (Math.abs(z) > Math.abs(x) ? room : 0.35))
+      for (const who of [one, other]) stepAside(who, FRAME)
+      each()
+    }
+  }
+  go(0.5)
+  const [x, z] = far()
+  assert.ok(Math.abs(x) > 0.5 && Math.abs(x) < 0.6 && Math.abs(one.asideX + other.asideX) < 0.01, `di lato ${x.toFixed(2)}`)
+  assert.ok(Math.abs(z) > 0.12 && Math.abs(z) < 0.2, `uno è avanti di ${z.toFixed(2)}`)
+  // in curva, uno un attimo prima dell'altro: restano vicini, e quello che era a destra è ancora a destra
+  const right = Math.sign(-x)
+  Object.assign(one, { speedX: 2.5, speedZ: 0 })
+  go(0.1)
+  Object.assign(other, { speedX: 2.5, speedZ: 0, x: one.x - 0.2, z: one.z })
+  for (const who of [one, other]) who.yaw = Math.PI / 2
+  go(0.5)
+  assert.equal(Math.sign(far()[1] * -1), right, 'si sono scambiati di posto')
+  // fra due scaffali, con venti centimetri per parte, il resto lo fa il passo indietro
+  go(1, 0.2)
+  assert.ok(Math.hypot(...far()) > 0.5, `restano a ${Math.hypot(...far()).toFixed(2)}`)
+})
+
+test('AS-145, CL-78: due clienti entrati nello stesso istante non camminano mai uno dentro l’altro', async () => {
+  // sei coppie, ognuna con la sua lista: finché vanno dalla stessa parte le regole le tengono nello stesso punto
+  const state = openReady('full-plan')
+  for (let i = 0; i < 12; i++) state.visits.late.push({ group: 1 + i, day: dayOf(state.now), at: state.now + 4_000 + Math.floor(i / 2) * 6_000 })
+  const { pairs, walkers } = fused(await runningShop(1, new RealShop(state, [[0, { do: 'shop.open' }]])), 60)
+  assert.ok(walkers >= 6, `camminano al massimo in ${walkers}`)
+  assert.deepEqual(pairs, [])
+})
+
+test('AS-145, AS-142: nemmeno fra quattrocento persone due camminano una dentro l’altra', async () => {
+  const { pairs, walkers } = fused(await runningShop(60, new Crowd({ people: 400, furniture: 300, shapes: 40 })), 15)
+  assert.ok(walkers > 250, `camminano al massimo in ${walkers}`)
+  assert.deepEqual(pairs, [])
 })
 
 test('AS-145, CL-78: chi è in fila resta al suo posto e guarda chi passa: si scosta soltanto chi cammina, di 35 centimetri al massimo', () => {

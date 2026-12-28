@@ -11,6 +11,11 @@ export const MOST = 0.35, BESIDE = 0.2
 export const SOON = 0.3
 /** Chi si muove meno di così rispetto all'altro ci cammina insieme, o aspetta come lui. */
 const TOGETHER = 0.5
+/**
+ * Chi fa la stessa strada, girato quasi come l'altro (il coseno dell'angolo fra i due): se è più vicino di `PAIR`, i due si affiancano; e uno
+ * sta almeno `BEHIND` metri dietro l'altro, così non marciano in riga. Se di lato non c'è posto, fa tutto il passo indietro.
+ */
+const ALIKE = 0.5, PAIR = 0.56, BEHIND = 0.15, STEP_BACK = 0.5, ROUNDS = 4
 /** Di fronte per davvero: l'altro non è più a destra o a sinistra di così. */
 const FACING = 0.05
 /** In quanto tempo ci si scosta: si guarda dove si sarà fra altrettanto. E mai più svelti di così, in metri al secondo. */
@@ -37,10 +42,14 @@ export interface Passer {
   placeX: number; placeZ: number
   /** Di quanto si deve scostare da lì: lo scrive `makeRoom`. E di quanto è fuori dalla sua strada, in tutto. */
   toX: number; toZ: number
+  /** Di quanto si scosta di lato: il resto, fino a `toX` e `toZ`, è passo avanti o indietro. */
+  sideX: number; sideZ: number
   asideX: number; asideZ: number
   /** Di quanto deve girare il petto, e la testa rispetto a dove guarda il corpo; e di quanto lo sono già: radianti, verso la sinistra di chi guarda. */
   toChest: number; toHead: number
   chest: number; head: number
+  /** Con chi sta facendo la stessa strada, così vicino da toccarlo: 1 se lo tiene alla sua destra, -1 alla sua sinistra. Non cambia finché vanno insieme. */
+  readonly mates: Map<Passer, 1 | -1>
 }
 
 /**
@@ -77,10 +86,12 @@ const smooth = (part: number): number => { const t = Math.min(1, Math.max(0, par
 
 /** Dice a ognuno di quanto scostarsi. `room`: quanto posto ha da quella parte. */
 export function makeRoom(all: readonly Passer[], room: (one: Passer, x: number, z: number) => number): void {
+  const together: [Passer, Passer][] = []
   for (const one of all) one.toX = one.toZ = one.toChest = one.toHead = 0
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const one = all[i], other = all[j]
     if (Math.abs(other.x - one.x) > STARTS * 2 || Math.abs(other.z - one.z) > STARTS * 2) continue
+    if (alike(one, other)) { together.push([one, other]); pairUp(one, other, room); continue }
     const speedX = one.speedX - other.speedX, speedZ = one.speedZ - other.speedZ, speed = Math.hypot(speedX, speedZ)
     if (speed < TOGETHER) continue
     // la sua destra, per uno che va così: chi va a nord ha a destra l'est
@@ -100,11 +111,61 @@ export function makeRoom(all: readonly Passer[], room: (one: Passer, x: number, 
   }
   // chi ha più persone dalla stessa parte non si scosta comunque più di quanto c'è posto
   for (const one of all) {
+    for (const other of one.mates.keys()) if (!alike(one, other) || Math.hypot(other.x - one.x, other.z - one.z) > STARTS) one.mates.delete(other)
     if (one.toX) one.toX = Math.sign(one.toX) * Math.min(Math.abs(one.toX), room(one, Math.sign(one.toX), 0))
     if (one.toZ) one.toZ = Math.sign(one.toZ) * Math.min(Math.abs(one.toZ), room(one, 0, Math.sign(one.toZ)))
     const far = Math.hypot(one.toX, one.toZ)
     if (far > MOST) { one.toX *= MOST / far; one.toZ *= MOST / far }
+    one.sideX = one.toX
+    one.sideZ = one.toZ
   }
+  // chi sta fra due sposta anche l'altro: per questo si ripassa
+  for (let again = 0; again < ROUNDS; again++) for (const [one, other] of together) lineUp(one, other, room)
+}
+
+/** Camminano tutti e due, dalla stessa parte e alla stessa velocità. In curva chi è davanti è già girato: conta il corpo, che gira piano. */
+function alike(one: Passer, other: Passer): boolean {
+  const mine = Math.hypot(one.speedX, one.speedZ), his = Math.hypot(other.speedX, other.speedZ)
+  return mine > STANDS && his > STANDS && Math.abs(mine - his) < TOGETHER && Math.cos(one.yaw - other.yaw) > ALIKE
+}
+
+/**
+ * Due che per le regole fanno la stessa strada nello stesso momento, uno dentro l'altro (CL-78): si affiancano, metà per uno, e uno dei due
+ * resta mezzo passo indietro. Chi sta a destra lo si decide una volta sola, da come si vedono in quel momento: cambiarlo li farebbe passare
+ * uno attraverso l'altro.
+ */
+function pairUp(one: Passer, other: Passer, room: (one: Passer, x: number, z: number) => number): void {
+  const x = other.x - one.x, z = other.z - one.z, far = Math.hypot(x, z)
+  if (far > PAIR) return
+  const yaw = one.yaw + half(other.yaw - one.yaw) / 2, aheadX = Math.sin(yaw), aheadZ = Math.cos(yaw), rightX = -aheadZ, rightZ = aheadX
+  const sideNow = (x + other.asideX - one.asideX) * rightX + (z + other.asideZ - one.asideZ) * rightZ, way = one.mates.get(other) ?? (sideNow < 0 ? -1 : 1)
+  one.mates.set(other, way)
+  other.mates.set(one, way === 1 ? -1 : 1)
+  const along = x * aheadX + z * aheadZ, side = (x * rightX + z * rightZ) * way
+  const need = Math.max(0, Math.sqrt(PAIR ** 2 - Math.min(PAIR, Math.abs(along)) ** 2) - side)
+  const mine = one.busy || one.holds ? 0 : room(one, -rightX * way, -rightZ * way), his = other.busy || other.holds ? 0 : room(other, rightX * way, rightZ * way)
+  const second = Math.min(his, need - Math.min(mine, need / 2)), first = Math.min(mine, need - second)
+  one.toX -= rightX * way * first; one.toZ -= rightZ * way * first
+  other.toX += rightX * way * second; other.toZ += rightZ * way * second
+}
+
+/** Uno dei due sta più indietro: di quanto serve a non toccarsi, visto dove li porta ciò che si è deciso finora. */
+function lineUp(one: Passer, other: Passer, room: (one: Passer, x: number, z: number) => number): void {
+  const x = other.x + other.toX - one.x - one.toX, z = other.z + other.toZ - one.z - one.toZ
+  if (Math.abs(x) > PAIR || Math.abs(z) > PAIR) return
+  const yaw = one.yaw + half(other.yaw - one.yaw) / 2, aheadX = Math.sin(yaw), aheadZ = Math.cos(yaw), along = x * aheadX + z * aheadZ, side = z * aheadX - x * aheadZ
+  // davanti resta chi lo è per la sua strada
+  const first = (other.x - one.x) * aheadX + (other.z - one.z) * aheadZ, front = Math.abs(first) > FACING ? Math.sign(first) : one.mates.get(other) ?? 1
+  const need = Math.max(BEHIND, Math.sqrt(PAIR ** 2 - Math.min(PAIR, Math.abs(side)) ** 2)) - along * front
+  if (need <= 0) return
+  const push = (who: Passer, way: number): void => {
+    if (who.busy || who.holds) return
+    const before = (who.toX - who.sideX) * aheadX + (who.toZ - who.sideZ) * aheadZ, free = room(who, aheadX * way, aheadZ * way), most = free < MOST ? free : STEP_BACK
+    const by = Math.max(-most, Math.min(most, before + (way * need) / 2)) - before
+    who.toX += aheadX * by; who.toZ += aheadZ * by
+  }
+  push(one, -front)
+  push(other, front)
 }
 
 /**
