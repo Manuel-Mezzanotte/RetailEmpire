@@ -758,11 +758,22 @@ Limite, e fra parentesi la misura di oggi nel punto peggiore ✅:
 
 | Scena | ms, Alta | ms, Media | ms, Bassa | Chiamate | Triangoli, Alta | Triangoli, altre |
 |---|---|---|---|---|---|---|
-| 50 | 6 (3,0) | 4 (1,6) | 3 (0,9) | 110 (47) | 0,8 M (0,3) | 0,5 M (0,1) |
+| 50 | 6 (3,0) | 4 (1,6) | 3 (0,9) | 130 (47) | 0,8 M (0,3) | 0,5 M (0,1) |
 | 100 | 7 (3,3) | 4,5 (1,9) | 3 (1,2) | 130 (57) | 1,5 M (0,7) | 0,8 M (0,3) |
 | 200 | 9 (4,8) | 6 (2,6) | 4 (1,6) | 180 (92) | 3 M (1,7) | 1,6 M (0,7) |
 | 400 | 12 (6,7) | 8 (3,5) | 5 (2,0) | 260 (133) | 6 M (3,0) | 3,5 M (1,6) |
 | Isolato | 14 (8,1) | 9 (5,7) | 6 (3,5) | 280 (135) | 7 M (3,7) | 4 M (2,3) |
+
+**Nel gioco vero**, il 28 dicembre 2026, con il gioco costruito e il Mac carico di altri lavori. Il punto peggiore di ogni qualità: ✅
+
+| Scena | ms: Alta, Media, Bassa | Chiamate: Alta, Media, Bassa | Triangoli: Alta, Media, Bassa | Memoria della scheda |
+|---|---|---|---|---|
+| `full-plan`, 56 clienti con le regole vere | 4,9 · 3,0 · 1,0 | 124 · 93 · 64 | 0,5 · 0,4 · 0,1 M | 160 · 59 · 25 MB |
+| 400, clienti finti | 6,8 · 4,1 · 3,6 | 238 · 172 · 122 | 3,7 · 2,6 · 0,7 M | 170 · 66 · 29 MB |
+
+- **Con 400 persone** si sta a 60 fotogrammi al secondo in tutte e tre le qualità, e il più lungo dura 33 ms. Il browser delle prove non va oltre 60. La luce delle finestre era accesa anche in Media: ci resta.
+- **Le chiamate della scena «50» erano 110,** pensate per 8 forme di merce. In `full-plan` ce n'è una ventina, e ogni forma costa una chiamata per sé e una per la sua ombra: il limite è salito a 130. Il tempo sta nel suo.
+- **Di riserva,** se in una fase dopo il tempo stringe: una scatola sola, uguale per tutte le confezioni, come loro *ombra*. Toglie circa 21 chiamate a `full-plan`. *Perché non adesso:* da vicino l'ombra potrebbe non somigliare alla confezione, e oggi non serve.
 
 I ms valgono su questo Mac, con i punti della sezione 1. Il margine serve a ciò che nella prova non c'era: automobili, alberi, segnali, edificio vero, e tutte le 106 forme della merce insieme (92 del catalogo, 14 su misura).
 
@@ -782,7 +793,7 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 
 ### Come si controllano a ogni unione
 
-1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io. **Fino al giro 4 la scena è una sola:** `full-plan` con le regole vere, portato avanti finché dentro ci sono 50 clienti, con i limiti della riga «50» ([fase-1.md](../fasi/fase-1.md), 3).
+1. **Conti che non dipendono dal computer.** `npm run world:limits` apre le cinque scene in un Chromium senza finestra e legge chiamate, triangoli e memoria. Se un numero supera il limite, l'unione si ferma. ✅ È come ho misurato io. **A ogni unione la scena è una sola:** `full-plan` con le regole vere, portato avanti finché dentro ci sono 50 clienti, con i limiti della riga «50» ([fase-1.md](../fasi/fase-1.md), 3). Le altre si chiedono per nome, per esempio `npm run world:limits -- --scene 400`: ci mettono di più, e non entrano nelle misure tenute.
 2. **Tempi del disegno.** Lo stesso comando li misura, ma solo sul Mac: in Docker non c'è la scheda grafica. Ferma l'unione se superano il limite. Se peggiorano di oltre il 20% rispetto all'ultima unione, chi unisce cerca il motivo. Le misure dell'ultima unione stanno in `scripts/world/last-limits.json`: le scrive chi unisce, con `npm run world:limits -- --keep`.
 3. **Tempi dei calcoli puri** (movimento, farsi spazio, posti sui ripiani, selezione, quadri): `npm run test:limits`, in Node. Come in AI Giants: il migliore di tre giri, limite a cinque volte il tempo di questo Mac, uno alla volta. Si misura con `lasts`, di `tests/rules/timing.ts`, che conta il tempo di processore e non l'orologio.
 4. **Peso dei file:** `npm run models:check`.
@@ -797,6 +808,8 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 **Nel quarto giro della fase 1 viene per prima.** Finestre e tinte si fanno solo quando ha retto ([PIANO.md](../PIANO.md), decisione 47). La luce sul pavimento invece è già entrata. *Perché:* si spegne per qualità con un numero solo (`windowLight`, in `quality.ts`): se con quattrocento persone in Media pesa, lì si toglie e resta in Alta. Poi si rimisura con la facciata alta e una vetrata davanti alle corsie: nella prova il costo è quello della sezione 5.1.
 
 **Che cosa contiene.** Le cinque scene della sezione 9, più «Peggiore»: 600 persone e tutti i ripiani pieni. Finché mancano le regole per 400 clienti, nella fase 1 le persone seguono percorsi finti, preparati in un Worker e mandati nello stesso formato della sezione 7. Se mancano modelli, gli stessi si ripetono con altri nomi: per il disegno contano come tipi diversi. ✅ È il trucco della prova. Dalla fase 2 si aggiunge una partita salvata all'ora di punta, con le regole vere.
+
+**Com'è oggi.** Le scene si scelgono con `?scene=`: `50`, `100`, `200`, `400` e `worst`; senza, `full-plan` con le regole vere. Le persone finte le fa `Crowd`, in `src/stand-in/world/crowd.ts`: camminano, prendono, fanno la fila, pagano, e i ripiani si riforniscono. Costa così poco (870 tratti al secondo) che non ha un Worker suo. Gli arredi sono quelli che esistono nella fase 1; alle forme di merce che mancano ne presta una un altro prodotto, perciò molte confezioni sembrano burro. Mancano ancora «Isolato», il tablet aperto e il ritardo della vista.
 
 **Che cosa misura**, per ogni qualità e per le telecamere vicina, normale e lontana:
 

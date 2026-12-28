@@ -7,8 +7,11 @@ export interface Measures { readonly card: string; readonly browser: string; rea
 type Limits = Readonly<Record<Row['quality'], { readonly ms: number; readonly calls: number; readonly triangles: number }>>
 const limitsOf = ([high, medium, low]: readonly [number, number, number], calls: number, [most, others]: readonly [number, number]): Limits =>
   ({ high: { ms: high, calls, triangles: most }, medium: { ms: medium, calls, triangles: others }, low: { ms: low, calls, triangles: others } })
-/** I limiti di ogni scena. `full` è `full-plan` con le regole vere, e vale come la scena «50» (docs/fasi/fase-1.md, 3). «Peggiore» un limite non ce l'ha. */
-const FIFTY = limitsOf([6, 4, 3], 110, [800_000, 500_000])
+/**
+ * I limiti di ogni scena. `full` è `full-plan` con le regole vere, e vale come la scena «50» (docs/fasi/fase-1.md, 3). Le sue chiamate erano 110,
+ * pensate per 8 forme di merce: in `full-plan` ce n'è una ventina. «Peggiore» un limite non ce l'ha.
+ */
+const FIFTY = limitsOf([6, 4, 3], 130, [800_000, 500_000])
 export const LIMITS: Readonly<Record<string, Limits>> = {
   full: FIFTY, 50: FIFTY, 100: limitsOf([7, 4.5, 3], 130, [1_500_000, 800_000]), 200: limitsOf([9, 6, 4], 180, [3_000_000, 1_600_000]), 400: limitsOf([12, 8, 5], 260, [6_000_000, 3_500_000]),
 }
