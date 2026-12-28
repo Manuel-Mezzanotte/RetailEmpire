@@ -1,6 +1,6 @@
 // Una partita per le prove, e come la si porta avanti: dopo ogni comando e a ogni minuto di gioco girano tutti i controlli.
 import assert from 'node:assert/strict'
-import { advance, apply, check, createGame, type State } from '../../src/rules'
+import { advance, apply, check, createGame, takeFrame, type State } from '../../src/rules'
 import { cellFrom, cellNumber, lot, type Cell, type Time } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import type { NewGame } from '../../src/shared/envelopes'
@@ -11,6 +11,7 @@ export const MARTA: NewGame = { shop: 'Da Marta', symbol: 3, main: 24, second: 9
 export function newShop(choices: Partial<NewGame> = {}): State {
   const state = createGame({ ...MARTA, ...choices })
   state.people[0].cell = cellNumber(lot(11, 11))
+  takeFrame(state)                                    // la novità di quando è nato dice ancora dove comincia davvero: la vista lo rimetterebbe lì
   return state
 }
 
