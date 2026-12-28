@@ -31,6 +31,15 @@ async function buyWindow(page: Page): Promise<void> {
   await balance(page, '1.440 €')
   await page.keyboard.press('Escape')
 }
+/** Di che colore è adesso il muro della facciata, sulla mappa piatta. */
+async function wallColor(page: Page, col: number): Promise<string> {
+  await page.waitForTimeout(200)
+  return page.locator('canvas[data-made-by]').evaluate((canvas: HTMLCanvasElement, { x, y }) => {
+    const { left, top, width } = canvas.getBoundingClientRect(), density = canvas.width / width
+    return [...canvas.getContext('2d')!.getImageData(Math.round((x - left) * density), Math.round((y - top) * density), 1, 1).data.slice(0, 3)].join(' ')
+  }, cell(col, 11.5))
+}
+const RED = '240 69 58'
 const question = (page: Page): Locator => card(page).getByRole('group', { name: 'Demolire questo pezzo?' })
 const WINDOW = 'Vetrata nel muro esterno', FACTS = [WINDOW, 'Larghezza: 1 casella', 'Cambia pezzo', 'Dipingi', 'Sposta', 'Demolisci']
 
@@ -39,15 +48,18 @@ test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e 
     await buyWindow(page)
     assert.deepEqual(await open(page, WINDOW, 4), FACTS)
     const { x, y } = await whereStill(card(page))
+    assert.notEqual(await wallColor(page, 4), RED)
     for (const leave of [() => button(page, 'Annulla').click(), () => page.keyboard.press('Escape')]) {
       await button(page, 'Demolisci').click()
       await question(page).waitFor()
       assert.deepEqual(await lines(card(page)), [WINDOW, 'Demolire questo pezzo?', 'La metà: 30 €', 'Annulla', 'Demolisci'])
+      assert.equal(await wallColor(page, 4), RED, 'ciò che si toglierebbe è rosso')
       const now = await whereStill(card(page))
       assert.deepEqual([now.x, now.y, await card(page).count()], [x, y, 1])
       await leave()
       await question(page).waitFor({ state: 'detached' })
       assert.deepEqual(await lines(card(page)), FACTS)
+      assert.notEqual(await wallColor(page, 4), RED)
     }
     await button(page, 'Demolisci').click()
     await question(page).waitFor()
@@ -62,12 +74,12 @@ test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e 
 test('SC-59, CO-33: «Cambia pezzo» mette in mano un pezzo dalla barra in basso, «Sposta» quel pezzo, gratis; con Esc non è cambiato niente', async () => {
   await inShop(async (page) => {
     await buyWindow(page)
-    await open(page, WINDOW, 4)
+    await open(page, 'Muro', 3)
     await button(page, 'Cambia pezzo').click()
     await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button').nth(4).waitFor()
     assert.equal(await card(page).count(), 0)
     // un altro, non quello che c'è già
-    assert.equal(await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button', { pressed: true }).getAttribute('aria-label'), 'Muro, Gratis')
+    assert.equal(await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button', { pressed: true }).getAttribute('aria-label').then((name) => name?.replaceAll('\u00a0', ' ')), 'Muro con finestra, 30 €')
     await page.keyboard.press('Escape')
     await open(page, WINDOW, 4)
     await button(page, 'Sposta').click()
