@@ -1,6 +1,7 @@
 // Applicare una mossa: tutta o niente (docs/tecnica/regole.md, 11).
 import type { Command } from '../../shared/commands'
 import type { Reply } from '../../shared/reasons'
+import { beside } from '../beside'
 import { unloadWaiting } from '../goods/deliveries'
 import { goOn } from '../hours/opening'
 import { skippingTo } from '../hours/skip'
@@ -54,6 +55,7 @@ export function apply(state: State, command: Command): Reply {
   const why = rule.check(state, command)
   if (why) return { ok: false, why }
   const made = rule.run(state, command)
+  beside(state).toBuild = null
   // la partita resta quella di chi avesse aspettato: non si guarda nemmeno che cosa non va, un attimo prima del minuto (PA-80)
   if (command.do === 'time.skip') return { ok: true }
   unloadWaiting(state)
