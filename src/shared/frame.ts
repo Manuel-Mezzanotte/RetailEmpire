@@ -111,7 +111,7 @@ export type Change = { readonly at: Time } & Readonly<
   | { is: 'path'; cells: Uint16Array }                                              // la strada del proprietario (AS-88): i numeri delle caselle, per `cellFrom`
   | { is: 'furniture'; slot: Slot; now: FurnitureLook | null }                      // posato, girato, montato; null: venduto
   | { is: 'shelf'; furniture: Slot; shelf: number; product: CatalogId | null; units: number; label?: CatalogId | null; by?: Slot }
-  | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico
+  | { is: 'dock'; crates: readonly (DockCrate | null)[]; by?: Slot }                // i sei posti dello scarico; un settimo solo quando serve (ME-113)
   | { is: 'cargo'; crates: readonly DockCrate[] }                                   // i colli a bordo del camion, nell'ordine in cui scendono (ME-35)
   | { is: 'icon'; furniture: Slot; icon: 'unserved' | 'empty' | 'build' | null; shelf?: number }   // AS-103; il ripiano, se manca la merce
   | { is: 'line'; checkout: Slot; people: number }                                  // «Cassa 1 · 3 in fila» (SC-35)
@@ -156,6 +156,6 @@ export interface StructureLook {
   readonly floorTints: readonly Uint8Array[]                                        // un piano l'uno: la tinta di ogni casella; 255, il colore di partenza
   readonly wallTints: readonly { readonly edge: Edge; readonly tints: readonly [Tint | null, Tint | null] }[]   // solo i bordi dipinti; prima il lato a nord o a ovest
   readonly lots: readonly number[]                                                  // i terreni comprati (CO-14): 0 la partenza; 1 e 2 i piccoli, a ovest e a est; 3 e 4 i medi; 5 e 6 i grandi; 7 l'extra grande. I numeri li tiene LOTS, in src/catalog/numbers
-  readonly dockCells: readonly Cell[]                                               // i sei posti dei colli, nell'ordine di `dock`
+  readonly dockCells: readonly Cell[]                                               // i sei posti dei colli, nell'ordine di `dock`; il settimo, che c'è solo ogni tanto, è EXTRA_CRATE del catalogo (ME-113)
   readonly truckPath: readonly Cell[]                                               // dove non si posa niente perché passa il camion (CO-87)
 }

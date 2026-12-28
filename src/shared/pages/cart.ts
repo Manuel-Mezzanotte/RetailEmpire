@@ -10,7 +10,7 @@ export interface CartPage extends PageBase {
   readonly crates: number; readonly units: number
   readonly goods: Cents; readonly transport: Cents             // la merce, e il trasporto (ME-25)
   readonly total: Cents                                        // «Paga 34,50 €»: è il `cost` del comando `goods.order`
-  readonly after: Cents | null                                 // il saldo dopo; null se i soldi non bastano
+  readonly after: Cents | null                                 // il saldo dopo; null se i soldi non bastano. Sotto zero solo per l'ultimo collo di buste (ME-113)
   readonly arrivals: readonly Arrival[]                        // una per consegna, dalla prima (ME-26, ME-27)
   readonly stockroom: number; readonly dock: number            // di quelli che ci stanno, quanti colli andranno in magazzino e quanti allo scarico
   readonly smaller: readonly OrderLine[] | null                // se non ci sta tutto, l'ordine più piccolo (ME-32); vuoto se non ci sta nemmeno un collo

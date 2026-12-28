@@ -336,7 +336,8 @@ export class Workbook extends Storebook {
   }
   /** ME-56: prima lo scarico, poi il magazzino, e lì prima i moduli che ora sono di un altro prodotto; poi dal posto con meno pezzi; poi dal più vicino. */
   private sources(product: CatalogId): readonly Part[] {
-    const places = this.board().map(({ where }) => ({ where, ...this.there(where) })).filter((place) => place.product === product)
+    // il settimo posto dello scarico non prende merce, ma le sue buste si vanno a prendere (ME-113)
+    const places = [...this.board().map(({ where }) => where), ...this.dock.slice(6).map(() => 'd6')].map((where) => ({ where, ...this.there(where) })).filter((place) => place.product === product)
     const turn = ({ where }: Part): number => (isDock(where) ? 0 : ![null, product].includes(this.shelf(where).label) ? 1 : 2)
     return places.sort((a, b) => turn(a) - turn(b) || a.units - b.units || this.steps(a.where) - this.steps(b.where) || byShelf(a.where, b.where))
   }

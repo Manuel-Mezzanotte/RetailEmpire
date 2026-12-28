@@ -86,7 +86,7 @@ function modulesOf({ id, model, shelves }: FurnitureState): readonly Spot[] {
     return { to: { at: 'inStockroom', furniture: id, shelf }, stockroom: true, label, product, units, space }
   })
 }
-/** I sei posti dello scarico: i pezzi sfusi dello stesso prodotto si riuniscono, al massimo quelli di un collo (ME-43). */
-const dockSpots = ({ dock }: State): readonly Spot[] => dock.map((spot, crate) => ({
+/** I sei posti dello scarico: i pezzi sfusi dello stesso prodotto si riuniscono, al massimo quelli di un collo (ME-43). Il settimo non è un posto libero: è solo del suo collo (ME-113). */
+const dockSpots = ({ dock, plan }: State): readonly Spot[] => dock.slice(0, plan.crates.length).map((spot, crate) => ({
   to: { at: 'atDock', crate }, stockroom: false, label: null, product: spot?.product ?? null, units: spot?.units ?? 0, space: (product) => getGoods(product).crate,
 }))

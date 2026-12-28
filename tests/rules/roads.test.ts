@@ -151,13 +151,14 @@ test('PA-117: di là da un muro non si monta e non si usa', () => {
 test('ME-104: un collo si prende da ognuna delle caselle che ha accanto, se ci si può stare e se in mezzo non c’è un muro', () => {
   const state = newShop(), cells = (plan: Plan): string[][] => BESIDE_CRATE.map((_, spot) => cellsBySpot(plan, spot).map((cell) => inLot(cell).join()).sort())
   assert.deepEqual(cells(planOf(state)), BESIDE_CRATE.map((all) => [...all].sort()))
+  const SEVENTH = ['19,11', '20,10', '20,12', '21,11']
   // due scaffali da deposito a ovest dei colli
   put(state, 'storage-rack-small', 16, 9, 3)
   put(state, 'storage-rack-small', 16, 10, 3)
-  assert.deepEqual(cells(planOf(state)), [['17,8'], ['18,8'], ['19,8', '20,9'], ['17,11'], ['18,11'], ['19,11', '20,10']])
+  assert.deepEqual(cells(planOf(state)), [['17,8'], ['18,8'], ['19,8', '20,9'], ['17,11'], ['18,11'], ['19,11', '20,10'], SEVENTH])
   // un muro fra (18, 8) e il collo in (18, 9): da lì non lo si prende più
   state.plan.pieces.push({ edge: { ...at(18, 9), side: 'north' }, piece: 'structure-wall', paid: 0 })
-  assert.deepEqual(cells(buildPlan(structureOf(state), state.furniture)), [['17,8'], [], ['19,8', '20,9'], ['17,11'], ['18,11'], ['19,11', '20,10']])
+  assert.deepEqual(cells(buildPlan(structureOf(state), state.furniture)), [['17,8'], [], ['19,8', '20,9'], ['17,11'], ['18,11'], ['19,11', '20,10'], SEVENTH])
 })
 
 test('su una sagoma pagata si cammina, sul suo pacco no (CO-49)', () => {

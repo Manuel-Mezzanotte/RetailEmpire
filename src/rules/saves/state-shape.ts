@@ -55,14 +55,31 @@ type Of<Code extends NoticeCode> = Extract<NoticeState, { readonly code: Code }>
 const told = { id: whole, since: whole, until: maybe(whole), read: flag }, thing = object<Named>({ id: whole, model: named(FURNITURE), number: whole })
 /** Il rimedio ha un'ora solo se la merce sta arrivando. */
 const remedy = { then: oneOf('coming', 'restock', 'aboard', 'order') }, arriving = { then: oneOf('arrives'), at: whole }
+/** Per le buste c'è anche l'ordine che sarebbe rifiutato: per il posto, o per i soldi che mancano. */
+const noRoom = { then: oneOf('makeRoom') }, short = { then: oneOf('tooPoor'), missing: whole }
 /** Le buste di una cassa: con chi aspetta, o con il negozio che non apre, se per questo è ferma. Se si può servire a un'altra non è ferma. */
 const bags = { furniture: thing, units: whole }, serving = { then: oneOf('serve'), other: thing }, opening = { stops: oneOf('opening') }, customers = { stops: oneOf('customers'), waiting: whole }
 const notice = byCode<NoticeState>({
   'checkout.unserved': object<Of<'checkout.unserved'>>({ ...told, code: oneOf('checkout.unserved'), about: whole, data: object({ furniture: thing, waiting: whole }) }),
   'checkout.bags': object<Of<'checkout.bags'>>({
     ...told, code: oneOf('checkout.bags'), about: whole, data: either(
-      either(either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })), object({ ...bags, ...serving })),
-      either(either(object({ ...bags, ...remedy, ...opening }), object({ ...bags, ...arriving, ...opening })), either(object({ ...bags, ...remedy, ...customers }), object({ ...bags, ...arriving, ...customers }))),
+      either(
+        either(
+          either(object({ ...bags, ...remedy }), object({ ...bags, ...arriving })),
+          either(object({ ...bags, ...noRoom }), object({ ...bags, ...short })),
+        ),
+        object({ ...bags, ...serving }),
+      ),
+      either(
+        either(
+          either(object({ ...bags, ...remedy, ...opening }), object({ ...bags, ...arriving, ...opening })),
+          either(object({ ...bags, ...noRoom, ...opening }), object({ ...bags, ...short, ...opening })),
+        ),
+        either(
+          either(object({ ...bags, ...remedy, ...customers }), object({ ...bags, ...arriving, ...customers })),
+          either(object({ ...bags, ...noRoom, ...customers }), object({ ...bags, ...short, ...customers })),
+        ),
+      ),
     ),
   }),
   'shop.nothingToSell': object<Of<'shop.nothingToSell'>>({ ...told, code: oneOf('shop.nothingToSell'), about: none, data: object({}) }),

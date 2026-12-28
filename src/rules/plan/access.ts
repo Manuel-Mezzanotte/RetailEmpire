@@ -1,7 +1,7 @@
 // Da dove si usa un arredo, o un suo ripiano, e da dove si monta (CO-46, CO-47, PA-117, PA-124); da dove si prende un collo allo scarico
 // (ME-104). Fra più caselle si sceglie la più vicina: lo dice una mappa delle strade con tutte queste mete. Le cose appoggiate, che si
 // usano dai lati dell'arredo che le regge, arrivano con la fase 2.
-import { getFurniture } from '../../catalog'
+import { EXTRA_CRATE, getFurniture } from '../../catalog'
 import { cellNumber, type CatalogId, type Facing, type Place } from '../../shared/basics'
 import type { Sides } from '../../shared/catalog'
 import type { Reasons } from '../../shared/reasons'
@@ -87,18 +87,20 @@ export function cellsForShelf(plan: Floor, piece: Standing, shelf: number, walke
   return cell === null ? [] : [cell]
 }
 
-/** Le caselle accanto a uno dei sei posti dei colli, da 0: solo da lì si prende o si posa quel collo (ME-104). */
+/** La casella di un posto dello scarico, da 0. Il settimo non è nella pianta: ci si cammina, e c'è un collo solo ogni tanto (ME-43). */
+const crateCell = ({ dockCells }: Plan['structure'], spot: number): number => cellNumber(dockCells[spot] ?? EXTRA_CRATE)
+/** Le caselle accanto a uno dei posti dei colli, da 0: solo da lì si prende o si posa quel collo (ME-104). */
 export function cellsBySpot(plan: Floor & Pick<Plan, 'structure'>, spot: number): readonly number[] {
-  const crate = cellNumber(plan.structure.dockCells[spot]), cells = FACINGS.filter((side) => noWall(plan, crate, side, 'carriers')).map((side) => cellBeside(crate, side))
+  const crate = crateCell(plan.structure, spot), cells = FACINGS.filter((side) => noWall(plan, crate, side, 'carriers')).map((side) => cellBeside(crate, side))
   return cells.filter((cell) => cell !== NOWHERE && canStand(plan, cell, 'carriers')).sort((a, b) => a - b)
 }
 /** Quelle accanto a un posto qualsiasi: tutto il giro intorno ai colli. */
 export const cellsByDock = (plan: Floor & Pick<Plan, 'structure'>): readonly number[] =>
   [...new Set(plan.structure.dockCells.flatMap((_, spot) => cellsBySpot(plan, spot)))].sort((a, b) => a - b)
-/** Da che parte è girato chi lavora allo scarico da una di quelle caselle: verso il collo che ha accanto. */
-export function facingDock({ structure }: Pick<Plan, 'structure'>, cell: number): Facing {
-  const crates = structure.dockCells.map(cellNumber), side = FACINGS.find((way) => crates.includes(cellBeside(cell, way)))
-  if (side === undefined) throw new Error(`pianta: la casella ${cell} non è accanto allo scarico`)
+/** Da che parte è girato chi lavora allo scarico da una di quelle caselle: verso il collo di quel posto. */
+export function facingDock({ structure }: Pick<Plan, 'structure'>, cell: number, spot: number): Facing {
+  const crate = crateCell(structure, spot), side = FACINGS.find((way) => cellBeside(cell, way) === crate)
+  if (side === undefined) throw new Error(`pianta: la casella ${cell} non è accanto al posto ${spot} dello scarico`)
   return side
 }
 

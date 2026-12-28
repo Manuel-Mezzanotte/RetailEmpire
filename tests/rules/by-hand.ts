@@ -223,7 +223,7 @@ export class Notebook {
       }
       const { crate } = PRODUCTS[product]
       for (const only of [true, false]) for (const [index, spot] of dock.entries()) {
-        if (units === 0 || (only ? spot?.product !== product : spot !== null)) continue
+        if (index > 5 || units === 0 || (only ? spot?.product !== product : spot !== null)) continue
         const some = Math.min(units, crate - (spot?.units ?? 0))
         dock[index] = { product, units: (spot?.units ?? 0) + some }
         units -= some
@@ -287,8 +287,9 @@ function reach(from: readonly string[], who: Who, full: ReadonlySet<string>, on:
   return found
 }
 /** Le caselle accanto a ognuno dei sei posti dei colli: solo da lì si prende o si posa quello (ME-104). */
-export const BESIDE_CRATE = [['17,8', '16,9'], ['18,8'], ['19,8', '20,9'], ['17,11', '16,10'], ['18,11'], ['19,11', '20,10']]
-const BESIDE_CRATES = BESIDE_CRATE.flat()
+export const BESIDE_CRATE = [['17,8', '16,9'], ['18,8'], ['19,8', '20,9'], ['17,11', '16,10'], ['18,11'], ['19,11', '20,10'], ['20,10', '19,11', '21,11', '20,12']]
+// il settimo è in 20,11, e non è un posto della pianta: chi compra non ci deve poter arrivare per forza (ME-43)
+const BESIDE_CRATES = BESIDE_CRATE.slice(0, 6).flat()
 
 /** CO-51: se una delle vie verso questo arredo è chiusa, per i clienti, per la squadra o per la merce. */
 function cutOff(full: ReadonlySet<string>): (piece: Piece) => boolean {
