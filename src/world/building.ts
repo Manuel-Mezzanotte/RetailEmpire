@@ -46,6 +46,22 @@ const WHITE = TINTS[0].color, CREAM = TINTS[1].color
 export const BUILDING_COLORS = { wall: CREAM, outside: WHITE, back: WHITE, frame: '#fbfaf6' }
 /** Con la fascia e il filo nei colori del negozio (AS-18). */
 export const buildingIn = ({ main, second }: Company): BuildingColors => ({ ...BUILDING_COLORS, band: main, trim: second })
+/** Il colore di una zona di un pezzo di muro. Quelle della faccia davanti si chiamano `out_…`, quelle della faccia dietro `in_…`. */
+export function zoneColor({ name, start }: Zone, out: Face, inside: Face, frame: string): string {
+  const { wall, band, trim } = name.startsWith('in_') ? inside : out
+  return start === 'wall' || start === 'outside' ? wall : start === 'band' ? band : start === 'trim' ? trim : start === 'frame' ? frame : start
+}
+/** Un pezzo di muro da solo, come sta in sala, per la sua miniatura: una porta ha le ante chiuse. `null`: non è un pezzo di muro. */
+export function wallPiece(pack: Pack, piece: CatalogId): Form | null { return wholeOf(pack.pieces, leavesIn(pack, nameOf(piece)), nameOf(piece)) }
+/** Un pezzo con le sue ante, chiuse. */
+function wholeOf(pieces: Pack['pieces'], leaves: Leaves | null, name: string): Form | null {
+  const frame = pieces.get(name)?.near, leaf = pieces.get(leaves?.leaf ?? '')?.near
+  return frame ? joined([{ form: frame, x: 0, turn: 0 }, ...(leaf && leaves ? leaves.hinges.map(({ x, closed }) => ({ form: leaf, x, turn: closed * RADIANS })) : [])]) : null
+}
+function leavesIn({ notes }: Pack, name: string): Leaves | null {
+  const its = notes.get(name) as Partial<Leaves> | undefined
+  return its?.leaf && its.hinges ? { leaf: its.leaf, hinges: its.hinges } : null
+}
 /**
  * Il bordo del taglio: scuro sopra un muro, azzurro dove sopra c'è un vetro. Non prende né luce né ombra. *Perché:* l'ombra la fa il muro intero,
  * e su un taglio che gli sta dentro disegnava dei gradini.
@@ -146,14 +162,10 @@ export class Building {
       return { wall, band: shop ? colors.band : wall, trim: shop ? colors.trim : wall }
     }
     const rowOf = new Map<string, number>()
-    /** Le zone della faccia davanti si chiamano `out_…`, quelle della faccia dietro `in_…`. */
     const row = (out: Face, inside: Face): number => {
       const key = [out, inside].map(({ wall, band, trim }) => `${wall} ${band} ${trim}`).join(), before = rowOf.get(key)
       if (before !== undefined) return before
-      const made = this.palette.add(this.pack.zones, ({ name, start }: Zone) => {
-        const { wall, band, trim } = name.startsWith('in_') ? inside : out
-        return start === 'wall' || start === 'outside' ? wall : start === 'band' ? band : start === 'trim' ? trim : start === 'frame' ? colors.frame : start
-      })
+      const made = this.palette.add(this.pack.zones, (zone) => zoneColor(zone, out, inside, colors.frame))
       this.rows.push(made)
       rowOf.set(key, made)
       return made
@@ -221,12 +233,11 @@ export class Building {
     // il cardine sta nel mezzo del muro: scostandosi l'anta ci scivola davanti, altrimenti ci finirebbe dentro. Girando di mezzo giro il doppio
     this.turns.open(row, 1, at, { ...door, z: (-wide * clear) / 2 }, much)
   }
-  private leavesOf(name: string): Leaves | null { const notes = this.pack.notes.get(name) as Partial<Leaves> | undefined; return notes?.leaf && notes.hinges ? { leaf: notes.leaf, hinges: notes.hinges } : null }
+  private leavesOf(name: string): Leaves | null { return leavesIn(this.pack, name) }
 
   /** Un pezzo di muro che non c'è ancora, nei colori che avrebbe lì: una porta con le sue ante chiuse. Vale fino al prossimo `show`. */
   ghost(edge: Edge, piece: CatalogId, look: GhostLook): Figure | null {
-    const name = nameOf(piece), has = this.leavesOf(name), frame = this.pieces.get(name)?.near, leaf = this.pieces.get(has?.leaf ?? '')?.near
-    const form = frame && joined([{ form: frame, x: 0, turn: 0 }, ...(leaf && has ? has.hinges.map(({ x, closed }) => ({ form: leaf, x, turn: closed * RADIANS })) : [])]), laid = this.lay?.(edge, piece)
+    const name = nameOf(piece), form = wholeOf(this.pieces, this.leavesOf(name), name), laid = this.lay?.(edge, piece)
     return form && laid ? { form, x: laid.x, z: laid.z, turn: laid.turn, colors: laid.colors, look } : null
   }
 

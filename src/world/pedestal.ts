@@ -3,8 +3,10 @@
 // una confezione da dove riempie il riquadro, perché di lei conta quale è.
 import type { Material, Texture } from 'three'
 import { Box3, CanvasTexture, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, Vector3 } from 'three'
-import { BUILT_PHASE, FURNITURE, getFurniture } from '../catalog'
+import { BUILT_PHASE, FURNITURE, STRUCTURE, getFurniture } from '../catalog'
 import type { CatalogId } from '../shared/basics'
+import type { Zone } from '../shared/models'
+import { buildingIn, wallPiece, zoneColor } from './building'
 import type { Company } from './furniture'
 import { GLASS_LAST, colorOf, meshOf } from './furniture'
 import { sizeOf, stretch } from './goods'
@@ -13,8 +15,9 @@ import { Light } from './light'
 import type { Recipe } from './materials'
 import { Wardrobe } from './materials'
 import { merge } from './merge'
-import type { Form, Model } from './model'
+import type { Form, Model, Pack } from './model'
 import { Palette } from './palette'
+import { WALL } from './plain'
 import type { Level } from './quality'
 import { reflectIn } from './renderer'
 import { SERIES, Series } from './series'
@@ -32,6 +35,7 @@ const PACK_SIDE = 0.3
 const SOFT = 0.22, PACK_SOFT = 0.12
 /** Quante volte ci si avvicina a una confezione finché riempie il riquadro: ogni volta l'errore si divide per dieci. */
 const CLOSER = 3
+const UPWARDS = new Vector3(0, 1, 0)
 
 /** Da quanto lontano si vede tutta una cosa di quella misura. */
 export function distanceFor({ width, height, depth }: Size): number {
@@ -49,6 +53,9 @@ export function distanceOf(id: CatalogId): number {
   const { kit, phase } = getFurniture(id), built = Math.max(phase, BUILT_PHASE)
   return Math.max(...FURNITURE.filter((one) => one.kit === kit && one.phase <= built).map(({ width, height, depth }) => distanceFor({ width, height: height / 1000, depth })))
 }
+
+/** La stessa per tutti i pezzi di muro: uno da due caselle si vede largo il doppio. */
+const WALLS_FROM = Math.max(...STRUCTURE.filter(({ paidBy, phase }) => paidBy.includes('edge') && phase <= BUILT_PHASE).map(({ width }) => distanceFor({ width: width ?? 1, height: WALL.high, depth: WALL.thick })))
 
 /** Una cosa ferma: ogni vertice sta dov'è. */
 const STILL: Recipe = { name: 'still', uniforms: {}, head: 'attribute vec2 aRows;', start: 'float row = aRows.x;', normal: '', place: '' }
@@ -84,12 +91,20 @@ export class Pedestal {
   }
 
   /** Mette un arredo al posto di ciò che c'era, con le ante chiuse, e ci porta davanti l'occhio. */
-  show({ zones, near }: Model, company: Company, distance: number): void {
+  show({ zones, near }: Model, company: Company, distance: number): void { this.put(zones, near, 0, (zone) => colorOf(zone, company), distance) }
+  /** Un pezzo di muro, visto dalla sala, con le tinte di partenza. `false`: il pezzo non c'è. */
+  showWall(pack: Pack, piece: CatalogId, company: Company): boolean {
+    const form = wallPiece(pack, piece), { wall, outside, band, trim, frame } = buildingIn(company)
+    // il fronte di un muro guarda fuori: si gira, e davanti resta la faccia di dentro
+    if (form) this.put(pack.zones, form, Math.PI, (zone) => zoneColor(zone, { wall: outside, band, trim }, { wall, band, trim }, frame), WALLS_FROM)
+    return !!form
+  }
+  private put(zones: readonly Zone[], form: Form, turn: number, paint: (zone: Zone) => string, distance: number): void {
     this.clear()
-    const colors = this.palette.add(zones, (zone) => colorOf(zone, company)), points = pointsOf(near, 1, 1, 1)
+    const colors = this.palette.add(zones, paint), points = pointsOf(form, 1, 1, 1).map((point) => point.applyAxisAngle(UPWARDS, turn))
     this.palette.remove(colors)
     for (const kind of ['opaque', 'glass'] as const) {
-      const shape = near[kind], merged = shape && merge([{ shape, x: 0, y: 0, z: 0, turn: 0, colors, thing: 0 }])
+      const shape = form[kind], merged = shape && merge([{ shape, x: 0, y: 0, z: 0, turn, colors, thing: 0 }])
       if (!merged) continue
       const mesh = meshOf(merged, this[kind])
       if (kind === 'glass') mesh.renderOrder = GLASS_LAST
