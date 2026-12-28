@@ -1,13 +1,13 @@
 // Le misure di un suono: ciò che si può sapere senza ascoltarlo. Le usano le prove e chi disegna le immagini.
 import { RATE, type Samples } from '../../src/audio/synth'
 
-/** Quanto c'è di ogni frequenza, da 0 a metà dei campioni, in `size / 2` gradini. Finestra di Hann. */
-export function spectrum(samples: Samples, from: number, size: number): Float64Array {
+/** Quanto c'è di ogni frequenza, da 0 a metà dei campioni, in `size / 2` gradini. Con i bordi sfumati (finestra di Hann), se non si dice di no. */
+export function spectrum(samples: Samples, from: number, size: number, faded = true): Float64Array {
   const re = new Float64Array(size), im = new Float64Array(size), bits = Math.log2(size)
   for (let i = 0; i < size; i++) {
     let mirrored = 0
     for (let b = 0; b < bits; b++) if (i & (1 << b)) mirrored |= 1 << (bits - 1 - b)
-    re[mirrored] = (samples[from + i] ?? 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / size))
+    re[mirrored] = (samples[from + i] ?? 0) * (faded ? 0.5 - 0.5 * Math.cos(2 * Math.PI * i / size) : 1)
   }
   for (let half = 1; half < size; half *= 2) for (let start = 0; start < size; start += 2 * half) for (let k = 0; k < half; k++) {
     const angle = -Math.PI * k / half, cos = Math.cos(angle), sin = Math.sin(angle), a = start + k, b = a + half
@@ -52,4 +52,43 @@ export function measure(samples: Samples): Measures {
     seconds: samples.length / RATE, peak, ends: [samples[0], samples[samples.length - 1]], rest: samples.reduce((all, x) => all + x, 0) / samples.length,
     sharp: above / sum, middle: weighted / sum, strongest: hz(best), fades: (lastLoud - top) / 200,
   }
+}
+
+const STEP = 256
+/** I colpi, o le note, di un suono: quando comincia ognuno e la sua frequenza più forte. Si guarda che cosa c'è di nuovo rispetto a un attimo prima. */
+export function hits(samples: Samples): readonly { readonly at: number; readonly hz: number }[] {
+  const frames = Math.ceil(samples.length / STEP) + 4, before = new Float32Array(samples.length + 2 * SIZE), rises: number[] = []
+  before.set(samples, SIZE)
+  let last = new Float64Array(SIZE / 4)
+  for (let frame = 0; frame < frames; frame++) {
+    const now = spectrum(before, SIZE + (frame - 3) * STEP, SIZE / 2).map(Math.sqrt)
+    rises.push(now.reduce((sum, x, i) => sum + Math.max(0, x - last[i]), 0))
+    last = now
+  }
+  const most = Math.max(...rises), found: { at: number; hz: number }[] = []
+  for (const [frame, rise] of rises.entries()) {
+    if (rise < most * 0.22 || rise < Math.max(...rises.slice(Math.max(0, frame - 5), frame + 6))) continue
+    const at = Math.max(0, frame * STEP - SIZE / 4), after = spectrum(before, SIZE + at, SIZE), was = spectrum(before, at - SIZE / 4, SIZE)
+    let best = 0
+    after.forEach((power, i) => { if (power - was[i] > after[best] - was[best]) best = i })
+    found.push({ at: at / RATE, hz: best * RATE / SIZE })
+  }
+  return found
+}
+
+/** Quanto pesa per l'orecchio una frequenza (curva A, IEC 61672), come potenza. */
+function weight(hz: number): number {
+  const f2 = hz ** 2, curve = 12_194 ** 2 * f2 ** 2 / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12_194 ** 2))
+  return (curve * 1.2589) ** 2
+}
+/** Quanto è forte per l'orecchio, in decibel: il decimo di secondo più forte. Rifatto da capo con lo spettro, per controllare i conti di chi lo prepara. */
+export function heard(samples: Samples, rate = RATE): number {
+  const size = 8_192, window = Math.round(rate / 10), part = new Float32Array(size)
+  let most = 0
+  for (let from = 0; from === 0 || from < samples.length - window; from += Math.round(window / 5)) {
+    part.fill(0)
+    part.set(samples.subarray(from, from + window))
+    most = Math.max(most, spectrum(part, 0, size, false).reduce((sum, power, i) => sum + power * weight(i * rate / size), 0))
+  }
+  return 10 * Math.log10(2 * most / size / window)
 }

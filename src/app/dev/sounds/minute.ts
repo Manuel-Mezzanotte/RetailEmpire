@@ -33,3 +33,6 @@ export const MINUTE: readonly Moment[] = [
   { at: 36, name: 'place' as const, near: 900, side: 0 }, ...[38, 38.6, 39.4, 40, 40.8, 41.4].map((at): Moment => ({ at, name: 'build', near: 880, side: 0.1 })), { at: 42.2, name: 'ready' as const, near: 880, side: 0.1 },
   { at: 45, name: 'levelUp' as const }, { at: 58.5, name: 'shopClose' as const, near: 1000, side: 0 },
 ].toSorted((a, b) => a.at - b.at)
+
+/** Quanti clienti si vedono, nello stesso minuto: è ciò che fa crescere il brusio. */
+export const PEOPLE = [[3, 1], [10, 2], [17, 3], [22, 4], [28, 5], [35, 6], [41, 5], [47, 3], [53, 1], [57, 0]] as const

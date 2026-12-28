@@ -325,10 +325,27 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 ### Suoni e musica
 
-- **I suoni non sono file.** Ognuno è un piccolo programma in `src/audio/sounds/`, che prepara il suono la prima volta che serve (decisione 20). Non pesano niente da scaricare.
+- **I suoni non sono file.** Ognuno è un piccolo programma in `src/audio/sounds/`, un conto che riempie una fila di campioni (decisione 20). Non pesano niente da scaricare, e si provano anche senza browser. Gli attrezzi comuni sono in `synth.ts`: `ring`, ciò che risuona, e `brush`, ciò che struscia. Le cose che tornano in più suoni, come la moneta e il cassetto, sono in `things.ts`.
+- **Li prepara un processo accanto alla pagina**, `painter.ts`, dopo il primo clic, e poi si spegne. ✅ Il 28 dicembre 2026 ci metteva circa un secondo per tutti, quasi tutto per il brusio, che è l'ultimo; alla pagina resta solo da metterli via, pochi millesimi in tutto. *Perché non la prima volta che serve:* il conto cadrebbe proprio nel fotogramma in cui qualcosa succede.
 - **Chi li chiede:** il Negozio 3D per ciò che si vede (un passo, un'anta, uno scontrino), il tablet per i suoi avvisi. Il primo non li suona da sé: manda l'avviso `sound` dalla sua porta, e la pagina lo passa a `src/audio`. Le funzioni di tutte e due le porte sono in [formati.md](tecnica/formati.md), 11. Le regole non sanno che i suoni esistono.
-- **Chi decide se si sentono:** `src/audio/mixer.ts`, con i limiti e i quattro volumi di AS-109…119.
-- **Il browser vuole prima un gesto.** L'audio si accende al primo clic o tasto. Quello che è successo prima si salta, non si mette in coda. 📖 [MDN, Autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
+- **Chi decide se si sentono:** `src/audio/mixer.ts`, conti puri con i limiti e i quattro volumi di AS-109…119. `speaker.ts` ha solo i fili di Web Audio.
+
+| Che cosa | Come |
+|---|---|
+| **Passi, ripiani, colli, ante, lettore, montaggio** | Solo vicino al centro; scendono fino a zero alla distanza normale (AS-111) |
+| **Incasso, porta, arredo pronto; camion** | Restano, piano, a ogni altezza; fuori dallo schermo a un quarto, il camion a due quinti 💡 |
+| **Posa, «Non si può», cantiere** | Sono la risposta a un clic: si sentono anche in pausa, dove si costruisce lo stesso, e si abbassano poco 💡 |
+| **Pulsanti e tablet** | Hanno il volume «Negozio», e in pausa restano (AS-116) 💡 |
+| **Attenzione, Urgente, Livello nuovo** | Hanno il volume «Avvisi» 💡 |
+| **Troppi insieme** (AS-112) | Chi è più vicino prende il posto del più lontano; ciò che chiede la pagina passa davanti a tutto. Il brusio, quando si sente, è uno dei dodici |
+| **Mai due volte uguale** (AS-114) | Ogni suono ha più varianti, e ogni volta cambiano variante, altezza e forza. Un passo cambia molto, una nota quasi niente: stonerebbe |
+| **Due avvisi vicini** (AS-115) | Quelli arrivati insieme si aspettano 80 millesimi, e suona il più grave. Per quattro secondi quelli non più gravi si saltano; uno più grave aspetta che passino 💡 |
+| **Il brusio** (AS-112) | Due giri: quattro voci che quasi si distinguono, e sedici che diventano una sola. Durano 19 e 23 secondi: insieme si ripetono dopo sette minuti |
+
+- **Un suono del negozio chiesto senza `near`** è la prova di un volume (SC-155): si sente sempre forte uguale, anche in pausa.
+- **Il browser vuole prima un gesto.** L'audio si accende al primo clic o tasto. Quello che è successo prima si salta, non si mette in coda. Solo il suono di quel primo clic aspetta di essere pronto, al massimo sei decimi di secondo. 📖 [MDN, Autoplay](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay)
+- **Quel primo clic deve cadere nel menu:** ✅ accendere il motore audio ha fermato la pagina una volta sola, per circa 0,2 secondi, nel Chromium delle prove.
+- **`/dev/sounds`** li fa ascoltare uno per uno, con «Un minuto di negozio». Che un suono sia bello lo dice solo chi lo ascolta: le prove misurano che cominci e finisca a zero, che non graffi, che non ronzi e quanto è forte.
 - **La musica** arriva nella fase 4: sei brani in `public/music/`, scaricati a pezzi mentre suonano e solo se il volume non è a zero.
 
 ---
