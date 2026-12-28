@@ -39,9 +39,13 @@ export function CommandButton({ children, command, can, main = false, onDone, wh
   }
   useKeys('panel', (event) => enterPresses(event, main && !can ? { text: children, onClick: give } : undefined))
   if (can?.code === 'impossible') return null
+  // quel lavoro aspetta già: lo dice il pulsante stesso, spento, e accanto non serve un motivo (SC-58, PA-128)
+  const listed = can?.code === 'work.listed' ? sayReason(can, language) : null
   return (
     <span ref={place} className="inline-flex">
-      {whyIn
+      {listed
+        ? <BareButton {...look} off label={`${children}: ${listed}`}>{listed}</BareButton>
+        : whyIn
         ? <BareButton {...look} off={!!can} reason={can ? whyIn : undefined} onClick={give}>{children}</BareButton>
         : <Button {...look} whyAbove={whyAbove} why={can && sayReason(can, language)} onClick={give}>{children}</Button>}
     </span>

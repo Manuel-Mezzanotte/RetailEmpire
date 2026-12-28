@@ -4,7 +4,7 @@ import type { CheckoutPage } from '@/shared/pages/checkout'
 import { cards } from '@/text'
 import { CommandButton } from '../game/command-button'
 import { useTexts } from '../language'
-import { ButtonRow, OnIt } from './button-row'
+import { OnIt } from './button-row'
 import { Restock } from './shelf-actions'
 
 /**
@@ -16,11 +16,10 @@ export function CheckoutActions({ page }: { readonly page: CheckoutPage }) {
   const needsBags = shelves.some(({ missing }) => missing), isWaited = !needsBags && waiting > 0
   return (
     <div className="flex flex-col gap-1.5">
-      <ButtonRow why={serve} could={[]}>
-        {(reason) => serves
-          ? <OnIt isSmall>{words[serves]}</OnIt>
-          : <CommandButton main={isWaited} tone={isWaited ? 'main' : 'quiet'} size="small" className="text-sm" command={{ do: 'owner.work', work: { kind: 'serve', station: id } }} can={serve} whyIn={reason}>{buttons.serve}</CommandButton>}
-      </ButtonRow>
+      {/* spento lo può solo una lista piena (PA-128): è una frase breve, e sta accanto */}
+      {serves
+        ? <OnIt isSmall>{words[serves]}</OnIt>
+        : <CommandButton main={isWaited} tone={isWaited ? 'main' : 'quiet'} size="small" className="text-sm" command={{ do: 'owner.work', work: { kind: 'serve', station: id } }} can={serve}>{buttons.serve}</CommandButton>}
       <Restock page={page} chosen={shelves.map((_, index) => index + 1)} isMain={needsBags} />
     </div>
   )

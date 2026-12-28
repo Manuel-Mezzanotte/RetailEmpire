@@ -20,7 +20,7 @@ interface ButtonRowProps {
 }
 /** Uno o due pulsanti e, sotto, perché uno è spento (SC-10): l'altro è sempre acceso. */
 export function ButtonRow({ why, could, children }: ButtonRowProps) {
-  const id = useId(), language = useLanguage(), now = why && why.code !== 'impossible' ? [why] : []
+  const id = useId(), language = useLanguage(), now = isWritten(why) ? [why] : []
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex flex-wrap gap-2">{children(id)}</div>
@@ -29,10 +29,13 @@ export function ButtonRow({ why, could, children }: ButtonRowProps) {
   )
 }
 
+/** «In lista» si legge sul pulsante, al posto del suo nome (SC-58); con `impossible` il pulsante non c'è (SC-54). */
+const isWritten = (why: Reason | null): why is SpokenReason => !!why && why.code !== 'impossible' && why.code !== 'work.listed'
+
 /** Perché un pulsante è spento. Il nome di un prodotto porta alla sua pagina, dove lo si ordina (SC-E2). */
 export function Why({ children: why }: { readonly children: Reason | null }) {
   const language = useLanguage()
-  if (!why || why.code === 'impossible') return null
+  if (!isWritten(why)) return null
   return <Linked product={'product' in why ? why.product : null} furniture={'furniture' in why ? why.furniture : undefined}>{sayReason(why, language)}</Linked>
 }
 
