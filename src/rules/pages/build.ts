@@ -30,7 +30,7 @@ export function build(state: State, { of }: PageRequest): BuildPage | null {
 
 const itemOf = ({ id, price }: FurnitureModel, balance: Cents): BuildItem => ({ model: id, price, can: { buy: tooPoor(price, balance) } })
 
-/** I soldi che bastano sempre, qualunque muro si copra. Di uno pagato torna la metà, e prima del clic lo dice la sagoma (CO-128). */
+/** I soldi che bastano sempre, qualunque muro si copra. Di uno pagato torna l'80%, e prima del clic lo dice la sagoma (CO-128). */
 function wallItemOf(piece: CatalogId, balance: Cents): WallItem {
   const { price } = getStructure(piece)
   return { piece, price, can: { buy: tooPoor(price, balance) } }

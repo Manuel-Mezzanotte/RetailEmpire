@@ -287,7 +287,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     }).catch(report)
   }
 
-  /** Un pezzo per clic, e resta in mano (SC-44). Si paga il prezzo che si legge, e torna la metà di ciò che copre. */
+  /** Un pezzo per clic, e resta in mano (SC-44). Si paga il prezzo che si legge, e torna l’80% di ciò che copre. */
   function putWall({ piece, price, quote, covers }: Walls, at: Edge): void {
     const mine = hand, cost = quote?.price ?? price
     rules.send({ do: 'wall.put', piece, at, cost, value: covers?.replaces?.back ?? 0 }).then((reply) => {

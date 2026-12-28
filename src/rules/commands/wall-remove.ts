@@ -1,4 +1,4 @@
-// «Demolisci» (SC-45): il pezzo se ne va, il muro si richiude da solo e torna la metà (CO-30, CO-35).
+// «Demolisci» (SC-45): il pezzo se ne va, il muro si richiude da solo e torna l'80% (CO-30, CO-35).
 import type { Edge } from '../../shared/basics'
 import { checkRemoval, removalWork, type WallWork } from '../placement'
 import { planOf } from '../plan/plan'

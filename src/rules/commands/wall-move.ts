@@ -1,4 +1,4 @@
-// «Sposta» su un pezzo di muro (CO-33): gratis e subito. Dov'era il muro si richiude; di ciò che copre torna la metà.
+// «Sposta» su un pezzo di muro (CO-33): gratis e subito. Dov'era il muro si richiude; di ciò che copre torna l'80%.
 import type { Edge } from '../../shared/basics'
 import { checkWall, wallWork } from '../placement'
 import { edgeNumber } from '../plan/cells'

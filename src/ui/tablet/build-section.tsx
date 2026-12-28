@@ -96,7 +96,7 @@ function ItemBox({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: 
   )
 }
 
-/** Il riquadro di un pezzo di muro: non ha una pagina, e cliccandolo lo si ha in mano, con la barra dei muri (SC-44). Anche con pochi soldi: di ciò che copre ne torna la metà. */
+/** Il riquadro di un pezzo di muro: non ha una pagina, e cliccandolo lo si ha in mano, con la barra dei muri (SC-44). Anche con pochi soldi: di ciò che copre ne torna l’80%. */
 function WallBox({ item: { piece, price, can } }: { readonly item: WallItem }) {
   const { controls } = useShop(), language = useLanguage(), { buttons, words } = useTexts(tablet).build, { free } = useTexts(bars).placing.words, place = (): void => controls.buildWall(piece, price)
   return (
