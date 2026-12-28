@@ -1,6 +1,6 @@
 // La pagina per ascoltare i suoni, nel browser vero: qui si misura ciò che arriva davvero alle casse.
 import assert from 'node:assert/strict'
-import { it } from 'node:test'
+import { test } from 'node:test'
 import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
 
@@ -37,7 +37,7 @@ async function listen(page: Page, button: string, name: string): Promise<void> {
   assert.match(await heard(page) ?? '', new RegExp(`${name}$`), `${button} non è partito`)
 }
 
-it('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo si sentono', async () => {
+test('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo si sentono', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)
     await page.getByRole('button', { name: 'Incasso A' }).waitFor()
@@ -49,7 +49,7 @@ it('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo si
   })
 })
 
-it('AS-110: con «Generale» a zero alle casse non arriva niente', async () => {
+test('AS-110: con «Generale» a zero alle casse non arriva niente', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)
     await listen(page, 'Porta', 'entranceDoor')
@@ -61,7 +61,39 @@ it('AS-110: con «Generale» a zero alle casse non arriva niente', async () => {
   })
 })
 
-it('il minuto di negozio si ascolta fino in fondo, e le tre proposte per l’incasso ci sono', async () => {
+test('AS-112: il brusio si sente quando si vede gente, e senza nessuno tace', async () => {
+  await withPage('/dev/sounds?test', async (page) => {
+    await withEar(page)
+    await listen(page, 'Pulsante', 'button')
+    await page.getByRole('button', { name: '400 persone', exact: true }).click()
+    // il brusio è l'ultimo a essere pronto
+    let loud = 0
+    for (let tries = 0; tries < 100 && loud < 0.005; tries++) {
+      await page.waitForTimeout(150)
+      loud = tries > 8 ? await loudest(page) : 0
+    }
+    assert.ok(loud > 0.005 && loud < 0.2, `con 400 persone alle casse arriva ${loud}`)
+    await page.getByRole('button', { name: 'Nessuno', exact: true }).click()
+    for (let tries = 0; tries < 60 && loud > 0.0005; tries++) {
+      await page.waitForTimeout(150)
+      loud = await loudest(page)
+    }
+    assert.ok(loud < 0.0005, `senza nessuno alle casse arriva ancora ${loud}`)
+  })
+})
+
+/** Ogni pulsante e il suo suono. «Urgente» e «Livello nuovo» restano fuori: dopo «Attenzione» aspettano quattro secondi (AS-115). */
+const BUTTONS = {
+  Porta: 'entranceDoor', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
+  Posa: 'place', 'Non si può': 'denied', Cantiere: 'construction', Montaggio: 'build', Pronto: 'ready', Apertura: 'shopOpen', Chiusura: 'shopClose', Attenzione: 'warning',
+}
+test('ogni pulsante della pagina fa partire il suo suono', async () => {
+  await withPage('/dev/sounds?test', async (page) => {
+    for (const [button, name] of Object.entries(BUTTONS)) await listen(page, button, name)
+  })
+})
+
+test('il minuto di negozio si ascolta fino in fondo, e le tre proposte per l’incasso ci sono', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     for (const which of ['A', 'B', 'C']) await listen(page, `Incasso ${which}`, 'sale')
     await page.getByRole('button', { name: 'Ascolta', exact: true }).click()
