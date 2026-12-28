@@ -11,7 +11,7 @@ const NEW = 'rules=real&game=new'
 const SMALLEST = { width: 1152, height: 620 }
 const panel = (page: Page): Locator => page.getByRole('region', { name: 'Dipingi' })
 const inPanel = (page: Page, name: string): Locator => panel(page).getByRole('button', { name, exact: true })
-const isColor = (page: Page, name: string): Promise<void> => panel(page).getByText(`Colore: ${name}`, { exact: true }).waitFor({ timeout: 5_000 })
+const isColor = (page: Page, name: string): Promise<void> => panel(page).locator('b').getByText(name, { exact: true }).waitFor({ timeout: 5_000 })
 const canApply = (page: Page): Promise<boolean> => inPanel(page, 'Applica').isEnabled()
 
 async function paint(page: Page): Promise<void> {
@@ -36,7 +36,7 @@ async function colorAt(page: Page, col: number, row: number): Promise<string> {
   const { x, y } = cell(col, row)
   await page.mouse.click(x, y)
   await panel(page).getByRole('button', { name: 'Contagocce', pressed: false }).waitFor()
-  return (await panel(page).getByText(/^Colore: /).innerText()).replace('Colore: ', '')
+  return panel(page).locator('b').innerText()
 }
 
 test('SC-51, CO-119: si trascina e si vede prima; «Applica» dà un comando solo, è gratis, e il pennello resta in mano', async () => {

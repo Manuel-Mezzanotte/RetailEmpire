@@ -106,7 +106,6 @@ export const bars: typeof italian = {
       begin: 'Drag the brush over walls or floors.',
       what: 'What to paint',
       part: 'Which part',
-      tint: 'Color',
       all: 'Tints',
       company: 'Your colors',
       original: 'Original color',

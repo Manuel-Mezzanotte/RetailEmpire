@@ -49,7 +49,7 @@ export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { re
         <Segments label={words.part} chosen={part} onChoose={(id) => controls.brush({ part: id })} all={[{ id: 'walls', name: buttons.walls }, { id: 'floor', name: buttons.floor }]} />
         {/* un colore si legge anche, non si vede soltanto (AS-30, SC-190) */}
         <p className="mt-1 flex items-center justify-between gap-2">
-          <b className="font-semibold"><span className="sr-only">{words.tint}: </span>{tint === null ? words.original : names[tint]}</b>
+          <b className="font-semibold">{tint === null ? words.original : names[tint]}</b>
           <BareButton size="small" tone="quiet" icon={Pipette} off={false} pressed={dropper} onClick={() => controls.brush({ dropper: !dropper })}>{buttons.dropper}</BareButton>
         </p>
         <Tints label={words.all} all={ALL} names={names} chosen={tint} />

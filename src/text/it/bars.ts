@@ -129,7 +129,6 @@ export const bars = {
       begin: 'Trascina il pennello su pareti o pavimenti.',
       what: 'Che cosa si dipinge',
       part: 'Quale parte',
-      tint: 'Colore',
       all: 'Le tinte',
       company: 'I tuoi colori',
       original: 'Colore iniziale',
