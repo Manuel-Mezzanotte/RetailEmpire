@@ -141,3 +141,13 @@ test('SC-158, SC-175: il controllo del manuale vede una voce che manca, in un al
   assert.match(manualProblems({ it: [{ ...milk, lines: long.it }], en: [{ ...milkEn, lines: long.en }] }).join('\n'), /al massimo quattro righe/)
   assert.match(manualProblems({ it: [milk], en: [{ ...milkEn, question: milk.question }] }).join('\n'), /uguale nelle due lingue/)
 })
+
+/** Tutti i pulsanti di un argomento, nelle due lingue. */
+const buttonsIn = (topic: object, inside = false): string[] => Object.entries(topic).flatMap(([name, value]) => (
+  typeof value === 'object' ? buttonsIn(value, inside || name === 'buttons') : inside && typeof value === 'string' ? [value] : []))
+
+test('SC-06: nessun pulsante salva una modifica, perché vale appena la si fa: si salva solo la partita', () => {
+  const all = Object.entries({ bars, bell, cards, entry, finance, manualPage, parts, tablet, saves }).flatMap(([name, topic]) => buttonsIn(topic).map((button) => ({ name, button })))
+  assert.ok(all.length > 150, 'i pulsanti si trovano')
+  assert.deepEqual([...new Set(all.filter(({ button }) => /^(salv|sav|confirm|conferm)/i.test(button)).map(({ name }) => name))], ['saves'])
+})
