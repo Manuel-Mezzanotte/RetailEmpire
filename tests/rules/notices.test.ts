@@ -18,7 +18,7 @@ import type { Notice } from '../../src/shared/notices'
 import type { BarPage } from '../../src/shared/pages/bar'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import { sayNotice } from '../../src/text'
-import { assign, restock, work } from './errands'
+import { assign, doNow, restock, work } from './errands'
 import { E, S, put } from './placing'
 import { at, go, must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toHand, toShelf } from './stock'
@@ -86,7 +86,10 @@ test('SC-57 e SC-131: se la merce la sta già portando il proprietario si legge 
   toDock(state, 1, 'rice', 10)
   must(state, restock(two, 1))
   assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['restock', rice]])
+  // uno che aspetta non porta ancora niente (PA-129): conta quello in corso
   must(state, restock(rice, 1))
+  assert.deepEqual(remedies(), [['restock', one], ['coming', two], ['restock', rice]])
+  doNow(state)
   assert.deepEqual(remedies(), [['restock', one], ['restock', two], ['coming', rice]])
   // con la merce già in mano è lo stesso, e quando si ferma no
   while (ownerOf(state).goods.length === 0) advance(state, state.now + 100)
@@ -104,6 +107,8 @@ test('SC-57 e SC-131: se la merce la sta già portando il proprietario si legge 
 test('ME-35 e SC-131: ciò che è arrivato ma aspetta sul camion non ha più un’ora: si legge di fare posto, e il clic porta allo scarico', () => {
   const state = newShop(), rice = emptyShelf(state, 'rice'), checkout = put(state, ['checkout-compact', 9, 9, E]), others = [emptyShelf(state, 'penne', 6), emptyShelf(state, 'penne', 8)]
   const dock = { cell: lot(18, 9), page: { page: 'dock' } }, says = (which: Notice['about']): unknown => { const { data, goTo } = open(state).find((one) => one.about === which)!; return [data.then, data.at, goTo] }
+  // le ultime buste scenderebbero lo stesso: qui un'altra cassa ne ha ancora (ME-35)
+  toShelf(state, put(state, ['checkout-compact', 9, 5, E]), 1, 'paper-bags', 100)
   for (let crate = 0; crate < 6; crate++) toDock(state, crate, 'penne', 24)
   const { arrives } = onTheWay(state, 30, [['rice', 10], ['paper-bags', 100]]), later = onTheWay(state, 90, [['rice', 10], ['paper-bags', 100]])
   pass(state, 1)

@@ -49,10 +49,10 @@ test('una riga che non si capisce dice come si scrive, e la partita non cambia',
 
 test('con le regole vere: il primo giorno si apre vuoto, si cammina e passa il tempo', () => {
   const { first, says } = terminal()
-  assert.match(first, /^Bottega di prova · chiuso · giorno 1, lunedì, 07:00 · 1\.500\u00a0€\nClienti: 0\nProprietario: \(11, 11\), fermo\nArredi: nessuno\n/)
-  assert.equal(says('owner.go to=11,8'), 'fatto')
+  assert.match(first, /^Bottega di prova · chiuso · giorno 1, lunedì, 07:00 · 1\.500\u00a0€\nClienti: 0\nProprietario: \(7, 8\), fermo\nArredi: nessuno\n/)
+  assert.equal(says('owner.go to=7,5'), 'fatto')
   assert.equal(says('+2'), 'giorno 1, lunedì, 07:02')
-  assert.match(says('stato'), /Proprietario: \(11, 8\), fermo/)
+  assert.match(says('stato'), /Proprietario: \(7, 5\), fermo/)
   assert.equal(says('fino 08:00'), 'giorno 1, lunedì, 08:00')
   assert.equal(says('fino 06:30'), 'giorno 2, martedì, 06:30')
   assert.match(says('pagina non-esiste'), /«non-esiste» non c'è/)

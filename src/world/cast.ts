@@ -33,8 +33,8 @@ import type { Look, Outfit } from './people'
 import { PERSON_COLORS, People } from './people'
 import type { Playback } from './playback'
 import { APPEARS } from './playback'
-import type { Passer } from './passing'
-import { BESIDE, MOST as ASIDE_MOST, SOON, makeRoom, stepAside } from './passing'
+import type { At, Passer } from './passing'
+import { BESIDE, MOST as ASIDE_MOST, SOON, makeRoom, placeAmong, stepAside } from './passing'
 import type { Level } from './quality'
 import type { Stock } from './stock'
 
@@ -63,12 +63,19 @@ const STEP_TO_PIECE = 0.13
  */
 type Place = readonly [aside: number, back: number]
 const BY_SHELF: readonly Place[] = [[0.4, 0.4], [-0.4, 0.4], [0.52, 0.12], [-0.52, 0.12], [0, 0.52]]
-/** Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là. */
-const BY_DOOR: readonly Place[] = [[0.52, 0.56], [-0.52, 0.68], [0, 0.8], [-1, 0]]
+/**
+ * Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là.
+ * Contano le falde alzate, che in cima sporgono di sette centimetri e mezzo.
+ */
+const BY_DOOR: readonly Place[] = [[0.48, 0.63], [-0.52, 0.84], [0, 0.9], [-1, 0]]
 /** Fra il collo a terra e la mano un pezzo vola in tanti secondi; davanti a un'anta, dove il collo sta più in là, nel secondo tempo. */
 const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
 /** Metà del collo più grande, di lato e in avanti: dice quali caselle tocca. */
 const HALF_CRATE: Place = [0.26, 0.19]
+/** Ciò che si fa davanti a un ripiano: lì ci può essere già qualcuno. */
+const AT_SHELF: ReadonlySet<number> = new Set([ACTION.take, ACTION.stock, ACTION.miss, ACTION.idle])
+/** Mezzo corpo, in metri: quanto posto serve a chi sta in piedi. */
+const BODY = 0.22
 /** La chiave di chi monta: acciaio, e il manico arancione. Ce l'ha in mano solo mentre lavora. */
 const WRENCH: Outfit['wears'][number] = { part: 'more', shape: 'wrench', colors: ['#c6ced3', '#ff9433'] }
 
@@ -105,8 +112,11 @@ interface Person {
   gesture: Gesture | null
   /** Di quanto era ancora spostato quando un gesto si è interrotto: ci torna piano. */
   aside: Shift
-  /** Dove lo porta la sua strada, e di quanto si scosta per chi gli passa accanto (7.7). */
+  /** Dove lo porta la sua strada; e di quanto si scosta per chi gli passa accanto (7.7). */
+  pathX: number; pathZ: number
   readonly passer: Passer
+  /** Si è fermato davanti a un ripiano, e ha già il suo posto fra chi c'era. */
+  settled: boolean
   /** Il gesto è finito: fin quando si aspetta il numero delle regole. */
   waits: number | null
   readonly carried: Carried
@@ -184,7 +194,7 @@ export class Cast {
     if (before) this.leave(before)
     const { person, face } = shown, items = dress(person), look: Look = { height: 1, stout: stoutOf(items), face: faceOf(items, face) }
     const hands: Hands = { crate: () => this.crateAt(one), piece: (product) => this.pieceAt(one, product), stands: () => [this.play.motion.x[row], this.play.motion.z[row]], body: () => this.groundOf(row) }
-    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0 }, waits: null, carried: new Carried(this.goods), hands }
+    const one: Person = { who, row, items, tall: tall(person) / 1000, look, since, until: Infinity, gesture: null, aside: STILL, settled: false, pathX: this.play.motion.x[row], pathZ: this.play.motion.z[row], passer: { x: this.play.motion.x[row], z: this.play.motion.z[row], speedX: 0, speedZ: 0, busy: false, holds: false, yaw: 0, laden: false, toX: 0, toZ: 0, asideX: 0, asideZ: 0, toChest: 0, toHead: 0, chest: 0, head: 0, placeX: 0, placeZ: 0 }, waits: null, carried: new Carried(this.goods), hands }
     this.all.set(row, one)
     this.dress(one)
     this.acting.forget(row)
@@ -221,21 +231,36 @@ export class Cast {
     const { motion } = this.play, [x, y, z] = this.people.prop(row, motion, this.acting)
     return { x, y, z, turn: motion.yaw[row], scale: look.height / whole }
   }
+  /** Dove sta quando è fermo: il suo posto, anche se la casella è di più persone. */
+  private place({ row, passer }: Person): At { const { motion } = this.play; return [motion.restX(row) + passer.placeX, motion.restZ(row) + passer.placeZ] }
   /**
    * Dove appoggia il collo chi ha bisogno delle mani, girato da quella parte: nel primo dei suoi posti in cui non tocca un muro o un arredo.
    * `hinge`: da che parte ha la cerniera l'anta che apre, 1 a destra e -1 a sinistra; 0, non ne apre.
    */
-  private floorBy({ row }: Person, yaw: number, hinge: number): Spot {
-    const { motion, plan } = this.play, x = motion.restX(row), z = motion.restZ(row), here = cellAt(x, z, motion.floor(row))
+  private floorBy(one: Person, yaw: number, hinge: number): Spot {
+    const { motion } = this.play, { row } = one, [x, z] = this.place(one), here = cellAt(x, z, motion.floor(row))
     // verso la sua destra, e dietro di lui
     const right = { x: -Math.cos(yaw), z: Math.sin(yaw) }, behind = { x: -Math.sin(yaw), z: -Math.cos(yaw) }
-    const next = (from: Cell, to: { x: number; z: number }): Cell | null => (onGrid(from) && plan.exits.squad[cellNumber(from)] & (1 << sideOf(to.x, to.z)) ? { ...from, col: from.col + Math.round(to.x), row: from.row + Math.round(to.z) } : null)
+    const next = (from: Cell, to: { x: number; z: number }): Cell | null => this.beyond(from, Math.round(to.x), Math.round(to.z))
     const free = ([aside, back]: Place): boolean => {
       const side = Math.abs(aside) + HALF_CRATE[0] > 0.5 ? next(here, { x: right.x * Math.sign(aside), z: right.z * Math.sign(aside) }) : here
       return !!side && (back + HALF_CRATE[1] <= 0.5 || (!!next(here, behind) && !!next(side, behind)))
     }
     const places = hinge ? BY_DOOR.map(([aside, back]): Place => [aside * hinge, back]) : BY_SHELF, [aside, back] = places.find(free) ?? places[0]
     return { x: x + right.x * aside + behind.x * back, y: 0, z: z + right.z * aside + behind.z * back, turn: yaw, scale: 1 }
+  }
+  /** La casella accanto da quella parte, se in mezzo non c'è un muro e lì non c'è un arredo. */
+  private beyond(from: Cell, x: number, z: number): Cell | null {
+    return onGrid(from) && this.play.plan.exits.squad[cellNumber(from)] & (1 << sideOf(x, z)) ? { ...from, col: from.col + x, row: from.row + z } : null
+  }
+  /** Un corpo che sta in piedi lì non tocca né un muro né un arredo: da `here` si arriva camminando a ogni casella che copre. */
+  private fits(here: Cell, x: number, z: number): boolean {
+    const goes = (from: Cell | null, acrossFirst: boolean, col: number, row: number): boolean => {
+      if (!from || (from.col === col && from.row === row)) return !!from
+      const across = from.col !== col && (acrossFirst || from.row === row)
+      return goes(this.beyond(from, across ? Math.sign(col - from.col) : 0, across ? 0 : Math.sign(row - from.row)), acrossFirst, col, row)
+    }
+    return [-BODY, BODY].every((side) => [-BODY, BODY].every((ahead) => { const { col, row } = cellAt(x + side, z + ahead, here.floor); return goes(here, true, col, row) || goes(here, false, col, row) }))
   }
   private pieceAt({ row, look, tall: whole }: Person, product: CatalogId): Spot {
     const { motion } = this.play, [x, y, z] = this.people.palm(row, 1, motion, this.acting), scale = (sizeInHand(product) * look.height) / whole
@@ -293,15 +318,17 @@ export class Cast {
    * Di quanto deve spostarsi il corpo perché, quando le mani toccano, il collo sia proprio dove lo tiene il movimento, o la mano davanti al
    * pezzo. `most`: al massimo, in avanti.
    */
-  private shiftTo({ row, tall: whole }: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number, most: number, hands: 'palm' | 'prop' = 'prop'): Shift {
+  private shiftTo(one: Person, to: Spot, yaw: number, { name, other, share: much }: Move, touch: number, most: number, hands: 'palm' | 'prop' = 'prop'): Shift {
     if (!name) return STILL
-    const { motion } = this.play, lines = other ? [[this.acting.line(name, touch), 1 - much], [this.acting.line(other, touch), much]] as const : [[this.acting.line(name, touch), 1]] as const
-    const [x, , z] = this.people.reach(hands, lines), cos = Math.cos(yaw), sin = Math.sin(yaw), dx = to.x - motion.restX(row), dz = to.z - motion.restZ(row)
+    const { tall: whole } = one, [standX, standZ] = this.place(one), lines = other ? [[this.acting.line(name, touch), 1 - much], [this.acting.line(other, touch), much]] as const : [[this.acting.line(name, touch), 1]] as const
+    const [x, , z] = this.people.reach(hands, lines), cos = Math.cos(yaw), sin = Math.sin(yaw), dx = to.x - standX, dz = to.z - standZ
     // quanto manca alle mani, visto da lui: di lato e in avanti. Chi è basso ha le braccia corte
     const side = dx * cos - dz * sin - x * whole, ahead = dx * sin + dz * cos - z * whole
     if (hands === 'palm') {
+      // chi sta un po' più indietro perché davanti c'è già un altro fa anche quel pezzo di passo
+      const { placeX, placeZ } = one.passer, back = Math.max(0, -placeX * sin - placeZ * cos)
       // prima di tutto la mano non entra nella merce, poi va verso il suo pezzo fin dove può: il resto lo fa il pezzo
-      const along = Math.max(-STEP_TO_PIECE, Math.min(most, ahead)), wide = Math.sqrt(STEP_TO_PIECE ** 2 - along ** 2), across = Math.max(-wide, Math.min(wide, side))
+      const along = Math.max(-STEP_TO_PIECE, Math.min(most + back, STEP_TO_PIECE, ahead)), wide = Math.sqrt(STEP_TO_PIECE ** 2 - along ** 2), across = Math.max(-wide, Math.min(wide, side))
       return { x: across * cos + along * sin, z: along * cos - across * sin }
     }
     const far = Math.hypot(side, ahead), part = far > STEP_ASIDE ? STEP_ASIDE / far : 1, across = side * part, along = Math.min(most, ahead * part)
@@ -311,7 +338,7 @@ export class Cast {
   private end(one: Person, { end, action }: Gesture): void {
     const { motion } = this.play, { row } = one
     one.gesture = null
-    one.aside = { x: motion.asideX(row), z: motion.asideZ(row) }
+    one.aside = { x: motion.asideX(row) - one.passer.asideX, z: motion.asideZ(row) - one.passer.asideZ }
     motion.look(row, null)
     if (action === ACTION.build) this.dress(one)
     if (this.time < end - 0.05) this.giveBack(one)
@@ -393,6 +420,7 @@ export class Cast {
       if (one.gesture?.action === ACTION.build) this.dress(one)
       if (one.gesture) { acting.again(row); this.unpack(one, one.gesture) }
     }
+    this.settle(one)
     const { gesture } = one, moves = action === ACTION.walk || action === ACTION.run, walks = moves || (!gesture && motion.speed[row] > WALKS)
     this.shift(one, seconds)
     // chi ha bisogno delle mani appoggia il collo a terra accanto a sé, e poi lo riprende
@@ -406,16 +434,34 @@ export class Cast {
     if (near) this.feet.update(row, motion, acting, look.height, walks ? motionOf('walk')?.footDown ?? null : null, seconds)
     else this.feet.forget(row)
   }
+  /** Chi si ferma davanti a un ripiano dove c'è già qualcuno gli sta intorno (AS-145, CL-60); quando riparte torna in mezzo alla sua strada. */
+  private settle(one: Person): void {
+    const { row, passer } = one, stop = this.play.motion.stop(row), at = stop && AT_SHELF.has(stop.action) && stop.furniture !== NONE ? stop : null
+    if (!!at === one.settled) return
+    one.settled = !!at
+    passer.placeX = passer.placeZ = 0
+    if (!at) return
+    const here = cellAt(at.x, at.z, at.floor), others: At[] = [], { motion } = this.play
+    for (const other of this.all.values()) {
+      const its = other === one ? null : motion.stop(other.row)
+      if (its && its.floor === at.floor && (other.settled || !AT_SHELF.has(its.action))) others.push([its.x + other.passer.placeX, its.z + other.passer.placeZ])
+    }
+    [passer.placeX, passer.placeZ] = placeAmong(others, [at.x, at.z], at.yaw, [motion.x[row], motion.z[row]], (x, z) => this.fits(here, x, z))
+  }
   /** Chi si passa accanto si scosta (7.7). La velocità è quella della strada, senza gli spostamenti che si vedono e basta. */
   private meet(seconds: number): void {
     const { motion, plan } = this.play, all = Array.from(this.all.values(), ({ passer }) => passer), { exits } = plan
-    for (const { row, passer, gesture, carried } of this.all.values()) {
+    for (const one of this.all.values()) {
+      const { row, passer, gesture, carried } = one
       const x = motion.x[row] - motion.asideX(row), z = motion.z[row] - motion.asideZ(row)
-      passer.speedX = (x - passer.x) / seconds
-      passer.speedZ = (z - passer.z) / seconds
-      passer.x = x
-      passer.z = z
+      passer.speedX = (x - one.pathX) / seconds
+      passer.speedZ = (z - one.pathZ) / seconds
+      one.pathX = x
+      one.pathZ = z
+      passer.x = x + passer.placeX
+      passer.z = z + passer.placeZ
       passer.busy = gesture !== null
+      passer.holds = one.settled || motion.action(row) === ACTION.wait
       passer.yaw = motion.yaw[row]
       passer.laden = carried.loaded
     }
@@ -432,7 +478,8 @@ export class Cast {
     const { motion } = this.play, { row, gesture } = one, left = Math.exp(-seconds / STEPS_BACK)
     one.aside = { x: one.aside.x * left, z: one.aside.z * left }
     const { now, rest } = gesture?.shifts.length ? shiftAt(this.passed(row, gesture), gesture.motion, gesture.times, gesture.shifts) : { now: STILL, rest: STILL }
-    motion.lean(row, one.aside.x + now.x + one.passer.asideX, one.aside.z + now.z + one.passer.asideZ, rest.x + one.passer.toX, rest.z + one.passer.toZ)
+    const { passer } = one
+    motion.lean(row, one.aside.x + now.x + passer.asideX, one.aside.z + now.z + passer.asideZ, rest.x + passer.toX + passer.placeX, rest.z + passer.toZ + passer.placeZ)
     motion.look(row, gesture?.yaw ?? null)
   }
   /** Da quanto dura un gesto, in secondi. */
@@ -442,6 +489,8 @@ export class Cast {
   private perform(one: Person, gesture: Gesture, seconds: number): boolean {
     const { row } = one, { start, end, action, motion, times, door, slot } = gesture, { time } = this, lasts = end - start, passed = this.passed(row, gesture)
     this.anticipate(one, gesture, passed)
+    // di un ripiano alla volta si sanno i pezzi: quelli che deve ancora posare, o quelli che ha già tolto. Chi monta lo appoggia chiuso
+    one.carried.inside = gesture.crates || !gesture.product ? null : gesture.puts ? gesture.units - share(gesture.units, times, gesture.let) : share(gesture.units, times, gesture.gone)
     const { name, other, share: much } = gesture.moves[graspAt(passed, motion, times)]
     if (!name) return false
     if (motion.times === 'loop') {

@@ -23,8 +23,10 @@ export type Command = Readonly<
   | { do: 'price.set'; product: CatalogId; price: Cents }                      // SO-02
   // il proprietario
   | { do: 'owner.go'; to: Cell }                                               // PA-31; se è occupata, si va lì accanto (regole.md, 8)
-  | { do: 'owner.work'; work: OwnerWork }                                      // SC-58
-  | { do: 'owner.stop' }                                                       // «Fermati»
+  | { do: 'owner.work'; work: OwnerWork }                                      // SC-58: se è occupato va in fondo alla lista (PA-32)
+  | { do: 'owner.sort'; task: Id; before: Id | null }                          // PA-128: davanti a quell'incarico; null: in fondo
+  | { do: 'owner.drop'; task: Id }                                             // la ✕ (SC-231)
+  | { do: 'owner.stop' }                                                       // «Fermati»: svuota la lista
   // avvisi
   | { do: 'notice.read'; notices: readonly Id[] }                              // SC-126
 >

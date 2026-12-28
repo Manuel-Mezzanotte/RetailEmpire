@@ -27,6 +27,8 @@ export function turnBetween(from: number, to: number): number {
   return turn > Math.PI ? turn - ROUND : turn < -Math.PI ? turn + ROUND : turn
 }
 
+export interface Stop { readonly action: number; readonly furniture: number; readonly floor: number; readonly x: number; readonly z: number; readonly yaw: number }
+
 export class Motion {
   // com'è ora ogni riga: dove la si vede, da che parte guarda (0 a sud, un quarto di giro a est), velocità, punto del passo
   x = new Float64Array(0)
@@ -260,6 +262,14 @@ export class Motion {
   restX(row: number): number { return this.length[row] ? this.targetX(row, this.end(row)) : this.roadX[row] }
   restZ(row: number): number { return this.length[row] ? this.targetZ(row, this.end(row)) : this.roadZ[row] }
   restYaw(row: number): number { return Number.isNaN(this.looks[row]) ? this.length[row] ? this.facing(row) : this.yaw[row] : this.looks[row] }
+  /** Il primo dei suoi tratti in cui sta ferma, se si sa già: che cosa ci farà, a quale arredo, dove, e girata da che parte. */
+  stop(row: number): Stop | null {
+    for (let i = 0; i < this.length[row]; i++) {
+      const at = row * PLACES + ((this.head[row] + i) % PLACES), x = this.from[at * 2], z = this.from[at * 2 + 1], dx = this.to[at * 2] - x, dz = this.to[at * 2 + 1] - z
+      if (!moves(this.kind[at])) return { action: this.kind[at], furniture: this.furnitures[at], floor: this.floors[at], x, z, yaw: dx === 0 && dz === 0 ? this.yaw[row] : Math.atan2(dx, dz) }
+    }
+    return null
+  }
   /** Dove la si vedrà quando si ferma: lì vanno i piedi. */
   standX(row: number): number { return this.restX(row) + this.off[row * 4 + 2] }
   standZ(row: number): number { return this.restZ(row) + this.off[row * 4 + 3] }

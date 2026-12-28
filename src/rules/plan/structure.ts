@@ -1,7 +1,9 @@
 // Com'è fatto l'edificio, scritto come lo riceve la vista (docs/tecnica/formati.md, 4). Da qui, e dagli arredi, si ricava la pianta:
 // le regole e la vista partono dalla stessa cosa, e quindi danno le stesse risposte.
+import { BUILDING_RESALE } from '../../catalog'
 import { cellFrom, type CatalogId, type Cents } from '../../shared/basics'
 import type { StructureLook } from '../../shared/frame'
+import { share } from '../numbers/share'
 import type { State } from '../state'
 import { FLOOR_CELLS, fromRuns } from './cells'
 
@@ -9,8 +11,8 @@ import { FLOOR_CELLS, fromRuns } from './cells'
 const DOORS: readonly CatalogId[] = ['structure-door', 'structure-automatic-door', 'structure-interior-door']
 export const isDoor = (piece: CatalogId): boolean => DOORS.includes(piece)
 
-/** Quanto torna togliendo un pezzo: la metà di quanto è costato (CO-35). */
-export const backFor = (paid: Cents): Cents => Math.round(paid / 2)
+/** Quanto torna togliendo un pezzo: l'80% di quanto è costato (CO-35). */
+export const backFor = (paid: Cents): Cents => share(paid, BUILDING_RESALE)
 
 export function structureOf(state: State): StructureLook {
   const { plan } = state

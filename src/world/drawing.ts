@@ -1,6 +1,6 @@
 // Il negozio in 3D: mette insieme i pezzi e segue la copia del negozio (docs/tecnica/negozio-3d.md, 3). Il resto della porta — mouse,
 // mano, avvisi — è di `stage.ts`, uguale per la mappa piatta.
-import { getFurniture } from '../catalog'
+import { EXTRA_CRATE, getFurniture } from '../catalog'
 import type { Change } from '../shared/frame'
 import { NONE } from '../shared/frame'
 import type { CatalogId, Cell, Edge, Slot } from '../shared/basics'
@@ -109,7 +109,7 @@ export class Drawing implements Painter {
     const goods = new Goods(shapeOf, palette, wardrobe, prints, (product, crate) => inShop(prints.look(product), product, crate, company()), level.always)
     const stock = new Stock((slot, shelf) => shop.shelf(slot, shelf), (slot, shelf, { product, units }, arrives) => {
       const kept = furniture.get(slot)
-      if (slot === NONE) goods.lay(shelf, shop.structure.dockCells[shelf - 1], { product, units }, arrives)
+      if (slot === NONE) goods.lay(shelf, shop.dockCells[shelf - 1], { product, units }, arrives)
       if (kept) goods.put(slot, shelf, kept.at, kept.model, product, units, getFurniture(kept.look.model), arrives)
       tags.shelf(slot, shelf)
     }), tags = new Tags(renderer.gl, wardrobe, prints, furniture, company, sayings(shop, stock, () => this.now.language))
@@ -152,7 +152,7 @@ export class Drawing implements Painter {
   /** I terreni comprati: niente di ciò che sta intorno li copre. */
   private lands: readonly Area[] = []
   private pave({ shop }: Scene['play'], ground: Ground, look = shop.structure): void {
-    ground.show(look, this.camera.view.floor, [...shop.furniture.values()].flatMap(({ now }) => (isPavement(now.model) ? [now.place] : [])))
+    ground.show({ ...look, dockCells: shop.dockCells }, this.camera.view.floor, [...shop.furniture.values()].flatMap(({ now }) => (isPavement(now.model) ? [now.place] : [])))
   }
   /** Un arredo com'è adesso, con la merce che ha sopra. */
   private put({ play }: Scene, { furniture, goods, stock, tags }: Things, slot: Slot): void {
@@ -162,7 +162,16 @@ export class Drawing implements Painter {
     if (before && furniture.get(slot)?.at !== before.at) goods.remove(slot)
     now?.shelves.forEach((_, i) => stock.refresh(slot, i + 1))
   }
-  private fillDock({ play: { shop: { structure } } }: Scene, { stock }: Things, arrives = false): void { structure.dockCells.forEach((_, i) => stock.refresh(NONE, i + 1, arrives)) }
+  private fillDock({ play, preview }: Scene, { stock, goods, ground, brushwork }: Things, arrives = false): void {
+    const { shop, shop: { dockCells } } = play
+    // il settimo posto se ne va con il suo collo, e con lui il segno per terra (ME-113)
+    if (dockCells.length !== this.berths) this.pave(play, ground, brushwork.look(shop.structure, preview))
+    if (dockCells.length < this.berths) goods.lay(this.berths, EXTRA_CRATE, null)
+    this.berths = dockCells.length
+    dockCells.forEach((_, i) => { stock.refresh(NONE, i + 1, arrives) })
+  }
+  /** Quanti posti ha adesso lo scarico. */
+  private berths = 0
 
   changed(change: Change): void {
     const { scene, things } = this

@@ -9,8 +9,9 @@ import { moveUnits } from '../../src/rules/goods/move'
 import { transportFor } from '../../src/rules/goods/transport'
 import { openNow } from '../../src/rules/hours/opening'
 import { gaveUp } from '../../src/rules/money/days'
+import { ownerOf } from '../../src/rules/people/owner'
 import { addFurniture } from '../../src/rules/plan/furniture'
-import { getById } from '../../src/rules/state'
+import { getById, newId } from '../../src/rules/state'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
 import type { Notice } from '../../src/shared/notices'
 import type { PageBase, PageRequest } from '../../src/shared/pages'
@@ -23,7 +24,7 @@ import type { ParcelPage } from '../../src/shared/pages/parcel'
 import type { SalePage } from '../../src/shared/pages/sale'
 import { EXAMPLES, PAGES } from '../../src/stand-in/rules/pages'
 import { E, N, S, W, put, type Piece } from './placing'
-import { assign, customerAt, inHand, label, restock, restockProduct, standAt, takeBack, work } from './errands'
+import { assign, customerAt, doNow, inHand, instead, label, restock, restockProduct, standAt, takeBack, work } from './errands'
 import { line, receipt } from './sales'
 import { go, must, newShop, pass } from './shop'
 import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
@@ -118,9 +119,11 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
     ['assign', readPage(state, { page: 'assign', of: fridge, shelves: [1] })], ['product', read(state, 'product', 'fresh-milk')], ['sale', read(state, 'sale', fridge)],
     ['customer', read(state, 'customer', come(state, { taken: [line('fresh-milk', 1)] }).id)],
   ]
+  const checkout = read(crowded, 'furniture', till), who = ownerOf(crowded).id
+  for (const work of [{ kind: 'serve', station: till }, { kind: 'restockProduct', product: 'rice' }] as const) crowded.tasks.push({ id: newId(crowded), work, who, trip: null, toFill: [], carries: false })
   // una notte saltata: è arrivata della merce e un frigo, e il proprietario ha montato uno scaffale
   const night = nightShop()
-  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', read(crowded, 'furniture', till)]]]]
+  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', checkout], ['tasks', read(crowded, 'tasks')]]]]
   assert.deepEqual([...all.flatMap(([, pages]) => pages.map(([aspect]) => aspect)), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [its, pages] of all) for (const [aspect, page] of pages) {
@@ -424,13 +427,16 @@ test('SC-57: «Ci stai già portando la merce»: solo se il lavoro comprende un 
   // il latte va solo nel primo frigo, anche se il secondo ha un ripiano di latte
   must(state, restock(one, 1))
   assert.deepEqual(coming(), [true, false, false, false])
-  must(state, restockProduct('fresh-milk'))
+  instead(state, restockProduct('fresh-milk'))
   assert.deepEqual(coming(), [true, true, false, false])
   // le buste di una cassa non sono quelle dell'altra (ME-112)
+  // finché aspetta non le sta portando nessuno (PA-129)
   must(state, restock(other, 1))
+  assert.deepEqual(coming(), [true, true, false, false])
+  doNow(state)
   assert.deepEqual(coming(), [false, false, false, true])
   // di tutto il secondo frigo il burro non c'è; se il latte è rimasto in mano a chi si è fermato, non lo sta portando nessuno
-  must(state, restock(two, 1, 2))
+  instead(state, restock(two, 1, 2))
   pass(state, 6)
   assert.deepEqual([inHand(state), coming()], [['8 fresh-milk d0'], [false, true, false, false]])
   must(state, assign(two, [1], 'butter'))
@@ -460,6 +466,7 @@ test('la scheda del proprietario che rifornisce dice che cosa sta portando adess
   assert.deepEqual(card(), ['owner.restock', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
   // con lo yogurt in mano gli si chiede il riso: prima lo rimette dov'era (ME-65)
   must(state, restock(rice, 1))
+  doNow(state)
   assert.deepEqual(card(), ['owner.putBack', 'yogurt', [{ product: 'yogurt', units: 20 }], null])
   until(() => inHand(state).length === 0)
   assert.deepEqual(card(), ['owner.restock', 'rice', [], null])
@@ -536,11 +543,11 @@ test('chi resta senza un posto: un prodotto una volta sola, anche se il cartelli
   assert.deepEqual(lost(rack), [])
 })
 
-test('quanto torna: il 30%, la metà per ciò che sta sul piazzale, e niente se c’era dall’inizio (CO-35, CO-70, SC-62)', () => {
+test('quanto torna: il 30%, l’80% per ciò che sta sul piazzale, e niente se c’era dall’inizio (CO-35, CO-70, SC-62)', () => {
   const state = newShop(), parking = state.furniture.find(({ model }) => model === 'parking-space')!, back = (id: Id) => { const { value, percent, can } = saleOf(state, id); return [value, percent, can.sell] }
   assert.deepEqual([back(owned(state, ['wall-shelf-small', 5, 5, S])), back(parking.id)], [[4_500, 30, null], [0, 0, { code: 'impossible' }]])
   parking.paid = getFurniture('parking-space').price
-  assert.deepEqual(back(parking.id).slice(0, 2), [25_000, 50])
+  assert.deepEqual(back(parking.id).slice(0, 2), [40_000, 80])
 })
 
 test('se non c’è posto per tutto «Vendi» è spento, e si legge dove va ciò che ci sta; i pezzi che qualcuno ha già in mano non si contano (CO-72, CO-73)', () => {

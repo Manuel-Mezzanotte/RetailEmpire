@@ -107,7 +107,8 @@
     { "id": "hat-02", "part": "hat", "shape": "hat_beanie", "colors": ["#d99a2b", "#b57a1a", "#fbf3dc"], "since": 1 },
     { "id": "hat-03", "part": "hat", "shape": "hat_cap", "colors": ["#c8453c", "#972f28"], "since": 1 },
     { "id": "glasses-03", "part": "glasses", "shape": "glasses_round", "colors": ["#8a5a3a"], "since": 1 },
-    { "id": "glasses-04", "part": "glasses", "shape": "glasses_square", "colors": ["#2b3638"], "since": 1 }
+    { "id": "glasses-04", "part": "glasses", "shape": "glasses_square", "colors": ["#2b3638"], "since": 1 },
+    { "id": "hair-27", "part": "hair", "shape": "hair_ponytail", "colors": ["#5b3a26"], "since": 1, "for": ["owner"] }
   ],
   "never": [
     { "shapes": ["hat_cap", "hair_bun"], "since": 1 },
@@ -121,7 +122,7 @@
   ],
   "share": { "hat": 125, "glasses": 250 },
   "outfits": {
-    "owner-0": ["skin-02", "face-01", "hair-09", "top-11", "pants-01", "shoes-01"],
+    "owner-0": ["skin-02", "face-05", "hair-27", "top-11", "pants-01", "shoes-01"],
     "owner-1": ["skin-04", "face-01", "hair-01", "top-11", "pants-01", "shoes-01"],
     "customer-0": ["skin-02", "face-02", "build-02", "hair-10", "top-12", "pants-06", "shoes-01"],
     "customer-1": ["skin-01", "face-03", "build-03", "hair-11", "glasses-01", "top-13", "pants-07", "shoes-04"],

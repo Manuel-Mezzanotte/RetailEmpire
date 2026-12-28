@@ -28,15 +28,15 @@ const ownerComes = async (page: Page, col: number, row: number): Promise<void> =
 test('il primo giorno nel browser: si apre fermo, il clic destro manda il proprietario, la barra spaziatrice fa passare il tempo', async () => {
   await withPage('/dev/ready/first-day', async (page) => {
     await page.getByTestId('line').getByText('giorno 1, 07:00 · fermo').waitFor()
-    await ownerComes(page, 11, 11)
+    await ownerComes(page, 7, 8)
     // in pausa l'ordine vale, ma nessuno si muove
-    const { x, y } = spot(11, 9)
+    const { x, y } = spot(7, 6)
     await page.mouse.click(x, y, { button: 'right' })
     await wait(1_500)
-    assert.deepEqual([await line(page), await ownerIn(page, 11, 11)], ['giorno 1, 07:00 · fermo', true])
+    assert.deepEqual([await line(page), await ownerIn(page, 7, 8)], ['giorno 1, 07:00 · fermo', true])
     await page.keyboard.press('Space')
-    await ownerComes(page, 11, 9)
-    assert.equal(await ownerIn(page, 11, 11), false)
+    await ownerComes(page, 7, 6)
+    assert.equal(await ownerIn(page, 7, 8), false)
     await page.keyboard.press('Space')
     await page.getByTestId('line').getByText('fermo').waitFor()
     const stopped = await line(page)

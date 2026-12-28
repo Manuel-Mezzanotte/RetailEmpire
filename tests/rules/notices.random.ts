@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fits, getFurniture, getGoods, holds } from '../../src/catalog'
-import { advance, check, readPage, type State } from '../../src/rules'
+import { advance, apply, check, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { keyOf } from '../../src/rules/goods/stay'
 import { closeNow, openNow } from '../../src/rules/hours/opening'
@@ -35,8 +35,9 @@ function finished(state: State): CatalogId[] {
 }
 /** Se al proprietario resta da riempire un ripiano con quel cartellino (ME-54); per le buste, solo quello di quella cassa. */
 function isStocking({ tasks, furniture }: State, product: CatalogId, checkout: Id | null): boolean {
-  return tasks.some(({ work, toFill }) => (work.kind !== 'restockProduct' || work.product === product) && furniture.some(({ id, shelves }) => (checkout === null || id === checkout)
-    && shelves.some(({ label }, index) => label === product && toFill.some((place) => keyOf(place) === keyOf({ at: 'onShelf', furniture: id, shelf: index + 1 })))))
+  // solo il lavoro in corso: di uno che aspetta non si occupa ancora nessuno (PA-129)
+  return tasks.slice(0, 1).some(({ work, toFill }) => (work.kind !== 'restockProduct' || work.product === product) && furniture.some(({ id, shelves }) => (checkout === null || id === checkout)
+    && shelves.some(({ label }, index) => label === product && toFill?.some((place) => keyOf(place) === keyOf({ at: 'onShelf', furniture: id, shelf: index + 1 })))))
 }
 /** «Rifornisci» se il gioco ne ha uno da qualche parte che non è un ripiano in sala, e se ci sta già andando lui lo dice; se no la prima consegna che lo porta, o il camion. */
 function remedy(state: State, product: CatalogId, checkout: Id | null = null): object {
@@ -85,6 +86,13 @@ function stuck(state: State): number {
 const aboard = ({ deliveries, now }: State) => deliveries.filter(({ arrives }) => arrives <= now)
 const cratesIn = (loads: State['deliveries']): number => loads.reduce((all, { goods }) => all + goods.reduce((sum, { product, units }) => sum + crates(product, units), 0), 0)
 
+/** Finché da qualche parte una busta c'è, un collo si ordina come tutto il resto: se adesso non si potrebbe, l'avviso dice che cosa manca, prima il posto e poi i soldi (ME-113, SC-131). */
+function orderBags(state: State): object {
+  const reply = apply(structuredClone(state), { do: 'goods.order', lines: [{ product: BAGS, crates: 1 }], cost: 700 })
+  if (reply.ok) return { then: 'order' }
+  return reply.why.code === 'order.noRoom' ? { then: 'makeRoom' } : reply.why.code === 'money.short' ? { then: 'tooPoor', missing: 700 - state.money.balance } : assert.fail(reply.why.code)
+}
+
 type Trouble = readonly [code: Notice['code'], about: Notice['about'], data: object]
 function troubles(state: State): Trouble[] {
   const named = ({ id, model, number }: State['furniture'][number]) => ({ id, model, number }), shown = displays(state), full = stuck(state), held = cratesIn(aboard(state))
@@ -95,10 +103,10 @@ function troubles(state: State): Trouble[] {
     return waiting > 0 ? { stops: 'customers', waiting } : closed ? { stops: 'opening' } : {}
   }
   /** Dove servire intanto, se qui le buste sono finite: alla cassa che ne ha di più, se nessuno serve già a una che ne ha. */
-  const stocked = tills.filter(({ shelves }) => shelves[0].units > 0).sort((a, b) => b.shelves[0].units - a.shelves[0].units || a.id - b.id), served = state.tasks.some(({ work }) => work.kind === 'serve' && stocked.some(({ id }) => id === work.station))
+  const stocked = tills.filter(({ shelves }) => shelves[0].units > 0).sort((a, b) => b.shelves[0].units - a.shelves[0].units || a.id - b.id), served = state.tasks.slice(0, 1).some(({ work }) => work.kind === 'serve' && stocked.some(({ id }) => id === work.station))
   const bagsFor = (piece: State['furniture'][number]): object => {
-    const how = remedy(state, BAGS, piece.id)
-    return 'then' in how && how.then === 'order' && piece.shelves[0].units === 0 && state.shop.state !== 'closed' && stocked.length > 0 && !served ? { then: 'serve', other: named(stocked[0]) } : { ...how, ...stops(piece) }
+    const found = remedy(state, BAGS, piece.id), how = Object(found).then === 'order' && stocked.length > 0 ? orderBags(state) : found
+    return 'then' in found && found.then === 'order' && piece.shelves[0].units === 0 && state.shop.state !== 'closed' && stocked.length > 0 && !served ? { then: 'serve', other: named(stocked[0]) } : { ...how, ...stops(piece) }
   }
   return [
     ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...bagsFor(piece) }]),

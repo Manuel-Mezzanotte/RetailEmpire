@@ -30,15 +30,15 @@ export const ALWAYS_NEEDED = 40_000                                     // CL-14
 
 /** La lista dei primi giorni: al massimo due articoli, metà delle volte uno. Su dieci, nove si scelgono fra ciò che ha un ripiano. */
 export const FIRST_LIST = { items: 2, fromShelves: 9, outOf: 10 } as const   // CL-40
+/** Con almeno tanti prodotti che hanno un ripiano in sala la lista si allunga: al massimo tre articoli, un terzo delle volte ciascuno. */
+export const LONGER_LIST = { products: 4, items: 3 } as const           // CL-12
+/** Di ogni articolo si vogliono al massimo tanti pezzi: metà delle volte uno, metà due. */
+export const MOST_UNITS = 2                                             // CL-12
 
 /** Chi voleva venire in questo tempo prima dell'apertura arriva, a caso, in altrettanto tempo dopo. */
 export const HALF_HOUR: Time = minutes(30)                              // CL-17
 /** Quanti clienti diversi ci sono: si presentano a turno. */
 export const LOOKS = 20                                                 // AS-81
 
-/** Da quanti passi prenota il suo posto davanti al ripiano. */
-export const PLACE_STEPS = 3                                            // CL-60
-/** 💡 Chi aspetta un posto lo sveglia chi ne lascia uno; ogni tanto ci riprova anche da solo, così non resta mai fermo per sempre. */
-export const PLACE_RETRY: Time = minutes(1)                             // CL-60
 /** I gesti di un cliente: il primo pezzo di un articolo, ognuno degli altri, in più dietro un'anta a battente; accorgersi che manca, o che costa troppo. */
 export const CUSTOMER_TIMES = { first: minutes(1.5), more: minutes(0.25), swingDoor: minutes(1.5), miss: minutes(1) } as const   // CL-61, CL-59

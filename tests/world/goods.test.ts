@@ -3,15 +3,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { WebGLRenderer } from 'three'
-import { getFurniture } from '../../src/catalog'
+import { getFurniture, getGoods } from '../../src/catalog'
 import type { Company } from '../../src/world/furniture'
 import { Furniture } from '../../src/world/furniture'
-import { Goods, inShop } from '../../src/world/goods'
+import { Goods, crateFor, inShop, shapeKey } from '../../src/world/goods'
 import { Wardrobe } from '../../src/world/materials'
+import { OPEN } from '../../src/world/model'
 import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
 import { Prints } from '../../src/world/prints'
 import { LEVELS } from '../../src/world/quality'
+import type { Copy } from '../../src/world/series'
 import { diskModels } from './disk'
 import { pen } from './pen'
 import { furniture } from './shop'
@@ -64,4 +66,25 @@ test('AS-149: degli altri prodotti il negozio non cambia i colori', () => {
   assert.deepEqual(inShop(look, 'pasta', false, company), look)
   assert.deepEqual(inShop(look, 'paper-bags', true, company), look)
   assert.deepEqual(inShop(look, 'paper-bags', false, company), { ...look, second: '#a73d63' })
+})
+
+test('AS-99: un collo aperto a terra mostra i pezzi che contiene, tutti dentro la scatola e sopra l’anello di chi lavora; chiuso, nessuno', async () => {
+  const library = new Library(diskModels(), () => {}), palette = new Palette()
+  await library.want({ shapes: ['rice', 'spaghetti', 'paper-bags', 'fresh-milk'].flatMap((product) => [shapeKey(product), `shapes/${crateFor(product)}`, `shapes/${crateFor(product)}${OPEN}`]) })
+  for (const product of ['rice', 'spaghetti', 'paper-bags', 'fresh-milk']) {
+    const goods = new Goods((key) => library.shape(key), palette, new Wardrobe(LEVELS.high, palette), { packs: { texture: null }, crates: { texture: null } } as never, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), true)
+    // ciò che si disegna in un fotogramma: prima il collo, poi quello che contiene
+    const loose = goods.carry({ product, crate: true, x: 5, y: 0, z: 7, turn: 0.3, scale: 1 }), inner = goods as unknown as { copy(...all: unknown[]): Copy }, copy = inner.copy.bind(goods), added: Copy[] = []
+    inner.copy = (...all) => { const one = copy(...all); added.push(one); return one }
+    const look = (open: number | undefined): Copy[] => { added.length = 0; loose.open = open; goods.update(true); return added.slice() }
+    assert.deepEqual([look(undefined).length, look(0).length], [1, 1], product)
+    const [box, ...few] = look(2), [, ...many] = look(getGoods(product).crate), [board] = library.shape(`shapes/${crateFor(product)}${OPEN}`).boards
+    assert.ok(few.length >= 1 && many.length > few.length, `${product}: due pezzi se ne vedono ${few.length}, con il collo pieno ${many.length}`)
+    // l'anello sta a 12 millimetri da terra
+    assert.ok(box.y + board.y > 0.015, `${product}: il fondo sta a ${(box.y + board.y).toFixed(3)} metri`)
+    for (const one of many) {
+      const dx = one.x - 5, dz = one.z - 7, x = dx * Math.cos(0.3) - dz * Math.sin(0.3), z = dx * Math.sin(0.3) + dz * Math.cos(0.3)
+      assert.ok(Math.abs(x) < board.width / 2 && Math.abs(z) < board.depth / 2 && one.y >= box.y + board.y - 1e-6 && one.y < box.y + board.y + board.clear, `${product}: un pezzo sta fuori dal collo, a ${x.toFixed(2)} ${z.toFixed(2)} ${one.y.toFixed(2)}`)
+    }
+  }
 })

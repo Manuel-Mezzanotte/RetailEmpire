@@ -14,6 +14,7 @@ import { Landing } from './landing'
 import type { Layers } from './layers'
 import type { Wardrobe } from './materials'
 import type { Board, Model } from './model'
+import { OPEN } from './model'
 import type { Palette } from './palette'
 import type { Copy } from './series'
 import { SERIES, Series } from './series'
@@ -65,12 +66,17 @@ interface Shelf {
 const shownIn = ({ layout, each, capacity }: Shelf, units: number): number => drawn(Math.ceil(units / each), capacity, layout.count)
 /** Come comincia il nome di un posto nel cassone. */
 const ABOARD = 'truck:'
+/** Il fondo di un collo aperto è alto sette millimetri, meno dei segni a terra: senza alzarlo di tanto, l'anello del proprietario si vedrebbe dentro la scatola. */
+const OVER_MARKS = 0.012
 /** Un collo solo, a terra. */
 const ALONE: Shelving = { scale: 1, spots: new Float32Array(4), count: 1 }
 /** Un collo posato non è mai dritto: di quanto è girato in ogni posto dello scarico, in radianti. */
 const LAID = [0.05, -0.04, 0.02, -0.05, 0.03, -0.02]
-/** Un pezzo fuori dai ripiani, che si muove: chi lo porta riscrive il suo posto a ogni fotogramma. */
-export interface Loose { readonly product: CatalogId; readonly crate: boolean; x: number; y: number; z: number; turn: number; scale: number }
+/**
+ * Un pezzo fuori dai ripiani, che si muove: chi lo porta riscrive il suo posto a ogni fotogramma. `open`: è un collo aperto, con le falde alzate, e
+ * dentro si vedono tanti pezzi.
+ */
+export interface Loose { readonly product: CatalogId; readonly crate: boolean; x: number; y: number; z: number; turn: number; scale: number; open?: number }
 
 /** Dove prende le forme: di ognuna il modello, che c'è sempre, magari come scatola. */
 export type ShapeOf = (key: string) => Model
@@ -82,6 +88,8 @@ export class Goods {
   private readonly moving = new Map<string, Series>()
   private readonly rows = new Map<CatalogId, number>()
   private readonly loose = new Set<Loose>()
+  /** Come stanno i pezzi di un prodotto dentro il suo collo aperto. */
+  private readonly packed = new Map<CatalogId, Shelving>()
   private readonly stale = new Set<string>()
   private readonly landing = new Landing()
   private readonly packs: Material
@@ -190,12 +198,26 @@ export class Goods {
     for (const key of this.stale) this.fill(key)
     this.stale.clear()
     for (const series of this.moving.values()) series.clear()
-    for (const loose of this.loose) this.seriesFor(this.moving, keyOf(loose), loose.crate).add(this.copy(loose, loose.crate))
+    for (const loose of this.loose) {
+      const shown = loose.open === undefined ? loose : { ...loose, y: loose.y + OVER_MARKS }
+      this.seriesFor(this.moving, keyOf(loose), loose.crate).add(this.copy(shown, loose.crate))
+      if (loose.open) this.inside(shown, loose.open)
+    }
     for (const series of this.moving.values()) { series.done(); series.show(near) }
     for (const series of this.still.values()) series.show(near)
     return changed || settled
   }
 
+  /** I pezzi che si vedono in un collo aperto. */
+  private inside({ product, x, y, z, turn, scale }: Loose, units: number): void {
+    const capacity = getGoods(product).crate, before = this.packed.get(product), { scale: grown, spots, count } = before ?? layoutOf(this.shapeOf(keyOf({ product, crate: true, open: units })), 1, product, false, this.shapeOf(shapeKey(product)), capacity)
+    if (!before) this.packed.set(product, { scale: grown, spots, count })
+    const series = this.seriesFor(this.moving, shapeKey(product), false), cos = Math.cos(turn) * scale, sin = Math.sin(turn) * scale
+    for (let i = 0; i < drawn(units, capacity, count); i++) {
+      const [atX, atY, atZ, turned] = spots.subarray(i * 4, i * 4 + 4)
+      series.add(this.copy({ product, x: x + atX * cos + atZ * sin, y: y + atY * scale, z: z - atX * sin + atZ * cos, turn: turn + turned, scale: grown * scale }, false))
+    }
+  }
   private fill(key: string): void {
     let series = this.still.get(key)
     series?.clear()
@@ -243,8 +265,8 @@ export class Goods {
 }
 
 export const shapeKey = (product: CatalogId): string => `shapes/${getGoods(product).shape}`
-/** La forma di un pezzo, o del suo collo. */
-const keyOf = ({ product, crate }: { readonly product: CatalogId; readonly crate: boolean }): string => (crate ? `shapes/${crateFor(product)}` : shapeKey(product))
+/** La forma di un pezzo, o del suo collo, chiuso o aperto. */
+const keyOf = ({ product, crate, open }: { readonly product: CatalogId; readonly crate: boolean; readonly open?: number }): string => (crate ? `shapes/${crateFor(product)}${open === undefined ? '' : OPEN}` : shapeKey(product))
 const sameSpot = (a: Spot, b: Spot): boolean => a.x === b.x && a.z === b.z && a.turn === b.turn
 /** Di quanto la forma si adatta alle misure vere di un prodotto, senza ingrandirla. */
 export function stretch(product: CatalogId): readonly [width: number, depth: number, height: number] {

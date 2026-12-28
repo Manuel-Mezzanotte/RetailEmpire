@@ -108,6 +108,10 @@ export const reasons: ReasonTexts = {
   'store.nothing': 'Allo scarico non c’è niente',
   'putBack.nothing': 'Non hai niente in mano',
 
+  // la lista dei lavori: PA-128
+  'work.listed': 'In lista',
+  'work.full': 'La lista è piena',
+
   // strada, apertura e salto: PA-38, PA-64, PA-85
   'walk.noWay': 'Da qui non si arriva.',
   'open.nothing': 'Per aprire servono una cassa e le buste di carta.',

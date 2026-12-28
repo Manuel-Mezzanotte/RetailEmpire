@@ -70,6 +70,9 @@ export interface Reasons {
   readonly 'takeBack.nothing': NoData
   readonly 'store.nothing': NoData
   readonly 'putBack.nothing': NoData
+  // la lista dei lavori: PA-128
+  readonly 'work.listed': NoData                                               // si scrive sul pulsante, al posto del suo nome (SC-58)
+  readonly 'work.full': NoData
   // strada, apertura e salto
   readonly 'walk.noWay': NoData                                                // PA-38
   readonly 'open.nothing': NoData                                              // PA-127: mancano la cassa e le buste

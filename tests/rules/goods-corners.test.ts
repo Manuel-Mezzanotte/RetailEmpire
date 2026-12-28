@@ -97,22 +97,23 @@ test('ME-35, SC-131, SQ-156: di ciò che è rimasto tutto sul camion l’avviso 
   game.work({ kind: 'restock', furniture: rice, shelves: [1] })
   game.finish()
   game.pass(game.book.deliveries[0].arrives - game.book.now, () => 10_000)
-  // il riso, senza più un modulo suo, prende i tre posti dello scarico: 60 pacchi restano a bordo, e dietro di loro il couscous e le buste
-  assert.equal(dock(game), '24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 10 rice, 10 rice, 10 rice')
-  assert.equal(aboard(game), '60 rice, 12 couscous, 100 paper-bags')
-  assert.equal(says(), 'couscous aboard, buste aboard')
-  // i cinque colli di penne stanno nei due moduli; con i tre di latte ce ne sono sei allo scarico; gli altri otto sono a bordo
-  assert.deepEqual([...game.book.arrived.values()].at(-1), { crates: 19, stockroom: 5, dock: 6 })
+  // il riso, senza più un modulo suo, prende i tre posti dello scarico: 60 pacchi restano a bordo, e dietro di loro il couscous. Le buste no: in
+  // negozio non ce n'è altre, e hanno il loro posto (ME-35)
+  assert.equal(dock(game), '24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 10 rice, 10 rice, 10 rice, 100 paper-bags')
+  assert.equal(aboard(game), '60 rice, 12 couscous')
+  assert.equal(says(), 'couscous aboard, buste restock')
+  // i cinque colli di penne stanno nei due moduli; con i tre di latte e le buste ce ne sono sette allo scarico; gli altri sette sono a bordo
+  assert.deepEqual([...game.book.arrived.values()].at(-1), { crates: 19, stockroom: 5, dock: 7 })
   // il riso va in sala un collo alla volta. Lo scaffale ne tiene 80 e ne ha 10: sette viaggi, e scendono gli ultimi sei colli e il couscous
   game.work({ kind: 'restock', furniture: rice, shelves: [1] })
   game.finish()
-  assert.deepEqual([dock(game), aboard(game)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 12 couscous, 10 rice, 10 rice', '100 paper-bags'])
-  assert.equal(says(), 'couscous restock, buste aboard')
+  assert.deepEqual([dock(game), aboard(game)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 12 couscous, 10 rice, 10 rice, 100 paper-bags', ''])
+  assert.equal(says(), 'couscous restock, buste restock')
   game.work({ kind: 'restock', furniture: other, shelves: [1] })
-  assert.equal(says(), 'couscous coming, buste aboard')
+  assert.equal(says(), 'couscous coming, buste restock')
   game.finish()
-  // il posto del couscous va alle buste, e con quelle il camion è vuoto
-  assert.deepEqual([dock(game), aboard(game)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, 100 paper-bags, 10 rice, 10 rice', ''])
+  // le buste restano dove sono: il posto del couscous è libero per altra merce
+  assert.deepEqual([dock(game), aboard(game)], ['24 fresh-milk, 24 fresh-milk, 24 fresh-milk, -, 10 rice, 10 rice, 100 paper-bags', ''])
   assert.equal(says(), 'buste restock')
   game.end()
 })

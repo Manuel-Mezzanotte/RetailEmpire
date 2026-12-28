@@ -9,6 +9,7 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { ACTION, NONE } from '../../src/shared/frame'
 import type { Order } from '../../src/stand-in/world'
+import { openReady } from '../../src/ready'
 import { RealShop } from '../../src/stand-in/world'
 import type { PeopleModel, Point } from '../../src/world/model'
 import { turnBetween } from '../../src/world/motion'
@@ -194,6 +195,8 @@ test('ME-51, AS-99: «Riporta in magazzino»: apre un collo accanto a sé, ci me
 
 /** Il collo più grande: 52 centimetri per 38, alto 38 (modelli.md, 7). Mezza persona, di fianco: 22. */
 const LARGE = { side: 0.26, ahead: 0.19, high: 0.38 }, HALF_BODY = 0.22
+/** Le falde alzate: dal bordo vanno in su e in fuori, fin qui. */
+const FLAPS = { high: 0.57, out: 0.076 }
 /** L'anta com'è adesso, vicino a terra: i suoi punti nel negozio, uno ogni pochi centimetri. */
 function leafOf(shop: Working, slot: number, part: number, much: number): readonly Point[] {
   const kept = shop.furniture.get(slot)
@@ -219,10 +222,11 @@ test('AS-89, AS-99: il collo a terra non tocca muri, arredi, l’anta che si apr
     { name: 'con un arredo alle spalle', pieces: [['wall-shelf-small', 6, 4, S], ['wall-shelf-small', 6, 2, S], rack], shelf: 1, stand: [6, 3], place: [0.52, 0.12] },
     { name: 'fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...DRY], shelf: 1, stand: [2, 3], place: [0, 0.52] },
     { name: 'davanti a una gondola, dove sta più indietro', pieces: [['gondola-small', 6, 5, S], rack], shelf: 1, stand: [6, 6], place: [0.4, 0.4], passing: true },
-    { name: 'con la cerniera a sinistra', pieces: [['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.52, 0.56], passing: true },
-    { name: 'con la cerniera a destra', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 8, stand: [7, 3], place: [0.52, 0.56], passing: true },
-    { name: 'con la cerniera contro il muro', pieces: COLD, shelf: 3, stand: [2, 3], place: [0.52, 0.68] },
-    { name: 'davanti a un’anta, fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...COLD], shelf: 3, stand: [2, 3], place: [0, 0.8] },
+    { name: 'con la cerniera a sinistra', pieces: [['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.48, 0.63], passing: true },
+    { name: 'con la cerniera a sinistra, e l’anta più lunga', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [-0.48, 0.63], passing: true },
+    { name: 'con la cerniera a destra', pieces: [['fridge-double-door', 6, 2, S], cold], shelf: 8, stand: [7, 3], place: [0.48, 0.63], passing: true },
+    { name: 'con la cerniera contro il muro', pieces: COLD, shelf: 3, stand: [2, 3], place: [0.52, 0.84] },
+    { name: 'davanti a un’anta, fra un muro e un arredo', pieces: [['wall-shelf-small', 3, 3, S], ...COLD], shelf: 3, stand: [2, 3], place: [0, 0.9] },
     { name: 'davanti a un’anta, con un arredo alle spalle', pieces: [['wall-shelf-small', 6, 4, S], ['fridge-single-door', 6, 2, S], cold], shelf: 3, stand: [6, 3], place: [1, 0] },
   ]
   for (const { name, pieces, shelf, stand, place: [right, back], passing } of cases) {
@@ -239,13 +243,17 @@ test('AS-89, AS-99: il collo a terra non tocca muri, arredi, l’anta che si apr
       // guarda a nord: la sua destra è a est, e dietro è a sud
       assert.deepEqual([crate.x - (col - 0.5), crate.z - (line - 0.5), crate.y].map((value) => Math.round(value * 1000) / 1000), [right, back, 0], `${name}: è in un altro posto`)
       if (looked++ % 3) return
-      const inside = ([x, , z]: Point): boolean => Math.abs(x - crate.x) < LARGE.side && Math.abs(z - crate.z) < LARGE.ahead, what = `${name}, dopo ${shop.since().toFixed(2)} secondi`
-      assert.ok(!bodies.below(row, LARGE.high).some(inside), `${what}: ci passa attraverso con le gambe`)
-      for (const [part, much] of leaves) { assert.ok(!leafOf(shop, slot, part, much).some(inside), `${what}: l’anta ci passa attraverso`); widest = Math.max(widest, much) }
+      const inside = ([x, y, z]: Point): boolean => {
+        const wide = Math.abs(x - crate.x), long = Math.abs(z - crate.z), out = y > LARGE.high ? ((y - LARGE.high) / (FLAPS.high - LARGE.high)) * FLAPS.out : 0
+        return (y > LARGE.high ? y < FLAPS.high && (wide > LARGE.side || long > LARGE.ahead) : true) && ((wide < LARGE.side + out && long < LARGE.ahead) || (wide < LARGE.side && long < LARGE.ahead + out))
+      }, what = `${name}, dopo ${shop.since().toFixed(2)} secondi`
+      assert.ok(!bodies.below(row, FLAPS.high).some(inside), `${what}: ci passa attraverso con le gambe`)
+      for (const [part, much] of leaves) { assert.ok(!leafOf(shop, slot, part, much).some(([x, , z]) => inside([x, 0, z]) || inside([x, FLAPS.high - 0.001, z])), `${what}: l’anta ci passa attraverso`); widest = Math.max(widest, much) }
     })
     assert.ok(looked > 30, `${name}: guardato per ${looked} fotogrammi`)
     assert.equal(widest, doored ? 1 : 0, `${name}: aperta fino a ${widest}`)
-    if (passing) assert.ok(Math.max(Math.abs(right) + LARGE.side, back + LARGE.ahead) <= 1 - HALF_BODY, `${name}: chi passa accanto ci inciampa`)
+    // dietro un'anta il collo deve stare oltre la sua punta: lì chi passa lo può sfiorare, di quattro centimetri al massimo
+    if (passing) assert.ok(Math.max(Math.abs(right) + LARGE.side, back + LARGE.ahead) <= 1 - HALF_BODY + (doored ? 0.04 : 0), `${name}: chi passa accanto ci inciampa`)
   }
 })
 
@@ -266,7 +274,9 @@ test('ME-65: se gli si chiede altro rimette i pezzi sul ripiano: appoggia il col
   toShelf(state, other, 1, 'rice', 1)
   toDock(state, 0, 'rice', 10)
   standAt(state, 2, 3)
-  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
+  // «Fallo subito»: il lavoro chiesto dopo passa davanti a quello che sta facendo (PA-128)
+  const first: Command = { do: 'owner.sort', get task() { return state.tasks[1].id }, get before() { return state.tasks[0].id } }
+  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)], [1.9, first]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
   let puts = 0, before = 20
   const seen: number[] = []
   shop.run(9, () => {
@@ -327,11 +337,12 @@ test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e ar
     if (!back) toHand(state, product, units)
     standAt(state, ...stand)
     const shop = await working(state, [ASKED, back ? takeBack(its, shelf) : restock(its, shelf)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === its)?.slot ?? NONE
-    const seen: number[] = [], spot = (): Point => { const at = shop.goods.spotOf(slot, shelf, Math.max(1, shop.seen(slot, shelf))); assert.ok(at); return [at.x, at.y, at.z] }
+    const inside: number[] = [], seen: number[] = [], spot = (): Point => { const at = shop.goods.spotOf(slot, shelf, Math.max(1, shop.seen(slot, shelf))); assert.ok(at); return [at.x, at.y, at.z] }
     let left = shop.seen(slot, shelf), its1: Loose | null = null, before: Point | null = null, from = spot(), flown = 0
     shop.run(5, () => {
       const what = `${name}, dopo ${shop.since().toFixed(2)} secondi`, now = [...shop.loose].filter(({ crate }) => !crate), [one = null] = now, box = shop.held()[0], units = shop.seen(slot, shelf)
       assert.ok(now.length <= 1, `${what}: si vedono ${now.length} pezzi per aria`)
+      if (box?.open !== undefined && box.open !== inside.at(-1)) inside.push(box.open)
       // sparisce dov'è arrivato: sul ripiano, proprio quando il numero cambia; o nel collo
       if (its1 && before && one !== its1) assert.ok(back ? box && far(before, [box.x, box.y, box.z]) < 0.25 : units !== left && far(before, spot()) < 0.06, `${what}: è sparito a mezz’aria`)
       if (units !== left) { seen.push(units); if (!back) assert.ok(its1, `${what}: compaiono pezzi, e in mano non aveva niente`) }
@@ -349,6 +360,8 @@ test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e ar
       if (units) from = spot()
     })
     assert.deepEqual([seen, flown], [shown, shown.length], name)
+    // nel collo a terra se ne vedono tanti quanti ne mancano al ripiano; se lo tocca prima della prima presa, anche il collo pieno
+    assert.deepEqual(back ? inside : inside.filter((left) => left !== units), back ? [0, units] : shown.map((there) => units + 1 - there), `${name}: dentro il collo`)
     assert.equal(its1, null, name)
   }
 })
@@ -397,7 +410,7 @@ test('negozio-3d, 7.5: su ogni arredo la mano si ferma davanti al pezzo, mai den
 test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse con la mano, e all’altezza del pezzo', async () => {
   const shop = await runningShop(), model = await people(), bodies = bodiesOf(shop.cast, model), { motion, rows, shop: play } = shop.play, touched = new Set<string>(), sizes: number[] = [], sides: number[] = [], before = new Map<string, number>()
   // nella fase 1 sono tutti alti uguali: qui uno sì e uno no è alto il 92%, e gli altri il 106%
-  const everyone = (shop.cast as unknown as { readonly all: ReadonlyMap<number, { tall: number }> }).all, sizeOfRow = (row: number): number => (row % 2 ? 0.92 : 1.06)
+  const everyone = (shop.cast as unknown as { readonly all: ReadonlyMap<number, { tall: number; readonly passer: { readonly placeX: number; readonly placeZ: number } }> }).all, sizeOfRow = (row: number): number => (row % 2 ? 0.92 : 1.06)
   shop.run(100, () => {
     for (const [row, one] of everyone) one.tall = sizeOfRow(row)
     for (const row of rows.values()) {
@@ -412,6 +425,9 @@ test('negozio-3d, 7.5: anche chi è basso, o alto, arriva al filo dell’asse co
       const product = play.furniture.get(slot)?.now.shelves[shelf - 1].product, size = sizeOfRow(row)
       if (!product) continue
       const [, palm] = bodies.palms(row), { out, side, high } = fromGoods(shop, slot, shelf, product, left, palm, motion.restYaw(row), size), aside = Math.hypot(motion.asideX(row), motion.asideZ(row))
+      // davanti c'era già un altro: sta un passo più in là, e l'ultimo pezzetto lo fa il pezzo. Dentro la merce non ci va mai
+      const { placeX, placeZ } = everyone.get(row)?.passer ?? assert.fail()
+      if (placeX || placeZ) { assert.ok(out > -0.012 && out < 0.12, `chi sta di lato ha la mano a ${out.toFixed(3)} metri dalla merce`); continue }
       sizes.push(size)
       if (aside < 0.129) sides.push(side)
       assert.ok(Math.abs(out) < 0.012, `alto ${size}: la mano è ${Math.abs(out).toFixed(3)} metri ${out < 0 ? 'dentro la' : 'lontana dalla'} merce`)
@@ -476,4 +492,19 @@ test('AS-89: la chiave si vede in mano solo mentre monta', async () => {
     assert.equal(again.wearing('wrench'), build ? 1 : 0, `a ${(motion.start(row)).toFixed(2)}, ${build ? 'monta senza chiave' : 'ha ancora la chiave'}`)
   })
   assert.ok(builds > 600 && walks > 60, `ha montato per ${builds} fotogrammi, e fatto altro per ${walks}`)
+})
+
+test('ME-63, AS-99: chi monta un arredo con un collo in mano lo appoggia a terra chiuso, e alla fine lo riprende', async () => {
+  const state = openReady('first-furniture'), parcel = state.furniture.find((one) => one.state === 'parcel')
+  assert.ok(parcel, 'nella partita pronta non c’è più niente da montare')
+  toHand(state, 'rice', 10)
+  const shop = await runningShop(0, new RealShop(state, [[ASKED, work({ kind: 'build', furniture: parcel.id })]])), { play: { motion, rows, shop: { people } } } = shop, seen: string[] = []
+  const row = [...people.values()].flatMap(({ who, person }) => (person.kind === 'owner' ? rows.get(who) ?? [] : []))[0]
+  shop.run(20, () => {
+    const [crate] = shop.loose, now = `${crate.y > 0.1 ? 'in braccio' : 'a terra'}, ${crate.open === undefined ? 'chiuso' : 'aperto'}`
+    if (motion.action(row) === ACTION.build && now !== seen.at(-1)) seen.push(now)
+  })
+  // la discesa dura un terzo di secondo
+  assert.deepEqual(seen, ['in braccio, chiuso', 'a terra, chiuso'])
+  assert.ok([...shop.loose].every(({ y }) => y > 0.6), 'finito di montare lo ha di nuovo in braccio')
 })

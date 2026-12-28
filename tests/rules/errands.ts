@@ -22,6 +22,13 @@ export const assign = (furniture: Id, shelves: readonly number[], product: Catal
 /** Dà i cartellini ai primi ripiani, o moduli, di un arredo. */
 export const label = (state: State, furniture: Id, ...products: readonly (CatalogId | null)[]): void =>
   products.forEach((product, index) => { must(state, assign(furniture, [index + 1], product)) })
+/** Smette quello che fa, qualunque cosa sia, e fa questo: la lista resta con un lavoro solo. */
+export function instead(state: State, command: Command): void {
+  must(state, { do: 'owner.stop' })
+  must(state, command)
+}
+/** «Fallo subito» sull'ultimo lavoro della lista: passa davanti a tutti (PA-128). */
+export const doNow = (state: State): void => { must(state, { do: 'owner.sort', task: state.tasks.at(-1)!.id, before: state.tasks[0].id }) }
 /** Il proprietario comincia da qui. */
 export const standAt = (state: State, col: number, row: number): void => { ownerOf(state).cell = cellNumber(at(col, row)) }
 /** Un secondo che lavora, come ce ne saranno dalla fase 3. Va tolto prima di `sound` se non ha niente da fare: solo il proprietario può stare fermo. */

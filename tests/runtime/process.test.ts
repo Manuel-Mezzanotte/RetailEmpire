@@ -32,7 +32,7 @@ test('PA-44: in pausa un ordine vale e si vede subito; il lavoro comincia quando
   assert.ok(message.kind === 'frame')
   const { step, now, paused, count, changes } = message.frame
   assert.deepEqual([step, now, paused, count], [1, SEVEN, true, 0])
-  assert.deepEqual(changes.map((change) => [change.is, change.is === 'path' && change.cells.length]), [['path', 17]])
+  assert.deepEqual(changes.map((change) => [change.is, change.is === 'path' && change.cells.length]), [['path', 10]])
   assert.equal(rules.running, false)
   assert.equal(state.now, SEVEN)
 })
@@ -100,7 +100,7 @@ test('dopo un «resync» i messaggi continuano dall’ultimo numero, e nessuna n
   const lost = only('frame').frame.step
   say({ kind: 'resync' })
   const { snapshot } = only('snapshot')
-  assert.deepEqual([snapshot.step, snapshot.now, snapshot.count, snapshot.path.length, snapshot.paused], [lost, SEVEN + 100, 1, 16, false])
+  assert.deepEqual([snapshot.step, snapshot.now, snapshot.count, snapshot.path.length, snapshot.paused], [lost, SEVEN + 100, 1, 9, false])
   rules.run(1, 1)
   const { frame } = only('frame')
   assert.deepEqual([frame.step, frame.count, frame.changes], [lost + 1, 0, []])
@@ -121,7 +121,7 @@ test('ciò che si salva si riapre uguale e continua come se non si fosse mai chi
   const again = nodeRules()
   again.say(reopen(bytes))
   const opened = again.only('opened')
-  assert.deepEqual([opened.page, opened.snapshot.now, opened.snapshot.paused, opened.snapshot.path.length], [PAGE, SEVEN + 500, true, 15])
+  assert.deepEqual([opened.page, opened.snapshot.now, opened.snapshot.paused, opened.snapshot.path.length], [PAGE, SEVEN + 500, true, 8])
   again.order(pause(false))
   for (let i = 0; i < 100; i++) { rules.run(1, 1); again.rules.run(1, 1) }
   again.say({ kind: 'save', n: 1, page: PAGE })

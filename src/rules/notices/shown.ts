@@ -3,7 +3,7 @@ import { FRESH_NOTICE, MINUTE, PAPER_BAGS } from '../../catalog'
 import { cellFrom, type CatalogId, type Cell, type Id } from '../../shared/basics'
 import type { GoTo, Notice, NoticeLevel } from '../../shared/notices'
 import type { Bell } from '../../shared/pages/bar'
-import type { NoticeState, RemedyState, State } from '../state'
+import type { NoOrderState, NoticeState, RemedyState, State } from '../state'
 import { isOpen, levelOf, nextStep } from './notices'
 import { displaysOf } from './troubles'
 
@@ -31,8 +31,8 @@ export function bellOf(state: State): Bell {
 /** Dove porta un clic. Uno finito può non portare più da nessuna parte, se l'arredo non c'è più. */
 function wayTo(state: State, notice: NoticeState): GoTo {
   switch (notice.code) {
-    case 'checkout.bags': return notice.data.then === 'serve' ? toPiece(state, notice.data.other.id) : whereToGet(state, notice.data, PAPER_BAGS) ?? toPiece(state, notice.about)
-    case 'product.missing': return whereToGet(state, notice.data, notice.about) ?? toMissing(state, notice.about)
+    case 'checkout.bags': return notice.data.then === 'serve' ? toPiece(state, notice.data.other.id) : whereToGet(state, notice.data.then, PAPER_BAGS) ?? toPiece(state, notice.about)
+    case 'product.missing': return whereToGet(state, notice.data.then, notice.about) ?? toMissing(state, notice.about)
     case 'shop.nothingToSell': {
       const [first] = displaysOf(state)
       return first ? { furniture: first.id } : { page: { page: 'build' } }
@@ -43,8 +43,11 @@ function wayTo(state: State, notice: NoticeState): GoTo {
     case 'day.closed': return { page: { page: 'account', of: notice.data.day } }
   }
 }
-/** Se della merce non c'è da occuparsi dove manca: è da ordinare, o aspetta sul camion che allo scarico si faccia posto. */
-const whereToGet = (state: State, { then }: RemedyState, product: CatalogId): GoTo | null => (then === 'order' ? toGoods(product) : then === 'aboard' ? toDock(state) : null)
+/** Se della merce non c'è da occuparsi dove manca: è da ordinare, o aspetta che allo scarico si faccia posto. */
+function whereToGet(state: State, then: (RemedyState | NoOrderState)['then'], product: CatalogId): GoTo | null {
+  if (then === 'order' || then === 'tooPoor') return toGoods(product)
+  return then === 'aboard' || then === 'makeRoom' ? toDock(state) : null
+}
 /** La sua scheda, dove c'è «Ordina» (SC-160). */
 export const toGoods = (product: CatalogId): GoTo => ({ page: { page: 'product', of: product } })
 /** Dove manca: il suo ripiano in sala, o la sua scheda se non ne ha uno. È anche il «Portami lì» del conto di un giorno (CL-98). */

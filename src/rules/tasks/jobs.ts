@@ -28,6 +28,6 @@ export const whyNotWork = (state: State, person: PersonState, work: OwnerWork): 
 /** I ripiani di un incarico che nasce adesso. */
 export const toFillFor = (state: State, person: PersonState, work: OwnerWork): readonly Stay[] => getJob(work).toFill(state, person, work)
 /** Il viaggio che un incarico chiede adesso: lo stesso di prima, finché va bene. */
-export const tripFor = (state: State, person: PersonState, { work, trip, toFill }: TaskState): Trip | null => getJob(work).trip(state, person, work, trip, toFill)
+export const tripFor = (state: State, person: PersonState, { work, trip, toFill }: TaskState): Trip | null => getJob(work).trip(state, person, work, trip, toFill ?? [])
 export const nextFor = (state: State, person: PersonState, { work, trip }: TaskState): Next => getJob(work).next(state, person, work, trip)
 export const ownWork = (work: OwnerWork): OwnerWork => getJob(work).own(work)
