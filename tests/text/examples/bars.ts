@@ -24,6 +24,7 @@ export const bars: Examples<typeof texts.it> = {
       remove: [{ from: 480, to: 780 }],
       arriving: [{ crates: 2, parcels: 0 }, { crates: 1, parcels: 0 }, { crates: 0, parcels: 1 }, { crates: 2, parcels: 3 }],
       toBuild: [{ toBuild: 1 }, { toBuild: 3 }],
+      tasks: [{ tasks: 1 }, { tasks: 11 }],
       until: [{ at: 480_000 }],
     },
   },

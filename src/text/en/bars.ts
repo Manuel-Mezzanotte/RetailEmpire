@@ -50,6 +50,7 @@ export const bars: typeof italian = {
       arriving: ({ crates, parcels }) =>
         `Meanwhile, ${[crates > 0 && plural(crates, '1 crate', `${count(crates)} crates`), parcels > 0 && plural(parcels, '1 piece of furniture', `${count(parcels)} pieces of furniture`)].filter(Boolean).join(' and ')} ${plural(crates + parcels, 'arrives', 'arrive')}.`,
       toBuild: ({ toBuild }) => plural(toBuild, '1 package is still to be assembled.', `${count(toBuild)} packages are still to be assembled.`),
+      tasks: ({ tasks }) => plural(tasks, 'There’s 1 job on the list.', `There are ${count(tasks)} jobs on the list.`),
       until: ({ at }) => `Until ${hour(at)}`,
       arrived: 'Arrived',
       built: 'Assembled',

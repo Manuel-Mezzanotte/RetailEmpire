@@ -30,6 +30,10 @@ export const ALWAYS_NEEDED = 40_000                                     // CL-14
 
 /** La lista dei primi giorni: al massimo due articoli, metà delle volte uno. Su dieci, nove si scelgono fra ciò che ha un ripiano. */
 export const FIRST_LIST = { items: 2, fromShelves: 9, outOf: 10 } as const   // CL-40
+/** Con almeno tanti prodotti che hanno un ripiano in sala la lista si allunga: al massimo tre articoli, un terzo delle volte ciascuno. */
+export const LONGER_LIST = { products: 4, items: 3 } as const           // CL-12
+/** Di ogni articolo si vogliono al massimo tanti pezzi: metà delle volte uno, metà due. */
+export const MOST_UNITS = 2                                             // CL-12
 
 /** Chi voleva venire in questo tempo prima dell'apertura arriva, a caso, in altrettanto tempo dopo. */
 export const HALF_HOUR: Time = minutes(30)                              // CL-17

@@ -66,7 +66,7 @@ test('formati.md, 6: «Apertura» è la finestrella disegnata in SC-133', () => 
   assert.deepEqual(can, { open: null, close: { code: 'impossible' }, skip: null })
   assert.deepEqual(skips.map((one) => [hour(one.at), one.passed, one.crates, one.parcels, one.toBuild]), ['08:00', '07:30', '07:00', '05:00'].map((when) => [when, false, 2, 1, 1]))
   // è sabato sera, giorno 34, e il lunedì dopo è il 36
-  assert.deepEqual([dayOf(at), ...skips.map((one) => dayOf(one.at))], [34, 36, 36, 36, 36])
+  assert.deepEqual([dayOf(at), ...skips.map((one) => dayOf(one.at)), ...skips.map(({ days }) => days)], [34, 36, 36, 36, 36, 2, 2, 2, 2])
   // al primo minuto di una partita sono le 07:00: si può saltare solo a ciò che deve ancora venire (PA-78)
   assert.deepEqual(opening.empty.skips.map((one) => [one.before, hour(one.at), one.passed]), [[0, '08:00', false], [30, '07:30', false], [60, '07:00', true], [180, '05:00', true]])
   assert.equal(sayCard(opening.empty.says, 'it'), 'Chiuso. La prima volta si apre a mano.')

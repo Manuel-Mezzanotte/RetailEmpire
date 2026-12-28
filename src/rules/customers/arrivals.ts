@@ -101,10 +101,10 @@ function setOff(state: State, visit: Visit): void {
   const { visits, seed } = state
   if (!visits.photo || visits.photo.asked.length === 0) visits.photo = photograph(state)
   const list = listOf(seed, visit, visits.photo)
-  if (!list.some((product) => accepts(state, visit, product, Math.min(priceOf(state, product), getProduct(product).price)))) return
+  if (!list.some(({ product }) => accepts(state, visit, product, Math.min(priceOf(state, product), getProduct(product).price)))) return
   const person = enter(state, {
     kind: 'customer', look: visit.group % LOOKS, wardrobe: WARDROBE, cell: wayInTo(planOf(state)), facing: TO_THE_SHOP,
-    visit: { ...visit, list: list.map((product) => ({ product, units: 1, went: null })), taken: [], aim: null, moment: null, leaving: false },
+    visit: { ...visit, list: list.map((article) => ({ ...article, went: null })), taken: [], aim: null, moment: null, leaving: false },
   })
   setWake(state, 'person', person, state.now)
 }
