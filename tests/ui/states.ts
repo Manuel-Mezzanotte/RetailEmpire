@@ -56,6 +56,24 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await look(page, 'gli avvisi')
     await openTablet(page)
     await look(page, 'gli arredi')
+    await button(page, /^(Strutture|Structure)$/).click()
+    await look(page, 'i pezzi di muro')
+    await anyTablet(page).getByRole('listitem').nth(3).getByRole('button').click()
+    const pieces = page.getByRole('list', { name: /^(I pezzi di muro|Wall pieces)$/ }).getByRole('button')
+    await pieces.nth(4).waitFor()
+    // sulla facciata, a sinistra dell'ingresso; il secondo copre il primo
+    for (const at of [3, 1]) {
+      await pieces.nth(at).click()
+      await page.mouse.move(300, 440)
+      await page.mouse.move(304, 444)
+      await page.mouse.click(304, 444)
+    }
+    await look(page, 'la barra dei muri')
+    // il tablet si riapre dov'era: in «Strutture»
+    await page.keyboard.press('1')
+    await button(page, /^(Tutto|All)$/).click()
+    await anyTablet(page).getByRole('listitem').nth(7).waitFor()
+    await whereStill(anyTablet(page))
     await openItem(page)
     await look(page, 'la pagina di un arredo')
     await page.keyboard.press('Enter')

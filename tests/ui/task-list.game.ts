@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { button, inShop, status, tablet, take } from './shop-page'
+import { button, inShop, point, status, tablet, take } from './shop-page'
 
 /** Tre lavori e «Servi»: il primo è quello in corso. */
 const FOUR = ['Riporta in magazzino: Scaffale a parete grande 1', 'Riporta in magazzino: Gondola doppia piccola 1', 'Rifornisci tutti: Couscous', 'Servi: Cassa 1'] as const
@@ -123,4 +123,37 @@ test('SC-231: se le regole dicono di no l’ordine torna quello di prima, e il m
     await waitFor(page, FOUR)
     assert.equal(await status(page).innerText(), 'aperta')
   }, 'tasks=4&refuse=yes')
+})
+
+test('PA-32, PA-33, PA-128: nel gioco vero: tre «Monta» uno dopo l’altro si mettono in lista, e finito uno passa da solo al prossimo; quello interrotto riprende da dov’era', async () => {
+  await inShop(async (page) => {
+    const build = async (col: number, row: number): Promise<void> => {
+      const { x, y } = await point(page, col, row)
+      await page.mouse.click(x, y)
+      await button(page, 'Monta').click()
+    }
+    const [small, other, gondola] = ['Monta: Scaffale a parete piccolo 1', 'Monta: Scaffale a parete piccolo 2', 'Monta: Gondola doppia piccola 1']
+    await page.keyboard.press('Space')
+    await build(2, 2)
+    await build(3, 2)
+    await waitFor(page, [small, other])
+    // chi è già in lista lo dice sul suo pulsante
+    await page.getByRole('button', { name: 'In lista' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'In lista' }).isEnabled(), false)
+    await build(4, 5)
+    await page.keyboard.press('Escape')
+    await waitFor(page, [small, other, gondola])
+    // comincia a montare, poi un altro gli passa davanti: diventa il secondo
+    await page.waitForTimeout(4_000)
+    await tile(page, other).click()
+    await waitFor(page, [other, small, gondola])
+    // quindici minuti di montaggio, cioè quindici secondi: poi tocca al prossimo
+    const until = Date.now() + 40_000
+    while ((await inOrder(page)).length > 2 && Date.now() < until) await page.waitForTimeout(100)
+    assert.deepEqual(await inOrder(page), [small, gondola])
+    // di quello interrotto restano solo i minuti che mancavano; resta la gondola sola, che non aspetta più niente
+    const since = Date.now()
+    await list(page).waitFor({ state: 'detached', timeout: 25_000 })
+    assert.ok(Date.now() - since < 15_000, `ci ha messo ${Date.now() - since} ms: ha ricominciato da capo`)
+  }, 'rules=real&game=first-furniture')
 })

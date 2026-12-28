@@ -11,6 +11,7 @@ import { planOf } from '../plan/plan'
 import { roadsTo, stepsFrom } from '../plan/roads'
 import { findById, getById, type FurnitureState, type LineState, type PersonState, type Scanning, type State } from '../state'
 import { begin } from '../tasks/gestures'
+import { underway } from '../tasks/list'
 import { setWake } from '../time/wakes'
 import { show, tell } from '../view/news'
 import { stepOn } from '../walk/walk'
@@ -93,7 +94,7 @@ export function isInPlace(state: State, person: PersonState): boolean {
 
 /** Aperta: qualcuno ci serve, o ci sta andando, e ha almeno una busta (CL-160). */
 export const isServed = (state: State, checkout: FurnitureState): boolean =>
-  bagsIn(checkout) > 0 && state.tasks.some(({ work }) => work.kind === 'serve' && work.station === checkout.id)
+  bagsIn(checkout) > 0 && underway(state).some(({ work }) => work.kind === 'serve' && work.station === checkout.id)
 /** Quale cassa viene prima: 0 una aperta, 1 una che ha le buste ma nessuno che serve, 2 una che non ne ha più (CL-90, CL-160). */
 const rankOf = (state: State, checkout: FurnitureState): number => (bagsIn(checkout) === 0 ? 2 : isServed(state, checkout) ? 0 : 1)
 
@@ -153,7 +154,7 @@ function waitHere(state: State, person: PersonState, line: LineState): void {
 }
 /** Tocca a un cliente: chi serve lì e stava aspettando se ne accorge. */
 function callCashier(state: State, checkout: Id): void {
-  for (const { who, work } of state.tasks) if (work.kind === 'serve' && work.station === checkout) {
+  for (const { who, work } of underway(state)) if (work.kind === 'serve' && work.station === checkout) {
     const cashier = getById(state.people, who, 'chi serve')
     if (cashier.wake === null) setWake(state, 'person', cashier, state.now)
   }

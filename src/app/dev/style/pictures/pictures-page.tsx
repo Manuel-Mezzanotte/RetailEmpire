@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BUILT_PHASE, FURNITURE, PRODUCTS, SUPPLIES, asWritten } from '@/catalog'
+import { BUILT_PHASE, FURNITURE, PRODUCTS, STRUCTURE, SUPPLIES, asWritten } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import symbols from '@/shared/symbols/shop.json'
 import { TINTS } from '@/shared/tints'
@@ -12,9 +12,11 @@ import { createStudio } from '@/world'
 const COMPANY = [24, 25, 26, 27, 28, 29]
 /** Gli arredi di «Costruisci», nell'ordine del catalogo: quelli di una famiglia stanno vicini, e si confrontano le misure. */
 const BUILT = asWritten(FURNITURE.filter(({ phase, stands }) => phase <= BUILT_PHASE && stands !== 'yard'))
+/** I pezzi di muro, per «Strutture». */
+const WALLS = asWritten(STRUCTURE.filter(({ paidBy, phase }) => paidBy.includes('edge') && phase <= BUILT_PHASE))
 /** Ciò che si compra in «Ordina»: i prodotti, reparto per reparto, e i materiali. */
 const SOLD = [...asWritten(PRODUCTS.filter(({ phase }) => phase <= BUILT_PHASE)), ...SUPPLIES.filter(({ phase }) => phase <= BUILT_PHASE)]
-const TILES = [...BUILT, ...SOLD], ALL = [...asWritten(FURNITURE), ...asWritten(PRODUCTS), ...SUPPLIES]
+const TILES = [...BUILT, ...WALLS, ...SOLD], ALL = [...asWritten(FURNITURE), ...asWritten(PRODUCTS), ...SUPPLIES]
 type Language = Parameters<Studio['draw']>[1]['language']
 
 /** Da dove si parte: ciò che c'è scritto nell'indirizzo. */

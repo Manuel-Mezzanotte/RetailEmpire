@@ -73,7 +73,8 @@ class Easel {
       await Promise.all([fromNetwork(loadFonts), this.library.want({ shapes: [shapeKey(model)], sheets: true })])
       return this.ready().pack(this.library, company, model, language, size)
     }
-    return this.ready().blank(company, size)
+    await this.library.want({ building: true })
+    return this.ready().wall(this.library, company, model, size)
   }
   private ready(): Card {
     // mentre si scaricava, la pagina può essersi chiusa: una scheda grafica occupata adesso non la libererebbe più nessuno
@@ -117,6 +118,11 @@ class Card {
     const pedestal = this.standing(), press = new Press((key) => library.shape(key), library.sheets)
     pedestal.showPack(library.shape(shapeKey(id)), id, inShop(press.colors(id), id, false, company), (pen) => { press.pack(pen, id, language, SHEET) })
     return this.picture(pedestal.scene, pedestal.eye, size)
+  }
+  /** Un pezzo di muro. Le altre voci di «Strutture» non hanno ancora la loro forma. */
+  wall(library: Library, company: Company, id: CatalogId, size: Size): Promise<Blob> {
+    const pedestal = this.standing()
+    return pedestal.showWall(library.building, id, company) ? this.picture(pedestal.scene, pedestal.eye, size) : this.blank(company, size)
   }
   private standing(): Pedestal { return this.pedestal ??= new Pedestal(LEVEL, this.reflections, new Layers(this.gl, SHEET, 1)) }
   /** Ciò che non ha ancora la sua miniatura: un riquadro del colore del negozio. */

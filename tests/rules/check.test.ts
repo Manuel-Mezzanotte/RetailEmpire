@@ -10,7 +10,7 @@ import { enter } from '../../src/rules/people/people'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { planOf } from '../../src/rules/plan/plan'
 import { whyNotPlay } from '../../src/rules/possible'
-import { newId, type CauseTotal, type LedgerRow, type NoticeState, type VisitState } from '../../src/rules/state'
+import { newId, type CauseTotal, type LedgerRow, type NoticeState, type TaskState, type VisitState } from '../../src/rules/state'
 import { setWake } from '../../src/rules/time/wakes'
 import { planChanged } from '../../src/rules/walk/plan-changed'
 import { COLUMNS, ROWS, cellNumber, type Facing, type Place } from '../../src/shared/basics'
@@ -383,7 +383,15 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
     assert.deepEqual(found(shop.state), rules, what)
   }
   breaks('un incarico di chi non c’è', ['PA-32', 'CO-64'], ({ task }) => { Object.assign(task, { who: 999 }) })
-  breaks('due incarichi per uno solo', ['PA-32'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
+  breaks('lo stesso lavoro due volte', ['PA-128'], ({ state, task }) => { state.tasks.push({ ...task, id: newId(state) }) })
+  breaks('il primo della lista non è cominciato', ['PA-32'], ({ task }) => { task.toFill = null })
+  const wait = (state: State, work: TaskState['work'], rest: Partial<TaskState> = {}): void => { state.tasks.push({ id: newId(state), work, who: state.tasks[0].who, trip: null, toFill: null, carries: false, ...rest }) }
+  breaks('uno che aspetta è a posto', [], ({ state }) => { wait(state, { kind: 'store' }) })
+  breaks('due «Servi»', ['PA-34'], ({ state, shelf }) => { wait(state, { kind: 'serve', station: shelf.id }); wait(state, { kind: 'serve', station: state.furniture[0].id }) })
+  breaks('un «Servi» che aspetta, e un altro dietro', ['PA-34'], ({ state, shelf }) => { wait(state, { kind: 'serve', station: shelf.id }); wait(state, { kind: 'store' }) })
+  breaks('uno che aspetta parla di un arredo che non c’è', ['PA-129'], ({ state }) => { wait(state, { kind: 'build', furniture: 999 }) })
+  breaks('uno che aspetta tiene da parte della merce', ['PA-129'], ({ state }) => { wait(state, { kind: 'store' }, { trip: { product: 'rice', take: [], put: [] } as never }) })
+  breaks('la merce in mano è di un lavoro, e in mano non c’è niente', ['PA-128'], ({ task }) => { task.carries = true })
   breaks('un incarico che non si può più fare: il pacco è già montato', ['CO-64', 'PA-38'], ({ parcel }) => { parcel.state = 'ready' })
   breaks('un gesto senza un incarico', ['CO-64'], ({ state }) => { state.tasks.pop() })
   breaks('un pacco girato e spostato di nascosto: lui lavora ancora dov’era', ['CO-64', 'ricavato'], ({ parcel }) => { parcel.place = { ...at(5, 9), facing: 2 } })
@@ -392,7 +400,7 @@ test('un controllo sugli incarichi si accorge di chi lavora a vuoto, e di un mon
   breaks('lavora girato dall’altra parte', ['CO-64'], ({ owner }) => { owner.facing = ((owner.facing + 2) % 4) as Facing })
   breaks('lavora senza una sveglia: non finirebbe mai', ['sveglie', 'CO-64'], ({ owner }) => { owner.wake = null })
   breaks('finirebbe un attimo dopo, con più lavoro fatto di quanto ne serve', ['CO-64'], ({ state, owner }) => { setWake(state, 'person', owner, owner.wake! + 1) })
-  breaks('due incarichi con lo stesso id', ['id', 'PA-32'], ({ state, task }) => { state.tasks.push({ ...task }) })
+  breaks('due incarichi con lo stesso id', ['id', 'PA-128'], ({ state, task }) => { state.tasks.push({ ...task }) })
   // il lavoro già fatto: su un pacco, e meno di quanto ce ne vuole in tutto (15 minuti)
   for (const [what, built, rules] of [['un montaggio già finito, su un pacco', 15_000, ['CO-62']], ['meno di niente', -1, ['CO-62']], ['quasi finito', 14_999, []], ['mai cominciato', 0, []]] as const) {
     breaks(what, rules, ({ state, parcel }) => { order(state, { do: 'owner.stop' }); parcel.built = built })

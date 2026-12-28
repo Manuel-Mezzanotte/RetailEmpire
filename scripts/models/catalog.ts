@@ -41,7 +41,8 @@ export function wanted(phase: number): string[] {
     ...(phase >= 2 ? ['furniture/177-medium'] : []),
     ...table('forme').filter(now).map((row) => `shapes/${row.id}`),
     ...madeToMeasure(phase).map((name) => `shapes/${name}`),
-    ...['crate-small', 'crate-medium', 'crate-large', 'parcel', ...(phase >= 4 ? ['crate-bulky'] : [])].map((name) => `shapes/${name}`),
+    ...['crate-small', 'crate-medium', 'crate-large'].flatMap((name) => [`shapes/${name}`, `shapes/${name}--open`]),
+    'shapes/parcel', ...(phase >= 4 ? ['shapes/crate-bulky'] : []),
     'people', 'building', 'sign', 'outdoor', 'vehicles',
   ]
 }

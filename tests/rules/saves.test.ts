@@ -186,6 +186,8 @@ function stocking(): readonly State[] {
   toDock(state, 0, 'penne', 5)
   toShelf(state, rack, 1, 'penne', 40)
   must(state, { do: 'owner.work', work: { kind: 'restockProduct', product: 'penne' } })
+  // e un altro che aspetta (PA-128)
+  must(state, { do: 'owner.work', work: { kind: 'store' } })
   const seen: State[] = [], owner = ownerOf(state)
   let doing: unknown = null
   while (state.tasks.length > 0 && seen.length < 4) {

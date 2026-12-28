@@ -9,6 +9,7 @@ import { moveUnits } from '../../src/rules/goods/move'
 import { ownerOf } from '../../src/rules/people/owner'
 import { enter } from '../../src/rules/people/people'
 import { getById, type FurnitureState, type Gesture, type Part, type Trip } from '../../src/rules/state'
+import { whyNotWork } from '../../src/rules/tasks/jobs'
 import { checkTrips } from '../../src/rules/tasks/tasks'
 import { setWake } from '../../src/rules/time/wakes'
 import { cellNumber, lot, type CatalogId, type Facing, type Id } from '../../src/shared/basics'
@@ -111,6 +112,8 @@ class Afternoon {
     const { state } = this, busy = state.tasks.length > 0
     if (busy && this.upTo(3) > 0) return                             // di solito lo si lascia finire
     this.what = JSON.stringify(its)
+    // qui un lavoro per volta: la lista è nel quaderno, giocata due volte (by-hand-work.ts)
+    if (busy && whyNotWork(state, ownerOf(state), its) === null) apply(state, { do: 'owner.stop' })
     const open = this.chosen(its).filter((one) => one.label !== null && (isOld(one) || one.units < one.most)).map(({ id, shelf, units, most }) => ({ id, shelf, share: units / most }))
     const reply = apply(state, work(its))
     this.count(reply.ok ? name : reply.why.code)
@@ -199,7 +202,7 @@ class Afternoon {
       this.left = this.left.filter((one) => !tops.some(({ id, shelf }) => id === one.id && shelf === one.shelf))
     }
     const names = (list: readonly { readonly id: Id; readonly shelf: number }[]): readonly string[] => list.map(({ id, shelf }) => `${id}.${shelf}`).sort()
-    if (task) assert.deepEqual(names(task.toFill.flatMap((place) => (place.at === 'onShelf' ? [{ ...place, id: place.furniture }] : []))), names(this.left), `${this.where()}: i ripiani che restano`)
+    if (task) assert.deepEqual(names(task.toFill!.flatMap((place) => (place.at === 'onShelf' ? [{ ...place, id: place.furniture }] : []))), names(this.left), `${this.where()}: i ripiani che restano`)
     if (task && task.trip !== this.trip && task.trip && owner.goods.length === 0) this.begins(task.work, task.trip)
     this.trip = task?.trip ?? null
     if (owner.gesture && owner.gesture !== before) this.lasts(owner.gesture, owner.wake! - owner.since)

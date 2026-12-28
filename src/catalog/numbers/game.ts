@@ -20,6 +20,8 @@ export const START_TIME = hours(7)                                      // PA-28
 export const START_PLACE: Place = { ...lot(11, 11), facing: 0 }         // PA-28: appena dentro l'ingresso, verso nord
 /** Quanto ci mette il proprietario a fare una casella. */
 export const WALK_CELL = minutes(1 / 2.5)                               // PA-37: 2,5 caselle al minuto
+/** Quanti lavori aspettano al massimo nella lista del proprietario, oltre a quello in corso. */
+export const TASKS_WAITING = 10                                         // PA-128
 /** Il giorno 1 è lunedì, e lunedì è il primo della settimana. */
 export const WEEK_DAYS = 7                                              // PA-49
 /** Al giorno, le fasce in cui il negozio è aperto. */

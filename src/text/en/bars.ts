@@ -108,6 +108,7 @@ export const bars: typeof italian = {
       onTheWay: 'on its way',
       toBuild: 'to assemble',
       crates: ({ crates }) => `Loading dock · ${plural(crates, '1 crate', `${count(crates)} crates`)}`,
+      truck: ({ aboard }) => (aboard ? `Truck · ${plural(aboard, '1 crate', `${count(aboard)} crates`)} on board` : 'Truck'),
     },
   },
 }

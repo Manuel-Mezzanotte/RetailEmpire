@@ -8,6 +8,7 @@ import { tooPoor } from '../placement/furniture'
 import type { Line, State } from '../state'
 import { inOrder, loadsOf, shipmentsOf } from './arrivals'
 import { cratesOf, lacksBags } from './count'
+import { isLastBags } from './last-bags'
 import type { Move } from './move'
 import { boardOf, settle } from './stow'
 import { transportFor } from './transport'
@@ -46,9 +47,10 @@ export function planOrder(state: State, lines: readonly OrderLine[]): OrderPlan 
   // quanti colli di ogni riga si tengono: si provano sempre nell'ordine del carrello, perché è così che poi scendono dal camion
   const kept = lines.map(() => 0)
   const fitsWith = (its: number, crates: number): boolean => tryOut(linesWith(lines, kept.map((some, index) => (index === its ? crates : some)))) !== null
-  // finché di buste non ce n'è da nessuna parte, un loro collo viene prima di tutto: senza, il negozio non apre (PA-127)
+  // finché di buste non ce n'è da nessuna parte, un loro collo si tiene sempre (ME-32): senza, il negozio non apre (PA-127). Se non ha
+  // posto non ce l'ha nemmeno insieme ad altro, e allora resta da solo: così passa lo stesso (ME-113)
   const bags = lacksBags(state) ? lines.findIndex(({ product }) => product === PAPER_BAGS) : -1
-  if (bags >= 0 && fitsWith(bags, 1)) kept[bags] = 1
+  if (bags >= 0) kept[bags] = 1
   // poi ogni riga, dalla prima, tiene tutti i colli che trovano posto insieme agli altri già tenuti
   lines.forEach(({ crates }, index) => {
     // `some` ci stanno, `many` no: a metà fra i due, finché non sono vicini
@@ -60,7 +62,8 @@ export function planOrder(state: State, lines: readonly OrderLine[]): OrderPlan 
     }
     kept[index] = some
   })
-  const fits = linesWith(lines, kept), dock = tryOut(fits) ?? 0
+  // il collo che non ha posto va nel settimo, che è allo scarico
+  const fits = linesWith(lines, kept), dock = tryOut(fits) ?? cratesIn(fits)
   return { fits, over: cratesIn(lines) - cratesIn(fits), stockroom: cratesIn(fits) - dock, dock }
 }
 const linesWith = (lines: readonly OrderLine[], kept: readonly number[]): readonly OrderLine[] => lines.flatMap((line, index) => (kept[index] > 0 ? [{ ...line, crates: kept[index] }] : []))
@@ -93,7 +96,8 @@ export function cratesAtDock(moves: readonly Move[]): number {
   return cratesOf([...units].map(([product, some]) => ({ product, units: some })))
 }
 
-/** Perché non si può pagare: prima il posto, poi i soldi (ME-102). */
+/** Perché non si può pagare: prima il posto, poi i soldi (ME-102). L'ultimo collo di buste si paga anche andando sotto zero (SO-14). */
 export function whyNotPay(state: State, { fits, over }: OrderPlan, total: Cents): Reason | null {
-  return over > 0 ? { code: 'order.noRoom', crates: over, fits: cratesIn(fits) } : tooPoor(total, state.money.balance)
+  if (over > 0) return { code: 'order.noRoom', crates: over, fits: cratesIn(fits) }
+  return isLastBags(state, fits) ? null : tooPoor(total, state.money.balance)
 }

@@ -28,7 +28,7 @@ export interface State {
   readonly plan: PlanState
   readonly furniture: FurnitureState[]
   readonly deliveries: DeliveryState[]
-  readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`
+  readonly dock: (Stack | null)[]        // i sei posti dello scarico, nell'ordine di `plan.crates`; un settimo solo finché serve (ME-113)
   readonly truck: TruckState
   readonly people: PersonState[]         // chi è nel lotto adesso
   readonly tasks: TaskState[]            // che cosa sta facendo chi lavora (regole.md, 10)
@@ -203,18 +203,23 @@ export interface Missing {
 /** Un ripiano in sala. */
 export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
-/** Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Ognuno ne ha uno alla volta (PA-32). */
+/**
+ * Un incarico (regole.md, 10): il lavoro, com'era nel comando, e chi lo fa. Di una persona il primo è quello in corso (PA-32); gli altri
+ * aspettano, in quest'ordine (PA-128), e non tengono da parte niente (PA-129).
+ */
 export interface TaskState {
   readonly id: Id
   readonly work: OwnerWork
   readonly who: Id
-  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente. */
+  /** Il viaggio che sta facendo; `null` per un lavoro in cui non si porta niente, e per uno che aspetta. */
   trip: Trip | null
   /**
    * Di «Rifornisci»: i ripiani che restano da riempire, dal primo (ME-57). Sono quelli a cui mancava qualcosa quando è nato; uno arrivato in
-   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto.
+   * cima si toglie, e in quest'ordine non ci si torna più (ME-54). Per gli altri lavori è vuoto. `null`: non è ancora cominciato, e si decide allora.
    */
-  toFill: readonly Stay[]
+  toFill: readonly Stay[] | null
+  /** La merce che ha in mano chi lo fa è per questo lavoro, anche se intanto aspetta: «Rimetti a posto» lo toglie dalla lista (PA-128). */
+  carries: boolean
 }
 /**
  * Un viaggio con la merce: da dove prenderla e dove portarla, nell'ordine in cui lo si fa. Ciò che è scritto qui è riservato (ME-06): i
@@ -284,8 +289,10 @@ export interface GrowthState {
 export type RemedyState = { readonly then: 'coming' | 'restock' | 'aboard' | 'order' } | { readonly then: 'arrives'; readonly at: Time }
 /** Che cosa ferma una cassa senza buste: chi aspetta lì, o l'apertura del negozio (SC-131). Allora l'avviso è urgente. */
 export type StopsState = Readonly<Record<never, never>> | { readonly stops: 'opening' } | { readonly stops: 'customers'; readonly waiting: number }
+/** Un ordine di buste che sarebbe rifiutato: manca il posto, o mancano dei soldi (SC-131). Succede solo se in un'altra cassa ce n'è ancora. */
+export type NoOrderState = { readonly then: 'makeRoom' } | { readonly then: 'tooPoor'; readonly missing: Cents }
 /** Le buste di una cassa. Prima di ordinarne si può servire a un'altra che ne ha: chi aspettava ci va da solo, e non è fermo niente (CL-160). */
-export type BagsRemedyState = (RemedyState & StopsState) | { readonly then: 'serve'; readonly other: Named }
+export type BagsRemedyState = (RemedyState & StopsState) | (NoOrderState & StopsState) | { readonly then: 'serve'; readonly other: Named }
 /** Gli avvisi delle regole: di che cosa parla ognuno, e che cosa dice. Quelli che aggiunge la pagina qui non ci sono (formati.md, 7). */
 export interface NoticeFacts {
   readonly 'checkout.unserved': { readonly about: Id; data: { readonly furniture: Named; readonly waiting: number } }

@@ -107,6 +107,7 @@ export function aboutOf(play: Playback, thing: Thing | null): About {
     return piece && { piece: piece.piece }
   }
   if ('dock' in thing) return { crates: play.shop.dock.filter(Boolean).length }
+  if ('truck' in thing) return { aboard: play.shop.cargo.length }
   return null
 }
 

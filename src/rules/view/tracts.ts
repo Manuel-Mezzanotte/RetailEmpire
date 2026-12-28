@@ -10,7 +10,7 @@ import { basketOf } from '../customers/visit'
 import { sumOf } from '../goods/parts'
 import { SIDES } from '../plan/cells'
 import { getById, type Gesture, type PersonState, type State } from '../state'
-import { taskOf } from '../tasks/tasks'
+import { taskOf } from '../tasks/list'
 import type { Tract } from './news'
 
 /** `atOnce`: «subito», per chi viene spostato da una posa (CO-124). Conta solo appena succede: in uno stato completo non si sa e non serve. */
