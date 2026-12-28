@@ -25,17 +25,18 @@ const ALL: readonly Tint[] = Array.from({ length: 24 }, (_, tint) => tint)
  */
 export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { readonly open: Painting }) {
   const { controls, company } = useShop(), { buttons, info, words } = useTexts(bars).paint, { cancel } = useTexts(parts).buttons, { colors } = useTexts(entry).newGame.words
-  const begin = useId(), names: Readonly<Record<number, string>> = { ...words.tints, ...colors }, isEmpty = spots.length === 0
-  const apply = (): void => controls.applyPaint(middleOf(document.getElementById(begin)))
+  const bottom = useId(), how = useId(), names: Readonly<Record<number, string>> = { ...words.tints, ...colors }, isEmpty = spots.length === 0
+  const apply = (): void => controls.applyPaint(middleOf(document.getElementById(bottom)))
   useKeys('panel', (event) => enterPresses(event, isEmpty ? undefined : { text: buttons.apply, onClick: apply }))
   return (
     <Card
       name={words.name}
       onClose={() => controls.close()}
       bottom={(
-        <div className="grid grid-cols-2 gap-2">
-          <p id={begin} className={cn('col-span-2 text-sm text-muted-foreground', !isEmpty && 'invisible')}>{words.begin}</p>
-          <BareButton tone="final" off={isEmpty} reason={isEmpty ? begin : undefined} onClick={apply} className="col-span-2">{buttons.apply}</BareButton>
+        <div id={bottom} className="grid grid-cols-2 gap-2">
+          {/* perché «Applica» è spento lo dice la ⓘ: in vista sarebbe una lezione (SC-179). Qui è per chi legge ad alta voce */}
+          <p id={how} hidden>{info.how}</p>
+          <BareButton tone="final" off={isEmpty} reason={isEmpty ? how : undefined} onClick={apply} className="col-span-2">{buttons.apply}</BareButton>
           <BareButton tone="quiet" off={false} pressed={tint === null} onClick={() => controls.brush({ tint: null, dropper: false })} className="px-2">{buttons.original}</BareButton>
           <BareButton tone="quiet" off={isEmpty} onClick={() => controls.wipe()}>{cancel}</BareButton>
         </div>
@@ -44,7 +45,7 @@ export function PaintPanel({ open: { part, whole, tint, dropper, spots } }: { re
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <Segments label={words.what} chosen={whole ? 'whole' : 'piece'} onChoose={(id) => controls.brush({ whole: id === 'whole' })} all={[{ id: 'piece', name: buttons.piece }, { id: 'whole', name: buttons.whole }]} />
-          <Info about={buttons.whole}>{info.whole}</Info>
+          <Info about={words.name}>{info.how}</Info>
         </div>
         <Segments label={words.part} chosen={part} onChoose={(id) => controls.brush({ part: id })} all={[{ id: 'walls', name: buttons.walls }, { id: 'floor', name: buttons.floor }]} />
         {/* un colore si legge anche, non si vede soltanto (AS-30, SC-190) */}

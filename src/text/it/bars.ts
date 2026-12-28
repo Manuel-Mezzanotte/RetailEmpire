@@ -124,11 +124,9 @@ export const bars = {
       dropper: 'Contagocce',
       apply: 'Applica', original: 'Colori iniziali',
     },
-    info: { whole: 'Da fuori, «Tutta la stanza» è tutto l’esterno del negozio.' },
+    info: { how: 'Trascina il pennello su pareti o pavimenti. Da fuori, «Tutta la stanza» è tutto l’esterno del negozio.' },
     words: {
       name: 'Dipingi',
-      // perché «Applica» è spento
-      begin: 'Trascina il pennello su pareti o pavimenti.',
       what: 'Che cosa si dipinge',
       part: 'Quale parte',
       all: 'Le tinte',

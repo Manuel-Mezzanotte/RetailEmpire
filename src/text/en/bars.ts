@@ -101,10 +101,9 @@ export const bars: typeof italian = {
       dropper: 'Eyedropper',
       apply: 'Apply', original: 'Original colors',
     },
-    info: { whole: 'From outside, “Whole room” means the whole outside of the store.' },
+    info: { how: 'Drag the brush over walls or floors. From outside, “Whole room” means the whole outside of the store.' },
     words: {
       name: 'Paint',
-      begin: 'Drag the brush over walls or floors.',
       what: 'What to paint',
       part: 'Which part',
       all: 'Tints',

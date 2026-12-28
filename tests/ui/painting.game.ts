@@ -46,12 +46,14 @@ test('SC-51, CO-119: si trascina e si vede prima; «Applica» dà un comando sol
     // si comincia dal primo dei colori aziendali
     await isColor(page, 'Verde')
     assert.equal(await canApply(page), false)
-    await panel(page).getByText('Trascina il pennello su pareti o pavimenti.').waitFor()
+    // come si fa sta nella ⓘ: in vista non c'è nessuna lezione (SC-179)
+    assert.doesNotMatch(await panel(page).innerText(), /Trascina/)
+    await inPanel(page, 'Che cosa vuol dire: Dipingi').hover()
+    await page.getByText(/^Trascina il pennello su pareti o pavimenti\. Da fuori/).filter({ visible: true }).waitFor()
     await drag(page, [3, 4], [6, 4])
     await inPanel(page, 'Applica').click()
     // applicato: non c'è più niente da applicare, e si va avanti
-    await panel(page).getByText('Trascina il pennello su pareti o pavimenti.').waitFor()
-    assert.equal(await canApply(page), false)
+    await panel(page).getByRole('button', { name: 'Applica', disabled: true }).waitFor()
     await balance(page, '1.500 €')
     assert.deepEqual([await colorAt(page, 3, 4), await colorAt(page, 5, 4), await colorAt(page, 6, 4), await colorAt(page, 7, 4)], ['Verde', 'Verde', 'Verde', 'Grigio chiaro'])
   }, NEW)
@@ -102,7 +104,7 @@ test('SC-51: dall’alto che cosa si dipinge, le parti, le tinte e il contagocce
     await resize(page, SMALLEST)
     const card = await whereStill(panel(page)), names = await panel(page).getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
     assert.deepEqual([names.slice(0, 8), names.slice(31)], [
-      ['Indietro: Strutture', 'Chiudi', 'Un pezzo', 'Tutta la stanza', 'Che cosa vuol dire: Tutta la stanza', 'Pareti', 'Pavimenti', 'Contagocce'],
+      ['Indietro: Strutture', 'Chiudi', 'Un pezzo', 'Tutta la stanza', 'Che cosa vuol dire: Dipingi', 'Pareti', 'Pavimenti', 'Contagocce'],
       ['Viola', 'Verde', 'Arancio', 'Applica', 'Colori iniziali', 'Annulla'],
     ])
     assert.ok(card.y + card.height < SMALLEST.height, JSON.stringify(card))
