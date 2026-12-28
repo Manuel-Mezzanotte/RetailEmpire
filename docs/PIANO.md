@@ -86,7 +86,7 @@ Nel quarto giro la scena di carico viene per prima: vetri e colori si fanno solo
 - Si salva nello slot 2, si sbaglia qualcosa, si ricarica e si è tornati a prima dello sbaglio (decisione 57).
 - Lo stesso inizio e le stesse mosse danno sempre la stessa partita.
 - La scena di carico è stata misurata in Helium, il browser di Manuel, sul suo Mac, nelle tre qualità. Se non regge, si sistema prima della fase 2: è il rischio più grande del progetto.
-- Manuel ha approvato l'aspetto e scelto il logo.
+- Manuel ha approvato l'aspetto. Il logo l'ha già scelto (decisione 78).
 
 ---
 
@@ -209,7 +209,7 @@ In più ci sono i 34 pezzi dell'edificio, dal muro alla scala mobile, con insegn
 | Prima di ogni fase | Dire «inizia la fase N» e rispondere alle domande della fase |
 | All'inizio della fase 1 | Scegliere lo stile fra tre |
 | Ultimo giro della fase 1 | Lasciare Helium in vista per due minuti, mentre l'assistente ci misura la scena di carico |
-| Alla fine della fase 1 | Scegliere il logo fra tre. Fino ad allora il gioco mostra il nome scritto |
+| Fase 1, il 28 dicembre 2026 | Scegliere il logo fra tre: **fatto**, sono gli scaffali a gradini (decisione 78) |
 | Alla fine di ogni fase | Giocare, dire cosa sistemare, dare l'ok per `main` |
 | Fase 4 | Ascoltare e scegliere i brani dei diffusori |
 | Fase 5 | Approvare l'informativa; Cloudflare; i comandi sul mini PC; giocare una partita vera; provare il gioco in Firefox, in Safari e su un PC Windows |

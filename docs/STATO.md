@@ -16,7 +16,7 @@
 | Giro 2, la merce | si gioca dall'inizio alla fine; restano le cose piccole scritte sotto |
 | **Giro 3, il primo scontrino** | a metà: i clienti entrano, fanno la fila e pagano |
 | Giro 4, si riprende e si abbellisce | da cominciare |
-| Prova della fase, poi Manuel gioca e sceglie il logo | da fare |
+| Prova della fase, poi Manuel gioca | da fare; il logo l'ha già scelto (decisione 78) |
 
 ## Che cosa si può già fare
 
@@ -31,7 +31,7 @@
 ## Che cosa manca
 
 - **Giro 2:** in «Magazzino», passare dai prodotti agli scaffali con i loro moduli (SC-81), in un ramo.
-- **Giro 3, il resto:** scegliere gli orari (SC-135), saltare alla prossima apertura (PA-76…85) e quanto valgono le vendite perse, pronti nei rami; come si vede un livello nuovo (AS-106); i suoni, cominciati; le tre proposte per il logo (AS-133).
+- **Giro 3, il resto:** scegliere gli orari (SC-135), saltare alla prossima apertura (PA-76…85) e quanto valgono le vendite perse, pronti nei rami; come si vede un livello nuovo (AS-106); i suoni, cominciati.
 - **Giro 4:** cambiare i pezzi di muro, «Dipingi», le prove con 400 persone, i conflitti fra due computer, il manuale, il resto delle impostazioni.
 
 **Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 139, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 113 esempi dei capitoli.

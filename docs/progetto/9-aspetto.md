@@ -625,17 +625,17 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## Il logo del gioco
 
-Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nome (decisione 21).
+Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I suoi file sono in [modelli.md](../tecnica/modelli.md), 1.
 
-**AS-130 · 💡 Un oggetto, non un disegno piatto.** È un modello 3D fotografato in prospettiva, con spessore, luce e ombra veri. Si parte dallo scaffale carico della copertina. Dentro non ci sono lettere. `fase 1 · guida 1`
+**AS-130 · 💡 Un oggetto, non un disegno piatto.** È un modello 3D fotografato in prospettiva, con spessore, luce e ombra veri. Riprende lo scaffale carico della copertina, tre volte (AS-133). Dentro non ci sono lettere. `fase 1 · guida 1`
 
 **AS-131 · 💡 I suoi colori.** Verde petrolio, arancio e crema. Funziona sia su fondo chiaro sia sul verde scuro della copertina. Il nome gli sta accanto, nel carattere del gioco: «Retail» chiaro o scuro, «Empire» arancio. `fase 1 · guida 1`
 
-**AS-132 · 💡 Si riconosce anche piccolo.** Nella scheda del browser è grande 16 punti e si deve capire che cos'è. Se serve, la versione piccola ha meno ripiani e meno scatole. `fase 1 · guida 101`
+**AS-132 · 💡 Si riconosce anche piccolo.** Nella scheda del browser è grande 16 punti e si deve capire che cos'è. Le versioni piccole hanno meno merce e più grossa. Quella da 16 punti è fatta apposta: in ogni ripiano c'è un blocco arancio solo, e si vede quasi di fronte. *Perché: a 16 punti ogni gradino è largo cinque, e bottiglie e scatole diventano una macchia.* `fase 1 · guida 101`
 
-**AS-133 · 💡 Tre proposte.** L'officina Modelli le prepara nel terzo giro, dopo aver controllato che non somiglino al gioco con lo stesso nome su Steam né ad altri marchi. Manuel ne sceglie una alla fine della fase 1, insieme al gioco: le vede grandi, nella scheda del browser e nella pagina di accesso. *Perché: per la decisione 33 guarda il gioco due volte, lo stile all'inizio e il resto alla fine.* `fase 1 · dec. 21 e 33`
+**AS-133 · Gli scaffali a gradini.** Tre scaffali uno accanto all'altro, sempre più alti: uno, due e tre ripiani, con arance, scatole e bottiglie. L'ha scelto Manuel fra tre proposte. *Perché: racconta il gioco, dal primo negozio all'ipermercato, e si riconosce anche piccolo.* Non somiglia al gioco con lo stesso nome su Steam, che ha solo una scritta. `fase 1 · dec. 21 e 78`
 
-**AS-134 · 💡 Dove compare.** Nell'accesso, nel caricamento, nel menu e come icona del sito. Finché Manuel non l'ha scelto, nei primi tre posti c'è il nome scritto (AS-131), e il sito non ha ancora un'icona sua. Durante la partita c'è invece il simbolo del negozio (AS-48). `fase 1 · guida 3 e 107`
+**AS-134 · 💡 Dove compare.** Nell'accesso, nel caricamento e nel menu, accanto al nome, che resta una scritta vera (AS-131). E come icona del sito, nella scheda del browser e sul telefono: lì il fondo è chiaro e pieno, perché dove è trasparente il telefono mette il nero. Durante la partita c'è invece il simbolo del negozio (AS-48). `fase 1 · guida 3 e 107`
 
 ---
 
@@ -718,5 +718,5 @@ Qui ci sono solo le indicazioni. Si disegna quando Manuel ha riconfermato il nom
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13, AS-133; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

@@ -157,7 +157,7 @@ Chi dei due scrive dove è in [TECNICA.md](../TECNICA.md), 13. **Nessuno dei due
 |---|---|
 | Quali sono i trenta colori, e la scritta che si legge su ognuno | [formati.md](../tecnica/formati.md), 1 |
 | Che cosa slitta, se il giro 1 dei Modelli è troppo pieno | [PIANO.md](../PIANO.md), sotto i giri della fase 1 |
-| Che cosa si vede al posto del logo, finché Manuel non sceglie | AS-134 |
+| Dove si vede il logo | AS-134 |
 | Quando si decidono i clienti del primo giorno | [regole.md](../tecnica/regole.md), 2 |
 | Che cosa dice «Un arredo è pronto» se non c'è un prodotto da scegliere | SC-131 |
 | Le funzioni di `src/audio` | [formati.md](../tecnica/formati.md), 11 |
