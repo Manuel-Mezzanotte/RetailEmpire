@@ -15,7 +15,6 @@ export const skipped: Examples<SkippedPage> = {
     notices: [
       noticeOf('day.closed', { id: 5_214, level: 'info', about: null, data: { day: 35, profit: 0 }, since: 35 * DAY, goTo: { page: { page: 'account', of: 35 } } }),
       noticeOf('day.closed', { id: 5_211, level: 'info', about: null, data: { day: 34, profit: 5_180 }, since: 34 * DAY, goTo: { page: { page: 'account', of: 34 } } }),
-      noticeOf('delivery.arrived', { id: 5_208, level: 'info', about: null, data: { crates: 2, stockroom: 2, dock: 0 }, since: EVENING + minutes(110), goTo: { page: { page: 'stockroom' } } }),
       noticeOf('parcel.arrived', { id: 5_207, level: 'info', about: FRIDGE.id, data: { furniture: FRIDGE }, since: EVENING + minutes(95), goTo: { furniture: FRIDGE.id } }),
       noticeOf('furniture.ready', { id: 5_206, level: 'info', about: SHELF.id, data: { furniture: SHELF, then: 'product' }, since: EVENING + minutes(41), goTo: { furniture: SHELF.id } }),
     ],
