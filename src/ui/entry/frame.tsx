@@ -19,8 +19,14 @@ export function Frame({ children }: { readonly children: ReactNode }) {
   )
 }
 
-/** Il nome scritto, finché non c'è il logo (AS-131, AS-134). */
+/** Il logo con il nome accanto, che è una scritta vera (AS-131, AS-134). Il logo è più alto della riga ma non la allarga: sotto non si sposta niente. */
 function GameTitle() {
   const [first, second] = GAME_NAME.split(' ')
-  return <h1 className="font-condensed text-[clamp(40px,6.45vh,60px)] leading-none font-semibold tracking-tight">{first} <span className="text-final">{second}</span></h1>
+  return (
+    <h1 className="font-condensed text-[clamp(40px,6.45vh,60px)] leading-none font-semibold tracking-tight whitespace-nowrap">
+      {/* eslint-disable-next-line @next/next/no-img-element -- è già della misura giusta, e il gioco non usa le immagini ridimensionate da Next */}
+      <img src="/logo/logo.webp" alt="" className="-my-[.3em] mr-[.2em] inline-block size-[1.35em] align-middle" />
+      {first} <span className="text-final">{second}</span>
+    </h1>
+  )
 }

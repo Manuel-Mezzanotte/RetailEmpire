@@ -52,7 +52,8 @@ art/                      ci scrive solo l'officina Modelli
   store_sign.py           l'insegna: tre pannelli, targhetta, lettere e dodici simboli, tutti solidi
   outdoor.py              alberi, siepi, fiori, qualche casa semplice, segni delle feste; terreno e strada li disegna il gioco
   vehicles.py             il camion (fase 1); quattro automobili, moto e biciclette (fase 2)
-  logo.py                 il logo del gioco, in tre proposte (da AS-130 a AS-134)
+  logo.py                 il logo del gioco (da AS-130 a AS-134)
+  logo/                   il logo grande, e con il nome accanto per fondo chiaro e scuro: il gioco non li usa, servono fuori
   build.py                legge il catalogo, chiama la famiglia giusta, esporta
   preview.py  drawing.py  stock.py    le immagini di prova: mettono in scena i .glb, con merce, visi ed etichette, come fa il gioco
 src/shared/               di questi elenchi scriviamo le voci; i campi si cambiano solo con il direttore
@@ -65,8 +66,12 @@ public/models/            i file pronti
   furniture/017.glb   shapes/shape-bottle.glb
   people.glb   building.glb   sign.glb   outdoor.glb   vehicles.glb
   index.json              versione di Blender e, per ogni file, impronta, peso, triangoli, zone, punti
+public/logo/logo.webp     il logo accanto al nome, nel gioco
+src/app/                  favicon.ico, con dentro 16, 32 e 48 punti, e apple-icon.png, per il telefono
 tests/models/             il controllo, in Node: non gli serve Blender
 ```
+
+**Il logo** non si rifà con `npm run models`: cambia quasi mai, e ci mette mezzo minuto. Il comando è in testa a `art/logo.py`. Ogni icona è fotografata già della sua misura: rimpicciolita da una grande verrebbe molle.
 
 **Quanto lavoro c'è.** 170 modelli da disegnare: 78 kit, da cui escono 266 arredi, e 92 forme, da cui escono 289 prodotti e le buste di carta. In più i pezzi dell'edificio e 178 fogli, uno per ogni confezione (sezione 7). Nella fase 1 bastano dieci arredi, che escono da cinque kit, diciannove forme con venti fogli, e la prima riga della tabella qui sotto. Quanti ne servono dopo, e che cosa si modella oltre agli arredi, è in [CATALOGO.md](../CATALOGO.md), da «Quanto c'è da costruire» in poi.
 
