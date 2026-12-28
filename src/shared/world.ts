@@ -67,7 +67,7 @@ export type WorldEvent =
     >
   // il mouse: x e y sono punti dello schermo, dove la pagina scrive la riga, il prezzo o il motivo (SC-35, SC-39, SC-41)
   | ({ readonly x: number; readonly y: number } & Readonly<
-      | { is: 'over'; thing: Thing | null; about: FurnitureLook | Readonly<{ piece: CatalogId }> | Readonly<{ crates: number }> | null }
+      | { is: 'over'; thing: Thing | null; about: FurnitureLook | Readonly<{ piece: CatalogId }> | Readonly<{ crates: number }> | Readonly<{ aboard: number }> | null }   // crates: allo scarico; aboard: ancora sul camion
       | { is: 'pick'; thing: Thing }                                       // un clic
       | { is: 'walkTo'; cell: Cell }                                       // un clic destro breve (SC-38): la casella indicata, anche se è occupata
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso

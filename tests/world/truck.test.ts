@@ -10,6 +10,7 @@ import { advance, snapshot as allOf, takeFrame } from '../../src/rules'
 import { COLUMNS, cellNumber } from '../../src/shared/basics'
 import type { Change } from '../../src/shared/frame'
 import { ACTION, TRUCK } from '../../src/shared/frame'
+import type { Snapshot } from '../../src/shared/snapshot'
 import type { Driving } from '../../src/world/driving'
 import { drivingAfter, drivingOf } from '../../src/world/driving'
 import { cellsOf } from '../../src/world/grid'
@@ -20,7 +21,7 @@ import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
 import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
-import { boxOf, whereIs } from '../../src/world/things'
+import { aboutOf, boxOf, whereIs } from '../../src/world/things'
 import { Truck } from '../../src/world/truck'
 import { newShop } from '../rules/shop'
 import { onTheWay } from '../rules/stock'
@@ -289,6 +290,12 @@ test('negozio-3d, 4.5: sotto ha un’ombra morbida, grande un po’ più di lui 
   for (const [i, right] of [now.x, now.z, now.turn].entries()) assert.ok(Math.abs(spot[i] - right) < 1e-4)
   assert.ok(look[0] > WIDE && look[0] < WIDE + 1 && look[1] > LONG && look[1] < LONG + 1, `${look[0]} × ${look[1]}`)
   truck.dispose()
+})
+
+test('SC-35: passando sopra il camion si dice quanti colli ha ancora a bordo; finito di scaricare, nessuno', () => {
+  const { play } = trip(TRUCK_WAY.comes), about = (cargo: Snapshot['cargo']): unknown => aboutOf(new Playback(snapshot({ cargo })), { truck: true })
+  assert.deepEqual(aboutOf(play, { truck: true }), { aboard: play.shop.cargo.length })
+  assert.deepEqual([about([{ product: 'rice', units: 10 }, { product: 'rice', units: 4 }]), about([])], [{ aboard: 2 }, { aboard: 0 }])
 })
 
 test('SC-36: il mirino porta dove il camion si vede, anche in curva; e una scheda aperta non lo copre, perché conta quanto è grande davvero', () => {
