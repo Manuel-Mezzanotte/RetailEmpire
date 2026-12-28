@@ -99,7 +99,7 @@ Come si entra nel gioco, come comincia una partita, come scorre il tempo e come 
 
 **PA-27 · Lo stesso inizio per tutti.** Si parte con un edificio vuoto, lo scarico laterale, quattro posti auto e 1.500 €. Non ci sono merce, arredi o dipendenti; zero stelle, livello 1, zero punti. La pianta è nel cap. 2. `fase 1 · guida 4, 5, 11, 58 e 81`
 
-**PA-28 · 💡 Il primo minuto.** Ogni partita comincia lunedì, giorno 1, primo di primavera, alle 07:00. Il proprietario è appena dentro l'ingresso, nella casella (11, 11), e guarda verso nord. *Perché: c'è un'ora di luce per i primi acquisti prima dell'orario di apertura proposto.* `fase 1 · guida 5 e 14`
+**PA-28 · 💡 Il primo minuto.** Ogni partita comincia lunedì, giorno 1, primo di primavera, alle 07:00. Il proprietario è in mezzo alla sala, nella casella (7, 8), e guarda verso nord. *Perché a quell'ora: c'è un'ora di luce per i primi acquisti prima dell'orario di apertura proposto. Perché lì: accanto all'ingresso chi entra gli passerebbe a filo.* `fase 1 · guida 5 e 14`
 
 **PA-29 · La partita nuova usa lo slot 1.** Se lo slot 1 contiene già una partita, prima il gioco avverte e offre di conservarla nello slot 2 o nello slot 3. Si può anche sostituirla, oppure annullare. L'ordine in cui si fa è in PA-118. `fase 1 · guida 3 e 64`
 
