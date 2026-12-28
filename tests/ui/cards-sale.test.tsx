@@ -12,9 +12,9 @@ const EMPTY: SalePage = { page: 'sale', at: 0, id: 71, model: 'wall-shelf-small'
 const html = (thing: ReactNode): string => renderToStaticMarkup(<ShopContext value={{} as ShownShop}><PageName value="Scaffale">{thing}</PageName></ShopContext>).replaceAll('\u00a0', ' ')
 const read = (page: Partial<SalePage>): string[] => html(<SaleQuestion page={{ ...EMPTY, ...page }} />).split(/<[^>]*>/).filter(Boolean)
 
-test('SC-62: di ciò che sta sul piazzale torna la metà (CO-35), e di ciò che c’era dall’inizio non torna niente', () => {
-  assert.deepEqual(read({}), ['Vendere questo arredo?', 'Ti torna il 30%: 45 €'])
-  assert.deepEqual(read({ percent: 50, value: 25_000 }), ['Vendere questo arredo?', 'Ti torna la metà: 250 €'])
+test('SC-62: si legge quanto torna; di ciò che c’era dall’inizio non torna niente', () => {
+  assert.deepEqual(read({}), ['Vendere questo arredo?', 'Ti tornano 45 €'])
+  assert.deepEqual(read({ percent: 50, value: 25_000 }), ['Vendere questo arredo?', 'Ti tornano 250 €'])
   assert.deepEqual(read({ percent: 0, value: 0 }), ['Vendere questo arredo?', 'Non torna niente: c’era già.'])
 })
 

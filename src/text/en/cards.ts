@@ -90,7 +90,7 @@ export const cards: typeof italian = {
     buttons: { sellFor: ({ value }) => `Sell for ${money(value)}` },
     words: {
       question: 'Sell this item?',
-      share: ({ percent, value }) => `You get ${percent === 50 ? 'half' : `${count(percent)}%`} back: ${money(value)}`,
+      back: ({ value }) => `You get back ${money(value)}`,
       nothing: 'You get nothing back: it was already here.',
       lastCheckout: 'It’s your only checkout: without it, you can’t sell anything.',
       lastShelf: 'It’s the only place your products are on display: without it, you can’t sell anything.',

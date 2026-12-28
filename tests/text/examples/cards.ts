@@ -44,7 +44,7 @@ export const cards: Examples<typeof texts.it> = {
   sale: {
     buttons: { sellFor: [{ value: 4_500 }, { value: 1_037_550 }] },
     words: {
-      share: [{ percent: 30, value: 4_500 }, { percent: 50, value: 25_000 }],
+      back: [{ value: 4_500 }, { value: 100 }],
       toStockroom: [{ units: 1 }, { units: 27 }],
       toDock: [{ units: 1 }, { units: 20 }],
     },

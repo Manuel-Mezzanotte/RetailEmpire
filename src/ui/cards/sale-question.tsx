@@ -11,7 +11,7 @@ import { Why } from './button-row'
 import { isRack } from './layout'
 
 /** La domanda di «Vendi», al posto della scheda (SC-62): quanto torna, dove va la merce, chi resta senza un posto (CO-71). */
-export function SaleQuestion({ page: { model, value, percent, goods, withoutShelf, last } }: { readonly page: SalePage }) {
+export function SaleQuestion({ page: { model, value, goods, withoutShelf, last } }: { readonly page: SalePage }) {
   const { words } = useTexts(cards).sale, id = useId(), box = useRef<HTMLDivElement>(null)
   // chi legge ad alta voce sente la domanda, e Tab parte da qui
   useEffect(() => box.current?.focus({ preventScroll: true }), [])
@@ -20,7 +20,7 @@ export function SaleQuestion({ page: { model, value, percent, goods, withoutShel
   return (
     <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none">
       <h3 id={id} className="font-semibold">{words.question}</h3>
-      <p className="text-lg font-semibold">{percent === 0 ? words.nothing : words.share({ percent, value })}</p>
+      <p className="text-lg font-semibold">{value === 0 ? words.nothing : words.back({ value })}</p>
       {last && <p className="font-semibold text-warning">{last === 'checkout' ? words.lastCheckout : words.lastShelf}</p>}
       {products.length > 0 && (
         <div>

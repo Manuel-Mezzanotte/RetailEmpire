@@ -116,7 +116,7 @@ export const cards = {
     buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${money(value)}` },
     words: {
       question: 'Vendere questo arredo?',
-      share: ({ percent, value }: { percent: number; value: Cents }) => `Ti torna ${percent === 50 ? 'la metà' : `il ${count(percent)}%`}: ${money(value)}`,
+      back: ({ value }: { value: Cents }) => `${plural(value / 100, 'Ti torna', 'Ti tornano')} ${money(value)}`,
       nothing: 'Non torna niente: c’era già.',
       // CO-75
       lastCheckout: 'È la tua unica cassa: senza, non puoi vendere niente.',

@@ -99,7 +99,7 @@ export function RemovalQuestion({ page: { edge, back } }: { readonly page: WallP
   return (
     <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none">
       <h3 id={id} className="font-semibold">{wall.words.question}</h3>
-      <p className="text-lg font-semibold">{back === 0 ? sale.words.nothing : sale.words.share({ percent: 50, value: back })}</p>
+      <p className="text-lg font-semibold">{back === 0 ? sale.words.nothing : sale.words.back({ value: back })}</p>
     </div>
   )
 }

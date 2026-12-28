@@ -2,10 +2,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { getStructure } from '@/catalog'
+import { format } from '@/text'
 import { whereStill } from './looking'
 import { balance, button, cell, inShop, lines, tablet } from './shop-page'
 import { card } from './states'
 
+/** Quanto costa una vetrata lo dice il catalogo, quanto torna la sua scheda. */
+const START = 150_000, PRICE = getStructure('structure-window').price, euros = (cents: number): string => format.it.money(cents).replaceAll('\u00a0', ' ')
 /** Una partita nuova: 1.500 €, e muri pieni tutto intorno tranne l'ingresso. */
 const NEW = 'rules=real&game=new'
 /** Clicca la facciata, sotto la riga 11, dove finisce la sala; `out`: quanto più in fuori, in caselle. */
@@ -21,14 +25,14 @@ async function open(page: Page, name: string, col: number, out = 0): Promise<str
   await page.getByRole('region', { name, exact: true }).waitFor({ timeout: 5_000 })
   return lines(card(page))
 }
-/** Compra una vetrata da 60 € e la mette nella colonna 4, poi la lascia. */
+/** Compra una vetrata e la mette nella colonna 4, poi la lascia. */
 async function buyWindow(page: Page): Promise<void> {
   await button(page, 'Costruisci').click()
   await tablet(page).getByRole('button', { name: 'Strutture', exact: true }).click()
   await tablet(page).getByRole('listitem').filter({ has: page.getByText('Vetrata nel muro esterno', { exact: true }) }).getByRole('button', { name: 'Metti' }).click()
   await tablet(page).waitFor({ state: 'detached' })
   await clickFront(page, 4)
-  await balance(page, '1.440 €')
+  await balance(page, euros(START - PRICE))
   await page.keyboard.press('Escape')
 }
 /** Di che colore è adesso il muro della facciata, sulla mappa piatta. */
@@ -43,16 +47,20 @@ const RED = '240 69 58'
 const question = (page: Page): Locator => card(page).getByRole('group', { name: 'Demolire questo pezzo?' })
 const WINDOW = 'Vetrata nel muro esterno', FACTS = [WINDOW, 'Larghezza: 1 casella', 'Cambia pezzo', 'Dipingi', 'Sposta', 'Demolisci']
 
-test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e dice quanto torna; con «Annulla» e con Esc si ritrova uguale; tolta la vetrata torna la metà, e la scheda è del muro che si è richiuso', async () => {
+test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e dice quanto torna; con «Annulla» e con Esc si ritrova uguale; tolta la vetrata torna quella cifra, e la scheda è del muro che si è richiuso', async () => {
   await inShop(async (page) => {
     await buyWindow(page)
     assert.deepEqual(await open(page, WINDOW, 4), FACTS)
     const { x, y } = await whereStill(card(page))
     assert.notEqual(await wallColor(page, 4), RED)
+    let back = 0
     for (const leave of [() => button(page, 'Annulla').click(), () => page.keyboard.press('Escape')]) {
       await button(page, 'Demolisci').click()
       await question(page).waitFor()
-      assert.deepEqual(await lines(card(page)), [WINDOW, 'Demolire questo pezzo?', 'Ti torna la metà: 30 €', 'Annulla', 'Demolisci'])
+      const [name, ask, said, ...choices] = await lines(card(page))
+      assert.deepEqual([name, ask, choices], [WINDOW, 'Demolire questo pezzo?', ['Annulla', 'Demolisci']])
+      back = Number(/^Ti tornano (\d+) €$/.exec(said)?.[1]) * 100
+      assert.ok(back > 0 && back < PRICE, said)
       assert.equal(await wallColor(page, 4), RED, 'ciò che si toglierebbe è rosso')
       const now = await whereStill(card(page))
       assert.deepEqual([now.x, now.y, await card(page).count()], [x, y, 1])
@@ -64,7 +72,7 @@ test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e 
     await button(page, 'Demolisci').click()
     await question(page).waitFor()
     await card(page).getByRole('button', { name: 'Demolisci' }).click()
-    await balance(page, '1.470 €')
+    await balance(page, euros(START - PRICE + back))
     await page.getByRole('region', { name: 'Muro', exact: true }).waitFor()
     assert.deepEqual(await lines(card(page)), ['Muro', 'Larghezza: 1 casella', 'Cambia pezzo', 'Dipingi', 'I muri esterni chiudono l’edificio', 'Demolisci'])
     assert.equal(await button(page, 'Demolisci').getAttribute('aria-disabled'), 'true')
@@ -79,7 +87,7 @@ test('SC-59, CO-33: «Cambia pezzo» mette in mano un pezzo dalla barra in basso
     await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button').nth(4).waitFor()
     assert.equal(await card(page).count(), 0)
     // un altro, non quello che c'è già
-    assert.equal(await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button', { pressed: true }).getAttribute('aria-label').then((name) => name?.replaceAll('\u00a0', ' ')), 'Muro con finestra, 30 €')
+    assert.equal(await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button', { pressed: true }).getAttribute('aria-label').then((name) => name?.replaceAll('\u00a0', ' ')), `Muro con finestra, ${euros(getStructure('structure-wall-with-window').price)}`)
     await page.keyboard.press('Escape')
     await open(page, WINDOW, 4)
     await button(page, 'Sposta').click()
@@ -87,7 +95,7 @@ test('SC-59, CO-33: «Cambia pezzo» mette in mano un pezzo dalla barra in basso
     await clickFront(page, 6)
     await open(page, WINDOW, 6)
     await open(page, 'Muro', 4)
-    await balance(page, '1.440 €')
+    await balance(page, euros(START - PRICE))
   }, NEW)
 })
 

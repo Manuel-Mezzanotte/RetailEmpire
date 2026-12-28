@@ -8,9 +8,10 @@ import { BUILD_CATEGORIES } from '../memory'
 export function goalOf({ furniture, page }: Notice['goTo']): Goal | null {
   if (furniture !== undefined) return { to: 'card', of: furniture }
   switch (page?.page) {
-    case 'dock': case 'truck': case 'owner': return { to: 'card', of: page.page }
+    case 'dock': case 'truck': case 'owner': case 'sign': return { to: 'card', of: page.page }
     // `show`: un reparto, o `supplies`, i materiali
     case 'order': return { to: 'products', at: { page: 'order', group: page.show ?? null, search: '', first: 0 } }
+    case 'orders': return { to: 'products', at: { page: 'sent' } }
     case 'stockroom': return { to: 'products', at: { page: 'stockroom' } }
     case 'product': return { to: 'products', at: { page: { of: String(page.of) } } }
     case 'prices': return { to: 'products', at: { page: 'prices', price: page.of === undefined ? null : String(page.of) } }
