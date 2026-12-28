@@ -174,3 +174,52 @@ diff <(grep -hoE '^\*\*[A-Z]{2}-[0-9]+ · .*`fase 1[ ·`]' docs/progetto/*.md do
 ```
 
 Se non stampa niente, ogni regola `fase 1` c'è, e una volta sola.
+
+---
+
+## 5. Le finestre da rifare
+
+Il lavoro della prossima ripresa (decisioni 85, 86 e 87). Il modello è [finestre/STILE-E.md](../finestre/STILE-E.md): **prima di scrivere una riga si legge quella pagina e si apre la tavola della propria finestra.** Chi stava già costruendo finestre si ferma, rilegge e riparte da lì.
+
+**Prima il pezzo 1, da solo; poi 2, 3 e 4 insieme.** *Perché:* tessera, pulsanti e vassoio servono a tutti, e fatti tre volte verrebbero diversi. Nessun file sta in due pezzi.
+
+| Pezzo | Che cosa si rifà | I suoi file | Tavole |
+|---|---|---|---|
+| **1. I mattoni** | Colori, spessori, vassoio, tenda, tessera, tasti, «−, numero, +», barra di riempimento, griglia che scorre, segno degli avvisi. Poi barra in alto, barra in basso, comandi della vista, lista dei lavori, livello nuovo | `src/ui/theme.css`, `src/ui/parts/`, `src/ui/tablet/grid.tsx`, `src/ui/game/` tranne i file del pezzo 2 | Tutte |
+| **2. Le schede nel negozio** | Scaffale, frigorifero, scaffale industriale, scarico, «Che cosa ci metti?», conferma di vendita, ingresso, insegna con il nome, Dipingi; senza tavola: cassa, camion, tu, cliente | `src/ui/cards/`; in `src/ui/game/`: `paint-panel.tsx`, `walls-bar.tsx`, `placing-bar.tsx`, `add-rack.tsx` | `e-conto`, `e-negozio`, `e-costruisci` |
+| **3. Il tablet** | Costruisci, Ordina, carrello, ordini inviati, Magazzino, scheda del prodotto, Prezzi, Conto, Registro | `src/ui/tablet/` tranne `grid.tsx`, `src/ui/finance/` | `e-costruisci`, `e-prodotti`, `e-tanti`, `e-conto`, `e-altro` |
+| **4. Le finestrelle e le pagine** | Avvisi, orari e salto, manuale, Impostazioni con i volumi; senza tavola: menu, accesso, nuova partita | `src/ui/notices/`, `src/ui/opening/`, `src/ui/manual/`, `src/ui/game-page/`, `src/ui/entry/` | `e-altro`, `e-orari` |
+
+Le parole stanno in `src/text`: ognuno cambia solo le frasi delle sue finestre, e chi unisce guarda se due pezzi hanno toccato la stessa.
+
+### Che cosa manca nelle regole
+
+- **Un comando nuovo per il nome** (PA-26, SC-64), per esempio `shop.name`, accanto a `shop.colors`. Lo fanno le Regole, prima del pezzo 2: controlla il nome con `shopNameProblem` di `src/shared/shop-name.ts` e avverte la scena, che oggi riscrive l'insegna solo per i colori. Va aggiunto anche in [formati.md](../tecnica/formati.md), dove la pagina `sign` dice ancora che il nome si legge e basta.
+- **Il formato dei salvataggi non cambia:** il nome è già nello stato, in `shop.name`.
+- **I volumi e lo spegnimento di uno solo** (SC-155) aspettano il ramo `first-store-sounds`.
+
+### Che cosa di oggi si riusa
+
+- **Tutto ciò che sta sotto le finestre:** regole, comandi, pagine (`src/shared/pages/`), salvataggi, scena 3D. Una tavola che chiede un dato che la pagina non dà si segnala al direttore.
+- **I conti delle finestre:** `use-cart.ts`, `warnings.ts`, `groups.ts`, `search.ts`, `pricing.tsx`, `slots.ts`, `find.ts`, `where.ts`, `chosen-name.ts`, `controls.ts`.
+- **Il comportamento:** una finestra alla volta, la conferma che prende il posto, Esc, il fuoco della tastiera, «‹» che torna indietro, il testo in due lingue.
+- **Le miniature** di arredi e prodotti (`miniature.tsx`): sono già i modelli 3D veri.
+- **Si butta** `pager.tsx`, con le frecce; `table.tsx` resta per le fasi dopo.
+
+### Le prove del browser che cadranno
+
+Trovate cercando nelle prove le parole e le misure che cambiano: è un elenco da controllare, non l'esito di una prova. **Chi rifà una finestra non corregge le sue prove:** le segnala, e le riscrive chi prova.
+
+| Pezzo | Prove, in `tests/ui/` | Perché |
+|---|---|---|
+| 1 | `sizes`, `parts`, `look` | Larghezze 340, 1165 e 1106; colori e scritte di prima |
+| 2 | `cards`, `cards-goods`, `cards-checkout`, `cards-wall`, `racks`, `painting`, `three-clicks` | «Assegna prodotto», «Tutto a posto», «Cambia pezzo», «Tutta la stanza», «nessun pezzo in sala» |
+| 3 | `build`, `order`, `product`, `stockroom`, `shop`, `finance/account`, `finance/ledger`, `finance/prices` | «+1 collo», «Refrigerazione», «finora», le tabelle che diventano tessere, gli scontrini uniti |
+| 4 | `notices`, `opening` | «Mostra: da sistemare», le tabelle degli avvisi e degli orari |
+| Tutti | `tests/journey.game.ts`, `states.ts`, `cards-tools.ts` | Il percorso intero e i suoi attrezzi usano «+1 collo» e «Assegna prodotto» |
+
+Cadono anche due prove senza browser, `cards-wall.test.tsx` e `cards-work.test.tsx`, e gli esempi di `tests/text/examples/cards.ts`.
+
+### Quando un pezzo è finito
+
+Si fotografa la finestra a 1440 × 900 e a 1152 × 620 e la si mette accanto alla sua tavola. Se si vede una differenza che non viene dai dati, si corregge la finestra, non la tavola.
