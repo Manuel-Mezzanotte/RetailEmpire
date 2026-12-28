@@ -5,9 +5,8 @@ import test from 'node:test'
 import { pack, readPage, snapshot, unpack, type State } from '../../src/rules'
 import { leave } from '../../src/rules/people/people'
 import type { PersonState, VisitState } from '../../src/rules/state'
-import { cellNumber } from '../../src/shared/basics'
 import { line } from './sales'
-import { at, newShop } from './shop'
+import { newShop } from './shop'
 import { come } from './visits'
 
 /** Come lo vede la vista: che cosa ha con sé, e la faccia. */
@@ -65,8 +64,8 @@ test('formati.md, 4: di ciò che un cliente ha con sé la vista riceve al massim
   assert.deepEqual(seen(state, customer)[0], { what: 'units', products: [...Array.from({ length: 11 }, () => 'rice'), 'salt'], fill: 0 })
 })
 
-test('una visita si salva intera: lista, prezzi visti, ripiano a cui va, posto prenotato (CL-143)', () => {
-  const state = newShop(), aim = { furniture: state.furniture[0].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(9, 8)) }
+test('una visita si salva intera: lista, prezzi visti, ripiano a cui va (CL-143)', () => {
+  const state = newShop(), aim = { furniture: state.furniture[0].id, shelf: 1, product: 'salt' }
   const customer = come(state, { group: 41, list: [wants('taken'), wants(null, 'salt')], taken: [line('rice', 1, 270)], aim })
   customer.goods.push({ product: 'rice', units: 1, home: null })
   Object.assign(customer, { wake: state.now + 1_000, order: state.nextOrder++ })

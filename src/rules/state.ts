@@ -166,8 +166,8 @@ export interface VisitState {
  * (CL-51); `without` ne fa a meno, perché non lo avrebbe preso nemmeno al prezzo consigliato (CL-149).
  */
 export interface ArticleState { readonly product: CatalogId; readonly units: number; went: 'taken' | 'missing' | 'price' | 'without' | null }
-/** Per quale articolo. `since`: da quando va a quel ripiano. `place`: la casella lì davanti che ha prenotato (CL-60); `null` finché non ne ha una. */
-export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId; readonly since: Time; place: number | null }
+/** Per quale articolo. Lì davanti non prenota niente: ci sta chiunque arriva (CL-60). */
+export interface AimState { readonly furniture: Id; readonly shelf: number; readonly product: CatalogId }
 
 /** Chi deve ancora arrivare. Chi vorrebbe venire non è scritto qui, perché lo ridà il seme (CL-14): c'è solo ciò che dopo non si potrebbe più sapere. */
 export interface VisitsState extends Awake {
@@ -183,7 +183,7 @@ export interface PhotoState { readonly asked: readonly CatalogId[]; readonly sho
 export interface LateState { readonly group: number; readonly day: number; readonly at: Time }
 
 /** Un gesto: ciò che una persona fa da ferma. Chi lavora è davanti alla cosa su cui lavora (regole.md, 10), un cliente davanti a un ripiano. */
-export type Gesture = Building | Handling | Scanning | Picking | Missing | Waiting | Paying
+export type Gesture = Building | Handling | Scanning | Picking | Missing | Paying
 export interface Building { readonly kind: 'build'; readonly furniture: Id }
 /** Prendere o posare della merce. Più posti a cui si arriva da dove si sta fanno un gesto solo (ME-63). */
 export interface Handling { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
@@ -200,8 +200,6 @@ export interface Picking { readonly kind: 'pick'; readonly product: CatalogId; r
 export interface Missing {
   readonly kind: 'miss'; readonly product: CatalogId; readonly went: 'missing' | 'price' | 'without'; readonly price: Cents | null; readonly place: OnShelf | null
 }
-/** Un cliente aspetta che si liberi un posto davanti al ripiano (CL-60). */
-export interface Waiting { readonly kind: 'wait'; readonly place: OnShelf }
 /** Un ripiano in sala. */
 export type OnShelf = Readonly<{ at: 'onShelf'; furniture: Id; shelf: number }>
 
