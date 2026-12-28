@@ -121,7 +121,7 @@ test('formati.md, 6: vendendo il frigo di SC-60 ogni suo pezzo ha un posto, e to
   assert.equal(sale.full.goods.reduce((sum, one) => sum + crates(one.product, one.dock), 0), 3)
   assert.deepEqual(sale.full.withoutShelf, [...new Set(PAGES.furniture.full.shelves.map(({ label }) => label))])
   for (const { model, value, percent } of [sale.full, sale.empty]) assert.equal(value, (getFurniture(model).price * percent) / 100)
-  // «Ti torna il 30%: 45 €» (SC-62)
+  // «Ti tornano 45 €» (SC-62)
   assert.deepEqual([sale.empty.percent, euros(sale.empty.value)], [30, '45,00 €'])
 })
 

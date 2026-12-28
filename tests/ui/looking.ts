@@ -87,7 +87,9 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
     // un elenco aperto ha intorno due segnaposti vuoti, per la tastiera: dentro non c'è niente che si possa tagliare
     if (!box.width || !node.hasChildNodes() || getComputedStyle(node).visibility === 'hidden') return []
     const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 0.5))
-    return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
+    // una figurina senza parole, come un lavoro in lista, può avere un segno che le sporge dall'angolo: non è una frase che si taglia
+    const fits = !node.textContent?.trim() || (node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)
+    return fits && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
   })
   for (const [text, before] of kept) text.nodeValue = before
   return wrong

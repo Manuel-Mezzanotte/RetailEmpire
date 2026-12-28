@@ -38,9 +38,10 @@ test('SC-10, CO-32: «Demolisci» spento dice perché, accanto', () => {
   assert.match(off, new RegExp(`id="${why}"[^>]*>Serve almeno un ingresso`))
 })
 
-test('SC-45, CO-35: prima di demolire si legge quanto torna: la metà, o niente se il pezzo c’era già', () => {
+test('SC-45, CO-35: prima di demolire si legge quanto torna, o niente se il pezzo c’era già', () => {
   const ask = (page: WallPage): string[] => words(<RemovalQuestion page={page} />)
-  assert.deepEqual(ask(EXAMPLES.full), ['Demolire questo pezzo?', 'Ti torna la metà: 30 €'])
+  assert.deepEqual(ask({ ...EXAMPLES.full, back: 12_000 }), ['Demolire questo pezzo?', 'Ti tornano 120 €'])
+  assert.deepEqual(ask({ ...EXAMPLES.full, back: 100 }), ['Demolire questo pezzo?', 'Ti torna 1 €'])
   assert.deepEqual(ask(EXAMPLES.empty), ['Demolire questo pezzo?', 'Non torna niente: c’era già.'])
 })
 

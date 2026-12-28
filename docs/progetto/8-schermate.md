@@ -332,13 +332,13 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-45 · 💡 Demolire.** «Demolisci» è nella scheda di un pezzo di muro. Ciò che si toglierebbe diventa rosso, e accanto si legge quanto torna, «Ti torna l'80%: 120 €» (CO-35), o perché non si può (CO-80). Se c'era dall'inizio si legge «Non torna niente: c'era già.» `fase 1 · guida 16 · dec. 40 e 81`
+**SC-45 · 💡 Demolire.** «Demolisci» è nella scheda di un pezzo di muro. Ciò che si toglierebbe diventa rosso, e accanto si legge quanto torna, «Ti tornano 120 €» (CO-35), o perché non si può (CO-80). Se c'era dall'inizio si legge «Non torna niente: c'era già.» `fase 1 · guida 16 · dec. 40 e 81`
 
 **SC-216 · 💡 Demolire da Costruisci.** Dalla fase 2 «Demolisci» è anche in Costruisci › Strutture, e ogni clic toglie una cosa sola, fino a Esc. Nella barra si sceglie «Un pezzo» oppure una porzione di edificio, 1 × 1, 3 × 3 o 6 × 6 (CO-34). Se così una sala e un retro diventano una stanza sola, lì si sceglie prima che cosa sarà (CO-27, CO-28); vale anche dalla scheda di un muro. `fase 2 · guida 16 · dec. 40`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Demolisci  [Un pezzo] [1 × 1] [3 × 3] [6 × 6] Ti torna l'80%: 48 €      [G Griglia]            │
+│ Demolisci  [Un pezzo] [1 × 1] [3 × 3] [6 × 6]      Ti tornano 48 €      [G Griglia]            │
 │ Divisorio a tutta altezza. Diventa tutto: [ Sala ]  cambia              [Esc Basta]            │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```

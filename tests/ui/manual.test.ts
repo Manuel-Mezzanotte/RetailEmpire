@@ -7,7 +7,7 @@ import { manual, type ManualEntry } from '@/text'
 import type { Open } from '@/ui/game/controls'
 import { FIRST_STEPS, listed, sectionsOf } from '@/ui/manual/find'
 import { entryFor, entryOfFurniture, mostInNeed, placeOf } from '@/ui/manual/where'
-import { createMemory, type Remembered } from '@/ui/memory'
+import { createMemory, type ProductsPage, type Remembered } from '@/ui/memory'
 
 const entry = (id: string, section: string, question: string, text: string): ManualEntry => ({ id, section, question, lines: [{ text, goTo: { page: 'dock' } }] })
 const STEPS = entry(FIRST_STEPS, 'Primi passi', 'Da dove comincio con le buste?', 'Compra le buste.')
@@ -38,12 +38,23 @@ test('SC-157: da ogni schermata si apre la sua voce; dal negozio, e da dove una 
   assert.deepEqual(entryFor({ is: 'notices', week: false }, kept), {})
   assert.equal(from({ is: 'card', of: 'dock', shelf: null }), 'stockroom')
   assert.equal(from({ is: 'card', of: { person: 4 }, shelf: null }), 'serve')
+  assert.equal(from({ is: 'card', of: { wall: { col: 3, row: 4, floor: 0, side: 'north' }, side: 0 }, shelf: null }), 'windows')
+  assert.deepEqual((['truck', 'owner', 'sign'] as const).map((of) => from({ is: 'card', of, shelf: null })), ['order', 'tasks', 'paint'])
+  assert.deepEqual([from({ is: 'opening', show: 'now' }), from({ is: 'tablet', section: 'finance' }), from({ is: 'tablet', section: 'settings' }), from({ is: 'tablet', section: 'manual' })], ['opening', 'account', 'save', undefined])
+  const products = (page: ProductsPage) => from({ is: 'tablet', section: 'products' }, { products: { ...kept.products, page } })
+  assert.deepEqual([products('order'), products('sent'), products('racks'), products('prices'), products({ of: 'rice' })], ['order', 'order', 'stockroom', 'prices', 'shelf'])
+  assert.deepEqual((['all', 'checkouts', 'structures'] as const).map((category) => from({ is: 'tablet', section: 'build' }, { build: { ...kept.build, category } })), ['buy', 'buy', 'windows'])
   assert.equal(from({ is: 'tablet', section: 'products' }, { products: { ...kept.products, page: 'stockroom' } }), 'stockroom')
   assert.equal(from({ is: 'tablet', section: 'build' }, { build: { ...kept.build, category: 'stockroom' } }), 'stockroom')
   // di un arredo si sa solo il numero: la voce la dice la sua pagina
   assert.deepEqual(entryFor({ is: 'card', of: 7, shelf: 2 }, kept), { search: '', of: 7 })
   assert.equal(entryOfFurniture({ page: 'checkout', model: 'checkout-compact' }).entry, 'serve')
   assert.equal(entryOfFurniture({ page: 'furniture', model: 'storage-rack-small' }).entry, 'stockroom')
+  assert.equal(entryOfFurniture({ page: 'furniture', model: 'wall-shelf-small' }).entry, 'shelf')
+  assert.equal(entryOfFurniture({ page: 'parcel', model: 'storage-rack-small' }).entry, 'buy')
+  // e ogni voce che si può aprire c'è davvero
+  const there = new Set(manual.it.map(({ id }) => id))
+  for (const id of ['serve', 'windows', 'order', 'tasks', 'paint', 'opening', 'account', 'save', 'stockroom', 'prices', 'shelf', 'buy', 'move']) assert.ok(there.has(id), id)
 })
 
 test('SC-158: ogni «Portami lì» porta da qualche parte, anche in un negozio dove non c’è ancora una cassa', () => {

@@ -49,7 +49,7 @@ export const sale: FakePage<SalePage> = {
     ],
     withoutShelf: ['fresh-milk', 'yogurt', 'butter', 'mozzarella', 'cream'], last: 'shelf', can: { sell: null },
   },
-  /** «Il 30%: 45 €»: uno scaffale vuoto, e in sala ce ne sono altri. */
+  /** «Ti tornano 45 €»: uno scaffale vuoto, e in sala ce ne sono altri. */
   empty: { page, at, id: 71, model: 'wall-shelf-small', number: 2, value: 4_500, percent: 30, goods: [], withoutShelf: [], last: null, can: { sell: null } },
 
   read(shop, { of }) {
