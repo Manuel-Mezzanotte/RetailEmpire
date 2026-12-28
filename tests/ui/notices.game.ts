@@ -126,6 +126,7 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
     const goes: readonly (readonly [string, () => Promise<unknown>])[] = [
       ['Il magazzino è pieno', async () => assert.deepEqual((await lines(card(page))).slice(0, 2), ['Avvisi', 'Scarico'])],
       ['Cassa 1: non serve nessuno', async () => assert.equal((await lines(card(page)))[0], 'Avvisi')],
+      ['Il conto di venerdì è pronto', async () => tablet(page, 'Finanze').getByText(/^Venerdì/).first().waitFor()],
       ['Sono arrivati 14 colli', async () => assert.equal(await tablet(page, 'Prodotti').locator('[aria-current]').last().innerText(), 'Magazzino')],
     ]
     await page.keyboard.press('n')
@@ -139,8 +140,6 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
     // si clicca tutto il suo riquadro, non solo la prima riga (`force`: sopra quelle parole c'è il pulsante)
     await drop(page).getByText('2 colli sono rimasti allo scarico.').click({ force: true })
     await back.click()
-    // la pagina del conto arriva più avanti: quell'avviso si legge e basta
-    assert.equal(await drop(page).getByRole('button', { name: 'Il conto di venerdì è pronto' }).count(), 0)
   }, 'show=full')
   // tre clic: la campana, l'avviso, «Ordina»
   await inShop(async (page) => {

@@ -52,7 +52,7 @@ test('AS-48: nell’angolo del tablet c’è il simbolo scelto per il negozio', 
 test('SC-73: le categorie con dentro qualcosa, dall’alto, e ognuna mostra i suoi arredi', async () => {
   await inTablet(async (page) => {
     const names = await tablet(page).getByRole('navigation', { name: 'Categorie' }).getByRole('button').allInnerTexts()
-    assert.deepEqual(names, ['Tutto', 'Scaffali', 'Refrigerazione', 'Casse', 'Magazzino'])
+    assert.deepEqual(names, ['Tutto', 'Scaffali', 'Refrigerazione', 'Casse', 'Magazzino', 'Strutture'])
     const all = await shown(page)
     assert.equal(all.length, 8)
     const each: Readonly<Record<string, string[]>> = {

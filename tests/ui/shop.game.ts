@@ -359,7 +359,7 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     assert.ok(await isPaused(page))
     // i tasti di ciò che arriva dopo non fanno niente
     const now = await picture(page)
-    for (const key of ['v', 'o', 'h', 'c', '3', '4', '6', '7']) await page.keyboard.press(key)
+    for (const key of ['v', 'o', 'c', '3', '4', '6', '7']) await page.keyboard.press(key)
     assert.equal(await picture(page), now)
     assert.equal(await page.getByRole('dialog').count(), 0)
     await page.keyboard.press('1')
