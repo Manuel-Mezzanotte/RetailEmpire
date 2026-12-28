@@ -48,3 +48,5 @@ export interface Sayings {
 }
 export type SayingCode = keyof Sayings
 export type Saying = { readonly [C in SayingCode]: { readonly code: C } & Sayings[C] }[SayingCode]
+/** Che cosa sta facendo il proprietario. */
+export type OwnerSaying = Extract<Saying, { readonly code: `owner.${string}` }>

@@ -2,7 +2,7 @@
 // finisce e che arriva, aperture e chiusure a ogni ora, partite salvate e riaperte a metà. Nessuno deve restare fermo per sempre.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PRODUCTS } from '../../src/catalog'
+import { PRODUCTS, getProduct } from '../../src/catalog'
 import { advance, apply, check, fingerprint, pack, unpack, type State } from '../../src/rules'
 import { goToCheckout, isAtCheckout, waitsAt } from '../../src/rules/checkout/line'
 import { lineSpots } from '../../src/rules/checkout/spots'
@@ -56,6 +56,7 @@ class CrowdedShop {
     const { state } = this
     this.busy.step()
     if (this.upTo(400) === 0 && !this.isOver) this.turn()
+    if (this.upTo(200) === 0) this.reprice()
     if (this.upTo(25) === 0 && state.people.length < 25) this.arrive()
     if (serves && state.now >= this.serving && this.upTo(150) === 0) this.serve()
     this.watch()
@@ -77,6 +78,11 @@ class CrowdedShop {
     if (state.shop.state === 'open') closeNow(state)
     else if (whyNotOpen(state) === null) openNow(state)
     this.count(state.shop.state)
+  }
+  /** Un prezzo cambia: di solito intorno al consigliato, ogni tanto da regalo o da pazzi. Chi ha già il pezzo in mano paga quello che ha visto (CL-64). */
+  private reprice(): void {
+    const { state } = this, product = SOLD_NOW[this.upTo(SOLD_NOW.length)], { price } = getProduct(product), part = this.upTo(5) === 0 ? 1 + this.upTo(100) : 8 + this.upTo(8)
+    if (apply(state, { do: 'price.set', product, price: Math.min(10 * price, Math.max(1, Math.round((price * part) / 10))) }).ok) this.count('prezzo')
   }
   /** Oltre a chi viene da solo ce n'è altri, già in giro per il negozio, con una lista qualsiasi: anche doppia, o di ciò che non c'è. `done`: la spesa l'ha già fatta. */
   arrive(done = false): void {
@@ -104,7 +110,7 @@ class CrowdedShop {
     for (const person of state.people) if (person.visit) {
       const { id, cell, visit: { list, taken, leaving }, gesture } = person, how = `${cell} ${list.map(({ went }) => went).join()} ${leaving} ${waitsAt(state, person)}`, last = since.get(id)
       here.add(id)
-      if (gesture) this.count(gesture.kind)
+      if (gesture) this.count(gesture.kind === 'miss' ? gesture.went : gesture.kind)
       if (leaving && taken.length > 0 && person.goods.length === 0 && !last?.how.includes('true')) this.count('paga')
       if (last?.how !== how) since.set(id, { at: state.now, how })
       else if (waitsAt(state, person) === null) assert.ok(state.now - last.at < LONGEST_STILL, `${clock(state.now)}: ${describe(state, person)} è fermo dalle ${clock(last.at)}`)
@@ -142,7 +148,7 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', (c
   }
   context.diagnostic(JSON.stringify(Object.fromEntries(seen)))
   // è successo davvero di tutto: si guarda solo se le partite sono abbastanza
-  if (LAST - FIRST >= 8) for (const what of ['pick', 'miss', 'wait', 'paga', 'esce', 'open', 'closing', 'closed']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
+  if (LAST - FIRST >= 8) for (const what of ['pick', 'missing', 'price', 'without', 'prezzo', 'wait', 'paga', 'esce', 'open', 'closing', 'closed']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
 })
 
 test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a metà della spesa, va avanti uguale (CL-143)', () => {

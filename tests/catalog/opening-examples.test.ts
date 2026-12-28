@@ -97,6 +97,8 @@ test('formati.md, 6: il conto è quello del venerdì di cui parla l’avviso, e 
     assert.deepEqual([today, previous, next], [day === dayOf(at), day === 1 ? null : day - 1, day === dayOf(at) ? null : day + 1])
     assert.equal(without, sum(causes.map(({ customers }) => customers)) + closing)
     assert.ok(causes.every(({ customers }, turn) => customers > 0 && (turn === 0 || customers <= causes[turn - 1].customers)))
+    // ognuno cercava almeno quello (CL-55), e la fotografia è di quel giorno (CL-99)
+    for (const { product, customers, lost, moment } of causes) assert.ok(lost! >= customers * getProduct(product).price && dayOf(moment!.at) === day, product)
   }
 })
 

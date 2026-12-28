@@ -25,5 +25,5 @@ function rowsOf({ profit: { income, goods, bags, transport } }: DayAccount): rea
   ]
 }
 /** «Portami lì» (CL-98): per ciò che mancava dove porta anche il suo avviso; per un prezzo a «Prezzi», già su quel prodotto (SC-161). */
-const causeOf = (state: State, { cause, product, customers }: CauseTotal): Cause =>
-  ({ cause, product, customers, goTo: cause === 'missing' ? toMissing(state, product) : { page: { page: 'prices', of: product } } })
+const causeOf = (state: State, total: CauseTotal): Cause =>
+  ({ ...total, goTo: total.cause === 'missing' ? toMissing(state, total.product) : { page: { page: 'prices', of: total.product } } })

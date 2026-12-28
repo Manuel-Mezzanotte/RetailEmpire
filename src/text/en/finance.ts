@@ -1,10 +1,13 @@
 // Gli stessi testi di ../it/finance.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
+import type { Cents } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { finance as italian } from '../it/finance'
+import { furnitureName } from '../names'
 
-const { count, weekday } = format.en
+const { count, fullMoney, hour, weekday } = format.en
 const customerCount = (customers: number): string => plural(customers, '1 customer', `${count(customers)} customers`)
+const left = (customers: number, lost: Cents | null): string => customerCount(customers) + (lost === null ? '' : ` · ${fullMoney(lost)} lost`)
 
 export const finance: typeof italian = {
   words: {
@@ -30,9 +33,30 @@ export const finance: typeof italian = {
       customers: 'Customers',
       receipts: 'Receipts',
       without: 'Left without buying',
-      missing: ({ customers }) => `Product missing · ${customerCount(customers)}`,
-      price: ({ customers }) => `Price too high · ${customerCount(customers)}`,
+      missing: ({ customers, lost }) => `Product missing · ${left(customers, lost)}`,
+      price: ({ customers, lost }) => `Price too high · ${left(customers, lost)}`,
       closing: ({ customers }) => `The store was closing · ${customerCount(customers)}`,
+    },
+  },
+  moment: {
+    words: {
+      last: ({ at }) => `The last one, at ${hour(at)}`,
+      shelf: ({ furniture, place }) => `Empty shelf: ${[furnitureName(furniture, 'en'), place].filter(Boolean).join(', ')}.`,
+      noShelf: 'It had no shelf on the sales floor.',
+      goods: ({ inStockroom, atDock }) => `In the stockroom ${plural(inStockroom, '1 item', `${count(inStockroom)} items`)}, at the loading dock ${count(atDock)}.`,
+      price: ({ price, most }) => `It cost ${fullMoney(price)}: they would have paid up to ${fullMoney(most)}.`,
+    },
+    owner: {
+      words: {
+        'owner.idle': 'You weren’t doing anything.',
+        'owner.going': 'You were walking to where you had clicked.',
+        'owner.build': ({ furniture }) => `You were assembling: ${furnitureName(furniture, 'en')}.`,
+        'owner.restock': ({ product }) => `You were restocking: ${nameOf(product).en}.`,
+        'owner.takeBack': ({ product }) => `You were taking back: ${nameOf(product).en}.`,
+        'owner.putBack': ({ product }) => `You were putting away: ${nameOf(product).en}.`,
+        'owner.store': ({ product }) => `You were taking to the stockroom: ${nameOf(product).en}.`,
+        'owner.serve': ({ furniture }) => `You were serving: ${furnitureName(furniture, 'en')}.`,
+      },
     },
   },
   ledger: {
