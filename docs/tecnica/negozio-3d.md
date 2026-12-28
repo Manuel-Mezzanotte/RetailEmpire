@@ -600,7 +600,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Un ladro prende come gli altri clienti** (AS-95, fase 3): stessi gesti, stesso passo. Ciò che ha preso non si vede, a meno che stia nel cestino o nel carrello, ed esce senza busta; cammina anche quando lo si insegue (SQ-182). Quando lo si prende (SQ-183) sta fermo, con `idle`: al contatto di `stop` la merce sparisce da lui; a gesto finito ricompare sui ripiani, o a terra se non c'è posto (4.5), e cestino o carrello tornano alla loro postazione. 💡
 - Chi rifornisce a mani nude appoggia il collo a terra accanto a sé, dove si incontrano quattro caselle: alla sua destra e un po' indietro, o a sinistra se lì c'è un muro o un arredo. *Perché lì:* chi cammina passa nel mezzo delle caselle, e non lo tocca mai. ✅ Davanti a un'anta che gira lo mette dalla parte della cerniera, dietro la punta dell'anta aperta: dall'altra parte fa il passo indietro. Se il posto manca ce ne sono altri quattro in fila, fino a proprio dietro di lui. ✅ Una prova guarda con i vertici veri che non lo tocchino né le gambe né l'anta. Da terra alle braccia ci passa in 0,35 secondi, girando intorno a chi lo porta. Quando è vuoto si rimpicciolisce e sparisce. Chi riporta in magazzino la merce di un ripiano (ME-51) apre un collo nello stesso posto, ci mette i pezzi e poi lo prende. ✅ Con un carrello il collo resta sul carrello. La scatola di un ingombrante non tocca mai terra: va dritta sul ripiano. 💡
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
-- **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti, dietro o per un momento in nessun posto lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
+- **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti o dietro lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
 - **L'altezza della persona conta:** chi è alto il 92% ha il braccio più corto. La vista calcola la presa con la sua altezza, e il corpo va avanti di ciò che manca, al massimo 6 cm. ✅
 
@@ -628,7 +628,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 ### 7.7 Incrociarsi senza attraversarsi
 
-Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 succede solo a chi si scambia di posto o passa oltre dopo otto minuti (CL-81). Per le regole va bene. Sullo schermo, però, due corpi uno dentro l'altro sembrano un errore.
+Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo schermo, però, due corpi uno dentro l'altro sembrano un errore.
 
 **La vista fa quello che si fa in una corsia stretta: ci si scosta, ci si mette di profilo e si passa** (AS-145). Strada, tempi e caselle restano quelli delle regole. 💡
 
@@ -636,10 +636,10 @@ Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 s
 2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra i busti, metà per uno: al massimo 35 cm a testa, 28 verso un arredo o un muro ❓.
 3. **Da che parte.** Ognuno dalla parte in cui già si trova. Se vengono proprio di fronte, ognuno tiene la sua destra.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
-5. **Chi prende o paga non si sposta mai:** fa tutto l'altro.
+5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila oggi si scosta ancora: *da costruire* (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
-**Costruiti finora i punti 1, 2, 3 e 5**, in `passing.ts`. Finché il petto non gira conta la testa, che è larga 54 cm: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il petto e la testa che girano, il carrello, e due persone alle due ante dello stesso frigo.
+**Costruiti finora i punti 1, 2, 3 e 5**, in `passing.ts`. Finché il petto non gira conta la testa, che è larga 54 cm: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Con chi è in fila fermo al suo posto si rimisura ❓. Mancano il petto e la testa che girano, il carrello, e chi è fermo davanti allo stesso ripiano.
 
 | Aria fra i due busti, nel momento peggiore ✅ | Prima | Con questa regola |
 |---|---|---|
@@ -654,9 +654,12 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
-**Chi si scosta di una casella e poi torna** (CL-80, fase 2). Con il passo normale si girava di spalle e sembrava andarsene. ✅ Invece le gambe vanno verso la casella libera, all'indietro se è dietro di lui, mentre petto e testa restano verso ciò che aspetta. Per tornare fa lo stesso. ✅ Così si capisce che sta solo facendo passare. Che cosa aspetta è scritto nei suoi due tratti ([formati.md](formati.md), 4).
+**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145): *da costruire*. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
 
-**Chi passa oltre dopo otto minuti** (CL-81, fase 2). Cammina al suo passo e non si ferma mai in mezzo. Ognuno di quelli che incontra gli fa spazio come qui sopra, uno dopo l'altro. Si vede uno che chiede permesso e passa, non un fantasma. ✅ con due persone, ❓ con una fila lunga.
+- **È solo disegno:** tempi, caselle e stato salvato non cambiano, e nel messaggio non si aggiunge niente.
+- **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro. ❓ Quanto lontano, e quanto ci si tocca quando sono in tanti, si vede costruendolo.
+- **Chi arriva non fa saltare chi c'è già:** ognuno tiene il suo punto finché non riparte.
+- **Chi è in fila non si sparge mai:** ha già la sua casella.
 
 ---
 
@@ -804,7 +807,6 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 | Dare luce e ombra al taglio dei muri | L'ombra è quella del muro intero, e sul taglio disegna dei gradini ✅ | Un colore solo (5.1) |
 | Taglio del muro scuro anche dove c'è un vetro | Sulla facciata le finestre spariscono ✅ | Bordo chiaro (5.1) |
 | Disegnare le persone esattamente dove dicono le regole | Chi si incrocia si attraversa ✅ | Farsi spazio (7.7) |
-| Usare il passo normale per chi si scosta di una casella | Si gira di spalle e sembra andarsene ✅ | Gambe verso la casella, petto e testa verso ciò che aspetta (7.7) |
 | Chiedere un WebP a Safari senza guardare che cosa torna | Un PNG quattro volte più pesante ✅ | Guardare il tipo del risultato (4.6) |
 | Misurare con `gl.finish()` | Non aspetta la scheda: tempi troppo belli ✅ | Leggere un punto con `readPixels` |
 | Misurare con la pagina nascosta | Un fotogramma al secondo ✅ | Pagina in vista, o blocchi |
@@ -830,7 +832,7 @@ Alle Regole, alla pagina e al Sito più niente: ciò che serviva è in [formati.
 | Cifre e parole con il carattere vero, Archivo stretto, a 5 metri | fase 1, sosta sullo stile |
 | Il passo di 2,5 metri al secondo: da vicino è svelto, 3,3 passi al secondo. Manuel lo guarda alla sosta sullo stile. | fase 1 |
 | Prodotti con proporzioni diverse dalla loro forma: la luce sui lati deve restare giusta | fase 1 |
-| Scostarsi e tornare, passare in mezzo a una fila, carrello davanti e dietro; passare accanto a una spesa lasciata a terra in una corsia da una casella | fase 2 |
+| Passare in mezzo a una fila, carrello davanti e dietro; passare accanto a una spesa lasciata a terra in una corsia da una casella | fase 2 |
 | Automobili, carrelli pieni, compagni di un gruppo, bambini di corsa accanto ai genitori, sole che gira | fase 2 |
 | Strisce tratteggiate e frecce del piazzale, viste da 28 e da 90 metri | fase 2 |
 | Fermarsi un po' di lato davanti ai ripiani stretti, prendere da un arredo che si usa da tutti i lati, il nome sul cartellino | fase 2 |
