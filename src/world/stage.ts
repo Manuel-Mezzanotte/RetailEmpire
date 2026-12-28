@@ -15,6 +15,7 @@ import { areaOf, cellAt, edgeKey, edgeLine, landOf, onGrid, standing } from './g
 import { Hand } from './hand'
 import type { Button, Gestures, Spot } from './mouse'
 import { listenToMouse } from './mouse'
+import { Noises, type Source } from './noises'
 import type { Part } from './painting'
 import { cellFacing, firstOf, roomIn, tintAt } from './painting'
 import type { EdgeSeen } from './picking'
@@ -32,6 +33,8 @@ export interface Scene {
   readonly play: Playback
   readonly camera: Camera
   readonly hand: Hand
+  /** Ciò che si potrebbe sentire (7.8). */
+  readonly noises: Noises
   settings: Settings
   look: Look
   /** Ciò che il mouse indica, e ciò che è scelto (AS-101). */
@@ -154,12 +157,13 @@ class Stage implements Staged, Gestures {
   // ------------------------------------------------------------ la partita
   async open(all: Snapshot, camera: PageState['camera'] | null): Promise<void> {
     const first = !this.scene
-    if (this.scene) this.scene.play.open(all)
+    if (this.scene) { this.scene.play.open(all); this.scene.noises.open() }
     else {
       const { camera: view, hand } = this
       const up = (): boolean => this.look.walls === 'high' || (!!hand.what && ('piece' in hand.what || ('brush' in hand.what && hand.what.brush === 'walls'))) || (!!this.scene?.preview && 'remove' in this.scene.preview)
+      const play = new Playback(all)
       this.scene = {
-        play: new Playback(all), camera: view, hand, settings: this.now, look: this.look,
+        play, camera: view, hand, noises: new Noises(play, view, this.tell), settings: this.now, look: this.look,
         over: null, selected: null, preview: null, applied: false, mark: null, brush: null, get wallsUp() { return up() },
       }
     }
@@ -265,11 +269,14 @@ class Stage implements Staged, Gestures {
   }
   /** Se la mano non aspettava niente, la risposta era per ciò che si prova: «Applica», o «Demolisci». */
   answer(reply: Reply): void {
-    if (reply.ok && !this.hand.asked && this.scene?.preview) {
-      this.scene.applied = true
+    const { scene, hand: { asked } } = this
+    if (reply.ok && !asked && scene?.preview) {
+      scene.applied = true
       this.keeping = LONGEST_WAIT
     }
     this.hand.answer(reply)
+    // i muri si sentono quando cambiano: chi li toglie lo fa dalla loro scheda
+    if (scene && asked && (!reply.ok || 'model' in asked.what)) scene.noises.hear(reply.ok ? 'place' : 'denied', middleOf(asked.what, asked.at))
     this.pointerMoved = true
     this.dirty = true
   }
@@ -322,6 +329,7 @@ class Stage implements Staged, Gestures {
       // dove si è cliccato c'era un arredo: il segno va dove il proprietario arriva davvero (SC-38)
       if (change.is === 'path' && scene.mark && change.cells.length) scene.mark = { ...scene.mark, cell: cellFrom(change.cells[change.cells.length - 1]) }
       this.painter.changed(change)
+      scene.noises.changed(change)
       // la pianta o il saldo sono cambiati: la sagoma va giudicata di nuovo
       if (change.is === 'furniture' || change.is === 'structure' || change.is === 'balance' || change.is === 'dock') this.pointerMoved = true
       this.dirty = true
@@ -332,6 +340,7 @@ class Stage implements Staged, Gestures {
     if (scene.applied && (this.keeping -= seconds) <= 0) this.applied(scene)
     if (scene.mark && (scene.mark.left -= seconds) <= 0) { scene.mark = null; this.dirty = true }
     const moved = this.camera.tick(seconds)
+    scene.noises.tick(seconds)
     if (moved === 'stopped') this.tell({ is: 'camera', camera: this.camera.saved() })
     // con la vista che si muove, un muro che scende o la gente che cammina, sotto il puntatore può arrivare un'altra cosa
     if (this.pointerMoved || this.dirty || moved !== 'still' || !still) this.lookUnder(scene)
@@ -485,6 +494,8 @@ class Stage implements Staged, Gestures {
     // il mouse può essersi mosso dall'ultimo fotogramma: si giudica il posto di adesso
     this.lookUnder(scene)
     const ghost = hand.ask()
+    // rossa: non si può, e lo si sente (AS-119). Mentre si aspettano le regole un altro clic non dice niente
+    if (!ghost && hand.at && !hand.asked) scene.noises.hear('denied', middleOf(hand.what, hand.at))
     if (ghost) this.say(at, { is: 'place', what: ghost.what, at: ghost.at, again: shift })
   }
   rightClick(at: Spot): void {
@@ -594,6 +605,11 @@ function endsOf(what: Held, at: Place | Edge): { x: number; z: number }[] {
   }
   const { x, z, width, depth } = standing(at, 'model' in what ? getFurniture(what.model) : { width: 1, depth: 1 })
   return [-0.5, 0.5].flatMap((right) => [-0.5, 0.5].map((front) => ({ x: x + right * width, z: z + front * depth })))
+}
+/** Il mezzo di una sagoma: da lì viene il suo rumore. */
+function middleOf(what: Held, at: Place | Edge): Source {
+  const ends = endsOf(what, at)
+  return { x: ends.reduce((sum, { x }) => sum + x, 0) / ends.length, z: ends.reduce((sum, { z }) => sum + z, 0) / ends.length, floor: at.floor }
 }
 function spotKey(spot: PaintSpot): string {
   if ('floor' in spot) return `floor ${spot.floor.floor} ${spot.floor.col} ${spot.floor.row}`
