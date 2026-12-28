@@ -35,12 +35,16 @@ export function countRequests(page: Page, line: string): () => number {
   return () => sent
 }
 
-/** I processi accesi, per nome: `saves` dura quanto l'accesso, `rules` quanto una partita. */
+/** I processi accesi, per nome: `saves` dura quanto l'accesso, `rules` quanto una partita. `sounds` non conta: prepara i suoni dopo il primo clic e si spegne da solo. */
 export async function processes(page: Page): Promise<string[]> {
-  return (await Promise.all(page.workers().map(nameOf))).sort()
+  return (await Promise.all(page.workers().map(nameOf))).filter((name): name is string => name !== null && name !== 'sounds').sort()
 }
 export async function process(page: Page, name: 'rules' | 'saves'): Promise<Worker> {
   for (const worker of page.workers()) if (await nameOf(worker) === name) return worker
   throw new Error(`il processo «${name}» non è acceso`)
 }
-const nameOf = (worker: Worker): Promise<string> => worker.evaluate('self.name')
+/** `null` se si è spento proprio mentre glielo si chiedeva. */
+const nameOf = (worker: Worker): Promise<string | null> => worker.evaluate<string>('self.name').catch((error: unknown) => {
+  if (error instanceof Error && error.message.includes('has been closed')) return null
+  throw error
+})

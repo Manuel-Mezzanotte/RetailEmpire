@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test, type TestContext } from 'node:test'
 import type { FromRules, ToRules } from '@/shared/envelopes'
 import type { Snapshot } from '@/shared/snapshot'
+import type { Sounds } from '@/shared/sounds'
 import type { World, WorldEvent } from '@/shared/world'
 import { openShop, type GameStatus, type OpenShop } from '@/ui/game/open-shop'
 
-const SNAPSHOT = { step: 0 } as unknown as Snapshot, LATER = { step: 9 } as unknown as Snapshot
+const SNAPSHOT = { step: 0 } as unknown as Snapshot, LATER = { step: 9, shop: { state: 'open' } } as unknown as Snapshot
 const CAMERA = { x: 1 } as unknown as NonNullable<Extract<FromRules, { kind: 'opened' }>['page']>['camera']
 const settled = (): Promise<void> => new Promise((done) => setImmediate(done))
 
@@ -22,7 +23,7 @@ afterEach(() => { Object.assign(globalThis, kept) })
 
 /** Apre una partita con le regole e il mondo finti. `said`: che cosa sente chi l'ha aperta. */
 function start(t: TestContext) {
-  const said: string[] = [], sent: ToRules[] = [], drawn: string[] = [], reported = t.mock.method(console, 'error', () => {})
+  const said: string[] = [], sent: ToRules[] = [], drawn: string[] = [], heard: string[] = [], reported = t.mock.method(console, 'error', () => {})
   const on = { rules: true, world: true, studio: true, opened: 0 }
   let hear: (message: FromRules) => void = () => assert.fail('le regole non sono collegate'), tellPage: (event: WorldEvent) => void = () => assert.fail('il mondo non c’è')
   let ready: { done(): void; fail(error: Error): void } | null = null, shop: OpenShop | null = null
@@ -36,7 +37,9 @@ function start(t: TestContext) {
     frame: () => drawn.push('frame'),
     close: () => { on.world = false },
   } as unknown as World
+  const sounds = new Proxy({}, { get: (_, what: string) => (...given: unknown[]) => void heard.push([what, ...given].join(' ')) }) as Sounds
   const close = openShop({ ready: 'first-day' }, {
+    sounds,
     place: { append: () => { canvases++ } } as unknown as HTMLElement,
     settings: { quality: 'medium', language: 'it', calm: false },
     tell: (status: GameStatus) => {
@@ -49,7 +52,7 @@ function start(t: TestContext) {
     openWire: (listen) => { hear = listen; return { post: (message) => sent.push(message), close: () => { on.rules = false } } },
   })
   return {
-    said, sent, drawn, on, close, reported: () => reported.mock.calls.map(({ arguments: [error] }) => error instanceof Error ? error.message : String(error)),
+    said, sent, drawn, heard, on, close, reported: () => reported.mock.calls.map(({ arguments: [error] }) => error instanceof Error ? error.message : String(error)),
     rules: (message: FromRules) => hear(message), world: (event: WorldEvent) => tellPage(event),
     /** La partita aperta, come la riceve chi l'ha aperta. */
     shop: () => shop ?? assert.fail('nessuno ha ancora detto «aperta»'),
@@ -121,6 +124,37 @@ test('SC-137: di un salto le regole dicono a che ora è arrivato; poi arriva il 
   assert.deepEqual([controls.now().skipping, shop.drawn], [{ from: 5, now: 5, until: 9 }, []])
   shop.rules({ kind: 'snapshot', snapshot: LATER })
   assert.deepEqual([controls.now().skipping, controls.now().open, shop.drawn.includes('open 9 senza vista')], [null, { is: 'opening', show: 'skipped' }, true])
+})
+
+test('AS-111: ciò che succede nel negozio arriva ai suoni con quanto è vicino e da che parte, e così quanti clienti si vedono; chiuso, il brusio tace', async (t) => {
+  const shop = start(t)
+  await shop.answer()
+  await shop.drawnAll()
+  shop.world({ is: 'sound', name: 'sale', near: 700, side: -0.5 })
+  shop.world({ is: 'ears', distance: 20, customers: 3 })
+  assert.deepEqual(shop.heard.splice(0), ['play sale 700 -0.5', 'ears 20 3'])
+  shop.close()
+  assert.deepEqual(shop.heard, ['hush shop'])
+})
+
+test('AS-116: finito il salto si sente l’apertura, se il negozio ha aperto; se è ancora chiuso, o la pagina è nascosta, niente', async (t) => {
+  const shop = start(t)
+  await shop.answer()
+  await shop.drawnAll()
+  const skip = (snapshot: Snapshot): string[] => {
+    shop.rules({ kind: 'skipping', now: 5, until: 9 })
+    shop.rules({ kind: 'snapshot', snapshot })
+    return shop.heard.splice(0)
+  }
+  assert.deepEqual(skip(LATER), ['hush shop', 'play shopOpen'])
+  assert.deepEqual(skip({ step: 9, shop: { state: 'closed' } } as unknown as Snapshot), ['hush shop'])
+  Object.assign(document, { hidden: true })
+  assert.deepEqual(skip(LATER), [])
+  Object.assign(document, { hidden: false })
+  // uno stato completo che non viene da un salto non dice niente
+  shop.rules({ kind: 'snapshot', snapshot: LATER })
+  assert.deepEqual(shop.heard, [])
+  shop.close()
 })
 
 test('la porta del negozio: se le regole si fermano a partita aperta lo dice una volta sola, con la causa vera', async (t) => {
@@ -209,7 +243,7 @@ test('la porta del negozio: se il codice del negozio 3D non arriva, dopo dieci s
   const said: string[] = [], reported = t.mock.method(console, 'error', () => {}), nobody = () => assert.fail('il negozio non c’è: non si apre niente')
   Object.assign(window, { stop: () => said.push('le richieste senza risposta si lasciano perdere') })
   openShop({ ready: 'first-day' }, {
-    place: { append: () => {} } as unknown as HTMLElement, settings: { quality: 'medium', language: 'it', calm: false },
+    place: { append: () => {} } as unknown as HTMLElement, settings: { quality: 'medium', language: 'it', calm: false }, sounds: { hush: () => {} } as unknown as Sounds,
     tell: (status) => said.push('message' in status ? `${status.is}: ${status.message}` : status.is), opened: nobody, openWire: nobody,
   })
   // qui il codice arriva davvero, ma dopo: il tempo della prova passa tutto prima che il file sia letto

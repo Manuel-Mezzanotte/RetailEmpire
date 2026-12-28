@@ -978,6 +978,8 @@ export interface Sounds {
 
 Quanti suoni insieme, quanto cambiano ogni volta e quanto passa fra due avvisi (AS-112, 114, 115) lo decide `src/audio` da solo.
 
+**Chi li collega.** `src/ui/sounds.ts` ne tiene uno solo per tutta la pagina, e `wakeOnTouch` lo accende al primo clic o tasto. Nel negozio la pagina chiede `button` quando un pulsante dà un comando che cambia il negozio (la pausa no), `tablet` quando si apre e si chiude, `warning` e `urgent` per ogni avviso che arriva sotto la campana, `levelUp`. Dopo un salto chiede lei `shopOpen`, se il negozio è aperto: il negozio 3D riparte in silenzio.
+
 **Comprare uno scaffale, dall'inizio alla fine**
 
 | Il giocatore | Fra pagina e mondo | Fra pagina e regole |

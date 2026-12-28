@@ -10,8 +10,8 @@ const notice = (id: number, level: NoticeLevel = 'warning', since = id): Notice 
 /** Una riga da guardare: che cosa dice adesso, e se si vede. Il tempo lo fa passare la prova. */
 function start(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const arrivals = createArrivals()
-  return { ...arrivals, wait: (ms: number) => t.mock.timers.tick(ms), said: () => { const line = arrivals.now(); return line && `${line.is}: ${line.notices.map(({ id }) => id).join(' ')}` } }
+  const sounds: string[] = [], arrivals = createArrivals({ play: (name) => sounds.push(name) })
+  return { ...arrivals, sounds: () => sounds.splice(0), wait: (ms: number) => t.mock.timers.tick(ms), said: () => { const line = arrivals.now(); return line && `${line.is}: ${line.notices.map(({ id }) => id).join(' ')}` } }
 }
 
 test('SC-129: un avviso che arriva si legge per cinque secondi veri, e per il primo mezzo secondo non prende clic', (t) => {
@@ -85,4 +85,20 @@ test('SC-126, SC-129: un avviso che torna da leggere, con un’altra ora o più 
   close()
   hear([notice(1, 'urgent', 90_000)])
   assert.equal(said(), 'waiting: 1')
+})
+
+test('AS-115: «Urgente» e «Attenzione» suonano appena arrivano, ognuno una volta sola, anche se la riga ne sta dicendo un altro; «Informazione» è muta', (t) => {
+  const { hear, show, close, sounds } = start(t)
+  hear([notice(1), notice(2, 'info')])
+  assert.deepEqual(sounds(), ['warning'])
+  show()
+  // la campana lo ripete a ogni giro; intanto ne arriva uno più grave, che aspetta la riga dopo
+  hear([notice(3, 'urgent'), notice(1), notice(2, 'info')])
+  assert.deepEqual(sounds(), ['urgent'])
+  close()
+  hear([notice(3, 'urgent')])
+  assert.deepEqual(sounds(), [])
+  // tornato da leggere, è un'altra volta nuovo
+  hear([notice(1, 'warning', 90_000)])
+  assert.deepEqual(sounds(), ['warning'])
 })

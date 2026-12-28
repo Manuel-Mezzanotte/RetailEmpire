@@ -3,10 +3,12 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import type { GameToOpen, OpenWire } from '@/runtime/client'
 import type { Notice } from '@/shared/notices'
+import type { Sounds } from '@/shared/sounds'
 import type { Studio } from '@/shared/world'
 import { useLanguage } from '../language'
 import { SmallWindowNotice } from '../parts/full-screen-notice'
 import { InBrowser } from '../parts/in-browser'
+import { sounds as real, wakeOnTouch } from '../sounds'
 import { openShop, type CreateWorld, type GameStatus, type OpenShop } from './open-shop'
 import { ShopView } from './shop-view'
 
@@ -30,16 +32,18 @@ interface GameScreenProps {
   readonly createWorld?: CreateWorld
   readonly createStudio?: () => Studio
   readonly openWire?: OpenWire
+  /** Nelle prove, chi scrive che cosa si sentirebbe al posto delle casse. */
+  readonly sounds?: Sounds
 }
 
 /** La schermata del negozio: compare e apre la partita, se ne va e la chiude. Sopra il negozio ci sono barre, tablet e schede. */
-export function GameScreen({ game, onStatus, gamePage, notices, cloud, createWorld, createStudio, openWire }: GameScreenProps) {
+export function GameScreen({ game, onStatus, gamePage, notices, cloud, createWorld, createStudio, openWire, sounds = real }: GameScreenProps) {
   const screen = useRef<HTMLDivElement>(null), place = useRef<HTMLDivElement>(null), [shop, setShop] = useState<OpenShop | null>(null), language = useLanguage()
   // si parte da «Media» (AS-135)
   const settings = () => ({ quality: 'medium', language, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches } as const)
   const tell = useEffectEvent(onStatus)
   const open = useEffectEvent((inside: HTMLElement) =>
-    openShop(game, { place: inside, settings: settings(), tell: (status) => tell(status), opened: setShop, createWorld, createStudio, openWire }))
+    openShop(game, { place: inside, settings: settings(), sounds, tell: (status) => tell(status), opened: setShop, createWorld, createStudio, openWire }))
   const show = useEffectEvent((open: OpenShop) => open.world.settings(settings()))
 
   useEffect(() => {
@@ -53,6 +57,7 @@ export function GameScreen({ game, onStatus, gamePage, notices, cloud, createWor
   // cambiata lingua, cambiano anche le scritte nel negozio, senza ricaricare (SC-185)
   useEffect(() => { if (shop) show(shop) }, [shop, language])
   useEffect(() => screen.current ? keepGestures(screen.current) : undefined, [])
+  useEffect(() => wakeOnTouch(sounds), [sounds])
 
   return (
     <div ref={screen} className="fixed inset-0 overflow-hidden select-none">

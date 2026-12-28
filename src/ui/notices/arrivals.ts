@@ -1,6 +1,7 @@
 // Quali avvisi passano sotto la campana appena arrivano, e per quanto (SC-129). Senza React: qui ci sono solo i tempi, quelli veri di chi
 // guarda. Chi disegna la riga la legge con `useSyncExternalStore`, e dice quando il suo posto è libero.
 import type { Notice } from '@/shared/notices'
+import type { Sounds } from '@/shared/sounds'
 
 /** Per quanto si legge; e per quanto, appena comparsa, un clic non è per lei. In millesimi di secondo veri. */
 const READ = 5_000, NOT_YET = 500
@@ -26,8 +27,8 @@ export interface Arrivals {
 /** Un avviso che torna da leggere è un'altra volta nuovo: gli cambia l'ora, o il livello (SC-126). */
 const keyOf = ({ id, since, level }: Notice): string => `${id} ${since} ${level}`
 
-export function createArrivals(): Arrivals {
-  const told = new Set<string>(), watchers = new Set<() => void>()
+export function createArrivals(sounds: Pick<Sounds, 'play'>): Arrivals {
+  const told = new Set<string>(), rung = new Set<string>(), watchers = new Set<() => void>()
   let fresh: readonly Notice[] = [], line: Line | null = null, timers: readonly ReturnType<typeof setTimeout>[] = []
 
   function set(next: Line | null): void {
@@ -53,6 +54,12 @@ export function createArrivals(): Arrivals {
       return () => watchers.delete(tell)
     },
     hear(now) {
+      // ognuno suona una volta sola, appena arriva, anche se la sua riga aspetta. Quanti se ne sentono insieme lo decidono i suoni (AS-115)
+      for (const notice of now) {
+        if (notice.level === 'info' || rung.has(keyOf(notice))) continue
+        rung.add(keyOf(notice))
+        sounds.play(notice.level)
+      }
       fresh = now
       if (!line || line.is === 'waiting') return next()
       // ciò che si sta leggendo non cambia sotto gli occhi: chi arriva adesso aspetta la riga dopo. Chi intanto si è risolto se ne va
