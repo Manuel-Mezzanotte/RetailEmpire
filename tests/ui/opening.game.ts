@@ -190,14 +190,41 @@ test('SC-137: mentre il tempo corre si leggono il giorno e l’ora a cui è arri
 /** Le partite pronte cominciano alle 11:00 di lunedì, con quattro colli allo scarico e il camion che entra con altri due. */
 const REAL = 'rules=real&game=first-delivery'
 
+/**
+ * Ferma il salto a metà. Una notte dura meno di un secondo, e i tasti arriverebbero a salto finito: del salto la pagina riceve la prima
+ * notizia, le altre aspettano `resume`. Le regole non se ne accorgono. È un testo perché `tsx` cambia le funzioni, e nella pagina non girano.
+ */
+const HOLD_SKIP = `(() => {
+  const post = Worker.prototype.postMessage
+  Worker.prototype.postMessage = function (...given) {
+    Worker.prototype.postMessage = post
+    const hear = this.onmessage, held = []
+    let holds = false
+    this.onmessage = (event) => {
+      if (holds) return void held.push(event)
+      holds = event.data.kind === 'skipping'
+      hear.call(this, event)
+    }
+    window.__resume = () => {
+      this.onmessage = hear
+      for (const event of held) hear.call(this, event)
+      return holds
+    }
+    post.apply(this, given)
+  }
+})()`
+
 test('SC-136, SC-137: con le regole vere una notte intera passa in pochi secondi; intanto nessun tasto fa niente, e alla fine il gioco è ancora in pausa', async () => {
   await inShop(async (page) => {
     await state(page, 'Chiuso').click()
     assert.deepEqual((await lines(card(page).locator('footer'))).slice(-2), ['Intanto arrivano 2 colli.', 'Salta a domani, 08:00'])
+    await page.evaluate(HOLD_SKIP)
     const start = Date.now()
     await button(page, 'Salta a domani, 08:00').click()
     await says(page, 'Fino alle 08:00')
     for (const key of ['Space', '1', '2', 'n', 'Escape', 'Enter']) await page.keyboard.press(key)
+    await says(page, 'Fino alle 08:00')
+    assert.ok(await page.evaluate('window.__resume()'), 'il salto non è mai stato fermo')
     await says(page, 'Martedì 08:00')
     // dodici ore in cinque secondi al massimo (PA-84): da lunedì alle 11 sono ventuno
     assert.ok(Date.now() - start < 8_750, `ci ha messo ${Date.now() - start} ms`)
