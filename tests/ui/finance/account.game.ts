@@ -49,8 +49,8 @@ test('SC-86, SO-34: si gira con ‹ e › fra i giorni della partita; quello di 
       assert.equal(is.Incassi, sales.reduce((sum, [, , , amount]) => sum + cents(amount), 0), `gli incassi del giorno ${number}`)
       assert.equal(is['Margine lordo'], is.Incassi + is['Merce venduta'], `il margine del giorno ${number}`)
       assert.equal(is.Utile, is['Margine lordo'] + is.Buste + is.Trasporto, `l’utile del giorno ${number}`)
-      // una busta da 5 centesimi per scontrino; del trasporto si paga nel giorno dell'ordine, qui il nono: 1,50 € e due colli
-      assert.deepEqual([is.Buste, is.Trasporto], [0 - 5 * Number(receipts), number === 9 ? -250 : 0], `buste e trasporto del giorno ${number}`)
+      // una busta da 5 centesimi per scontrino; del trasporto si paga nel giorno dell'ordine, qui il nono: 1,50 € e quattro colli
+      assert.deepEqual([is.Buste, is.Trasporto], [0 - 5 * Number(receipts), number === 9 ? -350 : 0], `buste e trasporto del giorno ${number}`)
       if (number > 2) assert.equal(Number(receipts), sales.length, `gli scontrini del giorno ${number}`)
       const counts = why.flatMap((line) => / · (\d+) client[ei](?: · [\d.,]+ € persi)?$/.exec(line)?.slice(1) ?? []).map(Number)
       assert.equal(counts.reduce((sum, some) => sum + some, 0), Number(without), `chi non ha comprato il giorno ${number}`)

@@ -22,8 +22,8 @@ test('SC-89, SO-29: una riga per movimento dal più recente, con il saldo dopo; 
     const days = [...new Set(single.map(([day]) => Number(/\d+$/.exec(day)?.[0])))]
     assert.deepEqual(days, days.toSorted((a, b) => b - a), 'i giorni vanno dal più recente')
     assert.deepEqual([days[0], days.at(-1)], [10, 3], 'oggi e i sette giorni prima')
-    // l'ordine del nono giorno: 48 bottiglie di latte e il trasporto, in una riga sola
-    assert.deepEqual(single.filter(([, , what]) => what === 'Ordine di merce').map((row) => row.slice(0, 4)), [['Martedì · giorno 9', '10:00', 'Ordine di merce', '−31,30 €']])
+    // l'ordine del nono giorno: 48 bottiglie di latte a 0,60 €, 24 confezioni di uova a 1,85 € e il trasporto di quattro colli, in una riga sola
+    assert.deepEqual(single.filter(([, , what]) => what === 'Ordine di merce').map((row) => row.slice(0, 4)), [['Martedì · giorno 9', '10:00', 'Ordine di merce', '−76,70 €']])
     // di un arredo si legge quale
     assert.deepEqual(single.filter(([, , what]) => what.includes(' · ')).map((row) => row.slice(0, 4)), [
       ['Mercoledì · giorno 10', '10:00', 'Arredo · Gondola doppia piccola', '−350,00 €'], ['Mercoledì · giorno 10', '09:00', 'Rimborso · Scaffale a parete piccolo', '45,00 €'],
@@ -66,8 +66,8 @@ test('SC-89, SO-29: con «Mostra» si guarda un reparto solo, e di ogni moviment
     await item('Banco frigo').click()
     await tablet(page).locator('tbody tr').nth(all.length - 1).waitFor({ state: 'detached' })
     const chilled = await rows(page)
-    // del latte ordinato il nono giorno la merce, senza il trasporto; degli arredi e dei giorni vecchi niente
-    assert.deepEqual(chilled.filter(([, , what]) => what !== 'Scontrino').map((row) => row.slice(0, 4)), [['Martedì · giorno 9', '10:00', 'Ordine di merce', '−28,80 €']])
+    // del latte e delle uova ordinati il nono giorno la merce, senza il trasporto; degli arredi e dei giorni vecchi niente
+    assert.deepEqual(chilled.filter(([, , what]) => what !== 'Scontrino').map((row) => row.slice(0, 4)), [['Martedì · giorno 9', '10:00', 'Ordine di merce', '−73,20 €']])
     assert.ok(chilled.length > 1 && chilled.every(([, hour]) => hour !== 'tutto il giorno'))
     // la scelta resta: cambiando pagina, e chiudendo il tablet
     await tab(page, 'Conto').click()
