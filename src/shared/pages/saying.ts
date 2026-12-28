@@ -29,6 +29,7 @@ export interface Sayings {
   readonly 'owner.putBack': { readonly product: CatalogId }
   readonly 'owner.store': { readonly product: CatalogId }
   readonly 'owner.serve': { readonly furniture: Named }        // «Stai servendo: Cassa 1.»
+  readonly 'owner.finishing': { readonly furniture: Named }    // gli si è chiesto altro, o di fermarsi: prima finisce lo scontrino (PA-33)
   // lo scarico: il primo che vale
   readonly 'dock.holding': { readonly crates: number }         // i colli rimasti sul camion (ME-35)
   readonly 'dock.full': NoData

@@ -162,6 +162,7 @@ export const cards: typeof italian = {
       'owner.putBack': ({ product }) => `You’re putting away: ${nameOf(product).en}.`,
       'owner.store': ({ product }) => `You’re taking to the stockroom: ${nameOf(product).en}.`,
       'owner.serve': ({ furniture }) => `You’re serving: ${furnitureName(furniture, 'en')}.`,
+      'owner.finishing': ({ furniture }) => `You’re finishing the receipt: ${furnitureName(furniture, 'en')}.`,
       'dock.holding': ({ crates }) =>
         plural(crates, '1 crate is still on the truck: make room and it comes off by itself.', `${count(crates)} crates are still on the truck: make room and they come off by themselves.`),
       'dock.full': 'The loading dock is full.',

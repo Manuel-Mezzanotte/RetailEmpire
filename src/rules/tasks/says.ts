@@ -7,7 +7,9 @@ import { getById, type PersonState, type State, type TaskState, type Trip } from
 import { taskOf } from './tasks'
 
 export function ownerSays(state: State): OwnerSaying {
-  const person = ownerOf(state), task = taskOf(state, person)
+  const person = ownerOf(state), task = taskOf(state, person), { gesture } = person
+  // cominciato uno scontrino lo finisce sempre, anche se gli si è già detto di fermarsi o di fare altro (PA-33): finché dura si legge quello
+  if (gesture?.kind === 'scan' && task?.work.kind !== 'serve') return { code: 'owner.finishing', furniture: named(getById(state.furniture, gesture.checkout, 'la cassa')) }
   return task ? about(state, person, task) : { code: person.goal !== null ? 'owner.going' : 'owner.idle' }
 }
 

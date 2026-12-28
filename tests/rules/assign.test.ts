@@ -315,7 +315,7 @@ test('un modulo non si libera, se un’altra consegna che arriva prima lo prende
   refused(state, assign(rack, [2], null), why)
 })
 
-test('la pagina «Assegna prodotto»: in cima ciò che il negozio ha già e che non ha un ripiano, poi il resto (SC-61)', () => {
+test('SC-61: l’elenco di «Assegna prodotto» è sempre nell’ordine del catalogo, e di ciò che non ha un ripiano dice quanto il negozio ne ha già', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 15, 2, S]), [fridge, cold] = latest(state, 2)
   toShelf(state, fridge, 1, 'fresh-milk', 8)
   toShelf(state, fridge, 2, 'butter', 0)
@@ -327,7 +327,12 @@ test('la pagina «Assegna prodotto»: in cima ciò che il negozio ha già e che 
   const top = (page: AssignPage) => page.choices.filter(({ waiting }) => waiting > 0).map(({ product, waiting }) => [product, waiting])
   const page = pageOf(state, fridge, 8)
   assert.deepEqual(top(page), [['yogurt', 52], ['fresh-pasta', 12]], 'allo scarico, nei moduli e in mano; il latte un ripiano ce l’ha')
-  assert.deepEqual(page.choices.map(({ product }) => product), ['yogurt', 'fresh-pasta', ...CHILLED.filter((product) => !['yogurt', 'fresh-pasta'].includes(product))])
+  const names = (): string[] => pageOf(state, fridge, 8).choices.map(({ product }) => product)
+  assert.deepEqual(names(), CHILLED)
+  // assegnandone uno, l'elenco del ripiano accanto non si muove: il clic nello stesso punto sceglie lo stesso prodotto
+  must(state, assign(fridge, [7], 'yogurt'))
+  assert.deepEqual([names(), top(pageOf(state, fridge, 8))], [CHILLED, [['fresh-pasta', 12]]])
+  must(state, assign(fridge, [7], null))
   assert.deepEqual([page.shelves, page.label, page.can.free], [[8], null, { code: 'impossible' }])
   // per un modulo conta chi non ha un modulo suo: qui nessuno
   assert.deepEqual(top(pageOf(state, cold, 1)), [['fresh-milk', 24], ['yogurt', 52], ['fresh-pasta', 12]])
@@ -343,7 +348,7 @@ test('la pagina «Assegna prodotto»: in cima ciò che il negozio ha già e che 
   assert.equal(pageOf(state, fridge, 1), null)
 })
 
-test('la pagina «Assegna prodotto»: conta anche ciò che sta arrivando, e finché non è sceso dal camion (SC-61, ME-35)', () => {
+test('SC-61, ME-35: «Assegna prodotto» conta anche ciò che sta arrivando, e finché non è sceso dal camion', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [COLD, 15, 2, S]), [fridge, cold] = latest(state, 2)
   const top = (piece: Id, shelf: number) => pageOf(state, piece, shelf).choices.filter(({ waiting, arriving }) => waiting + arriving > 0).map(({ product, waiting, arriving }) => [product, waiting, arriving])
   must(state, assign(fridge, [1], 'fresh-milk'))
@@ -352,7 +357,7 @@ test('la pagina «Assegna prodotto»: conta anche ciò che sta arrivando, e finc
   onTheWay(state, 90, [['ricotta', 60], ['fresh-pasta', 12]])
   assert.deepEqual(top(fridge, 8), [['ricotta', 0, 60], ['fresh-pasta', 12, 24]], 'nell’ordine del catalogo; il latte un ripiano ce l’ha')
   assert.deepEqual(top(cold, 1), [['fresh-milk', 0, 24], ['ricotta', 0, 60], ['fresh-pasta', 12, 24]], 'per un modulo conta chi non ha un modulo suo')
-  assert.deepEqual(pageOf(state, fridge, 8).choices.map(({ product }) => product).slice(2), CHILLED.filter((product) => !['ricotta', 'fresh-pasta'].includes(product)))
+  assert.deepEqual(pageOf(state, fridge, 8).choices.map(({ product }) => product), CHILLED)
   // tutto pieno: ciò che resta a bordo è ancora in arrivo, e ciò che è sceso il negozio ce l'ha
   toShelf(state, cold, 1, 'yogurt', 200)
   toShelf(state, cold, 2, 'butter', 250)

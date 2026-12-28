@@ -59,15 +59,15 @@ interface ChoiceProps {
   readonly isNow: boolean
   readonly onClick: (event: MouseEvent<HTMLElement>) => void
 }
-/** Un prodotto che ci può stare, con quanti pezzi. In cima stanno quelli che il negozio ha già, o che arrivano, e che non hanno un ripiano: dicono quanti sono. */
+/** Un prodotto che ci può stare, con quanti pezzi. Se il negozio ne ha già, o ne arrivano, e non hanno un ripiano, dice quanti sono. La riga è alta uguale con e senza: trovato un ripiano a un prodotto, quelli sotto restano dove sono. */
 function Choice({ choice: { product, waiting, arriving, holds }, isNow, onClick }: ChoiceProps) {
   const { words } = useTexts(cards).assign, language = useLanguage()
   return (
     <li>
-      <button type="button" aria-current={isNow || undefined} onClick={onClick} className="flex min-h-10 w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-accent aria-current:bg-accent">
-        <span className="min-w-0 flex-1">
+      <button type="button" aria-current={isNow || undefined} onClick={onClick} className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-0.5 text-left transition-colors hover:bg-accent aria-current:bg-accent">
+        <span className="min-w-0 flex-1 leading-5">
           {nameOf(product)[language]}
-          {waiting + arriving > 0 && <span className="block text-sm text-muted-foreground">{words.waiting({ units: waiting, arriving })}</span>}
+          {waiting + arriving > 0 && <span className="block text-sm/5 text-muted-foreground">{words.waiting({ units: waiting, arriving })}</span>}
         </span>
         {isNow && <span className="text-primary"><Icon of={Check} /></span>}
         <span className="font-semibold tabular-nums">{format[language].count(holds)}</span>
