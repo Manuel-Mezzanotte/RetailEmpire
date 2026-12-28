@@ -349,7 +349,7 @@ Nella fase 1 le liste le fa CL-12, con i ritocchi delle decisioni 71 e 72. Con l
 
 | Fase 1 | Esperto | Normale | Tranquillo |
 |---|---|---|---|
-| Primo frigo | giorno 5 | giorno 6 | giorno 12 |
+| Primo frigo | giorno 5 | giorno 6 | giorno 11 |
 | Utile del primo giorno | 139 € | 38 € | 23 € |
 | Utile al giorno, prima settimana | 210 € | 191 € | 120 € |
 | Utile al giorno, seconda settimana | 248 € | 242 € | 193 € |
