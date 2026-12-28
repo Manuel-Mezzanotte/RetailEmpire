@@ -13,6 +13,8 @@ import { Wardrobe } from '../../src/world/materials'
 import { Library } from '../../src/world/models'
 import { Palette } from '../../src/world/palette'
 import { Playback } from '../../src/world/playback'
+import { shapeOf } from '../../src/world/shaper'
+import type { SignSpot } from '../../src/world/shop-sign'
 import { LEVELS } from '../../src/world/quality'
 import { Truck } from '../../src/world/truck'
 import { diskModels } from './disk'
@@ -20,7 +22,7 @@ import { runningShop } from './running'
 import { blockOf, frame, segment, snapshot } from './shop'
 
 const shop = await runningShop(20), { play, furniture, goods, cast } = shop
-const around: Around = { play, furniture, goods, cast, parcels: { boxesOf: () => null }, truck: { figure: () => null } }
+const around: Around = { play, furniture, goods, cast, parcels: { boxesOf: () => null }, truck: { figure: () => null }, front: { sign: { shape: null, spots: [] } } }
 const subject = (thing: Thing, more: Partial<Around> = {}, floor = 0, near = true): Subject | null => subjectOf(thing, { ...around, ...more }, floor, near)
 const geometryOf = (one: Subject | null): InstancedBufferGeometry => one?.shape() ?? assert.fail('non c’è niente da contornare')
 /** Quanto spazio prende una forma, in metri nel negozio. */
@@ -200,6 +202,17 @@ test('SC-36, AS-101: il camion scelto resta acceso mentre si muove: la riga sta 
   assert.deepEqual(drawn(), [])
   outline.dispose()
   truck.dispose()
+})
+
+test('AS-101, SC-64: l’insegna scelta ha il contorno su ogni ingresso, grande quanto la si vede, e la segue quando il muro si abbassa', () => {
+  const shape = shapeOf([{ at: [0, 0, 0], size: [3, 0.8, 0.1], zone: 0 }]), sign = (spots: readonly SignSpot[]): Subject | null => subject({ sign: true }, { front: { sign: { shape, spots } } })
+  const south = { x: 60, y: 2.2, z: 77.2, turn: 0, size: 1 }, east = { x: 72.225, y: 0.1, z: 70, turn: Math.PI / 2, size: 0.5 }, spots = [south, east], one = sign(spots)
+  assert.deepEqual(spaceOf(geometryOf(sign([south]))), { min: [58.5, 2.2, 77.15], max: [61.5, 3, 77.25] })
+  assert.deepEqual(spaceOf(geometryOf(sign([east]))), { min: [72.2, 0.1, 69.25], max: [72.25, 0.5, 70.75] })
+  assert.deepEqual(spaceOf(geometryOf(one)), { min: [58.5, 0.1, 69.25], max: [72.25, 3, 77.25] })
+  // finché sta ferma la forma non si rifà
+  assert.deepEqual([one?.same, sign(spots)?.same], [[shape, spots], [shape, spots]])
+  assert.equal(sign([{ ...south, size: 0 }]), null)
 })
 
 test('AS-101: a ogni qualità la riga è la stessa', () => {

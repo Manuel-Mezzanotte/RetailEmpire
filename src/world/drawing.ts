@@ -253,7 +253,7 @@ export class Drawing implements Painter {
     if (front.update((side) => building.highAt(side))) light.stale = true
     if (building.pass(scene.play.motion, view.floor, lived)) light.stale = true
     ground.showGrid(scene.look.grid || (!!scene.hand.what && 'model' in scene.hand.what))
-    things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast, truck }, { floor: view.floor, near: this.near, ...this.size })
+    things.outline.update(scene, { play: scene.play, furniture, parcels, goods, cast, truck, front }, { floor: view.floor, near: this.near, ...this.size })
     this.mark(scene, things)
     const shifting = this.above(scene, things, seconds)
     this.renderer.draw(light.wantsShadow())

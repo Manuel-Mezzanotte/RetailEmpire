@@ -126,7 +126,9 @@ test('regole.md, 11: un lavoro lungo va a pezzi di circa 50 millesimi di secondo
     return left > 0
   }, () => now)
   assert.deepEqual(pieces, [], 'comincia dopo che si è risposto')
-  await setTimeout(60)
+  // si aspetta che finisca, non un tempo: con il Mac carico fra un pezzo e l'altro può passarne quanto vuole. Il giro in più direbbe se ne parte un altro
+  while (left > 0) await setTimeout(0)
+  await setTimeout(0)
   assert.deepEqual([pieces, between], [[3, 3, 3, 1], ['dopo 1', 'dopo 2', 'dopo 3', 'dopo 4']])
 })
 

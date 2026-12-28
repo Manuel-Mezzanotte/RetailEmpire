@@ -6,9 +6,10 @@ import type { Thing, WorldEvent } from '../shared/world'
 import type { Driving } from './driving'
 import { SIZE, drivingOf } from './driving'
 import type { Area } from './grid'
-import { edgeKey, edgeLine, standing } from './grid'
+import { edgeKey, edgeLine, edgesOf, standing } from './grid'
 import type { Playback } from './playback'
 import { CRATE } from './pointing'
+import { isEntrance } from './walls'
 
 export type About = Extract<WorldEvent, { is: 'over' }>['about']
 
@@ -59,10 +60,11 @@ export function whereIs(play: Playback, thing: Thing): { x: number; z: number; f
     if (!cells.length) return null
     return { x: cells.reduce((sum, cell) => sum + cell.col - 0.5, 0) / cells.length, z: cells.reduce((sum, cell) => sum + cell.row - 0.5, 0) / cells.length, floor: 0 }
   }
-  const doors = shop.structure.edges.filter(({ opens }) => opens)
-  // l'insegna sta sopra l'ingresso: quello più a sud
-  const entrance = doors.reduce<Edge | null>((best, { edge }) => (!best || edge.row > best.row ? edge : best), null)
-  return entrance && { x: entrance.col, z: entrance.row - 1, floor: 0 }
+  // l'insegna sta sopra ogni ingresso: si va a quello più a sud. Una porta sullo scarico non ne ha
+  const { structure } = shop, doors = structure.edges.filter(({ opens }) => opens).map(({ edge, piece }) => edgesOf(edge, getStructure(piece).width)).filter((edges) => isEntrance(structure, edges))
+  if (!doors.length) return null
+  const door = doors.reduce((best, edges) => (edges[0].row > best[0].row ? edges : best)).map(edgeLine), last = door[door.length - 1]
+  return { x: (door[0].x1 + last.x2) / 2, z: (door[0].z1 + last.z2) / 2, floor: 0 }
 }
 
 /**

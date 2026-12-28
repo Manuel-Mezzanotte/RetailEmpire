@@ -3,13 +3,12 @@
 import { Group } from 'three'
 import { getStructure } from '../catalog'
 import type { Edge } from '../shared/basics'
-import { cellNumber } from '../shared/basics'
 import type { StructureLook } from '../shared/frame'
 import type { Language } from '../text'
 import { LOW } from './building'
 import { ease } from './camera'
 import type { Company } from './furniture'
-import { edgeKey, edgesOf, onGrid } from './grid'
+import { edgeKey, edgesOf } from './grid'
 import { WALL } from './plain'
 import type { ShopCopy } from './shop-copy'
 import type { ShopSign, SignSpot } from './shop-sign'
@@ -17,7 +16,7 @@ import { PANEL } from './shop-sign'
 import type { StatePlate } from './state-plate'
 import { PLATE } from './state-plate'
 import type { SideNumber } from './walls'
-import { OUT, WallMap } from './walls'
+import { OUT, WallMap, isEntrance } from './walls'
 
 /** In metri: il filo d'aria fra l'insegna e il muro; quanto muro si vede fra una porta e l'insegna abbassata, o fra due insegne. */
 const AIR = 0.004, BESIDE = 0.25
@@ -43,15 +42,6 @@ interface Facade {
   readonly entrances: Span[]
   /** Dove non c'è nessuna porta. */
   readonly closed: readonly Span[]
-}
-
-/** Una porta fra una sala e l'esterno (CO-13). Quella sullo scarico è un portone: l'insegna non ci va. */
-function isEntrance({ rooms, uses }: Pick<StructureLook, 'rooms' | 'uses'>, edges: readonly Edge[]): boolean {
-  const found = new Set(edges.flatMap(({ col, row, floor, side }) => [{ col, row, floor }, side === 'north' ? { col, row: row - 1, floor } : { col: col - 1, row, floor }]).map((cell) => {
-    const room = onGrid(cell) ? rooms[cell.floor][cellNumber({ ...cell, floor: 0 })] : 0
-    return room ? uses[room - 1] : 'outside'
-  }))
-  return found.size === 2 && found.has('sales') && found.has('outside')
 }
 
 function facadesOf(structure: StructureLook, floor: number): Facade[] {
@@ -147,7 +137,7 @@ export class ShopFront {
   /** Le insegne, e quanto era alto il muro di ognuna l'ultima volta. */
   private places: readonly { readonly place: SignPlace; high: number }[] = []
   private fresh = true
-  constructor(private readonly sign: ShopSign, private readonly plate: StatePlate) { this.group.add(sign.group, plate.group) }
+  constructor(readonly sign: ShopSign, private readonly plate: StatePlate) { this.group.add(sign.group, plate.group) }
 
   /** L'insegna com'è adesso, su ogni ingresso di un piano. */
   show({ name, symbol, structure }: Pick<ShopCopy, 'name' | 'symbol' | 'structure'>, company: Company, floor: number): void {
