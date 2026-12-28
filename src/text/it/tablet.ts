@@ -42,6 +42,9 @@ export const tablet = {
       items: ({ items }: { items: number }) => plural(items, '1 articolo', `${count(items)} articoli`),
       // quanto è largo un pezzo di muro
       cells: ({ cells }: { cells: number }) => plural(cells, '1 casella', `${count(cells)} caselle`),
+      // «Dipingi» (SC-51): che cosa si colora, e con quante tinte
+      surfaces: 'Pareti e pavimenti',
+      tints: ({ tints }: { tints: number }) => `${count(tints)} colori`,
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
       // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»
@@ -138,6 +141,7 @@ export const tablet = {
       carried: 'In mano',
       withCustomers: 'Con i clienti',
       soldToday: 'Venduti oggi',
+      soldInWeek: 'Venduti negli ultimi sette giorni',
       shelves: 'I suoi ripiani',
       checkouts: 'Le casse',
       noShelf: 'Non ha un ripiano in sala.',

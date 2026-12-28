@@ -27,20 +27,23 @@ async function take(page: Page, name: string): Promise<void> {
 }
 const says = async (page: Page, text: string): Promise<void> => { await bar(page).getByText(text, { exact: true }).waitFor({ timeout: 5_000 }) }
 
-test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e il prezzo; in «Tutto» ci sono solo gli arredi, ma cercandoli si trovano', async () => {
+test('SC-73: «Strutture» ha i cinque pezzi di muro, con quanto sono larghi e il prezzo, e «Dipingi», che è gratis; in «Tutto» ci sono solo gli arredi, ma cercandoli si trovano', async () => {
   await inShop(async (page) => {
     await button(page, 'Costruisci').click()
     const boxes = tablet(page).getByRole('listitem')
     await tablet(page).getByText('8 articoli').waitFor()
     await tablet(page).getByRole('button', { name: 'Strutture', exact: true }).click()
-    await boxes.filter({ hasText: 'Metti' }).nth(4).waitFor()
+    await boxes.nth(5).waitFor()
     assert.deepEqual(await Promise.all((await boxes.all()).map(lines)), [
       ['Muro', '1 casella', 'Gratis', 'Metti'], ['Muro con finestra', '1 casella', '30 €', 'Metti'], ['Muro con finestra grande', '2 caselle', '90 €', 'Metti'],
       ['Vetrata nel muro esterno', '1 casella', '60 €', 'Metti'], ['Ingresso o portone', '2 caselle', '300 €', 'Metti'],
+      ['Pareti e pavimenti', '26 colori', 'Gratis', 'Dipingi'],
     ])
     await tablet(page).getByRole('searchbox').fill('vetrata')
     await tablet(page).getByText('1 articolo').waitFor()
     assert.deepEqual((await lines(boxes.first()))[0], 'Vetrata nel muro esterno')
+    await tablet(page).getByRole('searchbox').fill('dipingi')
+    await boxes.filter({ hasText: 'Pareti e pavimenti' }).waitFor()
   }, NEW)
 })
 

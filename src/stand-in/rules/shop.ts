@@ -140,7 +140,7 @@ export class FakeShop {
   private colors: { readonly main: Tint; readonly second: Tint }
   private roads: Roads
   /** Quanti pezzi si sono venduti, e in che giorno. */
-  private sold: { readonly day: number; readonly units: Map<CatalogId, number> } = { day: 0, units: new Map() }
+  private readonly sold = new Map<string, number>()
   private path = new Uint16Array()
   /** Ciò che fa il camion: i pezzi del suo viaggio, o lui fermo allo scarico. */
   private truckAt: readonly Moment[] = []
@@ -455,7 +455,10 @@ export class FakeShop {
     this.bell.delivered(this, down)
   }
   /** Quanti pezzi di un prodotto si sono venduti oggi. */
-  soldToday(product: CatalogId): number { return this.sold.day === this.day ? this.sold.units.get(product) ?? 0 : 0 }
+  soldToday(product: CatalogId): number { return this.soldOn(this.day, product) }
+  /** Nei sette giorni finiti prima di oggi (SC-84). */
+  soldInWeek(product: CatalogId): number { return Array.from({ length: 7 }, (_, ago) => this.soldOn(this.day - 1 - ago, product)).reduce((sum, units) => sum + units, 0) }
+  private soldOn(day: number, product: CatalogId): number { return this.sold.get(`${day} ${product}`) ?? 0 }
   get day(): number { return Math.floor(this.now / DAY) + 1 }
 
   joinLine(who: Slot): void {
@@ -466,8 +469,7 @@ export class FakeShop {
   /** Il pagamento: succede tutto insieme, una volta sola (CL-92). */
   cash(who: Slot): void {
     const person = this.person(who), { goods } = person, total = goods.reduce((sum, product) => sum + getProduct(product).price, 0), { day } = this
-    if (this.sold.day !== day) this.sold = { day, units: new Map() }
-    for (const product of goods) this.sold.units.set(product, this.soldToday(product) + 1)
+    for (const product of goods) this.sold.set(`${day} ${product}`, this.soldToday(product) + 1)
     // pagati, non sono più merce del negozio
     person.goods = []
     this.line.splice(this.line.indexOf(who), 1)

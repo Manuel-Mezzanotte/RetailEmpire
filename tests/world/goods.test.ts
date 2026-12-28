@@ -79,7 +79,7 @@ test('AS-99: un collo aperto a terra mostra i pezzi che contiene, tutti dentro l
     const look = (open: number | undefined): Copy[] => { added.length = 0; loose.open = open; goods.update(true); return added.slice() }
     assert.deepEqual([look(undefined).length, look(0).length], [1, 1], product)
     const [box, ...few] = look(2), [, ...many] = look(getGoods(product).crate), [board] = library.shape(`shapes/${crateFor(product)}${OPEN}`).boards
-    assert.ok(few.length >= 1 && many.length >= few.length && many.length > 1, `${product}: due pezzi se ne vedono ${few.length}, con il collo pieno ${many.length}`)
+    assert.ok(few.length >= 1 && many.length > few.length, `${product}: due pezzi se ne vedono ${few.length}, con il collo pieno ${many.length}`)
     // l'anello sta a 12 millimetri da terra
     assert.ok(box.y + board.y > 0.015, `${product}: il fondo sta a ${(box.y + board.y).toFixed(3)} metri`)
     for (const one of many) {

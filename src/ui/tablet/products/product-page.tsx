@@ -75,6 +75,7 @@ function Goods({ product, page }: PartProps) {
           {page.carried > 0 && <Amount name={words.carried} units={page.carried} />}
           {page.withCustomers > 0 && <Amount name={words.withCustomers} units={page.withCustomers} />}
           {page.soldToday !== null && <Amount name={words.soldToday} units={page.soldToday} />}
+          {page.soldInWeek !== null && <Amount name={words.soldInWeek} units={page.soldInWeek} />}
         </dl>
       )}
     </Part>

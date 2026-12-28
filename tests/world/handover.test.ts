@@ -9,6 +9,7 @@ import type { CatalogId, Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { ACTION, NONE } from '../../src/shared/frame'
 import type { Order } from '../../src/stand-in/world'
+import { openReady } from '../../src/ready'
 import { RealShop } from '../../src/stand-in/world'
 import type { PeopleModel, Point } from '../../src/world/model'
 import { turnBetween } from '../../src/world/motion'
@@ -273,7 +274,9 @@ test('ME-65: se gli si chiede altro rimette i pezzi sul ripiano: appoggia il col
   toShelf(state, other, 1, 'rice', 1)
   toDock(state, 0, 'rice', 10)
   standAt(state, 2, 3)
-  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
+  // «Fallo subito»: il lavoro chiesto dopo passa davanti a quello che sta facendo (PA-128)
+  const first: Command = { do: 'owner.sort', get task() { return state.tasks[1].id }, get before() { return state.tasks[0].id } }
+  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)], [1.9, first]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
   let puts = 0, before = 20
   const seen: number[] = []
   shop.run(9, () => {
@@ -334,11 +337,12 @@ test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e ar
     if (!back) toHand(state, product, units)
     standAt(state, ...stand)
     const shop = await working(state, [ASKED, back ? takeBack(its, shelf) : restock(its, shelf)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === its)?.slot ?? NONE
-    const seen: number[] = [], spot = (): Point => { const at = shop.goods.spotOf(slot, shelf, Math.max(1, shop.seen(slot, shelf))); assert.ok(at); return [at.x, at.y, at.z] }
+    const inside: number[] = [], seen: number[] = [], spot = (): Point => { const at = shop.goods.spotOf(slot, shelf, Math.max(1, shop.seen(slot, shelf))); assert.ok(at); return [at.x, at.y, at.z] }
     let left = shop.seen(slot, shelf), its1: Loose | null = null, before: Point | null = null, from = spot(), flown = 0
     shop.run(5, () => {
       const what = `${name}, dopo ${shop.since().toFixed(2)} secondi`, now = [...shop.loose].filter(({ crate }) => !crate), [one = null] = now, box = shop.held()[0], units = shop.seen(slot, shelf)
       assert.ok(now.length <= 1, `${what}: si vedono ${now.length} pezzi per aria`)
+      if (box?.open !== undefined && box.open !== inside.at(-1)) inside.push(box.open)
       // sparisce dov'è arrivato: sul ripiano, proprio quando il numero cambia; o nel collo
       if (its1 && before && one !== its1) assert.ok(back ? box && far(before, [box.x, box.y, box.z]) < 0.25 : units !== left && far(before, spot()) < 0.06, `${what}: è sparito a mezz’aria`)
       if (units !== left) { seen.push(units); if (!back) assert.ok(its1, `${what}: compaiono pezzi, e in mano non aveva niente`) }
@@ -356,6 +360,8 @@ test('ME-63, AS-99: a ogni presa un pezzo esce dal collo, passa per la mano e ar
       if (units) from = spot()
     })
     assert.deepEqual([seen, flown], [shown, shown.length], name)
+    // nel collo a terra se ne vedono tanti quanti ne mancano al ripiano; se lo tocca prima della prima presa, anche il collo pieno
+    assert.deepEqual(back ? inside : inside.filter((left) => left !== units), back ? [0, units] : shown.map((there) => units + 1 - there), `${name}: dentro il collo`)
     assert.equal(its1, null, name)
   }
 })
@@ -486,4 +492,19 @@ test('AS-89: la chiave si vede in mano solo mentre monta', async () => {
     assert.equal(again.wearing('wrench'), build ? 1 : 0, `a ${(motion.start(row)).toFixed(2)}, ${build ? 'monta senza chiave' : 'ha ancora la chiave'}`)
   })
   assert.ok(builds > 600 && walks > 60, `ha montato per ${builds} fotogrammi, e fatto altro per ${walks}`)
+})
+
+test('ME-63, AS-99: chi monta un arredo con un collo in mano lo appoggia a terra chiuso, e alla fine lo riprende', async () => {
+  const state = openReady('first-furniture'), parcel = state.furniture.find((one) => one.state === 'parcel')
+  assert.ok(parcel, 'nella partita pronta non c’è più niente da montare')
+  toHand(state, 'rice', 10)
+  const shop = await runningShop(0, new RealShop(state, [[ASKED, work({ kind: 'build', furniture: parcel.id })]])), { play: { motion, rows, shop: { people } } } = shop, seen: string[] = []
+  const row = [...people.values()].flatMap(({ who, person }) => (person.kind === 'owner' ? rows.get(who) ?? [] : []))[0]
+  shop.run(20, () => {
+    const [crate] = shop.loose, now = `${crate.y > 0.1 ? 'in braccio' : 'a terra'}, ${crate.open === undefined ? 'chiuso' : 'aperto'}`
+    if (motion.action(row) === ACTION.build && now !== seen.at(-1)) seen.push(now)
+  })
+  // la discesa dura un terzo di secondo
+  assert.deepEqual(seen, ['in braccio, chiuso', 'a terra, chiuso'])
+  assert.ok([...shop.loose].every(({ y }) => y > 0.6), 'finito di montare lo ha di nuovo in braccio')
 })

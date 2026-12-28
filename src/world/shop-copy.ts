@@ -1,5 +1,6 @@
 // La copia del negozio che tiene la vista: nasce dallo stato completo e segue i cambiamenti (docs/tecnica/formati.md, 4 e 5).
 // Calcolo puro. Ciò che arriva non si modifica mai: qui dentro si cambia solo la nostra copia.
+import { EXTRA_CRATE } from '../catalog'
 import type { CatalogId, Cell, Cents, Slot, Tint } from '../shared/basics'
 import { cellNumber } from '../shared/basics'
 import { NONE } from '../shared/frame'
@@ -140,6 +141,14 @@ export class ShopCopy {
     const crate = this.dock[shelf - 1]
     return crate === undefined ? null : crate ?? EMPTY
   }
+  /** Le caselle dei posti dello scarico. Il settimo c'è solo finché lì aspetta l'ultimo collo di buste (ME-113). Finché sono le stesse, l'elenco è lo stesso. */
+  get dockCells(): readonly Cell[] {
+    const { structure: { dockCells }, dock } = this
+    if (dock.length <= dockCells.length) return dockCells
+    if (this.withExtra[0] !== dockCells[0]) this.withExtra = [...dockCells, EXTRA_CRATE]
+    return this.withExtra
+  }
+  private withExtra: readonly Cell[] = []
   /** La stanza di una casella: 0 fuori. */
   roomAt(cell: Cell): number { return onGrid(cell) ? this.structure.rooms[cell.floor]?.[cellNumber({ ...cell, floor: 0 })] ?? 0 : 0 }
   /** L'arredo con questo id. Alla pagina si parla con gli id, mai con i posti dei messaggi, che si riusano. */

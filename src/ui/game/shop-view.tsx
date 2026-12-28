@@ -25,10 +25,11 @@ import { BuildSection } from '../tablet/build-section'
 import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
-import { holdsSomething, isInHand, type Now, type Open, type Section } from './controls'
+import { holdsSomething, isInHand, type Now, type Section } from './controls'
 import { useOneClick } from './one-click'
 import { NewLevel, useNewLevel } from './new-level'
 import type { OpenShop } from './open-shop'
+import { PaintPanel } from './paint-panel'
 import { PlacingBar } from './placing-bar'
 import { TaskList } from './task-list'
 import { ShopContext, useControls, usePage, useShop } from './shop'
@@ -86,7 +87,12 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           </div>
         </div>
         <CameFrom value={back === null ? null : { name: back, go: () => controls.back() }}>
-          {open.is === 'card' && <CardPlace key={typeof open.of === 'object' ? JSON.stringify(open.of) : open.of} open={open} />}
+          {open.is === 'card' && (
+            <CardPlace key={typeof open.of === 'object' ? JSON.stringify(open.of) : open.of}>
+              <PageGuard instead={(retry) => <BrokenCard of={open.of} onRetry={retry} />}><CardOf of={open.of} shelf={open.shelf} /></PageGuard>
+            </CardPlace>
+          )}
+          {open.is === 'painting' && <CardPlace key="paint"><PaintPanel open={open} /></CardPlace>}
           {open.is === 'tablet' && (
             <Tablet
               symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
@@ -131,8 +137,8 @@ function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
   )
 }
 
-/** La scheda sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. */
-function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is: 'card' }> }) {
+/** La scheda, o «Dipingi» (SC-51), sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. */
+function CardPlace({ children }: { readonly children: ReactNode }) {
   const { controls } = useShop(), place = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!place.current) return
@@ -145,9 +151,7 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
   }, [controls])
   return (
     <div className="pointer-events-none absolute top-14 right-3 bottom-3">
-      <div ref={place} className="flex max-h-full *:pointer-events-auto">
-        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><CardOf of={of} shelf={shelf} /></PageGuard>
-      </div>
+      <div ref={place} className="flex max-h-full *:pointer-events-auto">{children}</div>
     </div>
   )
 }

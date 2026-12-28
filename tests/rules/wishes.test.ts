@@ -2,10 +2,12 @@
 // nessuno entra davvero: questi conti non sono ancora attaccati al gioco.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listOf, neededBy, weightOf, wishesOf } from '../../src/rules/customers/wishes'
+import { listOf as articlesOf, neededBy, weightOf, wishesOf } from '../../src/rules/customers/wishes'
 import type { PhotoState } from '../../src/rules/state'
 
 const HOUR = 60_000, DAY = 24 * HOUR
+/** Solo i prodotti della lista. */
+const listOf = (...about: Parameters<typeof articlesOf>): string[] => articlesOf(...about).map(({ product }) => product)
 const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i)
 const PANTRY = ['couscous', 'flour', 'olive-oil', 'penne', 'polenta', 'rice', 'salt', 'spaghetti', 'sugar', 'vinegar']
 const CHILLED = ['butter', 'cream', 'eggs', 'fresh-milk', 'fresh-pasta', 'lactose-free-milk', 'mozzarella', 'pudding', 'ricotta', 'yogurt']
@@ -73,7 +75,7 @@ test('CL-144: ogni prodotto serve con una probabilità su cento di 2,5 volte il 
   }
 })
 
-test('CL-40: metà delle liste ha un articolo e metà due, nove su dieci fra ciò che ha un ripiano in sala', () => {
+test('CL-40: con meno di quattro prodotti in sala metà delle liste ha un articolo e metà due, nove su dieci fra ciò che ha un ripiano in sala', () => {
   const photo: PhotoState = { asked: [...CHILLED, ...PANTRY], shown: ['fresh-milk', 'spaghetti', 'olive-oil'] }
   let lists = 0, double = 0, items = 0, shown = 0
   for (const day of range(50)) for (const group of range(150)) {
@@ -92,10 +94,39 @@ test('CL-40: metà delle liste ha un articolo e metà due, nove su dieci fra ci�
   assert.ok((double * 100) / lists > 38 && (double * 100) / lists < 50.5, `${(double * 100) / lists}`)
   // nove volte su dieci fra i tre esposti, più le volte in cui fra tutti esce proprio uno di quelli
   assert.ok((shown * 100) / items > 90 && (shown * 100) / items < 94, `${(shown * 100) / items}`)
-  // ogni posto ha il suo tiro: capita anche che il primo articolo sia esposto e il secondo no, qualche volta su cento
+  // ogni posto ha il suo tiro: capita anche che il primo articolo sia esposto e il secondo no, qualche volta su cento.
+  // Qui gli esposti sono dieci, e il secondo posto c'è due volte su tre (CL-12)
   const cold: PhotoState = { asked: [...CHILLED, ...PANTRY], shown: CHILLED }
   const mixed = often(50, 150, (seed, visit) => { const [one, two] = listOf(seed, visit, cold); return CHILLED.includes(one) && PANTRY.includes(two) })
-  assert.ok(mixed > 1.5 && mixed < 3.5, `${mixed}`)
+  assert.ok(mixed > 2 && mixed < 5, `${mixed}`)
+})
+
+test('CL-12: con almeno quattro prodotti in sala la lista ha da uno a tre articoli, un terzo delle volte ciascuno; di ogni articolo metà delle volte due pezzi', () => {
+  // serve quasi sempre tutto: così la lista non resta corta perché mancano le cose da metterci
+  const needed = ['fresh-milk', 'yogurt', 'eggs', 'mozzarella', 'spaghetti', 'butter'], lengths = (shown: readonly string[]): number[] => {
+    const found = [0, 0, 0, 0]
+    let all = 0
+    for (const day of range(60)) for (const group of range(150)) {
+      if (neededBy(5, { group, day: day + 1 }, shown).length < 3) continue
+      found[listOf(5, { group, day: day + 1 }, { asked: needed, shown }).length]++
+      all++
+    }
+    assert.ok(all > 3_000, `${all}`)
+    return found.map((times) => (times * 100) / all)
+  }
+  const four = lengths(needed.slice(0, 4)), three = lengths(needed.slice(0, 3))
+  assert.equal(four[0], 0)
+  for (const items of [1, 2, 3]) near(four[items], 100 / 3, 2, `${items} articoli`)
+  assert.deepEqual([three[0], three[3]], [0, 0])
+  for (const items of [1, 2]) near(three[items], 50, 2, `${items} articoli con tre prodotti`)
+  // i pezzi: di ogni articolo per conto suo, con pochi prodotti come con tanti
+  for (const shown of [needed.slice(0, 1), needed]) {
+    const units = range(9_000).flatMap((n) => articlesOf(5, { group: n % 150, day: 1 + Math.floor(n / 150) }, { asked: needed, shown }))
+    assert.ok(units.every((article) => article.units === 1 || article.units === 2))
+    near((units.filter((article) => article.units === 2).length * 100) / units.length, 50, 1.7, 'due pezzi')
+  }
+  const pairs = range(9_000).map((n) => articlesOf(5, { group: n % 150, day: 1 + Math.floor(n / 150) }, { asked: needed, shown: needed })).filter(({ length }) => length > 1)
+  near((pairs.filter(([a, b]) => a.units === b.units).length * 100) / pairs.length, 50, 2, 'il primo e il secondo uguali')
 })
 
 test('CL-40: chi non troverebbe niente di ciò che gli serve resta a casa', () => {

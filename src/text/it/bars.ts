@@ -58,7 +58,8 @@ export const bars = {
       addSlot: 'Aggiungi una fascia',
       copy: 'Copia su tutti',
       // il salto (SC-136); senza un'ora, quando non si può
-      skip: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Salta a ${weekday(dayOf(at))} ${hour(at)}` : `Salta alle ${hour(at)}`),
+      // SC-136: il giorno si legge quando non è oggi; `days`, quanti giorni mancano
+      skip: ({ at, days }: { at: Time; days: number }) => (days === 0 ? `Salta alle ${hour(at)}` : `Salta a ${days === 1 ? 'domani' : weekday(dayOf(at))}, ${hour(at)}`),
       cannotSkip: 'Salta',
     },
     words: {
@@ -76,6 +77,7 @@ export const bars = {
       arriving: ({ crates, parcels }: { crates: number; parcels: number }) =>
         `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
       toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
+      tasks: ({ tasks }: { tasks: number }) => plural(tasks, 'C’è 1 lavoro in lista.', `Ci sono ${count(tasks)} lavori in lista.`),
       // mentre il tempo corre, e dopo (SC-137)
       until: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Fino a ${weekday(dayOf(at))} ${hour(at)}` : `Fino alle ${hour(at)}`),
       arrived: 'Arrivato',
@@ -104,7 +106,7 @@ export const bars = {
       shortBags: 'Dopo non bastano per le buste',
     },
   },
-  /** La lista dei lavori del proprietario (SC-231). */
+  /** La barra dei muri (SC-44). */
   walls: {
     buttons: { done: 'Basta' },
     words: {
@@ -114,6 +116,33 @@ export const bars = {
       placed: ({ placed, spent }: { placed: number; spent: Cents }) => `${plural(placed, 'Messo 1 pezzo', `Messi ${count(placed)} pezzi`)}, ${plural(spent / 100, 'speso', 'spesi')} ${money(spent)}`,
     },
   },
+  /** «Dipingi» (SC-51). */
+  paint: {
+    buttons: {
+      piece: 'Un pezzo', whole: 'Tutta la stanza',
+      walls: 'Pareti', floor: 'Pavimenti',
+      dropper: 'Contagocce',
+      apply: 'Applica', original: 'Colori iniziali',
+    },
+    info: { whole: 'Da fuori, «Tutta la stanza» è tutto l’esterno del negozio.' },
+    words: {
+      name: 'Dipingi',
+      // perché «Applica» è spento
+      begin: 'Trascina il pennello su pareti o pavimenti.',
+      what: 'Che cosa si dipinge',
+      part: 'Quale parte',
+      all: 'Le tinte',
+      company: 'I tuoi colori',
+      original: 'Colore iniziale',
+      // le 24 tinte di AS-26, con il numero che hanno in `TINTS`
+      tints: {
+        0: 'Bianco', 1: 'Crema', 2: 'Sabbia', 3: 'Grigio chiaro', 4: 'Grigio', 5: 'Antracite', 6: 'Legno chiaro', 7: 'Legno scuro',
+        8: 'Rosa cipria', 9: 'Pesca', 10: 'Giallo chiaro', 11: 'Verde salvia', 12: 'Verde acqua', 13: 'Celeste', 14: 'Lilla', 15: 'Tortora',
+        16: 'Mattone', 17: 'Arancio', 18: 'Giallo', 19: 'Verde prato', 20: 'Verde petrolio', 21: 'Blu', 22: 'Lampone', 23: 'Viola',
+      },
+    },
+  },
+  /** La lista dei lavori del proprietario (SC-231). */
   tasks: {
     words: {
       list: 'I lavori in lista',

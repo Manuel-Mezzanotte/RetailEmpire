@@ -143,7 +143,7 @@ export function subjectOf(thing: Thing, { play, furniture, parcels, goods, cast,
     return figure && { kind: 'truck', ...figure }
   }
   if ('dock' in thing) {
-    const { dockCells } = shop.structure, cell = carpet(1, 1)
+    const { dockCells } = shop, cell = carpet(1, 1)
     return things([dockCells, floor], () => dockCells.filter((one) => one.floor === floor).map(({ col, row }) => ({ shape: cell, x: col - 0.5, y: 0, z: row - 0.5, turn: 0, colors: 0, thing: plain })))
   }
   if (!('furniture' in thing)) return null

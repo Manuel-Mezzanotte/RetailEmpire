@@ -115,6 +115,8 @@ export interface Controls {
   paint(spots: readonly PaintSpot[], first: Tint, from: string | null): void
   /** Cambia il pennello: che cosa dipinge, con che tinta, o il contagocce. */
   brush(change: Partial<Omit<Painting, 'spots'>>): void
+  /** «Annulla»: ciò che si è passato torna com'era, e il pennello resta in mano (CO-119). */
+  wipe(): void
   /** «Applica»: un comando solo per tutto ciò che si è passato. Il pennello resta in mano. `button`: come in `give`. */
   applyPaint(button: Point): void
   /** «Demolisci», prima di confermare: quel pezzo diventa rosso (SC-45). `null`: non più. */
@@ -303,7 +305,7 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
     if (state.open.is !== 'painting') return
     const open = { ...state.open, ...change }
     set({ open })
-    lastTint = open.tint
+    if (open.tint !== null) lastTint = open.tint
     showBrush(open)
   }
 
@@ -378,11 +380,12 @@ export function createControls(rules: RulesClient, world: World, memory: Memory,
       world.hold({ piece, moving: from })
     },
     paint(spots, first, from) {
-      const open: Painting = { part: spots.some((spot) => 'floor' in spot) ? 'floor' : 'walls', whole: false, tint: lastTint === undefined ? first : lastTint, dropper: false, spots }
+      const open: Painting = { part: spots.some((spot) => 'floor' in spot) ? 'floor' : 'walls', whole: false, tint: lastTint ?? first, dropper: false, spots }
       show({ is: 'painting', ...open }, from === null ? [] : [...way, { name: from, open: state.open, kept: memory.now() }])
       showBrush(open)
     },
     brush: repaint,
+    wipe: () => repaint({ spots: [] }),
     applyPaint(button) {
       const { open } = state
       if (open.is !== 'painting' || open.spots.length === 0) return
