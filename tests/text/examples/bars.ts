@@ -36,6 +36,16 @@ export const bars: Examples<typeof texts.it> = {
       arrives: [{ delivery: 60_000, building: 15_000 }],
     },
   },
+  tasks: {
+    words: {
+      task: [
+        { work: 'build', on: { id: 7, model: 'wall-shelf-small', number: 2 } },
+        { work: 'restockProduct', on: { product: 'spaghetti' } },
+        { work: 'store', on: null },
+        { work: 'takeBack', on: { id: 7, model: 'gondola-small', number: 1 } },
+      ],
+    },
+  },
   pointer: {
     words: {
       onShelf: [{ product: 'butter', units: 12, holds: 30 }],

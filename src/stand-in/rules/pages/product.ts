@@ -3,6 +3,7 @@ import { DAY, getFurniture, getGoods, hours, minutes } from '../../../catalog'
 import type { ProductPage } from '../../../shared/pages/product'
 import { OWNER, holdsOf, named } from '../shop'
 import { whereIs } from '../stores'
+import { whyNotListed } from '../task-list'
 import { whyNotRestock } from '../work'
 import type { FakePage } from './index'
 import { FOR_ORDER } from './order'
@@ -39,7 +40,7 @@ export const product: FakePage<ProductPage> = {
         return { furniture: named(piece), shelf, units: held === id ? units : 0, holds: holdsOf(getFurniture(piece.look.model), id), assigned: label === id }
       }),
       price: tagOf(id),
-      can: { restock: whyNotRestock(shop, its) },
+      can: { restock: whyNotListed(shop, { kind: 'restockProduct', product: id }) ?? whyNotRestock(shop, its) },
     }
   },
 }

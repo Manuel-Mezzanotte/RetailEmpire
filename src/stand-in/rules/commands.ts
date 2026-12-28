@@ -11,6 +11,7 @@ import { emptied, saleOf, whyNotMove } from './pages/sale'
 import { OWNER, isCheckout, isRack, named, type FakeShop, type Piece } from './shop'
 import { beginSkip } from './skip'
 import { Stores } from './stores'
+import { drop, dropAbout, give, sort, whyNotListed } from './task-list'
 import { whyNot } from './work'
 
 type Of<Do extends Command['do']> = Extract<Command, { readonly do: Do }>
@@ -40,6 +41,7 @@ export function answer(shop: FakeShop, command: Command): Reply {
     case 'shelf.assign': return assign(shop, command)
     case 'owner.go': {
       if (!shop.wayFor(shop.person(OWNER), command.to)) return no({ code: 'walk.noWay' })
+      shop.list = []
       shop.ask({ kind: 'go', to: command.to })
       return DONE
     }
@@ -47,12 +49,15 @@ export function answer(shop: FakeShop, command: Command): Reply {
       const { work } = command
       // un clic doppio non lo ferma e non lo fa ricominciare: lo sta già facendo
       if (JSON.stringify(shop.work) === JSON.stringify(work)) return DONE
-      const why = whyNot(shop, work)
+      const why = whyNotListed(shop, work) ?? whyNot(shop, work)
       if (why) return no(why)
-      shop.ask(work)
+      give(shop, work)
       return DONE
     }
+    case 'owner.sort': return sort(shop, command.task, command.before)
+    case 'owner.drop': return drop(shop, command.task)
     case 'owner.stop':
+      shop.list = []
       shop.ask({ kind: 'stop' })
       return DONE
     case 'notice.read':
@@ -97,6 +102,7 @@ function sell(shop: FakeShop, { furniture, value }: Of<'furniture.sell'>): Reply
   if (can.sell) return no(can.sell)
   if (value !== now) return no({ code: 'cost.changed', now })
   shop.change(piece, null)
+  dropAbout(shop, furniture)
   shop.store(stores)
   shop.earn(now)
   return DONE

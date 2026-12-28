@@ -91,8 +91,8 @@ test('AS-139: sulle barre scure i segni sono più chiari, e in ogni schermata og
 test('AS-138: le icone hanno tutte lo stesso tratto, un colore e gli angoli tondi; senza il nome accanto ci sono solo quelle che si riconoscono da sole', async () => {
   // la campana è sola quando non c'è niente da leggere; ingranaggio, «?» e nuvola arrivano con ciò che aprono; le due frecce delle pagine sono quelle disegnate in «Prodotti» (SC-72), e
   // la ⓘ è quella di SC-08, una fascia di orario si toglie con la ✕; «−» e «+» stanno ai lati di un prezzo (SC-188), e il nome intero resta
-  // per chi usa un lettore di schermo
-  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo']), met = new Set<string>()
+  // per chi usa un lettore di schermo. Un lavoro in lista è una miniatura, e il suo nome si legge passandoci sopra (SC-231)
+  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo', 'Togli dalla lista']), met = new Set<string>()
   await inEveryState(async (page, state) => {
     const { icons, others, bare } = await page.evaluate(() => ({
       icons: [...document.querySelectorAll('svg.lucide')].flatMap((node) => {
@@ -101,7 +101,7 @@ test('AS-138: le icone hanno tutte lo stesso tratto, un colore e gli angoli tond
       }),
       // l'unico altro disegno è il simbolo del negozio, nell'angolo del tablet
       others: [...document.querySelectorAll('header svg:not(.lucide), section svg:not(.lucide), nav svg:not(.lucide), li svg:not(.lucide)')].length,
-      bare: [...document.querySelectorAll('button')].flatMap((node) => node.getBoundingClientRect().width && !node.textContent?.trim() ? [node.getAttribute('aria-label') ?? 'senza nome'] : []),
+      bare: [...document.querySelectorAll('button:not([aria-label="I lavori in lista"] li button:has([style*="background-image"]))')].flatMap((node) => node.getBoundingClientRect().width && !node.textContent?.trim() ? [node.getAttribute('aria-label') ?? 'senza nome'] : []),
     }))
     assert.deepEqual([...new Set(icons)], ['1.75 round round none del testo'], state)
     assert.ok(others <= 1, `${state}: ${others} disegni che non sono icone`)

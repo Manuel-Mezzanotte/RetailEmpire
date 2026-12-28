@@ -2,9 +2,11 @@
 import { nameOf } from '../../catalog'
 import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
+import { furnitureName } from '../names'
 import type { bars as italian } from '../it/bars'
 
 const { money, count, outOf, hour, clock, weekday, duration } = format.en
+const WORK = { build: 'Assemble', restock: 'Restock', restockProduct: 'Restock all', takeBack: 'Take back to stockroom', putBack: 'Put away', store: 'Take to stockroom', serve: 'Serve' } as const
 const isFar = (at: number, now: number): boolean => at - now >= 1_440_000
 
 export const bars: typeof italian = {
@@ -80,6 +82,15 @@ export const bars: typeof italian = {
       shortCheckout: 'Not enough left for a checkout',
       shortGoods: 'Not enough left for your first goods',
       shortBags: 'Not enough left for paper bags',
+    },
+  },
+  /** La lista dei lavori del proprietario (SC-231). */
+  tasks: {
+    words: {
+      list: 'Jobs in the list',
+      // le parole sono quelle dei pulsanti che li danno (SC-58)
+      task: ({ work, on }) => [WORK[work], on && ('product' in on ? nameOf(on.product).en : furnitureName(on, 'en'))].filter(Boolean).join(': '),
+      drop: 'Remove from the list',
     },
   },
   pointer: {

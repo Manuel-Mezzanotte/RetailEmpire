@@ -2,6 +2,7 @@
 import { DAY, MINUTE, getFurniture, hours, minutes } from '../../../catalog'
 import type { Time } from '../../../shared/basics'
 import type { ParcelPage } from '../../../shared/pages/parcel'
+import { whyNotListed } from '../task-list'
 import { builtSoFar, leftToBuild, whyNot } from '../work'
 import { resaleOf } from './furniture'
 import type { FakePage } from './index'
@@ -25,7 +26,7 @@ export const parcel: FakePage<ParcelPage> = {
     return {
       page, at: shop.now, id, model, number, coming, paid: price, resale: resaleOf(price),
       says: arrives === undefined ? { code: 'parcel.toBuild', left: wholeMinutes(leftToBuild(model, builtSoFar(shop, piece))) } : { code: 'parcel.onTheWay', left: wholeMinutes(arrives - shop.now) },
-      can: { build: coming ? { code: 'impossible' } : whyNot(shop, { kind: 'build', furniture: id }), move: whyNotMove(shop, piece), sell: saleOf(shop, piece).can.sell },
+      can: { build: coming ? { code: 'impossible' } : whyNotListed(shop, { kind: 'build', furniture: id }) ?? whyNot(shop, { kind: 'build', furniture: id }), move: whyNotMove(shop, piece), sell: saleOf(shop, piece).can.sell },
     }
   },
 }

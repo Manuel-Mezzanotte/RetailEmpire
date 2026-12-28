@@ -1,11 +1,12 @@
-// La lista dei lavori (SC-231). Il negozio finto fa un lavoro solo per volta: qui ci sono gli esempi.
+// La lista dei lavori (SC-231).
 import { DAY, hours } from '../../../catalog'
 import type { TasksPage } from '../../../shared/pages/tasks'
-import type { Examples } from './index'
+import { subjectOf } from '../task-list'
+import type { FakePage } from './index'
 
 const page = 'tasks', at = 2 * DAY + hours(10)
 
-export const tasks: Examples<TasksPage> = {
+export const tasks: FakePage<TasksPage> = {
   /** Sta montando uno scaffale; aspettano un frigorifero da montare, un prodotto da portare in sala, lo scarico da svuotare e la cassa, che sta sempre in fondo. */
   full: {
     page, at,
@@ -19,4 +20,5 @@ export const tasks: Examples<TasksPage> = {
   },
   /** Non sta facendo niente. */
   empty: { page, at, tasks: [] },
+  read: (shop) => ({ page, at: shop.now, tasks: shop.list.map((one) => ({ id: one.id, work: one.job.kind, on: subjectOf(shop, one) })) }),
 }
