@@ -262,6 +262,15 @@ test('negozio-3d, 6.2: lo scarico si prende dai suoi colli e dalle sue caselle',
   assert.deepEqual(shop.at(cell.col + 1.2, 0, cell.row - 0.3), { dock: true })
 })
 
+test('ME-113: l’ultimo collo di buste ha un settimo posto allo scarico, che si prende come gli altri; senza il collo lì c’è solo asfalto', () => {
+  const rice = { product: 'rice', units: 10 } as DockCrate, full = Array.from({ length: 6 }, () => rice), seventh = lot(20, 11), middle = [seventh.col - 0.5, 0.3, seventh.row - 0.5] as const
+  const shown = (dock: readonly (DockCrate | null)[]): Thing | null => { const shop = shopOf([], { dock }); shop.look(18, 9); return shop.at(...middle) }
+  assert.deepEqual(shown([...full, { product: 'paper-bags', units: 500 } as DockCrate]), { dock: true })
+  // mentre lo riportano in mano il posto resta suo
+  assert.deepEqual(shown([...full, null]), { dock: true })
+  assert.equal('cell' in (shown(full) ?? {}), true)
+})
+
 test('SC-35: marciapiede e posti auto non si accendono: finché non hanno una scheda, dalla fase 2, lì c’è solo il pavimento', () => {
   const shop = shopOf([piece(6, 'parking-space', 1, [2, 14, 2]), piece(7, 'sidewalk', 1, [6, 13, 2]), piece(8, 'wall-shelf-small', 1, [7, 13, 2])])
   shop.look(4, 14)

@@ -109,7 +109,7 @@ export class FlatMap implements Painter {
     const near = edgeNear(at.x, at.z, floor)
     if (near.distance < 0.14 && pieceAt(scene.play, near.edge)) return { wall: near.edge, side: near.side }
     const cell: Cell = { col: Math.floor(at.x) + 1, row: Math.floor(at.z) + 1, floor }
-    if (shop.structure.dockCells.some(({ col, row }) => col === cell.col && row === cell.row)) return { dock: true }
+    if (shop.dockCells.some(({ col, row }) => col === cell.col && row === cell.row)) return { dock: true }
     return cell.col >= 1 && cell.col <= COLUMNS && cell.row >= 1 && cell.row <= ROWS ? { cell } : null
   }
 
@@ -214,7 +214,7 @@ export class FlatMap implements Painter {
       ink.stroke()
     }
 
-    structure.dockCells.forEach((cell, place) => {
+    play.shop.dockCells.forEach((cell, place) => {
       const crate = play.shop.dock[place]
       ink.strokeStyle = 'rgba(255, 255, 255, .7)'
       ink.lineWidth = 2 * this.point
@@ -424,7 +424,7 @@ export class FlatMap implements Painter {
       const line = edgeLine(thing.wall)
       ink.moveTo(line.x1, line.z1)
       ink.lineTo(line.x2, line.z2)
-    } else if ('dock' in thing) for (const cell of scene.play.shop.structure.dockCells) ink.rect(cell.col - 1, cell.row - 1, 1, 1)
+    } else if ('dock' in thing) for (const cell of scene.play.shop.dockCells) ink.rect(cell.col - 1, cell.row - 1, 1, 1)
     else {
       const slot = 'owner' in thing ? scene.play.shop.owner()?.who : 'person' in thing ? scene.play.shop.personById(thing.person)?.who : 'truck' in thing ? TRUCK : undefined
       const row = slot === undefined ? undefined : scene.play.rows.get(slot)
