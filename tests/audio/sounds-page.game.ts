@@ -61,6 +61,54 @@ test('AS-110: con «Generale» a zero alle casse non arriva niente', async () =>
   })
 })
 
+/** Il punto più alto che arriva alle casse nel prossimo secondo. */
+async function next(page: Page): Promise<number> {
+  await page.waitForTimeout(1_000)
+  return loudest(page)
+}
+test('AS-110: con «Tutto a zero» non si sente niente; alzata la sola barra delle casse si sente il lettore e non la porta; con «Volumi iniziali» torna tutto', async () => {
+  await withPage('/dev/sounds?test', async (page) => {
+    await withEar(page)
+    const slider = (name: string) => page.getByRole('slider', { name, exact: true }), press = (name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click()
+    await listen(page, 'Porta A', 'entranceDoor')
+    await listen(page, 'Lettore di codici', 'scanner')
+    await press('Tutto a zero')
+    // ciò che suonava si spegne; l'orecchio ricorda gli ultimi sette decimi
+    await page.waitForTimeout(1_200)
+    await press('Lettore di codici')
+    assert.ok(await next(page) < 0.0005, 'a zero si sente ancora qualcosa')
+    await slider('Casse').fill('100')
+    assert.equal(await slider('Generale').inputValue(), '60')
+    await press('Porta A')
+    assert.ok(await next(page) < 0.0005, 'la porta è a zero e si sente')
+    await press('Lettore di codici')
+    await page.waitForTimeout(300)
+    assert.ok(await loudest(page) > 0.01, 'il lettore non si sente')
+    await press('Volumi iniziali')
+    assert.equal(await slider('Porta').inputValue(), '40')
+    await page.waitForTimeout(1_000)
+    await press('Porta A')
+    await page.waitForTimeout(400)
+    assert.ok(await loudest(page) > 0.01, 'la porta non è tornata')
+  })
+})
+test('lasciata la barra delle voci si sente un po’ di folla anche senza nessuno in vista, e poi torna il silenzio', async () => {
+  await withPage('/dev/sounds?test', async (page) => {
+    await withEar(page)
+    await listen(page, 'Pulsante', 'button')
+    let loud = 0
+    // il brusio è l'ultimo a essere pronto
+    for (let tries = 0; tries < 10 && loud < 0.002; tries++) {
+      await page.waitForTimeout(800)
+      await page.getByRole('slider', { name: 'Voci', exact: true }).press('ArrowUp')
+      loud = await next(page)
+    }
+    assert.ok(loud > 0.002 && loud < 0.2, `alle casse arriva ${loud}`)
+    for (let tries = 0; tries < 20 && loud > 0.0005; tries++) loud = await next(page)
+    assert.ok(loud < 0.0005, `alle casse arriva ancora ${loud}`)
+  })
+})
+
 test('AS-112: il brusio si sente quando si vede gente, e senza nessuno tace', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)

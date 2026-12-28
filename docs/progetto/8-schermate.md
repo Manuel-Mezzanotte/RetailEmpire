@@ -971,7 +971,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-154 · Gioco.** La lingua, con due riquadri «Italiano» ed «English», e la qualità grafica, che parte da Media. Se il computer rallenta un avviso propone quella più bassa (SC-131): decide il giocatore. `fase 1 · guida 13 e 97`
 
-**SC-155 · Suoni.** I volumi di AS-110, ognuno con una barra e un suono di prova quando la si lascia. `fase 1 · guida 3`
+**SC-155 · Suoni.** I volumi di AS-110, ognuno con una barra e un suono di prova quando la si lascia: si sente anche in pausa. Sono, nell'ordine: Generale, Musica (dalla fase 4), Avvisi, Casse, Porta, Passi, Voci, Scaffali e lavori, Fuori, Pulsanti. Due pulsanti: **«Tutto a zero»** e **«Volumi iniziali»**, senza chiedere conferma. *Perché:* si torna indietro con un clic. Che cosa regola ogni barra sta in una piccola ⓘ. I volumi restano in quel browser, come la lingua. `fase 1 · guida 3 · dec. 82`
 
 **SC-156 · Account.** Nome utente ed email si leggono e basta (PA-10). Ci sono «Esci dall'account», che avverte se una copia non è ancora arrivata al sito (PA-121), e, staccato in fondo, «Elimina l'account», che elenca le partite che spariscono e chiede la password (PA-11, PA-12). `fase 1 · guida 13`
 
@@ -1538,5 +1538,5 @@ Ogni regola dei capitoli da 1 a 7 è qui, oppure nella tabella dopo. Le schermat
 | 107 | SC-12, SC-18, SC-20, SC-21, SC-25, SC-26, SC-211 |
 | 113 | SC-12, SC-19, SC-26, SC-27, SC-31, SC-153, SC-192, SC-221 |
 | Altre | 4, 11, 15, 17, 23, 24, 25, 26, 27, 28, 31, 35, 37, 39, 40, 42, 45, 46, 47, 53, 54, 56, 57, 58, 59, 61, 62, 65, 68, 69, 73, 74, 75, 76, 78, 80, 83, 87, 93, 95, 96 e 116: regole singole, con la pagina scritta accanto |
-| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231 |
+| Decisioni | 37 SC-63; 39 SC-42, SC-69, SC-199; 40 SC-44, SC-45, SC-195, SC-216; 41 SC-47, SC-213; 42 SC-189; 43 SC-140; 44 SC-210; 46 SC-45, SC-62; 47 SC-51, SC-73; 49 SC-175, SC-179; 51 SC-204; 53 SC-48, SC-213; 54 SC-69, SC-229, SC-230; 57 SC-150, SC-152; 59 SC-143; 66 SC-59, SC-77, SC-131, SC-175, SC-E15; 75 SC-231; 82 SC-155 |
 | Dal piano | SC-15, SC-128, SC-159, SC-166, SC-167, SC-187, SC-193, SC-207 |

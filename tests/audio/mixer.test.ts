@@ -1,8 +1,9 @@
 // Chi si sente, quanto e quando (AS-110…117). I numeri delle regole sono riscritti a mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FIRST_VOLUMES, levels, Mixer, NORMAL, stepsAmong, STEPS_WITHIN, volumeOf, type Turn, type Voiced } from '../../src/audio/mixer'
+import { levels, Mixer, NORMAL, stepsAmong, STEPS_WITHIN, volumeOf, type Turn, type Voiced } from '../../src/audio/mixer'
 import { lucky } from '../../src/audio/synth'
+import { FIRST_VOLUMES } from '../../src/audio/volumes'
 import { NORMAL_DISTANCE } from '../../src/world/camera'
 import { STEPS_WITHIN as SEEN_WITHIN } from '../../src/world/noises'
 
@@ -21,10 +22,19 @@ const left = (turns: readonly (Turn | null)[]): Set<number> => {
 }
 const MANY: readonly Voiced[] = ['steps', 'shelf', 'crate', 'scanner', 'build', 'coolerDoor', 'sale', 'entranceDoor']
 
-test('AS-110: si parte da 60, 40, 50 e 40, e ogni volume abbassa il suo gruppo', () => {
-  assert.deepEqual(FIRST_VOLUMES, { all: 60, shop: 40, notices: 50, music: 40 })
-  assert.deepEqual(levels(FIRST_VOLUMES, 'none'), { all: 0.6, shop: 0.4, clicks: 0.4, notices: 0.5 })
-  assert.deepEqual(levels({ all: 100, shop: 0, notices: 100, music: 0 }, 'none'), { all: 1, shop: 0, clicks: 0, notices: 1 })
+test('AS-110: «Generale» abbassa tutto e «Voci» il brusio; un suono a zero non parte, e non prende il posto di nessuno', () => {
+  assert.deepEqual(levels(FIRST_VOLUMES, 'none'), { all: 0.6, shop: 1, crowd: 0.4 })
+  assert.deepEqual(levels({ ...FIRST_VOLUMES, all: 100, voices: 0 }, 'none'), { all: 1, shop: 1, crowd: 0 })
+  const mixer = near()
+  mixer.turn({ ...FIRST_VOLUMES, steps: 0 })
+  assert.deepEqual((['steps', 'scanner', 'sale', 'entranceDoor', 'shelf', 'truck', 'button'] as const).filter((name) => !mixer.play(name, 1000, 0, 0)), ['steps'])
+  // con le voci spente c'è posto per un suono in più
+  mixer.turn({ ...FIRST_VOLUMES, voices: 0 })
+  mixer.ears(4, 3)
+  assert.equal(left(Array.from({ length: 40 }, (_, i) => mixer.play(MANY[i % MANY.length], 1000, 0, 5))).size, 12)
+  const silent = near()
+  silent.turn({ ...FIRST_VOLUMES, all: 0 })
+  assert.equal(silent.play('sale', 1000, 0, 0), null)
 })
 
 test('AS-111: un bip si sente solo vicino al centro, e più la telecamera sale più si abbassa', () => {
@@ -140,7 +150,7 @@ test('AS-116: in pausa il negozio tace e restano i pulsanti; un arredo si posa a
   assert.equal(levels(FIRST_VOLUMES, 'shop').shop, 0)
 })
 test('AS-116: con il tablet o il manuale aperti il negozio suona a metà volume, pulsanti e avvisi no', () => {
-  assert.deepEqual(levels(FIRST_VOLUMES, 'half'), { all: 0.6, shop: 0.2, clicks: 0.4, notices: 0.5 })
+  assert.deepEqual(levels(FIRST_VOLUMES, 'half'), { all: 0.6, shop: 0.5, crowd: 0.2 })
   const mixer = near()
   mixer.play('sale', 900, 0, 0)
   assert.deepEqual(mixer.hush('half', 0.1), [])
@@ -158,10 +168,14 @@ test('AS-116: a pagina nascosta, e durante un salto, niente; poi si sente l’ap
   mixer.hush('none', 2)
   assert.ok(mixer.play('shopOpen', 1000, 0, 2))
 })
-test('la prova di un volume si sente anche in pausa: un suono del negozio chiesto dalla pagina', () => {
+test('lasciata la barra di un volume lo si sente subito, anche in pausa: gli avvisi e le voci come gli altri; a pagina nascosta no', () => {
   const mixer = near()
   mixer.hush('shop', 0)
-  assert.equal(mixer.play('sale', undefined, 0, 0)?.start.stays, true)
+  for (const name of ['sale', 'warning', 'steps', 'truck'] as const) assert.equal(mixer.sample(name, 0)?.start.stays, true, name)
+  assert.equal(levels(FIRST_VOLUMES, 'shop', true).crowd, 0.4)
+  assert.equal(levels(FIRST_VOLUMES, 'shop').crowd, 0)
+  mixer.hush('all', 1)
+  assert.equal(mixer.sample('sale', 1), null)
 })
 test('AS-117: ciò che non è ancora pronto si salta, non si mette in coda', () => {
   let ready = false

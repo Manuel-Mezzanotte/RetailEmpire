@@ -1,9 +1,9 @@
 // Chi decide se un suono si sente, e quanto (AS-110…117): conti puri, senza browser. Chi suona davvero è `speaker.ts`, che gli dice l'ora.
 import type { PerMille } from '../shared/basics'
-import type { SoundName, Sounds } from '../shared/sounds'
+import type { SoundName, Sounds, Volumes } from '../shared/sounds'
 import type { Luck } from './synth'
+import { FIRST_VOLUMES, VOLUME_OF } from './volumes'
 
-export type Volumes = Parameters<Sounds['volumes']>[0]
 export type Hush = Parameters<Sounds['hush']>[0]
 
 /**
@@ -80,6 +80,7 @@ export class Mixer {
   private distance = NORMAL
   private hushed: Hush = 'none'
   private customers = 0
+  private volumes = FIRST_VOLUMES
   private next = 1
   /** L'ultima variante di ogni suono, con quanto era alta e quanto forte: la prossima è un'altra. */
   private readonly before = new Map<Voiced, { readonly take: number; readonly pitch: number; readonly force: number }>()
@@ -91,12 +92,16 @@ export class Mixer {
 
   /** `ears`: a che distanza si guarda, e quanti clienti si vedono: se ce n'è, il brusio si sente. */
   ears(distance: number, customers: number): void { this.distance = distance; this.customers = customers }
+  turn(volumes: Volumes): void { this.volumes = volumes }
 
-  /** Un suono chiesto adesso. Senza `near` lo chiede la pagina: è un pulsante, un avviso, o la prova di un volume (SC-155). */
+  /** Un suono chiesto adesso. Senza `near` lo chiede la pagina: è un pulsante o un avviso. */
   play(name: Voiced, near: PerMille | undefined, side: number, now: number): Turn | null {
     if (GRAVE[name] && near === undefined) { this.gather(name, now); return null }
     return this.begin(name, near, side, now)
   }
+
+  /** La prova di un volume (SC-155): si sente anche in pausa, e un avviso non aspetta. */
+  sample(name: Voiced, now: number): Turn | null { return this.begin(name, undefined, 0, now, true) }
 
   /** Quando suona l'avviso che aspetta, in secondi; `null` se non ce n'è. A quell'ora si chiama `notice`. */
   get due(): number | null { return this.waiting?.at ?? null }
@@ -129,15 +134,16 @@ export class Mixer {
 
   private alive(now: number): readonly Playing[] { return this.playing = this.playing.filter(({ until }) => until > now) }
 
-  private begin(name: Voiced, near: PerMille | undefined, side: number, now: number): Turn | null {
-    const way = WAYS[name], { kind } = way, stays = kind === 'page' || kind === 'gesture' || (near === undefined && kind !== 'notice')
+  private begin(name: Voiced, near: PerMille | undefined, side: number, now: number, trying = false): Turn | null {
+    const way = WAYS[name], { kind } = way, stays = trying || kind === 'page' || kind === 'gesture' || (near === undefined && kind !== 'notice')
     const loud = near === undefined ? 1 : volumeOf(kind, near, this.distance) * (kind === 'feet' ? stepsAmong(this.customers) : 1)
-    if (this.silent(stays) || loud < FAINT) return null
+    // ciò che è a zero non prende il posto di nessuno
+    if (this.silent(stays) || loud < FAINT || !this.volumes.all || !this.volumes[VOLUME_OF[name]]) return null
     const { take, pitch, force } = this.another(name), speed = 1 + way.shake * pitch, seconds = this.lasts(name, take)
     if (seconds === null) return null
     // ciò che dice la pagina passa davanti a ciò che si vede; fra ciò che si vede conta la vicinanza
     const rank = near ?? 1001, playing = this.alive(now), same = playing.filter((voice) => voice.name === name)
-    const stop = same.length >= SAME ? farthest(same) : playing.length >= TOGETHER - (this.customers ? 1 : 0) ? farthest(playing) : null
+    const stop = same.length >= SAME ? farthest(same) : playing.length >= TOGETHER - (this.customers && this.volumes.voices ? 1 : 0) ? farthest(playing) : null
     if (stop && stop.rank > rank) return null
     this.before.set(name, { take, pitch, force })
     const start: Playing = { id: this.next++, name, take, loud: loud * (1 - FORCE + FORCE * force), speed, side, stays, rank, until: now + seconds / speed }
@@ -181,10 +187,8 @@ export function crowdOf(customers: number, distance: number): { readonly few: nu
   return { few: loud * Math.cos(mixed), many: loud * Math.sin(mixed) }
 }
 
-/** I volumi dei quattro gruppi, da 0 a 1 (AS-110), con quanto tace il negozio (AS-116). `clicks` sono i suoni che restano in pausa. */
-export function levels({ all, shop, notices }: Volumes, hush: Hush): { readonly all: number; readonly shop: number; readonly clicks: number; readonly notices: number } {
-  const open = hush === 'all' ? 0 : 1
-  return { all: open * all / 100, shop: shop / 100 * { none: 1, half: 0.5, shop: 0, all: 0 }[hush], clicks: shop / 100, notices: notices / 100 }
+/** Quanto passa, da 0 a 1, da «Generale», dal negozio e dal brusio (AS-110), con ciò che tace (AS-116). `trying`: si sta provando il volume delle voci, e si sente anche in pausa. */
+export function levels({ all, voices }: Volumes, hush: Hush, trying = false): { readonly all: number; readonly shop: number; readonly crowd: number } {
+  const shop = { none: 1, half: 0.5, shop: 0, all: 0 }[hush]
+  return { all: hush === 'all' ? 0 : all / 100, shop, crowd: voices / 100 * (trying ? 1 : shop) }
 }
-/** Da dove si parte (AS-110). */
-export const FIRST_VOLUMES: Volumes = { all: 60, shop: 40, notices: 50, music: 40 }

@@ -34,7 +34,7 @@ const FAILING: readonly Notice[] = [{ id: -1, code: 'save.failing', level: 'urge
 
 /** Le parole di `Sounds`, scritte una dopo l'altra: `hush half`, `play tablet`. */
 const write = (what: string) => (...given: readonly unknown[]): void => { (Object.assign(window, { sounds: 'sounds' in window ? window.sounds : [] }).sounds as string[]).push([what, ...given].join(' ')) }
-const WRITTEN: Sounds = { wake: write('wake'), play: write('play'), ears: write('ears'), volumes: write('volumes'), hush: write('hush') }
+const WRITTEN: Sounds = { wake: write('wake'), play: write('play'), ears: write('ears'), volumes: write('volumes'), sample: write('sample'), hush: write('hush') }
 
 interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly failing: boolean; readonly beginning: Parameters<typeof createFakeRules>[0]; readonly refuse: boolean; readonly written: boolean }
 

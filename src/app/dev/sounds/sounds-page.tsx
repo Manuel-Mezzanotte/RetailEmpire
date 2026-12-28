@@ -2,8 +2,8 @@
 
 import { Play, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { createSounds, DOOR, FIRST_VOLUMES, type Proposal } from '@/audio'
-import type { SoundName } from '@/shared/sounds'
+import { createSounds, DOOR, FIRST_VOLUMES, NO_VOLUMES, turnVolume, type Proposal } from '@/audio'
+import { VOLUMES, type SoundName, type VolumeName } from '@/shared/sounds'
 import { Button } from '@/ui'
 import { EVERYONE, FULL_MINUTE, MINUTE, PEOPLE, type Moment } from './minute'
 
@@ -22,7 +22,10 @@ const DOORS = [
   ['A', 'Il din don con la risposta', 'Due note larghe che scendono, e una piccola che risale'], ['B', 'Il saltello', 'Quattro note svelte, l’ultima è la più alta'],
   ['C', 'La musichetta', 'Cinque note che dondolano e si aprono in alto'],
 ] as const satisfies readonly (readonly [Proposal, string, string])[]
-const VOLUMES = [['all', 'Generale'], ['shop', 'Negozio'], ['notices', 'Avvisi'], ['music', 'Musica']] as const
+/** I volumi di AS-110. Qui servono per ascoltare: la schermata del gioco è un'altra (SC-155). */
+const NAMES: Readonly<Record<VolumeName, string>> = {
+  all: 'Generale', music: 'Musica', notices: 'Avvisi', tills: 'Casse', door: 'Porta', steps: 'Passi', voices: 'Voci', work: 'Scaffali e lavori', outside: 'Fuori', buttons: 'Pulsanti',
+}
 /** Da dove si guarda, in metri: di quanto si sale dipende che cosa si sente (AS-111). */
 const VIEWS = [[8, 'Da vicino'], [20, 'Un poco più su'], [28, 'Distanza normale'], [70, 'Dall’alto']] as const
 
@@ -100,16 +103,20 @@ export function SoundsPage() {
         </section>
 
         <section className="grid gap-x-6 gap-y-2 rounded-2xl bg-card p-4 shadow-sm sm:grid-cols-2">
-          {VOLUMES.map(([which, name]) => (
+          {VOLUMES.map((which) => (
             <label key={which} className="flex items-center gap-3">
-              <span className="w-20 font-semibold">{name}</span>
+              <span className="w-32 font-semibold">{NAMES[which]}</span>
               <input
-                type="range" min={0} max={100} value={volumes[which]} disabled={which === 'music'} className="flex-1 accent-primary" aria-label={name}
-                onChange={(event) => setVolumes({ ...volumes, [which]: Number(event.target.value) })}
+                type="range" min={0} max={100} value={volumes[which]} disabled={which === 'music'} className="flex-1 accent-primary" aria-label={NAMES[which]}
+                onChange={(event) => setVolumes(turnVolume(volumes, which, Number(event.target.value)))} onPointerUp={() => sounds.sample(which)} onKeyUp={() => sounds.sample(which)}
               />
               <span className="w-8 text-right tabular-nums">{volumes[which]}</span>
             </label>
           ))}
+          <div className="flex gap-2 sm:col-span-2">
+            <Button size="small" onClick={() => setVolumes(NO_VOLUMES)}>Tutto a zero</Button>
+            <Button size="small" onClick={() => setVolumes(FIRST_VOLUMES)}>Volumi iniziali</Button>
+          </div>
         </section>
 
         <section className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm">

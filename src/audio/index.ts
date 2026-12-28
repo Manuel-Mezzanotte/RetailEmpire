@@ -8,4 +8,4 @@ import { createSpeaker, type SoundsHow } from './speaker'
  */
 export const createSounds = (how: SoundsHow = {}): Sounds => createSpeaker(how)
 export { DOOR, type Proposal } from './door'
-export { FIRST_VOLUMES } from './mixer'
+export { FIRST_VOLUMES, NO_VOLUMES, turnVolume, volumesFrom } from './volumes'
