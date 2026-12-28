@@ -42,7 +42,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-08 · 💡 La piccola ⓘ.** Le spiegazioni non stanno in vista. Dove un numero o un titolo ne ha bisogno c'è una ⓘ: passandoci sopra, o con un clic, si leggono al massimo due frasi, o una tabella piccola, e il collegamento al manuale. In una pagina ce ne sono al massimo tre. `fase 1 · guida 97`
 
-**SC-09 · 💡 Niente filtri in vista.** Le categorie a sinistra servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra: da sistemare». `fase 1 · guida 7, 8, 50 e 51`
+**SC-09 · 💡 Niente filtri in vista.** Le categorie a sinistra servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Nel manuale guarda anche dentro le righe: chi cerca «buste» non sa come si chiama la domanda che ne parla. Prima vengono le voci con la parola nella domanda, poi quelle che ce l'hanno in una riga, e «Primi passi», che nomina un po' tutto, sempre per ultima. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra: da sistemare». `fase 1 · guida 7, 8, 50 e 51`
 
 **SC-10 · 💡 Un pulsante spento dice perché.** Resta al suo posto e la ragione è scritta accanto, senza doverci passare sopra: «Ti mancano 120 €». `fase 1 · guida 9`
 
@@ -50,7 +50,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 | Dove | Frase | Pulsante | Fase |
 |---|---|---|---|
-| Avvisi | «Tutto a posto.» | – | 1 |
+| Avvisi | «Nessun avviso.» | – | 1 |
 | Una ricerca | «Non c'è niente con questo nome.» | – | 1 |
 | Scheda, un ripiano | «Nessun prodotto» | «Assegna prodotto» | 1 |
 | Prodotti › Carrello | «Il carrello è vuoto.» | «Ordina merce» | 1 |
@@ -303,22 +303,23 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Scaffale a parete piccolo · 1 × 1       150 €, restano 750 €        [R Ruota]  [G Griglia]     │
-│ Arriva tra 1 ora, poi 15 minuti di montaggio                        [Esc Annulla]              │
+│ Arriva tra 1 ora, poi 15 minuti di montaggio               [Maiusc Un altro]  [Esc Annulla]    │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **SC-41 · Accanto alla sagoma.** Si legge solo il prezzo con la spunta, oppure il motivo del rifiuto (CO-54). A terra, intanto, si schiariscono le caselle da lasciare libere davanti ai lati da cui l'arredo si usa (CO-47), e quella che non va diventa rossa: per una cassa compatta sono una davanti e una dietro. Spariscono appena lo si posa. *Perché:* così si vede prima di cliccare dove serve posto; dal solo motivo si capiva dopo. Per un posto auto, sotto il prezzo c'è anche che cosa manca (SC-213). `fase 1 · guida 9`
 
-**SC-42 · 💡 Un clic, un arredo.** Un clic compra un arredo e basta: la mano resta vuota. Tenendo Maiusc ne resta in mano un altro uguale, e nella barra si legge «Ne compri un altro: 600 €, restano 300 €». Muri, porzioni di edificio, rivestimenti e tutti i pezzi del piazzale restano invece in mano fino a Esc (CO-22). *Perché: com'era nel primo Retail Tycoon. Una seconda cassa comprata per sbaglio non si può annullare (CO-59).* `fase 1 · guida 9 · dec. 39`
+**SC-42 · 💡 Un clic, un arredo.** Un clic compra un arredo e basta: la mano resta vuota. Tenendo Maiusc, scritto nella barra fra gli altri tasti, ne resta in mano un altro uguale, e si legge «Ne compri un altro: 600 €, restano 300 €». Muri, porzioni di edificio, rivestimenti e tutti i pezzi del piazzale restano invece in mano fino a Esc (CO-22). *Perché: com'era nel primo Retail Tycoon. Una seconda cassa comprata per sbaglio non si può annullare (CO-59).* `fase 1 · guida 9 · dec. 39`
 
 **SC-43 · Spostare.** «Sposta» usa la stessa barra, con scritto «Gratis». Vale per gli arredi, le sagome in viaggio, i pacchi e i pezzi di muro: nella fase 1 solo quelli esterni, gli altri dalla fase scritta in CO-33. Dalla fase 2 anche per lo scarico. Se così una sala e un retro diventano una stanza sola, prima del clic nella barra si sceglie che cosa sarà (CO-27). `fase 1 · guida 9 e 18`
 
-**SC-44 · Costruire un pezzo per clic.** Un pezzo di muro usa la stessa barra: costo, quanto torna di ciò che sostituisce, quanti se ne sono già messi e quanto si è speso. Cliccando un muro che c'è già lo si cambia (CO-128). Il pezzo si prende in mano anche con pochi soldi: se non bastano lo dice la sagoma, che conta anche ciò che torna (SO-14). Resta in mano fino a Esc. `fase 1 · guida 16 · dec. 40`
+**SC-44 · Costruire un pezzo per clic.** Un pezzo di muro usa la stessa barra: costo, quanto torna di ciò che sostituisce, quanti se ne sono già messi e quanto si è speso. A sinistra ci sono tutti i pezzi, con la figurina e il prezzo: si cambia da lì, senza riaprire il tablet, e il conto va avanti. Cliccando un muro che c'è già lo si cambia (CO-128). Il pezzo si prende in mano anche con pochi soldi: se non bastano lo dice la sagoma, che conta anche ciò che torna (SO-14). Resta in mano fino a Esc. In «Strutture» il suo pulsante dice «Metti» e non «Compra». *Perché: lì non si spende ancora niente, si paga cliccando sul muro.* `fase 1 · guida 16 · dec. 40 e 68`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Vetrata nel muro esterno                150 €, restano 650 €            [G Griglia]            │
-│ Al posto di: muro con finestra, tornano 64 €    Messe 3, spesi 450 €    [Esc Basta]            │
+│ [img]  [img] [img] [img] [img]    Vetrata nel muro esterno   150 €, restano 650 €   [G Griglia]│
+│ Gratis 80 €  200 € 150 € 400 €    Al posto di: Muro con finestra, tornano 64 €      [Esc Basta]│
+│                                   Messi 3 pezzi, spesi 450 €                                   │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -331,13 +332,13 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**SC-45 · 💡 Demolire.** «Demolisci» è nella scheda di un pezzo di muro. Ciò che si toglierebbe diventa rosso, e accanto si legge quanto torna, «Ti torna l'80%: 120 €» (CO-35), o perché non si può (CO-80). Se c'era dall'inizio si legge «Non torna niente: c'era già.» `fase 1 · guida 16 · dec. 40 e 81`
+**SC-45 · 💡 Demolire.** «Demolisci» è nella scheda di un pezzo di muro. Ciò che si toglierebbe diventa rosso, e accanto si legge quanto torna, «Ti tornano 120 €» (CO-35), o perché non si può (CO-80). Se c'era dall'inizio si legge «Non torna niente: c'era già.» `fase 1 · guida 16 · dec. 40 e 81`
 
 **SC-216 · 💡 Demolire da Costruisci.** Dalla fase 2 «Demolisci» è anche in Costruisci › Strutture, e ogni clic toglie una cosa sola, fino a Esc. Nella barra si sceglie «Un pezzo» oppure una porzione di edificio, 1 × 1, 3 × 3 o 6 × 6 (CO-34). Se così una sala e un retro diventano una stanza sola, lì si sceglie prima che cosa sarà (CO-27, CO-28); vale anche dalla scheda di un muro. `fase 2 · guida 16 · dec. 40`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ Demolisci  [Un pezzo] [1 × 1] [3 × 3] [6 × 6] Ti torna l'80%: 48 €      [G Griglia]            │
+│ Demolisci  [Un pezzo] [1 × 1] [3 × 3] [6 × 6]     Ti tornano 48 €       [G Griglia]            │
 │ Divisorio a tutta altezza. Diventa tutto: [ Sala ]  cambia              [Esc Basta]            │
 └────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -447,7 +448,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-61 · Assegnare un prodotto.** L'elenco prende il posto della scheda. Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
-**SC-62 · Vendere.** La conferma mostra quanto si incassa, «Ti torna il 30%: 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «Ti torna l'80%: 400 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 81`
+**SC-62 · Vendere.** La conferma mostra quanto si incassa, «Ti tornano 45 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «Ti tornano 400 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 81`
 
 **SC-63 · 💡 Gli arredi di scena.** Al posto dei numeri c'è la frase del catalogo (CA-19). La stessa frase si legge prima di comprarli, in Costruisci. `fase 2 · dec. 37`
 
@@ -1168,7 +1169,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-E10 · Caricare una copia vecchia.** Sono le 15:00 di sabato, giorno 34, e la copia dello slot 2 è delle 11:22. Con «Carica» lo slot dice «Torni al giorno 34, sabato 11:22. Si perde Via Roma, giorno 34, sabato 15:00, 30.120 €.» Con «Annulla» sono ancora le 15:00 e si continua a giocare. Con «Torna al giorno 34, 11:22» sono le 11:22 e il gioco è in pausa: contando l'ingranaggio, tre clic (PA-E11). Se nello slot 3 c'è una partita del giorno 12, accanto a «Conservala nello slot 3» si legge che si perde quella.
 
-**SC-E11 · Una vetrata, il primo giorno.** Saldo 1.500 €. In Costruisci › Strutture si sceglie «Vetrata nel muro esterno»: la facciata torna alta. Un clic su un pezzo di muro pieno e il saldo è 1.350 €; la vetrata c'è già, e il pezzo è ancora in mano. Con Esc la facciata si riabbassa, e sul taglio resta un tratto chiaro dove c'è il vetro (AS-142). Cliccandola, «Demolisci» dice «Ti torna l'80%: 120 €»: il muro torna pieno e il saldo è 1.470 €.
+**SC-E11 · Una vetrata, il primo giorno.** Saldo 1.500 €. In Costruisci › Strutture si sceglie «Vetrata nel muro esterno»: la facciata torna alta. Un clic su un pezzo di muro pieno e il saldo è 1.350 €; la vetrata c'è già, e il pezzo è ancora in mano. Con Esc la facciata si riabbassa, e sul taglio resta un tratto chiaro dove c'è il vetro (AS-142). Cliccandola, «Demolisci» dice «Ti tornano 120 €»: il muro torna pieno e il saldo è 1.470 €.
 
 **SC-E15 · Le buste, la prima volta.** La prima cassa è appena montata, e di buste non se ne sono ancora comprate. Sopra la cassa c'è la scatola vuota, e sotto la campana si legge «Cassa 1: senza buste», «Ordina un collo di buste.» Un clic sull'avviso apre la scheda delle buste di carta, che ha «Ordina». Quando il collo è allo scarico l'avviso dice «Nel retro ci sono le buste: rifornisci.» e porta alla cassa, con «Rifornisci» acceso; mentre il proprietario le porta dice «Ci stai già portando le buste.» Appena sono nella cassa, avviso e scatola spariscono. Fino ad allora «Apri ora» è spento, con la frase di PA-127.
 

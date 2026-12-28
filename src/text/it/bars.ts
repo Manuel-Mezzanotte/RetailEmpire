@@ -1,24 +1,40 @@
 // La barra in alto e quella in basso, con le finestrelle che ne scendono, i comandi della vista e la posa.
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
-import type { CatalogId, Cents, Time } from '../../shared/basics'
+import type { CatalogId, Cents, Named, Time } from '../../shared/basics'
+import type { OwnerWork } from '../../shared/commands'
+import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
+import { furnitureName } from '../names'
 import type { Topic } from '../sentences'
 
 const { money, count, outOf, hour, clock, weekday, duration } = format.it
+const DAY = 1_440_000
+/** Come si chiama ogni incarico: le stesse parole del pulsante che lo dà (SC-58). */
+const WORK: Readonly<Record<OwnerWork['kind'], string>> = { build: 'Monta', restock: 'Rifornisci', restockProduct: 'Rifornisci tutti', takeBack: 'Riporta in magazzino', putBack: 'Rimetti a posto', store: 'Porta in magazzino', serve: 'Servi' }
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
+/** Oltre un giorno intero l'ora da sola inganna: «alle 08:00» sembrerebbe domani. */
+const isFar = (at: Time, now: Time): boolean => at - now >= DAY
 
 export const bars = {
   /** Le sezioni del tablet (SC-71): lo stesso nome sul pulsante in basso e in cima al tablet. */
   sections: {
-    buttons: { build: 'Costruisci', products: 'Prodotti', finance: 'Finanze', settings: 'Impostazioni' },
+    buttons: { build: 'Costruisci', products: 'Prodotti', finance: 'Finanze', settings: 'Impostazioni', manual: 'Manuale' },
   },
   top: {
     buttons: { pause: 'Metti in pausa', resume: 'Fai ripartire' },
+    info: {
+      // fino alla fase 3, quando ci sarà dove spenderli (SC-29)
+      points: 'Ne arrivano a ogni livello, e si mettono da parte per l’albero dello sviluppo.',
+    },
     words: {
       level: ({ level }: { level: number }) => `Liv. ${count(level)}`,
       xp: ({ xp, needed }: { xp: number; needed: number }) => `${outOf(xp, needed)} XP`,
       points: ({ points }: { points: number }) => `${count(points)} PS`,
+      pointsAre: 'Punti sviluppo',
+      // un livello nuovo (AS-106): il numero, e sotto i punti ricevuti
+      reached: ({ level }: { level: number }) => `Livello ${count(level)}`,
+      received: ({ points }: { points: number }) => plural(points, '+1 punto sviluppo', `+${count(points)} punti sviluppo`),
       // «Sabato 11:24», poi « · giorno 34», poi «, anno 2»: se non c'è posto si toglie l'ultimo pezzo (SC-194)
       time: ({ minute, day }: { minute: Time; day: number }) => `${capital(weekday(day))} ${hour(minute)}`,
       day: ({ day }: { day: number }) => `giorno ${count(day)}`,
@@ -42,7 +58,8 @@ export const bars = {
       addSlot: 'Aggiungi una fascia',
       copy: 'Copia su tutti',
       // il salto (SC-136); senza un'ora, quando non si può
-      skip: ({ at }: { at: Time }) => `Salta alle ${hour(at)}`,
+      // SC-136: il giorno si legge quando non è oggi; `days`, quanti giorni mancano
+      skip: ({ at, days }: { at: Time; days: number }) => (days === 0 ? `Salta alle ${hour(at)}` : `Salta a ${days === 1 ? 'domani' : weekday(dayOf(at))}, ${hour(at)}`),
       cannotSkip: 'Salta',
     },
     words: {
@@ -62,7 +79,7 @@ export const bars = {
       toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
       tasks: ({ tasks }: { tasks: number }) => plural(tasks, 'C’è 1 lavoro in lista.', `Ci sono ${count(tasks)} lavori in lista.`),
       // mentre il tempo corre, e dopo (SC-137)
-      until: ({ at }: { at: Time }) => `Fino alle ${hour(at)}`,
+      until: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Fino a ${weekday(dayOf(at))} ${hour(at)}` : `Fino alle ${hour(at)}`),
       arrived: 'Arrivato',
       built: 'Montato',
       nothing: 'Intanto non è successo niente.',
@@ -74,6 +91,9 @@ export const bars = {
   placing: {
     buttons: { turn: 'Ruota', grid: 'Griglia' },
     words: {
+      // SC-42: il tasto da tenere premuto, e che cosa fa
+      shift: 'Maiusc',
+      more: 'Un altro',
       price: ({ price, after }: { price: Cents; after: Cents }) => `${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       another: ({ price, after }: { price: Cents; after: Cents }) => `Ne compri un altro: ${money(price)}, ${plural(after / 100, 'resta', 'restano')} ${money(after)}`,
       arrives: ({ delivery, building }: { delivery: Time; building: Time }) => `Arriva tra ${duration(delivery)}, poi ${duration(building)} di montaggio`,
@@ -84,6 +104,50 @@ export const bars = {
       shortCheckout: 'Dopo non bastano per una cassa',
       shortGoods: 'Dopo non bastano per la prima merce',
       shortBags: 'Dopo non bastano per le buste',
+    },
+  },
+  /** La barra dei muri (SC-44). */
+  walls: {
+    buttons: { done: 'Basta' },
+    words: {
+      label: 'I pezzi di muro',
+      // SC-44: che cosa c'è già lì, e quanto torna (CO-128)
+      instead: ({ piece, back }: { piece: CatalogId; back: Cents }) => `Al posto di: ${nameOf(piece).it}, ${back === 0 ? 'non torna niente' : `${plural(back / 100, 'torna', 'tornano')} ${money(back)}`}`,
+      placed: ({ placed, spent }: { placed: number; spent: Cents }) => `${plural(placed, 'Messo 1 pezzo', `Messi ${count(placed)} pezzi`)}, ${plural(spent / 100, 'speso', 'spesi')} ${money(spent)}`,
+    },
+  },
+  /** «Dipingi» (SC-51). */
+  paint: {
+    buttons: {
+      piece: 'Un pezzo', whole: 'Tutta la stanza',
+      walls: 'Pareti', floor: 'Pavimenti',
+      dropper: 'Contagocce',
+      apply: 'Applica', original: 'Colori iniziali',
+    },
+    info: { whole: 'Da fuori, «Tutta la stanza» è tutto l’esterno del negozio.' },
+    words: {
+      name: 'Dipingi',
+      // perché «Applica» è spento
+      begin: 'Trascina il pennello su pareti o pavimenti.',
+      what: 'Che cosa si dipinge',
+      part: 'Quale parte',
+      all: 'Le tinte',
+      company: 'I tuoi colori',
+      original: 'Colore iniziale',
+      // le 24 tinte di AS-26, con il numero che hanno in `TINTS`
+      tints: {
+        0: 'Bianco', 1: 'Crema', 2: 'Sabbia', 3: 'Grigio chiaro', 4: 'Grigio', 5: 'Antracite', 6: 'Legno chiaro', 7: 'Legno scuro',
+        8: 'Rosa cipria', 9: 'Pesca', 10: 'Giallo chiaro', 11: 'Verde salvia', 12: 'Verde acqua', 13: 'Celeste', 14: 'Lilla', 15: 'Tortora',
+        16: 'Mattone', 17: 'Arancio', 18: 'Giallo', 19: 'Verde prato', 20: 'Verde petrolio', 21: 'Blu', 22: 'Lampone', 23: 'Viola',
+      },
+    },
+  },
+  /** La lista dei lavori del proprietario (SC-231). */
+  tasks: {
+    words: {
+      list: 'I lavori in lista',
+      task: ({ work, on }: { work: OwnerWork['kind']; on: Named | { product: CatalogId } | null }) => [WORK[work], on && ('product' in on ? nameOf(on.product).it : furnitureName(on, 'it'))].filter(Boolean).join(': '),
+      drop: 'Togli dalla lista',
     },
   },
   /** La riga accanto al puntatore, dopo il nome (SC-35). */

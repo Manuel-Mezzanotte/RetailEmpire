@@ -12,7 +12,7 @@ import type { FurniturePage } from '@/shared/pages/furniture'
 import type { OwnerPage } from '@/shared/pages/owner'
 import type { ParcelPage } from '@/shared/pages/parcel'
 import type { FakeShop } from '@/stand-in/rules'
-import { HIDDEN, MINUTE, ask, blockOf, does, gestures, idAt, newShop, parcelAt, run, runUntil, untilIdle, works } from './fake-shop'
+import { HIDDEN, MINUTE, ask, blockOf, does, gestures, idAt, instead, newShop, parcelAt, run, runUntil, untilIdle, works } from './fake-shop'
 
 /** Dei ripiani che i clienti non toccano: prima svuotano quello comprato per primo. */
 const RICE: Slot = 15, RICE_MODULE: Slot = 22, SPAGHETTI: Slot = 14, SPARE_MODULE: Slot = 24, PUDDING: Slot = 9, SUGAR_AND_FLOUR: Slot = 18
@@ -168,7 +168,7 @@ test('TECNICA 11: chi ha già della merce in mano la conta, prima di dire che un
   assert.deepEqual(shop.apply(back), { ok: false, why: { code: 'takeBack.noRoom', units: 70 } })
   // con dieci, ne resta posto per altri cinque
   shop.setShelf({ slot: RICE_MODULE, shelf: 1 }, { product: 'rice', units: 90 })
-  does(shop, back)
+  instead(shop, back.work)
   const taken = gestures(untilIdle(shop)).filter(({ furniture }) => furniture === 20)
   assert.deepEqual(taken.map(({ units }) => units), [5])
   assert.deepEqual([shelf(shop, RICE_MODULE).units, shelf(shop, 20).units], [100, 65])
@@ -205,7 +205,7 @@ test('TECNICA 11: chi ha in mano altro prima lo rimette a posto, poi porta ciò 
   // di budino nel retro non ce n'è: rifiutato, e il riso va avanti
   const refused = shop.apply({ do: 'owner.work', work: { kind: 'restock', furniture: idAt(shop, PUDDING), shelves: [10] } })
   assert.deepEqual([refused, owner(shop).says], [{ ok: false, why: { code: 'restock.nothing', product: 'pudding' } }, { code: 'owner.restock', product: 'rice' }])
-  works(shop, { kind: 'restock', furniture: idAt(shop, SUGAR_AND_FLOUR), shelves: [2] })
+  instead(shop, { kind: 'restock', furniture: idAt(shop, SUGAR_AND_FLOUR), shelves: [2] })
   const done = gestures(untilIdle(shop)).map(({ action, furniture, shelf: number, units }) => [action, furniture, number, units])
   assert.deepEqual(done, [[ACTION.crate, RICE_MODULE, 1, 5], [ACTION.crate, RICE_MODULE, 2, 2], [ACTION.stock, SUGAR_AND_FLOUR, 2, 2]])
   assert.deepEqual([shelf(shop, RICE_MODULE), shelf(shop, SUGAR_AND_FLOUR, 2)], [{ product: 'rice', units: 40 }, { product: 'flour', units: 35 }])
@@ -274,16 +274,51 @@ test('TECNICA 11: arrivato dove lo si è mandato resta lì un poco, ma a un ordi
   assert.equal(first?.action, ACTION.walk)
 })
 
-test('TECNICA 11: in pausa conta l’ultimo ordine, e comincia appena il tempo riparte', () => {
+test('TECNICA 11: anche in pausa la lista si riempie e si riordina, e il primo comincia appena il tempo riparte', () => {
   const shop = newShop(), id = parcelAt(shop, 'wall-shelf-small')
   works(shop, { kind: 'restock', furniture: idAt(shop, RICE), shelves: [1] })
   works(shop, { kind: 'build', furniture: id })
+  assert.equal(owner(shop).says.code, 'owner.restock')
+  const [{ id: before }, { id: task }] = shop.list
+  does(shop, { do: 'owner.sort', task, before })
   assert.equal(owner(shop).says.code, 'owner.build')
   does(shop, { do: 'owner.stop' })
   assert.deepEqual([owner(shop).says, shop.work], [{ code: 'owner.idle' }, null])
   works(shop, { kind: 'restock', furniture: idAt(shop, RICE), shelves: [1] })
   const done = gestures(untilIdle(shop))
   assert.deepEqual(done.map(({ action }) => action), [ACTION.crate, ACTION.stock])
+})
+
+test('TECNICA 11: i lavori si mettono in fila e si fanno uno dopo l’altro; «Servi» che aspetta resta ultimo, e uno che non si può più fare si salta', () => {
+  const shop = newShop(), kinds = () => shop.list.map(({ job }) => job.kind), id = parcelAt(shop, 'wall-shelf-small'), station = idAt(shop, shop.checkout)
+  const rice = { kind: 'restock', furniture: idAt(shop, RICE), shelves: [1] } as const, build = { kind: 'build', furniture: id } as const
+  works(shop, rice)
+  works(shop, { kind: 'serve', station })
+  works(shop, build)
+  works(shop, { kind: 'takeBack', furniture: idAt(shop, RICE), shelves: [1] })
+  assert.deepEqual(kinds(), ['restock', 'build', 'takeBack', 'serve'])
+  // chi c'è già non si aggiunge, e quello in corso non ricomincia
+  assert.deepEqual(shop.apply({ do: 'owner.work', work: build }), { ok: false, why: { code: 'work.listed' } })
+  assert.deepEqual([shop.apply({ do: 'owner.work', work: rice }).ok, shop.list.length], [true, 4])
+  const [first, , third, last] = shop.list.map((one) => one.id)
+  assert.deepEqual(shop.apply({ do: 'owner.sort', task: last, before: third }), { ok: false, why: { code: 'impossible' } })
+  assert.deepEqual(shop.apply({ do: 'owner.sort', task: 99_999, before: null }), { ok: false, why: { code: 'gone' } })
+  does(shop, { do: 'owner.sort', task: first, before: null })
+  assert.deepEqual(kinds(), ['build', 'takeBack', 'restock', 'serve'])
+  // il pacco si vende: il suo lavoro esce, e si passa al prossimo
+  shop.dock.fill(null)
+  does(shop, { do: 'furniture.sell', furniture: id, value: ask<ParcelPage>(shop, 'furniture', { of: id }).resale })
+  assert.deepEqual(kinds(), ['takeBack', 'restock', 'serve'])
+  const done = gestures(untilIdle(shop)).map(({ action, puts }) => (action === ACTION.stock ? 'rifornisce' : puts ? 'posa' : 'prende'))
+  assert.equal(done[0], 'prende')
+  assert.equal(done.at(-1), 'rifornisce')
+  assert.deepEqual(kinds(), [])
+})
+
+test('TECNICA 11: in lista ne aspettano dieci, oltre a quello in corso', () => {
+  const shop = newShop({ tasks: 11 }), { id } = shop.pieces.get(20)?.look ?? { id: 0 }
+  assert.equal(shop.list.length, 11)
+  assert.deepEqual(shop.apply({ do: 'owner.work', work: { kind: 'takeBack', furniture: id, shelves: [1] } }), { ok: false, why: { code: 'work.full' } })
 })
 
 test('TECNICA 11: chi ha già dato un lavoro lo vede tornare alla cassa solo se qualcuno aspetta, e intanto la merce non si muove da sola', () => {

@@ -317,8 +317,9 @@ Si costruiscono una volta sola, in `src/ui/parts/`, con Base UI e Tailwind come 
 
 Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159).
 
-- Le voci stanno in `src/text/it/manual.ts` e `src/text/en/manual.ts`: `{ id, section, question, lines: { text, goTo? }[], picture? }`. Le righe sono al massimo quattro, ognuna con il suo «Portami lì» (SC-158): `goTo` è una pagina del tablet, scritta come in [formati.md](tecnica/formati.md), 6. Fa eccezione «Primi passi», che ha dieci righe senza «Portami lì» (SC-175).
-- Quale voce si apre da ogni pagina è una tabella in `src/ui`.
+- Le voci stanno in `src/text/it/manual.ts` e `src/text/en/manual.ts`: `{ id, section, question, lines: { text, where?, goTo? }[], picture? }`. Le righe sono al massimo quattro, ognuna con il suo «Portami lì» (SC-158): `goTo` è una pagina del tablet, scritta come in [formati.md](tecnica/formati.md), 6. Fa eccezione «Primi passi», che ha dieci righe senza «Portami lì» (SC-175): ognuna ha invece `where`, dove si clicca.
+- **Due pagine che esistono solo per `goTo`,** perché il manuale non sa quali arredi ci sono: `checkout` senza `of`, cioè la cassa con più bisogno (senza buste, poi con la fila e nessuno che serve, se no la prima), o Costruisci › Casse se non ce n'è ancora una; `shop`, che chiude il tablet e mostra tutto il negozio, per ciò che si fa cliccando un arredo.
+- Quale voce si apre da ogni pagina, e dove porta ogni riga, sta in `src/ui/manual/where.ts`.
 - Le immagini si prendono dalle partite pronte (sezione 12), e stanno in `public/manual/`.
 - **Una prova si ferma** se le voci delle due lingue non sono le stesse, se manca un «Portami lì» fuori da «Primi passi», o se uno non porta a una pagina che c'è.
 

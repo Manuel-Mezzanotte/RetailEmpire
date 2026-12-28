@@ -29,11 +29,14 @@ export type NoticeTexts = {
  */
 export interface Topic { readonly [name: string]: string | ((data: never) => string) | Topic }
 
-/** Una voce del manuale (SC-158): una domanda e al massimo quattro righe, ognuna con il suo «Portami lì». `section` è il nome che si legge a sinistra. */
+/**
+ * Una voce del manuale (SC-158): una domanda e al massimo quattro righe, ognuna con il suo «Portami lì». `section` è il nome che si legge a
+ * sinistra. In «Primi passi» ogni riga ha invece `where`, dove si clicca (SC-175).
+ */
 export interface ManualEntry {
   readonly id: string
   readonly section: string
   readonly question: string
-  readonly lines: readonly { readonly text: string; readonly goTo?: PageRequest }[]
+  readonly lines: readonly { readonly text: string; readonly where?: string; readonly goTo?: PageRequest }[]
   readonly picture?: string
 }

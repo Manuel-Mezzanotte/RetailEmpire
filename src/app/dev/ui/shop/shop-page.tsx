@@ -31,15 +31,15 @@ const say = (status: GameStatus | null): string => {
 /** L'avviso che aggiunge chi salva la partita, quando non ci riesce (PA-104). */
 const FAILING: readonly Notice[] = [{ id: -1, code: 'save.failing', level: 'urgent', about: null, data: {}, since: 0, until: null, read: false, goTo: { page: { page: 'settings' } } }]
 
-interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly failing: boolean; readonly bags?: number; readonly refuse: boolean }
+interface ShopPageProps { readonly realRules: boolean; readonly realWorld: boolean; readonly which: string | null; readonly show: Show | null; readonly settings: boolean; readonly failing: boolean; readonly beginning: Parameters<typeof createFakeRules>[0]; readonly refuse: boolean }
 
 /** Si disegna solo nel browser: così il pulsante compare quando risponde già, e un clic dato subito non si perde. */
 export const ShopPage = (props: ShopPageProps) => <InBrowser><Shop {...props} /></InBrowser>
 
-function Shop({ realRules, realWorld, which, show, settings, failing, bags, refuse }: ShopPageProps) {
+function Shop({ realRules, realWorld, which, show, settings, failing, beginning, refuse }: ShopPageProps) {
   const [status, setStatus] = useState<GameStatus | null>(null), [on, setOn] = useState(false), [game] = useState(() => gameNamed(which))
   const [fake] = useState(() => {
-    const rules = createFakeRules(bags)
+    const rules = createFakeRules(beginning)
     rules.show(show)
     if (refuse) rules.refuse({ code: 'money.short', missing: 1_200 })
     return rules

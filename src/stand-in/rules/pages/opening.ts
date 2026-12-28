@@ -66,7 +66,7 @@ export const opening: FakePage<OpeningPage> = {
     return {
       page, at: now, says: saysOf(shop), week, can: { open: whyNotOpen(shop), close: shop.isOpen ? null : NOT_NOW, skip },
       skips: skip || opens === null ? [] : skipsTo(opens, now, (at) => until(shop, at)),
-      tasks: shop.work && shop.work.kind !== 'go' ? 1 : 0,                // qui il proprietario ha un lavoro per volta
+      tasks: shop.list.length,
     }
   },
 }

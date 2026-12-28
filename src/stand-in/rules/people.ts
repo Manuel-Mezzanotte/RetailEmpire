@@ -7,6 +7,7 @@ import type { Goods } from '../../shared/pages'
 import { isInHours } from './hours'
 import { OWNER, same, type FakeShop, type Script } from './shop'
 import { LISTS, PROFILES } from './stock'
+import { next } from './task-list'
 import { doJob, emptiest, firstTrip, ownIdea, type Job } from './work'
 
 /** Dove chi viene a piedi compare e sparisce (regole.md, 9). */
@@ -97,7 +98,7 @@ function* work(shop: FakeShop, job: Job, trips = Infinity): Script {
   const me = shop.person(OWNER)
   Object.assign(shop, { asked: null, job, trip: firstTrip(shop, job), away: true })
   yield* doJob(shop, job, trips)
-  // un altro lavoro prende il suo posto (PA-32)
+  // un altro lavoro gli è passato davanti (PA-128)
   if (shop.asked) return
   Object.assign(shop, { job: null, trip: null })
   // un gesto lasciato a metà smette subito
@@ -105,6 +106,7 @@ function* work(shop: FakeShop, job: Job, trips = Infinity): Script {
   // dove lo manda un clic resta dieci secondi veri, poi torna da sé alla cassa
   if (job.kind === 'go') for (let left = minutes(10); left > 0 && !shop.asked; left -= STEP) yield STEP
   shop.away = false
+  if (job === shop.list.at(0)?.job) next(shop)
 }
 
 /** Uno scontrino: un quarto di minuto a pezzo, poi un minuto per pagare (CL-86). Cominciato, si finisce sempre (PA-33). */

@@ -8,7 +8,7 @@ import { useLanguage, useTexts } from '../language'
 import { Segments } from '../parts/segments'
 
 /** Il salto (SC-136): a che ora, che cosa succede intanto, e il pulsante. Se non si può, al posto delle ore c'è il perché (PA-85). */
-export function Skip({ page: { can: { skip }, skips } }: { readonly page: OpeningPage }) {
+export function Skip({ page: { can: { skip }, skips, tasks } }: { readonly page: OpeningPage }) {
   const language = useLanguage(), { buttons, words } = useTexts(bars).opening, id = useId(), [before, choose] = useState<SkipChoice['before']>(0)
   // passata l'ora che si era scelta si torna a quella di apertura, che è sempre la prima
   const chosen = skips.find((one) => one.before === before && !one.passed) ?? skips.at(0)
@@ -20,7 +20,7 @@ export function Skip({ page: { can: { skip }, skips } }: { readonly page: Openin
       </section>
     )
   }
-  const { at, crates, parcels, toBuild } = chosen
+  const { at, days, crates, parcels, toBuild } = chosen
   return (
     <section className="flex flex-col items-start gap-2">
       <div className="flex items-center gap-2">
@@ -32,7 +32,8 @@ export function Skip({ page: { can: { skip }, skips } }: { readonly page: Openin
       </div>
       {crates + parcels > 0 && <p>{words.arriving({ crates, parcels })}</p>}
       {toBuild > 0 && <p>{words.toBuild({ toBuild })}</p>}
-      <CommandButton tone="quiet" command={{ do: 'time.skip', before: chosen.before }} can={null}>{buttons.skip({ at })}</CommandButton>
+      {tasks > 0 && <p>{words.tasks({ tasks })}</p>}
+      <CommandButton tone="quiet" command={{ do: 'time.skip', before: chosen.before }} can={null}>{buttons.skip({ at, days })}</CommandButton>
     </section>
   )
 }

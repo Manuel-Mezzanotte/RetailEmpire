@@ -7,7 +7,7 @@ import type { CartLine, CartPage } from '@/shared/pages/cart'
 import { format, tablet } from '@/text'
 import { CommandButton } from '../../game/command-button'
 import { Miniature } from '../../game/miniature'
-import { ProductName } from '../../game/names'
+import { Name, ProductName } from '../../game/names'
 import { useShop } from '../../game/shop'
 import { useLanguage, useTexts } from '../../language'
 import { useMemory } from '../../memory'
@@ -86,7 +86,7 @@ interface BillProps {
 
 /** Il conto di ME-28, e ciò che conviene sapere prima di pagare (SC-201). */
 function Bill({ bill, isNew, onKeep, onPaid }: BillProps) {
-  const language = useLanguage(), { fullMoney } = format[language], { buttons, words } = useTexts(tablet).products, { lines, total, after, smaller } = bill, warnings = warningsOf(bill, language)
+  const { controls } = useShop(), language = useLanguage(), { fullMoney } = format[language], { buttons, words } = useTexts(tablet).products, { lines, total, after, smaller } = bill, warnings = warningsOf(bill, language)
   return (
     <>
       <Scroller className="flex flex-col gap-4">
@@ -108,7 +108,11 @@ function Bill({ bill, isNew, onKeep, onPaid }: BillProps) {
             <ul>{smaller.map((line) => <li key={line.product}><Crates {...line} /></li>)}</ul>
           </section>
         )}
-        {warnings.length > 0 && <ul className="flex flex-col gap-2">{warnings.map((text) => <Note key={text} icon={TriangleAlert} tone="text-warning">{text}</Note>)}</ul>}
+        {warnings.length > 0 && <ul className="flex flex-col gap-2">{warnings.map(({ text, group }) => (
+          <Note key={text} icon={TriangleAlert} tone="text-warning">
+            {group ? <Name onClick={() => controls.go({ to: 'products', at: { page: 'order', group, search: '', first: 0 } }, words.cart)}>{text}</Name> : text}
+          </Note>
+        ))}</ul>}
       </Scroller>
       <footer className="mt-4 flex shrink-0 justify-end border-t border-border pt-4">
         {/* si paga ciò che è scritto qui, e la cifra è quella del pulsante (SC-07): finché il conto è ancora quello di prima, il clic non vale */}

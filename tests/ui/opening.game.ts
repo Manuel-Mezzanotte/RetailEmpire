@@ -127,10 +127,10 @@ test('SC-136: le quattro ore del salto, con quelle passate spente; sotto, che co
     await page.keyboard.press('Escape')
     await closed(page)
     const jump = card(page).locator('footer')
-    assert.deepEqual(await lines(jump), ['Salta a', '08:00', '07:30', '07:00', '05:00', 'Intanto arriva 1 collo.', 'Salta alle 08:00'])
+    assert.deepEqual(await lines(jump), ['Salta a', '08:00', '07:30', '07:00', '05:00', 'Intanto arriva 1 collo.', 'Salta a domani, 08:00'])
     await button(page, '07:00').click()
     assert.equal(await button(page, '07:00').getAttribute('aria-pressed'), 'true')
-    await button(page, 'Salta alle 07:00').waitFor()
+    await button(page, 'Salta a domani, 07:00').waitFor()
     // si riapre alle 11: tre ore prima sono le 08:00, già passate da un pezzo
     await day(page, 'Mercoledì').click()
     await pick(page, 'Dalle', 0, '11:00')
@@ -158,7 +158,7 @@ test('SC-137: mentre il tempo corre si leggono il giorno e l’ora a cui è arri
     await page.keyboard.press('Escape')
     await closed(page)
     await button(page, '07:00').click()
-    await button(page, 'Salta alle 07:00').click()
+    await button(page, 'Salta a domani, 07:00').click()
     await says(page, 'Fino alle 07:00')
     const reached = card(page).locator('p'), seen = new Set<string>()
     // non si chiude e non si fa altro, finché non è arrivato
@@ -185,4 +185,53 @@ test('SC-137: mentre il tempo corre si leggono il giorno e l’ora a cui è arri
     // era in pausa, e ci resta (PA-83)
     await button(page, 'Fai ripartire').waitFor()
   })
+})
+
+/** Le partite pronte cominciano alle 11:00 di lunedì, con quattro colli allo scarico e il camion che entra con altri due. */
+const REAL = 'rules=real&game=first-delivery'
+
+test('SC-136, SC-137: con le regole vere una notte intera passa in pochi secondi; intanto nessun tasto fa niente, e alla fine il gioco è ancora in pausa', async () => {
+  await inShop(async (page) => {
+    await state(page, 'Chiuso').click()
+    assert.deepEqual((await lines(card(page).locator('footer'))).slice(-2), ['Intanto arrivano 2 colli.', 'Salta a domani, 08:00'])
+    const start = Date.now()
+    await button(page, 'Salta a domani, 08:00').click()
+    await says(page, 'Fino alle 08:00')
+    for (const key of ['Space', '1', '2', 'n', 'Escape', 'Enter']) await page.keyboard.press(key)
+    await says(page, 'Martedì 08:00')
+    // dodici ore in cinque secondi al massimo (PA-84): da lunedì alle 11 sono ventuno
+    assert.ok(Date.now() - start < 8_750, `ci ha messo ${Date.now() - start} ms`)
+    assert.deepEqual([await tablet(page).count(), await tablet(page, 'Prodotti').count(), await card(page).count()], [0, 0, 1])
+    assert.deepEqual((await lines(card(page))).slice(0, 4), ['Martedì 08:00', 'Arrivato', 'Penne · 1 collo', 'Farina · 1 collo'])
+    const bar = page.locator('header').first()
+    await bar.getByText('Martedì 08:00').waitFor()
+    await bar.getByText('In pausa').waitFor()
+    // nella campana restano solo i due che nel riepilogo non c'erano: il riso, che mancava già, e i colli di tutto il giorno, che sono di più
+    await page.keyboard.press('Escape')
+    await card(page).waitFor({ state: 'detached' })
+    await bar.getByRole('button', { name: 'Avvisi: 2 da leggere' }).waitFor()
+  }, REAL)
+})
+
+test('SC-136: se il giorno dopo è chiuso si salta a quello dopo ancora, e il pulsante dice quale; ciò che arriva intanto è nel riepilogo', async () => {
+  await inShop(async (page) => {
+    // un collo che arriva alle 13:00
+    await button(page, 'Prodotti').click()
+    await tablet(page, 'Prodotti').getByRole('listitem').filter({ has: page.getByText('Spaghetti', { exact: true }) }).getByRole('button', { name: '+1 collo' }).click()
+    await button(page, 'Guarda e paga').click()
+    await button(page, /^Paga /).click()
+    await tablet(page, 'Prodotti').getByRole('table').waitFor()
+    await page.keyboard.press('Escape')
+    await state(page, 'Chiuso').click()
+    await day(page, 'Martedì').click()
+    await button(page, 'Chiuso').last().click()
+    await page.keyboard.press('Escape')
+    await card(page).getByText('Intanto arrivano 3 colli.').waitFor()
+    await button(page, 'Salta a mercoledì, 08:00').click()
+    await says(page, 'Fino a mercoledì 08:00')
+    await page.getByRole('region', { name: 'Mercoledì 08:00', exact: true }).waitFor({ timeout: 19_000 })
+    const read = await lines(card(page))
+    assert.deepEqual(read.slice(0, 5), ['Mercoledì 08:00', 'Arrivato', 'Penne · 1 collo', 'Farina · 1 collo', 'Spaghetti · 1 collo'])
+    assert.ok(['Il conto di lunedì è pronto', 'Il conto di martedì è pronto'].every((line) => read.includes(line)), read.join(' | '))
+  }, REAL)
 })

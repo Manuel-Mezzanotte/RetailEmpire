@@ -13,7 +13,7 @@ export function ProductTabs() {
     <Tabs
       label={words.pages}
       all={[{ id: 'order', name: buttons.order }, { id: 'stockroom', name: buttons.stockroom }, { id: 'prices', name: prices.words.title }]}
-      chosen={typeof page === 'object' ? null : page === 'stockroom' || page === 'prices' ? page : 'order'}
+      chosen={typeof page === 'object' ? null : page === 'racks' ? 'stockroom' : page === 'stockroom' || page === 'prices' ? page : 'order'}
       onChoose={(id) => controls.go({ to: 'products', at: { page: id } }, null)}
     />
   )

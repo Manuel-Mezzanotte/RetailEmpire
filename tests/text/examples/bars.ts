@@ -11,13 +11,15 @@ export const bars: Examples<typeof texts.it> = {
       level: [{ level: 12 }],
       xp: [{ xp: 1_450, needed: 2_000 }],
       points: [{ points: 4 }],
+      reached: [{ level: 2 }],
+      received: [{ points: 1 }, { points: 2 }],
       time: [{ minute, day: 34 }],
       day: [{ day: 34 }],
       year: [{ year: 2 }],
     },
   },
   opening: {
-    buttons: { skip: [{ at: 480_000 }] },
+    buttons: { skip: [{ at: 1_920_000, days: 0 }, { at: 1_920_000, days: 1 }, { at: 3_360_000, days: 2 }] },
     words: {
       day: [{ day: 3 }],
       slot: [{ from: 480, to: 780 }, { from: 900, to: 1_440 }],
@@ -25,7 +27,7 @@ export const bars: Examples<typeof texts.it> = {
       arriving: [{ crates: 2, parcels: 0 }, { crates: 1, parcels: 0 }, { crates: 0, parcels: 1 }, { crates: 2, parcels: 3 }],
       toBuild: [{ toBuild: 1 }, { toBuild: 3 }],
       tasks: [{ tasks: 1 }, { tasks: 11 }],
-      until: [{ at: 480_000 }],
+      until: [{ at: 1_920_000, now: 1_200_000 }, { at: 3_360_000, now: 660_000 }],
     },
   },
   placing: {
@@ -33,6 +35,22 @@ export const bars: Examples<typeof texts.it> = {
       price: [{ price: 15_000, after: 75_000 }, { price: 15_000, after: 100 }],
       another: [{ price: 60_000, after: 30_000 }, { price: 60_000, after: 100 }],
       arrives: [{ delivery: 60_000, building: 15_000 }],
+    },
+  },
+  walls: {
+    words: {
+      instead: [{ piece: 'structure-wall-with-window', back: 1_500 }, { piece: 'structure-wall', back: 0 }],
+      placed: [{ placed: 1, spent: 6_000 }, { placed: 3, spent: 18_000 }, { placed: 2, spent: 0 }],
+    },
+  },
+  tasks: {
+    words: {
+      task: [
+        { work: 'build', on: { id: 7, model: 'wall-shelf-small', number: 2 } },
+        { work: 'restockProduct', on: { product: 'spaghetti' } },
+        { work: 'store', on: null },
+        { work: 'takeBack', on: { id: 7, model: 'gondola-small', number: 1 } },
+      ],
     },
   },
   pointer: {

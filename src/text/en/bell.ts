@@ -21,7 +21,7 @@ export const bell: typeof italian = {
     urgent: 'Urgent',
     warning: 'Warning',
     news: 'Information',
-    allGood: 'All good.',
+    none: 'No notices.',
     others: ({ others }) => plural(others, 'and 1 more', `and ${count(others)} more`),
     when: ({ since, now }) => when(since, now),
     solved: ({ since, until, now }) =>

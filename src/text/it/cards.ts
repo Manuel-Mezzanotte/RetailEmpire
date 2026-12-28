@@ -2,6 +2,7 @@
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Time } from '../../shared/basics'
+import type { Beyond, WallPage } from '../../shared/pages/wall'
 import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
 import { furnitureName } from '../names'
@@ -32,6 +33,9 @@ function placeOf({ isModule, row, side, door }: ShelfPlace): string {
   const place = row ? `${NTH[row - 1]} ${thing} ${where}`.trim() : side === 'left' || side === 'right' ? `${thing} ${where}` : where
   return [place, door ? `porta ${count(door)}` : ''].filter(Boolean).join(', ')
 }
+
+/** Che cosa c'è da un lato di un muro. */
+const BEYOND: Record<Beyond, string> = { sales: 'la sala', back: 'il retro', dock: 'lo scarico', outside: 'l’esterno' }
 
 export const cards = {
   /** Ciò che si legge nella scheda di un arredo (SC-59). */
@@ -92,12 +96,27 @@ export const cards = {
       unfit: 'Non adatti qui',
     },
   },
+  /** Un pezzo di muro (SC-59), e la domanda di «Demolisci» (SC-45). */
+  wall: {
+    buttons: { change: 'Cambia pezzo', paint: 'Dipingi', remove: 'Demolisci' },
+    words: {
+      // «Ingresso o portone» è uno dei due (CO-127)
+      entrance: 'Ingresso',
+      loading: 'Portone',
+      width: ({ cells }: { cells: number }) => `Larghezza: ${plural(cells, '1 casella', `${count(cells)} caselle`)}`,
+      between: ({ sides: [here, there] }: { sides: WallPage['sides'] }) => (here === there ? `Dai due lati: ${BEYOND[here]}` : `Tra ${BEYOND[here]} e ${BEYOND[there]}`),
+      // quanto torna si dice come vendendo un arredo
+      question: 'Demolire questo pezzo?',
+    },
+  },
+  /** L'insegna (SC-64). I nomi dei colori sono quelli di «Nuova partita». */
+  sign: { words: { name: 'Insegna' } },
   /** La domanda di «Vendi», che prende il posto della scheda (SC-62). */
   sale: {
     buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${money(value)}` },
     words: {
       question: 'Vendere questo arredo?',
-      share: ({ percent, value }: { percent: number; value: Cents }) => `${percent === 50 ? 'La metà' : `Il ${count(percent)}%`}: ${money(value)}`,
+      back: ({ value }: { value: Cents }) => `${plural(value / 100, 'Ti torna', 'Ti tornano')} ${money(value)}`,
       nothing: 'Non torna niente: c’era già.',
       // CO-75
       lastCheckout: 'È la tua unica cassa: senza, non puoi vendere niente.',

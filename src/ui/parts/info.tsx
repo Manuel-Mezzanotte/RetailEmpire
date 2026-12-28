@@ -1,6 +1,7 @@
 'use client'
 
 import { Popover } from '@base-ui/react/popover'
+import { cn } from 'cn'
 import { Info as InfoShape } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import { parts } from '@/text'
@@ -15,10 +16,12 @@ interface InfoProps {
   readonly children: ReactNode
   /** Apre la voce del manuale. */
   readonly onManual?: () => void
+  /** Sul vetro scuro delle barre. */
+  readonly onBar?: boolean
 }
 
 /** La piccola ⓘ (SC-08): si legge passandoci sopra, o con un clic. In una pagina ce ne sono al massimo tre. */
-export function Info({ about, children, onManual }: InfoProps) {
+export function Info({ about, children, onManual, onBar = false }: InfoProps) {
   const { buttons, words } = useTexts(parts), byKeyboard = useRef(false)
   return (
     <Popover.Root onOpenChange={(open, { event }) => { if (open) byKeyboard.current = event instanceof MouseEvent && event.type === 'click' && event.detail === 0 }}>
@@ -28,7 +31,10 @@ export function Info({ about, children, onManual }: InfoProps) {
         closeDelay={150}
         aria-label={words.explain({ about })}
         onClick={leaveAfterClick}
-        className="inline-grid size-8 cursor-pointer place-items-center rounded-full align-middle text-muted-foreground transition-colors hover:text-foreground data-popup-open:text-foreground"
+        className={cn(
+          'inline-grid size-8 cursor-pointer place-items-center rounded-full align-middle transition-colors',
+          onBar ? 'text-white/80 hover:text-white data-popup-open:text-white' : 'text-muted-foreground hover:text-foreground data-popup-open:text-foreground',
+        )}
       >
         <Icon of={InfoShape} />
       </Popover.Trigger>

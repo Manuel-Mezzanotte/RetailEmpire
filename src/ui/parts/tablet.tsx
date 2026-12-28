@@ -22,6 +22,8 @@ interface TabletProps<Section extends string> {
   readonly bar: BarPage | null
   readonly onPause: (on: boolean) => void
   readonly onClose: () => void
+  /** Ciò che si dice per poco nella testata: un livello nuovo (AS-106). */
+  readonly news?: ReactNode
   /** Le pagine della sezione aperta, se sono più di una: `Tabs`. */
   readonly pages?: ReactNode
   /** La pagina che si sta guardando. Occupa lo schermo intero, e di suo scorre. */
@@ -33,7 +35,7 @@ interface TabletProps<Section extends string> {
  * (AS-27). Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie del testo e lascia il mouse
  * oltre il bordo non ha chiesto di chiudere.
  */
-export function Tablet<Section extends string>({ symbol, sections, open, name, onSection, bar, onPause, onClose, pages, children }: TabletProps<Section>) {
+export function Tablet<Section extends string>({ symbol, sections, open, name, onSection, bar, onPause, onClose, news, pages, children }: TabletProps<Section>) {
   const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
   useOwnFocus(box)
   return (
@@ -72,6 +74,7 @@ export function Tablet<Section extends string>({ symbol, sections, open, name, o
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-5">
+            {news}
             {bar && (
               <>
                 <Balance balance={bar.balance} />

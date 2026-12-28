@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { BUILT_PHASE, FURNITURE, nameOf, NOT_SOLD_YET } from '@/catalog'
 import type { Named } from '@/shared/basics'
-import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, parts, saves, tablet, type Language, type ManualEntry } from '@/text'
+import { bars, bell, cards, entry, finance, furniture, furnitureName, manual, manualPage, parts, saves, tablet, type Language, type ManualEntry } from '@/text'
 import { notices as noticesEn } from '@/text/en/notices'
 import { reasons as reasonsEn } from '@/text/en/reasons'
 import { notices as noticesIt } from '@/text/it/notices'
@@ -65,8 +65,8 @@ test('SC-222: ogni arredo che si può comprare dice a che cosa serve, nelle due 
   assert.deepEqual(sold.flatMap(({ id }) => problemsOf(id, 'purposes', { it: furniture.it[id], en: furniture.en[id] })), [])
 })
 
-test('le voci del manuale sono le stesse nelle due lingue', () => {
-  assert.deepEqual(manualProblems(manual), [])
+test('SC-158, SC-175: le voci del manuale sono le stesse nelle due lingue, e ogni riga ha il suo «Portami lì»', () => {
+  assert.deepEqual([...manualProblems(manual), ...topicProblems('manualPage', manualPage, {})], [])
 })
 
 test('SC-180, SC-181, SC-187: il controllo dei testi si accorge degli sbagli', () => {
@@ -126,7 +126,7 @@ test('SC-181: in un argomento ogni testo ha il suo gruppo, e ogni frase con dei 
   assert.match(topicProblems('prova', { it: { info: { buttons: { a: 'Sì' } } }, en: { info: { buttons: { a: 'Yes' } } } }, {}).join('\n'), /un gruppo solo/)
 })
 
-test('il controllo del manuale vede una voce che manca, in un altro ordine, o senza «Portami lì»', () => {
+test('SC-158, SC-175: il controllo del manuale vede una voce che manca, in un altro ordine, o senza «Portami lì»', () => {
   const milk: ManualEntry = { id: 'milk', section: 'Merci', question: 'Il latte scade?', lines: [{ text: 'No, mai.', goTo: { page: 'stockroom' } }] }
   const milkEn: ManualEntry = { ...milk, section: 'Goods', question: 'Does milk expire?', lines: [{ text: 'No, never.', goTo: { page: 'stockroom' } }] }
   const other = { it: { ...milk, id: 'other' }, en: { ...milkEn, id: 'other' } }

@@ -10,6 +10,7 @@ import { BrokenCard, CardOf } from '../cards/card-of'
 import { FinanceSection, FinanceTabs } from '../finance/section'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
+import { ManualSection } from '../manual/manual-section'
 import { Arriving } from '../notices/arriving'
 import { NoticesWindow } from '../notices/notices-window'
 import { readHere, withOwn } from '../notices/own'
@@ -24,13 +25,17 @@ import { BuildSection } from '../tablet/build-section'
 import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
-import { isInHand, type Now, type Open, type Section } from './controls'
+import { holdsSomething, isInHand, type Now, type Section } from './controls'
 import { useOneClick } from './one-click'
+import { NewLevel, useNewLevel } from './new-level'
 import type { OpenShop } from './open-shop'
+import { PaintPanel } from './paint-panel'
 import { PlacingBar } from './placing-bar'
+import { TaskList } from './task-list'
 import { ShopContext, useControls, usePage, useShop } from './shop'
+import { isWallInHand, WallsBar } from './walls-bar'
 
-/** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni non sono fra queste: si aprono dall'ingranaggio. */
+/** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni e il manuale non sono fra queste: si aprono dall'ingranaggio e dal «?». */
 const SECTIONS = [
   { id: 'build', key: '1', icon: Hammer }, { id: 'products', key: '2', icon: ShoppingBasket }, { id: 'finance', key: '5', icon: Wallet },
 ] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
@@ -51,7 +56,8 @@ interface ShopViewProps {
 export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
-  useShopKeys(shop, now, bar)
+  const reached = useNewLevel(bar)
+  useShopKeys(shop, now, bar, open.is === 'tablet' ? sections.buttons[open.section] : null)
   return (
     <ShopContext value={{ ...shop, bar }}>
       <div className="contents" onClickCapture={oneClick}>
@@ -62,16 +68,18 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           {bar && (
             <div className="absolute inset-x-0 top-0">
               <TopBar
-                bar={{ ...bar, bell: withOwn(bar.bell, own) }} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
-                cloud={cloud} onSettings={gamePage ? () => controls.openTablet('settings') : undefined}
+                bar={{ ...bar, bell: withOwn(bar.bell, own) }} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onBalance={() => controls.go({ to: 'finance', at: { page: 'account', day: null } }, null)} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
+                cloud={cloud} onSettings={gamePage ? () => controls.openTablet('settings') : undefined} onManual={() => controls.openManual(null)}
               />
             </div>
           )}
           {bar && <Begin paused={bar.paused} />}
+          {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
-          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', isInHand(open) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
-            {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : (
+          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
+            {!tablet && <TaskList />}
+            {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
               <BottomBar>
                 {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
               </BottomBar>
@@ -79,14 +87,19 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           </div>
         </div>
         <CameFrom value={back === null ? null : { name: back, go: () => controls.back() }}>
-          {open.is === 'card' && <CardPlace key={typeof open.of === 'object' ? `person ${open.of.person}` : open.of} open={open} />}
+          {open.is === 'card' && (
+            <CardPlace key={typeof open.of === 'object' ? JSON.stringify(open.of) : open.of}>
+              <PageGuard instead={(retry) => <BrokenCard of={open.of} onRetry={retry} />}><CardOf of={open.of} shelf={open.shelf} /></PageGuard>
+            </CardPlace>
+          )}
+          {open.is === 'painting' && <CardPlace key="paint"><PaintPanel open={open} /></CardPlace>}
           {open.is === 'tablet' && (
             <Tablet
               symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null }[open.section]}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null, manual: null }[open.section]}
             >
-              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: gamePage }[open.section]}</PageGuard>
+              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: gamePage, manual: <ManualSection /> }[open.section]}</PageGuard>
             </Tablet>
           )}
         </CameFrom>
@@ -124,8 +137,8 @@ function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
   )
 }
 
-/** La scheda sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. */
-function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is: 'card' }> }) {
+/** La scheda, o «Dipingi» (SC-51), sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. */
+function CardPlace({ children }: { readonly children: ReactNode }) {
   const { controls } = useShop(), place = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!place.current) return
@@ -138,9 +151,7 @@ function CardPlace({ open: { of, shelf } }: { readonly open: Extract<Open, { is:
   }, [controls])
   return (
     <div className="pointer-events-none absolute top-14 right-3 bottom-3">
-      <div ref={place} className="flex max-h-full *:pointer-events-auto">
-        <PageGuard instead={(retry) => <BrokenCard of={of} onRetry={retry} />}><CardOf of={of} shelf={shelf} /></PageGuard>
-      </div>
+      <div ref={place} className="flex max-h-full *:pointer-events-auto">{children}</div>
     </div>
   )
 }
@@ -158,8 +169,8 @@ function steering(held: HeldKeys): Record<keyof typeof STEERING, number> {
   return { right: along(STEERING.right), ahead: along(STEERING.ahead), turn: along(STEERING.turn), closer: along(STEERING.closer) }
 }
 
-/** I tasti del negozio (SC-165). Con il tablet aperto quelli della vista tacciono (SC-166); la pausa vale sempre (PA-45). */
-function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null): void {
+/** I tasti del negozio (SC-165). Con il tablet aperto quelli della vista tacciono (SC-166); la pausa vale sempre (PA-45). `section`: la sezione aperta, a cui dal manuale si torna. */
+function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null, section: string | null): void {
   const tablet = open.is === 'tablet'
   useKeys('panel', ({ key }) => key === 'Escape' && controls.close())
   useKeys('shop', ({ key, repeat }) => {
@@ -168,6 +179,8 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null)
       ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       n: () => controls.toggleNotices(),
+      // con qualcosa in mano si sta scegliendo un posto: un tasto non lo toglie
+      h: () => { if (!holdsSomething(open)) controls.openManual(section) },
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(isInHand(open) ? { r: () => controls.turn() } : {}),
     }[name]

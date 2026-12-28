@@ -37,7 +37,7 @@ function Opened({ page, week, own }: NoticesWindowProps & { readonly page: Notic
       bottom={<div className="flex justify-end"><Button tone="quiet" size="small" onClick={() => controls.showWeek(!week)}>{week ? buttons.week : buttons.toFix}</Button></div>}
     >
       <PageGuard>
-        {notices.length === 0 ? <Empty>{words.allGood}</Empty> : (
+        {notices.length === 0 ? <Empty>{words.none}</Empty> : (
           <ul className="flex flex-col gap-2">{notices.map((notice) => <NoticeRow key={notice.id} notice={notice} now={page.at} from={words.notices} />)}</ul>
         )}
       </PageGuard>

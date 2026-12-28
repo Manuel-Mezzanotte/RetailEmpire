@@ -989,7 +989,7 @@ Quanti suoni insieme, quanto cambiano ogni volta e quanto passa fra due avvisi (
 | Se è sì | `hold(null)`; un decimo di secondo dopo la sagoma pagata arriva con `frame` | `unwatch`; `frame` |
 | Se è no | La sagoma resta in mano, rossa, con il motivo | – |
 
-Con un pezzo di muro è uguale, con `wall.put`: `cost` è il prezzo del pezzo, `value` è `replaces.back`, 0 se non copre niente di pagato. «Messe 3, spesi 180 €» (SC-44) li conta la pagina: i sì ricevuti, e i loro `cost`. Con «Dipingi» ogni `brush` si aggiunge all'elenco della pagina, che chiama `preview`; «Applica» manda un `paint` solo.
+Con un pezzo di muro è uguale, con `wall.put`: `cost` è il prezzo del pezzo, `value` è `replaces.back`, 0 se non copre niente di pagato. «Messi 3 pezzi, spesi 180 €» (SC-44) li conta la pagina: i sì ricevuti, e i loro `cost`. Con «Dipingi» ogni `brush` si aggiunge all'elenco della pagina, che chiama `preview`; «Applica» manda un `paint` solo.
 
 **Che cosa si aggiunge dopo**
 

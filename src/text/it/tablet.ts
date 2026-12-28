@@ -27,7 +27,8 @@ export const tablet = {
     nothing: 'Non c’è niente con questo nome.',
   },
   build: {
-    buttons: { buy: 'Compra' },
+    // un pezzo di muro si prende in mano, e si paga mettendolo (SC-44)
+    buttons: { buy: 'Compra', place: 'Metti' },
     words: {
       // le categorie (SC-73)
       all: 'Tutto',
@@ -35,9 +36,15 @@ export const tablet = {
       refrigeration: 'Refrigerazione',
       checkouts: 'Casse',
       stockroom: 'Magazzino',
+      structures: 'Strutture',
       categories: 'Categorie',
       search: 'Cerca un arredo',
       items: ({ items }: { items: number }) => plural(items, '1 articolo', `${count(items)} articoli`),
+      // quanto è largo un pezzo di muro
+      cells: ({ cells }: { cells: number }) => plural(cells, '1 casella', `${count(cells)} caselle`),
+      // «Dipingi» (SC-51): che cosa si colora, e con quante tinte
+      surfaces: 'Pareti e pavimenti',
+      tints: ({ tints }: { tints: number }) => `${count(tints)} colori`,
       // quanti ne tiene, accanto alle misure (SC-74): su un ripiano ce ne sta uno
       products: ({ products }: { products: number }) => plural(products, 'un prodotto', `fino a ${count(products)} prodotti`),
       // quanto contiene (SC-75), con un prodotto che ci va: «5 ripiani · Latte fresco 8 l’uno»
@@ -64,6 +71,9 @@ export const tablet = {
       goOrder: 'Ordina merce',
       // nella pagina di un prodotto: tutti i suoi ripiani, con un clic (ME-53)
       restockAll: 'Rifornisci tutti',
+      // in «Magazzino»: una riga per prodotto, o gli scaffali del retro (SC-81)
+      goods: 'Prodotti',
+      racks: 'Scaffali',
     },
     info: {
       crateCost: 'Il prezzo è quello di tutto il collo, non di un pezzo.',
@@ -116,6 +126,7 @@ export const tablet = {
       noGoods: 'Qui vedrai la merce che non è in sala.',
       room: 'Posto libero',
       roomLeft: ({ free, space }: { free: Size; space: Size }) => `Posto libero: ${percent(Math.floor((free * 100) / space) * 10)}`,
+      view: 'Che cosa si vede',
       noRacks: 'Nel retro non c’è ancora uno scaffale: la merce resta allo scarico.',
       product: 'Prodotto',
       inStockroom: 'In magazzino',
@@ -130,6 +141,7 @@ export const tablet = {
       carried: 'In mano',
       withCustomers: 'Con i clienti',
       soldToday: 'Venduti oggi',
+      soldInWeek: 'Venduti negli ultimi sette giorni',
       shelves: 'I suoi ripiani',
       checkouts: 'Le casse',
       noShelf: 'Non ha un ripiano in sala.',

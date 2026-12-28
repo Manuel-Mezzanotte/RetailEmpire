@@ -48,8 +48,8 @@ interface NameProps {
   readonly className?: string
   readonly onClick: () => void
 }
-/** Il filo sotto dice che si clicca. È alto come un pulsante (SC-171), ma la riga in cui sta resta alta com'era. */
-function Name({ children, className, onClick }: NameProps) {
+/** Qualcosa che cliccato porta altrove. Il filo sotto dice che si clicca. È alto come un pulsante (SC-171), ma la riga in cui sta resta alta com'era. */
+export function Name({ children, className, onClick }: NameProps) {
   return (
     <button
       type="button"

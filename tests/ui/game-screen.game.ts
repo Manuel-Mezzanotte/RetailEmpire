@@ -60,7 +60,8 @@ test('la schermata del negozio: se il sito non manda il codice del negozio 3D, d
     await start.click()
     await asked
     await page.clock.fastForward(9_000)
-    assert.equal(await status(page).innerText(), 'scarico 0')
+    // la schermata lo scrive un attimo dopo che la richiesta è partita: su un Mac carico, a leggere subito, non c'è ancora
+    await status(page).getByText('scarico 0', { exact: true }).waitFor()
     await page.clock.fastForward(2_000)
     await status(page).getByText('si è fermata: il sito non ha risposto in 10 secondi').waitFor()
     silent = false

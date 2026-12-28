@@ -6,7 +6,7 @@ import type { Drive } from '../../catalog'
 import { cellCenter, cellNumber, lot } from '../../shared/basics'
 import type { CatalogId, Cell, Cents, Id, Named, Place, Slot, Time, Tint } from '../../shared/basics'
 import type { FurnitureModel } from '../../shared/catalog'
-import type { Command } from '../../shared/commands'
+import type { Command, OwnerWork } from '../../shared/commands'
 import type { NewGame } from '../../shared/envelopes'
 import { ACTION, NONE, NO_SHELF, SEGMENT_BYTES, TRUCK, writeSegment } from '../../shared/frame'
 import type { Action, Change, DockCrate, Frame, FurnitureLook, Holding, PersonLook, StructureLook } from '../../shared/frame'
@@ -21,6 +21,7 @@ import { FULL_PLAN, Roads, cellsIn, cellsOf, checkoutSpot, shelfSpot, structureL
 import { endSkip, type Skip, type Skipped } from './skip'
 import { SHELVES } from './stock'
 import { Stores } from './stores'
+import type { Listed } from './task-list'
 import { firstTrip, type Job } from './work'
 
 /** Ciò che fa una persona, scritto come un elenco di cose da fare: ogni `yield` aspetta tanti millesimi di minuto. */
@@ -79,8 +80,12 @@ export const labelOf = ({ product, label = product }: FurnitureShelf): CatalogId
 const shelfLook = (label: CatalogId | null, product: CatalogId | null, units: number): FurnitureShelf =>
   units === 0 ? { product: label, units: 0 } : label === product ? { product, units } : { product, units, label }
 
-/** Le scelte del modulo iniziale e, per chi vuole vedere come una cassa le finisce, quante buste restano nella prima. */
-export interface FakeGame extends NewGame { readonly bags?: number }
+/** L'esperienza della barra disegnata in SC-28. */
+export const XP = 1_450
+/** Da dove si comincia, per vedere in fretta ciò che succede di rado: quante buste restano nella prima cassa, e quanta esperienza si ha già (il livello dopo è a 2.000). */
+export interface Beginning { readonly bags?: number; readonly xp?: number; readonly tasks?: number }
+/** Le scelte del modulo iniziale, e da dove si comincia. */
+export interface FakeGame extends NewGame, Beginning {}
 
 export class FakeShop {
   now: Time = 2 * DAY + hours(10)
@@ -95,6 +100,8 @@ export class FakeShop {
   skip: Skip | null = null
   skipped: Skipped | null = null
   isOpen = true
+  /** L'esperienza con cui si è cominciato. */
+  readonly xp: number
   /** Quanti scontrini da quando si è aperto: ognuno dà un po' di esperienza (SV-01). */
   receipts = 0
   readonly pieces = new Map<Slot, Piece>()
@@ -109,6 +116,8 @@ export class FakeShop {
   /** Il lavoro che il giocatore ha appena chiesto, e quello che il proprietario sta facendo: comincia appena il gesto di prima si può fermare. */
   asked: Job | null = null
   job: Job | null = null
+  /** I lavori dati dal giocatore, in ordine: il primo è quello in corso (task-list.ts). */
+  list: readonly Listed[] = []
   /** Il prodotto di questo viaggio, se il lavoro ne porta uno. */
   trip: CatalogId | null = null
   /** Il proprietario ha altro da fare: chi arriva alla cassa aspetta. */
@@ -145,6 +154,7 @@ export class FakeShop {
   constructor(readonly game: FakeGame) {
     this.colors = { main: game.main, second: game.second }
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
+    this.xp = game.xp ?? XP
     if (game.bags !== undefined) this.setShelf({ slot: this.checkout, shelf: 1 }, { product: PAPER_BAGS, units: game.bags })
     // ciò che nel lotto c'è già (CO-09): il marciapiede e i quattro posti auto
     const yard = [...[...cellsIn(START_PLAN.sidewalk), ...cellsIn(START_PLAN.path)].map((cell) => ({ model: 'sidewalk', cell })), ...START_PLAN.parking.map(({ at }) => ({ model: 'parking-space', cell: at }))]
@@ -158,6 +168,8 @@ export class FakeShop {
     this.start(truck(this))
     this.start(keeper(this))
     this.start(this.bell.watch(this))
+    this.list = someTasks(this, game.tasks ?? 0)
+    if (this.list.length) this.ask(this.list[0].job)
     this.refresh()
     this.bell.open(this)
     this.takeFrame()
@@ -389,7 +401,7 @@ export class FakeShop {
   newId(): Id { return this.nextId++ }
   /** L'incarico del proprietario; anche quello appena chiesto, che in pausa non è ancora cominciato. */
   get work(): Job | null { return this.asked?.kind === 'stop' ? null : this.asked ?? this.job }
-  /** Un lavoro nuovo prende il posto di quello in corso (PA-32). */
+  /** Prende il posto di quello in corso, appena il gesto si può fermare. */
   ask(job: Job): void {
     if (job.kind !== 'go') this.byHand = true
     this.asked = job
@@ -555,6 +567,19 @@ export class FakeShop {
 
 type Untimed<C> = C extends unknown ? Omit<C, 'at'> : never
 /** Un arredo come lo nominano le frasi: «Cassa 1» (CO-123). */
+/** Dei lavori già in lista (SC-231): tanti quanti se ne chiedono, e da due in su l'ultimo è «Servi». */
+function someTasks(shop: FakeShop, many: number): readonly Listed[] {
+  if (many < 1) return []
+  const labelled = shop.shelves(OWNER).filter(({ label }) => label !== null && label !== PAPER_BAGS)
+  /** Il primo di ogni modello, e ogni prodotto una volta sola. */
+  const models = new Map(labelled.map(({ slot }) => [shop.piece(slot).look.model, slot] as const).toReversed()), products = new Set(labelled.flatMap(({ label }) => label ?? []))
+  const others: OwnerWork[] = [
+    ...[...models.values()].slice(0, 2).map((slot): OwnerWork => ({ kind: 'takeBack', furniture: shop.piece(slot).look.id, shelves: [1] })),
+    ...[...products].map((product): OwnerWork => ({ kind: 'restockProduct', product })),
+  ]
+  const jobs: OwnerWork[] = many === 1 ? others.slice(0, 1) : [...others.slice(0, many - 1), { kind: 'serve', station: shop.piece(shop.checkout).look.id }]
+  return jobs.map((job) => ({ id: shop.newId(), job }))
+}
 export const named = ({ look: { id, model, number } }: Piece): Named => ({ id, model, number })
 export const same = (a: Cell, b: Cell): boolean => a.col === b.col && a.row === b.row && a.floor === b.floor
 function found<T>(thing: T | undefined, or: string): T {

@@ -1,18 +1,20 @@
 'use client'
 
-import { MapPin, Package, Truck } from 'lucide-react'
+import { cn } from 'cn'
+import { MapPin, Package, PaintRoller, Truck } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { BUILT_PHASE, fits, getFurniture, getGoods, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
+import { BUILT_PHASE, fits, getFurniture, getGoods, getStructure, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
-import type { BuildItem, BuildPage } from '@/shared/pages/build'
+import type { BuildItem, BuildPage, WallItem } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
+import { COMPANY_TINTS, TINTS } from '@/shared/tints'
 import { bars, format, furniture, sayReason, tablet, type Language } from '@/text'
 import { Miniature } from '../game/miniature'
 import { usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
-import { useMemory, type BuildCategory } from '../memory'
+import { BUILD_CATEGORIES, useMemory, type BuildCategory } from '../memory'
 import { Back, PageName, usePageName, type WayBack } from '../parts/back'
 import { Button, leaveAfterClick } from '../parts/button'
 import { enterPresses } from '../parts/choice'
@@ -24,8 +26,9 @@ import { Categories, CategoryButton } from './categories'
 import { Box, Grid, GridPager, useGridPage } from './grid'
 import { isSearch, sounds } from './search'
 
-/** Le categorie con dentro qualcosa, dall'alto (SC-73): una compare quando contiene qualcosa. */
-const CATEGORIES: readonly Exclude<BuildCategory, 'all'>[] = ['shelving', 'refrigeration', 'checkouts', 'stockroom']
+/** «Dipingi» è un riquadro come gli altri (SC-73), ma non si compra: è gratis (CO-112). */
+type Item = BuildItem | WallItem | 'paint'
+const keyOf = (item: Item): CatalogId => (item === 'paint' ? item : 'piece' in item ? item.piece : item.model)
 
 /** «Costruisci»: a sinistra le categorie, a destra gli arredi in riquadri, a pagine. Cliccandone uno si apre la sua pagina (SC-75). */
 export function BuildSection() {
@@ -37,14 +40,18 @@ export function BuildSection() {
 }
 
 function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
-  const { controls, memory } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
-  const items = page?.items ?? [], isIn = (id: BuildCategory) => ({ model }: BuildItem): boolean => id === 'all' || getFurniture(model).category === id
-  const listOf = (item: BuildItem): string => words[CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
-  const found = items.filter(isSearch(search) ? (item) => sounds(search, nameOf(item.model)[language], listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
+  const { controls, memory, company } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
+  const { words: paint } = useTexts(bars).paint, nameIn = (item: Item): string => (item === 'paint' ? `${paint.name} ${words.surfaces}` : nameOf(keyOf(item))[language])
+  // «Tutto» sono gli arredi; i pezzi di muro stanno in «Strutture», e si trovano anche cercandoli
+  const items: readonly Item[] = [...(page?.items ?? []), ...(page?.walls ?? []), ...(page?.walls.length ? ['paint' as const] : [])]
+  const isIn = (id: BuildCategory) => (item: Item): boolean => (item === 'paint' || 'piece' in item ? id === 'structures' : id === 'all' || getFurniture(item.model).category === id)
+  const listOf = (item: Item): string => words[BUILD_CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
+  const found = items.filter(isSearch(search) ? (item) => sounds(search, nameIn(item), listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
     <div className="flex h-full">
       <Categories label={words.categories}>
-        {(['all', ...CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
+        {/* una categoria compare quando contiene qualcosa (SC-73) */}
+        {(['all', ...BUILD_CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
           <CategoryButton key={id} chosen={!isSearch(search) && category === id} onClick={() => keep({ category: id, search: '', first: 0 })}>{words[id]}</CategoryButton>
         ))}
       </Categories>
@@ -56,7 +63,9 @@ function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
           <GridPager grid={grid} onFirst={(next) => keep({ first: next })} />
         </header>
         {page && !found.length && <Empty>{nothing}</Empty>}
-        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => <ItemBox key={item.model} item={item} onOpen={() => controls.go({ to: 'build', at: { of: item.model } }, from)} />)}</Grid>}
+        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => item === 'paint' ? <PaintBox key={item} onPaint={() => controls.paint([], company.main, from)} />
+          : 'piece' in item ? <WallBox key={item.piece} item={item} />
+          : <ItemBox key={item.model} item={item} onOpen={() => controls.go({ to: 'build', at: { of: item.model } }, from)} />)}</Grid>}
       </div>
     </div>
   )
@@ -83,6 +92,34 @@ function ItemBox({ item, onOpen }: { readonly item: BuildItem; readonly onOpen: 
       </button>
       {/* quanti prodotti tiene, prima di comprarlo: uno per ripiano (ME-13). Sul ripiano di una cassa ci sono solo le buste */}
       <p className="text-sm text-muted-foreground">{measures(width, depth)}{shelves > 0 && category !== 'checkouts' && ` · ${words.products({ products: shelves })}`}</p>
+    </Box>
+  )
+}
+
+/** Il riquadro di un pezzo di muro: non ha una pagina, e cliccandolo lo si ha in mano, con la barra dei muri (SC-44). Anche con pochi soldi: di ciò che copre ne torna la metà. */
+function WallBox({ item: { piece, price, can } }: { readonly item: WallItem }) {
+  const { controls } = useShop(), language = useLanguage(), { buttons, words } = useTexts(tablet).build, { free } = useTexts(bars).placing.words, place = (): void => controls.buildWall(piece, price)
+  return (
+    <Box
+      picture={<Miniature model={piece} />}
+      foot={<><span className={cn('text-lg font-semibold', can.buy && 'text-urgent')}>{price === 0 ? free : format[language].money(price)}</span><span className="relative z-1"><Button onClick={place}>{buttons.place}</Button></span></>}
+    >
+      <p className="font-semibold text-balance">{nameOf(piece)[language]}</p>
+      <p className="text-sm text-muted-foreground">{words.cells({ cells: getStructure(piece).width ?? 1 })}</p>
+    </Box>
+  )
+}
+
+/** «Dipingi», con il suo pennello al posto della miniatura (SC-51). */
+function PaintBox({ onPaint }: { readonly onPaint: () => void }) {
+  const { words } = useTexts(tablet).build, { free } = useTexts(bars).placing.words, { name } = useTexts(bars).paint.words
+  return (
+    <Box
+      picture={<div className="grid place-items-center rounded-xl bg-muted text-primary"><Icon of={PaintRoller} size={56} /></div>}
+      foot={<><span className="text-lg font-semibold">{free}</span><span className="relative z-1"><Button onClick={onPaint}>{name}</Button></span></>}
+    >
+      <p className="font-semibold text-balance">{words.surfaces}</p>
+      <p className="text-sm text-muted-foreground">{words.tints({ tints: TINTS.length - COMPANY_TINTS.length + 2 })}</p>
     </Box>
   )
 }

@@ -7,7 +7,7 @@ import { cards as cardsEn } from './en/cards'
 import { entry as entryEn } from './en/entry'
 import { finance as financeEn } from './en/finance'
 import { furniture as furnitureEn } from './en/furniture'
-import { manual as manualEn } from './en/manual'
+import { manual as manualEn, manualPage as manualPageEn } from './en/manual'
 import { parts as partsEn } from './en/parts'
 import { saves as savesEn } from './en/saves'
 import { tablet as tabletEn } from './en/tablet'
@@ -18,7 +18,7 @@ import { cards as cardsIt } from './it/cards'
 import { entry as entryIt } from './it/entry'
 import { finance as financeIt } from './it/finance'
 import { furniture as furnitureIt } from './it/furniture'
-import { manual as manualIt } from './it/manual'
+import { manual as manualIt, manualPage as manualPageIt } from './it/manual'
 import { parts as partsIt } from './it/parts'
 import { saves as savesIt } from './it/saves'
 import { tablet as tabletIt } from './it/tablet'
@@ -46,3 +46,5 @@ export const LANGUAGES: readonly { readonly language: Language; readonly name: s
 /** A che cosa serve ogni arredo, dal suo id. */
 export const furniture: Readonly<Record<Language, Readonly<Record<CatalogId, string>>>> = { it: furnitureIt, en: furnitureEn }
 export const manual: Readonly<Record<Language, readonly ManualEntry[]>> = { it: manualIt, en: manualEn }
+/** Ciò che si legge intorno alle voci del manuale. */
+export const manualPage = { it: manualPageIt, en: manualPageEn }

@@ -7,7 +7,7 @@ import type { FromRules, PageState, ToRules } from '../../shared/envelopes'
 import type { PageRequest } from '../../shared/pages'
 import type { Reason } from '../../shared/reasons'
 import { readPage, type Show } from './pages'
-import { FakeShop, MADE_BY, type FakeGame } from './shop'
+import { FakeShop, MADE_BY, type Beginning, type FakeGame } from './shop'
 
 /** Quanto ci mette una risposta, in millesimi di secondo: abbastanza perché si veda com'è un pulsante che aspetta. */
 const REPLY = 120
@@ -47,8 +47,7 @@ export interface FakeRules {
   show(what: Show | null): void
 }
 
-/** `bags`: quante buste restano nella prima cassa. Con poche si vede in fretta che cosa succede quando finiscono. */
-export function createFakeRules(bags?: number): FakeRules {
+export function createFakeRules(beginning: Beginning = {}): FakeRules {
   let refusal: Reason | null = null
   let shown: Show | null = null
 
@@ -96,7 +95,7 @@ export function createFakeRules(bags?: number): FakeRules {
         case 'open': {
           const copy = message.saved && readCopy(message.saved)
           if (message.saved && !copy) return say({ kind: 'cannotOpen', why: 'broken' })
-          start = copy?.start ?? { ...(message.start ?? START), ...(bags === undefined ? {} : { bags }) }
+          start = copy?.start ?? { ...(message.start ?? START), ...beginning }
           moves = [...(copy?.moves ?? [])]
           shop = copy ? reopen(copy) : new FakeShop(start)
           Object.assign(shop, { paused: true, visible })

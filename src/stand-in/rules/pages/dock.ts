@@ -5,6 +5,7 @@ import type { DockPage, DockSpot } from '../../../shared/pages/dock'
 import type { Saying } from '../../../shared/pages/saying'
 import { cratesOf, type FakeShop } from '../shop'
 import { spaceLeft } from '../stores'
+import { whyNotListed } from '../task-list'
 import { whyNotStore } from '../work'
 import type { FakePage } from './index'
 
@@ -36,7 +37,7 @@ export const dock: FakePage<DockPage> = {
     const coming = shop.work?.kind === 'store'
     return {
       page, at: shop.now, says: sayingOf(shop), coming, crates: shop.dock.map((crate) => crate && spotOf(crate.product, crate.units)), room: spaceLeft(shop),
-      can: { store: coming ? { code: 'impossible' } : whyNotStore(shop) },
+      can: { store: coming ? { code: 'impossible' } : whyNotListed(shop, { kind: 'store' }) ?? whyNotStore(shop) },
     }
   },
 }
