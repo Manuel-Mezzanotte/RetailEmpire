@@ -71,7 +71,7 @@ export interface Pack {
 export interface Wear extends Shape {
   /** A ogni vertice: le due ossa che segue, quanto conta la prima (255: solo lei), e quanto il piede si porta dietro quel punto. */
   readonly bones: Uint8Array
-  /** Di quanto si sposta in una persona molto robusta: 127 vuol dire 10 centimetri. */
+  /** Di quanto si sposta in una persona molto robusta: 127 vuol dire 10 centimetri. Il quarto numero: quanto segue il petto che si gira, o con il segno meno la testa. */
   readonly stout: Int8Array
 }
 export interface Clip { readonly first: number; readonly last: number; readonly seconds: number }

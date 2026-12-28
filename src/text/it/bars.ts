@@ -1,13 +1,17 @@
 // La barra in alto e quella in basso, con le finestrelle che ne scendono, i comandi della vista e la posa.
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
-import type { CatalogId, Cents, Time } from '../../shared/basics'
+import type { CatalogId, Cents, Named, Time } from '../../shared/basics'
+import type { OwnerWork } from '../../shared/commands'
 import { dayOf } from '../../shared/slots'
 import { format, plural } from '../format'
+import { furnitureName } from '../names'
 import type { Topic } from '../sentences'
 
 const { money, count, outOf, hour, clock, weekday, duration } = format.it
 const DAY = 1_440_000
+/** Come si chiama ogni incarico: le stesse parole del pulsante che lo dà (SC-58). */
+const WORK: Readonly<Record<OwnerWork['kind'], string>> = { build: 'Monta', restock: 'Rifornisci', restockProduct: 'Rifornisci tutti', takeBack: 'Riporta in magazzino', putBack: 'Rimetti a posto', store: 'Porta in magazzino', serve: 'Servi' }
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 /** Oltre un giorno intero l'ora da sola inganna: «alle 08:00» sembrerebbe domani. */
 const isFar = (at: Time, now: Time): boolean => at - now >= DAY
@@ -98,6 +102,23 @@ export const bars = {
       shortCheckout: 'Dopo non bastano per una cassa',
       shortGoods: 'Dopo non bastano per la prima merce',
       shortBags: 'Dopo non bastano per le buste',
+    },
+  },
+  /** La lista dei lavori del proprietario (SC-231). */
+  walls: {
+    buttons: { done: 'Basta' },
+    words: {
+      label: 'I pezzi di muro',
+      // SC-44: che cosa c'è già lì, e quanto torna (CO-128)
+      instead: ({ piece, back }: { piece: CatalogId; back: Cents }) => `Al posto di: ${nameOf(piece).it}, ${back === 0 ? 'non torna niente' : `${plural(back / 100, 'torna', 'tornano')} ${money(back)}`}`,
+      placed: ({ placed, spent }: { placed: number; spent: Cents }) => `${plural(placed, 'Messo 1 pezzo', `Messi ${count(placed)} pezzi`)}, ${plural(spent / 100, 'speso', 'spesi')} ${money(spent)}`,
+    },
+  },
+  tasks: {
+    words: {
+      list: 'I lavori in lista',
+      task: ({ work, on }: { work: OwnerWork['kind']; on: Named | { product: CatalogId } | null }) => [WORK[work], on && ('product' in on ? nameOf(on.product).it : furnitureName(on, 'it'))].filter(Boolean).join(': '),
+      drop: 'Togli dalla lista',
     },
   },
   /** La riga accanto al puntatore, dopo il nome (SC-35). */

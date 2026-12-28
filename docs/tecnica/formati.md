@@ -240,7 +240,7 @@ export interface Frame {
 | 8-23 | Partenza x e z; arrivo x e z, o il punto verso cui si gira. In metri | 4 numeri con la virgola da 32 bit |
 | 24-31 | Inizio e fine, in secondi veri dall'ora in testa. Possono essere prima | 2 numeri con la virgola da 32 bit |
 
-- **Il posto prenotato davanti a un ripiano sparisce** (decisione 77, CL-60): *da costruire*. Nello stato salvato è `place`, dentro `aim`; lì accanto `since` serviva solo a dire chi passa prima. Serve la conversione ([salvataggi.md](salvataggi.md), 3): chi aspettava riparte, e che cosa farne lo decide Cuore. Nei tratti non cambia niente: `wait` resta per chi è in fila, e davanti a un ripiano non si manda più. Le strade intorno alle casse e chi si disegna sparso (AS-145) non cambiano nessun formato.
+- **`wait` è solo di chi è in fila** (decisione 77, CL-60): davanti a un ripiano non si aspetta, ci stanno tutti insieme. Le strade intorno alle casse e chi si disegna sparso (AS-145) non cambiano nessun formato.
 - **In ogni numero il byte più basso viene per primo**, come nella busta dei salvataggi ([salvataggi.md](salvataggi.md), 2).
 - **Quanti tratti sono validi lo dice `count`, mai la lunghezza del blocco.** *Perché:* il blocco si riusa ([negozio-3d.md](negozio-3d.md), 7), e dopo i tratti nuovi ci sono ancora quelli vecchi, che sembrano buoni.
 - **Si scrivono e si leggono solo con le funzioni di `frame.ts`:** `writeSegment`, `readSegment`, e `readSegments` per tutti quelli di un messaggio. `SEGMENT_BYTES` è 32. *Perché:* se regole e vista contassero i byte ognuna per conto suo, uno sbaglio si vedrebbe solo come gente che cammina nei muri. `writeSegment` si ferma con un errore se un numero non entra nel suo posto.
@@ -248,7 +248,7 @@ export interface Frame {
 ```ts
 /** Che cosa fa una persona. Un numero usato non cambia più: i nuovi si aggiungono in fondo. */
 export const ACTION = {
-  idle: 0, walk: 1, run: 2, wait: 3,       // wait: in fila, o davanti a un ripiano occupato
+  idle: 0, walk: 1, run: 2, wait: 3,       // wait: in fila alla cassa
   take: 4, stock: 5, crate: 6,             // un cliente prende; si sistema un ripiano; si alza o si posa un collo, o si toglie la merce da un ripiano in sala
   build: 7, scan: 8, pay: 9, miss: 10,     // miss: l'avrebbe preso, ma manca o costa troppo (AS-97)
   drive: 11,                               // camion e automobili
@@ -940,7 +940,7 @@ export type WorldEvent =
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
           replaces?: { piece: CatalogId; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
-      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint | null }
+      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     ))
 ```
 
@@ -950,7 +950,8 @@ export type WorldEvent =
 - **Dopo un sì il mondo tiene ciò che mostrava** finché non arriva il cambiamento vero, anche se la mano è già vuota. *Perché:* passa circa un decimo di secondo, e si rivedrebbe per un attimo com'era prima.
 - **I tasti li ascolta la pagina** (`src/ui/keys.ts`), il mouse sul negozio il mondo. *Perché:* solo la pagina sa se si sta scrivendo in una casella (SC-166).
 - **`flyTo` porta la cosa cercata in mezzo alla parte libera** dello schermo, che il mondo conosce da `covered`. *Perché:* al centro dello schermo finirebbe sotto la scheda. Da solo `covered` non sposta la vista: la fa scivolare solo se la scheda copre ciò che è scelto (AS-59).
-- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti (AS-54): `view` non serve.
+- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti, e con `preview({ remove })` (AS-54, AS-142): `view` non serve.
+- **Con il pennello `held` arriva solo per un no:** un clic su un pavimento che non si dipinge dà `at: null` e il motivo, `paint.outdoors`, una volta per clic. La pagina lo mostra lì accanto, come ogni altro rifiuto, e lo toglie da sola. *Perché non passandoci sopra:* girando la vista con il pennello in mano la frase comparirebbe di continuo. 💡
 - **`over` e `held` arrivano al massimo una volta per fotogramma.** `over` arriva di nuovo anche con il mouse fermo, se cambia ciò che se ne dice, per esempio quanti pezzi restano. La pagina scrive posto e parole direttamente nel riquadro, senza passare da React.
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.
 - **Gli indirizzi di `draw` sono dello studio:** la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Quando cambia l'insegna, un colore o la lingua, lo studio libera quello vecchio appena il nuovo è pronto; `close` li libera tutti. *Perché:* un'immagine non liberata resta in memoria, e in «Nuova partita» ne nasce una a ogni lettera del nome.

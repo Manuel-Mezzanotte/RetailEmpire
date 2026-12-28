@@ -26,8 +26,8 @@ import { come } from './visits'
 /** Quindici ore di gioco l'una. Per farne altre: `FIRST_GAME=8 LAST_GAME=24`. */
 const STEPS = 9_000, FIRST = Number(process.env['FIRST_GAME'] ?? 0), LAST = Number(process.env['LAST_GAME'] ?? 8)
 const HOUR = 60_000
-/** Chi non è in fila cambia qualcosa almeno una volta in tanto tempo: davanti a un ripiano ci sta uno per volta, tre minuti l'uno. */
-const LONGEST_STILL = 2 * HOUR
+/** Chi non è in fila cambia qualcosa almeno una volta in tanto tempo: il gesto più lungo è prendere da dietro un'anta, e nessuno aspetta nessuno (CL-60). */
+const LONGEST_STILL = 5_000
 /** Con venticinque persone dentro, e il proprietario che serve solo ogni tanto. */
 const LONGEST_CLOSING = 12 * HOUR
 const SOLD_NOW: readonly CatalogId[] = PRODUCTS.filter(({ phase }) => phase === 1).map(({ id }) => id)
@@ -195,7 +195,7 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', (c
   }
   context.diagnostic(JSON.stringify(Object.fromEntries(seen)))
   // è successo davvero di tutto: si guarda solo se le partite sono abbastanza
-  if (LAST - FIRST >= 8) for (const what of ['pick', 'missing', 'price', 'without', 'prezzo', 'wait', 'paga', 'esce', 'open', 'closing', 'closed', 'muro nuovo', 'porta nuova', 'porta che si sposta', 'muro che si sposta', 'demolito', 'dipinge', 'dipinge, no']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
+  if (LAST - FIRST >= 8) for (const what of ['pick', 'missing', 'price', 'without', 'prezzo', 'paga', 'esce', 'open', 'closing', 'closed', 'muro nuovo', 'porta nuova', 'porta che si sposta', 'muro che si sposta', 'demolito', 'dipinge', 'dipinge, no']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
 })
 
 test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a metà della spesa, va avanti uguale (CL-143)', () => {

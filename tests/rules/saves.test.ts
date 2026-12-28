@@ -166,8 +166,8 @@ function fullGame(): State {
   const { causes } = state.money.days[state.money.days.length - 1]
   causes[2] = { ...causes[2], lost: null }
   const visits: readonly VisitState[] = [
-    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: cellNumber(at(5, 4)) }, moment: shelf, leaving: false },
-    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt', since: state.now, place: null }, moment: noShelf, leaving: false },
+    { group: 3, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: shelf, leaving: false },
+    { group: 4, day: 1, list, taken, aim: { furniture: state.furniture[60].id, shelf: 1, product: 'salt' }, moment: noShelf, leaving: false },
     { group: 5, day: 1, list: [], taken: [], aim: null, moment: price, leaving: true },
     { group: 6, day: 1, list: [], taken: [], aim: null, moment: null, leaving: true },
   ]

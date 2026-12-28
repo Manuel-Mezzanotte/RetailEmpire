@@ -156,7 +156,7 @@ deploy/               la messa online, dalla fase 5
 | `src/rules` | Regole | `shared`, `catalog` |
 | `src/runtime`, `src/ready` | Regole | `rules`, `catalog`, `shared` |
 | `art`, `public/models`, `scripts/models` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
-| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa. `scripts/world` usa anche `scripts/app/site.ts`. *Perché:* `world:limits` misura il gioco costruito, e lì c'è già chi lo costruisce, lo accende e lo spegne |
+| `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa. `scripts/world` usa anche `site.ts` e `commands.ts` di `scripts/app`. *Perché:* `world:limits` misura il gioco costruito, e lì c'è già chi lo costruisce, lo accende e lo spegne, anche se lo si ferma a metà |
 | `src/audio`, `public/music`, `public/menu` | Negozio 3D | `shared` |
 | `src/text`, `public/fonts`, `public/manual` | Sito e tablet | `shared`, `catalog` |
 | `src/save` | Sito e tablet | `shared` |

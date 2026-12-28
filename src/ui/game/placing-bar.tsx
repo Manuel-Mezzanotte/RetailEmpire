@@ -14,7 +14,7 @@ import type { InHand, Now, Open } from './controls'
 import { useShop } from './shop'
 
 /** Per che cosa dopo non basterebbero i soldi (SO-13). */
-const SHORT = { checkout: 'shortCheckout', goods: 'shortGoods', bags: 'shortBags' } as const
+export const SHORT = { checkout: 'shortCheckout', goods: 'shortGoods', bags: 'shortBags' } as const
 
 /** La barra della posa (SC-40, SC-43): che cosa si ha in mano e quanto costa. Prende il posto di quella in basso. */
 export function PlacingBar({ open, grid }: { readonly open: InHand; readonly grid: Now['grid'] }) {

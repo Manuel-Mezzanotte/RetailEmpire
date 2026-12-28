@@ -8,11 +8,11 @@ import { ACTION, readSegments, type Change, type FurnitureLook, type Segment } f
 import type { PageBase, PageRequest } from '@/shared/pages'
 import type { NoticesPage } from '@/shared/pages/notices'
 import type { Notice, NoticeCode } from '@/shared/notices'
-import { FakeShop, readPage } from '@/stand-in/rules'
+import { FakeShop, readPage, type FakeGame } from '@/stand-in/rules'
 import { GAME } from './fake-wire'
 
 export const MINUTE = 1000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
-export const newShop = (): FakeShop => new FakeShop(GAME)
+export const newShop = (beginning: Partial<FakeGame> = {}): FakeShop => new FakeShop({ ...GAME, ...beginning })
 export const HIDDEN = { code: 'impossible' }
 
 /** Una pagina com'è adesso. */
@@ -29,6 +29,13 @@ export function does(shop: FakeShop, command: Command): Id {
   return reply.made ?? 0
 }
 export const works = (shop: FakeShop, work: OwnerWork): Id => does(shop, { do: 'owner.work', work })
+/** Al posto di quello in corso: il lavoro nuovo passa davanti a tutti, e quello di prima si toglie. */
+export function instead(shop: FakeShop, work: OwnerWork): void {
+  const before = shop.list[0].id
+  works(shop, work)
+  does(shop, { do: 'owner.sort', task: shop.list[shop.list.length - 1].id, before })
+  does(shop, { do: 'owner.drop', task: before })
+}
 /** Compra un arredo in mezzo alla sala, e aspetta che sia un pacco. */
 export function parcelAt(shop: FakeShop, model: CatalogId, col = 12, row = 5): Id {
   const id = does(shop, { do: 'furniture.buy', model, place: { ...lot(col, row), facing: 2 }, cost: getFurniture(model).price })

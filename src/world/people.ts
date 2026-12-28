@@ -19,6 +19,8 @@ const MOST = 512
  * al secondo e al terzo, di quanto alzare le suole.
  */
 const COLUMNS = 5
+/** Dove sta, fra i numeri di una persona, di quanto è girato il petto; subito dopo c'è la testa. */
+const CHEST_AT = 17
 /** I colori di una persona: la pelle, poi tre per ogni parte. `more` è ciò che ha in mano. */
 export const PARTS = ['hair', 'top', 'pants', 'shoes', 'more', 'hat', 'glasses'] as const
 export type Part = (typeof PARTS)[number]
@@ -109,28 +111,33 @@ void pose(float at, float w) {
   if (part > 0.002) bones(int(whole) + 1, w * part);
 }`
 
-/** Sul viso, il disegno e poi le sopracciglia, che sono nello strato dopo e hanno il colore dei capelli. Fuori dall'`if` la sfumatura è giusta. */
+/**
+ * Sul viso, il disegno e poi le sopracciglia, che sono nello strato dopo e hanno il colore dei capelli; sul disco della busta il simbolo del
+ * negozio, con dopo uno strato vuoto. Fuori dall'`if` la sfumatura è giusta.
+ */
 const FACE = /* glsl */ `
 vec4 drawn = texture(uLabels, vLabel); float brows = texture(uLabels, vec3(vLabel.xy, vLabel.z + 1.0)).a;
 if (vFinish.a > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - drawn.a) + drawn.rgb, vHair, brows);`
 
-/** La zona 0 è la pelle, la 1 il viso; le tre dopo sono i colori del pezzo. */
-function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
+/** La zona 0 è la pelle, la 1 il viso; le tre dopo sono i colori del pezzo: di ciò che si porta, la 3 è il disco della busta. */
+function recipeFor(poses: DataTexture, who: DataTexture, symbol: number): Recipe {
   return {
     name: 'people', uniforms: { uPoses: { value: poses }, uWho: { value: who } }, head: POSE,
     start: /* glsl */ `
       int person = int(aWho + 0.5), zone = int(aData.x + 0.5); float row = aWho;
       vec4 spot = texelFetch(uWho, ivec2(0, person), 0), moves = texelFetch(uWho, ivec2(1, person), 0), look = texelFetch(uWho, ivec2(2, person), 0), feet = texelFetch(uWho, ivec2(3, person), 0), worn = texelFetch(uWho, ivec2(4, person), 0);
+      // il petto e la testa si girano per conto loro verso chi passa (7.7): quanto li segue questo punto lo dice il quarto numero di aStout
+      float facing = spot.w + (aStout.w < 0.0 ? 1.0 : aStout.w) * worn.y - min(aStout.w, 0.0) * worn.z;
       r0 = r1 = r2 = vec4(0.0);
       pose(moves.y, moves.z); if (moves.z < 0.999) pose(moves.x, 1.0 - moves.z);`,
     normal: /* glsl */ `
       objectNormal = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal));
-      objectNormal.xz = turned(objectNormal.xz, spot.w);`,
+      objectNormal.xz = turned(objectNormal.xz, facing);`,
     place: /* glsl */ `
       vec4 rest = vec4(position + aStout.xyz * ${STOUT.toFixed(2)} * look.y, 1.0);
       if (int(aPart + 0.5) == ${columnOf('hair')}) rest.xyz = mix(rest.xyz, HEAD, ${UNDER_HAT.shrinks.toFixed(2)} * worn.x * aData.w / 255.0);
       transformed = vec3(dot(r0, rest), dot(r1, rest), dot(r2, rest)) * look.x;
-      transformed.xz = turned(transformed.xz, spot.w);
+      transformed.xz = turned(transformed.xz, facing);
       // il piede a terra resta dove si è posato, e la gamba lo segue
       float drag = (aBones.w - 128.0) / 127.0;
       transformed.xz += drag < 0.0 ? feet.xy * -drag : feet.zw * drag;
@@ -138,9 +145,9 @@ function recipeFor(poses: DataTexture, who: DataTexture): Recipe {
       transformed += spot.xyz;`,
     column: `zone < 2 ? 0 : int(aPart + 0.5) + zone - 2`,
     passes: 'varying vec3 vHair;',
-    // solo sul viso c'è un disegno
-    after: `vFinish.a = zone == 1 ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, person), 0).rgb : vec3(0.0);`,
-    label: 'vec3(aFace, look.z)', drawn: FACE,
+    // solo sul viso e sul disco c'è un disegno
+    after: `bool disc = zone == 3 && int(aPart + 0.5) == ${columnOf('more')}; vFinish.a = zone == 1 || disc ? 1.0 : 0.0; vHair = zone == 1 ? texelFetch(uColors, ivec2(${columnOf('hair')}, person), 0).rgb : vec3(0.0);`,
+    label: `vec3(aFace, disc ? ${symbol}.0 : look.z)`, drawn: FACE,
   }
 }
 
@@ -161,12 +168,12 @@ export class People {
   readonly recipe: Recipe
   private stale = false
 
-  /** `casts`: fanno ombra vera. Senza, hanno solo la macchia sotto i piedi. */
-  constructor(private readonly model: PeopleModel, wardrobe: Wardrobe, private readonly palette: Palette, faces: Layers, private readonly casts: boolean) {
+  /** `casts`: fanno ombra vera. Senza, hanno solo la macchia sotto i piedi. `symbol`: in che strato è disegnato il simbolo del negozio. */
+  constructor(private readonly model: PeopleModel, wardrobe: Wardrobe, private readonly palette: Palette, faces: Layers, private readonly casts: boolean, symbol: number) {
     const lines = model.poses.length / (model.bones.length * 12), poses = withHangers(model)
     this.poses = numbers(poses, poses.length / lines / 4, lines)
     this.who = numbers(this.table, COLUMNS, MOST)
-    this.recipe = recipeFor(this.poses, this.who)
+    this.recipe = recipeFor(this.poses, this.who, symbol)
     this.material = wardrobe.opaque(this.recipe, faces.texture)
     this.shadow = wardrobe.shadow(this.recipe)
     this.under = underThe(model)
@@ -184,6 +191,14 @@ export class People {
   }
   undress(row: number): void { if (this.dressed.delete(row)) this.stale = true }
   get rows(): Iterable<number> { return this.dressed.keys() }
+
+  /** Di quanto sono girati il petto, e la testa, rispetto a dove guarda il corpo: radianti. */
+  twist(row: number, chest: number, head: number): void {
+    const at = row * COLUMNS * 4 + CHEST_AT
+    this.table[at] = chest
+    // la testa sta sul petto: qui c'è ciò che ci aggiunge
+    this.table[at + 1] = head - chest
+  }
 
   /** Quanto è alta questa persona rispetto alle altre. */
   heightOf(row: number): number { return this.dressed.get(row)?.look.height ?? 1 }
@@ -298,7 +313,8 @@ export class People {
   reach(hands: 'palm' | 'prop', lines: Lines): Point { return hands === 'palm' ? this.posed('hand_r', this.model.palms[1], lines) : this.posed('prop', this.model.prop, lines) }
   /** Dove si trova adesso un punto attaccato a un osso. */
   private pointOn(row: number, bone: string, point: Point, motion: Motion, acting: Acting): Point {
-    const height = this.heightOf(row), cos = Math.cos(motion.yaw[row]), sin = Math.sin(motion.yaw[row])
+    // mani e braccia girano con il petto
+    const height = this.heightOf(row), yaw = motion.yaw[row] + this.table[row * COLUMNS * 4 + CHEST_AT], cos = Math.cos(yaw), sin = Math.sin(yaw)
     const [x, y, z] = this.posed(bone, point, [[acting.now[row], acting.weight[row]], [acting.before[row], 1 - acting.weight[row]]]).map((value) => value * height)
     return [motion.x[row] + x * cos + z * sin, y, motion.z[row] - x * sin + z * cos]
   }

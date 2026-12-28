@@ -33,6 +33,8 @@ export const isOld = ({ label, product }: Labelled): boolean => product !== null
 /** Se gli manca qualcosa. */
 export const isOpen = (state: State, shelf: Labelled, reserves: Reserves): boolean => isOld(shelf) || roomFor(state, shelf.place, shelf.label, reserves) > 0
 
+/** Più lontano di tutto: lì non si arriva. */
+const NO_WAY = Number.MAX_SAFE_INTEGER
 /** Dov'è un ripiano, per chi parte. */
 interface Reach { readonly steps: number; readonly id: Id; readonly row: number; readonly shelf: number }
 const reachOf = (state: State, furniture: FurnitureState, shelf: number, from: Start): Reach =>
@@ -42,12 +44,12 @@ const nearest = (a: Reach, b: Reach): number => a.steps - b.steps || a.id - b.id
 
 /** Un ripiano di un arredo, contato da 1. */
 export interface Spot { readonly furniture: FurnitureState; readonly shelf: number }
-/** Il più vicino per chi parte da lì; a parità il primo dato. `null` se non ce n'è nessuno. */
+/** Il più vicino per chi parte da lì; a parità il primo dato. `null` se non ce n'è nessuno a cui si arriva. */
 export function closest<One extends Spot>(state: State, spots: readonly One[], from: Start): One | null {
   let best: { readonly spot: One; readonly reach: Reach } | null = null
   for (const spot of spots) {
     const reach = reachOf(state, spot.furniture, spot.shelf, from)
-    if (!best || nearest(reach, best.reach) < 0) best = { spot, reach }
+    if (reach.steps < NO_WAY && (!best || nearest(reach, best.reach) < 0)) best = { spot, reach }
   }
   return best?.spot ?? null
 }
@@ -74,7 +76,7 @@ function stepsToShelf(state: State, furniture: FurnitureState, shelf: number, fr
 }
 function stepsTo(plan: Plan, cells: readonly number[], { cell, walkers }: Start): number {
   const map = roadsTo(plan, [cell], walkers)
-  return Math.min(Number.MAX_SAFE_INTEGER, ...cells.map((beside) => stepsFrom(map, beside) ?? Number.MAX_SAFE_INTEGER))
+  return Math.min(NO_WAY, ...cells.map((beside) => stepsFrom(map, beside) ?? NO_WAY))
 }
 
 /**

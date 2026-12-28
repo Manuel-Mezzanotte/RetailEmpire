@@ -281,7 +281,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-54 · L'edificio aperto.** Mentre si gioca il tetto non si vede. I muri esterni verso la telecamera sono bassi, gli altri interi: girando la vista salgono e scendono da soli. I muri interni sono bassi. «Muri» (SC-34) li alza tutti, facciata compresa, finché non lo si preme di nuovo. *Perché: chi ha messo delle vetrate vuole giocare guardandoci attraverso.* `fase 1 · guida 16 e 101 · dec. 47`
 
-**AS-142 · 💡 Le finestre si vedono sempre.** Con in mano un pezzo di muro, o mentre si dipingono le pareti, tutti i muri tornano alti fino a Esc. In un muro abbassato il bordo del taglio è scuro, ma dove c'è un vetro è azzurro chiaro. *Perché: il vetro di una finestra comincia più in alto del taglio. Sulla facciata, cioè dove si guarda di più, non se ne vedrebbe niente.* `fase 1 · guida 16 · dec. 47`
+**AS-142 · 💡 Le finestre si vedono sempre.** Con in mano un pezzo di muro, o mentre si dipingono le pareti, tutti i muri tornano alti fino a Esc; anche mentre «Demolisci» fa vedere che cosa si toglierebbe (SC-45), fino alla risposta. In un muro abbassato il bordo del taglio è scuro, ma dove c'è un vetro è azzurro chiaro. *Perché: il vetro di una finestra comincia più in alto del taglio. Sulla facciata, cioè dove si guarda di più, non se ne vedrebbe niente.* `fase 1 · guida 16 · dec. 47`
 
 **AS-55 · 💡 Niente copre la sala.** Un albero, un lampione o una pensilina che sta fra la telecamera e la sala si nasconde. A terra resta la sua ombra. `fase 1 · guida 101`
 

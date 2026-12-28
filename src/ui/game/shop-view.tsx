@@ -25,12 +25,14 @@ import { BuildSection } from '../tablet/build-section'
 import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
-import { isInHand, type Now, type Open, type Section } from './controls'
+import { holdsSomething, isInHand, type Now, type Open, type Section } from './controls'
 import { useOneClick } from './one-click'
 import { NewLevel, useNewLevel } from './new-level'
 import type { OpenShop } from './open-shop'
 import { PlacingBar } from './placing-bar'
+import { TaskList } from './task-list'
 import { ShopContext, useControls, usePage, useShop } from './shop'
+import { isWallInHand, WallsBar } from './walls-bar'
 
 /** Le sezioni del tablet, ognuna con il suo tasto (SC-71): il numero non cambia da una fase all'altra (SC-165). Le impostazioni e il manuale non sono fra queste: si aprono dall'ingranaggio e dal «?». */
 const SECTIONS = [
@@ -74,8 +76,9 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
           {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
-          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex justify-center *:pointer-events-auto', isInHand(open) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
-            {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : (
+          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
+            {!tablet && <TaskList />}
+            {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
               <BottomBar>
                 {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
               </BottomBar>
@@ -172,8 +175,8 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null,
       ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       n: () => controls.toggleNotices(),
-      // con un arredo in mano si sta scegliendo un posto: un tasto non lo toglie
-      h: () => { if (!isInHand(open)) controls.openManual(section) },
+      // con qualcosa in mano si sta scegliendo un posto: un tasto non lo toglie
+      h: () => { if (!holdsSomething(open)) controls.openManual(section) },
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(isInHand(open) ? { r: () => controls.turn() } : {}),
     }[name]

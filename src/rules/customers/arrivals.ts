@@ -16,7 +16,6 @@ import type { PhotoState, State } from '../state'
 import { leaveGesture } from '../tasks/gestures'
 import { dayOf } from '../time/clock'
 import { setWake } from '../time/wakes'
-import { leavePlace } from './shopping'
 import { basketOf, goHome } from './visit'
 import { listOf, wishesOf } from './wishes'
 
@@ -45,7 +44,7 @@ export function closing(state: State): void {
   const plan = planOf(state)
   for (const person of state.people) if (person.visit && !person.visit.leaving && !isAtCheckout(state, person)) {
     leaveGesture(state, person)
-    leavePlace(state, person)
+    person.visit.aim = null
     if (basketOf(person).length > 0) goToCheckout(state, person)
     else {
       if (roomUse(plan, person.cell) !== 'outside') sentAway(state)

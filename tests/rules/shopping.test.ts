@@ -1,4 +1,4 @@
-// La spesa di un cliente: dal ripiano più vicino, un posto per uno, un pezzo per volta. Si guarda con una lista scritta a mano, a negozio
+// La spesa di un cliente: dal ripiano più vicino, un articolo per volta. Si guarda con una lista scritta a mano, a negozio
 // chiuso: così non entra nessun altro.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -101,26 +101,28 @@ test('CL-59: un articolo che non ha nessun ripiano viene per ultimo, e se ne acc
   assert.deepEqual(state.money.days[0].causes, [])
 })
 
-test('CL-60: davanti a un ripiano sta uno solo; gli altri aspettano a tre caselle, e tocca a chi ci va da più tempo', () => {
-  const { state, ids: [rice] } = sala([4, 'rice', 10]), first = shopper(state, ['rice'], [4, 5]), second = shopper(state, ['rice'], [4, 8]), third = shopper(state, ['rice'], [4, 9])
-  pass(state, 2)
-  assert.deepEqual([first, second, third].map((one) => [inLot(one.cell), doing(one)]), [[[4, 3], 'pick'], [[4, 6], 'wait'], [[4, 6], 'wait']])
-  pass(state, 0.3)
-  // il primo ha preso: il posto è del secondo, che ci andava da prima, e il terzo aspetta ancora
-  assert.deepEqual([tookIn(first), unitsOn(state, rice), doing(second), second.visit!.aim?.place === null, third.visit!.aim?.place], [['rice'], 9, 'cammina', false, null])
-  pass(state, 12)
-  assert.deepEqual([tookIn(second), tookIn(third), unitsOn(state, rice)], [['rice'], ['rice'], 7])
+test('CL-60, CL-78: davanti a un ripiano prendono tutti insieme, dalla stessa casella: nessuno aspetta', () => {
+  const { state, ids: [rice] } = sala([4, 'rice', 10]), all = [shopper(state, ['rice'], [4, 5]), shopper(state, ['rice'], [4, 5]), shopper(state, ['rice'], [5, 4])]
+  // due caselle per tutti e tre
+  pass(state, 0.8)
+  assert.deepEqual(all.map((one) => [inLot(one.cell), doing(one)]), [[[4, 3], 'pick'], [[4, 3], 'pick'], [[4, 3], 'pick']])
+  pass(state, 1.4)
+  assert.equal(unitsOn(state, rice), 10)
+  pass(state, 0.1)
+  assert.deepEqual([all.map(tookIn), unitsOn(state, rice)], [[['rice'], ['rice'], ['rice']], 7])
 })
 
-test('chi trova il prossimo articolo dalla stessa casella non la lascia a chi aspetta (CL-60)', () => {
+test('CL-60: chi arriva mentre un altro sta già prendendo comincia subito', () => {
   const state = shopWith(['checkout-compact', 9, 9, E]), fridge = put(state, ['fridge-double-door', 4, 2, S])
   toShelf(state, fridge, 1, 'fresh-milk', 8)
-  toShelf(state, fridge, 2, 'eggs', 8)
-  const first = shopper(state, ['fresh-milk', 'eggs'], [4, 3]), second = shopper(state, ['fresh-milk'], [4, 5])
-  pass(state, 5.9)
-  assert.deepEqual([tookIn(first), doing(first), doing(second)], [['fresh-milk'], 'pick', 'wait'])
-  pass(state, 0.1)
-  assert.deepEqual([tookIn(first), doing(second)], [['fresh-milk', 'eggs'], 'cammina'])
+  const first = shopper(state, ['fresh-milk'], [4, 3]), second = shopper(state, ['fresh-milk'], [4, 5])
+  pass(state, 0.8)
+  assert.deepEqual([doing(first), doing(second), inLot(second.cell)], ['pick', 'pick', [4, 3]])
+  // tre minuti a testa, dietro l'anta: il secondo ha cominciato otto decimi dopo
+  pass(state, 2.2)
+  assert.deepEqual([tookIn(first), tookIn(second)], [['fresh-milk'], []])
+  pass(state, 0.8)
+  assert.deepEqual(tookIn(second), ['fresh-milk'])
 })
 
 test('ME-05: l’ultimo pezzo è di chi arriva per primo al ripiano, e per l’altro manca', () => {
@@ -128,6 +130,13 @@ test('ME-05: l’ultimo pezzo è di chi arriva per primo al ripiano, e per l’a
   pass(state, 15)
   assert.deepEqual([tookIn(near), wentOf(near), tookIn(far), wentOf(far)], [['rice'], ['rice taken'], [], ['rice missing']])
   assert.deepEqual([unitsOn(state, rice), causesOf(state)], [0, ['missing rice 1']])
+
+  // tre insieme davanti a due pezzi: il terzo si accorge subito che manca, senza aspettare che gli altri finiscano
+  const two = sala([4, 'rice', 2]), all = [1, 2, 3].map(() => shopper(two.state, ['rice'], [4, 3]))
+  pass(two.state, 0.1)
+  assert.deepEqual(all.map(doing), ['pick', 'pick', 'miss'])
+  pass(two.state, 1.5)
+  assert.deepEqual([all.map(tookIn), unitsOn(two.state, two.ids[0])], [[['rice'], ['rice'], []], 0])
 })
 
 test('una cassa appena montata si usa subito, anche se le file erano già state cercate (CL-90)', () => {
