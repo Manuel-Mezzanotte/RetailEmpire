@@ -11,6 +11,7 @@ import { giveTask } from '../../src/rules/tasks/tasks'
 import { cellNumber, type Id } from '../../src/shared/basics'
 import type { Command, OwnerWork } from '../../src/shared/commands'
 import type { DockPage } from '../../src/shared/pages/dock'
+import type { OwnerPage } from '../../src/shared/pages/owner'
 import type { ProductPage } from '../../src/shared/pages/product'
 import type { TasksPage } from '../../src/shared/pages/tasks'
 import type { Reply } from '../../src/shared/reasons'
@@ -144,6 +145,19 @@ test('ME-65: «Rimetti a posto» fa uscire solo il lavoro che portava quella mer
   while (state.tasks[0].work.kind === 'putBack') pass(state, 0.1)
   assert.deepEqual([atDock(state)[0], inHand(state), says()], [['penne', 24], [], 'a store'])
   assert.deepEqual(order(state, work({ kind: 'putBack' })), no('putBack.nothing'))
+})
+
+test('PA-128: se un altro lavoro passa davanti a «Rimetti a posto», il suo pulsante dice «In lista», come il comando', () => {
+  const { state, a, shelf, says } = shop(), button = () => (readPage(state, { page: 'owner' }) as OwnerPage).can.putBack
+  must(state, restock(shelf, 1))
+  while (inHand(state).length === 0) pass(state, 0.1)
+  assert.equal(button(), null)
+  must(state, work({ kind: 'putBack' }))
+  assert.deepEqual(button(), { code: 'impossible' }, 'lo sta già facendo: il pulsante non c’è')
+  must(state, build(a))
+  must(state, move(state, 1, 0))
+  assert.equal(says(), 'a putBack')
+  assert.deepEqual([button(), order(state, work({ kind: 'putBack' }))], [{ code: 'work.listed' }, no('work.listed')])
 })
 
 test('ME-65: il rifornimento interrotto da un montaggio riprende la merce che ha in mano, e la porta dove doveva', () => {
