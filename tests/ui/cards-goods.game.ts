@@ -60,6 +60,30 @@ test('SC-59: dello scarico si leggono i sei posti, uno per uno e disposti come s
   }, 'show=full')
 })
 
+test('SC-59, SC-08: nella finestra più piccola, e nelle due lingue, quanto posto resta sta su una riga sola con la sua ⓘ, che si legge tutta e non sposta la scheda', async () => {
+  for (const [english, room, says] of [[false, 'Posto libero: 25%', 'La merce in viaggio conta come già arrivata.'], [true, 'Free space: 25%', 'Goods on their way count as already here.']] as const) await inShop(async (page) => {
+    if (english) {
+      await page.mouse.move(4, USUAL.height / 2)
+      await button(page, 'English').click()
+    }
+    await openDock(page, english)
+    await resize(page, SMALLEST)
+    const text = card(page).getByText(room, { exact: true }), info = button(page, english ? 'What it means: Free space' : 'Che cosa vuol dire: Posto libero'), before = await whereStill(card(page))
+    const [bar, line, sign] = await Promise.all([text.locator('xpath=preceding-sibling::span'), text, info].map(where))
+    // la barra, la scritta e la ⓘ, in fila e tutte dentro la scheda: per farcele stare si stringe la barra
+    assert.ok(bar.width >= 32 && bar.x >= before.x + 12 && bar.x + bar.width <= line.x && line.x + line.width <= sign.x && sign.x + sign.width <= before.x + before.width - 6, JSON.stringify({ before, bar, line, sign }))
+    assert.deepEqual([line.height < 30, sign.width, sign.height], [true, 32, 32])
+    await info.hover()
+    const told = page.getByRole('dialog').getByText(says, { exact: true })
+    await told.waitFor()
+    const { x, y, width, height } = await whereStill(told)
+    assert.ok(x >= 8 && y >= 8 && x + width <= SMALLEST.width - 8 && y + height <= SMALLEST.height - 8, JSON.stringify({ x, y, width, height }))
+    assert.deepEqual(await whereStill(card(page)), before)
+    await page.mouse.move(600, 560)
+    await told.waitFor({ state: 'detached' })
+  }, 'show=full')
+})
+
 test('SC-57 e SC-59: «Porta in magazzino», o Invio, manda il proprietario; i colli spariscono uno alla volta e la scheda non si muove; ciò che non ha un posto resta, e si legge perché', async () => {
   await inShop(async (page) => {
     await openDock(page)

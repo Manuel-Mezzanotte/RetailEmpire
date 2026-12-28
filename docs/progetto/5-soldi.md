@@ -10,7 +10,7 @@ I prezzi di ogni prodotto e di ogni arredo sono nel catalogo (`docs/catalogo/`).
 
 ## Il prezzo
 
-**SO-02 · Il prezzo lo sceglie il giocatore.** Accanto a ogni prodotto si leggono il costo, il prezzo consigliato e il margine di un pezzo, cioè il prezzo meno il costo. `fase 1 · guida 53, 57`
+**SO-02 · Il prezzo lo sceglie il giocatore.** In «Prezzi» e nella pagina del prodotto si leggono il costo, il prezzo consigliato e il margine di un pezzo, cioè il prezzo meno il costo. In «Ordina» no: c'è solo quanto costa il collo (SC-77). `fase 1 · guida 53, 57 · dec. 73`
 
 **SO-03 · 💡 Si comincia dal consigliato.** Un prodotto appena aperto ha già il prezzo consigliato: si può vendere senza toccare niente. `fase 1 · guida 57`
 
@@ -20,7 +20,7 @@ I prezzi di ogni prodotto e di ogni arredo sono nel catalogo (`docs/catalogo/`).
 
 **SO-06 · 💡 Quanto accetta ogni cliente.** Per ogni articolo della lista il cliente ha un prezzo massimo, deciso insieme alla visita (CL-14). Se il prezzo è più alto non lo prende (CL-51). `fase 1 · guida 39, 57`
 
-**SO-07 · 💡 Quanti lo accettano.** Su cento clienti che cercano un articolo, quanti lo prendono a quel prezzo nel Medio. Al prezzo consigliato un articolo normale lo prendono 86 clienti su cento nel Facile e 60 nel Difficile (SO-10). Nella fase 1 per tutti vale la riga «Normale». `fase 1 · guida 57`
+**SO-07 · 💡 Quanti lo accettano.** Su cento clienti che cercano un articolo, quanti lo prendono a quel prezzo nel Medio. Al prezzo consigliato un articolo normale lo prendono 86 clienti su cento nel Facile e 60 nel Difficile (SO-10). Nella fase 1 per tutti vale la riga «Normale». **Al giocatore non si mostra mai**, in nessuna pagina, avviso o voce del manuale: né il numero, né una frase come «a questo prezzo lo comprano in pochi». Si legge solo ciò che è già successo: quanti pezzi si sono venduti (SC-84), chi è uscito per un prezzo e fino a quanto avrebbe pagato l'ultimo di loro (CL-98, CL-99). *Perché: capire da soli il prezzo giusto è una delle difficoltà del gioco.* `fase 1 · guida 57 · dec. 73`
 
 | Prezzo rispetto al consigliato | −20% | −10% | uguale | +10% | +20% | +30% | +50% | il doppio |
 |---|---|---|---|---|---|---|---|---|
@@ -96,7 +96,7 @@ La tabella dice quanto cambia l'utile di una giornata. Stesso negozio e stessi a
 | Le buste di carta, se non ce n'è da nessuna parte | Un collo, con il trasporto | 1 |
 | Ciò che scade fino al prossimo lunedì compreso | La somma delle scadenze (SO-26) | 2 |
 
-**SO-14 · Se i soldi non bastano non si compra.** Merce, arredi, lavori e terreni si comprano solo se il saldo basta per tutto. Se manca anche solo un centesimo si legge quanto: «Ti mancano 120 €». Quando si cambia un pezzo di edificio, o un arredo, con un altro, ciò che torna del vecchio entra per primo: basta avere la differenza (CO-128, CO-78). `fase 1 · guida 64`
+**SO-14 · Se i soldi non bastano non si compra.** Merce, arredi, lavori e terreni si comprano solo se il saldo basta per tutto. Se manca anche solo un centesimo si legge quanto: «Ti mancano 120 €». Quando si cambia un pezzo di edificio, o un arredo, con un altro, ciò che torna del vecchio entra per primo: basta avere la differenza (CO-128, CO-78). C'è una sola eccezione: se di buste di carta non ce n'è da nessuna parte e non ne stanno arrivando, un collo si ordina anche andando sotto zero (ME-113). *Perché: senza buste non si incassa più niente, e la partita resterebbe bloccata.* `fase 1 · guida 64 · dec. 70`
 
 **SO-15 · Il preventivo.** Prima di ogni acquisto si leggono prezzo per quantità, eventuali lavori, totale e saldo dopo la conferma. `fase 1 · guida 59`
 
@@ -256,13 +256,13 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 ## Sotto zero
 
-**SO-49 · Si gioca anche in rosso.** Con il saldo sotto zero si può fare tutto ciò che non costa: servire, rifornire, spostare, vendere arredi e merce, cambiare prezzi, salvare. I clienti non se ne accorgono. `fase 2 · guida 64`
+**SO-49 · Si gioca anche in rosso.** Con il saldo sotto zero si può fare tutto ciò che non costa: servire, rifornire, spostare, vendere arredi e merce, cambiare prezzi, salvare. In più si può ordinare il collo di buste di ME-113. I clienti non se ne accorgono. `fase 2 · guida 64`
 
 **SO-50 · 💡 Il rosso non costa interessi.** Un saldo sotto zero resta quello che è: cambia solo con incassi e pagamenti. `fase 2 · guida 64`
 
-**SO-51 · Che cosa può mandare in rosso.** Utenze, detergenti, tasse, rate e licenziamenti si pagano comunque. Merce, arredi, lavori e terreni no: senza soldi non si comprano (SO-14). Nemmeno le paghe: se i soldi non bastano restano da pagare (SQ-92). `fase 2 · guida 64`
+**SO-51 · Che cosa può mandare in rosso.** Utenze, detergenti, tasse, rate e licenziamenti si pagano comunque. Merce, arredi, lavori e terreni no: senza soldi non si comprano (SO-14), tranne un collo di buste quando non ce n'è più nessuna (ME-113). Nemmeno le paghe: se i soldi non bastano restano da pagare (SQ-92). `fase 2 · guida 64`
 
-**SO-52 · Come se ne esce.** Quando il saldo è sotto zero un avviso apre le tre cose da guardare, quattro dalla fase 3, ognuna con la sua cifra. Se nemmeno vendendo tutto si arriva a una cassa, a un collo di merce e a uno di buste, l'avviso lo dice e ricorda che si può cominciare una partita nuova (PA-29). `fase 2 · guida 64, 65`
+**SO-52 · Come se ne esce.** Quando il saldo è sotto zero un avviso apre le tre cose da guardare, quattro dalla fase 3, ognuna con la sua cifra. Se nemmeno vendendo tutto si arriva a una cassa e a un collo di merce, l'avviso lo dice e ricorda che si può cominciare una partita nuova (PA-29). `fase 2 · guida 64, 65`
 
 | Che cosa | Che cifra si legge |
 |---|---|
@@ -344,6 +344,16 @@ Questi numeri vengono da partite simulate. Servono a controllare il gioco quando
 | Saldo più basso a fine giornata | 254 € | 288 € | 273 € |
 
 In ore vere, il giocatore normale compra il frigo dopo poco meno di due ore e assume dopo poco più di due. Ogni sera ha i soldi per uno scaffale piccolo e un collo di riso, che insieme costano 172 €.
+
+Nella fase 1 le liste le fa CL-12, con i ritocchi delle decisioni 71 e 72. Con le regole vere, in dieci partite per giocatore, gli utili sono già vicini a quelli della tabella, con uno scarto dell'11% al massimo:
+
+| Fase 1 | Esperto | Normale | Tranquillo |
+|---|---|---|---|
+| Primo frigo | giorno 5 | giorno 6 | giorno 11 |
+| Utile al giorno, prima settimana | 214 € | 197 € | 127 € |
+| Utile al giorno, seconda settimana | 252 € | 250 € | 198 € |
+
+Il normale che comincia con spaghetti e penne, e mette l'olio per ultimo, guadagna 26 € il primo giorno, 81 € al giorno la prima settimana e 110 € la seconda. Sono misure fatte prima che un collo potesse chiedere fino a dieci minuti: le rifà la simulazione.
 
 **SO-72 · 💡 Mai solo aspettare.** Finché resta un reparto da aprire, 98 sere su 100 c'è qualcosa di utile che si può comprare entro quattro giorni di gioco (un'ora vera), contando anche un prestito; nelle altre si aspetta al massimo sei giorni. Nelle prime due settimane basta un giorno, senza prestiti. «Utile» vuol dire che fa salire il guadagno di ogni giorno, o che fa posto a ciò che lo fa salire: un terreno, uno scaffale di magazzino. *Perché: la guida chiede di misurare quanto passa fra due decisioni utili.* `fase 5 · guida 66`
 

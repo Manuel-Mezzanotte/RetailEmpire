@@ -1,5 +1,5 @@
 // Il conto di un ordine prima di pagarlo (ME-28, ME-30…32): quanto costa, se ci sta, dove andrà, e qual è quello più piccolo che ci sta.
-import { getGoods } from '../../catalog'
+import { PAPER_BAGS, getGoods } from '../../catalog'
 import type { CatalogId, Cents } from '../../shared/basics'
 import type { OrderLine } from '../../shared/commands'
 import type { Reason } from '../../shared/reasons'
@@ -7,7 +7,7 @@ import { canBuy } from '../growth/open'
 import { tooPoor } from '../placement/furniture'
 import type { Line, State } from '../state'
 import { inOrder, loadsOf, shipmentsOf } from './arrivals'
-import { cratesOf } from './count'
+import { cratesOf, lacksBags } from './count'
 import type { Move } from './move'
 import { boardOf, settle } from './stow'
 import { transportFor } from './transport'
@@ -41,24 +41,29 @@ export interface OrderPlan {
 
 /** Dove andrà un ordine, tutto o in parte. */
 export function planOrder(state: State, lines: readonly OrderLine[]): OrderPlan {
-  const tryOut = trialsOf(state), plan = (fits: readonly OrderLine[], dock: number): OrderPlan =>
-    ({ fits, over: cratesIn(lines) - cratesIn(fits), stockroom: cratesIn(fits) - dock, dock })
-  const whole = tryOut(lines)
-  if (whole !== null) return plan(lines, whole)
-  // ogni prodotto, nell'ordine del carrello, tiene tutti i colli che trovano posto dopo quelli di prima
-  let fits: readonly OrderLine[] = [], dock = 0
-  for (const line of lines) {
+  const tryOut = trialsOf(state), whole = tryOut(lines)
+  if (whole !== null) return { fits: lines, over: 0, stockroom: cratesIn(lines) - whole, dock: whole }
+  // quanti colli di ogni riga si tengono: si provano sempre nell'ordine del carrello, perché è così che poi scendono dal camion
+  const kept = lines.map(() => 0)
+  const fitsWith = (its: number, crates: number): boolean => tryOut(linesWith(lines, kept.map((some, index) => (index === its ? crates : some)))) !== null
+  // finché di buste non ce n'è da nessuna parte, un loro collo viene prima di tutto: senza, il negozio non apre (PA-127)
+  const bags = lacksBags(state) ? lines.findIndex(({ product }) => product === PAPER_BAGS) : -1
+  if (bags >= 0 && fitsWith(bags, 1)) kept[bags] = 1
+  // poi ogni riga, dalla prima, tiene tutti i colli che trovano posto insieme agli altri già tenuti
+  lines.forEach(({ crates }, index) => {
     // `some` ci stanno, `many` no: a metà fra i due, finché non sono vicini
-    let some = 0, many = line.crates + 1
+    let some = kept[index], many = crates + 1
     while (many - some > 1) {
-      const crates = Math.floor((some + many) / 2), found = tryOut([...fits, { ...line, crates }])
-      if (found === null) many = crates
-      else { some = crates; dock = found }
+      const middle = Math.floor((some + many) / 2)
+      if (fitsWith(index, middle)) some = middle
+      else many = middle
     }
-    if (some > 0) fits = [...fits, { ...line, crates: some }]
-  }
-  return plan(fits, dock)
+    kept[index] = some
+  })
+  const fits = linesWith(lines, kept), dock = tryOut(fits) ?? 0
+  return { fits, over: cratesIn(lines) - cratesIn(fits), stockroom: cratesIn(fits) - dock, dock }
 }
+const linesWith = (lines: readonly OrderLine[], kept: readonly number[]): readonly OrderLine[] => lines.flatMap((line, index) => (kept[index] > 0 ? [{ ...line, crates: kept[index] }] : []))
 
 /**
  * Prova degli ordini, uno dopo l'altro. Fa finta che la merce in viaggio e quella dell'ordine arrivino, ognuna al suo minuto (ME-31), e

@@ -1,5 +1,5 @@
 // La scheda di un prodotto, o delle buste di carta (SC-84): dov'è la sua merce (ME-09, ME-10), e i suoi ripiani in sala.
-import { getFurniture, getProduct, holds } from '../../catalog'
+import { getFurniture, holds } from '../../catalog'
 import type { GoodsModel } from '../../shared/catalog'
 import type { PageRequest } from '../../shared/pages'
 import type { Coming, ProductPage, ProductShelf } from '../../shared/pages/product'
@@ -7,6 +7,7 @@ import { inOrder } from '../goods/arrivals'
 import { whereIs } from '../goods/count'
 import { isStorage } from '../goods/storage'
 import { canBuy } from '../growth/open'
+import { tagOf } from '../money/prices'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
 import type { State } from '../state'
@@ -21,16 +22,9 @@ export function product(state: State, { of }: PageRequest): ProductPage | null {
   return {
     page: 'product', at: state.now, product: id,
     coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf, soldToday: department === null ? null : soldToday,
-    carried, withCustomers: withCustomer, shelves: shelvesOf(state, goods), price: tagOf(goods),
+    carried, withCustomers: withCustomer, shelves: shelvesOf(state, goods), price: department === null ? null : tagOf(state, id),
     can: { restock: whyNotWork(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
   }
-}
-
-/** Quelli del catalogo; `null` per un materiale, che non si vende. */
-function tagOf({ id, department }: GoodsModel): ProductPage['price'] {
-  if (department === null) return null
-  const { cost, price } = getProduct(id)
-  return { cost, advised: price, price }
 }
 
 /** Consegna per consegna, dalla prima. Ciò che è rimasto sul camion è ancora in viaggio (ME-35): la sua ora è già passata. */

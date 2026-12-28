@@ -199,6 +199,28 @@ test('ogni cassa avverte per le sue buste, da 50 in giù; senza più buste da ne
   assert.deepEqual(all(state, 'shop.nothingToSell'), [])
 })
 
+test('SC-131: «Non c’è niente in vendita» tace se di un prodotto assegnato la merce è in viaggio, o la sta portando: resta l’avviso di quel prodotto', () => {
+  const state = newShop(), shelf = emptyShelf(state, 'rice')
+  const says = (): unknown => { pass(state, 1); return open(state).filter(({ code }) => code !== 'delivery.arrived').map(({ code, data }) => [code, data.then]).sort() }
+  const both = (then: string): unknown => [['product.missing', then], ['shop.nothingToSell', undefined]], one = (then: string): unknown => [['product.missing', then]]
+  assert.deepEqual(says(), both('order'))
+  buyGoods(state, ['rice', 1])
+  assert.deepEqual(says(), one('arrives'))
+  // arrivata, c'è di nuovo qualcosa da fare; e finché la porta no
+  advance(state, state.now + 2 * HOUR)
+  assert.deepEqual(says(), both('restock'))
+  must(state, restock(shelf, 1))
+  assert.deepEqual(says(), one('coming'))
+  pass(state, 30)
+  assert.deepEqual(open(state).filter(({ code }) => code !== 'delivery.arrived'), [])
+  // la merce in viaggio di un prodotto che in sala non ha un ripiano non conta: c'è da assegnarlo
+  const other = newShop()
+  put(other, ['wall-shelf-small', 4, 2, S])
+  buyGoods(other, ['rice', 1])
+  pass(other, 1)
+  assert.deepEqual(codes(open(other)), ['shop.nothingToSell'])
+})
+
 test('SC-131, PA-127 e SC-126: chiuso, e nessuna cassa pronta ha una busta: per questo non si può aprire, ed è urgente; se una ne ha, o se è già aperto, no', () => {
   const state = newShop(), one = put(state, ['checkout-compact', 9, 9, E]), two = put(state, ['checkout-compact', 5, 9, E])
   const bags = () => open(state).filter(({ code }) => code === 'checkout.bags').sort((a, b) => Number(a.about) - Number(b.about)).map(({ about: which, level, data, since }) => [which, level, data.stops, since])

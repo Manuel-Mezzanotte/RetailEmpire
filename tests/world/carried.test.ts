@@ -291,7 +291,7 @@ const before = new Map<string, number>()
 
 test('decisione 64: aprendo il negozio a metà di un gesto non riparte un pezzo già preso', async () => {
   // in questi due istanti uno solo sta prendendo qualcosa dal frigo, da più di due secondi
-  for (const from of [44.6, 112.4]) {
+  for (const from of [44.6, 112]) {
     const shop = await runningShop(from), { motion, rows, clock } = shop.play
     shop.run(FRAME * 2)
     const takers = [...rows.values()].filter((row) => motion.action(row) === ACTION.take).map((row) => clock.time - motion.start(row))

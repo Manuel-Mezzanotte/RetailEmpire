@@ -114,10 +114,12 @@ src/world/                  ci scrive solo l'officina Negozio 3D
   marks, signs              i segni a terra; le scritte sopra gli arredi
   icons, icon-cards, above, takings       le icone sopra gli arredi e come sono disegnate; come ci si scosta da teste e scritte; l'incasso accanto alla cassa
   passing, gates            chi si scosta da chi, e verso chi si gira; quando si aprono le porte dell'edificio
+  room                      le caselle da lasciare libere davanti a ciò che si ha in mano
   tags, digits              che cosa c'è scritto sugli arredi, per ora il numero delle casse; come si disegnano le cifre
   studio, miniatures        le miniature: come si fotografano; i loro indirizzi e chi aspetta
   entrance, pedestal        che cosa si fotografa: la facciata di «Nuova partita»; un arredo da solo
-  shop-sign, shop-front     l'insegna del negozio; dove sta sulla facciata, con i muri alti e con i muri bassi
+  shop-sign, state-plate    l'insegna del negozio; la targhetta «Aperto»
+  shop-front                dove stanno sulla facciata, con i muri alti e con i muri bassi
   gauge                     il contatore della scena di carico: fa andare il negozio senza aspettare lo schermo (10)
   report.ts                 dove va a finire un errore
   da fare: le auto, le stagioni
@@ -235,13 +237,14 @@ Con il tetto di 40, un negozio con 300 arredi pieni mostra circa 26.500 confezio
 - **Con lo stesso sistema** si fanno i numeri di casse e corsie, nella stessa chiamata, e gli incassi. 💡 **Quello di una cassa** (CO-123) c'è già: sta nei quattro riquadri `text_…` del suo cartello ([modelli.md](modelli.md), 3.2), grande quanto ci sta. È bianco o scuro secondo la faccia che ha dietro, anche se è dipinta (AS-21). ✅
 - **Un filo grigio accanto alle cifre** ha due cause, viste nella prova: il segno vicino nella stessa immagine, e per questo ognuno ha il suo strato; la misura della sfumatura (`dFdx`) calcolata dentro un `if`, e va fuori. ✅
 
-**Le altre scritte** (cartelli di reparto, targa, targhetta «Aperto») sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
+**Le altre scritte** (cartelli di reparto, targa) sono rettangoli appoggiati sui punti `text_…` del modello, anche loro in una serie. Il gioco le scrive in una texture di 1024 × 1024 e la rifà quando cambia un testo. 💡 ❓ Bianca o scura, una scritta è sempre quella che si legge meglio sul suo fondo (AS-21).
 
 **L'insegna è in rilievo** (AS-43): pannello, simbolo e lettere sono solidi, presi da `sign.glb`. Il gioco mette in fila le lettere del nome e le fonde in una forma sola, in un terzo di ms. ✅ «Mercato di Sant'Anna», 20 caratteri, sta in 6 metri con le maiuscole alte 39 cm, e fa 4.700 triangoli. ✅ La stessa forma serve per ogni ingresso (AS-44), in una chiamata sola, e per «Nuova partita». Di notte fa luce da sola (AS-64). Le grandezze sono tre (CA-39), la media e la grande dalla fase 2: cambiano il pannello e quanto si ingrandiscono le lettere, non il modo di disegnarla. Quale c'è lo dice lo stato completo (`shop.sign`). Quando se ne sceglie un'altra nella scheda, la facciata la mostra subito, prima di pagare (SC-199). 💡
 
 - **Le misure:** pannello alto 80 cm e spesso 10, tondo largo 50, maiuscole di 42 cm, striscia di 6 a 5 dal bordo. ✅ Il pannello si allarga allontanando i suoi due capi, così gli angoli restano tondi ([modelli.md](modelli.md), 3.2).
 - **Quanto si avvicinano due lettere**, come «AV», nel modello non è scritto: il gioco lo chiede al browser, che ha lo stesso carattere. ✅
 - **Un nome troppo lungo si rimpicciolisce metà in altezza e metà stringendosi**, mai sotto i 30 cm (AS-45); poi si stringe e basta. Un nome vero di 24 caratteri ha maiuscole fra 34 e 37 cm. ✅ Ventiquattro «Æ», il peggio che si possa scrivere, restano larghe metà. Accenti e code restano sul pannello; solo con una «Å» il nome è un po' più basso, 39 cm. ✅
+- **La targhetta «Aperto»** (AS-49) è fatta allo stesso modo: la cornice `badge` con le lettere solide dell'insegna, fuse in una forma. Si rifà solo quando cambia lo stato del negozio o la lingua. È grande 1,6 volte il modello, cioè 1,60 m per 35 cm, con le maiuscole di 18 cm: a 28 metri si legge ancora. ✅ Aperto è `#8fe3b5` e in chiusura `#ffc24d`, che fanno luce da soli per metà; chiuso è `#466569` e non ne fa. 💡 Costa una chiamata, e non fa ombra. *Perché non in una texture:* da lontano le lettere solide restano nitide come il nome, e non serve niente di nuovo.
 - **Se `sign.glb` non arriva**, la facciata resta senza insegna e il gioco va avanti. Una lettera che manca, invece, non può capitare: lo controlla `npm run models:check` (M28).
 
 ### 4.4 Persone
@@ -352,6 +355,7 @@ Posti auto, corsie, curve, raccordi e attraversamenti sono strisce bianche stese
   - Misurato con il negozio pieno, in 15 minuti di gioco e 86 passaggi: un corpo tocca un'anta cinque volte, di spalla e per pochi centimetri. ✅
 - **L'insegna scende con il suo muro e intanto scivola di lato**, finché la porta è libera (AS-44). Con il muro basso gli sta davanti, tutta sotto il taglio, e si legge da lontano come prima. ✅ *Perché lì:* ferma sopra la porta, la gente le passerebbe attraverso. Appoggiata in cima al muro basso, come si pensava prima, copriva una fila di caselle della sala (AS-55): provate tutte e due.
   - Va nel primo tratto di muro senza porte, dalla parte dove resta più grande; se è uguale, dalla più vicina. Da una porta si tiene a 25 cm. Se nemmeno rimpicciolita a un terzo ci sta, con i muri bassi non si vede. 💡
+  - La targhetta (AS-49) va con lei e si rimpicciolisce con lei: sta dalla parte della porta, a 15 cm dal pannello. Con il muro alto invece pende dall'insegna, in mezzo alla porta, sempre intera; il suo davanti è a filo di quello del pannello, che altrimenti dall'alto le coprirebbe il bordo. Sotto si passa: restano più di due metri. ✅
   - Dalla fase 2 fuori si può mettere una panchina o una tettoia contro il muro: per l'insegna abbassata quel tratto conterà come una porta. ❓
 - **Il pavimento** è una lastra sola per piano. Una piccola texture, un punto per casella, dice quale piastrella e quale tinta usare. ❓
 - **Il terreno dell'isolato** si disegna allo stesso modo: è prato finché un lotto non è comprato, poi diventa asfalto tutto in una volta, già unito al resto (CO-126). 💡
@@ -472,6 +476,9 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
 - **La sagoma è il modello vero**, disegnato due volte: prima solo la profondità, poi il colore. Così non si vedono le parti interne. ✅ Verde `#2fb463` o rosso `#f0453a`, mescolati al 72% con i colori veri, opacità 0,62.
 - **La parte nascosta da altro si vede lo stesso**, tutta di quel colore e al 30%. ✅ *Perché:* una sagoma rossa può finire intera dentro ciò che c'è già, e non si capirebbe dove sta.
 - Sotto ci sono il rettangolo dell'ingombro, la griglia da un metro e una freccia: indica il fronte o, in una corsia, da che parte vanno le auto (AS-101). Il colore non è mai l'unico segnale: ci sono anche la spunta o il motivo, scritto (CO-41).
+- **Le caselle da lasciare libere** (CO-47, SC-41) sono quadrati di 90 cm con gli angoli tondi, uno per casella: verde chiarissimo se va bene, rosso `#f0453a` se no. Quali sono lo dice `spaceFor` ([regole.md](regole.md), 7), una volta per ogni giudizio del posto e non a ogni fotogramma. Una casella di là da un muro si dipinge anche lei, rossa: dice che da quella parte c'è il muro. ✅
+  - **Una rossa si vede anche attraverso ciò che la copre.** *Perché:* di solito a coprirla è proprio l'arredo che la occupa, e a terra ne spuntava solo un filo. Sono gli stessi segni a terra disegnati una seconda volta, solo dove c'è qualcosa davanti: una chiamata in più, e solo mentre ce n'è una rossa. ✅
+  - Se il posto non va perché toglie lo spazio a un altro arredo, le caselle di quello in mano restano chiare: rossa è la sagoma, e quale arredo è lo dice il motivo scritto. 💡
 - **Se il posto è valido lo decidono le regole**, con le stesse funzioni che usa il Worker: `checkPlacement` per gli arredi e `checkWall` per i pezzi di muro ([regole.md](regole.md), 7). Il mondo le chiama quando il puntatore cambia casella, quando la cosa gira e quando cambiano la pianta o il saldo. Il primo motivo che riceve (CO-54, CO-80) lo manda alla pagina, con il punto dello schermo in cui scriverlo (SC-41). 💡
 - **Si compra sempre e solo dove si vede verde** (CO-40). La sagoma resta sotto il puntatore anche a mouse fermo, quando a muoversi è la vista: con i tasti, durante un volo, se cambia la finestra. Ogni casella nuova si giudica subito. *Perché:* il clic guarda sotto il puntatore, e la sagoma rimasta indietro mostrava un altro posto. ✅
 - **Chi punta un muro lo vuole lì davanti** (CO-40, `placing.ts`): vale la casella accanto a quel muro, dalla parte da cui si guarda, e chi ha le spalle gliele dà da solo, coi muri alti e bassi. Se da quella parte non può stare mai, perché è fuori o in un'altra stanza, va dall'altra: di un muro abbassato si vede proprio la faccia di fuori. In un angolo un arredo largo si sposta quanto basta per starci. Con R lo si gira lo stesso, e resta così finché il muro guarda da quella parte. Una gondola o una cassa, a cui ci si affaccia da due parti, tiene il suo verso. ✅ *Perché:* il punto del pavimento dietro il muro è fuori, e la sagoma era sempre rossa.
@@ -593,7 +600,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Quando le mani lo toccano, sparisce da lì e lo ha chi lo prende.** Va fra le sue braccia in un ottavo di secondo, salendo un po' ad arco, e in 0,4 si raddrizza. Una scatola è uguale davanti e dietro: se è girata dall'altra parte la si tiene così, senza farle fare mezzo giro.
 - **Chi lo posa lo lascia un attimo prima**, così al contatto è già al suo posto. Se le regole dicono che gli resta della merce, riprende quel collo da lì.
 - **Il corpo va dove servono le mani.** Allo scarico si sta a un metro dal collo e le mani arrivano a 70 cm: gli altri 30 li fa il corpo, con un passo avanti prima del contatto e uno indietro dopo. Di più no: il resto lo fa il collo. Verso uno scaffale il passo è al massimo di 6 cm, perché testa e petto arrivano già al bordo delle assi.
-- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. ❓ I posti lontani dalla casella in cui ci si ferma (ME-104) sono anche a due metri e mezzo: da lì il collo arriva volando.
+- **Il tratto dice quale dei sei posti** ([formati.md](formati.md), 4), e chi prende si gira verso quello. Ci si ferma sempre nella casella accanto a quel posto (ME-104), quindi il collo è sempre a un metro.
 - **Così se ne vede sempre uno solo**, e non sparisce né salta: una prova lo segue in ogni fotogramma di ogni lavoro, con le regole vere.
 
 **Il corpo e la mano:**
@@ -606,7 +613,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 - **Un ladro prende come gli altri clienti** (AS-95, fase 3): stessi gesti, stesso passo. Ciò che ha preso non si vede, a meno che stia nel cestino o nel carrello, ed esce senza busta; cammina anche quando lo si insegue (SQ-182). Quando lo si prende (SQ-183) sta fermo, con `idle`: al contatto di `stop` la merce sparisce da lui; a gesto finito ricompare sui ripiani, o a terra se non c'è posto (4.5), e cestino o carrello tornano alla loro postazione. 💡
 - Chi rifornisce a mani nude appoggia il collo a terra accanto a sé, dove si incontrano quattro caselle: alla sua destra e un po' indietro, o a sinistra se lì c'è un muro o un arredo. *Perché lì:* chi cammina passa nel mezzo delle caselle, e non lo tocca mai. ✅ Davanti a un'anta che gira lo mette dalla parte della cerniera, dietro la punta dell'anta aperta: dall'altra parte fa il passo indietro. Se il posto manca ce ne sono altri quattro in fila, fino a proprio dietro di lui. ✅ Una prova guarda con i vertici veri che non lo tocchino né le gambe né l'anta. Da terra alle braccia ci passa in 0,35 secondi, girando intorno a chi lo porta. Quando è vuoto si rimpicciolisce e sparisce. Chi riporta in magazzino la merce di un ripiano (ME-51) apre un collo nello stesso posto, ci mette i pezzi e poi lo prende. ✅ Con un carrello il collo resta sul carrello. La scatola di un ingombrante non tocca mai terra: va dritta sul ripiano. 💡
 - Con un collo in mano, chi fa un altro lavoro lo appoggia a terra accanto a sé e lo riprende alla fine. Mentre corre dietro a un ladro il collo non si vede. 💡
-- **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti, dietro o per un momento in nessun posto lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
+- **Il carrello non gira con chi lo spinge.** Quando il cliente si volta verso lo scaffale il carrello resta dov'era, altrimenti attraverserebbe la merce. Per questo i carrelli sono una serie a parte, con un posto loro. Se stanno davanti o dietro lo decidono le regole ([regole.md](regole.md), 9), e lo dice ogni tratto. 💡 ❓ fase 2
 - **L'anta segue il gesto**, con gli istanti scritti in [modelli.md](modelli.md), 8.5. Se due persone usano la stessa anta vale l'apertura più grande, così nessuno la chiude in faccia all'altro.
 - **L'altezza della persona conta:** chi è alto il 92% ha il braccio più corto. La vista calcola la presa con la sua altezza, e il corpo va avanti di ciò che manca, al massimo 6 cm. ✅
 
@@ -634,7 +641,7 @@ Ogni persona ha **due posti** per i movimenti. Quando cambia, nel primo resta fe
 
 ### 7.7 Incrociarsi senza attraversarsi
 
-Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 succede solo a chi si scambia di posto o passa oltre dopo otto minuti (CL-81). Per le regole va bene. Sullo schermo, però, due corpi uno dentro l'altro sembrano un errore.
+Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo schermo, però, due corpi uno dentro l'altro sembrano un errore.
 
 **La vista fa quello che si fa in una corsia stretta: ci si scosta, ci si mette di profilo e si passa** (AS-145). Strada, tempi e caselle restano quelli delle regole. 💡
 
@@ -642,7 +649,7 @@ Nella fase 1 due persone possono passare dalla stessa casella (CL-78). Dalla 2 s
 2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra i busti, metà per uno: al massimo 35 cm a testa, 28 verso un arredo o un muro ❓.
 3. **Da che parte.** Ognuno dalla parte in cui già si trova. Se vengono proprio di fronte, ognuno tiene la sua destra.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
-5. **Chi prende o paga non si sposta mai:** fa tutto l'altro.
+5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila oggi si scosta ancora: *da costruire* (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
 **Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il carrello, e due persone alle due ante dello stesso frigo.
@@ -662,9 +669,12 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
-**Chi si scosta di una casella e poi torna** (CL-80, fase 2). Con il passo normale si girava di spalle e sembrava andarsene. ✅ Invece le gambe vanno verso la casella libera, all'indietro se è dietro di lui, mentre petto e testa restano verso ciò che aspetta. Per tornare fa lo stesso. ✅ Così si capisce che sta solo facendo passare. Che cosa aspetta è scritto nei suoi due tratti ([formati.md](formati.md), 4).
+**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145): *da costruire*. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
 
-**Chi passa oltre dopo otto minuti** (CL-81, fase 2). Cammina al suo passo e non si ferma mai in mezzo. Ognuno di quelli che incontra gli fa spazio come qui sopra, uno dopo l'altro. Si vede uno che chiede permesso e passa, non un fantasma. ✅ con due persone, ❓ con una fila lunga.
+- **È solo disegno:** tempi, caselle e stato salvato non cambiano, e nel messaggio non si aggiunge niente.
+- **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro. ❓ Quanto lontano, e quanto ci si tocca quando sono in tanti, si vede costruendolo.
+- **Chi arriva non fa saltare chi c'è già:** ognuno tiene il suo punto finché non riparte.
+- **Chi è in fila non si sparge mai:** ha già la sua casella.
 
 ### 7.8 Che cosa si potrebbe sentire
 
@@ -835,7 +845,6 @@ Da scaricare: tutti i modelli a fine fase 5, 6 MB (circa 4,6 stimati, con edific
 | Dare luce e ombra al taglio dei muri | L'ombra è quella del muro intero, e sul taglio disegna dei gradini ✅ | Un colore solo (5.1) |
 | Taglio del muro scuro anche dove c'è un vetro | Sulla facciata le finestre spariscono ✅ | Bordo chiaro (5.1) |
 | Disegnare le persone esattamente dove dicono le regole | Chi si incrocia si attraversa ✅ | Farsi spazio (7.7) |
-| Usare il passo normale per chi si scosta di una casella | Si gira di spalle e sembra andarsene ✅ | Gambe verso la casella, petto e testa verso ciò che aspetta (7.7) |
 | Chiedere un WebP a Safari senza guardare che cosa torna | Un PNG quattro volte più pesante ✅ | Guardare il tipo del risultato (4.6) |
 | Misurare con `gl.finish()` | Non aspetta la scheda: tempi troppo belli ✅ | Leggere un punto con `readPixels` |
 | Misurare con la pagina nascosta | Un fotogramma al secondo ✅ | Pagina in vista, o blocchi |
@@ -861,7 +870,7 @@ Alle Regole, alla pagina e al Sito più niente: ciò che serviva è in [formati.
 | Cifre e parole con il carattere vero, Archivo stretto, a 5 metri | fase 1, sosta sullo stile |
 | Il passo di 2,5 metri al secondo: da vicino è svelto, 3,3 passi al secondo. Manuel lo guarda alla sosta sullo stile. | fase 1 |
 | Prodotti con proporzioni diverse dalla loro forma: la luce sui lati deve restare giusta | fase 1 |
-| Scostarsi e tornare, passare in mezzo a una fila, carrello davanti e dietro; passare accanto a una spesa lasciata a terra in una corsia da una casella | fase 2 |
+| Passare in mezzo a una fila, carrello davanti e dietro; passare accanto a una spesa lasciata a terra in una corsia da una casella | fase 2 |
 | Automobili, carrelli pieni, compagni di un gruppo, bambini di corsa accanto ai genitori, sole che gira | fase 2 |
 | Strisce tratteggiate e frecce del piazzale, viste da 28 e da 90 metri | fase 2 |
 | Fermarsi un po' di lato davanti ai ripiani stretti, prendere da un arredo che si usa da tutti i lati, il nome sul cartellino | fase 2 |

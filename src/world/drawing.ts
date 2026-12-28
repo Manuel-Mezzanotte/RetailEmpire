@@ -38,8 +38,10 @@ import { Prints, SHAPES_SOLD } from './prints'
 import type { Level } from './quality'
 import { LEVELS, seesNear } from './quality'
 import { Renderer } from './renderer'
+import { Room } from './room'
 import { ShopFront } from './shop-front'
 import { ShopSign } from './shop-sign'
+import { StatePlate } from './state-plate'
 import { Signs, countdowns, minutesLeft } from './signs'
 import { slotPicture } from './slot-picture'
 import type { Painter, Scene, Settings } from './stage'
@@ -113,7 +115,7 @@ export class Drawing implements Painter {
     const building = new Building(library.building, palette, wardrobe, () => buildingIn(company())), around = new Surroundings(library.outdoor, palette, wardrobe)
     const cast = library.people && new Cast(renderer.gl, level, library.people, scene.play, furniture, goods, stock, (name, at) => scene.noises.hear(name, at)), truck = new Truck(library.vehicles, palette, wardrobe)
     const things: Things = {
-      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl), icons: new IconCards(renderer.gl),
+      level, palette, wardrobe, light: new Light(level), around, ground: new Ground(level, { texture: around.shade, area: around.shaded }), building, front: new ShopFront(new ShopSign(library.sign, palette, wardrobe), new StatePlate(library.sign, palette, wardrobe)), furniture, parcels: new Parcels(wardrobe, palette, furniture, shapeOf(PARCEL)), prints, goods, stock, tags, truck, cargo: new Cargo(goods, shop.cargo), marks: new Marks(), signs: new Signs(renderer.gl), icons: new IconCards(renderer.gl),
       inHand: new InHand(wardrobe, palette, furniture, building, company, (model) => this.fetching.want(model)),
       cast, outline: new Outline(furniture.recipe, cast?.recipe ?? null, truck.recipe),
     }
@@ -139,6 +141,7 @@ export class Drawing implements Painter {
     this.pave(play, ground)
     building.show(play.shop.structure, this.camera.view.floor)
     front.show(play.shop, companyOf(play.shop), this.camera.view.floor)
+    front.say(play.shop, this.now.language)
     inHand.again()
     tags.again()
     this.floor = this.camera.view.floor
@@ -177,6 +180,7 @@ export class Drawing implements Painter {
       things.goods.repaint()
       this.showFloor(scene, things)
     } else if (change.is === 'price') things.tags.again()
+    else if (change.is === 'shop') things.front.say(scene.play.shop, this.now.language)
     else if (change.is === 'receipt') this.takings.add(change.checkout, change.total)
     else if (change.is === 'structure') {
       things.light.cover(landOf(change.structure.lots))
@@ -212,6 +216,7 @@ export class Drawing implements Painter {
     else if (now.language !== before.language) {
       this.things.prints.draw(now.language)
       this.things.tags.again()
+      this.things.front.say(this.scene.play.shop, now.language)
     }
   }
 
@@ -241,11 +246,13 @@ export class Drawing implements Painter {
   }
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
-  private mark({ play, mark }: Scene, { marks, cast, truck, level, inHand }: Things): void {
+  private readonly room = new Room()
+  private mark({ play, mark, hand }: Scene, { marks, cast, truck, level, inHand }: Things): void {
     const { motion, shop } = play
     marks.clear()
     truck.mark(marks, level.shadow ? TRUCK_DARK.withShadow : TRUCK_DARK.alone)
     inHand.mark(marks)
+    this.room.mark(marks, hand, play.plan)
     for (const { size, x, z } of cast?.standing ?? []) marks.add({ shape: 'blob', x, z, width: BLOB * size, length: BLOB * size, alpha: level.always ? BLOB_DARK.withShadow : BLOB_DARK.alone })
     const owner = play.rows.get(shop.owner()?.who ?? -1)
     if (owner !== undefined) {

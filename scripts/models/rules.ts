@@ -149,12 +149,12 @@ function checkDoubled(model: Model, name: string, shape: Shape): Problem[] {
 
 /** Le parti che ogni persona ha addosso: il nome di un capo comincia con la sua (sezione 8.2). */
 const WORN = ['body', 'hair', 'top', 'pants', 'shoes']
-/** Un capo addosso a una persona intera, da lontano: da solo è aperto in vita o alla caviglia, dove lo copre un altro. */
-export function dressed(model: Model, piece: string): Shape {
+/** Un capo addosso a una persona intera: da solo è aperto in vita o alla caviglia, dove lo copre un altro. */
+export function dressed(model: Model, piece: string, detail: 'near' | 'far' = 'far'): Shape {
   const part = (name: string) => name.split('_')[0]
   const names = [...model.shapes.keys()].filter((name) => name.endsWith('_far')).map((name) => name.slice(0, -4))
   const worn = WORN.map((which) => (part(piece) === which ? piece : names.find((name) => part(name) === which)))
-  return joined([...new Set([piece, ...worn])].flatMap((name) => model.shapes.get(`${name}_far`) ?? []))
+  return joined([...new Set([piece, ...worn])].flatMap((name) => model.shapes.get(`${name}_${detail}`) ?? []))
 }
 function joined(shapes: Shape[]): Shape {
   const index: number[] = []

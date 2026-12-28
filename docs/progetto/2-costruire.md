@@ -262,7 +262,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 
 **CO-50 · 💡 Le persone non bloccano una posa.** Chi sta dove arriva un pacco, un arredo o una porzione di edificio, o dove sparisce il pavimento, si sposta sulla casella libera più vicina da cui può uscire. Si sposta anche chi, da dove si trova, non potrebbe più uscire; lo stesso vale per una spesa abbandonata. Succede a ogni posa, arrivo di un pacco, spostamento, vendita e lavoro sull'edificio. `fase 1 · guida 9`
 
-**CO-124 · 💡 Dove finisce chi viene spostato.** La distanza si conta in righe più colonne, anche attraverso arredi e muri; a parità vince la casella più a nord, poi quella più a ovest. Va bene solo una casella dello stesso piano dove quella persona può andare (CO-12), da cui c'è una via fino a un ingresso e, dalla fase 2, dove non c'è già qualcuno (CL-78); chi un attimo prima era nell'edificio resta dentro, chi era fuori resta fuori. Da lì la persona ricalcola la strada e continua (CO-53). `fase 1 · guida 9`
+**CO-124 · 💡 Dove finisce chi viene spostato.** La distanza si conta in righe più colonne, anche attraverso arredi e muri; a parità vince la casella più a nord, poi quella più a ovest. Va bene solo una casella dello stesso piano dove quella persona può andare (CO-12), e da cui c'è una via fino a un ingresso, anche se lì c'è già qualcuno (CL-78); chi un attimo prima era nell'edificio resta dentro, chi era fuori resta fuori. Da lì la persona ricalcola la strada e continua (CO-53). `fase 1 · guida 9`
 
 **CO-125 · 💡 Una casella chiusa è permessa.** Se le vie di CO-51 restano aperte, un gruppo di caselle può restare chiuso da tutte le parti. Nessuno ci va, non si sporca e non conta nella pulizia (SQ-129). `fase 1 · guida 42`
 
@@ -277,7 +277,7 @@ I trattini e le barre sono muri, i due punti sono porte.
 | Auto | Dalla strada, ogni posto auto già collegato (CO-85), tranne quello che si sta spostando o vendendo; e ritorno | Corsie, secondo il senso (CO-83) |
 | Camion | Dalla strada, lo scarico | Asfalto largo almeno 4 caselle (CO-86) |
 
-**CO-52 · Basta una casella.** Una via per chi va a piedi è aperta se è larga almeno una casella, camminando in quattro direzioni (PA-115). Quanto si rallenta nei passaggi stretti lo dice il cap. 4. `fase 1 · guida 42`
+**CO-52 · Basta una casella.** Una via per chi va a piedi è aperta se è larga almeno una casella, camminando in quattro direzioni (PA-115). In un passaggio stretto non si rallenta: le persone si attraversano (CL-78). `fase 1 · guida 42 · dec. 77`
 
 **CO-53 · Chi cammina cambia strada.** Dopo ogni posa, arrivo di un pacco, spostamento, vendita o lavoro tutti ricalcolano subito il percorso. `fase 1 · guida 42`
 
@@ -643,7 +643,7 @@ Tre posti auto in (4, 8), (4, 11) e (4, 14), con il davanti a ovest, sono colleg
 | 23 | CO-01, CO-02, CO-46 | Il confronto fra uno scaffale grande e due piccoli: ME-E2. L'attrattiva: cap. 4 |
 | 25 | CO-47, CO-78, CO-79, CO-134, CO-110, CO-111, CO-121, CO-122 | Quale modello conviene: è un consiglio, va nel manuale (cap. 8) |
 | 26 | CO-112–CO-121 | – |
-| 42 | CO-51–CO-53, CO-125 | Che cosa succede con 1, 2, 3 o 4 caselle, chi cede il passo e l'effetto sul parcheggio: cap. 4 |
+| 42 | CO-51–CO-53, CO-125 | Quanto conta la larghezza delle corsie, e l'effetto sul parcheggio: cap. 4 |
 | 60 | CO-14–CO-18, CO-126, CO-81–CO-93, CO-129 | I prezzi dei singoli pezzi: catalogo |
 | 118 | CO-22 | La costruzione in serie: resta fuori anche da qui (dec. 40) |
 | Altre | CO-123 (7 e 26), CO-82, CO-83, CO-86, CO-87 (47), CO-105 (54 e 55), CO-09 (58), CO-38 (59), CO-108, CO-107 (84), CO-91 (87), CO-77 (28 e 97) | – |

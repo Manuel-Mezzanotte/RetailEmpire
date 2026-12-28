@@ -16,7 +16,7 @@ export const account: Examples<AccountPage> = {
     receipts: 40, without: 11, closing: 1,
     causes: [
       { cause: 'missing', product: 'fresh-milk', customers: 5, goTo: { furniture: 1_042 } },
-      { cause: 'price', product: 'rice', customers: 3, goTo: { page: { page: 'product', of: 'rice' } } },
+      { cause: 'price', product: 'rice', customers: 3, goTo: { page: { page: 'prices', of: 'rice' } } },
       // non ha un ripiano in sala: si apre la sua scheda (CL-98)
       { cause: 'missing', product: 'fresh-pasta', customers: 2, goTo: { page: { page: 'product', of: 'fresh-pasta' } } },
     ],

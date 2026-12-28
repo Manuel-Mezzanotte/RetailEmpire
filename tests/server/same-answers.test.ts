@@ -3,6 +3,7 @@
 // ventimila storie con quello finto, e quelle storie valgono solo se quello vero dice le stesse cose.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { FORMAT } from '../../src/server/saves/shapes'
 import { SAVE_HEADER, type SlotNumber, type Uuid } from '../../src/shared/saves'
 import { createFakeServer } from '../../src/stand-in/server'
 import { type Bytes, code, envelope, PICTURE, type RealSite, sent, VIA_ROMA, withSite } from './real-site'
@@ -99,7 +100,7 @@ type Header = Parameters<typeof envelope>[1]
 const WRONG: readonly ((save: number) => Bytes)[] = [
   () => Uint8Array.of(1, 2, 3),
   (save) => envelope(save).slice(0, -1),
-  (save) => envelope(save, { summary: { ...VIA_ROMA, format: 2 } }),
+  (save) => envelope(save, { summary: { ...VIA_ROMA, format: FORMAT + 1 } }),
   (save) => envelope(save, { more: 1 } as Header),
   (save) => envelope(save, { summary: { ...VIA_ROMA, more: 1 } as NonNullable<Header>['summary'] }),
   (save) => envelope(save, { kept: undefined }),
