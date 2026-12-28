@@ -33,7 +33,7 @@ import { come } from './visits'
 /** Le pagine finte, con quelle che per ora hanno solo gli esempi. */
 const FAKE = { ...PAGES, ...EXAMPLES }
 /** Quelle che le regole non sanno ancora riempire: chi ne scrive una la toglie da qui e la aggiunge alla prova qui sotto. */
-const NOT_YET: readonly (keyof typeof FAKE)[] = ['skipped']
+const NOT_YET: readonly (keyof typeof FAKE)[] = []
 
 /** Una partita nuova con tanti soldi quanti ne servono. */
 function shopWithBalance(balance: number): State {
@@ -73,6 +73,18 @@ function laterShop(): State {
   receipt(state, [line('rice', 1)])
   return state
 }
+/** La mattina dopo un salto: la sera prima è arrivato di tutto, e il proprietario ha montato uno scaffale. In sala qualcosa c'è già, così il primo avviso è quello di mezzanotte. */
+function nightShop(): State {
+  const state = newShop(), shelf = put(state, ['wall-shelf-small', 11, 2, S], 'parcel')
+  toShelf(state, owned(state, ['wall-shelf-small', 8, 2, S]), 1, 'salt', 1)
+  advance(state, 21 * 60_000)
+  put(state, ['fridge-single-door', 4, 2, S], 'ghost')
+  onTheWay(state, 60, [['rice', 10], ['fresh-milk', 24]])
+  must(state, work({ kind: 'build', furniture: shelf }))
+  must(state, { do: 'time.skip', before: 0 })
+  advance(state, state.now + 11 * 60_000)
+  return state
+}
 
 type Compared = readonly (readonly [aspect: keyof typeof FAKE, page: PageBase | null])[]
 test('ogni pagina vera ha gli stessi campi di quella finta', () => {
@@ -109,15 +121,16 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   ]
   const checkout = read(crowded, 'furniture', till), who = ownerOf(crowded).id
   for (const work of [{ kind: 'serve', station: till }, { kind: 'restockProduct', product: 'rice' }] as const) crowded.tasks.push({ id: newId(crowded), work, who, trip: null, toFill: [] })
-  const all: readonly (readonly [State, Compared])[] = [[state, real], [later, money], [bare, building], [crowded, [['checkout', checkout], ['tasks', read(crowded, 'tasks')]]]]
+  // una notte saltata: è arrivata della merce e un frigo, e il proprietario ha montato uno scaffale
+  const night = nightShop()
+  const all: readonly (readonly [State, Compared])[] = [[night, [['skipped', read(night, 'skipped')]]], [state, real], [later, money], [bare, building], [crowded, [['checkout', checkout], ['tasks', read(crowded, 'tasks')]]]]
   assert.deepEqual([...all.flatMap(([, pages]) => pages.map(([aspect]) => aspect)), ...NOT_YET].sort(), Object.keys(FAKE).sort(), 'ce ne sono tante quante quelle finte')
   for (const page of NOT_YET) assert.throws(() => read(state, page), `«${page}» ormai c'è: va confrontata anche lei`)
   for (const [its, pages] of all) for (const [aspect, page] of pages) {
     // gli avvisi non sono appena nati: la riga sotto la campana è vuota, come nell'esempio senza avvisi
     const fake = aspect === 'bar' ? { ...FAKE.bar.full, bell: { ...FAKE.bar.full.bell, fresh: [] } } : FAKE[aspect].full
     // un preventivo con l'avviso, e la vendita dell'ultimo scaffale, hanno un testo dove di solito c'è `null`
-    // le ore a cui saltare arrivano con il salto
-    const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1').replace(/^skips\[\].*/, 'skips')))]
+    const fields = (one: unknown) => [...new Set(fieldsOf(one).map((field) => field.replace(/^(quote\.short|last): .*/, '$1')))]
     assert.deepEqual(fields(page), fields(fake), aspect)
     assert.equal(page!.page, fake.page)
     assert.equal(page!.at, its.now)

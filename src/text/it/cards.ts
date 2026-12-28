@@ -197,6 +197,7 @@ export const cards = {
       'owner.putBack': ({ product }) => `Stai rimettendo a posto: ${nameOf(product).it}.`,
       'owner.store': ({ product }) => `Stai portando in magazzino: ${nameOf(product).it}.`,
       'owner.serve': ({ furniture }) => `Stai servendo: ${furnitureName(furniture, 'it')}.`,
+      'owner.finishing': ({ furniture }) => `Stai finendo lo scontrino: ${furnitureName(furniture, 'it')}.`,
       'dock.holding': ({ crates }) =>
         plural(crates, '1 collo è rimasto sul camion: fai posto e scende da solo.', `${count(crates)} colli sono rimasti sul camion: fai posto e scendono da soli.`),
       'dock.full': 'Lo scarico è pieno.',

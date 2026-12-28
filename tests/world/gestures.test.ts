@@ -24,7 +24,7 @@ function play(seconds: number, motion: Motion, hold?: number): number[] {
   return Array.from({ length: Math.ceil(seconds / FRAME) + 1 }, (_, i) => gesturePoint(Math.min(seconds, i * FRAME), motion, times))
 }
 
-test('decisione 65: con abbastanza tempo nessun gesto va più svelto del naturale', () => {
+test('AS-96: con abbastanza tempo nessun gesto va più svelto del naturale', () => {
   for (const [name, motion] of [['prendere', TAKE], ['aprire e prendere', DOOR]] as const) {
     const natural = FRAME / motion.seconds
     for (let seconds = motion.seconds * (motion.canStopAt ?? 1); seconds < 20; seconds += 0.13) {
@@ -38,7 +38,7 @@ test('decisione 65: con abbastanza tempo nessun gesto va più svelto del natural
   }
 })
 
-test('decisione 65: se il tempo avanza si finisce il gesto e si aspetta fermi, non si va al rallentatore', () => {
+test('AS-96: se il tempo avanza si finisce il gesto e si aspetta fermi, non si va al rallentatore', () => {
   const points = play(2.4, TAKE)
   // mai sotto l'80% della velocità naturale: 1,4 secondi ne durano al massimo 1,75
   assert.ok(Math.abs(points[Math.ceil(1.75 / FRAME)] - 1) < 1e-6)
@@ -51,7 +51,7 @@ test('decisione 65: se il tempo avanza si finisce il gesto e si aspetta fermi, n
   assert.deepEqual([timesIn(3.98, DOOR).count, timesIn(4, DOOR).count, timesIn(4, DOOR).until], [1, 2, 1])
 })
 
-test('decisione 65: chi lavora più svelto accelera di poco; con ancora meno tempo il gesto si taglia, non corre', () => {
+test('AS-96: chi lavora più svelto accelera di poco; con ancora meno tempo il gesto si taglia, non corre', () => {
   assert.ok(Math.abs(timesIn(1.12, TAKE).speed - 1) < 1e-9)
   // il dipendente più svelto lavora al 152%: un minuto e mezzo gli dura 0,99 secondi
   const quickest = timesIn(1.5 / 1.52, TAKE).speed
@@ -192,7 +192,7 @@ test('AS-99: da un movimento all’altro la posa non salta mai, nemmeno ricominc
   assert.ok(worst < 5, `${where} la mano fa ${worst.toFixed(1)} metri al secondo`)
 })
 
-test('decisione 65: in tre minuti di negozio nessuna mano fa uno scatto, e nessuno cammina più svelto del suo passo', async () => {
+test('AS-96: in tre minuti di negozio nessuna mano fa uno scatto, e nessuno cammina più svelto del suo passo', async () => {
   const shop = await runningShop(), model = await diskModels().people()
   assert.ok(model)
   const bodies = bodiesOf(shop.cast, model), { motion, rows } = shop.play, before = new Map<number, readonly (readonly number[])[]>()
@@ -220,7 +220,7 @@ test('decisione 65: in tre minuti di negozio nessuna mano fa uno scatto, e nessu
 })
 
 test('negozio-3d, 7.5: un’anta usata da due vale l’apertura più grande, e da sola si chiude piano', () => {
-  const doors = new Doors(), now = new Map<string, number>(), tick = (): void => doors.update(FRAME, (slot, part, much) => now.set(`${slot}:${part}`, much))
+  const doors = new Doors(), now = new Map<string, number>(), opened: number[] = [], tick = (): void => doors.update(FRAME, (slot, part, much) => now.set(`${slot}:${part}`, much), (slot) => opened.push(slot))
   doors.want(7, 1, 0.4)
   doors.want(7, 1, 0.9)
   doors.want(7, 2, 0.2)
@@ -236,6 +236,11 @@ test('negozio-3d, 7.5: un’anta usata da due vale l’apertura più grande, e d
   now.clear()
   tick()
   assert.equal(now.size, 0, 'un’anta chiusa non si riscrive più')
+  // la guarnizione si stacca una volta sola per anta, quando era chiusa
+  assert.deepEqual(opened, [7, 7])
+  doors.want(7, 2, 0.1)
+  tick()
+  assert.deepEqual(opened, [7, 7, 7])
 })
 
 test('ME-04: sul ripiano si vede il numero delle regole, più o meno ciò che le mani hanno già mosso', () => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { Action } from '@/shared/frame'
 import { ACTION } from '@/shared/frame'
 import { Motion, turnBetween } from '../../src/world/motion'
 import { segment } from './shop'
@@ -126,6 +127,19 @@ test('negozio-3d, 7.3: di quattro tratti in attesa non se ne perde nessuno; il q
   assert.equal(motion.lost, 0)
   motion.push(row, walk(0, 5, 0, 6, 2), 0, 0)
   assert.equal(motion.lost, 1)
+})
+
+test('negozio-3d, 5.1: di chi cammina si sa quanto gli manca a un passaggio, e se attraverserà una riga; dopo un gesto non si sa più', () => {
+  const motion = new Motion(), row = motion.add(), step = (action: Action, fromX: number, fromZ: number, toX: number, toZ: number, start: number, end: number): void => { motion.push(row, segment(1, { action, fromX, fromZ, toX, toZ, start, end }), 0, 0) }
+  step(ACTION.walk, 0, 0, 3, 0, 1, 2)
+  step(ACTION.walk, 3, 0, 3, 4, 2, 3)
+  // un passaggio in un muro da nord a sud, a due metri; uno in un muro da ovest a est, a quattro in tutto
+  assert.deepEqual([motion.untilCrossing(row, 2, 0, 0.5, false), motion.untilCrossing(row, 3, 1, 0.5, true)], [2, 4])
+  assert.deepEqual([motion.untilCrossing(row, 2, 0.8, 0.5, false), motion.untilCrossing(row, 5, 0, 0.5, false)], [Infinity, Infinity], 'di fianco, o più in là')
+  assert.deepEqual([[2, -1, 2, 1], [2, 1, 2, 3], [2, 2, 4, 2], [4, 2, 6, 2], [-1, -1, -1, 1]].map(([x1, z1, x2, z2]) => motion.willCross(row, x1, z1, x2, z2)), [true, false, true, false, false])
+  step(ACTION.take, 3, 4, 3, 4, 3, 5)
+  step(ACTION.walk, 3, 4, 3, 8, 5, 6)
+  assert.deepEqual([motion.untilCrossing(row, 3, 6, 0.5, true), motion.willCross(row, 2, 6, 4, 6)], [Infinity, false])
 })
 
 test('AS-100: ci si gira in fretta ma non di colpo, e sempre dalla parte più corta', () => {

@@ -452,7 +452,7 @@ export interface ShelfCard {
 | `orders` | – | Una riga per consegna (SC-79). Con `left` a 0 la merce è arrivata, ma aspetta sul camion (ME-35) |
 | `stockroom` | – | I prodotti e gli scaffali del retro insieme: passare dagli uni agli altri (SC-81) non chiede niente |
 | `product` | `of`, il prodotto | Dov'è la merce (ME-09, ME-10) e i suoi ripiani. In `coming` una consegna la cui ora è già passata aspetta sul camion (ME-35). «Rifornisci tutti» manda `restockProduct`. `null` se `of` non è una merce che si può comprare |
-| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. In cima ciò che non ha ancora un ripiano, o un modulo: `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio. Ciò che non va ha il suo motivo, in fondo (SC-61) |
+| `assign` | `of`, l'arredo; `shelves`, i ripiani scelti | `shelves` e `product` sono quelli di `shelf.assign`. I prodotti sono sempre nell'ordine del catalogo. Di quelli che non hanno ancora un ripiano, o un modulo, `waiting` sono i pezzi che il negozio ha già, `arriving` quelli in viaggio; degli altri sono 0. Ciò che non va ha il suo motivo, in fondo (SC-61) |
 | `sale` | `of`, l'arredo | `value` è quello di `furniture.sell`. `goods` dice dove finisce ogni prodotto, `withoutShelf` chi resta senza un posto (CO-71) |
 | `notices` | `show`: niente, o `week` | Da sistemare o da leggere; con `week` gli ultimi sette giorni, anche quelli risolti (SC-124) |
 | `dock`, `truck`, `owner` | – | Tre schede: di ognuno ce n'è uno solo, quindi senza `of`. Quella del camion diventa `null` quando se ne va, e si chiude. In quella dello scarico `coming` dice che il proprietario sta già portando dentro i colli: la riga prende il posto di «Porta in magazzino» (SC-57). La chiede anche la scheda di uno scaffale del retro, che dice quanti colli aspettano lì (ME-46) |
@@ -461,8 +461,8 @@ export interface ShelfCard {
 
 | Pagina | Si chiede con | Da sapere |
 |---|---|---|
-| `opening` | – | La finestrella che scende dallo stato (SC-133). `week` è quello di `shop.hours`: per cambiare un giorno si rimandano tutti e sette. Di «Apri ora» e «Chiudi ora» uno è sempre `impossible`. Se non si può saltare `skips` è vuoto, e il motivo di `can.skip` si legge al suo posto (PA-85) |
-| `skipped` | – | L'ultimo salto da quando si è aperta la partita, se no `null`. Non si salva 💡: *perché* appena si riprende a giocare non serve più. Mentre il tempo corre ci sono invece i messaggi `skipping` (sezione 9) |
+| `opening` | – | La finestrella che scende dallo stato (SC-133). `week` è quello di `shop.hours`: per cambiare un giorno si rimandano tutti e sette. Di «Apri ora» e «Chiudi ora» uno è sempre `impossible`. Se non si può saltare `skips` è vuoto, e il motivo di `can.skip` si legge al suo posto (PA-85). Se si può, le righe sono sempre quattro: una già passata è spenta, e i suoi numeri sono zero. `skip.passed` arriva solo come risposta al comando |
+| `skipped` | – | L'ultimo salto da quando si è aperta la partita, se no `null`. Non si salva 💡: *perché* appena si riprende a giocare non serve più. `notices` sono gli avvisi nati mentre il tempo correva e non ancora risolti, nell'ordine della campana. Mentre il tempo corre la pagina non cambia: ci sono i messaggi `skipping` (sezione 9) |
 | `level` | – | La finestrella di SC-29. In `sources` c'è solo ciò che dà esperienza nella fase in cui si gioca |
 | `prices` | – | L'elenco intero, reparto dopo reparto, come `order`. Non ha `can`: «Torna al consigliato» c'è se `price` è diverso da `advised`, e una cifra che non va la rifiuta `price.set` (SO-04). Il margine lo calcola la pagina con `margin(price, cost)`, da `src/shared/money.ts`, perché deve cambiare mentre si scrive |
 | `account` | `of`, il giorno; senza, oggi | Le righe di SO-34 arrivano già con il segno: ciò che toglie è sotto zero. `without` è la somma di `causes` e di `closing`. In `causes` c'è una voce per ogni motivo e prodotto, e `goTo` è il suo «Portami lì» (CL-98): il ripiano, la scheda del prodotto o, per un prezzo, `{ page: 'prices', of }`, cioè la sua riga in «Prezzi» (SC-161). `lost` è quanto valevano le loro liste, tutte insieme (CL-55); `null` se qualcuno di loro era uscito prima che si contasse, in una partita del formato 2 o di prima. `moment` è la fotografia dell'ultimo (CL-99), nel minuto `at`. Se il prodotto mancava dice il ripiano che ha guardato, `null` se in sala non ne ha uno, i pezzi in magazzino e allo scarico, e che cosa stava facendo il proprietario. Se costava troppo, il prezzo che ha visto e fino a quanto avrebbe pagato. Dopo sette giorni è `null`, come le righe del registro |
@@ -509,6 +509,7 @@ export interface ShelfCard {
 | `owner.build` | `furniture` | «Stai montando: Scaffale a parete piccolo 2.» 💡 |
 | `owner.restock`, `owner.takeBack`, `owner.putBack`, `owner.store` | `product`: quello di questo viaggio | «Stai rifornendo: Burro.», «Stai riportando indietro: Burro.», «Stai rimettendo a posto: Burro.», «Stai portando in magazzino: Burro.» 💡 |
 | `owner.serve` | `furniture`: la cassa | «Stai servendo: Cassa 1.» Anche mentre ci va, e senza nessuno in fila (PA-34) 💡 |
+| `owner.finishing` | `furniture`: la cassa | «Stai finendo lo scontrino: Cassa 1.» Gli si è detto di fermarsi, o di fare altro, a metà di uno scontrino: prima lo finisce (PA-33) 💡 |
 | `dock.holding` | `crates`: quelli rimasti sul camion | Lo scarico, il primo che vale: «2 colli sono rimasti sul camion: fai posto e scendono da soli.» |
 | `dock.full` | – | «Lo scarico è pieno.» 💡 |
 | `dock.crates` | `crates` | «Qui ci sono 5 colli.» 💡 |
@@ -939,7 +940,7 @@ export type WorldEvent =
       | { is: 'held'; what: Held; at: Place | Edge | null; why: Reason | null   // la sagoma ha cambiato casella o verso
           replaces?: { piece: CatalogId; back: Cents }; after?: Cents }    // solo un pezzo di muro: che cosa copre; il saldo dopo, con ciò che torna
       | { is: 'place'; what: Held; at: Place | Edge; again: boolean }      // un clic su una sagoma verde; again: con Maiusc (CO-42)
-      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint | null }
+      | { is: 'brush'; spots: readonly PaintSpot[] } | { is: 'tint'; tint: Tint }
     ))
 ```
 
@@ -949,7 +950,8 @@ export type WorldEvent =
 - **Dopo un sì il mondo tiene ciò che mostrava** finché non arriva il cambiamento vero, anche se la mano è già vuota. *Perché:* passa circa un decimo di secondo, e si rivedrebbe per un attimo com'era prima.
 - **I tasti li ascolta la pagina** (`src/ui/keys.ts`), il mouse sul negozio il mondo. *Perché:* solo la pagina sa se si sta scrivendo in una casella (SC-166).
 - **`flyTo` porta la cosa cercata in mezzo alla parte libera** dello schermo, che il mondo conosce da `covered`. *Perché:* al centro dello schermo finirebbe sotto la scheda. Da solo `covered` non sposta la vista: la fa scivolare solo se la scheda copre ciò che è scelto (AS-59).
-- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti (AS-54): `view` non serve.
+- **I muri si alzano da soli** con in mano un pezzo di muro o il pennello delle pareti, e con `preview({ remove })` (AS-54, AS-142): `view` non serve.
+- **Con il pennello `held` arriva solo per un no:** un clic su un pavimento che non si dipinge dà `at: null` e il motivo, `paint.outdoors`, una volta per clic. La pagina lo mostra lì accanto, come ogni altro rifiuto, e lo toglie da sola. *Perché non passandoci sopra:* girando la vista con il pennello in mano la frase comparirebbe di continuo. 💡
 - **`over` e `held` arrivano al massimo una volta per fotogramma.** `over` arriva di nuovo anche con il mouse fermo, se cambia ciò che se ne dice, per esempio quanti pezzi restano. La pagina scrive posto e parole direttamente nel riquadro, senza passare da React.
 - **Un clic su un'icona è un clic sulla cosa da sistemare** (AS-103): `pick` con l'arredo e, se manca la merce, con il ripiano. Un clic sul pavimento, nella fase 1, chiude solo la scheda.
 - **Gli indirizzi di `draw` sono dello studio:** la pagina li mostra e basta. La stessa domanda dà lo stesso indirizzo. Quando cambia l'insegna, un colore o la lingua, lo studio libera quello vecchio appena il nuovo è pronto; `close` li libera tutti. *Perché:* un'immagine non liberata resta in memoria, e in «Nuova partita» ne nasce una a ogni lettera del nome.

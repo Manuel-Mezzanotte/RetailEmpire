@@ -1,0 +1,237 @@
+{
+ "furniture": {
+  "checkout-compact": {
+   "width": 1,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "front",
+   "staff": "back",
+   "shelves": 1
+  },
+  "cold-storage-rack": {
+   "width": 2,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "none",
+   "staff": "front",
+   "shelves": 2
+  },
+  "fridge-double-door": {
+   "width": 2,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "front",
+   "staff": "front",
+   "shelves": 10
+  },
+  "fridge-single-door": {
+   "width": 1,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "front",
+   "staff": "front",
+   "shelves": 5
+  },
+  "gondola-small": {
+   "width": 2,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "both",
+   "staff": "both",
+   "shelves": 2
+  },
+  "parking-space": {
+   "width": 3,
+   "depth": 5,
+   "stands": "yard",
+   "customers": "none",
+   "staff": "none",
+   "shelves": 0
+  },
+  "sidewalk": {
+   "width": 1,
+   "depth": 1,
+   "stands": "yard",
+   "customers": "none",
+   "staff": "none",
+   "shelves": 0
+  },
+  "storage-rack-small": {
+   "width": 1,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "none",
+   "staff": "front",
+   "shelves": 2
+  },
+  "wall-shelf-large": {
+   "width": 2,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "front",
+   "staff": "front",
+   "shelves": 1
+  },
+  "wall-shelf-small": {
+   "width": 1,
+   "depth": 1,
+   "stands": "floor",
+   "customers": "front",
+   "staff": "front",
+   "shelves": 1
+  },
+  "structure-door": {
+   "width": 2,
+   "depth": 0
+  },
+  "structure-flat-roof": {
+   "width": 1,
+   "depth": 1
+  },
+  "structure-floor": {
+   "width": 1,
+   "depth": 1
+  },
+  "structure-interior-door": {
+   "width": 1,
+   "depth": 0
+  },
+  "structure-partition": {
+   "width": 1,
+   "depth": 0
+  },
+  "structure-store-sign": {
+   "width": null,
+   "depth": null
+  },
+  "structure-wall": {
+   "width": 1,
+   "depth": 0
+  },
+  "structure-wall-with-large-window": {
+   "width": 2,
+   "depth": 0
+  },
+  "structure-wall-with-window": {
+   "width": 1,
+   "depth": 0
+  },
+  "structure-window": {
+   "width": 1,
+   "depth": 0
+  }
+ },
+ "crates": {
+  "butter": 20,
+  "couscous": 12,
+  "cream": 16,
+  "eggs": 12,
+  "flour": 12,
+  "fresh-milk": 24,
+  "fresh-pasta": 12,
+  "lactose-free-milk": 12,
+  "mozzarella": 12,
+  "olive-oil": 12,
+  "penne": 24,
+  "polenta": 12,
+  "pudding": 20,
+  "rice": 10,
+  "ricotta": 12,
+  "salt": 20,
+  "spaghetti": 20,
+  "sugar": 12,
+  "vinegar": 12,
+  "yogurt": 20,
+  "paper-bags": 100
+ },
+ "holds": {
+  "checkout-compact": {
+   "paper-bags": 500
+  },
+  "cold-storage-rack": {
+   "butter": 250,
+   "cream": 200,
+   "eggs": 80,
+   "fresh-milk": 80,
+   "fresh-pasta": 125,
+   "lactose-free-milk": 80,
+   "mozzarella": 200,
+   "pudding": 200,
+   "ricotta": 166,
+   "yogurt": 200
+  },
+  "fridge-double-door": {
+   "butter": 25,
+   "cream": 20,
+   "eggs": 8,
+   "fresh-milk": 8,
+   "fresh-pasta": 12,
+   "lactose-free-milk": 8,
+   "mozzarella": 20,
+   "pudding": 20,
+   "ricotta": 16,
+   "yogurt": 20
+  },
+  "fridge-single-door": {
+   "butter": 25,
+   "cream": 20,
+   "eggs": 8,
+   "fresh-milk": 8,
+   "fresh-pasta": 12,
+   "lactose-free-milk": 8,
+   "mozzarella": 20,
+   "pudding": 20,
+   "ricotta": 16,
+   "yogurt": 20
+  },
+  "gondola-small": {
+   "couscous": 35,
+   "flour": 35,
+   "olive-oil": 23,
+   "penne": 35,
+   "polenta": 35,
+   "rice": 35,
+   "salt": 43,
+   "spaghetti": 35,
+   "sugar": 35,
+   "vinegar": 28
+  },
+  "storage-rack-small": {
+   "couscous": 100,
+   "flour": 100,
+   "olive-oil": 66,
+   "penne": 100,
+   "polenta": 100,
+   "rice": 100,
+   "salt": 125,
+   "spaghetti": 100,
+   "sugar": 100,
+   "vinegar": 80,
+   "paper-bags": 1000
+  },
+  "wall-shelf-large": {
+   "couscous": 80,
+   "flour": 80,
+   "olive-oil": 53,
+   "penne": 80,
+   "polenta": 80,
+   "rice": 80,
+   "salt": 100,
+   "spaghetti": 80,
+   "sugar": 80,
+   "vinegar": 64
+  },
+  "wall-shelf-small": {
+   "couscous": 30,
+   "flour": 30,
+   "olive-oil": 20,
+   "penne": 30,
+   "polenta": 30,
+   "rice": 30,
+   "salt": 37,
+   "spaghetti": 30,
+   "sugar": 30,
+   "vinegar": 24
+  }
+ }
+}

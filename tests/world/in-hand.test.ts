@@ -6,7 +6,7 @@ import type { Mesh } from 'three'
 import type { Cell, Edge, Facing } from '../../src/shared/basics'
 import { lot } from '../../src/shared/basics'
 import type { FurnitureLook } from '../../src/shared/frame'
-import type { Held } from '../../src/shared/world'
+import type { Held, Preview } from '../../src/shared/world'
 import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Furniture } from '../../src/world/furniture'
 import { Hand } from '../../src/world/hand'
@@ -37,12 +37,13 @@ function workshop({ things = [], models = library, verdict = { why: null } }: { 
   for (const { slot, now } of shop.furniture.values()) standing.put(slot, now)
   standing.update(true, 0)
   building.show(shop.structure, 0)
-  const inHand = new InHand(wardrobe, palette, standing, building, company, (model) => needed.push(model)), scene = { play: { shop }, hand } as unknown as Scene
+  const inHand = new InHand(wardrobe, palette, standing, building, company, (model) => needed.push(model)), scene = { play: { shop }, hand, preview: null } as unknown as Scene
   const update = (floor = 0): boolean => inHand.update(scene, floor)
   /** Prende in mano una cosa e la porta in un posto. */
   const point = (what: Held | null, at: Cell | Edge | null, facing: Facing = 2, says = verdict): boolean => { hand.hold(null, facing); hand.hold(what, facing); hand.point(at); hand.judged(says); return update() }
+  const trying = (preview: Preview | null): boolean => { scene.preview = preview; return update() }
   const marks = (): Mark[] => { const list: Mark[] = []; inHand.mark({ add: (mark: Mark) => list.push(mark) } as unknown as Marks); return list }
-  return { palette, shop, hand, standing, building, inHand, needed, update, point, marks }
+  return { palette, shop, hand, standing, building, inHand, needed, update, point, trying, marks }
 }
 const color = (mesh: Mesh): Mesh => mesh.parent?.children.at(-1) as Mesh
 const ghosts = (group: { readonly children: readonly unknown[] }): Mesh => color(group.children[0] as Mesh)
@@ -164,6 +165,20 @@ test('AS-28: la sagoma di un pezzo di muro è un muro al suo posto, verde o ross
   assert.deepEqual(boxOf(ghosts(inHand.group)), [52, 54, 76.99, 77.17])
   point({ piece: 'structure-window' }, { ...lot(5, 12), side: 'north' }, 2, { why: { code: 'placement.wallNeeded' } } as unknown as Verdict)
   assert.deepEqual(looksIn(ghosts(inHand.group)), [RED])
+})
+
+test('SC-45: ciò che si demolirebbe è rosso, tutto intero anche se si indica la sua metà, e sotto non c’è più; con un no torna com’era', () => {
+  const { trying, inHand, building } = workshop(), edge = (col: number): Edge => ({ ...lot(col, 12), side: 'north' }), wall = trianglesAt(building, 5, 12), door = trianglesAt(building, 11, 12, 2)
+  assert.equal(trying({ remove: edge(12) }), true)
+  // la porta va dalla colonna 11 alla 12
+  assert.deepEqual(boxOf(ghosts(inHand.group)).slice(0, 2), [58, 60])
+  assert.deepEqual(looksIn(ghosts(inHand.group)), [RED])
+  assert.deepEqual([trianglesAt(building, 5, 12), trianglesAt(building, 11, 12, 2)], [wall, 0])
+  assert.equal(trying(null), true)
+  assert.deepEqual([trianglesAt(building, 11, 12, 2), inHand.group.visible && ghosts(inHand.group)?.visible], [door, false])
+  // dove non c'è un muro non c'è niente da togliere, e provando una tinta nemmeno
+  assert.equal(trying({ remove: { ...lot(5, 5), side: 'north' } }), false)
+  assert.equal(trying({ spots: [{ floor: lot(5, 5) }], tint: 12 }), false)
 })
 
 test('TECNICA, 14: se il modello di ciò che si ha in mano deve ancora arrivare lo si chiede, e la sagoma compare appena c’è', async () => {

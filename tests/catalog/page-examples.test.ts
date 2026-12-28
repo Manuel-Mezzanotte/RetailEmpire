@@ -98,14 +98,15 @@ test('formati.md, 6: la scheda del latte ha le 48 bottiglie di ME-E4', () => {
   assert.deepEqual([product.empty.coming, product.empty.shelves, product.empty.can.restock], [[], [], hidden])
 })
 
-test('formati.md, 6: in «Assegna prodotto» ogni prodotto sta in un elenco solo, e prima viene quello che aspetta un ripiano', () => {
-  for (const [{ model, shelves, choices, unfit }, first] of [[assign.full, 2], [assign.empty, 0]] as const) {
-    const all = [...choices, ...unfit].map((one) => one.product)
-    assert.deepEqual([all.length, new Set(all).size], [20, 20])
-    assert.equal(choices.findIndex(({ waiting, arriving }) => waiting + arriving === 0), first)
+test('formati.md, 6: in «Assegna prodotto» ogni prodotto sta in un elenco solo, nell’ordine del catalogo, anche quello che aspetta un ripiano', () => {
+  const all = order.full.items.map(({ product }) => product)
+  for (const { model, shelves, choices, unfit } of [assign.full, assign.empty]) {
+    const both = [...choices, ...unfit].map((one) => one.product)
+    assert.deepEqual([both.length, new Set(both).size], [20, 20])
+    for (const some of [choices, unfit]) assert.deepEqual(some.map(({ product }) => product), all.filter((product) => some.some((one) => one.product === product)))
     for (const one of choices) assert.equal(one.holds, shelves.length * holds(getFurniture(model).space, one.product))
   }
-  assert.deepEqual(assign.full.choices.slice(0, 2), [{ product: 'ricotta', waiting: 0, arriving: 12, holds: 16 }, { product: 'fresh-pasta', waiting: 12, arriving: 12, holds: 12 }])
+  assert.deepEqual(assign.full.choices.filter(({ waiting, arriving }) => waiting + arriving > 0), [{ product: 'ricotta', waiting: 0, arriving: 12, holds: 16 }, { product: 'fresh-pasta', waiting: 12, arriving: 12, holds: 12 }])
   // nel frigo la pasta secca no, sullo scaffale il latte no: ognuno con il suo motivo (ME-102)
   assert.deepEqual(assign.full.unfit.find((one) => one.product === 'spaghetti')?.why, { code: 'shelf.wrongShape', product: 'spaghetti' })
   assert.equal(assign.empty.choices.length, 10)

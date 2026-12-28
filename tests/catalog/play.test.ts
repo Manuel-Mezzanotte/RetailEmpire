@@ -85,6 +85,11 @@ test('TECNICA 8: un caso si rifà dalle sue mosse, da una partita nuova o dall�
   assert.match(replayed({ saved: JSON.stringify(pack(state)), start: null, moves: [], now: 490_000, message: 'prova' }), /giorno 1, lunedì, 08:00[^]*Nessun errore fino a giorno 1, lunedì, 08:11/)
 })
 
+test('TECNICA 8: un caso con un salto a metà si rifà fino in fondo, e le mosse dopo restano ai loro istanti', () => {
+  const night = { at: 420_000, command: { do: 'time.skip', before: 30 } } as const, found = { saved: null, start: START, now: 460_000, message: 'prova' }
+  assert.match(replayed({ ...found, moves: [night, { ...walk, at: 450_000 }] }), /"time\.skip"[^]*\nfatto\n[^]*07:30\ngiorno 1, lunedì, 07:30\n> \{"do":"owner\.go"[^]*\nfatto\n[^]*Nessun errore fino a giorno 1, lunedì, 07:41/)
+})
+
 test('TECNICA 8: se l’errore c’è ancora, rifare il caso si ferma lì, con l’ora prima dell’errore', () => {
   const found: GameCase = { saved: null, start: START, moves: [walk], now: 440_000, message: 'prova' }, read: string[] = []
   const breaks = (): Played => {

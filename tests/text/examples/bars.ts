@@ -16,6 +16,17 @@ export const bars: Examples<typeof texts.it> = {
       year: [{ year: 2 }],
     },
   },
+  opening: {
+    buttons: { skip: [{ at: 480_000 }] },
+    words: {
+      day: [{ day: 3 }],
+      slot: [{ from: 480, to: 780 }, { from: 900, to: 1_440 }],
+      remove: [{ from: 480, to: 780 }],
+      arriving: [{ crates: 2, parcels: 0 }, { crates: 1, parcels: 0 }, { crates: 0, parcels: 1 }, { crates: 2, parcels: 3 }],
+      toBuild: [{ toBuild: 1 }, { toBuild: 3 }],
+      until: [{ at: 480_000 }],
+    },
+  },
   placing: {
     words: {
       price: [{ price: 15_000, after: 75_000 }, { price: 15_000, after: 100 }],

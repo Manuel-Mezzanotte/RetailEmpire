@@ -538,7 +538,14 @@ export const furnitureBuy = rule<'furniture.buy'>({
 
 ### Il salto (PA-76)
 
-È lo stesso `advance`, a pezzi di circa 50 millesimi di secondo vero, per poter dire a che ora si è arrivati (SC-137). Nessuna scorciatoia: ogni sveglia suona come sempre. Durante il salto non si accettano comandi e alla vista non si manda niente; alla fine parte lo stato completo. ✅ Nel prototipo una giornata intera da ipermercato, con i clienti, dura circa un secondo; con le regole vere forse da tre a cinque ❓.
+È lo stesso `advance`, a pezzi di circa 50 millesimi di secondo vero, per poter dire a che ora si è arrivati (SC-137). Nessuna scorciatoia: ogni sveglia suona come sempre. ✅ Nel prototipo una giornata intera da ipermercato, con i clienti, dura circa un secondo. Con le regole vere dodici ore del lotto di partenza pieno ne prendono 25 millesimi, con cento scaffali vuoti 60.
+
+- **`time.skip` non cambia lo stato.** Dice solo se si può e fino a che ora; il tempo lo porta avanti il processo, un minuto alla volta. *Perché:* la partita deve essere quella di chi ha aspettato (PA-80), e così ha anche la stessa impronta ✅. Fra le mosse da rifare resta scritta, ma chi le rifà va avanti da sé fino alla mossa dopo.
+- **Finché non è arrivato, ogni altra mossa è rifiutata** con `impossible`, anche la pausa (PA-84). Dove si trova il salto sta accanto allo stato, in `beside.ts`: non si salva. Chi chiude la pagina a metà la ritrova all'ora a cui era arrivata 💡.
+- **I controlli girano come sempre**, a ogni minuto nelle prove e in sviluppo, a mezzanotte online (sezione 12). Se uno ferma le regole il salto finisce lì.
+- **Che cosa arriva si sa già alla partenza** (PA-82): sono le consegne e gli arredi in viaggio con l'ora entro quella d'arrivo, compresa. Durante il salto non si ordina niente, quindi il riepilogo dice le stesse cose (PA-83). Ciò che aspetta sul camion è già arrivato, e non si conta.
+- **«Resta da montare» conta i pacchi già qui e quelli che arrivano.** Ne toglie uno solo: quello che il proprietario sta montando o va a montare, se fa in tempo. *Perché uno solo:* ha un incarico per volta, e poi sta fermo (PA-81).
+- **Che cosa è stato montato si guarda all'arrivo:** gli arredi pronti che alla partenza non lo erano.
 
 ---
 

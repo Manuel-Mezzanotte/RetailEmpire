@@ -39,6 +39,7 @@ const shelfMoment = object<ShelfMoment>({
   owner: byCode<OwnerSaying>({
     'owner.idle': object({ code: oneOf('owner.idle') }), 'owner.going': object({ code: oneOf('owner.going') }),
     'owner.build': object({ code: oneOf('owner.build'), furniture: thing }), 'owner.serve': object({ code: oneOf('owner.serve'), furniture: thing }),
+    'owner.finishing': object({ code: oneOf('owner.finishing'), furniture: thing }),
     'owner.restock': object({ code: oneOf('owner.restock'), product }), 'owner.takeBack': object({ code: oneOf('owner.takeBack'), product }),
     'owner.putBack': object({ code: oneOf('owner.putBack'), product }), 'owner.store': object({ code: oneOf('owner.store'), product }),
   }),

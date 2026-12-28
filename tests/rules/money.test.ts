@@ -63,7 +63,7 @@ test('SO-19, SO-E2: 26 bottiglie di latte a 1,60 € incassano 41,60 €, erano 
   sound(state)
 })
 
-test('lo scontrino e l’ordine si ricordano i loro pezzi, e le buste sono sullo scontrino a zero (CL-64, CL-159)', () => {
+test('CL-159: lo scontrino e l’ordine si ricordano i loro pezzi, e le buste sono sullo scontrino a zero', () => {
   const state = newShop()
   pay(state, { kind: 'goods', about: 60, lines: [line('rice', 20, 200)], transport: 250 })
   receipt(state, [line('rice', 12, 290), line('salt', 1)], 2)
@@ -75,7 +75,7 @@ test('lo scontrino e l’ordine si ricordano i loro pezzi, e le buste sono sullo
   assert.deepEqual(state.history.goods.map(({ product, sold, billed }) => [product, sold, billed]), [['paper-bags', 2, 2], ['rice', 12, 12], ['salt', 2, 2]])
 })
 
-test('chi esce senza comprare si conta nel giorno in cui esce: per causa e prodotto, e a parte chi esce perché si chiude (CL-97, CL-134)', () => {
+test('CL-97 e CL-134: chi esce senza comprare si conta nel giorno in cui esce: per causa e prodotto, e a parte chi esce perché si chiude', () => {
   const state = newShop(), day = (at: number) => { const { causes, closing } = state.money.days[at - 1]; return [causes.map(({ cause, product, customers }) => [cause, product, customers]), closing] }
   gone(state, 'missing', 'fresh-milk')
   gone(state, 'price', 'fresh-milk')
@@ -89,7 +89,7 @@ test('chi esce senza comprare si conta nel giorno in cui esce: per causa e prodo
   sound(state)
 })
 
-test('riga per riga restano i sette giorni finiti prima di oggi più oggi, poi il totale di ogni voce (SO-29)', () => {
+test('SO-29: riga per riga restano i sette giorni finiti prima di oggi più oggi, poi il totale di ogni voce', () => {
   const state = newShop()
   for (let day = 1; day <= 12; day++) {
     receipt(state, [line('rice', day)], 1)
@@ -120,7 +120,7 @@ test('SO-34: il conto si chiude a mezzanotte, e un minuto dopo un incasso è del
   sound(state)
 })
 
-test('ciò che si paga a mezzanotte in punto, prima di chiudere il conto, è del giorno che finisce (SO-34)', () => {
+test('SO-34: ciò che si paga a mezzanotte in punto, prima di chiudere il conto, è del giorno che finisce', () => {
   const state = newShop()
   advance(state, 1_440_000 - 1)
   state.now = 1_440_000          // l'istante della mezzanotte, prima che suoni la sua sveglia

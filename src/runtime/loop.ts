@@ -7,6 +7,19 @@ const MOST_STEPS = 5
 const EARLY = 10
 /** Su quanto tempo si misura il ritmo, in millesimi di secondo. */
 const SECOND = 1_000
+/** Quanto dura un pezzo di un lavoro lungo, in millesimi di secondo. */
+const PIECE = 50
+
+/**
+ * Un lavoro lungo, come il salto (PA-84), un pezzo dopo l'altro. Fra due pezzi si leggono le buste arrivate. `piece` lavora finché `enough` non
+ * dice basta, e dice se ce n'è ancora.
+ */
+export function inPieces(piece: (enough: () => boolean) => boolean, clock: () => number = () => performance.now()): void {
+  setTimeout(() => {
+    const start = clock()
+    if (piece(() => clock() - start >= PIECE)) inPieces(piece, clock)
+  }, 0)
+}
 
 /** Un passo dura 100 millesimi di minuto di gioco, che sono 100 millesimi di secondo veri: un secondo vale un minuto (PA-40). */
 export class Loop {

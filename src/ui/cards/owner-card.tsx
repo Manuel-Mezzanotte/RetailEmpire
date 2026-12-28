@@ -25,7 +25,8 @@ export function OwnerCard() {
       )}
     >
       <div className="flex flex-col gap-3">
-        <Says>{page.says}</Says>
+        {/* con «Fermati» a metà di uno scontrino la frase si allunga: il suo posto c'è già (PA-33) */}
+        <Says could={page.says.code === 'owner.serve' ? [{ ...page.says, code: 'owner.finishing' }] : []}>{page.says}</Says>
         <div>
           <p className="pb-1 text-sm text-muted-foreground">{words.holding}</p>
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">

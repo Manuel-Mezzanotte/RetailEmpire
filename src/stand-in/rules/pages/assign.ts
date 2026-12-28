@@ -14,14 +14,12 @@ const page = 'assign', at = 2 * DAY + hours(10)
 type Waiting = Pick<Suitable, 'waiting' | 'arriving'>
 const NOTHING: Waiting = { waiting: 0, arriving: 0 }
 interface About { readonly why?: (product: CatalogId) => Reason | null; readonly waiting?: (product: CatalogId) => Waiting }
-/** Che cosa ci può stare e che cosa no. `waiting`: i pezzi di un prodotto che aspetta un ripiano, anche in arrivo; quei prodotti vanno in cima. */
+/** Che cosa ci può stare e che cosa no, nell'ordine del catalogo. `waiting`: i pezzi di un prodotto che aspetta un ripiano, anche in arrivo. */
 function sorted(id: CatalogId, shelves: readonly number[], { why = (product) => misfit(getFurniture(id), getGoods(product)), waiting = () => NOTHING }: About = {}): Pick<AssignPage, 'shelves' | 'choices' | 'unfit'> {
   // le buste in sala stanno solo alle casse, che non si assegnano: di loro qui non si parla, nemmeno in fondo (ME-112)
   const all = FOR_ORDER.map((product) => ({ product, why: why(product) })).filter((one) => one.why?.code !== 'impossible')
-  const choices = all.filter((one) => one.why === null).map(({ product }) => ({ product, ...waiting(product), holds: shelves.length * holdsOf(getFurniture(id), product) }))
-  const isWaiting = (one: Waiting): boolean => one.waiting + one.arriving > 0
   return {
-    shelves, choices: [...choices.filter(isWaiting), ...choices.filter((one) => !isWaiting(one))],
+    shelves, choices: all.filter((one) => one.why === null).map(({ product }) => ({ product, ...waiting(product), holds: shelves.length * holdsOf(getFurniture(id), product) })),
     unfit: all.flatMap((one) => (one.why ? [{ product: one.product, why: one.why }] : [])),
   }
 }

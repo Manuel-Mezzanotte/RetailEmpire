@@ -44,7 +44,7 @@ test('formati.md, 6: il conto di un giorno ha le righe di SO-34 con il loro segn
   sound(state)
 })
 
-test('formati.md, 6: nel conto ogni causa è una riga, dalla più frequente, e «Portami lì» porta al ripiano, alla scheda del prodotto o al suo prezzo (CL-98, SC-161)', () => {
+test('CL-98: nel conto ogni causa è una riga, dalla più frequente, e «Portami lì» porta al ripiano, alla scheda del prodotto o al suo prezzo (SC-161 la finisce il tablet)', () => {
   const state = newShop(), shelf = addFurniture(state, { model: 'wall-shelf-small', place: { ...at(4, 2), facing: 2 }, paid: 15_000, state: 'ready' }).id
   must(state, { do: 'shelf.assign', furniture: shelf, shelves: [1], product: 'rice' })
   gone(state, 'price', 'rice')

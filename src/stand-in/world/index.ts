@@ -8,6 +8,5 @@ export function createWorld(canvas: HTMLCanvasElement, tell: (event: WorldEvent)
   return createStage(canvas, tell, new FlatMap(canvas))
 }
 export { createStudio } from './flat-studio'
-export { fullPlan, startStructure } from './full-plan'
-export { type AnyShop, type Order, RealShop } from './real-shop'
+export { type AnyShop, type Order, RealShop, stillShop } from './real-shop'
 export { type RunningShop, runShop } from './running-shop'

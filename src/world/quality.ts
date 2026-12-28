@@ -10,15 +10,17 @@ export interface Level {
   readonly shadow: number; readonly always: boolean
   /** Superfici lucide e metalliche, e i riflessi della stanza. */
   readonly shiny: boolean; readonly reflections: boolean
+  /** La striscia di luce sul pavimento davanti ai vetri (CO-127). */
+  readonly windowLight: boolean
   /** Lato di un'etichetta sulle confezioni, in punti. */
   readonly label: number
   /** Fin dove si vedono i modelli da vicino, in metri dalla telecamera. */
   readonly near: number
 }
 export const LEVELS: Readonly<Record<Quality, Level>> = {
-  high: { density: 2, points: 8_300_000, shadow: 4096, always: true, shiny: true, reflections: true, label: 256, near: 34 },
-  medium: { density: 1.5, points: 4_700_000, shadow: 2048, always: false, shiny: true, reflections: false, label: 128, near: 24 },
-  low: { density: 1, points: 2_100_000, shadow: 0, always: false, shiny: false, reflections: false, label: 128, near: 14 },
+  high: { density: 2, points: 8_300_000, shadow: 4096, always: true, shiny: true, reflections: true, windowLight: true, label: 256, near: 34 },
+  medium: { density: 1.5, points: 4_700_000, shadow: 2048, always: false, shiny: true, reflections: false, windowLight: true, label: 128, near: 24 },
+  low: { density: 1, points: 2_100_000, shadow: 0, always: false, shiny: false, reflections: false, windowLight: true, label: 128, near: 14 },
 }
 
 /** Quanti punti veri per ogni punto della pagina: quelli dello schermo, entro i due limiti della qualità. */
