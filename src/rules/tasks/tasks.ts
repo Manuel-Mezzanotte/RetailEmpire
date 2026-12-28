@@ -20,8 +20,14 @@ import { isGoingHome } from './trips'
 export function giveTask(state: State, person: PersonState, work: OwnerWork): void {
   setList(state, person, withNew(tasksOf(state, person), { id: newId(state), work: ownWork(work), who: person.id, trip: null, toFill: null, carries: false }))
 }
-/** Perché un lavoro non si può dare; `null` se si può. È lo stesso motivo che spegne il suo pulsante (SC-58). */
-export const whyNotGive = (state: State, person: PersonState, work: OwnerWork): Reason | null => whyNotList(state, person, ownWork(work)) ?? whyNotWork(state, person, work)
+/**
+ * Perché un lavoro non si può dare; `null` se si può. È lo stesso motivo che spegne il suo pulsante (SC-58): prima la lista, poi il lavoro.
+ * Un pulsante che lì non esiste però non compare nemmeno se quel lavoro è già in lista, o se la lista è piena.
+ */
+export function whyNotGive(state: State, person: PersonState, work: OwnerWork): Reason | null {
+  const why = whyNotWork(state, person, work)
+  return why?.code === 'impossible' ? why : whyNotList(state, person, ownWork(work)) ?? why
+}
 /** Cambia posto nella lista; `before`: davanti a chi, `null` in fondo. Ciò che arriva davanti a tutti comincia subito. */
 export function moveTask(state: State, person: PersonState, id: Id, before: Id | null): void {
   // non stanno in ordine di id, e quindi niente `findById`

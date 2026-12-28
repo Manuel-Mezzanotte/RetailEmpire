@@ -11,6 +11,7 @@ import { giveTask } from '../../src/rules/tasks/tasks'
 import { cellNumber, type Id } from '../../src/shared/basics'
 import type { Command, OwnerWork } from '../../src/shared/commands'
 import type { DockPage } from '../../src/shared/pages/dock'
+import type { ProductPage } from '../../src/shared/pages/product'
 import type { TasksPage } from '../../src/shared/pages/tasks'
 import type { Reply } from '../../src/shared/reasons'
 import { customerAt, doNow, inHand, label, restock, standAt, takeBack, work } from './errands'
@@ -238,6 +239,23 @@ test('PA-129, CL-90: chi aspetta non ha ancora cominciato: una cassa apre quando
   // ci va subito, molto prima che il proprietario arrivi
   pass(state, 0.1)
   assert.deepEqual(state.lines.map(({ checkout }) => checkout), [one])
+})
+
+test('SC-58: un pulsante che non c’è non compare nemmeno se quel lavoro è in lista, o se la lista è piena', () => {
+  const { state, a, shelf } = shop(), all = work({ kind: 'restockProduct', product: 'penne' })
+  const button = () => (readPage(state, { page: 'product', of: 'penne' }) as ProductPage).can.restock
+  must(state, build(a))
+  must(state, all)
+  assert.deepEqual(button(), { code: 'work.listed' })
+  // senza più un ripiano di penne non c'è niente da rifornire, e il lavoro in lista salterà quando tocca a lui
+  must(state, { do: 'shelf.assign', furniture: shelf, shelves: [1], product: null })
+  assert.deepEqual([button(), order(state, all)], [{ code: 'impossible' }, no('impossible')])
+  for (let index = 0; state.tasks.length < 11; index++) must(state, build(put(state, [SHELF, 2 + index, 6, S], 'parcel')))
+  must(state, drop(state, 1))
+  must(state, build(put(state, [SHELF, 12, 6, S], 'parcel')))
+  assert.deepEqual([state.tasks.length, button()], [11, { code: 'impossible' }])
+  label(state, shelf, 'penne')
+  assert.deepEqual(button(), { code: 'work.full' })
 })
 
 test('PA-129: un oggetto venduto porta via i lavori che lo aspettavano, e quello in corso; gli altri restano', () => {

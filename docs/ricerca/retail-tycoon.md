@@ -8,7 +8,7 @@ La colonna «Da noi» è aggiornata al 26 dicembre 2026. Delle prime dieci propo
 
 1. I giochi sono due. Insieme hanno circa 561 milioni di visite, e il secondo è vivo: circa 4.000 persone in gioco il 23 dicembre 2026, ultimo aggiornamento il 19.
 2. Il cuore è uno solo: scelgo un pezzo, lo metto, esiste subito. Poi butto giù e rifaccio più bello.
-3. Per questo togliere costa poco: nel secondo gioco torna tutto, nel primo almeno la metà. Da noi la metà per edificio e piazzale, il 30% per gli arredi (decisione 46).
+3. Per questo togliere costa poco: nel secondo gioco torna tutto, nel primo almeno la metà. Da noi l'80% per edificio e piazzale (decisione 81), il 30% per gli arredi.
 4. Il parcheggio che «si allarga da solo» è del primo gioco. I posti e le decorazioni messi a mano sono del secondo. La decisione 41 unisce i due ricordi, e va bene così.
 5. In nessuno dei due le auto dei clienti guidano nel piazzale: compaiono già nel posto. Da noi guidano davvero. È più bello, ma chiede più regole.
 6. I giocatori amavano costruire liberi, veder crescere il negozio, scoprire i ladri, i furgoni pieni di gente, i negozi degli altri.
@@ -37,10 +37,10 @@ NamuWiki e la bacheca delle richieste (Nolt) restano letti solo negli estratti d
 | | Primo gioco, 2015 | Secondo gioco, 2020 | Da noi, oggi |
 |---|---|---|---|
 | Si parte con | Un negozietto già in piedi e 10.000 dollari | Un negozietto già in piedi e 5.000 dollari | Un edificio vuoto e 1.500 € (PA-27) |
-| Pezzi di muro | Muro, finestra, vetro intero, porta, porta doppia, porta a vetri, mezzi muri | Gli stessi in molte forme, più cornicioni, divisori bassi, porte scorrevoli e girevoli. Solo le finestre hanno avuto 27 varianti nuove in un colpo | Dieci pezzi, porte comprese; cinque già nella fase 1 (CO-22, CO-127) |
+| Pezzi di muro | Muro, finestra, vetro intero, porta, porta doppia, porta a vetri, mezzi muri | Gli stessi in molte forme, più cornicioni, divisori bassi, porte scorrevoli e girevoli. Solo le finestre hanno avuto 27 varianti nuove in un colpo | Dodici pezzi, porte comprese; cinque già nella fase 1 (CO-22, CO-127) |
 | Come si posa | Un pezzo per clic; tenendo Maiusc il pezzo resta in mano | Un pezzo per clic; muri e pavimenti anche trascinando | Un pezzo per clic. Muri e pezzi del piazzale restano in mano (CO-22), gli arredi solo con Maiusc (CO-42) |
 | Quando esiste | Subito | Subito | La struttura subito; gli arredi dopo consegna e montaggio (CO-20, CO-56, CO-61) |
-| Quanto torna togliendo | La metà con la ruspa; l'80% sulle schede della wiki | Tutto | La metà per edificio e piazzale (CO-35), il 30% per gli arredi (CO-70), niente per ciò che c'era all'inizio |
+| Quanto torna togliendo | La metà con la ruspa; l'80% sulle schede della wiki | Tutto | L'80% per edificio e piazzale (CO-35), il 30% per gli arredi (CO-70), niente per ciò che c'era all'inizio |
 | Annullare l'ultima mossa | Non trovato | Sì, avanti e indietro | No, per scelta |
 | Colori | Uno solo per tutto il negozio, da una tavolozza di 64 | Quasi tutto si colora; le tinte personali si pagano con soldi veri. Da dicembre 2026 anche un pennello e un contagocce | Due colori aziendali (PA-21) e 24 tinte gratis: pareti e pavimenti dalla fase 1, arredi dalla 4 (CO-112 – CO-120) |
 | Piani | Uno (deduzione) | Tre; quattro pagando | Cinque (CO-94) |
@@ -363,7 +363,7 @@ Il primo confronto era di prima delle decisioni 46 e 47, e delle correzioni che 
 
 | Mancava | Com'era da noi | Oggi |
 |---|---|---|
-| Rifare costa poco | Tornava il 30%, e non si poteva annullare | Torna la metà per edificio e piazzale (decisione 46). Rimborso pieno e «Annulla» scartati |
+| Rifare costa poco | Tornava il 30%, e non si poteva annullare | Torna l'80% per edificio e piazzale (decisione 81). Rimborso pieno e «Annulla» scartati |
 | Il vetro e i colori dal primo minuto | Arrivavano fra la fase 2 e la 4. La prima vetrata chiedeva 4 punti dell'albero, in gara con cassiere e scaffalista | Dalla prima ora, senza punti (decisione 47) |
 | Una partenza che corre | Il giocatore normale assumeva il giorno 16: circa quattro ore e mezza vere | Frigo il giorno 7 e primo dipendente il 9: poco più di due ore (SO-71) |
 | Stare dentro il negozio | Vista solo dall'alto | Uguale, per scelta (decisione 48) |
@@ -392,7 +392,7 @@ Il primo confronto era di prima delle decisioni 46 e 47, e delle correzioni che 
 
 ### Dove rischiamo di essere più complicati e meno divertenti
 
-1. **Ogni prova costa un po'.** Dieci vetrate sbagliate costano 600 € e ne tornano 300. I 300 persi sono poco più di un giorno di utile della seconda settimana (SO-71).
+1. **Ogni prova costa un po'.** Dieci vetrate sbagliate costano 1.500 € e ne tornano 1.200. I 300 persi sono poco più di un giorno di utile della seconda settimana (SO-71).
 2. **Troppi passaggi per uno scaffale.** Ordine, camion, pacco, montaggio. Nei due giochi un clic e c'è.
 3. **Il parcheggio ha sette pezzi e una via del camion.** Da loro una regola.
 4. **Assumere è un lavoro d'ufficio.** Candidati, contratto, preferenze, turni a quarti d'ora. Da loro un clic.
@@ -482,7 +482,7 @@ Una regola sola per tutti, come quella del bagno (CL-158): ogni tanto un gruppo 
 
 | N. | Proposta | Perché | Com'è finita |
 |---|---|---|---|
-| 1 | Togliere un lavoro rende tutto, più «Annulla» | Se rifare costa poco, si prova: è il cuore dei due giochi | Cambiata: torna la metà, niente «Annulla» (decisione 46) |
+| 1 | Togliere un lavoro rende tutto, più «Annulla» | Se rifare costa poco, si prova: è il cuore dei due giochi | Cambiata: torna l'80%, niente «Annulla» (decisioni 46 e 81) |
 | 2 | Vetro e colori dalla prima ora | È la differenza fra riempire una scatola e costruire il proprio negozio | Presa (decisione 47) |
 | 3 | Prime ore più svelte | Nei due giochi il primo aiutante arriva in mezz'ora | Presa (SO-71, SO-72, SO-79) |
 | 4 | Il parcheggio mette in mano il pezzo che manca | Così si impara una regola sola | Scartata: che cosa manca lo dice la scheda (decisione 53) |

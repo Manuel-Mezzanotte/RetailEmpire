@@ -1,11 +1,11 @@
 // Il calendario, e come comincia una partita (capitolo 1).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { advance, snapshot, takeFrame } from '../../src/rules'
+import { advance, createGame, snapshot, takeFrame } from '../../src/rules'
 import { ownerOf } from '../../src/rules/people/owner'
 import { dayOf, seasonOf, startOf, weekdayOf, yearOf } from '../../src/rules/time/clock'
 import { line, receipt } from './sales'
-import { inLot, newShop, sound } from './shop'
+import { MARTA, inLot, newShop, sound } from './shop'
 
 const WEEK = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
 const weekday = (day: number): string => WEEK[weekdayOf(day)]
@@ -56,10 +56,10 @@ test('PA-27: si parte con un edificio vuoto, lo scarico laterale, quattro posti 
   assert.equal(all.shop.state, 'closed')
 })
 
-test('PA-28: è lunedì, giorno 1, primo di primavera, alle 07:00; il proprietario è in (11, 11) e guarda verso nord', () => {
-  const state = newShop(), day = dayOf(state.now), owner = ownerOf(state)
+test('PA-28: è lunedì, giorno 1, primo di primavera, alle 07:00; il proprietario è in (7, 8), lontano dall’ingresso, e guarda verso nord', () => {
+  const state = createGame(MARTA), day = dayOf(state.now), owner = ownerOf(state)
   assert.deepEqual([weekday(day), day, seasonOf(day), yearOf(day)], ['lunedì', 1, 'spring', 1])
   assert.equal(state.now, 7 * 60 * 1_000)
-  assert.deepEqual([inLot(owner.cell), owner.facing], [[11, 11], 0])
+  assert.deepEqual([inLot(owner.cell), owner.facing], [[7, 8], 0])
   assert.equal(takeFrame(state).paused, true, 'e aspetta il giocatore (PA-48)')
 })

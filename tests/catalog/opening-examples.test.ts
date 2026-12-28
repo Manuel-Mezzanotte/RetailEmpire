@@ -26,11 +26,11 @@ test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’aper
   }
 })
 
-test('formati.md, 6: la scheda di una vetrata comprata ne rende la metà, quella dell’unico ingresso dice perché non si toglie', () => {
+test('formati.md, 6: la scheda di una vetrata comprata ne rende l’80%, quella dell’unico ingresso dice perché non si toglie', () => {
   for (const { piece, width, back, can } of [wall.full, wall.empty]) {
     assert.equal(width, getStructure(piece).width)
     assert.deepEqual([can.change, can.move], [null, null])
-    assert.ok(back === 0 || back * 2 === getStructure(piece).price)
+    assert.ok(back === 0 || back * 5 === getStructure(piece).price * 4)
   }
   const why = wall.empty.can.remove
   assert.ok(why && why.code !== 'impossible')

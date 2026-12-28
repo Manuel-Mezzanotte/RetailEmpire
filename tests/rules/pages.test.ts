@@ -109,7 +109,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   goToCheckout(crowded, customerAt(crowded, 10, 9))
   pass(crowded, 1)
   const at = { ...lot(4, 12), side: 'north' } as const, bare = newShop()
-  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 6_000, value: 0 })
+  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 15_000, value: 0 })
   const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')]]
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],
@@ -543,11 +543,11 @@ test('chi resta senza un posto: un prodotto una volta sola, anche se il cartelli
   assert.deepEqual(lost(rack), [])
 })
 
-test('quanto torna: il 30%, la metà per ciò che sta sul piazzale, e niente se c’era dall’inizio (CO-35, CO-70, SC-62)', () => {
+test('quanto torna: il 30%, l’80% per ciò che sta sul piazzale, e niente se c’era dall’inizio (CO-35, CO-70, SC-62)', () => {
   const state = newShop(), parking = state.furniture.find(({ model }) => model === 'parking-space')!, back = (id: Id) => { const { value, percent, can } = saleOf(state, id); return [value, percent, can.sell] }
   assert.deepEqual([back(owned(state, ['wall-shelf-small', 5, 5, S])), back(parking.id)], [[4_500, 30, null], [0, 0, { code: 'impossible' }]])
   parking.paid = getFurniture('parking-space').price
-  assert.deepEqual(back(parking.id).slice(0, 2), [25_000, 50])
+  assert.deepEqual(back(parking.id).slice(0, 2), [40_000, 80])
 })
 
 test('se non c’è posto per tutto «Vendi» è spento, e si legge dove va ciò che ci sta; i pezzi che qualcuno ha già in mano non si contano (CO-72, CO-73)', () => {

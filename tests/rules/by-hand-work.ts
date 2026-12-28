@@ -404,12 +404,13 @@ export class Workbook extends Storebook {
 
   // ------------------------------------------------------------ gli ordini del giocatore
 
-  /** Lo stesso lavoro non entra due volte, e ne aspettano dieci al massimo; «Rimetti a posto» entra sempre (PA-128). */
+  /** Lo stesso lavoro non entra due volte, e ne aspettano dieci al massimo; «Rimetti a posto» entra sempre (PA-128). Un pulsante che non esiste non c'è comunque. */
   whyNotWork(asked: OwnerWork): Reason | null {
-    const work = tidy(asked)
+    const work = tidy(asked), why = this.alone(asked)
+    if (why?.code === 'impossible') return why
     if (this.jobs.some((job) => told(job.work) === told(work))) return { code: 'work.listed' }
     if (work.kind !== 'putBack' && this.jobs.length === 11) return { code: 'work.full' }
-    return this.alone(asked)
+    return why
   }
   /** Se si può fare da solo: ciò che il lavoro in corso ha riservato è suo, e quindi qui è libero. */
   private alone(work: OwnerWork): Reason | null {

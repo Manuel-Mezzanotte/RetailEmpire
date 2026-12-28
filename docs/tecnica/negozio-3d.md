@@ -664,11 +664,15 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
 5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
+7. **Chi fa la stessa strada nello stesso momento** per le regole è nello stesso punto, e ci resta: due clienti entrati insieme, o partiti insieme da un ripiano. Qui si affiancano, metà per uno, a 56 cm. Uno sta almeno mezzo passo indietro, così non marciano in riga. Se di lato non c'è posto, perché la corsia è stretta o arriva gente, fa tutto il passo indietro: fino a mezzo metro. Chi sta a destra si decide una volta sola, e non cambia finché vanno insieme.
 
-**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
+**Costruiti finora i punti da 1 a 5, e il 7**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
 
 - **due che camminano** non si avvicinano mai a meno di 51 cm;
 - **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
+
+- **due nella stessa direzione** non restano mai sotto i 35 cm fra i centri per più di mezzo secondo. È provato con sei coppie di clienti entrati nello stesso istante, con le regole vere, e con i 400 della scena di carico. Prima, nella scena, in un quarto di minuto c'erano 152 coppie fuse, fino a 11 secondi;
+- **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 30 cm per un terzo di secondo: era fermo, e non si sposta.
 
 Manca il carrello.
 
@@ -683,7 +687,7 @@ Manca il carrello.
 | Due si scambiano di posto | −27 | 19 |
 | Un carrello passa accanto a chi è fermo | −44 | 13 |
 
-Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evitano affatto, il tempo passato dentro qualcun altro scende dall'8,8% all'1,4%. ✅ Restano fuori chi si incrocia ad angolo retto, tre persone nello stesso punto e chi supera un altro andando nella stessa direzione.
+Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evitano affatto, il tempo passato dentro qualcun altro scende dall'8,8% all'1,4%. ✅ Restano fuori chi si incrocia ad angolo retto e chi supera un altro andando nella stessa direzione.
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 

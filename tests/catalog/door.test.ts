@@ -27,7 +27,7 @@ test('CA-01: il latte fresco nel gioco è come lo descrivono i formati', () => {
 test('CA-39: un muro con finestra grande nel gioco è come lo descrivono i formati', () => {
   assert.deepEqual(catalog.getStructure('structure-wall-with-large-window'), {
     id: 'structure-wall-with-large-window', name: { it: 'Muro con finestra grande', en: 'Wall with large window' },
-    paidBy: ['edge'], width: 2, depth: 0, price: 9000, node: 'start', ring: 1, phase: 1, line: 4, data: {},
+    paidBy: ['edge'], width: 2, depth: 0, price: 20000, node: 'start', ring: 1, phase: 1, line: 4, data: {},
   })
 })
 
@@ -55,7 +55,7 @@ test('CA-06: le parole della colonna dati arrivano nel gioco con il loro nome', 
 
 test('gli elenchi sono in ordine di id, e nessuno manca', () => {
   const lists = {
-    FURNITURE: 266, PRODUCTS: 289, SUPPLIES: 1, SHAPES: 92, DEPARTMENTS: 24, STRUCTURE: 34, TREE_NODES: 152, ROLES: 11,
+    FURNITURE: 266, PRODUCTS: 289, SUPPLIES: 1, SHAPES: 92, DEPARTMENTS: 24, STRUCTURE: 36, TREE_NODES: 152, ROLES: 11,
   } as const
   for (const [name, count] of Object.entries(lists)) {
     const ids = catalog[name as keyof typeof lists].map((entry) => entry.id)

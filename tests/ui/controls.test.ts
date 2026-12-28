@@ -347,7 +347,7 @@ test('spostando: in mano c’è l’arredo che c’è già, un clic lo posa grat
   assert.deepEqual(sent, [command, command])
 })
 
-test('spostando: con Esc non parte nessun comando; una risposta che arriva tardi non toglie di mano ciò che si è preso dopo', async (t) => {
+test('CO-67: spostando, con Esc non parte nessun comando; una risposta che arriva tardi non toglie di mano ciò che si è preso dopo', async (t) => {
   const { controls, open, sent, reply, place, drawn } = start(t), what = { id: 7, model: 'checkout-compact', number: 2 }, other = { id: 9, model: 'fridge-double-door', number: 1 }
   controls.move(what)
   assert.deepEqual([controls.close(), open().is, sent], [true, 'nothing', []])

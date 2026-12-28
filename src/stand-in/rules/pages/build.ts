@@ -58,9 +58,9 @@ export const quote: FakePage<BuildPage> = {
 
 /** Lo stesso, con in mano un pezzo di muro (SC-44, decisione 68). */
 export const wallQuote: FakePage<BuildPage> = {
-  /** La vetrata del disegno di SC-44, con 700 €: ne restano 640. */
-  full: { page, at, ...wallQuoteOf('structure-window', 70_000) },
-  /** Un ingresso con 60 €: ne mancano 240. */
+  /** La vetrata del disegno di SC-44, con 800 €: ne restano 650. */
+  full: { page, at, ...wallQuoteOf('structure-window', 80_000) },
+  /** Un ingresso con 60 €: ne mancano 340. */
   empty: { page, at, ...wallQuoteOf('structure-door', 6_000) },
   read: ({ now, balance }, { of }) => (isWall(of) ? { page, at: now, ...wallQuoteOf(of, balance) } : null),
 }

@@ -38,8 +38,10 @@ test('CA-04: di ogni numero si sa da dove viene, e di ciò che ha chiesto Manuel
   const asked = rows.filter(({ fonte }) => fonte === 'manuel')
   assert.deepEqual(asked.map(({ id }) => id), [
     'beer', 'red-wine', 'white-wine', 'sparkling-wine', 'paper-bags', 'structure-wall-with-window', 'structure-wall-with-large-window',
+    'structure-window', 'structure-door', 'structure-partition', 'structure-low-wall', 'structure-glass-partition', 'structure-partition-with-window',
+    'structure-interior-door', 'structure-interior-double-door',
   ])
-  for (const { id, note } of asked) assert.match(note, /^Chiesto da Manuel il \d+ \w+ 20\d\d \(decisione \d+\)\.$/, id)
+  for (const { id, note } of asked) assert.match(note, /^Chiesto da Manuel il \d+ \w+ 20\d\d \(decisione \d+\)\./, id)
 })
 
 test('CA-05: ciò che sta nel lotto di partenza è della fase 1 anche se si compra solo più avanti, e niente si appoggia a ciò che arriva dopo', () => {
@@ -212,7 +214,7 @@ test('CA-42: un materiale non ha niente di ciò che serve a vendere, e chi scorr
   }
 })
 
-test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, un materiale, 92 forme, 11 ruoli, 152 nodi, 34 voci di struttura', () => {
-  assert.deepEqual([FURNITURE, PRODUCTS, SUPPLIES, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 1, 92, 11, 152, 34])
+test('i conti di tutto il catalogo: 266 arredi, 289 prodotti con 45 varianti, un materiale, 92 forme, 11 ruoli, 152 nodi, 36 voci di struttura', () => {
+  assert.deepEqual([FURNITURE, PRODUCTS, SUPPLIES, SHAPES, ROLES, TREE_NODES, STRUCTURE].map((entries) => entries.length), [266, 289, 1, 92, 11, 152, 36])
   assert.equal(PRODUCTS.filter(({ variant }) => variant).length, 45)
 })

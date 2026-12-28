@@ -17,7 +17,7 @@ import { come } from './visits'
 const cell = (col: number, row: number): number => cellNumber(at(col, row))
 const isThere = (state: State, { id }: PersonState): boolean => state.people.some((person) => person.id === id)
 
-test('chi viene a piedi compare sulla casella dell’ultima riga da cui un ingresso è più vicino, e lì sparisce quando esce (CO-51)', () => {
+test('CO-51: chi viene a piedi compare sulla casella dell’ultima riga da cui un ingresso è più vicino, e lì sparisce quando esce', () => {
   const state = newShop()
   // l'ingresso è fra le righe 11 e 12, alle colonne 11 e 12. L'ultima riga è la 18: davanti ci sono i posti auto, e il primo passaggio è alla colonna 14
   assert.deepEqual(inLot(wayInTo(planOf(state))), [14, 18])
@@ -30,7 +30,7 @@ test('chi viene a piedi compare sulla casella dell’ultima riga da cui un ingre
   assert.throws(() => wayOutFrom(planOf(state), cell(16, 3)), /non arriva alla strada/)
 })
 
-test('chi ha pagato esce con la busta e contento, e arrivato alla strada sparisce (AS-90, CO-51)', () => {
+test('AS-90, CO-51: chi ha pagato esce con la busta e contento, e arrivato alla strada sparisce', () => {
   const state = newShop(), person = come(state, { list: [{ product: 'rice', units: 1, went: 'taken' }], taken: [line('rice', 1)] })
   const start = state.now, viewer = new Viewer(state)
   goHome(state, person)
@@ -49,7 +49,7 @@ test('chi ha pagato esce con la busta e contento, e arrivato alla strada sparisc
   assert.deepEqual(check(state), [])
 })
 
-test('chi esce senza niente è scontento, e a mani vuote (AS-87, AS-90)', () => {
+test('AS-87, AS-90: chi esce senza niente è scontento, e a mani vuote', () => {
   const state = newShop(), person = come(state, { list: [{ product: 'rice', units: 1, went: 'missing' }] })
   takeFrame(state)
   goHome(state, person)
@@ -57,7 +57,7 @@ test('chi esce senza niente è scontento, e a mani vuote (AS-87, AS-90)', () => 
   assert.deepEqual(told.map((change) => ({ ...change, who: 0 })), [{ is: 'mood', at: state.now, who: 0, face: 'upset', hurry: false }])
 })
 
-test('se mentre esce la strada cambia, dal passo dopo va per quella nuova, e può sparire altrove (CO-53)', () => {
+test('CO-53: se mentre esce la strada cambia, dal passo dopo va per quella nuova, e può sparire altrove', () => {
   const state = newShop(), person = come(state, { taken: [line('rice', 1)] })
   goHome(state, person)
   advance(state, state.now + 4_000)

@@ -414,15 +414,15 @@ test('CO-54, CO-51: il motivo è quello delle regole, e cambia con la pianta e c
 })
 
 test('CO-128: di un pezzo di muro si legge che cosa copre, quanto torna e quanto resta; il muro pieno non rende niente', async () => {
-  const structure = startStructure(), seen = structure.edges.map((one) => (one.edge.col === 54 && one.edge.row === 78 ? { ...one, piece: 'structure-window', back: 3_000 } : one))
+  const structure = startStructure(), seen = structure.edges.map((one) => (one.edge.col === 54 && one.edge.row === 78 ? { ...one, piece: 'structure-window', back: 12_000 } : one))
   const page = await shop({ structure: { ...structure, edges: seen }, balance: 40_000 }), last = () => page.told('held')[page.told('held').length - 1]
   const over = (piece: string, x: number): ReturnType<typeof last> => { page.world.hold({ piece }); page.pointAt(x, 77); page.frames(1); return last() }
-  // un muro con finestra costa 30 euro
+  // un muro con finestra costa 80 euro
   let held = over('structure-wall-with-window', 51.5)
-  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-wall', back: 0 }, 37_000])
-  // una porta, larga due, costa 300 euro e copre un muro e la vetrata da 60: si nomina la vetrata, e ne torna la metà
+  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-wall', back: 0 }, 32_000])
+  // una porta, larga due, costa 400 euro e copre un muro e la vetrata da 150: si nomina la vetrata, e torna ciò che rende
   held = over('structure-door', 52.5)
-  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-window', back: 3_000 }, 13_000])
+  assert.deepEqual([held.why, held.replaces, held.after], [null, { piece: 'structure-window', back: 12_000 }, 12_000])
   // dove c'è già lo stesso pezzo non si fa niente
   assert.deepEqual(over('structure-window', 53.5).why, { code: 'wall.same', piece: 'structure-window' })
 })
