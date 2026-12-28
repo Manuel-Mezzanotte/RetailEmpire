@@ -74,7 +74,7 @@ export const manual: readonly ManualEntry[] = [
       { text: 'Entra da sola in magazzino, se lì c’è un posto adatto. Se no i colli restano allo scarico, fuori dal negozio.', goTo: { page: 'dock' } },
       { text: 'Il posto lo fa uno scaffale da retro. Per latte, yogurt e gli altri freschi serve quello refrigerato.', goTo: { page: 'build', show: 'stockroom' } },
       { text: 'Quando è montato clicca lo scarico, poi «Porta in magazzino». Porti dentro un collo per volta.', goTo: { page: 'dock' } },
-      { text: 'Vuoi tenere un posto solo per l’olio? Clicca lo scaffale da retro, scegli un modulo e premi «Assegna prodotto».', goTo: { page: 'shop' } },
+      { text: 'Vuoi tenere un posto solo per il riso? Clicca lo scaffale da retro, scegli un modulo e premi «Assegna prodotto».', goTo: { page: 'shop' } },
     ],
   },
   {

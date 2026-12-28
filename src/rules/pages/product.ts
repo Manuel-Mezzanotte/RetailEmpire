@@ -6,7 +6,7 @@ import type { Coming, ProductPage, ProductShelf } from '../../shared/pages/produ
 import { inOrder } from '../goods/arrivals'
 import { whereIs } from '../goods/count'
 import { isStorage } from '../goods/storage'
-import { canBuy } from '../growth/open'
+import { canBuy, isBuilt } from '../growth/open'
 import { soldBefore } from '../money/days'
 import { tagOf } from '../money/prices'
 import { ownerOf } from '../people/owner'
@@ -14,11 +14,12 @@ import { named } from '../plan/names'
 import type { State } from '../state'
 import { whyNotGive } from '../tasks/tasks'
 import { ALL_GOODS } from './order'
+import { HIDDEN } from './parts'
 import { asSeen } from './seen'
 
 export function product(state: State, { of }: PageRequest): ProductPage | null {
   const goods = ALL_GOODS.find(({ id }) => id === of)
-  if (!goods || !canBuy(state, goods.id)) return null
+  if (!goods || !isBuilt(goods.id)) return null
   const seen = asSeen(state), { id, department } = goods, { atDock, inStockroom, onShelf, carried, withCustomer } = whereIs(seen)(id)
   const soldToday = state.history.goods.find((count) => count.product === id)?.today ?? 0
   return {
@@ -26,7 +27,7 @@ export function product(state: State, { of }: PageRequest): ProductPage | null {
     coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf,
     soldToday: department === null ? null : soldToday, soldInWeek: department === null ? null : soldBefore(state, id),
     carried, withCustomers: withCustomer, shelves: shelvesOf(seen, goods), price: department === null ? null : tagOf(state, id),
-    can: { restock: whyNotGive(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
+    can: { order: canBuy(state, id) ? null : HIDDEN, restock: whyNotGive(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
   }
 }
 

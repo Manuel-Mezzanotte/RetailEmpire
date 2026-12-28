@@ -406,10 +406,11 @@ Su tre piante e tre semi, con corsie da una casella e senza uscita comprese:
 - **Quanti clienti restano dentro** quando si chiude (PA-67, PA-85) si conta sulle persone, non sulle visite. *Perché:* un ladro non conta fra le visite (CL-134), ma finché è dentro il negozio non è vuoto.
 - **Prima di partire guarda che cosa gli serve quel giorno** (CL-144). Niente: resta a casa. Qualcosa, ma niente che abbia un ripiano in sala: resta a casa nei primi sette giorni di apertura (CL-40), dopo ne viene metà (CL-145). Dalla fase 2 chi non viene per questo si conta, insieme ai prodotti che gli servivano (CL-37). Dalla fase 3 qui Pulizia della casa, Cura personale e Animali non contano, ma nella lista ci vanno (CL-157).
 
-**Due domande diverse su ciò che è aperto**
+**Due domande diverse su ciò che è aperto**, e la merce rimasta
 
-- **`canBuy(state, id)`: si può comprare?** Nelle fasi 1 e 2 sì, per tutto ciò che è costruito (SV-21). Poi lo dice l'albero. Nella fase 1 è no per cinque voci che ci sono già nel lotto, ma si comprano dalla 2: posto auto (260), marciapiede (272), casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81). L'elenco sta in `src/catalog/numbers/`.
+- **`canBuy(state, id)`: si può comprare?** Nelle fasi 1 e 2 sì, per tutto ciò che è costruito (SV-21). Poi lo dice l'albero. Nella fase 1 è no per sei voci che ci sono già, ma si comprano dalla 2: nel lotto posto auto (260), marciapiede (272), casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81); e l'olio d'oliva (decisione 83). L'elenco è `NOT_SOLD_YET`, in `src/catalog/numbers/`.
 - **`isAsked(state, node)`: i clienti la chiedono?** Una famiglia è il nodo che la apre. Prima dell'albero, da quando quella famiglia ha avuto un ripiano in sala (CL-38). Poi dalla mezzanotte dopo il nodo (SV-24, CL-148).
+- **`leftovers(state)`: che cosa c'è in negozio che non si compra?** L'olio di una partita cominciata prima della decisione 83. Si assegna, ha un prezzo e i clienti lo chiedono finché ha un ripiano; non si ordina, non apre la sua famiglia, e quando finisce non c'è un avviso (ME-24, CL-38). Si ricava dai pezzi: nei salvataggi non c'è niente di nuovo. Quando nella fase 2 l'olio esce da `NOT_SOLD_YET`, chi ha già un ripiano d'olio deve trovarsi aperta la sua famiglia: oggi la apre solo un cartellino messo dopo.
 
 *Perché due:* con una sola, nella fase 2 i clienti chiederebbero anche famiglie mai viste in negozio, e uscirebbero quasi tutti delusi.
 

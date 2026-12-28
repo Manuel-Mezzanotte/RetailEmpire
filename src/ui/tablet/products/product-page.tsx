@@ -61,9 +61,11 @@ function Goods({ product, page }: PartProps) {
     if (!lines.some((line) => line.product === product)) keep({ lines: withCrate(lines, product, 1) })
     controls.go({ to: 'products', at: { page: 'cart' } }, name)
   }
-  useKeys('panel', (event) => enterPresses(event, { text: buttons.order, onClick: order }))
+  // la merce rimasta di un prodotto che non è ancora aperto si vende, ma non si riordina (decisione 83)
+  const canOrder = page?.can.order === null
+  useKeys('panel', (event) => enterPresses(event, canOrder ? { text: buttons.order, onClick: order } : undefined))
   return (
-    <Part title={words.where} foot={<Button onClick={order}>{buttons.order}</Button>}>
+    <Part title={words.where} foot={canOrder && <Button onClick={order}>{buttons.order}</Button>}>
       {page && (
         <dl>
           <Amount name={words.coming} units={page.coming.reduce((sum, { units }) => sum + units, 0)}>

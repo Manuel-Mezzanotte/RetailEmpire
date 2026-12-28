@@ -2,7 +2,7 @@
 import { getFurniture, getGoods } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import { beside } from '../beside'
-import { openFamily } from '../growth/open'
+import { canBuy, openFamily } from '../growth/open'
 import type { FurnitureState, State } from '../state'
 import { shelfLook } from '../view/looks'
 import { tell } from '../view/news'
@@ -16,5 +16,6 @@ export function setLabel(state: State, furniture: FurnitureState, shelf: number,
   tell(state, { is: 'shelf', at: state.now, furniture: beside(state).furniture.of(furniture.id), shelf, ...shelfLook(spot) })
   if (product === null || isStorage(getFurniture(furniture.model))) return
   // i clienti chiedono una famiglia da quando ha avuto un ripiano in sala (CL-38); le buste non ne hanno uno che si possa assegnare (ME-112)
-  openFamily(state, getGoods(product).node)
+  // la merce rimasta non apre la sua: con lei si chiederebbero anche tutti gli altri prodotti di un nodo che non c'è ancora (decisione 83)
+  if (canBuy(state, product)) openFamily(state, getGoods(product).node)
 }

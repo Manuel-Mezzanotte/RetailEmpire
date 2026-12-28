@@ -5,7 +5,7 @@ rice;dept-pantry;Riso;Rice;RISO;RICE;shape-vacuum-pack;verde;normale;1;10;2.00;3
 flour;dept-pantry;Farina;Flour;FARINA;FLOUR;shape-paper-bag;beige;normale;1;12;0.55;1.30;media;mano;partenza;1;no;1;1;proposta;;
 sugar;dept-pantry;Zucchero;Sugar;ZUCCHERO;SUGAR;shape-paper-bag;rosa;normale;1;12;0.70;1.50;media;mano;partenza;1;no;1;1;proposta;misure=9x6.3x16.2;
 salt;dept-pantry;Sale;Salt;SALE;SALT;shape-small-box;bianco;normale;0.8;20;0.40;0.90;media;mano;partenza;1;no;1;1;proposta;misure=11x6.6x15.4;
-olive-oil;dept-pantry;Olio d’oliva;Olive oil;OLIO D’OLIVA;OLIVE OIL;shape-square-bottle;verde;normale;1.5;12;4.40;8.90;media;mano;partenza;1;no;1;1;proposta;;
+olive-oil;dept-pantry;Olio d’oliva;Olive oil;OLIO D’OLIVA;OLIVE OIL;shape-square-bottle;verde;normale;1.5;12;3.20;4.90;media;mano;node-breakfast;1;no;1;1;proposta;;
 vinegar;dept-pantry;Aceto;Vinegar;ACETO;VINEGAR;shape-glass-bottle;rosso scuro;normale;1.25;12;0.80;1.90;bassa;mano;partenza;1;no;1;1;proposta;misure=6.3x6.3x27;
 polenta;dept-pantry;Polenta;Polenta;POLENTA;POLENTA;shape-header-bag;giallo;normale;1;12;1.10;2.30;bassa;mano;partenza;1;no;1;1;proposta;simili=rice;
 couscous;dept-pantry;Couscous;Couscous;COUSCOUS;COUSCOUS;shape-stand-up-pouch;arancione;normale;1;12;1.25;2.60;bassa;mano;partenza;1;no;1;1;proposta;simili=rice;

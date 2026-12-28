@@ -5,7 +5,7 @@ import type { CatalogId, Facing, Time } from '../../shared/basics'
 import { STREAM, pick } from '../../shared/dice'
 import { goToCheckout, isAtCheckout } from '../checkout/line'
 import { isStorage } from '../goods/storage'
-import { canBuy, isAsked } from '../growth/open'
+import { canBuy, isAsked, leftovers } from '../growth/open'
 import { priceOf } from '../money/prices'
 import { accepts, type Visit } from '../money/accept'
 import { sentAway } from '../money/days'
@@ -82,10 +82,14 @@ function waitForNext(state: State, from: Time): void {
   else setWake(state, 'visits', state.visits, next)
 }
 
-/** Che cosa i clienti chiedono, e che cosa ha adesso un ripiano in sala, anche vuoto (CL-38, CL-39). */
+/**
+ * Che cosa i clienti chiedono, e che cosa ha adesso un ripiano in sala, anche vuoto (CL-38, CL-39). La merce rimasta non ha una famiglia
+ * aperta: la chiedono finché ce n'è e ha un ripiano (decisione 83).
+ */
 function photograph(state: State): PhotoState {
-  const asked = PRODUCTS.filter(({ id, node }) => canBuy(state, id) && isAsked(state, node)).map(({ id }) => id), labels = new Set<CatalogId | null>()
+  const labels = new Set<CatalogId | null>(), left = leftovers(state)
   for (const { model, state: stage, shelves } of state.furniture) if (stage === 'ready' && !isStorage(getFurniture(model))) for (const { label } of shelves) labels.add(label)
+  const asked = PRODUCTS.filter(({ id, node }) => (canBuy(state, id) ? isAsked(state, node) : left.has(id) && labels.has(id))).map(({ id }) => id)
   return { asked, shown: asked.filter((product) => labels.has(product)) }
 }
 

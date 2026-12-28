@@ -59,9 +59,12 @@ export const START_PLAN = {                                             // CO-07
 /** Il settimo posto dello scarico, solo per l'ultimo collo di buste: per terra, nell'angolo accanto agli altri sei. */
 export const EXTRA_CRATE: Cell = lot(20, 11)                              // ME-43, ME-113
 
-/** Ciò che c'è già nel lotto e si compra solo dalla fase 2: posto auto, marciapiede, casella di edificio, divisorio, porta interna. */
+/**
+ * Ciò che è già costruito e si compra solo dalla fase 2: posto auto, marciapiede, casella di edificio, divisorio, porta interna, che ci sono
+ * nel lotto; e l'olio d'oliva, che si vendeva dalla partenza e in qualche partita è già in magazzino (decisione 83).
+ */
 export const NOT_SOLD_YET: readonly CatalogId[] = [                     // CO-23, CO-38, CO-81; SV-21
-  'parking-space', 'sidewalk', 'structure-floor', 'structure-partition', 'structure-interior-door',
+  'parking-space', 'sidewalk', 'structure-floor', 'structure-partition', 'structure-interior-door', 'olive-oil',
 ]
 
 /** Quanto ci mette ad arrivare un arredo, dal prezzo pagato: vale la prima riga che comincia da quel prezzo o da meno. */

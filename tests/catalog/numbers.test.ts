@@ -97,11 +97,11 @@ test('i numeri di negozio-3d.md, 4.5: il camion entra in 13 minuti, sta fermo 10
   assert.ok(Math.min(...catalog.ARRIVAL_TIMES.map(({ time }) => time)) > 8_000)
 })
 
-test('i numeri di SV-21: nella fase 1 cinque voci ci sono nel lotto ma non si comprano', () => {
-  // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81)
+test('i numeri di SV-21: nella fase 1 sei voci ci sono già ma non si comprano', () => {
+  // posto auto 260, marciapiede 272, casella di edificio, divisorio, porta interna (CO-23, CO-38, CO-81); l'olio (decisione 83)
   assert.deepEqual(
     catalog.NOT_SOLD_YET.map((id) => catalog.nameOf(id).it),
-    ['Posto auto standard', 'Marciapiede', 'Pavimento', 'Divisorio a tutta altezza', 'Porta interna'],
+    ['Posto auto standard', 'Marciapiede', 'Pavimento', 'Divisorio a tutta altezza', 'Porta interna', 'Olio d’oliva'],
   )
 })
 

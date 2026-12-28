@@ -228,7 +228,7 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 | Reparto | Tappa | Fase | Lo apre | Arredi consigliati | Prezzi in euro | Margine medio |
 |---|---|---|---|---|---|---|
-| Dispensa | 1 | 1 | dalla partenza | 001–003 | da 0,90 a 8,90 | 50% |
+| Dispensa | 1 | 1 | dalla partenza, «Colazione» | 001–003 | da 0,90 a 4,90 | 48% |
 | Conserve e salse | 1 | 2 | «Colazione» | 005–007 | da 1,10 a 3,60 | 51% |
 | Colazione | 1 | 2 | «Colazione» | 001–003 | da 2,30 a 6,90 | 49% |
 | Snack e dolci | 1 | 2 | «Bevande» | 005–007, 010 | da 1,00 a 3,10 | 53% |
@@ -273,7 +273,7 @@ Prezzi e margine medio sono dei prodotti di base. Il margine è la media semplic
 
 **CA-32 · Ogni cosa si apre una volta sola.** Ogni arredo, prodotto, ruolo, struttura e terreno ha un solo anello che lo apre, oppure c'è dalla partenza. `fase 3 · guida 84-88`
 
-**CA-33 · 💡 Che cosa c'è dalla partenza.** Senza spendere punti si possono comprare gli arredi scaffale a parete piccolo (001), cassa compatta (108), armadietto personale (147), secchio con mocio e scopa (151), portacestini piccolo (175), fila di carrelli piccola o media (177), plafoniera quadrata (245), plafoniera rettangolare (246), barra luminosa corta (247) e barra luminosa lunga (248); i dieci prodotti della Dispensa; dei materiali buste di carta; della struttura muro, muro con finestra, muro con finestra grande, vetrata nel muro esterno, ingresso o portone, pavimento, tetto piano, insegna, insegna media e insegna grande. *Perché: la guida nomina cassa compatta, scaffale piccolo, pareti e dispensa. Finestre e vetrate le vuole Manuel dalla prima ora; le insegne cambiano solo l'aspetto. Il resto sono cose di base che nessun nodo della guida nomina.* `fase 3 · guida 84, 89 · dec. 47, 66`
+**CA-33 · 💡 Che cosa c'è dalla partenza.** Senza spendere punti si possono comprare gli arredi scaffale a parete piccolo (001), cassa compatta (108), armadietto personale (147), secchio con mocio e scopa (151), portacestini piccolo (175), fila di carrelli piccola o media (177), plafoniera quadrata (245), plafoniera rettangolare (246), barra luminosa corta (247) e barra luminosa lunga (248); i nove prodotti della Dispensa; dei materiali buste di carta; della struttura muro, muro con finestra, muro con finestra grande, vetrata nel muro esterno, ingresso o portone, pavimento, tetto piano, insegna, insegna media e insegna grande. *Perché: la guida nomina cassa compatta, scaffale piccolo, pareti e dispensa. Finestre e vetrate le vuole Manuel dalla prima ora; le insegne cambiano solo l'aspetto. Il resto sono cose di base che nessun nodo della guida nomina. L'olio d'oliva, che è della Dispensa, lo apre «Colazione»: dalla partenza rendeva troppo (decisione 83).* `fase 3 · guida 84, 89 · dec. 47, 66`
 
 **CA-34 · 💡 In quale fase si compra un nodo.** Dalla 3, quando arriva l'albero. Più tardi, se il primo anello apre qualcosa che non è ancora costruito o se manca un nodo che serve prima: fino ad allora si legge «In arrivo» (SV-23). Vale anche per ogni singolo anello, con la parola `fase`: quelli delle varianti aspettano la 5. `fase 3 · guida 82`
 

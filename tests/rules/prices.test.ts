@@ -22,7 +22,7 @@ const asked = (state: State, product: string): readonly (number | undefined)[] =
 test('SO-02 e SO-03: di ogni prodotto si leggono costo, consigliato e prezzo, che all’inizio è il consigliato', () => {
   const state = newShop(), { items } = prices(state)
   assert.deepEqual(prices(state), { ...EXAMPLES.prices.empty, at: state.now }, 'gli stessi prodotti dell’esempio, nello stesso ordine')
-  assert.equal(items.length, 20, 'i prodotti della fase 1, senza le buste')
+  assert.equal(items.length, 19, 'i prodotti che si comprano nella fase 1, senza le buste')
   for (const { product, cost, advised, price } of items) {
     const { cost: spent, price: written } = getProduct(product)
     assert.deepEqual([cost, advised, price, margin(price, cost)], [spent, written, written, written - spent])

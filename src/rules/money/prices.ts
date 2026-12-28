@@ -1,15 +1,19 @@
 // I prezzi di vendita (SO-02 … SO-05). Nello stato ci sono solo quelli diversi dal consigliato: così un prodotto appena aperto ha già il suo.
 import { PRICE_RANGE, PRODUCTS, getProduct } from '../../catalog'
 import type { CatalogId, Cents } from '../../shared/basics'
+import type { ProductModel } from '../../shared/catalog'
 import type { PriceTag } from '../../shared/pages/prices'
-import { canBuy } from '../growth/open'
+import { canBuy, leftovers } from '../growth/open'
 import type { State } from '../state'
 import { tell } from '../view/news'
 
 /** Quanto si chiede per un pezzo, dappertutto (SO-05). */
 export const priceOf = ({ money }: State, product: CatalogId): Cents => money.prices.find((one) => one.product === product)?.price ?? getProduct(product).price
-/** Se ha un prezzo: i materiali del negozio non si vendono (decisione 66). */
-export const isForSale = (state: State, product: CatalogId): boolean => PRODUCTS.some(({ id }) => id === product) && canBuy(state, product)
+/** Che cosa ha un prezzo: i prodotti che si comprano, e la merce rimasta. I materiali del negozio non si vendono (decisione 66). */
+export function forSale(state: State): readonly ProductModel[] {
+  const left = leftovers(state)
+  return PRODUCTS.filter(({ id }) => canBuy(state, id) || left.has(id))
+}
 
 /** Da quanto a quanto può andare (SO-04). */
 export function rangeOf(product: CatalogId): { readonly min: Cents; readonly max: Cents } {
