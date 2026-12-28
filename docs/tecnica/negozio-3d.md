@@ -463,7 +463,7 @@ Quando cambiano lo dice il calendario (PA-51, PA-55), e come va l'anno giorno pe
 
 ### 6.2 Selezione
 
-Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si prende la prima cosa che incontra, fra persone, ripiani, arredi, muri, colli e il camion. Se non ne incontra, ciò che sta per terra. È un calcolo puro. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
+Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si prende la prima cosa che incontra, fra persone, ripiani, arredi, muri, l'insegna, colli e il camion. Se non ne incontra, ciò che sta per terra. È un calcolo puro. ✅ Non si usa il `Raycaster` di three.js: non conosce né gli arredi fusi né le persone animate.
 
 - Risponde con ciò che serve al gioco: «arredo 12, ripiano 3», «persona 45, piano 1». Alla pagina manda gli id, non i posti dei messaggi, che si riusano.
 - **Si prende, e si accende, solo ciò che cliccato apre qualcosa** (SC-35). Marciapiedi, corsie e posti auto avranno una scheda dalla fase 2 (SC-59): fino ad allora sono pavimento. ✅ *Perché:* passando il mouse davanti al negozio sarebbe un lampeggiare continuo di nomi inutili.
@@ -472,6 +472,7 @@ Uno sguardo parte dall'occhio, passa dal puntatore e arriva al pavimento: si pre
 - **Di un arredo conta la forma vera,** faccia per faccia: prima si guarda la scatola delle sue caselle, che costa poco e ferma quasi tutti. *Perché non basta la scatola:* un clic in cima alla gondola davanti apriva la scheda di quella dietro. ✅
 - **Un ripiano è il suo spazio intero,** dall'asse a quella sopra: si prende anche se è vuoto o dietro il vetro di un frigo, e il bordo con il cartellino è suo. Un fianco, la cima o lo schienale sono l'arredo, senza un ripiano. Di un arredo che non è ancora montato si prendono le scatole, o la sagoma, e mai un ripiano. ✅
 - **Il camion si prende con la sua forma vera, dov'è in quel momento,** anche mentre curva o guardando dentro il cassone aperto: apre la sua scheda (SC-59). Con il clic destro si va nella casella accanto a lui più vicina a dove si è cliccato, di fianco o dietro. *Perché mai sotto o davanti:* sotto il proprietario sparirebbe, davanti c'è il muro. ✅
+- **L'insegna si prende per tutto il suo pannello,** alta sopra la porta o abbassata accanto (SC-64). Con più ingressi le insegne sono la stessa cosa: hanno il contorno tutte insieme. Con `flyTo` si va davanti all'ingresso più a sud. La targhetta con lo stato non è l'insegna: lì sotto c'è il muro. Con il clic destro si va davanti al suo muro. ✅
 - **Con il clic destro** si cerca la casella in cui andare (SC-38): quella dell'arredo più vicina al punto cliccato, o quella davanti a un muro alto. Le persone non contano, e un muro tagliato lascia passare: chi clicca il muretto davanti intende dentro, non il marciapiede. Se la casella è occupata il cerchio si sposta in quella in cui le regole lo fanno arrivare. ✅
 - Ciò che è nascosto non ferma il raggio: la parte di un muro sopra il taglio, i piani di sopra, le lampade piatte. La parte bassa di un muro invece si può cliccare: apre la sua scheda (SC-45). Finché quella scheda non c'è (giro 4), un muro non si accende.
 - Una persona è una scatola larga 64 cm, più del corpo: così si clicca facilmente. Una spesa a terra (CL-103, fase 2) ne ha una di almeno mezzo metro per lato, anche se è solo una busta. Una macchia (SQ-125, fase 3) si clicca su tutta la sua casella. 💡
@@ -664,11 +665,15 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
 5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
+7. **Chi fa la stessa strada nello stesso momento** per le regole è nello stesso punto, e ci resta: due clienti entrati insieme, o partiti insieme da un ripiano. Qui si affiancano, metà per uno, a 56 cm. Uno sta almeno mezzo passo indietro, così non marciano in riga. Se di lato non c'è posto, perché la corsia è stretta o arriva gente, fa tutto il passo indietro: fino a mezzo metro. Chi sta a destra si decide una volta sola, e non cambia finché vanno insieme.
 
-**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
+**Costruiti finora i punti da 1 a 5, e il 7**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
 
 - **due che camminano** non si avvicinano mai a meno di 51 cm;
 - **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
+
+- **due nella stessa direzione** non restano mai sotto i 35 cm fra i centri per più di mezzo secondo. È provato con sei coppie di clienti entrati nello stesso istante, con le regole vere, e con i 400 della scena di carico. Prima, nella scena, in un quarto di minuto c'erano 152 coppie fuse, fino a 11 secondi;
+- **chi riparte da un ripiano** mentre un altro gli passa accanto può stargli a 30 cm per un terzo di secondo: era fermo, e non si sposta.
 
 Manca il carrello.
 
@@ -683,7 +688,7 @@ Manca il carrello.
 | Due si scambiano di posto | −27 | 19 |
 | Un carrello passa accanto a chi è fermo | −44 | 13 |
 
-Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evitano affatto, il tempo passato dentro qualcun altro scende dall'8,8% all'1,4%. ✅ Restano fuori chi si incrocia ad angolo retto, tre persone nello stesso punto e chi supera un altro andando nella stessa direzione.
+Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evitano affatto, il tempo passato dentro qualcun altro scende dall'8,8% all'1,4%. ✅ Restano fuori chi si incrocia ad angolo retto e chi supera un altro andando nella stessa direzione.
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 

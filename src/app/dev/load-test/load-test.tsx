@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { STEP } from '../../../catalog'
 import { stillShop } from '../../../stand-in/world'
 import { Gauge } from '../../../world'
 import { countCardMemory } from './card-memory'
@@ -13,7 +14,7 @@ const comma = (value: number, digits: number): string => value.toLocaleString('i
 /**
  * La scena di carico (docs/tecnica/negozio-3d.md, 10): il negozio pieno di CO-E7. «Misura tutto» lo fa andare con cinquanta clienti e scrive
  * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Con `scene=400` c'è il negozio grande con la gente finta (`50`, `100`,
- * `200`, `400`, `worst`). Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
+ * `200`, `400`, `worst`), che cammina già da sola. Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
  * `distance`, `turn`. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
  */
 export function LoadTest() {
@@ -33,8 +34,15 @@ export function LoadTest() {
     const at = (name: string, usual: number): number => Number(asked.get(name) ?? usual)
     const view = asked.has('x') ? { x: at('x', 60), z: at('z', 76), distance: at('distance', 28), turn: at('turn', 0), floor: 0 } : null
     const problem = (error: unknown): void => { setSays(String(error)); throw error }
-    world.open(scene === 'full' ? stillShop('full-plan') : { step: 0, pace: 1, ...crowded(scene).snapshot() }, view).then(() => setSays((before) => before.replace('carico…', 'pronto')), problem)
+    // la gente finta cammina già prima di misurare: ferma al primo istante, chi per le regole è nello stesso punto si vedrebbe uno dentro l'altro
+    const alive = scene === 'full' ? null : crowded(scene)
+    let step = 0, beat: ReturnType<typeof setInterval> | undefined
+    world.open(alive ? { step: 0, pace: 1, ...alive.snapshot() } : stillShop('full-plan'), view).then(() => {
+      setSays((before) => before.replace('carico…', 'pronto'))
+      if (alive) beat = setInterval(() => { alive.advance(alive.now + STEP); world.frame({ step: ++step, pace: 1, ...alive.takeFrame() }) }, STEP)
+    }).catch(problem)
     start.current = () => {
+      clearInterval(beat)
       setMeasures(null)
       const shop = scene === 'full' ? fullShop() : crowded(scene)
       world.open({ step: 0, pace: 1, ...shop.snapshot() }, view).then(() => measure(gauge, shop, memory, setSays, scene !== 'full')).then((all) => { setMeasures(all); setSays('misurato') }).catch(problem)
@@ -55,6 +63,7 @@ export function LoadTest() {
     }
     window.addEventListener('keydown', key)
     return () => {
+      clearInterval(beat)
       window.removeEventListener('keydown', key)
       world.close()
     }

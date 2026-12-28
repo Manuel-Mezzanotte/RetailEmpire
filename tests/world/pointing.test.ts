@@ -25,6 +25,8 @@ import type { Around } from '../../src/world/pointing'
 import { cellUnder, thingUnder } from '../../src/world/pointing'
 import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
+import { signPlaces } from '../../src/world/shop-front'
+import { buildSign } from '../../src/world/shop-sign'
 import { stillShop } from '../../src/stand-in/world'
 import { diskModels } from './disk'
 import { furniture as piece, snapshot, startStructure } from './shop'
@@ -41,7 +43,7 @@ const { near: truckForm } = library.vehicles?.pieces.get('truck') ?? assert.fail
  * Un negozio con questi arredi, guardato dalla telecamera del gioco in una finestra di 1280 per 800. `closed`: i pacchi si vedono come
  * scatole. `cast`: dove si vedono i corpi delle persone; senza, in mezzo alla loro casella.
  */
-function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, { structure = startStructure(), wallsUp = false, closed = false, truck = null, cast = null }: { structure?: StructureLook; wallsUp?: boolean; closed?: boolean; truck?: Driving | null; cast?: Around['cast'] } = {}) {
+function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, { structure = startStructure(), wallsUp = false, closed = false, truck = null, cast = null, sign = { shape: null, spots: [], wide: 0 } }: { sign?: Around['front']['sign']; structure?: StructureLook; wallsUp?: boolean; closed?: boolean; truck?: Driving | null; cast?: Around['cast'] } = {}) {
   const palette = new Palette(), furniture = new Furniture(library, palette, new Wardrobe(LEVELS.high, palette), () => ({ main: '#00836b', second: '#f08019' })), camera = new Camera()
   furniture.between(structure)
   looks.forEach((look, slot) => furniture.put(slot, look))
@@ -49,7 +51,7 @@ function shopOf(looks: readonly FurnitureLook[], more: Partial<Snapshot> = {}, {
   camera.setLot({ minX: 48, maxX: 72, minZ: 66, maxZ: 84 })
   const play = new Playback(snapshot({ structure, furniture: looks.map((now, slot) => ({ slot, now, icon: null })), ...more })), box = library.shape(PARCEL)
   const parcels: Around['parcels'] = { boxesOf: (slot) => (closed && looks[slot]?.state === 'parcel' ? { model: box, spots: boxSpots(looks[slot], (edge) => furniture.wallAt(edge)) } : null) }
-  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast }
+  const around: Around = { play, furniture, parcels, building: { highAt: (side) => heightsFrom(camera.view.turn, wallsUp)[side] }, truck: { now: truck, model: { near: truckForm, boards: [] } }, cast, front: { sign } }
   const gaze = (x: number, y: number) => ({ eye: camera.eye(), ground: camera.ground(x, y) ?? assert.fail('lì si vede il cielo') })
   return {
     camera, furniture, play, structure, around,
@@ -128,7 +130,7 @@ test('SC-36: si prende l’arredo o il camion che si vede, non quello che sta su
     const hits = rays.intersectObject(all, true), first = hits.at(0), then = hits.find(({ object }) => names.get(object) !== names.get(first?.object ?? object))
     // due cose alla stessa distanza, come due arredi che si toccano: vanno bene tutte e due
     if (first && then && then.distance - first.distance < 0.002) { close++; continue }
-    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null })
+    const taken = thingUnder({ eye, ground }, 0, { play: shop.play, furniture: shop.furniture, parcels: { boxesOf: () => null }, building: { highAt: (side) => heights[side] }, truck: shop.around.truck, cast: null, front: shop.around.front })
     const name = !taken || 'cell' in taken || 'dock' in taken ? undefined : 'truck' in taken ? 'camion' : 'furniture' in taken ? `arredo ${taken.furniture}` : 'wall' in taken ? edgeKey(taken.wall) : JSON.stringify(taken)
     // chi non incontra niente finisce per terra: se quella casella è di un arredo, è lui
     const below = looks.find(({ model, place }) => cellsOf(place, getFurniture(model)).some(({ col, row }) => col === Math.ceil(ground.x) && row === Math.ceil(ground.z)))
@@ -371,4 +373,27 @@ test('SC-38: un clic destro sul camion manda accanto a lui, di fianco o dietro, 
   // dal dietro: dentro il cassone aperto si va dietro al camion
   shop.camera.place({ x: 70, z: 77, distance: 9, turn: 0, floor: 0 })
   assert.deepEqual(shop.walk(70.3, 0.6, 78.6), { col: 71, row: 80, floor: 0 })
+})
+
+test('SC-64, SC-59: cliccando l’insegna si sceglie l’insegna, alta sopra la porta o abbassata con il muro; accanto no, e chi ci cammina va davanti al suo muro', async () => {
+  await library.want({ sign: true })
+  const { shape, wide } = buildSign(library.sign ?? assert.fail('manca sign.glb'), 'Via Roma', 0, () => 0), [place] = signPlaces(startStructure(), 0, wide)
+  for (const [wallsUp, spot] of [[true, place.raised], [false, place.lowered]] as const) {
+    const shop = shopOf([], {}, { wallsUp, sign: { shape, spots: [spot], wide } }), bare = shopOf([], {}, { wallsUp }), half = (wide * spot.size) / 2, high = 0.8 * spot.size, out = spot.z + 0.05 * spot.size, name = wallsUp ? 'alta' : 'bassa'
+    for (const one of [shop, bare]) one.look(11, 13, 16, 20)
+    for (const x of [-half + 0.05, 0, half - 0.05]) for (const y of [0.05, high - 0.05]) {
+      const at = [spot.x + x, spot.y + y, out] as const
+      assert.deepEqual(shop.at(...at), { sign: true }, `${name}, a ${x.toFixed(2)} e ${y.toFixed(2)}`)
+      assert.deepEqual(shop.walk(...at), bare.walk(...at), `${name}: chi ci cammina`)
+    }
+    for (const [x, y] of [[-half - 0.1, high / 2], [half + 0.1, high / 2], [0, high + 0.12], [0, -0.1]]) assert.equal('sign' in (shop.at(spot.x + x, spot.y + y, out) ?? {}), false, `${name}, fuori: ${x.toFixed(2)} e ${y.toFixed(2)}`)
+  }
+  // da dentro, con il muro alto, in mezzo c'è il muro
+  const inside = shopOf([], {}, { wallsUp: true, sign: { shape, spots: [place.raised], wide } })
+  inside.look(11, 9, 12, 180)
+  assert.equal('sign' in (inside.at(place.raised.x, place.raised.y + 0.2, place.raised.z) ?? {}), false)
+  // un muro troppo corto: l'insegna abbassata non c'è
+  const gone = shopOf([], {}, { sign: { shape, spots: [{ ...place.lowered, size: 0 }], wide } })
+  gone.look(11, 13)
+  assert.equal('sign' in (gone.at(place.lowered.x, place.lowered.y, place.lowered.z) ?? {}), false)
 })

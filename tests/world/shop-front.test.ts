@@ -9,15 +9,17 @@ import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Wardrobe } from '../../src/world/materials'
 import { Library } from '../../src/world/models'
 import { Palette, ZONES } from '../../src/world/palette'
+import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
 import type { SignPlace } from '../../src/world/shop-front'
 import { ShopFront, signPlaces, spotAt } from '../../src/world/shop-front'
 import type { SignSpot } from '../../src/world/shop-sign'
 import { ShopSign, buildSign } from '../../src/world/shop-sign'
 import { StatePlate, buildPlate } from '../../src/world/state-plate'
+import { whereIs } from '../../src/world/things'
 import type { SideNumber } from '../../src/world/walls'
 import { diskModels } from './disk'
-import { startStructure } from './shop'
+import { snapshot, startStructure } from './shop'
 
 // le misure riscritte a mano: un muro è alto 3,2 m, abbassato 0,9, e spesso 16 cm tutti verso fuori; l'insegna è alta 80 cm e spessa 10
 const HIGH = 3.2, LOW = 0.9, THICK = 0.16, SIGN = { high: 0.8, thick: 0.1 }
@@ -100,6 +102,13 @@ test('AS-44: se l’ingresso si sposta, l’insegna va con lui', () => {
   const [before, after] = [13, 16].map((col) => one(signPlaces(building(plan, [[col, 23, 'north']]), 0, 3)))
   same(before.raised.x, 13, 'prima')
   same(after.raised.x, 16, 'dopo')
+})
+
+test('SC-64: per mostrare l’insegna la vista va davanti all’ingresso, in mezzo alla porta, e non a un portone sullo scarico più a sud', () => {
+  // la porta sul prato è la prima riga, a nord; quella fra retro e scarico è tre righe più giù
+  const structure = building(['ssssss', 'rrrrrr', 'rrrrrr', 'dddddd'], [[13, 21, 'north'], [12, 24, 'north']])
+  assert.deepEqual(whereIs(new Playback(snapshot({ structure })), { sign: true }), { x: 13, z: 20, floor: 0 })
+  assert.equal(whereIs(new Playback(snapshot({ structure: building(['ssssss', 'rrrrrr', 'rrrrrr', 'dddddd'], [[12, 24, 'north']]) })), { sign: true }), null)
 })
 
 test('AS-44: da qualunque lato guardi l’ingresso, l’insegna sta davanti al muro, girata verso fuori, e non ci entra', () => {
