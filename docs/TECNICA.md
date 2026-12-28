@@ -123,6 +123,7 @@ docs/                 i documenti; docs/catalogo/ è la fonte di arredi, prodott
 docs/fasi/            per ogni fase, chi costruisce quale regola e in quale giro
 art/                  i programmi di Blender
 public/models/        i .glb e index.json
+public/logo/          il logo che sta accanto al nome
 public/               anche fonts/, music/ e manual/: caratteri, brani, immagini del manuale; e menu/shop.webp, l'immagine del menu
 prisma/               tabelle del database e migrazioni
 scripts/              i comandi, in una cartella per officina: rules/, models/, world/, app/
@@ -155,7 +156,7 @@ deploy/               la messa online, dalla fase 5
 | `scripts/rules` | Regole | `shared`, `catalog`, `rules`, `ready`, `text` e la controfigura delle regole. *Perché:* `npm run play` apre una partita e la racconta a parole; `saves:freeze` scrive quelle pronte |
 | `src/rules` | Regole | `shared`, `catalog` |
 | `src/runtime`, `src/ready` | Regole | `rules`, `catalog`, `shared` |
-| `art`, `public/models`, `scripts/models` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
+| `art`, `public/models`, `public/logo`, `scripts/models`; in `src/app` solo `favicon.ico` e `apple-icon.png` | Modelli | I CSV del catalogo; in `src/shared` `motions.json`, `wardrobe.json`, `paint-names.json`, `symbols/` e, dalla fase 4, `finishes.json`; il carattere in `public/fonts` |
 | `src/world`, `scripts/world` | Negozio 3D | `shared`, `catalog`, `text`, three.js, l'elenco `public/models/index.json` e una sola porta delle regole: `rules/placement`, il controllo della posa. `scripts/world` usa anche `scripts/app/site.ts`. *Perché:* `world:limits` misura il gioco costruito, e lì c'è già chi lo costruisce, lo accende e lo spegne |
 | `src/audio`, `public/music`, `public/menu` | Negozio 3D | `shared` |
 | `src/text`, `public/fonts`, `public/manual` | Sito e tablet | `shared`, `catalog` |

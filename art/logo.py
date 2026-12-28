@@ -1,19 +1,21 @@
-"""Il logo del gioco, in tre proposte (AS-130…133): oggetti veri, fotografati in prospettiva su fondo trasparente.
+"""Il logo del gioco (AS-130…134): tre scaffali a gradini, veri, fotografati in prospettiva. L'ha scelto Manuel fra tre proposte (decisione 78);
+le altre due sono nella storia di questo file.
 
-Uso: Blender -b -P art/logo.py -- CARTELLA [proposta…]. Di ognuna escono la versione grande e quella piccola, con meno pezzi (AS-132)."""
+Uso: Blender -b -P art/logo.py -- [CARTELLA]. Rifà tutti i file del logo al loro posto, o dentro un'altra cartella per guardarli."""
 import math
 import os
+import struct
 import sys
+import tempfile
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'art'))
 
 # AS-131: verde petrolio, arancio e crema. Il verde dell'oggetto è più chiaro di quello della copertina, così ci si stacca sopra.
 PETROL, DEEP, ORANGE, CREAM = '#0e9485', '#0b6660', '#ff8a24', '#fff1d6'
-SIDE, SMALL = 1024, 256                                         # quanto sono grandi le due immagini; quella piccola si vede al massimo a 64 punti
+INK, FINAL, PAPER = '#103536', '#ff9433', '#f0f5f1'             # le scritte del gioco, scura e arancio, e il suo fondo chiaro
 
 
 def linear(color):
@@ -123,72 +125,37 @@ def shelf(x0, wide, deep, rise, rows, base=0.14, thick=0.09, post=0.1, top=0.12)
 
 
 row = lambda put, *rest, **more: lambda x0, y, z, wide, tall: put(x0, y, z, wide, tall, *rest, **more)
-O, C = (ORANGE, CREAM), (CREAM, ORANGE)
 
 
-def loaded(small):
-    """1. Lo scaffale carico: quello della copertina, con cassette di arance, scatole e bottiglie."""
-    if small:
-        shelf(-1.0, 2.0, 0.9, [0.86, 0.92], [row(crate, 2, 1), row(boxes, [(CREAM, None), (ORANGE, None)])], base=0.2, thick=0.15, post=0.18, top=0.2)
+def steps(size):
+    """Tre scaffali sempre più alti, dal primo negozio all'ipermercato. Più l'immagine è piccola, meno pezzi ci sono e più sono grossi (AS-132)."""
+    if size <= 16:
+        # un ripiano è grande tre o quattro punti: un colore solo e pieno. Fra uno e l'altro, un'asse o un fianco di un punto
+        full = lambda x0, y, z, wide, tall: box((x0 + wide / 2, y + 0.3, z + tall / 2), (wide + 0.05, 0.6, tall + 0.05), ORANGE, 0)
+        wide, deep, more = 0.86, 0.7, {'base': 0.17, 'thick': 0.17, 'post': 0.17, 'top': 0.2}
+        rises, goods = [0.72, 0.72, 0.72], [full] * 3
+    elif size <= 48:
+        wide, deep, more = 0.88, 0.9, {'base': 0.18, 'thick': 0.13, 'post': 0.13, 'top': 0.16}
+        rises, goods = [0.72, 0.68, 0.68], [row(crate, 1, 1), row(boxes, [(CREAM, None)]), row(boxes, [(ORANGE, None)])]
     else:
-        shelf(-1.0, 2.0, 0.8, [0.6, 0.62, 0.72], [row(crate, 5), row(boxes, [O, C, O]), row(bottles, 5)])
-
-
-def awning(x0, wide, y, z, stripes, out, drop, hem, thick):
-    """La tenda: strisce arancio e crema, con l'orlo tondo."""
-    each, seg = wide / stripes, 32
-    for i in range(stripes):
-        x, half = x0 + each * (i + 0.5), each / 2
-        falls = [hem + half * 0.8 * math.sin(math.pi * s / seg) for s in range(seg + 1)]
-        edge = [(x - half * math.cos(math.pi * s / seg), y - out - 0.1 * fall, z - drop - fall) for s, fall in enumerate(falls)]     # tutto su un piano
-        verts = [(x - half, y, z), (x + half, y, z), (x + half, y - out, z - drop), (x - half, y - out, z - drop), *edge]
-        ob = solid('awning', verts, [(0, 3, 2, 1), (3, *range(4, 4 + seg + 1), 2)], ORANGE if i % 2 == 0 else CREAM, 0)
-        s = ob.modifiers.new('thick', 'SOLIDIFY')
-        s.thickness, s.offset = thick, -1
-        b = ob.modifiers.new('soft', 'BEVEL')
-        b.width, b.segments, b.limit_method = 0.022, 3, 'ANGLE'
-        for p in ob.data.polygons:
-            p.use_smooth = True
-        ob.modifiers.new('flat', 'WEIGHTED_NORMAL').keep_sharp = True
-
-
-def shop(small):
-    """2. Lo scaffale-negozio: la tenda di un negozio sopra uno scaffale pieno."""
-    if small:
-        tall = shelf(-1.0, 2.0, 0.9, [1.12], [row(crate, 2, 1)], base=0.24, thick=0.18, post=0.19, top=0.62)
-        awning(-1.12, 2.24, -0.36, tall + 0.1, 3, 0.55, 0.4, 0.14, 0.1)
-        box((0, 0, tall + 0.04), (2.1, 0.96, 0.2), PETROL, 0.05)
-    else:
-        tall = shelf(-1.0, 2.0, 0.8, [0.62, 0.8], [row(crate, 5), row(boxes, [C, O, C])], top=0.42)
-        awning(-1.1, 2.2, -0.34, tall + 0.03, 5, 0.52, 0.3, 0.06, 0.06)
-        box((0, 0.02, tall + 0.02), (2.08, 0.86, 0.12), PETROL, 0.045)
-
-
-def steps(small):
-    """3. I gradini: tre scaffali sempre più alti, dal primo negozio all'ipermercato."""
-    if small:
-        more = {'base': 0.18, 'thick': 0.13, 'post': 0.13, 'top': 0.16}
-        a, b, c = row(crate, 1, 1), row(boxes, [(CREAM, None)]), row(boxes, [(ORANGE, None)])
-        shelf(-1.25, 0.88, 0.9, [0.72], [a], **more)
-        shelf(-0.42, 0.88, 0.9, [0.72, 0.68], [a, b], **more)
-        shelf(0.41, 0.88, 0.9, [0.72, 0.68, 0.68], [a, b, c], **more)
-    else:
-        a, b, c = row(crate, 3), row(boxes, [C, O]), row(bottles, 3)
-        shelf(-1.36, 0.95, 0.8, [0.56], [a], post=0.08)
-        shelf(-0.46, 0.95, 0.8, [0.56, 0.58], [a, b], post=0.08)
-        shelf(0.44, 0.95, 0.8, [0.56, 0.58, 0.68], [a, b, c], post=0.08)
-
-
-LOGOS = {'loaded': (loaded, -28, 16), 'shop': (shop, -28, 13), 'steps': (steps, -28, 18)}
+        wide, deep, more = 0.95, 0.8, {'post': 0.08}
+        rises, goods = [0.56, 0.58, 0.68], [row(crate, 3), row(boxes, [(CREAM, ORANGE), (ORANGE, CREAM)]), row(bottles, 3)]
+    for i in range(3):
+        shelf((wide - 0.05) * i, wide, deep, rises[:i + 1], goods[:i + 1], **more)
 
 
 def stage():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
-    sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.device = 40, True, 'CPU'
+    sc.cycles.device = 'CPU'
     sc.render.film_transparent = True
     sc.view_settings.view_transform = 'Standard'
-    sc.render.image_settings.file_format, sc.render.image_settings.color_mode = 'PNG', 'RGBA'
+    sc.render.image_settings.color_mode, sc.render.image_settings.compression, sc.render.image_settings.quality = 'RGBA', 100, 90
+    return sc
+
+
+def lights(sc):
     sc.world = bpy.data.worlds.new('w')
     sc.world.use_nodes = True
     sc.world.node_tree.nodes['Background'].inputs[0].default_value = linear('#e9f3f2')
@@ -200,10 +167,15 @@ def stage():
         sc.collection.objects.link(sun)
 
 
-def shoot(turn, lean, small, out):
+def camera(sc):
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    return cam
+
+
+def aim(sc, turn, lean, fill):
     """La prospettiva è vera (30 gradi) e l'oggetto riempie il quadrato: si cerca la distanza e poi il centro."""
-    sc = bpy.context.scene
-    sc.render.resolution_x = sc.render.resolution_y = SMALL if small else SIDE
     bpy.context.view_layer.update()
     deps = bpy.context.evaluated_depsgraph_get()
     dots = []
@@ -215,11 +187,8 @@ def shoot(turn, lean, small, out):
             seen.to_mesh_clear()
     a, t = math.radians(turn), math.radians(lean)
     way = Vector((math.sin(a) * math.cos(t), -math.cos(a) * math.cos(t), math.sin(t)))
-    frame = way.to_track_quat('Z', 'Y').to_matrix()
-    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
+    frame, cam = way.to_track_quat('Z', 'Y').to_matrix(), camera(sc)
     cam.data.lens_unit, cam.data.angle = 'FOV', math.radians(30)
-    sc.collection.objects.link(cam)
-    sc.camera = cam
     target, far, half = sum(dots, Vector()) / len(dots), 6.0, math.tan(math.radians(15))
     for _ in range(12):
         flat = []
@@ -228,22 +197,102 @@ def shoot(turn, lean, small, out):
             flat.append((q.x / -q.z / half, q.y / -q.z / half))
         lo, hi = [min(f[k] for f in flat) for k in (0, 1)], [max(f[k] for f in flat) for k in (0, 1)]
         target += frame @ Vector(((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0)) * half * far
-        far *= max(hi[0] - lo[0], hi[1] - lo[1]) / 2 / 0.97
+        far *= max(hi[0] - lo[0], hi[1] - lo[1]) / 2 / fill
     cam.location, cam.rotation_euler = target + way * far, frame.to_euler()
+
+
+def save(sc, out, wide, high):
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sc.render.resolution_x, sc.render.resolution_y = wide, high
+    sc.render.image_settings.file_format = 'WEBP' if out.endswith('.webp') else 'PNG'
     sc.render.filepath = out
     bpy.ops.render.render(write_still=True)
+    return out
+
+
+def shoot(out, size, ground=None, fill=0.97):
+    """Il logo in un quadrato di `size` punti, su fondo trasparente o su `ground`. Si fotografa già di quella misura: rimpicciolito verrebbe molle."""
+    sc = stage()
+    lights(sc)
+    steps(size)
+    aim(sc, *((-15, 13) if size <= 16 else (-28, 18)), fill)
+    # in un'immagine piccola la pulizia automatica cancella i pezzi: lì si prendono più campioni e basta
+    sc.cycles.use_denoising, sc.cycles.samples = size > 100, 40 if size > 100 else 600
+    if ground:
+        behind = bpy.data.objects.new('ground', bpy.data.meshes.new('ground'))
+        behind.data.from_pydata([(x, y, -29) for x, y in ((-20, -20), (20, -20), (20, 20), (-20, 20))], [], [(0, 1, 2, 3)])
+        behind.data.materials.append(glow(ground))
+        behind.parent = sc.camera
+        sc.collection.objects.link(behind)
+        for ray in ('diffuse', 'glossy', 'shadow', 'transmission'):
+            setattr(behind, 'visible_' + ray, False)
+    return save(sc, out, size, size)
+
+
+def glow(color=None, picture=None):
+    """Un colore, o un'immagine con la sua trasparenza, che le luci non toccano."""
+    m = bpy.data.materials.new('glow')
+    m.use_nodes = True
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    nodes.clear()
+    light, end = nodes.new('ShaderNodeEmission'), nodes.new('ShaderNodeOutputMaterial')
+    if color:
+        light.inputs[0].default_value = linear(color)
+        links.new(light.outputs[0], end.inputs[0])
+        return m
+    tex, clear, mix = nodes.new('ShaderNodeTexImage'), nodes.new('ShaderNodeBsdfTransparent'), nodes.new('ShaderNodeMixShader')
+    tex.image = bpy.data.images.load(picture)
+    for a, b in ((tex.outputs['Color'], light.inputs[0]), (tex.outputs['Alpha'], mix.inputs[0]), (clear.outputs[0], mix.inputs[1]), (light.outputs[0], mix.inputs[2]), (mix.outputs[0], end.inputs[0])):
+        links.new(a, b)
+    return m
+
+
+def named(out, picture, ink, high=512):
+    """Il logo con il nome accanto (AS-131), per dove il nome non può essere una scritta vera. `ink` è il colore di «Retail»."""
+    sc = stage()
+    flat = bpy.data.objects.new('logo', bpy.data.meshes.new('logo'))
+    flat.data.from_pydata([(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], [], [(0, 1, 2, 3)])
+    flat.data.uv_layers.new(name='uv').data.foreach_set('uv', [0, 0, 1, 0, 1, 1, 0, 1])
+    flat.data.materials.append(glow(picture=picture))
+    sc.collection.objects.link(flat)
+    font, x = bpy.data.fonts.load(os.path.join(ROOT, 'public/fonts/ArchivoCondensed-SemiBold.woff2')), 1.12
+    for word, color in (('Retail', ink), ('Empire', FINAL)):
+        text = bpy.data.objects.new(word, bpy.data.curves.new(word, 'FONT'))
+        text.data.body, text.data.font, text.data.size = word, font, 0.8
+        text.data.materials.append(glow(color))
+        text.location = (x, 0.22, 0)
+        sc.collection.objects.link(text)
+        bpy.context.view_layer.update()
+        x += text.dimensions.x + 0.17
+    wide, cam = x - 0.13, camera(sc)
+    cam.data.type, cam.data.ortho_scale, cam.location = 'ORTHO', wide, (wide / 2, 0.5, 5)
+    sc.cycles.use_denoising, sc.cycles.samples = False, 64
+    return save(sc, out, round(high * wide), high)
+
+
+def icon(out, sizes):
+    """Un'icona con dentro più misure, ognuna fotografata per conto suo: il browser prende quella che gli serve."""
+    with tempfile.TemporaryDirectory() as there:
+        pictures = [open(shoot(os.path.join(there, f'{size}.png'), size, fill=1), 'rb').read() for size in sizes]
+    at = 6 + 16 * len(sizes)
+    with open(out, 'wb') as f:
+        f.write(struct.pack('<HHH', 0, 1, len(sizes)))
+        for size, picture in zip(sizes, pictures):
+            f.write(struct.pack('<BBBBHHII', size, size, 0, 0, 1, 32, len(picture), at))
+            at += len(picture)
+        f.write(b''.join(pictures))
 
 
 def main():
-    out, *asked = sys.argv[sys.argv.index('--') + 1:]
-    os.makedirs(out, exist_ok=True)
-    for name in asked or LOGOS:
-        make, turn, lean = LOGOS[name]
-        for small in (False, True):
-            bpy.ops.wm.read_factory_settings(use_empty=True)
-            stage()
-            make(small)
-            shoot(turn, lean, small, os.path.join(out, name + ('-small' if small else '') + '.png'))
+    out = (sys.argv[sys.argv.index('--') + 1:] or [ROOT])[0]
+    place = lambda path: os.path.join(out, path)
+    os.makedirs(place('src/app'), exist_ok=True)
+    icon(place('src/app/favicon.ico'), (16, 32, 48))                    # la scheda del browser
+    shoot(place('src/app/apple-icon.png'), 180, PAPER, 0.8)             # la schermata del telefono, che dove è trasparente mette il nero
+    shoot(place('public/logo/logo.webp'), 256)                          # accanto al nome, nel gioco
+    large = shoot(place('art/logo/logo.png'), 1024)
+    named(place('art/logo/logo-name-on-light.png'), large, INK)
+    named(place('art/logo/logo-name-on-dark.png'), large, PAPER)
 
 
 if __name__ == '__main__':
