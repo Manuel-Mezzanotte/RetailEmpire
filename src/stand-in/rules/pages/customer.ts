@@ -16,7 +16,7 @@ function inventory(pieces: readonly CatalogId[]): Pick<CustomerPage, 'goods' | '
 }
 
 export const customer: FakePage<CustomerPage> = {
-  /** Ha preso tutta la sua lista: nella fase 1 sono al massimo due articoli, un pezzo per uno (CL-12). */
+  /** Ha preso tutta la sua lista: nella fase 1 sono al massimo tre articoli, uno o due pezzi per uno (CL-12). */
   full: { page, at, id, ...inventory(['fresh-milk', 'spaghetti']) },
   /** Appena entrato. */
   empty: { page, at, id, ...inventory([]) },

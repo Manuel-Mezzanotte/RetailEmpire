@@ -165,7 +165,7 @@ test('formati.md, 6: il proprietario ha in mano un collo del prodotto che sta po
   assert.ok(owner.full.at > DAY)
 })
 
-test('formati.md, 6: nell’inventario di un cliente ci sono al massimo due articoli, un pezzo per uno, e la spesa è la loro somma (CL-12)', () => {
+test('formati.md, 6: nell’inventario di un cliente ci sono al massimo tre articoli, uno o due pezzi per uno, e la spesa è la loro somma (CL-12)', () => {
   const { goods, total } = customer.full
   assert.deepEqual(goods.map(({ product: id, units, cost }) => [getProduct(id).name.it, units, euros(cost)]), [['Latte fresco', 1, '1,60 €'], ['Spaghetti', 1, '1,40 €']])
   assert.equal(euros(total), '3,00 €')
