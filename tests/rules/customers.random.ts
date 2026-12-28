@@ -25,6 +25,8 @@ const STEPS = 9_000, FIRST = Number(process.env['FIRST_GAME'] ?? 0), LAST = Numb
 const HOUR = 60_000
 /** Chi non è in fila cambia qualcosa almeno una volta in tanto tempo: davanti a un ripiano ci sta uno per volta, tre minuti l'uno. */
 const LONGEST_STILL = 2 * HOUR
+/** Con venticinque persone dentro, e il proprietario che serve solo ogni tanto. */
+const LONGEST_CLOSING = 12 * HOUR
 const SOLD_NOW: readonly CatalogId[] = PRODUCTS.filter(({ phase }) => phase === 1).map(({ id }) => id)
 
 class CrowdedShop {
@@ -36,6 +38,8 @@ class CrowdedShop {
 
   /** Fino a quando il proprietario sta alla cassa: intanto non gli si dà altro da fare. */
   private serving = 0
+  /** La giornata è finita: non si riapre più. */
+  private isOver = false
 
   constructor(readonly state: State, seed: number) {
     this.busy = new BusyShop(state, seed, 0)
@@ -51,10 +55,21 @@ class CrowdedShop {
   step(serves = true): void {
     const { state } = this
     this.busy.step()
-    if (this.upTo(400) === 0) this.turn()
+    if (this.upTo(400) === 0 && !this.isOver) this.turn()
     if (this.upTo(25) === 0 && state.people.length < 25) this.arrive()
     if (serves && state.now >= this.serving && this.upTo(150) === 0) this.serve()
     this.watch()
+  }
+  /** Alla fine si chiude, e chi è dentro prima o poi esce: finisce di pagare, o se ne va. Intanto succede ancora di tutto. */
+  closeForGood(): void {
+    const { state } = this, start = state.now
+    this.isOver = true
+    if (state.shop.state === 'open') closeNow(state)
+    while (state.shop.state !== 'closed') {
+      assert.ok(state.now - start < LONGEST_CLOSING, `chiude dalle ${clock(start)}, e dentro c’è ancora ${state.people.filter(({ visit }) => visit).map((person) => describe(state, person)).join(' ')}`)
+      this.step()
+    }
+    this.count('closed')
   }
   /** Si apre o si chiude, a qualunque ora. */
   private turn(): void {
@@ -112,7 +127,7 @@ function crowdedShop(seed: number): CrowdedShop {
   return new CrowdedShop(state, seed)
 }
 
-test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', () => {
+test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', (context) => {
   const seen = new Map<string, number>()
   for (let game = FIRST; game < LAST; game++) {
     const shop = crowdedShop(game + 1)
@@ -120,8 +135,12 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', ()
       shop.step()
       if (step % 20 === 0) assert.deepEqual(check(shop.state), [], `partita ${game + 1}, ${clock(shop.state.now)}`)
     }
+    // dove le buste si portano via può non restarne nessuna: chi è in fila allora aspetta, e il negozio non finisce di chiudere (CL-160)
+    if (shop.busy.leaveBags) shop.closeForGood()
+    assert.deepEqual(check(shop.state), [], `partita ${game + 1}, alla fine`)
     for (const [what, times] of shop.seen) seen.set(what, (seen.get(what) ?? 0) + times)
   }
+  context.diagnostic(JSON.stringify(Object.fromEntries(seen)))
   // è successo davvero di tutto: si guarda solo se le partite sono abbastanza
   if (LAST - FIRST >= 8) for (const what of ['pick', 'miss', 'wait', 'paga', 'esce', 'open', 'closing', 'closed']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
 })

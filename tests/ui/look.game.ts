@@ -90,8 +90,9 @@ test('AS-139: sulle barre scure i segni sono più chiari, e in ogni schermata og
 
 test('AS-138: le icone hanno tutte lo stesso tratto, un colore e gli angoli tondi; senza il nome accanto ci sono solo quelle che si riconoscono da sole', async () => {
   // la campana è sola quando non c'è niente da leggere; ingranaggio, «?» e nuvola arrivano con ciò che aprono; le due frecce delle pagine sono quelle disegnate in «Prodotti» (SC-72), e
-  // la ⓘ è quella di SC-08, e una fascia di orario si toglie con la ✕
-  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo']), met = new Set<string>()
+  // la ⓘ è quella di SC-08; una fascia di orario si toglie con la ✕; «−» e «+» stanno ai lati di un prezzo (SC-188), e il nome intero resta per
+  // chi usa un lettore di schermo
+  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Manuale', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo']), met = new Set<string>()
   await inEveryState(async (page, state) => {
     const { icons, others, bare } = await page.evaluate(() => ({
       icons: [...document.querySelectorAll('svg.lucide')].flatMap((node) => {
@@ -106,6 +107,6 @@ test('AS-138: le icone hanno tutte lo stesso tratto, un colore e gli angoli tond
     assert.ok(others <= 1, `${state}: ${others} disegni che non sono icone`)
     bare.forEach((name) => met.add(name))
   })
-  assert.deepEqual([...met].filter((name) => !alone.has(name) && !/^(Che cosa vuol dire: |Togli la fascia )/.test(name)), [])
+  assert.deepEqual([...met].filter((name) => !alone.has(name) && !/^(Che cosa vuol dire: |Togli la fascia |Abbassa il prezzo: |Alza il prezzo: )/.test(name)), [])
   assert.ok(met.has('Chiudi') && met.has('Porta la vista qui') && met.has('Fai ripartire'), [...met].join(', '))
 })
