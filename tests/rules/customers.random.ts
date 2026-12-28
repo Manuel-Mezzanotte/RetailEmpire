@@ -198,7 +198,7 @@ test('nessun cliente resta fermo per sempre, qualunque cosa succeda intorno', (c
   if (LAST - FIRST >= 8) for (const what of ['pick', 'missing', 'price', 'without', 'prezzo', 'paga', 'esce', 'open', 'closing', 'closed', 'muro nuovo', 'porta nuova', 'porta che si sposta', 'muro che si sposta', 'demolito', 'dipinge', 'dipinge, no']) assert.ok((seen.get(what) ?? 0) > 5, `${what}: ${JSON.stringify([...seen])}`)
 })
 
-test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a metà della spesa, va avanti uguale (CL-143)', () => {
+test('CL-143: una partita salvata e riaperta in un momento qualsiasi, con i clienti a metà della spesa, va avanti uguale', () => {
   for (let game = FIRST; game < LAST; game++) {
     const shop = crowdedShop(100 + game)
     for (let step = 0; step < 1_500; step++) shop.step()
@@ -208,7 +208,7 @@ test('una partita salvata e riaperta in un momento qualsiasi, con i clienti a me
   }
 })
 
-test('con la fila piena e nessuno che serve si compra, si monta, si sposta e si vende, e la partita si chiude e si riapre a ogni passo (CL-90, CL-143)', () => {
+test('CL-90, CL-143: con la fila piena e nessuno che serve si compra, si monta, si sposta e si vende, e la partita si chiude e si riapre a ogni passo', () => {
   let ready = 0, moved = 0, longest = 0
   for (let game = FIRST * 3; game < LAST * 3; game++) {
     const shop = crowdedShop(200 + game)

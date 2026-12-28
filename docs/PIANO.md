@@ -97,9 +97,9 @@ Il quartiere. Arrivano persone diverse, in auto e a piedi, con una lista vera. T
 | Giro | Regole | Modelli | Negozio 3D | Sito e tablet |
 |---|---|---|---|---|
 | **1. Chi entra** | Profili, liste, budget, alternative, gruppi; mani, cestini e carrelli; minimo e massimo del magazzino | Il guardaroba dei clienti; cestini e carrelli; scaffalature; conserve, colazione, snack, bevande | Folla composta a pezzi, gruppi che camminano insieme, carrelli | Scheda del cliente; magazzino e soglie |
-| **2. La corsia e la fila** | Scelta della cassa, pazienza, spesa abbandonata e recupero; terreni ed edificio che si ingrandiscono | Ortofrutta, frigoriferi e freezer, casse; frutta, verdura, surgelati, carne e pesce | File, soste, buste e carrelli lasciati; l'edificio che cresce | Avvisi completi con i tre livelli; dettaglio di ogni prodotto; terreni e porzioni |
+| **2. La corsia e la fila** | Scelta della cassa, pazienza, spesa abbandonata e recupero; terreni ed edificio che si ingrandiscono; dentro, muri, vetri e porte per fare le sezioni (decisione 80) | Muretto, parete di vetro, divisorio con finestra, ingresso interno a due ante; ortofrutta, frigoriferi e freezer, casse; frutta, verdura, surgelati, carne e pesce | File, soste, buste e carrelli lasciati; l'edificio che cresce | Avvisi completi con i tre livelli; dettaglio di ogni prodotto; terreni e porzioni |
 | **3. Il quartiere** | Affluenza, attrattiva, auto e parcheggio, recensioni, stelle, ritorni; il piazzale che si allarga | Automobili, piazzale, piante | Traffico nel piazzale, sera e notte | Stelle e recensioni, parcheggi, riepilogo della sera |
-| **4. I conti** | Prezzi e domanda di ogni profilo, spese, tasse, utile e saldo, rosso, prestiti, liquidazione, difficoltà; esperienza e tappe; partite automatiche di trenta giorni | Porta automatica, muretto, parete di vetro, insegna media e grande; ritocchi | Prestazioni con 200 clienti | Finanze e statistiche |
+| **4. I conti** | Prezzi e domanda di ogni profilo, spese, tasse, utile e saldo, rosso, prestiti, liquidazione, difficoltà; esperienza e tappe; partite automatiche di trenta giorni | Porta automatica, insegna media e grande; ritocchi | Prestazioni con 200 clienti | Finanze e statistiche |
 
 Edificio e terreni crescono nel secondo giro perché nei primi due arrivano 84 prodotti, i carrelli e le file: nella sala di partenza, 120 caselle, non ci starebbero.
 
@@ -200,7 +200,7 @@ I numeri vengono dal catalogo, dove ogni voce ha la sua fase. Le **forme** sono 
 | 5 | 8 | 45 varianti | 5 | 12 | – | – |
 | **Totale** | **266** | **244 + 45**, e le buste | **11** | **152** | **92** | **78** |
 
-In più ci sono i 34 pezzi dell'edificio, dal muro alla scala mobile, con insegne e terreni: 10 nella fase 1, 9 nella 2 e 15 nella 4 (`docs/catalogo/struttura.csv`).
+In più ci sono i 36 pezzi dell'edificio, dal muro alla scala mobile, con insegne e terreni: 10 nella fase 1, 11 nella 2 e 15 nella 4 (`docs/catalogo/struttura.csv`).
 
 ## Che cosa tocca a Manuel
 

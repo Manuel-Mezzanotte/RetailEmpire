@@ -688,11 +688,11 @@ Le buste di carta, che non si vendono:
 
 Un pezzo di muro:
 
-`structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;90;partenza;1;1;manuel;;…`
+`structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;200;partenza;1;1;manuel;;…`
 
 ```ts
 { id: 'structure-wall-with-large-window', name: { it: 'Muro con finestra grande', en: 'Wall with large window' },
-  paidBy: ['edge'], width: 2, depth: 0, price: 9000, node: 'start', ring: 1, phase: 1, line: 4, data: {} }
+  paidBy: ['edge'], width: 2, depth: 0, price: 20000, node: 'start', ring: 1, phase: 1, line: 4, data: {} }
 ```
 
 - **Tutto intero:** denaro in centesimi, ingombro e spazio in centesimi, misure in millimetri. *Perché:* 0,1 più 0,2 in un computer non fa 0,3, e un ripiano perderebbe un pezzo.

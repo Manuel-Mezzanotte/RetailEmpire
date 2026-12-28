@@ -80,7 +80,7 @@ tests/models/             il controllo, in Node: non gli serve Blender
 | Fase | Da modellare | Senza modello |
 |---|---|---|
 | 1 | Muro, muro con finestra, muro con finestra grande, vetrata, ingresso (che su un retro è il portone), divisorio, porta interna; l'insegna | Pavimento e tetto piano: due lastre che disegna il gioco |
-| 2 | Porta automatica, muretto, parete di vetro interna; insegna media e insegna grande | I quattro terreni |
+| 2 | Porta automatica, muretto, parete di vetro interna, divisorio con finestra, ingresso interno a due ante; insegna media e insegna grande | I quattro terreni |
 | 4 | Colonna, scala fissa, scala mobile semplice e doppia, ascensore, ringhiera dell'atrio, tetto a falde, con lucernari e di vetro, pannelli di facciata | I piani, che sono altre lastre; i rivestimenti, che sono disegni ripetuti sulla superficie |
 
 **Com'è fatto un pezzo di muro.** 💡 Verso fuori è spesso 16 cm, fra due stanze 8. Arriva fino al soffitto (3.1) ed è largo quanto dice `largo`. Le altezze del vetro sono in CO-127. Il davanti è la faccia che dà fuori. I pezzi si giudicano in fila, uno accanto all'altro, mai da soli.

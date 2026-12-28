@@ -7,7 +7,7 @@ import type { Examples } from './index'
 const page = 'wall', at = 2 * DAY + hours(10)
 
 export const wall: Examples<WallPage> = {
-  /** Una vetrata comprata a 60 €, sulla facciata: ne tornano 30 (SC-45). */
+  /** Una vetrata comprata a 150 €, sulla facciata: ne torna l’80%, 120 € (SC-45). */
   full: {
     page, at, piece: 'structure-window', edge: { ...lot(4, 12), side: 'north' }, width: 1, door: null, sides: ['sales', 'outside'], back: Math.round((getStructure('structure-window').price * BUILDING_RESALE) / WHOLE),
     can: { change: null, move: null, remove: null },

@@ -1,14 +1,16 @@
 id;nome_it;nome_en;misura;largo;profondo;prezzo;nodo;anello;fase;fonte;dati;note
 structure-wall;Muro;Wall;bordo;1;0;0;partenza;1;1;proposta;;Il muro esterno pieno: è compreso nella casella di edificio (CO-25).
-structure-wall-with-window;Muro con finestra;Wall with window;bordo;1;0;30;partenza;1;1;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 40).
-structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;90;partenza;1;1;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 40).
-structure-window;Vetrata nel muro esterno;Storefront window;bordo;1;0;60;partenza;1;1;proposta;;La guida la apre con un nodo (84): c’è dalla partenza per la decisione 47.
-structure-door;Ingresso o portone;Entrance or loading door;bordo;2;0;300;partenza;1;1;proposta;;Il portone è un ingresso messo su un retro (CO-127).
+structure-wall-with-window;Muro con finestra;Wall with window;bordo;1;0;80;partenza;1;1;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 40). Il prezzo è della decisione 79.
+structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;200;partenza;1;1;manuel;;Chiesto da Manuel il 23 dicembre 2026 (decisione 40). Il prezzo è della decisione 79.
+structure-window;Vetrata nel muro esterno;Storefront window;bordo;1;0;150;partenza;1;1;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 79). La guida la apre con un nodo (84): c’è dalla partenza per la decisione 47.
+structure-door;Ingresso o portone;Entrance or loading door;bordo;2;0;400;partenza;1;1;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 79). Il portone è un ingresso messo su un retro (CO-127).
 structure-automatic-door;Porta automatica;Automatic door;bordo;3;0;1200;node-automatic-doors;1;2;proposta;;
-structure-partition;Divisorio a tutta altezza;Full-height partition;bordo;1;0;15;node-partitions;1;1;proposta;;C’è già nell’edificio di partenza, fra sala e retro (CO-08).
-structure-low-wall;Muretto;Low wall;bordo;1;0;10;node-partitions;2;2;proposta;;
-structure-glass-partition;Parete di vetro interna;Interior glass wall;bordo;1;0;35;node-partitions;3;2;proposta;;
-structure-interior-door;Porta interna;Interior door;bordo;1;0;80;node-interior-doors;1;1;proposta;;Nell’edificio di partenza ce ne sono già due, affiancate (CO-08).
+structure-partition;Divisorio a tutta altezza;Full-height partition;bordo;1;0;60;node-partitions;1;1;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 79). C’è già nell’edificio di partenza, fra sala e retro (CO-08).
+structure-low-wall;Muretto;Low wall;bordo;1;0;40;node-partitions;2;2;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 79).
+structure-glass-partition;Parete di vetro interna;Interior glass wall;bordo;1;0;120;node-partitions;3;2;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 79).
+structure-partition-with-window;Divisorio con finestra;Partition with window;bordo;1;0;80;node-partitions;3;2;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 80).
+structure-interior-door;Porta interna;Interior door;bordo;1;0;140;node-interior-doors;1;1;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 79). Nell’edificio di partenza ce ne sono già due, affiancate (CO-08).
+structure-interior-double-door;Ingresso interno a due ante;Interior double door;bordo;2;0;300;node-interior-doors;1;2;manuel;;Chiesto da Manuel il 28 dicembre 2026 (decisione 80). Non conta come ingresso (CO-127).
 structure-floor;Pavimento;Floor;casella;1;1;25;partenza;1;1;proposta;;È la casella di edificio al piano terra (CO-38): comprende tetto piano, luce di base e muri esterni pieni (CO-25). L’edificio si ingrandisce dalla fase 2 (CO-23).
 structure-second-floor;Secondo livello;Second level;casella;1;1;40;node-second-floor;1;4;proposta;;Una casella di edificio del primo piano sopra il piano terra.
 structure-third-floor;Terzo livello;Third level;casella;1;1;40;node-upper-floors;1;4;proposta;;
