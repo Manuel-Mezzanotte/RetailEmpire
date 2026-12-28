@@ -649,10 +649,15 @@ Per le regole le persone si attraversano, sempre (CL-78, decisione 77). Sullo sc
 2. **Quanto.** Ciò che serve a lasciare 6 cm d'aria fra i busti, metà per uno: al massimo 35 cm a testa, 28 verso un arredo o un muro ❓.
 3. **Da che parte.** Ognuno dalla parte in cui già si trova. Se vengono proprio di fronte, ognuno tiene la sua destra.
 4. **Come.** Il petto gira fino a 40 gradi verso l'altro, così le spalle occupano meno posto. La testa accompagna appena; chi è fermo invece guarda chi passa.
-5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila oggi si scosta ancora: *da costruire* (decisione 77).
+5. **Chi prende, chi paga e chi è in fila non si spostano mai:** fa tutto l'altro. Chi è in fila guarda chi passa, e basta (decisione 77).
 6. **Con il carrello** si è lunghi un metro e mezzo. Chi lo spinge si scosta, ma non gira il petto: le mani lascerebbero il manico.
 
-**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero chi entra passava dentro il terzo della fila; adesso due clienti non si avvicinano mai a meno di 49 cm. ✅ Mancano il carrello, e due persone alle due ante dello stesso frigo.
+**Costruiti finora i punti da 1 a 5**, in `passing.ts`. Conta la testa, che è larga 54 cm, più delle spalle di profilo: l'aria si misura fra le due teste, e verso un arredo o un muro ci si scosta di 20 cm, anche quando a passare sono in due. *Perché si guarda anche dove si sarà fra 0,3 secondi:* chi si scosta poco prima di uno spigolo ci finirebbe contro. Nel negozio vero, misurato dalla testa dell'uno a quella dell'altro ✅:
+
+- **due che camminano** non si avvicinano mai a meno di 51 cm;
+- **chi passa attraverso la fila** arriva a 35 cm da chi aspetta: è il massimo che ci si scosta, e chi aspetta non si muove. Le teste si sfiorano per un attimo.
+
+Manca il carrello.
 
 **Il petto e la testa girano nello shader**, intorno alla verticale del corpo: sono due numeri in più a persona. Ogni vertice sa quanto segue il petto (le braccia del tutto, la vita a metà, le gambe niente) o se è della testa. *Perché:* le pose restano quelle del file, e la busta o la chiave seguono la mano da sole. ✅ La testa accompagna di 12 gradi; chi è fermo guarda fino a 60 gradi di lato, e chi gli passa dietro le spalle non lo fa voltare. Chi ha un collo in braccio tiene dritto il petto. 💡
 
@@ -669,10 +674,11 @@ Con il meno, i due corpi sono uno dentro l'altro. Con 400 persone che non si evi
 
 È un calcolo puro: 0,05 ms a fotogramma per 400 persone. ✅ Ombra, macchia sotto i piedi, contorno, clic e merce in mano usano il posto spostato, altrimenti restano indietro.
 
-**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145): *da costruire*. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
+**Chi è fermo davanti allo stesso ripiano si disegna un po' sparso** (AS-145), in `passing.ts`. 💡 Per le regole sono tutti in mezzo alla stessa casella (CL-60), e dieci persone sembrerebbero una.
 
 - **È solo disegno:** tempi, caselle e stato salvato non cambiano, e nel messaggio non si aggiunge niente.
-- **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro. ❓ Quanto lontano, e quanto ci si tocca quando sono in tanti, si vede costruendolo.
+- **Chi è solo sta in mezzo.** Gli altri gli stanno intorno, girati verso l'arredo e mai dentro un arredo o un muro: due di lato, uno dietro, due di lato ancora più indietro. Fra due teste ci sono almeno 50 cm; dal settimo in poi ci si tocca, ma due non stanno mai nello stesso punto. ✅
+- **Ognuno va dalla parte da cui arriva,** e ci va già durante l'ultimo passo: così non attraversa chi sta prendendo.
 - **Chi arriva non fa saltare chi c'è già:** ognuno tiene il suo punto finché non riparte.
 - **Chi è in fila non si sparge mai:** ha già la sua casella.
 
