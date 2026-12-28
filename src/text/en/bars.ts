@@ -93,6 +93,30 @@ export const bars: typeof italian = {
       placed: ({ placed, spent }) => `${plural(placed, '1 piece', `${count(placed)} pieces`)} placed, ${money(spent)} spent`,
     },
   },
+  paint: {
+    buttons: {
+      piece: 'One piece', whole: 'Whole room',
+      walls: 'Walls', floor: 'Floors',
+      dropper: 'Eyedropper',
+      apply: 'Apply', original: 'Original colors',
+    },
+    info: { whole: 'From outside, “Whole room” means the whole outside of the store.' },
+    words: {
+      name: 'Paint',
+      begin: 'Drag the brush over walls or floors.',
+      what: 'What to paint',
+      part: 'Which part',
+      tint: 'Color',
+      all: 'Tints',
+      company: 'Your colors',
+      original: 'Original color',
+      tints: {
+        0: 'White', 1: 'Cream', 2: 'Sand', 3: 'Light gray', 4: 'Gray', 5: 'Charcoal', 6: 'Light wood', 7: 'Dark wood',
+        8: 'Powder pink', 9: 'Peach', 10: 'Light yellow', 11: 'Sage green', 12: 'Aqua', 13: 'Sky blue', 14: 'Lilac', 15: 'Taupe',
+        16: 'Brick red', 17: 'Orange', 18: 'Yellow', 19: 'Grass green', 20: 'Teal', 21: 'Blue', 22: 'Raspberry', 23: 'Purple',
+      },
+    },
+  },
   tasks: {
     words: {
       list: 'Jobs in the list',

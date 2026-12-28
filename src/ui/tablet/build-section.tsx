@@ -1,13 +1,14 @@
 'use client'
 
 import { cn } from 'cn'
-import { MapPin, Package, Truck } from 'lucide-react'
+import { MapPin, Package, PaintRoller, Truck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BUILT_PHASE, fits, getFurniture, getGoods, getStructure, holds, nameOf, PAPER_BAGS, PRODUCTS } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { FurnitureModel, ProductModel } from '@/shared/catalog'
 import type { BuildItem, BuildPage, WallItem } from '@/shared/pages/build'
 import type { Reason } from '@/shared/reasons'
+import { COMPANY_TINTS, TINTS } from '@/shared/tints'
 import { bars, format, furniture, sayReason, tablet, type Language } from '@/text'
 import { Miniature } from '../game/miniature'
 import { usePage, useShop } from '../game/shop'
@@ -25,8 +26,9 @@ import { Categories, CategoryButton } from './categories'
 import { Box, Grid, GridPager, useGridPage } from './grid'
 import { isSearch, sounds } from './search'
 
-type Item = BuildItem | WallItem
-const idOf = (item: Item): CatalogId => ('piece' in item ? item.piece : item.model)
+/** «Dipingi» è un riquadro come gli altri (SC-73), ma non si compra: è gratis (CO-112). */
+type Item = BuildItem | WallItem | 'paint'
+const keyOf = (item: Item): CatalogId => (item === 'paint' ? item : 'piece' in item ? item.piece : item.model)
 
 /** «Costruisci»: a sinistra le categorie, a destra gli arredi in riquadri, a pagine. Cliccandone uno si apre la sua pagina (SC-75). */
 export function BuildSection() {
@@ -38,12 +40,13 @@ export function BuildSection() {
 }
 
 function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
-  const { controls, memory } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
+  const { controls, memory, company } = useShop(), from = usePageName(), [{ category, search, first }, keep] = useMemory(memory, 'build'), language = useLanguage(), { build: { words }, words: { nothing } } = useTexts(tablet)
+  const { words: paint } = useTexts(bars).paint, nameIn = (item: Item): string => (item === 'paint' ? `${paint.name} ${words.surfaces}` : nameOf(keyOf(item))[language])
   // «Tutto» sono gli arredi; i pezzi di muro stanno in «Strutture», e si trovano anche cercandoli
-  const items: readonly Item[] = [...(page?.items ?? []), ...(page?.walls ?? [])]
-  const isIn = (id: BuildCategory) => (item: Item): boolean => ('piece' in item ? id === 'structures' : id === 'all' || getFurniture(item.model).category === id)
+  const items: readonly Item[] = [...(page?.items ?? []), ...(page?.walls ?? []), ...(page?.walls.length ? ['paint' as const] : [])]
+  const isIn = (id: BuildCategory) => (item: Item): boolean => (item === 'paint' || 'piece' in item ? id === 'structures' : id === 'all' || getFurniture(item.model).category === id)
   const listOf = (item: Item): string => words[BUILD_CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
-  const found = items.filter(isSearch(search) ? (item) => sounds(search, nameOf(idOf(item))[language], listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
+  const found = items.filter(isSearch(search) ? (item) => sounds(search, nameIn(item), listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
     <div className="flex h-full">
       <Categories label={words.categories}>
@@ -60,7 +63,9 @@ function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
           <GridPager grid={grid} onFirst={(next) => keep({ first: next })} />
         </header>
         {page && !found.length && <Empty>{nothing}</Empty>}
-        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => ('piece' in item ? <WallBox key={item.piece} item={item} /> : <ItemBox key={item.model} item={item} onOpen={() => controls.go({ to: 'build', at: { of: item.model } }, from)} />))}</Grid>}
+        {found.length > 0 && <Grid grid={grid} count={shown.length}>{shown.map((item) => item === 'paint' ? <PaintBox key={item} onPaint={() => controls.paint([], company.main, from)} />
+          : 'piece' in item ? <WallBox key={item.piece} item={item} />
+          : <ItemBox key={item.model} item={item} onOpen={() => controls.go({ to: 'build', at: { of: item.model } }, from)} />)}</Grid>}
       </div>
     </div>
   )
@@ -101,6 +106,20 @@ function WallBox({ item: { piece, price, can } }: { readonly item: WallItem }) {
     >
       <p className="font-semibold text-balance">{nameOf(piece)[language]}</p>
       <p className="text-sm text-muted-foreground">{words.cells({ cells: getStructure(piece).width ?? 1 })}</p>
+    </Box>
+  )
+}
+
+/** «Dipingi», con il suo pennello al posto della miniatura (SC-51). */
+function PaintBox({ onPaint }: { readonly onPaint: () => void }) {
+  const { words } = useTexts(tablet).build, { free } = useTexts(bars).placing.words, { name } = useTexts(bars).paint.words
+  return (
+    <Box
+      picture={<div className="grid place-items-center rounded-xl bg-muted text-primary"><Icon of={PaintRoller} size={56} /></div>}
+      foot={<><span className="text-lg font-semibold">{free}</span><span className="relative z-1"><Button onClick={onPaint}>{name}</Button></span></>}
+    >
+      <p className="font-semibold text-balance">{words.surfaces}</p>
+      <p className="text-sm text-muted-foreground">{words.tints({ tints: TINTS.length - COMPANY_TINTS.length + 2 })}</p>
     </Box>
   )
 }

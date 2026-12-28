@@ -9,7 +9,7 @@ import { Icon } from './icon'
 
 /** I toni di un pulsante (AS-28). `final`, l'arancio, è uno solo per schermata: quello che chiude il lavoro. */
 const look = cva(
-  'inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-lg border border-transparent text-center font-semibold transition-colors data-disabled:cursor-default data-disabled:border-transparent data-disabled:bg-muted data-disabled:text-muted-foreground',
+  'inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-lg border border-transparent text-center font-semibold transition-colors data-disabled:cursor-default data-disabled:border-transparent data-disabled:bg-muted data-disabled:text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover',
   {
     variants: {
       tone: {
@@ -36,11 +36,13 @@ interface ButtonLook {
   readonly submit?: boolean
   /** Come si chiama per chi legge ad alta voce, se le parole da sole non bastano: «+1» di che cosa? */
   readonly label?: string
+  /** Un pulsante che resta premuto finché vale. */
+  readonly pressed?: boolean
   readonly className?: string
 }
 
 /** Il pulsante senza il suo motivo. Lo usa solo chi il motivo lo scrive altrove: `Button`, che è lì sotto, e la fila di `Choices`. */
-export function BareButton({ children, onClick, tone = 'main', size = 'normal', icon, doing, submit = false, label, className, off, reason }: ButtonLook & { readonly off: boolean; readonly reason?: string }) {
+export function BareButton({ children, onClick, tone = 'main', size = 'normal', icon, doing, submit = false, label, pressed, className, off, reason }: ButtonLook & { readonly off: boolean; readonly reason?: string }) {
   return (
     <BaseButton
       type={submit ? 'submit' : 'button'}
@@ -48,6 +50,7 @@ export function BareButton({ children, onClick, tone = 'main', size = 'normal', 
       // spento resta al suo posto anche per chi usa la tastiera, che così ne sente il motivo
       focusableWhenDisabled
       aria-label={label}
+      aria-pressed={pressed}
       aria-describedby={reason}
       className={cn(look({ tone, size }), className)}
       onClick={(event) => {

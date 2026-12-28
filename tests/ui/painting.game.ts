@@ -1,0 +1,124 @@
+// «Dipingi»: il riquadro al posto della scheda, il pennello che si trascina, il contagocce (capitolo 8, SC-51 e SC-52). Con le regole vere,
+// sulla mappa piatta: di che colore è una parte lo dice il contagocce.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Locator, Page } from 'playwright-core'
+import { resize, where, whereStill } from './looking'
+import { balance, button, cell, inShop, tablet } from './shop-page'
+
+/** Una partita nuova: il pavimento della sala è grigio chiaro (AS-25), i colori aziendali sono verde e arancio. */
+const NEW = 'rules=real&game=new'
+const SMALLEST = { width: 1152, height: 620 }
+const panel = (page: Page): Locator => page.getByRole('region', { name: 'Dipingi' })
+const inPanel = (page: Page, name: string): Locator => panel(page).getByRole('button', { name, exact: true })
+const isColor = (page: Page, name: string): Promise<void> => panel(page).getByText(`Colore: ${name}`, { exact: true }).waitFor({ timeout: 5_000 })
+const canApply = (page: Page): Promise<boolean> => inPanel(page, 'Applica').isEnabled()
+
+async function paint(page: Page): Promise<void> {
+  await button(page, 'Costruisci').click()
+  await tablet(page).getByRole('button', { name: 'Strutture', exact: true }).click()
+  await tablet(page).getByRole('button', { name: 'Dipingi', exact: true }).click()
+  await panel(page).waitFor()
+  await inPanel(page, 'Pavimenti').click()
+}
+/** Trascina il pennello da una casella a un'altra. */
+async function drag(page: Page, from: readonly [number, number], to: readonly [number, number]): Promise<void> {
+  const a = cell(...from), b = cell(...to)
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 24 })
+  await page.mouse.up()
+}
+/** Di che colore è quella casella nel negozio: ci passa il contagocce. */
+async function colorAt(page: Page, col: number, row: number): Promise<string> {
+  await inPanel(page, 'Bianco').click()
+  await inPanel(page, 'Contagocce').click()
+  const { x, y } = cell(col, row)
+  await page.mouse.click(x, y)
+  await panel(page).getByRole('button', { name: 'Contagocce', pressed: false }).waitFor()
+  return (await panel(page).getByText(/^Colore: /).innerText()).replace('Colore: ', '')
+}
+
+test('SC-51, CO-119: si trascina e si vede prima; «Applica» dà un comando solo, è gratis, e il pennello resta in mano', async () => {
+  await inShop(async (page) => {
+    await paint(page)
+    assert.equal(await tablet(page).count(), 0)
+    // si comincia dal primo dei colori aziendali
+    await isColor(page, 'Verde')
+    assert.equal(await canApply(page), false)
+    await panel(page).getByText('Trascina il pennello su pareti o pavimenti.').waitFor()
+    await drag(page, [3, 4], [6, 4])
+    await inPanel(page, 'Applica').click()
+    // applicato: non c'è più niente da applicare, e si va avanti
+    await panel(page).getByText('Trascina il pennello su pareti o pavimenti.').waitFor()
+    assert.equal(await canApply(page), false)
+    await balance(page, '1.500 €')
+    assert.deepEqual([await colorAt(page, 3, 4), await colorAt(page, 5, 4), await colorAt(page, 6, 4), await colorAt(page, 7, 4)], ['Verde', 'Verde', 'Verde', 'Grigio chiaro'])
+  }, NEW)
+})
+
+test('SC-51: «Annulla» toglie ciò che si è passato, «Colori iniziali» riporta quello di partenza, e chiudendo senza «Applica» non cambia niente', async () => {
+  await inShop(async (page) => {
+    await paint(page)
+    await drag(page, [3, 4], [5, 4])
+    await inPanel(page, 'Annulla').click()
+    assert.deepEqual([await canApply(page), await inPanel(page, 'Annulla').isEnabled()], [false, false])
+    await drag(page, [3, 4], [5, 4])
+    // Invio è «Applica»
+    await page.keyboard.press('Enter')
+    assert.equal(await colorAt(page, 4, 4), 'Verde')
+    await inPanel(page, 'Colori iniziali').click()
+    await isColor(page, 'Colore iniziale')
+    await drag(page, [4, 4], [5, 4])
+    await inPanel(page, 'Applica').click()
+    assert.deepEqual([await colorAt(page, 3, 4), await colorAt(page, 4, 4)], ['Verde', 'Grigio chiaro'])
+    await inPanel(page, 'Mattone').click()
+    await drag(page, [8, 6], [9, 6])
+    await page.keyboard.press('Escape')
+    await panel(page).waitFor({ state: 'detached' })
+    await paint(page)
+    // si ricomincia dall'ultimo colore, e ciò che non si era applicato non c'è
+    await isColor(page, 'Mattone')
+    assert.deepEqual([await canApply(page), await colorAt(page, 8, 6)], [false, 'Grigio chiaro'])
+  }, NEW)
+})
+
+test('SC-52: con «Tutta la stanza» basta un clic', async () => {
+  await inShop(async (page) => {
+    await paint(page)
+    await inPanel(page, 'Tutta la stanza').click()
+    await inPanel(page, 'Verde salvia').click()
+    const { x, y } = cell(3, 4)
+    await page.mouse.click(x, y)
+    await inPanel(page, 'Applica').click()
+    // la sala tutta, e il retro no
+    assert.deepEqual([await colorAt(page, 9, 9), await colorAt(page, 2, 2), await colorAt(page, 16, 4)], ['Verde salvia', 'Verde salvia', 'Grigio'])
+  }, NEW)
+})
+
+test('SC-51: dall’alto che cosa si dipinge, le parti, le tinte e il contagocce, i colori aziendali; in fondo i tre pulsanti. Ci sta anche nella finestra più piccola, e scegliendo non si muove', async () => {
+  await inShop(async (page) => {
+    await paint(page)
+    await resize(page, SMALLEST)
+    const card = await whereStill(panel(page)), names = await panel(page).getByRole('button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent))
+    assert.deepEqual([names.slice(0, 8), names.slice(31)], [
+      ['Indietro: Strutture', 'Chiudi', 'Un pezzo', 'Tutta la stanza', 'Che cosa vuol dire: Tutta la stanza', 'Pareti', 'Pavimenti', 'Contagocce'],
+      ['Viola', 'Verde', 'Arancio', 'Applica', 'Colori iniziali', 'Annulla'],
+    ])
+    assert.ok(card.y + card.height < SMALLEST.height, JSON.stringify(card))
+    const places = (): Promise<unknown> => Promise.all([panel(page), inPanel(page, 'Applica'), inPanel(page, 'Bianco'), inPanel(page, 'Contagocce')].map(where)), before = await places()
+    await inPanel(page, 'Verde petrolio').click()
+    // il nome più lungo
+    await isColor(page, 'Verde petrolio')
+    assert.deepEqual(await places(), before)
+    await inPanel(page, 'Colori iniziali').click()
+    await inPanel(page, 'Tutta la stanza').click()
+    const { x, y } = cell(3, 4)
+    await page.mouse.click(x, y)
+    await page.waitForTimeout(150)
+    assert.deepEqual([await canApply(page), await places()], [true, before])
+    // da qui si torna a «Strutture» (SC-04)
+    await inPanel(page, 'Indietro: Strutture').click()
+    await tablet(page).getByRole('button', { name: 'Dipingi', exact: true }).waitFor()
+  }, NEW)
+})
