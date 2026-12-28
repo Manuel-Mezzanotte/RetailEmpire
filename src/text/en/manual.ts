@@ -33,7 +33,7 @@ export const manual: readonly ManualEntry[] = [
   {
     id: 'serve', section: 'Customers', question: 'Why is nobody paying at the checkout?', lines: [
       { text: 'You have to be at the checkout yourself. Click it, then press “Serve”.', goTo: { page: 'checkout' } },
-      { text: 'You do one job at a time. Go and restock, and you leave the checkout: afterwards, press “Serve” again.', goTo: { page: 'owner' } },
+      { text: 'Go and do another job and you leave the checkout, and you don’t go back by yourself. When you’re done, press “Serve” again.', goTo: { page: 'owner' } },
       { text: 'Without paper bags the checkout stops. Order a crate of them: they’re under “Supplies”.', goTo: { page: 'order', show: 'supplies' } },
       { text: 'Once the bags are here, click the checkout and press “Restock”.', goTo: { page: 'checkout' } },
     ],

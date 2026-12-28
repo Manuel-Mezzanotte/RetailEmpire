@@ -42,7 +42,7 @@ La posa di un arredo e ogni lavoro sull'edificio si confermano con il clic (CO-4
 
 **SC-08 · 💡 La piccola ⓘ.** Le spiegazioni non stanno in vista. Dove un numero o un titolo ne ha bisogno c'è una ⓘ: passandoci sopra, o con un clic, si leggono al massimo due frasi, o una tabella piccola, e il collegamento al manuale. In una pagina ce ne sono al massimo tre. `fase 1 · guida 97`
 
-**SC-09 · 💡 Niente filtri in vista.** Le categorie a sinistra servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra: da sistemare». `fase 1 · guida 7, 8, 50 e 51`
+**SC-09 · 💡 Niente filtri in vista.** Le categorie a sinistra servono a girare, come i reparti di un negozio. La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale; guarda i nomi e quelli delle categorie, così «magazzino» trova gli scaffali del retro. Nel manuale guarda anche dentro le righe: chi cerca «buste» non sa come si chiama la domanda che ne parla. Prima vengono le voci con la parola nella domanda, poi quelle che ce l'hanno in una riga, e «Primi passi», che nomina un po' tutto, sempre per ultima. Ogni altro modo di accorciare una lista sta dietro un pulsante solo, che dice che cosa si sta guardando: «Mostra: da sistemare». `fase 1 · guida 7, 8, 50 e 51`
 
 **SC-10 · 💡 Un pulsante spento dice perché.** Resta al suo posto e la ragione è scritta accanto, senza doverci passare sopra: «Ti mancano 120 €». `fase 1 · guida 9`
 

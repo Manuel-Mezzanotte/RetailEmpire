@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { PAPER_BAGS } from '@/catalog'
 import type { Id } from '@/shared/basics'
 import type { CheckoutPage } from '@/shared/pages/checkout'
@@ -19,7 +19,7 @@ import { isSearch } from '../tablet/search'
 import { Answer } from './answer'
 import { listed, sectionsOf } from './find'
 import { Questions } from './questions'
-import { entryOfFurniture, placeOf } from './where'
+import { entryOfFurniture, mostInNeed, placeOf } from './where'
 
 /** Il manuale (SC-157): a sinistra gli argomenti, in alto la ricerca, e una voce per volta. */
 export function ManualSection() {
@@ -34,10 +34,21 @@ function Choosing({ of }: { readonly of: Id }) {
   return null
 }
 
+/** La cassa in cui porta «Portami lì». Le casse del negozio le dice la pagina delle buste: ognuna ha il suo ripiano (ME-112). */
+function useCheckout(): Id | null {
+  const { rules } = useShop(), shelves = usePage<ProductPage>(useShop(), { page: 'product', of: PAPER_BAGS })?.shelves ?? [], ids = [...new Set(shelves.map(({ furniture }) => furniture.id))].join(' ')
+  const [pages, setPages] = useState<ReadonlyMap<Id, CheckoutPage | null>>(new Map())
+  useEffect(() => {
+    const watching = ids.split(' ').filter(Boolean).map(Number).map((of) => rules.watch<CheckoutPage>({ page: 'furniture', of }, (page) => setPages((now) => new Map(now).set(of, page))))
+    return () => watching.forEach(({ stop }) => stop())
+  }, [rules, ids])
+  return mostInNeed(ids.split(' ').flatMap((id) => pages.get(Number(id)) ?? []))
+}
+
 function Manual() {
   const shop = useShop(), { controls, memory } = shop, entries = manual[useLanguage()], [{ entry, search }, keep] = useMemory(memory, 'manual')
   const { words } = useTexts(manualPage), { sections } = useTexts(bars), open = entries.find(({ id }) => id === entry) ?? entries[0]
-  const checkout = usePage<ProductPage>(shop, { page: 'product', of: PAPER_BAGS })?.shelves[0]?.furniture.id ?? null
+  const checkout = useCheckout()
   const found = listed(entries, open, search), shown = found.includes(open) ? open : found.at(0), read = (id: string): void => keep({ entry: id })
   return (
     <div className="flex h-full">

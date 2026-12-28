@@ -172,7 +172,8 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null,
       ' ': () => controls.pause(bar?.paused === false),
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       n: () => controls.toggleNotices(),
-      h: () => controls.openManual(section),
+      // con un arredo in mano si sta scegliendo un posto: un tasto non lo toglie
+      h: () => { if (!isInHand(open)) controls.openManual(section) },
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(isInHand(open) ? { r: () => controls.turn() } : {}),
     }[name]

@@ -2,6 +2,7 @@
 import { getFurniture } from '@/catalog'
 import type { CatalogId, Id } from '@/shared/basics'
 import type { PageRequest } from '@/shared/pages'
+import type { CheckoutPage } from '@/shared/pages/checkout'
 import type { Goal, Open } from '../game/controls'
 import type { Remembered } from '../memory'
 import { goalOf } from '../notices/goal'
@@ -25,7 +26,13 @@ export function entryOfFurniture({ page, model }: { readonly page: 'furniture' |
   return getFurniture(model).category === 'stockroom' ? at('stockroom') : { of: null }
 }
 
-/** Dove porta una riga. `checkout`: la prima cassa del negozio; se non ce n'è ancora una, si va dove la si compra. */
+/** Fra più casse, quella che ha più bisogno: senza buste, poi con la fila e nessuno che serve; se vanno tutte bene, la prima. */
+export function mostInNeed(checkouts: readonly Pick<CheckoutPage, 'id' | 'says'>[]): Id | null {
+  const saying = (code: CheckoutPage['says']['code']) => checkouts.find(({ says }) => says.code === code)
+  return (saying('bags.missing') ?? saying('checkout.unserved') ?? checkouts.at(0))?.id ?? null
+}
+
+/** Dove porta una riga. `checkout`: quella cassa del negozio; se non ce n'è ancora una, si va dove la si compra. */
 export function placeOf(goTo: PageRequest, checkout: Id | null): Goal | null {
   if (goTo.page === 'shop') return { to: 'shop' }
   if (goTo.page !== 'checkout') return goalOf({ page: goTo })

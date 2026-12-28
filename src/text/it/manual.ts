@@ -34,7 +34,7 @@ export const manual: readonly ManualEntry[] = [
   {
     id: 'serve', section: 'Clienti', question: 'Perché alla cassa non paga nessuno?', lines: [
       { text: 'Alla cassa ci devi essere tu. Cliccala, poi premi «Servi».', goTo: { page: 'checkout' } },
-      { text: 'Fai un lavoro alla volta. Se vai a rifornire lasci la cassa, e dopo devi premere di nuovo «Servi».', goTo: { page: 'owner' } },
+      { text: 'Se vai a fare un altro lavoro lasci la cassa, e non ci torni da solo. Quando hai finito premi di nuovo «Servi».', goTo: { page: 'owner' } },
       { text: 'Senza buste di carta la cassa si ferma. Ordinane un collo: sono fra i «Materiali».', goTo: { page: 'order', show: 'supplies' } },
       { text: 'Quando le buste sono arrivate, clicca la cassa e premi «Rifornisci».', goTo: { page: 'checkout' } },
     ],
