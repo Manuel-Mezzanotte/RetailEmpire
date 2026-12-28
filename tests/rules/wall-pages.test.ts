@@ -27,11 +27,11 @@ const withBalance = (cents: number): State => { const state = newShop(); state.m
 test('CO-127: in «Strutture» ci sono i cinque pezzi della fase 1, nell’ordine della tabella, ai prezzi di CO-38', () => {
   const state = newShop(), before = fingerprint(state)
   const { walls, wall: held, quote, items } = build(state)
-  assert.deepEqual(walls.map(({ piece, price, can }) => [piece, price, can.buy]), [[WALL, 0, null], [SMALL, 3_000, null], [LARGE, 9_000, null], [GLASS, 6_000, null], [DOOR, 30_000, null]])
+  assert.deepEqual(walls.map(({ piece, price, can }) => [piece, price, can.buy]), [[WALL, 0, null], [SMALL, 8_000, null], [LARGE, 20_000, null], [GLASS, 15_000, null], [DOOR, 40_000, null]])
   assert.deepEqual([held, quote, items.length], [null, null, 8])
   assert.equal(fingerprint(state), before)
   // con un pezzo in mano arriva solo lui, con quanto resta; con un arredo solo il suo preventivo
-  assert.deepEqual(build(state, GLASS), { page: 'build', at: state.now, items: [], walls: [], quote: null, wall: { ...walls[3], after: 144_000, short: null } })
+  assert.deepEqual(build(state, GLASS), { page: 'build', at: state.now, items: [], walls: [], quote: null, wall: { ...walls[3], after: 135_000, short: null } })
   assert.deepEqual([build(state, 'wall-shelf-small').walls, build(state, 'wall-shelf-small').wall], [[], null])
   // ciò che arriva con un'altra fase non c'è
   for (const piece of ['structure-automatic-door', 'structure-partition']) assert.equal(build(state, piece), null)
@@ -39,39 +39,39 @@ test('CO-127: in «Strutture» ci sono i cinque pezzi della fase 1, nell’ordin
 
 test('SO-14: di ogni pezzo si legge quanto manca, senza contare ciò che tornerebbe; il muro pieno è gratis e c’è sempre', () => {
   const short = (cents: number) => inHand(withBalance(cents)).map(({ after, can: { buy } }) => (buy?.code === 'money.short' ? -buy.missing : after))
-  assert.deepEqual(short(6_000), [6_000, 3_000, -3_000, 0, -24_000])
-  assert.deepEqual(short(5_999), [5_999, 2_999, -3_001, -1, -24_001])
-  assert.deepEqual(short(0), [0, -3_000, -9_000, -6_000, -30_000])
-  // SC-44: in mano si prende lo stesso. Il comando guarda la differenza: con 30 €, su una finestra pagata 30, una vetrata da 60 non basta; con 45 sì
-  for (const [cents, ok] of [[6_000, false], [7_500, true]] as const) {
+  assert.deepEqual(short(15_000), [15_000, 7_000, -5_000, 0, -25_000])
+  assert.deepEqual(short(14_999), [14_999, 6_999, -5_001, -1, -25_001])
+  assert.deepEqual(short(0), [0, -8_000, -20_000, -15_000, -40_000])
+  // SC-44: in mano si prende lo stesso. Il comando guarda la differenza: con 100 €, su una finestra pagata 80, una vetrata da 150 non si paga; con 110 sì
+  for (const [cents, ok] of [[18_000, false], [19_000, true]] as const) {
     const state = withBalance(cents)
-    put1(state, SMALL, [4, 12, 'north'], 3_000)
+    put1(state, SMALL, [4, 12, 'north'], 8_000)
     assert.notEqual(build(state).walls[3].can.buy, null)
-    assert.equal(order(state, { do: 'wall.put', piece: GLASS, at: edge([4, 12, 'north']), cost: 6_000, value: 1_500 }).ok, ok)
+    assert.equal(order(state, { do: 'wall.put', piece: GLASS, at: edge([4, 12, 'north']), cost: 15_000, value: 4_000 }).ok, ok)
   }
 })
 
 test('SO-13: anche per un muro si legge se dopo non basterebbero i soldi per una cassa; per quello gratis mai', () => {
-  // la cassa costa 600 €: con 690 € resta giusta dopo la finestra grande, con un centesimo di meno no
+  // la cassa costa 600 €: con 800 € resta giusta dopo la finestra grande, con un centesimo di meno no
   const short = (cents: number) => inHand(withBalance(cents)).map((one) => one.short)
-  assert.deepEqual(short(69_000), [null, null, null, null, 'checkout'])
-  assert.deepEqual(short(68_999), [null, null, 'checkout', null, 'checkout'])
+  assert.deepEqual(short(80_000), [null, null, null, null, 'checkout'])
+  assert.deepEqual(short(79_999), [null, null, 'checkout', null, 'checkout'])
   assert.deepEqual(short(100), [null, null, null, null, null], 'se non si può comprare, non serve avvisare')
 })
 
 test('SC-59 e SC-45: la scheda di una vetrata dice che pezzo è e quanto torna; quella dell’unico ingresso perché non si toglie', () => {
   const state = newShop()
   assert.deepEqual(wall(state, [11, 12, 'north']), { ...EXAMPLES.wall.empty, at: state.now })
-  put1(state, GLASS, [4, 12, 'north'], 6_000)
+  put1(state, GLASS, [4, 12, 'north'], 15_000)
   assert.deepEqual(wall(state, [4, 12, 'north']), { ...EXAMPLES.wall.full, at: state.now })
   // il numero della scheda è quello che il comando vuole
-  must(state, { do: 'wall.remove', at: edge([4, 12, 'north']), value: 3_000 })
-  assert.deepEqual([state.money.balance, wall(state, [4, 12, 'north'])?.piece], [147_000, WALL])
+  must(state, { do: 'wall.remove', at: edge([4, 12, 'north']), value: 7_500 })
+  assert.deepEqual([state.money.balance, wall(state, [4, 12, 'north'])?.piece], [142_500, WALL])
 })
 
 test('SC-59: un pezzo largo ha la stessa scheda da tutti i suoi bordi; dove un muro non c’è la scheda non si apre', () => {
   const state = newShop()
-  put1(state, LARGE, [4, 12, 'north'], 9_000)
+  put1(state, LARGE, [4, 12, 'north'], 20_000)
   assert.deepEqual(wall(state, [5, 12, 'north']), wall(state, [4, 12, 'north']))
   assert.deepEqual([wall(state, [5, 12, 'north'])?.width, wall(state, [5, 12, 'north'])?.edge], [2, edge([4, 12, 'north'])])
   for (const at of [[5, 5, 'west'], [1, 1, 'north']] as const) assert.equal(wall(state, at), null)
@@ -99,16 +99,16 @@ test('CO-33, CO-30 e SC-59: un muro pieno si cambia e basta, un divisorio e una 
 test('CO-32 e CO-35: con un secondo ingresso il primo si può togliere, e non torna niente; di quello comprato torna la metà', () => {
   const state = newShop()
   applyDev(state, { do: 'dev.money', more: 100_000 })
-  put1(state, DOOR, [4, 12, 'north'], 30_000)
+  put1(state, DOOR, [4, 12, 'north'], 40_000)
   const [first, second] = [wall(state, [11, 12, 'north'])!, wall(state, [4, 12, 'north'])!]
-  assert.deepEqual([first.back, first.can.remove, second.back, second.can.remove], [0, null, 15_000, null])
+  assert.deepEqual([first.back, first.can.remove, second.back, second.can.remove], [0, null, 20_000, null])
   must(state, { do: 'wall.remove', at: first.edge, value: first.back })
   assert.deepEqual(wall(state, [4, 12, 'north'])!.can.remove, { code: 'wall.lastEntrance' })
 })
 
 test('CO-31: con qualcosa di appeso non si cambia, non si sposta e non si demolisce, e si legge che cosa togliere prima', () => {
   const state = newShop()
-  put1(state, GLASS, [4, 12, 'north'], 6_000)
+  put1(state, GLASS, [4, 12, 'north'], 15_000)
   // nella fase 1 da appendere non si vende ancora niente: la cornice la mette la prova
   const id = put(state, ['window-frame-decor', 4, 11, 0]), why = { code: 'sell.holds', furniture: { id, model: 'window-frame-decor', number: 1 } }
   assert.deepEqual(wall(state, [4, 12, 'north'])!.can, { change: why, move: why, remove: why })
@@ -126,7 +126,7 @@ test('SC-64 e PA-21: la scheda dell’insegna ha nome, simbolo e i due colori, e
 
 test('SC-73: l’esempio finto di «Costruisci» ha gli stessi pezzi di muro di quello vero', () => {
   for (const [cents, example] of [[90_000, PAGES.build.full], [0, PAGES.build.empty]] as const) assert.deepEqual(build(withBalance(cents)).walls, example.walls)
-  for (const [cents, example] of [[70_000, PAGES.wallQuote.full], [6_000, PAGES.wallQuote.empty]] as const) {
+  for (const [cents, example] of [[80_000, PAGES.wallQuote.full], [6_000, PAGES.wallQuote.empty]] as const) {
     const state = withBalance(cents)
     assert.deepEqual(build(state, example.wall!.piece), { ...example, at: state.now })
   }

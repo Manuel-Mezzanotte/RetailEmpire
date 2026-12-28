@@ -7,9 +7,9 @@ import type { Examples } from './index'
 const page = 'wall', at = 2 * DAY + hours(10)
 
 export const wall: Examples<WallPage> = {
-  /** Una vetrata comprata a 60 €, sulla facciata: ne tornano 30 (SC-45). */
+  /** Una vetrata comprata a 150 €, sulla facciata: ne torna la metà, 75 € (SC-45). */
   full: {
-    page, at, piece: 'structure-window', edge: { ...lot(4, 12), side: 'north' }, width: 1, door: null, sides: ['sales', 'outside'], back: 3_000,
+    page, at, piece: 'structure-window', edge: { ...lot(4, 12), side: 'north' }, width: 1, door: null, sides: ['sales', 'outside'], back: 7_500,
     can: { change: null, move: null, remove: null },
   },
   /** L'ingresso che c'era dall'inizio, e che è l'unico: non torna niente, e non si può togliere (CO-32). */

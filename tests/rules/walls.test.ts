@@ -217,16 +217,16 @@ test('se si chiudono più vie insieme si legge prima l’arredo, poi l’ingress
 
 test('CO-128 e SO-14: i soldi: la metà del pezzo vecchio entra per prima, e basta avere la differenza', () => {
   const plan = start()
-  assert.deepEqual(why(plan, DOOR, [3, 12, 'north'], 29_999), { code: 'money.short', missing: 1 })
-  assert.equal(why(plan, DOOR, [3, 12, 'north'], 30_000), null)
+  assert.deepEqual(why(plan, DOOR, [3, 12, 'north'], 39_999), { code: 'money.short', missing: 1 })
+  assert.equal(why(plan, DOOR, [3, 12, 'north'], 40_000), null)
   const bought = after(plan, LARGE, [2, 12, 'north'])
-  assert.deepEqual(why(bought, GLASS, [2, 12, 'north'], 1_499), { code: 'money.short', missing: 1 }, 'costa 60 €, ne tornano 45')
-  assert.equal(why(bought, GLASS, [2, 12, 'north'], 1_500), null)
+  assert.deepEqual(why(bought, GLASS, [2, 12, 'north'], 4_999), { code: 'money.short', missing: 1 }, 'costa 150 €, ne tornano 100')
+  assert.equal(why(bought, GLASS, [2, 12, 'north'], 5_000), null)
   // un muro pieno non costa niente: si rimette anche con il saldo sotto zero, e qualcosa torna
   assert.equal(why(bought, WALL, [2, 12, 'north'], -90_000), null)
 })
 
-test('CO-E15: quattro finestre e un ripensamento, 360 € e poi 375 €', () => {
+test('CO-E15: quattro finestre e un ripensamento, 800 € e poi 850 €', () => {
   let plan = start(), spent = 0
   const click = (piece: CatalogId, col: number): WallWork => {
     const done = work(plan, piece, [col, 12, 'north'])
@@ -235,21 +235,21 @@ test('CO-E15: quattro finestre e un ripensamento, 360 € e poi 375 €', () => 
     return done
   }
   for (const col of [2, 4, 6, 8]) click(LARGE, col)
-  assert.equal(spent, 36_000)
+  assert.equal(spent, 80_000)
   assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 10].map((col) => pieceAt(plan, [col, 12, 'north'])), [...Array<string>(8).fill(LARGE), WALL])
   const { price, back, covers } = click(GLASS, 2)
-  assert.deepEqual([price, back, covers.map(({ piece }) => piece)], [6_000, 4_500, [LARGE]])
+  assert.deepEqual([price, back, covers.map(({ piece }) => piece)], [15_000, 10_000, [LARGE]])
   assert.deepEqual([2, 3, 4].map((col) => pieceAt(plan, [col, 12, 'north'])), [GLASS, WALL, LARGE])
-  assert.equal(spent, 37_500)
+  assert.equal(spent, 85_000)
 })
 
 test('CO-33: spostare un pezzo è gratis e lo porta com’è: si richiude il muro dov’era, e torna la metà di ciò che copre', () => {
   const plan = after(after(start(), LARGE, [2, 12, 'north']), GLASS, [5, 12, 'north'])
   const { price, back, covers } = work(plan, GLASS, [2, 12, 'north'], [5, 12, 'north'])
-  assert.deepEqual([price, back, covers.map(({ piece }) => piece)], [0, 4_500, [LARGE]])
+  assert.deepEqual([price, back, covers.map(({ piece }) => piece)], [0, 10_000, [LARGE]])
   const moved = after(plan, GLASS, [2, 12, 'north'], [5, 12, 'north'])
   assert.deepEqual([2, 3, 4, 5].map((col) => pieceAt(moved, [col, 12, 'north'])), [GLASS, WALL, WALL, WALL])
-  assert.equal(moved.pieces.get(edgeNumber(edge([2, 12, 'north'])))?.back, 3_000, 'a toglierla rende ancora la metà di 60 €')
+  assert.equal(moved.pieces.get(edgeNumber(edge([2, 12, 'north'])))?.back, 7_500, 'a toglierla rende ancora la metà di 150 €')
   assert.equal(work(plan, DOOR, [2, 5, 'west'], ENTRANCE).edges.at(-1)?.back, 0, 'e l’ingresso di partenza, pagato niente, rende ancora niente')
   // si prende da uno qualunque dei suoi bordi
   assert.equal(why(plan, LARGE, [7, 12, 'north'], 0, [3, 12, 'north']), null)

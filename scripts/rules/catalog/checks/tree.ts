@@ -164,7 +164,7 @@ export const tree: readonly Check[] = [{
       const nodes = new Set([...view.products.values()].filter((product) => product.reparto === department.id).map((product) => product.nodo))
       if (!sameSet(list(department.nodi), nodes)) yield at('reparti', department, 'nodi', `«${department.nodi}»: i suoi prodotti li aprono ${[...nodes].join(', ') || 'nessun nodo'}`)
     }
-    if (view.structure.size !== 34) yield { file: 'struttura.csv', text: `${view.structure.size} voci invece di 34` }
+    if (view.structure.size !== 36) yield { file: 'struttura.csv', text: `${view.structure.size} voci invece di 36` }
   },
 }, {
   group: 'Albero',

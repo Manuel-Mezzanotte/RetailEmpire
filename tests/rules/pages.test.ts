@@ -108,7 +108,7 @@ test('ogni pagina vera ha gli stessi campi di quella finta', () => {
   goToCheckout(crowded, customerAt(crowded, 10, 9))
   pass(crowded, 1)
   const at = { ...lot(4, 12), side: 'north' } as const, bare = newShop()
-  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 6_000, value: 0 })
+  must(bare, { do: 'wall.put', piece: 'structure-window', at, cost: 15_000, value: 0 })
   const building: Compared = [['wallQuote', read(bare, 'build', 'structure-window')], ['wall', readPage(bare, { page: 'wall', of: at })], ['sign', read(bare, 'sign')]]
   const real: Compared = [
     ['bar', read(state, 'bar')], ['build', read(state, 'build')], ['quote', read(state, 'build', 'wall-shelf-small')],

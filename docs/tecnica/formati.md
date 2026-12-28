@@ -469,7 +469,7 @@ export interface ShelfCard {
 
 | Pagina | Si chiede con | Da sapere |
 |---|---|---|
-| `build` | – | «Strutture» è `walls`: i pezzi di muro che si possono comprare, nell'ordine di CO-127, con il prezzo. È la stessa voce nei riquadri del tablet e nelle figurine della barra in basso (decisione 68). `can.buy` dice quanto manca, ma il pezzo si prende in mano lo stesso (SC-44): *perché* di ciò che copre torna la metà, e se basta lo sa solo la sagoma (SO-14). Un pezzo di muro non ha una pagina sua, come quella di un arredo (SC-75): il suo riquadro lo mette in mano 💡 |
+| `build` | – | «Strutture» è `walls`: i pezzi di muro che si possono comprare, nell'ordine di CO-127, con il prezzo. È la stessa voce nei riquadri del tablet e nelle figurine della barra in basso (decisione 68). `can.buy` dice quanto manca, ma il pezzo si prende in mano lo stesso (SC-44): *perché* di ciò che copre torna l'80%, e se basta lo sa solo la sagoma (SO-14). Un pezzo di muro non ha una pagina sua, come quella di un arredo (SC-75): il suo riquadro lo mette in mano 💡 |
 | `build` | `of`, un pezzo di muro | Finché lo si ha in mano arriva `wall`: prezzo, saldo dopo e, se serve, l'avviso di SO-13. Valgono finché la sagoma non è su un muro; lì che cosa copre, quanto torna e il saldo dopo li dà `held`, con `replaces` e `after`. Cambiando figurina cambia `of` |
 | `wall` | `of`, uno qualunque dei suoi bordi | La scheda di un pezzo di muro (SC-59). `back` è quanto torna, cioè il `value` di `wall.remove`: se è 0 si legge «Non torna niente: c'era già.» (SC-45). `can.remove` dice perché non si demolisce: è l'unico ingresso, qualcuno non arriverebbe più dove deve, un muro pieno chiude l'edificio. Se con `move` o `change` non c'è un motivo, dove si può mettere lo dice la sagoma. I pezzi che stanno dentro li hanno tutti e tre `impossible`: nella fase 1 si dipingono e basta. `null` se lì non c'è più un muro. Se il pezzo cambia la scheda resta, con quello nuovo |
 | `sign` | – | L'insegna (SC-64): nome e simbolo si leggono e basta, i colori sono due di `COMPANY_TINTS`, sempre diversi. Con «Annulla» la pagina rimanda i due che aveva trovato. È tutto gratis, quindi non ha `can` |
@@ -681,11 +681,11 @@ Le buste di carta, che non si vendono:
 
 Un pezzo di muro:
 
-`structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;90;partenza;1;1;manuel;;…`
+`structure-wall-with-large-window;Muro con finestra grande;Wall with large window;bordo;2;0;200;partenza;1;1;manuel;;…`
 
 ```ts
 { id: 'structure-wall-with-large-window', name: { it: 'Muro con finestra grande', en: 'Wall with large window' },
-  paidBy: ['edge'], width: 2, depth: 0, price: 9000, node: 'start', ring: 1, phase: 1, line: 4, data: {} }
+  paidBy: ['edge'], width: 2, depth: 0, price: 20000, node: 'start', ring: 1, phase: 1, line: 4, data: {} }
 ```
 
 - **Tutto intero:** denaro in centesimi, ingombro e spazio in centesimi, misure in millimetri. *Perché:* 0,1 più 0,2 in un computer non fa 0,3, e un ripiano perderebbe un pezzo.

@@ -33,7 +33,7 @@ const LONGEST_CLOSING = 12 * HOUR
 const SOLD_NOW: readonly CatalogId[] = PRODUCTS.filter(({ phase }) => phase === 1).map(({ id }) => id)
 
 /** I pezzi dei muri esterni che si comprano adesso, ai prezzi di CO-38. */
-const WALL_PRICES: Readonly<Record<CatalogId, number>> = { 'structure-wall': 0, 'structure-wall-with-window': 3_000, 'structure-wall-with-large-window': 9_000, 'structure-window': 6_000, 'structure-door': 30_000 }
+const WALL_PRICES: Readonly<Record<CatalogId, number>> = { 'structure-wall': 0, 'structure-wall-with-window': 8_000, 'structure-wall-with-large-window': 20_000, 'structure-window': 15_000, 'structure-door': 40_000 }
 const PIECES = Object.keys(WALL_PRICES)
 
 class CrowdedShop {
