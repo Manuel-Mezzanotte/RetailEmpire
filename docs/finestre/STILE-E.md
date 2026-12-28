@@ -33,7 +33,7 @@ Le misure al pixel sono nei file con cui le tavole sono state disegnate, sul Mac
 |---|---|---|
 | Vassoio | bordo bianco 4, angoli 28, sotto 8 di spessore `#a5bccc`, sfondo `#e8f2f9` → `#d6e4ee` | uguale |
 | Pagina grande | margini 28, 24, 34; colonna di sinistra 90 con 3 tasti alti 88 | margini 20, 14, 24; colonna 84, tasti 80 |
-| Finestrella | larga 432, a 14 dal bordo destro e a 60 dall'alto; Avvisi 470, a sinistra | uguale: è disegnata a 640×620 |
+| Finestrella | larga 432, a 14 dal bordo destro e a 60 dall'alto; orari 560; Avvisi 470, a sinistra | uguale: è disegnata a 640×620 |
 | Tessera | angoli 18, immagine dentro angoli 12, margine interno 8–10 | uguale |
 | Spazio fra tessere | 14–16 nelle pagine, 9–12 nelle finestrelle | 10–12 |
 | Pulsanti | alti 42–54, il principale 54–60; mai sotto 32 | alti 34–54 |
@@ -65,7 +65,7 @@ Il colore non è mai da solo: c'è sempre un segno, una parola o un'icona.
 | Giallo pieno `#ffd34e`, etichetta | il prezzo di vendita |
 | Arancio cartone `#eab35f` → `#d18f35` | quanto è pieno |
 | Blocchi verdi `#3cc48b` → `#1fa36c` | ore di apertura |
-| Quadratino rosso, arancio, grigio con icona | avviso urgente, attenzione, da sapere |
+| Quadratino rosso con «!!», arancio con «!», grigio con «i» | avviso urgente, attenzione, da sapere |
 
 Il bordo sotto di una tessera prende colore **solo per i soldi**. Niente campi grandi di colore pieno: fa eccezione solo la foto.
 

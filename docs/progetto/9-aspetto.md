@@ -143,32 +143,37 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I colori dell'interfaccia
 
-**AS-27 · 💡 Il negozio resta la cosa più colorata.** Le due barre sono vetro scuro semitrasparente. Il tablet ha la cornice scura e lo schermo chiaro, con schede bianche. Non ci sono grandi riquadri di colore pieno. `fase 1 · guida 6 e 8`
+**AS-27 · Il negozio resta la cosa più colorata.** Le finestre sono un vassoio azzurro chiaro con sopra tessere bianche, nello stile «Giocattolo a tessere»: misure, spessori e pezzi sono in [STILE-E.md](../finestre/STILE-E.md). La tenda a strisce c'è solo sulle pagine grandi. La barra in alto, quella in basso e i comandi della vista sono tessere bianche sopra il negozio, senza una striscia scura dietro 💡. Non ci sono grandi riquadri di colore pieno. `fase 1 · guida 6 e 8 · dec. 85`
 
 **AS-28 · 💡 Un colore, un significato.** I colori aziendali non toccano l'interfaccia. `fase 1 · guida 6, 7, 8 e 28`
 
 | Colore | Valore | Vuol dire |
 |---|---|---|
-| Verde | `#00725e`, scritta bianca | I pulsanti, la voce scelta, un numero che va bene |
-| Arancio | `#ff9433`, scritta scura | Un pulsante solo per schermata, quello che chiude il lavoro: «Crea partita», «Applica al gruppo». In un calendario o in un grafico, il giorno scelto |
-| Mattone | `#aa420d` | Urgente; soldi che escono; qualcosa che manca |
-| Ambra | `#8a5a00` | Attenzione |
-| Blu | `#225787` | Informazione |
-| Giallo | `#ffd75d` | I punti sviluppo |
-| Testo | `#103536`, secondario `#466569` | Su fondo `#f0f5f1` e schede bianche |
-| Barre | `#0a3434`, opaco all'87% | Scritte bianche; il saldo in verde chiaro `#8fe3b5` |
+| Blu | `#3d96f5` → `#1c74dc`, scritta bianca da 20 in su | Il pulsante principale, uno solo per finestra |
+| Giallo sfumato | `#ffdc74` → `#ffc233`, scritta `#3d2a00` | Ciò che è scelto: sezione, giorno, ripiano. È anche abbassato |
+| Verde | `#0c8752`, bordo `#1f9d68` | Soldi che entrano |
+| Rosso | `#cf2f3b`, bordo `#dd5560` | Soldi che escono; un prodotto finito; ciò che fa perdere qualcosa. Sul giallo è `#9c1c27` |
+| Viola | `#6547c9`, bordo `#8a72dc` | Vendite mancate |
+| Giallo pieno | `#ffd34e`, scritta scura | Un'etichetta: il prezzo di vendita, i pezzi nel carrello, i punti sviluppo |
+| Arancio cartone | `#eab35f` → `#d18f35` | Quanto è pieno |
+| Verde a blocchi | `#3cc48b` → `#1fa36c` | Le ore di apertura |
+| Segno degli avvisi | Rosso `#cf2f3b`, arancio `#e2761b`, grigio `#55688a` | Urgente, attenzione, informazione |
+| Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche e sul vassoio `#e8f2f9` → `#d6e4ee` |
 
-**AS-139 · 💡 Sulle barre scure i segni sono più chiari.** Urgente e saldo sotto zero `#ffa184`, attenzione `#ffc24d`, informazione `#9fd0ea`. Il giallo dei punti sviluppo fa il contrario: sullo schermo chiaro del tablet è solo il fondo di una scritta scura. *Perché: con i colori di AS-28 lì non si leggerebbero.* `fase 1 · guida 6 e 7`
+*Perché questa tabella è cambiata (dec. 85):* prima verde e arancio erano sia pulsanti sia numeri. Adesso verde e rosso parlano di soldi, e ciò che si preme si riconosce dallo spessore.
 
-**AS-29 · 💡 «Attenzione» è ambra, non verde.** *Perché: nella guida è verde, ma in tutto il resto del gioco il verde vuol dire che va bene.* `fase 1 · guida 7`
+**AS-139 · 💡 Sopra il negozio i segni stanno su una tessera.** Avvisi, saldo e stato sono scritti su bianco anche nella barra in alto: valgono i colori di AS-28, senza una seconda serie più chiara. *Perché:* prima le barre erano scure, e lì quei colori non si leggevano. `fase 1 · guida 6 e 7 · dec. 85`
+
+**AS-29 · 💡 «Attenzione» è arancio, non verde.** *Perché: nella guida è verde, ma in tutto il resto del gioco il verde vuol dire che va bene.* `fase 1 · guida 7`
 
 **AS-30 · Mai solo il colore.** Chi confonde i colori deve capire lo stesso, quindi accanto a ognuno c'è un segno. `fase 1 · guida 9`
 
 | Che cosa | Il colore | Il segno in più |
 |---|---|---|
 | Posa di un arredo o di un pezzo | Verde `#2fb463` o rossa `#f0453a` | Spunta, oppure croce e motivo scritto (CO-41) |
-| Avvisi | Mattone, ambra, blu | «!!», «!», «i» |
-| Soldi che entrano ed escono | Verde, mattone | «+» e «−» |
+| Avvisi | Rosso, arancio, grigio | «!!», «!», «i» |
+| Soldi che entrano ed escono | Verde, rosso | «+» e «−» |
+| Ciò che è scelto | Giallo | È abbassato; se le scelte sono più d'una, anche la spunta |
 | Energia, umore, pazienza | Verde, ambra, mattone | La percentuale |
 | Blocchi dei turni | Quelli di AS-140 | Il nome, due barrette, un «!», il tratteggio |
 | Nodi dell'albero | Pieno, vuoto, grigio | Il numero degli anelli e la parola |
@@ -745,5 +750,5 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 85 AS-27, AS-28, AS-139; 82 AS-110, AS-112, AS-119; 84 AS-109; 88 AS-109 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |
