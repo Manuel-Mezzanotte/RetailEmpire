@@ -257,8 +257,12 @@ const stageOf = (state: State, id: number) => getById(state.furniture, id, 'l’
 
 test('PA-81: durante il salto fa i lavori che ha in lista, uno dopo l’altro; un pacco che nessuno ha chiesto di montare resta da montare', () => {
   const { state, shelf, packs } = listedNight()
-  for (const command of [work({ kind: 'build', furniture: packs[1] }), restock(shelf, 1), work({ kind: 'build', furniture: packs[0] })]) must(state, command)
-  assert.deepEqual([opening(state).tasks, opening(state).skips[0].toBuild], [3, 1])
+  // la pagina è aperta mentre si danno i lavori: a ogni mossa il numero cambia
+  const read = [work({ kind: 'build', furniture: packs[1] }), restock(shelf, 1), work({ kind: 'build', furniture: packs[0] })].map((command) => {
+    must(state, command)
+    return [opening(state).tasks, opening(state).skips[0].toBuild]
+  })
+  assert.deepEqual(read, [[1, 2], [2, 2], [3, 1]])
   must(state, skip(0))
   land(state)
   assert.deepEqual(packs.map((id) => stageOf(state, id)), ['ready', 'ready', 'parcel'])
