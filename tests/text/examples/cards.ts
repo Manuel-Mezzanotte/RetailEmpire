@@ -35,6 +35,12 @@ export const cards: Examples<typeof texts.it> = {
       waiting: [{ units: 1, arriving: 0 }, { units: 60, arriving: 0 }, { units: 60, arriving: 24 }, { units: 60, arriving: 1 }, { units: 0, arriving: 24 }],
     },
   },
+  wall: {
+    words: {
+      width: [{ cells: 1 }, { cells: 2 }],
+      between: [{ sides: ['sales', 'outside'] }, { sides: ['back', 'dock'] }, { sides: ['sales', 'back'] }, { sides: ['sales', 'sales'] }],
+    },
+  },
   sale: {
     buttons: { sellFor: [{ value: 4_500 }, { value: 1_037_550 }] },
     words: {

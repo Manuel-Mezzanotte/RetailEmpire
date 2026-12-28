@@ -1,12 +1,11 @@
 'use client'
 
 import { cn } from 'cn'
-import { Check, Minus } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 import type { Room } from '@/save/client'
 import { shopNameProblem, shownOnSign, tidyShopName } from '@/shared/shop-name'
 import symbols from '@/shared/symbols/shop.json'
-import { COMPANY_TINTS, type CompanyTint, DARK_INK, TINTS } from '@/shared/tints'
+import type { CompanyTint } from '@/shared/tints'
 import type { Studio } from '@/shared/world'
 import { entry, parts, saves as texts } from '@/text'
 import { lostBy, stillHolds } from '../game-page/copies'
@@ -15,11 +14,11 @@ import { BeforeNewGame } from '../game-page/questions'
 import type { Saves } from '../game-page/saves'
 import { useTexts } from '../language'
 import { BareButton } from '../parts/button'
-import { Icon } from '../parts/icon'
 import { Problem } from '../parts/problem'
 import { ShopSymbol } from '../parts/shop-symbol'
 import { TextField } from '../parts/text-field'
 import { useSite } from '../site'
+import { CompanyColors } from './company-colors'
 import { Frame } from './frame'
 import { PickOne } from './pick-one'
 import { SignPreview } from './sign-preview'
@@ -120,31 +119,8 @@ function Row({ label, above = false, children }: { readonly label: string; reado
   )
 }
 
-interface ColorsProps {
-  readonly label: string
-  readonly chosen: CompanyTint
-  /** Quello dell'altra riga: qui è spento (PA-21, SC-190). */
-  readonly taken: CompanyTint
-  readonly onPick: (tint: CompanyTint) => void
-}
-
 /** Una riga di sei colori, con accanto il nome di quello scelto. */
-function Colors({ label, chosen, taken, onPick }: ColorsProps) {
+function Colors(row: ComponentProps<typeof CompanyColors>) {
   const { words } = useTexts(entry).newGame
-  return (
-    <Row label={label}>
-      <PickOne
-        label={label} chosen={chosen} onPick={onPick} className="flex gap-2" look="size-[calc(20px+16*var(--grow))]"
-        options={COMPANY_TINTS.map((tint) => ({ value: tint, off: tint === taken, name: tint === taken ? words.taken({ color: words.colors[tint] }) : words.colors[tint] }))}
-      >
-        {({ value, off }) => (
-          <span className={cn('grid size-full place-items-center rounded-lg', off && 'opacity-30')} style={{ background: TINTS[value].color, color: TINTS[value].ink === 'white' ? '#fff' : DARK_INK }}>
-            {value === chosen && <Icon of={Check} size={22} />}
-            {off && <Icon of={Minus} size={22} />}
-          </span>
-        )}
-      </PickOne>
-      <span className="ml-3">{words.colors[chosen]}</span>
-    </Row>
-  )
+  return <Row label={row.label}><CompanyColors {...row} /><span className="ml-3">{words.colors[row.chosen]}</span></Row>
 }
