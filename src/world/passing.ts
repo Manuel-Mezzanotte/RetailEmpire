@@ -48,8 +48,8 @@ export interface Passer {
  * mezzo alla stessa casella (CL-60). I primi sei non si toccano; dal settimo si sta spalla a spalla.
  */
 type Places = readonly (readonly [right: number, behind: number])[]
-const PLACES: readonly Places[] = [[[0, 0]], [[-0.5, 0.28], [0.5, 0.28]], [[0, 0.56]], [[-0.5, 0.84], [0.5, 0.84]]]
-const CROWDED: Places = [[-0.25, 0.14], [0.25, 0.14], [-0.25, 0.42], [0.25, 0.42], [-0.25, 0.7], [0.25, 0.7]]
+const PLACES: readonly Places[] = [[[0, 0]], [[-0.5, 0.12], [0.5, 0.12]], [[0, 0.56]], [[-0.5, 0.68], [0.5, 0.68]]]
+const CROWDED: Places = [[-0.25, 0.34], [0.25, 0.34], [-0.25, 0.86], [0.25, 0.86], [0, 1]]
 /** Due così lontani, in metri, sono due persone e non una: le teste si sfiorano. */
 const APART = 0.5
 

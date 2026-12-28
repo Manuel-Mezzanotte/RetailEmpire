@@ -63,8 +63,11 @@ const STEP_TO_PIECE = 0.13
  */
 type Place = readonly [aside: number, back: number]
 const BY_SHELF: readonly Place[] = [[0.4, 0.4], [-0.4, 0.4], [0.52, 0.12], [-0.52, 0.12], [0, 0.52]]
-/** Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là. */
-const BY_DOOR: readonly Place[] = [[0.52, 0.56], [-0.52, 0.68], [0, 0.8], [-1, 0]]
+/**
+ * Se l'anta ha la cerniera alla sua destra: dietro la punta dell'anta aperta; poi dall'altra parte, dove fa il passo indietro, un po' più in là.
+ * Contano le falde alzate, che in cima sporgono di sette centimetri e mezzo.
+ */
+const BY_DOOR: readonly Place[] = [[0.48, 0.63], [-0.52, 0.84], [0, 0.9], [-1, 0]]
 /** Fra il collo a terra e la mano un pezzo vola in tanti secondi; davanti a un'anta, dove il collo sta più in là, nel secondo tempo. */
 const FLIES = [0.25, 0.4] as const, AT_LEAST = 0.2
 /** Metà del collo più grande, di lato e in avanti: dice quali caselle tocca. */
@@ -322,8 +325,10 @@ export class Cast {
     // quanto manca alle mani, visto da lui: di lato e in avanti. Chi è basso ha le braccia corte
     const side = dx * cos - dz * sin - x * whole, ahead = dx * sin + dz * cos - z * whole
     if (hands === 'palm') {
+      // chi sta un po' più indietro perché davanti c'è già un altro fa anche quel pezzo di passo
+      const { placeX, placeZ } = one.passer, back = Math.max(0, -placeX * sin - placeZ * cos)
       // prima di tutto la mano non entra nella merce, poi va verso il suo pezzo fin dove può: il resto lo fa il pezzo
-      const along = Math.max(-STEP_TO_PIECE, Math.min(most, ahead)), wide = Math.sqrt(STEP_TO_PIECE ** 2 - along ** 2), across = Math.max(-wide, Math.min(wide, side))
+      const along = Math.max(-STEP_TO_PIECE, Math.min(most + back, STEP_TO_PIECE, ahead)), wide = Math.sqrt(STEP_TO_PIECE ** 2 - along ** 2), across = Math.max(-wide, Math.min(wide, side))
       return { x: across * cos + along * sin, z: along * cos - across * sin }
     }
     const far = Math.hypot(side, ahead), part = far > STEP_ASIDE ? STEP_ASIDE / far : 1, across = side * part, along = Math.min(most, ahead * part)
@@ -484,6 +489,8 @@ export class Cast {
   private perform(one: Person, gesture: Gesture, seconds: number): boolean {
     const { row } = one, { start, end, action, motion, times, door, slot } = gesture, { time } = this, lasts = end - start, passed = this.passed(row, gesture)
     this.anticipate(one, gesture, passed)
+    // di un ripiano alla volta si sanno i pezzi: quelli che deve ancora posare, o quelli che ha già tolto
+    one.carried.inside = gesture.crates ? 0 : gesture.puts ? gesture.units - share(gesture.units, times, gesture.let) : share(gesture.units, times, gesture.gone)
     const { name, other, share: much } = gesture.moves[graspAt(passed, motion, times)]
     if (!name) return false
     if (motion.times === 'loop') {

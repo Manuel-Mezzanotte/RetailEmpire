@@ -71,6 +71,31 @@ test('ME-63, AS-99: un pezzo esce dal collo a terra, passa per la mano e arriva 
   assert.equal(piece(at(4)), null)
 })
 
+test('ME-63, AS-99: il collo si apre quando tocca terra e si richiude quando le mani lo riprendono; uno nuovo nasce aperto, e vuoto sparisce aperto', () => {
+  const { carried, at } = person(), open = (time: number): number | undefined => at(time)[0]?.open
+  carried.inside = 4
+  carried.hold({ what: 'crate', products: [RICE], fill: 3 }, 0)
+  assert.equal(open(0.5), undefined, 'fra le braccia è chiuso')
+  carried.put(FLOOR, 1)
+  assert.deepEqual([open(1.1), open(1.3), open(1.36)], [undefined, undefined, 4], 'mentre lo appoggia è ancora chiuso')
+  carried.inside = 1
+  assert.equal(open(2), 1)
+  carried.put('arms', 3)
+  assert.deepEqual([open(3.01), open(4)], [undefined, undefined])
+  // lo riappoggia, lo vuota, e per le regole non ce l'ha più
+  carried.put(FLOOR, 5)
+  carried.inside = 0
+  assert.equal(open(6), 0)
+  carried.hold(null, 6)
+  assert.equal(open(6.1), 0, 'non si richiude mentre sparisce')
+  assert.equal(at(6.3).length, 0)
+  // chi toglie la merce da un ripiano ne apre uno, e poi lo posa allo scarico
+  carried.open(RICE, FLOOR, 7)
+  assert.equal(open(7.05), 0)
+  carried.lay(RICE, spot(20), 9, true, HANDS)
+  assert.equal(open(8.95), undefined, 'allo scarico va chiuso')
+})
+
 test('ME-51, AS-99: un pezzo tolto dal ripiano passa per la mano e finisce nel collo; se il collo non c’è più resta nella mano', () => {
   const { carried, at } = person()
   carried.open(RICE, FLOOR, 1)

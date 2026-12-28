@@ -160,14 +160,14 @@ test('AS-145, CL-60: chi è solo davanti a un ripiano sta in mezzo; gli altri gl
   // girati a nord, verso l'arredo: la destra è a est, dietro è a sud
   const north = Math.PI, free = (): boolean => true, at = ([x, z]: readonly [number, number]): readonly [number, number] => [Math.round(x * 100) / 100 + 0, Math.round(z * 100) / 100 + 0]
   assert.deepEqual(at(placeAmong([], [5, 5], north, [3, 5], free)), [0, 0])
-  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [4, 5], free)), [-0.5, 0.28])
-  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], free)), [0.5, 0.28])
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [4, 5], free)), [-0.5, 0.12])
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], free)), [0.5, 0.12])
   // a est c'è un muro: anche chi arriva di lì va dall'altra parte
-  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], (x) => x < 5.2)), [-0.5, 0.28])
+  assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], (x) => x < 5.2)), [-0.5, 0.12])
   // chi era in mezzo se n'è andato: il prossimo sta di nuovo lì
-  assert.deepEqual(at(placeAmong([[4.5, 5.28]], [5, 5], north, [6, 5], free)), [0, 0])
+  assert.deepEqual(at(placeAmong([[4.5, 5.12]], [5, 5], north, [6, 5], free)), [0, 0])
   // uno in fila sta appena lì accanto: in mezzo si toccherebbero
-  assert.deepEqual(at(placeAmong([[5.2, 5]], [5, 5], north, [4, 5], free)), [-0.5, 0.28])
+  assert.deepEqual(at(placeAmong([[5.2, 5]], [5, 5], north, [4, 5], free)), [-0.5, 0.12])
   // tutto intorno è chiuso: allora in mezzo, uno sull'altro
   assert.deepEqual(at(placeAmong([[5, 5]], [5, 5], north, [6, 5], () => false)), [0, 0])
 

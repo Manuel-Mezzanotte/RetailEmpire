@@ -8,6 +8,7 @@ import { pictogramOf } from '../shared/symbols/pictograms'
 import type { Company } from './furniture'
 import type { ProductLook, ShapeOf } from './goods'
 import { crateFor, shapeKey } from './goods'
+import { OPEN } from './model'
 import type { Cut } from './digits'
 import { contrast, drawLabel, labelSize, symbolOn } from './labels'
 import { Layers } from './layers'
@@ -23,7 +24,7 @@ const LAYER = new Map(GOODS.map(({ id }, layer) => [id, layer]))
 const ON_CRATES = 128
 
 /** Le forme che servono a disegnare qualunque prodotto: ci sono da subito, così un ripiano riassegnato non aspetta. */
-export const SHAPES_SOLD: readonly string[] = [...new Set(GOODS.flatMap(({ id }) => [shapeKey(id), `shapes/${crateFor(id)}`]))]
+export const SHAPES_SOLD: readonly string[] = [...new Set(GOODS.flatMap(({ id }) => [shapeKey(id), `shapes/${crateFor(id)}`, `shapes/${crateFor(id)}${OPEN}`]))]
 
 /** Un prodotto su un cartellino: il colore della riga; quanto è larga l'etichetta del suo collo rispetto a quanto è alta; dove stanno, nella texture dei colli, tutta l'etichetta e il solo pittogramma. */
 export interface TagLook { readonly line: string; readonly aspect: number; readonly whole: Cut; readonly symbol: Cut }
