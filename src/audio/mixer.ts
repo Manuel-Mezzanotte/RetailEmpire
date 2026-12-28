@@ -163,6 +163,17 @@ export function volumeOf(kind: Kind, near: PerMille, distance: number): number {
   return middle * (HALVES[kind] === Infinity ? 1 : HALVES[kind] / (HALVES[kind] + up))
 }
 
+/** Il brusio più forte: un sabato di fine gioco, con tutti in vista. */
+const EVERYONE = 400
+/** Fino a tanti clienti in vista si sentono poche voci; poi, piano piano, tante che diventano una sola. */
+const A_FEW = 4, A_LOT = 30
+/** Quanto si sentono i due giri del brusio (AS-112): crescono insieme con i clienti in vista, ma sempre meno, come fa una folla vera. */
+export function crowdOf(customers: number, distance: number): { readonly few: number; readonly many: number } {
+  const loud = Math.log(1 + Math.min(customers, EVERYONE)) / Math.log(1 + EVERYONE) * 40 / (40 + Math.max(0, distance - NEAREST))
+  const mixed = Math.PI / 2 * Math.min(1, Math.max(0, (customers - A_FEW) / (A_LOT - A_FEW)))
+  return { few: loud * Math.cos(mixed), many: loud * Math.sin(mixed) }
+}
+
 /** I volumi dei quattro gruppi, da 0 a 1 (AS-110), con quanto tace il negozio (AS-116). `clicks` sono i suoni che restano in pausa. */
 export function levels({ all, shop, notices }: Volumes, hush: Hush): { readonly all: number; readonly shop: number; readonly clicks: number; readonly notices: number } {
   const open = hush === 'all' ? 0 : 1
