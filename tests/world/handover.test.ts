@@ -273,7 +273,9 @@ test('ME-65: se gli si chiede altro rimette i pezzi sul ripiano: appoggia il col
   toShelf(state, other, 1, 'rice', 1)
   toDock(state, 0, 'rice', 10)
   standAt(state, 2, 3)
-  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
+  // «Fallo subito»: il lavoro chiesto dopo passa davanti a quello che sta facendo (PA-128)
+  const first: Command = { do: 'owner.sort', get task() { return state.tasks[1].id }, get before() { return state.tasks[0].id } }
+  const shop = await working(state, [ASKED, takeBack(inStore(state), 1)], [1.9, restock(other, 1)], [1.9, first]), slot = [...shop.play.shop.furniture.values()].find(({ now }) => now.id === inStore(state))?.slot ?? NONE
   let puts = 0, before = 20
   const seen: number[] = []
   shop.run(9, () => {

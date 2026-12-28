@@ -15,6 +15,7 @@ import { arrivalFrom, roadsTo } from '../plan/roads'
 import { findById, getById, type Carried, type Gesture, type Handling, type Part, type PersonState, type State, type Stay, type TaskState, type Trip } from '../state'
 import { walkersOf } from '../walk/walk'
 import type { Next } from './job'
+import { tasksOf } from './list'
 
 // ---------------------------------------------------------------- va ancora bene?
 
@@ -44,6 +45,8 @@ export function deliver(state: State, person: PersonState, now: Trip | null, pla
     ? now.put.map(({ place, units }) => ({ place, units: Math.min(units, Math.max(fromThere(person, product, place), roomFor(state, place, product, reserves))) })) : []
   return { product, take: [], put: share(unitsOf(goods, product), [...kept, ...places, ...homesOf(goods.toReversed())]) }
 }
+/** Se sta solo rimettendo a posto ciò che ha in mano (ME-65): il primo posto a cui va è quello da cui l'ha preso. */
+export const isGoingHome = ({ goods }: PersonState, { put: [{ place }] }: Trip): boolean => goods.some(({ home }) => samePlace(home, place))
 /** Da dove vengono dei pezzi che qualcuno ha in mano: lì il loro posto c'è sempre (ME-07). */
 export const homesOf = (goods: readonly Carried[]): readonly Part[] => goods.flatMap(({ home, units }) => (home === null ? [] : [{ place: home, units }]))
 
@@ -95,11 +98,12 @@ export function handOver(state: State, person: PersonState, task: TaskState, { k
   const left = share(sumOf(put) - fewer, put)
   task.trip = left.length > 0 ? { product, take, put: left } : null
   if (kind === 'put') for (const { place } of parts) closeShelf(state, place, product)
+  if (person.goods.length === 0) for (const one of tasksOf(state, person)) one.carries = false
   if (kind === 'put' && product === PAPER_BAGS) lookAgain(state)      // una cassa che era senza buste riparte (CL-160)
 }
 /** Un ripiano arrivato in cima è finito: nessun incarico già dato ci torna, anche se poi un cliente ne prende (ME-54). */
 function closeShelf(state: State, place: Stay, product: CatalogId): void {
   const there = contentsOf(state, place)
   if (there?.label !== product || there.units < capacityOf(state, place, product)) return
-  for (const task of state.tasks) task.toFill = task.toFill.filter((shelf) => !samePlace(shelf, place))
+  for (const task of state.tasks) task.toFill &&= task.toFill.filter((shelf) => !samePlace(shelf, place))
 }

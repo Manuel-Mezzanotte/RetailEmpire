@@ -7,8 +7,8 @@ import { peopleAt } from '../checkout/line'
 import { isUnserved, nextAt, receiptsOf } from '../checkout/serve'
 import { ownerOf } from '../people/owner'
 import type { FurnitureState, State } from '../state'
-import { whyNotWork } from '../tasks/jobs'
-import { taskOf } from '../tasks/tasks'
+import { taskOf } from '../tasks/list'
+import { whyNotGive } from '../tasks/tasks'
 import { cans, common, isComing, shelfCards } from './furniture'
 import { HIDDEN } from './parts'
 
@@ -19,7 +19,7 @@ export function checkoutPage(state: State, piece: FurnitureState): CheckoutPage 
     page: 'checkout', ...common(state, piece), says, coming: isComing(state, piece), shelves,
     serves, waiting, waited: waitedAt(state, piece), receipts: receiptsOf(state, piece.id),
     // se serve già qui, o ci sta andando, al posto del pulsante c'è la riga che lo dice (SC-57)
-    can: { serve: serves === null ? whyNotWork(state, owner, { kind: 'serve', station: piece.id }) : HIDDEN, ...cans(state, piece) },
+    can: { serve: serves === null ? whyNotGive(state, owner, { kind: 'serve', station: piece.id }) : HIDDEN, ...cans(state, piece) },
   }
 }
 

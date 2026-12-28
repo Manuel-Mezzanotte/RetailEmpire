@@ -19,7 +19,7 @@ const sum = (numbers: readonly number[]): number => numbers.reduce((all, one) =>
 
 test('formati.md, 6: con l’esempio acceso ogni pagina della cassa, dell’apertura, dei soldi e dell’edificio dà il suo, pieno o vuoto', () => {
   const shop = new FakeShop(GAME)
-  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level', 'wall', 'sign'] as const) {
+  for (const page of ['checkout', 'opening', 'skipped', 'prices', 'account', 'ledger', 'level', 'wall', 'sign', 'tasks'] as const) {
     const { full, empty }: Examples = page === 'checkout' ? checkout : page === 'opening' ? opening : page === 'skipped' ? skipped : EXAMPLES[page]
     assert.deepEqual((['full', 'empty'] as const).map((which) => readPage(shop, { page }, which)), [full, empty])
     assert.deepEqual([full.page, empty.page], [page, page])

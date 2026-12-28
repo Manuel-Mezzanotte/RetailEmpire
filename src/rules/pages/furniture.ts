@@ -14,8 +14,9 @@ import { ownerOf } from '../people/owner'
 import { leftToBuild } from '../plan/building'
 import { holdsBags, isCheckout } from '../plan/kinds'
 import { getById, type FurnitureState, type ShelfState, type State } from '../state'
-import { whyNotWork } from '../tasks/jobs'
 import { isBringing } from '../tasks/restock'
+import { underway } from '../tasks/list'
+import { whyNotGive } from '../tasks/tasks'
 import { checkoutPage } from './checkout'
 import { HIDDEN, wholeMinutes } from './parts'
 import { asSeen } from './seen'
@@ -40,9 +41,9 @@ function parcelPage(state: State, piece: FurnitureState): ParcelPage {
     ? { code: 'parcel.onTheWay', left: wholeMinutes(piece.wake - state.now) }      // CO-57
     : { code: 'parcel.toBuild', left: wholeMinutes(leftToBuild(state, piece)) }
   const build = { kind: 'build', furniture: piece.id } as const
-  const coming = state.tasks.some(({ work }) => work.kind === 'build' && work.furniture === piece.id)
+  const coming = underway(state).some(({ work }) => work.kind === 'build' && work.furniture === piece.id)
   // se ci sta già andando, al posto del pulsante c'è la riga che lo dice (SC-57)
-  return { page: 'parcel', ...common(state, piece), says, coming, can: { build: coming ? HIDDEN : whyNotWork(state, ownerOf(state), build), ...cans(state, piece) } }
+  return { page: 'parcel', ...common(state, piece), says, coming, can: { build: coming ? HIDDEN : whyNotGive(state, ownerOf(state), build), ...cans(state, piece) } }
 }
 
 function readyPage(state: State, piece: FurnitureState): FurniturePage {
@@ -64,11 +65,11 @@ export function shelfCards(state: State, piece: FurnitureState, neededAt = ifLab
     return {
       product, label, units, holds: product === null ? 0 : holds(model, getGoods(product)), missing: isMissing(shelf),
       can: {
-        restock: whyNotWork(state, ownerOf(state), { kind: 'restock', furniture: piece.id, shelves: [number] }),
+        restock: whyNotGive(state, ownerOf(state), { kind: 'restock', furniture: piece.id, shelves: [number] }),
         // che cosa ci può stare, e perché il resto no, lo dice la pagina che si apre (SC-61). A una cassa non si dà un prodotto (ME-112)
         assign: checkout ? HIDDEN : null,
         free: label === null ? HIDDEN : whyNotAssign(state, piece, [number], null, neededAt),
-        takeBack: whyNotWork(state, ownerOf(state), { kind: 'takeBack', furniture: piece.id, shelves: [number] }),
+        takeBack: whyNotGive(state, ownerOf(state), { kind: 'takeBack', furniture: piece.id, shelves: [number] }),
       },
     }
   })

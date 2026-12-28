@@ -11,7 +11,7 @@ import { tagOf } from '../money/prices'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
 import type { State } from '../state'
-import { whyNotWork } from '../tasks/jobs'
+import { whyNotGive } from '../tasks/tasks'
 import { ALL_GOODS } from './order'
 import { asSeen } from './seen'
 
@@ -24,7 +24,7 @@ export function product(state: State, { of }: PageRequest): ProductPage | null {
     page: 'product', at: state.now, product: id,
     coming: comingOf(state, goods), dock: atDock, stockroom: inStockroom, displayed: onShelf, soldToday: department === null ? null : soldToday,
     carried, withCustomers: withCustomer, shelves: shelvesOf(seen, goods), price: department === null ? null : tagOf(state, id),
-    can: { restock: whyNotWork(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
+    can: { restock: whyNotGive(state, ownerOf(state), { kind: 'restockProduct', product: id }) },
   }
 }
 

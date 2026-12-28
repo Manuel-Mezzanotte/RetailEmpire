@@ -130,6 +130,7 @@ test('CL-99: di un prodotto che manca resta com’era il negozio: il ripiano che
   assert.deepEqual(causes(state)[0].moment, photo)
 
   // di uno che non ha un ripiano non c'è niente da guardare; e il proprietario serve alla cassa
+  must(state, { do: 'owner.stop' })
   const till = openTill(state)
   shopper(state, ['sugar'], [4, 5])
   pass(state, 1)
