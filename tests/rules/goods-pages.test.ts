@@ -299,6 +299,8 @@ test('SC-84: «venduti negli ultimi sette giorni» sono quelli dei sette giorni 
   buy(2)
   buyFrom(state, second, 1, 'salt', 4)
   payAll(state)
+  // un ordine è una riga del registro anche lui, con i suoi pezzi: ma quelli si comprano
+  must(state, { do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 })
   assert.deepEqual(sold(), [2, 0], 'oggi non è ancora finito')
   const left = 24 * 60 - (state.now / 1_000)
   pass(state, left)

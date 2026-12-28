@@ -32,6 +32,10 @@ test('salvataggi, 3: del formato 3 si apre anche chi ha lo scarico con il settim
   assert.equal(state.people.find((person) => person.id === id)!.visit!.aim!.furniture, shelf)
   const opened = unpack(asBefore(state))
   assert.deepEqual(opened, state)
+  // chi aspettava un posto libero davanti a un ripiano adesso ci va, alla sveglia che aveva già (CL-60)
+  const stuck = structuredClone(state), waiting = stuck.people.find((person) => person.id === id)!
+  Object.assign(waiting, { gesture: { kind: 'wait', place: { at: 'onShelf', furniture: shelf, shelf: 1 } } })
+  assert.deepEqual(unpack(asBefore(stuck)), state)
   // quel lavoro sa ancora che la merce è sua, e la porta; poi le buste escono dal settimo posto, che sparisce
   must(opened, restock(till, 1))
   while (opened.tasks.length > 0) pass(opened, 0.1)
