@@ -10,6 +10,7 @@ import { getById, type FurnitureState } from '../../src/rules/state'
 import { cellNumber, lot, type Facing, type Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { ACTION, readSegments } from '../../src/shared/frame'
+import { doNow } from './errands'
 import { E, N, S, W, put, why, type Piece } from './placing'
 import { at, go, inLot, must, newShop, order, sound } from './shop'
 import { toHand } from './stock'
@@ -113,23 +114,26 @@ test('CO-62: se smette, il lavoro fatto resta e chi riprende parte da lì', () =
   assert.equal(pieceOf(state, other).built, 1_000)
 })
 
-test('PA-32: un incarico nuovo prende il posto di quello in corso, anche a metà di un gesto', () => {
+test('PA-32: uno alla volta: il secondo aspetta e comincia da solo quando il primo è finito; un clic sul pavimento li toglie tutti e due', () => {
   const state = newShop(), first = parcel(state, [SHELF, 5, 5, S]), second = parcel(state, [SHELF, 9, 5, S])
   standAt(state, 5, 6)
   must(state, build(first))
   pass(state, 4)
   must(state, build(second))
-  assert.deepEqual([state.tasks.map(({ work }) => work), pieceOf(state, first).built], [[{ kind: 'build', furniture: second }], 4_000])
-  pass(state, 1)
-  assert.equal(doing(state)[2], 'cammina')
-  // e il clic destro toglie anche questo
+  assert.deepEqual([state.tasks.map(({ work }) => work), doing(state)[2]], [[{ kind: 'build', furniture: first }, { kind: 'build', furniture: second }], 'build'])
+  pass(state, 10.9)
+  assert.deepEqual([stageOf(state, first), doing(state)[2]], ['parcel', 'build'])
+  // quattro passi, cioè 1,6 minuti: comincia nello stesso istante in cui finisce il primo
+  pass(state, 0.2)
+  assert.deepEqual([stageOf(state, first), doing(state)[2], state.tasks.map(({ work }) => work)], ['ready', 'cammina', [{ kind: 'build', furniture: second }]])
+  pass(state, 1.5)
+  assert.equal(doing(state)[2], 'build')
+  const third = parcel(state, [SHELF, 12, 2, S])
+  must(state, build(third))
   must(state, go(12, 11))
   assert.deepEqual(state.tasks, [])
-  pass(state, 10)
-  assert.deepEqual([doing(state)[0], stageOf(state, first), stageOf(state, second), pieceOf(state, second).built], [[12, 11], 'parcel', 'parcel', 0])
-  must(state, build(first))
   pass(state, 60)
-  assert.deepEqual([stageOf(state, first), stageOf(state, second)], ['ready', 'parcel'], 'uno alla volta: il secondo non lo monta nessuno')
+  assert.deepEqual([doing(state)[0], stageOf(state, second), stageOf(state, third)], [[12, 11], 'parcel', 'parcel'], 'non li monta nessuno')
 })
 
 test('PA-36: non si stanca: dopo un giorno intero di lavoro monta negli stessi minuti del primo pacco', () => {
@@ -254,13 +258,13 @@ test('si monta solo un pacco arrivato e non ancora montato: per il resto il puls
   assert.deepEqual(state.tasks, [])
 })
 
-test('premendo «Monta» due volte non ricomincia e non si ferma: lo sta già facendo (SC-58)', () => {
+test('premendo «Monta» due volte non ricomincia e non si ferma: è già in lista (SC-58, PA-128)', () => {
   const state = newShop(), id = parcel(state, [SHELF, 5, 5, S])
   standAt(state, 5, 6)
   must(state, build(id))
   pass(state, 5)
   const before = fingerprint(state)
-  must(state, build(id))
+  assert.deepEqual(apply(state, build(id)), { ok: false, why: { code: 'work.listed' } })
   assert.equal(fingerprint(state), before)
   pass(state, 10)
   assert.equal(stageOf(state, id), 'ready')
@@ -273,7 +277,9 @@ test('PA-44: in pausa si ordina e si cambia idea, ma il lavoro comincia quando i
   pass(state, 2)
   must(state, { do: 'time.pause', on: true })
   must(state, build(other))
-  must(state, build(near))
+  doNow(state)
+  assert.deepEqual([doing(state)[2], state.tasks.map(({ work }) => work)], ['fermo', [{ kind: 'build', furniture: other }, { kind: 'build', furniture: near }]])
+  doNow(state)
   advance(state, state.now)
   assert.deepEqual([doing(state)[2], pieceOf(state, near).built], ['fermo', 2_000])
   must(state, { do: 'time.pause', on: false })
@@ -401,9 +407,10 @@ test('salvando a metà di un montaggio e riaprendo si continua uguale (PA-94, PA
   const play = (stopEvery: number): State => {
     let state = newShop()
     const first = put(state, [SHELF, 5, 5, S], 'parcel'), second = put(state, ['gondola-small', 8, 5, N], 'parcel')
-    const steps: readonly (readonly [number, Command])[] = [[3, build(first)], [97, build(second)], [160, build(first)], [161, move(first, 10, 8, S)], [400, build(second)]]
+    const now = (command: Command) => (): void => { must(state, command) }
+    const steps: readonly (readonly [number, () => void])[] = [[3, now(build(first))], [90, now(build(second))], [97, () => doNow(state)], [160, () => doNow(state)], [161, now(move(first, 10, 8, S))]]
     for (let step = 0; step < 700; step++) {
-      for (const [when, command] of steps) if (when === step) must(state, command)
+      for (const [when, act] of steps) if (when === step) act()
       advance(state, state.now + 100)
       if (stopEvery > 0 && step % stopEvery === 0) state = unpack(JSON.parse(JSON.stringify(pack(state))))
     }

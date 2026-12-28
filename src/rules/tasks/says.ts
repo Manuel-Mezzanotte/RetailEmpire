@@ -1,10 +1,10 @@
 // Che cosa sta facendo il proprietario, in una riga: si legge nella sua scheda (SC-59), e nella fotografia di chi non ha trovato qualcosa (CL-99).
 import type { OwnerSaying } from '../../shared/pages/saying'
-import { samePlace } from '../goods/stay'
 import { ownerOf } from '../people/owner'
 import { named } from '../plan/names'
 import { getById, type PersonState, type State, type TaskState, type Trip } from '../state'
-import { taskOf } from './tasks'
+import { taskOf } from './list'
+import { isGoingHome } from './trips'
 
 export function ownerSays(state: State): OwnerSaying {
   const person = ownerOf(state), task = taskOf(state, person), { gesture } = person
@@ -20,8 +20,9 @@ function about(state: State, person: PersonState, { work, trip }: TaskState): Ow
   return aboutTrip(person, trip)
 }
 /** Conta il viaggio, non il lavoro: per rifornire un ripiano a volte bisogna prima liberarlo (ME-50), o rimettere a posto ciò che si ha in mano (ME-65). */
-function aboutTrip({ goods }: PersonState, { product, take, put: [{ place }] }: Trip): OwnerSaying {
-  if (goods.some(({ home }) => samePlace(home, place))) return { code: 'owner.putBack', product }
+function aboutTrip(person: PersonState, trip: Trip): OwnerSaying {
+  const { goods } = person, { product, take, put: [{ place }] } = trip
+  if (isGoingHome(person, trip)) return { code: 'owner.putBack', product }
   if (place.at === 'onShelf') return { code: 'owner.restock', product }
   // nel retro ci va ciò che viene da un ripiano, o dallo scarico
   const from = take.length > 0 ? take[0].place : goods[0].home

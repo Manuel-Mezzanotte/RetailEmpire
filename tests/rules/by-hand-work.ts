@@ -1,4 +1,4 @@
-// Il quaderno del proprietario: dove cammina, che cosa prende e dove lo posa, rifatto da capo da PA-31…38, PA-115…117, PA-124, CO-61…64 e
+// Il quaderno del proprietario: dove cammina, che cosa prende e dove lo posa, rifatto da capo da PA-31…38, PA-115…117, PA-124, PA-128, PA-129, CO-61…64 e
 // ME-46, ME-50…66. Il tempo salta da un fatto al fatto dopo: arriva un pacco o una consegna, finisce un passo o un gesto.
 import type { CatalogId, Facing, Id } from '../../src/shared/basics'
 import type { OwnerWork } from '../../src/shared/commands'
@@ -12,14 +12,19 @@ const MINUTE = 1_000, STEP = 400
 
 /** Un viaggio: un collo di un prodotto solo, con i posti da cui prenderlo e quelli in cui va (ME-58). Ciò che è fatto si toglie. */
 interface Trip { readonly product: CatalogId; take: Part[]; put: Part[] }
-/** `list`: i ripiani che restano da riempire a un «Rifornisci», nell'ordine in cui si fanno. Di che prodotto sono lo dice il cartellino. */
-interface Job { readonly work: OwnerWork; list: Where[]; trip: Trip | null }
+/**
+ * `list`: i ripiani che restano da riempire a un «Rifornisci», nell'ordine in cui si fanno. Di che prodotto sono lo dice il cartellino.
+ * `begun`: se è già toccato a lui almeno una volta; `holds`: se la merce in mano è quella che stava portando (PA-128).
+ */
+interface Job { readonly work: OwnerWork; list: Where[]; trip: Trip | null; begun: boolean; holds: boolean }
 export type Gesture = { readonly kind: 'build'; readonly id: Id } | { readonly kind: 'take' | 'put'; readonly product: CatalogId; readonly parts: readonly Part[] }
 type Next = { readonly go: readonly Cell[] } | { readonly does: Gesture } | null
 
 /** Un lavoro in una riga, con le voci sempre nello stesso ordine. */
 export const told = (work: OwnerWork): string => Object.entries(work).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, value]) => `${key} ${String(value)}`).join(', ')
 const same = (a: Gesture | null, b: Gesture): boolean => JSON.stringify(a) === JSON.stringify(b)
+/** I ripiani in ordine e una volta sola. */
+const tidy = (work: OwnerWork): OwnerWork => ('shelves' in work ? { ...work, shelves: [...new Set(work.shelves)].sort((a, b) => a - b) } : work)
 /** Prende tanti pezzi da questi posti, dal primo. */
 function share(units: number, places: readonly Part[]): Part[] {
   let left = units
@@ -38,7 +43,9 @@ const isCheckout = (model: CatalogId): boolean => model === CHECKOUT
 const has = (cells: readonly Cell[], [col, row]: Cell): boolean => cells.some((cell) => cell[0] === col && cell[1] === row)
 
 export class Workbook extends Storebook {
-  job: Job | null = null
+  /** La lista dei lavori (PA-128): il primo è quello in corso, gli altri aspettano. */
+  jobs: Job[] = []
+  get job(): Job | null { return this.jobs.at(0) ?? null }
   gesture: Gesture | null = null
   /** La casella che sta lasciando; `owner` è già quella d'arrivo. */
   from: Cell | null = null
@@ -122,7 +129,8 @@ export class Workbook extends Storebook {
     trip[kind] = trip[kind].filter(({ where }) => !parts.some((part) => part.where === where))
     if (fewer > 0) trip.put = share(sum(trip.put) - fewer, trip.put)
     // ME-54: un ripiano arrivato in cima è finito, anche se poi qualcuno ne compra
-    if (kind === 'put' && this.job) this.job.list = this.job.list.filter((where) => !parts.some((part) => part.where === where) || this.lacks(where) > 0)
+    if (kind === 'put') for (const job of this.jobs) job.list = job.list.filter((where) => !parts.some((part) => part.where === where) || this.lacks(where) > 0)
+    if (this.hands.length === 0) for (const job of this.jobs) job.holds = false
     this.unload()
   }
   /** Posa dei pezzi: prima quelli che erano partiti proprio da lì, poi quelli presi per primi. Il posto da cui venivano torna libero. */
@@ -160,7 +168,7 @@ export class Workbook extends Storebook {
   // ------------------------------------------------------------ che cosa fare adesso
 
   private decide(): void {
-    const next = this.next()
+    const next = this.upNow()
     if (next && 'does' in next) {
       this.stand(true)
       this.gesture = next.does
@@ -171,8 +179,9 @@ export class Workbook extends Storebook {
     const side = next && this.roads().route(this.owner, next.go, this.who(), this.heading)?.at(0)
     if (side === null || side === undefined) {
       this.stand(true)
-      this.job = null
       this.goal = null
+      // non ci si arriva più: tocca al prossimo (PA-38, PA-129)
+      if (this.jobs.shift()) this.decide()
       return
     }
     this.gesture = null
@@ -180,6 +189,20 @@ export class Workbook extends Storebook {
     this.owner = beside(this.owner, side)
     this.heading = side
     this.until = this.now + STEP
+  }
+  /** Ciò che deve fare adesso. Un lavoro finito, o che non si può cominciare, esce, e nello stesso istante tocca al prossimo (PA-129). */
+  private upNow(): Next {
+    for (let { job } = this; job; { job } = this) {
+      if (!job.begun && this.alone(job.work) === null) {
+        job.begun = true
+        job.list = job.work.kind === 'restock' || job.work.kind === 'restockProduct' ? this.toFill(job.work) : []
+      }
+      const next = job.begun ? this.next() : null
+      if (next) return next
+      this.jobs.shift()
+      this.heading = null
+    }
+    return this.next()
   }
   private next(): Next {
     const { job } = this
@@ -218,11 +241,15 @@ export class Workbook extends Storebook {
   /** Il viaggio in corso, se va ancora bene; se no un altro. */
   private tripOf(job: Job): Trip | null {
     const { trip } = job
-    if (trip && this.stillGood(trip)) return trip
-    // lascia ciò che aveva riservato, e ne sceglie un altro
-    job.trip = null
-    job.trip = this.hands.length > 0 ? this.carry(job, trip) : this.choose(job)
-    return job.trip
+    if (!trip || !this.stillGood(trip)) {
+      // lascia ciò che aveva riservato, e ne sceglie un altro
+      job.trip = null
+      job.trip = this.hands.length > 0 ? this.carry(job, trip) : this.choose(job)
+    }
+    // se non la riporta solo dov'era, da adesso è lui che porta ciò che ha in mano
+    const { trip: now } = job
+    if (now && this.hands.length > 0 && !this.hands.some(({ home }) => home === now.put[0].where)) for (const one of this.jobs) one.holds = one === job
+    return now
   }
   private stillGood({ product, take, put }: Trip): boolean {
     if (put.length === 0) return false
@@ -376,12 +403,19 @@ export class Workbook extends Storebook {
 
   // ------------------------------------------------------------ gli ordini del giocatore
 
-  whyNotWork(work: OwnerWork): Reason | null {
-    const { job } = this
-    // il lavoro nuovo prende il posto di quello in corso, con tutto ciò che aveva riservato (PA-32)
-    this.job = null
+  /** Lo stesso lavoro non entra due volte, e ne aspettano dieci al massimo; «Rimetti a posto» entra sempre (PA-128). */
+  whyNotWork(asked: OwnerWork): Reason | null {
+    const work = tidy(asked)
+    if (this.jobs.some((job) => told(job.work) === told(work))) return { code: 'work.listed' }
+    if (work.kind !== 'putBack' && this.jobs.length === 11) return { code: 'work.full' }
+    return this.alone(asked)
+  }
+  /** Se si può fare da solo: ciò che il lavoro in corso ha riservato è suo, e quindi qui è libero. */
+  private alone(work: OwnerWork): Reason | null {
+    const { jobs } = this
+    this.jobs = []
     const why = this.reason(work)
-    this.job = job
+    this.jobs = jobs
     return why
   }
   private reason(work: OwnerWork): Reason | null {
@@ -450,12 +484,29 @@ export class Workbook extends Storebook {
   private toFill(work: OwnerWork): Where[] { return [...this.byNeed(this.labelled(work).filter((where) => this.lacks(where) > 0))] }
 
   work(asked: OwnerWork): void {
-    // i ripiani in ordine e una volta sola. Un clic doppio non lo fa ricominciare: lo sta già facendo
-    const work = 'shelves' in asked ? { ...asked, shelves: [...new Set(asked.shelves)].sort((a, b) => a - b) } : asked
-    if (this.job && told(this.job.work) === told(work)) return
-    this.job = null
+    const { job } = this, work = tidy(asked), added: Job = { work, list: [], trip: null, begun: false, holds: false }
+    // «Rimetti a posto» non aspetta, e chi stava portando quella merce esce
+    this.jobs = work.kind === 'putBack' ? [added, ...this.jobs.filter(({ holds }) => !holds)] : [...this.jobs, added]
     this.goal = null
-    this.job = { work, list: work.kind === 'restock' || work.kind === 'restockProduct' ? this.toFill(work) : [], trip: null }
+    this.turns(job)
+  }
+  /** Il lavoro in quel posto della lista va davanti a un altro, o in fondo con `null`. */
+  sort(which: number, before: number | null): void {
+    const { job, jobs } = this, moved = jobs[which], other = before === null ? undefined : jobs[before]
+    if (moved === other) return
+    this.jobs = jobs.filter((one) => one !== moved)
+    this.jobs.splice(other ? this.jobs.indexOf(other) : this.jobs.length, 0, moved)
+    this.turns(job)
+  }
+  drop(which: number): void {
+    const { job } = this
+    this.jobs = this.jobs.filter((_, index) => index !== which)
+    this.turns(job)
+  }
+  /** Se il primo della lista è un altro, quello di prima si interrompe: non ha più niente da parte, e la merce in mano resta (PA-33, ME-65). */
+  private turns(before: Job | null): void {
+    if (this.job === before) return
+    if (before) before.trip = null
     this.ordered()
   }
   /** SC-38: su una casella occupata va alla libera più vicina, contata in righe più colonne, della stessa stanza, o fuori se il clic era fuori. */
@@ -471,12 +522,12 @@ export class Workbook extends Storebook {
   private end(cell: Cell): Cell | null { return this.roads().end(this.owner, this.near(cell), this.who()) }
   whyNotGo(cell: Cell): Reason | null { return this.end(cell) ? null : { code: 'walk.noWay' } }
   go(cell: Cell): void {
-    this.job = null
+    this.jobs = []
     this.goal = this.end(cell)
     this.ordered()
   }
   stop(): void {
-    this.job = null
+    this.jobs = []
     this.goal = null
     this.ordered()
   }
@@ -503,6 +554,11 @@ export class Workbook extends Storebook {
     return piece
   }
   override move(id: Id, spot: Spot): void { super.move(id, spot); this.planChanged() }
+  /** Un oggetto venduto porta via i lavori che lo aspettavano (PA-129). */
+  override sell(id: Id): void {
+    this.jobs = this.jobs.filter(({ work }, index) => index === 0 || !('furniture' in work) || work.furniture !== id)
+    super.sell(id)
+  }
   private planChanged(): void {
     this.map = null
     this.pushOwner()
@@ -527,10 +583,8 @@ export class Workbook extends Storebook {
   }
   /** Se deve fare ciò che sta già facendo non smette; se no lo lascia, e fra un attimo comincia altro. Chi cammina finisce il passo. */
   private thinkAgain(): void {
-    const { job } = this
-    if (job && (job.work.kind === 'build' ? this.pieces.find(({ id }) => job.work.kind === 'build' && id === job.work.furniture)?.stage !== 'parcel' : !this.tripOf(job))) this.job = null
+    const next = this.upNow()
     if (this.from) return
-    const next = this.next()
     if (next && 'does' in next && same(this.gesture, next.does)) return
     this.interrupt()
     this.until = next ? this.now : null
