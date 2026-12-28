@@ -52,10 +52,10 @@ test('AS-117: prima del primo clic il motore dei suoni non c’è nemmeno, dopo 
 test('AS-110: con «Generale» a zero alle casse non arriva niente', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)
-    await listen(page, 'Porta A', 'entranceDoor')
+    await listen(page, 'Porta', 'entranceDoor')
     await page.getByRole('slider', { name: 'Generale' }).fill('0')
     await page.waitForTimeout(1_200)
-    await page.getByRole('button', { name: 'Porta A', exact: true }).click()
+    await page.getByRole('button', { name: 'Porta', exact: true }).click()
     await page.waitForTimeout(400)
     assert.ok(await loudest(page) < 0.0005, `alle casse arriva ${await loudest(page)}`)
   })
@@ -70,7 +70,7 @@ test('AS-110: con «Tutto a zero» non si sente niente; alzata la sola barra del
   await withPage('/dev/sounds?test', async (page) => {
     await withEar(page)
     const slider = (name: string) => page.getByRole('slider', { name, exact: true }), press = (name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click()
-    await listen(page, 'Porta A', 'entranceDoor')
+    await listen(page, 'Porta', 'entranceDoor')
     await listen(page, 'Lettore di codici', 'scanner')
     await press('Tutto a zero')
     // ciò che suonava si spegne; l'orecchio ricorda gli ultimi sette decimi
@@ -79,7 +79,7 @@ test('AS-110: con «Tutto a zero» non si sente niente; alzata la sola barra del
     assert.ok(await next(page) < 0.0005, 'a zero si sente ancora qualcosa')
     await slider('Casse').fill('100')
     assert.equal(await slider('Generale').inputValue(), '60')
-    await press('Porta A')
+    await press('Porta')
     assert.ok(await next(page) < 0.0005, 'la porta è a zero e si sente')
     await press('Lettore di codici')
     await page.waitForTimeout(300)
@@ -87,52 +87,14 @@ test('AS-110: con «Tutto a zero» non si sente niente; alzata la sola barra del
     await press('Volumi iniziali')
     assert.equal(await slider('Porta').inputValue(), '40')
     await page.waitForTimeout(1_000)
-    await press('Porta A')
+    await press('Porta')
     await page.waitForTimeout(400)
     assert.ok(await loudest(page) > 0.01, 'la porta non è tornata')
   })
 })
-test('lasciata la barra delle voci si sente un po’ di folla anche senza nessuno in vista, e poi torna il silenzio', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await withEar(page)
-    await listen(page, 'Pulsante', 'button')
-    let loud = 0
-    // il brusio è l'ultimo a essere pronto
-    for (let tries = 0; tries < 10 && loud < 0.002; tries++) {
-      await page.waitForTimeout(800)
-      await page.getByRole('slider', { name: 'Voci', exact: true }).press('ArrowUp')
-      loud = await next(page)
-    }
-    assert.ok(loud > 0.002 && loud < 0.2, `alle casse arriva ${loud}`)
-    for (let tries = 0; tries < 20 && loud > 0.0005; tries++) loud = await next(page)
-    assert.ok(loud < 0.0005, `alle casse arriva ancora ${loud}`)
-  })
-})
-
-test('AS-112: il brusio si sente quando si vede gente, e senza nessuno tace', async () => {
-  await withPage('/dev/sounds?test', async (page) => {
-    await withEar(page)
-    await listen(page, 'Pulsante', 'button')
-    await page.getByRole('button', { name: '400 persone', exact: true }).click()
-    // il brusio è l'ultimo a essere pronto
-    let loud = 0
-    for (let tries = 0; tries < 100 && loud < 0.005; tries++) {
-      await page.waitForTimeout(150)
-      loud = tries > 8 ? await loudest(page) : 0
-    }
-    assert.ok(loud > 0.005 && loud < 0.2, `con 400 persone alle casse arriva ${loud}`)
-    await page.getByRole('button', { name: 'Nessuno', exact: true }).click()
-    for (let tries = 0; tries < 60 && loud > 0.0005; tries++) {
-      await page.waitForTimeout(150)
-      loud = await loudest(page)
-    }
-    assert.ok(loud < 0.0005, `senza nessuno alle casse arriva ancora ${loud}`)
-  })
-})
-
 /** Ogni pulsante e il suo suono. «Urgente» e «Livello nuovo» restano fuori: dopo «Attenzione» aspettano quattro secondi (AS-115). */
 const BUTTONS = {
-  'Porta A': 'entranceDoor', 'Porta B': 'entranceDoor', 'Porta C': 'entranceDoor', Incasso: 'sale', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
+  Porta: 'entranceDoor', Incasso: 'sale', Passi: 'steps', Ripiano: 'shelf', Anta: 'coolerDoor', 'Lettore di codici': 'scanner', Collo: 'crate', Camion: 'truck', Pulsante: 'button', Tablet: 'tablet',
   Posa: 'place', 'Non si può': 'denied', Cantiere: 'construction', Montaggio: 'build', Pronto: 'ready', Apertura: 'shopOpen', Chiusura: 'shopClose', Attenzione: 'warning',
 }
 test('ogni pulsante della pagina fa partire il suo suono', async () => {

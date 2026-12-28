@@ -971,7 +971,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 **SC-154 · Gioco.** La lingua, con due riquadri «Italiano» ed «English», e la qualità grafica, che parte da Media. Se il computer rallenta un avviso propone quella più bassa (SC-131): decide il giocatore. `fase 1 · guida 13 e 97`
 
-**SC-155 · Suoni.** I volumi di AS-110, ognuno con una barra e un suono di prova quando la si lascia: si sente anche in pausa. Sono, nell'ordine: Generale, Musica (dalla fase 4), Avvisi, Casse, Porta, Passi, Voci, Scaffali e lavori, Fuori, Pulsanti. Due pulsanti: **«Tutto a zero»** e **«Volumi iniziali»**, senza chiedere conferma. *Perché:* si torna indietro con un clic. Che cosa regola ogni barra sta in una piccola ⓘ. I volumi restano in quel browser, come la lingua. `fase 1 · guida 3 · dec. 82`
+**SC-155 · Suoni.** I volumi di AS-110, ognuno con una barra e un suono di prova quando la si lascia: si sente anche in pausa. Sono, nell'ordine: Generale, Musica (dalla fase 4), Avvisi, Casse, Porta, Passi, Scaffali e lavori, Fuori, Pulsanti. Due pulsanti: **«Tutto a zero»** e **«Volumi iniziali»**, senza chiedere conferma. *Perché:* si torna indietro con un clic. Che cosa regola ogni barra sta in una piccola ⓘ. I volumi restano in quel browser, come la lingua. `fase 1 · guida 3 · dec. 82`
 
 **SC-156 · Account.** Nome utente ed email si leggono e basta (PA-10). Ci sono «Esci dall'account», che avverte se una copia non è ancora arrivata al sito (PA-121), e, staccato in fondo, «Elimina l'account», che elenca le partite che spariscono e chiede la password (PA-11, PA-12). `fase 1 · guida 13`
 

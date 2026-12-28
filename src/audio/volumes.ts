@@ -2,18 +2,18 @@
 import { VOLUMES, type SoundName, type VolumeName, type Volumes } from '../shared/sounds'
 
 /** Da dove si parte. */
-export const FIRST_VOLUMES: Volumes = { all: 60, music: 40, notices: 50, tills: 40, door: 40, steps: 40, voices: 40, work: 40, outside: 40, buttons: 40 }
+export const FIRST_VOLUMES: Volumes = { all: 60, music: 40, notices: 50, tills: 40, door: 40, steps: 40, work: 40, outside: 40, buttons: 40 }
 /** «Tutto a zero». */
-export const NO_VOLUMES: Volumes = { all: 0, music: 0, notices: 0, tills: 0, door: 0, steps: 0, voices: 0, work: 0, outside: 0, buttons: 0 }
+export const NO_VOLUMES: Volumes = { all: 0, music: 0, notices: 0, tills: 0, door: 0, steps: 0, work: 0, outside: 0, buttons: 0 }
 
 /** Quale volume regola ogni suono. */
 export const VOLUME_OF: Readonly<Record<SoundName, Exclude<VolumeName, 'all' | 'music'>>> = {
-  warning: 'notices', urgent: 'notices', levelUp: 'notices', scanner: 'tills', sale: 'tills', entranceDoor: 'door', shopOpen: 'door', shopClose: 'door', steps: 'steps', chatter: 'voices',
+  warning: 'notices', urgent: 'notices', levelUp: 'notices', scanner: 'tills', sale: 'tills', entranceDoor: 'door', shopOpen: 'door', shopClose: 'door', steps: 'steps',
   shelf: 'work', coolerDoor: 'work', crate: 'work', build: 'work', ready: 'work', truck: 'outside', button: 'buttons', tablet: 'buttons', place: 'buttons', denied: 'buttons', construction: 'buttons',
 }
 /** Che cosa si sente quando si lascia la sua barra (SC-155). La musica arriva nella fase 4. */
 export const SAMPLES: Readonly<Record<Exclude<VolumeName, 'music'>, SoundName>> = {
-  all: 'sale', notices: 'warning', tills: 'scanner', door: 'entranceDoor', steps: 'steps', voices: 'chatter', work: 'shelf', outside: 'truck', buttons: 'button',
+  all: 'sale', notices: 'warning', tills: 'scanner', door: 'entranceDoor', steps: 'steps', work: 'shelf', outside: 'truck', buttons: 'button',
 }
 
 /**

@@ -113,7 +113,7 @@ test('AS-112: con 400 persone che camminano si sentono solo i passi delle due pi
     // due persone a 1,5 metri al secondo fanno quattro passi al secondo; quattrocento ne farebbero ottocento
     assert.ok(steps.length > 0 && steps.length <= 5 * 5, `a ${distance} metri: ${steps.length} passi in cinque secondi`)
     assert.ok(steps.every((near) => near > nearest), `a ${distance} metri si è sentito uno lontano: ${Math.min(...steps)}`)
-    // da vicinissimo se ne vedono nove, e quei due passi si sentono ancora, piano; da un po' più su c'è solo il brusio
+    // da vicinissimo se ne vedono nove, e quei due passi si sentono ancora, piano; da un po' più su non si sente nessuno
     assert.equal(most >= 12, distance === 10, `si vedono ${most} clienti`)
     assert.equal(played === 0, distance === 10, `a ${distance} metri si sono sentiti ${played} passi`)
   }

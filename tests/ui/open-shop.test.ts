@@ -126,7 +126,7 @@ test('SC-137: di un salto le regole dicono a che ora è arrivato; poi arriva il 
   assert.deepEqual([controls.now().skipping, controls.now().open, shop.drawn.includes('open 9 senza vista')], [null, { is: 'opening', show: 'skipped' }, true])
 })
 
-test('AS-111: ciò che succede nel negozio arriva ai suoni con quanto è vicino e da che parte, e così quanti clienti si vedono; chiuso, il brusio tace', async (t) => {
+test('AS-111: ciò che succede nel negozio arriva ai suoni con quanto è vicino e da che parte, e così quanti clienti si vedono; chiuso, tace', async (t) => {
   const shop = start(t)
   await shop.answer()
   await shop.drawnAll()

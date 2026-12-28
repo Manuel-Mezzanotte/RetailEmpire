@@ -932,7 +932,7 @@ export type WorldEvent =
   // per le altre parti
   | { is: 'camera'; camera: PageState['camera'] }                          // ogni volta che la vista si ferma: va nel salvataggio
   | { is: 'sound'; name: SoundName; near: PerMille; side: number }         // AS-111: quanto è vicino; da −1, a sinistra, a 1, a destra
-  | { is: 'ears'; distance: number; customers: number }                    // per il brusio e i suoni di fuori (AS-111, AS-112): due volte al secondo
+  | { is: 'ears'; distance: number; customers: number }                    // quanto si sentono i passi e il resto (AS-111, AS-112): due volte al secondo
   | { is: 'spare'; segments: ArrayBuffer } | { is: 'resync' }              // da girare alle regole (sezione 9)
   // il mouse: x e y sono punti dello schermo, dove la pagina scrive la riga, il prezzo o il motivo (SC-35, SC-39, SC-41)
   | ({ readonly x: number; readonly y: number } & (
@@ -967,14 +967,14 @@ export type WorldEvent =
 
 ```ts
 // src/shared/sounds.ts, accanto a SoundName: l'elenco di AS-119, con i nomi in inglese
-export const VOLUMES = ['all', 'music', 'notices', 'tills', 'door', 'steps', 'voices', 'work', 'outside', 'buttons'] as const  // nell'ordine di AS-110
+export const VOLUMES = ['all', 'music', 'notices', 'tills', 'door', 'steps', 'work', 'outside', 'buttons'] as const  // nell'ordine di AS-110
 export type VolumeName = (typeof VOLUMES)[number]
 export type Volumes = Readonly<Record<VolumeName, number>>                         // ognuno da 0 a 100
 
 export interface Sounds {
   wake(): void                                                                     // al primo clic o tasto: prima il browser non fa sentire niente (AS-117)
   play(name: SoundName, near?: PerMille, side?: number): void                      // near e side solo per ciò che si vede nel negozio: sono quelli dell'avviso `sound`
-  ears(distance: number, customers: number): void                                  // il brusio e i suoni di fuori: ciò che dice l'avviso `ears`
+  ears(distance: number, customers: number): void                                  // da dove si guarda e quanta gente si vede: ciò che dice l'avviso `ears`
   volumes(v: Volumes): void                                                        // da 0 a 100 (AS-110)
   sample(which: VolumeName): void                                                  // quando si lascia la barra di un volume lo si sente, anche in pausa (SC-155)
   hush(what: 'none' | 'half' | 'shop' | 'all'): void                               // AS-116: niente; tablet o manuale aperti; pausa; pagina nascosta o salto

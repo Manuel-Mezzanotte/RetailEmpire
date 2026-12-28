@@ -20,7 +20,7 @@ const CLOSE: ReadonlySet<SoundName> = new Set<SoundName>(['steps', 'shelf', 'cra
 const FEET = [0.08, 0.58], WALKS = 0.3
 /**
  * Si sentono camminare solo le due persone più vicine al centro, e solo se si guarda da meno di tanti metri. *Perché:* in un negozio pieno quattrocento
- * persone fanno più di mille passi al secondo, e darebbero fastidio; lì c'è già il brusio (AS-112, decisione 82).
+ * persone fanno più di mille passi al secondo, e darebbero fastidio (AS-112, decisione 82).
  */
 const HEARD_WALKING = 2
 export const STEPS_WITHIN = 16

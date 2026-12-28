@@ -530,9 +530,9 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 ## I suoni
 
-**AS-109 · Li crea il gioco.** Non ci sono registrazioni né suoni presi da altri. `fase 1 · dec. 20`
+**AS-109 · Li crea il gioco, oppure sono liberi.** Quasi tutti sono calcolati dal gioco. Passi, tablet, cantiere, montaggio, «Pronto», anta e collo saranno suoni già fatti, solo con licenza CC0 o di dominio pubblico, che Manuel ascolta prima. Finché non li ha scelti restano quelli calcolati. `fase 1 · dec. 20 e 84`
 
-**AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno dieci volumi, da 0 a 100, perché ognuno possa spegnere solo ciò che gli dà fastidio (dec. 82). `fase 1 · guida 3 e 101`
+**AS-110 · 💡 Si parte piano, e ognuno regola ciò che vuole.** I suoni sono bassi e morbidi: il gioco resta acceso per ore. Le impostazioni hanno nove volumi, da 0 a 100, perché ognuno possa spegnere solo ciò che gli dà fastidio (dec. 82). `fase 1 · guida 3 e 101`
 
 | Volume | Che cosa regola | Si parte da |
 |---|---|---|
@@ -542,18 +542,17 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Casse | Lettore di codici e incasso; dalla fase 3 le casse automatiche | 40 |
 | Porta | Il campanello, l'apertura e la chiusura del negozio; dalla fase 3 la porta automatica, dalla 4 l'ascensore | 40 |
 | Passi | Chi cammina; dalla fase 2 anche le ruote dei carrelli | 40 |
-| Voci | Il brusio della gente | 40 |
 | Scaffali e lavori | Ripiani, ante, colli, montaggio, arredo pronto; dalla fase 2 la spesa abbandonata, dalla 3 scopa e mocio | 40 |
 | Fuori | Il camion; dalla fase 2 automobili, giorno e notte, dalla 4 pioggia e neve | 40 |
 | Pulsanti | La risposta a ciò che fa chi gioca: pulsanti, tablet, posa, «Non si può», cantiere; dalla fase 3 il nodo aperto | 40 |
 
-- *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola. I tre suoni che tornano più spesso, cioè passi, voci e porta, stanno ciascuno per conto suo. Una riga per ogni suono sarebbero più di trenta barre.
-- **«Tutto a zero»** porta a zero tutte e dieci le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
+- *Perché questi:* ogni riga è una cosa che si riconosce a orecchio e che può dare fastidio da sola. I due che tornano più spesso, passi e porta, stanno ciascuno per conto suo. Una riga per ogni suono sarebbero più di trenta barre.
+- **«Tutto a zero»** porta a zero tutte e nove le barre. Poi basta alzare la sola cosa che si vuole sentire: se «Generale» è a zero torna da sé a 60. *Perché:* se no non si sentirebbe niente, e sembrerebbe un guasto.
 - **«Volumi iniziali»** li rimette tutti come nella tabella.
 
-**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. I passi si sentono solo da ancora più vicino, sotto i 16 metri. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme al brusio e ai suoni di fuori. `fase 1 · guida 97 e 101`
+**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. I passi si sentono solo da ancora più vicino, sotto i 16 metri. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme ai suoni di fuori. `fase 1 · guida 97 e 101`
 
-**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla è un suono solo: un brusio senza parole, che cresce con le persone in vista. Dei passi si sentono solo quelli delle **due persone** più vicine al centro: interi finché si vedono al massimo 4 clienti, poi sempre meno, e da 12 in su niente, resta il brusio. *Perché:* parole di Manuel: con 400 persone «non posso stare lì a sentire 400.000 passi» (dec. 82). `fase 1 · guida 101`
+**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla non ha un suono suo: niente brusio, nemmeno con il negozio pieno. Dei passi si sentono solo quelli delle **due persone** più vicine al centro: interi finché si vedono al massimo 4 clienti, poi sempre meno, e da 12 in su niente. *Perché:* parole di Manuel: con 400 persone «non posso stare lì a sentire 400.000 passi», e il brusio «dà fastidio e basta» (dec. 82). `fase 1 · guida 101`
 
 **AS-113 · 💡 Niente ronzii.** Frighi, luci e macchine non fanno rumore di continuo. *Perché: un ronzio che non smette stanca dopo dieci minuti.* `fase 1 · guida 101`
 
@@ -589,13 +588,12 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Cantiere | Si mette o si toglie un pezzo di muro; dalla fase 2 anche una porzione di edificio, o si compra un terreno | Due colpi, corti: se ne mettono dieci di fila | 1 |
 | Ripiano | Un pezzo si prende o si posa | Un tocco piccolo di vetro, cartone o plastica; dalla fase 4, per pane e dolci, di carta | 1 |
 | Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
-| Porta | Entra qualcuno, al massimo una volta ogni 20 secondi veri | Il campanello elettronico di un negozietto aperto tutta la notte: poche note chiare e allegre, nostre (dec. 82) | 1 |
-| Passi | Qualcuno cammina vicino, con poca gente intorno (AS-112) | Suole leggere che sfiorano il pavimento, senza tonfi: il suono più piano di tutti (dec. 82) | 1 |
+| Porta | Entra qualcuno, al massimo una volta ogni 20 secondi veri | Il campanello elettronico di un negozietto aperto tutta la notte: un din don di due note che scendono (dec. 82) | 1 |
+| Passi | Qualcuno cammina vicino, con poca gente intorno (AS-112) | Un passo vero, leggerissimo: il suono più piano di tutti (dec. 82 e 84) | 1 |
 | Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
 | Incasso | Un cliente ha pagato | Un tocco di legno, il cassetto, e la moneta che canta due note che salgono: il suono più bello del gioco (dec. 82) | 1 |
 | Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |
 | Chiusura | È uscito l'ultimo cliente | Tre note che scendono | 1 |
-| Brusio | Ci sono clienti in vista | Voci senza parole | 1 |
 | Attenzione | Arriva quell'avviso | Due note tranquille | 1 |
 | Urgente | Arriva quell'avviso | Tre note più alte, chiare ma non d'allarme | 1 |
 | Livello nuovo | Si sale di livello | Un accordo caldo | 1 |
@@ -735,5 +733,5 @@ Lo fa `art/logo.py`, dopo che Manuel ha riconfermato il nome (decisione 21). I s
 | 104 | AS-75, da AS-79 a AS-82, AS-87, AS-100, AS-E5, AS-E7. Le quantità del guardaroba e gli abbinamenti vietati sono in `modelli.md`, 8.2 e 8.3; il cambio di mansione è in SQ-117 |
 | 105 | AS-96, AS-99, AS-100. La scelta e il percorso sono nel cap. 4; chi decide quando il pezzo passa di mano è in `DECISIONI.md` |
 | Altre | 3, 8, 10, 13, 14, 17, 20, 21, 24, 37, 38, 40, 41, 42, 45, 46, 47, 54, 58, 70, 71, 73, 76, 78, 79, 80, 84, 95 e 107: regole singole, con la pagina scritta accanto |
-| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 82 AS-110, AS-112, AS-119 |
+| Decisioni | 17 AS-09, AS-15; 18 AS-32; 20 AS-109, AS-120, AS-128; 21 AS-133; 33 AS-03, da AS-11 a AS-13; 35 AS-146; 39 AS-95, AS-141; 45 AS-34; 47 AS-26, AS-54, AS-142; 48 AS-50; 52 AS-147; 54 AS-95; 61 AS-12, AS-81; 62 AS-12; 66 AS-90, AS-103, AS-149; 78 AS-133; 82 AS-110, AS-112, AS-119; 84 AS-109 |
 | Dal piano | AS-14, AS-60, AS-61, AS-63, AS-70, AS-108, AS-129 |

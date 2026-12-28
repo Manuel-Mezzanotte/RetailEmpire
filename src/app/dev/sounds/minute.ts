@@ -39,7 +39,7 @@ export const MINUTE: readonly Moment[] = rarely([
   { at: 45, name: 'levelUp' as const }, { at: 58.5, name: 'shopClose' as const, near: 1000, side: 0 },
 ].toSorted((a, b) => a.at - b.at))
 
-/** Quanti clienti si vedono, nello stesso minuto: è ciò che fa crescere il brusio. */
+/** Quanti clienti si vedono, nello stesso minuto: con tanti i passi si abbassano. */
 export const PEOPLE = [[3, 1], [10, 2], [17, 3], [22, 4], [28, 5], [35, 6], [41, 5], [47, 3], [53, 1], [57, 0]] as const
 
 const every = (seconds: number, from: number, moment: (i: number) => Omit<Moment, 'at'>): Moment[] =>

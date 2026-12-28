@@ -6,7 +6,7 @@ import type { Page } from 'playwright-core'
 import { withPage } from '../setup/browser'
 import { button, inShop, open, tablet } from './shop-page'
 
-/** Ciò che la pagina ha chiesto dall'ultima volta. Restano fuori il brusio e ciò che si vede nel negozio, che hanno dei numeri: li dice lui. */
+/** Ciò che la pagina ha chiesto dall'ultima volta. Restano fuori quanta gente si vede e ciò che succede nel negozio, che hanno dei numeri: li dice lui. */
 const said = (page: Page): Promise<string[]> => page.evaluate("(window.sounds ?? []).splice(0).filter((one) => !/ -?\\d/.test(one) && one !== 'wake')")
 /** Aspetta che chieda proprio quello, e dice che cos'altro ha chiesto prima. */
 async function until(page: Page, wanted: string): Promise<string[]> {

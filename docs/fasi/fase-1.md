@@ -114,7 +114,7 @@ Chi dei due scrive dove è in [TECNICA.md](../TECNICA.md), 13. **Nessuno dei due
 
 - **Punto 1: senza `.env` la porta è 3010.** La sceglie `scripts/app/serve.ts`. *Perché:* il `.env` nasce al punto 3, ma `npm run dev` deve già aprire una pagina.
 - **Punto 1: Prisma aspetta il punto 3**, anche in `npm run check` e nell'installazione. *Perché:* in AI Giants parte subito, ma qui fino ad allora non c'è uno schema da controllare.
-- **Punto 5: i nomi dei 21 suoni**, in `src/shared/sounds.ts`, nell'ordine di AS-119: `button`, `tablet`, `place`, `denied`, `truck`, `crate`, `build`, `ready`, `construction`, `shelf`, `coolerDoor`, `entranceDoor`, `steps`, `scanner`, `sale`, `shopOpen`, `shopClose`, `chatter`, `warning`, `urgent`, `levelUp`. *Perché adesso:* li usano due officine, e devono scriverli uguali.
+- **Punto 5: i nomi dei 20 suoni**, in `src/shared/sounds.ts`, nell'ordine di AS-119: `button`, `tablet`, `place`, `denied`, `truck`, `crate`, `build`, `ready`, `construction`, `shelf`, `coolerDoor`, `entranceDoor`, `steps`, `scanner`, `sale`, `shopOpen`, `shopClose`, `warning`, `urgent`, `levelUp`. *Perché adesso:* li usano due officine, e devono scriverli uguali.
 - **Punto 7: le funzioni di `src/runtime/client.ts`** le sceglie chi fa le basi. *Perché:* i formati dicono quali messaggi passano, non come li chiede la pagina.
 - **Punto 9: la mappa piatta può avere l'aspetto che si vuole**, purché nomi e numeri si leggano. *Perché:* è uno strumento, e l'aspetto non si giudica.
 - **Punto 10: lo scaffale 001 ha gli smussi della strada A** ([modelli.md](../tecnica/modelli.md), 11), scritti in `art/style.py` come provvisori. Per gli arredi Manuel ha scelto proprio la A, quindi restano (AS-12).

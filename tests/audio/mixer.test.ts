@@ -1,9 +1,10 @@
 // Chi si sente, quanto e quando (AS-110…117). I numeri delle regole sono riscritti a mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { levels, Mixer, NORMAL, stepsAmong, STEPS_WITHIN, volumeOf, type Turn, type Voiced } from '../../src/audio/mixer'
+import { levels, Mixer, NORMAL, stepsAmong, STEPS_WITHIN, volumeOf, type Turn } from '../../src/audio/mixer'
 import { lucky } from '../../src/audio/synth'
 import { FIRST_VOLUMES } from '../../src/audio/volumes'
+import type { SoundName } from '../../src/shared/sounds'
 import { NORMAL_DISTANCE } from '../../src/world/camera'
 import { STEPS_WITHIN as SEEN_WITHIN } from '../../src/world/noises'
 
@@ -20,18 +21,13 @@ const left = (turns: readonly (Turn | null)[]): Set<number> => {
   for (const turn of turns) if (turn) { on.add(turn.start.id); if (turn.stop) on.delete(turn.stop.id) }
   return on
 }
-const MANY: readonly Voiced[] = ['steps', 'shelf', 'crate', 'scanner', 'build', 'coolerDoor', 'sale', 'entranceDoor']
+const MANY: readonly SoundName[] = ['steps', 'shelf', 'crate', 'scanner', 'build', 'coolerDoor', 'sale', 'entranceDoor']
 
-test('AS-110: «Generale» abbassa tutto e «Voci» il brusio; un suono a zero non parte, e non prende il posto di nessuno', () => {
-  assert.deepEqual(levels(FIRST_VOLUMES, 'none'), { all: 0.6, shop: 1, crowd: 0.4 })
-  assert.deepEqual(levels({ ...FIRST_VOLUMES, all: 100, voices: 0 }, 'none'), { all: 1, shop: 1, crowd: 0 })
+test('AS-110: «Generale» abbassa tutto; un suono a zero non parte, e non prende il posto di nessuno', () => {
+  assert.deepEqual(levels(FIRST_VOLUMES, 'none'), { all: 0.6, shop: 1 })
   const mixer = near()
   mixer.turn({ ...FIRST_VOLUMES, steps: 0 })
   assert.deepEqual((['steps', 'scanner', 'sale', 'entranceDoor', 'shelf', 'truck', 'button'] as const).filter((name) => !mixer.play(name, 1000, 0, 0)), ['steps'])
-  // con le voci spente c'è posto per un suono in più
-  mixer.turn({ ...FIRST_VOLUMES, voices: 0 })
-  mixer.ears(4, 3)
-  assert.equal(left(Array.from({ length: 40 }, (_, i) => mixer.play(MANY[i % MANY.length], 1000, 0, 5))).size, 12)
   const silent = near()
   silent.turn({ ...FIRST_VOLUMES, all: 0 })
   assert.equal(silent.play('sale', 1000, 0, 0), null)
@@ -53,7 +49,7 @@ test('AS-111: un passo si sente solo da più vicino di 16 metri, e lì è sempre
   assert.ok(volumeOf('feet', 1000, 10) < volumeOf('close', 1000, 10))
   assert.equal(volumeOf('feet', 0, 4), 0)
 })
-test('AS-112: con quattro clienti in vista i passi si sentono interi, poi si abbassano, e da dodici in su resta solo il brusio', () => {
+test('AS-112: con quattro clienti in vista i passi si sentono interi, poi si abbassano, e da dodici in su non si sentono', () => {
   assert.deepEqual([0, 4, 6, 8, 10, 12, 400].map(stepsAmong), [1, 1, 0.75, 0.5, 0.25, 0, 0])
   const mixer = near()
   mixer.ears(4, 12)
@@ -84,11 +80,6 @@ test('AS-112: se sono di più restano i più vicini, e uno più lontano non part
   assert.equal(turns[4], null)
   // finiti quelli, si ricomincia
   assert.ok(mixer.play('steps', 200, 0, 1.2))
-})
-test('AS-112: il brusio, quando si sente, è uno dei dodici', () => {
-  const mixer = near()
-  mixer.ears(4, 3)
-  assert.equal(left(Array.from({ length: 40 }, (_, i) => mixer.play(MANY[i % MANY.length], 500, 0, 0))).size, 11)
 })
 test('un suono della pagina passa davanti a dodici suoni vicini', () => {
   const mixer = near()
@@ -150,7 +141,7 @@ test('AS-116: in pausa il negozio tace e restano i pulsanti; un arredo si posa a
   assert.equal(levels(FIRST_VOLUMES, 'shop').shop, 0)
 })
 test('AS-116: con il tablet o il manuale aperti il negozio suona a metà volume, pulsanti e avvisi no', () => {
-  assert.deepEqual(levels(FIRST_VOLUMES, 'half'), { all: 0.6, shop: 0.5, crowd: 0.2 })
+  assert.deepEqual(levels(FIRST_VOLUMES, 'half'), { all: 0.6, shop: 0.5 })
   const mixer = near()
   mixer.play('sale', 900, 0, 0)
   assert.deepEqual(mixer.hush('half', 0.1), [])
@@ -168,12 +159,10 @@ test('AS-116: a pagina nascosta, e durante un salto, niente; poi si sente l’ap
   mixer.hush('none', 2)
   assert.ok(mixer.play('shopOpen', 1000, 0, 2))
 })
-test('lasciata la barra di un volume lo si sente subito, anche in pausa: gli avvisi e le voci come gli altri; a pagina nascosta no', () => {
+test('lasciata la barra di un volume lo si sente subito, anche in pausa: gli avvisi come gli altri; a pagina nascosta no', () => {
   const mixer = near()
   mixer.hush('shop', 0)
   for (const name of ['sale', 'warning', 'steps', 'truck'] as const) assert.equal(mixer.sample(name, 0)?.start.stays, true, name)
-  assert.equal(levels(FIRST_VOLUMES, 'shop', true).crowd, 0.4)
-  assert.equal(levels(FIRST_VOLUMES, 'shop').crowd, 0)
   mixer.hush('all', 1)
   assert.equal(mixer.sample('sale', 1), null)
 })

@@ -62,7 +62,7 @@ export type WorldEvent =
       // per le altre parti
       | { is: 'camera'; camera: PageState['camera'] }                      // ogni volta che la vista si ferma: va nel salvataggio
       | { is: 'sound'; name: SoundName; near: PerMille; side: number }     // AS-111: quanto è vicino; da −1, a sinistra, a 1, a destra
-      | { is: 'ears'; distance: number; customers: number }                // per il brusio e i suoni di fuori (AS-111, AS-112): due volte al secondo
+      | { is: 'ears'; distance: number; customers: number }                // quanto si sentono i passi e il resto (AS-111, AS-112): due volte al secondo
       | { is: 'spare'; segments: ArrayBuffer } | { is: 'resync' }          // da girare alle regole (sezione 9)
     >
   // il mouse: x e y sono punti dello schermo, dove la pagina scrive la riga, il prezzo o il motivo (SC-35, SC-39, SC-41)

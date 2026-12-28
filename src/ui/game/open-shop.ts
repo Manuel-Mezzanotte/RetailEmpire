@@ -139,7 +139,7 @@ export function openShop(game: GameToOpen, { place, settings, sounds, tell, open
     })
     const memory = createMemory(), controls = createControls(rules, world, memory, sounds, stop), studio = make.createStudio(), free = pauseWhenSmall(rules)
     turnOff = () => {
-      // nel menu il brusio non resta
+      // nel menu il negozio non si sente più
       sounds.hush('shop')
       see()
       free()

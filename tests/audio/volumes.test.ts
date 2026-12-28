@@ -4,14 +4,13 @@ import { test } from 'node:test'
 import { FIRST_VOLUMES, NO_VOLUMES, SAMPLES, turnVolume, VOLUME_OF, volumesFrom } from '../../src/audio/volumes'
 import { SOUNDS, VOLUMES } from '../../src/shared/sounds'
 
-test('AS-110: dieci volumi: si parte da 60 per tutto insieme, 50 per gli avvisi e 40 per il resto', () => {
-  assert.deepEqual(FIRST_VOLUMES, { all: 60, music: 40, notices: 50, tills: 40, door: 40, steps: 40, voices: 40, work: 40, outside: 40, buttons: 40 })
+test('AS-110: nove volumi: si parte da 60 per tutto insieme, 50 per gli avvisi e 40 per il resto', () => {
+  assert.deepEqual(FIRST_VOLUMES, { all: 60, music: 40, notices: 50, tills: 40, door: 40, steps: 40, work: 40, outside: 40, buttons: 40 })
   assert.deepEqual(Object.keys(FIRST_VOLUMES), VOLUMES)
 })
-test('AS-110: ogni suono ha il suo volume, e ogni volume regola qualcosa: passi, voci e porta da soli', () => {
+test('AS-110: ogni suono ha il suo volume, e ogni volume regola qualcosa: passi e porta da soli', () => {
   const ruled = (volume: string): string[] => SOUNDS.filter((name) => VOLUME_OF[name] === volume)
   assert.deepEqual(ruled('steps'), ['steps'])
-  assert.deepEqual(ruled('voices'), ['chatter'])
   assert.deepEqual(ruled('door'), ['entranceDoor', 'shopOpen', 'shopClose'])
   assert.deepEqual(ruled('tills'), ['scanner', 'sale'])
   assert.deepEqual(ruled('notices'), ['warning', 'urgent', 'levelUp'])
@@ -31,6 +30,6 @@ test('AS-110: i volumi tenuti da parte si riaprono, anche se una fase ne ha aggi
   const mine = { ...FIRST_VOLUMES, steps: 0, all: 80 }
   assert.deepEqual(volumesFrom(JSON.parse(JSON.stringify(mine))), mine)
   assert.deepEqual(volumesFrom({ steps: 0, sparito: 12 }), { ...FIRST_VOLUMES, steps: 0 })
-  assert.deepEqual(volumesFrom({ steps: 180, tills: -4, door: '7', work: NaN, voices: 33.4 }), { ...FIRST_VOLUMES, steps: 100, tills: 0, voices: 33 })
+  assert.deepEqual(volumesFrom({ steps: 180, tills: -4, door: '7', work: NaN, outside: 33.4 }), { ...FIRST_VOLUMES, steps: 100, tills: 0, outside: 33 })
   for (const broken of [null, undefined, 'ciao', 7, []]) assert.deepEqual(volumesFrom(broken), FIRST_VOLUMES)
 })

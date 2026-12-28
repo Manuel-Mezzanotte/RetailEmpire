@@ -1,18 +1,18 @@
-// I ventuno suoni, misurati (AS-109…119): nessuno qui li ascolta. Come suonano lo giudica Manuel in `/dev/sounds`.
+// I venti suoni, misurati (AS-109…119): nessuno qui li ascolta. Come suonano lo giudica Manuel in `/dev/sounds`.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import { orders, paint, rateOf, type Dish } from '../../src/audio/cookbook'
-import { crowdOf, WAYS } from '../../src/audio/mixer'
+import { orders, paint, type Dish } from '../../src/audio/cookbook'
+import { WAYS } from '../../src/audio/mixer'
 import { room } from '../../src/audio/room'
 import { lucky, RATE, type Samples } from '../../src/audio/synth'
 import { SOUNDS } from '../../src/shared/sounds'
 import { heard, hits, measure, spectrum } from './measure'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
-/** Tutte le varianti di ogni suono, preparate una volta sola. Il brusio e la stanza si guardano a parte. */
-const all = orders(true).filter(({ dish }) => dish !== 'room' && !dish.startsWith('chatter/')).map((order) => ({ ...order, name: `${order.dish} ${order.take}`, samples: paint(order) }))
+/** Tutte le varianti di ogni suono, preparate una volta sola. La stanza si guarda a parte. */
+const all = orders().filter(({ dish }) => dish !== 'room').map((order) => ({ ...order, name: `${order.dish} ${order.take}`, samples: paint(order) }))
 const first = (dish: Dish): Samples => all.find((sound) => sound.dish === dish)?.samples ?? assert.fail(dish)
 const near = (actual: number, wanted: number, by: number, what: string): void => assert.ok(Math.abs(actual - wanted) <= by, `${what}: ${actual}, e doveva essere ${wanted}`)
 
@@ -26,14 +26,12 @@ test('AS-109: ogni suono lo calcola il gioco, e non c’è nessuna registrazione
   assert.deepEqual(paint({ dish: 'steps', take: 2 }), paint({ dish: 'steps', take: 2 }))
 })
 
-test('AS-119: i ventuno suoni ci sono tutti, ognuno con le sue varianti', () => {
-  const dishes = orders(false).map(({ dish }) => dish)
-  assert.deepEqual(SOUNDS.filter((name) => !dishes.some((dish) => dish.split('/')[0] === name)), [])
+test('AS-119: i venti suoni ci sono tutti, ognuno con le sue varianti', () => {
+  const dishes = orders().map(({ dish }) => dish)
+  assert.deepEqual(SOUNDS.filter((name) => !dishes.includes(name)), [])
   for (const [name, { takes }] of Object.entries(WAYS)) assert.equal(dishes.filter((dish) => dish === name).length, takes, name)
-  assert.deepEqual(dishes.filter((dish) => dish.startsWith('entranceDoor/')), [], 'le proposte servono solo a chi le confronta')
-  // nessuno è la copia di un altro, varianti comprese; «entranceDoor» è una delle tre proposte
-  const own = all.filter(({ dish }) => dish !== 'entranceDoor')
-  assert.equal(new Set(own.map(({ samples }) => samples.join())).size, own.length)
+  // nessuno è la copia di un altro, varianti comprese
+  assert.equal(new Set(all.map(({ samples }) => samples.join())).size, all.length)
 })
 
 test('ogni suono comincia e finisce a zero, non passa mai il massimo, non ha un fondo fermo ed è morbido', () => {
@@ -64,19 +62,16 @@ test('AS-110: i suoni sono bassi, e i più frequenti sono i più piano', () => {
   }
   // l’incasso è il più forte fra i suoni del negozio; «Urgente» si sente più di «Attenzione»
   assert.ok(of('urgent') > of('warning') + 1)
-  // le tre porte partono alla pari: si sceglie il suono, non il volume
-  for (const dish of ['entranceDoor/A', 'entranceDoor/B', 'entranceDoor/C'] as const) near(of(dish), of('entranceDoor'), 0.7, dish)
 })
 
-test('AS-113: niente ronzii: ogni suono finisce, e gira in tondo solo il brusio', () => {
+test('AS-113: niente ronzii: ogni suono finisce, e nessuno gira in tondo', () => {
   for (const { name, samples } of all) {
     assert.ok(samples.length / RATE <= 3.5, `${name}: ${samples.length / RATE} secondi`)
     const { peak } = measure(samples), tail = samples.subarray(-RATE / 200).reduce((most, x) => Math.max(most, Math.abs(x)), 0)
     assert.ok(tail < peak / 50, `${name}: alla fine è ancora ${tail / peak}`)
   }
   const speaker = readFileSync(path.join(ROOT, 'src/audio/speaker.ts'), 'utf8')
-  assert.equal(speaker.match(/loop: true/g)?.length, 1)
-  assert.equal(speaker.match(/turnAround\(context,/g)?.length, 2)
+  assert.doesNotMatch(speaker, /loop/)
 })
 
 test('AS-119: l’apertura sale di tre note e la chiusura le scende; «Attenzione» sono due note, «Urgente» tre e più alte', () => {
@@ -95,19 +90,15 @@ test('AS-119: l’apertura sale di tre note e la chiusura le scende; «Attenzion
   assert.deepEqual(chord, chord.toSorted((a, b) => a - b))
   assert.equal(chord.length, 6)
 })
-/** Di quanti semitoni sale o scende ogni nota rispetto a quella prima: la stessa melodia, da qualunque nota parta. */
-const steps = (dish: Dish): string => hits(first(dish)).filter(({ hz }) => hz > 400).map(({ hz }) => Math.round(12 * Math.log2(hz / 440))).flatMap((note, i, all) => (i ? [note - all[i - 1]] : [])).join(' ')
-/** Le melodie che conosciamo, scritte allo stesso modo: il din don di due note dei campanelli di casa, i rintocchi di Westminster, le tre note della NBC e il campanello di FamilyMart. */
-const KNOWN = ['-4', '-2 -2 -5', '4 -2 -7', '2 2 -4', '-4 2 -7', '7 2 -4', '9 -4', '-4 -5 5 2 5', '2 -2 -7 5']
-test('AS-119: la porta è una melodia corta e nostra: tre proposte diverse, che non sono un campanello conosciuto né un altro suono del gioco', () => {
-  const doors = (['entranceDoor/A', 'entranceDoor/B', 'entranceDoor/C'] as const).map(steps)
-  assert.deepEqual(doors, ['-5 3', '3 -5 7', '-2 5 -3 8'])
-  const inside = (short: string, long: string): boolean => ` ${long} `.includes(` ${short} `)
-  for (const door of doors) {
-    for (const other of KNOWN) assert.ok(!inside(door, other) && !inside(other, door), `${door} e ${other}`)
-    for (const dish of ['sale', 'shopOpen', 'shopClose', 'warning', 'urgent', 'levelUp'] as const) assert.ok(!inside(door, steps(dish)), `${door} sta in ${dish}`)
+test('AS-119: la porta è un din don di due note che scendono, la e mi, e nient’altro', () => {
+  for (const { dish, name, samples } of all) {
+    if (dish !== 'entranceDoor') continue
+    const found = hits(samples)
+    assert.equal(found.length, 2, `${name}: ${found.map(({ hz }) => hz)}`)
+    near(found[0].hz, 880, 24, name)
+    near(found[1].hz, 659, 24, name)
+    assert.ok(samples.length / RATE < 2 && measure(samples).sharp < 0.01, name)
   }
-  for (const { dish, name, samples } of all) if (dish.startsWith('entranceDoor')) assert.ok(samples.length / RATE < 2 && measure(samples).sharp < 0.01, name)
 })
 test('AS-119: «Non si può» e il cantiere sono due colpi, il montaggio pochi, e il bip è corto e basso', () => {
   for (const { dish, name, samples } of all) {
@@ -133,28 +124,6 @@ test('AS-119: l’incasso ha il cassetto e la moneta, e canta due note che salgo
   const power = spectrum(first('sale'), Math.round((thud.at + 0.08) * RATE), 8_192)
   const coin = power.filter((_, i) => i * RATE / 8_192 > 2_950 && i * RATE / 8_192 < 3_600).reduce((sum, x) => sum + x, 0) / power.reduce((sum, x) => sum + x, 0)
   assert.ok(coin > 0.02, `la moneta è solo lo ${(100 * coin).toFixed(2)}%`)
-})
-
-test('AS-112: la folla è un suono solo, che cresce con le persone in vista e non si sente ricominciare', () => {
-  const loud = (customers: number, distance = 10): number => { const { few, many } = crowdOf(customers, distance); return Math.hypot(few, many) }
-  assert.deepEqual(crowdOf(0, 10), { few: 0, many: 0 })
-  const growing = [0, 1, 3, 5, 10, 30, 100, 400].map((customers) => loud(customers))
-  for (let i = 1; i < growing.length; i++) assert.ok(growing[i] > growing[i - 1], `${growing}`)
-  assert.ok(loud(50, 80) < loud(50, 28) && loud(50, 80) > 0)
-  assert.ok(crowdOf(3, 10).many === 0 && crowdOf(200, 10).few < 1e-9)
-  for (const dish of ['chatter/few', 'chatter/many'] as const) {
-    const samples = paint({ dish, take: 0 }), rate = rateOf(dish), at = (i: number): number => samples[(i + samples.length) % samples.length]
-    // dove il giro ricomincia l’onda non si piega più di quanto si pieghi dentro
-    const bends = samples.map((x, i) => Math.abs(at(i + 1) - 2 * x + at(i - 1)))
-    assert.ok(Math.max(bends[0], bends[bends.length - 1]) <= bends.toSorted()[Math.floor(bends.length * 0.999)], dish)
-    assert.ok(samples.length / rate >= 15, 'un giro lungo')
-    near(heard(samples, rate), -28, 1, dish)
-  }
-  const [few, many] = (['chatter/few', 'chatter/many'] as const).map((dish) => paint({ dish, take: 0 }).length / rateOf(dish))
-  assert.ok(few !== many && !Number.isInteger(many / few))
-  // tante voci fanno un tappeto: in nessun secondo si fermano
-  const samples = paint({ dish: 'chatter/many', take: 0 }), rate = rateOf('chatter/many'), power = Array.from({ length: samples.length / rate }, (_, i) => Math.sqrt(samples.subarray(i * rate, (i + 1) * rate).reduce((sum, x) => sum + x * x, 0) / rate))
-  assert.ok(Math.max(...power) / Math.min(...power) < 2.5, `${power.map((x) => x.toFixed(3))}`)
 })
 
 test('la stanza è corta, e non cambia quanto è forte un suono', () => {

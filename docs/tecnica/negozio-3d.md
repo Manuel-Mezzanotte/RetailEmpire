@@ -719,7 +719,7 @@ La vista avvisa a ogni passo, contatto, anta e scontrino (`sound`), e dice quant
 | `construction` | Quando cambia un pezzo di muro. Dipingere non fa rumore |
 | `shopOpen`, `shopClose` | Quando il negozio apre, e quando è uscito l'ultimo cliente: si sentono in mezzo, da ovunque si guardi |
 
-- **`button`, `tablet`, `warning`, `urgent` e `levelUp` li manda la pagina**, che è l'unica a conoscerli. Il brusio non è un avviso: chi lo riproduce lo regola con `ears`, che dice due volte al secondo a che distanza è la telecamera e quanti clienti si vedono sullo schermo, anche in pausa.
+- **`button`, `tablet`, `warning`, `urgent` e `levelUp` li manda la pagina**, che è l'unica a conoscerli. Quanto si abbassano i passi e il resto chi li riproduce lo sa da `ears`, che dice due volte al secondo a che distanza è la telecamera e quanti clienti si vedono sullo schermo, anche in pausa.
 - **I sei suoni da vicino** (`steps`, `shelf`, `crate`, `coolerDoor`, `scanner`, `build`) non partono nemmeno se ciò che li fa è fuori dallo schermo, su un altro piano, o se si guarda dalla distanza normale in su. *Perché:* non si sentirebbero (AS-111), e con quattrocento persone sarebbero più di mille avvisi al secondo. Gli altri partono sempre; fuori dallo schermo la loro vicinanza è 0. 💡
 - **In pausa nessuno fa rumore**, perché nessuno si muove. Dopo un salto del browser, o quando arriva uno stato completo, ciò che è successo intanto non si sente: vale solo ciò che ha meno di un secondo.
 
