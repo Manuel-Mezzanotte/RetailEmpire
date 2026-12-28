@@ -55,6 +55,19 @@ test('PA-88: quando la pagina si nasconde ciò che è cambiato si salva, e riapr
   })
 })
 
+test('PA-83: appena finito un salto la partita si salva nello slot 1, senza aspettare i due minuti', async () => {
+  await withNewGame(async (page) => {
+    // un negozio appena nato è chiuso, ed è lunedì alle 07:00
+    await createGame(page, 'Via Roma')
+    await page.locator('header').first().getByRole('button', { name: 'Chiuso', exact: true }).click()
+    const saved = nextSave(page)
+    await button(page, 'Salta alle 08:00').click()
+    await page.getByRole('region', { name: 'Lunedì 08:00', exact: true }).waitFor()
+    await saved
+    assert.equal((await slotsOf(page))[0]?.summary.now, 480_000)
+  })
+})
+
 test('PA-88: giocando, dopo due minuti veri la partita si salva da sola', async () => {
   await withNewGame(async (page) => {
     await page.clock.install()

@@ -1,5 +1,5 @@
-// Fa le copie della partita aperta senza che nessuno le chieda (PA-88): appena si entra, ogni due minuti di gioco, quando la pagina si nasconde
-// e quando si chiude. Dove finiscono lo sa il processo dei salvataggi (docs/tecnica/salvataggi.md, 5). Senza React.
+// Fa le copie della partita aperta senza che nessuno le chieda (PA-88): appena si entra, ogni due minuti di gioco, appena finito un salto
+// (PA-83), quando la pagina si nasconde e quando si chiude. Dove finiscono lo sa il processo dei salvataggi (docs/tecnica/salvataggi.md, 5). Senza React.
 import { RulesGone } from '@/runtime/client'
 import type { ByHand, FreshCopy, Kept, SavesClient } from '@/save/client'
 import type { OpenShop } from '../game/open-shop'
@@ -18,7 +18,12 @@ const HOLD = 300
 export interface KeptGame {
   /** Il numero che le ha dato il processo dei salvataggi quando si è aperta. */
   readonly play: number
-  readonly shop: { readonly rules: Pick<OpenShop['rules'], 'save' | 'saveTo' | 'changes' | 'visible'>; readonly world: Pick<OpenShop['world'], 'picture'>; readonly page: OpenShop['page'] }
+  readonly shop: {
+    readonly rules: Pick<OpenShop['rules'], 'save' | 'saveTo' | 'changes' | 'visible'>
+    readonly world: Pick<OpenShop['world'], 'picture'>
+    readonly page: OpenShop['page']
+    readonly controls: Pick<OpenShop['controls'], 'now' | 'watch'>
+  }
   /** Se la prima copia si fa appena si entra. */
   readonly first: boolean
 }
@@ -49,7 +54,7 @@ function holdPage(): void {
 }
 
 /** `hold`: nelle prove, dove il tempo è finto. */
-export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { play, shop: { rules, world, page }, first }: KeptGame, hold = holdPage): Keeper {
+export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { play, shop: { rules, world, page, controls }, first }: KeptGame, hold = holdPage): Keeper {
   /** A quanti cambiamenti era arrivata la partita nell'ultima copia dello slot 1; null se non ce n'è ancora una. */
   let kept = first ? null : rules.changes()
   /** L'ultima copia data per lo slot 1, e a quanti cambiamenti era. */
@@ -107,6 +112,16 @@ export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { pla
   }, TICK)
   const hide = (): void => { if (document.hidden && !resting && behind()) keepAlone() }
   document.addEventListener('visibilitychange', hide)
+  // un salto porta avanti la partita di ore: appena è arrivata si salva
+  let skipping = controls.now().skipping !== null
+  const unwatch = controls.watch(() => {
+    const was = skipping
+    skipping = controls.now().skipping !== null
+    if (!was || skipping) return
+    // finché si chiede se tornare alla copia dello slot 1 niente ne prende il posto: si salva appena ha risposto
+    if (resting) active = EVERY
+    else keepAlone()
+  })
   if (first) keepAlone()
   // una partita riaperta la sua copia ce l'ha: serve l'immagine, se la pagina si chiude prima della prossima
   else look().catch(report)
@@ -122,6 +137,7 @@ export function keepSaving(client: Pick<SavesClient, 'copy' | 'copyFrom'>, { pla
     get behind() { return behind() },
     end() {
       clearInterval(clock)
+      unwatch()
       document.removeEventListener('visibilitychange', hide)
     },
   }
