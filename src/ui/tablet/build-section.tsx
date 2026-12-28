@@ -13,7 +13,7 @@ import { Miniature } from '../game/miniature'
 import { usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
-import { useMemory, type BuildCategory } from '../memory'
+import { BUILD_CATEGORIES, useMemory, type BuildCategory } from '../memory'
 import { Back, PageName, usePageName, type WayBack } from '../parts/back'
 import { Button, leaveAfterClick } from '../parts/button'
 import { enterPresses } from '../parts/choice'
@@ -25,8 +25,6 @@ import { Categories, CategoryButton } from './categories'
 import { Box, Grid, GridPager, useGridPage } from './grid'
 import { isSearch, sounds } from './search'
 
-/** Le categorie con dentro qualcosa, dall'alto (SC-73): una compare quando contiene qualcosa. */
-const CATEGORIES: readonly Exclude<BuildCategory, 'all'>[] = ['shelving', 'refrigeration', 'checkouts', 'stockroom', 'structures']
 type Item = BuildItem | WallItem
 const idOf = (item: Item): CatalogId => ('piece' in item ? item.piece : item.model)
 
@@ -44,12 +42,13 @@ function ItemList({ page }: { readonly page: BuildPage | null | undefined }) {
   // «Tutto» sono gli arredi; i pezzi di muro stanno in «Strutture», e si trovano anche cercandoli
   const items: readonly Item[] = [...(page?.items ?? []), ...(page?.walls ?? [])]
   const isIn = (id: BuildCategory) => (item: Item): boolean => ('piece' in item ? id === 'structures' : id === 'all' || getFurniture(item.model).category === id)
-  const listOf = (item: Item): string => words[CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
+  const listOf = (item: Item): string => words[BUILD_CATEGORIES.find((id) => isIn(id)(item)) ?? 'all']
   const found = items.filter(isSearch(search) ? (item) => sounds(search, nameOf(idOf(item))[language], listOf(item)) : isIn(category)), grid = useGridPage(found.length, first), shown = found.slice(grid.from, grid.to)
   return (
     <div className="flex h-full">
       <Categories label={words.categories}>
-        {(['all', ...CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
+        {/* una categoria compare quando contiene qualcosa (SC-73) */}
+        {(['all', ...BUILD_CATEGORIES.filter((id) => items.some(isIn(id)))] as const).map((id) => (
           <CategoryButton key={id} chosen={!isSearch(search) && category === id} onClick={() => keep({ category: id, search: '', first: 0 })}>{words[id]}</CategoryButton>
         ))}
       </Categories>

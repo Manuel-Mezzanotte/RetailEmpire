@@ -66,12 +66,12 @@ test('SC-01, SC-28: lo schermo è il negozio, con i numeri in alto, i pulsanti i
   })
 })
 
-test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e alla fine c’è la pausa', async () => {
+test('SC-29: le voci della barra in alto stanno sempre nello stesso ordine, e alla fine c’è il «?»', async () => {
   await inShop(async (page) => {
     // SC-28: la campana con quanti avvisi sono da leggere e il segno del più grave, livello, punti sviluppo, saldo, ora con il giorno, stato
     assert.deepEqual(await words(top(page)), ['3', '!', 'Liv. 12', '1.450 / 2.000 XP', '4 PS', '36.480 €', 'Sabato 11:24 · giorno 34', 'Aperto'])
-    const pause = await where(button(page, 'Metti in pausa'))
-    assert.ok(pause.x + pause.width > 1260, JSON.stringify(pause))
+    const help = await where(button(page, 'Manuale'))
+    assert.ok(help.x + help.width > 1260, JSON.stringify(help))
     assert.ok((await where(button(page, 'Avvisi: 3 da leggere'))).x < 20)
   }, 'show=full')
   // il primo minuto di una partita nuova: senza punti sviluppo la voce non c'è
@@ -165,10 +165,10 @@ test('PA-45: aprendo il tablet il tempo va avanti, e lì la pausa è a portata c
 
 test('SC-15, SC-32, SC-71: nel negozio si vede solo ciò che funziona già, e i pulsanti in basso sono quelli in cima al tablet', async () => {
   await inShop(async (page) => {
-    const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => node.getAttribute('aria-label') ?? node.textContent ?? ''))
+    const names = (within: Locator): Promise<string[]> => within.getByRole('button').evaluateAll((all) => all.map((node) => (node.getAttribute('aria-label') ?? node.textContent ?? '').replaceAll('\u00a0', ' ')))
     const screen = page.locator('.fixed.inset-0').first()
-    // niente voci grigie, niente «presto»: il «?» arriva con il manuale, e l'ingranaggio c'è solo se ha che cosa aprire
-    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Che cosa vuol dire: Punti sviluppo', 'Aperto', 'Fai ripartire', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti', 'Finanze'])
+    // niente voci grigie, niente «presto»: l'ingranaggio c'è solo se ha che cosa aprire
+    assert.deepEqual(await names(screen), ['Avvisi: 1 da leggere', 'Che cosa vuol dire: Punti sviluppo', '2.450 €', 'Aperto', 'Fai ripartire', 'Manuale', 'Muri', 'Tu', 'Tutto il negozio', 'Costruisci', 'Prodotti', 'Finanze'])
     assert.equal(await screen.locator('[aria-disabled=true], [disabled]').count(), 0)
     await build(page).click()
     const sections = await names(tablet(page).getByRole('navigation').first())
@@ -230,6 +230,26 @@ test('ciò che si legge accanto al puntatore non passa sopra la scheda: se fra i
     await redrawn(page)
     assert.ok((await where(said)).x > x)
   }, 'rules=real&game=full-plan')
+})
+
+test('SC-29: il saldo si clicca e apre il conto di oggi, anche se si stava guardando un altro giorno; il «?» è l’ultima voce', async () => {
+  await inShop(async (page) => {
+    const pays = top(page).getByRole('button', { name: /€$/ }), finance = page.getByRole('dialog', { name: 'Finanze' })
+    assert.ok((await where(pays)).height >= 36)
+    await pays.click()
+    // «finora»: il giorno è quello di oggi, non ancora finito
+    await finance.getByText('finora').waitFor()
+    // si guarda ieri, si chiude: dal saldo si torna a oggi
+    await finance.getByRole('button', { name: 'Il giorno prima' }).click()
+    await finance.getByText('finora').waitFor({ state: 'detached' })
+    await page.keyboard.press('Escape')
+    await pays.click()
+    await finance.getByText('finora').waitFor()
+    await page.keyboard.press('Escape')
+    const pause = await where(button(page, 'Fai ripartire')), help = await where(button(page, 'Manuale'))
+    assert.deepEqual([help.y, help.width, help.height], [pause.y, pause.width, pause.height])
+    assert.ok(help.x >= pause.x + pause.width && help.x + help.width <= 1280)
+  }, 'rules=real&game=tenth-day')
 })
 
 test('SC-29: l’ingranaggio sta dopo la pausa e apre il tablet sulla pagina di chi ha aperto la partita; senza quella pagina non c’è (SC-15)', async () => {

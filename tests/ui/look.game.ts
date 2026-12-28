@@ -92,7 +92,7 @@ test('AS-138: le icone hanno tutte lo stesso tratto, un colore e gli angoli tond
   // la campana è sola quando non c'è niente da leggere; ingranaggio, «?» e nuvola arrivano con ciò che aprono; le due frecce delle pagine sono quelle disegnate in «Prodotti» (SC-72), e
   // la ⓘ è quella di SC-08; «−» e «+» stanno ai lati di un prezzo (SC-188), una fascia di orario si toglie con la ✕, e il nome intero resta per chi usa un lettore di schermo.
   // Un lavoro in lista è una miniatura, e il suo nome si legge passandoci sopra (SC-231)
-  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo', 'Togli dalla lista']), met = new Set<string>()
+  const alone = new Set(['Avvisi', 'Metti in pausa', 'Fai ripartire', 'Manuale', 'Chiudi', 'Porta la vista qui', 'Pagina prima', 'Pagina dopo', 'Togli dalla lista']), met = new Set<string>()
   await inEveryState(async (page, state) => {
     const { icons, others, bare } = await page.evaluate(() => ({
       icons: [...document.querySelectorAll('svg.lucide')].flatMap((node) => {

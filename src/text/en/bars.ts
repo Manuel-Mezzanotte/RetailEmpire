@@ -11,7 +11,7 @@ const isFar = (at: number, now: number): boolean => at - now >= 1_440_000
 
 export const bars: typeof italian = {
   sections: {
-    buttons: { build: 'Build', products: 'Products', finance: 'Finance', settings: 'Settings' },
+    buttons: { build: 'Build', products: 'Products', finance: 'Finance', settings: 'Settings', manual: 'Manual' },
   },
   top: {
     buttons: { pause: 'Pause', resume: 'Resume' },
