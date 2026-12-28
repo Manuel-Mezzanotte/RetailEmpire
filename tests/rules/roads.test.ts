@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cellNumber, lot, type CatalogId, type Facing } from '../../src/shared/basics'
 import { cellsBySpot, cellsToBuild, cellsToUse } from '../../src/rules/plan/access'
+import { finishBuilding } from '../../src/rules/plan/building'
 import { addFurniture } from '../../src/rules/plan/furniture'
 import { cellBeside } from '../../src/rules/plan/cells'
 import { buildPlan, canStand, noWall, planOf, type Placed, type Plan, type Walkers } from '../../src/rules/plan/plan'
@@ -183,4 +184,90 @@ test('si tengono al massimo mille mappe, e buttarne una non cambia la strada', (
   for (let i = 0; i < 1_200; i++) roadsTo(plan, [cellNumber({ col: (i % 120) + 1, row: 1 + Math.floor(i / 120), floor: 0 })], 'squad')
   assert.equal(plan.roads.size, 1_000)
   assert.deepEqual(road(plan, [11, 11], [2, 3]), first)
+})
+
+/** Una sala divisa in due da una fila di scaffali in riga 6, con un varco dietro una cassa in (6, 6) e, se si vuole, un altro in fondo a est. */
+function halves(stage: 'ghost' | 'parcel' | 'ready', other: boolean): { state: State; till: ReturnType<typeof put> } {
+  const state = newShop()
+  // la cassa guarda a est: chi serve sta in (5, 6), i clienti in (7, 6)
+  const till = put(state, 'checkout-compact', 6, 6, 1, stage)
+  for (let col = 2; col <= (other ? 12 : 13); col++) if (col !== 5 && col !== 6) put(state, 'wall-shelf-small', col, 6)
+  return { state, till }
+}
+test('CL-161: un cliente gira intorno a una cassa montata anche se la strada è molto più lunga; il proprietario passa', () => {
+  const { state } = halves('ready', true), from = [5, 8] as const, to = [5, 4] as const
+  assert.equal(road(planOf(state), from, to, 'squad')?.length, 4)
+  // fino a (13, 6) e ritorno: otto colonne di più all'andata e otto al ritorno
+  const way = road(planOf(state), from, to, 'customers')
+  assert.equal(way?.length, 20)
+  assert.ok(way?.some(([col, row]) => col === 13 && row === 6))
+  // «il più vicino» conta la strada che farà davvero (CL-58)
+  assert.equal(stepsFrom(roadsTo(planOf(state), [number(...to)], 'customers'), number(...from)), 20)
+})
+
+test('CL-161: se non c’è un’altra strada passa di lì, e se è lì che deve andare ci va; chi ci si trova esce', () => {
+  const { state } = halves('ready', false)
+  assert.deepEqual(road(planOf(state), [5, 8], [5, 4], 'customers'), [[5, 7], [5, 6], [5, 5], [5, 4]])
+  assert.deepEqual(road(planOf(halves('ready', true).state), [5, 8], [5, 6], 'customers'), [[5, 7], [5, 6]])
+  assert.deepEqual(road(planOf(halves('ready', true).state), [5, 6], [5, 4], 'customers'), [[5, 5], [5, 4]])
+})
+
+test('CL-161: vale solo per le casse montate, e appena una è pronta la strada cambia', () => {
+  for (const stage of ['ghost', 'parcel'] as const) assert.equal(road(planOf(halves(stage, true).state), [5, 8], [5, 4], 'customers')?.length, 4, stage)
+  const { state, till } = halves('parcel', true)
+  finishBuilding(state, till)
+  assert.equal(road(planOf(state), [5, 8], [5, 4], 'customers')?.length, 20)
+})
+
+/** La strada di un cliente, trovata provando ogni casella finché niente migliora: prima le caselle da evitare, poi i passi, poi PA-116. */
+function skirting(plan: Plan, from: number, goals: ReadonlySet<number>, shunned: ReadonlySet<number>): number[] | null | undefined {
+  const NEVER = 1_000_000, cost = new Map<number, number>([...goals].map((goal) => [goal, 0])), inHall = Array.from({ length: 120 }, (_, index) => number(2 + (index % 12), 2 + Math.floor(index / 12)))
+  const open = (cell: number, side: Facing): number | null => {
+    const next = cellBeside(cell, side)
+    return inHall.includes(next) && canStand(plan, next, 'customers') && noWall(plan, cell, side, 'customers') ? next : null
+  }
+  const step = (next: number): number => 1 + (shunned.has(next) && !goals.has(next) ? 1_000 : 0)
+  for (let better = true; better;) {
+    better = false
+    for (const cell of inHall) if (!goals.has(cell) && canStand(plan, cell, 'customers')) for (const side of [0, 1, 2, 3] as const) {
+      const next = open(cell, side)
+      const all = next === null ? NEVER : (cost.get(next) ?? NEVER) + step(next)
+      if (all < (cost.get(cell) ?? NEVER)) { cost.set(cell, all); better = true }
+    }
+  }
+  if (!cost.has(from)) return null
+  let ways: { readonly cell: number; readonly way: readonly Facing[] }[] = [{ cell: from, way: [] }]
+  const done: Facing[][] = []
+  while (ways.length > 0) {
+    if (ways.length > 20_000) return undefined
+    ways = ways.flatMap(({ cell, way }) => {
+      if (goals.has(cell)) { done.push([...way]); return [] }
+      return ([0, 1, 2, 3] as const).flatMap((side) => { const next = open(cell, side); return next !== null && cost.has(next) && cost.get(next)! + step(next) === cost.get(cell) ? [{ cell: next, way: [...way, side] }] : [] })
+    })
+  }
+  let here = from
+  return best(done).map((side) => (here = cellBeside(here, side)))
+}
+test('CL-161, PA-116: in 300 negozi a caso con delle casse, la strada di un cliente è quella che si trova provandole tutte', () => {
+  let random = 11, compared = 0, round = 0, forced = 0
+  const upTo = (n: number): number => { random = (Math.imul(random, 1_103_515_245) + 12_345) >>> 0; return Math.floor((random / 4_294_967_296) * n) }
+  const structure = structureOf(newShop())
+  for (let shop = 0; shop < 300; shop++) {
+    const pieces = Array.from({ length: 15 + upTo(45) }, (_, id): Placed =>
+      ({ id, model: id < 6 ? 'checkout-compact' : 'wall-shelf-small', number: id + 1, place: { ...at(2 + upTo(12), 2 + upTo(10)), facing: upTo(4) as Facing }, state: id === 5 ? 'parcel' : 'ready' }))
+    const plan = buildPlan(structure, pieces), free = (): number => { for (;;) { const cell = number(2 + upTo(12), 2 + upTo(10)); if (canStand(plan, cell, 'customers')) return cell } }
+    // chi serve sta dietro: dalla parte opposta a quella dove guarda la cassa. Si contano solo le prime cinque, montate
+    const behind = pieces.slice(0, 5).map(({ place }) => cellBeside(cellNumber(place), ((place.facing + 2) % 4) as Facing))
+    const shunned = new Set(behind.filter((cell, index) => canStand(plan, cell, 'squad') && noWall(plan, cellNumber(pieces[index].place), ((pieces[index].place.facing + 2) % 4) as Facing, 'squad')))
+    const from = free(), goals = [...new Set(Array.from({ length: 1 + upTo(3) }, free))].sort((a, b) => a - b), found = roadFrom(roadsTo(plan, goals, 'customers'), from, null)
+    // la sala ha un ingresso, e da fuori non si torna dentro da un'altra parte: la strada resta sempre in sala
+    const right = skirting(plan, from, new Set(goals), shunned)
+    if (right === undefined) continue
+    assert.deepEqual(found?.map(inLot) ?? null, right?.map(inLot) ?? null, `negozio ${shop}: da ${inLot(from)} a ${goals.map((goal) => `(${inLot(goal)})`).join(' ')}`)
+    if (found === null) continue
+    compared++
+    if (found.slice(0, -1).some((cell) => shunned.has(cell))) forced++
+    else if (found.length !== roadFrom(roadsTo(plan, goals, 'squad'), from, null)?.length) round++
+  }
+  assert.ok(compared > 200 && round > 10 && forced > 5, `confrontate ${compared}, girano intorno ${round}, ci passano ${forced}`)
 })
