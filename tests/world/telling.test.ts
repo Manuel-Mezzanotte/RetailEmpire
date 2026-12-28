@@ -12,7 +12,7 @@ import { runningShop } from './running'
 const MODEL = (await diskModels().people()) ?? assert.fail('manca public/models/people.glb')
 
 /** Che cosa fanno testa e mani di ognuno mentre sta facendo qualcosa sul posto: un elenco per ogni tratto, nell'ordine in cui finiscono. */
-interface Doing { readonly who: number; readonly action: number; readonly shelf: number; readonly turns: number[]; readonly hands: number[][]; readonly at: number[]; toShelf: number; after: number }
+interface Doing { readonly who: number; readonly action: number; readonly furniture: number; readonly shelf: number; readonly turns: number[]; readonly hands: number[][]; readonly at: number[]; toShelf: number; after: number; again: boolean }
 async function doings(from: number, seconds: number, rules: RealShop): Promise<Doing[]> {
   const shop = await runningShop(from, rules), { motion, rows, shop: { furniture } } = shop.play, bodies = bodiesOf(shop.cast, MODEL), open = new Map<number, Doing & { start: number }>(), all: Doing[] = []
   const between = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle)) * 180 / Math.PI
@@ -20,9 +20,9 @@ async function doings(from: number, seconds: number, rules: RealShop): Promise<D
     for (const [who, row] of rows) {
       if (who === TRUCK) continue
       const before = open.get(who), action = motion.action(row), start = motion.start(row)
-      if (before && before.start !== start) { before.after = action; open.delete(who); all.push(before) }
+      if (before && before.start !== start) { before.after = action; before.again = action === before.action && motion.furniture(row) === before.furniture && motion.shelf(row) === before.shelf; open.delete(who); all.push(before) }
       if (action === ACTION.walk || action === ACTION.idle && motion.furniture(row) === NONE) continue
-      const one = open.get(who) ?? { who, action, start, shelf: motion.shelf(row), turns: [], hands: [], at: [], toShelf: 0, after: -1 }
+      const one = open.get(who) ?? { who, action, start, furniture: motion.furniture(row), shelf: motion.shelf(row), turns: [], hands: [], at: [], toShelf: 0, after: -1, again: false }
       open.set(who, one)
       // da che parte guarda la testa rispetto al corpo, e dove sono le mani
       const back = bodies.point(row, 'head', [0, 1.5, 0]), front = bodies.point(row, 'head', [0, 1.5, 0.3])
@@ -47,9 +47,10 @@ test('AS-97: chi trova il ripiano vuoto, o un prezzo troppo alto, si ferma, lo g
   assert.ok(shook.length >= 3 && looked.length >= 3, `${shook.length} scuotono la testa, ${looked.length} guardano soltanto`)
   /** Quante volte la testa passa da una parte all'altra. */
   const swings = (turns: readonly number[]): number => { let side = 0, times = 0; for (const turn of turns) { const now = turn > 8 ? 1 : turn < -8 ? -1 : side; if (side && now !== side) times++; side = now } return times }
-  for (const { who, turns, at, toShelf, after } of shook) {
+  for (const { who, turns, at, toShelf, after, again } of shook) {
     assert.ok(swings(turns) >= 3 && spread(turns) > 35, `il cliente ${who} gira la testa ${swings(turns)} volte, di ${spread(turns).toFixed(0)} gradi`)
-    assert.ok(spread(at.slice(20)) < 0.02 && toShelf < 50 && after !== ACTION.miss, `il cliente ${who} si sposta di ${spread(at.slice(20)).toFixed(2)} metri, ha il ripiano a ${toShelf.toFixed(0)} gradi, e poi fa ${after}`)
+    // da lì può mancargli anche un'altra cosa della lista: allora la scuote di nuovo, ma per un altro ripiano
+    assert.ok(spread(at.slice(20)) < 0.02 && toShelf < 50 && !again, `il cliente ${who} si sposta di ${spread(at.slice(20)).toFixed(2)} metri, ha il ripiano a ${toShelf.toFixed(0)} gradi, e poi fa ${after}`)
   }
   for (const { who, turns, toShelf } of looked) assert.ok(swings(turns) < 2 && toShelf < 50, `il cliente ${who} gira la testa ${swings(turns)} volte, e ha il ripiano a ${toShelf.toFixed(0)} gradi`)
 })
