@@ -105,7 +105,7 @@ test('SC-11: senza ordini e senza merce si legge che cosa ci sarà, e un pulsant
 
 /** Tutti i prodotti della Dispensa e cinque freschi: il magazzino non sta più in una pagina. */
 const MANY = {
-  Dispensa: ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Olio d’oliva', 'Aceto'],
+  Dispensa: ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto', 'Polenta'],
   'Banco frigo': ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna'],
 }
 
@@ -164,6 +164,6 @@ test('SC-72, SC-14: scorrendo la prima riga resta ferma; e chiuso, riaperto, o p
     await page.keyboard.press('2')
     await whereStill(tablet(page))
     await stillThere('chiuso e riaperto')
-    await balance(page, '2.219,60 €')
+    await balance(page, '2.259,20 €')
   })
 })

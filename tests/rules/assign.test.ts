@@ -20,7 +20,7 @@ import { atDock, onShelves, onTheWay, toDock, toHand, toShelf } from './stock'
 import { Viewer } from './viewer'
 
 const SHELF = 'wall-shelf-small', LARGE = 'wall-shelf-large', FRIDGE = 'fridge-double-door', RACK = 'storage-rack-small', COLD = 'cold-storage-rack'
-const PANTRY = ['spaghetti', 'penne', 'rice', 'flour', 'sugar', 'salt', 'olive-oil', 'vinegar', 'polenta', 'couscous']
+const PANTRY = ['spaghetti', 'penne', 'rice', 'flour', 'sugar', 'salt', 'vinegar', 'polenta', 'couscous']
 const CHILLED = ['fresh-milk', 'lactose-free-milk', 'yogurt', 'butter', 'cream', 'mozzarella', 'ricotta', 'eggs', 'pudding', 'fresh-pasta']
 
 /** Sei prodotti per i sei posti dello scarico: chi arriva dopo lì non ne trova. */
@@ -97,12 +97,12 @@ test('ME-14 e ME-15: quanti pezzi stanno su un ripiano o in un modulo: lo spazio
   assert.deepEqual([pages[0], pages[3], pages[5], pages[6]].map((choices) => choices.map(({ product }) => product)), [PANTRY, CHILLED, [...PANTRY, 'paper-bags'], CHILLED])
   // l'unità è un pacco di spaghetti: in 30 di spazio ce ne stanno 30. L'olio ne occupa 1,5, il sale 0,8, il latte 1,25
   assert.deepEqual(holds, [
-    [30, 30, 30, 30, 30, 37, 20, 24, 30, 30],
-    [80, 80, 80, 80, 80, 100, 53, 64, 80, 80],
-    [35, 35, 35, 35, 35, 43, 23, 28, 35, 35],
+    [30, 30, 30, 30, 30, 37, 24, 30, 30],
+    [80, 80, 80, 80, 80, 100, 64, 80, 80],
+    [35, 35, 35, 35, 35, 43, 28, 35, 35],
     [8, 8, 20, 25, 20, 20, 16, 8, 20, 12],
     [8, 8, 20, 25, 20, 20, 16, 8, 20, 12],
-    [100, 100, 100, 100, 100, 125, 66, 80, 100, 100, 1_000],
+    [100, 100, 100, 100, 100, 125, 80, 100, 100, 1_000],
     [80, 80, 200, 250, 200, 200, 166, 80, 200, 125],
   ])
   // e tanti ne entrano davvero: di 48 penne in un ripiano da 30 ne restano fuori 18
@@ -126,7 +126,7 @@ test('ME-E2: per gli spaghetti due scaffali piccoli o uno grande: 60 pacchi o 80
 test('ME-19: in un modulo non contano né la forma né l’altezza, bastano la temperatura e lo spazio', () => {
   const state = shopWith([FRIDGE, 4, 2, S], [RACK, 15, 2, S], [COLD, 17, 2, S]), [fridge, rack, cold] = latest(state, 3)
   // nella fase 1 la dispensa in frigo non ci sta per la forma, e in un modulo freddo solo perché non le serve il freddo
-  assert.deepEqual(pageOf(state, fridge, 1).unfit.map(({ product, why }) => [product, why.code]), PANTRY.map((product) => [product, ['salt', 'olive-oil', 'vinegar'].includes(product) ? 'shelf.only' : 'shelf.wrongShape']))
+  assert.deepEqual(pageOf(state, fridge, 1).unfit.map(({ product, why }) => [product, why.code]), PANTRY.map((product) => [product, ['salt', 'vinegar'].includes(product) ? 'shelf.only' : 'shelf.wrongShape']))
   assert.deepEqual(pageOf(state, cold, 1).unfit, [...PANTRY, 'paper-bags'].map((product) => ({ product, why: { code: 'shelf.only', keeps: 'cold' } })))
   assert.deepEqual(pageOf(state, rack, 1).unfit, CHILLED.map((product) => ({ product, why: { code: 'shelf.needs', keeps: 'cold' } })))
   // un sacco di crocchette è alto 60 cm: sullo scaffale in sala non passa, nel retro si sdraia. Le mele hanno la forma di una cassetta
@@ -149,7 +149,7 @@ test('perché un ripiano non può essere di un prodotto: il primo motivo della t
   refused(state, assign(shelf, [1], 'fresh-milk'), { code: 'shelf.needs', keeps: 'cold' })
   refused(state, assign(rack, [2], 'fresh-milk'), { code: 'shelf.needs', keeps: 'cold' })
   refused(state, assign(fridge, [1, 2], 'rice'), { code: 'shelf.wrongShape', product: 'rice' })
-  refused(state, assign(fridge, [1, 2], 'olive-oil'), { code: 'shelf.only', keeps: 'cold' })
+  refused(state, assign(fridge, [1, 2], 'vinegar'), { code: 'shelf.only', keeps: 'cold' })
   refused(state, assign(cold, [1], 'rice'), { code: 'shelf.only', keeps: 'cold' })
   // cose che nessuna schermata manda: un ripiano che non c'è, nessun ripiano, un prodotto di dopo, le buste in sala, la cassa
   for (const shelves of [[], [2], [0], [1, 2], [-1]]) refused(state, assign(shelf, shelves, 'penne'), { code: 'impossible' })

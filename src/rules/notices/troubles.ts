@@ -6,6 +6,7 @@ import { isUnserved } from '../checkout/serve'
 import { nextWith } from '../goods/arrivals'
 import { onDisplay, whereIs } from '../goods/count'
 import { billOf, planOrder, whyNotPay } from '../goods/order'
+import { canBuy } from '../growth/open'
 import { reservesOf, unitsFree } from '../goods/reserved'
 import { racksOf } from '../goods/storage'
 import { boardOf, settle } from '../goods/stow'
@@ -21,6 +22,8 @@ export type Fact = { readonly [Code in NoticeCode]: { readonly code: Code } & No
 /** `finished`: i prodotti finiti, che servono anche alle icone. */
 export function troublesOf(state: State, finished: ReadonlySet<CatalogId>): readonly Fact[] {
   const remedy = remedyFor(state), crowded = cratesLeft(state), aboard = cratesAboard(state), missing = [...finished].map((product) => ({ product, then: remedy(product) }))
+    // di ciò che non si può più ordinare non manca niente: è finito, e il ripiano aspetta un altro prodotto (decisione 83)
+    .filter(({ product, then }) => then.then !== 'order' || canBuy(state, product))
   return [
     ...state.furniture.filter((piece) => isUnserved(state, piece)).map((piece): Fact => ({ code: 'checkout.unserved', about: piece.id, data: { furniture: named(piece), waiting: peopleAt(state, piece.id) } })),
     ...fewBags(state).map((piece): Fact => ({ code: 'checkout.bags', about: piece.id, data: { furniture: named(piece), units: bagsIn(piece), ...bagsFor(state, piece, remedy(PAPER_BAGS, piece.id)) } })),

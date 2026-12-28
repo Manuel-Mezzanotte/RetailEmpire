@@ -5,7 +5,7 @@ import { isRack, labelOf, named } from '../shop'
 import { everywhere, spaceLeft } from '../stores'
 import { moduleOf, modulesOf } from './furniture'
 import type { FakePage } from './index'
-import { FOR_ORDER } from './order'
+import { ALL_BUILT } from './order'
 
 const page = 'stockroom', at = 2 * DAY + hours(10)
 
@@ -25,7 +25,7 @@ export const stockroom: FakePage<StockroomPage> = {
   read(shop) {
     const where = everywhere(shop), racks = [...shop.pieces.values()].filter(({ look }) => look.state === 'ready' && isRack(look.model))
     const labelled = new Set(racks.flatMap(({ look }) => look.shelves.map(labelOf)))
-    const goods = FOR_ORDER.map((product) => ({ product, ...where(product) })).filter(({ product, stockroom: inside, dock, coming }) => inside + dock + coming > 0 || labelled.has(product))
+    const goods = ALL_BUILT.map((product) => ({ product, ...where(product) })).filter(({ product, stockroom: inside, dock, coming }) => inside + dock + coming > 0 || labelled.has(product))
     return {
       page, at: shop.now, room: spaceLeft(shop), goods: goods.map(({ product, stockroom: inside, dock, coming }) => ({ product, stockroom: inside, dock, coming })),
       racks: racks.map((piece) => ({ ...named(piece), shelves: modulesOf(piece) })),

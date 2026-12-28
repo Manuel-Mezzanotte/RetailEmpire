@@ -86,7 +86,7 @@ Costi, requisiti e contenuto dei 152 nodi sono nel catalogo. Ruoli, paghe e post
 
 **SV-20 · Che cosa c'è senza punti.** Le voci che nel catalogo hanno scritto «partenza», fra cui cassa compatta, scaffale piccolo, pareti di base e dispensa. Poi tutti i comandi per costruire, vendere e muovere il proprietario. `fase 3 · guida 84, 89`
 
-**SV-21 · 💡 Prima che ci sia l'albero.** Nelle fasi 1 e 2 i punti si accumulano e tutto ciò che è già costruito si può comprare. `fase 1 · guida 81`
+**SV-21 · 💡 Prima che ci sia l'albero.** Nelle fasi 1 e 2 i punti si accumulano e tutto ciò che è già costruito si può comprare. L'olio d'oliva solo dalla 2, con «Colazione» e «Conserve e salse». `fase 1 · guida 81 · dec. 83`
 
 **SV-22 · 💡 Le partite cominciate prima.** Quando arriva l'albero tengono tutto ciò che hanno già, e le famiglie di prodotti che il negozio vende restano aperte. Per comprare altri arredi serve il nodo. `fase 3 · guida 83`
 

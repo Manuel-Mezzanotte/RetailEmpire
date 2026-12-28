@@ -26,7 +26,7 @@ test('SC-77: a sinistra i reparti e in fondo «Materiali»; un riquadro dice i p
   await inOrder(async (page) => {
     // in fondo, staccati, gli ordini già inviati: quanti sono si legge prima di aprirli
     assert.deepEqual(await lines(tablet(page).getByRole('navigation', { name: 'Reparti' })), ['Dispensa', 'Banco frigo', 'Materiali', 'Ordini inviati', '1'])
-    assert.deepEqual(await shown(page), ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Olio d’oliva', 'Aceto'])
+    assert.deepEqual(await shown(page), ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto', 'Polenta'])
     // gli stessi numeri del disegno di SC-77
     const wanted = { Spaghetti: ['20 pz, ne hai 12', '20,00 €'], Penne: ['24 pz, ne hai 0', '12,00 €'], Riso: ['10 pz, ne hai 4 +10', '20,00 €'], Farina: ['12 pz, ne hai 0', '6,60 €'] }, drawn = new Set<string | null>()
     for (const [name, [have, cost]] of Object.entries(wanted)) {
@@ -36,7 +36,7 @@ test('SC-77: a sinistra i reparti e in fondo «Materiali»; un riquadro dice i p
     }
     assert.equal(drawn.size, 4, 'ogni prodotto ha la sua immagine')
     await button(page, 'Pagina dopo').click()
-    assert.deepEqual(await shown(page), ['Polenta', 'Couscous'])
+    assert.deepEqual(await shown(page), ['Couscous'])
     await choose(page, 'Banco frigo')
     assert.deepEqual(await shown(page), ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna', 'Mozzarella', 'Ricotta', 'Uova'])
     await choose(page, 'Materiali')
@@ -238,7 +238,7 @@ test('SC-39, SC-78: se all’ultimo istante le regole dicono di no, il motivo si
 test('SC-201: prima di pagare si legge che manca un frigo, che di buste non ce n’è e che dopo non bastano i soldi; e si può pagare lo stesso', async () => {
   // 100 €, tre scaffali già comprati e nessun frigorifero
   await inOrder(async (page) => {
-    for (const name of ['Riso', 'Zucchero', 'Olio d’oliva', 'Aceto']) await add(page, name)
+    for (const name of ['Riso', 'Riso', 'Spaghetti', 'Spaghetti', 'Polenta']) await add(page, name)
     await review(page)
     /** Ciò che si legge fra dove andranno i colli e il pulsante. */
     const notes = async (): Promise<string[]> => {
@@ -246,24 +246,24 @@ test('SC-201: prima di pagare si legge che manca un frigo, che di buste non ce n
       assert.ok(from > 0, read.join(' | '))
       return read.slice(from + 1, read.findIndex((line) => line.startsWith('Paga') || line.startsWith('Ti mancano')))
     }
-    await tablet(page).getByRole('button', { name: 'Paga 94,30 €' }).waitFor()
-    assert.deepEqual(await notes(), ['Buste di carta: senza non si può aprire', 'Dopo restano 5,70 €: non bastano per le buste'])
+    await tablet(page).getByRole('button', { name: 'Paga 97,20 €' }).waitFor()
+    assert.deepEqual(await notes(), ['Buste di carta: senza non si può aprire', 'Dopo restano 2,80 €: non bastano per le buste'])
     // con un collo di latte i soldi non bastano più: il motivo è sul pulsante, e del saldo dopo non si parla
     await choose(page, 'Banco frigo')
     await add(page, 'Latte fresco')
     await review(page)
-    await tablet(page).getByText('Ti mancano 9,20 €').waitFor()
+    await tablet(page).getByText('Ti mancano 12,10 €').waitFor()
     assert.deepEqual(await notes(), ['Latte fresco: manca un frigo', 'Buste di carta: senza non si può aprire'])
     assert.equal(await tablet(page).getByText('Dopo restano', { exact: true }).count(), 0)
-    // tolto l'olio e aggiunte le buste, resta solo il frigo
-    await button(page, '−1 collo: Olio d’oliva').click()
+    // tolti due colli e aggiunte le buste, resta solo il frigo
+    for (const name of ['Riso', 'Spaghetti']) await button(page, `−1 collo: ${name}`).click()
     await choose(page, 'Materiali')
     await add(page, 'Buste di carta')
     await review(page)
-    await tablet(page).getByRole('button', { name: 'Paga 61,40 €' }).waitFor()
+    await tablet(page).getByRole('button', { name: 'Paga 76,60 €' }).waitFor()
     assert.deepEqual(await notes(), ['Latte fresco: manca un frigo'])
-    await tablet(page).getByRole('button', { name: 'Paga 61,40 €' }).click()
-    await balance(page, '38,60 €')
+    await tablet(page).getByRole('button', { name: 'Paga 76,60 €' }).click()
+    await balance(page, '23,40 €')
   }, 'rules=real&game=first-furniture')
 })
 

@@ -572,7 +572,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 │                  │ │ 20 pz, ne hai 12   │ │ 24 pz, ne hai 0    │ │ 10 pz, ne hai 4 +10│ │ 12 pz, ne hai 0    │ │
 │                  │ │ 20,00 € [+1 collo] │ │ 12,00 € [+1 collo] │ │ 20,00 € [+1 collo] │ │ 6,60 €  [+1 collo] │ │
 │                  │ └────────────────────┘ └────────────────────┘ └────────────────────┘ └────────────────────┘ │
-│                  │ (seconda fila) Zucchero, Sale, Olio d’oliva, Aceto                                          │
+│                  │ (seconda fila) Zucchero, Sale, Aceto, Polenta                                               │
 │                  │                                                                                             │
 │ Ordini inviati 1 │ Carrello: 2 colli · 32,00 €                                               [ Guarda e paga ] │
 └──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -598,7 +598,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-82 · Prezzi.** Una riga per prodotto: costo, consigliato, prezzo, margine di un pezzo. Il prezzo si scrive lì e il margine cambia mentre si scrive. «Torna al consigliato» compare solo se è diverso. `fase 1 · guida 57`
 
-**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome. Le voci stanno in quest'ordine. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. *Perché le vendite di sette giorni: da lì chi gioca si accorge da solo che un prezzo è troppo alto.* `fase 1 · guida 51, 53 e 55 · dec. 74`
+**SC-84 · La scheda di un prodotto.** È il posto dove si arriva cliccando il suo nome. Le voci stanno in quest'ordine. Anche le buste di carta ne hanno una, con le casse al posto dei ripiani e senza prezzo né vendite. *Perché le vendite di sette giorni: da lì chi gioca si accorge da solo che un prezzo è troppo alto.* Se il prodotto non è ancora aperto, e questa è merce rimasta (ME-24), «Ordina» non c'è. `fase 1 · guida 51, 53 e 55 · dec. 74, 83`
 
 | Che cosa si legge | Che cosa si può fare | Fase |
 |---|---|---|
@@ -833,7 +833,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | ! | Cassa 1: senza buste | Servi dove ci sono ancora buste: Cassa 2. | La Cassa 2 | CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
-| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto | SQ-156, SO-44 | 1 |
+| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24) l'avviso non c'è | SQ-156, SO-44 | 1 |
 | ! | Il magazzino è pieno | 3 colli sono rimasti allo scarico. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
 | ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
