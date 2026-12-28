@@ -534,9 +534,9 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-110 · 💡 Si parte piano.** I suoni sono bassi e morbidi. Le impostazioni hanno quattro volumi, da 0 a 100: Generale 60, Negozio 40, Avvisi 50, Musica 40. «Musica» compare con la fase 4. *Perché: il gioco resta acceso per ore.* `fase 1 · guida 3 e 101`
 
-**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme al brusio e ai suoni di fuori. `fase 1 · guida 97 e 101`
+**AS-111 · 💡 Si sente ciò che si guarda.** Un passo, un'anta o un bip si sentono solo se sono vicini al centro della vista. Più la telecamera sale, più si abbassano. I passi si sentono solo da ancora più vicino, sotto i 16 metri. Dalla distanza normale in su restano, piano, l'incasso, la porta, l'arredo pronto e l'allarme, insieme al brusio e ai suoni di fuori. `fase 1 · guida 97 e 101`
 
-**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla è un suono solo: un brusio senza parole, che cresce con le persone in vista. `fase 1 · guida 101`
+**AS-112 · 💡 Quattrocento persone, non quattrocento suoni.** Insieme si sentono al massimo dodici suoni, e mai più di tre uguali. Se sono di più restano i più vicini. La folla è un suono solo: un brusio senza parole, che cresce con le persone in vista. Dei passi si sentono solo quelli delle **due persone** più vicine al centro: interi finché si vedono al massimo 4 clienti, poi sempre meno, e da 12 in su niente, resta il brusio. *Perché:* parole di Manuel: con 400 persone «non posso stare lì a sentire 400.000 passi» (dec. 82). `fase 1 · guida 101`
 
 **AS-113 · 💡 Niente ronzii.** Frighi, luci e macchine non fanno rumore di continuo. *Perché: un ronzio che non smette stanca dopo dieci minuti.* `fase 1 · guida 101`
 
@@ -573,7 +573,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Ripiano | Un pezzo si prende o si posa | Un tocco piccolo di vetro, cartone o plastica; dalla fase 4, per pane e dolci, di carta | 1 |
 | Anta | Si apre un frigo | La guarnizione che si stacca | 1 |
 | Porta | Entra qualcuno, al massimo una volta ogni 20 secondi veri | Il campanello elettronico di un negozietto aperto tutta la notte: poche note chiare e allegre, nostre (dec. 82) | 1 |
-| Passi | Qualcuno cammina vicino | Suole morbide | 1 |
+| Passi | Qualcuno cammina vicino, con poca gente intorno (AS-112) | Suole leggere che sfiorano il pavimento, senza tonfi: il suono più piano di tutti (dec. 82) | 1 |
 | Lettore di codici | A ogni gesto di chi passa la spesa in cassa, non a ogni pezzo (CL-86) | Un bip corto e basso | 1 |
 | Incasso | Un cliente ha pagato | Un tocco di legno, il cassetto, e la moneta che canta due note che salgono: il suono più bello del gioco (dec. 82) | 1 |
 | Apertura | Il negozio apre | Luci che si accendono e tre note che salgono | 1 |

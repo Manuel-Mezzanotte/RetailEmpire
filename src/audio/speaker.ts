@@ -148,7 +148,7 @@ export function createSpeaker({ door, heard }: SoundsHow): Sounds {
     },
     ears(distance, customers) {
       looks = { distance, customers }
-      mixer.ears(distance, customers > 0)
+      mixer.ears(distance, customers)
       murmur()
     },
     volumes(wanted) {

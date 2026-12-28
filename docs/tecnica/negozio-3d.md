@@ -706,7 +706,7 @@ La vista avvisa a ogni passo, contatto, anta e scontrino (`sound`), e dice quant
 
 | Suono (AS-119) | La vista lo manda |
 |---|---|
-| `steps` | Quando un piede tocca terra: a 0,08 e 0,58 del passo |
+| `steps` | Quando un piede tocca terra: a 0,08 e 0,58 del passo. Solo per le due persone più vicine al centro, scelte due volte al secondo fra chi cammina, e solo da più vicino di 16 metri (AS-112) |
 | `shelf` | A ogni pezzo che un cliente toglie; a ogni presa di chi rifornisce |
 | `crate` | Quando le mani toccano un collo, e quando lo si appoggia a terra o lo si riprende |
 | `coolerDoor` | Quando un'anta chiusa comincia ad aprirsi |

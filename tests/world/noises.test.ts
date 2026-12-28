@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cellNumber, lot } from '../../src/shared/basics'
+import { Mixer } from '../../src/audio/mixer'
+import { lucky } from '../../src/audio/synth'
 import type { Command } from '../../src/shared/commands'
 import type { Change, PersonLook, Segment } from '../../src/shared/frame'
 import { ACTION, TRUCK } from '../../src/shared/frame'
@@ -78,7 +80,7 @@ test('AS-111: passi, pezzi, colli, ante, bip e attrezzi si sentono solo guardand
 
 test('AS-119: chi cammina fa un passo ogni volta che un piede tocca terra: due ogni metro e mezzo, a distanze uguali; in pausa nessuno', async () => {
   // dodici metri a 2,5 al secondo, davanti a chi guarda
-  const from = middle(3, 9), { page, run, heard } = await shop({ people: [shown(5)], ...blockOf([walk(5, from, { x: from.x + 10, z: from.z }, 0, 4)]) }, { x: from.x + 5, z: from.z, distance: 14, turn: 0 })
+  const from = middle(3, 9), { page, run, heard } = await shop({ people: [shown(5)], ...blockOf([walk(5, from, { x: from.x + 10, z: from.z }, 0, 4)]) }, { x: from.x + 5, z: from.z, distance: 15, turn: 0 })
   heard()
   const times: number[] = []
   for (let i = 0; i < 45; i++) { run(0.1); for (const [name] of heard(true)) if (name === 'steps') times.push(i) }
@@ -90,6 +92,31 @@ test('AS-119: chi cammina fa un passo ogni volta che un piede tocca terra: due o
   run(2)
   assert.deepEqual(heard(true), [])
   assert.equal(page.painter.scene?.play.clock.still, false)
+})
+
+test('AS-112: con 400 persone che camminano si sentono solo i passi delle due più vicine al centro, e con tanti in vista nemmeno quelli; da 16 metri in su nessuno', async () => {
+  // venti file da venti, a mezzo metro l'una dall'altra, che vanno tutte dalla stessa parte: chi guarda ne ha sempre qualcuna in mezzo
+  const crowd = Array.from({ length: 400 }, (_, i) => ({ who: i + 1, x: middle(9, 9).x - 10 + (i % 20) * 0.75, z: middle(9, 9).z - 5 + Math.floor(i / 20) * 0.5 }))
+  // da quattro metri si vede poco pavimento: nel mezzo secondo fra una scelta e l'altra chi era in mezzo si è già spostato di un bel po'
+  for (const [distance, nearest] of [[4, 200], [10, 600], [16, null], [28, null]] as const) {
+    const { run, heard, page } = await shop({ people: crowd.map(({ who }) => shown(who)), ...blockOf(crowd.map(({ who, x, z }) => walk(who, { x, z }, { x: x + 12, z }, 0, 8))) }, { ...middle(9, 9), distance, turn: 0 })
+    const mixer = new Mixer(lucky(3), () => 0.2), steps: number[] = []
+    let played = 0, most = 0
+    run(1)
+    heard()
+    for (let i = 0; i < 50; i++) {
+      run(0.1)
+      for (const ears of page.told('ears')) { mixer.ears(ears.distance, ears.customers); most = Math.max(most, ears.customers) }
+      for (const [name, near, side] of heard(true)) if (name === 'steps') { steps.push(near); if (mixer.play(name, near, side, i / 10)) played++ }
+    }
+    if (nearest === null) { assert.equal(steps.length, 0, `a ${distance} metri`); continue }
+    // due persone a 1,5 metri al secondo fanno quattro passi al secondo; quattrocento ne farebbero ottocento
+    assert.ok(steps.length > 0 && steps.length <= 5 * 5, `a ${distance} metri: ${steps.length} passi in cinque secondi`)
+    assert.ok(steps.every((near) => near > nearest), `a ${distance} metri si è sentito uno lontano: ${Math.min(...steps)}`)
+    // da vicinissimo se ne vedono nove, e quei due passi si sentono ancora, piano; da un po' più su c'è solo il brusio
+    assert.equal(most >= 12, distance === 10, `si vedono ${most} clienti`)
+    assert.equal(played === 0, distance === 10, `a ${distance} metri si sono sentiti ${played} passi`)
+  }
 })
 
 test('AS-119: il campanello suona quando entra un cliente, non a ogni persona e non per il proprietario o per chi esce', async () => {

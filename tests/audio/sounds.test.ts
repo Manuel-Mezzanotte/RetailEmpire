@@ -40,7 +40,7 @@ test('ogni suono comincia e finisce a zero, non passa mai il massimo, non ha un 
   for (const { name, samples } of all) {
     const { ends, peak, rest, sharp } = measure(samples)
     assert.deepEqual(ends.map(Math.abs), [0, 0], name)
-    assert.ok(peak > 0.05 && peak <= 0.9, `${name}: picco ${peak}`)
+    assert.ok(peak > 0.02 && peak <= 0.9, `${name}: picco ${peak}`)
     assert.ok(Math.abs(rest) < 1e-4, `${name}: fondo ${rest}`)
     // sopra i 6 kHz c’è pochissimo: niente che graffia
     assert.ok(sharp < 0.03, `${name}: ${(sharp * 100).toFixed(1)}% sopra i 6 kHz`)
@@ -52,9 +52,16 @@ test('ogni suono comincia e finisce a zero, non passa mai il massimo, non ha un 
 test('AS-110: i suoni sono bassi, e i più frequenti sono i più piano', () => {
   const loud = new Map(all.map(({ dish, samples }) => [dish, heard(samples)]))
   const of = (dish: Dish): number => loud.get(dish) ?? assert.fail(dish)
-  for (const [dish, level] of loud) assert.ok(level < -18 && level > -38, `${dish}: ${level}`)
+  for (const [dish, level] of loud) assert.ok(level < -18 && level > -45, `${dish}: ${level}`)
   const order: readonly Dish[] = ['steps', 'shelf', 'crate', 'scanner', 'entranceDoor', 'sale']
   for (let i = 1; i < order.length; i++) assert.ok(of(order[i]) > of(order[i - 1]) + 1, `${order[i]} dev'essere più forte di ${order[i - 1]}`)
+  // un passo è molto più piano di tutto il resto, e non ha tonfi: sotto i 250 Hz non c'è quasi niente (decisione 82)
+  for (const [dish, level] of loud) if (dish !== 'steps') assert.ok(level > of('steps') + 8, `${dish} e i passi: ${level} e ${of('steps')}`)
+  for (const { dish, name, samples } of all) {
+    if (dish !== 'steps') continue
+    const power = spectrum(samples, 0, 8_192), low = power.slice(0, Math.round(250 * 8_192 / RATE)).reduce((sum, x) => sum + x, 0) / power.reduce((sum, x) => sum + x, 0)
+    assert.ok(low < 0.05, `${name}: ${(100 * low).toFixed(1)}% sotto i 250 Hz`)
+  }
   // l’incasso è il più forte fra i suoni del negozio; «Urgente» si sente più di «Attenzione»
   assert.ok(of('urgent') > of('warning') + 1)
   // le tre porte partono alla pari: si sceglie il suono, non il volume

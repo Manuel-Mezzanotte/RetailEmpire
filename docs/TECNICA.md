@@ -332,7 +332,8 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 
 | Che cosa | Come |
 |---|---|
-| **Passi, ripiani, colli, ante, lettore, montaggio** | Solo vicino al centro; scendono fino a zero alla distanza normale (AS-111) |
+| **Ripiani, colli, ante, lettore, montaggio** | Solo vicino al centro; scendono fino a zero alla distanza normale (AS-111) |
+| **Passi** | Come sopra, ma a zero già a 16 metri. Il negozio 3D manda solo quelli delle due persone più vicine al centro; con più di 4 clienti in vista si abbassano, da 12 in su tacciono (AS-112). ✅ Con 400 persone che camminano il negozio ne manda al massimo cinque al secondo, e da 10 metri non se ne sente nessuno |
 | **Incasso, porta, arredo pronto; camion** | Restano, piano, a ogni altezza; fuori dallo schermo a un quarto, il camion a due quinti 💡 |
 | **Posa, «Non si può», cantiere** | Sono la risposta a un clic: si sentono anche in pausa, dove si costruisce lo stesso, e si abbassano poco 💡 |
 | **Pulsanti e tablet** | Hanno il volume «Negozio», e in pausa restano (AS-116) 💡 |

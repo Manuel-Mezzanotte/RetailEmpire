@@ -41,3 +41,13 @@ export const MINUTE: readonly Moment[] = rarely([
 
 /** Quanti clienti si vedono, nello stesso minuto: è ciò che fa crescere il brusio. */
 export const PEOPLE = [[3, 1], [10, 2], [17, 3], [22, 4], [28, 5], [35, 6], [41, 5], [47, 3], [53, 1], [57, 0]] as const
+
+const every = (seconds: number, from: number, moment: (i: number) => Omit<Moment, 'at'>): Moment[] =>
+  Array.from({ length: Math.floor((58 - from) / seconds) }, (_, i) => ({ at: from + i * seconds + 0.13 * ((i * 7) % 5), ...moment(i) }))
+/** Lo stesso minuto a negozio pieno, con 400 persone: due che camminano in mezzo alla vista, tre casse che non si fermano, mani su tutti i ripiani. */
+export const FULL_MINUTE: readonly Moment[] = [
+  ...every(21, 1, () => ({ name: 'entranceDoor', near: 300, side: -0.8 })), ...every(0.26, 0, (i) => ({ name: 'steps', near: 950 - (i % 4) * 60, side: (i % 2) - 0.5 })),
+  ...every(0.7, 0.4, (i) => ({ name: 'shelf', near: 300 + (i * 173) % 650, side: ((i * 37) % 19) / 10 - 0.9 })), ...every(6.5, 2, (i) => ({ name: 'coolerDoor', near: 400 + (i * 210) % 500, side: -0.4 })),
+  ...[0, 1, 2].flatMap((till) => [...every(1.2, till * 0.4, () => ({ name: 'scanner' as const, near: 700 - till * 150, side: 0.3 + till * 0.25 })), ...every(9, 4 + till * 3, () => ({ name: 'sale' as const, near: 700 - till * 150, side: 0.3 + till * 0.25 }))]),
+].toSorted((a, b) => a.at - b.at)
+export const EVERYONE = [[0, 400]] as const

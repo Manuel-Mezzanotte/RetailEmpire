@@ -93,6 +93,21 @@ test('ogni pulsante della pagina fa partire il suo suono', async () => {
   })
 })
 
+test('AS-112: a negozio pieno, con 400 persone, si sentono casse e ripiani ma nemmeno un passo; la porta al massimo tre volte in un minuto', async () => {
+  await withPage('/dev/sounds?test', async (page) => {
+    await listen(page, 'Passi', 'steps')
+    const all: string[] = []
+    await page.exposeFunction('tell', (what: string) => { all.push(what.split(' ').at(-1) ?? '') })
+    await page.evaluate("new MutationObserver(() => window.tell(document.querySelector('[data-testid=heard]').textContent)).observe(document.querySelector('[data-testid=heard]'), { childList: true, characterData: true, subtree: true })")
+    await page.getByRole('button', { name: 'Con 400 persone', exact: true }).click()
+    await page.getByRole('button', { name: 'Ferma', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Ascolta', exact: true }).waitFor({ timeout: 10_000 })
+    assert.ok(all.includes('scanner') && all.includes('shelf'), all.join(' '))
+    assert.ok(!all.includes('steps'), all.join(' '))
+    assert.ok(all.filter((name) => name === 'entranceDoor').length <= 3, all.join(' '))
+  })
+})
+
 test('il minuto di negozio si ascolta fino in fondo', async () => {
   await withPage('/dev/sounds?test', async (page) => {
     await page.getByRole('button', { name: 'Ascolta', exact: true }).click()

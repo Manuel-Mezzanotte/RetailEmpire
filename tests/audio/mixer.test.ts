@@ -1,14 +1,15 @@
 // Chi si sente, quanto e quando (AS-110…117). I numeri delle regole sono riscritti a mano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FIRST_VOLUMES, levels, Mixer, NORMAL, volumeOf, type Turn, type Voiced } from '../../src/audio/mixer'
+import { FIRST_VOLUMES, levels, Mixer, NORMAL, stepsAmong, STEPS_WITHIN, volumeOf, type Turn, type Voiced } from '../../src/audio/mixer'
 import { lucky } from '../../src/audio/synth'
 import { NORMAL_DISTANCE } from '../../src/world/camera'
+import { STEPS_WITHIN as SEEN_WITHIN } from '../../src/world/noises'
 
 /** Un negozio che si ascolta da vicino, con suoni che durano tutti `seconds`. */
 function near(seconds = 1, distance = 4): Mixer {
   const mixer = new Mixer(lucky(7), () => seconds)
-  mixer.ears(distance, false)
+  mixer.ears(distance, 0)
   return mixer
 }
 const started = (turns: readonly (Turn | null)[]): number => turns.filter(Boolean).length
@@ -26,7 +27,7 @@ test('AS-110: si parte da 60, 40, 50 e 40, e ogni volume abbassa il suo gruppo',
   assert.deepEqual(levels({ all: 100, shop: 0, notices: 100, music: 0 }, 'none'), { all: 1, shop: 0, clicks: 0, notices: 1 })
 })
 
-test('AS-111: un passo si sente solo vicino al centro, e più la telecamera sale più si abbassa', () => {
+test('AS-111: un bip si sente solo vicino al centro, e più la telecamera sale più si abbassa', () => {
   assert.equal(NORMAL, NORMAL_DISTANCE)
   assert.equal(volumeOf('close', 1000, 4), 1)
   assert.equal(volumeOf('close', 0, 4), 0)
@@ -34,6 +35,21 @@ test('AS-111: un passo si sente solo vicino al centro, e più la telecamera sale
   const climbing = [4, 10, 16, 22, 27, 28, 60].map((distance) => volumeOf('close', 1000, distance))
   assert.deepEqual(climbing, climbing.toSorted((a, b) => b - a))
   assert.deepEqual(climbing.slice(-2), [0, 0])
+})
+test('AS-111: un passo si sente solo da più vicino di 16 metri, e lì è sempre più piano di quanto sarebbe un bip', () => {
+  assert.equal(STEPS_WITHIN, 16)
+  assert.equal(SEEN_WITHIN, 16)
+  assert.deepEqual([4, 10, 16, 27].map((distance) => volumeOf('feet', 1000, distance)), [1, 0.5, 0, 0])
+  assert.ok(volumeOf('feet', 1000, 10) < volumeOf('close', 1000, 10))
+  assert.equal(volumeOf('feet', 0, 4), 0)
+})
+test('AS-112: con quattro clienti in vista i passi si sentono interi, poi si abbassano, e da dodici in su resta solo il brusio', () => {
+  assert.deepEqual([0, 4, 6, 8, 10, 12, 400].map(stepsAmong), [1, 1, 0.75, 0.5, 0.25, 0, 0])
+  const mixer = near()
+  mixer.ears(4, 12)
+  assert.equal(mixer.play('steps', 1000, 0, 0), null)
+  // gli altri suoni non cambiano
+  assert.ok(mixer.play('shelf', 1000, 0, 0))
 })
 test('AS-111: dalla distanza normale in su restano, piano, l’incasso, la porta e l’arredo pronto; passi, ante e bip no', () => {
   for (const distance of [28, 60, 90]) {
@@ -61,7 +77,7 @@ test('AS-112: se sono di più restano i più vicini, e uno più lontano non part
 })
 test('AS-112: il brusio, quando si sente, è uno dei dodici', () => {
   const mixer = near()
-  mixer.ears(4, true)
+  mixer.ears(4, 3)
   assert.equal(left(Array.from({ length: 40 }, (_, i) => mixer.play(MANY[i % MANY.length], 500, 0, 0))).size, 11)
 })
 test('un suono della pagina passa davanti a dodici suoni vicini', () => {
@@ -150,7 +166,7 @@ test('la prova di un volume si sente anche in pausa: un suono del negozio chiest
 test('AS-117: ciò che non è ancora pronto si salta, non si mette in coda', () => {
   let ready = false
   const mixer = new Mixer(lucky(1), () => (ready ? 1 : null))
-  mixer.ears(4, false)
+  mixer.ears(4, 0)
   assert.equal(mixer.play('sale', 900, 0, 0), null)
   ready = true
   assert.equal(mixer.play('sale', 900, 0, 0.1)?.stop, null)

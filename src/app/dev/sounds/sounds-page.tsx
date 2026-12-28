@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createSounds, DOOR, FIRST_VOLUMES, type Proposal } from '@/audio'
 import type { SoundName } from '@/shared/sounds'
 import { Button } from '@/ui'
-import { MINUTE, PEOPLE } from './minute'
+import { EVERYONE, FULL_MINUTE, MINUTE, PEOPLE, type Moment } from './minute'
 
 /** I suoni di AS-119, con quando si sentono. «Porta» sta in alto, con le sue tre proposte. */
 const LIST: readonly (readonly [Exclude<SoundName, 'entranceDoor' | 'chatter'>, string, string])[] = [
@@ -59,11 +59,11 @@ export function SoundsPage() {
     setRunning(false)
     setPeople(0)
   }
-  function start() {
+  function start(moments: readonly Moment[], people: readonly (readonly [at: number, customers: number])[]) {
     // con ?test il minuto corre venti volte più svelto: lo usa la prova automatica
     const quick = new URLSearchParams(location.search).has('test') ? 20 : 1
-    minute.current = MINUTE.map(({ at, name, near, side }) => setTimeout(() => sounds.play(name, near, side), at * 1000 / quick))
-    for (const [at, customers] of PEOPLE) minute.current.push(setTimeout(() => setPeople(customers), at * 1000 / quick))
+    minute.current = moments.map(({ at, name, near, side }) => setTimeout(() => sounds.play(name, near, side), at * 1000 / quick))
+    for (const [at, customers] of people) minute.current.push(setTimeout(() => setPeople(customers), at * 1000 / quick))
     minute.current.push(setTimeout(stop, 62_000 / quick))
     setRunning(true)
   }
@@ -91,7 +91,10 @@ export function SoundsPage() {
         <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm">
           <h2 className="text-lg font-semibold">{`Un minuto di negozio, con la porta ${door}`}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            {running ? <Button icon={Square} tone="final" onClick={stop}>Ferma</Button> : <Button icon={Play} tone="final" onClick={start}>Ascolta</Button>}
+            {running ? <Button icon={Square} tone="final" onClick={stop}>Ferma</Button> : <>
+              <Button icon={Play} tone="final" onClick={() => start(MINUTE, PEOPLE)}>Ascolta</Button>
+              <Button icon={Play} tone="final" onClick={() => start(FULL_MINUTE, EVERYONE)}>Con 400 persone</Button>
+            </>}
             {VIEWS.map(([metres, name]) => <Button key={metres} size="small" tone={distance === metres ? 'main' : 'quiet'} onClick={() => setDistance(metres)}>{name}</Button>)}
           </div>
         </section>
