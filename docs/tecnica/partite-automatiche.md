@@ -12,7 +12,7 @@ I codici a tre cifre, come 017, sono gli arredi di [arredi.csv](../catalogo/arre
 
 | Fase | Partita | Che cosa deve dire |
 |---|---|---|
-| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con 130 persone al giorno (CL-12) il primo frigo arriva il giorno 7, 8 o 13 ✅ |
+| 1 | I tre giocatori delle prime settimane, per 21 giorni, senza portacestini, frutta, dipendente, tasse e utenze | Con le liste di CL-12 il primo frigo arriva il giorno 5, 6 o 11, e gli utili sono quelli della tabella «Fase 1» sotto SO-71 ✅. Da rifare: da allora un collo può chiedere fino a dieci minuti |
 | 2 | Gli stessi, fino alla fine del Negozietto | SO-71, SO-80; SO-72, le prime due settimane. Senza dipendente e con 500 € in cassa finisce il giorno 19 per i primi due, il 24 per il tranquillo ✅ |
 | 2 | Gli stessi, con il prestito più grande appena si può chiedere | Il Negozietto non finisce prima del giorno 15 ✅ (SO-55) |
 | 2 | Un negozietto di quattro settimane, con tutti i prezzi più bassi o più alti, nelle tre difficoltà | SO-11, la colonna del Negozietto |
@@ -351,7 +351,7 @@ Se il gioco vero dà un altro numero, si guarda prima qui.
 - **Nessuno cammina davvero.** La strada di un cliente viene da una formula, provata su tre piante; la folla da un'altra, provata su un negozio intero ([TECNICA.md](../TECNICA.md), 15, dice come va con le regole vere).
 - **I ripiani hanno merce 92 volte su cento** e il pavimento è pulito a 90. Il magazzino è stato provato a parte (sezione 7).
 - **Terreni ed edificio si contano in caselle.** Un posto auto ne prende da 15 a 25 con la sua corsia, e otto caselle su cento restano vuote negli angoli. Nessuno ha ancora disegnato quei negozi ❓.
-- **Due cose ci sono, e contano molto.** Chi è in sala alla chiusura smette di cercare e va alla cassa; nell'ora piena la gente si rallenta a vicenda e si stanca prima. Chi le dimentica trova negozi che guadagnano un quinto di più.
+- **Due cose ci sono, e contano molto.** Chi è in sala alla chiusura smette di cercare e va alla cassa; nell'ora piena la gente si rallenta a vicenda e si stanca prima. Chi le dimentica trova negozi che guadagnano un quinto di più. **La seconda non vale più:** dalla decisione 77 le persone si attraversano. Senza, i negozi grandi guadagnano di più e le tappe arrivano prima ❓: i conti si rifanno prima della fase 2.
 - **I ladri si contano, ma non camminano** (sezione 8). Nelle prime settimane mancano: dal giorno 8 porterebbero via circa 18 € al giorno, e il Negozietto finirebbe al massimo due giorni dopo ✅.
 - **Mancano** pioggia, settimane speciali, clienti abituali, varianti, il bagno, gli extra che non ci stanno (CL-69), dimissioni, energia e umore della squadra.
 - **L'atrio (n. 53) qui costa 20.000 € e basta.** Nel gioco vero è un'apertura nel secondo piano (CO-108): servono 200 caselle in più di sopra e 153 di sotto, circa 12.000 €, un giorno e mezzo di partita.
