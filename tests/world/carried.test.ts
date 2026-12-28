@@ -80,6 +80,9 @@ test('ME-63, AS-99: il collo si apre quando tocca terra e si richiude quando le 
   assert.deepEqual([open(1.1), open(1.3), open(1.36)], [undefined, undefined, 4], 'mentre lo appoggia è ancora chiuso')
   carried.inside = 1
   assert.equal(open(2), 1)
+  // lo ha appoggiato per fare altro, per esempio montare
+  carried.inside = null
+  assert.equal(open(2.5), undefined)
   carried.put('arms', 3)
   assert.deepEqual([open(3.01), open(4)], [undefined, undefined])
   // lo riappoggia, lo vuota, e per le regole non ce l'ha più

@@ -489,8 +489,8 @@ export class Cast {
   private perform(one: Person, gesture: Gesture, seconds: number): boolean {
     const { row } = one, { start, end, action, motion, times, door, slot } = gesture, { time } = this, lasts = end - start, passed = this.passed(row, gesture)
     this.anticipate(one, gesture, passed)
-    // di un ripiano alla volta si sanno i pezzi: quelli che deve ancora posare, o quelli che ha già tolto
-    one.carried.inside = gesture.crates ? 0 : gesture.puts ? gesture.units - share(gesture.units, times, gesture.let) : share(gesture.units, times, gesture.gone)
+    // di un ripiano alla volta si sanno i pezzi: quelli che deve ancora posare, o quelli che ha già tolto. Chi monta lo appoggia chiuso
+    one.carried.inside = gesture.crates || !gesture.product ? null : gesture.puts ? gesture.units - share(gesture.units, times, gesture.let) : share(gesture.units, times, gesture.gone)
     const { name, other, share: much } = gesture.moves[graspAt(passed, motion, times)]
     if (!name) return false
     if (motion.times === 'loop') {
