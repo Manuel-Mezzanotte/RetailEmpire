@@ -152,9 +152,14 @@ test('SC-183: i nomi stanno in due righe al massimo e non finiscono con i puntin
       const about = `${english ? 'in inglese' : 'in italiano'}, ${state}`
       assert.deepEqual(await cutWhenLonger(page, 'button, h1, h2, p, span', 'section, [role=dialog], header, .on-bar'), [], about)
       const names = await page.locator('li button, h2, .on-bar p').evaluateAll((all) => all.filter((node) => node.getBoundingClientRect().width).map((node) => {
-        const text = document.createRange()
-        text.selectNodeContents(node)
-        return { name: node.textContent, rows: new Set([...text.getClientRects()].map(({ top }) => Math.round(top))).size, cut: getComputedStyle(node).textOverflow === 'ellipsis' || getComputedStyle(node).webkitLineClamp !== 'none' }
+        // una riga è dove c'è del testo, a una certa altezza: il giorno e la sua ora, uno accanto all'altra e di due grandezze, sono sulla stessa
+        const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), at: number[] = []
+        while (texts.nextNode()) {
+          const text = document.createRange()
+          text.selectNodeContents(texts.currentNode)
+          for (const { top, bottom } of text.getClientRects()) if (!at.some((middle) => Math.abs(middle - (top + bottom) / 2) < 6)) at.push((top + bottom) / 2)
+        }
+        return { name: node.textContent, rows: at.length, cut: getComputedStyle(node).textOverflow === 'ellipsis' || getComputedStyle(node).webkitLineClamp !== 'none' }
       }))
       assert.deepEqual(names.filter(({ rows, cut }) => rows > 2 || cut), [], about)
     }, english)

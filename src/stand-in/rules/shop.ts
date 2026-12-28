@@ -18,6 +18,7 @@ import { answer } from './commands'
 import { WEEK, type Week } from './hours'
 import { customer, keeper, owner, truck } from './people'
 import { FULL_PLAN, Roads, cellsIn, cellsOf, checkoutSpot, shelfSpot, structureLook, type Point, type Spot } from './plan'
+import { endSkip, type Skip, type Skipped } from './skip'
 import { SHELVES } from './stock'
 import { Stores } from './stores'
 import { firstTrip, type Job } from './work'
@@ -90,6 +91,9 @@ export class FakeShop {
   balance: Cents = 245_000
   /** L'orario, e se adesso si entra: lo cambiano le sue ore, «Apri ora» e «Chiudi ora». */
   week: Week = WEEK
+  /** Il salto che si sta facendo, e il riepilogo dell'ultimo (PA-83). */
+  skip: Skip | null = null
+  skipped: Skipped | null = null
   isOpen = true
   /** Quanti scontrini da quando si è aperto: ognuno dà un po' di esperienza (SV-01). */
   receipts = 0
@@ -182,6 +186,11 @@ export class FakeShop {
     }
     this.now = until
     this.refresh()
+    if (this.skip && until >= this.skip.until) {
+      this.bell.check(this)
+      this.skipped = endSkip(this, this.skip)
+      this.skip = null
+    }
   }
 
   /** Le novità per la vista, e le azzera. `spare`: un blocco avanzato da riempire di nuovo. */

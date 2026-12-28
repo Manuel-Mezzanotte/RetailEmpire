@@ -11,6 +11,8 @@ import { FakeShop, MADE_BY, type FakeGame } from './shop'
 
 /** Quanto ci mette una risposta, in millesimi di secondo: abbastanza perché si veda com'è un pulsante che aspetta. */
 const REPLY = 120
+/** In quanti battiti si fa un salto: un secondo e mezzo, meno dei cinque di PA-84, ma abbastanza per vedere l'ora che corre. */
+const SKIP_BEATS = 15
 /** Quanti passi al massimo si recuperano in una volta sola (PA-41). */
 const MOST_STEPS = 5
 
@@ -102,6 +104,8 @@ export function createFakeRules(bags?: number): FakeRules {
         }
         case 'command': {
           const now = opened(), { n, command } = message
+          // un salto non si ferma a metà (PA-84)
+          if (now.skip) return say({ kind: 'reply', n, reply: { ok: false, why: { code: 'impossible' } } })
           if (refusal && command.do !== 'time.pause') return say({ kind: 'reply', n, reply: { ok: false, why: refusal } })
           const reply = now.apply(command)
           if (reply.ok && command.do !== 'time.pause') moves.push({ at: now.now, command })
@@ -134,7 +138,15 @@ export function createFakeRules(bags?: number): FakeRules {
     /** Un passo ogni decimo di secondo vero, e un messaggio con le novità. In pausa parte solo se c'è qualcosa di nuovo. */
     function beat(): void {
       if (!shop) return
-      const clock = Date.now(), { still } = shop
+      const clock = Date.now(), { still, skip } = shop
+      if (skip) {
+        shop.advance(Math.min(skip.until, shop.now + Math.ceil((skip.until - skip.from) / SKIP_BEATS / STEP) * STEP))
+        due = clock + STEP
+        // finché corre si legge solo a che ora è; poi arriva il negozio com'è adesso
+        if (shop.skip) return say({ kind: 'skipping', now: shop.now, until: skip.until })
+        say({ kind: 'snapshot', snapshot: everything(shop) })
+        return sendPages(shop)
+      }
       due = still ? clock + STEP : Math.max(due, clock - (MOST_STEPS - 1) * STEP)
       for (; due <= clock; due += STEP) shop.advance(shop.now + STEP)
       if (shop.hasNews || !still || still !== told) {

@@ -84,7 +84,8 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
     let scroller = node.parentElement
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
     const box = node.getBoundingClientRect(), out = node.closest(around)?.getBoundingClientRect()
-    if (!box.width || getComputedStyle(node).visibility === 'hidden') return []
+    // un elenco aperto ha intorno due segnaposti vuoti, per la tastiera: dentro non c'è niente che si possa tagliare
+    if (!box.width || !node.hasChildNodes() || getComputedStyle(node).visibility === 'hidden') return []
     const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 0.5))
     return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
   })
