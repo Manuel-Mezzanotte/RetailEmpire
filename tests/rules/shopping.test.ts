@@ -27,7 +27,7 @@ const wentOf = ({ visit }: PersonState): readonly string[] => visit!.list.map(({
 const tookIn = ({ visit }: PersonState): readonly CatalogId[] => visit!.taken.map(({ product }) => product)
 const doing = ({ gesture, from }: PersonState): string => (gesture ? gesture.kind : from !== null ? 'cammina' : 'fermo')
 
-test('CL-E1, prima metà: chi entra va al frigorifero, prende il suo latte e va in fila', () => {
+test('CL-E1: la prima metà: chi entra va al frigorifero, prende il suo latte e va in fila', () => {
   const state = openReady('first-fridge'), balance = state.money.balance
   const fridge = state.furniture.find(({ model }) => model === 'fridge-double-door')!, milk = ({ shelves }: FurnitureState): number => shelves.reduce((sum, { units }) => sum + units, 0)
   assert.equal(milk(fridge), 24)
