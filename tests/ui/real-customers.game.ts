@@ -85,7 +85,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-
     await page.waitForTimeout(600)
     const question = await lines(card(page))
     assert.equal(question.filter((line) => /^\d+ (in magazzino|allo scarico)$/.test(line)).reduce((sum, line) => sum + parseInt(line, 10), 0), on[0] + on[1], question.join(' / '))
-    now = await twins.gives('«Vendi per»', () => press(`Vendi per ${euro(value)}`), { do: 'furniture.sell', furniture: gondola, value })
+    now = await twins.gives('«Vendi per»', () => press(`Vendi per ${euro(value, true)}`), { do: 'furniture.sell', furniture: gondola, value })
     await barSays(page, now)
 
     now = await twins.until('dentro ci sono almeno due clienti', (at) => customers(at).filter(({ visit }) => !visit?.leaving).length >= 2)

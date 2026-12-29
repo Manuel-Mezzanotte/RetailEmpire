@@ -192,14 +192,21 @@ export class Twins {
 }
 export interface Following { readonly pass: (to: number) => void; readonly did: (command: Command, reply: Reply) => void }
 
-/** Ciò che una scheda dice della merce è ciò che c'è: ogni ripiano o modulo con il suo prodotto e i suoi pezzi, e quanto lo si è pagato. */
+/**
+ * Ciò che una scheda dice della merce è ciò che c'è: ogni ripiano o modulo con il suo prodotto e i suoi pezzi, e quanto lo si è pagato. Se in fondo
+ * c'è scritto perché non si può vendere, al posto dei soldi si legge quello (SC-10).
+ */
 export function saysWhatIsThere(read: readonly string[], piece: FurnitureState, english = false): void {
   const language = english ? 'en' : 'it', title = titleOf(piece, english), all = `${title}: ${read.join(' / ')}`, { category } = getFurniture(piece.model)
   assert.equal(read[0], title)
-  assert.ok(read.includes(english ? `You paid ${pounds(piece.paid)}` : `Pagato ${euro(piece.paid)}`), all)
   if (category === 'checkouts') return assert.ok(read.includes(`${piece.shelves[0].units} ${english ? 'of' : 'su'} 500`), all)
-  const shown = read.filter((line) => /^[\d.,]+\/[\d.,]+$/.test(line)).map((line) => Number(line.split('/')[0].replace(/[.,]/g, '')))
-  const there = piece.shelves.filter(({ label, units }) => label !== null || units > 0)
-  assert.deepEqual([...shown].sort((a, b) => a - b), there.map(({ units }) => units).sort((a, b) => a - b), all)
-  for (const { product, units } of there) if (product && units > 0) assert.ok(read.includes(nameOf(product)[language]), all)
+  assert.ok(read.at(-2) === (english ? `You paid ${pounds(piece.paid)}` : `Pagato ${euro(piece.paid)}`) || /^(Non c’è posto per|No room for) /.test(read.at(-2) ?? ''), all)
+  const number = (text: string): number => Number(text.replace(/[.,]/g, '')), there = piece.shelves.filter(({ label, units }) => label !== null || units > 0)
+  // «4/30» se i ripiani sono tanti, «40 su 1.000» se sono uno o due; con uno solo il numero sta su una riga e «su 30» sotto, vicino a quelli in magazzino
+  const shown = read.flatMap((line, index) => {
+    const [, units] = /^([\d.,]+)(?:\/| su | of )[\d.,]+$/.exec(line) ?? []
+    return units ? [number(units)] : /^(su|of) [\d.,]+$/.test(line) ? [number(read[index - 1])] : []
+  })
+  assert.deepEqual(shown.sort((a, b) => a - b), there.map(({ units }) => units).sort((a, b) => a - b), all)
+  if (there.length <= 2 && piece.shelves.length <= 2) for (const { product, units } of there) if (product && units > 0) assert.ok(read.includes(nameOf(product)[language]), all)
 }

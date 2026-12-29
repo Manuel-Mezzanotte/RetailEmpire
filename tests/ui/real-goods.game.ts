@@ -2,6 +2,7 @@
 // ogni clic, e ogni volta che ci si ferma, la partita del browser è quella; e le schede dicono i pezzi che ci sono davvero.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { nameOf } from '../../src/catalog'
 import type { State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { lot, type CatalogId, type Id } from '../../src/shared/basics'
@@ -38,6 +39,11 @@ function put(state: State, model: CatalogId, col: number, row: number, ...stock:
   return reply.ok && reply.made !== undefined ? reply.made : assert.fail(JSON.stringify(reply))
 }
 const crates = ({ dock }: State): readonly (string | null)[] => dock.map((spot) => spot && `${spot.product} ${spot.units}`)
+/** La scheda dello scarico dice i suoi sei posti come sono: che cosa c'è in ognuno e quanti pezzi, o che è libero (SC-59). */
+function saysDock(read: readonly string[], { dock }: State, english = false): void {
+  const spots = dock.map((spot) => (spot ? [nameOf(spot.product)[english ? 'en' : 'it'], `${spot.units} ${english ? 'items' : 'pezzi'}`] : english ? ['Free', 'empty spot'] : ['Libero', 'posto vuoto']))
+  assert.deepEqual(read.slice(1, 13), spots.flat(), read.join(' / '))
+}
 
 test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più piccola, dallo scarico al magazzino, dal magazzino allo scaffale e alla cassa, e indietro; fermandosi a metà la merce resta in mano, e non se ne perde un pezzo', async () => {
   const { state, ids: [shelf, gondola, till] } = furnishedShop(5, ['wall-shelf-small', 2, 2, 2, ['spaghetti', 4]], ['gondola-small', 5, 5, 0, ['sugar', 10], ['flour', 24]], ['checkout-compact', 9, 9, 1, ['paper-bags', 40]])
@@ -52,13 +58,14 @@ test('ME-36, ME-40, ME-46, ME-50, ME-54, ME-65 e SC-59: nella finestra più picc
     const press = (name: string) => card(page).getByRole('button', { name, exact: true }).click()
     const dock = (): Promise<{ read: string[] }> => twins.click('Scarico', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Scarico')
 
-    assert.equal((await dock()).read[1], 'Qui ci sono 3 colli.')
+    saysDock((await dock()).read, state)
     await twins.gives('«Porta in magazzino»', () => press('Porta in magazzino'), { do: 'owner.work', work: { kind: 'store' } })
     let now = await still('porta dentro ciò che ha un posto')
     // nel modulo degli spaghetti ce n'erano 15 e ne arrivano 20; il latte vuole il freddo, e resta lì
     assert.deepEqual([piece(now, rack).shelves.filter(({ units }) => units > 0).map(({ product, units }) => `${product} ${units}`), crates(now).filter(Boolean)], [['spaghetti 35', 'paper-bags 100'], ['fresh-milk 24']])
     const read = (await dock()).read
-    assert.ok(read.includes('Qui c’è 1 collo.') && read.includes('Latte fresco: serve uno scaffale refrigerato'), read.join(' / '))
+    saysDock(read, now)
+    assert.ok(read.join(' ').includes('Latte fresco: serve uno scaffale refrigerato'), read.join(' / '))
     saysWhatIsThere((await twins.card(piece(now, rack))).read, piece(now, rack))
 
     const { beside } = await twins.card(piece(now, shelf))
@@ -112,8 +119,10 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
     const products = tablet(page, 'Products')
     await products.getByRole('button', { name: 'Order', exact: true }).click()
     for (const [name, crates_] of [['Penne', 5], ['Rice', 10]] as const) {
-      const more = products.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) }).getByRole('button', { name: '+1 crate' })
-      for (let clicks = 0; clicks < crates_; clicks++) await more.click()
+      // il primo collo si mette toccando il prodotto, gli altri con il «+»
+      await products.getByRole('button', { name: `Add ${name}`, exact: true }).click()
+      const more = products.getByRole('button', { name: `One crate more: ${name}`, exact: true }).first()
+      for (let clicks = 1; clicks < crates_; clicks++) await more.click()
     }
     await products.getByRole('button', { name: 'Review and pay' }).click()
     // 5 × 12 € di penne, 10 × 20 € di riso, e il trasporto: 1,50 € e quindici volte 0,50 €
@@ -137,7 +146,9 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
     const truck = async (): Promise<string[]> => (await twins.click('Truck', [seenAt(page, 22, 10, 1.6)], 'Truck')).read
     const dock = async (): Promise<string[]> => (await twins.click('Loading dock', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Loading dock')).read
     assert.deepEqual((await truck()).slice(0, 2), ['Truck', '8 crates are still on board: there’s no room.'])
-    assert.match((await dock())[1], /^8 crates are still on the truck: /)
+    let there = await dock()
+    saysDock(there, now, true)
+    assert.ok(there.some((line) => line.startsWith('8 crates are still on the truck: ')), there.join(' / '))
 
     // ogni volta che un posto si libera ne scende un altro: lo scaffale arriva a 80, e sul camion ne resta uno
     await twins.card(piece(now, shelf), true)
@@ -145,7 +156,9 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
     now = await twins.until('lo scaffale è pieno', done)
     assert.deepEqual([piece(now, shelf).shelves[0].units, aboard(now), goods(now)], [80, 10, all])
     assert.equal((await truck())[1], '1 crate is still on board: there’s no room.')
-    assert.match((await dock())[1], /^1 crate is still on the truck: /)
+    there = await dock()
+    saysDock(there, now, true)
+    assert.ok(there.some((line) => line.startsWith('1 crate is still on the truck: ')), there.join(' / '))
     for (const id of [shelf, rack]) saysWhatIsThere((await twins.card(piece(now, id), true)).read, piece(now, id), true)
   })
 })
@@ -181,14 +194,14 @@ test('CO-47, CO-70, CO-73, ME-57, SC-41 e SC-59: nella finestra grande, uno scaf
     saysWhatIsThere((await twins.card(piece(now, rice))).read, piece(now, rice))
 
     let read = await sale(spaghetti)
-    assert.deepEqual(read.slice(-6), ['La merce', 'Spaghetti', '30 in magazzino', 'resta senza un ripiano', 'Annulla', 'Vendi per 45 €'], read.join(' / '))
-    now = await twins.gives('«Vendi per 45 €»', () => press('Vendi per 45 €'), { do: 'furniture.sell', furniture: spaghetti, value: 4_500 })
+    assert.deepEqual(read, ['Scaffale a parete piccolo 1', 'Ti tornano', '+45,00 €', 'Pagato 150 €', '30 pezzi', 'vanno in magazzino', 'resta senza un ripiano', 'Annulla', 'Vendi per 45,00 €'])
+    now = await twins.gives('«Vendi per 45,00 €»', () => press('Vendi per 45,00 €'), { do: 'furniture.sell', furniture: spaghetti, value: 4_500 })
     assert.deepEqual([piece(now, rack).shelves[0].units, now.money.balance, goods(now)], [45, before + 4_500, all])
 
     // il latte in magazzino non ci può stare: va allo scarico
     read = await sale(milk)
-    const value = Math.floor(piece(now, milk).paid * 0.3), sellFor = `Vendi per ${euro(value)}`
-    assert.ok(read.includes('8 allo scarico') && read.at(-1) === sellFor, read.join(' / '))
+    const value = Math.floor(piece(now, milk).paid * 0.3), sellFor = `Vendi per ${euro(value, true)}`
+    assert.ok(read.join(' / ').includes('8 pezzi / vanno allo scarico') && read.at(-1) === sellFor, read.join(' / '))
     now = await twins.gives(sellFor, () => press(sellFor), { do: 'furniture.sell', furniture: milk, value })
     assert.deepEqual([crates(now).filter(Boolean), now.money.balance, goods(now)], [['fresh-milk 8'], before + 4_500 + value, all])
     assert.ok((await page.locator('header').first().innerText()).replaceAll('\u00a0', ' ').includes(euro(before + 4_500 + value)), 'il saldo in alto')
