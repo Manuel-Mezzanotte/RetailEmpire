@@ -426,7 +426,7 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Mettere un prodotto.** «Che cosa ci metti?» prende il posto della scheda: tre tessere per fila, ognuna con l'immagine, e si scorre ([e-negozio](../finestre/e-negozio.webp)). Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome, e mai sull'immagine, c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
+**SC-61 · Mettere un prodotto.** «Che cosa ci metti?» prende il posto della scheda: tre tessere per fila, ognuna con l'immagine, e si scorre ([e-negozio](../finestre/e-negozio.webp)). Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». In Magazzino › Scaffali (SC-81), dove le tessere sono più strette, è un'etichetta gialla sull'angolo dell'immagine: «ne hai 60», o il camion con 24. *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Ti tornano +45,00 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «Ti tornano 400 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 81`
 
@@ -778,7 +778,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
 | ! | Latte fresco: finito in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24) l'avviso non c'è | SQ-156, SO-44 | 1 |
-| ! | Il magazzino è pieno | 3 colli sono rimasti allo scarico. | Lo scarico | ME-36 | 1 |
+| ! | Non c'è posto per questi prodotti | 3 colli sono allo scarico: aggiungi uno scaffale. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
 | ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
 | ! | Il parcheggio è pieno | 11 auto hanno rinunciato oggi. | Il piazzale | CL-107 | 2 |
@@ -810,7 +810,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 
 «Non c'è niente in vendita» aspetta che in sala ci sia un arredo da riempire, o che il negozio sia aperto 💡. *Perché:* chi non ha ancora comprato nemmeno uno scaffale lo sa già da solo. Non c'è nemmeno quando di un prodotto già assegnato la merce è in viaggio, o qualcuno la sta portando 💡. *Perché:* è un lavoro già fatto, e quando arriva lo dice l'avviso di quel prodotto.
 
-«Il magazzino è pieno» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio. I colli che qualcuno sta già andando a prendere non contano 💡.
+«Non c'è posto per questi prodotti» arriva quando un collo allo scarico starebbe in uno scaffale del retro che c'è già, ma lì non c'è posto. Senza nemmeno uno scaffale adatto non arriva. *Perché:* chi non l'ha ancora comprato non ha un magazzino pieno, non ce l'ha proprio. 💡 Non si legge «Il magazzino è pieno». *Perché:* il posto libero può esserci, ma nei moduli di altri prodotti (ME-39), e accanto a «Libero il 32%» sembrava uno sbaglio. I colli che qualcuno sta già andando a prendere non contano 💡.
 
 **SC-132 · 💡 L'avviso e l'icona sono la stessa cosa.** Se un problema ha un'icona sul suo arredo (AS-103), avviso e icona compaiono e spariscono insieme. Fanno eccezione la fila, perché il numero sopra la cassa si vede subito e l'avviso arriva quando dura (SV-80), e le buste, perché l'avviso arriva prima che finiscano. `fase 1 · guida 7`
 
@@ -929,7 +929,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 |---|---|---|---|---|
 | Un prodotto è finito in sala, o le buste in una cassa | L'icona sopra l'arredo | «Rifornisci»; dalla fase 3 anche «Affida» | – | 1 |
 | Un prodotto è finito dappertutto, o le buste | La campana | L'avviso: si apre il prodotto, o la scheda delle buste | «Ordina» | 1 |
-| Il magazzino è pieno | La campana | L'avviso: si apre lo scarico | «Aggiungi uno scaffale» | 1 |
+| In magazzino non c'è posto per ciò che è arrivato | La campana | L'avviso: si apre lo scarico | «Aggiungi uno scaffale» | 1 |
 | C'è fila alla cassa | L'icona sopra la cassa | «Servi»; dalla fase 3 anche «Chiama un collega» | – | 1 |
 | Qualcuno esce senza comprare | Le stelle; nella fase 1 il saldo | «Rinunce»; nella fase 1 «Portami lì» accanto alla causa | «Portami lì» accanto alla causa | 1 |
 | Viene poca gente | Le stelle | «Attrattiva», già aperta sulla voce più debole | «Portami lì» | 2 |

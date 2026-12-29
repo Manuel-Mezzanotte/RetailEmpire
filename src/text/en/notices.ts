@@ -63,8 +63,8 @@ export const notices: NoticeTexts = {
   'shop.nothingToSell': { first: 'There’s nothing for sale', second: 'Assign a product and bring the goods to the sales floor.' },
   'product.missing': (missing) => ({ first: `${nameOf(missing.product).en}: none on the sales floor`, second: whatToDo(missing) }),
   'stockroom.full': ({ crates }) => ({
-    first: 'The stockroom is full',
-    second: plural(crates, '1 crate is still at the loading dock.', `${count(crates)} crates are still at the loading dock.`),
+    first: plural(crates, 'There’s no room for this product', 'There’s no room for these products'),
+    second: plural(crates, '1 crate is at the loading dock: add a rack.', `${count(crates)} crates are at the loading dock: add a rack.`),
   }),
   'truck.holding': ({ crates }) => ({
     first: plural(crates, '1 crate is still on the truck', `${count(crates)} crates are still on the truck`),

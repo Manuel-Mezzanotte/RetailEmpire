@@ -37,7 +37,7 @@ test('SC-124: dalla campana scendono gli avvisi, i più gravi per primi e poi i 
     assert.deepEqual(await rows(page), [
       ['!', 'Latte fresco: finito in sala', 'Nel retro ce n’è: rifornisci.', '11:24'],
       ['!', 'Cassa 1: non serve nessuno', '3 clienti aspettano: servi tu.', '11:21'],
-      ['!', 'Il magazzino è pieno', '2 colli sono rimasti allo scarico.', '10:40'],
+      ['!', 'Non c’è posto per questi prodotti', '2 colli sono allo scarico: aggiungi uno scaffale.', '10:40'],
       ['i', 'Sono arrivati 14 colli', '12 sono in magazzino, 2 allo scarico.', '10:40'],
       ['i', 'Il conto di venerdì è pronto', 'Utile +43,20 €', '00:00'],
     ])
@@ -139,7 +139,7 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
   await inShop(async (page) => {
     const back = page.getByRole('button', { name: 'Indietro: Avvisi' })
     const goes: readonly (readonly [string, () => Promise<unknown>])[] = [
-      ['Il magazzino è pieno', async () => page.getByRole('region', { name: 'Scarico', exact: true }).waitFor()],
+      ['Non c’è posto per questi prodotti', async () => page.getByRole('region', { name: 'Scarico', exact: true }).waitFor()],
       ['Cassa 1: non serve nessuno', async () => card(page).waitFor()],
       ['Il conto di venerdì è pronto', async () => tablet(page, 'Finanze').getByRole('heading', { name: 'Utile di venerdì, giorno 33' }).waitFor()],
       ['Sono arrivati 14 colli', async () => assert.equal(await tablet(page, 'Prodotti').locator('[aria-current]').last().innerText(), 'Magazzino')],

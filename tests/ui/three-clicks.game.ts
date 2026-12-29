@@ -35,7 +35,7 @@ test('SC-160: un prodotto finito in sala, o una fila alla cassa: un clic sull’
   })
 })
 
-test('SC-160: un prodotto finito dappertutto: la campana, l’avviso, «Ordina»; il magazzino pieno: la campana, l’avviso, «Aggiungi uno scaffale»', async () => {
+test('SC-160: un prodotto finito dappertutto: la campana, l’avviso, «Ordina»; in magazzino non c’è posto: la campana, l’avviso, «Aggiungi uno scaffale»', async () => {
   await within(3, 'rules=real&game=full-plan', async (page, click) => {
     await click(bell(page))
     await click(notice(page, 'Burro: finito in sala'))
@@ -44,7 +44,7 @@ test('SC-160: un prodotto finito dappertutto: la campana, l’avviso, «Ordina»
   })
   await within(3, 'show=full', async (page, click) => {
     await click(bell(page))
-    await click(notice(page, 'Il magazzino è pieno'))
+    await click(notice(page, 'Non c’è posto per questi prodotti'))
     await click(card(page).getByRole('button', { name: 'Aggiungi uno scaffale' }))
     await tablet(page).getByRole('button', { name: 'Magazzino' }).and(page.locator('[aria-current]')).waitFor()
   })

@@ -67,8 +67,9 @@ export const notices: NoticeTexts = {
   'shop.nothingToSell': { first: 'Non c’è niente in vendita', second: 'Assegna un prodotto e porta la merce in sala.' },
   'product.missing': (missing) => ({ first: `${nameOf(missing.product).it}: finit${endingOf(missing.product)} in sala`, second: whatToDo(missing) }),
   'stockroom.full': ({ crates }) => ({
-    first: 'Il magazzino è pieno',
-    second: plural(crates, '1 collo è rimasto allo scarico.', `${count(crates)} colli sono rimasti allo scarico.`),
+    // non «il magazzino è pieno»: di posto ce ne può essere ancora, nei moduli di altri prodotti (ME-39)
+    first: plural(crates, 'Non c’è posto per questo prodotto', 'Non c’è posto per questi prodotti'),
+    second: plural(crates, '1 collo è allo scarico: aggiungi uno scaffale.', `${count(crates)} colli sono allo scarico: aggiungi uno scaffale.`),
   }),
   'truck.holding': ({ crates }) => ({
     first: plural(crates, '1 collo è rimasto sul camion', `${count(crates)} colli sono rimasti sul camion`),
