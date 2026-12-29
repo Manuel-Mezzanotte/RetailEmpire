@@ -102,6 +102,13 @@ test('PA-30: la prima copia di una partita nuova parte appena si entra, con ciò
   await show(false)
   assert.equal(copies.length, 1)
 })
+test('PA-98: eliminato lo slot 1 da qui, la partita com’è si salva di nuovo anche se non è cambiato niente', async (t) => {
+  const { copies, keeper, show } = start(t)
+  keeper.erased()
+  assert.deepEqual({ kept: keeper.kept, behind: keeper.behind }, { kept: false, behind: true })
+  await show(false)
+  assert.equal(copies.length, 1)
+})
 test('una partita riaperta dallo slot 1 la sua copia ce l’ha già: se non cambia niente non se ne fanno', async (t) => {
   const { copies, keeper, pass, show } = start(t)
   assert.deepEqual({ kept: keeper.kept, behind: keeper.behind }, { kept: true, behind: false })

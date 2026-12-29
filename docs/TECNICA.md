@@ -389,8 +389,8 @@ Cresce con il gioco: ogni fase scrive le voci di ciò che aggiunge (SC-157…159
 **Account e partite: ciò che le finestre trovano pronto.** Tutto passa da `Saves` (`src/ui/game-page/saves.ts`): `client` fa, `state` e `view` dicono.
 
 - **Partita aperta altrove** (PA-105…107): `client.open` e `client.begin` rispondono `elsewhere`, e con `take` si continua qui; `state.elsewhere` dice che la partita è passata di là, `client.resume(play)` la riprende, `keeper.keep({ …, moves: true })` la conserva. Le finestrelle di oggi sono in `another-window.tsx`.
-- **«Elimina»** (PA-98, SC-215): la conferma mostra `view.onSite[slot - 1]` e tutte le `view.here` di quello slot; poi `client.erase({ slot, saw, copies })` con i loro codici. `changed`: la conferma si rifà.
-- **Eliminare l'account** (PA-11, PA-12): `DELETE /api/account` con la password; dopo il sì `client.wipe()` toglie da questo browser tutto ciò che è suo.
+- **«Elimina»** (PA-98, SC-215): la conferma mostra `view.onSite[slot - 1]` e tutte le `view.here` di quello slot; poi `client.erase({ slot, saw, copies })` con i loro codici. `changed`: la conferma si rifà. Se era la partita aperta, dopo il sì `keeper.erased()`.
+- **Eliminare l'account** (PA-11, PA-12): `removeAccount(player, password, client)` di `src/ui/entry/requests.ts` lo elimina dal sito e poi da questo browser.
 - **Accesso finito** (PA-122, PA-125): `state.access` è `over` o `another`; rientrato lo stesso account, `client.wake()` fa ripartire subito ciò che aspetta.
 - **Versione nuova** (SC-128): `state.build` è quella del sito, da confrontare con `NEXT_PUBLIC_BUILD`.
 

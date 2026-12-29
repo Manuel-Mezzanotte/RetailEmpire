@@ -1,8 +1,10 @@
 // Ciò che chiede al sito chi non sta ancora giocando: registrarsi, entrare, uscire (docs/tecnica/salvataggi.md, 4). Quanto si aspetta, e che
 // cosa si vede intanto, lo dice `useSite`: qui un no che la pagina si aspetta è una risposta, tutto il resto è un errore, come se il sito
 // non avesse risposto.
-import type { Player, SessionAnswer, SignInRequest, SignUpProblems, SignUpRequest } from '@/shared/account'
+import type { Player, RemoveAccountRequest, SessionAnswer, SignInRequest, SignUpProblems, SignUpRequest } from '@/shared/account'
+import type { SavesClient } from '@/save/client'
 import { PLAYER_HEADER, type SiteRefusal } from '@/shared/saves'
+import { report } from '../report'
 import type { Request } from '../site'
 
 type Reply<Answer> = { readonly answer: Answer; readonly no: null } | { readonly answer: null; readonly no: SiteRefusal; readonly seconds: number }
@@ -51,6 +53,26 @@ export const signOut = (player: Player): Request<'out' | 'another'> => async (st
   if (!no) return 'out'
   if (no.code === 'ACCOUNT_CHANGED') return 'another'
   throw unexpected(no)
+}
+
+/**
+ * «Elimina l'account», con la password riscritta (PA-12). Quando il sito ha detto di sì si toglie anche ciò che è suo in questo browser: `gone`,
+ * e si torna all'accesso. `nobody` e `another` come in `whoIsIn`: non si è eliminato niente, e nel browser resta tutto.
+ */
+export const removeAccount = (player: Player, password: string, saves: Pick<SavesClient, 'wipe'>): Request<'gone' | 'nobody' | 'another' | { readonly refused: Refused }> => async (stop) => {
+  const reply = await send('DELETE /api/account', stop, { player, body: { password } satisfies RemoveAccountRequest })
+  if (reply.no === null) {
+    // l'account non c'è già più: se il browser non riesce a togliere le copie lo si segnala, e se ne vanno dopo 90 giorni (PA-121)
+    await saves.wipe().catch(report)
+    return 'gone'
+  }
+  switch (reply.no.code) {
+    case 'AUTH_REQUIRED': return 'nobody'
+    case 'ACCOUNT_CHANGED': return 'another'
+    case 'WRONG_CREDENTIALS': return { refused: 'wrong' }
+    case 'TOO_MANY_REQUESTS': return { refused: { minutes: Math.ceil(reply.seconds / 60) } }
+    default: throw unexpected(reply.no)
+  }
 }
 
 /** Se dentro c'è ancora lui. Chiederlo conta come «uso», e allunga l'accesso (PA-09). */
