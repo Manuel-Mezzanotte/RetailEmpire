@@ -22,6 +22,7 @@ import { Avatar } from '../parts/picture'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
 import { BuildSection } from '../tablet/build-section'
+import { SettingsSection, SettingsTabs } from '../settings/section'
 import { ProductTabs } from '../tablet/products/product-tabs'
 import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
@@ -102,9 +103,9 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
             <Tablet
               bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
-              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null, manual: null }[open.section]}
+              onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: <SettingsTabs />, manual: null }[open.section]}
             >
-              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: gamePage, manual: <ManualSection /> }[open.section]}</PageGuard>
+              <PageGuard key={open.section}>{{ build: <BuildSection />, products: <ProductsSection />, finance: <FinanceSection />, settings: <SettingsSection game={gamePage} />, manual: <ManualSection /> }[open.section]}</PageGuard>
             </Tablet>
           )}
         </CameFrom>

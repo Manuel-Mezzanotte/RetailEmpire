@@ -41,6 +41,8 @@ export interface Remembered {
     /** Il reparto che si guarda nel registro, o `supplies` (SC-89). `null` è tutto. */
     readonly show: string | null
   }
+  /** Le impostazioni. Chiudendole si torna a «Partita» (SC-150). */
+  readonly settings: { readonly page: 'game' | 'sounds' }
   readonly manual: {
     /** La voce che si legge. La prima volta è «Primi passi» (SC-157). */
     readonly entry: string
@@ -67,6 +69,7 @@ export function createMemory(): Memory {
     build: { category: 'all', search: '', first: 0, of: null },
     products: { page: 'order', group: null, search: '', first: 0, modules: null, price: null },
     finance: { page: 'account', day: null, show: null },
+    settings: { page: 'game' },
     manual: { entry: 'first-steps', search: '', of: null },
     cart: { lines: [] },
     tables: { sent: null, stockroom: null, ledger: null, prices: null },

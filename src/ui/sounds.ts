@@ -1,8 +1,11 @@
 // I suoni del gioco: uno solo per tutta la pagina, perché il motore dei suoni resta acceso fra il menu e il negozio.
 import { createSounds } from '@/audio'
 import type { Sounds } from '@/shared/sounds'
+import { keptVolumes } from './settings/volumes'
 
 export const sounds: Sounds = createSounds()
+// i volumi scelti l'altra volta valgono dal primo suono (SC-155); chi prepara la pagina sul sito un browser non ce l'ha
+if (typeof window !== 'undefined') sounds.volumes(keptVolumes().now)
 
 /** Il browser è muto fino al primo clic o tasto (AS-117). Si ascoltano anche i seguenti: se il motore si è fermato, riparte. */
 export function wakeOnTouch(sounds: Sounds): () => void {

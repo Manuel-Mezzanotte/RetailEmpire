@@ -83,6 +83,29 @@ export const entry: typeof italian = {
       another: 'Update it, or try another one.',
     },
   },
+  settings: {
+    words: {
+      pages: 'Pages',
+      game: 'Game',
+      sounds: 'Sounds',
+      turnOff: ({ name }) => `Mute: ${name}`,
+      turnOn: ({ name }) => `Unmute: ${name}`,
+    },
+    buttons: { firstVolumes: 'Default volumes', allOff: 'Mute all' },
+    names: { words: { all: 'Master', notices: 'Notices', tills: 'Checkouts', door: 'Door', steps: 'Footsteps', work: 'Shelves and work', outside: 'Outside', clicks: 'Buttons' } },
+    what: {
+      words: {
+        all: 'Everything together',
+        notices: 'A problem, a new level',
+        tills: 'The scanner and each sale',
+        door: 'People coming in, opening and closing',
+        steps: 'People walking nearby',
+        work: 'Goods, crates, fridges and assembly',
+        outside: 'The truck',
+        clicks: 'Clicks and the tablet',
+      },
+    },
+  },
   notFound: {
     words: { nothingHere: 'This page doesn’t exist.' },
     buttons: { toGame: 'Go to the game' },
