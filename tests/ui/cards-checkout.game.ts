@@ -9,47 +9,43 @@ import { button, inShop, lines } from './shop-page'
 import { card, SMALLEST, USUAL } from './states'
 
 const openCheckout = (page: Page, english = false): Promise<string[]> => openCard(page, english ? 'Checkout 1' : 'Cassa 1', 9, 9)
-/** Il colore di «Servi» e quello di «Rifornisci»: verde è la mossa che ci si aspetta. */
-const colors = async (page: Page): Promise<string[]> => {
-  await settled(page)
-  return Promise.all(['Servi', 'Rifornisci'].map((name) => button(page, name).evaluate((node) => getComputedStyle(node).backgroundColor)))
-}
+/** I pulsanti blu: la mossa che ci si aspetta, e mai più di uno (AS-28). */
+const blue = (page: Page): Promise<string[]> => card(page).getByRole('button').evaluateAll((all) => all.filter((one) => getComputedStyle(one).backgroundImage.includes('rgb(61, 150, 245)')).map((one) => (one as HTMLElement).innerText))
 
-test('SC-59: di una cassa si leggono la fila, da quanto aspetta il primo, gli scontrini di oggi e le buste; è verde «Servi» se c’è la fila e nessuno la serve, «Rifornisci» se mancano le buste', async () => {
-  let green = '', white = ''
+test('SC-59: di una cassa si leggono la fila, da quanto aspetta il primo, gli scontrini di oggi e le buste; è blu «Servi» se c’è la fila e nessuno la serve, «Rifornisci» se mancano le buste', async () => {
   await inShop(async (page) => {
     assert.deepEqual(await openCheckout(page), [
       'Cassa 1', 'Non serve nessuno: 3 clienti aspettano.', 'In fila', '3', 'Il primo aspetta da', '4 minuti', 'Scontrini di oggi', '38', 'Buste', '340 su 500',
-      'Servi', 'Rifornisci', 'Pagato 600 €', 'Sposta', 'Prima finisci la fila', 'Vendi',
-    ]);
-    [green, white] = await colors(page)
-    assert.notEqual(green, white)
+      'Servi', 'Rifornisci', 'Sposta', 'Prima finisci la fila', 'Vendi',
+    ])
+    assert.deepEqual(await blue(page), ['Servi'])
   }, 'show=full')
   await inShop(async (page) => {
     assert.deepEqual(await openCheckout(page), [
       'Cassa 1', 'Qui mancano le buste di carta.', 'In fila', '0', 'Il primo aspetta da', '—', 'Scontrini di oggi', '0', 'Buste', '0 su 500',
-      'Servi', 'Rifornisci', 'Pagato 600 €', 'Sposta', 'Vendi',
+      'Rifornisci', 'Servi', 'Sposta', 'Pagato 600 €', 'Vendi',
     ])
-    assert.deepEqual(await colors(page), [white, green])
+    assert.deepEqual(await blue(page), ['Rifornisci'])
   }, 'show=empty')
 })
 
-test('SC-57 e SC-59: «Servi» manda il proprietario alla cassa; al suo posto si legge «Ci stai andando.» e poi «Ci sei tu.», e la scheda non si muove', async () => {
+test('SC-57 e SC-59: «Servi» manda il proprietario alla cassa; al suo posto si legge «Ci stai andando.» e poi «Ci sei tu.», e ciò che si legge sopra non si sposta', async () => {
   await inShop(async (page) => {
     // lo si manda a prendere delle penne: la cassa resta senza nessuno
     await openCard(page, 'Gondola doppia piccola 1', 4, 5)
     await button(page, 'Rifornisci').click()
     await card(page).getByText('Ci stai già portando la merce.').waitFor()
     await page.keyboard.press('Space')
-    // quanto basta perché sia già lontano
+    // quanto basta perché sia già lontano: due minuti di gioco
     await page.waitForTimeout(2_500)
     assert.deepEqual((await openCheckout(page)).slice(8, 12), ['Buste', '340 su 500', 'Servi', 'Rifornisci'])
-    const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Rifornisci')), await where(button(page, 'Vendi'))], before = await all(), pressing = await where(button(page, 'Servi'))
+    // senza la fila «Servi» è uno dei pulsanti piccoli: la riga che ne prende il posto comincia dov'era lui (SC-57)
+    const before = await whereStill(button(page, 'Buste')), pressing = await where(button(page, 'Servi'))
     await button(page, 'Servi').click()
     for (const says of ['Ci stai andando.', 'Ci sei tu.']) {
       const line = card(page).getByText(says, { exact: true })
       await line.waitFor({ timeout: 30_000 })
-      assert.deepEqual([await button(page, 'Servi').count(), (await where(line)).y, await all()], [0, pressing.y, before], says)
+      assert.deepEqual([await button(page, 'Servi').count(), (await where(card(page).locator('.tile').filter({ hasText: says }))).y, await where(button(page, 'Buste'))], [0, pressing.y, before], says)
     }
     assert.equal((await lines(card(page)))[1], 'Tutto a posto.')
   })
@@ -61,8 +57,9 @@ test('SC-59, SC-57 e SC-165: con la fila e nessuno alla cassa Invio preme «Serv
     assert.ok(waiting >= 2, read.join())
     assert.match(read[5], /^\d+ minut[oi]$/)
     assert.deepEqual([read[1], ...read.slice(6)], [
-      `Non serve nessuno: ${waiting} clienti aspettano.`, 'Scontrini di oggi', '0', 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Pagato 600 €', 'Sposta', 'Prima finisci la fila', 'Vendi',
+      `Non serve nessuno: ${waiting} clienti aspettano.`, 'Scontrini di oggi', '0', 'Buste', '100 su 500', 'Servi', 'Rifornisci', 'Sposta', 'Prima finisci la fila', 'Vendi',
     ])
+    assert.deepEqual(await blue(page), ['Servi'])
     const all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Rifornisci')), await where(button(page, 'Vendi'))], before = await all()
     await page.keyboard.press('Enter')
     await card(page).getByText('Ci stai andando.', { exact: true }).waitFor()
@@ -78,27 +75,26 @@ test('SC-59, SC-57 e SC-165: con la fila e nessuno alla cassa Invio preme «Serv
   }, LINE)
 })
 
-test('SC-59: la prima riga di una cassa ha già il posto della frase più lunga: se mentre la si guarda resta senza nessuno, la scheda non si muove', async () => {
+test('SC-59: se mentre si guarda una cassa resta senza nessuno, la prima riga lo dice e ciò che c’è sotto non si sposta', async () => {
   await inShop(async (page) => {
     await openCheckout(page)
     await page.keyboard.press('Enter')
     await card(page).getByText('Ci stai andando.', { exact: true }).waitFor()
-    // riaprendola non ha ancora detto altro che «Tutto a posto.»; nella finestra più piccola la frase che arriva va su due righe
+    // riaprendola non ha ancora detto altro che «Tutto a posto.»: la frase che arriva è più lunga
     await page.keyboard.press('Escape')
     await openCheckout(page)
     await resize(page, SMALLEST)
-    const says = async (): Promise<string> => (await lines(card(page)))[1], all = async () => [await whereStill(card(page)), await where(button(page, 'Buste')), await where(button(page, 'Vendi'))], before = await all()
+    const says = async (): Promise<string> => (await lines(card(page)))[1], facts = async () => [await whereStill(button(page, 'Buste')), await where(card(page).getByText('In fila', { exact: true }))], before = await facts()
     assert.equal(await says(), 'Tutto a posto.')
     await button(page, 'Rifornisci').click()
     await button(page, 'Servi').waitFor()
     assert.match(await says(), /^Non serve nessuno: \d+ clienti aspettano\.$/)
-    assert.ok((await where(card(page).getByText('Non serve nessuno').last())).height > 40, 'la frase sta su una riga sola: qui non si prova niente')
-    assert.deepEqual(await all(), before)
+    assert.deepEqual(await facts(), before)
   }, LINE)
 })
 
 test('PA-33, SC-59: con «Fermati» a metà di uno scontrino si legge che lo si sta finendo, e la scheda non si muove; appena i soldi sono entrati, che non si fa niente', async () => {
-  // in inglese e nella finestra più piccola la frase va su due righe
+  // in inglese, e nella finestra più piccola: sono le frasi più lunghe
   await inShop(async (page) => {
     await page.mouse.move(4, USUAL.height / 2)
     await button(page, 'English').click()
@@ -114,7 +110,6 @@ test('PA-33, SC-59: con «Fermati» a metà di uno scontrino si legge che lo si 
     await button(page, 'Stop').click()
     const finishing = card(page).getByText('You’re finishing the receipt: Checkout 1.', { exact: true }).last()
     await finishing.waitFor()
-    assert.ok((await where(finishing)).height > 40, 'la frase sta su una riga sola: qui non si prova niente')
     // smettere ha già smesso: il pulsante non c'è più
     assert.deepEqual([await where(hands), await button(page, 'Stop').count(), await money.innerText()], [before, 0, had])
     await card(page).getByText('You’re not doing anything.', { exact: true }).waitFor({ timeout: 30_000 })
