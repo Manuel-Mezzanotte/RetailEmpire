@@ -191,10 +191,11 @@ test('PA-45: aprendo il tablet il tempo va avanti, e lì la pausa è a portata c
     await build(page).click()
     const inside = tablet(page), time = inside.getByText(/^\S+ \d\d:\d\d$/), before = await time.innerText()
     await page.waitForFunction((then) => !document.querySelector('[role=dialog]')?.textContent?.includes(then), before, { timeout: 3_000 })
+    // qui «In pausa» non è scritto: lo dice il tasto (SC-30)
     await inside.getByRole('button', { name: 'Metti in pausa' }).click()
-    await inside.getByText('In pausa').waitFor()
+    await inside.getByRole('button', { name: 'Fai ripartire' }).waitFor()
+    assert.equal(await inside.getByText('In pausa').count(), 0)
     await page.keyboard.press('Space')
-    await inside.getByText('In pausa').waitFor({ state: 'detached' })
     await inside.getByRole('button', { name: 'Metti in pausa' }).waitFor()
   })
 })
@@ -446,13 +447,14 @@ test('SC-166: con il tablet aperto le frecce e Pag scorrono la pagina e i tasti 
     assert.equal(await picture(page), shop, 'sotto il tablet la vista si è mossa')
     assert.equal(await walls.getAttribute('aria-pressed'), 'false')
 
-    // in una casella una lettera è una lettera, e uno spazio è uno spazio
-    const search = page.getByRole('searchbox', { name: 'Cerca un arredo' })
+    // in una casella una lettera è una lettera, e uno spazio è uno spazio: fra gli arredi non si cerca più, fra i prodotti sì
+    await page.keyboard.press('2')
+    const search = page.getByRole('searchbox', { name: 'Cerca un prodotto' })
     await search.click()
     await page.keyboard.type('m 1 pw')
     assert.deepEqual([await search.inputValue(), await walls.getAttribute('aria-pressed'), await isPaused(page)], ['m 1 pw', 'false', true])
     await page.keyboard.press('Escape')
-    await tablet(page).waitFor({ state: 'detached' })
+    await tablet(page, 'Prodotti').waitFor({ state: 'detached' })
     // le combinazioni restano al browser
     for (const key of ['Control+m', 'Alt+m', 'Meta+m', 'Control+1', 'Control+Space']) await page.keyboard.press(key)
     assert.deepEqual([await walls.getAttribute('aria-pressed'), await isPaused(page), await tablet(page).count()], ['false', true, 0])
@@ -486,13 +488,13 @@ test('SC-167: dopo un clic nessun pulsante resta scelto, e con Tab si arriva a t
       if (inside) met.add(await chosen(page))
       else assert.ok(!['Muri', 'Tu', 'Tutto il negozio'].includes(await chosen(page)), 'con Tab si arriva sotto il tablet')
     }
-    for (const name of ['Costruisci', 'Metti in pausa', 'Chiudi', 'Tutto', 'Scaffali', 'Refrigerazione', 'Casse', 'Magazzino', 'Cerca un arredo', 'Cassa compatta', 'Compra']) {
+    for (const name of ['Costruisci', 'Metti in pausa', 'Chiudi', 'Tutto', 'Scaffali', 'Frigoriferi', 'Casse', 'Magazzino', 'Cassa compatta', 'Compra']) {
       assert.ok(met.has(name), `con Tab non si arriva a «${name}»: ${[...met].join(', ')}`)
     }
     // con Spazio si preme la pausa anche quando con Tab si è scelto altro
     await tabTo(page, 'Scaffali')
     await page.keyboard.press('Space')
-    await tablet(page).getByText('In pausa').waitFor()
+    await tablet(page).getByRole('button', { name: 'Fai ripartire' }).waitFor()
     assert.equal(await tablet(page).getByRole('button', { name: 'Tutto', exact: true }).getAttribute('aria-current'), 'true')
   })
 })
@@ -518,12 +520,12 @@ test('SC-207: il pizzico non ingrandisce la pagina, né sul negozio né sul tabl
 test('SC-185: la lingua cambia subito, anche a partita aperta, e ciò che era aperto resta aperto', async () => {
   await inShop(async (page) => {
     await page.keyboard.press('1')
-    await tablet(page).getByRole('button', { name: 'Refrigerazione' }).click()
+    await tablet(page).getByRole('button', { name: 'Frigoriferi' }).click()
     await page.mouse.move(4, 360)
     await button(page, 'English').click()
     const english = page.getByRole('dialog', { name: 'Build' })
     await english.waitFor()
-    assert.equal(await english.getByRole('button', { name: 'Refrigeration' }).getAttribute('aria-current'), 'true')
+    assert.equal(await english.getByRole('button', { name: 'Fridges' }).getAttribute('aria-current'), 'true')
     await english.getByRole('button', { name: 'Double-door fridge' }).waitFor()
     assert.deepEqual((await words(top(page))).slice(0, 7), ['1', '!', 'Level 12', '4 DP', '€2,450', 'Wednesday 10:00', 'Paused'])
     // anche ciò che non si vede: gli XP con la virgola delle migliaia, e il giorno
@@ -549,7 +551,7 @@ test('SC-193: se una pagina si rompe lo si legge al suo posto, con «Riprova»; 
     const before = await time.innerText()
     await page.waitForFunction((was) => ![...document.querySelectorAll('header span')].some((node) => node.textContent === was), before)
     await tablet(page).getByRole('button', { name: 'Metti in pausa' }).click()
-    await tablet(page).getByText('In pausa').waitFor()
+    await tablet(page).getByRole('button', { name: 'Fai ripartire' }).waitFor()
     await button(page, 'Riprova').click()
     await said.waitFor()
     await tablet(page).getByRole('button', { name: 'Chiudi' }).click()

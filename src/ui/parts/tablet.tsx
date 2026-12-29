@@ -10,6 +10,7 @@ import { Awning } from './awning'
 import { IconButton } from './button'
 import { useOwnFocus } from './focus'
 import { Icon } from './icon'
+import { PageGuard } from './page-guard'
 import { TileButton } from './tile'
 import { Balance, PauseButton } from './top-bar'
 
@@ -37,6 +38,7 @@ interface TabletProps<Section extends string> {
  */
 export function Tablet<Section extends string>({ sections, open, name, onSection, bar, onPause, onClose, news, pages, children }: TabletProps<Section>) {
   const { close } = useTexts(parts).words, { words } = useTexts(bars).top, box = useRef<HTMLElement>(null), outside = useRef(false)
+  const title = <h2 className="tile chosen flex h-10.5 items-center rounded-[14px] px-4 font-semibold low:h-9.5">{name}</h2>
   useOwnFocus(box)
   return (
     <div
@@ -74,7 +76,8 @@ export function Tablet<Section extends string>({ sections, open, name, onSection
         </div>
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)] gap-4 low:grid-rows-[40px_minmax(0,1fr)] low:gap-3">
           <header className="flex items-center gap-2.5 whitespace-nowrap">
-            {pages ?? <h2 className="tile chosen flex h-10.5 items-center rounded-[14px] px-4 font-semibold low:h-9.5">{name}</h2>}
+            {/* anche le categorie leggono la pagina: se si rompe resta il nome della sezione, e il gioco va avanti (SC-193) */}
+            {pages ? <PageGuard key={open} instead={() => title}>{pages}</PageGuard> : title}
             <div className="ml-auto flex items-center gap-2.5">
               {news}
               {bar && (
