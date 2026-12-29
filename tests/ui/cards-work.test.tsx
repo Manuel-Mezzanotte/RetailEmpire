@@ -14,13 +14,20 @@ import { ShelfActions } from '@/ui/cards/shelf-actions'
 import { CommandButton } from '@/ui/game/command-button'
 import { ShopContext, type ShownShop } from '@/ui/game/shop'
 
+/** Le miniature qui non si disegnano: del negozio guardano solo i colori. */
+const SHOP = { company: { main: 27, second: 24 } } as ShownShop
 const LISTED: Reason = { code: 'work.listed' }, FULL: Reason = { code: 'work.full' }
-/** I pulsanti, con come si chiamano per chi legge ad alta voce se è diverso, e poi i motivi che si vedono. */
+/**
+ * I pulsanti, con come si chiamano per chi legge ad alta voce se è diverso, e poi i motivi che si vedono. Una tessera spenta il suo motivo non lo
+ * scrive: lo dice a chi ci ferma il mouse, e a chi legge ad alta voce (SC-10). Qui sta fra parentesi quadre.
+ */
 function read(card: ReactElement): { readonly buttons: readonly string[]; readonly why: readonly string[] } {
-  const html = renderToStaticMarkup(<ShopContext value={{} as ShownShop}>{card}</ShopContext>)
+  const html = renderToStaticMarkup(<ShopContext value={SHOP}>{card}</ShopContext>)
   const buttons = [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(([, about, inside]) => {
-    const text = inside.replace(/<[^>]*>/g, ''), label = /aria-label="([^"]*)"/.exec(about)?.[1]
-    return `${label && label !== text ? `${text} (${label})` : text}${/aria-disabled="true"/.test(about) ? ', spento' : ''}`
+    const [, hidden] = /<span[^>]*data-why[^>]*hidden[^>]*>([^<]*)<\/span>/.exec(inside) ?? [], text = inside.replace(/<span[^>]*data-why.*$/, '').replace(/<[^>]*>/g, '')
+    const label = /aria-label="([^"]*)"/.exec(about)?.[1], title = /title="([^"]*)"/.exec(about)?.[1]
+    if (hidden) assert.equal(title, hidden, `«${text}»: chi ci ferma il mouse legge un’altra cosa`)
+    return `${label && label !== text ? `${text} (${label})` : text}${/aria-disabled="true"/.test(about) ? ', spento' : ''}${hidden ? ` [${hidden}]` : ''}`
   })
   // i posti tenuti per una frase non si vedono: restano fuori, perché il testo sta in un attributo
   return { buttons, why: html.replace(/<button.*?<\/button>/g, '').replace(/<[^>]*>/g, '|').split('|').filter((text) => text.trim()) }
@@ -35,17 +42,17 @@ const checkout = (serve: Reason | null, restock: Reason | null) => <CheckoutActi
 const dock = (store: Reason | null) => <Store page={{ page: 'dock', at: 0, crates: [], coming: false, can: { store } } as unknown as DockPage} />
 
 test('SC-58: un lavoro che aspetta già si legge sul suo pulsante, spento, al posto del nome; accanto non c’è un motivo, e gli altri restano accesi', () => {
-  assert.deepEqual(read(onShelf(LISTED, null)), { buttons: ['In lista (Rifornisci: In lista), spento', 'Assegna prodotto', 'Riporta in magazzino'], why: [] })
-  assert.deepEqual(read(onShelf(null, LISTED)), { buttons: ['Rifornisci', 'Assegna prodotto', 'In lista (Riporta in magazzino: In lista), spento'], why: [] })
+  assert.deepEqual(read(onShelf(LISTED, null)), { buttons: ['In lista (Rifornisci: In lista), spento', 'Cambia prodotto', 'Riporta in magazzino'], why: [] })
+  assert.deepEqual(read(onShelf(null, LISTED)), { buttons: ['Rifornisci', 'Cambia prodotto', 'In lista (Riporta in magazzino: In lista), spento [In lista]'], why: [] })
   assert.deepEqual(read(checkout(LISTED, null)), { buttons: ['In lista (Servi: In lista), spento', 'Rifornisci'], why: [] })
-  assert.deepEqual(read(checkout(null, LISTED)), { buttons: ['Servi', 'In lista (Rifornisci: In lista), spento'], why: [] })
+  assert.deepEqual(read(checkout(null, LISTED)), { buttons: ['Servi', 'In lista (Rifornisci: In lista), spento [In lista]'], why: [] })
   assert.deepEqual(read(dock(LISTED)), { buttons: ['In lista (Porta in magazzino: In lista), spento'], why: [] })
   // «Monta», come ogni pulsante che scrive il motivo accanto a sé
   assert.deepEqual(read(<CommandButton command={{ do: 'owner.work', work: { kind: 'build', furniture: 9 } }} can={LISTED}>Monta</CommandButton>), { buttons: ['In lista (Monta: In lista), spento'], why: [] })
 })
 
 test('PA-128: con dieci lavori in attesa il pulsante tiene il suo nome, è spento e si legge «La lista è piena»', () => {
-  assert.deepEqual(read(onShelf(FULL, FULL)), { buttons: ['Rifornisci, spento', 'Assegna prodotto', 'Riporta in magazzino, spento'], why: ['La lista è piena', 'La lista è piena'] })
-  assert.deepEqual(read(checkout(FULL, FULL)), { buttons: ['Servi, spento', 'Rifornisci, spento'], why: ['La lista è piena', 'La lista è piena'] })
+  assert.deepEqual(read(onShelf(FULL, FULL)), { buttons: ['Rifornisci, spento', 'Cambia prodotto', 'Riporta in magazzino, spento [La lista è piena]'], why: ['La lista è piena'] })
+  assert.deepEqual(read(checkout(FULL, FULL)), { buttons: ['Servi, spento', 'Rifornisci, spento [La lista è piena]'], why: ['La lista è piena'] })
   assert.deepEqual(read(dock(FULL)), { buttons: ['Porta in magazzino, spento'], why: ['La lista è piena'] })
 })
