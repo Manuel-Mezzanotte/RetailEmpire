@@ -258,7 +258,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Ingranaggio | – | Impostazioni | 1 |
 | «?» | – | Manuale | 1 |
 
-**SC-30 · 💡 La pausa si vede.** Nella barra sopra il negozio, accanto all'ora, si legge «In pausa», e un filo chiaro corre lungo il bordo del negozio. Nel tablet la scritta non c'è: lo dice il tasto della pausa, che diventa giallo con ▶. *Perché: nella testata del tablet ci sono anche le pagine o le categorie, e con un saldo di cinque cifre la scritta spingeva fuori la ✕.* In una partita appena aperta (PA-48), sotto la barra si legge anche «Premi Spazio per cominciare». `fase 1 · guida 14`
+**SC-30 · 💡 La pausa si vede.** Nella barra sopra il negozio, accanto all'ora, si legge «In pausa», e un filo chiaro corre lungo il bordo del negozio. Nel tablet la scritta non c'è: lo dice il tasto della pausa, che diventa giallo con ▶. *Perché: nella testata del tablet ci sono anche le pagine o le categorie, e con un saldo di cinque cifre la scritta spingeva fuori la ✕.* In una partita appena aperta (PA-48), sotto la barra si legge anche «Premi Spazio per cominciare»; mentre una finestra è aperta non c'è, e torna quando si chiude. `fase 1 · guida 14`
 
 **SC-31 · 💡 Il salvataggio si vede solo se serve.** Quando una copia resta «Da sincronizzare» (PA-103), accanto all'ingranaggio compare una nuvola sbarrata. Passandoci sopra si legge l'ora dell'ultimo salvataggio confermato. `fase 1 · guida 12 e 113`
 
@@ -584,7 +584,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-208 · 💡 Gli arredi da rivendere.** Una riga per arredo, da quello che rende di più: nome, quanto si recupera (CO-70), se è vuoto o in uso. Cliccandolo la telecamera va lì e si apre la sua scheda. *Perché: uno scaffale che non serve può pagare il prossimo ordine.* `fase 2 · guida 64 e 65`
 
-**SC-89 · Registro.** Una tessera per movimento: immagine, voce, ora, importo, saldo dopo (SO-29), sotto il nome del giorno. Le entrate sono verdi con «+», le uscite rosse con «−». In alto, fermi, entrate, uscite e differenza di oggi. Ci sono gli ultimi sette giorni; di quelli prima resta, giorno per giorno, il totale di ogni voce. Con «Mostra» si guarda un reparto solo: 💡 allora anche le tre cifre in alto sono solo sue, e sotto c'è scritto di quale. L'aspetto è in [e-altro](../finestre/e-altro.webp). `fase 1 · guida 62 · dec. 85`
+**SC-89 · Registro.** Una tessera per movimento: immagine, voce, ora, importo, saldo dopo (SO-29), sotto il nome del giorno. Di un ordine si legge quanta merce è: «Ordine · 3 prodotti, 4 colli». Le entrate sono verdi con «+», le uscite rosse con «−». In alto, fermi, entrate, uscite e differenza di oggi. Ci sono gli ultimi sette giorni; di quelli prima resta, giorno per giorno, il totale di ogni voce. Con «Mostra» si guarda un reparto solo: 💡 allora anche le tre cifre in alto sono solo sue, e sotto c'è scritto di quale. L'aspetto è in [e-altro](../finestre/e-altro.webp). `fase 1 · guida 62 · dec. 85`
 
 - **Gli scontrini vicini sono una riga sola** 💡: «9 scontrini, dalle 16:10, +18,40 €». Cliccandola si apre e si vedono uno per uno. Il gruppo finisce quando in mezzo c'è un altro movimento, o cambia il giorno. *Perché:* in una giornata sono decine, tutti uguali, e nascondono le spese. Niente si perde: SO-29 vale ancora per ogni movimento.
 
@@ -777,7 +777,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | ! | Cassa 1: senza buste | Servi dove ci sono ancora buste: Cassa 2. | La Cassa 2 | CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
-| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24) l'avviso non c'è | SQ-156, SO-44 | 1 |
+| ! | Latte fresco: finito in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24) l'avviso non c'è | SQ-156, SO-44 | 1 |
 | ! | Il magazzino è pieno | 3 colli sono rimasti allo scarico. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
 | ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
@@ -1058,7 +1058,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Arredo, a che cosa serve (SC-222) | Che cosa cambia nel negozio | 100, in una frase |
 | Voce del manuale | Una domanda e la risposta | Una pagina senza scorrere |
 
-**SC-182 · 💡 I nomi dentro le frasi.** Una frase deve andar bene con ogni prodotto e con ogni arredo, nelle due lingue. Nei messaggi il nome sta da solo, senza articolo, e i numeri sono in cifre: «Latte fresco: nessun pezzo in sala», «Cassa 2: 6 persone in fila». Le frasi degli altri capitoli prendono questa forma. Nei pensieri e nelle recensioni parla una persona, quindi l'articolo c'è: «Non trovo il latte fresco.» `fase 1 · guida 7 e 44`
+**SC-182 · 💡 I nomi dentro le frasi.** Una frase deve andar bene con ogni prodotto e con ogni arredo, nelle due lingue. Nei messaggi il nome sta da solo, senza articolo, e i numeri sono in cifre: «Latte fresco: finito in sala», «Cassa 2: 6 persone in fila». In italiano la parola che parla del prodotto si accorda con lui: «Penne: finite in sala», «Spaghetti · Troppo cari». Le frasi degli altri capitoli prendono questa forma. Nei pensieri e nelle recensioni parla una persona, quindi l'articolo c'è: «Non trovo il latte fresco.» `fase 1 · guida 7 e 44`
 
 **SC-183 · 💡 Mai una frase tagliata.** I nomi di arredi e prodotti occupano al massimo due righe e non finiscono con i puntini. Ogni pulsante e ogni titolo ha spazio per un testo più lungo di un terzo. *Perché: è quanto può crescere una frase passando da una lingua all'altra.* `fase 1 · guida 13`
 

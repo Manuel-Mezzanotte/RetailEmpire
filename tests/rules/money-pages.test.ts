@@ -63,12 +63,22 @@ test('CL-98: nel conto ogni causa è una riga, dalla più frequente, e «Portami
   assert.deepEqual([closing, without, receipts], [1, 8, 0], 'chi è uscito perché si chiudeva sta a parte, ma non ha comprato (CL-134)')
 })
 
+test('SO-29: di un ordine si dice quanti prodotti e quanti colli, con un reparto scelto solo i suoi; di uno salvato senza i suoi prodotti non si sa', () => {
+  const state = newShop(), order = (show?: string) => ledger(state, show).rows.map((row) => row.order)
+  // un collo di riso da 10, due di latte da 24 e uno di buste da 100
+  pay(state, { kind: 'goods', about: 60, lines: [line('rice', 10, 200), line('fresh-milk', 48, 60), line('paper-bags', 100, 5)], transport: 350 })
+  assert.deepEqual([order(), order('dept-pantry'), order('dept-chilled'), order('supplies')], [[{ products: 3, crates: 4 }], [{ products: 1, crates: 1 }], [{ products: 1, crates: 2 }], [{ products: 1, crates: 1 }]])
+  const { rows } = ledger(state)
+  state.money.rows = state.money.rows.map((row) => ({ ...row, lines: [] }))
+  assert.deepEqual(ledger(state).rows, [{ ...rows[0], order: null }])
+})
+
 test('SO-29: ogni movimento è una riga con ora, voce, importo e saldo dopo, anche per un reparto solo; dopo sette giorni resta il totale di ogni voce', () => {
   const state = firstDay(), { rows, choices, days } = ledger(state)
   assert.deepEqual(rows, [
-    { at: OPENING + 5_000, kind: 'sale', thing: null, amount: 760, after: 86_520 },
-    { at: OPENING, kind: 'furniture', thing: 'checkout-compact', amount: -60_000, after: 85_760 },
-    { at: OPENING, kind: 'goods', thing: null, amount: -4_240, after: 145_760 },
+    { at: OPENING + 5_000, kind: 'sale', thing: null, order: null, amount: 760, after: 86_520 },
+    { at: OPENING, kind: 'furniture', thing: 'checkout-compact', order: null, amount: -60_000, after: 85_760 },
+    { at: OPENING, kind: 'goods', thing: null, order: { products: 3, crates: 3 }, amount: -4_240, after: 145_760 },
   ], 'il più recente per primo')
   assert.deepEqual([choices, days], [['dept-pantry', 'dept-chilled', 'supplies'], []])
   // di un reparto, la sua parte: il trasporto non si divide, il saldo è quello dopo tutto il movimento, e le buste date con la spesa non sono una vendita

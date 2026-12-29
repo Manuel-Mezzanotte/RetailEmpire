@@ -40,7 +40,7 @@ test('SC-86: il conto di un giorno è un’operazione, dagli incassi all’utile
     // 14,20 + 9 + 7,80 = 31 €; i motivi, con chi è uscito perché si chiudeva, fanno gli undici di sopra
     assert.deepEqual(await lines(part(page, 'Vendite perse')), [
       'Vendite perse', '31,00 €', 'Il negozio chiudeva: 1 cliente',
-      '14,20 €', 'Latte fresco', 'Mancava', '5 clienti', 'Portami lì', '9,00 €', 'Riso', 'Prezzo alto', '3 clienti', 'Portami lì', '7,80 €', 'Pasta fresca', 'Mancava', '2 clienti', 'Portami lì',
+      '14,20 €', 'Latte fresco', 'Mancava', '5 clienti', 'Portami lì', '9,00 €', 'Riso', 'Troppo caro', '3 clienti', 'Portami lì', '7,80 €', 'Pasta fresca', 'Mancava', '2 clienti', 'Portami lì',
     ])
     // il bordo sotto dice che soldi sono (AS-28): anche la tessera con la somma è di vendite mancate, e il margine non è né entrato né uscito
     assert.deepEqual(await tablet(page).locator('section .tile').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-money'))), ['gain', 'loss', null, 'loss', 'loss', 'gain', 'missed', 'missed', 'missed', 'missed'])

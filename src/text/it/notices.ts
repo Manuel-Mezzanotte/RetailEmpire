@@ -5,6 +5,7 @@ import { format, plural } from '../format'
 import { furnitureName } from '../names'
 import type { Facts } from '../notices'
 import type { NoticeTexts } from '../sentences'
+import { endingOf } from './endings'
 
 const { money, count, hour, weekday } = format.it
 const name = (furniture: Named): string => furnitureName(furniture, 'it')
@@ -64,7 +65,7 @@ export const notices: NoticeTexts = {
     second: whatStops(bags) + whichBags(bags),
   }),
   'shop.nothingToSell': { first: 'Non c’è niente in vendita', second: 'Assegna un prodotto e porta la merce in sala.' },
-  'product.missing': (missing) => ({ first: `${nameOf(missing.product).it}: nessun pezzo in sala`, second: whatToDo(missing) }),
+  'product.missing': (missing) => ({ first: `${nameOf(missing.product).it}: finit${endingOf(missing.product)} in sala`, second: whatToDo(missing) }),
   'stockroom.full': ({ crates }) => ({
     first: 'Il magazzino è pieno',
     second: plural(crates, '1 collo è rimasto allo scarico.', `${count(crates)} colli sono rimasti allo scarico.`),

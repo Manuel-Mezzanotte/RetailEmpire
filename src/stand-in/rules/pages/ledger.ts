@@ -14,10 +14,10 @@ const RECEIPTS = [...repeat(2, 470), ...repeat(8, 270), ...repeat(16, 160), ...r
 function movesOf(day: number): Move[] {
   const start = (day - 1) * DAY
   // oggi quattordici colli di latte, gli altri giorni uno di riso, uno di latte e uno di burro; con il trasporto (ME-25)
-  const order: Move = { at: start + hours(8) + minutes(day === TODAY ? 40 : 5), kind: 'goods', thing: null, amount: day === TODAY ? -21_010 : -7_040 }
-  const sales = RECEIPTS.map((_, turn): Move => ({ at: start + hours(8) + minutes(20 + 17 * turn), kind: 'sale', thing: null, amount: RECEIPTS[(turn * 7) % RECEIPTS.length] }))
+  const order: Move = { at: start + hours(8) + minutes(day === TODAY ? 40 : 5), kind: 'goods', thing: null, order: day === TODAY ? { products: 1, crates: 14 } : { products: 3, crates: 3 }, amount: day === TODAY ? -21_010 : -7_040 }
+  const sales = RECEIPTS.map((_, turn): Move => ({ at: start + hours(8) + minutes(20 + 17 * turn), kind: 'sale', thing: null, order: null, amount: RECEIPTS[(turn * 7) % RECEIPTS.length] }))
   const furniture: Move[] = day !== 32 ? [] : [
-    { at: start + hours(15) + minutes(5), kind: 'resale', thing: 'wall-shelf-small', amount: 4_500 }, { at: start + hours(15) + minutes(6), kind: 'furniture', thing: 'gondola-small', amount: -35_000 },
+    { at: start + hours(15) + minutes(5), kind: 'resale', thing: 'wall-shelf-small', order: null, amount: 4_500 }, { at: start + hours(15) + minutes(6), kind: 'furniture', thing: 'gondola-small', order: null, amount: -35_000 },
   ]
   return [order, ...sales, ...furniture].filter((move) => move.at <= at).sort((a, b) => b.at - a.at)
 }

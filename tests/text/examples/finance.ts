@@ -40,7 +40,7 @@ export const finance: Examples<typeof texts.it> = {
   },
   ledger: {
     buttons: { show: [{ what: 'Banco frigo' }] },
-    words: { today: [{ day: 34 }], day: [{ day: 33 }], receipts: [{ receipts: 1 }, { receipts: 80 }], from: [{ at: 47_572_000 }], left: [{ after: 1_109_440 }, { after: -1_250 }] },
+    words: { today: [{ day: 34 }], day: [{ day: 33 }], receipts: [{ receipts: 1 }, { receipts: 80 }], from: [{ at: 47_572_000 }], left: [{ after: 1_109_440 }, { after: -1_250 }], ordered: [{ products: 3, crates: 4 }, { products: 1, crates: 1 }] },
   },
   prices: { words: { priceOf: [{ product: 'fresh-milk' }], less: [{ product: 'fresh-milk' }], more: [{ product: 'fresh-milk' }], toAdvised: [{ product: 'fresh-milk' }] } },
 }

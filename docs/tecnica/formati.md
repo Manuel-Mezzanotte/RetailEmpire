@@ -412,7 +412,7 @@ Ogni pagina è un file in `src/shared/pages/`. **I tipi di un giro si scrivono t
 export interface FurniturePage extends PageBase {
   readonly page: 'furniture'
   readonly id: Id; readonly model: CatalogId; readonly number: number               // «Frigorifero a due porte 1»
-  readonly says: Saying                                                             // «Burro: nessun pezzo in sala.»
+  readonly says: Saying                                                             // «Burro: finito in sala.»
   readonly coming: boolean                                                          // SC-57: «Ci stai già portando la merce.»
   readonly shelves: readonly ShelfCard[]                                            // il ripiano 1 è il primo
   readonly paid: Cents; readonly resale: Cents
@@ -474,7 +474,7 @@ export interface ShelfCard {
 | `level` | – | La finestrella di SC-29. In `sources` c'è solo ciò che dà esperienza nella fase in cui si gioca |
 | `prices` | – | L'elenco intero, reparto dopo reparto, come `order`. Non ha `can`: «Torna al consigliato» c'è se `price` è diverso da `advised`, e una cifra che non va la rifiuta `price.set` (SO-04). Il margine lo calcola la pagina con `margin(price, cost)`, da `src/shared/money.ts`, perché deve cambiare mentre si scrive |
 | `account` | `of`, il giorno; senza, oggi | Le righe di SO-34 arrivano già con il segno: ciò che toglie è sotto zero. `without` è la somma di `causes` e di `closing`. In `causes` c'è una voce per ogni motivo e prodotto, e `goTo` è il suo «Portami lì» (CL-98): il ripiano, la scheda del prodotto o, per un prezzo, `{ page: 'prices', of }`, cioè la sua riga in «Prezzi» (SC-161). `lost` è quanto valevano le loro liste, tutte insieme (CL-55); `null` se qualcuno di loro era uscito prima che si contasse, in una partita del formato 2 o di prima. `moment` è la fotografia dell'ultimo (CL-99), nel minuto `at`. Se il prodotto mancava dice il ripiano che ha guardato, `null` se in sala non ne ha uno, i pezzi in magazzino e allo scarico, e che cosa stava facendo il proprietario. Se costava troppo, il prezzo che ha visto e fino a quanto avrebbe pagato. Dopo sette giorni è `null`, come le righe del registro |
-| `ledger` | `show`, il reparto; senza, tutto | Riga per riga oggi e i sette giorni prima, poi un totale per voce e per giorno (SO-29). Con un reparto scelto ci sono solo gli scontrini e gli ordini in cui c'è qualcosa di suo, e `amount` è la sua parte; `after` è sempre il saldo dopo tutto il movimento 💡. Le buste date con la spesa non contano: valgono 0. Un giorno vecchio senza movimenti non c'è 💡. Il trasporto non si divide, e `days` è vuoto: *perché* dei giorni vecchi si tiene solo il totale di ogni voce |
+| `ledger` | `show`, il reparto; senza, tutto | Riga per riga oggi e i sette giorni prima, poi un totale per voce e per giorno (SO-29). Con un reparto scelto ci sono solo gli scontrini e gli ordini in cui c'è qualcosa di suo, e `amount` è la sua parte; `after` è sempre il saldo dopo tutto il movimento 💡. Di un ordine `order` dice quanti prodotti e quanti colli, con un reparto scelto solo i suoi: si contano dai pezzi già salvati con la riga (`lines` di `src/rules/state.ts`), quindi il formato delle partite non cambia. È `null` per gli altri movimenti, e per un ordine salvato senza i suoi pezzi: si legge «Ordine di merce». Le buste date con la spesa non contano: valgono 0. Un giorno vecchio senza movimenti non c'è 💡. Il trasporto non si divide, e `days` è vuoto: *perché* dei giorni vecchi si tiene solo il totale di ogni voce |
 | `tasks` | – | La lista dei lavori (SC-231): il primo è quello in corso, gli altri aspettano, in quest'ordine. Arriva anche vuota o con un lavoro solo; si vede da due in su. Piena ha undici voci, e può averne dodici: «Rimetti a posto» e un lavoro interrotto entrano sempre. `on` è la miniatura e il nome 💡: l'arredo che si monta o si svuota, la cassa, il prodotto che si porta. «Rifornisci» dà il prodotto se quei ripiani ne hanno uno solo, se no l'arredo. «Porta in magazzino» e «Rimetti a posto» danno quello del viaggio in corso o, se aspettano, del primo che farebbero adesso: `null` se non c'è niente da portare |
 
 **Le pagine dell'edificio** arrivano nel giro 4. I comandi che mandano sono nella sezione 2, le sagome nella 11.
@@ -499,7 +499,7 @@ export interface ShelfCard {
   - *Prima del salto* la pagina `opening` dice in `tasks` quanti sono (PA-82), compreso quello in corso. `toBuild` toglie i pacchi che nella lista faranno in tempo a essere montati.
 - **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
 - **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
-- **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «nessun pezzo in sala» sarebbe falso, se le ha la cassa accanto.
+- **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «finito in sala» sarebbe falso, se le ha la cassa accanto.
 - **`SpaceLeft` conta la merce in viaggio come già arrivata** (ME-33), nel magazzino e nella scheda dello scarico. *Perché:* è il posto su cui si può contare davvero.
 
 **La prima riga di una scheda** (SC-56) è `says`: un codice con i suoi dati, come un motivo. È una sola, e comincia dal problema. I codici sono in `src/shared/pages/saying.ts`; la frase la dà `sayCard(says, language)`, da `src/text`. Ogni giro aggiunge quelli delle sue schede.
@@ -508,7 +508,7 @@ export interface ShelfCard {
 |---|---|---|
 | `parcel.onTheWay` | `left` | «Arriva tra 2 ore» (CO-57) |
 | `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
-| `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
+| `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: finito in sala.» |
 | `bags.missing` | – | Una cassa senza buste, anche se quella accanto le ha: «Qui mancano le buste di carta.» 💡 |
 | `checkout.unserved` | `waiting`: quanti in fila | Una cassa con la fila, se nessuno la serve e nessuno ci sta andando: «Non serve nessuno: 3 clienti aspettano.» 💡 |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |

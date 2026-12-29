@@ -1,7 +1,7 @@
 // I movimenti del registro (SC-89) come si leggono: giorno per giorno, e gli scontrini uno dopo l'altro in una riga sola.
 import type { CatalogId, Cents, Time } from '@/shared/basics'
 import type { MoneyKind } from '@/shared/money'
-import type { LedgerPage, LedgerRow } from '@/shared/pages/ledger'
+import type { LedgerPage, LedgerRow, Ordered } from '@/shared/pages/ledger'
 import { dayOf } from '@/shared/slots'
 
 /** Una riga: un movimento, gli scontrini fra due altri movimenti, o il totale di una voce in un giorno più vecchio, che non ha né un'ora né un saldo. */
@@ -10,6 +10,8 @@ export interface Move {
   readonly id: string
   readonly kind: MoneyKind
   readonly thing: CatalogId | null
+  /** Di un ordine, quanta merce. */
+  readonly order: Ordered | null
   /** L'ora e il saldo sono quelli dell'ultimo movimento della riga. */
   readonly at: Time | null
   readonly amount: Cents
@@ -43,6 +45,6 @@ export function byDay({ at, rows, days }: Pick<LedgerPage, 'at' | 'rows' | 'days
   }
   return [
     ...[...all].map(([day, moves]) => ({ day, moves, ...totalsOf(moves) })),
-    ...days.map(({ day, totals }) => ({ day, moves: totals.map(({ kind, amount }): Move => ({ id: `${day} ${kind}`, kind, thing: null, at: null, amount, after: null, rows: [] })), ...totalsOf(totals) })),
+    ...days.map(({ day, totals }) => ({ day, moves: totals.map(({ kind, amount }): Move => ({ id: `${day} ${kind}`, kind, thing: null, order: null, at: null, amount, after: null, rows: [] })), ...totalsOf(totals) })),
   ]
 }

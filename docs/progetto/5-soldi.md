@@ -205,7 +205,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 |---|---|---|
 | Incassi | Tutto ciò che i clienti hanno pagato | 1 |
 | − Merce venduta | Il costo dei pezzi venduti | 1 |
-| = Margine lordo | | 1 |
+| = Margine | | 1 |
 | − Buste | Quanto erano costate quelle uscite con la spesa. Non contano nel margine dei prodotti | 1 |
 | − Trasporto | Quello degli ordini del giorno | 1 |
 | − Personale | Un settimo delle paghe, più le penali | 3 |
@@ -218,7 +218,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-77 · 💡 Quanto si conserva.** Le vendite di ogni prodotto restano giorno per giorno per 56 giorni, cioè un anno di gioco, poi settimana per settimana. I numeri ora per ora, cioè gente, fila e voci del conto, restano 28 giorni; quelli di un solo piano, reparto o prodotto 7. I totali di ogni giorno restano per sempre. *Perché: un salvataggio con ogni riga di un anno sarebbe troppo grande.* `fase 2 · guida 12, 50, 51`
 
-**SO-36 · 💡 Giorno, settimana, stagione.** Per ognuno si leggono incassi, margine lordo, utile, scontrini e scontrino medio, cioè incassi ÷ scontrini. La settimana va da lunedì a domenica; la stagione dura 14 giorni (PA-51). `fase 2 · guida 51`
+**SO-36 · 💡 Giorno, settimana, stagione.** Per ognuno si leggono incassi, margine, utile, scontrini e scontrino medio, cioè incassi ÷ scontrini. La settimana va da lunedì a domenica; la stagione dura 14 giorni (PA-51). `fase 2 · guida 51`
 
 **SO-37 · Confrontare due periodi.** Si confrontano solo periodi della stessa durata. `fase 2 · guida 51`
 
@@ -226,7 +226,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-39 · Filtrare.** Per piano, per reparto o per singolo prodotto. Scegliendo un giorno si apre il suo conto. `fase 2 · guida 51`
 
-**SO-40 · Il dettaglio di un prodotto.** Pezzi venduti, incasso, costo, margine lordo e margine di un pezzo. La redditività è il margine diviso l'incasso. Trasporto e personale restano fuori. `fase 2 · guida 51, 53`
+**SO-40 · Il dettaglio di un prodotto.** Pezzi venduti, incasso, costo, margine e margine di un pezzo. La redditività è il margine diviso l'incasso. Trasporto e personale restano fuori. `fase 2 · guida 51, 53`
 
 **SO-41 · Cercati, comprati, persi.** Per ogni prodotto si legge quanti clienti lo cercavano, quanti l'hanno comprato e perché gli altri no: mancava, costava troppo, il cliente se n'è andato prima. «Costava troppo» comprende chi non l'avrebbe preso nemmeno al prezzo consigliato (CL-149). Da ogni caso si apre la visita. `fase 2 · guida 22, 51, 53`
 
@@ -317,7 +317,7 @@ La prova riesce se la merce rubata è quella della tabella, con uno scarto del 2
 
 **SO-66 · 💡 Quanto costerà ogni giorno.** Accanto al totale di un acquisto si leggono le utenze in più al giorno. Dalla fase 3, se è una postazione, si legge anche un settimo della paga di un full-time da tre stelle, con scritto «se assumi». `fase 2 · guida 59`
 
-**SO-67 · 💡 Quante vendite servono.** Si legge anche a quanti scontrini corrisponde la spesa: il prezzo diviso il margine lordo di uno scontrino medio degli ultimi sette giorni. `fase 2 · guida 23, 59`
+**SO-67 · 💡 Quante vendite servono.** Si legge anche a quanti scontrini corrisponde la spesa: il prezzo diviso il margine di uno scontrino medio degli ultimi sette giorni. `fase 2 · guida 23, 59`
 
 **SO-68 · 💡 Fra quanto si potrà comprare.** Se i soldi non bastano si legge fra quanti giorni basteranno: ciò che manca diviso l'utile medio degli ultimi sette giorni, arrotondato per eccesso. Se l'utile non è sopra zero non si legge niente. `fase 2 · guida 63`
 
@@ -469,7 +469,7 @@ Lo stesso vale per i reparti di tutti i giorni, provati insieme a quelli che l'a
 
 **SO-E2 · Il latte in un giorno (guida 51).** 26 bottiglie vendute: incasso 41,60 €, costo 15,60 €, margine 26,00 €, 1,00 € a bottiglia, redditività 62,5%. Lo cercavano 34 clienti: 8 casi persi.
 
-**SO-E3 · Una settimana di incassi (guida 51).** 720 + 810 + 780 + 930 + 1.050 + 1.200 + 990 = 6.480 €. Scegliendo il sabato si apre un conto con 480 € di margine lordo e 100 € di utile.
+**SO-E3 · Una settimana di incassi (guida 51).** 720 + 810 + 780 + 930 + 1.050 + 1.200 + 990 = 6.480 €. Scegliendo il sabato si apre un conto con 480 € di margine e 100 € di utile.
 
 **SO-E4 · Perché il 40% di margine non basta (guida 51, 52).** La settimana di pag. 51 con i costi di pag. 52 tutti i giorni: margine 6.480 × 40% = 2.592 €; meno personale 1.680 €, spese comuni 700 € e perdite 280 €. Restano −68 €: sono in utile solo venerdì (40 €), sabato (100 €) e domenica (16 €). Con il 50% di margine la stessa settimana chiude a +580 €.
 

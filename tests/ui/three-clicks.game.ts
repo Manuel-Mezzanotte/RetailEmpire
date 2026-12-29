@@ -38,7 +38,7 @@ test('SC-160: un prodotto finito in sala, o una fila alla cassa: un clic sull’
 test('SC-160: un prodotto finito dappertutto: la campana, l’avviso, «Ordina»; il magazzino pieno: la campana, l’avviso, «Aggiungi uno scaffale»', async () => {
   await within(3, 'rules=real&game=full-plan', async (page, click) => {
     await click(bell(page))
-    await click(notice(page, 'Burro: nessun pezzo in sala'))
+    await click(notice(page, 'Burro: finito in sala'))
     await click(orderIt(page))
     await tablet(page, 'Prodotti').getByRole('button', { name: /^Paga / }).waitFor()
   })

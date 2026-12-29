@@ -51,7 +51,8 @@ export const finance = {
       lostSales: 'Vendite perse',
       noLost: 'Nessuna vendita persa.',
       missing: 'Mancava',
-      price: 'Prezzo alto',
+      // si accorda con il prodotto, che si legge subito sopra (SC-182): `words.price[endingOf(product)]`
+      price: { o: 'Troppo caro', a: 'Troppo cara', i: 'Troppo cari', e: 'Troppo care' },
       customerCount: ({ customers }: { customers: number }) => customerCount(customers),
       closing: ({ customers }: { customers: number }) => `Il negozio chiudeva: ${customerCount(customers)}`,
       // che cosa apre la tessera di un motivo, per chi legge ad alta voce
@@ -105,6 +106,9 @@ export const finance = {
       from: ({ at }: { at: Time }) => `dalle ${hour(at)}`,
       // il saldo dopo quel movimento
       left: ({ after }: { after: Cents }) => `resta ${fullMoney(after)}`,
+      // un ordine, e sotto quanta merce
+      order: 'Ordine',
+      ordered: ({ products, crates }: { products: number; crates: number }) => `${plural(products, '1 prodotto', `${count(products)} prodotti`)}, ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
       // sotto il nome di un arredo, e di un pezzo di muro
       bought: 'hai comprato',
       sold: 'hai venduto',
@@ -113,7 +117,7 @@ export const finance = {
       // al posto dell'ora, nei giorni di cui resta solo il totale di ogni voce (SO-29)
       wholeDay: 'tutto il giorno',
     },
-    // le voci (SO-17), quando sono un movimento solo e quando sono il totale di un giorno
+    // le voci (SO-17), quando sono un movimento solo e quando sono il totale di un giorno. Di un ordine che si sa quant'è grande si legge `order`
     moves: {
       words: { sale: 'Scontrino', goods: 'Ordine di merce', furniture: 'Arredo', works: 'Lavori', land: 'Terreno', resale: 'Rimborso' },
     },

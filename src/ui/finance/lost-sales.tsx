@@ -5,7 +5,7 @@ import { ChevronRight, LocateFixed, X } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountPage, Cause } from '@/shared/pages/account'
 import type { OwnerSaying } from '@/shared/pages/saying'
-import { finance, format, type Language } from '@/text'
+import { endingOf, finance, format, type Language } from '@/text'
 import { placeName } from '../cards/chosen-name'
 import { Cutout } from '../game/miniature'
 import { ProductName } from '../game/names'
@@ -89,7 +89,7 @@ function Why({ cause: one, isOpen, onOpen }: WhyProps) {
       <div className="pointer-events-none relative flex min-w-0 flex-col justify-center gap-1.25 leading-tight low:gap-0.75 narrow:gap-0.75">
         <ProductName product={product} className="strong pointer-events-auto self-start text-xl leading-tight low:text-lg narrow:text-lg" />
         <p className="flex items-center gap-1 text-muted-foreground">
-          <span>{words[cause]}<br />{words.customerCount({ customers })}</span>
+          <span>{cause === 'price' ? words.price[endingOf(product)] : words.missing}<br />{words.customerCount({ customers })}</span>
           {moment !== null && <span className="ml-auto"><Icon of={isOpen ? X : ChevronRight} size={20} bold /></span>}
         </p>
         {goal && <span className="pointer-events-auto mt-1 grid low:mt-0 narrow:mt-0"><Button size="small" icon={LocateFixed} onClick={() => controls.go(goal, from)}>{buttons.goThere}</Button></span>}
