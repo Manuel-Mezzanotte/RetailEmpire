@@ -26,7 +26,7 @@ test('SC-155: il tasto sotto un cursore spegne solo quel volume, e premuto di nu
   assert.equal(pressed(kept(NO_VOLUMES), 'notices').now.notices, 50)
 })
 
-test('SC-155, dec. 82: dopo «Tutto a zero» si riaccende una cosa sola, al suo volume, e «Generale» torna dove lo si teneva', () => {
+test('SC-155: dopo «Tutto a zero» si riaccende una cosa sola, al suo volume, e «Generale» torna dove lo si teneva', () => {
   const silent: KeptVolumes = { ...noted(kept(MINE, FIRST)), now: NO_VOLUMES }
   assert.deepEqual(pressed(silent, 'tills').now, { ...NO_VOLUMES, all: 80, tills: 25 })
   assert.deepEqual(turned(silent, 'steps', 5).now, { ...NO_VOLUMES, all: 80, steps: 5 })
