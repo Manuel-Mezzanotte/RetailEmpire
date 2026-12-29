@@ -27,9 +27,9 @@ export function Foot({ about, icon, children, can, onClick, takesFocus }: FootPr
   const id = useId(), place = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => { if (takesFocus) place.current?.querySelector('button')?.focus({ preventScroll: true }) }, [takesFocus])
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3 pb-1.5 pl-1.5 leading-tight text-muted-foreground">
+    <div className="flex min-h-10.5 items-center justify-between gap-3 pt-1 pb-0.5 pl-1.5 leading-[1.15] text-muted-foreground">
       <span id={id} className="min-w-0 text-balance">{can && can.code !== 'impossible' ? <Why>{can}</Why> : about}</span>
-      {can?.code !== 'impossible' && <span ref={place} className="inline-flex shrink-0"><BareButton tone="danger" icon={icon} off={!!can} reason={can ? id : undefined} onClick={onClick}>{children}</BareButton></span>}
+      {can?.code !== 'impossible' && <span ref={place} className="inline-flex shrink-0"><BareButton tone="danger" icon={icon} className="h-9.5 gap-2 rounded-[13px] px-3.75" off={!!can} reason={can ? id : undefined} onClick={onClick}>{children}</BareButton></span>}
     </div>
   )
 }

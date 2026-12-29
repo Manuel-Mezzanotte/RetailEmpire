@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useEffect, type ComponentProps } from 'react'
+import { use, useEffect, type ComponentProps, type ReactNode } from 'react'
 import type { PageBase, PageRequest } from '@/shared/pages'
 import { thingOf, type Subject } from '../game/controls'
 import { usePage, useShop } from '../game/shop'
@@ -17,6 +17,9 @@ export function Frame({ of, back, ...card }: FrameProps) {
   const { controls } = useShop(), from = use(CameFrom)
   return <CameFrom value={back ?? from}><Card {...card} onFind={back ? undefined : () => controls.flyTo(thingOf(of))} onClose={() => controls.close()} /></CameFrom>
 }
+
+/** Ciò che sta in fondo a una scheda, alla stessa distanza che c'è fra le tessere. */
+export const Bottom = ({ children }: { readonly children: ReactNode }) => <div className="-mt-1 flex flex-col gap-3 low:gap-2.25">{children}</div>
 
 /** Quando la cosa non c'è più arriva `null`, e la sua scheda si chiude (SC-37). */
 export function useGone(page: PageBase | null | undefined): void {

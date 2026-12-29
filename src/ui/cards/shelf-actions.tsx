@@ -14,9 +14,8 @@ import { Actions, changeProduct, takeBack as takeBackLook, type Action } from '.
 import { AtDock, Store, useWaits } from './at-dock'
 import { useChosenName } from './chosen-name'
 import { isRack, together } from './layout'
-import { QUIET_NAME } from './linked'
+import { TITLE } from './linked'
 import { NextStep, OnIt, OwnerButton } from './main-button'
-import { FEW } from './shelves'
 
 interface ShelfActionsProps {
   /** La scheda di un arredo, o uno scaffale del retro nel tablet (SC-81). `coming`: ci sta già portando la merce (SC-57). */
@@ -30,6 +29,8 @@ interface ShelfActionsProps {
   readonly onAssign: (shelves: readonly number[]) => void
   /** Si torna dall'elenco, aperto con la tastiera: si riparte dal suo pulsante. */
   readonly takesFocus: boolean
+  /** I posti vuoti aprono da soli l'elenco: «Metti un prodotto» è già scritto lì, e non serve anche un pulsante. */
+  readonly spotsOpen?: boolean
   /** «Sposta», che nella scheda è l'ultima della fila. */
   readonly move?: Action
 }
@@ -50,7 +51,7 @@ function Chosen({ page, chosen, shelves, goods }: AboutProps) {
   const isOne = product !== null && shelves.every((shelf) => shelf.product === product), after = !isOne || shelves.length > 1 || label === product ? null : label ? words.then({ product: label }) : words.thenNothing
   return (
     <div className="flex min-h-7.25 items-center gap-2.5 px-1.5 text-[19px] leading-tight">
-      {isOne ? <ProductName product={product} className={`strong ${QUIET_NAME}`} /> : <b className="strong">{name}</b>}
+      {isOne ? <ProductName product={product} className={TITLE} /> : <b className="strong">{name}</b>}
       {isOne && shelves.length > 1 && shelves.length < page.shelves.length && <Badge className="rounded-[9px] px-2.5 py-0.75 text-base leading-tight">{words.several({ shelves: shelves.length })}</Badge>}
       {after && <span className="text-base text-muted-foreground">{after}</span>}
       {isOne && goods?.product === product && goods.price && <PriceTag className="ml-auto text-lg leading-tight">{fullMoney(goods.price.price)}</PriceTag>}
@@ -72,7 +73,7 @@ function OnShow(props: AboutProps) {
         ? <OnIt>{words.bringing}</OnIt>
         : <OwnerButton command={{ do: 'owner.work', work: { kind: 'restock', furniture: page.id, shelves: chosen } }} can={restock}>{buttons.restock}</OwnerButton>}
       <Actions
-        small={page.shelves.length > FEW}
+        small={page.shelves.length > 1}
         all={[
           ...(isMissing(restock) ? [] : [changeProduct(page.model, shelves[0].label, { name: buttons.change, short: buttons.changeShort, can: assign, does: () => onAssign(chosen), takesFocus })]),
           // su un ripiano senza niente non c'è niente da riportare: la tessera non serve
@@ -85,15 +86,16 @@ function OnShow(props: AboutProps) {
 }
 
 /** Uno scaffale del retro: i suoi moduli si riempiono da soli alla consegna. Si dà loro un prodotto, e ciò che aspetta allo scarico si porta dentro. */
-function Modules({ page, dock, chosen, shelves, onAssign, takesFocus, move }: AboutProps) {
-  const { buttons } = useTexts(cards).thing, waits = useWaits(dock), assign = together(shelves, 'assign')
+function Modules({ page, dock, chosen, onAssign, takesFocus, spotsOpen = false, move }: AboutProps) {
+  const { buttons } = useTexts(cards).thing, waits = useWaits(dock)
   // senza averne scelto uno si parla di quelli che un prodotto ce l'hanno: gli altri hanno già il loro «Metti un prodotto»
-  const used = chosen.filter((shelf) => page.shelves[shelf - 1].product !== null), isAll = chosen.length === page.shelves.length, about = isAll && used.length > 0 ? used : chosen
+  const withGoods = (of: readonly number[]): readonly number[] => of.filter((shelf) => page.shelves[shelf - 1].product !== null)
+  const mine = withGoods(chosen), used = mine.length || !spotsOpen ? mine : withGoods(page.shelves.map((_, index) => index + 1)), about = used.length ? used : chosen, assign = together(about.map((shelf) => page.shelves[shelf - 1]), 'assign')
   const change = changeProduct(page.model, page.shelves[about[0] - 1].product, { name: buttons.change, short: buttons.changeShort, can: used.length > 0 ? assign : { code: 'impossible' }, does: () => onAssign(about), takesFocus })
   return (
     <>
       {waits && dock && <AtDock page={dock} />}
-      {waits && dock ? <Store page={dock} /> : used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)}>{buttons.assign}</NextStep>}
+      {waits && dock ? <Store page={dock} /> : !spotsOpen && used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)}>{buttons.assign}</NextStep>}
       <Actions all={[change, ...(move ? [move] : [])]} />
     </>
   )

@@ -21,7 +21,7 @@ import { AssignList } from './assign-list'
 import { CheckoutActions } from './checkout-actions'
 import { CheckoutFacts } from './checkout-facts'
 import { SellFoot } from './foot'
-import { Frame, useGone } from './frame'
+import { Bottom, Frame, useGone } from './frame'
 import { chosenBy, isRack } from './layout'
 import { OnIt, OwnerButton } from './main-button'
 import { OneShelf } from './one-shelf'
@@ -104,14 +104,14 @@ export function ThingCard({ of, shelf }: { readonly of: Id; readonly shelf: numb
     <Frame
       of={of} name={name} back={isCard ? null : { name, go: back }}
       bottom={page.page === 'assign' ? undefined : page.page === 'sale' ? <SaleChoices page={page} onCancel={back} /> : (
-        <div className="flex flex-col gap-3 low:gap-2.25">
+        <Bottom>
           {page.page === 'parcel' && <Build page={page} />}
           {page.page === 'checkout' && <CheckoutActions page={page} move={moving} />}
           {page.page === 'furniture' && page.shelves.length > 0
-            ? <ShelfActions page={page} dock={dock} chosen={wanted(page)} goods={goods?.page === 'product' ? goods : null} takesFocus={doing.focus === 'assign'} onAssign={(about) => start('assign', page, about)} move={moving} />
+            ? <ShelfActions spotsOpen page={page} dock={dock} chosen={wanted(page)} goods={goods?.page === 'product' ? goods : null} takesFocus={doing.focus === 'assign'} onAssign={(about) => start('assign', page, about)} move={moving} />
             : page.page !== 'checkout' && moving && <Actions all={[moving]} />}
           <SellFoot page={page} takesFocus={doing.focus === 'sale'} onClick={() => start('sale', page)} />
-        </div>
+        </Bottom>
       )}
     >
       <div ref={box} className="card-tiles">

@@ -11,7 +11,7 @@ import { PriceTag } from '../parts/amount'
 import { FillBar } from '../parts/fill-bar'
 import { Photo, Picture, Shelf } from '../parts/picture'
 import { Tile } from '../parts/tile'
-import { QUIET_NAME } from './linked'
+import { TITLE } from './linked'
 
 interface OneShelfProps {
   readonly page: FurniturePage
@@ -37,7 +37,7 @@ export function OneShelf({ page: { model, shelves: [{ product, label, units, hol
           <Shelf />
           <Cutout model={product} className="absolute bottom-5.75 left-3 h-32 w-[calc(100%-24px)] bg-left-bottom" />
           <div className="absolute top-3.5 right-4 max-w-[56%] text-[22px] leading-[1.15]">
-            <ProductName product={product} className={`strong ${QUIET_NAME}`} />
+            <ProductName product={product} className={TITLE} />
             {after && <span className="block text-base leading-tight text-muted-foreground">{after}</span>}
           </div>
           {mine?.price && <PriceTag className="absolute right-3 bottom-1.25 text-xl leading-tight">{fullMoney(mine.price.price)}</PriceTag>}

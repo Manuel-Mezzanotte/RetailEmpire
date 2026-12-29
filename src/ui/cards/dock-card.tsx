@@ -13,8 +13,8 @@ import { Icon } from '../parts/icon'
 import { Picture } from '../parts/picture'
 import { Tile } from '../parts/tile'
 import { Store } from './at-dock'
-import { Frame, useCardPage } from './frame'
-import { QUIET_NAME } from './linked'
+import { Bottom, Frame, useCardPage } from './frame'
+import { TITLE } from './linked'
 
 /** La scheda dello scarico (SC-59): i suoi posti, uno per uno, quanto ne resta in magazzino, e che cosa si può fare. */
 export function DockCard() {
@@ -26,11 +26,11 @@ export function DockCard() {
     <Frame
       of="dock" name={words.name}
       bottom={(
-        <div className="flex flex-col gap-3 low:gap-2.25">
+        <Bottom>
           {!isFirst && <Store page={page} />}
           {/* quando lo spazio manca, o sta per mancare, si va dritti dove si compra (SC-162) */}
           <div className="pb-1.5"><AddRack main={isFirst} wide /></div>
-        </div>
+        </Bottom>
       )}
     >
       {/* tre per riga e due file, come sul piazzale: la prima è quella più lontana */}
@@ -50,8 +50,8 @@ function Spot({ crate }: { readonly crate: DockSpot | null }) {
   const { dock, goods } = useTexts(cards)
   return (
     <li className="tile col-span-2! p-1.75 pb-2.5 text-center leading-[1.15]">
-      <Picture className={`mb-1.75 h-20.5 low:h-16 ${GROUND}`}>{crate && <Cutout model={crate.product} />}</Picture>
-      {crate ? <ProductName product={crate.product} className={`strong justify-center text-center leading-[1.15] ${QUIET_NAME}`} /> : <b className="strong block text-muted-foreground">{dock.words.free}</b>}
+      <Picture className={`mb-1.75 h-20.5 low:h-16 ${GROUND}`}>{crate && <Cutout model={crate.product} crate />}</Picture>
+      {crate ? <ProductName product={crate.product} className={`${TITLE} justify-center text-center leading-[1.15]`} /> : <b className="strong block text-muted-foreground">{dock.words.free}</b>}
       <span className="block text-muted-foreground">{crate ? goods.words.units({ units: crate.units }) : dock.words.emptySpot}</span>
     </li>
   )

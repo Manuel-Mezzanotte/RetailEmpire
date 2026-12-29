@@ -35,7 +35,7 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
     if (at) controls.give({ do: 'shelf.assign', furniture: page.id, shelves: page.shelves, product }, at.getBoundingClientRect(), (done) => { if (done) onDone() })
   }
   return (
-    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none low:gap-2.25">
+    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="-mb-1 flex flex-col gap-3 outline-none low:gap-2.25">
       <div className="pl-1.5">
         {/* con un ripiano solo non c'è niente da distinguere */}
         {from.shelves.length > 1 && <p className="pb-1 leading-tight text-muted-foreground">{about}</p>}

@@ -29,7 +29,7 @@ interface ShelvesProps {
 }
 
 /** Fino a quanti ripiani si vedono grandi, con il nome del prodotto. */
-export const FEW = 2
+const FEW = 2
 
 /** I ripiani di un arredo disegnati al loro posto, come nel negozio (SC-60); in magazzino sono i suoi moduli. */
 export function Shelves({ model, shelves, chosen = [], onChoose, onFill }: ShelvesProps) {
@@ -91,7 +91,7 @@ function Columns({ columns, chosen, onChoose, shelf }: ColumnsProps) {
         />
       )}
       {/* le righe sono in fila da una porta all'altra, come le mensole di un frigo; con Tab si passa dall'alto in basso, poi alla colonna accanto */}
-      <ol className="grid grid-flow-col gap-x-2.5 gap-y-2 pb-0.5" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${shown[0].length}, auto)` }}>
+      <ol className="grid grid-flow-col gap-x-2.5 gap-y-2 pb-0.5 low:gap-y-1.5" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${shown[0].length}, auto)` }}>
         {shown.flatMap((column) => column.map((number) => shelf(number, shown.length === 1)))}
       </ol>
     </Fragment>
@@ -116,7 +116,7 @@ function Shelf({ model, number, card: { product, label, units, holds, missing },
   if (!product) {
     return (
       <li value={number} className="grid">
-        <EmptySpot label={[thing.buttons.assign, place].filter(Boolean).join(', ')} chosen={isChosen} onClick={onFill ?? onChoose} className={isBig ? 'h-22 low:h-20' : 'h-11.5 gap-1.5 rounded-xl px-1.5 text-base'}>{thing.buttons.assign}</EmptySpot>
+        <EmptySpot label={[thing.buttons.assign, place].filter(Boolean).join(', ')} chosen={isChosen && !(isModule && onFill)} onClick={onFill ?? onChoose} className={isBig ? 'h-22 low:h-18' : 'h-11.5 gap-1.5 rounded-xl px-1.5 text-base low:h-9.5'}>{thing.buttons.assign}</EmptySpot>
       </li>
     )
   }
@@ -139,7 +139,7 @@ function Shelf({ model, number, card: { product, label, units, holds, missing },
     <li value={number} className="grid">
       <TileButton
         chosen={isChosen} label={about} title={name} onClick={onChoose}
-        className={cn('grid h-11.5 items-center gap-2.25 rounded-xl py-1 pr-2.75 pl-1.25 [--thick:4px]', isWide ? 'grid-cols-[44px_minmax(0,124px)_minmax(0,1fr)_auto]' : 'grid-cols-[44px_minmax(0,1fr)_auto]')}
+        className={cn('grid h-11.5 items-center low:h-9.5 gap-2.25 rounded-xl py-1 pr-2.75 pl-1.25 [--thick:4px]', isWide ? 'grid-cols-[44px_minmax(0,124px)_minmax(0,1fr)_auto]' : 'grid-cols-[44px_minmax(0,1fr)_auto]')}
       >
         <Picture tone={isChosen ? 'white' : 'plain'} className="h-full rounded-lg"><Cutout model={product} />{isChosen && <ChosenMark />}</Picture>
         {isWide && <ShortName>{name}</ShortName>}

@@ -41,7 +41,7 @@ export function Actions({ all, small = false }: ActionsProps) {
   const shown = all.filter(({ can }) => can?.code !== 'impossible')
   if (!shown.length) return null
   return (
-    <div className={cn('grid gap-2.25 pb-1.5', ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][shown.length])}>
+    <div className={cn('grid gap-2.25', ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][shown.length])}>
       {shown.map((action) => <One key={action.name} action={action} small={small || shown.length === 1} />)}
     </div>
   )

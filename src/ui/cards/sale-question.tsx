@@ -14,7 +14,7 @@ import { Button } from '../parts/button'
 import { Photo, Picture } from '../parts/picture'
 import { Tile } from '../parts/tile'
 import { isRack } from './layout'
-import { QUIET_NAME } from './linked'
+import { TITLE } from './linked'
 import { Why } from './why'
 
 /** La domanda di «Vendi», al posto della scheda (SC-62): quanto torna, dove va la merce, chi resta senza un posto (CO-71). `paid`: quanto era costato. */
@@ -85,7 +85,7 @@ function Line({ product, goods, without, isWide = false }: GoingProps & { readon
     <Tile className={isWide ? 'flex items-center gap-3.25 p-2.25' : 'col-span-3 flex items-center gap-2.75 p-1.75 pr-2'}>
       <Miniature model={product} className={isWide ? 'h-21 w-24 shrink-0' : 'h-14.5 w-15 shrink-0'} />
       <div className="min-w-0 leading-[1.15] font-semibold">
-        <ProductName product={product} className={`strong ${QUIET_NAME}`} />
+        <ProductName product={product} className={TITLE} />
         {!!goods?.stockroom && <span className="block font-normal text-muted-foreground">{words.toStockroom({ units: goods.stockroom })}</span>}
         {!!goods?.dock && <span className="block font-normal text-muted-foreground">{words.toDock({ units: goods.dock })}</span>}
         {without && <span className="block text-warning">{without}</span>}
