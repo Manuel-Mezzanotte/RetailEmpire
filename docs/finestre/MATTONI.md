@@ -58,6 +58,7 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | Pezzo | Quando | Una riga |
 |---|---|---|
 | `Miniature` | Un arredo o un prodotto nel suo riquadro. **Vuole un'altezza** | `<Miniature model="penne" className="h-24" />` |
+| `Miniature`, `Cutout` con `crate` | Il collo chiuso di quel prodotto, con la sua etichetta: la finestrella dello scarico | `<Miniature model="rice" crate className="h-20.5" />` |
 | `Cutout` | La stessa immagine da sola, dentro un `Picture` o su una mensola | `<Cutout model="rice" className="h-11" />` |
 | `Picture` | Il riquadro. `tone`: `plain`, `gain`, `loss`, `missed`, `you`, `white` sopra il giallo. **Vuole un'altezza** | `<Picture tone="you" className="h-24">…</Picture>` |
 | `Photo` | Le foto del negozio: `truck`, `crates`, `stockroom`, `line`, `sign`, `floor`, `owner`. `owner` è il proprietario scelto: lo dice `Avatar`, una volta sola, intorno al negozio | `<Picture className="h-24"><Photo of="truck" /></Picture>` |

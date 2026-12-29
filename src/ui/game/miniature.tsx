@@ -14,6 +14,8 @@ export const PicturesFrom = createContext<Pick<ShownShop, 'studio' | 'company'> 
 
 interface CutoutProps {
   readonly model: CatalogId
+  /** Il collo chiuso di quel prodotto, con la sua etichetta, al posto della confezione: com'è allo scarico. */
+  readonly crate?: boolean
   /** Più nitida, per quando è alta più di 250. */
   readonly large?: true
   /** Dove sta e quanto è alta, `absolute bottom-6 left-3 h-32`: la larghezza viene da sé. Senza, riempie il suo `Picture`. */
@@ -39,18 +41,18 @@ function widthIn(ratio: number, tilted: boolean): string {
  * mostra: a tenerlo da parte ci pensa lui (docs/tecnica/negozio-3d.md, 4.6). Il nome sta sempre scritto accanto, quindi chi legge ad alta
  * voce qui non sente niente.
  */
-export function Cutout({ model, large, className, instead }: CutoutProps) {
+export function Cutout({ model, crate = false, large, className, instead }: CutoutProps) {
   const shop = use(ShopContext), from = use(PicturesFrom) ?? shop
   if (!from) throw new Error('una miniatura sta sopra il negozio, dentro ShopView, o sotto PicturesFrom')
   const { studio, company: { main, second } } = from, language = useLanguage(), [picture, setPicture] = useState<CutOut | null>(null)
   useEffect(() => {
     let here = true
     // cambiati i colori del negozio l'indirizzo di prima non c'è più: chi lo stava ritagliando non lo aspetta più nessuno
-    studio.draw({ model }, { language, main, second, large }).then(cutOut).then((ready) => { if (here) setPicture(ready) }).catch((error: unknown) => { if (here) report(error) })
+    studio.draw(crate ? { crate: model } : { model }, { language, main, second, large }).then(cutOut).then((ready) => { if (here) setPicture(ready) }).catch((error: unknown) => { if (here) report(error) })
     return () => { here = false }
-  }, [studio, model, large, language, main, second])
+  }, [studio, model, crate, large, language, main, second])
   if (!picture) return instead ?? null
-  const tilted = !className && TILTED.includes(model)
+  const tilted = !className && !crate && TILTED.includes(model)
   const style: CSSProperties = { backgroundImage: `url("${picture.src}")`, aspectRatio: picture.ratio, ...(className ? {} : { width: widthIn(picture.ratio, tilted), rotate: tilted ? `${ANGLE}deg` : undefined }) }
   return <span aria-hidden style={style} className={cn('block bg-contain bg-center bg-no-repeat', className ?? 'absolute')} />
 }

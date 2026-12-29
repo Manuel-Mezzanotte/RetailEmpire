@@ -235,7 +235,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-144 · 💡 Numeri di corsia e lettere.** Il numero di corsia (210) prende il primo libero, e si cambia dalla scheda. Le lettere per dentro (205) scrivono il nome del negozio, che non si traduce mai. `fase 3 · guida 13`
 
-**AS-41 · Le miniature.** Nel tablet ogni arredo e ogni prodotto ha la sua, fatta con lo stesso modello che si vede nel negozio. Una famiglia di arredi ha la stessa luce e la stessa inquadratura, così si vede chi è più grande, ed è nei colori aziendali. Una confezione invece riempie il suo riquadro: di lei conta riconoscere quale è. `fase 1 · guida 101 e 103`
+**AS-41 · Le miniature.** Nel tablet ogni arredo e ogni prodotto ha la sua, fatta con lo stesso modello che si vede nel negozio. Una famiglia di arredi ha la stessa luce e la stessa inquadratura, così si vede chi è più grande, ed è nei colori aziendali. Una confezione invece riempie il suo riquadro: di lei conta riconoscere quale è. Di ogni prodotto c'è anche il collo chiuso, con la sua etichetta: è quello che si vede nella finestrella dello scarico. `fase 1 · guida 101 e 103`
 
 ---
 
