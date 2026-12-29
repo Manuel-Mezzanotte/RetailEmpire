@@ -80,7 +80,7 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
     // nella finestra più piccola la barra sta proprio dove c'erano i «Compra» in basso
     await page.setViewportSize({ width: 1152, height: 620 })
     const buys = tablet(page).getByRole('button', { name: 'Compra', exact: true }), bar = button(page, 'Esc Annulla').locator('../..'), met = new Set<string>()
-    for (let which = 0, many = 1; which < many; which++) {
+    for (let which = 0, many = 1, again = 0; which < many; which++) {
       await button(page, 'Costruisci').click()
       const buy = buys.nth(which)
       await buy.waitFor()
@@ -91,6 +91,7 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
       await buy.evaluate((node) => node.scrollIntoView({ block: 'end' }))
       const { x, y, height } = await where(buy), left = [x + 8, y + height / 2] as const
       await page.mouse.move(...left)
+      await page.evaluate('window.__presses.length = 0')
       await page.mouse.click(...left)
       // la barra compare dopo 50 millesimi: il secondo clic di una mano normale la trova già lì. Larga com'è lo è solo quando le regole
       // hanno detto quanto resta: prima è più stretta, e «Griglia» non è ancora sotto il puntatore
@@ -98,6 +99,15 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
       met.add(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.innerText.replace(/\s+/g, ' ') ?? 'altro', left))
       const grid = await button(page, 'G Griglia').getAttribute('aria-pressed')
       await page.mouse.click(...left, { clickCount: 2 })
+      const [first, second] = await page.evaluate('window.__presses.map(([time]) => time)') as [number, number]
+      if (second - first > 400) {
+        // il computer è occupato, e un secondo clic così tardi compra a ragione: si rifà con lo stesso «Compra»
+        assert.ok(++again < 6, 'fra due clic passa sempre quasi mezzo secondo: qui la prova non vale niente')
+        await close(page)
+        await open(page)
+        which--
+        continue
+      }
       await stillInHand(page, '1.500 €', `«Compra» numero ${which + 1}`)
       assert.equal(await button(page, 'G Griglia').getAttribute('aria-pressed'), grid)
       await page.keyboard.press('Escape')
