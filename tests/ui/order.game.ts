@@ -247,6 +247,43 @@ test('SC-78: fino a quattro prodotti il nastro è uno, fino a dieci sono due, po
   })
 })
 
+test('SC-78, SC-183: un nome lungo e un costo grande stanno tutti e due nella tessera, interi, a ogni misura; e quando il costo va sotto il nome, «−» e «+» restano dove sono', async () => {
+  await inOrder(async (page) => {
+    /** Le scritte del carrello tagliate con i puntini, e quelle che sporgono dalla tessera. */
+    const wrong = (): Promise<string[]> => tablet(page).evaluate((panel) => [...panel.querySelectorAll('li.tile')].flatMap((one) => [...one.querySelectorAll('button, b')]
+      .filter((node) => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX === 'hidden' || node.getBoundingClientRect().right > one.getBoundingClientRect().right + 0.5).map((node) => node.ariaLabel ?? node.textContent)))
+    for (const [at, name] of ['Latte senza lattosio', 'Latte fresco', 'Pasta fresca', 'Mozzarella'].entries()) {
+      // dodici colli costano più di 100 €
+      await add(page, name)
+      await hurry(page, button(page, `Un collo in più: ${name}`), 0.5, 11)
+      await review(page)
+      for (const size of WINDOWS) {
+        await resize(page, size)
+        assert.equal((await inCart(page)).length, at + 1)
+        assert.deepEqual(await wrong(), [], `${at + 1} prodotti a ${size.width} × ${size.height}`)
+      }
+      await button(page, 'Aggiungi prodotti').click()
+      await tiles(page).first().waitFor()
+    }
+    // a 11,40 € il collo, al nono si passano i 100 €
+    await resize(page, WINDOWS[0])
+    await review(page)
+    const less = button(page, 'Un collo in meno: Latte senza lattosio')
+    for (let crates = 12; crates > 8; crates--) await less.click()
+    await tiles(page).first().getByText('8', { exact: true }).waitFor()
+    await redrawn(page)
+    const before = await where(less)
+    await button(page, 'Un collo in più: Latte senza lattosio').click()
+    await tiles(page).first().getByText('9', { exact: true }).waitFor()
+    await tiles(page).first().getByText('102,60 €').waitFor()
+    assert.deepEqual(await where(less), before)
+    // e i pulsanti di tutte le tessere stanno in fila, anche accanto a un costo rimasto di fianco al nome
+    await tablet(page).getByRole('button', { name: 'Un collo in meno: Mozzarella' }).click({ clickCount: 9, delay: 5 })
+    const all = await Promise.all((await tablet(page).getByRole('button', { name: /^Un collo in meno/ }).all()).map(where))
+    assert.equal(new Set(all.map(({ y }) => Math.round(y))).size, 1, JSON.stringify(all))
+  }, 'rules=real&game=full-plan')
+})
+
 test('SC-78: con tanti prodotti lo scontrino si riassume per reparto, e la somma è la stessa', async () => {
   await inOrder(async (page) => {
     await resize(page, { width: 1440, height: 900 })

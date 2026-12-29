@@ -129,8 +129,8 @@ function Beware({ smaller, warnings, onKeep }: BewareProps) {
       )}
       <div className="scrolls flex min-h-0 flex-col gap-2.5 low:gap-2">
         {smaller.length > 0 && (
-          <ul className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-muted px-2.5 py-2 low:py-1.5">
-            {smaller.map((line) => <li key={line.product} className={cn('truncate', words.line(line).length > LONG_LINE && 'font-condensed')}>{words.line(line)}</li>)}
+          <ul className={cn('grid shrink-0 gap-x-3 gap-y-1 rounded-xl bg-muted px-2.5 py-2 low:py-1.5', smaller.length > 1 && 'grid-cols-2')}>
+            {smaller.map((line) => <li key={line.product} className={words.line(line).length > LONG_LINE ? 'font-condensed' : undefined}>{words.line(line)}</li>)}
           </ul>
         )}
         {warnings.length > 0 && (
@@ -147,5 +147,5 @@ function Beware({ smaller, warnings, onKeep }: BewareProps) {
     </Tile>
   )
 }
-/** «1 × Latte senza lattosio»: due per riga, da qui in su si scrive più stretto. */
+/** «1 × Latte senza lattosio»: due per riga, da qui in su si scrive più stretto; se non basta va a capo, e non si taglia (SC-183). */
 const LONG_LINE = 16

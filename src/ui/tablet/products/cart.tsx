@@ -105,8 +105,9 @@ const LOOKS = {
 function BeltTile({ line, cost, onChange, look }: LineProps & { readonly look: keyof typeof LOOKS }) {
   const { tile, name, size } = LOOKS[look]
   return (
-    <li className={cn('tile grid leading-[1.15]', tile)}>
-      <div className={cn('flex items-baseline justify-between gap-1.5', name)}><ShownName product={line.product} /><Cost of={cost} /></div>
+    <li className={cn('tile grid grid-cols-[minmax(0,1fr)] content-between leading-[1.15]', tile)}>
+      {/* «Latte senza lattosio» e «809,40 €» insieme non ci stanno: il costo va sotto, e il nome si legge intero (SC-183) */}
+      <div className={cn('flex flex-wrap items-baseline justify-between gap-x-1.5', name)}><ShownName product={line.product} /><span className="ml-auto"><Cost of={cost} /></span></div>
       <Crates size={size} line={line} cost={cost} onChange={onChange} />
     </li>
   )
