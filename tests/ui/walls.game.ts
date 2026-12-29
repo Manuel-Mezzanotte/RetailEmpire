@@ -112,6 +112,24 @@ test('SC-44: nella finestra più piccola la barra non copre i comandi della vist
   }, NEW)
 })
 
+test('CO-21: prima del clic si legge anche se un lavoro chiude una via, quanto tornerebbe e quanto resta; e cliccando lo stesso non succede niente', async () => {
+  await inShop(async (page) => {
+    await take(page, 'Muro')
+    // il portone del retro, sotto la riga 6: murato, la merce non passa più
+    const { x, y } = cell(16, 6.5)
+    await page.mouse.move(x + 3, y + 3)
+    await page.mouse.move(x, y)
+    await beside(page).getByText('Chiude la strada verso lo scarico', { exact: true }).waitFor()
+    await says(page, 'Al posto di: Ingresso o portone, non torna niente')
+    await page.mouse.click(x, y)
+    assert.equal(await bar(page).getByText(/^Mess/).count(), 0)
+    // accanto, dove si può, la stessa sagoma non ha niente da ridire
+    await front(page, 5)
+    await beside(page).getByText('Chiude la strada verso lo scarico', { exact: true }).waitFor({ state: 'detached' })
+    await balance(page, said(START))
+  }, NEW)
+})
+
 test('SC-E11: il primo giorno si mette una vetrata, e il pezzo resta in mano; demolendola torna ciò che dice la domanda', async () => {
   await inShop(async (page) => {
     await balance(page, said(START))

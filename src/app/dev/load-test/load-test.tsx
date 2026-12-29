@@ -31,7 +31,7 @@ const comma = (value: number, digits: number): string => value.toLocaleString('i
  * La scena di carico (docs/tecnica/negozio-3d.md, 10): il negozio pieno di CO-E7. «Misura tutto» lo fa andare con cinquanta clienti e scrive
  * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Con `scene=400` c'è il negozio grande con la gente finta (`50`, `100`,
  * `200`, `400`, `worst`), che cammina già da sola. Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
- * `distance`, `turn`. Con `miniatures=yes` intanto si preparano le miniature, come appena entrati in una partita. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
+ * `distance`, `turn`; e `now`, il minuto di gioco a cui è arrivato il negozio pieno. Con `miniatures=yes` intanto si preparano le miniature, come appena entrati in una partita. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
  */
 export function LoadTest() {
   const canvas = useRef<HTMLCanvasElement>(null), start = useRef<(() => void) | null>(null)
@@ -53,7 +53,8 @@ export function LoadTest() {
     // la gente finta cammina già prima di misurare: ferma al primo istante, chi per le regole è nello stesso punto si vedrebbe uno dentro l'altro
     const alive = scene === 'full' ? null : crowded(scene)
     let step = 0, beat: ReturnType<typeof setInterval> | undefined
-    world.open(alive ? { step: 0, pace: 1, ...alive.snapshot() } : stillShop('full-plan'), view).then(() => {
+    const full = stillShop('full-plan')
+    world.open(alive ? { step: 0, pace: 1, ...alive.snapshot() } : { ...full, now: asked.has('now') ? at('now', 0) * 1000 : full.now }, view).then(() => {
       setSays((before) => before.replace('carico…', 'pronto'))
       if (alive) beat = setInterval(() => { alive.advance(alive.now + STEP); world.frame({ step: ++step, pace: 1, ...alive.takeFrame() }) }, STEP)
     }).catch(problem)
