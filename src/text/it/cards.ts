@@ -84,6 +84,8 @@ export const cards = {
       thenNothing: 'poi niente',
       // un modulo del magazzino che è di un prodotto solo; gli altri prendono ciò che arriva (ME-39)
       only: 'Solo questo',
+      // è di un altro, che ci andrà quando ciò che c'è dentro sarà finito
+      onlyLater: ({ product }: { product: CatalogId }) => `Poi solo ${nameOf(product).it}`,
       // quanti ce ne stanno, dopo quanti ce ne sono
       outOf: ({ holds }: { holds: number }) => `su ${count(holds)}`,
       // «terzo ripiano a destra»; niente, se l'arredo ne ha uno solo

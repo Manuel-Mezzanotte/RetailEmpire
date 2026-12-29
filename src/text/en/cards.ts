@@ -66,6 +66,7 @@ export const cards: typeof italian = {
       then: ({ product }) => `then ${nameOf(product).en}`,
       thenNothing: 'then nothing',
       only: 'Only this',
+      onlyLater: ({ product }) => `Then only ${nameOf(product).en}`,
       outOf: ({ holds }) => `of ${count(holds)}`,
       place: placeOf,
       several: ({ shelves }) => plural(shelves, '1 shelf chosen', `${count(shelves)} shelves chosen`),

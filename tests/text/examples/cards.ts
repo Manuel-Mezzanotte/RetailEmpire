@@ -16,6 +16,7 @@ export const cards: Examples<typeof texts.it> = {
     words: {
       door: [{ door: 2 }],
       then: [{ product: 'yogurt' }],
+      onlyLater: [{ product: 'rice' }],
       several: [{ shelves: 1 }, { shelves: 5 }],
       outOf: [{ holds: 20 }, { holds: 1_000 }],
       place: [

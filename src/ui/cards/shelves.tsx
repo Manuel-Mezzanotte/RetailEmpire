@@ -124,15 +124,17 @@ function Shelf({ model, number, card: { product, label, units, holds, missing },
   }
   const name = nameOf(product)[language]
   // i pezzi di un altro prodotto restano dove sono, anche se il cartellino è già cambiato (ME-42, ME-50)
-  const after = label !== null && label !== product ? words.then({ product: label }) : label === null && !isModule ? words.thenNothing : null
+  const after = isModule || label === product ? null : label ? words.then({ product: label }) : words.thenNothing
+  // un modulo assegnato è solo per il suo prodotto; se dentro c'è ancora quello di prima, lo sarà dopo (ME-39)
+  const only = !isModule || label === null ? null : label === product ? words.only : words.onlyLater({ product: label })
   // chi legge ad alta voce sente tutto ciò che si vede: dov'è, quanti ce ne sono, se è finito, e che cosa verrà dopo
-  const about = [name, place, filled(units, holds), missing && words.finished, after].filter(Boolean).join(', ')
+  const about = [name, place, filled(units, holds), missing && words.finished, after ?? only].filter(Boolean).join(', ')
   if (isBig) {
     return (
       <li value={number} className="grid">
         <ModuleTile
-          picture={<Cutout model={product} />} name={name} units={units} holds={holds} chosen={isChosen} label={about} onClick={onChoose} className={isModule && label !== null ? 'low:h-19' : 'low:h-16.5'}
-          long={name.length + 2 * count(holds).length > ONE_LINE} amount={<><b className={cn(units === 0 && 'text-loss')}>{count(units)}</b> {words.outOf({ holds })}</>} only={isModule && label !== null ? words.only : undefined}
+          picture={<Cutout model={product} />} name={name} units={units} holds={holds} chosen={isChosen} label={about} onClick={onChoose} className={only ? 'low:h-19' : 'low:h-16.5'}
+          long={name.length + 2 * count(holds).length > ONE_LINE} amount={<><b className={cn(units === 0 && 'text-loss')}>{count(units)}</b> {words.outOf({ holds })}</>} only={only ?? undefined}
         />
       </li>
     )

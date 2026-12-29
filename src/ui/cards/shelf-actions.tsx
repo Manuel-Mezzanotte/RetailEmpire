@@ -50,7 +50,7 @@ function Chosen({ page, chosen, shelves, goods }: AboutProps) {
   // tutti lo stesso prodotto: se ne legge il nome; se no «Porta destra», «Tutti i ripiani»
   const isOne = product !== null && shelves.every((shelf) => shelf.product === product), after = !isOne || shelves.length > 1 || label === product ? null : label ? words.then({ product: label }) : words.thenNothing
   return (
-    <div className="flex min-h-7.25 items-center gap-2.5 px-1.5 text-[19px] leading-tight">
+    <div className="flex min-h-7.75 items-center gap-2.5 px-1.5 text-[19px] leading-tight">
       {isOne ? <ProductName product={product} className={TITLE} /> : <b className="strong">{name}</b>}
       {isOne && shelves.length > 1 && shelves.length < page.shelves.length && <Badge className="rounded-[9px] px-2.5 py-0.75 text-base leading-tight">{words.several({ shelves: shelves.length })}</Badge>}
       {after && <span className="text-base text-muted-foreground">{after}</span>}

@@ -41,7 +41,8 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
         {from.shelves.length > 1 && <p className="pb-1 leading-tight text-muted-foreground">{about}</p>}
         <h3 id={id} className="strong text-[23px] leading-none">{words.question}</h3>
       </div>
-      <div className="flex h-104.5 min-h-0">
+      {/* scorre solo l'elenco: in una finestra bassa si accorcia lui, se no la scheda intorno scorrerebbe anche lei e il fondo non si vedrebbe */}
+      <div className="flex h-[min(418px,calc(100vh-286px))] low:h-[min(418px,calc(100vh-268px))]">
         <Scroller>
           <ul className="grid grid-cols-3 gap-x-3.25 gap-y-3.5">
             {page.choices.map((choice) => <Choice key={choice.product} choice={choice} isNow={choice.product === page.label} onClick={() => give(choice.product)} />)}
