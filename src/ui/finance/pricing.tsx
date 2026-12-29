@@ -9,7 +9,6 @@ import type { PriceTag } from '@/shared/pages/prices'
 import { finance, format } from '@/text'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
-import { Button } from '../parts/button'
 import { TileButton } from '../parts/tile'
 import { centsOf, less, more } from './written'
 
@@ -49,17 +48,6 @@ export function usePricing(items: readonly Priced[]): Pricing {
       controls.give({ do: 'price.set', product: item.product, price }, place, (done) => { if (!done) setDraft((now) => (now?.product === item.product && now.sent === price ? null : now)) })
     },
   }
-}
-
-/** Il consigliato. Il pulsante che ci torna c'è solo se il prezzo è un altro (SC-82), e sta alla sua sinistra: le cifre restano in colonna. */
-export function Advised({ item, pricing: { valid, give } }: { readonly item: Priced; readonly pricing: Pricing }) {
-  const box = useRef<HTMLSpanElement>(null), { fullMoney } = format[useLanguage()], { buttons } = useTexts(finance).prices, { advised } = item
-  return (
-    <span ref={box} className="inline-flex items-center gap-3 font-normal">
-      {valid(item) !== advised && <Button tone="quiet" size="small" onClick={() => { if (box.current) give(item, advised, box.current.getBoundingClientRect()) }}>{buttons.advised}</Button>}
-      {fullMoney(advised)}
-    </span>
-  )
 }
 
 /** Le colonne, la cifra e i segni: in «Prezzi», e più grande nella pagina di un prodotto. */
