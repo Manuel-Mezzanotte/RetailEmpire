@@ -4,7 +4,7 @@ import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Time } from '../../shared/basics'
 import type { Beyond, WallPage } from '../../shared/pages/wall'
 import { dayOf } from '../../shared/slots'
-import { format, plural } from '../format'
+import { format, plural, thePercent } from '../format'
 import { furnitureName } from '../names'
 import { sayReason } from '../reasons'
 import type { SayingTexts, Topic } from '../sentences'
@@ -194,7 +194,7 @@ export const cards = {
       storing: 'La stai già portando dentro.',
       // sopra quanto posto resta: si parla del retro, non dello scarico
       stockroom: 'In magazzino',
-      freePart: ({ percent }: { percent: string }) => `libero il ${percent}`,
+      freePart: ({ whole }: { whole: number }) => `libero ${thePercent(whole)}`,
     },
   },
   truck: {

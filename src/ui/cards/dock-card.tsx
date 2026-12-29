@@ -3,7 +3,7 @@
 import { Truck } from 'lucide-react'
 import type { DockPage, DockSpot } from '@/shared/pages/dock'
 import type { SpaceLeft } from '@/shared/pages/stockroom'
-import { cards, format, sayCard, tablet } from '@/text'
+import { cards, sayCard, tablet } from '@/text'
 import { AddRack } from '../game/add-rack'
 import { Cutout } from '../game/miniature'
 import { ProductName } from '../game/names'
@@ -59,13 +59,13 @@ function Spot({ crate }: { readonly crate: DockSpot | null }) {
 
 /** Quanto posto resta negli scaffali del retro. La parte piena della barra è la merce. */
 function RoomInside({ room: { free, space } }: { readonly room: SpaceLeft }) {
-  const { dock } = useTexts(cards), { info, words } = useTexts(tablet).products, { percent } = format[useLanguage()]
+  const { dock } = useTexts(cards), { info, words } = useTexts(tablet).products
   if (space === 0) return <Tile className="px-4 pt-3 pb-3.5 font-semibold">{words.noRacks}</Tile>
   return (
     <Tile className="flex items-center gap-3.5 px-4 pt-3 pb-3.5">
       <b className="strong shrink-0 text-lg">{dock.words.stockroom}</b>
       <FillBar value={space - free} of={space} className="min-w-8 flex-1" />
-      <b title={info.room} className="strong shrink-0">{dock.words.freePart({ percent: percent(Math.floor((free * 100) / space) * 10) })}</b>
+      <b title={info.room} className="strong shrink-0">{dock.words.freePart({ whole: Math.floor((free * 100) / space) })}</b>
     </Tile>
   )
 }
