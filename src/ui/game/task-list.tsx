@@ -63,8 +63,10 @@ function Row({ tasks }: { readonly tasks: readonly TaskItem[] }) {
     if (dragged && press.current?.moved) sort(dragged.id, shown, middleOf(event.currentTarget))
     setDrag(null)
   }
+  // nel mezzo; nelle finestre strette, se è lunga, si ferma prima della scheda, che ci sia o no: aprendola non si muove (2 × (scheda + margini) = 908)
+  const wide = tasks.length * STEP - (STEP - SIZE)
   return (
-    <ul aria-label={words.list} className="relative h-10 shrink-0 select-none" style={{ width: tasks.length * STEP - (STEP - SIZE) }}>
+    <ul aria-label={words.list} className="relative h-10 shrink-0 select-none" style={{ width: wide, marginRight: `max(0px, ${wide + 908}px - 100vw)` }}>
       {tasks.map((task) => {
         const { id } = task, at = shown.indexOf(id), isDragged = dragged?.id === id
         return (

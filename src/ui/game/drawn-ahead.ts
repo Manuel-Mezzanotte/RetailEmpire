@@ -3,7 +3,6 @@
 // Le miniature preparate prima che servano. La prima volta che si apre una finestra ce ne sono anche trenta insieme, e disegnarle allora vuol
 // dire riquadri vuoti. Qui si fanno appena si è entrati nel negozio, una alla volta e con un respiro fra l'una e l'altra.
 import { useEffect } from 'react'
-import type { CatalogId } from '@/shared/basics'
 import type { PageBase, PageRequest } from '@/shared/pages'
 import type { BuildPage } from '@/shared/pages/build'
 import type { OrderPage } from '@/shared/pages/order'
@@ -54,8 +53,9 @@ export function drawAhead(studio: OpenShop['studio'], { main, second }: OpenShop
 /** Ciò che chi gioca può avere adesso: lo dicono «Ordina» e «Costruisci», le stesse pagine che poi le mostrano. */
 async function withinReach(shop: Pick<OpenShop, 'rules'>): Promise<Portrait[]> {
   const [order, build] = await Promise.all([read<OrderPage>(shop, { page: 'order' }), read<BuildPage>(shop, { page: 'build' })])
-  const goods = order?.items.map(({ product }) => product) ?? [], alone = (model: CatalogId): Portrait => ({ model })
-  return [...goods.map(alone), ...(build?.items.map(({ model }) => alone(model)) ?? []), ...(build?.walls.map(({ piece }) => alone(piece)) ?? []), ...goods.map((crate) => ({ crate }))]
+  // una pagina che non è arrivata, o è arrivata rotta, qui conta come vuota: lo dirà la finestra che la mostra
+  const goods = (order?.items ?? []).map(({ product }) => product), furniture = (build?.items ?? []).map(({ model }) => model), walls = (build?.walls ?? []).map(({ piece }) => piece)
+  return [...[...goods, ...furniture, ...walls].map((model) => ({ model })), ...goods.map((crate) => ({ crate }))]
 }
 
 /** Con un livello nuovo arrivano prodotti e arredi nuovi: si preparano anche loro. Quelle già pronte non si rifanno. */

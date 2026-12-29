@@ -82,8 +82,8 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           {bar && <Begin paused={bar.paused} />}
           {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
-          {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista. Con una scheda aperta sotto i 1340 il mezzo è quello di ciò che resta: se no la scheda coprirebbe «Finanze» */}
-          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 transition-[padding] duration-200 ease-out *:pointer-events-auto motion-reduce:transition-none', (isInHand(open) || isWallInHand(open)) && 'pr-3.5 pl-52 min-[1400px]:pr-52', (open.is === 'card' || open.is === 'painting') && 'max-[1339px]:pr-[446px] max-[1339px]:pl-[193px]')}>
+          {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista. Compare già al suo posto, e una scheda che si apre o si chiude non la muove: i tasti restano sotto il puntatore */}
+          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3.5 pl-52 min-[1400px]:pr-52')}>
             {!tablet && <PageGuard instead={(retry) => <BrokenRow onRetry={retry} />}><TaskList /></PageGuard>}
             {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
               <nav className="mb-3.5 flex gap-2.5">
@@ -111,7 +111,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
         </CameFrom>
         {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
         {bar && (
-          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-15 bottom-36 left-3.5 items-start low:top-13')}>
+          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
             {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
             <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
@@ -143,7 +143,7 @@ function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
   )
 }
 
-/** La scheda, o «Dipingi» (SC-51), sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. */
+/** La scheda, o «Dipingi» (SC-51), sta a destra, sotto la barra in alto (SC-02). Finché c'è, il negozio mette ciò che si guarda nel mezzo di quello che resta. Nelle finestre strette finisce sopra i pulsanti in basso, che stanno nel mezzo: se no coprirebbe «Finanze». */
 function CardPlace({ children }: { readonly children: ReactNode }) {
   const { controls } = useShop(), place = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -156,7 +156,7 @@ function CardPlace({ children }: { readonly children: ReactNode }) {
     }
   }, [controls])
   return (
-    <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 low:top-13">
+    <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 low:top-13 max-[1369px]:bottom-20">
       <div ref={place} className="flex max-h-full *:pointer-events-auto">{children}</div>
     </div>
   )

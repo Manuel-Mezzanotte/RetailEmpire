@@ -45,7 +45,7 @@ const ALONE = 'h-9.5 w-10 [--thick:5px]'
 /**
  * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, «?», sempre in quest'ordine (SC-29). Sono
  * tessere bianche sopra il negozio, senza una striscia dietro (AS-27): nello spazio fra una e l'altra si clicca il negozio. Gli XP, il giorno e
- * l'anno si leggono fermando il mouse sulla loro voce, e chi legge ad alta voce li sente: così la barra ci sta anche con i numeri più lunghi (SC-194).
+ * l'anno si leggono fermando il mouse sulla loro voce: così la barra ci sta anche con i numeri più lunghi (SC-194).
  */
 export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stateOpen = false, onPause, cloud, onSettings, onManual }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
@@ -59,7 +59,6 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
         <span data-item className={READS} title={gained ?? undefined}>
           <span>{words.level({ level })}</span>
           {xpNeeded !== null && <FillBar value={xp} of={xpNeeded} tone="plain" className="w-23" />}
-          {gained && <span className="sr-only">{gained}</span>}
         </span>
         {points > 0 && (
           <span data-item className={cn(READS, 'gap-0.5 pr-1')}>
@@ -71,7 +70,7 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
       <div className="flex items-center gap-2.25">
         <BalanceButton balance={balance} onClick={onBalance} />
         <span data-item className={READS} title={date}>
-          <span>{words.time({ minute, day })}</span><span className="sr-only">{date}</span>
+          <span>{words.time({ minute, day })}</span>
           {paused && <Paused />}
         </span>
         <StateButton isOpen={stateOpen} onClick={onState}>{words[state]}</StateButton>
