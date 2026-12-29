@@ -66,7 +66,8 @@ function setList(state: State, person: PersonState, list: readonly TaskState[]):
     beside(state).roomFreed = true
   }
   person.heading = null
-  thinkAgain(state, person, was)
+  // `null`, e non `undefined`: chi non faceva niente ha comunque cambiato lavoro, e se è «Servi» la fila se ne deve accorgere (CL-90)
+  thinkAgain(state, person, was ?? null)
 }
 
 /**
@@ -100,7 +101,7 @@ function nextOf(state: State, person: PersonState, task: TaskState): Next {
   return nextFor(state, person, task)
 }
 /** Una cassa apre appena chi la serve comincia: chi aspetta a una chiusa ci va (CL-90). */
-function tellLine(state: State, person: PersonState, was: TaskState | undefined): void {
+function tellLine(state: State, person: PersonState, was: TaskState | null): void {
   const now = taskOf(state, person)
   if (now !== was && now?.work.kind === 'serve') lookAgain(state)
 }
@@ -108,9 +109,9 @@ function tellLine(state: State, person: PersonState, was: TaskState | undefined)
 /**
  * Chi ha un incarico rifà i conti: appena glielo danno, e ogni volta che cambia la pianta. Un gesto lo lascia solo se adesso va fatto da
  * un'altra parte: chi monta un pacco spostato lo raggiunge e continua (CO-64). Se non si può più fare, l'incarico finisce (PA-38). `was`:
- * quello che era in corso, se la lista è appena cambiata.
+ * quello che era in corso, se la lista è appena cambiata; `null` se non faceva niente.
  */
-export function thinkAgain(state: State, person: PersonState, was: TaskState | undefined = taskOf(state, person)): void {
+export function thinkAgain(state: State, person: PersonState, was: TaskState | null = taskOf(state, person) ?? null): void {
   turnTo(state, person, decide(state, person))
   tellLine(state, person, was)
 }
@@ -163,5 +164,5 @@ export function wakeUp(state: State, person: PersonState): void {
     show(state, person)
   } else begin(state, person, next)
   if (person.goal !== goal) tellRoad(state, person)
-  tellLine(state, person, was)
+  tellLine(state, person, was ?? null)
 }

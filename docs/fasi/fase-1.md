@@ -43,7 +43,7 @@ La stessa divisione, un giro alla volta. Fra due codici uniti da «…» ci sono
 | 3 | Modelli | 7 | AS-79…81, 130…133 |
 | 3 | Negozio 3D | 12 | AS-41, 49, 83, 87, 89…97, 101…103, 145 |
 | 3 | Sito e tablet | 20 | PA-102, 120, 121; SC-19, 31, 82…89, 131…137, 160, 188, 231; AS-106 |
-| 4 | Regole | 12 | CO-30…35, 38, 80…113, 127, 128; SO-79 |
+| 4 | Regole | 13 | CO-30…35, 38, 80…113, 127, 128; SO-71, 79 |
 | 4 | Negozio 3D | 27 | CO-21, 22, 114…120; AS-23, 26, 56, 107…119, 135…137, 142 |
 | 4 | Sito e tablet | 35 | PA-11, 12, 14, 98, 105…108, 110, 122, 125; SC-16, 21, 26, 27, 34, 44…52, 59, 64, 128, 150, 154…159, 175, 179, 192, 215; AS-134 |
 
@@ -192,11 +192,10 @@ Il lavoro della prossima ripresa (decisioni 85, 86 e 87). Il modello è [finestr
 
 Le parole stanno in `src/text`: ognuno cambia solo le frasi delle sue finestre, e chi unisce guarda se due pezzi hanno toccato la stessa.
 
-### Che cosa manca nelle regole
+### Che cosa c'è già sotto, e che cosa manca
 
-- **Un comando nuovo per il nome** (PA-26, SC-64), per esempio `shop.name`, accanto a `shop.colors`. Lo fanno le Regole, prima del pezzo 2: controlla il nome con `shopNameProblem` di `src/shared/shop-name.ts` e avverte la scena, che oggi riscrive l'insegna solo per i colori. Va aggiunto anche in [formati.md](../tecnica/formati.md), dove la pagina `sign` dice ancora che il nome si legge e basta.
-- **Il formato dei salvataggi non cambia:** il nome è già nello stato, in `shop.name`.
-- **I volumi e lo spegnimento di uno solo** (SC-155) aspettano il ramo `first-store-sounds`.
+- **Il nome si cambia già nelle regole** (PA-26, SC-64): il comando è `shop.name`, e la scena riscrive l'insegna. La pagina `sign` dice in `can.name` perché il nome che si sta scrivendo non va bene ([formati.md](../tecnica/formati.md)). Manca solo la scheda, che è del pezzo 2.
+- **Dei volumi c'è il motore** (SC-155): i nove volumi, «Tutto a zero» e i volumi iniziali sono in `src/audio/volumes.ts`, e `sample` fa sentire la prova. Mancano la pagina, il tasto che ne spegne uno solo e rimette il numero di prima, e tenerli nel browser: li fa il pezzo 4.
 
 ### Che cosa di oggi si riusa
 

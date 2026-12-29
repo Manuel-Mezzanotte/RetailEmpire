@@ -241,6 +241,9 @@ test('CL-90: chi aspetta a una cassa chiusa va a quella in cui si comincia a ser
   assert.deepEqual([inLot(customer.cell), isInPlace(state, customer)], [[10, 9], true])
   const other = put(state, ['checkout-compact', 5, 6, E])
   toShelf(state, other, 1, PAPER_BAGS, 5)
+  // la pianta nuova sveglia tutti: qui il cliente si è già rimesso ad aspettare, e a muoverlo può essere solo «Servi»
+  pass(state, 1)
+  assert.deepEqual([isInPlace(state, customer), ownerOf(state).from, state.tasks.length], [true, null, 0])
   serve(state, other)
   until(state, () => sales(state).length === 1)
   assert.deepEqual([bagsAt(state, till), bagsAt(state, other)], [100, 4])

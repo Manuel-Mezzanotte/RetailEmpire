@@ -7,7 +7,7 @@ import type { Reason } from '../../src/shared/reasons'
 import { GoodsGame } from './goods-game'
 import { checkTablet } from './tablet-by-hand'
 
-const GAMES = 400, MOVES = 40
+const GAMES = 520, MOVES = 40
 
 /**
  * Quante volte, almeno, un pulsante spento ha letto quel motivo: quelli di ME-102 e CO-80 che nella fase 1 possono capitare. Quello della merce
