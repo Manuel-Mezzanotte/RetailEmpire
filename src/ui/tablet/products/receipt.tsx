@@ -120,7 +120,7 @@ interface BewareProps extends Pick<CheckoutProps, 'onKeep'> {
 function Beware({ smaller, warnings, onKeep }: BewareProps) {
   const { controls } = useShop(), { buttons, words } = useTexts(tablet).products
   return (
-    <Tile className="flex min-h-0 flex-col gap-3 p-2.5 leading-tight narrow:p-2">
+    <Tile className="flex min-h-0 flex-col gap-3 p-2.5 leading-tight narrow:p-2 low:gap-2.5">
       {smaller.length > 0 && (
         <div className="flex shrink-0 items-center justify-between gap-3 pl-1">
           <h3 className="strong text-balance">{words.fits}</h3>
@@ -129,7 +129,7 @@ function Beware({ smaller, warnings, onKeep }: BewareProps) {
       )}
       <div className="scrolls flex min-h-0 flex-col gap-2.5 low:gap-2">
         {smaller.length > 0 && (
-          <ul className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-muted px-2.5 py-2">
+          <ul className="grid shrink-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-muted px-2.5 py-2 low:py-1.5">
             {smaller.map((line) => <li key={line.product} className={cn('truncate', words.line(line).length > LONG_LINE && 'font-condensed')}>{words.line(line)}</li>)}
           </ul>
         )}

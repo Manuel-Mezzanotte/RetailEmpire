@@ -1,52 +1,67 @@
-// «Ordina» nel tablet: i prodotti in riquadri, il carrello, il pagamento (capitolo 8, SC-77, SC-78, SC-201).
+// «Ordina» nel tablet: i prodotti in tessere, il carrello, il pagamento (capitolo 8, SC-77, SC-78, SC-201).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
-import { resize, tabTo, where, whereStill } from './looking'
-import { balance, button, inShop, lines, tablet as anySection } from './shop-page'
+import { redrawn, resize, tabTo, where } from './looking'
+import { add, choose, departments, inCart, inOrder, names, pages, pay, receipt, review, tablet, tile, tiles } from './products-page'
+import { balance, button, lines } from './shop-page'
 
-const tablet = (page: Page): Locator => anySection(page, 'Prodotti')
-const inOrder = (run: (page: Page) => Promise<void>, how = ''): Promise<void> => inShop(async (page) => {
-  await button(page, 'Prodotti').click()
-  await whereStill(tablet(page))
-  await boxes(page).first().waitFor()
-  await run(page)
-}, how)
-const boxes = (page: Page): Locator => tablet(page).getByRole('listitem')
-const box = (page: Page, name: string): Locator => boxes(page).filter({ has: page.getByText(name, { exact: true }) })
-const add = (page: Page, name: string): Promise<void> => box(page, name).getByRole('button', { name: '+1 collo' }).click()
-const choose = (page: Page, group: string): Promise<void> => tablet(page).getByRole('navigation', { name: 'Reparti' }).getByRole('button', { name: group, exact: true }).click()
-/** I nomi dei prodotti in vista, nell'ordine in cui si leggono. */
-const shown = async (page: Page): Promise<string[]> => Promise.all((await boxes(page).all()).map(async (one) => (await lines(one)).filter((line) => !/^\d+ coll[oi]$/.test(line))[0]))
-/** Il conto, a destra del carrello, una riga per volta. */
-const bill = async (page: Page): Promise<string[]> => lines(tablet(page).locator('dl').locator('xpath=ancestor::div[contains(@class, "w-88")]'))
-const review = (page: Page): Promise<void> => tablet(page).getByRole('button', { name: 'Guarda e paga' }).click()
+const DISPENSA = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto', 'Polenta', 'Couscous']
+const BANCO = ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna', 'Mozzarella', 'Ricotta', 'Uova', 'Budino', 'Pasta fresca']
+const WINDOWS = [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]
 
-test('SC-77: a sinistra i reparti e in fondo «Materiali»; un riquadro dice i pezzi del collo, quanti ne hai già, quanti stanno arrivando e quanto costa il collo intero', async () => {
+/** La riga del carrello, in fondo a «Ordina». */
+const cartBar = (page: Page): Locator => tablet(page).getByText(/^Il carrello è vuoto\.$|^trasporto compreso$/).locator('xpath=ancestor-or-self::*[contains(@class, "tile")]')
+const inBar = (page: Page, said: string): Promise<void> => cartBar(page).getByText(said, { exact: true }).waitFor()
+/** Il reparto acceso, e a quanti punti dalla cima di ciò che scorre comincia un reparto. */
+const lit = (page: Page): Locator => departments(page).locator('[aria-current]')
+const fromTop = (thing: Locator): Promise<number> => thing.evaluate((node) => Math.round(node.getBoundingClientRect().top - (node.closest('.scrolls')?.getBoundingClientRect().top ?? NaN)))
+/** Ciò che si legge nel riquadro degli avvisi, fra lo scontrino e «Paga» (SC-201). */
+const warnings = async (page: Page): Promise<string[]> => Promise.all((await tablet(page).getByText(/: (manca|senza)|non bastano per/).all()).map((one) => one.innerText().then((text) => text.replaceAll('\u00a0', ' '))))
+const smaller = (page: Page): Locator => tablet(page).getByRole('listitem').filter({ hasText: /^\d+ × / })
+
+test('SC-77: un catalogo solo con dentro ogni reparto, e in fondo i materiali; una tessera dice i pezzi del collo, quanti ne hai già, quanti stanno arrivando e quanto costa il collo intero', async () => {
   await inOrder(async (page) => {
-    // in fondo, staccati, gli ordini già inviati: quanti sono si legge prima di aprirli
-    assert.deepEqual(await lines(tablet(page).getByRole('navigation', { name: 'Reparti' })), ['Dispensa', 'Banco frigo', 'Materiali', 'Ordini inviati', '1'])
-    assert.deepEqual(await shown(page), ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto', 'Polenta'])
-    // gli stessi numeri del disegno di SC-77
-    const wanted = { Spaghetti: ['20 pz, ne hai 12', '20,00 €'], Penne: ['24 pz, ne hai 0', '12,00 €'], Riso: ['10 pz, ne hai 4 +10', '20,00 €'], Farina: ['12 pz, ne hai 0', '6,60 €'] }, drawn = new Set<string | null>()
-    for (const [name, [have, cost]] of Object.entries(wanted)) {
-      const one = box(page, name)
-      assert.deepEqual(await lines(one), [name, have, cost, '+1 collo'])
-      drawn.add(await one.locator('[aria-hidden][style*="url("]').getAttribute('style'))
+    // l'ultimo tasto sono gli ordini già inviati: quanti sono si legge prima di aprirli
+    assert.deepEqual(await lines(departments(page)), ['Dispensa', 'Banco frigo', 'Materiali', 'Ordini inviati 1'])
+    assert.deepEqual(await names(page), [...DISPENSA, ...BANCO, 'Buste di carta'])
+    // gli stessi numeri del disegno di SC-77: il costo è quello del collo intero, e i pezzi in viaggio sono accanto a un camioncino
+    const wanted = {
+      Spaghetti: ['Spaghetti', '20,00 €', '20 pezzi, ne hai 12', 'Aggiungi'], Penne: ['Penne', '12,00 €', '24 pezzi, ne hai 0', 'Aggiungi'],
+      Riso: ['Riso', '20,00 €', '10 pezzi, ne hai 4', 'in viaggio', '10', 'Aggiungi'], Farina: ['Farina', '6,60 €', '12 pezzi, ne hai 0', 'Aggiungi'],
+      'Buste di carta': ['Buste di carta', '5,00 €', '100 pezzi, ne hai 0', 'Aggiungi'],
+    }, drawn = new Set<string | null>()
+    for (const [name, all] of Object.entries(wanted)) {
+      assert.deepEqual(await lines(tile(page, name)), all)
+      drawn.add(await tile(page, name).locator('[data-picture] [style*="url("]').first().getAttribute('style'))
     }
-    assert.equal(drawn.size, 4, 'ogni prodotto ha la sua immagine')
-    await button(page, 'Pagina dopo').click()
-    assert.deepEqual(await shown(page), ['Couscous'])
-    await choose(page, 'Banco frigo')
-    assert.deepEqual(await shown(page), ['Latte fresco', 'Latte senza lattosio', 'Yogurt', 'Burro', 'Panna', 'Mozzarella', 'Ricotta', 'Uova'])
-    await choose(page, 'Materiali')
-    assert.deepEqual(await lines(box(page, 'Buste di carta')), ['Buste di carta', '100 pz, ne hai 0', '5,00 €', '+1 collo'])
-    // la ⓘ è una sola, e si legge passandoci sopra
-    const about = tablet(page).getByRole('button', { name: 'Che cosa vuol dire: Prezzo del collo' })
-    assert.equal(await page.getByText('Il prezzo è quello di tutto il collo, non di un pezzo.').count(), 0)
-    await about.hover()
-    await page.getByText('Il prezzo è quello di tutto il collo, non di un pezzo.').waitFor()
+    assert.equal(drawn.size, 5, 'ogni prodotto ha la sua immagine')
+    // la parola «collo» nel catalogo non c'è
+    assert.doesNotMatch((await tablet(page).innerText()).replace(/\s+/g, ' '), /coll[oi]/)
   }, 'show=full')
+})
+
+test('SC-77: il tasto di un reparto porta lì, e scorrendo si accende quello che si sta guardando', async () => {
+  await inOrder(async (page) => {
+    const title = (name: string): Locator => tablet(page).getByRole('listitem').getByText(name, { exact: true }).or(tablet(page).getByRole('listitem').filter({ hasText: new RegExp(`^${name}$`) })).first()
+    assert.equal(await lit(page).innerText(), 'Dispensa')
+    await choose(page, 'Banco frigo')
+    await lit(page).getByText('Banco frigo').waitFor()
+    assert.ok(Math.abs(await fromTop(title('Banco frigo'))) < 20, `«Banco frigo» comincia a ${await fromTop(title('Banco frigo'))}`)
+    // l'ultimo è corto e non arriva in cima: si vede, ed è acceso lui
+    await choose(page, 'Materiali')
+    await lit(page).getByText('Materiali').waitFor()
+    await redrawn(page)
+    assert.equal(await lit(page).innerText(), 'Materiali')
+    const box = await where(tile(page, 'Buste di carta')), bar = await where(cartBar(page))
+    assert.ok(box.y + box.height <= bar.y + 1, 'le buste restano sotto la riga del carrello')
+    // con la rotella, fino in cima e poi di nuovo giù: si accende il reparto che si guarda
+    await tile(page, 'Buste di carta').hover()
+    await page.mouse.wheel(0, -4_000)
+    await lit(page).getByText('Dispensa').waitFor()
+    await page.mouse.wheel(0, 4_000)
+    await lit(page).getByText('Materiali').waitFor()
+  })
 })
 
 test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si svuota', async () => {
@@ -54,110 +69,174 @@ test('SC-77, SC-09: la ricerca guarda in tutti i reparti, e scelto un reparto si
     const search = tablet(page).getByRole('searchbox', { name: 'Cerca un prodotto' })
     assert.equal(await tablet(page).locator('input, select, textarea, [role=combobox], [role=checkbox]').count(), 1)
     await search.fill('LAT')
-    assert.deepEqual(await shown(page), ['Latte fresco', 'Latte senza lattosio'])
-    assert.equal(await tablet(page).getByRole('navigation', { name: 'Reparti' }).locator('[aria-current]').count(), 0)
+    assert.deepEqual(await names(page), ['Latte fresco', 'Latte senza lattosio'])
+    assert.equal(await lit(page).count(), 0)
     // vale anche il nome di un reparto: dentro ci sono tutti i suoi prodotti
     await search.fill('banco')
-    assert.equal((await shown(page)).length, 8)
+    assert.deepEqual(await names(page), BANCO)
     await search.fill('xyz')
     await tablet(page).getByText('Non c’è niente con questo nome.').waitFor()
     // Invio in una casella non compra e non apre niente
     await search.press('Enter')
     await choose(page, 'Banco frigo')
-    assert.deepEqual([await search.inputValue(), (await shown(page)).length], ['', 8])
+    await lit(page).getByText('Banco frigo').waitFor()
+    assert.deepEqual([await search.inputValue(), (await names(page)).length], ['', 20])
   })
 })
 
-test('SC-77: «+1 collo» lo mette nel carrello, che sotto dice quanti colli e quanto costano; e il pulsante resta sotto il mouse', async () => {
+test('SC-77: «Aggiungi» lascia il posto a «−», il numero e «+», e la riga in fondo dice quanti colli e quanto si paga; il «+» resta sotto il mouse', async () => {
   await inOrder(async (page) => {
-    const footer = tablet(page).locator('footer'), plus = box(page, 'Zucchero').getByRole('button', { name: '+1 collo' }), before = await where(plus)
-    assert.deepEqual(await lines(footer), ['Il carrello è vuoto.'])
-    await plus.click()
-    await footer.getByText('Carrello: 1 collo · 8,40 €').waitFor()
-    assert.deepEqual(await where(plus), before)
+    assert.deepEqual(await lines(cartBar(page)), ['Il carrello è vuoto.'])
+    const bar = await where(cartBar(page))
+    await add(page, 'Zucchero')
+    // 8,40 € la merce, e 2 € il trasporto di un ordine con un collo (ME-25)
+    await inBar(page, '10,40 €')
+    assert.deepEqual(await lines(cartBar(page)), ['Carrello', '1 prodotto, 1 collo', '10,40 €', 'trasporto compreso', 'Guarda e paga'])
+    const moved = await where(cartBar(page))
+    assert.deepEqual([moved.y, moved.height], [bar.y, bar.height], 'la riga del carrello si è mossa')
+    const plus = button(page, 'Un collo in più: Zucchero'), before = await where(plus)
     await plus.dblclick()
+    await inBar(page, '1 prodotto, 3 colli')
+    assert.deepEqual(await where(plus), before, 'il «+» è scappato da sotto il mouse')
     await add(page, 'Penne')
-    await footer.getByText('Carrello: 4 colli · 37,20 €').waitFor()
+    await inBar(page, '40,70 €')
     // finché le regole non hanno rifatto il conto si legge quello di prima: la riga non sparisce nemmeno per un attimo
-    const read = await footer.evaluate(async (row: HTMLElement) => {
+    const read = await cartBar(page).evaluate(async (row: HTMLElement) => {
       const all: string[] = [], watcher = new MutationObserver(() => { all.push(row.innerText) })
       watcher.observe(row, { childList: true, characterData: true, subtree: true })
-      row.closest('[role=dialog]')?.querySelector<HTMLElement>('li:nth-of-type(5) span > button')?.click()
-      await new Promise((done) => { setTimeout(done, 400) })
+      document.querySelector<HTMLElement>('button[aria-label="Un collo in più: Zucchero"]')?.click()
+      while (!row.innerText.includes('49,60')) await new Promise((done) => { requestAnimationFrame(done) })
       watcher.disconnect()
-      return all.map((text) => text.replaceAll('\u00a0', ' ').replace(/\n+/, ' | '))
+      return all.map((text) => text.replaceAll('\u00a0', ' ').replace(/\n+/g, ' | '))
     })
-    assert.deepEqual([...new Set(read)], ['Carrello: 5 colli · 45,60 € | Guarda e paga'])
-    // sul prodotto si legge quanti ce ne sono già
-    assert.deepEqual([await lines(box(page, 'Zucchero')), (await lines(box(page, 'Penne')))[0]], [['4 colli', 'Zucchero', '12 pz, ne hai 100', '8,40 €', '+1 collo'], '1 collo'])
+    for (const text of read) assert.match(text, /^Carrello \| 2 prodotti, [45] colli \| (40,70|49,60) € \| trasporto compreso \| Guarda e paga$/)
+    // sulla tessera si legge quanti pezzi arriveranno: 4 × 12
+    assert.deepEqual(await lines(tile(page, 'Zucchero')), ['48 pezzi', 'Zucchero', '8,40 €', '12 pezzi, ne hai 100', '4'])
+    // a 1 il «−» toglie il prodotto, e torna «Aggiungi»
+    await button(page, 'Un collo in meno: Penne').click()
+    await tile(page, 'Penne').getByText('Aggiungi', { exact: true }).waitFor()
+    await inBar(page, '1 prodotto, 4 colli')
     // non si è ancora pagato niente
     await balance(page, '2.450 €')
   })
 })
 
-test('i numeri di SC-170: con i venti prodotti del gioco le due file di riquadri, e in una finestra grande le tre, si vedono intere anche con il carrello pieno', async () => {
+test('SC-77: nella riga del carrello si vedono i primi cinque prodotti, e degli altri quanti sono', async () => {
+  await inOrder(async (page) => {
+    for (const name of DISPENSA.slice(0, 5)) await add(page, name)
+    const drawn = cartBar(page).locator('[data-picture]')
+    assert.deepEqual([await drawn.count(), await cartBar(page).getByText(/^\+\d+$/).count()], [5, 0])
+    for (const name of DISPENSA.slice(5, 8)) await add(page, name)
+    await cartBar(page).getByText('+3', { exact: true }).waitFor()
+    assert.equal(await drawn.count(), 5)
+  })
+})
+
+test('SC-170: quante tessere per fila in «Ordina», e la prima fila si vede intera anche con il carrello pieno', async () => {
   await inOrder(async (page) => {
     await add(page, 'Spaghetti')
-    for (const section of ['Prodotti', 'Costruisci'] as const) {
-      await anySection(page, 'Prodotti').or(anySection(page)).getByRole('navigation').first().getByRole('button', { name: section, exact: true }).click()
-      const panel = anySection(page, section)
-      for (const [width, height, least, rows] of [[1152, 620, 80, 2], [1280, 720, 100, 2], [1920, 1080, 130, 3]] as const) {
-        await resize(page, { width, height })
-        for (const group of section === 'Prodotti' ? ['Dispensa', 'Banco frigo'] : ['Tutto']) {
-          await panel.getByRole('navigation').getByRole('button', { name: group, exact: true }).click()
-          const about = `${section}, ${group}, ${width} × ${height}`, list = panel.getByRole('list').last()
-          const { inside, seen } = await list.evaluate((node) => ({ inside: node.parentElement?.scrollHeight ?? 0, seen: node.parentElement?.clientHeight ?? 0 }))
-          assert.ok(inside <= seen, `${about}: scorre, ${inside} su ${seen}`)
-          const { height: picture } = await where(panel.getByRole('listitem').first().locator('[aria-hidden]').first()), { height: one } = await where(panel.getByRole('listitem').first())
-          assert.ok(picture >= least && Math.floor(seen / one) === rows, `${about}: immagine ${picture}, riquadro ${one} su ${seen}`)
-        }
-      }
+    for (const [width, height, across] of [[1152, 620, 4], [1280, 720, 4], [1440, 900, 5], [1920, 1080, 7]] as const) {
+      await resize(page, { width, height })
+      const all = await Promise.all((await tiles(page).all()).slice(0, 9).map(where)), bar = await where(cartBar(page))
+      assert.equal(all.filter(({ y }) => y === all[0].y).length, across, `a ${width} × ${height}`)
+      assert.ok(all[0].y + all[0].height <= bar.y, `a ${width} × ${height} la prima fila finisce sotto il carrello`)
     }
   })
 })
 
-test('SC-78, ME-28: «Guarda e paga» mette al posto dei riquadri i colli, che si possono ancora cambiare, e il conto; «Paga» dice la cifra, ed è quella che si paga', async () => {
+test('SC-78, ME-28: «Guarda e paga» mette i colli al posto del catalogo, che si possono ancora cambiare, e lo scontrino; «Paga» dice la cifra, ed è quella che si paga', async () => {
   await inOrder(async (page) => {
     await add(page, 'Spaghetti')
     await add(page, 'Spaghetti')
     await add(page, 'Penne')
     await review(page)
-    await tablet(page).getByRole('button', { name: 'Paga 55,00 €' }).waitFor()
+    await pay(page, '55,00 €').waitFor()
     assert.equal(await tablet(page).getByRole('searchbox').count(), 0)
-    const rows = tablet(page).getByRole('list').first().getByRole('listitem')
-    assert.deepEqual(await Promise.all((await rows.all()).map(lines)), [['Spaghetti', '40 pezzi', '−1', '2 colli', '+1', '40,00 €'], ['Penne', '24 pezzi', '−1', '1 collo', '+1', '12,00 €']])
-    assert.deepEqual(await bill(page), ['Merce: 3 colli, 64 pezzi', '52,00 €', 'Trasporto', '3,00 €', 'Totale', '55,00 €', 'Dopo restano', '2.395,00 €', '3 colli arrivano alle 10:30', 'Andranno tutti in magazzino', 'Paga 55,00 €'])
+    assert.deepEqual(await inCart(page), [['Spaghetti', '40,00 €', '2', '40 pezzi'], ['Penne', '12,00 €', '1', '24 pezzi']])
+    assert.deepEqual(await receipt(page), ['Scontrino dell’ordine', '2 × Spaghetti', '40,00 €', '1 × Penne', '12,00 €', 'Trasporto', '3,00 €', 'Totale', '55,00 €', 'Dopo restano', '2.395,00 €'])
+    await tablet(page).getByText('Arriva alle 10:30', { exact: true }).waitFor()
+    await tablet(page).getByText('3 colli, in magazzino', { exact: true }).waitFor()
     // si cambiano qui: uno in più, e l'altro prodotto fino a farlo uscire
-    await button(page, '+1 collo: Spaghetti').click()
-    await button(page, '−1 collo: Penne').click()
-    await tablet(page).getByRole('button', { name: 'Paga 63,00 €' }).waitFor()
-    assert.deepEqual(await Promise.all((await rows.all()).map(lines)), [['Spaghetti', '60 pezzi', '−1', '3 colli', '+1', '60,00 €']])
-    // si torna al reparto, e il carrello è ancora quello
+    await button(page, 'Un collo in più: Spaghetti').click()
+    await button(page, 'Un collo in meno: Penne').click()
+    await pay(page, '63,00 €').waitFor()
+    assert.deepEqual(await inCart(page), [['Spaghetti', '60,00 €', '3', '60 pezzi']])
+    // si torna al catalogo, e il carrello è ancora quello
     await button(page, 'Indietro: Dispensa').click()
-    await tablet(page).getByText('Carrello: 3 colli · 60,00 €').waitFor()
+    await inBar(page, '1 prodotto, 3 colli')
     await review(page)
     // appena cambiato un collo sul pulsante c'è ancora la cifra di prima: un clic in quell'istante non paga niente (SC-07)
-    await tablet(page).getByRole('button', { name: 'Paga 63,00 €' }).waitFor()
+    await pay(page, '63,00 €').waitFor()
     await page.evaluate(async () => {
       const all = [...document.querySelectorAll('button')]
-      all.find((node) => node.ariaLabel === '+1 collo: Spaghetti')?.click()
+      all.find((node) => node.ariaLabel === 'Un collo in più: Spaghetti')?.click()
       await new Promise((done) => { setTimeout(done) })
       all.find((node) => node.textContent?.startsWith('Paga'))?.click()
     })
-    const pay = tablet(page).getByRole('button', { name: 'Paga 83,50 €' })
-    await pay.waitFor()
+    await pay(page, '83,50 €').waitFor()
     await page.waitForTimeout(400)
     await balance(page, '2.450 €')
     // un doppio clic paga una volta sola
-    await pay.dblclick()
+    await pay(page, '83,50 €').dblclick()
     await balance(page, '2.366,50 €')
-    // al posto del carrello c'è ciò che si è appena ordinato; e tornando al reparto il carrello è vuoto
+    // al posto del carrello c'è ciò che si è appena ordinato; e tornando al catalogo il carrello è vuoto
     await tablet(page).getByRole('table', { name: 'Ordini inviati' }).getByText('Spaghetti · 4 colli').waitFor()
     await choose(page, 'Dispensa')
     await tablet(page).getByText('Il carrello è vuoto.').waitFor()
-    assert.equal((await lines(box(page, 'Spaghetti')))[1], '20 pz, ne hai 152 +80')
+    assert.deepEqual(await lines(tile(page, 'Spaghetti')), ['Spaghetti', '20,00 €', '20 pezzi, ne hai 152', 'in viaggio', '80', 'Aggiungi'])
     await page.waitForTimeout(400)
     await balance(page, '2.366,50 €')
+  })
+})
+
+test('SC-78: fino a quattro prodotti il nastro è uno, fino a dieci sono due, poi diventano tessere; e niente esce mai dalla sua tessera', async () => {
+  await inOrder(async (page) => {
+    const all = [...DISPENSA, ...BANCO]
+    /** I pulsanti e le scritte che sporgono dalla loro tessera, di lato o sotto. */
+    const outside = (): Promise<string[]> => tablet(page).evaluate((panel) => [...panel.querySelectorAll('li.tile')].flatMap((one) => {
+      const edge = one.getBoundingClientRect()
+      return [...one.querySelectorAll('button, b, span')].filter((node) => node.tagName === 'BUTTON' || node.textContent).flatMap((node) => {
+        const words = document.createRange()
+        words.selectNodeContents(node)
+        const { left, right, bottom } = node.tagName === 'BUTTON' ? node.getBoundingClientRect() : words.getBoundingClientRect()
+        return left < edge.left - 0.5 || right > edge.right + 0.5 || bottom > edge.bottom + 0.5 ? [`${(one as HTMLElement).innerText.split('\n')[0]}: ${node.ariaLabel ?? node.textContent}`] : []
+      })
+    }))
+    let put = 0
+    // in una finestra stretta il nastro è lo stesso, ma due ne portano otto
+    for (const [products, wide, narrow] of [[1, 1, 1], [4, 1, 1], [5, 2, 2], [8, 2, 2], [9, 2, 0], [10, 2, 0], [11, 0, 0]] as const) {
+      await resize(page, { width: 1440, height: 900 })
+      for (; put < products; put++) await add(page, all[put])
+      await review(page)
+      await pages(page).getByRole('button', { name: 'Ordina' }).and(page.locator('[aria-current]')).waitFor()
+      for (const size of WINDOWS) {
+        await resize(page, size)
+        const about = `${products} prodotti a ${size.width} × ${size.height}`, belts = tablet(page).locator('[class*="--belt:"]')
+        assert.equal(await tiles(page).filter({ has: page.getByRole('button', { name: /^Un collo in più/ }) }).count(), products, about)
+        assert.equal(await belts.count(), size.width < 1300 ? narrow : wide, about)
+        assert.deepEqual(await outside(), [], about)
+      }
+      await button(page, 'Aggiungi prodotti').click()
+      await tiles(page).first().waitFor()
+    }
+  })
+})
+
+test('SC-78: con tanti prodotti lo scontrino si riassume per reparto, e la somma è la stessa', async () => {
+  await inOrder(async (page) => {
+    await resize(page, { width: 1440, height: 900 })
+    for (const name of DISPENSA) await add(page, name)
+    await add(page, 'Buste di carta')
+    await review(page)
+    // dieci righe ci stanno ancora: 112,80 la merce, 6,50 il trasporto
+    await pay(page, '124,30 €').waitFor()
+    assert.equal((await receipt(page)).filter((line) => line.startsWith('1 × ')).length, 10)
+    await button(page, 'Aggiungi prodotti').click()
+    await add(page, 'Yogurt')
+    await add(page, 'Burro')
+    await review(page)
+    await pay(page, '169,30 €').waitFor()
+    assert.deepEqual(await receipt(page), ['Scontrino dell’ordine', 'Dispensa', '9 prodotti', '112,80 €', 'Materiali', '1 prodotto', '5,00 €', 'Banco frigo', '2 prodotti', '44,00 €', 'Trasporto', '7,50 €', 'Totale', '169,30 €', 'Dopo restano', '2.280,70 €'])
   })
 })
 
@@ -169,7 +248,7 @@ test('SC-78: pagato, si passa agli ordini inviati solo se il carrello è ancora 
     }, then)
     await add(page, 'Penne')
     await review(page)
-    await tablet(page).getByRole('button', { name: 'Paga 14,00 €' }).waitFor()
+    await pay(page, '14,00 €').waitFor()
     await payAnd('Chiudi')
     await balance(page, '2.436 €')
     await page.waitForTimeout(400)
@@ -180,7 +259,7 @@ test('SC-78: pagato, si passa agli ordini inviati solo se il carrello è ancora 
     await tablet(page).getByRole('button', { name: 'Ordina merce' }).click()
     await add(page, 'Penne')
     await review(page)
-    await tablet(page).getByRole('button', { name: 'Paga 14,00 €' }).waitFor()
+    await pay(page, '14,00 €').waitFor()
     await payAnd('Magazzino')
     await balance(page, '2.422 €')
     await page.waitForTimeout(400)
@@ -188,25 +267,25 @@ test('SC-78: pagato, si passa agli ordini inviati solo se il carrello è ancora 
   })
 })
 
-test('SC-78, ME-32: se non c’è posto per tutto non si paga, e sotto il conto c’è l’ordine più piccolo che ci sta: si accetta con un clic', async () => {
+test('SC-78, ME-32: se non c’è posto per tutto non si paga, e sotto lo scontrino c’è l’ordine più piccolo che ci sta: si accetta con un clic', async () => {
   // un negozio appena aperto: di posto ci sono solo i sei colli dello scarico
   await inOrder(async (page) => {
     for (let times = 0; times < 4; times++) await add(page, 'Spaghetti')
     for (let times = 0; times < 4; times++) await add(page, 'Penne')
     await review(page)
-    const pay = tablet(page).getByRole('button', { name: /^Paga/ })
+    const off = pay(page, '133,50 €')
     await tablet(page).getByText('Non c’è posto per 2 colli').waitFor()
-    assert.deepEqual([await pay.innerText(), await pay.getAttribute('aria-disabled')], ['Paga 133,50\u00a0€', 'true'])
-    const off = await where(pay), read = await bill(page), from = read.indexOf('Un ordine più piccolo, che ci sta:')
-    assert.deepEqual(read.slice(from, from + 4), ['Un ordine più piccolo, che ci sta:', 'Tieni solo questi', 'Spaghetti · 4 colli', 'Penne · 2 colli'])
+    assert.equal(await off.getAttribute('aria-disabled'), 'true')
+    const before = await where(off)
+    assert.deepEqual(await smaller(page).allInnerTexts(), ['4 × Spaghetti', '2 × Penne'])
     // né un clic né Invio pagano ciò che non ci sta
-    await pay.click({ force: true })
+    await off.click({ force: true })
     await page.keyboard.press('Enter')
     await button(page, 'Tieni solo questi').click()
-    await tablet(page).getByRole('button', { name: 'Paga 108,50 €' }).waitFor()
+    const on = pay(page, '108,50 €')
+    await on.waitFor()
     await balance(page, '1.500 €')
-    const on = await where(pay)
-    assert.deepEqual([on.x + on.width, on.y], [off.x + off.width, off.y], 'il pulsante si è spostato')
+    assert.deepEqual(await where(on), before, 'il pulsante si è spostato')
     assert.equal(await button(page, 'Tieni solo questi').count(), 0)
     // Invio è come il pulsante (SC-165)
     await page.keyboard.press('Enter')
@@ -214,22 +293,51 @@ test('SC-78, ME-32: se non c’è posto per tutto non si paga, e sotto il conto 
   }, 'rules=real&game=new')
 })
 
+test('SC-78, ME-32: sette prodotti diversi senza un magazzino: si legge quali sei ci stanno, a ogni misura, e «Tieni solo questi» lascia proprio quelli', async () => {
+  await inOrder(async (page) => {
+    const seven = DISPENSA.slice(0, 7), six = seven.slice(0, 6)
+    for (const name of seven) await add(page, name)
+    await review(page)
+    await tablet(page).getByText('Non c’è posto per 1 collo').waitFor()
+    for (const size of WINDOWS) {
+      await resize(page, size)
+      const about = `a ${size.width} × ${size.height}`
+      assert.deepEqual(await smaller(page).allInnerTexts(), six.map((name) => `1 × ${name}`), about)
+      // ogni riga è alta come la sua scritta, e si vede senza scorrere; e lo scontrino dice ancora quanto costa il trasporto
+      for (const row of [...await smaller(page).all(), tablet(page).getByText('Trasporto', { exact: true })]) {
+        const seen = await row.evaluate((node) => {
+          const words = document.createRange(), at = node.closest('.scrolls')?.getBoundingClientRect(), box = node.getBoundingClientRect()
+          words.selectNodeContents(node)
+          return { text: node.textContent, whole: box.height >= words.getBoundingClientRect().height - 1, inside: !!at && box.top >= at.top - 1 && box.bottom <= at.bottom + 1, bottom: box.bottom, end: at?.bottom }
+        })
+        assert.deepEqual(seen, { ...seen, whole: true, inside: true }, about)
+      }
+    }
+    await button(page, 'Tieni solo questi').click()
+    await pay(page, '79,50 €').waitFor()
+    assert.deepEqual((await inCart(page)).map(([name, , crates]) => [name, crates]), six.map((name) => [name, '1']))
+    await tablet(page).getByText('6 colli, allo scarico', { exact: true }).waitFor()
+    await pay(page, '79,50 €').click()
+    await balance(page, '1.420,50 €')
+  }, 'rules=real&game=new')
+})
+
 test('SC-39, SC-78: se all’ultimo istante le regole dicono di no, il motivo si legge sopra «Paga», il carrello resta com’era e si può riprovare', async () => {
   await inOrder(async (page) => {
     await add(page, 'Penne')
     await review(page)
-    const pay = tablet(page).getByRole('button', { name: 'Paga 14,00 €' })
-    await pay.click()
+    const now = pay(page, '14,00 €')
+    await now.click()
     const why = page.getByText('Ti mancano 12 €')
     await why.waitFor()
-    const { x, y, width, height } = await where(why), under = await where(pay)
+    const { x, y, width, height } = await where(why), under = await where(now)
     assert.ok(y + height <= under.y && x < under.x + under.width && x + width > under.x, JSON.stringify({ x, y, width, height, under }))
-    await pay.waitFor()
+    await now.waitFor()
     await balance(page, '2.450 €')
     // un comando rifiutato ha finito di aspettare: il pulsante risponde di nuovo
     await page.mouse.move(4, 360)
     await button(page, 'Accetta').click()
-    await pay.click()
+    await now.click()
     await balance(page, '2.436 €')
     await tablet(page).getByRole('table', { name: 'Ordini inviati' }).getByText('Penne · 1 collo').waitFor()
   }, 'refuse=yes')
@@ -240,54 +348,49 @@ test('SC-201: prima di pagare si legge che manca un frigo, che di buste non ce n
   await inOrder(async (page) => {
     for (const name of ['Riso', 'Riso', 'Spaghetti', 'Spaghetti', 'Polenta']) await add(page, name)
     await review(page)
-    /** Ciò che si legge fra dove andranno i colli e il pulsante. */
-    const notes = async (): Promise<string[]> => {
-      const read = await bill(page), from = read.findIndex((line) => line.startsWith('Andranno'))
-      assert.ok(from > 0, read.join(' | '))
-      return read.slice(from + 1, read.findIndex((line) => line.startsWith('Paga') || line.startsWith('Ti mancano')))
-    }
-    await tablet(page).getByRole('button', { name: 'Paga 97,20 €' }).waitFor()
-    assert.deepEqual(await notes(), ['Buste di carta: senza non si può aprire', 'Dopo restano 2,80 €: non bastano per le buste'])
+    await pay(page, '97,20 €').waitFor()
+    assert.deepEqual(await warnings(page), ['Buste di carta: senza non si può aprire', 'Dopo restano 2,80 €: non bastano per le buste'])
     // con un collo di latte i soldi non bastano più: il motivo è sul pulsante, e del saldo dopo non si parla
-    await choose(page, 'Banco frigo')
+    await button(page, 'Aggiungi prodotti').click()
     await add(page, 'Latte fresco')
     await review(page)
     await tablet(page).getByText('Ti mancano 12,10 €').waitFor()
-    assert.deepEqual(await notes(), ['Latte fresco: manca un frigo', 'Buste di carta: senza non si può aprire'])
+    assert.deepEqual(await warnings(page), ['Latte fresco: manca un frigo', 'Buste di carta: senza non si può aprire'])
     assert.equal(await tablet(page).getByText('Dopo restano', { exact: true }).count(), 0)
     // tolti due colli e aggiunte le buste, resta solo il frigo
-    for (const name of ['Riso', 'Spaghetti']) await button(page, `−1 collo: ${name}`).click()
-    await choose(page, 'Materiali')
+    for (const name of ['Riso', 'Spaghetti']) await button(page, `Un collo in meno: ${name}`).click()
+    await button(page, 'Aggiungi prodotti').click()
     await add(page, 'Buste di carta')
     await review(page)
-    await tablet(page).getByRole('button', { name: 'Paga 76,60 €' }).waitFor()
-    assert.deepEqual(await notes(), ['Latte fresco: manca un frigo'])
-    await tablet(page).getByRole('button', { name: 'Paga 76,60 €' }).click()
+    await pay(page, '76,60 €').waitFor()
+    assert.deepEqual(await warnings(page), ['Latte fresco: manca un frigo'])
+    await pay(page, '76,60 €').click()
     await balance(page, '23,40 €')
   }, 'rules=real&game=first-furniture')
 })
 
 test('SC-161: l’avviso «senza buste non si può aprire» porta alle buste, in «Materiali»; nel carrello le mette chi gioca, e con «‹» ci si torna', async () => {
   await inOrder(async (page) => {
+    const bags = button(page, 'Buste di carta: senza non si può aprire')
     await add(page, 'Riso')
     await review(page)
-    await button(page, 'Buste di carta: senza non si può aprire').click()
-    await tablet(page).getByRole('button', { name: 'Materiali' }).and(page.locator('[aria-current], [aria-pressed=true]')).waitFor()
-    await tablet(page).getByRole('listitem').filter({ hasText: 'Buste di carta' }).waitFor()
+    await bags.click()
+    await lit(page).getByText('Materiali').waitFor()
+    await tile(page, 'Buste di carta').getByText('Aggiungi', { exact: true }).waitFor()
     await button(page, 'Indietro: Carrello').click()
     // non è entrato niente da solo
-    await tablet(page).getByRole('button', { name: /^Paga / }).waitFor()
-    assert.deepEqual([await button(page, '+1 collo: Buste di carta').count(), await button(page, '+1 collo: Riso').count()], [0, 1])
-    await button(page, 'Buste di carta: senza non si può aprire').click()
+    await pay(page, '22,00 €').waitFor()
+    assert.deepEqual((await inCart(page)).map(([name]) => name), ['Riso'])
+    await bags.click()
     await add(page, 'Buste di carta')
     await review(page)
-    await button(page, '+1 collo: Buste di carta').waitFor()
-    await page.waitForTimeout(300)
+    await button(page, 'Un collo in più: Buste di carta').waitFor()
+    await pay(page, '27,50 €').waitFor()
     assert.equal(await tablet(page).getByText('senza non si può aprire').count(), 0)
   }, 'rules=real&game=first-furniture')
 })
 
-test('SC-14: chiuso e riaperto, «Prodotti» è dov’era: il reparto, la pagina, il carrello', async () => {
+test('SC-14, SC-11: chiuso e riaperto, «Prodotti» è dov’era: il punto del catalogo, il carrello', async () => {
   await inOrder(async (page) => {
     const again = async (): Promise<void> => {
       await page.keyboard.press('Escape')
@@ -296,33 +399,38 @@ test('SC-14: chiuso e riaperto, «Prodotti» è dov’era: il reparto, la pagina
       await tablet(page).waitFor()
     }
     await choose(page, 'Banco frigo')
-    await button(page, 'Pagina dopo').click()
     await add(page, 'Budino')
+    const before = await fromTop(tile(page, 'Budino'))
     await again()
-    await box(page, 'Budino').waitFor()
-    assert.deepEqual(await shown(page), ['Budino', 'Pasta fresca'])
+    await tile(page, 'Budino').waitFor()
+    await redrawn(page)
+    assert.deepEqual([await fromTop(tile(page, 'Budino')), await lit(page).innerText()], [before, 'Banco frigo'])
     await review(page)
-    await tablet(page).getByRole('button', { name: /^Paga/ }).waitFor()
+    await pay(page, '16,00 €').waitFor()
     await again()
-    await tablet(page).getByRole('button', { name: 'Paga 16,00 €' }).waitFor()
+    await pay(page, '16,00 €').waitFor()
     // tolto l'ultimo collo non c'è più niente da pagare, e un pulsante riporta ai prodotti (SC-11)
-    await button(page, '−1 collo: Budino').click()
+    await button(page, 'Un collo in meno: Budino').click()
     await tablet(page).getByText('Il carrello è vuoto.').waitFor()
     assert.equal(await tablet(page).getByRole('button', { name: /^Paga/ }).count(), 0)
     await tablet(page).getByRole('button', { name: 'Ordina merce' }).click()
-    assert.deepEqual(await shown(page), ['Budino', 'Pasta fresca'])
+    await tile(page, 'Budino').waitFor()
+    await redrawn(page)
+    assert.equal(await lit(page).innerText(), 'Banco frigo')
   })
 })
 
-test('SC-167: l’ordine si fa anche con la sola tastiera', async () => {
+test('SC-167: l’ordine si fa anche con la sola tastiera, e chi preme «Aggiungi» resta sul «+» che gli prende il posto', async () => {
   await inOrder(async (page) => {
-    await tabTo(page, '+1 collo')
+    await tabTo(page, 'Aggiungi Spaghetti')
     await page.keyboard.press('Enter')
-    await button(page, 'Guarda e paga').waitFor()
-    await tabTo(page, 'Guarda e paga')
+    await button(page, 'Un collo in più: Spaghetti').and(page.locator(':focus')).waitFor()
     await page.keyboard.press('Enter')
-    await tablet(page).getByRole('button', { name: 'Paga 22,00 €' }).waitFor()
+    await inBar(page, '1 prodotto, 2 colli')
+    await tabTo(page, 'Guarda e paga', 70)
     await page.keyboard.press('Enter')
-    await balance(page, '2.428 €')
+    await pay(page, '42,50 €').waitFor()
+    await page.keyboard.press('Enter')
+    await balance(page, '2.407,50 €')
   })
 })
