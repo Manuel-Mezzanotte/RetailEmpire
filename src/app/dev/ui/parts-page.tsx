@@ -5,14 +5,16 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { BarPage } from '@/shared/pages/bar'
 import { format, parts } from '@/text'
 import {
-  Button, Confirm, ConfirmPlace, FullScreenNotice, Info, LanguageSwitch, PageGuard, Pager, Problem, SmallWindowNotice, TextField, TopBar, useLanguage, useSite, useTexts,
+  Button, Confirm, ConfirmPlace, FullScreenNotice, Info, LanguageSwitch, PageGuard, Problem, SmallWindowNotice, TextField, TopBar, useLanguage, useSite, useTexts,
   useWindowSize,
 } from '@/ui'
+import { Buttons, Choosing, Marks, PicturesAndGoods, Quantities, Tiles } from './bricks'
 
-/** I colori e che cosa vogliono dire. Le classi si scrivono intere: Tailwind legge il file, non lo esegue. */
+/** I colori e che cosa vogliono dire (AS-28). Le classi si scrivono intere: Tailwind legge il file, non lo esegue. */
 const COLORS = [
-  ['bg-primary', 'Pulsanti, va bene'], ['bg-final', 'Chiude il lavoro'], ['bg-urgent', 'Urgente, manca'], ['bg-warning', 'Attenzione'],
-  ['bg-info', 'Informazione'], ['bg-points', 'Punti sviluppo'], ['bg-foreground', 'Testo'], ['bg-muted-foreground', 'Testo secondario'],
+  ['bg-linear-to-b from-main to-main-low', 'Il pulsante principale'], ['bg-linear-to-b from-chosen to-chosen-low', 'Scelto'], ['bg-gain', 'Soldi che entrano'], ['bg-loss', 'Escono, manca'],
+  ['bg-missed', 'Vendite mancate'], ['bg-tag', 'Un’etichetta'], ['bg-linear-to-b from-fill to-fill-low', 'Quanto è pieno'], ['bg-linear-to-b from-hours to-hours-low', 'Ore di apertura'],
+  ['bg-urgent', 'Urgente'], ['bg-warning-mark', 'Attenzione'], ['bg-info', 'Da sapere'], ['bg-foreground', 'Testo'], ['bg-muted-foreground', 'Testo secondario'], ['bg-faint', 'Zero'],
 ] as const
 
 /** La barra in alto con i numeri di un primo giorno, con quelli di un negozio avviato, e con i più lunghi che possono capitare. */
@@ -26,8 +28,8 @@ const BARS = {
 
 function Section({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-card p-4 shadow-sm">
-      <h2 className="flex items-center text-lg font-semibold">{title}</h2>
+    <section className="tile flex flex-col gap-3 p-4 pb-5">
+      <h2 className="strong flex items-center text-lg">{title}</h2>
       {children}
     </section>
   )
@@ -37,7 +39,7 @@ export function PartsPage() {
   const language = useLanguage(), { words } = useTexts(parts), { width, height } = useWindowSize()
   const [notice, setNotice] = useState(false), [answered, setAnswered] = useState<string | null>(null), site = useSite(), [silent, setSilent] = useState(false)
   const [email, setEmail] = useState('marta@esempio'), [password, setPassword] = useState('una password lunga')
-  const [reads, setReads] = useState(0), [presses, setPresses] = useState(0), [leaf, setLeaf] = useState(0)
+  const [reads, setReads] = useState(0), [presses, setPresses] = useState(0)
 
   const press = () => setPresses((before) => before + 1)
   /** Una risposta all'avviso: per un secondo si aspetta il sito, poi l'avviso se ne va. */
@@ -55,22 +57,23 @@ export function PartsPage() {
   })
 
   return (
-    <main className="h-full overflow-y-auto">
+    <main className="scrolls h-full bg-linear-to-b from-tray to-tray-low">
       {(['first', 'usual', 'longest'] as const).map((which) => (
         <div key={which} data-testid={`bar-${which}`} className="mb-2"><TopBar bar={BARS[which]} onBell={press} onBalance={press} onState={press} onPause={press} onSettings={press} onManual={press} /></div>
       ))}
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 p-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-9 p-6">
         <header className="flex items-center justify-between">
-          <h1 className="font-condensed text-3xl font-semibold">I pezzi dell’interfaccia</h1>
+          <h1 className="strong text-[28px]">I pezzi dell’interfaccia</h1>
           <LanguageSwitch />
         </header>
+        <Tiles /><Buttons /><Quantities /><Choosing /><PicturesAndGoods /><Marks />
         <div className="grid grid-cols-3 items-start gap-4">
           <div className="flex flex-col gap-4">
             <Section title="Pulsanti">
               <div className="flex flex-wrap items-center gap-3">
                 <Button icon={ShoppingBasket} onClick={press}>Ordina merce</Button>
                 <Button tone="quiet" onClick={press}>Sposta</Button>
-                <Button tone="final" onClick={press}>Crea partita</Button>
+                <Button tone="main" onClick={press}>Crea partita</Button>
               </div>
               <Button why="Ti mancano 120 €" onClick={press}>Compra per 480 €</Button>
               {site.silent && <Problem>{words.noAnswer}</Problem>}
@@ -84,11 +87,11 @@ export function PartsPage() {
               >
                 Accedi
               </Button>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={silent} onChange={(event) => setSilent(event.target.checked)} />Il sito non risponde</label>
-              <p className="text-sm text-muted-foreground" data-testid="presses">Premuti {presses}</p>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={silent} onChange={(event) => setSilent(event.target.checked)} />Il sito non risponde</label>
+              <p className="text-muted-foreground" data-testid="presses">Premuti {presses}</p>
             </Section>
             <Section title={<>Spiegazione <Info about="Attrattiva" onManual={() => setReads(reads + 1)}>Quanta gente ha voglia di entrare. Sale con l’assortimento e con un negozio in ordine.</Info></>}>
-              <p className="text-sm text-muted-foreground" data-testid="manual">Il manuale si è aperto {reads} volte.</p>
+              <p className="text-muted-foreground" data-testid="manual">Il manuale si è aperto {reads} volte.</p>
             </Section>
           </div>
           <div className="flex flex-col gap-4">
@@ -97,18 +100,17 @@ export function PartsPage() {
               <TextField label="Password" name="password" secret value={password} onChange={setPassword} />
             </Section>
             <Section title="Avvisi a tutto schermo">
-              <p className="text-sm text-muted-foreground" data-testid="window">La finestra è {width} × {height}.</p>
+              <p className="text-muted-foreground" data-testid="window">La finestra è {width} × {height}.</p>
               <div className="flex"><Button tone="quiet" onClick={() => setNotice(true)}>Mostra un avviso</Button></div>
             </Section>
             <Section title="Pagine">
-              <Pager page={leaf} pages={3} onPage={setLeaf} />
               <PageGuard><MayBreak /></PageGuard>
             </Section>
           </div>
           <div className="flex flex-col gap-4">
             <SellingCard language={language} />
             <Section title="Colori">
-              <ul className="grid grid-cols-2 gap-2 text-sm">
+              <ul className="grid grid-cols-2 gap-2">
                 {COLORS.map(([color, means]) => <li key={color} className="flex items-center gap-2"><span className={`${color} size-6 shrink-0 rounded-md`} />{means}</li>)}
               </ul>
             </Section>
@@ -170,10 +172,10 @@ function SellingCard({ language }: { readonly language: 'it' | 'en' }) {
       >
         <div className="flex flex-col gap-2">
           <TextField label="Una nota" value={note} onChange={setNote} />
-          <div className="flex justify-end"><Button tone="quiet" onClick={() => setAsking(true)}>Vendi</Button></div>
+          <div className="flex justify-end"><Button tone="danger" onClick={() => setAsking(true)}>Vendi</Button></div>
         </div>
       </ConfirmPlace>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={busy} onChange={(event) => setBusy(event.target.checked)} />Intanto arriva un cliente</label>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={busy} onChange={(event) => setBusy(event.target.checked)} />Intanto arriva un cliente</label>
       {sold !== null && <p className="text-sm" data-testid="sold">Venduto per {money(sold)}</p>}
     </Section>
   )

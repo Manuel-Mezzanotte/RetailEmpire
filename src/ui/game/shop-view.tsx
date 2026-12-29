@@ -17,7 +17,6 @@ import { readHere, withOwn } from '../notices/own'
 import { OpeningWindow } from '../opening/opening-window'
 import { CameFrom } from '../parts/back'
 import { BarButton } from '../parts/bar'
-import { BottomBar } from '../parts/bottom-bar'
 import { BrokenRow, PageGuard } from '../parts/page-guard'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
@@ -42,8 +41,8 @@ const SECTIONS = [
 ] as const satisfies readonly { id: Section; key: string; icon: unknown }[]
 
 const NONE: readonly Notice[] = []
-/** Dentro il tablet, che sta nel mezzo della finestra: dal suo angolo in alto a destra, la prima riga è alta 48. */
-const UNDER_THE_CLOSE = 'top-[calc(50%-var(--spacing-tablet-height)/2+56px)] right-[calc(50%-var(--spacing-tablet-width)/2+16px)]'
+/** Dentro il tablet, che sta nel mezzo della finestra: dal suo angolo in alto a destra, sotto la tenda e la prima riga. */
+const UNDER_THE_CLOSE = 'top-[calc(max(var(--spacing-page-top),50%-512px)+86px)] right-[calc(max(var(--spacing-page-side),50%-936px)+18px)]'
 
 interface ShopViewProps {
   readonly shop: OpenShop
@@ -65,11 +64,11 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
     <ShopContext value={{ ...shop, bar }}>
       <div className="contents" onClickCapture={oneClick}>
         {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70). Mentre il tempo corre non si usa niente (PA-84) */}
-        <div inert={tablet || !!skipping} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[3px]')}>
-          {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio, sotto la barra */}
-          {bar?.paused && <div className="pointer-events-none! absolute inset-x-0 top-bar-top bottom-0 border-2 border-white/80" />}
+        <div inert={tablet || !!skipping} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[7px]')}>
+          {/* la pausa si vede (SC-30): un filo chiaro lungo il bordo del negozio */}
+          {bar?.paused && <div className="pointer-events-none! absolute inset-0 border-3 border-white/80" />}
           {bar && (
-            <div className="absolute inset-x-0 top-0">
+            <div className="pointer-events-none! absolute inset-x-0 top-0">
               <TopBar
                 bar={{ ...bar, bell: withOwn(bar.bell, own) }} onBell={() => controls.toggleNotices()} bellOpen={open.is === 'notices'} onBalance={() => controls.go({ to: 'finance', at: { page: 'account', day: null } }, null)} onState={() => controls.toggleOpening()} stateOpen={open.is === 'opening'} onPause={pause}
                 cloud={cloud} onSettings={gamePage ? () => controls.openTablet('settings') : undefined} onManual={() => controls.openManual(null)}
@@ -83,9 +82,9 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
             {!tablet && <PageGuard instead={(retry) => <BrokenRow onRetry={retry} />}><TaskList /></PageGuard>}
             {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
-              <BottomBar>
-                {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-11 px-5">{sections.buttons[id]}</BarButton>)}
-              </BottomBar>
+              <nav className="mb-3.5 flex gap-2.5">
+                {SECTIONS.map(({ id, icon }) => <BarButton key={id} icon={icon} onClick={() => controls.openTablet(id)} className="min-h-12.5 gap-2.5 rounded-2xl px-5 text-lg [--thick:6px]">{sections.buttons[id]}</BarButton>)}
+              </nav>
             )}
           </div>
         </div>
@@ -108,12 +107,12 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
         </CameFrom>
         {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
         {bar && (
-          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-14 bottom-36 left-3 items-start')}>
+          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-15 bottom-36 left-3.5 items-start low:top-13')}>
             {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
             <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>
         )}
-        {open.is === 'opening' && <div className="pointer-events-none absolute top-14 right-3 bottom-18 flex flex-col items-end"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
+        {open.is === 'opening' && <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 flex flex-col items-end low:top-13"><PageGuard><OpeningWindow show={open.show} skipping={skipping} /></PageGuard></div>}
         {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
         {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
       </div>
@@ -125,14 +124,14 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
 function Begin({ paused }: { readonly paused: boolean }) {
   const { begin } = useTexts(bars).top.words, [begun, setBegun] = useState(false)
   if (!paused && !begun) setBegun(true)
-  return paused && !begun && <p className="pointer-events-none! absolute top-14 left-1/2 -translate-x-1/2 rounded-full on-bar px-4 py-1.5 font-semibold">{begin}</p>
+  return paused && !begun && <p className="pointer-events-none! absolute top-15 left-1/2 -translate-x-1/2 rounded-[13px] on-bar px-4 py-1.5 font-semibold">{begin}</p>
 }
 
 /** I comandi della vista, in basso a sinistra (SC-34). «Fuori» arriva con la facciata chiusa, piani e percorsi con la fase 4. */
 function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
   const { controls } = useShop(), { buttons } = useTexts(bars).view
   return (
-    <div className="absolute bottom-3 left-3 flex flex-col rounded-2xl on-bar p-1">
+    <div className="absolute bottom-3.5 left-3.5 flex w-min flex-col gap-2">
       <BarButton icon={BrickWall} on={wallsUp} onClick={() => controls.toggleWalls()}>{buttons.walls}</BarButton>
       <BarButton icon={UserRound} onClick={() => controls.flyTo('owner')}>{buttons.owner}</BarButton>
       <BarButton icon={Maximize} onClick={() => controls.flyTo('all')}>{buttons.all}</BarButton>
@@ -145,7 +144,7 @@ function CardPlace({ children }: { readonly children: ReactNode }) {
   const { controls } = useShop(), place = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!place.current) return
-    const watcher = new ResizeObserver(([{ contentRect }]) => controls.covered(contentRect.width ? contentRect.width + 12 : 0))
+    const watcher = new ResizeObserver(([{ contentRect }]) => controls.covered(contentRect.width ? contentRect.width + 14 : 0))
     watcher.observe(place.current)
     return () => {
       watcher.disconnect()
@@ -153,7 +152,7 @@ function CardPlace({ children }: { readonly children: ReactNode }) {
     }
   }, [controls])
   return (
-    <div className="pointer-events-none absolute top-14 right-3 bottom-3">
+    <div className="pointer-events-none absolute top-15 right-3.5 bottom-4 low:top-13">
       <div ref={place} className="flex max-h-full *:pointer-events-auto">{children}</div>
     </div>
   )
