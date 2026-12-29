@@ -61,7 +61,7 @@ export const cards: Examples<typeof texts.it> = {
   dock: {
     words: {
       waiting: [{ crates: 0 }, { crates: 1 }, { crates: 6 }],
-      freePart: [{ percent: '66%' }],
+      freePart: [{ whole: 0 }, { whole: 66 }, { whole: 80 }],
     },
   },
   truck: {

@@ -8,7 +8,7 @@ import type { cards as italian, ShelfPlace } from '../it/cards'
 import { furnitureName } from '../names'
 import { sayReason } from '../reasons'
 
-const { money, fullMoney, count, duration, hour, weekday } = format.en
+const { money, fullMoney, count, duration, hour, percent, weekday } = format.en
 interface Change { readonly at: Time; readonly today: boolean }
 const opens = ({ at, today }: Change): string => `${today ? '' : `${weekday(dayOf(at))} `}at ${hour(at)}`
 function closes({ at, today }: Change): string {
@@ -149,7 +149,7 @@ export const cards: typeof italian = {
       emptySpot: 'empty spot',
       storing: 'You’re already taking it in.',
       stockroom: 'In the stockroom',
-      freePart: ({ percent }) => `${percent} free`,
+      freePart: ({ whole }) => `${percent(whole * 10)} free`,
     },
   },
   truck: {

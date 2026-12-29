@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { format, plural, type Format } from '@/text'
+import { thePercent } from '@/text/format'
 
 /** Ciò che si legge: lo spazio che non va a capo è scritto come uno spazio normale, e ciò che tiene insieme il meno e l'euro non si vede. */
 const read = (text: string): string => text.replaceAll('\u00a0', ' ').replaceAll('\u2060', '')
@@ -110,4 +111,8 @@ test('i giorni della settimana: il giorno 1 è lunedì, e gli esempi del capitol
 
 test('singolare e plurale: una forma per uno, l’altra per tutto il resto', () => {
   assert.deepEqual([0, 1, 2, 21].map((n) => plural(n, 'collo', 'colli')), ['colli', 'collo', 'colli', 'colli'])
+})
+
+test('una percentuale dentro una frase italiana ha l’articolo che si legge: lo zero, l’uno, l’otto, l’undici e gli ottanta', () => {
+  assert.deepEqual([0, 1, 5, 8, 10, 11, 18, 79, 80, 88, 89, 90, 100].map(thePercent), ['lo 0%', 'l’1%', 'il 5%', 'l’8%', 'il 10%', 'l’11%', 'il 18%', 'il 79%', 'l’80%', 'l’88%', 'l’89%', 'il 90%', 'il 100%'])
 })

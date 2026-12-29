@@ -2,10 +2,10 @@
 // Com'è fatto un file di testi, e quanto può essere lungo ognuno: ../sentences.ts.
 import { nameOf } from '../../catalog'
 import type { CatalogId, Cents, Size, Time } from '../../shared/basics'
-import { format, plural } from '../format'
+import { format, plural, thePercent } from '../format'
 import type { Topic } from '../sentences'
 
-const { count, fullMoney, money, hour, weekday, duration, percent } = format.it
+const { count, fullMoney, money, hour, weekday, duration } = format.it
 const DAY = 1_440_000
 /** Il giorno di un arrivo, se non è oggi: «martedì». */
 const otherDay = (at: Time, now: Time): string | null => {
@@ -17,8 +17,6 @@ const when = (at: Time, now: Time): string => [otherDay(at, now), `alle ${hour(a
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const crateCount = (crates: number): string => plural(crates, '1 collo', `${count(crates)} colli`)
 const unitCount = (units: number): string => plural(units, '1 pezzo', `${count(units)} pezzi`)
-/** «il 66%», «l’8%», «lo 0%»: l’articolo segue come si legge il numero. */
-const the = (whole: number): string => `${whole === 0 ? 'lo ' : [1, 8, 11].includes(whole) || (whole >= 80 && whole < 90) ? 'l’' : 'il '}${percent(whole * 10)}`
 /** Che cosa manca in sala per un prodotto, dalla categoria del catalogo (ME-24). */
 const LACKING: Readonly<Record<string, string>> = { shelving: 'uno scaffale', refrigeration: 'un frigo', checkouts: 'una cassa' }
 
@@ -142,7 +140,7 @@ export const tablet = {
       // il magazzino (SC-80)
       noGoods: 'Qui vedrai la merce che non è in sala.',
       room: 'Posto libero',
-      roomLeft: ({ free, space }: { free: Size; space: Size }) => `Libero ${the(Math.floor((free * 100) / space))}`,
+      roomLeft: ({ free, space }: { free: Size; space: Size }) => `Libero ${thePercent(Math.floor((free * 100) / space))}`,
       view: 'Che cosa si vede',
       noRacks: 'Nel retro non c’è ancora uno scaffale: la merce resta allo scarico.',
       // sotto i tre numeri di una tessera

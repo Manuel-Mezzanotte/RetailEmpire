@@ -116,3 +116,6 @@ export const format: Readonly<Record<Language, Format>> = {
     week: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   }),
 }
+
+/** «il 66%», «l’8%», «lo 0%»: in italiano l’articolo segue come si legge il numero. */
+export const thePercent = (whole: number): string => `${whole === 0 ? 'lo ' : [1, 8, 11].includes(whole) || (whole >= 80 && whole < 90) ? 'l’' : 'il '}${format.it.percent(whole * 10)}`
