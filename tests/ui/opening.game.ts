@@ -9,7 +9,7 @@ import { furnishedShop } from '../rules/crowds'
 import { resize, whereStill } from './looking'
 import { gameNow, playing, Twins } from './real-shop'
 import { button, inShop, lines, open, tablet, withShopPage } from './shop-page'
-import { card, SMALLEST } from './states'
+import { card, openFridge, SMALLEST } from './states'
 
 const state = (page: Page, name: string): Locator => page.locator('header').first().getByRole('button', { name, exact: true })
 /** Aspetta la riga dello stato, in cima alla finestrella. */
@@ -412,5 +412,27 @@ test('SC-133, SC-170: nella finestra più bassa i sette giorni si vedono tutti, 
       await page.keyboard.press('Escape')
       await card(page).waitFor({ state: 'detached' })
     }
+  })
+})
+
+test('SC-30: «Premi Spazio per cominciare» non si legge mentre una finestra è aperta, e torna quando si chiude; con un arredo in mano resta', async () => {
+  await inShop(async (page) => {
+    const begin = page.getByText('Premi Spazio per cominciare', { exact: true })
+    await begin.waitFor()
+    for (const [name, show, shown] of [
+      ['l’apertura', () => state(page, 'Aperto').click(), card(page)], ['gli avvisi', () => page.keyboard.press('n'), page.getByRole('region', { name: 'Avvisi' })],
+      ['il tablet', () => page.keyboard.press('1'), tablet(page)], ['una scheda', () => openFridge(page), card(page)],
+    ] as const) {
+      await show()
+      await shown.waitFor()
+      assert.equal(await begin.count(), 0, `si legge sotto ${name}`)
+      await page.keyboard.press('Escape')
+      await shown.waitFor({ state: 'detached' })
+      await begin.waitFor()
+    }
+    await page.keyboard.press('1')
+    await tablet(page).getByRole('listitem').first().getByRole('button', { name: 'Compra' }).click()
+    await tablet(page).waitFor({ state: 'detached' })
+    await begin.waitFor()
   })
 })
