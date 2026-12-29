@@ -2,7 +2,7 @@
 // (SC-131, SC-132). Poi si guarda la storia: uno stesso problema non ha due avvisi a meno di un'ora (SC-125), e i colli di un giorno tornano.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fits, getFurniture, getGoods, holds } from '../../src/catalog'
+import { fits, getFurniture, getGoods, holds, NOT_SOLD_YET } from '../../src/catalog'
 import { advance, apply, check, readPage, type State } from '../../src/rules'
 import { applyDev } from '../../src/rules/commands/dev'
 import { keyOf } from '../../src/rules/goods/stay'
@@ -111,12 +111,14 @@ function troubles(state: State): Trouble[] {
   return [
     ...tills.filter(({ shelves }) => shelves[0].units <= 50).map((piece): Trouble => ['checkout.bags', piece.id, { furniture: named(piece), units: piece.shelves[0].units, ...bagsFor(piece) }]),
     ...(shown.every(({ shelves }) => shelves.every(({ units }) => units === 0)) && (shown.length > 0 || state.shop.state === 'open') && finished(state).every((product) => ['restock', 'order'].includes(String(Object(remedy(state, product)).then))) ? [['shop.nothingToSell', null, {}] as const] : []),
-    ...finished(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
+    ...missing(state).map((product): Trouble => ['product.missing', product, remedy(state, product)]),
     ...(full > 0 ? [['stockroom.full', null, { crates: full }] as const] : []),
     ...(held > 0 ? [['truck.holding', null, { crates: held }] as const] : []),
     ...known(state).filter((piece) => piece.state === 'parcel').map((piece): Trouble => ['parcel.arrived', piece.id, { furniture: named(piece) }]),
   ]
 }
+/** Dei finiti, quelli di cui c'è l'avviso: di ciò che non si può più ordinare non manca niente, il ripiano aspetta un altro prodotto (decisione 83). */
+const missing = (state: State): CatalogId[] => finished(state).filter((product) => !NOT_SOLD_YET.includes(product) || Object(remedy(state, product)).then !== 'order')
 /** Le icone: la scatola vuota con il primo ripiano finito, o sulla cassa senza buste; la chiave su ogni pacco. */
 function icons(state: State): [Id, string, number | undefined][] {
   const gone = finished(state)
@@ -162,7 +164,7 @@ test('a caso: gli avvisi aperti sono ciò che non va, le icone cambiano nello st
       const shown = icons(state)
       assert.deepEqual(known(state).map(({ id }) => [id, viewer.iconOf(id)]).filter(([, icon]) => icon !== null).map(([id, icon]) => [id, ...(icon as [string, number | undefined])]), shown, where)
       const about = (code: Notice['code']) => list(state).filter((one) => one.code === code).map((one) => String(one.about)).sort()
-      assert.deepEqual([about('product.missing'), about('parcel.arrived')], [finished(state).sort(), known(state).filter((piece) => piece.state === 'parcel').map(({ id }) => String(id)).sort()], where)
+      assert.deepEqual([about('product.missing'), about('parcel.arrived')], [missing(state).sort(), known(state).filter((piece) => piece.state === 'parcel').map(({ id }) => String(id)).sort()], where)
       count('icone', shown.length)
       if (step % 100 === 0) { assert.deepEqual(check(state), [], where); viewer.same() }
     }
