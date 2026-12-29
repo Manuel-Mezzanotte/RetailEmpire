@@ -17,7 +17,7 @@ interface ScrollerProps {
 }
 
 /**
- * Ciò che nel tablet scorre, mentre titolo, ✕ e pulsanti in fondo restano fermi (SC-172). Le frecce e Pag su e giù lo muovono dovunque sia
+ * Ciò che nel tablet scorre, con la barra a destra, mentre titolo, ✕ e pulsanti in fondo restano fermi (SC-72, SC-172). Le frecce e Pag su e giù lo muovono dovunque sia
  * la tastiera (SC-166): dopo un clic non è più da nessuna parte, e il browser non saprebbe che cosa far scorrere.
  */
 export function Scroller({ children, className, point }: ScrollerProps) {
@@ -30,8 +30,9 @@ export function Scroller({ children, className, point }: ScrollerProps) {
     current.scrollBy({ top })
     return true
   })
-  // il margine negativo lascia posto al bordo di ciò che si sceglie con Tab: se no il riquadro lo taglierebbe
-  return <div ref={box} className={cn('-m-1 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1', className)}>{children}</div>
+  // i margini negativi lasciano posto a ciò che sporge da una tessera: il bordo di ciò che si sceglie con Tab, il segno di un avviso, lo
+  // spessore. Il posto della barra c'è sempre: se comparisse a metà ricerca, le tessere si stringerebbero
+  return <div ref={box} className={cn('scrolls -mt-2 -mb-1.5 -ml-2 min-h-0 flex-1 pt-2 pr-3 pb-2.5 pl-2 [scrollbar-gutter:stable]', className)}>{children}</div>
 }
 
 /** Per un riquadro che scorre: lo riporta dov'era, e da lì in poi lo segue. */

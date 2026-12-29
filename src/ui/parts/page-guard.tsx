@@ -28,7 +28,7 @@ export class PageGuard extends Component<PageGuardProps, { readonly broken: bool
 export function BrokenRow({ onRetry }: { readonly onRetry: () => void }) {
   const { words, buttons } = useTexts(parts)
   return (
-    <div role="alert" className="flex items-center gap-3 rounded-xl on-bar py-1 pr-1 pl-3 text-sm font-semibold">
+    <div role="alert" className="flex items-center gap-3 rounded-2xl on-bar py-1 pr-2 pb-2 pl-3.5 font-semibold">
       <p>{words.pageBroken}</p>
       <Button onClick={onRetry}>{buttons.retry}</Button>
     </div>

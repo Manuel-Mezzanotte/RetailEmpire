@@ -1,53 +1,44 @@
 'use client'
 
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
-import { Pager } from '../parts/pager'
-import { Scroller } from '../parts/scroller'
-import { gridFor, useWindowSize } from '../window-size'
+import { Scroller, type Point } from '../parts/scroller'
 
-/** Che cosa si vede di un elenco in riquadri, a pagine (SC-72). */
-export interface GridPage {
-  readonly columns: number
-  readonly rows: number
-  readonly page: number
-  readonly pages: number
-  /** Il primo e l'ultimo riquadro di questa pagina, come li vuole `slice`. */
-  readonly from: number
-  readonly to: number
+/** Quante tessere per fila (SC-170): arredi 4, prodotti da ordinare 5, prezzi e magazzino 3. Strette ne perdono una, larghe ne guadagnano. */
+const COLUMNS = {
+  build: 'grid-cols-4 min-[1560px]:grid-cols-5 min-[1840px]:grid-cols-6',
+  order: 'grid-cols-5 narrow:grid-cols-4 min-[1560px]:grid-cols-6 min-[1840px]:grid-cols-7',
+  wide: 'grid-cols-3 narrow:grid-cols-2 min-[1840px]:grid-cols-4',
+  half: 'grid-cols-2',
+} as const
+
+interface CatalogProps {
+  /** `build` per gli arredi, `order` per i prodotti da ordinare, `wide` per prezzi e magazzino, `half` accanto a un pannello. */
+  readonly columns: keyof typeof COLUMNS
+  /** Ogni tessera è un `<li className="tile …">`, o un `<li>` con dentro un `TileButton`. */
+  readonly children: ReactNode
+  /** Dov'era arrivata a scorrere, per ritrovarla lì. */
+  readonly point?: Point
+  readonly className?: string
 }
 
-/** `first`: il primo riquadro da vedere. Resta quello anche se si allarga la finestra, e in una pagina ne entrano di più. */
-export function useGridPage(items: number, first: number): GridPage {
-  const { columns, rows } = gridFor(useWindowSize()), perPage = columns * rows, pages = Math.ceil(items / perPage)
-  const page = Math.max(0, Math.min(Math.floor(first / perPage), pages - 1))
-  return { columns, rows, page, pages, from: page * perPage, to: (page + 1) * perPage }
+/** Un catalogo in tessere, che scorre dentro la pagina (SC-72): l'ultima fila si vede tagliata, e così si capisce che continua. */
+export function Catalog({ columns, children, point, className }: CatalogProps) {
+  return <Scroller point={point}><ul className={cn('grid gap-x-3.25 gap-y-3.5', COLUMNS[columns], className)}>{children}</ul></Scroller>
 }
 
-/** «‹ 1 / 2 ›», sulla riga della ricerca: lì non si sposta quando cambia ciò che sta sotto. */
-export function GridPager({ grid: { page, pages, from, to }, onFirst }: { readonly grid: GridPage; readonly onFirst: (first: number) => void }) {
-  return <Pager page={page} pages={pages} onPage={(next) => onFirst(next * (to - from))} />
-}
+/** Il nome di un reparto in mezzo a un catalogo, «Banco frigo»: largo quanto la pagina. */
+export const CatalogTitle = ({ children }: { readonly children: string }) => <li className="strong col-span-full pt-1 pl-1 text-[21px] leading-none">{children}</li>
 
-/** I riquadri di una pagina. `count`: quanti sono; ognuno è un `Box`. */
-export function Grid({ grid: { columns, rows }, count, children }: { readonly grid: GridPage; readonly count: number; readonly children: ReactNode }) {
-  const used = Math.ceil(count / columns)
-  return (
-    <Scroller>
-      <ul
-        className="grid gap-between"
-        style={{
-          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-          // ogni riquadro ha tre righe, in fila con quelle dei vicini: l'immagine, il nome, il prezzo. Lo spazio che avanza va all'immagine
-          gridTemplateRows: `repeat(${used}, minmax(var(--spacing-miniature), 1fr) auto auto)`,
-          // una pagina a metà ne riempie solo metà: i riquadri sono grandi uguali in ogni categoria
-          minHeight: `calc((100% + var(--spacing-between)) * ${used / rows} - var(--spacing-between))`,
-        }}
-      >
-        {children}
-      </ul>
-    </Scroller>
-  )
-}
+/**
+ * I nomi di prima, per `build-section.tsx` e `product-grid.tsx`: tutto l'elenco sta in una pagina sola e scorre, quindi `GridPager` non mostra
+ * niente. Se ne vanno quando quelle due pagine usano `Catalog`.
+ */
+export interface GridPage { readonly from: number; readonly to: number }
+type Pages = (items: number, first: number) => GridPage
+export const useGridPage: Pages = (items) => ({ from: 0, to: items })
+export const GridPager: (props: { readonly grid: GridPage; readonly onFirst: (first: number) => void }) => null = () => null
+export const Grid = ({ children }: { readonly grid: GridPage; readonly count: number; readonly children: ReactNode }) => <Catalog columns="build">{children}</Catalog>
 
 interface BoxProps {
   readonly picture: ReactNode
@@ -57,13 +48,13 @@ interface BoxProps {
   readonly foot: ReactNode
 }
 
-/** Un riquadro: un arredo (SC-74) o un prodotto (SC-77). */
+/** La tessera di un arredo (SC-74): l'immagine, il nome, una riga, e in fondo il prezzo con il pulsante. */
 export function Box({ picture, children, foot }: BoxProps) {
   return (
-    <li className="relative row-span-3 grid grid-rows-subgrid gap-y-0 rounded-2xl border border-border bg-card p-2.5 text-card-foreground transition-[box-shadow,border-color] hover:border-input hover:shadow-md">
+    <li className="tile grid grid-rows-[140px_1fr_44px] gap-1.75 p-2 pb-3 leading-[1.15] low:grid-rows-[96px_1fr_44px]">
       {picture}
-      <div className="mt-1.5">{children}</div>
-      <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3">{foot}</div>
+      <div className="px-1.25">{children}</div>
+      <div className="flex items-center justify-between gap-x-3 pr-0.75 pl-1.25">{foot}</div>
     </li>
   )
 }

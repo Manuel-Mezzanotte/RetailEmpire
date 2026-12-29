@@ -16,7 +16,7 @@ interface InfoProps {
   readonly children: ReactNode
   /** Apre la voce del manuale. */
   readonly onManual?: () => void
-  /** Sul vetro scuro delle barre. */
+  /** Nella barra in alto, che è bassa. */
   readonly onBar?: boolean
 }
 
@@ -32,19 +32,20 @@ export function Info({ about, children, onManual, onBar = false }: InfoProps) {
         aria-label={words.explain({ about })}
         onClick={leaveAfterClick}
         className={cn(
-          'inline-grid size-8 cursor-pointer place-items-center rounded-full align-middle transition-colors',
-          onBar ? 'text-white/80 hover:text-white data-popup-open:text-white' : 'text-muted-foreground hover:text-foreground data-popup-open:text-foreground',
+          'inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-full align-middle transition-colors',
+          onBar && 'size-7',
+          'text-muted-foreground hover:text-foreground data-popup-open:text-foreground',
         )}
       >
         <Icon of={InfoShape} />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={4} collisionPadding={8} className="z-50">
+        <Popover.Positioner sideOffset={8} collisionPadding={8} className="z-50">
           <Popover.Popup
             // con il mouse nessun pulsante resta scelto; con la tastiera si entra, e uscendo si torna alla ⓘ
             initialFocus={() => byKeyboard.current}
             finalFocus={() => byKeyboard.current}
-            className="flex max-w-80 flex-col items-start gap-2 rounded-xl border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none"
+            className="tile flex max-w-85 flex-col items-start gap-2 p-3.5 pb-4 text-base leading-snug shadow-[0_3px_0_var(--edge),0_0_0_4px_var(--color-tray-low),0_16px_28px_rgb(20_40_70/35%)] outline-none"
           >
             <div>{children}</div>
             {/* si legge come un collegamento, ma si prende come gli altri pulsanti: alto 32 (SC-171) */}

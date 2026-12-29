@@ -16,8 +16,8 @@ export const parts = {
     language: 'Lingua',
     close: 'Chiudi',
     showIt: 'Porta la vista qui',
-    previousPage: 'Pagina prima',
-    nextPage: 'Pagina dopo',
+    // quante lettere si sono usate, dentro la casella: «20 su 24»
+    used: ({ used, most }: { used: number; most: number }) => `${used} su ${most}`,
     // il «‹» di SC-04: sullo schermo si legge solo il nome della pagina
     backTo: ({ page }: { page: string }) => `Indietro: ${page}`,
     // SC-193

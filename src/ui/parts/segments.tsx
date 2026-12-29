@@ -1,45 +1,73 @@
 'use client'
 
-import { leaveAfterClick } from './button'
+import { cn } from 'cn'
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Icon } from './icon'
+import { Picture } from './picture'
+import { TileButton } from './tile'
 
-interface Segment<Id> {
+export interface Segment<Id> {
   readonly id: Id
   readonly name: string
+  readonly icon?: LucideIcon
+  /** Una miniatura, `<Cutout model={…} />`: le categorie di «Costruisci» e i reparti di «Ordina». */
+  readonly picture?: ReactNode
+  /** Quanti ne aspettano: «Da sistemare 3». */
+  readonly count?: number
   /** Perché adesso non si può scegliere: resta al suo posto, spento (SC-10). Si legge fermandoci il mouse. */
   readonly why?: string | null
   /** La lingua in cui è scritto, se non è quella del gioco. */
   readonly lang?: string
 }
+
+/** Quanto è alto un tasto. `tall` è un reparto con la sua immagine; `list` una voce del manuale, una sotto l'altra. */
+const SIZES = {
+  small: 'h-9.5 rounded-[13px] px-3.5 [--thick:5px]',
+  normal: 'h-10.5 rounded-[14px] px-4 low:h-9.5',
+  tall: 'h-12.5 rounded-[15px] pr-4.5 pl-1.5 text-[17px]',
+  list: 'h-13 w-full gap-3.25 rounded-[15px] px-4 text-[17px] low:h-11 low:gap-2.5 low:px-3 low:text-base',
+} as const
+export type SegmentSize = keyof typeof SIZES
+
+interface SegmentKeyProps<Id> extends Segment<Id> {
+  readonly chosen: boolean
+  readonly as: 'choice' | 'page'
+  readonly size: SegmentSize
+  readonly onChoose: (id: Id) => void
+}
+
+/** Un tasto solo, per chi li deve disporre a modo suo. */
+export function SegmentKey<Id extends string | number>({ id, name, icon, picture, count, why, lang, chosen, as, size, onChoose }: SegmentKeyProps<Id>) {
+  const isTall = size === 'tall'
+  return (
+    <TileButton
+      as={as} chosen={chosen} why={why} lang={lang} onClick={() => onChoose(id)}
+      className={cn('flex shrink-0 items-center gap-2 whitespace-nowrap', SIZES[size], picture && (isTall ? 'gap-2.75' : 'gap-2.25 pr-3.5 pl-1.25 low:px-3.25 narrow:px-3.25'))}
+    >
+      {picture && <Picture tone={chosen ? 'white' : 'plain'} className={isTall ? 'h-10 w-13 rounded-[10px]' : 'h-8 w-10.5 rounded-[9px] low:hidden narrow:hidden'}>{picture}</Picture>}
+      {icon && <Icon of={icon} size={size === 'list' ? 22 : 20} />}
+      <span>{name}{count ? ` ${count}` : ''}</span>
+    </TileButton>
+  )
+}
+
 interface SegmentsProps<Id> {
   /** Che cosa si sceglie: lo dice chi legge ad alta voce. */
   readonly label: string
   readonly all: readonly Segment<Id>[]
-  readonly chosen: Id
+  readonly chosen: Id | null
   readonly onChoose: (id: Id) => void
+  readonly size?: SegmentSize
   readonly small?: boolean
+  readonly className?: string
 }
 
-/** Poche scelte in fila, tutte in vista: una è quella che vale. */
-export function Segments<Id extends string | number>({ label, all, chosen, onChoose, small = false }: SegmentsProps<Id>) {
+/** Poche scelte in fila, tutte in vista: una è quella che vale, gialla e abbassata. */
+export function Segments<Id extends string | number>({ label, all, chosen, onChoose, small = false, size = small ? 'small' : 'normal', className }: SegmentsProps<Id>) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
-      {all.map(({ id, name, why, lang }) => (
-        <button
-          key={id}
-          type="button"
-          lang={lang}
-          title={why ?? undefined}
-          aria-disabled={why ? true : undefined}
-          aria-pressed={id === chosen}
-          onClick={(event) => {
-            leaveAfterClick(event)
-            if (!why) onChoose(id)
-          }}
-          className={`min-h-8 cursor-pointer rounded-lg px-3 font-semibold text-muted-foreground tabular-nums transition-colors not-aria-disabled:hover:bg-accent not-aria-disabled:hover:text-foreground aria-disabled:cursor-default aria-disabled:line-through aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground ${small ? 'text-sm' : ''}`}
-        >
-          {name}
-        </button>
-      ))}
+    <div role="group" aria-label={label} className={cn('flex flex-wrap gap-2.5', className)}>
+      {all.map((one) => <SegmentKey key={one.id} {...one} chosen={one.id === chosen} as="choice" size={size} onChoose={onChoose} />)}
     </div>
   )
 }

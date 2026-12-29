@@ -65,13 +65,13 @@ export function FullScreenNotice({ title, children, main, other }: FullScreenNot
   return (
     <AlertDialog.Root open onOpenChange={(_, details) => details.cancel()}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className={cn('fixed inset-0 z-90 on-bar', covered && 'invisible')} />
+        <AlertDialog.Backdrop className={cn('fixed inset-0 z-90 bg-foreground/45 backdrop-blur-[7px]', covered && 'invisible')} />
         <AlertDialog.Popup ref={box} initialFocus={box} finalFocus={false} onFocus={({ target }) => { chosen.current = target }} className={cn('fixed inset-0 z-90 grid place-items-center overflow-y-auto p-4 outline-none', covered && 'invisible')}>
-          <div className="flex w-full max-w-lg flex-col gap-4 rounded-2xl bg-card p-6 text-card-foreground shadow-2xl">
-            <AlertDialog.Title className="text-xl font-semibold text-balance">{title}</AlertDialog.Title>
+          <div className="tray flex w-full max-w-lg flex-col gap-4 p-5">
+            <AlertDialog.Title className="strong px-1 text-2xl leading-tight text-balance">{title}</AlertDialog.Title>
             {/* dentro ci possono stare due copie una accanto all'altra, o delle caselle: non è sempre un paragrafo */}
-            {children && <AlertDialog.Description render={<div />}>{children}</AlertDialog.Description>}
-            <Choices main={main} other={other} />
+            {children && <AlertDialog.Description render={<div />} className="px-1 text-lg leading-snug">{children}</AlertDialog.Description>}
+            <Choices main={main} other={other} wide />
           </div>
         </AlertDialog.Popup>
       </AlertDialog.Portal>

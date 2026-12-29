@@ -13,8 +13,8 @@ interface EmptyProps {
 export function Empty({ children, action }: EmptyProps) {
   return (
     <div className="grid h-full flex-1 place-content-center justify-items-center gap-4 p-6 text-center">
-      <p className="text-balance">{children}</p>
-      {action && <Button onClick={action.onClick}>{action.text}</Button>}
+      <p className="max-w-prose text-lg text-balance text-muted-foreground">{children}</p>
+      {action && <Button tone="main" onClick={action.onClick}>{action.text}</Button>}
     </div>
   )
 }

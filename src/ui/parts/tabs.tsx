@@ -1,34 +1,24 @@
 'use client'
 
-import { leaveAfterClick } from './button'
+import { cn } from 'cn'
+import { SegmentKey, type Segment, type SegmentSize } from './segments'
 
 interface TabsProps<Id extends string> {
   /** Che cosa si sceglie: lo dice chi legge ad alta voce. */
   readonly label: string
-  readonly all: readonly { readonly id: Id; readonly name: string }[]
+  readonly all: readonly Segment<Id>[]
   readonly chosen: Id | null
   readonly onChoose: (id: Id) => void
+  /** `tall`: i reparti di «Ordina»; `list`: le voci del manuale, una sotto l'altra. */
+  readonly size?: SegmentSize
+  readonly className?: string
 }
 
-/** Le pagine della sezione aperta (SC-70): in fila nella cornice del tablet, sotto i nomi delle sezioni. */
-export function Tabs<Id extends string>({ label, all, chosen, onChoose }: TabsProps<Id>) {
+/** Le pagine di una sezione, le categorie, i reparti, le voci del manuale: quella che si sta guardando è gialla e abbassata (SC-70). */
+export function Tabs<Id extends string>({ label, all, chosen, onChoose, size = 'normal', className }: TabsProps<Id>) {
   return (
-    // comincia dove cominciano le sezioni, dopo il simbolo del negozio
-    <nav aria-label={label} className="flex shrink-0 gap-1 pr-3 pb-1 pl-15">
-      {all.map(({ id, name }) => (
-        <button
-          key={id}
-          type="button"
-          aria-current={id === chosen ? 'page' : undefined}
-          className="min-h-8 cursor-pointer rounded-lg px-4 font-semibold text-white/80 transition-colors hover:bg-white/15 hover:text-white aria-[current=page]:bg-white/20 aria-[current=page]:text-white"
-          onClick={(event) => {
-            leaveAfterClick(event)
-            onChoose(id)
-          }}
-        >
-          {name}
-        </button>
-      ))}
+    <nav aria-label={label} className={cn('flex', size === 'list' ? 'flex-col gap-3 low:gap-2.25' : size === 'tall' ? 'gap-3' : 'gap-2.5', className)}>
+      {all.map((one) => <SegmentKey key={one.id} {...one} chosen={one.id === chosen} as="page" size={size} onChoose={onChoose} />)}
     </nav>
   )
 }

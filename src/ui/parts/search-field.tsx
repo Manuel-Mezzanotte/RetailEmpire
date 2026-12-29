@@ -13,8 +13,8 @@ interface SearchFieldProps {
 /** La ricerca c'è solo fra gli arredi, fra i prodotti e nel manuale (SC-09). */
 export function SearchField({ label, value, onChange }: SearchFieldProps) {
   return (
-    <label className="relative block w-72">
-      <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted-foreground"><Icon of={Search} /></span>
+    <label className="relative block w-67.5 shrink-0">
+      <span className="pointer-events-none absolute inset-y-0 left-4 grid place-items-center text-muted-foreground"><Icon of={Search} /></span>
       <input
         role="searchbox"
         aria-label={label}
@@ -23,7 +23,7 @@ export function SearchField({ label, value, onChange }: SearchFieldProps) {
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}
         autoComplete="off"
-        className="h-9 w-full rounded-xl border border-input bg-card pr-3 pl-10 text-base placeholder:text-muted-foreground"
+        className="field h-11.5 w-full pr-3 pl-11 text-base low:h-10"
       />
     </label>
   )

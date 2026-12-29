@@ -28,7 +28,7 @@ export const bars = {
       points: 'Ne arrivano a ogni livello, e si mettono da parte per l’albero dello sviluppo.',
     },
     words: {
-      level: ({ level }: { level: number }) => `Liv. ${count(level)}`,
+      level: ({ level }: { level: number }) => `Livello ${count(level)}`,
       xp: ({ xp, needed }: { xp: number; needed: number }) => `${outOf(xp, needed)} XP`,
       points: ({ points }: { points: number }) => `${count(points)} PS`,
       pointsAre: 'Punti sviluppo',

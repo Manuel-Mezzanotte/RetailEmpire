@@ -36,7 +36,7 @@ const CELL = cn(
 )
 
 /** La prima riga resta dov'è. Copre anche il margine di `Scroller` sopra di lei, se no lì si vedrebbero passare le righe. */
-const TITLE = 'sticky top-0 z-1 bg-background p-0 before:absolute before:inset-x-0 before:-top-1 before:h-1 before:bg-background'
+const TITLE = 'sticky top-0 z-1 bg-background p-0 before:absolute before:inset-x-0 before:-top-2 before:h-2 before:bg-background'
 
 /** Una tabella che scorre con la prima riga ferma; cliccando il titolo di una colonna si ordina (SC-72). La terza volta torna com'era. */
 export function Table<Row>({ label, columns, rows, idOf, sorting, onSort, point }: TableProps<Row>) {

@@ -28,10 +28,10 @@ export function Confirm({ title, children, action, onCancel }: ConfirmProps) {
     return true
   })
   return (
-    <div ref={box} role="group" aria-labelledby={name} tabIndex={-1} className="flex flex-col gap-4 outline-none">
-      <h3 id={name} className="text-lg font-semibold">{title}</h3>
+    <div ref={box} role="group" aria-labelledby={name} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+      <h3 id={name} className="strong text-xl leading-tight text-balance">{title}</h3>
       {children}
-      <Choices main={action} other={{ text: buttons.cancel, onClick: onCancel }} />
+      <Choices main={action} other={{ text: buttons.cancel, onClick: onCancel }} wide />
     </div>
   )
 }
