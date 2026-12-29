@@ -105,7 +105,7 @@ export const cards: typeof italian = {
   },
   sign: {
     buttons: { done: 'Done' },
-    words: { name: 'Store sign', shop: 'Store name', main: 'Main color', second: 'Second color' },
+    words: { name: 'Store sign', shop: 'Store name', main: 'Main color', second: 'Second color', taken: 'already used in the other row' },
   },
   sale: {
     buttons: { sellFor: ({ value }) => `Sell for ${fullMoney(value)}` },

@@ -141,7 +141,11 @@ export const cards = {
   /** L'insegna (SC-64). I nomi dei colori sono quelli di «Nuova partita». */
   sign: {
     buttons: { done: 'Fatto' },
-    words: { name: 'Insegna', shop: 'Nome del negozio', main: 'Colore principale', second: 'Secondo colore' },
+    words: {
+      name: 'Insegna', shop: 'Nome del negozio', main: 'Colore principale', second: 'Secondo colore',
+      // perché un colore è spento: si legge dopo il suo nome (SC-10)
+      taken: 'già scelto nell’altra riga',
+    },
   },
   /** La domanda di «Vendi», che prende il posto della scheda (SC-62). */
   sale: {

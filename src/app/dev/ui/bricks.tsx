@@ -149,7 +149,7 @@ export function Marks() {
       <div className="grid grid-cols-[1fr_1fr] gap-6">
         <TextField alone label="Il nome dell’insegna" most={24} value={name} onChange={setName} />
         <Tile className="grid grid-cols-6 gap-2.25 p-3 pb-3.5">
-          {[24, 25, 26, 27, 28, 29].map((one) => <Swatch key={one} color={TINTS[one].color} ink={TINTS[one].ink} name={`Colore ${one}`} chosen={one === tint} off={one === 25} onClick={() => setTint(one)} />)}
+          {[24, 25, 26, 27, 28, 29].map((one) => <Swatch key={one} color={TINTS[one].color} ink={TINTS[one].ink} name={`Colore ${one}`} chosen={one === tint} why={one === 25 ? 'già scelto nell’altra riga' : null} onClick={() => setTint(one)} />)}
         </Tile>
       </div>
       <Said>Una scritta secondaria sta sul vassoio così.</Said>

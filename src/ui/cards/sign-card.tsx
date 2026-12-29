@@ -135,14 +135,14 @@ interface ColorsProps {
 }
 /** Uno dei due colori del negozio, fra i sei: accanto c'è il nome di quello scelto. */
 function Colors({ label, chosen, taken, onPick }: ColorsProps) {
-  const { words } = useTexts(entry).newGame, box = useRef<HTMLDivElement>(null)
+  const { words } = useTexts(entry).newGame, { sign } = useTexts(cards), box = useRef<HTMLDivElement>(null)
   return (
     <Tile className="flex flex-col gap-2 px-3 pt-2.25 pb-3.25 low:gap-1.5 low:pt-1.75 low:pb-2.75">
       <p className="flex items-baseline justify-between leading-[1.1]"><span className="text-muted-foreground">{label}</span><b className="strong text-lg leading-[1.1]">{words.colors[chosen]}</b></p>
       <div ref={box} role="group" aria-label={label} className="grid grid-cols-6 gap-2.25">
         {COMPANY_TINTS.map((tint) => (
           <Swatch
-            key={tint} {...TINTS[tint]} chosen={tint === chosen} off={tint === taken} name={tint === taken ? words.taken({ color: words.colors[tint] }) : words.colors[tint]}
+            key={tint} {...TINTS[tint]} chosen={tint === chosen} name={words.colors[tint]} why={tint === taken ? sign.words.taken : null}
             onClick={() => { if (tint !== chosen) onPick(tint, box.current) }} className="low:h-8"
           />
         ))}

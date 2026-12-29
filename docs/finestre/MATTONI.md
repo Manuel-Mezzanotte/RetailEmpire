@@ -49,10 +49,10 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `Stepper` | Lo stesso con altro in mezzo: un prezzo, un'ora | `<Stepper less={…} more={…}><PriceTag>1,30 €</PriceTag></Stepper>` |
 | `Tabs` | Pagine, categorie, reparti (`tall`), voci in colonna (`list`) | `<Tabs label="Reparti" size="tall" chosen={id} onChoose={…} all={…} />` |
 | `Segments` | Una scelta che cambia ciò che si vede, non la pagina | `<Segments size="small" label="Quali avvisi" chosen={id} onChoose={…} all={…} />` |
-| `Swatch` | Un colore | `<Swatch color={tint.color} ink={tint.ink} name="Blu" chosen onClick={…} />` |
+| `Swatch` | Un colore | `<Swatch color={tint.color} ink={tint.ink} name="Blu" chosen onClick={…} />`; spento, `why="già scelto nell’altra riga"` |
 | `SearchField`, `TextField` | Cercare, scrivere. `most` mostra «20 su 24» | `<TextField alone label="Nome" most={24} value={…} onChange={…} />` |
 
-**Un pulsante spento dice sempre perché** (SC-10): l'unico modo di spegnerlo è `why`. `Button` scrive il motivo accanto da solo. `TileButton`, `ActionTile`, `Tabs` e «−, +» non hanno posto: il motivo si legge fermando il mouse e lo dice chi legge ad alta voce. Se la tavola lo mostra, lo scrive la finestra.
+**Un pulsante spento dice sempre perché** (SC-10): l'unico modo di spegnerlo è `why`. `Button` scrive il motivo accanto da solo. `TileButton`, `ActionTile`, `Swatch`, `Tabs` e «−, +» non hanno posto: il motivo si legge fermando il mouse e lo dice chi legge ad alta voce. Se la tavola lo mostra, lo scrive la finestra.
 
 ## Le immagini e i segni
 

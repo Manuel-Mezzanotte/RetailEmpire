@@ -15,6 +15,9 @@ const SHOP = { company: { symbol: 0, main: 24, second: 25 } } as unknown as Show
 const html = (thing: ReactNode): string => renderToStaticMarkup(<ShopContext value={SHOP}><PageName value="Muro">{thing}</PageName></ShopContext>).replaceAll('\u00a0', ' ')
 const words = (thing: ReactNode): string[] => html(thing).split(/<[^>]*>/).filter(Boolean)
 
+/** Perché un colore è spento: è scritto solo per chi legge ad alta voce. */
+const TAKEN = 'già scelto nell’altra riga'
+
 const facts = (page: Partial<WallPage>): string[] => words(<WallFacts page={{ ...EXAMPLES.full, ...page }} />)
 const actions = (page: Partial<WallPage>): string => html(<WallActions of={{ wall: EXAMPLES.full.edge, side: 0 }} page={{ ...EXAMPLES.full, ...page }} onRemove={() => undefined} takesFocus={false} />)
 
@@ -69,8 +72,19 @@ test('SC-45, CO-35: prima di demolire si legge quanto torna, con il «+», o nie
 test('SC-64, SC-190, PA-19, PA-21 e PA-26: dell’insegna si cambiano il nome, fino a 24 lettere, e i due colori, fra sei con il nome accanto; quello dell’altra riga è spento e dice perché', () => {
   const card = html(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />)
   assert.match(card, /<input(?=[^>]*aria-label="Nome del negozio")[^>]*value="Supermercato Dell&#x27;Angolo"/)
-  assert.deepEqual(words(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />).filter((one) => !/^\d/.test(one)), ['Insegna', 'Colore principale', 'Verde', 'Secondo colore', 'Arancio', 'Annulla', 'Fatto'])
+  assert.deepEqual(words(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />).filter((one) => !/^\d/.test(one)), ['Insegna', 'Colore principale', 'Verde', TAKEN, 'Secondo colore', 'Arancio', TAKEN, 'Annulla', 'Fatto'])
   assert.match(card, />24 su 24</)
   const swatches = [...card.matchAll(/<button[^>]*class="swatch[^>]*>/g)].map(([one]) => one), named = (which: string): string[] => swatches.filter((one) => one.includes(which)).map((one) => /aria-label="([^"]*)"/.exec(one)?.[1] ?? '')
-  assert.deepEqual([swatches.length, named('aria-pressed="true"'), named('aria-disabled="true"')], [12, ['Verde', 'Arancio'], ['Arancio, già scelto nell’altra riga', 'Verde, già scelto nell’altra riga']])
+  assert.deepEqual([swatches.length, named('aria-pressed="true"'), named('aria-disabled="true"')], [12, ['Verde', 'Arancio'], ['Arancio', 'Verde']])
+})
+
+test('SC-10, SC-190: un colore spento dice il suo nome e perché: fermandoci il mouse, e a chi legge ad alta voce', () => {
+  const card = html(<Company page={SIGNS.full} typed={SIGNS.full.name} onType={() => undefined} />)
+  const said = [...card.matchAll(/<button[^>]*class="swatch.*?<\/button>/g)].map(([one]) => {
+    const about = /aria-describedby="([^"]*)"/.exec(one)?.[1]
+    return { spent: one.includes('aria-disabled="true"'), title: /title="([^"]*)"/.exec(one)?.[1], why: about ? new RegExp(`<span id="${about}" hidden="">([^<]*)<`).exec(one)?.[1] : null }
+  })
+  assert.deepEqual(said.filter(({ spent }) => spent), ['Arancio', 'Verde'].map((name) => ({ spent: true, title: `${name}, ${TAKEN}`, why: TAKEN })))
+  // quelli che si possono scegliere hanno solo il nome
+  assert.deepEqual(said.filter(({ spent }) => !spent).map(({ title, why }) => [title, why]).slice(0, 2), [['Verde', null], ['Blu', null]])
 })
