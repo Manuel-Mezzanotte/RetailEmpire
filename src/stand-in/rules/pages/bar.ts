@@ -20,14 +20,14 @@ const clockOf = (at: Time): Pick<BarPage, 'at' | 'minute' | 'day' | 'year'> => {
 export const bar: FakePage<BarPage> = {
   /** La barra disegnata in SC-28: tre avvisi da leggere, e uno è appena nato. */
   full: {
-    page, ...clockOf(33 * DAY + hours(11) + minutes(24)), paused: false, state: 'open', balance: 3_648_000, level: LEVEL, xp: XP, xpNeeded: XP_NEEDED, points: POINTS,
+    page, ...clockOf(33 * DAY + hours(11) + minutes(24)), paused: false, state: 'open', balance: 3_648_000, level: LEVEL, xp: XP, xpNeeded: XP_NEEDED, points: POINTS, avatar: 1,
     bell: { unread: 3, worst: 'warning', fresh: [MILK_MISSING] },
   },
   /** Il primo minuto di una partita (PA-28, SC-E1). */
-  empty: { page, ...clockOf(hours(7)), paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, bell: { unread: 0, worst: null, fresh: [] } },
+  empty: { page, ...clockOf(hours(7)), paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, avatar: 1, bell: { unread: 0, worst: null, fresh: [] } },
 
-  read({ now, paused, balance, xp: before, receipts, bell, state }) {
+  read({ now, paused, balance, xp: before, receipts, bell, state, game: { avatar } }) {
     const xp = before + receipts * RECEIPT_XP, levels = Math.floor(xp / XP_NEEDED), clock = clockOf(now)
-    return { page, ...clock, paused, state, balance, level: LEVEL + levels, xp: xp % XP_NEEDED, xpNeeded: XP_NEEDED, points: POINTS + levels, bell: bell.inBar(clock.minute) }
+    return { page, ...clock, paused, state, balance, level: LEVEL + levels, xp: xp % XP_NEEDED, xpNeeded: XP_NEEDED, points: POINTS + levels, avatar, bell: bell.inBar(clock.minute) }
   },
 }

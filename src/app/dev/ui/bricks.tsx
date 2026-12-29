@@ -111,6 +111,7 @@ export function PicturesAndGoods() {
       <div className="grid grid-cols-6 gap-3.5">
         <Tile className="p-2"><Miniature model="penne" className="h-24" /></Tile>
         <Tile className="p-2"><Miniature model="spaghetti" className="h-24"><Badge className="absolute top-1.5 right-1.5">20 pezzi</Badge></Miniature></Tile>
+        {['spaghetti', 'rice', 'olive-oil', 'paper-bags', 'sugar', 'eggs'].map((id) => <Tile key={id} className="p-2"><Miniature model={id} crate className="h-24" /></Tile>)}
         <Tile className="p-2"><Miniature model="wall-shelf-small" tone="loss" className="h-24"><Corner icon={Move} /></Miniature></Tile>
         <Tile className="p-2"><Picture tone="you" className="h-24"><Photo of="owner" /><ChosenMark /></Picture></Tile>
         <Tile className="p-2"><Picture tone="missed" className="h-24"><Shelf /><Cutout model="rice" className="absolute bottom-6 left-1/2 h-16 -translate-x-1/2" /></Picture></Tile>

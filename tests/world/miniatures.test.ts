@@ -7,7 +7,7 @@ import { createAddressBook } from '../../src/world/miniatures'
 const SOON = { timeout: 2_000 }
 const HOW = { language: 'it', main: 24, second: 25 } as const
 const front = (name: string): Portrait => ({ front: name, symbol: 0, avatar: 0 })
-const nameOf = (what: Portrait): string => ('model' in what ? what.model : what.front)
+const nameOf = (what: Portrait): string => ('model' in what ? what.model : 'crate' in what ? what.crate : what.front)
 
 /** Uno studio che disegna quando lo dice la prova, e gli indirizzi che ci sono in questo momento. */
 function studio() {

@@ -108,7 +108,7 @@ interface TileProps {
   readonly onCancel: () => void
   readonly onNow: (button: HTMLElement) => void
 }
-const PICTURE = 'grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground'
+const PICTURE = 'size-full rounded-[9px] text-muted-foreground'
 /** Una figurina: la miniatura di ciò su cui si lavora, e in un angolo il segno del lavoro. */
 function Tile({ task, isFirst, isFixed, isDragged, onDown, onMove, onUp, onCancel, onNow }: TileProps) {
   const { words } = useTexts(bars).tasks, { work, on } = task, sign = SIGNS[work] ?? Package
@@ -126,13 +126,15 @@ function Tile({ task, isFirst, isFixed, isDragged, onDown, onMove, onUp, onCance
           onNow(event.currentTarget)
         }}
         className={cn(
-          'block size-10 touch-none rounded-xl bg-background shadow-lg transition-[box-shadow] duration-150 outline-none ring-1 ring-frame/40 focus-visible:ring-3 focus-visible:ring-bar-balance aria-current:ring-3 aria-current:ring-primary',
-          isFixed ? 'cursor-pointer' : isDragged ? 'cursor-grabbing shadow-2xl' : 'cursor-grab',
+          'press block size-10 touch-none rounded-xl p-0.75 [--thick:4px]',
+          // un bordo scuro e non il giallo, che vuol dire «scelto»: questo è solo il primo della fila
+          isFirst && 'shadow-[0_0_0_3px_var(--color-foreground)] hover:shadow-[0_0_0_3px_var(--color-foreground)]',
+          isFixed ? 'cursor-pointer' : isDragged ? 'cursor-grabbing' : 'cursor-grab',
         )}
       >
-        {on ? <Miniature model={'product' in on ? on.product : on.model} className={PICTURE} instead={picture} /> : <span className={PICTURE}>{picture}</span>}
+        {on ? <Miniature model={'product' in on ? on.product : on.model} className={PICTURE} instead={picture} /> : <span className={cn('grid place-items-center bg-muted', PICTURE)}>{picture}</span>}
       </button>
-      <span className="pointer-events-none absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-frame text-white"><Icon of={sign} size={13} /></span>
+      <span className="pointer-events-none absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-md bg-foreground text-white"><Icon of={sign} size={13} bold /></span>
     </div>
   )
 }
@@ -145,9 +147,9 @@ function Tag({ task, isLeft, onDrop }: { readonly task: TaskItem; readonly isLef
   const { words } = useTexts(bars).tasks, language = useLanguage(), box = useRef<HTMLDivElement>(null)
   return (
     // il vuoto fra la figurina e la scritta è suo: attraversandolo la scritta non sparisce
-    <div className={cn('absolute bottom-full pb-1.5', isLeft ? 'left-0' : 'right-0')}>
-      <div ref={box} lang={language} className={cn('flex w-max items-center gap-1 rounded-xl on-bar p-1 text-sm font-semibold', isLeft ? 'pr-3' : 'flex-row-reverse pl-3')}>
-        <IconButton icon={X} label={words.drop} onClick={() => { if (box.current) onDrop(box.current) }} className="size-8 hover:bg-white/15" />
+    <div className={cn('absolute bottom-full pb-2.5', isLeft ? 'left-0' : 'right-0')}>
+      <div ref={box} lang={language} className={cn('on-bar flex w-max items-center gap-2 rounded-[13px] p-1 pb-1.5 font-semibold', isLeft ? 'pr-3.5' : 'flex-row-reverse pl-3.5')}>
+        <IconButton icon={X} label={words.drop} onClick={() => { if (box.current) onDrop(box.current) }} className="size-8 rounded-[10px] [--thick:4px] low:size-8" />
         {words.task(task)}
       </div>
     </div>
