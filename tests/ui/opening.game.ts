@@ -3,11 +3,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { apply } from '../../src/rules'
+import { lot } from '../../src/shared/basics'
 import { furnishedShop } from '../rules/crowds'
-import { whereStill } from './looking'
+import { resize, whereStill } from './looking'
 import { gameNow, playing, Twins } from './real-shop'
 import { button, inShop, lines, open, tablet, withShopPage } from './shop-page'
-import { card } from './states'
+import { card, SMALLEST } from './states'
 
 const state = (page: Page, name: string): Locator => page.locator('header').first().getByRole('button', { name, exact: true })
 /** Aspetta la riga dello stato, in cima alla finestrella. */
@@ -391,4 +393,24 @@ test('SC-136: se il giorno dopo è chiuso si salta a quello dopo ancora, e il pu
     assert.deepEqual(read.slice(0, 8), ['Mercoledì 08:00', 'Arrivato', 'Penne', '1 collo', 'Farina', '1 collo', 'Spaghetti', '1 collo'])
     assert.ok(['Il conto di lunedì è pronto', 'Il conto di martedì è pronto'].every((line) => read.includes(line)), read.join(' | '))
   }, REAL)
+})
+
+test('SC-133, SC-170: nella finestra più bassa i sette giorni si vedono tutti, senza scorrere, anche con tre righe accanto alle ore del salto e nelle due lingue', async () => {
+  const { state: shop } = furnishedShop(8, ['checkout-compact', 8, 9, 1, ['paper-bags', 200]])
+  // un collo in viaggio e un arredo che arriva: nel salto si legge anche che cosa ci sarà da montare
+  for (const command of [{ do: 'goods.order', lines: [{ product: 'rice', crates: 1 }], cost: 2_200 }, { do: 'furniture.buy', model: 'wall-shelf-small', place: { ...lot(4, 4), facing: 2 }, cost: 15_000 }] as const) assert.deepEqual(apply(shop, command).ok, true, command.do)
+  await playing(shop, async (page) => {
+    await resize(page, SMALLEST)
+    for (const [language, name] of [['Italiano', 'Chiuso'], ['English', 'Closed']] as const) {
+      await page.getByRole('button', { name: language, exact: true }).evaluate((one: HTMLElement) => one.click())
+      await state(page, name).click()
+      const list = card(page).getByRole('list').first()
+      const last = await whereStill(list.getByRole('button').nth(6)), skip = await whereStill(card(page).getByRole('region').first())
+      assert.equal(await list.getByRole('button').count(), 7)
+      assert.equal(await card(page).getByRole('region').first().getByRole('listitem').count(), 3)
+      assert.ok(last.y + last.height <= skip.y, `${language}: ${JSON.stringify({ last, skip })}`)
+      await page.keyboard.press('Escape')
+      await card(page).waitFor({ state: 'detached' })
+    }
+  })
 })
