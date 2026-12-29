@@ -454,7 +454,7 @@ test('SC-166: con il tablet aperto le frecce e Pag scorrono la pagina e i tasti 
     await page.keyboard.type('m 1 pw')
     assert.deepEqual([await search.inputValue(), await walls.getAttribute('aria-pressed'), await isPaused(page)], ['m 1 pw', 'false', true])
     await page.keyboard.press('Escape')
-    await tablet(page, 'Prodotti').waitFor({ state: 'detached' })
+    await page.getByRole('dialog', { name: 'Prodotti' }).waitFor({ state: 'detached' })
     // le combinazioni restano al browser
     for (const key of ['Control+m', 'Alt+m', 'Meta+m', 'Control+1', 'Control+Space']) await page.keyboard.press(key)
     assert.deepEqual([await walls.getAttribute('aria-pressed'), await isPaused(page), await tablet(page).count()], ['false', true, 0])
