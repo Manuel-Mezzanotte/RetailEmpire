@@ -8,6 +8,7 @@ import { AddRack } from '../game/add-rack'
 import { Cutout } from '../game/miniature'
 import { ProductName } from '../game/names'
 import { useLanguage, useTexts } from '../language'
+import { leaveAfterClick } from '../parts/button'
 import { FillBar } from '../parts/fill-bar'
 import { Icon } from '../parts/icon'
 import { Picture } from '../parts/picture'
@@ -57,15 +58,18 @@ function Spot({ crate }: { readonly crate: DockSpot | null }) {
   )
 }
 
-/** Quanto posto resta negli scaffali del retro. La parte piena della barra è la merce. */
+/** Quanto posto resta negli scaffali del retro. La parte piena della barra è la merce. Che cosa conta si legge fermando il mouse sul numero, o arrivandoci con Tab; chi ascolta lo sente insieme al resto (SC-59). */
 function RoomInside({ room: { free, space } }: { readonly room: SpaceLeft }) {
   const { dock } = useTexts(cards), { info, words } = useTexts(tablet).products
   if (space === 0) return <Tile className="px-4 pt-3 pb-3.5 font-semibold">{words.noRacks}</Tile>
   return (
-    <Tile className="flex items-center gap-3.5 px-4 pt-3 pb-3.5">
+    <Tile className="relative flex items-center gap-3.5 px-4 pt-3 pb-3.5">
       <b className="strong shrink-0 text-lg">{dock.words.stockroom}</b>
       <FillBar value={space - free} of={space} className="min-w-8 flex-1" />
-      <b title={info.room} className="strong shrink-0">{dock.words.freePart({ whole: Math.floor((free * 100) / space) })}</b>
+      <span tabIndex={0} title={info.room} onClick={leaveAfterClick} className="group/room shrink-0 rounded">
+        <b className="strong">{dock.words.freePart({ whole: Math.floor((free * 100) / space) })}</b>
+        <span className="on-bar absolute right-0 bottom-full z-2 mb-2 rounded-[13px] px-3 py-1.5 leading-tight not-group-focus-visible/room:sr-only">{info.room}</span>
+      </span>
     </Tile>
   )
 }

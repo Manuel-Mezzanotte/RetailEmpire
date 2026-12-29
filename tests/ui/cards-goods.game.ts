@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
 import { BAGS, DELIVERY, FULL, openCard } from './cards-tools'
-import { cutWhenLonger, hardToRead, resize, settled, tooSmall, where, whereStill } from './looking'
+import { cutWhenLonger, hardToRead, resize, settled, tabTo, tooSmall, where, whereStill } from './looking'
 import { button, inShop, lines, tablet } from './shop-page'
 import { card, SMALLEST, USUAL } from './states'
 
@@ -61,7 +61,8 @@ test('SC-59: dello scarico si leggono i sei posti, uno per uno e disposti come s
   await inShop(async (page) => {
     assert.deepEqual(await openDock(page), [
       'Scarico', 'Latte fresco', '24 pezzi', 'Latte fresco', '6 pezzi', 'Riso', '10 pezzi', 'Penne', '24 pezzi', 'Farina', '7 pezzi', 'Libero', 'posto vuoto',
-      'In magazzino', 'libero il 25%', 'Porta in magazzino', 'Aggiungi uno scaffale',
+      // che cosa conta non si vede, ma chi ascolta lo sente
+      'In magazzino', 'libero il 25%', 'La merce in viaggio conta come già arrivata.', 'Porta in magazzino', 'Aggiungi uno scaffale',
     ])
     const boxes = await Promise.all((await spots(page).all()).map(where)), [first] = boxes
     // tre per riga; un posto libero è grande come gli altri
@@ -71,7 +72,7 @@ test('SC-59: dello scarico si leggono i sei posti, uno per uno e disposti come s
   }, 'show=full')
 })
 
-test('SC-59: nella finestra più piccola, e nelle due lingue, quanto posto resta sta su una riga sola, con la barra in mezzo; fermandoci il mouse si legge che cosa conta', async () => {
+test('SC-59: nella finestra più piccola, e nelle due lingue, quanto posto resta sta su una riga sola, con la barra in mezzo; fermandoci il mouse, o arrivandoci con Tab, si legge che cosa conta', async () => {
   for (const [english, name, room, says] of [[false, 'In magazzino', 'libero il 25%', 'La merce in viaggio conta come già arrivata.'], [true, 'In the stockroom', '25% free', 'Goods on their way count as already here.']] as const) await inShop(async (page) => {
     if (english) {
       await page.mouse.move(4, USUAL.height / 2)
@@ -83,7 +84,15 @@ test('SC-59: nella finestra più piccola, e nelle due lingue, quanto posto resta
     const [left, bar, right] = await Promise.all([tile.getByText(name, { exact: true }), tile.locator('span[aria-hidden]').first(), tile.getByText(room, { exact: true })].map(where))
     assert.ok(bar.width >= 32 && left.x > box.x && left.x + left.width <= bar.x && bar.x + bar.width <= right.x && right.x + right.width < box.x + box.width, JSON.stringify({ box, left, bar, right }))
     assert.deepEqual([left.height < 30, right.height < 30], [true, true])
-    assert.equal(await tile.getByText(room, { exact: true }).getAttribute('title'), says)
+    const number = tile.locator('[title]'), told = tile.getByText(says, { exact: true })
+    assert.deepEqual([await number.getAttribute('title'), (await where(told)).width <= 1], [says, true])
+    await tabTo(page, `${room}${says}`)
+    const { x, y, width, height } = await where(told), inside = await where(card(page))
+    assert.ok(width > 150 && x >= inside.x && x + width <= inside.x + inside.width && y >= inside.y && y + height <= box.y, JSON.stringify({ x, y, width, height, inside, box }))
+    // e niente ci sta sopra
+    assert.equal(await told.evaluate((node) => { const at = node.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((part) => document.elementFromPoint(at.left + at.width * part, at.top + at.height / 2) === node) }), true, 'qualcosa la copre')
+    await page.keyboard.press('Tab')
+    assert.ok((await where(told)).width <= 1, 'andando avanti resta lì')
   }, 'show=full')
 })
 
