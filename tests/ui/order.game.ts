@@ -189,6 +189,31 @@ test('SC-78, ME-28: «Guarda e paga» mette i colli al posto del catalogo, che s
   })
 })
 
+/** Preme lì `times` volte in fretta, come conta i clic il browser: due colpi vicini sono un doppio clic. */
+async function hurry(page: Page, thing: Locator, part: number, times: number): Promise<void> {
+  const { x, y, width, height } = await where(thing)
+  await page.mouse.move(x + width * part, y + height / 2)
+  for (let clickCount = 1; clickCount <= times; clickCount++) {
+    await page.mouse.down({ clickCount })
+    await page.mouse.up({ clickCount })
+    await redrawn(page)
+  }
+}
+
+test('SC-77, SC-07: chi preme in fretta su «Aggiungi» li fa valere tutti, dove poi compare il «+»; dove compare il cestino il collo resta, e un doppio clic su «Guarda e paga» non paga', async () => {
+  await inOrder(async (page) => {
+    await hurry(page, button(page, 'Aggiungi Spaghetti'), 0.9, 5)
+    await hurry(page, button(page, 'Aggiungi Penne'), 0.1, 2)
+    await inBar(page, '2 prodotti, 6 colli')
+    const before = await tablet(page).getByText(/€$/).first().innerText()
+    await hurry(page, button(page, 'Guarda e paga'), 0.5, 3)
+    await tablet(page).getByRole('button', { name: /^Paga / }).waitFor()
+    await page.waitForTimeout(400)
+    assert.equal(await tablet(page).getByText(/€$/).first().innerText(), before)
+    assert.deepEqual((await inCart(page)).map(([name, , crates]) => [name, crates]), [['Spaghetti', '5'], ['Penne', '1']])
+  })
+})
+
 test('SC-78: fino a quattro prodotti il nastro è uno, fino a dieci sono due, poi diventano tessere; e niente esce mai dalla sua tessera', async () => {
   await inOrder(async (page) => {
     const all = [...DISPENSA, ...BANCO]
