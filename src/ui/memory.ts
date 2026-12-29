@@ -53,7 +53,7 @@ export interface Remembered {
   /** Ciò che si sta per ordinare: un prodotto per riga, nell'ordine in cui è entrato (ME-32). Resta anche a tablet chiuso, finché non si paga. */
   readonly cart: { readonly lines: readonly OrderLine[] }
   /** La colonna scelta in ogni tabella (SC-72). */
-  readonly tables: Readonly<Record<'sent' | 'stockroom' | 'ledger' | 'prices', Sorting | null>>
+  readonly tables: Readonly<Record<'sent' | 'stockroom', Sorting | null>>
 }
 
 export interface Memory {
@@ -72,7 +72,7 @@ export function createMemory(): Memory {
     settings: { page: 'game' },
     manual: { entry: 'first-steps', search: '', of: null },
     cart: { lines: [] },
-    tables: { sent: null, stockroom: null, ledger: null, prices: null },
+    tables: { sent: null, stockroom: null },
   }
   const watchers = new Set<() => void>(), points = new Map<string, Point>()
   return {

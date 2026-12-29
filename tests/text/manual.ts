@@ -10,10 +10,9 @@ export function manualProblems({ it, en }: Readonly<Record<Language, readonly Ma
   if (ids.join(' ') !== en.map(({ id }) => id).join(' ')) return [`le voci non sono le stesse, o non nello stesso ordine: ${ids.join(' ')} | ${en.map(({ id }) => id).join(' ')}`]
   const twice = ids.filter((id, at) => ids.indexOf(id) !== at).map((id) => `${id}: c'è due volte`)
   return [...twice, ...it.flatMap((voice, at) => {
-    const other = en[at], { id, lines, picture } = voice
+    const other = en[at], { id, lines } = voice
     if (lines.length !== other.lines.length) return [`${id}: nelle due lingue non è uguale quante righe ha`]
     const problems = problemsOf(`${id}, la domanda`, 'words', { it: voice.question, en: other.question })
-    if (picture !== other.picture) problems.push(`${id}: l'immagine non è la stessa`)
     if (id === FIRST_STEPS ? lines.length !== 10 : lines.length > 4) problems.push(`${id}: ha ${lines.length} righe; una voce ne ha al massimo quattro righe, «Primi passi» dieci`)
     return [...problems, ...lines.flatMap(({ text, where: click, goTo }, row) => {
       const where = `${id}, riga ${row + 1}`, found = problemsOf(where, 'words', { it: text, en: other.lines[row].text })

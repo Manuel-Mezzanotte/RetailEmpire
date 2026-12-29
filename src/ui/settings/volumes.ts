@@ -46,10 +46,15 @@ export function keepVolumes(next: KeptVolumes): void {
 /** Si segna quanto si sente ognuno adesso: è lì che si torna dopo averlo spento. Chi è già a zero tiene il numero di prima. */
 export const noted = ({ now, before }: KeptVolumes): KeptVolumes =>
   ({ now, before: Object.fromEntries(VOLUMES.map((which) => [which, now[which] || before[which]])) as Record<VolumeName, number> })
+/** Un volume cambiato. Se dopo «Tutto a zero» se ne alza uno, «Generale» si riaccende con lui (`turnVolume`), e torna dove lo teneva chi gioca: chi l'aveva a 20 non deve ritrovarlo a 60. */
+export function turned({ now, before }: KeptVolumes, which: VolumeName, to: number): KeptVolumes {
+  const next = turnVolume(now, which, to), isBack = which !== 'all' && now.all === 0 && next.all > 0
+  return { before, now: isBack ? { ...next, all: before.all || next.all } : next }
+}
 /** Il tasto sotto un cursore: lo spegne, o gli rimette il numero di prima. */
 export function pressed(kept: KeptVolumes, which: VolumeName): KeptVolumes {
   const { now, before } = noted(kept)
-  return { before, now: turnVolume(now, which, now[which] > 0 ? 0 : before[which] || FIRST_VOLUMES[which]) }
+  return turned({ now, before }, which, now[which] > 0 ? 0 : before[which] || FIRST_VOLUMES[which])
 }
 
 function subscribe(listener: () => void): () => void {

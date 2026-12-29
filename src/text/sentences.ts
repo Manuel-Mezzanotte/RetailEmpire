@@ -38,5 +38,4 @@ export interface ManualEntry {
   readonly section: string
   readonly question: string
   readonly lines: readonly { readonly text: string; readonly where?: string; readonly goTo?: PageRequest }[]
-  readonly picture?: string
 }

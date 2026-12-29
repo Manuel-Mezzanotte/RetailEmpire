@@ -30,7 +30,7 @@ interface LedgerProps {
 
 /** «Registro» (SC-89): ogni movimento del saldo, dal più recente, sotto il nome del giorno. Dei giorni più vecchi di sette resta il totale di ogni voce (SO-29). */
 export function Ledger({ show, onShow }: LedgerProps) {
-  const shop = useShop(), { page } = useLastPage<LedgerPage>(shop, show === null ? { page: 'ledger' } : { page: 'ledger', show }), { words, ledger } = useTexts(finance)
+  const shop = useShop(), { page } = useLastPage<LedgerPage>(shop, show === null ? { page: 'ledger' } : { page: 'ledger', show }), { words, ledger } = useTexts(finance), language = useLanguage()
   if (!page) return null
   const [today, ...others] = byDay(page)
   return (
@@ -40,7 +40,8 @@ export function Ledger({ show, onShow }: LedgerProps) {
         <dl className="grid shrink-0 grid-cols-3 gap-3.5 low:gap-2.5">
           {([['gained', today.gained], ['spent', today.spent], ['difference', today.gained + today.spent]] as const).map(([name, cents]) => (
             <Tile key={name} money={name === 'gained' ? 'gain' : name === 'spent' ? 'loss' : undefined} className="flex items-center justify-between gap-2 px-5 pt-3.25 pb-3.75 text-lg font-semibold low:px-3.5 low:pt-2.25 low:pb-2.75 low:text-base">
-              <dt>{ledger.words[name]}</dt><dd><Amount cents={cents} className="text-[34px] leading-none tracking-[-0.03em] low:text-[25px]" /></dd>
+              {/* con un reparto scelto la cifra è solo sua, e si dice; i margini fanno restare la tessera alta uguale */}
+              <dt className="-my-2 leading-[1.2]">{ledger.words[name]}{show !== null && <span className="block text-base leading-[1.2] font-normal text-muted-foreground">{groupName(show, language)}</span>}</dt><dd><Amount cents={cents} className="text-[34px] leading-none tracking-[-0.03em] low:text-[25px]" /></dd>
             </Tile>
           ))}
         </dl>

@@ -82,7 +82,7 @@ test('SC-158: «Portami lì» apre la scheda della cassa e la pagina dell’ordi
   }, 'rules=real&game=first-line')
 })
 
-test('SC-158, SC-175: nessuna voce è più alta della pagina, nelle due lingue, dalla finestra più piccola alla più grande, anche accanto a ciò che si è trovato', async () => {
+test('SC-157, SC-158, SC-175: da una domanda all’altra si leggono tutte, e nessuna voce è più alta della pagina, nelle due lingue, dalla finestra più piccola alla più grande, anche accanto a ciò che si è trovato', async () => {
   for (const language of ['it', 'en'] as const) await inShop(async (page) => {
     if (language === 'en') {
       await page.mouse.move(4, USUAL.height / 2)
@@ -100,12 +100,18 @@ test('SC-158, SC-175: nessuna voce è più alta della pagina, nelle due lingue, 
         // sotto resta il margine della pagina
         assert.ok(y + height <= bottom - 8, `${language} ${size.width}, ${id}${how}: finisce a ${Math.round(y + height)}, la pagina a ${Math.round(bottom)}`)
         assert.deepEqual(await answer(page, language).evaluate((node) => [node.scrollWidth - node.clientWidth, node.scrollHeight - node.clientHeight]), [0, 0], id)
+        // e ciò che c'è scritto in una tessera non esce dalla sua tessera
+        const out = await answer(page, language).locator('li > *').evaluateAll((tiles) => tiles.flatMap((tile) => {
+          const { right, bottom } = tile.getBoundingClientRect()
+          return [...tile.querySelectorAll('p, button')].filter((one) => one.getBoundingClientRect().bottom > bottom + 0.5 || one.getBoundingClientRect().right > right + 0.5).map((one) => one.textContent)
+        }))
+        assert.deepEqual(out, [], `${language} ${size.width}, ${id}${how}`)
       }
-      for (const { id, section, question } of manual[language]) {
+      for (const [at, { id, section, question }] of manual[language].entries()) {
         await field.fill('')
-        await book(page, language).getByRole('button', { name: section, exact: true }).first().click()
-        const choice = book(page, language).getByRole('button', { name: question, exact: true })
-        if (await choice.count()) await choice.click()
+        // la prima di un argomento si apre da lui; dopo, la domanda che viene è sempre la prima in fondo
+        if (manual[language][at - 1]?.section === section) await book(page, language).getByRole('navigation', { name: manualPage[language].words.questions }).getByRole('button').first().click()
+        else await book(page, language).getByRole('navigation', { name: manualPage[language].words.sections }).getByRole('button', { name: section, exact: true }).click()
         await answer(page, language).getByRole('heading', { name: question, exact: true }).waitFor()
         await fits(id, '')
         // cercandola, accanto c'è la colonna di ciò che si è trovato, e la voce è più stretta

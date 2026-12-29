@@ -273,14 +273,14 @@ test('SC-29: il saldo si clicca e apre il conto di oggi, anche se si stava guard
     const pays = top(page).getByRole('button', { name: /€$/ }), finance = page.getByRole('dialog', { name: 'Finanze' })
     assert.ok((await where(pays)).height >= 36)
     await pays.click()
-    // «finora»: il giorno è quello di oggi, non ancora finito
-    await finance.getByText('finora').waitFor()
+    const today = finance.getByRole('heading', { name: /^Utile di oggi, / })
+    await today.waitFor()
     // si guarda ieri, si chiude: dal saldo si torna a oggi
     await finance.getByRole('button', { name: 'Il giorno prima' }).click()
-    await finance.getByText('finora').waitFor({ state: 'detached' })
+    await finance.getByRole('heading', { name: /^Utile di martedì, giorno 9$/ }).waitFor()
     await page.keyboard.press('Escape')
     await pays.click()
-    await finance.getByText('finora').waitFor()
+    await today.waitFor()
     await page.keyboard.press('Escape')
     const pause = await where(button(page, 'Fai ripartire')), help = await where(button(page, 'Manuale'))
     // il gioco è fermo: la pausa è gialla, e abbassata di 3 (STILE-E.md)

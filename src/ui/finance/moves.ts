@@ -29,16 +29,18 @@ const totalsOf = (all: readonly { readonly amount: Cents }[]): Totals => ({ gain
 
 /** Dal giorno più recente. Oggi c'è sempre, anche senza movimenti: è il primo. */
 export function byDay({ at, rows, days }: Pick<LedgerPage, 'at' | 'rows' | 'days'>): readonly MovesOfDay[] {
-  const today = dayOf(at), all = new Map<number, Move[]>([[today, []]])
-  rows.forEach((row, i) => {
-    const day = dayOf(row.at), moves = all.get(day) ?? [], last = moves.at(-1)
-    // il numero si conta dal fondo: quando in cima ne arriva uno nuovo, gli altri restano loro
-    const id = `row ${rows.length - i}`
+  const today = dayOf(at), all = new Map<number, Move[]>([[today, []]]), left = new Map<number, number>()
+  for (const row of rows) left.set(dayOf(row.at), (left.get(dayOf(row.at)) ?? 0) + 1)
+  for (const row of rows) {
+    const day = dayOf(row.at), moves = all.get(day) ?? [], last = moves.at(-1), place = left.get(day) ?? 0
+    // il numero si conta dal primo del suo giorno: gli altri restano loro quando in cima ne arriva uno, e quando a mezzanotte se ne va un giorno intero (SO-29)
+    const id = `${day} ${place}`
+    left.set(day, place - 1)
     // il gruppo finisce se in mezzo c'è un altro movimento, o se cambia il giorno
     if (row.kind === 'sale' && last?.kind === 'sale') moves[moves.length - 1] = { ...last, id, amount: last.amount + row.amount, rows: [...last.rows, row] }
     else moves.push({ ...row, id, rows: [row] })
     all.set(day, moves)
-  })
+  }
   return [
     ...[...all].map(([day, moves]) => ({ day, moves, ...totalsOf(moves) })),
     ...days.map(({ day, totals }) => ({ day, moves: totals.map(({ kind, amount }): Move => ({ id: `${day} ${kind}`, kind, thing: null, at: null, amount, after: null, rows: [] })), ...totalsOf(totals) })),

@@ -30,7 +30,7 @@ export const finance: typeof italian = {
       equals: 'equals',
       income: 'Sales',
       goods: 'Goods sold',
-      margin: 'Gross margin',
+      margin: 'Margin',
       bags: 'Bags',
       transport: 'Delivery',
       profit: 'Profit',

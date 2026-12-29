@@ -8,6 +8,7 @@ import type { Id } from '../../src/shared/basics'
 import type { Command } from '../../src/shared/commands'
 import { CrowdWatcher } from '../rules/crowd-watcher'
 import { furnishedShop, reopened, type Piece } from '../rules/crowds'
+import { cents, plain, rows } from './finance/finance-page'
 import { button, lines, tablet } from './shop-page'
 import { Twins, euro, playing, pounds, saysWhatIsThere, seenAt } from './real-shop'
 import { card } from './states'
@@ -26,27 +27,27 @@ const watched = async (page: Page, state: State): Promise<{ readonly twins: Twin
   const watcher = new CrowdWatcher(state, 'nel browser')
   return { watcher, twins: await Twins.of(page, state, FAST, { pass: (to) => watcher.pass((to - state.now) / 1_000), did: (command, reply) => watcher.did(command, reply) }) }
 }
-const cents = (text: string): number => { const digits = Number(text.replace(/\D/g, '')); return /^[−-]/.test(text) ? -digits : digits }
 /** «Finanze» dice il conto che tiene il quaderno, un cliente alla volta, e ogni movimento di oggi con il saldo che c'era subito dopo. */
 async function financeSays(page: Page, { tally }: CrowdWatcher, moves: readonly (readonly [what: string, amount: number])[], before: number): Promise<void> {
   await button(page, 'Finanze').click()
   const finance = tablet(page, 'Finanze'), part = async (name: string): Promise<string[]> => (await lines(finance.getByRole('region', { name, exact: true }))).map((line) => line.replaceAll('\u2060', ''))
   await finance.getByRole('button', { name: 'Conto', exact: true }).click()
-  const money = await part('Conto'), row = (name: string): number => cents(money[money.indexOf(name) + 1])
-  assert.deepEqual(['Incassi', 'Merce venduta', 'Margine lordo', 'Buste', 'Trasporto', 'Utile'].map(row), [tally.income, -tally.goods, tally.income - tally.goods, -tally.bags, 0, tally.income - tally.goods - tally.bags], money.join(' / '))
-  const people = await part('Clienti'), number = (line: string | undefined): number => Number(/· (\d+) client/.exec(line ?? '')?.[1] ?? 0), causes = [...tally.causes.values()].reduce((sum, many) => sum + many, 0)
-  assert.deepEqual([people[people.indexOf('Scontrini') + 1], people[people.indexOf('Usciti senza comprare') + 1]], [String(tally.receipts), String(causes + tally.closing)], people.join(' / '))
-  assert.deepEqual([people.filter((line) => /^Prodotto|^Prezzo/.test(line)).reduce((sum, line) => sum + number(line), 0), number(people.find((line) => line.startsWith('Il negozio chiudeva')))], [causes, tally.closing], people.join(' / '))
+  const money = await part('Conto'), row = (name: string): number => cents(money[money.indexOf(name) - 1])
+  assert.deepEqual(['Incassi', 'Merce venduta', 'Margine', 'Buste', 'Trasporto', 'Utile'].map(row), [tally.income, -tally.goods, tally.income - tally.goods, -tally.bags, 0, tally.income - tally.goods - tally.bags], money.join(' / '))
+  const people = await finance.locator('dl').first().locator('dd').allInnerTexts(), causes = [...tally.causes.values()].reduce((sum, many) => sum + many, 0)
+  assert.deepEqual(people, [String(tally.receipts), String(causes + tally.closing)])
+  const why = (await finance.locator('li[data-money=missed]').allInnerTexts()).join('\n'), closing = (await part('Vendite perse')).find((line) => line.startsWith('Il negozio chiudeva')), number = (line = '0'): number => parseInt(line.replace(/^\D+/, ''), 10)
+  assert.deepEqual([[...why.matchAll(/^\d+(?= client[ei]$)/gm)].reduce((sum, [many]) => sum + Number(many), 0), number(closing)], [causes, tally.closing], `${why} / ${closing}`)
   await finance.getByRole('button', { name: 'Registro', exact: true }).click()
-  await finance.getByRole('row').nth(1).waitFor()
-  const rows = await finance.locator('tbody tr').evaluateAll((all) => all.map((one) => [...one.children].map((cell) => (cell.textContent ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', ''))))
+  // gli scontrini vicini stanno in una riga sola: qui si leggono tutti, uno per uno
+  const read = (await rows(page)).flatMap(({ name, amount, left, inside }) => (inside.length > 0 ? inside.map(([, one, after]) => ['1 scontrino', one, after]) : [[name, amount, left]]))
   const wanted = moves.map(([what, amount], index) => [what, amount, before + moves.slice(0, index + 1).reduce((sum, [, one]) => sum + one, 0)] as const).reverse()
-  assert.deepEqual(rows.slice(0, wanted.length).map(([, , what, amount, after]) => [what.split(' · ')[0], cents(amount), cents(after)]), wanted)
+  assert.deepEqual(read.slice(0, wanted.length).map(([what, amount, after]) => [what, cents(amount), cents(after)]), wanted)
 }
-/** In alto si leggono il saldo e gli XP che ci sono davvero; questi solo da 1280 in su (SC-170). */
+/** In alto si leggono il saldo e gli XP che ci sono davvero: una barra, e fermandoci il mouse la cifra. */
 async function barSays(page: Page, { money, growth }: State, english = false): Promise<void> {
-  const read = await header(page), balance = english ? pounds(money.balance) : euro(money.balance)
-  assert.ok(read.split('\n').includes(balance) && (read.includes(`${growth.xp} / `) || page.viewportSize()!.width < 1280), `${read.replaceAll('\n', ' / ')}: ${balance}, ${growth.xp} XP`)
+  const read = await header(page), balance = english ? pounds(money.balance) : euro(money.balance), gained = await page.locator('header [title$=" XP"]').getAttribute('title')
+  assert.ok(read.split('\n').includes(balance) && plain(gained ?? '').startsWith(`${growth.xp} / `), `${read.replaceAll('\n', ' / ')}, ${gained}: ${balance}, ${growth.xp} XP`)
 }
 
 test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-59, SC-86 e SC-89: due casse, una con due buste: si apre, si serve, finite le buste si passa all’altra e la fila ci va da sola; si vende un arredo con un cliente davanti, si chiude con la gente dentro, e i soldi tornano al centesimo', async () => {
@@ -99,7 +100,7 @@ test('CL-86, CL-90, CL-160, PA-60, PA-67, PA-69, PA-70, SO-06, SO-34, SC-57, SC-
     // il saldo è quello dell'inizio, più ogni scontrino, più l'arredo venduto
     const rows = receipts(now)
     assert.equal(now.money.balance, before + rows.reduce((sum, { lines: sold }) => sum + sold.reduce((total, { units, price }) => total + units * price, 0), 0) + value)
-    await financeSays(page, watcher, now.money.rows.slice(already).map(({ kind, lines: sold }) => (kind === 'sale' ? ['Scontrino', sold.reduce((total, { units, price }) => total + units * price, 0)] : ['Rimborso', value])), before)
+    await financeSays(page, watcher, now.money.rows.slice(already).map(({ kind, lines: sold }) => (kind === 'sale' ? ['1 scontrino', sold.reduce((total, { units, price }) => total + units * price, 0)] : ['Gondola doppia piccola', value])), before)
     assert.deepEqual([now.money.days[0].receipts, piece(now, one).shelves[0].units + piece(now, two).shelves[0].units], [rows.length, 42 - rows.length])
   })
 })
