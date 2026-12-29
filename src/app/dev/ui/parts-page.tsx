@@ -18,8 +18,8 @@ const COLORS = [
 ] as const
 
 /** La barra in alto con i numeri di un primo giorno, con quelli di un negozio avviato, e con i più lunghi che possono capitare. */
-const bar = ({ unread, worst, ...numbers }: Omit<BarPage, 'page' | 'at' | 'bell'> & Pick<BarPage['bell'], 'unread' | 'worst'>): BarPage =>
-  ({ page: 'bar', at: numbers.minute, bell: { unread, worst, fresh: [] }, ...numbers })
+const bar = ({ unread, worst, ...numbers }: Omit<BarPage, 'page' | 'at' | 'avatar' | 'bell'> & Pick<BarPage['bell'], 'unread' | 'worst'>): BarPage =>
+  ({ page: 'bar', at: numbers.minute, avatar: 0, bell: { unread, worst, fresh: [] }, ...numbers })
 const BARS = {
   first: bar({ minute: 420_000, day: 1, year: 1, paused: true, state: 'closed', balance: 150_000, level: 1, xp: 0, xpNeeded: 130, points: 0, unread: 0, worst: null }),
   usual: bar({ minute: 684_000 + 33 * 1_440_000, day: 34, year: 1, paused: false, state: 'open', balance: 3_648_000, level: 12, xp: 1_450, xpNeeded: 2_000, points: 4, unread: 3, worst: 'urgent' }),
