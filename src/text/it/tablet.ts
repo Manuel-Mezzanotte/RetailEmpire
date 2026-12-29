@@ -41,8 +41,12 @@ export const tablet = {
       stockroom: 'Magazzino',
       structures: 'Strutture',
       categories: 'Categorie',
+      // torna con la fase 2, quando gli arredi saranno tanti (../../ui/tablet/search.ts)
       search: 'Cerca un arredo',
-      items: ({ items }: { items: number }) => plural(items, '1 articolo', `${count(items)} articoli`),
+      // al posto di «Compra»: sotto c’è la cifra
+      missing: ({ missing }: { missing: Cents }) => plural(missing / 100, 'ti manca', 'ti mancano'),
+      // una cassa non tiene prodotti
+      oneLine: 'una fila',
       // quanto è largo un pezzo di muro
       cells: ({ cells }: { cells: number }) => plural(cells, '1 casella', `${count(cells)} caselle`),
       // «Dipingi» (SC-51): che cosa si colora, e con quante tinte

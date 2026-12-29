@@ -5,7 +5,7 @@ import type { Examples } from '../check'
 export const tablet: Examples<typeof texts.it> = {
   build: {
     words: {
-      items: [{ items: 8 }, { items: 1 }],
+      missing: [{ missing: 36_000 }, { missing: 100 }],
       cells: [{ cells: 1 }, { cells: 2 }],
       tints: [{ tints: 26 }],
       products: [{ products: 1 }, { products: 10 }],
