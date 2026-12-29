@@ -25,9 +25,9 @@ test('SC-169: sotto 1152 × 620 la partita si ferma e compare l’avviso; allarg
         return false
       }
       await page.keyboard.press('Space')
-      await page.keyboard.press('1')
-      await tablet(page).getByRole('button', { name: 'Refrigerazione' }).click()
-      await tablet(page).getByRole('searchbox').fill('due')
+      await page.keyboard.press('2')
+      const goods = tablet(page, 'Prodotti')
+      await goods.getByRole('searchbox').fill('senza lat')
       assert.equal(await goesOn(), true)
       // alla misura più piccola si gioca ancora
       await resize(page, SMALLEST)
@@ -38,7 +38,7 @@ test('SC-169: sotto 1152 × 620 la partita si ferma e compare l’avviso; allarg
       assert.equal(await goesOn(), false, 'sotto l’avviso il tempo va avanti')
       await resize(page, USUAL)
       await notice(page).waitFor({ state: 'detached' })
-      assert.deepEqual([await tablet(page).getByRole('searchbox').inputValue(), await tablet(page).getByRole('listitem').count()], ['due', 1])
+      assert.deepEqual([await goods.getByRole('searchbox').inputValue(), await goods.getByRole('button', { name: /^Aggiungi / }).count()], ['senza lat', 1])
       assert.deepEqual([await paused(), await goesOn()], [0, true], 'non è ripartita')
       // chi era in pausa ci resta
       await page.keyboard.press('Escape')
@@ -69,80 +69,94 @@ test('SC-173: con lo zoom al 125% una finestra da 1280 × 720 non basta; lo sche
   })
 })
 
-test('SC-170: barre, scheda, tablet, riquadri e categorie hanno la loro misura, e oltre l’ultima si vede più negozio, non pulsanti più grossi', async () => {
+test('SC-170: barre, scheda, tablet, margini, tessere per fila e colonna delle sezioni hanno la loro misura, e oltre l’ultima si vede più negozio, non pulsanti più grossi', async () => {
   await inShop(async (page) => {
-    await page.keyboard.press('1')
-    await whereStill(tablet(page))
+    /** Quante tessere ci sono nella prima fila di un catalogo. */
+    const across = (): Promise<number> => tablet(page, '').locator('.tile:visible:is(li, li > *)').evaluateAll((all) => {
+      const tops = all.map((node) => Math.round(node.getBoundingClientRect().top))
+      return tops.filter((top) => top === tops[0]).length
+    })
     const measure = async (size: { readonly width: number; readonly height: number }) => {
       await resize(page, size)
-      const panel = await whereStill(tablet(page)), categories = await where(tablet(page).getByRole('navigation', { name: 'Categorie' }))
-      const boxes = await tablet(page).getByRole('listitem').evaluateAll((all) => all.map((node) => node.getBoundingClientRect().toJSON() as DOMRect))
-      const columns = boxes.filter(({ y }) => y === boxes[0].y).length, page_ = await where(tablet(page).getByRole('list'))
-      const picture = await where(tablet(page).getByRole('listitem').first().locator('[aria-hidden]').first())
-      const icon = await tablet(page).locator('header').getByRole('button', { name: 'Costruisci' }).locator('svg').isVisible()
-      return {
-        tablet: [Math.round(panel.width), Math.round(panel.height)], categories: Math.round(categories.width), columns, icon,
-        // quante righe così entrerebbero nella pagina: lo spazio fra una e l'altra è 12
-        rows: Math.round((panel.height - (page_.y - panel.y) - 16) / (boxes[0].height + 12)), picture: Math.round(picture.height),
-      }
+      await page.keyboard.press('1')
+      const panel = await whereStill(tablet(page)), { x, y, width, height } = panel
+      const column = await where(tablet(page).getByRole('button', { name: 'Costruisci', exact: true }))
+      const build = await across(), pictures = await button(page, 'Scaffali').locator('[data-picture], .picture').count() > 0 && await button(page, 'Scaffali').locator('[data-picture], .picture').first().isVisible()
+      await page.keyboard.press('2')
+      // si riapre dov'era: la volta prima, nel magazzino
+      await button(page, 'Ordina').click()
+      await button(page, 'Aggiungi Spaghetti').waitFor()
+      const order = await across()
+      await button(page, 'Magazzino').click()
+      await button(page, /^Spaghetti/).first().waitFor()
+      const stock = await tablet(page, 'Prodotti').getByRole('button', { name: /magazzino/ }).evaluateAll((all) => all.filter((node) => Math.round(node.getBoundingClientRect().top) === Math.round(all[0].getBoundingClientRect().top)).length)
+      await page.keyboard.press('Escape')
+      await tablet(page, 'Prodotti').waitFor({ state: 'detached' })
+      return { margins: [y, x, size.height - y - height], tablet: [width, height], column: column.width, build, order, stock, pictures }
     }
-    const small = await measure(SMALLEST), usual = await measure(USUAL), large = await measure(LARGEST), huge = await measure({ width: 2560, height: 1440 })
-    assert.deepEqual({ ...small, picture: small.picture >= 80 }, { tablet: [1106, 595], categories: 180, columns: 4, rows: 2, icon: false, picture: true })
-    assert.deepEqual({ ...usual, picture: usual.picture >= 100 }, { tablet: [1165, 662], categories: 190, columns: 4, rows: 2, icon: true, picture: true })
-    assert.deepEqual({ ...large, picture: large.picture >= 130 }, { tablet: [1728, 972], categories: 230, columns: 6, rows: 3, icon: true, picture: true })
-    assert.deepEqual(huge, large)
+    assert.deepEqual(await measure(SMALLEST), { margins: [20, 14, 24], tablet: [1124, 576], column: 84, build: 4, order: 4, stock: 2, pictures: false })
+    const usual = await measure(USUAL)
+    assert.deepEqual({ ...usual, pictures: null }, { margins: [28, 24, 34], tablet: [1232, 658], column: 90, build: 4, order: 4, stock: 2, pictures: null })
+    const large = { margins: [28, 24, 34], tablet: [1872, 1018], column: 90, build: 6, order: 7, stock: 4, pictures: true }
+    assert.deepEqual(await measure(LARGEST), large)
+    // su uno schermo ancora più grande il tablet resta quello, in mezzo
+    assert.deepEqual({ ...await measure({ width: 2560, height: 1440 }), margins: null }, { ...large, margins: null })
 
-    await page.keyboard.press('Escape')
     await resize(page, USUAL)
     await page.mouse.click(cell(9, 9).x, cell(9, 9).y)
-    for (const [size, width] of [[SMALLEST, 300], [USUAL, 340], [LARGEST, 380], [{ width: 2560, height: 1440 }, 380]] as const) {
+    for (const size of [SMALLEST, USUAL, LARGEST, { width: 2560, height: 1440 }]) {
       await resize(page, size)
       const [bar, bottom, side] = [await where(top(page)), await where(button(page, 'Costruisci').locator('..')), await whereStill(card(page))]
-      assert.deepEqual([bar.height, bottom.height, bottom.y + bottom.height, Math.round(side.width)], [44, 56, size.height, width], JSON.stringify(size))
+      // i 56 della barra in basso sono i 50 del pulsante e i 6 del suo spessore
+      assert.deepEqual([bar.height, bottom.height + 6, side.width], [44, 56, 432], JSON.stringify(size))
+      assert.ok(bottom.y + bottom.height + 6 <= size.height && bottom.y + bottom.height + 6 >= size.height - 14, `${JSON.stringify(size)}: la barra in basso sta a ${bottom.y}`)
     }
   })
 })
 
-test('SC-194: se la barra in alto non ci sta si tolgono gli XP e poi l’anno, che si leggono fermando il mouse; livello, saldo, ora e stato restano sempre', async () => {
+test('SC-28: sotto i 1370 punti la scheda finisce sopra i pulsanti in basso e non ne copre nessuno; dove c’è posto scende di fianco', async () => {
+  await inShop(async (page) => {
+    await openFridge(page)
+    for (const [width, height] of [[1152, 620], [1200, 900], [1280, 720], [1369, 700], [1370, 700], [1440, 900]] as const) {
+      await resize(page, { width, height })
+      const side = await whereStill(card(page)), about = `${width} × ${height}`
+      for (const name of ['Costruisci', 'Prodotti', 'Finanze', 'Muri', 'Tu', 'Tutto il negozio']) {
+        const one = await where(button(page, name)), apart = side.x >= one.x + one.width || side.y + side.height + 8 <= one.y
+        assert.ok(apart, `${about}: la scheda copre «${name}»`)
+        // e si preme davvero: nel suo centro non c'è altro
+        assert.equal(await button(page, name).evaluate((node) => { const { left, top, width, height } = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(left + width / 2, top + height / 2)) }), true, `${about}: «${name}»`)
+      }
+      assert.ok(side.y >= 44 && side.x + side.width <= width, about)
+      // ciò che non ci sta scorre: i pulsanti della scheda si vedono sempre tutti
+      for (const name of ['Rifornisci', 'Sposta', 'Vendi']) {
+        const one = await where(card(page).getByRole('button', { name: new RegExp(`^${name}`) }).first())
+        assert.ok(one.y >= side.y && one.y + one.height <= side.y + side.height, `${about}: «${name}» esce dalla scheda`)
+      }
+    }
+  })
+})
+
+test('SC-194: nemmeno con i numeri più lunghi una voce esce dalla barra o ne copre un’altra; XP, giorno e anno non si vedono, ma si leggono fermando il mouse e ad alta voce', async () => {
   await withPage('/dev/ui', async (page) => {
     const bar = page.getByTestId('bar-longest').locator('header')
     await bar.waitFor()
-    const xp = '1.234.567 / 2.345.678 XP', year = ', anno 12', removed: string[] = []
+    const hidden = ['1.234.567 / 2.345.678 XP', 'giorno 360, anno 12'], always = ['128', '!!', 'Livello 100', '48 PS', '−1.234.567,89 €', 'Mercoledì 23:59', 'In pausa', 'In chiusura']
     for (let width = 1920; width >= 1152; width -= 32) {
       await resize(page, { width, height: 720 })
-      const text = (await bar.innerText()).replaceAll('\u00a0', ' ')
-      for (const always of ['Liv. 100', '-1.234.567,89 €', 'Mercoledì 23:59 · giorno 360', 'In chiusura']) assert.ok(text.replace('−', '-').includes(always), `${width}: manca ${always} in «${text}»`)
-      const seen = [text.includes(xp) ? 'XP' : '', text.includes(year) ? 'anno' : ''].filter(Boolean).join(' ')
-      if (removed.at(-1) !== seen) removed.push(seen)
-      // niente esce dalla barra, e nessuna voce sta sopra un'altra
-      const parts = await bar.locator('> div').evaluateAll((all) => all.map((node) => [node.getBoundingClientRect().left, node.getBoundingClientRect().left + node.scrollWidth]))
-      parts.forEach(([left, right], at) => assert.ok(left >= 0 && right <= width && (at === 0 || left >= parts[at - 1][1]), `${width}: ${JSON.stringify(parts)}`))
-      // ciò che manca si legge fermando il mouse sulla sua voce
-      const titles = (await bar.locator('[title]').evaluateAll((all) => all.map((node) => (node as HTMLElement).title))).join(' ').replaceAll('\u00a0', ' ')
-      assert.ok(titles.includes(xp) && titles.includes(`giorno 360${year}`), titles)
-    }
-    assert.deepEqual(removed, ['XP anno', 'anno'])
-    // nemmeno con questi numeri l'anno se ne va. Si allunga il saldo una cifra alla volta, oltre ciò che nel gioco può succedere
-    const digits = await bar.getByText(/^−1\.234\.567/).evaluate((node) => {
-      let long = '−1'
-      do {
-        long += '9'
-        node.textContent = long
-        window.dispatchEvent(new Event('resize'))
-      } while (node.closest('header')?.dataset.without === 'xp' && long.length < 80)
-      return long
-    })
-    assert.deepEqual(await lines(bar), ['128', '!!', 'Liv. 100', '48 PS', digits, 'Mercoledì 23:59 · giorno 360', 'In pausa', 'In chiusura'])
-    assert.equal(await bar.evaluate((node) => node.scrollWidth <= node.clientWidth), true)
-    // con i numeri di tutti i giorni a 1280 ci sta tutto, e a 1152 gli XP si leggono fermando il mouse (SC-170)
-    for (const [width, wanted] of [[1280, true], [1152, false]] as const) {
-      await resize(page, { width, height: 720 })
-      assert.equal((await page.getByTestId('bar-usual').innerText()).replaceAll('\u00a0', ' ').includes('1.450 / 2.000 XP'), wanted, String(width))
+      const read = await lines(bar)
+      for (const one of [...always, ...hidden]) assert.ok(read.includes(one), `${width}: manca «${one}» in ${read.join(' | ')}`)
+      // chi vede non li trova in vista: sono larghi un punto
+      for (const one of hidden) assert.ok((await where(bar.getByText(one))).width <= 1, `${width}: «${one}» è in vista`)
+      // un tasto o una voce accanto all'altra, senza toccarsi e tutti nella finestra; resta anche il posto per la nuvola sbarrata
+      const parts = await bar.locator('button, [title]').evaluateAll((all) => all.filter((node) => !node.parentElement?.closest('button, [title]')).map((node) => [node.getBoundingClientRect().left, node.getBoundingClientRect().right, node.scrollWidth - node.clientWidth]))
+      parts.forEach(([left, right, cut], at) => assert.ok(left >= 0 && right <= width && cut <= 1 && (at === 0 || left >= parts[at - 1][1]), `${width}: ${JSON.stringify(parts)}`))
+      const titles = (await bar.locator('[title]').evaluateAll((all) => all.map((node) => node.getAttribute('title')))).join(' ').replaceAll('\u00a0', ' ')
+      for (const one of hidden) assert.ok(titles.includes(one), titles)
     }
   })
 })
 
-test('SC-171: nessuna scritta è più piccola di 14 e nessun pulsante più basso di 32, nemmeno nella finestra più piccola', async () => {
+test('SC-171: nessuna scritta è più piccola di 16 e nessun pulsante più basso di 32, nemmeno nella finestra più piccola', async () => {
   await inEveryState(async (page, state) => { assert.deepEqual(await tooSmall(page), [], state) })
 })
 
@@ -151,7 +165,8 @@ test('SC-183: i nomi stanno in due righe al massimo e non finiscono con i puntin
     await inEveryState(async (page, state) => {
       const about = `${english ? 'in inglese' : 'in italiano'}, ${state}`
       assert.deepEqual(await cutWhenLonger(page, 'button, h1, h2, p, span', 'section, [role=dialog], header, .on-bar'), [], about)
-      const names = await page.locator('li button, h2, .on-bar p').evaluateAll((all) => all.filter((node) => node.getBoundingClientRect().width).map((node) => {
+      // un nome è un elemento con del testo suo: in una tessera ce n'è più d'uno, con sotto quanti pezzi ha
+      const names = await page.locator('li button, li button *, h2, h3, .on-bar p').evaluateAll((all) => all.filter((node) => node.getBoundingClientRect().width > 1 && [...node.childNodes].some((one) => one.nodeType === 3 && one.nodeValue?.trim())).map((node) => {
         // una riga è dove c'è del testo, a una certa altezza: il giorno e la sua ora, uno accanto all'altra e di due grandezze, sono sulla stessa
         const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), at: number[] = []
         while (texts.nextNode()) {
@@ -159,7 +174,7 @@ test('SC-183: i nomi stanno in due righe al massimo e non finiscono con i puntin
           text.selectNodeContents(texts.currentNode)
           for (const { top, bottom } of text.getClientRects()) if (!at.some((middle) => Math.abs(middle - (top + bottom) / 2) < 6)) at.push((top + bottom) / 2)
         }
-        return { name: node.textContent, rows: at.length, cut: getComputedStyle(node).textOverflow === 'ellipsis' || getComputedStyle(node).webkitLineClamp !== 'none' }
+        return { name: node.textContent, rows: at.length, cut: getComputedStyle(node).overflow !== 'visible' && (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 8) }
       }))
       assert.deepEqual(names.filter(({ rows, cut }) => rows > 2 || cut), [], about)
     }, english)
@@ -187,19 +202,19 @@ test('SC-172: se non ci sta in altezza scorre il contenuto: titolo, ✕ e pulsan
     }
     await page.keyboard.press('1')
     const panel = tablet(page)
-    await scrolls(panel, panel.getByRole('list'), [panel.locator('header').getByRole('button', { name: 'Costruisci' }), panel.getByRole('button', { name: 'Chiudi' }), panel.getByRole('searchbox')])
+    await scrolls(panel, panel.getByRole('list'), [panel.getByRole('button', { name: 'Costruisci', exact: true }), panel.getByRole('button', { name: 'Chiudi' })])
     await page.keyboard.press('Escape')
     await panel.waitFor({ state: 'detached' })
     await page.keyboard.press('1')
     await panel.getByRole('listitem').nth(4).getByRole('button').first().click()
-    await panel.locator('footer').waitFor()
-    await scrolls(panel, panel.getByRole('list'), [panel.locator('header').getByRole('button', { name: 'Costruisci' }), panel.getByRole('button', { name: 'Chiudi' }), panel.getByRole('button', { name: 'Compra' })])
+    await panel.getByRole('button', { name: /^Indietro: / }).waitFor()
+    await scrolls(panel, panel.locator('.scrolls').last(), [panel.getByRole('button', { name: 'Costruisci', exact: true }), panel.getByRole('button', { name: 'Chiudi' }), panel.getByRole('button', { name: 'Compra' })])
     await page.keyboard.press('Escape')
     await panel.waitFor({ state: 'detached' })
     await resize(page, USUAL)
     await openFridge(page)
     await resize(page, SMALLEST)
     // i ripiani sono al loro posto, in colonne: si allunga il disegno intero
-    await scrolls(card(page), card(page).getByRole('list').locator('..'), [card(page).getByRole('heading'), button(page, 'Chiudi'), button(page, 'Rifornisci')])
+    await scrolls(card(page), card(page).getByRole('list').locator('..'), [card(page).getByRole('heading').first(), button(page, 'Chiudi'), button(page, /^Rifornisci/)])
   })
 })

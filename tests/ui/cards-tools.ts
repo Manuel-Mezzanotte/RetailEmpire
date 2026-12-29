@@ -16,8 +16,8 @@ export const LINE = 'rules=real&game=first-line'
 /** Alle 11:00: quattro colli allo scarico, tre scaffali vuoti nel retro, e un camion che sta entrando. */
 export const DELIVERY = 'rules=real&game=first-delivery'
 
-/** «Assegna prodotto»: l'elenco che ha preso il posto della scheda. */
-export const list = (page: Page): Locator => card(page).getByRole('group', { name: 'Assegna prodotto', exact: true })
+/** «Che cosa ci metti?»: l'elenco dei prodotti, che ha preso il posto della scheda (SC-61). */
+export const list = (page: Page): Locator => card(page).getByRole('group', { name: 'Che cosa ci metti?', exact: true })
 
 /** Clicca una casella, e dice che cosa si legge nella scheda di ciò che c'è sopra. */
 export async function openCard(page: Page, name: string, col: number, row: number): Promise<string[]> {

@@ -8,8 +8,9 @@ import { whereStill } from './looking'
 import { balance, button, cell, inShop, lines, tablet } from './shop-page'
 import { card } from './states'
 
-/** Quanto costa una vetrata lo dice il catalogo, quanto torna la sua scheda. */
-const START = 150_000, PRICE = getStructure('structure-window').price, euros = (cents: number): string => format.it.money(cents).replaceAll('\u00a0', ' ')
+/** Quanto costa una vetrata lo dice il catalogo. */
+/** Ne torna l'80% (CO-35): 120 € di 150. */
+const START = 150_000, PRICE = getStructure('structure-window').price, BACK = 12_000, euros = (cents: number): string => format.it.money(cents).replaceAll('\u00a0', ' ')
 /** Una partita nuova: 1.500 €, e muri pieni tutto intorno tranne l'ingresso. */
 const NEW = 'rules=real&game=new'
 /** Clicca la facciata, sotto la riga 11, dove finisce la sala; `out`: quanto più in fuori, in caselle. */
@@ -45,7 +46,8 @@ async function wallColor(page: Page, col: number): Promise<string> {
 }
 const RED = '240 69 58'
 const question = (page: Page): Locator => card(page).getByRole('group', { name: 'Demolire questo pezzo?' })
-const WINDOW = 'Vetrata nel muro esterno', FACTS = [WINDOW, 'Larghezza: 1 casella', 'Cambia pezzo', 'Dipingi', 'Sposta', 'Demolisci']
+const WINDOW = 'Vetrata nel muro esterno', SWAPS = ['Cambialo con', 'Muro', 'gratis', 'Finestra', '80 €', 'Finestra grande', '200 €', 'Ingresso', '400 €']
+const FACTS = [WINDOW, 'Larga 1 casella', ...SWAPS, 'Dipingi', 'Sposta, gratis', 'Se lo togli ti tornano 120 €', 'Demolisci']
 
 test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e dice quanto torna; con «Annulla» e con Esc si ritrova uguale; tolta la vetrata torna quella cifra, e la scheda è del muro che si è richiuso', async () => {
   await inShop(async (page) => {
@@ -53,14 +55,10 @@ test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e 
     assert.deepEqual(await open(page, WINDOW, 4), FACTS)
     const { x, y } = await whereStill(card(page))
     assert.notEqual(await wallColor(page, 4), RED)
-    let back = 0
     for (const leave of [() => button(page, 'Annulla').click(), () => page.keyboard.press('Escape')]) {
       await button(page, 'Demolisci').click()
       await question(page).waitFor()
-      const [name, ask, said, ...choices] = await lines(card(page))
-      assert.deepEqual([name, ask, choices], [WINDOW, 'Demolire questo pezzo?', ['Annulla', 'Demolisci']])
-      back = Number(/^Ti tornano (\d+) €$/.exec(said)?.[1]) * 100
-      assert.ok(back > 0 && back < PRICE, said)
+      assert.deepEqual(await lines(card(page)), [WINDOW, 'Ti tornano', '+120,00 €', 'Annulla', 'Demolisci'])
       assert.equal(await wallColor(page, 4), RED, 'ciò che si toglierebbe è rosso')
       const now = await whereStill(card(page))
       assert.deepEqual([now.x, now.y, await card(page).count()], [x, y, 1])
@@ -72,25 +70,61 @@ test('SC-45, SC-05, CO-30 e CO-35: «Demolisci» chiede al posto della scheda e 
     await button(page, 'Demolisci').click()
     await question(page).waitFor()
     await card(page).getByRole('button', { name: 'Demolisci' }).click()
-    await balance(page, euros(START - PRICE + back))
+    await balance(page, euros(START - PRICE + BACK))
     await page.getByRole('region', { name: 'Muro', exact: true }).waitFor()
-    assert.deepEqual(await lines(card(page)), ['Muro', 'Larghezza: 1 casella', 'Cambia pezzo', 'Dipingi', 'I muri esterni chiudono l’edificio', 'Demolisci'])
+    assert.deepEqual(await lines(card(page)), ['Muro', 'Largo 1 casella', 'Cambialo con', 'Finestra', '80 €', 'Finestra grande', '200 €', 'Vetrata', '150 €', 'Ingresso', '400 €', 'Dipingi', 'I muri esterni chiudono l’edificio', 'Demolisci'])
     assert.equal(await button(page, 'Demolisci').getAttribute('aria-disabled'), 'true')
   }, NEW)
 })
 
-test('SC-59, CO-33: «Cambia pezzo» mette in mano un pezzo dalla barra in basso, «Sposta» quel pezzo, gratis; con Esc non è cambiato niente', async () => {
+test('SC-59, CO-128: sotto «Cambialo con» un clic cambia subito il pezzo: si paga il nuovo e torna l’80% del vecchio, e la scheda è già di quello nuovo', async () => {
+  await inShop(async (page) => {
+    await open(page, 'Muro', 4)
+    const swap = (name: string): Locator => card(page).getByRole('button', { name: new RegExp(`^${name}, `) })
+    // 80 € la finestra, e un muro che c'era già non rende niente
+    await swap('Finestra').click()
+    await page.getByRole('region', { name: 'Muro con finestra', exact: true }).waitFor()
+    await balance(page, '1.420 €')
+    // dalla finestra alla vetrata: 150 € in meno, 64 in più
+    await swap('Vetrata').click()
+    await page.getByRole('region', { name: WINDOW, exact: true }).waitFor()
+    await balance(page, '1.334 €')
+    // con un muro, che è gratis, tornano i 120 € della vetrata
+    await swap('Muro').click()
+    await page.getByRole('region', { name: 'Muro', exact: true }).waitFor()
+    await balance(page, '1.454 €')
+  }, NEW)
+})
+
+test('SC-59, SC-10: con pochi soldi un pezzo troppo caro è spento e dice perché; quelli che si possono avere restano accesi', async () => {
+  await inShop(async (page) => {
+    // cinque ingressi da 400 € non ci stanno in 1.500: dopo tre ne restano 300
+    for (const col of [3, 5, 7]) {
+      await open(page, 'Muro', col)
+      await card(page).getByRole('button', { name: /^Ingresso, / }).click()
+      await page.getByRole('region', { name: /^Ingresso/ }).waitFor()
+      await page.keyboard.press('Escape')
+    }
+    await balance(page, '300 €')
+    await open(page, 'Muro', 9)
+    const dear = card(page).getByRole('button', { name: /^Ingresso, / })
+    assert.deepEqual([await dear.getAttribute('aria-disabled'), await dear.getAttribute('title')].map((one) => one?.replaceAll('\u00a0', ' ')), ['true', 'Ti mancano 100 €'])
+    await dear.click({ force: true })
+    await card(page).getByRole('button', { name: /^Vetrata, / }).click()
+    await balance(page, '150 €')
+  }, NEW)
+})
+
+test('SC-59, CO-33: «Sposta» prende in mano quel pezzo, gratis; con Esc non è cambiato niente', async () => {
   await inShop(async (page) => {
     await buyWindow(page)
-    await open(page, 'Muro', 3)
-    await button(page, 'Cambia pezzo').click()
-    await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button').nth(4).waitFor()
+    await open(page, WINDOW, 4)
+    await button(page, 'Sposta, gratis').click()
+    await page.getByRole('button', { name: /Annulla/ }).waitFor()
     assert.equal(await card(page).count(), 0)
-    // un altro, non quello che c'è già
-    assert.equal(await page.getByRole('list', { name: 'I pezzi di muro' }).getByRole('button', { pressed: true }).getAttribute('aria-label').then((name) => name?.replaceAll('\u00a0', ' ')), `Muro con finestra, ${euros(getStructure('structure-wall-with-window').price)}`)
     await page.keyboard.press('Escape')
     await open(page, WINDOW, 4)
-    await button(page, 'Sposta').click()
+    await button(page, 'Sposta, gratis').click()
     await page.getByRole('button', { name: /Annulla/ }).waitFor()
     await clickFront(page, 6)
     await open(page, WINDOW, 6)
@@ -109,21 +143,24 @@ test('SC-64, SC-190 e PA-21: cliccando l’insegna si cambiano i due colori, che
       if (await page.getByRole('region', { name: 'Insegna', exact: true }).count()) at = col
     }
     assert.ok(at > 0, 'l’insegna non si trova')
-    const row = (name: string): Locator => card(page).getByRole('radiogroup', { name }), colors = async (): Promise<string[]> => (await lines(card(page))).slice(2, 6)
-    const pick = (name: string, color: string): Promise<void> => row(name).locator('label').filter({ has: page.getByRole('radio', { name: color, exact: true }) }).click()
-    assert.deepEqual(await colors(), ['Principale', 'Verde', 'Secondario', 'Arancio'])
-    await pick('Principale', 'Blu')
-    await pick('Secondario', 'Viola')
-    assert.deepEqual(await colors(), ['Principale', 'Blu', 'Secondario', 'Viola'])
-    assert.ok(await row('Principale').getByRole('radio', { name: 'Viola, già scelto nell’altra riga' }).isDisabled())
+    const row = (name: string): Locator => card(page).getByRole('group', { name, exact: true }), colors = async (): Promise<string[]> => (await lines(card(page))).slice(-6, -2)
+    const pick = (name: string, color: string): Promise<void> => row(name).getByRole('button', { name: color, exact: true }).click()
+    assert.deepEqual(await colors(), ['Colore principale', 'Verde', 'Secondo colore', 'Arancio'])
+    await pick('Colore principale', 'Blu')
+    await pick('Secondo colore', 'Viola')
+    assert.deepEqual(await colors(), ['Colore principale', 'Blu', 'Secondo colore', 'Viola'])
+    const taken = row('Colore principale').getByRole('button', { name: 'Viola, già scelto nell’altra riga' })
+    assert.equal(await taken.getAttribute('aria-disabled'), 'true')
+    await taken.click({ force: true })
+    assert.deepEqual(await colors(), ['Colore principale', 'Blu', 'Secondo colore', 'Viola'], 'un colore spento non si prende')
     await button(page, 'Chiudi').click()
     await card(page).waitFor({ state: 'detached' })
     await open(page, 'Insegna', at, 0.45)
-    assert.deepEqual(await colors(), ['Principale', 'Blu', 'Secondario', 'Viola'], 'con la ✕ restano')
-    await pick('Principale', 'Lampone')
+    assert.deepEqual(await colors(), ['Colore principale', 'Blu', 'Secondo colore', 'Viola'], 'con la ✕ restano')
+    await pick('Colore principale', 'Lampone')
     await button(page, 'Annulla').click()
     await card(page).waitFor({ state: 'detached' })
     await open(page, 'Insegna', at, 0.45)
-    assert.deepEqual(await colors(), ['Principale', 'Blu', 'Secondario', 'Viola'], 'con «Annulla» tornano quelli trovati')
+    assert.deepEqual(await colors(), ['Colore principale', 'Blu', 'Secondo colore', 'Viola'], 'con «Annulla» tornano quelli trovati')
   }, NEW)
 })

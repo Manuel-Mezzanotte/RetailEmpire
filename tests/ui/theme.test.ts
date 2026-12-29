@@ -20,7 +20,7 @@ test('i numeri di AS-28, AS-139 e AS-30: ogni colore è quello del capitolo 9, e
     main: '#3d96f5', 'main-low': '#1c74dc', 'main-edge': '#11519f', chosen: '#ffdc74', 'chosen-low': '#ffc233', 'chosen-edge': '#c98508', 'chosen-foreground': '#3d2a00',
     // i soldi, e l'etichetta del prezzo
     gain: '#0c8752', 'gain-edge': '#1f9d68', loss: '#cf2f3b', 'loss-edge': '#dd5560', 'chosen-loss': '#9c1c27', missed: '#6547c9', 'missed-edge': '#8a72dc', tag: '#ffd34e',
-    fill: '#eab35f', 'fill-low': '#d18f35', hours: '#3cc48b', 'hours-low': '#1fa36c',
+    fill: '#eab35f', 'fill-low': '#d18f35', hours: '#0c8752', 'hours-low': '#0a7346',
     // i segni degli avvisi; «attenzione» scritta a parole è lo stesso arancio più scuro
     urgent: '#cf2f3b', 'warning-mark': '#e2761b', warning: '#a4550c', info: '#55688a',
     foreground: '#1d2f4d', 'muted-foreground': '#55688a', 'muted-on-tray': '#51648a', 'gain-on-tray': '#0a7346', 'loss-on-tray': '#bc2b36', tray: '#e8f2f9', 'tray-low': '#d6e4ee', 'tray-edge': '#a5bccc', card: '#ffffff', edge: '#b3c7d6', dash: '#8fabbe',
@@ -38,7 +38,7 @@ test('AS-21: ogni scritta si legge sul suo fondo, almeno 4,5 a 1; il bianco sul 
     // il vassoio in basso è più scuro: lì il secondario, il verde e il rosso hanno il loro colore
     ...['foreground', 'muted-on-tray', 'gain-on-tray', 'loss-on-tray'].flatMap((text) => [[text, 'tray'], [text, 'tray-low']] as const),
     ...['chosen-foreground', 'chosen-muted', 'chosen-loss'].flatMap((text) => [[text, 'chosen'], [text, 'chosen-low']] as const),
-    ['chosen-foreground', 'tag'], ['white', 'foreground'], ['white', 'urgent'], ['white', 'info'],
+    ['chosen-foreground', 'tag'], ['white', 'foreground'], ['white', 'urgent'], ['white', 'info'], ['white', 'hours'], ['white', 'hours-low'],
   ]
   assert.deepEqual(pairs.filter((pair) => ratio(pair) < 4.5), [])
   assert.ok(ratio(['white', 'main']) >= 3 && ratio(['white', 'main-low']) >= 4.5)

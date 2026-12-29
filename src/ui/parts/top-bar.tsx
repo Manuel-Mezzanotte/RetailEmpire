@@ -54,20 +54,21 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
   const date = [words.day({ day }), ...(year > 1 ? [words.year({ year })] : [])].join(', ')
   return (
     <header className="pointer-events-none flex h-bar-top items-end justify-between gap-6 px-3.5 whitespace-nowrap **:data-item:pointer-events-auto">
-      <div className="flex items-center gap-2.25">
+      {/* se i numeri sono così lunghi che la finestra non basta, si accorcia la barra dell'esperienza, e solo lei */}
+      <div className="flex min-w-0 items-center gap-2.25">
         <BellButton {...bar.bell} isOpen={bellOpen} onClick={onBell} />
-        <Reads more={gained}>
-          <span>{words.level({ level })}</span>
-          {xpNeeded !== null && <FillBar value={xp} of={xpNeeded} tone="plain" className="w-23" />}
+        <Reads more={gained} className="min-w-0">
+          <span className="shrink-0">{words.level({ level })}</span>
+          {xpNeeded !== null && <FillBar value={xp} of={xpNeeded} tone="plain" className="w-23 min-w-0" />}
         </Reads>
         {points > 0 && (
-          <span data-item className={cn(READS, 'gap-0.5 pr-1')}>
+          <span data-item className={cn(READS, 'shrink-0 gap-0.5 pr-1')}>
             <Badge>{words.points({ points })}</Badge>
             <Info about={words.pointsAre}>{info.points}</Info>
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2.25">
+      <div className="flex shrink-0 items-center gap-2.25">
         <BalanceButton balance={balance} onClick={onBalance} />
         <Reads more={date}>
           <span>{words.time({ minute, day })}</span>
@@ -89,9 +90,9 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
  * Una voce che non si preme, ma dice di più di quel che si vede: `more` si legge fermando il mouse, o arrivandoci con Tab (SC-167). È sempre
  * scritto nella pagina: chi legge ad alta voce lo sente insieme al resto.
  */
-function Reads({ more, children }: { readonly more: string | null; readonly children: ReactNode }) {
+function Reads({ more, className, children }: { readonly more: string | null; readonly className?: string; readonly children: ReactNode }) {
   return (
-    <span data-item tabIndex={more === null ? undefined : 0} title={more ?? undefined} onClick={leaveAfterClick} className={cn('group/reads', READS)}>
+    <span data-item tabIndex={more === null ? undefined : 0} title={more ?? undefined} onClick={leaveAfterClick} className={cn('group/reads', READS, className)}>
       {children}
       {more !== null && <span className="on-bar absolute top-full left-0 mt-2.5 rounded-[13px] px-3 py-1.5 leading-tight not-group-focus-visible/reads:sr-only">{more}</span>}
     </span>
@@ -132,7 +133,7 @@ function Opens({ isOpen, onClick, label, className, children }: OpensProps) {
 function BellButton({ unread, worst, isOpen, onClick }: Pick<BarPage['bell'], 'unread' | 'worst'> & { readonly isOpen: boolean; readonly onClick: () => void }) {
   const { words } = useTexts(bellTexts), { count } = format[useLanguage()]
   return (
-    <Opens isOpen={isOpen} onClick={onClick} label={unread > 0 ? words.unread({ unread }) : words.notices} className="min-w-10 justify-center gap-2">
+    <Opens isOpen={isOpen} onClick={onClick} label={unread > 0 ? words.unread({ unread }) : words.notices} className="min-w-10 shrink-0 justify-center gap-2">
       <Icon of={Bell} />
       {unread > 0 && <span>{count(unread)}</span>}
       {worst && <NoticeMark small level={worst} />}

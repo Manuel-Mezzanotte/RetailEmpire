@@ -25,16 +25,17 @@ test('PA-30, PA-15: chi ricarica la pagina ritrova il suo negozio con «Continua
 
 test('PA-15: senza partite «Continua» è spento e dice perché; «Nuova partita» è il pulsante in evidenza', async () => {
   await withNewGame(async (page) => {
-    const color = (name: string) => button(page, name).evaluate((node) => getComputedStyle(node).backgroundColor), green = 'rgb(0, 114, 94)', white = 'rgb(255, 255, 255)'
+    // in evidenza è quello blu, con la scritta bianca (STILE-E): ce n'è uno solo
+    const isMain = (name: string) => button(page, name).evaluate((node) => /rgb\((\d+), (\d+), (\d+)\)/.exec(getComputedStyle(node).backgroundImage)?.slice(1).map(Number)).then((color) => !!color && color[2] > 200 && color[0] < 100)
     await button(page, 'Menu').click()
     await page.getByText('Non hai ancora partite.', { exact: true }).waitFor()
     assert.equal(await button(page, 'Continua').getAttribute('aria-disabled'), 'true')
-    assert.equal(await color('Nuova partita'), green)
+    assert.deepEqual([await isMain('Continua'), await isMain('Nuova partita')], [false, true])
     await button(page, 'Nuova partita').click()
     await createGame(page, 'Via Roma')
     await backToMenu(page)
     await page.mouse.move(0, 0)
-    assert.deepEqual([await color('Continua'), await color('Nuova partita')], [green, white])
+    assert.deepEqual([await isMain('Continua'), await isMain('Nuova partita')], [true, false])
   })
 })
 

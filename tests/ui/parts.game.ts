@@ -62,6 +62,27 @@ test('i pezzi comuni: dopo un clic nessun pulsante resta scelto; scelto con Tab 
   })
 })
 
+test('STILE-E: un pulsante si preme ovunque lo si veda, dall’orlo in alto fino allo spessore in basso, anche se premuto si abbassa', async () => {
+  await withParts(async (page) => {
+    const buttons = box(page, 'Pulsanti'), one = button(buttons, 'Ordina merce')
+    await one.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = await where(one)
+    // sotto ci sono 6 punti di spessore (7 il blu), e una mano tiene premuto per un decimo di secondo: intanto il pulsante è già sceso
+    let wanted = 0
+    for (const at of [1, 3, height / 2, height - 1, height + 2, height + 5]) {
+      await page.mouse.move(x + width / 2, y + at)
+      await page.mouse.down()
+      await settled(page)
+      await page.mouse.up()
+      assert.equal(await presses(page), ++wanted, `a ${at} punti dall’alto non si preme`)
+      await settled(page)
+    }
+    // e un punto più in là non è più lui
+    await page.mouse.click(x + width / 2, y + height + 9)
+    assert.equal(await presses(page), wanted)
+  })
+})
+
 test('i pezzi comuni: mentre si aspetta, il pulsante premuto si spegne e dice che cosa succede; poi torna com’era', async () => {
   await withParts(async (page) => {
     const buttons = box(page, 'Pulsanti')
