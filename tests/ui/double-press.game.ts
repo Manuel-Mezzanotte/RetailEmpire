@@ -52,12 +52,54 @@ const withNewShop = (run: (page: Page) => Promise<void>): Promise<void> => withS
 })
 
 test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dopo mezzo secondo, anche a mano ferma, un clic lo compra', async () => {
-  for (const [name, left] of [[SHELF, '1.350 €'], ['Scaffale a parete grande', '1.120 €']] as const) await withNewShop(async (page) => {
-    await pressTwice(page, name)
-    await stillInHand(page, '1.500 €', name)
+  await withNewShop(async (page) => {
+    await pressTwice(page, SHELF)
+    await stillInHand(page, '1.500 €', SHELF)
     await page.mouse.down()
     await page.mouse.up()
-    await balance(page, left)
+    await balance(page, '1.350 €')
+  })
+  // il «Compra» di quest'altro sta sopra il muro del retro: lì la sagoma è rossa, e nemmeno il terzo clic compra. Portato in sala sì
+  await withNewShop(async (page) => {
+    await pressTwice(page, 'Scaffale a parete grande')
+    await stillInHand(page, '1.500 €', 'Scaffale a parete grande')
+    await page.getByText('Va in sala', { exact: true }).waitFor()
+    await page.mouse.down()
+    await page.mouse.up()
+    await stillInHand(page, '1.500 €', 'dove la sagoma è rossa')
+    await page.mouse.move(520, 330, { steps: 3 })
+    await page.getByText('Va in sala', { exact: true }).waitFor({ state: 'detached' })
+    await page.mouse.down()
+    await page.mouse.up()
+    await balance(page, '1.120 €')
+  })
+})
+test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appena comparsa sotto il puntatore: né «Ruota», né «Griglia», né «Annulla»', async () => {
+  await withNewShop(async (page) => {
+    // nella finestra più piccola la barra sta proprio dove c'erano i «Compra» in basso
+    await page.setViewportSize({ width: 1152, height: 620 })
+    const buys = tablet(page).getByRole('button', { name: 'Compra', exact: true }), bar = button(page, 'Esc Annulla').locator('../..'), met = new Set<string>()
+    for (let which = 0, many = 1; which < many; which++) {
+      await button(page, 'Costruisci').click()
+      const buy = buys.nth(which)
+      await buy.waitFor()
+      many = await buys.count()
+      // il più in basso che si può: lì sotto compare la barra
+      await buy.evaluate((node) => node.scrollIntoView({ block: 'end' }))
+      await buy.hover()
+      const { x, y, width, height } = (await buy.boundingBox())!, middle = [x + width / 2, y + height / 2] as const
+      await page.mouse.click(...middle)
+      // la barra compare dopo 50 millesimi: il secondo clic di una mano normale la trova già lì
+      await bar.waitFor()
+      met.add(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.innerText.replace(/\s+/g, ' ') ?? 'altro', middle))
+      const grid = await button(page, 'G Griglia').getAttribute('aria-pressed')
+      await page.mouse.click(...middle, { clickCount: 2 })
+      await stillInHand(page, '1.500 €', `«Compra» numero ${which + 1}`)
+      assert.equal(await button(page, 'G Griglia').getAttribute('aria-pressed'), grid)
+      await page.keyboard.press('Escape')
+    }
+    // se nessuno di loro finisce sopra un tasto, la prova non prova niente
+    assert.ok(met.size > 1, `sotto i «Compra» non c’è nessun tasto della barra: ${[...met].join(', ')}`)
   })
 })
 test('CO-42: una mano che trema fra i due clic non compra, e chi porta l’arredo sul negozio e clicca subito sì', async () => {

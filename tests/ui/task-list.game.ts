@@ -34,8 +34,9 @@ test('SC-231: la lista si vede solo se un lavoro aspetta: una fila di figurine d
     const row = await list(page).boundingBox(), bar = await button(page, 'Costruisci').locator('..').boundingBox()
     assert.ok(row && bar)
     assert.deepEqual([row.width, row.height, Math.round(row.x + row.width / 2), Math.round(bar.y - row.y - row.height)], [4 * 40 + 3 * 4, 40, 640, 8])
-    const thick = await list(page).getByRole('button').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-current')} ${/0px 0px 0px (\d)px/.exec(getComputedStyle(one).boxShadow.replace(/0px 0px 0px 0px/g, ''))?.[1]}`))
-    assert.deepEqual(thick, ['true 3', 'null 1', 'null 1', 'null 1'])
+    // intorno alla prima un bordo scuro spesso 3; le altre hanno solo il filo chiaro delle tessere, che sta dentro
+    const around = await list(page).getByRole('button').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-current')} ${/(rgb\([^)]*\)) 0px 0px 0px 3px(?! inset)/.exec(getComputedStyle(one).boxShadow)?.[1] ?? 'niente'}`))
+    assert.deepEqual(around, ['true rgb(29, 47, 77)', 'null niente', 'null niente', 'null niente'])
     // durante una posa sta sopra la sua barra, e con il tablet aperto non si vede
     await button(page, 'Costruisci').click()
     await tablet(page).waitFor()

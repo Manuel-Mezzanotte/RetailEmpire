@@ -19,9 +19,11 @@ test('SC-40: in mano un arredo, la barra in basso diventa quella della posa: nom
     await take(page, 'Cassa compatta')
     await placing(page).getByText('Arriva tra').waitFor()
     assert.deepEqual(await lines(placing(page)), ['Cassa compatta · 1 × 1', '600 €, restano 900 €', 'Arriva tra 2 ore, poi 30 minuti di montaggio', 'R', 'Ruota', 'G', 'Griglia', 'Maiusc', 'Un altro', 'Esc', 'Annulla'])
-    // sta in fondo come l'altra; ha due righe, è più larga, e non copre i comandi della vista
+    // sta in fondo come l'altra, che è alta 56 con il suo spessore; ha più righe, è più larga, e non copre i comandi della vista
     const { x, y, width, height } = await where(placing(page)), view = await where(button(page, 'Muri').locator('..'))
-    assert.deepEqual([usual.height, height, y + height], [56, 84, usual.y + 56])
+    assert.deepEqual([usual.height + 6, y + height], [56, usual.y + usual.height])
+    // e resta bassa: di più coprirebbe il marciapiede davanti all'ingresso, che nelle finestre basse le sta subito sopra
+    assert.ok(height <= 110, `è alta ${height}`)
     assert.ok(x > view.x + view.width && x + width < 1280, JSON.stringify({ x, width, view }))
     assert.equal(await button(page, 'Costruisci').count(), 0, 'la barra di prima c’è ancora')
     // la griglia si accende e si spegne, come si legge sul suo pulsante
@@ -55,7 +57,7 @@ test('SC-40: se dopo la spesa non basterebbero i soldi per aprire, la barra lo d
 test('SC-41: accanto alla sagoma si legge solo il prezzo con la spunta, oppure perché lì non si può; la scritta le sta di fianco, senza coprirla', async () => {
   await inShop(async (page) => {
     await take(page, 'Scaffale a parete grande')
-    for (const [col, row, wanted, sign] of [[6, 8, '380 €', 'lucide-check'], [9, 9, 'Qui c’è già: Cassa 1', 'lucide-x'], [14, 5, 'Va in sala', 'lucide-x'], [6, 13, 'Va in sala', 'lucide-x'], [6, 7, '380 €', 'lucide-check']] as const) {
+    for (const [col, row, wanted, sign] of [[6, 8, '380 €', 'lucide-check'], [9, 9, 'Qui c’è già: Cassa 1', 'lucide-x'], [14, 5, 'Va in sala', 'lucide-x'], [6, 12, 'Va in sala', 'lucide-x'], [6, 7, '380 €', 'lucide-check']] as const) {
       await point(page, col, row)
       await beside(page).getByText(wanted, { exact: true }).waitFor()
       assert.deepEqual(await lines(beside(page)), [wanted])
@@ -138,7 +140,7 @@ test('SC-42: tenendo Maiusc ne resta in mano un altro uguale, e la barra dice qu
 test('SC-42: dove la sagoma è rossa un clic non compra, e l’arredo resta in mano', async () => {
   await inShop(async (page) => {
     await take(page, 'Cassa compatta')
-    const { x, y } = await point(page, 6, 13)
+    const { x, y } = await point(page, 6, 12)
     await beside(page).getByText('Va in sala').waitFor()
     await page.mouse.click(x, y)
     await page.waitForTimeout(300)
