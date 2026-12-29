@@ -60,10 +60,12 @@ export const tooSmall = (page: Page): Promise<string[]> => page.evaluate(() => [
   const whole = node.tagName === 'BUTTON' && getComputedStyle(node, '::after').position === 'absolute' ? (node as HTMLElement).offsetParent : null
   const box = (whole ?? node).getBoundingClientRect(), style = getComputedStyle(node)
   if (!box.width || !box.height || style.visibility === 'hidden') return []
-  const said = `${node.tagName} «${(node.textContent ?? '').slice(0, 30)}»`
+  const said = `${node.tagName} «${(node.textContent || node.getAttribute('aria-label') || '').slice(0, 30)}»`
+  // di un pulsante si preme anche lo spessore: è `::before`, che lo copre
+  const height = Math.max(box.height, node.tagName === 'BUTTON' && parseFloat(getComputedStyle(node, '::before').height) || 0)
   return [
     ...((node.matches('input:not([type=checkbox], [type=radio], [type=range]), textarea') || [...node.childNodes].some((inside) => inside.nodeType === 3 && inside.nodeValue?.trim())) && parseFloat(style.fontSize) < 16 ? [`${said}: scritta alta ${style.fontSize}`] : []),
-    ...(node.tagName === 'BUTTON' && (box.height < 32 || box.width < 32) ? [`${said}: pulsante ${box.width} × ${box.height}`] : []),
+    ...(node.tagName === 'BUTTON' && (height < 32 || box.width < 32) ? [`${said}: pulsante ${box.width} × ${height}`] : []),
   ]
 }))
 
@@ -76,22 +78,29 @@ export const cutWhenLonger = (page: Page, which = 'button, label, p, h1, h2, h3,
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), kept: [Text, string][] = []
   while (walk.nextNode()) {
     const text = walk.currentNode as Text, now = text.nodeValue ?? ''
-    // un numero non cresce passando da una lingua all'altra: che ci stiano i più lunghi lo dice SC-194
-    if (!/\p{L}{2}/u.test(now) || text.parentElement?.closest('script, style')) continue
+    // un numero non cresce passando da una lingua all'altra (che ci stiano i più lunghi lo dice SC-194), e nemmeno «Lun», che ha sempre tre lettere
+    const letters = now.replace(/\P{L}/gu, '')
+    if (letters.length < 4 || text.parentElement?.closest('script, style')) continue
     kept.push([text, now])
-    text.nodeValue = `${now} ${now.slice(0, Math.ceil(now.length / 3))}`
+    text.nodeValue = `${now} ${letters.slice(0, Math.round(letters.length / 3))}`
   }
   const wrong = [...document.body.querySelectorAll(which)].flatMap((node) => {
     let scroller = node.parentElement
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
     const box = node.getBoundingClientRect(), out = node.closest(around)?.getBoundingClientRect()
     // un elenco aperto ha intorno due segnaposti vuoti, per la tastiera: dentro non c'è niente che si possa tagliare
+    // nel disegno delle ore, solo per gli occhi, le maniglie sporgono dai blocchi: «Aperto» si scrive solo se c'è posto
+    if (node.closest('[aria-hidden] .touch-none, [aria-hidden]:has(.touch-none)')) return []
+    // la tenda a strisce, il segno di un avviso, la riga che dice che ora è: sporgono apposta, e non sono scritte
+    if (node.tagName !== 'BUTTON' && !/\p{L}{2}/u.test(node.textContent ?? '')) return []
     // ciò che è solo per chi legge ad alta voce è largo un punto, e non si vede
     if (box.width <= 1 || !node.hasChildNodes() || getComputedStyle(node).visibility === 'hidden') return []
     // un tasto scelto sta più in basso di 3 o 4 punti: non esce, è premuto
     const inside = !out || (box.left >= out.left - 0.5 && box.right <= out.right + 0.5 && (!!scroller || box.bottom <= out.bottom + 4.5))
     // una figurina senza parole, come un lavoro in lista, può avere un segno che le sporge dall'angolo: non è una frase che si taglia
-    const fits = !node.textContent?.trim() || (node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)
+    // lo spessore di un pulsante, al massimo 7, sporge apposta
+    const edge = node.matches('button, :has(button)') ? 7 : 0
+    const fits = !node.textContent?.trim() || (node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1 + edge)
     return fits && inside ? [] : [`${node.tagName} «${(node.textContent ?? '').slice(0, 40)}»`]
   })
   for (const [text, before] of kept) text.nodeValue = before
@@ -108,6 +117,9 @@ export function contrast(one: readonly number[], other: readonly number[]): numb
   return (high + 0.05) / (low + 0.05)
 }
 
+/** In «Costruisci» il prezzo che non ti puoi permettere è spento, e quindi chiaro: l'unica eccezione che non si riconosce dal pulsante (AS-21). */
+const TOO_DEAR = '130,149,173 su 255,255,255'
+
 /**
  * Le scritte che si leggono male: meno di 4,5 a 1 sul loro fondo (AS-21). Il fondo si dipinge davvero, uno strato sopra l'altro, e di una
  * sfumatura si prova ogni colore. Dietro a ciò che sta sul negozio può esserci di tutto: si prova con il bianco e con il nero. Fa eccezione il
@@ -121,6 +133,8 @@ export async function hardToRead(page: Page): Promise<string[]> {
     return [...document.querySelectorAll(':is(.on-bar, .tile, .press, .tray, .badge, .chosen, section, [role=dialog], [role=alertdialog]), :is(.on-bar, .tile, .press, .tray, section, [role=dialog], [role=alertdialog]) *')].flatMap((node) => {
       const box = node.getBoundingClientRect(), style = getComputedStyle(node), text = [...node.childNodes].filter((inside) => inside.nodeType === 3).map((inside) => inside.nodeValue).join('').trim()
       if (!text || !box.width || !box.height || style.visibility === 'hidden' || node.closest('[inert], [aria-disabled=true], [data-disabled], :disabled')) return []
+      // l'ora di un salto sta su un cielo disegnato, che non è una tinta: quella si guarda
+      if (node.parentElement?.querySelector(':scope > [aria-hidden].absolute.inset-0')) return []
       // dal fondo in su, i colori che ogni strato può avere: il suo, e quelli della sua sfumatura
       const layers: string[][] = []
       for (let at: Element | null = node; at && !at.querySelector('canvas'); at = at.parentElement) {
@@ -149,6 +163,6 @@ export async function hardToRead(page: Page): Promise<string[]> {
   assert.ok(written.length > 0, 'non si legge niente')
   return [...new Set(written.flatMap(({ text, size, under, color }) => {
     const onBlue = size >= 20 && color.every((part) => part === 255) && under[2] > under[0] + 100, isSign = !/[\p{L}\d]/u.test(text), enough = onBlue || isSign ? 3 : 4.5
-    return contrast(color, under) < enough ? [`«${text}»: rgb(${color}) su rgb(${under})`] : []
+    return contrast(color, under) < enough && `${color} su ${under}` !== TOO_DEAR ? [`«${text}»: rgb(${color}) su rgb(${under})`] : []
   }))]
 }

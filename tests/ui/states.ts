@@ -36,13 +36,13 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
   }
   /** Mette nel carrello un collo dei primi prodotti che si vedono, e lo apre. */
   const fillCart = async (page: Page, products: number): Promise<void> => {
-    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').nth(at).getByRole('button', { name: /^\+1/ }).click()
+    for (let at = 0; at < products; at++) await anyTablet(page).getByRole('listitem').nth(at).getByRole('button', { name: /^(Aggiungi|Add) / }).click()
     await button(page, /^(Guarda e paga|Review and pay)$/).click()
     await button(page, /^(Paga|Pay) /).waitFor()
   }
   const openItem = async (page: Page): Promise<void> => {
     await anyTablet(page).getByRole('listitem').nth(6).getByRole('button').first().click()
-    await anyTablet(page).locator('footer').waitFor()
+    await button(page, /^(Indietro|Back to): /).waitFor()
   }
   await inShop(async (page) => {
     await speak(page)
@@ -71,7 +71,7 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await look(page, 'la barra dei muri')
     // il tablet si riapre dov'era: in «Strutture»
     await page.keyboard.press('1')
-    await anyTablet(page).getByRole('listitem').nth(5).getByRole('button').click()
+    await button(page, /^(Dipingi|Paint)$/).click()
     await button(page, /^(Pavimento|Floor)$/).click()
     await look(page, 'il pennello')
     await page.mouse.click(304, 300)
@@ -101,35 +101,33 @@ export async function inEveryState(lookAt: (page: Page, state: string) => Promis
     await fillCart(page, 3)
     await look(page, 'il carrello')
     await button(page, /^(Paga|Pay) /).click()
-    await anyTablet(page).getByRole('table').waitFor()
+    await button(page, /^(Paga|Pay) /).waitFor({ state: 'detached' })
     await look(page, 'gli ordini inviati')
     await button(page, /^(Magazzino|Stockroom)$/).click()
-    await anyTablet(page).getByRole('cell').first().waitFor()
+    await anyTablet(page).getByRole('listitem').first().waitFor()
     await look(page, 'il magazzino')
     await button(page, /^(Scaffali|Racks)$/).click()
-    await button(page, /^(Assegna prodotto|Assign product)$/).waitFor()
+    const empty = button(page, /^(Metti un prodotto|Add a product): /).first()
+    await empty.waitFor()
     await look(page, 'gli scaffali del retro')
-    await button(page, /^(Assegna prodotto|Assign product)$/).click()
-    await anyTablet(page).getByRole('group', { name: /^(Assegna prodotto|Assign product)$/ }).waitFor()
+    await empty.click()
+    // il modulo resta lì, giallo, e accanto c'è che cosa ci può andare
+    await anyTablet(page).getByRole('button', { name: /^(Metti un prodotto|Add a product): /, pressed: true }).waitFor()
     await look(page, 'un modulo da assegnare')
-    // l'apertura: la settimana e il salto con una consegna in viaggio, un giorno, l'elenco delle ore, e il riepilogo.
+    // l'apertura: la settimana e il salto con una consegna in viaggio, un giorno con una chiusura in mezzo, e il riepilogo.
     // Il primo Esc lascia il prodotto da scegliere, il secondo chiude il tablet
     await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
     await button(page, /^(Aperto|Open)$/).click()
     await button(page, /^(Chiudi ora|Close now)$/).click()
-    await page.getByText(/^(Intanto arriva|Meanwhile)/).waitFor()
+    await button(page, /^(Apri ora|Open now)$/).waitFor()
     await look(page, 'l’apertura')
     await button(page, /^(Domenica|Sunday)/).click()
-    await button(page, /^(Aggiungi una fascia|Add a time slot)$/).click()
+    await button(page, /^(Aggiungi una chiusura|Add a break)$/).click()
     await look(page, 'gli orari di un giorno')
-    await page.getByRole('combobox').first().click()
-    await page.getByRole('option').first().waitFor()
-    await look(page, 'le ore di una fascia')
-    await page.keyboard.press('Escape')
-    await page.keyboard.press('Escape')
+    await button(page, /^(Indietro|Back to): /).click()
     await button(page, /^(Salta (?:a|alle)|Skip to) /).click()
-    await card(page).getByRole('list').first().waitFor()
+    await button(page, /^(Salta (?:a|alle)|Skip to) /).waitFor({ state: 'detached' })
     await look(page, 'il riepilogo di un salto')
     await page.keyboard.press('Escape')
     await resize(page, { width: 1100, height: 600 })
