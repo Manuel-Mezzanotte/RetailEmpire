@@ -25,7 +25,7 @@ export function Stockroom({ inRacks }: { readonly inRacks: boolean }) {
   const units = (id: 'stockroom' | 'dock' | 'coming', title: string): Column<StockroomGoods> =>
     ({ id, title, order: (row) => row[id], cell: (row) => <span className={row[id] === 0 ? 'font-normal text-muted-foreground' : undefined}>{format[language].count(row[id])}</span> })
   const columns: readonly Column<StockroomGoods>[] = [
-    { id: 'product', title: words.product, order: ({ product }) => nameOf(product)[language], cell: ({ product }) => <span className="flex items-center gap-2.5 font-semibold"><Miniature model={product} className="size-8 rounded-lg" /><ProductName product={product} /></span> },
+    { id: 'product', title: buttons.goods, order: ({ product }) => nameOf(product)[language], cell: ({ product }) => <span className="flex items-center gap-2.5 font-semibold"><Miniature model={product} className="size-8 rounded-lg" /><ProductName product={product} /></span> },
     units('stockroom', words.inStockroom), units('dock', words.atDock), units('coming', words.coming),
   ]
   return (

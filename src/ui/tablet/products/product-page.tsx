@@ -74,10 +74,10 @@ function Goods({ product, page }: PartProps) {
           <Amount name={words.atDock} units={page.dock} />
           <Amount name={words.inStockroom} units={page.stockroom} />
           <Amount name={isSupply(product) ? words.atCheckouts : words.displayed} units={page.displayed} />
-          {page.carried > 0 && <Amount name={words.carried} units={page.carried} />}
-          {page.withCustomers > 0 && <Amount name={words.withCustomers} units={page.withCustomers} />}
-          {page.soldToday !== null && <Amount name={words.soldToday} units={page.soldToday} />}
-          {page.soldInWeek !== null && <Amount name={words.soldInWeek} units={page.soldInWeek} />}
+          {page.carried > 0 && <Amount name={words.carried({ units: page.carried })} units={page.carried} />}
+          {page.withCustomers > 0 && <Amount name={words.withCustomers({ units: page.withCustomers })} units={page.withCustomers} />}
+          {page.soldToday !== null && <Amount name={words.soldToday({ units: page.soldToday })} units={page.soldToday} />}
+          {page.soldInWeek !== null && <Amount name={words.soldInWeek({ units: page.soldInWeek })} units={page.soldInWeek} />}
         </dl>
       )}
     </Part>
