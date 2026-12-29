@@ -15,3 +15,16 @@ export function wakeOnTouch(sounds: Sounds): () => void {
     window.removeEventListener('keydown', wake, { capture: true })
   }
 }
+
+/**
+ * Prima del negozio, dall'accesso al menu: il primo clic accende il motore, e i suoni si preparano lì. *Perché:* preparati solo al primo clic nel
+ * negozio, i primi si perderebbero. A pagina nascosta il motore si ferma (AS-116); nel negozio ci pensa chi apre la partita.
+ */
+export function prepareSounds(sounds: Sounds): () => void {
+  const stop = wakeOnTouch(sounds), look = (): void => sounds.hush(document.hidden ? 'all' : 'none')
+  document.addEventListener('visibilitychange', look)
+  return () => {
+    stop()
+    document.removeEventListener('visibilitychange', look)
+  }
+}

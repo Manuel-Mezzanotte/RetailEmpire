@@ -68,6 +68,9 @@ export function answer(shop: FakeShop, command: Command): Reply {
       return DONE
     }
     case 'wall.put': return putWall(shop, command)
+    case 'shop.name':
+      shop.rename(command.name)
+      return DONE
     case 'shop.colors':
       shop.recolor(command.main, command.second)
       return DONE

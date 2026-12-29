@@ -42,7 +42,7 @@ export interface State {
 
 /** La sua sveglia è il prossimo inizio, o la prossima fine, di una fascia: non ce l'ha prima del primo «Apri ora» (PA-60), né se non ce n'è più (PA-63). */
 export interface ShopState extends Awake {
-  readonly name: string
+  name: string
   readonly symbol: number
   main: Tint
   second: Tint

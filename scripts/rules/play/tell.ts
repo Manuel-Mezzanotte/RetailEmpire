@@ -67,6 +67,7 @@ export class Teller {
       case 'price': return `${nameOf(change.product).it}: ${it.money(change.price)}`
       case 'receipt': return `${this.piece(change.checkout)}: ${it.income(change.total)}`
       case 'shop': return `il negozio è ${SHOP[change.state]}`
+      case 'name': return `il negozio si chiama ${change.name}`
       case 'colors': return `i colori del negozio sono ${change.main} e ${change.second}`
       case 'structure': return 'la pianta è cambiata'
       case 'path': return null

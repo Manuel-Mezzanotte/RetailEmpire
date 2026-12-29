@@ -14,7 +14,7 @@ const LISTEN = `(() => {
   const post = Worker.prototype.postMessage, name = URL.createObjectURL, free = URL.revokeObjectURL
   window.__said = []
   window.__images = new Map()
-  Worker.prototype.postMessage = function (said, ...rest) { window.__said.push(said); return post.call(this, said, ...rest) }
+  Worker.prototype.postMessage = function (said, ...rest) { window.__said.push(said ?? {}); return post.call(this, said, ...rest) }
   URL.createObjectURL = (image) => { const address = name.call(URL, image); window.__images.set(address, image); return address }
   URL.revokeObjectURL = (address) => { window.__images.delete(address); free.call(URL, address) }
 })()`

@@ -137,6 +137,7 @@ export class FakeShop {
 
   /** L'edificio e i due colori: chi gioca li cambia. */
   structure = structureLook()
+  private name: string
   private colors: { readonly main: Tint; readonly second: Tint }
   private roads: Roads
   /** Quanti pezzi si sono venduti, e in che giorno. */
@@ -152,6 +153,7 @@ export class FakeShop {
   private changes: Change[] = []
 
   constructor(readonly game: FakeGame) {
+    this.name = game.shop
     this.colors = { main: game.main, second: game.second }
     FULL_PLAN.forEach(([model, col, row, facing], slot) => this.put(slot, model, { ...lot(col, row), facing }))
     this.xp = game.xp ?? XP
@@ -221,10 +223,10 @@ export class FakeShop {
   get still(): boolean { return this.paused || !this.visible }
 
   snapshot(): Omit<Snapshot, 'step' | 'pace'> {
-    const { shop, symbol } = this.game, { main, second } = this.colors, people = [...this.people.values()]
+    const { symbol } = this.game, { main, second } = this.colors, people = [...this.people.values()]
     return {
       now: this.now, paused: this.still, balance: this.balance, structure: this.structure, dock: [...this.dock], cargo: this.aboard, path: this.path,
-      shop: { name: shop, symbol, main, second, sign: 'structure-store-sign', state: this.state },
+      shop: { name: this.name, symbol, main, second, sign: 'structure-store-sign', state: this.state },
       furniture: [...this.pieces.values()].map(({ slot, look, icon, shelf }) => ({ slot, now: look, icon, ...(shelf ? { shelf } : {}) })),
       prices: Object.fromEntries(PRODUCTS.map(({ id, price }) => [id, price])),
       people: people.map(({ who, look, holds, face }) => ({ who, person: look, holds, face, hurry: false })),
@@ -489,6 +491,10 @@ export class FakeShop {
   rebuild(structure: StructureLook): void {
     this.structure = structure
     this.tell({ is: 'structure', structure })
+  }
+  rename(name: string): void {
+    this.name = name
+    this.tell({ is: 'name', name })
   }
   recolor(main: Tint, second: Tint): void {
     this.colors = { main, second }
