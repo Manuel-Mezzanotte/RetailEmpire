@@ -39,7 +39,7 @@
 - **I suoni:** nel gioco si sentono quelli calcolati. I sette già fatti da altri (decisioni 84 e 88) li scarica Manuel a mano, dalle pagine scritte in AS-109: finché i file non arrivano restano i nostri. I volumi si regolano uno per uno in Impostazioni › Suoni (SC-155).
 - **Giro 4:** il resto delle impostazioni, le prove con 400 persone nel gioco vero (la scena di carico c'è), i conflitti fra due computer, le voci del manuale che mancano.
 
-**Le regole senza prova.** Su 579, `npm run rules:missing -- --phase 1` ne elenca 40, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 107 esempi dei capitoli.
+**Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 25, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 107 esempi dei capitoli.
 
 ## Come si guarda
 
@@ -54,17 +54,25 @@
 - **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
   - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Il formato adesso è il 4. Le partite dei formati 1, 2, 3 e 4 sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
 - **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico può cadere, da sola passa. Nei giri interi della ventitreesima e della ventiquattresima è passata sempre.
-- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/double-press.game.ts` la seconda CO-42, in `tests/ui/walls.game.ts` SC-E11, in `tests/ui/game-screen.game.ts` quella della scheda grafica che torna libera.
+- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime: in `tests/ui/walls.game.ts` SC-E11, in `tests/ui/game-screen.game.ts` quella della scheda grafica che torna libera.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
+
+## Da decidere
+
+Tre cose trovate dalle prove, che due regole vogliono in modo diverso o che nessuna dice. Le decide Manuel.
+
+- **La finestrella «Apertura» nella finestra più piccola:** a 1152 × 620 copre «Finanze» e parte di «Prodotti» (SC-28 contro SC-133).
+- **Un avviso che arriva mentre si ordina:** la sua riga copre per 5 secondi «Ordini inviati», in «Ordina» (SC-129).
+- **Ordinare con la tastiera:** dal primo prodotto a «Guarda e paga» servono 39 Tab (SC-167).
 
 ## Per riprendere
 
 **Le finestre nuove sono nel gioco.** Il modello resta [finestre/STILE-E.md](finestre/STILE-E.md), i pezzi pronti sono in [finestre/MATTONI.md](finestre/MATTONI.md).
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Dentro `first-store` c'è tutto fino alla ventiquattresima unione: i mattoni, le schede, il tablet, le finestrelle, le Finanze e le prove riscritte da Prova A, B, C e D.
-   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, e quelli della ventitreesima.
-   - **A metà, da non unire** finché chi li ha non dice che sono verdi: `first-store-account-net` e `first-store-world-pending`.
+2. Dentro `first-store` c'è tutto fino alla venticinquesima unione: i mattoni, le schede, il tablet, le finestrelle, le Finanze e le prove riscritte da Prova A, B, C e D.
+   - **Rami che non servono più,** perché sono già dentro: `first-store-ui-bricks`, `first-store-ui-cards`, `first-store-ui-tablet`, `first-store-ui-pages`, `first-store-ui-test-a`, `first-store-ui-test-b`, `first-store-ui-test-c`, `first-store-ui-test-d`, `first-store-finish`, `first-store-missing-rules`, `first-store-hard-cases`, e quelli della ventitreesima.
+   - **A metà, da non unire** finché chi li ha non dice che sono verdi: `first-store-account-games`, `first-store-account-net` e `first-store-world-pending`.
 3. **Che cosa resta delle decisioni 70-81:**
    - **I due pezzi interni della decisione 80**, divisorio con finestra e ingresso interno a due ante, sono nel catalogo ma sono della fase 2.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.
