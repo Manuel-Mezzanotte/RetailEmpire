@@ -34,6 +34,7 @@ export const tablet: Examples<typeof texts.it> = {
       arrivesPart: [{ crates: 2, at: 640_000, now: 520_000 }, { crates: 1, at: 1_520_000, now: 1_400_000 }],
       goes: [{ stockroom: 2, dock: 0 }, { stockroom: 1, dock: 0 }, { stockroom: 0, dock: 2 }, { stockroom: 0, dock: 1 }, { stockroom: 12, dock: 2 }],
       lacking: [{ product: 'fresh-milk', category: 'refrigeration' }, { product: 'rice', category: 'shelving' }, { product: 'paper-bags', category: 'checkouts' }, { product: 'rice', category: 'counters' }],
+      lackingMany: [{ products: 7, category: 'shelving' }, { products: 2, category: 'refrigeration' }, { products: 12, category: 'counters' }],
       shortCheckout: [{ after: 8_000 }],
       shortGoods: [{ after: 600 }],
       shortBags: [{ after: 600 }],

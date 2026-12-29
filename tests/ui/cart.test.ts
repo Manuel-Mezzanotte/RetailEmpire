@@ -18,6 +18,10 @@ test('SC-201: prima di pagare si legge quale arredo manca, che di buste non ce n
   assert.deepEqual(warningsOf(nothing, 'it'), [])
   const all = warningsOf({ ...nothing, lacking: [{ product: 'fresh-milk', category: 'refrigeration' }, { product: 'rice', category: 'shelving' }], withoutBags: true }, 'it')
   assert.deepEqual(plain(all), ['Latte fresco: manca un frigo', 'Riso: manca uno scaffale', 'Buste di carta: senza non si può aprire'])
+  // lo stesso arredo che manca a più prodotti si legge una volta sola, al posto del primo
+  const shelving = ['rice', 'spaghetti', 'penne', 'flour', 'sugar', 'salt', 'vinegar'].map((product) => ({ product, category: 'shelving' })), milk = { product: 'fresh-milk', category: 'refrigeration' }
+  assert.deepEqual((['it', 'en'] as const).map((language) => plain(warningsOf({ ...nothing, lacking: [shelving[0], milk, ...shelving.slice(1)] }, language))),
+    [['Manca uno scaffale per 7 prodotti', 'Latte fresco: manca un frigo'], ['You need a shelving unit for 7 products', 'Fresh milk: you need a fridge']])
   // quello delle buste porta in «Materiali» (SC-161)
   assert.deepEqual(all.map(({ group }) => group), [undefined, undefined, 'supplies'])
   assert.deepEqual(plain(warningsOf({ ...nothing, lacking: [{ product: 'paper-bags', category: 'checkouts' }] }, 'it')), ['Buste di carta: manca una cassa'])

@@ -97,6 +97,7 @@ export const tablet: typeof italian = {
       },
       fits: 'A smaller order fits:',
       lacking: ({ product, category }) => `${nameOf(product).en}: you need ${LACKING[category] ?? 'the right furniture'}`,
+      lackingMany: ({ products, category }) => `You need ${LACKING[category] ?? 'the right furniture'} for ${count(products)} products`,
       withoutBags: 'Paper bags: you can’t open without them',
       shortCheckout: ({ after }) => `You’ll have ${money(after)} left: not enough for a checkout`,
       shortGoods: ({ after }) => `You’ll have ${money(after)} left: not enough for your first goods`,

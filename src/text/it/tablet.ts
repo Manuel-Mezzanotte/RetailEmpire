@@ -123,6 +123,8 @@ export const tablet = {
       },
       fits: 'Ci sta un ordine più piccolo:',
       lacking: ({ product, category }: { product: CatalogId; category: string }) => `${nameOf(product).it}: manca ${LACKING[category] ?? 'l’arredo adatto'}`,
+      // lo stesso arredo per più prodotti: una riga sola
+      lackingMany: ({ products, category }: { products: number; category: string }) => `Manca ${LACKING[category] ?? 'l’arredo adatto'} per ${count(products)} prodotti`,
       withoutBags: 'Buste di carta: senza non si può aprire',
       shortCheckout: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per una cassa`,
       shortGoods: ({ after }: { after: Cents }) => `Dopo restano ${money(after)}: non bastano per la prima merce`,

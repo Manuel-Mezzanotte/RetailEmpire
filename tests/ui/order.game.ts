@@ -17,7 +17,7 @@ const inBar = (page: Page, said: string): Promise<void> => cartBar(page).getByTe
 const lit = (page: Page): Locator => departments(page).locator('[aria-current]')
 const fromTop = (thing: Locator): Promise<number> => thing.evaluate((node) => Math.round(node.getBoundingClientRect().top - (node.closest('.scrolls')?.getBoundingClientRect().top ?? NaN)))
 /** Ciò che si legge nel riquadro degli avvisi, fra lo scontrino e «Paga» (SC-201). */
-const warnings = async (page: Page): Promise<string[]> => Promise.all((await tablet(page).getByText(/: (manca|senza)|non bastano per/).all()).map((one) => one.innerText().then((text) => text.replaceAll('\u00a0', ' '))))
+const warnings = async (page: Page): Promise<string[]> => Promise.all((await tablet(page).getByText(/^Manca |: (manca|senza)|non bastano per/).all()).map((one) => one.innerText().then((text) => text.replaceAll('\u00a0', ' '))))
 const smaller = (page: Page): Locator => tablet(page).getByRole('listitem').filter({ hasText: /^\d+ × / })
 
 test('SC-77: un catalogo solo con dentro ogni reparto, e in fondo i materiali; una tessera dice i pezzi del collo, quanti ne hai già, quanti stanno arrivando e quanto costa il collo intero', async () => {

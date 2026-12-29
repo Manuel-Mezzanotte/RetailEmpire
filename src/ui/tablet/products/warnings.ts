@@ -12,7 +12,8 @@ export interface Warning {
 export function warningsOf({ lacking, withoutBags, short, after }: Pick<CartPage, 'lacking' | 'withoutBags' | 'short' | 'after'>, language: Language): Warning[] {
   const { words } = tablet[language].products, notEnough = { checkout: words.shortCheckout, goods: words.shortGoods, bags: words.shortBags }
   return [
-    ...lacking.map((one) => ({ text: words.lacking(one) })),
+    // lo stesso arredo che manca a sette prodotti si legge una volta sola
+    ...[...Map.groupBy(lacking, ({ category }) => category)].map(([category, some]) => ({ text: some.length === 1 ? words.lacking(some[0]) : words.lackingMany({ products: some.length, category }) })),
     ...(withoutBags ? [{ text: words.withoutBags, group: SUPPLIES }] : []),
     // senza un saldo dopo l'ordine non si paga proprio, e il motivo sta sul pulsante
     ...(short && after !== null ? [{ text: notEnough[short]({ after }) }] : []),
