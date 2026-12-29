@@ -31,12 +31,12 @@ export function OwnerButton({ children, command, can }: OwnerButtonProps) {
     <div className="mb-1 grid *:[grid-area:1/1]">
       <CommandButton
         main wide size="large" photo={<Photo of="owner" />} command={command} can={can} whyIn={id}
-        className={cn('h-full', isOff && 'items-start pt-2 leading-none [&>[data-picture]]:self-center')}
+        className={cn('h-full low:min-h-13 low:py-1 low:[&>[data-picture]]:h-10', isOff && 'items-start pt-2 leading-none low:pt-1.75 [&>[data-picture]]:self-center')}
       >
         {children}
       </CommandButton>
       {/* sta sopra il pulsante, non dentro: il nome di un prodotto qui si clicca (SC-13) */}
-      {isOff && <div id={id} className="pointer-events-none relative pt-7.75 pr-3 pb-2 pl-22.25 text-base leading-[1.1] *:pointer-events-auto"><Why>{can}</Why></div>}
+      {isOff && <div id={id} className="pointer-events-none relative pt-7.75 pr-3 pb-2 pl-22.25 low:pt-7.25 low:pb-1 text-base leading-[1.1] *:pointer-events-auto"><Why>{can}</Why></div>}
     </div>
   )
 }
@@ -44,14 +44,14 @@ export function OwnerButton({ children, command, can }: OwnerButtonProps) {
 /** Quando la mossa che ci si aspetta non è un lavoro: apre un elenco, o porta altrove. Lo preme anche Invio (SC-165). */
 export function NextStep({ children, icon, onClick }: { readonly children: string; readonly icon: LucideIcon; readonly onClick: () => void }) {
   useKeys('panel', (event) => enterPresses(event, { text: children, onClick }))
-  return <Button tone="main" size="large" wide icon={icon} onClick={onClick} className="mb-1">{children}</Button>
+  return <Button tone="main" size="large" wide icon={icon} onClick={onClick} className="mb-1 low:min-h-13">{children}</Button>
 }
 
 /** Ci stai già pensando tu: la riga che lo dice prende il posto del pulsante blu, ed è alta come lui (SC-57). */
 export function OnIt({ children }: { readonly children: string }) {
   return (
-    <Tile className="mb-1 flex min-h-15 items-center gap-4.5 py-1.5 pr-4 pl-1.75 text-lg leading-tight font-semibold">
-      <Picture tone="you" className="h-11.5 w-16 shrink-0"><Photo of="owner" /></Picture>
+    <Tile className="mb-1 flex min-h-15 items-center gap-4.5 py-1.5 low:min-h-13 low:py-1 pr-4 pl-1.75 text-lg leading-tight font-semibold">
+      <Picture tone="you" className="h-11.5 w-16 shrink-0 low:h-10"><Photo of="owner" /></Picture>
       <span>{children}</span>
     </Tile>
   )

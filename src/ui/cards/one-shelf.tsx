@@ -32,10 +32,10 @@ export function OneShelf({ page: { model, shelves: [{ product, label, units, hol
   const after = label === product ? null : label ? shelves.words.then({ product: label }) : shelves.words.thenNothing, mine = goods?.product === product ? goods : null
   return (
     <>
-      <Tile className="col-span-3 row-span-2 h-52 p-2">
+      <Tile className="col-span-3 row-span-2 h-52 p-2 low:h-46">
         <Picture className="h-full">
           <Shelf />
-          <Cutout model={product} className="absolute bottom-5.75 left-3 h-32 w-[calc(100%-24px)] bg-left-bottom" />
+          <Cutout model={product} className="absolute bottom-5.75 left-3 h-32 low:h-28 w-[calc(100%-24px)] bg-left-bottom" />
           <div className="absolute top-3.5 right-4 max-w-[56%] text-[22px] leading-[1.15]">
             <ProductName product={product} className={TITLE} />
             {after && <span className="block text-base leading-tight text-muted-foreground">{after}</span>}
@@ -60,7 +60,7 @@ interface FactProps {
 /** Un numero grande con la sua immagine, e sotto che cosa conta. */
 function Fact({ picture, number, words, isMissing = false, children }: FactProps) {
   return (
-    <Tile className="col-span-3 grid h-24.5 grid-cols-[74px_minmax(0,1fr)] items-center gap-3 p-2 pr-3 leading-[1.08] font-semibold">
+    <Tile className="col-span-3 grid h-24.5 grid-cols-[74px_minmax(0,1fr)] items-center gap-3 p-2 pr-3 low:h-21.75 low:py-1.5 leading-[1.08] font-semibold">
       <Picture tone={isMissing ? 'loss' : 'plain'} className="h-full">{picture}</Picture>
       <div><b className={`strong block min-h-[0.92em] text-[40px] leading-[0.92] tracking-[-0.03em] ${isMissing ? 'text-loss' : ''}`}>{number}</b>{words}{children}</div>
     </Tile>

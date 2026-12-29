@@ -61,7 +61,7 @@ export function WallFacts({ page: { piece, width, door, sides } }: { readonly pa
   const about = door === 'entrance' ? words.customers : door === 'loading' ? words.goods : sides.includes('outside') ? null : words.between({ sides })
   return (
     <Tile className="grid grid-cols-[172px_minmax(0,1fr)] items-center gap-4 p-2">
-      <Miniature model={piece} className="h-26" />
+      <Miniature model={piece} className="h-26 low:h-18" />
       <div className="pr-2 leading-[1.25]"><b className="strong text-[21px]">{wide({ cells: width })}</b>{about && <span className="block text-muted-foreground">{about}</span>}</div>
     </Tile>
   )
@@ -93,7 +93,7 @@ function Swap({ page: { edge, sides }, swap: { piece, price, back, can } }: { re
       onClick={() => give({ do: 'wall.put', piece, at: edge, cost: price, value: back })}
       className="col-span-3 grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2.75 rounded-[18px] p-1.75 pr-2.5 pb-2.25 text-left leading-[1.15]"
     >
-      <Miniature model={piece} className="h-13.5" />
+      <Miniature model={piece} className="h-13.5 low:h-11.5" />
       <span><b className="strong block">{name}</b><span className="font-normal text-muted-foreground">{cost}</span></span>
     </TileButton>
   )

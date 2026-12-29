@@ -67,7 +67,7 @@ function One({ action: { name, short, icon, picture, plain, can, does, takesFocu
   const press = (): void => (typeof does === 'function' ? does() : give(does))
   const why = can && can.code !== 'impossible' ? sayReason(can, language) : null, listed = can?.code === 'work.listed' ? why : null
   const button = { ref: place, why, onClick: press, label: listed ? `${name}: ${listed}` : small && short ? name : undefined }
-  if (!small) return <ActionTile {...button} icon={plain ? undefined : icon} picture={picture} className="low:grid-rows-[48px_1fr]">{listed ?? name}</ActionTile>
+  if (!small) return <ActionTile {...button} icon={plain ? undefined : icon} picture={picture} className="low:grid-rows-[42px_1fr] low:gap-1.25 low:pb-2">{listed ?? name}</ActionTile>
   return (
     <TileButton {...button} className="flex h-10.5 items-center justify-center gap-2 rounded-[14px] px-2 low:h-9.5">
       <Icon of={icon} size={18} /><span>{listed ?? short ?? name}</span>
