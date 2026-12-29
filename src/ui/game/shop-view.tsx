@@ -18,6 +18,7 @@ import { OpeningWindow } from '../opening/opening-window'
 import { CameFrom } from '../parts/back'
 import { BarButton } from '../parts/bar'
 import { BrokenRow, PageGuard } from '../parts/page-guard'
+import { Avatar } from '../parts/picture'
 import { Tablet } from '../parts/tablet'
 import { TopBar } from '../parts/top-bar'
 import { BuildSection } from '../tablet/build-section'
@@ -61,7 +62,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
   useShopSounds(shop.sounds, { skipping: !!skipping, paused: bar?.paused ?? true, tablet }, reached)
   useShopKeys(shop, now, bar, open.is === 'tablet' ? sections.buttons[open.section] : null)
   return (
-    <ShopContext value={{ ...shop, bar }}>
+    <ShopContext value={{ ...shop, bar }}><Avatar value={bar?.avatar ?? 0}>
       <div className="contents" onClickCapture={oneClick}>
         {/* con il tablet aperto le barre restano dietro, sfocate, e non si usano (SC-70). Mentre il tempo corre non si usa niente (PA-84) */}
         <div inert={tablet || !!skipping} className={cn('pointer-events-none absolute inset-0 *:pointer-events-auto', tablet && 'blur-[7px]')}>
@@ -78,8 +79,8 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           {bar && <Begin paused={bar.paused} />}
           {!tablet && <NewLevel reached={reached} />}
           <ViewButtons wallsUp={now.wallsUp} />
-          {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista */}
-          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 *:pointer-events-auto', (isInHand(open) || isWallInHand(open)) && 'pr-3 pl-52 min-[1400px]:pr-52')}>
+          {/* in mezzo (SC-28); la barra della posa è più larga, e nelle finestre strette si sposta un poco per lasciare liberi i comandi della vista. Con una scheda aperta sotto i 1340 il mezzo è quello di ciò che resta: se no la scheda coprirebbe «Finanze» */}
+          <div className={cn('pointer-events-none! absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 transition-[padding] duration-200 ease-out *:pointer-events-auto motion-reduce:transition-none', (isInHand(open) || isWallInHand(open)) && 'pr-3.5 pl-52 min-[1400px]:pr-52', (open.is === 'card' || open.is === 'painting') && 'max-[1339px]:pr-[446px] max-[1339px]:pl-[193px]')}>
             {!tablet && <PageGuard instead={(retry) => <BrokenRow onRetry={retry} />}><TaskList /></PageGuard>}
             {isInHand(open) ? <PlacingBar open={open} grid={now.grid} /> : isWallInHand(open) ? <WallsBar open={open} grid={now.grid} /> : (
               <nav className="mb-3.5 flex gap-2.5">
@@ -97,7 +98,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
           {open.is === 'painting' && <CardPlace key="paint"><PaintPanel open={open} /></CardPlace>}
           {open.is === 'tablet' && (
             <Tablet
-              symbol={shop.company.symbol} bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
+              bar={bar} onPause={pause} open={open.section} name={sections.buttons[open.section]}
               sections={SECTIONS.map(({ id, icon }) => ({ id, icon, name: sections.buttons[id] }))}
               onSection={(section) => controls.openTablet(section)} onClose={() => controls.close()} news={<NewLevel inTablet reached={reached} />} pages={{ build: null, products: <ProductTabs />, finance: <FinanceTabs />, settings: null, manual: null }[open.section]}
             >
@@ -116,7 +117,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
         {/* sopra la scheda e il tablet: il rifiuto di un pulsante si legge lì (SC-39). Ciò che si dice nel negozio, con il tablet aperto, non si legge */}
         {beside && (!tablet || (beside.is === 'refusal' && beside.above)) && <Beside words={beside} open={open} />}
       </div>
-    </ShopContext>
+    </Avatar></ShopContext>
   )
 }
 
@@ -124,14 +125,14 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
 function Begin({ paused }: { readonly paused: boolean }) {
   const { begin } = useTexts(bars).top.words, [begun, setBegun] = useState(false)
   if (!paused && !begun) setBegun(true)
-  return paused && !begun && <p className="pointer-events-none! absolute top-15 left-1/2 -translate-x-1/2 rounded-[13px] on-bar px-4 py-1.5 font-semibold">{begin}</p>
+  return paused && !begun && <p className="pointer-events-none! on-bar absolute top-15 left-1/2 -translate-x-1/2 rounded-[13px] px-4 py-1.5 font-semibold low:top-13">{begin}</p>
 }
 
 /** I comandi della vista, in basso a sinistra (SC-34). «Fuori» arriva con la facciata chiusa, piani e percorsi con la fase 4. */
 function ViewButtons({ wallsUp }: { readonly wallsUp: boolean }) {
   const { controls } = useShop(), { buttons } = useTexts(bars).view
   return (
-    <div className="absolute bottom-3.5 left-3.5 flex w-min flex-col gap-2">
+    <div className="absolute bottom-3.5 left-3.5 flex flex-col gap-2 [&_span]:whitespace-nowrap">
       <BarButton icon={BrickWall} on={wallsUp} onClick={() => controls.toggleWalls()}>{buttons.walls}</BarButton>
       <BarButton icon={UserRound} onClick={() => controls.flyTo('owner')}>{buttons.owner}</BarButton>
       <BarButton icon={Maximize} onClick={() => controls.flyTo('all')}>{buttons.all}</BarButton>

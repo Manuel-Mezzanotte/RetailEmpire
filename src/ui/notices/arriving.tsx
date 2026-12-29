@@ -8,8 +8,8 @@ import type { Point } from '../game/controls'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
 import { leaveAfterClick } from '../parts/button'
+import { NoticeMark } from '../parts/notice-mark'
 import { createArrivals } from './arrivals'
-import { Sign } from './sign'
 import { What } from './what'
 
 interface ArrivingProps {
@@ -49,17 +49,17 @@ export function Arriving({ own, fresh, from }: ArrivingProps) {
       {line && notice && (
         <div
           ref={box}
-          className={cn('relative flex w-drop items-start gap-3 rounded-2xl on-bar px-3.5 py-2.5 shadow-2xl transition-opacity duration-200', isWaiting && 'invisible opacity-0', line.is === 'ready' && 'pointer-events-auto')}
+          className={cn('on-bar relative flex w-notices items-center gap-3 rounded-[18px] py-2.5 pr-3.5 pl-3 transition-opacity duration-200', isWaiting && 'invisible opacity-0', line.is === 'ready' && 'pointer-events-auto')}
         >
-          <Sign level={notice.level} onBar />
-          <div className="flex min-w-0 grow flex-col">
-            <What notice={notice} onClick={() => leave(() => controls.goToNotice(notice, from))} className="font-semibold" />
-            <span className="text-sm">{sayNotice(notice, language).second}</span>
+          <NoticeMark level={notice.level} />
+          <div className="flex min-w-0 grow flex-col leading-snug">
+            <What notice={notice} onClick={() => leave(() => controls.goToNotice(notice, from))} className="strong text-lg leading-tight" />
+            <span className="text-muted-foreground">{sayNotice(notice, language).second}</span>
           </div>
           {others.length > 0 && (
             <button
               type="button"
-              className="relative min-h-8 shrink-0 cursor-pointer self-end text-sm underline decoration-current/40 underline-offset-4 hover:decoration-current"
+              className="press relative min-h-8 shrink-0 cursor-pointer rounded-[11px] px-3 [--thick:4px]"
               onClick={(event) => {
                 leaveAfterClick(event)
                 leave(() => controls.openNotices())
