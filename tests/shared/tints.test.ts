@@ -16,8 +16,7 @@ function contrast(a: string, b: string): number {
   return (high + 0.05) / (low + 0.05)
 }
 
-// Le regole sono AS-26, AS-17 e AS-21. I codici non stanno nei nomi delle prove: qui ci sono solo i colori, e `rules:missing` crederebbe
-// già fatto ciò che si vede nel negozio e nelle schermate.
+// Qui ci sono solo i colori di AS-26, AS-17 e AS-21: che si scelgano lo guarda tests/ui/painting.test.tsx, che dipingano tests/rules/painting.test.ts.
 test('formati, le tinte: sono trenta, ventiquattro da dipingere, tutte diverse, e i sei colori aziendali', () => {
   assert.equal(TINTS.length, 30)
   for (const { color } of TINTS) assert.match(color, /^#[0-9a-f]{6}$/)

@@ -64,8 +64,8 @@ interface Things {
 
 /** La strada del proprietario: trattini lunghi e distanti così, in metri; e l'anello ai suoi piedi. */
 const DASH = 0.28, GAP = 0.22, DASH_WIDE = 0.13, RING = 0.92
-/** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. */
-const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }, TRUCK_DARK = { withShadow: 0.35, alone: 0.6 }
+/** La macchia sotto una persona: quanto è larga e quanto è scura, con e senza la sua ombra vera. Sotto un arredo c'è solo se le ombre vere mancano. */
+const BLOB = 0.78, BLOB_DARK = { withShadow: 0.28, alone: 0.5 }, TRUCK_DARK = { withShadow: 0.35, alone: 0.6 }, FURNITURE_DARK = 0.6
 
 export class Drawing implements Painter {
   readonly camera = new Camera()
@@ -264,9 +264,10 @@ export class Drawing implements Painter {
 
   /** I segni per terra: ciò che sta sotto la sagoma in mano, le macchie, l'anello e la strada del proprietario, il punto in cui lo si è mandato. */
   private readonly room = new Room()
-  private mark({ play, mark, hand }: Scene, { marks, cast, truck, level, inHand }: Things): void {
+  private mark({ play, mark, hand }: Scene, { marks, cast, truck, furniture, level, inHand }: Things): void {
     const { motion, shop } = play
     marks.clear()
+    if (!level.shadow) furniture.mark(marks, this.camera.view.floor, FURNITURE_DARK)
     truck.mark(marks, level.shadow ? TRUCK_DARK.withShadow : TRUCK_DARK.alone)
     inHand.mark(marks)
     this.room.mark(marks, hand, play.plan)

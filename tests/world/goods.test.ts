@@ -38,7 +38,7 @@ function till(company: { now: Company }) {
     for (let i = 0; i < numbers.length; i += 4) if (numbers[i] === r && numbers[i + 1] === g && numbers[i + 2] === b) count++
     return count
   }
-  return { all, goods, painted }
+  return { all, goods, palette, painted }
 }
 
 test('AS-149: il disco sulle buste di una cassa è del colore principale del negozio, e lo segue se cambia; quello del loro collo no', () => {
@@ -66,6 +66,22 @@ test('AS-149: degli altri prodotti il negozio non cambia i colori', () => {
   assert.deepEqual(inShop(look, 'pasta', false, company), look)
   assert.deepEqual(inShop(look, 'paper-bags', true, company), look)
   assert.deepEqual(inShop(look, 'paper-bags', false, company), { ...look, second: '#a73d63' })
+})
+
+test('CO-114: colorato l’arredo, la merce che ha sopra tiene la sua confezione e i suoi colori', () => {
+  const company = { now: { main: '#a73d63', second: '#6b599b' } }, { all, goods, palette, painted } = till(company)
+  goods.update(true)
+  const colors = (): number[] => [...palette.colors.image.data as Uint8Array], before = colors(), front = painted('#a73d63')
+  const [part] = getFurniture('checkout-compact').paintable, { zones, colors: row } = (() => { const { model, colors: its } = all.get(1) ?? assert.fail('manca la cassa'); return { zones: model.zones, colors: its } })()
+  assert.ok(zones.some(({ name }) => name === part))
+  all.put(1, furniture(1, 'checkout-compact', 1, [9, 9, 2], { paint: { [part]: { color: 18, finish: 0 } } }))
+  goods.repaint()
+  goods.update(true)
+  // è cambiata la riga della cassa, e solo quella
+  const wide = palette.colors.image.width * 4, changed = new Set(colors().flatMap((value, i) => (value === before[i] ? [] : [Math.floor(i / wide)])))
+  assert.deepEqual([...changed], [row])
+  assert.equal(painted('#f0bf3c'), 1)
+  assert.ok(painted('#a73d63') >= front - 1, 'il disco sulle buste non è più quello')
 })
 
 test('AS-99: un collo aperto a terra mostra i pezzi che contiene, tutti dentro la scatola e sopra l’anello di chi lavora; chiuso, nessuno', async () => {
