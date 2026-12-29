@@ -262,7 +262,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-31 · 💡 Il salvataggio si vede solo se serve.** Quando una copia resta «Da sincronizzare» (PA-103), accanto all'ingranaggio compare una nuvola sbarrata. Passandoci sopra si legge l'ora dell'ultimo salvataggio confermato. `fase 1 · guida 12 e 113`
 
-**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce. Con i numeri più lunghi, dalla fase 2, si tolgono anche i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
+**SC-194 · 💡 La barra in alto ci sta sempre.** XP, giorno e anno non sono mai in vista: si leggono fermando il mouse sulla loro voce, o arrivandoci con Tab (SC-167), e chi legge ad alta voce li sente sempre. Con i numeri più lunghi, dalla fase 2, si tolgono anche i soldi impegnati. Livello, saldo, ora e stato restano sempre. *Perché:* nelle tavole la barra ha solo ciò che serve mentre si gioca, e il negozio resta a tutto schermo. `fase 1 · guida 6 · dec. 85`
 
 **SC-32 · La barra in basso.** Dalla fase 3 i pulsanti sono cinque: Costruisci, Prodotti, Personale, Regole, Finanze. Prima sono tre, perché la squadra non c'è ancora: Costruisci, Prodotti, Finanze. `fase 1 · guida 6`
 
@@ -1009,7 +1009,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Tessere per fila in Prezzi e Magazzino | 2 | 3 | 4 💡 |
 | Colonna delle sezioni | 84 | 90 | 90 |
 | Miniature nelle categorie di Costruisci | No | Se ci stanno | Sì |
-| «1.450 / 2.000 XP» nella barra (SC-194) | Fermando il mouse | Se ci sta | Sempre |
+| «1.450 / 2.000 XP» nella barra (SC-194) | Fermando il mouse, o con Tab | Uguale | Uguale |
 
 **SC-171 · 💡 Che cosa non si restringe.** Le scritte sono alte almeno 16, i pulsanti almeno 32. *Perché 16 e non più 14:* Manuel trovava le finestre fitte e difficili da leggere (dec. 85). Le due barre restano uguali. Le tabelle non perdono colonne. `fase 1 · guida 6`
 

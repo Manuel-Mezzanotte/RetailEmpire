@@ -45,7 +45,7 @@ const ALONE = 'h-9.5 w-10 [--thick:5px]'
 /**
  * La barra in alto: campana, livello, punti sviluppo, saldo, ora, stato, pausa, ingranaggio, «?», sempre in quest'ordine (SC-29). Sono
  * tessere bianche sopra il negozio, senza una striscia dietro (AS-27): nello spazio fra una e l'altra si clicca il negozio. Gli XP, il giorno e
- * l'anno si leggono fermando il mouse sulla loro voce: così la barra ci sta anche con i numeri più lunghi (SC-194).
+ * l'anno si leggono fermando il mouse sulla loro voce, o arrivandoci con Tab: così la barra ci sta anche con i numeri più lunghi (SC-194).
  */
 export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stateOpen = false, onPause, cloud, onSettings, onManual }: TopBarProps) {
   const { level, xp, xpNeeded, points, balance, minute, day, year, paused, state } = bar
@@ -56,10 +56,10 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
     <header className="pointer-events-none flex h-bar-top items-end justify-between gap-6 px-3.5 whitespace-nowrap **:data-item:pointer-events-auto">
       <div className="flex items-center gap-2.25">
         <BellButton {...bar.bell} isOpen={bellOpen} onClick={onBell} />
-        <span data-item className={READS} title={gained ?? undefined}>
+        <Reads more={gained}>
           <span>{words.level({ level })}</span>
           {xpNeeded !== null && <FillBar value={xp} of={xpNeeded} tone="plain" className="w-23" />}
-        </span>
+        </Reads>
         {points > 0 && (
           <span data-item className={cn(READS, 'gap-0.5 pr-1')}>
             <Badge>{words.points({ points })}</Badge>
@@ -69,10 +69,10 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
       </div>
       <div className="flex items-center gap-2.25">
         <BalanceButton balance={balance} onClick={onBalance} />
-        <span data-item className={READS} title={date}>
+        <Reads more={date}>
           <span>{words.time({ minute, day })}</span>
           {paused && <Paused />}
-        </span>
+        </Reads>
         <StateButton isOpen={stateOpen} onClick={onState}>{words[state]}</StateButton>
         <span data-item className="flex items-center gap-2.25">
           <PauseButton paused={paused} onPause={onPause} className={ALONE} />
@@ -82,6 +82,19 @@ export function TopBar({ bar, onBell, bellOpen = false, onBalance, onState, stat
         </span>
       </div>
     </header>
+  )
+}
+
+/**
+ * Una voce che non si preme, ma dice di più di quel che si vede: `more` si legge fermando il mouse, o arrivandoci con Tab (SC-167). È sempre
+ * scritto nella pagina: chi legge ad alta voce lo sente insieme al resto.
+ */
+function Reads({ more, children }: { readonly more: string | null; readonly children: ReactNode }) {
+  return (
+    <span data-item tabIndex={more === null ? undefined : 0} title={more ?? undefined} onClick={leaveAfterClick} className={cn('group/reads', READS)}>
+      {children}
+      {more !== null && <span className="on-bar absolute top-full left-0 mt-2.5 rounded-[13px] px-3 py-1.5 leading-tight not-group-focus-visible/reads:sr-only">{more}</span>}
+    </span>
   )
 }
 
