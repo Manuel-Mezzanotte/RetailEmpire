@@ -14,6 +14,7 @@ import { useLanguage, useTexts } from '../language'
 import { useMemory } from '../memory'
 import { Amount } from '../parts/amount'
 import { Back, PageName } from '../parts/back'
+import { Icon } from '../parts/icon'
 import { TileButton } from '../parts/tile'
 import { Catalog } from '../tablet/grid'
 import { PriceField, usePricing, type Priced, type Pricing } from './pricing'
@@ -56,7 +57,7 @@ function PriceTile({ item, pricing: { valid, shown, written, write, give }, foun
               label={words.toAdvised({ product })} title={buttons.advised} className="grid h-8.5 w-10 shrink-0 place-items-center rounded-[11px] [--thick:4px]"
               onClick={() => { if (tile.current) give(item, advised, tile.current.getBoundingClientRect()) }}
             >
-              <Undo2 size={20} strokeWidth={2.7} aria-hidden />
+              <Icon of={Undo2} />
             </TileButton>
           )}
         </div>
