@@ -1,0 +1,82 @@
+'use client'
+
+import { ArrowLeftRight, Move, Undo2, type LucideIcon } from 'lucide-react'
+import { cn } from 'cn'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { fits, getFurniture, getGoods } from '@/catalog'
+import type { CatalogId } from '@/shared/basics'
+import type { Command } from '@/shared/commands'
+import type { Reason } from '@/shared/reasons'
+import { sayReason } from '@/text'
+import { Cutout } from '../game/miniature'
+import { useShop } from '../game/shop'
+import { useLanguage } from '../language'
+import { Icon } from '../parts/icon'
+import { Photo } from '../parts/picture'
+import { ActionTile, TileButton } from '../parts/tile'
+
+/** Una cosa che si può fare, oltre a quella del pulsante blu. */
+export interface Action {
+  /** Che cosa fa: «Cambia prodotto». */
+  readonly name: string
+  /** Dove di posto ce n'è poco: «Cambia». Chi legge ad alta voce sente sempre il nome intero. */
+  readonly short?: string
+  readonly icon: LucideIcon
+  readonly picture: ReactNode
+  /** Perché non si può. Con `impossible` la tessera non c'è (SC-54). */
+  readonly can: Reason | null
+  /** Un comando alle regole, oppure qualcosa che si apre. */
+  readonly does: Command | (() => void)
+  /** Ci si torna con la tastiera: riparte da qui. */
+  readonly takesFocus?: boolean
+}
+
+interface ActionsProps {
+  readonly all: readonly Action[]
+  /** In fila, senza immagini: dove sopra ci sono già tanti ripiani, o una cassa. */
+  readonly small?: boolean
+}
+/** Le altre cose che si possono fare (SC-54, SC-59): tessere affiancate, larghe uguali. */
+export function Actions({ all, small = false }: ActionsProps) {
+  const shown = all.filter(({ can }) => can?.code !== 'impossible')
+  if (!shown.length) return null
+  return (
+    <div className={cn('grid gap-2.25 pb-1.5', ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][shown.length])}>
+      {shown.map((action) => <One key={action.name} action={action} small={small || shown.length === 1} />)}
+    </div>
+  )
+}
+
+/** Una tessera. Un lavoro che aspetta già si legge al posto del nome (SC-58); gli altri motivi fermandoci il mouse. */
+function One({ action: { name, short, icon, picture, can, does, takesFocus }, small }: { readonly action: Action; readonly small: boolean }) {
+  const { controls } = useShop(), language = useLanguage(), place = useRef<HTMLButtonElement>(null), isWaiting = useRef(false)
+  useEffect(() => { if (takesFocus) place.current?.focus({ preventScroll: true }) }, [takesFocus])
+  const press = (): void => {
+    if (typeof does === 'function') return does()
+    // un doppio clic è un comando solo: finché le regole non hanno risposto al primo, il secondo non vale
+    if (!place.current || isWaiting.current) return
+    isWaiting.current = true
+    controls.give(does, place.current.getBoundingClientRect(), () => { isWaiting.current = false })
+  }
+  const why = can && can.code !== 'impossible' ? sayReason(can, language) : null, listed = can?.code === 'work.listed' ? why : null
+  const button = { ref: place, why, onClick: press, label: listed ? `${name}: ${listed}` : small && short ? name : undefined }
+  if (!small) return <ActionTile {...button} icon={icon} picture={picture}>{listed ?? name}</ActionTile>
+  return (
+    <TileButton {...button} className="flex h-10.5 items-center justify-center gap-2 rounded-[14px] px-2 low:h-9.5">
+      <Icon of={icon} size={18} /><span>{listed ?? short ?? name}</span>
+    </TileButton>
+  )
+}
+
+/** I prodotti che fanno da esempio in «Cambia prodotto», dal primo che si pensa. */
+const EXAMPLES: readonly CatalogId[] = ['rice', 'flour', 'penne', 'fresh-milk', 'yogurt', 'butter']
+/** Due prodotti che lì ci stanno, diversi da quello di adesso. */
+function TwoOthers({ model, not }: { readonly model: CatalogId; readonly not: CatalogId | null }) {
+  const [one, other] = EXAMPLES.filter((product) => product !== not && fits(getFurniture(model), getGoods(product)))
+  return <>{one && <Cutout model={one} className="absolute bottom-1.5 left-4 h-11" />}{other && <Cutout model={other} className="absolute bottom-1.5 left-11.5 h-11" />}</>
+}
+
+type Given = Pick<Action, 'name' | 'short' | 'can' | 'does' | 'takesFocus'>
+export const changeProduct = (model: CatalogId, now: CatalogId | null, given: Given): Action => ({ ...given, icon: ArrowLeftRight, picture: <TwoOthers model={model} not={now} /> })
+export const takeBack = (given: Given): Action => ({ ...given, icon: Undo2, picture: <Photo of="stockroom" /> })
+export const move = (model: CatalogId, given: Given): Action => ({ ...given, icon: Move, picture: <Cutout model={model} /> })

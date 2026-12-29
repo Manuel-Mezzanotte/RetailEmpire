@@ -1,15 +1,21 @@
 'use client'
 
-import { useEffect, type ComponentProps } from 'react'
+import { use, useEffect, type ComponentProps } from 'react'
 import type { PageBase, PageRequest } from '@/shared/pages'
 import { thingOf, type Subject } from '../game/controls'
 import { usePage, useShop } from '../game/shop'
+import { CameFrom, type WayBack } from '../parts/back'
 import { Card } from '../parts/card'
 
+interface FrameProps extends Omit<ComponentProps<typeof Card>, 'onFind' | 'onClose'> {
+  readonly of: Subject
+  /** Qualcosa ha preso il posto della scheda (SC-05): il «‹» ci riporta, e il mirino intanto non c'è. */
+  readonly back?: WayBack | null
+}
 /** La cornice di ogni scheda: il mirino riporta la vista su quella cosa (SC-36), la ✕ la chiude. */
-export function Frame({ of, ...card }: { readonly of: Subject } & Omit<ComponentProps<typeof Card>, 'onFind' | 'onClose'>) {
-  const { controls } = useShop()
-  return <Card {...card} onFind={() => controls.flyTo(thingOf(of))} onClose={() => controls.close()} />
+export function Frame({ of, back, ...card }: FrameProps) {
+  const { controls } = useShop(), from = use(CameFrom)
+  return <CameFrom value={back ?? from}><Card {...card} onFind={back ? undefined : () => controls.flyTo(thingOf(of))} onClose={() => controls.close()} /></CameFrom>
 }
 
 /** Quando la cosa non c'è più arriva `null`, e la sua scheda si chiude (SC-37). */

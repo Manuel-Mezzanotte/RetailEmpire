@@ -12,6 +12,7 @@ import { useControls, usePage, useShop } from '../game/shop'
 import { useKeys } from '../keys'
 import { useLanguage, useTexts } from '../language'
 import { usePageName } from '../parts/back'
+import { Amount } from '../parts/amount'
 import { Button } from '../parts/button'
 import { RowButton, Why } from './button-row'
 import { Frame, useCardPage } from './frame'
@@ -99,7 +100,7 @@ export function RemovalQuestion({ page: { edge, back } }: { readonly page: WallP
   return (
     <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none">
       <h3 id={id} className="font-semibold">{wall.words.question}</h3>
-      <p className="text-lg font-semibold">{back === 0 ? sale.words.nothing : sale.words.back({ value: back })}</p>
+      <p className="text-lg font-semibold">{back === 0 ? sale.words.nothing : <>{sale.words.back} <Amount cents={back} /></>}</p>
     </div>
   )
 }

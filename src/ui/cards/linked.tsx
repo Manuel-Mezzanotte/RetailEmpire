@@ -15,6 +15,9 @@ interface LinkedProps {
 /** Il pulsante è grande almeno 32 (SC-171) e sporge dalla frase da ogni lato: la riga resta alta uguale, e il segno dopo resta attaccato al nome. */
 const LOOK = '-mx-2 my-[calc((1lh-2rem)/2)] px-2 whitespace-normal'
 
+/** Un nome che è già un titolo, grande e in grassetto: il filo che dice che si clicca compare passandoci sopra (STILE-E.md non lo ha). */
+export const QUIET_NAME = 'decoration-transparent hover:text-inherit'
+
 /** Una frase in cui il nome di un prodotto, o di un arredo, si clicca e apre la sua scheda (SC-13). In che punto sta lo decide la lingua. */
 export function Linked({ children: sentence, product, furniture }: LinkedProps) {
   const language = useLanguage(), name = furniture ? furnitureName(furniture, language) : product ? nameOf(product)[language] : null, at = name ? sentence.indexOf(name) : -1

@@ -32,7 +32,7 @@ const checkout = (serve: Reason | null, restock: Reason | null) => <CheckoutActi
   page: 'checkout', at: 0, id: 1, model: 'checkout-compact', number: 1, says: { code: 'nothing.missing' }, coming: false, serves: null, waiting: 2, waited: null, receipts: 0, paid: 60_000, resale: 18_000,
   shelves: [{ product: 'paper-bags', label: 'paper-bags', units: 40, holds: 500, missing: false, can: { restock, assign: { code: 'impossible' }, free: { code: 'impossible' }, takeBack: { code: 'impossible' } } }], can: { serve, move: null, sell: null },
 } satisfies CheckoutPage} />
-const dock = (store: Reason | null) => <Store page={{ page: 'dock', at: 0, crates: [], coming: false, can: { store } } as unknown as DockPage} isMain />
+const dock = (store: Reason | null) => <Store page={{ page: 'dock', at: 0, crates: [], coming: false, can: { store } } as unknown as DockPage} />
 
 test('SC-58: un lavoro che aspetta già si legge sul suo pulsante, spento, al posto del nome; accanto non c’è un motivo, e gli altri restano accesi', () => {
   assert.deepEqual(read(onShelf(LISTED, null)), { buttons: ['In lista (Rifornisci: In lista), spento', 'Assegna prodotto', 'Riporta in magazzino'], why: [] })

@@ -1,18 +1,20 @@
 'use client'
 
-import { Check, ChevronDown, ChevronRight } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
+import { Ban, ChevronDown, ChevronRight, Truck } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import type { AssignPage, Suitable } from '@/shared/pages/assign'
 import type { Rack } from '@/shared/pages/stockroom'
 import { cards, format, sayReason } from '@/text'
+import { Cutout, Miniature } from '../game/miniature'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
-import { leaveAfterClick } from '../parts/button'
 import { Icon } from '../parts/icon'
+import { ProductTile } from '../parts/product-tiles'
+import { Scroller } from '../parts/scroller'
+import { Tile, TileButton } from '../parts/tile'
 import { useChosenName } from './chosen-name'
-import { isRack } from './layout'
 
 interface AssignListProps {
   readonly page: AssignPage
@@ -22,34 +24,36 @@ interface AssignListProps {
   readonly onDone: () => void
 }
 
-/** «Assegna prodotto»: l'elenco prende il posto della scheda (SC-61). Vale appena si sceglie, senza conferma (SC-06). */
+/** «Che cosa ci metti?»: l'elenco prende il posto della scheda (SC-61). Vale appena si sceglie, senza conferma (SC-06). */
 export function AssignList({ page, from, onDone }: AssignListProps) {
-  const { controls } = useShop(), about = useChosenName(from, page.shelves), { thing, shelves: { words: { noProduct } }, assign: { words } } = useTexts(cards), id = useId(), box = useRef<HTMLDivElement>(null)
+  const { controls } = useShop(), language = useLanguage(), about = useChosenName(from, page.shelves), { shelves: { words: { noProduct } }, assign: { words } } = useTexts(cards), id = useId(), box = useRef<HTMLDivElement>(null), { free } = page.can
   // chi legge ad alta voce sente di che cosa si parla, e Tab parte da qui
   useEffect(() => box.current?.focus({ preventScroll: true }), [])
-  const give = (product: CatalogId | null) => (event: MouseEvent<HTMLElement>): void => {
-    leaveAfterClick(event)
-    // la scheda torna quando le regole hanno risposto: è già quella nuova
-    controls.give({ do: 'shelf.assign', furniture: page.id, shelves: page.shelves, product }, event.currentTarget.getBoundingClientRect(), (done) => { if (done) onDone() })
+  const give = (product: CatalogId | null): void => {
+    // il rifiuto si legge sopra ciò che si è cliccato; la scheda torna quando le regole hanno risposto: è già quella nuova
+    const at = document.querySelector(`[data-product="${product ?? ''}"]`)
+    if (at) controls.give({ do: 'shelf.assign', furniture: page.id, shelves: page.shelves, product }, at.getBoundingClientRect(), (done) => { if (done) onDone() })
   }
   return (
-    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none">
-      <div>
-        <h3 id={id} className="font-semibold">{thing.buttons.assign}</h3>
+    <div ref={box} role="group" aria-labelledby={id} tabIndex={-1} className="flex flex-col gap-3 outline-none low:gap-2.25">
+      <div className="pl-1.5">
         {/* con un ripiano solo non c'è niente da distinguere */}
-        {from.shelves.length > 1 && <p className="text-sm text-muted-foreground">{about}</p>}
+        {from.shelves.length > 1 && <p className="pb-1 leading-tight text-muted-foreground">{about}</p>}
+        <h3 id={id} className="strong text-[23px] leading-none">{words.question}</h3>
       </div>
-      <div>
-        <p className="px-3 pb-1 text-right text-sm text-muted-foreground">{words.holds}</p>
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {page.choices.map((choice) => <Choice key={choice.product} choice={choice} isNow={choice.product === page.label} onClick={give(choice.product)} />)}
-        </ul>
+      <div className="flex h-104.5 min-h-0">
+        <Scroller>
+          <ul className="grid grid-cols-3 gap-x-3.25 gap-y-3.5">
+            {page.choices.map((choice) => <Choice key={choice.product} choice={choice} isNow={choice.product === page.label} onClick={() => give(choice.product)} />)}
+          </ul>
+          {free?.code !== 'impossible' && (
+            <div data-product="" className="mt-4.5 grid">
+              <TileButton why={free && sayReason(free, language)} onClick={() => give(null)} className="flex h-10.5 items-center justify-center gap-2 rounded-[14px] px-3"><Icon of={Ban} size={18} /><span>{noProduct}</span></TileButton>
+            </div>
+          )}
+          <Unfit page={page} />
+        </Scroller>
       </div>
-      {/* un modulo si libera dalla scheda, con il suo pulsante */}
-      {!isRack(page.model) && page.can.free?.code !== 'impossible' && (
-        <button type="button" onClick={give(null)} className="min-h-10 cursor-pointer rounded-xl border border-border bg-card px-3 py-1.5 text-left transition-colors hover:bg-accent">{noProduct}</button>
-      )}
-      <Unfit page={page} />
     </div>
   )
 }
@@ -57,23 +61,17 @@ export function AssignList({ page, from, onDone }: AssignListProps) {
 interface ChoiceProps {
   readonly choice: Suitable
   readonly isNow: boolean
-  readonly onClick: (event: MouseEvent<HTMLElement>) => void
+  readonly onClick: () => void
 }
-/** Un prodotto che ci può stare, con quanti pezzi. Se il negozio ne ha già, o ne arrivano, e non hanno un ripiano, dice quanti sono. La riga è alta uguale con e senza: trovato un ripiano a un prodotto, quelli sotto restano dove sono. */
+/**
+ * Un prodotto che ci può stare, con quanti pezzi. Se il negozio ne ha già, o ne arrivano, e non hanno un ripiano, dice quanti sono. È sempre una
+ * riga sola: trovato un ripiano a un prodotto, le tessere sotto restano dove sono.
+ */
 function Choice({ choice: { product, waiting, arriving, holds }, isNow, onClick }: ChoiceProps) {
-  const { words } = useTexts(cards).assign, language = useLanguage()
-  return (
-    <li>
-      <button type="button" aria-current={isNow || undefined} onClick={onClick} className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-0.5 text-left transition-colors hover:bg-accent aria-current:bg-accent">
-        <span className="min-w-0 flex-1 leading-5">
-          {nameOf(product)[language]}
-          {waiting + arriving > 0 && <span className="block text-sm/5 text-muted-foreground">{words.waiting({ units: waiting, arriving })}</span>}
-        </span>
-        {isNow && <span className="text-primary"><Icon of={Check} /></span>}
-        <span className="font-semibold tabular-nums">{format[language].count(holds)}</span>
-      </button>
-    </li>
-  )
+  const { words } = useTexts(cards).assign, language = useLanguage(), { count } = format[language], name = nameOf(product)[language]
+  const upTo = words.upTo({ holds }), homeless = waiting + arriving > 0 ? words.waiting({ units: waiting, arriving }) : null
+  const note: ReactNode = waiting && arriving ? <span className="flex items-center justify-center gap-1">{words.have({ units: waiting })}<Truck size={17} aria-hidden />{count(arriving)}</span> : homeless ?? upTo
+  return <li data-product={product} className="grid"><ProductTile picture={<Cutout model={product} />} name={name} note={note} chosen={isNow} label={[name, upTo, homeless].filter(Boolean).join(', ')} onClick={onClick} /></li>
 }
 
 /** Ciò che lì non può stare, ognuno con il suo motivo: chiuso, finché non lo si vuole sapere. */
@@ -81,23 +79,21 @@ function Unfit({ page: { unfit } }: Pick<AssignListProps, 'page'>) {
   const { words } = useTexts(cards).assign, language = useLanguage(), [isOpen, setOpen] = useState(false)
   if (!unfit.length) return null
   return (
-    <div>
+    <div className="mt-4.5 flex flex-col gap-3">
       <button
-        type="button" aria-expanded={isOpen}
-        className="flex min-h-8 cursor-pointer items-center gap-1 rounded-lg pr-3 pl-1 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent"
-        onClick={(event) => {
-          leaveAfterClick(event)
-          setOpen(!isOpen)
-        }}
+        type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}
+        className="flex min-h-8 cursor-pointer items-center gap-1 self-start rounded-lg pr-3 pl-1 font-semibold text-muted-foreground transition-colors hover:text-foreground"
       >
         <Icon of={isOpen ? ChevronDown : ChevronRight} />{words.unfit}
       </button>
       {isOpen && (
-        <ul className="mt-1 flex flex-col gap-1.5 px-3">
+        <ul className="flex flex-col gap-2.25">
           {unfit.map(({ product, why }) => (
             <li key={product}>
-              {nameOf(product)[language]}
-              {why.code !== 'impossible' && <span className="block text-sm text-muted-foreground">{sayReason(why, language)}</span>}
+              <Tile className="flex items-center gap-3 p-1.75 pr-3 leading-tight">
+                <Miniature model={product} className="h-13.5 w-18 shrink-0" />
+                <div><b className="strong">{nameOf(product)[language]}</b>{why.code !== 'impossible' && <span className="block text-muted-foreground">{sayReason(why, language)}</span>}</div>
+              </Tile>
             </li>
           ))}
         </ul>

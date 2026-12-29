@@ -9,7 +9,7 @@ import { furnitureName } from '../names'
 import { sayReason } from '../reasons'
 import type { SayingTexts, Topic } from '../sentences'
 
-const { money, count, duration, hour, weekday } = format.it
+const { money, fullMoney, count, duration, hour, weekday } = format.it
 /** Quando si apre, o si chiude; se non è oggi, anche il giorno. Una chiusura alle 24:00 è ancora del giorno che finisce (PA-58). */
 interface Change { readonly at: Time; readonly today: boolean }
 const opens = ({ at, today }: Change): string => `${today ? '' : `${weekday(dayOf(at))} `}alle ${hour(at)}`
@@ -43,9 +43,12 @@ export const cards = {
     buttons: {
       build: 'Monta',
       restock: 'Rifornisci',
-      assign: 'Assegna prodotto',
+      assign: 'Metti un prodotto',
+      change: 'Cambia prodotto',
       takeBack: 'Riporta in magazzino',
-      free: 'Libera',
+      // gli stessi due, dove sopra ci sono già tanti ripiani e di posto ce n'è poco
+      changeShort: 'Cambia',
+      takeBackShort: 'Riporta',
       move: 'Sposta',
       sell: 'Vendi',
     },
@@ -54,6 +57,8 @@ export const cards = {
       building: 'Lo stai già montando.',
       bringing: 'Ci stai già portando la merce.',
       paid: ({ paid }: { paid: Cents }) => `Pagato ${money(paid)}`,
+      // sotto i pezzi di quel prodotto che sono nel retro
+      inStockroom: 'in magazzino',
     },
   },
   /** I ripiani al loro posto (SC-60), e ciò che se ne è scelto. */
@@ -64,6 +69,9 @@ export const cards = {
       rightDoor: 'Porta destra',
     },
     words: {
+      // lo dice chi legge ad alta voce, prima di «Tutto» e delle porte
+      which: 'Quali ripiani',
+      doors: 'Porte',
       front: 'Davanti',
       back: 'Dietro',
       door: ({ door }: { door: number }) => `Porta ${count(door)}`,
@@ -74,25 +82,28 @@ export const cards = {
       // sopra ci sono ancora i pezzi di prima, ma il cartellino è già di un altro prodotto (ME-50), o non c'è più (ME-49)
       then: ({ product }: { product: CatalogId }) => `poi ${nameOf(product).it}`,
       thenNothing: 'poi niente',
-      // un modulo del magazzino è di un prodotto solo, oppure prende ciò che arriva (ME-39)
-      assigned: 'assegnato',
-      free: 'libero',
-      freeModule: 'Libero',
+      // un modulo del magazzino che è di un prodotto solo; gli altri prendono ciò che arriva (ME-39)
+      only: 'Solo questo',
+      // quanti ce ne stanno, dopo quanti ce ne sono
+      outOf: ({ holds }: { holds: number }) => `su ${count(holds)}`,
       // «terzo ripiano a destra»; niente, se l'arredo ne ha uno solo
       place: placeOf,
-      // tutti i ripiani di un prodotto finito (SC-E2)
-      several: ({ product, shelves }: { product: CatalogId | null; shelves: number }) => `${product ? `${nameOf(product).it}, ` : ''}${count(shelves)} ripiani`,
+      // più ripiani dello stesso prodotto (SC-E2)
+      several: ({ shelves }: { shelves: number }) => plural(shelves, '1 ripiano scelto', `${count(shelves)} ripiani scelti`),
       // «Burro, terzo ripiano a destra»
-      chosen: ({ product, ...place }: ShelfPlace & { product: CatalogId | null }) => [product ? nameOf(product).it : place.isModule ? 'Libero' : 'Nessun prodotto', placeOf(place)].filter(Boolean).join(', '),
+      chosen: ({ product, ...place }: ShelfPlace & { product: CatalogId | null }) => [product ? nameOf(product).it : 'Nessun prodotto', placeOf(place)].filter(Boolean).join(', '),
     },
   },
-  /** «Assegna prodotto»: l'elenco che prende il posto della scheda (SC-61). */
+  /** «Che cosa ci metti?»: l'elenco che prende il posto della scheda (SC-61). */
   assign: {
     words: {
-      holds: 'Ce ne stanno',
+      question: 'Che cosa ci metti?',
+      upTo: ({ holds }: { holds: number }) => `fino a ${count(holds)}`,
       // i pezzi senza un ripiano: quelli che il negozio ha già, e quelli in viaggio
       waiting: ({ units, arriving }: { units: number; arriving: number }) =>
-        !units ? `${count(arriving)} in arrivo` : `Ne hai già ${count(units)}${arriving ? `, ${plural(arriving, 'un altro', `altri ${count(arriving)}`)} in arrivo` : ''}`,
+        !units ? `${count(arriving)} in arrivo` : `ne hai già ${count(units)}${arriving ? `, ${plural(arriving, 'un altro', `altri ${count(arriving)}`)} in arrivo` : ''}`,
+      // con anche quelli in viaggio: dopo c'è un camion con il loro numero, e tutta la frase non ci starebbe
+      have: ({ units }: { units: number }) => `ne hai ${count(units)}`,
       unfit: 'Non adatti qui',
     },
   },
@@ -113,18 +124,21 @@ export const cards = {
   sign: { words: { name: 'Insegna' } },
   /** La domanda di «Vendi», che prende il posto della scheda (SC-62). */
   sale: {
-    buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${money(value)}` },
+    buttons: { sellFor: ({ value }: { value: Cents }) => `Vendi per ${fullMoney(value)}` },
     words: {
       question: 'Vendere questo arredo?',
-      back: ({ value }: { value: Cents }) => `${plural(value / 100, 'Ti torna', 'Ti tornano')} ${money(value)}`,
+      // la cifra sta sotto, grande
+      back: 'Ti tornano',
       nothing: 'Non torna niente: c’era già.',
       // CO-75
       lastCheckout: 'È la tua unica cassa: senza, non puoi vendere niente.',
       lastShelf: 'È il tuo unico arredo con i prodotti: senza, non puoi vendere niente.',
       // dove vanno i pezzi, e i prodotti che non hanno più un posto loro (CO-71)
-      goods: 'La merce',
       toStockroom: ({ units }: { units: number }) => `${count(units)} in magazzino`,
       toDock: ({ units }: { units: number }) => `${count(units)} allo scarico`,
+      // sotto «11 pezzi», accanto alla foto di dove vanno
+      goToStockroom: ({ units }: { units: number }) => plural(units, 'va in magazzino', 'vanno in magazzino'),
+      goToDock: ({ units }: { units: number }) => plural(units, 'va allo scarico', 'vanno allo scarico'),
       withoutShelf: 'resta senza un ripiano',
       withoutModule: 'resta senza un modulo',
     },
@@ -154,13 +168,15 @@ export const cards = {
     words: {
       name: 'Scarico',
       // nella scheda di uno scaffale del retro (ME-46)
-      waiting: ({ crates }: { crates: number }) => `Allo scarico: ${plural(crates, '1 collo', `${count(crates)} colli`)}`,
+      waiting: ({ crates }: { crates: number }) => (crates === 0 ? 'Allo scarico non c’è niente' : `${plural(crates, '1 collo', `${count(crates)} colli`)} allo scarico`),
       // un posto senza un collo (ME-43)
       free: 'Libero',
+      emptySpot: 'posto vuoto',
       // al posto di «Porta in magazzino» (SC-57)
       storing: 'La stai già portando dentro.',
       // sopra quanto posto resta: si parla del retro, non dello scarico
-      stockroom: 'Magazzino',
+      stockroom: 'In magazzino',
+      freePart: ({ percent }: { percent: string }) => `libero il ${percent}`,
     },
   },
   truck: {

@@ -8,7 +8,7 @@ import type { cards as italian, ShelfPlace } from '../it/cards'
 import { furnitureName } from '../names'
 import { sayReason } from '../reasons'
 
-const { money, count, duration, hour, weekday } = format.en
+const { money, fullMoney, count, duration, hour, weekday } = format.en
 interface Change { readonly at: Time; readonly today: boolean }
 const opens = ({ at, today }: Change): string => `${today ? '' : `${weekday(dayOf(at))} `}at ${hour(at)}`
 function closes({ at, today }: Change): string {
@@ -32,9 +32,11 @@ export const cards: typeof italian = {
     buttons: {
       build: 'Assemble',
       restock: 'Restock',
-      assign: 'Assign product',
+      assign: 'Add a product',
+      change: 'Change product',
       takeBack: 'Take back to stockroom',
-      free: 'Free up',
+      changeShort: 'Change',
+      takeBackShort: 'Take back',
       move: 'Move',
       sell: 'Sell',
     },
@@ -42,6 +44,7 @@ export const cards: typeof italian = {
       building: 'You’re already assembling it.',
       bringing: 'You’re already restocking it.',
       paid: ({ paid }) => `You paid ${money(paid)}`,
+      inStockroom: 'in the stockroom',
     },
   },
   shelves: {
@@ -51,6 +54,8 @@ export const cards: typeof italian = {
       rightDoor: 'Right door',
     },
     words: {
+      which: 'Which shelves',
+      doors: 'Doors',
       front: 'Front',
       back: 'Back',
       door: ({ door }) => `Door ${count(door)}`,
@@ -60,18 +65,19 @@ export const cards: typeof italian = {
       finished: 'None left on the sales floor',
       then: ({ product }) => `then ${nameOf(product).en}`,
       thenNothing: 'then nothing',
-      assigned: 'assigned',
-      free: 'free',
-      freeModule: 'Free',
+      only: 'Only this',
+      outOf: ({ holds }) => `of ${count(holds)}`,
       place: placeOf,
-      several: ({ product, shelves }) => `${product ? `${nameOf(product).en}, ` : ''}${count(shelves)} shelves`,
-      chosen: ({ product, ...place }) => [product ? nameOf(product).en : place.isModule ? 'Free' : 'No product', placeOf(place)].filter(Boolean).join(', '),
+      several: ({ shelves }) => plural(shelves, '1 shelf chosen', `${count(shelves)} shelves chosen`),
+      chosen: ({ product, ...place }) => [product ? nameOf(product).en : 'No product', placeOf(place)].filter(Boolean).join(', '),
     },
   },
   assign: {
     words: {
-      holds: 'Room for',
-      waiting: ({ units, arriving }) => (!units ? `${count(arriving)} on the way` : `You have ${count(units)}${arriving ? `, ${count(arriving)} more on the way` : ''}`),
+      question: 'What goes here?',
+      upTo: ({ holds }) => `up to ${count(holds)}`,
+      waiting: ({ units, arriving }) => (!units ? `${count(arriving)} on the way` : `you have ${count(units)}${arriving ? `, ${count(arriving)} more on the way` : ''}`),
+      have: ({ units }) => `you have ${count(units)}`,
       unfit: 'Not suitable here',
     },
   },
@@ -87,16 +93,17 @@ export const cards: typeof italian = {
   },
   sign: { words: { name: 'Store sign' } },
   sale: {
-    buttons: { sellFor: ({ value }) => `Sell for ${money(value)}` },
+    buttons: { sellFor: ({ value }) => `Sell for ${fullMoney(value)}` },
     words: {
       question: 'Sell this item?',
-      back: ({ value }) => `You get back ${money(value)}`,
+      back: 'You get back',
       nothing: 'You get nothing back: it was already here.',
       lastCheckout: 'It’s your only checkout: without it, you can’t sell anything.',
       lastShelf: 'It’s the only place your products are on display: without it, you can’t sell anything.',
-      goods: 'Goods',
       toStockroom: ({ units }) => `${count(units)} to the stockroom`,
       toDock: ({ units }) => `${count(units)} to the loading dock`,
+      goToStockroom: ({ units }) => plural(units, 'goes to the stockroom', 'go to the stockroom'),
+      goToDock: ({ units }) => plural(units, 'goes to the loading dock', 'go to the loading dock'),
       withoutShelf: 'left without a shelf',
       withoutModule: 'left without a module',
     },
@@ -122,10 +129,12 @@ export const cards: typeof italian = {
     },
     words: {
       name: 'Loading dock',
-      waiting: ({ crates }) => `At the loading dock: ${plural(crates, '1 crate', `${count(crates)} crates`)}`,
+      waiting: ({ crates }) => (crates === 0 ? 'Nothing at the loading dock' : `${plural(crates, '1 crate', `${count(crates)} crates`)} at the loading dock`),
       free: 'Free',
+      emptySpot: 'empty spot',
       storing: 'You’re already taking it in.',
-      stockroom: 'Stockroom',
+      stockroom: 'In the stockroom',
+      freePart: ({ percent }) => `${percent} free`,
     },
   },
   truck: {
