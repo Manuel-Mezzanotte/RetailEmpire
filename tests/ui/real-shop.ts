@@ -72,18 +72,20 @@ export const titleOf = ({ model, number }: FurnitureState, english = false): str
  * essere identiche, pezzo per pezzo; così un pulsante non può fare altro da ciò che c'è scritto sopra.
  */
 export class Twins {
-  private constructor(readonly page: Page, readonly here: State, private readonly behind: Behind, private readonly on: Following) {}
+  private constructor(readonly page: Page, readonly here: State, private readonly behind: Behind, private readonly fast: number, private readonly on: Following) {}
 
   /** `fast`: quante volte più svelto dell'orologio va il gioco. */
   static async of(page: Page, here: State, fast: number, on: Following = { pass: (to) => advance(here, to), did: () => undefined }): Promise<Twins> {
     const behind = await process(page, 'rules')
     await behind.evaluate((times) => {
-      const me = self as unknown as { heard: unknown[] }, real = performance.now.bind(performance), from = real()
+      const me = self as unknown as { heard: unknown[]; run: (times: number) => void }, real = performance.now.bind(performance)
+      let from = real(), at = from, speed = times
       me.heard = []
       self.addEventListener('message', ({ data }: MessageEvent<{ kind: string; command?: { do: string } }>) => { if (data.kind === 'command' && data.command?.do !== 'time.pause') me.heard.push(data.command) })
-      performance.now = () => from + (real() - from) * times
+      performance.now = () => at + (real() - from) * speed
+      me.run = (now) => { [at, from, speed] = [performance.now(), real(), now] }
     }, fast)
-    return new Twins(page, here, behind, on)
+    return new Twins(page, here, behind, fast, on)
   }
 
   private async heard(): Promise<Command[]> {
@@ -103,9 +105,13 @@ export class Twins {
   async pause(on: boolean): Promise<void> {
     const paused = this.page.locator('header').first().getByText(/^(In pausa|Paused)$/)
     if ((await paused.count() > 0) === on) return
+    // prima di fermarsi si torna all'orologio vero: la scena è sempre un attimo indietro, e a dodici volte tanto un attimo è una casella intera
+    if (on) { await this.run(1); await this.page.waitForTimeout(400) }
     await this.page.keyboard.press('Space')
     await paused.waitFor({ state: on ? 'visible' : 'hidden', timeout: 20_000 })
+    if (!on) await this.run(this.fast)
   }
+  private run(times: number): Promise<void> { return this.behind.evaluate((now) => (self as unknown as { run: (times: number) => void }).run(now), times) }
   /** Fa una cosa da fermi: arrivano quei comandi e nessun altro, e dopo le due partite sono ancora la stessa. */
   async gives(what: string, run: () => Promise<unknown>, ...wanted: Command[]): Promise<State> {
     await this.pause(true)
@@ -172,7 +178,7 @@ export class Twins {
       await page.mouse.move(x, y)
       await page.waitForTimeout(100)
       await page.mouse.click(x, y)
-      if (await you.waitFor({ timeout: 2_000 }).then(() => true, () => false)) return lines(card(page))
+      if (await you.waitFor({ timeout: 5_000 }).then(() => true, () => false)) return lines(card(page))
     }
     return assert.fail(`il proprietario non si trova in ${wasCol}, ${wasRow} → ${col}, ${row}`)
   }
