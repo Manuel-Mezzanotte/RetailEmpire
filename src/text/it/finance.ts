@@ -40,7 +40,7 @@ export const finance = {
       equals: 'uguale',
       income: 'Incassi',
       goods: 'Merce venduta',
-      margin: 'Margine lordo',
+      margin: 'Margine',
       bags: 'Buste',
       transport: 'Trasporto',
       profit: 'Utile',

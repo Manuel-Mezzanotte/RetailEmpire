@@ -2,135 +2,190 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { whereStill } from '../looking'
 import { button, lines, tablet as anySection } from '../shop-page'
-import { cents, inFinance, openFinance, rows, tab, tablet, TENTH_DAY } from './finance-page'
+import { cents, inFinance, openFinance, rows, sum, tab, tablet, TENTH_DAY } from './finance-page'
 
-const part = (page: Page, name: string): Promise<string[]> => lines(tablet(page).getByRole('region', { name, exact: true }))
-const title = (page: Page) => tablet(page).getByRole('heading', { level: 2 })
+const part = (page: Page, name: string): Locator => tablet(page).getByRole('region', { name, exact: true })
+const title = (page: Page): Locator => tablet(page).getByRole('heading', { level: 2 })
 const day = async (page: Page): Promise<string> => (await lines(title(page))).join('')
-const turn = async (page: Page, name: 'Il giorno prima' | 'Il giorno dopo', to: RegExp): Promise<void> => {
-  await tablet(page).getByRole('button', { name, exact: true }).click()
-  await title(page).getByText(to).waitFor()
-}
-/** Le sei righe dei soldi, in centesimi. */
+/** Aspetta il conto di un giorno: il titolo lo dice con il suo numero, tranne quello di oggi. */
+const dayIs = (page: Page, number: number, today = 0): Promise<void> => title(page).getByText(number === today ? /^Utile di oggi, / : new RegExp(`, giorno ${number}$`)).waitFor()
+/** Le colonne degli ultimi sette giorni: ognuna è un pulsante, e dice il suo utile. */
+const columns = (page: Page): Locator => tablet(page).getByRole('list', { name: 'L’utile, giorno per giorno' }).getByRole('button')
+const column = (page: Page, name: RegExp): Locator => tablet(page).getByRole('list', { name: 'L’utile, giorno per giorno' }).getByRole('button', { name })
+const turn = (page: Page, name: 'Il giorno prima' | 'Il giorno dopo'): Promise<void> => tablet(page).getByRole('button', { name, exact: true }).click()
+/** Le sei tessere dei soldi, in centesimi. Ognuna è una cifra e la sua voce. */
 const money = async (page: Page): Promise<Record<string, number>> => {
-  const [, ...said] = await part(page, 'Conto')
-  assert.deepEqual(said.filter((_, i) => i % 2 === 0), ['Incassi', 'Merce venduta', 'Margine lordo', 'Buste', 'Trasporto', 'Utile'])
-  return Object.fromEntries(said.flatMap((name, i) => (i % 2 === 0 ? [[name, cents(said[i + 1])]] : [])))
+  const said = await lines(part(page, 'Conto'))
+  return Object.fromEntries(said.flatMap((amount, i) => (i % 2 === 0 ? [[said[i + 1], cents(amount)]] : [])))
 }
+/** Gli scontrini, e quanti sono usciti senza comprare. */
+const customers = async (page: Page): Promise<number[]> => (await tablet(page).locator('dl').first().locator('dd').allInnerTexts()).map(Number)
+/** I motivi di chi non ha comprato, dal primo, compresi quelli che si vedono scorrendo. */
+const causes = (page: Page): Locator => tablet(page).locator('li[data-money=missed]')
+const cause = (page: Page, product: string): Locator => causes(page).filter({ hasText: product })
+/** Le scritte di un motivo dopo il suo pulsante: la fotografia dell'ultimo caso, se è aperta. */
+const moment = async (page: Page, product: string): Promise<string[]> => (await lines(cause(page, product))).slice(5)
 
-test('SC-86: il conto di un giorno: le righe dagli incassi all’utile, con il segno, e accanto chi ha comprato, chi no e perché', async () => {
+test('SC-86: il conto di un giorno è un’operazione, dagli incassi all’utile, con i segni in mezzo; sotto, quanto valevano le vendite perse e perché', async () => {
   await inFinance(async (page) => {
-    assert.equal(await day(page), 'Venerdì · giorno 33')
-    assert.deepEqual(await part(page, 'Conto'), [
-      'Conto', 'Incassi', '98,80 €', 'Merce venduta', '−50,60 €', 'Margine lordo', '48,20 €', 'Buste', '−2,00 €', 'Trasporto', '−3,00 €', 'Utile', '43,20 €',
+    assert.equal(await day(page), 'Utile di venerdì, giorno 33')
+    assert.deepEqual(await lines(part(page, 'Conto')), [
+      '+98,80 €', 'Incassi', '−50,60 €', 'Merce venduta', '48,20 €', 'Margine', '−2,00 €', 'Buste', '−3,00 €', 'Trasporto', '+43,20 €', 'Utile',
     ])
-    // i motivi, con chi è uscito perché si chiudeva, fanno gli undici di sopra
-    assert.deepEqual(await part(page, 'Clienti'), [
-      'Clienti', 'Scontrini', '40', 'Usciti senza comprare', '11',
-      'Latte fresco', 'Portami lì', 'Prodotto mancante · 5 clienti · 14,20 € persi', 'Riso', 'Portami lì', 'Prezzo troppo alto · 3 clienti · 9,00 € persi',
-      'Pasta fresca', 'Portami lì', 'Prodotto mancante · 2 clienti · 7,80 € persi',
-      'Il negozio chiudeva · 1 cliente',
+    // 98,80 − 50,60 = 48,20; 48,20 − 2 − 3 = 43,20: fra una tessera e l'altra c'è il segno giusto
+    assert.deepEqual(await part(page, 'Conto').getByRole('img').evaluateAll((all) => all.map((sign) => sign.getAttribute('aria-label')).filter(Boolean)), ['meno', 'uguale', 'meno', 'meno', 'uguale'])
+    assert.deepEqual(await customers(page), [40, 11])
+    // 14,20 + 9 + 7,80 = 31 €; i motivi, con chi è uscito perché si chiudeva, fanno gli undici di sopra
+    assert.deepEqual(await lines(part(page, 'Vendite perse')), [
+      'Vendite perse', '31,00 €', 'Il negozio chiudeva: 1 cliente',
+      '14,20 €', 'Latte fresco', 'Mancava', '5 clienti', 'Portami lì', '9,00 €', 'Riso', 'Prezzo alto', '3 clienti', 'Portami lì', '7,80 €', 'Pasta fresca', 'Mancava', '2 clienti', 'Portami lì',
     ])
+    // il bordo sotto dice che soldi sono (AS-28): anche la tessera con la somma è di vendite mancate, e il margine non è né entrato né uscito
+    assert.deepEqual(await tablet(page).locator('section .tile').evaluateAll((all) => all.map((tile) => tile.getAttribute('data-money'))), ['gain', 'loss', null, 'loss', 'loss', 'gain', 'missed', 'missed', 'missed', 'missed'])
   }, 'show=full')
 })
 
-test('SC-86, SO-34: si gira con ‹ e › fra i giorni della partita; quello di oggi porta «finora», e in ognuno i conti tornano con il registro', async () => {
+test('SC-86, SO-34: cliccando una colonna si apre il conto di quel giorno, e con ‹ si va ancora prima; in ognuno i conti tornano con il registro', async () => {
   await inFinance(async (page) => {
     // il tempo è fermo finché non lo si fa partire: niente cambia sotto gli occhi
     await tab(page, 'Registro').click()
     const ledger = await rows(page), names: string[] = []
     await tab(page, 'Conto').click()
+    await dayIs(page, 10, 10)
+    // le colonne sono sette, da giovedì a oggi: quelle dei primi giorni compaiono andando indietro
+    await columns(page).filter({ hasText: /Gio/ }).getByText(/^[+−]?\d/).waitFor()
+    assert.equal(await columns(page).count(), 7)
     for (let number = 10; number >= 1; number--) {
-      if (number < 10) await turn(page, 'Il giorno prima', new RegExp(`giorno ${number}$`))
+      if (number >= 4 && number < 10) await column(page, new RegExp(`, giorno ${number}(:|$)`)).click()
+      else if (number < 4) await turn(page, 'Il giorno prima')
+      await dayIs(page, number, 10)
       names.push(await day(page))
-      const is = await money(page), [, , receipts, , without, ...why] = await part(page, 'Clienti')
-      const mine = ledger.filter(([when]) => when.endsWith(`giorno ${number}`)), sales = mine.filter(([, , what]) => what === 'Scontrino' || what === 'Incassi')
-      assert.equal(is.Incassi, sales.reduce((sum, [, , , amount]) => sum + cents(amount), 0), `gli incassi del giorno ${number}`)
-      assert.equal(is['Margine lordo'], is.Incassi + is['Merce venduta'], `il margine del giorno ${number}`)
-      assert.equal(is.Utile, is['Margine lordo'] + is.Buste + is.Trasporto, `l’utile del giorno ${number}`)
+      const is = await money(page), [receipts, without] = await customers(page)
+      const mine = ledger.filter((row) => (number === 10 ? row.day === 'Oggi, mercoledì' : number > 2 ? row.day === ['Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica', 'Lunedì', 'Martedì'][number - 3] || row.day === `Mercoledì · giorno ${number}` : row.day.endsWith(`giorno ${number}`)))
+      const sales = mine.filter(({ name }) => / scontrin[oi]$|^Incassi$/.test(name))
+      assert.equal(is.Incassi, sum(sales.map(({ amount }) => cents(amount))), `gli incassi del giorno ${number}`)
+      assert.equal(is.Margine, is.Incassi + is['Merce venduta'], `il margine del giorno ${number}`)
+      assert.equal(is.Utile, is.Margine + is.Buste + is.Trasporto, `l’utile del giorno ${number}`)
+      // la cifra grande e la sua colonna dicono lo stesso utile dell'operazione
+      const chosen = tablet(page).locator('[aria-current=date]')
+      assert.deepEqual([cents((await title(page).locator('xpath=following-sibling::b').innerText())), cents(await chosen.getAttribute('aria-label') ?? '')], [is.Utile, is.Utile], `la cifra grande del giorno ${number}`)
       // una busta da 5 centesimi per scontrino; del trasporto si paga nel giorno dell'ordine, qui il nono: 1,50 € e quattro colli
-      assert.deepEqual([is.Buste, is.Trasporto], [0 - 5 * Number(receipts), number === 9 ? -350 : 0], `buste e trasporto del giorno ${number}`)
-      if (number > 2) assert.equal(Number(receipts), sales.length, `gli scontrini del giorno ${number}`)
-      const counts = why.flatMap((line) => / · (\d+) client[ei](?: · [\d.,]+ € persi)?$/.exec(line)?.slice(1) ?? []).map(Number)
-      assert.equal(counts.reduce((sum, some) => sum + some, 0), Number(without), `chi non ha comprato il giorno ${number}`)
+      assert.deepEqual([is.Buste, is.Trasporto], [0 - 5 * receipts, number === 9 ? -350 : 0], `buste e trasporto del giorno ${number}`)
+      if (number > 2) assert.equal(receipts, sum(sales.map(({ name }) => parseInt(name, 10))), `gli scontrini del giorno ${number}`)
+      // chi non ha comprato è nei motivi, o usciva perché si chiudeva; e la somma in viola è quella dei motivi
+      const said = await Promise.all((await causes(page).all()).map(lines)), [, all, closing] = await lines(part(page, 'Vendite perse'))
+      const counts = [...said.map(([, , , many]) => many), /^Il negozio chiudeva: /.test(closing) ? closing : '0'].map((text) => Number(/\d+/.exec(text)?.[0]))
+      assert.deepEqual([sum(counts), sum(said.map(([lost]) => cents(lost)))], [without, cents(all)], `chi non ha comprato il giorno ${number}`)
     }
-    assert.deepEqual([names[0], names[1], names[9]], ['Mercoledì · giorno 10, finora', 'Martedì · giorno 9', 'Lunedì · giorno 1'])
+    assert.deepEqual([names[0], names[1], names[9]], ['Utile di oggi, mercoledì', 'Utile di martedì, giorno 9', 'Utile di lunedì, giorno 1'])
+    // il nono ha solo il trasporto: l'utile è sotto zero, e di mostrato c'è il segno meno
     assert.equal(await tablet(page).getByRole('button', { name: 'Il giorno prima' }).count(), 0, 'prima del primo giorno non c’è niente')
-    for (let number = 2; number <= 10; number++) await turn(page, 'Il giorno dopo', number === 10 ? /giorno 10, finora$/ : new RegExp(`giorno ${number}$`))
+    for (let number = 2; number <= 10; number++) {
+      await turn(page, 'Il giorno dopo')
+      await dayIs(page, number, 10)
+    }
     assert.equal(await tablet(page).getByRole('button', { name: 'Il giorno dopo' }).count(), 0, 'dopo oggi non c’è niente')
   })
 })
 
-test('SC-86, CL-99: cliccando una causa si apre la fotografia dell’ultimo caso, e ricliccandola si chiude; finché non la si apre non c’è niente in più', async () => {
+test('SC-86: una colonna sale se si è guadagnato e scende se si è perso, ed è alta quanto il suo utile; un giorno a zero non ne ha', async () => {
   await inFinance(async (page) => {
-    const why = (product: string): Locator => tablet(page).getByRole('listitem').filter({ hasText: product })
-    const click = (product: string): Promise<void> => why(product).getByRole('button', { name: /^Pr.* · \d+ clienti/ }).click()
-    // com'era il frigo alle 18:12, e che cosa faceva chi gioca
-    await click('Latte fresco')
-    assert.deepEqual((await lines(why('Latte fresco'))).slice(3), [
-      'L’ultimo caso, alle 18:12', 'Ripiano vuoto: Frigorifero a due porte 1, terzo ripiano a sinistra.', 'In magazzino 24 pezzi, allo scarico 0.', 'Stavi servendo: Cassa 1.',
-    ])
-    await click('Riso')
-    assert.deepEqual((await lines(why('Riso'))).slice(3), ['L’ultimo caso, alle 11:05', 'Costava 3,00 €: avrebbe pagato fino a 2,80 €.'])
-    await click('Pasta fresca')
-    assert.deepEqual((await lines(why('Pasta fresca'))).slice(3), [
-      'L’ultimo caso, alle 16:40', 'Non aveva un ripiano in sala.', 'In magazzino 0 pezzi, allo scarico 0.', 'Non stavi facendo niente.',
-    ])
-    await click('Latte fresco')
-    assert.deepEqual(await lines(why('Latte fresco')), ['Latte fresco', 'Portami lì', 'Prodotto mancante · 5 clienti · 14,20 € persi'])
-  }, 'show=full')
-})
-
-test('SC-86, CL-99: con le regole vere la fotografia c’è per i giorni recenti; di quelli più vecchi resta la riga, che non si apre', async () => {
-  await inFinance(async (page) => {
-    const opens = (): Promise<number> => tablet(page).getByRole('listitem').locator('button[aria-expanded]').count()
-    await turn(page, 'Il giorno prima', /giorno 9$/)
-    assert.ok(await opens() > 0, 'il giorno 9 ha delle cause con la fotografia')
-    const first = tablet(page).getByRole('listitem').locator('button[aria-expanded]').first()
-    await first.click()
-    await tablet(page).getByText(/^L’ultimo caso, alle \d\d:\d\d$/).waitFor()
-    // girando il giorno la fotografia si chiude: è di un altro conto
-    await turn(page, 'Il giorno prima', /giorno 8$/)
-    assert.equal(await tablet(page).getByText(/^L’ultimo caso/).count(), 0)
-    // il giorno 3 è di sette giorni fa, il 2 di otto: le cause ci sono ancora, con la cifra
-    for (let number = 7; number >= 3; number--) await turn(page, 'Il giorno prima', new RegExp(`giorno ${number}$`))
-    assert.ok(await opens() > 0, 'il giorno 3 ha ancora la fotografia')
-    await turn(page, 'Il giorno prima', /giorno 2$/)
-    assert.deepEqual([await opens(), await tablet(page).getByRole('listitem').filter({ hasText: /client[ei] · .+ persi/ }).count() > 0], [0, true])
+    await column(page, /giorno 9: −3,50 €$/).waitFor()
+    // gli utili della partita pronta: 54,40 · 27,55 · 2,90 · 0 · 0 · −3,50 · 2,85
+    const tall = await columns(page).evaluateAll((all) => all.map((one) => {
+      const bar = one.children[0].getBoundingClientRect(), ground = one.closest('ul')?.previousElementSibling?.getBoundingClientRect().top ?? 0
+      return { up: Math.round(ground - bar.top), down: Math.round(bar.bottom - ground), said: one.textContent }
+    }))
+    assert.deepEqual(tall.map(({ said }) => said), ['+54Gio', '+28Ven', '+3Sab', '0Dom', '0Lun', '−4Mar', '+3Oggi'])
+    const [thursday, friday, , sunday, monday, tuesday] = tall
+    assert.ok(Math.abs(friday.up / thursday.up - 27.55 / 54.4) < 0.03, JSON.stringify(tall))
+    assert.ok(Math.abs(tuesday.down / thursday.up - 3.5 / 54.4) < 0.03 && tuesday.up <= 2, JSON.stringify(tall))
+    assert.ok([sunday, monday].every(({ up, down }) => up <= 2 && down <= 2), JSON.stringify(tall))
   })
 })
 
-test('SC-86: il primo giorno c’è scritto «finora», le righe ci sono già tutte e non c’è un altro giorno da guardare', async () => {
+test('SC-86, CL-99: cliccando un motivo si apre la fotografia dell’ultimo caso al posto degli altri due, e ricliccandolo si chiude', async () => {
   await inFinance(async (page) => {
-    assert.equal(await day(page), 'Lunedì · giorno 1, finora')
-    assert.deepEqual(Object.values(await money(page)), [0, 0, 0, 0, 0, 0])
-    assert.deepEqual(await part(page, 'Clienti'), ['Clienti', 'Scontrini', '0', 'Usciti senza comprare', '0'])
+    const click = (name: string): Promise<void> => tablet(page).getByRole('button', { name, exact: true }).click(), before = await whereStill(cause(page, 'Latte fresco'))
+    // com'era il frigo alle 18:12, e che cosa faceva chi gioca
+    await click('L’ultima volta che mancava: Latte fresco')
+    assert.deepEqual(await moment(page, 'Latte fresco'), [
+      'L’ultimo caso, alle 18:12', 'Ripiano vuoto: Frigorifero a due porte 1, terzo ripiano a sinistra.', 'In magazzino 24 pezzi, allo scarico 0.', 'Stavi servendo: Cassa 1.',
+    ])
+    // niente si sposta: la tessera si allarga e basta
+    const open = await whereStill(cause(page, 'Latte fresco'))
+    assert.deepEqual([await causes(page).count(), open.x, open.y, open.height], [1, before.x, before.y, before.height])
+    await click('L’ultima volta che mancava: Latte fresco')
+    assert.deepEqual(await lines(cause(page, 'Latte fresco')), ['14,20 €', 'Latte fresco', 'Mancava', '5 clienti', 'Portami lì'])
+    assert.equal(await causes(page).count(), 3)
+    await click('L’ultima volta che costava troppo: Riso')
+    assert.deepEqual(await moment(page, 'Riso'), ['L’ultimo caso, alle 11:05', 'Costava 3,00 €: avrebbe pagato fino a 2,80 €.'])
+    await click('L’ultima volta che costava troppo: Riso')
+    await click('L’ultima volta che mancava: Pasta fresca')
+    assert.deepEqual(await moment(page, 'Pasta fresca'), ['L’ultimo caso, alle 16:40', 'Non aveva un ripiano in sala.', 'In magazzino 0 pezzi, allo scarico 0.', 'Non stavi facendo niente.'])
+  }, 'show=full')
+})
+
+test('SC-86, CL-99: con le regole vere la fotografia c’è per i giorni recenti; di quelli più vecchi resta il motivo, che non si apre', async () => {
+  await inFinance(async (page) => {
+    const opens = causes(page).locator('button[aria-expanded]')
+    await turn(page, 'Il giorno prima')
+    await dayIs(page, 9)
+    assert.equal(await opens.count(), await causes(page).count(), 'il giorno 9 ha tutte le fotografie')
+    await opens.first().click()
+    await tablet(page).getByText(/^L’ultimo caso, alle \d\d:\d\d$/).waitFor()
+    // girando il giorno la fotografia si chiude: è di un altro conto
+    await turn(page, 'Il giorno prima')
+    await dayIs(page, 8)
+    assert.equal(await tablet(page).getByText(/^L’ultimo caso/).count(), 0)
+    // il giorno 3 è di sette giorni fa, il 2 di otto: i motivi ci sono ancora, con la cifra
+    for (let number = 7; number >= 3; number--) {
+      await turn(page, 'Il giorno prima')
+      await dayIs(page, number)
+    }
+    assert.ok(await opens.count() > 0, 'il giorno 3 ha ancora la fotografia')
+    await turn(page, 'Il giorno prima')
+    await dayIs(page, 2)
+    assert.equal(await opens.count(), 0)
+    assert.match((await lines(causes(page).first()))[0], /^\d+,\d\d €$/)
+  })
+})
+
+test('SC-86: il primo giorno le tessere ci sono già tutte, a zero e senza segno, e non c’è un altro giorno da guardare', async () => {
+  await inFinance(async (page) => {
+    assert.equal(await day(page), 'Utile di oggi, lunedì')
+    assert.deepEqual(await money(page), { Incassi: 0, 'Merce venduta': 0, Margine: 0, Buste: 0, Trasporto: 0, Utile: 0 })
+    assert.deepEqual((await lines(part(page, 'Conto'))).filter((_, i) => i % 2 === 0), Array.from({ length: 6 }, () => '0,00 €'))
+    assert.deepEqual([await customers(page), await lines(part(page, 'Vendite perse'))], [[0, 0], ['Vendite perse', '0,00 €', 'Nessuna vendita persa.']])
+    assert.equal(await columns(page).count(), 1, 'prima del primo giorno non c’è una colonna da premere')
     for (const name of ['Il giorno prima', 'Il giorno dopo']) assert.equal(await tablet(page).getByRole('button', { name }).count(), 0, name)
   }, 'rules=real&game=first-day')
 })
 
 test('SC-86, SC-04, SC-14: «Portami lì» porta al ripiano vuoto, o alla pagina di un prodotto senza ripiano; e si torna al conto dello stesso giorno', async () => {
   await inFinance(async (page) => {
-    const go = (product: string): Promise<void> => tablet(page).getByRole('listitem').filter({ hasText: product }).getByRole('button', { name: 'Portami lì' }).click()
-    await turn(page, 'Il giorno prima', /giorno 9$/)
+    const go = (product: string): Promise<void> => cause(page, product).getByRole('button', { name: 'Portami lì' }).click(), martedì = 'Utile di martedì, giorno 9'
+    await turn(page, 'Il giorno prima')
+    await dayIs(page, 9)
     // la pasta fresca in questo negozio non c'è mai stata
     await go('Pasta fresca')
     const products = anySection(page, 'Prodotti')
     await products.getByRole('heading', { name: 'Pasta fresca' }).waitFor()
     await products.getByRole('button', { name: 'Indietro: Conto' }).click()
-    assert.equal(await day(page), 'Martedì · giorno 9')
+    assert.equal(await day(page), martedì)
     await go('Uova')
     // il tablet si chiude, e a destra c'è la scheda del suo frigo
     await tablet(page).waitFor({ state: 'detached' })
     await page.getByRole('region', { name: 'Frigorifero a due porte 2', exact: true }).waitFor()
     await button(page, 'Indietro: Conto').click()
-    assert.equal(await day(page), 'Martedì · giorno 9')
+    assert.equal(await day(page), martedì)
     // chiuso e riaperto è ancora lì
     await page.keyboard.press('Escape')
     await tablet(page).waitFor({ state: 'detached' })
     await openFinance(page)
-    assert.equal(await day(page), 'Martedì · giorno 9')
+    assert.equal(await day(page), martedì)
   })
 })
 
@@ -139,11 +194,11 @@ test('SC-71, SC-127: il tasto 5 apre «Finanze», e l’avviso di mezzanotte il 
     await page.keyboard.press('Escape')
     await tablet(page).waitFor({ state: 'detached' })
     await page.keyboard.press('5')
-    assert.equal(await day(page), 'Mercoledì · giorno 10, finora')
+    assert.equal(await day(page), 'Utile di oggi, mercoledì')
     await page.keyboard.press('Escape')
     await page.keyboard.press('n')
     // c'è anche quello di martedì scorso, che nessuno ha letto: il primo è il più recente
     await page.getByRole('region', { name: 'Avvisi', exact: true }).getByRole('button', { name: /^Il conto di martedì è pronto/ }).first().click()
-    assert.equal(await day(page), 'Martedì · giorno 9')
+    assert.equal(await day(page), 'Utile di martedì, giorno 9')
   }, TENTH_DAY)
 })

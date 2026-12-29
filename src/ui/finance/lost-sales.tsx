@@ -30,7 +30,7 @@ export function LostSales({ page: { causes, closing } }: { readonly page: Accoun
   const isKnown = causes.length === 0 || causes.some((cause) => cause.lost !== null)
   return (
     <section aria-label={words.lostSales} className="grid grid-cols-[.8fr_minmax(0,3fr)] gap-3.5 low:grid-cols-[.72fr_minmax(0,3fr)] low:gap-2.5 narrow:grid-cols-[.72fr_minmax(0,3fr)] narrow:gap-2.5">
-      <Tile className="flex flex-col px-4 pt-3 pb-3.75 low:px-3 low:pt-2 low:pb-2.75 narrow:px-3 narrow:pt-2 narrow:pb-2.75">
+      <Tile money={all > 0 ? 'missed' : undefined} className="flex flex-col px-4 pt-3 pb-3.75 low:px-3 low:pt-2 low:pb-2.75 narrow:px-3 narrow:pt-2 narrow:pb-2.75">
         <h3 className="text-[19px] leading-tight font-semibold low:text-[17px] narrow:text-[17px]">{words.lostSales}</h3>
         {isKnown && <b className={cn('strong text-[38px] leading-[1.1] tracking-[-0.03em] whitespace-nowrap low:text-[28px] narrow:text-[28px]', all > 0 ? 'text-missed' : 'text-muted-foreground')}>{fullMoney(all)}</b>}
         {/* chi esce perché si chiude non ha un motivo da sistemare (CL-134) */}
