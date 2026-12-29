@@ -60,7 +60,11 @@ export class Bench {
   /** Chi sente che il posto è passato di mano: le altre schede dello stesso browser. */
   private readonly told: { readonly disk: MemoryDisk; readonly window: Uuid; readonly wake: () => void }[] = []
 
-  constructor(private readonly context: TestContext) { context.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: START }) }
+  constructor(private readonly context: TestContext) {
+    context.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: START })
+    // l'orologio finto riparte da capo con ogni prova: chi disdice adesso un'attesa di questa ne disdirebbe una della prossima
+    context.after(() => this.breathe())
+  }
 
   /** Passano dei secondi. Prima e dopo si lascia finire ciò che non li aspetta. */
   async pass(seconds: number): Promise<void> {
