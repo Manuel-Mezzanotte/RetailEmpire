@@ -2,9 +2,9 @@
 
 **Ripresi il 28 dicembre 2026 alle 14:40**, con il via di Manuel, dopo la pausa della sera prima. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la ventiduesima unione, `f202b8b`, su http://localhost:3060: Manuel ci gioca. Passano `verify`, le partite a caso e 363 prove nel browser su 364: quella che cade è fra i difetti aperti. Le partite salvate con le vetrine di prima si aprono.
+- **La vetrina** è la ventitreesima unione, `a785363`, su http://localhost:3060: Manuel ci gioca. Passano `verify`, le 41 partite a caso e le 378 prove nel browser: in ogni giro intero ne è caduta qualcuna, e rifatte da sole, dopo aver corretto quelle sbagliate, passano tutte. Le partite di Manuel dei formati 2, 3 e 4 si aprono.
 - **Il ramo `first-store`** in più ha solo questa pagina.
-- **L'immagine Docker** passa le sue verifiche (`npm run verify:image`) su `f202b8b`.
+- **L'immagine Docker** ha passato le sue verifiche (`npm run verify:image`) su `f202b8b`, la ventiduesima; sulla ventitreesima non è stata rifatta.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -39,7 +39,7 @@
 - **I suoni:** nel gioco si sentono quelli calcolati. I sette già fatti da altri (decisioni 84 e 88) li scarica Manuel a mano, dalle pagine scritte in AS-109: finché i file non arrivano restano i nostri. Manca la pagina dei volumi (SC-155), che si fa con le finestre nuove: fino ad allora si regolano solo in `/dev/sounds`.
 - **Giro 4:** il resto delle impostazioni, le prove con 400 persone nel gioco vero (la scena di carico c'è), i conflitti fra due computer, le voci del manuale che mancano.
 
-**Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 50, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 110 esempi dei capitoli.
+**Le regole senza prova.** Su 579, `npm run rules:missing -- --phase 1` ne elenca 41, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 107 esempi dei capitoli.
 
 ## Come si guarda
 
@@ -53,8 +53,8 @@
 
 - **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
   - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Il formato adesso è il 4. Le partite dei formati 1, 2, 3 e 4 sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
-- **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico cade, da sola passa.
-- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola.
+- **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico cade, da sola passa. Nei tre giri interi della ventitreesima è passata sempre.
+- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime sono il percorso intero (`tests/journey.game.ts`) e, in `tests/ui/game-screen.game.ts`, quella della scheda grafica che torna libera.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
 ## Per riprendere
