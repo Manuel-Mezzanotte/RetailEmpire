@@ -62,6 +62,8 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   const { state, book } = game, seen = book.seen(), where = places(book, book.bought), whereSeen = places(seen, book.bought), read = <Page>(request: PageRequest): Page => readPage(state, request) as Page
   const same = (page: string, got: unknown, by: unknown): void => assert.deepEqual(got, by, `${game.where()}\nla pagina ${page} non dice ciò che c’è scritto nel quaderno`)
   const working = book.job?.work.kind, now = book.now
+  // i ripiani che restano a chi rifornisce: un ordine per un prodotto solo salta quelli che intanto ne hanno preso un altro (ME-54)
+  const work = book.job?.work, toFill = (book.job?.list ?? []).filter((one) => work?.kind !== 'restockProduct' || (book.pieces.some(({ id }) => one.startsWith(`${id}.`)) && book.shelf(one).label === work.product))
 
   // ------------------------------------------------------------ dov'è la merce
 
@@ -128,7 +130,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
   /** «La prima che vale». Di una cassa conta solo chi porta le buste proprio lì. */
   const remedy = (product: CatalogId, till: Id | null = null): Remedy => {
     const { dock, stockroom, carried } = where(product), next = book.deliveries.find(({ goods }) => goods.some((some) => some.product === product))
-    const isAsked = (book.job?.list ?? []).some((one) => book.pieces.some(({ id }) => one.startsWith(`${id}.`) && (till === null || id === till)) && book.shelf(one).label === product)
+    const isAsked = toFill.some((one) => book.pieces.some(({ id }) => one.startsWith(`${id}.`) && (till === null || id === till)) && book.shelf(one).label === product)
     if (dock + stockroom + carried > 0) return { then: isAsked ? 'coming' : 'restock' }
     return !next ? { then: 'order' } : next.here ? { then: 'aboard' } : { then: 'arrives', at: next.arrives }
   }
@@ -161,7 +163,8 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     // dopo sette giorni una consegna non è più una notizia, nemmeno se nessuno l'ha letta (SC-130)
     ...[...book.arrived].filter(([day]) => day >= dayOf(now) - 7).map(([, data]) => ({ code: 'delivery.arrived', about: null, data, goTo: { page: { page: 'stockroom' } }, level: 'info' })),
   ]
-  const key = (one: { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object }): string => `${one.code} ${one.about} ${JSON.stringify(one.data)}`
+  // i campi in ordine: il gioco e il quaderno non li scrivono nello stesso, e due consegne con gli stessi colli si scambierebbero
+  const key = (one: { readonly code: string; readonly about: Id | CatalogId | null; readonly data: object }): string => `${one.code} ${one.about} ${JSON.stringify(Object.entries(one.data).sort(([a], [b]) => (a < b ? -1 : 1)))}`
   const inOrder = <One extends Parameters<typeof key>[0]>(all: readonly One[]): readonly One[] => [...all].sort((a, b) => (key(a) < key(b) ? -1 : 1))
   const open = read<NoticesPage>({ page: 'notices' }).notices, listed = open.filter(({ code }) => code !== 'day.closed')
   same('notices', inOrder(listed.map(({ code, about, data, goTo, level }) => ({ code, about, data, goTo: 'cell' in goTo ? DOCK : goTo, level }))), inOrder(troubles.map((one) => ({ ...one, data: { ...one.data }, level: one.level ?? 'warning' }))))
@@ -197,7 +200,7 @@ export function checkTablet(game: TwoGames, cart: readonly OrderLine[] = [], som
     }
     const shelves = piece.shelves.map((_, index) => card(piece, index)), gone = shelves.find(({ missing }) => missing)
     // sta già portando la merce lì: uno di quei ripiani gli resta da riempire, e di quel prodotto ce n'è, in mano sua o nel retro (SC-57)
-    const coming = (book.job?.list ?? []).some((one) => {
+    const coming = toFill.some((one) => {
       const label = one.startsWith(`${id}.`) ? book.shelf(one).label : null, there = label === null ? null : where(label)
       return there !== null && there.dock + there.stockroom + there.carried > 0
     })
