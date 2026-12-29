@@ -1,6 +1,6 @@
 'use client'
 
-import { CloudOff, Gauge, PiggyBank, RefreshCw, type LucideIcon } from 'lucide-react'
+import { CloudOff, Gauge, Package, PiggyBank, RefreshCw, ShoppingBag, Store, type LucideIcon } from 'lucide-react'
 import { PAPER_BAGS } from '@/catalog'
 import type { Named } from '@/shared/basics'
 import type { Notice, NoticeCode } from '@/shared/notices'
@@ -26,6 +26,9 @@ export function PictureOf({ notice: { code, about, data }, className }: { readon
   }
   if (sign) return <Picture className={className}><Icon of={sign} size={30} /></Picture>
   const model = code === 'checkout.bags' ? PAPER_BAGS : code === 'product.missing' ? about : isNamed(data.furniture) ? data.furniture.model : null
-  return <Picture className={className}>{model !== null && <Cutout model={String(model)} />}</Picture>
+  const waiting = <Waiting of={code === 'product.missing' ? Package : code === 'checkout.bags' ? ShoppingBag : Store} />
+  return <Picture className={className}>{model === null ? waiting : <Cutout model={String(model)} instead={waiting} />}</Picture>
 }
+/** La prima volta che si apre la campana le miniature sono ancora da disegnare: finché non arrivano c'è un'icona. Quelle già pronte arrivano prima di lei. */
+const Waiting = ({ of }: { readonly of: LucideIcon }) => <span className="opacity-60 transition-opacity delay-150 duration-200 starting:opacity-0"><Icon of={of} size={28} /></span>
 const isNamed = (value: number | string | Named | undefined): value is Named => typeof value === 'object'
