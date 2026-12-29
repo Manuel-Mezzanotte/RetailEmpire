@@ -51,33 +51,57 @@ export const bars = {
     buttons: {
       open: 'Apri ora',
       close: 'Chiudi ora',
-      // un giorno (SC-135): chiuso, con le sue fasce, sempre aperto
+      // un giorno (SC-135): chiuso, sempre aperto, uguale agli altri; e le sue chiusure
       closed: 'Chiuso',
-      slots: 'A orario',
       always: '24 ore',
-      addSlot: 'Aggiungi una fascia',
       copy: 'Copia su tutti',
-      // il salto (SC-136); senza un'ora, quando non si può
-      // SC-136: il giorno si legge quando non è oggi; `days`, quanti giorni mancano
+      addClosure: 'Aggiungi una chiusura',
+      addHours: 'Metti un orario',
+      join: 'Togli',
+      // il salto (SC-136): il giorno si legge quando non è oggi; `days`, quanti giorni mancano. Senza un'ora, quando non si può
       skip: ({ at, days }: { at: Time; days: number }) => (days === 0 ? `Salta alle ${hour(at)}` : `Salta a ${days === 1 ? 'domani' : weekday(dayOf(at))}, ${hour(at)}`),
       cannotSkip: 'Salta',
     },
+    refusals: {
+      earliest: 'Più presto non si può.',
+      latest: 'Più tardi non si può.',
+      lastSlot: 'Per chiudere tutto il giorno premi “Chiuso”.',
+      noClosure: 'Qui non ci sta un’altra chiusura.',
+    },
     words: {
-      hours: 'Orari',
+      // accanto al cartello (SC-134), su due righe: la seconda è quella che conta. `day`: `null` se è oggi
+      opensDay: ({ day }: { day: number | null }) => `Riapre ${day === null ? 'oggi' : weekday(day)}`,
+      closesDay: ({ day }: { day: number | null }) => `Chiude ${day === null ? 'oggi' : weekday(day)}`,
+      atHour: ({ at }: { at: Time }) => `alle ${hour(at)}`,
+      atMidnight: 'a mezzanotte',
+      untilPress: 'Finché non premi',
+      pressOpen: '“Apri ora”',
+      pressClose: '“Chiudi ora”',
+      firstTime: 'La prima volta',
+      byHand: 'apri tu',
+      notNow: 'Per ora non',
+      canOpen: 'può aprire',
+      // la settimana, e un giorno
+      week: 'Settimana',
       day: ({ day }: { day: number }) => capital(weekday(day)),
-      closed: 'chiuso',
-      always: '24 ore',
+      shortDay: ({ day }: { day: number }) => capital(weekday(day)).slice(0, 3),
+      closed: 'Chiuso',
+      open: 'Aperto',
       slot: ({ from, to }: { from: number; to: number }) => `${clock(from)}–${clock(to)}`,
-      // le due ore di una fascia, e il pulsante che la toglie
-      from: 'Dalle',
-      to: 'alle',
-      remove: ({ from, to }: { from: number; to: number }) => `Togli la fascia ${clock(from)}–${clock(to)}`,
+      openFor: ({ time }: { time: Time }) => `Aperto ${duration(time)}`,
+      closedFor: ({ time }: { time: Time }) => `Chiuso ${duration(time)}`,
+      // per chi legge ad alta voce: di quale ora sono il «−» e il «+», che cosa toglie il cestino, quale chiusura se ne va
+      step: ({ at, opens, later }: { at: number; opens: boolean; later: boolean }) => `${opens ? 'Apre' : 'Chiude'} alle ${clock(at)}: mezz’ora ${later ? 'dopo' : 'prima'}`,
+      remove: ({ from, to }: { from: number; to: number }) => `Togli l’orario ${clock(from)}–${clock(to)}`,
+      join: ({ from, to }: { from: number; to: number }) => `Togli la chiusura ${clock(from)}–${clock(to)}`,
       skipTo: 'Salta a',
       // che cosa succede intanto (PA-82)
       arriving: ({ crates, parcels }: { crates: number; parcels: number }) =>
-        `Intanto ${plural(crates + parcels, 'arriva', 'arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}.`,
-      toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, 'Resta da montare 1 pacco.', `Restano da montare ${count(toBuild)} pacchi.`),
-      tasks: ({ tasks }: { tasks: number }) => plural(tasks, 'C’è 1 lavoro in lista.', `Ci sono ${count(tasks)} lavori in lista.`),
+        `${plural(crates + parcels, 'Arriva', 'Arrivano')} ${[crates > 0 && plural(crates, '1 collo', `${count(crates)} colli`), parcels > 0 && plural(parcels, '1 arredo', `${count(parcels)} arredi`)].filter(Boolean).join(' e ')}`,
+      noArrivals: 'Nessun arrivo',
+      toBuild: ({ toBuild }: { toBuild: number }) => plural(toBuild, '1 pacco da montare', `${count(toBuild)} pacchi da montare`),
+      tasks: ({ tasks }: { tasks: number }) => plural(tasks, '1 lavoro in lista', `${count(tasks)} lavori in lista`),
+      noTasks: 'Nessun lavoro',
       // mentre il tempo corre, e dopo (SC-137)
       until: ({ at, now }: { at: Time; now: Time }) => (isFar(at, now) ? `Fino a ${weekday(dayOf(at))} ${hour(at)}` : `Fino alle ${hour(at)}`),
       arrived: 'Arrivato',

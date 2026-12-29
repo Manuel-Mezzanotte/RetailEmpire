@@ -21,9 +21,17 @@ export const bars: Examples<typeof texts.it> = {
   opening: {
     buttons: { skip: [{ at: 1_920_000, days: 0 }, { at: 1_920_000, days: 1 }, { at: 3_360_000, days: 2 }] },
     words: {
+      opensDay: [{ day: null }, { day: 2 }],
+      closesDay: [{ day: null }, { day: 3 }],
+      atHour: [{ at: 1_920_000 }],
       day: [{ day: 3 }],
+      shortDay: [{ day: 3 }],
       slot: [{ from: 480, to: 780 }, { from: 900, to: 1_440 }],
+      openFor: [{ time: 720_000 }, { time: 570_000 }, { time: 60_000 }],
+      closedFor: [{ time: 120_000 }, { time: 30_000 }],
+      step: [{ at: 480, opens: true, later: false }, { at: 1_200, opens: false, later: true }],
       remove: [{ from: 480, to: 780 }],
+      join: [{ from: 780, to: 900 }],
       arriving: [{ crates: 2, parcels: 0 }, { crates: 1, parcels: 0 }, { crates: 0, parcels: 1 }, { crates: 2, parcels: 3 }],
       toBuild: [{ toBuild: 1 }, { toBuild: 3 }],
       tasks: [{ tasks: 1 }, { tasks: 11 }],
