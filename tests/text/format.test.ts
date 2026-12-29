@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { format, plural, type Format } from '@/text'
+import { bars, format, plural, type Format } from '@/text'
 import { thePercent } from '@/text/format'
 
 /** Ciò che si legge: lo spazio che non va a capo è scritto come uno spazio normale, e ciò che tiene insieme il meno e l'euro non si vede. */
@@ -100,6 +100,11 @@ test('SC-186: fra una cifra e la sua unità non si va mai a capo', () => {
   for (const text of written) assert.doesNotMatch(text, / /, `in «${text}» c'è uno spazio normale`)
   // in una durata lunga si può andare a capo solo fra le ore e i minuti
   assert.deepEqual([format.it.duration(90_000).split(' '), format.en.duration(90_000).split(' ')], [['1\u00a0ora', 'e', '30\u00a0minuti'], ['1\u00a0hour', '30\u00a0minutes']])
+})
+
+test('SC-35: accanto al puntatore «4 su 30» non va mai a capo a metà: ci va il nome, che ha gli spazi normali', () => {
+  const shelf = { product: 'fresh-milk', units: 4, holds: 30 }
+  assert.deepEqual([bars.it.pointer.words.onShelf(shelf), bars.en.pointer.words.onShelf(shelf)], ['Latte fresco 4\u00a0su\u00a030', 'Fresh milk 4\u00a0of\u00a030'])
 })
 
 test('i giorni della settimana: il giorno 1 è lunedì, e gli esempi del capitolo 1 tornano', () => {

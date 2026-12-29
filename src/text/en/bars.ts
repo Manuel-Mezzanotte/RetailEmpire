@@ -150,7 +150,7 @@ export const bars: typeof italian = {
   },
   pointer: {
     words: {
-      onShelf: ({ product, units, holds }) => `${nameOf(product).en} ${count(units)} of ${count(holds)}`,
+      onShelf: ({ product, units, holds }) => `${nameOf(product).en} ${count(units)}\u00a0of\u00a0${count(holds)}`,
       inLine: ({ line }) => `${count(line)} in line`,
       onTheWay: 'on its way',
       toBuild: 'to assemble',

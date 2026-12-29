@@ -177,7 +177,8 @@ export const bars = {
   /** La riga accanto al puntatore, dopo il nome (SC-35). */
   pointer: {
     words: {
-      onShelf: ({ product, units, holds }: { product: CatalogId; units: number; holds: number }) => `${nameOf(product).it} ${count(units)} su ${count(holds)}`,
+      // «4 su 30» non va mai a capo a metà: prima va a capo il nome
+      onShelf: ({ product, units, holds }: { product: CatalogId; units: number; holds: number }) => `${nameOf(product).it} ${count(units)}\u00a0su\u00a0${count(holds)}`,
       inLine: ({ line }: { line: number }) => `${count(line)} in fila`,
       onTheWay: 'in arrivo',
       toBuild: 'da montare',
