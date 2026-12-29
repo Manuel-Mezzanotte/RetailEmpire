@@ -1,21 +1,37 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { STEP } from '../../../catalog'
+import { BUILT_PHASE, FURNITURE, PRODUCTS, STEP } from '../../../catalog'
+import { COMPANY_TINTS } from '../../../shared/tints'
 import { stillShop } from '../../../stand-in/world'
-import { Gauge } from '../../../world'
+import { drawAhead } from '../../../ui'
+import { Gauge, createStudio } from '../../../world'
 import { countCardMemory } from './card-memory'
 import { SCENES, borrowed, crowded, fullShop, measure, type Measures, type SceneName } from './measure'
 
 interface Picture { readonly address: string; readonly weight: number; readonly kind: string; readonly time: number }
 
 const MB = 1024 * 1024
+/** Le miniature di ciò che si può comprare, preparate una volta dopo l'altra: a ogni giro cambiano i colori, se no sarebbero già pronte. */
+const DRAWN = [...PRODUCTS, ...FURNITURE.filter(({ stands }) => stands !== 'yard')].filter(({ phase }) => phase <= BUILT_PHASE).map(({ id }) => ({ model: id })), ROUND = 5000
+function keepDrawing(): () => void {
+  const studio = createStudio()
+  let round = 0, stop = (): void => {}
+  const go = (): void => {
+    stop()
+    stop = drawAhead(studio, { symbol: 0, main: COMPANY_TINTS[round % 6], second: COMPANY_TINTS[(round + 1) % 6] }, 'it', () => Promise.resolve(DRAWN))
+    round++
+  }
+  go()
+  const again = setInterval(go, ROUND)
+  return () => { clearInterval(again); stop(); studio.close() }
+}
 const comma = (value: number, digits: number): string => value.toLocaleString('it-IT', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 /**
  * La scena di carico (docs/tecnica/negozio-3d.md, 10): il negozio pieno di CO-E7. «Misura tutto» lo fa andare con cinquanta clienti e scrive
  * quanto costa un fotogramma; lo preme anche `npm run world:limits`. Con `scene=400` c'è il negozio grande con la gente finta (`50`, `100`,
  * `200`, `400`, `worst`), che cammina già da sola. Nell'indirizzo si possono scrivere `quality` e la vista: `x`, `z`,
- * `distance`, `turn`. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
+ * `distance`, `turn`. Con `miniatures=yes` intanto si preparano le miniature, come appena entrati in una partita. P fa l'immagine di uno slot (PA-87) e dice di che tipo è, quanti byte pesa e in quanti millesimi è pronta.
  */
 export function LoadTest() {
   const canvas = useRef<HTMLCanvasElement>(null), start = useRef<(() => void) | null>(null)
@@ -62,8 +78,10 @@ export function LoadTest() {
       }).catch(problem)
     }
     window.addEventListener('keydown', key)
+    const rest = asked.has('miniatures') ? keepDrawing() : null
     return () => {
       clearInterval(beat)
+      rest?.()
       window.removeEventListener('keydown', key)
       world.close()
     }

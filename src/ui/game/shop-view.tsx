@@ -27,6 +27,7 @@ import { ProductsSection } from '../tablet/products/products-section'
 import { Beside } from './beside'
 import { holdsSomething, isInHand, type Now, type Section } from './controls'
 import { useOneClick } from './one-click'
+import { useDrawnAhead } from './drawn-ahead'
 import { NewLevel, useNewLevel } from './new-level'
 import type { OpenShop } from './open-shop'
 import { PaintPanel } from './paint-panel'
@@ -58,6 +59,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
   const reached = useNewLevel(bar)
+  useDrawnAhead(shop, bar?.level)
   // una partita si apre in pausa (PA-48): finché la barra non risponde vale quella
   useShopSounds(shop.sounds, { skipping: !!skipping, paused: bar?.paused ?? true, tablet }, reached)
   useShopKeys(shop, now, bar, open.is === 'tablet' ? sections.buttons[open.section] : null)
