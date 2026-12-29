@@ -13,8 +13,6 @@ type OwnerThen = { readonly [C in OwnerSaying['code']]: Sentence<Sayings[C]> }
 const { count, fullMoney, hour, weekday } = format.it
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1)
 const customerCount = (customers: number): string => plural(customers, '1 cliente', `${count(customers)} clienti`)
-/** `lost`: quanto valevano le loro liste (CL-55); `null` se non si sa, e allora non c'è nessuna cifra. */
-const left = (customers: number, lost: Cents | null): string => customerCount(customers) + (lost === null ? '' : ` · ${fullMoney(lost)} persi`)
 
 export const finance = {
   words: {
@@ -29,10 +27,17 @@ export const finance = {
     },
     words: {
       title: 'Conto',
-      soFar: 'finora',
+      // l'utile, grande, e i sette giorni accanto: ognuno è un pulsante
+      profitToday: ({ day }: { day: number }) => `Utile di oggi, ${weekday(day)}`,
+      profitOf: ({ day }: { day: number }) => `Utile di ${weekday(day)}, giorno ${count(day)}`,
+      week: 'L’utile, giorno per giorno',
+      today: 'Oggi',
+      shortDay: ({ day }: { day: number }) => capital(weekday(day)).slice(0, 3),
       before: 'Il giorno prima',
       after: 'Il giorno dopo',
-      // le righe (SO-34)
+      // le righe (SO-34), con i segni in mezzo
+      minus: 'meno',
+      equals: 'uguale',
       income: 'Incassi',
       goods: 'Merce venduta',
       margin: 'Margine lordo',
@@ -40,12 +45,18 @@ export const finance = {
       transport: 'Trasporto',
       profit: 'Utile',
       // chi è entrato: quanti hanno pagato, quanti no e perché (CL-98)
-      customers: 'Clienti',
-      receipts: 'Scontrini',
-      without: 'Usciti senza comprare',
-      missing: ({ customers, lost }: { customers: number; lost: Cents | null }) => `Prodotto mancante · ${left(customers, lost)}`,
-      price: ({ customers, lost }: { customers: number; lost: Cents | null }) => `Prezzo troppo alto · ${left(customers, lost)}`,
-      closing: ({ customers }: { customers: number }) => `Il negozio chiudeva · ${customerCount(customers)}`,
+      receipts: ({ receipts }: { receipts: number }) => plural(receipts, 'scontrino', 'scontrini'),
+      without: ({ customers }: { customers: number }) => plural(customers, 'uscito senza comprare', 'usciti senza comprare'),
+      // quanto valevano le liste di chi è uscito senza niente (CL-55), e sotto ogni prodotto il motivo
+      lostSales: 'Vendite perse',
+      noLost: 'Nessuna vendita persa.',
+      missing: 'Mancava',
+      price: 'Prezzo alto',
+      customerCount: ({ customers }: { customers: number }) => customerCount(customers),
+      closing: ({ customers }: { customers: number }) => `Il negozio chiudeva: ${customerCount(customers)}`,
+      // che cosa apre la tessera di un motivo, per chi legge ad alta voce
+      lastMissing: ({ product }: { product: CatalogId }) => `L’ultima volta che mancava: ${nameOf(product).it}`,
+      lastPrice: ({ product }: { product: CatalogId }) => `L’ultima volta che costava troppo: ${nameOf(product).it}`,
     },
   },
   /** La fotografia dell'ultimo che se n'è andato per un motivo (CL-99): com'era il negozio quando se n'è accorto. */

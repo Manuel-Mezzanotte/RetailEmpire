@@ -1,13 +1,11 @@
 // Gli stessi testi di ../it/finance.ts, in inglese. Se qui ne manca uno il gioco non si costruisce.
 import { nameOf } from '../../catalog'
-import type { Cents } from '../../shared/basics'
 import { format, plural } from '../format'
 import type { finance as italian } from '../it/finance'
 import { furnitureName } from '../names'
 
 const { count, fullMoney, hour, weekday } = format.en
 const customerCount = (customers: number): string => plural(customers, '1 customer', `${count(customers)} customers`)
-const left = (customers: number, lost: Cents | null): string => customerCount(customers) + (lost === null ? '' : ` · ${fullMoney(lost)} lost`)
 
 export const finance: typeof italian = {
   words: {
@@ -21,21 +19,31 @@ export const finance: typeof italian = {
     },
     words: {
       title: 'Statement',
-      soFar: 'so far',
+      profitToday: ({ day }) => `Profit today, ${weekday(day)}`,
+      profitOf: ({ day }) => `Profit on ${weekday(day)}, day ${count(day)}`,
+      week: 'Profit, day by day',
+      today: 'Today',
+      shortDay: ({ day }) => weekday(day).slice(0, 3),
       before: 'Previous day',
       after: 'Next day',
+      minus: 'minus',
+      equals: 'equals',
       income: 'Sales',
       goods: 'Goods sold',
       margin: 'Gross margin',
       bags: 'Bags',
       transport: 'Delivery',
       profit: 'Profit',
-      customers: 'Customers',
-      receipts: 'Receipts',
-      without: 'Left without buying',
-      missing: ({ customers, lost }) => `Product missing · ${left(customers, lost)}`,
-      price: ({ customers, lost }) => `Price too high · ${left(customers, lost)}`,
-      closing: ({ customers }) => `The store was closing · ${customerCount(customers)}`,
+      receipts: ({ receipts }) => plural(receipts, 'receipt', 'receipts'),
+      without: () => 'left without buying',
+      lostSales: 'Missed sales',
+      noLost: 'No missed sales.',
+      missing: 'Out of stock',
+      price: 'Price too high',
+      customerCount: ({ customers }) => customerCount(customers),
+      closing: ({ customers }) => `The store was closing: ${customerCount(customers)}`,
+      lastMissing: ({ product }) => `The last time it was out of stock: ${nameOf(product).en}`,
+      lastPrice: ({ product }) => `The last time it cost too much: ${nameOf(product).en}`,
     },
   },
   moment: {

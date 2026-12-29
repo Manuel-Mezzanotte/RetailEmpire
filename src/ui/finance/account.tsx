@@ -1,24 +1,22 @@
 'use client'
 
 import { cn } from 'cn'
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Time } from '@/shared/basics'
-import type { AccountPage, AccountRow, Cause } from '@/shared/pages/account'
-import type { OwnerSaying } from '@/shared/pages/saying'
+import type { AccountPage } from '@/shared/pages/account'
 import { dayOf } from '@/shared/slots'
-import { finance, format, type Language } from '@/text'
-import { placeName } from '../cards/chosen-name'
-import { Miniature } from '../game/miniature'
-import { ProductName } from '../game/names'
+import { finance, format } from '@/text'
 import { useLastPage, useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
-import { goalOf } from '../notices/goal'
-import { Back, PageName, usePageName } from '../parts/back'
-import { Button, IconButton, leaveAfterClick } from '../parts/button'
-import { Icon } from '../parts/icon'
-import { Info } from '../parts/info'
+import { Amount } from '../parts/amount'
+import { Back, PageName } from '../parts/back'
+import { IconButton } from '../parts/button'
+import { Photo, Picture } from '../parts/picture'
 import { Scroller } from '../parts/scroller'
+import { Tile } from '../parts/tile'
+import { LostSales, MoreCauses, SHOWN_CAUSES } from './lost-sales'
+import { Operation } from './operation'
+import { SHOWN_DAYS, Week } from './week'
 
 interface AccountProps {
   /** Il giorno che si guarda. `null` è oggi: passata la mezzanotte si vede già il giorno nuovo. */
@@ -29,135 +27,73 @@ interface AccountProps {
 /** Che cosa si ricorda del giorno scelto: tornati a quello di adesso si guarda «oggi», che dopo mezzanotte è già il giorno nuovo. */
 export const dayToKeep = (day: number | null, now: Time): number | null => (day === dayOf(now) ? null : day)
 
-/** «Conto» (SC-86): il giorno in cima, che si gira con ‹ e ›; a sinistra i soldi, a destra chi ha comprato, chi no e perché. */
+/** «Conto» (SC-86): in alto l'utile del giorno, fra quelli della sua settimana; in mezzo i soldi, come un'operazione; sotto chi non ha comprato, e perché. */
 export function Account({ day, onDay }: AccountProps) {
-  const { page } = useLastPage<AccountPage>(useShop(), day === null ? { page: 'account' } : { page: 'account', of: day }), { words: { day: name }, account: { words } } = useTexts(finance)
+  const { page } = useLastPage<AccountPage>(useShop(), day === null ? { page: 'account' } : { page: 'account', of: day }), { words } = useTexts(finance).account
   if (!page) return null
-  const turn = (to: number | null): void => onDay(dayToKeep(to, page.at))
+  const turn = (to: number | null): void => onDay(dayToKeep(to, page.at)), hasMore = page.causes.length > SHOWN_CAUSES
   return (
     <PageName value={words.title}>
-      <div className="flex h-full flex-col gap-between p-around">
-        <header className="flex shrink-0 items-center gap-1">
-          <Back className="mr-2" />
-          <Turn icon={ChevronLeft} label={words.before} to={page.previous} onTurn={turn} />
-          {/* largo come il giorno più lungo: girando, le frecce restano sotto il mouse */}
-          <h2 aria-live="polite" className="min-w-72 text-center text-lg font-semibold">
-            {name(page)}{page.today && <span className="font-normal text-muted-foreground">{`, ${words.soFar}`}</span>}
-          </h2>
-          <Turn icon={ChevronRight} label={words.after} to={page.next} onTurn={turn} />
-        </header>
-        <div className="flex min-h-0 flex-1 gap-between">
-          <Money rows={page.rows} />
-          <Customers key={page.day} page={page} />
-        </div>
+      <div className="flex h-full flex-col gap-3">
+        <div className="empty:hidden"><Back /></div>
+        <Scroller className={hasMore ? '' : 'pr-0 [scrollbar-gutter:auto]'}>
+          {/* quando i motivi non ci stanno tutti, l'ultima fila sale un poco: così si vede che sotto ce ne sono altri (SC-72) */}
+          <div className={`grid grid-rows-[1.3fr_.92fr_.94fr] gap-4 *:min-h-0 low:grid-rows-[1.18fr_.95fr_1fr] low:gap-2.75 ${hasMore ? 'h-[calc(100%-44px)] low:h-[calc(100%-32px)]' : 'h-full'}`}>
+            <div className="grid grid-cols-[minmax(0,1fr)_372px] gap-3.5 low:grid-cols-[minmax(0,1fr)_300px]">
+              <Profit page={page} onTurn={turn} />
+              <Customers page={page} />
+            </div>
+            <Operation rows={page.rows} />
+            <LostSales key={page.day} page={page} />
+          </div>
+          {hasMore && <MoreCauses key={page.day} causes={page.causes.slice(SHOWN_CAUSES)} />}
+        </Scroller>
       </div>
     </PageName>
   )
 }
 
-/** Una delle due frecce. Dove non c'è un altro giorno resta al suo posto, invisibile, come quelle di una pagina di riquadri. */
-function Turn({ icon, label, to, onTurn }: { readonly icon: typeof ChevronLeft; readonly label: string; readonly to: number | null; readonly onTurn: (day: number | null) => void }) {
-  return <IconButton icon={icon} label={label} onClick={() => onTurn(to)} className={to === null ? 'invisible' : undefined} />
+/** Quanto è grande la cifra dell'utile: più è lunga, più si stringe, ma non va mai a capo. */
+const sizeOf = (letters: number): string => (letters <= 8 ? 'text-[94px] low:text-[52px]' : letters <= 10 ? 'text-[74px] low:text-[45px]' : 'text-[58px] low:text-[36px]')
+const FRAMES = {
+  gain: 'shadow-[0_6px_0_#0e7b50,inset_0_0_0_4px_#34c98a]', loss: 'shadow-[0_6px_0_#a8232f,inset_0_0_0_4px_#e8747d]', even: 'shadow-[0_6px_0_var(--color-edge),inset_0_0_0_4px_var(--color-muted)]',
 }
 
-/** Le righe di SO-34. Le due somme hanno sopra un filo più scuro, e l'utile si legge per primo. */
-export function Money({ rows }: Pick<AccountPage, 'rows'>) {
-  const { info, words } = useTexts(finance).account, { fullMoney } = format[useLanguage()]
-  const isSum = (row: AccountRow['row']): boolean => row === 'margin' || row === 'profit'
+/** L'utile del giorno, grande, e quello di ognuno dei suoi sette: verde se si è guadagnato, rosso se si è perso. */
+function Profit({ page, onTurn }: { readonly page: AccountPage; readonly onTurn: (day: number | null) => void }) {
+  const { words } = useTexts(finance).account, { income, fullMoney } = format[useLanguage()], { day, today, previous, next, rows } = page
+  const profit = rows.find(({ row }) => row === 'profit')?.amount ?? 0, now = dayOf(page.at)
   return (
-    <Part title={words.title}>
-      <dl>
-        {rows.map(({ row, amount }) => (
-          <div key={row} className={cn('flex min-h-11 items-center justify-between gap-3 border-t border-border first:border-0', isSum(row) && 'border-foreground/60 font-semibold', row === 'profit' && 'text-xl')}>
-            <dt>{words[row]}{row === 'goods' && <Info about={words.goods}>{info.goods}</Info>}</dt>
-            <dd className="tabular-nums">{fullMoney(amount)}</dd>
+    <Tile className={`grid grid-cols-[426px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5 p-2.5 low:grid-cols-[262px_minmax(0,1fr)] low:p-2 ${FRAMES[profit > 0 ? 'gain' : profit < 0 ? 'loss' : 'even']}`}>
+      <div className="flex min-w-0 flex-col justify-center pl-5 low:pl-3.5">
+        <h2 aria-live="polite" className="strong text-[21px] leading-tight low:text-lg">{(today ? words.profitToday : words.profitOf)({ day })}</h2>
+        <Amount cents={profit} className={`mt-2 -ml-1 leading-[0.95] tracking-[-0.055em] low:mt-0.5 low:-ml-0.5 ${sizeOf((profit > 0 ? income : fullMoney)(profit).length)}`} />
+        {/* i sette giorni si scelgono dalle colonne; quelli ancora prima, uno alla volta da qui */}
+        {now > SHOWN_DAYS && (
+          <div className="mt-4 flex gap-2 low:mt-1">
+            <IconButton icon={ChevronLeft} label={words.before} onClick={() => onTurn(previous)} className={cn('low:h-8 low:min-h-8', previous === null && 'invisible')} />
+            <IconButton icon={ChevronRight} label={words.after} onClick={() => onTurn(next)} className={cn('low:h-8 low:min-h-8', next === null && 'invisible')} />
           </div>
-        ))}
-      </dl>
-    </Part>
+        )}
+      </div>
+      <Week chosen={day} profit={profit} today={now} onDay={onTurn} />
+    </Tile>
   )
 }
 
-/** Quanti hanno pagato e quanti sono usciti senza comprare. Sotto, perché: ogni motivo porta dove si sistema (CL-98). */
-export function Customers({ page: { receipts, without, causes, closing } }: { readonly page: Pick<AccountPage, 'receipts' | 'without' | 'causes' | 'closing'> }) {
+/** Quanti hanno pagato e quanti sono usciti senza comprare. */
+function Customers({ page: { receipts, without } }: { readonly page: AccountPage }) {
   const { words } = useTexts(finance).account, { count } = format[useLanguage()]
   return (
-    <Part title={words.customers}>
-      <dl>
-        {([['receipts', receipts], ['without', without]] as const).map(([name, customers]) => (
-          <div key={name} className="flex min-h-11 items-center justify-between gap-3 border-t border-border first:border-0">
-            <dt>{words[name]}</dt>
-            <dd className={customers === 0 ? 'text-muted-foreground tabular-nums' : 'font-semibold tabular-nums'}>{count(customers)}</dd>
-          </div>
-        ))}
+    <Tile className="grid grid-rows-[minmax(0,1fr)_auto] gap-2.25 p-2 low:gap-1.25 low:p-1.5">
+      <Picture className="h-full"><Photo of="line" at="60% 62%" /></Picture>
+      <dl className="flex items-center justify-between gap-2 px-2 pb-1 leading-[1.1] font-semibold">
+        <Many name={words.receipts({ receipts })} number={count(receipts)} className={receipts > 0 ? 'text-gain' : 'text-muted-foreground'} />
+        <Many name={words.without({ customers: without })} number={count(without)} className={without > 0 ? 'text-missed' : 'text-muted-foreground'} />
       </dl>
-      <ul>
-        {causes.map((cause) => <Why key={`${cause.cause} ${cause.product}`} cause={cause} />)}
-        {/* chi esce perché si chiude non ha un motivo da sistemare (CL-134) */}
-        {closing > 0 && <li className="border-t border-border py-2 text-muted-foreground">{words.closing({ customers: closing })}</li>}
-      </ul>
-    </Part>
+    </Tile>
   )
 }
-/** Un motivo in una riga. Cliccandolo si apre la fotografia dell'ultimo caso (CL-99), se c'è ancora. */
-function Why({ cause: one }: { readonly cause: Cause }) {
-  const { controls } = useShop(), { buttons, words } = useTexts(finance).account, from = usePageName(), [isOpen, setOpen] = useState(false)
-  const { cause, product, customers, lost, moment, goTo } = one, goal = goalOf(goTo), why = words[cause]({ customers, lost })
-  return (
-    <li className="flex items-start gap-3 border-t border-border py-2">
-      <Miniature model={product} className="size-11 shrink-0" />
-      <div className="min-w-0 flex-1">
-        {/* il pulsante sta accanto al nome: sotto, la causa ha tutta la larghezza */}
-        <div className="flex items-center justify-between gap-3 font-semibold">
-          <ProductName product={product} />
-          {goal && <Button tone="quiet" size="small" onClick={() => controls.go(goal, from)}>{buttons.goThere}</Button>}
-        </div>
-        {moment === null ? <p className="text-sm text-muted-foreground">{why}</p> : (
-          <button
-            type="button" aria-expanded={isOpen}
-            className="-ml-1 flex min-h-8 cursor-pointer items-center gap-1 rounded-lg pr-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent"
-            onClick={(event) => {
-              leaveAfterClick(event)
-              setOpen(!isOpen)
-            }}
-          >
-            <Icon of={isOpen ? ChevronDown : ChevronRight} />{why}
-          </button>
-        )}
-        {isOpen && <Moment of={one} />}
-      </div>
-    </li>
-  )
-}
-
-/** Che cosa stavi facendo, al passato. TypeScript non può legare da sé il codice ai suoi dati: li tiene insieme il tipo di `then`. */
-function sayOwner(then: OwnerSaying, language: Language): string {
-  const text = finance[language].moment.owner.words[then.code] as string | ((data: OwnerSaying) => string)
-  return typeof text === 'string' ? text : text(then)
-}
-/** Com'era il negozio quando se n'è accorto. Gli arredi sono solo nominati: da allora possono essere stati venduti, e dove si va lo dice «Portami lì». */
-function Moment({ of: one }: { readonly of: Cause }) {
-  const { words } = useTexts(finance).moment, language = useLanguage()
-  if (one.moment === null) return null
-  const said = one.cause === 'price' ? [words.price(one.moment)] : [
-    one.moment.shelf ? words.shelf({ furniture: one.moment.shelf.furniture, place: placeName(one.moment.shelf.furniture.model, one.moment.shelf.shelf, language) }) : words.noShelf,
-    words.goods(one.moment),
-    sayOwner(one.moment.owner, language),
-  ]
-  return (
-    <div className="mt-1 border-l-2 border-border pl-3 text-sm">
-      <p className="text-muted-foreground">{words.last(one.moment)}</p>
-      {said.map((sentence) => <p key={sentence}>{sentence}</p>)}
-    </div>
-  )
-}
-
-/** Un riquadro della pagina: il titolo, e sotto ciò che si legge, che scorre se non ci sta. */
-function Part({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section aria-label={title} className="flex min-w-0 flex-1 flex-col rounded-2xl border border-border bg-card p-4">
-      <h3 className="mb-1 shrink-0 font-semibold">{title}</h3>
-      <Scroller>{children}</Scroller>
-    </section>
-  )
-}
+const Many = ({ name, number, className }: { readonly name: string; readonly number: string; readonly className: string }) => (
+  <div className="flex flex-row-reverse items-center gap-2"><dt className="max-w-27 text-balance">{name}</dt><dd className={`strong text-[34px] leading-none tracking-[-0.03em] low:text-[28px] ${className}`}>{number}</dd></div>
+)
