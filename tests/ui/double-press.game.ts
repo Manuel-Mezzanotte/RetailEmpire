@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Page } from 'playwright-core'
+import { where, whereStill } from './looking'
 import { balance, button, close, open, tablet, withShopPage } from './shop-page'
 
 const SHELF = 'Scaffale a parete piccolo'
@@ -59,10 +60,10 @@ test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dop
     await page.mouse.up()
     await balance(page, '1.350 €')
   })
-  // il «Compra» di quest'altro sta sopra il muro del retro: lì la sagoma è rossa, e nemmeno il terzo clic compra. Portato in sala sì
+  // il «Compra» di quest'altra sta sopra il retro: lì la sagoma è rossa, e nemmeno il terzo clic compra. Portata in sala sì
   await withNewShop(async (page) => {
-    await pressTwice(page, 'Scaffale a parete grande')
-    await stillInHand(page, '1.500 €', 'Scaffale a parete grande')
+    await pressTwice(page, 'Gondola doppia piccola')
+    await stillInHand(page, '1.500 €', 'Gondola doppia piccola')
     await page.getByText('Va in sala', { exact: true }).waitFor()
     await page.mouse.down()
     await page.mouse.up()
@@ -71,10 +72,10 @@ test('CO-42: un doppio clic su «Compra» prende in mano l’arredo e basta; dop
     await page.getByText('Va in sala', { exact: true }).waitFor({ state: 'detached' })
     await page.mouse.down()
     await page.mouse.up()
-    await balance(page, '1.120 €')
+    await balance(page, '1.150 €')
   })
 })
-test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appena comparsa sotto il puntatore: né «Ruota», né «Griglia», né «Annulla»', async () => {
+test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appena comparsa sotto il puntatore: né «Ruota», né «Griglia»', async () => {
   await withNewShop(async (page) => {
     // nella finestra più piccola la barra sta proprio dove c'erano i «Compra» in basso
     await page.setViewportSize({ width: 1152, height: 620 })
@@ -83,23 +84,25 @@ test('CO-42: il secondo clic non preme nemmeno la barra della posa, che è appen
       await button(page, 'Costruisci').click()
       const buy = buys.nth(which)
       await buy.waitFor()
+      // a tablet fermo: su ciò che si muove `hover` farebbe scorrere l'elenco da sé, e il pulsante non sarebbe più sopra la barra
+      await whereStill(tablet(page))
       many = await buys.count()
-      // il più in basso che si può: lì sotto compare la barra
+      // il più in basso che si può, e vicino al bordo sinistro del pulsante: lì sotto compaiono i tasti
       await buy.evaluate((node) => node.scrollIntoView({ block: 'end' }))
-      await buy.hover()
-      const { x, y, width, height } = (await buy.boundingBox())!, middle = [x + width / 2, y + height / 2] as const
-      await page.mouse.click(...middle)
+      const { x, y, height } = await where(buy), left = [x + 8, y + height / 2] as const
+      await page.mouse.move(...left)
+      await page.mouse.click(...left)
       // la barra compare dopo 50 millesimi: il secondo clic di una mano normale la trova già lì
       await bar.waitFor()
-      met.add(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.innerText.replace(/\s+/g, ' ') ?? 'altro', middle))
+      met.add(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.innerText.replace(/\s+/g, ' ') ?? 'altro', left))
       const grid = await button(page, 'G Griglia').getAttribute('aria-pressed')
-      await page.mouse.click(...middle, { clickCount: 2 })
+      await page.mouse.click(...left, { clickCount: 2 })
       await stillInHand(page, '1.500 €', `«Compra» numero ${which + 1}`)
       assert.equal(await button(page, 'G Griglia').getAttribute('aria-pressed'), grid)
       await page.keyboard.press('Escape')
     }
     // se nessuno di loro finisce sopra un tasto, la prova non prova niente
-    assert.ok(met.size > 1, `sotto i «Compra» non c’è nessun tasto della barra: ${[...met].join(', ')}`)
+    assert.deepEqual([...met].sort(), ['G Griglia', 'R Ruota', 'altro'], 'sotto i «Compra» dovevano esserci tutti e due i tasti della barra')
   })
 })
 test('CO-42: una mano che trema fra i due clic non compra, e chi porta l’arredo sul negozio e clicca subito sì', async () => {
