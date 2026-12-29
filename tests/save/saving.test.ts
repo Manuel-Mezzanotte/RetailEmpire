@@ -16,7 +16,7 @@ test('i salvataggi: una copia è al sicuro appena è nel browser, e parte da sol
   assert.deepEqual(tab.state, { word: 'saved', savedAt: '2026-12-25T14:00:05.000Z', failing: false })
 })
 
-test('i salvataggi: senza rete la copia aspetta, riprova ogni 30 secondi, e «Salvato» si legge solo quando è arrivata', async (t) => {
+test('PA-102, PA-103: senza rete la copia aspetta, riprova ogni 30 secondi, e «Salvato» si legge solo quando è arrivata', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   await tab.saves.look()
   const back = bench.server.trouble({ on: 'PUT', offline: true }), play = await bench.begin(tab, 1)

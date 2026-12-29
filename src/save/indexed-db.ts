@@ -1,10 +1,11 @@
 // La memoria vera del browser: IndexedDB, con le righe da una parte e ciò che pesa dall'altra (docs/tecnica/salvataggi.md, 5).
 import type { Uuid } from '../shared/saves'
-import type { CopyFile, Row } from './rows'
+import { entered, type CopyFile, type Row, type Visit } from './rows'
 import type { Disk, Last } from './shelf'
 
 const NAME = 'retail-empire'
-const VERSION = 1
+/** 2: gli account con l'ultima volta che sono entrati. */
+const VERSION = 2
 
 export class IndexedDisk implements Disk {
   private opening: Promise<IDBDatabase> | null = null
@@ -47,14 +48,32 @@ export class IndexedDisk implements Disk {
     await written(transaction)
   }
 
+  enter: Disk['enter'] = async (player, now, open) => {
+    const transaction = writing(await this.open(), ['visits', 'copies', 'files'])
+    const [seen, copies, files] = (['visits', 'copies', 'files'] as const).map((name) => transaction.objectStore(name))
+    const visited: IDBRequest<Visit[]> = seen.getAll(), reading: IDBRequest<Row[]> = copies.getAll()
+    // le richieste finiscono in ordine: quando è pronta la seconda lo è anche la prima
+    reading.onsuccess = () => {
+      const { visits, gone } = entered(player, now, visited.result, reading.result, open)
+      for (const visit of visits) seen.put(visit)
+      for (const old of gone) seen.delete(old)
+      for (const row of reading.result) if (gone.includes(row.player)) for (const store of [copies, files]) store.delete(row.save)
+    }
+    await written(transaction)
+  }
+
   private open(): Promise<IDBDatabase> {
     const forget = (): void => { this.opening = null }
     this.opening ??= new Promise<IDBDatabase>((resolve, reject) => {
       const asking = indexedDB.open(NAME, VERSION)
-      asking.onupgradeneeded = () => {
-        asking.result.createObjectStore('copies', { keyPath: 'save' }).createIndex('player', 'player')
-        asking.result.createObjectStore('files', { keyPath: 'save' })
-        asking.result.createObjectStore('last', { keyPath: 'window' })
+      // ciò che c'era in una versione di prima resta com'è: si aggiunge solo ciò che manca
+      asking.onupgradeneeded = ({ oldVersion }) => {
+        if (oldVersion < 1) {
+          asking.result.createObjectStore('copies', { keyPath: 'save' }).createIndex('player', 'player')
+          asking.result.createObjectStore('files', { keyPath: 'save' })
+          asking.result.createObjectStore('last', { keyPath: 'window' })
+        }
+        if (oldVersion < 2) asking.result.createObjectStore('visits', { keyPath: 'player' })
       }
       asking.onsuccess = () => {
         const db = asking.result

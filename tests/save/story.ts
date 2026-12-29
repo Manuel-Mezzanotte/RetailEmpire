@@ -333,6 +333,7 @@ export class Story {
     return {
       file: disk.file,
       setLast: disk.setLast,
+      enter: disk.enter,
       edit: async (player, change) => {
         if (this.chance(0.25)) await tab.wait(this.between(1, 40))
         if (!computer.broken) return disk.edit(player, change)
@@ -418,7 +419,7 @@ class Tab {
   readonly code: Uuid
   readonly saves: SavesClient
   private work: SavesProcess | null = null
-  private view: SlotsView = { slots: [null, null, null], last: null, known: false, asking: [] }
+  private view: SlotsView = { slots: [null, null, null], last: null, known: false, waiting: [], asking: [] }
   private state: SavesState = { word: 'saved', savedAt: null, failing: false }
   /** Le copie della partita aperta, dall'ultima volta che si è letto «Salvato». */
   private made: Copy[] = []

@@ -211,7 +211,9 @@ test('SC-24, PA-103: una copia che il sito non ha ancora porta scritto «Da sinc
     await button(page, 'Crea partita').click()
     await inShop(page)
     await failed
-    await backToMenu(page)
+    // prima del menu il gioco riprova a mandarla (SC-19): non riesce, e si va avanti lo stesso
+    await page.reload()
+    await button(page, 'Vai al menu').click()
     await openSlots(page)
     assert.deepEqual(await read(page, 1), ['Slot 1', 'Da sincronizzare', 'Via Roma', 'Giorno 1, lunedì 07:00', '1.500 €', 'Carica'])
     await page.unroute('**/api/saves/1')

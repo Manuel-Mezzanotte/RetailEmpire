@@ -7,7 +7,7 @@ import { connectSaves, createSavesClient, inPage, type SavesNews } from '@/save/
 import { files } from '@/save/file'
 import { MemoryDisk } from '@/save/memory-disk'
 import type { FromSaves, ToSaves } from '@/save/messages'
-import type { Bytes, Row } from '@/save/rows'
+import { entered, type Bytes, type Row } from '@/save/rows'
 import { Shelf } from '@/save/shelf'
 import { createSiteLink } from '@/save/site'
 import { packSave } from '@/shared/saves'
@@ -237,4 +237,15 @@ test('la memoria finta del browser: o scrive tutto, o niente', async () => {
     return { put: [], files: [], remove: [] }
   })
   assert.deepEqual([[...disk.rows.values()], seen], [[row], []], 'ognuno vede le sue')
+})
+
+test('PA-121: di un account che ha copie ma che nessuno ha mai segnato, i 90 giorni si contano da adesso', () => {
+  const DAY = 86_400_000, now = 1_000 * DAY, row = { save: code(1), player: 'marta', window: code(2) } as Row
+  // così è la memoria di chi giocava prima che si segnassero gli accessi
+  const first = entered('luca', now, [], [row], new Set())
+  assert.deepEqual(first, { visits: [{ player: 'luca', at: now }, { player: 'marta', at: now }], gone: [] })
+  assert.deepEqual(entered('luca', now + 90 * DAY - 1, first.visits, [row], new Set()).gone, [])
+  assert.deepEqual(entered('luca', now + 90 * DAY, first.visits, [row], new Set()).gone, ['marta'])
+  assert.deepEqual(entered('luca', now + 90 * DAY, first.visits, [row], new Set([row.window])).gone, [], 'la sua scheda è aperta')
+  assert.deepEqual(entered('marta', now + 200 * DAY, first.visits, [row], new Set()).gone, ['luca'])
 })

@@ -57,3 +57,24 @@ export const removed = (rows: readonly Row[], save: Uuid): readonly Row[] => row
 
 /** Cambia una riga sola, se c'è ancora. */
 export const changed = (rows: readonly Row[], save: Uuid, change: Partial<Row>): readonly Row[] => rows.map((row) => (row.save === save ? { ...row, ...change } : row))
+
+/** L'ultima volta che un account è entrato in questo browser, in millisecondi. */
+export interface Visit {
+  readonly player: string
+  readonly at: number
+}
+/** Dopo quanto, se un account non rientra, le sue copie si tolgono: 90 giorni (PA-121). */
+const FORGOTTEN = 90 * 24 * 60 * 60 * 1_000
+
+/**
+ * È appena entrato `player`: che cosa si segna, e di chi si toglie tutto. Mai di chi è appena entrato, né di chi ha ancora una scheda aperta.
+ * Di un account che ha copie ma che nessuno ha mai segnato, i giorni si contano da adesso.
+ */
+export function entered(player: string, now: number, visits: readonly Visit[], rows: readonly Row[], open: ReadonlySet<Uuid>): { readonly visits: readonly Visit[]; readonly gone: readonly string[] } {
+  const known = new Set(visits.map((visit) => visit.player)), here = new Set(rows.flatMap((row) => (open.has(row.window) ? row.player : [])))
+  const fresh = [...new Set(rows.map((row) => row.player))].filter((other) => other !== player && !known.has(other)).map((other) => ({ player: other, at: now }))
+  return {
+    visits: [{ player, at: now }, ...fresh],
+    gone: visits.filter((visit) => visit.player !== player && now - visit.at >= FORGOTTEN && !here.has(visit.player)).map((visit) => visit.player),
+  }
+}

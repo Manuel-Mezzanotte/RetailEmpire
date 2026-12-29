@@ -12,6 +12,8 @@ export interface SlotsView {
   readonly last: SlotNumber | null
   /** Se il sito li ha detti almeno una volta: prima, di uno slot senza niente non si sa se è vuoto. */
   readonly known: boolean
+  /** Le copie che il sito non ha ancora, dalla più vecchia: partono in quest'ordine (PA-120). Quelle di una scheda ancora aperta le manda lei. */
+  readonly waiting: readonly ShownCopy[]
   /** Le copie che non possono partire da sole: sul sito c'è altro, e sceglie il giocatore (PA-108, PA-121). */
   readonly asking: readonly Asking[]
 }
@@ -19,6 +21,8 @@ export interface SlotsView {
 export interface Asking {
   readonly slot: SlotNumber
   readonly copy: ShownCopy
+  /** Quando è nata, secondo questo computer: il sito una data non gliel'ha ancora data. */
+  readonly madeAt: string
   readonly there: StoredSave | null
   /** Quale copia si perde conservandola in uno dei due slot manuali (PA-109). */
   readonly lost: { readonly 2: ShownCopy | null; readonly 3: ShownCopy | null }

@@ -12,7 +12,7 @@ const OTHER = code(901)
 test('i salvataggi: gli slot si leggono dal sito, e «Continua» riapre l’ultima copia secondo la sua data', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   assert.deepEqual([tab.view.known, tab.view.last], [false, null])
-  assert.deepEqual(await tab.saves.look(), { slots: [null, null, null], last: null, known: true, asking: [] })
+  assert.deepEqual(await tab.saves.look(), { slots: [null, null, null], last: null, known: true, waiting: [], asking: [] })
   bench.other.saves(1, file(10))
   await bench.pass(60)
   const second = bench.other.saves(2, { ...file(5), name: 'Prima del nuovo piano', picture: PICTURE })
@@ -25,7 +25,7 @@ test('i salvataggi: gli slot si leggono dal sito, e «Continua» riapre l’ulti
   assert.equal(await tab.saves.picture(2, code(1)), null, 'quella copia lì non c’è')
 })
 
-test('i salvataggi: una copia che aspetta nel browser sta davanti a quella del sito, ed è lei che «Continua» riapre', async (t) => {
+test('PA-120, PA-15: una copia che aspetta nel browser sta davanti a quella del sito, ed è lei che «Continua» riapre', async (t) => {
   const bench = new Bench(t), tab = bench.open()
   await tab.saves.look()
   const play = await bench.begin(tab, 1)
@@ -77,6 +77,32 @@ test('i salvataggi: caricando lo slot 1 si va avanti dalla sua ultima copia, sen
   await tab.saves.copy(play, copyAt(11))
   await bench.saved(tab)
   assert.deepEqual([bench.inSlots, tab.view.asking], [[11, null, null], []])
+})
+
+test('SC-31: riaprendo una partita andata avanti senza la rete si sa quando il sito l’ha confermata l’ultima volta', async (t) => {
+  const bench = new Bench(t), tab = bench.open()
+  await tab.saves.look()
+  const play = await bench.begin(tab)
+  await tab.saves.copy(play, copyAt(1))
+  await bench.saved(tab)
+  const confirmed = tab.state.savedAt
+  assert.ok(confirmed)
+  await bench.pass(60)
+  bench.server.trouble({ on: 'PUT', offline: true })
+  await tab.saves.copy(play, copyAt(2))
+  tab.close()
+  const again = bench.open()
+  await again.saves.look()
+  await bench.reopen(again, 1)
+  await bench.breathe()
+  assert.deepEqual(again.state, { word: 'unsynced', savedAt: confirmed, failing: false })
+  // intanto un altro computer ci ha salvato altro: quella non è l'ultima copia di questa partita
+  again.close()
+  bench.other.saves(1, file(90))
+  const third = bench.open()
+  await third.saves.look()
+  await bench.reopen(third, 1)
+  assert.equal(third.state.savedAt, null)
 })
 
 test('i salvataggi: caricando lo slot 2 si gioca nello slot 1, e l’originale resta com’è', async (t) => {

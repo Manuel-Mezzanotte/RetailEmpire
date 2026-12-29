@@ -72,22 +72,23 @@ export class Bench {
     assert.ok(happened(), `non è successo: ${what}`)
   }
 
-  /** Apre una finestra. Con un'altra memoria è un altro browser. */
-  open(disk = this.disk): Tab {
+  /** Apre una finestra. Con un'altra memoria è un altro browser; con un altro account il sito deve sapere che è entrato lui (`server.player`). */
+  open(disk = this.disk, player = 'marta'): Tab {
     const window = crypto.randomUUID(), words: SavesState['word'][] = [], report = (error: unknown): void => { this.reports.push(String(error)) }
     const send: typeof fetch = (input, init) => {
       this.asked.push(`${init?.method} ${String(input)}`)
       return this.server.fetch(input, init)
     }
-    let view: SlotsView = { slots: [null, null, null], last: null, known: false, asking: [] }, state: SavesState = { word: 'saved', savedAt: null, failing: false }
+    let view: SlotsView = { slots: [null, null, null], last: null, known: false, waiting: [], asking: [] }, state: SavesState = { word: 'saved', savedAt: null, failing: false }
     this.tabs.set(window, disk)
     let alive = true, broken = false
     const seen: Disk = {
       edit: (player, edit) => (broken ? Promise.reject(new Error('il disco del computer è pieno')) : disk.edit(player, edit)),
       file: (save) => disk.file(save),
       setLast: (last, open) => disk.setLast(last, open),
+      enter: (who, now, open) => disk.enter(who, now, open),
     }
-    const saves = createSavesClient('marta', (news) => {
+    const saves = createSavesClient(player, (news) => {
       if (news.kind === 'slots') view = news.view
       else {
         state = news.state
@@ -95,7 +96,7 @@ export class Bench {
       }
     }, (hear) => {
       const work = new SavesProcess({
-        player: 'marta', window, disk: seen, files: this.files, report, after, site: createSiteLink('marta', send, report), now: Date.now, uuid: () => crypto.randomUUID(),
+        player, window, disk: seen, files: this.files, report, after, site: createSiteLink(player, send, report), now: Date.now, uuid: () => crypto.randomUUID(),
         windows: () => Promise.resolve(new Set([...this.tabs].flatMap(([other, where]) => (where === disk ? other : [])))), post: (message) => { if (alive) hear(message) },
       })
       return { post: (message) => { if (alive && message.kind !== 'start') work.hear(message) }, close: () => work.end() }
