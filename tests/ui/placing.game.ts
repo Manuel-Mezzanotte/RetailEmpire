@@ -177,7 +177,7 @@ test('i numeri di SC-E1: la cassa costa 600 € e arriva tra 2 ore, poi lo scaff
     await button(page, 'Costruisci').click()
     await tablet(page).getByRole('button', { name: 'Casse', exact: true }).click()
     const boxes = tablet(page).getByRole('listitem')
-    assert.deepEqual([await boxes.count(), await lines(boxes.first())], [1, ['Cassa compatta', '1 × 1', '600 €', 'Compra']])
+    assert.deepEqual([await boxes.count(), await lines(boxes.first())], [1, ['Cassa compatta', 'una fila', '600 €', 'Compra']])
     await boxes.first().getByRole('button', { name: 'Compra' }).click()
     for (const [name, col, row, wanted, left] of [['Cassa 1', 9, 9, '900 €', 'Arriva tra 2 ore'], ['Scaffale a parete piccolo 1', 2, 2, '750 €', 'Arriva tra 1 ora']] as const) {
       if (name !== 'Cassa 1') {
