@@ -75,18 +75,30 @@ export const finance = {
   },
   ledger: {
     buttons: {
-      showAll: 'Mostra: tutto',
+      showAll: 'Mostra tutto',
       show: ({ what }: { what: string }) => `Mostra: ${what}`,
     },
     words: {
       title: 'Registro',
       nothing: 'Nessun movimento.',
       all: 'Tutto',
-      day: 'Giorno',
-      hour: 'Ora',
-      what: 'Voce',
-      amount: 'Importo',
-      after: 'Saldo dopo',
+      // i tre numeri in alto, fermi mentre il resto scorre
+      gained: 'Entrate di oggi',
+      spent: 'Uscite di oggi',
+      difference: 'Differenza',
+      // i giorni, uno sotto l'altro
+      today: ({ day }: { day: number }) => `Oggi, ${weekday(day)}`,
+      day: ({ day }: { day: number }) => capital(weekday(day)),
+      // gli scontrini vicini in una riga sola, da che ora
+      receipts: ({ receipts }: { receipts: number }) => plural(receipts, '1 scontrino', `${count(receipts)} scontrini`),
+      from: ({ at }: { at: Time }) => `dalle ${hour(at)}`,
+      // il saldo dopo quel movimento
+      left: ({ after }: { after: Cents }) => `resta ${fullMoney(after)}`,
+      // sotto il nome di un arredo, e di un pezzo di muro
+      bought: 'hai comprato',
+      sold: 'hai venduto',
+      built: 'hai costruito',
+      removed: 'hai tolto',
       // al posto dell'ora, nei giorni di cui resta solo il totale di ogni voce (SO-29)
       wholeDay: 'tutto il giorno',
     },
@@ -107,10 +119,14 @@ export const finance = {
       advised: 'Consigliato',
       price: 'Prezzo',
       margin: 'Margine di un pezzo',
+      // quanto resta di un pezzo: sotto c'è la cifra
+      gain: 'guadagni',
+      lose: 'perdi',
       // la casella e i suoi due pulsanti, per chi legge ad alta voce
       priceOf: ({ product }: { product: CatalogId }) => `Prezzo: ${nameOf(product).it}`,
       less: ({ product }: { product: CatalogId }) => `Abbassa il prezzo: ${nameOf(product).it}`,
       more: ({ product }: { product: CatalogId }) => `Alza il prezzo: ${nameOf(product).it}`,
+      toAdvised: ({ product }: { product: CatalogId }) => `Torna al consigliato: ${nameOf(product).it}`,
     },
   },
 } satisfies Topic
