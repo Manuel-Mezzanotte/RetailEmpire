@@ -8,8 +8,11 @@ export interface CutOut {
   readonly ratio: number
 }
 
-/** Quante se ne tengono: tutti gli arredi e i prodotti di una schermata ci stanno più volte. La più vecchia si libera. */
-const MOST = 160
+/**
+ * Quante se ne tengono. La più vecchia si libera, quindi ci devono stare tutte quelle di una pagina: «Costruisci» scorre tutto il catalogo,
+ * che alla fine avrà trecento arredi, e liberandone una che si vede resterebbe un riquadro vuoto.
+ */
+const MOST = 700
 /** Sotto `SHADOW` è ombra, sopra `SOLID` è la cosa; ciò che sta in mezzo è il suo bordo sfumato, e resta solo se tocca la cosa. */
 const SHADOW = 200, SOLID = 235, EDGE = 130
 
