@@ -218,7 +218,7 @@ Con la partita aperta altrove, «Annulla» riporta al menu. Lo stesso fa «Lasci
 
 ## In partita
 
-**SC-28 · Lo schermo di gioco.** In alto c'è la barra dei numeri, alta 44. In basso, al centro, i pulsanti del tablet, alti 56. In basso a sinistra i comandi della vista. In mezzo non c'è niente: solo il negozio. Se il proprietario ha dei lavori in attesa, sopra i pulsanti c'è la sua lista (SC-231). `fase 1 · guida 5 e 6`
+**SC-28 · Lo schermo di gioco.** In alto c'è la barra dei numeri, alta 44. In basso, al centro, i pulsanti del tablet, alti 56. In basso a sinistra i comandi della vista. In mezzo non c'è niente: solo il negozio. Una scheda che si apre o si chiude non sposta niente: nelle finestre larghe meno di 1370 finisce sopra i pulsanti in basso, così non ne copre nessuno. Se il proprietario ha dei lavori in attesa, sopra i pulsanti c'è la sua lista (SC-231). `fase 1 · guida 5 e 6`
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -278,7 +278,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 
 **SC-38 · Mandare il proprietario.** Un clic destro breve sul pavimento lo manda lì, e un cerchietto segna il punto. Su un arredo, va alla casella libera più vicina. `fase 1 · guida 5 e 6`
 
-**SC-231 · 💡 La lista dei lavori.** Compare solo quando almeno un lavoro aspetta (PA-128). È una fila di figurine da 40, al centro, subito sopra la barra in basso; durante una posa sta sopra la barra della posa (SC-40). *Perché lì: a sinistra ci sono i comandi della vista, a destra la scheda, in alto gli avvisi. Anche piena, con undici figurine, è larga 480 e nella finestra minima ci sta in mezzo.* Con il tablet aperto non si vede. `fase 1 · dec. 75`
+**SC-231 · 💡 La lista dei lavori.** Compare solo quando almeno un lavoro aspetta (PA-128). È una fila di figurine da 40, al centro, subito sopra la barra in basso; durante una posa sta sopra la barra della posa (SC-40). *Perché lì: a sinistra ci sono i comandi della vista, a destra la scheda, in alto gli avvisi. Anche piena, con undici figurine, è larga 480: nelle finestre strette sta un poco a sinistra del mezzo, sempre fuori dal posto della scheda.* Con il tablet aperto non si vede. `fase 1 · dec. 75`
 
 ```
       ┏━━━━━━━┓┌───────┐┌───────┐┌───────┐
