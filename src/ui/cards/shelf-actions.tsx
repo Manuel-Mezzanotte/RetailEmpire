@@ -96,7 +96,8 @@ function Modules({ page, dock, chosen, onAssign, takesFocus, spotsOpen = false, 
     <>
       {waits && dock && <AtDock page={dock} />}
       {waits && dock ? <Store page={dock} /> : !spotsOpen && used.length === 0 && !assign && <NextStep icon={Plus} onClick={() => onAssign(chosen)}>{buttons.assign}</NextStep>}
-      <Actions all={[change, ...(move ? [move] : [])]} />
+      {/* «Cambia prodotto» compare da sola, quando nei moduli vuoti entra la prima merce */}
+      <Actions growing all={[change, ...(move ? [move] : [])]} />
     </>
   )
 }

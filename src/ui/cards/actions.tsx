@@ -37,14 +37,16 @@ interface ActionsProps {
   readonly all: readonly Action[]
   /** In fila, senza immagini: dove sopra ci sono già tanti ripiani, o una cassa. */
   readonly small?: boolean
+  /** Fra poco ne può comparire un'altra da sola: anche una sola è alta come due, e la scheda non si muove. */
+  readonly growing?: boolean
 }
 /** Le altre cose che si possono fare (SC-54, SC-59): tessere affiancate, larghe uguali. */
-export function Actions({ all, small = false }: ActionsProps) {
+export function Actions({ all, small = false, growing = false }: ActionsProps) {
   const shown = all.filter(({ can }) => can?.code !== 'impossible')
   if (!shown.length) return null
   return (
     <div className={cn('grid gap-2.25', ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3'][shown.length])}>
-      {shown.map((action) => <One key={action.name} action={action} small={small || shown.length === 1} />)}
+      {shown.map((action) => <One key={action.name} action={action} small={small || (shown.length === 1 && !growing)} />)}
     </div>
   )
 }

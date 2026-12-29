@@ -186,7 +186,7 @@ export const cards = {
     words: {
       name: 'Scarico',
       // nella scheda di uno scaffale del retro (ME-46)
-      waiting: ({ crates }: { crates: number }) => (crates === 0 ? 'Allo scarico non c’è niente' : `${plural(crates, '1 collo', `${count(crates)} colli`)} allo scarico`),
+      waiting: ({ crates }: { crates: number }) => `${plural(crates, '1 collo', `${count(crates)} colli`)} allo scarico`,
       // un posto senza un collo (ME-43)
       free: 'Libero',
       emptySpot: 'posto vuoto',

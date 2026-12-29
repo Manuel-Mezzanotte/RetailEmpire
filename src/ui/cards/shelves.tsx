@@ -30,6 +30,8 @@ interface ShelvesProps {
 
 /** Fino a quanti ripiani si vedono grandi, con il nome del prodotto. */
 const FEW = 2
+/** Quante lettere, fra il nome e i due numeri quando è pieno, stanno su una riga sola: «Spaghetti 100 su 100» sì, «Mozzarella 200 su 200» no. */
+const ONE_LINE = 15
 
 /** I ripiani di un arredo disegnati al loro posto, come nel negozio (SC-60); in magazzino sono i suoi moduli. */
 export function Shelves({ model, shelves, chosen = [], onChoose, onFill }: ShelvesProps) {
@@ -116,7 +118,7 @@ function Shelf({ model, number, card: { product, label, units, holds, missing },
   if (!product) {
     return (
       <li value={number} className="grid">
-        <EmptySpot label={[thing.buttons.assign, place].filter(Boolean).join(', ')} chosen={isChosen && !(isModule && onFill)} onClick={onFill ?? onChoose} className={isBig ? 'h-22 low:h-15' : 'h-11.5 gap-1.5 rounded-xl px-1.5 text-base low:h-8.75'}>{thing.buttons.assign}</EmptySpot>
+        <EmptySpot label={[thing.buttons.assign, place].filter(Boolean).join(', ')} chosen={isChosen && !(isModule && onFill)} onClick={onFill ?? onChoose} className={isBig ? 'h-22 low:h-16.5' : 'h-11.5 gap-1.5 rounded-xl px-1.5 text-base low:h-8.75'}>{thing.buttons.assign}</EmptySpot>
       </li>
     )
   }
@@ -130,7 +132,7 @@ function Shelf({ model, number, card: { product, label, units, holds, missing },
       <li value={number} className="grid">
         <ModuleTile
           picture={<Cutout model={product} />} name={name} units={units} holds={holds} chosen={isChosen} label={about} onClick={onChoose} className={isModule && label !== null ? 'low:h-19' : 'low:h-16.5'}
-          amount={<><b className={cn(units === 0 && 'text-loss')}>{count(units)}</b> {words.outOf({ holds })}</>} only={isModule && label !== null ? words.only : undefined}
+          long={name.length + 2 * count(holds).length > ONE_LINE} amount={<><b className={cn(units === 0 && 'text-loss')}>{count(units)}</b> {words.outOf({ holds })}</>} only={isModule && label !== null ? words.only : undefined}
         />
       </li>
     )

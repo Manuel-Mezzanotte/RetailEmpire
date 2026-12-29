@@ -143,7 +143,7 @@ export const cards: typeof italian = {
     },
     words: {
       name: 'Loading dock',
-      waiting: ({ crates }) => (crates === 0 ? 'Nothing at the loading dock' : `${plural(crates, '1 crate', `${count(crates)} crates`)} at the loading dock`),
+      waiting: ({ crates }) => `${plural(crates, '1 crate', `${count(crates)} crates`)} at the loading dock`,
       free: 'Free',
       emptySpot: 'empty spot',
       storing: 'You’re already taking it in.',
