@@ -33,7 +33,8 @@ export function Week({ chosen, profit, today, onDay }: WeekProps) {
   const ground = `${NAMES}px + ${(-least / whole).toFixed(4)} * ${FREE}`, heightOf = (cents: Cents): string => `${(Math.abs(cents) / whole).toFixed(4)} * ${FREE}`
   const round = (cents: Cents): string => `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${count(Math.round(Math.abs(cents) / 100))}`
   return (
-    <Picture tone={profit > 0 ? 'gain' : profit < 0 ? 'loss' : 'plain'} className="block h-full">
+    // sul rosa di un giorno in perdita il rosso e il grigio di una tessera non si leggono: qui sono quelli del vassoio
+    <Picture tone={profit > 0 ? 'gain' : profit < 0 ? 'loss' : 'plain'} className="block h-full [--color-loss:var(--color-loss-on-tray,#bc2b36)] [--color-muted-foreground:var(--color-muted-on-tray,#51648a)]">
       <div className="absolute inset-x-3.5 top-2 bottom-1.5">
         <span className={cn('absolute inset-x-0 border-t-2', profit > 0 ? 'border-[#8cc9ab]' : profit < 0 ? 'border-[#e2a3a8]' : 'border-[#a9bdcc]')} style={{ bottom: `calc(${ground})` }} />
         <ul aria-label={words.week} className="grid h-full grid-cols-7">

@@ -28,7 +28,7 @@ export function Skip({ page: { can: { skip }, skips, tasks } }: { readonly page:
   const { at, days, crates, parcels, toBuild } = chosen
   return (
     <section aria-label={words.skipTo} className="grid gap-2.5 pb-1.5">
-      <div className="mb-1.5 grid grid-cols-[repeat(4,1fr)_164px] gap-2.25">
+      <div className="mb-1.5 grid grid-cols-[repeat(4,1fr)_164px] low:grid-cols-[repeat(4,1fr)_212px] gap-2.25">
         {/* la prima è quella di apertura: qui si leggono dalla più vicina, come le lancette */}
         {skips.toReversed().map((one) => {
           const minute = minuteOf(one.at)
