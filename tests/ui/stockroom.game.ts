@@ -118,16 +118,18 @@ const MANY = ['Spaghetti', 'Penne', 'Riso', 'Farina', 'Zucchero', 'Sale', 'Aceto
 test('SC-72, SC-14: il magazzino scorre sotto la sua testata ferma, con l’ultima fila tagliata; e passando da un’altra pagina, o chiuso e riaperto, è dov’era', async () => {
   await inOrder(async (page) => {
     await order(page, MANY)
-    await resize(page, { width: 1152, height: 620 })
     await goTo(page, 'Magazzino')
     const room = tablet(page).getByText(/^Libero /), first = tiles(page).first()
     await first.waitFor()
-    const head = await where(room), at = await where(first)
     // si capisce che continua: due tessere cominciano dentro ciò che si vede, e finiscono fuori
-    assert.equal(await first.evaluate((node) => {
-      const end = (node.closest('.scrolls') as HTMLElement).getBoundingClientRect().bottom
-      return [...(node.parentElement?.children ?? [])].filter((one) => one.getBoundingClientRect().top < end - 10 && one.getBoundingClientRect().bottom > end + 1).length
-    }), 2)
+    for (const size of [{ width: 1280, height: 720 }, { width: 1152, height: 620 }]) {
+      await resize(page, size)
+      assert.equal(await first.evaluate((node) => {
+        const end = (node.closest('.scrolls') as HTMLElement).getBoundingClientRect().bottom
+        return [...(node.parentElement?.children ?? [])].filter((one) => one.getBoundingClientRect().top < end - 10 && one.getBoundingClientRect().bottom > end + 1).length
+      }), 2, `a ${size.width} × ${size.height} nessuna fila è tagliata`)
+    }
+    const head = await where(room), at = await where(first)
     await first.hover()
     await page.mouse.wheel(0, 130)
     await page.waitForFunction(() => document.querySelector('[role=dialog] .scrolls')?.scrollTop === 130)

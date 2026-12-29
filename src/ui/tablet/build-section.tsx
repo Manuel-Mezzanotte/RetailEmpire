@@ -98,7 +98,7 @@ function BuildTile({ picture, name, about, price, isShort = false, children, onO
   // nella finestra larga ci sta anche «Scaffale industriale piccolo» scritto normale
   const title = <ShortName most={25} className="min-[1400px]:[font-family:inherit]">{name}</ShortName>
   return (
-    <li className="tile grid grid-rows-[140px_auto_auto_44px] gap-1.75 p-2 pb-3 leading-[1.15] low:grid-rows-[96px_auto_auto_44px]">
+    <li className="tile grid grid-rows-[140px_auto_auto_44px] gap-1.75 p-2 pb-3 leading-[1.15] middling:grid-rows-[112px_auto_auto_44px] low:grid-rows-[96px_auto_auto_44px]">
       {picture}
       <div className="min-w-0 px-1.25 text-lg leading-[1.15]">
         {onOpen ? (

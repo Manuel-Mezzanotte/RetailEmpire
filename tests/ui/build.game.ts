@@ -79,7 +79,7 @@ test('SC-72, SC-09: gli arredi si scorrono, con la rotella e con i tasti; niente
     assert.deepEqual([await tablet(page).getByText(/^\d+ \/ \d+$/).count(), await tablet(page).getByRole('button', { name: /Pagina/ }).count()], [0, 0])
     assert.equal(await tablet(page).locator('input, select, textarea, [role=combobox], [role=checkbox], [role=switch], [role=slider]').count(), 0)
     // si capisce che continua: una tessera comincia dentro ciò che si vede e finisce fuori
-    for (const size of [{ width: 1152, height: 620 }, { width: 1440, height: 900 }]) {
+    for (const size of [{ width: 1152, height: 620 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
       await resize(page, size)
       const cut = await boxes(page).first().evaluate((node) => {
         const end = (node.closest('.scrolls') as HTMLElement).getBoundingClientRect().bottom

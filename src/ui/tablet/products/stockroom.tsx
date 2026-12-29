@@ -52,7 +52,7 @@ export function Stockroom({ inRacks }: { readonly inRacks: boolean }) {
 function GoodsTile({ goods: { product, stockroom, dock, coming } }: { readonly goods: StockroomGoods }) {
   const { controls } = useShop(), language = useLanguage(), { buttons, words } = useTexts(tablet).products
   return (
-    <TileButton onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, buttons.stockroom)} className="grid h-37.5 w-full grid-cols-[104px_minmax(0,1fr)] gap-3.5 p-2.25 pb-2.75 low:h-29">
+    <TileButton onClick={() => controls.go({ to: 'products', at: { page: { of: product } } }, buttons.stockroom)} className="grid h-37.5 w-full grid-cols-[104px_minmax(0,1fr)] gap-3.5 p-2.25 pb-2.75 middling:h-33 low:h-29">
       <Miniature model={product} className="h-full" />
       <span className="flex min-w-0 flex-col justify-between py-1 pr-1.5">
         <b className="strong truncate text-[21px] leading-tight">{nameOf(product)[language]}</b>
