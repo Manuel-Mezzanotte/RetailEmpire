@@ -35,9 +35,9 @@ function read(card: ReactElement): { readonly buttons: readonly string[]; readon
 
 const shelf = (restock: Reason | null, takeBack: Reason | null): ShelfCard => ({ product: 'butter', label: 'butter', units: 3, holds: 20, missing: false, can: { restock, assign: null, free: null, takeBack } })
 const onShelf = (restock: Reason | null, takeBack: Reason | null) => <ShelfActions page={{ id: 7, model: 'wall-shelf-small', number: 1, shelves: [shelf(restock, takeBack)] }} chosen={[1]} onAssign={() => undefined} takesFocus={false} />
-const checkout = (serve: Reason | null, restock: Reason | null) => <CheckoutActions page={{
+const checkout = (serve: Reason | null, restock: Reason | null, missing = false) => <CheckoutActions page={{
   page: 'checkout', at: 0, id: 1, model: 'checkout-compact', number: 1, says: { code: 'nothing.missing' }, coming: false, serves: null, waiting: 2, waited: null, receipts: 0, paid: 60_000, resale: 18_000,
-  shelves: [{ product: 'paper-bags', label: 'paper-bags', units: 40, holds: 500, missing: false, can: { restock, assign: { code: 'impossible' }, free: { code: 'impossible' }, takeBack: { code: 'impossible' } } }], can: { serve, move: null, sell: null },
+  shelves: [{ product: 'paper-bags', label: 'paper-bags', units: missing ? 0 : 40, holds: 500, missing, can: { restock, assign: { code: 'impossible' }, free: { code: 'impossible' }, takeBack: { code: 'impossible' } } }], can: { serve, move: null, sell: null },
 } satisfies CheckoutPage} />
 const dock = (store: Reason | null) => <Store page={{ page: 'dock', at: 0, crates: [], coming: false, can: { store } } as unknown as DockPage} />
 
@@ -55,4 +55,12 @@ test('PA-128: con dieci lavori in attesa il pulsante tiene il suo nome, è spent
   assert.deepEqual(read(onShelf(FULL, FULL)), { buttons: ['Rifornisci, spento', 'Cambia prodotto', 'Riporta in magazzino, spento [La lista è piena]'], why: ['La lista è piena'] })
   assert.deepEqual(read(checkout(FULL, FULL)), { buttons: ['Servi, spento', 'Rifornisci, spento [La lista è piena]'], why: ['La lista è piena'] })
   assert.deepEqual(read(dock(FULL)), { buttons: ['Porta in magazzino, spento'], why: ['La lista è piena'] })
+})
+
+test('SC-59, CL-160: con la fila e senza buste il pulsante blu è uno solo, «Rifornisci»; «Servi» sta in fila con gli altri', () => {
+  const blue = (card: ReactElement): string[] => [...renderToStaticMarkup(<ShopContext value={SHOP}>{card}</ShopContext>).matchAll(/<button([^>]*)>(.*?)<\/button>/g)]
+    .filter(([, about]) => / class="(?:[^"]* )?main /.test(about)).map(([, , inside]) => inside.replace(/<[^>]*>/g, ''))
+  assert.deepEqual(blue(checkout(null, null)), ['Servi'])
+  assert.deepEqual(blue(checkout(null, null, true)), ['Rifornisci'])
+  assert.deepEqual(read(checkout(null, null, true)).buttons, ['Rifornisci', 'Servi'])
 })

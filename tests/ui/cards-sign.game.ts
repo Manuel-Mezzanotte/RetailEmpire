@@ -106,8 +106,10 @@ test('SC-64, PA-30: il nome nuovo si legge nel menu delle partite, e dopo la ric
     await field(page).fill('L’Emporio di Zoè')
     await button(page, 'Fatto').click()
     await card(page).waitFor({ state: 'detached' })
-    // la scheda si chiude subito: chi nasconde la pagina ci mette di più di quanto ci mettano le regole a rispondere
-    assert.equal(await nameNow(page), 'L\'Emporio di Zoè')
+    // la scheda si chiude subito, e che c'è da salvare la pagina lo sa quando le regole hanno risposto: allora riaprendola c'è il nome nuovo
+    await openSign(page, cell(11.5, 11.9))
+    assert.equal(await field(page).inputValue(), 'L\'Emporio di Zoè')
+    await button(page, 'Chiudi').click()
     const saved = nextSave(page)
     await show(page, false)
     await saved
