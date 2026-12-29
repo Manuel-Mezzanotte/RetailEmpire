@@ -131,7 +131,7 @@ test('PA-119, CL-143 e SC-59: una partita salvata a metà di uno scontrino, ment
   })
 })
 
-test('SC-35: a puntatore fermo su uno scaffale o su una cassa, il numero accanto cambia con ciò che succede', { todo: 'prova-giro-3-a.md, 1' }, async () => {
+test('SC-35: a puntatore fermo su uno scaffale o su una cassa, il numero accanto cambia con ciò che succede', async () => {
   const { state, ids } = furnishedShop(8, ...FULL, ['checkout-compact', 8, 9, 1, ['paper-bags', 60]]), till = ids[5]
   await playing(state, async (page) => {
     const { twins } = await watched(page, state), label = page.locator('.pointer-events-none.absolute.w-max')

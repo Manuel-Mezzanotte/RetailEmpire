@@ -134,7 +134,7 @@ test('ME-24, ME-25, ME-34, ME-35, SC-59 e SC-78: in inglese, un ordine che ci st
 
     now = await twins.until('il camion è fermo, e non scende più niente', (at) => at.truck.doing === 'here' && at.dock.every(Boolean) && aboard(at) === 80)
     assert.deepEqual([crates(now), goods(now)], [[...Array.from({ length: 4 }, () => 'fresh-milk 24'), 'rice 10', 'rice 10'], all])
-    const truck = async (): Promise<string[]> => (await twins.click(null, [seenAt(page, 22, 10, 1.6)], 'Truck')).read
+    const truck = async (): Promise<string[]> => (await twins.click('Truck', [seenAt(page, 22, 10, 1.6)], 'Truck')).read
     const dock = async (): Promise<string[]> => (await twins.click('Loading dock', [[18, 9], [18, 10], [19, 9]].map(([col, row]) => seenAt(page, col, row, 0.05)), 'Loading dock')).read
     assert.deepEqual((await truck()).slice(0, 2), ['Truck', '8 crates are still on board: there’s no room.'])
     assert.match((await dock())[1], /^8 crates are still on the truck: /)

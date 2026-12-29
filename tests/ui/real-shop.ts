@@ -48,8 +48,8 @@ export const playing = (game: string | State, run: (page: Page) => Promise<void>
   withPage(`/dev/ui/shop?rules=real&world=real${typeof game === 'string' ? `&game=${game}` : ''}`, async (page) => {
     if (typeof game !== 'string') await page.evaluate((text) => {
       const send = Worker.prototype.postMessage as (this: Worker, message: unknown, give?: unknown) => void
-      Worker.prototype.postMessage = function (this: Worker, message: { readonly kind?: string }, give?: unknown) {
-        if (message.kind !== 'open') return send.call(this, message, give)
+      Worker.prototype.postMessage = function (this: Worker, message: { readonly kind?: string } | null, give?: unknown) {
+        if (message?.kind !== 'open') return send.call(this, message, give)
         send.call(this, { kind: 'open', start: null, saved: new TextEncoder().encode(text) })
       }
     }, JSON.stringify({ ...pack(game), page: null }))
@@ -92,7 +92,11 @@ export class Twins {
   /** Le due partite, adesso, sono la stessa. Dà quella del browser, com'è salvata e riaperta. */
   async same(what: string): Promise<State> {
     const saved = await savedNow(this.page), { now } = unpack(saved)
-    if (now > this.here.now) this.on.pass(now)
+    if (now > this.here.now) {
+      this.on.pass(now)
+      // nel browser il tempo l'ha fermato la pausa, che è un comando: dopo ogni comando si guarda che cosa non va, anche a metà di un minuto
+      assert.ok(apply(this.here, { do: 'time.pause', on: true }).ok)
+    }
     assert.deepEqual(rulesOf(saved), rulesOf(JSON.parse(JSON.stringify(pack(this.here))) as SavedGame), `${what}: nel browser è un’altra partita`)
     return this.here
   }
@@ -157,7 +161,9 @@ export class Twins {
   }
   /** La scheda di sé stessi: sopra le persone non c'è mai scritto niente (AS-83). */
   async owner(english = false): Promise<string[]> {
-    const { page } = this, owner = this.here.people.find(({ kind }) => kind === 'owner') ?? assert.fail(), [col, row] = inLot(owner.cell), { x, y } = seenAt(page, col, row, 0.8)
+    const { page } = this, { cell, from, since } = this.here.people.find(({ kind }) => kind === 'owner') ?? assert.fail(), [col, row] = inLot(cell), [wasCol, wasRow] = inLot(from ?? cell)
+    // fermato a metà di un passo, che dura 0,4 minuti, lo si vede fra le due caselle
+    const left = from === null ? 0 : Math.max(0, 1 - (this.here.now - since) / 400), { x, y } = seenAt(page, col + (wasCol - col) * left, row + (wasRow - row) * left, 0.8)
     await this.nothingOpen()
     await page.mouse.move(x + 6, y + 6)
     await page.mouse.move(x, y)
