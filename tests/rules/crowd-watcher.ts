@@ -46,8 +46,7 @@ export class CrowdWatcher {
   private readonly hours: { week: State['shop']['week']; started: boolean; open: boolean; byHand: boolean; waiting: boolean }
 
   /** Si comincia da un negozio senza clienti, appena nato o appena preparato, prima del primo scontrino. */
-  /** `forgives`: lascia passare chi arriva e sceglie una cassa senza buste quando non ce n'è una servita (prova-giro-3-giornata-b.md, 1). Corretto quello, si toglie. */
-  constructor(readonly state: State, private readonly about = '', private readonly forgives = true) {
+  constructor(readonly state: State, private readonly about = '') {
     assert.equal(state.people.filter(({ kind }) => kind === 'customer').length, 0)
     this.start = { xp: state.growth.xp }
     this.from = state.now
@@ -106,7 +105,7 @@ export class CrowdWatcher {
     this.arrivals()
     for (const person of state.people) if (person.kind === 'customer') this.customer(person, old.people.find(({ id }) => id === person.id))
     for (const gone of old.people) if (!state.people.some(({ id }) => id === gone.id)) this.gone(gone)
-    this.places()
+    this.together()
     this.tills()
     this.account()
     if (state.now > old.now) this.shaken = false
@@ -190,7 +189,7 @@ export class CrowdWatcher {
     for (const hope of mine) {
       if (!this.photo || this.photo.asked.size === 0) this.photo = this.picture()
       const list = wantsOf(state.seed, hope, this.photo.asked, this.photo.shown), person = born.find(({ visit }) => visit!.group === hope.group && visit!.day === hope.day)
-      if (!list.some((product) => agrees(state.seed, hope, product))) {
+      if (!list.some(({ product }) => agrees(state.seed, hope, product))) {
         this.right(!person, list.length === 0 ? 'non gli serviva niente, e viene lo stesso' : 'non prenderebbe niente, e viene lo stesso', hope, list)
         this.count(list.length === 0 ? 'resta a casa: niente gli serve' : 'resta a casa: troppo caro')
         continue
@@ -198,7 +197,7 @@ export class CrowdWatcher {
       // nello stesso istante in cui si apre o si chiude vale quello che è successo prima
       if (!person && changes) continue
       if (!person) return this.wrong('doveva arrivare, e non c’è', hope, list)
-      this.right(seenAs(person.visit!.list.map(({ product }) => product)) === seenAs(list) && person.visit!.list.every(({ units }) => units === 1), 'ha un’altra lista', person.visit!.list, list)
+      this.right(seenAs(person.visit!.list.map(({ product, units }) => ({ product, units }))) === seenAs(list), 'ha un’altra lista', person.visit!.list, list)
       this.right(person.look === hope.group % 20, 'non è il suo turno di aspetto', person.look, hope)
       const at = inLot(person.from ?? person.cell), least = Math.min(...DOORS.map((door) => this.roads.steps(door, STREET, 'customer')))
       this.right(at[1] === CURB && Math.min(...DOORS.map((door) => this.roads.steps(door, [at], 'customer'))) === least, 'non compare dove un ingresso è più vicino', at)
@@ -217,7 +216,7 @@ export class CrowdWatcher {
     if (before) this.ended(person, before)
     if (person.gesture && this.isNow(person.since) && seenAs(person.gesture) !== seenAs(before?.gesture ?? null)) this.began(person)
     // CL-58 e CL-59: il ripiano a cui va
-    if (visit.aim && this.isNow(visit.aim.since) && seenAs(visit.aim) !== seenAs(before?.visit?.aim ?? null)) this.chose(person)
+    if (visit.aim && seenAs(visit.aim) !== seenAs(before?.visit?.aim ?? null)) this.chose(person)
     if (visit.leaving) this.right(visit.aim === null && !line, 'se ne va, e cerca ancora qualcosa', visit)
     else if (visit.list.every(({ went }) => went !== null)) this.right(line !== undefined || visit.taken.length === 0 && person.wake !== null, 'ha finito l’elenco e non va da nessuna parte', visit)
     // nessuno resta fermo per sempre: solo chi è in fila al suo posto, o chi sta pagando, può non avere una sveglia
@@ -255,10 +254,9 @@ export class CrowdWatcher {
     }
     if (line) return
     if (visit.aim) {
-      const places = this.placesOf(visit.aim), place = visit.aim.place === null ? null : inLot(visit.aim.place)
+      const places = this.placesOf(visit.aim)
       this.right(places.some((one) => same(one, goal)), 'non va davanti al suo ripiano', { from, goal, places })
-      if (place) this.right(same(place, goal), 'non va al posto che ha prenotato', place, goal)
-      else this.right(this.roads.steps(from, [goal], 'customer') === this.roads.steps(from, places, 'customer') && this.roads.steps(from, places, 'customer') > 3, 'non va al posto più vicino, o non l’ha prenotato', { from, goal, places })
+      this.right(this.roads.steps(from, [goal], 'customer') === this.roads.steps(from, places, 'customer'), 'non va al posto più vicino', { from, goal, places })
     } else this.right(goal[1] === 11 && !indoors(from), 'non sa dove andare, e cammina', person)
     this.count('passo')
   }
@@ -279,20 +277,23 @@ export class CrowdWatcher {
     this.count('sceglie un ripiano')
   }
 
-  /** CL-51, CL-59, CL-60, CL-61, CL-149: che cosa comincia a fare, e quanto dura. */
+  /** CL-12, CL-51, CL-59, CL-60, CL-61, CL-149: che cosa comincia a fare, quanti ne prende, e quanto dura. */
   private began(person: PersonState): void {
     const gesture = person.gesture!, visit = person.visit!, at = inLot(person.cell), lasts = person.wake! - person.since, whose = { group: visit.group, day: visit.day }
     if (gesture.kind === 'pick' || (gesture.kind === 'miss' && gesture.place)) {
-      const { furniture, shelf } = gesture.place!, piece = this.pieceOf(furniture), left = Math.max(...[this.state, this.old].map((when) => this.leftFor({ furniture, shelf }, gesture.product, person, when)))
+      const { furniture, shelf } = gesture.place!, piece = this.pieceOf(furniture), lefts = [this.state, this.old].map((when) => this.leftFor({ furniture, shelf }, gesture.product, person, when))
+      const wants = visit.list.find(({ product }) => product === gesture.product)?.units ?? 0
       this.right(this.placesOf({ furniture, shelf }).some((one) => same(one, at)), 'non è davanti al ripiano', at, gesture)
       this.right(visit.list.some(({ product, went }) => product === gesture.product && went === null), 'non lo stava cercando', gesture, visit.list)
       if (gesture.kind === 'pick') {
-        this.right(left >= 1 && gesture.units === 1, 'ne prende uno che non c’è', gesture, left)
+        this.right(gesture.units >= 1 && lefts.some((left) => gesture.units === Math.min(wants, left)), 'non ne prende quanti ne vuole, o quanti ce ne sono', gesture, wants, lefts)
         this.right(agrees(this.state.seed, whose, gesture.product) && gesture.price === SOLD[gesture.product][0], 'lo prende, ma per lui è troppo caro o il prezzo è un altro', gesture)
-        this.right(lasts === (MODELS[piece.model].doors ? 3 : 1.5) * MIN, 'prende in un altro tempo', lasts, piece.model)
+        this.right(lasts === ((MODELS[piece.model].doors ? 3 : 1.5) + 0.25 * (gesture.units - 1)) * MIN, 'prende in un altro tempo', lasts, piece.model, gesture.units)
+        if (gesture.units > 1) this.count('ne prende due')
+        else if (wants > 1) this.count('ne voleva due, e ne resta uno')
       } else {
-        const wanted: Went = agrees(this.state.seed, whose, gesture.product) ? 'missing' : 'without', empty = Math.min(...[this.state, this.old].map((when) => this.leftFor({ furniture, shelf }, gesture.product, person, when))) < 1
-        this.right(gesture.went === 'missing' ? empty : gesture.went === wanted, 'si accorge di un’altra cosa', gesture, wanted, left)
+        const wanted: Went = agrees(this.state.seed, whose, gesture.product) ? 'missing' : 'without', empty = Math.min(...lefts) < 1
+        this.right(gesture.went === 'missing' ? empty : gesture.went === wanted, 'si accorge di un’altra cosa', gesture, wanted, lefts)
         this.right(lasts === MIN, 'accorgersene dura un minuto', lasts)
       }
       this.count(gesture.kind === 'pick' ? 'prende' : gesture.went === 'missing' ? 'manca, davanti' : 'ne fa a meno')
@@ -300,23 +301,19 @@ export class CrowdWatcher {
       const others = visit.list.filter(({ product, went }) => product !== gesture.product && went === null && this.shelvesOf(product).length > 0)
       this.right(gesture.went === 'missing' && this.shelvesOf(gesture.product).length === 0 && others.length === 0 && indoors(at) && lasts === MIN, 'senza un ripiano: lo cerca per ultimo, dentro, e in un minuto', gesture, visit.list, at)
       this.count('manca, senza ripiano')
-    } else if (gesture.kind === 'wait') {
-      const places = this.placesOf(gesture.place), taken = (when: Copy | State): boolean => places.every((one) => when.people.some(({ id, visit: its }) => id !== person.id && its?.aim?.place != null && same(inLot(its.aim.place), one)))
-      this.right(taken(this.state) || taken(this.old), 'aspetta, e c’è un posto libero', gesture, places)
-      this.count('aspetta un posto')
     }
   }
 
   /** ME-05, CL-62, CL-64, CL-97: che cosa cambia quando ha finito un gesto, o la lista. */
   private ended(person: PersonState, before: PersonState): void {
     const visit = person.visit!, was = before.visit!, { gesture } = before, isOver = this.isNow(before.wake)
-    if (gesture && gesture.kind !== 'wait' && gesture.kind !== 'pay' && person.gesture !== null && seenAs(gesture) === seenAs(person.gesture)) return
+    if (gesture && gesture.kind !== 'pay' && person.gesture !== null && seenAs(gesture) === seenAs(person.gesture)) return
     if (gesture?.kind === 'pick' && isOver) {
-      this.right(visit.taken.length === was.taken.length + 1 && seenAs(visit.taken.at(-1)) === seenAs({ product: gesture.product, units: 1, price: SOLD[gesture.product][0] }), 'finito di prendere, non ce l’ha', visit)
+      this.right(visit.taken.length === was.taken.length + 1 && seenAs(visit.taken.at(-1)) === seenAs({ product: gesture.product, units: gesture.units, price: SOLD[gesture.product][0] }), 'finito di prendere, non ce l’ha', visit)
       this.right(visit.list.find(({ product }) => product === gesture.product)!.went === 'taken', 'l’ha preso, e lo cerca ancora', visit.list)
     } else this.right(visit.taken.length === was.taken.length, 'ha preso qualcosa da solo', visit.taken, was.taken)
     if (gesture?.kind === 'miss' && isOver) this.right(visit.list.find(({ product }) => product === gesture.product)!.went === gesture.went, 'non se ne ricorda', visit.list)
-    if (gesture && !isOver && person.gesture === null && gesture.kind !== 'pay' && gesture.kind !== 'wait') this.right(this.shaken || this.state.shop.state !== this.old.shop, 'smette a metà, e non è cambiato niente', before, person)
+    if (gesture && !isOver && person.gesture === null && gesture.kind !== 'pay') this.right(this.shaken || this.state.shop.state !== this.old.shop, 'smette a metà, e non è cambiato niente', before, person)
     if (gesture && !isOver && person.gesture === null) this.count('smette a metà')
     // se ne va senza niente: una causa sola, quella dell'articolo più in alto che mancava; se ne ha fatto a meno di tutti, è il prezzo
     if (visit.leaving && !was.leaving && visit.taken.length === 0 && visit.list.every(({ went }) => went !== null)) {
@@ -332,13 +329,14 @@ export class CrowdWatcher {
     this.count('è uscito')
   }
 
-  /** CL-60: un posto è di uno solo, e nessuno aspetta se ce n'è uno libero. */
-  private places(): void {
-    const held = this.customers().flatMap(({ visit }) => (visit!.aim?.place == null ? [] : [visit!.aim.place]))
-    this.right(new Set(held).size === held.length, 'due clienti hanno lo stesso posto', held)
-    for (const person of this.customers()) if (person.gesture?.kind === 'wait') {
-      const free = this.placesOf(person.gesture.place).filter((one) => !held.some((cell) => same(inLot(cell), one)))
-      this.right(free.length === 0 || this.shaken, 'aspetta un posto che è libero', person, free)
+  /** CL-60, CL-78: davanti a un ripiano nessuno aspetta, neanche se lì c'è già qualcuno. */
+  private together(): void {
+    const picking = new Set<number>()
+    for (const { from, cell, gesture, visit } of this.customers()) {
+      if (from !== null || !visit!.aim || !this.placesOf(visit!.aim).some((one) => same(one, inLot(cell)))) continue
+      this.right(gesture !== null || this.shaken, 'è davanti al suo ripiano, e aspetta', visit)
+      if (gesture?.kind === 'pick' && picking.has(cell)) this.count('prendono insieme')
+      if (gesture?.kind === 'pick') picking.add(cell)
     }
   }
 
@@ -364,10 +362,10 @@ export class CrowdWatcher {
         if (!was) this.rightTill(person, till, tills)
       }
       this.served(till, first)
-      // CL-90 e CL-160: chi aspetta fermo a una cassa chiusa va a quella che apre; resta solo chi sta già pagando
-      if (!this.isOpen(till, state) && tills.some((other) => this.isOpen(other, state))) {
+      // CL-90 e CL-160: chi aspetta fermo a una cassa chiusa va a quella che apre, o almeno a una che ha le buste; resta solo chi sta già pagando
+      if (tills.some((other) => this.rankOf(other, state) < this.rankOf(till, state))) {
         const paying = state.people.flatMap(({ gesture }) => (gesture?.kind === 'scan' ? [gesture.customer] : []))
-        this.right(queue.every(({ id, from, wake }) => paying.includes(id) || from !== null || wake !== null), 'aspetta a una cassa chiusa, e ce n’è una aperta', people)
+        this.right(queue.every(({ id, from, wake }) => paying.includes(id) || from !== null || wake !== null), 'aspetta a una cassa chiusa, e ce n’è una migliore', people)
         this.count('lascia una cassa chiusa')
       }
     }
@@ -387,8 +385,8 @@ export class CrowdWatcher {
   private rightTill(person: PersonState, chosen: FurnitureState, tills: readonly FurnitureState[]): void {
     const from = inLot(person.from !== null && this.isNow(person.since) ? person.from : person.cell)
     const right = [this.state, this.old].some((when) => {
-      const ways = tills.map((till) => ({ till, open: this.isOpen(till, when), bags: this.bagsIn(till, when) > 0, steps: this.roads.steps(from, [this.frontOf(till)], 'customer') }))
-      const among = [ways.filter((way) => way.open), this.forgives ? [] : ways.filter((way) => way.bags), ways].find((some) => some.length > 0)!
+      const ways = tills.map((till) => ({ till, rank: this.rankOf(till, when), steps: this.roads.steps(from, [this.frontOf(till)], 'customer') }))
+      const among = ways.filter(({ rank }) => rank === Math.min(...ways.map((way) => way.rank)))
       return among.some(({ till, steps }) => till.id === chosen.id && steps === Math.min(...among.map((way) => way.steps)))
     })
     this.right(right, 'va a un’altra cassa', from, chosen.id)
@@ -396,11 +394,15 @@ export class CrowdWatcher {
   }
   private bagsIn(till: FurnitureState, when: Copy | State): number { return when.furniture.find(({ id }) => id === till.id)?.shelves[0].units ?? 0 }
   private isOpen(till: FurnitureState, when: Copy | State): boolean {
-    return this.bagsIn(till, when) > 0 && when.tasks.some(({ work }) => work.kind === 'serve' && work.station === till.id)
+    return this.bagsIn(till, when) > 0 && this.doing(when).some(({ work }) => work.kind === 'serve' && work.station === till.id)
   }
+  /** Quale viene prima: 0 una aperta, 1 una che ha le buste, 2 una che non ne ha più. */
+  private rankOf(till: FurnitureState, when: Copy | State): number { return this.isOpen(till, when) ? 0 : this.bagsIn(till, when) > 0 ? 1 : 2 }
+  /** PA-32: ciò che ognuno sta facendo è il primo della sua lista. Gli altri lavori aspettano, e non contano. */
+  private doing({ tasks }: Copy | State): State['tasks'] { return tasks.filter((task) => tasks.find(({ who }) => who === task.who) === task) }
   /** PA-34: se c'è chi serve, delle buste, e il primo è al suo posto, lo si sta servendo. */
   private served(till: FurnitureState, first: PersonState | undefined): void {
-    const { state } = this, task = state.tasks.find(({ work }) => work.kind === 'serve' && work.station === till.id), cashier = state.people.find(({ id }) => id === task?.who)
+    const { state } = this, task = this.doing(state).find(({ work }) => work.kind === 'serve' && work.station === till.id), cashier = state.people.find(({ id }) => id === task?.who)
     if (!cashier || !first || first.from !== null || first.wake !== null && first.gesture === null && this.isNow(first.wake)) return
     const [behind] = this.behind(till)
     if (cashier.from === null && cashier.wake === null && same(inLot(cashier.cell), behind) && same(inLot(first.cell), this.frontOf(till)) && till.shelves[0].units > 0) {
@@ -414,9 +416,9 @@ export class CrowdWatcher {
     const now = state.people.find(({ id }) => id === cashier.id)
     if (!this.isNow(cashier.wake)) { this.right(seenAs(now?.gesture) === seenAs(gesture) && now?.wake === cashier.wake, 'uno scontrino cominciato non si finisce (PA-33)', cashier, now); return }
     const was = old.people.find(({ id }) => id === gesture.customer)!, customer = state.people.find(({ id }) => id === gesture.customer), taken = was.visit!.taken
-    const row = state.money.rows.filter(({ kind, at }) => kind === 'sale' && this.isNow(at)).find(({ about }) => about === gesture.checkout), pieces = taken.length
+    const row = state.money.rows.filter(({ kind, at }) => kind === 'sale' && this.isNow(at)).find(({ about }) => about === gesture.checkout), pieces = taken.reduce((sum, { units }) => sum + units, 0)
     const before = old.furniture.find(({ id }) => id === gesture.checkout)!.shelves[0].units, bags = Math.min(before, Math.ceil(pieces / 10))
-    const income = taken.reduce((sum, { product }) => sum + SOLD[product][0], 0), goods = taken.reduce((sum, { product }) => sum + PRODUCTS[product].cost, 0), cost = bags * PRODUCTS[BAGS].cost
+    const income = taken.reduce((sum, { product, units }) => sum + units * SOLD[product][0], 0), goods = taken.reduce((sum, { product, units }) => sum + units * PRODUCTS[product].cost, 0), cost = bags * PRODUCTS[BAGS].cost
     if (!row) return this.wrong('ha pagato, e non c’è lo scontrino', gesture)
     this.right(row.amount === income && row.profit === income - goods - cost, 'lo scontrino dice un’altra cifra (CL-64, SO-17)', row, { income, goods, cost })
     this.right(seenAs(row.lines) === seenAs([...taken, { product: BAGS, units: bags, price: 0 }]), 'sullo scontrino c’è altro (CL-159)', row.lines, taken)
@@ -449,7 +451,10 @@ export class CrowdWatcher {
   private pieceOf(id: Id): FurnitureState { return this.state.furniture.find((one) => one.id === id) ?? this.wrong('un arredo che non c’è', id) }
   private isFull(at: Cell): boolean { return this.state.furniture.some(({ model, place, state: stage }) => stage !== 'ghost' && model in MODELS && Array.from({ length: MODELS[model].wide }, (_, i): Cell => (place.facing % 2 === 0 ? [place.col - 48 + i, place.row - 66] : [place.col - 48, place.row - 66 + i])).some((one) => same(one, at))) }
   private placed({ model, place }: FurnitureState): { readonly model: CatalogId; readonly spot: Spot } { return { model, spot: [place.col - 48, place.row - 66, place.facing] } }
-  private map(): Roads { return new Roads(this.state.furniture.filter(({ model, state: stage }) => stage !== 'ghost' && model in MODELS).map((one) => this.placed(one))) }
+  private map(): Roads {
+    const there = this.state.furniture.filter(({ model, state: stage }) => stage !== 'ghost' && model in MODELS)
+    return new Roads(there.map((one) => this.placed(one)), there.filter(({ model, state: stage }) => model === CHECKOUT && stage === 'ready').map((one) => this.placed(one)))
+  }
   /** PA-124: le caselle della sala da cui si arriva a quel ripiano. */
   private placesOf({ furniture, shelf }: { readonly furniture: Id; readonly shelf: number }): readonly Cell[] {
     const piece = this.state.furniture.find(({ id }) => id === furniture)
@@ -472,7 +477,7 @@ export class CrowdWatcher {
   private leftFor({ furniture, shelf }: { readonly furniture: Id; readonly shelf: number }, product: CatalogId, person: PersonState, when: Copy | State): number {
     const spot = when.furniture.find(({ id }) => id === furniture)?.shelves[shelf - 1]
     if (spot?.product !== product) return 0
-    return spot.units - when.people.filter(({ id, gesture }) => id !== person.id && gesture?.kind === 'pick' && gesture.place.furniture === furniture && gesture.place.shelf === shelf).length
+    return spot.units - when.people.reduce((sum, { id, gesture }) => sum + (id !== person.id && gesture?.kind === 'pick' && gesture.place.furniture === furniture && gesture.place.shelf === shelf ? gesture.units : 0), 0)
   }
   private picture(): NonNullable<CrowdWatcher['photo']> {
     const asked = new Set(Object.keys(SOLD).filter((product) => this.families.has(SOLD[product][1])))

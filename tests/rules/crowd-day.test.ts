@@ -69,7 +69,7 @@ test('CL-143 e SV-01: salvata e riaperta a ogni sveglia di due ore piene, la par
     advance(copy, state.now)
     assert.deepEqual(copy, reopened(state), `riaperta mezzo minuto prima delle ${state.now}`)
   }
-  assert.deepEqual([...doing].sort(), ['cammina', 'fermo', 'miss', 'pay', 'pick', 'wait'])
+  assert.deepEqual([...doing].sort(), ['cammina', 'fermo', 'miss', 'pay', 'pick'])
 })
 
 test('CL-17, CL-39, CL-134, PA-66, PA-67, PA-69 e PA-70: aperta e chiusa a mano tutto il giorno, anche con la gente dentro: chi ha già qualcosa va a pagare, gli altri se ne vanno, e chi ha trovato chiuso ritenta una volta sola', () => {
@@ -114,8 +114,8 @@ test('ME-05, CL-59 e CL-60: con un pezzo solo per ripiano e la gente di mezz’o
   assert.ok(missed >= 50, `${missed} arrivati tardi`)
 })
 
-test('CL-160: di due casse dove non serve nessuno, chi arriva non sceglie quella senza buste', { todo: 'prova-giro-3-giornata-b.md, 1' }, () => {
-  const { state, ids } = furnishedShop(97, ...FULL, ['checkout-compact', 9, 9, 1, ['paper-bags', 0]], ['checkout-compact', 12, 6, 0, ['paper-bags', 200]]), { watcher, give } = watched(state, ids, new CrowdWatcher(state, 'due casse', false))
+test('CL-160: di due casse dove non serve nessuno, chi arriva non sceglie quella senza buste', () => {
+  const { state, ids } = furnishedShop(97, ...FULL, ['checkout-compact', 9, 9, 1, ['paper-bags', 0]], ['checkout-compact', 12, 6, 0, ['paper-bags', 200]]), { watcher, give } = watched(state, ids, new CrowdWatcher(state, 'due casse'))
   give({ do: 'shop.open' })
   watcher.pass(5 * 60)
   assert.deepEqual(state.lines.map(({ checkout }) => checkout), [ids[5]])

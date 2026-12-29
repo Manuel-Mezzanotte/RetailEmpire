@@ -5,15 +5,18 @@ import type { CatalogId, Cents, Id } from '../../src/shared/basics'
 
 /** Un minuto di gioco, e un giorno. */
 export const MIN = 1_000, DAY = 1_440 * MIN
-/** Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv. */
+/**
+ * Il prezzo consigliato in centesimi, il reparto (P dispensa, F banco frigo) e la richiesta, da docs/catalogo/prodotti.csv. L'olio non c'è:
+ * si compra dalla fase 2, e i clienti lo chiedono solo a chi ne ha ancora (decisione 83; leftovers.test.ts).
+ */
 export const SOLD: Readonly<Record<CatalogId, readonly [price: Cents, aisle: 'P' | 'F', demand: 3 | 2 | 1]>> = {
-  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2], 'olive-oil': [890, 'P', 2],
+  spaghetti: [140, 'P', 3], penne: [110, 'P', 3], rice: [300, 'P', 3], flour: [130, 'P', 2], sugar: [150, 'P', 2], salt: [90, 'P', 2],
   vinegar: [190, 'P', 1], polenta: [230, 'P', 1], couscous: [260, 'P', 1],
   'fresh-milk': [160, 'F', 3], 'lactose-free-milk': [210, 'F', 1], yogurt: [110, 'F', 3], butter: [310, 'F', 2], cream: [190, 'F', 1], mozzarella: [350, 'F', 2],
   ricotta: [240, 'F', 2], eggs: [330, 'F', 3], pudding: [140, 'F', 1], 'fresh-pasta': [390, 'F', 2],
 }
-/** I flussi della tabella dei tiri: il minuto, la prima mezz'ora, quanti articoli, che cosa serve, in che ordine, da dove, il prezzo massimo. */
-const [MINUTE, FIRST_HALF_HOUR, HOW_MANY, NEEDED, ORDER, FROM, MOST] = [11, 15, 20, 24, 25, 26, 29] as unknown as readonly Stream[]
+/** I flussi della tabella dei tiri: il minuto, la prima mezz'ora, quanti articoli, che cosa serve, in che ordine, da dove, quanti pezzi, il prezzo massimo. */
+const [MINUTE, FIRST_HALF_HOUR, HOW_MANY, NEEDED, ORDER, FROM, PIECES, MOST] = [11, 15, 20, 24, 25, 26, 27, 29] as unknown as readonly Stream[]
 
 /** CL-12 e CL-15: 130 persone in un giorno medio, per il numero del giorno; da lunedì, che è il giorno 1. */
 const A_DAY = [104, 117, 111, 130, 150, 156, 143]
@@ -41,18 +44,23 @@ export const putOff = (seed: number, { group, day }: Hope, opening: number): Hop
 const REFUSE = 1_000 - Math.round(1_000 / (1 + Math.exp(7 * (1 - 1.17))))
 export const agrees = (seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, product: CatalogId): boolean => pick(1_000, seed, MOST, group, day, textId(product)) >= REFUSE
 
-/** CL-39, CL-40, CL-43, CL-144: la lista di uno, da ciò che i clienti chiedono e da ciò che ha un ripiano in sala. Vuota se resta a casa. */
-export function wantsOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, asked: ReadonlySet<CatalogId>, shown: ReadonlySet<CatalogId>): readonly CatalogId[] {
+/** Un articolo della lista, e quanti pezzi ne vuole. */
+export interface Want { readonly product: CatalogId; readonly units: number }
+/**
+ * CL-12, CL-39, CL-40, CL-43, CL-144: la lista di uno, da ciò che i clienti chiedono e da ciò che ha un ripiano in sala. Vuota se resta a
+ * casa. Uno o due articoli, da uno a tre se in sala ci sono almeno quattro prodotti; di ognuno uno o due pezzi.
+ */
+export function wantsOf(seed: number, { group, day }: Pick<Hope, 'group' | 'day'>, asked: ReadonlySet<CatalogId>, shown: ReadonlySet<CatalogId>): readonly Want[] {
   // 2,5 volte il peso, su cento: il peso è 13 per il banco frigo e 9 per la dispensa, per la richiesta
   const needs = Object.keys(SOLD).filter((product) => asked.has(product) && pick(40_000, seed, NEEDED, group, day, textId(product)) < (SOLD[product][1] === 'F' ? 13 : 9) * SOLD[product][2] * 1_000)
   const inOrder = needs.map((product) => ({ product, turn: roll(seed, ORDER, group, day, textId(product)) })).sort((a, b) => a.turn - b.turn).map(({ product }) => product)
   const onShelves = shown.size === 0 ? inOrder : inOrder.filter((product) => shown.has(product)), list: CatalogId[] = []
   if (onShelves.length === 0) return []
-  for (let place = 0; place <= pick(2, seed, HOW_MANY, group, day); place++) {
+  for (let place = 0; place <= pick(shown.size >= 4 ? 3 : 2, seed, HOW_MANY, group, day); place++) {
     const among = pick(10, seed, FROM, group, day, place) < 9 ? onShelves : inOrder, next = among.find((product) => !list.includes(product))
     if (next !== undefined) list.push(next)
   }
-  return list
+  return list.map((product) => ({ product, units: 1 + pick(2, seed, PIECES, group, day, textId(product)) }))
 }
 
 /** SV-05, SV-06, SV-08: a che livello si è, e con quanti XP e punti, dopo averne presi tanti in tutto. */
