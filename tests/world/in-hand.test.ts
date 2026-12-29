@@ -6,7 +6,9 @@ import type { Mesh } from 'three'
 import type { Cell, Edge, Facing } from '../../src/shared/basics'
 import { lot } from '../../src/shared/basics'
 import type { FurnitureLook } from '../../src/shared/frame'
+import type { Snapshot } from '../../src/shared/snapshot'
 import type { Held, Preview } from '../../src/shared/world'
+import { RealShop } from '../../src/stand-in/world'
 import { BUILDING_COLORS, Building } from '../../src/world/building'
 import { Furniture } from '../../src/world/furniture'
 import { Hand } from '../../src/world/hand'
@@ -17,9 +19,12 @@ import { Library } from '../../src/world/models'
 import { Palette, ZONES } from '../../src/world/palette'
 import { plainBuilding } from '../../src/world/plain'
 import type { Verdict } from '../../src/world/placing'
+import { judge } from '../../src/world/placing'
+import { Playback } from '../../src/world/playback'
 import { LEVELS } from '../../src/world/quality'
 import { ShopCopy } from '../../src/world/shop-copy'
 import type { Scene } from '../../src/world/stage'
+import { newShop } from '../rules/shop'
 import { diskModels } from './disk'
 import { furniture, snapshot } from './shop'
 
@@ -165,6 +170,30 @@ test('AS-28: la sagoma di un pezzo di muro è un muro al suo posto, verde o ross
   assert.deepEqual(boxOf(ghosts(inHand.group)), [52, 54, 76.99, 77.17])
   point({ piece: 'structure-window' }, { ...lot(5, 12), side: 'north' }, 2, { why: { code: 'placement.wallNeeded' } } as unknown as Verdict)
   assert.deepEqual(looksIn(ghosts(inHand.group)), [RED])
+})
+
+test('CO-21: di un lavoro sui muri si sa tutto prima del clic: quanto costa, quanto torna, quanti bordi prende e se chiude una via; verde se si può fare, rosso se no', () => {
+  const { point, inHand } = workshop(), shop = new RealShop(newShop()), edge = (col: number, row = 12): Edge => ({ ...lot(col, row), side: 'north' })
+  /** Punta un pezzo su un muro, con il giudizio delle regole vere: che cosa si legge, quanti bordi prende la sagoma, di che tinta è. */
+  const aim = (piece: string, at: Edge, more: Partial<Snapshot> = {}): readonly unknown[] => {
+    const { why, replaces, after } = judge(new Playback({ step: 0, pace: 1, ...shop.snapshot(), ...more }), { piece }, at)
+    point({ piece }, at, 2, { why })
+    const [left, right] = boxOf(ghosts(inHand.group))
+    return [why, replaces, after, Math.round(right - left), looksIn(ghosts(inHand.group))]
+  }
+  // 1.500 € in cassa e una vetrata da 150 €: il muro pieno che c'è sotto non vale niente
+  assert.deepEqual(aim('structure-window', edge(5)), [null, { piece: 'structure-wall', back: 0 }, 135_000, 1, [GREEN]])
+  // finché si guarda e basta non è successo niente
+  assert.equal(shop.snapshot().balance, 150_000)
+  assert.ok(shop.apply({ do: 'wall.put', piece: 'structure-window', at: edge(5), cost: 15_000, value: 0 }).ok)
+  // una finestra grande, 200 €, prende due bordi, e copre la vetrata, che ne fa tornare 120
+  assert.deepEqual(aim('structure-wall-with-large-window', edge(5)), [null, { piece: 'structure-window', back: 12_000 }, 135_000 + 12_000 - 20_000, 2, [GREEN]])
+  // con 50 € in cassa e i 120 che tornano ne mancano 30
+  const [short, , , , red] = aim('structure-wall-with-large-window', edge(5), { balance: 5_000 })
+  assert.deepEqual([short, red], [{ code: 'money.short', missing: 3_000 }, [RED]])
+  // il portone murato: la merce non passa più
+  const [closed, , , , still] = aim('structure-wall', edge(16, 7))
+  assert.deepEqual([closed, still], [{ code: 'place.closesWay', to: 'dock', others: 0 }, [RED]])
 })
 
 test('SC-45: ciò che si demolirebbe è rosso, tutto intero anche se si indica la sua metà, e sotto non c’è più; con un no torna com’era', () => {

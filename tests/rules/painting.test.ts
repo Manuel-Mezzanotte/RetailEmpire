@@ -95,6 +95,16 @@ test('CO-116: il contagocce copia la tinta che si vede, anche di una parte mai d
   assert.deepEqual([at(wall(6, 2, 'north', 1)), at({ floor: lot(6, 5) }), at(wall(16, 2, 'north', 1)), at({ floor: BACK }), at(wall(5, 2, 'north', 0))], [1, 3, 0, 4, 0])
 })
 
+test('AS-26: ognuna delle 24 tinte colora una parete e un pavimento; un arredo no, fino alla fase 4', () => {
+  const state = newShop()
+  for (let tint = 0; tint < 24; tint++) {
+    must(state, { do: 'paint', spots: [wall(5, 2, 'north', 1), { floor: HALL }], tint })
+    assert.deepEqual([walls(state), floors(state)], [[[5, 2, 'north', null, tint]], [[5, 5, tint]]])
+  }
+  const [{ id }] = state.furniture
+  assert.deepEqual(refused(state, 12, { furniture: id } as unknown as PaintSpot, { floor: HALL }), { code: 'impossible' })
+})
+
 test('una tinta che non c’è, un bordo senza muro o un comando fatto male non cambiano niente', () => {
   const state = newShop(), impossible = { code: 'impossible' }
   for (const tint of [30, -1, 255, 3.5, Number.NaN, '4', undefined]) assert.deepEqual(refused(state, tint as never, { floor: HALL }), impossible, String(tint))
