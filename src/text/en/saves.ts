@@ -42,6 +42,15 @@ export const saves: typeof italian = {
     },
     buttons: { useTheirs: 'Use the site’s', keep: 'Keep this save', putBack: 'Put it back', drop: 'Let it go' },
   },
+  window: {
+    words: {
+      elsewhere: 'The game is open in another window.',
+      savedAt: ({ minutes }) => `Last saved at ${clock(minutes)}.`,
+      moved: 'The game continues in another window.',
+      choose: 'If you resume it here, you start from the latest save made there, and you lose this one.',
+    },
+    buttons: { here: 'Continue here', resume: 'Resume it here' },
+  },
   slots: {
     words: {
       title: 'Load game',

@@ -50,6 +50,16 @@ export const saves = {
     },
     buttons: { useTheirs: 'Usa quella del sito', keep: 'Conserva questa copia', putBack: 'Rimettila lì', drop: 'Lasciala perdere' },
   },
+  /** Un account gioca in una finestra alla volta: chi ne apre un'altra (PA-106), e chi era nella prima (PA-107). */
+  window: {
+    words: {
+      elsewhere: 'La partita è aperta in un’altra finestra.',
+      savedAt: ({ minutes }: { minutes: number }) => `Ultimo salvataggio alle ${clock(minutes)}.`,
+      moved: 'La partita continua in un’altra finestra.',
+      choose: 'Se la riprendi qui, riparti dall’ultima copia salvata di là, e questa si perde.',
+    },
+    buttons: { here: 'Continua qui', resume: 'Riprendila qui' },
+  },
   /** I tre slot, e che cosa si legge su ognuno (PA-87, SC-24, SC-151). */
   slots: {
     words: {

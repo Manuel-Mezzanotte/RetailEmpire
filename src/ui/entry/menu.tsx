@@ -6,6 +6,7 @@ import type { Player } from '@/shared/account'
 import type { Uuid } from '@/shared/saves'
 import { entry, parts, saves as texts } from '@/text'
 import { copyIn } from '../game-page/copies'
+import { PlayingElsewhere } from '../game-page/another-window'
 import { useOpening, type OpenedGame, type WhyShut } from '../game-page/opening'
 import { Question } from '../game-page/question'
 import { BeforeOpening, OpeningProblem } from '../game-page/questions'
@@ -45,7 +46,8 @@ function Entries({ player, saves, shut, onReady, onShut, onNewGame, onLoad, onLe
   const { menu, load } = useTexts(texts), { view } = saves, opening = useOpening(saves, onReady, onShut), leaving = useSite()
   const [asksOut, setAsksOut] = useState(false), waiting = view?.waiting ?? []
   const slot = view?.last ?? null, last = slot && copyIn(view, slot), why = last && shut.get(last.save), ready = !!last && !why
-  if (opening.question) return <BeforeOpening {...opening} view={view} question={opening.question} />
+  const elsewhere = <PlayingElsewhere {...opening} doing={load.buttons.opening} />
+  if (opening.question) return <><BeforeOpening {...opening} view={view} question={opening.question} />{elsewhere}</>
 
   // se in un'altra scheda è entrato un altro, qui si trova il suo menu
   const leave = (): void => leaving.ask(signOut(player), (answer) => (answer === 'out' ? onLeave() : location.reload()))

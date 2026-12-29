@@ -8,6 +8,7 @@ import { entry, parts, saves as texts } from '@/text'
 import { GameScreen } from '../game/game-screen'
 import type { GameStatus, OpenShop } from '../game/open-shop'
 import { Cloud } from '../game-page/cloud'
+import { MovedAway, PlayingElsewhere } from '../game-page/another-window'
 import { useFailing } from '../game-page/failing'
 import { GamePage } from '../game-page/game-page'
 import { keepSaving, type Keeper } from '../game-page/keeper'
@@ -60,15 +61,18 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
 
   // Sul sito c'è altro, e sceglie il giocatore (PA-108). La partita si ferma, e la copia di cui si parla è la partita com'è adesso: se dopo
   // è cambiato qualcosa ne nasce un'altra, che farà la stessa domanda
-  const asking = saves.view?.asking[0], asked = asking?.copy.save, [ready, setReady] = useState<Uuid | null>(null), [theirs, setTheirs] = useState<Uuid | null>(null), site = useSite()
+  const asking = saves.view?.asking[0], asked = asking?.copy.save, [ready, setReady] = useState<Uuid | 'moved' | null>(null), [theirs, setTheirs] = useState<Uuid | null>(null), site = useSite()
   const choosing = useChoosing(saves, chosen)
+  // Anche quando la partita passa a un'altra finestra (PA-107) qui si ferma, e la copia di cui si parla è la partita com'è adesso
+  const moved = saves.state.elsewhere && !stopped, why = asked ?? (moved ? 'moved' : null)
   useEffect(() => {
-    if (!shop || !asked) return
+    if (!shop || !why) return
     shop.controls.pause(true)
     // la domanda si fa comunque: anche se quest'ultima copia non riesce, o se non è cambiato niente
     const now = async (): Promise<void> => { if (keeper.current?.behind) await keeper.current.keep() }
-    now().catch(report).finally(() => setReady(asked))
-  }, [shop, asked])
+    now().catch(report).finally(() => setReady(why))
+  }, [shop, why])
+  useEffect(() => (moved && ready === 'moved' ? keeper.current?.rest() : undefined), [moved, ready])
 
   // SC-153: se c'è qualcosa che il sito non ha ancora, è il browser a chiedere se si vuole davvero uscire
   const unsaved = useEffectEvent((): boolean => keeper.current?.closing() || saves.state.word !== 'saved')
@@ -144,6 +148,8 @@ function Attempt({ opened, saves, shut, onShut, onLeave, onBack, again, onAgain,
         </Frame>
       </div>
       {asking && ready === asked && <TwoCopies key={asked} asking={asking} choosing={choosing} />}
+      {moved && !asking && ready === why && <MovedAway saves={saves} play={play} keeper={keeper} onReady={begin} onShut={goBack} onLeave={leave} />}
+      {stopped && <PlayingElsewhere {...lastCopy} doing={load.buttons.opening} />}
       {theirs && (
         <FullScreenNotice title={apart.words.reopening} main={{ text: retry, doing: site.waiting ? load.buttons.opening : null, onClick: () => reopen(theirs) }} other={{ text: buttons.toMenu, onClick: onLeave }}>
           {site.silent && <OpeningProblem problem="silent" />}

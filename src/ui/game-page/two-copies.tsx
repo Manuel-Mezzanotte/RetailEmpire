@@ -37,7 +37,7 @@ interface TwoCopiesProps {
  */
 export function TwoCopies({ asking, choosing }: TwoCopiesProps) {
   const { slot, copy, madeAt, there, lost } = asking, { waiting, silent } = choosing, [full, setFull] = useState(false)
-  const { apart: { words, buttons }, room } = useTexts(texts), { cancel } = useTexts(parts).buttons
+  const { apart: { words, buttons }, room } = useTexts(texts)
   const free = ([2, 3] as const).find((number) => !lost[number]), problem = silent && <Problem>{room.refusals.notKept}</Problem>
   const choose = (choice: Choice): void => choosing.choose(asking, choice)
   const keepIn = (number: 2 | 3): void => choose({ keepIn: { slot: number, saw: lost[number]?.save ?? null } })
@@ -50,27 +50,7 @@ export function TwoCopies({ asking, choosing }: TwoCopiesProps) {
       </FullScreenNotice>
     )
   }
-  if (full) {
-    return (
-      // gli slot 2 e 3 sono pieni: scegliere vale già come conferma, e accanto si legge quale copia si perde (PA-109)
-      <FullScreenNotice title={words.where} other={{ text: cancel, onClick: () => setFull(false) }}>
-        <div className="flex flex-col gap-2">
-          {problem}
-          {([2, 3] as const).map((number) => {
-            const gone = lost[number]
-            return (
-              <BareButton key={number} size="large" tone="quiet" off={waiting} onClick={() => keepIn(number)} className="w-full">
-                <span className="flex flex-col">
-                  {room.buttons.keepIn({ slot: number })}
-                  {gone && <span className="text-sm font-normal text-balance text-muted-foreground">{room.words.lost(factsOf(gone))}</span>}
-                </span>
-              </BareButton>
-            )
-          })}
-        </div>
-      </FullScreenNotice>
-    )
-  }
+  if (full) return <WhereToKeep lost={lost} waiting={waiting} silent={silent} onKeep={keepIn} onCancel={() => setFull(false)} />
   const here = copy.summary.now, away = there.summary.now
   return (
     <FullScreenNotice
@@ -82,6 +62,35 @@ export function TwoCopies({ asking, choosing }: TwoCopiesProps) {
       <div className="grid grid-cols-2 gap-3">
         <Copy where={words.there} copy={there} at={there.savedAt} ahead={away > here} />
         <Copy where={words.here} copy={copy} at={madeAt} ahead={here > away}>{free ? words.keptIn({ slot: free }) : words.lostIfNot}</Copy>
+      </div>
+    </FullScreenNotice>
+  )
+}
+
+interface WhereToKeepProps extends Pick<Site, 'waiting' | 'silent'> {
+  /** Ciò che c'è adesso nei due slot manuali. */
+  readonly lost: Asking['lost']
+  readonly onKeep: (slot: 2 | 3) => void
+  readonly onCancel: () => void
+}
+/** Gli slot 2 e 3 sono pieni: scegliere vale già come conferma, e accanto si legge quale copia si perde (PA-109). */
+export function WhereToKeep({ lost, waiting, silent, onKeep, onCancel }: WhereToKeepProps) {
+  const { apart: { words }, room } = useTexts(texts), { cancel } = useTexts(parts).buttons
+  return (
+    <FullScreenNotice title={words.where} other={{ text: cancel, onClick: onCancel }}>
+      <div className="flex flex-col gap-2">
+        {silent && <Problem>{room.refusals.notKept}</Problem>}
+        {([2, 3] as const).map((number) => {
+          const gone = lost[number]
+          return (
+            <BareButton key={number} size="large" tone="quiet" off={waiting} onClick={() => onKeep(number)} className="w-full">
+              <span className="flex flex-col">
+                {room.buttons.keepIn({ slot: number })}
+                {gone && <span className="text-sm font-normal text-balance text-muted-foreground">{room.words.lost(factsOf(gone))}</span>}
+              </span>
+            </BareButton>
+          )
+        })}
       </div>
     </FullScreenNotice>
   )

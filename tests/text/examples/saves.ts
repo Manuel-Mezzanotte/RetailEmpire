@@ -13,6 +13,7 @@ export const saves: Examples<typeof texts.it> = {
   menu: { words: { last: [VIA_ROMA] } },
   late: { words: { missing: [{ now: 48_202_000 }], which: [{ n: 1, all: 3 }], missingAll: [{ copies: 2 }] } },
   apart: { words: { erased: [{ slot: 2 }], keptIn: [{ slot: 3 }] } },
+  window: { words: { savedAt: [CHRISTMAS] } },
   slots: { words: { slot: [{ slot: 2 }], unnamed: [FRIDAY], moment: [VIA_ROMA], date: [CHRISTMAS] } },
   page: { words: { last: [CHRISTMAS], saveIn: [{ slot: 1 }, { slot: 2 }] } },
   room: {
