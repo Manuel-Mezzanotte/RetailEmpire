@@ -1,7 +1,12 @@
+import { LocateFixed } from 'lucide-react'
 import { useId } from 'react'
 import { manualPage, type ManualEntry } from '@/text'
 import { useTexts } from '../language'
+import { Back } from '../parts/back'
 import { Button } from '../parts/button'
+import { Picture } from '../parts/picture'
+import { StepNumber, Tile } from '../parts/tile'
+import { PictureOf } from './pictures'
 
 interface AnswerProps {
   readonly entry: ManualEntry
@@ -9,38 +14,48 @@ interface AnswerProps {
   readonly goTo: (line: ManualEntry['lines'][number]) => (() => void) | null
 }
 
-/** Una voce (SC-158): la domanda e, riga per riga, che cosa fare, ognuna con «Portami lì». Non scorre: sta tutta nella pagina. */
-export function Answer({ entry: { question, lines, picture }, goTo }: AnswerProps) {
-  const id = useId()
+/** Una voce (SC-158): la domanda e, sotto, che cosa fare: una tessera per riga, con la sua immagine e «Portami lì». Non scorre: sta tutta nella pagina. */
+export function Answer({ entry: { id: entry, question, lines }, goTo }: AnswerProps) {
+  const id = useId(), isLong = lines.some(({ where }) => where !== undefined)
   return (
-    <article aria-labelledby={id} className="@container min-w-0 flex-1 self-start rounded-2xl border border-border bg-card px-5 py-3">
-      <h2 id={id} className="pb-1 text-lg font-semibold">{question}</h2>
-      <ol className="divide-y divide-border">{lines.map((line, at) => (line.where ? <Step key={at} number={at + 1} {...line} where={line.where} /> : <Line key={at} text={line.text} go={goTo(line)} />))}</ol>
-      {/* dove aiuta a capire, un'immagine del gioco (SC-158) */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- i file di public/manual hanno già la misura giusta */}
-      {picture && <img src={picture} alt="" className="mt-3 w-full rounded-xl" />}
+    <article aria-labelledby={id} className="flex min-h-0 flex-1 flex-col gap-3.5 low:gap-2.5">
+      {/* a destra c'è la ricerca, che resta ferma mentre la voce cambia */}
+      <header className="flex min-h-11.5 shrink-0 items-center gap-3 pr-74 low:min-h-10 narrow:pr-52">
+        <Back /><h2 id={id} className="strong text-[28px] leading-[1.1] tracking-[-0.01em] narrow:text-[22px]">{question}</h2>
+      </header>
+      <ol className={`grid min-h-0 flex-1 grid-cols-2 gap-3.5 low:gap-2.5 ${isLong ? 'grid-rows-5 low:grid-rows-[repeat(5,auto)] low:gap-1.75' : 'grid-rows-2'}`}>
+        {lines.map((line, at) => <li key={at} className="grid min-h-0">{line.where === undefined ? <Step entry={entry} at={at} text={line.text} go={goTo(line)} /> : <FirstStep entry={entry} at={at} text={line.text} where={line.where} />}</li>)}
+      </ol>
     </article>
   )
 }
 
-function Line({ text, go }: { readonly text: string; readonly go: (() => void) | null }) {
+interface StepProps { readonly entry: string; readonly at: number; readonly text: string }
+
+function Step({ entry, at, text, go }: StepProps & { readonly go: (() => void) | null }) {
   const { goThere } = useTexts(manualPage).buttons
   return (
-    <li className="flex items-center gap-5 py-3">
-      <p className="min-w-0 flex-1 text-pretty">{text}</p>
-      {/* sono tutti uguali: chi legge ad alta voce sente anche di quale riga è */}
-      {go && <Button tone="quiet" label={`${goThere}: ${text}`} onClick={go} className="shrink-0">{goThere}</Button>}
-    </li>
+    <Tile className="grid min-h-0 grid-cols-[200px_minmax(0,1fr)] gap-4.5 p-2.5 text-lg leading-[1.35] low:grid-cols-[96px_minmax(0,1fr)] low:gap-2.75 low:p-1.75 low:text-base low:leading-[1.22]">
+      <Picture className="h-full"><PictureOf entry={entry} line={at} /><StepNumber>{at + 1}</StepNumber></Picture>
+      <div className="flex min-h-0 flex-col items-start justify-between gap-1 py-1.5 pr-2 low:py-0.5 low:pr-1">
+        <p className="text-pretty">{text}</p>
+        {/* sono tutti uguali: chi legge ad alta voce sente anche di quale riga è */}
+        {go && <Button size="small" icon={LocateFixed} label={`${goThere}: ${text}`} onClick={go}>{goThere}</Button>}
+      </div>
+    </Tile>
   )
 }
 
-/** Una riga di «Primi passi» (SC-175): che cosa si fa, e dove si clicca. Accanto alle domande trovate, in una finestra stretta, si scrive più piccolo: dieci righe stanno lo stesso nella pagina. */
-function Step({ number, text, where }: { readonly number: number; readonly text: string; readonly where: string }) {
+/** Una riga di «Primi passi» (SC-175): che cosa si fa, e dove si clicca. Dieci stanno nella pagina, su due colonne. */
+function FirstStep({ entry, at, text, where }: StepProps & { readonly where: string }) {
   return (
-    <li className="grid grid-cols-[1.5rem_2fr_3fr] gap-x-3 py-1.5 leading-snug @max-2xl:py-1 @max-2xl:text-sm">
-      <span className="font-semibold text-primary tabular-nums">{number}</span>
-      <span className="font-semibold text-balance">{text}</span>
-      <span className="text-pretty text-muted-foreground">{where}</span>
-    </li>
+    <Tile className="grid min-h-0 grid-cols-[104px_minmax(0,1fr)] items-center gap-4 p-2 leading-[1.25] low:grid-cols-[66px_minmax(0,1fr)] low:gap-2.5 low:p-1.25 low:leading-[1.14]">
+      <Picture className="h-full">
+        <PictureOf entry={entry} line={at} small />
+        {/* il riquadro è piccolo: il numero di una voce coprirebbe l'immagine */}
+        <span className="absolute top-1.25 left-1.25 z-1 grid size-6.5 place-items-center rounded-lg bg-foreground font-semibold text-white low:top-0.5 low:left-0.5 low:size-5.5 low:rounded-[7px]">{at + 1}</span>
+      </Picture>
+      <p className="pr-1"><b className="strong block text-lg leading-[1.2] low:text-base low:leading-[1.14]">{text}</b><span className="text-pretty text-muted-foreground">{where}</span></p>
+    </Tile>
   )
 }

@@ -14,14 +14,15 @@ import { useMemory } from '../memory'
 import { Back } from '../parts/back'
 import { Empty } from '../parts/empty'
 import { SearchField } from '../parts/search-field'
-import { Categories, CategoryButton } from '../tablet/categories'
+import { Tabs } from '../parts/tabs'
 import { isSearch } from '../tablet/search'
 import { Answer } from './answer'
 import { listed, sectionsOf } from './find'
-import { Questions } from './questions'
+import { iconOf } from './pictures'
+import { FoundQuestions, NearQuestions } from './questions'
 import { entryOfFurniture, mostInNeed, placeOf } from './where'
 
-/** Il manuale (SC-157): a sinistra gli argomenti, in alto la ricerca, e una voce per volta. */
+/** Il manuale (SC-157): a sinistra gli argomenti, o ciò che si è trovato, in alto la ricerca, e una voce per volta. */
 export function ManualSection() {
   const { memory } = useShop(), [{ of }] = useMemory(memory, 'manual')
   return of === null ? <Manual /> : <Choosing of={of} />
@@ -50,20 +51,18 @@ function Manual() {
   const { words } = useTexts(manualPage), { sections } = useTexts(bars), open = entries.find(({ id }) => id === entry) ?? entries[0]
   const checkout = useCheckout()
   const found = listed(entries, open, search), shown = found.includes(open) ? open : found.at(0), read = (id: string): void => keep({ entry: id })
+  const searching = isSearch(search), topics = sectionsOf(entries)
   return (
-    <div className="flex h-full">
-      <Categories label={words.sections}>
-        {sectionsOf(entries).map(({ name, first }) => <CategoryButton key={first} chosen={!isSearch(search) && name === open.section} onClick={() => keep({ entry: first, search: '' })}>{name}</CategoryButton>)}
-      </Categories>
-      <div className="flex min-w-0 flex-1 flex-col gap-between p-around">
-        <header className="flex shrink-0 items-center gap-4">
-          <Back />
-          <SearchField label={words.search} value={search} onChange={(value) => keep({ search: value })} />
-        </header>
+    <div className="grid h-full grid-cols-[262px_minmax(0,1fr)] gap-4.5 low:grid-cols-[222px_minmax(0,1fr)] low:gap-3">
+      {searching && found.length > 0 ? <FoundQuestions label={words.questions} entries={found} open={shown?.id ?? ''} onOpen={read} /> : (
+        <Tabs
+          label={words.sections} size="list" chosen={searching ? null : topics.find(({ name }) => name === open.section)?.first ?? null}
+          all={topics.map(({ name, first }) => ({ id: first, name, icon: iconOf(first) }))} onChoose={(first) => keep({ entry: first, search: '' })}
+        />
+      )}
+      <div className="relative flex min-h-0 flex-col gap-3.5 low:gap-2.5">
         {shown ? (
-          <div className="flex min-h-0 flex-1 gap-4">
-            {/* una domanda sola non si sceglie */}
-            {(found.length > 1 || isSearch(search)) && <Questions label={words.questions} entries={found} open={shown.id} onOpen={read} />}
+          <>
             <Answer
               key={shown.id} entry={shown}
               goTo={({ goTo }) => {
@@ -71,8 +70,10 @@ function Manual() {
                 return goal ? () => controls.go(goal, sections.buttons.manual) : null
               }}
             />
-          </div>
-        ) : <Empty>{words.nothing}</Empty>}
+            {!searching && found.length > 1 && <NearQuestions label={words.questions} entries={found} open={shown.id} onOpen={read} />}
+          </>
+        ) : <><Back className="self-start" /><Empty>{words.nothing}</Empty></>}
+        <div className="absolute top-0 right-0 narrow:[&>label]:w-48"><SearchField label={words.search} value={search} onChange={(value) => keep({ search: value })} /></div>
       </div>
     </div>
   )
