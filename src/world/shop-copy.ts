@@ -18,7 +18,7 @@ export interface ShownPerson { readonly who: Slot; readonly person: PersonLook; 
 const EMPTY = { product: null, units: 0 }
 
 export class ShopCopy {
-  readonly name: string
+  name: string
   readonly symbol: number
   readonly sign: CatalogId
   main: Tint
@@ -124,6 +124,9 @@ export class ShopCopy {
         return this.furniture.has(change.checkout)
       case 'shop':
         this.state = change.state
+        return true
+      case 'name':
+        this.name = change.name
         return true
       case 'colors':
         this.main = change.main

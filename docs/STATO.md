@@ -2,9 +2,9 @@
 
 **Ripresi il 28 dicembre 2026 alle 14:40**, con il via di Manuel, dopo la pausa della sera prima. Questa pagina la aggiorna chi unisce, a ogni unione.
 
-- **La vetrina** è la ventiduesima unione, `f202b8b`, su http://localhost:3060: Manuel ci gioca. Passano `verify`, le partite a caso e 363 prove nel browser su 364: quella che cade è fra i difetti aperti. Le partite salvate con le vetrine di prima si aprono.
+- **La vetrina** è la ventitreesima unione, `a785363`, su http://localhost:3060: Manuel ci gioca. Passano `verify`, le 41 partite a caso e le 378 prove nel browser: in ogni giro intero ne è caduta qualcuna, e rifatte da sole, dopo aver corretto quelle sbagliate, passano tutte. Le partite di Manuel dei formati 2, 3 e 4 si aprono.
 - **Il ramo `first-store`** in più ha solo questa pagina.
-- **L'immagine Docker** passa le sue verifiche (`npm run verify:image`) su `f202b8b`.
+- **L'immagine Docker** ha passato le sue verifiche (`npm run verify:image`) su `f202b8b`, la ventiduesima; sulla ventitreesima non è stata rifatta.
 
 **Fase 1, «Il primo negozio»**, cominciata il 25 dicembre 2026 con l'ok di Manuel.
 
@@ -29,16 +29,17 @@
 - **Capire che cosa succede.** Gli avvisi con la campana; un'icona sopra gli arredi che hanno bisogno di qualcosa; una targa accesa accanto alla porta, che dice se il negozio è aperto, in chiusura o chiuso; una scheda per ogni arredo, cassa, per lo scarico, per il camion e per il proprietario; quella di un cliente, con il suo inventario e quanto ha speso finora; una pagina per ogni prodotto; i cartellini del prezzo.
 - **I conti e i prezzi.** «Finanze», nella barra in basso: il conto di ogni giorno, con quanto valevano le vendite perse e com'era il negozio in quel momento, e il registro di ogni movimento. In «Prodotti», la pagina «Prezzi»: si cambia il prezzo di ogni prodotto, e il cartellino sullo scaffale lo segue.
 - **Gli orari e la notte.** Da «Aperto», nella barra in alto: gli orari giorno per giorno, e il salto alla prossima apertura con il riassunto di ciò che è successo.
+- **Sentire il negozio.** Pulsanti, tablet, avvisi, porta, passi vicini, scaffali, lavori, camion, lettore della cassa e incasso. In pausa e durante il salto della notte il negozio tace. Si sentono dal primo clic sulla pagina, già dall'accesso.
 - **Non perdere niente.** La partita si salva da sola. Dalle impostazioni, in «Partita», si salva a mano negli slot 2 e 3, si ricarica e si esce.
 - **Il manuale.** Si apre con H o con il punto di domanda, e si cerca dentro.
 
 ## Che cosa manca
 
-- **Le finestre nuove:** Manuel ha scelto lo stile «Giocattolo a tessere» e le finestre di oggi si rifanno tutte (decisioni 85, 86 e 87). I disegni e le regole sono in [finestre/STILE-E.md](finestre/STILE-E.md), il lavoro diviso in pezzi in [fasi/fase-1.md](fasi/fase-1.md), 5. Nel gioco non è ancora cominciato niente.
-- **I suoni:** Manuel li ha scelti tutti (decisioni 82, 84 e 88). Quelli calcolati, con il mixer e i volumi, sono nel ramo `first-store-sounds` e si ascoltano in `/dev/sounds`; nel gioco non ci sono ancora. I sette già fatti da altri li scarica lui a mano, dalle pagine scritte in AS-109: finché i file non arrivano restano quelli calcolati. Manca anche la pagina dei volumi (SC-155).
+- **Le finestre nuove:** Manuel ha scelto lo stile «Giocattolo a tessere» e le finestre di oggi si rifanno tutte (decisioni 85, 86 e 87). I disegni e le regole sono in [finestre/STILE-E.md](finestre/STILE-E.md), il lavoro diviso in pezzi in [fasi/fase-1.md](fasi/fase-1.md), 5. Nel gioco per ora sono ancora quelle di prima: c'è solo il comando per cambiare il nome del negozio.
+- **I suoni:** nel gioco si sentono quelli calcolati. I sette già fatti da altri (decisioni 84 e 88) li scarica Manuel a mano, dalle pagine scritte in AS-109: finché i file non arrivano restano i nostri. Manca la pagina dei volumi (SC-155), che si fa con le finestre nuove: fino ad allora si regolano solo in `/dev/sounds`.
 - **Giro 4:** il resto delle impostazioni, le prove con 400 persone nel gioco vero (la scena di carico c'è), i conflitti fra due computer, le voci del manuale che mancano.
 
-**Le regole senza prova.** Su 578, `npm run rules:missing -- --phase 1` ne elenca 50, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 110 esempi dei capitoli.
+**Le regole senza prova.** Su 579, `npm run rules:missing -- --phase 1` ne elenca 41, giro per giro e con chi le fa. Il numero è un po' più alto del vero: lo script guarda solo i codici in testa al nome della prova, e alcune di queste hanno il codice in un altro punto, quasi sempre in fondo fra parentesi. Dove la prova copre davvero la regola, il codice va spostato in testa. Mancano anche 107 esempi dei capitoli.
 
 ## Come si guarda
 
@@ -52,9 +53,8 @@
 
 - **Le partite salvate prima della sedicesima unione non si aprono:** nello stato manca la fila alle casse (`lines`). Il gioco lo dice («La versione nuova non apre questa partita. È al sicuro: riprova più avanti.») e la copia non si perde.
   - **Quelle fatte dopo si devono aprire sempre:** dal 27 dicembre ogni cambiamento dello stato porta la sua conversione ([salvataggi.md](tecnica/salvataggi.md), 3). Il formato adesso è il 4. Le partite dei formati 1, 2, 3 e 4 sono in `tests/saves/`, e `tests/rules/old-saves.test.ts` le riapre tutte a ogni `verify`. La stessa prova si ferma se cambiano le misure di un arredo, o i pezzi per collo e l'ingombro di un prodotto.
-- **Spazio durante il salto della notte:** premuto proprio mentre il salto finisce, dopo il tempo corre invece di restare in pausa. In `src/ui/game/controls.ts` `pause` non guarda se si sta saltando. Lo corregge Barre, come primo pezzo; la prova che lo trova è SC-136, in `tests/ui/opening.game.ts`.
-- **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico cade, da sola passa.
-- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola.
+- **Una prova nel browser da rifare:** SC-54, in `tests/ui/cards.game.ts`, misura le distanze mentre la scheda si sta ancora disponendo. Con il Mac carico cade, da sola passa. Nei tre giri interi della ventitreesima è passata sempre.
+- **Con il Mac molto carico** qualche prova nel browser può scadere: prima di crederle si rifà da sola. Le ultime sono il percorso intero (`tests/journey.game.ts`) e, in `tests/ui/game-screen.game.ts`, quella della scheda grafica che torna libera.
 - **Mai provati:** l'immagine Docker sul mini PC, e Firefox, Safari e Windows, che guarda Manuel alla fine (decisione 60).
 
 ## Per riprendere
@@ -62,7 +62,9 @@
 **La prossima ripresa comincia dalle finestre.** Chi ne stava costruendo una si ferma, legge [finestre/STILE-E.md](finestre/STILE-E.md) e riparte da [fasi/fase-1.md](fasi/fase-1.md), 5: prima i mattoni comuni, poi tre pezzi insieme.
 
 1. Si leggono questa pagina, [DECISIONI.md](DECISIONI.md) e [COME-SI-LAVORA.md](COME-SI-LAVORA.md). Il percorso intero di prova, dalla registrazione al primo scontrino, è `tests/journey.game.ts`.
-2. Dentro `first-store` c'è tutto fino alla ventiduesima unione. **Per la prossima:** i suoni nuovi (`first-store-sounds`, 89252b5) e le prove di `first-store-test-a` e `first-store-test-b`, che Prova A e Prova B rimettono prima in pari con la ventiduesima. A metà, da non unire finché chi li ha non dice che sono verdi: `first-store-account-net` e `first-store-world-pending`. `first-store-stranded` non serve più: il suo difetto è corretto.
+2. Dentro `first-store` c'è tutto fino alla ventitreesima unione: i suoni nel gioco, l'olio dalla fase 2, i documenti delle finestre nuove, il comando per il nome e le prove di Prova A e Prova B, portate alle regole di oggi.
+   - **Rami che non servono più,** perché sono già dentro: `first-store-app`, `first-store-sounds`, `first-store-economy`, `first-store-windows`, `first-store-shop-name`, `first-store-test-a`, `first-store-test-b`. Nemmeno `first-store-stranded`: il suo difetto è corretto.
+   - **A metà, da non unire** finché chi li ha non dice che sono verdi: `first-store-account-net` e `first-store-world-pending`.
 3. **Che cosa resta delle decisioni 70-81:**
    - **I due pezzi interni della decisione 80**, divisorio con finestra e ingresso interno a due ante, sono nel catalogo ma sono della fase 2.
    - **Niente da costruire per la decisione 73:** si controlla solo che «Ordina» non dica a quanto si vende, e che nessuna pagina dica quanti accettano un prezzo.

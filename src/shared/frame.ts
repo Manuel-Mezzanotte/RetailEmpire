@@ -119,6 +119,7 @@ export type Change = { readonly at: Time } & Readonly<
   | { is: 'price'; product: CatalogId; price: Cents }
   | { is: 'receipt'; checkout: Slot; total: Cents }                                 // «+13,00 €», AS-102
   | { is: 'shop'; state: 'open' | 'closing' | 'closed' }
+  | { is: 'name'; name: string }                                                    // il nome del negozio, su ogni insegna (PA-26)
   | { is: 'colors'; main: Tint; second: Tint }
   | { is: 'structure'; structure: StructureLook }                                   // raro: sempre intera
 >

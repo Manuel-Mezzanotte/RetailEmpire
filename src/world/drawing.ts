@@ -185,6 +185,8 @@ export class Drawing implements Painter {
     } else if (change.is === 'shelf') things.stock.refresh(change.furniture, change.shelf, change.by === undefined)
     else if (change.is === 'dock') this.fillDock(scene, things, change.by === undefined)
     else if (change.is === 'cargo') things.cargo.told(change.crates)
+    // il pannello si allarga con il nome (AS-45): con lui si spostano la targhetta e l'ombra
+    else if (change.is === 'name') things.front.show(scene.play.shop, companyOf(scene.play.shop), this.camera.view.floor)
     else if (change.is === 'colors') {
       things.furniture.repaint()
       things.goods.repaint()

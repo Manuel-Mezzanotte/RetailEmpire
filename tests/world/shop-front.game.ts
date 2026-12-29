@@ -41,6 +41,19 @@ test('AS-42, AS-44: l’insegna c’è dal primo minuto, sopra la porta, e il no
     assert.ok(above > 0.2, `sopra la porta è scura la parte ${above}`)
   }))
 
+test('PA-26, SC-64: cambiato il nome del negozio, l’insegna sulla facciata si riscrive da sola', () => {
+  /** Dove cominciava «Bottega di prova», e dove finisce il pannello di «Bi», largo due metri sopra la porta. */
+  const before = [[56.9, 57.8], [2.55, 2.95]] as const, after = [[59, 59.7], [2.55, 2.95]] as const
+  return withPage(address('high'), async (page) => {
+    const long = await stillShop(page), there = await written(page, long, ...before)
+    assert.ok(there > 0.1, `il nome lungo è scuro per la parte ${there}`)
+    await page.goto(`${address('high')}&do=${encodeURIComponent('[[0,{"do":"shop.name","name":"Bi"}]]')}`)
+    const short = await stillShop(page), gone = await written(page, short, ...before), now = await written(page, short, ...after)
+    assert.ok(gone < 0.02, `del nome di prima resta la parte ${gone}`)
+    assert.ok(now > 0.1, `«Bi» è scuro per la parte ${now}`)
+  })
+})
+
 test('AS-54: con i muri abbassati l’insegna sta accanto alla porta, e davanti alla porta non c’è niente', () =>
   withPage(address('low'), async (page) => {
     // fra lei e la porta c'è la targhetta: il nome finisce a 56 metri
