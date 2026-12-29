@@ -54,6 +54,8 @@ test('SC-81, SC-61, ME-38: scelto un modulo si legge che cosa ci può stare, e q
     // quanti pezzi ci stanno, dal catalogo: 100 pacchi di farina, 1.000 buste. Le uova vanno al freddo
     assert.deepEqual([(await lines(product(page, 'Farina'))).slice(-2), (await lines(product(page, 'Buste di carta'))).slice(-2)], [['Farina', 'fino a 100'], ['Buste di carta', 'fino a 1.000']])
     assert.equal(await product(page, 'Uova').count(), 0)
+    // sull'immagine, i pezzi che il negozio ha già: il riso è tutto in quel modulo, 40
+    assert.equal(await product(page, 'Riso').getAttribute('aria-label'), 'Riso, fino a 100, ne hai 40')
     // dentro c'è ancora dell'altro: il cartellino è già il suo, e ciò che c'era resta finché non si vende (ME-50)
     await product(page, 'Farina').click()
     await shelf(page, 2, 1).getByText('Poi solo Farina').waitFor()
@@ -136,6 +138,7 @@ test('SC-81, SC-171: alla misura più piccola il riquadro e gli scaffali stanno 
       if (await pick(page).count() === 0) await shelf(page, 1, 1).click()
       const about = `a ${size.width} × ${size.height}`, right = await whereStill(pick(page)), left = await where(rack(page, 2)), whole = await where(tablet(page))
       assert.ok(left.x + left.width <= right.x && right.x + right.width <= whole.x + whole.width && right.y + right.height <= whole.y + whole.height, `${about}: ${JSON.stringify({ left, right, whole })}`)
+      assert.ok(left.width >= 250, `${about}: uno scaffale è largo ${left.width}, e i suoi moduli non si leggono`)
       const last = product(page, 'Buste di carta')
       await last.scrollIntoViewIfNeeded()
       const { y, height } = await where(last)
