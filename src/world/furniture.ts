@@ -9,8 +9,9 @@ import type { Zone } from '../shared/models'
 import { TINTS } from '../shared/tints'
 import { tightened } from './fitting'
 import type { Extent, Standing } from './grid'
-import { ahead, standing } from './grid'
+import { ahead, standing, toGround } from './grid'
 import { isPavement } from './ground'
+import type { Marks } from './marks'
 import type { Recipe, Wardrobe } from './materials'
 import type { Merged, Placed } from './merge'
 import { FAR_TILE, NEAR_TILE, TILES_PER_FLOOR, geometryOf, merge, tileOf } from './merge'
@@ -193,6 +194,16 @@ export class Furniture {
     this.things.show(kept.thing, !hidden)
   }
 
+  /** L'ombra morbida ai piedi di ciò che sta in piedi, anche ancora chiuso nelle scatole, dove le ombre vere non ci sono: senza, sembrerebbe sospeso (AS-136). Un muro la ferma. */
+  mark(marks: Marks, floor: number, alpha: number): void {
+    for (const { look, at, tight, hidden } of this.kept.values()) {
+      const { stands, width, depth } = getFurniture(look.model)
+      if (!ON_GROUND.has(stands) || hidden || look.place.floor !== floor || look.state === 'ghost') continue
+      const [left, right, back] = [tight.left, tight.right, tight.back].map((wall) => (wall === null ? SOFT : 0))
+      marks.add({ shape: 'shade', ...toGround(at, (right - left) / 2, (SOFT - back) / 2), turn: at.turn, width: width + left + right, length: depth + back + SOFT, alpha })
+    }
+  }
+
   /** Rifà i quadri cambiati, e mostra i modelli da vicino o da lontano. `true`: le ombre sono da rifare. */
   update(near: boolean, floor: number): boolean {
     const changed = this.stale.far.size > 0
@@ -246,6 +257,11 @@ export class Furniture {
     this.things.dispose()
   }
 }
+
+/** Di quanto l'ombra morbida di un arredo esce da sotto, in metri. */
+const SOFT = 0.25
+/** Chi tocca terra: ciò che è appeso, posato su un altro arredo o piatto un'ombra ai suoi piedi non ce l'ha. */
+const ON_GROUND: ReadonlySet<string> = new Set(['floor', 'passage', 'outdoor'])
 
 /** I vetri si disegnano dopo tutto ciò che è opaco. */
 export const GLASS_LAST = 10

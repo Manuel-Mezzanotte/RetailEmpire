@@ -19,6 +19,7 @@ import { Library } from '../../src/world/models'
 import type { Source } from '../../src/world/noises'
 import { Palette } from '../../src/world/palette'
 import { Playback } from '../../src/world/playback'
+import type { Level } from '../../src/world/quality'
 import { LEVELS } from '../../src/world/quality'
 import { Stock } from '../../src/world/stock'
 import { diskModels } from './disk'
@@ -34,9 +35,9 @@ const gl = { initTexture: nothing, copyTextureToTexture: nothing } as unknown as
 
 /**
  * `from`: da quanti secondi il negozio è aperto. Le persone sono quelle del file vero, gli arredi e le confezioni anche, dove ci sono. Con
- * `RealShop` le regole sono quelle vere.
+ * `RealShop` le regole sono quelle vere. Senza dirlo, la qualità è Alta.
  */
-export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME)) {
+export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME), level: Level = LEVELS.high) {
   const start = rules.now + Math.round((from * 1000) / STEP) * STEP
   rules.paused = false
   while (rules.now < start) rules.advance(rules.now + STEP)
@@ -46,9 +47,9 @@ export async function runningShop(from = 0, rules: AnyShop = new FakeShop(GAME))
   await library.want({ furniture: looks.map(({ now }) => now.model), shapes: shelved.flatMap((product) => [shapeKey(product), `shapes/${crateFor(product)}${OPEN}`]), building: true, people: true })
   if (!library.people) throw new Error('manca public/models/people.glb')
 
-  const level = LEVELS.high, palette = new Palette(), wardrobe = new Wardrobe(level, palette), labels = { texture: null } as unknown as Layers
+  const palette = new Palette(), wardrobe = new Wardrobe(level, palette), labels = { texture: null } as unknown as Layers
   const furniture = new Furniture(library, palette, wardrobe, () => companyOf(play.shop))
-  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), true)
+  const goods = new Goods((key) => library.shape(key), palette, wardrobe, { packs: labels, crates: labels }, () => ({ main: '#ffffff', second: '#000000', layer: 0 }), level.always)
   // ciò che si muove fuori dai ripiani, in questo istante
   const loose = new Set<Loose>(), carry = goods.carry.bind(goods), drop = goods.drop.bind(goods)
   goods.carry = (one) => { loose.add(one); return carry(one) }
