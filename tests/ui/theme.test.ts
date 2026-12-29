@@ -23,7 +23,7 @@ test('i numeri di AS-28, AS-139 e AS-30: ogni colore è quello del capitolo 9, e
     fill: '#eab35f', 'fill-low': '#d18f35', hours: '#3cc48b', 'hours-low': '#1fa36c',
     // i segni degli avvisi; «attenzione» scritta a parole è lo stesso arancio più scuro
     urgent: '#cf2f3b', 'warning-mark': '#e2761b', warning: '#a4550c', info: '#55688a',
-    foreground: '#1d2f4d', 'muted-foreground': '#55688a', 'muted-on-tray': '#51648a', tray: '#e8f2f9', 'tray-low': '#d6e4ee', 'tray-edge': '#a5bccc', card: '#ffffff', edge: '#b3c7d6', dash: '#8fabbe',
+    foreground: '#1d2f4d', 'muted-foreground': '#55688a', 'muted-on-tray': '#51648a', 'gain-on-tray': '#0a7346', 'loss-on-tray': '#bc2b36', tray: '#e8f2f9', 'tray-low': '#d6e4ee', 'tray-edge': '#a5bccc', card: '#ffffff', edge: '#b3c7d6', dash: '#8fabbe',
     // AS-139: nelle barre non c'è una seconda serie più chiara
     bar: '#ffffff', 'bar-balance': '#0c8752', 'bar-urgent': '#cf2f3b', 'bar-warning': '#a4550c', 'bar-info': '#55688a',
     'pose-yes': '#2fb463', 'pose-no': '#f0453a',
@@ -35,8 +35,8 @@ test('AS-21: ogni scritta si legge sul suo fondo, almeno 4,5 a 1; il bianco sul 
   const ratio = ([text, under]: readonly [string, string]): number => contrast(channels(color(text)), channels(color(under)))
   const pairs: readonly (readonly [string, string])[] = [
     ...['foreground', 'muted-foreground', 'gain', 'loss', 'missed', 'urgent', 'warning', 'info', 'main-low'].map((text) => [text, 'card'] as const),
-    // il vassoio in basso è più scuro: lì il secondario ha il suo colore
-    ...['foreground', 'muted-on-tray'].flatMap((text) => [[text, 'tray'], [text, 'tray-low']] as const),
+    // il vassoio in basso è più scuro: lì il secondario, il verde e il rosso hanno il loro colore
+    ...['foreground', 'muted-on-tray', 'gain-on-tray', 'loss-on-tray'].flatMap((text) => [[text, 'tray'], [text, 'tray-low']] as const),
     ...['chosen-foreground', 'chosen-muted', 'chosen-loss'].flatMap((text) => [[text, 'chosen'], [text, 'chosen-low']] as const),
     ['chosen-foreground', 'tag'], ['white', 'foreground'], ['white', 'urgent'], ['white', 'info'],
   ]

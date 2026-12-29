@@ -73,6 +73,11 @@
   --color-gain: #0c8752;
   --color-gain-edge: #1f9d68;
   --color-loss: #cf2f3b;
+  /* Gli stessi due sul vassoio, più scuri quanto basta per 4,5 (AS-21): il saldo in cima al tablet. Come per il grigio, li mette il vassoio. */
+  --color-gain-on-tray: #0a7346;
+  --color-gain-on-tile: #0c8752;
+  --color-loss-on-tray: #bc2b36;
+  --color-loss-on-tile: #cf2f3b;
   --color-loss-edge: #dd5560;
   --color-missed: #6547c9;
   --color-missed-edge: #8a72dc;
@@ -166,6 +171,8 @@
   /* Una finestra: il vassoio azzurro con il bordo bianco. */
   .tray {
     --color-muted-foreground: var(--color-muted-on-tray);
+    --color-gain: var(--color-gain-on-tray);
+    --color-loss: var(--color-loss-on-tray);
     border: 4px solid #fff;
     border-radius: 28px;
     background: linear-gradient(180deg, var(--color-tray), var(--color-tray-low));
@@ -176,7 +183,11 @@
   /* Una tessera che si legge: spessa 3. Il bordo sotto prende colore solo per i soldi. */
   .tile,
   .press,
-  .field { --color-muted-foreground: var(--color-muted-on-tile); }
+  .field {
+    --color-muted-foreground: var(--color-muted-on-tile);
+    --color-gain: var(--color-gain-on-tile);
+    --color-loss: var(--color-loss-on-tile);
+  }
   .tile {
     --edge: var(--color-edge);
     position: relative;
@@ -246,6 +257,8 @@
   /* Un posto vuoto: il tratteggio, e «+ …». */
   .press[data-empty] {
     --color-muted-foreground: var(--color-muted-on-tray);
+    --color-gain: var(--color-gain-on-tray);
+    --color-loss: var(--color-loss-on-tray);
     border: 3px dashed var(--color-dash);
     background: transparent;
     box-shadow: none;
@@ -269,7 +282,8 @@
     -webkit-text-stroke: 0.5px #fff;
     text-align: center;
   }
-  .press.main:hover { background: linear-gradient(180deg, #4fa2fa, #2a80e6); }
+  /* Con il mouse sopra il blu resta quello: più chiaro, la scritta bianca non si leggerebbe (AS-21). Cambia solo il filo, che si accende e gira intorno. */
+  .press.main:hover { box-shadow: 0 var(--thick) 0 var(--edge), inset 0 3px 0 rgb(255 255 255 / 60%), inset 0 0 0 2px rgb(255 255 255 / 45%); }
   .press.main:active { box-shadow: 0 2px 0 var(--edge), inset 0 2px 0 rgb(255 255 255 / 30%); }
   .press.main:is([aria-disabled='true'], [data-disabled], :disabled) {
     --edge: var(--color-tray-edge);
