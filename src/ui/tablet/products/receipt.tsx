@@ -66,31 +66,34 @@ function Arriving({ bill: { arrivals, stockroom, dock, at: now } }: Pick<Checkou
 }
 
 /** Fin qui i prodotti si leggono uno per uno; di più, reparto per reparto: ciò che si ordina è già scritto nelle tessere. In una finestra bassa, o con un avviso sotto, ce ne stanno meno. */
-const MOST = { tall: 10, low: 8, aboveNotice: 4 }, LOW = 700
+const MOST = { tall: 10, low: 8, aboveNotice: 4, aboveNoticeLow: 2 }
+/** Sotto questa altezza la finestra è bassa. Con un avviso sotto lo è prima: se no all'avviso non resta posto, e «Tieni solo questi» non si vede. */
+const LOW = 700, LOW_ABOVE_NOTICE = 900
 /** I bordi a zigzag, sopra e sotto. */
 const TORN = '[mask:conic-gradient(from_135deg_at_top,#0000,#000_1deg_89deg,#0000_90deg)_top/22px_51%_repeat-x,conic-gradient(from_-45deg_at_bottom,#0000,#000_1deg_89deg,#0000_90deg)_bottom/22px_51%_repeat-x]'
 const DASHES = 'border-dashed border-edge'
 
 function Receipt({ bill: { lines, transport, total, after }, aboveNotice }: Pick<CheckoutProps, 'bill'> & { readonly aboveNotice: boolean }) {
-  const language = useLanguage(), { fullMoney } = format[language], { words } = useTexts(tablet).products, isLow = useWindowSize().height < LOW
-  const isShort = lines.length <= 4, most = aboveNotice ? MOST.aboveNotice : isLow ? MOST.low : MOST.tall, groups = byGroup(lines), isTight = aboveNotice && groups.length > 1
+  const language = useLanguage(), { fullMoney } = format[language], { words } = useTexts(tablet).products, isLow = useWindowSize().height < (aboveNotice ? LOW_ABOVE_NOTICE : LOW)
+  const isShort = lines.length <= 4, most = aboveNotice ? (isLow ? MOST.aboveNoticeLow : MOST.aboveNotice) : isLow ? MOST.low : MOST.tall, groups = byGroup(lines), isTight = aboveNotice && groups.length > 1
   return (
-    <section aria-label={words.receipt} className="min-h-0 flex-1 drop-shadow-[0_3px_0_var(--color-edge)]">
-      <div className={cn('flex h-full flex-col bg-white px-6 pt-7 pb-6.5 text-[17px] leading-tight low:px-4.5 low:py-4', TORN)}>
-        <h3 className={cn('strong border-b-2 pb-3 text-center text-xl leading-none low:hidden', DASHES)}>{words.receipt}</h3>
-        <dl className={cn('scrolls flex min-h-0 flex-1 flex-col pt-3.5 low:pt-0', isShort ? 'gap-3 low:gap-1.5' : 'gap-1 low:gap-0.5')}>
+    // con un avviso sotto lo scontrino tiene le sue poche righe: a scorrere è l'avviso
+    <section aria-label={words.receipt} className={cn('drop-shadow-[0_3px_0_var(--color-edge)]', aboveNotice ? 'flex-[1_0_auto]' : 'min-h-0 flex-1')}>
+      <div className={cn('flex h-full flex-col bg-white text-[17px] leading-tight', isLow ? 'px-4.5 py-4' : 'px-6 pt-7 pb-6.5', TORN)}>
+        {!isLow && <h3 className={cn('strong border-b-2 pb-3 text-center text-xl leading-none', DASHES)}>{words.receipt}</h3>}
+        <dl className={cn('scrolls flex min-h-0 flex-1 flex-col pb-1.5', !isLow && 'pt-3.5', isShort ? (isLow ? 'gap-1.5' : 'gap-3') : isLow ? 'gap-0.5' : 'gap-1')}>
           {lines.length > most && isTight && isLow
             // tre reparti e il trasporto qui non ci stanno, e una voce che si trova solo scorrendo sembra che manchi
             ? <Sum name={<b className="strong">{words.products({ products: lines.length })}</b>}>{fullMoney(total - transport)}</Sum>
             : lines.length > most
-            ? groups.map(({ group, products, cost }) => <Sum key={group} name={<><b className="strong">{groupName(group, language)}</b>{!isTight && <span className="block text-base text-muted-foreground low:hidden">{words.products({ products })}</span>}</>} className="pb-2 low:pb-0">{fullMoney(cost)}</Sum>)
+            ? groups.map(({ group, products, cost }) => <Sum key={group} name={<><b className="strong">{groupName(group, language)}</b>{!isTight && !isLow && <span className="block text-base text-muted-foreground">{words.products({ products })}</span>}</>} className={isLow ? undefined : 'pb-2'}>{fullMoney(cost)}</Sum>)
             : lines.map((line) => <Sum key={line.product} name={words.line(line)}>{fullMoney(line.cost)}</Sum>)}
           <Sum name={words.transport}>{fullMoney(transport)}</Sum>
         </dl>
-        <dl className={cn('shrink-0 border-t-2 pt-3 low:pt-1.5', DASHES)}>
-          <div className="flex items-baseline justify-between gap-3"><dt className="strong text-[21px]">{words.total}</dt><dd className="strong text-[40px] leading-none tracking-[-0.03em] whitespace-nowrap tabular-nums low:text-[32px]">{fullMoney(total)}</dd></div>
+        <dl className={cn('shrink-0 border-t-2', isLow ? 'pt-1.5' : 'pt-3', DASHES)}>
+          <div className="flex items-baseline justify-between gap-3"><dt className="strong text-[21px]">{words.total}</dt><dd className={cn('strong leading-none tracking-[-0.03em] whitespace-nowrap tabular-nums', isLow ? 'text-[32px]' : 'text-[40px]')}>{fullMoney(total)}</dd></div>
           {/* senza i soldi per pagarlo non resta niente: allora il motivo sta sul pulsante. Il posto della riga però c'è sempre */}
-          <div className="mt-2 flex min-h-5.5 items-baseline justify-between gap-3 low:mt-1">{after !== null && <><dt className="text-muted-foreground">{words.after}</dt><dd className={cn('strong whitespace-nowrap tabular-nums', after < 0 ? 'text-loss' : 'text-gain')}>{fullMoney(after)}</dd></>}</div>
+          <div className={cn('flex min-h-5.5 items-baseline justify-between gap-3', isLow ? 'mt-1' : 'mt-2')}>{after !== null && <><dt className="text-muted-foreground">{words.after}</dt><dd className={cn('strong whitespace-nowrap tabular-nums', after < 0 ? 'text-loss' : 'text-gain')}>{fullMoney(after)}</dd></>}</div>
         </dl>
       </div>
     </section>
@@ -113,35 +116,36 @@ interface BewareProps extends Pick<CheckoutProps, 'onKeep'> {
   readonly warnings: readonly Warning[]
 }
 
-/** Ciò che conviene sapere prima di pagare. Il pulsante sta sopra l'elenco: con tanti prodotti finirebbe sotto, dove non si vede. */
+/** Ciò che conviene sapere prima di pagare. Il pulsante sta sopra l'elenco: con tanti prodotti finirebbe sotto, dove non si vede. Se non ci sta tutto scorre insieme, e l'ordine più piccolo si legge per primo. */
 function Beware({ smaller, warnings, onKeep }: BewareProps) {
   const { controls } = useShop(), { buttons, words } = useTexts(tablet).products
   return (
-    <Tile className="flex max-h-[42%] shrink-0 flex-col gap-2.5 p-2.5 leading-tight low:gap-2 low:p-2">
+    <Tile className="flex min-h-0 flex-col gap-3 p-2.5 leading-tight narrow:p-2 low:gap-2.5">
       {smaller.length > 0 && (
-        <>
-          <div className="flex shrink-0 items-center justify-between gap-3 pl-1">
-            <h3 className="strong text-balance">{words.fits}</h3>
-            <Button size="small" className="whitespace-nowrap" onClick={() => onKeep(smaller)}>{buttons.accept}</Button>
-          </div>
-          {/* sull'azzurro la barra di ciò che scorre si vede; sul bianco no */}
-          <ul className="scrolls mt-1 grid min-h-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-muted px-2.5 py-2">
-            {smaller.map((line) => <li key={line.product} className={cn('truncate', words.line(line).length > LONG_LINE && 'font-condensed')}>{words.line(line)}</li>)}
+        <div className="flex shrink-0 items-center justify-between gap-3 pl-1">
+          <h3 className="strong text-balance">{words.fits}</h3>
+          <Button size="small" className="whitespace-nowrap" onClick={() => onKeep(smaller)}>{buttons.accept}</Button>
+        </div>
+      )}
+      <div className="scrolls flex min-h-0 flex-col gap-2.5 low:gap-2">
+        {smaller.length > 0 && (
+          <ul className={cn('grid shrink-0 gap-x-3 gap-y-1 rounded-xl bg-muted px-2.5 py-2 low:py-1.5', smaller.length > 1 && 'grid-cols-2')}>
+            {smaller.map((line) => <li key={line.product} className={words.line(line).length > LONG_LINE ? 'font-condensed' : undefined}>{words.line(line)}</li>)}
           </ul>
-        </>
-      )}
-      {warnings.length > 0 && (
-        <ul className="scrolls flex min-h-0 flex-col gap-1.5">
-          {warnings.map(({ text, group }) => (
-            <li key={text} className="flex shrink-0 items-center gap-2.5">
-              <NoticeMark level="warning" small />
-              {group ? <Name onClick={() => controls.go({ to: 'products', at: { page: 'order', group, search: '' } }, words.cart)}>{text}</Name> : <span>{text}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+        )}
+        {warnings.length > 0 && (
+          <ul className="flex shrink-0 flex-col gap-1.5">
+            {warnings.map(({ text, group }) => (
+              <li key={text} className="flex items-center gap-2.5">
+                <NoticeMark level="warning" small />
+                {group ? <Name onClick={() => controls.go({ to: 'products', at: { page: 'order', group, search: '' } }, words.cart)}>{text}</Name> : <span>{text}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </Tile>
   )
 }
-/** «1 × Latte senza lattosio»: due per riga, da qui in su si scrive più stretto. */
+/** «1 × Latte senza lattosio»: due per riga, da qui in su si scrive più stretto; se non basta va a capo, e non si taglia (SC-183). */
 const LONG_LINE = 16

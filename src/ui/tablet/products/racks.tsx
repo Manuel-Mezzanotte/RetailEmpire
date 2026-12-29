@@ -133,11 +133,12 @@ function Choice({ choice: { product, waiting, arriving, holds }, isNow, onClick 
   const has = waiting > 0 ? words.youHave({ units: waiting }) : arriving > 0 && `${words.coming} ${count(arriving)}`
   return (
     <ProductTile
-      picture={<><Cutout model={product} />{has && <Badge className="absolute right-0 bottom-0 flex items-center gap-1 leading-tight tabular-nums">{waiting > 0 ? has : <><Icon of={Truck} size={18} />{count(arriving)}</>}</Badge>}</>}
-      // chi legge ad alta voce sente prima il nome, poi l'etichetta che sta sull'immagine
-      label={[name, note, has].filter(Boolean).join(', ')} name={name} note={note} chosen={isNow} onClick={onClick}
+      picture={<Cutout model={product} />}
+      // l'etichetta sta sotto, e non sull'immagine: il prodotto si riconosce da lì
+      note={<>{note}{has && <Badge className="mx-auto mt-1 flex w-fit items-center gap-1 leading-tight tabular-nums">{waiting > 0 ? has : <><Icon of={Truck} size={18} />{count(arriving)}</>}</Badge>}</>}
+      label={[name, note, has].filter(Boolean).join(', ')} name={name} chosen={isNow} onClick={onClick}
       // qui le tessere sono strette: prima dei puntini il nome si scrive più stretto, e poi va su due righe (SC-183)
-      className={cn('w-full', name.length > TIGHT && 'narrow:[&_b]:font-condensed', name.length > LONG && '[&_b]:leading-tight [&_b]:whitespace-normal')}
+      className={cn('grid size-full content-start', name.length > TIGHT && 'narrow:[&_b]:font-condensed', name.length > LONG && '[&_b]:leading-tight [&_b]:whitespace-normal')}
     />
   )
 }

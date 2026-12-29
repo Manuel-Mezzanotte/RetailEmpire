@@ -57,7 +57,7 @@ export function Table<Row>({ label, columns, rows, idOf, sorting, onSort, point 
                 <th key={column.id} scope="col" aria-sort={chosen ? (up ? 'ascending' : 'descending') : undefined} className={cn(TITLE, isNumber(column) && 'text-right')}>
                   <button
                     type="button"
-                    className={cn('inline-flex min-h-9 cursor-pointer items-center gap-1 px-4 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground', isNumber(column) && 'flex-row-reverse')}
+                    className={cn('inline-flex min-h-9 cursor-pointer items-center gap-1 px-4 font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground', isNumber(column) && 'flex-row-reverse')}
                     onClick={(event) => {
                       leaveAfterClick(event)
                       onSort(next(column.id))

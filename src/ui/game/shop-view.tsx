@@ -2,7 +2,7 @@
 
 import { cn } from 'cn'
 import { BrickWall, Hammer, Maximize, ShoppingBasket, UserRound, Wallet } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Notice } from '@/shared/notices'
 import type { BarPage } from '@/shared/pages/bar'
 import { bars, bell } from '@/text'
@@ -11,6 +11,7 @@ import { FinanceSection, FinanceTabs } from '../finance/section'
 import { useHeldKeys, useKeys, type HeldKeys } from '../keys'
 import { useTexts } from '../language'
 import { ManualSection } from '../manual/manual-section'
+import type { Memory, Remembered } from '../memory'
 import { Arriving } from '../notices/arriving'
 import { NoticesWindow } from '../notices/notices-window'
 import { readHere, withOwn } from '../notices/own'
@@ -46,6 +47,14 @@ const SECTIONS = [
 const NONE: readonly Notice[] = []
 /** Dentro il tablet, che sta nel mezzo della finestra: dal suo angolo in alto a destra, sotto la tenda e la prima riga. */
 const UNDER_THE_CLOSE = 'top-[calc(max(var(--spacing-page-top),50%-512px)+86px)] right-[calc(max(var(--spacing-page-side),50%-936px)+18px)]'
+/** Nel Magazzino lì si legge quanto posto resta: la riga sta accanto, un poco più a sinistra. */
+const BESIDE_THE_ROOM = 'mr-44'
+const isStockroom = ({ products: { page } }: Remembered): boolean => page === 'stockroom' || page === 'racks'
+/** Se in «Prodotti» si guarda il Magazzino. Si ridisegna solo quando cambia questo, non a ogni pagina. */
+function useInStockroom({ watch, now }: Memory): boolean {
+  const look = (): boolean => isStockroom(now())
+  return useSyncExternalStore(watch, look, look)
+}
 
 interface ShopViewProps {
   readonly shop: OpenShop
@@ -59,7 +68,7 @@ interface ShopViewProps {
 export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopViewProps) {
   const { controls } = shop, now = useControls(shop), { open, back, beside } = now, bar = usePage<BarPage>(shop, { page: 'bar' }) ?? null
   const { sections } = useTexts(bars), { notices } = useTexts(bell).words, tablet = open.is === 'tablet', skipping = now.skipping, pause = (on: boolean): void => controls.pause(on), oneClick = useOneClick(controls), own = readHere(given, now.readHere)
-  const reached = useNewLevel(bar)
+  const reached = useNewLevel(bar), inStockroom = useInStockroom(shop.memory)
   useDrawnAhead(shop, bar?.level)
   // una partita si apre in pausa (PA-48): finché la barra non risponde vale quella
   useShopSounds(shop.sounds, { skipping: !!skipping, paused: bar?.paused ?? true, tablet }, reached)
@@ -111,7 +120,7 @@ export function ShopView({ shop, gamePage, notices: given = NONE, cloud }: ShopV
         </CameFrom>
         {/* sotto la campana: la finestrella, e sotto di lei la riga di ciò che è appena successo. Con il tablet aperto la riga sta in alto a destra, sotto la sua ✕ (SC-129) */}
         {bar && (
-          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? UNDER_THE_CLOSE : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
+          <div className={cn('pointer-events-none absolute flex flex-col gap-2', tablet ? cn(UNDER_THE_CLOSE, open.section === 'products' && inStockroom && BESIDE_THE_ROOM) : 'top-15 bottom-39 left-3.5 items-start low:top-13')}>
             {open.is === 'notices' && <NoticesWindow week={open.week} own={own} />}
             <PageGuard instead={() => null}><Arriving own={given} fresh={bar.bell.fresh} from={open.is === 'tablet' ? sections.buttons[open.section] : open.is === 'notices' ? notices : null} /></PageGuard>
           </div>

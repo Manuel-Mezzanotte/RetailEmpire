@@ -23,7 +23,7 @@ La scheda è lo stesso tablet, tenuto piccolo da una parte. Dove gli altri capit
 
 **SC-03 · 💡 Uno alla volta.** Aprire un riquadro chiude quello di prima: nessuna finestra sta mai sopra un'altra. Si chiude con la ✕, con Esc o con un clic sul negozio vuoto. `fase 1 · guida 8`
 
-**SC-04 · 💡 Si torna indietro.** Se da una pagina si salta a un'altra, o a una cosa nel negozio, in alto compare «‹» con il nome della pagina di prima: «‹ Rinunce». Riporta allo stesso punto della lista. `fase 1 · guida 7 e 92`
+**SC-04 · 💡 Si torna indietro.** Se da una pagina si salta a un'altra, o a una cosa nel negozio, in alto compare «‹» con il nome della pagina di prima: «‹ Rinunce». Riporta allo stesso punto della lista; con la tastiera, in «Costruisci», sull'arredo da cui si veniva 💡. `fase 1 · guida 7 e 92`
 
 **SC-05 · 💡 La conferma prende il posto.** La domanda compare nello stesso riquadro, al posto di ciò che c'era: le cifre, poi «Annulla» e il pulsante che dice l'azione, «Vendi per 300 €». Con «Annulla» si ritrova tutto com'era; chiudere il riquadro è lo stesso. `fase 1 · guida 3 e 19`
 
@@ -426,7 +426,7 @@ L'aspetto è in [e-negozio](../finestre/e-negozio.webp): lo scaffale con un prod
 
 **SC-198 · 💡 Se non ci sta tutto.** Con tre o più porte la scheda ne mostra una alla volta: in cima ci sono «1», «2», «3», e quella scelta è accesa. I pulsanti che non entrano in una riga vanno su due. *Perché: tagliare i nomi è vietato (SC-183).* `fase 1 · guida 24`
 
-**SC-61 · Mettere un prodotto.** «Che cosa ci metti?» prende il posto della scheda: tre tessere per fila, ognuna con l'immagine, e si scorre ([e-negozio](../finestre/e-negozio.webp)). Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
+**SC-61 · Mettere un prodotto.** «Che cosa ci metti?» prende il posto della scheda: tre tessere per fila, ognuna con l'immagine, e si scorre ([e-negozio](../finestre/e-negozio.webp)). Ci sono i prodotti adatti a quel posto, sempre nello stesso ordine, quello del catalogo 💡, e di ognuno si legge quanti pezzi ce ne stanno. Se una merce non è su nessun ripiano, sotto il suo nome, e mai sull'immagine, c'è quanta il negozio ne ha già e quanta è in viaggio: «Ne hai già 60, altri 24 in arrivo». *Perché l'ordine è fisso: il clic vale subito, senza conferma, e un elenco che si muove a ogni scelta fa sbagliare prodotto. Quando i prodotti adatti saranno decine, dalla fase 2, se ne riparla.* Sotto, solo se il ripiano ha un cartellino, c'è «Nessun prodotto», che lo toglie (ME-49). In fondo «Non adatti qui» si apre e dice il motivo di ognuno (ME-102). *Perché «Nessun prodotto» non è un pulsante: è una scelta rara, e la scheda resta con tre.* `fase 1 · guida 24`
 
 **SC-62 · Vendere.** La conferma mostra quanto si incassa, «Ti tornano +45,00 €» (CO-70), dove va la merce e che cosa resta senza posto (CO-71). Per il piazzale, le scale, gli ascensori e le colonne è «Ti tornano 400 €» (CO-35); se c'era dall'inizio si legge «Non torna niente: c'era già.» Se si vende l'ultima cassa o l'ultimo scaffale c'è una riga in più (CO-75). `fase 1 · guida 19 · dec. 81`
 
@@ -758,7 +758,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 
 **SC-128 · 💡 Due avvisi hanno un pulsante.** «Il gioco è stato aggiornato» ha «Ricarica», che prima salva. Dalla fase 3, con il nodo «Avvisi di coda», quello della fila dice chi può aprire un'altra cassa e ha «Chiama Luca» (SV-78). `fase 1 · guida 91 · piano`
 
-**SC-129 · 💡 Quando arriva.** «Urgente» e «Attenzione» mostrano una riga sotto la campana per 5 secondi veri; se sono di più c'è scritto «e altri 2». Se lì è aperta una finestrella la riga sta subito sotto; con il tablet aperto sta in alto a destra, sotto la ✕. Se il puntatore è già in quel punto la riga aspetta, e per il primo mezzo secondo non prende clic. «Informazione» fa solo salire il numero. `fase 1 · guida 7`
+**SC-129 · 💡 Quando arriva.** «Urgente» e «Attenzione» mostrano una riga sotto la campana per 5 secondi veri; se sono di più c'è scritto «e altri 2». Se lì è aperta una finestrella la riga sta subito sotto; con il tablet aperto sta in alto a destra, sotto la ✕; in «Magazzino» un poco più a sinistra, perché lì si legge quanto posto resta 💡. Se il puntatore è già in quel punto la riga aspetta, e per il primo mezzo secondo non prende clic. «Informazione» fa solo salire il numero. `fase 1 · guida 7`
 
 **SC-130 · 💡 Quanto restano.** Sette giorni di gioco, con l'ora di inizio e quella di fine. Poi spariscono. `fase 1 · guida 7`
 
@@ -938,7 +938,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Un dipendente è scontento | La campana | L'avviso: si apre la sua scheda, con la causa in cima | «Turni» | 3 |
 | Un turno è scoperto | La campana | L'avviso: si aprono i Turni su quell'ora | «+ Aggiungi» | 3 |
 
-**SC-161 · 💡 «Portami lì».** Il pulsante si chiama sempre così. Se la cosa sta nel negozio il tablet si chiude, la telecamera ci va e si apre la scheda. Se è un numero, come un prezzo o un turno, si apre la pagina con quella riga già scelta. `fase 1 · guida 7 e 49`
+**SC-161 · 💡 «Portami lì».** Il pulsante si chiama sempre così. Se la cosa sta nel negozio il tablet si chiude, la telecamera ci va e si apre la scheda. Se è un numero, come un prezzo o un turno, si apre la pagina con quella riga già scelta. Dove il nome della cosa è già scritto, come in Magazzino › Scaffali (SC-81), il pulsante non si ripete: lo fa il nome, cliccandolo (SC-13). `fase 1 · guida 7 e 49`
 
 **SC-162 · 💡 Quando manca lo spazio.** «Aggiungi uno scaffale», «Aggiungi posti» e «Aggiungine altri» aprono Costruisci già nella categoria giusta. `fase 1 · guida 54 e 45`
 

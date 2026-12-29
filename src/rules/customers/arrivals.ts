@@ -5,7 +5,7 @@ import type { CatalogId, Facing, Time } from '../../shared/basics'
 import { STREAM, pick } from '../../shared/dice'
 import { goToCheckout, isAtCheckout } from '../checkout/line'
 import { isStorage } from '../goods/storage'
-import { canBuy, isAsked, leftovers } from '../growth/open'
+import { canBuy, isAsked, isOver, leftovers } from '../growth/open'
 import { priceOf } from '../money/prices'
 import { accepts, type Visit } from '../money/accept'
 import { sentAway } from '../money/days'
@@ -99,12 +99,13 @@ const TO_THE_SHOP: Facing = 0
 /**
  * Esce di casa solo se gli serve qualcosa (CL-39, CL-40), e se ne prenderebbe almeno una ai prezzi di oggi o a quelli consigliati (CL-12): chi
  * trova tutto più caro viene, e se ne va per il prezzo. L'aspetto è a turno, non a sorte (AS-81). 💡 La fotografia di un giorno in cui nessuna
- * famiglia aveva ancora avuto un ripiano si rifà: chi assegna il primo scaffale a negozio aperto vede entrare qualcuno.
+ * famiglia aveva ancora avuto un ripiano si rifà: chi assegna il primo scaffale a negozio aperto vede entrare qualcuno. La merce rimasta che
+ * intanto è finita si toglie dalla lista già scritta, e non dalla fotografia: così gli altri articoli, e gli altri clienti, restano quelli.
  */
 function setOff(state: State, visit: Visit): void {
   const { visits, seed } = state
   if (!visits.photo || visits.photo.asked.length === 0) visits.photo = photograph(state)
-  const list = listOf(seed, visit, visits.photo)
+  const list = listOf(seed, visit, visits.photo).filter(({ product }) => !isOver(state, product))
   if (!list.some(({ product }) => accepts(state, visit, product, Math.min(priceOf(state, product), getProduct(product).price)))) return
   const person = enter(state, {
     kind: 'customer', look: visit.group % LOOKS, wardrobe: WARDROBE, cell: wayInTo(planOf(state)), facing: TO_THE_SHOP,

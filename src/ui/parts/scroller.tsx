@@ -44,7 +44,11 @@ export function usePoint(point?: Point): RefObject<HTMLDivElement | null> {
     current.scrollTop = point.top
     const follow = (): void => { point.top = current.scrollTop }
     current.addEventListener('scroll', follow, { passive: true })
-    return () => current.removeEventListener('scroll', follow)
+    return () => {
+      // chi l'ha appena mandato altrove, e il browser non l'ha ancora detto
+      follow()
+      current.removeEventListener('scroll', follow)
+    }
   }, [point])
   return box
 }

@@ -75,11 +75,12 @@ function Lines({ lines, costs, onChange }: LinesProps) {
     return <Scroller point={memory.point('cart')}><ul className="grid auto-rows-[minmax(112px,auto)] grid-cols-4 gap-3 narrow:grid-cols-3 low:auto-rows-[minmax(106px,auto)]">{lines.map((line) => <SmallTile key={line.product} {...rest(line)} />)}</ul></Scroller>
   }
   const isOne = lines.length <= ONE_BELT, most = isOne ? lines.length : Math.ceil(lines.length / 2), columns = columnsFor(most), belts = isOne ? [lines] : [lines.slice(0, most), lines.slice(most)]
+  const look = columns === 5 || (isNarrow && columns === 4) ? 'five' : !isOne ? 'two' : columns === 4 ? 'four' : 'one'
   return (
     <div className="grid min-h-0 flex-1 auto-rows-fr gap-3.5 pb-1 low:gap-2.5">
       {belts.map((some, at) => (
         <Belt key={at} lines={some} columns={columns} half={!isOne}>
-          {some.map((line) => <BeltTile key={line.product} {...rest(line)} look={isOne ? 'one' : columns === 5 || (isNarrow && columns === 4) ? 'five' : 'two'} />)}
+          {some.map((line) => <BeltTile key={line.product} {...rest(line)} look={look} />)}
         </Belt>
       ))}
     </div>
@@ -95,6 +96,7 @@ interface LineProps {
 /** Le tessere sotto il nastro: più prodotti ci sono, più sono piccole. */
 const LOOKS = {
   one: { tile: 'gap-4 px-4.5 pt-4 pb-5 low:gap-1.5 low:px-3 low:pt-2 low:pb-3', name: 'text-[23px] low:text-[19px]', size: 'huge' },
+  four: { tile: 'gap-3 px-3.5 pt-3.5 pb-4.5 low:gap-1.5 low:pt-2 low:pb-2.75', name: 'text-xl', size: 'large' },
   two: { tile: 'gap-1.5 px-2.5 pt-2 pb-2.75 low:gap-0.75 low:px-2 low:pt-1.25 low:pb-2', name: 'text-[17px]', size: 'normal' },
   five: { tile: 'gap-1.5 px-2.25 pt-2 pb-2.75 low:gap-0.75 low:px-2 low:pt-1.25 low:pb-2', name: 'text-base', size: 'small' },
 } as const satisfies Record<string, { tile: string; name: string; size: StepperSize }>
@@ -103,8 +105,9 @@ const LOOKS = {
 function BeltTile({ line, cost, onChange, look }: LineProps & { readonly look: keyof typeof LOOKS }) {
   const { tile, name, size } = LOOKS[look]
   return (
-    <li className={cn('tile grid leading-[1.15]', tile)}>
-      <div className={cn('flex items-baseline justify-between gap-1.5', name)}><ShownName product={line.product} /><Cost of={cost} /></div>
+    <li className={cn('tile grid grid-cols-[minmax(0,1fr)] content-between leading-[1.15]', tile)}>
+      {/* «Latte senza lattosio» e «809,40 €» insieme non ci stanno: il costo va sotto, e il nome si legge intero (SC-183) */}
+      <div className={cn('flex flex-wrap items-baseline justify-between gap-x-1.5', name)}><ShownName product={line.product} /><span className="ml-auto"><Cost of={cost} /></span></div>
       <Crates size={size} line={line} cost={cost} onChange={onChange} />
     </li>
   )

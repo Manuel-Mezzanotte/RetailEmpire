@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Locator, Page } from 'playwright-core'
+import { orderIt } from './products-page'
 import { inShop, point, tablet } from './shop-page'
 import { card } from './states'
 
@@ -38,7 +39,7 @@ test('SC-160: un prodotto finito dappertutto: la campana, l’avviso, «Ordina»
   await within(3, 'rules=real&game=full-plan', async (page, click) => {
     await click(bell(page))
     await click(notice(page, 'Burro: nessun pezzo in sala'))
-    await click(tablet(page, 'Prodotti').getByRole('region', { name: 'Dov’è la merce' }).getByRole('button', { name: 'Ordina' }))
+    await click(orderIt(page))
     await tablet(page, 'Prodotti').getByRole('button', { name: /^Paga / }).waitFor()
   })
   await within(3, 'show=full', async (page, click) => {

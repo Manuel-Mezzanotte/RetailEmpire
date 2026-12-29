@@ -9,9 +9,12 @@ export const chosen = (page: Page): Promise<string> => page.evaluate(() => {
   return now.getAttribute('aria-label') ?? (now instanceof HTMLInputElement ? now.labels?.[0]?.textContent : now.textContent) ?? now.tagName
 })
 
-/** Va avanti con Tab finché arriva lì. In una pagina lunga si parte da vicino: un clic su un titolo, e Tab riprende da quel punto. */
-export async function tabTo(page: Page, name: string): Promise<void> {
-  for (let presses = 0; presses < 40; presses++) {
+/**
+ * Va avanti con Tab finché arriva lì. In una pagina lunga si parte da vicino: un clic su un titolo, e Tab riprende da quel punto.
+ * `most`: dopo quanti passi rinuncia; un catalogo intero ne vuole tanti.
+ */
+export async function tabTo(page: Page, name: string, most = 40): Promise<void> {
+  for (let presses = 0; presses < most; presses++) {
     await page.keyboard.press('Tab')
     if (await chosen(page) === name) return
   }

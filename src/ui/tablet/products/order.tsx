@@ -132,7 +132,7 @@ function ProductTile({ item: { product, crate, cost, have, coming }, group, crat
         <span className="truncate">{words.have({ crate, have })}</span>
         {coming > 0 && <b className="strong flex shrink-0 gap-1 text-foreground"><Icon of={Truck} size={18} /><span className="sr-only">{words.coming}</span>{count(coming)}</b>}
       </p>
-      <div ref={box} className="grid items-center">
+      <div ref={box} data-again className="grid items-center">
         {inCart
           ? <Quantity size="large" value={crates} less={{ label: words.less({ product }), onClick: () => change(-1) }} more={{ label: words.more({ product }), onClick: () => change(1) }} className="px-0.5" />
           : <Button wide icon={Plus} label={words.first({ product })} onClick={() => change(1)} className="mx-0.5 h-10.5 w-auto">{buttons.add}</Button>}
