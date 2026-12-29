@@ -2,7 +2,7 @@
 import { BUILT_PHASE, FURNITURE, NOT_SOLD_YET, PRODUCTS, STRUCTURE, SUPPLIES } from '../../catalog'
 import type { CatalogId } from '../../shared/basics'
 import type { Entry } from '../../shared/catalog'
-import { everyStack } from '../goods/count'
+import { everyStack, whereIs } from '../goods/count'
 import type { State } from '../state'
 import { dayOf } from '../time/clock'
 
@@ -24,6 +24,16 @@ export function leftovers(state: State): ReadonlySet<CatalogId> {
   const left = new Set<CatalogId>()
   for (const { product } of everyStack(state)) if (!canBuy(state, product)) left.add(product)
   return left
+}
+/**
+ * Se della merce rimasta è finito anche l'ultimo pezzo: non se ne ordina altra, e quelli che un cliente ha in mano o sta prendendo sono già
+ * suoi. Da adesso nessuno la cerca più, nemmeno chi l'aveva nella lista (CL-39). Di ciò che si ordina dice sempre di no.
+ */
+export function isOver(state: State, product: CatalogId): boolean {
+  if (canBuy(state, product)) return false
+  const { inTransit, atDock, inStockroom, onShelf, carried } = whereIs(state)(product)
+  const picked = state.people.reduce((sum, { gesture }) => (gesture?.kind === 'pick' && gesture.product === product ? sum + gesture.units : sum), 0)
+  return inTransit + atDock + inStockroom + onShelf + carried <= picked
 }
 
 /** Se i clienti chiedono i prodotti di una famiglia, cioè di un nodo: da quando ha avuto un ripiano in sala (CL-38). */

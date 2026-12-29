@@ -8,6 +8,7 @@ import { moveUnits } from '../goods/move'
 import { pickedFrom } from '../goods/reserved'
 import { closest, type Spot } from '../goods/shelves'
 import { isBehindDoor, isStorage } from '../goods/storage'
+import { isOver } from '../growth/open'
 import { accepts } from '../money/accept'
 import { priceOf } from '../money/prices'
 import { cellsForShelf, facingTo } from '../plan/access'
@@ -26,6 +27,7 @@ import { goHome, visitOf } from './visit'
 
 /** Continua la spesa da dove sta: un passo, un gesto o, finito l'elenco, la cassa o l'uscita. */
 export function goShopping(state: State, person: PersonState): void {
+  forget(state, person)
   const visit = visitOf(person), aim = visit.aim = aimOf(state, person)
   if (!aim) return seekNothing(state, person)
   const places = placesFor(state, aim)
@@ -39,6 +41,13 @@ export function goShopping(state: State, person: PersonState): void {
   }
   person.goal = arrivalFrom(roadsTo(planOf(state), places, 'customers'), person.cell, person.heading)
   stepOn(state, person)
+}
+/** La merce rimasta è finita mentre lui era in giro: la toglie dalla lista. Non gli manca, e se non prende altro non è una vendita persa (CL-39). */
+function forget(state: State, person: PersonState): void {
+  const { list } = visitOf(person), face = faceOf(person), kept = list.filter(({ product, went }) => went !== null || !isOver(state, product))
+  if (kept.length === list.length) return
+  list.splice(0, list.length, ...kept)
+  if (faceOf(person) !== face) tell(state, { is: 'mood', at: state.now, who: beside(state).people.of(person.id), face: faceOf(person), hurry: false })
 }
 /** Un gesto della spesa, e quanto dura (CL-59, CL-61). Un'anta a battente si apre una volta sola, per tutti i pezzi. */
 function doing(state: State, gesture: Shopping, facing: Facing): Doing { return { gesture, facing, lasts: shoppingLasts(state, gesture) } }

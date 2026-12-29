@@ -7,6 +7,8 @@ import { test } from 'node:test'
 import { getProduct } from '../../src/catalog'
 import { advance, pack, readPage, snapshot, unpack, type SavedGame, type State } from '../../src/rules'
 import { whereIs } from '../../src/rules/goods/count'
+import { openFamily } from '../../src/rules/growth/open'
+import { accepts, type Visit } from '../../src/rules/money/accept'
 import type { AssignPage } from '../../src/shared/pages/assign'
 import type { NoticesPage } from '../../src/shared/pages/notices'
 import type { OrderPage } from '../../src/shared/pages/order'
@@ -14,8 +16,9 @@ import type { PricesPage } from '../../src/shared/pages/prices'
 import type { ProductPage } from '../../src/shared/pages/product'
 import { assign, instead, label, restock, work } from './errands'
 import { E, S, put, shopWith } from './placing'
-import { must, newShop, order, sound } from './shop'
+import { must, newShop, order, pass, sound } from './shop'
 import { onTheWay, toDock, toShelf } from './stock'
+import { sala, shopper } from './visits'
 
 const OIL = 'olive-oil', HOUR = 60_000, DAY = 24 * HOUR
 const left = (state: State): number => Object.values(whereIs(state)(OIL)).reduce((sum, units) => sum + units, 0)
@@ -98,4 +101,56 @@ test('decisione 83: nelle partite messe da parte l’olio c’è ancora tutto; d
   advance(tenth, tenth.now + HOUR)
   sound(tenth)
   assert.deepEqual([left(tenth), missing(tenth)], [0, []])
+})
+
+test('CL-39: finita la merce rimasta nessuno la cerca più, nemmeno chi l’aveva nella lista del mattino, e non è una vendita persa', () => {
+  interface Came { readonly minute: number; readonly visit: Visit; readonly list: readonly string[] }
+  /** Una giornata con tante bottiglie quante ne dicono i ripiani: chi esce di casa, con che lista, e il minuto in cui sono finite. */
+  const day = (...bottles: readonly number[]) => {
+    const { state } = sala([2, 'salt', 20], [4, 'spaghetti', 20], [6, 'rice', 20], ...bottles.map((units, at) => [8 + 2 * at, OIL, units] as const))
+    toShelf(state, state.furniture.find(({ model }) => model === 'checkout-compact')!.id, 1, 'paper-bags', 20)
+    openFamily(state, getProduct('rice').node)
+    // una partita in cui, finito l'olio, c'è anche chi aveva nella lista solo quello e qualcosa che per lui è troppo caro anche al prezzo consigliato
+    Object.assign(state, { seed: 3 })
+    must(state, { do: 'shop.open' })
+    const came: Came[] = []
+    let over = Infinity
+    for (let minute = 0; minute < 10 * 60; minute++) {
+      advance(state, state.now + 1_000)
+      if (minute % 10 === 0) sound(state)
+      if (over === Infinity && whereIs(state)(OIL).onShelf === 0) over = minute
+      for (const { visit } of state.people) if (visit && !came.some(({ visit: { group } }) => group === visit.group)) came.push({ minute, visit, list: visit.list.map(({ product }) => product) })
+    }
+    return { state, over, came }
+  }
+  const plenty = day(20, 20), few = day(2), after = (came: readonly Came[]): readonly Came[] => came.filter(({ minute }) => minute > few.over)
+  assert.equal(plenty.over, Infinity)
+  assert.equal(few.state.visits.photo?.asked.includes(OIL), true, 'la fotografia del mattino l’olio ce l’ha')
+  const lists = after(plenty.came), wanted = lists.filter(({ list }) => list.includes(OIL))
+  /** Se senza l'olio esce di casa lo stesso: gli resta qualcosa, e a quel prezzo lo prenderebbe. */
+  const comesAnyway = ({ visit, list }: Came): boolean => list.some((product) => product !== OIL && accepts(plenty.state, visit, product, getProduct(product).price))
+  assert.deepEqual([wanted.some(comesAnyway), wanted.some(({ list }) => list.length === 1), wanted.some((one) => one.list.length > 1 && !comesAnyway(one))], [true, true, true], 'nella giornata ci sono tutti e tre i casi')
+  // gli altri articoli e gli altri clienti sono gli stessi, anche se i prodotti in sala non sono più quattro
+  assert.deepEqual(after(few.came).map(({ visit: { group }, list }) => [group, list]), lists.filter(comesAnyway).map(({ visit: { group }, list }) => [group, list.filter((product) => product !== OIL)]))
+  assert.deepEqual(few.state.money.days[0].causes.filter(({ product }) => product === OIL), [])
+})
+
+test('CL-39: l’ultima bottiglia finisce mentre un altro cliente la cerca: se ne va, o paga il resto, e non è una vendita persa', () => {
+  const { state } = sala([4, OIL, 1], [6, 'rice', 5]), first = shopper(state, [OIL], [4, 3]), next = shopper(state, [OIL], [5, 3]), more = shopper(state, [OIL, 'rice'], [6, 4])
+  pass(state, 0.1)
+  assert.equal(first.gesture?.kind, 'pick', 'la sta già prendendo: è sua')
+  pass(state, 3)
+  sound(state)
+  assert.deepEqual([first.visit!.taken.map(({ product }) => product), next.visit!.list, next.visit!.leaving], [[OIL], [], true])
+  assert.deepEqual([more.visit!.list.map(({ product }) => product), more.visit!.taken.map(({ product }) => product)], [['rice'], ['rice']])
+  assert.deepEqual(state.money.days[0].causes, [])
+})
+
+test('CL-59: finché dell’olio ce n’è ancora in magazzino, chi trova il ripiano vuoto non compra, e quella è una vendita persa', () => {
+  const { state } = sala([4, 'rice', 5]), shelf = put(state, ['wall-shelf-small', 6, 2, S]), rack = put(state, ['storage-rack-small', 16, 2, S])
+  toShelf(state, rack, 1, OIL, 24)
+  must(state, assign(shelf, [1], OIL))
+  shopper(state, [OIL], [6, 3])
+  pass(state, 2)
+  assert.deepEqual(state.money.days[0].causes.map(({ cause, product, customers }) => [cause, product, customers]), [['missing', OIL, 1]])
 })
