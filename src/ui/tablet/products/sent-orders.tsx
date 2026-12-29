@@ -7,7 +7,6 @@ import { Miniature } from '../../game/miniature'
 import { usePage, useShop } from '../../game/shop'
 import { useLanguage, useTexts } from '../../language'
 import { useMemory } from '../../memory'
-import { Back } from '../../parts/back'
 import { Empty } from '../../parts/empty'
 import { Table, type Column } from '../../parts/table'
 import { Crates } from './crates'
@@ -24,8 +23,7 @@ export function SentOrders() {
     { id: 'left', title: words.left, order: ({ left }) => left, cell: ({ left }) => words.timeLeft({ left }) },
   ]
   return (
-    <div className="flex h-full flex-col gap-between p-around">
-      <Back className="self-start" />
+    <div className="flex min-h-0 flex-1 flex-col">
       <Table label={buttons.sent} columns={columns} rows={page.deliveries} idOf={({ order }) => order} sorting={sent} onSort={(sorting) => sort({ sent: sorting })} point={memory.point('sent')} />
     </div>
   )

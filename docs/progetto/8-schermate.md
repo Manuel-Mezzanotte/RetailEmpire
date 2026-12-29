@@ -258,7 +258,7 @@ In cima a sinistra la campana, con tre avvisi da leggere; a destra pausa, ingran
 | Ingranaggio | – | Impostazioni | 1 |
 | «?» | – | Manuale | 1 |
 
-**SC-30 · 💡 La pausa si vede.** Accanto all'ora si legge «In pausa» e un filo chiaro corre lungo il bordo del negozio. In una partita appena aperta (PA-48), sotto la barra si legge anche «Premi Spazio per cominciare». `fase 1 · guida 14`
+**SC-30 · 💡 La pausa si vede.** Nella barra sopra il negozio, accanto all'ora, si legge «In pausa», e un filo chiaro corre lungo il bordo del negozio. Nel tablet la scritta non c'è: lo dice il tasto della pausa, che diventa giallo con ▶. *Perché: nella testata del tablet ci sono anche le pagine o le categorie, e con un saldo di cinque cifre la scritta spingeva fuori la ✕.* In una partita appena aperta (PA-48), sotto la barra si legge anche «Premi Spazio per cominciare». `fase 1 · guida 14`
 
 **SC-31 · 💡 Il salvataggio si vede solo se serve.** Quando una copia resta «Da sincronizzare» (PA-103), accanto all'ingranaggio compare una nuvola sbarrata. Passandoci sopra si legge l'ora dell'ultimo salvataggio confermato. `fase 1 · guida 12 e 113`
 

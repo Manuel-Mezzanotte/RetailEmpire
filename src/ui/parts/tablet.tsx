@@ -11,7 +11,7 @@ import { IconButton } from './button'
 import { useOwnFocus } from './focus'
 import { Icon } from './icon'
 import { TileButton } from './tile'
-import { Balance, PauseButton, Paused } from './top-bar'
+import { Balance, PauseButton } from './top-bar'
 
 interface TabletProps<Section extends string> {
   readonly sections: readonly { readonly id: Section; readonly name: string; readonly icon: LucideIcon }[]
@@ -32,7 +32,7 @@ interface TabletProps<Section extends string> {
 
 /**
  * La pagina grande (SC-02, SC-70): un vassoio con la tenda del negozio in cima. A sinistra il logo del gioco (AS-134) e le sezioni, in alto le pagine, il
- * saldo, l'ora con la pausa e la ✕. Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie
+ * saldo, l'ora, la pausa e la ✕: che il gioco è fermo qui lo dice il tasto, giallo e con ▶. Si chiude anche con un clic fuori, cioè sul negozio (SC-03): deve cominciare e finire lì. Chi sceglie
  * del testo e lascia il mouse oltre il bordo non ha chiesto di chiudere.
  */
 export function Tablet<Section extends string>({ sections, open, name, onSection, bar, onPause, onClose, news, pages, children }: TabletProps<Section>) {
@@ -72,7 +72,7 @@ export function Tablet<Section extends string>({ sections, open, name, onSection
             ))}
           </nav>
         </div>
-        <div className="grid min-h-0 grid-rows-[44px_minmax(0,1fr)] gap-4 low:grid-rows-[40px_minmax(0,1fr)] low:gap-3">
+        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[44px_minmax(0,1fr)] gap-4 low:grid-rows-[40px_minmax(0,1fr)] low:gap-3">
           <header className="flex items-center gap-2.5 whitespace-nowrap">
             {pages ?? <h2 className="tile chosen flex h-10.5 items-center rounded-[14px] px-4 font-semibold low:h-9.5">{name}</h2>}
             <div className="ml-auto flex items-center gap-2.5">
@@ -81,7 +81,6 @@ export function Tablet<Section extends string>({ sections, open, name, onSection
                 <>
                   <Balance balance={bar.balance} className="mr-2 text-[22px]" />
                   <b className="strong mr-1.5">{words.time(bar)}</b>
-                  {bar.paused && <Paused />}
                   <PauseButton paused={bar.paused} onPause={onPause} />
                 </>
               )}

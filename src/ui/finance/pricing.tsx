@@ -1,14 +1,16 @@
 'use client'
 
 // Cambiare un prezzo (SC-82, SC-188): lo stesso in «Prezzi» e nella pagina di un prodotto (SC-84).
-import { Minus, Plus } from 'lucide-react'
+import { cn } from 'cn'
+import { Minus, Plus, type LucideIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CatalogId, Cents } from '@/shared/basics'
 import type { PriceTag } from '@/shared/pages/prices'
 import { finance, format } from '@/text'
 import { useShop } from '../game/shop'
 import { useLanguage, useTexts } from '../language'
-import { Button, IconButton } from '../parts/button'
+import { Button } from '../parts/button'
+import { TileButton } from '../parts/tile'
 import { centsOf, less, more } from './written'
 
 /** Il prezzo che si sta scrivendo, uno alla volta. `sent`: quello già mandato alle regole, finché la pagina non lo riporta. */
@@ -60,6 +62,12 @@ export function Advised({ item, pricing: { valid, give } }: { readonly item: Pri
   )
 }
 
+/** Le colonne, la cifra e i segni: in «Prezzi», e più grande nella pagina di un prodotto. */
+const SIZES = {
+  normal: { row: 'grid-cols-[42px_84px_42px]', price: 'py-2.25 text-[21px]', icon: 20 },
+  large: { row: 'grid-cols-[54px_116px_54px] low:grid-cols-[44px_92px_44px]', price: 'py-1.5 text-[26px] low:py-2.25 low:text-[21px]', icon: 22 },
+} as const
+
 interface PriceFieldProps {
   readonly product: CatalogId
   readonly price: Cents
@@ -70,13 +78,14 @@ interface PriceFieldProps {
   /** La riga in cui si è arrivati (SC-161): la casella è già scelta, pronta per scriverci. `onFound` lo dice, e succede una volta sola. */
   readonly found?: boolean
   readonly onFound?: () => void
+  readonly size?: keyof typeof SIZES
 }
 
 /**
- * La casella di un prezzo (SC-188). Scritto con la tastiera vale con Invio o uscendo dalla casella, ed Esc rimette quello di prima; con «−» e
+ * La casella di un prezzo (SC-188): l'etichetta gialla, in cui si scrive, fra «−» e «+». Scritto con la tastiera vale con Invio o uscendo dalla casella, ed Esc rimette quello di prima; con «−» e
  * «+» vale subito. *Perché: scrivendo 1,60 il prezzo passerebbe un attimo per 1 €, e chi prende il pezzo in quel momento pagherebbe quello.*
  */
-export function PriceField({ product, price, written, onWrite, onGive, found = false, onFound }: PriceFieldProps) {
+export function PriceField({ product, price, written, onWrite, onGive, found = false, onFound, size = 'normal' }: PriceFieldProps) {
   const box = useRef<HTMLInputElement>(null), { words } = useTexts(finance).prices, { fullMoney } = format[useLanguage()]
   const foundIt = useEffectEvent(() => onFound?.())
   useEffect(() => {
@@ -86,9 +95,10 @@ export function PriceField({ product, price, written, onWrite, onGive, found = f
     foundIt()
   }, [found])
   const give = (wanted: Cents): void => { if (box.current) onGive(wanted, box.current.getBoundingClientRect()) }
+  const { row, price: look, icon } = SIZES[size]
   return (
-    <span className="inline-flex items-center gap-1">
-      <IconButton icon={Minus} label={words.less({ product })} onClick={() => give(less(price))} />
+    <span className={cn('inline-grid items-center gap-1.75', row)}>
+      <Step icon={Minus} size={icon} label={words.less({ product })} onClick={() => give(less(price))} />
       <input
         ref={box}
         aria-label={words.priceOf({ product })}
@@ -113,9 +123,13 @@ export function PriceField({ product, price, written, onWrite, onGive, found = f
           // il tasto l'ha usato la casella: con il primo Esc il tablet resta aperto
           event.preventDefault()
         }}
-        className="h-9 w-24 rounded-lg border border-input bg-card px-2 text-right font-semibold tabular-nums"
+        className={cn('price-tag w-full min-w-0 px-0 tabular-nums', look, 'leading-[1.15]')}
       />
-      <IconButton icon={Plus} label={words.more({ product })} onClick={() => give(more(price))} />
+      <Step icon={Plus} size={icon} label={words.more({ product })} onClick={() => give(more(price))} />
     </span>
   )
+}
+
+function Step({ icon: Shape, size, label, onClick }: { readonly icon: LucideIcon; readonly size: number; readonly label: string; readonly onClick: () => void }) {
+  return <TileButton label={label} title={label} onClick={onClick} className="grid h-11 place-items-center rounded-[13px] [--thick:5px]"><Shape size={size} strokeWidth={3} aria-hidden /></TileButton>
 }

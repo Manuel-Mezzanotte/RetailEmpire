@@ -1,4 +1,4 @@
-// Le voci a sinistra in «Ordina» (SC-77): i reparti, e «Materiali».
+// I tasti in alto in «Ordina» (SC-77): i reparti, e «Materiali».
 import { getGoods, nameOf } from '@/catalog'
 import type { CatalogId } from '@/shared/basics'
 import { tablet, type Language } from '@/text'

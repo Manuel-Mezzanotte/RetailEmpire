@@ -13,8 +13,8 @@
 | Finanze › Conto | [e-conto](e-conto.webp), a sinistra | approvata |
 | Scheda dello scaffale vuoto | [e-conto](e-conto.webp), a destra; misure e testo sono quelli di [e-negozio](e-negozio.webp) | approvata |
 | Orari, un giorno, una fascia, il salto | [e-orari](e-orari.webp) | approvata |
-| Carrello, con pochi o tanti prodotti; Prodotti › Prezzi; gli scaffali con lo stesso prodotto | [e-tanti](e-tanti.webp) | approvata |
-| Prodotti › Ordina; scheda del prodotto; Prodotti › Magazzino, prodotti e scaffali | [e-prodotti](e-prodotti.webp) | approvata |
+| Carrello, con pochi o tanti prodotti; Prodotti › Prezzi | [e-tanti](e-tanti.webp) | approvata |
+| Prodotti › Ordina; scheda del prodotto, con gli scaffali che lo tengono; Prodotti › Magazzino, prodotti e scaffali | [e-prodotti](e-prodotti.webp) | approvata |
 | Scaffale, scegliere il prodotto, conferma di vendita, scaffale industriale, scarico, frigorifero | [e-negozio](e-negozio.webp) | approvata |
 | Costruisci, ingresso, insegna, Dipingi | [e-costruisci](e-costruisci.webp) | le ha appena ricevute |
 | Avvisi, manuale, Registro, Impostazioni › Suoni | [e-altro](e-altro.webp) | le ha appena ricevute |
