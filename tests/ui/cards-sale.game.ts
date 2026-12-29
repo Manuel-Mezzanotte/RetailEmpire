@@ -15,18 +15,23 @@ async function ask(page: Page): Promise<string[]> {
   await question(page).waitFor()
   return lines(card(page))
 }
+/** L'angolo in alto a destra e la larghezza di un riquadro: alto è quanto serve. */
+const corner = async (thing: Locator) => {
+  const { x, y, width } = await whereStill(thing)
+  return { x, y, width }
+}
 
-test('SC-62, CO-71 e SC-37: «Vendi» chiede al posto della scheda: quanto torna, dove va la merce e chi resta senza un ripiano; il pulsante dice la cifra, e vendendo la scheda si chiude', async () => {
+test('SC-62, CO-70, CO-71 e SC-37: «Vendi» chiede al posto della scheda: quanto torna, cioè il 30%, dove va la merce e chi resta senza un ripiano; il pulsante dice la cifra, e vendendo la scheda si chiude', async () => {
   await inShop(async (page) => {
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    const before = await whereStill(card(page))
+    const before = await corner(card(page))
     assert.deepEqual(await ask(page), [
-      'Scaffale a parete piccolo 1', 'Vendere questo arredo?', 'Ti tornano 45 €', 'La merce', 'Couscous', '24 in magazzino', 'resta senza un ripiano', 'Annulla', 'Vendi per 45 €',
+      'Scaffale a parete piccolo 1', 'Ti tornano', '+45,00 €', 'Pagato 150 €', '24 pezzi', 'vanno in magazzino', 'resta senza un ripiano', 'Annulla', 'Vendi per 45,00 €',
     ])
-    // è lo stesso riquadro, nello stesso posto e alto uguale: niente si mette sopra, e niente si sposta
-    assert.deepEqual([await whereStill(card(page)), await card(page).count(), await page.getByRole('dialog').count()], [before, 1, 0])
+    // è lo stesso riquadro, nello stesso posto: niente si mette sopra
+    assert.deepEqual([await corner(card(page)), await card(page).count(), await page.getByRole('dialog').count()], [before, 1, 0])
     await balance(page, '11.791,65 €')
-    await button(page, 'Vendi per 45 €').click()
+    await button(page, 'Vendi per 45,00 €').click()
     await card(page).waitFor({ state: 'detached' })
     await balance(page, '11.836,65 €')
     // lì non c'è più niente da cliccare
@@ -36,7 +41,9 @@ test('SC-62, CO-71 e SC-37: «Vendi» chiede al posto della scheda: quanto torna
     assert.equal(await card(page).count(), 0)
     // di ciò che sta anche altrove si legge solo dove va
     await openCard(page, 'Gondola doppia piccola 1', 4, 5)
-    assert.deepEqual((await ask(page)).slice(3), ['La merce', 'Spaghetti', '35 in magazzino', 'Penne', '30 in magazzino', 'Annulla', 'Vendi per 105 €'])
+    assert.deepEqual((await ask(page)).slice(1), ['Ti tornano', '+105,00 €', 'Pagato 350 €', 'Spaghetti', '35 in magazzino', 'Penne', '30 in magazzino', 'Annulla', 'Vendi per 105,00 €'])
+    // l'immagine di ogni prodotto, oltre a quella dell'arredo
+    assert.equal(await question(page).locator('[data-picture]').count(), 3)
   }, FULL)
 })
 
@@ -44,8 +51,10 @@ test('SC-05 e SC-E3: con «Annulla» si ritrova la scheda com’era; il primo Es
   await inShop(async (page) => {
     await openCard(page, 'Gondola doppia piccola 1', 4, 5)
     await card(page).locator('li[value="1"]').getByRole('button').first().click()
+    // il prezzo degli spaghetti arriva un attimo dopo
+    await card(page).getByText('1,40 €', { exact: true }).waitFor()
     const before = await lines(card(page))
-    // il secondo clic cade su «Vendi per 105 €», che è appena comparso lì sotto
+    // il secondo clic cade su «Vendi per 105,00 €», che è appena comparso lì sotto
     await button(page, 'Vendi').dblclick({ delay: 60 })
     await question(page).waitFor()
     await page.waitForTimeout(400)
@@ -78,9 +87,9 @@ test('SC-07: mentre si legge la domanda il tempo corre: i pezzi che il proprieta
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
     await button(page, 'Rifornisci').click()
     await card(page).getByText('Ci stai già portando la merce.').waitFor()
-    assert.deepEqual((await ask(page)).slice(3, 7), ['La merce', 'Spaghetti', '4 in magazzino', 'resta senza un ripiano'])
+    assert.deepEqual((await ask(page)).slice(4, 7), ['4 pezzi', 'vanno in magazzino', 'resta senza un ripiano'])
     await page.keyboard.press('Space')
-    await question(page).getByText('24 in magazzino', { exact: true }).waitFor({ timeout: 30_000 })
+    await question(page).getByText('24 pezzi', { exact: true }).waitFor({ timeout: 30_000 })
   }, DELIVERY)
 })
 
@@ -88,9 +97,9 @@ test('CO-75: se è l’unica cassa, o l’unico arredo con i prodotti, la domand
   await inShop(async (page) => {
     await openCard(page, 'Cassa 1', 9, 9)
     assert.deepEqual(await ask(page), [
-      'Cassa 1', 'Vendere questo arredo?', 'Ti tornano 180 €', 'È la tua unica cassa: senza, non puoi vendere niente.', 'La merce', 'Buste di carta', '100 allo scarico', 'Annulla', 'Vendi per 180 €',
+      'Cassa 1', 'Ti tornano', '+180,00 €', 'Pagato 600 €', 'È la tua unica cassa: senza, non puoi vendere niente.', '100 pezzi', 'vanno allo scarico', 'Annulla', 'Vendi per 180,00 €',
     ])
-    await button(page, 'Vendi per 180 €').click()
+    await button(page, 'Vendi per 180,00 €').click()
     await card(page).waitFor({ state: 'detached' })
     // gli scaffali sono due e c'è un frigo: la riga c'è solo per l'ultimo che resta
     const WARNING = 'È il tuo unico arredo con i prodotti: senza, non puoi vendere niente.', told: boolean[] = []
@@ -106,14 +115,14 @@ test('CO-75: se è l’unica cassa, o l’unico arredo con i prodotti, la domand
 
 test('SC-59 e CO-74: un arredo in viaggio si sposta, ma per venderlo si aspetta che arrivi, e si legge; un pacco si vende anche se non è montato', async () => {
   await inShop(async (page) => {
-    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 3', 4, 2), ['Scaffale a parete piccolo 3', 'Arriva tra 1 ora', 'Pagato 150 €', 'Sposta', 'È ancora in viaggio', 'Vendi'])
+    assert.deepEqual(await openCard(page, 'Scaffale a parete piccolo 3', 4, 2), ['Scaffale a parete piccolo 3', 'Arriva tra 1 ora', 'Sposta', 'È ancora in viaggio', 'Vendi'])
     assert.deepEqual([await button(page, 'Sposta').isEnabled(), await button(page, 'Vendi').isEnabled()], [true, false])
     // chi legge ad alta voce sente il motivo insieme al pulsante (SC-10)
     const told = await button(page, 'Vendi').getAttribute('aria-describedby')
     assert.equal(await page.locator(`[id="${told}"]`).innerText(), 'È ancora in viaggio')
     await openCard(page, 'Scaffale a parete piccolo 1', 2, 2)
-    assert.deepEqual((await ask(page)).slice(1), ['Vendere questo arredo?', 'Ti tornano 45 €', 'Annulla', 'Vendi per 45 €'])
-    await button(page, 'Vendi per 45 €').click()
+    assert.deepEqual((await ask(page)).slice(1), ['Ti tornano', '+45,00 €', 'Pagato 150 €', 'Annulla', 'Vendi per 45,00 €'])
+    await button(page, 'Vendi per 45,00 €').click()
     await card(page).waitFor({ state: 'detached' })
     // «Sposta» chiude la scheda e mette la cosa in mano: la barra è quella della posa
     await openCard(page, 'Scaffale a parete piccolo 3', 4, 2)
