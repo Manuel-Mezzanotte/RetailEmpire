@@ -102,7 +102,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 
 **AS-20 · 💡 Una riga chiara fra i due.** Dove i due colori aziendali si toccano c'è sempre una riga bianca. *Perché: viola e blu, o lampone e viola, da lontano sembrano un colore solo. Verde e lampone si confondono per chi non distingue il rosso dal verde.* `fase 1 · guida 4`
 
-**AS-21 · 💡 Le scritte si leggono sempre.** Su ogni fondo il gioco mette da solo la scritta bianca o quella scura `#103536`, quella che si legge meglio. Il contrasto è almeno 4,5 a 1, la soglia dei siti accessibili. Vale per insegne, cartelli, etichette, divise e pulsanti. `fase 1 · guida 25 e 101`
+**AS-21 · 💡 Le scritte si leggono sempre.** Su ogni fondo il gioco mette da solo la scritta bianca o quella scura `#103536`, quella che si legge meglio. Il contrasto è almeno 4,5 a 1, la soglia dei siti accessibili. Vale per insegne, cartelli, etichette, divise e pulsanti. Fa eccezione solo ciò che è spento, che è chiaro apposta: un pulsante che non si può premere, e in «Costruisci» il prezzo che non ti puoi permettere (`#8295ad`), con accanto quanto manca. Il bianco sul blu del pulsante principale va da 20 in su e gli basta 3, come a un segno senza lettere. `fase 1 · guida 25 e 101`
 
 **AS-22 · 💡 Un arredo nuovo arriva già in tinta.** Ha i colori aziendali del momento, nelle parti di AS-18. Non c'è niente da scegliere quando lo si compra. `fase 1 · guida 4`
 
@@ -156,7 +156,7 @@ Le parti che non sono nella tabella arrivano anche loro in bianco o grigio chiar
 | Viola | `#6547c9`, bordo `#8a72dc` | Vendite mancate |
 | Giallo pieno | `#ffd34e`, scritta scura | Un'etichetta: il prezzo di vendita, i pezzi nel carrello, i punti sviluppo |
 | Arancio cartone | `#eab35f` → `#d18f35` | Quanto è pieno |
-| Verde a blocchi | `#3cc48b` → `#1fa36c` | Le ore di apertura |
+| Verde a blocchi | `#0c8752` → `#0a7346`, scritta bianca | Le ore di apertura. È lo stesso verde dei soldi: più chiaro, il bianco non si leggerebbe (AS-21) |
 | Segno degli avvisi | Rosso `#cf2f3b`, arancio `#e2761b`, grigio `#55688a` | Urgente, attenzione, informazione |
 | Testo | `#1d2f4d`, secondario `#55688a` | Su tessere bianche. Sul vassoio, `#e8f2f9` → `#d6e4ee`, il secondario è `#51648a`: appena più scuro, quanto basta per 4,5 a 1 (AS-21). Per lo stesso motivo lì il verde è `#0a7346` e il rosso `#bc2b36`: è il saldo in cima al tablet |
 

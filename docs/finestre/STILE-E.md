@@ -64,7 +64,7 @@ Il colore non è mai da solo: c'è sempre un segno, una parola o un'icona.
 | Viola `#6547c9`, bordo `#8a72dc` | vendite mancate |
 | Giallo pieno `#ffd34e`, etichetta | il prezzo di vendita |
 | Arancio cartone `#eab35f` → `#d18f35` | quanto è pieno |
-| Blocchi verdi `#3cc48b` → `#1fa36c` | ore di apertura |
+| Blocchi verdi `#0c8752` → `#0a7346` | ore di apertura, con la scritta bianca. Più scuri che nella tavola: lì il bianco non si leggeva (AS-21) |
 | Quadratino rosso con «!!», arancio con «!», grigio con «i» | avviso urgente, attenzione, da sapere |
 
 Il bordo sotto di una tessera prende colore **solo per i soldi**. Niente campi grandi di colore pieno: fa eccezione solo la foto.
