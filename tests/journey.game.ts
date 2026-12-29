@@ -248,7 +248,7 @@ test('il percorso, fino al primo scontrino: si comprano due scaffali, si ordina 
     // un pacco di spaghetti costa 1,40 €: i soldi salgono di tanti pacchi interi, che non sono più sullo scaffale (CL-92). Chi è ancora in giro
     // ne può avere altri, non ancora pagati (CL-62)
     const bar = await lines(page.locator('header').first()), money = bar.find((line) => line.endsWith('€')) ?? '', cents = Number(money.replace(/[^\d]/g, ''))
-    const gone = 30 - Number(/^\d+/.exec((await lines(await choose(page, SHELF))).find((line) => line.endsWith('/30')) ?? '')?.[0]), sold = (cents - 44_050) / 140
+    const pasta = await lines(await choose(page, SHELF)), gone = 30 - Number(pasta[pasta.indexOf('su 30') - 1]), sold = (cents - 44_050) / 140
     assert.ok(Number.isInteger(sold) && sold >= 1 && sold <= gone, `saldo ${money}, e dallo scaffale mancano ${gone} pacchi`)
     assert.ok(!bar.includes('0 / 130 XP'), 'uno scontrino dà esperienza (SV-01)')
   })
