@@ -193,6 +193,15 @@ test('la barra dice il minuto che si legge, non l’istante; e il giorno 57 è d
   assert.deepEqual([bar().day, bar().year], [57, 2])
 })
 
+test('PA-23: la barra dice quale avatar si è scelto, uno o l’altro, e dopo dei giorni è ancora lui', () => {
+  for (const avatar of [0, 1] as const) {
+    const state = newShop({ avatar })
+    assert.equal(read<BarPage>(state, 'bar')!.avatar, avatar)
+    advance(state, 2 * 1_440_000)
+    assert.equal(read<BarPage>(state, 'bar')!.avatar, avatar)
+  }
+})
+
 test('l’elenco di «Costruisci»: gli otto arredi in vendita, in ordine di catalogo, e per ognuno quanto manca (SC-73, SC-74)', () => {
   const sale = (balance: number) => read<BuildPage>(shopWithBalance(balance), 'build')
   assert.deepEqual(still(sale(90_000)), still(FAKE.build.full))
