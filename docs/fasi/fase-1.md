@@ -212,7 +212,7 @@ Trovate cercando nelle prove le parole e le misure che cambiano: è un elenco da
 | Pezzo | Prove, in `tests/ui/` | Perché |
 |---|---|---|
 | 1 | `sizes`, `parts`, `look` | Larghezze 340, 1165 e 1106; colori e scritte di prima |
-| 2 | `cards`, `cards-goods`, `cards-checkout`, `cards-wall`, `racks`, `painting`, `three-clicks` | «Assegna prodotto», «Tutto a posto», «Cambia pezzo», «Tutta la stanza», «nessun pezzo in sala» |
+| 2 | `cards`, `cards-goods`, `cards-checkout`, `cards-wall`, `racks`, `painting`, `three-clicks` | «Assegna prodotto», «Tutto a posto», «Cambia pezzo», «Tutta la stanza», «finito in sala» |
 | 3 | `build`, `order`, `product`, `stockroom`, `shop`, `finance/account`, `finance/ledger`, `finance/prices` | «+1 collo», «Refrigerazione», «finora», le tabelle che diventano tessere, gli scontrini uniti |
 | 4 | `notices`, `opening` | «Mostra: da sistemare», le tabelle degli avvisi e degli orari |
 | Tutti | `tests/journey.game.ts`, `states.ts`, `cards-tools.ts` | Il percorso intero e i suoi attrezzi usano «+1 collo» e «Assegna prodotto» |

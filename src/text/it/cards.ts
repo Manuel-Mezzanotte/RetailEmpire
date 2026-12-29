@@ -8,6 +8,7 @@ import { format, plural } from '../format'
 import { furnitureName } from '../names'
 import { sayReason } from '../reasons'
 import type { SayingTexts, Topic } from '../sentences'
+import { endingOf } from './endings'
 
 const { money, count, duration, hour, weekday } = format.it
 /** Quando si apre, o si chiude; se non è oggi, anche il giorno. Una chiusura alle 24:00 è ancora del giorno che finisce (PA-58). */
@@ -201,7 +202,7 @@ export const cards = {
     words: {
       'parcel.onTheWay': ({ left }) => `Arriva tra ${duration(left)}`,
       'parcel.toBuild': ({ left }) => `Da montare: ${duration(left)}.`,
-      'product.missing': ({ product }) => `${nameOf(product).it}: nessun pezzo in sala.`,
+      'product.missing': ({ product }) => `${nameOf(product).it}: finit${endingOf(product)} in sala.`,
       'bags.missing': 'Qui mancano le buste di carta.',
       'checkout.unserved': ({ waiting }) => `Non serve nessuno: ${plural(waiting, '1 cliente aspetta', `${count(waiting)} clienti aspettano`)}.`,
       'shelves.free': 'Nessun prodotto: scegli che cosa metterci.',

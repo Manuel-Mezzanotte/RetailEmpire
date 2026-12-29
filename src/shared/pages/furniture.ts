@@ -11,7 +11,7 @@ export type ThingPage = FurniturePage | CheckoutPage | ParcelPage
 export interface FurniturePage extends PageBase {
   readonly page: 'furniture'
   readonly id: Id; readonly model: CatalogId; readonly number: number   // «Frigorifero a due porte 1»
-  readonly says: Saying                                        // «Burro: nessun pezzo in sala.»
+  readonly says: Saying                                        // «Burro: finito in sala.»
   readonly coming: boolean                                     // SC-57: «Ci stai già portando la merce.»
   readonly shelves: readonly ShelfCard[]                       // nell'ordine del catalogo: il ripiano 1 è il primo
   readonly paid: Cents; readonly resale: Cents

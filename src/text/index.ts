@@ -29,6 +29,7 @@ export { furnitureName } from './names'
 export { sayNotice } from './notices'
 export { sayReason, type SpokenReason } from './reasons'
 export { sayCard } from './saying'
+export { endingOf } from './it/endings'
 export type { ManualEntry, NoticeLines } from './sentences'
 
 export const entry = { it: entryIt, en: entryEn }

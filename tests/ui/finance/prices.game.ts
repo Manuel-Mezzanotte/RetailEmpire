@@ -157,11 +157,11 @@ test('SC-84, SO-05: nella pagina di un prodotto ci sono prezzo, costo, consiglia
   })
 })
 
-test('SC-161: «Prezzo alto · Portami lì» apre «Prezzi» con la casella già scelta: si scrive subito', async () => {
+test('SC-161: «Troppo caro · Portami lì» apre «Prezzi» con la casella già scelta: si scrive subito', async () => {
   await inShop(async (page) => {
     await openFinance(page)
     // l'esempio finto: 3 clienti non hanno preso il riso perché costava troppo
-    const reason = finance(page).getByRole('listitem').filter({ hasText: 'Prezzo alto' })
+    const reason = finance(page).getByRole('listitem').filter({ hasText: 'Troppo caro' })
     await reason.getByRole('button', { name: 'Portami lì', exact: true }).click()
     await field(page, 'Riso').waitFor()
     assert.equal(await field(page, 'Riso').evaluate((box) => document.activeElement === box), true)

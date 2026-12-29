@@ -47,11 +47,11 @@ test('SC-54: in una scheda si legge sempre nello stesso ordine: nome e mirino, c
   await inShop(async (page) => {
     const read = await openCard(page, 'Frigorifero a due porte 1', 8, 2)
     assert.deepEqual(read, [
-      'Frigorifero a due porte 1', 'Burro: nessun pezzo in sala.', 'Tutto', 'Porta sinistra', 'Porta destra', ...SHELVES,
+      'Frigorifero a due porte 1', 'Burro: finito in sala.', 'Tutto', 'Porta sinistra', 'Porta destra', ...SHELVES,
       'Latte fresco, secondo ripiano a sinistra', 'Rifornisci', 'È già tutto pieno', 'Assegna prodotto', 'Riporta in magazzino', 'Pagato 1.250 €', 'Sposta', 'Non c’è posto per 4 pezzi', 'Vendi',
     ])
     const [name, find, says, shelves, restock, paid, sell] = await Promise.all([
-      card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByText('Burro: nessun pezzo in sala.'), card(page).getByRole('list'), button(page, 'Rifornisci'), card(page).getByText('Pagato'), button(page, 'Vendi'),
+      card(page).getByRole('heading'), button(page, 'Porta la vista qui'), card(page).getByText('Burro: finito in sala.'), card(page).getByRole('list'), button(page, 'Rifornisci'), card(page).getByText('Pagato'), button(page, 'Vendi'),
     ].map(where))
     assert.ok(Math.abs(name.y + name.height / 2 - find.y - find.height / 2) < 2 && find.x > name.x, 'il mirino non è sulla riga del nome')
     const down = [name, says, shelves, restock, paid, sell]
@@ -96,7 +96,7 @@ test('SC-55: ogni arredo ha il suo numero, e si legge uguale nella scheda, accan
 test('SC-56: la prima frase dice che cosa succede, e comincia dal problema; se va tutto bene dice anche quello', async () => {
   await inShop(async (page) => {
     for (const [name, col, row, says] of [
-      ['Frigorifero a due porte 1', 8, 2, 'Burro: nessun pezzo in sala.'], ['Frigorifero a due porte 2', 10, 2, 'Tutto a posto.'], ['Scaffale industriale piccolo 1', 16, 2, 'Qui c’è ancora posto.'],
+      ['Frigorifero a due porte 1', 8, 2, 'Burro: finito in sala.'], ['Frigorifero a due porte 2', 10, 2, 'Tutto a posto.'], ['Scaffale industriale piccolo 1', 16, 2, 'Qui c’è ancora posto.'],
     ] as const) assert.equal((await openCard(page, name, col, row))[1], says)
   }, FULL)
   await inShop(async (page) => {

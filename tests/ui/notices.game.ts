@@ -33,7 +33,7 @@ test('SC-124: dalla campana scendono gli avvisi, i più gravi per primi e poi i 
     assert.deepEqual([await lines(bell(page)), await bell(page).getAttribute('title')], [['3', '!'], 'Avvisi: 3 da leggere'])
     await bell(page).dblclick()
     assert.deepEqual(await rows(page), [
-      ['!', 'Latte fresco: nessun pezzo in sala', 'Nel retro ce n’è: rifornisci.', '11:24'],
+      ['!', 'Latte fresco: finito in sala', 'Nel retro ce n’è: rifornisci.', '11:24'],
       ['!', 'Cassa 1: non serve nessuno', '3 clienti aspettano: servi tu.', '11:21'],
       ['!', 'Il magazzino è pieno', '2 colli sono rimasti allo scarico.', '10:40'],
       ['i', 'Sono arrivati 14 colli', '12 sono in magazzino, 2 allo scarico.', '10:40'],
@@ -121,7 +121,7 @@ test('SC-126, SC-129, SC-130: ciò che è solo da sapere fa salire il numero e b
     // letti tutti e due: di uno c'è ancora da occuparsi, e il suo segno resta
     await page.waitForFunction(() => document.querySelector('header button[title=Avvisi]')?.textContent === '!')
     await bell(page).click()
-    assert.deepEqual((await rows(page)).map(([, first]) => first), ['Burro: nessun pezzo in sala'])
+    assert.deepEqual((await rows(page)).map(([, first]) => first), ['Burro: finito in sala'])
     await view(page, 'Tutti').dblclick()
     await drop(page).getByText('È arrivato 1 collo').waitFor()
     const [, solved = []] = await rows(page)
@@ -157,7 +157,7 @@ test('SC-127: un clic su un avviso porta lì, alla scheda della cosa o alla pagi
   // tre clic: la campana, l'avviso, «Ordina»
   await inShop(async (page) => {
     await bell(page).click()
-    await drop(page).getByRole('button', { name: 'Burro: nessun pezzo in sala' }).click()
+    await drop(page).getByRole('button', { name: 'Burro: finito in sala' }).click()
     await tablet(page, 'Prodotti').getByRole('region', { name: 'Dov’è la merce' }).getByRole('button', { name: 'Ordina' }).click()
     await button(page, /^Paga /).waitFor()
   })
@@ -224,7 +224,7 @@ test('SC-129: la riga sta sotto la finestrella aperta, e con il tablet in alto a
   // anche dal tablet un clic porta lì, e poi si torna alla sezione in cui si era
   await inShop(async (page) => {
     await page.keyboard.press('2')
-    await line(page).getByRole('button', { name: 'Latte fresco: nessun pezzo in sala' }).click()
+    await line(page).getByRole('button', { name: 'Latte fresco: finito in sala' }).click()
     await card(page).waitFor()
     await page.getByRole('button', { name: 'Indietro: Prodotti' }).click()
     await tablet(page, 'Prodotti').waitFor()
@@ -260,7 +260,7 @@ test('SC-129: se il puntatore è già lì la riga aspetta che se ne vada; intant
     await page.clock.runFor(600)
     // di un doppio clic vale solo il primo: il secondo cadrebbe sulla ✕ appena comparsa
     await line(page).getByRole('button', { name: 'e 1 altro' }).dblclick()
-    assert.deepEqual((await rows(page)).map(([, first]) => first), ['Cassa 1: non serve nessuno', 'Cassa 1: restano 50 buste', 'Burro: nessun pezzo in sala'])
+    assert.deepEqual((await rows(page)).map(([, first]) => first), ['Cassa 1: non serve nessuno', 'Cassa 1: restano 50 buste', 'Burro: finito in sala'])
   })
 })
 

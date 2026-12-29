@@ -777,7 +777,7 @@ Ordina, la scheda di un prodotto e Magazzino sono in [e-prodotti](../finestre/e-
 | ! | Cassa 1: senza buste | Servi dove ci sono ancora buste: Cassa 2. | La Cassa 2 | CL-160 | 1 |
 | ! | Cassa 1: non serve nessuno | 3 clienti aspettano: servi tu. | La cassa | PA-65 | 1 |
 | ! | Non c'è niente in vendita | Assegna un prodotto e porta la merce in sala. | Il primo arredo da riempire; se non ce ne sono, Costruisci | PA-65, CL-22 | 1 |
-| ! | Latte fresco: nessun pezzo in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24) l'avviso non c'è | SQ-156, SO-44 | 1 |
+| ! | Latte fresco: finito in sala | La prima che vale: «Ci stai già portando la merce.» o, dalla fase 3, «Luca lo sta portando.»; «Nel retro ce n'è: rifornisci.»; «È ancora sul camion: fai posto e scende.»; «Arriva alle 10:40.»; «Ordina altri colli.» | Il suo ripiano; se è ancora sul camion lo scarico; se nel negozio e in viaggio non ce n'è, la scheda del prodotto. Se non si può più ordinare (ME-24) l'avviso non c'è | SQ-156, SO-44 | 1 |
 | ! | Il magazzino è pieno | 3 colli sono rimasti allo scarico. | Lo scarico | ME-36 | 1 |
 | ! | 2 colli sono rimasti sul camion | Fai posto e scendono da soli. | Lo scarico | ME-35 | 1 |
 | ! | Cassa 2: 6 persone in fila | Apri un'altra cassa o chiama un collega. | La cassa | SV-78, SV-80 | 2 |
@@ -1056,7 +1056,7 @@ L'avviso delle buste è uno per cassa. Arriva quando ne restano 50 o meno, cioè
 | Arredo, a che cosa serve (SC-222) | Che cosa cambia nel negozio | 100, in una frase |
 | Voce del manuale | Una domanda e la risposta | Una pagina senza scorrere |
 
-**SC-182 · 💡 I nomi dentro le frasi.** Una frase deve andar bene con ogni prodotto e con ogni arredo, nelle due lingue. Nei messaggi il nome sta da solo, senza articolo, e i numeri sono in cifre: «Latte fresco: nessun pezzo in sala», «Cassa 2: 6 persone in fila». Le frasi degli altri capitoli prendono questa forma. Nei pensieri e nelle recensioni parla una persona, quindi l'articolo c'è: «Non trovo il latte fresco.» `fase 1 · guida 7 e 44`
+**SC-182 · 💡 I nomi dentro le frasi.** Una frase deve andar bene con ogni prodotto e con ogni arredo, nelle due lingue. Nei messaggi il nome sta da solo, senza articolo, e i numeri sono in cifre: «Latte fresco: finito in sala», «Cassa 2: 6 persone in fila». In italiano la parola che parla del prodotto si accorda con lui: «Penne: finite in sala», «Spaghetti · Troppo cari». Le frasi degli altri capitoli prendono questa forma. Nei pensieri e nelle recensioni parla una persona, quindi l'articolo c'è: «Non trovo il latte fresco.» `fase 1 · guida 7 e 44`
 
 **SC-183 · 💡 Mai una frase tagliata.** I nomi di arredi e prodotti occupano al massimo due righe e non finiscono con i puntini. Ogni pulsante e ogni titolo ha spazio per un testo più lungo di un terzo. *Perché: è quanto può crescere una frase passando da una lingua all'altra.* `fase 1 · guida 13`
 

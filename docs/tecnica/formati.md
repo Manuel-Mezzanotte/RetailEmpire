@@ -412,7 +412,7 @@ Ogni pagina è un file in `src/shared/pages/`. **I tipi di un giro si scrivono t
 export interface FurniturePage extends PageBase {
   readonly page: 'furniture'
   readonly id: Id; readonly model: CatalogId; readonly number: number               // «Frigorifero a due porte 1»
-  readonly says: Saying                                                             // «Burro: nessun pezzo in sala.»
+  readonly says: Saying                                                             // «Burro: finito in sala.»
   readonly coming: boolean                                                          // SC-57: «Ci stai già portando la merce.»
   readonly shelves: readonly ShelfCard[]                                            // il ripiano 1 è il primo
   readonly paid: Cents; readonly resale: Cents
@@ -499,7 +499,7 @@ export interface ShelfCard {
   - *Prima del salto* la pagina `opening` dice in `tasks` quanti sono (PA-82), compreso quello in corso. `toBuild` toglie i pacchi che nella lista faranno in tempo a essere montati.
 - **Le ore di una consegna sono a minuti interi,** come `minute` nella barra: «Arriva alle 10:40» cambia una volta al minuto, non a ogni messaggio.
 - **I materiali del negozio non hanno campi loro.** Dove c'è un prodotto ci può essere anche il collo delle buste (ME-111): `getGoods(id)`, dal catalogo, dice quale dei due è. Solo in `order` hanno una voce a parte, `group: 'supplies'`, che si legge «Materiali» (SC-77).
-- **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «nessun pezzo in sala» sarebbe falso, se le ha la cassa accanto.
+- **Il ripiano delle buste è uno di `shelves`**, nella scheda di una cassa come in quella di uno scaffale (ME-112). Ha acceso solo `restock`: `assign`, `free` e `takeBack` sono `impossible`. Quando una cassa resta senza, la prima riga lo dice con un codice suo, `bags.missing`, «Qui mancano le buste di carta.», e non con `product.missing`. *Perché:* «finito in sala» sarebbe falso, se le ha la cassa accanto.
 - **`SpaceLeft` conta la merce in viaggio come già arrivata** (ME-33), nel magazzino e nella scheda dello scarico. *Perché:* è il posto su cui si può contare davvero.
 
 **La prima riga di una scheda** (SC-56) è `says`: un codice con i suoi dati, come un motivo. È una sola, e comincia dal problema. I codici sono in `src/shared/pages/saying.ts`; la frase la dà `sayCard(says, language)`, da `src/text`. Ogni giro aggiunge quelli delle sue schede.
@@ -508,7 +508,7 @@ export interface ShelfCard {
 |---|---|---|
 | `parcel.onTheWay` | `left` | «Arriva tra 2 ore» (CO-57) |
 | `parcel.toBuild` | `left` | «Da montare: 15 minuti.» 💡 |
-| `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: nessun pezzo in sala.» |
+| `product.missing` | `product`: il primo ripiano con un prodotto finito | «Burro: finito in sala.» |
 | `bags.missing` | – | Una cassa senza buste, anche se quella accanto le ha: «Qui mancano le buste di carta.» 💡 |
 | `checkout.unserved` | `waiting`: quanti in fila | Una cassa con la fila, se nessuno la serve e nessuno ci sta andando: «Non serve nessuno: 3 clienti aspettano.» 💡 |
 | `shelves.free` | – | Nessun ripiano ha un cartellino: «Nessun prodotto: scegli che cosa metterci.» 💡 |

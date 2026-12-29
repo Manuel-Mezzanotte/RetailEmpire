@@ -51,7 +51,8 @@ export const finance = {
       lostSales: 'Vendite perse',
       noLost: 'Nessuna vendita persa.',
       missing: 'Mancava',
-      price: 'Prezzo alto',
+      // si accorda con il prodotto, che si legge subito sopra (SC-182): `words.price[endingOf(product)]`
+      price: { o: 'Troppo caro', a: 'Troppo cara', i: 'Troppo cari', e: 'Troppo care' },
       customerCount: ({ customers }: { customers: number }) => customerCount(customers),
       closing: ({ customers }: { customers: number }) => `Il negozio chiudeva: ${customerCount(customers)}`,
       // che cosa apre la tessera di un motivo, per chi legge ad alta voce

@@ -12,7 +12,7 @@ export interface Sayings {
   readonly 'parcel.onTheWay': { readonly left: Time }          // «Arriva tra 2 ore» (CO-57)
   readonly 'parcel.toBuild': { readonly left: Time }           // «Da montare: 15 minuti.»
   // un arredo che espone
-  readonly 'product.missing': { readonly product: CatalogId }  // «Burro: nessun pezzo in sala.»: il primo ripiano con un prodotto finito (SQ-156)
+  readonly 'product.missing': { readonly product: CatalogId }  // «Burro: finito in sala.»: il primo ripiano con un prodotto finito (SQ-156)
   readonly 'bags.missing': NoData                              // una cassa senza buste, anche se quella accanto le ha (ME-112)
   readonly 'checkout.unserved': { readonly waiting: number }   // una cassa con la fila, e nessuno che la serve: quanti aspettano
   readonly 'shelves.free': NoData                              // nessun ripiano ha un cartellino
