@@ -70,6 +70,8 @@ Due tessere affiancate in una `Card`: `className="col-span-3"`; tre: `"col-span-
 | `ShortName` | Un nome su una riga: se è lungo si scrive più stretto | `<ShortName>Latte senza lattosio</ShortName>` |
 | `Empty` | Una pagina senza niente, con il pulsante per cominciare | `<Empty action={…}>Nessun ordine inviato.</Empty>` |
 
+*Finché l'immagine non c'è* si vede da sola un'icona adatta, dopo 0,15 secondi: `instead` serve solo dove ne va un'altra. Appena entrati nel negozio le miniature di ciò che si può avere si preparano da sole, quindi di solito l'icona non si vede.
+
 *Perché `Miniature` e `Picture` vogliono un'altezza:* l'immagine si misura sul riquadro, quindi il riquadro non può misurarsi sull'immagine. Senza altezza è alto zero.
 
 ## Che cosa ricordare

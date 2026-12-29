@@ -24,7 +24,8 @@ const AWAY = { x: 18, y: 18 }, EDGE = 8
 export function Beside({ words, open }: { readonly words: Words; readonly open: Open }) {
   const { controls } = useShop(), language = useLanguage(), box = useRef<HTMLDivElement>(null), size = useRef({ width: 0, height: 0 })
   const inside = contents(words, open, language), above = words.is === 'refusal' && words.above
-  useLayoutEffect(() => { if (box.current) size.current = { width: box.current.offsetWidth, height: box.current.offsetHeight } })
+  // per eccesso: un terzo di punto in più e al bordo della finestra non ci starebbe
+  useLayoutEffect(() => { if (box.current) size.current = { width: Math.ceil(box.current.getBoundingClientRect().width), height: box.current.offsetHeight } })
   useEffect(() => controls.follow((x, y, covered) => {
     const { width, height } = size.current, last = { left: window.innerWidth - (above ? 0 : covered) - width - EDGE, top: window.innerHeight - height - EDGE }
     // se a destra non ci sta si mette a sinistra del puntatore, mai sotto: coprirebbe ciò che si sta guardando
