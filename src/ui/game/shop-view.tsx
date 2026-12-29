@@ -195,6 +195,7 @@ function useShopKeys({ controls }: OpenShop, { open }: Now, bar: BarPage | null,
       ...Object.fromEntries(SECTIONS.map((section) => [section.key, () => controls.openTablet(section.id)])),
       n: () => controls.toggleNotices(),
       // con qualcosa in mano si sta scegliendo un posto: un tasto non lo toglie
+      o: () => { if (!holdsSomething(open)) controls.toggleOpening() },
       h: () => { if (!holdsSomething(open)) controls.openManual(section) },
       ...(tablet ? {} : { 0: () => controls.flyTo('all'), p: () => controls.flyTo('owner'), m: () => controls.toggleWalls(), g: () => controls.toggleGrid() }),
       ...(isInHand(open) ? { r: () => controls.turn() } : {}),

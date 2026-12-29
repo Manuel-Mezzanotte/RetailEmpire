@@ -396,7 +396,7 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     assert.ok(await isPaused(page))
     // i tasti di ciò che arriva dopo non fanno niente
     const now = await picture(page)
-    for (const key of ['v', 'o', 'c', '3', '4', '6', '7']) await page.keyboard.press(key)
+    for (const key of ['v', 'c', '3', '4', '6', '7']) await page.keyboard.press(key)
     assert.equal(await picture(page), now)
     assert.equal(await page.getByRole('dialog').count(), 0)
     await page.keyboard.press('1')
@@ -407,6 +407,13 @@ test('SC-165: ogni tasto fa la sua cosa, la stessa del suo pulsante', async () =
     await page.keyboard.press('5')
     await page.getByRole('dialog', { name: 'Finanze' }).waitFor()
     assert.equal(await page.getByRole('dialog').count(), 1)
+    // O è la finestrella dello stato, come il suo pulsante: con il tablet aperto ne prende il posto
+    const opening = page.getByRole('region').filter({ has: page.getByRole('button', { name: /^Apri ora$|^Chiudi ora$/ }) })
+    await page.keyboard.press('o')
+    await opening.waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    await page.keyboard.press('o')
+    await opening.waitFor({ state: 'detached' })
     // N è la campana: apre gli avvisi, e una seconda volta li chiude
     const notices = page.getByRole('region', { name: 'Avvisi' })
     await page.keyboard.press('n')
