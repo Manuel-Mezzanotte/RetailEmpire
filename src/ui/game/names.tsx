@@ -48,12 +48,12 @@ interface NameProps {
   readonly className?: string
   readonly onClick: () => void
 }
-/** Qualcosa che cliccato porta altrove. Il filo sotto dice che si clicca. È alto come un pulsante (SC-171), ma la riga in cui sta resta alta com'era. */
+/** Qualcosa che cliccato porta altrove. Il filo sotto c'è solo con il mouse sopra o arrivandoci con la tastiera (SC-13). È alto come un pulsante (SC-171), ma la riga in cui sta resta alta com'era. */
 export function Name({ children, className, onClick }: NameProps) {
   return (
     <button
       type="button"
-      className={cn('-my-1 inline-flex min-h-8 min-w-8 cursor-pointer items-center text-left underline decoration-current/40 underline-offset-4 transition-colors hover:text-primary hover:decoration-current', className)}
+      className={cn('-my-1 inline-flex min-h-8 min-w-8 cursor-pointer items-center text-left underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:underline', className)}
       onClick={(event) => {
         leaveAfterClick(event)
         onClick()
