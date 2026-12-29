@@ -52,12 +52,13 @@ test('SC-81, SC-61, ME-38: scelto un modulo si legge che cosa ci può stare, e q
     assert.equal((await whereStill(shelf(page, 2, 1))).y, y + 3)
     assert.deepEqual([await marked(page), (await lines(pick(page))).slice(0, 2)], [[[now, ...(await lines(shelf(page, 2, 1))).slice(1)]], [`${NAME} 2, primo modulo`, 'Che cosa ci metti?']])
     // quanti pezzi ci stanno, dal catalogo: 100 pacchi di farina, 1.000 buste. Le uova vanno al freddo
-    assert.deepEqual([(await lines(product(page, 'Farina'))).slice(-3), (await lines(product(page, 'Buste di carta'))).slice(-2)], [['Farina', 'fino a 100', 'ne hai 36'], ['Buste di carta', 'fino a 1.000']])
+    assert.deepEqual([(await lines(product(page, 'Farina'))).slice(-2), (await lines(product(page, 'Buste di carta'))).slice(-2)], [['Farina', 'fino a 100'], ['Buste di carta', 'fino a 1.000']])
     assert.equal(await product(page, 'Uova').count(), 0)
-    // i pezzi che il negozio ha già: il riso è tutto in quel modulo, 40. Si leggono sotto il nome, e l'immagine resta libera
-    assert.deepEqual([await product(page, 'Riso').getAttribute('aria-label'), (await lines(product(page, 'Riso'))).slice(-3)], ['Riso, fino a 100, ne hai 40', ['Riso', 'fino a 100', 'ne hai 40']])
+    // i pezzi che il negozio ha già: il riso è tutto in quel modulo, 40. L'etichetta sta sull'immagine, nell'angolo in basso a destra
+    assert.deepEqual([await product(page, 'Riso').getAttribute('aria-label'), (await lines(product(page, 'Riso'))).slice(-2)], ['Riso, fino a 100, ne hai 40', ['Riso', 'fino a 100']])
     const [picture, has] = await Promise.all([product(page, 'Riso').locator('[data-picture]'), product(page, 'Riso').getByText('ne hai 40', { exact: true })].map(where))
-    assert.ok(has.y >= picture.y + picture.height, JSON.stringify({ picture, has }))
+    assert.deepEqual([has.x + has.width, has.y + has.height].map(Math.round), [picture.x + picture.width, picture.y + picture.height].map(Math.round), JSON.stringify({ picture, has }))
+    assert.ok(has.x >= picture.x && has.height < picture.height / 2, JSON.stringify({ picture, has }))
     // dentro c'è ancora dell'altro: il cartellino è già il suo, e ciò che c'era resta finché non si vende (ME-50)
     await product(page, 'Farina').click()
     await shelf(page, 2, 1).getByText('Poi solo Farina').waitFor()
